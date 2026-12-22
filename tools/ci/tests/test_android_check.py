@@ -1662,12 +1662,22 @@ class DeviceBackAndBars(unittest.TestCase):
         """a raw screencap 4 pixels wide, a row of each colour"""
         return struct.pack('<IIII', 4, len(rows), 1, 0) + b''.join(bytes(list(c) + [255]) * 4 for c in rows)
 
-    def run_probe(self, before, after=None, gone=False, argv=('--back', '--within-bars'), out=False, then=None):
+    # the probe's window has the focus
+    FOCUSED = ('printf "  mCurrentFocus=Window{8530cf u0 org.openxtalk.check.androidprobe/'
+               'org.openxtalk.check.androidprobe.mblandroid}\\n"')
+
+    def run_probe(self, before, after=None, gone=False, argv=('--back', '--within-bars'), out=False, then=None,
+                  window=None, keyboard=None, lost=0):
         """the probe shows before, and after once the back key is pressed
         (unchanged when None); gone: its process ends with the key; then:
-        what it shows from the second screen on (the bars drawn late)"""
+        what it shows from the second screen on (the bars drawn late);
+        window: what dumpsys window says (the probe's window has the focus
+        when None); keyboard: dumpsys input_method's mInputShown before
+        the first back key (not said when None; the key closes it); lost:
+        how many back keys do nothing first, as when something else has
+        them"""
         d = self.tmp.name
-        for name in ('calls', 'gone', 'shots'):
+        for name in ('calls', 'gone', 'shots', 'keys'):
             if os.path.exists(os.path.join(d, name)):
                 os.remove(os.path.join(d, name))
         with open(os.path.join(d, 'logcat.txt'), 'w') as f:
@@ -1683,17 +1693,23 @@ class DeviceBackAndBars(unittest.TestCase):
         with open(os.path.join(d, 'back.raw'), 'wb') as f:
             f.write(self.screen(after if after is not None else before))
         cases = ('  "shell input keyevent KEYCODE_BACK") echo "$*" >> "%(d)s/calls"; echo key >> "%(d)s/shots"; '
-                 'cp "%(d)s/back.raw" "%(d)s/screen.raw"; %(gone)s ;;\n'
-                 % {'d': d, 'gone': 'touch "%s/gone"' % d if gone else 'true'})
+                 'echo key >> "%(d)s/keys"; [ "$(grep -c key "%(d)s/keys")" -le %(lost)d ] || '
+                 '{ cp "%(d)s/back.raw" "%(d)s/screen.raw"; %(gone)s; } ;;\n'
+                 % {'d': d, 'gone': 'touch "%s/gone"' % d if gone else 'true', 'lost': lost})
+        if keyboard is not None:
+            cases += ('  "shell dumpsys input_method") echo "$*" >> "%(d)s/calls"; if [ -f "%(d)s/keys" ]; then '
+                      'echo "  mInputShown=false"; else echo "  mShowRequested=true mInputShown=%(shown)s"; fi ;;\n'
+                      % {'d': d, 'shown': 'true' if keyboard else 'false'})
         pidof = '[ -f "%s/gone" ] || echo 3475' % d
         extra = list(argv) + (['--out', os.path.join(d, 'screen.png')] if out else [])
-        saved = ac.BACK_WAIT, ac.BARS_WAIT, ac.BARS_INTERVAL
-        ac.BACK_WAIT, ac.BARS_WAIT, ac.BARS_INTERVAL = 3, 2, 0.3
+        saved = ac.BACK_WAIT, ac.BARS_WAIT, ac.BARS_INTERVAL, ac.FOCUS_WAIT
+        ac.BACK_WAIT, ac.BARS_WAIT, ac.BARS_INTERVAL, ac.FOCUS_WAIT = 3, 2, 0.3, 2
         try:
             status, text = self.device(pidof, timeout='10', cases=cases, argv=extra,
-                                       screencap='echo shot >> "%s/shots"; %s' % (d, later))
+                                       screencap='echo shot >> "%s/shots"; %s' % (d, later),
+                                       window=window or self.FOCUSED)
         finally:
-            ac.BACK_WAIT, ac.BARS_WAIT, ac.BARS_INTERVAL = saved
+            ac.BACK_WAIT, ac.BARS_WAIT, ac.BARS_INTERVAL, ac.FOCUS_WAIT = saved
         try:
             with open(os.path.join(d, 'calls')) as f:
                 calls = f.read().splitlines()
@@ -1770,6 +1786,46 @@ class DeviceBackAndBars(unittest.TestCase):
                       "the app is running)", out)
         # it looked again until BACK_WAIT (3 s here) had passed
         self.assertEqual(self.shots[self.shots.index('key'):], ['key', 'shot', 'shot'])
+
+    def test_back_with_nothing_in_its_way_is_pressed_once(self):
+        # a key that does nothing, the probe's window with the focus and
+        # no keyboard up: not pressed again, whatever a second would do
+        status, out, calls = self.run_probe(self.INSIDE, (self.K, self.B, self.B, self.K), keyboard=False, lost=1)
+        self.assertEqual(status, 1, out)
+        self.assertEqual(calls, ['shell dumpsys input_method', 'shell input keyevent KEYCODE_BACK'])
+        self.assertNotIn('pressing it again', out)
+        self.assertIn("PROBLEM: the back key did not reach the stack's backKey (0% of the screen its back colour; "
+                      "the app is running)\n", out)
+
+    def test_back_that_closed_the_keyboard_is_pressed_again(self):
+        # run 49849343303: the Java layer's probe came back from Android's
+        # permission dialog with the soft keyboard up, which took the back
+        # key (it closes the keyboard); the next reaches the stack's backKey
+        status, out, calls = self.run_probe(self.INSIDE, (self.K, self.B, self.B, self.K), keyboard=True, lost=1)
+        self.assertEqual(status, 0, out)
+        self.assertEqual(calls, ['shell dumpsys input_method', 'shell input keyevent KEYCODE_BACK'] * 2)
+        self.assertIn("  The back key did not reach the probe's backKey (0% of the screen its back colour), as the "
+                      "soft keyboard was up, and Android gives it a back key first: pressing it again\n", out)
+        self.assertRegex(out, r"After the back key: [1-9]\d*% of the screen is the probe's back colour; process 3475")
+
+    def test_back_lost_to_another_apps_dialog_is_pressed_again(self):
+        # another app's "isn't responding" dialog has the focus (System
+        # UI's, runs 49314126675 and 50705388830): the key waits for the
+        # probe's window to have it (FOCUS_WAIT, 2 s here), and a key that
+        # then does nothing is given again, BACK_TRIES times in all
+        status, out, calls = self.run_probe(self.INSIDE, (self.K, self.B, self.B, self.K), window=Device.WINDOW,
+                                            lost=1)
+        self.assertEqual(status, 0, out)
+        self.assertEqual(calls, ['shell input keyevent KEYCODE_BACK'] * 2)
+        self.assertIn("  The back key did not reach the probe's backKey (0% of the screen its back colour), as the "
+                      "probe's window did not have the focus (mCurrentFocus=Window{1f u0 Application Not "
+                      "Responding: com.android.systemui}); com.android.systemui was not responding, its dialog in "
+                      "front of the probe: pressing it again\n", out)
+        status, out, calls = self.run_probe(self.INSIDE, window=Device.WINDOW)
+        self.assertEqual(status, 1, out)
+        self.assertEqual(calls, ['shell input keyevent KEYCODE_BACK'] * ac.BACK_TRIES)
+        self.assertIn("PROBLEM: the back key did not reach the stack's backKey (0% of the screen its back colour; "
+                      "the app is running); the probe's window did not have the focus (", out)
 
     def test_back_ending_the_app_fails(self):
         # an unhandled back key ends the app: the stack never got it
@@ -2000,6 +2056,59 @@ class DestroyHeld(unittest.TestCase):
         self.assertEqual(ac.probe_focus(a('')), (None, ''))
         self.assertEqual(ac.probe_focus(a(None)), (None, ''))
 
+    def test_the_keyboard(self):
+        def a(said):
+            return lambda *cmd, timeout=180: (0, said)
+        # Android 13's dumpsys input_method, the keyboard up and not
+        self.assertIs(ac.keyboard_shown(a('  mShowRequested=true mShowExplicitlyRequested=true mShowForced=true '
+                                          'mInputShown=true\n')), True)
+        self.assertIs(ac.keyboard_shown(a('  mShowRequested=false mInputShown=false\n')), False)
+        self.assertIsNone(ac.keyboard_shown(a('Input method client state:\n')))
+        self.assertIsNone(ac.keyboard_shown(a(None)))
+
+    def test_the_back_key_waits_for_the_probes_focus(self):
+        # another app's dialog has the focus for the first two looks: the
+        # key is pressed once the probe's window has it, and what stood in
+        # its way then is nothing
+        focused = ('  mCurrentFocus=Window{8530cf u0 org.openxtalk.check.androidprobe/'
+                   'org.openxtalk.check.androidprobe.mblandroid}\n')
+        other = '  mCurrentFocus=Window{1f u0 NotificationShade}\n'
+        windows = [other, other, other, focused, focused]
+        calls = []
+
+        def a(*cmd, timeout=180):
+            calls.append(' '.join(cmd))
+            if cmd == ('shell', 'dumpsys', 'window'):
+                return 0, windows.pop(0) if len(windows) > 1 else windows[0]
+            if cmd == ('shell', 'dumpsys', 'input_method'):
+                return 0, '  mInputShown=false\n'
+            return 0, ''
+        saved = ac.time.sleep
+        ac.time.sleep = lambda s: None
+        try:
+            before = ac.press_back(a)
+            self.assertEqual(before, (True, focused.strip(), False))
+            self.assertEqual(calls[-2:], ['shell dumpsys input_method', 'shell input keyevent KEYCODE_BACK'])
+            self.assertEqual(calls.count('shell input keyevent KEYCODE_BACK'), 1)
+            self.assertEqual(ac.back_lost(a, before), [])
+            # a window that never has it: pressed all the same after
+            # FOCUS_WAIT, and the loss has its reason
+            windows[:] = [other]
+            wait, ac.FOCUS_WAIT = ac.FOCUS_WAIT, 0
+            try:
+                before = ac.press_back(a)
+            finally:
+                ac.FOCUS_WAIT = wait
+            self.assertEqual(ac.back_lost(a, before),
+                             ["the probe's window did not have the focus (mCurrentFocus=Window{1f u0 "
+                              "NotificationShade})"])
+            # the keyboard up, and a dumpsys that says nothing
+            self.assertEqual(ac.back_lost(a, (True, '', True)),
+                             ['the soft keyboard was up, and Android gives it a back key first'])
+            self.assertEqual(ac.back_lost(a, (None, '', None)), [])
+        finally:
+            ac.time.sleep = saved
+
     def test_the_pauses(self):
         events = ('I/wm_pause_activity(  482): [0,100411923,org.openxtalk.check.androidprobe/.mblandroid,'
                   'userLeaving=false,sleep]\n'
@@ -2061,7 +2170,7 @@ class DeviceOnceInAProcess(unittest.TestCase):
         that the engine finished what it drew first), the density's reset (new: started again in a new
         process; crash: as new, and the process before it crashes in Java;
         hang: its process stays), the back key (ends: its process ends;
-        stays), the second am start (new: a new process where none is left;
+        stays; second: it ends with the second key), the second am start (new: a new process where none is left;
         crash: none) and a tap at the 4 x 4 screen's middle (waits: the
         screen turns the wait colour, as the probe's mouseUp turns it;
         nothing); adb answers pidof's call number offline_at with "adb:
@@ -2117,7 +2226,9 @@ class DeviceOnceInAProcess(unittest.TestCase):
                            'hang-2': 'if [ $(grep -c "^shell wm density 357" "%(d)s/platform-tools/calls") -ge 2 ]; '
                                      'then true; else %(new)s; cp "%(d)s/green.raw" "%(d)s/screen.raw"; fi'
                                      % {'d': d, 'new': new(4000)}}[density],
-               'back': {'ends': ': > "%s/pid"' % d, 'stays': 'true'}[back],
+               'back': {'ends': ': > "%s/pid"' % d, 'stays': 'true',
+                        'second': '[ $(grep -c "^shell input keyevent KEYCODE_BACK" "%(d)s/platform-tools/calls") '
+                                  '-lt 2 ] || : > "%(d)s/pid"' % {'d': d}}[back],
                'tap': {'waits': 'cp "%(d)s/wait.raw" "%(d)s/screen.raw"' % {'d': d}, 'nothing': 'true',
                        'paused': 'if [ $(%(n)s) -le 1 ]; then %(pause)s; else cp "%(d)s/wait.raw" "%(d)s/screen.raw"; '
                                  'fi' % {'d': d, 'n': taps, 'pause': pause},
@@ -2580,6 +2691,37 @@ class DeviceOnceInAProcess(unittest.TestCase):
         self.assertEqual(status, 1, out)
         self.assertIn('After the back key: process 3475, still there after 3 s', out)
         self.assertIn("PROBLEM: the app's process was still there 3 s after its stack quit (the back key)", out)
+
+    def test_a_process_left_is_not_given_the_back_key_again_with_nothing_in_its_way(self):
+        status, out, calls = self.run_probe(['--relaunch'], back='stays', window=self.FOCUSED)
+        self.assertEqual(status, 1, out)
+        self.assertEqual(calls.count('shell input keyevent KEYCODE_BACK'), 1)
+        self.assertIn("PROBLEM: the app's process was still there 3 s after its stack quit (the back key)\n", out)
+
+    def test_a_back_key_lost_to_another_apps_dialog_is_given_again(self):
+        # runs 49314126675 and 50705388830: System UI was not responding,
+        # its dialog in front of the probe as the back key was pressed, and
+        # the probe, which never had the key, was failed for a process that
+        # did not end; pressed again, its stack quits
+        status, out, calls = self.run_probe(['--relaunch'], back='second')
+        self.assertEqual(status, 0, out)
+        self.assertEqual(calls[1:], ['shell input keyevent KEYCODE_BACK'] * 2 +
+                         ['shell am start -W -n %s/.mblandroid' % ac.IDENTIFIER])
+        self.assertIn('After the back key: process 3475, still there after 3 s\n', out)
+        self.assertIn("  The back key did not reach the probe, as the probe's window did not have the focus "
+                      "(mCurrentFocus=Window{1f u0 Application Not Responding: com.android.systemui}); "
+                      "com.android.systemui was not responding, its dialog in front of the probe: pressing it "
+                      "again\n", out)
+        self.assertIn('After the back key: process none: it ended', out)
+
+    def test_a_back_key_is_given_at_most_back_tries_times(self):
+        # the dialog stays in front, and so does the process: a failure,
+        # which says what stood in the key's way
+        status, out, calls = self.run_probe(['--relaunch'], back='stays')
+        self.assertEqual(status, 1, out)
+        self.assertEqual(calls.count('shell input keyevent KEYCODE_BACK'), ac.BACK_TRIES)
+        self.assertIn("PROBLEM: the app's process was still there 3 s after its stack quit (the back key); the "
+                      "probe's window did not have the focus (", out)
 
     def test_stopped_when_opened_again(self):
         status, out, _ = self.run_probe(['--relaunch'], again='crash')

@@ -206,7 +206,13 @@ def check_device(playwright, browser_name, device, url, timeout, shots, min_fps)
     problems = []
     page_errors = []
 
+    # what the page and the browser said of their own end, and the last
+    # thing looked at, for a check that an exception stops (below)
+    ended = []
+    last = ['nothing yet']
+
     def expect(what, ok, s):
+        last[0] = what
         if ok:
             log('  ok: %s' % what)
         else:
@@ -223,6 +229,9 @@ def check_device(playwright, browser_name, device, url, timeout, shots, min_fps)
         page = context.new_page()
         page.on('pageerror', lambda e: page_errors.append(str(e)))
         page.on('console', lambda m: log('  console.%s: %s' % (m.type, m.text)) if m.type == 'error' else None)
+        page.on('crash', lambda _page: ended.append('the page crashed (the browser\'s process for it ended)'))
+        page.on('close', lambda _page: ended.append('the page closed'))
+        browser.on('disconnected', lambda _browser: ended.append('the browser went away (its own process ended)'))
         page.goto(url)
         page.wait_for_function("() => { var h = document.liveCode && document.liveCode.findStackWithName('WobbleFortsCheck');"
                                " return !!(h && h.wcState && String(h.wcState()).indexOf('mode:title') === 0); }",
@@ -342,6 +351,20 @@ def check_device(playwright, browser_name, device, url, timeout, shots, min_fps)
         errors = call(page, 'wcErrors')
         expect('no script error in the game', errors.strip() == '', {'errors': errors.strip()[:400]})
         expect('none in the page', not page_errors, {'page errors': page_errors[:3]})
+    except Exception:
+        # Not a failed expectation: Playwright's own error, as when the
+        # page is gone. In run 49126601342 (main f338dc87, WebKit) both
+        # tries ended in "TargetClosedError: Page.evaluate: Target page,
+        # context or browser has been closed" from the same line, the
+        # look at the game 2.5 s after its fort was down, and the log
+        # could not say whether the page had crashed, had closed or the
+        # browser itself had gone, nor what the game or the page had said
+        # before it. It still ends the check (the error goes on); this
+        # says those first
+        log('  STOPPED after "%s": %s; page errors: %s'
+            % (last[0], '; '.join(ended) or 'neither the page nor the browser said that it ended',
+               ' | '.join(page_errors[:3]) or 'none'))
+        raise
     finally:
         browser.close()
     return problems

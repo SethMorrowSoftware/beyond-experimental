@@ -2962,8 +2962,16 @@ on iconifyStack
    set cursor to watch
    lock messages
    local tOpenStackslist, tMaxlist
-   if the platform contains "mac" then set the iconic of stack "revMenubar" to false  --tp 24-4, many mac issues if true
-   else set the iconic of stack "revMenubar" to true
+   -- OXT-Beyond: minimized on every platform, as LiveCode does. OpenXTalk
+   -- Lite 1.15 set it to false on a Mac ("many mac issues if true"), so
+   -- the menu bar sprang back at once while every other window and the
+   -- backdrop stayed hidden, and no unIconifyStack ever came to bring them
+   -- back (bwmilby, openxtalk.org p=27815; HyperXTalk and LiveCode 11
+   -- minimize the whole IDE). On a Mac, minimizing the menu bar brings
+   -- back one of the windows hidden here, at once or a moment later (the
+   -- one that becomes the key window, or a palette: the tour's
+   -- minimize-restore step on CI's Mac), so mbHideWhileIconic hides them
+   -- again after it, and twice more soon after
    put the openStacks into tOpenStackslist
    repeat for each line l in tOpenStacksList
       if l is "revMenuBar" then next repeat
@@ -2971,6 +2979,7 @@ on iconifyStack
       put l & cr after tMaxlist
       hide stack l
    end repeat
+   set the iconic of stack "revMenubar" to true
    delete last char of tMaxList
    -- OXT-Beyond: the list unIconifyStack shows again. OpenXTalk Lite 1.15
    -- left this line out, so restoring the minimized menu bar showed none
@@ -2981,8 +2990,27 @@ on iconifyStack
    set the cREVMaxList of stack "revMenuBar" to tMaxList
    if the backDrop is not "none" then put the backDrop into gREVBackDropRestore
    set the backDrop to "none"
+   mbHideWhileIconic
    unlock messages
+   if the platform is "MacOS" then
+      send "mbHideWhileIconic" to me in 100 milliseconds
+      send "mbHideWhileIconic" to me in 300 milliseconds
+   end if
 end iconifyStack
+
+-- OXT-Beyond: while the menu bar is minimized, the windows iconifyStack hid
+-- stay hidden (see iconifyStack); nothing once it is restored, which
+-- empties the list
+on mbHideWhileIconic
+   if not the iconic of stack "revMenubar" then exit mbHideWhileIconic
+   local tStack
+   lock messages
+   repeat for each line tStack in the cREVMaxList of stack "revMenuBar"
+      if tStack is "revMenuBar" or there is not a stack tStack then next repeat
+      if the visible of stack tStack then hide stack tStack
+   end repeat
+   unlock messages
+end mbHideWhileIconic
 
 ################################################################################
 

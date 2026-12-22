@@ -192,6 +192,23 @@ function Invoke-Program([string]$File, [string]$Arguments) {
     return $process.ExitCode
 }
 
+# Whether a file or folder is there, for one the uninstaller may be
+# deleting. Windows keeps a deleted file's name until its last handle is
+# closed (the uninstaller's own program, which a copy of itself in TEMP
+# deletes), and answers "access denied" for it meanwhile; Test-Path then
+# fails with "Access to the path ... is denied", which under
+# $ErrorActionPreference = 'Stop' ended the whole test in the wait for
+# that file to go (run 50422229562, after "Uninstaller exit code is 0").
+# Such a file is still there: the caller waits for it to go, and one that
+# stays is found by the checks that follow
+function Test-PathThere([string]$Path) {
+    try { return (Test-Path -LiteralPath $Path) }
+    catch {
+        if ($_.Exception -is [System.UnauthorizedAccessException]) { return $true }
+        throw
+    }
+}
+
 # Relative paths of the files under a folder
 function Get-RelativeFiles([string]$Dir) {
     $prefix = $Dir.TrimEnd('\').Length + 1
@@ -522,21 +539,21 @@ try {
     # The uninstaller hands the work to a copy of itself in TEMP and may
     # return before that copy has finished
     $deadline = (Get-Date).AddSeconds(120)
-    while ((Get-Date) -lt $deadline -and ((Test-Path -LiteralPath $uninstaller) -or (Test-RegKey $HKCU $UninstallKey))) {
+    while ((Get-Date) -lt $deadline -and ((Test-PathThere $uninstaller) -or (Test-RegKey $HKCU $UninstallKey))) {
         Start-Sleep -Milliseconds 500
     }
     Write-Host ('Uninstall finished in {0:N0} s' -f $timer.Elapsed.TotalSeconds)
 
     Add-Check 'Uninstall key removed' (-not (Test-RegKey $HKCU $UninstallKey)) ''
     $left = @()
-    if (Test-Path -LiteralPath $InstallDir) { $left = @(Get-RelativeFiles $InstallDir | ForEach-Object { $_.Path }) }
+    if (Test-PathThere $InstallDir) { $left = @(Get-RelativeFiles $InstallDir | ForEach-Object { $_.Path }) }
     $leftInstalled = @($left | Where-Object { $installedFiles.ContainsKey($_) })
     $leftOther = @($left | Where-Object { -not $installedFiles.ContainsKey($_) })
     Add-Check 'Installed files removed' ($leftInstalled.Count -eq 0) ((@($leftInstalled) | Select-Object -First 10) -join ', ')
     if ($leftOther.Count -gt 0) {
         Write-Warning ("Files created after installation and left in ${InstallDir}: " + ((@($leftOther) | Select-Object -First 20) -join ', '))
     }
-    elseif (Test-Path -LiteralPath $InstallDir) {
+    elseif (Test-PathThere $InstallDir) {
         Write-Host "  (the empty folder $InstallDir is left)"
     }
     $linksLeft = @(@($appLink, $uninstallLink, $groupDir) | Where-Object { Test-Path -LiteralPath $_ })
@@ -559,14 +576,14 @@ finally {
     # Leave the machine as it was, whatever failed
     if ($installed -and -not $uninstalled) {
         $uninstaller = Join-Path $InstallDir 'unins000.exe'
-        if (Test-Path -LiteralPath $uninstaller) {
+        if (Test-PathThere $uninstaller) {
             Write-Host 'Removing the test installation ...'
             try { $null = Invoke-Program $uninstaller "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=`"$uninstallLog`"" }
             catch { Write-Warning "Uninstall failed: $($_.Exception.Message)" }
             Start-Sleep -Seconds 5
         }
     }
-    if ($createdInstallDir -and (Test-Path -LiteralPath $InstallDir)) {
+    if ($createdInstallDir -and (Test-PathThere $InstallDir)) {
         Remove-Item -LiteralPath $InstallDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

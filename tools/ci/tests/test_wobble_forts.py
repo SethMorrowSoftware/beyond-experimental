@@ -40,6 +40,8 @@ files it is made from, without a browser or an engine:
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -470,6 +472,87 @@ class Check(unittest.TestCase):
         self.assertNotIn('--rebuild', step.group(0))
         self.assertEqual(sorted(wobble_forts_check.DEFAULT_DEVICES), ['chromium', 'webkit'])
         self.assertEqual(sorted(wobble_forts_check.DEFAULT_MIN_FPS), ['chromium', 'webkit'])
+
+    def test_a_check_the_browser_stops_says_what_ended(self):
+        # run 49126601342 (main f338dc87, WebKit): both tries ended in
+        # Playwright's "Target page, context or browser has been closed"
+        # and the log could not say which of them had gone. The error
+        # still ends the check; the line before it says what the page and
+        # the browser said first, and the last thing looked at
+        class Gone(Exception):
+            pass
+
+        class Page:
+            def __init__(self):
+                self.handlers = {}
+                self.calls = 0
+
+            def on(self, event, handler):
+                self.handlers[event] = handler
+
+            def goto(self, url):
+                pass
+
+            def wait_for_function(self, script, timeout=None):
+                pass
+
+            def evaluate(self, script, args):
+                self.calls += 1
+                if args == ['wcBegin']:
+                    return 'done'
+                if self.calls >= 3:
+                    # the browser goes: Playwright tells the page's and the
+                    # browser's listeners, and the call fails
+                    self.handlers['close'](self)
+                    self.browser.handlers['disconnected'](self.browser)
+                    raise Gone('Page.evaluate: Target page, context or browser has been closed')
+                return 'mode:title\nphysics:true\nfont:true\naudio:web\nlibrary:true'
+
+        class Browser:
+            def __init__(self):
+                self.handlers = {}
+                self.closed = False
+                self.page = Page()
+                self.page.browser = self
+
+            def on(self, event, handler):
+                self.handlers[event] = handler
+
+            def new_context(self, **profile):
+                return self
+
+            def new_page(self):
+                return self.page
+
+            def close(self):
+                self.closed = True
+
+        browser = Browser()
+
+        class Kind:
+            def launch(self, **options):
+                return browser
+
+        class Playwright:
+            devices = {'A Phone': {'viewport': {'width': 800, 'height': 400}, 'default_browser_type': 'webkit'}}
+            webkit = Kind()
+
+        saved = wobble_forts_check.mobile_web_check.Fingers, wobble_forts_check.time.sleep
+        wobble_forts_check.mobile_web_check.Fingers = lambda page, context, name: type('F', (), {'touches': True})()
+        wobble_forts_check.time.sleep = lambda seconds: None
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out), self.assertRaises(Gone):
+                wobble_forts_check.check_device(Playwright(), 'webkit', 'A Phone', 'http://127.0.0.1:1/', 5, None, 10)
+        finally:
+            wobble_forts_check.mobile_web_check.Fingers, wobble_forts_check.time.sleep = saved
+        said = out.getvalue()
+        self.assertIn('  ok: and the Mobile Web library\n', said)
+        self.assertIn('  STOPPED after "and the Mobile Web library": the page closed; the browser went away (its own '
+                      'process ended); page errors: none\n', said)
+        self.assertTrue(browser.closed)
+        # and the page's crash is one of the things heard
+        self.assertEqual(sorted(browser.page.handlers), ['close', 'console', 'crash', 'pageerror'])
 
     def test_parse_state(self):
         s = wobble_forts_check.parse_state('mode:aim\nscore:1250\nflyer:310,560\n\nnonsense')
