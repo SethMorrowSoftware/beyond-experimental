@@ -3659,6 +3659,15 @@ struct MCMacDesktop: public MCSystemInterface, public MCMacSystemService
         
         if (MCS_mac_specialfolder_to_mac_folder(MCNameGetString(p_type), t_mac_folder, t_domain))
             t_found_folder = true;
+        // OXT-Beyond: the user's downloads folder, as on the web, Linux and
+        // Windows. It was empty ("down", its folder type, gave it).
+        else if (MCStringIsEqualToCString(MCNameGetString(p_type), "downloads",
+                                          kMCStringOptionCompareCaseless))
+        {
+            t_mac_folder = kDownloadsFolderType;
+            t_domain = kUserDomain;
+            t_found_folder = true;
+        }
         else if (MCStringGetLength(MCNameGetString(p_type)) == 4 &&
                  MCStringIsNative(MCNameGetString(p_type)))
         {

@@ -390,23 +390,28 @@ function updateIncludeStackFilesList pIncludeList, pPrev
       end if
    end repeat
    
+   -- (OXT-Beyond: with the stack files whose file is missing, as the
+   -- Stacks card lists them, so adding one does not hide them; #774)
    local tStackFiles
-   revSBRelativeStackFilesList getTargetStackName(), tStackFiles
+   revSBRelativeStackFilesList getTargetStackName(), tStackFiles, true
    return tStackFiles
 end updateIncludeStackFilesList
 
+-- Removes the stack files in pRemoveList (full paths, as the Stacks card's
+-- cStackPaths has them) from the stackFiles of pStack and its substacks,
+-- and from those of the stack files they name, recursively.
+-- OXT-Beyond: a line whose stack could not be found was dropped too, so
+-- removing one stack file silently removed every stack file whose file was
+-- missing; such a line is now kept unless its path is in pRemoveList, which
+-- is how the card removes it (issue #774). The substacks' lines were
+-- compared with the main stack's, so every substack with stack files was
+-- set again and marked edited; they are compared with their own.
 on revRecursiveRemoveStackFiles pStack,pRemoveList, @xStackFileList
   local tNewStackFiles,tRef,tStack,tOldStackFiles
   put the stackFiles of stack pStack into tOldStackFiles
-  repeat for each line tRef in the stackFiles of stack pStack
-    if there is a stack item 1 of tRef then
-      if the effective fileName of stack item 1 of tRef is not among the lines of pRemoveList then
-        put tRef&cr after tNewStackFiles
-        if the effective fileName of stack item 1 of tRef is not among the lines of xStackFileList then
-          put the effective fileName of stack item 1 of tRef & cr after xStackFileList
-          revRecursiveRemoveStackFiles the effective fileName of stack item 1 of tRef,pRemoveList,xStackFileList
-        end if
-      end if
+  repeat for each line tRef in tOldStackFiles
+    if __KeepStackFileRef(pStack, tRef, pRemoveList, xStackFileList) then
+      put tRef&cr after tNewStackFiles
     end if
   end repeat
   delete char -1 of tNewStackFiles
@@ -416,16 +421,10 @@ on revRecursiveRemoveStackFiles pStack,pRemoveList, @xStackFileList
   end if
   put "" into tNewStackFiles
   repeat for each line tStack in the substacks of stack pStack
-    put the stackFiles of stack pStack into tOldStackFiles
-    repeat for each line tRef in the stackFiles of stack tStack of stack pStack
-      if there is a stack item 1 of tRef then
-        if the effective fileName of stack item 1 of tRef is not among the lines of pRemoveList then
-          put tRef&cr after tNewStackFiles
-          if the effective fileName of stack item 1 of tRef is not among the lines of xStackFileList then
-            put the effective fileName of stack item 1 of tRef & cr after xStackFileList
-            revRecursiveRemoveStackFiles the effective fileName of stack item 1 of tRef,pRemoveList,xStackFileList
-          end if
-        end if
+    put the stackFiles of stack tStack of stack pStack into tOldStackFiles
+    repeat for each line tRef in tOldStackFiles
+      if __KeepStackFileRef(pStack, tRef, pRemoveList, xStackFileList) then
+        put tRef&cr after tNewStackFiles
       end if
     end repeat
     delete char -1 of tNewStackFiles
@@ -436,6 +435,30 @@ on revRecursiveRemoveStackFiles pStack,pRemoveList, @xStackFileList
     put "" into tNewStackFiles
   end repeat
 end revRecursiveRemoveStackFiles
+
+-- True when the line tRef of the stackFiles of pStack (or of one of its
+-- substacks) stays: its stack file is not in pRemoveList. A stack file that
+-- stays and is there has its own stack files cleaned too, once.
+private function __KeepStackFileRef pStack, pRef, pRemoveList, @xStackFileList
+  local tFile
+  if there is a stack item 1 of pRef then
+    put the effective fileName of stack item 1 of pRef into tFile
+    if tFile is among the lines of pRemoveList then return false
+    if tFile is not among the lines of xStackFileList then
+      put tFile & cr after xStackFileList
+      revRecursiveRemoveStackFiles tFile,pRemoveList,xStackFileList
+    end if
+    return true
+  end if
+  -- not found by its name: the path the Stacks card lists it by (all
+  -- after the first comma: a file name may have commas, as the engine
+  -- reads the stackFiles)
+  put revSBStackFilePath(the effective fileName of stack pStack, item 2 to -1 of pRef) into tFile
+  if tFile is among the lines of pRemoveList or item 2 to -1 of pRef is among the lines of pRemoveList then
+    return false
+  end if
+  return true
+end __KeepStackFileRef
 
 on navigateToCard pCardName
    

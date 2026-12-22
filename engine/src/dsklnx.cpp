@@ -1591,6 +1591,20 @@ public:
 
             return MCStringFormat(r_folder, t_desktop ? "%@/Desktop" : "%@/Documents", *t_home);
         }
+        else if (MCStringIsEqualToCString(MCNameGetString(p_type), "downloads",
+                                          kMCStringOptionCompareCaseless))
+        {
+            // OXT-Beyond: the user's downloads folder, as on the web (where
+            // a file written there goes to the user), Mac and Windows. Named
+            // and placed as the desktop is (XDG user-dirs.dirs); ~/Downloads
+            // when none is configured. It was empty.
+            const gchar *t_dir;
+            t_dir = g_get_user_special_dir(G_USER_DIRECTORY_DOWNLOAD);
+            if (t_dir != NULL && *t_dir != '\0')
+                return MCStringCreateWithSysString(t_dir, r_folder);
+
+            return MCStringFormat(r_folder, "%@/Downloads", *t_home);
+        }
         else if (MCNameIsEqualToCaseless(p_type, MCN_home))
             return MCStringCopy(*t_home, r_folder);
         else if (MCNameIsEqualToCaseless(p_type, MCN_temporary))
