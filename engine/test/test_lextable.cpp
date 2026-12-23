@@ -14,11 +14,31 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "gtest/gtest.h"
+
+#include <ctype.h>
 
 #include "prefix.h"
 #include "parsedef.h"
 #include "scriptpt.h"
+
+// Whether a token comes before another as MCScriptPoint::lookup's search has
+// them: in any case. (macOS's tables have a "macSetIcon", between "machine"
+// and "mactoiso".) Not with MCU_strncasecmp, whose table is made when the
+// engine starts.
+static bool ComesBefore(const char *p_first, const char *p_second)
+{
+	while (*p_first != '\0' && tolower((unsigned char)*p_first) == tolower((unsigned char)*p_second))
+	{
+		p_first++;
+		p_second++;
+	}
+	return tolower((unsigned char)*p_first) < tolower((unsigned char)*p_second);
+}
 
 TEST(lextable, constant_table)
 //
@@ -31,7 +51,7 @@ TEST(lextable, constant_table)
 	ASSERT_GE(constant_table_size, (unsigned)1);
 
 	for(uint4 i = 0; i < constant_table_size - 1; i++) {
-		EXPECT_LT(strcmp(constant_table[i].token, constant_table[i+1].token), 0)
+		EXPECT_TRUE(ComesBefore(constant_table[i].token, constant_table[i+1].token))
 			<< "\"" << constant_table[i+1].token << "\""
 			<< " comes before "
 			<< "\"" << constant_table[i].token << "\"";
@@ -60,7 +80,7 @@ TEST(lextable, table_pointer)
 		ASSERT_GE(table_size, (unsigned)1);
 
 		for (uint4 j = 0; j < table_size - 1; j++) {
-			EXPECT_LT(strcmp(table[j].token, table[j+1].token), 0)
+			EXPECT_TRUE(ComesBefore(table[j].token, table[j+1].token))
 				<< "\"" << table[j+1].token << "\""
 				<< " comes before "
 				<< "\"" << table[j].token << "\"";
