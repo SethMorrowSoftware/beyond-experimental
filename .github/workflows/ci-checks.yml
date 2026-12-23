@@ -135,6 +135,13 @@ jobs:
           # quarter of the time, as most of it is spent waiting
           python3 tools/ci/run_ci_tests.py
 
+      # What the engine is made of and where it is tangled, in the job's
+      # summary; the tests above fail when it gets more so
+      # (tools/ci/tests/test_engine_map.py)
+      - name: Map the engine
+        if: ${{ !cancelled() }}
+        run: python3 tools/ci/tests/engine_map.py report >> "$GITHUB_STEP_SUMMARY"
+
       # --base: no pull request's lines are lost. HEAD^1 is the base of a
       # pull request's merge commit (what is checked out here); it needs
       # the history fetched above. On a push the commit the push replaced

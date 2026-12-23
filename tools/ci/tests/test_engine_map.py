@@ -1,0 +1,157 @@
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+"""The engine's map (engine_map.py, beside this file): how it reads the
+sources, and that the engine is no more tangled than its baseline says.
+
+  python3 -m unittest discover -s tools/ci/tests
+"""
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import engine_map  # noqa: E402
+
+
+class TheEngine(unittest.TestCase):
+    """The tree itself: this is the check CI makes."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.before = cls.status()
+        cls.map = engine_map.make()
+
+    @staticmethod
+    def status():
+        return subprocess.run(['git', 'status', '--porcelain'],
+                              cwd=engine_map.REPO, stdout=subprocess.PIPE,
+                              check=True).stdout
+
+    def test_it_is_no_more_tangled_than_the_baseline(self):
+        new, gone = engine_map.compare(engine_map.ratchet(self.map),
+                                       engine_map.load_baseline())
+        for line in gone:
+            print('engine map: gone, and may leave the baseline: ' + line)
+        self.assertEqual(new, [], '\n' + '\n'.join(new) + '\n\nIf it has to '
+                         'be: python3 tools/ci/tests/engine_map.py update, '
+                         'and say why in the pull request')
+
+    def test_each_platform_compiles_its_own_files(self):
+        files = self.map['files']
+        for name, platform in (('src/dskw32.cpp', 'windows'),
+                               ('src/mac-core.mm', 'mac'),
+                               ('src/lnxdc.cpp', 'linux'),
+                               ('src/mblandroiddc.cpp', 'android'),
+                               ('src/em-dc.cpp', 'web')):
+            self.assertEqual(list(files[name]['platforms']), [platform], name)
+        self.assertEqual(sorted(files['src/chunk.cpp']['platforms']),
+                         sorted(engine_map.PLATFORMS))
+
+    def test_the_server_is_told_from_the_desktop(self):
+        files = self.map['files']
+        self.assertEqual(files['src/srvmain.cpp']['platforms']['linux'],
+                         ['kernel-server'])
+        self.assertEqual(files['src/dskmain.cpp']['platforms']['linux'],
+                         ['kernel'])
+
+    def test_globals_know_who_uses_them(self):
+        self.assertGreater(len(self.map['globals']['MCscreen']['files']), 50)
+
+    def test_it_leaves_the_tree_as_it_was(self):
+        self.assertEqual(self.status(), self.before)
+
+    def test_the_report_names_every_part(self):
+        text = engine_map.markdown(self.map)
+        for part in ('Core - Language', 'Desktop - Windows', 'MCscreen'):
+            self.assertIn(part, text)
+
+
+class SmallTree(unittest.TestCase):
+    """The rules, on an engine of a few lines."""
+
+    def make(self, sources, built):
+        with tempfile.TemporaryDirectory() as root:
+            for folder in ('src', 'include'):
+                os.makedirs(os.path.join(root, 'engine', folder))
+            sources = dict({'src/globals.h': ''}, **sources)
+            for name, text in sources.items():
+                with open(os.path.join(root, 'engine', name), 'w') as f:
+                    f.write(text)
+            with open(os.path.join(root, 'engine', 'engine-sources.gypi'),
+                      'w') as f:
+                f.write("'engine_x_source_files':\n# Group \"Core\"\n"
+                        "'src/a.cpp',\n")
+            spec = {'kernel': {'type': 'static_library', 'sources': built}}
+            return engine_map.make(root, {'linux': spec})
+
+    def test_a_file_nothing_builds(self):
+        found = self.make({'src/a.cpp': '#include "a.h"\n', 'src/a.h': '',
+                           'src/b.cpp': '#include "b.h"\n', 'src/b.h': ''},
+                          ['src/a.cpp'])
+        self.assertEqual(found['unbuilt'],
+                         ['src/b.cpp', 'src/b.h', 'src/globals.h'])
+        self.assertEqual(found['files']['src/a.cpp']['group'], 'Core')
+
+    def test_a_listed_file_that_is_not_there(self):
+        found = self.make({'src/a.cpp': ''}, ['src/a.cpp', 'src/gone.cpp'])
+        self.assertEqual(found['missing'], ['src/gone.cpp'])
+
+    def test_a_platform_header_in_a_shared_file(self):
+        found = self.make(
+            {'src/a.cpp': '#ifdef _WIN32\n#  include "w32dc.h"\n#endif\n'
+                          '// #include "lnxdc.h"\n#include <windows.h>\n',
+             'src/lnxdc.cpp': '#include "lnxdc.h"\n',
+             'src/w32dc.h': '', 'src/lnxdc.h': ''},
+            ['src/a.cpp', 'src/lnxdc.cpp'])
+        self.assertEqual(found['platform'],
+                         ['src/a.cpp: w32dc.h', 'src/a.cpp: windows.h'])
+
+    def test_a_cycle(self):
+        found = self.make({'src/a.h': '#include "b.h"\n',
+                           'src/b.h': '#include "c.h"\n',
+                           'src/c.h': '#include "a.h"\n',
+                           'src/d.h': '#include "a.h"\n'}, [])
+        self.assertEqual(found['cycles'],
+                         [['src/a.h', 'src/b.h', 'src/c.h']])
+
+    def test_globals(self):
+        found = self.make(
+            {'src/globals.h': 'extern int MCa;\nextern const char *MCb[4];\n'
+                              'extern "C" int f(void);\nextern int g(int);\n'
+                              '// extern int MCold;\n',
+             'src/a.cpp': 'x = MCa; s = "MCb"; /* MCb */\n'}, ['src/a.cpp'])
+        self.assertEqual(found['globals'],
+                         {'MCa': {'type': 'int', 'files': ['src/a.cpp']},
+                          'MCb': {'type': 'const char *[4]', 'files': []}})
+
+
+class Ratchet(unittest.TestCase):
+
+    def test_new_fails_and_gone_does_not(self):
+        now = dict((part, []) for part in engine_map.WHY)
+        now['globals'] = ['MCkept', 'MCnew']
+        new, gone = engine_map.compare(now, {'globals': ['MCkept', 'MCold']})
+        self.assertEqual(len(new), 1)
+        self.assertIn('globals: MCnew', new[0])
+        self.assertEqual(gone, ['globals: MCold'])
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -2948,6 +2948,24 @@ has grown with them: 584 s for 1,716 tests in early November 2026, and
 went from 20 minutes to 40 (and that of the same tests on macOS, in
 `ci-checks-other-os.yml`, from 30 to 60: they took 28 to 29 minutes there).
 
+Among them is the map of the engine
+([`tools/ci/tests/engine_map.py`](tools/ci/tests/engine_map.py)): every
+source file of `engine/`, its part of the engine, the platforms and
+products that compile it (as gyp works them out), what it includes, and
+which files use each variable of `globals.h`. The job's summary shows it.
+`test_engine_map.py` fails when a pull request makes the engine harder to
+take apart: a new variable in `globals.h`, a file all platforms share that
+includes one platform's own header, a header that includes itself through
+others, a source no build compiles, or a listed file that is not there.
+What there was of each in December 2026 is in `engine-map-baseline.json`.
+Locally it takes about eight seconds:
+
+```sh
+python3 tools/ci/tests/engine_map.py report --out /tmp/engine-map.md
+python3 tools/ci/tests/engine_map.py check
+python3 tools/ci/tests/engine_map.py update   # when a new entry has to be
+```
+
 "gyp output compare" ([`.github/workflows/gyp-compare.yml`](.github/workflows/gyp-compare.yml))
 runs on a pull request that changes gyp itself (`gyp/`, `config.py`,
 `config.sh`): it writes the projects of all twelve platforms on one
