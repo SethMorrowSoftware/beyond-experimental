@@ -125,7 +125,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 ### FIXME: ide (1)
 
-- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14447](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14447) `FIXME There is some inconsistency in the guide's files that we`
+- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14522](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14522) `FIXME There is some inconsistency in the guide's files that we`
 
 <a id="fixme-ide-support"></a>
 
@@ -314,7 +314,7 @@ Work left for later. 423 notes, by part of the repository:
 - [engine/src/lnxstack.cpp:304](engine/src/lnxstack.cpp#L304) `TODO: initial input focus`
 - [engine/src/lnxstack.cpp:356](engine/src/lnxstack.cpp#L356) `TODO: is this just another way of ensuring on-top-ness?`
 - [engine/src/lnxstack.cpp:378](engine/src/lnxstack.cpp#L378) `TODO: input modality hints`
-- [engine/src/lnxstack.cpp:456](engine/src/lnxstack.cpp#L456) `TODO: test if this comment is still true`
+- [engine/src/lnxstack.cpp:466](engine/src/lnxstack.cpp#L466) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
 - [engine/src/mac-core.mm:1742](engine/src/mac-core.mm#L1742) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`

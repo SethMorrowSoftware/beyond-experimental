@@ -21,10 +21,14 @@ local sTab, sEntry
 -- looks are left
 local sDark, sAppearanceMsg, sAppearanceTries
 -- OXT-Beyond: the preference that keeps the entries looked up, whether
--- the window was opened on a word, and whether the page loaded has been
--- given its history (dictRestoreHistory)
+-- and whether the window was opened on a word (dictRestoreHistory)
 constant kHistoryPreference = "cDictionaryHistory"
-local sOpenedOnEntry, sHistoryGiven
+local sOpenedOnEntry
+-- OXT-Beyond: how many more times the page loaded is offered its
+-- history, half a second apart (a minute), and whether it has said it
+-- has it
+constant kHistoryOffers = 120
+local sHistoryOffersLeft, sHistoryTaken
 on setAsBehavior pTarget
    dispatch "setAsBehavior" to stack revIDEFrameBehavior() with the long id of this me
    set the behavior of pTarget to the long id of this me
@@ -107,7 +111,8 @@ on showTab pTab
    -- (in the web IDE it cannot read that, and reads the IDE's page)
    dictMarkWebPage
    -- (a page loaded again gets its history again)
-   put false into sHistoryGiven
+   put false into sHistoryTaken
+   put kHistoryOffers into sHistoryOffersLeft
    set the url of widget "Dictionary" of me to tUrl
 end showTab
 
@@ -142,6 +147,10 @@ end browserNavigateComplete
 -- characters that encoding leaves: anything else is dropped.
 on dictionaryHistory pState
    if sTab is not "api" then exit dictionaryHistory
+   -- (the page reports only once it has been given its history: it has
+   -- it, and is offered it no more, see dictRestoreHistory)
+   put true into sHistoryTaken
+   put false into sOpenedOnEntry
    if not dictHistoryIsSafe(pState) then exit dictionaryHistory
    if pState is revIDEGetPreference(kHistoryPreference) then exit dictionaryHistory
    revIDESetPreference kHistoryPreference, pState
@@ -152,11 +161,20 @@ function dictHistoryIsSafe pState
    return matchText(pState, "^[A-Za-z0-9%._~!*()-]+$")
 end dictHistoryIsSafe
 
--- once for each page loaded: the page reports again after it, and what it
--- reports then is what it was given
+-- The page is offered its history every half second until it says it
+-- has it, or its offers run out: the page takes it once (history_restore
+-- keeps what it was given first) and reports its history from then on
+-- (dictionaryHistory above), and that report is how the IDE knows. The
+-- call itself cannot say: "do ... in widget" hands back nothing the page
+-- answered, and on Windows it throws for a page that has just loaded.
+-- Before this the first call that did not throw was taken as delivered,
+-- also to a page that had no history_restore yet; such a page had its
+-- history only if it asked for it itself (dictionaryHistoryWanted), and
+-- on a slow Windows machine the Dictionary opened on "$" (the IDE tour's
+-- dictionary step, 2026-12-22).
 private command dictRestoreHistory
    local tState, tShow, tError
-   if sTab is not "api" or sHistoryGiven is true then
+   if sTab is not "api" or sHistoryTaken is true then
       put false into sOpenedOnEntry
       exit dictRestoreHistory
    end if
@@ -168,30 +186,40 @@ private command dictRestoreHistory
       -- (the script answers a string whatever happens in the page: the
       -- browser widget refuses any other answer as a script error, and in
       -- the web IDE that error comes later, outside this try, when the
-      -- page throws or has not loaded its functions yet)
-      do "try { history_restore('" & tState & "'," & tShow & "); } catch (e) {} 'ok'" in widget "Dictionary" of me
-      put true into sHistoryGiven
-      put false into sOpenedOnEntry
+      -- page throws; a page that has not loaded its functions yet is
+      -- left alone)
+      do "try { if (typeof history_restore === 'function') history_restore('" & tState & "'," & tShow & "); } catch (e) {} 'ok'" in widget "Dictionary" of me
    catch tError
-      -- A page asked as it has just loaded answers nothing on Windows,
-      -- which the widget refuses (see dictApplyAppearance): the page asks
-      -- for its history itself once it has shown its first entry
-      -- (dictionaryHistoryWanted), and gets it then. A page from before
-      -- this never asks, and opens as before.
+      -- (a page asked as it has just loaded answers nothing on Windows,
+      -- which the widget refuses, see dictApplyAppearance)
    end try
+   dictOfferHistoryAgain
 end dictRestoreHistory
 
--- The page has shown its first entry and has not been given its history
--- (it asks once for each time it loads, and only while it has none, so
--- it is given it whatever the first call seemed to do)
+-- The page has shown its first entry and has not been given its history:
+-- it is given it now, not at the next offer
 on dictionaryHistoryWanted
-   put false into sHistoryGiven
    send "dictGiveHistory" to me in 50 milliseconds
 end dictionaryHistoryWanted
 
 on dictGiveHistory
    dictRestoreHistory
 end dictGiveHistory
+
+-- OXT-Beyond: offer the page its history again in half a second, while
+-- it has not said it has it and offers are left for this page
+private command dictOfferHistoryAgain
+   if sHistoryTaken is true then exit dictOfferHistoryAgain
+   -- (the window was closed: nothing to offer it to)
+   if the mode of me is 0 then exit dictOfferHistoryAgain
+   if sHistoryOffersLeft is not a number or sHistoryOffersLeft < 1 then
+      exit dictOfferHistoryAgain
+   end if
+   subtract 1 from sHistoryOffersLeft
+   if "dictGiveHistory" is not in the pendingMessages then
+      send "dictGiveHistory" to me in 500 milliseconds
+   end if
+end dictOfferHistoryAgain
 
 on navigateToEntry pLibrary, pEntry, pType
    put pLibrary into sEntry["library"]

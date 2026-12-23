@@ -1224,9 +1224,16 @@ on ed_appbrowser_select
    end if
    edPause 300
    put edABControlLine(tOkay) into tControl
+   -- (what the list was as the click was made, so that a click that
+   -- selects another line says whether the list moved under it: on
+   -- Windows, dark, a click on line 1 once left line 2 selected, and the
+   -- log could not say why)
+   local tBefore, tList
+   put the long id of field "Controls" of card "Cards and Controls" of stack kAB into tList
+   put "scroll" && the vScroll of tList & ", selected" && the hilitedLines of tList & ", lines" && edJoin(line 1 to 3 of the text of tList) into tBefore
    edRealClickAt kAB, edABControlLoc(tControl)
    if not edWaitFor("the long id of the selObj is pAx", 3000, tOkay) then
-      throw "a click on Okay (line" && tControl & ", at" && edABControlLoc(tControl) & ") in the App Browser did not select it but" && the selObj && "(lines selected:" && the hilitedLines of field "Controls" of card "Cards and Controls" of stack kAB & ")"
+      throw "a click on Okay (line" && tControl & ", at" && edABControlLoc(tControl) & ") in the App Browser did not select it but" && the selObj && "(lines selected:" && the hilitedLines of tList & "; before the click:" && tBefore & "; now: scroll" && the vScroll of tList & ", Okay on line" && edABControlLine(tOkay) & ", lines" && edJoin(line 1 to 3 of the text of tList) & ", the pointer at" && the screenMouseLoc & ", the browser at" && the rect of stack kAB & ", the front window" && line 1 of the openStacks & ")"
    end if
    if not edWaitFor("the cSelectedObjects of stack pAx is pBx", 3000, tPI, tOkay) then
       throw "the Inspector did not follow the App Browser to Okay (" & the cSelectedObjects of stack tPI & ")"

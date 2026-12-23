@@ -44,7 +44,13 @@ on TestTextsThatEndEarlyAreDatesAsBefore
    TestAssert "a month's name and a day", "Jan 5" is a date
    TestAssert "a month's name and a day are that day", partsOf("Jan 5") is "1,5,0,0,0"
    TestAssert "a number alone is seconds", "5" is a date
-   TestAssert "a number alone is that many seconds", partsOf("5") is "1,1,0,0,5"
+   -- (back to seconds, not its parts: those are local time, and differ
+   -- with the time zone the tests run in)
+   local tSeconds
+   put "5" into tSeconds
+   convert tSeconds to dateItems
+   convert tSeconds to seconds
+   TestAssert "a number alone is that many seconds", tSeconds is 5
 end TestTextsThatEndEarlyAreDatesAsBefore
 
 on TestTextsThatEndEarlyAreNotDatesAsBefore

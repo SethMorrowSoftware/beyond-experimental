@@ -148,7 +148,7 @@ end TestInclusionsPaneOrder
 -- light selection colour (240,200,180) left them unreadable: it is
 -- darkened, keeping its hue; in the light appearance it is as it was
 on TestInclusionsHiliteColor
-   local tCard, tLight, tDark, tSum, tExpected, tSelected
+   local tCard, tLight, tDark, tSum, tExpected, tSelected, tIsDark, tRow
    create stack kStack
    save stack kStack as (sFolder & slash & kStack & ".oxtstack")
    revIDEStandaloneSettingsForStack the long id of stack kStack
@@ -175,9 +175,19 @@ on TestInclusionsHiliteColor
    dispatch function "ideColorGet" to tCard with "pb_line_selected"
    put the result into tSelected
    TestDiagnostic "selection colour:" && tSelected && "appearance:" && the systemAppearance
-   dispatch function "inclusionsHiliteColor" to tCard with \
-         tSelected, the systemAppearance is "dark"
+   -- (revIDEAppearanceIsDark: on Linux the systemAppearance is always
+   -- light, and under a dark GTK theme the pane kept the light colours)
+   put revIDEAppearanceIsDark() into tIsDark
+   if not (the platform contains "linux") then
+      TestAssert "off Linux, dark is what the systemAppearance says", \
+            tIsDark is (the systemAppearance is "dark")
+   end if
+   dispatch function "inclusionsHiliteColor" to tCard with tSelected, tIsDark
    put the result into tExpected
    TestAssert "the pane's hilite colour follows the appearance", \
          the viewProp["hilite color"] of group "extensionList" of tCard is tExpected
+   put the viewProp["row color"] of group "extensionList" of tCard into tRow
+   TestDiagnostic "row colour:" && tRow && "dark:" && tIsDark
+   TestAssert "the pane's rows follow the appearance", \
+         (tRow is "126,126,126") is tIsDark
 end TestInclusionsHiliteColor

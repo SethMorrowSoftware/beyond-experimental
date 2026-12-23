@@ -441,6 +441,12 @@ end revRecursiveRemoveStackFiles
 -- stays and is there has its own stack files cleaned too, once.
 private function __KeepStackFileRef pStack, pRef, pRemoveList, @xStackFileList
   local tFile
+  -- OXT-Beyond: the line's own path first. The Stacks card lists a line as
+  -- missing by its path, but a stack of the line's name that is open from
+  -- another file was found by name here, and its file is not the one to
+  -- remove: Remove then left the missing line in place.
+  put revSBStackFilePath(the effective fileName of stack pStack, item 2 to -1 of pRef) into tFile
+  if tFile is among the lines of pRemoveList then return false
   if there is a stack item 1 of pRef then
     put the effective fileName of stack item 1 of pRef into tFile
     if tFile is among the lines of pRemoveList then return false
