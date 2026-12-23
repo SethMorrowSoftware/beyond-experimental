@@ -4408,7 +4408,17 @@ on mbWindowDecorations  --tp 24-1, show revmenubar as standard window
          end if
       end if
    else  --docked stack
-      if not (the decorations of stack "revMenubar" is "") then set the decorations of stack "revMenubar" to ""
+      -- OXT-Beyond: a bar that was in a window (Show the menu bar in a
+      -- window, just turned off) is docked from where its window began,
+      -- not from where its contents began below the title bar. On Ubuntu
+      -- the windowed bar's top is the panel's height and the title bar's
+      -- (32 and 37: 69), which is more than the 60 that docks it, so it
+      -- stayed 69 down and mbRecordOffsets kept that as the Y adjustment,
+      -- for every start after (forum, bwmilby, 0.2.9)
+      if not (the decorations of stack "revMenubar" is "") then
+         put revMenubarTopWithoutTitleBar(tOldTop, item 2 of the effective rect of this stack) into tOldTop
+         set the decorations of stack "revMenubar" to ""
+      end if
       if tOldTop < "60" then put "0" into tOldTop  -- dock to top of screen if within 60 px
       if tOldLeft < "60" then put "0" into tOldLeft  -- dock to left of screen if within 60 px
       --start allowances for macOS
@@ -4463,6 +4473,18 @@ on mbWindowDecorations  --tp 24-1, show revmenubar as standard window
    unlock messages
    unlock screen
 end mbWindowDecorations
+
+-- OXT-Beyond: the top of a menu bar whose window's title bar goes away.
+-- pTop is the top of its contents and pFrameTop the top of its window,
+-- title bar included (item 2 of its effective rect); the bar is docked from
+-- pFrameTop. A pFrameTop that is not a number, below pTop, or 100 or more
+-- above it (no title bar is that tall: it is not this window's frame)
+-- leaves pTop as it was.
+function revMenubarTopWithoutTitleBar pTop, pFrameTop
+   if pTop is not an integer or pFrameTop is not an integer then return pTop
+   if pFrameTop > pTop or pTop - pFrameTop >= 100 then return pTop
+   return pFrameTop
+end revMenubarTopWithoutTitleBar
 
 -- OXT-Beyond: the left of a menu bar pLeft and pWidth wide, moved out
 -- from under the Mac's Dock. pWorkingRect is the working screenRect of the

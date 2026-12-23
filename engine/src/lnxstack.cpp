@@ -336,6 +336,14 @@ void MCStack::sethints()
 				t_success = MCStringFindAndReplaceChar(*t_app_name, '.', '_', kMCStringOptionCompareExact) 
 					&& MCStringFindAndReplaceChar(*t_app_name, '-', '_', kMCStringOptionCompareExact);
 			}
+
+			// OXT-Beyond: a launcher's suffix for the IDE's class
+			// (MCLinuxAppendWindowClassSuffix in lnxmisc.cpp)
+			if (t_success && t_env == kMCModeEnvironmentTypeEditor)
+			{
+				extern bool MCLinuxAppendWindowClassSuffix(MCStringRef x_class);
+				t_success = MCLinuxAppendWindowClassSuffix(*t_app_name);
+			}
 			
 			if (!t_success)
 				t_app_name.Reset();

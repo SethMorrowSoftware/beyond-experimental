@@ -259,4 +259,14 @@ if [ -z "${LIVECODE_USE_CEF+set}" ]; then
     fi
 fi
 
+# beyond-experimental: the IDE's windows get a class of their own, not
+# OXT-Beyond's (tools/oxt/package.py WM_CLASS_SUFFIX, which the desktop
+# file's StartupWMClass ends with too), so that a dock that groups windows
+# by class does not take one IDE's windows for the other's (forum,
+# bwmilby, 0.2.9 beside experimental.6). One already set is left alone.
+if [ -z "${OXT_WM_CLASS_SUFFIX+set}" ]; then
+    OXT_WM_CLASS_SUFFIX=_Experimental
+    export OXT_WM_CLASS_SUFFIX
+fi
+
 exec "$engine" "$@"

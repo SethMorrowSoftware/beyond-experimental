@@ -49,6 +49,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "license.h"
 #include "revbuild.h"
+#include "mode.h"
 
 #include <langinfo.h>
 #include <fcntl.h>
@@ -244,6 +245,13 @@ Boolean MCScreenDC::open()
     /* UNCHECKED */ MCStringAppendFormat(*t_class_name, "%s%s_%s", MCapplicationstring, t_community ? "community" : "", MC_BUILD_ENGINE_SHORT_VERSION);
     /* UNCHECKED */ MCStringFindAndReplaceChar(*t_class_name, '.', '_', kMCStringOptionCompareExact);
     /* UNCHECKED */ MCStringFindAndReplaceChar(*t_class_name, '-', '_', kMCStringOptionCompareExact);
+    // OXT-Beyond: the IDE's class takes its launcher's suffix, as its
+    // windows' does (MCLinuxAppendWindowClassSuffix in lnxmisc.cpp)
+    if (MCModeGetEnvironmentType() == kMCModeEnvironmentTypeEditor)
+    {
+        extern bool MCLinuxAppendWindowClassSuffix(MCStringRef x_class);
+        /* UNCHECKED */ MCLinuxAppendWindowClassSuffix(*t_class_name);
+    }
     /* UNCHECKED */ t_class_name_utf8.Lock(*t_class_name);
     
     // Used to load the icon and other desktop properties
