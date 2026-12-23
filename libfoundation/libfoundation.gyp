@@ -30,6 +30,9 @@
 			'test/test_typeconvert.cpp',
             'test/test_system-library.cpp',
 		],
+		# test_string.cpp includes ICU's headers, which need it (as
+		# libFoundation itself does, below)
+		'module_test_cxx_standard': 'c++17',
 	},
 
 
