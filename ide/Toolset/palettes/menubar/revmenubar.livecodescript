@@ -625,27 +625,41 @@ on generateContextMenu
    create button "context"
 end generateContextMenu
 
+-- OXT-Beyond: the Tools button's own script. mbRestoreButton puts back
+-- the icon setButtonDepressed swapped in, and setting a button's icon to
+-- another image turns its showIcon on (MCButton::DoSetIcon in the engine),
+-- so with the toolbar's icons hidden (View > Toolbar Icons off) a click on
+-- Tools drew its 26-pixel picture over its 14-pixel-high label, until the
+-- icons were shown and hidden again. Opening the palette from the Tools
+-- menu touched no button, so it did not happen there (forum, bwmilby,
+-- beyond-experimental #144, Linux and macOS). The showIcon is kept, as
+-- setButtonDepressed and updateButtonHilite keep it.
+function revMenubarToolsButtonScript
+   return "on mouseEnter" & return &¬
+         "if the pRestoreIcon of me is empty then set the pRestoreIcon of me to the cIcon of me" & return &¬
+         "end mouseEnter" & return &¬
+         "on mouseleave" & return &¬
+         "send " & QUOTE & "mbRestoreButton" & QUOTE & " to me" & return &¬
+         "end mouseleave" & return &¬
+         "on mbRestoreButton" & return &¬
+         "local tShowIcon" & return &¬
+         "put the showIcon of me into tShowIcon" & return &¬
+         "set the cIcon of me to the pRestoreIcon of me" & return &¬
+         "set the cHighlightedIcon of me to the pRestoreIcon of me" & return &¬
+         "set the icon of me to the pRestoreIcon of me" & return &¬
+         "set the showIcon of me to tShowIcon" & return &¬
+         "set the textStyle of me to " & QUOTE & "plain" & QUOTE & return &¬
+         "end mbRestoreButton" & return &¬
+         "on mouseup" & return &¬
+         "send " & QUOTE & "mbRestoreButton" & QUOTE & " to me" & return &¬
+         "set the hilite of me to false" & return &¬
+         "revIDETogglePalette " & QUOTE & "tools" & QUOTE & return &¬
+         "end mouseup"
+end revMenubarToolsButtonScript
+
 private command generateToolsBtn
-   local tToolsBtnScript
    if there is a btn "Tools" of this stack then
-      put "on mouseEnter" & return &¬
-      "if the pRestoreIcon of me is empty then set the pRestoreIcon of me to the cIcon of me" & return &¬
-      "end mouseEnter" & return &¬
-      "on mouseleave" & return &¬
-      "send " & QUOTE & "mbRestoreButton" & QUOTE & " to me" & return &¬
-      "end mouseleave" & return &¬
-      "on mbRestoreButton" & return &¬
-      "set the cIcon of me to the pRestoreIcon of me" & return &¬
-      "set the cHighlightedIcon of me to the pRestoreIcon of me" & return &¬
-      "set the icon of me to the pRestoreIcon of me" & return &¬
-      "set the textStyle of me to " & QUOTE & "plain" & QUOTE & return &¬
-      "end mbRestoreButton" & return &¬
-      "on mouseup" & return &¬
-      "send " & QUOTE & "mbRestoreButton" & QUOTE & " to me" & return &¬
-      "set the hilite of me to false" & return &¬
-      "revIDETogglePalette " & QUOTE & "tools" & QUOTE & return &¬
-      "end mouseup" into tToolsBtnScript
-      set the script of btn "Tools" of this stack to tToolsBtnScript
+      set the script of btn "Tools" of this stack to revMenubarToolsButtonScript()
    end if
 end generateToolsBtn
 --

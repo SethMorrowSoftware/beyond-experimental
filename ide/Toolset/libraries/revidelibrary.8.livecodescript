@@ -10511,14 +10511,73 @@ on revIDEAnswerFile pType, pInstructions, pBasePath, pTypesA, pSingleFile
    put tTypeString after tAnswerString
    
    # Do the answer file
-   do tAnswerString
+   -- OXT-Beyond: on Linux the engine makes the file dialog transient for
+   -- the defaultStack's window, and GNOME's window manager (Mutter, with
+   -- its attach-modal-dialogs on, as Ubuntu has it) fixes a modal dialog to
+   -- that window: dragging the dialog drags the window. Chosen from the
+   -- menu bar, File > Open Stack... made it the menu bar's, so dragging the
+   -- dialog dragged the menu bar, and the menu bar kept the place it was
+   -- dragged to (forum, bwmilby, beyond-experimental #144). The dialog now
+   -- belongs to the user's frontmost stack when the defaultStack is one of
+   -- the IDE's; with no user stack on the screen it stays as it was.
+   local tOldDefaultStack, tDialogStack
+   put revIDEAnswerDialogStack(the platform, the defaultStack, the openStacks) into tDialogStack
+   if tDialogStack is not empty then
+      put the defaultStack into tOldDefaultStack
+      set the defaultStack to tDialogStack
+   end if
    
-   if the result is "cancel" then
+   local tResult, tIt
+   try
+      do tAnswerString
+      put the result into tResult
+      put it into tIt
+   finally
+      if tOldDefaultStack is not empty and there is a stack tOldDefaultStack then
+         set the defaultStack to tOldDefaultStack
+      end if
+   end try
+   
+   if tResult is "cancel" then
       return "cancel"
    else
-      return it
+      return tIt
    end if
 end revIDEAnswerFile
+
+/**
+The stack a file dialog of the IDE should belong to, on Linux
+
+pPlatform: The platform, as the platform gives it
+pDefaultStack: The name of the defaultStack
+pOpenStacks: The openStacks, frontmost first
+
+Returns: The name of the frontmost visible stack of pOpenStacks that is
+not one of the IDE's, when pPlatform is "Linux" and pDefaultStack is one of
+the IDE's; otherwise empty, and the dialog belongs to the defaultStack as
+before.
+
+Description:
+On Linux the engine makes a file dialog transient for the defaultStack's
+window, and a window manager that fixes a modal dialog to its window
+(GNOME's Mutter) moves that window with the dialog. <revIDEAnswerFile>
+uses this so that a dialog opened from the menu bar does not move the menu
+bar.
+**/
+function revIDEAnswerDialogStack pPlatform, pDefaultStack, pOpenStacks
+   if pPlatform is not "Linux" then return empty
+   if pDefaultStack is empty or not revIDEStackNameIsIDEStack(pDefaultStack) then
+      return empty
+   end if
+   local tStack
+   repeat for each line tStack in pOpenStacks
+      if tStack is empty or revIDEStackNameIsIDEStack(tStack) then next repeat
+      if there is not a stack tStack then next repeat
+      if not the visible of stack tStack then next repeat
+      return tStack
+   end repeat
+   return empty
+end revIDEAnswerDialogStack
 
 function revIDESnapshotScreenImageData
    # Take a snapshot of the screen
