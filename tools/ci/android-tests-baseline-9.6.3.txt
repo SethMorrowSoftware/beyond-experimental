@@ -409,6 +409,8 @@ lcs: core/network/network: TestNetworkDNSServers
 lcs: core/network/network: TestNetworkDNSServersAnswers # 9.6.3's engine has no DNS servers on Android and throws (error 198); OXT-Beyond's answers them
 lcs: core/network/network: TestOpenSocketWithNoHost # 9.6.3's engine stops the app: open socket to a name with no host (fixed in OXT-Beyond's, #583)
 lcs: core/network/network: TestPeerAddressIsEmptyOnMobile # 9.6.3's engine stops the app: its peerAddress on mobile reads an unset answer (fixed in OXT-Beyond's, #495)
+? lcs: core/network/url-own-server: TestGetUrlFromOwnServer # 9.6.3's engine can lose its socket thread's wake-up, and a request to a server in the same app then stands still until the wait ends (fixed in OXT-Beyond's: Engine.breakWait)
+? lcs: core/network/url-own-server: TestPostToOwnServer # 9.6.3's engine can lose its socket thread's wake-up, and a request to a server in the same app then stands still until the wait ends (fixed in OXT-Beyond's: Engine.breakWait)
 lcs: core/server/sessioncookie: TestSessionCookieDefaults
 lcs: core/server/sessioncookie: TestSessionCookieSameSite
 lcs: core/server/sessioncookie: TestSessionCookieSameSiteNotAValue
@@ -507,6 +509,7 @@ lcs: webplayer/nova-rescue: TestTheScreensFitAPhoneOnItsSide
 lcs: webplayer/puzzle-almanac: TestTheScreensFitAPhoneOnItsSide
 lcs: xtalkassistant/build: TestUndoANewStack
 lcs: xtalkassistant/core: TestAskLocalLoadFails
+? lcs: xtalkassistant/core: TestAskLocalNamedCopyIsLeftLoaded # 9.6.3's engine can lose its socket thread's wake-up, and a request to a server in the same app then stands still until the wait ends (fixed in OXT-Beyond's: Engine.breakWait)
 lcs: xtalkassistant/core: TestAskRefusedKey
 lcs: xtalkassistant/core: TestCheckScriptWhatTheEngineDoesNotSay  # 9.6.3 cannot compile the multi-line text this test checks, new in beyond-experimental (#11, #12)
 lcs: xtalkassistant/guide: TestGuideThrowInCatch

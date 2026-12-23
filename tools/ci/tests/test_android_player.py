@@ -178,6 +178,85 @@ class DeviceLines(unittest.TestCase):
                          'content://com.android.externalstorage.documents/document/primary%3ADownload%2FPlayerSample.oxtstack')
 
 
+class FakeDevice(bp.Device):
+    """A device whose dumpsys and uiautomator answers are made up: windows
+    is what `dumpsys window` says at each asking (the last one from then
+    on), and every tap is kept."""
+
+    def __init__(self, windows, ui):
+        self.windows, self.xml, self.taps, self.anr_taps = list(windows), ui, [], 0
+
+    def __call__(self, *cmd, timeout=180):
+        if cmd[:3] == ('shell', 'dumpsys', 'window'):
+            return 0, self.windows.pop(0) if len(self.windows) > 1 else self.windows[0]
+        if cmd[:3] == ('shell', 'input', 'tap'):
+            self.taps.append((int(cmd[3]), int(cmd[4])))
+        return 0, ''
+
+    def ui(self):
+        return self.xml
+
+
+class NotResponding(unittest.TestCase):
+    """Another app's "isn't responding" dialog in front of the player is
+    answered with Wait; the player's own never is."""
+
+    ANR = '  mCurrentFocus=Window{d8f60a2 u0 Application Not Responding: %s}\n'
+    PLAYER = '  mCurrentFocus=Window{1 u0 org.openxtalk.stackplayer/org.openxtalk.stackplayer.Player}\n'
+    DIALOG = ('<?xml version="1.0"?><hierarchy><node resource-id="android:id/aerr_close" bounds="[100,900][980,1000]" />'
+              '<node resource-id="android:id/aerr_wait" bounds="[100,1000][980,1100]" /></hierarchy>')
+
+    def setUp(self):
+        self.sleep, bp.time.sleep = bp.time.sleep, lambda s: None
+        self.log, bp.log = bp.log, lambda *a: None
+
+    def tearDown(self):
+        bp.time.sleep, bp.log = self.sleep, self.log
+
+    def test_whose_dialog_it_is(self):
+        self.assertEqual(bp.other_anr(self.ANR % 'com.android.systemui'), 'com.android.systemui')
+        self.assertIsNone(bp.other_anr(self.ANR % bp.IDENTIFIER))
+        self.assertIsNone(bp.other_anr(self.PLAYER))
+        self.assertIsNone(bp.other_anr(''))
+
+    def test_wait_is_tapped_until_the_dialog_has_gone(self):
+        d = FakeDevice([self.ANR % 'com.android.systemui', self.PLAYER], self.DIALOG)
+        self.assertEqual(d.clear(), ['com.android.systemui'])
+        self.assertEqual(d.taps, [(540, 1050)])
+
+    def test_nothing_is_tapped_with_the_player_in_front(self):
+        d = FakeDevice([self.PLAYER], self.DIALOG)
+        self.assertEqual(d.clear(), [])
+        self.assertEqual(d.taps, [])
+
+    def test_the_players_own_dialog_is_left(self):
+        d = FakeDevice([self.ANR % bp.IDENTIFIER], self.DIALOG)
+        self.assertEqual(d.clear(), [])
+        self.assertEqual(d.taps, [])
+
+    def test_a_dialog_with_no_wait_button_is_not_tapped(self):
+        d = FakeDevice([self.ANR % 'com.android.systemui'], '<hierarchy></hierarchy>')
+        self.assertEqual(d.clear(), [])
+        self.assertEqual(d.taps, [])
+
+    def test_a_dialog_that_never_goes_ends_the_taps(self):
+        d = FakeDevice([self.ANR % 'com.android.systemui'], self.DIALOG)
+        for _ in range(10):
+            d.clear()
+        self.assertEqual(len(d.taps), bp.ANR_TAPS_IN_ALL)
+
+    def test_the_check_looks_before_each_thing_it_does_on_the_screen(self):
+        source = text('tools', 'android-player', 'build_android_player.py')
+        device = source[source.index('def device(args):'):source.index('def picker(')]
+        for before in ("keyboard = d.keyboard()\n        step('start: no keyboard",
+                       "problem = card_problem(d.screen(), spot)\n            step('start:",
+                       "at = count()\n        d('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'file:",
+                       "at = count()\n            focus = d.focus()",
+                       "problem = card_problem(d.screen(), spot)\n                step('back:"):
+            at = device.index(before)
+            self.assertIn('d.clear()', device[at - 40:at], before)
+
+
 def screencap(width, height, colour, header=16, spots=()):
     """A raw screencap of one colour, with the pixels of spots ((x, y,
     colour), ...) another."""
