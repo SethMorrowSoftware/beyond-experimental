@@ -20,6 +20,14 @@ Primary constraint: preserve language, stack-file, extension, and external behav
   `tools/ci/exec_tests.py`), and so do the C++ (GoogleTest) tests, after
   every build on the three platforms. Milestone A (section 10) is only
   partly done.
+* The first seam (Phase 2, Milestone B) is in, December 2026: pending
+  messages ("send ... in", idle, the engine's own timers), waits and moves go
+  by an `MCClock` (`engine/src/clock.h`) that the display context holds
+  (`MCUIDC::setclock`). The engine's is the machine's own;
+  `engine/test/test_pending_messages.cpp` gives it one that moves only when a
+  test says so. What a script asks for (the seconds, the date) is still
+  `MCS_time`. Randomness and diagnostics, the rest of the milestone, are not
+  begun.
 * The review snapshot in section 2 describes the tree as it was on
   27 September 2026.
 

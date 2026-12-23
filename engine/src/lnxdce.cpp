@@ -289,7 +289,7 @@ void MCScreenDC::device_setmouse(int2 x, int2 y)
 Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
 {
 	static real8 lasttime;
-	real8 newtime = MCS_time();
+	real8 newtime = clocktime();
 	real8 sr = (real8)9.0 / 1000.0;
 	if ((newtime - lasttime) < sr)
 	{
@@ -411,7 +411,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
     MCDeletedObjectsEnterWait(dispatch);
     
 	MCwaitdepth++;
-	real8 curtime = MCS_time();
+	real8 curtime = clocktime();
 	if (duration < 0.0)
 		duration = 0.0;
 	real8 exittime = curtime + duration;
@@ -462,9 +462,9 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
                 t_sleep = MCMin(t_sleep, 0.01);
             
             gdk_display_sync(dpy);
-            done = MCS_poll(donepending ? 0 : t_sleep, x11::XConnectionNumber(x11::gdk_x11_display_get_xdisplay(dpy)));
+            done = m_clock->Wait(donepending ? 0 : t_sleep, x11::XConnectionNumber(x11::gdk_x11_display_get_xdisplay(dpy)));
         }
-		curtime = MCS_time();
+		curtime = clocktime();
 	}
 	while (curtime < exittime && !(anyevent && (done || donepending)));
 	if (MCquit)

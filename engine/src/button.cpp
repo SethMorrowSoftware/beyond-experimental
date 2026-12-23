@@ -3036,7 +3036,7 @@ void MCButton::docascade(MCStringRef p_pick, MCStringRef p_orig)
 		{
 			MCParameter *param = new (nothrow) MCParameter;
 			param->setvalueref_argument(*t_pick);
-			MCscreen->addmessage(pptr, MCM_menu_pick, MCS_time(), param);
+			MCscreen->addmessage(pptr, MCM_menu_pick, MCscreen->clocktime(), param);
 		}
 	}
 	else

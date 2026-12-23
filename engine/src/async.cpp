@@ -564,6 +564,12 @@ static void MCAsyncHandleEvent(void *p_context, MCAsyncEvent& x_event)
 	}
 }
 
+/* The time the pending messages go by */
+static real8 MCAsyncNow(void)
+{
+	return MCscreen != nullptr ? MCscreen->clocktime() : MCS_time();
+}
+
 /* Turn what the core has queued into pending messages, due at p_time.
  * True if there were any.
  *
@@ -585,7 +591,7 @@ static bool MCAsyncDrainAt(real8 p_time)
 	/* Before the drain: a wake that comes during it sets it again */
 	s_drain_wanted.store(false);
 
-	if (p_time < s_last_message_time && s_last_message_time <= MCS_time())
+	if (p_time < s_last_message_time && s_last_message_time <= MCAsyncNow())
 		p_time = s_last_message_time;
 
 	bool t_posted = false;
@@ -601,7 +607,7 @@ static void MCAsyncDrain(void)
 {
 	/* A wait that is under way has worked out how long to sleep without
 	 * these messages: have it look again (what LCB's "post" does) */
-	if (MCAsyncDrainAt(MCS_time()))
+	if (MCAsyncDrainAt(MCAsyncNow()))
 		MCEngineRunloopBreakWait();
 }
 

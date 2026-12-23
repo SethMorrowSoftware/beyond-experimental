@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -334,7 +338,7 @@ void MCScreenDC::platform_setmouse(int2 x, int2 y)
 Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
 {
 	static real8 lasttime;
-	real8 newtime = MCS_time();
+	real8 newtime = clocktime();
 	real8 sr = (real8)9.0 / 1000.0;
 	if ((newtime - lasttime) < sr)
 	{
@@ -502,7 +506,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
     MCDeletedObjectsEnterWait(dispatch);
     
 	MCwaitdepth++;
-	real8 curtime = MCS_time();
+	real8 curtime = clocktime();
 	if (duration < 0.0)
 		duration = 0.0;
 	real8 exittime = curtime + duration;
@@ -544,7 +548,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			// If the start ticks > message time then tick counter has wrapped so re-sync.
 			if (s_event_start_ticks > t_msg . time)
 			{
-				s_event_start = MCS_time();
+				s_event_start = clocktime();
 				s_event_start_ticks = GetTickCount();
 			}
 
@@ -599,7 +603,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		//   any engine event handling methods need us to.
 		MCRedrawUpdateScreen();
 
-		curtime = MCS_time();
+		curtime = clocktime();
 	}
 	while (curtime < exittime);
 	MCwaitdepth--;

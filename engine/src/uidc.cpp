@@ -345,6 +345,7 @@ MCUIDC::MCUIDC()
 	MCNotifyInitialize();
 #endif
     
+	m_clock = &m_system_clock;
 	messageid = 0;
 	moving = NULL;
 	lockmoves = False;
@@ -979,7 +980,7 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	MCwaitdepth++;
     MCDeletedObjectsEnterWait(dispatch);
     
-	real8 curtime = MCS_time();
+	real8 curtime = clocktime();
 	if (duration < 0.0)
 		duration = 0.0;
 	real8 exittime = curtime + duration;
@@ -1010,8 +1011,8 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
         
 		if (curtime < eventtime)
 		{
-			done = MCS_poll(donepending ? 0 : eventtime - curtime, 0);
-			curtime = MCS_time();
+			done = m_clock->Wait(donepending ? 0 : eventtime - curtime, 0);
+			curtime = clocktime();
 		}
 		else
 		{
@@ -1025,7 +1026,7 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			// whole milliseconds and a wait there ends on one, so a wait
 			// without a user interface (-ui) hung there when a server did
 			// not answer; with a finer clock the two are never equal.
-			curtime = MCS_time();
+			curtime = clocktime();
 		}
 	}
 	while (curtime < exittime  && !(anyevent && (done || donepending)));
@@ -1264,7 +1265,7 @@ void MCUIDC::delaymessage(MCObject *optr, MCNameRef mptr, MCStringRef p1, MCStri
 		}
 	}
     
-    doaddmessage(optr, mptr, MCS_time(), ++messageid, params);
+    doaddmessage(optr, mptr, clocktime(), ++messageid, params);
 }
 
 void MCUIDC::addmessage(MCObject *optr, MCNameRef mptr, real8 time, MCParameter *params)
@@ -1282,7 +1283,7 @@ void MCUIDC::addtimer(MCObject *optr, MCNameRef mptr, uint4 delay)
     // Remove existing message from the queue.
     cancelmessageobject(optr, mptr);
     
-    doaddmessage(optr, mptr, MCS_time() + delay / 1000.0, 0);
+    doaddmessage(optr, mptr, clocktime() + delay / 1000.0, 0);
 }
 
 void MCUIDC::addsubtimer(MCObject *optr, MCValueRef suboptr, MCNameRef mptr, uint4 delay)
@@ -1292,7 +1293,7 @@ void MCUIDC::addsubtimer(MCObject *optr, MCValueRef suboptr, MCNameRef mptr, uin
     MCParameter *t_param;
     t_param = new (nothrow) MCParameter;
     t_param -> setvalueref_argument(suboptr);
-    doaddmessage(optr, mptr, MCS_time() + delay / 1000.0, 0, t_param);
+    doaddmessage(optr, mptr, clocktime() + delay / 1000.0, 0, t_param);
 }
 
 void MCUIDC::cancelsubtimer(MCObject *optr, MCNameRef mptr, MCValueRef suboptr)
@@ -1411,7 +1412,7 @@ bool MCUIDC::hasmessagestodispatch(void)
         return false;
     }
     
-    return m_messages[0].m_time <= MCS_time();
+    return m_messages[0].m_time <= clocktime();
 }
 
 // MW-2014-04-16: [[ Bug 11690 ]] Rework pending message handling to take advantage
@@ -1461,7 +1462,7 @@ Boolean MCUIDC::handlepending(real8& curtime, real8& eventtime, Boolean dispatch
             // counter on this iteration.
             i -= 1;
             
-            curtime = MCS_time();
+            curtime = clocktime();
             
             t_handled = True;
             break;
@@ -1499,11 +1500,11 @@ void MCUIDC::setlockmoves(Boolean b)
 
 	if (lockmoves) {
 		// then save the time the lock started
-		locktime = MCS_time(); 
+		locktime = clocktime(); 
 
 	} else {
 		// adjust the start time of each movement.
-		real8 offset = MCS_time() - locktime;
+		real8 offset = clocktime() - locktime;
 		if (moving != NULL)	{
 			MCMovingList *mptr = moving;
 			do {
@@ -1564,7 +1565,7 @@ void MCUIDC::addmove(MCObject *optr, MCPoint *pts, uint2 npts,
 	if (lockmoves) {
 		mptr->starttime = locktime;
 	} else {
-		mptr->starttime = MCS_time();
+		mptr->starttime = clocktime();
 	}
 }
 

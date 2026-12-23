@@ -129,6 +129,7 @@
 			# Group "Core - Misc"
 			'<(SHARED_INTERMEDIATE_DIR)/include/revbuild.h',
 			'src/capsule.h',
+			'src/clock.h',
 			'src/datastructures.h',
 			'src/debug.h',
 			'src/dllst.h',
@@ -167,6 +168,7 @@
 			'src/util.h',
 			'src/uuid.h',
 			'src/capsule.cpp',
+			'src/clock.cpp',
 			'src/debug.cpp',
 			'src/dllst.cpp',
 			'src/eventqueue.cpp',
@@ -1027,6 +1029,7 @@
 			'test/test_mac_modifier_keys.cpp',
 			'test/test_tooltip_placement.cpp',
 			'test/test_property_lookup.cpp',
+			'test/test_pending_messages.cpp',
 		],
 	},
 	

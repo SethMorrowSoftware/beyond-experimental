@@ -784,7 +784,7 @@ MCSocket::processreadqueue()
 			params->setvalueref_argument(name);
 			params->setnext(new MCParameter);
 			params->getnext()->setvalueref_argument(*t_data);
-			MCscreen->addmessage(e->optr, e->message, MCS_time(), params);
+			MCscreen->addmessage(e->optr, e->message, MCscreen->clocktime(), params);
 		}
 		delete e;
 		/* (once, after the last read: at the end every read waiting

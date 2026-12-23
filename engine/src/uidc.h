@@ -25,6 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	UIDC_H
 #define	UIDC_H
 
+#include "clock.h"
 #include "dllst.h"
 #include "filedefs.h"
 #include "graphics.h"
@@ -368,6 +369,12 @@ protected:
 	Boolean lockmoves;
 	real8 locktime;
 	uint4 messageid;
+
+	// OXT-Beyond: the clock that the pending messages, the waits and the
+	// moves go by: the machine's own, unless a test has given another
+	MCSystemClock m_system_clock;
+	MCClock *m_clock;
+
 	MCColor *colors;
 	MCStringRef *colornames;
 	int2 *allocs;
@@ -691,6 +698,12 @@ public:
 	virtual void updatesystemappearance(void);
     
     //
+
+	// OXT-Beyond: the time now, by the clock that the pending messages go
+	// by: what a message sent "in" a time is due from (clock.h)
+	real8 clocktime(void) { return m_clock->Now(); }
+	// Go by another clock (nil: the machine's own). It is the caller's.
+	void setclock(MCClock *p_clock) { m_clock = p_clock != nil ? p_clock : &m_system_clock; }
 
 	void addtimer(MCObject *optr, MCNameRef name, uint4 delay);
 	void cancelmessageindex(size_t i, bool dodelete);
