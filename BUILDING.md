@@ -2958,7 +2958,8 @@ take apart: a new variable in `globals.h`, a file all platforms share that
 includes one platform's own header, a header that includes itself through
 others, a source no build compiles, or a listed file that is not there.
 What there was of each in December 2026 is in `engine-map-baseline.json`.
-Locally it takes about eight seconds:
+Locally it takes about eight seconds, on Linux or a Mac (gyp runs Unix
+shell commands for some of the platforms, which Windows has not):
 
 ```sh
 python3 tools/ci/tests/engine_map.py report --out /tmp/engine-map.md

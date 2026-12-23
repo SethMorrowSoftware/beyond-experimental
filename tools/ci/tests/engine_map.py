@@ -24,7 +24,9 @@ includes, and the global variables it uses.
 
 It is phase 0 of docs/development/engine-modernization-plan.md: know what is
 there, and stop the tangle from growing while it is taken apart. It changes
-nothing in the engine, and needs only Python.
+nothing in the engine, and needs only Python, Git and Perl, on Linux or a
+Mac: the gyp files of three of the platforms run Unix shell commands
+("<!(echo ${CXX_STD:-c++11})"), which Windows' own shell has not.
 
 report    the map, as Markdown (and, with --json, all of it as JSON).
 check     fails on what makes the engine harder to take apart, if it is not
@@ -67,6 +69,7 @@ BASELINE = os.path.join(HERE, 'engine-map-baseline.json')
 PLATFORMS = collections.OrderedDict((
     ('windows', 'win-x86_64'), ('mac', 'mac'), ('linux', 'linux-x86_64'),
     ('android', 'android-arm64'), ('web', 'emscripten')))
+UNIX = os.name == 'posix'
 CODE = ('.cpp', '.c', '.mm', '.m', '.h')
 
 # A platform's own files, by the names the engine gives them
@@ -152,6 +155,9 @@ def groups(gypi_text):
 
 def compiled(root=REPO, platforms=None):
     """{platform: {target: [source, ...]}}, as gyp works it out."""
+    if not UNIX:
+        raise RuntimeError('the map of the engine needs Linux or macOS: gyp '
+                           'runs Unix shell commands for some platforms')
     sys.path.insert(0, os.path.join(root, 'tools', 'ci'))
     try:
         import gyp_compare
@@ -168,6 +174,9 @@ def compiled(root=REPO, platforms=None):
             env['OXT_ENGINE_MAP_TOOLSETS'] = \
                 'one' if name in ('windows', 'mac') else 'many'
             env['PYTHONDONTWRITEBYTECODE'] = '1'
+            # config.py wants a JDK for some platforms; no source list
+            # depends on it, and a machine without one can make the map
+            env.setdefault('JAVA_SDK', '/opt/java')
             # (a relative path: gyp splits a format's name at a "-", which
             # the folder of the clone may have)
             done = subprocess.run(

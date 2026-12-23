@@ -24,12 +24,15 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import engine_map  # noqa: E402
 
 
+@unittest.skipUnless(engine_map.UNIX, 'gyp runs Unix shell commands for some '
+                     'platforms; the Linux and macOS runs make this check')
 class TheEngine(unittest.TestCase):
     """The tree itself: this is the check CI makes."""
 
@@ -140,6 +143,22 @@ class SmallTree(unittest.TestCase):
         self.assertEqual(found['globals'],
                          {'MCa': {'type': 'int', 'files': ['src/a.cpp']},
                           'MCb': {'type': 'const char *[4]', 'files': []}})
+
+
+class WhereItRuns(unittest.TestCase):
+
+    def test_windows_is_told_why_not(self):
+        with unittest.mock.patch.object(engine_map, 'UNIX', False):
+            with self.assertRaisesRegex(RuntimeError, 'needs Linux or macOS'):
+                engine_map.make()
+
+    @unittest.skipUnless(engine_map.UNIX, 'the map needs Linux or macOS')
+    def test_no_jdk_is_needed(self):
+        env = dict((k, v) for k, v in os.environ.items()
+                   if not k.startswith('JAVA'))
+        with unittest.mock.patch.dict(os.environ, env, clear=True):
+            built = engine_map.compiled(platforms=['mac'])
+        self.assertIn('src/mac-core.mm', built['mac']['kernel']['sources'])
 
 
 class Ratchet(unittest.TestCase):
