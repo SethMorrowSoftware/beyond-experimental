@@ -937,6 +937,34 @@ on TestHyperCardImportPalettes
    _DeleteFolder tFolder
 end TestHyperCardImportPalettes
 
+on TestHyperCardImportPaletteThatSaysTooManyButtons
+   -- a PLTE resource whose count of buttons is 65535, with the two it has
+   -- (the import fuzzer's find: the importer never ended, writing the
+   -- palette's script for button after button). The palette is made of
+   -- the buttons there are
+   local tFolder, tFork, tStack, tPalette, tAt
+   put _NewFolder("palette-count") into tFolder
+   put url ("binfile:" & TestGetInputFile("hypercard/forks/Pictures.rsrc")) into tFork
+   -- the count is the two bytes before the first button, whose rectangle
+   -- and flags are ten bytes before the length of its message: "Test
+   -- Palette" has two buttons
+   put byteOffset(numToByte(24) & "  hcPaletteTest", tFork) - 12 into tAt
+   TestAssert "the palette's count is where it was", tAt > 0 and byte tAt to tAt + 1 of tFork is numToByte(0) & numToByte(2)
+   put numToByte(255) & numToByte(255) into byte tAt to tAt + 1 of tFork
+   _CopyInput "TestCardsBackgrounds.stack", tFolder & "HC Count"
+   put tFork into url ("binfile:" & tFolder & "HC Count.rsrc")
+   put _ImportPath(tFolder & "HC Count") into tStack
+   put "Test Palette" into tPalette
+   TestAssert "too many: the palette is made", tPalette is among the lines of the substacks of stack tStack
+   TestAssert "too many: of the two buttons it has", the number of buttons of card 1 of stack tPalette is 2
+   TestAssert "too many: a handler pair for each, and no more", the script of stack tPalette contains "getProp enabledButton_2" & return \
+         and not (the script of stack tPalette contains "enabledButton_3")
+   set the enabledButton_2 of stack tPalette to false
+   TestAssert "too many: enabledButton_n", not the enabled of button 2 of card 1 of stack tPalette
+   _Close tStack
+   _DeleteFolder tFolder
+end TestHyperCardImportPaletteThatSaysTooManyButtons
+
 private function _Alpha pImage, pX, pY
    return byteToNum(byte (pY * the width of pImage + pX + 1) of the alphaData of pImage)
 end _Alpha

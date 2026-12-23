@@ -345,6 +345,7 @@ lcs: core/interface/hypercard-import: TestHyperCardImportNoUsableSidecar
 lcs: core/interface/hypercard-import: TestHyperCardImportNotAStack
 lcs: core/interface/hypercard-import: TestHyperCardImportOddStacks
 lcs: core/interface/hypercard-import: TestHyperCardImportOutlineText
+lcs: core/interface/hypercard-import: TestHyperCardImportPaletteThatSaysTooManyButtons  # 9.6.3's importer makes no palettes
 lcs: core/interface/hypercard-import: TestHyperCardImportPalettes
 lcs: core/interface/hypercard-import: TestHyperCardImportPicture
 lcs: core/interface/hypercard-import: TestHyperCardImportPictureTooBigForMemory
