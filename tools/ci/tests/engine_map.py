@@ -166,32 +166,35 @@ def compiled(root=REPO, platforms=None):
     result = {}
     kept = dict((name, gyp_compare.read_bytes(os.path.join(root, name)))
                 for name in gyp_compare.TREE_OUTPUTS)
-    with tempfile.TemporaryDirectory() as work:
-        for name in platforms or PLATFORMS:
-            out = os.path.join(work, name + '.json')
-            env = gyp_compare.platform_env(PLATFORMS[name], 0)
-            env['OXT_ENGINE_MAP_OUT'] = out
-            env['OXT_ENGINE_MAP_TOOLSETS'] = \
-                'one' if name in ('windows', 'mac') else 'many'
-            env['PYTHONDONTWRITEBYTECODE'] = '1'
-            # config.py wants a JDK for some platforms; no source list
-            # depends on it, and a machine without one can make the map
-            env.setdefault('JAVA_SDK', '/opt/java')
-            # (a relative path: gyp splits a format's name at a "-", which
-            # the folder of the clone may have)
-            done = subprocess.run(
-                [sys.executable, 'config.py', '--platform', PLATFORMS[name],
-                 '--generator-output', os.path.join(work, name),
-                 '--format', 'tools/ci/tests/engine_map_gyp.py'],
-                cwd=root, env=env, stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT)
-            if done.returncode or not os.path.exists(out):
-                raise RuntimeError('config.py failed for %s:\n%s' % (
-                    name, done.stdout.decode('utf-8', 'replace')[-4000:]))
-            with open(out) as f:
-                result[name] = json.load(f)
-    for name, data in kept.items():
-        gyp_compare.restore(os.path.join(root, name), data)
+    try:
+        with tempfile.TemporaryDirectory() as work:
+            for name in platforms or PLATFORMS:
+                out = os.path.join(work, name + '.json')
+                env = gyp_compare.platform_env(PLATFORMS[name], 0)
+                env['OXT_ENGINE_MAP_OUT'] = out
+                env['OXT_ENGINE_MAP_TOOLSETS'] = \
+                    'one' if name in ('windows', 'mac') else 'many'
+                env['PYTHONDONTWRITEBYTECODE'] = '1'
+                # config.py wants a JDK for some platforms; no source list
+                # depends on it, and a machine without one can make the map
+                env.setdefault('JAVA_SDK', '/opt/java')
+                # (a relative path: gyp splits a format's name at a "-", which
+                # the folder of the clone may have)
+                done = subprocess.run(
+                    [sys.executable, 'config.py',
+                     '--platform', PLATFORMS[name],
+                     '--generator-output', os.path.join(work, name),
+                     '--format', 'tools/ci/tests/engine_map_gyp.py'],
+                    cwd=root, env=env, stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT)
+                if done.returncode or not os.path.exists(out):
+                    raise RuntimeError('config.py failed for %s:\n%s' % (
+                        name, done.stdout.decode('utf-8', 'replace')[-4000:]))
+                with open(out) as f:
+                    result[name] = json.load(f)
+    finally:
+        for name, data in kept.items():
+            gyp_compare.restore(os.path.join(root, name), data)
     return result
 
 

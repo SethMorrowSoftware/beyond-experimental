@@ -160,6 +160,19 @@ class WhereItRuns(unittest.TestCase):
             built = engine_map.compiled(platforms=['mac'])
         self.assertIn('src/mac-core.mm', built['mac']['kernel']['sources'])
 
+    @unittest.skipUnless(engine_map.UNIX, 'the map needs Linux or macOS')
+    def test_a_platform_that_fails_leaves_the_tree_as_it_was(self):
+        # (gyp writes this file, which is in the repository, for Windows)
+        name = os.path.join(engine_map.REPO, 'debug_syms_inputs.txt')
+        with open(name, 'rb') as f:
+            before = f.read()
+        platforms = dict(engine_map.PLATFORMS, broken='no-such-platform')
+        with unittest.mock.patch.object(engine_map, 'PLATFORMS', platforms):
+            with self.assertRaisesRegex(RuntimeError, 'failed for broken'):
+                engine_map.compiled(platforms=['windows', 'broken'])
+        with open(name, 'rb') as f:
+            self.assertEqual(f.read(), before)
+
 
 class Ratchet(unittest.TestCase):
 
