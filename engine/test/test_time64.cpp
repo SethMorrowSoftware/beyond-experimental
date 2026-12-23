@@ -16,12 +16,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "gtest/gtest.h"
 
-#include "mctime64.h"
-
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-
 // mctime64.h gives 32-bit Linux (time_t of 32 bits) the dates of the 64-bit
 // builds. Where the host's time_t has 64 bits, the host's C library is the
 // answer it must give: its universal time for every second, and its local
@@ -32,6 +26,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // apply; that is documented in mctime64.h and not compared.
 
 #if defined(__linux__)
+
+// (The header is written for the C library of Linux: Windows' struct tm has
+// no tm_gmtoff)
+#include "mctime64.h"
+
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
 static const int64_t kMin32 = (int64_t)INT32_MIN;
 static const int64_t kMax32 = (int64_t)INT32_MAX;

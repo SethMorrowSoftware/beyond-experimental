@@ -14,13 +14,17 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""The Linux build's "C++ unit tests" step (build-linux.yml): the build's
-"check" target, which builds and runs every C++ test program on googletest
-(libcpptest's, libFoundation's and the engine's, linked into each kind of
-engine), after the build, on every leg of the main Linux build, with
-googletest checked out first and the tests' logs kept when the job fails.
-Until 5 December 2026 no workflow ran the engine's (engine/test), and
-test_numbertext.cpp, added on 30 November, had never run.
+"""The builds' "C++ unit tests" steps (build-linux.yml, build-windows.yml
+and build-macos.yml): the build's "check" target, which builds and runs
+every C++ test program on googletest (libcpptest's, libFoundation's and the
+engine's, linked into each kind of engine), after the build, on every leg of
+the main builds, with googletest checked out first and the tests' logs kept
+when the job fails. Until 5 December 2026 no workflow ran the engine's
+(engine/test), and test_numbertext.cpp, added on 30 November, had never run;
+until 23 December only Linux's did.
+
+And util/run-tests.pl, which runs each program: a program that fails must
+fail the build, on every system.
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -28,12 +32,17 @@ test_numbertext.cpp, added on 30 November, had never run.
 import ast
 import os
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 
 import yaml
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
-WORKFLOW = os.path.join(REPO, '.github', 'workflows', 'build-linux.yml')
+WORKFLOWS = os.path.join(REPO, '.github', 'workflows')
+RUN_TESTS = os.path.join(REPO, 'util', 'run-tests.pl')
 
 # engine/test files that no engine_test_source_files lists, with why
 NOT_BUILT = {
@@ -41,21 +50,43 @@ NOT_BUILT = {
                            'in a kernel test program (LiveCode never listed it either)',
 }
 
+# What the "check" target runs
+PROGRAMS = (
+    'libcpptest/libcpptest.gyp:run-test-libcpptest',
+    'libfoundation/libfoundation.gyp:run-test-libFoundation',
+    'engine/kernel-standalone.gyp:run-test-kernel-standalone',
+    'engine/kernel-server.gyp:run-test-kernel-server',
+    'engine/kernel-development.gyp:run-test-kernel-development',
+    'engine/kernel-installer.gyp:run-test-kernel-installer',
+)
+
 
 def read_gyp(path):
     with open(os.path.join(REPO, path), encoding='utf-8') as f:
         return ast.literal_eval(f.read())
 
 
-class Step(unittest.TestCase):
+class Job(unittest.TestCase):
+    WORKFLOW = None
+    JOB = 'build'
+
     def setUp(self):
-        with open(WORKFLOW, encoding='utf-8') as f:
-            self.job = yaml.safe_load(f)['jobs']['build']
+        with open(os.path.join(WORKFLOWS, self.WORKFLOW), encoding='utf-8') as f:
+            self.job = yaml.safe_load(f)['jobs'][self.JOB]
         self.steps = self.job['steps']
         self.names = [step.get('name') for step in self.steps]
 
     def step(self, name):
         return self.steps[self.names.index(name)]
+
+    def assertAfter(self, name, earlier):
+        self.assertIn(name, self.names)
+        self.assertIn(earlier, self.names)
+        self.assertGreater(self.names.index(name), self.names.index(earlier))
+
+
+class Linux(Job):
+    WORKFLOW = 'build-linux.yml'
 
     def test_it_runs_the_check_target_after_the_build(self):
         self.assertIn('C++ unit tests', self.names)
@@ -78,6 +109,122 @@ class Step(unittest.TestCase):
         self.assertIn('build-linux-*/livecode/out/Release/test-*.log', upload['with']['path'].split())
 
 
+class Windows(Job):
+    WORKFLOW = 'build-windows.yml'
+    PLATFORM = 'win-x86_64'
+    UPLOADS = ('Upload packages', 'Upload the installer alone')
+
+    def test_it_runs_the_check_target_after_the_uploads(self):
+        # After them, so that a test that fails leaves the build to look at
+        self.assertAfter('C++ unit tests', 'Build (make.cmd)')
+        for upload in self.UPLOADS:
+            self.assertAfter('C++ unit tests', upload)
+        step = self.step('C++ unit tests')
+        self.assertNotIn('if', step)
+        self.assertNotIn('continue-on-error', step)
+        run = step['run']
+        self.assertRegex(run, r'build-windows\.ps1 -Stage build -Target check')
+        self.assertLess(run.index('git submodule update --init libcpptest/googletest'),
+                        run.index('-Target check'))
+        # make.cmd finds Visual Studio as the build does
+        self.assertEqual(step['env']['VSINSTALLDIR'], self.step('Build (make.cmd)')['env']['VSINSTALLDIR'])
+
+    def test_the_builds_own_log_is_kept(self):
+        # msbuild writes msbuild.log again, and the logs that the job
+        # uploads would no longer have the build's
+        run = self.step('C++ unit tests')['run']
+        copy = "-LiteralPath 'build-%s\\msbuild.log'" % self.PLATFORM
+        self.assertIn(copy, run)
+        self.assertLess(run.index(copy), run.index('-Target check'))
+
+    def test_the_logs_are_kept(self):
+        self.assertAfter('Collect logs', 'C++ unit tests')
+        self.assertAfter('Upload logs', 'Collect logs')
+        self.assertEqual(self.step('Collect logs').get('if'), 'always()')
+        self.assertIn("'build-%s\\livecode\\Release\\test-*.log'" % self.PLATFORM, self.step('Collect logs')['run'])
+
+
+class Windows32Bit(Windows):
+    JOB = 'build-x86'
+    PLATFORM = 'win-x86'
+    UPLOADS = ('Upload the bin folder', 'Upload the debug symbols')
+
+
+class MacOS(Job):
+    WORKFLOW = 'build-macos.yml'
+
+    def test_it_runs_the_check_target_after_the_build_is_packed(self):
+        # _build/mac/Release is the build output: a test program put there
+        # before the tarballs are made would ship
+        self.assertAfter('C++ unit tests', 'Build')
+        for earlier in ('Package the build products and the debug symbols', 'Upload the build products',
+                        'Upload the debug symbols', 'IDE compile check (repository)'):
+            self.assertAfter('C++ unit tests', earlier)
+        run = self.step('C++ unit tests')['run']
+        self.assertIn('git submodule update --init libcpptest/googletest', run)
+        self.assertRegex(run, r'-configuration Release -target check\b')
+        self.assertLess(run.index('git submodule update'), run.index('xcodebuild'))
+        self.assertIn('[ "$status" = 0 ]', run)
+
+    def test_on_every_leg(self):
+        self.assertNotIn('if', self.step('C++ unit tests'))
+        self.assertEqual(sorted(m['arch'] for m in self.job['strategy']['matrix']['include']),
+                         ['arm64', 'x86_64'])
+
+    def test_it_looks_for_every_programs_log(self):
+        run = self.step('C++ unit tests')['run']
+        named = re.search(r'for t in ([^;]*);', run).group(1).split()
+        self.assertEqual(sorted(named), sorted(p.split(':run-test-')[1] for p in PROGRAMS))
+
+    def test_the_logs_are_kept_when_it_fails(self):
+        self.assertAfter('Upload build logs', 'C++ unit tests')
+        upload = self.step('Upload build logs')
+        self.assertEqual(upload.get('if'), 'failure()')
+        self.assertIn('_build/mac/Release/test-*.log', upload['with']['path'].split())
+
+
+class RunTests(unittest.TestCase):
+    """util/run-tests.pl with a test program that is a small Python script."""
+
+    def setUp(self):
+        self.perl = os.environ.get('PERL') or shutil.which('perl')
+        if self.perl is None:
+            self.skipTest('no perl')
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder, True)
+
+    def run_program(self, text):
+        program = os.path.join(self.folder, 'test-made-up.py')
+        with open(program, 'w', encoding='utf-8') as f:
+            f.write('import os, sys, time\n' + text)
+        log = os.path.join(self.folder, 'test-made-up.log')
+        result = subprocess.run([self.perl, RUN_TESTS, sys.executable, program, log],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+        return result, log
+
+    def test_a_program_that_passes(self):
+        # ...and is waited for: its log, written last, is there
+        result, log = self.run_program(
+            'time.sleep(1)\n'
+            # (it runs in its own folder)
+            'assert os.path.exists("test-made-up.py")\n'
+            'open(sys.argv[1].split("=", 1)[1], "w").write("1..1\\n")\n')
+        self.assertEqual(result.returncode, 0, result.stdout)
+        with open(log, encoding='utf-8') as f:
+            self.assertEqual(f.read(), '1..1\n')
+
+    def test_a_program_that_fails_fails_the_build(self):
+        # On Windows Perl's exec ended the script with success at once
+        result, _log = self.run_program('time.sleep(1)\nsys.exit(1)\n')
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def test_a_program_that_ends_in_a_crash_fails_the_build(self):
+        # (an exit status with nothing in its low byte, as some of Windows'
+        # crash codes have)
+        result, _log = self.run_program('sys.exit(256) if os.name == "nt" else os.abort()\n')
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+
+
 class CheckTarget(unittest.TestCase):
     def test_check_runs_every_test_program(self):
         targets = {t['target_name']: t for t in read_gyp('livecode.gyp')['targets']}
@@ -87,13 +234,7 @@ class CheckTarget(unittest.TestCase):
         for condition in run_all.get('conditions', []):
             if condition[0] == 'mobile == 0':
                 dependencies += condition[1]['dependencies']
-        for program in ('libcpptest/libcpptest.gyp:run-test-libcpptest',
-                        'libfoundation/libfoundation.gyp:run-test-libFoundation',
-                        'engine/kernel-standalone.gyp:run-test-kernel-standalone',
-                        'engine/kernel-server.gyp:run-test-kernel-server',
-                        'engine/kernel-development.gyp:run-test-kernel-development',
-                        'engine/kernel-installer.gyp:run-test-kernel-installer'):
-            self.assertIn(program, dependencies)
+        self.assertEqual(sorted(dependencies), sorted(PROGRAMS))
 
     def test_every_engine_test_file_is_built_or_said_not_to_be(self):
         listed = read_gyp('engine/engine-sources.gypi')['variables']['engine_test_source_files']
@@ -105,6 +246,25 @@ class CheckTarget(unittest.TestCase):
                 self.assertIn('test/' + name, listed, '%s is in engine/test but no kernel test program builds it' % name)
         for name in NOT_BUILT:
             self.assertIn(name, files, 'NOT_BUILT names a file that is gone: %s' % name)
+
+    def test_linux_headers_are_included_on_linux_only(self):
+        # test_time64.cpp included <unistd.h> on every system, which Visual
+        # C++ does not have; nothing had compiled it there
+        for folder in ('engine/test', 'libfoundation/test'):
+            for name in sorted(os.listdir(os.path.join(REPO, folder))):
+                if not name.endswith('.cpp') or name in NOT_BUILT:
+                    continue
+                with open(os.path.join(REPO, folder, name), encoding='utf-8') as f:
+                    lines = f.read().splitlines()
+                guards = []
+                for number, line in enumerate(lines, 1):
+                    if re.match(r'\s*#\s*if', line):
+                        guards.append(line)
+                    elif re.match(r'\s*#\s*endif', line):
+                        guards.pop()
+                    elif re.match(r'\s*#\s*include\s*(<(unistd\.h|sys/|pthread\.h|dlfcn\.h)|"mctime64\.h")', line):
+                        self.assertTrue(any('__linux__' in g for g in guards),
+                                        '%s/%s:%d: %s' % (folder, name, number, line))
 
     def test_the_kernel_tests_start_libfoundation_once_per_test(self):
         # The path and number tests finalize libFoundation and initialize it

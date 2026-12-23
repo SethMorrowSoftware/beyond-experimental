@@ -40,9 +40,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //   earlier entries (local mean time, or a first standard time), so local
 //   times there can differ by that difference. Universal time never differs.
 //
-// The functions are compiled on every platform, so that engine/test/
-// test_time64.cpp can hold them to the host's 64-bit C library; only an
-// engine whose time_t has 32 bits (sysunxdate.cpp, dsklnx.cpp) uses them.
+// The functions compile on every Linux, so that engine/test/test_time64.cpp
+// can hold them to the host's 64-bit C library; only an engine whose time_t
+// has 32 bits (sysunxdate.cpp, dsklnx.cpp) uses them.
 
 #include <stdint.h>
 #include <time.h>

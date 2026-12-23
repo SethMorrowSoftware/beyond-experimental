@@ -17,8 +17,9 @@ Primary constraint: preserve language, stack-file, extension, and external behav
   [Engine tests](../../BUILDING.md#engine-tests). The legacy engine bugs these
   tests and the compiler's warnings found were fixed in 0.2.1. The execution tests
   of `engine/exec-tests` (`*.test`) run since December 2026 (the `exec` suite,
-  `tools/ci/exec_tests.py`); the C++ (GoogleTest) tests are not run yet, so
-  Milestone A (section 10) is only partly done.
+  `tools/ci/exec_tests.py`), and so do the C++ (GoogleTest) tests, after
+  every build on the three platforms. Milestone A (section 10) is only
+  partly done.
 * The review snapshot in section 2 describes the tree as it was on
   27 September 2026.
 
