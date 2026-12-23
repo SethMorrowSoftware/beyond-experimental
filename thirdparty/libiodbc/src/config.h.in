@@ -1,4 +1,7 @@
-/* include/config.h.in.  Generated from configure.in by autoheader.  */
+/* include/config.h.in.  Generated from configure.ac by autoheader.  */
+
+/* Default location for FILEDSN data sources */
+#undef DEFAULT_FILEDSNPATH
 
 /* Define if we detected a GUI library we can use */
 #undef GUI
@@ -6,7 +9,7 @@
 /* Define to 1 if you have the `asprintf' function. */
 #undef HAVE_ASPRINTF
 
-/* Define to 1 if you have the `dladdr' function */
+/* Define to 1 if you have the `dladdr' function. */
 #undef HAVE_DLADDR
 
 /* Define if you have the -ldld library */
@@ -20,6 +23,9 @@
 
 /* Define to 1 if you have the `dlopen' function. */
 #undef HAVE_DLOPEN
+
+/* Define to 1 if you have the `dlsym' function. */
+#undef HAVE_DLSYM
 
 /* Define to 1 if you have the <dl.h> header file. */
 #undef HAVE_DL_H
@@ -38,6 +44,9 @@
 
 /* Define if you have the -ldl library */
 #undef HAVE_LIBDL
+
+/* Define to 1 if you have the `localtime_r' function. */
+#undef HAVE_LOCALTIME_R
 
 /* Define to 1 if you have the <memory.h> header file. */
 #undef HAVE_MEMORY_H
@@ -105,11 +114,11 @@
 /* Define to 1 if you have the `_dlopen' function. */
 #undef HAVE__DLOPEN
 
-/* Define if dlsym() requires a leading underscode in symbol names. */
-#undef NEED_USCORE
+/* Define to the sub-directory where libtool stores uninstalled libraries. */
+#undef LT_OBJDIR
 
-/* Define to 1 if your C compiler doesn't accept -c and -o together. */
-#undef NO_MINUS_C_MINUS_O
+/* Define if dlsym() requires a leading underscore in symbol names. */
+#undef NEED_USCORE
 
 /* Name of package */
 #undef PACKAGE
@@ -125,6 +134,9 @@
 
 /* Define to the one symbol short name of this package. */
 #undef PACKAGE_TARNAME
+
+/* Define to the home page for this package. */
+#undef PACKAGE_URL
 
 /* Define to the version of this package. */
 #undef PACKAGE_VERSION

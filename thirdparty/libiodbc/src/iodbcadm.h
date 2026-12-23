@@ -1,11 +1,11 @@
 /*
  *  iodbcadm.h
  *
- *  $Id: iodbcadm.h,v 1.10 2006/01/20 15:58:35 source Exp $
+ *  $Id$
  *
  *  The iODBC driver manager.
  *
- *  Copyright (C) 1996-2006 by OpenLink Software <iodbc@openlinksw.com>
+ *  Copyright (C) 1996-2023 OpenLink Software <iodbc@openlinksw.com>
  *  All Rights Reserved.
  *
  *  This software is released under the terms of either of the following
@@ -96,12 +96,12 @@ SQLRETURN SQL_API iodbcdm_drvconn_dialboxw (HWND hwnd, LPWSTR szInOutConnStr,
 SQLRETURN SQL_API _iodbcdm_drvchoose_dialbox (HWND hwnd, LPSTR szInOutDrvStr,
     DWORD cbInOutDrvStr, int *sqlStat);
 SQLRETURN SQL_API _iodbcdm_drvchoose_dialboxw (HWND hwnd, LPWSTR szInOutConnStr,
-    DWORD cbInOutConnStr, int FAR * sqlStat);
+    DWORD cbInOutConnStr, int * sqlStat);
 
 SQLRETURN SQL_API _iodbcdm_trschoose_dialbox (HWND hwnd, LPSTR szInOutDrvStr,
     DWORD cbInOutDrvStr, int *sqlStat);
 SQLRETURN SQL_API _iodbcdm_trschoose_dialboxw (HWND hwnd, LPWSTR szInOutDrvStr,
-    DWORD cbInOutDrvStr, int FAR * sqlStat);
+    DWORD cbInOutDrvStr, int * sqlStat);
 
 void SQL_API _iodbcdm_errorbox (HWND hwnd, LPCSTR szDSN, LPCSTR szText);
 void SQL_API _iodbcdm_errorboxw (HWND hwnd, LPCWSTR szDSN, LPCWSTR szText);
@@ -120,6 +120,6 @@ typedef SQLRETURN SQL_API (*pDrvConnFunc) (HWND hwnd, LPSTR szInOutConnStr,
     DWORD cbInOutConnStr, int *sqlStat, SQLUSMALLINT fDriverCompletion,
     UWORD * config);
 typedef SQLRETURN SQL_API (*pDrvConnWFunc) (HWND hwnd, LPWSTR szInOutConnStr,
-    DWORD cbInOutConnStr, int FAR * sqlStat, SQLUSMALLINT *fDriverCompletion, 
+    DWORD cbInOutConnStr, int * sqlStat, SQLUSMALLINT fDriverCompletion, 
     UWORD *config);
 #endif

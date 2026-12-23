@@ -29,6 +29,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- driver, it finds the data source (the odbc.ini named by $ODBCINI), it
 -- loads the driver, it converts between the wide and narrow calls, and
 -- with "emulated static" cursors its own cursor library is asked for.
+-- The answers of the test of a file DSN are iODBC 3.52.16's: 3.52.5 did
+-- not know what one is. (tools/ci/tests/test_iodbc.py compares the two
+-- with pretend drivers of every kind, and needs no engine.)
 --
 -- Without the SQLite ODBC driver the tests skip, which is not a pass. CI's
 -- database job installs it and sets OXT_REQUIRE_ODBC, and then a driver
@@ -116,6 +119,22 @@ on TestOpenByConnectionString
    TestAssert "and takes a statement", the result is 0
    TestAssert "the database is the file named", there is a file sDatabaseFile
 end TestOpenByConnectionString
+
+on TestOpenByFileDSN
+   local tFile, tMissing
+   put sFolder & "/oxt.dsn" into tFile
+   put "[ODBC]" & return & "DRIVER = " & sDriver & return & \
+         "Database = " & sDatabaseFile & return into URL ("binfile:" & tFile)
+   put revOpenDatabase("odbc", "FILEDSN=" & tFile, , "", "") into sID
+   delete file tFile
+   TestAssert "a file DSN opens", sID is an integer
+   revExecuteSQL sID, "CREATE TABLE one (n INTEGER)"
+   TestAssert "and takes a statement", the result is 0
+   TestAssert "the database is the one the file names", there is a file sDatabaseFile
+   put revOpenDatabase("odbc", "FILEDSN=" & sFolder & "/none.dsn", , "", "") into tMissing
+   TestAssert "a file DSN that is not there is an error", \
+         tMissing begins with "[iODBC][Driver Manager]"
+end TestOpenByFileDSN
 
 on TestOpenFailures
    local tResult

@@ -105,6 +105,17 @@ Bool DBConnection_ODBC::connect(char **args, int numargs)
 	if (t_result != SQL_SUCCESS)
 		return False;
 	
+#if !defined(_WINDOWS)
+	// OXT-Beyond: wide text (SQL_C_WCHAR) comes to this driver in SQLWCHARs
+	//   of four bytes, which getRowData makes into UTF-16. iODBC 3.52.14
+	//   and later give it in another form when odbcinst.ini (AppUnicodeType)
+	//   or $ODBC_APP_UNICODE_TYPE ask for one for every program, unless the
+	//   program says what it reads. The two numbers are iodbcext.h's
+	//   SQL_ATTR_APP_UNICODE_TYPE and SQL_DM_CP_UCS4; an older iODBC
+	//   refuses the attribute, and always gives four bytes.
+	SQLSetEnvAttr(henv, 1064, (SQLPOINTER)3, 0);
+#endif
+
 	t_result = SQLAllocConnect(henv, &hdbc);
 	if (t_result != SQL_SUCCESS)
 		return False;
