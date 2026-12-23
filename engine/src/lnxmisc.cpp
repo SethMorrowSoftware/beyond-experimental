@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "lnxprefix.h"
 
 #include "globdefs.h"
@@ -30,6 +34,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "lnxgtkthemedrawing.h"
 #include "lnximagecache.h"
 #include "lnxtheme.h"
+
+#include <stdlib.h>
+#include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 //
@@ -76,6 +83,35 @@ void MCStacklist::hidepalettes(Boolean hide)
 		tptr = tptr->next();
 	}
 	while (tptr != stacks);
+}
+
+// OXT-Beyond: the IDE's window class ("livecodecommunity_9_7_1_BeyondEngine")
+// is made from the engine's version, so two IDEs built from one engine
+// version, OXT-Beyond and OXT-Beyond Experimental, had the same class, and
+// a desktop that groups windows by class (GNOME's dock: forum, bwmilby,
+// 0.2.9 beside experimental.6) took the windows of one for the other's and
+// lit the wrong icon. A launcher can set OXT_WM_CLASS_SUFFIX to tell its
+// IDE's windows apart (Experimental's sets "_Experimental", and its desktop
+// file's StartupWMClass ends the same way). The suffix is appended to the
+// class of the IDE's windows only, and only when it is 1 to 32 letters,
+// digits and underscores; otherwise, and when it is not set, the class is
+// as before.
+bool MCLinuxAppendWindowClassSuffix(MCStringRef x_class)
+{
+    const char *t_suffix = getenv("OXT_WM_CLASS_SUFFIX");
+    if (t_suffix == nullptr)
+        return true;
+    size_t t_length = strlen(t_suffix);
+    if (t_length == 0 || t_length > 32)
+        return true;
+    for (size_t i = 0; i < t_length; i++)
+    {
+        char t_char = t_suffix[i];
+        if (!((t_char >= 'a' && t_char <= 'z') || (t_char >= 'A' && t_char <= 'Z') ||
+              (t_char >= '0' && t_char <= '9') || t_char == '_'))
+            return true;
+    }
+    return MCStringAppendFormat(x_class, "%s", t_suffix);
 }
 
 void MCLinuxWindowSetTransientFor(GdkWindow* p_window, GdkWindow* p_transient_for)

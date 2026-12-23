@@ -81,8 +81,26 @@ class TheToolsThatReadIt(unittest.TestCase):
 
     def test_the_linux_window_class(self):
         # MCStack::sethints: "livecode", the edition, "_", the short version
-        # with "." and "-" as "_"; the desktop file's StartupWMClass
-        self.assertEqual(package.ide_window_class(REPO), 'livecodecommunity_9_7_1_BeyondEngine')
+        # with "." and "-" as "_", then the launcher's suffix
+        # (OXT_WM_CLASS_SUFFIX); the desktop file's StartupWMClass
+        self.assertEqual(package.ide_window_class(REPO),
+                         'livecodecommunity_9_7_1_BeyondEngine_Experimental')
+
+    def test_the_launcher_gives_the_engine_the_suffix(self):
+        # The engine appends OXT_WM_CLASS_SUFFIX to the IDE's class; the
+        # launcher must set the very suffix the desktop file ends with, or
+        # the dock matches no window to the menu entry
+        with open(os.path.join(REPO, 'Installer', 'linux', 'oxt-beyond'), encoding='utf-8') as f:
+            launcher = f.read()
+        self.assertIn('    OXT_WM_CLASS_SUFFIX=%s\n    export OXT_WM_CLASS_SUFFIX\n' % package.WM_CLASS_SUFFIX,
+                      launcher)
+        self.assertLess(launcher.index('export OXT_WM_CLASS_SUFFIX'), launcher.index('exec "$engine" "$@"'))
+
+    def test_the_suffix_is_one_the_engine_takes(self):
+        # MCLinuxAppendWindowClassSuffix: 1 to 32 letters, digits and "_"
+        self.assertRegex(package.WM_CLASS_SUFFIX, r'^[A-Za-z0-9_]{1,32}$')
+        with open(os.path.join(REPO, 'engine', 'src', 'lnxmisc.cpp'), encoding='utf-8') as f:
+            self.assertIn('getenv("OXT_WM_CLASS_SUFFIX")', f.read())
 
 
 class TheEngineTest(unittest.TestCase):

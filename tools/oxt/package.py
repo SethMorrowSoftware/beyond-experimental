@@ -839,15 +839,25 @@ LINUX_DESKTOP = (
            False, 'binary') for n in LINUX_ICON_SIZES)
 
 
+# beyond-experimental: the end of the IDE's window class on Linux, which
+# its launcher (Installer/linux/oxt-beyond) gives the engine as
+# OXT_WM_CLASS_SUFFIX (MCLinuxAppendWindowClassSuffix in
+# engine/src/lnxmisc.cpp). OXT-Beyond's engine of the same version made the
+# same class, so a desktop that groups windows by class (GNOME's dock) lit
+# one's icon for the other's windows (forum, bwmilby, 0.2.9 beside
+# experimental.6). Letters, digits and "_" only, at most 32.
+WM_CLASS_SUFFIX = '_Experimental'
+
+
 def ide_window_class(repo):
     """The WM_CLASS of the IDE's windows on Linux (MCStack::sethints in
     engine/src/lnxstack.cpp: "livecode", the edition and "_" and the
-    engine's BUILD_SHORT_VERSION, with "." and "-" replaced by "_"), or
-    None without a version file."""
+    engine's BUILD_SHORT_VERSION, with "." and "-" replaced by "_", then
+    the launcher's WM_CLASS_SUFFIX), or None without a version file."""
     version = engine_version(repo)
     if not version:
         return None
-    return re.sub(r'[.-]', '_', 'livecode%s_%s' % (EDITION, version))
+    return re.sub(r'[.-]', '_', 'livecode%s_%s' % (EDITION, version)) + WM_CLASS_SUFFIX
 
 
 def plan_linux_desktop(pl, repo):
