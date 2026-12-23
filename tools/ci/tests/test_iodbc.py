@@ -83,7 +83,7 @@ DRIVERS = {
 # What each makes go wrong ($ODBC_DRIVER_ERROR: enum Failure)
 FAILURES = ['nothing', 'connect fails', 'connect fails at length', 'connect warns',
             'prepare fails', 'prepare fails at length', 'execute fails', 'execute warns',
-            'cursor type changes', 'ODBC 2 environment']
+            'cursor type changes', 'ODBC 2 environment', 'NULL in a wide column']
 CURSORS = ['forward only', 'static', 'emulated static']
 
 
@@ -119,6 +119,10 @@ CONNECTIONS_MAY_DIFFER = ['not a driver', 'FILEDSN=<work>/file.dsn',
 # And of the drivers, one whose text is UTF-16 and that says so when 3.52.16
 # asks: 3.52.5 read, and wrote, its text as if each character were four bytes
 DRIVERS_MAY_DIFFER = ['utf16']
+# A NULL in a column of wide text, from a driver without functions for wide
+# text: 3.52.5 gave its length, -1 for a NULL, in bytes, -4, and revDB took
+# that for the length of a text
+NULL_MAY_DIFFER = ['odbc3', 'odbc2', 'both']
 
 ODBC_INI = """[ODBC Data Sources]
 by_name = Pretend
@@ -355,7 +359,7 @@ class Sources(unittest.TestCase):
 
     def test_changes_are_marked(self):
         origin = libraries.read(os.path.join(IODBC, 'ORIGIN'))
-        for name in ('src/henv.h', 'src/inst/misc.c', 'src/inst/inifile.c'):
+        for name in ('src/henv.h', 'src/inst/misc.c', 'src/inst/inifile.c', 'src/fetch.c'):
             self.assertIn('OXT-Beyond', libraries.read_bytes_as_text(os.path.join(IODBC, name)), name)
             self.assertIn(name, origin)
 
@@ -366,7 +370,11 @@ class Sources(unittest.TestCase):
         for driver in DRIVERS:
             self.assertEqual(sorted(cases()), sorted(expected['drivers'][driver]))
         self.assertEqual(sorted(CONNECTIONS_MAY_DIFFER), sorted(fixed['connections']))
-        self.assertEqual(sorted(DRIVERS_MAY_DIFFER), sorted(fixed['drivers']))
+        self.assertEqual(sorted(DRIVERS_MAY_DIFFER + NULL_MAY_DIFFER), sorted(fixed['drivers']))
+        for driver in NULL_MAY_DIFFER:
+            for case in fixed['drivers'][driver]:
+                self.assertTrue(case.startswith('NULL in a wide column, '), case)
+                self.assertEqual('crashes\n', expected['drivers'][driver][case])
         self.assertEqual('crashes\n', expected['connections']['not a driver'])
         self.assertNotIn('crashes', json.dumps(fixed))
         # a file DSN opens now, and its settings reach the driver
@@ -414,10 +422,18 @@ class Compiled(unittest.TestCase):
     def test_wide_text_is_utf16(self):
         for driver in ('wide', 'wide_both', 'utf16'):
             text, _ = self.build.run(driver, query=True)
-            # the third column: U+00E9 and U+4E16, and where the driver has
-            # four bytes for a character U+1F600
-            end = '' if driver == 'utf16' else '=<d8><00><de>'
-            self.assertIn('n<00> <00>3<00><e9><00><16>N%s\n' % end, text, driver)
+            # the third column: U+00E9, U+4E16 and U+1F600, and no more (the
+            # last takes two of the UTF-16 driver's characters and one of
+            # revDB's, which iODBC's own count of them forgot)
+            self.assertIn('n<00> <00>3<00><e9><00><16>N=<d8><00><de>\n', text, driver)
+
+    def test_a_null_in_a_wide_column(self):
+        # The driver puts nothing in the buffer for it, and iODBC must not
+        # look there for a text to convert
+        for driver in sorted(DRIVERS):
+            text, _ = self.build.run(driver, query=True, failure=FAILURES.index('NULL in a wide column'))
+            self.assertIn('\n  2: row 2 column 2<e9>\n  3 (null): \n', text, driver)
+            self.assertTrue(text.endswith('closed\n'), text)
 
     def test_an_odbc_2_application_gets_odbc_3_functions(self):
         # revDB calls SQLAllocEnv, so it is an ODBC 2 application to iODBC;

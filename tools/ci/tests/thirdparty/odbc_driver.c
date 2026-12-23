@@ -71,7 +71,8 @@ enum Failure
 	kExecuteFails,
 	kExecuteWarns,
 	kCursorTypeChanges,
-	kEnvironmentIsODBC2
+	kEnvironmentIsODBC2,
+	kNullInWideColumn /* (in the second row, and nothing in the buffer) */
 };
 
 static int Failing(int which)
@@ -190,7 +191,11 @@ static int Value(int column, int as_wide, unsigned char *bytes, Wide *wide)
 		{
 			wide[count++] = 0xe9;
 			wide[count++] = 0x4e16;
-#ifndef UTF16
+			/* U+1F600 */
+#ifdef UTF16
+			wide[count++] = 0xd83d;
+			wide[count++] = 0xde00;
+#else
 			wide[count++] = 0x1f600;
 #endif
 		}
@@ -550,7 +555,7 @@ SQLRETURN SQL_API SQLGetData(SQLHSTMT statement, SQLUSMALLINT which, SQLSMALLINT
 		s_column = which;
 		s_position = 0;
 	}
-	if (which == 6 && s_row == 2)
+	if ((which == 6 && s_row == 2) || (which == 3 && s_row == 2 && Failing(kNullInWideColumn)))
 	{
 		*length = SQL_NULL_DATA;
 		return SQL_SUCCESS;

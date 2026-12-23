@@ -394,6 +394,29 @@ SQLExtendedFetch (
 }
 
 
+/*
+ *  OXT-Beyond: UTF-16 to UCS-4, up to room bytes, and how many bytes came of
+ *  it. Half of a surrogate pair stays as it is: the other half is at the start
+ *  of the next piece of a long text, and dm_conv_W2W would stop there.
+ */
+static int
+_iodbcdm_utf16_to_ucs4 (const ucs2_t *from, int count, ucs4_t *to, int room)
+{
+  int i, given = 0;
+
+  for (i = 0; i < count && (given + 1) * (int) sizeof (ucs4_t) <= room; i++)
+    {
+      ucs4_t wc = from[i];
+
+      if (wc >= 0xD800 && wc < 0xDC00 && i + 1 < count
+          && from[i + 1] >= 0xDC00 && from[i + 1] < 0xE000)
+        wc = 0x10000 + ((wc - 0xD800) << 10) + (from[++i] - 0xDC00);
+      to[given++] = wc;
+    }
+  return given * sizeof (ucs4_t);
+}
+
+
 static SQLRETURN
 SQLGetData_Internal (
   SQLHSTMT		  hstmt,
@@ -412,6 +435,7 @@ SQLGetData_Internal (
   SQLSMALLINT nCType;
   void * _Value = NULL;
   void * valueOut = rgbValue;
+  SQLLEN cbRoom = cbValueMax;
   CONV_DIRECT conv_direct = CD_NONE;
   DM_CONV *conv = &pdbc->conv;
   IODBC_CHARSET dm_charset = (conv) ? conv->dm_cp : CP_DEF;
@@ -534,8 +558,13 @@ SQLGetData_Internal (
   else if (penv->unicode_driver && nCType == SQL_C_WCHAR && conv && conv->dm_cp!=conv->drv_cp)
     {
       cbValueMax /= DM_WCHARSIZE_ALLOC(conv);
-      cbValueMax *= DRV_WCHARSIZE_ALLOC(conv);
-      if ((_Value = malloc(cbValueMax)) == NULL)
+      /*
+       *  OXT-Beyond: not DRV_WCHARSIZE_ALLOC, which let a UTF-16 driver give
+       *  twice the characters that the caller has room for. The buffer has an
+       *  end of its own, and nothing in it.
+       */
+      cbValueMax *= DRV_WCHARSIZE(conv);
+      if ((_Value = calloc(cbValueMax + DRV_WCHARSIZE(conv), 1)) == NULL)
         {
           PUSHSQLERR (pdbc->herr, en_HY001);
           return SQL_ERROR;
@@ -596,6 +625,13 @@ SQLGetData_Internal (
   else if (penv->unicode_driver && fCType == SQL_C_WCHAR && conv && conv->dm_cp!=conv->drv_cp)
     conv_direct = CD_W2W;
 
+  /*
+   *  OXT-Beyond: there is a text to convert only when the driver gave one.
+   *  For a NULL it need not touch the buffer.
+   */
+  if (!SQL_SUCCEEDED (retcode) || (pcbValue && *pcbValue == SQL_NULL_DATA))
+    conv_direct = CD_NONE;
+
   if (conv_direct == CD_A2W)
     {
       void *buf = DM_A2W(conv, (SQLCHAR *) valueOut, SQL_NTS);
@@ -614,16 +650,35 @@ SQLGetData_Internal (
     }
   else if (conv_direct == CD_W2W)
     {
-      void *buf = conv_text_d2m(conv, valueOut, SQL_NTS, CD_W2W);
+      /*
+       *  OXT-Beyond: converted into the caller's buffer, by the length the
+       *  driver gave if that was all of it. A length made from the number
+       *  of the driver's characters is wrong when one of the caller's takes
+       *  two of them (UTF-16's surrogates).
+       */
+      int size = SQL_NTS;
+      int room = (int) (cbRoom - DM_WCHARSIZE(conv));
+      int given = 0;
 
-      if (buf != NULL)
-        DM_WCSCPY(conv, rgbValue, buf);
+      if (pcbValue && *pcbValue >= 0
+          && *pcbValue + (SQLLEN) DRV_WCHARSIZE(conv) <= cbValueMax)
+        size = *pcbValue / DRV_WCHARSIZE(conv);
 
-      MEM_FREE(buf);
+      if (room >= 0)
+        {
+          if (conv->drv_cp == CP_UTF16 && conv->dm_cp == CP_UCS4)
+            given = _iodbcdm_utf16_to_ucs4 (valueOut,
+                size == SQL_NTS ? (int) DRV_WCSLEN(conv, valueOut) : size,
+                rgbValue, room);
+          else
+            given = dm_conv_W2W(valueOut, size, rgbValue, room, conv->drv_cp, conv->dm_cp);
+          memset((char *) rgbValue + given, 0, DM_WCHARSIZE(conv));
+        }
+
       if (pcbValue && *pcbValue > 0)
         {
-          if (dm_charset == CP_UTF8)
-            *pcbValue = strlen(rgbValue);
+          if (size != SQL_NTS || dm_charset == CP_UTF8)
+            *pcbValue = given;
           else
             {
 	      *pcbValue /= DRV_WCHARSIZE(conv);

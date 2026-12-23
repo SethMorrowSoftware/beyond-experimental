@@ -14,8 +14,8 @@ config.mac.ppc.h and config.mac.x86.h take the place of what configure
 writes. The tools, samples, dialogs (iodbcadm) and build files are left
 out.
 
-Local changes, marked "OXT-Beyond" in the sources, keep what scripts got
-from revDB's ODBC driver with iODBC 3.52.5:
+Local changes, marked "OXT-Beyond" in the sources. All but the last keep
+what scripts got from revDB's ODBC driver with iODBC 3.52.5:
 
 - In src/henv.h (PREFER_ODBC2_CALLS, read in execute.c, hdbc.c, herr.c,
   hstmt.c, odbc3.c, prepare.c and result.c), an ODBC 2 application, as
@@ -29,6 +29,11 @@ from revDB's ODBC driver with iODBC 3.52.5:
   the user's files: later versions move what is in ~/.odbc.ini to
   ~/Library/ODBC, leave a link in its place and link the result into
   Microsoft Excel's folder.
+- In src/fetch.c, SQLGetData converts a driver's UTF-16 text into the
+  caller's buffer, as far as there is room: later versions wrote past its
+  end, looked for a text to convert where the driver gave a NULL, counted a
+  character of two UTF-16 units as two, and lost what came after a piece of
+  a long text that ended between them.
 
 libiodbc.gyp defines NO_FRAMEWORKS: 3.52.5 used no macOS framework in a
 64-bit build, and later versions do unless told not to.
