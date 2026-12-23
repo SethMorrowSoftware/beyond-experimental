@@ -39,7 +39,7 @@ They were written with
   python3 tools/ci/tests/test_iodbc.py --pin-fixed
 
 where <thirdparty> was the thirdparty/ folder of main before the update
-(git archive).
+(git archive): iODBC's answers, with revDB's driver as it is now.
 
 The compiled tests run on Linux and on the Mac, where the names of the ini
 files and iODBC's code that looks for them are the Mac's own; the answers
@@ -83,7 +83,7 @@ DRIVERS = {
 # What each makes go wrong ($ODBC_DRIVER_ERROR: enum Failure)
 FAILURES = ['nothing', 'connect fails', 'connect fails at length', 'connect warns',
             'prepare fails', 'prepare fails at length', 'execute fails', 'execute warns',
-            'cursor type changes', 'ODBC 2 environment', 'NULL in a wide column']
+            'cursor type changes', 'ODBC 2 environment', 'NULL in a wide column', 'long values']
 CURSORS = ['forward only', 'static', 'emulated static']
 
 
@@ -313,6 +313,18 @@ def differences(expected, actual):
     return found
 
 
+def hash_of(value):
+    """odbc_scripts.cpp's hash of a long value."""
+    found = 14695981039346656037
+    for byte in value:
+        found = ((found ^ byte) * 1099511628211) % (1 << 64)
+    return '%016x' % found
+
+
+def shown_as(value):
+    return ''.join(chr(byte) if 32 <= byte < 127 else '<%02x>' % byte for byte in value)
+
+
 def held(name):
     return json.loads(libraries.read(os.path.join(FIXTURES, name)))
 
@@ -359,7 +371,8 @@ class Sources(unittest.TestCase):
 
     def test_changes_are_marked(self):
         origin = libraries.read(os.path.join(IODBC, 'ORIGIN'))
-        for name in ('src/henv.h', 'src/inst/misc.c', 'src/inst/inifile.c', 'src/fetch.c'):
+        for name in ('src/henv.h', 'src/inst/misc.c', 'src/inst/inifile.c', 'src/fetch.c',
+                     'src/inst/unicode.c'):
             self.assertIn('OXT-Beyond', libraries.read_bytes_as_text(os.path.join(IODBC, name)), name)
             self.assertIn(name, origin)
 
@@ -434,6 +447,30 @@ class Compiled(unittest.TestCase):
             text, _ = self.build.run(driver, query=True, failure=FAILURES.index('NULL in a wide column'))
             self.assertIn('\n  2: row 2 column 2<e9>\n  3 (null): \n', text, driver)
             self.assertTrue(text.endswith('closed\n'), text)
+
+    def test_long_wide_text_is_whole(self):
+        # A wide column that is full (four bytes for each of its characters,
+        # where revDB had room for two), and one of more pieces than one,
+        # some of which end in the middle of a character of the UTF-16
+        # driver's: revDB gave garbage, and wrote past the end of its buffer
+        letters = [97 + i % 26 for i in range(90006)]
+        for driver in sorted(DRIVERS):
+            wanted = []
+            for count in (40, 90006):
+                units = letters[:count]
+                if 'WIDE' in DRIVERS[driver] or 'UTF16' in DRIVERS[driver]:
+                    for i in range(5, count - 1, 7):
+                        units[i] = 0x1f600
+                        if 'UTF16' in DRIVERS[driver]:
+                            units[i + 1] = None
+                wanted.append(''.join(chr(unit) for unit in units if unit is not None).encode('utf-16-le'))
+            with self.subTest(driver=driver):
+                text, _ = self.build.run(driver, query=True, failure=FAILURES.index('long values'))
+                row = text.split('\nrow 1, ')[1].split('\nmove ')[0]
+                for number, value in zip((3, 5), wanted):
+                    shown = '(%d bytes, %s) ' % (len(value), hash_of(value)) if len(value) > 80 else ''
+                    self.assertIn('\n  %d: %s%s' % (number, shown, shown_as(value[:20])), row)
+                self.assertTrue(text.endswith('closed\n'), text)
 
     def test_an_odbc_2_application_gets_odbc_3_functions(self):
         # revDB calls SQLAllocEnv, so it is an ODBC 2 application to iODBC;

@@ -72,7 +72,8 @@ enum Failure
 	kExecuteWarns,
 	kCursorTypeChanges,
 	kEnvironmentIsODBC2,
-	kNullInWideColumn /* (in the second row, and nothing in the buffer) */
+	kNullInWideColumn, /* (in the second row, and nothing in the buffer) */
+	kLongValues /* (in the second row, see Value) */
 };
 
 static int Failing(int which)
@@ -172,6 +173,29 @@ static const struct { const char *name; SQLSMALLINT type; SQLULEN size; } k_colu
 static int Value(int column, int as_wide, unsigned char *bytes, Wide *wide)
 {
 	int i, count;
+	if (Failing(kLongValues) && s_row == 2 && column >= 3 && column <= 6)
+	{
+		/* a wide column as full as it can be, and values of more pieces than
+		   one: every seventh wide character is U+1F600, so that some piece
+		   of UTF-16 ends in the middle of one */
+		count = column == 3 ? 40 : 90001 + column;
+		for (i = 0; i < count; i++)
+		{
+			bytes[i] = 'a' + i % 26;
+			if (as_wide)
+				wide[i] = bytes[i];
+		}
+		for (i = 5; as_wide && column != 4 && i + 1 < count; i += 7)
+		{
+#ifdef UTF16
+			wide[i] = 0xd83d;
+			wide[i + 1] = 0xde00;
+#else
+			wide[i] = 0x1f600;
+#endif
+		}
+		return count;
+	}
 	if (column == 4 || column == 5)
 	{
 		/* longer than the buffer revDB first gives, in the second row */

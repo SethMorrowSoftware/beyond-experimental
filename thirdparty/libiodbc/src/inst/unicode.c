@@ -2181,14 +2181,13 @@ _WCSCPY(IODBC_CHARSET charset, void *dest, void *sour)
       strcpy((char*)dest, (char*)sour);
       break;
     case CP_UTF16:
+      /* OXT-Beyond: one zero at the end, as there is room for: not two */
       while ((*u2dst++ = *u2src++) != 0)
         ;
-      *u2dst = 0;
       break;
     case CP_UCS4:
       while ((*u4dst++ = *u4src++) != 0)
         ;
-      *u4dst = 0;
       break;
     }
   return dest;
