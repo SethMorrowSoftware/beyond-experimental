@@ -1,13 +1,13 @@
 {
   "Installer/oxt-beyond/branding/art/oxt-beyond-banner.png": {
     "drawing": "Installer/oxt-beyond/branding/svg/banner.svg",
-    "drawing_sha256": "94ca8728c5df549cb4d4be04b6a2ef7531f903c9d955c544f1db2d1d58da58ac",
-    "sha256": "2f81464096f740297b54dbb8e16ef53ca48a97cc80ad7f9fd8292e2a46ae16aa"
+    "drawing_sha256": "fa98051732a2a610623392b219051a42453fe51d1ba0647dc5e5a5236684b713",
+    "sha256": "ba1f172c3fef9c68a411592d650693447a9b11f8371f4fea509adb3000d94ca3"
   },
   "Installer/oxt-beyond/branding/art/oxt-beyond-wizard.png": {
     "drawing": "Installer/oxt-beyond/branding/svg/wizard.svg",
-    "drawing_sha256": "afe2552ca7d8601c31d96150eacb61f25652ac2d328a2b113739482f7cf63050",
-    "sha256": "fda84aa153ec0a7a5f5e1e47363cf354f852a760f8c80a1441bdc96999958209"
+    "drawing_sha256": "3c2ba4d50cc740e6425b12ef696c53052816ff0667e343d749ba739741be97e9",
+    "sha256": "624eeb4363c69df6c9afa026a0c2f07a87610862427bb262006b88c001662a25"
   },
   "ide/Toolset/resources/community/ideSkin/splash-light.png": {
     "drawing": "Installer/oxt-beyond/branding/svg/splash-light.svg",
@@ -31,7 +31,7 @@
   },
   "tools/pages/brand/social.png": {
     "drawing": "Installer/oxt-beyond/branding/svg/banner.svg",
-    "drawing_sha256": "94ca8728c5df549cb4d4be04b6a2ef7531f903c9d955c544f1db2d1d58da58ac",
-    "sha256": "2f81464096f740297b54dbb8e16ef53ca48a97cc80ad7f9fd8292e2a46ae16aa"
+    "drawing_sha256": "fa98051732a2a610623392b219051a42453fe51d1ba0647dc5e5a5236684b713",
+    "sha256": "ba1f172c3fef9c68a411592d650693447a9b11f8371f4fea509adb3000d94ca3"
   }
 }

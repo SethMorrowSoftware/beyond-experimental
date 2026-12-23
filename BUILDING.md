@@ -3526,6 +3526,13 @@ python3 tools/ci/sync_beyond_main.py --repo SethMorrowSoftware/beyond-experiment
 Merge the pull request with **Create a merge commit**, after its checks;
 nothing merges into `main` by itself.
 
+From 0.2.9 Experimental's versions are based on Beyond's: after
+Beyond's `<version>` comes Experimental's `<version>-experimental.1`,
+then `.2` and so on, each a pre-release. When Beyond's `main` sets a
+new version, both sides have changed `ide/.version`, so the script stops
+on that conflict; settle it by keeping Experimental's version until
+Experimental releases one based on Beyond's new version.
+
 A conflict in a test baseline (`tools/ci/*baseline*.txt`) is settled by
 keeping both sides' entries, sorted, when every line of it is a test and
 no test has a different line on each side. Any other conflict stops the

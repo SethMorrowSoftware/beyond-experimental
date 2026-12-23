@@ -1,7 +1,7 @@
 # OXT-Beyond (OpenXTalk Beyond)
 
 <p align="center">
-  <img src="Installer/oxt-beyond/branding/art/oxt-beyond-banner.png" alt="OXT-Beyond 0.2.8 &quot;Make It So&quot;">
+  <img src="Installer/oxt-beyond/branding/art/oxt-beyond-banner.png" alt="OXT-Beyond 0.2.9 &quot;Make It So&quot;">
 </p>
 
 <p align="center">

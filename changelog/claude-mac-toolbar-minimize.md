@@ -1,1 +1,0 @@
-- macOS: the toolbar's minimize button minimizes the IDE again, as in LiveCode, and restoring it brings back every window and the backdrop; it used to spring back at once and leave the other windows and the backdrop hidden (bwmilby, forum p=27815) (#139)
