@@ -59,9 +59,9 @@ private function buildMenusGetContext
   get the selectedChunk
   
   # OK-2009-01-17 : Bug 7597 - Text is considered selected if there is any selectedChunk, it doesn't depend on which control may contain it.
-  if (word 2 of it < word 4 of it) then
-    put true into tTextSelected
-  end if
+  # OXT-Beyond: one selected char (char 5 to 5) is a selection too: Cut and
+  # Copy were greyed out for it
+  put chunkHasSelectedText(it) into tTextSelected
   put tTextSelected into tContext["textSelected"]
   
   # Is there any pastable data on the clipboard?
@@ -80,6 +80,16 @@ private function buildMenusGetContext
    
   return tContext
 end buildMenusGetContext
+
+-- OXT-Beyond: whether a selectedChunk ("char 5 to 9 of field 1") covers
+-- at least one char. A caret is "char 5 to 4", and with nothing selected
+-- the selectedChunk is empty: neither is a selection.
+private function chunkHasSelectedText pChunk
+  if word 2 of pChunk is not an integer or word 4 of pChunk is not an integer then
+    return false
+  end if
+  return word 2 of pChunk <= word 4 of pChunk
+end chunkHasSelectedText
 
 private command buildMenus
    local tContext
