@@ -436,9 +436,10 @@ on tdelayClosingSplash
       -- not the stack name; "revTools" threw "No available palette with name
       -- revTools" at the end of every start-up.
       put revIDEPaletteToStackName("tools") into tStackName
-      if there is a stack tStackName then
-         palette stack tStackName
-      end if
+      -- OXT-Beyond: as a palette, or modeless where the IDE makes its
+      -- palettes modeless (Ubuntu), so the first click does not make its
+      -- window again (revIDEShowToolsAfterStartup)
+      revIDEShowToolsAfterStartup tStackName
    end if
    
    -- just check menubar is all good
