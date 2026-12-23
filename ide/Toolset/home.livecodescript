@@ -436,9 +436,10 @@ on tdelayClosingSplash
       -- not the stack name; "revTools" threw "No available palette with name
       -- revTools" at the end of every start-up.
       put revIDEPaletteToStackName("tools") into tStackName
-      if there is a stack tStackName then
-         palette stack tStackName
-      end if
+      -- OXT-Beyond: as a palette, or modeless where the IDE makes its
+      -- palettes modeless (Ubuntu), so the first click does not make its
+      -- window again (revIDEShowToolsAfterStartup)
+      revIDEShowToolsAfterStartup tStackName
    end if
    
    -- just check menubar is all good
@@ -2137,7 +2138,19 @@ command revInternal__InitialiseTools
    -- OXT-Beyond: opened to stay hidden; shown below when the IDE is not
    -- starting (revpalettebehavior.livecodescript's openStack)
    set the cOXTOpenHidden of stack tToolsStackName to true
-   go invisible stack tToolsStackName as palette
+   -- OXT-Beyond: modeless where the IDE makes its palettes modeless
+   -- (revIDEModelessPaletteSession), with the modeless style set before it
+   -- opens: opened as a palette there, it was made modeless at the IDE's
+   -- first click by the front script, which made its window again, and
+   -- the Tools palette went and came back the first time a menu was opened
+   if revIDEModelessPaletteSession(the platform, $DESKTOP_SESSION_WM, $DESKTOP_SESSION) then
+      if the style of stack tToolsStackName is not "modeless" then
+         set the style of stack tToolsStackName to "modeless"
+      end if
+      go invisible stack tToolsStackName as modeless
+   else
+      go invisible stack tToolsStackName as palette
+   end if
    set the cOXTOpenHidden of stack tToolsStackName to empty
    
    

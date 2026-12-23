@@ -1,0 +1,1 @@
+- IDE (Linux): on Ubuntu, Xubuntu, Xfce and IceWM the Tools palette no longer disappears and comes back the first time a menu is opened (#790)

@@ -10579,6 +10579,58 @@ function revIDEAnswerDialogStack pPlatform, pDefaultStack, pOpenStacks
    return empty
 end revIDEAnswerDialogStack
 
+/**
+Whether the IDE opens its palettes as modeless windows on this desktop
+
+pPlatform: The platform, as the platform gives it
+pSessionWM: The value of $DESKTOP_SESSION_WM
+pSession: The value of $DESKTOP_SESSION
+
+Returns: True on Linux when pSessionWM or pSession is "icewm", "xubuntu",
+"ubuntu" or "xfce"; otherwise false.
+
+Description:
+On those desktops a palette does not take the keyboard, so the IDE makes
+the Tools palette, the Message Box and the Inspector modeless windows:
+<revIDETogglePalette> opens them so, and the front script's mouseDown makes
+any of them that is still a palette modeless at the first click.
+**/
+function revIDEModelessPaletteSession pPlatform, pSessionWM, pSession
+   if pPlatform is not "Linux" then return false
+   local tSessions
+   put "icewm,xubuntu,ubuntu,xfce" into tSessions
+   set the itemDelimiter to comma
+   return (pSessionWM is not empty and pSessionWM is among the items of tSessions) \
+         or (pSession is not empty and pSession is among the items of tSessions)
+end revIDEModelessPaletteSession
+
+/**
+Shows the Tools palette when the IDE has started
+
+pStackName: The name of the Tools palette's stack, hidden
+
+Description:
+Opens pStackName as a palette, or as a modeless window where
+<revIDEModelessPaletteSession> is true. There its style is made modeless
+first, while it is hidden: setting the style of a stack on the screen makes
+its window again, and the front script's mouseDown did that at the IDE's
+first click, so on Ubuntu the Tools palette went and came back the first
+time a menu was opened, the IDE's or a plugin's (forum, bwmilby, 0.2.9 and
+experimental.6). It ends as before: a modeless window there, a palette
+elsewhere.
+**/
+command revIDEShowToolsAfterStartup pStackName
+   if there is not a stack pStackName then exit revIDEShowToolsAfterStartup
+   if revIDEModelessPaletteSession(the platform, $DESKTOP_SESSION_WM, $DESKTOP_SESSION) then
+      if the style of stack pStackName is not "modeless" then
+         set the style of stack pStackName to "modeless"
+      end if
+      modeless stack pStackName
+   else
+      palette stack pStackName
+   end if
+end revIDEShowToolsAfterStartup
+
 function revIDESnapshotScreenImageData
    # Take a snapshot of the screen
    # Return the image data
