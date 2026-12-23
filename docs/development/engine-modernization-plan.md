@@ -1,115 +1,314 @@
 # Engine stabilization and modernization plan
 
-Status: **proposal for review; no implementation is authorized by this document**  
-Written: 27 September 2026, when OXT-Beyond was built for Windows only  
-Scope: `engine/`, its direct library boundaries, and the Windows build/test path  
-Primary constraint: preserve language, stack-file, extension, and external behavior
+Status: **in progress**, in OXT-Beyond Experimental first  
+Written: 27 September 2026. Brought up to date: 24 December 2026  
+Scope: the engine (`engine/`) and the libraries right under it, on every
+platform OXT-Beyond is built for  
+First rule: **old stacks keep working, and scripts keep getting the results
+they got before** (see
+[Keeping old stacks working](../../CONTRIBUTING.md#keeping-old-stacks-working))
 
-**What changed since it was written** (October 2026, OXT-Beyond 0.2.1-rc.1):
+This plan was written when OXT-Beyond was built for Windows only, and it
+planned for Windows first. OXT-Beyond is now built, tested and released for
+Windows, macOS and Linux, with the web and Android engines beside them, so the
+plan now covers all of them. What a step does to one platform it says, and it
+names the platform that needs the step most.
 
-* OXT-Beyond is now built, packaged and tested for macOS and Linux as well as
-  Windows. Where this plan says Windows, read it as the first platform, not the
-  only one.
-* Every CI build on all three platforms runs the test suites of `tests/` (the
-  OXT-Beyond test framework: xTalk Script, xTalk Builder, the LCB compiler and
-  the script parser, about 1,150 tests) with `tools/ci/run_engine_tests.py`,
-  against lists of known failures (`tools/ci/engine-tests-baseline*.txt`); see
-  [Engine tests](../../BUILDING.md#engine-tests). The legacy engine bugs these
-  tests and the compiler's warnings found were fixed in 0.2.1. The execution tests
-  of `engine/exec-tests` (`*.test`) run since December 2026 (the `exec` suite,
-  `tools/ci/exec_tests.py`), and so do the C++ (GoogleTest) tests, after
-  every build on the three platforms. Milestone A (section 10) is only
-  partly done.
-* The first seam (Phase 2, Milestone B) is in, December 2026: pending
-  messages ("send ... in", idle, the engine's own timers), waits and moves go
-  by an `MCClock` (`engine/src/clock.h`) that the display context holds
-  (`MCUIDC::setclock`). The engine's is the machine's own;
-  `engine/test/test_pending_messages.cpp` gives it one that moves only when a
-  test says so. What a script asks for (the seconds, the date) is still
-  `MCS_time`. Randomness and diagnostics, the rest of the milestone, are not
-  begun.
-* The review snapshot in section 2 describes the tree as it was on
-  27 September 2026.
+A step goes ahead only once it has been agreed, one at a time. This document
+describes the steps; it does not start them.
 
-## 1. Purpose
+## 1. Where it stands
+
+| Step | What it gives | State |
+| --- | --- | --- |
+| Map of the engine | Which file belongs to what, who compiles it, what it includes, who uses each global variable; a check that this gets no worse | Done (#157) |
+| Test suites on every build | About 3,250 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release | Done |
+| C++ tests on every platform | The engine's and libFoundation's own tests, about 180, after every desktop build | Done (#158) |
+| iODBC 3.52.16 | A current version of the library that ODBC databases go through on macOS and Linux (it was 3.52.5); on every platform, numbers, dates and long text come whole | Done (#159, #162) |
+| Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
+| **Files and folders** | **The next step: section 2.1** | Not started |
+
+Phases 0 and 1 of the work programme (section 6) are nearly done, Phase 2 has
+its first piece, and nothing of Phases 3 to 6 has begun.
+
+## 2. What comes next, in order
+
+### 2.1 Files and folders, on every platform
+
+The engine already has the seam this needs: `MCSystemInterface`
+(`engine/src/system.h`) is where the engine asks the operating system for files,
+folders, processes and settings, and each platform has its own class for it. What
+it has not is tests of the hard cases, and code behind it that is easy to change.
+
+| Platform | Where | State |
+| --- | --- | --- |
+| macOS | `dskmac.cpp`, 6,236 lines | The oldest. Opening, renaming and deleting are POSIX calls, but listing a folder, the backup of a stack while it is saved, aliases, special folders, free disk space, file types and resource files go through Carbon's File Manager (`FSRef`), Alias Manager and Resource Manager, which Apple [deprecated in OS X 10.8](https://developer.apple.com/library/mac/releasenotes/General/CarbonCoreDeprecations/) (2012). They still work. |
+| Windows | `dskw32.cpp`, 4,098 lines | Current system calls, but in one file with processes, the registry, serial ports and shell commands. Long and network (UNC) paths have rules of their own (`legacy_path_to_nt_path`), and no test. |
+| Linux | `dsklnx.cpp`, 2,950 lines, and `syslnxfs.cpp` | Plain POSIX calls. The least to do. |
+| Android | `mblandroidfs.cpp` | POSIX, and the files inside the app's package. Changed only where the shared code asks for it. |
+| Web | `em-system.cpp` | An in-memory file system that the browser keeps. As Android. |
+
+In this order, each a pull request of its own, or several:
+
+1. **Tests first, on all platforms.** One set that writes down what scripts get
+   today: relative, home and drive paths; long, network and device paths on
+   Windows; accents, emoji and both ways of writing an accented letter; links
+   and aliases; read-only, locked, missing and refused; an empty folder and a
+   very full one; each `specialFolderPath`; every item of `the detailed files`. It
+   passes on the engine as it is, and on the newest release, before anything is
+   changed.
+2. **Windows.** Path conversion, and then the file and folder calls, move out
+   of `dskw32.cpp` into files of their own. The same calls, in the same order.
+3. **macOS.** The Carbon file calls are replaced, one group at a time: disk
+   space, temporary and special folders; listing; the backup of a save; aliases;
+   and, last, file types and resource forks. This is the step with the most to
+   lose: old Mac stacks and HyperCard files depend on resource forks, file types
+   and creators, and aliases. Where the new call cannot give the old answer, the
+   old call stays.
+4. **Linux.** The few fixed-length path buffers, and the same split as Windows'.
+
+libFoundation has small file code of its own (`system-file-posix.cpp`,
+`system-file-w32.cpp`), which xTalk Builder modules use. The tests cover it too.
+
+### 2.2 Code that no engine runs
+
+The map lists 41 files of `engine/src`, about 9,400 lines, that no platform
+compiles and nothing includes (an unfinished text layout, `text-*.cpp`, is most
+of it), and 17 variables of `globals.h` that nothing uses. About 3,000 lines of
+QuickTime player, recorder and visual effects are left out of every build, since
+only a 32-bit Mac engine had them. `srvwindows.cpp` has 950 lines of a system class
+for the Windows server that nothing calls: the server uses the desktop's.
+
+They can go in small pull requests that change no product. Another 49 variables
+are used by one file each, and can move into it. This can be done beside any other
+step.
+
+### 2.3 The Windows compiler
+
+The Windows engine is built with the compiler of Visual Studio 2017 (v141).
+Microsoft stops supporting it on
+[13 April 2027](https://learn.microsoft.com/en-us/lifecycle/faq/visual-c-faq), also
+where a newer Visual Studio installs it. It will go on working, but a mistake in it
+or in its libraries will no longer be fixed. The move is to v143, Visual Studio
+2022's, which CEF's part of the build uses already:
+
+* a pull request of its own that changes the compiler and nothing else;
+* the engine tests, old stacks, drawing and a set of old externals compared before
+  and after, 64-bit and 32-bit;
+* the engine's C++ standard stays as it is until that is in (Phase 7).
+
+### 2.4 Linux and GTK 3
+
+The Linux engine is a GTK 2 program. RHEL, SUSE, openSUSE 16 and Arch no longer
+have GTK 2, and Debian plans to leave it out of Debian 14, expected in 2027
+([The Register, February
+2026](https://www.theregister.com/2026/02/26/debian_14_will_drop_gtk2/)); Ubuntu
+and Raspberry Pi OS take their packages from Debian. GTK is in the clipboard,
+drag and drop, dialogs, the theme, windows and events, so it is a programme of
+its own:
+
+* a second Linux build with GTK 3 beside the GTK 2 one, which stays the default;
+* the drawing diff, the HiDPI, window manager and desktop appearance checks run
+  on both;
+* GTK 3 becomes the default only after a release in which both gave the same
+  results, and GTK 2 stays for the systems that have it.
+
+### 2.5 The next seams
+
+Processes and shell commands, then sockets, each as clocks and files were done:
+tests first, then the code moves, then what a test can replace. Randomness, the
+locale and the environment are small and can go with either.
+
+### 2.6 Dates outside the project
+
+| What | When | What it means here |
+| --- | --- | --- |
+| Microsoft's support of the Visual Studio 2017 compiler ends | 13 April 2027 | Section 2.3 |
+| GTK 2 leaves Debian | Debian 14, expected in the middle of 2027 | Section 2.4 |
+| GitHub's last Intel Mac runner, `macos-15-intel` | Autumn 2027 ([GitHub](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/)) | The Intel half of the Mac app would be built and tested on Apple Silicon only, through Rosetta, or on a Mac of our own |
+| Carbon's file calls leave macOS | No date | Section 2.1, step 3 |
+
+## 3. Purpose
 
 The engine cannot safely be improved by selecting large files and rewriting them.
 Its observable behavior is the product, including undocumented edge cases on which
 old stacks may rely. The first goal is therefore to make change *measurable and
-reversible*. Architectural cleanup follows only after characterization tests and
-repeatable Windows builds provide a safety net.
+reversible*. Architectural cleanup follows only where characterization tests and
+repeatable builds are a safety net for it.
 
-This plan proposes an incremental route from the current tightly coupled engine to
-testable components. It intentionally does not propose a new language, a wholesale
-rewrite, a build-system migration, or simultaneous cross-platform modernization.
+This plan is an incremental route from a tightly coupled engine to testable
+components. It is not a new language, a wholesale rewrite, or a change of
+everything on every platform at once.
 
-## 2. Review snapshot
+## 4. The engine today
 
-The following observations are from the current tree and are signals, not quality
-judgements:
+As of 24 December 2026. The numbers come from the map
+(`python3 tools/ci/tests/engine_map.py report`) and the commands of the appendix;
+they are signals, not quality judgements.
 
-* `engine/src` contains roughly 504,000 lines across C++, headers, and Objective-C++.
-  There are more than 500 translation units and 260 headers at the directory root.
-  The flat layout obscures ownership and dependency direction.
-* `engine/src/globals.h` exposes more than 300 `extern` declarations and includes
-  concrete object, UI, stack, media, and platform types. `globals.cpp` is nearly
-  1,900 lines. Mutable process-wide state therefore joins otherwise unrelated
-  subsystems and makes isolated tests difficult.
-* `engine/src/exec.h` is more than 4,400 lines. Execution is also spread across
-  `exec.cpp`, `exec-*.cpp`, `exec-interface*.cpp`, commands, functions, expressions,
-  dispatch, and object code. File names do not constitute a reliable API boundary.
-* Large platform units such as `dskw32.cpp` combine path conversion, sockets,
-  processes, files, registry/environment behavior, events, and operating-system
-  integration. This makes Windows changes high-blast-radius even when the intended
-  change is narrow.
-* `engine-sources.gypi` manually inventories source groups and contains repeated
-  paths in conditionally assembled lists. GYP targets mix generation, host tools,
-  kernel modes, platform selection, resources, and final products.
-* There are useful safety-net assets: 322 execution test files, the OXT-Beyond test
-  framework, and GoogleTest wiring. However, only a handful of engine C++ tests are
-  listed in `engine_test_source_files`, and the Windows CI currently verifies build
-  products rather than running behavioral engine tests. (Since October 2026 CI runs
-  the suites of `tests/` on all three platforms; see the note at the top.)
-* More than 2,000 `UNCHECKED` annotations exist under `engine/src`. These are useful
-  archaeological markers, but they do not distinguish a deliberately infallible
-  operation from ignored allocation, conversion, or OS failure.
-* Multiple product modes (`development`, `standalone`, `server`, and `installer`),
-  host/target tools, LCB modules, generated sources, externals, and platform code are
-  linked through one build graph. A refactor can therefore compile in one mode while
-  silently breaking another.
+* `engine/src` has about 521,000 lines of C++, headers and Objective-C++ (504,000
+  in September): 483 `.cpp`, 28 `.mm` and 275 `.h` files, nearly all in one
+  folder.
+* `globals.h` declares 328 variables. `MCscreen` is used by 149 files,
+  `MCdefaultstackptr` by 84, `MCdispatcher` by 68. `test_engine_map.py` refuses a
+  new one.
+* 28 files that every platform shares include a header of one platform, and four
+  headers include themselves through others. New ones are refused too.
+* `exec.h` is 4,560 lines. Execution is spread across `exec.cpp`, `exec-*.cpp`,
+  commands, functions, expressions, dispatch and object code. File names do not
+  make a reliable boundary.
+* The largest files are `module-canvas.cpp` (7,196 lines), `object.cpp` (6,589)
+  and `dskmac.cpp` (6,236).
+* About 2,000 `UNCHECKED` comments mark calls whose failure is not looked at. They
+  do not say which cannot fail and which are ignored.
+* One build graph makes four products (IDE, standalone, server, installer) for
+  twelve platform and processor pairs. The map shows which products compile a
+  file, so a change can be tried in all of them.
 
-These findings point to four root problems: insufficient behavioral baselines,
-implicit dependency direction, pervasive ambient state, and a build graph that does
-not make architectural boundaries enforceable.
+Of the four root problems this plan found in September, one is largely solved:
+there is a baseline of behavior. Three remain: dependencies that point every way,
+state that is global, and a build that does not hold a boundary (the map now keeps
+the first two from growing).
 
-## 3. Non-negotiable compatibility contracts
+## 5. What must not change
 
-Before changing implementation, maintainers should approve a written compatibility
-matrix. At minimum it must cover:
+| Contract | What holds it today | What is missing |
+| --- | --- | --- |
+| **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,250 tests on every build; the 2012 engine tests (`exec` suite) on Linux; on Linux the first also run on the newest release, and are compared | The `exec` suite on Windows, for which it was written |
+| **Stacks:** file versions, round trips, IDs, custom properties, scripts, damaged files | `stack_compat.py` reads old stacks with the newest release and the build; `stack-formats` and `damaged-stacks` tests; fuzzing every night | Saving, compared as reading is |
+| **Drawing and text measurement** | The drawing diff against the newest release on Linux, the web and Android | Windows, macOS, printed PDFs |
+| **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks | A record of what the engine exports, compared between builds; an old external, built years ago, kept as a test |
+| **Products:** IDE, standalone, server and installer start, stop, and find their files | Smoke, standalone, server and installer checks on each platform | |
+| **Windows:** 10 and later, 64-bit for the IDE and 32-bit standalones too; paths, registry, processes, DPI, input, clipboard | Engine tests on both, window, dark mode and browser checks | Long and network paths (section 2.1); printing |
+| **macOS:** 11 and later, Apple Silicon and Intel | Engine tests, window, drawing and menu checks on both | Aliases and resource forks (section 2.1); printing |
+| **Linux:** glibc 2.31 and later, x86-64 and arm64, 32-bit standalones too | Engine tests on all three, desktop and browser checks | GTK 3 (section 2.4) |
+| **Web and Android** | The script tests in Chromium and on an Android emulator; a runtime check in Chromium, Firefox and WebKit | |
+| **Data and networks:** encodings, line endings, time zones, databases, TLS | Tests against MySQL, MariaDB and PostgreSQL servers, SQLite and ODBC; TLS checks | |
 
-1. **Language semantics:** parsing, chunk expressions, coercion, number/date/Unicode
-   behavior, error text and ordering, message path, and `the result`.
-2. **Stack compatibility:** supported stack-file versions, serialization round trips,
-   object identifiers, custom properties, scripts, images, and corrupt-input failure.
-3. **Embedding and extension surfaces:** legacy external ABI, LCIDL/LCB bindings,
-   exported symbols, calling convention, structure layout, and ownership rules.
-4. **Product modes:** development IDE, standalone, server, and installer startup,
-   shutdown, security restrictions, resource lookup, and command-line behavior.
-5. **Windows behavior:** x86-64 only, filesystem/UNC/long paths, registry, process and
-   socket behavior, DPI, input, clipboard, accessibility, printing, and supported
-   Windows versions.
-6. **Persistence and interoperability:** text encodings, line endings, locale/time
-   zone behavior, database drivers, network protocols, and generated artifacts.
+The policy is "preserve unless explicitly deprecated". New behavior comes under
+new syntax or an option. A fix that has to change a result lists it in the pull
+request and the release notes. Tests assert what a script sees, not how the engine
+does it.
 
-The default policy should be “preserve unless explicitly deprecated.” A deliberate
-behavior change needs a compatibility test, migration note, and separately reviewed
-decision record. Tests should normally assert public results, not reproduce private
-implementation details.
+## 6. Work programme
 
-## 4. Target dependency model
+### Phase 0: inventory and guardrails
 
-The target is a modular monolith, not microservices. Dependencies should point
-inward, with platform details behind narrow interfaces:
+Know what ships, and stop the debt from growing.
+
+* **Done:** the map (`engine_map.py`) and its check on every pull request; what
+  every file of a package is and where it came from, for each platform
+  (`release_inventory.py`); the oldest system each part must run on
+  (`platform-matrix.json`); one change to a pull request (CONTRIBUTING.md).
+* **Left:** a record of what the engine and its libraries export, compared between
+  builds.
+* **Dropped:** an owner for each part of the engine. The project is too small for
+  that to mean anything. Decision records in a folder of their own: decisions go
+  in the pull request and, when they last, in this document.
+
+### Phase 1: make the safety net executable
+
+* **Done:** the script, xTalk Builder, compiler and parser suites on every
+  desktop build, with lists of known failures (empty but for one test on 32-bit
+  Linux); the 2012 engine tests on Linux, 88 of 388 on their list of known
+  failures, each group with its reason; the C++ tests on all three platforms
+  (#158); smoke tests of every package; the newest release and the build compared
+  (engine tests, old stacks, drawing, databases); a trace of any crash in a test;
+  symbols kept for each build; AddressSanitizer and fuzzing every night, Valgrind
+  on each Linux build; a release only after
+  all three platforms' tests.
+* **Left:** the 2012 tests on Windows; tests of startup and shutdown order and of
+  the message path when scripts fail.
+
+### Phase 2: seams, without changing behavior
+
+One capability at a time: tests first, then the interface, then a stand-in for
+tests, then the callers.
+
+1. clocks and timers: `MCClock` (#160). Randomness is left;
+2. files and folders: `MCSystemInterface` is there; section 2.1;
+3. processes and shell commands;
+4. sockets;
+5. environment and locale;
+6. diagnostics and error reporting.
+
+No service locator. The code that needs something is given that, and no more.
+`MCUIDC` holding the clock is the pattern: the owner has it, a test sets another,
+and nothing else sees a difference.
+
+*Finished when* representative tests run with time and files that a test
+controls, and no platform header shows through the new interfaces.
+
+### Phase 3: take the platform code apart
+
+`dskw32.cpp`, `dskmac.cpp` and `dsklnx.cpp` do the same job three times, in one
+file each. In every platform, in this order: paths; files and folders; processes,
+environment and shell (and Windows' registry); sockets and wake-up; events, input
+and clipboard; windows, scaling, theme, graphics and printing.
+
+* An extraction moves code before it changes it. The old entry points stay and
+  call the new ones.
+* What is the same on macOS and Linux is written once.
+* Handles (Win32, Core Foundation, GObject) get a small owner class at the edge,
+  and the rest of the engine does not learn of it.
+* Deprecated system calls are replaced in this phase, once their part has tests:
+  Carbon on macOS, GTK 2 on Linux (section 2.4).
+
+*Finished when* files, processes and sockets can be built and tested without the
+user interface, and the old entry points only forward.
+
+### Phase 4: partition runtime state
+
+Sort the 328 variables: constants, services of the process, state of the engine,
+of an execution, of the user interface, caches, and what is not needed. Begin with
+what section 2.2 lists, then one group at a time from those the fewest files use.
+Each group gets an owner object, a start, an end, and the thread it belongs to.
+Old names may forward to it while callers move.
+
+*Finished when* start, stop and one run without a window go through owned state,
+and the number in `engine-map-baseline.json` only goes down.
+
+### Phase 5: separate the language from the host
+
+* Document the pipeline: parsing, syntax objects, evaluation, dispatch, conversion,
+  errors, calls to the host.
+* `MCExecContext` (`exec.h`) already carries the object, the handler, the
+  delimiters and the status of an execution. Give it what is still global: the
+  result, the error lists, the security settings, cancelling.
+* Split `exec.h` by concept, with the old header including the new ones.
+* Compare old and new on the whole test corpus: value, result, errors, messages.
+
+*Finished when* pure language features run without starting a desktop, and the map
+shows no language file that includes one platform's header.
+
+### Phase 6: objects, drawing and libraries
+
+After the earlier seams are proven, as several programmes:
+
+* Object identity, saving, properties, scripts, layout and painting are interwoven
+  in the object classes. Separate saving first; it has the best tests.
+* Drawing goes through libgraphics already. Skia under it is years old, and cairo
+  (1.15.2, a snapshot of 2015) makes the PDFs. Either can be replaced only with the
+  drawing diff on every platform, printed PDFs too.
+* The other old libraries: libffi on all but Apple Silicon, and PCRE 1, whose
+  last release this is (PCRE 2 is another library, and must give `matchText` and
+  `replaceText` the same answers).
+
+### Phase 7: build system and compilers
+
+* **Done:** gyp runs on Python 3, and `gyp_compare.py` proves that a change to it
+  changes no project. CEF's code is built as C++20 and libFoundation as C++17;
+  the engine is C++11 on macOS, Linux, Android and the web, and what Visual Studio
+  2017 takes for granted (C++14) on Windows.
+* **Next:** the Windows compiler (section 2.3). After it, C++17 for all of the
+  engine, one platform at a time.
+* **Last, if ever:** another build system than gyp. That is a way of delivering, not
+  a cleanup of the engine, and never goes with a change of behavior.
+
+## 7. Target dependency model
+
+A modular monolith. Dependencies point inward, with platform details behind narrow
+interfaces:
 
 ```text
 products (IDE / standalone / server / installer)
@@ -118,320 +317,114 @@ application services (startup, dispatch, persistence, deployment)
         |
 language runtime       object model        rendering/media
         \                   |                   /
-         domain services and explicit EngineContext
+         domain services and explicit execution context
                             |
-foundation adapters (strings, values, memory, errors, clocks, filesystem)
+foundation adapters (strings, values, memory, errors, clocks, files)
                             |
-platform adapters (Windows first; macOS/Linux/mobile retained but isolated)
+platform adapters (Windows, macOS, Linux, Android, web)
 ```
 
-Proposed rules:
-
-* Domain code must not include `w32*`, `dsk*`, Cocoa, Android, or Emscripten headers.
-* Platform code may implement domain-owned interfaces; domain code may not depend on
-  platform implementations.
-* Product-mode selection belongs in composition roots, not scattered preprocessor
-  branches.
-* New mutable globals are forbidden. Existing globals are migrated by capability,
-  not copied wholesale into one “god context.”
-* Ownership and failure are explicit at each new boundary. Adapters translate old
-  conventions at the edge while established public behavior remains unchanged.
-* Generated files are build outputs with declared inputs; they are not hand-edited
-  source dependencies.
-
-## 5. Work programme
-
-### Phase 0 — Inventory and guardrails
-
-**Objective:** know what ships and stop architectural debt from increasing.
-
-Deliverables:
-
-* Generate a machine-readable inventory mapping every engine source to subsystem,
-  owner, platforms, product modes, generated status, and tests. Initially derive it
-  from GYP and check it for duplicates/missing paths.
-* Record build manifests for all Windows products: file names, PE machine type,
-  exports, imports, resources, version fields, and hashes. Hashes diagnose change;
-  they are not expected to remain identical.
-* Capture public ABI reports for executables, DLLs, and legacy external headers.
-* Add lightweight dependency reports (include graph and strongly connected
-  components), plus trends for global reads/writes and oversized files.
-* Establish decision records under `docs/architecture/decisions/` and assign an owner
-  for each approved boundary.
-* Add a review rule: cleanup and behavior changes are separate commits/PRs.
-
-Exit criterion: a clean checkout can reproduce the inventory and baseline reports,
-and CI identifies unexplained drift.
-
-### Phase 1 — Make the safety net executable
-
-**Objective:** turn existing tests into required evidence before refactoring.
-
-Deliverables:
-
-* Split CI into fast checks, C++ unit tests, headless/server execution tests, Windows
-  integration tests, packaging, and release. Packaging must depend on all required
-  test jobs rather than merely a successful compile.
-* Run the current GoogleTest targets on Windows and publish JUnit-compatible results.
-  First fix the harness and determinism; do not “fix” engine behavior while bringing
-  the harness online.
-* Run the existing execution corpus through a manifest that labels tests as
-  headless, desktop, network, timing-sensitive, or quarantined. Quarantine entries
-  require an owner, issue, reason, and expiry date.
-* Add golden characterization tests for startup/shutdown, dispatch, script errors,
-  stack round trips, Unicode/locale, file paths, and external loading.
-* Add small Windows smoke tests that launch each produced executable with a bounded
-  timeout and assert exit status/log output. GUI tests should use a dedicated runner
-  only where a hosted runner cannot exercise the behavior reliably.
-* Retain symbols and crash dumps for failing runs; make sanitizer builds a separate,
-  initially non-blocking lane where the compiler supports them.
-
-Exit criterion: the same revision produces repeatable test results twice, failures
-are attributable, and releases cannot bypass the agreed required suites.
-
-### Phase 2 — Define seams without changing behavior
-
-**Objective:** introduce test points around existing code using branch-by-abstraction.
-
-Start with narrow, high-value capabilities:
-
-1. clock/timers and randomness;
-2. environment, locale, and process information;
-3. filesystem paths and file handles;
-4. sockets and process launching;
-5. logging, diagnostics, and error reporting.
-
-For each capability:
-
-* Define the minimal interface in the consumer's subsystem.
-* Wrap the current implementation without rewriting it.
-* Add a production adapter and a deterministic fake.
-* Convert one call path end to end and add characterization tests.
-* Measure global access and include coupling before converting the next path.
-
-Avoid a service locator. Pass a small capability or subsystem context to the code
-that needs it. An `EngineContext` may aggregate stable subsystem handles at the
-composition root, but leaf functions should receive only their actual dependency.
-
-Exit criterion: representative language/runtime tests can run with fake time and I/O,
-and no platform headers leak through the new interfaces.
-
-### Phase 3 — Decompose Windows platform code
-
-**Objective:** improve the supported platform first while retaining compatibility.
-
-Extract cohesive adapters from `dskw32.cpp`, `w32dc.cpp`, `w32event.cpp`, printer,
-theme, and related units in this suggested order:
-
-1. path normalization and Win32/NT path conversion;
-2. file and directory operations;
-3. process, environment, registry, and shell operations;
-4. Winsock initialization, sockets, and wake-up integration;
-5. event/input/clipboard services;
-6. windows, display/DPI/theme, graphics, and printing.
-
-Each extraction should keep a forwarding compatibility layer, add table-driven tests
-for boundary cases, and have one reason to revert. Win32 handles should acquire small
-RAII owners at the adapter boundary; internal callers should not learn new raw-handle
-ownership conventions. UTF-16 conversion must be centralized and tested with empty,
-invalid, long, UNC, device, and non-BMP paths.
-
-Exit criterion: filesystem, process, and socket code can be built/tested independently
-of the UI, and the legacy entry points are thin forwarders.
-
-### Phase 4 — Partition runtime state
-
-**Objective:** replace ambient mutable state with lifecycle-owned state.
-
-Do not migrate all globals at once. Classify every declaration in `globals.h` as:
-
-* immutable configuration/constants;
-* process service;
-* engine-instance state;
-* execution-context state;
-* UI/session state;
-* cached/derived state;
-* obsolete or duplicate.
-
-Move one coherent cluster at a time, beginning with low-fan-out state. Give each
-cluster explicit initialization, shutdown, invariants, and thread-affinity rules.
-During migration, legacy names may forward to the owned state so callers can move
-incrementally. Add assertions for lifecycle violations rather than relying on static
-initialization order.
-
-Exit criterion: startup/shutdown and one headless execution path operate through
-owned contexts; the count of writable global declarations decreases monotonically.
-
-### Phase 5 — Separate language execution from host effects
-
-**Objective:** make the interpreter understandable and testable without changing the
-language.
-
-* Document the pipeline: tokenization/parsing, syntax objects, evaluation, dispatch,
-  value conversion, error propagation, and host calls.
-* Split `exec.h` by stable concepts, while preserving facade headers until consumers
-  migrate. Do not begin by mechanically splitting `exec.cpp`.
-* Define an explicit execution context containing current object/handler, locals,
-  result, error sink, security capabilities, cancellation, and host services.
-* Normalize new code on one result/error convention. Adapt legacy `Exec_stat`,
-  boolean/out-parameter, and global-error patterns at boundaries instead of performing
-  a repository-wide signature rewrite.
-* Use differential tests: run old and refactored paths against the execution corpus
-  and compare value, result, errors, messages, and serialized state.
-
-Exit criterion: selected pure language features run without desktop initialization,
-and dependency reports show language code no longer importing UI/platform layers.
-
-### Phase 6 — Object model, rendering, and remaining products
-
-Only after the earlier seams are proven:
-
-* Separate object identity/lifetime, persistence, properties, script attachment,
-  layout, and painting currently interwoven across object/control classes.
-* Introduce rendering command/data boundaries before replacing graphics internals.
-* Move deployment and product-specific startup behind application services.
-* Apply proven Windows adapter patterns to retained platforms. Do not claim support
-  for an untested platform merely because it compiles.
-
-This phase should be planned as multiple programmes, not one refactor PR.
-
-### Phase 7 — Build-system evolution
-
-Do this last enough that architecture is known, but not after GYP becomes impossible
-to run. First make GYP describe the new libraries and enforce boundaries. Then prove a
-second generator against the same source manifest, generated inputs, compile flags,
-product matrix, tests, and artifact reports. Migrate target by target. Remove GYP only
-after two release candidates have equivalent supported outputs.
-
-A CMake migration, if selected in a separate decision, is a delivery mechanism—not
-an architectural cleanup—and must not be bundled with semantic changes.
-
-## 6. Proposed component boundaries
+* Domain code includes no `w32*`, `dsk*`, Cocoa, Android or Emscripten header (28
+  shared files still do).
+* Platform code may implement an interface that domain code owns, not the other way
+  round.
+* Which product it is, is decided where the product starts, not in `#if`s
+  everywhere.
+* No new global variables. Old ones move by capability, not all into one "god
+  context".
+* Who owns what, and what happens on failure, is explicit at each new boundary.
+* Generated files are build outputs, and are not edited.
 
 | Component | Owns | Must not own |
 | --- | --- | --- |
 | Foundation | values, strings, memory helpers, diagnostics primitives | engine globals, UI, OS policy |
 | Language | lexer/parser, syntax, evaluation semantics | windows, files, sockets, rendering |
-| Runtime | execution context, dispatch, scheduling, security capabilities | concrete Win32/Cocoa calls |
+| Runtime | execution context, dispatch, scheduling, security capabilities | concrete system calls |
 | Object model | identity, hierarchy, properties, persistence contracts | native window/event loops |
 | Rendering | render data/commands, surfaces, text/image contracts | object serialization, script dispatch |
-| Host services | filesystem, clock, process, network interfaces | language semantics |
-| Windows adapters | Win32 implementations and handle ownership | cross-platform policy |
+| Host services | files, clock, process, network interfaces | language semantics |
+| Platform adapters | system calls and handle ownership | policy that all platforms share |
 | Products | composition and lifecycle for IDE/server/standalone/installer | reusable subsystem internals |
 
-Cycles between these components are defects to remove or explicitly document as
-temporary exceptions with an owner and target date.
+## 8. What a pull request is held to
 
-## 7. CI and release gates
-
-Recommended progression:
-
-| Gate | Pull request | Main/nightly | Release tag |
+| Gate | Pull request | Night | Release |
 | --- | --- | --- | --- |
-| source/build manifest validation | required | required | required |
-| Windows release compile | required | required | required |
-| C++ unit tests | required | required | required |
-| headless execution tests | required, shardable | full corpus | full corpus |
-| Windows integration smoke tests | focused | full | full |
-| ABI/export comparison | report, then required | required | required |
-| stack round-trip corpus | focused | full | full |
-| static analysis/sanitizers | changed code, advisory first | full advisory | reviewed |
-| package/PE/checksum validation | optional | required | required |
-| signing/provenance | no | optional | required once configured |
+| Scripts, workflows, engine map, notices | yes | | yes |
+| Build on Windows, macOS, Linux and the web | yes | yes | yes |
+| Script, builder, compiler and parser tests | yes | yes | yes |
+| C++ tests | yes | yes | yes |
+| Old stacks and drawing, compared with the newest release | yes (Linux, web) | yes | yes |
+| Package, smoke, standalone, server, browser checks | yes | yes | yes |
+| Android engine and builder | when it is touched | | |
+| AddressSanitizer, fuzzing | libFoundation when it is touched | yes | |
+| Exported names compared | not yet (Phase 0) | | |
 
-Warnings must not become an unactionable backlog. Introduce new compiler/static-analysis
-warnings per component, baseline existing findings, forbid regressions, and burn down
-the baseline deliberately.
+Compiler and analysis warnings are taken up part by part: write down what there is,
+refuse new ones, and work the list down.
 
-## 8. Change protocol
+## 9. How a step is done
 
-Every extraction PR should include:
+Every pull request that restructures says, in its description:
 
-1. the compatibility contract and issue it protects;
-2. characterization tests added before structural edits;
-3. the old and new dependency path;
-4. supported product/platform configurations exercised;
-5. ABI/artifact comparison results;
-6. failure and rollback plan;
-7. metrics affected (globals, cycles, includes, test coverage, build time);
-8. no unrelated formatting or mass rename.
+1. what scripts could notice, and how that was compared before and after;
+2. which tests were there before the change, and pass on the engine without it;
+3. what moved from where to where;
+4. which platforms and products ran it;
+5. what the map says before and after (variables, cycles, platform includes);
+6. what differs. "Nothing" is the aim.
 
-Prefer small vertical slices over horizontal churn. A useful slice moves one behavior
-through an interface, adapter, fake, tests, and production composition. Header-only
-facades, forwarding functions, and temporary duplication are acceptable when they
-make rollback safe; unbounded compatibility layers are not.
+A useful slice takes one behavior through an interface, its real version, its
+stand-in, its tests and the products. Forwarding functions and a while of
+duplication are fine when they make it easy to go back. Each step can be undone on
+its own.
 
-## 9. What not to do
+A new step goes into OXT-Beyond Experimental first. It goes on to OXT-Beyond
+after it has been tried there with real stacks.
+
+## 10. What not to do
 
 * Do not rewrite the interpreter or object model from scratch.
-* Do not replace GYP, compilers, third-party libraries, error handling, and runtime
+* Do not replace gyp, compilers, third-party libraries, error handling and runtime
   architecture in one change.
-* Do not convert every pointer to a smart pointer mechanically; ownership must first
-  be documented at a boundary.
+* Do not convert every pointer to a smart pointer mechanically; who owns it is
+  written down first.
 * Do not hide all globals behind a singleton or service locator.
-* Do not split files based only on size; split by responsibility and dependency.
-* Do not reformat entire legacy files while changing behavior.
-* Do not delete odd behavior until the compatibility owner decides whether it is a
-  bug, a relied-upon quirk, or an obsolete path.
-* Do not make flaky or failing tests silently optional. Quarantine is explicit debt.
+* Do not split files because they are long; split by responsibility.
+* Do not reformat a file while changing what it does.
+* Do not remove odd behavior because it is odd. An old stack may rely on it.
+* Do not make failing tests silently optional. A list of known failures is debt, and
+  says why each is on it.
 
-## 10. First three proposed milestones
+## 11. Decisions
 
-### Milestone A — Baseline (2–4 weeks)
+Answered since the plan was written:
 
-Deliver only inventories, test harness fixes, reports, and decision records. Run the
-existing C++ and headless execution tests in Windows CI. No engine behavior changes.
+| Question | Answer |
+| --- | --- |
+| Which systems? | Those of [`platform-matrix.json`](../../tools/ci/platform-matrix.json) and the README: Windows 10, macOS 11, glibc 2.31 |
+| Which stack files? | Every version that opens today; [CONTRIBUTING.md](../../CONTRIBUTING.md#keeping-old-stacks-working) |
+| Which products must stay releasable? | All of them, at every commit of `main` |
+| Which tests hold up a pull request? | The checks of the three build workflows; section 8 |
+| What of old quirks, and of security holes? | A quirk stays. A hole is closed, the old result is kept where it can be, and what differs is listed |
 
-### Milestone B — First seam (2–4 weeks)
+Still open, and not needed before section 2.1:
 
-Extract clock/timer and diagnostic capabilities behind interfaces, with fakes and
-characterization tests. This validates the context/adaptor technique on relatively
-small state before touching filesystem or dispatch semantics.
+1. When the Windows compiler moves to v143 (section 2.3).
+2. When a GTK 3 build of Linux is begun (section 2.4).
+3. What happens to the Intel Mac tests after autumn 2027 (section 2.6).
+4. Whether more than one engine in a process is a goal. Phase 4 does not need it.
 
-### Milestone C — Windows filesystem slice (4–8 weeks)
-
-Extract path conversion and filesystem operations from the Windows disk layer. Cover
-drive-relative, UNC, NT/device, long, Unicode, missing, denied, symlink/reparse, and
-read-only cases. Preserve the old entry points as forwarders and compare behavior
-against the baseline corpus.
-
-Dates are estimates for sequencing, not commitments. Milestones should be stopped or
-replanned if characterization reveals undocumented compatibility requirements.
-
-## 11. Decisions required before implementation
-
-Maintainers should decide and record:
-
-1. Which Windows versions and filesystems are supported?
-2. Which stack-file versions and external ABIs are immutable contracts?
-3. Which product modes must remain releasable throughout modernization?
-4. Is multiple engine-instance support a goal, or is explicit single-instance state
-   sufficient?
-5. Which tests block pull requests, nightly builds, and releases?
-6. What is the policy for discovered legacy quirks and security defects?
-7. Which compiler/toolchain upgrade is desired, and only after which baseline gates?
-8. Who owns each proposed component and approves boundary exceptions?
-
-No structural implementation should start until questions 1–5 have named owners and
-documented answers. That turns “detangling” from an open-ended rewrite into a series
-of compatibility-preserving, reviewable changes.
-
-## Appendix A — Reproducing the review metrics
-
-These commands are intentionally simple so the snapshot can be repeated without a
-new analysis tool:
+## Appendix: the numbers again
 
 ```sh
+python3 tools/ci/tests/engine_map.py report --out /tmp/engine-map.md
 find engine/src -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.mm' \) \
   -print0 | xargs -0 cat | wc -l
-find engine/src -maxdepth 1 -type f -name '*.h' | wc -l
-rg '^extern ' engine/src/globals.h | wc -l
-rg -o 'UNCHECKED' engine/src --glob '*.{cpp,h,mm}' | wc -l
-find engine/exec-tests -type f -name '*.test' | wc -l
-find engine/src -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.mm' \) \
-  -printf '%s %p\n' | sort -nr | head
+grep -ro UNCHECKED engine/src --include='*.cpp' --include='*.h' \
+  --include='*.mm' | wc -l
 ```
 
-Line counts are directional indicators only. The modernization programme should be
-judged by compatibility, dependency direction, testability, operational reliability,
-and ease of safe change—not by reducing line counts.
+Line counts are directional only. The programme is judged by old stacks that keep
+working, dependency direction, testability, and how safe the next change is, not by
+fewer lines.
