@@ -26,6 +26,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
      -DUTF16    as WIDE, in UTF-16, which it says when it is asked
                 (SQL_ATTR_DRIVER_UNICODE_TYPE)
 
+   With -fshort-wchar and -DBOTH it is linked with revDB's driver without
+   iODBC, as if on Windows.
+
    $ODBC_DRIVER_ERROR makes a call fail, or give a warning (enum Failure).
    Each call it gets is a line in the file $ODBC_DRIVER_LOG. */
 
@@ -73,7 +76,11 @@ enum Failure
 	kCursorTypeChanges,
 	kEnvironmentIsODBC2,
 	kNullInWideColumn, /* (in the second row, and nothing in the buffer) */
-	kLongValues /* (in the second row, see Value) */
+	kLongValues, /* (in the second row, see Value) */
+	kLongValuesOfNoLength, /* (the same, and how long they are is not said) */
+	kWholeCharacters, /* (a piece of text does not end in a character) */
+	kNumbersAndTimes, /* (longer than their columns' sizes, in one piece) */
+	kColumnsOfNoSize /* (as SQL Server's nvarchar(max)) */
 };
 
 static int Failing(int which)
@@ -173,7 +180,19 @@ static const struct { const char *name; SQLSMALLINT type; SQLULEN size; } k_colu
 static int Value(int column, int as_wide, unsigned char *bytes, Wide *wide)
 {
 	int i, count;
-	if (Failing(kLongValues) && s_row == 2 && column >= 3 && column <= 6)
+	if (Failing(kWholeCharacters) && column == 4 && s_row < 3)
+	{
+		/* row 1: text with zeros of its own where its first piece ends;
+		   row 2: "x", and then characters of two bytes, or of three */
+		static const char k_two[] = "\xc3\xa9", k_three[] = "\xe4\xb8\x96";
+		for (i = 0; i < 90000; i++)
+			bytes[i] = s_row == 1 ? (i >= 63995 && i < 64003 ? 0 : 'a' + i % 26)
+				: i == 0 ? 'x' : i <= 70000 ? k_two[(i - 1) % 2] : k_three[(i - 70001) % 3];
+		return s_row == 1 ? 90000 : 70001 + 6 * 3333;
+	}
+	if (Failing(kNumbersAndTimes) && column >= 7)
+		return sprintf((char *) bytes, column == 7 ? "-12345.67" : "2026-12-23 12:00:0%d.1234567", s_row);
+	if ((Failing(kLongValues) || Failing(kLongValuesOfNoLength)) && s_row == 2 && column >= 3 && column <= 6)
 	{
 		/* a wide column as full as it can be, and values of more pieces than
 		   one: every seventh wide character is U+1F600, so that some piece
@@ -187,12 +206,13 @@ static int Value(int column, int as_wide, unsigned char *bytes, Wide *wide)
 		}
 		for (i = 5; as_wide && column != 4 && i + 1 < count; i += 7)
 		{
-#ifdef UTF16
-			wide[i] = 0xd83d;
-			wide[i + 1] = 0xde00;
-#else
-			wide[i] = 0x1f600;
-#endif
+			if (sizeof(Wide) == 2)
+			{
+				wide[i] = 0xd83d;
+				wide[i + 1] = 0xde00;
+			}
+			else
+				wide[i] = 0x1f600;
 		}
 		return count;
 	}
@@ -216,12 +236,13 @@ static int Value(int column, int as_wide, unsigned char *bytes, Wide *wide)
 			wide[count++] = 0xe9;
 			wide[count++] = 0x4e16;
 			/* U+1F600 */
-#ifdef UTF16
-			wide[count++] = 0xd83d;
-			wide[count++] = 0xde00;
-#else
-			wide[count++] = 0x1f600;
-#endif
+			if (sizeof(Wide) == 2)
+			{
+				wide[count++] = 0xd83d;
+				wide[count++] = 0xde00;
+			}
+			else
+				wide[count++] = 0x1f600;
 		}
 	}
 	return count;
@@ -512,6 +533,18 @@ SQLRETURN SQL_API SQLExecute(SQLHSTMT statement)
 	return SQL_SUCCESS;
 }
 
+SQLRETURN SQL_API SQLParamData(SQLHSTMT statement, SQLPOINTER *value)
+{
+	Log("SQLParamData");
+	return SQL_ERROR;
+}
+
+SQLRETURN SQL_API SQLPutData(SQLHSTMT statement, SQLPOINTER value, SQLLEN length)
+{
+	Log("SQLPutData");
+	return SQL_ERROR;
+}
+
 SQLRETURN SQL_API SQLBindParameter(SQLHSTMT statement, SQLUSMALLINT which, SQLSMALLINT direction, SQLSMALLINT c_type, SQLSMALLINT type, SQLULEN size, SQLSMALLINT digits, SQLPOINTER value, SQLLEN value_size, SQLLEN *length)
 {
 	char line[100];
@@ -551,6 +584,13 @@ SQLRETURN SQL_API TEXT(SQLDescribeCol)(SQLHSTMT statement, SQLUSMALLINT which, S
 		*type = k_columns[which - 1].type;
 	if (column_size != NULL)
 		*column_size = k_columns[which - 1].size;
+	if (Failing(kNumbersAndTimes) && which >= 7)
+	{
+		*type = which == 7 ? SQL_DECIMAL : SQL_TYPE_TIMESTAMP;
+		*column_size = which == 7 ? 7 : 27;
+	}
+	if (Failing(kColumnsOfNoSize) && (which == 2 || which == 3))
+		*column_size = 0;
 	if (digits != NULL)
 		*digits = 0;
 	if (nullable != NULL)
@@ -592,10 +632,16 @@ SQLRETURN SQL_API SQLGetData(SQLHSTMT statement, SQLUSMALLINT which, SQLSMALLINT
 	given -= given % unit;
 	if (given > left)
 		given = left;
-	*length = left;
+	/* a piece ends with a whole character */
+	while (Failing(kWholeCharacters) && which == 4 && given > 0 && given < left && (bytes[s_position + given] & 0xc0) == 0x80)
+		given--;
+	*length = given < left && Failing(kLongValuesOfNoLength) ? SQL_NO_TOTAL : left;
 	memcpy(to, as_wide ? (void *) (wide + s_position) : (void *) (bytes + s_position), given);
 	memset((char *) to + given, 0, end);
 	s_position += given / unit;
+	/* (values of a fixed length, for the database, come in one piece) */
+	if (Failing(kNumbersAndTimes) && which >= 7)
+		s_position = count;
 	ClearErrors();
 	if (given < left)
 	{

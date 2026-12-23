@@ -55,8 +55,8 @@ public:
 	}
 	char *extraData;
 	// OXT-Beyond: what the driver may write to data. maxlength, which scripts
-	// see (revDatabaseColumnLengths), is less for wide text where a wide
-	// character has four bytes.
+	// see (revDatabaseColumnLengths), is less for numbers and times, and for
+	// wide text where a wide character has four bytes.
 	SQLLEN bufferSize;
 };
 
