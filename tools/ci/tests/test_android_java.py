@@ -503,7 +503,8 @@ class Compare(unittest.TestCase):
             for key, reason in aj.FILES_FROM_PAGES.items():
                 self.assertEqual(entries.get(key), reason, sha)
         # 0.2.9's, the runtimes asset pinned now, differs in nothing else
-        self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], aj.FILES_FROM_PAGES)
+        # but a wait that is broken (test_a_broken_wait_is_not_put_off)
+        self.assertEqual(aj.EXPECTED[RUNTIMES_029_CLASSES], dict(aj.FILES_FROM_PAGES, **aj.BREAK_WAIT))
         java = os.path.join(REPO, 'engine', 'src', 'java', 'com', 'runrev', 'android')
         with open(os.path.join(java, 'nativecontrol', 'BrowserControl.java')) as f:
             browser = f.read()
@@ -550,7 +551,8 @@ class Compare(unittest.TestCase):
             'code com/runrev/android/Engine.checkPermissionExists:(Ljava/lang/String;)Z',
             'code com/runrev/android/Engine.keyboardIsVisible:()Z',
             'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V',
-            'code com/runrev/android/LiveCodeActivity.drawEdgeToEdge:()V'} | set(aj.FILES_FROM_PAGES))
+            'code com/runrev/android/LiveCodeActivity.drawEdgeToEdge:()V'} | set(aj.FILES_FROM_PAGES)
+            | set(aj.BREAK_WAIT))
         for key, reason in aj.PERMISSION_EXISTS.items():
             self.assertEqual(aj.EXPECTED[dp1][key], reason)
         # dp.2's (the runtimes asset pinned now) differs from dp.1's only by
@@ -2264,6 +2266,54 @@ class OneSystem(unittest.TestCase):
                                  aj.EDGE_TO_EDGE_ON_CREATE,
                              'code com/runrev/android/LiveCodeActivity.onConfigurationChanged:'
                              '(Landroid/content/res/Configuration;)V': aj.EDGE_TO_EDGE_ON_CONFIGURATION}))
+
+    def test_a_broken_wait_is_not_put_off(self):
+        # the engine's socket thread, with a socket that has data, queues
+        # what the engine's thread is to do with it and asks that its wait
+        # end (MCAndroidBreakWait: a wake-up due at once). The engine's
+        # thread, on its way to wait after it had looked at that queue,
+        # then asked for its own wake-up, which took the one due at once
+        # away: the socket was looked at when the wait ended by itself,
+        # after a minute for "post", and a "get" timed out (LiveCode 9.6.3
+        # and this tree alike: the script tests on the emulator, runs
+        # 51086962741 and 51162558588). So the request is remembered, and
+        # the next wake-up asked for is due at once, once
+        engine = read('engine', 'src', 'java', 'com', 'runrev', 'android', 'Engine.java')
+        self.assertIn('    private boolean m_wake_broken;\n', engine)
+        code = lambda body: ' '.join(x.strip() for x in body.splitlines() if x.strip() and not x.strip().startswith('//'))
+        schedule = re.search(r'(?s)public synchronized void scheduleWakeUp\(int p_in_time, boolean p_any_event\)\n\t{\n(.*?)\n\t}\n',
+                             engine).group(1)
+        self.assertEqual(code(schedule), (
+            'if (m_wake_broken) { m_wake_broken = false; p_in_time = 0; } '
+            'if (m_wake_scheduled) { m_handler . removeMessages(0); m_wake_scheduled = false; } '
+            'm_wake_scheduled = true; m_wake_on_event = p_any_event; m_wake_after_drawing = false; '
+            'm_handler . sendEmptyMessageDelayed(0, p_in_time);'))
+        # breaking is the wake-up due at once, as before, and then the note
+        # of it: the other way round the note would be taken at once
+        broken = re.search(r'(?s)public synchronized void breakWait\(boolean p_any_event\)\n    {\n(.*?)\n    }\n',
+                           engine).group(1)
+        self.assertEqual(code(broken), 'scheduleWakeUp(0, p_any_event); m_wake_broken = true;')
+        self.assertEqual(engine.count('m_wake_broken = true;'), 1)
+        self.assertEqual(engine.count('m_wake_broken = false;'), 1)
+        # the engine asks through it where the Classes have it, and as
+        # before where they do not (an older Classes with this engine)
+        native = read('engine', 'src', 'mblandroiddc.cpp')
+        self.assertIn('s_break_wait_method = env -> GetMethodID(env -> GetObjectClass(view), "breakWait", "(Z)V");\n'
+                      '\tif (s_break_wait_method == 0)\n\t\tenv -> ExceptionClear();\n', native)
+        wait = re.search(r'(?s)void MCAndroidBreakWait\(void\)\n{\n(.*?)\n}\n', native).group(1)
+        self.assertEqual(code(wait), (
+            's_schedule_wakeup_was_broken = true; JNIEnv *t_env; t_env = MCJavaGetThreadEnv(); '
+            'if (t_env == nil) t_env = s_android_ui_env; '
+            'if (s_break_wait_method != 0) '
+            't_env -> CallVoidMethod(s_android_view, s_break_wait_method, s_schedule_wakeup_breakable); '
+            'else t_env -> CallVoidMethod(s_android_view, s_schedule_wakeup_method, 0, s_schedule_wakeup_breakable);'))
+        # named, with its reason, against every Classes compare knows
+        for sha, entries in aj.EXPECTED.items():
+            self.assertIn(aj.BREAK_WAIT_REASON, entries['code com/runrev/android/Engine.scheduleWakeUp:(IZ)V'], sha)
+        # and the script test that asks a server of its own many times over
+        test = read('tests', 'lcs', 'core', 'network', 'url-own-server.livecodescript')
+        for name in ('on TestGetUrlFromOwnServer', 'on TestPostToOwnServer'):
+            self.assertIn(name + '\n', test)
 
     def test_edge_to_edge_keeps_the_stack_out_of_the_bars(self):
         # an app that targets API 35 or newer is drawn edge to edge on

@@ -98,6 +98,10 @@ public class Engine extends View implements EngineApi
 	private Handler m_handler;
 	private boolean m_wake_on_event;
 	private boolean m_wake_scheduled;
+    // OXT-Beyond: whether another thread asked that the wait end (breakWait)
+    // since the engine last asked for a wake-up; read and written only in
+    // synchronized methods
+    private boolean m_wake_broken;
     // OXT-Beyond: whether the engine drew (invalidateBitmap) as it scheduled
     // the wake-up that is scheduled (finishDrawing); volatile, as another
     // thread can schedule one (scheduleWakeUp, MCAndroidBreakWait)
@@ -330,6 +334,15 @@ public class Engine extends View implements EngineApi
     // MM-2015-06-08: [[ MobileSockets ]] This can now potentially be called from several threads so make method synchronized.
 	public synchronized void scheduleWakeUp(int p_in_time, boolean p_any_event)
 	{
+        // OXT-Beyond: a wait that another thread has asked to break
+        // (breakWait) is not put off by the wake-up the engine asks for as
+        // it yields
+        if (m_wake_broken)
+        {
+            m_wake_broken = false;
+            p_in_time = 0;
+        }
+
 		if (m_wake_scheduled)
 		{
 			m_handler . removeMessages(0);
@@ -341,6 +354,23 @@ public class Engine extends View implements EngineApi
         m_wake_after_drawing = false;
 		m_handler . sendEmptyMessageDelayed(0, p_in_time);
 	}
+
+    // OXT-Beyond: another thread (the engine's socket thread, with a socket
+    // that has data) asks that the engine's wait end now. The wake-up is due
+    // at once, as before, and it is remembered: the engine's thread may be
+    // on its way to wait as this is asked, after it looked for what other
+    // threads have for it, and the wake-up it then asks for (scheduleWakeUp,
+    // which takes the one asked for here away) is due at once too. In
+    // LiveCode 9.6.3 that wake-up was put off to the end of the wait, with
+    // the socket thread waiting for the engine all that time: a "post" to a
+    // server in the same app stood still for a minute, and a "get" until it
+    // timed out (the script tests on the emulator, runs 51086962741 and
+    // 51162558588).
+    public synchronized void breakWait(boolean p_any_event)
+    {
+        scheduleWakeUp(0, p_any_event);
+        m_wake_broken = true;
+    }
 
     // OXT-Beyond: lets the engine finish the screen update it is in the
     // middle of, before the activity is destroyed (LiveCodeActivity's

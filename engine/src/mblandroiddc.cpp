@@ -92,6 +92,8 @@ static pthread_cond_t s_coroutine_condition;
 
 // Resolved method ids
 static jmethodID s_schedule_wakeup_method = 0;
+// OXT-Beyond: Engine.breakWait, or 0 with Classes that have none
+static jmethodID s_break_wait_method = 0;
 static jmethodID s_invalidate_method = 0;
 static jmethodID s_openglview_start_method = 0;
 static jmethodID s_openglview_finish_method = 0;
@@ -1592,10 +1594,15 @@ void MCAndroidBreakWait(void)
     s_schedule_wakeup_was_broken = true;
     JNIEnv *t_env;
     t_env = MCJavaGetThreadEnv();
-    if (t_env != nil)
-        t_env -> CallVoidMethod(s_android_view, s_schedule_wakeup_method, 0, s_schedule_wakeup_breakable);
+    if (t_env == nil)
+        t_env = s_android_ui_env;
+    // OXT-Beyond: Engine.breakWait, so that the wake-up the engine's thread
+    // asks for as it yields does not take this one away (Engine.java says
+    // how a wait stood still for a minute in LiveCode 9.6.3)
+    if (s_break_wait_method != 0)
+        t_env -> CallVoidMethod(s_android_view, s_break_wait_method, s_schedule_wakeup_breakable);
     else
-        s_android_ui_env -> CallVoidMethod(s_android_view, s_schedule_wakeup_method, 0, s_schedule_wakeup_breakable);
+        t_env -> CallVoidMethod(s_android_view, s_schedule_wakeup_method, 0, s_schedule_wakeup_breakable);
 }
 
 struct MCAndroidEngineCallThreadContext
@@ -2173,6 +2180,11 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doCreate(JNIEnv *env, jobj
 	// Now get the schedule wakeup method ID
 	s_schedule_wakeup_method = env -> GetMethodID(env -> GetObjectClass(view), "scheduleWakeUp", "(IZ)V");
 	MCLog("Got scheduleWakeUp method id: %p\n", s_schedule_wakeup_method);
+	// OXT-Beyond: Classes built before breakWait have none: the wait is
+	// then broken as it was (MCAndroidBreakWait)
+	s_break_wait_method = env -> GetMethodID(env -> GetObjectClass(view), "breakWait", "(Z)V");
+	if (s_break_wait_method == 0)
+		env -> ExceptionClear();
 
 	// Get the invalidate method ID
 	s_invalidate_method = env -> GetMethodID(env -> GetObjectClass(view), "invalidateBitmap", "(IIII)V");

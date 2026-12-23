@@ -368,12 +368,26 @@ def card_problem(raw, spot):
             'is not on the screen' % ((x, y) + colour + CARD_COLOUR))
 
 
+# every tap on another app's "isn't responding" dialog in one run of the
+# device check: an image whose system never answers is a failed run, not
+# an endless one
+ANR_TAPS_IN_ALL = 9
+
+
+def other_anr(window):
+    """The package whose "isn't responding" dialog has the focus, in
+    `dumpsys window`, when it is not the player; else None."""
+    m = ac.ANR_WINDOW.search(window)
+    return m.group(1) if m and m.group(1) != IDENTIFIER else None
+
+
 class Device:
     def __init__(self, sdk, serial):
         self.adb = ac.adb_path(sdk)
         if not self.adb:
             raise CheckError('no adb')
         self.serial = serial
+        self.anr_taps = 0
 
     def __call__(self, *cmd, timeout=180):
         return ac.run([self.adb, '-s', self.serial] + list(cmd), timeout=timeout)
@@ -392,8 +406,36 @@ class Device:
             for line in lines[since:]:
                 if what(line):
                     return line, lines
+            # a dialog of another app in front takes the keys and taps
+            # meant for the player, and nothing is said until it has gone
+            self.clear()
             time.sleep(2)
         return None, lines
+
+    def clear(self):
+        """Taps Wait on another app's "isn't responding" dialog while one
+        has the focus (run 51067383940's Android 13 image: the system UI's
+        was in front of the player from its start, so its card was seen
+        dimmed, Back went to the dialog and no later step met the player).
+        The player's own is never answered: that is a failure. At most
+        ANR_TAPS_IN_ALL taps in a run. Returns the packages answered."""
+        answered = []
+        for _ in range(ac.ANR_TAPS):
+            package = other_anr(self('shell', 'dumpsys', 'window')[1])
+            if not package or self.anr_taps >= ANR_TAPS_IN_ALL:
+                break
+            where = ac.button_centre(self.ui(), ac.WAIT_BUTTON)
+            if where:
+                self('shell', 'input', 'tap', str(where[0]), str(where[1]))
+                self.anr_taps += 1
+                answered.append(package)
+                log('  %s isn\'t responding, its dialog in front of the player: tapped Wait at %d,%d'
+                    % ((package,) + where))
+            else:
+                log('  %s isn\'t responding, its dialog in front of the player, which has no Wait button yet'
+                    % package)
+            time.sleep(3)
+        return answered
 
     def running(self):
         return bool(self('shell', 'pidof', IDENTIFIER)[1].strip())
@@ -477,6 +519,7 @@ def device(args):
             raise CheckError('the player did not start')
         log('  %s' % line)
         time.sleep(2)
+        d.clear()
         keyboard = d.keyboard()
         step('start: no keyboard over the library', 'mInputShown=true' not in keyboard,
              'Android\'s keyboard is up (%s): a field of the player has the focus' % keyboard)
@@ -487,10 +530,12 @@ def device(args):
         spot = open_button_spot(lines)
         if step('start: the player says where its library is', spot is not None,
                 'the player never said where its Open button is: %s' % lines):
+            d.clear()
             problem = card_problem(d.screen(), spot)
             step('start: the library is on the screen, drawn', not problem, problem)
 
         # ---- a file address
+        d.clear()
         at = count()
         d('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'file:///data/local/tmp/' + SAMPLE,
           '-t', 'application/octet-stream', '-n', ACTIVITY)
@@ -505,6 +550,7 @@ def device(args):
                  bool(size) and size[-1] == 'size 800,600 showAll', 'the sample said: %s' % sample_lines)
 
             # ---- Back
+            d.clear()
             at = count()
             focus = d.focus()
             keyboard = d.keyboard()
@@ -523,6 +569,7 @@ def device(args):
             time.sleep(2)
             step('back: the app is still running', d.running(), 'its process has gone')
             if spot is not None:
+                d.clear()
                 problem = card_problem(d.screen(), spot)
                 step('back: the library is drawn again', not problem, problem)
 
@@ -605,6 +652,7 @@ def picker(d, step, count, wait):
     m = re.match(r'open button at (\d+),(\d+)', spot[-1]) if spot else None
     if not step('picker: the player says where its Open button is', m is not None, 'it said: %s' % lines):
         return
+    d.clear()
     at = count()
     d('shell', 'input', 'tap', m.group(1), m.group(2))
     # the screen is Android's own (DocumentsUI): the file is in Download,
@@ -612,6 +660,7 @@ def picker(d, step, count, wait):
     where = None
     for attempt in range(12):
         time.sleep(3)
+        d.clear()
         xml = d.ui()
         where = node_centre(xml, SAMPLE)
         if where:

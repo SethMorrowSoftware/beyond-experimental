@@ -186,6 +186,20 @@ RELAUNCH_GUARDS = {
         'the same as onRestart: nothing to an engine the activity did not start',
 }
 
+# compare: a wait that another thread asked to break is not put off
+# (Engine.breakWait, which MCAndroidBreakWait calls), with the reason: a
+# difference from LiveCode 9.6.3's Classes and from every one built here
+# before it alike
+BREAK_WAIT_REASON = (
+    'a wake-up asked for after another thread asked that the wait end (breakWait: the socket thread, with a '
+    'socket that has data) is due at once, once: the engine\'s thread, on its way to wait as that was asked, '
+    'took the wake-up due at once away with its own, and the socket was not looked at until the wait ended by '
+    'itself (a "post" to a server in the same app stood still for a minute, a "get" until it timed out). With '
+    'no such request the wake-up is scheduled as before')
+BREAK_WAIT = {
+    'code com/runrev/android/Engine.scheduleWakeUp:(IZ)V': BREAK_WAIT_REASON,
+}
+
 # compare: what the engine view and the activity do so that the engine
 # finishes showing what it drew before the activity is destroyed
 # (Engine.finishDrawing), each with the reason: a difference from LiveCode
@@ -193,7 +207,7 @@ RELAUNCH_GUARDS = {
 FINISH_DRAWING = {
     'code com/runrev/android/Engine.scheduleWakeUp:(IZ)V':
         'it notes that the engine has not drawn as it yielded (m_wake_after_drawing), which invalidateBitmap '
-        'then notes it has, for finishDrawing; the wake-up is scheduled as before',
+        'then notes it has, for finishDrawing; the wake-up is scheduled as before. And ' + BREAK_WAIT_REASON,
     'code com/runrev/android/Engine.invalidateBitmap:(IIII)V':
         'it notes that the engine drew as it yielded (m_wake_after_drawing, for finishDrawing); it invalidates '
         'as before',
@@ -419,6 +433,7 @@ EXPECTED = {
     # laysOutByInsets
     '21d7e424af1d19470144f84382ba0ec0a2792e49ee513997dfd3f1c1cb306abe': {
         **FILES_FROM_PAGES,
+        **BREAK_WAIT,
         **PERMISSION_EXISTS,
         **KEYBOARD_BY_INSETS,
         'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V': KEYBOARD_BY_INSETS_KEEP_OUT,
@@ -429,6 +444,7 @@ EXPECTED = {
     # getDNSServers added, so the same changes since; laysOutByInsets added
     '763a89804b090c24e4916f3fb753e36c2b49e2fa1971d47f01a9e233f0f81e54': {
         **FILES_FROM_PAGES,
+        **BREAK_WAIT,
         **PERMISSION_EXISTS,
         **KEYBOARD_BY_INSETS,
         'code com/runrev/android/LiveCodeActivity.keepOutOfSystemBars:()V': KEYBOARD_BY_INSETS_KEEP_OUT,
@@ -439,6 +455,7 @@ EXPECTED = {
     # file chooser and downloads, so only those differ
     '056eb6c6847ff6116fed65eaeff974fa4fc4f19ad33d717a8b400d6f2e7a6406': {
         **FILES_FROM_PAGES,
+        **BREAK_WAIT,
     },
 }
 
