@@ -219,9 +219,17 @@ class RunTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
 
     def test_a_program_that_ends_in_a_crash_fails_the_build(self):
-        # (an exit status with nothing in its low byte, as some of Windows'
-        # crash codes have)
-        result, _log = self.run_program('sys.exit(256) if os.name == "nt" else os.abort()\n')
+        # (an access violation, which Perl takes for a program it could not
+        # start, and what abort gives)
+        for end in ('import ctypes; ctypes.windll.kernel32.ExitProcess(0xC0000005)', 'os._exit(3)') \
+                if os.name == 'nt' else ('os.abort()',):
+            with self.subTest(end):
+                result, _log = self.run_program(end + '\n')
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    @unittest.skipUnless(os.name == 'nt', 'elsewhere an exit status is a byte')
+    def test_an_exit_status_with_nothing_in_its_low_byte_is_a_failure(self):
+        result, _log = self.run_program('os._exit(256)\n')
         self.assertNotEqual(result.returncode, 0, result.stdout)
 
 

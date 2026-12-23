@@ -28,9 +28,10 @@ print "$test_command_line\n";
 if ($^O eq "MSWin32") {
 	$status = system "$test_command_line";
 	die "Failed to run tests!" if $status == -1;
-	# (never 0 for a status that is not: a crash's has more than the byte
-	# an exit status has)
-	exit($status == 0 ? 0 : (($status >> 8) & 0xff) || 1);
+	# (What system gives has only the low byte of the exit status, which is 0
+	# for one of 256: whether it was 0 is asked of the whole)
+	exit(0) if ${^CHILD_ERROR_NATIVE} == 0;
+	exit((($status >> 8) & 0xff) || 1);
 }
 
 exec "$test_command_line" or die "Failed to run tests!";
