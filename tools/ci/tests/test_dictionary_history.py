@@ -77,8 +77,8 @@ class TestDictionaryHistoryCall(unittest.TestCase):
         with open(path, encoding='utf-8', errors='replace') as handle:
             lines = [line for line in handle if 'history_restore(' in line and ' in widget ' in line]
         self.assertEqual(len(lines), 1)
-        self.assertIn("try { history_restore('", lines[0])
-        self.assertIn('''& "); } catch (e) {} return 'ok'; })() : 'later'" in widget''', lines[0])
+        self.assertIn("do \"try { if (typeof history_restore === 'function') history_restore('", lines[0])
+        self.assertIn('''& "); } catch (e) {} 'ok'" in widget''', lines[0])
 
     def call(self, state, show):
         """The script the behaviour runs, as it reaches the page."""
@@ -93,7 +93,7 @@ class TestDictionaryHistoryCall(unittest.TestCase):
         return head + state + middle + show + tail
 
     @unittest.skipUnless(shutil.which('node'), 'needs node')
-    def test_a_page_without_its_functions_answers_later_and_one_with_them_ok(self):
+    def test_the_call_answers_ok_with_and_without_the_pages_functions(self):
         script = self.call('abc', 'true')
         run = ('const out = [];'
                'out.push(eval(process.argv[1]));'
@@ -103,27 +103,32 @@ class TestDictionaryHistoryCall(unittest.TestCase):
                'out.push(eval(process.argv[1]));'
                'console.log(JSON.stringify(out));')
         out = subprocess.run(['node', '-e', run, script], capture_output=True, text=True, check=True).stdout
-        self.assertEqual(json.loads(out), ['later', 'ok', ['abc', True], 'ok'])
+        self.assertEqual(json.loads(out), ['ok', 'ok', ['abc', True], 'ok'])
 
-    def test_a_page_that_answers_later_is_offered_its_history_again(self):
+    def test_a_page_is_offered_its_history_until_it_reports_it(self):
+        """"do ... in widget" hands back nothing the page answered (the
+        browser widget's OnDo drops it), so the IDE does not read the
+        result: it offers again until the page's first report."""
         path = os.path.join(REPO, 'ide', 'Toolset', 'palettes', 'dictionary',
                             'behaviors', 'revdictionarybehavior.livecodescript')
         with open(path, encoding='utf-8', errors='replace') as handle:
             text = handle.read()
         restore = text[text.index('private command dictRestoreHistory'):text.index('end dictRestoreHistory')]
-        later = restore.index('if the result is "later" then')
-        given = restore.index('put true into sHistoryGiven')
-        self.assertLess(later, given)
-        self.assertIn('dictOfferHistoryAgain', restore[later:given])
+        self.assertNotIn('the result', restore)
+        # offered again whether the call threw or not
+        self.assertLess(restore.index('end try'), restore.index('dictOfferHistoryAgain'))
+        self.assertIn('sHistoryTaken is true then', restore[:restore.index('try\n')])
         again = text[text.index('private command dictOfferHistoryAgain'):text.index('end dictOfferHistoryAgain')]
+        self.assertIn('if sHistoryTaken is true then exit dictOfferHistoryAgain', again)
         self.assertIn('send "dictGiveHistory" to me in 500 milliseconds', again)
         self.assertIn('subtract 1 from sHistoryOffersLeft', again)
-        # and so is a page whose answer the widget refused
-        caught = restore[restore.index('catch tError'):]
-        self.assertIn('dictOfferHistoryAgain', caught)
-        # each page loaded starts with its offers
+        # the page's report is what ends the offers
+        report = text[text.index('on dictionaryHistory pState'):text.index('end dictionaryHistory')]
+        self.assertLess(report.index('put true into sHistoryTaken'), report.index('dictHistoryIsSafe'))
+        # each page loaded starts with its offers, not yet taken
         tab = text[text.index('on showTab pTab'):text.index('end showTab')]
         self.assertIn('put kHistoryOffers into sHistoryOffersLeft', tab)
+        self.assertIn('put false into sHistoryTaken', tab)
 
 
 if __name__ == '__main__':
