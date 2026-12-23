@@ -27,9 +27,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- style set while it is hidden, so the first click leaves it alone. It
 -- ends as it did: modeless there, a palette everywhere else.
 
-local sStack, sSession, sSessionWM
+local sStack, sSession, sSessionWM, sToolsStyle, sToolsMode
 
 on TestSetup
+   local tTools
+   put revIDEPaletteToStackName("tools") into tTools
+   put the style of stack tTools into sToolsStyle
+   put the mode of stack tTools into sToolsMode
    put $DESKTOP_SESSION into sSession
    put $DESKTOP_SESSION_WM into sSessionWM
    create invisible stack "IDECoreModelessPalettesTools"
@@ -42,6 +46,17 @@ on TestTeardown
    put sSession into $DESKTOP_SESSION
    put sSessionWM into $DESKTOP_SESSION_WM
    if there is a stack sStack then delete stack sStack
+   -- the IDE's Tools palette as it was
+   local tTools
+   put revIDEPaletteToStackName("tools") into tTools
+   if the style of stack tTools is not sToolsStyle then
+      set the style of stack tTools to sToolsStyle
+   end if
+   if sToolsMode is 4 and the mode of stack tTools is not 4 then
+      palette stack tTools
+   else if sToolsMode is 3 and the mode of stack tTools is not 3 then
+      modeless stack tTools
+   end if
 end TestTeardown
 
 on TestTheSessions
@@ -88,3 +103,31 @@ on TestNoStack
    revIDEShowToolsAfterStartup "IDECoreModelessPalettesNoSuchStack"
    TestAssert "no error and no stack", there is not a stack "IDECoreModelessPalettesNoSuchStack"
 end TestNoStack
+
+-- The end of the start opens the Tools palette again
+-- (revInternal__InitialiseTools, after the splash): there too it is
+-- modeless with the modeless style where the palettes are modeless, or it
+-- was a palette again until the first click made its window again
+on TestTheStartsLastStepKeepsItModeless
+   if the platform is not "Linux" then
+      TestSkip "Ubuntu's session", "the IDE makes palettes modeless on Linux only"
+      exit TestTheStartsLastStepKeepsItModeless
+   end if
+   local tTools
+   put revIDEPaletteToStackName("tools") into tTools
+   put "ubuntu" into $DESKTOP_SESSION
+   put empty into $DESKTOP_SESSION_WM
+   dispatch "revInternal__InitialiseTools" to stack "home"
+   TestAssert "a modeless window", the mode of stack tTools is 3
+   TestAssert "with the modeless style", the style of stack tTools is "modeless"
+end TestTheStartsLastStepKeepsItModeless
+
+-- Elsewhere the start's last step opens it as a palette, as before
+on TestTheStartsLastStepElsewhere
+   local tTools
+   put revIDEPaletteToStackName("tools") into tTools
+   put "plasma" into $DESKTOP_SESSION
+   put "kde" into $DESKTOP_SESSION_WM
+   dispatch "revInternal__InitialiseTools" to stack "home"
+   TestAssert "a palette, as before", the mode of stack tTools is 4
+end TestTheStartsLastStepElsewhere
