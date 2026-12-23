@@ -204,6 +204,14 @@ class Tally:
         return '\n'.join(lines)
 
 
+def _ended(ids, e):
+    """The result of a unit whose process ended, or that no process took."""
+    what = ids[0] if len(ids) == 1 else '%s and %d more' % (ids[0], len(ids) - 1)
+    return {'lines': '%s ... ERROR (its process ended)\n' % what, 'run': len(ids),
+            'failures': [], 'errors': [(what, 'the process that ran it ended: %r\n' % (e,))],
+            'skipped': 0, 'expected_failures': 0, 'unexpected_successes': []}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Run the CI scripts\' tests in several processes at once.')
     ap.add_argument('--start-dir', default=DEFAULT_START,
@@ -233,16 +241,27 @@ def main(argv=None):
     context = multiprocessing.get_context('spawn')
     with concurrent.futures.ProcessPoolExecutor(jobs, mp_context=context, initializer=_worker_start,
                                                 initargs=(start_dir,)) as pool:
-        futures = {pool.submit(_run_unit, ids): ids for ids in units}
+        futures, unsent = {}, []
+        for ids in units:
+            # A worker that ended while the units were still being handed
+            # out leaves a pool that takes no more (BrokenProcessPool from
+            # submit itself, seen on macOS, where the first unit's process
+            # had ended by then): the units not handed out are errors of
+            # the run, as the ones a broken pool gives back are
+            try:
+                futures[pool.submit(_run_unit, ids)] = ids
+            except Exception as e:
+                unsent.append((ids, e))
+        for ids, e in unsent:
+            part = _ended(ids, e)
+            sys.stdout.write(part['lines'])
+            tally.add(part)
         for future in concurrent.futures.as_completed(futures):
             ids = futures[future]
             try:
                 part = future.result()
             except Exception as e:  # a worker that ended (BrokenProcessPool), or a unit that could not be sent
-                what = ids[0] if len(ids) == 1 else '%s and %d more' % (ids[0], len(ids) - 1)
-                part = {'lines': '%s ... ERROR (its process ended)\n' % what, 'run': len(ids),
-                        'failures': [], 'errors': [(what, 'the process that ran it ended: %r\n' % (e,))],
-                        'skipped': 0, 'expected_failures': 0, 'unexpected_successes': []}
+                part = _ended(ids, e)
             sys.stdout.write(part['lines'])
             sys.stdout.flush()
             tally.add(part)

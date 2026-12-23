@@ -225,7 +225,17 @@ class WebIdeSoakTest(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
-    def soak(self, mode, minutes='0.03', unresponsive='1'):
+    # How long the made-up page may take over one step, in seconds: ANSWERS
+    # for a page that answers every step, HANGS for one that is to stop
+    # answering at a step, where the soak waits this long to say so. With 1
+    # second for both, a page that answers was said not to on a runner busy
+    # with the other tests (windows-latest, run 51257097359: "did not
+    # answer for 1 seconds while going to full screen and back (round 5)"
+    # of a page that passes, and four more tests with it)
+    ANSWERS = '30'
+    HANGS = '5'
+
+    def soak(self, mode, minutes='0.03', unresponsive=ANSWERS):
         """(exit status, log) of the soak against the made-up page; a soak
         still running after 60 seconds fails the test."""
         env = dict(os.environ, GITHUB_ACTIONS='true', GITHUB_STEP_SUMMARY=self.summary,
@@ -294,14 +304,14 @@ class WebIdeSoakTest(unittest.TestCase):
 
     def test_a_page_that_stops_answering_questions_fails(self):
         # The soak's own time limit, which ask() has always had
-        status, out = self.soak('silent')
+        status, out = self.soak('silent', minutes='0.2', unresponsive=self.HANGS)
         self.assertEqual(status, 1, out)
         self.assertIn('FAILED: RuntimeError: the page did not answer for', out)
 
     def hangs_at(self, mode, step):
-        status, out = self.soak(mode)
+        status, out = self.soak(mode, unresponsive=self.HANGS)
         self.assertEqual(status, 1, out)
-        problem = 'the page did not answer for 1 seconds while %s' % step
+        problem = 'the page did not answer for %s seconds while %s' % (self.HANGS, step)
         self.assertIn('FAILED: ' + problem, out)
         self.assertIn('::error title=Web IDE soak::' + problem, out)
         self.assertIn('NO ANSWER while ' + step, self.read(self.out, 'console.txt'))
@@ -341,9 +351,9 @@ class WebIdeSoakTest(unittest.TestCase):
 
     def test_a_page_that_hangs_going_to_full_screen(self):
         # Before the soak's first numbers: none are reported
-        status, out = self.soak('resize')
+        status, out = self.soak('resize', unresponsive=self.HANGS)
         self.assertEqual(status, 1, out)
-        problem = 'the page did not answer for 1 seconds while going to full screen and back (round 1)'
+        problem = 'the page did not answer for %s seconds while going to full screen and back (round 1)' % self.HANGS
         self.assertIn('FAILED: ' + problem, out)
         self.assertIn('::error title=Web IDE soak::' + problem, out)
         self.assertIn('Failed.', self.read(self.summary))
