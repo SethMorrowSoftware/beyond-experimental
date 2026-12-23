@@ -308,13 +308,13 @@ Work left for later. 423 notes, by part of the repository:
 - [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
 - [engine/src/lnxans.cpp:342](engine/src/lnxans.cpp#L342) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:130](engine/src/lnxcursor.cpp#L130) `TODO: do we need to do this?`
-- [engine/src/lnxdcs.cpp:289](engine/src/lnxdcs.cpp#L289) `TODO: equivalent in GDK?`
-- [engine/src/lnxdcs.cpp:583](engine/src/lnxdcs.cpp#L583) `TODO - We may need to do clipboard persistance here`
+- [engine/src/lnxdcs.cpp:297](engine/src/lnxdcs.cpp#L297) `TODO: equivalent in GDK?`
+- [engine/src/lnxdcs.cpp:591](engine/src/lnxdcs.cpp#L591) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:51](engine/src/lnxflst.cpp#L51) `TODO: We need to revise the situation periodically and implement`
 - [engine/src/lnxstack.cpp:304](engine/src/lnxstack.cpp#L304) `TODO: initial input focus`
-- [engine/src/lnxstack.cpp:356](engine/src/lnxstack.cpp#L356) `TODO: is this just another way of ensuring on-top-ness?`
-- [engine/src/lnxstack.cpp:378](engine/src/lnxstack.cpp#L378) `TODO: input modality hints`
-- [engine/src/lnxstack.cpp:466](engine/src/lnxstack.cpp#L466) `TODO: test if this comment is still true`
+- [engine/src/lnxstack.cpp:364](engine/src/lnxstack.cpp#L364) `TODO: is this just another way of ensuring on-top-ness?`
+- [engine/src/lnxstack.cpp:386](engine/src/lnxstack.cpp#L386) `TODO: input modality hints`
+- [engine/src/lnxstack.cpp:474](engine/src/lnxstack.cpp#L474) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
 - [engine/src/mac-core.mm:1742](engine/src/mac-core.mm#L1742) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
