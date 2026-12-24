@@ -3566,6 +3566,29 @@ It is not a GitHub Actions workflow because a workflow's own token
 starts no build on the pull requests it opens and may not push a merge
 that changes `.github/workflows`, as most of Beyond's do.
 
+### The development and the public repository
+
+Pull requests, checks and builds belong in `oxt-beyond/beyond-experimental-dev`.
+`SethMorrowSoftware/beyond-experimental` is the public address: installed
+copies ask it for updates and components, the website and the forum link to
+it, and issues are opened there.
+[`publish-public.yml`](.github/workflows/publish-public.yml) copies what is
+finished from the first to the second with
+[`tools/ci/publish_public.py`](tools/ci/publish_public.py): `main`, once its
+CI checks passed (the same commits, never a forced push), and every
+published release and nightly with its tag, notes and files. It switches off
+the public repository's workflows, all but the web pages', so nothing is
+built twice.
+
+A commit made in the public repository directly stops the publishing, with
+an error that names it, until it is merged into the development
+repository's `main`. A pull request opened there is brought over by pushing
+its branch to the development repository.
+
+Pull request numbers start again in the development repository, so a
+changelog line or commit message there that means one of the public
+repository's writes it out, as `SethMorrowSoftware/beyond-experimental#154`.
+
 ### Nightly builds
 
 Between releases, [`nightly.yml`](.github/workflows/nightly.yml)
