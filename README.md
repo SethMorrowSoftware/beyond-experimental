@@ -723,13 +723,17 @@ cd OXT-Beyond-<version>
 ./oxt-beyond
 ```
 
-Extract it onto a Linux file system (ext4, Btrfs, XFS and so on, not
-FAT, exFAT or a Windows drive): the tarball holds Unix file modes,
-symbolic links and hard links. Keep it out of folders named `_build` or
-ending in `-bin`, which make the engine look for a source checkout above
-it. `oxt-beyond` is the launcher; `OXT-Beyond` is the engine itself,
-which starts without the library check. `OXT_BEYOND_SKIP_LIBRARY_CHECK=1`
-skips the check.
+It runs from a Linux file system (ext4, Btrfs, XFS and so on) and also
+from a USB stick or drive formatted FAT or exFAT. There tar reports that
+it "Cannot hard link" about a hundred files, the standalone runtimes'
+copies of libraries the package stores once; the first `./oxt-beyond`
+copies them (once, which takes a few seconds), and starts the engine
+`.oxt-beyond-engine`, because such a drive keeps only one of
+`OXT-Beyond` and `oxt-beyond`, whose names differ only in case. Keep it
+out of folders named `_build` or ending in `-bin`, which make the engine
+look for a source checkout above it. `oxt-beyond` is the launcher;
+`OXT-Beyond` is the engine itself, which starts without the library
+check. `OXT_BEYOND_SKIP_LIBRARY_CHECK=1` skips the check.
 
 To install it for yourself, beside an OXT-Beyond installed there and
 never over it, with a menu entry (under Development), icons and the

@@ -2104,6 +2104,15 @@ command revDebuggerUpdateScriptEditor pObject, pHandler, pLine, pState, pError
    # OK-2008-08-18 : Bug 6935 - Toplevel / uniconify the script editor here.
    revGoScriptEditor the name of stack tScriptEditor
    
+   -- OXT-Beyond: in a web page the keyboard stays with the window that has
+   -- it when another comes to the front, so the debugger's keys went to the
+   -- stack being debugged until the user clicked in the script editor. In
+   -- time: a window that the last line opened (put opens the Message Box)
+   -- takes the keyboard only once the engine waits.
+   if pState is "debug" and revEnvironmentIsWeb() then
+      send "revDebuggerKeyboardToEditor" && quote & the short name of stack tScriptEditor & quote to me in 100 milliseconds
+   end if
+   
    if pError is not empty then
       if the number of items of pError is 1 then
          put comma & pLine after pError
@@ -2113,6 +2122,18 @@ command revDebuggerUpdateScriptEditor pObject, pHandler, pLine, pState, pError
       send "revSEDisplayExecutionError pError, pObject" to stack tScriptEditor in 0 milliseconds
    end if
 end revDebuggerUpdateScriptEditor
+
+-- OXT-Beyond: gives the script editor the keyboard in the web IDE, if the
+-- script is still paused (revDebuggerUpdateScriptEditor sends it in time)
+command revDebuggerKeyboardToEditor pEditor
+   if there is not a stack pEditor then
+      exit revDebuggerKeyboardToEditor
+   end if
+   send "revSEGetMode" to stack pEditor
+   if the result is "debug" then
+      revWebIDEGiveKeyboard the long id of stack pEditor
+   end if
+end revDebuggerKeyboardToEditor
 
 private function __ErrorsSuppressed
    global gREVSuppressErrors

@@ -30,7 +30,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 - [engine/installer-armv6-hf.link:187](engine/installer-armv6-hf.link#L187) `FIXME: Why do we need it? When there is no .bss section, we don't`
 - [engine/src/dispatch.cpp:1659](engine/src/dispatch.cpp#L1659) `FIXME This is horrible`
-- [engine/src/em-dc-mainloop.cpp:51](engine/src/em-dc-mainloop.cpp#L51) `FIXME these functions are pretty much the same for every X_init()`
+- [engine/src/em-dc-mainloop.cpp:52](engine/src/em-dc-mainloop.cpp#L52) `FIXME these functions are pretty much the same for every X_init()`
 - [engine/src/em-event.js:702](engine/src/em-event.js#L702) `FIXME Maybe this should be done in the engine?`
 - [engine/src/em-event.js:901](engine/src/em-event.js#L901) `FIXME not supported`
 - [engine/src/em-filehandle.cpp:130](engine/src/em-filehandle.cpp#L130) `FIXME Figure out why this is needed`
@@ -157,7 +157,7 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 ### HACK: ide (8)
 
 - [ide/Toolset/libraries/revdebuggerlibrary.livecodescript:1442](ide/Toolset/libraries/revdebuggerlibrary.livecodescript#L1442) `For now we have to hack this without access to the parser`
-- [ide/Toolset/libraries/revdebuggerlibrary.livecodescript:2295](ide/Toolset/libraries/revdebuggerlibrary.livecodescript#L2295) `calls IDE code, e.g get url. For now we hack around this.`
+- [ide/Toolset/libraries/revdebuggerlibrary.livecodescript:2316](ide/Toolset/libraries/revdebuggerlibrary.livecodescript#L2316) `calls IDE code, e.g get url. For now we hack around this.`
 - [ide/Toolset/palettes/behaviors/revinspectorbehavior.livecodescript:47](ide/Toolset/palettes/behaviors/revinspectorbehavior.livecodescript#L47) `HACK for stopping the gradient and effects palette getting stuck behind the inspector!!`
 - [ide/Toolset/palettes/extension manager/revideextensionmanagerstorebehavior.livecodescript:29](ide/Toolset/palettes/extension%20manager/revideextensionmanagerstorebehavior.livecodescript#L29) `Hack to get round bug 18946`
 - [ide/Toolset/palettes/reverrordisplay.livecodescript:576](ide/Toolset/palettes/reverrordisplay.livecodescript#L576) `attempting to highlight the appropriate line number. This is a total hack, but there doensn't seem`
@@ -405,7 +405,7 @@ Work left for later. 423 notes, by part of the repository:
 - [engine/src/paragraf.cpp:2480](engine/src/paragraf.cpp#L2480) `TODO: find out if ICU break iterator makes this redundant`
 - [engine/src/paragraf.cpp:2657](engine/src/paragraf.cpp#L2657) `TODO: is this necessary with the ICU break iterator?`
 - [engine/src/paragraf.cpp:2675](engine/src/paragraf.cpp#L2675) `TODO: is this necessary with the ICU break iterator?`
-- [engine/src/paragraf.h:904](engine/src/paragraf.h#L904) `TODO: this should probably return a StringRef or a codepoint...`
+- [engine/src/paragraf.h:925](engine/src/paragraf.h#L925) `TODO: this should probably return a StringRef or a codepoint...`
 - [engine/src/platform-recorder.cpp:50](engine/src/platform-recorder.cpp#L50) `TODO - compression`
 - [engine/src/platform.h:35](engine/src/platform.h#L35) `COCOA-TODO: Remove external declaration.`
 - [engine/src/platform.h:460](engine/src/platform.h#L460) `COCOA-TODO: Do these key codes need to be mapped?`
@@ -453,7 +453,7 @@ Work left for later. 423 notes, by part of the repository:
 - [engine/src/w32-ds-player.cpp:2091](engine/src/w32-ds-player.cpp#L2091) `TODO implement offscreen rendering`
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32dc.cpp:345](engine/src/w32dc.cpp#L345) `TODO - determine the correct value on Win8.1 - this may depend on the display in question`
-- [engine/src/w32dce.cpp:213](engine/src/w32dce.cpp#L213) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
+- [engine/src/w32dce.cpp:217](engine/src/w32dce.cpp#L217) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
 - [engine/src/w32dcw32.cpp:895](engine/src/w32dcw32.cpp#L895) `TODO: surrogate pairs?`
 - [engine/src/w32dcw32.cpp:1122](engine/src/w32dcw32.cpp#L1122) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
 - [engine/src/w32dcw32.cpp:1504](engine/src/w32dcw32.cpp#L1504) `TODO - look in to this further:`
@@ -714,7 +714,7 @@ Work left for later. 423 notes, by part of the repository:
 
 ### TODO: revdb (2)
 
-- [revdb/src/odbc_connection.cpp:475](revdb/src/odbc_connection.cpp#L475) `TODO: adjust this for putting data-at-execution into action.`
+- [revdb/src/odbc_connection.cpp:486](revdb/src/odbc_connection.cpp#L486) `TODO: adjust this for putting data-at-execution into action.`
 - [revdb/src/sqlite_cursor.cpp:312](revdb/src/sqlite_cursor.cpp#L312) `TODO: get column characteristics`
 
 <a id="todo-config"></a>

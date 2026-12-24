@@ -255,6 +255,8 @@ public:
 	
 	void createbackdrop_window(void);
 	Window get_backdrop(void) { return backdrop; };
+	// Is it shown? Its window is only hidden when the backdrop is taken away
+	bool isbackdropshown(void) const { return backdrop != DNULL && (backdrop_active || backdrop_hard); }
 	void hidebackdrop(bool p_hide);
 
 	virtual void enablebackdrop(bool p_hard = false);

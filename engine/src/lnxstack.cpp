@@ -484,6 +484,14 @@ void MCStack::sethints()
 	}
 	
 	MCstacks->restack(this);
+
+	// OXT-Beyond: a palette that opens belongs to the stack in front, where
+	// the window manager needs telling (labwc; see MCLinuxSetPaletteOwner)
+	if (mode == WM_PALETTE && MCtopstackptr.IsValid())
+	{
+		extern void MCLinuxSetPaletteOwner(MCStack *p_palette, MCStack *p_owner);
+		MCLinuxSetPaletteOwner(this, MCtopstackptr);
+	}
 }
 
 void MCStack::destroywindowshape()

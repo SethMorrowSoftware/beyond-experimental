@@ -75,6 +75,7 @@ lcs: core/constants/expressions: TestExplicitVariables  # 9.6.3 cannot compile t
 lcs: core/constants/expressions: TestFunctions  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/constants/expressions: TestInAHandler  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/constants/expressions: TestNotStatic  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
+lcs: core/constants/expressions: TestNotStaticBoards  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/constants/expressions: TestNumbers  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/constants/expressions: TestOldErrorsKept  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)
 lcs: core/constants/expressions: TestOldMeaningsInAHandler  # 9.6.3 cannot compile the script: constant expressions, new in beyond-experimental (#10)

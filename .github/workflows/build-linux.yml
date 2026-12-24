@@ -2711,6 +2711,19 @@ jobs:
           python3 tools/ci/palette_border_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/palette-border-check.log"
 
+      # Palettes stay above the stack in use under labwc, the Raspberry Pi
+      # OS desktop, where the Property Inspector went behind the stack that
+      # was clicked (forum p27887). The check stands in for the window
+      # manager; under one of another name nothing may differ from before
+      # (tools/ci/palette_above_check.py)
+      - name: Palette above check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/palette_above_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/palette-above-check.log"
+
       # JPEGs with an embedded colour profile, as an image shows them (a
       # ROMM RGB one as macOS's sips writes, Display P3, sRGB and none),
       # through LittleCMS, which the engine loads when the machine has it.

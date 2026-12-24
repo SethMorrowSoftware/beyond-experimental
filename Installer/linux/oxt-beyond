@@ -38,6 +38,16 @@
 # the loader's cache for this machine's architecture (ldconfig -p) or in
 # the architecture's standard library folders: where dlopen finds it.
 #
+# The engine OXT-Beyond and this launcher differ only in case. A folder
+# that does not tell upper from lower case (FAT, exFAT, a Windows drive:
+# a USB stick) keeps only this launcher, which tar extracts last; the
+# package has the engine again as .oxt-beyond-engine (the same file as
+# OXT-Beyond on other file systems), which the launcher then starts. Such
+# a folder has no hard links either: the files the package stores as
+# links to identical ones (linux/hard-links.txt: the standalone runtimes'
+# copies) are copied there once, when the launcher first finds them
+# missing.
+#
 # POSIX sh only (dash, bash, busybox sh), no readlink -f: install.sh links
 # ~/.local/bin/oxt-beyond to this file, and the engine is found next to the
 # file itself, not next to the link.
@@ -69,6 +79,7 @@ dir=${self%/*}
 [ -n "$dir" ] || dir=/
 here=$(cd -P -- "$dir" && pwd -P) || exit 1
 engine=$here/OXT-Beyond
+spare=$here/.oxt-beyond-engine
 
 # A message on the terminal, and in a dialog when there is no terminal to
 # show it (started from the application menu). zenity reads --text as Pango
@@ -77,7 +88,10 @@ engine=$here/OXT-Beyond
 # a backslash, would be invalid markup and leave the dialog empty.
 # Every zenity of the distributions the engine runs on (glibc 2.31 and
 # later: zenity 3.32 and later) has --no-markup; one that rejects it fails,
-# and kdialog or xmessage take over.
+# and kdialog or xmessage take over. --no-wrap keeps a command or a path on
+# one line, so every message breaks its own lines, at about 76 characters,
+# with a long path on a line of its own (a dialog as wide as one long line
+# does not fit on the screen).
 tell() {
     printf '%s\n' "$1" >&2
     [ -t 2 ] && return 0
@@ -94,19 +108,72 @@ tell() {
     return 0
 }
 
-if [ ! -f "$engine" ] || [ ! -x "$engine" ]; then
-    tell "OXT-Beyond: the engine $engine is missing or not executable. Extract the whole package (tar -xJf OXT-Beyond-<version>-linux-<architecture>.tar.xz) and start oxt-beyond from its folder."
-    exit 1
-fi
 # The engine OXT-Beyond and this launcher oxt-beyond differ only in case. On
 # a file system that does not tell the two apart, tar writes the launcher
 # (listed after the engine) over the engine, and $engine is then this very
 # file: exec would start the launcher again and again, silently, for ever.
-# ($self is this file with its links followed. A test without -ef returns
-# false, and the launcher goes on as before.)
+# The package's second name of the engine, $spare, survives there: start
+# that. (Also where OXT-Beyond is not there at all: an install.sh copy of
+# such a folder. $self is this file with its links followed. A test
+# without -ef returns false, and the launcher goes on as before.)
+if [ "$engine" -ef "$self" ] || [ ! -e "$engine" ]; then
+    if [ -f "$spare" ] && [ -x "$spare" ] && ! [ "$spare" -ef "$self" ]; then
+        engine=$spare
+    fi
+fi
 if [ "$engine" -ef "$self" ]; then
-    tell "OXT-Beyond: $engine is this launcher, not the engine: the folder $here does not tell upper from lower case (FAT, exFAT or a Windows drive), so extracting the package there replaced the engine OXT-Beyond with the launcher oxt-beyond. Extract it onto a Linux file system (ext4, Btrfs, XFS)."
+    tell "OXT-Beyond cannot start: its engine OXT-Beyond was replaced with this
+launcher, oxt-beyond, whose name differs from it only in case. This folder
+does not tell upper from lower case (FAT, exFAT or a Windows drive):
+  $here
+Extract the whole package again, there or onto a Linux file system."
     exit 1
+fi
+if [ ! -f "$engine" ] || [ ! -x "$engine" ]; then
+    tell "OXT-Beyond cannot start: its engine is missing or not executable:
+  $engine
+Extract the whole package again
+  (tar -xJf OXT-Beyond-<version>-linux-<architecture>.tar.xz)
+and start oxt-beyond from its folder."
+    exit 1
+fi
+
+# Files the package stores as hard links to identical ones (each line of
+# linux/hard-links.txt: the copy, a tab, the file it is a link to, both
+# relative to this folder). A file system without hard links (FAT, exFAT)
+# does not get the copies when the package is extracted: copy them now,
+# once, each through a temporary name so that an interrupted copy is not
+# taken for a whole one. The engine runs without them (they are the
+# standalone runtimes' copies of libraries beside the engine); a copy that
+# fails (a full or read-only drive) is named, and the engine starts anyway.
+links=$here/linux/hard-links.txt
+if [ -r "$links" ]; then
+    copied=0
+    failed=
+    while IFS=$tab read -r copy original; do
+        case $copy in
+            ''|'#'*) continue ;;
+        esac
+        case /$copy/$original/ in
+            *'/../'*|*'//'*) continue ;;
+        esac
+        [ -e "$here/$copy" ] && continue
+        [ -f "$here/$original" ] || continue
+        if [ "$copied" = 0 ] && [ -z "$failed" ]; then
+            printf 'oxt-beyond: copying the files that this folder could not get as hard links (FAT, exFAT); this happens once\n' >&2
+        fi
+        part=$here/$copy.oxt-part$$
+        if mkdir -p "${part%/*}" && cp -p "$here/$original" "$part" 2>/dev/null && mv -f "$part" "$here/$copy"; then
+            copied=$((copied + 1))
+        else
+            rm -f "$part" 2>/dev/null
+            failed="$failed  $copy$nl"
+        fi
+    done < "$links"
+    [ "$copied" = 0 ] || printf 'oxt-beyond: copied %d files\n' "$copied" >&2
+    if [ -n "$failed" ]; then
+        printf 'oxt-beyond: warning: these files could not be copied (is the drive full or read-only?); standalones built for their platforms will lack them:\n%s' "$failed" >&2
+    fi
 fi
 
 # A folder named like a build output makes the engine run the IDE of the

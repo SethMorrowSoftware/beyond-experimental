@@ -166,6 +166,24 @@ on TestNotStatic
    TestAssert "on its line", item 2 of __CompileError("constant k1 = 1" & return & "constant k = the date & 1") is 2
 end TestNotStatic
 
+on TestNotStaticBoards
+   -- 590: the clipboard and the drag board are read when the expression
+   -- runs, and "is among the keys of" keeps them out of its operands
+   local tBoard, tNot
+   repeat for each item tBoard in "clipboardData,rawClipboardData,fullClipboardData,dragData,rawDragData,fullDragData"
+      repeat for each word tNot in "is isNot"
+         if tNot is "isNot" then
+            put "is not" into tNot
+         end if
+         TestAssert tNot && "among the keys of the" && tBoard, \
+               item 1 of __CompileError("constant k = " & quote & "text" & quote && tNot && "among the keys of the" && tBoard) is 590
+      end repeat
+   end repeat
+   -- and the same words about an array that is written out stay a value
+   TestAssert "among the keys of a literal array", \
+         __CompileError("constant kHas = " & quote & "a" & quote & " is among the keys of {" & quote & "a" & quote & ": 1}") is empty
+end TestNotStaticBoards
+
 on TestBadValue
    -- 591: a constant's value that cannot be worked out
    TestAssert "a division by zero", item 1 of __CompileError("constant k = 1 / 0") is 591

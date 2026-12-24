@@ -267,6 +267,26 @@ class TheZipsCompression(unittest.TestCase):
         with open(os.path.join(REPO, 'engine', 'src', 'em-standalone.cpp'), encoding='utf-8') as f:
             self.assertIn('MCMiniZipExtractItem(t_zip, p_name,', f.read())
 
+    def test_the_workflow_builds_on_a_change_to_the_shared_engine(self):
+        # The web engine is compiled from the sources every platform shares,
+        # so a change to the script engine alone (engine/src/handler.cpp)
+        # builds the web IDE and runs its checks in three browsers: #797
+        # changed only such files, ran none of them, and Safari's engine then
+        # got wrong answers from coinxt on main (#805)
+        with open(os.path.join(REPO, '.github', 'workflows', 'web-ide.yml'), encoding='utf-8') as f:
+            workflow = f.read()
+        triggers = workflow.split('\non:\n', 1)[1].split('  workflow_dispatch:', 1)[0]
+        lists = re.findall(r'\n    paths:\n((?:      (?:- |# ).+\n)+)', triggers)
+        self.assertEqual(len(lists), 2)
+        self.assertEqual(lists[0], lists[1])
+        for paths in lists:
+            for path in ('engine/src/**', 'engine/include/**', 'libfoundation/**',
+                         'libscript/**', 'libgraphics/**'):
+                self.assertIn('      - %s\n' % path, paths)
+        for folder in ('engine/src', 'engine/include', 'libfoundation', 'libscript', 'libgraphics'):
+            self.assertTrue(os.path.isdir(os.path.join(REPO, folder)), folder)
+        self.assertTrue(os.path.isfile(os.path.join(REPO, 'engine', 'src', 'handler.cpp')))
+
     def test_the_standalone_fonts(self):
         # the fonts every web standalone has are in the template; the site
         # deflates them now, and they must still be there

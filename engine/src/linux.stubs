@@ -13,6 +13,7 @@ X11 libX11.so.6
 	XQueryKeymap: (pointer, pointer) -> ()
 	XGetInputFocus: (pointer, pointer, pointer) -> ()
 	XSetInputFocus: (pointer, integer, integer, integer) -> (integer)
+	XSendEvent: (pointer, integer, integer, integer, pointer) -> (integer)
 	XSetClassHint: (pointer, integer, pointer) -> ()
 	XGetGeometry: (pointer, integer, pointer, pointer, pointer, pointer, pointer, pointer, pointer) -> (integer)
 	XTranslateCoordinates: (pointer, integer, integer, integer, integer, pointer, pointer, pointer) -> (integer)

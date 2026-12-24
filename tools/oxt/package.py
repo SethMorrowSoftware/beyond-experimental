@@ -30,8 +30,11 @@ P chooses the layout (PLATFORMS below; default win-x86_64):
   win-x86_64     OXT-Beyond.exe and everything else in one folder: what the
                  portable zip holds and Inno Setup installs. --bin defaults
                  to <repo>/win-x86_64-bin.
-  linux-x86_64   the engine as OXT-Beyond and everything else in one folder:
-                 what the portable tar.xz holds. --bin defaults to
+  linux-x86_64   the engine as OXT-Beyond (and again as .oxt-beyond-engine,
+                 which the launcher starts where a folder that does not
+                 tell upper from lower case holds only the launcher
+                 oxt-beyond: LINUX_SPARE_ENGINE) and everything else in one
+                 folder: what the portable tar.xz holds. --bin defaults to
                  <repo>/linux-x86_64-bin.
   linux-arm64    the same from an arm64 build (64-bit ARM: Raspberry Pi
                  3/4/5 on a 64-bit OS, ARM servers): its standalone runtime
@@ -827,6 +830,19 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
 # The engine keeps its name OXT-Beyond: the IDE and the engine find the
 # tools folder from the engine's own path (/proc/self/exe), which exec
 # keeps, and the CEF helper libbrowser-cefprocess next to it.
+#
+# The engine OXT-Beyond and the launcher oxt-beyond differ only in case, so
+# a folder that does not tell upper from lower case (FAT, exFAT, a Windows
+# drive: a USB stick) can hold only one of them, the one extracted last,
+# the launcher. The engine is therefore staged a second time, as
+# LINUX_SPARE_ENGINE, a name that sorts before both and differs from them
+# in more than case: package_dist.py stores its bytes once, under that name
+# (the first of identical files), with OXT-Beyond as a hard link to it, and
+# the launcher starts it where OXT-Beyond is the launcher itself or is not
+# there. Its leading "." keeps it out of a file manager's view; on an
+# ordinary Linux file system it is the same file as OXT-Beyond, so the
+# package is no bigger, extracted or downloaded.
+LINUX_SPARE_ENGINE = '.oxt-beyond-engine'
 LINUX_ICON_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 LINUX_DESKTOP = (
     ('Installer/linux/oxt-beyond', 'oxt-beyond', True, 'text'),
@@ -1282,6 +1298,8 @@ def plan_engine(pl):
     note = 'Engine.' + p.component
     if p.family != 'mac':
         pl.file(p.engine, p.dev_engine, note + ' (renamed)')
+        if p.family == 'linux':
+            pl.file(LINUX_SPARE_ENGINE, p.dev_engine, note + ' (the engine again, for case-insensitive folders)')
     else:
         # The app bundle, with Contents/MacOS/LiveCode-Community renamed
         # and an Info.plist that says so. The engine finds its tools from

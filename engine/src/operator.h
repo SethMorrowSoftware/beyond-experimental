@@ -705,6 +705,11 @@ public:
 	{
 		if (valid == IV_COLOR || valid == IV_DATE)
 			return this;
+		// "is among the keys of the clipboardData" and its kin (drag, raw
+		// and full, and each with "not") keep the board in the form, not
+		// among the operands, and read it when they are evaluated
+		if (form >= IT_AMONG_THE_DRAG_DATA && form <= IT_NOT_AMONG_THE_FULL_DRAGBOARD_DATA)
+			return this;
 		return findnonstaticoperands();
 	}
 };

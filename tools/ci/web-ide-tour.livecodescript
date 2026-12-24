@@ -62,7 +62,7 @@ Screenshots of the web IDE for its CI job (tools/ci/web_ide_tour.py).
 Only CI's copy of the site has it.
 */
 
-constant kSteps = "start,storage-open,keep,kept,sample,inspector,inspector-tabs,inspector-reset-colour,script-editor,message-box,project-browser,browse,answer-mouse,page-keys,stack-script-key,keep-picked,dictionary,preferences,file-menu,download-to,new-controls,narrow,phone-menu,touch-menu,import-stack-marks,appearance,message-box-colours,tooltip,storage"
+constant kSteps = "start,storage-open,keep,kept,sample,inspector,inspector-tabs,inspector-reset-colour,script-editor,message-box,project-browser,browse,answer-mouse,page-keys,stack-script-key,keep-picked,dictionary,preferences,file-menu,download-to,download-file,new-controls,narrow,phone-menu,touch-menu,import-stack-marks,appearance,message-box-colours,tooltip,storage"
 constant kSample = "Web Tour Sample"
 -- Steps that run only when web_ide_tour.py --only names them: keep, on
 -- the released web IDE, saves a stack and a preference in the home
@@ -1087,6 +1087,43 @@ on tour_download_to
    unlock messages
    delete file tSaved
 end tour_download_to
+
+-- download-file: a file a script wrote on the Desktop folder, which is in
+-- the browser's storage, is in File > Download File, and picking it there
+-- gives it to the user: nothing in the IDE did (a tester on a Chromebook,
+-- 2026-12-23: "no errors but I'm not sure how to retrieve it")
+on tour_download_file
+   local tMenu, tText, tPath, tItem, tDownloads, tGiven
+   put specialFolderPath("desktop") & "/Web Tour & File.txt" into tPath
+   put "this is a test" into URL ("file:" & tPath)
+   if the result is not empty then
+      throw "no file could be written on the desktop:" && the result
+   end if
+   put tourMenuButton("File") into tMenu
+   tourChromebookStack
+   go stack kChromebook
+   -- (the menu bar builds its menus for the stack in front when the
+   -- pointer comes to it, which the tour's click alone does not show)
+   dispatch "revMenubarBuildMenus" to stack "revMenuBar"
+   tourMenuText tMenu, "17-download-file"
+   put the result into tText
+   put tab & "Desktop: Web Tour && File.txt/|" & tPath into tItem
+   if "Download File" is not among the lines of tText or tItem is not among the lines of tText then
+      throw "File > Download File does not have the file:" && tourJoin(tText)
+   end if
+   dispatch "revMenubarFileMenuPick" to stack "revMenuBar" with "Download File|" & tPath
+   put specialFolderPath("downloads") into tDownloads
+   if tDownloads is empty then
+      put "/downloads" into tDownloads
+   end if
+   put tDownloads & "/Web Tour & File.txt" into tGiven
+   if URL ("file:" & tGiven) is not "this is a test" then
+      throw "Download File did not give the file"
+   end if
+   tourRecord "INFO downloaded" && tPath
+   delete file tGiven
+   delete file tPath
+end tour_download_file
 
 -- The items of the menu bar's menu pMenu, read with the menu open (and
 -- its screenshot pShot taken, when there is one)

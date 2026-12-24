@@ -53,7 +53,9 @@
 # on their own web server.
 #
 # It runs on a pull request or a push to main that changes the IDE, the web
-# IDE or the web engine's own files, and by hand. Nothing else waits on it
+# IDE, the web engine's own files or the engine's sources that every
+# platform shares (engine/src, libfoundation, libscript, libgraphics), and
+# by hand. Nothing else waits on it
 # there, and it changes nothing in the builds.
 #
 # Releases: .github/workflows/release.yml calls this workflow
@@ -81,6 +83,7 @@ on:
       - tools/ci/retry_check.py
       - tools/ci/web-ide-tour.livecodescript
       - tools/ci/web-ide-idle.livecodescript
+      - tools/ci/web-ide-debugger.livecodescript
       - tools/ci/build-web-ide.sh
       - tools/ci/build-web.sh
       - tools/web-ide/**
@@ -104,6 +107,15 @@ on:
       - engine/src/em-*
       - engine/src/minizip.cpp
       - engine/src/mode_development.cpp
+      # The rest of what the web engine is compiled from. A change to the
+      # script engine alone once merged without these checks, and Safari's
+      # engine then got wrong answers from coinxt that no desktop test saw
+      # (#797, taken out again by #805).
+      - engine/src/**
+      - engine/include/**
+      - libfoundation/**
+      - libscript/**
+      - libgraphics/**
       - config/emscripten-version
   # DRAFT PULL REQUESTS (2026-11-06). A draft runs none of this workflow's
   # jobs but the first, `gate`, which asks GitHub whether the pull request
@@ -128,6 +140,7 @@ on:
       - tools/ci/retry_check.py
       - tools/ci/web-ide-tour.livecodescript
       - tools/ci/web-ide-idle.livecodescript
+      - tools/ci/web-ide-debugger.livecodescript
       - tools/ci/build-web-ide.sh
       - tools/ci/build-web.sh
       - tools/web-ide/**
@@ -151,6 +164,15 @@ on:
       - engine/src/em-*
       - engine/src/minizip.cpp
       - engine/src/mode_development.cpp
+      # The rest of what the web engine is compiled from. A change to the
+      # script engine alone once merged without these checks, and Safari's
+      # engine then got wrong answers from coinxt that no desktop test saw
+      # (#797, taken out again by #805).
+      - engine/src/**
+      - engine/include/**
+      - libfoundation/**
+      - libscript/**
+      - libgraphics/**
       - config/emscripten-version
   workflow_dispatch:
     inputs:
@@ -704,6 +726,20 @@ jobs:
             --out "$RUNNER_TEMP/web-ide-chromebook" --browser "$BROWSER" \
             --only start,answer-mouse,page-keys,keep-picked --timeout 480
 
+      # The Script Editor's debugger (tools/ci/web-ide-debugger.livecodescript):
+      # a breakpoint, the lines stepped with a Chromebook's keys, and the
+      # editor back in its editing mode when the handler has ended, which
+      # the web engine never told it. Once for each browser.
+      - name: Web IDE's debugger
+        if: ${{ matrix.size == '800x500' }}
+        timeout-minutes: 10
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          "$RUNNER_TEMP/playwright/bin/python" tools/ci/web_ide_tour.py --site "$RUNNER_TEMP/site" \
+            --out "$RUNNER_TEMP/web-ide-debugger" --browser "$BROWSER" \
+            --tour tools/ci/web-ide-debugger.livecodescript --timeout 480
+
       # A load that stops (ide.zip never arrives): the page says so and
       # offers Reload, instead of a bar that never ends (jacque's tab left
       # for days, openxtalk.org p=27442). Once for each browser.
@@ -753,6 +789,7 @@ jobs:
             ${{ runner.temp }}/web-ide-stray-errors
             ${{ runner.temp }}/web-ide-own-error
             ${{ runner.temp }}/web-ide-chromebook
+            ${{ runner.temp }}/web-ide-debugger
             ${{ runner.temp }}/web-ide-stall
           if-no-files-found: ignore
           retention-days: 14
