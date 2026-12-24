@@ -19,13 +19,12 @@
 libcpptest), built and run under AddressSanitizer and
 UndefinedBehaviorSanitizer, on Linux.
 
-Why: no workflow ran those tests. The build's "check" target runs them
-(util/run-tests.pl), but no build makes it, and googletest is a submodule
-(libcpptest/googletest) that the builds do not check out. libFoundation is
-the layer under every string, name, array and number of the engine; built
-with the sanitizers, its tests found two signed overflows in it on
-5 December 2026 (the smallest integer negated, in MCHashInt and in
-__MCNameIndexToNativeChars), which a plain run of the same tests passes.
+Why: libFoundation is the layer under every string, name, array and number
+of the engine; built with the sanitizers, its tests found two signed
+overflows in it on 5 December 2026 (the smallest integer negated, in
+MCHashInt and in __MCNameIndexToNativeChars), which a plain run of the same
+tests passes. The builds make that plain run (the "check" target, their
+"C++ unit tests" steps).
 
   python3 tools/ci/foundation_tests.py [--build DIR] [--cxx CXX] [--cc CC]
       [--jobs N] [--sources]

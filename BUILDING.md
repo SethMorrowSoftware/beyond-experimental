@@ -384,8 +384,10 @@ cmd /c ..\make.cmd
 
 - no argument: the `default` target, which builds everything and copies
   the results into `win-x86_64-bin`;
-- `check`: builds and runs the C++ unit tests (Google Test). This has not
-  been tried on this fork yet.
+- `check`: builds and runs the C++ unit tests (Google Test), as CI does
+  after its build. It needs `git submodule update --init
+  libcpptest/googletest` first. Each test program leaves a log,
+  `test-<name>.log`, in `build-win-x86_64\livecode\Release`.
 
 The intermediate files go to `build-win-x86_64\livecode\Release` (or
 `Debug`). The finished files are copied to `win-x86_64-bin` in the

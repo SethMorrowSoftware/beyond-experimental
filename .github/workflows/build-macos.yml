@@ -690,6 +690,29 @@ jobs:
           python3 tools/ci/run_livecode_check.py compile --repo-layout --bin _build/mac/Release \
             --log ide-compile-check.log
 
+      # The C++ unit tests, as the Linux build runs them: livecode.gyp's
+      # "check" target builds every test program on googletest (libcpptest's,
+      # libFoundation's and the engine's, linked into each kind of engine)
+      # and runs it (util/run-tests.pl, a TAP log each in _build/mac/Release).
+      # Last: that folder is the build output itself, so the tarballs above
+      # must have been made before the test programs are put there. The
+      # programs' own output is in xcodebuild's; the results are printed.
+      - name: C++ unit tests
+        timeout-minutes: 30
+        run: |
+          git submodule update --init libcpptest/googletest
+          status=0
+          xcodebuild -project build-mac/livecode/livecode.xcodeproj \
+            -configuration Release -target check \
+            -jobs "$(sysctl -n hw.ncpu)" $XCODEBUILD_FLAGS > "$RUNNER_TEMP/xcodebuild-check.log" 2>&1 || status=$?
+          grep -E '(error|\*\* BUILD|Undefined symbols|duplicate symbol|referenced from|^ld: |^\[==========\]|^\[  (PASSED|FAILED)  \]|Failure$)' \
+            "$RUNNER_TEMP/xcodebuild-check.log" || true
+          [ "$status" = 0 ]
+          # Every test program has run: each wrote its log
+          for t in libcpptest libFoundation kernel-standalone kernel-server kernel-development kernel-installer; do
+            test -s "_build/mac/Release/test-$t.log"
+          done
+
       - name: Upload build logs
         if: failure()
         uses: actions/upload-artifact@v7
@@ -697,6 +720,8 @@ jobs:
           name: build-logs-mac-${{ matrix.arch }}
           path: |
             ${{ runner.temp }}/xcodebuild.log
+            ${{ runner.temp }}/xcodebuild-check.log
+            _build/mac/Release/test-*.log
             prebuilt/build/**/config.log
             ide-compile-check.log
           if-no-files-found: ignore

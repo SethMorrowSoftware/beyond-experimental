@@ -428,9 +428,9 @@ you changed:
   `tools/oxt/stack-scripts.sh <development engine> --check`, which you
   can run yourself with a Linux or macOS development engine).
 
-CI runs all of these on every pull request. The C++ unit tests
-(`cmd /c ..\make.cmd check`) have not been set up for this project yet;
-help with that is welcome.
+CI runs all of these on every pull request, and the C++ unit tests
+(`cmd /c ..\make.cmd check`; [BUILDING.md](BUILDING.md) says what they
+need) on Windows, macOS and Linux.
 
 ## Release notes
 

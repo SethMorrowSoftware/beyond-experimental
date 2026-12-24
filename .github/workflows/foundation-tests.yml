@@ -16,10 +16,9 @@
 
 # libFoundation's own C++ tests (libfoundation/test), built and run under
 # AddressSanitizer and UndefinedBehaviorSanitizer by
-# tools/ci/foundation_tests.py, which says what it builds and how. No build
-# workflow runs those tests: the build's "check" target is never made, and
-# googletest is a submodule (libcpptest/googletest) that the builds do not
-# check out. Built with the sanitizers, they found two signed overflows in
+# tools/ci/foundation_tests.py, which says what it builds and how. The build
+# workflows run the same tests without the sanitizers (their "C++ unit
+# tests" steps). Built with the sanitizers, they found two signed overflows in
 # libFoundation on 5 December 2026, which a plain run of the same tests
 # passes, and then a write past the end of a buffer in the first fix of
 # one of them, before it was ever pushed.

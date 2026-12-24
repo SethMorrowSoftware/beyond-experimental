@@ -1106,6 +1106,25 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # The C++ unit tests, as the Linux build runs them: livecode.gyp's
+      # "check" target builds every test program on googletest (libcpptest's,
+      # libFoundation's and the engine's, linked into each kind of engine)
+      # and runs it (util/run-tests.pl). After the uploads, so that a failure
+      # leaves the build to look at. msbuild writes msbuild.log anew, so the
+      # build's own is kept first.
+      - name: C++ unit tests
+        id: cpp_tests
+        timeout-minutes: 45
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'build-logs'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -LiteralPath 'build-win-x86_64\msbuild.log' -Destination (Join-Path $dest 'msbuild-build.log') -Force
+          git submodule update --init libcpptest/googletest
+          if ($LASTEXITCODE -ne 0) { throw "git submodule update failed with exit code $LASTEXITCODE" }
+          ./tools/ci/build-windows.ps1 -Stage build -Target check
+
       # What the runtimes asset (oxt-runtimes-<label>, made by runtimes.yml
       # with make_runtimes_asset.py --builds) takes from this build, checked
       # as --builds checks it, from the binaries zip that runtimes.yml takes:
@@ -1294,6 +1313,8 @@ jobs:
           foreach ($log in $logs) {
             if (Test-Path -LiteralPath $log) { Copy-Item -LiteralPath $log -Destination $dest -Force }
           }
+          # The C++ unit tests' own (TAP), one of each test program
+          Copy-Item -Path 'build-win-x86_64\livecode\Release\test-*.log' -Destination $dest -Force -ErrorAction SilentlyContinue
           # configure's own logs of a prebuilt library build (ICU, curl's
           # CMake), named after their folder
           $prebuiltWork = 'prebuilt\build\windows'
@@ -1333,6 +1354,7 @@ jobs:
           COMPILE_CHECK_OUTCOME: ${{ steps.compile_check.outcome }}
           INSTALLER_OUTCOME: ${{ steps.installer.outcome }}
           TEST_INSTALLER_OUTCOME: ${{ steps.test_installer.outcome }}
+          CPP_TESTS_OUTCOME: ${{ steps.cpp_tests.outcome }}
           RUNTIMES_CHECK_OUTCOME: ${{ steps.runtimes_check.outcome }}
         run: |
           $outcomes = [ordered]@{
@@ -1355,6 +1377,7 @@ jobs:
             'IDE compile check' = $env:COMPILE_CHECK_OUTCOME
             'Build installer' = $env:INSTALLER_OUTCOME
             'Test installer' = $env:TEST_INSTALLER_OUTCOME
+            'C++ unit tests' = $env:CPP_TESTS_OUTCOME
             'Runtimes asset check' = $env:RUNTIMES_CHECK_OUTCOME
           }
           Write-Host 'Step outcomes:'
@@ -1771,6 +1794,24 @@ jobs:
         timeout-minutes: 15
         run: python tools/ci/standalone_check.py --engine win-x86-bin/LiveCode-Community.exe --runtime win-x86-bin/standalone-community.exe --platform win-x86 --log "$env:RUNNER_TEMP\build-logs\standalone-check.log"
 
+      # The C++ unit tests, as the job above runs them: livecode.gyp's
+      # "check" target builds every test program on googletest (libcpptest's,
+      # libFoundation's and the engine's, linked into each kind of engine)
+      # and runs it (util/run-tests.pl). After the uploads, so that a failure
+      # leaves the build to look at. msbuild writes msbuild.log anew, so the
+      # build's own is kept first.
+      - name: C++ unit tests
+        timeout-minutes: 45
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'build-logs'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -LiteralPath 'build-win-x86\msbuild.log' -Destination (Join-Path $dest 'msbuild-build.log') -Force
+          git submodule update --init libcpptest/googletest
+          if ($LASTEXITCODE -ne 0) { throw "git submodule update failed with exit code $LASTEXITCODE" }
+          ./tools/ci/build-windows.ps1 -Stage build -Target check
+
       # What the runtimes asset takes from this build (make_runtimes_asset.py
       # --check-bin; see the win-x86_64 job's step of that name), from the
       # archive runtimes.yml takes; after the tests, so that a failure here
@@ -1789,6 +1830,8 @@ jobs:
           foreach ($log in @('build-win-x86\msbuild.log', 'C:\ProgramData\chocolatey\logs\chocolatey.log')) {
             if (Test-Path -LiteralPath $log) { Copy-Item -LiteralPath $log -Destination $dest -Force }
           }
+          # The C++ unit tests' own (TAP), one of each test program
+          Copy-Item -Path 'build-win-x86\livecode\Release\test-*.log' -Destination $dest -Force -ErrorAction SilentlyContinue
           $prebuiltWork = 'prebuilt\build\windows'
           if (Test-Path -LiteralPath $prebuiltWork) {
             foreach ($f in @(Get-ChildItem -LiteralPath $prebuiltWork -Recurse -File -Include 'config.log', 'CMakeError.log', 'CMakeConfigureLog.yaml' -ErrorAction SilentlyContinue)) {

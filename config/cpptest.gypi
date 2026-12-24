@@ -9,6 +9,9 @@
 		'module_test_sources%': '',
 		'module_test_include_dirs%': '',
 		'module_test_defines%': '',
+		# The C++ standard of the test program, such as 'c++17', where it
+		# needs a later one than the build's own
+		'module_test_cxx_standard%': '',
 	},
 
 	'targets': [
@@ -37,6 +40,35 @@
 					'SubSystem': '1',	# /SUBSYSTEM:CONSOLE
 				},
 			},
+
+			'conditions':
+			[
+				[
+					'module_test_cxx_standard != ""',
+					{
+						'cflags_cc':
+						[
+							'-std=<(module_test_cxx_standard)',
+						],
+
+						'xcode_settings':
+						{
+							'CLANG_CXX_LANGUAGE_STANDARD': '<(module_test_cxx_standard)',
+						},
+
+						'msvs_settings':
+						{
+							'VCCLCompilerTool':
+							{
+								'AdditionalOptions':
+								[
+									'/std:<(module_test_cxx_standard)',
+								],
+							},
+						},
+					},
+				],
+			],
 		},
 
 		{
