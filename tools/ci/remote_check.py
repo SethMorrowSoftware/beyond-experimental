@@ -12593,6 +12593,9 @@ class Apache(object):
             f.write('\n'.join(loads) + '\n' + user + APACHE_CONF.format(
                 root=self.root, port=self.port, site=os.path.join(kit, 'site'), engine=os.path.dirname(engine),
                 include=include))
+        self.start(httpd, conf)
+
+    def start(self, httpd, conf):
         self.out = open(os.path.join(self.root, 'output.log'), 'wb')
         self.proc = subprocess.Popen([httpd, '-f', conf, '-DFOREGROUND'], stdout=self.out,
                                      stderr=subprocess.STDOUT, start_new_session=True)
@@ -12629,6 +12632,129 @@ class Apache(object):
         self.out.close()
 
 
+SHARED_APACHE_CONF = '''
+ServerRoot "{root}"
+ServerName localhost
+Listen 127.0.0.1:{port}
+PidFile "{root}/httpd.pid"
+ErrorLog "{root}/error.log"
+TypesConfig /dev/null
+DocumentRoot "{web}"
+<Directory />
+    AllowOverride None
+    Require all denied
+</Directory>
+<Directory "{web}">
+    AllowOverride All
+    Options +FollowSymLinks
+    Require all granted
+</Directory>
+<FilesMatch "^\.ht">
+    Require all denied
+</FilesMatch>
+'''
+
+
+class SharedApache(Apache):
+    """A throw-away Apache as a shared host has it: one web folder where
+    .htaccess is read, and no word of .lc pages or of the engine."""
+
+    def __init__(self, httpd, modules, web, work):
+        self.root = os.path.join(work, 'apache-shared')
+        os.makedirs(self.root, exist_ok=True)
+        self.port = server_check.free_port()
+        loads = []
+        for m in server_check.APACHE_MODULES + ('dir', 'rewrite'):
+            path = os.path.join(modules, 'mod_%s.so' % m)
+            if os.path.isfile(path):
+                loads.append('LoadModule %s_module "%s"' % (m, path))
+            elif m not in ('unixd', 'log_config'):
+                raise remote_kit.KitError('Apache has no mod_%s in %s' % (m, modules))
+        user = ''
+        if os.geteuid() == 0:
+            user = 'User nobody\nGroup %s\n' % ('nogroup' if server_check._group_exists('nogroup') else 'nobody')
+        conf = os.path.join(self.root, 'httpd.conf')
+        with open(conf, 'w') as f:
+            f.write('\n'.join(loads) + '\n' + user + SHARED_APACHE_CONF.format(root=self.root, port=self.port, web=web))
+        self.start(httpd, conf)
+
+
+def check_shared_apache(engine, work, results, repo, found):
+    """What "remote_kit.py shared" writes, under a real Apache that reads
+    its .htaccess: the check of lc.cgi alone (check_shared) cannot see an
+    address the .htaccess refuses. Two applications on one site, each in
+    a web folder and a private folder of its own, with one engine."""
+    under = Prefixed(results, 'shared under Apache: ')
+    host = os.path.join(work, 'shared-apache')
+    web = os.path.join(host, 'web')
+    os.makedirs(web)
+    root = os.geteuid() == 0
+    for app in ('one', 'two'):
+        kit = remote_kit.make(os.path.join(work, 'shared-apache-kit-' + app), repo)
+        out = os.path.join(work, 'shared-apache-out-' + app)
+        home = os.path.join(host, 'home', app)
+        engines = os.path.join(host, 'engine')
+        try:
+            errors, warnings = remote_kit.shared(kit, out, '/' + app, home, engines)
+        except remote_kit.KitError as e:
+            errors = [str(e)]
+        if errors:
+            under.add('the layout is written', False, '; '.join(errors))
+            return
+        shutil.copytree(os.path.join(out, 'web'), os.path.join(web, app))
+        shutil.copytree(os.path.join(out, 'outside-web'), home)
+        os.makedirs(os.path.join(home, 'private', 'state'), mode=0o700)
+    os.makedirs(engines)
+    start = os.path.join(engines, 'oxt-beyond-server')
+    with open(start, 'w') as f:
+        f.write('#!/bin/sh\nexec "%s" "$@"\n' % engine)
+    os.chmod(start, 0o755)
+    for name in ('left.lc', 'LEFT2.LC', 'left.livecodescript'):
+        with open(os.path.join(web, 'one', name), 'w') as f:
+            f.write('left-behind')
+    if root:
+        for folder, _, files in os.walk(host):
+            open_to_others(folder, work)
+            for name in files:
+                path = os.path.join(folder, name)
+                os.chmod(path, os.stat(path).st_mode | 0o044)
+        open_to_others(os.path.dirname(engine), work)
+        for app in ('one', 'two'):
+            state = os.path.join(host, 'home', app, 'private', 'state')
+            shutil.chown(state, 'nobody')
+            os.chmod(state, 0o700)
+    apache = SharedApache(found[0], found[1], web, work)
+    try:
+        for app in ('one', 'two'):
+            a = send(apache.port, path='/%s/remote.lc' % app, call='quoteFor', params=[250, 'gold'])
+            under.add('a call of /%s/ is answered' % app,
+                      a.status == 200 and (a.json or {}).get('ok') is True and a.json['result']['total'] == 2374.24,
+                      '%s; %s' % (a, apache.log_text()[-300:]))
+            under.add('/%s/ keeps its state in its own private folder' % app,
+                      bool(os.listdir(os.path.join(host, 'home', app, 'private', 'state'))), '')
+        a = send(apache.port, method='GET', path='/one/')
+        under.add('the page people open is served', a.status == 200 and b'beyond-remote.js' in a.body, str(a.status))
+        for path in ('/one/left.lc', '/one/LEFT2.LC', '/one/left.livecodescript', '/one/.htaccess'):
+            a = send(apache.port, method='GET', path=path)
+            under.add('%s is not handed out' % path, a.status == 403 and b'left-behind' not in a.body, str(a))
+        a = send(apache.port, method='GET', path='/one/lc.cgi')
+        under.add('lc.cgi by its own address runs no page', a.status == 404 and b'Not found.' in a.body, str(a))
+        url = 'http://127.0.0.1:%d/one/remote.lc' % apache.port
+        errors, warnings, notes = remote_kit.probe(url)
+        under.add('probe finds nothing wrong', not errors, '; '.join(errors))
+        # the .htaccess of a kit from before, which refused every page
+        rules = os.path.join(web, 'one', '.htaccess')
+        with open(rules, encoding='utf-8') as f:
+            text = f.read()
+        with open(rules, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text.replace('|irev)$">', '|irev|lc)$">'))
+        errors, warnings, notes = remote_kit.probe(url)
+        under.add('probe says so of the .htaccess kits wrote before', any('upload the new .htaccess' in e for e in errors),
+                  '; '.join(errors))
+    finally:
+        apache.close()
+
+
 class Prefixed(object):
     """Results under a prefix, for the same checks run a second way."""
 
@@ -12657,6 +12783,29 @@ def check_apache(engine, work, results, repo, found):
         check_link_served(apache.port, under, length=apache.setenvif)
         check_upload_served(apache.port, under)
         check_header_bytes(apache.port, under)
+        # a second back end in a folder of the same site, as the guide's "A
+        # site you have already" lays it out: its own private folder, and one
+        # more ../ in its page
+        second = os.path.join(kit, 'private', 'second')
+        os.makedirs(os.path.join(second, 'state'))
+        for name in ('jsoncodec', 'beyond-remote-server', 'quote-app'):
+            shutil.copyfile(os.path.join(kit, 'private', name + '.livecodescript'), os.path.join(second, name + '.livecodescript'))
+        os.makedirs(os.path.join(kit, 'site', 'second'))
+        with open(os.path.join(kit, 'site', 'remote.lc'), encoding='utf-8') as f:
+            page = f.read()
+        with open(os.path.join(kit, 'site', 'second', 'remote.lc'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(page.replace('"../private/', '"../../private/second/'))
+        if os.geteuid() == 0:
+            for folder in (second, os.path.join(kit, 'site', 'second')):
+                open_to_others(folder, work)
+                for name in os.listdir(folder):
+                    if name != 'state':
+                        os.chmod(os.path.join(folder, name), 0o644)
+            shutil.chown(os.path.join(second, 'state'), 'nobody')
+        a = send(apache.port, path='/second/remote.lc', call='quoteFor', params=[250, 'gold'])
+        under.add('a second back end in a folder of the site answers, and keeps its own state',
+                  a.status == 200 and (a.json or {}).get('ok') is True and bool(os.listdir(os.path.join(second, 'state'))),
+                  '%s; %s' % (a, os.listdir(os.path.join(second, 'state'))))
         shutil.copyfile(os.path.join(kit, 'private', 'quote-app.livecodescript'),
                         os.path.join(kit, 'site', 'left.livecodescript'))
         os.chmod(os.path.join(kit, 'site', 'left.livecodescript'), 0o644)
@@ -14497,6 +14646,7 @@ def main(argv=None):
         if found:
             check_apache(engine, work, results, args.repo, found)
             check_publish_apache(engine, work, results, args.repo, found)
+            check_shared_apache(engine, work, results, args.repo, found)
         elif args.apache == 'yes':
             results.add('apache: an Apache httpd with mod_cgi and mod_actions', False, 'none found')
         else:

@@ -280,6 +280,7 @@ on TestRemoteClientNobodyListening
          remoteError() is among the items of "network,bad_answer"
    TestAssert "and words a user can be shown", \
          remoteError() is not "network" or remoteErrorMessage() begins with "The server could not be reached"
+   TestAssert "and not the engine's bare word for it", not (remoteErrorMessage() contains "(error)")
 end TestRemoteClientNobodyListening
 
 ----------------------------------------------------------------------

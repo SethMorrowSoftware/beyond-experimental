@@ -2858,6 +2858,47 @@ the one before in a moment:
   Windows gives links between folders to few accounts: there, `deploy`
   into a new folder and point the web server at it.
 
+### A site you have already
+
+A back end does not need a site, or a virtual host, of its own. Its
+page can be in any folder of a site that runs `.lc` pages with
+OXT-Beyond Server, under any name that ends in `.lc`, and a site can
+have as many as you like:
+
+    DocumentRoot/getdata/remote.lc
+    DocumentRoot/stock/remote.lc
+    private/getdata/     (beside the document root, not in it)
+    private/stock/
+
+- **The paths in a page start from the page's own folder.** One folder
+  down, a page says `../../private/getdata/` where the page of a site of
+  its own says `../private/`, in all three places: the two
+  `start using` lines and `remoteApp`. A whole path from `/` works too.
+- **`private` stays outside the document root**, wherever the page is.
+  The library refuses to run an application script that is inside it (a
+  call then fails as `internal`, and the server's log says why).
+- **Give each back end a private folder of its own**, with its own copy
+  of the two libraries. Its users, sessions and stores are in `state`
+  beside its script, and two back ends that share the folder share them
+  all. The web server's user must be able to write in `state`.
+- A web page that calls one of several back ends on a site needs a
+  session cookie of its own: `set the sessionCookieName to
+  "GETDATASESSION"` in the page, before `remoteServe`, with another name
+  in each. A stack keeps the cookies of each connection apart.
+- The engine must not answer by its own address: asked for that way, it
+  prints any file of the site. Where it is a file in a `cgi-bin` you
+  share with other programs, an `.htaccess` there that names it is
+  enough, if the host allows the setting:
+
+  ```
+  <Files "oxt-beyond-server">
+      Require env REDIRECT_STATUS
+  </Files>
+  ```
+
+`beyond-remote.js` is for web pages alone. A back end that only stacks
+call does not need it.
+
 ### A shared host
 
 On a shared host (cPanel and the like, on Apache or LiteSpeed) you have
@@ -2901,8 +2942,10 @@ them. It uploads nothing.
   are not touched.
 
 The live demo at openxtalk.org/remote/ runs this way, on LiteSpeed. The
-check lays the sample out so and runs its `lc.cgi` as a web server
-does (Linux and macOS).
+check lays the sample out so, runs its `lc.cgi` as a web server does
+(Linux and macOS), and asks a real Apache that reads its `.htaccess`.
+An `.htaccess` made by a kit of December 2026 refuses every page with a
+403 on Apache: make the files again and upload the new one.
 
 `webserver/Dockerfile` makes a deployment a container image: Debian's
 Apache with the same settings file, the engine from the Linux server

@@ -1611,8 +1611,12 @@ private function brcPost pBody, pConn, pUpload, pFile
          brcSetError "timeout", "The server did not answer in time.", 0
       else if tAnswer is empty and tResult is not empty then
          -- (the engine's own words, "error" or "error socket is not
-         -- open", say little to a user: they go after plain ones)
-         brcSetError "network", "The server could not be reached (" & word 1 to -1 of line 1 of tResult & ").", 0
+         -- open", say little to a user: they go after plain ones. "error"
+         -- alone says nothing: no server took the connection, or the one
+         -- that did closed it with no answer)
+         put word 1 to -1 of line 1 of tResult into tResult
+         if tResult is "error" then put "no answer from" && brcServerName(tUrl) into tResult
+         brcSetError "network", "The server could not be reached (" & tResult & ").", 0
       else
          brcSetError "bad_answer", "The server did not answer as a Beyond Remote server.", 0
       end if
@@ -1628,6 +1632,19 @@ private function brcPost pBody, pConn, pUpload, pFile
    end if
    return tData
 end brcPost
+
+-- The server an address names, with its port when it says one, and
+-- without a name and password written before it.
+private function brcServerName pUrl
+   set the itemDelimiter to "/"
+   put item 3 of pUrl into pUrl
+   set the itemDelimiter to "?"
+   put item 1 of pUrl into pUrl
+   set the itemDelimiter to "@"
+   put item -1 of pUrl into pUrl
+   if pUrl is empty then return "the server"
+   return pUrl
+end brcServerName
 
 -- libURL follows some redirects by itself, and sends the request's
 -- headers on: for a call those hold the sign-in token or the session's
