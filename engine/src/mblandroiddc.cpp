@@ -545,7 +545,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
     MCDeletedObjectsEnterWait(dispatch);
     
-	real8 curtime = MCS_time();
+	real8 curtime = clocktime();
 
 	if (duration < 0.0)
 		duration = 0.0;
@@ -610,7 +610,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		s_java_env->PopLocalFrame(nullptr);
 
 		// Get the time now
-		curtime = MCS_time();
+		curtime = clocktime();
 
 		// And work out how long to sleep for.
 		real8 t_sleep;

@@ -618,7 +618,7 @@ MCScreenDC::wait(real64_t p_duration,
 	MCDeletedObjectsEnterWait(p_allow_dispatch);
 	++MCwaitdepth;
 
-	real64_t t_current_time = MCS_time();
+	real64_t t_current_time = clocktime();
 	real64_t t_exit_time = t_current_time + p_duration;
 	real64_t t_event_time = t_exit_time;
 
@@ -634,7 +634,7 @@ MCScreenDC::wait(real64_t p_duration,
 		if (!t_first)
 		{
 			/* Update estimate of time remaining */
-			t_current_time = MCS_time();
+			t_current_time = clocktime();
 
 			real64_t t_sleep_time = MCMin(t_event_time - t_current_time,
 			                              t_exit_time - t_current_time);
@@ -681,11 +681,11 @@ MCScreenDC::wait(real64_t p_duration,
 				{
 					t_done = p_accept_any_event;
 				}
-				s_browser_turn_time = MCS_time();
+				s_browser_turn_time = clocktime();
 			}
 
 			/* Update the times based on the result of the yield */
-			t_current_time = MCS_time();
+			t_current_time = clocktime();
 		}
 
 		if (!t_done)
@@ -1305,7 +1305,7 @@ static bool
 MCEmscriptenWaitForMouse(real64_t &x_last_time)
 {
 	real64_t t_interval = 9.0 / 1000.0;
-	real64_t t_time = MCS_time();
+	real64_t t_time = MCscreen->clocktime();
 	bool t_quit = false;
 	if (t_time - x_last_time < t_interval && MCEmscriptenAsyncCanYield())
 		t_quit = MCscreen->wait(t_interval, False, False);
