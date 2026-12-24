@@ -30,7 +30,9 @@ faked below.
 
 import argparse
 import base64
+import contextlib
 import datetime
+import io
 import json
 import os
 import re
@@ -555,7 +557,28 @@ class ThePlan(unittest.TestCase):
         self.assertEqual(outputs['cutoff'], CUT)
         self.assertEqual(outputs['version'], '0.2.9')
         self.assertEqual((outputs['windows-run'], outputs['macos-run'], outputs['linux-run']), ('1', '2', '3'))
+        self.assertEqual((outputs['windows-commit'], outputs['macos-commit'], outputs['linux-commit']),
+                         (HEAD, HEAD, HEAD))
         self.assertEqual(outputs['failed'], 'false')
+
+    def test_each_platform_s_commit_is_its_run_s(self):
+        # A build of an earlier commit, with only files it leaves out
+        # changed since, is taken: its packages name that commit as their
+        # .commit, so the packs and the notes are given it (bwmilby's
+        # components, openxtalk.org t=2420)
+        runs = every_platform()
+        runs['build-windows.yml'] = [run(1, DOCS)]
+        draft = release(9, 'nightly-2026-12-10', HEAD, draft=True)
+        outputs, _ = self.plan(FakeGitHub(runs=runs, releases=[draft]))
+        self.assertEqual(outputs['ready'], 'true')
+        self.assertEqual((outputs['commit'], outputs['windows-commit'], outputs['linux-commit']), (HEAD, DOCS, HEAD))
+
+    def test_no_commit_for_a_platform_that_is_not_ready(self):
+        runs = every_platform()
+        runs['build-macos.yml'] = [run(2, HEAD, conclusion='failure')]
+        draft = release(9, 'nightly-2026-12-10', HEAD, draft=True)
+        outputs, _ = self.plan(FakeGitHub(runs=runs, releases=[draft]))
+        self.assertEqual((outputs['macos-commit'], outputs['windows-commit']), ('', HEAD))
 
     def test_a_failed_build_is_said(self):
         # (the run that took the cutoff stops waiting on it)
@@ -703,6 +726,30 @@ class TheFiles(unittest.TestCase):
         self.assertIn('Releases do not carry the kit yet.', text)
         # a community effort: no bylines (the project's rule)
         self.assertNotIn('Seth', text)
+
+    def test_the_notes_name_each_build_s_commit(self):
+        # an IDE finds its nightly by the commit it was built from, which
+        # can be earlier than the night's (find_build)
+        text = nightly.notes(HEAD, CUT, '0.2.9', {'windows': '1', 'macos': '2', 'linux': '3'},
+                             'https://github.com', 'o/r', builds={'windows': DOCS, 'macos': HEAD, 'linux': HEAD})
+        lines = text.split('\n')
+        self.assertEqual(lines[0], nightly.mark(HEAD, CUT))
+        self.assertEqual(lines[1:3], sorted([nightly.built(DOCS), nightly.built(HEAD)]))
+        self.assertEqual(nightly.marked({'body': text}), (HEAD, CUT))
+        self.assertEqual(text.count(nightly.built(HEAD)), 1)
+
+    def test_the_notes_command_needs_each_build_s_commit(self):
+        out = os.path.join(tempfile.mkdtemp(), 'notes.md')
+        self.addCleanup(shutil.rmtree, os.path.dirname(out))
+        base = ['notes', '--repo', 'o/r', '--commit', HEAD, '--cutoff', CUT, '--version', '0.2.9',
+                '--runs', 'windows=1,macos=2,linux=3', '--out', out]
+        self.assertEqual(nightly.main(base + ['--builds', 'windows=%s,macos=%s,linux=%s' % (DOCS, HEAD, HEAD)]), 0)
+        with open(out, encoding='utf-8') as f:
+            self.assertIn(nightly.built(DOCS), f.read())
+        for bad in ('windows=%s,macos=%s' % (HEAD, HEAD), 'windows=%s,macos=%s,linux=abc' % (HEAD, HEAD),
+                    'windows=%s,macos=%s,linux=' % (HEAD, HEAD)):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                nightly.main(base + ['--builds', bad])
 
 
 def workflow(name):

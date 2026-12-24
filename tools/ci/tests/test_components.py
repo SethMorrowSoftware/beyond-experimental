@@ -491,6 +491,7 @@ class Packs(unittest.TestCase):
         for files in (win, linux, arm):
             files['.commit'] = ((COMMIT + '\n').encode('ascii'), 0o644)
         self.arm = arm
+        self.linux = linux
         for plat in components.SOURCES:
             os.makedirs(os.path.join(self.artifacts, 'OXT-Beyond-' + plat))
         zip_package(os.path.join(self.artifacts, 'OXT-Beyond-win-x86_64', ROOT + '-win-x86_64-portable.zip'), win)
@@ -619,6 +620,44 @@ class Packs(unittest.TestCase):
         self.assertIn('no known commit', str(e.exception))
         # (a release's packs ask for none)
         components.write_packs(VERSION, self.artifacts, os.path.join(self.tmp, 'y'), groups(), log=lambda *a: None)
+
+    def test_each_platform_s_package_of_its_own_build_s_commit(self):
+        # A nightly can take a platform's build of an earlier commit, when
+        # only files that build leaves out changed since (nightly.py
+        # find_build): each package is held to its own run's commit
+        earlier = 'e' * 40
+        self.arm['.commit'] = ((earlier + '\n').encode('ascii'), 0o644)
+        tar_package(os.path.join(self.artifacts, 'OXT-Beyond-linux-arm64', ROOT + '-linux-arm64.tar.xz'), self.arm)
+        self.linux['.commit'] = ((earlier + '\n').encode('ascii'), 0o644)
+        tar_package(os.path.join(self.artifacts, 'OXT-Beyond-linux-x86_64', ROOT + '-linux-x86_64.tar.xz'), self.linux)
+        each = {'win-x86_64': COMMIT, 'linux-x86_64': earlier, 'linux-arm64': earlier}
+        rows = components.write_packs(VERSION, self.artifacts, os.path.join(self.tmp, 'x'), groups(),
+                                      log=lambda *a: None, commit=each)
+        self.assertEqual(rows, self.rows)
+        # the night's commit alone no longer fits the Linux packages
+        with self.assertRaises(components.ComponentError) as e:
+            components.write_packs(VERSION, self.artifacts, os.path.join(self.tmp, 'y'), groups(),
+                                   log=lambda *a: None, commit=COMMIT)
+        self.assertIn('was built from %s, not the commit %s' % (earlier, COMMIT), str(e.exception))
+        # nor another platform's commit
+        with self.assertRaises(components.ComponentError):
+            components.write_packs(VERSION, self.artifacts, os.path.join(self.tmp, 'z'), groups(),
+                                   log=lambda *a: None, commit=dict(each, **{'linux-arm64': COMMIT}))
+        # and every platform's must be given
+        with self.assertRaises(components.ComponentError) as e:
+            components.write_packs(VERSION, self.artifacts, os.path.join(self.tmp, 'w'), groups(),
+                                   log=lambda *a: None, commit={'win-x86_64': COMMIT, 'linux-x86_64': earlier})
+        self.assertIn('no commit is given for linux-arm64', str(e.exception))
+
+    def test_the_commits_as_packs_takes_them(self):
+        self.assertIsNone(components.commit_arg(None))
+        self.assertEqual(components.commit_arg([COMMIT]), COMMIT)
+        self.assertEqual(components.commit_arg(['win-x86_64=a', 'linux-x86_64=b', 'linux-arm64=b']),
+                         {'win-x86_64': 'a', 'linux-x86_64': 'b', 'linux-arm64': 'b'})
+        for bad in ([COMMIT, COMMIT], ['win-x86_64=a', COMMIT], ['mac-universal=a'],
+                    ['win-x86_64=a', 'win-x86_64=b']):
+            with self.assertRaises(components.ComponentError):
+                components.commit_arg(bad)
 
     def test_a_link_in_a_runtime_is_refused(self):
         path = os.path.join(self.artifacts, 'OXT-Beyond-linux-arm64', ROOT + '-linux-arm64.tar.xz')
@@ -839,14 +878,21 @@ class TheReleaseFiles(unittest.TestCase):
 
     def test_the_nightly_builds_the_packs_of_its_commit_before_it_publishes(self):
         # a Core nightly has its own components to add (bwmilby,
-        # openxtalk.org t=2420): packed as a release's are, from packages
-        # of the night's commit
+        # openxtalk.org t=2420): packed as a release's are, from the
+        # nightly's packages, each of the commit of the run it comes from
+        # (nightly.py plan's <platform>-commit), which the notes name
         wf = _read('.github', 'workflows', 'nightly.yml')
         packs = _step(wf, 'Build the component packs')
-        self.assertIn('python3 tools/oxt/components.py packs --version "$VERSION" --commit "$COMMIT"', packs)
+        self.assertIn('python3 tools/oxt/components.py packs --version "$VERSION" --commit "win-x86_64=$WINDOWS_COMMIT" '
+                      '\\\n            --commit "linux-x86_64=$LINUX_COMMIT" --commit "linux-arm64=$LINUX_COMMIT"', packs)
         self.assertIn('--artifacts "$RUNNER_TEMP/artifacts" --out "$RUNNER_TEMP/artifacts/OXT-Beyond-components"',
                       packs)
-        self.assertIn('COMMIT: ${{ steps.plan.outputs.commit }}', packs)
+        self.assertIn('WINDOWS_COMMIT: ${{ steps.plan.outputs.windows-commit }}', packs)
+        self.assertIn('LINUX_COMMIT: ${{ steps.plan.outputs.linux-commit }}', packs)
+        publish = _step(wf, 'Check the packages and publish them as the nightly')
+        self.assertIn('BUILDS: windows=${{ steps.plan.outputs.windows-commit }},macos=${{ steps.plan.outputs.macos-commit }},'
+                      'linux=${{ steps.plan.outputs.linux-commit }}', publish)
+        self.assertIn('--runs "$RUNS" --builds "$BUILDS"', publish)
         self.assertIn('sha256sum -c -', packs)
         self.assertLess(wf.index('      - name: Download the Linux arm64 packages'),
                         wf.index('      - name: Build the component packs'))

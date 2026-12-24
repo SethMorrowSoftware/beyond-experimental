@@ -255,11 +255,20 @@ class TheLibrary(unittest.TestCase):
         self.assertRegex(nightly.DRAFT_PREFIX + moment.strftime('%Y-%m-%d-%H%M'), shape)
         self.assertNotRegex('v0.2.9', shape)
         self.assertNotRegex('nightly-2026-12-24-1347/../v0.2.9', shape)
-        # the notes' first line names the commit as the IDE looks for it
+        # the notes name the commits as the IDE looks for them: the one
+        # each platform's packages were built from (which can be earlier
+        # than the night's), and the night's own
         tag = handler(self.text, 'oxtComponentsNightlyTag')
+        self.assertIn('contains ("<!-- nightly: built from " & pCommit & " -->")', tag)
         self.assertIn('contains ("<!-- nightly: commit=" & pCommit & " cutoff=")', tag)
         commit = '0123456789abcdef0123456789abcdef01234567'
+        self.assertEqual('<!-- nightly: built from %s -->' % commit, nightly.built(commit))
         self.assertIn('<!-- nightly: commit=%s cutoff=' % commit, nightly.mark(commit, '2026-12-24T13:47Z'))
+        notes = nightly.notes('f' * 40, '2026-12-24T13:47Z', '0.2.9', {'windows': '1', 'macos': '2', 'linux': '3'},
+                              'https://github.com', 'o/r', builds={'windows': commit, 'macos': 'f' * 40,
+                                                                    'linux': commit})
+        self.assertIn(nightly.built(commit), notes)
+        self.assertIn(nightly.built('f' * 40), notes)
         # only when the version has no release, and only for this IDE's
         # commit: never another night's packs
         load = handler(self.text, 'oxtComponentsLoadIndex')

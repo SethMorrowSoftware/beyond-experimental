@@ -211,8 +211,10 @@ end oxtComponentsNightlyUrl
 -- The tag of the nightly built from the commit pCommit, or empty: of the
 -- releases pReleases (as oxtBeyondParseReleaseList gives them: "tag",
 -- "notes", "draft"), the one that is not a draft, whose tag is a
--- nightly's and whose notes name pCommit as the nightly's commit, in the
--- line tools/ci/nightly.py MARK writes first
+-- nightly's and whose notes name pCommit as a commit its packages were
+-- built from (the line tools/ci/nightly.py built writes: a platform's
+-- build can be of an earlier commit than the night's, when only files it
+-- leaves out changed since) or as the nightly's own (mark)
 function oxtComponentsNightlyTag pReleases, pCommit
    local tKey, tTag
    if not matchText(pCommit, "^[0-9a-f]{40}$") then
@@ -223,7 +225,8 @@ function oxtComponentsNightlyTag pReleases, pCommit
       if pReleases[tKey]["draft"] is true or oxtComponentsNightlyUrl(tTag, "x") is empty then
          next repeat
       end if
-      if pReleases[tKey]["notes"] contains ("<!-- nightly: commit=" & pCommit & " cutoff=") then
+      if pReleases[tKey]["notes"] contains ("<!-- nightly: built from " & pCommit & " -->") \
+            or pReleases[tKey]["notes"] contains ("<!-- nightly: commit=" & pCommit & " cutoff=") then
          return tTag
       end if
    end repeat

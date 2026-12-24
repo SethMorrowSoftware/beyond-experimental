@@ -306,13 +306,17 @@ jobs:
       # and Linux packages as release.yml packs a release's
       # (tools/oxt/components.py packs), so that a Core nightly's Tools >
       # Components... has them to add: the nightly's IDE finds its own
-      # nightly by the commit the notes name, which every package must
-      # carry as its .commit (--commit). The three packages are checked
-      # against their artifacts' SHA256SUMS first
+      # nightly by the commit it was built from, which its notes name
+      # (nightly.py built). Each package must carry the commit of the run
+      # it comes from as its .commit (--commit): the night's, or an
+      # earlier one when only files that build leaves out changed since
+      # (nightly.py find_build). The three packages are checked against
+      # their artifacts' SHA256SUMS first
       - name: Build the component packs
         if: steps.plan.outputs.ready == 'true' && github.event_name != 'pull_request'
         env:
-          COMMIT: ${{ steps.plan.outputs.commit }}
+          WINDOWS_COMMIT: ${{ steps.plan.outputs.windows-commit }}
+          LINUX_COMMIT: ${{ steps.plan.outputs.linux-commit }}
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
           for p in win-x86_64:-win-x86_64-portable.zip linux-x86_64:-linux-x86_64.tar.xz linux-arm64:-linux-arm64.tar.xz; do
@@ -320,7 +324,8 @@ jobs:
             # its one line (none: sha256sum fails, finding no line to check)
             (cd "$RUNNER_TEMP/artifacts/OXT-Beyond-${p%%:*}" && awk -v n="$name" '$2 == n' SHA256SUMS | sha256sum -c -)
           done
-          python3 tools/oxt/components.py packs --version "$VERSION" --commit "$COMMIT" \
+          python3 tools/oxt/components.py packs --version "$VERSION" --commit "win-x86_64=$WINDOWS_COMMIT" \
+            --commit "linux-x86_64=$LINUX_COMMIT" --commit "linux-arm64=$LINUX_COMMIT" \
             --artifacts "$RUNNER_TEMP/artifacts" --out "$RUNNER_TEMP/artifacts/OXT-Beyond-components"
           cat "$RUNNER_TEMP/artifacts/OXT-Beyond-components/OXT-Beyond-$VERSION-components.txt"
 
@@ -333,6 +338,7 @@ jobs:
           CUTOFF: ${{ steps.plan.outputs.cutoff }}
           VERSION: ${{ steps.plan.outputs.version }}
           RUNS: windows=${{ steps.plan.outputs.windows-run }},macos=${{ steps.plan.outputs.macos-run }},linux=${{ steps.plan.outputs.linux-run }}
+          BUILDS: windows=${{ steps.plan.outputs.windows-commit }},macos=${{ steps.plan.outputs.macos-commit }},linux=${{ steps.plan.outputs.linux-commit }}
         run: |
           fail() { echo "::error::$*"; exit 1; }
           out="$RUNNER_TEMP/nightly"
@@ -353,7 +359,7 @@ jobs:
               > "$RUNNER_TEMP/generated.md" || echo "::warning::GitHub gave no list of the changes since $prev"
           fi
           python3 tools/ci/nightly.py notes --repo "$GH_REPO" --commit "$COMMIT" --cutoff "$CUTOFF" \
-            --version "$VERSION" --runs "$RUNS" --generated "$RUNNER_TEMP/generated.md" \
+            --version "$VERSION" --runs "$RUNS" --builds "$BUILDS" --generated "$RUNNER_TEMP/generated.md" \
             --sums "$out/SHA256SUMS" --out "$RUNNER_TEMP/notes.md"
 
           # The draft must still be the night's: a cutoff while this ran

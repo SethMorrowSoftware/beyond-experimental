@@ -598,6 +598,15 @@ on TestNightly
    put "nightly-2026-12-24-1347" into tList[3]["tag"]
    put "Built from " & tCommit into tList[3]["notes"]
    TestAssert "only in the nightly's own line", oxtComponentsNightlyTag(tList, tCommit) is empty
+   -- (a platform's build of an earlier commit, when only files it leaves
+   -- out changed since: its line names that commit)
+   put "<!-- nightly: commit=" & tOther & " cutoff=2026-12-24T13:47:00Z -->" & return & \
+         "<!-- nightly: built from " & tCommit & " -->" & return & "Notes" into tList[3]["notes"]
+   put empty into tList[1]
+   TestAssert "the nightly of a build of an earlier commit", oxtComponentsNightlyTag(tList, tCommit) is "nightly-2026-12-24-1347"
+   TestAssert "and of the night's", oxtComponentsNightlyTag(tList, tOther) is "nightly-2026-12-24-1347"
+   put "<!-- nightly: built from " & tCommit & "0 -->" into tList[3]["notes"]
+   TestAssert "not a longer commit", oxtComponentsNightlyTag(tList, tCommit) is empty
 
    TestAssert "no .commit, no commit", oxtComponentsCommit() is empty
    put tCommit & numToCodepoint(10) into url ("binfile:" & sTools & "/.commit")

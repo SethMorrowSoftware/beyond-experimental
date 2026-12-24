@@ -51,7 +51,7 @@ Subcommands:
       extensions were and the handlers each one gives a script (CATALOG),
       so that the IDE can say which of them a stack uses.
 
-  packs --version V --artifacts DIR --out DIR [--commit C]
+  packs --version V --artifacts DIR --out DIR [--commit [P=]C]...
       Writes every component of release V from the full packages in DIR,
       laid out as the release workflow downloads its artifacts (one
       folder an artifact, named after it: SOURCES), into --out with its
@@ -61,10 +61,13 @@ Subcommands:
       Visual C++ runtime: EXTENSIONS_FROM) and the index the Components
       window reads, <root>-components.txt (INDEX). Each pack is the
       bytes of a full package's files: a component installed is what a
-      full download installs. With --commit (the nightly's), every full
+      full download installs. With --commit (a nightly's), every full
       package must say it was built from that commit (its .commit,
       package.py build_commit), as the nightly's IDE finds the nightly
-      by it.
+      by it; given as P=C (P a platform of SOURCES), the package of P
+      must, and each one's must be given: a nightly can take a
+      platform's build of an earlier commit (tools/ci/nightly.py
+      find_build).
 
   names --version V
       Prints the names of the files packs writes, one a line (what
@@ -913,13 +916,38 @@ def sha256(path):
     return h.hexdigest()
 
 
+def commit_arg(given):
+    """packs' --commit values as write_packs takes them: None, one commit
+    for every package, or {platform: commit} for P=C values."""
+    if not given:
+        return None
+    pairs = [g for g in given if '=' in g]
+    if not pairs:
+        if len(given) > 1:
+            raise ComponentError('--commit is given more than once without a platform')
+        return given[0]
+    if len(pairs) != len(given):
+        raise ComponentError('--commit is given both with and without a platform')
+    out = {}
+    for g in pairs:
+        plat, sha = g.split('=', 1)
+        if plat not in SOURCES:
+            raise ComponentError('--commit %s: %s is not a platform the components are taken from (%s)'
+                                 % (g, plat, ', '.join(SOURCES)))
+        if plat in out:
+            raise ComponentError('--commit names %s twice' % plat)
+        out[plat] = sha
+    return out
+
+
 def write_packs(version, artifacts, out, groups=None, log=print, commit=None):
     """Every component of release version from the full packages under
     artifacts; returns the index's lines (without its header). groups as
     members() gives them (the default). With commit, each full package
     must carry it as its .commit (package.py build_commit): a nightly's
     IDE finds its components by that file, so a pack is never made from
-    another build's package."""
+    another build's package. commit is one commit for every package, or
+    {platform of SOURCES: its package's commit}, which names each."""
     if not re.match(r'^[0-9A-Za-z][0-9A-Za-z.+_-]*$', version):
         raise ComponentError('not a version: %r' % version)
     root = package_root(version)
@@ -936,10 +964,13 @@ def write_packs(version, artifacts, out, groups=None, log=print, commit=None):
             if pkgs[plat].top != root:
                 raise ComponentError('%s holds %s/, not %s/' % (path, pkgs[plat].top, root))
             if commit is not None:
+                want = commit.get(plat) if isinstance(commit, dict) else commit
+                if not want:
+                    raise ComponentError('no commit is given for %s' % plat)
                 entry = pkgs[plat].entries.get('.commit')
                 built = pkgs[plat].read(entry).decode('ascii', 'replace').strip() if entry else None
-                if built != commit:
-                    raise ComponentError('%s was built from %s, not the commit %s' % (path, built or 'no known commit', commit))
+                if built != want:
+                    raise ComponentError('%s was built from %s, not the commit %s' % (path, built or 'no known commit', want))
         # (what each member's script libraries call of the others', which
         # the manifest does not say: NostrXT needs CoinXT and SodiumXT)
         handlers, texts = {}, {}
@@ -1041,7 +1072,9 @@ def main(argv=None):
     p.add_argument('--version', required=True)
     p.add_argument('--artifacts', required=True, help='the folder of the release\'s artifact folders')
     p.add_argument('--out', required=True)
-    p.add_argument('--commit', help='the commit every full package must carry as its .commit (a nightly\'s)')
+    p.add_argument('--commit', action='append',
+                   help='the commit every full package must carry as its .commit (a nightly\'s), or P=C '
+                        'for the package of the platform P alone (given for each)')
     n = sub.add_parser('names', help='print the names of the files packs writes')
     n.add_argument('--version', required=True)
     args = ap.parse_args(argv)
@@ -1053,7 +1086,7 @@ def main(argv=None):
                     f.write('core-stage=%s\n' % dest)
         elif args.cmd == 'packs':
             print('Components of %s:' % args.version)
-            write_packs(args.version, args.artifacts, args.out, commit=args.commit)
+            write_packs(args.version, args.artifacts, args.out, commit=commit_arg(args.commit))
         else:
             for name in names(args.version):
                 print(name)
