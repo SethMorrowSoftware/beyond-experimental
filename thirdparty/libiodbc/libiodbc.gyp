@@ -1,3 +1,7 @@
+# Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+# (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+# Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 {
 	'includes':
 	[
@@ -33,6 +37,10 @@
 						'defines':
 						[
 							'HAVE_CONFIG_H',
+							# On macOS: no dialogs, and nothing looked for in
+							# an iODBC framework (3.52.5 left both out of a
+							# 64-bit build by itself)
+							'NO_FRAMEWORKS',
 						],
 						
 						'sources':
@@ -54,6 +62,7 @@
 							'src/herr.h',
 							'src/hstmt.h',
 							'src/iodbc.h',
+							'src/iodbc_misc.h',
 							'src/iodbcadm.h',
 							'src/iodbcext.h',
 							'src/iodbcinst.h',
@@ -117,6 +126,7 @@
 							'src/inst/SQLSetConfigMode.c',
 							'src/inst/SQLValidDSN.c',
 							'src/inst/SQLWriteDSNToIni.c',
+							'src/inst/SQLWriteFileDSN.c',
 							'src/inst/SQLWritePrivateProfileString.c',
 							'src/inst/unicode.c',
 							'src/trace/AllocConnect.c',

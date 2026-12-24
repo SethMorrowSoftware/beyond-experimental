@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef _dbodbc
 #define _dbodbc
 
@@ -43,12 +47,17 @@ public:
 	DBField_ODBC() 
 	{
 			extraData = NULL; 
+			bufferSize = 0;
 	}
 	virtual ~DBField_ODBC() 
 	{
 		if (extraData) free(extraData);
 	}
 	char *extraData;
+	// OXT-Beyond: what the driver may write to data. maxlength, which scripts
+	// see (revDatabaseColumnLengths), is less for wide text where a wide
+	// character has four bytes.
+	SQLLEN bufferSize;
 };
 
 
