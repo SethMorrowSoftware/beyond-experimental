@@ -1,0 +1,1 @@
+- Preferences: on the Script Editor card, the Handler List menu is wide enough for "Order-of-appearance", which a Mac cut off (#792)
