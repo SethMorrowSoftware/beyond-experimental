@@ -108,7 +108,7 @@ end TestIdeOpenStackSampleStackStillHandled
 -- whichever subscriber the message had come through (OXT Lite's
 -- functions), not the library
 on TestIdeOpenStackSampleStackTellsSubscribersItsOwnLongId
-   local tFile, tBefore, tAfter, tTold, tGone, tLine
+   local tFile, tBefore, tAfter, tTold, tGone, tLine, tDeadline
    put sFolder & slash & kSample & ".oxtstack" into tFile
    create invisible stack kSample
    save stack kSample as tFile
@@ -131,11 +131,13 @@ on TestIdeOpenStackSampleStackTellsSubscribersItsOwnLongId
 
    revIDEExtensionLaunchSampleStack tFile
    wait 500 milliseconds with messages
-   -- The message reaches every subscriber in turn, the Project Browser
-   -- among them once it has been opened, and on a slow machine that can
-   -- take longer than half a second: wait for the probe, up to 10 s
-   repeat 95 times
-      if the cTold of stack kProbe is not empty then exit repeat
+   -- The message waits its turn behind those the earlier tests have left:
+   -- about 1,100 of the IDE's own when the Project Browser's tests ran
+   -- first (the order of the test files is the folder's), 1.4 s of work on
+   -- a fast machine and over 10 s on a slow one. Wait for the probe, up to
+   -- a minute
+   put the milliseconds + 60000 into tDeadline
+   repeat while the cTold of stack kProbe is empty and the milliseconds < tDeadline
       wait 100 milliseconds with messages
    end repeat
    put revIDESubscribedObjects("ideOpenStack") into tAfter

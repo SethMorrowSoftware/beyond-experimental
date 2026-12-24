@@ -415,6 +415,13 @@ public:
 	void setfocus(int2 x, int2 y);
 	uint2 clearhilites();
 	void reverse();
+	enum LineExtend
+	{
+		kLineExtendForward,
+		kLineExtendBackward,
+		kLineExtendWithin,
+	};
+	void readylineextend(LineExtend p_how);
 	void startselection(int2 x, int2 y, Boolean words);
 	void extendselection(int2 x, int2 y);
 	void endselection();

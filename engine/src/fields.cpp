@@ -1755,6 +1755,17 @@ void MCField::copytext()
     if (!focusedparagraph->isselection() && firstparagraph == lastparagraph)
 		return;
 
+    // OXT-Beyond: nor if the selection has come to nothing. Extended with Shift
+    //   past the first line from its start (or past the last from its end), it
+    //   still counts as one, but copying it only emptied the clipboard.
+    if (firstparagraph != nil && firstparagraph == lastparagraph)
+    {
+        findex_t t_start, t_end;
+        firstparagraph->getselectionindex(t_start, t_end);
+        if (t_start == t_end)
+            return;
+    }
+
     // Serialise the text. Failures are ignored here as there isn't really a
     // good way to alert the user that a copy-to-clipboard operation failed.
 	MCAutoDataRef t_data;

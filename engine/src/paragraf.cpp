@@ -2911,9 +2911,15 @@ int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 	{
 		if (originalindex == PARAGRAPH_MAX_LEN)
 		{
+			// OXT-Beyond: when whole lines are being selected (extendlines), this
+			//   one is selected whole at once. It used to be so only from the
+			//   next move of the mouse in it, so a drag that ended with the
+			//   move into it copied part of the line.
 			if (direction < 0)
 			{
 				state |= PS_BACK;
+				if (extendlines)
+					focusedindex = 0;
 				startindex = focusedindex;
 				originalindex = endindex = gettextlength();
 			}
@@ -2922,7 +2928,9 @@ int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 				{
 					state |= PS_FRONT;
 					originalindex = startindex = 0;
-					endindex = focusedindex;
+					endindex = extendlines ? gettextlength() : focusedindex;
+					if (extendlines)
+						focusedindex = 0;
 				}
 		}
 		else
