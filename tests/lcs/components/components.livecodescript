@@ -554,6 +554,72 @@ on TestFromAFolder
    TestAssert "back to the release", oxtComponentsSite() is empty
 end TestFromAFolder
 
+-- A nightly's own components: before its version is released, a nightly
+-- build takes them from the nightly it came from (bwmilby, openxtalk.org
+-- t=2420), found by the commit its tools folder names (.commit) in the
+-- first line of the nightly's notes (tools/ci/nightly.py mark), and from
+-- no other nightly
+on TestNightly
+   local tCommit, tOther, tList, tUrl
+   put "0123456789abcdef0123456789abcdef01234567" into tCommit
+   put "fedcba9876543210fedcba9876543210fedcba98" into tOther
+
+   put oxtComponentsNightlyUrl("nightly-2026-12-24-1347", "x-components.txt") into tUrl
+   TestAssert "a nightly's file", tUrl begins with "https://github.com/" \
+         and tUrl ends with "/releases/download/nightly-2026-12-24-1347/x-components.txt"
+   TestDiagnostic tUrl
+   TestAssert "of this IDE's releases", (char 1 to (the number of chars of tUrl - the number of chars of "nightly-2026-12-24-1347/x-components.txt") of tUrl) & "v" is \
+         char 1 to -2 of oxtComponentsReleaseUrl(empty, empty)
+   TestAssert "not a release's tag", oxtComponentsNightlyUrl("v1.2.3", "x") is empty
+   TestAssert "not a tag that climbs out", oxtComponentsNightlyUrl("nightly-2026-12-24-1347/../v1.2.3", "x") is empty
+   TestAssert "not a tag with more after it", oxtComponentsNightlyUrl("nightly-2026-12-24-13470", "x") is empty
+   TestAssert "not no tag", oxtComponentsNightlyUrl(empty, "x") is empty
+
+   put "nightly-2026-12-23-1347" into tList[1]["tag"]
+   put "<!-- nightly: commit=" & tOther & " cutoff=2026-12-23T13:47:00Z -->" & return & "Notes" into tList[1]["notes"]
+   put false into tList[1]["draft"]
+   put "v1.2.2" into tList[2]["tag"]
+   put "Notes" into tList[2]["notes"]
+   put false into tList[2]["draft"]
+   put "nightly-2026-12-24-1347" into tList[3]["tag"]
+   put "<!-- nightly: commit=" & tCommit & " cutoff=2026-12-24T13:47:00Z -->" & return & "Notes" into tList[3]["notes"]
+   put false into tList[3]["draft"]
+   TestAssert "the nightly of this commit", oxtComponentsNightlyTag(tList, tCommit) is "nightly-2026-12-24-1347"
+   TestAssert "the nightly of the other", oxtComponentsNightlyTag(tList, tOther) is "nightly-2026-12-23-1347"
+   TestAssert "none of a third", oxtComponentsNightlyTag(tList, "1111111111111111111111111111111111111111") is empty
+   TestAssert "not a commit that is not whole", oxtComponentsNightlyTag(tList, char 1 to 12 of tCommit) is empty
+   TestAssert "not no commit", oxtComponentsNightlyTag(tList, empty) is empty
+   TestAssert "not no list", oxtComponentsNightlyTag(empty, tCommit) is empty
+   put true into tList[3]["draft"]
+   TestAssert "not a draft", oxtComponentsNightlyTag(tList, tCommit) is empty
+   put false into tList[3]["draft"]
+   put "v1.2.3" into tList[3]["tag"]
+   TestAssert "not a release that names the commit", oxtComponentsNightlyTag(tList, tCommit) is empty
+   put "nightly-2026-12-24-1347" into tList[3]["tag"]
+   put "Built from " & tCommit into tList[3]["notes"]
+   TestAssert "only in the nightly's own line", oxtComponentsNightlyTag(tList, tCommit) is empty
+   -- (a platform's build of an earlier commit, when only files it leaves
+   -- out changed since: its line names that commit)
+   put "<!-- nightly: commit=" & tOther & " cutoff=2026-12-24T13:47:00Z -->" & return & \
+         "<!-- nightly: built from " & tCommit & " -->" & return & "Notes" into tList[3]["notes"]
+   put empty into tList[1]
+   TestAssert "the nightly of a build of an earlier commit", oxtComponentsNightlyTag(tList, tCommit) is "nightly-2026-12-24-1347"
+   TestAssert "and of the night's", oxtComponentsNightlyTag(tList, tOther) is "nightly-2026-12-24-1347"
+   put "<!-- nightly: built from " & tCommit & "0 -->" into tList[3]["notes"]
+   TestAssert "not a longer commit", oxtComponentsNightlyTag(tList, tCommit) is empty
+
+   TestAssert "no .commit, no commit", oxtComponentsCommit() is empty
+   put tCommit & numToCodepoint(10) into url ("binfile:" & sTools & "/.commit")
+   TestAssert "the commit it is built from", oxtComponentsCommit() is tCommit
+   put tCommit & numToCodepoint(13) & numToCodepoint(10) into url ("binfile:" & sTools & "/.commit")
+   TestAssert "with a Windows line end", oxtComponentsCommit() is tCommit
+   put "abc123" into url ("binfile:" & sTools & "/.commit")
+   TestAssert "not a commit that is not whole", oxtComponentsCommit() is empty
+   put "../../" & char 7 to -1 of tCommit into url ("binfile:" & sTools & "/.commit")
+   TestAssert "not one that climbs out", oxtComponentsCommit() is empty
+   delete file (sTools & "/.commit")
+end TestNightly
+
 --------------------------------------------------------------------------------
 -- What a stack uses
 

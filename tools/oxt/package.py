@@ -115,7 +115,9 @@ stage folder itself except on macOS):
   generated    edition.txt ("community"), Externals/Externals.txt and
                Externals/Database Drivers/Database Drivers.txt (at the root
                and under every runtime folder), .buildnumber (the build
-               number), two empty dictionary folders (EMPTY_DIRS) and, on
+               number), .commit (the commit it is built from, when it is
+               known: build_commit), two empty dictionary folders
+               (EMPTY_DIRS) and, on
                macOS, the app's Info.plist (mac_info_plist: the build's,
                with OXT-Beyond's bundle id, name, version, copyright,
                icon and document types, the renamed executable, the
@@ -205,6 +207,7 @@ import re
 import shutil
 import stat
 import struct
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -1129,6 +1132,22 @@ def read_version(repo):
     return version
 
 
+def build_commit(repo):
+    """The commit the package is built from (40 hex digits), or None: the
+    environment's OXT_BUILD_COMMIT when it is set, else the checkout's
+    HEAD. The IDE's Components window finds the nightly it came from by
+    it (oxtComponentsNightlyTag in
+    ide/Toolset/libraries/oxtcomponents.livecodescript)."""
+    commit = os.environ.get('OXT_BUILD_COMMIT', '').strip().lower()
+    if not commit and os.path.exists(os.path.join(repo, '.git')):
+        try:
+            commit = subprocess.run(['git', '-C', repo, 'rev-parse', 'HEAD'], stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL, check=True).stdout.decode('ascii').strip()
+        except (OSError, subprocess.CalledProcessError, UnicodeDecodeError):
+            return None
+    return commit if re.match(r'^[0-9a-f]{40}$', commit) else None
+
+
 def engine_version(repo):
     try:
         with open(os.path.join(repo, 'version'), encoding='utf-8') as f:
@@ -1597,6 +1616,10 @@ def plan(repo, bin_dir, build_number, assets, xtalk=None, platform=None, notes=N
         pl.add(Item(tools + target, 'ide', source=layout.native(repo, repo_path), note=repo_path))
     pl.generated(tools + '.buildnumber', (build_number + '\n').encode('ascii'),
                  'build number (ide/.buildnumber is a placeholder)')
+    commit = build_commit(repo)
+    if commit:
+        pl.generated(tools + '.commit', (commit + '\n').encode('ascii'),
+                     'the commit it is built from (Tools > Components... finds its nightly by it)')
     for name, source in showcase_stacks(repo):
         pl.add(Item(tools + SHOWCASE + name, 'ide', source=source,
                     note='%s/%s (Learn\'s examples)' % (SHOWCASE_SOURCE, name)))

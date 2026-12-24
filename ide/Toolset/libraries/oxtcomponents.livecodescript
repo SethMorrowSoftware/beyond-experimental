@@ -26,6 +26,15 @@ script "oxtComponents"
 --  * The index is read from this version's own release, at an address
 --    made here (kReleases); every component's file name is the one the
 --    release tools give it, so no address is ever taken from the index.
+--    Before the version is released, a nightly build reads the index
+--    and the packs of its own nightly, which carries them too
+--    (tools/ci/nightly.py): the nightly whose notes name the commit the
+--    IDE was built from (its .commit, which tools/oxt/package.py
+--    writes), found in the site's list of releases, and only by a tag
+--    of a nightly's shape (oxtComponentsNightlyTag). A nightly is
+--    replaced by the next one, and another night's packs are another
+--    build's, so an IDE whose nightly is gone is told to download the
+--    newest one, never given another's.
 --  * A download is used only when it is the size and the SHA-256 the
 --    index gives. A file installed with Install from File... is checked
 --    against the index too when there is one; without one, the IDE asks
@@ -52,6 +61,13 @@ script "oxtComponents"
 constant kFormat = 1
 constant kProduct = "OXT-Beyond"
 constant kReleases = "https://github.com/SethMorrowSoftware/beyond-experimental/releases/download/v"
+-- A nightly's own files (tools/ci/nightly.py): the address of its
+-- release, before its tag; the list of releases that says which nightly
+-- is this IDE's, at most kMaxListBytes; and where the newest nightly is
+constant kNightlyFiles = "https://github.com/SethMorrowSoftware/beyond-experimental/releases/download/"
+constant kReleaseList = "https://api.github.com/repos/SethMorrowSoftware/beyond-experimental/releases?per_page=20"
+constant kNightlyPage = "https://github.com/SethMorrowSoftware/beyond-experimental/releases?q=nightly&expanded=true"
+constant kMaxListBytes = 8388608
 constant kCatalogName = "XTALK-COMPONENTS.txt"
 constant kRecords = "_components"
 -- No index is larger than this, and no pack
@@ -79,6 +95,9 @@ local sInstalling
 -- Where the index and the packs come from: this version's release when
 -- empty, else a folder holding a release's files (oxtComponentsSetSite)
 local sSite
+-- The nightly whose components this IDE takes, by version: its tag, set
+-- when this version has no release (cpFindNightly)
+local sNightly
 
 on extensionInitialize
    if the target is not me then
@@ -154,10 +173,65 @@ function oxtComponentsVersion
    return tVersion
 end oxtComponentsVersion
 
+-- The commit this IDE was built from: the .commit file of its tools
+-- folder, beside .version (tools/oxt/package.py writes it), 40 hex
+-- digits; empty when there is none (a source checkout, or a package made
+-- before packages had one)
+function oxtComponentsCommit
+   local tFile, tCommit
+   put revEnvironmentToolsPath() & "/.commit" into tFile
+   if there is no file tFile then
+      return empty
+   end if
+   put url ("binfile:" & tFile) into tCommit
+   put textDecode(tCommit, "utf-8") into tCommit
+   replace numToCodepoint(13) with empty in tCommit
+   put word 1 of line 1 of tCommit into tCommit
+   if not matchText(tCommit, "^[0-9a-f]{40}$") then
+      return empty
+   end if
+   return tCommit
+end oxtComponentsCommit
+
 -- The address of the file pFile of the release of version pVersion
 function oxtComponentsReleaseUrl pVersion, pFile
    return kReleases & pVersion & "/" & pFile
 end oxtComponentsReleaseUrl
+
+-- The address of the file pFile of the nightly tagged pTag, or empty when
+-- pTag is not a nightly's tag (tools/ci/nightly.py: "nightly-" and the
+-- cutoff's date and time, UTC)
+function oxtComponentsNightlyUrl pTag, pFile
+   if not matchText(pTag, "^nightly-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}$") then
+      return empty
+   end if
+   return kNightlyFiles & pTag & "/" & pFile
+end oxtComponentsNightlyUrl
+
+-- The tag of the nightly built from the commit pCommit, or empty: of the
+-- releases pReleases (as oxtBeyondParseReleaseList gives them: "tag",
+-- "notes", "draft"), the one that is not a draft, whose tag is a
+-- nightly's and whose notes name pCommit as a commit its packages were
+-- built from (the line tools/ci/nightly.py built writes: a platform's
+-- build can be of an earlier commit than the night's, when only files it
+-- leaves out changed since) or as the nightly's own (mark)
+function oxtComponentsNightlyTag pReleases, pCommit
+   local tKey, tTag
+   if not matchText(pCommit, "^[0-9a-f]{40}$") then
+      return empty
+   end if
+   repeat for each key tKey in pReleases
+      put pReleases[tKey]["tag"] into tTag
+      if pReleases[tKey]["draft"] is true or oxtComponentsNightlyUrl(tTag, "x") is empty then
+         next repeat
+      end if
+      if pReleases[tKey]["notes"] contains ("<!-- nightly: built from " & pCommit & " -->") \
+            or pReleases[tKey]["notes"] contains ("<!-- nightly: commit=" & pCommit & " cutoff=") then
+         return tTag
+      end if
+   end repeat
+   return empty
+end oxtComponentsNightlyTag
 
 -- The name of the index of version pVersion
 function oxtComponentsIndexName pVersion
@@ -1597,6 +1671,9 @@ end oxtComponentsSite
 -- oxtComponentsSetSite gave
 private function cpFetchFile pVersion, pFile, pMaxBytes, pTarget
    local tOut, tPath
+   if sSite is empty and sNightly[pVersion] is not empty then
+      return oxtComponentsFetch(oxtComponentsNightlyUrl(sNightly[pVersion], pFile), pMaxBytes, pTarget)
+   end if
    if sSite is empty then
       return oxtComponentsFetch(oxtComponentsReleaseUrl(pVersion, pFile), pMaxBytes, pTarget)
    end if
@@ -1624,7 +1701,18 @@ function oxtComponentsLoadIndex pVersion
       put "This IDE's version could not be read." into tOut["problem"]
       return tOut
    end if
+   -- (each load asks again which nightly is this IDE's: the one found
+   -- before may have been replaced since)
+   put empty into sNightly[pVersion]
    put cpFetchFile(pVersion, oxtComponentsIndexName(pVersion), kMaxIndexBytes, empty) into tGot
+   if tGot["problem"] is "missing" and sSite is empty then
+      -- (no release of this version: a nightly build's are on its nightly)
+      put cpFindNightly(pVersion) into tOut["problem"]
+      if tOut["problem"] is not empty then
+         return tOut
+      end if
+      put cpFetchFile(pVersion, oxtComponentsIndexName(pVersion), kMaxIndexBytes, empty) into tGot
+   end if
    if tGot["problem"] is "missing" then
       put "This version's release has no components to add. It may not be published yet, or it is a version made by hand." into tOut["problem"]
       return tOut
@@ -1635,6 +1723,39 @@ function oxtComponentsLoadIndex pVersion
    end if
    return oxtComponentsParseIndex(textDecode(tGot["data"], "utf-8"), pVersion)
 end oxtComponentsLoadIndex
+
+-- The nightly of this IDE, for version pVersion, which has no release:
+-- sets sNightly[pVersion] to its tag and returns empty, or returns a
+-- sentence that says why there is none. The site's list of releases
+-- says which nightly was built from this IDE's commit (its notes name
+-- it); the newest nightly of another commit is another build, whose
+-- runtimes need not match this IDE's engine, so it is never taken
+private function cpFindNightly pVersion
+   local tCommit, tGot, tList, tError, tTag
+   put empty into sNightly[pVersion]
+   put oxtComponentsCommit() into tCommit
+   if tCommit is empty then
+      return "This version's release has no components to add. It may not be published yet, or it is a version made by hand."
+   end if
+   put oxtComponentsFetch(kReleaseList, kMaxListBytes, empty) into tGot
+   if tGot["problem"] is "missing" then
+      return "This version's release has no components to add. It may not be published yet, or it is a version made by hand."
+   end if
+   if tGot["problem"] is not empty then
+      return tGot["problem"]
+   end if
+   try
+      put oxtBeyondParseReleaseList(textDecode(tGot["data"], "utf-8")) into tList
+   catch tError
+      put empty into tList
+   end try
+   put oxtComponentsNightlyTag(tList, tCommit) into tTag
+   if tTag is empty then
+      return "This version is not released yet, and the nightly this IDE came from is no longer on the site: each nightly replaces the one before, and components come only from an IDE's own release or nightly. Download the newest nightly (" & kNightlyPage & ") to add them, or a full download, which has them all."
+   end if
+   put tTag into sNightly[pVersion]
+   return empty
+end cpFindNightly
 
 -- Downloads the component pEntry of version pVersion, checks it against
 -- pEntry and installs it (and only then). pTarget gets

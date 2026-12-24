@@ -223,10 +223,61 @@ class TheLibrary(unittest.TestCase):
         self.assertIn('OXT-Beyond-components', read('tools', 'ci', 'release_assets.py'))
 
     def test_no_address_from_the_list(self):
-        # the only address fetched is made from kReleases
+        # the only addresses fetched are made from kReleases, from
+        # kNightlyFiles and a tag of a nightly's shape, and the site's list
+        # of releases (kReleaseList), which says which nightly is this
+        # IDE's
         self.assertIn('return kReleases & pVersion & "/" & pFile', handler(self.text, 'oxtComponentsReleaseUrl'))
+        self.assertIn('return kNightlyFiles & pTag & "/" & pFile', handler(self.text, 'oxtComponentsNightlyUrl'))
         fetches = re.findall(r'oxtComponentsFetch\(([^,]+),', self.text)
-        self.assertEqual(fetches, ['oxtComponentsReleaseUrl(pVersion'])
+        self.assertEqual(sorted(fetches), sorted(['oxtComponentsNightlyUrl(sNightly[pVersion]',
+                                                  'oxtComponentsReleaseUrl(pVersion', 'kReleaseList']))
+
+    def test_a_nightly_s_own_components(self):
+        # Before its version is released, a nightly build takes the
+        # components of its own nightly (bwmilby, openxtalk.org t=2420):
+        # nightly.yml packs them, and the nightly's notes name its commit,
+        # which the IDE carries as .commit (package.py build_commit)
+        sys.path.insert(0, os.path.join(REPO, 'tools', 'ci'))
+        import datetime
+        import nightly
+        self.assertEqual(constant(self.text, 'kNightlyFiles'),
+                         'https://github.com/SethMorrowSoftware/beyond-experimental/releases/download/')
+        self.assertEqual(constant(self.text, 'kReleases'), constant(self.text, 'kNightlyFiles') + 'v')
+        self.assertTrue(constant(self.text, 'kReleaseList').startswith(
+            'https://api.github.com/repos/SethMorrowSoftware/beyond-experimental/releases?'))
+        self.assertEqual(constant(self.text, 'kNightlyPage'),
+                         nightly.NIGHTLY_PAGE % ('https://github.com', 'SethMorrowSoftware/beyond-experimental'))
+        # a nightly's tag, as nightly.py makes it, is the shape the IDE takes
+        url = handler(self.text, 'oxtComponentsNightlyUrl')
+        shape = re.search(r'matchText\(pTag, "([^"]+)"\)', url).group(1)
+        moment = datetime.datetime(2026, 12, 24, 13, 47)
+        self.assertRegex(nightly.DRAFT_PREFIX + moment.strftime('%Y-%m-%d-%H%M'), shape)
+        self.assertNotRegex('v0.2.9', shape)
+        self.assertNotRegex('nightly-2026-12-24-1347/../v0.2.9', shape)
+        # the notes name the commits as the IDE looks for them: the one
+        # each platform's packages were built from (which can be earlier
+        # than the night's), and the night's own
+        tag = handler(self.text, 'oxtComponentsNightlyTag')
+        self.assertIn('contains ("<!-- nightly: built from " & pCommit & " -->")', tag)
+        self.assertIn('contains ("<!-- nightly: commit=" & pCommit & " cutoff=")', tag)
+        commit = '0123456789abcdef0123456789abcdef01234567'
+        self.assertEqual('<!-- nightly: built from %s -->' % commit, nightly.built(commit))
+        self.assertIn('<!-- nightly: commit=%s cutoff=' % commit, nightly.mark(commit, '2026-12-24T13:47Z'))
+        notes = nightly.notes('f' * 40, '2026-12-24T13:47Z', '0.2.9', {'windows': '1', 'macos': '2', 'linux': '3'},
+                              'https://github.com', 'o/r', builds={'windows': commit, 'macos': 'f' * 40,
+                                                                    'linux': commit})
+        self.assertIn(nightly.built(commit), notes)
+        self.assertIn(nightly.built('f' * 40), notes)
+        # only when the version has no release, and only for this IDE's
+        # commit: never another night's packs
+        load = handler(self.text, 'oxtComponentsLoadIndex')
+        self.assertIn('if tGot["problem"] is "missing" and sSite is empty then', load)
+        self.assertLess(load.index('put empty into sNightly[pVersion]'), load.index('put cpFetchFile('))
+        find = handler(self.text, 'cpFindNightly')
+        self.assertIn('put oxtComponentsCommit() into tCommit', find)
+        self.assertIn('put oxtComponentsNightlyTag(tList, tCommit) into tTag', find)
+        self.assertIn('Download the newest nightly', find)
 
     def test_what_a_component_is_and_its_links(self):
         # read as the release tools write them: the same pattern for a

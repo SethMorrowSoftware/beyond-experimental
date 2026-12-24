@@ -94,7 +94,10 @@ SHA256SUMS and against what a release holds of them
 and a release does not (NIGHTLY_ONLY), and puts them in one folder with
 one SHA256SUMS, as release_assets.py does for a release (without the web
 IDE, the web bundle and the plugin packages, which the release workflow
-builds itself).
+builds itself). The components a Core download leaves out are in it too
+(BUILT_HERE): the publish job packs them from the Windows and Linux
+packages, as a release does, so that a nightly's Tools > Components...
+has its own nightly's to add.
 
 notes writes the release's notes: what the nightly is, the commit and
 cutoff, the runs it took, the changes since the last release (GitHub's
@@ -151,6 +154,16 @@ MARK = re.compile(r'<!-- nightly: commit=([0-9a-f]{40}) cutoff=(\S+) -->')
 NIGHTLY_ONLY = (
     ('OXT-Beyond-Remote-Kit', 'remote-kit', ('-remote-kit.zip',)),
 )
+# What the publish job makes of the builds' packages, as release.yml
+# does, and a nightly carries as a release does: the components a Core
+# download leaves out (tools/oxt/components.py packs --commit), which a
+# nightly's IDE takes from its own nightly, found by the commits its notes
+# name: the night's (mark), and the one each platform's packages were
+# built from (built), which can be earlier (find_build)
+# (oxtComponentsNightlyTag in ide/Toolset/libraries/
+# oxtcomponents.livecodescript). Without them a Core nightly could add
+# nothing (bwmilby, openxtalk.org t=2420; seth's choice, 2026-12-24).
+BUILT_HERE = ('OXT-Beyond-components',)
 # (platform, its build workflow, the artifacts of its packages)
 PLATFORMS = (
     ('windows', 'build-windows.yml', ('OXT-Beyond-win-x86_64',)),
@@ -537,13 +550,16 @@ def left_out(api, repo, run_id):
 RETRIES = 1
 
 
-def find_build(api, repo, wf, artifacts, commit, ignore, retry=None):
+def find_build(api, repo, wf, artifacts, commit, ignore, retry=None, found=None):
     """(state, run id, why) of the platform's build of the commit: 'ready'
     (a run to take), 'waiting' (one has not finished, or retry ran the
     newest failed one again), 'failed' or 'none'. retry(run id) runs a
     failed run's failed jobs again and says whether GitHub took it; it is
     asked only of the newest failed run, and only while that run has been
-    run fewer than RETRIES + 1 times."""
+    run fewer than RETRIES + 1 times. found, a dict, is given the commit
+    the run taken was built from ('commit'): the night's commit, or an
+    earlier one when only files this build leaves out changed since, which
+    its packages name as their .commit (tools/oxt/package.py)."""
     answer = api('repos/%s/actions/workflows/%s/runs?branch=%s&per_page=%d' % (repo, wf, BRANCH, RUNS))
     if not isinstance(answer, dict) or not isinstance(answer.get('workflow_runs'), list):
         return 'none', None, 'the runs of %s could not be read' % wf
@@ -586,6 +602,8 @@ def find_build(api, repo, wf, artifacts, commit, ignore, retry=None):
             skipped.append('run %s %s' % (run['id'], 'left something out of its packages' if out
                                           else 'could not be checked for packages left out'))
             continue
+        if found is not None:
+            found['commit'] = sha
         return 'ready', run['id'], 'run %s, of %s' % (run['id'], sha[:10])
     if busy:
         return 'waiting', busy, 'run %s has not finished' % busy
@@ -628,11 +646,13 @@ def plan(args, api=android_runs.gh_api, write=gh_write):
         def retry(run_id):
             return write('POST', 'repos/%s/actions/runs/%s/rerun-failed-jobs' % (args.repo, run_id)) is not None
     for platform, wf, artifacts in PLATFORMS:
-        state, run_id, said = find_build(api, args.repo, wf, artifacts, commit, ignores[wf], retry)
+        got = {}
+        state, run_id, said = find_build(api, args.repo, wf, artifacts, commit, ignores[wf], retry, got)
         if retry is not None and 'run again' in said:
             log('::notice::the %s build of the nightly\'s commit: %s' % (TITLES[platform], said))
         why.append('%s: %s' % (TITLES[platform], said))
         outputs['%s-run' % platform] = str(run_id or '')
+        outputs['%s-commit' % platform] = got.get('commit', '') if state == 'ready' else ''
         ready = ready and state == 'ready'
         if state == 'failed':
             failed = True
@@ -654,11 +674,12 @@ def plan(args, api=android_runs.gh_api, write=gh_write):
 
 def expected(version):
     """[(artifact, platform, [file names])] of a nightly: what a release
-    takes of the builds' artifacts (release_assets.expected), and
+    takes of the builds' artifacts (release_assets.expected), the
+    components the publish job packs from them (BUILT_HERE), and
     NIGHTLY_ONLY."""
     root = release_assets.package_root(version)
     return ([(artifact, platform, names) for artifact, platform, names in release_assets.expected(version)
-             if artifact in ARTIFACTS]
+             if artifact in ARTIFACTS or artifact in BUILT_HERE]
             + [(artifact, what, [root + suffix for suffix in suffixes])
                for artifact, what, suffixes in NIGHTLY_ONLY])
 
@@ -694,10 +715,24 @@ def assemble(version, artifacts_dir, out, log=log):
     return problems
 
 
-def notes(commit, when, version, runs, server, repo, generated='', sums=''):
-    """The nightly's notes (Markdown); runs: {platform: run id}."""
+def built(commit):
+    """The line of a nightly's notes that names a commit its packages were
+    built from: an IDE whose .commit is that commit finds its nightly by
+    it (oxtComponentsNightlyTag in ide/Toolset/libraries/
+    oxtcomponents.livecodescript)."""
+    return '<!-- nightly: built from %s -->' % commit
+
+
+def notes(commit, when, version, runs, server, repo, generated='', sums='', builds=None):
+    """The nightly's notes (Markdown); runs: {platform: run id}; builds:
+    {platform: the commit its run was built from}, which may be earlier
+    than the night's commit (find_build), each named in a line of its own
+    (built) for the IDEs of the nightly to find it by."""
     url = '%s/%s' % (server, repo)
-    out = [mark(commit, when), '',
+    out = [mark(commit, when)]
+    for sha in sorted(set((builds or {}).values())):
+        out.append(built(sha))
+    out += ['',
            '**A nightly build of OXT-Beyond, not a release.** It is main as it stood at the night\'s '
            'cutoff, %s UTC: everything merged by then, up to commit [%s](%s/commit/%s).'
            % (when.replace('T', ' ').rstrip('Z'), commit[:10], url, commit),
@@ -706,6 +741,11 @@ def notes(commit, when, version, runs, server, repo, generated='', sums=''):
            'the ones a release would take. '
            + ', '.join('%s: [run %s](%s/actions/runs/%s)' % (TITLES[p], runs[p], url, runs[p])
                        for p, _, _ in PLATFORMS) + '.',
+           '',
+           'The components a Core download leaves out (the standalone runtimes for other platforms and '
+           'the xTalk Suite extensions) are packed from those packages, as a release packs them. In a '
+           'nightly, Tools > Components... installs them from the nightly it came from; once the next '
+           'nightly replaces this one, download that one to add components.',
            '',
            'The file names and the IDE carry the version in ide/.version at that commit, %s. A nightly '
            'is for trying fixes before they are released; it has had less testing than a release, and '
@@ -774,6 +814,8 @@ def main(argv=None, api=android_runs.gh_api, write=gh_write):
     n.add_argument('--cutoff', required=True)
     n.add_argument('--version', required=True)
     n.add_argument('--runs', required=True, help='windows=ID,macos=ID,linux=ID')
+    n.add_argument('--builds', required=True,
+                   help='windows=COMMIT,macos=COMMIT,linux=COMMIT: the commits the runs were built from')
     n.add_argument('--repo', default=repo_default)
     n.add_argument('--server', default=os.environ.get('GITHUB_SERVER_URL', 'https://github.com'))
     n.add_argument('--generated', help='a file with GitHub\'s generated list of changes')
@@ -824,6 +866,10 @@ def main(argv=None, api=android_runs.gh_api, write=gh_write):
     runs = dict(item.split('=', 1) for item in args.runs.split(',') if '=' in item)
     if set(runs) != set(p for p, _, _ in PLATFORMS):
         ap.error('--runs names windows, macos and linux')
+    builds = dict(item.split('=', 1) for item in args.builds.split(',') if '=' in item)
+    if set(builds) != set(p for p, _, _ in PLATFORMS) or \
+            not all(re.match(r'^[0-9a-f]{40}$', sha) for sha in builds.values()):
+        ap.error('--builds names the commit of windows, macos and linux, each 40 hex digits')
 
     def text(path):
         if not path:
@@ -831,7 +877,7 @@ def main(argv=None, api=android_runs.gh_api, write=gh_write):
         with open(path, encoding='utf-8') as f:
             return f.read()
     body = notes(args.commit, args.cutoff, args.version, runs, args.server, args.repo,
-                 text(args.generated), text(args.sums))
+                 text(args.generated), text(args.sums), builds)
     with open(args.out, 'w', encoding='utf-8', newline='\n') as f:
         f.write(body)
     return 0

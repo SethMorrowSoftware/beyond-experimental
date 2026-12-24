@@ -464,7 +464,11 @@ What Core leaves out is added in the IDE, with **Tools > Components...**:
 the window lists the runtimes and the extensions, says which ones this
 install has, and installs one from this version's release after checking
 it against the size and SHA-256 that the release's list of components
-gives. A runtime goes into the runtimes folder of your own Runtime folder
+gives. A nightly build whose version's release has no components (the
+release is not out yet, or came before Core) installs them from the
+nightly it came from instead, which carries its own; once the nightlies
+no longer have that one, download a newer nightly to add components. A
+runtime goes into the runtimes folder of your own Runtime folder
 for this version, where the standalone builders find it; an extension is
 installed as the Extension Manager installs any package. Install from
 File... installs a component downloaded before. Each one this install
