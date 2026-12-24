@@ -630,6 +630,10 @@ class TheFiles(unittest.TestCase):
         self.assertIn('OXT-Beyond-0.2.9-win-x86_64-setup.exe', names)
         self.assertIn('OXT-Beyond-0.2.9-mac-universal.dmg', names)
         self.assertIn('OXT-Beyond-0.2.9-linux-arm64.AppImage', names)
+        # the components a Core download leaves out, packed in the publish
+        # job as a release's are, so that a Core nightly can add them
+        self.assertIn('OXT-Beyond-0.2.9-components.txt', names)
+        self.assertIn('OXT-Beyond-0.2.9-runtime-windows-x86-64.zip', names)
         # not the files the release workflow builds itself
         self.assertFalse([n for n in names if n.endswith(('web-ide.zip', 'web-bundle.zip', '.lce'))])
         with open(os.path.join(out, 'SHA256SUMS')) as f:
@@ -671,6 +675,11 @@ class TheFiles(unittest.TestCase):
         self.assertTrue(any('does not match' in p for p in problems))
         self.assertFalse(os.path.exists(out))
 
+    def test_missing_components_are_refused(self):
+        shutil.rmtree(os.path.join(self.artifacts, 'OXT-Beyond-components'))
+        problems = nightly.assemble('0.2.9', self.artifacts, os.path.join(self.dir, 'out'), log=lambda *a: None)
+        self.assertTrue(any('OXT-Beyond-components' in p and 'not downloaded' in p for p in problems), problems)
+
     def test_a_missing_artifact_is_refused(self):
         shutil.rmtree(os.path.join(self.artifacts, 'OXT-Beyond-linux-arm64'))
         problems = nightly.assemble('0.2.9', self.artifacts, os.path.join(self.dir, 'out'), log=lambda *a: None)
@@ -686,6 +695,8 @@ class TheFiles(unittest.TestCase):
         self.assertIn('https://github.com/o/r/commit/%s' % HEAD, text)
         self.assertIn('[run 2](https://github.com/o/r/actions/runs/2)', text)
         self.assertIn('## Changes since the last release', text)
+        # where a Core nightly's components come from
+        self.assertIn('Tools > Components... installs them from the nightly it came from', text)
         self.assertIn('OXT-Beyond-0.2.9-mac-universal.dmg', text)
         # what the kit's zip is, and that a release does not carry it
         self.assertIn('`OXT-Beyond-0.2.9-remote-kit.zip` is Beyond Remote\'s kit, experimental', text)

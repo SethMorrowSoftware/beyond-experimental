@@ -280,7 +280,10 @@ The folder is put together from:
   1.15 shipped nearly all of them, so the result does not depend on
   `core.autocrlf`. `.buildnumber` is replaced by the build number:
   `--build-number`, else `OXT_BUILD_NUMBER`, else the UTC time as
-  `YYYYMMDDHHMM`; `ide/.buildnumber` is a placeholder.
+  `YYYYMMDDHHMM`; `ide/.buildnumber` is a placeholder. `.commit` beside it is
+  the commit the package is built from (`OXT_BUILD_COMMIT`, else the
+  checkout's `HEAD`; left out when neither is known), by which a nightly's
+  Tools > Components... finds the nightly it came from.
 * **Build outputs**, placed as `Installer/package.txt` places them for Windows
   x86-64 Community with `TargetFolder`, `SupportFolder` and `ToolsFolder` all
   the install root:

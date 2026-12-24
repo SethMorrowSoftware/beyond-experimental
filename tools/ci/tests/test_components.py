@@ -46,6 +46,8 @@ import xtalk_extensions  # noqa: E402
 
 VERSION = '1.2.3-experimental.4'
 ROOT = 'OXT-Beyond-' + VERSION
+# the commit a package says it was built from (package.py build_commit)
+COMMIT = '0123456789abcdef0123456789abcdef01234567'
 
 LCB_MANIFEST = b'''<package version="0.0">
   <name>org.example.library.alpha</name>
@@ -486,6 +488,9 @@ class Packs(unittest.TestCase):
                  'Runtime/Emscripten/js/standalone-community-9.js': (b'web', 0o644)}
         linux.update(exts)
         arm = {'Runtime/Linux/arm64/Standalone': (b'arm-engine', 0o755)}
+        for files in (win, linux, arm):
+            files['.commit'] = ((COMMIT + '\n').encode('ascii'), 0o644)
+        self.arm = arm
         for plat in components.SOURCES:
             os.makedirs(os.path.join(self.artifacts, 'OXT-Beyond-' + plat))
         zip_package(os.path.join(self.artifacts, 'OXT-Beyond-win-x86_64', ROOT + '-win-x86_64-portable.zip'), win)
@@ -591,6 +596,29 @@ class Packs(unittest.TestCase):
         os.remove(os.path.join(self.artifacts, 'OXT-Beyond-linux-arm64', ROOT + '-linux-arm64.tar.xz'))
         with self.assertRaises(components.ComponentError):
             components.write_packs(VERSION, self.artifacts, os.path.join(self.tmp, 'x'), groups(), log=lambda *a: None)
+
+    def test_a_nightly_s_packs_are_of_its_commit(self):
+        # --commit: every package was built from the night's commit, as
+        # the nightly's IDE finds its nightly by that commit
+        again = os.path.join(self.tmp, 'again')
+        rows = components.write_packs(VERSION, self.artifacts, again, groups(), log=lambda *a: None, commit=COMMIT)
+        self.assertEqual(rows, self.rows)
+
+    def test_a_package_of_another_commit_is_refused(self):
+        with self.assertRaises(components.ComponentError) as e:
+            components.write_packs(VERSION, self.artifacts, os.path.join(self.tmp, 'x'), groups(),
+                                   log=lambda *a: None, commit='f' * 40)
+        self.assertIn('was built from %s, not the commit %s' % (COMMIT, 'f' * 40), str(e.exception))
+
+    def test_a_package_that_does_not_say_its_commit_is_refused(self):
+        del self.arm['.commit']
+        tar_package(os.path.join(self.artifacts, 'OXT-Beyond-linux-arm64', ROOT + '-linux-arm64.tar.xz'), self.arm)
+        with self.assertRaises(components.ComponentError) as e:
+            components.write_packs(VERSION, self.artifacts, os.path.join(self.tmp, 'x'), groups(),
+                                   log=lambda *a: None, commit=COMMIT)
+        self.assertIn('no known commit', str(e.exception))
+        # (a release's packs ask for none)
+        components.write_packs(VERSION, self.artifacts, os.path.join(self.tmp, 'y'), groups(), log=lambda *a: None)
 
     def test_a_link_in_a_runtime_is_refused(self):
         path = os.path.join(self.artifacts, 'OXT-Beyond-linux-arm64', ROOT + '-linux-arm64.tar.xz')
@@ -808,6 +836,25 @@ class TheReleaseFiles(unittest.TestCase):
                         wf.index('      - name: Build the component packs'))
         self.assertLess(wf.index('      - name: Build the component packs'),
                         wf.index('      - name: Check and assemble the release files'))
+
+    def test_the_nightly_builds_the_packs_of_its_commit_before_it_publishes(self):
+        # a Core nightly has its own components to add (bwmilby,
+        # openxtalk.org t=2420): packed as a release's are, from packages
+        # of the night's commit
+        wf = _read('.github', 'workflows', 'nightly.yml')
+        packs = _step(wf, 'Build the component packs')
+        self.assertIn('python3 tools/oxt/components.py packs --version "$VERSION" --commit "$COMMIT"', packs)
+        self.assertIn('--artifacts "$RUNNER_TEMP/artifacts" --out "$RUNNER_TEMP/artifacts/OXT-Beyond-components"',
+                      packs)
+        self.assertIn('COMMIT: ${{ steps.plan.outputs.commit }}', packs)
+        self.assertIn('sha256sum -c -', packs)
+        self.assertLess(wf.index('      - name: Download the Linux arm64 packages'),
+                        wf.index('      - name: Build the component packs'))
+        self.assertLess(wf.index('      - name: Build the component packs'),
+                        wf.index('      - name: Check the packages and publish them as the nightly'))
+        sys.path.insert(0, os.path.join(REPO, 'tools', 'ci'))
+        import nightly
+        self.assertIn('OXT-Beyond-components', nightly.BUILT_HERE)
 
 
 class TheBuilds(unittest.TestCase):
