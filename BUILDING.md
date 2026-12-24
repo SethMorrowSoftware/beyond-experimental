@@ -3582,6 +3582,9 @@ CI checks passed (the same commits, never a forced push), and every
 published release and nightly with its tag, notes and files. It switches off
 the public repository's workflows, all but the web pages', so nothing is
 built twice.
+Workflows that need a released build download it from the public
+repository, which has every release; the development repository has only
+those made since it began.
 
 A commit made in the public repository directly stops the publishing, with
 an error that names it, until it is merged into the development

@@ -285,6 +285,27 @@ class TheWorkflow(unittest.TestCase):
         for path in pp.KEEP + ('.github/workflows/' + pp.CHECKS,):
             self.assertTrue(os.path.isfile(os.path.join(REPO, path)), path)
 
+    def test_a_release_is_downloaded_from_the_public_repository(self):
+        # The development repository has only the releases made since it
+        # began; the public one has them all. (These work on a release of
+        # their own repository, or run in the public one.)
+        own = ('pages.yml', 'release.yml', 'runtimes.yml', 'web-prerelease.yml', 'nightly.yml', 'publish-public.yml')
+        folder, found = os.path.join(REPO, '.github', 'workflows'), 0
+        for name in sorted(os.listdir(folder)):
+            if name in own:
+                continue
+            with open(os.path.join(folder, name), encoding='utf-8') as f:
+                text = f.read()
+            self.assertNotIn('GITHUB_REPOSITORY/releases', text, name)
+            for job in yaml.safe_load(text)['jobs'].values():
+                for step in job.get('steps', ()):
+                    script = step.get('run', '')
+                    if ('gh release list --repo "$REPO"' in script or 'gh release download' in script
+                            and '--repo "$REPO"' in script or 'fetch_newest_release.py' in script):
+                        found += 1
+                        self.assertEqual(step['env']['REPO'], pp.PUBLIC, '%s: %s' % (name, step['name']))
+        self.assertGreater(found, 15)
+
 
 if __name__ == '__main__':
     unittest.main()

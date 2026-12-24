@@ -840,7 +840,7 @@ jobs:
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
         # (the job's Ubuntu 20.04 container has no GitHub CLI: the release
         # is found and fetched with Python's standard library)
         run: |
@@ -1394,7 +1394,7 @@ jobs:
         timeout-minutes: 15
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
         run: |
           mkdir -p "$RUNNER_TEMP/release"
           for tag in $(gh release list --repo "$REPO" --exclude-drafts --limit 30 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]'); do

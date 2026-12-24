@@ -524,7 +524,7 @@ jobs:
       - name: Download the release's Linux package
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           TAG: ${{ inputs.tag }}
         run: |
           if [ -z "$TAG" ]; then
@@ -639,7 +639,7 @@ jobs:
       - name: Download the release's Linux package
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           TAG: ${{ inputs.tag }}
         run: |
           if [ -z "$TAG" ]; then
@@ -829,7 +829,7 @@ jobs:
       - name: Download the release's Linux package and web IDE
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           TAG: ${{ inputs.tag }}
         run: |
           if [ -z "$TAG" ]; then
@@ -923,7 +923,7 @@ jobs:
       - name: Download the release's Linux package
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           TAG: ${{ inputs.tag }}
         run: |
           if [ -z "$TAG" ]; then
@@ -1014,7 +1014,7 @@ jobs:
       - name: Download the release's Linux package
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           TAG: ${{ inputs.tag }}
         run: |
           if [ -z "$TAG" ]; then
@@ -1133,7 +1133,7 @@ jobs:
         if: ${{ !inputs.release }}
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           TAG: ${{ inputs.tag }}
         run: |
           if [ -z "$TAG" ]; then
