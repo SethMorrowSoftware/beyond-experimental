@@ -41,6 +41,10 @@ They were written with
 where <thirdparty> was the thirdparty/ folder of main before the update
 (git archive): iODBC's answers, with revDB's driver as it is now.
 
+The same program is made once more without iODBC and with wide characters
+of two bytes, as on Windows: what is in the database must come whole there
+too.
+
 The compiled tests run on Linux and on the Mac, where the names of the ini
 files and iODBC's code that looks for them are the Mac's own; the answers
 are compared on Linux.
@@ -83,7 +87,8 @@ DRIVERS = {
 # What each makes go wrong ($ODBC_DRIVER_ERROR: enum Failure)
 FAILURES = ['nothing', 'connect fails', 'connect fails at length', 'connect warns',
             'prepare fails', 'prepare fails at length', 'execute fails', 'execute warns',
-            'cursor type changes', 'ODBC 2 environment', 'NULL in a wide column', 'long values']
+            'cursor type changes', 'ODBC 2 environment', 'NULL in a wide column', 'long values',
+            'long values of no length', 'whole characters', 'numbers and times', 'columns of no size']
 CURSORS = ['forward only', 'static', 'emulated static']
 
 
@@ -192,6 +197,12 @@ def revdb_sources():
             if s.endswith('.cpp')]
 
 
+# The functions with text that revDB calls by the names that a driver manager
+# has for them, and a driver has not
+ANSI_FUNCTIONS = ('SQLConnect', 'SQLDescribeCol', 'SQLDriverConnect', 'SQLError', 'SQLGetDiagRec',
+                  'SQLGetInfo', 'SQLPrepare', 'SQLTables')
+
+
 def platform_flags():
     if ON_A_MAC:
         return ['-D_MACOSX', '-DTARGET_PLATFORM_MACOS_X', '-DTARGET_PLATFORM_POSIX']
@@ -219,11 +230,20 @@ class Build:
         support = 'osxsupport.cpp' if ON_A_MAC else 'unxsupport.cpp'
         includes = [include] + ['-I' + os.path.join(REPO, *folder) for folder in (
             ('revdb', 'src'), ('libexternal', 'include'), ('libfoundation', 'include'))]
-        subprocess.run([libraries.cxx_compiler(), '-O1', '-g', '-w', '-std=c++11'] + platform_flags()
-                       + list(flags) + includes + [os.path.join(FIXTURES, 'odbc_scripts.cpp')]
-                       + revdb_sources()
-                       + [os.path.join(REPO, 'libexternal', 'src', support), archive]
-                       + libs + ['-lpthread', '-o', self.program], check=True)
+        scripts = ([libraries.cxx_compiler(), '-O1', '-g', '-w', '-std=c++11'] + platform_flags()
+                   + list(flags) + includes + [os.path.join(FIXTURES, 'odbc_scripts.cpp')]
+                   + revdb_sources() + [os.path.join(REPO, 'libexternal', 'src', support)])
+        subprocess.run(scripts + [archive] + libs + ['-lpthread', '-o', self.program], check=True)
+        # As on Windows: wide characters of two bytes, and nothing between
+        # revDB and the driver that changes what they say to each other (one
+        # with ODBC 3's functions and ODBC 2's)
+        driver = self.path('driver.o')
+        short = ['-fshort-wchar'] + platform_flags()
+        subprocess.run([libraries.compiler(), '-O1', '-w', '-c', '-DBOTH'] + short + list(flags)
+                       + [include, os.path.join(FIXTURES, 'odbc_driver.c'), '-o', driver], check=True)
+        self.short_program = os.path.join(work, 'odbc_scripts_short')
+        subprocess.run(scripts + short + ['-D%sA=%s' % (name, name) for name in ANSI_FUNCTIONS]
+                       + [driver] + libs + ['-lpthread', '-o', self.short_program], check=True)
         shared = ['-dynamiclib'] if ON_A_MAC else ['-shared', '-Wl,-Bsymbolic']
         for name in sorted(DRIVERS):
             subprocess.run([libraries.compiler(), '-O1', '-w', '-fPIC'] + shared + platform_flags()
@@ -249,7 +269,7 @@ class Build:
         with open(self.path(name), 'w', encoding='utf-8', newline='\n') as f:
             f.write(text.replace('<work>', self.work))
 
-    def run(self, connection, cursor='forward only', query=False, failure=0, environment=()):
+    def run(self, connection, cursor='forward only', query=False, failure=0, environment=(), program=None):
         """What odbc_scripts prints, and the calls the driver got."""
         env = {key: value for key, value in os.environ.items()
                if not key.startswith(('ODBC', 'FILEDSN', 'LC_', 'LANG'))}
@@ -268,7 +288,7 @@ class Build:
             else:
                 env[key] = value
         result = subprocess.run(
-            [self.program, connection.replace('<work>', self.work), 'me', 'secret', cursor]
+            [program or self.program, connection.replace('<work>', self.work), 'me', 'secret', cursor]
             + (['query'] if query else []), env=env, cwd=self.work, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
         text = result.stdout.decode('ascii').replace(self.work, '<work>')
@@ -428,7 +448,7 @@ class Compiled(unittest.TestCase):
                 text, _ = self.build.run(driver, cursor, True)
                 self.assertTrue(text.startswith('open 1\n'), text)
                 self.assertIn('  2: row 1 column 2<e9>\n', text)
-                self.assertIn('  1: row 3 column \n', text)
+                self.assertIn('  1: row 3 column 1\n', text)
                 self.assertIn('move l %d\nrow ' % (driver != 'odbc2'), text)
                 self.assertTrue(text.endswith('closed\n'), text)
 
@@ -448,29 +468,76 @@ class Compiled(unittest.TestCase):
             self.assertIn('\n  2: row 2 column 2<e9>\n  3 (null): \n', text, driver)
             self.assertTrue(text.endswith('closed\n'), text)
 
-    def test_long_wide_text_is_whole(self):
-        # A wide column that is full (four bytes for each of its characters,
-        # where revDB had room for two), and one of more pieces than one,
-        # some of which end in the middle of a character of the UTF-16
-        # driver's: revDB gave garbage, and wrote past the end of its buffer
-        letters = [97 + i % 26 for i in range(90006)]
+    def programs(self):
+        """(name, how to run it, the wide characters it has)"""
         for driver in sorted(DRIVERS):
-            wanted = []
-            for count in (40, 90006):
-                units = letters[:count]
-                if 'WIDE' in DRIVERS[driver] or 'UTF16' in DRIVERS[driver]:
-                    for i in range(5, count - 1, 7):
-                        units[i] = 0x1f600
-                        if 'UTF16' in DRIVERS[driver]:
-                            units[i + 1] = None
-                wanted.append(''.join(chr(unit) for unit in units if unit is not None).encode('utf-16-le'))
-            with self.subTest(driver=driver):
-                text, _ = self.build.run(driver, query=True, failure=FAILURES.index('long values'))
-                row = text.split('\nrow 1, ')[1].split('\nmove ')[0]
-                for number, value in zip((3, 5), wanted):
-                    shown = '(%d bytes, %s) ' % (len(value), hash_of(value)) if len(value) > 80 else ''
-                    self.assertIn('\n  %d: %s%s' % (number, shown, shown_as(value[:20])), row)
+            defines = DRIVERS[driver]
+            kind = 'utf16' if 'UTF16' in defines else 'wide' if 'WIDE' in defines else 'narrow'
+            yield driver, {'connection': driver}, kind
+        yield 'as on Windows', {'connection': 'x', 'program': self.build.short_program}, 'utf16'
+
+    def values(self, failure, wanted, row=2, only=None):
+        """Checks what a script gets in a row: {column: value}."""
+        for name, how, kind in self.programs():
+            if only is not None and kind not in only:
+                continue
+            with self.subTest(driver=name, failure=failure, row=row):
+                text, _ = self.build.run(query=True, failure=FAILURES.index(failure), **how)
+                got = text.split('\nmove n 1\nrow %d, ' % (row - 1))[1] if row > 1 else text.split(' rows\n')[-1]
+                got = got.split('\nmove ')[0]
+                for number, value in wanted.items():
+                    value = value(kind) if callable(value) else value
+                    shown = ('(%d bytes, %s) %s' % (len(value), hash_of(value), shown_as(value[:20]))
+                             if len(value) > 80 else shown_as(value))
+                    self.assertIn('\n  %d: %s\n' % (number, shown), got + '\n')
                 self.assertTrue(text.endswith('closed\n'), text)
+
+    def test_long_values_are_whole(self):
+        # A wide column that is full (four bytes for each of its characters,
+        # where revDB had room for two), and values of more pieces than one,
+        # some of which end in the middle of a character of the UTF-16
+        # driver's. revDB lost the last character of a text in pieces, put a
+        # zero between pieces that were full, and with iODBC gave garbage for
+        # wide text, and wrote past the end of its buffer
+        letters = [97 + i % 26 for i in range(90006)]
+
+        def wide(count):
+            def value(kind):
+                units = letters[:count]
+                for i in range(5, count - 1, 7) if kind != 'narrow' else ():
+                    units[i] = 0x1f600
+                    if kind == 'utf16':
+                        units[i + 1] = None
+                return ''.join(chr(unit) for unit in units if unit is not None).encode('utf-16-le')
+            return value
+        wanted = {3: wide(40), 4: bytes(letters[:90005]), 5: wide(90006)}
+        self.values('long values', wanted)
+        # and the same when the driver does not say how long they are
+        self.values('long values of no length', wanted)
+        # three pieces of text, which the second row always has
+        self.values('nothing', {4: bytes(97 + i % 26 for i in range(150000))})
+
+    def test_pieces_of_whole_characters(self):
+        # A driver whose text has characters of more than one byte leaves
+        # room at the end of a piece rather than split one; a text with zeros
+        # of its own there keeps them
+        self.values('whole characters', {4: b'x' + b'\xc3\xa9' * 35000 + b'\xe4\xb8\x96' * 6666})
+        self.values('whole characters', {4: bytes(0 if 63995 <= i < 64003 else 97 + i % 26
+                                                  for i in range(90000))}, row=1)
+
+    def test_numbers_and_times_are_whole(self):
+        # A column's size does not count the sign of a number, and revDB asked
+        # for no fractions of a second. A driver need not give the rest of
+        # these after the first piece
+        for row in (1, 2):
+            self.values('numbers and times', {7: b'-12345.67', 8: b'2026-12-23 12:00:0%d.1234567' % row}, row=row)
+
+    def test_columns_of_no_size(self):
+        # SQL Server says that a varchar(max) column's size is 0; revDB then
+        # asks for one character first
+        self.values('columns of no size', {2: b'row 2 column 2\xe9', 4: bytes(97 + i % 26 for i in range(150000))})
+        self.values('columns of no size', {3: 'row 2 column 3\u00e9\u4e16\U0001f600'.encode('utf-16-le')},
+                    only=('wide', 'utf16'))
 
     def test_an_odbc_2_application_gets_odbc_3_functions(self):
         # revDB calls SQLAllocEnv, so it is an ODBC 2 application to iODBC;

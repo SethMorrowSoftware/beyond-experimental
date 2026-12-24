@@ -272,6 +272,35 @@ on TestTextBeyondASCII
          item 1 of tData is "caf" & numToCodepoint(0xE9) && "?" && "?" && "?"
 end TestTextBeyondASCII
 
+-- A text that is longer than revDB's buffer, or than its column, comes in
+-- pieces; the last one lost its last character, and there was a zero
+-- between those of a longer text
+on TestLongText
+   local tText, tId, tLength, tCursor
+   openAndFill empty
+   put 20 into tId
+   repeat for each item tLength in "30,63999,64000,64001,90000,150000,200000"
+      put empty into tText
+      repeat until the length of tText >= tLength
+         put "0123456789abcdefghijklmnopqrstuvwxyz" after tText
+      end repeat
+      put char 1 to tLength of tText into tText
+      revExecuteSQL sID, "INSERT INTO oxt VALUES (" & tId & ", 'x', 0, NULL, '" & tText & "', NULL)"
+      TestAssert "a text of" && tLength && "characters is stored", the result is 1
+      TestAssert "and comes back whole", \
+            revDataFromQuery(tab, return, sID, "SELECT note FROM oxt WHERE id =" && tId) is tText
+      add 1 to tId
+   end repeat
+
+   put "a name of more characters than the forty that its column has, whole" into tText
+   revExecuteSQL sID, "INSERT INTO oxt VALUES (30, '" & tText & "', 0, NULL, NULL, NULL)"
+   put revQueryDatabase(sID, "SELECT name FROM oxt WHERE id = 30") into tCursor
+   TestAssert "a text longer than its column comes back whole", \
+         revDatabaseColumnNamed(tCursor, "name") is tText
+   TestAssert "and the column's length is the same as before", revDatabaseColumnLengths(tCursor) is 42
+   revCloseCursor tCursor
+end TestLongText
+
 on TestTwoConnections
    local tOther, tData
    openAndFill empty

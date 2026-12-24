@@ -45,6 +45,10 @@ last - move to last row of resultset
 
 char DBCursor_ODBC::errmsg[512];
 
+// OXT-Beyond: the least room for a number, a time or anything else that is not
+//   text or binary data: more than the longest of them has as text
+static const SQLLEN k_value_size = 128;
+
 typedef unsigned short uint2;
 
 int UTF8ToUnicode(const char * lpSrcStr, int cchSrc, uint2 * lpDestStr, int cchDest);
@@ -439,14 +443,19 @@ Bool DBCursor_ODBC::getFieldsInformation()
 			ofield -> maxlength = ofield -> maxlength + 1;
 
 		// OXT-Beyond: room for the whole of a wide column's text, whose
-		//   characters have four bytes with iODBC (maxlength counts two)
+		//   characters have four bytes with iODBC (maxlength counts two), and
+		//   of a number's or a time's: maxlength counts no sign and no
+		//   fractions of a second, and a driver need not give these in pieces
 		ofield -> bufferSize = ofield -> maxlength;
-		if (sizeof(SQLWCHAR) > 2 && ofield -> fieldType == FT_WSTRING)
+		if (ofield -> fieldType == FT_WSTRING)
 		{
-			ofield -> bufferSize = (ofield -> bufferSize - 1) / 2 * sizeof(SQLWCHAR);
-			if (ofield -> bufferSize > RAWSIZE)
+			if (sizeof(SQLWCHAR) > 2)
+				ofield -> bufferSize = (ofield -> bufferSize - 1) / 2 * sizeof(SQLWCHAR);
+			if (sizeof(SQLWCHAR) > 2 && ofield -> bufferSize > RAWSIZE)
 				ofield -> bufferSize = RAWSIZE;
 		}
+		else if (ofield -> fieldType != FT_STRING && ofield -> fieldType != FT_BLOB && ofield -> bufferSize < k_value_size)
+			ofield -> bufferSize = k_value_size;
 
 		// OXT-Beyond: malloc, not new[]: getRowData grows the buffer with
 		//   realloc, and DBField's destructor frees it with free.
@@ -462,12 +471,51 @@ Bool DBCursor_ODBC::getFieldsInformation()
 }
 
 
-// OXT-Beyond: puts together a wide column's text that came in pieces, where a
-//   wide character has four bytes (iODBC). The first piece is in the field's
-//   data, p_left is how long all of the text was before it, in bytes, and
-//   p_retcode is what SQLGetData gave for it; each call gives the next piece.
-static void GetWideTextInPieces(SQLHSTMT p_statement, SQLUSMALLINT p_column, DBField_ODBC *p_field, SQLRETURN p_retcode, SQLLEN p_left)
+// OXT-Beyond: how much of a buffer of p_size bytes a driver has filled, when
+//   how much it says there is does not fit in it, or it does not say. p_unit is
+//   the size of the column's characters, p_end that of the zero character after
+//   a text (0 for binary data), and p_was_cut whether the driver has more.
+static size_t GetSizeOfFullPiece(const char *p_data, size_t p_size, size_t p_unit, size_t p_end, bool p_was_cut)
 {
+	size_t t_size;
+	t_size = (p_size - p_end) / p_unit * p_unit;
+	if (p_end == 0)
+		return t_size;
+
+	static const char k_zero[sizeof(SQLWCHAR)] = { 0 };
+
+	// iODBC fills less of the buffer when two of the driver's characters are
+	// one of these, of four bytes; the rest is as it was, zero
+	if (p_unit > 2)
+	{
+		while (t_size > 0 && memcmp(p_data + t_size - p_unit, k_zero, p_unit) == 0)
+			t_size -= p_unit;
+		return t_size;
+	}
+
+	// A driver may leave room at the end rather than give a part of a
+	// character of more than one unit (four at most). After the last piece
+	// there can be more room
+	size_t t_from;
+	t_from = 0;
+	if (p_was_cut && t_size > 3 * p_unit)
+		t_from = t_size - 3 * p_unit;
+	for (size_t i = t_from; i < t_size; i += p_unit)
+		if (memcmp(p_data + i, k_zero, p_unit) == 0)
+			return i;
+	return t_size;
+}
+
+// OXT-Beyond: puts together a value that came in pieces. The first piece is in
+//   the field's data, p_left is how long all of the value was before it, in
+//   bytes, and p_retcode is what SQLGetData gave for it; each call gives the
+//   next piece.
+static void GetDataInPieces(SQLHSTMT p_statement, SQLUSMALLINT p_column, SQLSMALLINT p_type, DBField_ODBC *p_field, SQLRETURN p_retcode, SQLLEN p_left)
+{
+	size_t t_unit, t_end;
+	t_unit = p_type == SQL_C_WCHAR ? sizeof(SQLWCHAR) : 1;
+	t_end = p_type == SQL_C_BINARY ? 0 : t_unit;
+
 	size_t t_size, t_length;
 	t_size = p_field -> bufferSize;
 	t_length = 0;
@@ -475,33 +523,40 @@ static void GetWideTextInPieces(SQLHSTMT p_statement, SQLUSMALLINT p_column, DBF
 	p_field -> data = (char *)realloc(p_field -> data, RAWSIZE + 2);
 	while (p_retcode == SQL_SUCCESS || p_retcode == SQL_SUCCESS_WITH_INFO)
 	{
-		// As much as fits, with the end (a zero character) that each piece
-		//   has after it
-		size_t t_piece;
-		t_piece = (t_size / sizeof(SQLWCHAR) - 1) * sizeof(SQLWCHAR);
-		if (p_left >= 0 && size_t(p_left) <= t_piece)
-			t_piece = p_left;
+		// (p_left is less than 0, SQL_NO_TOTAL, when the driver does not know)
+		size_t t_room, t_piece;
+		t_room = (t_size - t_end) / t_unit * t_unit;
+		bool t_is_full;
+		t_is_full = p_left < 0 || size_t(p_left) > t_room;
+		if (t_is_full)
+			t_piece = GetSizeOfFullPiece(p_field -> data, t_size, t_unit, t_end, p_retcode == SQL_SUCCESS_WITH_INFO);
 		else
-		{
-			// (p_left is less than 0, SQL_NO_TOTAL, when the driver does not
-			// know.) iODBC fills less of the buffer when two of the driver's
-			// characters are one of these; the rest is as it was, zero
-			while (t_piece > 0 && *(SQLWCHAR *)(p_field -> data + t_piece - sizeof(SQLWCHAR)) == 0)
-				t_piece -= sizeof(SQLWCHAR);
-		}
+			t_piece = p_left;
 
 		// A driver that has no more and does not say so (SQL_NO_DATA)
 		if (t_piece == 0 && t_length > 0)
 			break;
 
-		p_field -> extraData = (char *)realloc(p_field -> extraData, t_length + t_piece + 2);
-		memcpy(p_field -> extraData + t_length, p_field -> data, t_piece);
-		t_length += t_piece;
+		p_field -> extraData = (char *)realloc(p_field -> extraData, t_length + t_room + 2);
+		memcpy(p_field -> extraData + t_length, p_field -> data, t_is_full ? t_room : t_piece);
 
+		SQLLEN t_left;
+		t_left = p_left;
 		t_size = RAWSIZE;
-		memset(p_field -> data, 0, t_size);
+		if (t_unit > 2)
+			memset(p_field -> data, 0, t_size);
 		p_left = 0;
-		p_retcode = SQLGetData(p_statement, p_column, SQL_C_WCHAR, p_field -> data, t_size, &p_left);
+		p_retcode = SQLGetData(p_statement, p_column, p_type, p_field -> data, t_size, &p_left);
+
+		// The zeros at the end of a piece are the text's own when the driver
+		// has that much less left. (Not with iODBC's wide characters, which
+		// it counts as the driver's.)
+		if (t_is_full && t_unit <= 2 && p_left >= 0 && t_left > p_left &&
+			(p_retcode == SQL_SUCCESS || p_retcode == SQL_SUCCESS_WITH_INFO) &&
+			size_t(t_left - p_left) > t_piece && size_t(t_left - p_left) <= t_room)
+			t_piece = t_left - p_left;
+
+		t_length += t_piece;
 	}
 	p_field -> dataSize = t_length;
 }
@@ -513,7 +568,6 @@ Bool DBCursor_ODBC::getRowData()
 	SQLRETURN retcode;
 	for (unsigned int i = 0; i < (unsigned int)fieldCount; i++)
 	{
-		int offset;
 		SQLLEN buf_ind;
 		DBField_ODBC *ofield = (DBField_ODBC *)fields[i];
 		if (ofield->extraData)
@@ -522,12 +576,15 @@ Bool DBCursor_ODBC::getRowData()
 			ofield->extraData = NULL;
 		}
 
-		// OXT-Beyond: (GetWideTextInPieces looks for where the text ends)
+		SQLSMALLINT t_type;
+		t_type = ofield -> fieldType == FT_BLOB ? SQL_C_BINARY : (ofield -> fieldType == FT_WSTRING ? SQL_C_WCHAR : SQL_C_CHAR);
+
+		// OXT-Beyond: (GetSizeOfFullPiece looks for where the text ends)
 		if (sizeof(SQLWCHAR) > 2 && ofield -> fieldType == FT_WSTRING)
 			memset(ofield -> data, 0, ofield -> bufferSize);
 
 		buf_ind = 0;
-		retcode = SQLGetData(ODBC_res, i + 1, ofield -> fieldType == FT_BLOB ? SQL_C_BINARY : (ofield -> fieldType == FT_WSTRING ? SQL_C_WCHAR : SQL_C_CHAR), (SQLPOINTER) ofield -> data, ofield -> bufferSize, &buf_ind);
+		retcode = SQLGetData(ODBC_res, i + 1, t_type, (SQLPOINTER) ofield -> data, ofield -> bufferSize, &buf_ind);
 		if (buf_ind == SQL_NULL_DATA)
 			ofield -> isNull = true;
 		else
@@ -543,7 +600,7 @@ Bool DBCursor_ODBC::getRowData()
 			if (!(ofield -> fieldType == FT_BIT || ofield -> fieldType == FT_BLOB || ofield -> fieldType == FT_WSTRING || ofield -> fieldType == FT_WORD))
 			{
 				int t_length;
-				for(t_length = 0; t_length < ofield -> maxlength; ++t_length)
+				for(t_length = 0; t_length < ofield -> bufferSize; ++t_length)
 					if (ofield -> data[t_length] == '\0')
 						break;
 				ofield -> dataSize = t_length;
@@ -567,45 +624,8 @@ Bool DBCursor_ODBC::getRowData()
 				SQLRETURN t_error_result;
 				t_error_result = SQLErrorA(odbcconn -> getHENV(), odbcconn -> getHDBC(), ODBC_res, t_state, &t_error, t_error_message, SQL_MAX_MESSAGE_LENGTH - 1, &t_errormsgsize);
 
-				if (sizeof(SQLWCHAR) > 2 && ofield -> fieldType == FT_WSTRING &&
-					t_error_result == SQL_SUCCESS && strcmp((const char *)t_state, "01004") == 0)
-					GetWideTextInPieces(ODBC_res, i + 1, ofield, retcode, buf_ind);
-				else if (t_error_result == SQL_SUCCESS && strcmp((const char *)t_state, "01004") == 0)
-				{
-					// MM-2012-02-28: [[ Bug ]] Make sure there is enough space in the data buffer.
-					ofield -> data = (char *)realloc(ofield -> data, RAWSIZE + 1);
-
-					// Allocate 64k buffer initially
-					ofield -> extraData = (char *)malloc(RAWSIZE + 1);
-					offset = 0;
-					unsigned int bytestocopy;
-					while (retcode == SQL_SUCCESS || retcode == SQL_SUCCESS_WITH_INFO )
-					{   
-						// If the amount of data is greater than the buffer allocated, then put the buffer size into bytestocopy,
-						// otherwise put the data length into it
-						if (buf_ind > ofield -> maxlength)
-							bytestocopy = ofield->maxlength;
-						else
-							bytestocopy = buf_ind;
-
-						// Copy bytestocopy data from data to extraData
-						memcpy((char*)(ofield->extraData + offset), ofield->data, bytestocopy);
-
-						// Calculate the offset for the next lump of data to be copied to, overwriting null terminating chars if appropriate.
-						if (ofield -> fieldType == FT_BLOB)
-							offset += bytestocopy;
-						else if (ofield -> fieldType == FT_WSTRING)
-							offset += bytestocopy - 2;
-						else
-							offset += bytestocopy - 1;
-
-						// Reallocate another offset bytes in extraData
-						ofield->extraData = (char *)realloc((char *)ofield->extraData,  offset + RAWSIZE +1);
-
-						retcode = SQLGetData(ODBC_res, i+1, ofield->fieldType == FT_BLOB ? SQL_C_BINARY : (ofield -> fieldType == FT_WSTRING ? SQL_C_WCHAR : SQL_C_CHAR),  ofield->data, RAWSIZE, &buf_ind);
-					}
-					ofield->dataSize = offset;
-				}
+				if (t_error_result == SQL_SUCCESS && strcmp((const char *)t_state, "01004") == 0)
+					GetDataInPieces(ODBC_res, i + 1, t_type, ofield, retcode, buf_ind);
 			}
             
             if (ofield -> fieldType == FT_WSTRING && sizeof(SQLWCHAR) != sizeof(uint16_t))
