@@ -1277,6 +1277,24 @@ void MCField::setfocus(int2 x, int2 y)
 	y -= getcontenty();
 	int2 direction = 0;
 
+	// OXT-Beyond: PS_FRONT and PS_BACK say that the selection goes on above and
+	//   below a paragraph, and a paragraph the focus comes back over is taken
+	//   out of the selection by them. When the only paragraph is the one the
+	//   selection started in, it goes on nowhere yet, but the flag of the side
+	//   the focus came back from stayed when the anchor was at the very start
+	//   or end of the text. Dragging to and fro over that paragraph then took
+	//   it out too, while it was still in the range, and the selectedChunk had
+	//   the whole of it where nothing of it was selected or copied. And a
+	//   paragraph that the selection comes
+	//   to anew starts with nothing of it selected, whatever an earlier
+	//   selection left there.
+	//   (Nothing is above the first line of the field or below the last, and
+	//   the flag of that side has always stayed there: so it does.)
+	if (extend && !(flags & F_LIST_BEHAVIOR) && firstparagraph == lastparagraph
+			&& focusedparagraph == firstparagraph)
+		focusedparagraph->clearselectionflags(focusedparagraph != paragraphs,
+												focusedparagraph->next() != paragraphs);
+
 	do
 	{
 		direction = focusedparagraph->setfocus(x, y - focusedy, fixedheight,
@@ -1297,12 +1315,16 @@ void MCField::setfocus(int2 x, int2 y)
 					{
 						firstparagraph = focusedparagraph->prev();
 						firsty -= firstparagraph->getheight(fixedheight);
+						if (!(flags & F_LIST_BEHAVIOR))
+							firstparagraph->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
 					}
 					else
 						lastparagraph = focusedparagraph->prev();
 				}
 				focusedparagraph = focusedparagraph->prev();
 				focusedy -= focusedparagraph->getheight(fixedheight);
+				if (extend && !(flags & F_LIST_BEHAVIOR) && firstparagraph == lastparagraph)
+					focusedparagraph->clearselectionflags(true, true);
 			}
 		}
 		else
@@ -1315,7 +1337,11 @@ void MCField::setfocus(int2 x, int2 y)
 					if (extend)
 					{
 						if (focusedparagraph == lastparagraph)
+						{
 							lastparagraph = focusedparagraph->next();
+							if (!(flags & F_LIST_BEHAVIOR))
+								lastparagraph->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
+						}
 						else
 						{
 							firsty += focusedparagraph->getheight(fixedheight);
@@ -1324,6 +1350,8 @@ void MCField::setfocus(int2 x, int2 y)
 					}
 					focusedy += focusedparagraph->getheight(fixedheight);
 					focusedparagraph = focusedparagraph->next();
+					if (extend && !(flags & F_LIST_BEHAVIOR) && firstparagraph == lastparagraph)
+						focusedparagraph->clearselectionflags(true, true);
 				}
 	}
 	while (direction != 0);
@@ -1427,6 +1455,73 @@ void MCField::reverse()
 	pgptr->reverseselection();
 }
 
+// OXT-Beyond: selecting whole lines (a triple-click, and a drag from it) leaves
+//   the selection ending at the start of the paragraph after the last one, so
+//   that a copy takes the return too (Bug 282, endselection below). Only
+//   lastparagraph says so: the focus stays on the last of the lines. Extending
+//   such a selection with Shift then moved the wrong end of it: upwards the
+//   triple-clicked paragraph stayed in the selection with nothing of its own
+//   selected, so copy put an empty line there, and downwards it dropped out of
+//   the selection (Skids, forum p=27869).
+//
+//   Both ways of extending with Shift (fmove and startselection) call this
+//   first. It changes nothing unless the selection is such a one, which it then
+//   makes like any other, with an anchor and a focus:
+//     Forward   the focus goes to the end, after the last line's return
+//     Backward  the same, but the focus of a single line goes to its start, and
+//               the anchor to the end
+//     Within    the selection gives the return up, and the focus stays on the
+//               last line
+void MCField::readylineextend(LineExtend p_how)
+{
+	if (flags & F_LIST_BEHAVIOR || state & CS_SELECTING || focusedparagraph == NULL
+			|| firstparagraph == NULL || firstparagraph == lastparagraph)
+		return;
+
+	// Every other selection of more than one paragraph marks its last one as
+	//   selected from the front, even when none of its text is.
+	MCParagraph *t_line = lastparagraph->prev();
+	if (lastparagraph->isselection() || !t_line->isselection())
+		return;
+
+	bool t_single = firstparagraph == t_line;
+	if (focusedparagraph != t_line)
+	{
+		// The lines were dragged over upwards: the focus is on the first one, and
+		//   the anchor is the end.
+		if (focusedparagraph == firstparagraph)
+		{
+			t_line->setselectionindex(0, t_line->gettextlength(), True, True);
+			t_line->reverseselection();
+			lastparagraph->setselectionindex(0, 0, True, False);
+		}
+		return;
+	}
+
+	if (p_how == kLineExtendWithin)
+	{
+		lastparagraph->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
+		lastparagraph = t_line;
+		return;
+	}
+
+	t_line->setselectionindex(0, t_line->gettextlength(), !t_single, True);
+	lastparagraph->setselectionindex(0, 0, True, False);
+	if (p_how == kLineExtendBackward && t_single)
+	{
+		t_line->reverseselection();
+		t_line->setfocusedindex(0);
+	}
+	else
+	{
+		focusedy += t_line->getheight(fixedheight);
+		focusedparagraph = lastparagraph;
+	}
+
+	// Up and down go on from the start of the line, not from under the click.
+	goalx = focusedparagraph->getcursorrect(-1, fixedheight, true).x;
+}
+
 void MCField::startselection(int2 x, int2 y, Boolean words)
 {
 	if (flags & F_NO_AUTO_HILITE)
@@ -1439,6 +1534,13 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 	if (MCmodifierstate & MS_SHIFT
 	        && (!(flags & F_LIST_BEHAVIOR) || flags & F_MULTIPLE_HILITES))
 	{
+		// OXT-Beyond: a click outside selected lines extends them. One in them
+		//   shortens them, from the anchor they have, so it leaves their ends
+		//   alone until the anchor has been settled below.
+		int4 t_y = y - getcontenty();
+		bool t_within = t_y >= firsty && t_y < focusedy + focusedparagraph->getheight(fixedheight);
+		if (!t_within)
+			readylineextend(kLineExtendForward);
 		extend = True;
 		if (!focusedparagraph->isselection()
 		        && firstparagraph == lastparagraph)
@@ -1466,6 +1568,8 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 				focusedy = paragraphtoy(lastparagraph);
 			}
 		}
+		if (t_within)
+			readylineextend(kLineExtendWithin);
 		state |= CS_SELECTING;
 		setfocus(x, y);
 	}
@@ -2373,6 +2477,29 @@ void MCField::fmove(Field_translations function, MCStringRef p_string, KeySym ke
 	
 	if (MCmodifierstate & MS_SHIFT)
 	{
+		// OXT-Beyond: a selection of whole lines already reaches the end of the
+		//   last one, so the key for that leaves it as it is.
+		switch (function)
+		{
+			case FT_END:
+			case FT_EOL:
+				break;
+			case FT_DOWN:
+			case FT_PAGEDOWN:
+			case FT_EOF:
+			case FT_RIGHTCHAR:
+			case FT_FORWARDCHAR:
+			case FT_RIGHTWORD:
+			case FT_FORWARDWORD:
+			case FT_RIGHTPARA:
+			case FT_EOS:
+			case FT_EOP:
+				readylineextend(kLineExtendForward);
+				break;
+			default:
+				readylineextend(kLineExtendBackward);
+				break;
+		}
 		state |= CS_SELECTING;
 		extend = True;
 		if (firstparagraph == NULL)

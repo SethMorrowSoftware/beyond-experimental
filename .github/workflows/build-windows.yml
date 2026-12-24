@@ -158,6 +158,8 @@ on:
       - 'tools/ci/browser_wm_check.py'
       - 'tools/ci/grab-menu-check.livecodescript'
       - 'tools/ci/grab_menu_check.py'
+      - 'tools/ci/line-selection-check.livecodescript'
+      - 'tools/ci/line_selection_check.py'
       - 'tools/ci/check_elf_floor.py'
       - 'tools/ci/check_linux_libraries.py'
       - 'tools/ci/check_macho_floor.py'

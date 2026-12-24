@@ -2740,6 +2740,18 @@ jobs:
           python3 tools/ci/grab_menu_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/grab-menu-check.log" --shots "$RUNNER_TEMP/logs/grab-menu-shots"
 
+      # What a user selects with a triple-click, or a drag from one, and then
+      # extends with Shift is what Copy copies, made with the system's mouse
+      # and keyboard: up to 0.2.9 the clicked line was copied empty or
+      # dropped out of the selection (tools/ci/line_selection_check.py)
+      - name: Line selection check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/line_selection_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/line-selection-check.log"
+
       # The IDE itself, started through the launcher as a user does, on an
       # Xvfb screen under openbox with a scratch home folder: still running
       # after 90 s, with windows on the screen (tools/ci/linux_ide_start.sh;

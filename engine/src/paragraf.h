@@ -567,6 +567,27 @@ public:
 	//   MCField::reverse
 	void reverseselection();
 
+	// OXT-Beyond: the selection does not go on above the paragraph (p_front) or
+	// below it (p_back); what is selected of it stays.
+	// Called by:
+	//   MCField::setfocus
+	void clearselectionflags(bool p_front, bool p_back)
+	{
+		if (p_front)
+			state &= ~PS_FRONT;
+		if (p_back)
+			state &= ~PS_BACK;
+	}
+
+	// OXT-Beyond: moves only the position of the cursor in the paragraph; what
+	// is selected of it stays.
+	// Called by:
+	//   MCField::readylineextend
+	void setfocusedindex(findex_t p_index)
+	{
+		focusedindex = p_index;
+	}
+
 	// Computes the height of the field (using fixedheight if non-zero) up
 	// to and including the line containing tindex.
 	// Called by:
