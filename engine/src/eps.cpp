@@ -354,6 +354,15 @@ IO_stat MCEPS::load(IO_handle stream, uint32_t version)
 	prolog = nil;
 	if ((stat = IO_read_uint4(&size, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
+	// OXT-Beyond: Damage, if it is longer than what is left of the file
+	//   (IO_too_long_to_read): refused before it is made. The greatest
+	//   length made size + 1 nothing, and the rest of the file was then
+	//   read past the end of an empty block.
+	if (size == MAXUINT4 || IO_too_long_to_read(size, stream))
+	{
+		size = 0;
+		return checkloadstat(IO_ERROR);
+	}
 	postscript = new (nothrow) char[size + 1];
 	if ((stat = IO_read(postscript, size, stream)) != IO_NORMAL)
 		return checkloadstat(stat);

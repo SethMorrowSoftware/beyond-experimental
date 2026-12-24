@@ -3,7 +3,7 @@
 Input for `tests/lcs/core/files/damaged-stacks.livecodescript`. A mutation
 fuzzer (December 2026) changed small stacks of this repository at random,
 and each of these crashed OXT-Beyond when it was opened and read (0.2.8-dp.4,
-and `no-card.livecode` 0.2.9). Each is
+and `no-card.livecode` and `eps-of-4-gib.rev` 0.2.9). Each is
 its stack with only the change that caused the crash (the fuzzer's other
 changes taken out again, one by one, while it still crashed), so that the
 test says what each file is. Like the stacks they were made from (of
@@ -18,13 +18,15 @@ LiveCode Community's IDE and tools), they are under the GPL
 | `named-set-first.rev` | `ide/Toolset/palettes/revprinterchooser.rev` (2.7 format) | 4 bytes taken out of a script at offset 1398 | the rest of the stack was read from the wrong place, and a card had a named custom property set but not the set with no name, which the format always writes first: the loader went on from the set that was not there (signal 11) |
 | `card-id-with-the-compact-bit.rev` | `ide/Toolset/palettes/revprinterchooser.rev` (2.7 format) | the card's id, at offset 330, made 2264925162 from 1002: its top bit set | that bit, in a field's text for a card, marks the compact text of old stack files. The text of the field `Command` for the card, which has none, was taken for compact text with no string, and `strtok` went on from the string it had read last, which can be freed, or from none (signal 11, getting its `htmlText`) |
 | `unreadable-array-key.livecode` | `ide/Toolset/palettes/inspector/editors/com.livecode.pi.action.livecode` (7.0 format) | 5 bytes put in at offset 111, in the custom property set `cREVGeneral` (the 5 a fuzzed case of another stack had there) | the set's elements were 26,856 (from 1), and the length of the first one's key 2,105,571,188 bytes. With 2 GiB of address space, as the fuzzer gives an engine, no buffer could be made for the key, the element after it was read anyway, and it was stored with no key (signal 11). With more, the buffer was made, 2 GB of zeros, and the read then failed |
+| `eps-of-4-gib.rev` | `ide/Toolset/palettes/revprinterchooser.rev` (2.7 format) | the button `Portrait`, at offset 3680, made an EPS object: its type 19 from 8, and the 4 bytes at offset 3715, where an EPS object has the length of its PostScript, 4,294,967,295 | room was made for that length and a nul, which is 0 in 32 bits, and the rest of the file was read past the end of the empty block (an abort in the memory allocator, or signal 11). Not the fuzzer's own file: it is made from one it found in OXTB7 on 24 December 2026, a button read as an EPS object, whose crash OXT-Beyond did not have |
 | `text-past-its-paragraph.livecode` | `ide/Toolset/palettes/inspector/editors/com.livecode.pi.svgiconfilter.livecode` (8.1 format) | 39 bytes taken out at offset 751, the end of the text style of the field `filterText` and the start of the next control | the style's run was read with a length of 524,294 characters (from what followed), in a paragraph of 6, and the `htmlText` read on past the end of its text (signal 11) |
 | `no-card.livecode` | `ide/Toolset/palettes/inspector/editors/com.livecode.pi.svgiconfilter.livecode` (8.1 format) | the length of the key `scripteditorvscroll` in the stack's custom property set `cREVGeneral`, at offset 252, made 230 from 19 | the key ran on over the stack's card and its graphic `searchBorder`, and the loading went on from the field `filterText`: a stack with controls and no card. Counting its controls (the number of images of the stack), this background of it and saving it went to its current card, which it did not have (signal 11). Found by the nightly fuzzing of 17 December 2026 (and, from another stack, of 18 December in OXT-Beyond Experimental) |
 
 Since the fixes (`engine/src/objectpropsets.cpp`, `object.cpp`, `mcio.cpp`,
-`cdata.cpp` and `paragraf.cpp`), four of them are refused, as a stack the
-engine cannot read always was: the custom property set index, the set that
-is not an array and the key that cannot be read are errors, the stack's
+`cdata.cpp`, `paragraf.cpp` and `eps.cpp`), five of them are refused, as a
+stack the engine cannot read always was: the custom property set index, the
+set that is not an array, the key that cannot be read and the EPS object
+longer than the file are errors, the stack's
 bitmap effects and `layerMode` are read and left out, and the rest of the
 damage stops the load. The stack whose card has the compact bit and the one
 whose style runs past its paragraph open, with the text their fields had

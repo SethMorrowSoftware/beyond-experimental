@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- Damaged stack files (lcs-input-files/damaged-stacks, whose README says
 -- what each one is and what it did): stacks of this repository, each
 -- with the one change of a mutation fuzzer that crashed OXT-Beyond
--- 0.2.8-dp.4 (the stack with no card: 0.2.9) when it was opened and read,
+-- 0.2.8-dp.4 (the stack with no card and the EPS object: 0.2.9) when it was opened and read,
 -- so such a test failed by the engine ending, before any assertion. A
 -- stack the engine cannot read is refused, as it always was, and leaves
 -- nothing behind; the others open with the text their fields had, and
@@ -80,6 +80,13 @@ on TestUnreadableArrayKeyIsRefused
    -- the element after the key was stored with no key
    _Refused "unreadable-array-key.livecode", "an array key that cannot be read"
 end TestUnreadableArrayKeyIsRefused
+
+on TestEPSOf4GiBIsRefused
+   -- the length of the EPS object's PostScript was 4,294,967,295 bytes,
+   -- and the nul after it made that 0: the rest of the file was read past
+   -- the end of an empty block
+   _Refused "eps-of-4-gib.rev", "an EPS object longer than the file"
+end TestEPSOf4GiBIsRefused
 
 on TestNamedSetFirstOpens
    -- a card's named set came without the set with no name before it, and
