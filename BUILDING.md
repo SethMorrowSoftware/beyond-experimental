@@ -3541,11 +3541,14 @@ every four hours with the maintainer's GitHub access; to run it by hand,
 from a checkout of `main` with `gh` signed in:
 
 ```sh
-python3 tools/ci/sync_beyond_main.py --repo SethMorrowSoftware/beyond-experimental
+python3 tools/ci/sync_beyond_main.py --repo oxt-beyond/beyond-experimental-dev
 ```
 
 Merge the pull request with **Create a merge commit**, after its checks;
-nothing merges into `main` by itself.
+nothing merges into `main` by itself. While the open pull request's checks
+are queued or running, the script pushes nothing, because a push would
+cancel its builds. It refuses the public repository, which is only
+published to.
 
 From 0.2.9 Experimental's versions are based on Beyond's: after
 Beyond's `<version>` comes Experimental's `<version>-experimental.1`,
