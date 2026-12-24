@@ -51,8 +51,18 @@ a library no system has:
      stand-in that records its arguments) as plain text, --no-markup: the
      "<version>" in it is not Pango markup;
   9. an engine that is the launcher itself (what extracting onto a folder
-     that does not tell upper from lower case leaves): an error, not a
-     launcher that starts itself again and again.
+     that does not tell upper from lower case, FAT or exFAT, leaves): the
+     launcher starts the engine's second name, .oxt-beyond-engine, which
+     such a folder keeps; without that, an error, not a launcher that
+     starts itself again and again;
+ 10. every line of the messages of 8 and 9 but a path's fits in 80
+     characters: zenity shows them with --no-wrap, as wide as the longest
+     line (forum topic 2418: a dialog wider than the screen).
+It also checks that the package's .oxt-beyond-engine is the same file as
+OXT-Beyond (a hard link), and that linux/hard-links.txt names each copy
+the launcher would make on a file system without hard links, beside the
+file it is a link to (tools/ci/tests/test_linux_case_insensitive.py
+extracts a package as onto exFAT).
 The package's own list must pass on this machine (case 1), so run it where
 the list's packages are installed.
 
@@ -340,6 +350,8 @@ def test_launcher(c, root, work):
     c.check('launcher: without a terminal, zenity shows the message as plain text (--no-markup), unchanged',
             code != 0 and '--no-markup' in args and text is not None and '<version>' in text and text in out,
             'exit %d, zenity arguments %r, output:\n%s' % (code, args, out))
+    c.check('launcher: the missing engine message breaks its own lines (zenity --no-wrap)',
+            text is not None and not long_lines(text), 'long lines: %r' % long_lines(text or ''))
 
     # On FAT, exFAT or a Windows drive, tar writes the launcher oxt-beyond
     # over the engine OXT-Beyond, extracted just before it: the engine's
@@ -352,6 +364,45 @@ def test_launcher(c, root, work):
         code, out = -1, 'still running after 30 s: the launcher starts itself again and again'
     c.check('launcher: an engine that is the launcher itself (a case-insensitive folder) is an error, not a loop',
             code == 1 and 'upper from lower case' in out, 'exit %d, output:\n%s' % (code, out))
+    c.check('launcher: the case-insensitive folder message breaks its own lines (zenity --no-wrap)',
+            not long_lines(out), 'long lines: %r' % long_lines(out))
+
+    # The package's second name of the engine, which such a folder keeps
+    # (OXT-Beyond is a hard link to it elsewhere): the launcher starts it
+    spare = os.path.join(app, '.oxt-beyond-engine')
+    with open(spare, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(FAKE_ENGINE)
+    os.chmod(spare, 0o755)
+    try:
+        code, out = run([link, 'x.oxtstack'], env=base_env(), timeout=30)
+    except subprocess.TimeoutExpired:
+        code, out = -1, 'still running after 30 s: the launcher starts itself again and again'
+    c.check('launcher: on a case-insensitive folder it starts the engine\'s second name, .oxt-beyond-engine',
+            code == 0 and 'ENGINE RAN: [x.oxtstack]' in out, 'exit %d, output:\n%s' % (code, out))
+
+
+def long_lines(text, width=80):
+    """The lines of a launcher message longer than width, but for a line
+    that is a path (the messages put one on a line of its own)."""
+    return [line for line in text.splitlines() if len(line) > width and not line.strip().startswith('/')]
+
+
+def test_package_links(c, root):
+    engine, spare = os.path.join(root, 'OXT-Beyond'), os.path.join(root, '.oxt-beyond-engine')
+    c.check('package: .oxt-beyond-engine is the engine OXT-Beyond, the same file (a hard link)',
+            os.path.isfile(spare) and os.path.samefile(engine, spare), spare)
+    listed = os.path.join(root, 'linux', 'hard-links.txt')
+    if not os.path.isfile(listed):
+        c.check('package: linux/hard-links.txt lists the hard links', False, '%s is missing' % listed)
+        return
+    bad = []
+    with open(listed, encoding='utf-8') as f:
+        rows = [line.split('\t') for line in f.read().splitlines() if line]
+    for row in rows:
+        if len(row) != 2 or not os.path.samefile(os.path.join(root, row[0]), os.path.join(root, row[1])):
+            bad.append(row)
+    c.check('package: each line of linux/hard-links.txt is a copy and the file it is a hard link to',
+            rows and not bad and ['OXT-Beyond', '.oxt-beyond-engine'] in rows, 'wrong lines: %r' % bad[:5])
 
 
 # ---------------------------------------------------------------------------
@@ -772,6 +823,7 @@ def main(argv=None):
     c = Checks()
     try:
         if both or args.launcher:
+            test_package_links(c, root)
             test_launcher(c, root, work)
         if both or args.install:
             test_install_setup(c, root, work, 'defaults', None, args.require_desktop_tools)

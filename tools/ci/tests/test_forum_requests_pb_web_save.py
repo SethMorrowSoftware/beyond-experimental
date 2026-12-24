@@ -115,8 +115,10 @@ class WebDownloadStackTo(unittest.TestCase):
 
     def test_download_stack_unchanged(self):
         body = handler(self.web, 'command', 'revWebIDEDownloadStack')
+        self.assertIn('__webGiveDownload tPath', body)
+        body = handler(self.web, 'command', '__webGiveDownload')
         self.assertIn('specialFolderPath("downloads")', body)
-        self.assertIn('put tData into URL ("binfile:" & tDownloads & slash & item -1 of tPath)', body)
+        self.assertIn('put tData into URL ("binfile:" & tDownloads & slash & item -1 of pPath)', body)
 
     def test_picker_cancel_writes_nothing_and_failure_downloads(self):
         body = handler(self.web, 'function', 'revWebIDESaveToScript')

@@ -257,6 +257,9 @@ extern "C"
 void gtk_main_do_event(GdkEvent*);
 }
 
+extern void MCLinuxSetPalettesOwner(MCStack *p_owner);
+extern bool MCLinuxFocusEventIsForRaise(GdkWindow *p_window, bool p_in);
+
 // The X input focus window (XGetInputFocus), or one of its ancestors, is a
 // window GDK knows: a window of this process. An ancestor counts because a
 // native layer embeds the window of another X connection in a stack (the
@@ -414,6 +417,17 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 
             case GDK_FOCUS_CHANGE:
             {
+                // OXT-Beyond: under labwc the keyboard goes to a palette and back to raise
+                // it: no script hears of that (lnxmisc.cpp)
+                if (dispatch &&
+                    MCLinuxFocusEventIsForRaise(t_event->focus_change.window, t_event->focus_change.in))
+                {
+                    if (t_event->focus_change.in)
+                        MCLinuxSetPalettesOwner(MCdispatcher->findstackd(t_event->focus_change.window));
+                    t_handled = true;
+                    break;
+                }
+
                 // Was focus gained or lost?
                 if (t_event->focus_change.in)
                 {
@@ -433,6 +447,10 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                     {
                         if (t_event->focus_change.window != MCtracewindow)
                             MCdispatcher->wkfocus(t_event->focus_change.window);
+
+                        // OXT-Beyond: under labwc the palettes follow the
+                        // stack that was clicked (lnxmisc.cpp)
+                        MCLinuxSetPalettesOwner(MCdispatcher->findstackd(t_event->focus_change.window));
 
                         // OXT-Beyond: the window manager put the keyboard in
                         // the backdrop (backdrop_focus_target says when):

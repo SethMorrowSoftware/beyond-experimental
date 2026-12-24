@@ -152,6 +152,7 @@ var p = page(true);
 out.ideListens = p.listens();
 out.ideDigits = [p.key(p.input, '9', true), p.key(p.input, '0', true),
                  p.key(p.input, '9', true, true), p.key(p.input, 'w', true), p.key(p.input, 's', true)];
+out.ideFunctionKeys = ['F5', 'F10', 'F11', 'F12'].map(function(k) { return p.key(p.input, k); });
 // the keyboard on a window, then on nothing of the page
 p.events._setInputFocus(p.canvas);
 p.input.blur();
@@ -173,6 +174,8 @@ p.dialog(false);
 var q = page(false);
 out.standaloneListens = q.listens();
 out.standaloneDigits = [q.key(q.input, '9', true), q.key(q.input, '0', true), q.key(q.input, 's', true)];
+
+out.standaloneFunctionKeys = ['F5', 'F10', 'F11', 'F12'].map(function(k) { return q.key(q.input, k); });
 
 // The mouse: a move in a window the engine was not told the mouse is in
 var m = page(false);
@@ -221,6 +224,13 @@ class KeysAndMouse(unittest.TestCase):
 
     def test_a_standalone_s_digits_are_as_they_were(self):
         self.assertEqual(self.out['standaloneDigits'], [False, False, True])
+
+    def test_the_ide_s_function_keys_are_as_they_were(self):
+        # the browser still has them too: F5 loads the page again
+        self.assertEqual(self.out['ideFunctionKeys'], [False] * 4)
+
+    def test_a_standalone_s_function_keys_are_as_they_were(self):
+        self.assertEqual(self.out['standaloneFunctionKeys'], [False] * 4)
 
     def test_a_key_with_the_keyboard_on_no_window_goes_to_the_last_one(self):
         self.assertTrue(self.out['ideBodySave'])
@@ -295,15 +305,47 @@ class ThePieces(unittest.TestCase):
         tour = read('tools', 'ci', 'web-ide-tour.livecodescript')
         self.assertIn('revWebIDEDownloadStack the long id of stack kPicked', tour)
 
+    def test_the_engine_says_that_debugging_ended(self):
+        # as the desktop's and the mobile engines' main loops do
+        said = 'MCtracedobject->message(MCM_trace_done);'
+        for name in ('dskmain.cpp', 'mblmain.cpp', 'em-dc-mainloop.cpp'):
+            loop = read('engine', 'src', name).split('X_main_loop_iteration(', 1)[1]
+            self.assertIn(said, loop, name)
+
+    def test_the_debugger_s_keys_in_a_browser(self):
+        editor = ('ide', 'Toolset', 'palettes', 'script editor', 'behaviors')
+        prefs = read(*editor, 'revseutilities.livecodescript')
+        web = prefs.split('if seGetPlatform() is "HTML5" then', 1)[1].split('end if', 1)[0]
+        for action, key in (('StepInto', 'command i'), ('StepOver', 'command o'),
+                            ('StepOut', 'command shift o'), ('Run', 'command shift >'),
+                            ('Stop', 'command y')):
+            # (after the function key, which stays)
+            self.assertIn('put return & "%s" after tPrefs["shortcuts,Debug%s"]' % (key, action), web)
+        # Ctrl+O opens a stack while no script is paused
+        find = read(*editor, 'revsestackbehavior.livecodescript').split(
+            'private function shortcutFindAction', 1)[1].split('end shortcutFindAction', 1)[0]
+        self.assertIn('if seGetPlatform() is "HTML5" and pCommandKey then', find)
+        self.assertIn('if not tPaused and item 2 of tAction begins with "Debug" then', find)
+        # and the editor has the keyboard while one is, only in a browser
+        library = read('ide', 'Toolset', 'libraries', 'revdebuggerlibrary.livecodescript')
+        self.assertIn('if pState is "debug" and revEnvironmentIsWeb() then', library)
+
+    def test_a_file_in_the_browser_s_storage_can_be_downloaded(self):
+        lib = read('ide', 'Toolset', 'libraries', 'revwebidelibrary.livecodescript')
+        self.assertIn('command revWebIDEDownloadFile pPath', lib)
+        pick = read('ide', 'Toolset', 'palettes', 'menubar', 'revmenubar.livecodescript')
+        self.assertIn('case "Download File"\n               revWebIDEDownloadFile item 2 of pWhich', pick)
+
     def test_the_tour_and_the_workflow(self):
         tour = read('tools', 'ci', 'web-ide-tour.livecodescript')
         steps = [line for line in tour.splitlines() if line.startswith('constant kSteps')][0]
-        for step in ('answer-mouse', 'page-keys', 'keep-picked'):
+        for step in ('answer-mouse', 'page-keys', 'keep-picked', 'download-file'):
             self.assertIn(step, steps)
             self.assertIn('\non tour_%s\n' % step.replace('-', '_'), tour)
         flow = read('.github', 'workflows', 'web-ide.yml')
         self.assertIn('--only start,answer-mouse,page-keys,keep-picked --timeout 480', flow)
         self.assertIn('--browser "$BROWSER" --stall --timeout 180', flow)
+        self.assertIn('--tour tools/ci/web-ide-debugger.livecodescript --timeout 480', flow)
 
 
 if __name__ == '__main__':

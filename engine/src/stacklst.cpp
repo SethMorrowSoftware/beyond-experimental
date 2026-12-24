@@ -551,7 +551,11 @@ Window MCStacklist::restack(MCStack *sptr)
 #if defined(LINUX)
 				// MW-2004-11-16: Make sure all palettes are TrasientFor the new topstack
 				// MW-2004-11-24: Added explicit raisewindow to force WM to act
-				if (m == WM_PALETTE && tptr->getstack()->isvisible() && sptr != NULL)
+				// OXT-Beyond: not under labwc for a stack that has not the keyboard:
+				// there the palettes stay with the one that has (lnxmisc.cpp)
+				extern bool MCLinuxPaletteIsKeptFrom(MCStack *p_palette, MCStack *p_stack);
+				if (m == WM_PALETTE && tptr->getstack()->isvisible() && sptr != NULL &&
+				    !MCLinuxPaletteIsKeptFrom(tptr->getstack(), sptr))
 				{
 					extern void MCLinuxWindowSetTransientFor(Window, Window);
 					MCLinuxWindowSetTransientFor(tptr -> getstack() -> getwindow(), sptr -> getwindow());

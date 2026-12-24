@@ -745,6 +745,19 @@ command sePrefGetDefaults
       put "shift f5" into tPrefs["shortcuts,DebugStop"]
       put "command l" into tPrefs["shortcuts,GoDialog"]
       put "f9" into tPrefs["shortcuts,ToggleBreakpoint"]
+      -- OXT-Beyond: in a web browser the debugger has keys without the
+      -- function keys too, which a Chromebook has not (its top row is the
+      -- browser's), and which are the Mac's where a browser leaves them
+      -- (it keeps Ctrl+T, so Step Out is another). Those that step are the
+      -- debugger's only while a script is paused (shortcutFindAction).
+      if seGetPlatform() is "HTML5" then
+         put return & "command i" after tPrefs["shortcuts,DebugStepInto"]
+         put return & "command shift o" after tPrefs["shortcuts,DebugStepOut"]
+         put return & "command o" after tPrefs["shortcuts,DebugStepOver"]
+         put return & "command shift >" after tPrefs["shortcuts,DebugRun"]
+         put return & "command y" after tPrefs["shortcuts,DebugStop"]
+         put return & "command \" after tPrefs["shortcuts,ToggleBreakpoint"]
+      end if
       put "178,180,191" into tPrefs["editor,hilitecolor"]
    end if
    

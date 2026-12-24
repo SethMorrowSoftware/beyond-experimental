@@ -27,8 +27,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "stacklst.h"
+#include "dispatch.h"
 #include "stack.h"
 #include "text.h"
+#include "osspec.h"
 
 #include "lnxdc.h"
 #include "lnxgtkthemedrawing.h"
@@ -117,6 +119,327 @@ bool MCLinuxAppendWindowClassSuffix(MCStringRef x_class)
 void MCLinuxWindowSetTransientFor(GdkWindow* p_window, GdkWindow* p_transient_for)
 {
 	gdk_window_set_transient_for(p_window, p_transient_for);
+}
+
+// The X atom of that name
+static x11::Atom MCLinuxAtom(const char *p_name)
+{
+	return x11::gdk_x11_atom_to_xatom_for_display(MCdpy, gdk_atom_intern(p_name, FALSE));
+}
+
+// OXT-Beyond: is the window manager one of the Wayland desktops made with
+// wlroots (labwc, the Raspberry Pi OS desktop, among them)? Every one gives
+// its X11 side the name "wlroots wm". Asked until a window manager has answered:
+// these desktops start their X11 side with the first program that needs it, so
+// the first stacks can open before it has said who it is. One of another kind
+// cannot take its place while the display is open.
+static bool MCLinuxWindowManagerIsWlroots(void)
+{
+	static int s_is_wlroots = -1;
+	if (s_is_wlroots != -1)
+		return s_is_wlroots == 1;
+
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCdpy);
+	x11::Window t_wm_window = 0;
+
+	// The window manager's own window can go away while it is asked
+	gdk_error_trap_push();
+	for (int t_step = 0; t_step < 2; t_step++)
+	{
+		x11::Window t_window;
+		x11::Atom t_property, t_type, t_actual_type;
+		if (t_step == 0)
+		{
+			t_window = x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot());
+			t_property = MCLinuxAtom("_NET_SUPPORTING_WM_CHECK");
+			t_type = MCLinuxAtom("WINDOW");
+		}
+		else
+		{
+			if (t_wm_window == 0)
+				break;
+			t_window = t_wm_window;
+			t_property = MCLinuxAtom("_NET_WM_NAME");
+			t_type = MCLinuxAtom("UTF8_STRING");
+		}
+
+		int t_format = 0;
+		unsigned long t_count = 0, t_after = 0;
+		unsigned char *t_data = nil;
+		if (x11::XGetWindowProperty(t_display, t_window, t_property, 0, 64, False, t_type,
+		                            &t_actual_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
+			t_data != nil && t_actual_type == t_type)
+		{
+			if (t_step == 0 && t_format == 32 && t_count == 1)
+				t_wm_window = *(x11::Window *)t_data;
+			else if (t_step == 1 && t_format == 8)
+				s_is_wlroots = strcmp((const char *)t_data, "wlroots wm") == 0 ? 1 : 0;
+		}
+		if (t_data != nil)
+			x11::XFree(t_data);
+	}
+	gdk_flush();
+	gdk_error_trap_pop();
+
+	return s_is_wlroots == 1;
+}
+
+// The window p_window says it belongs to (its WM_TRANSIENT_FOR), 0 for none
+static x11::Window MCLinuxWindowGetTransientFor(GdkWindow *p_window)
+{
+	x11::Window t_owner = 0;
+	x11::Atom t_actual_type;
+	int t_format = 0;
+	unsigned long t_count = 0, t_after = 0;
+	unsigned char *t_data = nil;
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCdpy),
+	                            x11::gdk_x11_drawable_get_xid(p_window),
+	                            MCLinuxAtom("WM_TRANSIENT_FOR"), 0, 1, False, MCLinuxAtom("WINDOW"),
+	                            &t_actual_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
+		t_data != nil && t_format == 32 && t_count == 1)
+		t_owner = *(x11::Window *)t_data;
+	if (t_data != nil)
+		x11::XFree(t_data);
+	return t_owner;
+}
+
+// OXT-Beyond: keep the palettes above the stack in use under labwc.
+//
+// A window manager keeps a utility window (a palette) above the other windows
+// of its application. labwc does not: there a window is only kept above the
+// one it is transient for, so the Property Inspector went behind the stack
+// that was clicked, and the menus it opened, which no window manager places,
+// were in front of everything (LittleNemo, forum p27887). So under labwc each
+// palette is made transient for the stack in use. As MCStacklist::restack
+// does, this leaves the palettes alone where the raisePalettes is false.
+//
+// Other window managers are left as they were, and so is the backdrop, which
+// every window is transient for while it is shown.
+static bool MCLinuxPalettesNeedOwner(MCStack *p_owner)
+{
+	if (p_owner == nil || MCnoui || !MCraisepalettes || MCstacks == nil ||
+		!p_owner->getopened() || p_owner->getwindow() == nil)
+		return false;
+
+	Window_mode t_mode = p_owner->getmode();
+	if (t_mode < WM_TOP_LEVEL || t_mode > WM_MODELESS)
+		return false;
+
+	return !((MCScreenDC*)MCscreen)->isbackdropshown() && MCLinuxWindowManagerIsWlroots();
+}
+
+// labwc minimizes a stack's palettes with it, and brings them back with it: a
+// minimized palette stays with its stack, as long as that is open
+static bool MCLinuxPaletteIsAwayWithOwner(MCStack *p_palette)
+{
+	if (p_palette->getmode() != WM_ICONIC)
+		return false;
+	x11::Window t_owner = MCLinuxWindowGetTransientFor(p_palette->getwindow());
+	GdkWindow *t_window = t_owner == 0 ? nil : x11::gdk_x11_window_lookup_for_display(MCdpy, t_owner);
+	return t_window != nil && MCdispatcher->findstackd(t_window) != NULL;
+}
+
+// MCStacklist::restack makes the palettes a stack's when that stack's window
+// has been changed. Under labwc that must not take them from the stack in use:
+// the IDE changes its menu bar's window just after a stack is clicked.
+bool MCLinuxPaletteIsKeptFrom(MCStack *p_palette, MCStack *p_stack)
+{
+	return MCLinuxPalettesNeedOwner(p_stack) &&
+		(MCfocusedstackptr != p_stack || MCLinuxPaletteIsAwayWithOwner(p_palette));
+}
+
+// Make the palette p_palette the stack p_owner's: called as a palette opens,
+// when it is not among the open stacks yet. One that has an owner keeps it (its
+// window is only being changed)
+void MCLinuxSetPaletteOwner(MCStack *p_palette, MCStack *p_owner)
+{
+	if (p_palette->getwindow() != nil && MCLinuxPalettesNeedOwner(p_owner) &&
+		MCLinuxWindowGetTransientFor(p_palette->getwindow()) == 0)
+		MCLinuxWindowSetTransientFor(p_palette->getwindow(), p_owner->getwindow());
+}
+
+// The X window that has the keyboard, 0 or 1 for none
+static x11::Window MCLinuxGetFocusWindow(void)
+{
+	x11::Window t_focus = 0;
+	int t_revert;
+	x11::XGetInputFocus(x11::gdk_x11_display_get_xdisplay(MCdpy), &t_focus, &t_revert);
+	return t_focus;
+}
+
+// Ask the window manager to raise a window and give it the keyboard.
+// gdk_window_focus does too, but for 15 seconds GDK goes by what it found when
+// it first looked for a window manager, which may have been none yet (see
+// MCLinuxWindowManagerIsWlroots).
+static void MCLinuxActivateWindow(x11::Window p_window)
+{
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCdpy);
+	x11::XEvent t_event;
+	memset(&t_event, 0, sizeof(t_event));
+	t_event.xclient.type = ClientMessage;
+	t_event.xclient.window = p_window;
+	t_event.xclient.message_type = MCLinuxAtom("_NET_ACTIVE_WINDOW");
+	t_event.xclient.format = 32;
+	t_event.xclient.data.l[0] = 1; // asked for by an application
+	t_event.xclient.data.l[1] = MCeventtime;
+	x11::XSendEvent(t_display, x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot()),
+	                False, SubstructureRedirectMask | SubstructureNotifyMask, &t_event);
+}
+
+// What MCLinuxSetPalettesOwner asked for last: the keyboard to go to the
+// palette s_raise_palette and back to the stack s_raise_owner
+static x11::Window s_raise_palette = 0;
+static x11::Window s_raise_owner = 0;
+static real8 s_raise_until = 0.0;
+static bool s_raise_owner_kept = false;
+static bool s_raise_palette_kept = false;
+
+// How often in a row the palettes have been asked for, for one stack
+static x11::Window s_raise_last_owner = 0;
+static real8 s_raise_first_time = 0.0;
+static uint32_t s_raise_count = 0;
+
+// Is this focus event only the keyboard's way to a palette and back, which
+// MCLinuxSetPalettesOwner asked for? Scripts must not see that (suspendStack
+// and resumeStack, a field closed and opened). An event is only passed over
+// when the keyboard is no longer where the event says, so what the engine
+// takes to have the keyboard is always right in the end.
+bool MCLinuxFocusEventIsForRaise(GdkWindow *p_window, bool p_in)
+{
+	if (s_raise_owner == 0)
+		return false;
+	if (MCS_time() > s_raise_until)
+	{
+		s_raise_owner = 0;
+		return false;
+	}
+
+	x11::Window t_window = x11::gdk_x11_drawable_get_xid(p_window);
+	if (t_window == s_raise_owner)
+	{
+		if (!p_in)
+			return s_raise_owner_kept = MCLinuxGetFocusWindow() == s_raise_owner;
+		if (s_raise_palette_kept || s_raise_owner_kept)
+			s_raise_owner = 0;
+		// not when another stack has had the keyboard in between
+		return s_raise_owner_kept && MCdispatcher->findstackd(p_window) == MCfocusedstackptr;
+	}
+	if (t_window == s_raise_palette)
+	{
+		if (p_in)
+			return s_raise_palette_kept = MCLinuxGetFocusWindow() != s_raise_palette;
+		return s_raise_palette_kept;
+	}
+	return false;
+}
+
+// The stack p_owner has been given the keyboard: make every palette its own.
+//
+// labwc has put the stack in front already, without the palettes that were
+// not its own yet, so those are raised too. labwc only raises a window it
+// gives the keyboard to, with all that belongs to the same stack, and most
+// versions do nothing for one that is in front already: so the frontmost of
+// the palettes behind the stack is asked for, and then the stack again. When
+// the keyboard comes back this looks again, and asks at most three times in a
+// second.
+// Nothing is done when the keyboard has gone elsewhere in the meantime, since
+// that would take it back.
+//
+// (The palettes cannot be given to a stack sooner, as the pointer goes into
+// it: with a palette of its own in front, labwc takes the stack to be in
+// front too, and a click on it does not raise it above the other stacks.)
+void MCLinuxSetPalettesOwner(MCStack *p_owner)
+{
+	if (!MCLinuxPalettesNeedOwner(p_owner))
+		return;
+
+	MCStacknode *t_top = MCstacks->topnode();
+	if (t_top == nil)
+		return;
+
+	// The keyboard can be elsewhere by the time the engine hears of it: labwc
+	// 0.9.3 passes by the IDE's menu bar on the way to the stack clicked
+	x11::Window t_owner = x11::gdk_x11_drawable_get_xid(p_owner->getwindow());
+	if (MCLinuxGetFocusWindow() != t_owner)
+		return;
+
+	// The windows from the back to the front, as the window manager has them
+	x11::Atom t_actual_type;
+	int t_format = 0;
+	unsigned long t_count = 0, t_after = 0;
+	unsigned char *t_data = nil;
+	x11::Window *t_order = nil;
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCdpy),
+	                            x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot()),
+	                            MCLinuxAtom("_NET_CLIENT_LIST_STACKING"), 0, 4096, False, MCLinuxAtom("WINDOW"),
+	                            &t_actual_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
+		t_data != nil && t_format == 32)
+		t_order = (x11::Window *)t_data;
+	else
+		t_count = 0;
+
+	bool t_changed = false;
+	x11::Window t_front = 0, t_behind = 0;
+	unsigned long t_owner_place = t_count, t_behind_place = 0;
+	for (unsigned long i = 0; i < t_count; i++)
+		if (t_order[i] == t_owner)
+			t_owner_place = i;
+	MCStacknode *t_node = t_top;
+	do
+	{
+		MCStack *t_palette = t_node->getstack();
+		if (t_palette->getrealmode() == WM_PALETTE && t_palette->getopened() &&
+			t_palette->getwindow() != nil)
+		{
+			bool t_shown = t_palette->isvisible() && t_palette->getmode() == WM_PALETTE;
+			if (t_shown)
+			{
+				x11::Window t_window = x11::gdk_x11_drawable_get_xid(t_palette->getwindow());
+				if (t_front == 0)
+					t_front = t_window;
+				// The frontmost one behind the stack: asking for another
+				// would change the order of the palettes
+				for (unsigned long i = t_behind_place; i < t_owner_place && t_owner_place < t_count; i++)
+					if (t_order[i] == t_window)
+					{
+						t_behind = t_window;
+						t_behind_place = i;
+					}
+			}
+			if (MCLinuxWindowGetTransientFor(t_palette->getwindow()) != t_owner &&
+				!MCLinuxPaletteIsAwayWithOwner(t_palette))
+			{
+				MCLinuxWindowSetTransientFor(t_palette->getwindow(), p_owner->getwindow());
+				if (t_shown)
+					t_changed = true;
+			}
+		}
+		t_node = t_node->next();
+	}
+	while (t_node != t_top);
+
+	if (t_data != nil)
+		x11::XFree(t_data);
+
+	if (!t_changed && t_behind == 0)
+		return;
+
+	real8 t_now = MCS_time();
+	if (t_owner != s_raise_last_owner || t_now > s_raise_first_time + 1.0)
+	{
+		s_raise_last_owner = t_owner;
+		s_raise_first_time = t_now;
+		s_raise_count = 0;
+	}
+	if (++s_raise_count > 3)
+		return;
+
+	s_raise_palette = t_behind != 0 ? t_behind : t_front;
+	s_raise_owner = t_owner;
+	s_raise_until = MCS_time() + 1.0;
+	s_raise_owner_kept = s_raise_palette_kept = false;
+	MCLinuxActivateWindow(s_raise_palette);
+	MCLinuxActivateWindow(s_raise_owner);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

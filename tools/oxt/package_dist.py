@@ -91,8 +91,14 @@ folders, owner and group 0 with no names, file dates in whole seconds
 package, staged files of 64 KiB or more with the same content and mode are
 stored once and hard-linked (--no-hardlinks stores each): the runtime's
 copies of libcef.so and the rest of CEF are the same files as the IDE's.
-Such a tarball must be extracted onto a file system that has hard links
-(not FAT, which could not hold the package's modes anyway). The macOS
+Extracted onto a file system without hard links (FAT, exFAT: a USB stick),
+tar cannot make those copies; the package lists them, each with the file
+it is a link to, in linux/hard-links.txt (LINUX_HARD_LINKS), and the
+launcher copies the missing ones there when it starts. The engine is
+staged twice (package.LINUX_SPARE_ENGINE) so that its bytes are stored
+under a name that comes before the launcher oxt-beyond and differs from it
+in more than case: a folder that does not tell upper from lower case keeps
+the launcher and that engine. The macOS
 zip is ditto's own on macOS (it keeps everything the signed app has; a
 signature lives inside its files, so nothing needs the "__MACOSX" side
 files that --sequesterRsrc would write for extended attributes, which
@@ -180,6 +186,12 @@ import fetch_assets  # noqa: E402
 import xtalk_extensions  # noqa: E402
 
 HARDLINK_MIN_SIZE = 64 * 1024
+
+# The Linux package's list of the files it stores as hard links, one
+# "<copy><tab><original>" line each, paths relative to the program folder
+# (write_package); the launcher (Installer/linux/oxt-beyond) copies the
+# ones a file system without hard links could not make
+LINUX_HARD_LINKS = 'linux/hard-links.txt'
 Levels = collections.namedtuple('Levels', 'zip xz')
 
 # The xz preset of the tarballs. 9 rather than xz's own 6: a 64 MiB
@@ -544,6 +556,55 @@ def hardlink_plan(stage, files, min_size=HARDLINK_MIN_SIZE):
     return out
 
 
+def write_hard_link_list(stage, same, files):
+    """Write LINUX_HARD_LINKS into the stage for the hard links of same
+    (from hardlink_plan), sorted, and add it to files (the walk's list,
+    kept sorted); without hard links, remove one an earlier run wrote. It
+    is smaller than HARDLINK_MIN_SIZE, so it is never itself linked."""
+    path = os.path.join(stage, *LINUX_HARD_LINKS.split('/'))
+    if LINUX_HARD_LINKS in files:
+        files.remove(LINUX_HARD_LINKS)
+    if not same:
+        if os.path.lexists(path):
+            os.remove(path)
+        return
+    for rel in list(same) + list(same.values()):
+        if '\t' in rel or '\n' in rel:
+            raise DistError('%s cannot be listed in %s: its name has a tab or a line break'
+                            % (rel, LINUX_HARD_LINKS))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        for rel in sorted(same, key=_sort_key):
+            f.write('%s\t%s\n' % (rel, same[rel]))
+    os.chmod(path, 0o644)
+    # the list's date is its newest file's, so that packaging the same
+    # stage again writes the same tarball
+    newest = max(os.lstat(os.path.join(stage, *r.split('/'))).st_mtime for r in same)
+    os.utime(path, (newest, newest))
+    files.append(LINUX_HARD_LINKS)
+    files.sort(key=_sort_key)
+
+
+def check_case_insensitive_folder(stage, files, same):
+    """In a Linux stage with the launcher oxt-beyond: the name under which
+    the tarball stores the engine's bytes, package.LINUX_SPARE_ENGINE, with
+    OXT-Beyond a hard link to it (or, without hard links, a whole copy).
+    tar writes the launcher over OXT-Beyond on a folder that does not tell
+    upper from lower case; that name must keep the engine there. None for a
+    stage without the launcher (a test's)."""
+    if 'oxt-beyond' not in files:
+        return None
+    spare = package.LINUX_SPARE_ENGINE
+    if spare not in files:
+        raise DistError('%s has the launcher oxt-beyond but no %s: on a folder that does not tell upper from '
+                        'lower case the launcher would replace the engine %s' % (stage, spare, package.PRODUCT))
+    if spare in same or same.get(package.PRODUCT, spare) != spare:
+        raise DistError('the engine\'s bytes must be stored as %s (they are stored as %s): a folder that does '
+                        'not tell upper from lower case replaces %s with the launcher oxt-beyond'
+                        % (spare, same.get(spare) or same.get(package.PRODUCT), package.PRODUCT))
+    return spare
+
+
 def _sha256(path):
     h = hashlib.sha256()
     with open(path, 'rb') as f:
@@ -583,6 +644,10 @@ def write_package(p, stage, out, levels, hardlinks, log):
             saved = sum(os.path.getsize(os.path.join(stage, *r.split('/'))) for r in same)
             log('  %d staged files are stored as hard links to identical ones (%s bytes)'
                 % (len(same), '{:,}'.format(saved)))
+        write_hard_link_list(stage, same, files)
+        engine = check_case_insensitive_folder(stage, files, same)
+        if engine:
+            log('  the engine is stored as %s, which a case-insensitive folder keeps beside the launcher' % engine)
         t = UnixTar(out, levels.xz)
         try:
             t.add_path(stage, root)

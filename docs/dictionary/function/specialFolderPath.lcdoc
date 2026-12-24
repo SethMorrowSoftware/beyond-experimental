@@ -233,7 +233,8 @@ purposes, the following <folderIdentifier> values are supported:
 * "desktop", "documents", "preferences" and "support": folders under
   "home", in the browser's own storage. A file written there stays in
   the browser; it is not put on the computer's desktop or in its
-  documents.
+  documents. In the web IDE, File > Download File gives a copy of a file
+  in "desktop" or "documents".
 * "downloads": `/downloads`. A file written there is given to the user,
   as a file the browser downloads, so it lands in the computer's
   Downloads folder (or wherever the browser asks).

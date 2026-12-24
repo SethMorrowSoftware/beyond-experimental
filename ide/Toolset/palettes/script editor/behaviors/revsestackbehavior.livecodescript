@@ -2249,7 +2249,20 @@ private function shortcutFindAction pKey, pCommandKey, pOptionKey, pShiftKey, pC
    # Loop through the available actions and attempt to find one that matches the
    # key combination pressed.
    local tFoundAction, tKeys
+   
+   -- OXT-Beyond: the web IDE's second keys for the debugger (Ctrl+O and
+   -- the like) are other commands' while no script is paused
+   local tPaused
+   put true into tPaused
+   if seGetPlatform() is "HTML5" and pCommandKey then
+      revSEGetMode
+      put the result is "debug" into tPaused
+   end if
+   
    repeat for each line tAction in tActions
+      if not tPaused and item 2 of tAction begins with "Debug" then
+         next repeat
+      end if
       put sePrefGet(tAction) into tKeys
       
       # tKeys may contain multiple lines if there is more than one key combination associated

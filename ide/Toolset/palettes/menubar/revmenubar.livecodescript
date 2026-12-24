@@ -3321,6 +3321,10 @@ on revMenubarFileMenuPick pWhich
                   ideMessageSend "ideRecentFilesChanged"
                else revIDEOpenStack tRecentStack
                break
+            -- OXT-Beyond: in the web IDE only (revWebIDEMenu)
+            case "Download File"
+               revWebIDEDownloadFile item 2 of pWhich
+               break
             case "Import Stack"
                if item 2 of pWhich is "hypercard" then revIDEActionImportHyperCardStack
                if item 2 of pWhich is "hypercardscripts" then

@@ -74,6 +74,16 @@ page's `<meta name="oxt-keyboard" content="stacks">`, which a web
 standalone's page does not have). The page asks before it is closed once
 the IDE has started, and a load that stops says so with a Reload button.
 
+A Chromebook's top row has the browser's keys, not F1 to F12, so while a
+script is paused the debugger has others too: Ctrl+O steps over a line,
+Ctrl+I into it, Ctrl+Shift+O out of the handler, Ctrl+Shift+. runs on and
+Ctrl+Y stops. Ctrl+\ sets or clears a breakpoint.
+
+A file that a script writes in `specialFolderPath("desktop")` or
+`"documents"` is kept in the browser's storage, not on the computer. File >
+Download File lists those files and gives a copy of the one picked; a file
+written in `specialFolderPath("downloads")` is given at once.
+
 ## Downloading it
 
 Releases carry the web IDE as `OXT-Beyond-<version>-web-ide.zip`, from

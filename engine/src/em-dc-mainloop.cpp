@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 #include "util.h"
 #include "eventqueue.h"
+#include "debug.h"
 
 #include <arpa/inet.h>
 #include <emscripten.h>
@@ -263,6 +264,17 @@ X_main_loop_iteration()
 	MCRedrawUpdateScreen();
 
 	MCabortscript = false;
+
+	/* OXT-Beyond: the handler being debugged has ended, as the other
+	 * platforms' main loops say (dskmain.cpp, mblmain.cpp). Without it the
+	 * web IDE's debugger never heard that there was nothing left to
+	 * debug: the Script Editor stayed in its debugging mode after the last
+	 * line, with step buttons that did nothing. */
+	if (MCtracedobject)
+	{
+		MCtracedobject->message(MCM_trace_done);
+		MCtracedobject = nil;
+	}
 
 	MCU_cleaninserted();
 

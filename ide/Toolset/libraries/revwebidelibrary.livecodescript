@@ -69,6 +69,8 @@ script "revWebIDELibrary"
 --       Where Save As saves to, for the path ask file answered.
 --    revWebIDEDownloadStack pStackID
 --       Gives the user a copy of a stack's file as a download.
+--    revWebIDEDownloadFile pPath
+--       Gives the user a copy of any file as a download.
 --    revWebIDEFitMenubar
 --       Spans the menu bar across the top of the page.
 --    revWebIDEFitToolbar
@@ -77,6 +79,8 @@ script "revWebIDELibrary"
 --       Keeps a window on the page, below the menu bar.
 --    revWebIDEKeepWindowsOnPage
 --       Keeps every open window on the page.
+--    revWebIDEGiveKeyboard pStack
+--       Gives an open window the keyboard, when another window has it.
 --    revWebIDEShowHome
 --       Opens Home, or brings it to the front.
 --    revWebIDEStartupHome
@@ -114,7 +118,7 @@ end extensionFinalize
 /*
 The text of one of the IDE's menus as the web IDE shows it: the items of
 what a browser cannot do left out, with their submenus, File's Download
-Stack added after Save As, and Help's Welcome to OXT-Beyond added first.
+Stack and Download File added after Save As, and Help's Welcome to OXT-Beyond added first.
 
 pMenuName (String): The name of the menu (File, Edit, Tools, ...).
 
@@ -257,6 +261,16 @@ private function __webMenuAddDownload pMenu
          put return & "(Download Stack To..." after tItem
       end if
    end if
+   -- And Download File, with the files in the browser's Desktop and
+   -- Documents folders: what a script writes there is in the browser's
+   -- storage, and nothing in the IDE gave it back to the user
+   local tFiles
+   put __webMenuKeptFiles() into tFiles
+   if tFiles is empty then
+      put return & "(Download File" after tItem
+   else
+      put return & "Download File" & return & tFiles after tItem
+   end if
    repeat with tLineNumber = 1 to the number of lines of pMenu
       if __webMenuItemName(line tLineNumber of pMenu) is "Save As..." then
          put return & tItem after line tLineNumber of pMenu
@@ -265,6 +279,53 @@ private function __webMenuAddDownload pMenu
    end repeat
    return pMenu
 end __webMenuAddDownload
+
+-- The items of File > Download File: the files of the Desktop and Documents
+-- folders and of the folders in them, each "<folder>: <name>" with its path
+-- as its tag, at most kMostKeptFiles of them
+constant kMostKeptFiles = 40
+private function __webMenuKeptFiles
+   local tItems, tPlace, tRoot, tFolders, tFolder, tNames, tFile, tWithin, tName, tCount
+   put 0 into tCount
+   repeat for each item tPlace in "Desktop,Documents"
+      put specialFolderPath(tPlace) into tRoot
+      if tRoot is empty or there is not a folder tRoot then
+         next repeat
+      end if
+      put folders(tRoot) into tFolders
+      sort lines of tFolders
+      -- (the empty first line is the folder itself)
+      put return before tFolders
+      repeat for each line tFolder in tFolders
+         if char 1 of tFolder is "." then
+            next repeat
+         end if
+         put empty into tWithin
+         if tFolder is not empty then
+            put tFolder & slash into tWithin
+         end if
+         put files(tRoot & slash & tWithin) into tNames
+         sort lines of tNames
+         repeat for each line tFile in tNames
+            if char 1 of tFile is "." or "|" is in tWithin & tFile then
+               next repeat
+            end if
+            add 1 to tCount
+            if tCount > kMostKeptFiles then
+               return tItems
+            end if
+            put tPlace & ":" && tWithin & tFile into tName
+            replace "&" with "&&" in tName
+            replace "/" with "//" in tName
+            if tItems is not empty then
+               put return after tItems
+            end if
+            put tab & tName & "/|" & tRoot & slash & tWithin & tFile after tItems
+         end repeat
+      end repeat
+   end repeat
+   return tItems
+end __webMenuKeptFiles
 
 ################################################################################
 #
@@ -458,19 +519,45 @@ command revWebIDEDownloadStack pStackID
       exit revWebIDEDownloadStack
    end if
 
+   __webGiveDownload tPath
+   if the result is not empty then
+      answer error "The stack could not be downloaded:" && the result
+   end if
+end revWebIDEDownloadStack
+
+/*
+Gives the user a copy of any file as a download (File > Download File,
+revWebIDEMenu). A script's files on specialFolderPath("desktop") or
+"documents" are in the browser's storage, where nothing else can reach
+them.
+
+pPath (String): The file's path.
+*/
+command revWebIDEDownloadFile pPath
+   if there is not a file pPath then
+      answer error "There is no file" && pPath
+      exit revWebIDEDownloadFile
+   end if
+   __webGiveDownload pPath
+   if the result is not empty then
+      answer error "The file could not be downloaded:" && the result
+   end if
+end revWebIDEDownloadFile
+
+-- Copies the file into the downloads folder, which gives it to the user;
+-- the result is empty, or what went wrong
+private command __webGiveDownload pPath
    local tDownloads, tData
    put specialFolderPath("downloads") into tDownloads
    if tDownloads is empty then
       put "/downloads" into tDownloads
       create folder tDownloads
    end if
-   put URL ("binfile:" & tPath) into tData
+   put URL ("binfile:" & pPath) into tData
    set the itemDelimiter to slash
-   put tData into URL ("binfile:" & tDownloads & slash & item -1 of tPath)
-   if the result is not empty then
-      answer error "The stack could not be downloaded:" && the result
-   end if
-end revWebIDEDownloadStack
+   put tData into URL ("binfile:" & tDownloads & slash & item -1 of pPath)
+   return the result
+end __webGiveDownload
 
 -- The stack's file once it is saved, as File > Save saves it (a stack
 -- never saved is saved into the stacks folder under a name the user
@@ -934,6 +1021,32 @@ command revWebIDEKeepWindowsOnPage
       end if
    end repeat
 end revWebIDEKeepWindowsOnPage
+
+/*
+Gives an open window the keyboard when another window of the page has it.
+The web engine gives a window the keyboard when it comes onto the page,
+not when it only comes to the front, so the window is taken off the page
+and put back at once, with the screen locked. The debugger does this with
+the Script Editor when it stops at a line, so that its keys step.
+
+pStack (String): The long id of the stack.
+*/
+command revWebIDEGiveKeyboard pStack
+   local tFocused
+   if there is not a stack pStack or not the visible of stack pStack then
+      exit revWebIDEGiveKeyboard
+   end if
+   put the long id of the focusedObject into tFocused
+   if tFocused is not empty and tFocused ends with the long id of stack pStack then
+      exit revWebIDEGiveKeyboard
+   end if
+   lock screen
+   lock messages
+   set the visible of stack pStack to false
+   set the visible of stack pStack to true
+   unlock messages
+   unlock screen
+end revWebIDEGiveKeyboard
 
 -- The page changed size (the engine tells once it has settled). The
 -- palettes keep themselves on it (revPaletteBehavior); the windows that do
