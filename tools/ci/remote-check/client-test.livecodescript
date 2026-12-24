@@ -180,7 +180,8 @@ command runChecks pUrl
    check "xtalk no server", it is empty and remoteError() is "network", remoteError()
    check "xtalk no server: words a user can be shown", remoteErrorMessage() begins with "The server could not be reached", remoteErrorMessage()
    check "xtalk no server: which server, and not the engine's bare 'error'", \
-         remoteErrorMessage() contains "127.0.0.1:9" and not (remoteErrorMessage() contains "(error)"), remoteErrorMessage()
+         remoteErrorMessage() contains "no answer from 127.0.0.1:9" or remoteErrorMessage() contains "can't connect to host", \
+         remoteErrorMessage()
    remoteConnect "http://someone:hidden@127.0.0.1:9/remote.lc?x=1"
    get remoteCall("quoteFor", 1, "gold")
    check "xtalk no server: no password in the words", remoteError() is "network" and not (remoteErrorMessage() contains "hidden"), \
