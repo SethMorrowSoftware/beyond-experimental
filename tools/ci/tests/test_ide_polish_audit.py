@@ -28,7 +28,10 @@
 - Preferences > Compatibility on Linux: the "Check Dependencies" button was
   saved white with black text, a white block in a dark appearance, and its
   "Success?" box black text on the green or red result; the button takes the
-  theme's colours and the box's label is white.
+  theme's colours and the box's label is white;
+- Preferences > Script Editor: the "Handler List" menu button cut its
+  longest choice, "Order-of-appearance", off on a Mac (GitHub #788); it is
+  wider now, grown to the left.
 
 tools/oxt/ide-stack-patch.sh --check, which CI runs, holds the stack to the
 patch; this holds the patch and the script to what they fix.
@@ -102,6 +105,43 @@ class LinuxDependencyColours(unittest.TestCase):
         block = re.search(r'object: button "Success" of group "depbit" of card "Compatibility"\n'
                           r'property: foregroundColor\nfrom: 0,0,0\nto: white\n', read(LINUX_DEPS_PATCH))
         self.assertIsNotNone(block)
+
+
+HANDLER_LIST_PATCH = os.path.join('tools', 'oxt', 'ide-stack-patches',
+                                  'revpreferencesgui-handler-list-width.txt')
+
+
+class HandlerListWidth(unittest.TestCase):
+    """Preferences > Script Editor, "Handler List" (GitHub #788): the menu
+    button was 146 pixels wide and cut "Order-of-appearance" off on a Mac.
+    """
+
+    def rect(self, key):
+        m = re.search(r'^object: button "handlerList" of card "Script Editor"\n'
+                      r'property: rect\nfrom: (.*)\nto: (.*)$',
+                      read(HANDLER_LIST_PATCH), re.M)
+        self.assertIsNotNone(m, 'the patch no longer sets the button\'s rect')
+        return [int(v) for v in m.group(1 if key == 'from' else 2).split(',')]
+
+    def test_wide_enough_for_order_of_appearance(self):
+        # 19 characters of the Mac's 13-point system font (about 7.4 pixels
+        # each, so about 140) and the popup's arrow and margins (about 40)
+        left, top, right, bottom = self.rect('to')
+        self.assertGreaterEqual(right - left, 180)
+        self.assertEqual(self.rect('from'), [503, 96, 649, 118])
+
+    def test_only_grows_to_the_left_and_stays_clear(self):
+        left, top, right, bottom = self.rect('to')
+        self.assertEqual((top, right, bottom), (96, 649, 118))
+        # "Variable Preservation" ends at 370 and "Variable Checking" at 362
+        # on the same rows; the Script Editor group starts at 182
+        self.assertGreater(left, 370 + 10)
+
+    def test_the_choices_are_unchanged(self):
+        # the setting is the label (sePrefGet "editor,sortHandlerList"); the
+        # patch touches the size alone
+        text = read(HANDLER_LIST_PATCH)
+        self.assertEqual(re.findall(r'^property: (.*)$', text, re.M), ['rect'])
 
 
 if __name__ == '__main__':

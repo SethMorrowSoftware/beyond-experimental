@@ -1887,6 +1887,9 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 		t_optr->appendto(t_card->objptrs);
 	}
 
+	// OXT-Beyond: the buttons the resource has room for, which is t_count
+	// of a resource that is whole
+	uint2 t_made = 0;
 	uint4 t_at = 24;
 	for (uint2 i = 0 ; i < t_count ; i++)
 	{
@@ -1900,6 +1903,7 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 		uint1 t_length = (uint1)t_data[t_at + 10];
 		if (t_at + 11 + t_length > size)
 			break;
+		t_made++;
 		char *t_raw = new (nothrow) char[t_length + 1];
 		memcpy(t_raw, &t_data[t_at + 11], t_length);
 		t_raw[t_length] = '\0';
@@ -1946,7 +1950,11 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 	// the script, with enabledButton_1 to _<n>
 	MCAutoStringRef t_script;
 	/* UNCHECKED */ MCStringMutableCopy(MCSTR(kHcPaletteScript), &t_script);
-	for (uint2 i = 1 ; i <= t_count ; i++)
+	// OXT-Beyond: for the buttons there are. A damaged resource that says
+	// it has 65535 never ended here (i <= t_count held for every uint2),
+	// and one that says thousands it has no room for made a script of as
+	// many handlers; a whole resource's script is as before
+	for (uint4 i = 1 ; i <= t_made ; i++)
 		/* UNCHECKED */ MCStringAppendFormat(*t_script,
 		    "getProp enabledButton_%d\n   return the enabled of button %d of me\nend enabledButton_%d\n"
 		    "setProp enabledButton_%d pValue\n   set the enabled of button %d of me to pValue\nend enabledButton_%d\n",

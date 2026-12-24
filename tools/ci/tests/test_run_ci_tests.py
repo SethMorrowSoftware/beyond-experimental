@@ -190,6 +190,51 @@ class Results(Folder):
         self.assertIn('test_ends.Ends.test_ends', out)
         self.assertIn('the process that ran it ended', out)
 
+    def test_a_pool_that_takes_no_more_units_fails_the_run_in_words(self):
+        # on macOS the first unit's process had ended while the others were
+        # still being handed out, and submit itself raised
+        # BrokenProcessPool: the runner ended on a traceback that named no
+        # test (Experimental's main, run 51270849501). Each unit the pool
+        # did not take is an error of the run, named
+        import concurrent.futures
+        import contextlib
+        import io
+        from concurrent.futures.process import BrokenProcessPool
+
+        class Pool:
+            def __init__(self, *args, **kwargs):
+                self.taken = 0
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def submit(self, function, ids):
+                self.taken += 1
+                if self.taken > 1:
+                    raise BrokenProcessPool('A child process terminated abruptly')
+                future = concurrent.futures.Future()
+                future.set_exception(BrokenProcessPool('A child process terminated abruptly'))
+                return future
+
+        folder = self.make(test_plain=PLAIN, test_ends=ENDS_ITS_PROCESS)
+        real, out = concurrent.futures.ProcessPoolExecutor, io.StringIO()
+        concurrent.futures.ProcessPoolExecutor = Pool
+        try:
+            with contextlib.redirect_stdout(out):
+                status = run_ci_tests.main(['--start-dir', folder, '--jobs', '3'])
+        finally:
+            concurrent.futures.ProcessPoolExecutor = real
+        out = out.getvalue()
+        self.assertEqual(status, 1, out)
+        self.assertIn('test_ends.Ends.test_ends', out)
+        self.assertIn('test_plain.Plain', out)
+        self.assertEqual(out.count('ERROR (its process ended)'), int(out.split(' tests in ')[1].split(' units')[0]), out)
+        self.assertIn('the process that ran it ended', out)
+        self.assertIn('FAILED (errors=', out)
+
     def test_an_empty_folder_is_not_a_pass(self):
         folder = self.make()
         status, out = self.run_runner(folder)
