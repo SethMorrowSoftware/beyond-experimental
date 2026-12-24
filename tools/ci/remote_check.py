@@ -808,15 +808,36 @@ class TryOut(object):
         self.httpd.server_close()
 
 
+def window_wait(now, seconds, room):
+    """How long to sleep so that what follows does not cross the end of
+    a window of a limit: remoteLimit counts in windows of `seconds`
+    that start where the clock's seconds divide by it, and a count that
+    is cut by the end of one starts again at nothing. 0 when at least
+    `room` seconds of this window are left; `room` is the time the
+    slowest runner takes over the calls that are counted together (on
+    2026-12-24 a Mac x86-64 runner took over 37 seconds for fourteen
+    sign-ins, a password check each, and a ten-minute window ended
+    under them: six refusals as wrong, none as too many)."""
+    left = seconds - now % seconds
+    return 0 if left >= room else left + 1
+
+
+def clear_of_window_end(seconds, room):
+    wait = window_wait(time.time(), seconds, room)
+    if wait:
+        time.sleep(wait)
+
+
 def check_limits(engine, work, results, repo):
     t = TryOut(engine, work, 'kit-limits', repo)
     try:
         port = t.port
         # the counts are per window of time (300 and 600 seconds here):
-        # do not start where one is about to end
-        if time.time() % 300 > 270:
-            time.sleep(300 - time.time() % 300 + 1)
-        # (on a page whose limit is counted apart: ten minutes, not five)
+        # do not start where one is about to end. These fourteen are
+        # counted on a page whose limit is counted apart, in windows of
+        # ten minutes, not five; every ten-minute end is a five-minute
+        # end too
+        clear_of_window_end(600, 150)
         page_with(t.kit, 'tries.lc', '', replace=(('remoteLimit "signIn", 5, 300\n', 'remoteLimit "signIn", 5, 600\n'),))
         # a sign-in that works is no try at a password: seven of them,
         # with a wrong one between, and none is refused (found by hand,
@@ -834,8 +855,7 @@ def check_limits(engine, work, results, repo):
         results.add('limits: the refusal speaks of tries', 'Too many tries' in str(answers[5]), str(answers[5]))
         # (the tries above took their time, a password check each: the
         # five-minute window must not end under the ones that follow)
-        if time.time() % 300 > 240:
-            time.sleep(300 - time.time() % 300 + 1)
+        clear_of_window_end(300, 120)
         answers = [send(port, call='signIn', params=['ada', 'no']) for _ in range(7)]
         codes = [a.code for a in answers]
         results.add('limits: a sign-in tried five times, then refused',
@@ -925,8 +945,7 @@ def check_users(engine, work, results, repo):
                             ('wrong2.lc', 'remoteLimit "report", 2, 600, "session"')):
             with open(os.path.join(t.kit, 'site', name), 'w', encoding='utf-8', newline='\n') as f:
                 f.write(USERS_PAGE % extra)
-        if time.time() % 600 > 560:
-            time.sleep(600 - time.time() % 600 + 1)
+        clear_of_window_end(600, 40)
 
         def call(name, params=None, who=None, address='198.51.100.1', page='/users.lc'):
             headers = {'X-Forwarded-For': address}
@@ -6458,8 +6477,7 @@ def check_shop(engine, work, results, repo, extensions):
         # ---- the limit as shipped
         with open(page, 'w', encoding='utf-8', newline='\n') as f:
             f.write(shipped)
-        if time.time() % 600 > 570:
-            time.sleep(600 - time.time() % 600 + 1)
+        clear_of_window_end(600, 30)
         made = len(peek('orders'))
         answers = []
         for _ in range(21):
@@ -7620,8 +7638,7 @@ def check_admin(engine, work, results, repo, node=None):
 
     # (the sign-in screen's tries are counted in windows of five minutes:
     # do not start where one is about to end)
-    if time.time() % 300 > 200:
-        time.sleep(300 - time.time() % 300 + 1)
+    clear_of_window_end(300, 100)
 
     lines = []
     httpd = remote_kit.server(out, engine, 0, log=lines.append)
