@@ -1319,6 +1319,23 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
             // If there are no events, actively wait for one
             if (t_event == NULL)
             {
+#ifdef _LINUX_GTK3
+                // GDK 3 keeps the last of a row of mouse moves back until the
+                // window they are for draws its next frame. The root window
+                // never does, so the rectangle stayed one move behind: ask
+                // where the mouse is.
+                gint t_mouse_x, t_mouse_y;
+                gdk_display_get_pointer(t_display, NULL, &t_mouse_x, &t_mouse_y, NULL);
+                MCRectangle t_new_rect;
+                t_new_rect = MCU_compute_rect(t_start_x, t_start_y, t_mouse_x, t_mouse_y);
+                if (t_drawing && !MCU_equal_rect(t_new_rect, t_rect))
+                {
+                    t_selection.Draw(t_rect);
+                    t_rect = t_new_rect;
+                    t_selection.Draw(t_rect);
+                    gdk_display_flush(t_display);
+                }
+#endif
                 g_main_context_iteration(NULL, TRUE);
                 continue;
             }

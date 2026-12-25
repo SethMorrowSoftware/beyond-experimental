@@ -77,17 +77,34 @@ struct MCControlStyle
     }
 };
 
-// Whether the engine has a style for the control, as the GTK 2 build has
+// Whether the control has a style: the ones that getWidgetForControlType, below,
+// makes a widget for in the GTK 2 build. For the others (a tool tip among them)
+// the engine uses its own colours and font.
 static bool controlTypeHasStyle(MCPlatformControlType p_type)
 {
     switch (p_type)
     {
-        case kMCPlatformControlTypeSlider:
-        case kMCPlatformControlTypeSpinArrows:
-        case kMCPlatformControlTypeMessageBox:
-            return false;
-        default:
+        case kMCPlatformControlTypeGeneric:
+        case kMCPlatformControlTypeButton:
+        case kMCPlatformControlTypeCheckbox:
+        case kMCPlatformControlTypeRadioButton:
+        case kMCPlatformControlTypeTabButton:
+        case kMCPlatformControlTypeTabPane:
+        case kMCPlatformControlTypeLabel:
+        case kMCPlatformControlTypeInputField:
+        case kMCPlatformControlTypeList:
+        case kMCPlatformControlTypeMenu:
+        case kMCPlatformControlTypeMenuItem:
+        case kMCPlatformControlTypeOptionMenu:
+        case kMCPlatformControlTypePulldownMenu:
+        case kMCPlatformControlTypeComboBox:
+        case kMCPlatformControlTypePopupMenu:
+        case kMCPlatformControlTypeProgressBar:
+        case kMCPlatformControlTypeScrollBar:
+        case kMCPlatformControlTypeWindow:
             return true;
+        default:
+            return false;
     }
 }
 
