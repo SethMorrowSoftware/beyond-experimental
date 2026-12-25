@@ -113,6 +113,38 @@ on TestEncryptWithTooManyBits
    end repeat
 end TestEncryptWithTooManyBits
 
+-- The same when something was wrong before: a key that is none, and a wrong
+-- passphrase, leave two errors with OpenSSL, and the second came into the
+-- result here, in place of the error
+on TestEncryptWithTooManyBitsAfterAnError
+   local tPrivate, tError, tResult, tBefore, tCommand, tText
+   put url ("binfile:" & TestGetInputFile("/private_key_pass.pkcs1")) into tPrivate
+   repeat for each item tBefore in "no key,a wrong passphrase"
+      repeat for each item tCommand in "encrypt,decrypt"
+         if tBefore is "no key" then
+            encrypt "foo" using rsa with public key "no key at all"
+         else
+            encrypt "foo" using rsa with private key tPrivate and passphrase "baz"
+         end if
+         TestAssert tBefore && "is told", the result is not empty
+         put empty into tError
+         put "none" into tResult
+         try
+            if tCommand is "encrypt" then
+               encrypt "text" using "aes-128-cbc" with key "0123456789abcdef" at 4096 bit
+            else
+               decrypt "text" using "aes-128-cbc" with key "0123456789abcdef" at 4096 bit
+            end if
+            put the result into tResult
+         catch tError
+         end try
+         put tCommand && "at 4096 bit after" && tBefore into tText
+         TestAssertIs tText && "is error 368", item 1 of line 1 of tError, 368
+         TestAssertIs tText && "has no result", tResult, "none"
+      end repeat
+   end repeat
+end TestEncryptWithTooManyBitsAfterAnError
+
 -- What is wrong is told in the same way whatever was wrong with the call
 -- before
 on TestEncryptErrorsInTurn
