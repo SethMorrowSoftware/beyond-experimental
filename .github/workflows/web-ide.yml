@@ -1037,7 +1037,7 @@ jobs:
         with:
           path: prebuilt/fetched-assets/xtalk
           key: oxt-xtalk-extensions-linux-x86_64-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
-          restore-keys: oxt-xtalk-extensions-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
+          restore-keys: oxt-xtalk-extensions-all-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
 
       # The suite's extensions as this checkout pins them
       # (tools/oxt/xtalk-extensions.json), built with the release's
