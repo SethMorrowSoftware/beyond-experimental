@@ -549,12 +549,14 @@ bool MCWindowsRegistry::ListRegistry(MCStringRef p_path, MCListRef& r_list, MCSt
     if (!MCListCreateMutable('\n', &t_list))
         return false;
     
+    // OXT-Beyond: (The names came in the computer's own code page, with a "?" for
+    // each letter that it does not have.)
     DWORD t_max_key_length;
-    if (ERROR_SUCCESS != RegQueryInfoKeyA(*t_regkey, NULL, NULL, NULL, NULL, &t_max_key_length, NULL, NULL, NULL, NULL, NULL, NULL))
+    if (ERROR_SUCCESS != RegQueryInfoKeyW(*t_regkey, NULL, NULL, NULL, NULL, &t_max_key_length, NULL, NULL, NULL, NULL, NULL, NULL))
         return false;
     
     DWORD t_index = 0;
-    MCAutoArray<char> t_buffer;
+    MCAutoArray<unichar_t> t_buffer;
     
     t_max_key_length++;
     if (!t_buffer.New(t_max_key_length))
@@ -564,9 +566,14 @@ bool MCWindowsRegistry::ListRegistry(MCStringRef p_path, MCListRef& r_list, MCSt
     while (t_result == ERROR_SUCCESS)
     {
         DWORD t_name_length = t_max_key_length;
-        t_result = RegEnumKeyExA(*t_regkey, t_index, t_buffer.Ptr(), &t_name_length, NULL, NULL, NULL, NULL);
-        if (t_result == ERROR_SUCCESS && !MCListAppendCString(*t_list, t_buffer.Ptr()))
-            return false;
+        t_result = RegEnumKeyExW(*t_regkey, t_index, (LPWSTR)t_buffer.Ptr(), &t_name_length, NULL, NULL, NULL, NULL);
+        if (t_result == ERROR_SUCCESS)
+        {
+            MCAutoStringRef t_name;
+            if (!MCStringCreateWithChars(t_buffer.Ptr(), t_name_length, &t_name) ||
+                !MCListAppend(*t_list, *t_name))
+                return false;
+        }
         
         t_index += 1;
     }

@@ -218,9 +218,14 @@ on TestNamesInAnyLanguage
    put numToCodepoint(0x4E2D) & numToCodepoint(0x6587) into tName
    TestAssertIs "set", setRegistry(sKey & tName & "\" & tName, tName), true
    TestAssertIs "read", queryRegistry(sKey & tName & "\" & tName), tName
+   TestAssertIs "list", listRegistry(sKey), tName
    TestAssertIs "delete", deleteRegistry(sKey & tName), true
    get listRegistry(sKey)
    TestAssertIs "it is gone", it, empty
+
+   put "Gr" & numToCodepoint(0xFC) & numToCodepoint(0xDF) & "e" into tName
+   get setRegistry(sKey & tName & "\value", "x")
+   TestAssertIs "German", listRegistry(sKey), tName
 end TestNamesInAnyLanguage
 
 -- The 32-bit programs' part of the registry, and the 64-bit ones'
