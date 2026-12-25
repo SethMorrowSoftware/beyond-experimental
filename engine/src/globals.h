@@ -222,7 +222,6 @@ extern MCStackHandle MCmbstackptr;
 
 extern MCUIDC *MCscreen;
 extern MCPrinter *MCprinter;
-extern MCPrinter *MCsystemprinter;
 
 extern uint2 MCfocuswidth;
 extern uint2 MCsizewidth;

@@ -3790,6 +3790,9 @@ extern MCExecEnumTypeInfo *kMCPrintingPrinterLinkTypeInfo;
 extern MCExecEnumTypeInfo *kMCPrintingPrinterBookmarkInitialStateTypeInfo;
 extern MCExecEnumTypeInfo *kMCPrintingPrintJobDuplexTypeInfo;
 
+void MCPrintingInitialize(void);
+void MCPrintingFinalize(void);
+
 void MCPrintingExecAnswerPageSetup(MCExecContext &ctxt, bool p_is_sheet);
 void MCPrintingExecAnswerPrinter(MCExecContext &ctxt, bool p_is_sheet);
 

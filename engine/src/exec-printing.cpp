@@ -413,13 +413,39 @@ MCExecCustomTypeInfo *kMCPrintingPrinterPageRangeTypeInfo = &_kMCPrintingPrinter
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: the system's printer. MCprinter (globals.h) is this one, except
+// from 'open printing to pdf' until that job ends, when it is a printer that
+// the job owns.
+static MCPrinter *s_system_printer = nil;
+
+void MCPrintingInitialize(void)
+{
+	s_system_printer = MCprinter = MCscreen -> createprinter();
+	MCprinter -> Initialize();
+}
+
+void MCPrintingFinalize(void)
+{
+	// A job is still open when a script quits before it closes the printing
+	if (MCprinter != s_system_printer)
+	{
+		MCprinter -> Finalize();
+		delete MCprinter;
+	}
+	s_system_printer -> Finalize();
+	delete s_system_printer;
+	s_system_printer = MCprinter = nil;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 void MCPrintingExecCancelPrinting(MCExecContext& ctxt) 
 {
 	MCprinter -> Cancel();
-	if (MCprinter != MCsystemprinter)
+	if (MCprinter != s_system_printer)
 	{
 		delete MCprinter;
-		MCprinter = MCsystemprinter;
+		MCprinter = s_system_printer;
 	}
 }
 
@@ -428,10 +454,10 @@ void MCPrintingExecCancelPrinting(MCExecContext& ctxt)
 void MCPrintingExecResetPrinting(MCExecContext& ctxt)
 {
 	MCprinter -> Reset();
-	if (MCprinter != MCsystemprinter)
+	if (MCprinter != s_system_printer)
 	{
 		delete MCprinter;
-		MCprinter = MCsystemprinter;
+		MCprinter = s_system_printer;
 	}
 }
 
@@ -704,10 +730,10 @@ void MCPrintingExecClosePrinting(MCExecContext& ctxt)
 	// pdf', since both open and close printing themselves. Only the close
 	// that ends the job (GetJobPageNumber is -1 once no job is open) gives
 	// the destination printer back.
-	if (MCsystemprinter != MCprinter && MCprinter -> GetJobPageNumber() == -1)
+	if (s_system_printer != MCprinter && MCprinter -> GetJobPageNumber() == -1)
 	{
 		delete MCprinter;
-		MCprinter = MCsystemprinter;
+		MCprinter = s_system_printer;
 	}
 }
 

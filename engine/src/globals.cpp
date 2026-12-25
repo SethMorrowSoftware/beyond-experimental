@@ -296,7 +296,6 @@ MCTooltipHandle MCtooltip;
 
 MCUIDC *MCscreen;
 MCPrinter *MCprinter;
-MCPrinter *MCsystemprinter;
 
 uint2 MCscrollbarwidth = DEFAULT_SB_WIDTH;
 uint2 MCfocuswidth = 2;
@@ -633,7 +632,6 @@ void X_clear_globals(void)
 	MCeditingimage = nil;
 	MCtooltip = nil;
 	MCscreen = nil;
-	MCsystemprinter = nil;
 	MCprinter = nil;
 	MCscrollbarwidth = DEFAULT_SB_WIDTH;
 	MCfocuswidth = 2;
@@ -1130,8 +1128,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
         }
     }
 
-	MCsystemprinter = MCprinter = MCscreen -> createprinter();
-	MCprinter -> Initialize();
+	MCPrintingInitialize();
 	
     MCwidgeteventmanager = new (nothrow) MCWidgetEventManager;
     
@@ -1308,8 +1305,7 @@ int X_close(void)
 	MCValueRelease(MCstackfiletype);
 	MCValueRelease(MCserialcontrolsettings);
 	
-	MCprinter -> Finalize();
-	delete MCprinter;
+	MCPrintingFinalize();
 	
     delete MCwidgeteventmanager;
     
