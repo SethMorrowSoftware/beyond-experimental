@@ -975,6 +975,26 @@ void MCObject::freeretiredhandlers(void)
 	}
 }
 
+// OXT-Beyond: what an error is told on its way out of a handler: the object
+// the handler belongs to, or its file. These are not part of exechandler and
+// execparenthandler, because those are on the stack once for each level of a
+// script that calls itself, with all their variables, and an execution
+// context is large (MC_NOT_DURING_CALLS).
+static MC_NOT_DURING_CALLS void MCObjectAddOwnerToError(MCObject *p_object, MCObject *p_owner)
+{
+    MCExecContext ctxt(p_object, nil, nil);
+    MCAutoStringRef t_id;
+    p_owner -> getstringprop(ctxt, 0, P_LONG_ID, False, &t_id);
+    MCeerror->add(EE_OBJECT_NAME, 0, 0, *t_id);
+}
+
+static MC_NOT_DURING_CALLS void MCObjectAddFileToError(MCHandler *p_handler)
+{
+    MCAutoStringRef t_error;
+    MCStringFormat(&t_error, "%u", p_handler -> getfileindex());
+    MCeerror -> add(EE_SCRIPT_FILEINDEX, 0, 0, *t_error);
+}
+
 Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter *params)
 {
 	Exec_stat stat;
@@ -1010,18 +1030,9 @@ Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter *params)
 		//   isn't attached to an object. So record the error slightly
 		//   differently.
 		if (hptr -> getfileindex() == 0)
-        {
-            MCExecContext ctxt2(this, nil, nil);
-            MCAutoStringRef t_id;
-			getstringprop(ctxt2, 0, P_LONG_ID, False, &t_id);
-            MCeerror->add(EE_OBJECT_NAME, 0, 0, *t_id);
-		}
+			MCObjectAddOwnerToError(this, this);
 		else
-		{
-            MCAutoStringRef t_error;
-            MCStringFormat(&t_error, "%u", hptr -> getfileindex());
-            MCeerror -> add(EE_SCRIPT_FILEINDEX, 0, 0, *t_error);
-		}
+			MCObjectAddFileToError(hptr);
 	}
 	unlockforexecution();
 
@@ -1061,12 +1072,7 @@ Exec_stat MCObject::execparenthandler(MCHandler *hptr, MCParameter *params, MCPa
 	else
 		stat = hptr->exec(ctxt, params);
 	if (stat == ES_ERROR)
-    {
-        MCExecContext ctxt2(this, nil, nil);
-        MCAutoStringRef t_id;
-        parentscript -> GetParent() -> GetObject() -> getstringprop(ctxt2, 0, P_LONG_ID, False, &t_id);
-        MCeerror->add(EE_OBJECT_NAME, 0, 0, *t_id);
-	}
+		MCObjectAddOwnerToError(this, parentscript -> GetParent() -> GetObject());
 	t_parentscript_object->unlockforexecution();
 
 	return stat;
