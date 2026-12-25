@@ -21,7 +21,7 @@ A datagram listener ("accept datagram connections on port N with message
 M") lists a socket named "host:port" for each sender it hears, sharing the
 listener's descriptor, so that a script can answer a sender from the
 listener's port with "write ... to socket "host:port"" (MCSocket::readsome,
-engine/src/opensslsocket.cpp).
+engine/src/socket_io.cpp).
 
 When the listener closed, LiveCode (and OXT-Beyond up to 0.2.8-dp.2.1)
 left those names listed holding the closed descriptor's number: off

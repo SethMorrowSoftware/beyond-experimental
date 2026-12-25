@@ -197,7 +197,8 @@
 			'src/sha512.cpp',
 			'src/sha3.h',
 			'src/sha3.cpp',
-			'src/socket.h',			
+			'src/socket.h',
+			'src/socket_system.h',
 			'src/text.cpp',
 			'src/uidc.cpp',
 			'src/unicode.cpp',
@@ -560,6 +561,9 @@
 			'src/windows-theme.cpp',
 			
 			# Other files
+			'src/socket_address.cpp',
+			'src/socket_io.cpp',
+			'src/socket_open.cpp',
 			'src/socket_resolve.cpp',
 
 			'src/clipboard.h',
@@ -1258,6 +1262,9 @@
 					[
 						'src/notify.cpp',
 						'src/player-platform.cpp',
+						'src/socket_address.cpp',
+						'src/socket_io.cpp',
+						'src/socket_open.cpp',
 						'src/tilecachegl3.x.cpp',
 						'src/glcontext.cpp',
 						

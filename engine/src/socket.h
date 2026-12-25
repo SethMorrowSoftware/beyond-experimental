@@ -190,6 +190,8 @@ public:
 	//ssl specific
 
 	char *sslgraberror();
+	int4 sslwrite(const char *buffer, uint4 towrite);
+	int4 sslread(char *buffer, uint4 toread);
 	Boolean secure;
 	Boolean initsslcontext();
 	Boolean sslconnect();
@@ -238,6 +240,10 @@ bool MCS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_looku
 
 bool MCSocketsInitialize(void);
 void MCSocketsFinalize(void);
+
+// The thread that watches the sockets has to look at them again: something that
+// it goes by has changed.
+bool MCSocketsPollInterrupt(void);
 
 void MCSocketsAppendToSocketList(MCSocket *s);
 void MCSocketsRemoveFromSocketList(uint32_t socket_no);
