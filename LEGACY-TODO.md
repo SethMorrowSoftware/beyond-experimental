@@ -29,7 +29,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 ### FIXME: engine (33)
 
 - [engine/installer-armv6-hf.link:187](engine/installer-armv6-hf.link#L187) `FIXME: Why do we need it? When there is no .bss section, we don't`
-- [engine/src/dispatch.cpp:1705](engine/src/dispatch.cpp#L1705) `FIXME This is horrible`
+- [engine/src/dispatch.cpp:1707](engine/src/dispatch.cpp#L1707) `FIXME This is horrible`
 - [engine/src/em-dc-mainloop.cpp:53](engine/src/em-dc-mainloop.cpp#L53) `FIXME these functions are pretty much the same for every X_init()`
 - [engine/src/em-event.js:702](engine/src/em-event.js#L702) `FIXME Maybe this should be done in the engine?`
 - [engine/src/em-event.js:901](engine/src/em-event.js#L901) `FIXME not supported`
@@ -254,8 +254,8 @@ Work left for later. 414 notes, by part of the repository:
 - [engine/src/desktop.cpp:664](engine/src/desktop.cpp#L664) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:261](engine/src/dispatch.cpp#L261) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:300](engine/src/dispatch.cpp#L300) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:1699](engine/src/dispatch.cpp#L1699) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
-- [engine/src/dispatch.cpp:2037](engine/src/dispatch.cpp#L2037) `TODO: what about other 'special' chars added by unicode?`
+- [engine/src/dispatch.cpp:1701](engine/src/dispatch.cpp#L1701) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
+- [engine/src/dispatch.cpp:2039](engine/src/dispatch.cpp#L2039) `TODO: what about other 'special' chars added by unicode?`
 - [engine/src/dskmac.cpp:1176](engine/src/dskmac.cpp#L1176) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1201](engine/src/dskmac.cpp#L1201) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1603](engine/src/dskmac.cpp#L1603) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
@@ -390,13 +390,13 @@ Work left for later. 414 notes, by part of the repository:
 - [engine/src/module-engine.cpp:531](engine/src/module-engine.cpp#L531) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
 - [engine/src/object.cpp:684](engine/src/object.cpp#L684) `TODO: filter out the C1 control codes too`
 - [engine/src/object.cpp:1154](engine/src/object.cpp#L1154) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/object.h:1786](engine/src/object.h#L1786) `TODO[C++11] uint32_t m_part_id = 0;`
-- [engine/src/object.h:1789](engine/src/object.h#L1789) `TODO[2017-04-27] These constructors should be constexpr`
-- [engine/src/object.h:1790](engine/src/object.h#L1790) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
-- [engine/src/object.h:1795](engine/src/object.h#L1795) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1798](engine/src/object.h#L1798) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
-- [engine/src/object.h:1809](engine/src/object.h#L1809) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1816](engine/src/object.h#L1816) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
+- [engine/src/object.h:1796](engine/src/object.h#L1796) `TODO[C++11] uint32_t m_part_id = 0;`
+- [engine/src/object.h:1799](engine/src/object.h#L1799) `TODO[2017-04-27] These constructors should be constexpr`
+- [engine/src/object.h:1800](engine/src/object.h#L1800) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
+- [engine/src/object.h:1805](engine/src/object.h#L1805) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1808](engine/src/object.h#L1808) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
+- [engine/src/object.h:1819](engine/src/object.h#L1819) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1826](engine/src/object.h#L1826) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
 - [engine/src/paragraf.cpp:2302](engine/src/paragraf.cpp#L2302) `TODO: truncation if the paragraph would be too long`
 - [engine/src/paragraf.cpp:2465](engine/src/paragraf.cpp#L2465) `TODO: find out if ICU break iterator makes this redundant`
@@ -423,10 +423,10 @@ Work left for later. 414 notes, by part of the repository:
 - [engine/src/srvcgi.cpp:1122](engine/src/srvcgi.cpp#L1122) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:130](engine/src/srvscript.cpp#L130) `TODO[2017-02-06] This is fragile; FindFile() should be`
 - [engine/src/stack.cpp:669](engine/src/stack.cpp#L669) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1569](engine/src/stack.cpp#L1569) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1707](engine/src/stack.cpp#L1707) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/stackcache.cpp:210](engine/src/stackcache.cpp#L210) `if defined(__ARM__) && 0 // TODO`
-- [engine/src/stackcache.cpp:272](engine/src/stackcache.cpp#L272) `if defined(__ARM__) && 0 // TODO`
+- [engine/src/stack.cpp:1621](engine/src/stack.cpp#L1621) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1759](engine/src/stack.cpp#L1759) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stackcache.cpp:213](engine/src/stackcache.cpp#L213) `if defined(__ARM__) && 0 // TODO`
+- [engine/src/stackcache.cpp:275](engine/src/stackcache.cpp#L275) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`
 - [engine/src/sysdefs.h:1396](engine/src/sysdefs.h#L1396) `TODO[C++11] MCObject *object = nullptr;`
 - [engine/src/sysdefs.h:1397](engine/src/sysdefs.h#L1397) `TODO[C++11] uint32_t part_id = 0;`

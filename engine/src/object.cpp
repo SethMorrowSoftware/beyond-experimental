@@ -422,7 +422,7 @@ void MCObject::close()
 	unmapfont();
 
 	if (state & CS_SELECTED)
-		MCselected->remove(this);
+		MCselected->removeclosed(this);
 
     // MM-2012-05-32: [[ Bug ]] Make sure the closed object is not the drag target or source.  
     //      Causes crash on drag drop if target object no longer exists.
@@ -2621,7 +2621,7 @@ void MCObject::allowmessages(Boolean allow)
 		state |= CS_NO_MESSAGES;
 }
 
-Exec_stat MCObject::conditionalmessage(uint32_t p_flag, MCNameRef p_message)
+bool MCObject::hashandler(uint32_t p_flag)
 {
 	// MW-2013-08-06: [[ Bug 11084 ]] Restructured to loop through object and
 	//   its behavior chain.
@@ -2634,7 +2634,7 @@ Exec_stat MCObject::conditionalmessage(uint32_t p_flag, MCNameRef p_message)
 	
 		// If the current object has the relevant handler we are done.
 		if ((t_object -> hashandlers & p_flag) != 0)
-			return message(p_message);
+			return true;
 		
 		// If the object has a parent script, skip to its parent script (if any).
 		if (t_object -> parent_script != nil)
@@ -2643,7 +2643,12 @@ Exec_stat MCObject::conditionalmessage(uint32_t p_flag, MCNameRef p_message)
 			t_object = nil;
 	}
 
-	return ES_NORMAL;
+	return false;
+}
+
+Exec_stat MCObject::conditionalmessage(uint32_t p_flag, MCNameRef p_message)
+{
+	return hashandler(p_flag) ? message(p_message) : ES_NORMAL;
 }
 
 Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParameter *p_params, bool p_change_default)
@@ -2706,6 +2711,10 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 
 Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean changedefault, Boolean send, Boolean p_is_debug_message)
 {
+	// The one before may have deleted the object
+	if (isdeleted())
+		return ES_NOT_HANDLED;
+
 	MCStackHandle t_stack = getstack();
 	if (MClockmessages || MCexitall || state & CS_NO_MESSAGES || !parent || (flags & F_DISABLED && t_stack->gettool(this) == T_BROWSE && !send && !p_is_debug_message))
 			return ES_NOT_HANDLED;
@@ -2722,6 +2731,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	// suspend destruction of the object during this method.
 	void *t_deletion_cookie;
 	MCDeletedObjectsOnObjectSuspendDeletion(this, t_deletion_cookie);
+	MCOwnersKeeper t_owners_keeper(this);
 	
 	MCStackHandle t_old_defaultstack = MCdefaultstackptr;
     MCObjectPartHandle oldtargetptr = MCtargetptr;
@@ -6400,7 +6410,7 @@ static bool MCDeletedObjectIsInUse(MCObject *p_object)
     switch (p_object -> gettype())
     {
         case CT_GROUP:
-            return MCDeletedObjectListIsInUse(static_cast<MCGroup *>(p_object) -> getcontrols());
+            return MCDeletedObjectListIsInUse(static_cast<MCGroup *>(p_object) -> getfirstcontrol());
 
         case CT_STACK:
         {
@@ -6529,6 +6539,43 @@ void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion
 	// one was handling its message (MCDeletedObjectIsInUse); delete it now.
 	if (MCdeletedobjectpool -> to_delete != nil)
 		MCActionsSchedule(kMCActionsDrainDeletedObjects);
+}
+
+MCOwnersKeeper::MCOwnersKeeper(MCObject *p_object)
+	: m_owners(nullptr)
+{
+	MCObject *t_object = p_object;
+	while (t_object->gettype() != CT_STACK
+	        && (t_object = t_object->getparent()) != nullptr)
+	{
+		void *t_cookie = nullptr;
+		if (!t_object->isdeleted())
+			MCDeletedObjectsOnObjectSuspendDeletion(t_object, t_cookie);
+		if (t_cookie == nullptr)
+			continue;
+
+		Owner *t_owner = new (nothrow) Owner;
+		if (t_owner == nullptr)
+		{
+			MCDeletedObjectsOnObjectResumeDeletion(t_object, t_cookie);
+			return;
+		}
+		t_owner->object = t_object;
+		t_owner->cookie = t_cookie;
+		t_owner->next = m_owners;
+		m_owners = t_owner;
+	}
+}
+
+MCOwnersKeeper::~MCOwnersKeeper(void)
+{
+	while (m_owners != nullptr)
+	{
+		Owner *t_owner = m_owners;
+		m_owners = t_owner->next;
+		MCDeletedObjectsOnObjectResumeDeletion(t_owner->object, t_owner->cookie);
+		delete t_owner;
+	}
 }
 
 ///////////////////////////////////////////////////////////////////////////////

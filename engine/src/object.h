@@ -707,6 +707,10 @@ public:
 	// MW-2011-11-23: [[ Array Chunk Props ]] Add 'effective' param to arrayprop access.
 	virtual void select();
 	virtual void deselect();
+	// Takes the object off what it is on, after its delete message. True if it
+	// did: then it is the caller's, for scheduledelete() or for an undo. False if
+	// the object can't be deleted, or if a handler of the message has deleted it
+	// already (isdeleted()).
 	virtual Boolean del(bool p_check_flag);
 	virtual void paste(void);
 	virtual void undo(Ustruct *us);
@@ -1050,10 +1054,11 @@ public:
 	// MW-2012-02-16: [[ LogFonts ]] Return whether the object's text is unicode.
 	bool hasunicode(void) const { return (m_font_flags & FF_HAS_UNICODE) != 0; }
 
-	// MW-2008-10-31: [[ ParentScripts ]] This method will send <p_message> to this
-	//   but only if <p_flag> is among the bits of hashandlers for this object or
-	//   its parent object.
-	Exec_stat conditionalmessage(uint32_t p_flag, MCNameRef name);
+	// True if the script of this object has the handler (HH_CLOSE_CONTROL, say),
+	// or that of its behavior or of one of the behavior's
+	bool hashandler(uint32_t p_flag);
+	// Sends p_message if it has. ES_NORMAL if not
+	Exec_stat conditionalmessage(uint32_t p_flag, MCNameRef p_message);
 	
 	// MW-2009-08-26: Refactored method for dispatch - used by externals API.
 	// OXT-Beyond: p_change_default false leaves the default stack as it is,
@@ -1584,6 +1589,11 @@ public:
     // Object pool instance variable manipulation
     MCDeletedObjectPool *getdeletedobjectpool(void) const { return m_pool; }
     void setdeletedobjectpool(MCDeletedObjectPool *pool) { m_pool = pool; }
+	// True once a script has deleted the object. It stays in memory for a while
+	// (MCDeletedObjectsDrainPool), but it is nowhere any more, no message comes
+	// to it, and there can be no handle to it.
+	bool isdeleted(void) const { return m_weak_proxy == nullptr; }
+
 	bool getdeletionissuspended(void) const { return m_deletion_is_suspended; }
 	void setdeletionissuspended(bool value) { m_deletion_is_suspended = value; }
 
@@ -1828,6 +1838,62 @@ public:
     MCObjectPtr getObjectPtr() const;
 
     friend void swap(MCObjectPartHandle&, MCObjectPartHandle&);
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+// While there is one, its object stays in memory although a script may delete it
+// (then isdeleted()). For what goes on with an object after it has sent a
+// message to another one: a message itself keeps its own object.
+class MCObjectKeeper
+{
+public:
+	explicit MCObjectKeeper(MCObject *p_object)
+		: m_object(p_object), m_cookie(nullptr)
+	{
+		if (m_object != nullptr && !m_object->isdeleted())
+			MCDeletedObjectsOnObjectSuspendDeletion(m_object, m_cookie);
+	}
+
+	~MCObjectKeeper(void)
+	{
+		if (m_cookie != nullptr)
+			MCDeletedObjectsOnObjectResumeDeletion(m_object, m_cookie);
+	}
+
+private:
+	MCObjectKeeper(const MCObjectKeeper&);
+	MCObjectKeeper& operator=(const MCObjectKeeper&);
+
+	MCObject *m_object;
+	void *m_cookie;
+};
+
+// The same for what an object is on: its groups, its card and its stack. A
+// message keeps these as well, as it was one of them that sent it, often, and
+// that goes on after it.
+//
+// An owner that something keeps already is not kept twice, and the others are
+// noted outside the stack of the engine: a handler that sends a message to
+// itself takes no more of the recursionLimit for this than a pointer each time.
+class MCOwnersKeeper
+{
+public:
+	explicit MCOwnersKeeper(MCObject *p_object);
+	~MCOwnersKeeper(void);
+
+private:
+	MCOwnersKeeper(const MCOwnersKeeper&);
+	MCOwnersKeeper& operator=(const MCOwnersKeeper&);
+
+	struct Owner
+	{
+		MCObject *object;
+		void *cookie;
+		Owner *next;
+	};
+
+	Owner *m_owners;
 };
 
 #endif

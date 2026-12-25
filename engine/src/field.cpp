@@ -608,6 +608,8 @@ void MCField::kfocus()
 			layer_transientchangedandredrawall(t_old_trans);
 			replacecursor(False, False);
 			message(MCM_focus_in);
+			if (isdeleted())
+				return;
 		}
 		else
 		{
@@ -622,6 +624,8 @@ void MCField::kfocus()
 				message(MCM_open_field);
 			else
 				message(MCM_focus_in);
+			if (isdeleted())
+				return;
                 
             // PM-2015-03-05: [[ Bug 14664 ]] Avoid flickering and draw cursor in the correct position after focussing the field
             replacecursor(False, False);

@@ -778,6 +778,12 @@ void MCStack::close()
 	if (editing != NULL)
 		stopedit();
 	state |= CS_IGNORE_CLOSE;
+
+	// A handler of these messages may delete the stack: then dodel() has done the
+	// rest of the closing. (The destructor closes a stack that is deleted already)
+	MCObjectKeeper t_keeper(this);
+	bool t_was_deleted;
+	t_was_deleted = isdeleted();
 	
 	// MW-2008-10-31: [[ ParentScripts ]] Send closeControl messages as appropriate.
 	curcard -> closecontrols();
@@ -785,9 +791,22 @@ void MCStack::close()
 	curcard -> closebackgrounds(NULL);
 	curcard->message(MCM_close_stack);
 	
+	if (isdeleted() == t_was_deleted)
+		finishclosing();
+	
+	MCRedrawUnlockScreen();
+}
+
+void MCStack::finishclosing(void)
+{
 	state &= ~CS_SUSPENDED;
 	
+	// (A handler of the messages about the focus may delete the stack, too)
+	bool t_was_deleted;
+	t_was_deleted = isdeleted();
 	curcard->close();
+	if (isdeleted() != t_was_deleted)
+		return;
 	
 	// MW-2011-09-12: [[ MacScroll ]] Clear the current scroll setting from the stack.
 	clearscroll();
@@ -848,8 +867,6 @@ void MCStack::close()
 	m_snapshot = nil;
 	
 	state &= ~(CS_IGNORE_CLOSE | CS_KFOCUSED | CS_ISOPENING);
-	
-	MCRedrawUnlockScreen();
 }
 
 void MCStack::kfocus()
@@ -929,7 +946,7 @@ void MCStack::kunfocus()
     
     // We have just invoked script, so we might be the focused stack again. So
     // if focused stack is us, then do nothing.
-    if (MCfocusedstackptr == this)
+    if (MCfocusedstackptr == this || isdeleted())
         return;
     
 	state |= CS_SUSPENDED;
@@ -1414,6 +1431,10 @@ Boolean MCStack::dodel()
     
     setstate(True, CS_DELETE_STACK);
     
+    // Then a handler of one of the messages that close() sends deletes the stack
+    bool t_is_closing;
+    t_is_closing = getstate(CS_IGNORE_CLOSE);
+    
     if (opened)
     {
         // MW-2007-04-22: [[ Bug 4203 ]] Coerce the flags to include F_DESTROY_WINDOW to ensure we don't
@@ -1427,6 +1448,30 @@ Boolean MCStack::dodel()
     else
         if (cards != NULL)
             cards->message(MCM_delete_stack);
+    
+    // A handler of these messages has deleted the stack already
+    if (isdeleted())
+        return False;
+    
+    // When the handler returns to close(), it can't do this any more
+    if (t_is_closing && opened)
+        finishclosing();
+    
+    // Nor can the card that setcard() is just leaving close itself, when this
+    // happens in the last messages about its focus
+    if (cards != NULL)
+    {
+        Boolean t_old_lock = MClockmessages;
+        MClockmessages = True;
+        MCCard *t_card = cards;
+        do
+        {
+            t_card -> close();
+            t_card = t_card -> next();
+        }
+        while (t_card != cards);
+        MClockmessages = t_old_lock;
+    }
     
     notifyattachments(kMCStackAttachmentEventDeleting);
     
@@ -1448,19 +1493,26 @@ Boolean MCStack::del(bool p_check_flag)
     if (!isdeletable(p_check_flag))
 	   return False;
 
+    MCObjectKeeper t_keeper(this);
+
     while (substacks)
     {
         /* When a substack is deleted it removes itself from its mainstack,
          * however it isn't actually destroyed - it must be explicitly
          * scheduled for deletion. */
         MCStack *t_substack = substacks;
-        if (!substacks -> del(false))
+        if (t_substack -> del(false))
+        {
+            /* Schedule the substack for deletion - unlike a main stack we don't
+             * need to check for it being in the MCtodestroy list as only mainstacks
+             * can ever be in that list. */
+            t_substack->scheduledelete();
+        }
+        else if (!t_substack->isdeleted())
             return False;
         
-        /* Schedule the substack for deletion - unlike a main stack we don't
-         * need to check for it being in the MCtodestroy list as only mainstacks
-         * can ever be in that list. */
-        t_substack->scheduledelete();
+        if (isdeleted())
+            return False;
     }
     
     return dodel();
