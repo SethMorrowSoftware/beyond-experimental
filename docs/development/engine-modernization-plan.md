@@ -28,13 +28,14 @@ describes the steps; it does not start them.
 | Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
 | Files and folders | 180 tests of what scripts get, on every platform, and 19 old faults that they showed fixed; Windows' and Linux' code in files of its own; macOS' own calls in place of Carbon's, but where only Carbon gives the old answer: section 2.1 | Done (#169, #171) |
 | Processes and shell commands | 33 script tests and 45 C++ tests; each platform's code in files of its own, what Linux and macOS share written once, one owner for the list of processes, and the old faults that the tests showed fixed: section 2.5 | Done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository) |
+| Sockets | 41 script tests and 25 C++ tests; one file of 2,676 lines is now one for each job, the list of sockets has one owner, the thread that watches them on Linux, macOS and Android is new and uses nothing of the engine, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | **The Windows compiler** | **The next step: section 2.3** | Not started |
-| **Sockets** | **Next too: section 2.5** | Not started |
+| **Randomness, the environment and the locale** | **Next too: section 2.5** | Not started |
 
 Sections 2.2 to 2.4 are steps of their own beside these. Phases 0 and 1 of the
-work programme (section 6) are nearly done, Phase 2 has its first three pieces
-and Phase 3 its first two, and nothing of Phases 4 to 6 has begun.
+work programme (section 6) are nearly done, Phase 2 has its first four pieces
+and Phase 3 its first three, and nothing of Phases 4 to 6 has begun.
 
 ## 2. What comes next, in order
 
@@ -132,9 +133,9 @@ its own:
 
 ### 2.5 The next seams
 
-Processes and shell commands, then sockets, each as clocks and files were done:
-tests first, then the code moves, then what a test can replace. Randomness, the
-locale and the environment are small and can go with either.
+Processes and shell commands, sockets, and then randomness, the environment and the
+locale, each as clocks and files were done: tests first, then the code moves, then
+what a test can replace.
 
 **Processes and shell commands** are done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository): `shell()`, `open process` and the commands that go with it.
 
@@ -169,9 +170,43 @@ nothing to read; `shell()` waits on macOS and Linux for every program that has t
 command's output, and on Windows for the command alone; and macOS knows signals by
 number only, and takes a name for TERM.
 
-**Sockets** are next: `opensslsocket.cpp` (2,676 lines) has the list of the sockets,
-the thread that watches them, names and addresses, reading and writing, accepting,
-and TLS in one file.
+**Sockets** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): `open socket`, `accept connections`, `secure socket` and the commands that go with them. `opensslsocket.cpp` (2,676 lines) had it all.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| Names and addresses | `socket_address.cpp`; this computer's own address in `sysw32network.cpp` and `sysosxnetwork.cpp` | Moved |
+| Opening, accepting and closing | `socket_open.cpp` | Moved. A socket is made in one place, and a connection is taken in one place for every platform. |
+| Reading and writing | `socket_io.cpp` | Moved, all but the part that is encrypted. |
+| TLS | `opensslsocket.cpp` | What is left there, 660 lines. |
+| The list of the sockets | `socket_list.cpp` | It was two global variables that twelve files used. It has an owner. |
+| Watching the sockets on Linux, macOS and Android | `sysunxsocketwatch.cpp`, `socket_events.cpp` | Written anew. A thread looked through the engine's own list while the engine changed it. The new one knows nothing of the engine: it is given what to watch, and gives back what it found. |
+| Watching them on Windows | `w32dcw32.cpp`, `dskw32.cpp` | Left as it was. Windows itself tells the engine, with messages or events. |
+
+**The tests** (`tests/lcs/core/network/socket`) came first: 32 pass on the engine as
+it was, and nine more show faults that it had. The C++ tests (`test_socket_list.cpp`,
+`test_socket_watcher.cpp`) use real connections with no engine around them, and
+`tools/ci/wait_check.py` looks at an engine with windows on Linux. Fixed are:
+
+* Linux, and macOS without windows: a socket's message did not come during
+  `wait 5 seconds with messages`, but after it or with another message; on Linux
+  neither did one that a click's handler had sent.
+* Linux, macOS and Android: a socket that was opened right after another had been
+  closed could get a `socketError`; a script that wrote or read some 65,000 times
+  without a wait stood still for good; a large `write to socket` could stop halfway
+  until its time was up; and where the other end closed a connection, a `read from
+  socket ... with message` that waited did not get what had come.
+* All: `open socket` without a message to a host that has no address said nothing; a
+  program that the engine had started kept its sockets open; and a `read from socket`
+  that a listener refuses kept the engine busy.
+
+**Left as they were**, because scripts may count on them: a connection that is refused
+sends the open message before its `socketError` on macOS and Linux, and only the
+`socketError` on Windows; the name of a connection that a listener took ends in a
+port on macOS and Linux and in the number of a handle on Windows; a listener secures
+no connection on Windows; and the server engine of macOS and Linux sends no messages
+of sockets.
+
+**Randomness, the environment and the locale** are next, and small.
 
 ### 2.6 Dates outside the project
 
@@ -200,10 +235,10 @@ As of 25 December 2026. The numbers come from the map
 (`python3 tools/ci/tests/engine_map.py report`) and the commands of the appendix;
 they are signals, not quality judgements.
 
-* `engine/src` has about 509,000 lines of C++, headers and Objective-C++ (504,000
-  in September): 475 `.cpp`, 26 `.mm` and 266 `.h` files, nearly all in one
+* `engine/src` has about 510,000 lines of C++, headers and Objective-C++ (504,000
+  in September): 482 `.cpp`, 26 `.mm` and 270 `.h` files, nearly all in one
   folder.
-* `globals.h` declares 310 variables. `MCscreen` is used by 151 files,
+* `globals.h` declares 308 variables. `MCscreen` is used by 152 files,
   `MCdefaultstackptr` by 81, `MCdispatcher` by 67. `test_engine_map.py` refuses a
   new one.
 * 27 files that every platform shares include a header of one platform, and four
@@ -283,7 +318,7 @@ tests, then the callers.
 2. files and folders: `MCSystemInterface`, which was there, and its tests (section
    2.1);
 3. processes and shell commands: the same interface, and their tests (section 2.5);
-4. sockets;
+4. sockets: their list and what watches them (section 2.5);
 5. environment and locale;
 6. diagnostics and error reporting.
 
@@ -299,7 +334,8 @@ controls, and no platform header shows through the new interfaces.
 `dskw32.cpp`, `dskmac.cpp` and `dsklnx.cpp` do the same job three times, in one
 file each. Paths, files and folders are out of `dskw32.cpp` and `dsklnx.cpp`, the
 calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1), and processes
-and shell commands are out of all three (section 2.5). In every
+and shell commands are out of all three (section 2.5). Sockets were in a file of their
+own, which is taken apart; what wakes the engine up is left. In every
 platform, in this order: paths; files and folders; processes, environment and shell
 (and Windows' registry); sockets and wake-up; events, input and clipboard; windows,
 scaling, theme, graphics and printing.
@@ -317,7 +353,7 @@ user interface, and the old entry points only forward.
 
 ### Phase 4: partition runtime state
 
-Sort the 310 variables: constants, services of the process, state of the engine,
+Sort the 308 variables: constants, services of the process, state of the engine,
 of an execution, of the user interface, caches, and what is not needed. Begin with
 what section 2.2 lists, then one group at a time from those the fewest files use.
 Each group gets an owner object, a start, an end, and the thread it belongs to.
