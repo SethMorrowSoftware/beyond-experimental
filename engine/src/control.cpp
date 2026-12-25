@@ -52,6 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 
 #include "exec.h"
+#include "uncaughterror.h"
 
 #if defined(__EMSCRIPTEN__)
 #include "uidc.h"
@@ -405,21 +406,21 @@ void MCControl::timer(MCNameRef mptr, MCParameter *params)
 			if (maskrect(srect))
 			{
 				if (conditionalmessage(HH_MOUSE_WITHIN, MCM_mouse_within) == ES_ERROR)
-					senderror();
+					MCUncaughtErrorOfRepeatedMessage(this);
 				else
 					again = True;
 			}
 			if (state & CS_MFOCUSED)
 			{
 				if (conditionalmessage(HH_MOUSE_STILL_DOWN, MCM_mouse_still_down) == ES_ERROR)
-					senderror();
+					MCUncaughtErrorOfRepeatedMessage(this);
 				else
 					again = True;
 			}
 			if (hashandlers & HH_IDLE)
 			{
 				if (message(MCM_idle) == ES_ERROR)
-					senderror();
+					MCUncaughtErrorOfRepeatedMessage(this);
 				else
 					again = True;
 			}

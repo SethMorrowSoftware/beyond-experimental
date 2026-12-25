@@ -1070,6 +1070,7 @@ public:
 	Exec_stat message_with_args(MCNameRef name, int4 v1, int4 v2, int4 v3);
 	Exec_stat message_with_args(MCNameRef name, int4 v1, int4 v2, int4 v3, int4 v4);
 	
+	// MCUncaughtErrorSendDialog
 	void senderror();
 	void sendmessage(Handler_type htype, MCNameRef mess, Boolean handled);
 	

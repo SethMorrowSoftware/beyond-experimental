@@ -75,6 +75,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "MCBlock.h"
 
 #include "exec.h"
+#include "uncaughterror.h"
 #include "graphicscontext.h"
 
 #include "resolution.h"
@@ -804,6 +805,11 @@ Boolean MCObject::doubleup(uint2 which)
 
 void MCObject::timer(MCNameRef mptr, MCParameter *params)
 {
+	// Without a user interface message() writes an error of a message that the
+	// engine sent (openCard, say) to the terminal, and it stayed. (A script that
+	// waits has no error of its own.)
+	MCUncaughtErrorForget();
+
 	if (MCNameIsEqualToCaseless(mptr, MCM_idle))
 	{
 		if (opened && hashandlers & HH_IDLE
@@ -841,8 +847,8 @@ void MCObject::timer(MCNameRef mptr, MCParameter *params)
                 domess(*t_mptr_string);
 
 		}
-		if (stat == ES_ERROR && !MCNameIsEqualToCaseless(mptr, MCM_error_dialog))
-			senderror();
+		if (stat == ES_ERROR)
+			MCUncaughtErrorOfPendingMessage(this, mptr);
 	}
 }
 
@@ -2778,29 +2784,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	
 	if (stat == ES_ERROR && !MCerrorlock && !MCtrylock)
 	{
-		if (MCnoui)
-		{
-            MCAutoMallocPointer<char> t_mccmd;
-            if (!MCStringConvertToCString(MCcmd, &t_mccmd))
-                return ES_ERROR;
-            
-			uint2 line, pos;
-			MCeerror->geterrorloc(line, pos);
-            
-            MCAutoValueRef t_object;
-            if (!names(P_NAME, &t_object))
-                return ES_ERROR;
-            
-            MCAutoMallocPointer<char> t_object_name;
-            if (!MCStringConvertToCString((MCStringRef)*t_object, &t_object_name))
-                return ES_ERROR;
-            
-			fprintf(stderr, "%s: Script execution error at line %d, column %d in %s\n",
-			        *t_mccmd, line, pos, *t_object_name);
-		}
-		else
-			if (!send)
-				senderror();
+		MCUncaughtErrorOfMessage(this, send);
 		return ES_ERROR;
 	}
 	if (!send)
@@ -2889,24 +2873,7 @@ Exec_stat MCObject::message_with_args(MCNameRef mess, int4 v1, int4 v2, int4 v3,
 
 void MCObject::senderror()
 {
-	MCAutoStringRef t_perror;
-	if (!MCperror->isempty())
-    {
-        MCExecContext ctxt(this, nil, nil);
-        MCAutoStringRef t_id;
-		MCerrorptr->getstringprop(ctxt, 0, P_LONG_ID, False, &t_id);
-		MCperror->add
-        (PE_OBJECT_NAME, 0, 0, *t_id);
-		/* UNCHECKED */ MCperror->copyasstringref(&t_perror);
-		MCperror->clear();
-	}
-	if (!MCerrorptr)
-		MCerrorptr = this;
-	MCAutoStringRef t_eerror;
-	/* UNCHECKED */ MCeerror->copyasstringref(&t_eerror);
-	MCscreen->delaymessage(MCerrorlockptr ? MCerrorlockptr : MCerrorptr, MCM_error_dialog, *t_eerror, *t_perror);
-	MCeerror->clear();
-	MCerrorptr = nil;
+	MCUncaughtErrorSendDialog(this);
 }
 
 void MCObject::sendmessage(Handler_type htype, MCNameRef m, Boolean h)
@@ -3071,7 +3038,8 @@ static bool should_send_message(MCHandlerlist *p_hlist, MCNameRef p_message)
 
 // report - send scriptParsingError on parse failure
 // force - reparse the script into the existing hlist object
-//   (or create one if there isn't one there already)
+//   (or create one if there isn't one there already). What is wrong with it
+//   stays in MCperror, unless it was reported.
 Boolean MCObject::parsescript(Boolean report, Boolean force)
 {
 	if (!force && hashandlers & HH_DEAD_SCRIPT)
@@ -3113,6 +3081,12 @@ Boolean MCObject::parsescript(Boolean report, Boolean force)
 					MCAutoStringRef t_string;
 					/* UNCHECKED */ MCperror->copyasstringref(&t_string);
 					message_with_valueref_args(MCM_script_error, *t_string);
+					MCperror->clear();
+				}
+				else if (!force)
+				{
+					// Nobody asks what is wrong with it, and it is no part of the
+					// next error, which another object can have
 					MCperror->clear();
 				}
 				delete hlist;
