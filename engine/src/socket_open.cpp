@@ -252,7 +252,11 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 	if (mess == NULL)
 	{
 		if (!MCS_name_to_sockaddr(MCNameGetString(name), t_addr))
+		{
+			if (MCresult->isclear())
+				MCresult->sets("can't resolve hostname");
 			return NULL;
+		}
 	}
 
 	MCSocketHandle sock;

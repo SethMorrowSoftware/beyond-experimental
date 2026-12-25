@@ -845,6 +845,13 @@ on TestReadThatWaitsForTheEnd
    TestAssert "the socket is gone", _WaitUntilGone(sPeer)
 end TestReadThatWaitsForTheEnd
 
+-- The result was empty, as if the socket were open.
+on TestOpenAnUnknownHostBlocking
+   open socket to "no-such-host.invalid:80"
+   TestAssertIs "the result", the result, "can't resolve hostname"
+   TestAssert "there is no socket", not _IsOpen("no-such-host.invalid:80")
+end TestOpenAnUnknownHostBlocking
+
 -- A script that wrote many times without a wait for messages stood still for
 -- good on macOS and Linux, after some 65,000 times. (Datagrams: the system takes
 -- them at once, so that no write has to wait either.)
@@ -928,3 +935,27 @@ on TestProgramsDoNotGetTheSockets
    TestAssertIs "the other end was told", line 1 of sMessages, "socketClosed PEER"
    kill process tProgram
 end TestProgramsDoNotGetTheSockets
+
+-- The processor time that the engine has used, in hundredths of a second
+private function _ProcessorTime
+   local tStat
+   put shell("cat /proc/" & the processID & "/stat") into tStat
+   -- (the name of the program, in brackets, can have spaces in it)
+   put char offset(")", tStat) + 2 to -1 of tStat into tStat
+   return word 12 of tStat + word 13 of tStat
+end _ProcessorTime
+
+-- The read that a listener refuses stayed with it, and when its time was up the
+-- engine did not rest any more.
+on TestRefusedReadLeavesTheEngineIdle
+   local tBefore, tUsed
+   TestSkipIfNot "platform", "Linux"
+   set the socketTimeoutInterval to 100
+   _Listen
+   read from socket sPort until empty
+   wait 200 milliseconds with messages
+   put _ProcessorTime() into tBefore
+   wait 1 second with messages
+   put _ProcessorTime() - tBefore into tUsed
+   TestAssert "in a second it uses" && tUsed && "hundredths", tUsed < 50
+end TestRefusedReadLeavesTheEngineIdle

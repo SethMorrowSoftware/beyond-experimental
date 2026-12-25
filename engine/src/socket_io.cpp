@@ -68,16 +68,13 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
         MCValueAssign(s->message, mptr);
 		s->object = ctxt . GetObject();
 	}
+	else if (s->accepting)
+		MCresult->sets("can't read from this socket");
 	else
 	{
 		MCSocketread *eptr = new (nothrow) MCSocketread(length, until != nil ? strdup(until) : nil, ctxt . GetObject(), mptr);
 		eptr->appendto(s->revents);
 		s->setselect();
-		if (s->accepting)
-		{
-			MCresult->sets("can't read from this socket");
-			return t_data;
-		}
 		if (until == NULL)
 		{
 			if (length > s->rsize - s->nread)
