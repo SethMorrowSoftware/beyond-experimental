@@ -804,6 +804,26 @@ end TestOpenRightAfterAClose
 on skHeard
 end skHeard
 
+-- On Linux, and on macOS without a user interface, a message that a socket sent
+-- during a wait came when that was over, or when something else woke the engine.
+local sWhen
+on skReadWhen pSocket, pData
+   put the milliseconds into sWhen
+   _Note "read", pSocket, _Quoted(pData)
+end skReadWhen
+
+on TestMessagesComeDuringAWait
+   local tStart
+   _Connect
+   put empty into sWhen
+   read from socket sPeer until return with message "skReadWhen"
+   put the milliseconds into tStart
+   write "now" & return to socket _Client()
+   wait 3 seconds with messages
+   _Expect "the read is answered", "read PEER [now<LF>]"
+   TestAssert "while the script waits, after" && sWhen - tStart && "ms", sWhen is not empty and sWhen - tStart < 1500
+end TestMessagesComeDuringAWait
+
 -- A script that wrote many times without a wait for messages stood still for
 -- good on macOS and Linux, after some 65,000 times. (Datagrams: the system takes
 -- them at once, so that no write has to wait either.)
