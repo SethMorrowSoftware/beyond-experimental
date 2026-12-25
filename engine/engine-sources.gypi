@@ -542,6 +542,7 @@
 			'src/sysw32region.cpp',
 			'src/sysw32registry.cpp',
 			'src/mcmanagedpthread.h',
+			'src/unixthread.h',
 			
 			# Group "Text"
 			'src/text.h',

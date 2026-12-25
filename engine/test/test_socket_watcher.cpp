@@ -336,6 +336,11 @@ TEST_F(socket_watcher, finds_a_connection_that_was_refused)
 	int t_unused = Socket(SOCK_STREAM);
 	struct sockaddr_in t_address = Bind(t_unused);
 	int t_client = Socket(SOCK_STREAM);
+	Bind(t_client);
+	// (As long as somebody has the port, macOS refuses nothing: it does not
+	// answer. The client has a port of its own by now. Else it could get this
+	// one, and connect to itself.)
+	Close(t_unused);
 	ASSERT_TRUE(MCUnixSetNonBlocking(t_client));
 	int t_result = connect(t_client, (struct sockaddr *)&t_address, sizeof(t_address));
 	ASSERT_TRUE(t_result == -1 && (errno == EINPROGRESS || errno == ECONNREFUSED));
@@ -549,12 +554,90 @@ namespace
 {
 
 volatile sig_atomic_t s_signals = 0;
-pthread_t s_signalled;
+volatile sig_atomic_t s_signals_elsewhere = 0;
+pthread_t s_main;
 
 void HandleSignal(int)
 {
-	s_signalled = pthread_self();
-	s_signals = 1;
+	if (pthread_equal(s_main, pthread_self()))
+		s_signals = s_signals + 1;
+	else
+		s_signals_elsewhere = s_signals_elsewhere + 1;
+}
+
+// While there is one, SIGUSR1 is counted, and the main thread takes it (a build
+// can start this program with it blocked), also while it handles another: macOS
+// would lose one that comes just then (unixthread.h)
+class SignalCounter
+{
+public:
+	SignalCounter(void)
+	{
+		s_main = pthread_self();
+		s_signals = s_signals_elsewhere = 0;
+		struct sigaction t_action;
+		memset(&t_action, 0, sizeof(t_action));
+		t_action.sa_handler = HandleSignal;
+		t_action.sa_flags = SA_RESTART | SA_NODEFER;
+		sigaction(SIGUSR1, &t_action, &m_action);
+		Set(SIG_UNBLOCK, &m_blocked);
+	}
+
+	~SignalCounter(void)
+	{
+		pthread_sigmask(SIG_SETMASK, &m_blocked, nullptr);
+		sigaction(SIGUSR1, &m_action, nullptr);
+	}
+
+	// SIG_BLOCK or SIG_UNBLOCK, for the main thread
+	static void Set(int p_how, sigset_t *r_before = nullptr)
+	{
+		sigset_t t_signals;
+		sigemptyset(&t_signals);
+		sigaddset(&t_signals, SIGUSR1);
+		pthread_sigmask(p_how, &t_signals, r_before);
+	}
+
+	static int Count(void)
+	{
+		return s_signals + s_signals_elsewhere;
+	}
+
+	// False when p_count of them have not come after a second
+	static bool WaitFor(int p_count)
+	{
+		for (int i = 0; i < 1000 && Count() < p_count; i++)
+			usleep(i == 0 ? 20 : 1000);
+		return Count() >= p_count;
+	}
+
+private:
+	struct sigaction m_action;
+	sigset_t m_blocked;
+};
+
+// Sends SIGUSR1 to this process again and again, each time when the last one was
+// handled
+struct Sender
+{
+	std::atomic<bool> stop;
+	int lost;
+};
+
+void *Send(void *x_sender)
+{
+	Sender *t_sender = static_cast<Sender *>(x_sender);
+	sigset_t t_signals;
+	sigfillset(&t_signals);
+	pthread_sigmask(SIG_BLOCK, &t_signals, nullptr);
+	while (!t_sender->stop)
+	{
+		int t_count = SignalCounter::Count();
+		kill(getpid(), SIGUSR1);
+		if (!SignalCounter::WaitFor(t_count + 1))
+			t_sender->lost++;
+	}
+	return nullptr;
 }
 
 } // namespace
@@ -562,26 +645,50 @@ void HandleSignal(int)
 // What the engine does when it gets a signal is for the main thread
 TEST_F(socket_watcher, leaves_signals_to_the_main_thread)
 {
+	SignalCounter t_counter;
 	Watch({});
 
-	struct sigaction t_action, t_action_before;
-	memset(&t_action, 0, sizeof(t_action));
-	t_action.sa_handler = HandleSignal;
-	ASSERT_EQ(sigaction(SIGUSR1, &t_action, &t_action_before), 0);
-	sigset_t t_signals, t_signals_before;
-	sigemptyset(&t_signals);
-	sigaddset(&t_signals, SIGUSR1);
-	ASSERT_EQ(pthread_sigmask(SIG_BLOCK, &t_signals, &t_signals_before), 0);
+	for (int i = 1; i <= 100; i++)
+	{
+		ASSERT_EQ(kill(getpid(), SIGUSR1), 0);
+		ASSERT_TRUE(SignalCounter::WaitFor(i)) << i;
+	}
+	EXPECT_EQ(s_signals, 100);
+	EXPECT_EQ(s_signals_elsewhere, 0);
 
-	kill(getpid(), SIGUSR1);
+#if defined(__linux__)
+	// Nor does the other thread take one when that one does not. (macOS would
+	// give it to a thread of the system's own, unixthread.h)
+	SignalCounter::Set(SIG_BLOCK);
+	ASSERT_EQ(kill(getpid(), SIGUSR1), 0);
 	usleep(50000);
-	EXPECT_EQ(s_signals, 0);
+	EXPECT_EQ(SignalCounter::Count(), 100);
+	SignalCounter::Set(SIG_UNBLOCK);
+	EXPECT_TRUE(SignalCounter::WaitFor(101));
+	EXPECT_EQ(s_signals, 101);
+	EXPECT_EQ(s_signals_elsewhere, 0);
+#endif
+}
 
-	pthread_sigmask(SIG_SETMASK, &t_signals_before, nullptr);
-	usleep(1000);
-	EXPECT_EQ(s_signals, 1);
-	EXPECT_TRUE(pthread_equal(s_signalled, pthread_self()));
-	sigaction(SIGUSR1, &t_action_before, nullptr);
+// ...nor is one lost that comes while the thread is started
+TEST_F(socket_watcher, loses_no_signal_when_it_starts)
+{
+	SignalCounter t_counter;
+	Sender t_sender;
+	t_sender.stop = false;
+	t_sender.lost = 0;
+	pthread_t t_thread;
+	ASSERT_EQ(pthread_create(&t_thread, nullptr, Send, &t_sender), 0);
+	for (int i = 0; i < 1000 && t_sender.lost == 0; i++)
+	{
+		Watch({});
+		m_watcher.Stop();
+	}
+	t_sender.stop = true;
+	pthread_join(t_thread, nullptr);
+	EXPECT_EQ(t_sender.lost, 0);
+	EXPECT_GT(s_signals, 0);
+	EXPECT_EQ(s_signals_elsewhere, 0);
 }
 
 #endif
