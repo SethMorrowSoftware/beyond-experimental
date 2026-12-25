@@ -1526,11 +1526,12 @@ interface:
   2026. [`tools/ci/exec_tests.py`](tools/ci/exec_tests.py) makes each
   file an xTalk Script test in `_tests/_exec`, one `TestBlock<n>` for
   each `setup` ... `teardown` block, and they run as those of `lcs` do.
-  The Linux x86-64 build runs them with their own baseline,
-  [`tools/ci/exec-tests-baseline.txt`](tools/ci/exec-tests-baseline.txt),
-  which says why each known failure fails (most were written for
-  Windows, need a screen, or check what the engine has done differently
-  since 5.5).
+  The Linux x86-64 build and both Windows builds run them with their own
+  baseline,
+  [`tools/ci/exec-tests-baseline.txt`](tools/ci/exec-tests-baseline.txt)
+  and its supplements for each platform, which say why each known failure
+  fails (most need a screen, or check what the engine has done
+  differently since 5.5; on Linux some were written for Windows).
 
 `--suite` runs some of them; `--filter` takes a regular expression that
 the name `<suite>: <test>` must match, for example
