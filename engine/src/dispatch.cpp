@@ -1407,7 +1407,25 @@ IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32
 	if (t_have_backup)
 	{
 		MCS_unlink(*t_backup);
-		if (!MCS_backup(*t_path, *t_backup))
+		bool t_moved;
+		t_moved = MCS_backup(*t_path, *t_backup);
+
+		// OXT-Beyond: a file is not moved from one disk to another. When the
+		// link is not on the file's, the copy goes beside the file itself,
+		// unless there is something of that name already.
+		if (!t_moved && !MCStringIsEqualTo(*t_path, *t_linkname, kMCStringOptionCompareExact))
+		{
+			MCAutoStringRef t_beside;
+			if (MCStringFormat(&t_beside, "%@~", *t_path) &&
+			    !MCS_exists(*t_beside, True) && !MCS_exists(*t_beside, False) &&
+			    MCS_backup(*t_path, *t_beside))
+			{
+				t_backup . Reset(*t_beside);
+				t_moved = true;
+			}
+		}
+
+		if (!t_moved)
 		{
 			MCresult->sets("can't open stack backup file");
 

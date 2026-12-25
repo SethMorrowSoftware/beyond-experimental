@@ -341,6 +341,35 @@ on TestSaveThroughALinkToALink
    TestAssertIs "no ~ file is left", files(sFolder & "/folder"), "target"
 end TestSaveThroughALinkToALink
 
+-- A link to a file on another disk, where no file can be moved from the one to
+-- the other. (It could not be saved: "can't open stack backup file".) Linux
+-- has a second one in memory
+on TestSaveThroughALinkToAnotherDisk
+   local tOther, tPath
+   TestSkipIfNot "platform", "Linux"
+   put "/dev/shm/" & the last item of replaceText(sFolder, slash, comma) into tOther
+   get __Shell("mkdir " & tOther & " && stat -c %d . " & tOther)
+   if the number of lines of it is not 2 or line 1 of it is line 2 of it then
+      get shell("rm -rf " & tOther)
+      TestSkip "a link to another disk", "there is no other disk"
+      exit TestSaveThroughALinkToAnotherDisk
+   end if
+   __MakeStack false
+   put tOther & "/target" into tPath
+   put "text" into url ("binfile:" & tPath)
+   get __Shell("ln -s '" & tPath & "' link.livecode")
+   TestAssertIs "the result", __Save(sFolder & "/link.livecode"), empty
+   TestAssertIs "again", __Save(), empty
+   TestAssert "what it points to is the stack", __IsStackFile(tPath)
+   TestAssertIs "no ~ file is left beside it", files(tOther), "target"
+   TestAssertIs "nor beside the link", word 1 to -1 of __Shell("ls"), "link.livecode"
+   put "other" into url ("binfile:" & tPath & "~")
+   TestAssertIs "when there is a ~ file beside it", __Save(), "can't open stack backup file"
+   TestAssert "it is as it was", __IsStackFile(tPath)
+   TestAssertIs "and so is the ~ file", url ("binfile:" & tPath & "~"), "other"
+   get shell("rm -rf " & tOther)
+end TestSaveThroughALinkToAnotherDisk
+
 -- A link that points nowhere: the file it points to is made
 on TestSaveThroughALinkThatPointsNowhere
    TestSkipIfNot "platform", "MacOS,Linux"
