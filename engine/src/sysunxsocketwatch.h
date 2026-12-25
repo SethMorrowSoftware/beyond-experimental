@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <pthread.h>
 
-#include "dskunxprocess.h"
+#include "sysunxpipe.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 

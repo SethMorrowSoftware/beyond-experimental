@@ -22,6 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //     -Ilibcpptest/googletest/googletest/include
 //     -Ilibcpptest/googletest/googletest engine/test/test_unix_process.cpp
 //     engine/src/dskunxprocess.cpp engine/src/processoutput.cpp
+//     engine/src/sysunxpipe.cpp
 //     libcpptest/googletest/googletest/src/gtest-all.cc
 //     libcpptest/googletest/googletest/src/gtest_main.cc -lpthread
 

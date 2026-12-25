@@ -17,7 +17,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dskunxprocess.h"
 
 #include <errno.h>
-#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -70,74 +69,6 @@ bool MCUnixSplitCommandLine(char *x_line, char **&r_arguments, uint32_t &r_count
 	r_arguments = t_arguments;
 	r_count = t_count;
 	return true;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool MCUnixSetCloseOnExec(int p_fd)
-{
-	int t_flags = fcntl(p_fd, F_GETFD);
-	return t_flags != -1 && fcntl(p_fd, F_SETFD, t_flags | FD_CLOEXEC) != -1;
-}
-
-bool MCUnixSetNonBlocking(int p_fd)
-{
-	int t_flags = fcntl(p_fd, F_GETFL);
-	return t_flags != -1 && fcntl(p_fd, F_SETFL, t_flags | O_NONBLOCK) != -1;
-}
-
-MCUnixPipe::MCUnixPipe(void)
-{
-	m_ends[0] = m_ends[1] = -1;
-}
-
-MCUnixPipe::~MCUnixPipe(void)
-{
-	CloseReadEnd();
-	CloseWriteEnd();
-}
-
-bool MCUnixPipe::Open(void)
-{
-	CloseReadEnd();
-	CloseWriteEnd();
-
-	if (pipe(m_ends) != 0)
-	{
-		m_ends[0] = m_ends[1] = -1;
-		return false;
-	}
-
-	for (int i = 0; i < 2; i++)
-	{
-		// An engine that was started without an input or an output can get 0,
-		// 1 or 2 here, which the program needs for its own
-		if (m_ends[i] < 3)
-		{
-			int t_moved = fcntl(m_ends[i], F_DUPFD, 3);
-			if (t_moved == -1)
-				return false;
-			close(m_ends[i]);
-			m_ends[i] = t_moved;
-		}
-		if (!MCUnixSetCloseOnExec(m_ends[i]))
-			return false;
-	}
-	return true;
-}
-
-void MCUnixPipe::CloseEnd(int p_end)
-{
-	if (m_ends[p_end] != -1)
-		close(m_ends[p_end]);
-	m_ends[p_end] = -1;
-}
-
-int MCUnixPipe::TakeEnd(int p_end)
-{
-	int t_end = m_ends[p_end];
-	m_ends[p_end] = -1;
-	return t_end;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
