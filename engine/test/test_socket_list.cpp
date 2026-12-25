@@ -33,7 +33,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "system.h"
 #include "variable.h"
 
+#include <errno.h>
+
 #include <string>
+
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+// Where the main thread has its error number (the engine's main sets this)
+extern int *g_mainthread_errno;
+#endif
 
 namespace
 {
@@ -44,11 +51,14 @@ protected:
 	void SetUp() override
 	{
 		ASSERT_TRUE(MCInitialize());
-		// Two parts of a running engine that Windows' sockets reach when they
-		// start (MCS_init_sockets): the result, and the system, which keeps the
-		// error number
+		// What Windows' sockets reach of a running engine when they start
+		// (MCS_init_sockets): the system, which sets the error number, and the
+		// result
 		if (MCsystem == nil)
 			MCS_preinit();
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+		g_mainthread_errno = _errno();
+#endif
 		m_result = MCresult;
 		ASSERT_TRUE(MCVariable::createwithname(MCNAME("result"), MCresult));
 		m_a = Name("localhost:80");
