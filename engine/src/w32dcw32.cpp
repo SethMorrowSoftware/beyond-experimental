@@ -1552,7 +1552,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 						if (MCsockets[i]->fd != 0)
 #endif
 
-							MCsockets[i]->doclose();
+							MCsockets[i]->doend();
 						break;
 					}
 				}

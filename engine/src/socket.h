@@ -180,6 +180,8 @@ public:
 	uint2 sslstate;
 	Boolean sslverify;
 	void doclose();
+	// The other end has closed the connection
+	void doend();
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	void acceptone();

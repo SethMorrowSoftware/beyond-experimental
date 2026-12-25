@@ -708,20 +708,13 @@ void MCSocket::readsome()
 								sprintf(error, "Error %d reading socket", errno);
 							}
 						}
-						doclose();
+						doend();
 
 						return;
 					}
 				}
 				else
 				{
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-					if (l == 0)
-					{
-						doclose();
-						return;
-					}
-#endif
 					nread += l;
 					if (revents != NULL)
 						revents->timeout = curtime + MCsockettimeout;
@@ -762,8 +755,14 @@ void MCSocket::processreadqueue()
                     MCscreen->addmessage(e->optr, e->message, curtime, params);
                 }
 				delete e;
-				if (nread == 0 && fd == 0 && object . IsValid())
-					MCscreen->delaymessage(object, MCM_socket_closed, MCNameGetString(name));
+				if (nread == 0 && fd == 0)
+				{
+					// (once: a read after this one, which there is nothing
+					// left for, is not answered)
+					deletereads();
+					if (object . IsValid())
+						MCscreen->delaymessage(object, MCM_socket_closed, MCNameGetString(name));
+				}
 				added = True;
 			}
 			else
@@ -871,6 +870,17 @@ void MCSocket::doclose()
 				added = True;
 			}
 	}
+}
+
+// Where something has come that no read has taken, a read with a message waits for
+// more: this is the time to give it what there is ("until eof" waits for nothing
+// else), and the last one sends socketClosed. That was so in a Windows engine with
+// windows; the others left such a read to its timeout, again and again.
+void MCSocket::doend()
+{
+	doclose();
+	if (error == NULL && nread != 0)
+		processreadqueue();
 }
 
 Boolean MCSocket::init(MCSocketHandle newfd)

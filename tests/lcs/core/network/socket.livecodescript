@@ -824,6 +824,27 @@ on TestMessagesComeDuringAWait
    TestAssert "while the script waits, after" && sWhen - tStart && "ms", sWhen is not empty and sWhen - tStart < 1500
 end TestMessagesComeDuringAWait
 
+-- A read that waited when the other end closed was not answered with what was
+-- there, only with socketTimeout, again and again.
+on TestReadThatWaitsForTheEnd
+   _Connect
+   read from socket sPeer until eof with message "skRead"
+   _Send "all" & return & "of it"
+   _Expect "not yet", empty
+   close socket _Client()
+   _Expect "the end", "read PEER [all<LF>of it]" & return & "socketClosed PEER"
+   TestAssert "the socket is gone", _WaitUntilGone(sPeer)
+
+   put empty into sPeer
+   _Connect
+   read from socket sPeer until return with message "skRead"
+   read from socket sPeer until return with message "skRead2"
+   _Send "one" & return & "tw"
+   close socket _Client()
+   _Expect "a line and a part of one", "read PEER [one<LF>]" & return & "read2 PEER [tw]" & return & "socketClosed PEER"
+   TestAssert "the socket is gone", _WaitUntilGone(sPeer)
+end TestReadThatWaitsForTheEnd
+
 -- A script that wrote many times without a wait for messages stood still for
 -- good on macOS and Linux, after some 65,000 times. (Datagrams: the system takes
 -- them at once, so that no write has to wait either.)
