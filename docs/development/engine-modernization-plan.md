@@ -31,7 +31,7 @@ describes the steps; it does not start them.
 | Sockets | 41 script tests and 25 C++ tests; one file of 2,676 lines is now one for each job, the list of sockets has one owner, the thread that watches them on Linux, macOS and Android is new and uses nothing of the engine, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
-| The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#13) |
+| The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#NNN) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Built and checked every night ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository); not released |
 | **Global variables that one file uses** | **The next step: they move into that file, and Phase 4 begins: section 2.2** | Not started |
 
@@ -118,7 +118,7 @@ compiler, 64-bit and 32-bit:
 | What | Result |
 | --- | --- |
 | The engine tests | The same results |
-| Old stacks | The same objects, properties and scripts in 2,296 stack files, and the same pictures of their cards |
+| Old stacks | The same objects, properties and scripts in 2,272 stack files, and the same pictures of their cards |
 | Drawing | Every pixel and every measurement the same |
 | Numbers: arithmetic, functions, formats and conversions at their limits | 29,750 results the same, to the last digit |
 | 356,000 lines of script, right and wrong ones, compiled | The same errors |
@@ -134,8 +134,8 @@ brought them:
 
 * In a dozen places the engine used a variable that it had not set when a value was
   of the wrong kind, so a script got what happened to be in memory. That was one
-  thing in the 64-bit build and another in the 32-bit one, in LiveCode's versions
-  too: `repeat` with a count that is no number ran no time in 32-bit, and without
+  thing in the 64-bit build and another in the 32-bit one, as in LiveCode 9.6.3:
+  `repeat` with a count that is no number ran no time in 32-bit, and without
   end in 64-bit. They are set now, to what most versions gave. Each has a test, and
   the memory check of the Linux build (`memcheck_tests.py`) fails when one of them
   goes by a value that was never set.

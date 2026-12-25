@@ -109,7 +109,8 @@ on TestEffectArrayWithAWrongValue
    repeat for each item tEffect in kEffects
       put __Effect(tEffect) into tFirst
       repeat for each key tWrong in tFirst
-         -- (again each time: the keys come in another order on each platform)
+         -- (anew each time: the array before it has set the keys that came before
+         -- its wrong one, and their order differs from platform to platform)
          do "set the" && tEffect && "of graphic" && quote & "g" & quote && "to tFirst"
          put tFirst into tArray
          put "1,2,3" into tArray["color"]
