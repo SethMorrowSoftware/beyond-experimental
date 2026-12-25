@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -708,6 +712,12 @@ MCCursorRef MCImage::createcursor()
 	closeimage();
 
 	MCbufferimages = ob;
+
+	// OXT-Beyond: an image with no picture makes no cursor. Scaling it down to
+	// the largest size of a cursor, or taking its colors away where cursors
+	// have none, crashed the engine.
+	if (t_cursor_bitmap == nil)
+		return nil;
 	
 	int32_t t_largest_side;
 	t_largest_side = MCMax(t_width, t_height);
