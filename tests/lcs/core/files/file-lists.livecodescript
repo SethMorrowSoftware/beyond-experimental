@@ -321,7 +321,8 @@ on TestVeryLargeFile
    TestAssertIs "its size, once added to", item 2 of files(sFolder, "detailed"), "5000000001"
    open file tPath for binary read
    read from file tPath at 4999999998 for 10
-   if the platform is "Win32" then
+   if the platform is "Win32" and the processor is "x86_64" then
+      -- (the 32-bit engine can't map a file of this size, and so reads it well)
       TestAssertBroken "read near its end, open for read", it is "end!", "Windows' engine takes the size to be what is past 4 GB"
    else
       TestAssertIs "read near its end, open for read", it, "end!"

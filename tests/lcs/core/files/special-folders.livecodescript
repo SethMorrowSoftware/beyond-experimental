@@ -199,7 +199,7 @@ on TestNamesOnWindows
 end TestNamesOnWindows
 
 on TestNumbersOnWindows
-   local tCount, tExpected
+   local tCount, tExpected, tFolder, tHex
    TestSkipIfNot "platform", "Win32"
    set the itemDelimiter to tab
    repeat for each line tLine in __WindowsFolders()
@@ -212,10 +212,13 @@ on TestNumbersOnWindows
          -- (.NET may say system32 for System32)
          put the longFilePath of tExpected into tExpected
       end if
-      TestAssertIs "number" && item 1 of tLine, __Folder(item 1 of tLine), tExpected
-      -- (scripts give them in hexadecimal too)
-      TestAssertIs "number" && item 1 of tLine && "in hexadecimal", \
-            __Folder("0x" & format("%04x", item 1 of tLine)), tExpected
+      -- (whatever the case: .NET and the engine ask Windows in two ways, and
+      -- one says resources where the other says Resources)
+      put __Folder(item 1 of tLine) into tFolder
+      TestAssert "number" && item 1 of tLine && "is" && tExpected & ", got" && tFolder, tFolder is tExpected
+      -- scripts give them in hexadecimal too
+      put __Folder("0x" & format("%04x", item 1 of tLine)) into tHex
+      TestAssertIs "number" && item 1 of tLine && "in hexadecimal", tHex, tFolder
    end repeat
    TestAssert "there were numbers to ask for:" && tCount, tCount > 30
 end TestNumbersOnWindows
