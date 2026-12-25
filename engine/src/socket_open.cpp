@@ -287,13 +287,12 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 		
 		// MM-2014-06-13: [[ Bug 12567 ]] Added support for specifying an end host name to verify against.
 		if (s -> sslverify)
-			s -> endhostname = MCValueRetain(hostname);
+			MCValueAssign(s -> endhostname, hostname);
 
 		if (mess == NULL)
 		{
 			if (!MCS_connect_socket(s, &t_addr))
 			{
-				s->name = NULL;
 				if (s->error != NULL)
 					MCresult->copysvalue(MCString(s->error));
 				else
@@ -311,7 +310,6 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 			if (!MCS_name_to_sockaddr(MCNameGetString(s->name), &t_info->m_sockaddr, open_socket_resolve_callback, t_info))
 			{
 				MCMemoryDelete(t_info);
-				s->name = nil;
 				delete s;
 				s = nil;
 
@@ -449,7 +447,7 @@ void MCS_secure_socket(MCSocket *s, Boolean sslverify, MCNameRef end_hostname)
 		s -> sslstate |= SSTATE_RETRYCONNECT;
 		
 		if (s -> sslverify)
-			s -> endhostname = MCValueRetain(end_hostname);
+			MCValueAssign(s -> endhostname, end_hostname);
 	}
 }
 

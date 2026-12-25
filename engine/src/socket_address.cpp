@@ -203,7 +203,7 @@ static void free_ntoa_message_callback_info(MCNToAMessageCallbackInfo *t_info)
 		MCValueRelease(t_info->message);
 		MCValueRelease(t_info->name);
 		MCValueRelease(t_info->list);
-		MCMemoryDestroy(t_info);
+		delete t_info;
 	}
 }
 
@@ -251,8 +251,8 @@ bool MCS_ntoa(MCStringRef p_hostname, MCObject *p_target, MCNameRef p_message, M
 	}
 	else
 	{
-		MCNToAMessageCallbackInfo *t_info = NULL;
-		t_success = MCMemoryCreate(t_info);
+		MCNToAMessageCallbackInfo *t_info = new (nothrow) MCNToAMessageCallbackInfo();
+		t_success = t_info != NULL;
 		if (t_success)
 		{
 			t_info->message = MCValueRetain(p_message);
@@ -402,7 +402,9 @@ bool MCS_hostaddress(MCStringRef &r_host_address)
     if (t_store != NULL)
         CFRelease(t_store);
     
-    return MCStringCreateWithCString(t_result, r_host_address);
+    bool t_created = MCStringCreateWithCString(t_result, r_host_address);
+    free(t_result);
+    return t_created;
  
 #else
     
@@ -410,13 +412,15 @@ bool MCS_hostaddress(MCStringRef &r_host_address)
 	if (!wsainit())
 		return NULL;
 
-	int t_socket;
+	SOCKET t_socket;
 	t_socket = socket(AF_INET, SOCK_DGRAM, 0);
 	if (t_socket != INVALID_SOCKET)
 	{
 		INTERFACE_INFO t_interfaces[32];
 		DWORD t_result_length;
-		if (WSAIoctl(t_socket, SIO_GET_INTERFACE_LIST, NULL, 0, (LPVOID)t_interfaces, sizeof(t_interfaces), &t_result_length, NULL, NULL) != SOCKET_ERROR)
+		int t_result = WSAIoctl(t_socket, SIO_GET_INTERFACE_LIST, NULL, 0, (LPVOID)t_interfaces, sizeof(t_interfaces), &t_result_length, NULL, NULL);
+		closesocket(t_socket);
+		if (t_result != SOCKET_ERROR)
 		{
 			for(unsigned int i = 0; i < (t_result_length / sizeof(INTERFACE_INFO)); ++i)
 			{

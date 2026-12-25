@@ -360,6 +360,7 @@ MCSocket::MCSocket(MCNameRef n, MCNameRef f, MCObject *o, MCNameRef m, Boolean d
 	_ssl_context = NULL;
 	_ssl_conn = NULL;
 	sslstate = SSTATE_NONE; // Not on Mac?
+	sslverify = False;
 	secure = issecure;
 	resolve_state = kMCSocketStateNew;
 	init(fd);
