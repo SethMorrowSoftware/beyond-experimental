@@ -2739,6 +2739,18 @@ jobs:
           python3 tools/ci/palette_above_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/palette-above-check.log"
 
+      # Text, styled text and files dragged with the system's mouse inside
+      # a program and from one program to another: each arrives, and the
+      # drag ends with its action. Up to 0.2.9 what was dropped on another
+      # program was often empty (tools/ci/drag_drop_check.py)
+      - name: Drag and drop check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/drag_drop_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/drag-drop-check.log" --shots "$RUNNER_TEMP/logs/drag-drop-shots"
+
       # JPEGs with an embedded colour profile, as an image shows them (a
       # ROMM RGB one as macOS's sips writes, Display P3, sRGB and none),
       # through LittleCMS, which the engine loads when the machine has it.

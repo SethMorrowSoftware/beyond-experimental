@@ -27,7 +27,7 @@ out; the GTK 3 build is also checked with the GTK 2 one as --other). The
 system's mouse (xdotool) drags text, styled text and a list of files
 
   * from one window to another of the same program,
-  * from the first program to the second, several times over: up to 0.2.8
+  * from the first program to the second, several times over: up to 0.2.9
     the data went out on one connection to the display and the word that it
     was there on another, so what was dropped on another program was often
     empty,

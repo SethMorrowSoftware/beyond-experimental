@@ -564,6 +564,19 @@ class GtkTheme(unittest.TestCase):
         with open(path) as f:
             self.assertIn('bg[NORMAL] = "#353535"', f.read())
 
+    def test_the_gtk_3_build_has_its_own(self):
+        # (BUILDING.md, "The GTK 3 build": such an engine reads no gtkrc)
+        os.makedirs(os.path.join(self.work, 'themes', 'BlackMATE-3', 'gtk-3.0'))
+        with open(os.path.join(self.work, 'themes', 'BlackMATE-3', 'gtk-3.0', 'gtk.css'), 'w') as f:
+            f.write('/* a theme */\n')
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ui_tour.linux_gtk3_theme('light'), 'Adwaita')
+            self.assertEqual(ui_tour.linux_gtk3_theme('dark'), 'Adwaita:dark')
+            self.assertEqual(ui_tour.linux_gtk3_theme('dark', 'BlackMATE-3'), 'BlackMATE-3')
+            for name in ('BlackMATE', 'Yaru-dark'):
+                with self.assertRaises(ui_tour.rlc.CheckError):
+                    ui_tour.linux_gtk3_theme('dark', name)
+
     def test_the_marks_on_a_windows_own_colours(self):
         # a menu in a window with a colour of its own takes that colour:
         # its marks must stand out from it, dark and light (until rc.6.14
