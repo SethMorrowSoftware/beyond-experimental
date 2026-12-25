@@ -72,22 +72,23 @@ private function __Pixels pObject
    return tPixels
 end __Pixels
 
+private function __Owner pKind
+   switch pKind
+      case "stack"
+         return "stack" && quote & "Test" & quote
+      case "card"
+         return "card 1 of stack" && quote & "Test" & quote
+      case "group"
+         return "group" && quote & "Owner" & quote && "of card 1 of stack" && quote & "Test" & quote
+   end switch
+end __Owner
+
 -- Every pattern of every owner, one at a time
 private command __TestObject pLook, pWhat, pObject, pPatterns
    local tWithout, tOwner
    put __Pixels(pObject) into tWithout
    repeat for each item tOwnerKind in "stack,card,group"
-      switch tOwnerKind
-         case "stack"
-            put "stack" && quote & "Test" & quote into tOwner
-            break
-         case "card"
-            put "card 1 of stack" && quote & "Test" & quote into tOwner
-            break
-         case "group"
-            put "group" && quote & "Owner" & quote && "of card 1 of stack" && quote & "Test" & quote into tOwner
-            break
-      end switch
+      put __Owner(tOwnerKind) into tOwner
       repeat for each item tPattern in pPatterns
          do "set the" && tPattern && "of" && tOwner && "to the id of image" && quote & "Pattern" & quote
          TestAssert pLook & ":" && pWhat && "under the" && tPattern && "of its" && tOwnerKind, \
@@ -100,6 +101,9 @@ end __TestObject
 on TestFieldUnderAPattern
    repeat for each item tLook in "Appearance Manager,Windows 95,Macintosh"
       set the lookAndFeel to tLook
+      -- Android has no look of the system's: it is still the Motif one there,
+      -- which is not one of these (TestTheMotifLook)
+      if the lookAndFeel is "Motif" then next repeat
       __Stack
       create field "Words" in group "Owner"
       set the rect of field "Words" to 20,20,320,200
@@ -121,6 +125,9 @@ end TestFieldUnderAPattern
 on TestComboBoxUnderAPattern
    repeat for each item tLook in "Appearance Manager,Windows 95,Macintosh"
       set the lookAndFeel to tLook
+      -- Android has no look of the system's: it is still the Motif one there,
+      -- which is not one of these (TestTheMotifLook)
+      if the lookAndFeel is "Motif" then next repeat
       __Stack
       create button "Words" in group "Owner"
       set the style of button "Words" to "menu"
@@ -137,6 +144,37 @@ private function __InThePattern pPixels
    return numToByte(200) & numToByte(30) & numToByte(40) is in pPixels and \
          numToByte(20) & numToByte(230) & numToByte(40) is in pPixels
 end __InThePattern
+
+-- As before: the Motif look, which is Android's, draws the words of a field and
+-- of a combo box with the pattern of their owner
+on TestTheMotifLook
+   local tObject
+   set the lookAndFeel to "Motif"
+   repeat for each item tKind in "a field,a combo box"
+      repeat for each item tOwnerKind in "stack,card,group"
+         __Stack
+         if tKind is "a field" then
+            create field "Words" in group "Owner"
+            put it into tObject
+            set the text of tObject to "HHHH"
+         else
+            create button "Words" in group "Owner"
+            put it into tObject
+            set the style of tObject to "menu"
+            set the menuMode of tObject to "comboBox"
+            set the label of tObject to "HHHH"
+         end if
+         set the opaque of tObject to true
+         set the textSize of tObject to 48
+         set the rect of tObject to 20,20,320,200
+         TestAssert "Motif:" && tKind && "with no pattern", not __InThePattern(__Pixels(tObject))
+         do "set the forePattern of" && __Owner(tOwnerKind) && "to the id of image" && quote & "Pattern" & quote
+         TestAssert "Motif:" && tKind && "under the forePattern of its" && tOwnerKind, \
+               __InThePattern(__Pixels(tObject))
+         delete stack "Test"
+      end repeat
+   end repeat
+end TestTheMotifLook
 
 -- As before: a pattern of the object's own, and a card's for a button
 on TestPatternsThatAreDrawn

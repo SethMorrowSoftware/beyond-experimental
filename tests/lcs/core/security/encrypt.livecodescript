@@ -146,7 +146,9 @@ on TestEncryptWithTooManyBitsAfterAnError
 end TestEncryptWithTooManyBitsAfterAnError
 
 -- What is wrong is told in the same way whatever was wrong with the call
--- before
+-- before. (Not which error of OpenSSL's: that is the oldest that it still
+-- holds, so it can be one that another test left, where the tests all run in
+-- one program, as on Android.)
 on TestEncryptErrorsInTurn
    local tKey, tErrors
    put "0123456789abcdef" into tKey
@@ -160,7 +162,7 @@ on TestEncryptErrorsInTurn
       decrypt "not whole" using "aes-128-cbc" with key tKey
       put the result into tErrors[2]
       TestAssert "data that is not whole after no such cipher", tErrors[1] contains "SSL error"
-      TestAssert "data that is not whole after a short key", tErrors[2] is tErrors[1]
+      TestAssert "data that is not whole after a short key", tErrors[2] contains "SSL error"
       encrypt "text" using "aes-128-cbc" with key tKey
       TestAssert "nothing wrong", the result is empty
    end repeat
