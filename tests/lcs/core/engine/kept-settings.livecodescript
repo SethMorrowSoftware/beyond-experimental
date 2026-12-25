@@ -152,6 +152,44 @@ on TestLzwKeyIsAlwaysEmpty
    _TestReadsBack "lzwKey", empty, empty
 end TestLzwKeyIsAlwaysEmpty
 
+-- Each takes any value, and keeps its own
+private command _TestKeepsItsOwn pName, pOwn
+   local tValue, tArray, tError
+   TestAssertIs "the" && pName && "is" && pOwn, _Setting(pName), pOwn
+   repeat for each item tValue in "true,false,,sometimes,1"
+      _TestReadsBack pName, tValue, pOwn
+   end repeat
+   put "value" into tArray["key"]
+   put _Set(pName, tArray) into tError
+   TestAssertIs "the" && pName && "is set to an array", tError, empty
+   TestAssertIs "   and is" && pOwn, _Setting(pName), pOwn
+end _TestKeepsItsOwn
+
+-- Reading or setting any of the next seven was an error from LiveCode 7 on
+
+-- For the scripts of SuperCard, where they did something
+on TestSuperCardSettings
+   _TestKeepsItsOwn "editScripts", true
+   _TestKeepsItsOwn "allowKeyInField", true
+   _TestKeepsItsOwn "allowFieldRedraw", false
+   _TestKeepsItsOwn "remapColor", true
+   -- Whether the screen has colors: an engine without windows has no screen
+   _TestKeepsItsOwn "colorWorld", the screenDepth > 1
+end TestSuperCardSettings
+
+on TestColorTableSettings
+   _TestTrueOrFalse "lockColorMap", false
+   _TestTrueOrFalse "privateColors", false
+
+   local tBefore
+   put the lockColorMap into tBefore
+   lock colorMap
+   TestAssertIs "lock colorMap sets the lockColorMap", the lockColorMap, true
+   unlock colorMap
+   TestAssertIs "unlock colorMap sets it to false", the lockColorMap, false
+   set the lockColorMap to tBefore
+end TestColorTableSettings
+
 -- The ftpProxy, a host and a port
 on TestFtpProxy
    local tBefore

@@ -663,48 +663,50 @@ void MCLegacySetPrintTextStyle(MCExecContext& ctxt, MCValueRef value)
 {
 }
 
-void MCLegacyGetEditScripts(MCExecContext& ctxt, bool& r_value)
+// OXT-Beyond: these five, kept for the scripts of SuperCard, take any value,
+// true or false or not, and each keeps its own
+void MCLegacyGetEditScripts(MCExecContext& ctxt, MCValueRef& r_value)
 {
-	r_value = true;
+	r_value = MCValueRetain(kMCTrue);
 }
 
-void MCLegacySetEditScripts(MCExecContext& ctxt, bool p_value)
-{
-}
-
-void MCLegacyGetColorWorld(MCExecContext& ctxt, bool& r_value)
-{
-	r_value = MCscreen->getdepth() > 1;
-}
-
-void MCLegacySetColorWorld(MCExecContext& ctxt, bool p_value)
+void MCLegacySetEditScripts(MCExecContext& ctxt, MCValueRef p_value)
 {
 }
 
-void MCLegacyGetAllowKeyInField(MCExecContext& ctxt, bool& r_value)
+void MCLegacyGetColorWorld(MCExecContext& ctxt, MCValueRef& r_value)
 {
-	r_value = true;
+	r_value = MCValueRetain(MCscreen->getdepth() > 1 ? kMCTrue : kMCFalse);
 }
 
-void MCLegacySetAllowKeyInField(MCExecContext& ctxt, bool p_value)
-{
-}
-
-void MCLegacyGetAllowFieldRedraw(MCExecContext& ctxt, bool& r_value)
-{
-	r_value = false;
-}
-
-void MCLegacySetAllowFieldRedraw(MCExecContext& ctxt, bool p_value)
+void MCLegacySetColorWorld(MCExecContext& ctxt, MCValueRef p_value)
 {
 }
 
-void MCLegacyGetRemapColor(MCExecContext& ctxt, bool& r_value)
+void MCLegacyGetAllowKeyInField(MCExecContext& ctxt, MCValueRef& r_value)
 {
-	r_value = true;
+	r_value = MCValueRetain(kMCTrue);
 }
 
-void MCLegacySetRemapColor(MCExecContext& ctxt, bool p_value)
+void MCLegacySetAllowKeyInField(MCExecContext& ctxt, MCValueRef p_value)
+{
+}
+
+void MCLegacyGetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef& r_value)
+{
+	r_value = MCValueRetain(kMCFalse);
+}
+
+void MCLegacySetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef p_value)
+{
+}
+
+void MCLegacyGetRemapColor(MCExecContext& ctxt, MCValueRef& r_value)
+{
+	r_value = MCValueRetain(kMCTrue);
+}
+
+void MCLegacySetRemapColor(MCExecContext& ctxt, MCValueRef p_value)
 {
 }
 

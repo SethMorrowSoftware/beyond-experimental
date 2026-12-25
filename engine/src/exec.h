@@ -3721,16 +3721,16 @@ void MCLegacySetPrintTextSize(MCExecContext& ctxt, MCValueRef value);
 void MCLegacyGetPrintTextStyle(MCExecContext& ctxt, MCValueRef& r_value);
 void MCLegacySetPrintTextStyle(MCExecContext& ctxt, MCValueRef value);
 
-void MCLegacyGetEditScripts(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetEditScripts(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetColorWorld(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetColorWorld(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetAllowKeyInField(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetAllowKeyInField(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetAllowFieldRedraw(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetAllowFieldRedraw(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetRemapColor(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetRemapColor(MCExecContext& ctxt, bool p_value);
+void MCLegacyGetEditScripts(MCExecContext& ctxt, MCValueRef& r_value);
+void MCLegacySetEditScripts(MCExecContext& ctxt, MCValueRef p_value);
+void MCLegacyGetColorWorld(MCExecContext& ctxt, MCValueRef& r_value);
+void MCLegacySetColorWorld(MCExecContext& ctxt, MCValueRef p_value);
+void MCLegacyGetAllowKeyInField(MCExecContext& ctxt, MCValueRef& r_value);
+void MCLegacySetAllowKeyInField(MCExecContext& ctxt, MCValueRef p_value);
+void MCLegacyGetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef& r_value);
+void MCLegacySetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef p_value);
+void MCLegacyGetRemapColor(MCExecContext& ctxt, MCValueRef& r_value);
+void MCLegacySetRemapColor(MCExecContext& ctxt, MCValueRef p_value);
 
 void MCLegacyGetUserLevel(MCExecContext& ctxt, uinteger_t& r_value);
 void MCLegacySetUserLevel(MCExecContext& ctxt, uinteger_t p_value);
