@@ -198,6 +198,25 @@ on TestLinksThatPointNowhereInLists
    TestAssertIs "has its own size", item 2 of it, the number of chars of "nowhere.txt"
 end TestLinksThatPointNowhereInLists
 
+-- The same without a shell, so that Android runs it too: the file that an
+-- alias points to is deleted
+on TestAliasToADeletedFileInLists
+   local tTarget, tFolders
+   TestSkipIfNot "platform", "Linux,Android"
+   create folder (sFolder & "/folder")
+   put sFolder & "/target.txt" into tTarget
+   put "target" into url ("binfile:" & tTarget)
+   create alias (sFolder & "/alias") to file tTarget
+   TestAssertIs "create alias", the result, empty
+   delete file tTarget
+   put folders(sFolder) into tFolders
+   sort lines of tFolders
+   TestAssertIs "is in the files", files(sFolder), "alias"
+   TestAssertIs "is not in the folders", tFolders, ".." & return & "folder"
+   TestAssertIs "has its own size", item 2 of files(sFolder, "detailed"), \
+         the number of bytes of textEncode(tTarget, "UTF-8")
+end TestAliasToADeletedFileInLists
+
 -- "delete file" takes a link's path to be the path it points to: the file
 -- is deleted, and the link stays and points nowhere
 on TestDeleteALinkToAFile

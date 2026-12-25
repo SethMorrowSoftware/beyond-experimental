@@ -1210,19 +1210,6 @@ bool MCLinuxFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEnt
 
     bool t_success = true;
 
-		/* For each directory entry, we need to construct a path that can
-		 * be passed to stat(2).  Allocate a buffer large enough for the
-		 * path, a path separator character, and any possible filename. */
-		size_t t_path_len = strlen(*t_path);
-		size_t t_entry_path_len = t_path_len + 1 + NAME_MAX;
-		char *t_entry_path = new (nothrow) char[t_entry_path_len + 1];
-		strcpy (t_entry_path, *t_path);
-		if ((*t_path)[t_path_len - 1] != '/')
-		{
-			strcat (t_entry_path, "/");
-			++t_path_len;
-		}
-
     while (t_success && (direntp = readdir64(dirptr)) != NULL)
     {
         MCSystemFolderEntry p_entry;
@@ -1231,16 +1218,15 @@ bool MCLinuxFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEnt
         if (MCCStringEqual(direntp->d_name, "."))
             continue;
 
-			/* Truncate the directory entry path buffer to the path
-			 * separator. */
-			t_entry_path[t_path_len] = 0;
-			strcat (t_entry_path, direntp->d_name);
-
         // OXT-Beyond: a link that points nowhere has its own details. It
-        // had those of the entry before it, and was a folder after one
+        // had those of the entry before it, and was a folder after one.
+        // And the folder is asked for them, by the name alone: the path of
+        // each was put together in a buffer with room for a name of 255
+        // bytes, but one on a disk of Windows can have three times that,
+        // and ended the engine. (As stat, this mounts nothing.)
         struct stat buf;
-        if (stat(t_entry_path, &buf) != 0 &&
-            lstat(t_entry_path, &buf) != 0)
+        if (fstatat(dirfd(dirptr), direntp->d_name, &buf, AT_NO_AUTOMOUNT) != 0 &&
+            fstatat(dirfd(dirptr), direntp->d_name, &buf, AT_NO_AUTOMOUNT | AT_SYMLINK_NOFOLLOW) != 0)
             memset(&buf, 0, sizeof(buf));
 
         t_success = MCStringCreateWithSysStringLossy(direntp -> d_name, &t_unicode_name);
@@ -1260,7 +1246,6 @@ bool MCLinuxFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEnt
         }
     }
 
-    delete[] t_entry_path; /* Allocated with new[] */
     closedir(dirptr);
 
     return t_success;

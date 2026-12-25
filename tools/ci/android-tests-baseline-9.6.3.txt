@@ -245,6 +245,7 @@ lcs: core/files/damaged-stacks: TestSetIndexPastTheEndIsRefused  # 9.6.3 makes p
 lcs: core/files/damaged-stacks: TestSetThatIsNotAnArrayIsRefused  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestTextPastItsParagraphIsCut  # 9.6.3 reads the style past the field's text; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/files/damaged-stacks: TestUnreadableArrayKeyIsRefused  # 9.6.3 asks for 2 GB for the key, and crashes when it cannot have it; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/files/file-links: TestAliasToADeletedFileInLists  # 9.6.3 gives a link that points nowhere the details of the entry before it in the folder, and none at all when it is the first; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/file-names: TestNamesRoundTrip  # 9.6.3 reads the UTF-8 of the folder it is in as native characters, so the defaultFolder and a relative path are wrong where a name has an accent; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/process-list: TestCloseEndedProcessesNameAsBefore  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestCloseEndedProcessesOffAgain  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
