@@ -2975,11 +2975,13 @@ python3 tools/ci/tests/engine_map.py update   # when a new entry has to be
 
 "gyp output compare" ([`.github/workflows/gyp-compare.yml`](.github/workflows/gyp-compare.yml))
 runs on a pull request that changes gyp itself (`gyp/`, `config.py`,
-`config.sh`): it writes the projects of all twelve platforms on one
+`config.sh`): it writes the projects of every platform on one
 Linux machine with the base branch's gyp and with the pull request's
 ([`tools/ci/gyp_compare.py`](tools/ci/gyp_compare.py)), and fails when
 they differ in more than the order of lines or words, or when the new
-gyp writes different projects from one run to the next. It proved the
+gyp writes different projects from one run to the next. A platform that
+the pull request adds has nothing to be compared with, and is only
+named. It proved the
 move of gyp from Python 2.7 to Python 3 (December 2026), and its
 artifact holds both sets of projects. Locally, from the root of the
 tree:
