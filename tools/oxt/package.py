@@ -879,9 +879,41 @@ def ide_window_class(repo):
     return re.sub(r'[.-]', '_', 'livecode%s_%s' % (EDITION, version)) + WM_CLASS_SUFFIX
 
 
+# What the engine of the GTK 3 build (BUILDING.md, "The GTK 3 build") loads in
+# the place of GTK 2's libraries, with the packages that have it: the
+# launcher's list of a package of that build names these
+GTK3_LIBRARIES = {
+    'libgdk-x11-2.0.so.0': ('libgdk-3.so.0', 'libgtk-3-0', 'gtk3'),
+    'libgtk-x11-2.0.so.0': ('libgtk-3.so.0', 'libgtk-3-0', 'gtk3'),
+}
+
+
+def linux_engine_gtk(path):
+    """The GTK a Linux engine is built for, 2 or 3, from the libraries it
+    names (it is linked to neither, but loads one as it starts)."""
+    with open(path, 'rb') as f:
+        return 3 if b'libgtk-3.so.0' in f.read() else 2
+
+
+def gtk3_library_list(text):
+    """Installer/linux/libraries.txt as the GTK 3 build needs it."""
+    lines = []
+    for line in text.split('\n'):
+        soname = line.split(' ')[0]
+        if line.startswith('#'):
+            line = line.replace('GTK 2', 'GTK 3').replace('libgtk2.0-0', 'libgtk-3-0')
+        elif soname in GTK3_LIBRARIES:
+            library, deb, rpm = GTK3_LIBRARIES[soname]
+            line = '%-25s %-8s %-21s %s' % (library, line.split()[1], deb, rpm)
+        lines.append(line)
+    return '\n'.join(lines)
+
+
 def plan_linux_desktop(pl, repo):
     """The Linux package's launcher, install scripts and desktop files
     (LINUX_DESKTOP)."""
+    engine = layout.native(pl.bin_dir, pl.p.dev_engine)
+    gtk = linux_engine_gtk(engine) if os.path.isfile(engine) else 2
     for rel, target, executable, kind in LINUX_DESKTOP:
         path = layout.native(repo, rel)
         try:
@@ -892,6 +924,8 @@ def plan_linux_desktop(pl, repo):
             continue
         if kind != 'binary':
             data = layout._normalise(data)
+        if target == 'linux/libraries.txt' and gtk == 3:
+            data = gtk3_library_list(data.decode('utf-8')).encode('utf-8')
         if kind == 'desktop':
             wm_class = ide_window_class(repo)
             if not wm_class:
