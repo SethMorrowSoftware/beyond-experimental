@@ -26,15 +26,17 @@ on TestSetup
    set the hideConsoleWindows to true
 end TestSetup
 
--- What a program sees: "[...]", or "not set". (Windows shows only the first line
--- of one, and has the name itself for one that is not set.)
+-- What a program sees: "[...]", or "not set". (On Windows "set" writes each one
+-- whose name begins with pName, and "echo %...%" has nothing for an empty one.)
 private function _InAProgram pName
-   local tGot
+   local tLine
    if the platform is "Win32" then
-      get shell("echo [%" & pName & "%]")
-      put line 1 of it into tGot
-      if tGot is "[%" & pName & "%]" then return "not set"
-      return tGot
+      repeat for each line tLine in shell("set" && pName)
+         if tLine begins with pName & "=" then
+            return "[" & char length(pName) + 2 to -1 of tLine & "]"
+         end if
+      end repeat
+      return "not set"
    end if
    return shell(format("if [ \"${%s+x}\" ]; then printf '[%%s]' \"$%s\"; else printf 'not set'; fi", \
          pName, pName))

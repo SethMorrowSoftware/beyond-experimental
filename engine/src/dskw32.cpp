@@ -127,7 +127,9 @@ Boolean wsainit()
 			wsainited = True;
 			
 			// OK-2009-02-24: [[Bug 7628]]
-			MCresult -> sets("");
+			// (Clear, and not an empty text, which counts as set: the first
+			// "open socket" to a host that no server knows said nothing.)
+			MCresult -> clear();
 #ifdef _WINDOWS_DESKTOP
 			if (!MCnoui)
 				sockethwnd = CreateWindowA(MC_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,

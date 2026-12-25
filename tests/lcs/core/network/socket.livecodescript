@@ -413,11 +413,13 @@ on TestOpenWhereNobodyListens
    _Pause 60
    TestDiagnostic sMessages
 
+   -- (Windows tries again for two seconds before it gives up)
    put empty into sMessages
    open socket to _Client()
-   _Pause 1500
+   TestAssertIs "the result, without a message", the result, empty
+   TestAssert "that socket is gone too", _WaitUntilGone(_Client())
    write "hello" to socket _Client()
-   TestAssert "a write finds no socket", the result is "socket is not open" or the result is "socket closed"
+   TestAssertIs "a write finds no socket", the result, "socket is not open"
 end TestOpenWhereNobodyListens
 
 on TestOpenFromAPort
@@ -845,11 +847,15 @@ on TestReadThatWaitsForTheEnd
    TestAssert "the socket is gone", _WaitUntilGone(sPeer)
 end TestReadThatWaitsForTheEnd
 
--- The result was empty, as if the socket were open.
+-- The result was empty, as if the socket were open. (The first socket of a
+-- program is one of its own: Windows' part for sockets is made ready for it.)
 on TestOpenAnUnknownHostBlocking
    open socket to "no-such-host.invalid:80"
    TestAssertIs "the result", the result, "can't resolve hostname"
    TestAssert "there is no socket", not _IsOpen("no-such-host.invalid:80")
+   open socket to "no-such-host.invalid:80"
+   TestAssertIs "the result, once more", the result, "can't resolve hostname"
+   TestAssert "there is no socket then either", not _IsOpen("no-such-host.invalid:80")
 end TestOpenAnUnknownHostBlocking
 
 -- A script that wrote many times without a wait for messages stood still for
