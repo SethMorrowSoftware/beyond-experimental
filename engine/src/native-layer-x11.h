@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_NATIVE_LAYER_X11__
 #define __MC_NATIVE_LAYER_X11__
 
@@ -31,6 +35,8 @@ namespace x11
 }
 
 #ifdef _LINUX_GTK3
+#include "lnxgtk3.h"
+
 using x11::GtkSocket;
 using x11::gtk_socket_get_type;
 using x11::gtk_socket_new;

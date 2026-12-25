@@ -1,3 +1,7 @@
+# Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+# (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+# Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 {
 	'variables':
 	{
@@ -28,10 +32,6 @@
 		'variables':
 		{
 			'silence_warnings': 0,
-
-			# Folders of headers that go before the ones in thirdparty/headers
-			# (engine/linux-gtk.gypi)
-			'linux_first_include_dirs': [],
 		},
 
 		'includes':

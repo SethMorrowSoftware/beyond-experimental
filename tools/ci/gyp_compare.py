@@ -33,7 +33,8 @@ generate  runs `PYTHON config.py --platform P` from the root of the tree
           for each platform (all of them by default), each into the same
           relative folder so that no path in the output differs between
           runs, and moves the result to DIR/P. The Android toolchain paths
-          are made up: gyp only writes them into the makefiles.
+          are made up, and the folders of GTK 3's headers left out: gyp only
+          writes them into the makefiles.
           --hash-seed sets PYTHONHASHSEED, so that two runs under Python 3
           with different seeds show whether anything depends on the order
           of a set or a dict (Python 2 had no hash randomisation).
@@ -59,6 +60,7 @@ import sys
 
 PLATFORMS = (
     'linux-x86_64', 'linux-x86', 'linux-arm64', 'linux-armv7',
+    'linux-x86_64-gtk3',
     'android-arm64', 'android-armv7', 'android-x86', 'android-x86_64',
     'mac', 'win-x86_64', 'win-x86', 'emscripten',
 )
@@ -109,6 +111,10 @@ def platform_env(platform, seed):
             'ANDROID_TOOLCHAIN': '/opt/android-ndk/bin/' + ANDROID_ARCH[arch],
             'ANDROID_LIB_PATH': '/opt/android-ndk/lib',
         })
+    if platform.endswith('-gtk3'):
+        # Where GTK 3's headers are is the machine's own, and it may have
+        # none: "true" names no folder and does not fail
+        env['PKG_CONFIG'] = 'true'
     # Whatever the machine has set must not reach config.py: the two runs
     # being compared may come from different shells.
     for name in ('GYP_DEFINES', 'GYP_GENERATORS', 'GYP_GENERATOR_FLAGS',

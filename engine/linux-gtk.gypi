@@ -18,7 +18,7 @@
 					[
 						# Not the folders of libpng and FreeType, which the
 						# engine has copies of
-						'<!@(pkg-config --cflags-only-I gtk+-3.0 gtk+-unix-print-3.0 gdk-x11-3.0 | tr " " "\\n" | sed -n -e "s/^-I//" -e "/libpng/d" -e "/freetype/d" -e "/./p")',
+						'<!@(${PKG_CONFIG:-pkg-config} --cflags-only-I gtk+-3.0 gtk+-unix-print-3.0 gdk-x11-3.0 | tr " " "\\n" | sed -n -e "s/^-I//" -e "/libpng/d" -e "/freetype/d" -e "/./p")',
 					],
 				},
 			},
