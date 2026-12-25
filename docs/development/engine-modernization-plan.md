@@ -22,7 +22,7 @@ describes the steps; it does not start them.
 | Step | What it gives | State |
 | --- | --- | --- |
 | Map of the engine | Which file belongs to what, who compiles it, what it includes, who uses each global variable; a check that this gets no worse | Done (#157) |
-| Test suites on every build | About 3,590 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release, on Linux and Windows | Done |
+| Test suites on every build | About 3,630 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release, on Linux and Windows | Done |
 | C++ tests on every platform | The engine's and libFoundation's own tests, about 230, after every desktop build | Done (#158) |
 | iODBC 3.52.16 | A current version of the library that ODBC databases go through on macOS and Linux (it was 3.52.5); on every platform, numbers, dates and long text come whole | Done (#159, #162) |
 | Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
@@ -126,7 +126,7 @@ compiler, 64-bit and 32-bit:
 | Externals and database drivers of LiveCode 9.6.3 (2021, 32-bit) and of the first OXT-Beyond (64-bit) | Load and work the same |
 | Standalones | Work, made by either engine from either runtime |
 | What the programs and libraries export | None of about 10,400 names is gone |
-| Speed | @@SPEED@@ |
+| Speed, in 15 kinds of work from arithmetic to layout and drawing | The same: on average 1.8% faster in 64-bit and 0.4% slower in 32-bit |
 | 90,000 values of the wrong kind, for properties, functions and commands | **Some answers were left to chance**; fixed |
 | How deep handlers can call each other | **Less deep**; fixed, and now deeper than before |
 
@@ -343,7 +343,7 @@ the first two from growing).
 
 | Contract | What holds it today | What is missing |
 | --- | --- | --- |
-| **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,590 tests on every build; the 2012 engine tests (`exec` suite) on Linux; on Linux the first also run on the newest release, and are compared | The `exec` suite on Windows, for which it was written |
+| **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,630 tests on every build; the 2012 engine tests (`exec` suite) on Linux; on Linux the first also run on the newest release, and are compared | The `exec` suite on Windows, for which it was written |
 | **Stacks:** file versions, round trips, IDs, custom properties, scripts, damaged files | `stack_compat.py` reads old stacks with the newest release and the build, on Linux and Windows; `stack-formats` and `damaged-stacks` tests; fuzzing every night | Saving, compared as reading is |
 | **Drawing and text measurement** | The drawing diff against the newest release on Linux, Windows, the web and Android | macOS, printed PDFs |
 | **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks; on Windows, the exported names compared with the newest release's, and externals and database drivers of 2021 (32-bit) and of OXT-Beyond 0.0.1 (64-bit) loaded and used in every build | The same on macOS and Linux |
