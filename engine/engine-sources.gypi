@@ -376,6 +376,8 @@
 			'src/dskw32process.h',
 			'src/dskw32program.cpp',
 			'src/dskw32program.h',
+			'src/dskw32registry.cpp',
+			'src/dskw32registry.h',
 			
 			# Group "Exec"
 			'src/exec.h',
