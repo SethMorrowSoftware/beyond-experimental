@@ -1939,13 +1939,17 @@ def repository_mode_trap(path, platform):
     build-<platform>-<processor>, <platform>-<processor>-bin,
     <platform>-bin or _build (compared without regard to case, as
     LiveCode's "is among the items" does) as a source checkout, and load
-    the IDE from its ide/ folder instead of the package's."""
+    the IDE from its ide/ folder instead of the package's. On Linux the
+    first two also with -gtk3 after the processor, as config.py names the
+    folders of the build with GTK 3."""
     word = {'windows': 'win', 'linux': 'linux', 'mac': 'mac'}[platform.family]
     procs = platform.mac_archs or (platform.arch,)
     names = {'_build', word + '-bin'}
     for proc in procs:
         proc = 'x86' if proc == 'i386' else proc
         names.update(('build-%s-%s' % (word, proc), '%s-%s-bin' % (word, proc)))
+        if word == 'linux':
+            names.update(('build-%s-%s-gtk3' % (word, proc), '%s-%s-gtk3-bin' % (word, proc)))
     for part in re.split(r'[\\/]', path):
         if part.lower() in names:
             return part
