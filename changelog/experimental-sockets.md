@@ -6,4 +6,4 @@
 - Mac, Linux and Android: an engine that was started without an input can use its first socket, and more than 1,023 open files and sockets no longer damage its memory (oxt-beyond/beyond-experimental-dev#NNN)
 - A program that the engine starts no longer keeps the engine's sockets open (oxt-beyond/beyond-experimental-dev#NNN)
 - "read from socket" for a listener, which refuses it, no longer keeps a processor busy, and a connection to a listener whose object is gone is closed (oxt-beyond/beyond-experimental-dev#NNN)
-- Engine: the code for sockets is in files of its own, one owner has the list of them, the thread that watches them on Mac, Linux and Android is new, and they have 41 script tests and 25 C++ tests (oxt-beyond/beyond-experimental-dev#NNN)
+- Engine: the code for sockets is in files of its own, one owner has the list of them, the thread that watches them on Mac, Linux and Android is new, and they have 41 script tests and 26 C++ tests (oxt-beyond/beyond-experimental-dev#NNN)

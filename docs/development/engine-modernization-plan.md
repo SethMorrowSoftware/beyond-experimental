@@ -23,12 +23,12 @@ describes the steps; it does not start them.
 | --- | --- | --- |
 | Map of the engine | Which file belongs to what, who compiles it, what it includes, who uses each global variable; a check that this gets no worse | Done (#157) |
 | Test suites on every build | About 3,630 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release, on Linux and Windows | Done |
-| C++ tests on every platform | The engine's and libFoundation's own tests, about 230, after every desktop build | Done (#158) |
+| C++ tests on every platform | The engine's and libFoundation's own tests, about 250 on macOS and Linux and 200 on Windows, after every desktop build | Done (#158) |
 | iODBC 3.52.16 | A current version of the library that ODBC databases go through on macOS and Linux (it was 3.52.5); on every platform, numbers, dates and long text come whole | Done (#159, #162) |
 | Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
 | Files and folders | 180 tests of what scripts get, on every platform, and 19 old faults that they showed fixed; Windows' and Linux' code in files of its own; macOS' own calls in place of Carbon's, but where only Carbon gives the old answer: section 2.1 | Done (#169, #171) |
-| Processes and shell commands | 33 script tests and 45 C++ tests; each platform's code in files of its own, what Linux and macOS share written once, one owner for the list of processes, and the old faults that the tests showed fixed: section 2.5 | Done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository) |
-| Sockets | 41 script tests and 25 C++ tests; one file of 2,676 lines is now one for each job, the list of sockets has one owner, the thread that watches them on Linux, macOS and Android is new and uses nothing of the engine, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| Processes and shell commands | 33 script tests and 49 C++ tests; each platform's code in files of its own, what Linux and macOS share written once, one owner for the list of processes, and the old faults that the tests showed fixed: section 2.5 | Done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository) |
+| Sockets | 41 script tests and 26 C++ tests; one file of 2,676 lines is now one for each job, the list of sockets has one owner, the thread that watches them on Linux, macOS and Android is new and uses nothing of the engine, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#NNN) |
@@ -252,6 +252,10 @@ it was, and nine more show faults that it had. The C++ tests (`test_socket_list.
   without a wait stood still for good; a large `write to socket` could stop halfway
   until its time was up; and where the other end closed a connection, a `read from
   socket ... with message` that waited did not get what had come.
+* macOS: a signal that came just while the engine started a program or a job in the
+  background, such as the one that asks it to quit, was now and then lost. The thread
+  that watches the sockets and those of the jobs are started in one way now
+  (`unixthread.h`).
 * All: `open socket` without a message to a host that has no address said nothing; a
   program that the engine had started kept its sockets open; and a `read from socket`
   that a listener refuses kept the engine busy.
@@ -315,18 +319,18 @@ As of 25 December 2026. The numbers come from the map
 (`python3 tools/ci/tests/engine_map.py report`) and the commands of the appendix;
 they are signals, not quality judgements.
 
-* `engine/src` has about 510,000 lines of C++, headers and Objective-C++ (504,000
-  in September): 485 `.cpp`, 26 `.mm` and 273 `.h` files, nearly all in one
+* `engine/src` has about 512,000 lines of C++, headers and Objective-C++ (504,000
+  in September): 487 `.cpp`, 26 `.mm` and 276 `.h` files, nearly all in one
   folder.
 * `globals.h` declares 307 variables. `MCscreen` is used by 152 files,
   `MCdefaultstackptr` by 81, `MCdispatcher` by 67. `test_engine_map.py` refuses a
   new one.
 * 27 files that every platform shares include a header of one platform, and four
   headers include themselves through others. New ones are refused too.
-* `exec.h` is 4,560 lines. Execution is spread across `exec.cpp`, `exec-*.cpp`,
+* `exec.h` is 4,582 lines. Execution is spread across `exec.cpp`, `exec-*.cpp`,
   commands, functions, expressions, dispatch and object code. File names do not
   make a reliable boundary.
-* The largest files are `module-canvas.cpp` (7,196 lines), `object.cpp` (6,589)
+* The largest files are `module-canvas.cpp` (7,196 lines), `object.cpp` (6,600)
   and `dskmac.cpp` (5,068).
 * About 2,000 `UNCHECKED` comments mark calls whose failure is not looked at. They
   do not say which cannot fail and which are ignored.
