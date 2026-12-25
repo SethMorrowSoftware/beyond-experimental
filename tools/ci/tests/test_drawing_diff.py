@@ -51,7 +51,7 @@ def picture(width=8, height=6, colour=(200, 100, 50, 255), dots=()):
     return drawing_diff.write_png(width, height, bytes(rgba))
 
 
-class Runs(unittest.TestCase):
+class Folders(unittest.TestCase):
     def setUp(self):
         self.work = tempfile.mkdtemp(prefix='oxt-drawing-diff-test-')
 
@@ -87,6 +87,8 @@ class Runs(unittest.TestCase):
             f.write('\n'.join(log) + '\n')
         return folder
 
+
+class Runs(Folders):
     def compare(self, old, new, report=None):
         return drawing_diff.compare_runs(drawing_diff.read_run(old), drawing_diff.read_run(new), report)
 
@@ -225,6 +227,93 @@ class Runs(unittest.TestCase):
         self.assertIn('measured twice', self.refused(folder))
 
 
+class OtherTheme(Folders):
+    """--other-theme: two engines whose controls are drawn by two themes,
+    the GTK 2 and the GTK 3 build. The theme draws case-010's left half and
+    a control of it at 5,0,7,3; the rest is the engine's own drawing."""
+
+    AREAS = '0,0,4,6;5,0,7,3'
+
+    def setUp(self):
+        super().setUp()
+        # (the control has two colours in the old engine's picture)
+        self.old = self.themed('old', [(5, 0, (9, 9, 9, 255))])
+
+    def themed(self, name, dots, metrics=None, **others):
+        themed = {('case-010', 'themedAreas'): self.AREAS}
+        themed.update(metrics or {})
+        return self.make(name, metrics=themed, pictures={'case-010': picture(dots=dots)}, **others)
+
+    def compare(self, old, new, report=None, other_theme=True):
+        return drawing_diff.compare_runs(drawing_diff.read_run(old), drawing_diff.read_run(new), report, other_theme)
+
+    def test_pixels_in_the_areas_may_differ(self):
+        new = self.themed('new', [(1, 1, (0, 0, 0, 255)), (3, 5, (1, 2, 3, 255)), (6, 2, (8, 8, 8, 255))])
+        found = self.compare(self.old, new)
+        self.assertEqual([x[:2] for x in found], [('theme', 'case-010')])
+        self.assertEqual(drawing_diff.failing(found), [])
+        self.assertEqual(drawing_diff.main(['compare', '--other-theme', self.old, new]), drawing_diff.SAME)
+        text = '\n'.join(drawing_diff.describe(found))
+        self.assertIn('1 picture(s) differ only where the desktop\'s theme draws', text)
+        self.assertNotIn('These stop the work', text)
+
+    def test_only_when_it_is_asked_for(self):
+        new = self.themed('new', [(1, 1, (0, 0, 0, 255)), (5, 0, (9, 9, 9, 255))])
+        self.assertEqual([x[:2] for x in self.compare(self.old, new, other_theme=False)], [('pixels', 'case-010')])
+        self.assertEqual(drawing_diff.main(['compare', self.old, new]), drawing_diff.DIFFERENT)
+
+    def test_one_pixel_beside_them_is_a_difference(self):
+        # 4,1 is right of the left half, 7,0 right of the control, 5,3 below
+        for i, (x, y) in enumerate(((4, 1), (7, 0), (5, 3))):
+            new = self.themed('new%d' % i, [(1, 1, (0, 0, 0, 255)), (5, 0, (9, 9, 9, 255)), (x, y, (200, 101, 50, 255))])
+            report = os.path.join(self.work, 'report%d' % i)
+            found = self.compare(self.old, new, report)
+            self.assertEqual([x[:2] for x in found], [('pixels', 'case-010')])
+            # counted and shown without the theme's pixels
+            self.assertIn('1 pixels differ', found[0][2])
+            self.assertIn('within %d,%d,%d,%d' % (x, y, x + 1, y + 1), found[0][2])
+            self.assertEqual(sorted(os.listdir(report)),
+                             ['case-010.new.png', 'case-010.old.png', 'case-010.where.png'])
+            self.assertEqual(drawing_diff.main(['compare', '--other-theme', self.old, new]), drawing_diff.DIFFERENT)
+
+    def test_a_control_that_is_not_drawn_is_a_difference(self):
+        new = self.themed('new', [])
+        report = os.path.join(self.work, 'report')
+        found = self.compare(self.old, new, report)
+        self.assertEqual(found, [('pixels', 'case-010', 'nothing is drawn within 5,0,7,3 any more')])
+        self.assertEqual(sorted(os.listdir(report)), ['case-010.new.png', 'case-010.old.png'])
+        self.assertEqual(drawing_diff.main(['compare', '--other-theme', self.old, new]), drawing_diff.DIFFERENT)
+
+    def test_a_measurement_still_stops_the_work(self):
+        # and so does an area that is not the same in both
+        new = self.themed('new', [(5, 0, (9, 9, 9, 255))], {('case-007', 'formattedWidth'): '108'})
+        self.assertEqual([x[:2] for x in self.compare(self.old, new)], [('metric', 'case-007')])
+        wider = self.themed('wider', [(5, 0, (9, 9, 9, 255))], {('case-010', 'themedAreas'): '0,0,5,6;5,0,7,3'})
+        self.assertEqual([x[:2] for x in self.compare(self.old, wider)], [('metric', 'case-010')])
+
+    def test_a_case_with_no_areas_is_compared_whole(self):
+        new = self.themed('new', [(5, 0, (9, 9, 9, 255))])
+        shutil.copyfile(os.path.join(new, 'case-010.png'), os.path.join(new, 'case-011.png'))
+        self.assertEqual([x[:2] for x in self.compare(self.old, new)], [('pixels', 'case-011')])
+
+    def test_another_size_is_a_difference(self):
+        new = self.make('new', metrics={('case-010', 'themedAreas'): self.AREAS},
+                        pictures={'case-010': picture(width=9)})
+        self.assertEqual([x[:2] for x in self.compare(self.old, new)], [('pixels', 'case-010')])
+
+    def test_an_area_may_reach_past_the_picture(self):
+        # a long label's button does, on the left
+        metrics = {('case-010', 'themedAreas'): '-3,-2,4,99;40,40,50,50'}
+        old = self.themed('older', [], metrics)
+        new = self.themed('new', [(0, 0, (0, 0, 0, 255)), (3, 5, (0, 0, 0, 255))], metrics)
+        self.assertEqual([x[:2] for x in self.compare(old, new)], [('theme', 'case-010')])
+
+    def test_an_area_that_is_not_one_is_refused(self):
+        metrics = {('case-010', 'themedAreas'): '0,0,4'}
+        old, new = self.themed('older', [], metrics), self.themed('new', [(0, 0, (0, 0, 0, 255))], metrics)
+        self.assertEqual(drawing_diff.main(['compare', '--other-theme', old, new]), drawing_diff.BROKEN)
+
+
 class Pictures(unittest.TestCase):
     def test_a_picture_reads_back_as_written(self):
         rgba = bytes(range(256)) * 3
@@ -278,6 +367,20 @@ class Files(unittest.TestCase):
             self.assertIn(measured, self.script)
         for drawn in ('fillGradient', 'dashes', 'set the ink of', 'blendLevel', 'dropShadow', 'resizeQuality'):
             self.assertIn(drawn, self.script)
+
+    def test_the_script_gives_the_themes_areas_where_a_theme_draws(self):
+        # For the text, the styled text and the controls, and for nothing
+        # else: a shape, an ink, a gradient, a stroke, an effect and a
+        # picture are the engine's own drawing in every pixel
+        def handler(name):
+            return re.search(r'^command %s\b.*?^end %s$' % (name, name), self.script, re.M | re.S).group(0)
+        for name in ('textCase', 'styledCases', 'controlCases'):
+            self.assertIn('themedAreas ', handler(name))
+        for name in ('groundCard', 'shapeCase', 'inkCase', 'gradientCase', 'strokeCase', 'blendCase', 'imageCase'):
+            self.assertNotIn('themed', handler(name))
+        # What the area of the box style's lines hides is seen in a case
+        # whose lines are not of the theme's colour
+        self.assertRegex(self.script, r'textCase "text-latin-arimo-box-coloured", .* "box", "left", empty, "\d+,\d+,\d+"')
 
     def test_the_linux_build_runs_it_against_the_newest_release(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
