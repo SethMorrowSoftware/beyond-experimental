@@ -13,6 +13,13 @@
 					'defines':
 					[
 						'_LINUX_GTK3',
+
+						# GTK_WIDGET() and the like are casts and no more,
+						# whichever GLib the headers are of. GLib 2.64
+						# (Ubuntu 20.04) has a function check each one in an
+						# optimized build too, such as gtk_widget_get_type,
+						# and linux-gtk3.stubs has none of those
+						'G_DISABLE_CAST_CHECKS',
 					],
 
 					'include_dirs':

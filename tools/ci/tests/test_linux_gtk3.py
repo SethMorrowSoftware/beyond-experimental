@@ -22,11 +22,12 @@ launcher looks for.
 
   python3 -m unittest discover -s tools/ci/tests
 
-One test compiles against GTK 3's headers (Debian's and Ubuntu's libgtk-3-dev)
-and is skipped without them, but not where OXT_REQUIRE_GTK3 is 1, as in the job
+Two tests compile against GTK 3's headers (Debian's and Ubuntu's libgtk-3-dev)
+and are skipped without them, but not where OXT_REQUIRE_GTK3 is 1, as in the job
 that builds with them (.github/workflows/linux-gtk3.yml).
 """
 
+import ast
 import os
 import re
 import shutil
@@ -175,10 +176,9 @@ class Gtk3Stubs(unittest.TestCase):
             if re.search(r'lib(gtk|gdk)-x11-2\.0', library):
                 self.assertRegex(self.over[name][0], r'^lib(gtk|gdk)-3\.so\.0$', name)
 
-    def test_they_are_as_the_headers_say(self):
-        """Each function is in GTK 3.20 (or older), and takes and gives what
-        its line says: a compiler is asked, with the headers of this
-        machine."""
+    def gtk3_flags(self, *asked):
+        """(What pkg-config says of GTK 3, the compiler), or the test is
+        skipped where there are no headers."""
         packages = ['gtk+-3.0', 'gtk+-unix-print-3.0', 'gdk-x11-3.0', 'gobject-2.0', 'cairo-xlib', 'x11']
         config = shutil.which(os.environ.get('PKG_CONFIG', 'pkg-config'))
         compiler = shutil.which(os.environ.get('CXX', 'g++'))
@@ -186,6 +186,15 @@ class Gtk3Stubs(unittest.TestCase):
         if not have and os.environ.get('OXT_REQUIRE_GTK3') != '1':
             self.skipTest('needs a compiler and the headers of GTK 3 (libgtk-3-dev)')
         self.assertTrue(have, 'OXT_REQUIRE_GTK3 is 1, but there are no headers of GTK 3 (libgtk-3-dev)')
+        said = subprocess.run([config] + list(asked) + packages, stdout=subprocess.PIPE, check=True,
+                              universal_newlines=True).stdout
+        return said.split(), compiler
+
+    def test_they_are_as_the_headers_say(self):
+        """Each function is in GTK 3.20 (or older), and takes and gives what
+        its line says: a compiler is asked, with the headers of this
+        machine."""
+        flags, compiler = self.gtk3_flags('--cflags', '--libs')
         wanted = {}
         for name, (_, symbols) in self.over.items():
             for symbol, signature in symbols.items():
@@ -193,8 +202,6 @@ class Gtk3Stubs(unittest.TestCase):
                     symbol, signature = symbol[2:], None    # (takes any number of arguments)
                 wanted[symbol] = signature
         source = SIGNATURES % '\n'.join('\tshow("%s", &%s);' % (name, name) for name in sorted(wanted))
-        flags = subprocess.run([config, '--cflags', '--libs'] + packages, stdout=subprocess.PIPE, check=True,
-                               universal_newlines=True).stdout.split()
         with tempfile.TemporaryDirectory() as work:
             with open(os.path.join(work, 'signatures.cpp'), 'w') as f:
                 f.write(source)
@@ -217,6 +224,35 @@ class Gtk3Stubs(unittest.TestCase):
                 self.assertEqual(have[name], '...', name)
             else:
                 self.assertEqual(signature, have[name], name)
+
+    def test_a_cast_asks_for_no_function(self):
+        """With the build's defines, GTK_WIDGET() and the like call nothing. A
+        compiler is asked without optimization, where every GLib has them
+        checked by functions that the stubs do not have; in an optimized
+        build GLib 2.64 does so too and 2.80 does not, and the engine linked
+        with the one and not with the other."""
+        flags, compiler = self.gtk3_flags('--cflags')
+        gypi = ast.literal_eval(read('engine', 'linux-gtk.gypi'))
+        defines = gypi['conditions'][0][1]['target_defaults']['defines']
+        with tempfile.TemporaryDirectory() as work:
+            with open(os.path.join(work, 'casts.cpp'), 'w') as f:
+                f.write(CASTS)
+            subprocess.run([compiler, '-std=c++11', '-O0', '-c', 'casts.cpp'] + ['-D' + x for x in defines] + flags,
+                           cwd=work, check=True)
+            asked = subprocess.run(['nm', '-u', 'casts.o'], cwd=work, stdout=subprocess.PIPE, check=True,
+                                   universal_newlines=True).stdout
+        self.assertEqual([x for x in asked.split() if x.startswith(('gtk_', 'g_type_'))], [], asked)
+
+
+# Casts that the engine has
+CASTS = """
+#include <gtk/gtk.h>
+#include <gtk/gtkunixprint.h>
+void *casts(void *p)
+{
+	return GTK_PRINT_UNIX_DIALOG(GTK_FILE_CHOOSER(GTK_DIALOG(GTK_CONTAINER(GTK_WINDOW(GTK_WIDGET(p))))));
+}
+"""
 
 
 # A program that writes a line of a .stubs file for each function given to it
@@ -308,6 +344,7 @@ class TheProjects(unittest.TestCase):
     def test_the_engines_with_windows_are_built_for_gtk_3(self):
         for name in KERNELS + tuple(n for n in PROGRAMS if n.startswith('test-')):
             self.assertIn('-D_LINUX_GTK3', self.target(3, name), name)
+            self.assertIn('-DG_DISABLE_CAST_CHECKS', self.target(3, name), name)
         self.assertIn('lnxgtk3themedrawing.o', self.target(3, 'kernel'))
         self.assertNotIn('lnxgtkthemedrawing.o', self.target(3, 'kernel'))
         for name in PROGRAMS:
