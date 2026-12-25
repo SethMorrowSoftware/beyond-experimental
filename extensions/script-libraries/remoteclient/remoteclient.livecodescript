@@ -1618,7 +1618,7 @@ private function brcPost pBody, pConn, pUpload, pFile
          -- answer)
          put word 1 to -1 of line 1 of tResult into tResult
          if tResult is among the items of "error,error select error,error socket is not open" \
-               or matchText(tResult, "^error Error [0-9]+ on socket$") then put "no answer from" && brcServerName(tUrl) into tResult
+               or matchText(tResult, "^error Error [0-9]+ on socket\z") then put "no answer from" && brcServerName(tUrl) into tResult
          brcSetError "network", "The server could not be reached (" & tResult & ").", 0
       else
          brcSetError "bad_answer", "The server did not answer as a Beyond Remote server.", 0
