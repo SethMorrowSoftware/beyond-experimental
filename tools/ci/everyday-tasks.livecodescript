@@ -1901,11 +1901,15 @@ end edDebugStepped
 -- Help > Dictionary, "answer file" typed into its search: its list has
 -- the entry and shows it. The page is asked once it has its data, which
 -- a slow machine takes a while to load, and answers once its list shows
--- the entry, or after 15 s whatever it shows: it was asked after a pause
--- of 3 s, and answered 1.5 s after it was asked, and on the Intel Mac of
--- the checks the answer never came although the page showed the entry
--- (beyond-experimental's nightly build of 2026-12-12). It is asked again
--- if no answer comes (edPageReport).
+-- the entry, or 15 s after the term was typed whatever it shows: it was
+-- asked after a pause of 3 s, and answered 1.5 s after it was asked, and
+-- on the Intel Mac of the checks the answer never came although the page
+-- showed the entry (beyond-experimental's nightly build of 2026-12-12).
+-- The 15 s were then counted from when the page was asked, and the same
+-- Mac, slower still, was drawing the whole list all that time: the page
+-- answered with that list as soon as the term was typed, and the task
+-- failed (two builds of 2026-12-25). It is asked again if no answer comes
+-- (edPageReport).
 on ed_dictionary_search
    local tBefore, tDict, tGot, tError
    put the openStacks into tBefore
@@ -1953,21 +1957,23 @@ end edDictionaryPageIn
 -- handler has run: it gives the field its keyup handler, and takes the
 -- field's text then as the last search, so a term typed before it would
 -- be lost, and typed again ignored), pTerm is typed in; once the
--- first line of its list has pTerm (or 15 s after it was run, whatever
--- the page shows) it answers the list's length, its first line, and where
--- the entry's text is in the page
+-- first line of its list has pTerm it answers the list's length, its
+-- first line, and where the entry's text is in the page. It answers so
+-- whatever the page shows 15 s after pTerm was typed, or 50 s after it was
+-- run if the page is not ready for pTerm by then: both come within the
+-- time that edPageReport waits
 function edDictionarySearchJS pTerm
-   return "(function(){var t0=Date.now(),typed=0;" & \
+   return "(function(){var t0=Date.now(),typed=0,told=0;" & \
          "function rows(){return $('#table_list tr');}" & \
          "function first(r){return r.length?$(r[0]).text().replace(/\s+/g,' ').substr(0,80):'';}" & \
-         "function report(){var r=window.jQuery?rows():[];" & \
-         "if(!(window.liveCode&&liveCode.oxtEdReport)){if(Date.now()-t0<20000)setTimeout(report,250);return;}" & \
+         "function report(){var r=window.jQuery?rows():[];told=told||Date.now();" & \
+         "if(!(window.liveCode&&liveCode.oxtEdReport)){if(Date.now()-told<20000)setTimeout(report,250);return;}" & \
          "liveCode.oxtEdReport(r.length+'|'+first(r)+'|'+(document.body?document.body.innerText.indexOf('Displays a standard file dialog'):-1));}" & \
          "function step(){" & \
          "if(!typed&&window.jQuery&&$.isReady&&typeof dictionary_data!=='undefined'&&$('#ui_filer').length&&$('#table_list tr').length){" & \
          "typed=Date.now();try{$('#ui_filer').val('" & pTerm & "').keyup();}catch(e){}}" & \
          "var r=typed?rows():[];" & \
-         "if((typed&&Date.now()-typed>=500&&first(r).indexOf('" & pTerm & "')>=0)||Date.now()-t0>=15000){report();return;}" & \
+         "if((typed&&Date.now()-typed>=500&&first(r).indexOf('" & pTerm & "')>=0)||(typed?Date.now()-typed>=15000:Date.now()-t0>=50000)){report();return;}" & \
          "setTimeout(step,250);}" & \
          "step();})();"
 end edDictionarySearchJS

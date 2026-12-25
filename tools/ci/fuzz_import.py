@@ -18,10 +18,10 @@
 """Fuzzes what the engine reads from files that other people make:
 HyperCard stacks (bare, BinHex, MacBinary and AppleSingle), the resource
 forks beside them (Name.rsrc and AppleDouble's ._Name), pictures (PNG,
-GIF and JPEG, and the engine's own BMP, XBM, XPM and NetPBM readers), and
-the engine's own stack files (oxtstack: the formats before 7.0, .rev, and
-after, .livecode and .oxtstack). Each case is a seed file with a few
-random changes, opened by an engine of its own with no UI
+GIF and JPEG, and the engine's own BMP, XBM, XPM, XWD and NetPBM
+readers), and the engine's own stack files (oxtstack: the formats before
+7.0, .rev, and after, .livecode and .oxtstack). Each case is a seed file
+with a few random changes, opened by an engine of its own with no UI
 (tools/ci/fuzz_import_loader.livecodescript, which imports or opens the
 stack and reads every card, picture and field of it, or decodes the
 picture). A crash or a hang there is one a damaged or hostile file can
@@ -74,7 +74,12 @@ over 524,256 pixels wide, read its planes of bits through nil when there
 was no memory for them (a BMP 67 million pixels high, with the engine
 given 2 GiB), and wrote them far past their buffer when they were more
 than 4 GB between them, which a BMP of 120 bytes can ask for
-(tests/lcs-input-files/damaged-images, engine/test/test_irle.cpp).
+(tests/lcs-input-files/damaged-images, engine/test/test_irle.cpp). Then a
+PGM or PPM whose highest value is 0 hung the engine, which divided by it.
+The readers were read for more like it then, and fuzzed by themselves:
+what they did with damaged BMP, XBM, XPM and XWD pictures that no case
+here had met is in the same folder, and the formats that had no seed (BMP
+of 4, 16 and 32 bits, with bit fields and RLE4, and XWD) have one since.
 And in the engine's own stack files (December 2026, fuzzed by hand before
 they were a kind here): a property set's index past the sets made
 billions of them, a stack's bitmap effects were read as a control's, a
@@ -172,13 +177,28 @@ KEEP = 40
 AGAIN = {'crash': ('it did not crash', 'the same'), 'exit': ('it did not end so', 'the same')}
 
 
-def _bmp(width, height, bits, pixels, palette=b'', compression=0):
+def _bmp(width, height, bits, pixels, palette=b'', compression=0, masks=()):
     """A Windows bitmap: the file header, a BITMAPINFOHEADER, the palette
-    and the pixel rows (bottom up, each padded to 4 bytes by the caller)."""
-    offset = 14 + 40 + len(palette)
-    info = struct.pack('<IiiHHIIiiII', 40, width, height, 1, bits, compression, len(pixels),
+    and the pixel rows (bottom up, each padded to 4 bytes by the caller).
+    With masks (the bits of red, of green and of blue), those are between
+    the header and the palette, and the compression is 3."""
+    fields = b''.join(struct.pack('<I', mask) for mask in masks)
+    offset = 14 + 40 + len(fields) + len(palette)
+    info = struct.pack('<IiiHHIIiiII', 40, width, height, 1, bits, 3 if masks else compression, len(pixels),
                        2835, 2835, len(palette) // 4, 0)
-    return b'BM' + struct.pack('<IHHI', offset + len(pixels), 0, 0, offset) + info + palette + pixels
+    return b'BM' + struct.pack('<IHHI', offset + len(pixels), 0, 0, offset) + info + fields + palette + pixels
+
+
+def _xwd(width, height, bits, line, pixels, colours=()):
+    """What the X tool xwd writes of a window: 25 numbers, the window's
+    name, the colours (red, green and blue, of 16 bits each) and the rows,
+    of line bytes each."""
+    name = b'fz\0'
+    header = struct.pack('>25I', 100 + len(name), 7, 1 if bits == 1 else 2, bits, width, height, 0, 1, 32, 1, 32,
+                         bits, line, 4, 0xff0000, 0xff00, 0xff, 8, 256, len(colours), width, height, 0, 0, 0)
+    table = b''.join(struct.pack('>IHHHBB', index, red, green, blue, 7, 0)
+                     for index, (red, green, blue) in enumerate(colours))
+    return header + name + table + pixels
 
 
 def made_images():
@@ -193,9 +213,24 @@ def made_images():
         # absolutely (escape 0, count 3, padded to a word), the end
         ('made/rle8.bmp', _bmp(4, 2, 8, b'\x02\x01\x00\x00' + b'\x00\x03\x00\x01\x00\x00' + b'\x00\x01',
                                two_colours, compression=1)),
+        ('made/four.bmp', _bmp(3, 2, 4, b'\x01\x00\x00\x00' + b'\x10\x10\x00\x00', two_colours)),
+        # RLE4: a run of three, the end of a line, then a step of one pixel
+        # to the right and a run of two, the end
+        ('made/rle4.bmp', _bmp(4, 2, 4, b'\x03\x01\x00\x00' + b'\x00\x02\x01\x00\x02\x10' + b'\x00\x01',
+                               two_colours, compression=2)),
+        ('made/deep.bmp', _bmp(2, 2, 32, bytes(range(16)))),
+        ('made/fields16.bmp', _bmp(2, 2, 16, b'\x00\xf8\xe0\x07' + b'\x1f\x00\xff\xff',
+                                   masks=(0xf800, 0x7e0, 0x1f))),
+        ('made/fields32.bmp', _bmp(2, 1, 32, bytes(range(8)), masks=(0xff, 0xff00, 0xff0000))),
+        ('made/mono.xwd', _xwd(8, 2, 1, 4, b'\xaa\x00\x00\x00' + b'\x55\x00\x00\x00')),
+        ('made/colours.xwd', _xwd(3, 2, 8, 4, b'\x00\x01\x00\x00' + b'\x01\x00\x01\x00',
+                                  ((0xffff, 0, 0), (0, 0, 0xffff)))),
+        ('made/deep.xwd', _xwd(2, 2, 32, 8, bytes(range(16)))),
         ('made/picture.xbm', b'#define fz_width 8\n#define fz_height 2\n'
                              b'static unsigned char fz_bits[] = {\n   0x81, 0x7e};\n'),
-        ('made/picture.xpm', b'/* XPM */\nstatic char *fz[] = {\n"3 2 2 1",\n"a c #FF0000",\n"b c None",\n'
+        # (the reader knows "none" in lower case only: with "None" here, which
+        # is what most programs write, no case got as far as the pixels)
+        ('made/picture.xpm', b'/* XPM */\nstatic char *fz[] = {\n"3 2 2 1",\n"a c #FF0000",\n"b c none",\n'
                              b'"aba",\n"bab"};\n'),
         ('made/ascii.pbm', b'P1\n# a comment\n3 2\n1 0 1\n0 1 0\n'),
         ('made/binary.pbm', b'P4\n8 2\n\x81\x7e'),

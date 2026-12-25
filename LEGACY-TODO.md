@@ -282,9 +282,9 @@ Work left for later. 414 notes, by part of the repository:
 - [engine/src/fieldrtf.cpp:566](engine/src/fieldrtf.cpp#L566) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
 - [engine/src/fields.cpp:289](engine/src/fields.cpp#L289) `TODO: this will become useful again for surrogate pairs`
 - [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
-- [engine/src/ibmp.cpp:2219](engine/src/ibmp.cpp#L2219) `TODO - color parsing code is incomplete - ignores the key type`
-- [engine/src/ibmp.cpp:2993](engine/src/ibmp.cpp#L2993) `TODO`
-- [engine/src/ifile.cpp:142](engine/src/ifile.cpp#L142) `TODO - may be able to improve this now by rasterizing the metafile`
+- [engine/src/ibmp.cpp:2276](engine/src/ibmp.cpp#L2276) `TODO - color parsing code is incomplete - ignores the key type`
+- [engine/src/ibmp.cpp:3100](engine/src/ibmp.cpp#L3100) `TODO`
+- [engine/src/ifile.cpp:146](engine/src/ifile.cpp#L146) `TODO - may be able to improve this now by rasterizing the metafile`
 - [engine/src/image_rep.cpp:1025](engine/src/image_rep.cpp#L1025) `TODO - support other metadata fields`
 - [engine/src/imagelist.cpp:133](engine/src/imagelist.cpp#L133) `TODO - determine if source rep is opaque`
 - [engine/src/internal.cpp:27](engine/src/internal.cpp#L27) `Todo:`

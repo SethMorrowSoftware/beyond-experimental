@@ -426,6 +426,10 @@ private:
 	bool setcompressedbitmap(MCImageCompressedBitmap *p_compressed);
 	// OXT-Beyond: holds a copy of the pixels uncompressed (MCUncompressedImageRep).
 	bool setuncompressedbitmap(MCImageBitmap *p_bitmap);
+	// OXT-Beyond: as setcompressedbitmap, with the pixels compressed as "rle"
+	//   does it, whatever the paintCompression. For pixels that are the
+	//   image's own and that the paintCompression has no room for.
+	bool setrlebitmap(MCImageBitmap *p_bitmap);
 	bool setfilename(MCStringRef p_filename);
 	bool setdata(void *p_data, uindex_t p_size);
 	

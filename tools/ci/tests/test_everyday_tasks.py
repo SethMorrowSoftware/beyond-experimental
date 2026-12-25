@@ -2174,8 +2174,10 @@ def search_js(text, term):
 
 
 # The search's script run under Node in a stand-in of the Dictionary's
-# page, with a clock of its own: its data comes at argv[3] ms, its list
-# is filtered 250 ms after a keyup, liveCode is there from argv[4] ms
+# page, with a clock of its own: its data comes at argv[2] ms, liveCode is
+# there from argv[3] ms, and its ready handler runs at argv[4] ms, then
+# draws the whole list for argv[5] ms, in which no timer is run. Its list
+# is filtered argv[6] ms after a keyup
 SEARCH_RUN = r"""
 const js = process.argv[1];
 const ready = Number(process.argv[2]);
@@ -2190,21 +2192,22 @@ const all = ['$', 'abs', 'answer', 'answer file', 'answer file with type'];
 function shown() { return filter ? all.filter(n => n.indexOf(filter) >= 0) : all; }
 function $(sel) {
     if (sel === '#ui_filer') return {length: 1, val: function(v) { this.v = v; return this; },
-        keyup: function() { keyups++; const v = this.v; timers.push({at: now + 250, f: () => { filter = v; document.body.innerText = 'Displays a standard file dialog'; }}); return this; }};
+        keyup: function() { keyups++; const v = this.v; timers.push({at: now + Number(process.argv[6] || 250), f: () => { filter = v; document.body.innerText = 'Displays a standard file dialog'; }}); return this; }};
     if (sel === '#table_list tr') return shown().map(n => n + 'command');
     return {text: function() { return sel; }};
 }
 const domReady = Number(process.argv[4] || 0);
+const drawing = Number(process.argv[5] || 0);
 timers.push({at: ready, f: () => { window.jQuery = $; dictionary_data = {docs: {}}; }});
-timers.push({at: Math.max(ready, domReady), f: () => { $.isReady = true; }});
+timers.push({at: Math.max(ready, domReady), f: () => { $.isReady = true; now += drawing; }});
 timers.push({at: handlers, f: () => { liveCode = window.liveCode = {oxtEdReport: d => reports.push([now, d])}; }});
 eval(js);
 while (timers.length) {
     timers.sort((a, b) => a.at - b.at);
     const t = timers.shift();
-    now = t.at;
+    now = Math.max(now, t.at);
     t.f();
-    if (now > 60000) break;
+    if (now > 120000) break;
 }
 console.log(JSON.stringify({reports: reports, keyups: keyups, left: timers.length}));
 """
@@ -2217,7 +2220,12 @@ class DictionarySearch(unittest.TestCase):
     the entry (beyond-experimental's nightly build of 2026-12-12), and the
     Dictionary was left open. The page now types the term once it has its
     data, answers once its list shows the entry, and is asked again when
-    no answer comes; the Dictionary is closed whatever happened."""
+    no answer comes; the Dictionary is closed whatever happened.
+
+    The page gave up 15 s after it was asked, and that Mac can be longer
+    than that in drawing the whole list: it answered with that list, right
+    after the term was typed (two builds of 2026-12-25). The 15 s count
+    from when the term is typed, and the page has 50 s to be ready."""
 
     @classmethod
     def setUpClass(cls):
@@ -2225,12 +2233,13 @@ class DictionarySearch(unittest.TestCase):
         cls.task = handlers(cls.text)['ed_dictionary_search']
         cls.report = function_body(cls.text, 'edPageReport')
 
-    def run_search(self, ready, handlers_at, dom_ready=0):
+    def run_search(self, ready, handlers_at, dom_ready=0, drawing=0, filtered=250):
         if not shutil.which('node'):
             self.skipTest('needs node')
         js = search_js(self.text, 'answer file')
         import json
-        out = subprocess.run(['node', '-e', SEARCH_RUN, js, str(ready), str(handlers_at), str(dom_ready)],
+        out = subprocess.run(['node', '-e', SEARCH_RUN, js, str(ready), str(handlers_at), str(dom_ready),
+                              str(drawing), str(filtered)],
                              capture_output=True, text=True, check=True).stdout
         return json.loads(out)
 
@@ -2287,12 +2296,45 @@ class DictionarySearch(unittest.TestCase):
         self.assertGreaterEqual(at, 3000)
         self.assertEqual(data.split('|')[1], 'answer filecommand')
 
+    def test_a_page_long_in_drawing_its_list_is_waited_for(self):
+        # as on the Intel Mac: the page is asked while it loads, and then
+        # draws its whole list until more than 15 s after that. It answered
+        # with the whole list, whose first line is "$"
+        for drawn in (16000, 19000, 40000):
+            with self.subTest(drawn=drawn):
+                got = self.run_search(1000, 0, 1000, drawn - 1000)
+                self.assertEqual(got['keyups'], 1)
+                self.assertEqual(len(got['reports']), 1)
+                at, data = got['reports'][0]
+                self.assertEqual(data.split('|')[:2], ['2', 'answer filecommand'])
+                self.assertLess(at, drawn + 1500)
+
+    def test_a_search_that_finds_nothing_answers_what_the_page_shows(self):
+        # 15 s after the term was typed, however long the page took
+        for drawn in (0, 30000):
+            with self.subTest(drawn=drawn):
+                got = self.run_search(0, 0, 0, drawn, 10 ** 9)
+                self.assertEqual(got['keyups'], 1)
+                self.assertEqual(len(got['reports']), 1)
+                at, data = got['reports'][0]
+                self.assertEqual(data.split('|')[:2], ['5', '$command'])
+                self.assertGreaterEqual(at, drawn + 15000)
+                self.assertLess(at, drawn + 15500)
+
     def test_a_page_that_never_loads_answers_what_it_shows(self):
         got = self.run_search(10 ** 9, 0)
         self.assertEqual(got['keyups'], 0)
         at, data = got['reports'][0]
-        self.assertEqual(at, 15000)
+        self.assertEqual(at, 50000)
         self.assertEqual(data.split('|')[0], '0')
+
+    def test_the_answer_comes_while_it_is_waited_for(self):
+        # the page's longest: not ready until just before it gives up,
+        # then nothing found
+        tries, wait = re.search(r'repeat with tTry = 1 to (\d+)\n.*?is not empty", (\d+)\)', self.report, re.S).groups()
+        got = self.run_search(0, 0, 0, 49900, 10 ** 9)
+        self.assertGreater(got['reports'][0][0], 60000)
+        self.assertLess(got['reports'][0][0], int(tries) * int(wait))
 
 
 if __name__ == '__main__':

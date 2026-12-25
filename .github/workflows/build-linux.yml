@@ -905,10 +905,13 @@ jobs:
       # storage (MCFrameAllocate) is resized or given back to the heap.
       # The damaged-images tests read pictures that made the readers read
       # or write past their buffers (a long JPEG cut short, and BMP pixels
-      # past their colours, did so on 0.2.8-dp.4 without crashing), and the
-      # RLE test keeps an image whose compression read a byte past its
-      # buffer there. The NetPBM test reads a picture with a comment after
-      # each value, which made the reader read a byte past its buffer.
+      # past their colours, did so on 0.2.8-dp.4 without crashing; a BMP of
+      # 12 bits a pixel, an XBM with a line of 128 characters, an XWD whose
+      # rows are shorter than its width and one whose name has no end did so
+      # on 0.2.9), and the RLE test keeps an image whose compression read a
+      # byte past its buffer there. The NetPBM test reads a picture with a
+      # comment after each value, which made the reader read a byte past its
+      # buffer.
       # Replacing text in a field asked the field's lines about
       # blocks of text the replacement had freed (an invalid read on dp.4,
       # found by an ASan build). And damaged stack files: an empty compact
@@ -948,6 +951,10 @@ jobs:
             core/graphics/damaged-images.livecodescript:TestVeryWideBMPLoads \
             core/graphics/damaged-images.livecodescript:TestGIFWithItsLastBlockTooLongIsRefused \
             core/graphics/damaged-images.livecodescript:TestGIFEndingInAnExtensionIsRefused \
+            core/graphics/damaged-images.livecodescript:TestBMPOf12BitsAPixelIsBlackPastItsRow \
+            core/graphics/damaged-images.livecodescript:TestXBMWithALineOf128CharactersLoads \
+            core/graphics/damaged-images.livecodescript:TestXWDPixelsThatItDoesNotHoldAreBlack \
+            core/graphics/damaged-images.livecodescript:TestXWDNameWithNoEndIsThatName \
             core/graphics/netpbm.livecodescript:TestMoreThanTheReaderHoldsAtOnce \
             core/graphics/rle-images.livecodescript:TestRLEImageEndingInALoneByteKeepsItsPixels \
             core/field/replace-in-field.livecodescript:TestReplaceInField \
