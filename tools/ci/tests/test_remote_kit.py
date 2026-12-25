@@ -3482,7 +3482,13 @@ class SharedHost(unittest.TestCase):
         self.assertIn('RewriteBase /shop/\n', rules)
         self.assertEqual(re.findall(r'^RewriteRule (\S+) lc\.cgi \[L\]$', rules, re.M),
                          [r'^admin/remote\.lc$', r'^remote\.lc$'])
-        self.assertIn(r'<FilesMatch "(?i)\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev|lc)$">', rules)
+        self.assertIn(r'<FilesMatch "(?i)\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$">', rules)
+        # (Apache reads a FilesMatch before it rewrites: .lc in one
+        # refused every page. The rule for the rest comes after the pages')
+        self.assertNotIn('lc)$">', rules)
+        order = re.findall(r'^RewriteRule (.*)$', rules, re.M)
+        self.assertEqual(order[-1], r'\.lc$ - [F,NC]')
+        self.assertEqual(len(order), 3)
         self.assertIn('Options -Indexes', rules)
         self.assertEqual(self.names('outside-web')[-2:], ['site/admin/remote.lc', 'site/remote.lc'])
 
@@ -3627,6 +3633,7 @@ class SharedHost(unittest.TestCase):
     def test_the_check_runs_it(self):
         check = repo_read('tools', 'ci', 'remote_check.py')
         self.assertIn('        check_shared(engine, work, results, args.repo)\n', check)
+        self.assertIn('            check_shared_apache(engine, work, results, args.repo, found)\n', check)
         self.assertIn("results._log('SKIP  shared: lc.cgi is a shell script and is not run on Windows (not a pass)')", check)
 
 

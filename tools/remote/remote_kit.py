@@ -1352,11 +1352,15 @@ DirectoryIndex index.html
 RewriteEngine On
 RewriteBase %(base)s
 %(rules)s
+# Any other .lc file here is refused by a rule, not in the list at the
+# end: Apache reads that list before it rewrites an address, so .lc in it
+# would refuse the pages above as well.
+RewriteRule \\.lc$ - [F,NC]
 <Files "lc.cgi">
     Options +ExecCGI
     SetHandler cgi-script
 </Files>
-<FilesMatch "(?i)\\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev|lc)$">
+<FilesMatch "(?i)\\.(livecodescript|oxtscript|livecode|oxtstack|rev|mc|stk|irev)$">
     Require all denied
 </FilesMatch>
 """
@@ -1848,7 +1852,7 @@ def _probe_private(url, parts, names, kit, errors, notes):
 SHARED_SAYS = b'Beyond Remote, lc.cgi: '
 
 
-def _probe_shared(url, parts, body):
+def _probe_shared(url, parts, status, body):
     """For a page that did not answer: when the deployment is one that
     "shared" laid out (an lc.cgi beside the page), how far a request
     gets, in a line. Empty when there is no lc.cgi there."""
@@ -1856,9 +1860,14 @@ def _probe_shared(url, parts, body):
         return 'lc.cgi says why: ' + body[len(SHARED_SAYS):300].decode('utf-8', 'replace').strip()
     folder = (parts.path or '/').rsplit('/', 1)[0]
     try:
+        page_status = status
         status, headers, cgi = _fetch(url, raw_path=folder + '/lc.cgi')
     except KitError:
         return ''
+    if page_status == 403 and status == 404 and cgi.startswith(b'Not found.'):
+        return ('lc.cgi beside the page runs, and the page itself is refused before it gets there: the .htaccess is '
+                'one a kit of December 2026 made, which Apache reads as refusing every .lc address. '
+                'Make the files again with "shared" and upload the new .htaccess')
     if status == 404 and cgi.startswith(b'Not found.'):
         return ('lc.cgi beside the page runs, so the stop is after it, at the engine. An lc.cgi made by a kit '
                 'of today says what is not in its place (make the files again with "shared" and upload the new '
@@ -1910,7 +1919,7 @@ def probe(url, names=(), kit=None):
     if status != 200 or not hello or hello.get('ok') is not True or not isinstance(hello.get('result'), dict):
         errors.append('the page did not answer remote.hello as the server library does (status %s, %r)'
                       % (status, body[:120]))
-        hint = _probe_shared(url, parts, body)
+        hint = _probe_shared(url, parts, status, body)
         if hint:
             errors[-1] += '\n         ' + hint
         status, headers, body = _fetch(url)
