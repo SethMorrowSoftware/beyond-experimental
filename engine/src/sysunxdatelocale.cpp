@@ -153,7 +153,13 @@ static void set_text(MCStringRef& x_field, const std::string& p_text)
 {
 	// SN-2015-04-07: [[ Bug 15161 ]] We get a system string, not a C-string.
 	MCAutoStringRef t_text;
-	if (MCStringCreateWithSysStringLossy(p_text.c_str(), &t_text))
+#if defined(__LINUX__)
+	bool t_success = MCStringCreateWithSysStringLossy(p_text.c_str(), &t_text);
+#else
+	// (the web's C library has English alone)
+	bool t_success = MCStringCreateWithSysString(p_text.c_str(), &t_text);
+#endif
+	if (t_success)
 		MCValueAssign(x_field, *t_text);
 }
 
