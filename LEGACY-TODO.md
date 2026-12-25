@@ -309,10 +309,10 @@ Work left for later. 421 notes, by part of the repository:
 - [engine/src/lnxdcs.cpp:297](engine/src/lnxdcs.cpp#L297) `TODO: equivalent in GDK?`
 - [engine/src/lnxdcs.cpp:591](engine/src/lnxdcs.cpp#L591) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:51](engine/src/lnxflst.cpp#L51) `TODO: We need to revise the situation periodically and implement`
-- [engine/src/lnxstack.cpp:304](engine/src/lnxstack.cpp#L304) `TODO: initial input focus`
-- [engine/src/lnxstack.cpp:364](engine/src/lnxstack.cpp#L364) `TODO: is this just another way of ensuring on-top-ness?`
-- [engine/src/lnxstack.cpp:386](engine/src/lnxstack.cpp#L386) `TODO: input modality hints`
-- [engine/src/lnxstack.cpp:474](engine/src/lnxstack.cpp#L474) `TODO: test if this comment is still true`
+- [engine/src/lnxstack.cpp:305](engine/src/lnxstack.cpp#L305) `TODO: initial input focus`
+- [engine/src/lnxstack.cpp:365](engine/src/lnxstack.cpp#L365) `TODO: is this just another way of ensuring on-top-ness?`
+- [engine/src/lnxstack.cpp:387](engine/src/lnxstack.cpp#L387) `TODO: input modality hints`
+- [engine/src/lnxstack.cpp:475](engine/src/lnxstack.cpp#L475) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
 - [engine/src/mac-core.mm:1742](engine/src/mac-core.mm#L1742) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
