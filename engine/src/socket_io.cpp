@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "socket.h"
+#include "socket_list.h"
 #include "socket_system.h"
 
 extern real8 curtime;
@@ -420,7 +421,7 @@ void MCSocket::deletewrites()
 // change to a listed socket does; the socket thread only reads the flag.
 void MCSocket::orphansharers()
 {
-	for (uint32_t i = 0 ; i < MCnsockets ; i++)
+	for (uindex_t i = 0 ; i < MCsockets.GetCount() ; i++)
 	{
 		MCSocket *t_socket = MCsockets[i];
 		if (t_socket != this && t_socket->shared && t_socket->fd == fd)

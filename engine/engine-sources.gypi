@@ -198,6 +198,7 @@
 			'src/sha3.h',
 			'src/sha3.cpp',
 			'src/socket.h',
+			'src/socket_list.h',
 			'src/socket_system.h',
 			'src/text.cpp',
 			'src/uidc.cpp',
@@ -563,6 +564,7 @@
 			# Other files
 			'src/socket_address.cpp',
 			'src/socket_io.cpp',
+			'src/socket_list.cpp',
 			'src/socket_open.cpp',
 			'src/socket_resolve.cpp',
 
@@ -1025,6 +1027,7 @@
 			'test/test_mac_files.cpp',
 			'test/test_unix_process.cpp',
 			'test/test_process_table.cpp',
+			'test/test_socket_list.cpp',
 			'test/test_windows_program.cpp',
 		],
 	},

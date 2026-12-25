@@ -41,6 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "notify.h"
 #include "socket.h"
+#include "socket_list.h"
 #include "system.h"
 
 #ifdef MCSSL
@@ -229,8 +230,7 @@ void MCSocketsAppendToSocketList(MCSocket *p_socket)
 {
     MCSocketsLockSocketList();
     
-    MCU_realloc((char **)&MCsockets, MCnsockets, MCnsockets + 1, sizeof(MCSocket *));
-    MCsockets[MCnsockets++] = p_socket;
+    /* UNCHECKED */ MCsockets.Add(p_socket);
     
     MCSocketsUnlockSocketList();
     MCSocketsPollInterrupt();
@@ -240,12 +240,7 @@ void MCSocketsRemoveFromSocketList(uint32_t p_socket_no)
 {
     MCSocketsLockSocketList();
     
-    delete MCsockets[p_socket_no];
-    uint32_t i;
-    i = p_socket_no;
-    while (++i < MCnsockets)
-        MCsockets[i - 1] = MCsockets[i];
-    MCnsockets--;
+    MCsockets.Remove(p_socket_no);
     
     MCSocketsUnlockSocketList();
     MCSocketsPollInterrupt();
@@ -257,12 +252,7 @@ void MCSocketsDeleteAll(void)
 {
     MCSocketsLockSocketList();
 
-    while (MCnsockets)
-        delete MCsockets[--MCnsockets];
-    // OXT-Beyond: MCU_realloc made the list with new[]
-    if (MCsockets != NULL)
-        delete[] MCsockets;
-    MCsockets = NULL;
+    MCsockets.Clear();
 
     MCSocketsUnlockSocketList();
 }
@@ -289,8 +279,8 @@ bool MCSocketsAddToFileDescriptorSets(int4 &r_maxfd, fd_set &r_rmaskfd, fd_set &
     bool t_handled;
     t_handled = false;
     
-    uint2 i;
-    for (i = 0 ; i < MCnsockets ; i++)
+    uindex_t i;
+    for (i = 0 ; i < MCsockets.GetCount() ; i++)
     {
         int fd = MCsockets[i]->fd;
         if (!fd || MCsockets[i]->resolve_state == kMCSocketStateResolving ||
@@ -334,8 +324,8 @@ bool MCSocketsAddToFileDescriptorSets(int4 &r_maxfd, fd_set &r_rmaskfd, fd_set &
 
 void MCSocketsHandleFileDescriptorSets(fd_set &p_rmaskfd, fd_set &p_wmaskfd, fd_set &p_emaskfd)
 {
-    uint2 i;
-    for (i = 0 ; i < MCnsockets ; i++)
+    uindex_t i;
+    for (i = 0 ; i < MCsockets.GetCount() ; i++)
     {
         // OXT-Beyond: an orphan's descriptor number may be someone else's
         // by now; what select() said of it is not about this socket

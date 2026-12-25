@@ -61,6 +61,7 @@
 #include "notify.h"
 
 #include "socket.h"
+#include "socket_list.h"
 
 #include "w32dc.h"
 #include "w32dsk-legacy.h"
@@ -1253,7 +1254,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 	{
 		Boolean handled = False;
 		int4 n;
-		uint2 i;
+		uindex_t i;
 		fd_set rmaskfd, wmaskfd, emaskfd;
 		FD_ZERO(&rmaskfd);
 		FD_ZERO(&wmaskfd);
@@ -1264,7 +1265,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 			FD_SET(p_fd, &rmaskfd);
 			maxfd = p_fd;
 		}
-		for (i = 0 ; i < MCnsockets ; i++)
+		for (i = 0 ; i < MCsockets.GetCount() ; i++)
 		{
 			if (MCsockets[i]->doread)
 			{

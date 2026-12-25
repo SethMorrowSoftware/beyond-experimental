@@ -70,6 +70,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "securemode.h"
 #include "async.h"
 #include "socket.h"
+#include "socket_list.h"
 #include "mctheme.h"
 #include "mcssl.h"
 #include "stacksecurity.h"
@@ -241,12 +242,10 @@ Boolean MCswapbytes;
 Boolean MCtranslatechars;
 Boolean MCdragging;
 Streamnode *MCfiles;
-MCSocket **MCsockets;
 real8 MCsockettimeout = 10.0;
 real8 MCmaxwait = 60.0;
 uint2 MCnfiles;
 bool MCengineclosing = false;
-uint2 MCnsockets;
 MCStack **MCusing;
 uint2 MCnusing;
 uint2 MCiconicstacks;
@@ -631,12 +630,11 @@ void X_clear_globals(void)
 	MCdragging = False;
 	MCfiles = nil;
 	MCprocesses.Clear();
-	MCsockets = nil;
+	MCsockets.Clear();
 	MCsockettimeout = 10.0;
 	MCmaxwait = 60.0;
 	MCnfiles = 0;
 	MCengineclosing = false;
-	MCnsockets = 0;
 	MCusing = nil;
 	MCnusing = 0;
 	MCiconicstacks = 0;
@@ -1351,12 +1349,7 @@ int X_close(void)
 #ifdef MCSSL
 	MCSocketsDeleteAll();
 #else
-	if (MCnsockets)
-		while (MCnsockets)
-			delete MCsockets[--MCnsockets];
-	// OXT-Beyond: MCU_realloc made the list with new[]
-	if (MCsockets != NULL)
-		delete[] MCsockets;
+	MCsockets.Clear();
 #endif
 
 	while (MCsavegroupptr != NULL)

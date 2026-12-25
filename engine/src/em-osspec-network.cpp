@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "variable.h"
 #include "socket.h"
+#include "socket_list.h"
 #include "param.h"
 #include "mcstring.h"
 
@@ -555,20 +556,13 @@ MCS_pa(MCSocket *p_socket,
 void
 MCSocketsAppendToSocketList(MCSocket *p_socket)
 {
-	MCU_realloc((char **)&MCsockets, MCnsockets, MCnsockets + 1,
-	            sizeof(MCSocket *));
-	MCsockets[MCnsockets++] = p_socket;
+	/* UNCHECKED */ MCsockets.Add(p_socket);
 }
 
 void
 MCSocketsRemoveFromSocketList(uint32_t p_socket_no)
 {
-	delete MCsockets[p_socket_no];
-	for (uint32_t i = p_socket_no + 1; i < MCnsockets; ++i)
-	{
-		MCsockets[i - 1] = MCsockets[i];
-	}
-	MCnsockets--;
+	MCsockets.Remove(p_socket_no);
 }
 
 /* The socket's reads and writes, and the socket, as opensslsocket.cpp

@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "stacksecurity.h"
 #include "osspec.h"
+#include "socket_list.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
