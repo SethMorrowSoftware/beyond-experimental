@@ -34,7 +34,9 @@ difference, so each run (.github/workflows/publish-public.yml)
   3. copies each published release that PUBLIC does not have, with its
      tag, notes and files. It is a draft until every file there has the
      size and SHA-256 it has in SOURCE. A release that PUBLIC has
-     published is never changed, and a tag never moved;
+     published is never changed, and a tag never moved. After a release
+     (not a nightly, which the site's own schedule takes) it has PUBLIC's
+     website built with it, as release.yml does where there is a site;
   4. deletes the nightlies PUBLIC no longer needs, as nightly.py does.
 
   python3 tools/ci/publish_public.py [--dry-run]
@@ -66,7 +68,8 @@ BRANCH = 'main'
 CHECKS = 'ci-checks.yml'
 # The workflows that go on running in PUBLIC: its web pages, which GitHub
 # lets only a repository's own workflow put up
-KEEP = ('.github/workflows/pages.yml',)
+SITE = '.github/workflows/pages.yml'
+KEEP = (SITE,)
 RELEASE_TAG = re.compile(r'^(v[0-9]|nightly-|runtimes-|web-)[A-Za-z0-9._+-]*$')
 # The states of a workflow that starts nothing
 OFF = ('disabled_manually', 'deleted')
@@ -268,6 +271,17 @@ def publish_release(source, public, git, args, release, theirs, tags, main):
     return True
 
 
+def build_site(public, repo, tag):
+    """Have PUBLIC's website take the release: a warning when it cannot,
+    as the release is out and the site's schedule takes it in three hours."""
+    try:
+        public.write('POST', 'repos/%s/actions/workflows/%s/dispatches' % (repo, os.path.basename(SITE)),
+                     {'ref': BRANCH, 'inputs': {'tag': tag}})
+        log('started Web pages for %s' % tag)
+    except Refused as e:
+        log('::warning::Web pages did not start for %s: %s' % (tag, e))
+
+
 def publish(source, public, git, args):
     switch_off(public, args.public, args.dry_run)
     head = git.run('rev-parse', 'refs/remotes/origin/' + BRANCH).stdout.strip()
@@ -275,8 +289,13 @@ def publish(source, public, git, args):
     ours = source.pages('repos/%s/releases' % args.source)
     theirs = public.pages('repos/%s/releases' % args.public)
     tags = git.public_refs()
+    newest = None
     for release in to_publish(ours, theirs):
-        publish_release(source, public, git, args, release, theirs, tags, main)
+        copied = publish_release(source, public, git, args, release, theirs, tags, main)
+        if copied and re.match('v[0-9]', release['tag_name']):
+            newest = release['tag_name']
+    if newest and not args.dry_run:
+        build_site(public, args.public, newest)
 
 
 def main(argv=None):
