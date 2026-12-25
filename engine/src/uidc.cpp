@@ -452,9 +452,13 @@ uint2 MCUIDC::getheightmm()
 {
 	return 1;
 }
+// OXT-Beyond: as on the Mac. An engine without windows and a page draw polygons
+// as the others do, and 1 left no room for a polygon's corners: the polySides
+// was always 3, and the tools wrote each corner after the first past the end of
+// their list
 uint2 MCUIDC::getmaxpoints()
 {
-	return 1;
+	return 32767;
 }
 uint2 MCUIDC::getvclass()
 {
