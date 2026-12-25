@@ -573,6 +573,8 @@ class GtkTheme(unittest.TestCase):
             self.assertEqual(ui_tour.linux_gtk3_theme('light'), 'Adwaita')
             self.assertEqual(ui_tour.linux_gtk3_theme('dark'), 'Adwaita:dark')
             self.assertEqual(ui_tour.linux_gtk3_theme('dark', 'BlackMATE-3'), 'BlackMATE-3')
+            # (GTK 3 holds this one itself: its package installs no file of it)
+            self.assertEqual(ui_tour.linux_gtk3_theme('dark', 'HighContrastInverse'), 'HighContrastInverse')
             for name in ('BlackMATE', 'Yaru-dark'):
                 with self.assertRaises(ui_tour.rlc.CheckError):
                     ui_tour.linux_gtk3_theme('dark', name)
@@ -631,6 +633,9 @@ class GtkTheme(unittest.TestCase):
         self.assertIn('put tourArmedWords("03j-menu-armed-words", "03k-menu-armed-no-words") into tTheme', step)
         self.assertIn('tourArmedWordsCheck(tourArmedWords("03l-menu-armed-words-own-colour-" & tPass', step)
         self.assertIn('if item 1 of tTheme < 20 or item 2 of tTheme is 0 then', step)
+        # and on the theme's own colour they can be read at all: the first
+        # GTK 3 builds' white on the light grey of Yaru's menus was 34 away
+        self.assertIn('if abs(item 2 of tTheme) < 60 then', step)
         self.assertIn('throw "failed:"', step)
         # the same side of the hilite as the theme's own words, and at
         # least half as far from it

@@ -320,6 +320,30 @@ static void paint_arrow(cairo_t *p_cr, MCGtk3Style p_style, int p_flags, GtkArro
 	                 p_rect.y + (p_rect.height - p_size) / 2, p_size);
 }
 
+// The pixel in the middle of what a node draws, on the window's background or
+// on nothing
+static uint32_t sample_box(MCGtk3Style p_style, GtkStateFlags p_flags, bool p_on_window)
+{
+	const int t_size = 32;
+	GdkRectangle t_rect = { 0, 0, t_size, t_size };
+	cairo_surface_t *t_surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, t_size, t_size);
+	cairo_t *t_cr = cairo_create(t_surface);
+	if (p_on_window)
+	{
+		cairo_set_source_rgba(t_cr, 1.0, 1.0, 1.0, 1.0);
+		cairo_paint(t_cr);
+		paint_box(t_cr, kStyleWindow, GTK_STATE_FLAG_NORMAL, t_rect);
+	}
+	if (!p_on_window || p_style != kStyleWindow)
+		paint_box(t_cr, p_style, p_flags, t_rect);
+	cairo_destroy(t_cr);
+	cairo_surface_flush(t_surface);
+	uint32_t t_pixel;
+	memcpy(&t_pixel, cairo_image_surface_get_data(t_surface) + (t_size / 2) * cairo_image_surface_get_stride(t_surface) + (t_size / 2) * 4, 4);
+	cairo_surface_destroy(t_surface);
+	return t_pixel;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static gint paint_button(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidgetState *p_state, MCGtk3Style p_style)
@@ -560,6 +584,18 @@ static gint paint_spin_button(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidg
 }
 
 // The track of a slider: as thick as the theme has it, in the middle
+// The menu item that the pointer is on. GTK 2's covered what was behind it, so
+// it looked the same, and its words could be read, in a window of any colour.
+// A theme's for GTK 3 can let that show (Yaru's is the text's colour at 15%),
+// so such a one is drawn on the theme's own background
+static gint paint_menu_item_highlight(cairo_t *p_cr, const GdkRectangle& p_rect)
+{
+	if ((sample_box(kStyleMenuItem, GTK_STATE_FLAG_PRELIGHT, false) >> 24) != 0xff)
+		paint_box(p_cr, kStyleWindow, GTK_STATE_FLAG_NORMAL, p_rect);
+	paint_box(p_cr, kStyleMenuItem, GTK_STATE_FLAG_PRELIGHT, p_rect);
+	return MOZ_GTK_SUCCESS;
+}
+
 static gint paint_scale_track(cairo_t *p_cr, const GdkRectangle& p_rect, bool p_vertical)
 {
 	MCGtk3Style t_which = p_vertical ? kStyleVScaleTrough : kStyleHScaleTrough;
@@ -673,7 +709,7 @@ gint moz_gtk_widget_paint(GtkThemeWidgetType p_widget, cairo_t *p_cr,
 		t_result = paint_spin_button(p_cr, t_rect, p_state, p_flags);
 		break;
 	case MOZ_GTK_MENUITEMHIGHLIGHT:
-		paint_box(p_cr, kStyleMenuItem, GTK_STATE_FLAG_PRELIGHT, t_rect);
+		t_result = paint_menu_item_highlight(p_cr, t_rect);
 		break;
 	case MOZ_GTK_SCALE_TRACK_VERTICAL:
 	case MOZ_GTK_SCALE_TRACK_HORIZONTAL:
@@ -706,20 +742,7 @@ static bool lookup_color(const char *p_name, GdkRGBA& r_color)
 // The colour in the middle of what a node draws on the window's background
 static void sample_background(MCGtk3Style p_style, GtkStateFlags p_flags, GdkRGBA& r_color)
 {
-	const int t_size = 32;
-	GdkRectangle t_rect = { 0, 0, t_size, t_size };
-	cairo_surface_t *t_surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, t_size, t_size);
-	cairo_t *t_cr = cairo_create(t_surface);
-	cairo_set_source_rgba(t_cr, 1.0, 1.0, 1.0, 1.0);
-	cairo_paint(t_cr);
-	paint_box(t_cr, kStyleWindow, GTK_STATE_FLAG_NORMAL, t_rect);
-	if (p_style != kStyleWindow)
-		paint_box(t_cr, p_style, p_flags, t_rect);
-	cairo_destroy(t_cr);
-	cairo_surface_flush(t_surface);
-	uint32_t t_pixel;
-	memcpy(&t_pixel, cairo_image_surface_get_data(t_surface) + (t_size / 2) * cairo_image_surface_get_stride(t_surface) + (t_size / 2) * 4, 4);
-	cairo_surface_destroy(t_surface);
+	uint32_t t_pixel = sample_box(p_style, p_flags, true);
 	r_color.red = ((t_pixel >> 16) & 0xff) / 255.0;
 	r_color.green = ((t_pixel >> 8) & 0xff) / 255.0;
 	r_color.blue = (t_pixel & 0xff) / 255.0;
@@ -759,9 +782,9 @@ static void get_base(GtkStateType p_state, GdkRGBA& r_color)
 	}
 }
 
-static void get_text(GtkStateType p_state, bool p_menu, GdkRGBA& r_color)
+static void get_text(GtkStateType p_state, GdkRGBA& r_color)
 {
-	if (p_state == GTK_STATE_SELECTED || p_state == GTK_STATE_ACTIVE || (p_menu && p_state == GTK_STATE_PRELIGHT))
+	if (p_state == GTK_STATE_SELECTED || p_state == GTK_STATE_ACTIVE)
 	{
 		if (!lookup_color("theme_selected_fg_color", r_color))
 			text_color(kStyleMenuItem, GTK_STATE_FLAG_PRELIGHT, r_color);
@@ -771,8 +794,34 @@ static void get_text(GtkStateType p_state, bool p_menu, GdkRGBA& r_color)
 		if (!lookup_color("insensitive_fg_color", r_color))
 			text_color(kStyleEntry, GTK_STATE_FLAG_INSENSITIVE, r_color);
 	}
-	else if (!lookup_color(p_menu ? "theme_fg_color" : "theme_text_color", r_color))
-		text_color(p_menu ? kStyleMenuItem : kStyleEntry, GTK_STATE_FLAG_NORMAL, r_color);
+	else if (!lookup_color("theme_text_color", r_color))
+		text_color(kStyleEntry, GTK_STATE_FLAG_NORMAL, r_color);
+}
+
+// The item that the pointer is on has the theme's own colours for it, which
+// need not be the ones of selected text (Yaru's are not): its words are read
+// on what paint_menu_item_highlight draws
+static bool is_menu_highlight(GtkStateType p_state)
+{
+	return p_state == GTK_STATE_SELECTED || p_state == GTK_STATE_PRELIGHT;
+}
+
+static void get_menu_bg(GtkStateType p_state, GdkRGBA& r_color)
+{
+	if (is_menu_highlight(p_state))
+		sample_background(kStyleMenuItem, GTK_STATE_FLAG_PRELIGHT, r_color);
+	else
+		get_bg(p_state, r_color);
+}
+
+static void get_menu_text(GtkStateType p_state, GdkRGBA& r_color)
+{
+	if (is_menu_highlight(p_state) || p_state == GTK_STATE_ACTIVE)
+		text_color(kStyleMenuItem, GTK_STATE_FLAG_PRELIGHT, r_color);
+	else if (p_state == GTK_STATE_INSENSITIVE)
+		get_text(p_state, r_color);
+	else if (!lookup_color("theme_fg_color", r_color))
+		text_color(kStyleMenuItem, GTK_STATE_FLAG_NORMAL, r_color);
 }
 
 // GTK 2's gtk_style_shade: the light and dark edges are the background with
@@ -844,20 +893,25 @@ void moz_gtk3_get_color(MCGtk3ColorKind p_kind, GtkStateType p_state, MCGtk3Colo
 			shade(t_color, 0.7);
 		break;
 	case MOZ_GTK3_COLOR_MENU_BG:
-		// (the item the pointer is on is drawn as selected)
-		get_bg(p_state == GTK_STATE_PRELIGHT ? GTK_STATE_SELECTED : p_state, t_color);
+		get_menu_bg(p_state, t_color);
 		break;
 	case MOZ_GTK3_COLOR_BASE:
 		get_base(p_state, t_color);
 		break;
 	case MOZ_GTK3_COLOR_TEXT:
 	case MOZ_GTK3_COLOR_MENU_TEXT:
-		get_text(p_state, p_kind == MOZ_GTK3_COLOR_MENU_TEXT, t_color);
+		if (p_kind == MOZ_GTK3_COLOR_MENU_TEXT)
+			get_menu_text(p_state, t_color);
+		else
+			get_text(p_state, t_color);
 		// GTK 2 had no colours with alpha: this is what one looks like
 		if (t_color.alpha < 1.0)
 		{
 			GdkRGBA t_under;
-			get_bg(GTK_STATE_NORMAL, t_under);
+			if (p_kind == MOZ_GTK3_COLOR_MENU_TEXT && is_menu_highlight(p_state))
+				get_menu_bg(p_state, t_under);
+			else
+				get_bg(GTK_STATE_NORMAL, t_under);
 			t_color.red = t_color.red * t_color.alpha + t_under.red * (1 - t_color.alpha);
 			t_color.green = t_color.green * t_color.alpha + t_under.green * (1 - t_color.alpha);
 			t_color.blue = t_color.blue * t_color.alpha + t_under.blue * (1 - t_color.alpha);

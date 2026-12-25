@@ -223,9 +223,16 @@ def linux_gtkrc(appearance, work, theme=None):
     return path
 
 
+# The themes that are part of GTK 3's own library
+GTK3_OWN_THEMES = ('Adwaita', 'HighContrast', 'HighContrastInverse')
+
+
 def linux_gtk3_theme(appearance, theme=None):
-    """The theme for GTK_THEME: the installed one named theme, or the
-    Adwaita that is part of GTK 3, in its light or its dark variant."""
+    """The theme for GTK_THEME: the one named theme, installed or part of
+    GTK 3, or Adwaita in its light or its dark variant."""
+    if theme in GTK3_OWN_THEMES:
+        log('GTK theme: %s (GTK 3)' % theme)
+        return theme
     if theme:
         path = os.path.join(THEMES, theme, 'gtk-3.0', 'gtk.css')
         if not os.path.isfile(path):
