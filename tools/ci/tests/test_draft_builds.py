@@ -38,6 +38,12 @@ that copy any more, and the gate's step is run below, with a `gh` that
 answers as GitHub would, for the events that matter: the late run of a
 pull request that is ready by now must build.
 
+Since 2026-12-25 the gate also skips the builds of a push after which the
+pull request's change is the one that its last finished round tested
+(tools/ci/kept_result.py): its two steps for that come after this one, only
+their answer "build nothing" replaces this one's, and test_kept_result.py
+tests them.
+
   python3 -m unittest discover -s tools/ci/tests
 """
 
@@ -173,8 +179,10 @@ class DraftBuilds(unittest.TestCase):
         self.assertNotIn('permissions', first)
         # a gate that failed must not fail the run or stop the builds
         self.assertIs(first['continue-on-error'], True)
-        self.assertEqual(first['outputs'], {'build': '${{ steps.ask.outputs.build }}'})
-        self.assertEqual(len(first['steps']), 1)
+        # the answer of the steps after this one counts when there is one
+        # (test_kept_result.py), and otherwise this one's
+        self.assertEqual(first['outputs'], {'build': '${{ steps.kept.outputs.build || steps.ask.outputs.build }}'})
+        self.assertEqual([step['id'] for step in first['steps']], ['ask', 'script', 'kept'])
         step = first['steps'][0]
         self.assertEqual((step['id'], step['shell']), ('ask', 'bash'))
         self.assertNotIn('uses', step)

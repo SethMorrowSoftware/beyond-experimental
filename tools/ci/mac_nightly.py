@@ -20,12 +20,13 @@
   python3 tools/ci/mac_nightly.py --repo OWNER/NAME [--branch main]
       [--workflow build-macos.yml] [--dry-run] [--summary FILE]
 
-Since December 2026 a push to main starts no macOS build
-(.github/workflows/build-macos.yml). GitHub runs five macOS jobs of the
-account at a time, and main's macOS builds, one merge after another, built
-and tested again what each pull request's own build had passed: about a
-third of the account's macOS time in the 36 hours measured, when pull
-requests waited hours for a Mac. Every night the nightly build's cutoff
+Since December 2026 a merge to main starts no macOS build
+(.github/workflows/build-macos.yml, whose push trigger names the few files
+that still do). GitHub ran five macOS jobs of the account at a time, and
+main's macOS builds, one merge after another, built and tested again what
+each pull request's own build had passed: about a third of the account's
+macOS time in the 36 hours measured, when pull requests waited hours for a
+Mac. Every night the nightly build's cutoff
 (.github/workflows/nightly.yml, through tools/ci/nightly.py) makes this
 decision for each build workflow instead (since 2026-12-25 a merge starts
 no Windows or Linux build either), and for main's other checks
@@ -33,9 +34,9 @@ no Windows or Linux build either), and for main's other checks
 It starts the workflow on the branch (workflow_dispatch), unless
 
   - the branch's newest commit has a run of the workflow already, started
-    on the branch by a push (before December 2026) or by hand (by this
-    script, by tag-release.yml, or by a person), finished or not, and not
-    cancelled; or
+    on the branch by a push (one that changed what main's caches are made
+    from) or by hand (by this script, by tag-release.yml, or by a person),
+    finished or not, and not cancelled; or
   - every file that changed since the commit of the newest such run is in
     the workflow's paths-ignore list, which keeps a pull request that
     changes only those from starting the build too (the documentation, the
@@ -55,7 +56,6 @@ the run. Standard library only, with the gh command (GH_TOKEN).
 
 import argparse
 import os
-import re
 import subprocess
 import sys
 import time
@@ -64,11 +64,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
-import android_runs  # noqa: E402  (glob_regex, matches, compared, gh_api, names)
+import android_runs  # noqa: E402  (matches, compared, gh_api, names)
+from workflow_paths import paths, paths_ignore  # noqa: E402,F401  (paths: nightly.py's)
 
 WORKFLOW = 'build-macos.yml'
 # the events of a run on the branch that built it as main is built: a push
-# (until December 2026) and a run by hand (this script's, tag-release.yml's)
+# (few start one now) and a run by hand (this script's, tag-release.yml's)
 EVENTS = ('push', 'workflow_dispatch')
 # a run that ended so does not count as a build of its commit
 NOT_BUILT = ('cancelled', 'skipped')
@@ -79,38 +80,6 @@ TRIES = 3
 
 def log(text=''):
     print(text, flush=True)
-
-
-def listed(path, key):
-    """The first list of a workflow file under a key of that name
-    (`paths-ignore`, `paths`): its `- '...'` lines, quoted or not, comments
-    skipped, up to the first other line. Empty when the file has none."""
-    patterns, inside = [], False
-    with open(path, encoding='utf-8') as f:
-        for line in f:
-            text = line.strip()
-            if not inside:
-                inside = re.match(r'^%s:(\s*&[\w-]+)?\s*$' % re.escape(key), text) is not None
-                continue
-            if not text or text.startswith('#'):
-                continue
-            item = re.match(r'''^-\s+(?:(['"])(.+)\1|([^\s'"#].*))$''', text)
-            if not item:
-                break
-            patterns.append(item.group(2) or item.group(3))
-    return patterns
-
-
-def paths_ignore(path):
-    """The files a build workflow leaves out (its pull requests' list, the
-    only one it has)."""
-    return listed(path, 'paths-ignore')
-
-
-def paths(path):
-    """The files a check of main is for: the first `paths` list, which in a
-    workflow that no push starts (nightly.py CHECKS) is its pull requests'."""
-    return listed(path, 'paths')
 
 
 def counts(run):

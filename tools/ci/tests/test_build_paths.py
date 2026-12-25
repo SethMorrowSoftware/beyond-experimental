@@ -31,8 +31,8 @@ entry behind.
 A merge starts no build of main since 2026-12-25 (macOS: since earlier in
 December): nightly.py starts them every night. The one push that builds at
 once changes what the libraries and downloads in the Actions cache are made
-from, which pull requests take from main's runs: the push trigger's paths
-are held here to the files the cache keys are made of.
+from, which pull requests take from main's runs: the push triggers' paths
+are held here to the files that the cache keys are made of.
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -48,9 +48,6 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')
 CI = os.path.join(REPO, 'tools', 'ci')
 WORKFLOWS = os.path.join(REPO, '.github', 'workflows')
 BUILDS = ('build-windows.yml', 'build-linux.yml', 'build-macos.yml')
-# the builds that a push to main starts when it changes what main's caches
-# are made from; the macOS build has no push trigger at all
-PUSHED = ('build-windows.yml', 'build-linux.yml')
 
 
 def glob_regex(pattern):
@@ -233,9 +230,6 @@ class BuildPathsTest(unittest.TestCase):
             with self.subTest(workflow=wf):
                 self.assertTrue(paths_ignore(wf))
                 self.assertIn('workflow_dispatch', on)   # the night's
-                if wf not in PUSHED:
-                    self.assertNotIn('push', on)
-                    continue
                 self.assertEqual(set(on['push']), {'branches', 'paths'})
                 self.assertEqual(on['push']['branches'], ['main'])
                 push = on['push']['paths']
@@ -247,7 +241,7 @@ class BuildPathsTest(unittest.TestCase):
                     self.assertEqual(ignored(push, path), [], path)
 
     def test_a_change_to_what_main_s_caches_are_made_from_builds_main(self):
-        for wf in PUSHED:
+        for wf in BUILDS:
             push = triggers(wf)['push']['paths']
             kept = kept_from(wf)
             with self.subTest(workflow=wf):
@@ -257,7 +251,7 @@ class BuildPathsTest(unittest.TestCase):
                              'tools/oxt/external-assets.json', 'tools/oxt/xtalk-extensions.json'):
                     self.assertIn(path, kept)
                 for path in sorted(kept):
-                    if path in ('config/emscripten-version', 'tools/ci/build-web.sh') and wf == 'build-windows.yml':
+                    if path in ('config/emscripten-version', 'tools/ci/build-web.sh') and wf != 'build-linux.yml':
                         continue   # the web job's, which the Linux build of the same push keeps
                     a_file = path.replace('**', 'a/b').replace('*', 'a')
                     self.assertTrue(ignored(push, a_file), '%s: a change to %s leaves main\'s cache out of date '
@@ -271,8 +265,8 @@ class BuildPathsTest(unittest.TestCase):
                     self.assertTrue(any(glob_regex(pattern).match(f) for f in files), pattern)
                     self.assertTrue(any(glob_regex(pattern).match(p.replace('*', 'a')) for p in kept),
                                     '%s: no cache key reads %s' % (wf, pattern))
-        # Windows keys name what the web job's caches are made of too
-        self.assertIn('config/emscripten-version', kept_from('build-windows.yml'))
+                # (every build calls the web job, whose keys name these)
+                self.assertIn('config/emscripten-version', kept)
 
     def test_every_entry_matches_a_file(self):
         files = repo_files()

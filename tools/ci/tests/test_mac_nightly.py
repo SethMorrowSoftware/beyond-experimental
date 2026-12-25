@@ -283,14 +283,16 @@ class Running(unittest.TestCase):
 
 class TheWorkflows(unittest.TestCase):
 
-    def test_a_push_to_main_starts_no_macos_build(self):
+    def test_a_merge_starts_no_macos_build(self):
         on = triggers('build-macos.yml')
-        self.assertNotIn('push', on)
         # pull requests, runs by hand (the nightly ones among them) and
-        # releases still do
-        self.assertEqual(set(on), {'pull_request', 'workflow_dispatch', 'workflow_call'})
-        # (and the other two only one that changes what main's caches are
-        # made from: test_build_paths.py)
+        # releases do, and of the pushes to main only one that changes what
+        # its caches are made from (test_build_paths.py)
+        self.assertEqual(set(on), {'push', 'pull_request', 'workflow_dispatch', 'workflow_call'})
+        self.assertEqual(on['push']['branches'], ['main'])
+        for path in ('engine/src/stack.cpp', 'ide/Toolset/home.livecodescript', '.github/workflows/build-macos.yml',
+                     'tools/oxt/package.py'):
+            self.assertFalse(android_runs.matches(path, on['push']['paths']), path)
 
     def test_the_nightly_job(self):
         data = workflow('mac-nightly.yml')
@@ -308,7 +310,8 @@ class TheWorkflows(unittest.TestCase):
         # a pull request that changes it tries it, as a dry run
         self.assertEqual(set(on['pull_request']['paths']), {'.github/workflows/mac-nightly.yml',
                                                             'tools/ci/mac_nightly.py',
-                                                            'tools/ci/android_runs.py'})
+                                                            'tools/ci/android_runs.py',
+                                                            'tools/ci/workflow_paths.py'})
         self.assertEqual(data['permissions'], {'contents': 'read'})
         job = data['jobs']['start']
         self.assertEqual(job['permissions'], {'contents': 'read', 'actions': 'write'})

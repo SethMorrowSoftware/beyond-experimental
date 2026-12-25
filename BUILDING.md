@@ -3227,6 +3227,27 @@ the pull request is ready. A newer commit to a pull request or branch
 cancels the older one's run; `main`'s builds are never cancelled, since
 the nightly and the release come from them: a new one waits for the one
 that is running to finish, and of several waiting only the newest runs.
+
+The same first job skips the rest when the pull request's last finished
+round tested the same change and passed (since 25 December 2026): a push
+that only takes in `main`, or only rewords a changelog line, used to
+build and test again what had just passed. The round's result is kept
+when it is at most 24 hours old and the pull request changes the same
+files that the workflow uses, each with the same content before and after,
+as it did then; [`tools/ci/kept_result.py`](tools/ci/kept_result.py) says
+how it is compared. A file that `main` has changed too builds again, and
+so does anything that cannot be told for certain. A notice on the run's
+page, and its summary, name the run whose result was kept, which has the
+packages; "Re-run all jobs" on that page builds after all. What is not
+tested again is the change on top of what other pull requests brought to
+`main` since: `main`'s builds of the night test that
+([Builds of main](#builds-of-main)). "Android engine" does the same with
+the files that the engine is built from and that its tests read
+([`tools/ci/android_runs.py`](tools/ci/android_runs.py)). No result is kept
+where the branch protection of `main` waits for checks by name: a skipped
+job of a matrix reports none under its own name, and the pull request would
+wait for it for good.
+
 The unit tests of the CI scripts run on Linux on every pull request
 (`ci-checks.yml`), and on Windows and macOS only when something under
 `tools/`, `util/`, `.github/workflows/` or `.github/actions/`, or
@@ -3275,18 +3296,19 @@ it starts the checks that make no package, "Web IDE screenshots",
 those.
 
 Two merges that work apart but not together, which neither pull request's
-round could see, therefore show in the next round of any pull request
+round could see, therefore show in the next pull request that builds
 (each is tested merged into the newest `main`) or in the night's runs.
 
 - "Tag a release" starts the builds that the commit it tags has none of.
 - Anyone may start one from the Actions tab (Run workflow, on `main`), to
   have `main`'s packages sooner.
-- One kind of merge still starts the Windows and Linux builds at once: a
-  change to what the libraries and downloads in the Actions cache are made
-  from (`prebuilt/`, `thirdparty/`, `gyp/`, the pins in
+- One kind of merge still starts the three builds at once: a change to
+  what the libraries and downloads in the Actions cache are made from
+  (`prebuilt/`, `thirdparty/`, `gyp/`, the pins in
   `tools/oxt/external-assets.json` and `tools/oxt/xtalk-extensions.json`,
   and so on; the workflows' push `paths`). Pull requests take those from
-  `main`'s runs, and each would make them again until the night.
+  `main`'s runs, and each would make them again until the night, 20
+  minutes on an Intel Mac.
   `tools/ci/tests/test_build_paths.py` holds the lists to the cache keys.
 
 ## 10. Making a release

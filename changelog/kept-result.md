@@ -1,0 +1,1 @@
+- CI: a push to a pull request that only takes in main, or only changes files a build does not use, keeps the result of the pull request's last finished round instead of building and testing the same change again (oxt-beyond/beyond-experimental-dev#18)
