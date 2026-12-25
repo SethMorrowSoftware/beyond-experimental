@@ -234,7 +234,7 @@ class TheTemplate(unittest.TestCase):
         # A card's fire rim spins only while the card is pointed at or has
         # the focus: spinning at rest it drew every card again each frame,
         # with the first card's moving logo most of each second of a machine
-        # without a GPU (tperry2x, openxtalk.org p=25971). In a browser,
+        # without a GPU (openxtalk.org p=25971). In a browser,
         # tools/pages/check_front_page.py holds the whole page to it
         rim = re.search(r'\n  \.card::before \{([^}]*)\}', self.text).group(1)
         self.assertNotIn('animation', rim)
@@ -276,7 +276,7 @@ def css_rules(text):
 
 
 class StillAtRest(unittest.TestCase):
-    """tperry2x (openxtalk.org p=25971): Firefox's performance monitor
+    """A report (openxtalk.org p=25971): Firefox's performance monitor
     showed "a noticable CPU and memory drain" on the site's Downloads, with
     a slow machine's fans spinning up. The cards' rims and the first card's
     logo were stilled first (test_the_rims_are_still_at_rest); but in a
@@ -414,7 +414,7 @@ class TheRestCheck(unittest.TestCase):
         self.assertAlmostEqual(grown, 4.0)
 
     def test_in_firefox_too(self):
-        # tperry2x saw it in Firefox; web-ide.yml reads the page in both
+        # It was seen in Firefox; web-ide.yml reads the page in both
         with open(os.path.join(REPO, '.github', 'workflows', 'web-ide.yml'), encoding='utf-8') as f:
             workflow = f.read()
         # (Playwright's install --with-deps, through tools/ci/apt-install.sh)

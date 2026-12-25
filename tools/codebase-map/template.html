@@ -278,7 +278,7 @@ function constellation(host){
   // dragged or picked, a group turned off, the layout settling). An endless
   // loop of whole-canvas frames kept a browser without a GPU busy all the
   // time, even with the sparks paused or less motion asked for (the
-  // front page's rule, tperry2x, openxtalk.org p=25971);
+  // front page's rule, openxtalk.org p=25971);
   // tools/pages/check_site_rest.py holds the map to it.
   const SPARK_SECONDS=12;
   let sel=null,hover=null,mode=reduce?'off':'auto',awakeUntil=0,pointedAt=false,onScreen=false,raf=0;const sparks=[];
@@ -394,7 +394,7 @@ const ROOTS=[
   ['2013','LiveCode Community','In April 2013 LiveCode Community Edition 6.0 is published as free and open source software under the GPL.','--g-web',[['Wikipedia: LiveCode','https://en.wikipedia.org/wiki/LiveCode']]],
   ['2021','Community 9.6.3','The last GPL release. The upstream repositories have had no changes since July 2021, and on 31 August 2021 the Community edition was discontinued.','--g-web',[['Wikipedia: LiveCode','https://en.wikipedia.org/wiki/LiveCode'],['HISTORY.md','https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/HISTORY.md']]],
   ['2021','OpenXTalk DPE','On 7 September 2021, a week later, Paul McClernan (OpenXTalkPaul) starts the "DON\'T PANIC!" Edition, the free continuation of Community 9.6.3 that kept the project going until OpenXTalk Lite.','--g-build',[['DPE on GitHub','https://github.com/OpenXTalk-org/OpenXtalk-IDE-DontPanicEdition'],['HISTORY.md','https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/HISTORY.md']]],
-  ['2023','OpenXTalk Lite','Terry Little releases OpenXTalk Lite ".9" on 1 September 2023, on Community 9.6.3. Tom Perry makes the releases from that month to 1.15 in June 2026.','--g-ext',[['HISTORY.md','https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/HISTORY.md']]],
+  ['2023','OpenXTalk Lite','Terry Little releases OpenXTalk Lite ".9" on 1 September 2023, on Community 9.6.3. Its releases run to 1.15 in June 2026.','--g-ext',[['HISTORY.md','https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/HISTORY.md']]],
   ['2026','OXT-Beyond','Starts in September 2026 and carries on from OpenXTalk Lite 1.15 on the 9.x engine: this repository.','--g-ide',[['HISTORY.md','https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/HISTORY.md']]],
 ];
 function rootsPanel(host){
@@ -408,7 +408,7 @@ function lineageChart(host){
   const t0=Date.parse('2021-01-01'),t1=Date.parse('2026-11-15');const W=1100,H=258,X=d=>40+(Date.parse(d)-t0)/(t1-t0)*(W-60);
   const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,style:'width:100%;min-width:720px;height:auto;display:block',role:'img','aria-label':'Timeline from LiveCode Community to OXT-Beyond'});
   const dpe=[];
-  const eras=[['2021-01-01','2023-09-01','LiveCode Community 9.6.3 (2021); the edition ended 31 Aug 2021','--g-docs'],['2023-09-01','2026-06-07','OpenXTalk Lite: Terry Little, then Tom Perry from Sep 2023','--t-ext'],['2026-09-01','2026-11-15','OXT-Beyond','--g-ide']];
+  const eras=[['2021-01-01','2023-09-01','LiveCode Community 9.6.3 (2021); the edition ended 31 Aug 2021','--g-docs'],['2023-09-01','2026-06-07','OpenXTalk Lite, started by Terry Little','--t-ext'],['2026-09-01','2026-11-15','OXT-Beyond','--g-ide']];
   eras.forEach(([a,b,l,c],i)=>{svg.append(S('rect',{x:X(a),y:40,width:Math.max(4,X(b)-X(a)),height:120,fill:`var(${c})`,class:'era',rx:4}));const tx=S('text',i===2?{x:X(b)-2,y:32,'text-anchor':'end',class:'lbl','font-weight':'700',style:`fill:var(${c})`}:{x:X(a)+6,y:56,class:'lbl','font-weight':'600',style:`fill:var(${c})`});tx.textContent=i===2?'OXT-Beyond (Sep 2026 on)':l;svg.append(tx)});
   // OpenXTalk DPE runs beside OpenXTalk Lite, so it has a lane of its own
   // under the bands; its dates are those of its repository's commits and tags
@@ -429,7 +429,7 @@ function lineageChart(host){
   const stable=D.releases.filter(r=>!r.rc);
   D.releases.forEach((r,i)=>{const x=X(r.d);svg.append(S('line',{x1:x,x2:x,y1:r.rc?118:96,y2:160,stroke:'var(--g-ide)',opacity:r.rc?.35:.9,'stroke-width':r.rc?1:2}))});
   const g=S('g',{class:'ver',tabindex:0});const bx=X(D.releases[0].d);g.append(S('circle',{cx:bx+12,cy:88,r:6,fill:'var(--g-ide)',stroke:'var(--g-ide)'}));const tl=S('title',{});tl.textContent='OXT-Beyond releases';g.append(tl);
-  const fb=()=>show1(g,[h('b',null,'OXT-Beyond'),h('span',{class:'muted'},` · ${D.releases.length} tagged releases, ${D.releases[0].d} to ${D.releases[D.releases.length-1].d}`),h('div',null,'Started in September 2026 (as winoxt) to build LiveCode Community for 64-bit Windows with Tom Perry\'s engine work, then imported the OpenXTalk Lite IDE history; renamed OpenXTalk-Beyond in October 2026. Stable releases: '+stable.map(r=>r.tag).join(', ')+'. The month is drawn day by day below.')]);
+  const fb=()=>show1(g,[h('b',null,'OXT-Beyond'),h('span',{class:'muted'},` · ${D.releases.length} tagged releases, ${D.releases[0].d} to ${D.releases[D.releases.length-1].d}`),h('div',null,'Started in September 2026 (as winoxt) to build LiveCode Community for 64-bit Windows with OpenXTalk Lite\'s engine work, then imported the OpenXTalk Lite IDE history; renamed OpenXTalk-Beyond in October 2026. Stable releases: '+stable.map(r=>r.tag).join(', ')+'. The month is drawn day by day below.')]);
   g.addEventListener('click',fb);g.addEventListener('keydown',e=>{if(e.key==='Enter')fb()});svg.append(g);
   const lg=S('text',{x:40,y:240,class:'lbl'});lg.textContent='Filled dot: dated release · hollow: month known only · blue ticks: OXT-Beyond tags (tall = stable) · lower lane: OpenXTalk DPE. Sources: HISTORY.md and the repositories\' tags.';svg.append(lg);
   host.append(h('div',{class:'panel lin'},h('h2',null,'From LiveCode Community to OXT-Beyond'),h('p',{class:'lede',style:'margin:4px 0 10px'},'OpenXTalk DPE carried LiveCode Community 9.6.3 on from September 2021, and OpenXTalk Lite from 2023 to 2026; OXT-Beyond continues Lite\'s last release, 1.15, on the 9.x engine. Every date here comes from HISTORY.md or a git tag.'),h('div',{class:'scroll'},svg),vinfo));

@@ -199,7 +199,7 @@ INCLUDE = (
     ('Extensions/com.livecode.library.timezone/resources/', 'timezone library: zoneinfo data'),
 )
 
-# A tagged engine version: LiveCode's dp/rc/gm builds, Tom Perry's 9.7.1-OXT
+# A tagged engine version: LiveCode's dp/rc/gm builds, OpenXTalk Lite's 9.7.1-OXT
 # and, from 0.2.7-rc.6.12, OXT-Beyond's own 9.7.1-BeyondEngine
 VERSION_RX = re.compile(rb'(?<![0-9.])(?:9\.[0-9]\.[0-9](?:-(?:dp|rc|gm)-[0-9]+|-OXT|-BeyondEngine)?)(?![0-9.])')
 
@@ -386,7 +386,7 @@ def provenance(name, root, infos, empty, stock, stock_setup, source_archive, lef
         src += ' (`%s`)' % source_archive
     add('Every file was taken unchanged from %s,' % src)
     add('`.version` %s, `.buildnumber` %s. OpenXTalk Lite was started by Terry Little' % (version, build))
-    add('and built and maintained by Tom Perry (tperry2x) up to 1.15, with contributions')
+    add('and carried on up to 1.15, with contributions')
     add('from Paul McClernan (OpenXTalkPaul) and others (https://openxtalk.org).')
     add('')
     add('Not included: `Ext/` (the mergExt collection; OXT-Beyond does not redistribute')
@@ -459,8 +459,8 @@ def provenance(name, root, infos, empty, stock, stock_setup, source_archive, lef
                     add('- Not installed by stock 9.6.3: %s.' % ', '.join('`%s`' % p for p in other))
         add('')
     if stock is not None:
-        add('Files that are not identical to stock LiveCode Community 9.6.3 are as Tom Perry')
-        add('shipped them in OpenXTalk Lite (engine builds, edited templates, bundled')
+        add('Files that are not identical to stock LiveCode Community 9.6.3 are as they')
+        add('came in OpenXTalk Lite (engine builds, edited templates, bundled')
         add('libraries). This archive records their bytes; how each one was built is not')
         add('recorded here.')
         add('')
@@ -470,8 +470,8 @@ def provenance(name, root, infos, empty, stock, stock_setup, source_archive, lef
     add('  library): GNU GPL v3; source at https://github.com/livecode/livecode, tag')
     add('  `9.6.3` (engines reporting `9.6.3-rc-3`: tag `9.6.3-rc-3`). The history of')
     add('  %s contains the LiveCode commits up to `9.6.3-rc-3`.' % REPO_URL)
-    add('- Tom Perry\'s OpenXTalk Lite engine (version string `9.7.1-OXT`): GNU GPL v3;')
-    add('  his source archives (Windows, macOS and Linux) are published at')
+    add('- OpenXTalk Lite\'s engine (version string `9.7.1-OXT`): GNU GPL v3;')
+    add('  its source archives (Windows, macOS and Linux) are published at')
     add('  https://www.openxtalk.net/OXT-lite-source/ . The Windows engine changes are')
     add('  in the history of %s.' % REPO_URL)
     add('- Timezone data (`resources/zoneinfo`): compiled with `zic` from the IANA time')
@@ -581,7 +581,7 @@ def manifest_entry(name, version, sha, size):
                     'IANA tz data: public domain; the shared libraries under '
                     'Runtime/Linux/*/lib keep their own licences (see PROVENANCE.md)'),
         ('source', 'OpenXTalk Lite %s for Windows (openxtalk-lite-%s-win-noinstaller.7z), '
-                   'built by Tom Perry; made with tools/oxt/make_runtimes_asset.py' % (version, version)),
+                   'made with tools/oxt/make_runtimes_asset.py' % (version, version)),
     ])
 
 

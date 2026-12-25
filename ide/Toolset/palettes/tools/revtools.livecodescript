@@ -3421,7 +3421,7 @@ end tmInkPaleIcon
 -- The vector and paint tools' settings have no title and no " - " either,
 -- and their tooltips are sentences ("Set number of paint polygon sides"),
 -- which were cut off as the palette was made narrower, where the tools'
--- names still fitted (tperry2x, openxtalk.org p=25435): each has a short
+-- names still fitted (openxtalk.org p=25435): each has a short
 -- name, and its tooltip, which the filter finds too, says the rest
 private function tmItemTitle pTypeID, @pItem, pTooltip
    local tDash

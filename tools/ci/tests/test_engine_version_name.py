@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""The engine's version text names it BeyondEngine (tperry2x, openxtalk.org
+"""The engine's version text names it BeyondEngine (openxtalk.org
 p=25816; seth chose "Everywhere" on 2026-10-31): `the version` reads
 9.7.1-BeyondEngine where it read 9.7.1-OXT, and the long version ends
 "(BeyondEngine)". The build number (25923) and the numbers before the

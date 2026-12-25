@@ -86,7 +86,7 @@ Android runtime's Java layer and OXT-Beyond's own Android engine
 it, as the Standalone Settings do from 0.2.8 for a stack set up for
 Android for the first time). The other Android engines in it, which the
 builder uses for every other stack, are not: they are OpenXTalk Lite 1.15's,
-taken unchanged (LiveCode 9.6.3 builds and files as Tom Perry shipped
+taken unchanged (LiveCode 9.6.3 builds and files as it shipped
 them), and have not been rebuilt or updated. See
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md#standalone-runtimes-for-other-platforms).
 
@@ -118,7 +118,7 @@ You update by downloading the new installer, disk image or archive from
 the Releases page yourself and checking it as described above.
 
 OpenXTalk Lite's own updater worked differently: it downloaded IDE
-files from Tom Perry's servers and copied them into the program folder
+files from its own servers and copied them into the program folder
 with a script run with administrator rights. OXT-Beyond does not use
 it. Its stack (`Toolset/palettes/updates/updates.livecode`) is still in
 the program folder, unchanged, because binary stacks were not re-saved

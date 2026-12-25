@@ -1,6 +1,6 @@
 # The OXT-Beyond icon in the About window and in answer and ask dialogs:
-# images "oxt-l-32.png" and "oxt-l-64.png" (OpenXTalk Lite's icon, by Tom
-# Perry) became the 0.2.1 "Frankenstein" icon, and in 0.2.7 the SVG logo
+# images "oxt-l-32.png" and "oxt-l-64.png" (OpenXTalk Lite's icon)
+# became the 0.2.1 "Frankenstein" icon, and in 0.2.7 the SVG logo
 # (from-sha1: names the 0.2.1 icon, which the stack had until then). The
 # image names stay, because the dialogs, the About window and the Linux
 # file associations find the images by name.

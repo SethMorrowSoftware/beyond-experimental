@@ -909,7 +909,7 @@ void MCButton::drawlabel(MCDC *dc, int2 sx, int sy, uint2 twidth, const MCRectan
 // dark appearance and black on a light one (tperry, January 2026). Linux's
 // systemAppearance is always light, though (MCUIDC::getsystemappearance): a
 // dark GTK theme comes in as the theme's colours, not as an appearance, so
-// they were black on a dark theme's menu (forum, tperry2x, rc.6.3: File >
+// they were black on a dark theme's menu (forum, rc.6.3: File >
 // Import Stack's HyperCard options looked unticked). There the colour behind
 // the item decides: the one the item fills its background with (MCButton::
 // draw: menu items are opaque), which is the first colour from the item up
@@ -917,7 +917,7 @@ void MCButton::drawlabel(MCDC *dc, int2 sx, int sy, uint2 twidth, const MCRectan
 // Until 0.2.7-rc.6.14 a colour of its own anywhere on that way kept the
 // marks black whatever the colour, so in a window of a dark colour of its
 // own a menu's marks were black on dark, though its text was the theme's
-// white (forum, tperry2x, p=25972, rc.6.13 on Ubuntu MATE in the dark).
+// white (forum, p=25972, rc.6.13 on Ubuntu MATE in the dark).
 // A light colour, a pattern (no one colour to read) and a stack used as a
 // menu keep their black marks, as before
 static bool MCButtonMenuItemIsOnDarkTheme(MCButton *p_item, MCDC *p_dc)

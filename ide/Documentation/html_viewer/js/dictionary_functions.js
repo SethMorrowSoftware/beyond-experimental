@@ -451,7 +451,7 @@
 		// as a click on one removes it, which nothing said, and once any is
 		// applied, a button that clears them all, where before they were
 		// cleared one at a time or by opening the Dictionary again
-		// (tperry2x, openxtalk.org p=25436 and p=25444)
+		// (openxtalk.org p=25436 and p=25444)
 		var tHTML = "";
 		$.each(tState.filters, function(filter_category, filter)
 		{

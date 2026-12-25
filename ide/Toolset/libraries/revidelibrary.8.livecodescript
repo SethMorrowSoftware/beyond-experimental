@@ -463,7 +463,7 @@ private on __objectPropertiesRead
       -- then (tperry, 21-11-2023, while the Linux player did not work), so
       -- a player made by script showed only what every control has in the
       -- Inspector, with no Source, and turning the tool on again could not
-      -- make one until the IDE was started again (forum, tperry2x, rc.6.3)
+      -- make one until the IDE was started again (forum, rc.6.3)
       if tObjectType is empty then next repeat
       
       __setPropertyDataOfObjectFromFile tObjectType, tObjectDefinitionsPath & slash & tFile, tPropertiesInfo
@@ -7108,7 +7108,7 @@ end revIDEGetRectProperty
 -- (MCScrollbar::open, MCField::setsbrects), and a field whose scrollbar is
 -- 16 or 20 wide keeps its width when it is set to the other (on Linux it
 -- takes the theme's). So the Inspector's 16 and 20 were one width, and
--- choosing the other did nothing: on macOS (tperry2x, openxtalk.org,
+-- choosing the other did nothing: on macOS (openxtalk.org,
 -- October 2026) and on Windows 20 went back to 16, and on Linux both gave
 -- 13, or stuck until the stack was opened again. Standard sets 12, then
 -- the look's 16 or 20, then the other one, which the engine turns into the
@@ -12911,7 +12911,7 @@ end revIDEMoveForward
 -- edit an image's pixels, and the pixels of an animated GIF are those of
 -- the frame it shows: the engine keeps that frame and drops the others
 -- (MCImage::convert_to_mutable), and Undo gives back that one frame
--- (tperry2x, openxtalk.org p=25392). So the menu asks first, as
+-- (openxtalk.org p=25392). So the menu asks first, as
 -- OpenXTalkPaul suggested (p=25417). A referenced image is not asked
 -- about: flip draws it flipped from its file, and rotate refuses it. The
 -- commands themselves, and revIDEFlipImages and revIDERotateImages, ask

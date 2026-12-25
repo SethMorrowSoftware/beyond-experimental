@@ -4,7 +4,7 @@ script "CoreFieldReturnBeforeImage"
 -- engine trimmed that block to nothing before it copied it for the new
 -- paragraph, and a block with an image that is trimmed to nothing frees
 -- all its attributes, so the char lost its imageSource, and its colour,
--- style, link and metadata with it (tperry2x, openxtalk.org p=25422).
+-- style, link and metadata with it (openxtalk.org p=25422).
 -- Here it keeps them, whether a script puts the return or the user types
 -- it, and a split anywhere else is as it was: a char with no image keeps
 -- its attributes, an image on two chars splits into two, and the empty

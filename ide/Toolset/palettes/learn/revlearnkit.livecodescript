@@ -1124,7 +1124,7 @@ end lkPastEdge
 -- of pGroups, each with a few points round it. A sparkle the hero's lights
 -- would put on one is not drawn (lkInZones): at fixed parts of the hero's
 -- width, they landed on its words in a narrow window, a stray mark in
--- "idea at a time", "very first" or "Tom Perry".
+-- "idea at a time" or "very first".
 function lkTextZones pBg, pFields, pGroups
    local tLeft, tTop, tName, tZones
    put the left of pBg into tLeft

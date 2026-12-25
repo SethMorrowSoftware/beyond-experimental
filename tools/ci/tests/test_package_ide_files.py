@@ -17,7 +17,7 @@
 """The IDE's files that each platform's package stages
 (tools/oxt/package.py, ide_pairs): the Windows icons at the root of an
 install, OXT-Beyond's and OpenXTalk Lite's, only in the Windows package
-(tperry2x on openxtalk.org: "the linux version ships with a windows ico
+(openxtalk.org: "the linux version ships with a windows ico
 file"), and every other file of the IDE in every package, as before,
 the Windows standalones' sample icons included.
 

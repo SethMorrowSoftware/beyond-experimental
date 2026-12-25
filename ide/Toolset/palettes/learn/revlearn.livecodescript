@@ -11,7 +11,7 @@ script "revLearn"
 -- the three places, a search box, an index and Back and Next; a header
 -- with the page's title; and the page.
 --
--- The lessons and the guides are Tom Perry's stacks, userguides.oxtstack
+-- The lessons and the guides are OpenXTalk Lite's stacks, userguides.oxtstack
 -- and allguides.oxtstack in palettes/userguides: a card a page, whose
 -- text is in field "tLayout", in a little markup of his (<b>, <bu>, <u>,
 -- <i>, <ln>, <code>, <tip>, <note>, <important>, <caution>, <img>,
@@ -384,11 +384,11 @@ private function leSectionInfo pSection, pWhat
    switch pSection
       case "lessons"
          put "How-to|lightbulb|violet|userguides|Lesson|Lessons edited by Terry Little from LiveCode's " & \
-               "community lessons, with lessons by Paul McClernan, collected by Tom Perry." into tInfo
+               "community lessons, with lessons by Paul McClernan." into tInfo
          break
       case "guides"
          put "Guides|book-open-text|sky|allguides|Page|LiveCode's user guide (GPLv3), debranded for " & \
-               "OpenXTalk and collected by Tom Perry." into tInfo
+               "OpenXTalk." into tInfo
          break
       default
          put "Examples|layers|orange||Example|" into tInfo

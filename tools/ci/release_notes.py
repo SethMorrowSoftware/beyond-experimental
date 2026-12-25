@@ -211,7 +211,7 @@ The full downloads include the xTalk Suite's extensions (SodiumXT, TorrentXT, en
 
 Each package's engine, externals and tools are built from this repository, for Windows x86-64, for macOS (Apple Silicon and Intel, joined into universal files) and for Linux x86-64 and arm64, and so are the standalone runtimes every full package carries for Windows (x86-64 and x86) and Linux (x86-64 and x86), with the time zone library code for them. Each full package also carries the HTML5 standalone runtime for web browsers, built from this repository into WebAssembly. {android} Only the macOS package has the macOS runtimes.
 
-OXT-Beyond continues OpenXTalk Lite, started by Terry Little and developed by Tom Perry with contributions from the OpenXTalk community. It is based on LiveCode Community and licensed under the GNU GPL version 3. It includes fixes and features adapted from HyperXTalk (by Emily-Elizabeth Howard, Mark Wieder, Brian Milby, BerndN, docmeth02 and others) and fixes reported by the OpenXTalk forum's testers, named in CHANGELOG.md; THIRD-PARTY-NOTICES.md lists the third-party components and their licences.
+OXT-Beyond continues OpenXTalk Lite, started by Terry Little, with contributions from the OpenXTalk community. It is based on LiveCode Community and licensed under the GNU GPL version 3. It includes fixes and features adapted from HyperXTalk (by Emily-Elizabeth Howard, Mark Wieder, Brian Milby, BerndN, docmeth02 and others) and fixes reported by the OpenXTalk forum's testers, named in CHANGELOG.md; THIRD-PARTY-NOTICES.md lists the third-party components and their licences.
 '''
 
 
@@ -232,7 +232,7 @@ def is_prerelease(version):
 # OXT-Beyond's own Android engine, which a stack asks for with its
 # "android,engine" setting (--android-engine); without either, the whole
 # runtime is OpenXTalk Lite 1.15's
-ANDROID_CARRIED = ('stock LiveCode 9.6.3 builds and files as Tom Perry shipped them; '
+ANDROID_CARRIED = ('stock LiveCode 9.6.3 builds and files as OpenXTalk Lite shipped them; '
                    'see THIRD-PARTY-NOTICES.md')
 ANDROID_ENGINE = (' A stack can ask for OXT-Beyond\'s own Android engine instead, built from this repository '
                   'with a current NDK, with its "android,engine" standalone setting; '

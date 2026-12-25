@@ -110,21 +110,16 @@ thing is built, packaged and tested in the open from this repository.
 
 OXT-Beyond continues **OpenXTalk Lite**. OpenXTalk Lite was (to my understanding) initiated by
 **Terry Little** (TerryL) in September 2023 as a debranded LiveCode
-Community 9.6.3, and was built and maintained by **Tom Perry**
-(tperry2x) from version 0.91 (September 2023) to version 1.15 (June
-2026), for macOS, Linux and Windows, with contributions from **Paul
-McClernan** (OpenXTalkPaul) and other members of the
-[OpenXTalk community](https://www.openxtalk.org). In August and
-September 2026 Tom said that 1.15 is probably as far as he will take OpenXTalk
-Lite on the LiveCode 9 engine, that his new OXTL7 (built on a LiveCode 7
-engine) is meant to replace it, and that anyone may carry 1.15 on as
-their own fork. OXT-Beyond is one such continuation, on the 9.x engine.
-[HISTORY.md](HISTORY.md) tells the story
-up to OXT-Beyond 0.0.1, version by version; the notes of each release
-since are on the
-[Releases page](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases),
-and [CHANGELOG.md](CHANGELOG.md) lists every change made since Tom
-Perry's last commit, release by release.
+Community 9.6.3, and went from version 0.91 (September 2023) to version 1.15
+(June 2026), for macOS, Linux and Windows, with contributions from **Paul
+McClernan** (OpenXTalkPaul) and other members of the [OpenXTalk
+community](https://www.openxtalk.org). Version 1.15 is its last on the
+LiveCode 9 engine, and OXT-Beyond carries it on. [HISTORY.md](HISTORY.md)
+tells the story up to OXT-Beyond 0.0.1, version by version; the notes of
+each release since are on the [Releases
+page](https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/releases), and
+[CHANGELOG.md](CHANGELOG.md) lists every change made since OpenXTalk Lite's
+last commit, release by release.
 
 Like OpenXTalk Lite, OXT-Beyond is based on **LiveCode Community**, the
 GPLv3 edition of LiveCode by LiveCode Ltd and its contributors. The
@@ -134,7 +129,7 @@ LiveCode Community says so in a notice of its own;
 [NOTICE-OF-MODIFICATIONS.md](NOTICE-OF-MODIFICATIONS.md) covers the rest.
 
 This repository, **OpenXTalk-Beyond**, holds all of it: the engine source (LiveCode Community 9.7 plus
-Tom Perry's 9.7.1-OXT engine work), the OpenXTalk Lite 1.15 IDE with
+OpenXTalk Lite's 9.7.1-OXT engine work), the OpenXTalk Lite 1.15 IDE with
 its history, and the scripts that build, package and test OXT-Beyond
 for Windows, macOS and Linux. It is maintained by
 [SethMorrowSoftware](https://github.com/SethMorrowSoftware). GitHub
@@ -234,7 +229,7 @@ to 0.0.1.
   from this repository too (see [The engine](#the-engine)), and so is
   the Android runtime's Java layer (`Runtime/Android/Classes`) from
   0.2.7-rc.6.18 on. The builder's default Android engines, though, are
-  still OpenXTalk Lite 1.15's (stock LiveCode 9.6.3 builds as Tom Perry
+  still OpenXTalk Lite 1.15's (stock LiveCode 9.6.3 builds as it
   shipped them), carried over unchanged in that asset. From
   0.2.7-rc.6.19 on it carries OXT-Beyond's own Android engine beside
   them, built here with a current NDK (`Runtime/Android/Beyond`), and a
@@ -334,7 +329,7 @@ to 0.0.1.
   use the Windows, macOS and Linux x86-64 packages on their own
   computers and report what they find; each release's notes name the
   fixes.
-- **Mac and Linux parts of the IDE.** Tom Perry's IDE also contains
+- **Mac and Linux parts of the IDE.** The IDE also contains
   parts for macOS and Linux only. The IDE compile check and the IDE
   tour (the IDE's windows, light and dark, on every platform) exercise
   them, though not every part of them.
@@ -949,11 +944,11 @@ things:
 OXT-Beyond 0.0.1 adds:
 
 - the OXT-Beyond name, About text and credits, splash screen and icon
-  (adapted from Tom Perry's OpenXTalk Lite icon);
+  (adapted from OpenXTalk Lite's icon);
 - its own preference, cache, log and extension folders (see above);
 - an update check against this repository's GitHub Releases that only
   notifies (OpenXTalk Lite's own updater, which downloaded files from
-  Tom Perry's servers and installed them with administrator rights, is
+  its own servers and installed them with administrator rights, is
   no longer used);
 - a Windows installer and a portable zip in the installed layout, with
   the standalone runtimes for other platforms.
@@ -965,7 +960,7 @@ OXT-Beyond 0.0.2 adds:
 - a fix so that an extension you install yourself is loaded instead of
   a built-in copy of the same extension (which copy won used to be
   random);
-- from Tom Perry's macOS work: guards against a crash when a menu sends
+- from OpenXTalk Lite's macOS work: guards against a crash when a menu sends
   a key press to a closed stack and against recursive menu bar updates,
   and "semibold" as a text style name (the same as "demibold");
 - behind the scenes, the same engine building for Linux and macOS in
@@ -1043,7 +1038,7 @@ and in the IDE:
   menubar keeps it, and *Preferences > Appearance > Show the menu bar in
   a window* switches it;
 - a dark script editor (One Dark Pro by default, adapted from HyperXTalk,
-  with Tom Perry's schemes still in the menu; the editor keeps separate
+  with OpenXTalk Lite's schemes still in the menu; the editor keeps separate
   light and dark colours in *Preferences > Script Editor*, the custom
   scheme's included, and a dark scheme and background chosen in an
   earlier version become the dark appearance's too, while the light
@@ -1151,8 +1146,8 @@ to 0.2.1-rc.7) adds:
 - a check of the browser widget, revBrowser and the player in a
   standalone on every build of all three platforms (new in 0.2.1-rc.4;
   see [BUILDING.md](BUILDING.md#browser-and-player-check));
-- [CHANGELOG.md](CHANGELOG.md), which lists every change made since Tom
-  Perry's last commit, release by release (new in 0.2.1-rc.4);
+- [CHANGELOG.md](CHANGELOG.md), which lists every change made since
+  OpenXTalk Lite's last commit, release by release (new in 0.2.1-rc.4);
 - the "Frankenstein" artwork of 0.2.1: a new OXT-Beyond icon (an orange
   "OXT" struck by lightning, over a stitched seam) for the app on Windows,
   macOS and Linux, the About box and the dialogs, and a friendly
@@ -1249,11 +1244,11 @@ people using the IDE, so please report anything that looks or works
 wrong (see
 [Getting help and reporting problems](#getting-help-and-reporting-problems)).
 
-#### 0.2.4-rc.4: Tom Perry's dark mode and macOS work
+#### 0.2.4-rc.4: OpenXTalk Lite's dark mode and macOS work
 
 OXT-Beyond 0.2.4-rc.4, a fourth test release, takes out OXT-Beyond's own
-dark mode work and goes back to Tom Perry's, so that Beyond builds on his
-OpenXTalk Lite 1.15 as he left it. Our dark mode carries on in a
+dark mode work and goes back to OpenXTalk Lite's, so that Beyond builds
+on version 1.15 as it was. Our dark mode carries on in a
 separate, experimental repository.
 
 Taken out (all added from 0.1.0 to 0.2.4-rc.3):
@@ -1269,31 +1264,31 @@ Taken out (all added from 0.1.0 to 0.2.4-rc.3):
 
 What you get instead:
 
-- Windows: Tom Perry's dark mode, as in OpenXTalk Lite 1.15 (dark title
+- Windows: OpenXTalk Lite's dark mode, as in OpenXTalk Lite 1.15 (dark title
   bars and system colours, dark checkmarks and arrows). Its readability
   problems that 0.1.0 fixed (engraved disabled labels, light scrollbars)
   are back.
-- macOS: Tom Perry's macOS engine work, new in OXT-Beyond: dark mode
+- macOS: OpenXTalk Lite's macOS engine work, new in OXT-Beyond: dark mode
   that follows the Mac, with buttons, menus, scrollbars, progress bars,
   sliders, tabs and group boxes drawn by AppKit; the `macSetIcon` command
   and function, which set a file's Finder icon; screen updates that no
-  longer wait for the Mac to draw each one; and his changes to how some
+  longer wait for the Mac to draw each one; and changes to how some
   controls behave on the Mac: a radio button with autoHilite turns off on
   a second click, a scrollbar is hidden when the content fits and the
   field wraps into the space, and button labels are drawn 2 pixels
-  higher. His developer commands `_internal dump stack` and
+  higher. Its developer commands `_internal dump stack` and
   `_internal build MacARM` are in the macOS IDE too.
 - Every platform: `matchText`, `matchChunk` and `replaceText` follow the
-  `caseSensitive` (false by default), as Tom Perry's shipped 1.15 engines
+  `caseSensitive` (false by default), as OpenXTalk Lite's shipped 1.15 engines
   do. LiveCode always matched case.
-- Linux: light only, until Tom Perry's Linux 1.15 source is merged.
+- Linux: light only, until OpenXTalk Lite's Linux 1.15 source is merged.
 
 Kept: every fix that is not dark mode, among them the Windows snapshot
-crash fix (in Tom Perry's dark mode code), the light colours OpenXTalk
+crash fix (in that dark mode code), the light colours OpenXTalk
 Lite 1.15 had saved into some IDE stacks, the macOS freeze and crash
 fixes, the dictionary fixes and the Linux packages.
 
-None of Tom Perry's macOS work has been tried on a Mac by the people
+None of this macOS work has been tried on a Mac by the people
 working on OXT-Beyond yet, only built and tested in CI. Please report
 what looks or works wrong.
 
@@ -1303,8 +1298,8 @@ OXT-Beyond 0.2.4-rc.5, a fifth test release, brings back LiveCode's
 Dictionary as *Help > Dictionary*: every entry of the language, up to
 the newest syntax, and the entries of the extensions and widgets that
 OXT-Beyond installs (the tree view, header bar, calendar and pie chart
-widgets among them), with its guides beside it. Tom Perry's text
-dictionary is still there: choose it in *Preferences > Dictionary*
+widgets among them), with its guides beside it. OpenXTalk Lite's
+text dictionary is still there: choose it in *Preferences > Dictionary*
 ("Use Dictionary stack instead of a browser instance"). The first start
 of 0.2.4-rc.5 switches *Help > Dictionary* to LiveCode's Dictionary
 once, whichever one you used before.
@@ -2300,7 +2295,7 @@ Fixed:
   own are black on the light colours it gives them, where they were
   white (#608).
 - Twelve bugs from LiveCode Community: five crashes and seven wrong
-  results (tperry2x, richmond62) (#583).
+  results (richmond62) (#583).
 - `shrink` and `stretch` with no place play to and from the center on
   every platform (#596); the navigation bar widget's editor is dark in
   the dark appearance (#587); a long path in the IDE's dialogs is
@@ -2507,7 +2502,7 @@ Squashed since 0.2.8-dp.1:
   stopped on an error could leave the IDE's Answer and Ask dialogs in
   your stack and lose its standalone settings, and the next Save wrote
   that into the stack's file. A build that stops now leaves the stack
-  as it was (tperry2x) (#511).
+  as it was (#511).
 - **Stack files the builder refused.** A stack file named .mc, .lc,
   .stk or .oxtscript builds, where the build stopped with error 91
   (#511). When the engine to attach is missing, the dialog says its
@@ -3081,7 +3076,7 @@ before 0.2.7. Here is each change, listed as the bug it squashes:
   the Mac, now need macOS 11 Big Sur or later on Intel Macs too, as on
   Apple Silicon (10.13 High Sierra before); on an older macOS the app
   says so instead of hanging. A stack for a Catalina or older Intel Mac
-  must be built with 0.2.7-rc.6.18 or earlier (tperry2x) (#420).
+  must be built with 0.2.7-rc.6.18 or earlier (#420).
 - **Code in the wrong font in the Script Editor.** On Linux, fonts a
   stack loads with `start using font file` were neither in the
   fontNames nor drawn, so the Script Editor showed code in a fallback
@@ -3599,7 +3594,7 @@ it squashes:
   rest: the gallery and the player went from more than two cores to none
   at rest, and the map from over half a core to none. They light up and
   move while pointed at, as the front page does since 0.2.7-rc.6.14
-  (tperry2x) (#343).
+  (#343).
 - **Stopped by a browser extension.** An error from a script that is not
   the page's, such as a browser extension's, no longer stops the web IDE
   starting with "Something went wrong", or shows "The engine could not
@@ -3702,12 +3697,12 @@ it squashes:
 - **Menu ticks you could barely see.** On Linux a menu's tick marks were
   black on a dark menu whenever the menu's window had a dark colour of
   its own, as under Ubuntu MATE's dark theme. They follow the colour the
-  menu is drawn on, so light menus keep black marks (tperry2x) (#330).
+  menu is drawn on, so light menus keep black marks (#330).
 - **A front page that kept the fans spinning.** The website's front page
   kept a browser without a graphics card at well over one core, its
   memory growing. The stars twinkle twice and rest, the logo moves for
   the first seconds and again when pointed at, and the rest moves only
-  while pointed at: under 2% of a core at rest (tperry2x) (#329, #330).
+  while pointed at: under 2% of a core at rest (#329, #330).
 - **Asking before every run, every time.** The xTalk MCP Bridge has
   Stop Asking..., off by default: Claude runs code and saves stacks
   without asking each time, and each run and save is written down with
@@ -3836,7 +3831,7 @@ it squashes:
   25923 are unchanged, so a script that takes the part before the "-"
   (`set the itemDelimiter to "-"`) or reads `the buildNumber` gets what
   it did; one that looks for "OXT" in the version no longer finds it
-  (tperry2x) (#293).
+  (#293).
 - **Three windows for one welcome.** OXT-Beyond Home is one window for
   the welcome, the xTalk Academy and Learn, with a sidebar of five
   places: Home, Academy, How-to, Guides and Examples. Help's Lessons and
@@ -3962,7 +3957,7 @@ it squashes:
 - **A crash on Apply.** On macOS, typing in the script editor with the
   Accessibility Keyboard and pressing Apply no longer crashes: the
   system's text input could call a window's view after the window was
-  gone (tperry2x) (#308).
+  gone (#308).
 - **A toolbar that cut off its own words.** On Linux a toolbar toggle
   that is on, such as Select Grouped, shows its whole label. A lit
   button draws its label bold, and in DejaVu Sans eight of the eleven
@@ -4019,12 +4014,12 @@ it squashes:
 - **Black text on black in the Script Editor.** A dark colour scheme
   saved by an early Beyond build (0.2.1 to 0.2.3) overruled the one
   picked in Preferences, so every word was black on the dark background
-  (tperry2x) (#290).
+  (#290).
 - **Unticking a breakpoint crashed the IDE.** An old engine bug from
   LiveCode: a script that deleted the group holding its own control
   freed that control while it was still running. It now lives until its
   handler is done, and Linux CI runs those tests under valgrind
-  (mwieder, tperry2x) (#290).
+  (mwieder) (#290).
 - **Mac targets that vanished.** On Linux or Windows, opening the OS X
   card of Standalone Settings no longer unticks a stack's Mac targets
   (#290).
@@ -4045,7 +4040,7 @@ it squashes:
   OXT-Beyond's own Dictionary (richmond62) (#291).
 - **A lost selection.** The Script Editor's Handlers button keeps your
   selection, and puts it back when you close the list without picking a
-  handler (tperry2x) (#291).
+  handler (#291).
 - **Undo that skipped a Return.** In a field, Undo takes out a Return
   you typed, as it does typed text (#291).
 - **Copy Graphics as SVG Paths that did nothing.** Object > Copy
@@ -4307,12 +4302,12 @@ write literal arrays, as in LiveCode 10: where an expression goes,
 `{"name": "Ada", "born": 1815}` one with those two keys. Every script
 that compiled before compiles to what it did; `value` and `do` of text
 with a literal in it give the array, where they stopped with an error
-(tperry2x) (#261). In the spirit of the Bug Hunt, here is every other
+(#261). In the spirit of the Bug Hunt, here is every other
 change since rc.6.5, each listed as the bug it squashes:
 
 - **A crash printing a PDF with links.** A PDF with more than one link,
   from `print link` or from a field's link text, crashed the engine at
-  the end of its page (tperry2x): the PDF printer kept only part of each
+  the end of its page: the PDF printer kept only part of each
   link's address and read the rest of it from the memory past it. A PDF
   with one link is as before (#228).
 - **A crash on cancel while printing links.** `cancel printing` or
@@ -4321,10 +4316,10 @@ change since rc.6.5, each listed as the bug it squashes:
 - **A crash typing after Close and Remove From Memory.** Typing in any
   field crashed after removing a stack in which an undo had put deleted
   text back into a field with more than one line selected, as an
-  autoTab field's is (tperry2x) (#238).
+  autoTab field's is (#238).
 - **`show 0 cards` ended the engine.** So did `show -1 cards`,
   `show 65536 cards`, an empty count and `show marked cards` with no
-  card marked (tperry2x). They show no card, and the handler goes on;
+  card marked. They show no card, and the handler goes on;
   every other count shows the same cards, with the same messages (#249).
 - **A Script Editor that hung on a comment.** Typing in a script with a
   `/*` that is not closed, or a `*/` before a `/*`, hung the IDE (from
@@ -4337,49 +4332,49 @@ change since rc.6.5, each listed as the bug it squashes:
 - **Pieces of lines left along a scrolled field.** A scrolled field kept
   a row of pieces of the lines scrolled past, along its top on macOS and
   along the bottom of a field with no border everywhere, until it was
-  redrawn (tperry2x) (#238).
+  redrawn (#238).
 - **Return that erased an autoTab field on the Mac.** On macOS, and in
   the Macintosh look, Return in a "tab on return" field whose text
   autoTab had selected replaced the text with a return; it moves on to
-  the next field, as on Windows and Linux (tperry2x) (#238).
+  the next field, as on Windows and Linux (#238).
 - **Pictures in text that lost their picture.** A char that shows an
   image (its imageSource) lost the image, and its colours, text style,
   font, size, link and metadata, when a return was put or typed in front
   of it, when an undo put it back, and when it was copied or cut and
-  pasted (tperry2x). Chars without an image split as before (#245).
+  pasted. Chars without an image split as before (#245).
 - **An image's ID with an icon chooser.** The Inspector offered the icon
   chooser for an image's ID, so a picture chosen there became the
-  image's new ID, and the image still showed nothing (tperry2x). The ID
+  image's new ID, and the image still showed nothing. The ID
   is a number (#230).
 - **A field's Scrollbar width that did not stick.** The Inspector offered
   12, 16 and 20, but the engine takes 16 and 20 as one width, the look's,
-  so choosing the other did nothing or went back (tperry2x). It offers 12
+  so choosing the other did nothing or went back. It offers 12
   and Standard; the scrollbarWidth a script sets is as before (#230).
 - **A blank Gravity for a button.** The Inspector showed a blank line for
   a button's empty icon gravity. It shows Default, and choosing Default
-  sets it back to empty (tperry2x). A property's options in a property
+  sets it back to empty. A property's options in a property
   definitions file or a widget's metadata can be written `Label|value`
   (#244).
 - **An Inspector showing a control that is gone.** After File > Close and
   Remove From Memory, or Delete Substack in the Project Browser, the
-  Inspector went on showing the control that was gone (tperry2x). It
+  Inspector went on showing the control that was gone. It
   moves off it, as when a stack is closed, and no longer reads a deleted
   stack back from its file to do so (#251).
 - **Flip or rotate an animated GIF.** Flip Image and Rotate Image keep
   only the frame an image shows, and Undo cannot bring the others back.
   For an animated GIF stored in its stack they ask first; still images,
   images from a file and the flip and rotate commands are as before
-  (tperry2x, OpenXTalkPaul) (#241).
+  (OpenXTalkPaul) (#241).
 - **Tool settings named by their tooltips.** With names shown, the
   vector and paint tools' settings were named by whole sentences, cut off
   once the Tools palette was narrower. They are Fill Color, Line Color,
   Line Size, Brush Pattern, Polygon Sides and Corner Radius; their
-  tooltips are as they were (tperry2x) (#251).
+  tooltips are as they were (#251).
 - **Dictionary filters that came off one at a time.** Each filter applied
   in the Dictionary's left column has a cross, and Clear all removes them
-  all (tperry2x) (#251).
+  all (#251).
 - **Pending Messages cut off.** The Message Box's Pending Messages list
-  showed its lines cut off until the Message Box was resized (tperry2x).
+  showed its lines cut off until the Message Box was resized.
   They are whole as soon as it opens, and a row's buttons act on that
   row's own message (#258).
 - **The IDE's own file dialog stopped with an error.** With the
@@ -4403,24 +4398,24 @@ change since rc.6.5, each listed as the bug it squashes:
   32-bit Intel Macs made an app with no code in it, and any build with
   that target left out the stack's externals; OXT-Beyond has no 32-bit
   Mac engine. It is built for 64-bit Intel Macs, with a warning, and the
-  32-bit box is disabled (tperry2x) (#247).
+  32-bit box is disabled (#247).
 - **The debugger and the Extension Builder.** A breakpoint or watch saved
   for a deleted control no longer stops a stack's preOpenStack, and the
   Extension Builder ignores the `._` files macOS leaves (from OXT DPE)
   (#250).
 - **Light windows on a dark desktop.** Release Notes, the Extension
   Manager's rows (Find More Widgets too), the script error window and the
-  Script Editor's Errors pane follow the dark appearance (tperry2x)
+  Script Editor's Errors pane follow the dark appearance
   (#232), and on Windows so do the Project Browser's rows and tabbed
   buttons such as the Object Library's (#234).
 - **Remastered examples that stayed light.** The remastered examples
   (Learn > Examples) follow the dark appearance, as Learn does: their
   pages, tiles and panels are dark, and each program's stage stays light
-  (tperry2x) (#257).
+  (#257).
 - **Back in the remastered examples.** Back goes to the card you came
   from, however you came; with none, to the card before, as it did.
   Spin's tagline in Animate a Letter says that a click on a letter makes
-  an image of it to click and spin (tperry2x) (#251).
+  an image of it to click and spin (#251).
 - **HyperCard stacks.** An imported stack keeps its doMenu handlers, and
   doMenu does HyperCard's menu items by name (#231); many more
   HyperTalk lines compile, and a handler that does not compile keeps the
@@ -4543,7 +4538,7 @@ squashes:
   and exit code -1, as for a file it cannot read (#226).
 - **A crash on invisible direction marks.** Text in which a POP
   DIRECTIONAL ISOLATE (U+2069) comes after an isolate that an earlier
-  one closed, such as the string tperry2x posted, ">>> " with a U+2068
+  one closed, such as the string ">>> " with a U+2068
   and two U+2069 before " <<<", crashed OXT-Beyond as soon as a field
   showed it, pasted, typed or set by a script, and so did OXT Lite and
   LiveCode Community. The engine's text direction code now counts each
@@ -4553,7 +4548,7 @@ squashes:
 - **A card border that did not show.** A card showed a change a script
   made to its border only when something else redrew it: a border
   turned on with a borderWidth of 20 stayed hidden, and a 3D border
-  stayed after threeD was turned off (tperry2x). A card now shows a
+  stayed after threeD was turned off. A card now shows a
   change to its showBorder, borderWidth or threeD as soon as it is
   set, as it did a change to its colours; the properties' values are as
   before (#227).
@@ -5722,11 +5717,11 @@ repositories at pinned commits when OXT-Beyond is packaged (see
 
 ### The engine
 
-The engine is the LiveCode Community **9.7 development tree** (the
-upstream `develop` branch as it was left in July 2021, version
-9.7.0-dp-1), not the 9.6.3 release, plus Tom Perry's OpenXTalk Lite
-engine changes for Windows (commit `38d5712b2`) and, from 0.2.4-rc.4,
-for macOS (his Apple Silicon working copy, as merged in
+The engine is the LiveCode Community **9.7 development tree** (the upstream
+`develop` branch as it was left in July 2021, version 9.7.0-dp-1), not the
+9.6.3 release, plus OpenXTalk Lite's engine changes for Windows (commit
+`38d5712b2`) and, from 0.2.4-rc.4, for macOS (its Apple Silicon working
+copy, as merged in
 [OpenXTalk-Lite-1.15](https://github.com/SethMorrowSoftware/OpenXTalk-Lite-1.15)):
 
 - **Windows dark mode.** Dark window title bars, dark system colours
@@ -5745,25 +5740,25 @@ for macOS (his Apple Silicon working copy, as merged in
   OXT-Beyond has since moved it to 3.51.3 (0.2.7-rc.6.18) and to 3.54.1
   (0.2.8-dp.2).
 - **Version 9.7.1-BeyondEngine**, build 25923 (see the `version` file;
-  9.7.1-OXT until 0.2.7-rc.6.12). The engine version is separate from the OXT-Beyond product version in
-  `ide/.version`.
+  9.7.1-OXT until 0.2.7-rc.6.12). The engine version is separate from the
+  OXT-Beyond product version in `ide/.version`.
 
 **macOS dark mode and more.** On macOS the engine follows the Mac's
 appearance and draws buttons, menus, scrollbars, progress bars, segmented
 controls, sliders, group boxes and tab panes with AppKit
 (`engine/src/osxtheme.mm`); window updates no longer wait for the Mac to
-draw each one, and a `wait` or the end of a handler shows the latest
-state; `macSetIcon` sets a file's Finder icon; and a few controls behave
-as in his macOS release (radio buttons, scrollbars that hide when the
-content fits, button labels 2 pixels higher). Where his two working
-copies change the same engine file differently, the file holds both, in
-`OXT-TOM` regions: macOS compiles his macOS lines, Windows and Linux his
-Windows lines.
+draw each one, and a `wait` or the end of a handler shows the latest state;
+`macSetIcon` sets a file's Finder icon; and a few controls behave as in
+OpenXTalk Lite's macOS release (radio buttons, scrollbars that hide when the
+content fits, button labels 2 pixels higher). Where its two working copies
+change the same engine file differently, the file holds both, in `OXT-TOM`
+regions: macOS compiles the macOS lines, Windows and Linux the Windows
+lines.
 
 **Regular expressions** (`matchText`, `matchChunk`, `replaceText`)
-always match case, whatever the `caseSensitive`, as in LiveCode and as
-the dictionary says; `(?i)` at the start of the pattern ignores case.
-From 0.2.4-rc.4 to 0.2.4 they followed the `caseSensitive`, as his
+always match case, whatever the `caseSensitive`, as in LiveCode and as the
+dictionary says; `(?i)` at the start of the pattern ignores case. From
+0.2.4-rc.4 to 0.2.4 they followed the `caseSensitive`, as OpenXTalk Lite's
 shipped 1.15 engines do; that broke scripts written for LiveCode, whose
 patterns stopped matching case while the `caseSensitive` was false (its
 default), so it was reverted.
@@ -5936,12 +5931,11 @@ Known limitations, in rough order of importance:
    2026.)
 6. The mergExt externals are not included, except mergJSON, which is
    built from its source.
-7. It has not been confirmed that Tom Perry and the other OpenXTalk Lite
-   contributors offer their changes with LiveCode's permission to combine
-   the code with ATL (see [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)).
-   OpenSSL no longer needs that permission: from 0.2.1-rc.3 on,
-   OXT-Beyond ships OpenSSL 3, under the Apache License 2.0, which the
-   GPLv3 is compatible with.
+7. It has not been confirmed that OpenXTalk Lite's contributors offer their
+   changes with LiveCode's permission to combine the code with ATL (see
+   [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)). OpenSSL no longer needs
+   that permission: from 0.2.1-rc.3 on, OXT-Beyond ships OpenSSL 3, under
+   the Apache License 2.0, which the GPLv3 is compatible with.
 8. Dictionary favourites and notes, custom script editor colours and
    recent-stack thumbnails are shared with OpenXTalk Lite (see
    [Where OXT-Beyond keeps your files](#where-oxt-beyond-keeps-your-files)).
@@ -6025,8 +6019,8 @@ Issues and pull requests for any of these are welcome.
   and [SUPPORT.md](SUPPORT.md), which says where to take which
   question.
 
-Please report problems with OXT-Beyond here, not to Terry Little, Tom
-Perry or LiveCode Ltd.
+Please report problems with OXT-Beyond here, not to OpenXTalk Lite's
+contributors or LiveCode Ltd.
 
 ## Contributing
 
@@ -6042,16 +6036,15 @@ contributions are accepted under the same licence as the project. See
   Dictionary and Report Builder plugins, the User Guide and Data Grid
   Guide PDFs, lessons, examples and demo stacks, and IDE changes up to
   1.15.
-- **Tom Perry** (tperry2x) built and maintained OpenXTalk Lite from 0.91
-  to 1.15: most of the IDE changes, the packaged releases for macOS,
-  Linux and Windows, and the 9.7.1-OXT engine work this repository is
-  built on (for Windows: dark mode, `_internal respring`, the
-  colourisation speed-ups, OneCore voices, Windows 11 detection and the
-  SQLite update; for macOS: AppKit dark mode, `macSetIcon`, faster window
-  updates and the arm64 work). The OXT-Beyond icon up to 0.2.1-rc.6 was adapted from
-  his OpenXTalk Lite icon. A few engine fixes come from his OXTL7
-  (OpenXTalk Lite 7) source
-  ([THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md#code-from-tom-perrys-openxtalk-lite-7)).
+- **OpenXTalk Lite** 0.91 to 1.15: most of the IDE changes, the
+  packaged releases for macOS, Linux and Windows, and the 9.7.1-OXT
+  engine work this repository is built on (for Windows: dark mode,
+  `_internal respring`, the colourisation speed-ups, OneCore voices,
+  Windows 11 detection and the SQLite update; for macOS: AppKit dark
+  mode, `macSetIcon`, faster window updates and the arm64 work). The
+  OXT-Beyond icon up to 0.2.1-rc.6 was adapted from its icon, and a few
+  engine fixes come from the OpenXTalk Lite 7 source. The source files
+  and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) name the authors.
 - **Paul McClernan** (OpenXTalkPaul) started OpenXTalk DPE, the "DON'T
   PANIC! Edition", in September 2021, a week after LiveCode Community
   ended: the free continuation of Community 9.6.3 that kept the project
@@ -6071,7 +6064,7 @@ contributions are accepted under the same licence as the project. See
   names the HyperXTalk commit and its author in the commit message.
 - **The people who report, test and suggest on the OpenXTalk forums.**
   Each fix their report led to names them in [CHANGELOG.md](CHANGELOG.md)
-  and in its commit. Among them: bwmilby (Brian Milby), tperry2x,
+  and in its commit. Among them: bwmilby (Brian Milby),
   OpenXTalkPaul, richmond62, Skids, LittleNemo, TerryL, stam66,
   mwieder (Mark Wieder), micmac, PaoloM and Emily-Elizabeth Howard.
 - **SethMorrowSoftware** maintains OXT-Beyond.
@@ -6082,7 +6075,7 @@ contributions are accepted under the same licence as the project. See
   [livecode/livecode-thirdparty](https://github.com/livecode/livecode-thirdparty)).
 - **The OpenXTalk community** at [openxtalk.org](https://www.openxtalk.org)
   keeps xTalk development going. OpenXTalk Lite's downloads and release
-  notes are in Tom Perry's
+  notes are in its
   [downloads post](https://openxtalk.org/forum/viewtopic.php?t=590).
 - The authors of the third-party libraries listed in
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
@@ -6094,8 +6087,8 @@ License version 3 ([LICENSE](LICENSE)). The LiveCode Community code it
 is based on also carries LiveCode Ltd's additional permission to combine
 it with OpenSSL and Microsoft ATL, and contributions made under
 [CONTRIBUTING.md](CONTRIBUTING.md) are offered with the same
-permission. Whether Tom Perry's engine and IDE changes and the other
-OpenXTalk Lite contributors' changes carry that permission has not been
+permission. Whether the engine and IDE changes of OpenXTalk Lite's
+contributors carry that permission has not been
 confirmed yet; see [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
 
 The OXT-Beyond contributors' own work also carries one additional term
@@ -6107,7 +6100,7 @@ work, not LiveCode Ltd's, OpenXTalk Lite's or anyone else's code, and
 asks nothing of apps made with OXT-Beyond. See
 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
 
-Some parts have their own terms. In particular, Tom Perry's OXT Lite
+Some parts have their own terms. In particular, the OXT Lite
 functions plugin (`community.openxtalk.plugin.oxtlite`) carries a
 condition that it must not be used in any LiveCode product or in a fork
 bearing the LiveCode product name. Third-party components keep their

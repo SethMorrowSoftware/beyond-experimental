@@ -1548,7 +1548,7 @@ command revInternal__InstallFileAssociations
    end revInternal__LinuxPlayerCanPlay
    
    -- OXT-Beyond: Help > Dictionary opens LiveCode's Dictionary
-   -- (cDictionaryDisplayMethod false) again, as in LiveCode, and Tom Perry's
+   -- (cDictionaryDisplayMethod false) again, as in LiveCode, and OpenXTalk Lite's
    -- text dictionary (true) when Preferences > Dictionary chooses it.
    -- Profiles that have OpenXTalk Lite's default (true) get the new one once
    -- (cLiveCodeDictionaryDefault), since the old default cannot be told

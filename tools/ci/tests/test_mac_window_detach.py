@@ -24,7 +24,7 @@ perform, after the engine may have destroyed the window. The view kept a
 raw pointer to its MCMacPlatformWindow, so those calls took a death grip on
 freed memory and the grip's release deleted it a second time: OXT-Beyond
 crashed in ~MCPlatformWindow (MCGRegionDestroy) when Apply was pressed in
-the script editor after typing with the Accessibility Keyboard (tperry2x,
+the script editor after typing with the Accessibility Keyboard (
 rc.6.11 on macOS 14.8.1).
 
 The crash needs the system's input services, which no CI runner drives, so

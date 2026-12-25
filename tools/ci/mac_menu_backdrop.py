@@ -16,7 +16,7 @@
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
 """The Mac IDE with the backdrop on, a menu of its menu bar and real
-clicks. The forum's report on 0.2.7-rc.6.4 (tperry2x, macOS Sonoma on
+clicks. The forum's report on 0.2.7-rc.6.4 (macOS Sonoma on
 Apple silicon): "If you click the menu, then click the actual backdrop,
 seems to be a program freeze (loop?)", the Menubar palette gone and
 nothing else drawn. It was no freeze: a click on the backdrop brought it

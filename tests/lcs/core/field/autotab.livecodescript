@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- A field's autoTab ("tab on return"): Return on its last line moves the
--- focus to the next field, which selects its text. tperry2x's stack
+-- focus to the next field, which selects its text. The reported stack
 -- (openxtalk.org, October 2026, p=25398) has three one-line fields with
 -- dontWrap and autoTab: on macOS, Return after the text of the first
 -- moved to the second, and Return there replaced the second's text with a

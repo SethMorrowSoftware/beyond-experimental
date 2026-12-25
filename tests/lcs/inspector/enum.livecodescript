@@ -6,7 +6,7 @@ script "TestInspectorEnum"
 -- made as the Inspector makes one: a group whose option menu "pulldown"
 -- calls valueChanged on menuPick, with the property's info. An option can
 -- be "Label|value", and the value can be empty: iconGravity's empty value
--- read as a blank line in its menu (tperry2x, openxtalk.org p=25419), and
+-- read as a blank line in its menu (openxtalk.org p=25419), and
 -- its list in propertyInfo.tsv gives it the label Default. The menu shows
 -- the labels (with the Inspector's language names the values, but the
 -- label of an empty value), the label of the value the property has, and a

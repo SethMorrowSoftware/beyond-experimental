@@ -2035,7 +2035,7 @@ Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)
 	//   redraw that row, so it went on showing the piece of a line it was
 	//   last drawn with: pieces of the lines scrolled past along the bottom
 	//   of a field with no border, and on macOS along the top of a field
-	//   (tperry2x, rc.6.5). The whole of the text's rect is redrawn; drect
+	//   (rc.6.5). The whole of the text's rect is redrawn; drect
 	//   still sets how far the field scrolls.
 	MCRectangle t_redraw = drect;
 	if (!borderwidth)

@@ -21,7 +21,7 @@ characters at all: a nil buffer and a count of 0. The engine's handler,
 MCPlatformHandleTextInputInsertText (engine/src/desktop.cpp), read the first
 character of every insert before it looked at the count, so on a commit it
 read address 0 and the engine crashed, with a field focused and marked text
-or none. It was found while tracing tperry2x's crash on Apply after typing
+or none. It was found while tracing a crash on Apply after typing
 with the on-screen Accessibility Keyboard (forum, p=25871), whose cause was
 another (a view left pointing at a destroyed window, fixed in rc.6.12, #308);
 no report of this one is known, and no CI machine can make macOS commit.

@@ -76,7 +76,7 @@ static bool MCPlatformRunPendingRespring(void)
 
 void X_main_loop(void)
 {
-	// A pending respring runs first: Tom Perry's macOS respring sets MCquit
+	// A pending respring runs first: OpenXTalk Lite's macOS respring sets MCquit
 	// to unwind the handlers before it runs
 	for (;;)
 	{
@@ -172,7 +172,7 @@ void MCPlatformHandleApplicationRun(bool& r_continue)
 	if (!MCPlatformRunPendingRespring())
 	{
 		X_main_loop_iteration();
-		// Tom Perry's macOS respring sets MCquit to unwind the handlers:
+		// OpenXTalk Lite's macOS respring sets MCquit to unwind the handlers:
 		// run it now rather than quit
 		MCPlatformRunPendingRespring();
 	}

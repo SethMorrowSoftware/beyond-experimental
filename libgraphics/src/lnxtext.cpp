@@ -380,7 +380,7 @@ MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_
 	t_width = 0.0;
 	if (t_success)
 	{
-		// OXT-Beyond: from Tom Perry's OpenXTalk Lite 7 engine.
+		// OXT-Beyond: from the OpenXTalk Lite 7 engine.
 		lnx_pango_reset_matrix();
 
 		// OXT-Beyond: [[ HiDPI ]] Text that is drawn scaled (a HiDPI

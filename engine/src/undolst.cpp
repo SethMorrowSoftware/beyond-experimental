@@ -114,7 +114,7 @@ void MCUndolist::freestate()
 //   and deletetext, for a text drag out of a field, adds its record to the
 //   list as it stands. The record left behind pointed at the freed field
 //   once its stack was deleted, and the next keystroke in any field, which
-//   frees the list, crashed (tperry2x, openxtalk.org, October 2026,
+//   frees the list, crashed (openxtalk.org, October 2026,
 //   p=25397). Each pass starts again from the top, as the record just freed
 //   can't be stepped past, and freeing it can free others.
 void MCUndolist::freeobject(MCObject *objptr)

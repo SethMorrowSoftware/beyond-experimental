@@ -1,4 +1,4 @@
-# Message Box, Pending Messages (openxtalk.org p=25450, tperry2x; LC 11
+# Message Box, Pending Messages (openxtalk.org p=25450; LC 11
 # has it too, bwmilby): every row after the first showed its message cut
 # off at the template's 100 pixels until the Message Box was resized. The
 # row behavior's LayoutControl named button "remove selected", fields

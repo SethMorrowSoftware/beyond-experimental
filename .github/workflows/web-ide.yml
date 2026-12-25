@@ -1235,7 +1235,7 @@ jobs:
       # browser's CPU and memory still
       # (tools/pages/check_front_page.py; tools/ci/tests/test_pages_front.py
       # holds every other set of parts without a browser). In Firefox as
-      # well, where tperry2x's performance monitor showed the page's "CPU
+      # well, where a tester's performance monitor showed the page's "CPU
       # and memory drain" (openxtalk.org p=25971)
       - name: The site's front page
         run: |

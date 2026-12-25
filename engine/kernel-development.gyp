@@ -78,7 +78,7 @@
 						],
 					},
 				],
-				# Tom Perry's macOS developer commands _internal build MacARM and
+				# OpenXTalk Lite's macOS developer commands _internal build MacARM and
 				# _internal dump stack (internal_development.cpp), which his macOS
 				# Xcode project compiled into the development engine
 				[

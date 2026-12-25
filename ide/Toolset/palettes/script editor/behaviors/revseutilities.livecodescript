@@ -507,7 +507,7 @@ command sePrefInit
    -- A dark scheme saved by an early build (0.2.1 to 0.2.3 kept a second
    -- one, defaulting to One Dark Pro, since removed) counts only while it
    -- names a scheme this editor has; otherwise it would overrule the
-   -- scheme chosen now and load no colours (tperry2x, openxtalk.org
+   -- scheme chosen now and load no colours (openxtalk.org
    -- p=25776). The saved names are kept, for older builds.
    local tScheme, tDarkScheme
    put tPrefs["colorization,scheme"] into tScheme

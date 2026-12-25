@@ -2113,7 +2113,7 @@ end ed_quick_start_dropped_shows
 -- File > Save as Standalone Application... on the stack, and the build
 -- stops on an error after the builder has changed the stack in memory:
 -- the stack a person is left with is the one they had (openxtalk.org
--- p=26321, tperry2x: now and then a stack "gets a copy of the IDE's
+-- p=26321: now and then a stack "gets a copy of the IDE's
 -- Answer and Ask stack embedded in it"). For each target the builder
 -- puts the IDE's Answer and Ask dialogs into the stack as substacks,
 -- takes its standalone settings off and saves it into the build folder,

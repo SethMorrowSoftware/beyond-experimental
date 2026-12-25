@@ -45,8 +45,8 @@ project's release threads are and where most of the community is.
   if it happens with the extension alone, or here if it only happens in
   OXT-Beyond.
 
-Please report problems with OXT-Beyond here, not to Terry Little, Tom
-Perry or LiveCode Ltd: they do not maintain it.
+Please report problems with OXT-Beyond here, not to OpenXTalk Lite's
+contributors or LiveCode Ltd: they do not maintain it.
 
 OXT-Beyond is a volunteer project. There is no paid support and no
 guaranteed response time, but every report is read.
