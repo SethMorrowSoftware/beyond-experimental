@@ -314,11 +314,11 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/lnxstack.cpp:480](engine/src/lnxstack.cpp#L480) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
-- [engine/src/mac-core.mm:1742](engine/src/mac-core.mm#L1742) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
-- [engine/src/mac-core.mm:1809](engine/src/mac-core.mm#L1809) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
-- [engine/src/mac-core.mm:1882](engine/src/mac-core.mm#L1882) `COCOA-TODO: Clean up this external dependency.`
-- [engine/src/mac-core.mm:2404](engine/src/mac-core.mm#L2404) `COCOA-TODO: Abstract Command/Control switching.`
-- [engine/src/mac-core.mm:2512](engine/src/mac-core.mm#L2512) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
+- [engine/src/mac-core.mm:1750](engine/src/mac-core.mm#L1750) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
+- [engine/src/mac-core.mm:1817](engine/src/mac-core.mm#L1817) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
+- [engine/src/mac-core.mm:1890](engine/src/mac-core.mm#L1890) `COCOA-TODO: Clean up this external dependency.`
+- [engine/src/mac-core.mm:2412](engine/src/mac-core.mm#L2412) `COCOA-TODO: Abstract Command/Control switching.`
+- [engine/src/mac-core.mm:2520](engine/src/mac-core.mm#L2520) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
 - [engine/src/mac-menu.mm:1921](engine/src/mac-menu.mm#L1921) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-surface.mm:34](engine/src/mac-surface.mm#L34) `COCOA-TODO: Clean up external linkage for surface.`
 - [engine/src/mac-surface.mm:219](engine/src/mac-surface.mm#L219) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`

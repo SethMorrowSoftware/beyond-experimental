@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "globals.h"
 //#include "ports.cpp"
+#include "notify.h"
 #include "socket.h"
 //#include "mcssl.h"
 //#include "securemode.h"
@@ -897,7 +898,8 @@ public:
         if (alarmpending)
             MCS_alarm(0.0);
 
-        extern int g_notify_pipe[2];
+        // What another thread wakes the engine with
+        int t_notify_fd = MCNotifyGetPipe();
 
         fd_set rmaskfd, wmaskfd, emaskfd;
         FD_ZERO(&rmaskfd);
@@ -922,11 +924,11 @@ public:
                 maxfd = MCinputfd;
         }
 
-        if (g_notify_pipe[0] != -1)
+        if (t_notify_fd != -1)
         {
-            FD_SET(g_notify_pipe[0], &rmaskfd);
-            if (g_notify_pipe[0] > maxfd)
-                maxfd = g_notify_pipe[0];
+            FD_SET(t_notify_fd, &rmaskfd);
+            if (t_notify_fd > maxfd)
+                maxfd = t_notify_fd;
         }
 
         // Prepare GLib for the poll we are about to do
@@ -1010,11 +1012,8 @@ public:
         // dispatch these now as that will happen later.
         g_main_context_check(t_glib_main_context, G_MAXINT, t_glib_fds.Ptr(), t_glib_fds.Size());
         
-        if (g_notify_pipe[0] != -1 && FD_ISSET(g_notify_pipe[0], &rmaskfd))
-        {
-            char t_notify_char;
-            read(g_notify_pipe[0], &t_notify_char, 1);
-        }
+        if (t_notify_fd != -1 && FD_ISSET(t_notify_fd, &rmaskfd))
+            MCNotifyReadPipe();
 
         MCModePostSelectHook(rmaskfd, wmaskfd, emaskfd);
 
