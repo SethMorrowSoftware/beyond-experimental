@@ -532,6 +532,31 @@ bool MCImageCompressRLE(MCImageBitmap *p_bitmap, MCImageCompressedBitmap *&r_com
 	MCImageIndexedBitmap *t_indexed = nil;
 	MCImageCompressedBitmap *t_compressed = nil;
 
+	// OXT-Beyond: a picture with no width or no height (a BMP, XPM or XWD
+	// file can say so) has no pixels, and so no colors. A color count of 0
+	// means that the data holds the colors, and there was no data: reading
+	// the text of the image crashed the engine, or gave what was in memory,
+	// and a stack saved with the image could not be opened again. Such a
+	// picture is one color with an empty plane.
+	if (p_bitmap->width == 0 || p_bitmap->height == 0)
+	{
+		t_success = MCImageCreateCompressedBitmap(F_RLE, t_compressed) &&
+			MCMemoryNewArray(1, t_compressed->planes) &&
+			MCMemoryNewArray(1, t_compressed->plane_sizes) &&
+			MCMemoryNewArray(1, t_compressed->colors);
+		if (t_success)
+		{
+			t_compressed->width = p_bitmap->width;
+			t_compressed->height = p_bitmap->height;
+			t_compressed->depth = 8;
+			t_compressed->color_count = 1;
+			r_compressed = t_compressed;
+		}
+		else
+			MCImageFreeCompressedBitmap(t_compressed);
+		return t_success;
+	}
+
 	if (MCImageConvertBitmapToIndexed(p_bitmap, false, t_indexed))
 	{
 		t_success = MCImageCompressRLE(t_indexed, r_compressed);

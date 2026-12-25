@@ -75,6 +75,20 @@ static inline uint32_t MCBMPStride(uint32_t p_width, uint32_t p_depth)
 	return ((p_width * p_depth + 31) & ~0x1F ) / 8;
 }
 
+// OXT-Beyond: MCBMPStride for a width and a depth that come from a file. The
+// bits of a very wide row (134 million pixels of 32 bits, say) do not fit in
+// 32 bits: the length wrapped round to a few bytes, and the engine crashed
+// reading the pixels of the row from a buffer of that length. Such a file is
+// refused: its rows would be half a gigabyte each.
+static bool MCBMPReadStride(uint32_t p_width, uint32_t p_depth, uint32_t &r_stride)
+{
+	if (uint64_t(p_width) * p_depth > UINT32_MAX - 31)
+		return false;
+
+	r_stride = MCBMPStride(p_width, p_depth);
+	return true;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static void MCBitmapPackRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width, uint32_t p_depth, bool p_msb_first = true)
@@ -781,9 +795,24 @@ bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p
 {
 	bool t_success = true;
 
-	uindex_t t_src_stride = MCBMPStride(p_bitmap->width, p_depth);
+	// OXT-Beyond: with no width there is nothing to read, but there may be
+	// billions of rows of it, which took minutes to go through.
+	if (p_bitmap->width == 0 || p_bitmap->height == 0)
+		return true;
+
+	uindex_t t_src_stride = 0;
+	if (!MCBMPReadStride(p_bitmap->width, p_depth, t_src_stride))
+		return false;
 	uint8_t *t_src_buffer = nil;
 	uint8_t *t_dst_ptr = (uint8_t*)p_bitmap->data;
+
+	// OXT-Beyond: a depth that is not 24 is read as 32, four bytes a pixel.
+	// One that no BMP has (12, say) gives rows shorter than that, and the
+	// rest of the pixels were read from past the end of the buffer: they are
+	// black now.
+	uint32_t t_row_pixels = p_bitmap->width;
+	if (p_depth > 8 && p_depth != 24)
+		t_row_pixels = MCMin(t_row_pixels, t_src_stride / 4);
 
 	uint32_t t_pixel_mask, t_first_shift;
 
@@ -796,7 +825,9 @@ bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p
 	if (!p_top_down)
 		t_dst_ptr += (p_bitmap->height - 1) * p_bitmap->stride;
 
-	t_success = MCMemoryNewArray(t_src_stride, t_src_buffer);
+	// OXT-Beyond: not cleared, as every row is read before it is used: of a
+	// damaged file's row of gigabytes there may be nothing to read.
+	t_success = MCMemoryAllocate(t_src_stride, t_src_buffer);
 
 	for (uindex_t y = 0; t_success && y < p_bitmap->height; y++)
 	{
@@ -825,9 +856,12 @@ bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p
 			else
 			{
 				if (p_depth == 24)
-					MCBitmapConvertRow<EX_RAW_BGR, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_buffer, p_bitmap->width);
+					MCBitmapConvertRow<EX_RAW_BGR, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_buffer, t_row_pixels);
 				else
-					MCBitmapConvertRow<EX_RAW_BGRX, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_buffer, p_bitmap->width);
+					MCBitmapConvertRow<EX_RAW_BGRX, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_buffer, t_row_pixels);
+
+				for (uint32_t x = t_row_pixels; x < p_bitmap->width; x++)
+					((uint32_t*)t_dst_ptr)[x] = MCGPixelPackNative(0, 0, 0, 255);
 			}
 		}
 
@@ -840,7 +874,7 @@ bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p
 	if (t_success)
 		x_bytes_read += t_src_stride * p_bitmap->height;
 
-	MCMemoryDeleteArray (t_src_buffer);
+	MCMemoryDeallocate(t_src_buffer);
 
 	return t_success;
 }
@@ -907,7 +941,19 @@ static void bmp_convert_bitfield_row(uint32_t *p_dst, const uint8_t *p_src, uint
 
 bool bmp_read_bitfield_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p_bitmap, uindex_t p_depth, uint32_t p_a_mask, uint32_t p_r_mask, uint32_t p_g_mask, uint32_t p_b_mask, bool p_top_down)
 {
-	uindex_t t_src_stride = MCBMPStride(p_bitmap->width, p_depth);
+	// OXT-Beyond: as in bmp_read_image, no pixels may still be many rows.
+	if (p_bitmap->width == 0 || p_bitmap->height == 0)
+		return true;
+
+	// OXT-Beyond: a pixel is read a byte at a time until its bits are all
+	// read, which never came to an end for a depth that is not a whole
+	// number of bytes (15, say): the engine crashed.
+	if (p_depth % 8 != 0)
+		return false;
+
+	uindex_t t_src_stride = 0;
+	if (!MCBMPReadStride(p_bitmap->width, p_depth, t_src_stride))
+		return false;
 	uint8_t *t_dst_ptr = (uint8_t*)p_bitmap->data;
 
 	if (!p_top_down)
@@ -1077,9 +1123,6 @@ bool MCBitmapStructImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r
 	// header gives no colour count. With a count, they were looked up in the
 	// table that was not there, and the engine crashed.
 	uint32_t t_rle_color_count = t_color_table != nil ? m_header.color_count : 0;
-
-	uint32_t t_stride = 0;
-	t_stride = MCBMPStride(m_header.width, m_header.bits_per_pixel);
 
 	if (t_success)
 		t_success = MCMemoryNew(t_frame);
@@ -1901,6 +1944,8 @@ private:
 
 MCXBMImageLoader::MCXBMImageLoader(IO_handle p_stream) : MCImageLoader(p_stream)
 {
+	// OXT-Beyond: LoadFrames may read on past the end of a line (see there).
+	MCMemoryClear(m_line, sizeof(m_line));
 }
 
 MCXBMImageLoader::~MCXBMImageLoader()
@@ -1963,8 +2008,16 @@ bool MCXBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 						case kMCDefineYHot:
 							t_yhot = t_value;
 							break;
+
+						// OXT-Beyond: the first XPM format starts as an XBM
+						// does, with a #define, and has three that an XBM
+						// does not: its format, colours and characters a
+						// pixel. This said that they cannot be here, and
+						// what the engine then did was up to the compiler
+						// (built by some, it crashed). They mean nothing in
+						// an XBM.
 						default:
-							MCUnreachable();
+							break;
 						}
 					}
 				}
@@ -2066,7 +2119,11 @@ bool MCXBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 			{
 				t_byte_count--;
 				t_dst_row++;
-				t_ptr++;
+				// OXT-Beyond: step over the comma, but stay in the buffer. A
+				// line that fills it and ends in a number, as one cut at 127
+				// characters may, was read on past its end.
+				if (t_ptr < m_line + XBM_MAX_LINE - 1)
+					t_ptr++;
 			}
 		}
 		if (t_success)
@@ -2302,6 +2359,7 @@ bool xpm_read_v3_header(IO_handle p_stream, uindex_t &r_width, uindex_t &r_heigh
 	int32_t t_width, t_height, t_color_count, t_chars_per_pixel;
 	uint32_t *t_colors = nil;
 	uint32_t *t_color_chars = nil;
+	uindex_t t_colors_size = 0, t_color_chars_size = 0;
 
 	char t_line[XPM_MAX_LINE];
 
@@ -2341,13 +2399,22 @@ bool xpm_read_v3_header(IO_handle p_stream, uindex_t &r_width, uindex_t &r_heigh
 	if (t_success)
 		t_success = t_width >= 0 && t_height >= 0 && t_color_count >= 0 && t_chars_per_pixel >= 0;
 
-	if (t_success)
-		t_success = MCMemoryNewArray(t_color_count, t_colors) &&
-		MCMemoryNewArray(t_color_count, t_color_chars);
-
 	for (uindex_t i = 0; t_success && i < t_color_count; i++)
 	{
-		t_success = IO_NORMAL == IO_fgets(t_line, XPM_MAX_LINE, p_stream);
+		/* OXT-Beyond: the tables grow as the colours are read. They were made
+		 * for all that the values line said, and cleared: 16 GB for two
+		 * thousand million, for which the system ended the engine, whatever
+		 * the file held (and in a 32-bit engine the size of the tables could
+		 * wrap round to less than the file's colours take). */
+		if (i == t_colors_size)
+		{
+			uindex_t t_size = MCMin(MCMax(i, 128U) * 2, uindex_t(t_color_count));
+			t_success = MCMemoryResizeArray(t_size, t_colors, t_colors_size) &&
+				MCMemoryResizeArray(t_size, t_color_chars, t_color_chars_size);
+		}
+
+		if (t_success)
+			t_success = IO_NORMAL == IO_fgets(t_line, XPM_MAX_LINE, p_stream);
 		/* skip the comment line if any */
 		if (t_success && MCCStringBeginsWith(t_line, "/*"))
 			t_success = IO_NORMAL == IO_fgets(t_line, XPM_MAX_LINE, p_stream);
@@ -2649,9 +2716,12 @@ bool MCXPMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		while (t_success && MCCStringBeginsWith(m_line, "/*"))
 			t_success = IO_NORMAL == IO_fgets(m_line, XPM_MAX_LINE, t_stream);
 		
+		// OXT-Beyond: in 64 bits, as the product may not fit in 32: a picture
+		// 65536 wide of 65536 characters a pixel needed no characters at all,
+		// and its pixels were read from past the end of the line.
 		if (t_success)
 			t_success = c_get_string_content_bounds(m_line, t_row_start, t_row_end) &&
-			(t_row_end - t_row_start) >= (t_width * m_chars_per_pixel);
+			(t_row_end - t_row_start) >= uint64_t(t_width) * m_chars_per_pixel;
 
 		uint32_t *t_dst_row = (uint32_t*)t_dst_ptr;
 		for (uindex_t x = 0; t_success && x < t_frame->image->width; x++)
@@ -2784,7 +2854,9 @@ bool MCXWDImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 
 	if (t_success)
         // SN-2015-06-19: [[ CID 48071 ]] Use MCMemoryNewArray for consistency
-        t_success = MCMemoryNewArray(namesize, newname)
+        // OXT-Beyond: one character more, a zero, as the name in the file may
+        // not end in one: what followed it in memory became part of the name.
+        t_success = MCMemoryNewArray(namesize + 1, newname)
             && IO_read(newname, namesize, stream) == IO_NORMAL;
 
 	if (t_success)
@@ -2798,10 +2870,10 @@ bool MCXWDImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 		r_frame_count = 1;
 	}
 	else
-    {
-		MCCStringFree(newname);
         r_name = MCValueRetain(kMCEmptyString);
-    }
+
+	// OXT-Beyond: the string above is a copy, and this was never freed.
+	MCMemoryDeleteArray(newname);
 
 	return t_success;
 }
@@ -2811,9 +2883,13 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 	IO_handle stream;
 	stream = GetStream();
 	
-    MCAutoPointer<MCColor[]> colors = new (nothrow) MCColor[m_fh.ncolors];
+    // OXT-Beyond: as many as a pixel of 8 bits can name, those that the file
+    // does not give black. There were only as many as it gives, and a pixel
+    // that named one of the others was given what lay past them in memory.
+    MCAutoPointer<MCColor[]> colors = new (nothrow) MCColor[256];
     if (!colors)
         return false;
+    MCMemoryClear(colors.Get(), 256 * sizeof(MCColor));
 
 	for (uint32_t i = 0 ; i < (uint2)m_fh.ncolors ; i++)
 	{
@@ -2834,6 +2910,13 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
         m_fh.pixmap_depth = 32;
     if (m_fh.pixmap_depth == 1)
         m_fh.pixmap_format = XYPixmap;
+    // OXT-Beyond: rows of more than 4 GB between them do not fit in the size
+    // below, which wrapped round to less than they take: the rows past that
+    // were read from outside the buffer, and the engine crashed.
+    if (m_fh.pixmap_width != 0 &&
+        uint64_t(m_fh.bytes_per_line) * m_fh.pixmap_height > UINT32_MAX)
+        return false;
+
     uint4 bytes = m_fh.bytes_per_line * m_fh.pixmap_height;
     if (m_fh.bits_per_pixel == 1)
         bytes *= m_fh.pixmap_depth;
@@ -2870,14 +2953,36 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 
     uint32_t t_black = MCGPixelPackNative(0,   0,   0,   255);
     uint32_t t_white = MCGPixelPackNative(255, 255, 255, 255);
-    for (uint2 y = 0 ; y < t_height ; y++)
+
+    // The bits the loop below reads for a pixel: 32 for all it does not know
+    uint32_t t_pixel_bits = 32;
+    if (m_fh.bits_per_pixel == 1 || m_fh.bits_per_pixel == 4 ||
+        m_fh.bits_per_pixel == 8 || m_fh.bits_per_pixel == 16)
+        t_pixel_bits = m_fh.bits_per_pixel;
+
+    // OXT-Beyond: x and y were 16 bits, so a picture of more than 65,535 rows
+    // or pixels across never came to an end, and hung or crashed the engine.
+    // With no width there is nothing to do, however many rows there are.
+    for (uint32_t y = 0 ; t_width != 0 && y < t_height ; y++)
     {
         uint4 *dptr = (uint4 *) ((uint8_t*)t_frame->image->data + y * t_frame->image->stride);
-        uint1 *oneptr = (uint1 *)&t_newimage_data[y * m_fh.bytes_per_line];
+        uint4 t_offset = y * m_fh.bytes_per_line;
+        uint1 *oneptr = (uint1 *)t_newimage_data.Get() + t_offset;
         uint2 *twoptr = (uint2 *)oneptr;
         uint4 *fourptr = (uint4 *)oneptr;
-        uint2 x;
-        for (x = 0 ; x < t_width ; x++)
+
+        // OXT-Beyond: the header's bytes per line may be fewer than the
+        // pixels of a line take (always so at 24 bits a pixel, which are read
+        // as 32), so the last lines go on past the end of the data. What lay
+        // there in memory was read as pixels, or the engine crashed: only
+        // the pixels that the data holds are read now, and the rest are
+        // black.
+        uint32_t t_held = 0;
+        if (t_offset < bytes)
+            t_held = uint32_t(MCMin(uint64_t(bytes - t_offset) * 8 / t_pixel_bits, uint64_t(t_width)));
+
+        uint32_t x;
+        for (x = 0 ; x < t_held ; x++)
         {
             uint4 pixel;
             switch (m_fh.bits_per_pixel)
@@ -2919,6 +3024,8 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
                 break;
             }
         }
+        for ( ; x < t_width ; x++)
+            *dptr++ = t_black;
     }
 
     r_frames = t_frame;

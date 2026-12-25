@@ -106,8 +106,12 @@ bool MCImageCompress(MCImageBitmap *p_bitmap, bool p_dither, MCImageCompressedBi
 			 }
 		}
 
-		if (t_stream != nil)
-			t_success = MCS_closetakingbuffer_uint32(t_stream, t_buffer, t_size) == IO_NORMAL;
+		// OXT-Beyond: this gave its own success for the encoder's. A picture
+		// that the encoder refused (one with no pixels, or wider than a PNG
+		// or JPEG may be) left the image with no data, and a stack saved with
+		// it could not be opened again.
+		if (t_stream != nil && MCS_closetakingbuffer_uint32(t_stream, t_buffer, t_size) != IO_NORMAL)
+			t_success = false;
 
 		if (t_success)
 			t_success = MCImageCreateCompressedBitmap(t_compression, r_compressed);
