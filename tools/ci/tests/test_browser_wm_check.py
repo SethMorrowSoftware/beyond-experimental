@@ -68,5 +68,23 @@ class TheSuspends(unittest.TestCase):
             self.assertEqual(lines[i + 1:i + 3], ['wait 1 second with messages', 'logLine "CLOSED %s"' % name])
 
 
+class WhereASuspendCame(unittest.TestCase):
+    """A suspend is shown with where in the run it came (the step before it
+    and the line after it), so that a failure says when the application lost
+    the keyboard."""
+
+    def test_the_step_before_and_the_line_after(self):
+        lines = ['INFO platform=Linux', 'READY 1', 'FIELD 1 abcdef', 'RECT WMCheckA 1,2,3,4',
+                 'EVENT suspend: WMCheckA', 'EVENT resume: WMCheckA', 'READY 2', 'DONE']
+        self.assertEqual(check.around(lines, 4),
+                         'FIELD 1 abcdef / >> EVENT suspend: WMCheckA / EVENT resume: WMCheckA')
+
+    def test_one_at_the_start_or_the_end(self):
+        lines = ['INFO platform=Linux', 'EVENT suspend: WMKeeper']
+        self.assertEqual(check.around(lines, 1),
+                         'INFO platform=Linux / >> EVENT suspend: WMKeeper')
+        self.assertEqual(check.around(['EVENT suspend: WMCheckB'], 0), '>> EVENT suspend: WMCheckB')
+
+
 if __name__ == '__main__':
     unittest.main()
