@@ -153,9 +153,10 @@ start real programs with no engine around them. The faults that they showed are
 fixed:
 
 * macOS and Linux: `shell()` never came back from a command of more than 64 KB that
-  wrote as much while it was read; `close process` did not end the input of a
-  program while one that was opened after it ran; and a `kill process` right after
-  `open process` was lost.
+  wrote as much while it was read, and for a command that it ended after its second
+  the result was now and then empty and not -1; `close process` did not end the
+  input of a program while one that was opened after it ran; and a `kill process`
+  right after `open process` was lost.
 * Linux: `kill process` for a program that had ended, with output left to read,
   ended the engine.
 * macOS: a program that ended at once was sometimes "not opened".

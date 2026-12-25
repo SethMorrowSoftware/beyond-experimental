@@ -1,4 +1,5 @@
 - Mac and Linux: shell() with a command of more than 64 KB that writes as much while it runs gives its output; it never came back (oxt-beyond/beyond-experimental-dev#10)
+- Mac and Linux: the result of shell() is always -1 for a command that has closed its output and runs on, which it ends after a second; now and then it was empty (oxt-beyond/beyond-experimental-dev#10)
 - Mac and Linux: "close process" ends the input of a program also while others that were opened after it still run; it went on waiting for more (oxt-beyond/beyond-experimental-dev#10)
 - Mac and Linux: "kill process" right after "open process" ends the program; the signal was lost (oxt-beyond/beyond-experimental-dev#10)
 - Linux: "kill process" for a program that has ended, with output left to read, no longer ends the engine (oxt-beyond/beyond-experimental-dev#10)

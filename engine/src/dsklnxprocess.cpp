@@ -268,8 +268,11 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
         }
         if (MCprocesses[index].pid != 0)
         {
-            MCprocesses[index].retcode = -1;
+            // (Not the code in the table: that is the one it ends with now,
+            // as soon as its end is noticed)
             Kill(MCprocesses[index].pid, SIGKILL);
+            r_retcode = -1;
+            return true;
         }
     }
 #endif

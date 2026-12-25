@@ -111,8 +111,9 @@ on TestShellWaits
 end TestShellWaits
 
 on TestShellCommandThatRunsOn
-   -- (the server engine waits for 20 milliseconds only: see
-   -- tools/ci/tests/test_server_shell_exit.py)
+   -- One that the engine ends has no code of its own: -1, always. (Now and then
+   -- its result was empty.) The server engine waits for 20 milliseconds only: see
+   -- tools/ci/tests/test_server_shell_exit.py
    TestSkipIf "platform", "Win32"
    TestSkipIf "environment", "server"
    TestSkipIfNot "shell"
