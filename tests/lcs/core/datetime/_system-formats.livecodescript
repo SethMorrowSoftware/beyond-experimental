@@ -32,6 +32,7 @@ on startup
    _Say "days", the system weekdayNames
    _Say "abbreviated days", the abbreviated system weekdayNames
    _Say "read back", _ReadBack()
+   _Say "read without its form", _ReadWithoutItsForm()
    quit 0
 end startup
 
@@ -71,3 +72,16 @@ private function _ReadBack
    delete the last char of tAll
    return tAll
 end _ReadBack
+
+-- And when the engine has to find out what form they have
+private function _ReadWithoutItsForm
+   local tTime, tBoth
+   put "2026,3,5,14,7,9,5" into tTime
+   put tTime into tBoth
+   convert tTime from dateItems to long system time
+   convert tBoth from dateItems to short system date and short system time
+   set the useSystemDate to true
+   convert tTime to dateItems
+   convert tBoth to dateItems
+   return item 4 to 6 of tTime & "|" & tBoth
+end _ReadWithoutItsForm

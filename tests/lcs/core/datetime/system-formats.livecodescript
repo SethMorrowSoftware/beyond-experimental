@@ -180,6 +180,7 @@ on TestEnglish
    TestAssertIs "dates", tSays["dates"], "03/05/26|Thu, Mar 5, 2026|Thursday, March 5, 2026"
    TestAssertIs "formats", tSays["formats"], "%m/%d/%y|%a, %b %#d, %#Y|%A, %B %#d, %#Y"
    TestAssertIs "read back", tSays["read back"], "14,7,0|14,7,9|2026,3,5|2026,3,5"
+   TestAssertIs "read without its form", tSays["read without its form"], "14,7,9|2026,3,5,14,7,0,5"
 end TestEnglish
 
 -- German has no AM and PM, so that its times have 24 hours with any twelveHourTime
@@ -195,6 +196,7 @@ on TestGerman
    TestAssertIs "days", _Items(tSays["days"]), "Sonntag,Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag"
    TestAssertIs "short names of days", _Items(tSays["abbreviated days"]), "So,Mo,Di,Mi,Do,Fr,Sa"
    TestAssertIs "read back", tSays["read back"], "14,7,0|14,7,9|2026,3,5|2026,3,5"
+   TestAssertIs "read without its form", tSays["read without its form"], "14,7,9|2026,3,5,14,7,0,5"
 end TestGerman
 
 private function _Items pText
@@ -216,6 +218,7 @@ on TestJapanese
          tPM & "02" & tHour & "07" & tMinute & "|" & tAM & "09" & tHour & "05" & tMinute
    TestAssertIs "long", item 9 of tSays["times"], tPM & "02" & tHour & "07" & tMinute & "09" & tSecond
    TestAssertIs "read back", tSays["read back"], "14,7,0|14,7,9|2026,3,5|2026,3,5"
+   TestAssertIs "read without its form", tSays["read without its form"], "14,7,9|2026,3,5,14,7,0,5"
 end TestJapanese
 
 -- Formats with parts that the engine has other names for: a day and a month without
@@ -227,8 +230,10 @@ on TestCzech
    TestAssertIs "a day and a month without a zero", item 1 of tSays["dates"], "5.3.2026"
    TestAssertIs "the format", item 1 of tSays["formats"], "%#d.%#m.%Y"
    TestAssertIs "read back", tSays["read back"], "14,7,0|14,7,9|2026,3,5|2026,3,5"
+   TestAssertIs "read without its form", tSays["read without its form"], "14,7,9|2026,3,5,14,7,0,5"
 end TestCzech
 
+-- Its words for AM and PM come after the time, whose digits alone are an English one
 on TestHindi
    local tSays, tPM
    put _InLanguage("hi_IN") into tSays
@@ -239,4 +244,5 @@ on TestHindi
    TestAssertIs "short", item 1 of tSays["times"], "02:07" && tPM
    TestAssertIs "long, without the time zone", item 9 of tSays["times"], "02:07:09" && tPM
    TestAssertIs "read back", tSays["read back"], "14,7,0|14,7,9|2026,3,5|2026,3,5"
+   TestAssertIs "read without its form", tSays["read without its form"], "14,7,9|2026,3,5,14,7,0,5"
 end TestHindi
