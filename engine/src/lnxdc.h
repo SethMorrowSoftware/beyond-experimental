@@ -125,8 +125,12 @@ void MCLinuxInitGDK(void);
 
 // The window that asked for a selection, as a reference for the caller to
 // release with g_object_unref (NULL if it has gone). The event has its XID with
-// GDK 2 and a window with GDK 3; gdk_selection_send_notify takes either as it is.
+// GDK 2 and a window with GDK 3.
 GdkWindow *MCLinuxCopySelectionRequestor(GdkDisplay *p_display, GdkEvent *p_event);
+
+// Tells the window that asked for a selection (p_event, a GDK_SELECTION_REQUEST)
+// that its data is ready in p_property, or with GDK_NONE that there is none
+void MCLinuxAnswerSelectionRequest(GdkDisplay *p_display, GdkEvent *p_event, GdkAtom p_property);
 
 MCGFloat MCLinuxGetLogicalToScreenScale(void);
 

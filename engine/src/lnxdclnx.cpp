@@ -1149,6 +1149,21 @@ GdkWindow *MCLinuxCopySelectionRequestor(GdkDisplay *p_display, GdkEvent *p_even
 #endif
 }
 
+void MCLinuxAnswerSelectionRequest(GdkDisplay *p_display, GdkEvent *p_event, GdkAtom p_property)
+{
+    // The answer has to go out on the connection that the data went out on
+    // (p_display's, where gdk_property_change put it on the requestor's
+    // window). gdk_selection_send_notify uses GDK's default display, which is
+    // another connection here: the answer could overtake the data, and the
+    // requestor then found nothing to read.
+    gdk_selection_send_notify_for_display(p_display,
+                                          p_event->selection.requestor,
+                                          p_event->selection.selection,
+                                          p_event->selection.target,
+                                          p_property,
+                                          p_event->selection.time);
+}
+
 void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
 {
     // Get the clipboard associated with the requested selection
@@ -1250,11 +1265,7 @@ void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
     
     // Notify the requestor that we have replied or, if the data could not
     // be converted to the format that was requested, reject the request.
-    gdk_selection_send_notify(p_event->selection.requestor,
-                              p_event->selection.selection,
-                              p_event->selection.target,
-                              t_converted ? t_property : GDK_NONE,
-                              p_event->selection.time);
+    MCLinuxAnswerSelectionRequest(dpy, p_event, t_converted ? t_property : GDK_NONE);
     
     // We don't need the requestor window handle any longer
     g_object_unref(t_requestor);
