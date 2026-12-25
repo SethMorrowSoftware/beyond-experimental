@@ -573,7 +573,7 @@ jobs:
         with:
           path: prebuilt/fetched-assets/xtalk
           key: oxt-xtalk-extensions-linux-x86_64-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
-          restore-keys: oxt-xtalk-extensions-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
+          restore-keys: oxt-xtalk-extensions-all-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
 
       # Wobble Forts (tools/web-player/stacks), the physics game made for
       # phones, played on emulated phones: How to play, the map, a pull and

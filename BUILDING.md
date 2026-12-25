@@ -3029,7 +3029,8 @@ It follows this guide:
    runs `release.yml` calls, its dry runs included) always include them.
    The files of the
    [xTalk Suite extensions](#xtalk-suite-extensions) are cached in
-   `prebuilt\fetched-assets\xtalk`, keyed on their manifest; they are
+   `prebuilt\fetched-assets\xtalk`, keyed on their manifest, once a
+   package has them all; they are
    left out with the input `no_xtalk_extensions` or the variable
    `OXT_NO_XTALK_EXTENSIONS`, except in release builds, which also write
    `OXT-Beyond-<ver>-xtalk-sources.zip` (see
@@ -3162,7 +3163,9 @@ Each build workflow also runs the job "Docs"
 `ubuntu-24.04` runner, in a few minutes, it generates the
 [documentation](#documentation) with `tools/ci/build_docs.sh` and
 uploads it as the artifact `OXT-Beyond-docs-<windows|linux|macos>`
-(30 days), which the jobs that package put into their checkout. The
+(30 days), which the jobs that package put into their checkout. It keeps
+the sources of the xTalk Suite extensions that it downloads in the
+Actions cache for the next build. The
 Windows build waits for it before it starts; the Linux and macOS
 package jobs need it. When it fails, they fail too.
 
