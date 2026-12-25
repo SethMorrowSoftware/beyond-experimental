@@ -239,7 +239,8 @@ class Workflow(unittest.TestCase):
         # (fetch_newest_release.py takes only tags like v1.2.3: no nightly;
         # test_fetch_newest_release.py holds that)
         self.assertIn('python3 tools/ci/fetch_newest_release.py', rstep)
-        self.assertIn('--suffix=-linux-x86_64-binaries.tar.xz', rstep)
+        # (on ARM too, for the names that a build exports)
+        self.assertIn('--suffix="-linux-$ARCH-binaries.tar.xz"', rstep)
         self.assertIn('echo "RELEASE_BIN=$bin" >> "$GITHUB_ENV"', rstep)
         self.assertLess(text.index('- name: IDE tests\n'), release)
         self.assertLess(release, start)
