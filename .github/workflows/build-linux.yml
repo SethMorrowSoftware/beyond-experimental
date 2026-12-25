@@ -83,6 +83,11 @@
 # only), so the CEF and revBrowser checks run on x86_64 only, and the
 # WebKitGTK browser checks on both; release.yml publishes both packages.
 #
+# These engines use GTK 2. linux-gtk3.yml builds the same ones for GTK 3 and
+# makes the same checks of them, so a step that is added or changed here
+# goes in there as well: tools/ci/tests/test_linux_gtk3_workflow.py fails
+# until it does, or until it says why that build does without it.
+#
 # Version: <ver> is the product version in ide/.version. A build of a tag
 # that starts with "v" fails straight away unless the tag is v<ver>, as in
 # build-windows.yml. OXT_BUILD_NUMBER is the input build-number when
@@ -153,6 +158,7 @@ on:
       - 'tools/ci/fuzz_import_loader.livecodescript'
       - '.github/workflows/asan.yml'
       - 'tools/ci/asan_reports.py'
+      - '.github/workflows/linux-gtk3.yml'
       - 'tools/ci/run_ci_tests.py'
       - '.github/workflows/mac-nightly.yml'
       - 'tools/ci/mac_nightly.py'
@@ -2492,6 +2498,21 @@ jobs:
             python3 tools/ci/media_check.py --install "$OXT_ROOT" --platform "linux-$ARCH" --what widget --browser-backend cef \
               --desktop-scale 2 --log "$RUNNER_TEMP/logs/media-check-cef-200.log"
           fi
+
+      # Which GTK the engine loads, and what comes of it: a standalone with
+      # a control of each kind that the desktop's theme draws has GTK 2 in
+      # its memory and nothing of GTK 3 (the other way round in the GTK 3
+      # build, linux-gtk3.yml), GTK has nothing to warn of, no session bus is
+      # started for it, and the programs it starts are given the variables
+      # that it was given itself (tools/ci/linux_gtk_check.py). The launch
+      # check's step has installed dbus-launch, which could start a bus
+      - name: GTK check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/linux_gtk_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/linux-gtk-check.log"
 
       # Text a standalone puts on the clipboard is still there after it
       # quits, when a clipboard manager runs (this script's own, which does
