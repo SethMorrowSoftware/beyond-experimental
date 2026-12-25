@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 #include "stacktile.h"
 #include "graphics.h"
+#include "graphics_util.h"
 
 #include "license.h"
 #include "revbuild.h"
@@ -785,18 +786,6 @@ void MCStack::updatedocumentfilename(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCBitmapClearRegion(MCBitmap *p_image, int32_t p_x, int32_t p_y, uint32_t p_width, uint32_t p_height)
-{
-	uint8_t *t_dst_row = (uint8_t*)gdk_pixbuf_get_pixels(p_image) + p_y * gdk_pixbuf_get_rowstride(p_image) + p_x * sizeof(uint32_t);
-    for (uint32_t y = 0; y < p_height; y++)
-    {
-        MCMemoryClear(t_dst_row, p_width * sizeof(uint32_t));
-        t_dst_row += gdk_pixbuf_get_rowstride(p_image);
-    }
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 static inline MCRectangle MCGRectangleToMCRectangle(const MCGRectangle &p_rect)
 {
 	return MCU_make_rect(p_rect.origin.x, p_rect.origin.y, p_rect.size.width, p_rect.size.height);
@@ -897,10 +886,16 @@ public:
 			t_mask = m_stack -> getwindowshape();
 			if (t_mask != nil && !t_mask -> is_sharp)
 			{
+				// OXT-Beyond: what is right of and below the shape's
+				// picture is clear. The bitmap holds m_area only, so the
+				// picture's edges are counted from there: they were
+				// counted from the window's corner, and another window
+				// moving over a stack larger than its windowShape wrote
+				// past the end of the bitmap and ended the program.
 				if (m_area.origin.x + (int32_t) m_area.size.width > (int32_t) t_mask->width)
-					MCBitmapClearRegion(m_bitmap, t_mask->width, 0, m_area.origin.x + m_area.size.width - t_mask->width, m_area.size.height);
+					MCGRasterClearRect(m_raster, MCGIntegerRectangleMakeLTRB(t_mask->width - m_area.origin.x, 0, m_area.size.width, m_area.size.height));
 				if (m_area.origin.y + (int32_t) m_area.size.height > (int32_t) t_mask->height)
-					MCBitmapClearRegion(m_bitmap, 0, t_mask->height, m_area.size.width, m_area.origin.y + m_area.size.height - t_mask->height);
+					MCGRasterClearRect(m_raster, MCGIntegerRectangleMakeLTRB(0, t_mask->height - m_area.origin.y, m_area.size.width, m_area.size.height));
 					
 				uint32_t t_width = 0;
 				uint32_t t_height = 0;
