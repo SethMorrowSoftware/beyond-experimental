@@ -1066,7 +1066,7 @@ start using stack "../private/jsoncodec.livecodescript"
 start using stack "../private/beyond-remote-server.livecodescript"
 %s
 remoteApp "../private/%s"
-remoteExpose "signUp,signIn,signOut,checkOnly,triesWait,userId,userInfo,signInAs,storeNameFor,keysFor,keepShared,sharedKeys"
+remoteExpose "signUp,signIn,signOut,checkOnly,triesWait,userId,userIdAsText,orderOf,manyIds,userInfo,signInAs,storeNameFor,keysFor,keepShared,sharedKeys"
 remoteExpose "removeUser,forgetData,makeOld,backupAll,restoreAll,errorModeNow,setPassword"
 remoteExpose "whoAmI,mine,mineKeys,mineOther,mineOtherKeys,myFile,myFileKeys,forgetMine", "signedIn"
 remoteParams "myFile", "file 1000"
@@ -1161,13 +1161,31 @@ def check_accounts(engine, work, results, repo):
             results.add('accounts: a user is added', False, str(first))
             return
         results.add('accounts: a new user\'s record has an id, which is not told with the rest of it',
-                    re.match(r'^[0-9a-f]{16}$', first.get('id') or '') is not None and isinstance(first.get('info'), dict)
+                    re.match(r'^[a-f][0-9a-f]{15}\Z', str(first.get('id'))) is not None and isinstance(first.get('info'), dict)
                     and 'id' not in first['info'] and 'hash' not in first['info'] and first['info'].get('name') == 'grace',
                     str(first))
         results.add('accounts: remoteUserId gives it, whatever the case of the name, and nothing for no user',
                     value(call('userId', ' GRACE ')) == first['id'] and value(call('userId', 'nobody')) == ''
                     and value(call('userId', 'not a name')) == '' and value(call('userId', ['grace'])) == '',
                     str(value(call('userId', ' GRACE '))))
+
+        # hex digits alone can be a number to JSON (12345678901234e5), and
+        # a client then loses the last of them: a new id begins with a
+        # letter, and one there is already is left as it is
+        ids = str(value(call('manyIds', 12))).split('\n')
+        results.add('accounts: a new user\'s id never reads as a number',
+                    len(set(ids)) == 12 and all(re.match(r'^[a-f][0-9a-f]{15}\Z', i) for i in ids), ' '.join(ids))
+        value(call('signUp', 'edsger', 'semaphore-1930'))
+        record = os.path.join(folder('remote.users'), hashlib.sha1(b'edsger').hexdigest() + '.rec')
+        done = record_set(engine, os.path.join(t.kit, 'private'), record, 'id', '12345678901234e5')
+        edsger = sign_in('edsger', 'semaphore-1930')
+        kept = [value(call('mine', 'e', 'a note', who=edsger)), value(call('mineKeys', who=edsger))] if edsger else None
+        results.add('accounts: a user whose id does, from before, signs in and keeps what is theirs',
+                    done and kept == ['e', 'e'] and os.path.isdir(own('edsger', '12345678901234e5')[0]), '%s %s' % (done, kept))
+        got = [value(call(n, 'edsger')) for n in ('userId', 'userIdAsText', 'orderOf')]
+        results.add('accounts: that id is sent as it always was, and as text by a handler that says so',
+                    got == [12345678901234e5, '12345678901234e5', {'buyer': '12345678901234e5', 'total': 12}], str(got))
+        value(call('removeUser', 'edsger'))
         grace = sign_in('grace', 'hopper-1906')
         value(call('signUp', 'alan', 'enigma-1912'))
         alan = sign_in('alan', 'enigma-1912')
@@ -1302,10 +1320,6 @@ def check_accounts(engine, work, results, repo):
                     b'divide by zero' in a.body and b'inline-broken.lc' in a.body, str(a))
 
         # ---- the tries at one account's password
-        def wait_for_window(seconds, room):
-            if time.time() % seconds > seconds - room:
-                time.sleep(seconds - time.time() % seconds + 0.5)
-
         def timed(name, *params, **kw):
             began = time.time()
             a = call(name, *params, **kw)
@@ -1314,7 +1328,7 @@ def check_accounts(engine, work, results, repo):
         # (tess's hash has the rounds a hash has until a page says
         # otherwise, so that a password that is checked takes its time)
         value(call('signUp', 'tess', 'tess-password-1', page='/slow.lc'))
-        wait_for_window(600, 60)
+        clear_of_window_end(600, 120)
         codes = [call('signIn', name, 'wrong-%d' % n, page='/three.lc', address='198.51.100.%d' % (10 + n)).code
                  for n, name in enumerate(('tess', ' TESS '))]
         results.add('tries: a wrong password is refused as it always was', codes == ['sign_in_failed', 'sign_in_failed'], str(codes))
@@ -1372,7 +1386,7 @@ def check_accounts(engine, work, results, repo):
 
         # until a page says otherwise: twenty in fifteen minutes
         value(call('signUp', 'vic', 'vic-password-1'))
-        wait_for_window(900, 40)
+        clear_of_window_end(900, 90)
         codes = [call('signIn', 'vic', 'wrong-%d' % n, address='198.51.100.%d' % (30 + n)).code for n in range(20)]
         results.add('tries: until a page says otherwise an account takes twenty wrong passwords in fifteen minutes',
                     codes == ['sign_in_failed'] * 19 + ['too_many_tries'], str(codes))
@@ -1974,6 +1988,7 @@ def check_repeat(engine, work, results, repo):
                     and result(call('needsUser', who={'bearer': by_token.json.get('token')})) == 'for ivy', str(by_token))
 
         # the limits count each call
+        clear_of_window_end(600, 30)
         got = answers(calls(*[('limited',)] * 5, address='198.51.100.50'))
         results.add('repeat: each call is counted against its handler\'s limit',
                     got == ['counted'] * 3 + ['429 too_many'] * 2, str(got))
@@ -3023,6 +3038,7 @@ def check_hooks(engine, work, results, repo):
         results.add('hooks: a delivery longer than the page allows is refused unread', a.status == 413 and a.code == 'too_large', str(a))
         results.add('hooks: one within it is handled', handled(signed('/small.lc', order)) and count() == base + 1, str(count() - base))
         base = count()
+        clear_of_window_end(600, 30)
         answers = [deliver('/limit.lc', order, {'X-Signature': 'f' * 64}).status for _ in range(3)]
         a = signed('/limit.lc', order)
         results.add('hooks: the limit on all requests counts the unsigned ones, and holds a signed one off with when to come again',
@@ -3782,6 +3798,7 @@ def check_tools(engine, work, results, repo, extensions):
                     isinstance(a, dict) and a.get('user') == 'grace' and kept_hash(kit, 'grace')[0] == 'pbkdf2-sha256', '%s %s' % (a, kept_hash(kit, 'grace')))
         # the tries at an account are counted with Argon2id as without
         value(call('signUp', 'edsger', 'shortest path', page='/argon3.lc'))
+        clear_of_window_end(600, 60)
         for _ in range(3):
             call('signIn', 'edsger', 'longest path', page='/argon3.lc')
         refused(results, 'tools: the tries at one account are counted with Argon2id too',
@@ -5031,6 +5048,7 @@ def check_links(engine, work, results, repo):
                     str([a.status if a else None for a in answers]))
 
         # ---- the server's limits and lists hold for a link
+        clear_of_window_end(600, 30)
         limited = link_to('pictures', 'dot', 600, {'page': 'limited.lc'})
         got = [get(limited) for _ in range(7)]
         results.add('links: links count against the address\'s limit (rateLimit)',
@@ -5451,6 +5469,7 @@ def check_uploads(engine, work, results, repo):
         b = send(port, path='/small.lc', call='takeFile', params=['x', b64(b'x' * 4000)])
         results.add('uploads: (inside a call the same file is a third longer, and too long for that page)',
                     b.status == 413 and b.code == 'too_large', str(b))
+        clear_of_window_end(600, 30)
         got = [send_upload(port, good, path='/limited.lc') for _ in range(5)]
         results.add('uploads: uploads count against the address\'s limit (rateLimit)',
                     [a.status for a in got] == [200] * 3 + [429] * 2 and got[3].code == 'too_many'
@@ -7213,7 +7232,7 @@ def check_queue(engine, work, results, repo):
         a = call('order', 'ann')
         first = value(a)
         results.add('queue: a call puts a task in the queue and answers at once, with the task\'s id',
-                    isinstance(first, str) and re.match(r'^[0-9a-f]{24}\Z', first) is not None and letter('ann') == ''
+                    isinstance(first, str) and re.match(r'^[a-f][0-9a-f]{23}\Z', first) is not None and letter('ann') == ''
                     and len(in_part('waiting')) == 1, str(a))
         st = value(call('queueStatus'))
         results.add('queue: the status says one task is due and the queue was never run',
@@ -7494,7 +7513,7 @@ def check_queue(engine, work, results, repo):
         got = letter('after-3')
         parts = got.split('|') if isinstance(got, str) else []
         results.add('queue: a task a signed-in user\'s call runs after its answer runs for nobody, and the answer is the call\'s',
-                    a.status == 200 and re.match(r'^[0-9a-f]{24}\Z', str(value(a))) is not None
+                    a.status == 200 and re.match(r'^[a-f][0-9a-f]{23}\Z', str(value(a))) is not None
                     and len(parts) == 5 and parts[1] == 'ada' and parts[2] == '', '%s %r' % (a, got))
 
         # at most queueMost wait
@@ -7635,10 +7654,6 @@ def check_admin(engine, work, results, repo, node=None):
                 return f.read()
         except OSError:
             return ''
-
-    # (the sign-in screen's tries are counted in windows of five minutes:
-    # do not start where one is about to end)
-    clear_of_window_end(300, 100)
 
     lines = []
     httpd = remote_kit.server(out, engine, 0, log=lines.append)
@@ -8015,7 +8030,8 @@ def check_admin(engine, work, results, repo, node=None):
         results.add('admin: the screens read the log and the auditFile whatever ends their lines',
                     all(e[0] == 1 and e[1] == [ref] and e[2] >= 10 and e[3] == ['remoteAdminErrors'] and e[4] for e in ends), str(ends))
 
-        # sign-in tries, sign out
+        # sign-in tries (counted in windows of five minutes), sign out
+        clear_of_window_end(300, 60)
         tries = [call('remoteAdminSignIn', {'name': 'ann', 'password': 'wrong'}, address='198.51.100.40').status for _ in range(6)]
         other = call('remoteAdminSignIn', {'name': 'carol', 'password': 'carol-reads-3'}, address='198.51.100.41')
         results.add('admin: the sixth try at the sign-in screen in five minutes from one address is refused',
@@ -8620,6 +8636,7 @@ def check_keyproxy(engine, work, results, repo, extensions):
 
         # the limit as shipped: thirty questions an hour for a user
         eve = user('fay')
+        clear_of_window_end(3600, 60)
         tries = [call('askQuestion', ' ', who=eve) for _ in range(31)]
         results.add('keyproxy: a user may send thirty questions an hour, answered or not',
                     all(x.code == 'empty' for x in tries[:30]) and tries[30].status == 429, str(tries[30]))
@@ -9169,6 +9186,7 @@ def check_twostep(engine, work, results, repo):
                     and value(call('hasTwoStep', 'dee')) is False, '%s %s' % (wrongs, a))
 
         # tries
+        clear_of_window_end(600, 60)
         eli = sign_in('eli', 'eli-password-1', page='/three.lc')
         se = (value(call('twoStepBegin', who=eli, page='/three.lc')) or {}).get('secret') or ''
         steady_step()
@@ -9181,6 +9199,7 @@ def check_twostep(engine, work, results, repo):
         results.add('twostep: wrong codes are counted with the wrong passwords: past signInTries even the right code is refused',
                     wrongs == ['code_wanted'] * 3 and code_of(a) == 'sign_in_failed' and code_of(b) == 'sign_in_failed'
                     and value(call('codesLeft', 'eli')) == 10, '%s / %s / %s' % (wrongs, a, b))
+        clear_of_window_end(600, 60)
         fay = sign_in('fay', 'fay-password-1', page='/three.lc')
         sf = (value(call('twoStepBegin', who=fay, page='/three.lc')) or {}).get('secret') or ''
         steady_step()
@@ -11510,6 +11529,8 @@ def check_mail(engine, work, results, repo):
                              'mailfile': mailfile.replace('\\', '/')})
     env = dict((k, v) for k, v in os.environ.items()
                if k not in ('GATEWAY_INTERFACE', 'REQUEST_METHOD', 'DOCUMENT_ROOT', 'PATH_TRANSLATED', 'SCRIPT_FILENAME'))
+    # (letters to one address are counted by the hour)
+    clear_of_window_end(3600, 120)
     done = subprocess.run([engine, 'mail.lc'], cwd=private, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
     # the server engine on macOS ends each line it writes with a return
     # alone, whatever the script wrote: either ending is a line's end here

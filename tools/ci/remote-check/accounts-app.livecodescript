@@ -43,6 +43,33 @@ function userId pName
    return remoteUserId(pName)
 end userId
 
+-- the same, said to be text: alone, and as one part of an array
+function userIdAsText pName
+   remoteResultShape "string"
+   return remoteUserId(pName)
+end userIdAsText
+
+function orderOf pBuyer
+   local tOrder, tShape
+   put remoteUserId(pBuyer) into tOrder["buyer"]
+   put 12 into tOrder["total"]
+   jsonSetKind tShape, "buyer", "string"
+   remoteResultShape tShape
+   return tOrder
+end orderOf
+
+-- the ids of pCount new users, a line each
+function manyIds pCount
+   local tIds, tIndex
+   repeat with tIndex = 1 to pCount
+      remoteUserAdd "many" & tIndex, "many-passwords-1"
+      if the result is not empty then remoteFail the result, remoteUserProblem(the result)
+      put remoteUserId("many" & tIndex) & return after tIds
+      remoteUserRemove "many" & tIndex
+   end repeat
+   return char 1 to -2 of tIds
+end manyIds
+
 function userInfo pName
    return remoteUserInfo(pName)
 end userInfo
