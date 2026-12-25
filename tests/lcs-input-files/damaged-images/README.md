@@ -6,8 +6,8 @@ these hold: its cases were mostly pictures cut short, and these are the
 same damage made on purpose, by [`make-damaged.py`](make-damaged.py), so
 that the tests say what each file is. The short JPEGs are the first bytes
 of the test pictures in the folder above, and the GIFs are `../tiny.gif`
-cut or changed; the long JPEG, the BMPs, the XBM and the XPM are written by
-the script.
+cut or changed; the long JPEG, the BMPs, the XBM, the XPM, the PGM and the
+PPMs are written by the script.
 
 | File | What it is | What OXT-Beyond 0.2.8-dp.4 did with it |
 | --- | --- | --- |
@@ -26,6 +26,9 @@ the script.
 | `ends-after-its-pixels.gif` | `../tiny.gif` without its last 2 bytes: its pixels' blocks are whole, but the empty block after them and the GIF's end are missing | not read: the size was not known and `the imageData` failed |
 | `ends-early.xbm` | an XBM that ends after the first of its pixel bytes | crashed: at the end of the file, the line reader of XBM and XPM wrote the end of its line 4 GiB past its buffer |
 | `ends-early.xpm` | an XPM that ends after its first line of C | crashed (signal 7), for the same reason |
+| `highest-value-0.pgm` | a 2 x 2 PGM of text whose header says that its highest value is 0, and four values of 0 | (0.2.9) hung on an Intel processor: each value is divided by the highest one, and the signal that raises there was answered by dividing again, for ever. On an ARM one, where that division gives 0, it loaded, all black |
+| `highest-value-0.ppm` | a 2 x 1 PPM of bytes whose header says the same, and six bytes, most of them over 0 | (0.2.9) the same |
+| `very-wide.ppm` | a PPM of 16-bit values, 89,478,486 pixels wide and 1 high, that ends 8 bytes into its only row | (0.2.9) crashed (signal 11): a row of 4,294,967,328 bits is 32 more than 32 bits can count, so the buffer made for it was 4 bytes, and it was read and written far past that |
 
 Since the fixes (`engine/src/ijpg.cpp`, `ibmp.cpp`, `mcio.cpp`, `irle.cpp`
 and `igif.cpp`), a JPEG that
@@ -43,4 +46,7 @@ memory held). `300-colours.bmp` loads as before. `very-wide.bmp` loads; its
 width is 4, as an image's width over 65,535 has always been the rest of it
 over 65,536. `very-tall.bmp` is not taken: planes of more than 4 GB are
 refused, as a bitmap of more than 4 GB always was. The GIF reader is told how much was read, so a GIF cut short
-anywhere is refused as `ends-after-its-pixels.gif` was before.
+anywhere is refused as `ends-after-its-pixels.gif` was before. A PGM or PPM
+whose highest value is 0 loads all black on every processor, as it did on
+an ARM one, and `very-wide.ppm` is not taken: the buffer for a row is as
+long as the row, and the file ends before the row does.

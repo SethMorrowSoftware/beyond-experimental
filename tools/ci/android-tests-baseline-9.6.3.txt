@@ -290,9 +290,12 @@ lcs: core/graphics/damaged-images: TestGIFEndingInAnExtensionIsRefused  # 9.6.3 
 lcs: core/graphics/damaged-images: TestGIFWithItsLastBlockTooLongIsRefused  # 9.6.3 did not end on this picture within 60 s; fixed in #699
 ? lcs: core/graphics/damaged-images: TestJPEGEndingInATableIsRefused  # 9.6.3 crashed on this picture in run 47600673508 (the app stopped) and refused it in run 47604906921; fixed in #699
 lcs: core/graphics/damaged-images: TestJPEGEndingInItsProfileIsRefused  # 9.6.3 did not end on this picture within 60 s; fixed in #699
+lcs: core/graphics/damaged-images: TestPGMWithHighestValue0IsBlack  # 9.6.3 divides by 0 on this picture, which crashes or hangs on x86; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/graphics/damaged-images: TestPPMWithHighestValue0IsBlack  # 9.6.3 divides by 0 on this picture, which crashes or hangs on x86; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/damaged-images: TestRLEBMPWithoutColourTableHasNoColours  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
 lcs: core/graphics/damaged-images: TestVeryTallBMPIsNotTaken  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
 lcs: core/graphics/damaged-images: TestVeryWideBMPLoads  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
+lcs: core/graphics/damaged-images: TestVeryWidePPMIsNotTaken  # 9.6.3 crashes on this picture (its row is written past a buffer of 4 bytes); fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/damaged-images: TestXBMEndingEarlyIsNotTaken  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
 lcs: core/graphics/damaged-images: TestXPMEndingEarlyIsNotTaken  # 9.6.3 crashes on this picture (the app stopped); fixed in #699
 lcs: core/graphics/drawing: TestDrawingClip

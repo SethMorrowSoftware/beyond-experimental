@@ -122,6 +122,37 @@ on TestXPMEndingEarlyIsNotTaken
    TestAssert "an XPM that ends before its colours is not taken", tOutcome is "not taken"
 end TestXPMEndingEarlyIsNotTaken
 
+on TestPGMWithHighestValue0IsBlack
+   -- it hung on an Intel processor: each value is divided by the highest
+   -- one, which the header says is 0, and the signal that raises there was
+   -- answered by dividing again. An ARM one makes that division 0, so the
+   -- picture loaded there, all black, as it does on both now
+   local tOutcome
+   put _Outcome("highest-value-0.pgm") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "a PGM of text whose highest value is 0 loads black", \
+         tOutcome is "2x2 0,0,0 0,0,0 0,0,0 0,0,0"
+end TestPGMWithHighestValue0IsBlack
+
+on TestPPMWithHighestValue0IsBlack
+   -- the same, with values over 0 (a PPM of bytes is not refused for
+   -- values over its highest one, as a PGM or PPM of text is)
+   local tOutcome
+   put _Outcome("highest-value-0.ppm") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "a PPM of bytes whose highest value is 0 loads black", tOutcome is "2x1 0,0,0 0,0,0"
+end TestPPMWithHighestValue0IsBlack
+
+on TestVeryWidePPMIsNotTaken
+   -- it crashed: the size of a row of 4,294,967,328 bits wrapped round to 4
+   -- bytes, and the 268 million values of the row were read and written in
+   -- a buffer of that size
+   local tOutcome
+   put _Outcome("very-wide.ppm") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "a PPM 89 million pixels wide that ends early is not taken", tOutcome is "not taken"
+end TestVeryWidePPMIsNotTaken
+
 on TestRLEBMPWithoutColourTableHasNoColours
    -- it crashed: its colours were looked up in a table that was not there
    local tOutcome
