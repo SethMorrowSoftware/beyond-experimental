@@ -1,0 +1,316 @@
+/* Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+#include "gtest/gtest.h"
+
+#include "prefix.h"
+
+#include "globdefs.h"
+#include "filedefs.h"
+#include "objdefs.h"
+#include "parsedef.h"
+
+#include "globals.h"
+#include "exec.h"
+#include "exec-interface.h"
+#include "image.h"
+#include "imagelist.h"
+#include "sellst.h"
+
+#include <string>
+
+// An engine can start in a process that had one before: Android keeps the
+// process of an app that was closed, and the engine's library loaded in it, so
+// the variables are not made again. X_clear_globals (globals.cpp) gives them
+// the values that they have in a new process.
+//
+// Here are the settings that scripts make and that one file of the engine
+// keeps to itself. Each begins as it always has, and begins so again, whatever
+// the scripts of the engine before left in it.
+
+// (exec-interface2.cpp: the cursor of an id. For the busy cursor's, the next
+// of its eight pictures)
+extern void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t& r_id, bool p_is_default, MCCursorRef& r_cursor);
+
+namespace
+{
+
+class settings_at_start : public ::testing::Test
+{
+protected:
+	void SetUp() override
+	{
+		ASSERT_TRUE(MCInitialize());
+		m_ctxt = new MCExecContext(nil, nil, nil);
+		start();
+	}
+
+	void TearDown() override
+	{
+		end();
+		delete m_ctxt;
+		MCFinalize();
+	}
+
+	// What an engine does for these settings as it starts...
+	void start(void)
+	{
+		X_clear_globals();
+		MCpatternlist = new MCImageList;
+		MCselected = new MCSellist;
+		MCInterfaceInitialize(*m_ctxt);
+	}
+
+	// ...and to be rid of what they need, as it ends. The settings stay as they
+	// are: the next start is what sets them
+	void end(void)
+	{
+		delete MCselected;
+		MCselected = nil;
+		delete MCpatternlist;
+		MCpatternlist = nil;
+	}
+
+	template<typename T>
+	void begins_again(void (*p_get)(MCExecContext&, T&), void (*p_set)(MCExecContext&, T), T p_begins, T p_other)
+	{
+		T t_value = p_other;
+		p_get(*m_ctxt, t_value);
+		EXPECT_EQ(p_begins, t_value);
+
+		p_set(*m_ctxt, p_other);
+		p_get(*m_ctxt, t_value);
+		EXPECT_EQ(p_other, t_value);
+
+		end();
+		start();
+		p_get(*m_ctxt, t_value);
+		EXPECT_EQ(p_begins, t_value);
+	}
+
+	void begins_again(void (*p_get)(MCExecContext&, bool&), void (*p_set)(MCExecContext&, bool), bool p_begins)
+	{
+		begins_again<bool>(p_get, p_set, p_begins, !p_begins);
+	}
+
+	static std::string text(MCStringRef p_string)
+	{
+		return p_string == nil ? "(none)" : MCStringGetCString(p_string);
+	}
+
+	std::string text_of(void (*p_get)(MCExecContext&, MCStringRef&))
+	{
+		MCAutoStringRef t_text;
+		p_get(*m_ctxt, &t_text);
+		return text(*t_text);
+	}
+
+	void begins_again(void (*p_get)(MCExecContext&, MCStringRef&), void (*p_set)(MCExecContext&, MCStringRef), const char *p_other)
+	{
+		std::string t_begins = text_of(p_get);
+
+		p_set(*m_ctxt, MCSTR(p_other));
+		EXPECT_EQ(p_other, text_of(p_get));
+
+		end();
+		start();
+		EXPECT_EQ(t_begins, text_of(p_get));
+	}
+
+	std::string name_of(void (*p_get)(MCExecContext&, MCInterfaceNamedColor&))
+	{
+		MCInterfaceNamedColor t_color;
+		t_color . name = nil;
+		p_get(*m_ctxt, t_color);
+		std::string t_name = text(t_color . name);
+		MCInterfaceNamedColorFree(*m_ctxt, t_color);
+		return t_name;
+	}
+
+	void begins_with_no_name(void (*p_get)(MCExecContext&, MCInterfaceNamedColor&), void (*p_set)(MCExecContext&, const MCInterfaceNamedColor&))
+	{
+		EXPECT_EQ("(none)", name_of(p_get));
+
+		MCInterfaceNamedColor t_color;
+		t_color . color . red = 0xffff;
+		t_color . color . green = t_color . color . blue = 0;
+		t_color . name = MCSTR("red");
+		p_set(*m_ctxt, t_color);
+		EXPECT_EQ("red", name_of(p_get));
+
+		end();
+		start();
+		EXPECT_EQ("(none)", name_of(p_get));
+	}
+
+	uinteger_t next_busy_cursor(void)
+	{
+		uinteger_t t_id = PI_BUSY;
+		MCCursorRef t_cursor = nil;
+		MCInterfaceSetCursor(*m_ctxt, t_id, false, t_cursor);
+		return t_id;
+	}
+
+	MCExecContext *m_ctxt = nullptr;
+};
+
+} // namespace
+
+// The settings of old stacks (exec-legacy.cpp)
+
+TEST_F(settings_at_start, the_userLevel)
+{
+	begins_again<uinteger_t>(MCLegacyGetUserLevel, MCLegacySetUserLevel, 8, 3);
+}
+
+TEST_F(settings_at_start, the_userModify)
+{
+	bool t_value = false;
+	MCLegacyGetUserModify(*m_ctxt, t_value);
+	EXPECT_TRUE(t_value);
+	MCLegacySetUserModify(*m_ctxt, false);
+	MCLegacyGetUserModify(*m_ctxt, t_value);
+	EXPECT_TRUE(t_value);
+}
+
+TEST_F(settings_at_start, the_blindTyping)
+{
+	begins_again(MCLegacyGetBlindTyping, MCLegacySetBlindTyping, true);
+}
+
+TEST_F(settings_at_start, the_powerKeys)
+{
+	begins_again(MCLegacyGetPowerKeys, MCLegacySetPowerKeys, true);
+}
+
+TEST_F(settings_at_start, the_longWindowTitles)
+{
+	begins_again(MCLegacyGetLongWindowTitles, MCLegacySetLongWindowTitles, false);
+}
+
+TEST_F(settings_at_start, the_scriptTextFont)
+{
+	EXPECT_EQ("", text_of(MCLegacyGetScriptTextFont));
+	begins_again(MCLegacyGetScriptTextFont, MCLegacySetScriptTextFont, "Courier");
+}
+
+TEST_F(settings_at_start, the_scriptTextSize)
+{
+	begins_again<uinteger_t>(MCLegacyGetScriptTextSize, MCLegacySetScriptTextSize, 0, 14);
+}
+
+TEST_F(settings_at_start, the_soundChannel)
+{
+	begins_again<uinteger_t>(MCLegacyGetSoundChannel, MCLegacySetSoundChannel, 0, 2);
+}
+
+TEST_F(settings_at_start, the_vcPlayer)
+{
+	begins_again(MCLegacyGetVcPlayer, MCLegacySetVcPlayer, "mplayer");
+}
+
+TEST_F(settings_at_start, the_screenVCSharedMemory)
+{
+	begins_again(MCLegacyGetVcSharedMemory, MCLegacySetVcSharedMemory, false);
+}
+
+// The settings of the interface (exec-interface2.cpp)
+
+TEST_F(settings_at_start, the_pointerFocus)
+{
+	begins_again(MCInterfaceGetPointerFocus, MCInterfaceSetPointerFocus, true);
+}
+
+TEST_F(settings_at_start, the_dontUseNS)
+{
+	begins_again(MCInterfaceGetDontUseNavigationServices, MCInterfaceSetDontUseNavigationServices, false);
+}
+
+TEST_F(settings_at_start, the_screenSharedMemory)
+{
+	begins_again(MCInterfaceGetSharedMemory, MCInterfaceSetSharedMemory, false);
+}
+
+TEST_F(settings_at_start, the_names_of_the_colors)
+{
+	begins_with_no_name(MCInterfaceGetPenColor, MCInterfaceSetPenColor);
+	begins_with_no_name(MCInterfaceGetBrushColor, MCInterfaceSetBrushColor);
+	begins_with_no_name(MCInterfaceGetAccentColor, MCInterfaceSetAccentColor);
+	begins_with_no_name(MCInterfaceGetHiliteColor, MCInterfaceSetHiliteColor);
+	begins_with_no_name(MCInterfaceGetSelectionHandleColor, MCInterfaceSetSelectionHandleColor);
+}
+
+TEST_F(settings_at_start, the_tools_pictures)
+{
+	uinteger_t t_id = 0;
+	MCInterfaceGetBrush(*m_ctxt, t_id);
+	EXPECT_EQ(8u, t_id);
+	MCInterfaceGetSpray(*m_ctxt, t_id);
+	EXPECT_EQ(34u, t_id);
+	MCInterfaceGetEraser(*m_ctxt, t_id);
+	EXPECT_EQ(2u, t_id);
+
+	uinteger_t *t_pattern = &t_id;
+	MCInterfaceGetPenPattern(*m_ctxt, t_pattern);
+	EXPECT_EQ(nullptr, t_pattern);
+	t_pattern = &t_id;
+	MCInterfaceGetBrushPattern(*m_ctxt, t_pattern);
+	EXPECT_EQ(nullptr, t_pattern);
+}
+
+TEST_F(settings_at_start, the_busy_cursor)
+{
+	// It turns: eight pictures, then the first again
+	for (uinteger_t i = 0; i < 20; i++)
+		EXPECT_EQ(uinteger_t(PI_BUSY1 + i % 8), next_busy_cursor());
+
+	end();
+	start();
+	EXPECT_EQ(uinteger_t(PI_BUSY1), next_busy_cursor());
+	EXPECT_EQ(uinteger_t(PI_BUSY2), next_busy_cursor());
+}
+
+// Those of QuickTime's recordings and effects (exec-multimedia.cpp)
+
+TEST_F(settings_at_start, the_dontUseQTEffects)
+{
+	begins_again(MCMultimediaGetDontUseQtEffects, MCMultimediaSetDontUseQtEffects, true);
+}
+
+TEST_F(settings_at_start, the_qtIdleRate)
+{
+	begins_again<uinteger_t>(MCMultimediaGetQtIdleRate, MCMultimediaSetQtIdleRate, 50, 20);
+}
+
+TEST_F(settings_at_start, the_recordCompression)
+{
+	EXPECT_EQ("raw ", text_of(MCMultimediaGetRecordCompression));
+	begins_again(MCMultimediaGetRecordCompression, MCMultimediaSetRecordCompression, "ulaw");
+}
+
+TEST_F(settings_at_start, the_recordInput)
+{
+	EXPECT_EQ("dflt", text_of(MCMultimediaGetRecordInput));
+	begins_again(MCMultimediaGetRecordInput, MCMultimediaSetRecordInput, "imic");
+}
+
+// That of FTP (exec-network.cpp)
+
+TEST_F(settings_at_start, the_ftpProxy)
+{
+	EXPECT_EQ("", text_of(MCNetworkGetFtpProxy));
+	begins_again(MCNetworkGetFtpProxy, MCNetworkSetFtpProxy, "proxy.example.com:8080");
+}
