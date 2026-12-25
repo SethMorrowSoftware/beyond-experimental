@@ -1612,11 +1612,13 @@ private function brcPost pBody, pConn, pUpload, pFile
       else if tAnswer is empty and tResult is not empty then
          -- (the engine's own words, "error" or "error socket is not
          -- open", say little to a user: they go after plain ones. "error"
-         -- alone (Windows: "error select error") says nothing: no server
+         -- alone (Windows: "error select error"; macOS: "error Error 32 on
+         -- socket") says nothing: no server
          -- took the connection, or the one that did closed it with no
          -- answer)
          put word 1 to -1 of line 1 of tResult into tResult
-         if tResult is among the items of "error,error select error,error socket is not open" then put "no answer from" && brcServerName(tUrl) into tResult
+         if tResult is among the items of "error,error select error,error socket is not open" \
+               or matchText(tResult, "^error Error [0-9]+ on socket$") then put "no answer from" && brcServerName(tUrl) into tResult
          brcSetError "network", "The server could not be reached (" & tResult & ").", 0
       else
          brcSetError "bad_answer", "The server did not answer as a Beyond Remote server.", 0
