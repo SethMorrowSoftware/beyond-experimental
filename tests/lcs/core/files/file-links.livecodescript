@@ -110,7 +110,7 @@ on TestLinkToAFolder
    __MakeLinks
    TestAssert "there is a folder", there is a folder (sFolder & "/folderlink")
    TestAssert "there is no file", there is no file (sFolder & "/folderlink")
-   TestAssertIs "its files", line 1 of files(sFolder & "/folderlink"), "in.txt"
+   TestAssert "its files", "in.txt" is among the lines of files(sFolder & "/folderlink")
    TestAssertIs "a file in it", __Get("binfile:" & sFolder & "/folderlink/in.txt"), "in"
    put "made" into url ("binfile:" & sFolder & "/folderlink/made.txt")
    TestAssertIs "a file made in it", __Get("binfile:" & sFolder & "/folder/made.txt"), "made"

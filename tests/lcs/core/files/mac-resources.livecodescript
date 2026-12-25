@@ -257,11 +257,13 @@ on TestGetResourcesOfAFileWithoutAFork
 end TestGetResourcesOfAFileWithoutAFork
 
 on TestSetResourceOfAFileWithoutAFork
-   local tFile
+   local tFile, tDetails
    TestSkipIfNot "platform", "MacOS"
    put __File("file") into tFile
    TestAssertIs "the result", __SetResource(tFile, "TEXT", 128, "name", "", "value"), empty
-   TestAssertBroken "the file has a resource fork", item 3 of line 1 of files(sFolder, "detailed") > 0, "setResource gives the resource to a file beside one with no resource fork"
+   put files(sFolder, "detailed") into tDetails
+   filter tDetails with "file,*"
+   TestAssertBroken "the file has a resource fork", item 3 of tDetails > 0, "setResource gives the resource to a file beside one with no resource fork"
    TestAssertIs "the file beside it has the resource", __GetResource(__FileBeside(tFile), "TEXT", 128), "value"
    TestAssertIs "again", __SetResource(tFile, "TEXT", 128, "name", "", "value"), "(can't create resource file)"
 end TestSetResourceOfAFileWithoutAFork
