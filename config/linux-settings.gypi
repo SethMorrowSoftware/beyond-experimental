@@ -13,10 +13,6 @@
 		'debug_info_suffix': '.dbg',
 
 		'c++_std': '<!(echo ${CXX_STD:-c++11})',
-
-		# Folders of headers that go before the ones in thirdparty/headers
-		# (engine/linux-gtk.gypi)
-		'linux_first_include_dirs%': [],
 	},
 	
 	'defines':
@@ -28,7 +24,6 @@
 	# We supply some pre-packaged headers for Linux libraries
 	'include_dirs':
 	[
-		'>@(linux_first_include_dirs)',
 		'../thirdparty/headers/linux/include',
 		'../thirdparty/libcairo/src',			# Required by the GDK headers
 		'../thirdparty/libfreetype/include',	# Required by the Pango headers

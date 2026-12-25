@@ -5,6 +5,7 @@
 {
 	'includes':
 	[
+		'linux-gtk.gypi',
 		'../common.gypi',
 		'engine-sources.gypi',
 	],
@@ -14,11 +15,6 @@
 		{
 			'target_name': 'kernel',
 			'type': 'static_library',
-
-			'includes':
-			[
-				'linux-gtk.gypi',
-			],
 			
 			'dependencies':
 			[

@@ -306,7 +306,7 @@ class TheProjects(unittest.TestCase):
             self.assertIn('/linux.stubs.o', self.target(2, name), name)
 
     def test_the_engines_with_windows_are_built_for_gtk_3(self):
-        for name in KERNELS:
+        for name in KERNELS + tuple(n for n in PROGRAMS if n.startswith('test-')):
             self.assertIn('-D_LINUX_GTK3', self.target(3, name), name)
         self.assertIn('lnxgtk3themedrawing.o', self.target(3, 'kernel'))
         self.assertNotIn('lnxgtkthemedrawing.o', self.target(3, 'kernel'))
@@ -411,6 +411,10 @@ class ThePackage(unittest.TestCase):
         package.plan_linux_desktop(planner, REPO)
         self.assertEqual(planner.problems, [])
         return next(item for item in planner.items if item.target == 'linux/libraries.txt').data.decode('utf-8')
+
+    def test_an_engine_names_the_gtk_it_is_for(self):
+        for gtk, name in ((2, b'libgtk-x11-2.0.so.0'), (3, b'libgtk-3.so.0')):
+            self.assertEqual(package.linux_engine_gtk(self.file('engine', b'\x7fELF' + name + b'\0')), gtk)
 
     def test_the_gtk_2_build_has_the_list_as_it_is(self):
         self.assertEqual(self.packaged(b'\x7fELF libgtk-x11-2.0.so.0'), self.list.replace('\r\n', '\n'))
