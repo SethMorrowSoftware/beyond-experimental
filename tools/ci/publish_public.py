@@ -35,10 +35,12 @@ opened. Nobody should see a difference, so each run
      into SOURCE;
   3. copies each published release that PUBLIC does not have, with its
      tag, notes and files. It is a draft until every file there has the
-     size and SHA-256 it has in SOURCE. A release that PUBLIC has
-     published is never changed, and a tag never moved. After a release
-     (not a nightly, which the site's own schedule takes) it has PUBLIC's
-     website built with it, as release.yml does where there is a site;
+     size and SHA-256 it has in SOURCE, and a run that stops half-way
+     leaves that draft for the next one to go on with. A release that
+     PUBLIC has published is never changed, and a tag never moved. After a
+     release (not a nightly, which the site's own schedule takes) it has
+     PUBLIC's website built with it, as release.yml does where there is a
+     site;
   4. deletes the nightlies PUBLIC no longer needs, as nightly.py does.
 
   python3 tools/ci/publish_public.py [--source OWNER/NAME] [--dry-run]
@@ -59,6 +61,7 @@ with --dry-run, the run says what it would do and writes nothing.
 """
 
 import argparse
+import concurrent.futures
 import glob
 import json
 import os
@@ -66,6 +69,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -81,6 +85,13 @@ KEEP = (SITE,)
 RELEASE_TAG = re.compile(r'^(v[0-9]|nightly-|runtimes-|web-)[A-Za-z0-9._+-]*$')
 # The states of a workflow that starts nothing
 OFF = ('disabled_manually', 'deleted')
+# How many files of a release are copied at once, as gh itself uploads them.
+# A nightly's 59 files (12 GB) took 18 minutes one at a time and 5 minutes
+# with five at once (2026-12-25)
+COPIES = 5
+# A copy that fails, or a gh that takes longer than LIMIT seconds, is tried
+# again
+TRIES, WAIT, LIMIT = 3, 10, 900
 HELPER = '!f() { test "$1" = get && echo username=x-access-token && echo "password=$PUBLISH_TOKEN"; }; f'
 
 
@@ -89,7 +100,9 @@ class Refused(Exception):
 
 
 def log(text=''):
-    print(text, flush=True)
+    # (in one piece: the copies of a release's files each say when they are
+    # done)
+    print(text + '\n', end='', flush=True)
 
 
 def public_of(repo):
@@ -109,7 +122,11 @@ class GitHub:
         self.env = dict(os.environ, GH_TOKEN=token or '')
 
     def run(self, args, text=None):
-        out = subprocess.run(['gh'] + args, input=text, env=self.env, capture_output=True, text=True, timeout=1800)
+        try:
+            out = subprocess.run(['gh'] + args, input=text, env=self.env, capture_output=True, text=True,
+                                 timeout=LIMIT)
+        except subprocess.TimeoutExpired:
+            raise Refused('gh %s: not done after %d minutes' % (' '.join(args[:4]), LIMIT // 60))
         if out.returncode != 0:
             raise Refused('gh %s: %s' % (' '.join(args[:4]), (out.stderr or out.stdout).strip()[:400]))
         return out.stdout
@@ -137,7 +154,8 @@ class GitHub:
         self.run(['release', 'download', tag, '--repo', repo, '--dir', folder, '--pattern', glob.escape(name)])
 
     def upload(self, repo, tag, path):
-        self.run(['release', 'upload', tag, '--repo', repo, path])
+        # (--clobber: over what a try before this one left)
+        self.run(['release', 'upload', tag, '--repo', repo, '--clobber', path])
 
 
 class Git:
@@ -240,6 +258,37 @@ def files_of(release):
     return dict((a['name'], (a['size'], a.get('digest'))) for a in release['assets'])
 
 
+def copy_file(source, public, args, tag, name):
+    for tries_left in reversed(range(TRIES)):
+        started = time.monotonic()
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                source.download(args.source, tag, name, folder)
+                if os.listdir(folder) != [name]:
+                    raise Refused('%s: %s did not download' % (tag, name))
+                size = os.path.getsize(os.path.join(folder, name))
+                public.upload(args.public, tag, os.path.join(folder, name))
+            log('  %s: %.1f MB in %d s' % (name, size / 1e6, time.monotonic() - started))
+            return
+        except Refused as e:
+            if not tries_left:
+                raise
+            log('::warning::%s; trying %s again' % (e, name))
+            time.sleep(WAIT)
+
+
+def copy_files(source, public, args, tag, names):
+    """Copy files of a release into its draft, several at once. When one
+    cannot be copied, those not begun yet are left for the next run."""
+    with concurrent.futures.ThreadPoolExecutor(COPIES) as pool:
+        copies = [pool.submit(copy_file, source, public, args, tag, name) for name in names]
+        try:
+            for copy in concurrent.futures.as_completed(copies):
+                copy.result()
+        finally:
+            pool.shutdown(cancel_futures=True)
+
+
 def publish_release(source, public, git, args, release, theirs, tags, main):
     """Copy one release; False when its commit is not in PUBLIC's main yet."""
     tag = release['tag_name']
@@ -253,27 +302,27 @@ def publish_release(source, public, git, args, release, theirs, tags, main):
     log('%s: %d files%s' % (tag, len(release['assets']), ' (dry run)' if args.dry_run else ''))
     if args.dry_run:
         return True
-    for draft in theirs:
-        # what a run that stopped half-way left
-        if draft['draft'] and draft['tag_name'] == tag:
-            public.write('DELETE', 'repos/%s/releases/%s' % (args.public, draft['id']))
     if there is None:
         git.push(tag_id, 'refs/tags/' + tag)
-    made = public.write('POST', 'repos/%s/releases' % args.public, {
-        'tag_name': tag, 'name': release['name'], 'body': release['body'],
-        'draft': True, 'prerelease': release['prerelease']})
-    # One file at a time: a release is 12 GB, near all the room a runner has
-    for name in sorted(files_of(release)):
-        with tempfile.TemporaryDirectory() as folder:
-            source.download(args.source, tag, name, folder)
-            if os.listdir(folder) != [name]:
-                raise Refused('%s: %s did not download' % (tag, name))
-            public.upload(args.public, tag, os.path.join(folder, name))
+    about = {'name': release['name'], 'body': release['body'], 'prerelease': release['prerelease']}
+    # What a run that stopped half-way left is gone on with
+    drafts = [r for r in theirs if r['draft'] and r['tag_name'] == tag]
+    made = drafts[0] if drafts else public.write('POST', 'repos/%s/releases' % args.public,
+                                                 dict(about, tag_name=tag, draft=True))
+    for draft in drafts[1:]:
+        public.write('DELETE', 'repos/%s/releases/%s' % (args.public, draft['id']))
+    wanted, have = files_of(release), files_of(made)
+    for asset in made['assets']:
+        if have[asset['name']] != wanted.get(asset['name']):
+            public.write('DELETE', 'repos/%s/releases/assets/%s' % (args.public, asset['id']))
+    missing = sorted(name for name in wanted if have.get(name) != wanted[name])
+    if drafts:
+        log('  going on with a draft that has %d of them' % (len(wanted) - len(missing)))
+    copy_files(source, public, args, tag, missing)
     path = 'repos/%s/releases/%s' % (args.public, made['id'])
-    if files_of(public.get(path)) != files_of(release):
+    if files_of(public.get(path)) != wanted:
         raise Refused('%s: the files uploaded are not the release\'s; it stays a draft' % tag)
-    public.write('PATCH', path, {'draft': False, 'prerelease': release['prerelease'],
-                                 'make_latest': 'false' if release['prerelease'] else 'true'})
+    public.write('PATCH', path, dict(about, draft=False, make_latest='false' if release['prerelease'] else 'true'))
     if tag.startswith(nightly.DRAFT_PREFIX):
         def api(where):
             return public.get(where)
