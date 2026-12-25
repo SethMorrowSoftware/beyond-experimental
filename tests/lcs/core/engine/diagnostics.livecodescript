@@ -44,34 +44,30 @@ end _Engine
 
 -- Runs pEngine, this engine if there is none, with -ui and pArguments, after
 -- pBefore (what sets something for it in a shell). Returns an array: its exit
--- "status", what it wrote to stdout ("output"), and what it wrote to stderr
--- ("said") without its path in front of a line, which is "<engine>" instead
+-- "status", what it wrote to stdout ("output"), and what it wrote to stderr:
+-- the "bytes", and what was "said" with them, without the engine's path in
+-- front of a line, which is "<engine>" instead
 private function _Run pArguments, pBefore, pEngine
    local tFile, tRan
    if pEngine is empty then put _Engine() into pEngine
+   -- The engine writes in the encoding of the terminal. (A console of Windows
+   -- has a code page for that, an old one if nobody says which)
+   if the platform is "Win32" and pBefore is empty then put "chcp 65001 >nul &" into pBefore
    put the tempName into tFile
    put shell(pBefore && quote & pEngine & quote && "-ui" && pArguments && \
          "2>" & quote & tFile & quote) into tRan["output"]
    put the result into tRan["status"]
    if tRan["status"] is empty then put 0 into tRan["status"]
-   put _FromTerminal(url ("binfile:" & tFile)) into tRan["said"]
+   put url ("binfile:" & tFile) into tRan["bytes"]
    delete file tFile
+   put textDecode(tRan["bytes"], "UTF-8") into tRan["said"]
    TestDiagnostic pArguments & ": status" && tRan["status"] & ", output:" && \
          tRan["output"] & ", said:" && tRan["said"]
    replace pEngine & ": " with "<engine>: " in tRan["said"]
+   replace numToChar(13) with empty in tRan["said"]
    replace numToChar(13) with empty in tRan["output"]
    return tRan
 end _Run
-
--- What the engine wrote, which is in the terminal's encoding. (An engine for
--- Windows with no console of its own has that of the system)
-private function _FromTerminal pBytes
-   if the platform is "Win32" then
-      replace numToByte(13) & numToByte(10) with numToByte(10) in pBytes
-      return textDecode(pBytes, "native")
-   end if
-   return textDecode(pBytes, "UTF-8")
-end _FromTerminal
 
 -- Runs a stack named pName with the script pScript, in which ' is a quote
 private function _RunScript pName, pScript, pBefore
@@ -360,6 +356,13 @@ on TestOtherLetters
       TestAssertIs "a stack's name", tRan["said"], \
             "<engine>: Script execution error at line 4, column 1 in stack " & \
             quote & tName & quote & return
+      if the platform is "Win32" then
+         -- What a console has in America; this letter has the same place in
+         -- Western Europe's
+         put _RunScript("Main", tScript, "chcp 437 >nul &") into tRan
+         TestAssert "a stack's name in a console with an old code page", \
+               tRan["bytes"] contains quote & "Gr" & numToByte(148) & "n" & quote
+      end if
       exit TestOtherLetters
    end if
 
