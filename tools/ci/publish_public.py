@@ -17,11 +17,13 @@
 
 """Copy finished work from the development repository to the public one.
 
-OXT-Beyond Experimental is developed in SOURCE, whose organization may run
-many macOS jobs at once, and lives for everyone else in PUBLIC: the address
-that installed copies ask for updates and components, that the website and
-the forum link to, and where issues are opened. Nobody should see a
-difference, so each run (.github/workflows/publish-public.yml)
+OXT-Beyond and OXT-Beyond Experimental are each developed in a repository
+of the organization oxt-beyond (SOURCE), which may run many macOS jobs at
+once, and live for everyone else in another (PUBLIC; nightly.READ_IN names
+the pairs): the address that installed copies ask for updates and
+components, that the website and the forum link to, and where issues are
+opened. Nobody should see a difference, so each run
+(.github/workflows/publish-public.yml)
 
   1. switches off every workflow of PUBLIC but those in KEEP, so that a
      commit or tag that arrives there builds nothing a second time, and
@@ -39,7 +41,15 @@ difference, so each run (.github/workflows/publish-public.yml)
      website built with it, as release.yml does where there is a site;
   4. deletes the nightlies PUBLIC no longer needs, as nightly.py does.
 
-  python3 tools/ci/publish_public.py [--dry-run]
+  python3 tools/ci/publish_public.py [--source OWNER/NAME] [--dry-run]
+  python3 tools/ci/publish_public.py --public-of OWNER/NAME
+  python3 tools/ci/publish_public.py --source-of OWNER/NAME
+
+The source is GITHUB_REPOSITORY unless it is given. The other two forms
+only print the other repository of a pair, or the name they were given when
+it has none (a fork): the public one, for what a build says about where its
+source is, and the development one, where the public one's website finds the
+runs whose builds it is asked to show.
 
 GH_TOKEN reads SOURCE. PUBLISH_TOKEN writes PUBLIC: a fine-grained token
 for that repository alone with Contents, Workflows and Actions set to read
@@ -62,8 +72,6 @@ sys.path.insert(0, HERE)
 
 import nightly  # noqa: E402
 
-SOURCE = 'oxt-beyond/beyond-experimental-dev'
-PUBLIC = 'SethMorrowSoftware/beyond-experimental'
 BRANCH = 'main'
 CHECKS = 'ci-checks.yml'
 # The workflows that go on running in PUBLIC: its web pages, which GitHub
@@ -82,6 +90,16 @@ class Refused(Exception):
 
 def log(text=''):
     print(text, flush=True)
+
+
+def public_of(repo):
+    """Where a development repository is read; repo itself for any other."""
+    return dict((s.lower(), p) for s, p in nightly.READ_IN.items()).get(repo.lower(), repo)
+
+
+def source_of(repo):
+    """Where a public repository is built; repo itself for any other."""
+    return dict((p.lower(), s) for s, p in nightly.READ_IN.items()).get(repo.lower(), repo)
 
 
 class GitHub:
@@ -255,7 +273,7 @@ def publish_release(source, public, git, args, release, theirs, tags, main):
     if files_of(public.get(path)) != files_of(release):
         raise Refused('%s: the files uploaded are not the release\'s; it stays a draft' % tag)
     public.write('PATCH', path, {'draft': False, 'prerelease': release['prerelease'],
-                                 'make_latest': 'false' if release['prerelease'] else 'legacy'})
+                                 'make_latest': 'false' if release['prerelease'] else 'true'})
     if tag.startswith(nightly.DRAFT_PREFIX):
         def api(where):
             return public.get(where)
@@ -300,10 +318,20 @@ def publish(source, public, git, args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--source', default=SOURCE)
-    ap.add_argument('--public', default=PUBLIC)
+    ap.add_argument('--source', metavar='OWNER/NAME', default=os.environ.get('GITHUB_REPOSITORY'))
+    ap.add_argument('--public-of', metavar='OWNER/NAME')
+    ap.add_argument('--source-of', metavar='OWNER/NAME')
     ap.add_argument('--dry-run', action='store_true')
     args = ap.parse_args(argv)
+    if args.public_of:
+        print(public_of(args.public_of))
+        return 0
+    if args.source_of:
+        print(source_of(args.source_of))
+        return 0
+    args.public = nightly.READ_IN.get(args.source)
+    if not args.public:
+        ap.error('%s is not a development repository; those are %s' % (args.source, ', '.join(sorted(nightly.READ_IN))))
     token = os.environ.get('PUBLISH_TOKEN')
     if not token and not args.dry_run:
         log('::warning::no PUBLISH_TOKEN: this is a dry run')

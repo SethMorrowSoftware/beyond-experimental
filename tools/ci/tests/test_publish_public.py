@@ -21,7 +21,10 @@ repository, on throwaway git repositories and a GitHub of its own.
 """
 
 import argparse
+import contextlib
+import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -37,6 +40,13 @@ import nightly  # noqa: E402
 import publish_public as pp  # noqa: E402
 
 SRC, PUB = 'dev/x', 'pub/x'
+
+
+def public_here():
+    """This tree's public repository: the one its IDE asks for updates."""
+    with open(os.path.join(REPO, 'ide', 'Toolset', 'libraries', 'oxtbeyondupdater.livecodescript'),
+              encoding='utf-8') as f:
+        return re.search(r'constant kReleasesPageUrl = "https://github\.com/([^/"]+/[^/"]+)/releases"', f.read()).group(1)
 
 
 def sh(cwd, *args):
@@ -186,7 +196,7 @@ class Publishing(unittest.TestCase):
         self.run_it()
         r, = self.pub.releases
         self.assertEqual((r['tag_name'], r['body'], r['draft'], r['prerelease'], r['make_latest']),
-                         ('v1.0.0', 'the notes', False, False, 'legacy'))
+                         ('v1.0.0', 'the notes', False, False, 'true'))
         self.assertEqual(pp.files_of(r), {'a.zip': (3, 'd')})
         self.assertEqual(sh(self.public, 'rev-parse', 'v1.0.0'), sh(self.work, 'rev-parse', 'v1.0.0'))
 
@@ -310,6 +320,62 @@ class Publishing(unittest.TestCase):
                          (self.first, [], 'active', []))
 
 
+class TheCommand(unittest.TestCase):
+
+    def run_it(self, *args, env=None):
+        out, err, found = io.StringIO(), io.StringIO(), []
+        saved = (pp.publish, dict(os.environ))
+        pp.publish = lambda source, public, git, a: found.append((a.source, a.public, a.dry_run, git.url))
+        os.environ.pop('PUBLISH_TOKEN', None)
+        os.environ.pop('GITHUB_REPOSITORY', None)
+        os.environ.update(env or {})
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                try:
+                    status = pp.main(list(args))
+                except SystemExit as e:
+                    status = e.code
+        finally:
+            pp.publish = saved[0]
+            os.environ.clear()
+            os.environ.update(saved[1])
+        return status, found, out.getvalue() + err.getvalue()
+
+    def test_a_development_repository_is_copied_to_its_own_public_one(self):
+        for source, public in nightly.READ_IN.items():
+            status, found, _ = self.run_it(env={'GITHUB_REPOSITORY': source, 'PUBLISH_TOKEN': 't'})
+            self.assertEqual((status, found),
+                             (0, [(source, public, False, 'https://github.com/%s.git' % public)]))
+
+    def test_no_other_repository_is_copied_anywhere(self):
+        for source in list(nightly.READ_IN.values()) + ['someone/OpenXTalk-Beyond', '']:
+            status, found, said = self.run_it('--source', source, env={'PUBLISH_TOKEN': 't'})
+            self.assertEqual((status, found), (2, []), source)
+            self.assertIn('is not a development repository', said)
+        self.assertEqual(self.run_it(env={'PUBLISH_TOKEN': 't'})[:2], (2, []))
+
+    def test_without_the_token_it_only_says_what_it_would_do(self):
+        source = sorted(nightly.READ_IN)[0]
+        status, found, said = self.run_it('--source', source)
+        self.assertEqual((status, found[0][2]), (0, True))
+        self.assertIn('this is a dry run', said)
+
+    def test_public_of_names_where_a_repository_is_read(self):
+        for name, public in list(nightly.READ_IN.items()) + [('someone/fork', 'someone/fork')]:
+            self.assertEqual(self.run_it('--public-of', name), (0, [], public + '\n'))
+
+    def test_source_of_names_where_a_repository_is_built(self):
+        self.assertEqual(self.run_it('--source-of', 'someone/Fork'), (0, [], 'someone/Fork\n'))
+        for source, public in nightly.READ_IN.items():
+            self.assertEqual(self.run_it('--source-of', public), (0, [], source + '\n'))
+            # and the development repository itself is its own
+            self.assertEqual(self.run_it('--source-of', source), (0, [], source + '\n'))
+            # (GitHub takes a name in any case, and people type it so)
+            self.assertEqual((pp.source_of(public.lower()), pp.public_of(source.upper())), (source, public))
+        # one public repository for each, or the answer would be a guess
+        self.assertEqual(len(set(nightly.READ_IN.values())), len(nightly.READ_IN))
+
+
 class TheWorkflow(unittest.TestCase):
 
     def setUp(self):
@@ -317,9 +383,11 @@ class TheWorkflow(unittest.TestCase):
             self.text = f.read()
         self.data = yaml.safe_load(self.text)
 
-    def test_it_runs_in_the_development_repository_on_main_only(self):
+    def test_it_runs_in_the_development_repositories_on_main_only(self):
         cond = self.data['jobs']['publish']['if']
-        self.assertIn("github.repository == '%s'" % pp.SOURCE, cond)
+        self.assertIn("github.repository_owner == 'oxt-beyond'", cond)
+        self.assertEqual(set(r.split('/')[0] for r in nightly.READ_IN), {'oxt-beyond'})
+        self.assertNotIn('oxt-beyond', [r.split('/')[0] for r in nightly.READ_IN.values()])
         self.assertIn("github.ref == 'refs/heads/main'", cond)
         self.assertIn("github.event.workflow_run.event != 'pull_request'", cond)
 
@@ -337,17 +405,17 @@ class TheWorkflow(unittest.TestCase):
         for path in pp.KEEP + ('.github/workflows/' + pp.CHECKS,):
             self.assertTrue(os.path.isfile(os.path.join(REPO, path)), path)
 
-    def test_the_nightly_s_notes_name_the_same_repositories(self):
-        self.assertEqual(pp.nightly.READ_IN, {pp.SOURCE: pp.PUBLIC})
+    def test_this_tree_s_public_repository_has_a_development_one(self):
+        self.assertIn(public_here(), nightly.READ_IN.values())
 
-    def test_a_release_made_here_leaves_the_site_and_the_source_to_the_public_repository(self):
+    def test_a_release_made_there_leaves_the_site_and_the_source_to_the_public_repository(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'release.yml'), encoding='utf-8') as f:
             jobs = yaml.safe_load(f)['jobs']
-        self.assertIn("github.repository != '%s'" % pp.SOURCE, jobs['pages']['if'])
+        self.assertIn("github.repository_owner != 'oxt-beyond'", jobs['pages']['if'])
         step, = [s for s in jobs['publish']['steps'] if s.get('name') == 'Build the web bundle']
-        self.assertEqual(step['env']['SOURCE_REPOSITORY'],
-                         "${{ github.repository == '%s' && '%s' || github.repository }}" % (pp.SOURCE, pp.PUBLIC))
-        self.assertIn('--source-url "https://github.com/$SOURCE_REPOSITORY/tree/$GITHUB_SHA"', step['run'])
+        self.assertIn('source_repository=$(python3 tools/ci/publish_public.py --public-of "$GITHUB_REPOSITORY")',
+                      step['run'])
+        self.assertIn('--source-url "https://github.com/$source_repository/tree/$GITHUB_SHA"', step['run'])
         # the input the publisher starts the site with
         with open(os.path.join(REPO, pp.SITE), encoding='utf-8') as f:
             pages = yaml.safe_load(f)
@@ -371,7 +439,7 @@ class TheWorkflow(unittest.TestCase):
                     if ('gh release list --repo "$REPO"' in script or 'gh release download' in script
                             and '--repo "$REPO"' in script or 'fetch_newest_release.py' in script):
                         found += 1
-                        self.assertEqual(step['env']['REPO'], pp.PUBLIC, '%s: %s' % (name, step['name']))
+                        self.assertEqual(step['env']['REPO'], public_here(), '%s: %s' % (name, step['name']))
         self.assertGreater(found, 15)
 
 
