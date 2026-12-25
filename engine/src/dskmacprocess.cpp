@@ -40,8 +40,8 @@
 #include "uidc.h"
 
 #include "dskmacprocess.h"
+#include "dskunxprocess.h"
 
-#include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -93,47 +93,44 @@ static bool same_var(const char *p_left, const char *p_right)
 //    in the list to be taken - however, the most recently set value by this process
 //    will be first in the list (it seems). Therefore we just remove any duplicates
 //    before passing on to execle.
+//
+// The list is for free(). nullptr stands for environ as it is.
 static char **fix_environ(void)
 {
-    char **t_new_environ;
-    if (MCmajorosversion > MCOSVersionMake(10,9,0))
+    if (MCmajorosversion <= MCOSVersionMake(10,9,0))
+        return nullptr;
+
+    // Build a new environ, making sure that each var only takes the
+    // first definition in the list.
+    int t_length = 0;
+    while (environ[t_length] != NULL)
+        t_length++;
+    char **t_new_environ = (char **)malloc((t_length + 1) * sizeof(char *));
+    if (t_new_environ == NULL)
+        return nullptr;
+
+    int t_new_length = 0;
+    for(int i = 0; i < t_length; i++)
     {
-        // Build a new environ, making sure that each var only takes the
-        // first definition in the list. We don't have to care about memory
-        // in particular, as this process is being wholesale replaced by an
-        // exec.
-        int t_new_length;
-        t_new_environ = NULL;
-        t_new_length = 0;
-        for(int i = 0; environ[i] != NULL; i++)
+        bool t_found;
+        t_found = false;
+        for(int j = 0; j < t_new_length; j++)
         {
-            bool t_found;
-            t_found = false;
-            for(int j = 0; j < t_new_length; j++)
+            if (same_var(t_new_environ[j], environ[i]))
             {
-                if (same_var(t_new_environ[j], environ[i]))
-                {
-                    t_found = true;
-                    break;
-                }
-            }
-            
-            if (!t_found)
-            {
-                t_new_environ = (char **)realloc(t_new_environ, (t_new_length + 2) * sizeof(char *));
-                if (t_new_environ == NULL)
-                    _exit(-1);
-                t_new_environ[t_new_length++] = environ[i];
+                t_found = true;
+                break;
             }
         }
         
-        // Terminate the new environment list.
-        t_new_environ[t_new_length] = NULL;
-        
-        return t_new_environ;
+        if (!t_found)
+            t_new_environ[t_new_length++] = environ[i];
     }
     
-    return environ;
+    // Terminate the new environment list.
+    t_new_environ[t_new_length] = NULL;
+    
+    return t_new_environ;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -142,7 +139,7 @@ static char **fix_environ(void)
 //   MCS_startprocess is called by MCLaunch with a docname
 //   MCS_startprocess is called by MCOpen without a docname
 // Thus, we will fork two methods - and dispatch from MCS_startprocess
-static void MCS_startprocess_unix(MCNameRef name, MCStringRef doc, Open_mode mode, Boolean elevated);
+static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevated);
 static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mode mode);
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -153,27 +150,22 @@ Boolean MCS_mac_nodelay(int4 p_fd)
     >= 0;
 }
 
-static IO_stat MCS_mac_shellread(int fd, char *&buffer, uint4 &buffersize, uint4 &size)
+// Reads what a shell command still has to write
+static IO_stat MCS_mac_shellread(int fd, MCUnixOutput& x_output)
 {
 	MCshellfd = fd;
-	size = 0;
 	while (True)
 	{
-		int readsize = 0;
-		ioctl(fd, FIONREAD, (char *)&readsize);
-		readsize += READ_PIPE_SIZE;
-		if (size + readsize > buffersize)
+		MCUnixOutput::Result t_read = x_output.Read(fd);
+		if (t_read == MCUnixOutput::kEnd)
+			break;
+		if (t_read == MCUnixOutput::kTooMuch)
 		{
-			MCU_realloc((char **)&buffer, buffersize,
-                        buffersize + readsize + 1, sizeof(char));
-			buffersize += readsize;
+			MCshellfd = -1;
+			return IO_ERROR;
 		}
-		errno = 0;
-		int4 amount = read(fd, &buffer[size], readsize);
-		if (amount <= 0)
+		if (t_read == MCUnixOutput::kNothingYet)
 		{
-			if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)
-				break;
 			if (!MCS_poll(SHELL_INTERVAL, 0))
 				if (!MCnoui && MCscreen->wait(SHELL_INTERVAL, False, True))
 				{
@@ -181,8 +173,6 @@ static IO_stat MCS_mac_shellread(int fd, char *&buffer, uint4 &buffersize, uint4
 					return IO_ERROR;
 				}
 		}
-		else
-			size += amount;
 	}
 	MCshellfd = -1;
 	return IO_NORMAL;
@@ -210,103 +200,85 @@ void MCMacProcesses::CheckProcesses(void)
 bool MCMacProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retcode)
 {
     IO_cleanprocesses();
-    int tochild[2];
-    int toparent[2];
-    int4 index = MCnprocesses;
 
-    if (pipe(tochild) == 0)
-    {
-        if (pipe(toparent) == 0)
-        {
-            MCU_realloc((char **)&MCprocesses, MCnprocesses,
-                        MCnprocesses + 1, sizeof(Streamnode));
-            MCprocesses[MCnprocesses].name = (MCNameRef)MCValueRetain(MCM_shell);
-            MCprocesses[MCnprocesses].read_to_end = false;
-            MCprocesses[MCnprocesses].mode = OM_NEITHER;
-            MCprocesses[MCnprocesses].ohandle = NULL;
-            MCprocesses[MCnprocesses].ihandle = NULL;
-            if ((MCprocesses[MCnprocesses++].pid = fork()) == 0)
-            {
-                // [[ Bug 13622 ]] Make sure environ is appropriate (on Yosemite it can
-                //    be borked).
-                environ = fix_environ();
-                
-                close(tochild[1]);
-                close(0);
-                dup(tochild[0]);
-                close(tochild[0]);
-                close(toparent[0]);
-                close(1);
-                dup(toparent[1]);
-                close(2);
-                dup(toparent[1]);
-                close(toparent[1]);
-                MCAutoStringRefAsUTF8String t_shellcmd;
-                /* UNCHECKED */ t_shellcmd . Lock(MCshellcmd);
-                
-                // Use execl and pass our new environ through to it.
-                execl(*t_shellcmd, *t_shellcmd, "-s", NULL);
-                _exit(-1);
-            }
-            CheckProcesses();
-            close(tochild[0]);
-            
-            MCAutoStringRefAsUTF8String t_utf_path;
-            /* UNCHECKED */ t_utf_path . Lock(p_command);
-            write(tochild[1], *t_utf_path, t_utf_path . Size());
-
-            write(tochild[1], "\n", 1);
-            close(tochild[1]);
-            close(toparent[1]);
-            MCS_mac_nodelay(toparent[0]);
-            if (MCprocesses[index].pid == -1)
-            {
-                if (MCprocesses[index].pid > 0)
-                    Kill(MCprocesses[index].pid, SIGKILL);
-                MCprocesses[index].pid = 0;
-                MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, p_command);
-                return false;
-
-            }
-        }
-        else
-        {
-            close(tochild[0]);
-            close(tochild[1]);
-            MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, p_command);
-            return false;
-        }
-    }
-    else
+    MCUnixPipe t_to_shell, t_from_shell;
+    if (!t_to_shell.Open() || !t_from_shell.Open())
     {
         MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, p_command);
         return false;
     }
-    char *buffer;
-    uint4 buffersize;
-    buffer = (char *)malloc(4096);
-    buffersize = 4096;
-    uint4 size = 0;
-    if (MCS_mac_shellread(toparent[0], buffer, buffersize, size) != IO_NORMAL)
-    {
-        MCeerror->add(EE_SHELL_ABORT, 0, 0);
-        close(toparent[0]);
-        if (MCprocesses[index].pid != 0)
-            Kill(MCprocesses[index].pid, SIGKILL);
-        
-        // SN-2015-07-15: [[ Bug 15592 ]] Do not copy the buffer as we want
-        //  to take ownership of it - and ensure to free it in any case.
-        if (!MCDataCreateWithBytesAndRelease((char_t*)buffer, size, r_data))
-            free(buffer);
 
+    int4 index = MCnprocesses;
+    MCU_realloc((char **)&MCprocesses, MCnprocesses,
+                MCnprocesses + 1, sizeof(Streamnode));
+    MCprocesses[MCnprocesses].name = (MCNameRef)MCValueRetain(MCM_shell);
+    MCprocesses[MCnprocesses].read_to_end = false;
+    MCprocesses[MCnprocesses].mode = OM_NEITHER;
+    MCprocesses[MCnprocesses].ohandle = NULL;
+    MCprocesses[MCnprocesses].ihandle = NULL;
+    MCprocesses[MCnprocesses].pid = 0;
+    MCprocesses[MCnprocesses].retcode = 0;
+    MCprocesses[MCnprocesses].sn.highLongOfPSN = 0;
+    MCprocesses[MCnprocesses].sn.lowLongOfPSN = 0;
+    MCnprocesses++;
+
+    MCAutoStringRefAsUTF8String t_shellcmd;
+    /* UNCHECKED */ t_shellcmd . Lock(MCshellcmd);
+
+    // [[ Bug 13622 ]] Make sure environ is appropriate (on Yosemite it can
+    //    be borked).
+    char **t_environment = fix_environ();
+
+    const char *t_arguments[] = { *t_shellcmd, "-s", NULL };
+    MCUnixProgram t_shell;
+    t_shell.path = *t_shellcmd;
+    t_shell.arguments = (char *const *)t_arguments;
+    t_shell.environment = t_environment;
+    t_shell.input = t_to_shell.GetReadEnd();
+    t_shell.output = t_from_shell.GetWriteEnd();
+
+    pid_t t_shell_pid = MCUnixStartProgram(t_shell);
+    free(t_environment);
+    if (t_shell_pid == -1)
+    {
+        MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, p_command);
         return false;
     }
+    MCprocesses[index].pid = t_shell_pid;
+
+    CheckProcesses();
+    t_to_shell.CloseReadEnd();
+    t_from_shell.CloseWriteEnd();
+
+    MCAutoStringRefAsUTF8String t_utf_path;
+    /* UNCHECKED */ t_utf_path . Lock(p_command);
+
+    // The shell reads the command as it comes to each line of it, and what
+    // it runs may write meanwhile
+    MCUnixOutput t_output;
+    bool t_success = MCUnixWriteAll(t_to_shell.GetWriteEnd(), *t_utf_path, t_utf_path . Size(), t_from_shell.GetReadEnd(), t_output) &&
+                     MCUnixWriteAll(t_to_shell.GetWriteEnd(), "\n", 1, t_from_shell.GetReadEnd(), t_output);
+    t_to_shell.CloseWriteEnd();
+
+    if (t_success)
+        t_success = MCS_mac_shellread(t_from_shell.GetReadEnd(), t_output) == IO_NORMAL;
+    t_from_shell.CloseReadEnd();
+
+    if (!t_success)
+    {
+        MCeerror->add(EE_SHELL_ABORT, 0, 0);
+        if (MCprocesses[index].pid != 0)
+            Kill(MCprocesses[index].pid, SIGKILL);
+        return false;
+    }
+
     // SN-2015-07-15: [[ Bug 15592 ]] Do not copy the buffer as we want
     //  to take ownership of it - and ensure to free it in any case.
-    if (!MCDataCreateWithBytesAndRelease((char_t*)buffer, size, r_data))
-        free(buffer);
+    size_t t_length = 0;
+    byte_t *t_bytes = (byte_t *)t_output.Take(t_length);
+    if (t_bytes == NULL || !MCDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
+        free(t_bytes);
 
-    close(toparent[0]);
     CheckProcesses();
     if (MCprocesses[index].pid != 0)
     {
@@ -342,7 +314,7 @@ bool MCMacProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t
     if (MCStringEndsWithCString(MCNameGetString(p_name), (const char_t *)".app", kMCStringOptionCompareCaseless) || (p_doc != nil))
         MCS_startprocess_launch(p_name, p_doc, (Open_mode)p_mode);
     else
-        MCS_startprocess_unix(p_name, kMCEmptyString, (Open_mode)p_mode, p_elevated);
+        MCS_startprocess_unix(p_name, (Open_mode)p_mode, p_elevated);
     
     return true;
 }
@@ -415,52 +387,6 @@ void MCMacProcesses::KillAll(void)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-
-static bool startprocess_create_argv(char *name, char *doc, uint32_t & r_argc, char**& r_argv)
-{
-	uint32_t argc;
-	char **argv;
-	argc = 0;
-	argv = nil;
-	if (doc == NULL || *doc == '\0')
-	{
-		char *sptr = name;
-		while (*sptr)
-		{
-			while (isspace(*sptr))
-				sptr++;
-			MCU_realloc((char **)&argv, argc, argc + 2, sizeof(char *));
-			if (*sptr == '"')
-			{
-				argv[argc++] = ++sptr;
-				while (*sptr && *sptr != '"')
-					sptr++;
-			}
-			else
-			{
-				argv[argc++] = sptr;
-				while (*sptr && !isspace(*sptr))
-					sptr++;
-			}
-			if (*sptr)
-				*sptr++ = '\0';
-		}
-	}
-	else
-	{
-		argv = new (nothrow) char *[3];
-		argv[0] = name;
-		argv[1] = doc;
-		argc = 2;
-	}
-	
-	argv[argc] = NULL;
-	
-	r_argc = argc;
-	r_argv = argv;
-	
-	return true;
-}
 
 static bool startprocess_write_uint32_to_fd(int fd, uint32_t value)
 {
@@ -690,7 +616,7 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	}
 }
 
-static void MCS_startprocess_unix(MCNameRef name, MCStringRef doc, Open_mode mode, Boolean elevated)
+static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevated)
 {
 	Boolean noerror = True;
 	Boolean reading = mode == OM_READ || mode == OM_UPDATE;
@@ -707,120 +633,56 @@ static void MCS_startprocess_unix(MCNameRef name, MCStringRef doc, Open_mode mod
 	MCprocesses[MCnprocesses].sn.highLongOfPSN = 0;
 	MCprocesses[MCnprocesses].sn.lowLongOfPSN = 0;
 	
-    char *t_doc;
-    /* UNCHECKED */ MCStringConvertToCString(doc, t_doc);
+	MCAutoStringRefAsUTF8String t_name;
+	/* UNCHECKED */ t_name . Lock(MCNameGetString(name));
+
+	char **t_arguments = NULL;
+	uint32_t t_argument_count = 0;
+	noerror = MCUnixSplitCommandLine((char *)*t_name, t_arguments, t_argument_count);
+
 	if (!elevated)
 	{
-		int tochild[2]; // pipe to child
-		int toparent[2]; // pipe to parent
-		
-		// If we are reading, create the pipe to parent.
-		// Parent reads, child writes.
-		if (reading)
-			if (pipe(toparent) != 0)
-				noerror = False;
-		
-		// If we are writing, create the pipe to child.
-		// Parent writes, child reads.
-		if (noerror && writing)
-			if (pipe(tochild) != 0)
-			{
-				noerror = False;
-				if (reading)
-				{
-					// error, get rid of these fds
-					close(toparent[0]);
-					close(toparent[1]);
-				}
-			}
+		// What we write is what the program reads, and the other way round
+		MCUnixPipe t_to_program, t_from_program;
+		if ((reading && !t_from_program.Open()) || (writing && !t_to_program.Open()))
+			noerror = False;
         
 		if (noerror)
 		{
-			// Fork
-			if ((MCprocesses[MCnprocesses++].pid = fork()) == 0)
-			{
-                // [[ Bug 13622 ]] Make sure environ is appropriate (on Yosemite it can
-                //    be borked).
-                environ = fix_environ();
+			// [[ Bug 13622 ]] Make sure environ is appropriate (on Yosemite it can
+			//    be borked).
+			char **t_environment = fix_environ();
 
-                char *t_utf8_string = nil;
-                /* UNCHECKED */ MCStringConvertToUTF8String(MCNameGetString(name),
-                                                            t_utf8_string);
-
-				// The pid is 0, so here we are in the child process.
-				// Construct the argument string to pass to the process..
-				char **argv = NULL;
-				uint32_t argc = 0;
-				startprocess_create_argv(t_utf8_string, t_doc, argc, argv);
-				
-				// The parent is reading, so we (we are child) are writing.
-				if (reading)
-				{
-					// Don't need to read
-					close(toparent[0]);
-					
-					// Close the current stdout, and duplicate the out descriptor of toparent to stdout.
-					close(1);
-					dup(toparent[1]);
-					
-					// Redirect stderr of this child to toparent-out.
-					close(2);
-					dup(toparent[1]);
-					
-					// We no longer need this pipe, so close the output descriptor.
-					close(toparent[1]);
-				}
-				else
-				{
-					// Not reading, so close stdout and stderr.
-					close(1);
-					close(2);
-				}
-				if (writing)
-				{
-					// Parent is writing, so child needs to read. Close tochild[1], we dont need it.
-					close(tochild[1]);
-					
-					// Attach stdin to tochild[0].
-					close(0);
-					dup(tochild[0]);
-					
-					// Close, as we no longer need it.
-					close(tochild[0]);
-				}
-				else // not writing, so close stdin
-					close(0);
-                
-				// Execute a new process in a new process image.
-				execvp(argv[0], argv);
-				
-				// If we get here, an error occurred
-				_exit(-1);
-			}
-			
-			// If we get here, we are in the parent process, as the child has exited.
+			MCUnixProgram t_program;
+			t_program.path = t_arguments[0];
+			t_program.search_path = true;
+			t_program.arguments = t_arguments;
+			t_program.environment = t_environment;
+			t_program.input = t_to_program.GetReadEnd();
+			t_program.output = t_from_program.GetWriteEnd();
+			MCprocesses[index].pid = MCUnixStartProgram(t_program);
+			MCnprocesses++;
+			free(t_environment);
 			
 			MCS_checkprocesses();
 			
 			if (reading)
 			{
-				close(toparent[1]);
-				MCS_mac_nodelay(toparent[0]);
+				MCS_mac_nodelay(t_from_program.GetReadEnd());
 				// Store the in handle for the "process".
-				MCprocesses[index].ihandle = MCsystem -> OpenFd(toparent[0], kMCOpenFileModeRead);
+				MCprocesses[index].ihandle = MCsystem -> OpenFd(t_from_program.TakeReadEnd(), kMCOpenFileModeRead);
 			}
 			if (writing)
 			{
-				close(tochild[0]);
 				// Store the out handle for the "process".
-				MCprocesses[index].ohandle = MCsystem -> OpenFd(tochild[1], kMCOpenFileModeWrite);
+				MCprocesses[index].ohandle = MCsystem -> OpenFd(t_to_program.TakeWriteEnd(), kMCOpenFileModeWrite);
 			}
 		}
 	}
 	else
 	{
 		OSStatus t_status;
-		t_status = noErr;
+		t_status = noerror ? noErr : errAuthorizationToolExecuteFailure;
 		
 		AuthorizationRef t_auth;
 		t_auth = nil;
@@ -868,25 +730,11 @@ static void MCS_startprocess_unix(MCNameRef name, MCStringRef doc, Open_mode mod
 		t_pid = 0;
 		if (t_status == noErr)
 		{
-			// Split the arguments
-			uint32_t t_argc;
-			char **t_argv;
-			MCAutoStringRefAsUTF8String t_document;
-            MCAutoStringRefAsUTF8String t_name_dup;
-            
-            if(t_document.Lock(doc) && t_name_dup.Lock(MCNameGetString(name)))
-            {
-                startprocess_create_argv((char*)*t_name_dup,(char*)*t_document, t_argc, t_argv);
-                startprocess_write_uint32_to_fd(fileno(t_stream), t_argc);
-                for(uint32_t i = 0; i < t_argc; i++)
-                    startprocess_write_cstring_to_fd(fileno(t_stream), t_argv[i]);
-                if (!startprocess_read_uint32_t_from_fd(fileno(t_stream), t_pid))
-                    t_status = errAuthorizationToolExecuteFailure;
-                
-                delete[] t_argv;
-            }
-            else
-                t_status = errAuthorizationToolExecuteFailure;
+			startprocess_write_uint32_to_fd(fileno(t_stream), t_argument_count);
+			for(uint32_t i = 0; i < t_argument_count; i++)
+				startprocess_write_cstring_to_fd(fileno(t_stream), t_arguments[i]);
+			if (!startprocess_read_uint32_t_from_fd(fileno(t_stream), t_pid))
+				t_status = errAuthorizationToolExecuteFailure;
 		}
 		
 		if (t_status == noErr)
@@ -897,12 +745,12 @@ static void MCS_startprocess_unix(MCNameRef name, MCStringRef doc, Open_mode mod
 			if (reading)
 			{
 				int t_fd;
-				t_fd = dup(fileno(t_stream));
+				t_fd = fcntl(fileno(t_stream), F_DUPFD_CLOEXEC, 3);
 				MCS_mac_nodelay(t_fd);
 				MCprocesses[index].ihandle = MCsystem -> OpenFd(t_fd, kMCOpenFileModeRead);
 			}
 			if (writing)
-				MCprocesses[index].ohandle = MCsystem -> OpenFd(dup(fileno(t_stream)), kMCOpenFileModeWrite);
+				MCprocesses[index].ohandle = MCsystem -> OpenFd(fcntl(fileno(t_stream), F_DUPFD_CLOEXEC, 3), kMCOpenFileModeWrite);
 			
 			noerror = True;
 		}
@@ -925,7 +773,5 @@ static void MCS_startprocess_unix(MCNameRef name, MCStringRef doc, Open_mode mod
 	else
 		MCresult->clear(False);
 
-    
-    delete t_doc;
-
+	delete[] t_arguments;
 }

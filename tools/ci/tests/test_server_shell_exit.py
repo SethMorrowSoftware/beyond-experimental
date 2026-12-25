@@ -145,6 +145,18 @@ class TheServerEngine(unittest.TestCase):
         self.assertEqual(out.split('END')[0], '[early\n]\n')
         self.assertLess(elapsed, 5)
 
+    def test_a_long_command_can_write_before_it_is_all_read(self):
+        # Both are more than a pipe holds: the server waited for the shell to
+        # read the rest of its command, and the shell for room for its output
+        out, _ = self.run_script(
+            'put "echo 0123456789abcdef0123456789abcdef0123456789abcdef0123456" & return into tCommand\n'
+            'repeat 12 times\n'
+            '  put tCommand after tCommand\n'
+            'end repeat\n'
+            'put shell(tCommand & "exit 3") into tOut\n'
+            'put the result && the number of lines of tOut && the length of tOut & return')
+        self.assertEqual(out.split('END')[0], '3 4096 %d\n' % (4096 * 56))
+
 
 if __name__ == '__main__':
     unittest.main()

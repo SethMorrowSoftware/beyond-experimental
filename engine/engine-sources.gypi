@@ -358,6 +358,8 @@
 			'src/dsklnxfiles.h',
 			'src/dsklnxprocess.cpp',
 			'src/dsklnxprocess.h',
+			'src/dskunxprocess.cpp',
+			'src/dskunxprocess.h',
 			'src/dskw32.cpp',
 			'src/dskw32files.cpp',
 			'src/dskw32files.h',
@@ -1046,6 +1048,7 @@
 			'test/test_pending_messages.cpp',
 			'test/test_windows_paths.cpp',
 			'test/test_mac_files.cpp',
+			'test/test_unix_process.cpp',
 		],
 	},
 	
@@ -1155,6 +1158,7 @@
 					'sources/':
 					[
 						['exclude', '(^|/)sysunx.*\\.cpp$'],
+						['exclude', '(^|/)dskunx.*\\.cpp$'],
 					],
 					
 					'sources!':

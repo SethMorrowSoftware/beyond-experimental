@@ -158,6 +158,27 @@ on TestShellLongCommand
    TestAssertIs "it runs to its end", shell(tCommand), "done"
 end TestShellLongCommand
 
+-- What it writes meanwhile is more than a pipe holds, too: a command that has to
+-- wait for room there reads no more of itself
+on TestShellLongCommandThatWrites
+   TestSkipIf "platform", "Win32"
+   TestSkipIfNot "shell"
+
+   local tLine, tCommand, tOutput, tGot, tResult
+   put "0123456789abcdef0123456789abcdef0123456789abcdef0123456" & LF into tLine
+   put "echo" && tLine into tCommand
+   put tLine into tOutput
+   repeat 12 times
+      put tCommand after tCommand
+      put tOutput after tOutput
+   end repeat
+   TestAssert "the output is long", the number of chars in tOutput > 200000
+   put shell(tCommand & "exit 3") into tGot
+   put the result into tResult
+   TestAssert "all of it is there", tGot is tOutput
+   TestAssertIs "with the exit code", tResult, "3"
+end TestShellLongCommandThatWrites
+
 on TestShellInWindows
    TestSkipIfNot "platform", "Win32"
 

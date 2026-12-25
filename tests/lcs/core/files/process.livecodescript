@@ -325,9 +325,8 @@ on TestCloseProcessEndsItsInput
    open process tOther for read
    wait 200 milliseconds with messages
    close process tProcess
-   TestAssertBroken "it ends too while a program opened after it still runs", \
-         _WaitForFile(tOut, 2), \
-         "the later program holds a copy of the first one's input open"
+   TestAssert "it ends too while a program opened after it still runs", \
+         _WaitForFile(tOut, kWaitSeconds)
    kill process tOther
    TestRemoveFolder tFolder
 end TestCloseProcessEndsItsInput
@@ -394,8 +393,7 @@ on TestKillProcessAtOnce
       kill process tProcess
       if the result is not empty then add 1 to tFailed
    end repeat
-   TestAssertBroken "ten killed at once all ended", tFailed is 0, \
-         "the engine's own signal handler can run in the child"
+   TestAssertIs "ten killed at once all ended", tFailed, 0
 end TestKillProcessAtOnce
 
 on TestKillByProcessID

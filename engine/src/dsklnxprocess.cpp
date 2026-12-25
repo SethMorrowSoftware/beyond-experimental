@@ -38,8 +38,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 
 #include "dsklnxprocess.h"
+#include "dskunxprocess.h"
 
-#include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <fcntl.h>
 
@@ -61,27 +61,22 @@ Boolean MCS_lnx_nodelay(int4 fd)
            >= 0;
 }
 
-static IO_stat MCS_lnx_shellread(int fd, char *&buffer, uint4 &buffersize, uint4 &size)
+// Reads what a shell command still has to write
+static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output)
 {
     MCshellfd = fd;
-    size = 0;
     while (True)
     {
-        int readsize = 0;
-        ioctl(fd, FIONREAD, (char *)&readsize);
-        readsize += READ_PIPE_SIZE;
-        if (size + readsize > buffersize)
+        MCUnixOutput::Result t_read = x_output.Read(fd);
+        if (t_read == MCUnixOutput::kEnd)
+            break;
+        if (t_read == MCUnixOutput::kTooMuch)
         {
-	        if (!MCMemoryResizeArray(buffersize + readsize + 1,
-	                                 buffer, buffersize))
-		        return IO_ERROR;
+            MCshellfd = -1;
+            return IO_ERROR;
         }
-        errno = 0;
-        int4 amount = read(fd, &buffer[size], readsize);
-        if (amount <= 0)
+        if (t_read == MCUnixOutput::kNothingYet)
         {
-            if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)
-                break;
             MCU_play();
 
             // SN-2014-12-17: [[ Bug 14220 ]] The server wasn't waiting pre-7.0
@@ -123,8 +118,6 @@ static IO_stat MCS_lnx_shellread(int fd, char *&buffer, uint4 &buffersize, uint4
             }
 #endif
         }
-        else
-            size += amount;
     }
     MCshellfd = -1;
     return IO_NORMAL;
@@ -132,109 +125,92 @@ static IO_stat MCS_lnx_shellread(int fd, char *&buffer, uint4 &buffersize, uint4
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static void add_system_error(const char *p_function)
+{
+    int t_error = errno;
+    MCeerror->add(EE_SYSTEM_FUNCTION, 0, 0, p_function);
+    MCeerror->add(EE_SYSTEM_CODE, 0, 0, t_error);
+    MCeerror->add(EE_SYSTEM_MESSAGE, 0, 0, strerror(t_error));
+}
+
 bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_retcode)
 {
     IO_cleanprocesses();
-    int tochild[2];
-    int toparent[2];
-    int4 index = MCnprocesses;
-    if (pipe(tochild) == 0)
+
+    MCUnixPipe t_to_shell, t_from_shell;
+    if (!t_to_shell.Open() || !t_from_shell.Open())
     {
-        if (pipe(toparent) == 0)
-        {
-            MCU_realloc((char **)&MCprocesses, MCnprocesses,
-                        MCnprocesses + 1, sizeof(Streamnode));
-            MCprocesses[MCnprocesses].pid = 0;
-            MCprocesses[MCnprocesses].name = (MCNameRef)MCValueRetain(MCM_shell);
-            MCprocesses[MCnprocesses].read_to_end = false;
-            MCprocesses[MCnprocesses].mode = OM_NEITHER;
-            MCprocesses[MCnprocesses].ohandle = NULL;
-            MCprocesses[MCnprocesses].ihandle = NULL;
-            MCprocesses[MCnprocesses].retcode = 0;
-            if ((MCprocesses[MCnprocesses++].pid = fork()) == 0)
-            {
-                close(tochild[1]);
-                close(0);
-                dup(tochild[0]);
-                close(tochild[0]);
-                close(toparent[0]);
-                close(1);
-                dup(toparent[1]);
-                close(2);
-                dup(toparent[1]);
-                close(toparent[1]);
-
-                MCAutoStringRefAsSysString t_shellcmd_sys;
-                /* UNCHECKED */ t_shellcmd_sys.Lock(MCshellcmd);
-
-                execl(*t_shellcmd_sys, *t_shellcmd_sys, "-s", NULL);
-                _exit(-1);
-            }
-            if (MCprocesses[index].pid == -1)
-            {
-				MCeerror->add(EE_SYSTEM_FUNCTION, 0, 0, "fork");
-				MCeerror->add(EE_SYSTEM_CODE, 0, 0, errno);
-				MCeerror->add(EE_SYSTEM_MESSAGE, 0, 0, strerror(errno));
-				close(tochild[0]);
-				close(tochild[1]);
-				close(toparent[0]);
-				close(toparent[1]);
-
-                MCprocesses[index].pid = 0;
-                // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
-                return false;
-            }
-            CheckProcesses();
-            close(tochild[0]);
-
-            MCAutoStringRefAsSysString t_filename_sys;
-            /* UNCHECKED */ t_filename_sys.Lock(p_filename);
-
-            write(tochild[1], *t_filename_sys, strlen(*t_filename_sys));
-            write(tochild[1], "\n", 1);
-            close(tochild[1]);
-            close(toparent[1]);
-            MCS_lnx_nodelay(toparent[0]);
-        }
-        else
-        {
-            MCeerror->add(EE_SYSTEM_FUNCTION, 0, 0, "pipe");
-            MCeerror->add(EE_SYSTEM_CODE, 0, 0, errno);
-            MCeerror->add(EE_SYSTEM_MESSAGE, 0, 0, strerror(errno));
-            close(tochild[0]);
-            close(tochild[1]);
-            // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
-            return false;
-        }
-    }
-    else
-    {
-        MCeerror->add(EE_SYSTEM_FUNCTION, 0, 0, "pipe");
-        MCeerror->add(EE_SYSTEM_CODE, 0, 0, errno);
-        MCeerror->add(EE_SYSTEM_MESSAGE, 0, 0, strerror(errno));
+        add_system_error("pipe");
         // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
         return false;
     }
-    char *buffer;
-    uint4 buffersize;
-    buffer = (char *)malloc(4096);
-    buffersize = 4096;
-    uint4 size = 0;
-    if (MCS_lnx_shellread(toparent[0], buffer, buffersize, size) != IO_NORMAL)
+
+    int4 index = MCnprocesses;
+    MCU_realloc((char **)&MCprocesses, MCnprocesses,
+                MCnprocesses + 1, sizeof(Streamnode));
+    MCprocesses[MCnprocesses].pid = 0;
+    MCprocesses[MCnprocesses].name = (MCNameRef)MCValueRetain(MCM_shell);
+    MCprocesses[MCnprocesses].read_to_end = false;
+    MCprocesses[MCnprocesses].mode = OM_NEITHER;
+    MCprocesses[MCnprocesses].ohandle = NULL;
+    MCprocesses[MCnprocesses].ihandle = NULL;
+    MCprocesses[MCnprocesses].retcode = 0;
+    MCnprocesses++;
+
+    MCAutoStringRefAsSysString t_shellcmd_sys;
+    /* UNCHECKED */ t_shellcmd_sys.Lock(MCshellcmd);
+
+    const char *t_arguments[] = { *t_shellcmd_sys, "-s", NULL };
+    MCUnixProgram t_shell;
+    t_shell.path = *t_shellcmd_sys;
+    t_shell.arguments = (char *const *)t_arguments;
+    t_shell.input = t_to_shell.GetReadEnd();
+    t_shell.output = t_from_shell.GetWriteEnd();
+
+    pid_t t_shell_pid = MCUnixStartProgram(t_shell);
+    if (t_shell_pid == -1)
+    {
+        add_system_error("fork");
+        // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
+        return false;
+    }
+    MCprocesses[index].pid = t_shell_pid;
+
+    CheckProcesses();
+    t_to_shell.CloseReadEnd();
+    t_from_shell.CloseWriteEnd();
+
+    MCAutoStringRefAsSysString t_filename_sys;
+    /* UNCHECKED */ t_filename_sys.Lock(p_filename);
+
+    // The shell reads the command as it comes to each line of it, and what
+    // it runs may write meanwhile
+    MCUnixOutput t_output;
+    bool t_success = MCUnixWriteAll(t_to_shell.GetWriteEnd(), *t_filename_sys, strlen(*t_filename_sys), t_from_shell.GetReadEnd(), t_output) &&
+                     MCUnixWriteAll(t_to_shell.GetWriteEnd(), "\n", 1, t_from_shell.GetReadEnd(), t_output);
+    t_to_shell.CloseWriteEnd();
+
+    if (t_success)
+        t_success = MCS_lnx_shellread(t_from_shell.GetReadEnd(), t_output) == IO_NORMAL;
+    t_from_shell.CloseReadEnd();
+
+    if (!t_success)
     {
         MCeerror->add
         (EE_SHELL_ABORT, 0, 0);
-        close(toparent[0]);
         if (MCprocesses[index].pid != 0)
             Kill(MCprocesses[index].pid, SIGKILL);
-
-        return MCDataCreateWithBytesAndRelease((byte_t*)buffer, size, r_data);
     }
 
-    if (!MCDataCreateWithBytesAndRelease((byte_t*)buffer, size, r_data))
+    size_t t_length = 0;
+    byte_t *t_bytes = (byte_t *)t_output.Take(t_length);
+    if (t_bytes == NULL)
         return false;
+    if (!MCDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
+        return false;
+    if (!t_success)
+        return true;
 
-    close(toparent[0]);
     CheckProcesses();
 
     // SN-2015-02-09: [[ Bug 14441 ]] We want to avoid the waiting time
@@ -360,108 +336,52 @@ bool MCLinuxProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum
 
     if (!p_elevated)
     {
-        int tochild[2];
-        int toparent[2];
-        if (reading)
-            if (pipe(toparent) != 0)
-                noerror = False;
-        if (noerror && writing)
-            if (pipe(tochild) != 0)
-            {
-                noerror = False;
-                if (reading)
-                {
-                    close(toparent[0]);
-                    close(toparent[1]);
-                }
-            }
+        MCAutoStringRefAsSysString t_name_sys;
+        // SN-2014-08-22: [[ Bug 12903 ]] t_doc_sys was only defined in the
+        //  bock it locks the document string.
+        MCAutoStringRefAsSysString t_doc_sys;
+        /* UNCHECKED */ t_name_sys.Lock(MCNameGetString(p_name));
+
+        MCAutoPointer<char[]> t_name = strclone(*t_name_sys);
+        char *t_name_and_doc[] = { *t_name, NULL, NULL };
+        char **t_split = NULL;
+        char **t_arguments = t_name_and_doc;
+        if (p_doc == NULL || MCStringGetNativeCharAtIndex(p_doc, 0) == '\0')
+        {
+            uint32_t t_count;
+            noerror = MCUnixSplitCommandLine(*t_name, t_split, t_count);
+            t_arguments = t_split;
+        }
+        else
+        {
+            /* UNCHECKED */ t_doc_sys.Lock(p_doc);
+            t_name_and_doc[1] = (char *)*t_doc_sys;
+        }
+
+        MCUnixPipe t_to_program, t_from_program;
+        if ((reading && !t_from_program.Open()) || (writing && !t_to_program.Open()))
+            noerror = False;
         if (noerror)
         {
-            if ((MCprocesses[MCnprocesses++].pid = fork()) == 0)
-            {
-                MCAutoStringRefAsSysString t_name_sys;
-                // SN-2014-08-22: [[ Bug 12903 ]] t_doc_sys was only defined in the
-                //  bock it locks the document string.
-                MCAutoStringRefAsSysString t_doc_sys;
-                /* UNCHECKED */ t_name_sys.Lock(MCNameGetString(p_name));
+            MCUnixProgram t_program;
+            t_program.path = t_arguments[0];
+            t_program.search_path = true;
+            t_program.arguments = t_arguments;
+            t_program.input = t_to_program.GetReadEnd();
+            t_program.output = t_from_program.GetWriteEnd();
+            MCprocesses[index].pid = MCUnixStartProgram(t_program);
+            MCnprocesses++;
 
-                char **argv = NULL;
-                char *t_name_copy = strclone(*t_name_sys);
-                uint2 argc = 0;
-                if (p_doc == NULL || MCStringGetNativeCharAtIndex(p_doc, 0) == '\0')
-                {
-                    char *sptr = t_name_copy;
-                    while (*sptr)
-                    {
-                        while (isspace(*sptr))
-                            sptr++;
-                        MCU_realloc((char **)&argv, argc, argc + 2, sizeof(char *));
-                        if (*sptr == '"')
-                        {
-                            argv[argc++] = ++sptr;
-                            while (*sptr && *sptr != '"')
-                                sptr++;
-                        }
-                        else
-                        {
-                            argv[argc++] = sptr;
-                            while (*sptr && !isspace(*sptr))
-                                sptr++;
-                        }
-                        if (*sptr)
-                            *sptr++ = '\0';
-                    }
-                }
-                else
-                {
-                    /* UNCHECKED */ t_doc_sys.Lock(p_doc);
-
-                    argv = new (nothrow) char *[3];
-                    argv[0] = t_name_copy;
-                    argv[1] = (char *)*t_doc_sys;
-                    argc = 2;
-                }
-                argv[argc] = NULL;
-                if (reading)
-                {
-                    close(toparent[0]);
-                    close(1);
-                    dup(toparent[1]);
-                    close(2);
-                    dup(toparent[1]);
-                    close(toparent[1]);
-                }
-                else
-                {
-                    close(1);
-                    close(2);
-                }
-                if (writing)
-                {
-                    close(tochild[1]);
-                    close(0);
-                    dup(tochild[0]);
-                    close(tochild[0]);
-                }
-                else
-                    close(0);
-                execvp(argv[0], argv);
-                delete[] t_name_copy;
-                _exit(-1);
-            }
             CheckProcesses();
             if (reading)
             {
-                close(toparent[1]);
-                MCS_lnx_nodelay(toparent[0]);
-                MCprocesses[index].ihandle = OpenFd(toparent[0], kMCOpenFileModeRead);
+                MCS_lnx_nodelay(t_from_program.GetReadEnd());
+                MCprocesses[index].ihandle = OpenFd(t_from_program.TakeReadEnd(), kMCOpenFileModeRead);
             }
             if (writing)
-            {
-                close(tochild[0]);
-                MCprocesses[index].ohandle = OpenFd(tochild[1], kMCOpenFileModeWrite);
-            }
+                MCprocesses[index].ohandle = OpenFd(t_to_program.TakeWriteEnd(), kMCOpenFileModeWrite);
         }
+        delete[] t_split;
     }
     else
     {
@@ -470,6 +390,8 @@ bool MCLinuxProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum
         if (MCSystemOpenElevatedProcess(MCNameGetString(p_name), t_pid, t_input_fd, t_output_fd))
         {
             MCprocesses[MCnprocesses++] . pid = t_pid;
+            MCUnixSetCloseOnExec(t_input_fd);
+            MCUnixSetCloseOnExec(t_output_fd);
             CheckProcesses();
             if (reading)
             {
