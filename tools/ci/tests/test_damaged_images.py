@@ -19,7 +19,7 @@ tests/lcs/core/graphics/damaged-images.livecodescript are what
 make-damaged.py there writes, every one of them is in its README and read
 by a test, and the damage is what the README says (the JPEGs are the first
 bytes of the pictures it names, the GIFs are ../tiny.gif cut or changed,
-and the BMPs' headers say what it says).
+and the headers of the BMPs, the PGM and the PPMs say what it says).
 
 The long JPEG is Pillow's, whose encoder may write other bytes in another
 version: it is held to its length and to being the start of a JPEG that
@@ -124,6 +124,24 @@ class DamagedImages(unittest.TestCase):
         self.assertEqual((tall[1], tall[2], tall[4], tall[5], tall[9]), (1, 120000000, 8, 1, 8))
         self.assertGreater(4 * tall[2] * 9, 2 ** 32)
         self.assertLess(4 * tall[1] * tall[2], 2 ** 32)
+
+    def test_the_pgm_and_ppms_say_what_the_readme_says(self):
+        def parts(name):
+            # the header (its kind, width, height and highest value) and
+            # what follows its last line end
+            kind, size, highest, rest = read(os.path.join(FOLDER, name)).split(b'\n', 3)
+            width, height = size.split()
+            return kind, int(width), int(height), int(highest), rest
+        self.assertEqual(parts('highest-value-0.pgm'), (b'P2', 2, 2, 0, b'0 0\n0 0\n'))
+        kind, width, height, highest, values = parts('highest-value-0.ppm')
+        self.assertEqual((kind, width, height, highest, len(values)), (b'P6', 2, 1, 0, 2 * 3))
+        self.assertGreater(max(values), 0)
+        kind, width, height, highest, values = parts('very-wide.ppm')
+        self.assertEqual((kind, height, highest, len(values)), (b'P6', 1, 65535, 8))
+        # its row, 3 values of 16 bits a pixel, is 32 bits more than 32 bits
+        # can count, though a bitmap of it (4 bytes a pixel) is under 4 GB
+        self.assertEqual(width * 3 * 16, 2 ** 32 + 32)
+        self.assertLess(4 * width * height, 2 ** 32)
 
     def test_the_gifs_are_tiny_gif_cut_or_changed(self):
         tiny = read(os.path.join(os.path.dirname(FOLDER), 'tiny.gif'))

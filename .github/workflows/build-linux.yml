@@ -897,7 +897,9 @@ jobs:
       # or write past their buffers (a long JPEG cut short, and BMP pixels
       # past their colours, did so on 0.2.8-dp.4 without crashing), and the
       # RLE test keeps an image whose compression read a byte past its
-      # buffer there. Replacing text in a field asked the field's lines about
+      # buffer there. The NetPBM test reads a picture with a comment after
+      # each value, which made the reader read a byte past its buffer.
+      # Replacing text in a field asked the field's lines about
       # blocks of text the replacement had freed (an invalid read on dp.4,
       # found by an ASan build). And damaged stack files: an empty compact
       # field text read the field text before it, already freed (the test
@@ -926,6 +928,7 @@ jobs:
             core/graphics/damaged-images.livecodescript:TestVeryWideBMPLoads \
             core/graphics/damaged-images.livecodescript:TestGIFWithItsLastBlockTooLongIsRefused \
             core/graphics/damaged-images.livecodescript:TestGIFEndingInAnExtensionIsRefused \
+            core/graphics/netpbm.livecodescript:TestMoreThanTheReaderHoldsAtOnce \
             core/graphics/rle-images.livecodescript:TestRLEImageEndingInALoneByteKeepsItsPixels \
             core/field/replace-in-field.livecodescript:TestReplaceInField \
             core/files/stack-formats.livecodescript:TestEmptyCompactFieldTextIsEmpty \

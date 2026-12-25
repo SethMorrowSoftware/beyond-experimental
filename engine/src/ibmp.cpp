@@ -1453,7 +1453,10 @@ private:
 				t_index++;
 			}
 
-			MCMemoryMove(m_buffer + t_start, m_buffer + t_start + t_index, t_index);
+			// OXT-Beyond: move down what follows the comment in the buffer.
+			// As many bytes as the comment has were moved, so one was read
+			// past the end of a full buffer.
+			MCMemoryMove(m_buffer + t_start, m_buffer + t_start + t_index, m_end - (t_start + t_index));
 
 			m_end -= t_index;
 
@@ -1482,6 +1485,17 @@ void netpbm_scale_to_byte(uint8_t *p_buffer, uint32_t p_max_value, uindex_t p_wi
 	bool t_invert_value;
 	t_invert_value = p_max_value == 1;
 	
+	// OXT-Beyond: a damaged header can say that the highest value is 0, and
+	// each value is divided by it. On an Intel processor that raises a
+	// signal, whose handler returned to the same division, so the engine
+	// hung. An ARM one makes the result 0, so the picture loaded, all black,
+	// as it now does on both.
+	if (p_max_value == 0)
+	{
+		MCMemoryClear(p_buffer, p_width);
+		return;
+	}
+
 	uint8_t *t_src_row = p_buffer;
 	uint8_t *t_dst_row = p_buffer;
 
@@ -1633,9 +1647,14 @@ bool MCNetPBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count
 			break;
 		}
 
-		t_stride = (t_width * t_depth * t_channel_count + 7) / 8;
-
-		t_success = MCMemoryNewArray(t_stride, t_row_buffer);
+		// OXT-Beyond: the width comes from the file, so a row's size is worked
+		// out in 64 bits: in 32, that of half a gigabyte or more wrapped round
+		// to a small one, and the row was written far past its buffer. The
+		// buffer is not cleared (each row is read whole before it is used), so
+		// that a short file that claims such a row takes no memory for it.
+		uint64_t t_row_size = (uint64_t(t_width) * t_depth * t_channel_count + 7) / 8;
+		t_success = t_row_size <= UINDEX_MAX && MCMemoryAllocate(size_t(t_row_size), t_row_buffer);
+		t_stride = uindex_t(t_row_size);
 	}
 
 	uint8_t *t_src_ptr = t_row_buffer;

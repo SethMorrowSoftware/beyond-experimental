@@ -5,7 +5,7 @@ imports (README.md says what each did to the engine before it was fixed).
 Most are pictures cut short, as a download that stopped or a copy that ran
 out of room leaves them; one is whole but very wide. The short JPEGs and
 the GIFs come from the pictures in the folder above; the long JPEG, the
-BMPs, the XBM and the XPM are written here. Run it
+BMPs, the XBM, the XPM, the PGM and the PPMs are written here. Run it
 with Pillow installed (for the long JPEG only):
 
     python3 tests/lcs-input-files/damaged-images/make-damaged.py [folder]
@@ -113,6 +113,13 @@ def files():
         'ends-early.xbm': (b'#define cut_width 8\n#define cut_height 2\n'
                            b'static unsigned char cut_bits[] = {\n   0x81, \n'),
         'ends-early.xpm': b'/* XPM */\nstatic char *cut[] = {\n',
+        # a PGM of text and a PPM of bytes whose highest value is 0
+        'highest-value-0.pgm': b'P2\n2 2\n0\n0 0\n0 0\n',
+        'highest-value-0.ppm': b'P6\n2 1\n0\n\xff\x80\x40\x00\x00\x01',
+        # 89,478,486 pixels wide, each 3 values of 16 bits, so 4,294,967,328
+        # bits a row, 32 more than 32 bits can count: the first 8 bytes of
+        # its only row
+        'very-wide.ppm': b'P6\n89478486 1\n65535\n' + bytes(8),
     }
 
 
