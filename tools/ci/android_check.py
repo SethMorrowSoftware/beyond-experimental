@@ -247,8 +247,11 @@ BARS_WAIT = 8
 BARS_INTERVAL = 1
 # device --edge-to-edge: how long after the edge probe's green the log is
 # read again for the rects it says once its window has its insets
-# (kEdgeWait in android-check.livecodescript, 1 s, and time to spare)
+# (kEdgeWait in android-check.livecodescript, 1 s, and time to spare), and
+# how often at most: in run 51820403588 that second read had none of the
+# four lines the first one had
 EDGE_WAIT = 4
+EDGE_READS = 3
 # The engine runs once in a process (RelaunchActivity in the Java layer
 # says why): device --font-scale, --density, --density-in-wait and
 # --relaunch. How long the probe is given after a change to show its green
@@ -3482,9 +3485,17 @@ def device_once(args):
         # the stack drawn edge to edge (the edge probe): its green under
         # the see-through status bar, and its effective working screenRect
         # leaving the bars out (the rects it says kEdgeWait after its green)
-        time.sleep(EDGE_WAIT)
-        _, later = a('logcat', '-d', '-v', 'brief')
-        screen, effective = edge_rects(probe_said(later, pids))
+        # (a read that has fewer of the probe's lines than the first one had
+        # is no answer: the log is read again, and the first one's count too)
+        for _ in range(EDGE_READS):
+            time.sleep(EDGE_WAIT)
+            ended, later = a('logcat', '-d', '-v', 'brief')
+            again = probe_said(later, pids)
+            if len(again) >= len(said):
+                break
+            log('NOTE: the log read again has %d of the %d line(s) of the probe it had (logcat: exit status %d, '
+                '%d line(s) in all)' % (len(again), len(said), ended, len(later.splitlines())))
+        screen, effective = edge_rects(said + again)
         top = row_share(rgba, w, 0, RUN_COLOR) if h else 0.0
         bottom = row_share(rgba, w, h - 1, RUN_COLOR) if h else 0.0
         if top < 0.5:
