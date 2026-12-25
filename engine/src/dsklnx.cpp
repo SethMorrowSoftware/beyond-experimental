@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "system.h"
 #include "dsklnxfiles.h"
 #include "dsklnxprocess.h"
+#include "dskunxprocesstable.h"
 #include "foundation.h"
 
 #include "object.h"
@@ -297,7 +298,7 @@ static void handle_signal(int sig)
     case SIGBUS:
     case SIGSEGV:
         print_crash_message(sig);
-        MCLinuxKillProcessesAfterCrash();
+        MCUnixKillProcessesAfterCrash();
         exit_after_crash(-1);
         break;
     case SIGHUP:

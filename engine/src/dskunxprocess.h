@@ -99,6 +99,13 @@ struct MCUnixProgram
 // such program there is a process all the same, which ends with the code 255.
 pid_t MCUnixStartProgram(const MCUnixProgram& p_program);
 
+// The same, with x_input made for what the program reads and x_output for what
+// it writes. Either can be nullptr. The program's ends are closed here after it
+// was started.
+//
+// False with errno set when there can be no pipe; then nothing was started.
+bool MCUnixStartProgramWithPipes(const MCUnixProgram& p_program, MCUnixPipe *x_input, MCUnixPipe *x_output, pid_t& r_pid);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // What a program has written

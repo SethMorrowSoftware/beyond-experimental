@@ -31,6 +31,7 @@
 
 #include "exec.h"
 #include "globals.h"
+#include "processtable.h"
 #include "system.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -41,6 +42,7 @@
 
 #include "dskmacprocess.h"
 #include "dskunxprocess.h"
+#include "dskunxprocesstable.h"
 
 #include <sys/wait.h>
 #include <fcntl.h>
@@ -182,45 +184,12 @@ static IO_stat MCS_mac_shellread(int fd, MCUnixOutput& x_output)
 
 void MCMacProcesses::CheckProcesses(void)
 {
-    uint2 i;
-    int wstat;
-    for (i = 0 ; i < MCnprocesses ; i++)
-        if (MCprocesses[i].pid != 0 && MCprocesses[i].pid != -1
-	        && waitpid(MCprocesses[i].pid, &wstat, WNOHANG) > 0)
-        {
-            if (MCprocesses[i].ihandle != NULL)
-            {
-                clearerr(static_cast<FILE *>(MCprocesses[i].ihandle->GetFilePointer()));
-            }
-            MCprocesses[i].pid = 0;
-            MCprocesses[i].retcode = WEXITSTATUS(wstat);
-        }
+    MCUnixCheckProcesses();
 }
 
 bool MCMacProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retcode)
 {
     IO_cleanprocesses();
-
-    MCUnixPipe t_to_shell, t_from_shell;
-    if (!t_to_shell.Open() || !t_from_shell.Open())
-    {
-        MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, p_command);
-        return false;
-    }
-
-    int4 index = MCnprocesses;
-    MCU_realloc((char **)&MCprocesses, MCnprocesses,
-                MCnprocesses + 1, sizeof(Streamnode));
-    MCprocesses[MCnprocesses].name = (MCNameRef)MCValueRetain(MCM_shell);
-    MCprocesses[MCnprocesses].read_to_end = false;
-    MCprocesses[MCnprocesses].mode = OM_NEITHER;
-    MCprocesses[MCnprocesses].ohandle = NULL;
-    MCprocesses[MCnprocesses].ihandle = NULL;
-    MCprocesses[MCnprocesses].pid = 0;
-    MCprocesses[MCnprocesses].retcode = 0;
-    MCprocesses[MCnprocesses].sn.highLongOfPSN = 0;
-    MCprocesses[MCnprocesses].sn.lowLongOfPSN = 0;
-    MCnprocesses++;
 
     MCAutoStringRefAsUTF8String t_shellcmd;
     /* UNCHECKED */ t_shellcmd . Lock(MCshellcmd);
@@ -234,21 +203,20 @@ bool MCMacProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retc
     t_shell.path = *t_shellcmd;
     t_shell.arguments = (char *const *)t_arguments;
     t_shell.environment = t_environment;
-    t_shell.input = t_to_shell.GetReadEnd();
-    t_shell.output = t_from_shell.GetWriteEnd();
 
-    pid_t t_shell_pid = MCUnixStartProgram(t_shell);
+    MCUnixPipe t_to_shell, t_from_shell;
+    pid_t t_shell_pid = -1;
+    bool t_started = MCUnixStartProgramWithPipes(t_shell, &t_to_shell, &t_from_shell, t_shell_pid);
     free(t_environment);
-    if (t_shell_pid == -1)
+
+    uindex_t index;
+    if (!t_started || t_shell_pid == -1 || !MCprocesses.Add(MCM_shell, OM_NEITHER, index))
     {
         MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, p_command);
         return false;
     }
     MCprocesses[index].pid = t_shell_pid;
-
     CheckProcesses();
-    t_to_shell.CloseReadEnd();
-    t_from_shell.CloseWriteEnd();
 
     MCAutoStringRefAsUTF8String t_utf_path;
     /* UNCHECKED */ t_utf_path . Lock(p_command);
@@ -321,17 +289,7 @@ bool MCMacProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t
 
 void MCMacProcesses::CloseProcess(uint2 p_index)
 {
-    if (MCprocesses[p_index].ihandle != NULL)
-    {
-        MCprocesses[p_index].ihandle -> Close();
-        MCprocesses[p_index].ihandle = NULL;
-    }
-    if (MCprocesses[p_index].ohandle != NULL)
-    {
-        MCprocesses[p_index].ohandle -> Close();
-        MCprocesses[p_index].ohandle = NULL;
-    }
-    MCprocesses[p_index].mode = OM_NEITHER;
+    MCUnixCloseProcess(p_index);
 }
 
 void MCMacProcesses::Kill(int4 p_pid, int4 p_sig)
@@ -340,8 +298,7 @@ void MCMacProcesses::Kill(int4 p_pid, int4 p_sig)
     if (p_pid <= 0)
         return;
     
-    uint2 i;
-    for (i = 0 ; i < MCnprocesses ; i++)
+    for (uindex_t i = 0 ; i < MCprocesses.GetCount() ; i++)
         if (p_pid == MCprocesses[i].pid && (MCprocesses[i].sn.highLongOfPSN != 0 || MCprocesses[i].sn.lowLongOfPSN != 0))
         {
             AppleEvent ae, answer;
@@ -362,29 +319,7 @@ void MCMacProcesses::Kill(int4 p_pid, int4 p_sig)
 
 void MCMacProcesses::KillAll(void)
 {
-    struct sigaction action;
-    memset((char *)&action, 0, sizeof(action));
-    action.sa_handler = (void (*)(int))SIG_IGN;
-    sigaction(SIGCHLD, &action, NULL);
-    // OXT-Beyond: the count ends at 0, not at 65535 as "while
-    // (MCnprocesses--)" left it: the crash handler calls this too, and
-    // after the engine has quit a second call walked 65535 entries
-    // that are not there (see KillAll in dsklnx.cpp). A process id
-    // that is not above 0 is not killed: -1 would be every process the
-    // user may signal.
-    while (MCnprocesses > 0)
-    {
-        MCnprocesses--;
-        MCValueRelease(MCprocesses[MCnprocesses] . name);
-        MCprocesses[MCnprocesses] . name = nil;
-        if (MCprocesses[MCnprocesses].pid > 0
-	        && (MCprocesses[MCnprocesses].ihandle != NULL
-	            || MCprocesses[MCnprocesses].ohandle != NULL))
-        {
-            kill(MCprocesses[MCnprocesses].pid, SIGKILL);
-            waitpid(MCprocesses[MCnprocesses].pid, NULL, 0);
-        }
-    }
+    MCUnixKillAllProcesses();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -478,7 +413,7 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	FSRef t_app_fsref;
 	errno = MCS_mac_pathtoref(MCNameGetString(name), t_app_fsref);
 	
-	uint2 i;
+	uindex_t i;
     
 	if (mode == OM_NEITHER)
 	{
@@ -515,10 +450,10 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	errno = connectionInvalid;
 	if (!MCStringIsEmpty(docname))
 	{
-		for (i = 0 ; i < MCnprocesses ; i++)
+		for (i = 0 ; i < MCprocesses.GetCount() ; i++)
 			if (MCNameIsEqualTo(name, MCprocesses[i].name, kMCStringOptionCompareExact))
 				break;
-		if (i == MCnprocesses)
+		if (i == MCprocesses.GetCount())
 		{
             // To get the creator code, we need to get the catalog info for the
             // app that was launched. The code itself lives in the Finder info.
@@ -583,24 +518,17 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		else
 		{
 			MCresult->clear(False);
-			for (i = 0 ; i < MCnprocesses ; i++)
+			for (i = 0 ; i < MCprocesses.GetCount() ; i++)
 			{
 				Boolean result;
 				SameProcess((ProcessSerialNumber *)&MCprocesses[i].sn, &launchParms.launchProcessSN, &result);
 				if (result)
 					break;
 			}
-			if (i == MCnprocesses)
+			if (i == MCprocesses.GetCount() && MCprocesses.Add(name, OM_NEITHER, i))
 			{
-				MCU_realloc((char **)&MCprocesses, MCnprocesses, MCnprocesses + 1,
-				            sizeof(Streamnode));
-				MCprocesses[MCnprocesses].name = MCValueRetain(name);
-				MCprocesses[MCnprocesses].read_to_end = false;
-				MCprocesses[MCnprocesses].mode = OM_NEITHER;
-				MCprocesses[MCnprocesses].ihandle = NULL;
-				MCprocesses[MCnprocesses].ohandle = NULL;
-				MCprocesses[MCnprocesses].pid = ++curpid;
-				memcpy(&MCprocesses[MCnprocesses++].sn, &launchParms.launchProcessSN, sizeof(MCMacProcessSerialNumber));
+				MCprocesses[i].pid = ++curpid;
+				memcpy(&MCprocesses[i].sn, &launchParms.launchProcessSN, sizeof(MCMacProcessSerialNumber));
 			}
 		}
 	}
@@ -617,38 +545,103 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	}
 }
 
+// Starts a program that the user allows to do anything. r_from_program and
+// r_to_program are what to read from it and to write to it.
+static bool startprocess_elevated(char **p_arguments, uint32_t p_argument_count, pid_t& r_pid, int& r_from_program, int& r_to_program)
+{
+	OSStatus t_status;
+	t_status = noErr;
+	
+	AuthorizationRef t_auth;
+	t_auth = nil;
+	if (t_status == noErr)
+		t_status = AuthorizationCreate(nil, kAuthorizationEmptyEnvironment, kAuthorizationFlagDefaults, &t_auth);
+	
+	if (t_status == noErr)
+	{
+		AuthorizationItem t_items =
+		{
+			kAuthorizationRightExecute, 0,
+			NULL, 0
+		};
+		AuthorizationRights t_rights =
+		{
+			1, &t_items
+		};
+		AuthorizationFlags t_flags =
+			kAuthorizationFlagDefaults |
+			kAuthorizationFlagInteractionAllowed |
+			kAuthorizationFlagPreAuthorize |
+			kAuthorizationFlagExtendRights;
+		t_status = AuthorizationCopyRights(t_auth, &t_rights, nil, t_flags, nil);
+	}
+	
+	FILE *t_stream;
+	t_stream = nil;
+	if (t_status == noErr)
+	{
+		char *t_arguments[] =
+		{
+			"-elevated-slave",
+			nil
+		};
+		
+		MCAutoMallocPointer<char> t_cmd;
+		uindex_t t_ignored;
+		
+		/* UNCHECKED */ MCStringConvertToUTF8(MCcmd, &t_cmd, t_ignored);
+		
+		t_status = AuthorizationExecuteWithPrivileges(t_auth, *t_cmd, kAuthorizationFlagDefaults, t_arguments, &t_stream);
+	}
+	
+	uint32_t t_pid;
+	t_pid = 0;
+	if (t_status == noErr)
+	{
+		startprocess_write_uint32_to_fd(fileno(t_stream), p_argument_count);
+		for(uint32_t i = 0; i < p_argument_count; i++)
+			startprocess_write_cstring_to_fd(fileno(t_stream), p_arguments[i]);
+		if (!startprocess_read_uint32_t_from_fd(fileno(t_stream), t_pid))
+			t_status = errAuthorizationToolExecuteFailure;
+	}
+	
+	if (t_status == noErr)
+	{
+		r_pid = t_pid;
+		r_from_program = fcntl(fileno(t_stream), F_DUPFD_CLOEXEC, 3);
+		r_to_program = fcntl(fileno(t_stream), F_DUPFD_CLOEXEC, 3);
+	}
+	
+	if (t_stream != nil)
+		fclose(t_stream);
+	
+	if (t_auth != nil)
+		AuthorizationFree(t_auth, kAuthorizationFlagDefaults);
+	
+	return t_status == noErr;
+}
+
 static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevated)
 {
-	Boolean noerror = True;
-	Boolean reading = mode == OM_READ || mode == OM_UPDATE;
-	Boolean writing = mode == OM_APPEND || mode == OM_WRITE || mode == OM_UPDATE;
-	MCU_realloc((char **)&MCprocesses, MCnprocesses, MCnprocesses + 1, sizeof(Streamnode));
-    
-	// Store process information.
-	uint2 index = MCnprocesses;
-	MCprocesses[MCnprocesses].name = (MCNameRef)MCValueRetain(name);
-	MCprocesses[MCnprocesses].read_to_end = false;
-	MCprocesses[MCnprocesses].mode = mode;
-	MCprocesses[MCnprocesses].ihandle = NULL;
-	MCprocesses[MCnprocesses].ohandle = NULL;
-	MCprocesses[MCnprocesses].sn.highLongOfPSN = 0;
-	MCprocesses[MCnprocesses].sn.lowLongOfPSN = 0;
-	
+	bool t_reading = mode == OM_READ || mode == OM_UPDATE;
+	bool t_writing = mode == OM_APPEND || mode == OM_WRITE || mode == OM_UPDATE;
+
 	MCAutoStringRefAsUTF8String t_name;
 	/* UNCHECKED */ t_name . Lock(MCNameGetString(name));
 
-	char **t_arguments = NULL;
-	uint32_t t_argument_count = 0;
-	noerror = MCUnixSplitCommandLine((char *)*t_name, t_arguments, t_argument_count);
+	// What we read from the program, and what we write to it
+	int t_from_program = -1;
+	int t_to_program = -1;
+	pid_t t_pid = 0;
+	bool t_started = false;
 
-	if (!elevated)
+	char **t_arguments;
+	uint32_t t_argument_count;
+	if (MCUnixSplitCommandLine((char *)*t_name, t_arguments, t_argument_count))
 	{
-		// What we write is what the program reads, and the other way round
-		MCUnixPipe t_to_program, t_from_program;
-		if ((reading && !t_from_program.Open()) || (writing && !t_to_program.Open()))
-			noerror = False;
-        
-		if (noerror)
+		if (elevated)
+			t_started = startprocess_elevated(t_arguments, t_argument_count, t_pid, t_from_program, t_to_program);
+		else
 		{
 			// [[ Bug 13622 ]] Make sure environ is appropriate (on Yosemite it can
 			//    be borked).
@@ -659,120 +652,43 @@ static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevat
 			t_program.search_path = true;
 			t_program.arguments = t_arguments;
 			t_program.environment = t_environment;
-			t_program.input = t_to_program.GetReadEnd();
-			t_program.output = t_from_program.GetWriteEnd();
-			MCprocesses[index].pid = MCUnixStartProgram(t_program);
-			MCnprocesses++;
+
+			MCUnixPipe t_input, t_output;
+			t_started = MCUnixStartProgramWithPipes(t_program, t_writing ? &t_input : nullptr, t_reading ? &t_output : nullptr, t_pid);
+			t_to_program = t_input.TakeWriteEnd();
+			t_from_program = t_output.TakeReadEnd();
 			free(t_environment);
-			
-			MCS_checkprocesses();
-			
-			if (reading)
-			{
-				MCS_mac_nodelay(t_from_program.GetReadEnd());
-				// Store the in handle for the "process".
-				MCprocesses[index].ihandle = MCsystem -> OpenFd(t_from_program.TakeReadEnd(), kMCOpenFileModeRead);
-			}
-			if (writing)
-			{
-				// Store the out handle for the "process".
-				MCprocesses[index].ohandle = MCsystem -> OpenFd(t_to_program.TakeWriteEnd(), kMCOpenFileModeWrite);
-			}
 		}
+		delete[] t_arguments;
 	}
-	else
+
+	uindex_t index;
+	if (!t_started || !MCprocesses.Add(name, mode, index))
 	{
-		OSStatus t_status;
-		t_status = noerror ? noErr : errAuthorizationToolExecuteFailure;
-		
-		AuthorizationRef t_auth;
-		t_auth = nil;
-		if (t_status == noErr)
-			t_status = AuthorizationCreate(nil, kAuthorizationEmptyEnvironment, kAuthorizationFlagDefaults, &t_auth);
-		
-		if (t_status == noErr)
-		{
-			AuthorizationItem t_items =
-			{
-				kAuthorizationRightExecute, 0,
-				NULL, 0
-			};
-			AuthorizationRights t_rights =
-			{
-				1, &t_items
-			};
-			AuthorizationFlags t_flags =
-            kAuthorizationFlagDefaults |
-            kAuthorizationFlagInteractionAllowed |
-            kAuthorizationFlagPreAuthorize |
-            kAuthorizationFlagExtendRights;
-			t_status = AuthorizationCopyRights(t_auth, &t_rights, nil, t_flags, nil);
-		}
-		
-		FILE *t_stream;
-		t_stream = nil;
-		if (t_status == noErr)
-		{
-			char *t_arguments[] =
-			{
-				"-elevated-slave",
-				nil
-			};
-            
-            MCAutoMallocPointer<char> t_cmd;
-            uindex_t t_ignored;
-            
-            /* UNCHECKED */ MCStringConvertToUTF8(MCcmd, &t_cmd, t_ignored);
-            
-			t_status = AuthorizationExecuteWithPrivileges(t_auth, *t_cmd, kAuthorizationFlagDefaults, t_arguments, &t_stream);
-		}
-		
-		uint32_t t_pid;
-		t_pid = 0;
-		if (t_status == noErr)
-		{
-			startprocess_write_uint32_to_fd(fileno(t_stream), t_argument_count);
-			for(uint32_t i = 0; i < t_argument_count; i++)
-				startprocess_write_cstring_to_fd(fileno(t_stream), t_arguments[i]);
-			if (!startprocess_read_uint32_t_from_fd(fileno(t_stream), t_pid))
-				t_status = errAuthorizationToolExecuteFailure;
-		}
-		
-		if (t_status == noErr)
-		{
-			MCprocesses[MCnprocesses++].pid = t_pid;
-			MCS_checkprocesses();
-			
-			if (reading)
-			{
-				int t_fd;
-				t_fd = fcntl(fileno(t_stream), F_DUPFD_CLOEXEC, 3);
-				MCS_mac_nodelay(t_fd);
-				MCprocesses[index].ihandle = MCsystem -> OpenFd(t_fd, kMCOpenFileModeRead);
-			}
-			if (writing)
-				MCprocesses[index].ohandle = MCsystem -> OpenFd(fcntl(fileno(t_stream), F_DUPFD_CLOEXEC, 3), kMCOpenFileModeWrite);
-			
-			noerror = True;
-		}
-		else
-			noerror = False;
-		
-		if (t_stream != nil)
-			fclose(t_stream);
-		
-		if (t_auth != nil)
-			AuthorizationFree(t_auth, kAuthorizationFlagDefaults);
+		MCresult->sets("not opened");
+		return;
 	}
 	
-	if (!noerror || MCprocesses[index].pid == -1 || MCprocesses[index].pid == 0)
+	// (-1 when there could be no process: it is in the list all the same, as
+	// one that has ended)
+	MCprocesses[index].pid = t_pid == -1 ? 0 : t_pid;
+	MCS_checkprocesses();
+
+	if (t_reading)
 	{
-		if (noerror)
-			MCprocesses[index].pid = 0;
-		MCresult->sets("not opened");
+		MCS_mac_nodelay(t_from_program);
+		MCprocesses[index].ihandle = MCsystem -> OpenFd(t_from_program, kMCOpenFileModeRead);
 	}
+	else if (t_from_program != -1)
+		close(t_from_program);
+	if (t_writing)
+		MCprocesses[index].ohandle = MCsystem -> OpenFd(t_to_program, kMCOpenFileModeWrite);
+	else if (t_to_program != -1)
+		close(t_to_program);
+
+	// (A program that has ended by now was opened all the same)
+	if (t_pid == -1 || t_pid == 0)
+		MCresult->sets("not opened");
 	else
 		MCresult->clear(False);
-
-	delete[] t_arguments;
 }

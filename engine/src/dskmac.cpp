@@ -50,6 +50,7 @@
 
 #include "dskmacfiles.h"
 #include "dskmacprocess.h"
+#include "dskunxprocesstable.h"
 
 #include <sys/stat.h>
 #include <sys/utsname.h>
@@ -1103,7 +1104,7 @@ static void handle_signal(int sig)
             MCAutoStringRefAsUTF8String t_utf8_MCcmd;
             /* UNCHECKED */ t_utf8_MCcmd.Lock(MCcmd);
             fprintf(stderr, "%s exiting on signal %d\n", *t_utf8_MCcmd, sig);
-            MCS_killall();
+            MCUnixKillProcessesAfterCrash();
             return;
         }
             

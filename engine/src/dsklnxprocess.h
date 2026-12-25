@@ -34,9 +34,6 @@ public:
     virtual void KillAll(void);
 };
 
-// KillAll for an engine that has crashed: it frees no memory
-void MCLinuxKillProcessesAfterCrash(void);
-
 // Reads from fd no longer wait
 Boolean MCS_lnx_nodelay(int4 fd);
 

@@ -36,22 +36,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "util.h"
 #include "globals.h"
+#include "processtable.h"
 
 #include "dsklnxprocess.h"
 #include "dskunxprocess.h"
+#include "dskunxprocesstable.h"
 
 #include <sys/wait.h>
 #include <fcntl.h>
 
 // SN-2014-12-17: [[ Bug 14220 ]] Server should not wait put rather poll
 #include <poll.h>
-
-////////////////////////////////////////////////////////////////////////////////
-
-// TS-2008-03-03 : Make this global so that MCS_checkprocesses () can look at it
-// and figure out if one of its children have already been waited on in the
-// SIGCHLD handler.
-pid_t waitedpid;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -137,26 +132,6 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
 {
     IO_cleanprocesses();
 
-    MCUnixPipe t_to_shell, t_from_shell;
-    if (!t_to_shell.Open() || !t_from_shell.Open())
-    {
-        add_system_error("pipe");
-        // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
-        return false;
-    }
-
-    int4 index = MCnprocesses;
-    MCU_realloc((char **)&MCprocesses, MCnprocesses,
-                MCnprocesses + 1, sizeof(Streamnode));
-    MCprocesses[MCnprocesses].pid = 0;
-    MCprocesses[MCnprocesses].name = (MCNameRef)MCValueRetain(MCM_shell);
-    MCprocesses[MCnprocesses].read_to_end = false;
-    MCprocesses[MCnprocesses].mode = OM_NEITHER;
-    MCprocesses[MCnprocesses].ohandle = NULL;
-    MCprocesses[MCnprocesses].ihandle = NULL;
-    MCprocesses[MCnprocesses].retcode = 0;
-    MCnprocesses++;
-
     MCAutoStringRefAsSysString t_shellcmd_sys;
     /* UNCHECKED */ t_shellcmd_sys.Lock(MCshellcmd);
 
@@ -164,21 +139,27 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
     MCUnixProgram t_shell;
     t_shell.path = *t_shellcmd_sys;
     t_shell.arguments = (char *const *)t_arguments;
-    t_shell.input = t_to_shell.GetReadEnd();
-    t_shell.output = t_from_shell.GetWriteEnd();
 
-    pid_t t_shell_pid = MCUnixStartProgram(t_shell);
+    MCUnixPipe t_to_shell, t_from_shell;
+    pid_t t_shell_pid;
+    if (!MCUnixStartProgramWithPipes(t_shell, &t_to_shell, &t_from_shell, t_shell_pid))
+    {
+        add_system_error("pipe");
+        // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
+        return false;
+    }
     if (t_shell_pid == -1)
     {
         add_system_error("fork");
         // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
         return false;
     }
-    MCprocesses[index].pid = t_shell_pid;
 
+    uindex_t index;
+    if (!MCprocesses.Add(MCM_shell, OM_NEITHER, index))
+        return false;
+    MCprocesses[index].pid = t_shell_pid;
     CheckProcesses();
-    t_to_shell.CloseReadEnd();
-    t_from_shell.CloseWriteEnd();
 
     MCAutoStringRefAsSysString t_filename_sys;
     /* UNCHECKED */ t_filename_sys.Lock(p_filename);
@@ -299,142 +280,93 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
 
 void MCLinuxProcesses::CheckProcesses(void)
 {
-    for (int i = 0; i < MCnprocesses; ++i)
+    MCUnixCheckProcesses();
+}
+
+// Starts p_name, a command line. With p_doc, p_name is a program, and p_doc the
+// one argument it gets.
+static bool start_program(MCNameRef p_name, MCStringRef p_doc, MCUnixPipe *x_input, MCUnixPipe *x_output, pid_t& r_pid)
+{
+    MCAutoStringRefAsSysString t_name_sys;
+    /* UNCHECKED */ t_name_sys.Lock(MCNameGetString(p_name));
+
+    MCUnixProgram t_program;
+    t_program.search_path = true;
+    if (p_doc != NULL && MCStringGetNativeCharAtIndex(p_doc, 0) != '\0')
     {
-        pid_t t_pid = MCprocesses[i].pid;
-        if (t_pid <= 0)
-            continue; /* No PID in this table slot */
+        MCAutoStringRefAsSysString t_doc_sys;
+        /* UNCHECKED */ t_doc_sys.Lock(p_doc);
 
-        if (t_pid == waitedpid)
-            continue; /* This PID was already dealt with in signal handler */
-
-        int t_wait_status = 0;
-        pid_t t_wait_pid = waitpid(t_pid, &t_wait_status, WNOHANG);
-        if (t_wait_pid != t_pid)
-            continue; /* Process hasn't exited or is not a child */
-
-        if (MCprocesses[i].ihandle != nullptr)
-            clearerr(static_cast<FILE*>(MCprocesses[i].ihandle->GetFilePointer()));
-        MCprocesses[i].pid = 0;
-        MCprocesses[i].retcode = WEXITSTATUS(t_wait_status);
+        const char *t_arguments[] = { *t_name_sys, *t_doc_sys, NULL };
+        t_program.path = t_arguments[0];
+        t_program.arguments = (char *const *)t_arguments;
+        return MCUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
     }
+
+    MCAutoPointer<char[]> t_line = strclone(*t_name_sys);
+    char **t_arguments;
+    uint32_t t_count;
+    if (!MCUnixSplitCommandLine(*t_line, t_arguments, t_count))
+        return false;
+    t_program.path = t_arguments[0];
+    t_program.arguments = t_arguments;
+    bool t_started = MCUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
+    delete[] t_arguments;
+    return t_started;
 }
 
 bool MCLinuxProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
 {
-    Boolean noerror = True;
-    Boolean reading = p_mode == OM_READ || p_mode == OM_UPDATE;
-    Boolean writing = p_mode == OM_APPEND || p_mode == OM_WRITE || p_mode == OM_UPDATE;
-    uint2 index = MCnprocesses;
-    MCU_realloc((char **)&MCprocesses, MCnprocesses, MCnprocesses + 1,
-                sizeof(Streamnode));
-    MCprocesses[MCnprocesses].name = (MCNameRef)MCValueRetain(p_name);
-    MCprocesses[MCnprocesses].read_to_end = false;
-    MCprocesses[MCnprocesses].mode = (Open_mode)p_mode;
-    MCprocesses[MCnprocesses].ihandle = NULL;
-    MCprocesses[MCnprocesses].ohandle = NULL;
+    bool t_reading = p_mode == OM_READ || p_mode == OM_UPDATE;
+    bool t_writing = p_mode == OM_APPEND || p_mode == OM_WRITE || p_mode == OM_UPDATE;
 
+    // What the engine reads from the program, and what it writes to it
+    int t_from_program = -1;
+    int t_to_program = -1;
+    pid_t t_pid;
     if (!p_elevated)
     {
-        MCAutoStringRefAsSysString t_name_sys;
-        // SN-2014-08-22: [[ Bug 12903 ]] t_doc_sys was only defined in the
-        //  bock it locks the document string.
-        MCAutoStringRefAsSysString t_doc_sys;
-        /* UNCHECKED */ t_name_sys.Lock(MCNameGetString(p_name));
-
-        MCAutoPointer<char[]> t_name = strclone(*t_name_sys);
-        char *t_name_and_doc[] = { *t_name, NULL, NULL };
-        char **t_split = NULL;
-        char **t_arguments = t_name_and_doc;
-        if (p_doc == NULL || MCStringGetNativeCharAtIndex(p_doc, 0) == '\0')
-        {
-            uint32_t t_count;
-            noerror = MCUnixSplitCommandLine(*t_name, t_split, t_count);
-            t_arguments = t_split;
-        }
-        else
-        {
-            /* UNCHECKED */ t_doc_sys.Lock(p_doc);
-            t_name_and_doc[1] = (char *)*t_doc_sys;
-        }
-
-        MCUnixPipe t_to_program, t_from_program;
-        if ((reading && !t_from_program.Open()) || (writing && !t_to_program.Open()))
-            noerror = False;
-        if (noerror)
-        {
-            MCUnixProgram t_program;
-            t_program.path = t_arguments[0];
-            t_program.search_path = true;
-            t_program.arguments = t_arguments;
-            t_program.input = t_to_program.GetReadEnd();
-            t_program.output = t_from_program.GetWriteEnd();
-            MCprocesses[index].pid = MCUnixStartProgram(t_program);
-            MCnprocesses++;
-
-            CheckProcesses();
-            if (reading)
-            {
-                MCS_lnx_nodelay(t_from_program.GetReadEnd());
-                MCprocesses[index].ihandle = OpenFd(t_from_program.TakeReadEnd(), kMCOpenFileModeRead);
-            }
-            if (writing)
-                MCprocesses[index].ohandle = OpenFd(t_to_program.TakeWriteEnd(), kMCOpenFileModeWrite);
-        }
-        delete[] t_split;
+        MCUnixPipe t_input, t_output;
+        if (!start_program(p_name, p_doc, t_writing ? &t_input : NULL, t_reading ? &t_output : NULL, t_pid))
+            return false;
+        t_to_program = t_input.TakeWriteEnd();
+        t_from_program = t_output.TakeReadEnd();
     }
     else
     {
         extern bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t& r_input_fd, int32_t& r_output_fd);
-        int32_t t_pid, t_input_fd, t_output_fd;
-        if (MCSystemOpenElevatedProcess(MCNameGetString(p_name), t_pid, t_input_fd, t_output_fd))
-        {
-            MCprocesses[MCnprocesses++] . pid = t_pid;
-            MCUnixSetCloseOnExec(t_input_fd);
-            MCUnixSetCloseOnExec(t_output_fd);
-            CheckProcesses();
-            if (reading)
-            {
-                MCS_lnx_nodelay(t_input_fd);
-                MCprocesses[index] . ihandle = OpenFd(t_input_fd, kMCOpenFileModeRead);
-            }
-            else
-                close(t_input_fd);
-
-            if (writing)
-                MCprocesses[index] . ohandle = OpenFd(t_output_fd, kMCOpenFileModeWrite);
-            else
-                close(t_output_fd);
-
-            noerror = True;
-        }
-        else
-            noerror = False;
+        if (!MCSystemOpenElevatedProcess(MCNameGetString(p_name), t_pid, t_from_program, t_to_program))
+            return false;
+        MCUnixSetCloseOnExec(t_from_program);
+        MCUnixSetCloseOnExec(t_to_program);
+        if (!t_reading)
+            close(t_from_program);
+        if (!t_writing)
+            close(t_to_program);
     }
-    if (!noerror || MCprocesses[index].pid == -1)
-    {
-        if (noerror)
-            MCprocesses[index].pid = 0;
 
+    uindex_t index;
+    if (!MCprocesses.Add(p_name, (Open_mode)p_mode, index))
         return false;
+    // (-1 when there could be no process: it is in the list all the same, as
+    // one that has ended)
+    MCprocesses[index].pid = t_pid == -1 ? 0 : t_pid;
+    CheckProcesses();
+
+    if (t_reading)
+    {
+        MCS_lnx_nodelay(t_from_program);
+        MCprocesses[index].ihandle = OpenFd(t_from_program, kMCOpenFileModeRead);
     }
-    else
-        return true;
+    if (t_writing)
+        MCprocesses[index].ohandle = OpenFd(t_to_program, kMCOpenFileModeWrite);
+
+    return t_pid != -1;
 }
 
 void MCLinuxProcesses::CloseProcess(uint2 p_index)
 {
-    if (MCprocesses[p_index].ihandle != NULL)
-    {
-        MCS_close(MCprocesses[p_index].ihandle);
-        MCprocesses[p_index].ihandle = NULL;
-    }
-    if (MCprocesses[p_index].ohandle != NULL)
-    {
-        MCS_close(MCprocesses[p_index].ohandle);
-        MCprocesses[p_index].ohandle = NULL;
-    }
-    MCprocesses[p_index].mode = OM_NEITHER;
+    MCUnixCloseProcess(p_index);
 }
 
 void MCLinuxProcesses::Kill(int4 p_pid, int4 p_sig)
@@ -450,68 +382,5 @@ void MCLinuxProcesses::Kill(int4 p_pid, int4 p_sig)
 
 void MCLinuxProcesses::KillAll(void)
 {
-    struct sigaction action;
-    memset((char *)&action, 0, sizeof(action));
-    action.sa_handler = (void (*)(int))SIG_IGN;
-
-    sigaction(SIGCHLD, &action, NULL);
-    // OXT-Beyond: the count ends at 0. It was counted down with
-    // "while (MCnprocesses--)", which leaves an unsigned count at 65535
-    // once the last process is done, and the engine goes on after this
-    // (it is called as the engine quits, and by a signal's handler): a
-    // second call, or anything that walks the table afterwards, then
-    // read 65535 entries that are not there. 0.2.8-rc.1's crash handler
-    // did, and killed what it read there (kill_processes_after_crash).
-    // A process id that is not above 0 is not killed either: -1 would
-    // be every process the user may signal.
-    while (MCnprocesses > 0)
-    {
-        MCnprocesses--;
-        MCValueRelease(MCprocesses[MCnprocesses] . name);
-        MCprocesses[MCnprocesses] . name = nil;
-        if (MCprocesses[MCnprocesses].pid > 0
-                && (MCprocesses[MCnprocesses].ihandle != NULL
-                    || MCprocesses[MCnprocesses].ohandle != NULL))
-        {
-            kill(MCprocesses[MCnprocesses].pid, SIGKILL);
-            waitpid(MCprocesses[MCnprocesses].pid, NULL, 0);
-        }
-    }
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-// OXT-Beyond: KillAll (MCS_killall) for a crash. The processes the engine
-// opened are killed and waited for, last first, as KillAll does it, but
-// their names are not released: that frees memory, and would wait for the
-// heap's lock as exit() did (see exit_after_crash). The engine is about to
-// end, so nothing needs them freed.
-//
-// Only a process id the engine got from fork() is killed: one above 0. To
-// kill(), 0 is the engine's whole process group, -1 is every process the
-// user may signal and any other negative number a process group, none of
-// which was ever the engine's to end. (0.2.8-rc.1 walked 65535 entries
-// past the table here when the crash came after the engine had quit, as
-// KillAll then left that for the count, and sent SIGKILL to each number it
-// read there as a process id: see KillAll.)
-void MCLinuxKillProcessesAfterCrash(void)
-{
-    struct sigaction action;
-    memset((char *)&action, 0, sizeof(action));
-    action.sa_handler = (void (*)(int))SIG_IGN;
-    sigaction(SIGCHLD, &action, NULL);
-
-    if (MCprocesses == NULL)
-        return;
-
-    for (uindex_t i = MCnprocesses; i > 0; i--)
-    {
-        Streamnode &t_process = MCprocesses[i - 1];
-        if (t_process.pid > 0
-                && (t_process.ihandle != NULL || t_process.ohandle != NULL))
-        {
-            kill(t_process.pid, SIGKILL);
-            waitpid(t_process.pid, NULL, 0);
-        }
-    }
+    MCUnixKillAllProcesses();
 }

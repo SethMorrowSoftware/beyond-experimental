@@ -33,6 +33,7 @@
 
 #include "exec.h"
 #include "globals.h"
+#include "processtable.h"
 #include "osspec.h"
 #include "mcerror.h"
 #include "util.h"
@@ -190,14 +191,7 @@ bool MCWindowsProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_
 	/* UNCHECKED */ MCStringFormat(t_cmd, "%@ /C \"%@\"", MCshellcmd, p_command);
 	MCAutoStringRefAsLPWSTR t_wcmd;
 	t_wcmd . Lock(t_cmd);
-    MCU_realloc((char **)&MCprocesses, MCnprocesses,
-                MCnprocesses + 1, sizeof(Streamnode));
-    uint4 index = MCnprocesses;
-    MCprocesses[index].name = (MCNameRef)MCValueRetain(MCM_shell);
-    MCprocesses[index].read_to_end = false;
-    MCprocesses[index].mode = OM_NEITHER;
-    MCprocesses[index].ohandle = new (nothrow) MCMemoryFileHandle;
-	MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)hChildStdoutRd);
+    uindex_t index = 0;
     if (created)
     {
         HANDLE phandle = GetCurrentProcess();
@@ -206,10 +200,13 @@ bool MCWindowsProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_
         siStartInfo.hStdError = hChildStderrWr;
         DWORD threadID = 0;
         if (CreateProcessW(NULL, *t_wcmd, NULL, NULL, TRUE, CREATE_NEW_CONSOLE,
-                           NULL, NULL, &siStartInfo, &piProcInfo))
+                           NULL, NULL, &siStartInfo, &piProcInfo)
+            && MCprocesses.Add(MCM_shell, OM_NEITHER, index))
         {
-            MCprocesses[MCnprocesses].pid = piProcInfo.dwProcessId;
-            MCprocesses[MCnprocesses++].phandle = (MCWinSysHandle)piProcInfo.hProcess;
+            MCprocesses[index].ohandle = new (nothrow) MCMemoryFileHandle;
+            MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)hChildStdoutRd);
+            MCprocesses[index].pid = piProcInfo.dwProcessId;
+            MCprocesses[index].phandle = (MCWinSysHandle)piProcInfo.hProcess;
             MCprocesses[index].thandle = (MCWinSysHandle)CreateThread(NULL, 0,	(LPTHREAD_START_ROUTINE)readThread, &MCprocesses[index], 0, &threadID);
             if (MCprocesses[index].thandle == NULL)
                 created = False;
@@ -288,8 +285,7 @@ bool MCWindowsProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_
 
 void MCWindowsProcesses::CheckProcesses(void)
 {
-    uint2 i;
-    for (i = 0 ; i < MCnprocesses ; i++)
+    for (uindex_t i = 0 ; i < MCprocesses.GetCount() ; i++)
         if (MCprocesses[i].phandle != NULL)
         {
             DWORD err = WaitForSingleObject(MCprocesses[i].phandle, 0);
@@ -334,15 +330,7 @@ bool MCWindowsProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, inten
 {
     Boolean reading = p_mode == OM_READ || p_mode == OM_UPDATE;
     Boolean writing = p_mode == OM_APPEND || p_mode == OM_WRITE || p_mode == OM_UPDATE;
-    MCU_realloc((char **)&MCprocesses, MCnprocesses, MCnprocesses + 1,
-                sizeof(Streamnode));
-    MCprocesses[MCnprocesses].name = (MCNameRef)MCValueRetain(p_name);
-    MCprocesses[MCnprocesses].read_to_end = false;
-    MCprocesses[MCnprocesses].mode = (Open_mode)p_mode;
-    MCprocesses[MCnprocesses].ihandle = NULL;
-    MCprocesses[MCnprocesses].ohandle = NULL;
-    MCprocesses[MCnprocesses].phandle = NULL; //process handle
-    MCprocesses[MCnprocesses].thandle = NULL; //child thread handle
+    uindex_t index = 0;
     
     SECURITY_ATTRIBUTES saAttr;
     saAttr.nLength = sizeof(SECURITY_ATTRIBUTES);
@@ -425,15 +413,17 @@ bool MCWindowsProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, inten
 				t_error = "access denied";
 		}
     }
+    if (created && !MCprocesses.Add(p_name, (Open_mode)p_mode, index))
+        created = False;
     if (created)
     {
         if (writing)
-			MCprocesses[MCnprocesses].ohandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)hChildStdinWr);
+			MCprocesses[index].ohandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)hChildStdinWr);
         else
             CloseHandle(hChildStdinWr);
 
         if (reading)
-			MCprocesses[MCnprocesses].ihandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)hChildStdoutRd);
+			MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)hChildStdoutRd);
         else
             CloseHandle(hChildStdoutRd);
     }
@@ -447,8 +437,8 @@ bool MCWindowsProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, inten
     else
     {
         MCresult->clear(False);
-        MCprocesses[MCnprocesses].pid = t_process_id;
-        MCprocesses[MCnprocesses++].phandle = (MCWinSysHandle)t_process_handle;
+        MCprocesses[index].pid = t_process_id;
+        MCprocesses[index].phandle = (MCWinSysHandle)t_process_handle;
     }
 
 	if (!created)
@@ -780,8 +770,7 @@ void MCWindowsProcesses::CloseProcess(uint2 p_index)
 
 void MCWindowsProcesses::Kill(int4 p_pid, int4 p_sig)
 {
-    uint2 i;
-    for (i = 0 ; i < MCnprocesses ; i++)
+    for (uindex_t i = 0 ; i < MCprocesses.GetCount() ; i++)
     {
         if (p_pid == MCprocesses[i].pid)
         {
@@ -800,8 +789,7 @@ void MCWindowsProcesses::Kill(int4 p_pid, int4 p_sig)
 
 void MCWindowsProcesses::KillAll(void)
 {
-    uint2 i;
-    for (i = 0 ; i < MCnprocesses ; i++)
+    for (uindex_t i = 0 ; i < MCprocesses.GetCount() ; i++)
     {
         //kill MCprocesses[i] here
         if (MCprocesses[i].ihandle != NULL || MCprocesses[i].ohandle != NULL)

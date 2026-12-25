@@ -157,9 +157,14 @@ pid_t MCUnixStartProgram(const MCUnixProgram& p_program)
 	// handlers and all. A signal that comes then would be handled as the
 	// engine's own (it asks the stack whether to quit, say) and never get to
 	// the program. So signals wait until the handlers are gone.
-	sigset_t t_all, t_before;
-	sigfillset(&t_all);
-	pthread_sigmask(SIG_BLOCK, &t_all, &t_before);
+	//
+	// The end of a child does not wait. The new process has none; and here
+	// another thread would be told of it meanwhile, and its handler look
+	// through the processes just as this thread adds one (processtable.h).
+	sigset_t t_signals, t_before;
+	sigfillset(&t_signals);
+	sigdelset(&t_signals, SIGCHLD);
+	pthread_sigmask(SIG_BLOCK, &t_signals, &t_before);
 
 	pid_t t_pid = fork();
 	if (t_pid != 0)
@@ -201,6 +206,28 @@ pid_t MCUnixStartProgram(const MCUnixProgram& p_program)
 			execv(p_program.path, p_program.arguments);
 	}
 	_exit(255);
+}
+
+bool MCUnixStartProgramWithPipes(const MCUnixProgram& p_program, MCUnixPipe *x_input, MCUnixPipe *x_output, pid_t& r_pid)
+{
+	if ((x_input != nullptr && !x_input->Open()) ||
+		(x_output != nullptr && !x_output->Open()))
+		return false;
+
+	MCUnixProgram t_program = p_program;
+	if (x_input != nullptr)
+		t_program.input = x_input->GetReadEnd();
+	if (x_output != nullptr)
+		t_program.output = x_output->GetWriteEnd();
+	r_pid = MCUnixStartProgram(t_program);
+
+	int t_error = errno;
+	if (x_input != nullptr)
+		x_input->CloseReadEnd();
+	if (x_output != nullptr)
+		x_output->CloseWriteEnd();
+	errno = t_error;
+	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
