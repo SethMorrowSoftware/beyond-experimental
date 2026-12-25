@@ -845,11 +845,15 @@ on TestReadThatWaitsForTheEnd
    TestAssert "the socket is gone", _WaitUntilGone(sPeer)
 end TestReadThatWaitsForTheEnd
 
--- The result was empty, as if the socket were open.
+-- The result was empty, as if the socket were open. (The first socket of a
+-- program is one of its own: Windows' part for sockets is made ready for it.)
 on TestOpenAnUnknownHostBlocking
    open socket to "no-such-host.invalid:80"
    TestAssertIs "the result", the result, "can't resolve hostname"
    TestAssert "there is no socket", not _IsOpen("no-such-host.invalid:80")
+   open socket to "no-such-host.invalid:80"
+   TestAssertIs "the result, once more", the result, "can't resolve hostname"
+   TestAssert "there is no socket then either", not _IsOpen("no-such-host.invalid:80")
 end TestOpenAnUnknownHostBlocking
 
 -- A script that wrote many times without a wait for messages stood still for
