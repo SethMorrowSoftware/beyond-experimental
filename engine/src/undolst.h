@@ -62,6 +62,9 @@ public:
 	MCUndonode(MCObject *objptr, Ustruct *data);
 	~MCUndonode();
 	void undo();
+	// Whether what a deleted control was on, its stack, card and groups, is still
+	// there: the control can only come back then
+	bool canundo(void) const;
 	MCObject *getobject()
 	{
 		return object;

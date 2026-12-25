@@ -114,7 +114,10 @@ MCStackIdCache::~MCStackIdCache(void)
 			continue;
 		
 		MCObjectHandle t_handle = reinterpret_cast<MCObjectProxy<>*>(m_buckets[i]);
-		t_handle -> setinidcache(false);
+		// (A group that was ungrouped is deleted before a stack that a script
+		// deleted when the engine quits)
+		if (t_handle)
+			t_handle -> setinidcache(false);
 		t_handle.ExternalRelease();
 	}
 	

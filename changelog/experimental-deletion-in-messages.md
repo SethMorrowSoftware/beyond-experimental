@@ -1,0 +1,3 @@
+- Engine: a handler may delete the card, group, control or stack that the engine is busy with, for instance in `closeCard`, `openCard`, `closeStack`, `exitField`, `mouseLeave` or `selectedObjectChanged`. In many cases that ended the engine (oxt-beyond/beyond-experimental-dev#NNN)
+- Engine: a group that is on several cards is deleted from all of them, whichever card it was placed on last; `undo` after the stack of what was deleted is gone, and `group` after the stack of the last ungrouped group is gone, no longer end the engine (oxt-beyond/beyond-experimental-dev#NNN)
+- Engine: `ungroup` keeps every control of the group when a `selectedObjectChanged` handler counts them meanwhile; the controls were lost, from the saved stack too (oxt-beyond/beyond-experimental-dev#NNN)

@@ -395,6 +395,7 @@ void MCGroup::close()
 {
 	if (!opened)
 		return;
+	MCSellistClosing t_closing;
 	if (controls != NULL)
 	{
 		MCControl *cptr = controls;
@@ -1159,6 +1160,7 @@ MCControl *MCGroup::doclone(Boolean attach, Object_pos p, bool p_copy_ids, bool 
 	if (attach)
 	{
 		newgroup->attach(p, invisible);
+		MCObjectKeeper t_keeper(newgroup);
 		getcard()->message(MCM_new_background);
 	}
 	
@@ -1804,14 +1806,32 @@ MCControl *MCGroup::getchildbyname(MCNameRef p_name, Chunk_term p_object_type)
 
 void MCGroup::makegroup(MCControl *newcontrols, MCObject *newparent)
 {
-	if (parent->getstack() != newparent->getstack())
+	// (The stack that the group was ungrouped in may be gone)
+	if (!parent || parent->getstack() != newparent->getstack())
 		obj_id = newparent->getstack()->newid();
 	parent = newparent;
 	setcontrols(newcontrols);
 	computeminrect(False);
 	attach(OP_NONE, false);
-	if (parent->gettype() == CT_CARD)
+	if (!isdeleted() && parent->gettype() == CT_CARD)
 		getcard()->relayer(this, number);
+}
+
+bool MCGroup::takefromungrouped(void)
+{
+	MCGroup *t_group = MCsavegroupptr;
+	if (t_group != NULL)
+		do
+		{
+			if (t_group == this)
+			{
+				remove(MCsavegroupptr);
+				return true;
+			}
+			t_group = t_group->next();
+		}
+		while (t_group != MCsavegroupptr);
+	return false;
 }
 
 MCControl *MCGroup::getcontrols()

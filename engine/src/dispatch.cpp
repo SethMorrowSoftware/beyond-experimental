@@ -1562,8 +1562,10 @@ void MCDispatch::wclose(Window w)
 	if (target != NULL && !target -> getextendedstate(ECS_DISABLED_FOR_MODAL))
 	{
 		Exec_stat stat = target->getcurcard()->message(MCM_close_stack_request);
-		if (stat == ES_NOT_HANDLED || stat == ES_PASS)
+		// (A handler may have deleted the stack)
+		if ((stat == ES_NOT_HANDLED || stat == ES_PASS) && !target->isdeleted())
 		{
+			MCObjectKeeper t_keeper(target);
 			target->kunfocus();
 			target->close();
 			target->checkdestroy();

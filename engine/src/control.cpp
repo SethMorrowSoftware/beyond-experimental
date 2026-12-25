@@ -463,6 +463,9 @@ Boolean MCControl::del(bool p_check_flag)
 	if (!isdeletable(p_check_flag))
 	    return False;
 	
+	// A handler of the message may delete the control, or what it is on
+	MCObjectKeeper t_keeper(this);
+
     switch (gettype())
 	{
 	case CT_BUTTON:
@@ -497,6 +500,20 @@ Boolean MCControl::del(bool p_check_flag)
 		break;
 	}
 
+	if (isdeleted())
+		return False;
+
+	// A shared group is on more cards than its parent, and that need not be the
+	// one that is open (when it was just placed onto another). But this is the one
+	// to close it, and none of them may keep it.
+	if (gettype() == CT_GROUP && static_cast<MCGroup *>(this)->isshared())
+	{
+		MCStack *t_stack = getstack();
+		if (opened != 0 && t_stack->getcurcard()->checkid(obj_id))
+			setparent(t_stack->getcurcard());
+		t_stack->removefromcards(static_cast<MCGroup *>(this));
+	}
+
 	// IM-2016-10-05: [[ Bug 17008 ]] Dirty selection handles when object deleted
 	if (getselected())
 		getcard()->dirtyselection(rect);
@@ -517,7 +534,9 @@ Boolean MCControl::del(bool p_check_flag)
 	{
         case CT_STACK:
             removereferences();
-            parent.GetAs<MCStack>()->removecontrol(this);
+            // (A group that was ungrouped is not one of its controls any more)
+            if (gettype() != CT_GROUP || !static_cast<MCGroup *>(this)->takefromungrouped())
+                parent.GetAs<MCStack>()->removecontrol(this);
             break;
         
         case CT_CARD:
@@ -554,7 +573,7 @@ void MCControl::paste(void)
 	                       rect.y + (rect.height >> 1)))
 		setrect(MCU_center_rect(cptr->getrect(), rect));
 	attach(OP_NONE, false);
-	if (getstack()->gettool(this) == T_POINTER && opened)
+	if (!isdeleted() && getstack()->gettool(this) == T_POINTER && opened)
 	{
 		state |= CS_SELECTED;
 		MCselected->clear(False);
@@ -643,15 +662,16 @@ void MCControl::undo(Ustruct *us)
 		}
 		return;
 	case UT_REPLACE:
-        if (gettype() == CT_WIDGET)
-        {
-            static_cast<MCWidget*>(this)->delforundo(true);
-        }
-        else
-        {
-            del(true);
-        }
-		us->type = UT_DELETE;
+		{
+			Boolean t_deleted;
+			if (gettype() == CT_WIDGET)
+				t_deleted = static_cast<MCWidget*>(this)->delforundo(true);
+			else
+				t_deleted = del(true);
+			// Only then the control is the record's
+			if (t_deleted)
+				us->type = UT_DELETE;
+		}
 		return;
 	default:
 		break;
