@@ -32,6 +32,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,6 +40,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <atomic>
 #include <string>
 #include <vector>
 
@@ -149,11 +151,11 @@ std::string SomeBytes(size_t p_count)
 	return t_bytes;
 }
 
-int s_signals = 0;
+volatile sig_atomic_t s_signals = 0;
 
 void CountSignal(int)
 {
-	s_signals++;
+	s_signals = s_signals + 1;
 }
 
 // While there is one, p_signal is handled by p_handler
@@ -409,6 +411,60 @@ TEST(unixprocess, signalsAfterwards)
 	pthread_sigmask(SIG_SETMASK, nullptr, &t_blocked);
 	for (int i = 1; i < 32; i++)
 		EXPECT_FALSE(sigismember(&t_blocked, i)) << "signal " << i;
+}
+
+namespace
+{
+
+// Sends SIGUSR1 to this process again and again, each time when the last one was
+// handled, on a thread of its own that takes none
+struct Sender
+{
+	std::atomic<bool> stop;
+	int lost;
+};
+
+void *Send(void *x_sender)
+{
+	Sender *t_sender = static_cast<Sender *>(x_sender);
+	sigset_t t_signals;
+	sigfillset(&t_signals);
+	pthread_sigmask(SIG_BLOCK, &t_signals, nullptr);
+	while (!t_sender->stop)
+	{
+		int t_before = s_signals;
+		kill(getpid(), SIGUSR1);
+		int t_waited = 0;
+		while (s_signals == t_before && t_waited < 1000)
+		{
+			usleep(t_waited == 0 ? 20 : 1000);
+			t_waited++;
+		}
+		if (t_waited == 1000)
+			t_sender->lost++;
+	}
+	return nullptr;
+}
+
+}
+
+// No signal is lost that comes while a program is started, when the main thread
+// blocks them for a moment
+TEST(unixprocess, signalsMeanwhile)
+{
+	SignalHandler t_handler(SIGUSR1, CountSignal);
+	s_signals = 0;
+	Sender t_sender;
+	t_sender.stop = false;
+	t_sender.lost = 0;
+	pthread_t t_thread;
+	ASSERT_EQ(pthread_create(&t_thread, nullptr, Send, &t_sender), 0);
+	for (int i = 0; i < 300 && t_sender.lost == 0; i++)
+		EXPECT_EQ(WaitFor(StartScript("exit 5", -1, -1)), 5);
+	t_sender.stop = true;
+	pthread_join(t_thread, nullptr);
+	EXPECT_EQ(t_sender.lost, 0);
+	EXPECT_GT(s_signals, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
