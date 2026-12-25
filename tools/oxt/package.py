@@ -250,7 +250,7 @@ EMPTY_DIRS = (
 # shortcuts and its file types: Installer/oxt-beyond/branding/README.md)
 # and OpenXTalk Lite's, which it was adapted from. Nothing on Linux or
 # macOS opens them: those packages have the icon as PNGs (the desktop
-# entry's) and as an .icns (the app's). tperry2x on openxtalk.org (October
+# entry's) and as an .icns (the app's). A report on openxtalk.org (October
 # 2026): "the linux version ships with a windows ico file". The sample
 # icons of the Windows standalone runtimes (Runtime/Windows/*/Support/
 # Sample Icons), which the standalone builder gives a Windows application

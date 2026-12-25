@@ -60,7 +60,7 @@ SCHEMES = ('light', 'dark')
 # endless animations, and moving SVG pictures (SMIL), where they are drawn.
 # The cards' spinning rims and the first card's moving logo kept a browser
 # without a GPU busy most of each second while the cards were on screen
-# (tperry2x, openxtalk.org p=25971: Firefox's fans on a slow machine). An
+# (openxtalk.org p=25971: Firefox's fans on a slow machine). An
 # animation of opacity or transform was let through at first, as one the
 # compositor moves without drawing; but without a GPU the compositor draws
 # too, and the stars' twinkle (opacity, layers as big as the header and the
@@ -114,7 +114,7 @@ RESTLESS = r"""async () => {
 # GPU on a Linux machine): 168% of a core at the top, 94% at Explore, 161%
 # at the Downloads, its memory up 11 to 22 MB in 10 seconds; after: 0.1% to
 # 0.8%, and its memory falling as the page's start is cleared away
-# (tperry2x, openxtalk.org p=25971: "a noticable CPU and memory drain",
+# (openxtalk.org p=25971: "a noticable CPU and memory drain",
 # Firefox's performance monitor on the Downloads)
 REST_SETTLE = 20
 REST_SECONDS = 10

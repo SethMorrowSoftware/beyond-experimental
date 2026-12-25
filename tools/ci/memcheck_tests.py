@@ -18,7 +18,7 @@
 """Engine tests under valgrind's memcheck, on Linux: for a fix of a use of
 freed memory, which need not crash, so that a test that passes can still
 be wrong. The first were the tests of the crash of the Script Editor's
-Breakpoints pane (mwieder and tperry2x, openxtalk.org, October 2026): a
+Breakpoints pane (mwieder, openxtalk.org, October 2026): a
 control freed under its own message when a script deleted its group. On
 0.2.7-rc.6.9 they pass as tests, and memcheck reports an invalid read and
 an invalid write in each.

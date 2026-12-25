@@ -165,7 +165,7 @@ format.
   "Create a merge commit".** Never squash or rebase them. This applies
   to every pull request whose commits record other people's work with
   its original authors and dates, such as the OpenXTalk Lite IDE history
-  (commits authored by Terry Little and Tom Perry), a future import of a
+  (commits with their original authors), a future import of a
   newer OpenXTalk Lite, xTalk Suite or upstream LiveCode change, or any
   other history taken over from another repository. Squashing would
   replace those authors and dates with the maintainer's and lose the
@@ -217,8 +217,8 @@ and line endings). For new code, the upstream guides still apply:
   [Builder Style Guide](docs/guides/Builder%20Style%20Guide.md).
 - xTalk script in the IDE: keep the style of the surrounding script.
   Mark changes to inherited scripts with a comment that starts with
-  `-- OXT-Beyond:` and says why. Keep the existing dated comments, such
-  as Tom Perry's `(tperry 28-6-24)` and Terry Little's; they are the
+  `-- OXT-Beyond:` and says why. Keep the existing dated comments, in the
+  form `(name 28-6-24)`; they are the
   record of their changes.
 - Python (`tools/oxt/`, `tools/ci/`): Python 3.8 or later, standard
   library only, working on Windows, Linux and macOS.
@@ -306,10 +306,10 @@ can store but not diff or merge.
 - If you changed anything that runs at start-up, packaging or the
   installer, also try the packaged or installed program.
 
-### Tom Perry's plugin
+### The OXT Lite functions plugin
 
-`ide/Extensions/community.openxtalk.plugin.oxtlite` carries Tom Perry's
-notice, which must stay with the plugin unaltered. Do not edit its
+`ide/Extensions/community.openxtalk.plugin.oxtlite` carries its
+author's notice, which must stay with the plugin unaltered. Do not edit its
 header; see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md#tom-perrys-notice-for-communityopenxtalkpluginoxtlite).
 
@@ -374,7 +374,7 @@ clone. Change their sources instead: the `.lcdoc` files in
 [Documentation](BUILDING.md#documentation)).
 
 `debug_syms_inputs.txt` in the repository root is different: configuring
-rewrites it, but it is tracked by Git (it came with Tom Perry's
+rewrites it, but it is tracked by Git (it came with OpenXTalk Lite's
 changes). If it shows up as modified, restore it with
 `git checkout -- debug_syms_inputs.txt` rather than committing the
 change with unrelated work.
@@ -442,7 +442,7 @@ the downloads). Give your pull request a title that makes sense in that
 list, and describe any change users will notice in its description. The
 fragments in `docs/notes/` are upstream LiveCode release notes; do not
 add new ones there. [CHANGELOG.md](CHANGELOG.md) lists every change
-since Tom Perry's last commit, under the release that included it; the
+since OpenXTalk Lite's last commit, under the release that included it; the
 maintainer adds a release's section in the pull request that sets its
 version (see [BUILDING.md](BUILDING.md#10-making-a-release)), so you do
 not need to edit it. To give your change its own line, add a file to

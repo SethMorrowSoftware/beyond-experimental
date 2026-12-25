@@ -752,7 +752,7 @@ bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, ui
                 // (X6a). Kept at its old count, the next PDI after a closed
                 // isolate looked for one below the first entry of the stack
                 // and crashed: ">>> " FSI PDI PDI " <<<" in any field
-                // (tperry2x, rc.6.4)
+                // (rc.6.4)
                 t_valid_isolates--;
             }
             

@@ -51,7 +51,7 @@ on startup
    -- whose default, One Dark Pro, no longer exists. A name the editor
    -- does not know loaded no colours, and the engine drew every word
    -- black: black on black in dark mode, with Vibrant ignored
-   -- (tperry2x, openxtalk.org p=25776).
+   -- (openxtalk.org p=25776).
    local tVibrant, tDarkMode
    seColorizationLoadScheme "vibrant", tVibrant
    seColorizationLoadScheme "dark mode", tDarkMode

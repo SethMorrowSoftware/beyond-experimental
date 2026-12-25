@@ -2237,7 +2237,7 @@ void MCField::ffocus(Field_translations function, MCStringRef p_string, KeySym k
 //   still held the caret of the field before, and Return there tabbed or
 //   not by where that field's caret had been. From a field above it, the
 //   return replaced the selected text, which looked as if Return had erased
-//   the field (tperry2x, forum p=25398). In that case alone they are found
+//   the field (forum p=25398). In that case alone they are found
 //   here as positioncursor would set them in the other looks (without
 //   scrolling, and not drawn); elsewhere they are what it set.
 void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondary)

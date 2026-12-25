@@ -976,7 +976,7 @@ private command __RestoreStackFromTemporaryLocation pStack, pLocation, pOriginal
 end __RestoreStackFromTemporaryLocation
 
 -- OXT-Beyond: the stack as it was, after a build that stopped on an error
--- (openxtalk.org p=26321, tperry2x: now and then a stack "gets a copy of
+-- (openxtalk.org p=26321: now and then a stack "gets a copy of
 -- the IDE's Answer and Ask stack embedded in it"). For each target the
 -- builder changes the stack in memory (revCopyResources: the IDE's
 -- Answer, Ask and print dialogs become its substacks, its standalone

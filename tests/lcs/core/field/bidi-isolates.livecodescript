@@ -21,7 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- laid it out, on every platform: the bidi algorithm of libfoundation
 -- (foundation-bidi.cpp, rule X6a) never counted the closed isolate off, so
 -- the next PDI popped its directional stack below its first entry.
--- tperry2x pasted ">>> " FSI PDI PDI " <<<" into a new field (openxtalk.org,
+-- A tester pasted ">>> " FSI PDI PDI " <<<" into a new field (openxtalk.org,
 -- October 2026; OXT Lite and LiveCode Community do the same). Each string
 -- below must go into a field in each text direction, be laid out, and come
 -- back as it went in. On 0.2.7-rc.6.4 the first one ends the engine with

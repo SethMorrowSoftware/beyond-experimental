@@ -2,7 +2,7 @@
 # setting on stack revPreferences directly, so it was kept only when the
 # IDE next saved its preferences, and nothing told the Tools palette, which
 # went on showing the tool, or not, as it was when the IDE started (forum,
-# tperry2x, rc.6.3: a player could not be made after the tool was turned
+# rc.6.3: a player could not be made after the tool was turned
 # on). Set with revIDESetPreference, the setting is saved at once and the
 # palette, which listens for it (revtools), shows or hides the tool. The
 # IDE now reads the player's properties when the tool is off too

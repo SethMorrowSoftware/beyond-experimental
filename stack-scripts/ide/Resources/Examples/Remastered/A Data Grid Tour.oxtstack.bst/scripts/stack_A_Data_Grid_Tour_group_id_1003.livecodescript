@@ -47,7 +47,7 @@ local sLit, sHand
 -- page, a key, or a program going on by itself, as the balloon flies on
 -- in the Balloon Game). It went to the card before this one in the stack,
 -- so a program chosen on the front page, then Back, was the program
--- before it, not the front page (tperry2x, openxtalk.org p=25439)
+-- before it, not the front page (a member, openxtalk.org p=25439)
 local sCameFrom, sOnCard
 -- True while Back goes to the card before, with no card to go back to
 local sBackOne

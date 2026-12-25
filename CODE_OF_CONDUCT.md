@@ -36,7 +36,7 @@ Examples of behaviour that contributes to a positive environment:
   overall community
 - Remembering that everyone here is a volunteer, and that the people
   whose work OXT-Beyond continues (LiveCode's contributors, Terry
-  Little, Tom Perry, Paul McClernan and the OpenXTalk community)
+  Little, Paul McClernan and the OpenXTalk community)
   deserve credit and courtesy
 
 Examples of unacceptable behaviour:

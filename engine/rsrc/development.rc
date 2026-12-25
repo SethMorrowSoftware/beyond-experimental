@@ -4,7 +4,7 @@
 
 #include "revbuild.h"
 
-// OXT-Beyond: application icon adapted from Tom Perry's OpenXTalk Lite icon
+// OXT-Beyond: application icon adapted from OpenXTalk Lite's icon
 // (made by Installer/oxt-beyond/branding/make-branding.ps1; same as ide/OXT-Beyond.ico)
 111	ICON	DISCARDABLE	"oxt-beyond.ico"
 112	ICON	DISCARDABLE	"document.ico"

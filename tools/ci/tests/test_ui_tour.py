@@ -531,7 +531,7 @@ class SystemSwitch(unittest.TestCase):
 
 class GtkTheme(unittest.TestCase):
     """--gtk-theme: the tour under a GTK 2 theme a desktop ships, by its
-    name (the menus' marks under MATE's and Yaru's dark themes, tperry2x,
+    name (the menus' marks under MATE's and Yaru's dark themes,
     openxtalk.org p=25972), else Adwaita of the appearance or plain
     colours, as before."""
 
@@ -567,7 +567,7 @@ class GtkTheme(unittest.TestCase):
     def test_the_marks_on_a_windows_own_colours(self):
         # a menu in a window with a colour of its own takes that colour:
         # its marks must stand out from it, dark and light (until rc.6.14
-        # they were black on a dark one: tperry2x, p=25972)
+        # they were black on a dark one: p=25972)
         with open(TOUR, encoding='utf-8') as f:
             tour = f.read()
         step = tour.split('on tour_menu_marks', 1)[1].split('end tour_menu_marks', 1)[0]

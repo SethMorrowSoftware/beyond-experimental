@@ -16,7 +16,7 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
--- A field's undo records must go when the field does. tperry2x's crash
+-- A field's undo records must go when the field does. The reported crash
 -- (openxtalk.org, October 2026, p=25397): an undo that put a deletion back
 -- while the field's text was selected over more than one line recorded a
 -- second deletion for the same field, as putting the text back deleted

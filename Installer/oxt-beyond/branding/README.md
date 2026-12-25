@@ -26,8 +26,8 @@ charcoal background; they are in the history of `draw_branding.py`.
 0.2.1 to 0.2.6 had the "Frankenstein" drawings (a friendly flat-top
 monster with neck bolts, a stitched scar and lightning), which are in the
 history of this folder. The earlier icon,
-Tom Perry's OpenXTalk Lite icon with "Lite" replaced by "Beyond", is in
-the history of this folder (up to 0.2.1-rc.6); his original stays in
+OpenXTalk Lite's icon with "Lite" replaced by "Beyond", is in
+the history of this folder (up to 0.2.1-rc.6); the original stays in
 `ide/OpenXTalk-lite_1024.ico`.
 
 ## Files

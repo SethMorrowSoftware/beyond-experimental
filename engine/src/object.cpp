@@ -6397,7 +6397,7 @@ static bool MCDeletedObjectListIsInUse(T *p_list)
 // its controls, and a stack's its cards, controls and substacks, whatever
 // they are doing. So a control whose message went on to a script that
 // deleted its group, made in the same wait, was freed under that message
-// and used after the free when it returned (mwieder and tperry2x,
+// and used after the free when it returned (mwieder,
 // openxtalk.org: rc.6.10 crashed on the Mac when a breakpoint was turned
 // off in the Script Editor's Breakpoints pane, whose click rebuilds the
 // pane; at a breakpoint the debugger freezes the pool, so the pane's

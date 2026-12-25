@@ -31,7 +31,7 @@ on preOpenStack
    -- OXT-Beyond: the image gets an ID no icon of the IDE has, as it did
    -- from revIcons' ID alone until 0.2.7-rc.6.19. That ID is not always
    -- past revIcons' images: it is 225203, the ID of its "dark-refresh",
-   -- the Project Browser's Refresh icon (Tom Perry's, 2024), so while
+   -- the Project Browser's Refresh icon (OpenXTalk Lite's, 2024), so while
    -- the splash was in memory the button showed a corner of the splash
    -- art instead (the web IDE keeps it in memory: littlenemo,
    -- openxtalk.org). See splashImageId

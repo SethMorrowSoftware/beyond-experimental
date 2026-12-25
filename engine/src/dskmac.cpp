@@ -83,7 +83,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 // The macOS version as a string such as "14.6.1". Gestalt is deprecated
-// (Tom Perry replaced it with sw_vers); kern.osproductversion (macOS 10.13.4
+// (OpenXTalk Lite replaced it with sw_vers); kern.osproductversion (macOS 10.13.4
 // and later) avoids starting a process, and sw_vers remains the fallback.
 static bool MCMacGetProductVersion(char *r_buffer, size_t p_size)
 {

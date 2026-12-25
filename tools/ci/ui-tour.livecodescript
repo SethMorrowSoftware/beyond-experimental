@@ -1998,7 +1998,7 @@ end tourMbMacSettings
 -- of its pixels must differ from the menu's there by more than half the
 -- way from black to white. In rc.6.3 they were black on a dark theme's
 -- menu, so that File > Import Stack's HyperCard options looked unticked
--- (forum, tperry2x, rc.6.3 on Linux Mint). Linux only: macOS's menus are
+-- (forum, rc.6.3 on Linux Mint). Linux only: macOS's menus are
 -- the system's, and on Windows the engine draws the marks by the system's
 -- appearance (tperry, January 2026). xdotool's Escape closes the menu, so
 -- without xdotool the step is noted and skipped
@@ -2046,7 +2046,7 @@ on tour_menu_marks
    -- marks must stand out from it. Until rc.6.14 a menu that took a
    -- colour of its own kept black marks whatever the colour, so on a
    -- dark one they could hardly be seen until the item was hovered
-   -- (tperry2x, openxtalk.org p=25972, MATE dark)
+   -- (openxtalk.org p=25972, MATE dark)
    put "48,52,58" & return & "236,236,236" into tColours
    put 0 into tPass
    repeat for each line tColour in tColours
@@ -2807,7 +2807,7 @@ on tour_controls
    
    -- A colour of the card's own (TerryL, openxtalk.org p=25957: "the
    -- card's backgroundColor bleeds into buttons and the tab panel"; on
-   -- Windows, by tperry2x's reading of his picture, p=25982). A control
+   -- Windows, by the reporter's reading of a picture, p=25982). A control
    -- with no colour of its own takes its owner's, as in LiveCode, but one
    -- a theme draws, such as a push button or a tab pane, has the theme's
    -- face. A snapshot for the review, and what the standard button's face
@@ -3108,7 +3108,7 @@ end tourTbMake
 -- engine redrew a card for its colours but not for its showBorder,
 -- borderWidth or threeD, so a border a script turned on stayed hidden
 -- until something else redrew the card, and a 3D border stayed after
--- threeD was turned off (tperry2x, rc.6.4). After each change the screen
+-- threeD was turned off (rc.6.4). After each change the screen
 -- is read 2 and 10 points in from the left of the card, at its middle:
 -- blue (the borderColor) where a flat border is, green (the topColor)
 -- where a 3D one is, white (the backColor) where none is. A wrong colour
@@ -3236,7 +3236,7 @@ function tourCbName pRGB
 end tourCbName
 
 -- A scrolled field shows what it shows drawn whole, and once it is back
--- at the top what it showed before (tperry2x, rc.6.5: on macOS the top of
+-- at the top what it showed before (rc.6.5: on macOS the top of
 -- a field kept pieces of the lines scrolled past). Each field scrolls as
 -- a mouse wheel scrolls it, 15 percent of its height at a time
 -- (MCField::fscroll), ten times down and then back to the top, waiting
@@ -3556,7 +3556,7 @@ constant kFramesStill = "R0lGODdhBAACAIEAAP8AAAAA/wAAAAAAACwAAAAABAACAAAICQABAAg
 local sFramesAsked, sFramesShot
 
 -- An animated GIF stored in its stack keeps only the frame it shows once
--- it is flipped or rotated (tperry2x, rc.6.5, p=25392), so the Object
+-- it is flipped or rotated (rc.6.5, p=25392), so the Object
 -- menu's Flip Image and Rotate Image ask first (OpenXTalkPaul, p=25417):
 -- Cancel leaves the image as it was, and Flip flips it, its one frame
 -- left. A still image, and an animated GIF from a file, which flip draws
@@ -4824,7 +4824,7 @@ end tour_inspector_text
 
 -- A field's Scrollbar width in the inspector offers 12 and Standard. The
 -- engine takes 16 and 20 as one width, the look's standard, which a field
--- opened with either gets: offered both, on macOS (tperry2x on rc.6.4)
+-- opened with either gets: offered both, on macOS (rc.6.4)
 -- and on Windows 20 went back to 16, and on Linux both gave the GTK
 -- theme's width or stuck until the stack was opened again. 12 must set
 -- 12, and Standard the width the sample's list field opened with (16 on
@@ -4898,7 +4898,7 @@ end tourSbPick
 
 -- An image's ID in the inspector is a number, without the icon chooser:
 -- a picture chosen there became the image's ID, so the image was given a
--- new ID and showed nothing (tperry2x on rc.6.4)
+-- new ID and showed nothing (rc.6.4)
 on tour_inspector_image_id
    local tDefault, tImage, tPI, tEditor, tFails
    get tourSampleStack()
@@ -4930,7 +4930,7 @@ end tour_inspector_image_id
 
 -- A button's Gravity in the Icons section of the inspector (its
 -- iconGravity) reads Default for the empty value, which the menu showed
--- as a blank line (tperry2x, openxtalk.org p=25419): Default comes first
+-- as a blank line (openxtalk.org p=25419): Default comes first
 -- in the menu, before the values as they are, and the menu shows it for
 -- the empty iconGravity. A pick of topLeft sets topLeft and shows it, and
 -- a pick of Default sets the property empty again and shows Default. Two
@@ -6493,7 +6493,7 @@ end tour_tooltip_inspector
 -- start on Linux without mplayer leaves it, knew no player
 -- (revIDECreateObject: "Invalid classic control type ID", and no Source
 -- in the Inspector), and the check box changed the palette only at the
--- next start (forum, tperry2x, rc.6.3 on Linux Mint)
+-- next start (forum, rc.6.3 on Linux Mint)
 on tour_player
    local tName, tStart, tOff, tBefore, tPrefs, tFails, tError, i
    put "OXT Tour Player" into tName
@@ -6708,7 +6708,7 @@ end tourRGB
 -- clear of the text of each of its fields (p_hero... as far as their text
 -- reaches), looked at five times as the sparkles drift. At fixed parts of
 -- the banner's width they sat on words in a narrow window ("idea at a
--- time", "Tom Perry"). Empty, or why not; pWhat names the window.
+-- time"). Empty, or why not; pWhat names the window.
 function tourHeroSparklesClear pStack, pWhat
    local tDefault, tPass, tStar, tName, tS, tF, tFails, i
    put the defaultStack into tDefault
@@ -6984,7 +6984,7 @@ end tourSelectedLineMiddle
 
 -- The Handlers button above the script opens the list of its handlers,
 -- which takes the focus, and so took the script's selection away; closed
--- with no handler picked, the list puts the selection back (tperry2x,
+-- with no handler picked, the list puts the selection back (
 -- openxtalk.org p=25787). The list is closed twice: as a click elsewhere
 -- closes it (its field loses the focus), and with Escape, which leaves
 -- the focus in the hidden list's field.
@@ -7851,7 +7851,7 @@ command tourDictionaryWhy pStack
    end try
 end tourDictionaryWhy
 
--- Tom Perry's text dictionary, as Help > Dictionary opens it when
+-- The text dictionary, as Help > Dictionary opens it when
 -- Preferences > Dictionary chooses it, on an entry that
 -- tools/oxt/text_dictionary.py wrote; the preferences are restored after
 on tour_text_dictionary
@@ -9180,7 +9180,7 @@ end tour_ext_mergjson
 -- edits the topStack's): it lists the menus and the first one's items,
 -- ticks "MacOS Menu Bar", sets the stack's hcAddressing back and stops on
 -- nothing (in rc.6.3 it stopped halfway, on revSetEdited, a handler that
--- does not exist: forum, tperry2x), and its lists of menus and items take
+-- does not exist: forum), and its lists of menus and items take
 -- their text colour from the appearance (rc.6.3 saved them black, which
 -- could not be read on the dark appearance). Its buttons and check boxes
 -- show their words whole, and the lists, the check boxes under them and

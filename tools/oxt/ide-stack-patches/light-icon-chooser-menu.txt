@@ -1,5 +1,5 @@
 # Icon chooser: OpenXTalk Lite 1.15 saved its Image library menu with
-# black words on 86,84,93 (Tom Perry's dark styling of dialogs). Windows
+# black words on 86,84,93 (its dark styling of dialogs). Windows
 # and Linux draw an option menu's box in the theme's colours and its words
 # in the button's, so in the dark appearance "Standard Icons" was black on
 # dark grey, and could hardly be seen; the Mac draws its own. Its words

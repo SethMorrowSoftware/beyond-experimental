@@ -4,7 +4,7 @@
 # app runs from the disk image, from where it was unzipped (App
 # Translocation) or for a user who is not an administrator, or any install
 # owned by root. Every read then gave nothing, and the dictionary showed an
-# empty window and never came back (OpenXTalk Lite 1.15; Tom Perry's report
+# empty window and never came back (OpenXTalk Lite 1.15; a report
 # on 0.2.3, macOS Sonoma). It now opens them for read.
 # The entries are UTF-8 text, which "open file" read as native text
 # (Mac Roman on macOS, Windows-1252 on Windows, ISO-8859-1 on Linux):

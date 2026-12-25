@@ -323,7 +323,7 @@ constant kFudge = 2
 -- so that its keys work, and a field that takes the focus clears the
 -- selection of the field that had it (the engine's MCField::kfocus), so
 -- the script's selection went, and stayed gone when the list closed with
--- no handler picked (tperry2x, openxtalk.org p=25787). It is put back
+-- no handler picked (openxtalk.org p=25787). It is put back
 -- then (oxtPutBackScriptSelection), unless a field took the focus.
 local sScriptSelection
 

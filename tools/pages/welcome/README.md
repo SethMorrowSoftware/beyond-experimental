@@ -176,7 +176,7 @@ change:
 | Password-protected stacks don't open, as in LiveCode Community | `engine/src/stack3.cpp` ("Encrypted stacks cannot be opened in Community Edition") |
 | About 1,800 scripts compared on the old and new externals | `README.md` (the revXML, XSLT and revZip update) |
 | Web IDE first visit about 62 MB; 74 lessons in Learn; Android target API 36 | `README.md`; `CHANGELOG.md` |
-| Where OXT-Beyond comes from: Terry Little began OpenXTalk Lite, Tom Perry built it from 0.91 to 1.15 | `README.md`, "Where OXT-Beyond comes from" and "Credits" |
+| Where OXT-Beyond comes from: Terry Little began OpenXTalk Lite, which ran to 1.15 | `README.md`, "Where OXT-Beyond comes from" and "Credits" |
 | The ATL and OpenSSL exception, and which parts carry it | `LICENSE-EXCEPTION.md` |
 | Box3D is Erin Catto's 3D engine, the successor of Box2D | the xTalk Suite's `box3dxt/README.md` |
 | box3dxt, render3dxt, audioxt, xlsxt, gamepadxt, webpxt and barcodext built in, in 0.2.8-dp.2.1; Render3D Tour a Stack Player sample | `CHANGELOG.md` 0.2.8-dp.2.1 |

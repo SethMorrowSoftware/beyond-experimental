@@ -33,7 +33,7 @@ and the IDE tour's checks that hold it (tools/ci/ui-tour.livecodescript):
   measure the selected line on its hilite.
 - The sparkles of the banner at the top of a How-to or Academy page sat at
   fixed parts of its width, so in a narrow window they landed on its words
-  ("idea at a time", "Tom Perry"). They are not drawn on the banner's
+  ("idea at a time"). They are not drawn on the banner's
   words or buttons (lkTextZones, lkInZones); the steps learn and academy
   look for one that is.
 - The icons of the Standalone Settings' Inclusions card took the engine's
@@ -828,7 +828,7 @@ class TheWindowInFront(unittest.TestCase):
 
 class TheCardsOwnColour(unittest.TestCase):
     """TerryL (openxtalk.org p=25957): "the card's backgroundColor bleeds
-    into buttons and the tab panel", on Windows by tperry2x's reading of
+    into buttons and the tab panel", on Windows by the reporter's reading of
     the picture (p=25982). The step controls gives the card a colour of its
     own, snapshots it for the review on every platform, and logs what the
     standard button's face and the tab panel's inside are drawn in."""

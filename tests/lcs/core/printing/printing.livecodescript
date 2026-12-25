@@ -123,7 +123,7 @@ end TestPDFPrinterDrawsEveryShape
 -- the second link of a document crashed the engine with signal 11 at the
 -- end of its page, whether it was a second print link (to the same URL
 -- or another), a link on a later page or a field's second link text
--- (tperry2x, openxtalk.org, October 2026): the PDF printer's cairo kept
+-- (openxtalk.org, October 2026): the PDF printer's cairo kept
 -- 8 bytes of each URL's action and read the rest of it from memory past
 -- them. Each link is an annotation (/Subtype /Link) of the PDF, and each
 -- URL one action (/S /URI) that every link to it shares.

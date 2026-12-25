@@ -2039,7 +2039,7 @@ void MCParagraph::split(findex_t p_position)
 	//   its attributes (Bug 13082), and the copy made after that took none
 	//   of them: the char that moved to the new paragraph lost its
 	//   imageSource, and its font, colours, link and metadata with it
-	//   (tperry2x, openxtalk.org p=25422). The block that stays behind is
+	//   (openxtalk.org p=25422). The block that stays behind is
 	//   trimmed and freed as before.
 	MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
     bptr->MoveRange(0, p_position - (i + l));

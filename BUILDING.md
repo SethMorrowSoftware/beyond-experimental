@@ -106,7 +106,7 @@ long while. Later builds only rebuild what changed.
 You do not need the Microsoft Speech SDK 5.1 that the old upstream
 instructions mention, or the QuickTime SDK that `config.py` looks for.
 The old instructions also asked for the Windows 8.1 SDK, and the only
-earlier build of this code that is known to work (Tom Perry's) did
+earlier build of this code that is known to work (OpenXTalk Lite's) did
 compile against the Windows 8.1 SDK headers. This guide and CI use
 Windows SDK 10.0.17763.0 instead, and CI builds every release with it;
 no other Windows 10/11 SDK is known to give a complete build
@@ -336,7 +336,7 @@ Notes:
 - Configuring also writes `debug_syms_inputs.txt` in the repository
   root (a list of the built programs, used by the debug-symbol build
   steps). The
-  file came in with Tom Perry's changes and is tracked by Git. It
+  file came in with OpenXTalk Lite's changes and is tracked by Git. It
   normally comes out unchanged; if Git shows it as modified after
   configuring, restore it with `git checkout -- debug_syms_inputs.txt`
   rather than committing the change with unrelated work.
@@ -678,7 +678,7 @@ user interface.
 
 ### Documentation
 
-LiveCode's Dictionary, the guides and Tom Perry's text dictionary
+LiveCode's Dictionary, the guides and OpenXTalk Lite's text dictionary
 (*Preferences > Dictionary*) are generated from their sources, the only
 copies Git keeps: the `.lcdoc` files of `docs/dictionary` and
 `docs/glossary` and mergJSON's (`mergjson/mergJSON.lcdoc`), the
@@ -869,7 +869,7 @@ differences are:
   missing, and the files it adds are intended additions.
 
 Build outputs are staged as this repository builds them, so some of
-them differ from Tom Perry's binaries in 1.15 even where the paths
+them differ from OpenXTalk Lite 1.15's binaries even where the paths
 match; the report marks them "rebuilt".
 
 ### Linux package
@@ -2750,7 +2750,7 @@ computer or virtual machine is a good place for it. Options:
 | `revEnvironmentIsInstalled()` | false | true |
 | Used for | working on the engine and the IDE | what users run; what CI tests |
 
-Tom Perry's IDE was made for, and tested in, the installed layout, and
+OpenXTalk Lite's IDE was made for, and tested in, the installed layout, and
 the IDE has code paths for each layout, so check IDE changes in both. To
 run the installed layout without installing it, start
 `dist\stage\OXT-Beyond-<ver>\OXT-Beyond.exe`; but make your changes in
@@ -2791,7 +2791,7 @@ Set `WINSDK_VERSION` to an installed SDK and build again, for example
 names in `C:\Program Files (x86)\Windows Kits\10\Include`.
 
 **Compile errors in Windows SDK headers.** The only earlier build of
-this code known to work (Tom Perry's) compiled against the Windows 8.1
+this code known to work (OpenXTalk Lite's) compiled against the Windows 8.1
 SDK. SDK 10.0.22621.0 fails with C2059/C2238 in `winnt.h` while compiling
 `kernel-installer` with v141, which is why CI selects 10.0.17763.0. A
 newer SDK may expose other problems that have not been seen before.

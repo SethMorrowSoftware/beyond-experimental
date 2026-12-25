@@ -1,6 +1,6 @@
 script "StandaloneBuilderFailedBuild"
 -- OXT-Beyond: a standalone build that stops on an error leaves the stack
--- as it was (openxtalk.org p=26321, tperry2x: now and then a stack "gets
+-- as it was (openxtalk.org p=26321: now and then a stack "gets
 -- a copy of the IDE's Answer and Ask stack embedded in it").
 --
 -- For each target the builder changes the stack in memory

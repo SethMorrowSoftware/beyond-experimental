@@ -136,7 +136,7 @@ end TestDeleteUndoChanged
 -- was sent to, while that message is still being handled, freed the
 -- control under the message: the engine went on to use it, reading and
 -- writing freed memory, and crashed when that memory had been given to
--- something else (mwieder and tperry2x, openxtalk.org, the Script
+-- something else (mwieder, openxtalk.org, the Script
 -- Editor's Breakpoints pane, whose click rebuilds the pane). The control
 -- now lives until its message is done, as a control whose own deletion a
 -- script asks for always has. A use of freed memory need not crash, so

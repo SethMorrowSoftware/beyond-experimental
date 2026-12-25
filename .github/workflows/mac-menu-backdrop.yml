@@ -17,7 +17,7 @@
 # tools/ci/mac_menu_backdrop.py on a published release, by hand: the Mac
 # IDE with the backdrop on, a menu of its menu bar and real clicks, the
 # window server's order of its windows read after each (the forum's report
-# on 0.2.7-rc.6.4, tperry2x, macOS Sonoma on Apple silicon, of an IDE that
+# on 0.2.7-rc.6.4, macOS Sonoma on Apple silicon, of an IDE that
 # seemed to freeze: a click on the backdrop brought it in front of every
 # window of the IDE but its palettes), and a slide along its menu bar,
 # which must not show File > Exit or Help > About (the report on

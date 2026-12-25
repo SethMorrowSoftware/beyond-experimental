@@ -11,7 +11,7 @@ global gRevLanguageNames
 -- OXT-Beyond: an option of the property's own list (the Options of its
 -- row in a .tsv file, or a widget's metadata) can be a label and a value,
 -- "Label|value", and the value can be empty: iconGravity's empty value
--- read as a blank line in its menu (tperry2x, openxtalk.org p=25419), so
+-- read as a blank line in its menu (openxtalk.org p=25419), so
 -- its list gives it the label Default ("Default|"). The menu shows the
 -- labels, or with the Inspector's language names (gRevLanguageNames) the
 -- values but the label of an empty value, and a pick sets the value. The

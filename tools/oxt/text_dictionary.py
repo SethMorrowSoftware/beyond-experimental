@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""Write the entries of Tom Perry's text dictionary from the dictionary data
+"""Write the entries of the text dictionary from the dictionary data
 that LiveCode's docs builder makes.
 
   python3 tools/oxt/text_dictionary.py [--data DIR] [--out DIR]

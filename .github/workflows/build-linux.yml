@@ -3093,7 +3093,7 @@ jobs:
       # ships, beside the Adwaita-dark of the run above: Ubuntu MATE's own
       # (Yaru-MATE-dark), Yaru's and a high-contrast one. On Ubuntu MATE in
       # dark mode a menu's ticks were black, seen only when the item was
-      # hilited (tperry2x, openxtalk.org p=25972). The engine draws them
+      # hilited (openxtalk.org p=25972). The engine draws them
       # white when the colour behind the item is dark (buttondraw.cpp,
       # MCButtonMenuItemIsOnDarkTheme); the step fails when a mark differs
       # from its menu by too little to be seen, on the theme's colour and on
