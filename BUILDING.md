@@ -914,7 +914,8 @@ python3 tools/ci/test_linux_package.py --root <folder>/OXT-Beyond-<ver>
 ```
 
 `check_linux_libraries.py` runs `ldd` over every x86-64 ELF file and
-checks that `Installer/linux/libraries.txt` names every system library
+checks that the package's list (`linux/libraries.txt`, from
+`Installer/linux/libraries.txt`) names every system library
 the package needs; run it where that list's packages are installed.
 `test_linux_package.py` tests the launcher with a stand-in engine and
 runs `install.sh` and `uninstall.sh` in scratch home folders (it never
@@ -922,6 +923,14 @@ touches your own). The Linux workflow's package jobs for x86_64 and
 arm64 do all of this on `ubuntu-24.04` and
 `ubuntu-24.04-arm` (with `linux-arm64` in place of `linux-x86_64`; see
 [Continuous integration](#9-continuous-integration)).
+
+The package of [the GTK 3 build](#the-gtk-3-build) is made by the same
+commands, `--platform linux-x86_64` among them, from that build's tarballs
+(`OXT-Beyond-linux-x86_64-gtk3-bin.tar.xz` and
+`-gtk3-symbols.tar.xz`). The tools see in the engine which GTK it uses, and
+give the GTK 3 package names of its own: the files are
+`OXT-Beyond-<ver>-linux-x86_64-gtk3.tar.xz` and so on, the program folder is
+`OXT-Beyond-<ver>-gtk3`, and the launcher's list names GTK 3's libraries.
 
 #### Linux AppImage
 
@@ -3121,10 +3130,13 @@ as the other legs do, plus the standalone check, and uploads
 inputs and repository variables as the Windows workflow.
 
 The workflow [`.github/workflows/linux-gtk3.yml`](.github/workflows/linux-gtk3.yml)
-("GTK 3 build (Linux)") builds the Linux engine for GTK 3 every night,
-and puts its package through the same checks. A pull request that changes
-what the two builds do each in their own way runs it too. Nothing it makes
-is published: see [The GTK 3 build](#the-gtk-3-build).
+("GTK 3 build (Linux)") does for GTK 3 what the Linux workflow does for
+GTK 2: it builds x86-64 and arm64, puts their packages through the same
+checks, and uploads them as the artifacts `OXT-Beyond-linux-x86_64-gtk3` and
+`OXT-Beyond-linux-arm64-gtk3`. A push to `main` starts none of it. The
+nightly build starts one for its commit, a release takes that one or makes
+its own, and a pull request runs it when it changes what the two builds do
+each in their own way: see [The GTK 3 build](#the-gtk-3-build).
 
 The macOS workflow ([`.github/workflows/build-macos.yml`](.github/workflows/build-macos.yml),
 "Build (macOS)") builds arm64 on `macos-15` and x86_64 on
@@ -3282,9 +3294,9 @@ of each platform on the branch `ide-screenshots` (see
 
 Releases are built by CI from a tag: the workflow
 [`.github/workflows/release.yml`](.github/workflows/release.yml)
-("Release") builds, packages and tests Windows, macOS and Linux from the
-tagged commit and publishes one GitHub Release with the files of all
-three. The product version is the content of `ide/.version` (for
+("Release") builds, packages and tests Windows, macOS and Linux (with GTK 2
+and with GTK 3) from the tagged commit and publishes one GitHub Release with
+the files of all of them. The product version is the content of `ide/.version` (for
 example `0.1.0`); the tag is `v` followed by it (`v0.1.0`). The engine
 version in the `version` file (9.7.1-BeyondEngine, build 25923; 9.7.1-OXT
 until 0.2.7-rc.6.12) is separate:
@@ -3330,9 +3342,10 @@ it.
    the code being released.
 3. Merge that change into `main` through a pull request and wait for the
    checks of all three build workflows to pass. (A merge starts no macOS
-   build on `main`: one runs every night, and "Tag a release" starts one
-   for its commit when there is none; to have it sooner, run Build
-   (macOS) on `main` from the Actions tab.)
+   build and no GTK 3 build on `main`: one of each runs every night, and
+   "Tag a release" starts what its commit has none of; to have it sooner,
+   run Build (macOS) or GTK 3 build (Linux) on `main` from the Actions
+   tab.)
 4. Do a [dry run](#dry-run) on `main` and look at its release files and
    notes (recommended; it takes as long as a release).
 5. Tag the merged commit and push the tag:
@@ -3345,7 +3358,7 @@ it.
    ```
 
    Without the right to push tags (from a cloud session, for example),
-   wait until the three build workflows have passed on `main`'s latest
+   wait until the build workflows have passed on `main`'s latest
    commit and run the "Tag a release" workflow
    ([`.github/workflows/tag-release.yml`](.github/workflows/tag-release.yml))
    on `main` instead: it tags that commit `v<ide/.version>`, refuses a
@@ -3353,9 +3366,9 @@ it.
    source (step 1) or a commit whose builds did not pass, and
    starts `release.yml` on the new tag, which then does what step 6 says.
    (When the commit has no build of a platform, because its push changed
-   nothing that build uses, or because it is the macOS build and no night
-   has built the commit yet, it starts that build on `main` instead; run
-   it again once they have passed.)
+   nothing that build uses, or because it is the macOS or the GTK 3 build
+   and no night has built the commit yet, it starts that build on `main`
+   instead; run it again once they have passed.)
 
 6. The tag starts `release.yml`:
    - **Prepare the release** checks `ide/.version` and that the tag is
@@ -3371,11 +3384,12 @@ it.
      workflow, same build number, every asset and extension, and the
      xTalk sources zip), so that platform is **not built again**: publish
      takes its packages from that run. "Tag a release" tags only a commit
-     whose three builds passed, so its releases normally build no
+     whose builds all passed, so its releases normally build no
      platform again (only the Web IDE job below runs in every release).
-   - **Windows**, **Linux** and **macOS**, for each platform with no such
-     build of `main`, run `build-windows.yml`,
-     `build-linux.yml` and `build-macos.yml` as reusable workflows, with
+   - **Windows**, **Linux**, **Linux with GTK 3** and **macOS**, for each
+     platform with no such build of `main`, run `build-windows.yml`,
+     `build-linux.yml`, `linux-gtk3.yml` and `build-macos.yml` as reusable
+     workflows, with
      every build, package and test job they run for a pull request (the
      jobs show as "Windows / Build win-x86_64" and so on), as release
      builds: the external assets and xTalk Suite extensions are always
@@ -3391,7 +3405,8 @@ it.
      passed (or was not needed). It downloads the platforms' package
      artifacts, from this run or from `main`'s build
      (`OXT-Beyond-win-x86_64`, `OXT-Beyond-mac-universal`,
-     `OXT-Beyond-linux-x86_64` and `OXT-Beyond-linux-arm64`), and this
+     `OXT-Beyond-linux-x86_64` and `OXT-Beyond-linux-arm64`, and the last
+     two with `-gtk3` at the end), and this
      run's web IDE zip (`OXT-Beyond-web-ide`). It builds the plugin
      packages for other xTalks' IDEs (`tools/plugins`) and the web bundle
      from the web IDE and Stack Player zips
@@ -3425,6 +3440,7 @@ it.
    | Windows x86-64 | `win-x86_64-setup.exe`, `win-x86_64-portable.zip`, `win-x86_64-binaries.zip`, `win-x86_64-symbols.zip`, `win-x86_64-server.zip` |
    | macOS universal | `mac-universal.dmg`, `mac-universal.zip`, `mac-universal-binaries.tar.xz`, `mac-universal-symbols.zip`, `mac-universal-server.zip` |
    | Linux x86-64 | `linux-x86_64.tar.xz`, `linux-x86_64-binaries.tar.xz`, `linux-x86_64-symbols.tar.xz`, `linux-x86_64-server.zip`, `linux-x86_64.AppImage` (and the same for `linux-arm64`) |
+   | Linux x86-64 with GTK 3 | `linux-x86_64-gtk3.tar.xz`, `linux-x86_64-gtk3-core.tar.xz`, `linux-x86_64-gtk3-binaries.tar.xz`, `linux-x86_64-gtk3-symbols.tar.xz`, `linux-x86_64-gtk3.AppImage` (and the same for `linux-arm64`; the server engine has no GTK, so there is no server zip) |
    | Other xTalks' IDEs | `xtalk-assistant-plugin.lce`, `mcp-bridge-plugin.lce` (built by the publish job, `tools/plugins`) |
    | Web | `web-player.zip` (the Stack Player, made by the Linux x86-64 package job), `web-ide.zip` (the web IDE, made by the Web IDE job), `web-bundle.zip` (both, with their compressed copies and web server settings, to put on a web host; built by the publish job, `tools/web-host`) |
    | All | `xtalk-sources.zip`, and `SHA256SUMS` |
@@ -3464,7 +3480,7 @@ sources in its `PROVENANCE.md`.
 ### Dry run
 
 A dry run does everything a release does except the calls that create
-it: it builds, packages and tests the three platforms, assembles and
+it: it builds, packages and tests every platform, assembles and
 checks the release files, writes the notes, and uploads the files as
 the artifact `release-dry-run` (30 days); the notes, and the lines the
 update check would show, are in the summary of its last job. It creates
@@ -3616,7 +3632,8 @@ request that closes a public issue writes it out, as
 
 Between releases, [`nightly.yml`](.github/workflows/nightly.yml)
 publishes `main` as it stood at each night's cutoff, 06:23 UTC, for
-Windows, macOS and Linux (x86_64 and arm64), as a pre-release tagged
+Windows, macOS and Linux (x86_64 and arm64, each with GTK 2 and with
+GTK 3), as a pre-release tagged
 `nightly-<date>-<time>`, always found at
 [Releases, searched for nightly](https://github.com/SethMorrowSoftware/beyond-experimental/releases?q=nightly&expanded=true)
 ([`tools/ci/nightly.py`](tools/ci/nightly.py) has the details).
@@ -3630,13 +3647,14 @@ finds none takes it then, with `main` as it stands; a cutoff that found
 nothing to do counts as the night's.
 
 It builds nothing either. At the cutoff it takes the commit `main`
-points at, starts any of the three builds of `main` that commit has
-none of (in practice the macOS build, which a push does not start),
+points at, starts any of the four builds of `main` that commit has
+none of (in practice the macOS and the GTK 3 build, which a push does not
+start),
 tags the commit `nightly-<date>-<time>` while it is still `main`'s
 newest (GitHub refuses the workflow's token a tag at an older commit
 once `main`'s workflows have changed after it), and records it in a
 draft release under that tag that only the maintainers see. The run that took the cutoff waits for the builds (up to five hours) and publishes the night itself; besides, whenever one of `main`'s builds finishes, and every hour, it looks
-again, and once all three have passed for that commit (or for an
+again, and once all four have passed for that commit (or for an
 earlier one from which only files that build leaves out changed) it
 takes their packages, checks them as a release does, uploads them to
 the draft and publishes it, with the commit, the cutoff, the runs and
@@ -3874,12 +3892,11 @@ file compiles.
 The Linux engine is a GTK 2 program, and distributions have begun to drop
 GTK 2 (the [engine plan](docs/development/engine-modernization-plan.md),
 section 2.4, says which). The same source also builds an engine that uses
-GTK 3 in its place. The GTK 2 build is the default, and the one that
-releases and nightlies carry. The GTK 3 one is made and checked beside it,
-every night, by
-[`.github/workflows/linux-gtk3.yml`](.github/workflows/linux-gtk3.yml);
-the artifact `OXT-Beyond-linux-x86_64-gtk3` of a run (or `-arm64-gtk3`)
-is a package to try.
+GTK 3 in its place. The GTK 2 build is the default. Releases and nightlies
+carry both (the [README](README.md#gtk-2-or-gtk-3) says which to take), and
+[`.github/workflows/linux-gtk3.yml`](.github/workflows/linux-gtk3.yml)
+makes and checks the GTK 3 one. The artifact `OXT-Beyond-linux-x86_64-gtk3`
+of a run (or `-arm64-gtk3`) has the files that a release takes from it.
 
 **Building it.** For `config.py` it is a platform of its own, with folders
 of its own, so one clone can hold both builds. The clone has GTK 2's
@@ -3895,8 +3912,9 @@ make -C build-linux-x86_64-gtk3/livecode default BUILDTYPE=Release -j"$(nproc)"
 
 The build is then in `linux-x86_64-gtk3-bin`. It is run, checked and
 packaged as `linux-x86_64-bin` is (its package's `--platform` is
-`linux-x86_64` too): `package.py` sees in the engine which GTK it loads,
-and names that one's libraries in the list that the launcher checks.
+`linux-x86_64` too; see [Linux package](#linux-package)): `package.py` sees
+in the engine which GTK it loads, and names the package after it and that
+GTK's libraries in the list that the launcher checks.
 [The engine tests](#engine-tests) use files of the clone, so run those of
 one build after those of the other.
 

@@ -687,6 +687,14 @@ symbols, sources). `<root>` is `OXT-Beyond-<version>`:
 | `linux-<arch>` | `<root>-linux-<arch>.tar.xz`: the staged folder as `<root>/` | `<root>-linux-<arch>-binaries.tar.xz`: `linux-<arch>-bin/` without `*.dbg` and without the build's own tools (below), licence files | `<root>-linux-<arch>-symbols.tar.xz`: the `*.dbg` (not the build tools') |
 | `mac-<arch>` | `<root>-mac-<arch>.zip`: `OXT-Beyond.app` (`ditto -c -k --sequesterRsrc --keepParent` on macOS); with `--dmg`, also `<root>-mac-<arch>.dmg` | `<root>-mac-<arch>-binaries.tar.xz`: `Release/` (for `mac-universal` the merged tree) without `*.dSYM` and without the build's own tools (below), licence files | `<root>-mac-<arch>-symbols.zip`: the `*.dSYM` bundles (not the build tools') |
 
+The package of a Linux build that uses GTK 3 (a `linux-<arch>-gtk3-bin`; see
+"The GTK 3 build" in [BUILDING.md](../../BUILDING.md#the-gtk-3-build)) has names
+of its own, so that both can be in one release: `package.py` stages it into
+`OXT-Beyond-<version>-gtk3`, and its archives and its AppImage have `-gtk3`
+after the processor (`<root>-linux-<arch>-gtk3.tar.xz`, `-gtk3-core.tar.xz`,
+`-gtk3-binaries.tar.xz`, `-gtk3-symbols.tar.xz` and `-gtk3.AppImage`). Which
+GTK a build uses is read from its engine, not given.
+
 The Linux and macOS build outputs hold the tools the build makes to build
 itself (`package.BUILD_PROGRAMS`: `gentle-target`, `reflex-target`,
 `perfect-target`, the lc-compile bootstrap stages `lc-bootstrap-compile*`
