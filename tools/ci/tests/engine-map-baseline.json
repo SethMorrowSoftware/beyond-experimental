@@ -335,9 +335,7 @@
   "kMCBasicLocale",
   "kMCSystemLocale"
  ],
- "missing": [
-  "src/constant.h"
- ],
+ "missing": [],
  "platform": [
   "src/aclip.cpp: osxprefix.h",
   "src/aclip.h: lnxaudio.h",
@@ -380,47 +378,5 @@
   "src/stack.h: gdk/gdk.h",
   "src/sysdefs.h: gdk/gdk.h"
  ],
- "unbuilt": [
-  "src/datastructures.h",
-  "src/em-stack.h",
-  "src/exec-context.h",
-  "src/exec-keywords.h",
-  "src/mode_test.cpp",
-  "src/paragraph.cpp",
-  "src/paragraph.h",
-  "src/prefix.cpp",
-  "src/stacktile.cpp",
-  "src/systhreads.h",
-  "src/sysunxthreads.cpp",
-  "src/test.cpp",
-  "src/text-api.cpp",
-  "src/text-api.h",
-  "src/text-block.cpp",
-  "src/text-block.h",
-  "src/text-breakblock.cpp",
-  "src/text-breakblock.h",
-  "src/text-breakingengine.cpp",
-  "src/text-breakingengine.h",
-  "src/text-cell.cpp",
-  "src/text-cell.h",
-  "src/text-controlblock.cpp",
-  "src/text-controlblock.h",
-  "src/text-imageblock.cpp",
-  "src/text-imageblock.h",
-  "src/text-line.cpp",
-  "src/text-line.h",
-  "src/text-pane.cpp",
-  "src/text-pane.h",
-  "src/text-paragraph.cpp",
-  "src/text-paragraph.h",
-  "src/text-run.cpp",
-  "src/text-run.h",
-  "src/text-segment.cpp",
-  "src/text-segment.h",
-  "src/text-simplebreakingengine.cpp",
-  "src/text-simplebreakingengine.h",
-  "src/textbuffer.h",
-  "src/tilecachegl.cpp",
-  "src/w32defs.h"
- ]
+ "unbuilt": []
 }
