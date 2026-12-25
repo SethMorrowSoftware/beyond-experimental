@@ -3,3 +3,4 @@
 - Linux: where GTK 2's libraries are missing, the message at the start also names the download that uses GTK 3 (oxt-beyond/beyond-experimental-dev#NNN)
 - Tests: `tests/lcs/updates` also checks what the window of the update check says and which file it names (oxt-beyond/beyond-experimental-dev#NNN)
 - CI: the GTK 3 build is no longer made every night by itself. The nightly build starts one for its commit, and a release takes that one or makes its own (oxt-beyond/beyond-experimental-dev#NNN)
+- CI: a file of an extension that GitHub's file server refuses twice is taken from its repository with git; a package failed when the server went on refusing one for over three minutes. No user-visible change (oxt-beyond/beyond-experimental-dev#NNN)

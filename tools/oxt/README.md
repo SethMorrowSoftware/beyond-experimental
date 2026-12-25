@@ -1008,7 +1008,8 @@ Nothing of the members is kept in this repository.
   (`OXT_ASSETS_CACHE`, default `prebuilt/fetched-assets/xtalk`), the
   same folder `package.py` uses) and verifies
   size and SHA-256; a file that does not match is deleted. Downloads go
-  through `fetch_assets.fetch` (HTTPS only, retries with backoff).
+  through `fetch_assets.fetch` (HTTPS only, retries with backoff; a file
+  that the server refuses twice is taken from its repository with git).
   `--platforms` limits the native libraries to some platform ids.
 * `build` fetches, then writes one folder per extension into `--out` and
   `XTALK-EXTENSIONS.txt` (the extensions with their commits, and the
