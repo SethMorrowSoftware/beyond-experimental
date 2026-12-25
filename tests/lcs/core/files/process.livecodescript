@@ -546,8 +546,9 @@ on TestKillByProcessID
    put _IDOf(tProcess) into tID
    wait 200 milliseconds with messages
    if the platform is not "Win32" then
+      -- (the shell's own kill: a small system has no ps)
       TestAssertIs "the processID it is given is the system's", \
-            word 1 of shell("ps -o pid= -p" && tID), tID
+            word 1 of shell("kill -0" && tID && "&& echo there"), "there"
    end if
    kill process tID
    TestAssert "killed by its ID, the process goes", _WaitUntilGone(tProcess)
