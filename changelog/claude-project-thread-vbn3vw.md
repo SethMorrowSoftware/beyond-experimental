@@ -1,0 +1,2 @@
+- Mac: a Core Image visual effect (such as "CIDissolveTransition") frees the picture of the window it starts from; each one kept it in memory until the program was closed (#6)
+- Engine: about 14,000 lines that no engine was built from are gone: 41 source files, the QuickTime code of the old 32-bit Mac engine, an unused system class of the Windows server and 14 unused global variables. Scripts get the same answers as before, also from the QuickTime words, which have tests now (#6)
