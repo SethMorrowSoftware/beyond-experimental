@@ -234,7 +234,7 @@ public:
         //  the EOF position, since we have moved.
         m_is_eof = false;
 
-		m_pointer = (uint32_t)t_new_offset;
+		m_pointer = (size_t)t_new_offset;
 		return true;
 	}
 	

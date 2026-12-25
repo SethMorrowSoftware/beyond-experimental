@@ -105,10 +105,11 @@ extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStri
 // This function is used to modify paths so that lengths > MAX_PATH characters
 // are supported. It does, however, disable parsing of . and .. as well as
 // converting / to \ so these must be done before calling this
-static void legacy_path_to_nt_path(MCStringRef p_legacy, MCStringRef &r_nt)
+// OXT-Beyond: p_limit is the length from which Windows needs the other form
+static void legacy_path_to_nt_path(MCStringRef p_legacy, MCStringRef &r_nt, uindex_t p_limit = MAX_PATH - 1)
 {
     // Don't do anything if it isn't necessary
-    if (MCStringGetLength(p_legacy) < (MAX_PATH - 1))
+    if (MCStringGetLength(p_legacy) < p_limit)
     {
         r_nt = MCValueRetain(p_legacy);
         return;
@@ -1208,7 +1209,7 @@ struct MCWindowsSystemService: public MCWindowsSystemServiceInterface
 
 struct MCMemoryMappedFileHandle: public MCMemoryFileHandle
 {
-	MCMemoryMappedFileHandle(MCWinSysHandle p_handle, const void *p_buffer, uint32_t p_length):
+	MCMemoryMappedFileHandle(MCWinSysHandle p_handle, const void *p_buffer, size_t p_length):
 		MCMemoryFileHandle(p_buffer, p_length)
 	{
 		m_handle = p_handle;
@@ -1806,8 +1807,14 @@ struct MCWindowsDesktop: public MCSystemInterface, public MCWindowsSystemService
 	
 	virtual Boolean CreateFolder(MCStringRef p_path)
     {
+		// OXT-Beyond: Windows makes a folder only where a file of an 8.3 name
+		// fits in it, in MAX_PATH characters, unless its path has the other
+		// form. A path of 248 to 258 characters did not have it.
+		MCAutoStringRef t_nt_path;
+		legacy_path_to_nt_path(p_path, &t_nt_path, MAX_PATH - 12);
+
 		MCAutoStringRefAsWString t_path_wstr;
-		/* UNCHECKED */ t_path_wstr.Lock(p_path);
+		/* UNCHECKED */ t_path_wstr.Lock(*t_nt_path);
 	
 		if (!CreateDirectoryW(*t_path_wstr, NULL))
             return False;
@@ -2404,9 +2411,14 @@ struct MCWindowsDesktop: public MCSystemInterface, public MCWindowsSystemService
 
 			if (t_file_mapped_handle != NULL)
 			{
-				uint32_t t_len = GetFileSize(t_file_handle, NULL);
-				char *t_buffer = (char*)MapViewOfFile(t_file_mapped_handle,
-													  FILE_MAP_READ, 0, 0, 0);
+				// OXT-Beyond: the whole of the size, not its low 32 bits, with
+				// which a file of 5 GB ended after its first 0.7 GB. (The
+				// 32-bit engine has no room to map one of 4 GB or more.)
+				LARGE_INTEGER t_size;
+				char *t_buffer = NULL;
+				if (GetFileSizeEx(t_file_handle, &t_size))
+					t_buffer = (char*)MapViewOfFile(t_file_mapped_handle,
+													FILE_MAP_READ, 0, 0, 0);
 				
 				// SN-2015-03-02: [[ Bug 14696 ]] If the file is too large,
 				//  the file mapping won't work, and a normal file handler
@@ -2419,7 +2431,7 @@ struct MCWindowsDesktop: public MCSystemInterface, public MCWindowsSystemService
 				}
 				else
 				{
-					t_handle = new (nothrow) MCMemoryMappedFileHandle(t_file_mapped_handle, t_buffer, t_len);
+					t_handle = new (nothrow) MCMemoryMappedFileHandle(t_file_mapped_handle, t_buffer, (size_t)t_size.QuadPart);
                     // SN-2015-04-13: [[ Bug 14696 ]] We don't want to leave a
                     //  file handler open in case the memory mapped file could
                     //  not be allocated. We always close the normal file handle

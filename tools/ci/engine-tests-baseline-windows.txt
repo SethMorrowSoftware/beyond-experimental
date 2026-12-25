@@ -2,4 +2,3 @@
 # Windows that are not in engine-tests-baseline.txt (the failures on every
 # platform). One "<suite>: <test>" per line; "? " before it: fails only
 # sometimes; text after " #" is a comment.
-lcb: lcb/stdlib/file: TestEntries # "the entries of directory" stops lc-run on Windows (0xC0000005): the list of names has an empty place for each of "." and ".." (__MCSFileGetDirectoryEntries, libfoundation/src/system-file-w32.cpp)

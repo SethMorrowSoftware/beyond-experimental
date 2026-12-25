@@ -981,34 +981,28 @@ __MCSFileGetDirectoryEntries (MCStringRef p_native_path,
 		}
 	}
 
-	/* Build a list of directory entries, skipping '.' and '..' */
+	/* Build a list of directory entries, skipping '.' and '..'.
+	 * OXT-Beyond: only those that are kept are counted. '.' and '..' had a
+	 * place each in the list with nothing in it, and every use of
+	 * "the entries of directory" ended the program. */
 	MCAutoStringRefArray t_entries;
-	uindex_t t_num_entries = 0;
 
 	MCStringRef t_curdir = MCSTR(".");
 	MCStringRef t_parentdir = MCSTR("..");
 
-	if (!t_entries.New(1))
-		goto error_cleanup;
-
 	do
 	{
-		MCStringRef t_entry_name;
-		if (!t_entries.Extend(++t_num_entries))
-			goto error_cleanup;
-
-		if (!MCStringCreateWithWString (t_find_data.cFileName, t_entry_name))
+		MCAutoStringRef t_entry_name;
+		if (!MCStringCreateWithWString (t_find_data.cFileName, &t_entry_name))
 			goto error_cleanup;
 
 		/* Skip "." and ".." */
-		if (MCStringIsEqualTo (t_entry_name, t_curdir, kMCStringOptionCompareExact) ||
-		    MCStringIsEqualTo (t_entry_name, t_parentdir, kMCStringOptionCompareExact))
-		{
-			MCValueRelease (t_entry_name);
+		if (MCStringIsEqualTo (*t_entry_name, t_curdir, kMCStringOptionCompareExact) ||
+		    MCStringIsEqualTo (*t_entry_name, t_parentdir, kMCStringOptionCompareExact))
 			continue;
-		}
 
-		t_entries[t_num_entries - 1] = t_entry_name;
+		if (!t_entries.Push (*t_entry_name))
+			goto error_cleanup;
 	}
 	while (0 != FindNextFileW(t_find_handle, &t_find_data));
 

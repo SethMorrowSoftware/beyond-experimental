@@ -348,7 +348,8 @@ end TestPathsPast260Characters
 
 -- 260 is a limit of Windows' own, with the zero at the end counted: 245 to
 -- 263 characters, one after another, for a file and for a folder (which
--- Windows limits to 248, so that a file of an 8.3 name fits in it)
+-- Windows limits to 248, so that a file of an 8.3 name fits in it; the
+-- engine made none of 248 to 258)
 on TestPathsAround260Characters
    local tFolder, tResult, tPath, tLength, tFailed, tFailedFolders
    __MakeTree
@@ -377,14 +378,7 @@ on TestPathsAround260Characters
       end if
    end repeat
    TestAssertIs "lengths that failed", tFailed, empty
-   if the platform is "Win32" then
-      TestAssertBroken "folders of every length are made", tFailedFolders is empty, \
-            "create folder fails for paths of 248 to 258 characters on Windows"
-      TestAssertIs "lengths of folders that are not made", tFailedFolders, \
-            "248,249,250,251,252,253,254,255,256,257,258,"
-   else
-      TestAssertIs "lengths of folders that are not made", tFailedFolders, empty
-   end if
+   TestAssertIs "lengths of folders that are not made", tFailedFolders, empty
 end TestPathsAround260Characters
 
 -- (Linux's limit for a path is 4095 bytes, macOS's 1023, and an engine that
