@@ -536,7 +536,6 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 #ifdef _MAC_DESKTOP
 		if (t_effects -> type == VE_CIEFFECT)
 			MCCoreImageEffectEnd();
-		else
 #endif
 		
 		// Free initial surface.
