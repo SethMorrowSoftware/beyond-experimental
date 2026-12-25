@@ -196,8 +196,6 @@ on:
       - 'tools/ci/merge_universal.py'
       - 'tools/ci/sign_mac_app.py'
       - 'tools/ci/win_crashtrace.py'
-      - 'tools/ci/binary_compare.py'
-      - 'tools/ci/removed-exports.txt'
       - 'tools/ci/old-externals-check.livecodescript'
       - 'tools/ci/old_externals_check.py'
       - 'tools/ci/window-frame-check.livecodescript'
@@ -843,10 +841,9 @@ jobs:
           --baseline tools/ci/exec-tests-baseline.txt --log exec-tests.log
 
       # The newest release (or release candidate) with Linux binaries, for
-      # the two comparisons below (CLAUDE.md: run what a change touches on
-      # the released build and on the changed one, and compare)
+      # the comparisons below (CLAUDE.md: run what a change touches on the
+      # released build and on the changed one, and compare)
       - name: The newest release
-        if: matrix.arch == 'x86_64'
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
@@ -855,7 +852,7 @@ jobs:
         # is found and fetched with Python's standard library)
         run: |
           found=$(python3 tools/ci/fetch_newest_release.py --repo "$REPO" \
-            --suffix=-linux-x86_64-binaries.tar.xz --dir "$RUNNER_TEMP/compat-release")
+            --suffix="-linux-$ARCH-binaries.tar.xz" --dir "$RUNNER_TEMP/compat-release")
           if [ -z "$found" ]; then
             echo "::warning::No release with Linux binaries was found: nothing was compared with a release"
             exit 0
@@ -864,6 +861,19 @@ jobs:
           tar -xJf "${found#* }" -C "$RUNNER_TEMP/compat-release"
           bin=$(dirname "$(find "$RUNNER_TEMP/compat-release" -type f -name LiveCode-Community | head -n 1)")
           echo "RELEASE_BIN=$bin" >> "$GITHUB_ENV"
+
+      # xTalk Builder extensions find the engine's functions by their
+      # exported names, the ones made years ago too, and the engine those of
+      # externals (tools/ci/binary_compare.py): a name that the release's
+      # programs and libraries export and this build's do not fails the
+      # step, unless tools/ci/removed-exports.txt says why it went. The
+      # summary also lists what they need of the system that they did not
+      - name: Exported names, the newest release and this build
+        if: env.RELEASE_BIN != ''
+        timeout-minutes: 5
+        run: python3 tools/ci/binary_compare.py --before "$RELEASE_BIN" --after "linux-$ARCH-bin"
+          --title "Exported names, the newest release and this build"
+          --removed tools/ci/removed-exports.txt --fail-on-missing
 
       # Old stacks, read by the newest release and by this build
       # (tools/ci/stack_compat.py): every stack file in the repository
@@ -1239,6 +1249,27 @@ jobs:
       # leg), on the runner itself: the tarball is in the workspace
       - name: Check what the runtimes asset takes from this build
         run: python3 tools/oxt/make_runtimes_asset.py --check-bin "linux-x86=OXT-Beyond-linux-x86-bin.tar.xz"
+
+      # As the legs above compare theirs, with the runtime for standalones
+      # that the newest release has from this build (about 15 MB)
+      - name: The newest release
+        id: release
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: SethMorrowSoftware/beyond-experimental
+        run: |
+          found=$(python3 tools/ci/fetch_newest_release.py --repo "$REPO" \
+            --suffix=-runtime-linux-x86-32.zip --dir "$RUNNER_TEMP/newest-release")
+          if [ -z "$found" ]; then echo "::error::no release of $REPO with this runtime to compare with"; exit 1; fi
+          echo "The release compared with: ${found%% *} of $REPO"
+          unzip -q "${found#* }" -d "$RUNNER_TEMP/newest-release"
+
+      - name: Exported names, the newest release and this build
+        timeout-minutes: 5
+        run: python3 tools/ci/binary_compare.py --before "$RUNNER_TEMP/newest-release" --after linux-x86-bin --runtime
+          --title "Exported names, the newest release and this build"
+          --removed tools/ci/removed-exports.txt --fail-on-missing
 
       - name: Upload build logs
         if: failure()

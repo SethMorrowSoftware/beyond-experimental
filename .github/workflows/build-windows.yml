@@ -1863,6 +1863,36 @@ jobs:
         timeout-minutes: 15
         run: python tools/ci/old_externals_check.py --bin win-x86-bin --out "$env:RUNNER_TEMP\build-logs\old-externals"
 
+      # What this build's programs export, as the win-x86_64 job compares
+      # it: here with the runtime for standalones that the newest release
+      # has from this build (about 170 MB)
+      - name: The newest release
+        id: release
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: SethMorrowSoftware/beyond-experimental
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'newest-release'
+          $found = python tools/ci/fetch_newest_release.py --repo $env:REPO --suffix=-runtime-windows-x86-32.zip --dir $dir
+          if ($LASTEXITCODE -ne 0) { throw "fetch_newest_release.py failed with exit code $LASTEXITCODE" }
+          if (-not $found) { throw "no release of $env:REPO with this runtime to compare with" }
+          $tag, $zip = $found -split ' ', 2
+          Write-Host "The release compared with: $tag of $env:REPO"
+          & (Join-Path $env:ProgramFiles '7-Zip\7z.exe') x -y "-o$dir" $zip | Select-Object -Last 8 | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "7z exited with code $LASTEXITCODE" }
+          "bin=$dir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Exported names, the newest release and this build
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        timeout-minutes: 5
+        env:
+          RELEASE_BIN: ${{ steps.release.outputs.bin }}
+        run: python tools/ci/binary_compare.py --before "$env:RELEASE_BIN" --after win-x86-bin --runtime
+          --title "Exported names, the newest release and this build"
+          --removed tools/ci/removed-exports.txt --fail-on-missing
+
       - name: Collect logs
         if: always()
         continue-on-error: true

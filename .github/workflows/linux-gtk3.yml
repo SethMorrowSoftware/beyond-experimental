@@ -423,7 +423,6 @@ jobs:
           --baseline tools/ci/exec-tests-baseline.txt --log exec-tests.log
 
       - name: The newest release
-        if: matrix.arch == 'x86_64'
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
@@ -432,7 +431,7 @@ jobs:
         # is found and fetched with Python's standard library)
         run: |
           found=$(python3 tools/ci/fetch_newest_release.py --repo "$REPO" \
-            --suffix=-linux-x86_64-binaries.tar.xz --dir "$RUNNER_TEMP/compat-release")
+            --suffix="-linux-$ARCH-binaries.tar.xz" --dir "$RUNNER_TEMP/compat-release")
           if [ -z "$found" ]; then
             echo "::warning::No release with Linux binaries was found: nothing was compared with a release"
             exit 0
@@ -441,6 +440,13 @@ jobs:
           tar -xJf "${found#* }" -C "$RUNNER_TEMP/compat-release"
           bin=$(dirname "$(find "$RUNNER_TEMP/compat-release" -type f -name LiveCode-Community | head -n 1)")
           echo "RELEASE_BIN=$bin" >> "$GITHUB_ENV"
+
+      - name: Exported names, the newest release and this build
+        if: env.RELEASE_BIN != ''
+        timeout-minutes: 5
+        run: python3 tools/ci/binary_compare.py --before "$RELEASE_BIN" --after "linux-$ARCH-gtk3-bin"
+          --title "Exported names, the newest release and this build"
+          --removed tools/ci/removed-exports.txt --fail-on-missing
 
       - name: Old stacks, the newest release and this build
         if: matrix.arch == 'x86_64' && env.RELEASE_BIN != ''
