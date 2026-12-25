@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -197,16 +201,9 @@ void MCGraphicsExecResetPaint(MCExecContext& ctxt)
     MCInterfaceSetBrush(ctxt, 8);
     MCInterfaceSetSpray(ctxt, 34);
     MCInterfaceSetEraser(ctxt, 2);
-    MCcentered = False;
-    MCfilled = False;
-    MCgrid = False;
-    MCgridsize = 8;
-    MClinesize = 1;
+    MCInterfaceResetPaintToolSettings();
     MCmultiple = False;
     MCmultispace = 1;
-    MCpolysides = 4;
-    MCroundends = False;
-    MCslices = 16;
     MCmagnification = 8;
     MCpatternlist->freepat(MCpenpattern);
     MCpencolor.red = MCpencolor.green = MCpencolor.blue = 0x0;

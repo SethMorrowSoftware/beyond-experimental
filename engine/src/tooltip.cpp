@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "tooltip-placement.h"
 #include "util.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "mode.h"
 #include "font.h"
@@ -91,8 +92,8 @@ void MCTooltip::mousemove(int2 x, int2 y, MCCard *c)
 		if (opened)
 			MCscreen->addtimer(this, MCM_internal2, TOOLTIP_DURATION);
 		else
-			if (!(state & CS_NO_FOCUS) && MCtooltipdelay != 0)
-				MCscreen->addtimer(this, MCM_internal, MCtooltipdelay);
+			if (!(state & CS_NO_FOCUS) && MCInterfaceRateSettings() . tool_tip_delay != 0)
+				MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . tool_tip_delay);
     }
 }
 
@@ -133,8 +134,8 @@ void MCTooltip::settip(MCStringRef p_tip)
 		close();
 		opentip();
 	}
-	else if (MCtooltipdelay != 0)
-		MCscreen->addtimer(this, MCM_internal, MCtooltipdelay);
+	else if (MCInterfaceRateSettings() . tool_tip_delay != 0)
+		MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . tool_tip_delay);
 }
 
 void MCTooltip::opentip()

@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 #include "util.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "osspec.h"
 
 #include "context.h"
@@ -1566,7 +1567,7 @@ void MCNativeTheme::getscrollbarrects(const MCWidgetInfo &winfo, const MCRectang
 			t_thumb_minimum_size = (winfo . attributes & WTHEME_ATT_SBVERTICAL) != 0 ? sbminthumbrect . height : sbminthumbrect . width;
 
 			t_thumb_size = (int4)ceil(t_track_size * sbinfo -> thumbsize / (sbinfo -> endvalue - sbinfo -> startvalue));
-			if (t_thumb_size < t_thumb_minimum_size || !MCproportionalthumbs)
+			if (t_thumb_size < t_thumb_minimum_size || !MCInterfaceControlSettings() . proportional_thumbs)
 			{
 				t_thumb_size = t_thumb_minimum_size;
 				t_thumb_offset = (int4)floor((t_track_size - t_thumb_size) * (sbinfo -> thumbpos - sbinfo -> startvalue) / (sbinfo -> endvalue - sbinfo -> startvalue - (sbinfo -> endvalue > sbinfo -> startvalue ? sbinfo -> thumbsize : -sbinfo -> thumbsize)));

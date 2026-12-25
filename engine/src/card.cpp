@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "context.h"
 
@@ -2958,12 +2959,12 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 	// MW-2008-01-30: [[ Bug 5749 ]] Make sure we check to see if the object is
 	//   selectable - this will recurse up the object tree as necessary.
 	if (!cptr -> isselectable()
-	        && (!MCselectgrouped || cptr->gettype() != CT_GROUP))
+	        && (!MCInterfaceControlSettings() . select_grouped_controls || cptr->gettype() != CT_GROUP))
 		return;
 	
 	// MW-2008-12-04: [[ Bug ]] Make sure we honour group-local selectGrouped for
 	//   select-tool drags
-	if (MCselectgrouped && cptr->gettype() == CT_GROUP)
+	if (MCInterfaceControlSettings() . select_grouped_controls && cptr->gettype() == CT_GROUP)
 	{
         MCGroup *gptr = MCObjectCast<MCGroup>(cptr);
 
@@ -2995,7 +2996,7 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 	else
 	{
 		Boolean was, is;
-		if (MCselectintersect)
+		if (MCInterfaceControlSettings() . select_intersecting)
 		{
             was = cptr->maskrect(oldrect);
             is = cptr->maskrect(p_selrect);

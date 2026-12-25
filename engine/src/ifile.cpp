@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "osspec.h"
 #include "context.h"
 
@@ -73,7 +74,9 @@ bool MCImageCompress(MCImageBitmap *p_bitmap, bool p_dither, MCImageCompressedBi
 	// OXT-Beyond: the paintCompression "none" (EX_RAW) holds changed pixels
 	//   uncompressed (MCImage::setbitmap); when they are compressed after all,
 	//   they are compressed as "rle", the default, does.
-	Export_format t_format = MCpaintcompression == EX_RAW ? EX_PBM : MCpaintcompression;
+	Export_format t_format = MCInterfaceFormatSettings() . paint_compression;
+	if (t_format == EX_RAW)
+		t_format = EX_PBM;
 
 	if (!t_alpha && t_format == EX_PBM)
 	{

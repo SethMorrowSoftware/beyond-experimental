@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "exec.h"
 
 MCStacknode::~MCStacknode()
@@ -175,7 +176,7 @@ void MCStacklist::top(MCStack *sptr)
 		// MW-2007-04-02: Bug 3916 - having an invisible palette causes things to become out of order
 		do
 		{
-			if (tptr -> getstack() -> getmode() >= (MCraisepalettes ? WM_PALETTE : WM_MODAL) && stack_is_above(tptr -> getstack(), sptr))
+			if (tptr -> getstack() -> getmode() >= (MCInterfaceWindowSettings() . raise_palettes ? WM_PALETTE : WM_MODAL) && stack_is_above(tptr -> getstack(), sptr))
 				t_above = tptr;
 			else if (tptr -> getstack() == sptr)
 				t_current = tptr;
@@ -524,7 +525,7 @@ void MCStacklist::deletemenu(MCButton *button)
 Window MCStacklist::restack(MCStack *sptr)
 {
 	Window_mode m = sptr == NULL ? WM_TOP_LEVEL : sptr->getrealmode();
-	if (stacks != NULL && MCraisepalettes && m < WM_PALETTE)
+	if (stacks != NULL && MCInterfaceWindowSettings() . raise_palettes && m < WM_PALETTE)
 	{
 		MCStacknode *tptr = stacks->prev();
 		MCStacknode *startptr = stacks;

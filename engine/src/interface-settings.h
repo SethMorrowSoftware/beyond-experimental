@@ -1,0 +1,128 @@
+/* Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+#ifndef __MC_INTERFACE_SETTINGS__
+#define __MC_INTERFACE_SETTINGS__
+
+#include "parsedef.h"
+#include "stackfileformat.h"
+
+// The settings of the interface that belong to no object, in groups by what
+// they are for. Scripts make them with global properties, and the functions of
+// those properties, in exec-interface2.cpp, keep them: the rest of the engine
+// can only read them, here. All of it is on the thread that scripts run on.
+//
+// A setting begins as it says here, and does so again when an engine starts in
+// a process that had one before (MCInterfaceInitializeSettings).
+
+////////////////////////////////////////////////////////////////////////////////
+
+// What the paint tools draw with. The grid and the centered are for the pointer
+// tool too, and the slices for all that is turned with the Shift key down
+struct MCPaintToolSettings
+{
+	bool filled = false;
+	bool centered = false;
+	bool round_ends = false;
+	bool grid = true;
+	uint2 grid_size = 4;
+	uint2 line_size = 0;
+	uint2 poly_sides = 4;
+	uint2 slices = 16;
+	uint2 start_angle = 0;
+	uint2 arc_angle = 360;
+	// (DEFAULT_RADIUS, of objdefs.h)
+	uint2 round_radius = 15;
+	// nil when there are none
+	const uint1 *dashes = nil;
+	uint2 dash_count = 0;
+};
+
+const MCPaintToolSettings& MCInterfacePaintToolSettings(void);
+
+// How fast things go: in milliseconds, and the move_speed in pixels a second
+struct MCRateSettings
+{
+	uint2 repeat_rate = 50;
+	uint2 repeat_delay = 250;
+	uint2 typing_rate = 100;
+	uint2 sync_rate = 20;
+	uint2 effect_rate = 2000;
+	uint2 move_speed = 200;
+	// 0 is no tool tips
+	uint2 tool_tip_delay = 500;
+};
+
+const MCRateSettings& MCInterfaceRateSettings(void);
+
+// Which windows come to the front, which dialogs are the system's, and whose
+// colors are used
+struct MCWindowSettings
+{
+	bool raise_menus = true;
+	bool raise_palettes = true;
+	bool activate_palettes = true;
+	// MW-2007-07-05: [[ Bug 2288 ]] What is usual on each system
+#ifdef _MACOSX
+	bool hide_palettes = true;
+#else
+	bool hide_palettes = false;
+#endif
+	bool raise_windows = false;
+	bool hide_backdrop = false;
+	bool use_system_window_color = false;
+	bool use_desktop_appearance = false;
+	// (then, when there is a screen, whether it has them: MCInterfaceInitialize)
+	bool system_file_selector = true;
+	bool system_color_selector = true;
+	bool system_print_selector = true;
+};
+
+const MCWindowSettings& MCInterfaceWindowSettings(void);
+
+// What the keys and the pointer tool do, and how controls are shown
+struct MCControlSettings
+{
+	bool emacs_key_bindings = false;
+	bool navigation_arrows = true;
+	bool allow_inline_input = true;
+	bool modifier_raw_keys = false;
+	bool select_grouped_controls = false;
+	// The selectionMode: "intersect", or "surround" when this is false
+	bool select_intersecting = true;
+	bool proportional_thumbs = true;
+	bool show_invisibles = false;
+	// The id of the defaultCursor, or 0. The cursor itself is MCdefaultcursor
+	uint4 default_cursor = 0;
+};
+
+const MCControlSettings& MCInterfaceControlSettings(void);
+
+// What pictures and stacks are saved as
+struct MCFormatSettings
+{
+	real8 screen_gamma = 2.2;
+	uint2 jpeg_quality = 100;
+	Export_format paint_compression = EX_PBM;
+	// AL-2014-18-02: [[ UnicodeFileFormat ]] The current version is the default
+	uint4 stack_file_version = kMCStackFileFormatCurrentVersion;
+};
+
+const MCFormatSettings& MCInterfaceFormatSettings(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
+#endif

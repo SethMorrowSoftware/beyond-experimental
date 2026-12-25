@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -28,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "imageloader.h"
 
@@ -319,9 +324,9 @@ bool MCPNGImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 	{
 		double image_gamma;
 		if (png_get_gAMA(m_png, m_info, &image_gamma))
-			png_set_gamma(m_png, MCgamma, image_gamma);
+			png_set_gamma(m_png, MCInterfaceFormatSettings() . screen_gamma, image_gamma);
 		else
-			png_set_gamma(m_png, MCgamma, 0.45);
+			png_set_gamma(m_png, MCInterfaceFormatSettings() . screen_gamma, 0.45);
 	}
 
 	if (t_success)
@@ -445,7 +450,7 @@ bool MCImageEncodePNG(MCImageIndexedBitmap *p_indexed, MCImageMetadata *p_metada
 		png_set_IHDR(t_png_ptr, t_info_ptr, p_indexed->width, p_indexed->height, 8,
 					 PNG_COLOR_TYPE_PALETTE, PNG_INTERLACE_NONE,
 					 PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
-		png_set_gAMA(t_png_ptr, t_info_ptr, 1/MCgamma);
+		png_set_gAMA(t_png_ptr, t_info_ptr, 1/MCInterfaceFormatSettings() . screen_gamma);
 	}
 
     // MERG-2014-07-16: [[ ImageMetadata ]] Parse the metadata array
@@ -563,7 +568,7 @@ bool MCImageEncodePNG(MCImageBitmap *p_bitmap, MCImageMetadata *p_metadata, IO_h
 		png_set_IHDR(t_png_ptr, t_info_ptr, p_bitmap->width, p_bitmap->height, 8,
 			t_fully_opaque ? PNG_COLOR_TYPE_RGB : PNG_COLOR_TYPE_RGB_ALPHA, PNG_INTERLACE_NONE,
 			PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
-		png_set_gAMA(t_png_ptr, t_info_ptr, 1/MCgamma);
+		png_set_gAMA(t_png_ptr, t_info_ptr, 1/MCInterfaceFormatSettings() . screen_gamma);
 	}
     
     // MERG-2014-07-16: [[ ImageMetadata ]] Parse the metadata array

@@ -82,8 +82,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "widget-events.h"
 
-#include "stackfileformat.h"
-
 #define HOLD_SIZE1 65535
 #define HOLD_SIZE2 16384
 
@@ -139,26 +137,6 @@ Boolean MCnofiles = False;
 uint4 MCsecuremode = 0;
 Boolean MCnopixmaps;
 Boolean MClowrestimers;
-Boolean MCemacskeys;
-#if defined LINUX || defined DARWIN || defined BSD
-Boolean MCraisemenus;
-Boolean MCraisepalettes;
-#else
-#ifdef _MACOSX
-Boolean MCraisemenus;
-#else
-Boolean MCraisemenus = True;
-#endif
-Boolean MCraisepalettes = True;
-#endif
-Boolean MCactivatepalettes = True;
-
-// MW-2007-07-05: [[ Bug 2288 ]] Default for hidePalettes is not system-standard
-#ifdef _MACOSX
-Boolean MChidepalettes = True;
-#else
-Boolean MChidepalettes = False;
-#endif
 
 Boolean MCdontuseQT;
 uint4 MCeventtime;
@@ -178,12 +156,6 @@ Boolean MCmmap = True;
 Boolean MCnoui;
 char *MCdisplayname = NULL;
 uint4 MCvisualid;
-#ifdef _MACOSX
-real8 MCgamma = 1.7;
-#else
-real8 MCgamma = 2.2;
-#endif
-Boolean MCproportionalthumbs = True;
 MCColor MCzerocolor;
 MCColor MConecolor;
 MCColor MCpencolor;
@@ -199,11 +171,7 @@ Linkatts MClinkatts = { { 0, 0, 0xEFBE }, NULL,
                         { 0x5144, 0x1861, 0x8038 }, NULL, True };
 Boolean MChypertalkshowgroups;
 Boolean MCrelayergrouped;
-Boolean MCselectgrouped;
-Boolean MCselectintersect = True;
 MCRectangle MCwbr;
-uint2 MCjpegquality = 100;
-Export_format MCpaintcompression = EX_PBM;
 uint2 MCrecordchannels = 1;
 uint2 MCrecordsamplesize = 8;
 real8 MCrecordrate = 22.050;
@@ -298,31 +266,15 @@ uint2 MCcloneoffset = 32;
 uint2 MCdoubledelta = 4;
 uint2 MCdoubletime = 250;
 uint2 MCblinkrate = 600;
-uint2 MCrepeatrate = 50;
-uint2 MCrepeatdelay = 250;
-uint2 MCtyperate = 100;
-uint2 MCsyncrate = 20;
-uint2 MCeffectrate = 2000;
 uint2 MCdragspeed = 0;
-uint2 MCmovespeed = 200;
-uint2 MCtooltipdelay = 500;
 Boolean MCabortscript;
 Boolean MCalarm;
 Boolean MCallowinterrupts = True;
 Boolean MCinterrupt;
 Boolean MCexplicitvariables = False;
 Boolean MCpreservevariables = False;
-Boolean MCsystemFS = True;
-Boolean MCsystemCS = True;
-Boolean MCsystemPS = True;
 Boolean MChidewindows;
-// OXT-Beyond: the useSystemWindowColor (mac-theme.mm, the window background)
-Boolean MCusesystemwindowcolor;
-// OXT-Beyond: the useDesktopAppearance (Linux: the systemAppearance follows
-// the desktop's light or dark setting; lnxdc.cpp)
-Boolean MCusedesktopappearance;
 bool MCcloseendedprocesses;
-bool MCmodifierrawkeys;
 Boolean MCbufferimages;
 MCStringRef MCserialcontrolsettings;
 MCStringRef MCshellcmd;
@@ -330,7 +282,6 @@ MCStringRef MCshellcmd;
 MCStringRef MChttpproxy;
 
 MCStringRef MChttpheaders;
-Boolean MCshowinvisibles;
 MCObjectList *MCbackscripts;
 MCObjectList *MCfrontscripts;
 
@@ -354,8 +305,6 @@ int4 MCretcode;
 MCPlatformSoundRecorderRef MCrecorder;
 #endif
 
-// AL-2014-18-02: [[ UnicodeFileFormat ]] Make current stackfile version the default.
-uint4 MCstackfileversion = kMCStackFileFormatCurrentVersion;
 uint2 MClook;
 MCStringRef MCttfont;
 uint2 MCttsize;
@@ -365,7 +314,6 @@ Boolean MCwatchcursor;
 Boolean MClockcursor;
 MCCursorRef MCcursor;
 MCCursorRef MCdefaultcursor = NULL;
-uint4 MCdefaultcursorid;
 uint2 MClockscreen;
 Boolean MClockerrors;
 bool MCfastpaths = true;
@@ -376,31 +324,13 @@ Boolean MCtwelvetime = True;
 Boolean MCuseprivatecmap;
 Tool MCcurtool = T_BROWSE;
 Tool MColdtool = T_BROWSE;
-Boolean MCcentered;
-Boolean MCfilled;
-Boolean MCgrid = True;
-uint2 MCgridsize = 4;
-uint2 MClinesize = 0;
-uint1 *MCdashes = NULL;
-uint2 MCndashes = 0;
-uint2 MCroundradius = DEFAULT_RADIUS;
-uint2 MCstartangle = 0;
-uint2 MCarcangle = 360;
 Boolean MCmultiple;
 uint2 MCmultispace = 1;
-uint2 MCpolysides = 4;
-Boolean MCroundends;
-uint2 MCslices = 16;
 uint2 MCmagnification = 8;
-Boolean MCnavigationarrows = True;
 Boolean MCtextarrows = True;
 MCString MCtruemcstring;
 MCString MCfalsemcstring;
 MCString MCnullmcstring;
-Boolean MCinlineinput = True;
-
-Boolean MChidebackdrop = False;
-Boolean MCraisewindows = False;
 
 uint4 MCmajorosversion = 0;
 
@@ -484,18 +414,7 @@ void X_clear_globals(void)
 	MCsecuremode = 0;
 	MCnopixmaps = False;
 	MClowrestimers = False;
-	MCemacskeys = False;
-	MCraisemenus = True;
-	MCraisepalettes = True;
-    MCactivatepalettes = True;
     MCdontuseQT = True;
-    // SN-2014-10-2-: [[ Bug 13684 ]] Bugfix brought in 7.0 initialisation
-    // MW-2007-07-05: [[ Bug 2288 ]] Default for hidePalettes is not system-standard
-#ifdef _MACOSX
-	MChidepalettes = True;
-#else
-    MChidepalettes = False;
-#endif
 	MCeventtime = 0;
 	MCbuttonstate = 0;
 	MCmodifierstate = 0;
@@ -511,8 +430,6 @@ void X_clear_globals(void)
 	MCnoui = False;
 	MCdisplayname = NULL;
 	MCvisualid = 0;
-	MCgamma = 2.2;
-	MCproportionalthumbs = True;
 	memset(&MCzerocolor, 0, sizeof(MCColor));
 	memset(&MConecolor, 0, sizeof(MCColor));
 	memset(&MCpencolor, 0, sizeof(MCColor));
@@ -533,11 +450,7 @@ void X_clear_globals(void)
 	MClinkatts . underline = True;
 	MChypertalkshowgroups = False;
 	MCrelayergrouped = False;
-	MCselectgrouped = False;
-	MCselectintersect = True;
 	memset(&MCwbr, 0, sizeof(MCRectangle));
-	MCjpegquality = 100;
-	MCpaintcompression = EX_PBM;
 	MCrecordchannels = 1;
 	MCrecordsamplesize = 8;
 	MCrecordrate = 22.050;
@@ -626,34 +539,20 @@ void X_clear_globals(void)
 	MCdoubledelta = 4;
 	MCdoubletime = 250;
 	MCblinkrate = 600;
-	MCrepeatrate = 50;
-	MCrepeatdelay = 250;
-	MCtyperate = 100;
-	MCsyncrate = 20;
-	MCeffectrate = 2000;
 	MCdragspeed = 0;
-	MCmovespeed = 200;
-	MCtooltipdelay = 500;
 	MCabortscript = False;
 	MCalarm = False;
 	MCallowinterrupts = True;
 	MCinterrupt = False;
 	MCexplicitvariables = False;
 	MCpreservevariables = False;
-	MCsystemFS = True;
-	MCsystemCS = True;
-	MCsystemPS = True;
 	MChidewindows = False;
-	MCusesystemwindowcolor = False;
-	MCusedesktopappearance = False;
 	MCcloseendedprocesses = false;
-	MCmodifierrawkeys = false;
 	MCbufferimages = False;
 	MCserialcontrolsettings = MCValueRetain(kMCEmptyString);
 	MCshellcmd = MCValueRetain(kMCEmptyString);
 	MChttpproxy = MCValueRetain(kMCEmptyString);
 	MChttpheaders = MCValueRetain(kMCEmptyString);
-	MCshowinvisibles = False;
 	MCbackscripts = nil;
 	MCfrontscripts = nil;
 	MCcur_effects = nil;
@@ -673,9 +572,6 @@ void X_clear_globals(void)
     MCrecorder = nil;
 #endif
     
-	// AL-2014-18-02: [[ UnicodeFileFormat ]] Make current stackfile version the default.
-	MCstackfileversion = kMCStackFileFormatCurrentVersion;
-
     MClook = LF_MOTIF;
     MCttfont = MCSTR(DEFAULT_TEXT_FONT);
     MCttsize = 12;
@@ -686,7 +582,6 @@ void X_clear_globals(void)
 	MClockcursor = False;
 	MCcursor = nil;
 	MCdefaultcursor = nil;
-	MCdefaultcursorid = 0;
 	MClockscreen = False;
 	MClockerrors = False;
 	// OXT-Beyond: the compile step's fast paths (globals.h), read once, as
@@ -702,27 +597,10 @@ void X_clear_globals(void)
 	MCuseprivatecmap = False;
 	MCcurtool = T_BROWSE;
 	MColdtool = T_BROWSE;
-	MCcentered = False;
-	MCfilled = False;
-	MCgrid = True;
-	MCgridsize = 4;
-	MClinesize = 0;
-	MCdashes = nil;
-	MCndashes = 0;
-	MCroundradius = DEFAULT_RADIUS;
-	MCstartangle = 0;
-	MCarcangle = 360;
 	MCmultiple = False;
 	MCmultispace = 1;
-	MCpolysides = 4;
-	MCroundends = False;
-	MCslices = 16;
 	MCmagnification = 8;
-	MCnavigationarrows = True;
 	MCtextarrows = True;
-	MCinlineinput = True;
-	MChidebackdrop = False;
-	MCraisewindows = False;
 	MCcurtheme = nil;
 	MCsslcertificates = nil;
 	MCdefaultnetworkinterface = nil;
@@ -772,6 +650,7 @@ void X_clear_globals(void)
 	
 	MCCompiledExpressionsInitialize();
 	MCFilesInitialize();
+	MCInterfaceInitializeSettings();
 	MCLegacyInitialize();
 	MCMultimediaInitialize();
 	MCNetworkInitialize();
@@ -1083,10 +962,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
 	// This is here because it relies on MCscreen being initialized.
 	MCtemplateeps = new (nothrow) MCEPS;
-
-	MCsystemFS = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS);
-	MCsystemCS = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS);
-	MCsystemPS = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS);
 
 	MCTheme *newtheme = MCThemeCreateNative();
 	if (newtheme != nil)

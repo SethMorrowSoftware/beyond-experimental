@@ -370,6 +370,15 @@ TEST_F(settings_at_start, which_windows_are_in_front_and_how_they_look)
 	begins_again(MCInterfaceGetUseDesktopAppearance, MCInterfaceSetUseDesktopAppearance, false);
 }
 
+// The system's dialogs are used where the screen has them, which that of an
+// engine without windows has not
+TEST_F(settings_at_start, whose_dialogs_are_used)
+{
+	begins_again(MCInterfaceGetSystemFileSelector, MCInterfaceSetSystemFileSelector, false);
+	begins_again(MCInterfaceGetSystemColorSelector, MCInterfaceSetSystemColorSelector, false);
+	begins_again(MCInterfaceGetSystemPrintSelector, MCInterfaceSetSystemPrintSelector, false);
+}
+
 TEST_F(settings_at_start, what_the_keys_and_the_pointer_tool_do)
 {
 	begins_again(MCInterfaceGetEmacsKeyBindings, MCInterfaceSetEmacsKeyBindings, false);
@@ -396,16 +405,16 @@ TEST_F(settings_at_start, what_pictures_and_stacks_are_saved_as)
 
 	MCInterfaceStackFileVersion t_version;
 	MCInterfaceGetStackFileVersion(*m_ctxt, t_version);
-	EXPECT_EQ(kMCStackFileFormatCurrentVersion, t_version . version);
+	EXPECT_EQ(uint4(kMCStackFileFormatCurrentVersion), t_version . version);
 	t_version . version = kMCStackFileFormatVersion_5_5;
 	MCInterfaceSetStackFileVersion(*m_ctxt, t_version);
 	MCInterfaceGetStackFileVersion(*m_ctxt, t_version);
-	EXPECT_EQ(kMCStackFileFormatVersion_5_5, t_version . version);
+	EXPECT_EQ(uint4(kMCStackFileFormatVersion_5_5), t_version . version);
 
 	end();
 	start();
 	MCInterfaceGetStackFileVersion(*m_ctxt, t_version);
-	EXPECT_EQ(kMCStackFileFormatCurrentVersion, t_version . version);
+	EXPECT_EQ(uint4(kMCStackFileFormatCurrentVersion), t_version . version);
 }
 
 // Those of QuickTime's recordings and effects (exec-multimedia.cpp)

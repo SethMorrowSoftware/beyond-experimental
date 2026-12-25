@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parentscript.h"
 #include "mode.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "osspec.h"
 #include "redraw.h"
@@ -2890,7 +2891,7 @@ void MCButton::openmenu(Boolean grab)
 		if (grab && (menumode != WM_CASCADE || !(flags & F_AUTO_ARM)))
 		{
 			MCscreen->grabpointer(sptr->getw());
-			if (MCraisemenus)
+			if (MCInterfaceWindowSettings() . raise_menus)
 			{
 				sptr->raise();
 				MCstacks->top(sptr);

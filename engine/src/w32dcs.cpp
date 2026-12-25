@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "card.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "osspec.h"
 
 #include "w32dc.h"
@@ -1734,7 +1735,7 @@ LRESULT CALLBACK MCBackdropWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 				t_cursor = MCcursors[PI_WATCH];
 			else if (MCcursor != None)
 				t_cursor = MCcursor;
-			else if (MCdefaultcursorid)
+			else if (MCInterfaceControlSettings() . default_cursor)
 				t_cursor = MCdefaultcursor;
 			else
 				t_cursor = MCcursors[PI_HAND];

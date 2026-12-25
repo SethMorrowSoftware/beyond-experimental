@@ -2279,8 +2279,14 @@ extern MCExecCustomTypeInfo *kMCInterfaceTriStateTypeInfo;
 extern MCExecCustomTypeInfo *kMCInterfaceStackFileVersionTypeInfo;
 extern MCExecEnumTypeInfo *kMCInterfaceSystemAppearanceTypeInfo;
 
+// The settings of interface-settings.h, as an engine that has not begun has them
+void MCInterfaceInitializeSettings(void);
 void MCInterfaceInitialize(MCExecContext& ctxt);
 void MCInterfaceFinalize(MCExecContext& ctxt);
+
+// What "reset paint" makes of the paint tools' settings, which is not what they
+// begin as. It leaves the angles, the roundRadius and the dashes as they are
+void MCInterfaceResetPaintToolSettings(void);
 
 void MCInterfaceImagePaletteSettingsFree(MCExecContext& ctxt, MCInterfaceImagePaletteSettings& p_settings);
 void MCInterfaceVisualEffectFree(MCExecContext& ctxt, MCInterfaceVisualEffect& p_effect);

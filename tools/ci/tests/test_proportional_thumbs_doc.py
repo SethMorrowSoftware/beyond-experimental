@@ -51,10 +51,9 @@ class ProportionalThumbsDoc(unittest.TestCase):
         self.text = ' '.join(self.doc.replace('\n> ', '\n').split())
 
     def test_engine_default_is_true(self):
-        globals_cpp = read(os.path.join(SRC, 'globals.cpp'))
-        settings = re.findall(r'MCproportionalthumbs\s*=\s*(\w+)\s*;', globals_cpp)
-        self.assertTrue(settings, 'no default for MCproportionalthumbs in globals.cpp')
-        self.assertEqual(set(settings), {'True'})
+        header = read(os.path.join(SRC, 'interface-settings.h'))
+        settings = re.findall(r'bool proportional_thumbs\s*=\s*(\w+)\s*;', header)
+        self.assertEqual(settings, ['true'])
 
     def test_doc_says_true_everywhere(self):
         self.assertIn('is set to true on every platform', self.text)
@@ -64,7 +63,7 @@ class ProportionalThumbsDoc(unittest.TestCase):
         for name in ('osxtheme.mm', 'mac-theme.mm'):
             path = os.path.join(SRC, name)
             if os.path.exists(path):
-                self.assertNotIn('MCproportionalthumbs', read(path), name)
+                self.assertNotIn('proportional_thumbs', read(path), name)
         self.assertIn('viewsize', read(os.path.join(SRC, 'osxtheme.mm')))
         self.assertIn('has no effect there', self.text)
         # only the native look: an emulated lookAndFeel clears MCcurtheme
@@ -74,7 +73,7 @@ class ProportionalThumbsDoc(unittest.TestCase):
 
     def test_other_looks_read_it(self):
         for name in ('w32theme.cpp', 'lnxgtktheme.cpp', 'scrolbar.cpp'):
-            self.assertIn('MCproportionalthumbs', read(os.path.join(SRC, name)), name)
+            self.assertIn('proportional_thumbs', read(os.path.join(SRC, name)), name)
 
     def test_false_is_described(self):
         self.assertIn('is set to false, the <scrollbar thumb> is a fixed size', self.text)

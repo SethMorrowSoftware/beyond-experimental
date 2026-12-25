@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "mctheme.h"
 #include "osspec.h"
@@ -830,7 +831,7 @@ void MCScreenDC::setcmap(MCStack *sptr)
 extern bool MCLinuxDesktopPrefersDark(void);
 void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
 {
-	if (MCusedesktopappearance && m_has_gtk && MCLinuxDesktopPrefersDark())
+	if (MCInterfaceWindowSettings() . use_desktop_appearance && m_has_gtk && MCLinuxDesktopPrefersDark())
 		r_appearance = kMCSystemAppearanceDark;
 	else
 		r_appearance = kMCSystemAppearanceLight;
@@ -1568,7 +1569,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
 
 void MCScreenDC::hidebackdrop(bool p_hide)
 {
-	if (!MChidebackdrop)
+	if (!MCInterfaceWindowSettings() . hide_backdrop)
 		return;
 
 	if (!backdrop_active && !backdrop_hard)

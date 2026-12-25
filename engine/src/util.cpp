@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "randomnumbers.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "exec.h"
 #include "system.h"
 #include "dispatch.h"
@@ -1244,9 +1245,10 @@ bool MCU_matchname(MCNameRef test, Chunk_term type, MCNameRef name)
 
 void MCU_snap(int2 &p)
 {
-	if (!MCgrid)
+	const MCPaintToolSettings& t_tools = MCInterfacePaintToolSettings();
+	if (!t_tools . grid)
 		return;
-	p = (p + (MCgridsize >> 1)) / MCgridsize * MCgridsize;
+	p = (p + (t_tools . grid_size >> 1)) / t_tools . grid_size * t_tools . grid_size;
 }
 
 // MDW-2014-07-09: [[ oval_points ]] need to factor in startAngle and arcAngle

@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "path.h"
 #include "context.h"
@@ -301,7 +302,7 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 				real8 dy = (real8)(my - starty);
 				real8 length = sqrt(dx * dx + dy * dy);
 				real8 t_angle = atan2(dy, dx);
-				real8 quanta = M_PI * 2.0 / (real8)MCslices;
+				real8 quanta = M_PI * 2.0 / (real8)MCInterfacePaintToolSettings() . slices;
 				t_angle = floor((t_angle + quanta / 2.0) / quanta) * quanta;
                 mx = startx + (int2)(cos(t_angle) * length);
 				my = starty + (int2)(sin(t_angle) * length);

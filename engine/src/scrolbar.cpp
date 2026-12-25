@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "dispatch.h"
 #include "mctheme.h"
 
@@ -501,7 +502,7 @@ Boolean MCScrollbar::mdown(uint2 which)
 			else if (flags & F_SCALE)
 				margin = MOTIF_SCALE_THUMB_SIZE >> 1;
 			else
-				if (MCproportionalthumbs)
+				if (MCInterfaceControlSettings() . proportional_thumbs)
 					if (startvalue > endvalue)
 						offset += thumbsize / 2.0;
 					else
@@ -637,7 +638,7 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
         //   sense. It seems to be so that a mouseUp in a short space of time
         //   stops the scrollbar from moving. This isn't how things should be I
         //   don't think - so commenting it out for now.
-        // MCscreen->wait(MCsyncrate / 1000.0, True, False); // dispatch mup
+        // MCscreen->wait(MCInterfaceRateSettings() . sync_rate / 1000.0, True, False); // dispatch mup
 		if (state & CS_MFOCUSED && !MCbuttonstate)
 		{
 			mup(Button1, false);
@@ -646,7 +647,8 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 
 		if (mode != SM_CLEARED)
 		{
-			uint2 delay = MCNameIsEqualToCaseless(mptr, MCM_internal) ? MCrepeatdelay : MCrepeatrate;
+			const MCRateSettings& t_rates = MCInterfaceRateSettings();
+			uint2 delay = MCNameIsEqualToCaseless(mptr, MCM_internal) ? t_rates . repeat_delay : t_rates . repeat_rate;
 			MCscreen->addtimer(this, MCM_internal2, delay);
 			MCRectangle thumb;
 			switch (mode)
@@ -840,7 +842,7 @@ MCRectangle MCScrollbar::compute_thumb(real8 pos)
 					thumb.height = MOTIF_SCALE_THUMB_SIZE;
 				}
 				else
-					if (MCproportionalthumbs)
+					if (MCInterfaceControlSettings() . proportional_thumbs)
 					{
 						thumb.y = trect.y + trect.width;
 						real8 height = trect.height - (trect.width << 1) + 1;
@@ -918,7 +920,7 @@ MCRectangle MCScrollbar::compute_thumb(real8 pos)
 						thumb.x += (int2)(offset / range);
 				}
 				else
-					if (MCproportionalthumbs)
+					if (MCInterfaceControlSettings() . proportional_thumbs)
 					{
 						thumb.x = trect.x + trect.height;
 						real8 width = trect.width - (trect.height << 1) + 1;

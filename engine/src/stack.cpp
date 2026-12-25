@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "region.h"
 #include "redraw.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "license.h"
 #include "mode.h"
 #include "tilecache.h"
@@ -1035,7 +1036,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			}
 		return MCselected->usercopy();
 	case XK_Left:
-		if (mode >= WM_PULLDOWN || !MCnavigationarrows)
+		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
 		if (MCmodifierstate & MS_CONTROL)
 			setcard(getstack()->getchild(CT_FIRST, kMCEmptyString, CT_CARD), True, False);
@@ -1043,7 +1044,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			setcard(getstack()->getchild(CT_PREV, kMCEmptyString, CT_CARD), True, False);
 		return True;
 	case XK_Right:
-		if (mode >= WM_PULLDOWN || !MCnavigationarrows)
+		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
 		if (MCmodifierstate & MS_CONTROL)
 			setcard(getstack()->getchild(CT_LAST, kMCEmptyString, CT_CARD), True, False);
@@ -1051,7 +1052,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			setcard(getstack()->getchild(CT_NEXT, kMCEmptyString, CT_CARD), True, False);
 		return True;
 	case XK_Up:
-		if (mode >= WM_PULLDOWN || !MCnavigationarrows)
+		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
 		if (MCmodifierstate & MS_CONTROL)
 			MCrecent->godirect(True);
@@ -1059,7 +1060,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			MCrecent->gorel(-1);
 		return True;
 	case XK_Down:
-		if (mode >= WM_PULLDOWN || !MCnavigationarrows)
+		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
 		if (MCmodifierstate & MS_CONTROL)
 			MCrecent->godirect(False);
@@ -1280,10 +1281,10 @@ void MCStack::timer(MCNameRef mptr, MCParameter *params)
 				scrollmenu(newoffset, True);
 			}
 		if (scrollmode == SM_PAGEINC || scrollmode == SM_PAGEDEC)
-			MCscreen->addtimer(this, MCM_internal, MCsyncrate);
+			MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . sync_rate);
 		else
 			if (scrollmode == SM_LINEINC || scrollmode == SM_LINEDEC)
-				MCscreen->addtimer(this, MCM_internal, MCrepeatrate);
+				MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . repeat_rate);
 	}
 	else if (MCNameIsEqualToCaseless(mptr, MCM_idle))
 		{
@@ -2329,7 +2330,7 @@ bool MCStack::geteffectiveshowinvisibleobjects()
 	switch (gethiddenobjectvisibility())
 	{
 		case kMCStackObjectVisibilityDefault:
-			return MCshowinvisibles;
+			return MCInterfaceControlSettings() . show_invisibles;
 			
 		case kMCStackObjectVisibilityShow:
 			return true;

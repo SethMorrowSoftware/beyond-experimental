@@ -31,6 +31,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "util.h"
 #include "stack.h"
 #include "card.h"
@@ -206,7 +207,7 @@ void MCStack::realize(void)
 		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyUseLiveResizing, (decorations & WD_LIVERESIZING) != 0);
         
         // MW-2014-04-23: [[ Bug 12080 ]] If the window is a palette and hidePalettes is true then HideOnSuspend.
-        MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHideOnSuspend, MChidepalettes && t_window_style == kMCPlatformWindowStylePalette);
+        MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHideOnSuspend, MCInterfaceWindowSettings() . hide_palettes && t_window_style == kMCPlatformWindowStylePalette);
 		
 		setopacity(blendlevel * 255 / 100);
 		// OXT-Beyond: the opacity the window has (MCStack::SetBlendLevel)

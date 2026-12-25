@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "context.h"
 #include "redraw.h"
 #include "objectstream.h"
@@ -764,7 +765,7 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 	if (key == XK_Insert && (MCmodifierstate & MS_SHIFT) != 0)
 		function = FT_PASTE;
 	else
-		function = trans_lookup(MCemacskeys ? emacs_keys : std_keys, key, mods);
+		function = trans_lookup(MCInterfaceControlSettings() . emacs_key_bindings ? emacs_keys : std_keys, key, mods);
 	if (function == FT_UNDEFINED && MCmodifierstate & (MS_CONTROL | MS_MOD1))
 		return False;
 	if (function != FT_UNDEFINED || !MCStringIsEmpty(p_string))
@@ -1392,7 +1393,7 @@ void MCField::timer(MCNameRef mptr, MCParameter *params)
 					// MW-2012-01-25: [[ FieldMetrics ]] Co-ordinates are now card-based.
 					if (!MCU_point_in_rect(getfrect(), mx, my))
 						extendselection(mx, my);
-					MCscreen->addtimer(this, MCM_internal2, MCsyncrate);
+					MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
 				}
 				else
 				{
@@ -1400,7 +1401,7 @@ void MCField::timer(MCNameRef mptr, MCParameter *params)
 					{
 						if (!MCU_point_in_rect(getfrect(), mx, my))
 							dragtext();
-						MCscreen->addtimer(this, MCM_internal2, MCsyncrate);
+						MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
 					}
 				}
 			}

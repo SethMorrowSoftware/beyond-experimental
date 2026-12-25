@@ -28,6 +28,7 @@
 #include "graphics.h"
 #include "unicode.h"
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "platform.h"
 #include "platform-internal.h"
@@ -855,7 +856,7 @@ void MCMacPlatformWindowWindowMoved(NSWindow *self, MCPlatformWindowRef p_window
 	// let go of alone sends rawKeyDown or rawKeyUp, as on Windows and Linux
 	// (richmond62, openxtalk.org). macOS gives no key event for it, only this
 	// change of the flags; mac-modifier-keys.h says which key and which way.
-	if (MCmodifierrawkeys)
+	if (MCInterfaceControlSettings() . modifier_raw_keys)
 		[self handleModifierKey: event];
 }
 

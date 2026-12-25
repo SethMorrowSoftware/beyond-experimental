@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mctheme.h"
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "context.h"
 #include "exec.h"
@@ -827,7 +828,7 @@ Boolean MCGroup::mdown(uint2 which)
     if (tool == T_BROWSE && sbdown(which, hscrollbar, vscrollbar))
         return True;
     
-    if (tool == T_POINTER && (!mfocused.IsValid() || !MCselectgrouped || getflag(F_SELECT_GROUP)))
+    if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
 		if (which == Button1)
 		{
@@ -887,7 +888,7 @@ Boolean MCGroup::mup(uint2 which, bool p_release)
 	if (sbup(which, hscrollbar, vscrollbar))
 		return True;
 	Tool tool = getstack()->gettool(this);
-	if (tool == T_POINTER && (!mfocused.IsValid() || !MCselectgrouped || getflag(F_SELECT_GROUP)))
+	if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
 		if (which == Button1)
 		{
@@ -931,7 +932,7 @@ Boolean MCGroup::doubledown(uint2 which)
 		return True;
 
 	Tool tool = getstack() -> gettool(this);
-	if (tool == T_POINTER && (!mfocused.IsValid() || !MCselectgrouped || getflag(F_SELECT_GROUP)))
+	if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
 		message_with_args(MCM_mouse_double_down, which);
 		return True;
@@ -958,7 +959,7 @@ Boolean MCGroup::doubleup(uint2 which)
 		return True;
 	
 	Tool tool = getstack() -> gettool(this);
-	if (tool == T_POINTER && (!mfocused.IsValid() || !MCselectgrouped || getflag(F_SELECT_GROUP)))
+	if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
 		message_with_args(MCM_mouse_double_up, which);
 		return True;

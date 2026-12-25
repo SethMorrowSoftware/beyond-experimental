@@ -41,6 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "graphics_util.h"
 
@@ -524,7 +525,7 @@ void MCMutableImageRep::startdraw()
 		state |= CS_DRAW | CS_OWN_SELECTION;
 
 		MCactiveimage = m_owner;
-		MCscreen->addtimer(m_owner, MCM_internal, MCmovespeed);
+		MCscreen->addtimer(m_owner, MCM_internal, MCInterfaceRateSettings() . move_speed);
 		break;
 	case T_TEXT:
 		break;
@@ -568,7 +569,7 @@ void MCMutableImageRep::continuedraw()
 			                                     points[polypoints - 1].x - rect.x,
 			                                     points[polypoints - 1].y - rect.y);
 			MCRectangle t_clip;
-			t_clip = MCU_reduce_rect(trect, -((MClinesize >> 1) + 1));
+			t_clip = MCU_reduce_rect(trect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
 
 			MCGPathRef t_path = nil;
 			/* UNCHECKED */ MCGPathCreateMutable(t_path);
@@ -580,7 +581,7 @@ void MCMutableImageRep::continuedraw()
             
 			brect = MCU_compute_rect(points[polypoints-1].x,
 			                         points[polypoints-1].y, mx, my);
-			brect = MCU_reduce_rect(brect, -((MClinesize >> 1) + 1));
+			brect = MCU_reduce_rect(brect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
 			polypoints++;
 		}
 		else
@@ -656,7 +657,7 @@ void MCMutableImageRep::continuedraw()
 						my = oldy + MCU_abs(mx - oldx);
 				}
 			}
-			if (MCcentered)
+			if (MCInterfacePaintToolSettings() . centered)
 			{
 				oldx -= mx - oldx;
 				oldy -= my - oldy;
@@ -712,7 +713,7 @@ void MCMutableImageRep::enddraw()
 				for (uint32_t i = 0; i < polypoints; i++)
 					MCGPathLineTo(t_path, MCGPointMake(points[i].x, points[i].y));
 
-				if (MCfilled && polypoints > 2)
+				if (MCInterfacePaintToolSettings() . filled && polypoints > 2)
 				{
 					MCGPathCloseSubpath(t_path);
 					fill_path(t_path);
@@ -812,7 +813,7 @@ MCRectangle MCMutableImageRep::continuerub(Boolean line)
 			real8 dy = (real8)(my - oldy);
 			real8 length = sqrt(dx * dx + dy * dy);
 			real8 angle = atan2(dy, dx);
-			real8 quanta = M_PI * 2.0 / (real8)MCslices;
+			real8 quanta = M_PI * 2.0 / (real8)MCInterfacePaintToolSettings() . slices;
 			angle = floor((angle + quanta / 2.0) / quanta) * quanta;
 			mx = oldx + (int2)(cos(angle) * length);
 			my = oldy + (int2)(sin(angle) * length);
@@ -836,7 +837,7 @@ MCRectangle MCMutableImageRep::continuerub(Boolean line)
 			}
 		}
 	}
-	if (MCcentered)
+	if (MCInterfacePaintToolSettings() . centered)
 	{
 		oldx -= mx - oldx;
 		oldy -= my - oldy;
@@ -845,7 +846,7 @@ MCRectangle MCMutableImageRep::continuerub(Boolean line)
 	newrect.x -= rect.x;
 	newrect.y -= rect.y;
 	brect = MCU_union_rect(brect, newrect);
-	brect = MCU_reduce_rect(brect, -((MClinesize >> 1) + 1));
+	brect = MCU_reduce_rect(brect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
 	brect.width++;
 	brect.height++;
 
@@ -1237,19 +1238,20 @@ void MCMutableImageRep::drawbucket()
 
 void MCMutableImageRep::apply_stroke_style(MCGContextRef p_context, bool p_miter)
 {
-	if (MCdashes)
+	const MCPaintToolSettings& t_tools = MCInterfacePaintToolSettings();
+	if (t_tools . dashes)
 	{
 		MCGFloat *t_lengths = nil;
-		/* OVERHAUL - REVISIT: change type of MCdashes to MCGFloat[] */
-		/* UNCHECKED */ MCMemoryNewArray(MCndashes, t_lengths);
-		for (uint32_t i = 0; i < MCndashes; i++)
-			t_lengths[i] = MCdashes[i];
+		/* OVERHAUL - REVISIT: change type of the dashes to MCGFloat[] */
+		/* UNCHECKED */ MCMemoryNewArray(t_tools . dash_count, t_lengths);
+		for (uint32_t i = 0; i < t_tools . dash_count; i++)
+			t_lengths[i] = t_tools . dashes[i];
 
-		MCGContextSetStrokeDashes(p_context, 0, t_lengths, MCndashes);
+		MCGContextSetStrokeDashes(p_context, 0, t_lengths, t_tools . dash_count);
 		MCMemoryDelete(t_lengths);
 	}
 
-	if (MCroundends)
+	if (t_tools . round_ends)
 		MCGContextSetStrokeCapStyle(p_context, kMCGCapStyleRound);
 	else
 	{
@@ -1259,7 +1261,7 @@ void MCMutableImageRep::apply_stroke_style(MCGContextRef p_context, bool p_miter
 		MCGContextSetStrokeMiterLimit(p_context, 1.0);
 	}
 
-	MCGContextSetStrokeWidth(p_context, MClinesize == 0 ? 1 : MClinesize);
+	MCGContextSetStrokeWidth(p_context, t_tools . line_size == 0 ? 1 : t_tools . line_size);
 }
 
 void MCMutableImageRep::apply_fill_paint(MCGContextRef p_context, MCPatternRef p_pattern, const MCColor &p_color)
@@ -1343,9 +1345,10 @@ void MCMutableImageRep::stroke_path(MCGPathRef p_path)
 
 void MCMutableImageRep::draw_path(MCGPathRef p_path)
 {
-	if (MCfilled)
+	const MCPaintToolSettings& t_tools = MCInterfacePaintToolSettings();
+	if (t_tools . filled)
 		fill_path(p_path);
-	if (MClinesize != 0)
+	if (t_tools . line_size != 0)
 		stroke_path(p_path);
 }
 
@@ -1355,7 +1358,7 @@ MCRectangle MCMutableImageRep::drawline(Boolean cancenter)
 	MCRectangle brect = continuerub(True);
 	int2 oldx = startx;
 	int2 oldy = starty;
-	if (cancenter && MCcentered)
+	if (cancenter && MCInterfacePaintToolSettings() . centered)
 	{
 		oldx -= mx - startx;
 		oldy -= my - starty;
@@ -1392,7 +1395,7 @@ MCRectangle MCMutableImageRep::drawreg()
 		angle = atan2(dy, dx);
 	if (MCmodifierstate & MS_SHIFT)
 	{
-		real8 quanta = M_PI * 2.0 / (real8)MCslices;
+		real8 quanta = M_PI * 2.0 / (real8)MCInterfacePaintToolSettings() . slices;
 		angle = floor((angle + quanta / 2.0) / quanta) * quanta;
 		t_end_x = t_start_x + (int2)(cos(angle) * length);
 		t_end_y = t_start_y + (int2)(sin(angle) * length);
@@ -1403,9 +1406,10 @@ MCRectangle MCMutableImageRep::drawreg()
 	int2 miny = t_end_y;
 	int2 maxx = t_end_x;
 	int2 maxy = t_end_y;
-	real8 factor = 2.0 * M_PI / (real8)MCpolysides;
+	uint2 t_sides = MCInterfacePaintToolSettings() . poly_sides;
+	real8 factor = 2.0 * M_PI / (real8)t_sides;
 	uint2 i;
-	for (i = 1 ; i < MCpolysides ; i++)
+	for (i = 1 ; i < t_sides ; i++)
 	{
 		real8 iangle = angle + (real8)i * factor;
 		int32_t t_new_x = t_start_x + (int2)(cos(iangle) * length);
@@ -1417,14 +1421,14 @@ MCRectangle MCMutableImageRep::drawreg()
 		maxx = MCU_max(maxx, t_new_x);
 		maxy = MCU_max(maxy, t_new_y);
 	}
-	//MCU_offset_points(points, MCpolysides + 1, -rect.x, -rect.y);
+	//MCU_offset_points(points, t_sides + 1, -rect.x, -rect.y);
 
 	MCRectangle brect = newrect;
 
 	newrect = MCU_compute_rect(minx, miny, maxx, maxy);
 
 	brect = MCU_union_rect(brect, newrect);
-	brect = MCU_reduce_rect(brect, -((MClinesize >> 1) + 1));
+	brect = MCU_reduce_rect(brect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
 
 	// 2013-01-22-IM - restore the image data to the previous state before drawing
 	// - the other drawing tools do the same thing by calling continuerub, but
@@ -1446,11 +1450,12 @@ MCRectangle MCMutableImageRep::drawreg()
 MCRectangle MCMutableImageRep::drawroundrect()
 {
 	MCRectangle brect = continuerub(False);
-	//MCU_roundrect(points, npoints, newrect, MCroundradius);
+	uint2 t_radius = MCInterfacePaintToolSettings() . round_radius;
+	//MCU_roundrect(points, npoints, newrect, t_radius);
 
 	MCGSize t_radii;
-	t_radii . width = MCroundradius;
-	t_radii . height = MCroundradius;
+	t_radii . width = t_radius;
+	t_radii . height = t_radius;
 
 	MCGRectangle t_bounds = MCRectangleToMCGRectangle(newrect);
 
@@ -1479,10 +1484,12 @@ MCRectangle MCMutableImageRep::drawoval()
 
 	MCGPathRef t_path = nil;
 	/* UNCHECKED */ MCGPathCreateMutable(t_path);
-	if (MCarcangle != 0 && MCarcangle % 360 == 0)
-		MCGPathAddArc(t_path, t_center, t_radii, 0.0, 360 - (MCstartangle + MCarcangle), 360 - MCstartangle);
+	uint2 t_start = MCInterfacePaintToolSettings() . start_angle;
+	uint2 t_arc = MCInterfacePaintToolSettings() . arc_angle;
+	if (t_arc != 0 && t_arc % 360 == 0)
+		MCGPathAddArc(t_path, t_center, t_radii, 0.0, 360 - (t_start + t_arc), 360 - t_start);
 	else
-		MCGPathAddSector(t_path, t_center, t_radii, 0.0, 360 - (MCstartangle + MCarcangle), 360 - MCstartangle);
+		MCGPathAddSector(t_path, t_center, t_radii, 0.0, 360 - (t_start + t_arc), 360 - t_start);
 	
 	draw_path(t_path);
 
@@ -1679,7 +1686,7 @@ void MCMutableImageRep::selimage()
 
 	state |= CS_EDITED | CS_OWN_SELECTION;
 	MCU_set_rect(selrect, 0, 0, rect.width, rect.height);
-	MCscreen->addtimer(m_owner, MCM_internal, MCrepeatrate);
+	MCscreen->addtimer(m_owner, MCM_internal, MCInterfaceRateSettings() . repeat_rate);
 	MCactiveimage = m_owner;
 	MCeditingimage = m_owner;
 	state |= CS_EDITED;

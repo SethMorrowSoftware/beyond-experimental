@@ -73,7 +73,7 @@ class TheTheme(unittest.TestCase):
 
     def test_a_window_in_the_dark_is_the_macs_window_colour(self):
         window = between(self.colour, 'case kMCPlatformControlTypeMessageBox:', 'default:')
-        self.assertIn('if (MCusesystemwindowcolor ||\n'
+        self.assertIn('if (MCInterfaceWindowSettings() . use_system_window_color ||\n'
                       '                            ((p_state & kMCPlatformControlStateLightAppearance) == 0'
                       ' && MCPlatformGetSystemAppearanceIsDark()))', window)
         self.assertIn('t_color = MCMacResolveWindowBackgroundColor();', window)

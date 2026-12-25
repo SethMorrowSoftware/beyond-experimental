@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "field.h"
 #include "stack.h"
 #include "card.h"
@@ -1504,7 +1505,7 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 		int2 t_oldy = y;
 		x = p_start . x + (int2)(ix * (dx * (curtime - starttime) / duration));
 		y = p_start . y + (int2)(iy * (dy * (curtime - starttime) / duration));
-		if (MCscreen->wait((real8)MCsyncrate / 1000.0, False, True))
+		if (MCscreen->wait((real8)MCInterfaceRateSettings() . sync_rate / 1000.0, False, True))
 		{
 			abort = True;
 			break;
@@ -1593,7 +1594,7 @@ void MCInterfaceExecType(MCExecContext& ctxt, MCStringRef p_typing, uint2 p_modi
 		
 		MCdefaultstackptr->kdown(*t_char, keysym);
 		MCdefaultstackptr->kup(*t_char, keysym);
-		nexttime += (real8)MCtyperate / 1000.0;
+		nexttime += (real8)MCInterfaceRateSettings() . typing_rate / 1000.0;
 		real8 delay = nexttime - MCS_time();
 		if (MCscreen->wait(delay, False, False))
 		{
@@ -2468,7 +2469,7 @@ void MCInterfaceExecSaveStackAs(MCExecContext& ctxt, MCStack *p_target, MCString
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 	
-	p_target -> saveas(p_new_filename, MCstackfileversion);
+	p_target -> saveas(p_new_filename, MCInterfaceFormatSettings() . stack_file_version);
 }
 
 void

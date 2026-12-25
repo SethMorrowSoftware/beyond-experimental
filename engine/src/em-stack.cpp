@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 #include "graphics_util.h"
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "region.h"
 
@@ -278,7 +279,7 @@ MCStack::sethints()
 		break;
 	case WM_PALETTE:
 		t_frame = kMCEmscriptenWindowFrameUtility;
-		if (MCraisepalettes)
+		if (MCInterfaceWindowSettings() . raise_palettes)
 			t_layer = kMCEmscriptenWindowLayerPalette;
 		break;
 	case WM_MODAL:

@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "w32dc.h"
 #include "player.h"
@@ -455,7 +456,7 @@ void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, 
 		while(t_node != MCstacks -> topnode());
 	}
 
-	if (p_window != backdrop_window && (backdrop_hard || backdrop_active || MCraisewindows))
+	if (p_window != backdrop_window && (backdrop_hard || backdrop_active || MCInterfaceWindowSettings() . raise_windows))
 	{
 		if (t_node != NULL && (t_node != MCstacks -> topnode() || t_stack == t_node -> getstack()))
 			do
@@ -500,7 +501,7 @@ void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, 
 
 void MCScreenDC::hidebackdrop(Boolean p_hide)
 {
-	if (!MChidebackdrop)
+	if (!MCInterfaceWindowSettings() . hide_backdrop)
 		return;
 
 	if (!backdrop_active && !backdrop_hard)
@@ -1082,18 +1083,18 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 	}	
 	break;
 	case WM_IME_STARTCOMPOSITION:
-		if (!MCinlineinput)
+		if (!MCInterfaceControlSettings() . allow_inline_input)
 			return IsWindowUnicode(hwnd) ? DefWindowProcW(hwnd, msg, wParam, lParam) : DefWindowProcA(hwnd, msg, wParam, lParam);
 		break;
 	case WM_IME_ENDCOMPOSITION:
-		if (!MCinlineinput)
+		if (!MCInterfaceControlSettings() . allow_inline_input)
 			return IsWindowUnicode(hwnd) ? DefWindowProcW(hwnd, msg, wParam, lParam) : DefWindowProcA(hwnd, msg, wParam, lParam);
 		break;
 	case WM_IME_COMPOSITION:
 		{
 			// Because the Win32-provided controls are not in use, proper display of IME
 			// text is the responsibility of the engine instead of the operating system.
-			if (!MCinlineinput)
+			if (!MCInterfaceControlSettings() . allow_inline_input)
 				return IsWindowUnicode(hwnd) ? DefWindowProcW(hwnd, msg, wParam, lParam) : DefWindowProcA(hwnd, msg, wParam, lParam);
 			
 			// No point doing any IME work if there isn't an active field (IME is not
@@ -1619,7 +1620,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		break;
 
 	case WM_NCACTIVATE:
-		if (MCactivatepalettes && wParam == FALSE && MCstacks->getactive())
+		if (MCInterfaceWindowSettings() . activate_palettes && wParam == FALSE && MCstacks->getactive())
 		{
 			MCStack *sptr = MCdispatcher->findstackd(dw);
 			if (sptr != NULL && sptr->getmode() == WM_PALETTE)

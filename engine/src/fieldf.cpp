@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "redraw.h"
 #include "line.h"
@@ -1632,13 +1633,13 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 	if (!(flags & F_LOCK_TEXT))
 	{
 		replacecursor(True, True);
-		MCscreen->addtimer(this, MCM_internal2, MCsyncrate);
+		MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
 	}
 	else
 		if (flags & F_LIST_BEHAVIOR)
 		{
 			replacecursor(True, False);
-			MCscreen->addtimer(this, MCM_internal2, MCsyncrate);
+			MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
 		}
 }
 

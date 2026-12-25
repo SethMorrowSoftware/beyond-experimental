@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1195](engine/src/funcs.h#L1195) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1652](engine/src/funcs.h#L1652) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:874](engine/src/globals.cpp#L874) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:753](engine/src/globals.cpp#L753) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:345](engine/src/sysspec-url.cpp#L345) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -244,12 +244,12 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/clipboard.cpp:83](engine/src/clipboard.cpp#L83) `TODO: atomic operations`
 - [engine/src/customprinter.cpp:366](engine/src/customprinter.cpp#L366) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/customprinter.cpp:595](engine/src/customprinter.cpp#L595) `TODO: Make the rasterization scale depend in some way on current scaling,`
-- [engine/src/desktop-dc.cpp:146](engine/src/desktop-dc.cpp#L146) `COCOA-TODO: Is this still needed?`
-- [engine/src/desktop-dc.cpp:271](engine/src/desktop-dc.cpp#L271) `COCOA-TODO: This is Mac specific`
-- [engine/src/desktop-dc.cpp:275](engine/src/desktop-dc.cpp#L275) `COCOA-TODO: These values should be queryable (once we figure out what`
+- [engine/src/desktop-dc.cpp:147](engine/src/desktop-dc.cpp#L147) `COCOA-TODO: Is this still needed?`
+- [engine/src/desktop-dc.cpp:272](engine/src/desktop-dc.cpp#L272) `COCOA-TODO: This is Mac specific`
+- [engine/src/desktop-dc.cpp:276](engine/src/desktop-dc.cpp#L276) `COCOA-TODO: These values should be queryable (once we figure out what`
 - [engine/src/desktop-menu.cpp:128](engine/src/desktop-menu.cpp#L128) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
-- [engine/src/desktop-stack.cpp:101](engine/src/desktop-stack.cpp#L101) `|| mode == WM_DRAWER)  // COCOA-TODO: Implement drawers`
-- [engine/src/desktop-stack.cpp:269](engine/src/desktop-stack.cpp#L269) `COCOA-TODO: Make sure contained views also scroll (?)`
+- [engine/src/desktop-stack.cpp:102](engine/src/desktop-stack.cpp#L102) `|| mode == WM_DRAWER)  // COCOA-TODO: Implement drawers`
+- [engine/src/desktop-stack.cpp:270](engine/src/desktop-stack.cpp#L270) `COCOA-TODO: Make sure contained views also scroll (?)`
 - [engine/src/desktop.cpp:652](engine/src/desktop.cpp#L652) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:261](engine/src/dispatch.cpp#L261) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:300](engine/src/dispatch.cpp#L300) `TODO[19681]: This can be removed when all engine messages are sent with`
@@ -283,7 +283,7 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
 - [engine/src/ibmp.cpp:2276](engine/src/ibmp.cpp#L2276) `TODO - color parsing code is incomplete - ignores the key type`
 - [engine/src/ibmp.cpp:3100](engine/src/ibmp.cpp#L3100) `TODO`
-- [engine/src/ifile.cpp:146](engine/src/ifile.cpp#L146) `TODO - may be able to improve this now by rasterizing the metafile`
+- [engine/src/ifile.cpp:149](engine/src/ifile.cpp#L149) `TODO - may be able to improve this now by rasterizing the metafile`
 - [engine/src/image_rep.cpp:1025](engine/src/image_rep.cpp#L1025) `TODO - support other metadata fields`
 - [engine/src/imagelist.cpp:133](engine/src/imagelist.cpp#L133) `TODO - determine if source rep is opaque`
 - [engine/src/internal.cpp:27](engine/src/internal.cpp#L27) `Todo:`
@@ -305,8 +305,8 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
 - [engine/src/lnxans.cpp:387](engine/src/lnxans.cpp#L387) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:130](engine/src/lnxcursor.cpp#L130) `TODO: do we need to do this?`
-- [engine/src/lnxdcs.cpp:322](engine/src/lnxdcs.cpp#L322) `TODO: equivalent in GDK?`
-- [engine/src/lnxdcs.cpp:644](engine/src/lnxdcs.cpp#L644) `TODO - We may need to do clipboard persistance here`
+- [engine/src/lnxdcs.cpp:323](engine/src/lnxdcs.cpp#L323) `TODO: equivalent in GDK?`
+- [engine/src/lnxdcs.cpp:645](engine/src/lnxdcs.cpp#L645) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:51](engine/src/lnxflst.cpp#L51) `TODO: We need to revise the situation periodically and implement`
 - [engine/src/lnxstack.cpp:310](engine/src/lnxstack.cpp#L310) `TODO: initial input focus`
 - [engine/src/lnxstack.cpp:370](engine/src/lnxstack.cpp#L370) `TODO: is this just another way of ensuring on-top-ness?`
@@ -324,10 +324,10 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/mac-surface.mm:219](engine/src/mac-surface.mm#L219) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
 - [engine/src/mac-surface.mm:261](engine/src/mac-surface.mm#L261) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
 - [engine/src/mac-surface.mm:294](engine/src/mac-surface.mm#L294) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
-- [engine/src/mac-window.mm:617](engine/src/mac-window.mm#L617) `COCOA-TODO: Make sure this is necessary, apparantly things should`
-- [engine/src/mac-window.mm:2115](engine/src/mac-window.mm#L2115) `COCOA-TODO: Sort out changes that affect window type (not needed at the moment`
-- [engine/src/mac-window.mm:2152](engine/src/mac-window.mm#L2152) `COCOA-TODO: At the moment force a re-display here to stop redraw artifacts.`
-- [engine/src/mac-window.mm:2442](engine/src/mac-window.mm#L2442) `COCOA-TODO: Make display update more specific.`
+- [engine/src/mac-window.mm:618](engine/src/mac-window.mm#L618) `COCOA-TODO: Make sure this is necessary, apparantly things should`
+- [engine/src/mac-window.mm:2116](engine/src/mac-window.mm#L2116) `COCOA-TODO: Sort out changes that affect window type (not needed at the moment`
+- [engine/src/mac-window.mm:2153](engine/src/mac-window.mm#L2153) `COCOA-TODO: At the moment force a re-display here to stop redraw artifacts.`
+- [engine/src/mac-window.mm:2443](engine/src/mac-window.mm#L2443) `COCOA-TODO: Make display update more specific.`
 - [engine/src/mblandroidad.cpp:171](engine/src/mblandroidad.cpp#L171) `TODO - Should probably improve this to use a similar method to native controls.`
 - [engine/src/mblandroidcalendar.cpp:79](engine/src/mblandroidcalendar.cpp#L79) `TODO - IMPLEMENT SUPPORT FOR API LEVEL 14`
 - [engine/src/mblandroidcalendar.cpp:92](engine/src/mblandroidcalendar.cpp#L92) `TODO - IMPLEMENT SUPPORT FOR API LEVEL 14`
@@ -387,8 +387,8 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/module-canvas.h:320](engine/src/module-canvas.h#L320) `TODO - Implement image operations`
 - [engine/src/module-canvas.h:363](engine/src/module-canvas.h#L363) `TODO - add skew?"`
 - [engine/src/module-engine.cpp:531](engine/src/module-engine.cpp#L531) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
-- [engine/src/object.cpp:684](engine/src/object.cpp#L684) `TODO: filter out the C1 control codes too`
-- [engine/src/object.cpp:1155](engine/src/object.cpp#L1155) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/object.cpp:685](engine/src/object.cpp#L685) `TODO: filter out the C1 control codes too`
+- [engine/src/object.cpp:1156](engine/src/object.cpp#L1156) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/object.h:1798](engine/src/object.h#L1798) `TODO[C++11] uint32_t m_part_id = 0;`
 - [engine/src/object.h:1801](engine/src/object.h#L1801) `TODO[2017-04-27] These constructors should be constexpr`
 - [engine/src/object.h:1802](engine/src/object.h#L1802) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
@@ -421,9 +421,9 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/sha1.cpp:24](engine/src/sha1.cpp#L24) `TODO: can we do this in an endian-proof way?`
 - [engine/src/srvcgi.cpp:1122](engine/src/srvcgi.cpp#L1122) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:130](engine/src/srvscript.cpp#L130) `TODO[2017-02-06] This is fragile; FindFile() should be`
-- [engine/src/stack.cpp:678](engine/src/stack.cpp#L678) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1633](engine/src/stack.cpp#L1633) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1771](engine/src/stack.cpp#L1771) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stack.cpp:679](engine/src/stack.cpp#L679) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1634](engine/src/stack.cpp#L1634) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1772](engine/src/stack.cpp#L1772) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/stackcache.cpp:217](engine/src/stackcache.cpp#L217) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:279](engine/src/stackcache.cpp#L279) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`
@@ -445,9 +445,9 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32dc.cpp:345](engine/src/w32dc.cpp#L345) `TODO - determine the correct value on Win8.1 - this may depend on the display in question`
 - [engine/src/w32dce.cpp:217](engine/src/w32dce.cpp#L217) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
-- [engine/src/w32dcw32.cpp:896](engine/src/w32dcw32.cpp#L896) `TODO: surrogate pairs?`
-- [engine/src/w32dcw32.cpp:1123](engine/src/w32dcw32.cpp#L1123) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
-- [engine/src/w32dcw32.cpp:1505](engine/src/w32dcw32.cpp#L1505) `TODO - look in to this further:`
+- [engine/src/w32dcw32.cpp:897](engine/src/w32dcw32.cpp#L897) `TODO: surrogate pairs?`
+- [engine/src/w32dcw32.cpp:1124](engine/src/w32dcw32.cpp#L1124) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
+- [engine/src/w32dcw32.cpp:1506](engine/src/w32dcw32.cpp#L1506) `TODO - look in to this further:`
 - [engine/src/w32printer.cpp:543](engine/src/w32printer.cpp#L543) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/w32stack.cpp:560](engine/src/w32stack.cpp#L560) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
 - [engine/src/w32stack.cpp:1247](engine/src/w32stack.cpp#L1247) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`

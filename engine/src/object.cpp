@@ -63,6 +63,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 
 #include "license.h"
@@ -612,7 +613,7 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 	if ((key > 0xFF || (MCmodifierstate & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && MCstacks->doaccelerator(key))
 		return true;
 
-	if (!MCemacskeys && MCmodifierstate & MS_CONTROL)
+	if (!MCInterfaceControlSettings() . emacs_key_bindings && MCmodifierstate & MS_CONTROL)
 	{
 		switch (key)
 		{

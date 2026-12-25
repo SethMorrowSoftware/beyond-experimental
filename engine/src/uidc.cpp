@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "param.h"
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "object.h"
 #include "stack.h"
@@ -1560,8 +1561,8 @@ void MCUIDC::addmove(MCObject *optr, MCPoint *pts, uint2 npts,
 	if (duration == 0.0)
 	{
 		// MW-2009-10-31: [[ Bug 8176 ]] Make sure we use a minimum of 1 in the divide!
-		mptr->speed = MCmovespeed == 0 ? 1 : MCmovespeed;
-		duration = distance / (MCmovespeed == 0 ? 1 : MCmovespeed);
+		mptr->speed = MCU_max(MCInterfaceRateSettings() . move_speed, 1);
+		duration = distance / mptr->speed;
 	}
 	else
 		mptr->speed = distance / duration;
@@ -1654,7 +1655,7 @@ void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
 {
 	if (lockmoves) 
 		return;
-	eventtime = curtime + (real8)MCsyncrate / 1000.0;
+	eventtime = curtime + (real8)MCInterfaceRateSettings() . sync_rate / 1000.0;
 	MCMovingList *mptr = moving;
 	Boolean moved = False;
 	Boolean done = False;

@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcstring.h"
 #include "util.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "stack.h"
 #include "stacklst.h"
 #include "redraw.h"
@@ -386,7 +387,7 @@ static void desktop_color_scheme_changed(GSettings *p_settings, gchar *p_key, gp
 {
 	int t_was = s_desktop_dark;
 	bool t_dark = MCLinuxDesktopPrefersDark();
-	if (MCusedesktopappearance && t_was != (t_dark ? 1 : 0))
+	if (MCInterfaceWindowSettings() . use_desktop_appearance && t_was != (t_dark ? 1 : 0))
 		send_system_appearance_changed();
 }
 
@@ -641,7 +642,7 @@ void MCNativeTheme::getscrollbarrects(const MCWidgetInfo & winfo,
 			{
 				sbthumbrect.x = srect.x + troughBorder;
 				sbthumbrect.width = trackwidth;
-				if (MCproportionalthumbs)
+				if (MCInterfaceControlSettings() . proportional_thumbs)
 				{
 					sbthumbrect.y = sbdecarrowrect.y + sbdecarrowrect.height;
 					real8 height = srect.height - (sbdecarrowrect.height + sbincarrowrect.height) - (troughBorder * 2);
@@ -727,7 +728,7 @@ void MCNativeTheme::getscrollbarrects(const MCWidgetInfo & winfo,
 			{
 				sbthumbrect.y = srect.y + troughBorder;
 				sbthumbrect.height = trackheight;
-				if (MCproportionalthumbs)
+				if (MCInterfaceControlSettings() . proportional_thumbs)
 				{
 					sbthumbrect.x = sbdecarrowrect.x + sbdecarrowrect.width;
 					real8 width = srect.width - (sbdecarrowrect.width + sbincarrowrect.width) - (troughBorder * 2);

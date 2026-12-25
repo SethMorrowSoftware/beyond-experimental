@@ -401,7 +401,7 @@ public:
 	// MW-2012-02-14: [[ FontRefs ]] Recompute the font inheritence hierarchy.
 	virtual bool recomputefonts(MCFontRef parent_font, bool force);
 	
-	// IM-2016-02-26: [[ Bug 16244 ]] Return visibility of hidden objects - show, hide, or inherited from MCshowinvisibles.
+	// IM-2016-02-26: [[ Bug 16244 ]] Return visibility of hidden objects - show, hide, or inherited from the showInvisibles that belongs to no stack.
 	MCStackObjectVisibility gethiddenobjectvisibility();
 	void sethiddenobjectvisibility(MCStackObjectVisibility p_visibility);
 

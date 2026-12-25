@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "lnxdc.h"
 #include "lnxgtkthemedrawing.h"
@@ -1453,7 +1454,7 @@ void MCScreenDC::activateIME(Boolean activate)
         gtk_im_context_set_client_window(m_im_context, MCactivefield->getstack()->getwindow());
         gtk_im_context_focus_in(m_im_context);
         
-        if (MCinlineinput)
+        if (MCInterfaceControlSettings() . allow_inline_input)
             gtk_im_context_set_use_preedit(m_im_context, TRUE);
         else
             gtk_im_context_set_use_preedit(m_im_context, FALSE);

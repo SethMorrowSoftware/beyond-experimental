@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "card.h"
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "stack.h"
 #include "mcerror.h"
@@ -129,7 +130,7 @@ void MCPrinter::Finalize(void)
 
 bool MCPrinter::ChoosePaper(bool p_window_modal, MCStringRef &r_result)
 {
-	if (MCsystemFS && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
 	{
 		Window t_owner;
 		t_owner = MCModeGetParentWindow();
@@ -156,7 +157,7 @@ bool MCPrinter::ChoosePaper(bool p_window_modal, MCStringRef &r_result)
 
 bool MCPrinter::ChoosePrinter(bool p_window_modal, MCStringRef &r_result)
 {
-	if (MCsystemFS && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
 	{
 		Window t_owner;
 		t_owner = MCModeGetParentWindow();

@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parentscript.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "context.h"
 #include "bitmapeffect.h"
 #include "graphicscontext.h"
@@ -1276,7 +1277,7 @@ void MCControl::continuesize(int2 x, int2 y)
 			state |= CS_SIZEB;
 			flipv();
 		}
-	if (MCcentered)
+	if (MCInterfacePaintToolSettings() . centered)
 	{
 		// OXT-Beyond: the same sums in whole numbers with a sign. A handle
 		// dragged past the middle in one move (a fast drag across a small
@@ -1567,7 +1568,7 @@ void MCControl::enter()
 			MCdragaction = DRAG_ACTION_COPY;
 			MCField *fptr = (MCField *)this;
 			fptr->dragtext();
-			MCscreen->addtimer(this, MCM_internal2, MCsyncrate);
+			MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
 		}
 	}
 	else

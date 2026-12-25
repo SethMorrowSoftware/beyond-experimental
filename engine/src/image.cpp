@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "resolution.h"
 
@@ -606,7 +607,7 @@ void MCImage::timer(MCNameRef mptr, MCParameter *params)
 			layer_redrawrect(trect);
 			if (state & CS_MAGNIFY)
 				magredrawdest(trect);
-			MCscreen->addtimer(this, MCM_internal, MCmovespeed);
+			MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . move_speed);
 		}
 		else
 			if ((isvisible() || m_needs) && irepeatcount && m_rep != nil && m_rep->GetFrameCount() > 1)
@@ -661,7 +662,7 @@ void MCImage::timer(MCNameRef mptr, MCParameter *params)
 						trect.y += rect.y;
 						// MW-2011-08-18: [[ Layers ]] Redraw the affected rect.
 						layer_redrawrect(trect);
-						MCscreen->addtimer(this, MCM_internal2, MCmovespeed);
+						MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . move_speed);
 					}
 					break;
 				default:
@@ -1873,7 +1874,7 @@ bool MCImage::setbitmap(MCImageBitmap *p_bitmap, MCGFloat p_scale, bool p_update
 	//   held as they are, and compressed only when their data is needed
 	//   (ensurecompressed), so a script that sets the imageData many times a
 	//   second no longer compresses every frame, nor decompresses it to draw.
-	if (MCpaintcompression == EX_RAW)
+	if (MCInterfaceFormatSettings() . paint_compression == EX_RAW)
 		t_success = setuncompressedbitmap(p_bitmap);
 	else
 	{

@@ -30,6 +30,7 @@
 #include "filedefs.h"
 #include "mcstring.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "util.h"
 #include "object.h"
@@ -389,7 +390,7 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
                         // and cards are drawn in it (MCObject::getforecolor)
                         // (not when the light appearance's colours are
                         // asked for: a stack or card printed)
-                        if (MCusesystemwindowcolor ||
+                        if (MCInterfaceWindowSettings() . use_system_window_color ||
                             ((p_state & kMCPlatformControlStateLightAppearance) == 0 && MCPlatformGetSystemAppearanceIsDark()))
                         {
                             if ((p_state & kMCPlatformControlStateLightAppearance) != 0)

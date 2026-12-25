@@ -51,6 +51,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "license.h"
 #include "globals.h"
 #include "diagnostics.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "mode.h"
 #include "redraw.h"
@@ -433,7 +434,7 @@ MCCursorRef MCStack::getcursor()
 		if (ibeam)
 			cindex = PI_IBEAM;
 		else
-			if (MCdefaultcursorid)
+			if (MCInterfaceControlSettings() . default_cursor)
 				return MCdefaultcursor;
 			else
 				cindex = PI_HAND;

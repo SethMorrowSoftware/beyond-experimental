@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "region.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "context.h"
 
 
@@ -328,7 +329,7 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 	while(t_effects != nil)
 	{
 		uint32_t t_duration;
-		t_duration = MCU_max(1, MCeffectrate / (t_effects -> speed - VE_VERY));
+		t_duration = MCU_max(1, MCInterfaceRateSettings() . effect_rate / (t_effects -> speed - VE_VERY));
 		if (t_effects -> type == VE_DISSOLVE)
 			t_duration *= 2;
 		
@@ -449,7 +450,7 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 #endif
 			}
 			
-			if (MCscreen->wait((real8)MCsyncrate / 1000.0, False, True))
+			if (MCscreen->wait((real8)MCInterfaceRateSettings() . sync_rate / 1000.0, False, True))
 			{
 				r_abort = True;
 				break;

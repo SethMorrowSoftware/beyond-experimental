@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "util.h"
 #include "stack.h"
 #include "card.h"
@@ -514,7 +515,7 @@ void MCScreenDC::enactraisewindows(void)
 	
 	// If raiseWindows mode is active and there is no backdrop then resize the
 	// backdrop window and set it.
-	if (MCraisewindows)
+	if (MCInterfaceWindowSettings() . raise_windows)
 	{
 		MCRectangle t_rect;
 		t_rect = MCRectangleMake(0, 0, 0, 0);
@@ -1166,7 +1167,7 @@ void MCStacklist::hidepaletteschanged(void)
             t_stack = tptr -> getstack();
 			
             if (t_stack->getwindow() != nil)
-                MCPlatformSetWindowBoolProperty(t_stack -> getwindow(), kMCPlatformWindowPropertyHideOnSuspend, MChidepalettes && t_stack -> getrealmode() == WM_PALETTE);
+                MCPlatformSetWindowBoolProperty(t_stack -> getwindow(), kMCPlatformWindowPropertyHideOnSuspend, MCInterfaceWindowSettings() . hide_palettes && t_stack -> getrealmode() == WM_PALETTE);
             
             tptr = tptr->next();
 		}

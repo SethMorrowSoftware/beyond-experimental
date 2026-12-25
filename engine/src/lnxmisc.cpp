@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "stacklst.h"
 #include "dispatch.h"
 #include "stack.h"
@@ -74,7 +75,7 @@ void MCStacklist::hidepalettes(Boolean hide)
 	{
 		MCStack *sptr = tptr->getstack();
 		if (sptr->getrealmode() == WM_PALETTE && sptr->getflag(F_VISIBLE))
-			if (MChidepalettes)
+			if (MCInterfaceWindowSettings() . hide_palettes)
 			{
 				if (hide)
 					MCscreen->closewindow(sptr->getw());
@@ -217,7 +218,7 @@ static x11::Window MCLinuxWindowGetTransientFor(GdkWindow *p_window)
 // every window is transient for while it is shown.
 static bool MCLinuxPalettesNeedOwner(MCStack *p_owner)
 {
-	if (p_owner == nil || MCnoui || !MCraisepalettes || MCstacks == nil ||
+	if (p_owner == nil || MCnoui || !MCInterfaceWindowSettings() . raise_palettes || MCstacks == nil ||
 		!p_owner->getopened() || p_owner->getwindow() == nil)
 		return false;
 

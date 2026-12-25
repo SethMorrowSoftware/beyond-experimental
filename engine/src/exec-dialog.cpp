@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "field.h"
 #include "stack.h"
 #include "card.h"
@@ -65,7 +66,7 @@ void MCDialogExecAnswerColor(MCExecContext &ctxt, MCColor *p_initial_color, MCSt
 {
     MCAutoStringRef t_value;
 	bool t_chosen = false;
-	if (MCsystemCS && MCscreen->hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_color_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS))
 	{
 		MCColor t_color;
 		if (p_initial_color != nil)
@@ -145,7 +146,7 @@ void MCDialogExecAnswerFileWithFilter(MCExecContext &ctxt, bool p_plural, MCStri
 		return;
 	}
 
-	if (MCsystemFS && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 	{
         uint32_t t_options = 0;
         if (p_plural)
@@ -210,7 +211,7 @@ void MCDialogExecAnswerFileWithTypes(MCExecContext &ctxt, bool p_plural, MCStrin
 	}
 	if (t_success)
 	{
-		if (MCsystemFS && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+		if (MCInterfaceWindowSettings() . system_file_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 		{
 			uint32_t t_options = 0;
 			if (p_plural)
@@ -287,7 +288,7 @@ void MCDialogExecAnswerFolder(MCExecContext &ctxt, bool p_plural, MCStringRef p_
 		return;
 	}
 
-	if (MCsystemFS && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 	{
         uint32_t t_options = 0;
         if (p_plural)
@@ -607,7 +608,7 @@ void MCDialogExecAskFileWithFilter(MCExecContext& ctxt, MCStringRef p_prompt, MC
 	}
 	
 	bool t_cancelled;
-	if (MCsystemFS && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
     {
         uint32_t t_options = 0;
         if (p_as_sheet)
@@ -675,7 +676,7 @@ void MCDialogExecAskFileWithTypes(MCExecContext& ctxt, MCStringRef p_prompt, MCS
 	
 	bool t_cancelled;
 	MCAutoStringRef t_value, t_result;
-	if (MCsystemFS && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 	{
         uint32_t t_options = 0;
         if (p_as_sheet)
