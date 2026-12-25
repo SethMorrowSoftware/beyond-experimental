@@ -817,6 +817,11 @@ public:
 
         if (p_input_encoding >= kMCTextEncodingWindowsNative)
         {
+            // OXT-Beyond: a page that is not here, as RTF can name any
+            // (\ansicpg0), is read as 1252: its ASCII letters are the same.
+            // Without a converter the engine ended.
+            t_encoding = "WINDOWS-1252";
+
             struct { uint4 codepage; const char *encoding; } s_codepage_map[] =
             {
                 {437, "CP437" },
@@ -836,7 +841,8 @@ public:
                 {874, "CP874" },
                 {1250, "WINDOWS-1250" },
                 {1252, "WINDOWS-1252" },
-                {10000, "MACINTOSH" }
+                {10000, "MACINTOSH" },
+                {65001, "UTF-8" }
             };
 
             for(uint4 i = 0; i < sizeof(s_codepage_map) / sizeof(s_codepage_map[0]); ++i)
@@ -850,10 +856,19 @@ public:
         else if (p_input_encoding >= kMCTextEncodingMacNative)
             t_encoding = "MACINTOSH";
 
+        // OXT-Beyond: iconv_open gives -1, not NULL, when it has no converter.
+        // Text that is in no code page (that of a symbol font) has none
+        // either, and nothing comes out for it, as on Windows.
         iconv_t t_converter;
-        t_converter = fetch_converter(t_encoding);
+        t_converter = (iconv_t)-1;
+        if (t_encoding != NULL)
+        {
+            t_converter = fetch_converter(t_encoding);
+            if (t_converter == (iconv_t)-1)
+                t_converter = fetch_converter("WINDOWS-1252");
+        }
 
-        if (t_converter == NULL)
+        if (t_converter == (iconv_t)-1)
         {
             r_used = 0;
             return true;
@@ -869,12 +884,37 @@ public:
         t_out_bytes = (char *)p_output;
         t_out_bytes_left = p_output_length;
 
-        iconv(t_converter, NULL, NULL, &t_out_bytes, &t_out_bytes_left);
+        iconv(t_converter, NULL, NULL, NULL, NULL);
 
-        if (iconv(t_converter, &t_in_bytes, &t_in_bytes_left, &t_out_bytes, &t_out_bytes_left) == (size_t)-1)
+        while (true)
         {
-            r_used = 4 * p_input_length;
-            return false;
+            bool t_all_read;
+            t_all_read = iconv(t_converter, &t_in_bytes, &t_in_bytes_left, &t_out_bytes, &t_out_bytes_left) != (size_t)-1;
+
+            // OXT-Beyond: a converter can hold the last letter back, for an
+            // accent that may follow (Vietnamese), and is asked for it here.
+            // It came out before the next text to be converted, or not at all.
+            if ((!t_all_read && errno == E2BIG) ||
+                iconv(t_converter, NULL, NULL, &t_out_bytes, &t_out_bytes_left) == (size_t)-1 ||
+                (!t_all_read && t_out_bytes_left < 2))
+            {
+                r_used = 4 * p_input_length;
+                return false;
+            }
+
+            if (t_all_read)
+                break;
+
+            // OXT-Beyond: a byte that the code page has no character for, or
+            // a character that is cut off: U+FFFD for it, and on with the
+            // next, as in the web engine. The text ended there, and what was
+            // in memory came after it.
+            t_out_bytes[0] = (char)0xFD;
+            t_out_bytes[1] = (char)0xFF;
+            t_out_bytes += 2;
+            t_out_bytes_left -= 2;
+            t_in_bytes += 1;
+            t_in_bytes_left -= 1;
         }
 
         r_used = p_output_length - t_out_bytes_left;
