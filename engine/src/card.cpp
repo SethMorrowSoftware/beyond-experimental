@@ -1082,7 +1082,7 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 				if (tool == T_BROWSE)
 				{
 					if (message(MCM_mouse_still_down) == ES_ERROR)
-						senderror();
+						senderrorifuntold();
 					else
 						again = True;
 				}
@@ -1092,7 +1092,7 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 				if (tool == T_BROWSE)
 				{
 					if (message(MCM_idle) == ES_ERROR)
-						senderror();
+						senderrorifuntold();
 					else
 						again = True;
 				}

@@ -927,6 +927,10 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
 	// (made only then: an ordinary try allocates nothing more than before)
 	MCAutoPointer<MCError> t_capture_mark;
 	t_capture_mark = MCErrorKeyCapture::Mark();
+	// Nothing has gone wrong here yet: what there is comes of a message that the
+	// engine sent, whose error was written to the terminal (MCObject::message)
+	if (!MCeerror->isclear())
+		MCeerror->clear();
 	MCtrylock++;
 
 	// A try part with no statements (all commented out, say) still runs the

@@ -1070,7 +1070,12 @@ public:
 	Exec_stat message_with_args(MCNameRef name, int4 v1, int4 v2, int4 v3);
 	Exec_stat message_with_args(MCNameRef name, int4 v1, int4 v2, int4 v3, int4 v4);
 	
+	// Tells of what went wrong (MCeerror, MCperror) with errorDialog, and forgets
+	// it. The second one is for a message that comes again and again, as idle
+	// does: with windows message() has told of its error already, and a second
+	// errorDialog came, with nothing in it.
 	void senderror();
+	void senderrorifuntold();
 	void sendmessage(Handler_type htype, MCNameRef mess, Boolean handled);
 	
 	// New method for returning the various 'names' of an object. This should really

@@ -802,8 +802,20 @@ Boolean MCObject::doubleup(uint2 which)
 	return False;
 }
 
+// What was wrong is no part of the next error
+static void forgeterror(void)
+{
+	MCeerror->clear();
+	MCperror->clear();
+}
+
 void MCObject::timer(MCNameRef mptr, MCParameter *params)
 {
+	// Without a user interface message() writes an error of a message that the
+	// engine sent (openCard, say) to the terminal, and it stayed. (A script that
+	// waits has no error of its own.)
+	forgeterror();
+
 	if (MCNameIsEqualToCaseless(mptr, MCM_idle))
 	{
 		if (opened && hashandlers & HH_IDLE
@@ -841,8 +853,15 @@ void MCObject::timer(MCNameRef mptr, MCParameter *params)
                 domess(*t_mptr_string);
 
 		}
-		if (stat == ES_ERROR && !MCNameIsEqualToCaseless(mptr, MCM_error_dialog))
-			senderror();
+		if (stat == ES_ERROR)
+		{
+			// An error in an errorDialog handler is told to nobody, or that would
+			// never end
+			if (MCNameIsEqualToCaseless(mptr, MCM_error_dialog))
+				forgeterror();
+			else
+				senderror();
+		}
 	}
 }
 
@@ -2909,6 +2928,12 @@ void MCObject::senderror()
 	MCerrorptr = nil;
 }
 
+void MCObject::senderrorifuntold()
+{
+	if (!MCeerror->isclear())
+		senderror();
+}
+
 void MCObject::sendmessage(Handler_type htype, MCNameRef m, Boolean h)
 {
 	static const char *htypes[] =	{
@@ -3071,7 +3096,8 @@ static bool should_send_message(MCHandlerlist *p_hlist, MCNameRef p_message)
 
 // report - send scriptParsingError on parse failure
 // force - reparse the script into the existing hlist object
-//   (or create one if there isn't one there already)
+//   (or create one if there isn't one there already). What is wrong with it
+//   stays in MCperror, unless it was reported.
 Boolean MCObject::parsescript(Boolean report, Boolean force)
 {
 	if (!force && hashandlers & HH_DEAD_SCRIPT)
@@ -3113,6 +3139,12 @@ Boolean MCObject::parsescript(Boolean report, Boolean force)
 					MCAutoStringRef t_string;
 					/* UNCHECKED */ MCperror->copyasstringref(&t_string);
 					message_with_valueref_args(MCM_script_error, *t_string);
+					MCperror->clear();
+				}
+				else if (!force)
+				{
+					// Nobody asks what is wrong with it, and it is no part of the
+					// next error, which another object can have
 					MCperror->clear();
 				}
 				delete hlist;

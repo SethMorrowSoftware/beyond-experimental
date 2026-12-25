@@ -81,7 +81,7 @@ void MCStack::setidlefunc(void (*newfunc)())
 Boolean MCStack::setscript_from_commandline(MCStringRef newscript)
 {
 	MCValueAssign(_script, newscript);
-	parsescript(False);
+	parsescript(False, True);
     MCAutoMallocPointer<char> t_mccmd;
     /* UNCHECKED */ MCStringConvertToCString(MCcmd, &t_mccmd);
 	if (hlist == NULL)

@@ -96,10 +96,10 @@ private command _Button pName, pScript
    replace "|" with return in pScript
    replace "'" with quote in pScript
    replace "ME" with the long id of me in pScript
-   if there is no button pName of stack "Errors" then
+   if there is no button pName of card 1 of stack "Errors" then
       create button pName in card 1 of stack "Errors"
    end if
-   set the script of button pName of stack "Errors" to pScript
+   set the script of button pName of card 1 of stack "Errors" to pScript
    return the result
 end _Button
 
@@ -108,7 +108,7 @@ end _Button
 private function _Caught pMessage, pName
    local tError
    try
-      send pMessage to button pName of stack "Errors"
+      send pMessage to button pName of card 1 of stack "Errors"
    catch tError
       if item 1 of the last line of tError is 529 and \
             item 4 of the last line of tError is word 1 of pMessage then
@@ -122,7 +122,7 @@ end _Caught
 -- What the stack has seen of a message that nothing catches
 private function _Uncaught pMessage, pName
    put empty into sSeen
-   send pMessage to button pName of stack "Errors" in 0 seconds
+   send pMessage to button pName of card 1 of stack "Errors" in 0 seconds
    _LetThemCome
    return sSeen
 end _Uncaught
@@ -339,6 +339,52 @@ on TestAnErrorInErrorDialog
    TestAssertIs "and the next error is told", _Uncaught("x", "a"), "errorDialog button a:" && kDivision
 end TestAnErrorInErrorDialog
 
+-- Without a user interface the engine writes such an error to the terminal. It
+-- stayed all the same, and was the beginning of the next one.
+on TestAnErrorInAMessageOfTheEngine
+   local tError
+   _Button "a", "on x|   throw 'mine'|end x"
+   set the script of stack "Errors" to the script of stack "Errors" & return & \
+         "on openCard" & return & "   get 1 / 0" & return & "end openCard"
+   set the defaultStack to "Errors"
+   create card
+   _LetThemCome
+   try
+      put 1 into field "none"
+   catch tError
+   end try
+   TestAssertIs "an error that is caught after it", _CodesOf(tError), "89,77"
+
+   create card
+   _LetThemCome
+   TestAssertIs "one that is told after it", _Uncaught("x", "a"), "errorDialog button a: mine"
+end TestAnErrorInAMessageOfTheEngine
+
+-- The runner has a try around each test, so the engine tells nothing of the
+-- messages that it sends there. In an engine of its own it does.
+on TestErrorsWithNoTryAround
+   local tStack, tOptions, tLine, tTold, tWanted
+   TestSkipIf "environment", "server"
+   put the effective filename of me into tStack
+   set the itemDelimiter to slash
+   put "_errors.livecodescript" into item -1 of tStack
+   if the environment contains "command line" then put "-ui" into tOptions
+   TestRunStack tOptions, tStack
+   TestDiagnostic it
+   repeat for each line tLine in it
+      if tLine begins with "> " then put char 3 to -1 of tLine & return after tTold
+   end repeat
+
+   put "caught: 89,77" & return into tWanted
+   if tOptions is empty then
+      -- (with windows the error in openCard is told, once for each of two cards)
+      put "errorDialog: 153,223,241,353" & return & "errorDialog: 153,223,241,353" & return after tWanted
+   end if
+   put "errorDialog: mine" & return & "idle: " & return & \
+         "errorDialog: 89,77,241,353" & return & "end: " & return after tWanted
+   TestAssertIs "what the scripts got", tTold, tWanted
+end TestErrorsWithNoTryAround
+
 on TestThrowThatNothingCatches
    _Button "a", "on x pWhat|   throw pWhat|end x|on y|   throw empty|end y"
    TestAssertIs "a text", _Uncaught("x" && quote & "mine" & quote, "a"), "errorDialog button a: mine"
@@ -409,7 +455,7 @@ on TestAScriptThatDoesNotCompile
    TestAssertIs "a line in no handler", _Tidy(the result), empty
 end TestAScriptThatDoesNotCompile
 
--- A stack in a file, with a button whose script does not compile
+-- A stack in a file, with buttons whose scripts do not compile
 private command _StackWithABadScript pFile
    local tMessages
    put the lockMessages into tMessages
@@ -417,6 +463,8 @@ private command _StackWithABadScript pFile
    create invisible stack "Bad"
    create button "bad" in card 1 of stack "Bad"
    set the script of button "bad" of stack "Bad" to "on x" & return & "   put (" & return & "end x"
+   create button "as bad" in card 1 of stack "Bad"
+   set the script of button "as bad" of stack "Bad" to the script of button "bad" of stack "Bad"
    save stack "Bad" as pFile
    delete stack "Bad"
    set the lockMessages to tMessages
@@ -443,16 +491,18 @@ on TestScriptParsingError
 end TestScriptParsingError
 
 on TestAnErrorAfterAScriptThatDoesNotCompile
-   -- What is wrong with a script is not told with the error of another object
+   -- What is wrong with one script is not told of another, nor with an error of
+   -- another object
    TestSkipIfNot "write"
    local tFile
    put the tempName into tFile
    _StackWithABadScript tFile
    go invisible stack tFile
-   -- (a script that is set clears what was wrong with the last one)
-   _Button "a", "on x|   get 1 / 0|end x"
    get the revAvailableHandlers of button "bad" of stack "Bad"
    TestAssertIs "a script that does not compile has no handlers", it, empty
+   _Button "a", "on x|   get 1 / 0|end x"
+   TestAssertIs "nothing is wrong with the next script", _Tidy(the result), empty
+   get the revAvailableHandlers of button "as bad" of stack "Bad"
    TestAssertIs "the error of another object", _Uncaught("x", "a"), "errorDialog button a:" && kDivision
    delete stack "Bad"
    delete file tFile
