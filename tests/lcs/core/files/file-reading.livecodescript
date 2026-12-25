@@ -116,13 +116,8 @@ on TestOpenForUpdate
    TestAssertIs "read goes on where write stopped", it, "cd"
    write "34" to file tPath
    close file tPath
-   if the platform is "MacOS" then
-      -- what was read ahead of the script is passed over
-      TestAssertIs "on macOS write goes on at the end", __Bytes(tPath), "12cdef34"
-      put "12cd34" into url ("binfile:" & tPath)
-   else
-      TestAssertIs "and write where read did", __Bytes(tPath), "12cd34"
-   end if
+   -- (on macOS it went on at the end)
+   TestAssertIs "and write where read did", __Bytes(tPath), "12cd34"
    open file tPath for binary update
    read from file tPath for 2
    write "CD" to file tPath at 2
@@ -208,6 +203,29 @@ on TestReadAt
    end if
    close file tPath
 end TestReadAt
+
+-- Lines read and written in turn, in a file longer than what is read ahead
+on TestReadAndWriteInTurn
+   local tPath, tText, tLine, tWrong
+   repeat with tLine = 1 to 4000
+      put format("%05d", tLine) & return after tText
+   end repeat
+   put __File(tText) into tPath
+   open file tPath for binary update
+   repeat with tLine = 1 to 3999 step 2
+      read from file tPath until return
+      if it is not format("%05d", tLine) & return then
+         put tLine into tWrong
+         exit repeat
+      end if
+      write "x" to file tPath
+      put "x" into char (tLine * 6 + 1) of tText
+      read from file tPath until return
+   end repeat
+   close file tPath
+   TestAssertIs "a line read wrong", tWrong, empty
+   TestAssert "each is written where the read stopped", __Bytes(tPath) is tText
+end TestReadAndWriteInTurn
 
 on TestWriteAt
    local tPath

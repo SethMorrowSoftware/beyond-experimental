@@ -1497,7 +1497,8 @@ bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permissions,
     // Get the parent for the given file. This ensures that all directories on
     // the path are present and correct.
     FSRef t_parent;
-    if (FSGetCatalogInfo(&t_ref, 0, NULL, NULL, NULL, &t_parent) != noErr)
+    HFSUniStr255 t_name;
+    if (FSGetCatalogInfo(&t_ref, 0, NULL, &t_name, NULL, &t_parent) != noErr)
         return MCStringCreateWithCString("file not found", r_error);
     
     // Attempt to open the existing resource file
@@ -1525,10 +1526,11 @@ bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permissions,
         
         // Create the resource file. We make sure to copy the finder info as it
         // includes the type and creator codes.
-        MCAutoStringRefAsUTF16String t_unichar_string;
-        t_unichar_string.Lock(p_path);
+        // OXT-Beyond: its name is the file's own, to which this gives a
+        // resource fork. It was the whole path, and so that of a new file in
+        // the same folder, which got the resources.
         FSRef t_new_ref;
-        FSCreateResFile(&t_parent, t_unichar_string.Size(), t_unichar_string.Ptr(), kFSCatInfoFinderInfo, &t_catalog_info, &t_new_ref, NULL);
+        FSCreateResFile(&t_parent, t_name.length, t_name.unicode, kFSCatInfoFinderInfo, &t_catalog_info, &t_new_ref, NULL);
         if ((errno = ResError()) != noErr)
             return MCStringCreateWithCString("can't create resource file", r_error);
         
@@ -1548,6 +1550,18 @@ bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permissions,
         return MCStringCreateWithCString("Error opening resource file", r_error);
 
 	return true;
+}
+
+// OXT-Beyond: whether the file is there and has no resource fork, so that
+// reading its resources need not give it one
+static bool MCS_mac_hasnoresourcefork(MCStringRef p_path)
+{
+    FSRef t_ref;
+    FSCatalogInfo t_info;
+    return MCS_mac_pathtoref(p_path, t_ref) == noErr &&
+        FSGetCatalogInfo(&t_ref, kFSCatInfoNodeFlags | kFSCatInfoRsrcSizes, &t_info, NULL, NULL, NULL) == noErr &&
+        (t_info.nodeFlags & kFSNodeIsDirectoryMask) == 0 &&
+        t_info.rsrcLogicalSize == 0;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1661,6 +1675,7 @@ public:
         m_stream = p_fptr;
         m_is_eof = false;
         m_is_serial_port = p_is_serial_port;
+        m_was_read = false;
     }
 	
 	virtual void Close(void)
@@ -1681,6 +1696,7 @@ public:
         uint4 toread = p_length;
         uint4 offset = 0;
         errno = 0;
+        m_was_read = true;
         while ((nread = fread(&sptr[offset], 1, toread, m_stream)) != toread)
         {
             offset += nread;
@@ -1718,6 +1734,14 @@ public:
 	virtual bool Write(const void *p_buffer, uint32_t p_length)
 	{
         bool t_success;
+        
+        // OXT-Beyond: C has a file's place set between a read and a write.
+        // Without that, macOS wrote after what it had read ahead: at the end
+        // of a short file, not where the read had stopped. (What has no
+        // place, such as a pipe, has nothing set.)
+        if (m_was_read && !m_is_serial_port)
+            fseeko(m_stream, 0, SEEK_CUR);
+        m_was_read = false;
         
         // SN-2014-05-21 [[ Bug 12246 ]]
         // When writing to a serial port, we can hit EAGAIN error
@@ -1834,6 +1858,8 @@ private:
 	FILE *m_stream;
     bool m_is_eof;
     bool m_is_serial_port;
+    // OXT-Beyond: the last thing done to the stream was a read
+    bool m_was_read;
 };
 
 struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDesktop
@@ -1975,6 +2001,12 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         ResFileRefNum resFileRefNum;
         Handle rh = NULL; //resource handle
         
+        if (MCS_mac_hasnoresourcefork(p_source))
+        {
+            MCresult -> sets("can't find specified resource");
+            return MCStringCopy((MCStringRef)MCresult->getvalueref(), r_error);
+        }
+        
         if (!MCS_mac_openresourcefile_with_path(p_source, fsRdPerm, true, resFileRefNum, r_error))
         {
             return MCresult -> setvalueref(r_error);
@@ -1989,6 +2021,11 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         
         /* test to see if "name" is a resource name or an id */
     
+        // OXT-Beyond: the type is swapped once too often on the processors of
+        // today (FourCharCodeFromString has done it), here and in SetResource,
+        // so TEXT is TXET in the file. What SetResource has made is found as
+        // it was; what is not there is looked for with its type as it should
+        // be, so the resources of an old Mac's file are found too.
         integer_t t_rid;
         if (!MCStringToInteger(p_name, t_rid))
         {
@@ -1997,11 +2034,15 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             if (!t_rsrc_name.Lock(p_name))
                 return false;
             rh = Get1NamedResource(rtype, *t_rsrc_name);
+            if (rh == NULL)
+                rh = Get1NamedResource((ResType)MCSwapInt32HostToNetwork(rtype), *t_rsrc_name);
         }
         else
         {
             // The 'name' was really a resource ID
             rh = Get1Resource(rtype, ResID(t_rid));
+            if (rh == NULL)
+                rh = Get1Resource((ResType)MCSwapInt32HostToNetwork(rtype), ResID(t_rid));
         }
         
         if (rh == NULL)
@@ -2040,6 +2081,12 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
          * if resource type is not empty, only resources of the specified type
          * are listed. otherwise lists all resources from the
          * resource fork.					    */
+        
+        if (MCS_mac_hasnoresourcefork(p_source))
+        {
+            r_list = MCValueRetain(kMCEmptyList);
+            return true;
+        }
         
         MCAutoResourceFileHandle resFileRefNum;
         if (!MCS_mac_openresourcefile_with_path(p_source, fsRdPerm, true, &resFileRefNum, r_error))
@@ -2132,6 +2179,9 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             !MCStringIsNative(p_type))
         {
             //copying the entire resource file
+            // OXT-Beyond: the types in the file it copies from, not those in
+            // the one it copies to, which mostly has none yet
+            UseResFile(*srcFileRefNum);
             ResourceCount resTypeCount = Count1Types();
             ResourceCount resCount;
             ResType resourceType;
