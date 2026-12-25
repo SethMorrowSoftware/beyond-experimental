@@ -182,6 +182,15 @@ class MacOS(Job):
         self.assertEqual(upload.get('if'), 'failure()')
         self.assertIn('_build/mac/Release/test-*.log', upload['with']['path'].split())
 
+    def test_the_end_of_the_logs_is_shown_when_it_fails(self):
+        # (a test that hangs is stopped by the time limit, and nothing else
+        # in the job's own log says which it was)
+        name = "End of the C++ unit tests' logs"
+        self.assertAfter(name, 'C++ unit tests')
+        step = self.step(name)
+        self.assertEqual(step.get('if'), 'failure()')
+        self.assertIn('_build/mac/Release/test-*.log', step['run'])
+
 
 class RunTests(unittest.TestCase):
     """util/run-tests.pl with a test program that is a small Python script."""

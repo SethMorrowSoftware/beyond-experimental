@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "tooltip.h"
 #include "osspec.h"
 #include "redraw.h"
+#include "socket_list.h"
 #include "system.h"
 #include "font.h"
 #include "debug.h"
@@ -164,7 +165,7 @@ bool X_init(const X_init_options& p_options)
 
 bool X_main_loop_iteration(void)
 {
-	if (!MCscreen->hasmessages() && MCstacks->isempty() && MCnsockets == 0)
+	if (!MCscreen->hasmessages() && MCstacks->isempty() && MCsockets.GetCount() == 0)
 	{
 		MCquit = True;
 		return false;

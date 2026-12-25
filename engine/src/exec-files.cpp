@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 
 #include "globals.h"
+#include "processtable.h"
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 #include "osspec.h"
 
@@ -239,7 +240,7 @@ bool MCFilesOpenProcessesNamesList(MCListRef& r_list)
 		return false;
 
     IO_cleanprocesses();
-	for (uinteger_t i = 0; i < MCnprocesses; i++)
+	for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
 		if (!MCListAppend(*t_list, MCprocesses[i].name))
 			return false;
 
@@ -262,7 +263,7 @@ bool MCFilesOpenProcessesIdsList(MCListRef& r_list)
 		return false;
 
     IO_cleanprocesses();
-	for (uinteger_t i = 0; i < MCnprocesses; i++)
+	for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
 		if (!MCListAppendInteger(*t_list, MCprocesses[i].pid))
 			return false;
 
@@ -2277,7 +2278,7 @@ void MCFilesExecReadFromProcess(MCExecContext& ctxt, MCNameRef p_process, MCStri
 	// the read waited, and moved it in the list or closed it.
 	if (t_stat == IO_EOF && t_stream != NULL)
 	{
-		for (uindex_t i = 0; i < MCnprocesses; i++)
+		for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
 			if (MCprocesses[i].ihandle == t_stream)
 			{
 				if (MCprocesses[i].pid == 0)

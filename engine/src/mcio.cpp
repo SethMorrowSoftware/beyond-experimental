@@ -32,8 +32,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "player.h"
 #include "osspec.h"
 #include "globals.h"
+#include "processtable.h"
 #include "util.h"
 #include "socket.h"
+#include "socket_list.h"
 #include "uidc.h"
 
 #include "stacksecurity.h"
@@ -85,14 +87,14 @@ bool IO_findprocess(MCNameRef p_name, uindex_t& r_index)
 {
 	/* TODO - update processes to use MCNameRef */
 	IO_cleanprocesses();
-	return IO_findstream(MCprocesses, MCnprocesses, p_name, r_index);
+	return MCprocesses.Find(p_name, r_index);
 }
 
 void IO_cleanprocesses()
 {
 	MCS_checkprocesses();
-	uint2 i = 0;
-	while (i < MCnprocesses)
+	uindex_t i = 0;
+	while (i < MCprocesses.GetCount())
 		// OXT-Beyond: MCS_eof compares a stream's position with its size,
 		// and a pipe has neither (on Linux and macOS ftell gives -1), so a
 		// process with a stream to read from stayed here after it ended
@@ -127,11 +129,7 @@ void IO_cleanprocesses()
 				MCS_close(MCprocesses[i].ihandle);
 			if (MCprocesses[i].ohandle != NULL)
 				MCS_close(MCprocesses[i].ohandle);
-			MCValueRelease(MCprocesses[i].name);
-			uint2 j = i;
-			while (++j < MCnprocesses)
-				MCprocesses[j - 1] = MCprocesses[j];
-			MCnprocesses--;
+			MCprocesses.Remove(i);
 		}
 		else
 			i++;
@@ -140,8 +138,8 @@ void IO_cleanprocesses()
 real8 IO_cleansockets(real8 ctime)
 {
 	real8 etime = ctime + MCmaxwait;
-	uint2 i = 0;
-	while (i < MCnsockets)
+	uindex_t i = 0;
+	while (i < MCsockets.GetCount())
 		if (!MCsockets[i]->waiting && MCsockets[i]->fd == 0
 			&& MCsockets[i]->nread == 0 && MCsockets[i]->resolve_state != kMCSocketStateResolving)
             MCSocketsRemoveFromSocketList(i);
@@ -174,17 +172,14 @@ real8 IO_cleansockets(real8 ctime)
 bool IO_findsocket(MCNameRef p_name, uindex_t& r_index)
 {
 	IO_cleansockets(MCS_time());
-	for (r_index = 0 ; r_index < MCnsockets ; r_index++)
-		if (MCNameIsEqualToCaseless(p_name, MCsockets[r_index]->name))
-			return true;
-	return false;
+	return MCsockets.Find(p_name, r_index);
 }
 
 void IO_freeobject(MCObject *o)
 {
 	IO_cleansockets(MCS_time());
-	uint2 i = 0;
-	while (i < MCnsockets)
+	uindex_t i = 0;
+	while (i < MCsockets.GetCount())
 #if 1
 	{
 		if (!MCsockets[i]->object.IsValid() ||

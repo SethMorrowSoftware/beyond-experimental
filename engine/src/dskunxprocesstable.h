@@ -1,0 +1,42 @@
+/* Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+#ifndef __DSKUNXPROCESSTABLE_H__
+#define __DSKUNXPROCESSTABLE_H__
+
+#include "globdefs.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+// What Linux and macOS do alike with the processes that the engine has started
+// (processtable.h). dskunxprocess.h is how they are started.
+
+// Notes each process that has ended: its ID is 0 then, and its exit code kept
+void MCUnixCheckProcesses(void);
+
+// Closes the streams of a process, which stays in the table until it has ended
+void MCUnixCloseProcess(uindex_t p_index);
+
+// Ends the processes that the engine still talks to, and forgets all of them
+void MCUnixKillAllProcesses(void);
+
+// The same for an engine that has crashed, whose memory may be damaged and
+// locked: it frees nothing
+void MCUnixKillProcessesAfterCrash(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
+#endif

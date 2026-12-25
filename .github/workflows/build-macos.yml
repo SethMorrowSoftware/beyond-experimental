@@ -203,6 +203,8 @@ on:
       - 'tools/ci/grab_menu_check.py'
       - 'tools/ci/line-selection-check.livecodescript'
       - 'tools/ci/line_selection_check.py'
+      - 'tools/ci/wait-check.livecodescript'
+      - 'tools/ci/wait_check.py'
       - 'tools/ci/check_elf_floor.py'
       - 'tools/ci/check_linux_libraries.py'
       - 'tools/ci/engine-tests-baseline-linux*.txt'
@@ -719,6 +721,21 @@ jobs:
           # Every test program has run: each wrote its log
           for t in libcpptest libFoundation kernel-standalone kernel-server kernel-development kernel-installer; do
             test -s "_build/mac/Release/test-$t.log"
+          done
+
+      # A test that does not come to an end is stopped by the time limit, before
+      # the step above prints anything. Each program's log has a line for every
+      # test that has ended, so it is the one after the last of them. (What
+      # xcodebuild prints lags far behind.)
+      - name: End of the C++ unit tests' logs
+        if: failure()
+        run: |
+          for log in _build/mac/Release/test-*.log; do
+            if [ -s "$log" ]; then
+              echo "::group::$log"
+              tail -n 20 "$log"
+              echo "::endgroup::"
+            fi
           done
 
       - name: Upload build logs

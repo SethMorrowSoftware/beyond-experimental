@@ -1,0 +1,293 @@
+/* Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+#include "dskunxprocess.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+#include <new>
+
+extern char **environ;
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (On macOS isspace takes parts of accented letters in UTF-8 for spaces)
+static bool __IsSpace(char p_char)
+{
+	return p_char == ' ' || (p_char >= '\t' && p_char <= '\r');
+}
+
+bool MCUnixSplitCommandLine(char *x_line, char **&r_arguments, uint32_t &r_count)
+{
+	// An argument takes one character at least and the one after it, but for
+	// an empty one at the end
+	char **t_arguments = new (std::nothrow) char *[strlen(x_line) / 2 + 3];
+	if (t_arguments == nullptr)
+		return false;
+
+	uint32_t t_count = 0;
+	char *t_next = x_line;
+	while (*t_next != '\0')
+	{
+		while (__IsSpace(*t_next))
+			t_next++;
+		if (*t_next == '"')
+		{
+			t_arguments[t_count++] = ++t_next;
+			while (*t_next != '\0' && *t_next != '"')
+				t_next++;
+		}
+		else
+		{
+			t_arguments[t_count++] = t_next;
+			while (*t_next != '\0' && !__IsSpace(*t_next))
+				t_next++;
+		}
+		if (*t_next != '\0')
+			*t_next++ = '\0';
+	}
+	t_arguments[t_count] = nullptr;
+
+	r_arguments = t_arguments;
+	r_count = t_count;
+	return true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool MCUnixSetCloseOnExec(int p_fd)
+{
+	int t_flags = fcntl(p_fd, F_GETFD);
+	return t_flags != -1 && fcntl(p_fd, F_SETFD, t_flags | FD_CLOEXEC) != -1;
+}
+
+bool MCUnixSetNonBlocking(int p_fd)
+{
+	int t_flags = fcntl(p_fd, F_GETFL);
+	return t_flags != -1 && fcntl(p_fd, F_SETFL, t_flags | O_NONBLOCK) != -1;
+}
+
+MCUnixPipe::MCUnixPipe(void)
+{
+	m_ends[0] = m_ends[1] = -1;
+}
+
+MCUnixPipe::~MCUnixPipe(void)
+{
+	CloseReadEnd();
+	CloseWriteEnd();
+}
+
+bool MCUnixPipe::Open(void)
+{
+	CloseReadEnd();
+	CloseWriteEnd();
+
+	if (pipe(m_ends) != 0)
+	{
+		m_ends[0] = m_ends[1] = -1;
+		return false;
+	}
+
+	for (int i = 0; i < 2; i++)
+	{
+		// An engine that was started without an input or an output can get 0,
+		// 1 or 2 here, which the program needs for its own
+		if (m_ends[i] < 3)
+		{
+			int t_moved = fcntl(m_ends[i], F_DUPFD, 3);
+			if (t_moved == -1)
+				return false;
+			close(m_ends[i]);
+			m_ends[i] = t_moved;
+		}
+		if (!MCUnixSetCloseOnExec(m_ends[i]))
+			return false;
+	}
+	return true;
+}
+
+void MCUnixPipe::CloseEnd(int p_end)
+{
+	if (m_ends[p_end] != -1)
+		close(m_ends[p_end]);
+	m_ends[p_end] = -1;
+}
+
+int MCUnixPipe::TakeEnd(int p_end)
+{
+	int t_end = m_ends[p_end];
+	m_ends[p_end] = -1;
+	return t_end;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// Makes p_to what p_from is, or closes it
+static void __Connect(int p_from, int p_to)
+{
+	if (p_from == -1)
+		close(p_to);
+	else
+		dup2(p_from, p_to);
+}
+
+pid_t MCUnixStartProgram(const MCUnixProgram& p_program)
+{
+	// Until it runs the program, the new process is a copy of this one, signal
+	// handlers and all. A signal that comes then would be handled as the
+	// engine's own (it asks the stack whether to quit, say) and never get to
+	// the program. So signals wait until the handlers are gone.
+	//
+	// The end of a child does not wait. The new process has none; and here
+	// another thread would be told of it meanwhile, and its handler look
+	// through the processes just as this thread adds one (processtable.h).
+	sigset_t t_signals, t_before;
+	sigfillset(&t_signals);
+	sigdelset(&t_signals, SIGCHLD);
+	pthread_sigmask(SIG_BLOCK, &t_signals, &t_before);
+
+	pid_t t_pid = fork();
+	if (t_pid != 0)
+	{
+		int t_error = errno;
+		pthread_sigmask(SIG_SETMASK, &t_before, nullptr);
+		errno = t_error;
+		return t_pid;
+	}
+
+	// This is the new process. Other threads may have held any lock at the
+	// fork, so nothing here allocates memory.
+
+	// (A signal that is ignored stays so, as when a program is run)
+	for (int i = 1; i < NSIG; i++)
+	{
+		struct sigaction t_action;
+		if (sigaction(i, nullptr, &t_action) != 0 ||
+			t_action.sa_handler == SIG_DFL || t_action.sa_handler == SIG_IGN)
+			continue;
+		memset(&t_action, 0, sizeof(t_action));
+		t_action.sa_handler = SIG_DFL;
+		sigaction(i, &t_action, nullptr);
+	}
+	pthread_sigmask(SIG_SETMASK, &t_before, nullptr);
+
+	__Connect(p_program.input, 0);
+	__Connect(p_program.output, 1);
+	__Connect(p_program.output, 2);
+
+	if (p_program.environment != nullptr)
+		environ = p_program.environment;
+
+	if (p_program.path != nullptr)
+	{
+		if (p_program.search_path)
+			execvp(p_program.path, p_program.arguments);
+		else
+			execv(p_program.path, p_program.arguments);
+	}
+	_exit(255);
+}
+
+bool MCUnixStartProgramWithPipes(const MCUnixProgram& p_program, MCUnixPipe *x_input, MCUnixPipe *x_output, pid_t& r_pid)
+{
+	if ((x_input != nullptr && !x_input->Open()) ||
+		(x_output != nullptr && !x_output->Open()))
+		return false;
+
+	MCUnixProgram t_program = p_program;
+	if (x_input != nullptr)
+		t_program.input = x_input->GetReadEnd();
+	if (x_output != nullptr)
+		t_program.output = x_output->GetWriteEnd();
+	r_pid = MCUnixStartProgram(t_program);
+
+	int t_error = errno;
+	if (x_input != nullptr)
+		x_input->CloseReadEnd();
+	if (x_output != nullptr)
+		x_output->CloseWriteEnd();
+	errno = t_error;
+	return true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static bool __TryAgain(int p_error)
+{
+	return p_error == EAGAIN || p_error == EWOULDBLOCK || p_error == EINTR;
+}
+
+MCUnixOutput::Result MCUnixOutput::Read(int p_fd)
+{
+	const size_t kChunk = 65536;
+	char *t_room = MakeRoom(kChunk);
+	if (t_room == nullptr)
+		return kTooMuch;
+
+	ssize_t t_read = read(p_fd, t_room, kChunk);
+	if (t_read > 0)
+	{
+		Added(t_read);
+		return kRead;
+	}
+	return t_read == -1 && __TryAgain(errno) ? kNothingYet : kEnd;
+}
+
+bool MCUnixWriteAll(int p_input, const char *p_bytes, size_t p_count, int p_output, MCUnixOutput& x_output)
+{
+	MCUnixSetNonBlocking(p_input);
+	MCUnixSetNonBlocking(p_output);
+
+	bool t_has_output = true;
+	size_t t_written = 0;
+	while (t_written < p_count)
+	{
+		struct pollfd t_ends[2];
+		t_ends[0].fd = p_input;
+		t_ends[0].events = POLLOUT;
+		t_ends[0].revents = 0;
+		t_ends[1].fd = p_output;
+		t_ends[1].events = POLLIN;
+		t_ends[1].revents = 0;
+		if (poll(t_ends, t_has_output ? 2 : 1, -1) == -1 && !__TryAgain(errno))
+			break;
+
+		if (t_ends[1].revents != 0)
+		{
+			MCUnixOutput::Result t_result = x_output.Read(p_output);
+			if (t_result == MCUnixOutput::kTooMuch)
+				return false;
+			t_has_output = t_result != MCUnixOutput::kEnd;
+		}
+
+		if (t_ends[0].revents != 0)
+		{
+			ssize_t t_count = write(p_input, p_bytes + t_written, p_count - t_written);
+			if (t_count > 0)
+				t_written += t_count;
+			else if (t_count == -1 && !__TryAgain(errno))
+				break;
+		}
+	}
+	return true;
+}

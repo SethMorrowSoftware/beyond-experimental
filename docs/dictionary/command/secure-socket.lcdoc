@@ -52,6 +52,14 @@ secure connection with a host while tunnelling through a proxy.
 Specifying the final host allows OpenXTalk to verify the socket against
 that host, rather than the proxy server.
 
+Verification also compares names. One of the names in the peer's
+certificate has to be the name of the host, or the
+verificationHostName: a DNS name (which may start with a wildcard, as
+in "*.example.com"), an IP address, or its common name. If none is, a
+<socketError> message is sent with the error "application verification
+failure". A certificate that names no host at all is accepted only if it
+is itself one of the <sslCertificates>.
+
 If 'without verification' is specified then peers credentials are not
 authenticated, and any connection is accepted.
 
