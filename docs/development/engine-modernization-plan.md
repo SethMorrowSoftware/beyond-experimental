@@ -22,13 +22,14 @@ describes the steps; it does not start them.
 | Step | What it gives | State |
 | --- | --- | --- |
 | Map of the engine | Which file belongs to what, who compiles it, what it includes, who uses each global variable; a check that this gets no worse | Done (#157) |
-| Test suites on every build | About 3,430 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release | Done |
+| Test suites on every build | About 3,430 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release, on Linux and Windows | Done |
 | C++ tests on every platform | The engine's and libFoundation's own tests, about 180, after every desktop build | Done (#158) |
 | iODBC 3.52.16 | A current version of the library that ODBC databases go through on macOS and Linux (it was 3.52.5); on every platform, numbers, dates and long text come whole | Done (#159, #162) |
 | Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
 | Files and folders | 180 tests of what scripts get, on every platform, and 19 old faults that they showed fixed; Windows' and Linux' code in files of its own; macOS' own calls in place of Carbon's, but where only Carbon gives the old answer: section 2.1 | Done (#169, #171) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
-| **The Windows compiler** | **The next step: section 2.3** | Not started |
+| The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#13) |
+| **GTK 3 on Linux** | **The next step: section 2.4** | Not started |
 
 Phases 0 and 1 of the work programme (section 6) are nearly done, Phase 2 has
 its first two pieces and Phase 3 its first, and nothing of Phases 4 to 6 has
@@ -100,17 +101,52 @@ Phase 4 begins.
 
 ### 2.3 The Windows compiler
 
-The Windows engine is built with the compiler of Visual Studio 2017 (v141).
-Microsoft stops supporting it on
-[13 April 2027](https://learn.microsoft.com/en-us/lifecycle/faq/visual-c-faq), also
-where a newer Visual Studio installs it. It will go on working, but a mistake in it
-or in its libraries will no longer be fixed. The move is to v143, Visual Studio
-2022's, which CEF's part of the build uses already:
+The Windows engine, its externals and the libraries in them were built with the
+compiler of Visual Studio 2017 (v141), which Microsoft stops supporting on
+[13 April 2027](https://learn.microsoft.com/en-us/lifecycle/faq/visual-c-faq). They
+are built with Visual Studio 2022's (v143) now, supported until 13 January 2032,
+which CEF's part of the build used already. What they call of Windows is still all
+in Windows 7, and the engine's C++ standard is what it was (Phase 7).
 
-* a pull request of its own that changes the compiler and nothing else;
-* the engine tests, old stacks, drawing and a set of old externals compared before
-  and after, 64-bit and 32-bit;
-* the engine's C++ standard stays as it is until that is in (Phase 7).
+What scripts could notice was compared in a build of `main` and one with the new
+compiler, 64-bit and 32-bit:
+
+| What | Result |
+| --- | --- |
+| The engine tests | The same results |
+| Old stacks | The same objects, properties and scripts in 2,296 stack files, and the same pictures of their cards |
+| Drawing | Every pixel and every measurement the same |
+| Numbers: arithmetic, functions, formats and conversions at their limits | 29,750 results the same, to the last digit |
+| 356,000 lines of script, right and wrong ones, compiled | The same errors |
+| Externals and database drivers of LiveCode 9.6.3 (2021, 32-bit) and of the first OXT-Beyond (64-bit) | Load and work the same |
+| Standalones | Work, made by either engine from either runtime |
+| What the programs and libraries export | None of about 10,400 names is gone |
+| Speed | @@SPEED@@ |
+| 90,000 values of the wrong kind, for properties, functions and commands | **Some answers were left to chance**; fixed |
+| How deep handlers can call each other | **Less deep**; fixed, and now deeper than before |
+
+The last two come from the engine's own source, and any new compiler could have
+brought them:
+
+* In a dozen places the engine used a variable that it had not set when a value was
+  of the wrong kind, so a script got what happened to be in memory. That was one
+  thing in the 64-bit build and another in the 32-bit one, in LiveCode's versions
+  too: `repeat` with a count that is no number ran no time in 32-bit, and without
+  end in 64-bit. They are set now, to what most versions gave. Each has a test, and
+  the memory check of the Linux build (`memcheck_tests.py`) fails when one of them
+  goes by a value that was never set.
+* The `recursionLimit` counts bytes of the engine's own stack, so it moves with what
+  the engine's functions take of it, and the new compiler gives some of them more:
+  handlers were stopped 1 to 8% sooner, and 20 to 23% sooner through `value` and
+  `merge` in 64-bit. What a call does not need while it runs is in functions of its
+  own now, so that each call takes less, on every platform but the web, where the
+  page's own stack is what ends most of them. Handlers go 4 to 45% deeper than
+  before the move, and at least as deep as in LiveCode 9.6.3 in all 25 ways that
+  `recursion-depth.livecodescript` holds to it.
+
+The comparisons that can stay did, so the next move has them: every Windows build is
+compared with the newest release (what it exports, with `binary_compare.py`; old
+stacks; drawing), and loads the old externals (`old_externals_check.py`).
 
 ### 2.4 Linux and GTK 3
 
@@ -138,9 +174,9 @@ locale and the environment are small and can go with either.
 
 | What | When | What it means here |
 | --- | --- | --- |
-| Microsoft's support of the Visual Studio 2017 compiler ends | 13 April 2027 | Section 2.3 |
 | GTK 2 leaves Debian | Debian 14, expected in the middle of 2027 | Section 2.4 |
 | GitHub's last Intel Mac runner, `macos-15-intel` | Autumn 2027 ([GitHub](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/)) | The Intel half of the Mac app would be built and tested on Apple Silicon only, through Rosetta, or on a Mac of our own |
+| Microsoft's support of the Visual Studio 2022 compiler ends | [13 January 2032](https://learn.microsoft.com/en-us/lifecycle/faq/visual-c-faq) | The same move again, with the checks of section 2.3 already there |
 | Carbon's file calls leave macOS | No date | Lists on FAT and network disks, a few special folders, and resources: section 2.1 |
 
 ## 3. Purpose
@@ -190,9 +226,9 @@ the first two from growing).
 | Contract | What holds it today | What is missing |
 | --- | --- | --- |
 | **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,430 tests on every build; the 2012 engine tests (`exec` suite) on Linux; on Linux the first also run on the newest release, and are compared | The `exec` suite on Windows, for which it was written |
-| **Stacks:** file versions, round trips, IDs, custom properties, scripts, damaged files | `stack_compat.py` reads old stacks with the newest release and the build; `stack-formats` and `damaged-stacks` tests; fuzzing every night | Saving, compared as reading is |
-| **Drawing and text measurement** | The drawing diff against the newest release on Linux, the web and Android | Windows, macOS, printed PDFs |
-| **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks | A record of what the engine exports, compared between builds; an old external, built years ago, kept as a test |
+| **Stacks:** file versions, round trips, IDs, custom properties, scripts, damaged files | `stack_compat.py` reads old stacks with the newest release and the build, on Linux and Windows; `stack-formats` and `damaged-stacks` tests; fuzzing every night | Saving, compared as reading is |
+| **Drawing and text measurement** | The drawing diff against the newest release on Linux, Windows, the web and Android | macOS, printed PDFs |
+| **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks; on Windows, the exported names compared with the newest release's, and externals and database drivers of 2021 (32-bit) and of OXT-Beyond 0.0.1 (64-bit) loaded and used in every build | The same on macOS and Linux |
 | **Products:** IDE, standalone, server and installer start, stop, and find their files | Smoke, standalone, server and installer checks on each platform | |
 | **Windows:** 10 and later, 64-bit for the IDE and 32-bit standalones too; paths, registry, processes, DPI, input, clipboard | Engine tests on both, window, dark mode and browser checks; the file tests, with long, network and device paths | Printing |
 | **macOS:** 11 and later, Apple Silicon and Intel | Engine tests, window, drawing and menu checks on both; the file tests, with aliases and resource forks, and Carbon's answers compared with the new ones | Printing |
@@ -215,8 +251,9 @@ Know what ships, and stop the debt from growing.
   every file of a package is and where it came from, for each platform
   (`release_inventory.py`); the oldest system each part must run on
   (`platform-matrix.json`); one change to a pull request (CONTRIBUTING.md).
-* **Left:** a record of what the engine and its libraries export, compared between
-  builds.
+* **Done on Windows:** what the engine and its libraries export and what they need
+  of the system, compared with the newest release (`binary_compare.py`). It is left
+  on macOS and Linux.
 * **Dropped:** an owner for each part of the engine. The project is too small for
   that to mean anything. Decision records in a folder of their own: decisions go
   in the pull request and, when they last, in this document.
@@ -228,7 +265,8 @@ Know what ships, and stop the debt from growing.
   Linux); the 2012 engine tests on Linux, 88 of 388 on their list of known
   failures, each group with its reason; the C++ tests on all three platforms
   (#158); smoke tests of every package; the newest release and the build compared
-  (engine tests, old stacks, drawing, databases); a trace of any crash in a test;
+  (engine tests, old stacks, drawing, databases; old stacks and drawing on Windows
+  too); old externals in the Windows build; a trace of any crash in a test;
   symbols kept for each build; AddressSanitizer and fuzzing every night, Valgrind
   on each Linux build; a release only after
   all three platforms' tests.
@@ -317,9 +355,9 @@ After the earlier seams are proven, as several programmes:
 * **Done:** gyp runs on Python 3, and `gyp_compare.py` proves that a change to it
   changes no project. CEF's code is built as C++20 and libFoundation as C++17;
   the engine is C++11 on macOS, Linux, Android and the web, and what Visual Studio
-  2017 takes for granted (C++14) on Windows.
-* **Next:** the Windows compiler (section 2.3). After it, C++17 for all of the
-  engine, one platform at a time.
+  takes for granted (C++14) on Windows. The Windows compiler is Visual Studio 2022's
+  (section 2.3).
+* **Next:** C++17 for all of the engine, one platform at a time.
 * **Last, if ever:** another build system than gyp. That is a way of delivering, not
   a cleanup of the engine, and never goes with a change of behavior.
 
@@ -372,11 +410,11 @@ platform adapters (Windows, macOS, Linux, Android, web)
 | Build on Windows, macOS, Linux and the web | yes | yes | yes |
 | Script, builder, compiler and parser tests | yes | yes | yes |
 | C++ tests | yes | yes | yes |
-| Old stacks and drawing, compared with the newest release | yes (Linux, web) | yes | yes |
+| Old stacks and drawing, compared with the newest release | yes (Linux, Windows, web) | yes | yes |
 | Package, smoke, standalone, server, browser checks | yes | yes | yes |
 | Android engine and builder | when it is touched | | |
 | AddressSanitizer, fuzzing | libFoundation when it is touched | yes | |
-| Exported names compared | not yet (Phase 0) | | |
+| Exported names compared; old externals | yes (Windows) | yes | yes |
 
 Compiler and analysis warnings are taken up part by part: write down what there is,
 refuse new ones, and work the list down.
@@ -426,12 +464,11 @@ Answered since the plan was written:
 | Which tests hold up a pull request? | The checks of the three build workflows; section 8 |
 | What of old quirks, and of security holes? | A quirk stays. A hole is closed, the old result is kept where it can be, and what differs is listed |
 
-Still open. The next step, section 2.3, needs the first:
+Still open. The next step, section 2.4, needs the first:
 
-1. When the Windows compiler moves to v143 (section 2.3).
-2. When a GTK 3 build of Linux is begun (section 2.4).
-3. What happens to the Intel Mac tests after autumn 2027 (section 2.6).
-4. Whether more than one engine in a process is a goal. Phase 4 does not need it.
+1. When a GTK 3 build of Linux is begun (section 2.4).
+2. What happens to the Intel Mac tests after autumn 2027 (section 2.6).
+3. Whether more than one engine in a process is a goal. Phase 4 does not need it.
 
 ## Appendix: the numbers again
 
