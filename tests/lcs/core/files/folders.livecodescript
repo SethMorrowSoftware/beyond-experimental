@@ -21,21 +21,31 @@ You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 on TestFolderInListing
-   set the defaultFolder to specialFolderPath("temporary")
+   -- OXT-Beyond: in a folder of its own. In the temporary folder itself, a
+   -- folder of a test that runs beside this one could be in the list and be
+   -- gone when it was asked about
+   local tFolder
+   put TestMakeFolder() into tFolder
+   set the defaultFolder to tFolder
    
    local tTestFolder
    put "evalThereIsAFolderTest" into tTestFolder
    create folder tTestFolder
+   create folder "another folder"
+   put "some text" into url "binfile:a file.txt"
    
    TestAssert merge("[[tTestFolder]] is in the folder listing"), tTestFolder is among the lines of the directories
    
    delete folder tTestFolder
+   
+   TestAssert merge("[[tTestFolder]] is not in the folder listing after deletion"), tTestFolder is not among the lines of the directories
    
    repeat for each line tLine in the directories
       TestAssert merge("Folder [[tLine]] is a folder"), there is a folder tLine
       TestAssert merge("Folder [[tLine]] is not a file"), there is not a file tLine
    end repeat
    
+   TestRemoveFolder tFolder
 end TestFolderInListing
 
 on TestFilesOfFolder
