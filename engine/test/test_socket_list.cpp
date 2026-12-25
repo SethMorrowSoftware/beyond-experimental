@@ -26,9 +26,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "osspec.h"
 
+#include "globals.h"
 #include "socket.h"
 #include "socket_list.h"
 #include "socket_system.h"
+#include "system.h"
+#include "variable.h"
 
 #include <string>
 
@@ -41,6 +44,13 @@ protected:
 	void SetUp() override
 	{
 		ASSERT_TRUE(MCInitialize());
+		// Two parts of a running engine that Windows' sockets reach when they
+		// start (MCS_init_sockets): the result, and the system, which keeps the
+		// error number
+		if (MCsystem == nil)
+			MCS_preinit();
+		m_result = MCresult;
+		ASSERT_TRUE(MCVariable::createwithname(MCNAME("result"), MCresult));
 		m_a = Name("localhost:80");
 		m_b = Name("localhost:8080");
 		m_c = Name("LocalHost:80");
@@ -53,6 +63,8 @@ protected:
 		MCValueRelease(m_a);
 		MCValueRelease(m_b);
 		MCValueRelease(m_c);
+		delete MCresult;
+		MCresult = m_result;
 		MCFinalize();
 	}
 
@@ -84,6 +96,7 @@ protected:
 	MCNameRef m_a = nullptr;
 	MCNameRef m_b = nullptr;
 	MCNameRef m_c = nullptr;
+	MCVariable *m_result = nullptr;
 };
 
 } // namespace
