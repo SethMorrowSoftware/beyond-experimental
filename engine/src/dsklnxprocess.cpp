@@ -439,6 +439,12 @@ void MCLinuxProcesses::CloseProcess(uint2 p_index)
 
 void MCLinuxProcesses::Kill(int4 p_pid, int4 p_sig)
 {
+    // A process that has ended has the ID 0 here. To kill() that is every
+    // process of the engine's group, the engine itself among them; a number
+    // below it is a group, or every process there is.
+    if (p_pid <= 0)
+        return;
+
     kill(p_pid, p_sig);
 }
 

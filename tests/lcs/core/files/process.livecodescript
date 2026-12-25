@@ -55,6 +55,27 @@ private function _Listed pProcess
    return pProcess is among the lines of the openProcesses
 end _Listed
 
+-- Empty when pProcess is not listed
+private function _IDOf pProcess
+   set the wholeMatches to true
+   get lineOffset(pProcess, the openProcesses)
+   if it is 0 then
+      return empty
+   end if
+   return line it of the openProcessIDs
+end _IDOf
+
+-- Waits until pProcess, which was opened for read, has ended
+private function _HasEnded pProcess
+   repeat with tTry = 1 to kWaitSeconds * 20
+      if _IDOf(pProcess) is 0 then
+         return true
+      end if
+      wait 50 milliseconds with messages
+   end repeat
+   return false
+end _HasEnded
+
 -- Waits until pProcess has left the openProcesses. "write" of nothing asks
 -- the engine to look at its processes again
 private function _WaitUntilGone pProcess
@@ -352,6 +373,28 @@ end TestKillProcess
 -- Signals a program can catch, sent to one that prints which one came.
 -- The engine knows their names on Linux only; on macOS it takes a name for
 -- TERM, so there they go by number
+-- One that has ended stays listed, with the ID 0, until its output is read or
+-- it is closed: there is nothing left to send a signal to
+on TestKillProcessThatHasEnded
+   TestSkipIfNot "platform", "MacOS,Linux"
+
+   local tProcess, tOther
+   put _RunningCommand() into tOther
+   open process tOther for neither
+   put _Sh("echo out") into tProcess
+   repeat for each item tSignal in "term,kill,usr1"
+      open process tProcess for read
+      TestAssert "it has ended", _HasEnded(tProcess)
+      kill tSignal process tProcess
+      TestAssertIs "kill" && tSignal && "says nothing", the result, ""
+      TestAssertIs "it is still listed only after usr1", _Listed(tProcess), \
+            (tSignal is "usr1")
+      TestAssert "other processes go on", _IDOf(tOther) > 0
+   end repeat
+   close process tProcess
+   kill process tOther
+end TestKillProcessThatHasEnded
+
 on TestKillWithOtherSignals
    TestSkipIfNot "platform", "MacOS,Linux"
 

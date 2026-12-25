@@ -336,7 +336,8 @@ void MCMacProcesses::CloseProcess(uint2 p_index)
 
 void MCMacProcesses::Kill(int4 p_pid, int4 p_sig)
 {
-    if (p_pid == 0)
+    // (0 is a process that has ended; below it are groups of processes)
+    if (p_pid <= 0)
         return;
     
     uint2 i;
