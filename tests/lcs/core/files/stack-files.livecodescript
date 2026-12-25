@@ -193,6 +193,87 @@ on TestSaveInAReadOnlyFolder
    TestAssert "and is a stack", __IsStackFile(sFolder & "/one.livecode")
 end TestSaveInAReadOnlyFolder
 
+-- Saves that fail part way, in an engine of its own that may write no file
+-- longer than a few kilobytes, as on a full disk (_save-stack-limited)
+private function __SaveLimited pPath
+   local tChild, tEngine, tOptions
+   put the effective filename of me into tChild
+   set the itemDelimiter to slash
+   put "_save-stack-limited.livecodescript" into item -1 of tChild
+   set the itemDelimiter to ":"
+   -- (the address is <host>:<engine path>)
+   put item 2 to -1 of the address into tEngine
+   if the environment contains "command line" then put "-ui" into tOptions
+   -- (16 blocks are 8 or 16 KB, as the shell counts them)
+   return __Shell(format("ulimit -f 16; trap '' XFSZ; OXT_SAVE_TEST_FILE='%s' exec \"%s\" %s \"%s\"", \
+         pPath, tEngine, tOptions, tChild))
+end __SaveLimited
+
+private command __CheckLimited pOutput
+   local tLine, tSaved, tFailed, tWrong
+   put 0 into tSaved
+   put 0 into tFailed
+   repeat for each line tLine in pOutput
+      if tLine is "saved, opens" then
+         add 1 to tSaved
+      else if tLine is "Error writing stack (disk full?), as it was" then
+         add 1 to tFailed
+      else
+         put tLine & return after tWrong
+      end if
+   end repeat
+   TestAssertIs "each save works or says it did not, and leaves the file", tWrong, empty
+   TestAssert "some are saved", tSaved > 0
+   TestAssert "some are not", tFailed > 0
+end __CheckLimited
+
+on TestSaveThatFailsPartWay
+   TestSkipIfNot "platform", "MacOS,Linux"
+   TestSkipIf "standalone"
+   __CheckLimited __SaveLimited(sFolder & "/one.livecode")
+   TestAssertIs "no ~ file is left", files(sFolder), "one.livecode"
+end TestSaveThatFailsPartWay
+
+on TestSaveThroughALinkThatFailsPartWay
+   TestSkipIfNot "platform", "MacOS,Linux"
+   TestSkipIf "standalone"
+   put "text" into url ("binfile:" & sFolder & "/target")
+   get __Shell("ln -s target link.livecode")
+   __CheckLimited __SaveLimited(sFolder & "/link.livecode")
+   TestAssertIs "the link is still a link", line 1 of __Shell("readlink link.livecode"), "target"
+   TestAssertIs "no ~ file is left", word 1 to -1 of __Shell("ls"), "link.livecode" & return & "target"
+end TestSaveThroughALinkThatFailsPartWay
+
+-- The ~ file of a file that is not there may be all that is left of a stack
+on TestSaveThatFailsKeepsALoneCopy
+   TestSkipIfNot "platform", "MacOS,Linux"
+   if __IsRoot() then
+      TestSkip "a read-only folder", "nothing is read-only for root"
+      exit TestSaveThatFailsKeepsALoneCopy
+   end if
+   -- (a file in a folder of its own, which a link names; the folder is
+   -- read-only, that of the link is not)
+   __MakeStack false
+   create folder sFolder & "/folder"
+   get __Shell("chmod 555 folder && ln -s folder/target link.livecode")
+   put "all that is left" into url ("binfile:" & sFolder & "/link.livecode~")
+   TestAssertIs "the result", __Save(sFolder & "/link.livecode"), "can't open stack file"
+   TestAssertIs "the ~ file is kept", url ("binfile:" & sFolder & "/link.livecode~"), "all that is left"
+end TestSaveThatFailsKeepsALoneCopy
+
+on TestSaveThatFailsKeepsALoneCopyOnWindows
+   local tResult
+   TestSkipIfNot "platform", "Win32"
+   __MakeStack false
+   put "all that is left" into url ("binfile:" & sFolder & "/one.livecode~")
+   -- (nobody can make a file in the folder, but the one there can be deleted)
+   TestDiagnostic __Shell("icacls . /deny *S-1-1-0:(WD)")
+   put __Save(sFolder & "/one.livecode") into tResult
+   TestDiagnostic __Shell("icacls . /remove:d *S-1-1-0")
+   TestAssertIs "the result", tResult, "can't open stack file"
+   TestAssertIs "the ~ file is kept", url ("binfile:" & sFolder & "/one.livecode~"), "all that is left"
+end TestSaveThatFailsKeepsALoneCopyOnWindows
+
 --------------------------------------------------------------------------------
 -- Permissions and links
 
@@ -231,8 +312,10 @@ on TestPermissionsOfASavedScriptOnlyStack
    TestAssertIs "mode 600, saved again", __Mode("one.livecodescript"), 600
 end TestPermissionsOfASavedScriptOnlyStack
 
+-- The stack goes into the file the link points to. On macOS it could not be
+-- saved, and the file moved aside for it was deleted by the next save
 on TestSaveThroughALink
-   TestSkipIfNot "platform", "Linux"
+   TestSkipIfNot "platform", "MacOS,Linux"
    __MakeStack false
    put "text" into url ("binfile:" & sFolder & "/target")
    get __Shell("ln -s target link.livecode")
@@ -242,22 +325,120 @@ on TestSaveThroughALink
    TestAssert "what it points to is the stack", __IsStackFile(sFolder & "/target")
    TestAssertIs "no ~ file is left", word 1 to -1 of __Shell("ls"), "link.livecode" & return & "target"
    TestAssertIs "the filename is the link's", the filename of stack kStack, sFolder & "/link.livecode"
+   delete stack kStack
+   TestAssert "opens through the link", there is a stack (sFolder & "/link.livecode")
 end TestSaveThroughALink
 
--- The file is moved aside before the stack is saved, and macOS' engine
--- opens no link that points nowhere
-on TestSaveThroughALinkOnMac
-   TestSkipIfNot "platform", "MacOS"
+on TestSaveThroughALinkToALink
+   TestSkipIfNot "platform", "MacOS,Linux"
    __MakeStack false
-   put "text" into url ("binfile:" & sFolder & "/target")
+   create folder sFolder & "/folder"
+   put "text" into url ("binfile:" & sFolder & "/folder/target")
+   get __Shell("ln -s folder/target one && ln -s one two.livecode")
+   TestAssertIs "the result", __Save(sFolder & "/two.livecode"), empty
+   TestAssertIs "the links are still links", __Shell("readlink two.livecode one"), "one" & return & "folder/target" & return
+   TestAssert "what they point to is the stack", __IsStackFile(sFolder & "/folder/target")
+   TestAssertIs "no ~ file is left", files(sFolder & "/folder"), "target"
+end TestSaveThroughALinkToALink
+
+-- Makes a folder on another disk, and returns its path, or empty when there can
+-- be none. Linux has a second disk in memory; on macOS it is a disk image, with
+-- HFS+, the format of Macs before APFS.
+private function __MakeFolderOnAnotherDisk
+   local tOther
+   if the platform is "MacOS" then
+      put sFolder & "/disk" into tOther
+      repeat 3 times
+         get __Shell("hdiutil create -quiet -ov -size 20m -fs HFS+ -volname OXTDisk disk.dmg && hdiutil attach -quiet -nobrowse -mountpoint disk disk.dmg && echo made")
+         if it contains "made" then exit repeat
+         wait 1 second
+      end repeat
+      if not (it contains "made") then return empty
+      put "/folder" after tOther
+      create folder tOther
+      return tOther
+   end if
+   put "/dev/shm/" & the last item of replaceText(sFolder, slash, comma) into tOther
+   get __Shell("mkdir " & tOther & " && stat -c %d . " & tOther)
+   if the number of lines of it is not 2 or line 1 of it is line 2 of it then
+      get shell("rm -rf " & tOther)
+      return empty
+   end if
+   return tOther
+end __MakeFolderOnAnotherDisk
+
+private command __RemoveFolderOnAnotherDisk pOther
+   if the platform is "MacOS" then
+      get __Shell("hdiutil detach -quiet -force disk; rm -f disk.dmg")
+   else
+      get shell("rm -rf '" & pOther & "'")
+   end if
+end __RemoveFolderOnAnotherDisk
+
+-- A link to a file on another disk, where no file can be moved from the one to
+-- the other. (It could not be saved: "can't open stack backup file".)
+on TestSaveThroughALinkToAnotherDisk
+   local tOther, tPath
+   TestSkipIfNot "platform", "MacOS,Linux"
+   put __MakeFolderOnAnotherDisk() into tOther
+   if tOther is empty then
+      TestSkip "a link to another disk", "there is no other disk"
+      exit TestSaveThroughALinkToAnotherDisk
+   end if
+   __MakeStack false
+   put tOther & "/target" into tPath
+   put "text" into url ("binfile:" & tPath)
+   get __Shell("ln -s '" & tPath & "' link.livecode")
+   TestAssertIs "the result", __Save(sFolder & "/link.livecode"), empty
+   TestAssertIs "again", __Save(), empty
+   TestAssert "what it points to is the stack", __IsStackFile(tPath)
+   TestAssertIs "no ~ file is left beside it", files(tOther), "target"
+   TestAssert "nor beside the link", there is no file (sFolder & "/link.livecode~")
+   put "other" into url ("binfile:" & tPath & "~")
+   TestAssertIs "when there is a ~ file beside it", __Save(), "can't open stack backup file"
+   TestAssert "it is as it was", __IsStackFile(tPath)
+   TestAssertIs "and so is the ~ file", url ("binfile:" & tPath & "~"), "other"
+   __RemoveFolderOnAnotherDisk tOther
+end TestSaveThroughALinkToAnotherDisk
+
+-- On HFS+ the file that a stack is saved over stays the file it is, with what
+-- the Finder keeps of it. On APFS it is a new one.
+on TestSaveOnHFSOnMac
+   local tOther, tPath, tNumber
+   TestSkipIfNot "platform", "MacOS"
+   put __MakeFolderOnAnotherDisk() into tOther
+   if tOther is empty then
+      TestSkip "a save on HFS+", "there is no other disk"
+      exit TestSaveOnHFSOnMac
+   end if
+   __MakeStack false
+   repeat for each item tFolder in tOther & comma & sFolder
+      put tFolder & "/one.livecode" into tPath
+      put "text" into url ("binfile:" & tPath)
+      get shell("xattr -w com.apple.metadata:test red '" & tPath & "'")
+      put word 1 of shell("ls -i '" & tPath & "'") into tNumber
+      TestAssertIs "the result", __Save(tPath), empty
+      TestAssert "is the stack", __IsStackFile(tPath)
+      TestAssertIs "is the same file", word 1 of shell("ls -i '" & tPath & "'") is tNumber, tFolder is tOther
+      TestAssertIs "with what was kept of it", word 1 of shell("xattr -p com.apple.metadata:test '" & tPath & "' 2>/dev/null") is "red", tFolder is tOther
+      TestAssert "no ~ file is left", there is no file (tPath & "~")
+      TestAssertIs "again", __Save(tPath), empty
+      TestAssert "is the stack still", __IsStackFile(tPath)
+   end repeat
+   __RemoveFolderOnAnotherDisk tOther
+end TestSaveOnHFSOnMac
+
+-- A link that points nowhere: the file it points to is made
+on TestSaveThroughALinkThatPointsNowhere
+   TestSkipIfNot "platform", "MacOS,Linux"
+   __MakeStack false
    get __Shell("ln -s target link.livecode")
-   TestAssertBroken "the result", __Save(sFolder & "/link.livecode") is empty, "a stack cannot be saved through a symbolic link on macOS"
+   put "all that is left" into url ("binfile:" & sFolder & "/link.livecode~")
+   TestAssertIs "the result", __Save(sFolder & "/link.livecode"), empty
+   TestAssert "what it points to is the stack", __IsStackFile(sFolder & "/target")
+   TestAssert "a ~ file that was there is gone", there is no file (sFolder & "/link.livecode~")
    TestAssertIs "the link is still a link", line 1 of __Shell("readlink link.livecode"), "target"
-   TestAssertBroken "what it points to is the stack", __IsStackFile(sFolder & "/target"), "it was moved aside"
-   TestAssertIs "what was there is kept", url ("binfile:" & sFolder & "/link.livecode~"), "text"
-   TestAssertIs "again: the result", __Save(sFolder & "/link.livecode"), "can't open stack file"
-   TestAssertBroken "what was there is kept when it is saved again", __Shell("cat link.livecode~ target 2>/dev/null") is not empty, "the copy moved aside is deleted before each save"
-end TestSaveThroughALinkOnMac
+end TestSaveThroughALinkThatPointsNowhere
 
 on TestSaveScriptOnlyThroughALink
    TestSkipIfNot "platform", "MacOS,Linux"

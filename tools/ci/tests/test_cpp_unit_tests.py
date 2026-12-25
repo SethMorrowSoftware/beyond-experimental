@@ -255,9 +255,11 @@ class CheckTarget(unittest.TestCase):
         for name in NOT_BUILT:
             self.assertIn(name, files, 'NOT_BUILT names a file that is gone: %s' % name)
 
-    def test_linux_headers_are_included_on_linux_only(self):
+    def test_unix_headers_are_not_included_on_windows(self):
         # test_time64.cpp included <unistd.h> on every system, which Visual
-        # C++ does not have; nothing had compiled it there
+        # C++ does not have; nothing had compiled it there. So they are for
+        # Linux only, or for the Mac only (test_mac_files.cpp)
+        guard = re.compile(r'.*__linux__|\s*#\s*if(def\s+|\s+defined\s*\(?\s*)TARGET_PLATFORM_MACOS_X\b')
         for folder in ('engine/test', 'libfoundation/test'):
             for name in sorted(os.listdir(os.path.join(REPO, folder))):
                 if not name.endswith('.cpp') or name in NOT_BUILT:
@@ -271,7 +273,7 @@ class CheckTarget(unittest.TestCase):
                     elif re.match(r'\s*#\s*endif', line):
                         guards.pop()
                     elif re.match(r'\s*#\s*include\s*(<(unistd\.h|sys/|pthread\.h|dlfcn\.h)|"mctime64\.h")', line):
-                        self.assertTrue(any('__linux__' in g for g in guards),
+                        self.assertTrue(any(guard.match(g) for g in guards),
                                         '%s/%s:%d: %s' % (folder, name, number, line))
 
     def test_a_test_that_includes_icus_headers_is_built_as_cxx17(self):

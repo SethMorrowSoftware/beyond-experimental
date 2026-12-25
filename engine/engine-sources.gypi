@@ -349,8 +349,16 @@
 			
 			# Group "Desktop"
 			'src/dskmac.cpp',
+			'src/dskmacfiles.cpp',
+			'src/dskmacfiles.h',
 			'src/dsklnx.cpp',
+			'src/dsklnxfiles.cpp',
+			'src/dsklnxfiles.h',
 			'src/dskw32.cpp',
+			'src/dskw32files.cpp',
+			'src/dskw32files.h',
+			'src/dskw32path.cpp',
+			'src/dskw32path.h',
 			
 			# Group "Exec"
 			'src/exec.h',
@@ -1030,6 +1038,8 @@
 			'test/test_tooltip_placement.cpp',
 			'test/test_property_lookup.cpp',
 			'test/test_pending_messages.cpp',
+			'test/test_windows_paths.cpp',
+			'test/test_mac_files.cpp',
 		],
 	},
 	
@@ -1069,6 +1079,7 @@
 					'sources!':
 					[
 						'src/dskmac.cpp',
+						'src/dskmacfiles.cpp',
 						'src/native-layer-mac.mm',
 					],
 				},

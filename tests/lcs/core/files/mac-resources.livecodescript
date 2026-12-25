@@ -161,6 +161,15 @@ on TestFileType
    delete file (sFolder & "/three")
    get __Shell("touch four")
    TestAssertIs "a file that has none", item 11 of files(sFolder, "detailed"), empty
+   delete file (sFolder & "/four")
+   -- (what was in memory after a short one was taken with it)
+   set the fileType to empty
+   put "x" into url ("binfile:" & sFolder & "/five")
+   TestAssertIs "the fileType empty", item 11 of files(sFolder, "detailed"), empty
+   delete file (sFolder & "/five")
+   set the fileType to "OXTb"
+   put "x" into url ("binfile:" & sFolder & "/six")
+   TestAssertIs "the fileType with no type", item 11 of files(sFolder, "detailed"), "OXTb"
 end TestFileType
 
 on TestStackFileType
@@ -227,8 +236,13 @@ on TestResourceTypes
    TestAssertIs "setResource of TXET", __SetResource(tFile, "TXET", 129, "second", "", "two"), empty
    TestAssertIs "getResources of TEXT", __GetResources(tFile, "TEXT"), "TEXT,129,second,7," & return
    TestAssertIs "getResources of TXET", __GetResources(tFile, "TXET"), "TXET,128,first,7," & return
-   TestAssertIs "getResource of TEXT", __GetResource(tFile, "TEXT", 129), "(can't find specified resource)"
+   -- (one of a file that an old Mac made, whose type is the right way round)
+   TestAssertIs "getResource of TEXT", __GetResource(tFile, "TEXT", 129), "two"
+   TestAssertIs "getResource of TEXT, by name", __GetResource(tFile, "TEXT", "second"), "two"
    TestAssertIs "getResource of TXET", __GetResource(tFile, "TXET", 129), "two"
+   TestAssertIs "the same number both ways round: setResource", __SetResource(tFile, "TEXT", 129, "third", "", "three"), empty
+   TestAssertIs "getResource is of the one setResource made", __GetResource(tFile, "TEXT", 129), "three"
+   TestAssertIs "which goes", __DeleteResource(tFile, "TXET", 129), empty
    TestAssertIs "deleteResource of what setResource made", __DeleteResource(tFile, "TEXT", 128), "(can't find the resource specified)"
    TestAssertIs "deleteResource of TEXT", __DeleteResource(tFile, "TEXT", 129), empty
    TestAssertIs "deleteResource again", __DeleteResource(tFile, "TEXT", 129), "(can't find the resource specified)"
@@ -236,36 +250,30 @@ on TestResourceTypes
    TestAssertIs "none is left", __GetResources(tFile), empty
 end TestResourceTypes
 
--- For a file with no resource fork these make a file, whose name is the
--- file's whole path with : for /, in the same folder. What setResource sets
--- goes into that one
-private function __FileBeside pFile
-   local tName
-   put pFile into tName
-   replace slash with ":" in tName
-   return sFolder & slash & tName
-end __FileBeside
-
+-- (For a file with no resource fork these made a file beside it, whose name
+-- was the file's whole path with : for /, and what setResource set went into
+-- that one)
 on TestGetResourcesOfAFileWithoutAFork
    local tFile
    TestSkipIfNot "platform", "MacOS"
    put __File("file") into tFile
    TestAssertIs "getResources", __GetResources(tFile), empty
-   TestAssertBroken "makes no file", files(sFolder) is "file", "getResources makes a file beside one with no resource fork"
-   TestAssert "the file beside it", there is a file __FileBeside(tFile)
    TestAssertIs "getResource", __GetResource(tFile, "TEXT", 1), "(can't find specified resource)"
+   TestAssertIs "makes no file", files(sFolder), "file"
+   TestAssertIs "nor a resource fork", item 3 of files(sFolder, "detailed"), 0
 end TestGetResourcesOfAFileWithoutAFork
 
 on TestSetResourceOfAFileWithoutAFork
-   local tFile, tDetails
+   local tFile
    TestSkipIfNot "platform", "MacOS"
    put __File("file") into tFile
    TestAssertIs "the result", __SetResource(tFile, "TEXT", 128, "name", "", "value"), empty
-   put files(sFolder, "detailed") into tDetails
-   filter tDetails with "file,*"
-   TestAssertBroken "the file has a resource fork", item 3 of tDetails > 0, "setResource gives the resource to a file beside one with no resource fork"
-   TestAssertIs "the file beside it has the resource", __GetResource(__FileBeside(tFile), "TEXT", 128), "value"
-   TestAssertIs "again", __SetResource(tFile, "TEXT", 128, "name", "", "value"), "(can't create resource file)"
+   TestAssertIs "makes no file", files(sFolder), "file"
+   TestAssert "the file has a resource fork", item 3 of files(sFolder, "detailed") > 0
+   TestAssertIs "with the resource", __GetResource(tFile, "TEXT", 128), "value"
+   TestAssertIs "again", __SetResource(tFile, "TEXT", 128, "name", "", "changed"), empty
+   TestAssertIs "is changed", __GetResource(tFile, "TEXT", 128), "changed"
+   TestAssertIs "the data fork is as it was", __Get("binfile:" & tFile), "data"
 end TestSetResourceOfAFileWithoutAFork
 
 on TestResourcesOfAFileThatIsNotThere
@@ -316,8 +324,8 @@ on TestCopyResource
    put __File("all") into tTo
    __MakeFork tTo
    TestAssertIs "all of them", __CopyResource(tFrom, tTo, "", ""), empty
-   TestAssertBroken "all are there", __GetResources(tTo) is __GetResources(tFrom), "copyResource counts the types in the file it copies to, not in the one it copies from"
-   TestAssertIs "none is", __GetResources(tTo), empty
+   TestAssertIs "all are there", __GetResources(tTo), __GetResources(tFrom)
+   TestAssertIs "what is in one of them", __GetResource(tTo, "TEXT", "second"), "two"
 end TestCopyResource
 
 -- What a stack's file has in its resource fork is kept when it is saved

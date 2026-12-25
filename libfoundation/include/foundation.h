@@ -2226,6 +2226,14 @@ MC_DLLEXPORT bool MCStringCreateWithPascalString(const unsigned char* pascal_str
 MC_DLLEXPORT bool MCStringCreateWithSysString(const char *sys_string, MCStringRef &r_string);
 #endif
 
+#if defined(__LINUX__)
+// OXT-Beyond: the same, for the name of a file. Linux takes any bytes in one,
+// so it may hold some that are no text in the system encoding (a name from an
+// old disk or archive, say): each of those becomes the replacement character,
+// U+FFFD. The file cannot be opened by that name, but it can be listed.
+MC_DLLEXPORT bool MCStringCreateWithSysStringLossy(const char *sys_string, MCStringRef &r_string);
+#endif
+
 #if defined(__WINDOWS__)
 // Create a string from a Windows BSTR
 MC_DLLEXPORT bool MCStringCreateWithBSTR(const BSTR p_bstr, MCStringRef& r_string);

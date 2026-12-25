@@ -73,7 +73,7 @@ on TestDetailedFilesOnLinux
    put files(sFolder, "detailed") into tLine
    TestDiagnostic tLine
    TestAssertIs "eleven items, the last empty", tLine, "file.txt,5,,,981173106,1015218367,," & \
-         word 1 of shell("id -u") & comma & word 1 of shell("id -u") & ",751,"
+         word 1 of shell("id -u") & comma & word 1 of shell("id -g") & ",751,"
    TestAssertIs "the detailed-utf8 files are the same", files(sFolder, "detailed-utf8"), tLine
    set the defaultFolder to sFolder
    TestAssertIs "so are the detailed files of the defaultFolder", the detailed files, tLine
@@ -236,14 +236,10 @@ end TestPipeOnMacAndLinux
 
 on TestDevicesInAList
    TestSkipIfNot "platform", "MacOS,Linux"
-   if the platform is "MacOS" then
-      -- macOS' engine lists nothing of /dev, and not .. either
-      TestAssertIs "the files of /dev", files("/dev"), empty
-      TestAssertIs "the folders of /dev", folders("/dev"), empty
-   else
-      TestAssert "/dev/null is in the files of /dev", "null" is among the lines of files("/dev")
-      TestAssert "/dev/fd is in the folders of /dev", "fd" is among the lines of folders("/dev")
-   end if
+   -- (macOS' engine listed nothing of /dev, and not .. either)
+   TestAssert "/dev/null is in the files of /dev", "null" is among the lines of files("/dev")
+   TestAssert "/dev/fd is in the folders of /dev", "fd" is among the lines of folders("/dev")
+   TestAssertIs "the first of the folders", line 1 of folders("/dev"), ".."
 end TestDevicesInAList
 
 --------------------------------------------------------------------------------
@@ -321,11 +317,6 @@ on TestVeryLargeFile
    TestAssertIs "its size, once added to", item 2 of files(sFolder, "detailed"), "5000000001"
    open file tPath for binary read
    read from file tPath at 4999999998 for 10
-   if the platform is "Win32" and the processor is "x86_64" then
-      -- (the 32-bit engine can't map a file of this size, and so reads it well)
-      TestAssertBroken "read near its end, open for read", it is "end!", "Windows' engine takes the size to be what is past 4 GB"
-   else
-      TestAssertIs "read near its end, open for read", it, "end!"
-   end if
+   TestAssertIs "read near its end, open for read", it, "end!"
    close file tPath
 end TestVeryLargeFile

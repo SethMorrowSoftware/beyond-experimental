@@ -116,13 +116,8 @@ on TestOpenForUpdate
    TestAssertIs "read goes on where write stopped", it, "cd"
    write "34" to file tPath
    close file tPath
-   if the platform is "MacOS" then
-      -- what was read ahead of the script is passed over
-      TestAssertIs "on macOS write goes on at the end", __Bytes(tPath), "12cdef34"
-      put "12cd34" into url ("binfile:" & tPath)
-   else
-      TestAssertIs "and write where read did", __Bytes(tPath), "12cd34"
-   end if
+   -- (on macOS it went on at the end)
+   TestAssertIs "and write where read did", __Bytes(tPath), "12cd34"
    open file tPath for binary update
    read from file tPath for 2
    write "CD" to file tPath at 2
@@ -208,6 +203,29 @@ on TestReadAt
    end if
    close file tPath
 end TestReadAt
+
+-- Lines read and written in turn, in a file longer than what is read ahead
+on TestReadAndWriteInTurn
+   local tPath, tText, tLine, tWrong
+   repeat with tLine = 1 to 4000
+      put format("%05d", tLine) & return after tText
+   end repeat
+   put __File(tText) into tPath
+   open file tPath for binary update
+   repeat with tLine = 1 to 3999 step 2
+      read from file tPath until return
+      if it is not format("%05d", tLine) & return then
+         put tLine into tWrong
+         exit repeat
+      end if
+      write "x" to file tPath
+      put "x" into char (tLine * 6 + 1) of tText
+      read from file tPath until return
+   end repeat
+   close file tPath
+   TestAssertIs "a line read wrong", tWrong, empty
+   TestAssert "each is written where the read stopped", __Bytes(tPath) is tText
+end TestReadAndWriteInTurn
 
 on TestWriteAt
    local tPath
@@ -328,6 +346,39 @@ on TestDeleteURL
    delete url ("file:" & tPath)
    TestAssertIs "a file that is not there", the result, "can't delete that file"
 end TestDeleteURL
+
+-- A file on a full disk is cut short, and what wrote it says so, also when it
+-- is only the last of the file that there was no room for
+on TestWriteThatFailsPartWay
+   local tChild, tEngine, tOptions, tOutput, tWritten, tFailed, tWrong
+   TestSkipIfNot "platform", "MacOS,Linux"
+   TestSkipIf "standalone"
+   put the effective filename of me into tChild
+   set the itemDelimiter to slash
+   put "_write-file-limited.livecodescript" into item -1 of tChild
+   set the itemDelimiter to ":"
+   -- (the address is <host>:<engine path>)
+   put item 2 to -1 of the address into tEngine
+   set the itemDelimiter to comma
+   if the environment contains "command line" then put "-ui" into tOptions
+   -- (16 blocks are 8 or 16 KB, as the shell counts them)
+   put shell(format("ulimit -f 16; trap '' XFSZ; OXT_WRITE_TEST_FILE='%s/file.txt' exec \"%s\" %s \"%s\"", \
+         sFolder, tEngine, tOptions, tChild)) into tOutput
+   repeat for each line tLine in tOutput
+      if item 2 to 3 of tLine is "written,whole" then
+         add 1 to tWritten[item 1 of tLine]
+      else if item 2 to 3 of tLine is "error writing file,cut short" then
+         add 1 to tFailed[item 1 of tLine]
+      else
+         put tLine & return after tWrong
+      end if
+   end repeat
+   TestAssertIs "each is whole or says it is not", tWrong, empty
+   repeat for each item tWay in "binfile,file,open file"
+      TestAssert "some are written:" && tWay, tWritten[tWay] > 0
+      TestAssert "some are not:" && tWay, tFailed[tWay] > 0
+   end repeat
+end TestWriteThatFailsPartWay
 
 on TestEveryByte
    local tPath, tBytes

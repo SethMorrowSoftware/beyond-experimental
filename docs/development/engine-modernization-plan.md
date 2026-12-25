@@ -1,7 +1,7 @@
 # Engine stabilization and modernization plan
 
 Status: **in progress**, in OXT-Beyond Experimental first  
-Written: 27 September 2026. Brought up to date: 24 December 2026  
+Written: 27 September 2026. Brought up to date: 25 December 2026  
 Scope: the engine (`engine/`) and the libraries right under it, on every
 platform OXT-Beyond is built for  
 First rule: **old stacks keep working, and scripts keep getting the results
@@ -22,53 +22,61 @@ describes the steps; it does not start them.
 | Step | What it gives | State |
 | --- | --- | --- |
 | Map of the engine | Which file belongs to what, who compiles it, what it includes, who uses each global variable; a check that this gets no worse | Done (#157) |
-| Test suites on every build | About 3,250 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release | Done |
+| Test suites on every build | About 3,430 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release | Done |
 | C++ tests on every platform | The engine's and libFoundation's own tests, about 180, after every desktop build | Done (#158) |
 | iODBC 3.52.16 | A current version of the library that ODBC databases go through on macOS and Linux (it was 3.52.5); on every platform, numbers, dates and long text come whole | Done (#159, #162) |
 | Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
-| **Files and folders** | **The next step: section 2.1** | Not started |
+| Files and folders | 180 tests of what scripts get, on every platform, and 19 old faults that they showed fixed; Windows' and Linux' code in files of its own; macOS' own calls in place of Carbon's, but where only Carbon gives the old answer: section 2.1 | Done (#169, #171) |
+| **Code that no engine runs** | **The next step: section 2.2** | Not started |
 
 Phases 0 and 1 of the work programme (section 6) are nearly done, Phase 2 has
-its first piece, and nothing of Phases 3 to 6 has begun.
+its first two pieces and Phase 3 its first, and nothing of Phases 4 to 6 has
+begun.
 
 ## 2. What comes next, in order
 
 ### 2.1 Files and folders, on every platform
 
-The engine already has the seam this needs: `MCSystemInterface`
-(`engine/src/system.h`) is where the engine asks the operating system for files,
-folders, processes and settings, and each platform has its own class for it. What
-it has not is tests of the hard cases, and code behind it that is easy to change.
+Done (#169, #171). The engine already had the seam this needed:
+`MCSystemInterface` (`engine/src/system.h`) is where it asks the operating system
+for files, folders, processes and settings, and each platform has its own class
+for it. What it had not was tests of the hard cases, and code behind it that is
+easy to change.
 
-| Platform | Where | State |
+| Platform | Where | What was done |
 | --- | --- | --- |
-| macOS | `dskmac.cpp`, 6,236 lines | The oldest. Opening, renaming and deleting are POSIX calls, but listing a folder, the backup of a stack while it is saved, aliases, special folders, free disk space, file types and resource files go through Carbon's File Manager (`FSRef`), Alias Manager and Resource Manager, which Apple [deprecated in OS X 10.8](https://developer.apple.com/library/mac/releasenotes/General/CarbonCoreDeprecations/) (2012). They still work. |
-| Windows | `dskw32.cpp`, 4,098 lines | Current system calls, but in one file with processes, the registry, serial ports and shell commands. Long and network (UNC) paths have rules of their own (`legacy_path_to_nt_path`), and no test. |
-| Linux | `dsklnx.cpp`, 2,950 lines, and `syslnxfs.cpp` | Plain POSIX calls. The least to do. |
-| Android | `mblandroidfs.cpp` | POSIX, and the files inside the app's package. Changed only where the shared code asks for it. |
-| Web | `em-system.cpp` | An in-memory file system that the browser keeps. As Android. |
+| Windows | `dskw32path.cpp`, `dskw32files.cpp` | Path conversion, and the file and folder calls, moved out of `dskw32.cpp`: the same calls, in the same order. The path conversion uses no disk, and has C++ tests of its own. |
+| macOS | `dskmacfiles.cpp`, called from `dskmac.cpp` | Lists, free disk space, volumes, special folders, file types, resource forks, aliases and the backup of a save asked Carbon's File Manager and Alias Manager, which Apple [deprecated in OS X 10.8](https://developer.apple.com/library/mac/releasenotes/General/CarbonCoreDeprecations/) (2012). They ask macOS' own calls now. |
+| Linux | `dsklnxfiles.cpp` | The same split as Windows', and no path put together in a buffer that a long name does not fit. |
+| Android | `mblandroidfs.cpp` | Its lists had the same two faults as Linux', and the `defaultFolder` lost its accents. |
+| Web | `em-system.cpp` | Nothing. The tests pass there as they are. |
 
-In this order, each a pull request of its own, or several:
+**The tests** (`tests/lcs/core/files`, `tests/lcb/stdlib/file.lcb`) came first, and
+write down what scripts get: relative, home, drive, long, network and device paths;
+accents, emoji and both ways of writing an accented letter; links and aliases;
+read-only, locked, missing and refused; every item of `the detailed files`; each
+`specialFolderPath`; what a save does to the file it replaces; and the resource
+forks of macOS. They gave the same on the newest release and on the engine as it
+was, and each answer that a fix changed is changed in its test.
 
-1. **Tests first, on all platforms.** One set that writes down what scripts get
-   today: relative, home and drive paths; long, network and device paths on
-   Windows; accents, emoji and both ways of writing an accented letter; links
-   and aliases; read-only, locked, missing and refused; an empty folder and a
-   very full one; each `specialFolderPath`; every item of `the detailed files`. It
-   passes on the engine as it is, and on the newest release, before anything is
-   changed.
-2. **Windows.** Path conversion, and then the file and folder calls, move out
-   of `dskw32.cpp` into files of their own. The same calls, in the same order.
-3. **macOS.** The Carbon file calls are replaced, one group at a time: disk
-   space, temporary and special folders; listing; the backup of a save; aliases;
-   and, last, file types and resource forks. This is the step with the most to
-   lose: old Mac stacks and HyperCard files depend on resource forks, file types
-   and creators, and aliases. Where the new call cannot give the old answer, the
-   old call stays.
-4. **Linux.** The few fixed-length path buffers, and the same split as Windows'.
+**Carbon is still asked** where nothing else gives the old answer:
 
-libFoundation has small file code of its own (`system-file-posix.cpp`,
-`system-file-w32.cpp`), which xTalk Builder modules use. The tests cover it too.
+* a list on a disk that is neither APFS nor HFS+ (a FAT stick, a network disk);
+* a folder code that is not in the table, a folder that is not there yet, and the
+  special folders of a sandboxed app;
+* resources (`getResource` and the others), whose format no other call reads.
+
+`engine/test/test_mac_files.cpp` asks the old calls and the new ones about the same
+files, on APFS, HFS+ and FAT, and compares the answers, so that a macOS which
+makes them differ is seen in the build. When Carbon's file calls leave macOS, these
+three are what still needs something in their place.
+
+**Left as they were**, because scripts may count on them: on macOS and Linux
+`delete file` and `rename` of a link act on what it points to; on Linux a saved
+stack is a file that can be run; on macOS a volume is in the files of `/Volumes`,
+not in its folders. And one fault is left: a `file:` or `binfile:` URL of a file
+over 4 GB gives only its start (0.7 GB of one of 5 GB) and says nothing. `open file`
+reads all of it.
 
 ### 2.2 Code that no engine runs
 
@@ -126,7 +134,7 @@ locale and the environment are small and can go with either.
 | Microsoft's support of the Visual Studio 2017 compiler ends | 13 April 2027 | Section 2.3 |
 | GTK 2 leaves Debian | Debian 14, expected in the middle of 2027 | Section 2.4 |
 | GitHub's last Intel Mac runner, `macos-15-intel` | Autumn 2027 ([GitHub](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/)) | The Intel half of the Mac app would be built and tested on Apple Silicon only, through Rosetta, or on a Mac of our own |
-| Carbon's file calls leave macOS | No date | Section 2.1, step 3 |
+| Carbon's file calls leave macOS | No date | Lists on FAT and network disks, a few special folders, and resources: section 2.1 |
 
 ## 3. Purpose
 
@@ -174,13 +182,13 @@ the first two from growing).
 
 | Contract | What holds it today | What is missing |
 | --- | --- | --- |
-| **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,250 tests on every build; the 2012 engine tests (`exec` suite) on Linux; on Linux the first also run on the newest release, and are compared | The `exec` suite on Windows, for which it was written |
+| **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,430 tests on every build; the 2012 engine tests (`exec` suite) on Linux; on Linux the first also run on the newest release, and are compared | The `exec` suite on Windows, for which it was written |
 | **Stacks:** file versions, round trips, IDs, custom properties, scripts, damaged files | `stack_compat.py` reads old stacks with the newest release and the build; `stack-formats` and `damaged-stacks` tests; fuzzing every night | Saving, compared as reading is |
 | **Drawing and text measurement** | The drawing diff against the newest release on Linux, the web and Android | Windows, macOS, printed PDFs |
 | **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks | A record of what the engine exports, compared between builds; an old external, built years ago, kept as a test |
 | **Products:** IDE, standalone, server and installer start, stop, and find their files | Smoke, standalone, server and installer checks on each platform | |
-| **Windows:** 10 and later, 64-bit for the IDE and 32-bit standalones too; paths, registry, processes, DPI, input, clipboard | Engine tests on both, window, dark mode and browser checks | Long and network paths (section 2.1); printing |
-| **macOS:** 11 and later, Apple Silicon and Intel | Engine tests, window, drawing and menu checks on both | Aliases and resource forks (section 2.1); printing |
+| **Windows:** 10 and later, 64-bit for the IDE and 32-bit standalones too; paths, registry, processes, DPI, input, clipboard | Engine tests on both, window, dark mode and browser checks; the file tests, with long, network and device paths | Printing |
+| **macOS:** 11 and later, Apple Silicon and Intel | Engine tests, window, drawing and menu checks on both; the file tests, with aliases and resource forks, and Carbon's answers compared with the new ones | Printing |
 | **Linux:** glibc 2.31 and later, x86-64 and arm64, 32-bit standalones too | Engine tests on all three, desktop and browser checks | GTK 3 (section 2.4) |
 | **Web and Android** | The script tests in Chromium and on an Android emulator; a runtime check in Chromium, Firefox and WebKit | |
 | **Data and networks:** encodings, line endings, time zones, databases, TLS | Tests against MySQL, MariaDB and PostgreSQL servers, SQLite and ODBC; TLS checks | |
@@ -226,7 +234,8 @@ One capability at a time: tests first, then the interface, then a stand-in for
 tests, then the callers.
 
 1. clocks and timers: `MCClock` (#160). Randomness is left;
-2. files and folders: `MCSystemInterface` is there; section 2.1;
+2. files and folders: `MCSystemInterface`, which was there, and its tests (section
+   2.1);
 3. processes and shell commands;
 4. sockets;
 5. environment and locale;
@@ -242,9 +251,11 @@ controls, and no platform header shows through the new interfaces.
 ### Phase 3: take the platform code apart
 
 `dskw32.cpp`, `dskmac.cpp` and `dsklnx.cpp` do the same job three times, in one
-file each. In every platform, in this order: paths; files and folders; processes,
-environment and shell (and Windows' registry); sockets and wake-up; events, input
-and clipboard; windows, scaling, theme, graphics and printing.
+file each. Paths, files and folders are out of `dskw32.cpp` and `dsklnx.cpp`, and
+the calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1). In every
+platform, in this order: paths; files and folders; processes, environment and shell
+(and Windows' registry); sockets and wake-up; events, input and clipboard; windows,
+scaling, theme, graphics and printing.
 
 * An extraction moves code before it changes it. The old entry points stay and
   call the new ones.
@@ -252,7 +263,7 @@ and clipboard; windows, scaling, theme, graphics and printing.
 * Handles (Win32, Core Foundation, GObject) get a small owner class at the edge,
   and the rest of the engine does not learn of it.
 * Deprecated system calls are replaced in this phase, once their part has tests:
-  Carbon on macOS, GTK 2 on Linux (section 2.4).
+  Carbon on macOS (its file calls are done), GTK 2 on Linux (section 2.4).
 
 *Finished when* files, processes and sockets can be built and tested without the
 user interface, and the old entry points only forward.
@@ -408,7 +419,7 @@ Answered since the plan was written:
 | Which tests hold up a pull request? | The checks of the three build workflows; section 8 |
 | What of old quirks, and of security holes? | A quirk stays. A hole is closed, the old result is kept where it can be, and what differs is listed |
 
-Still open, and not needed before section 2.1:
+Still open, and not needed before section 2.2:
 
 1. When the Windows compiler moves to v143 (section 2.3).
 2. When a GTK 3 build of Linux is begun (section 2.4).

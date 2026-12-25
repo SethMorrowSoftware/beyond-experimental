@@ -1386,20 +1386,62 @@ IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32
 	MCAutoStringRef t_backup;
 	/* UNCHECKED */ MCStringFormat(&t_backup, "%@~", *t_linkname); 
 
-	MCS_unlink(*t_backup);
-	if (MCS_exists(*t_linkname, True) && !MCS_backup(*t_linkname, *t_backup))
-	{
-		MCresult->sets("can't open stack backup file");
+	// OXT-Beyond: the file itself, when the name is a symbolic link's. It is
+	// worked out before the file is moved aside: from then on the link points
+	// nowhere, and macOS' engine opens no such link. The save failed there,
+	// and the next one deleted the copy that had been moved aside, the only
+	// one left; and a file that could not be written was put back in the
+	// link's place. (Windows' engine replaces the link, as it did.)
+	MCAutoStringRef t_path;
+#ifndef _WIN32
+	if (!MCS_exists(*t_linkname, True) || !MCS_resolvepath(*t_linkname, &t_path))
+#endif
+		t_path = *t_linkname;
 
-		MCValueAssign(MCfiletype, oldfiletype);
-		return IO_ERROR;
+	// OXT-Beyond: a "~" file is deleted here only when the file it is a copy
+	// of is there, to be moved in its place. When it is not, the "~" file may
+	// be all that is left of the stack (of a save that a crash stopped), so
+	// it goes only once this save has worked.
+	bool t_have_backup;
+	t_have_backup = MCS_exists(*t_path, True);
+	if (t_have_backup)
+	{
+		MCS_unlink(*t_backup);
+		bool t_moved;
+		t_moved = MCS_backup(*t_path, *t_backup);
+
+		// OXT-Beyond: a file is not moved from one disk to another. When the
+		// link is not on the file's, the copy goes beside the file itself,
+		// unless there is something of that name already.
+		if (!t_moved && !MCStringIsEqualTo(*t_path, *t_linkname, kMCStringOptionCompareExact))
+		{
+			MCAutoStringRef t_beside;
+			if (MCStringFormat(&t_beside, "%@~", *t_path) &&
+			    !MCS_exists(*t_beside, True) && !MCS_exists(*t_beside, False) &&
+			    MCS_backup(*t_path, *t_beside))
+			{
+				t_backup . Reset(*t_beside);
+				t_moved = true;
+			}
+		}
+
+		if (!t_moved)
+		{
+			MCresult->sets("can't open stack backup file");
+
+			MCValueAssign(MCfiletype, oldfiletype);
+			return IO_ERROR;
+		}
 	}
+	MCStringRef t_restore;
+	t_restore = t_have_backup ? *t_backup : NULL;
+
 	IO_handle stream;
 
-	if ((stream = MCS_open(*t_linkname, kMCOpenFileModeWrite, True, False, 0)) == NULL)
+	if ((stream = MCS_open(*t_path, kMCOpenFileModeWrite, True, False, 0)) == NULL)
 	{
 		MCresult->sets("can't open stack file");
-		cleanup(stream, *t_linkname, *t_backup);
+		cleanup(stream, *t_path, t_restore);
 		MCValueAssign(MCfiletype, oldfiletype);
 		return IO_ERROR;
 	}
@@ -1415,7 +1457,7 @@ IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32
 	        || IO_write_uint1(CHARSET, stream) != IO_NORMAL)
 	{
 		MCresult->sets(errstring);
-		cleanup(stream, *t_linkname, *t_backup);
+		cleanup(stream, *t_path, t_restore);
 		return IO_ERROR;
 	}
 	
@@ -1425,7 +1467,7 @@ IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32
 	        || IO_write_cstring_legacy(NULL, stream, 2) != IO_NORMAL)
 	{ // was stackfiles
 		MCresult->sets(errstring);
-		cleanup(stream, *t_linkname, *t_backup);
+		cleanup(stream, *t_path, t_restore);
 		return IO_ERROR;
 	}
 	
@@ -1433,13 +1475,17 @@ IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32
 	MCgroupedobjectoffset . x = 0;
 	MCgroupedobjectoffset . y = 0;
 	
+	// OXT-Beyond: and flush it, so that a write the system had held back and
+	// then could not make is an error too. The end of the file was cut off on
+	// a full disk, while the save said it had worked and deleted the copy
 	MCresult -> clear();
 	if (sptr->save(stream, 0, false, p_version) != IO_NORMAL
-	        || IO_write_uint1(OT_END, stream) != IO_NORMAL)
+	        || IO_write_uint1(OT_END, stream) != IO_NORMAL
+	        || MCS_endwriting(stream) != IO_NORMAL)
 	{
 		if (MCresult -> isclear())
 			MCresult->sets(errstring);
-		cleanup(stream, *t_linkname, *t_backup);
+		cleanup(stream, *t_path, t_restore);
 		return IO_ERROR;
 	}
 	MCS_close(stream);

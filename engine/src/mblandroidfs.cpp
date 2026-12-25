@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "system.h"
@@ -25,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <sys/stat.h>
 #include <dirent.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 extern MCStringRef MCcmd;
@@ -310,10 +315,13 @@ bool MCAndroidSystem::GetCurrentFolder(MCStringRef& r_path)
 		if (NULL == getcwd((char*)t_folder_char . Chars(), PATH_MAX + 1))
 			return false;
         
-        // SN-2014-01-15: avoid to create an MCString with junk chars in the end
-        t_folder_char . Resize(strlen((char*)t_folder_char . Chars()));
-        
-        return t_folder_char.CreateString(r_path);
+        // OXT-Beyond: Android's paths are UTF-8, as every other call here
+        // takes them to be. This one read native chars, so in a folder whose
+        // name has an accent the defaultFolder was garbled, and no relative
+        // path worked.
+        return MCStringCreateWithBytes((const byte_t *)t_folder_char . Chars(),
+                                       strlen((char*)t_folder_char . Chars()),
+                                       kMCStringEncodingUTF8, false, r_path);
     }
 }
 
@@ -529,19 +537,6 @@ bool MCAndroidSystem::ListFolderEntries(MCStringRef p_folder, MCSystemListFolder
 	MCSystemFolderEntry t_entry;
 	memset(&t_entry, 0, sizeof(MCSystemFolderEntry));
 	
-	/* For each directory entry, we need to construct a path that can
-	 * be passed to stat(2).  Allocate a buffer large enough for the
-	 * path, a path separator character, and any possible filename. */
-	size_t t_path_len = strlen(*t_path);
-	size_t t_entry_path_len = t_path_len + 1 + NAME_MAX;
-	char *t_entry_path = new (nothrow) char[t_entry_path_len + 1];
-	strcpy (t_entry_path, *t_path);
-	if ((*t_path)[t_path_len - 1] != '/')
-	{
-		strcat (t_entry_path, "/");
-		++t_path_len;
-	}
-
 	bool t_success;
 	t_success = true;
 	while(t_success)
@@ -554,13 +549,13 @@ bool MCAndroidSystem::ListFolderEntries(MCStringRef p_folder, MCSystemListFolder
 		if (strcmp(t_dir_entry -> d_name, ".") == 0)
 			continue;
 		
-		/* Truncate the directory entry path buffer to the path
-		 * separator. */
-		t_entry_path[t_path_len] = 0;
-		strcat (t_entry_path, t_dir_entry->d_name);
-
+		// OXT-Beyond: as on Linux (dsklnxfiles.cpp), a link that points
+		// nowhere has its own details, not those of the entry before it, and
+		// a name may be longer than 255 bytes
 		struct stat t_stat;
-		stat(t_entry_path, &t_stat);
+		if (fstatat(dirfd(t_dir), t_dir_entry -> d_name, &t_stat, 0) != 0 &&
+			fstatat(dirfd(t_dir), t_dir_entry -> d_name, &t_stat, AT_SYMLINK_NOFOLLOW) != 0)
+			memset(&t_stat, 0, sizeof(t_stat));
         
         MCStringRef t_unicode_str;
         MCStringCreateWithBytes((byte_t*)t_dir_entry -> d_name, strlen(t_dir_entry -> d_name), kMCStringEncodingUTF8, false, t_unicode_str);        
@@ -579,7 +574,6 @@ bool MCAndroidSystem::ListFolderEntries(MCStringRef p_folder, MCSystemListFolder
         MCValueRelease(t_unicode_str);
 	}
 	
-	delete t_entry_path;
 	closedir(t_dir);
 	
 	return t_success;

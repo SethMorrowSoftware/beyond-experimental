@@ -56,11 +56,16 @@ bool IO_findfile(MCNameRef p_name, uindex_t& r_index)
 	return IO_findstream(MCfiles, MCnfiles, p_name, r_index);
 }
 
-Boolean IO_closefile(MCNameRef name)
+// OXT-Beyond: r_all_written is false when the last of what was written to the
+// file could not be (MCS_endwriting)
+Boolean IO_closefile(MCNameRef name, bool *r_all_written)
 {
 	uindex_t index;
 	if (IO_findfile(name, index))
 	{
+		if (r_all_written != NULL)
+			*r_all_written = MCfiles[index].ohandle == NULL ||
+				MCS_endwriting(MCfiles[index].ohandle) == IO_NORMAL;
 		if (MCfiles[index].ihandle != NULL)
 			MCS_close(MCfiles[index].ihandle);
 		else

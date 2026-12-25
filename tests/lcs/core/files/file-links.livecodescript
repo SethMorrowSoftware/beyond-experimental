@@ -126,12 +126,7 @@ on TestLinkThatPointsNowhere
    put sFolder & "/dangling" into tPath
    TestAssert "is no file", there is no file tPath
    TestAssert "is no folder", there is no folder tPath
-   if the platform is "MacOS" then
-      -- and url says nothing of it
-      TestAssertIs "cannot be read", __Get("binfile:" & tPath), empty
-   else
-      TestAssertIs "cannot be read", __Get("binfile:" & tPath), "(can't open file)"
-   end if
+   TestAssertIs "cannot be read", __Get("binfile:" & tPath), "(can't open file)"
    delete file tPath
    TestAssertIs "cannot be deleted", the result, "can't delete that file"
    TestAssert "is still there", __IsThere("dangling")
@@ -142,22 +137,15 @@ on TestWriteToALinkThatPointsNowhere
    __MakeLinks
    put sFolder & "/dangling" into tPath
    put sFolder & "/nowhere.txt" into tTarget
+   -- (on macOS nothing was made, and url said nothing of it)
    put "made" into url ("binfile:" & tPath)
-   if the platform is "MacOS" then
-      TestAssertBroken "url: what cannot be written says so", the result is not empty, "macOS writes nothing and says nothing"
-      TestAssert "url: the file it points to is not made", there is no file tTarget
-      open file tPath for write
-      TestAssertIs "open file: the result", the result, "can't open that file"
-      TestAssert "open file: the file it points to is not made", there is no file tTarget
-   else
-      TestAssertIs "url: the result", the result, empty
-      TestAssertIs "url: the file it points to is made", __Get("binfile:" & tTarget), "made"
-      delete file tTarget
-      open file tPath for write
-      TestAssertIs "open file: the result", the result, empty
-      close file tPath
-      TestAssertIs "open file: the file it points to is made", __Get("binfile:" & tTarget), empty
-   end if
+   TestAssertIs "url: the result", the result, empty
+   TestAssertIs "url: the file it points to is made", __Get("binfile:" & tTarget), "made"
+   delete file tTarget
+   open file tPath for write
+   TestAssertIs "open file: the result", the result, empty
+   close file tPath
+   TestAssertIs "open file: the file it points to is made", __Get("binfile:" & tTarget), empty
    TestAssertIs "the link is as it was", __LinkText("dangling"), "nowhere.txt"
 end TestWriteToALinkThatPointsNowhere
 
@@ -167,11 +155,7 @@ on TestLinkThatPointsToItself
    put sFolder & "/loop" into tPath
    TestAssert "is no file", there is no file tPath
    TestAssert "is no folder", there is no folder tPath
-   if the platform is "MacOS" then
-      TestAssertIs "cannot be read", __Get("binfile:" & tPath), empty
-   else
-      TestAssertIs "cannot be read", __Get("binfile:" & tPath), "(can't open file)"
-   end if
+   TestAssertIs "cannot be read", __Get("binfile:" & tPath), "(can't open file)"
    TestAssertIs "has no files", files(tPath), empty
    delete file tPath
    TestAssertIs "cannot be deleted", the result, "can't delete that file"
@@ -206,16 +190,32 @@ on TestLinksThatPointNowhereInLists
    get __Shell("rm loop")
    put files(sFolder) into tFiles
    put folders(sFolder) into tFolders
-   if the platform is "MacOS" then
-      TestAssert "is in the files", "dangling" is among the lines of tFiles
-      TestAssert "is not in the folders", "dangling" is not among the lines of tFolders
-   else
-      -- what the one before it in the folder is, or was in the memory used
-      TestDiagnostic "files:" && replaceText(tFiles, return, "|")
-      TestDiagnostic "folders:" && replaceText(tFolders, return, "|")
-      TestAssert "is in the files or the folders", "dangling" is among the lines of tFiles or "dangling" is among the lines of tFolders
-   end if
+   -- (on Linux it was what the one before it in the folder is)
+   TestAssert "is in the files", "dangling" is among the lines of tFiles
+   TestAssert "is not in the folders", "dangling" is not among the lines of tFolders
+   get files(sFolder, "detailed")
+   filter it with "dangling,*"
+   TestAssertIs "has its own size", item 2 of it, the number of chars of "nowhere.txt"
 end TestLinksThatPointNowhereInLists
+
+-- The same without a shell, so that Android runs it too: the file that an
+-- alias points to is deleted
+on TestAliasToADeletedFileInLists
+   local tTarget, tFolders
+   TestSkipIfNot "platform", "Linux,Android"
+   create folder (sFolder & "/folder")
+   put sFolder & "/target.txt" into tTarget
+   put "target" into url ("binfile:" & tTarget)
+   create alias (sFolder & "/alias") to file tTarget
+   TestAssertIs "create alias", the result, empty
+   delete file tTarget
+   put folders(sFolder) into tFolders
+   sort lines of tFolders
+   TestAssertIs "is in the files", files(sFolder), "alias"
+   TestAssertIs "is not in the folders", tFolders, ".." & return & "folder"
+   TestAssertIs "has its own size", item 2 of files(sFolder, "detailed"), \
+         the number of bytes of textEncode(tTarget, "UTF-8")
+end TestAliasToADeletedFileInLists
 
 -- "delete file" takes a link's path to be the path it points to: the file
 -- is deleted, and the link stays and points nowhere
@@ -310,7 +310,7 @@ end TestAliasReferenceOnLinux
 -- The Finder's aliases, which are files of their own that macOS itself does
 -- not follow
 on TestCreateAliasOnMac
-   local tAlias
+   local tAlias, tDetails
    TestSkipIfNot "platform", "MacOS"
    __MakeLinks
    put sFolder & "/alias" into tAlias
@@ -321,7 +321,13 @@ on TestCreateAliasOnMac
    TestAssertIs "the aliasReference", the aliasReference of tAlias, sFolder & "/target.txt"
    TestAssertIs "is in the files", "alias" is among the lines of files(sFolder), true
    TestAssert "is not the file it points to", __Get("binfile:" & tAlias) is not "target"
-   TestAssertIs "has no bytes in its data fork", the number of bytes of url ("binfile:" & tAlias), 0
+   -- (it had no bytes in its data fork, and what it is in its resources)
+   TestAssertIs "is a bookmark, as the Finder's", byte 1 to 4 of url ("binfile:" & tAlias), "book"
+   TestAssertIs "and has no resource fork", __Get("resfile:" & tAlias), "(can't open resource fork)"
+   -- (with a type it would not have the icon of what it is for)
+   put files(sFolder, "detailed") into tDetails
+   filter tDetails with "alias,*"
+   TestAssertIs "has no creator and type", item 11 of tDetails, empty
    create alias (sFolder & "/folderalias") to folder (sFolder & "/folder")
    TestAssertIs "to a folder: the result", the result, empty
    TestAssert "to a folder: is a file", there is a file (sFolder & "/folderalias")
@@ -339,6 +345,7 @@ on TestCreateAliasOnMac
    TestAssert "deleted: the file is not", __IsThere("target.txt")
 end TestCreateAliasOnMac
 
+-- (An alias lost its file when that got another name or folder)
 on TestAliasToAMovedFileOnMac
    local tAlias
    TestSkipIfNot "platform", "MacOS"
@@ -346,9 +353,9 @@ on TestAliasToAMovedFileOnMac
    put sFolder & "/alias" into tAlias
    create alias tAlias to file (sFolder & "/target.txt")
    rename file (sFolder & "/target.txt") to (sFolder & "/renamed.txt")
-   TestAssertIs "renamed", __AliasReference(tAlias), "(can't get alias)"
+   TestAssertIs "renamed", __AliasReference(tAlias), sFolder & "/renamed.txt"
    rename file (sFolder & "/renamed.txt") to (sFolder & "/folder/moved.txt")
-   TestAssertIs "moved", __AliasReference(tAlias), "(can't get alias)"
+   TestAssertIs "moved", __AliasReference(tAlias), sFolder & "/folder/moved.txt"
    delete file (sFolder & "/folder/moved.txt")
    TestAssertIs "deleted", __AliasReference(tAlias), "(can't get alias)"
 end TestAliasToAMovedFileOnMac

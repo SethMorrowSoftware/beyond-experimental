@@ -35,7 +35,8 @@ defaultFolder.
 
 The result:
 If you try to close a file that is not already open, the result function
-is set to "file is not open".
+is set to "file is not open". If the last of what was written to the file
+could not be, because the disk is full, it is set to "error writing file".
 
 Description:
 Use the <close file> <command> to release a <file> after reading from it

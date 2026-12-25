@@ -75,7 +75,10 @@ The result:
 The file to write to must be opened first with the <open file> <command>,
 and the mode the <file> was opened in must be write, append, or update.
 If the file is not open or is open read-only, the <result> function is
-set to "File is not open for write.".
+set to "File is not open for write.". If the text could not be written,
+because the disk is full for example, it is set to "error writing file".
+The end of the text may be written only as the file is closed, so look at
+the <result> after the <close file> <command> too.
 
 Description:
 Use the <write to file> <command> to change the contents of a <file>.

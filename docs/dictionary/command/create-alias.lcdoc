@@ -46,6 +46,9 @@ What it makes depends on the system: on macOS a Finder <alias>, on
 Windows a <shortcut> (a ".lnk" file), and on Linux and Android a
 <symbolic link>.
 
+A Finder <alias> keeps finding its file after that gets another name or
+moves to another folder on the same disk. A <symbolic link> does not.
+
 You cannot create an alias to a disk volume.
 
 To find out which file an alias refers to, use the <aliasReference>

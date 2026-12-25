@@ -533,3 +533,29 @@ TEST(string, lines_of_unicode_text_by_their_delimiter)
     EXPECT_EQ(t_index, 0u);
     EXPECT_EQ(t_line.offset, 1u);
 }
+
+#if defined(__LINUX__)
+// File names that are no text in the system's encoding (UTF-8, where there is
+// no locale too): each byte that is none becomes U+FFFD
+TEST(string, sys_string_lossy)
+{
+    static const struct { const char *bytes; const char *utf8; } t_names[] =
+    {
+        {"", ""},
+        {"plain.txt", "plain.txt"},
+        {"caf\xC3\xA9-\xF0\x9F\x98\x80", "caf\xC3\xA9-\xF0\x9F\x98\x80"},
+        {"bad\xE9.txt", "bad\xEF\xBF\xBD.txt"},
+        {"\xC3x\xC3\xA9", "\xEF\xBF\xBDx\xC3\xA9"},
+        {"\xF0\x9F", "\xEF\xBF\xBD\xEF\xBF\xBD"},
+        {"\xFF", "\xEF\xBF\xBD"},
+    };
+    for (uindex_t i = 0; i < sizeof(t_names) / sizeof(t_names[0]); i++)
+    {
+        MCAutoStringRef t_string, t_expected;
+        ASSERT_TRUE(MCStringCreateWithSysStringLossy(t_names[i].bytes, &t_string)) << i;
+        ASSERT_TRUE(MCStringCreateWithBytes((const byte_t *)t_names[i].utf8, strlen(t_names[i].utf8),
+                                            kMCStringEncodingUTF8, false, &t_expected));
+        EXPECT_TRUE(MCStringIsEqualTo(*t_string, *t_expected, kMCStringOptionCompareExact)) << i;
+    }
+}
+#endif
