@@ -22,16 +22,17 @@ describes the steps; it does not start them.
 | Step | What it gives | State |
 | --- | --- | --- |
 | Map of the engine | Which file belongs to what, who compiles it, what it includes, who uses each global variable; a check that this gets no worse | Done (#157) |
-| Test suites on every build | About 3,430 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release | Done |
-| C++ tests on every platform | The engine's and libFoundation's own tests, about 180, after every desktop build | Done (#158) |
+| Test suites on every build | About 3,470 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release | Done |
+| C++ tests on every platform | The engine's and libFoundation's own tests, about 220, after every desktop build | Done (#158) |
 | iODBC 3.52.16 | A current version of the library that ODBC databases go through on macOS and Linux (it was 3.52.5); on every platform, numbers, dates and long text come whole | Done (#159, #162) |
 | Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
 | Files and folders | 180 tests of what scripts get, on every platform, and 19 old faults that they showed fixed; Windows' and Linux' code in files of its own; macOS' own calls in place of Carbon's, but where only Carbon gives the old answer: section 2.1 | Done (#169, #171) |
-| **Code that no engine runs** | **The next step: section 2.2** | Not started |
+| Processes and shell commands | 33 script tests and 45 C++ tests; each platform's code in files of its own, what Linux and macOS share written once, one owner for the list of processes, and the old faults that the tests showed fixed: section 2.5 | Done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository) |
+| **Sockets** | **The next step: section 2.5** | Not started |
 
-Phases 0 and 1 of the work programme (section 6) are nearly done, Phase 2 has
-its first two pieces and Phase 3 its first, and nothing of Phases 4 to 6 has
-begun.
+Sections 2.2 to 2.4 are steps of their own beside these. Phases 0 and 1 of the
+work programme (section 6) are nearly done, Phase 2 has its first three pieces
+and Phase 3 its first two, and nothing of Phases 4 to 6 has begun.
 
 ## 2. What comes next, in order
 
@@ -127,6 +128,42 @@ Processes and shell commands, then sockets, each as clocks and files were done:
 tests first, then the code moves, then what a test can replace. Randomness, the
 locale and the environment are small and can go with either.
 
+**Processes and shell commands** are done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository): `shell()`, `open process` and the commands that go with it.
+
+| Platform | Where | What was done |
+| --- | --- | --- |
+| Windows | `dskw32process.cpp`, `dskw32program.cpp` | The process code moved out of `dskw32.cpp`. What starts a program and reads its output was there twice; it is in a file of its own that uses nothing of the engine. |
+| macOS | `dskmacprocess.cpp` | The process code moved out of `dskmac.cpp`. |
+| Linux | `dsklnxprocess.cpp` | The process code moved out of `dsklnx.cpp`. |
+| macOS and Linux | `dskunxprocess.cpp`, `dskunxprocesstable.cpp` | What the two do alike, written once: how a command line is split, a program started, written to and read from, and what has ended is found out. |
+| All | `processtable.cpp`, `processoutput.cpp` | The list of the processes was two global variables that seven files changed. It has an owner, which also keeps a signal from looking through it in the middle of a change. |
+
+**The tests** (`tests/lcs/core/engine/shell`, `tests/lcs/core/files/process`) came
+first, and pass on the engine as it was but for the faults below. The C++ tests
+(`test_unix_process.cpp`, `test_windows_program.cpp`, `test_process_table.cpp`)
+start real programs with no engine around them. The faults that they showed are
+fixed:
+
+* macOS and Linux: `shell()` never came back from a command of more than 64 KB that
+  wrote as much while it was read; `close process` did not end the input of a
+  program while one that was opened after it ran; and a `kill process` right after
+  `open process` was lost.
+* Linux: `kill process` for a program that had ended, with output left to read,
+  ended the engine.
+* macOS: a program that ended at once was sometimes "not opened".
+* Windows: every program that was started left a handle open in the engine, and
+  `shell()` took half a second for the shortest command.
+
+**Left as they were**, because scripts may count on them: a program that is not
+there is "not opened" on Windows, and on macOS and Linux one that is opened and has
+nothing to read; `shell()` waits on macOS and Linux for every program that has the
+command's output, and on Windows for the command alone; and macOS knows signals by
+number only, and takes a name for TERM.
+
+**Sockets** are next: `opensslsocket.cpp` (2,676 lines) has the list of the sockets,
+the thread that watches them, names and addresses, reading and writing, accepting,
+and TLS in one file.
+
 ### 2.6 Dates outside the project
 
 | What | When | What it means here |
@@ -150,15 +187,15 @@ everything on every platform at once.
 
 ## 4. The engine today
 
-As of 24 December 2026. The numbers come from the map
+As of 25 December 2026. The numbers come from the map
 (`python3 tools/ci/tests/engine_map.py report`) and the commands of the appendix;
 they are signals, not quality judgements.
 
-* `engine/src` has about 521,000 lines of C++, headers and Objective-C++ (504,000
-  in September): 483 `.cpp`, 28 `.mm` and 275 `.h` files, nearly all in one
+* `engine/src` has about 523,000 lines of C++, headers and Objective-C++ (504,000
+  in September): 495 `.cpp`, 28 `.mm` and 287 `.h` files, nearly all in one
   folder.
-* `globals.h` declares 328 variables. `MCscreen` is used by 149 files,
-  `MCdefaultstackptr` by 84, `MCdispatcher` by 68. `test_engine_map.py` refuses a
+* `globals.h` declares 326 variables. `MCscreen` is used by 152 files,
+  `MCdefaultstackptr` by 84, `MCdispatcher` by 69. `test_engine_map.py` refuses a
   new one.
 * 28 files that every platform shares include a header of one platform, and four
   headers include themselves through others. New ones are refused too.
@@ -166,7 +203,7 @@ they are signals, not quality judgements.
   commands, functions, expressions, dispatch and object code. File names do not
   make a reliable boundary.
 * The largest files are `module-canvas.cpp` (7,196 lines), `object.cpp` (6,589)
-  and `dskmac.cpp` (6,236).
+  and `dskmac.cpp` (5,096).
 * About 2,000 `UNCHECKED` comments mark calls whose failure is not looked at. They
   do not say which cannot fail and which are ignored.
 * One build graph makes four products (IDE, standalone, server, installer) for
@@ -182,7 +219,7 @@ the first two from growing).
 
 | Contract | What holds it today | What is missing |
 | --- | --- | --- |
-| **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,430 tests on every build; the 2012 engine tests (`exec` suite) on Linux; on Linux the first also run on the newest release, and are compared | The `exec` suite on Windows, for which it was written |
+| **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,470 tests on every build; the 2012 engine tests (`exec` suite) on Linux; on Linux the first also run on the newest release, and are compared | The `exec` suite on Windows, for which it was written |
 | **Stacks:** file versions, round trips, IDs, custom properties, scripts, damaged files | `stack_compat.py` reads old stacks with the newest release and the build; `stack-formats` and `damaged-stacks` tests; fuzzing every night | Saving, compared as reading is |
 | **Drawing and text measurement** | The drawing diff against the newest release on Linux, the web and Android | Windows, macOS, printed PDFs |
 | **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks | A record of what the engine exports, compared between builds; an old external, built years ago, kept as a test |
@@ -236,7 +273,7 @@ tests, then the callers.
 1. clocks and timers: `MCClock` (#160). Randomness is left;
 2. files and folders: `MCSystemInterface`, which was there, and its tests (section
    2.1);
-3. processes and shell commands;
+3. processes and shell commands: the same interface, and their tests (section 2.5);
 4. sockets;
 5. environment and locale;
 6. diagnostics and error reporting.
@@ -251,8 +288,9 @@ controls, and no platform header shows through the new interfaces.
 ### Phase 3: take the platform code apart
 
 `dskw32.cpp`, `dskmac.cpp` and `dsklnx.cpp` do the same job three times, in one
-file each. Paths, files and folders are out of `dskw32.cpp` and `dsklnx.cpp`, and
-the calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1). In every
+file each. Paths, files and folders are out of `dskw32.cpp` and `dsklnx.cpp`, the
+calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1), and processes
+and shell commands are out of all three (section 2.5). In every
 platform, in this order: paths; files and folders; processes, environment and shell
 (and Windows' registry); sockets and wake-up; events, input and clipboard; windows,
 scaling, theme, graphics and printing.
@@ -270,7 +308,7 @@ user interface, and the old entry points only forward.
 
 ### Phase 4: partition runtime state
 
-Sort the 328 variables: constants, services of the process, state of the engine,
+Sort the 326 variables: constants, services of the process, state of the engine,
 of an execution, of the user interface, caches, and what is not needed. Begin with
 what section 2.2 lists, then one group at a time from those the fewest files use.
 Each group gets an owner object, a start, an end, and the thread it belongs to.
