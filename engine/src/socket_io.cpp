@@ -128,6 +128,7 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 			//  when reading until empty.
 			bool t_continue;
 			t_continue = true;
+			MCSocketsUpdateWatch();
 			if (MCscreen->wait(0.0, False, True))
 			{
 				MCresult->sets("interrupted");
@@ -173,11 +174,10 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 			eptr->remove(s->revents);
 			delete eptr;
 			s->waiting = False;
-            return t_data;
 		}
 	}
-    MCSocketsPollInterrupt();
-    
+	MCSocketsUpdateWatch();
+
     // SN-2015-01-29: [[ Bug 14409 ]] The function must return something
     return t_data;
 }
@@ -263,6 +263,8 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 				        && eptr->done == eptr->size)
 					break;
 				MCU_play();
+				// (it can be the first that has to wait to be written)
+				MCSocketsUpdateWatch();
 				if (MCscreen->wait(READ_INTERVAL, False, True))
 				{
 					MCresult->sets("interrupted");
@@ -282,7 +284,7 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 				s->writesome();
 	}
     
-    MCSocketsPollInterrupt();
+	MCSocketsUpdateWatch();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -350,6 +352,7 @@ MCSocket::MCSocket(MCNameRef n, MCNameRef f, MCObject *o, MCNameRef m, Boolean d
 	shared = s;
 	orphaned = False;
 	fd = sock;
+	number = 0;
 	closing = doread = added = waiting = False;
 	revents = NULL;
 	wevents = NULL;
@@ -417,8 +420,7 @@ void MCSocket::deletewrites()
 	}
 }
 
-// OXT-Beyond: see deletewrites. Runs on the main thread, as every other
-// change to a listed socket does; the socket thread only reads the flag.
+// OXT-Beyond: see deletewrites.
 void MCSocket::orphansharers()
 {
 	for (uindex_t i = 0 ; i < MCsockets.GetCount() ; i++)
@@ -871,48 +873,6 @@ void MCSocket::doclose()
 	}
 }
 
-
-void MCSocket::setselect()
-{
-	uint2 bioselectstate = 0;
-	if (fd)
-	{
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-		if (connected && !closing && ((!shared && revents != NULL) || accepting || datagram))
-#else
-
-		if (connected && !closing && ((!shared && revents != NULL) || accepting))
-#endif
-
-			bioselectstate |= BIONB_TESTREAD;
-		if (!connected || wevents != NULL)
-			bioselectstate |= BIONB_TESTWRITE;
-		setselect(bioselectstate);
-	}
-}
-
-void MCSocket::setselect(uint2 sflags)
-{
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-	long event = FD_CLOSE;
-	if (!connected)
-		event |= FD_CONNECT;
-	if (sflags & BIONB_TESTWRITE)
-		event |= FD_WRITE;
-	if (sflags & BIONB_TESTREAD)
-		event |= FD_READ;
-
-	if (!MCnoui)
-	{
-		WSAAsyncSelect(fd, sockethwnd, WM_USER, event);
-	}
-	else
-	{
-		WSAEventSelect(fd, g_socket_wakeup, event);
-	}
-#endif
-}
-
 Boolean MCSocket::init(MCSocketHandle newfd)
 {
 	fd = newfd;
@@ -934,6 +894,9 @@ void MCSocket::close()
 #endif
 
 		fd = 0;
+		// (as long as the descriptor is watched, the other end does not hear of
+		// this on Linux)
+		MCSocketsUpdateWatch();
 	}
 }
 

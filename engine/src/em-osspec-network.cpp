@@ -565,6 +565,12 @@ MCSocketsRemoveFromSocketList(uint32_t p_socket_no)
 	MCsockets.Remove(p_socket_no);
 }
 
+void
+MCSocketsDeleteAll(void)
+{
+	MCsockets.Clear();
+}
+
 /* The socket's reads and writes, and the socket, as opensslsocket.cpp
  * has them where it can */
 

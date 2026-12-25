@@ -61,6 +61,7 @@
 #include "notify.h"
 
 #include "socket.h"
+#include "socket_events.h"
 #include "socket_list.h"
 
 #include "w32dc.h"
@@ -1273,7 +1274,25 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 				i = 0;
 			}
 		}
-        handled = MCSocketsAddToFileDescriptorSets(maxfd, rmaskfd, wmaskfd, emaskfd);
+		for (i = 0 ; i < MCsockets.GetCount() ; i++)
+		{
+			MCSocket *t_socket = MCsockets[i];
+			// a socket that has something to say (a message it posted) is
+			// handled whether or not its descriptor is watched
+			if (t_socket->added && t_socket->fd != 0 && t_socket->resolve_state != kMCSocketStateResolving
+				&& t_socket->resolve_state != kMCSocketStateError)
+			{
+				t_socket->added = False;
+				handled = True;
+			}
+			uint32_t t_events = t_socket->eventswanted();
+			if (t_events & kMCSocketEventRead)
+				FD_SET(t_socket->fd, &rmaskfd);
+			if (t_events & kMCSocketEventWrite)
+				FD_SET(t_socket->fd, &wmaskfd);
+			if (t_events & kMCSocketEventException)
+				FD_SET(t_socket->fd, &emaskfd);
+		}
         if (handled)
             p_delay = 0.0;
 
@@ -1300,7 +1319,19 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		n = select(maxfd + 1, &rmaskfd, &wmaskfd, &emaskfd, &timeoutval);
 		if (n <= 0)
 			return handled;
-        MCSocketsHandleFileDescriptorSets(rmaskfd, wmaskfd, emaskfd);
+		for (i = 0 ; i < MCsockets.GetCount() ; i++)
+		{
+			MCSocket *t_socket = MCsockets[i];
+			uint32_t t_events = 0;
+			if (FD_ISSET(t_socket->fd, &rmaskfd))
+				t_events |= kMCSocketEventRead;
+			if (FD_ISSET(t_socket->fd, &wmaskfd))
+				t_events |= kMCSocketEventWrite;
+			if (FD_ISSET(t_socket->fd, &emaskfd))
+				t_events |= kMCSocketEventException;
+			if (t_events != 0)
+				t_socket->handleevents(t_events);
+		}
 		return n != 0;
 	}
     

@@ -29,15 +29,16 @@ class MCSocketList
 {
 public:
 	constexpr MCSocketList(void)
-		: m_sockets(nullptr), m_count(0)
+		: m_sockets(nullptr), m_count(0), m_last_number(0)
 	{
 	}
 
 	uindex_t GetCount(void) const { return m_count; }
 	MCSocket *operator [] (uindex_t p_index) const { return m_sockets[p_index]; }
 
-	// Adds a socket, after all others, and deletes it when its time has come.
-	// False when there is no memory left: then it is still the caller's.
+	// Adds a socket, after all others, gives it its number, and deletes it when
+	// its time has come. False when there is no memory left: then it is still
+	// the caller's.
 	bool Add(MCSocket *p_socket);
 
 	// Takes a socket out, and deletes it. Those after it move up by one.
@@ -49,12 +50,16 @@ public:
 	// The first socket of that name. Upper and lower case are the same.
 	bool Find(MCNameRef p_name, uindex_t& r_index) const;
 
+	// The socket of that number, if it is still here
+	bool FindNumber(uint64_t p_number, uindex_t& r_index) const;
+
 private:
 	MCSocketList(const MCSocketList&);
 	MCSocketList& operator = (const MCSocketList&);
 
 	MCSocket **m_sockets;
 	uindex_t m_count;
+	uint64_t m_last_number;
 };
 
 extern MCSocketList MCsockets;

@@ -182,7 +182,7 @@ bool MCS_connect_socket(MCSocket *p_socket, struct sockaddr_in *p_addr)
 #endif
 
 	}
-	return MCSocketsPollInterrupt();
+	return MCSocketsUpdateWatch();
 }
 
 typedef struct _mc_open_socket_callback_info
@@ -323,6 +323,7 @@ void MCS_close_socket(MCSocket *s)
 		s->deletewrites();
 
 	s->closing = True;
+	MCSocketsUpdateWatch();
 }
 
 MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean datagram,Boolean secure,Boolean sslverify, MCStringRef sslcertfile)

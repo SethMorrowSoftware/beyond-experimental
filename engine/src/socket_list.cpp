@@ -33,6 +33,7 @@ bool MCSocketList::Add(MCSocket *p_socket)
 	if (!MCMemoryResizeArray(m_count + 1, m_sockets, m_count))
 		return false;
 	m_sockets[m_count - 1] = p_socket;
+	p_socket->number = ++m_last_number;
 	return true;
 }
 
@@ -62,6 +63,24 @@ bool MCSocketList::Find(MCNameRef p_name, uindex_t& r_index) const
 			return true;
 		}
 	return false;
+}
+
+bool MCSocketList::FindNumber(uint64_t p_number, uindex_t& r_index) const
+{
+	// (each socket has a higher number than those before it)
+	uindex_t t_from = 0, t_to = m_count;
+	while (t_from < t_to)
+	{
+		uindex_t t_middle = t_from + (t_to - t_from) / 2;
+		if (m_sockets[t_middle]->number < p_number)
+			t_from = t_middle + 1;
+		else
+			t_to = t_middle;
+	}
+	if (t_from == m_count || m_sockets[t_from]->number != p_number)
+		return false;
+	r_index = t_from;
+	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

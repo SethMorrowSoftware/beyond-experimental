@@ -757,3 +757,99 @@ on TestHostNameToAddressWithMessage
    get hostNameToAddress("no-such-host.invalid", "skAddress")
    _Expect "a host that is not there has none", "address no-such-host.invalid []"
 end TestHostNameToAddressWithMessage
+
+----------------------------------------------------------------------
+-- Faults that the engine had
+
+-- The thread that watches the sockets on macOS and Linux found the end of a
+-- socket that the script had closed. When the engine was told, the number of
+-- its descriptor was already that of a new socket, which got a socketError
+-- ("select error") and was closed. A program sends datagrams here, so that the
+-- thread has something to look at all the time.
+on TestOpenRightAfterAClose
+   local tShell, tCommand, tEnd, tError
+   TestSkipIf "platform", "Win32,android"
+   put "/bin/bash" into tShell
+   if there is no file tShell then
+      TestSkip "open right after a close", "there is no bash"
+      exit TestOpenRightAfterAClose
+   end if
+
+   _Listen
+   accept datagram connections on port 47611 with message "skHeard"
+   TestAssertIs "listen to datagrams: the result", the result, empty
+   put tShell && "-c" && quote & "for ((i = 0; i < 1500; i++)); do echo x > /dev/udp/127.0.0.1/47611; sleep 0.001; done" & quote into tCommand
+   open process tCommand for neither
+   repeat with tTry = 1 to 30
+      open socket to _Client("old" & tTry)
+      _Pause 10
+      close socket _Client("old" & tTry)
+      put the milliseconds + 5 into tEnd
+      repeat until the milliseconds >= tEnd
+         -- the engine is not told yet
+      end repeat
+      open socket to _Client("new" & tTry) with message "skOpened"
+      _Pause 10
+   end repeat
+   _Pause 200
+   kill process tCommand
+   filter sMessages with "socketError*" into tError
+   TestAssertIs "no socket gets an error", tError, empty
+   repeat with tTry = 1 to 30
+      if not _IsOpen(_Client("new" & tTry)) then put space & tTry after tError
+   end repeat
+   TestAssertIs "all 30 are open", tError, empty
+end TestOpenRightAfterAClose
+
+on skHeard
+end skHeard
+
+-- A script that wrote many times without a wait for messages stood still for
+-- good on macOS and Linux, after some 65,000 times. (Datagrams: the system takes
+-- them at once, so that no write has to wait either.)
+on TestWriteOftenWithoutAWait
+   local tStart
+   accept datagram connections on port 47612 with message "skHeard"
+   TestAssertIs "listen to datagrams: the result", the result, empty
+   open datagram socket to "127.0.0.1:47612"
+   TestAssertIs "open: the result", the result, empty
+   write "x" to socket "127.0.0.1:47612"
+   put the milliseconds + 50 into tStart
+   repeat until the milliseconds >= tStart
+      -- what has come is noticed, and the engine not told of it yet
+   end repeat
+   repeat 70000 times
+      write "x" to socket "127.0.0.1:47612"
+   end repeat
+   _Pause 50
+   TestAssert "the script goes on", _IsOpen("127.0.0.1:47612") and _IsOpen(47612)
+end TestWriteOftenWithoutAWait
+
+-- More than the system takes at once, to a program that takes its time: when the
+-- connection had been quiet before, a write without a message waited until its
+-- time was up on macOS and Linux, and the rest was lost.
+on TestWriteToASlowReader
+   local tShell, tCommand, tMuch
+   TestSkipIf "platform", "Win32,android"
+   put "/bin/bash" into tShell
+   if there is no file tShell then
+      TestSkip "write to a slow reader", "there is no bash"
+      exit TestWriteToASlowReader
+   end if
+
+   put "0123456789abcde" & return into tMuch
+   repeat 20 times
+      put tMuch after tMuch
+   end repeat
+   _Listen
+   put tShell && "-c" && quote & "exec 3<>/dev/tcp/127.0.0.1/" & sPort & "; sleep 1; wc -c <&3" & quote into tCommand
+   open process tCommand for read
+   TestAssert "it connects", _WaitFor("accepted")
+   _Pause 100
+   set the socketTimeoutInterval to 5000
+   write tMuch to socket sPeer
+   TestAssertIs "the result", the result, empty
+   close socket sPeer
+   read from process tCommand until eof
+   TestAssertIs "what the program got", word 1 of it, the length of tMuch
+end TestWriteToASlowReader

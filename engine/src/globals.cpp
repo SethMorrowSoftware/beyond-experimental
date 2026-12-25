@@ -863,10 +863,6 @@ void X_clear_globals(void)
 
     memset(&MClicenseparameters, 0, sizeof(MCLicenseParameters));
     
-#if defined(MCSSL)
-    MCSocketsInitialize();
-#endif
-    
     MCenvironmentvariables = nil;
 
     MCcommandarguments = NULL;
@@ -1341,16 +1337,7 @@ int X_close(void)
 	if (MCfiles != NULL)
 		delete[] MCfiles; /* Allocated with new[] */
 	MCprocesses.Clear();
-	// OXT-Beyond: under the socket list's lock. Off Windows a thread polls
-	// the sockets (MCSocketsPoll) until MCSocketsFinalize, far below,
-	// stops it; deleting them here without the lock let that thread read
-	// the freed list and write into a freed socket, a heap corruption
-	// that could abort or hang an engine at quit.
-#ifdef MCSSL
 	MCSocketsDeleteAll();
-#else
-	MCsockets.Clear();
-#endif
 
 	while (MCsavegroupptr != NULL)
 	{
@@ -1523,10 +1510,6 @@ int X_close(void)
 	
 	// MM-2013-09-03: [[ RefactorGraphics ]] Initialize graphics library.
 	MCGraphicsFinalize();
-
-#ifdef MCSSL
-    MCSocketsFinalize();
-#endif /* MCSSL */
 
 #ifdef _ANDROID_MOBILE
     // MM-2012-02-22: Clean up any static variables as Android static vars are preserved between sessions
