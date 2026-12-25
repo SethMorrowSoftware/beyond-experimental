@@ -44,8 +44,11 @@
 # run id. Both zips are then taken from that run's artifacts
 # (release-dry-run, OXT-Beyond-linux-x86_64, OXT-Beyond-web-ide), the input
 # tag is not used, and a run that lacks either zip fails, so that a site
-# with both never loses one. The next release's run puts the released
-# files back.
+# with both never loses one. The site keeps such a test build until the next
+# release: it carries the build's two zips (test-build/,
+# tools/pages/kept_build.py), and a scheduled run (below) puts the same ones
+# up again while no newer release is there. The next release's run, or a run
+# by hand with no inputs, puts the released files back.
 #
 # It runs by hand (Actions > Web pages > Run workflow), and the Release
 # workflow starts it on main with the tag once it has published a release
@@ -80,8 +83,9 @@
 # downloads.json, which the build puts there. Only when a release came,
 # went or was replaced (a new experimental release, last night's nightly)
 # does the site get built and deployed, from the newest release as a run
-# by hand with no inputs does; so a test build put on the site by hand
-# stays until then. A look that changes nothing takes a minute.
+# by hand with no inputs does, or from the test build the site has, when one
+# was put there since that release. A look that changes nothing takes a
+# minute.
 #
 # The extensions page (extensions/) has a card for every xTalk Suite
 # extension, linking its .lce packages in the suite's newest release that
@@ -234,8 +238,14 @@ jobs:
           TAG: ${{ inputs.tag }}
           BUILD_RUN: ${{ inputs.build-run }}
           IDE_RUN: ${{ inputs.ide-run }}
+          EVENT: ${{ github.event_name }}
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
         run: |
           mkdir -p "$RUNNER_TEMP/dist"
+          newest=$(gh release list --repo "$REPO" --exclude-drafts --limit 30 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]' | head -n 1)
+          if [ -z "$newest" ]; then echo "::error::no release to put on the site"; exit 1; fi
+          echo "NEWEST_RELEASE=$newest" >> "$GITHUB_ENV"
           if [ -n "$BUILD_RUN" ]; then
             for run in $BUILD_RUN $IDE_RUN; do
               if ! [[ "$run" =~ ^[0-9]+$ ]]; then echo "::error::build-run and ide-run are run ids (digits)"; exit 1; fi
@@ -257,10 +267,20 @@ jobs:
             ls -l "$RUNNER_TEMP/dist"
             exit 0
           fi
-          if [ -z "$TAG" ]; then
-            TAG=$(gh release list --repo "$REPO" --exclude-drafts --limit 30 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]' | head -n 1)
+          # A scheduled run keeps the test build the site has, until there is
+          # a newer release than when it was put up
+          if [ "$EVENT" = schedule ]; then
+            kept=$(python3 tools/pages/kept_build.py fetch --url "https://${OWNER,,}.github.io/$NAME" \
+                     --release "$newest" --to "$RUNNER_TEMP/dist")
+            if [ -n "$kept" ]; then
+              echo "The site keeps its test build: $kept"
+              echo "TAG=$kept" >> "$GITHUB_ENV"
+              echo "UNRELEASED=1" >> "$GITHUB_ENV"
+              ls -l "$RUNNER_TEMP/dist"
+              exit 0
+            fi
           fi
-          if [ -z "$TAG" ]; then echo "::error::no release to put on the site"; exit 1; fi
+          TAG=${TAG:-$newest}
           echo "Release: $TAG"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           # One pattern at a time: gh refuses the whole download when a
@@ -435,6 +455,12 @@ jobs:
             args+=(--preview-built-in "$RUNNER_TEMP/preview-built-in.json")
           fi
           python3 tools/pages/build_pages.py --out "$RUNNER_TEMP/site" "${args[@]}"
+          # A test build goes on the site with its zips, for the scheduled
+          # runs to put up again until the next release
+          if [ -n "${UNRELEASED:-}" ]; then
+            python3 tools/pages/kept_build.py save --site "$RUNNER_TEMP/site" \
+              --release "$NEWEST_RELEASE" --name "$TAG" "$ide" "$player"
+          fi
           describe() { if [ -n "$1" ]; then basename "$1"; else echo "not on the site"; fi; }
           {
             echo "Release: $TAG"

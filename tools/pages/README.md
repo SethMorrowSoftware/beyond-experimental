@@ -243,7 +243,11 @@ A build that is not released yet, such as a release dry run's, goes on
 the site by hand with the input `build-run` (that run's id): both zips are
 then taken from its artifacts, and the front page marks them "test build".
 A dry run starts no deploy itself, so the test build stays until the
-release's own run puts the released files there.
+release's own run puts the released files there. The scheduled run keeps it
+too when a nightly changes the downloads: the site carries the test build's
+zips in `test-build/`, and [kept_build.py](kept_build.py) puts the same ones
+up again until there is a newer release. To take a test build off sooner,
+run the workflow by hand with no inputs.
 
 Both sites ask for their files with relative addresses, so they run from
 a folder of the site. The web engine uses no threads, so GitHub Pages needs
