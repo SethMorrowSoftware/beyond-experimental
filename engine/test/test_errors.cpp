@@ -208,6 +208,45 @@ TEST_F(errors, its_place_is_that_of_the_first_step_that_has_one)
 	EXPECT_EQ(t_column, 0);
 }
 
+TEST_F(errors, its_owner_has_the_script_that_its_place_is_in)
+{
+	MCError t_error;
+	EXPECT_EQ(t_error.geterrorowner(), nullptr);
+	t_error.add(153, 7, 3);
+	EXPECT_EQ(t_error.geterrorowner(), nullptr);
+	t_error.adderrorowner(m_a);
+	// (the one that called it)
+	t_error.add(241, 9, 1);
+	t_error.adderrorowner(m_b);
+	EXPECT_EQ(t_error.geterrorowner(), m_a);
+
+	MCError t_copy;
+	t_copy.copyfrom(t_error);
+	EXPECT_EQ(t_copy.geterrorowner(), m_a);
+
+	// Another place is another's
+	t_error.seterrorloc(3, 1);
+	EXPECT_EQ(t_error.geterrorowner(), nullptr);
+	t_error.adderrorowner(m_b);
+	EXPECT_EQ(t_error.geterrorowner(), m_b);
+	t_error.clear();
+	EXPECT_EQ(t_error.geterrorowner(), nullptr);
+}
+
+TEST_F(errors, an_owner_that_is_no_more_is_none)
+{
+	MCError t_error;
+	Listener *t_deleted = new Listener(MCNAME("c"), m_log);
+	t_error.add(153, 7, 3);
+	t_error.adderrorowner(t_deleted);
+	delete t_deleted;
+	EXPECT_EQ(t_error.geterrorowner(), nullptr);
+	// ...and the one that called it does not have the line
+	t_error.add(241, 9, 1);
+	t_error.adderrorowner(m_a);
+	EXPECT_EQ(t_error.geterrorowner(), nullptr);
+}
+
 TEST_F(errors, a_step_is_one_line)
 {
 	MCError t_error;
@@ -238,6 +277,20 @@ TEST_F(errors, nothing_is_added_while_errors_are_locked)
 	EXPECT_TRUE(t_error.isclear());
 	t_error.add(77, 3, 1);
 	EXPECT_EQ(text_of(t_error), "77,3,1");
+}
+
+TEST_F(errors, nobody_owns_one_that_is_locked)
+{
+	MCError t_error;
+	MCerrorlock++;
+	t_error.add(153, 2, 1);
+	t_error.adderrorowner(m_a);
+	EXPECT_EQ(t_error.geterrorowner(), nullptr);
+	// ...but a throw is written down all the same
+	t_error.copystringref(MCSTR("mine"), True);
+	t_error.adderrorowner(m_a);
+	EXPECT_EQ(t_error.geterrorowner(), m_a);
+	MCerrorlock--;
 }
 
 TEST_F(errors, what_is_thrown_stays_as_it_is)
@@ -346,6 +399,52 @@ TEST_F(errors, of_a_message_are_written_without_windows)
 		EXPECT_EQ(told(), Log());
 		EXPECT_EQ(text_of(*MCeerror), "153,2,7");
 	}
+}
+
+TEST_F(errors, without_windows_name_the_object_that_has_the_script)
+{
+	MCnoui = True;
+	MCeerror->add(153, 9, 1);
+	MCeerror->adderrorowner(m_b);
+	MCeerror->add(241, 2, 7);
+	MCeerror->adderrorowner(m_a);
+	testing::internal::CaptureStderr();
+	MCUncaughtErrorOfMessage(m_a, false);
+	EXPECT_EQ(testing::internal::GetCapturedStderr(),
+	          "engine: Script execution error at line 9, column 1 in control \"b\"\n");
+}
+
+TEST_F(errors, without_windows_say_what_a_script_has_thrown)
+{
+	MCnoui = True;
+	MCeerror->copystringref(MCSTR("mine"), True);
+	MCeerror->seterrorloc(4, 2);
+	testing::internal::CaptureStderr();
+	MCUncaughtErrorOfMessage(m_a, false);
+	// "throw empty"
+	MCeerror->copystringref(kMCEmptyString, True);
+	MCUncaughtErrorOfMessage(m_a, false);
+	EXPECT_EQ(testing::internal::GetCapturedStderr(),
+	          "engine: Script execution error at line 4, column 2 in control \"a\": mine\n"
+	          "engine: Script execution error at line 4, column 2 in control \"a\"\n");
+}
+
+TEST_F(errors, of_a_script_that_does_not_compile_are_written_without_windows)
+{
+	testing::internal::CaptureStderr();
+	MCUncaughtErrorOfScript(m_a, 5, 3);
+	// Whoever locks errors looks for something, and wants no word of it
+	MCnoui = True;
+	MCerrorlock++;
+	MCUncaughtErrorOfScript(m_a, 5, 3);
+	MCerrorlock--;
+	EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
+
+	testing::internal::CaptureStderr();
+	MCUncaughtErrorOfScript(m_a, 5, 3);
+	EXPECT_EQ(testing::internal::GetCapturedStderr(),
+	          "engine: Script parsing error at line 5, column 3 in control \"a\"\n");
+	EXPECT_EQ(told(), Log());
 }
 
 TEST_F(errors, of_a_message_that_was_sent_are_told)

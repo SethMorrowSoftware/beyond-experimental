@@ -992,6 +992,7 @@ static MC_NOT_DURING_CALLS void MCObjectAddOwnerToError(MCObject *p_object, MCOb
     MCAutoStringRef t_id;
     p_owner -> getstringprop(ctxt, 0, P_LONG_ID, False, &t_id);
     MCeerror->add(EE_OBJECT_NAME, 0, 0, *t_id);
+    MCeerror->adderrorowner(p_owner);
 }
 
 static MC_NOT_DURING_CALLS void MCObjectAddFileToError(MCHandler *p_handler)
@@ -3080,7 +3081,11 @@ Boolean MCObject::parsescript(Boolean report, Boolean force)
                     MCperror->add(PE_OBJECT_NAME, 0, 0, *t_id);
 					MCAutoStringRef t_string;
 					/* UNCHECKED */ MCperror->copyasstringref(&t_string);
-					message_with_valueref_args(MCM_script_error, *t_string);
+					uint2 t_line, t_column;
+					MCperror->geterrorloc(t_line, t_column);
+					Exec_stat t_told = message_with_valueref_args(MCM_script_error, *t_string);
+					if (t_told == ES_NOT_HANDLED || t_told == ES_PASS || t_told == ES_ERROR)
+						MCUncaughtErrorOfScript(this, t_line, t_column);
 					MCperror->clear();
 				}
 				else if (!force)

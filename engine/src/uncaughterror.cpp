@@ -26,36 +26,49 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "diagnostics.h"
 #include "exec.h"
 #include "mcerror.h"
 #include "object.h"
 #include "uncaughterror.h"
 #include "uidc.h"
 
-#include <stdio.h>
-
 ////////////////////////////////////////////////////////////////////////////////
 
-// "<command>: Script execution error at line 2, column 1 in button "a""
+// "<engine>: Script execution error at line 2, column 1 in button "a"", and what
+// was thrown, if a script has thrown something. p_object got the message
 static void write_to_terminal(MCObject *p_object)
 {
-	MCAutoMallocPointer<char> t_mccmd;
-	if (!MCStringConvertToCString(MCcmd, &t_mccmd))
+	uint2 t_line, t_column;
+	MCeerror->geterrorloc(t_line, t_column);
+
+	// The object that has the line in its script, which can be another
+	MCObject *t_owner = MCeerror->geterrorowner();
+	if (t_owner == nullptr)
+		t_owner = p_object;
+	MCAutoValueRef t_name;
+	if (!t_owner->names(P_NAME, &t_name))
 		return;
 
-	uint2 line, pos;
-	MCeerror->geterrorloc(line, pos);
+	MCAutoStringRef t_thrown;
+	if (MCeerror->isthrown() && !MCeerror->isempty() && MCeerror->copyasstringref(&t_thrown))
+		MCDiagnosticsWriteEngineLine("Script execution error at line %d, column %d in %@: %@",
+		                             t_line, t_column, *t_name, *t_thrown);
+	else
+		MCDiagnosticsWriteEngineLine("Script execution error at line %d, column %d in %@",
+		                             t_line, t_column, *t_name);
+}
 
-	MCAutoValueRef t_object;
-	if (!p_object->names(P_NAME, &t_object))
+void MCUncaughtErrorOfScript(MCObject *p_object, uint2 p_line, uint2 p_column)
+{
+	// (With windows it is the scriptParsingError that the IDE shows)
+	if (!MCnoui || MCerrorlock)
 		return;
 
-	MCAutoMallocPointer<char> t_object_name;
-	if (!MCStringConvertToCString((MCStringRef)*t_object, &t_object_name))
-		return;
-
-	fprintf(stderr, "%s: Script execution error at line %d, column %d in %s\n",
-	        *t_mccmd, line, pos, *t_object_name);
+	MCAutoValueRef t_name;
+	if (p_object->names(P_NAME, &t_name))
+		MCDiagnosticsWriteEngineLine("Script parsing error at line %d, column %d in %@",
+		                             p_line, p_column, *t_name);
 }
 
 void MCUncaughtErrorOfMessage(MCObject *p_object, bool p_sender_tells)

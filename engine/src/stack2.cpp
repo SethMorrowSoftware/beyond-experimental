@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "license.h"
 #include "globals.h"
+#include "diagnostics.h"
 #include "mctheme.h"
 #include "mode.h"
 #include "redraw.h"
@@ -82,19 +83,16 @@ Boolean MCStack::setscript_from_commandline(MCStringRef newscript)
 {
 	MCValueAssign(_script, newscript);
 	parsescript(False, True);
-    MCAutoMallocPointer<char> t_mccmd;
-    /* UNCHECKED */ MCStringConvertToCString(MCcmd, &t_mccmd);
 	if (hlist == NULL)
 	{
 		uint2 line, pos;
 		MCperror->geterrorloc(line, pos);
-		fprintf(stderr, "%s: Script parsing error at line %d, column %d\n",
-		        *t_mccmd, line, pos);
+		MCDiagnosticsWriteEngineLine("Script parsing error at line %d, column %d", line, pos);
 		return False;
 	}
 	if (!hlist->hashandlers())
 	{
-		fprintf(stderr, "%s: Script has no handlers\n", *t_mccmd);
+		MCDiagnosticsWriteEngineLine("Script has no handlers");
 		return False;
 	}
 	return True;

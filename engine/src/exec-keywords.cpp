@@ -880,6 +880,7 @@ struct MCKeywordsTryPendingError
 	Boolean m_thrown = False;
 	uint2 m_line = 0;
 	uint2 m_pos = 0;
+	MCObjectHandle m_owner;
 	MCObjectHandle m_object;
 
 	void Hold(void)
@@ -888,6 +889,7 @@ struct MCKeywordsTryPendingError
 		/* UNCHECKED */ MCeerror -> copyasstringref(&m_error);
 		m_thrown = MCeerror -> isthrown();
 		MCeerror -> geterrorloc(m_line, m_pos);
+		m_owner = MCeerror -> geterrorowner();
 		m_object = MCerrorptr;
 		MCeerror -> clear();
 	}
@@ -898,6 +900,8 @@ struct MCKeywordsTryPendingError
 			return;
 		MCeerror -> copystringref(*m_error, m_thrown);
 		MCeerror -> seterrorloc(m_line, m_pos);
+		if (m_owner.IsValid())
+			MCeerror -> adderrorowner(m_owner);
 		MCerrorptr = m_object;
 	}
 };

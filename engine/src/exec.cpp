@@ -1353,6 +1353,8 @@ void MCExecContext::LegacyThrow(Exec_errors p_error, uint32_t p_hint)
 void MCExecContext::UserThrow(MCStringRef p_error)
 {
 	MCeerror -> copystringref(p_error, True);
+	// (Which no script sees: it is for who tells the user, uncaughterror.h)
+	MCeerror -> seterrorloc(m_line, m_pos);
 	m_stat = ES_ERROR;
 }
 

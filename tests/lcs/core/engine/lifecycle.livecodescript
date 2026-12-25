@@ -29,6 +29,7 @@ an order looks arbitrary (a stack that is closed gets no shutDownRequest, a
 stack that quits gets closeCard after shutDown), it is, and stays.
 
 A crash and a signal are in crashexit.livecodescript and sigterm
+.livecodescript, and an engine that cannot start is in diagnostics
 .livecodescript.
 */
 
@@ -284,37 +285,3 @@ on TestWidgetLeftOpen
    if there is a file (tModule & "-destroyed") then delete file (tModule & "-destroyed")
    TestAssertIs "a widget left open: the status", tRan["status"], 3
 end TestWidgetLeftOpen
-
--- An engine that cannot start says why on stderr, and its status is not 0.
--- (With -ui first: without it, Windows' says so in a dialog, and waits)
-on TestCannotStart
-   local tRan, tFile
-   put the tempName into tFile
-
-   put _RunEngine("-ui" && quote & tFile & quote) into tRan
-   TestAssert "no such file: the reason", tRan["errors"] contains "failed to read stackfile"
-   TestAssert "no such file: the status", tRan["status"] is not 0
-
-   put "not a stack" into url ("file:" & tFile)
-   put _RunEngine("-ui" && quote & tFile & quote) into tRan
-   TestAssert "not a stack: the reason", tRan["errors"] contains "failed to read stackfile"
-   TestAssert "not a stack: the status", tRan["status"] is not 0
-   delete file tFile
-
-   local tOption
-   repeat for each item tOption in "-d,-display"
-      put _RunEngine("-ui" && tOption) into tRan
-      TestAssert tOption && "with no name: the reason", tRan["errors"] contains "bad display name"
-      TestAssert tOption && "with no name: the status", tRan["status"] is not 0
-   end repeat
-   repeat for each item tOption in "-v,-visualid"
-      put _RunEngine("-ui" && tOption && "none") into tRan
-      TestAssert tOption && "with no number: the reason", tRan["errors"] contains "bad visual id"
-      TestAssert tOption && "with no number: the status", tRan["status"] is not 0
-   end repeat
-   repeat for each item tOption in "-g,-geometry"
-      put _RunEngine("-ui" && tOption) into tRan
-      TestAssert tOption && "with none: the reason", tRan["errors"] contains "bad geometry"
-      TestAssert tOption && "with none: the status", tRan["status"] is not 0
-   end repeat
-end TestCannotStart

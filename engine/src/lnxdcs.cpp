@@ -44,12 +44,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 
 #include "lnxdc.h"
+#include "diagnostics.h"
 #include "lnximagecache.h"
 #include "graphics_util.h"
 
 #include "license.h"
 #include "revbuild.h"
 #include "mode.h"
+#include "variable.h"
 
 #include <langinfo.h>
 #include <fcntl.h>
@@ -252,10 +254,8 @@ Boolean MCScreenDC::open()
     
 	if ((dpy = gdk_display_open(MCdisplayname)) == NULL)
 	{
-        MCAutoStringRefAsSysString t_cmd;
-        t_cmd.Lock(MCcmd);
-        fprintf(stderr, "%s: Can't open display %s\n",
-                *t_cmd, MCdisplayname);
+		MCDiagnosticsWriteEngineLine("Can't open display %s", MCdisplayname);
+		MCresult -> sets("can't open the display");
 		return False;
 	}
 
@@ -341,9 +341,7 @@ Boolean MCScreenDC::open()
         
         if (vis == NULL)
         {
-            MCAutoStringRefAsSysString t_cmd;
-            t_cmd.Lock(MCcmd);
-            fprintf(stderr, "%s: Bad visual id %x\n", *t_cmd, MCvisualid);
+            MCDiagnosticsWriteEngineLine("Bad visual id %x", MCvisualid);
             MCvisualid = 0;
         }
         else
