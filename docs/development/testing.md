@@ -65,6 +65,9 @@ Before running each test command, the test framework inserts a test library stac
 
 * `TestDiagnostic pMessage`: Write *pMessage* to the test log as a message.
 * `TestAssert pDescription, pExpectTrue`: Make a test assertion.  The test is recorded as a failure if *pExpectTrue* is false.  *pDescription* should be a short string that describes the test (e.g. "clipboard is clear").
+* `TestAssertIs pDescription, pActual, pExpected`: Assert that *pActual* is *pExpected* to the letter: "a" is not "A", "1" is not "1.0", and an accented letter written as one character is not the same letter written as two.  When they differ, the log shows both, with any character outside ASCII as its code point.
+* `TestMakeFolder()`: A function that makes a new, empty folder in the temporary folder and returns its path.
+* `TestRemoveFolder pFolder`: Remove a folder that `TestMakeFolder` made, with all that is in it.  Call it in the `TestTeardown` handler.
 * `TestSkip pDescription, pReasonSkipped`: Record a test as having been skipped.  *pReasonSkipped* should be a short explanation of why the test was skipped (e.g. "not supported on Windows").
 * `TestSkipIf pRequirement, pOptions`: Skip a test if the requirements 
 are met. `pOptions` varies depending on the `pRequirement` enum (if no 

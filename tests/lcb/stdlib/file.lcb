@@ -1,0 +1,208 @@
+/*
+Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond, a fork of LiveCode Community.
+
+LiveCode is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+LiveCode is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
+
+/* The file commands of LiveCode Builder modules (com.livecode.file), which
+are libFoundation's own (system-file-posix.cpp and system-file-w32.cpp) and
+not the engine's. These tests write down what they do, odd answers too, so
+that a change to that code which would alter one shows up here.
+
+The tests run in the folder tests of the checkout; each makes a folder of
+its own in _tests, which holds what a run of the tests makes, and deletes
+it at its end. */
+
+module com.livecode.file.tests
+
+use com.livecode.file
+use com.livecode.math
+use com.livecode.system
+use com.livecode.__INTERNAL._testlib
+
+constant kFileError is "livecode.lang.FileIOError"
+constant kPathError is "livecode.lang.InvalidFilenameError"
+
+private variable mFolder as String
+
+-- The path of a new, empty folder, kept in mFolder
+handler MakeFolder() returns String
+	variable tNumber as Number
+	put the rounded of (any number * 1000000000) into tNumber
+	put "../_tests/_lcb-file-test-" & tNumber formatted as string into mFolder
+	create directory mFolder
+	return mFolder
+end handler
+
+--------------------------------------------------------------------------------
+
+public handler TestContents()
+	variable tPath as String
+	put MakeFolder() & "/file.txt" into tPath
+
+	put the empty data into the contents of file tPath
+	test "an empty file" when the contents of file tPath is the empty data
+
+	variable tData as Data
+	put the byte with code 0 into tData
+	put the byte with code 255 after tData
+	put the byte with code 13 after tData
+	put the byte with code 10 after tData
+	put the byte with code 26 after tData
+	put tData into the contents of file tPath
+	test "every byte is kept" when the contents of file tPath is tData
+
+	put the byte with code 65 into the contents of file tPath
+	test "a file is replaced" when the contents of file tPath is the byte with code 65
+
+	delete file tPath
+	delete directory mFolder
+end handler
+
+public handler TestLargeContents()
+	variable tPath as String
+	variable tData as Data
+	put MakeFolder() & "/file.txt" into tPath
+	put the byte with code 97 into tData
+	repeat 20 times
+		put tData & tData into tData
+	end repeat
+	put tData into the contents of file tPath
+	test "a file of a megabyte" when the contents of file tPath is tData
+	delete file tPath
+	delete directory mFolder
+end handler
+
+public handler TestNames()
+	variable tPath as String
+	variable tName as String
+	MakeFolder()
+	repeat for each element tName in ["two words", "caf\u{E9}", "\u{3A9}\u{65E5}", "smile\u{1F600}", "a%20b", ".dot"]
+		put mFolder & "/" & tName into tPath
+		put the byte with code 65 into the contents of file tPath
+		test "the contents of" && tName when the contents of file tPath is the byte with code 65
+		delete file tPath
+		create directory tPath
+		delete directory tPath
+		test "a directory named" && tName when true
+	end repeat
+	delete directory mFolder
+end handler
+
+public handler TestEntries()
+	variable tEntries as List
+	MakeFolder()
+
+	put the byte with code 65 into the contents of file (mFolder & "/a.txt")
+	put the byte with code 65 into the contents of file (mFolder & "/.hidden")
+	create directory mFolder & "/folder"
+
+	put the entries of directory mFolder into tEntries
+	test "a file" when "a.txt" is in tEntries
+	test "a hidden file" when ".hidden" is in tEntries
+	test "a directory" when "folder" is in tEntries
+	test "nothing else, no . and .. either" when the number of elements in tEntries is 3
+
+	delete file (mFolder & "/a.txt")
+	delete file (mFolder & "/.hidden")
+	delete directory (mFolder & "/folder")
+	put the entries of directory mFolder into tEntries
+	test "of an empty directory" when tEntries is the empty list
+	delete directory mFolder
+end handler
+
+--------------------------------------------------------------------------------
+
+handler GetMissingFile() returns nothing
+	variable tData as Data
+	put the contents of file (mFolder & "/missing") into tData
+end handler
+
+handler GetFolderContents() returns nothing
+	variable tData as Data
+	put the contents of file mFolder into tData
+end handler
+
+handler SetInMissingFolder() returns nothing
+	put the empty data into the contents of file (mFolder & "/missing/file")
+end handler
+
+handler DeleteMissingFile() returns nothing
+	delete file (mFolder & "/missing")
+end handler
+
+handler DeleteFolderAsFile() returns nothing
+	delete file (mFolder & "/folder")
+end handler
+
+handler DeleteMissingFolder() returns nothing
+	delete directory (mFolder & "/missing")
+end handler
+
+handler DeleteFullFolder() returns nothing
+	delete directory mFolder
+end handler
+
+handler DeleteFileAsFolder() returns nothing
+	delete directory (mFolder & "/file")
+end handler
+
+handler CreateFolderAgain() returns nothing
+	create directory (mFolder & "/folder")
+end handler
+
+handler CreateInMissingFolder() returns nothing
+	create directory (mFolder & "/missing/folder")
+end handler
+
+handler EntriesOfMissingFolder() returns nothing
+	variable tEntries as List
+	put the entries of directory (mFolder & "/missing") into tEntries
+end handler
+
+handler EntriesOfFile() returns nothing
+	variable tEntries as List
+	put the entries of directory (mFolder & "/file") into tEntries
+end handler
+
+handler GetEmptyPath() returns nothing
+	variable tData as Data
+	put the contents of file "" into tData
+end handler
+
+public handler TestErrors()
+	MakeFolder()
+	put the byte with code 65 into the contents of file (mFolder & "/file")
+	create directory (mFolder & "/folder")
+
+	MCUnitTestHandlerThrowsNamed(GetMissingFile, kFileError, "the contents of a file that is not there")
+	MCUnitTestHandlerThrowsNamed(GetFolderContents, kFileError, "the contents of a directory")
+	MCUnitTestHandlerThrowsNamed(SetInMissingFolder, kFileError, "a file in a directory that is not there")
+	MCUnitTestHandlerThrowsNamed(DeleteMissingFile, kFileError, "delete a file that is not there")
+	MCUnitTestHandlerThrowsNamed(DeleteFolderAsFile, kFileError, "delete file and a directory")
+	MCUnitTestHandlerThrowsNamed(DeleteMissingFolder, kFileError, "delete a directory that is not there")
+	MCUnitTestHandlerThrowsNamed(DeleteFullFolder, kFileError, "delete a directory that is not empty")
+	MCUnitTestHandlerThrowsNamed(DeleteFileAsFolder, kFileError, "delete directory and a file")
+	MCUnitTestHandlerThrowsNamed(CreateFolderAgain, kFileError, "create a directory that is there")
+	MCUnitTestHandlerThrowsNamed(CreateInMissingFolder, kFileError, "create a directory in one that is not there")
+	MCUnitTestHandlerThrowsNamed(EntriesOfMissingFolder, kFileError, "the entries of a directory that is not there")
+	MCUnitTestHandlerThrowsNamed(EntriesOfFile, kFileError, "the entries of a file")
+	MCUnitTestHandlerThrowsNamed(GetEmptyPath, kPathError, "the empty path")
+
+	delete file (mFolder & "/file")
+	delete directory (mFolder & "/folder")
+	delete directory mFolder
+end handler
+
+end module

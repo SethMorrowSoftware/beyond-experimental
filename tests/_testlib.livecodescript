@@ -310,6 +310,99 @@ on TestAssert pDescription, pExpectTrue
    _TestOutput pExpectTrue, pDescription, empty, empty
 end TestAssert
 
+-- OXT-Beyond: pActual is pExpected to the letter: "a" is not "A", "1" is
+-- not "1.0", and an accented letter written as one character is not the
+-- same letter written as two. When they differ, both are written out, any
+-- character outside ASCII as its code point.
+on TestAssertIs pDescription, pActual, pExpected
+   local tSame
+   set the caseSensitive to true
+   set the formSensitive to true
+   put ("x" & pActual) is ("x" & pExpected) into tSame
+   _TestOutput tSame, pDescription, empty, empty
+   if not tSame then
+      TestDiagnostic "expected:" && quote & _TestShowText(pExpected) & quote
+      TestDiagnostic "     got:" && quote & _TestShowText(pActual) & quote
+   end if
+end TestAssertIs
+
+function _TestShowText pText
+   local tShown, tCode
+   repeat for each codepoint tChar in pText
+      put codepointToNum(tChar) into tCode
+      if tCode < 32 or tCode > 126 then
+         put "<" & toLower(baseConvert(tCode, 10, 16)) & ">" after tShown
+      else
+         put tChar after tShown
+      end if
+   end repeat
+   return tShown
+end _TestShowText
+
+-- OXT-Beyond: a new, empty folder for a test's files, in the temporary
+-- folder. Returns its path as the engine writes the defaultFolder in it: no
+-- links in it on macOS (whose temporary folder is reached through one), and
+-- no short names (RUNNER~1) on Windows.
+function TestMakeFolder
+   local tFolder, tDefaultFolder
+   put specialFolderPath("temporary") & "/oxt-test-" & uuid() into tFolder
+   create folder tFolder
+   if the result is not empty then
+      throw "could not create" && tFolder & ":" && the result
+   end if
+   put the defaultFolder into tDefaultFolder
+   set the defaultFolder to tFolder
+   if the platform is "Win32" then
+      put the longFilePath of the defaultFolder into tFolder
+   else
+      put the defaultFolder into tFolder
+   end if
+   set the defaultFolder to tDefaultFolder
+   return tFolder
+end TestMakeFolder
+
+-- OXT-Beyond: removes a folder TestMakeFolder made, and all that is in it.
+-- The system's own command does it where there is one: a folder may hold
+-- links, and files the engine cannot delete, and "delete file <link>"
+-- deletes what the link points to.
+on TestRemoveFolder pFolder
+   local tNative
+   if pFolder is empty or offset("/oxt-test-", pFolder) is 0 then
+      exit TestRemoveFolder
+   end if
+   -- (a folder that is the current one cannot be removed on Windows)
+   set the defaultFolder to specialFolderPath("temporary")
+   switch the platform
+      case "MacOS"
+         get shell("chflags -R nouchg '" & pFolder & "' 2>/dev/null")
+         -- and on
+      case "Linux"
+         get shell("chmod -R u+rwX '" & pFolder & "' 2>/dev/null; rm -rf '" & pFolder & "'")
+         break
+      case "Win32"
+         put pFolder into tNative
+         replace "/" with "\" in tNative
+         set the hideConsoleWindows to true
+         -- (the "\\?\" reaches paths longer than 260 characters)
+         get shell("attrib -r " & quote & tNative & "\*" & quote & " /s & rd /s /q " & quote & "\\?\" & tNative & quote)
+         break
+      default
+         _TestDeleteFolder pFolder
+   end switch
+end TestRemoveFolder
+
+on _TestDeleteFolder pFolder
+   repeat for each line tFile in files(pFolder)
+      delete file (pFolder & slash & tFile)
+   end repeat
+   repeat for each line tFolder in folders(pFolder)
+      if tFolder is not ".." then
+         _TestDeleteFolder pFolder & slash & tFolder
+      end if
+   end repeat
+   delete folder pFolder
+end _TestDeleteFolder
+
 on TestAssertBroken pDescription, pExpectTrue, pReasonBroken
    _TestOutput pExpectTrue, pDescription, "TODO", pReasonBroken
 end TestAssertBroken

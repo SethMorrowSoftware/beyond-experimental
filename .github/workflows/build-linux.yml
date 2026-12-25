@@ -2682,6 +2682,19 @@ jobs:
           python3 tools/ci/window_opacity_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --out "$RUNNER_TEMP/logs/window-opacity"
 
+      # A stack larger than the picture of its windowShape, and another
+      # window moved over it: the engine wrote past the end of the bitmap
+      # it draws a piece of the window in, and the program ended (two of
+      # the forum's stacks did it; LiveCode 9.6 has the same code;
+      # tools/ci/window_shape_check.py)
+      - name: Window shape check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/window_shape_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --out "$RUNNER_TEMP/logs/window-shape"
+
       # A stack that is not resizable, its size outside its own minimum or
       # maximum (the Property Inspector's effect popup is taller than its
       # maxHeight), under xfwm4, openbox and mutter: the engine is idle

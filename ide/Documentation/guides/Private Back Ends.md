@@ -1627,6 +1627,45 @@ current. Files go back and
 data does not: take a backup before publishing a release that changes
 a database's tables.
 
+### A site you have already
+
+A back end does not need a site, or a virtual host, of its own. Its
+page can be in any folder of a site that runs `.lc` pages with
+OXT-Beyond Server, under any name that ends in `.lc`, and a site can
+have as many as you like:
+
+    DocumentRoot/getdata/remote.lc
+    DocumentRoot/stock/remote.lc
+    private/getdata/     (beside the document root, not in it)
+    private/stock/
+
+- **The paths in a page start from the page's own folder.** One folder
+  down, a page says `../../private/getdata/` where the page of a site of
+  its own says `../private/`, in all three places: the two
+  `start using` lines and `remoteApp`. A whole path from `/` works too.
+- **`private` stays outside the document root**, wherever the page is.
+  The library refuses to run an application script that is inside it (a
+  call then fails as `internal`, and the server's log says why).
+- **Give each back end a private folder of its own**, with its own copy
+  of the two libraries. Its users, sessions and stores are in `state`
+  beside its script, and two back ends that share the folder share them
+  all. The web server's user must be able to write in `state`.
+- A web page that calls one of several back ends on a site needs a
+  session cookie of its own: `set the sessionCookieName to
+  "GETDATASESSION"` in the page, before `remoteServe`, with another name
+  in each. A stack keeps the cookies of each connection apart.
+- The engine must not answer by its own address: asked for that way, it
+  prints any file of the site. Where it is a file in a `cgi-bin` you
+  share with other programs, an `.htaccess` there that names it is
+  enough, if the host allows the setting:
+
+        <Files "oxt-beyond-server">
+            Require env REDIRECT_STATUS
+        </Files>
+
+`beyond-remote.js` is for web pages alone. A back end that only stacks
+call does not need it.
+
 ### A shared host, with `.htaccess` alone
 
 On a shared host (cPanel and the like, on Apache or LiteSpeed) the web
@@ -1780,6 +1819,33 @@ as the page it calls. The browser keeps the session there.
 
 Each handler has an entry in the Dictionary, under **Remote Client
 Library**.
+
+### When a call fails
+
+`remoteError()` is a short code, empty when the call worked, and
+`remoteErrorMessage()` what to tell the user. While you set a server
+up, `put remoteError() && remoteErrorMessage()` straight after a call
+says where to look:
+
+- `network`: no web server answered, so your page did not run. The
+  words in brackets say more: `no answer from` and an address (nothing
+  listens at that address and port, or the connection was closed),
+  or a certificate the computer does not trust (one you made yourself
+  for `https://localhost`, say).
+- `timeout`: it was reached, and said nothing in the time
+  `remoteSetTimeout` allows.
+- `bad_answer`: something answered that is not Beyond Remote. The
+  address is wrong (a 404), the server does not run `.lc` pages in that
+  folder, or the page stopped with an error (a 500, often a wrong path
+  in a `start using` line; the web server's error log names the line).
+- `redirect`: connect to the address it leads to.
+- `no_such_call`: the page does not name the handler in `remoteExpose`.
+- `internal`: the page ran and the call could not be completed. The
+  web server's error log has the reason, beside the reference that
+  `remoteErrorInfo()` gives as `ref`.
+
+Opening the page's address in a browser is a quick test: a page that
+works answers `Calls are sent with POST.`
 
 ## An app for a phone
 
