@@ -332,43 +332,54 @@ bool MCArrayFetchValue(MCArrayRef self, bool p_case_sensitive, MCNameRef p_key, 
 	return MCArrayFetchValueOnPath(self, p_case_sensitive, &p_key, 1, r_value);
 }
 
+// OXT-Beyond: MCArrayFetchValueOnPath(), MCArrayStoreValueOnPath() and
+// MCArrayRemoveValueOnPath() go down a path in a loop. They called themselves
+// for each step, so an array as deep as the handlers that share it filled the
+// stack of a web page.
+
 MC_DLLEXPORT_DEF
 bool MCArrayFetchValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length, MCValueRef& r_value)
 {
-	__MCAssertIsArray(self);
 	MCAssert(nil != p_path);
 	MCAssert(0 < p_path_length);
-	__MCAssertIsName(p_path[0]);
 
-	// If the array is indirect, get the contents.
-	MCArrayRef t_contents;
-	if (!__MCArrayIsIndirect(self))
-		t_contents = self;
-	else
-		t_contents = self -> contents;
-
-	// Lookup the slot for the first part of the path.
-	uindex_t t_slot;
-	if (!__MCArrayFindKeyValueSlot(t_contents, p_case_sensitive, p_path[0], t_slot))
-		return false;
-
-	// We found a slot successfully matching the key so get the value.
-	MCValueRef t_value;
-	t_value = (MCValueRef)t_contents -> key_values[t_slot] . value;
-
-	// If the path length is one, then we are done.
-	if (p_path_length == 1)
+	for(;;)
 	{
-		r_value = t_value;
-		return true;
+		__MCAssertIsArray(self);
+		__MCAssertIsName(p_path[0]);
+
+		// If the array is indirect, get the contents.
+		MCArrayRef t_contents;
+		if (!__MCArrayIsIndirect(self))
+			t_contents = self;
+		else
+			t_contents = self -> contents;
+
+		// Lookup the slot for the first part of the path.
+		uindex_t t_slot;
+		if (!__MCArrayFindKeyValueSlot(t_contents, p_case_sensitive, p_path[0], t_slot))
+			return false;
+
+		// We found a slot successfully matching the key so get the value.
+		MCValueRef t_value;
+		t_value = (MCValueRef)t_contents -> key_values[t_slot] . value;
+
+		// If the path length is one, then we are done.
+		if (p_path_length == 1)
+		{
+			r_value = t_value;
+			return true;
+		}
+
+		// If the value isn't an array then we can't continue with the lookup.
+		if (MCValueGetTypeCode(t_value) != kMCValueTypeCodeArray)
+			return false;
+
+		// Otherwise, look up the next step in the path.
+		self = (MCArrayRef)t_value;
+		p_path += 1;
+		p_path_length -= 1;
 	}
-
-	// If the value isn't an array then we can't continue with the lookup.
-	if (MCValueGetTypeCode(t_value) != kMCValueTypeCodeArray)
-		return false;
-
-	// Otherwise, look up the next step in the path.
-	return MCArrayFetchValueOnPath((MCArrayRef)t_value, p_case_sensitive, p_path + 1, p_path_length - 1, r_value);
 }
 
 bool MCArrayFetchValueOnPath(MCArrayRef array,
@@ -389,100 +400,133 @@ bool MCArrayStoreValue(MCArrayRef self, bool p_case_sensitive, MCNameRef p_key, 
 	return MCArrayStoreValueOnPath(self, p_case_sensitive, &p_key, 1, p_value);
 }
 
+// Make an array that has the value at the end of the path, and only that. The
+// arrays are made from the end of the path to its start.
+static bool __MCArrayCreateWithValueOnPath(bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length, MCValueRef p_value, MCArrayRef& r_array)
+{
+	MCArrayRef t_array;
+	t_array = nil;
+	for(uindex_t i = p_path_length; i > 0; i--)
+	{
+		MCArrayRef t_outer_array;
+		if (!MCArrayCreateMutable(t_outer_array))
+		{
+			MCValueRelease(t_array);
+			return false;
+		}
+
+		bool t_success;
+		t_success = MCArrayStoreValue(t_outer_array, p_case_sensitive, p_path[i - 1], t_array == nil ? p_value : t_array);
+
+		// (the array that it is in keeps it)
+		MCValueRelease(t_array);
+		t_array = t_outer_array;
+
+		if (!t_success)
+		{
+			MCValueRelease(t_array);
+			return false;
+		}
+	}
+
+	r_array = t_array;
+	return true;
+}
+
 MC_DLLEXPORT_DEF
 bool MCArrayStoreValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length, MCValueRef p_new_value)
 {
-	// The array must be mutable.
-	MCAssert(MCArrayIsMutable(self));
 	MCAssert(nil != p_path);
 	MCAssert(0 < p_path_length);
-	__MCAssertIsName(p_path[0]);
 
-	// Ensure it is not indirect.
-	if (__MCArrayIsIndirect(self))
-		if (!__MCArrayResolveIndirect(self))
-			return false;
-
-	// Lookup the slot for the first element in the path.
-	bool t_found;
-	uindex_t t_slot;
-	t_found = __MCArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot);
-	if (t_found)
+	for(;;)
 	{
-		// Get the value.
-		MCValueRef t_value;
-		t_value = (MCValueRef)self -> key_values[t_slot] . value;
+		// The array must be mutable.
+		MCAssert(MCArrayIsMutable(self));
+		__MCAssertIsName(p_path[0]);
 
-		// If the path length is 1, then just set the value and return.
-		if (p_path_length == 1)
-		{
-			MCValueRelease(t_value);
-			self -> key_values[t_slot] . value = (uintptr_t)MCValueRetain(p_new_value);
-			return true;
-		}
-
-		// If the value is an array then recurse.
-		if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeArray)
-		{
-			// If the array isn't mutable, then make a mutable copy replacing the existing
-			// value.
-			MCArrayRef t_mutable_array;
-			if (!MCArrayIsMutable((MCArrayRef)t_value))
-			{
-				if (!MCArrayMutableCopyAndRelease((MCArrayRef)t_value, t_mutable_array))
-					return false;
-				self -> key_values[t_slot] . value = (uintptr_t)t_mutable_array;
-			}
-			else
-				t_mutable_array = (MCArrayRef)t_value;
-
-			return MCArrayStoreValueOnPath(t_mutable_array, p_case_sensitive, p_path + 1, p_path_length - 1, p_new_value);
-		}
-	}
-	else
-	{
-        // AL-2014-07-15: [[ Bug 12532 ]] Rehash according to hash table capacities rather than sizes
-		if (t_slot == UINDEX_MAX || self -> key_value_count >= __MCArrayGetTableCapacity(self))
-		{
-			if (!__MCArrayRehash(self, 1))
+		// Ensure it is not indirect.
+		if (__MCArrayIsIndirect(self))
+			if (!__MCArrayResolveIndirect(self))
 				return false;
 
-			__MCArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot);
+		// Lookup the slot for the first element in the path.
+		bool t_found;
+		uindex_t t_slot;
+		t_found = __MCArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot);
+		if (t_found)
+		{
+			// Get the value.
+			MCValueRef t_value;
+			t_value = (MCValueRef)self -> key_values[t_slot] . value;
+
+			// If the path length is 1, then just set the value and return.
+			if (p_path_length == 1)
+			{
+				MCValueRelease(t_value);
+				self -> key_values[t_slot] . value = (uintptr_t)MCValueRetain(p_new_value);
+				return true;
+			}
+
+			// If the value is an array then go on in it.
+			if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeArray)
+			{
+				// If the array isn't mutable, then make a mutable copy replacing the existing
+				// value.
+				MCArrayRef t_mutable_array;
+				if (!MCArrayIsMutable((MCArrayRef)t_value))
+				{
+					if (!MCArrayMutableCopyAndRelease((MCArrayRef)t_value, t_mutable_array))
+						return false;
+					self -> key_values[t_slot] . value = (uintptr_t)t_mutable_array;
+				}
+				else
+					t_mutable_array = (MCArrayRef)t_value;
+
+				self = t_mutable_array;
+				p_path += 1;
+				p_path_length -= 1;
+				continue;
+			}
+		}
+		else
+		{
+			// AL-2014-07-15: [[ Bug 12532 ]] Rehash according to hash table capacities rather than sizes
+			if (t_slot == UINDEX_MAX || self -> key_value_count >= __MCArrayGetTableCapacity(self))
+			{
+				if (!__MCArrayRehash(self, 1))
+					return false;
+
+				__MCArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot);
+			}
+
+			if (p_path_length == 1)
+			{
+				self -> key_values[t_slot] . key = MCValueRetain(p_path[0]);
+				self -> key_values[t_slot] . value = (uintptr_t)MCValueRetain(p_new_value);
+				self -> key_value_count += 1;
+				return true;
+			}
 		}
 
-		if (p_path_length == 1)
+		// If the value isn't an array, then create one, with the rest of the path.
+		MCArrayRef t_array;
+		if (!__MCArrayCreateWithValueOnPath(p_case_sensitive, p_path + 1, p_path_length - 1, p_new_value, t_array))
+			return false;
+
+		// We've successfully built the rest of the path, so replace or add the new key-value.
+		if (t_found)
+			MCValueRelease((MCValueRef)self -> key_values[t_slot] . value);
+		else
 		{
 			self -> key_values[t_slot] . key = MCValueRetain(p_path[0]);
-			self -> key_values[t_slot] . value = (uintptr_t)MCValueRetain(p_new_value);
 			self -> key_value_count += 1;
-			return true;
 		}
+
+		self -> key_values[t_slot] . value = (uintptr_t)t_array;
+
+		return true;
 	}
-
-	// If the value isn't an array, then create one.
-	MCArrayRef t_array;
-	if (!MCArrayCreateMutable(t_array))
-		return false;
-
-	// Build up the new array's value.
-	if (!MCArrayStoreValueOnPath(t_array, p_case_sensitive, p_path + 1, p_path_length - 1, p_new_value))
-	{
-		MCValueRelease(t_array);
-		return false;
-	}
-
-	// We've successfully built the rest of the path, so replace or add the new key-value.
-	if (t_found)
-		MCValueRelease((MCValueRef)self -> key_values[t_slot] . value);
-	else
-	{
-		self -> key_values[t_slot] . key = MCValueRetain(p_path[0]);
-		self -> key_value_count += 1;
-	}
-	
-	self -> key_values[t_slot] . value = (uintptr_t)t_array;
-
-	return true;
 }
 
 bool MCArrayStoreValueOnPath(MCArrayRef array,
@@ -506,20 +550,25 @@ bool MCArrayRemoveValue(MCArrayRef self, bool p_case_sensitive, MCNameRef p_key)
 MC_DLLEXPORT_DEF
 bool MCArrayRemoveValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length)
 {
-	// The array must be mutable.
-	MCAssert(MCArrayIsMutable(self));
 	MCAssert(nil != p_path);
 	MCAssert(0 < p_path_length);
 
-	// Ensure it is not indirect.
-	if (__MCArrayIsIndirect(self))
-		if (!__MCArrayResolveIndirect(self))
-			return false;
-
-	// Look up the first slot in the path.
-	uindex_t t_slot;
-	if (__MCArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot))
+	for(;;)
 	{
+		// The array must be mutable.
+		MCAssert(MCArrayIsMutable(self));
+
+		// Ensure it is not indirect.
+		if (__MCArrayIsIndirect(self))
+			if (!__MCArrayResolveIndirect(self))
+				return false;
+
+		// Look up the first slot in the path. If it isn't there, there is
+		// nothing to do.
+		uindex_t t_slot;
+		if (!__MCArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot))
+			return true;
+
 		MCValueRef t_value;
 		t_value = (MCValueRef)self -> key_values[t_slot] . value;
 
@@ -540,27 +589,26 @@ bool MCArrayRemoveValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNa
 			return true;
 		}
 
-		// If the value is an array then recurse.
-		if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeArray)
+		// If the value isn't an array then there is nothing to do either.
+		if (MCValueGetTypeCode(t_value) != kMCValueTypeCodeArray)
+			return true;
+
+		// Otherwise go on in it. If the array isn't mutable, then make a
+		// mutable copy replacing the existing value.
+		MCArrayRef t_mutable_array;
+		if (!MCArrayIsMutable((MCArrayRef)t_value))
 		{
-			// If the array isn't mutable, then make a mutable copy replacing the existing
-			// value.
-			MCArrayRef t_mutable_array;
-            if (!MCArrayIsMutable((MCArrayRef)t_value))
-			{
-				if (!MCArrayMutableCopyAndRelease((MCArrayRef)t_value, t_mutable_array))
-					return false;
-				self -> key_values[t_slot] . value = (uintptr_t)t_mutable_array;
-			}
-			else
-				t_mutable_array = (MCArrayRef)t_value;
-
-			return MCArrayRemoveValueOnPath(t_mutable_array, p_case_sensitive, p_path + 1, p_path_length - 1);
+			if (!MCArrayMutableCopyAndRelease((MCArrayRef)t_value, t_mutable_array))
+				return false;
+			self -> key_values[t_slot] . value = (uintptr_t)t_mutable_array;
 		}
-	}
+		else
+			t_mutable_array = (MCArrayRef)t_value;
 
-	// Otherwise there is nothing more to do.
-	return true;
+		self = t_mutable_array;
+		p_path += 1;
+		p_path_length -= 1;
+	}
 }
 
 bool MCArrayRemoveValueOnPath(MCArrayRef array,
