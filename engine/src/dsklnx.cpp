@@ -623,37 +623,6 @@ public:
             MCS_alarm(CHECK_INTERVAL);
     }
 
-    virtual void SetEnv(MCStringRef p_name, MCStringRef p_value)
-    {
-#ifdef NOSETENV
-        char *dptr = new (nothrow) char[strlen(p_name) + strlen(p_value) + 2];
-        sprintf(dptr, "%s=%s", p_name, p_value);
-        putenv(dptr);
-#else
-        MCAutoStringRefAsSysString t_name, t_value;
-        /* UNCHECKED */ t_name.Lock(p_name);
-        if (p_value == nil)
-            unsetenv(*t_name);
-        else
-        {
-            /* UNCHECKED */ t_value.Lock(p_value);
-            setenv(*t_name, *t_value, True);
-        }
-#endif
-    }
-
-    virtual bool GetEnv(MCStringRef p_name, MCStringRef& r_value)
-    {
-        MCAutoStringRefAsSysString t_name;
-        /* UNCHECKED */ t_name.Lock(p_name);
-
-        char *t_env_value = getenv(*t_name);
-        // We need to know whethere we actually got an environment variable
-        // or if it defaulted to an empty stringref because the env variable
-        // was unset
-        return t_env_value != nil && MCStringCreateWithSysString(t_env_value, r_value);
-    }
-
     virtual uint32_t TextConvert(const void *p_string, uint32_t p_string_length, void *r_buffer, uint32_t p_buffer_length, uint32_t p_from_charset, uint32_t p_to_charset)
     {
         uint32_t t_used = 0;

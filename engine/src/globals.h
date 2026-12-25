@@ -293,7 +293,6 @@ extern uint2 MCftpproxyport;
 extern MCStringRef MChttpproxy;
 
 extern MCStringRef MChttpheaders;
-extern int4 MCrandomseed;
 extern Boolean MCshowinvisibles;
 extern MCObjectList *MCbackscripts;
 extern MCObjectList *MCfrontscripts;

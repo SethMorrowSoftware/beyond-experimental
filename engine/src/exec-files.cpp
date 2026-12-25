@@ -416,6 +416,8 @@ void MCFilesEvalSetRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCVa
     else if (t_type == kMCSRegistryValueTypeNone)
     {
         // Nothing needs to be converted
+        // OXT-Beyond: (but whether there is one matters: an empty value deletes)
+        t_converted = p_value;
     }
 	else    // Includes REG_BINARY, REG_DWORD (and variants), REG_QWORD
 	{

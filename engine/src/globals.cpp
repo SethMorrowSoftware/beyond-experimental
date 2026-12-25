@@ -369,7 +369,6 @@ uint2 MCftpproxyport;
 MCStringRef MChttpproxy;
 
 MCStringRef MChttpheaders;
-int4 MCrandomseed;
 Boolean MCshowinvisibles;
 MCObjectList *MCbackscripts;
 MCObjectList *MCfrontscripts;
@@ -745,7 +744,6 @@ void X_clear_globals(void)
 	MCftpproxyport = 0;
 	MChttpproxy = MCValueRetain(kMCEmptyString);
 	MChttpheaders = MCValueRetain(kMCEmptyString);
-	MCrandomseed = 0;
 	MCshowinvisibles = False;
 	MCbackscripts = nil;
 	MCfrontscripts = nil;

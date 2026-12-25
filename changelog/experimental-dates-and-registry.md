@@ -1,0 +1,6 @@
+- Linux: the system time has its AM or PM, and is no longer empty in German, French and the many other languages that have none; the system date is right in Czech, Hindi and others that write a day or a month without a zero before it (oxt-beyond/beyond-experimental-dev#NNN)
+- "convert" reads a time again that ends in the user's own word for AM or PM (oxt-beyond/beyond-experimental-dev#NNN)
+- The first encryption no longer changes the randomSeed (oxt-beyond/beyond-experimental-dev#NNN)
+- Windows: "delete variable" for a variable of the environment, such as $NAME, no longer ends the engine (oxt-beyond/beyond-experimental-dev#NNN)
+- Windows: queryRegistry() for a value that has no data, and setRegistry() with the type "none", no longer end the engine, and listRegistry() gives the names of keys in every language (oxt-beyond/beyond-experimental-dev#NNN)
+- Engine: the random numbers have an owner, and the environment, the formats of dates and times on Linux and the registry of Windows are in files of their own, with 43 script tests and 11 C++ tests (oxt-beyond/beyond-experimental-dev#NNN)
