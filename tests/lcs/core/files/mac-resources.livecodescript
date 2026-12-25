@@ -161,6 +161,15 @@ on TestFileType
    delete file (sFolder & "/three")
    get __Shell("touch four")
    TestAssertIs "a file that has none", item 11 of files(sFolder, "detailed"), empty
+   delete file (sFolder & "/four")
+   -- (what was in memory after a short one was taken with it)
+   set the fileType to empty
+   put "x" into url ("binfile:" & sFolder & "/five")
+   TestAssertIs "the fileType empty", item 11 of files(sFolder, "detailed"), empty
+   delete file (sFolder & "/five")
+   set the fileType to "OXTb"
+   put "x" into url ("binfile:" & sFolder & "/six")
+   TestAssertIs "the fileType with no type", item 11 of files(sFolder, "detailed"), "OXTb"
 end TestFileType
 
 on TestStackFileType

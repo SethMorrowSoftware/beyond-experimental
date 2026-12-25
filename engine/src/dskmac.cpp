@@ -48,6 +48,8 @@
 #include "socket.h"
 #include "notify.h"
 
+#include "dskmacfiles.h"
+
 #include <sys/stat.h>
 #include <sys/utsname.h>
 #include <sys/time.h>
@@ -221,6 +223,7 @@ static OSStatus osaexecute(MCStringRef& r_string,ComponentInstance compinstance,
 static bool fetch_ae_as_fsref_list(MCListRef &r_list);
 
 static OSStatus MCS_mac_pathtoref(MCStringRef p_path, FSRef& r_ref);
+static bool MCS_mac_lock_path(MCStringRef p_path, MCAutoStringRefAsUTF8String& r_path);
 static bool MCS_mac_fsref_to_path(FSRef& p_ref, MCStringRef& r_path);
 
 /***************************************************************************/
@@ -612,6 +615,19 @@ static bool MCS_mac_specialfolder_to_mac_folder(MCStringRef p_type, uint32_t& r_
     return false;
 }
 
+// OXT-Beyond: the path of a folder the Folder Manager knows. Carbon is asked
+// only for one that is not known in dskmacfiles.cpp, or that it is to make.
+static bool MCS_mac_find_folder(OSType p_domain, uint32_t p_folder, bool p_create, MCStringRef& r_path)
+{
+    char t_path[PATH_MAX];
+    if (MCMacFindFolder(p_folder, p_domain == OSType(kUserDomain), t_path))
+        return MCStringCreateWithBytes((const byte_t *)t_path, strlen(t_path), kMCStringEncodingUTF8, false, r_path);
+    
+    FSRef t_folder_ref;
+    return FSFindFolder(p_domain, p_folder, p_create ? kCreateFolder : kDontCreateFolder, &t_folder_ref) == noErr &&
+        MCS_mac_fsref_to_path(t_folder_ref, r_path);
+}
+
 /********************************************************************/
 /*                        Serial Handling                           */
 /********************************************************************/
@@ -792,22 +808,35 @@ static TextToUnicodeInfo fetch_unicode_info(TextEncoding p_encoding)
 ///////////////////////////////////////////////////////////////////////////////
 
 
+// OXT-Beyond: the creator and the type that the fileType (or the stackFileType)
+// has, four characters each. One that it is too short for is 0, which is none.
+// (It was whatever the memory after a short fileType held.)
+static void MCS_mac_get_filetype(char r_type[4], char r_creator[4])
+{
+    char t_chars[8];
+    memset(t_chars, 0, sizeof(t_chars));
+    
+    MCAutoStringRefAsCString t_filetype;
+    if (t_filetype.Lock(MCfiletype))
+        memcpy(t_chars, *t_filetype, MCMin(strlen(*t_filetype), sizeof(t_chars)));
+    
+    memcpy(r_creator, t_chars, 4);
+    memcpy(r_type, t_chars + 4, 4);
+}
+
 static void MCS_mac_setfiletype(MCStringRef p_new_path)
 {
-	FSRef t_fsref;
-    // TODO Check whether the double path resolution is an issue
-	if (MCS_mac_pathtoref(p_new_path, t_fsref) != noErr)
-		return; // ignore errors
+    // (errors are ignored)
+    MCAutoStringRefAsUTF8String t_path;
+    uint8_t t_info[32];
+    if (!MCS_mac_lock_path(p_new_path, t_path) || !MCMacGetFinderInfo(*t_path, t_info))
+        return;
     
-	FSCatalogInfo t_catalog;
-	if (FSGetCatalogInfo(&t_fsref, kFSCatInfoFinderInfo, &t_catalog, NULL, NULL, NULL) == noErr)
-	{
-		// Set the creator and filetype of the catalog.
-        FourCharCodeFromString(MCfiletype, 4, ((FileInfo *) t_catalog . finderInfo) -> fileType);
-        FourCharCodeFromString(MCfiletype, 0, ((FileInfo *) t_catalog . finderInfo) -> fileCreator);
-        
-		FSSetCatalogInfo(&t_fsref, kFSCatInfoFinderInfo, &t_catalog);
-	}
+    char t_type[4], t_creator[4];
+    MCS_mac_get_filetype(t_type, t_creator);
+    memcpy(t_info, t_type, 4);
+    memcpy(t_info + 4, t_creator, 4);
+    MCMacSetFinderInfo(*t_path, t_info);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1284,58 +1313,16 @@ static OSStatus MCS_mac_pathtoref(MCStringRef p_path, FSRef& r_ref)
 	return FSPathMakeRef((const UInt8 *)(*t_path), &r_ref, NULL);
 }
 
-static OSErr MCS_mac_pathtoref_and_leaf(MCStringRef p_path, FSRef& r_ref, UniChar*& r_leaf, UniCharCount& r_leaf_length)
+// OXT-Beyond: the path that MCS_mac_pathtoref has the reference of, for the
+// calls of dskmacfiles.cpp
+static bool MCS_mac_lock_path(MCStringRef p_path, MCAutoStringRefAsUTF8String& r_path)
 {
-	OSErr t_error;
-	t_error = noErr;
-    
-	MCAutoStringRef t_resolved_path;
-    MCAutoStringRef t_redirected_path;
-    
+    MCAutoStringRef t_resolved_path, t_redirected_path;
     if (!MCS_resolvepath(p_path, &t_resolved_path))
-        // TODO assign relevant error code
-        t_error = fnfErr;
-
-    // SN-2015-01-26: [[ Merge-6.7.2-rc-2 ]]
+        return false;
     if (!MCS_apply_redirect(*t_resolved_path, true, &t_redirected_path))
         t_redirected_path = *t_resolved_path;
-
-    
-    MCAutoStringRef t_folder, t_leaf;
-    uindex_t t_leaf_index;
-    if (MCStringLastIndexOfChar(*t_redirected_path, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_leaf_index))
-    {
-        if (!MCStringDivideAtIndex(*t_redirected_path, t_leaf_index, &t_folder, &t_leaf))
-            t_error = memFullErr;
-    }
-    else
-        t_error = fnfErr;
-    
-	MCAutoStringRefAsUTF8String t_utf8_auto;
-    
-    if (t_error == noErr)
-        if (!t_utf8_auto.Lock(*t_folder))
-            t_error = fnfErr;
-    
-	if (t_error == noErr)
-		t_error = FSPathMakeRef((const UInt8 *)*t_utf8_auto, &r_ref, NULL);
-	
-	// Convert the leaf from MacRoman to UTF16.
-	if (t_error == noErr)
-	{
-		unichar_t *t_utf16_leaf;
-		uint4 t_utf16_leaf_length;
-        /* UNCHECKED */ MCStringConvertToUnicode(*t_leaf, t_utf16_leaf, t_utf16_leaf_length);
-		r_leaf = (UniChar *)t_utf16_leaf;
-		r_leaf_length = (UniCharCount)t_utf16_leaf_length;
-	}
-    
-	return t_error;
-}
-
-static OSErr MCS_mac_fsref_to_fsspec(const FSRef *p_fsref, FSSpec *r_fsspec)
-{
-	return FSGetCatalogInfo(p_fsref, 0, NULL, NULL, r_fsspec, NULL);
+    return r_path.Lock(*t_redirected_path);
 }
 
 void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?
@@ -1421,68 +1408,26 @@ bool MCS_mac_FSSpec2path(FSSpec *fSpec, MCStringRef& r_path)
 }
 #endif
 
-static void MCS_openresourcefork_with_fsref(FSRef *p_ref, SInt8 p_permission, bool p_create, FSIORefNum *r_fork_ref, MCStringRef& r_error)
+// OXT-Beyond: opens the resource fork of the file, or returns -1 and the error
+static int MCS_mac_openresourcefork_with_path(MCStringRef p_path, bool p_to_write, MCStringRef& r_error)
 {
-    bool t_success;
-    t_success = true;
-	
-	HFSUniStr255 t_resource_fork_name;
-	if (t_success)
-	{
-		OSErr t_os_error;
-		t_os_error = FSGetResourceForkName(&t_resource_fork_name);
-		if (t_os_error != noErr)
-        {
-            t_success = false;
-            /* UNCHECKED */ MCStringCreateWithCString("couldn't get resource fork name", r_error);
-        }
-	}
-	
-	// Attempt to create a resource fork if required.
-	if (t_success && p_create)
-	{
-		OSErr t_os_error;
-		t_os_error = FSCreateResourceFork(p_ref, (UniCharCount)t_resource_fork_name . length, t_resource_fork_name . unicode, 0);
-		if (t_os_error != noErr && t_os_error != errFSForkExists)
-        {
-            t_success = false;
-            /* UNCHECKED */ MCStringCreateWithCString("can't create resource fork", r_error);
-        }
-	}
-	
-	// Open it..
-	FSIORefNum t_fork_ref;
-	bool t_fork_opened;
-	t_fork_opened = false;
-	if (t_success)
-	{
-		OSErr t_os_error;
-		t_os_error = FSOpenFork(p_ref, (UniCharCount)t_resource_fork_name . length, t_resource_fork_name . unicode, p_permission, &t_fork_ref);
-		if (t_os_error == noErr)
-			t_fork_opened = true;
-		else
-        {
-            t_success = false;
-            /* UNCHECKED */ MCStringCreateWithCString("can't open resource fork", r_error);
-        }
-	}
-	
-    if (t_success)
-        *r_fork_ref = t_fork_ref;
-}
-
-static void MCS_mac_openresourcefork_with_path(MCStringRef p_path, SInt8 p_permission, bool p_create, FSIORefNum*r_fork_ref, MCStringRef& r_error)
-{
-	FSRef t_ref;
-	OSErr t_os_error;
-	t_os_error = MCS_mac_pathtoref(p_path, t_ref);
-	if (t_os_error != noErr)
+    MCAutoStringRefAsUTF8String t_path;
+    struct stat t_info;
+    if (!MCS_mac_lock_path(p_path, t_path) || stat(*t_path, &t_info) != 0)
     {
-		/* UNCHECKED */ MCStringCreateWithCString("can't open file", r_error);
-        return;
+        /* UNCHECKED */ MCStringCreateWithCString("can't open file", r_error);
+        return -1;
     }
     
-	MCS_openresourcefork_with_fsref(&t_ref, p_permission, p_create, r_fork_ref, r_error);
+    bool t_create;
+    t_create = p_to_write && !MCMacHasResourceFork(*t_path);
+    
+    int t_fork;
+    t_fork = MCMacOpenResourceFork(*t_path, p_to_write);
+    if (t_fork == -1)
+        /* UNCHECKED */ MCStringCreateWithCString(t_create ? "can't create resource fork" : "can't open resource fork", r_error);
+    
+    return t_fork;
 }
 
 bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permissions, bool p_create, ResFileRefNum& r_fileref_num, MCStringRef& r_error)
@@ -2329,47 +2274,28 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
     {
         MCAutoStringRef t_error;
         
-        FSIORefNum t_source_ref;
-        bool t_source_fork_opened;
-        t_source_fork_opened = false;
+        int t_source;
+        t_source = MCS_mac_openresourcefork_with_path(p_source, false, &t_error);
+        if (t_source == -1)
+            return;
         
-        MCS_mac_openresourcefork_with_path(p_source, fsRdPerm, false, &t_source_ref, &t_error);
-        if (*t_error == nil)
-            t_source_fork_opened = true;
+        int t_dest;
+        t_dest = MCS_mac_openresourcefork_with_path(p_destination, true, &t_error);
         
-        FSIORefNum t_dest_ref;
-        bool t_dest_fork_opened;
-        t_dest_fork_opened = false;
-        
-        if (t_source_fork_opened)
+        // In blocks of 64k, copy over the data from source to destination..
+        MCAutoArray<char> t_buffer;
+        if (t_dest != -1 && t_buffer.New(65536))
         {
-            MCS_mac_openresourcefork_with_path(p_destination, fsWrPerm, true, &t_dest_ref, &t_error);
-            if (*t_error == nil)
-                t_dest_fork_opened = true;
+            size_t t_read;
+            while (MCMacReadFully(t_source, t_buffer.Ptr(), t_buffer.Size(), t_read) &&
+                   t_read != 0 &&
+                   MCMacWriteFully(t_dest, t_buffer.Ptr(), t_read))
+                ;
         }
         
-        // In block sizes of 1k, copy over the data from source to destination..
-        char *t_buffer = new (nothrow) char[65536];
-        if (t_source_fork_opened && t_dest_fork_opened)
-        {
-            OSErr t_os_read_error, t_os_write_error;
-            do {
-                ByteCount t_actual_read, t_actual_write;
-                t_os_read_error = FSReadFork(t_source_ref, fsFromMark, 0, 65536, t_buffer, &t_actual_read);
-                if (t_os_read_error == noErr || t_os_read_error == eofErr)
-                {
-                    t_os_write_error = FSWriteFork(t_dest_ref, fsFromMark, 0, t_actual_read, t_buffer, &t_actual_write);
-                    if (t_os_write_error != noErr || t_actual_write != t_actual_read)
-					/* UNCHECKED */ MCStringCreateWithCString("can't copy resource", &t_error);
-                }
-            } while(*t_error == nil && t_os_read_error == noErr);
-        }
-        
-        delete[] t_buffer;
-        if (t_source_fork_opened)
-            FSCloseFork(t_source_ref);
-        if (t_dest_fork_opened)
-            FSCloseFork(t_dest_ref);
+        close(t_source);
+        if (t_dest != -1)
+            close(t_dest);
     }
     
     virtual void LoadResFile(MCStringRef p_filename, MCStringRef& r_data)
@@ -2388,46 +2314,37 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         
         MCAutoStringRef t_open_res_error_string;
         
-        FSIORefNum fRefNum;
-        MCS_mac_openresourcefork_with_path(*t_redirected, fsRdPerm, false, &fRefNum, &t_open_res_error_string); // RESFORK
-        
-        if (*t_open_res_error_string != nil)
+        int t_fork;
+        t_fork = MCS_mac_openresourcefork_with_path(*t_redirected, false, &t_open_res_error_string); // RESFORK
+        if (t_fork == -1)
         {
             MCresult -> setvalueref(*t_open_res_error_string);
             return;
         }
-        		
-        //file mark should be pointing to 0 which is the begining of the file
-        //let's get the end of file mark to determine the file size
-        //
+        
         // We only support sizes that fit inside a uindex_t
-        SInt64 fsize;
-        if ((errno = FSGetForkSize(fRefNum, &fsize)) != noErr)
+        struct stat t_info;
+        if (fstat(t_fork, &t_info) != 0)
             MCresult->sets("can't get file size");
-        if (fsize < 0 || fsize > UINDEX_MAX)
+        else if (t_info.st_size < 0 || t_info.st_size > UINDEX_MAX)
             MCresult->sets("invalid file size");
         else
         {
-            char *buffer;
-            buffer = new (nothrow) char[fsize];
-            if (buffer == NULL)
+            MCAutoArray<char_t> t_buffer;
+            size_t t_read;
+            if (!t_buffer.New(uindex_t(t_info.st_size)))
                 MCresult->sets("can't create data buffer");
+            else if (!MCMacReadFully(t_fork, t_buffer.Ptr(), t_buffer.Size(), t_read) ||
+                     t_read != t_buffer.Size()) //did not read bytes as specified
+                MCresult->sets("error reading file");
             else
             {
-                ByteCount t_read;
-                errno = FSReadFork(fRefNum, fsFromMark, 0, ByteCount(fsize), buffer, &t_read);
-                if (t_read != ByteCount(fsize)) //did not read bytes as specified
-                    MCresult->sets("error reading file");
-                else
-                {
-                    /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t *)buffer, uindex_t(t_read), r_data);
-                    MCresult->clear(False);
-                }
+                /* UNCHECKED */ MCStringCreateWithNativeChars(t_buffer.Ptr(), t_buffer.Size(), r_data);
+                MCresult->clear(False);
             }
-            delete[] buffer;
         }
         
-        FSCloseFork(fRefNum);
+        close(t_fork);
     }
     
     // MH-2007-04-02: [[ Bug 705 ]] resfile: URLs do not work with long filenames...
@@ -2438,30 +2355,18 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         if (!MCSecureModeCanAccessDisk())
 		/* UNCHECKED */ MCStringCreateWithCString("can't open file", &t_error);
         
-        FSIORefNum t_fork_ref;
-        bool t_fork_opened;
-        t_fork_opened = false;
-        
+        int t_fork;
+        t_fork = -1;
         if (*t_error == nil)
-        {
-            MCS_mac_openresourcefork_with_path(p_path, fsWrPerm, true, &t_fork_ref, &t_error); // RESFORK
-            if (*t_error == nil)
-                t_fork_opened = true;
-        }
+            t_fork = MCS_mac_openresourcefork_with_path(p_path, true, &t_error); // RESFORK
         
-        if (*t_error == nil)
+        if (t_fork != -1)
         {
-            OSErr t_os_error;
-            ByteCount t_actual_count;
-            t_os_error = FSWriteFork(t_fork_ref, fsFromStart, 0, MCDataGetLength(p_data), (const void *)MCDataGetBytePtr(p_data), &t_actual_count);
-            if (t_os_error == noErr && t_actual_count == (ByteCount)MCDataGetLength(p_data))
-                FSSetForkSize(t_fork_ref, fsFromStart, t_actual_count);
-            else
-			/* UNCHECKED */ MCStringCreateWithCString("error writing file", &t_error);
+            if (!MCMacWriteFully(t_fork, MCDataGetBytePtr(p_data), MCDataGetLength(p_data)) ||
+                    ftruncate(t_fork, MCDataGetLength(p_data)) != 0)
+                /* UNCHECKED */ MCStringCreateWithCString("error writing file", &t_error);
+            close(t_fork);
         }
-        
-        if (t_fork_opened)
-            FSCloseFork(t_fork_ref);
         
         if (*t_error != nil)
 		/* UNCHECKED */ MCresult -> setvalueref(*t_error);
@@ -2801,6 +2706,52 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
     }
 };
 
+// OXT-Beyond: the lists of files and folders. Carbon's is still asked for a
+// folder on a volume that is neither APFS nor HFS+: there some of what is told
+// of a file is in another beside it, which Carbon puts together.
+struct MCMacListContext
+{
+    MCSystemListFolderEntriesCallback callback;
+    void *context;
+};
+
+static void MCS_mac_list_entry(void *p_context, const MCMacFolderEntry& p_entry)
+{
+    MCMacListContext *t_context;
+    t_context = (MCMacListContext *)p_context;
+    
+    MCAutoStringRef t_name;
+    if (!MCStringCreateWithBytes((const byte_t *)p_entry . name, strlen(p_entry . name), kMCStringEncodingUTF8, false, &t_name))
+        return;
+    
+    char t_filetype[9];
+    if (!p_entry . is_folder)
+    {
+        memcpy(t_filetype, p_entry . creator, 4);
+        memcpy(&t_filetype[4], p_entry . type, 4);
+        t_filetype[8] = '\0';
+    }
+    else
+        strcpy(t_filetype, "????????"); // this is what the "old" getentries did
+    
+    MCSystemFolderEntry t_entry;
+    t_entry.name = *t_name;
+    t_entry.data_size = p_entry . data_size;
+    t_entry.resource_size = p_entry . resource_size;
+    t_entry.creation_time = (uint64_t)p_entry . creation_time;
+    t_entry.modification_time = (uint64_t)p_entry . modification_time;
+    t_entry.access_time = (uint64_t)p_entry . access_time;
+    t_entry.backup_time = (uint64_t)p_entry . backup_time;
+    t_entry.user_id = p_entry . user_id;
+    t_entry.group_id = p_entry . group_id;
+    t_entry.permissions = p_entry . mode & 0777;
+    t_entry.file_creator = 0;
+    t_entry.file_type = t_filetype;
+    t_entry.is_folder = p_entry . is_folder;
+    
+    t_context -> callback(t_context -> context, &t_entry);
+}
+
 #define CATALOG_MAX_ENTRIES 16
 static bool MCS_getentries_for_folder(MCStringRef p_folder, MCSystemListFolderEntriesCallback p_callback, void *x_context)
 {
@@ -2812,8 +2763,15 @@ static bool MCS_getentries_for_folder(MCStringRef p_folder, MCSystemListFolderEn
     MCAutoStringRefAsUTF8String t_utf8_folder;
     /* UNCHECKED */ t_utf8_folder . Lock(p_folder);
     
+    MCMacListContext t_context = { p_callback, x_context };
+    if (MCMacFolderHasNativeEntries(*t_utf8_folder))
+        return MCMacListFolder(*t_utf8_folder, MCS_mac_list_entry, &t_context);
+    
+    // (some folders Carbon knows nothing of, such as /dev)
     t_os_status = FSPathMakeRef((const UInt8 *)*t_utf8_folder, &t_current_fsref, &t_is_folder);
-    if (t_os_status != noErr || !t_is_folder)
+    if (t_os_status != noErr)
+        return MCMacListFolder(*t_utf8_folder, MCS_mac_list_entry, &t_context);
+    if (!t_is_folder)
         return false;
     
     // Create the iterator, pass kFSIterateFlat to iterate over the current subtree only
@@ -3341,296 +3299,61 @@ struct MCMacDesktop: public MCSystemInterface, public MCMacSystemService
     // MW-2007-12-12: [[ Bug 5674 ]] Unfortunately, just renaming the current stack
     //   causes all Finder meta-data to be lost, so what we will do is first try
     //   to FSExchangeObjects and if that fails, do a rename.
+    // OXT-Beyond: only HFS+ can exchange, and MCMacBackupFile does it there.
 	virtual Boolean BackupFile(MCStringRef p_old_name, MCStringRef p_new_name)
     {
-        bool t_error;
-        t_error = false;
-        
-        FSRef t_src_ref;
-        if (!t_error)
+        MCAutoStringRefAsUTF8String t_old_path, t_new_path;
+        if (MCS_mac_lock_path(p_old_name, t_old_path) && MCS_mac_lock_path(p_new_name, t_new_path))
         {
-            OSErr t_os_error;
-            t_os_error = MCS_mac_pathtoref(p_old_name, t_src_ref);
-            if (t_os_error != noErr)
-                t_error = true;
+            char t_type[4], t_creator[4];
+            MCS_mac_get_filetype(t_type, t_creator);
+            if (MCMacBackupFile(*t_old_path, *t_new_path, t_type, t_creator))
+                return True;
+            
+            // (an empty folder of that name does not stop a save)
+            rmdir(*t_new_path);
         }
         
-        FSRef t_dst_parent_ref;
-        FSRef t_dst_ref;
-        UniChar *t_dst_leaf;
-        t_dst_leaf = NULL;
-        UniCharCount t_dst_leaf_length;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = MCS_mac_pathtoref(p_new_name, t_dst_ref);
-            if (t_os_error == noErr)
-                FSDeleteObject(&t_dst_ref);
-			
-            // Get the information to create the file
-            t_os_error = MCS_mac_pathtoref_and_leaf(p_new_name, t_dst_parent_ref, t_dst_leaf, t_dst_leaf_length);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        FSCatalogInfo t_dst_catalog;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = FSGetCatalogInfo(&t_src_ref, kFSCatInfoFinderInfo, &t_dst_catalog, NULL, NULL, NULL);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        if (!t_error)
-            t_error = !FourCharCodeFromString(MCfiletype, 4, ((FileInfo *) t_dst_catalog . finderInfo) -> fileType);
-        
-        if (!t_error)
-            t_error = !FourCharCodeFromString(MCfiletype, 0, ((FileInfo *) t_dst_catalog . finderInfo) -> fileCreator);
-        
-        bool t_created_dst;
-        t_created_dst = false;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = FSCreateFileUnicode(&t_dst_parent_ref, t_dst_leaf_length, t_dst_leaf, kFSCatInfoFinderInfo, &t_dst_catalog, &t_dst_ref, NULL);
-            if (t_os_error == noErr)
-                t_created_dst = true;
-            else
-                t_error = true;
-        }
-        
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = FSExchangeObjects(&t_src_ref, &t_dst_ref);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        if (t_error && t_created_dst)
-            FSDeleteObject(&t_dst_ref);
-        
-        if (t_dst_leaf != NULL)
-            delete t_dst_leaf;
-		
-        if (t_error)
-            t_error = !RenameFileOrFolder(p_old_name, p_new_name);
-		
-        if (t_error)
-            return False;
-        
-        return True;
+        return RenameFileOrFolder(p_old_name, p_new_name);
     }
     
 	virtual Boolean UnbackupFile(MCStringRef p_old_name, MCStringRef p_new_name)
     {
-        bool t_error;
-        t_error = false;
+        MCAutoStringRefAsUTF8String t_old_path, t_new_path;
+        if (MCS_mac_lock_path(p_old_name, t_old_path) && MCS_mac_lock_path(p_new_name, t_new_path) &&
+                MCMacUnbackupFile(*t_old_path, *t_new_path))
+            return True;
         
-        FSRef t_src_ref;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = MCS_mac_pathtoref(p_old_name, t_src_ref);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        FSRef t_dst_ref;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = MCS_mac_pathtoref(p_new_name, t_dst_ref);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        // It appears that the source file here is the ~file, the backup file.
-        // So copy it over to p_dst_path, and delete it.
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = FSExchangeObjects(&t_src_ref, &t_dst_ref);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = FSDeleteObject(&t_src_ref);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        if (t_error)
-            t_error = !RenameFileOrFolder(p_old_name, p_new_name);
-		
-        if (t_error)
-            return False;
-        
-        return True;
+        return RenameFileOrFolder(p_old_name, p_new_name);
     }
 	
 	virtual Boolean CreateAlias(MCStringRef p_target, MCStringRef p_alias)
     {
-        bool t_error;
-        t_error = false;
-        
-        // Check if the destination exists already and return an error if it does
-        if (!t_error)
-        {
-            FSRef t_dst_ref;
-            OSErr t_os_error;
-            t_os_error = MCS_mac_pathtoref(p_alias, t_dst_ref);
-            if (t_os_error == noErr)
-                return False; // we expect an error
-        }
-        
-        FSRef t_src_ref;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = MCS_mac_pathtoref(p_target, t_src_ref);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        FSRef t_dst_parent_ref;
-        UniChar *t_dst_leaf_name;
-        UniCharCount t_dst_leaf_name_length;
-        t_dst_leaf_name = NULL;
-        t_dst_leaf_name_length = 0;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = MCS_mac_pathtoref_and_leaf(p_alias, t_dst_parent_ref, t_dst_leaf_name, t_dst_leaf_name_length);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        AliasHandle t_alias;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = FSNewAlias(NULL, &t_src_ref, &t_alias);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        IconRef t_src_icon;
-        t_src_icon = NULL;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            SInt16 t_unused_label;
-            t_os_error = GetIconRefFromFileInfo(&t_src_ref, 0, NULL, kFSCatInfoNone, NULL, kIconServicesNormalUsageFlag, &t_src_icon, &t_unused_label);
-            if (t_os_error != noErr)
-                t_src_icon = NULL;
-        }
-        
-        IconFamilyHandle t_icon_family;
-        t_icon_family = NULL;
-        if (!t_error && t_src_icon != NULL)
-        {
-            IconRefToIconFamily(t_src_icon, kSelectorAllAvailableData, &t_icon_family);
-        }
-        
-        HFSUniStr255 t_fork_name;
-        if (!t_error)
-            FSGetResourceForkName(&t_fork_name);
-        
-        FSRef t_dst_ref;
-        FSSpec t_dst_spec;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = FSCreateResourceFile(&t_dst_parent_ref, t_dst_leaf_name_length, t_dst_leaf_name,
-                                              kFSCatInfoNone, NULL, t_fork_name . length, t_fork_name . unicode, &t_dst_ref, &t_dst_spec);
-            if (t_os_error != noErr)
-                t_error = true;
-        }
-        
-        ResFileRefNum t_res_file;
-        bool t_res_file_opened;
-        t_res_file_opened = false;
-        if (!t_error)
-        {
-            OSErr t_os_error;
-            t_os_error = FSOpenResourceFile(&t_dst_ref, t_fork_name . length, t_fork_name . unicode, 3, &t_res_file);
-            if (t_os_error != noErr)
-                t_error = true;
-            else
-                t_res_file_opened = true;
-        }
-        
-        if (!t_error)
-        {
-            AddResource((Handle)t_alias, rAliasType, 0, (ConstStr255Param)"");
-            if (ResError() != noErr)
-                t_error = true;
-        }
-        
-        if (!t_error && t_icon_family != NULL)
-            AddResource((Handle)t_icon_family, 'icns', -16496, NULL);
-        
-        if (t_res_file_opened)
-            CloseResFile(t_res_file);
-        
-        if (!t_error)
-        {
-            FSCatalogInfo t_info;
-            FSGetCatalogInfo(&t_dst_ref, kFSCatInfoFinderInfo, &t_info, NULL, NULL, NULL);
-            ((FileInfo *)&t_info . finderInfo) -> finderFlags |= kIsAlias;
-            if (t_icon_family != NULL)
-                ((FileInfo *)&t_info . finderInfo) -> finderFlags |= kHasCustomIcon;
-            FSSetCatalogInfo(&t_dst_ref, kFSCatInfoFinderInfo, &t_info);		
-        }
-        
-        if (t_src_icon != NULL)
-            ReleaseIconRef(t_src_icon);
-        
-        if (t_dst_leaf_name != NULL)
-            delete t_dst_leaf_name;
-        
-        if (t_error)
-        {
-            if (t_icon_family != NULL)
-                DisposeHandle((Handle)t_icon_family);
-            FSDeleteObject(&t_dst_ref);
-        }
-		
-        if (t_error)
-            return False;
-        
-        return True;
+        MCAutoStringRefAsUTF8String t_target, t_alias;
+        return MCS_mac_lock_path(p_target, t_target) &&
+            MCS_mac_lock_path(p_alias, t_alias) &&
+            MCMacCreateAlias(*t_target, *t_alias);
     }
     
 	// NOTE: 'ResolveAlias' returns a standard (not native) path.
 	virtual Boolean ResolveAlias(MCStringRef p_target, MCStringRef& r_resolved_path)
     {
-        FSRef t_fsref;
-        
-        OSErr t_os_error;
-        t_os_error = MCS_mac_pathtoref(p_target, t_fsref);
-        if (t_os_error != noErr)
+        MCAutoStringRefAsUTF8String t_alias;
+        struct stat t_info;
+        if (!MCS_mac_lock_path(p_target, t_alias) || stat(*t_alias, &t_info) != 0)
         {
             MCresult -> sets("file not found");
             return False;
         }
         
-        Boolean t_is_folder;
-        Boolean t_is_alias;
-        
-        t_os_error = FSResolveAliasFile(&t_fsref, TRUE, &t_is_folder, &t_is_alias);
-        if (t_os_error != noErr || !t_is_alias) // this always seems to be false
+        char t_path[PATH_MAX];
+        if (!MCMacResolveAlias(*t_alias, t_path))
         {
             MCresult -> sets("can't get alias");
             return False;
         }
         
-        if (!MCS_mac_fsref_to_path(t_fsref, r_resolved_path))
+        if (!MCStringCreateWithBytes((const byte_t *)t_path, strlen(t_path), kMCStringEncodingUTF8, false, r_resolved_path))
         {
             MCresult -> sets("can't get alias path");
             return False;
@@ -3726,24 +3449,10 @@ struct MCMacDesktop: public MCSystemInterface, public MCMacSystemService
             t_found_folder = true;
         }
         
-        FSRef t_folder_ref;
-        if (t_found_folder)
-        {
-            OSErr t_os_error;
-            Boolean t_create_folder;
-            t_create_folder = t_domain == kUserDomain ? kCreateFolder : kDontCreateFolder;
-            t_os_error = FSFindFolder(t_domain, t_mac_folder, t_create_folder, &t_folder_ref);
-            t_found_folder = t_os_error == noErr;
-        }
-        
-        if (!t_found_folder)
-        {
+        // (empty when there is no such folder)
+        if (!t_found_folder ||
+                !MCS_mac_find_folder(t_domain, t_mac_folder, t_domain == OSType(kUserDomain), r_folder))
             r_folder = MCValueRetain(kMCEmptyString);
-            return True;
-        }
-		
-        if (!MCS_mac_fsref_to_path(t_folder_ref, r_folder))
-            return False;
         
         return True;
     }
@@ -3813,18 +3522,18 @@ struct MCMacDesktop: public MCSystemInterface, public MCMacSystemService
 	// NOTE: 'GetTemporaryFileName' returns a standard (not native) path.
 	virtual bool GetTemporaryFileName(MCStringRef& r_tmp_name)
     {
-        bool t_success = true;
+        bool t_success;
         MCAutoStringRef t_temp_file_auto;
-        FSRef t_folder_ref;
         char* t_temp_file_chars;
         
         t_temp_file_chars = nil;        
         
-        if (t_success && FSFindFolder(kOnSystemDisk, kTemporaryFolderType, TRUE, &t_folder_ref) == noErr)
+        MCAutoStringRef t_path;
+        t_success = MCS_mac_find_folder(kOnSystemDisk, kTemporaryFolderType, true, &t_path);
+        
+        if (t_success)
         {
-            MCAutoStringRef t_path;
             int t_fd;
-            t_success = MCS_mac_fsref_to_path(t_folder_ref, &t_path);
             
             if (t_success)
                 t_success = MCStringFormat(&t_temp_file_auto, "%@/tmp.%d.XXXXXXXX", *t_path, getpid());
@@ -3888,30 +3597,7 @@ struct MCMacDesktop: public MCSystemInterface, public MCMacSystemService
     
     virtual real8 GetFreeDiskSpace()
     {
-        char t_defaultfolder[PATH_MAX + 1];
-        getcwd(t_defaultfolder, PATH_MAX);
-        
-        FSRef t_defaultfolder_fsref;
-        OSErr t_os_error;
-        
-        t_os_error = FSPathMakeRef((const UInt8 *)t_defaultfolder, &t_defaultfolder_fsref, NULL);
-		
-        FSCatalogInfo t_catalog_info;
-        if (t_os_error == noErr)
-            t_os_error = FSGetCatalogInfo(&t_defaultfolder_fsref, kFSCatInfoVolume, &t_catalog_info, NULL, NULL, NULL);
-        
-        FSVolumeInfo t_volume_info;
-        if (t_os_error == noErr)
-            t_os_error = FSGetVolumeInfo(t_catalog_info . volume, 0, NULL, kFSVolInfoSizes, &t_volume_info, NULL, NULL);
-		
-        real8 t_free_space;
-        t_free_space = 0.;
-        
-        // MH: freeBytes is a 64bit unsigned int, I follow previous functionality, and simply cast to real8.
-        if (t_os_error == noErr)
-            t_free_space = (real8) t_volume_info . freeBytes;
-		
-        return t_free_space;
+        return MCMacGetFreeSpace();
     }
     
     virtual Boolean GetDevices(MCStringRef& r_devices)
@@ -3979,44 +3665,34 @@ struct MCMacDesktop: public MCSystemInterface, public MCMacSystemService
         return False;
     }
     
+    struct DriveList
+    {
+        MCAutoListRef list;
+        bool success;
+    };
+    
+    static void AddDrive(void *p_context, CFStringRef p_name)
+    {
+        DriveList *t_drives;
+        t_drives = (DriveList *)p_context;
+        
+        MCAutoStringRef t_name;
+        t_drives -> success = t_drives -> success &&
+            MCStringCreateWithCFStringRef(p_name, &t_name) &&
+            MCListAppend(*t_drives -> list, *t_name);
+    }
+    
     virtual Boolean GetDrives(MCStringRef& r_drives)
     {
-        MCAutoListRef t_list;
-        if (!MCListCreateMutable('\n', &t_list))
+        DriveList t_drives;
+        t_drives . success = MCListCreateMutable('\n', &t_drives . list);
+        
+        if (!t_drives . success ||
+                !MCMacListVolumes(AddDrive, &t_drives) ||
+                !t_drives . success)
             return false;
         
-        OSErr t_err;
-        ItemCount t_index;
-        bool t_first;
-        
-        t_index = 1;
-        t_err = noErr;
-        t_first = true;
-        
-        // To list all the mounted volumes on the system we use the FSGetVolumeInfo
-        // API with first parameter kFSInvalidVolumeRefNum and an index in the
-        // second parameter.
-        // This call will return nsvErr when it reaches the end of the list of
-        // volumes, other errors being returned if there's a problem getting the
-        // information.
-        // Due to this, it is perfectly possible that the first index will not be
-        // the first volume we put into the list - so we need a boolean flag (t_first)
-        while(t_err != nsvErr)
-        {
-            HFSUniStr255 t_unicode_name;
-            t_err = FSGetVolumeInfo(kFSInvalidVolumeRefNum, t_index, NULL, kFSVolInfoNone, NULL, &t_unicode_name, NULL);
-            if (t_err == noErr)
-            {
-                MCAutoStringRef t_volume_name;
-                if (!MCStringCreateWithChars(t_unicode_name . unicode, t_unicode_name . length, &t_volume_name))
-                    return false;
-                if (!MCListAppend(*t_list, *t_volume_name))
-                    return false;
-            }
-            t_index += 1;
-        }
-        
-        return MCListCopyAsString(*t_list, r_drives) ? True : False;
+        return MCListCopyAsString(*t_drives . list, r_drives) ? True : False;
     }
 
 	bool PathToNative(MCStringRef p_path, MCStringRef& r_native)

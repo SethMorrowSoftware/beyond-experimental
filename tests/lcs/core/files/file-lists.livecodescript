@@ -236,14 +236,10 @@ end TestPipeOnMacAndLinux
 
 on TestDevicesInAList
    TestSkipIfNot "platform", "MacOS,Linux"
-   if the platform is "MacOS" then
-      -- macOS' engine lists nothing of /dev, and not .. either
-      TestAssertIs "the files of /dev", files("/dev"), empty
-      TestAssertIs "the folders of /dev", folders("/dev"), empty
-   else
-      TestAssert "/dev/null is in the files of /dev", "null" is among the lines of files("/dev")
-      TestAssert "/dev/fd is in the folders of /dev", "fd" is among the lines of folders("/dev")
-   end if
+   -- (macOS' engine listed nothing of /dev, and not .. either)
+   TestAssert "/dev/null is in the files of /dev", "null" is among the lines of files("/dev")
+   TestAssert "/dev/fd is in the folders of /dev", "fd" is among the lines of folders("/dev")
+   TestAssertIs "the first of the folders", line 1 of folders("/dev"), ".."
 end TestDevicesInAList
 
 --------------------------------------------------------------------------------

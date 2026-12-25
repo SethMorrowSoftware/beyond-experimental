@@ -341,16 +341,47 @@ on TestSaveThroughALinkToALink
    TestAssertIs "no ~ file is left", files(sFolder & "/folder"), "target"
 end TestSaveThroughALinkToALink
 
--- A link to a file on another disk, where no file can be moved from the one to
--- the other. (It could not be saved: "can't open stack backup file".) Linux
--- has a second one in memory
-on TestSaveThroughALinkToAnotherDisk
-   local tOther, tPath
-   TestSkipIfNot "platform", "Linux"
+-- Makes a folder on another disk, and returns its path, or empty when there can
+-- be none. Linux has a second disk in memory; on macOS it is a disk image, with
+-- HFS+, the format of Macs before APFS.
+private function __MakeFolderOnAnotherDisk
+   local tOther
+   if the platform is "MacOS" then
+      put sFolder & "/disk" into tOther
+      repeat 3 times
+         get __Shell("hdiutil create -quiet -ov -size 20m -fs HFS+ -volname OXTDisk disk.dmg && hdiutil attach -quiet -nobrowse -mountpoint disk disk.dmg && echo made")
+         if it contains "made" then exit repeat
+         wait 1 second
+      end repeat
+      if not (it contains "made") then return empty
+      put "/folder" after tOther
+      create folder tOther
+      return tOther
+   end if
    put "/dev/shm/" & the last item of replaceText(sFolder, slash, comma) into tOther
    get __Shell("mkdir " & tOther & " && stat -c %d . " & tOther)
    if the number of lines of it is not 2 or line 1 of it is line 2 of it then
       get shell("rm -rf " & tOther)
+      return empty
+   end if
+   return tOther
+end __MakeFolderOnAnotherDisk
+
+private command __RemoveFolderOnAnotherDisk pOther
+   if the platform is "MacOS" then
+      get __Shell("hdiutil detach -quiet -force disk; rm -f disk.dmg")
+   else
+      get shell("rm -rf '" & pOther & "'")
+   end if
+end __RemoveFolderOnAnotherDisk
+
+-- A link to a file on another disk, where no file can be moved from the one to
+-- the other. (It could not be saved: "can't open stack backup file".)
+on TestSaveThroughALinkToAnotherDisk
+   local tOther, tPath
+   TestSkipIfNot "platform", "MacOS,Linux"
+   put __MakeFolderOnAnotherDisk() into tOther
+   if tOther is empty then
       TestSkip "a link to another disk", "there is no other disk"
       exit TestSaveThroughALinkToAnotherDisk
    end if
@@ -362,13 +393,40 @@ on TestSaveThroughALinkToAnotherDisk
    TestAssertIs "again", __Save(), empty
    TestAssert "what it points to is the stack", __IsStackFile(tPath)
    TestAssertIs "no ~ file is left beside it", files(tOther), "target"
-   TestAssertIs "nor beside the link", word 1 to -1 of __Shell("ls"), "link.livecode"
+   TestAssert "nor beside the link", there is no file (sFolder & "/link.livecode~")
    put "other" into url ("binfile:" & tPath & "~")
    TestAssertIs "when there is a ~ file beside it", __Save(), "can't open stack backup file"
    TestAssert "it is as it was", __IsStackFile(tPath)
    TestAssertIs "and so is the ~ file", url ("binfile:" & tPath & "~"), "other"
-   get shell("rm -rf " & tOther)
+   __RemoveFolderOnAnotherDisk tOther
 end TestSaveThroughALinkToAnotherDisk
+
+-- On HFS+ the file that a stack is saved over stays the file it is, with what
+-- the Finder keeps of it. On APFS it is a new one.
+on TestSaveOnHFSOnMac
+   local tOther, tPath, tNumber
+   TestSkipIfNot "platform", "MacOS"
+   put __MakeFolderOnAnotherDisk() into tOther
+   if tOther is empty then
+      TestSkip "a save on HFS+", "there is no other disk"
+      exit TestSaveOnHFSOnMac
+   end if
+   __MakeStack false
+   repeat for each item tFolder in tOther & comma & sFolder
+      put tFolder & "/one.livecode" into tPath
+      put "text" into url ("binfile:" & tPath)
+      get shell("xattr -w com.apple.metadata:test red '" & tPath & "'")
+      put word 1 of shell("ls -i '" & tPath & "'") into tNumber
+      TestAssertIs "the result", __Save(tPath), empty
+      TestAssert "is the stack", __IsStackFile(tPath)
+      TestAssertIs "is the same file", word 1 of shell("ls -i '" & tPath & "'") is tNumber, tFolder is tOther
+      TestAssertIs "with what was kept of it", word 1 of shell("xattr -p com.apple.metadata:test '" & tPath & "' 2>/dev/null") is "red", tFolder is tOther
+      TestAssert "no ~ file is left", there is no file (tPath & "~")
+      TestAssertIs "again", __Save(tPath), empty
+      TestAssert "is the stack still", __IsStackFile(tPath)
+   end repeat
+   __RemoveFolderOnAnotherDisk tOther
+end TestSaveOnHFSOnMac
 
 -- A link that points nowhere: the file it points to is made
 on TestSaveThroughALinkThatPointsNowhere

@@ -349,6 +349,8 @@
 			
 			# Group "Desktop"
 			'src/dskmac.cpp',
+			'src/dskmacfiles.cpp',
+			'src/dskmacfiles.h',
 			'src/dsklnx.cpp',
 			'src/dsklnxfiles.cpp',
 			'src/dsklnxfiles.h',
@@ -1037,6 +1039,7 @@
 			'test/test_property_lookup.cpp',
 			'test/test_pending_messages.cpp',
 			'test/test_windows_paths.cpp',
+			'test/test_mac_files.cpp',
 		],
 	},
 	
@@ -1076,6 +1079,7 @@
 					'sources!':
 					[
 						'src/dskmac.cpp',
+						'src/dskmacfiles.cpp',
 						'src/native-layer-mac.mm',
 					],
 				},

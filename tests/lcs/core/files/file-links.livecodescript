@@ -291,7 +291,7 @@ end TestAliasReferenceOnLinux
 -- The Finder's aliases, which are files of their own that macOS itself does
 -- not follow
 on TestCreateAliasOnMac
-   local tAlias
+   local tAlias, tDetails
    TestSkipIfNot "platform", "MacOS"
    __MakeLinks
    put sFolder & "/alias" into tAlias
@@ -302,7 +302,13 @@ on TestCreateAliasOnMac
    TestAssertIs "the aliasReference", the aliasReference of tAlias, sFolder & "/target.txt"
    TestAssertIs "is in the files", "alias" is among the lines of files(sFolder), true
    TestAssert "is not the file it points to", __Get("binfile:" & tAlias) is not "target"
-   TestAssertIs "has no bytes in its data fork", the number of bytes of url ("binfile:" & tAlias), 0
+   -- (it had no bytes in its data fork, and what it is in its resources)
+   TestAssertIs "is a bookmark, as the Finder's", byte 1 to 4 of url ("binfile:" & tAlias), "book"
+   TestAssertIs "and has no resource fork", __Get("resfile:" & tAlias), "(can't open resource fork)"
+   -- (with a type it would not have the icon of what it is for)
+   put files(sFolder, "detailed") into tDetails
+   filter tDetails with "alias,*"
+   TestAssertIs "has no creator and type", item 11 of tDetails, empty
    create alias (sFolder & "/folderalias") to folder (sFolder & "/folder")
    TestAssertIs "to a folder: the result", the result, empty
    TestAssert "to a folder: is a file", there is a file (sFolder & "/folderalias")
@@ -320,6 +326,7 @@ on TestCreateAliasOnMac
    TestAssert "deleted: the file is not", __IsThere("target.txt")
 end TestCreateAliasOnMac
 
+-- (An alias lost its file when that got another name or folder)
 on TestAliasToAMovedFileOnMac
    local tAlias
    TestSkipIfNot "platform", "MacOS"
@@ -327,9 +334,9 @@ on TestAliasToAMovedFileOnMac
    put sFolder & "/alias" into tAlias
    create alias tAlias to file (sFolder & "/target.txt")
    rename file (sFolder & "/target.txt") to (sFolder & "/renamed.txt")
-   TestAssertIs "renamed", __AliasReference(tAlias), "(can't get alias)"
+   TestAssertIs "renamed", __AliasReference(tAlias), sFolder & "/renamed.txt"
    rename file (sFolder & "/renamed.txt") to (sFolder & "/folder/moved.txt")
-   TestAssertIs "moved", __AliasReference(tAlias), "(can't get alias)"
+   TestAssertIs "moved", __AliasReference(tAlias), sFolder & "/folder/moved.txt"
    delete file (sFolder & "/folder/moved.txt")
    TestAssertIs "deleted", __AliasReference(tAlias), "(can't get alias)"
 end TestAliasToAMovedFileOnMac
