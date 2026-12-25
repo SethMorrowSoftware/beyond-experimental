@@ -913,6 +913,16 @@ jobs:
       # was given one from the template card when it was read. And the date
       # parser read one or two characters past the end of a text that ends
       # where it looks for more ("1/2", with no year).
+      # And the tests of values that the engine used without having set
+      # them, so that a script got what was in memory, by the compiler and
+      # by what had run before: "repeat" with a count that is no number, a
+      # read of no characters, a paragraph's style, a number property, an
+      # effect or a gradient set to a value that is none of its kind, a
+      # player's constraints, binaryEncode's "u" with no encoding, the
+      # colour of what is in a field whose card has a pattern, and an
+      # "encrypt" that goes wrong. memcheck reports a decision made on such
+      # a value whether or not the answer was right this time; it does so in
+      # each of these on 0.2.9.
       - name: Memory check (valgrind)
         if: matrix.arch == 'x86_64'
         timeout-minutes: 30
@@ -939,7 +949,22 @@ jobs:
             core/files/damaged-stacks.livecodescript:TestCardIdWithTheCompactBitOpens \
             core/files/damaged-stacks.livecodescript:TestTextPastItsParagraphIsCut \
             core/files/damaged-stacks.livecodescript:TestNoCardOpens \
-            core/datetime/past-the-end.livecodescript:TestTextsThatEndEarlyAreDatesAsBefore
+            core/datetime/past-the-end.livecodescript:TestTextsThatEndEarlyAreDatesAsBefore \
+            core/control/repeat.livecodescript:TestRepeatCountThatIsNoNumber \
+            core/files/file-reading.livecodescript:TestReadNothing \
+            core/field/styledText.livecodescript:TestStyleValuesThatAreNone \
+            core/interface/number-properties.livecodescript:TestObjectPropertiesThatAreNoNumber \
+            core/interface/number-properties.livecodescript:TestTextPropertiesThatAreNoNumber \
+            core/graphics/effects-gradients.livecodescript:TestEffectKeyToAWrongValue \
+            core/graphics/effects-gradients.livecodescript:TestEffectArrayWithAWrongValue \
+            core/graphics/effects-gradients.livecodescript:TestGradientKeyToAWrongValue \
+            core/multimedia/quicktime.livecodescript:TestQuickTimeConstraints \
+            core/filters/filters.livecodescript:TestFiltersConversionWithoutEncoding \
+            core/graphics/owner-patterns.livecodescript:TestFieldUnderAPattern \
+            core/graphics/owner-patterns.livecodescript:TestComboBoxUnderAPattern \
+            core/graphics/owner-patterns.livecodescript:TestPatternsThatAreDrawn \
+            core/security/encrypt.livecodescript:TestEncryptWithTooManyBits \
+            core/security/encrypt.livecodescript:TestEncryptErrorsInTurn
 
       # The C++ tests on googletest (libcpptest): libFoundation's
       # (libfoundation/test) and the engine's (engine/test: the lexer's
