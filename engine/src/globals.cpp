@@ -316,7 +316,6 @@ MCTooltipHandle MCtooltip;
 
 MCUIDC *MCscreen;
 MCPrinter *MCprinter;
-MCPrinter *MCsystemprinter;
 
 MCStringRef MCscriptfont;
 uint2 MCscriptsize;
@@ -696,7 +695,6 @@ void X_clear_globals(void)
 	MCeditingimage = nil;
 	MCtooltip = nil;
 	MCscreen = nil;
-	MCsystemprinter = nil;
 	MCprinter = nil;
 	MCscriptfont = MCValueRetain(kMCEmptyString);
 	MCscriptsize = 0;
@@ -1235,8 +1233,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
         }
     }
 
-	MCsystemprinter = MCprinter = MCscreen -> createprinter();
-	MCprinter -> Initialize();
+	MCPrintingInitialize();
 	
     MCwidgeteventmanager = new (nothrow) MCWidgetEventManager;
     
@@ -1424,8 +1421,7 @@ int X_close(void)
 	MCValueRelease(MCstackfiletype);
 	MCValueRelease(MCserialcontrolsettings);
 	
-	MCprinter -> Finalize();
-	delete MCprinter;
+	MCPrintingFinalize();
 	
     delete MCwidgeteventmanager;
     
