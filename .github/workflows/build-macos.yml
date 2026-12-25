@@ -717,6 +717,21 @@ jobs:
             test -s "_build/mac/Release/test-$t.log"
           done
 
+      # A test that does not come to an end is stopped by the time limit, before
+      # the step above prints anything. Each program's log has a line for every
+      # test that has ended, so it is the one after the last of them. (What
+      # xcodebuild prints lags far behind.)
+      - name: End of the C++ unit tests' logs
+        if: failure()
+        run: |
+          for log in _build/mac/Release/test-*.log; do
+            if [ -s "$log" ]; then
+              echo "::group::$log"
+              tail -n 20 "$log"
+              echo "::endgroup::"
+            fi
+          done
+
       - name: Upload build logs
         if: failure()
         uses: actions/upload-artifact@v7

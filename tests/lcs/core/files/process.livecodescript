@@ -402,7 +402,11 @@ on TestWriteToProcessThatHasEnded
    open process tProcess for binary update
    wait 500 milliseconds with messages
    write "abc" to process tProcess
-   TestAssertIs "the write says nothing", the result, ""
+   if the platform is "MacOS" then
+      TestAssertIs "the write says that it failed", the result, "error writing to process"
+   else
+      TestAssertIs "the write says nothing", the result, ""
+   end if
    close process tProcess
    TestAssertIs "and it can be closed", the result, ""
    TestAssert "after which it has gone", not _Listed(tProcess)
@@ -475,15 +479,16 @@ on TestKillProcessThatHasEnded
       put "cmd.exe /c echo out" into tProcess
    else
       put _Sh("echo out") into tProcess
-      put ",usr1" after tSignals
+      -- (HUP, by its number: see TestKillWithOtherSignals)
+      put ",1" after tSignals
    end if
    repeat for each item tSignal in tSignals
       open process tProcess for read
       TestAssert "it has ended", _HasEnded(tProcess)
       kill tSignal process tProcess
       TestAssertIs "kill" && tSignal && "says nothing", the result, ""
-      TestAssertIs "it is still listed only after usr1", _Listed(tProcess), \
-            (tSignal is "usr1")
+      TestAssertIs "it is still listed only after another signal", _Listed(tProcess), \
+            (tSignal is 1)
       TestAssert "other processes go on", _IDOf(tOther) > 0
    end repeat
    close process tProcess

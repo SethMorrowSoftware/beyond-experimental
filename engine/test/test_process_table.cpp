@@ -42,6 +42,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <string.h>
 #include <sys/time.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 #endif
 
@@ -330,7 +331,6 @@ void Tick(int)
 				 !(t_process.retcode == 0 && i == MCprocesses.GetCount() - 1)))
 				s_faults++;
 		}
-	SetTimer(50);
 }
 
 } // namespace
@@ -500,10 +500,19 @@ TEST_F(process_table, signals_in_a_change)
 	t_action.sa_flags = SA_RESTART;
 	sigaction(SIGALRM, &t_action, nullptr);
 	s_ticks = s_ticks_in_a_change = s_faults = 0;
-	SetTimer(50);
-	// (some milliseconds; given up after 5 seconds)
-	while (s_ticks_in_a_change < 20 && s_ticks < 100000)
+	// The next signal is asked for here and not by the handler, where a slow
+	// machine could have the next one before it gets back to the changes. Each
+	// comes after another time, so that one comes in a change however long that
+	// takes. (Some milliseconds in all; given up after 10 seconds)
+	int t_asked_for = 0;
+	time_t t_end = time(nullptr) + 10;
+	while (s_ticks_in_a_change < 20 && time(nullptr) < t_end)
 	{
+		if (s_ticks == t_asked_for)
+		{
+			t_asked_for++;
+			SetTimer(20 + t_asked_for % 50 * 20);
+		}
 		MCprocesses[Add(MCprocesses, m_b, 0)].retcode = t_number++;
 		MCprocesses.Remove(1 + t_number % 100);
 	}
