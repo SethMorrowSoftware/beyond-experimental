@@ -1,1 +1,0 @@
-- CI: the packages keep the files of the xTalk Suite that they download only once they have them all, and the documentation keeps its own, so builds no longer download them again each time and depend less on GitHub's file server (oxt-beyond/beyond-experimental-dev#14)

@@ -1,1 +1,0 @@
-- Mac: a signal that comes just while the engine starts a job in the background, such as the one that asks it to quit, is no longer lost now and then (oxt-beyond/beyond-experimental-dev#16)
