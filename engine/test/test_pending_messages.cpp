@@ -319,11 +319,12 @@ TEST_F(pending_messages, a_wait_for_messages_ends_after_one)
 // As a socket's: another thread tells the engine of what has come (notify.h),
 // and what the engine then does posts the message. The wait slept on after
 // that, until its own time or that of the next message there was before.
+// (The screen makes the queue of notifications and takes it away again.)
 TEST_F(pending_messages, a_message_from_a_notification_comes_at_once)
 {
+	// With windows a Mac wakes the application, and there is none here
 	Boolean t_no_ui = MCnoui;
 	MCnoui = True;
-	ASSERT_TRUE(MCNotifyInitialize());
 	m_clock.wake_at(0.5, [this]
 	{
 		MCNotifyPush([](void *p_object)
@@ -333,7 +334,6 @@ TEST_F(pending_messages, a_message_from_a_notification_comes_at_once)
 	});
 	ASSERT_TRUE(send("other", 2));
 	m_dc->wait(3, True, False);
-	MCNotifyFinalize();
 	MCnoui = t_no_ui;
 
 	EXPECT_EQ(m_log, Log({"opened at 0.5", "other at 2"}));

@@ -413,11 +413,13 @@ on TestOpenWhereNobodyListens
    _Pause 60
    TestDiagnostic sMessages
 
+   -- (Windows tries again for two seconds before it gives up)
    put empty into sMessages
    open socket to _Client()
-   _Pause 1500
+   TestAssertIs "the result, without a message", the result, empty
+   TestAssert "that socket is gone too", _WaitUntilGone(_Client())
    write "hello" to socket _Client()
-   TestAssert "a write finds no socket", the result is "socket is not open" or the result is "socket closed"
+   TestAssertIs "a write finds no socket", the result, "socket is not open"
 end TestOpenWhereNobodyListens
 
 on TestOpenFromAPort
