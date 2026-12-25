@@ -65,6 +65,9 @@ static Exec_stat MCKeywordsExecuteStatements(MCExecContext& ctxt, MCStatement *p
         
         MCActionsRunAfterStatement();
         
+        if (stat == ES_ERROR)
+            stat = MCB_retrystatement(ctxt, tspr, p_error);
+        
         switch(stat)
         {
             case ES_NORMAL:
@@ -81,27 +84,11 @@ static Exec_stat MCKeywordsExecuteStatements(MCExecContext& ctxt, MCStatement *p
             case ES_EXIT_SWITCH:
                 return stat;
             case ES_ERROR:
-                if ((MCtrace || MCnbreakpoints) && !MCtrylock && !MClockerrors)
-                    do
-                    {
-                        if (!MCB_error(ctxt, tspr->getline(), tspr->getpos(),
-                                  p_error))
-                            break;
-                        ctxt . IgnoreLastError();
-                        tspr->exec_ctxt(ctxt);
-                    }
-                while (MCtrace && (stat = ctxt . GetExecStat()) != ES_NORMAL);
-                if (stat == ES_ERROR)
-                {
-                    if (MCexitall)  
-                        return ES_NORMAL;
-                    
-                    ctxt . LegacyThrow(p_error);
-                    return stat;
-                }
-                else
-                    tspr = tspr->getnext();
-                break;
+                if (MCexitall)
+                    return ES_NORMAL;
+                
+                ctxt . LegacyThrow(p_error);
+                return stat;
             default:
                 return stat;
         }
@@ -467,7 +454,7 @@ void MCKeywordsExecRepeatCount(MCExecContext& ctxt, MCStatement *statements, MCE
         //   whatever was in memory there: no times too, or a loop without
         //   end, by what had run before and by the compiler that built the
         //   engine.
-        if ((MCtrace || MCnbreakpoints) && !MCtrylock && !MClockerrors)
+        if (MCB_wantserror())
             MCB_error(ctxt, line, pos, EE_REPEAT_BADFORCOND);
         return;
     }
@@ -960,6 +947,11 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
         
         MCActionsRunAfterStatement();
         
+        // The debugger stops on an error in the catch or finally part only when
+        // no enclosing try will catch it, as for errors elsewhere.
+        if (stat == ES_ERROR && state != TS_TRY)
+            stat = MCB_retrystatement(ctxt, tspr, EE_TRY_BADSTATEMENT, 1);
+        
 		switch(stat)
 		{
             case ES_NORMAL:
@@ -983,83 +975,64 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
                 }
                 break;
             case ES_ERROR:
-                // The debugger stops on an error in the catch or finally
-                // part only when no enclosing try will catch it, as for
-                // errors elsewhere.
-                if ((MCtrace || MCnbreakpoints) && state != TS_TRY &&
-                    int(MCtrylock) == 1 && !MClockerrors)
-                    do
-                    {
-                        if (MCB_error(ctxt, tspr->getline(), tspr->getpos(), EE_TRY_BADSTATEMENT))
-                            break;
-                        ctxt.IgnoreLastError();
-                        tspr->exec_ctxt(ctxt);
-                    }
-				while(MCtrace && (stat = ctxt . GetExecStat()) != ES_NORMAL);
-                
-                if (stat == ES_ERROR)
+                if (MCexitall)
                 {
-                    if (MCexitall)
+                    retcode = ES_NORMAL;
+                    tspr = NULL;
+                }
+                else
+                    if (state == TS_CATCH && finallystatements != NULL)
                     {
-                        retcode = ES_NORMAL;
-                        tspr = NULL;
+                        // An error in the catch part still runs the
+                        // finally part, and is then thrown (Bug 19812).
+                        // This is what pass in the catch part does.
+                        t_pending_error . Hold();
+                        retcode = ES_ERROR;
+                        tspr = finallystatements;
+                        state = TS_FINALLY;
+                    }
+                    else if (state != TS_TRY)
+                    {
+                        // An error in the catch or finally part is
+                        // thrown, not dropped (Bug 19812).
+                        MCtrylock--;
+                        ctxt . SetExecStat(ES_ERROR);
+                        return;
                     }
                     else
-                        if (state == TS_CATCH && finallystatements != NULL)
+                    {
+                        if (errorvar != NULL)
                         {
-                            // An error in the catch part still runs the
-                            // finally part, and is then thrown (Bug 19812).
-                            // This is what pass in the catch part does.
-                            t_pending_error . Hold();
-                            retcode = ES_ERROR;
+                            MCAutoStringRef t_error;
+                            MCeerror -> copyasstringref(&t_error);
+                            errorvar->set(ctxt, *t_error);
+                        }
+                        
+                        // MW-2007-09-04: At this point we need to clear the execution error
+                        //   stack so that errors inside the catch statements are reported
+                        //   correctly.
+                        MCeerror->clear();
+                        MCperror->clear();
+                        // QC 24321: an error caught here, inside a sort's
+                        // key, is handled; the sort must not report it,
+                        // but keeps what it held before this try began
+                        if (t_capture_mark)
+                            MCErrorKeyCapture::Caught(*t_capture_mark);
+                        
+                        
+                        tspr = catchstatements;
+                        state = TS_CATCH;
+                        
+                        // MW-2007-07-03: [[ Bug 3029 ]] - If there is no catch clause
+                        //   we end up skipping the finally as the loop terminates
+                        //   before a state transition is made, thus we force it here.
+                        if (catchstatements == NULL)
+                        {
+                            MCeerror -> clear();
                             tspr = finallystatements;
                             state = TS_FINALLY;
                         }
-                        else if (state != TS_TRY)
-                        {
-                            // An error in the catch or finally part is
-                            // thrown, not dropped (Bug 19812).
-                            MCtrylock--;
-                            ctxt . SetExecStat(ES_ERROR);
-                            return;
-                        }
-                        else
-                        {
-                            if (errorvar != NULL)
-                            {
-                                MCAutoStringRef t_error;
-                                MCeerror -> copyasstringref(&t_error);
-                                errorvar->set(ctxt, *t_error);
-                            }
-                            
-                            // MW-2007-09-04: At this point we need to clear the execution error
-                            //   stack so that errors inside the catch statements are reported
-                            //   correctly.
-                            MCeerror->clear();
-                            MCperror->clear();
-                            // QC 24321: an error caught here, inside a sort's
-                            // key, is handled; the sort must not report it,
-                            // but keeps what it held before this try began
-                            if (t_capture_mark)
-                                MCErrorKeyCapture::Caught(*t_capture_mark);
-                            
-                            
-                            tspr = catchstatements;
-                            state = TS_CATCH;
-                            
-                            // MW-2007-07-03: [[ Bug 3029 ]] - If there is no catch clause
-                            //   we end up skipping the finally as the loop terminates
-                            //   before a state transition is made, thus we force it here.
-                            if (catchstatements == NULL)
-                            {
-                                MCeerror -> clear();
-                                tspr = finallystatements;
-                                state = TS_FINALLY;
-                            }
-                        }
-                }
-                else
-                    tspr = tspr->getnext();
+                    }
                 break;
             case ES_PASS:
                 if (state == TS_CATCH)
