@@ -350,6 +350,8 @@
 			# Group "Desktop"
 			'src/dskmac.cpp',
 			'src/dsklnx.cpp',
+			'src/dsklnxfiles.cpp',
+			'src/dsklnxfiles.h',
 			'src/dskw32.cpp',
 			'src/dskw32files.cpp',
 			'src/dskw32files.h',
