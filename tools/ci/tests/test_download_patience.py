@@ -20,7 +20,7 @@ for the moment. On 2026-12-25 GitHub's file server answered 503
 ("Backend.max_conn reached") to some of the xTalk Suite's files for over an
 hour, four times in a row for a few, and each check that builds the suite's
 extensions downloaded every file anew. So a download is tried for more than
-three minutes, and those checks keep the files in the Actions cache.
+three minutes, and those checks take the files from the packages' cache.
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -120,14 +120,13 @@ class Unpinned(Pinned):
 class CachedInTheChecks(unittest.TestCase):
     # What builds the suite's extensions from the pins
     BUILDS = re.compile(r'xtalk_extensions\.py build|(?:wobble_forts|ember_bricks)_check\.py --runtime')
-    # The cache of their files: the whole of a platform's, begun from the
-    # packages' (build-linux.yml, build-macos.yml)
+    # The cache of their files, which the packages' builds fill with every
+    # platform's (build-linux.yml, build-macos.yml); the checks only read it
     RESTORE = re.compile(
-        r"uses: actions/cache@v\d+\n +with:\n +path: prebuilt/fetched-assets/xtalk\n"
-        r" +key: oxt-xtalk-extensions-[a-z0-9_-]+-(\$\{\{ hashFiles\('tools/oxt/xtalk-extensions\.json'\) \}\})\n"
-        r" +restore-keys: oxt-xtalk-extensions-\1\n")
+        r"uses: actions/cache/restore@v\d+\n +with:\n +path: prebuilt/fetched-assets/xtalk\n"
+        r" +key: oxt-xtalk-extensions-\$\{\{ hashFiles\('tools/oxt/xtalk-extensions\.json'\) \}\}\n")
 
-    def test_each_check_that_builds_the_extensions_keeps_their_files(self):
+    def test_each_check_that_builds_the_extensions_reads_the_packages_cache(self):
         found = []
         for path in sorted(glob.glob(os.path.join(ROOT, '.github', 'workflows', '*.yml'))):
             with open(path, encoding='utf-8') as f:
@@ -143,11 +142,14 @@ class CachedInTheChecks(unittest.TestCase):
                 self.assertTrue(restored and restored.start() < built.start(), name)
         self.assertEqual(len(found), 3, found)
 
-    def test_the_packages_begin_the_cache(self):
+    def test_the_packages_fill_the_cache(self):
+        save = ("uses: actions/cache/save@v6\n        with:\n          path: prebuilt/fetched-assets/xtalk\n"
+                "          key: ${{ steps.xtalk-cache.outputs.cache-primary-key }}\n")
         for name in ('build-linux.yml', 'build-macos.yml'):
             with open(os.path.join(ROOT, '.github', 'workflows', name), encoding='utf-8') as f:
-                self.assertIn("path: prebuilt/fetched-assets/xtalk\n          key: oxt-xtalk-extensions-"
-                              "${{ hashFiles('tools/oxt/xtalk-extensions.json') }}\n", f.read(), name)
+                code = f.read()
+            restored = self.RESTORE.search(code)
+            self.assertTrue(restored and restored.start() < code.find(save), name)
 
 
 if __name__ == '__main__':
