@@ -19,15 +19,15 @@
 compared.
 
   python3 tools/ci/binary_compare.py --before DIR --after DIR
-      [--title TEXT] [--fail-on-missing]
+      [--title TEXT] [--removed FILE] [--fail-on-missing]
 
-An external, an xTalk Builder extension and a database driver find the
-functions they call by their exported names: the engine's in
-LiveCode-Community.exe and standalone-community.exe, a library's in its
-.dll. A name that a new build no longer exports breaks each of them that
-was made before, and nothing says so until someone loads it. What a program
-needs of Windows matters as much: a function that an older Windows does not
-have keeps it from starting there at all.
+An xTalk Builder extension finds the engine's functions by the names that
+the engine's .exe exports, and the engine finds an external's, and revDB a
+database driver's, by the names that their .dll exports. A name that a new
+build no longer exports breaks what was made to use it, and nothing says so
+until someone loads it. What a program needs of Windows matters as much: a
+function that an older Windows does not have keeps it from starting there
+at all.
 
 BEFORE and AFTER are build output folders (win-x86_64-bin, win-x86-bin).
 For every .exe and .dll in them the report, in Markdown, lists:
@@ -37,7 +37,10 @@ For every .exe and .dll in them the report, in Markdown, lists:
 - libraries it needs, and functions of them that it calls, that it did not
   before, or no longer;
 - the oldest Windows it says it runs on, and how it asks to be loaded (its
-  address moved about, large addresses, and so on), where they changed.
+  address moved about, large addresses, and so on), where they changed;
+- its sections, where their names or their order changed: a standalone is
+  made from the engine by writing over .project and .rsrc, which have to be
+  the last (engine/src/deploy_windows.cpp).
 
 The linker's version is told once for each pair of builds, since a new
 compiler changes it everywhere. The report goes to standard output and, in
@@ -45,12 +48,20 @@ GitHub Actions, to the job's summary. With --fail-on-missing the exit status
 is 1 when a file is gone or no longer exports a name. It is 2 when a folder
 has no programs or a file cannot be read.
 
+Two kinds of missing name are reported and do not count. FILE (--removed;
+tools/ci/removed-exports.txt is CI's) lists the names, and the files, that
+were taken out on purpose, one a line ("*" stands for any characters, "#"
+starts a comment that says why). And the browser engine's own files
+(CHROMIUM below) come from the CEF project as they are: only each other call
+them, and a new CEF changes what they export.
+
 Only the Python 3 standard library is used, and the files are read, not
 run: this works on any computer.
 """
 
 import argparse
 import collections
+import fnmatch
 import os
 import sys
 
@@ -61,6 +72,10 @@ sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
 import xtalk_extensions  # noqa: E402
 
 MAX_NAMES = 12
+
+# The files of a CEF download that are not built here (prebuilt/cef.gyp)
+CHROMIUM = ('chrome_elf.dll', 'd3dcompiler_47.dll', 'dxcompiler.dll', 'dxil.dll', 'libcef.dll', 'libegl.dll',
+            'libglesv2.dll', 'vk_swiftshader.dll', 'vulkan-1.dll')
 
 
 class CompareError(Exception):
@@ -85,6 +100,18 @@ def binaries(folder):
     if not found:
         raise CompareError('no .exe or .dll in %s' % folder)
     return found
+
+
+def read_removed(path):
+    """The names and patterns of a --removed file."""
+    with open(path, encoding='utf-8') as f:
+        lines = [line.split('#')[0].strip() for line in f]
+    return [line for line in lines if line]
+
+
+def unexpected(names, removed):
+    """The names that no pattern of removed stands for."""
+    return set(n for n in names if not any(fnmatch.fnmatchcase(n, pattern) for pattern in removed))
 
 
 def names_text(names):
@@ -130,19 +157,24 @@ def compare_file(before, after):
     for flag in after.flags:
         if flag not in before.flags:
             lines.append('is now marked: %s' % flag)
+    if before.sections != after.sections:
+        lines.append('its sections are %s, before %s' % (' '.join(after.sections), ' '.join(before.sections)))
     return gone, lines
 
 
-def compare(before, after):
+def compare(before, after, removed=()):
     """(missing, lines) for two results of binaries(): missing says that a
-    file or a name is gone; the lines are the report's list."""
+    file or a name is gone that removed does not list; the lines are the
+    report's list."""
     missing = False
     lines = []
     linkers = collections.Counter()
     same = collections.OrderedDict()
     for name in sorted(set(before) | set(after)):
+        base = name.rsplit('/', 1)[-1]
+        counts = base.lower() not in CHROMIUM
         if name not in after:
-            missing = True
+            missing = missing or (counts and bool(unexpected([base], removed)))
             lines.append('- **%s** is gone' % name)
             continue
         if name not in before:
@@ -150,7 +182,7 @@ def compare(before, after):
             continue
         linkers[(before[name].linker, after[name].linker)] += 1
         gone, found = compare_file(before[name], after[name])
-        missing = missing or bool(gone)
+        missing = missing or (counts and bool(unexpected(gone, removed)))
         if found:
             # A change that many files share is written once, with its files
             same.setdefault(tuple(found), []).append(name)
@@ -179,14 +211,16 @@ def main(argv=None):
     ap.add_argument('--before', required=True)
     ap.add_argument('--after', required=True)
     ap.add_argument('--title', default='Exported names, and what the programs need')
+    ap.add_argument('--removed', metavar='FILE')
     ap.add_argument('--fail-on-missing', action='store_true')
     args = ap.parse_args(argv)
     try:
         before, after = binaries(args.before), binaries(args.after)
+        removed = read_removed(args.removed) if args.removed else []
     except (CompareError, OSError) as e:
         print('error: %s' % e)
         return 2
-    missing, lines = compare(before, after)
+    missing, lines = compare(before, after, removed)
     text = report(args.title, before, after, missing, lines)
     print(text)
     if os.environ.get('GITHUB_STEP_SUMMARY'):

@@ -87,7 +87,8 @@ format.
   standalone> --new <yours> --out <folder>` makes the same text and
   shapes in both engines on your machine and compares every measurement
   a script can read and every pixel. "Package checks linux-x86_64
-  (system)" runs it against the newest release on every pull request. A measurement that
+  (system)" and "Build win-x86_64" run it against the newest release on
+  every pull request. A measurement that
   differs stops the work; a pixel that differs is shown to the owner as
   before-and-after pictures (the check writes them) and is never
   accepted silently. The web engine has its own copies of the drawing
@@ -98,15 +99,28 @@ format.
   "Package checks linux-x86_64 (web)" runs. OXT-Beyond's own Android engine has its copies too,
   and `tools/ci/drawing_diff_android.py` makes the same check on the
   emulator of "Script tests on the emulator", between the newest
-  release's engine and the build's. The desktop check runs on Linux for
-  now; none of them yet covers printed PDFs.
+  release's engine and the build's. The desktop check runs on Linux and
+  Windows; none of them yet covers printed PDFs.
 - Old stack files are read by the newest release and by every Linux
-  x86_64 build in CI, and compared object by object
+  x86_64 and Windows x86_64 build in CI, and compared object by object
   (`tools/ci/stack_compat.py`; the job's summary lists what differs). A
   stack that the release reads and the build cannot fails the build.
   Run it yourself on any folder of old stacks with
   `python3 tools/ci/stack_compat.py --before <release's linux-x86_64-bin>
   --after <your build's> --corpus <folder>`.
+- xTalk Builder extensions find the engine's functions by their exported
+  names, and the engine finds those of externals and database drivers in
+  the same way. So a name that the newest release's Windows programs and
+  libraries export and the build's do not fails "Build win-x86_64"
+  (`python3 tools/ci/binary_compare.py --before <release's
+  win-x86_64-bin> --after <your build's>`). A name that nothing can be
+  using goes into `tools/ci/removed-exports.txt`, with the reason.
+- Externals that people have were made years ago, by other compilers.
+  Both Windows builds load a set of them and use it
+  (`tools/ci/old_externals_check.py --bin <your build's>`): revXML,
+  revZip, revSpeech and revDB with its drivers, the 32-bit ones from
+  LiveCode Community 9.6.3 and the 64-bit ones from OXT-Beyond 0.0.1,
+  and the old and the new revDB each with the other's drivers.
 - Add new behaviour under new syntax or an option, not by changing what
   existing syntax does.
 - When a fix has to change behaviour (a crash, a security hole), keep

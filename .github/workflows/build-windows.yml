@@ -1119,6 +1119,97 @@ jobs:
           python tools/oxt/make_runtimes_asset.py --check-bin "win-x86_64=$zip"
           if ($LASTEXITCODE -ne 0) { throw "make_runtimes_asset.py --check-bin failed with exit code $LASTEXITCODE" }
 
+      # What this build does differently from the newest release, as the
+      # Linux build compares it (build-linux.yml): the next two steps have
+      # that release's binaries zip (about 250 MB) and this build do the
+      # same things. After the uploads, so that a difference leaves the
+      # build to look at, and each whatever the one before it found.
+      - name: The newest release
+        id: release
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: SethMorrowSoftware/beyond-experimental
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'newest-release'
+          $found = python tools/ci/fetch_newest_release.py --repo $env:REPO --suffix=-win-x86_64-binaries.zip --dir $dir
+          if ($LASTEXITCODE -ne 0) { throw "fetch_newest_release.py failed with exit code $LASTEXITCODE" }
+          if (-not $found) { throw "no release of $env:REPO with Windows binaries to compare with" }
+          $tag, $zip = $found -split ' ', 2
+          Write-Host "The release compared with: $tag of $env:REPO"
+          & (Join-Path $env:ProgramFiles '7-Zip\7z.exe') x -y "-o$dir" $zip | Select-Object -Last 8 | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "7z exited with code $LASTEXITCODE" }
+          $engine = Get-ChildItem -LiteralPath $dir -Recurse -File -Filter LiveCode-Community.exe | Select-Object -First 1
+          if (-not $engine) { throw "$tag's binaries hold no LiveCode-Community.exe" }
+          "bin=$($engine.DirectoryName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      # xTalk Builder extensions find the engine's functions by their
+      # exported names, the ones made years ago too, and the engine those of
+      # externals (tools/ci/binary_compare.py): a name that the release's
+      # programs and libraries export and this build's do not fails the
+      # step, unless tools/ci/removed-exports.txt says why it went. The
+      # summary also lists what they need of Windows that they did not
+      - name: Exported names, the newest release and this build
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        timeout-minutes: 5
+        env:
+          RELEASE_BIN: ${{ steps.release.outputs.bin }}
+        run: python tools/ci/binary_compare.py --before "$env:RELEASE_BIN" --after win-x86_64-bin
+          --title "Exported names, the newest release and this build"
+          --removed tools/ci/removed-exports.txt --fail-on-missing
+
+      # Every stack file in the repository, read by both
+      # (tools/ci/stack_compat.py; see the Linux build job's step of that
+      # name). A stack that the release reads and this build cannot fails
+      # the step; the summary lists what else differs. About a minute
+      - name: Old stacks, the newest release and this build
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          RELEASE_BIN: ${{ steps.release.outputs.bin }}
+        run: python tools/ci/stack_compat.py --before "$env:RELEASE_BIN" --after win-x86_64-bin --jobs 4 --fail-on-regression
+
+      # The same text and shapes, made by the newest release and by this
+      # build (tools/ci/drawing_diff.py; see the Linux package check's step
+      # of that name, and there why the release is OXT-Beyond's own):
+      # nothing a script can measure and no pixel may differ. The pictures
+      # of a difference are in the logs
+      - name: Drawing diff with the newest release
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAWING_BASE_REPO: SethMorrowSoftware/OpenXTalk-Beyond
+        run: |
+          $base = Join-Path $env:RUNNER_TEMP 'drawing-base'
+          $tags = gh release list --repo $env:DRAWING_BASE_REPO --exclude-drafts --limit 30 --json tagName --jq '.[].tagName'
+          $tag = $null
+          foreach ($t in $tags -match '^v[0-9]') {
+            gh release download $t --repo $env:DRAWING_BASE_REPO --pattern '*-win-x86_64-binaries.zip' --dir $base
+            if ($LASTEXITCODE -eq 0) { $tag = $t; break }
+          }
+          if (-not $tag) { throw "no release of $env:DRAWING_BASE_REPO with Windows binaries to compare the drawing with" }
+          Write-Host "The release compared with: $tag of $env:DRAWING_BASE_REPO"
+          & (Join-Path $env:ProgramFiles '7-Zip\7z.exe') x -y "-o$base" "$base\*-win-x86_64-binaries.zip" | Select-Object -Last 8 | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "7z exited with code $LASTEXITCODE" }
+          $old = Get-ChildItem -LiteralPath $base -Recurse -File -Filter standalone-community.exe | Select-Object -First 1
+          if (-not $old) { throw "$tag's binaries hold no standalone-community.exe" }
+          python tools/ci/drawing_diff.py check --old $old.FullName --new win-x86_64-bin\standalone-community.exe --out "$env:RUNNER_TEMP\build-logs\drawing-diff"
+          exit $LASTEXITCODE
+
+      # Externals that were made before this build, loaded into it and used
+      # (tools/ci/old_externals_check.py): revXML, revZip, revSpeech, revDB
+      # and its drivers as OXT-Beyond 0.0.1 had them, the old revDB with
+      # this build's drivers and this build's revDB with the old drivers.
+      # An external gets the engine's functions through a table whose
+      # layout is as old as LiveCode's externals: a compiler, or a change,
+      # that moves something in it shows here
+      - name: Old externals
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 15
+        run: python tools/ci/old_externals_check.py --bin win-x86_64-bin --out "$env:RUNNER_TEMP\build-logs\old-externals"
+
       # The IDE's own windows, as a user sees them with Windows light and
       # dark: tools/ci/ui_tour.py starts the staged IDE with
       # tools/ci/ui-tour.livecodescript, which opens the palettes, the
@@ -1684,6 +1775,7 @@ jobs:
           Get-Item OXT-Beyond-win-x86-*.zip | Format-Table Name, Length -AutoSize | Out-String | Write-Host
 
       - name: Upload the bin folder
+        id: upload
         uses: actions/upload-artifact@v7
         with:
           name: OXT-Beyond-win-x86-bin
@@ -1746,6 +1838,15 @@ jobs:
         run: |
           python tools/oxt/make_runtimes_asset.py --check-bin "win-x86=OXT-Beyond-win-x86-bin.zip"
           if ($LASTEXITCODE -ne 0) { throw "make_runtimes_asset.py --check-bin failed with exit code $LASTEXITCODE" }
+
+      # Externals that were made before this build, loaded into it and used,
+      # as the win-x86_64 job does (tools/ci/old_externals_check.py): here
+      # the 32-bit ones of LiveCode 9.6.3, from 2021. Most externals that
+      # people still have are 32-bit
+      - name: Old externals
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 15
+        run: python tools/ci/old_externals_check.py --bin win-x86-bin --out "$env:RUNNER_TEMP\build-logs\old-externals"
 
       - name: Collect logs
         if: always()

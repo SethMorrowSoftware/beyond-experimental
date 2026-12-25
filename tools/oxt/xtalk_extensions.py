@@ -567,7 +567,8 @@ PE_DEBUG_EX_DLLCHARACTERISTICS = 20
 
 
 class PeInfo(object):
-    __slots__ = ('machine', 'timestamp', 'imports', 'exports', 'linker', 'file_version', 'system', 'flags')
+    __slots__ = ('machine', 'timestamp', 'imports', 'exports', 'linker', 'file_version', 'system', 'flags',
+                 'sections')
 
     def __init__(self):
         self.machine = None
@@ -578,6 +579,7 @@ class PeInfo(object):
         self.file_version = None    # (a, b, c, d) of VS_FIXEDFILEINFO, or None
         self.system = None          # (major, minor): the oldest Windows that loads it
         self.flags = []             # of PE_FILE_FLAGS, PE_DLL_FLAGS, 'SafeSEH' and 'CET'
+        self.sections = []          # their names, in the order of the file
 
 
 def pe_file_version(data):
@@ -645,6 +647,7 @@ def pe_info(data, what='image'):
             s = opt + optsize + 40 * i
             vsize, va, rawsize, rawptr = struct.unpack_from('<IIII', data, s + 8)
             sections.append((va, max(vsize, rawsize), rawptr, rawsize))
+            info.sections.append(data[s:s + 8].rstrip(b'\0').decode('latin-1'))
 
         def off(rva):
             for va, size, rawptr, rawsize in sections:

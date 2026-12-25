@@ -43,8 +43,9 @@ RAW = 0x400       # where it is in the file
 
 
 def make_pe(exports=(), imports=(), wide=True, linker=(14, 44), system=(6, 0), dll_flags=0x160, file_flags=0x2022,
-            timestamp=0x60000000, cet=False, safe_seh=False):
-    """The bytes of a PE file with one section, which holds the tables."""
+            timestamp=0x60000000, cet=False, safe_seh=False, more_sections=()):
+    """The bytes of a PE file with one section, which holds the tables, and
+    empty ones named more_sections after it."""
     body = bytearray()
 
     def add(data):
@@ -90,9 +91,13 @@ def make_pe(exports=(), imports=(), wide=True, linker=(14, 44), system=(6, 0), d
     for i, entry in enumerate(directories):
         struct.pack_into('<II', optional, start + 8 * i, *entry)
     head = bytearray(b'MZ'.ljust(0x3c, b'\0') + struct.pack('<I', 0x40))
-    head += b'PE\0\0' + struct.pack('<HHIIIHH', 0x8664 if wide else 0x14c, 1, timestamp, 0, 0, len(optional), file_flags)
+    head += b'PE\0\0' + struct.pack('<HHIIIHH', 0x8664 if wide else 0x14c, 1 + len(more_sections), timestamp, 0, 0,
+                                    len(optional), file_flags)
     head += optional
     head += b'.rdata'.ljust(8, b'\0') + struct.pack('<IIIIIIHHI', len(body), RVA, len(body), RAW, 0, 0, 0, 0, 0x40000040)
+    for i, name in enumerate(more_sections):
+        head += name.encode('ascii').ljust(8, b'\0') + struct.pack('<IIIIIIHHI', 0, 0x100000 * (i + 1), 0, 0, 0, 0, 0, 0,
+                                                                   0x40000040)
     return bytes(head.ljust(RAW, b'\0') + body)
 
 
@@ -105,6 +110,7 @@ class Headers(unittest.TestCase):
         self.assertEqual(dict(info.imports), {'KERNEL32.dll': ['Sleep', '#12']})
         self.assertEqual((info.linker, info.system, info.timestamp), ((14, 16), (6, 0), 1627562735))
         self.assertEqual(info.flags, ['large addresses', 'high-entropy ASLR', 'ASLR', 'DEP'])
+        self.assertEqual(info.sections, ['.rdata'])
 
     def test_a_32_bit_file(self):
         info = xtalk_extensions.pe_info(make_pe(exports=['a', 'b'], imports=[('user32.dll', ['#7'])], wide=False,
@@ -166,6 +172,34 @@ class Compared(unittest.TestCase):
         self.assertIn('- **x/b.dll** is gone', text)
         self.assertIn('- **c.dll** is new', text)
 
+    def test_what_was_removed_on_purpose_does_not_fail(self):
+        before = {'engine.exe': make_pe(['MCTextCellGetX', 'MCTextCellGetY', 'MCStringCopy']), 'old.dll': make_pe()}
+        after = {'engine.exe': make_pe(['MCStringCopy'])}
+        with tempfile.TemporaryDirectory() as temp:
+            listed = os.path.join(temp, 'removed.txt')
+            for text, expected in (('# nothing\n', 1), ('MCTextCell*  # never made\nold.dll\n', 0),
+                                   ('MCTextCellGetX\nold.dll\n', 1), ('MCTextCell*\n', 1)):
+                with open(listed, 'w', encoding='utf-8') as f:
+                    f.write(text)
+                code, printed = self.compare(before, after, '--fail-on-missing', '--removed', listed)
+                self.assertEqual(code, expected, text)
+                # It is reported all the same
+                self.assertIn('no longer exports 2: `MCTextCellGetX`, `MCTextCellGetY`', printed)
+                self.assertIn('- **old.dll** is gone', printed)
+                self.assertEqual('is gone: what was made' in printed, expected == 1)
+        self.assertEqual(self.compare(before, after, '--removed', listed)[0], 2)
+
+    def test_chromiums_own_files_do_not_count(self):
+        before = {'Externals/CEF/libcef.dll': make_pe(['cef_one', 'cef_two']), 'Externals/CEF/vulkan-1.dll': make_pe()}
+        after = {'Externals/CEF/libcef.dll': make_pe(['cef_two'])}
+        code, text = self.compare(before, after, '--fail-on-missing')
+        self.assertEqual(code, 0, text)
+        self.assertIn('no longer exports 1: `cef_one`', text)
+        self.assertIn('- **Externals/CEF/vulkan-1.dll** is gone', text)
+        # The part of the browser that is built here does
+        self.assertEqual(self.compare({'Externals/CEF/libbrowser-cef.dll': make_pe(['MCBrowserFactoryCreate'])},
+                                      {'Externals/CEF/libbrowser-cef.dll': make_pe()}, '--fail-on-missing')[0], 1)
+
     def test_what_it_needs_of_windows(self):
         before = {'a.dll': make_pe(['one'], [('KERNEL32.dll', ['Sleep', 'Beep']), ('user32.dll', ['GetDC'])])}
         after = {'a.dll': make_pe(['one'], [('kernel32.dll', ['Sleep', 'WakeAll']), ('bcrypt.dll', ['Random'])],
@@ -183,6 +217,14 @@ class Compared(unittest.TestCase):
         self.assertIn('is no longer marked: DEP', text)
         self.assertIn('is now marked: ASLR', text)
         self.assertIn('is now marked: CET', text)
+
+    def test_its_sections_and_their_order(self):
+        before = {'standalone.exe': make_pe(more_sections=['.project', '.rsrc'])}
+        self.assertNotIn('sections', self.compare(before, before)[1])
+        code, text = self.compare(before, {'standalone.exe': make_pe(more_sections=['.project', '_RDATA', '.rsrc'])})
+        self.assertIn('  - its sections are .rdata .project _RDATA .rsrc, before .rdata .project .rsrc', text)
+        self.assertEqual(self.compare(before, {'standalone.exe': make_pe(more_sections=['.rsrc', '.project'])})[1]
+                         .count('its sections are'), 1)
 
     def test_a_new_compiler_is_told_once_and_a_shared_change_once(self):
         def build(linker, functions):
