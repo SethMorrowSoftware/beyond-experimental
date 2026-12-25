@@ -129,6 +129,14 @@ verify the socket against that host, rather than the proxy server. If
 'without verification' is specified then server credentials are not
 authenticated, and any connection is accepted.
 
+Verification also compares names. One of the names in the server's
+certificate has to be the name of the host, or the
+verificationHostName: a DNS name (which may start with a wildcard, as
+in "*.example.com"), an IP address, or its common name. If none is, a
+<socketError> message is sent with the error "application verification
+failure". A certificate that names no host at all is accepted only if it
+is itself one of the <sslCertificates>.
+
 >*Note:*  When the accept command creates a socket, it assigns a number
 > as the connection name. If you are using both the open socket command
 > and the accept command to connect to the same port on the same host,
@@ -191,5 +199,6 @@ References: accept (command), post (command), wait (command),
 TCP (glossary), UDP (glossary), command (glossary), socket (glossary),
 Standalone Application Settings (glossary), command (glossary),
 OpenXTalk custom library (glossary), SSL & Encryption library (library),
-socketTimeout (message), defaultNetworkInterface (property), datagram (glossary)
+socketTimeout (message), defaultNetworkInterface (property), datagram (glossary),
+socketError (message), sslCertificates (property)
 

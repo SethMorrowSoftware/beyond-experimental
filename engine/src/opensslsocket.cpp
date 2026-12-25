@@ -125,7 +125,7 @@ extern bool MCNetworkGetHostFromSocketId(MCStringRef p_socket, MCStringRef& r_ho
 extern real8 curtime;
 
 static MCStringRef sslerror = NULL;
-static long post_connection_check(SSL *ssl, char *host);
+static long post_connection_check(SSL *ssl, char *host, bool p_is_client = false);
 static int verify_callback(int ok, X509_STORE_CTX *store);
 
 #ifdef _MACOSX
@@ -2502,50 +2502,105 @@ static bool ssl_match_identity(const char *p_pattern, const char *p_string)
 	return *p_pattern == *p_string;
 }
 
-// MW-2005-02-17: Integrated standard SSL post connection check logic.
-static long post_connection_check(SSL *ssl, char *host)
+// OXT-Beyond: whether p_name, a name that a certificate gives, is p_host's. One
+// with a zero byte in it is nobody's: it was compared up to there only, so that
+// "bank.example\0.other.example" passed for "bank.example".
+static bool ssl_match_name(const void *p_name, int p_length, const char *p_host)
 {
-	X509 *cert;
-	X509_NAME	*subj;
-	char data[256];
-	int ok = 0;
+	char t_name[256];
+	if (p_length <= 0 || p_length >= (int)sizeof(t_name) || memchr(p_name, 0, p_length) != NULL)
+		return false;
+	memcpy(t_name, p_name, p_length);
+	t_name[p_length] = '\0';
 
-	STACK_OF(GENERAL_NAME) *t_alt_names = NULL;
-	int t_idx = -1;
+	return ssl_match_identity(t_name, p_host);
+}
 
-	if (!(cert = SSL_get_peer_certificate(ssl)) || !host)
-		goto err_occurred;
+// OXT-Beyond: whether p_cert was made for the host p_host. The names that count
+// are its DNS names, its addresses and its common name; r_names_a_host is false
+// when it has none of them. OpenSSL is asked first (for it "A" is "a", and it
+// knows addresses), then ssl_match_identity, as always here: it takes a few
+// wildcards that OpenSSL does not.
+static bool ssl_certificate_is_for(X509 *p_cert, const char *p_host, bool &r_has_common_name, bool &r_names_a_host)
+{
+	bool t_is_for;
+	t_is_for = X509_check_ip_asc(p_cert, p_host, 0) == 1;
 
-	while (NULL != (t_alt_names = (STACK_OF(GENERAL_NAME)*)X509_get_ext_d2i(cert, NID_subject_alt_name, NULL, &t_idx)))
+	// "example.com." is "example.com"
+	size_t t_length;
+	t_length = strlen(p_host);
+	if (t_length > 1 && p_host[t_length - 1] == '.')
+		t_length--;
+	if (!t_is_for && t_length > 0)
+		t_is_for = X509_check_host(p_cert, p_host, t_length, X509_CHECK_FLAG_ALWAYS_CHECK_SUBJECT, NULL) == 1;
+
+	char t_common_name[256];
+	int t_common_name_length;
+	t_common_name_length = X509_NAME_get_text_by_NID(X509_get_subject_name(p_cert), NID_commonName,
+			t_common_name, sizeof(t_common_name));
+	r_has_common_name = t_common_name_length > 0;
+	r_names_a_host = r_has_common_name;
+	if (ssl_match_name(t_common_name, t_common_name_length, p_host))
+		t_is_for = true;
+
+	STACK_OF(GENERAL_NAME) *t_alt_names;
+	int t_idx;
+	t_idx = -1;
+	while (NULL != (t_alt_names = (STACK_OF(GENERAL_NAME)*)X509_get_ext_d2i(p_cert, NID_subject_alt_name, NULL, &t_idx)))
 	{
 		for (int32_t i = 0; i < sk_GENERAL_NAME_num(t_alt_names); i++)
 		{
 			GENERAL_NAME *t_name = sk_GENERAL_NAME_value(t_alt_names, i);
-			if (t_name->type == GEN_DNS && ssl_match_identity((char*)ASN1_STRING_get0_data(t_name->d.ia5), host))
-			{
-				ok = 1;
-				break;
-			}
+			if (t_name->type == GEN_DNS || t_name->type == GEN_IPADD)
+				r_names_a_host = true;
+			if (t_name->type == GEN_DNS &&
+					ssl_match_name(ASN1_STRING_get0_data(t_name->d.ia5), ASN1_STRING_length(t_name->d.ia5), p_host))
+				t_is_for = true;
 		}
 		GENERAL_NAMES_free(t_alt_names);
 	}
-		
-	if (!ok && (subj = X509_get_subject_name(cert)) &&
-	        X509_NAME_get_text_by_NID(subj, NID_commonName, data, 256) > 0)
-	{
-		data[255] = 0;
-		if (!ssl_match_identity(data, host))
-			goto err_occurred;
-	}
+
+	return t_is_for;
+}
+
+// OXT-Beyond: whether p_cert is its own issuer. Such a certificate passes the
+// verification of a connection only when it is itself among the trusted ones
+// (the sslCertificates, or the system's).
+static bool ssl_is_own_issuer(X509 *p_cert)
+{
+	char t_subject[1024], t_issuer[1024];
+	return X509_NAME_oneline(X509_get_subject_name(p_cert), t_subject, sizeof(t_subject)) != NULL &&
+			X509_NAME_oneline(X509_get_issuer_name(p_cert), t_issuer, sizeof(t_issuer)) != NULL &&
+			strcmp(t_subject, t_issuer) == 0;
+}
+
+// MW-2005-02-17: Integrated standard SSL post connection check logic.
+//
+// OXT-Beyond: one of the names of the certificate has to be the host's. A
+// certificate with other names was refused only when it also had a common name,
+// which a certificate need not have, so that one made for any host passed for
+// every host. Two things are as they were:
+// - a certificate that names no host passes when it is its own issuer: the
+//   script (or the computer) then trusts this very certificate. openssl makes
+//   such a one when every question is answered with the Enter key;
+// - the certificate of a client (p_is_client), which seldom names the address
+//   that the client connects from, is refused only for its common name.
+static long post_connection_check(SSL *ssl, char *host, bool p_is_client)
+{
+	X509 *cert;
+	cert = host != NULL ? SSL_get_peer_certificate(ssl) : NULL;
+	if (cert == NULL)
+		return X509_V_ERR_APPLICATION_VERIFICATION;
+
+	bool t_has_common_name, t_names_a_host, t_ok;
+	t_ok = ssl_certificate_is_for(cert, host, t_has_common_name, t_names_a_host);
+	if (!t_ok && !t_names_a_host)
+		t_ok = ssl_is_own_issuer(cert);
+	if (!t_ok && p_is_client)
+		t_ok = !t_has_common_name;
 
 	X509_free(cert);
-	return SSL_get_verify_result(ssl);
-
-err_occurred:
-	if (cert)
-		X509_free(cert);
-
-	return X509_V_ERR_APPLICATION_VERIFICATION;
+	return t_ok ? SSL_get_verify_result(ssl) : X509_V_ERR_APPLICATION_VERIFICATION;
 }
 
 Boolean MCSocket::sslaccept()
@@ -2593,7 +2648,7 @@ Boolean MCSocket::sslaccept()
 #else
             MCAutoMallocPointer<char> t_host;
             /* UNCHECKED */ MCStringConvertToCString(*t_hostname, &t_host);
-			rc = post_connection_check(_ssl_conn, *t_host);
+			rc = post_connection_check(_ssl_conn, *t_host, true);
 
 			if (rc != X509_V_OK)
 			{
