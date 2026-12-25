@@ -2058,17 +2058,53 @@ void MCEngineEvalIsNotStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, boo
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: the command that started the engine, which scripts read and
+// nothing changes from the engine's start to its end
+static MCStringRef s_command_name = nil;
+static MCArrayRef s_command_arguments = nil;
+
+bool MCEngineOpenCommandLine(int argc, MCStringRef argv[])
+{
+	s_command_name = nil;
+	s_command_arguments = nil;
+	if (!MCModeHasCommandLineArguments())
+	{
+		s_command_name = MCValueRetain(kMCEmptyString);
+		s_command_arguments = MCValueRetain(kMCEmptyArray);
+		return true;
+	}
+
+	s_command_name = MCValueRetain(argv[0]);
+	if (!MCArrayCreateMutable(s_command_arguments))
+		return false;
+
+	// We build a 1-based numeric array.
+	for (index_t i = 1; i < argc; i++)
+		if (!MCArrayStoreValueAtIndex(s_command_arguments, i, argv[i]))
+			return false;
+
+	return true;
+}
+
+void MCEngineCloseCommandLine(void)
+{
+	MCValueRelease(s_command_name);
+	s_command_name = nil;
+	MCValueRelease(s_command_arguments);
+	s_command_arguments = nil;
+}
+
 void MCEngineEvalCommandName(MCExecContext& ctxt, MCStringRef& r_result)
 {
-    if (MCcommandname != nullptr)
-        r_result = MCValueRetain(MCcommandname);
+    if (s_command_name != nullptr)
+        r_result = MCValueRetain(s_command_name);
     else
         r_result = MCValueRetain(kMCEmptyString);
 }
 
 void MCEngineEvalCommandArguments(MCExecContext& ctxt, MCArrayRef& r_result)
 {
-    r_result = MCValueRetain(MCcommandarguments);
+    r_result = MCValueRetain(s_command_arguments);
 }
 
 void MCEngineEvalCommandArgumentAtIndex(MCExecContext& ctxt, uinteger_t t_index, MCStringRef& r_result)
@@ -2081,7 +2117,7 @@ void MCEngineEvalCommandArgumentAtIndex(MCExecContext& ctxt, uinteger_t t_index,
     
     MCStringRef t_result = nullptr;
     // If the index > argument count then we return empty
-    if (!MCArrayFetchValueAtIndex(MCcommandarguments, t_index, (MCValueRef&)t_result))
+    if (!MCArrayFetchValueAtIndex(s_command_arguments, t_index, (MCValueRef&)t_result))
         t_result = kMCEmptyString;
 
     r_result = MCValueRetain(t_result);

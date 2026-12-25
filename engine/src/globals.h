@@ -99,7 +99,6 @@ extern Boolean MChidepalettes;
 extern Boolean MCraisepalettes;
 extern Boolean MCproportionalthumbs;
 extern Boolean MCdontuseQT;
-extern Boolean MCdontuseQTeffects;
 extern uint4 MCeventtime;
 extern uint2 MCbuttonstate;
 extern uint2 MCmodifierstate;
@@ -144,12 +143,9 @@ extern Boolean MCselectintersect;
 extern MCRectangle MCwbr;
 extern uint2 MCjpegquality;
 extern Export_format MCpaintcompression;
-extern intenum_t MCrecordformat;
 extern uint2 MCrecordsamplesize;
 extern uint2 MCrecordchannels;
 extern real8 MCrecordrate;
-extern char MCrecordcompression[5];
-extern char MCrecordinput[5];
 
 extern real8 MCinfinity;
 extern char* MCstackbottom;
@@ -270,9 +266,6 @@ extern Boolean MCbufferimages;
 extern MCStringRef MCserialcontrolsettings;
 extern MCStringRef MCshellcmd;
 
-extern MCStringRef MCftpproxyhost;
-extern uint2 MCftpproxyport;
-
 extern MCStringRef MChttpproxy;
 
 extern MCStringRef MChttpheaders;
@@ -295,7 +288,6 @@ extern MCVariable *MCdialogdata;
 extern MCStringRef MChcstat;
 extern Boolean MCexitall;
 extern int4 MCretcode;
-extern Boolean MCrecording;
 
 // MM-2012-09-05: [[ Property Listener ]] True if any listened objects have had any of thier props changed since last message loop.
 //  Saves time parsing through the list of object listeners if no properties have changed.
@@ -373,10 +365,6 @@ extern char *MCsslcertificates;
 extern char *MCdefaultnetworkinterface;
 extern uint4 MCstackfileversion;
 extern uint4 MCmajorosversion;
-extern uint4 MCqtidlerate;
-
-extern MCStringRef MCcommandname;
-extern MCArrayRef MCcommandarguments;
 
 extern MCDragAction MCdragaction;
 extern MCObjectHandle MCdragtargetptr;

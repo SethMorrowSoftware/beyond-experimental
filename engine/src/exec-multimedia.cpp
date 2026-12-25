@@ -45,6 +45,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: the settings of QuickTime that the engine only keeps, for the
+// stacks that set and read them. They are made as the engine starts, and the
+// thread that runs scripts is the only one that uses them.
+struct MCMultimediaSettings
+{
+	intenum_t record_format = 0;
+	// Each names a codec or a device of QuickTime's, by four characters
+	char record_compression[5] = "raw ";
+	char record_input[5] = "dflt";
+
+	bool dont_use_effects = true;
+	uint4 idle_rate = 50;
+};
+
+static MCMultimediaSettings s_settings;
+
+void MCMultimediaInitialize(void)
+{
+	s_settings = MCMultimediaSettings();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 struct MCMultimediaRecordFormat
 {
     intenum_t format;
@@ -853,17 +876,17 @@ void MCMultimediaExecPlayLastVideoOperation(MCExecContext& ctxt, int p_operation
 
 void MCMultimediaGetRecordFormat(MCExecContext& ctxt, MCMultimediaRecordFormat& r_value)
 {
-    r_value.format = MCrecordformat;
+    r_value.format = s_settings . record_format;
 }
 
 void MCMultimediaSetRecordFormat(MCExecContext& ctxt, const MCMultimediaRecordFormat& p_value)
 {
-    MCrecordformat = p_value.format;
+    s_settings . record_format = p_value.format;
 }
 
 void MCMultimediaGetRecordCompression(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (MCStringCreateWithNativeChars((const char_t*)MCrecordcompression, 4, r_value))
+	if (MCStringCreateWithNativeChars((const char_t*)s_settings . record_compression, 4, r_value))
 		return;
 
 	ctxt . Throw();
@@ -873,12 +896,12 @@ void MCMultimediaSetRecordCompression(MCExecContext& ctxt, MCStringRef p_value)
 {
     MCAutoMallocPointer<char> t_value;
     /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
-	memcpy(MCrecordcompression, *t_value, 4);
+	memcpy(s_settings . record_compression, *t_value, 4);
 }
 
 void MCMultimediaGetRecordInput(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (MCStringCreateWithNativeChars((const char_t*)MCrecordinput, 4, r_value))
+	if (MCStringCreateWithNativeChars((const char_t*)s_settings . record_input, 4, r_value))
 		return;
 
 	ctxt . Throw();
@@ -888,7 +911,7 @@ void MCMultimediaSetRecordInput(MCExecContext& ctxt, MCStringRef p_value)
 {
     MCAutoMallocPointer<char> t_value;
     /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
-	memcpy(MCrecordinput, *t_value, 4);
+	memcpy(s_settings . record_input, *t_value, 4);
 }
 
 void MCMultimediaGetRecordSampleSize(MCExecContext& ctxt, uinteger_t& r_value)
@@ -994,12 +1017,12 @@ void MCMultimediaSetPlayLoudness(MCExecContext& ctxt, uinteger_t p_loudness)
 
 void MCMultimediaGetQtIdleRate(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCqtidlerate;
+	r_value = s_settings . idle_rate;
 }
 
 void MCMultimediaSetQtIdleRate(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCqtidlerate = MCU_max(p_value, (uint4)1);
+	s_settings . idle_rate = MCU_max(p_value, (uint4)1);
 }
 
 void MCMultimediaGetDontUseQt(MCExecContext& ctxt, bool& r_value)
@@ -1014,19 +1037,20 @@ void MCMultimediaSetDontUseQt(MCExecContext& ctxt, bool p_value)
 
 void MCMultimediaGetDontUseQtEffects(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCdontuseQTeffects == True;
+	r_value = s_settings . dont_use_effects;
 }
 
 void MCMultimediaSetDontUseQtEffects(MCExecContext& ctxt, bool p_value)
 {
-	MCdontuseQTeffects = p_value ? True : False;
+	s_settings . dont_use_effects = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: only the QuickTime of a 32-bit Mac ever made this true
 void MCMultimediaGetRecording(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCrecording == True;
+	r_value = false;
 }
 
 // SN-2014-06-25: [[ PlatformPlayer ]] Refactoring functions from quicktime.cpp

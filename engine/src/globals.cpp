@@ -164,7 +164,6 @@ Boolean MChidepalettes = False;
 #endif
 
 Boolean MCdontuseQT;
-Boolean MCdontuseQTeffects;
 uint4 MCeventtime;
 uint2 MCbuttonstate;
 uint2 MCmodifierstate;
@@ -214,9 +213,6 @@ Export_format MCpaintcompression = EX_PBM;
 uint2 MCrecordchannels = 1;
 uint2 MCrecordsamplesize = 8;
 real8 MCrecordrate = 22.050;
-intenum_t MCrecordformat;
-char MCrecordcompression[5] = "raw ";
-char MCrecordinput[5] = "dflt";
 
 real8 MCinfinity = 0.0;
 char *MCstackbottom;
@@ -343,9 +339,6 @@ Boolean MCbufferimages;
 MCStringRef MCserialcontrolsettings;
 MCStringRef MCshellcmd;
 
-MCStringRef MCftpproxyhost;
-uint2 MCftpproxyport;
-
 MCStringRef MChttpproxy;
 
 MCStringRef MChttpheaders;
@@ -369,7 +362,6 @@ MCExecResultMode MCresultmode;
 MCVariable *MCurlresult;
 Boolean MCexitall;
 int4 MCretcode;
-Boolean MCrecording;
 #ifdef FEATURE_PLATFORM_RECORDER
 MCPlatformSoundRecorderRef MCrecorder;
 #endif
@@ -421,8 +413,6 @@ MCString MCfalsemcstring;
 MCString MCnullmcstring;
 Boolean MCinlineinput = True;
 
-uint4 MCqtidlerate = 50;
-
 Boolean MChidebackdrop = False;
 Boolean MCraisewindows = False;
 
@@ -472,10 +462,6 @@ uint32_t MCactionsrequired = 0;
 
 static MCArrayRef MCenvironmentvariables;
 
-// SN-2015-07-17: [[ CommandArguments ]] Add global array for the arguments.
-MCStringRef MCcommandname;
-MCArrayRef MCcommandarguments;
-
 static MCHook *MChooks = nil;
 
 // The main window callback to compute the window to parent root modal dialogs to (if any)
@@ -523,7 +509,6 @@ void X_clear_globals(void)
 #else
     MChidepalettes = False;
 #endif
-	MCdontuseQTeffects = True;
 	MCeventtime = 0;
 	MCbuttonstate = 0;
 	MCmodifierstate = 0;
@@ -569,12 +554,9 @@ void X_clear_globals(void)
 	memset(&MCwbr, 0, sizeof(MCRectangle));
 	MCjpegquality = 100;
 	MCpaintcompression = EX_PBM;
-	MCrecordformat = 0;
 	MCrecordchannels = 1;
 	MCrecordsamplesize = 8;
 	MCrecordrate = 22.050;
-	strcpy(MCrecordcompression, "raw ");
-	strcpy(MCrecordinput, "dflt");
 	MCinfinity = 0.0;
 	MCcheckstack = True;
 	MCswapbytes = False;
@@ -690,8 +672,6 @@ void X_clear_globals(void)
 	MCbufferimages = False;
 	MCserialcontrolsettings = MCValueRetain(kMCEmptyString);
 	MCshellcmd = MCValueRetain(kMCEmptyString);
-	MCftpproxyhost = MCValueRetain(kMCEmptyString);
-	MCftpproxyport = 0;
 	MChttpproxy = MCValueRetain(kMCEmptyString);
 	MChttpheaders = MCValueRetain(kMCEmptyString);
 	MCshowinvisibles = False;
@@ -710,7 +690,6 @@ void X_clear_globals(void)
 	MCurlresult = nil;
 	MCexitall = False;
 	MCretcode = 0;
-	MCrecording = False;
 #ifdef FEATURE_PLATFORM_RECORDER
     MCrecorder = nil;
 #endif
@@ -769,7 +748,6 @@ void X_clear_globals(void)
 	MCnavigationarrows = True;
 	MCtextarrows = True;
 	MCinlineinput = True;
-	MCqtidlerate = 50;
 	MChidebackdrop = False;
 	MCraisewindows = False;
 	MCcurtheme = nil;
@@ -802,9 +780,6 @@ void X_clear_globals(void)
     
     MCenvironmentvariables = nil;
 
-    MCcommandarguments = NULL;
-    MCcommandname = NULL;
-
 #ifdef _MOBILE
     MCSensorInitialize();
     MCSystemSoundInitialize();
@@ -823,6 +798,8 @@ void X_clear_globals(void)
 	MCDateTimeInitialize();
 	
 	MCLegacyInitialize();
+	MCMultimediaInitialize();
+	MCNetworkInitialize();
     
     MClogmessage = MCNAME("log");
 }
@@ -1055,27 +1032,8 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
     // SN-2015-07-17: [[ CommandArguments ]] Initialise the commandName and
     //  commandArguments properties.
-    MCcommandname = NULL;
-    MCcommandarguments = NULL;
-    if (MCModeHasCommandLineArguments())
-    {
-        MCcommandname = MCValueRetain(argv[0]);
-
-        bool t_success;
-        t_success = MCArrayCreateMutable(MCcommandarguments);
-
-        // We build a 1-based numeric array.
-        for (index_t i = 1; t_success && i < argc; i++)
-            t_success = MCArrayStoreValueAtIndex(MCcommandarguments, i, argv[i]);
-
-        if (!t_success)
-            return false;
-    }
-    else
-    {
-        MCcommandname = MCValueRetain(kMCEmptyString);
-        MCcommandarguments = MCValueRetain(kMCEmptyArray);
-    }
+    if (!MCEngineOpenCommandLine(argc, argv))
+        return false;
     
     MCDeletedObjectsSetup();
 
@@ -1228,12 +1186,6 @@ int X_close(void)
         MCPlatformSoundRecorderStop(MCrecorder);
         MCPlatformSoundRecorderRelease(MCrecorder);
     }
-#else
-	if (MCrecording)
-	{
-		extern void MCQTStopRecording(void);
-		MCQTStopRecording();
-	}
 #endif
 	MClockmessages = True;
 
@@ -1351,6 +1303,7 @@ int X_close(void)
 
 	MCValueRelease(MCshellcmd);
 	MCLegacyFinalize();
+	MCNetworkFinalize();
 	MCValueRelease(MCfiletype);
 	MCValueRelease(MCstackfiletype);
 	MCValueRelease(MCserialcontrolsettings);
@@ -1393,10 +1346,7 @@ int X_close(void)
 	MCenvironmentvariables = nil;
 
     // SN-2015-07-17: [[ CommandArguments ]] Clean up the memory
-    MCValueRelease(MCcommandname);
-    MCcommandname = NULL;
-    MCValueRelease(MCcommandarguments);
-    MCcommandarguments = NULL;
+    MCEngineCloseCommandLine();
 
 	// Cleanup the cursors array - *before* we close the screen!!
 	if (MCModeMakeLocalWindows())

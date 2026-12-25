@@ -46,6 +46,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 static MCScriptEnvironment *s_pac_engine = nil;
 
+// OXT-Beyond: the ftpProxy, which the engine only keeps. It is made as the
+// engine starts and freed as it ends, and the thread that runs scripts is the
+// only one that uses it.
+struct MCNetworkFtpProxy
+{
+	MCStringRef host = nil;
+	uint2 port = 0;
+};
+
+static MCNetworkFtpProxy s_ftp_proxy;
+
+void MCNetworkInitialize(void)
+{
+	s_ftp_proxy = MCNetworkFtpProxy();
+	s_ftp_proxy . host = MCValueRetain(kMCEmptyString);
+}
+
+void MCNetworkFinalize(void)
+{
+	MCValueRelease(s_ftp_proxy . host);
+	s_ftp_proxy = MCNetworkFtpProxy();
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCNetworkEvalCachedUrls(MCExecContext& ctxt, MCStringRef& r_string)
@@ -775,14 +798,14 @@ void MCNetworkGetUrlResponse(MCExecContext& ctxt, MCStringRef& r_value)
 void MCNetworkGetFtpProxy(MCExecContext& ctxt, MCStringRef& r_value)
 {
 	
-	if (MCStringIsEmpty(MCftpproxyhost))
+	if (MCStringIsEmpty(s_ftp_proxy . host))
 	{
 		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
 		return;
 	}
 	else
 	{
-		if (MCStringFormat(r_value, "%@:%d", MCftpproxyhost, MCftpproxyport))
+		if (MCStringFormat(r_value, "%@:%d", s_ftp_proxy . host, s_ftp_proxy . port))
 			return;
 	}
 
@@ -795,10 +818,10 @@ void MCNetworkSetFtpProxy(MCExecContext& ctxt, MCStringRef p_value)
 	MCAutoStringRef t_host, t_port;
 	/* UNCHECKED */ MCStringDivideAtChar(p_value, ':', kMCCompareExact, &t_host, &t_port);
 	if (*t_port != nil)
-		/* UNCHECKED */ MCStringToUInt16(*t_port, MCftpproxyport);
+		/* UNCHECKED */ MCStringToUInt16(*t_port, s_ftp_proxy . port);
 	else
-		MCftpproxyport = 80;
-	MCValueAssign(MCftpproxyhost, *t_host);
+		s_ftp_proxy . port = 80;
+	MCValueAssign(s_ftp_proxy . host, *t_host);
 		
 }
 

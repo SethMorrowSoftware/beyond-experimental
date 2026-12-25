@@ -3268,6 +3268,8 @@ void MCEngineEvalIsNotStrictlyABinaryString(MCExecContext& ctxt, MCValueRef valu
 void MCEngineEvalIsStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, bool& r_result);
 void MCEngineEvalIsNotStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, bool& r_result);
 
+bool MCEngineOpenCommandLine(int argc, MCStringRef argv[]);
+void MCEngineCloseCommandLine(void);
 void MCEngineEvalCommandName(MCExecContext& ctxt, MCStringRef& r_result);
 void MCEngineEvalCommandArguments(MCExecContext& ctxt, MCArrayRef& r_result);
 void MCEngineEvalCommandArgumentAtIndex(MCExecContext& ctxt, uinteger_t t_index, MCStringRef& r_result);
@@ -3406,6 +3408,8 @@ void MCFilesGetDetailedFolders(MCExecContext& ctxt, MCStringRef& r_value);
 struct MCMultimediaRecordFormat;
 extern MCExecCustomTypeInfo *kMCMultimediaRecordFormatTypeInfo;
 
+void MCMultimediaInitialize(void);
+
 void MCMultimediaExecAnswerEffect(MCExecContext &ctxt);
 void MCMultimediaExecAnswerRecord(MCExecContext &ctxt);
 
@@ -3479,6 +3483,9 @@ void MCTextExecStartUsingFont(MCExecContext& ctxt, MCStringRef p_path, bool p_is
 void MCTextExecStopUsingFont(MCExecContext& ctxt, MCStringRef p_path);
 
 ///////////
+
+void MCNetworkInitialize(void);
+void MCNetworkFinalize(void);
 
 void MCNetworkEvalDNSServers(MCExecContext& ctxt, MCStringRef& r_servers);
 void MCNetworkEvalCachedUrls(MCExecContext& ctxt, MCStringRef& r_string);
