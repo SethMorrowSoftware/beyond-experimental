@@ -370,11 +370,14 @@ class TheWorkflow(unittest.TestCase):
         for name in ('build-linux.yml', 'build-windows.yml', 'build-macos.yml'):
             self.assertIn('.github/workflows/' + GTK3, load(name)[1]['pull_request']['paths-ignore'], name)
 
-    def test_nothing_waits_for_it(self):
-        # Neither the nightly nor a release takes or awaits it
-        for name in ('release.yml', 'nightly.yml', 'tag-release.yml'):
-            text = read(name)
-            self.assertFalse(GTK3 in text or self.data['name'] in text, name)
+    def test_a_push_starts_none_of_it(self):
+        # The nightly's cutoff starts it on main, and so does "Tag a release"
+        # when the commit has none; release.yml calls it when main's is not
+        # there (test_nightly.py, test_release_assets.py)
+        self.assertEqual(set(self.on), {'workflow_dispatch', 'workflow_call', 'pull_request'})
+        for name in ('release.yml', 'tag-release.yml'):
+            self.assertIn(GTK3, read(name), name)
+        self.assertIn('"%s"' % self.data['name'], read('nightly.yml'))
 
 
 if __name__ == '__main__':
