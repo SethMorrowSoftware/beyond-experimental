@@ -494,32 +494,54 @@ Boolean MCSocket::read_done()
 	return False;
 }
 
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+// A connection has come to this listener. The script is told the name of a socket
+// of its own for it, which on Windows ends in the number of its handle and not in
+// the port that it came from.
 void MCSocket::acceptone()
 {
-	struct sockaddr_in addr;
-	int addrsize = sizeof(addr);
-	SOCKET newfd = accept(fd, (struct sockaddr *)&addr, &addrsize);
-	if (newfd > 0 && object . IsValid())
+	struct sockaddr_in t_address;
+	socklen_t t_length = sizeof(t_address);
+	MCSocketHandle t_handle = MCS_take_socket(accept(fd, (struct sockaddr *)&t_address, &t_length));
+	if (!MCS_valid_socket(t_handle))
+		return;
+
+	// (nobody is left who could be told of it, or close it)
+	if (!object . IsValid())
 	{
-		char *t = inet_ntoa(addr.sin_addr);
-		MCAutoStringRef n;
-		MCStringFormat(&n, "%s:%d", t, newfd);
-		MCNameRef t_name;
-		MCNameCreate(*n, t_name);
-        MCSocket *t_socket;
-        t_socket = new (nothrow) MCSocket(t_name, NULL, object, NULL, False, newfd, False, False,False);
-        if (t_socket != NULL)
-        {
-            MCSocketsAppendToSocketList(t_socket);
-            t_socket -> connected = True;
-            t_socket -> setselect();
-        }
-		MCscreen->delaymessage(object, message, *n, MCNameGetString(name));
-		added = True;
+		MCS_destroy_socket(t_handle);
+		return;
 	}
-}
+
+	unsigned long t_no_waiting = 1;
+	MCS_socket_ioctl(t_handle, FIONBIO, t_no_waiting);
+
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+	int t_number = (int)t_handle;
+	// (it is not secured there, as in LiveCode)
+	Boolean t_secure = False;
+#else
+	int t_number = MCSwapInt16NetworkToHost(t_address.sin_port);
+	Boolean t_secure = secure;
 #endif
+
+	MCAutoStringRef t_name_string;
+	MCNewAutoNameRef t_name;
+	/* UNCHECKED */ MCStringFormat(&t_name_string, "%s:%d", inet_ntoa(t_address.sin_addr), t_number);
+	/* UNCHECKED */ MCNameCreate(*t_name_string, &t_name);
+
+	MCSocket *t_socket;
+	t_socket = new (nothrow) MCSocket(*t_name, NULL, object, NULL, False, t_handle, False, False, t_secure);
+	if (t_socket != NULL)
+	{
+		MCSocketsAppendToSocketList(t_socket);
+		t_socket -> connected = True;
+		if (t_secure)
+			t_socket -> sslaccept();
+		t_socket -> setselect();
+	}
+	MCscreen->delaymessage(object, message, MCNameGetString(*t_name), MCNameGetString(name));
+	added = True;
+}
 
 void MCSocket::readsome()
 {
@@ -610,38 +632,8 @@ void MCSocket::readsome()
 	{
 		if (accepting)
 		{
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 			acceptone();
 			added = True;
-#else
-
-			int newfd = accept(fd, (struct sockaddr *)&addr, &addrsize);
-			if (newfd > 0 && object . IsValid())
-			{
-				int val = 1;
-				ioctl(newfd, FIONBIO, (char *)&val);
-				char *t = inet_ntoa(addr.sin_addr);
-				MCAutoStringRef n;
-				MCNewAutoNameRef t_name;
-                // SN-2014-05-08 [[ Bug 12407 ]] 'Garbage' with read from socket
-                // Was creating a string with the data length, and then appending instead of putting data inside
-				/* UNCHECKED */ MCStringFormat(&n, "%s:%d", t, MCSwapInt16NetworkToHost(addr.sin_port));
-				/* UNCHECKED */ MCNameCreate(*n, &t_name);
-                MCSocket *t_socket;
-                t_socket = new (nothrow) MCSocket(*t_name, NULL, object, NULL, False, newfd, False, False,secure);
-                if (t_socket != NULL)
-                {
-                    MCSocketsAppendToSocketList(t_socket);
-                    t_socket -> connected = True;
-                    if (secure)
-                        t_socket -> sslaccept();
-                    t_socket -> setselect();
-                }
-				MCscreen->delaymessage(object, message, MCNameGetString(*t_name), MCNameGetString(name));
-				added = True;
-			}
-#endif
-
 		}
 		else
 		{

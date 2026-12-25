@@ -183,9 +183,7 @@ public:
 	// The other end has closed the connection
 	void doend();
 
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	void acceptone();
-#endif
 
 	~MCSocket();
 	void deletereads();

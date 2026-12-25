@@ -894,3 +894,37 @@ on TestWriteToASlowReader
    read from process tCommand until eof
    TestAssertIs "what the program got", word 1 of it, the length of tMuch
 end TestWriteToASlowReader
+
+-- An engine that is started without an input has the number 0 to give, and gave it
+-- to its first socket. But 0 stands for none there: the socket did nothing.
+on TestAnEngineWithoutAnInput
+   local tStack
+   TestSkipIfNot "platform", "MacOS,Linux"
+   put the effective filename of me into tStack
+   set the itemDelimiter to slash
+   put "_withoutinput.livecodescript" into item -1 of tStack
+   TestRunStack "-ui", tStack, "<&-"
+   TestAssertIs "what it says", it, return & "accepted" & return
+end TestAnEngineWithoutAnInput
+
+-- A program that the engine started had the engine's sockets too, so a
+-- connection was not closed before that program ended.
+on TestProgramsDoNotGetTheSockets
+   local tProgram
+   TestSkipIfNot "platform", "Win32,MacOS,Linux"
+   _Connect
+   if the platform is "Win32" then
+      set the hideConsoleWindows to true
+      put "cmd.exe /c ping -n 8 127.0.0.1 >nul" into tProgram
+   else
+      put "/bin/sleep 7" into tProgram
+   end if
+   open process tProgram for neither
+   TestAssertIs "the program: the result", the result, empty
+   _Pause 200
+   close socket _Client()
+   _Pause 2000
+   TestAssert "the program still runs", tProgram is among the lines of the openProcesses
+   TestAssertIs "the other end was told", line 1 of sMessages, "socketClosed PEER"
+   kill process tProgram
+end TestProgramsDoNotGetTheSockets

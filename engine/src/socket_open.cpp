@@ -64,6 +64,31 @@ bool MCS_init_sockets()
 
 #endif
 
+// Makes a socket that nothing waits for. The result says so when there can be none.
+static bool create_socket(Boolean p_datagram, MCSocketHandle& r_socket)
+{
+	MCSocketHandle t_socket = MCS_take_socket(socket(AF_INET, p_datagram ? SOCK_DGRAM : SOCK_STREAM, 0));
+	if (!MCS_valid_socket(t_socket))
+	{
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+		MCS_seterrno(WSAGetLastError());
+#endif
+		MCresult->sets("can't create socket");
+		return false;
+	}
+
+#ifdef SO_NOSIGPIPE
+	int t_no_signal = 1;
+	setsockopt(t_socket, SOL_SOCKET, SO_NOSIGPIPE, (void *)&t_no_signal, sizeof(int));
+#endif
+
+	unsigned long t_no_waiting = 1;
+	MCS_socket_ioctl(t_socket, FIONBIO, t_no_waiting);
+
+	r_socket = t_socket;
+	return true;
+}
+
 bool MCS_connect_socket(MCSocket *p_socket, struct sockaddr_in *p_addr)
 {
 	p_socket->resolve_state = kMCSocketStateConnecting;	
@@ -230,21 +255,9 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 			return NULL;
 	}
 
-	MCSocketHandle sock = socket(AF_INET, datagram ? SOCK_DGRAM : SOCK_STREAM, 0);
-
-	if (!MCS_valid_socket(sock))
-	{
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-		MCS_seterrno(WSAGetLastError());
-#endif
-		MCresult->sets("can't create socket");
+	MCSocketHandle sock;
+	if (!create_socket(datagram, sock))
 		return NULL;
-	}
-    
-#ifdef SO_NOSIGPIPE
-    int set = 1;
-    setsockopt(sock, SOL_SOCKET, SO_NOSIGPIPE, (void *)&set, sizeof(int));
-#endif
 
 	// HH-2017-01-26: [[ Bug 18454 ]] Set the broadcast flagged base on property 'allowDatagramBroadcasts'
 	if(datagram)
@@ -253,11 +266,6 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 		t_broadcast = MCallowdatagrambroadcasts ? 1 : 0;
 		setsockopt(sock, SOL_SOCKET, SO_BROADCAST, (const char *)&t_broadcast, sizeof(t_broadcast));
 	}
-
-	unsigned long on = 1;
-
-	// set socket nonblocking
-	MCS_socket_ioctl(sock, FIONBIO, on);
 
 	MCSocket *s = NULL;
 	s = (MCSocket *)new MCSocket(name, from, o, mess, datagram, sock, False, False,secure);
@@ -331,24 +339,9 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 	if (!MCS_init_sockets())
 		return NULL;
 
-	MCSocketHandle sock = socket(AF_INET, datagram ? SOCK_DGRAM : SOCK_STREAM, 0);
-	if (!MCS_valid_socket(sock))
-	{
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-		MCS_seterrno(WSAGetLastError());
-#endif
-		MCresult->sets("can't create socket");
+	MCSocketHandle sock;
+	if (!create_socket(datagram, sock))
 		return NULL;
-	}
-    
-#ifdef SO_NOSIGPIPE
-    int set = 1;
-    setsockopt(sock, SOL_SOCKET, SO_NOSIGPIPE, (void *)&set, sizeof(int));
-#endif
-
-	unsigned long val = 1;
-
-	MCS_socket_ioctl(sock, FIONBIO, val);
 
 	int on = 1;
 	setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (char *)&on, sizeof(on));
@@ -364,6 +357,7 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 				break;
 			default:
 				MCresult->sets("can't reuse port");
+				MCS_destroy_socket(sock);
 				return NULL;
 		}
     }
@@ -381,6 +375,7 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 			!MCS_name_to_sockaddr(*MCdefaultnetworkinterface_string, addr))
 		{
 			MCresult->sets("can't resolve network interface");
+			MCS_destroy_socket(sock);
 			return NULL;
 		}
 	}
@@ -400,14 +395,14 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 		char buffer[17 + I4L];
 		sprintf(buffer, "Error %d on socket", WSAGetLastError());
 		MCresult->copysvalue(buffer);
-		closesocket(sock);
+		MCS_destroy_socket(sock);
 		return NULL;
 	}
 #else
 	if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)) < 0)
 	{
 		MCresult->sets("Error binding socket");
-		close(sock);
+		MCS_destroy_socket(sock);
 		return NULL;
 	}
 	if (!datagram)
@@ -420,11 +415,7 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
         if (getsockname(sock, (sockaddr *)&addr, &addrsize) < 0)
         {
             MCresult->sets("can't get bound port");
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-            closesocket(sock);
-#else
-            close(sock);
-#endif
+            MCS_destroy_socket(sock);
             return NULL;
         }
         

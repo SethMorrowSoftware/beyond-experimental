@@ -67,6 +67,20 @@ static inline int MCS_socket_ioctl(MCSocketHandle p_socket, long p_command, unsi
 	return ioctlsocket(p_socket, p_command, &x_args);
 }
 
+static inline void MCS_destroy_socket(MCSocketHandle p_socket)
+{
+	closesocket(p_socket);
+}
+
+// Makes a socket the engine's alone: a program that it starts does not get it. It
+// would hold it open, and the other end not hear that the engine has closed it.
+static inline MCSocketHandle MCS_take_socket(MCSocketHandle p_socket)
+{
+	if (MCS_valid_socket(p_socket))
+		SetHandleInformation((HANDLE)p_socket, HANDLE_FLAG_INHERIT, 0);
+	return p_socket;
+}
+
 #else
 typedef struct sockaddr_in mc_sockaddr_in_t;
 
@@ -78,6 +92,27 @@ static inline bool MCS_valid_socket(MCSocketHandle p_socket)
 static inline int MCS_socket_ioctl(MCSocketHandle p_socket, long p_command, unsigned long &x_args)
 {
 	return ioctl(p_socket, p_command, &x_args);
+}
+
+static inline void MCS_destroy_socket(MCSocketHandle p_socket)
+{
+	::close(p_socket);
+}
+
+// Makes a socket the engine's alone, as on Windows (above). It gets another
+// descriptor when its own is that of an input or an output, as the first can be in
+// an engine that was started without them: MCSocket takes 0 for none.
+static inline MCSocketHandle MCS_take_socket(MCSocketHandle p_socket)
+{
+	if (p_socket >= 0 && p_socket < 3)
+	{
+		MCSocketHandle t_other = fcntl(p_socket, F_DUPFD, 3);
+		MCS_destroy_socket(p_socket);
+		p_socket = t_other;
+	}
+	if (MCS_valid_socket(p_socket))
+		fcntl(p_socket, F_SETFD, FD_CLOEXEC);
+	return p_socket;
 }
 
 #endif
