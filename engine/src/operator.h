@@ -34,16 +34,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // (osspec.h) for the comparisons below
 extern bool MCS_isnan(double p_value);
 
-// (globals.h) the compiled tier, below
+// OXT-Beyond: whether arithmetic and comparisons of local variables,
+// parameters and numbers are compiled, the first time each runs, into a
+// short program that a run takes in place of the expression's tree while
+// every value it meets is a number (the compiled tier, below). Off unless the
+// environment variable OXT_COMPILE is set, and not to 0, when the engine
+// starts, and never on without the fast paths (globals.h, MCfastpaths).
 extern bool MCcompiledexpressions;
+
+// Turn the compiled tier on or off, as the engine starts
+void MCCompiledExpressionsInitialize(void);
 
 class MCChunk;
 class MCHandler;
 
 //////////
 
-// OXT-Beyond: THE COMPILED TIER (globals.h, MCcompiledexpressions, which
-//   the environment variable OXT_COMPILE turns on). An arithmetic operator
+// OXT-Beyond: THE COMPILED TIER (MCcompiledexpressions, above, which the
+//   environment variable OXT_COMPILE turns on). An arithmetic operator
 //   (+, -, *, /, div, mod, wrap), a comparison (=, <>, <, >, <=, >=), or an
 //   "and", "or" or "not", whose operands are more of them, a handler's
 //   local variables and parameters, literals and parentheses, is compiled

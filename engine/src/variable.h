@@ -341,7 +341,7 @@ public:
 		return true;
 	}
 
-	// OXT-Beyond: for the compiled tier (globals.h, MCcompiledexpressions).
+	// OXT-Beyond: for the compiled tier (operator.h, MCcompiledexpressions).
 	// What the variable holds, as eval_ctxt copies it: getexecvalue's
 	// value, defined here so that it costs no call, to be read where it is
 	// and not kept.
@@ -472,7 +472,7 @@ public:
 
     MCSpan<MCNameRef> getpath();
 
-    // OXT-Beyond: for the compiled tier (globals.h, MCcompiledexpressions).
+    // OXT-Beyond: for the compiled tier (operator.h, MCcompiledexpressions).
     // Whether the container is its variable as a whole, getpath() empty.
     bool iswhole(void) const
     {

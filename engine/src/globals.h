@@ -236,8 +236,6 @@ extern uint2 MCrepeatdelay;
 extern uint2 MCtyperate;
 extern uint2 MCsyncrate;
 extern uint2 MCeffectrate;
-extern uint2 MCminstackwidth;
-extern uint2 MCminstackheight;
 extern uint2 MCscrollbarwidth;
 extern Boolean MCabortscript;
 extern Boolean MCalarm;
@@ -300,7 +298,6 @@ extern Boolean MCmainstackschanged;
 // global properties
 
 extern uint2 MClook;
-extern MCStringRef MCttbgcolor;
 extern MCStringRef MCttfont;
 extern uint2 MCttsize;
 extern MCSemaphore MCtrylock;
@@ -323,13 +320,6 @@ extern Boolean MClockrecent;
 // environment variable OXT_FAST_PATHS is 0 when the engine starts, so that
 // any script can be run both ways and the results compared.
 extern bool MCfastpaths;
-// OXT-Beyond: whether arithmetic and comparisons of local variables,
-// parameters and numbers are compiled, the first time each runs, into a
-// short program that a run takes in place of the expression's tree while
-// every value it meets is a number (operator.cpp, MCCompiledExpression).
-// Off unless the environment variable OXT_COMPILE is set, and not to 0,
-// when the engine starts, and never on without the fast paths.
-extern bool MCcompiledexpressions;
 extern Boolean MCtwelvetime;
 extern Boolean MCuseprivatecmap;
 extern Tool MCcurtool;
@@ -353,7 +343,6 @@ extern uint2 MCmagnification;
 extern uint2 MCdragspeed;
 extern uint2 MCmovespeed;
 extern uint2 MCtooltipdelay;
-extern uint2 MCtooltime;
 extern Boolean MCnavigationarrows;
 extern Boolean MCtextarrows;
 extern Boolean MCinlineinput;

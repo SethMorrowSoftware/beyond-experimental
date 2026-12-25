@@ -69,6 +69,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "resolution.h"
 
+// The least width and height that a new stack can be resized to
+#define DEFAULT_MIN_STACK_SIZE 32
+
 static int4 s_last_stack_time = 0;
 static int4 s_last_stack_index = 0;
 
@@ -256,8 +259,8 @@ MCStack::MCStack()
 	rect.height = MCminsize << 5;
 	title = MCValueRetain(kMCEmptyString);
 	titlestring = MCValueRetain(kMCEmptyString);
-	minwidth = MCminstackwidth;
-	minheight = MCminstackheight;
+	minwidth = DEFAULT_MIN_STACK_SIZE;
+	minheight = DEFAULT_MIN_STACK_SIZE;
 	maxwidth = MAXUINT2;
 	maxheight = MAXUINT2;
 	externalfiles = MCValueRetain(kMCEmptyString);

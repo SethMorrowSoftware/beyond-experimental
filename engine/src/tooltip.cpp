@@ -41,6 +41,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "context.h"
 
+// The tooltip's color, where the system's theme gives none
+#define TOOLTIP_BACKGROUND_COLOR MCSTR("255,255,207")
+
+// How long it shows, in milliseconds
+#define TOOLTIP_DURATION 5000
+
 MCTooltip::MCTooltip()
 {
 	setname_cstring("Tool Tip");
@@ -83,7 +89,7 @@ void MCTooltip::mousemove(int2 x, int2 y, MCCard *c)
 	if (!MCStringIsEmpty(tip))
     {
 		if (opened)
-			MCscreen->addtimer(this, MCM_internal2, MCtooltime);
+			MCscreen->addtimer(this, MCM_internal2, TOOLTIP_DURATION);
 		else
 			if (!(state & CS_NO_FOCUS) && MCtooltipdelay != 0)
 				MCscreen->addtimer(this, MCM_internal, MCtooltipdelay);
@@ -158,11 +164,11 @@ void MCTooltip::opentip()
 	if (!MCModeMakeLocalWindows())
 	{
 		MCColor t_color;
-		MCscreen -> parsecolor(MCttbgcolor, t_color, nil);
+		MCscreen -> parsecolor(TOOLTIP_BACKGROUND_COLOR, t_color, nil);
 		MCModeShowToolTip(trect . x, trect . y + trect . height,
 				MCttsize, (t_color . red >> 8) | (t_color . green & 0xFF00) | ((t_color . blue & 0xFF00) << 8), MCttfont,
 				tip);
-		MCscreen->addtimer(this, MCM_internal2, MCtooltime);
+		MCscreen->addtimer(this, MCM_internal2, TOOLTIP_DURATION);
 		openrect(trect, WM_TOOLTIP, NULL, WP_DEFAULT,OP_NONE);
 		state |= CS_NO_FOCUS;
 		return;
@@ -179,7 +185,7 @@ void MCTooltip::opentip()
         SetBackPixel(ctxt, &t_pixel);
     }
     else
-        setsprop(P_BACK_COLOR, MCttbgcolor);
+        setsprop(P_BACK_COLOR, TOOLTIP_BACKGROUND_COLOR);
 
     // Get the font for the tooltip
     if (!MCPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kMCPlatformThemePropertyTextFont, m_font))

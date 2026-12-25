@@ -103,6 +103,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "chunk.h"
+#include "operator.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -313,9 +314,6 @@ uint2 MCeffectrate = 2000;
 uint2 MCdragspeed = 0;
 uint2 MCmovespeed = 200;
 uint2 MCtooltipdelay = 500;
-uint2 MCtooltime = 5000;
-uint2 MCminstackwidth = 32;
-uint2 MCminstackheight = 32;
 Boolean MCabortscript;
 Boolean MCalarm;
 Boolean MCallowinterrupts = True;
@@ -368,7 +366,6 @@ MCPlatformSoundRecorderRef MCrecorder;
 // AL-2014-18-02: [[ UnicodeFileFormat ]] Make current stackfile version the default.
 uint4 MCstackfileversion = kMCStackFileFormatCurrentVersion;
 uint2 MClook;
-MCStringRef MCttbgcolor;
 MCStringRef MCttfont;
 uint2 MCttsize;
 MCSemaphore MCtrylock;
@@ -381,7 +378,6 @@ uint4 MCdefaultcursorid;
 uint2 MClockscreen;
 Boolean MClockerrors;
 bool MCfastpaths = true;
-bool MCcompiledexpressions = false;
 Boolean MClockmenus;
 Boolean MClockmessages;
 Boolean MClockrecent;
@@ -649,9 +645,6 @@ void X_clear_globals(void)
 	MCdragspeed = 0;
 	MCmovespeed = 200;
 	MCtooltipdelay = 500;
-	MCtooltime = 5000;
-	MCminstackwidth = 32;
-	MCminstackheight = 32;
 	MCabortscript = False;
 	MCalarm = False;
 	MCallowinterrupts = True;
@@ -696,7 +689,6 @@ void X_clear_globals(void)
 	MCstackfileversion = kMCStackFileFormatCurrentVersion;
 
     MClook = LF_MOTIF;
-    MCttbgcolor = MCSTR("255,255,207");
     MCttfont = MCSTR(DEFAULT_TEXT_FONT);
     MCttsize = 12;
 
@@ -714,11 +706,6 @@ void X_clear_globals(void)
 	{
 		const char *t_fast_paths = getenv("OXT_FAST_PATHS");
 		MCfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
-		
-		// The compiled tier (globals.h) is asked for, and only with them
-		const char *t_compile = getenv("OXT_COMPILE");
-		MCcompiledexpressions = MCfastpaths && t_compile != nullptr &&
-				*t_compile != '\0' && strcmp(t_compile, "0") != 0;
 	}
 	MClockmenus = False;
 	MClockmessages = False;
@@ -795,6 +782,7 @@ void X_clear_globals(void)
 	
 	MCDateTimeInitialize();
 	
+	MCCompiledExpressionsInitialize();
 	MCLegacyInitialize();
 	MCMultimediaInitialize();
 	MCNetworkInitialize();
