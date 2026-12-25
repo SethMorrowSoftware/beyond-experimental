@@ -114,7 +114,7 @@ class EngineTest(unittest.TestCase):
         self.assertNotRegex(handler, r'(?<!_)exit\(')
         note = function(self.source('dsklnx.cpp'), 'static void note_end_signal(')
         self.assertEqual(sorted(set(re.findall(r'(\w+)\(', note)) - {'if'}),
-                         ['MCActionsSchedule', 'clock_seconds', 'note_end_signal', 'set_timer'])
+                         ['MCActionsSchedule', 'X_is_closing', 'clock_seconds', 'note_end_signal', 'set_timer'])
 
     def test_both_event_loops_answer_it(self):
         for name, start in (('lnxdce.cpp', 'Boolean MCScreenDC::wait('), ('uidc.cpp', 'Boolean MCUIDC::wait(')):

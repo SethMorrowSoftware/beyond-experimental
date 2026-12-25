@@ -424,7 +424,7 @@ bool MCS_answerendsignal(void)
     // standalone with a TERM when it is done. The standalone was sometimes still
     // deleting the browser's files as it quit, and crashed. A desktop logging
     // out sends a TERM to a program that is quitting in the same way.
-    if (s_end_signal == 0 || MCengineclosing || MCquit)
+    if (s_end_signal == 0 || X_is_closing() || MCquit)
         return false;
     answer_end_signal();
     return true;
@@ -447,7 +447,7 @@ void MCS_answerendsignalafterstatement(void)
 // (in a handler)
 static void note_end_signal(int p_signal)
 {
-    if (s_ending || MCengineclosing)
+    if (s_ending || X_is_closing())
         return;
 
     // One that ends the engine without asking goes before a TERM that waits
@@ -486,7 +486,7 @@ static bool was_in_own_code(void *p_context)
 // Called in the handler of an ALRM signal
 static void check_end_signal(void *p_context)
 {
-    if (s_end_signal == 0 || s_ending || MCengineclosing)
+    if (s_end_signal == 0 || s_ending || X_is_closing())
         return;
 
     // (again: the signal may have come in the middle of a change to the
@@ -1064,7 +1064,6 @@ public:
 
     virtual Boolean Poll(real8 p_delay, int p_fd)
     {
-        Boolean readinput = False;
         int4 n;
         uint2 i;
         Boolean wasalarm = alarmpending;
@@ -1090,12 +1089,6 @@ public:
             FD_SET(MCshellfd, &rmaskfd);
             if (MCshellfd > maxfd)
                 maxfd = MCshellfd;
-        }
-        if (MCinputfd != -1)
-        {
-            FD_SET(MCinputfd, &rmaskfd);
-            if (MCinputfd > maxfd)
-                maxfd = MCinputfd;
         }
 
         if (t_notify_fd != -1)
@@ -1159,8 +1152,6 @@ public:
             return handled;
         if (MCshellfd != -1 && FD_ISSET(MCshellfd, &rmaskfd))
             return True;
-        if (MCinputfd != -1 && FD_ISSET(MCinputfd, &rmaskfd))
-            readinput = True;
 
         // Check whether any of the GLib file descriptors were signalled
         for (uindex_t i = 0; i < t_glib_fds.Size(); i++)
@@ -1182,19 +1173,6 @@ public:
 
         MCModePostSelectHook(rmaskfd, wmaskfd, emaskfd);
 
-        if (readinput)
-        {
-            int commandsize;
-            ioctl(MCinputfd, FIONREAD, (char *)&commandsize);
-            MCAutoArray<char> t_commands;
-            MCAutoStringRef t_cmd_string;
-
-            t_commands.New(commandsize + 1);
-            read(MCinputfd, t_commands.Ptr(), commandsize);
-            t_commands.Ptr()[commandsize] = '\0';
-            /* UNCHECKED */ MCStringCreateWithSysString(t_commands.Ptr(), &t_cmd_string);
-            MCdefaultstackptr->getcurcard()->domess(*t_cmd_string);
-        }
         if (wasalarm)
             Alarm(CHECK_INTERVAL);
         return True;

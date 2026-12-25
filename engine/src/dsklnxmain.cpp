@@ -37,7 +37,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "libscript/script.h"
 
 #include <locale.h>
-#include <langinfo.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -73,7 +72,6 @@ int platform_main(int argc, char *argv[], char *envp[])
 	// safest thing to do is let the C library's iconv convert to a known
 	// format. To do this, the system locale needs to be retrieved.
 	setlocale(LC_ALL, "");
-	MCsysencoding = strclone(nl_langinfo(CODESET));
 		
 	if (!MCInitialize())
 	{

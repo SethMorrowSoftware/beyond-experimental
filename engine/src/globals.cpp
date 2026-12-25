@@ -126,13 +126,9 @@ MCStringRef MCstackfiletype = nullptr;
 #ifdef TARGET_PLATFORM_LINUX
 MCXImageCache *MCimagecache ;
 
-Boolean MCutf8 ;
-Boolean MCXVideo ;
-
 Window MClastvideowindow = DNULL ;
 #endif
 
-Boolean MCuseXft = True;
 Boolean MCuselibgnome = False ;
 Boolean MCuseESD = False ;
 
@@ -175,15 +171,12 @@ int2 MCmousex;
 int2 MCmousey;
 uint2 MCsiguser1;
 uint2 MCsiguser2;
-int4 MCinputfd = -1;
 int4 MCshellfd = -1;
 
 MCCursorRef MCcursors[PI_NCURSORS];
 Boolean MCmmap = True;
 Boolean MCnoui;
 char *MCdisplayname = NULL;
-Boolean MCshmoff;
-Boolean MCshmon;
 uint4 MCvisualid;
 #ifdef _MACOSX
 real8 MCgamma = 1.7;
@@ -225,7 +218,6 @@ Streamnode *MCfiles;
 real8 MCsockettimeout = 10.0;
 real8 MCmaxwait = 60.0;
 uint2 MCnfiles;
-bool MCengineclosing = false;
 MCStack **MCusing;
 uint2 MCnusing;
 uint2 MCiconicstacks;
@@ -330,7 +322,6 @@ Boolean MCusesystemwindowcolor;
 // the desktop's light or dark setting; lnxdc.cpp)
 Boolean MCusedesktopappearance;
 bool MCcloseendedprocesses;
-intenum_t MCtextlineendings;
 bool MCmodifierrawkeys;
 Boolean MCbufferimages;
 MCStringRef MCserialcontrolsettings;
@@ -448,8 +439,6 @@ Boolean MCmainstackschanged = False;
 //   UDP sockets.
 Boolean MCallowdatagrambroadcasts = False;
 
-char *MCsysencoding = nil;
-
 MCLocaleRef kMCBasicLocale = nil;
 MCLocaleRef kMCSystemLocale = nil;
 
@@ -461,6 +450,9 @@ static MCHook *MChooks = nil;
 
 // The main window callback to compute the window to parent root modal dialogs to (if any)
 MCMainWindowCallback MCmainwindowcallback = nullptr;
+
+// OXT-Beyond: whether X_close has started (X_is_closing)
+static bool s_closing = false;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -514,13 +506,10 @@ void X_clear_globals(void)
 	MCmousey = 0;
 	MCsiguser1 = 0;
 	MCsiguser2 = 0;
-	MCinputfd = -1;
 	MCshellfd = -1;
 	MCmmap = True;
 	MCnoui = False;
 	MCdisplayname = NULL;
-	MCshmoff = False;
-	MCshmon = False;
 	MCvisualid = 0;
 	MCgamma = 2.2;
 	MCproportionalthumbs = True;
@@ -563,7 +552,7 @@ void X_clear_globals(void)
 	MCsockettimeout = 10.0;
 	MCmaxwait = 60.0;
 	MCnfiles = 0;
-	MCengineclosing = false;
+	s_closing = false;
 	MCusing = nil;
 	MCnusing = 0;
 	MCiconicstacks = 0;
@@ -658,7 +647,6 @@ void X_clear_globals(void)
 	MCusesystemwindowcolor = False;
 	MCusedesktopappearance = False;
 	MCcloseendedprocesses = false;
-	MCtextlineendings = 0;
 	MCmodifierrawkeys = false;
 	MCbufferimages = False;
 	MCserialcontrolsettings = MCValueRetain(kMCEmptyString);
@@ -783,6 +771,7 @@ void X_clear_globals(void)
 	MCDateTimeInitialize();
 	
 	MCCompiledExpressionsInitialize();
+	MCFilesInitialize();
 	MCLegacyInitialize();
 	MCMultimediaInitialize();
 	MCNetworkInitialize();
@@ -1136,11 +1125,16 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	return true;
 }
 
+bool X_is_closing(void)
+{
+	return s_closing;
+}
+
 int X_close(void)
 {
 	// OXT-Beyond: from here on the stacks are being taken apart; a signal
 	// that comes now must not send them a message (see globals.h)
-	MCengineclosing = true;
+	s_closing = true;
 
     // MW-2012-02-23: [[ FontRefs ]] Finalize the font module.
     MCFontFinalize();
@@ -1390,9 +1384,6 @@ int X_close(void)
 	
 	MCU_finalize_names();
 	
-	if (MCsysencoding != nil)
-		delete[] MCsysencoding; /* Allocated with new[] */
-
     if (kMCSystemLocale != nil)
         MCLocaleRelease(kMCSystemLocale);
     if (kMCBasicLocale != nil)

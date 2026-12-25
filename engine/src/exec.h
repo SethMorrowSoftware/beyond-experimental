@@ -3372,6 +3372,8 @@ void MCFilesExecCreateAlias(MCExecContext& ctxt, MCStringRef p_target_filename, 
 
 void MCFilesExecKillProcess(MCExecContext& ctxt, MCStringRef p_process, MCStringRef p_signal);
 
+void MCFilesInitialize(void);
+
 void MCFilesGetUMask(MCExecContext& ctxt, uinteger_t& r_value);
 void MCFilesSetUMask(MCExecContext& ctxt, uinteger_t p_value);
 void MCFilesGetFileType(MCExecContext& ctxt, MCStringRef& r_value);

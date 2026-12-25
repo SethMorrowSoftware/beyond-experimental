@@ -169,6 +169,15 @@ protected:
 
 } // namespace
 
+// What text written to a file ends its lines with (exec-files.cpp)
+
+TEST_F(settings_at_start, the_textLineEndings)
+{
+	// 0 is "default", and 3 is "crlf"
+	begins_again<intenum_t>(MCFilesGetTextLineEndings, MCFilesSetTextLineEndings, 0, 3);
+	EXPECT_EQ(kMCStringLineEndingStyleLegacyNative, MCFilesTextLineEndingStyle());
+}
+
 // The settings of old stacks (exec-legacy.cpp)
 
 TEST_F(settings_at_start, the_userLevel)

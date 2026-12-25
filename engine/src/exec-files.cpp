@@ -2865,7 +2865,15 @@ void MCFilesSetCloseEndedProcesses(MCExecContext& ctxt, bool p_value)
 // text ends each line with. "default" is the platform's legacy one, as it
 // always was: CR on macOS, CR LF on Windows, LF on Linux and elsewhere. "lf",
 // "cr" and "crlf" are that line ending on every platform. Reading text is
-// unchanged: it takes any of the three.
+// unchanged: it takes any of the three. MCFilesInitialize sets it as the
+// engine starts, and the thread that runs scripts is the only one that uses it.
+static intenum_t s_text_line_endings = 0;
+
+void MCFilesInitialize(void)
+{
+	s_text_line_endings = 0;
+}
+
 static MCExecEnumTypeElementInfo _kMCFilesTextLineEndingsElementInfo[] =
 {
 	{ "default", 0, false },
@@ -2885,17 +2893,17 @@ MCExecEnumTypeInfo *kMCFilesTextLineEndingsTypeInfo = &_kMCFilesTextLineEndingsT
 
 void MCFilesGetTextLineEndings(MCExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = MCtextlineendings;
+	r_value = s_text_line_endings;
 }
 
 void MCFilesSetTextLineEndings(MCExecContext& ctxt, intenum_t p_value)
 {
-	MCtextlineendings = p_value;
+	s_text_line_endings = p_value;
 }
 
 MCStringLineEndingStyle MCFilesTextLineEndingStyle(void)
 {
-	switch (MCtextlineendings)
+	switch (s_text_line_endings)
 	{
 		case 1:
 			return kMCStringLineEndingStyleLF;

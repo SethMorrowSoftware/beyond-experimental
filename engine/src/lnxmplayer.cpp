@@ -236,12 +236,10 @@ bool MPlayer::launch_player(void)
 		char t_widbuf[20];
 		sprintf(t_widbuf, "%lu", t_xid);
 		
-		// TS-2007-12-17 : Added in the ability to drop down to use the native X11 video driver if Xv is not present (i.e. no hardware
-		// 					video support.
-		if ( !MCXVideo )
-			execl(C_PLAYER_CMD, C_PLAYER_CMD, "-vo", "x11","-sws","3","-zoom", "-nokeepaspect", "-osdlevel","0","-noconsolecontrols", "-msglevel", "all=4", "-nomouseinput", "-quiet", "-slave", "-wid", t_widbuf, (char*)m_filename, (char*)NULL);
-		else 
-			execl(C_PLAYER_CMD, C_PLAYER_CMD, "-osdlevel","0","-noconsolecontrols", "-msglevel", "all=4", "-nomouseinput", "-quiet", "-slave", "-wid", t_widbuf, (char*)m_filename, (char*)NULL);
+		// OXT-Beyond: the video goes through plain X11. (With XVideo mplayer
+		// used an output of its own, but no engine since LiveCode 7 looks for
+		// that extension.)
+		execl(C_PLAYER_CMD, C_PLAYER_CMD, "-vo", "x11","-sws","3","-zoom", "-nokeepaspect", "-osdlevel","0","-noconsolecontrols", "-msglevel", "all=4", "-nomouseinput", "-quiet", "-slave", "-wid", t_widbuf, (char*)m_filename, (char*)NULL);
 		_exit(-1);
 	}
 	else 
@@ -268,7 +266,8 @@ bool MPlayer::launch_gstreamer(void)
 	gdk_flush();
 
 	x11::Window t_xid = x11::gdk_x11_drawable_get_xid(m_window);
-	m_gst = MCGstPlayer::Create(m_filename, (unsigned long)t_xid, MCXVideo == True);
+	// (through plain X11, not XVideo, as for mplayer above)
+	m_gst = MCGstPlayer::Create(m_filename, (unsigned long)t_xid, false);
 	return m_gst != NULL;
 }
 

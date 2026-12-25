@@ -54,7 +54,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "variable.h"
 
-#include <langinfo.h>
 #include <fcntl.h>
 #include <sys/shm.h>
 
@@ -244,10 +243,6 @@ Boolean MCScreenDC::open()
     MCLinuxInitGDK();
     //gdk_threads_init();
     
-    // Check to see if we are in a UTF8 locale
-	// TS : Changed 2008-01-08 as a more relaible way of testing for UTF-8
-	MCutf8 = (strcmp(nl_langinfo(CODESET), "UTF-8") == 0)	;
-	
 	MCimagecache = new (nothrow) MCXImageCache ;
 	
     if (MCdisplayname == NULL)

@@ -71,16 +71,12 @@ extern MCStringRef MCappcodepath;
 extern MCStringRef MCfiletype;
 extern MCStringRef MCstackfiletype;
 
-extern Boolean MCuseXft ;
 extern Boolean MCuselibgnome ;
 extern Boolean MCuseESD ;
 
 #ifdef TARGET_PLATFORM_LINUX
 class MCXImageCache;
 extern MCXImageCache *MCimagecache ;
-
-extern Boolean MCutf8 ;
-extern Boolean MCXVideo ;
 
 extern Window MClastvideowindow ;
 #endif
@@ -109,15 +105,12 @@ extern int2 MCmousex;
 extern int2 MCmousey;
 extern uint2 MCsiguser1;
 extern uint2 MCsiguser2;
-extern int4 MCinputfd;
 extern int4 MCshellfd;
 
 extern MCCursorRef MCcursors[];
 extern Boolean MCmmap;
 extern Boolean MCnoui;
 extern char *MCdisplayname;
-extern Boolean MCshmoff;
-extern Boolean MCshmon;
 extern uint4 MCvisualid;
 extern real8 MCgamma;
 
@@ -157,10 +150,6 @@ extern Streamnode *MCfiles;
 extern real8 MCsockettimeout;
 extern real8 MCmaxwait;
 extern uint2 MCnfiles;
-// OXT-Beyond: true from the moment X_close starts to take the engine apart.
-// A signal's handler that would send a message to the default stack must
-// not once this is set (handle_signal's SIGTERM, dsklnx.cpp).
-extern bool MCengineclosing;
 extern MCStack **MCusing;
 extern uint2 MCnusing;
 extern uint2 MCiconicstacks;
@@ -252,9 +241,6 @@ extern Boolean MCusesystemwindowcolor;
 extern Boolean MCusedesktopappearance;
 // OXT-Beyond: the closeEndedProcesses (see IO_cleanprocesses in mcio.cpp)
 extern bool MCcloseendedprocesses;
-// OXT-Beyond: the textLineEndings (MCFilesTextLineEndingStyle in
-// exec-files.cpp); 0, the default, is the platform's legacy line ending
-extern intenum_t MCtextlineendings;
 // OXT-Beyond: the modifierRawKeys: on macOS, Shift, Control, Option, Command
 // and Caps Lock pressed alone send rawKeyDown and rawKeyUp (mac-window.mm,
 // flagsChanged), as they do on Windows and Linux. False by default
@@ -390,9 +376,6 @@ extern MCPoint MCgroupedobjectoffset;
 //   addresses will work.
 extern Boolean MCallowdatagrambroadcasts;
 
-// Character encoding used by the system
-extern char *MCsysencoding;
-
 // Locales
 extern MCLocaleRef kMCBasicLocale;
 extern MCLocaleRef kMCSystemLocale;
@@ -431,6 +414,11 @@ int X_close(void);
  * platform's own way. r_is_told: X_init has said so on the terminal already.
  * There is no reason if it was only asked for its options (-h). */
 void X_get_startup_error(MCStringRef& r_reason, bool& r_is_told);
+
+// OXT-Beyond: true from the moment X_close starts to take the engine apart.
+// A signal's handler that would send a message to the default stack must
+// not once it is (handle_signal's SIGTERM, dsklnx.cpp).
+bool X_is_closing(void);
 
 bool X_open(int argc, MCStringRef argv[], MCStringRef envp[]);
 void X_clear_globals(void);

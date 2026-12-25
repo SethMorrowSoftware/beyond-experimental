@@ -284,10 +284,14 @@ bool X_init(const X_init_options& p_options)
 			continue;
 		}
 			
+		// OXT-Beyond: this option and the two pairs after it (sharedoff and
+		// sharedon) chose how an engine drew that drew its text and its images
+		// by itself on X11. They change nothing since GDK does that, and are
+		// taken still, so that a command line which has them starts the same
+		// stacks with the same arguments
 		if (MCStringIsEqualToCString(argv[i], "-x", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "-xftoff", kMCCompareExact))
 		{
-			MCuseXft = False;
 			continue;
 		}
 		
@@ -302,14 +306,12 @@ bool X_init(const X_init_options& p_options)
 		if (MCStringIsEqualToCString(argv[i], "-s", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "-sharedoff", kMCCompareExact))
 		{
-			MCshmoff = True;
 			continue;
 		}
 		
 		if (MCStringIsEqualToCString(argv[i], "+s", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "+sharedon", kMCCompareExact))
 		{
-			MCshmon = True;
 			continue;
 		}
 
