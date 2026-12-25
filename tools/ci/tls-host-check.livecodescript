@@ -45,6 +45,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- A refusal may come as the socketError or as the result of a blocking
 -- write the handshake ended in; the Python script takes either.
 --
+-- Then the names: each line of $OXT_TLSHOST_NAMES has a case, the port of a
+-- server with a certificate of its own, and the host to ask for (empty for the
+-- address that is connected to). $OXT_TLSHOST_NAMES_CA has what the script
+-- trusts for these. The log lines are the same, for NAMES-<case>.
+--
 -- and the Python script decides what passes.
 
 local sLog, sHost, sRead, sError, sDone
@@ -58,6 +63,10 @@ on startup
       repeat for each item tWay in "EMPTY-THEN-READ,READ-THEN-WRITE,READ-THEN-WRITEM,WRITEM-THEN-READ"
          hcCase "RIGHT-" & tWay, "127.0.0.1", tWay
          hcCase "WRONG-" & tWay, "localhost", tWay
+      end repeat
+      set the sslCertificates to $OXT_TLSHOST_NAMES_CA
+      repeat for each line tCase in $OXT_TLSHOST_NAMES
+         hcName item 1 of tCase, item 2 of tCase, item 3 of tCase
       end repeat
    catch tError
       hcLog "ERROR" && line 1 of tError
@@ -104,6 +113,30 @@ command hcCase pName, pHostName, pWay
    -- Let the engine run what the close leaves behind before the next open
    wait 200 milliseconds with messages
 end hcCase
+
+command hcName pName, pPort, pHostName
+   local tDeadline, tSocket
+   put empty into sRead
+   put empty into sError
+   put false into sDone
+   put "127.0.0.1:" & pPort & "|" & pName into tSocket
+   if pHostName is empty then
+      open secure socket to tSocket with message "hcOpened" with verification
+   else
+      open secure socket to tSocket with message "hcOpened" with verification for host pHostName
+   end if
+   -- The handshake waits for something to be written
+   write empty to socket tSocket with message "hcWritten"
+   read from socket tSocket until crlf with message "hcGot"
+   put the milliseconds + 5000 into tDeadline
+   wait until sDone or the milliseconds > tDeadline with messages
+   hcLog "NAMES-" & pName && "READ" && sRead && "ERROR" && sError && "WRITE"
+   if tSocket is among the lines of the openSockets then close socket tSocket
+   wait 200 milliseconds with messages -- as in hcCase
+end hcName
+
+on hcOpened pSocket
+end hcOpened
 
 on hcGot pSocket, pData
    replace crlf with empty in pData
