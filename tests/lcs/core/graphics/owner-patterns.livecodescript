@@ -21,7 +21,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- words with it, and so does a button with its card's; an opaque field never
 -- drew them with its owner's (but in the Motif look): they were in whatever
 -- colour was in memory, which was not the same in any two builds. They are now
--- as they are without the pattern, so the two pictures are the same.
+-- as they are without the pattern, so the two pictures are the same. The colour
+-- can come from further up: from the stack past a card's pattern, or from the
+-- home stack past a stack's.
 
 local sLook
 
@@ -84,10 +86,11 @@ private function __Owner pKind
 end __Owner
 
 -- Every pattern of every owner, one at a time
-private command __TestObject pLook, pWhat, pObject, pPatterns
+private command __TestObject pLook, pWhat, pObject, pPatterns, pOwners
    local tWithout, tOwner
+   if pOwners is empty then put "stack,card,group" into pOwners
    put __Pixels(pObject) into tWithout
-   repeat for each item tOwnerKind in "stack,card,group"
+   repeat for each item tOwnerKind in pOwners
       put __Owner(tOwnerKind) into tOwner
       repeat for each item tPattern in pPatterns
          do "set the" && tPattern && "of" && tOwner && "to the id of image" && quote & "Pattern" & quote
@@ -139,6 +142,39 @@ on TestComboBoxUnderAPattern
       delete stack "Test"
    end repeat
 end TestComboBoxUnderAPattern
+
+-- (a stack that is given a pattern has no colour of its own any more)
+on TestColoursFromFurtherUp
+   local tDefault
+   repeat for each item tLook in "Appearance Manager,Windows 95,Macintosh"
+      set the lookAndFeel to tLook
+      if the lookAndFeel is "Motif" then next repeat
+      __Stack
+      create field "Words" in group "Owner"
+      set the rect of field "Words" to 20,20,320,200
+      set the text of field "Words" to "one two three" & return & "four five six" & return & "seven"
+      put __Pixels("field" && quote & "Words" & quote) into tDefault
+      set the foregroundColor of stack "Test" to "200,30,40"
+      set the backgroundColor of stack "Test" to "20,230,40"
+      TestAssert tLook & ": the words of a field are in the stack's colour", \
+            __Pixels("field" && quote & "Words" & quote) is not tDefault
+      __TestObject tLook, "words in the stack's colour", "field" && quote & "Words" & quote, \
+            "forePattern,backPattern,hilitePattern", "card,group"
+      set the listBehavior of field "Words" to true
+      set the hilitedLine of field "Words" to 1
+      __TestObject tLook, "a hilited line in the stack's colours", "field" && quote & "Words" & quote, \
+            "forePattern,backPattern,hilitePattern", "card,group"
+      delete field "Words"
+      create button "Words" in group "Owner"
+      set the style of button "Words" to "menu"
+      set the menuMode of button "Words" to "comboBox"
+      set the rect of button "Words" to 20,20,320,60
+      set the label of button "Words" to "HHHH"
+      __TestObject tLook, "a combo box in the stack's colour", "button" && quote & "Words" & quote, \
+            "forePattern", "card,group"
+      delete stack "Test"
+   end repeat
+end TestColoursFromFurtherUp
 
 private function __InThePattern pPixels
    return numToByte(200) & numToByte(30) & numToByte(40) is in pPixels and \

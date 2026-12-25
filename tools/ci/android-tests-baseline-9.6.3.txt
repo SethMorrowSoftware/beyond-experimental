@@ -328,6 +328,7 @@ lcs: core/graphics/drawing: TestDrawingPolygonCounts
 lcs: core/graphics/effects-gradients: TestEffectArrayWithAWrongValue  # 9.6.3 gives an effect what was in memory when a key of it is set to a value of the wrong kind; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/effects-gradients: TestEffectKeyToAWrongValue  # 9.6.3 gives an effect what was in memory when a key of it is set to a value of the wrong kind; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/effects-gradients: TestGradientKeyToAWrongValue  # 9.6.3 gives a gradient what was in memory when its mirror, wrap or repeat is set to a value of the wrong kind; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/graphics/owner-patterns: TestColoursFromFurtherUp  # 9.6.3's engine stops the app: the lookAndFeel set to "Appearance Manager" where there is no native theme (fixed in OXT-Beyond's)
 lcs: core/graphics/owner-patterns: TestComboBoxUnderAPattern  # 9.6.3's engine stops the app: the lookAndFeel set to "Appearance Manager" where there is no native theme (fixed in OXT-Beyond's)
 lcs: core/graphics/owner-patterns: TestFieldUnderAPattern  # 9.6.3's engine stops the app: the lookAndFeel set to "Appearance Manager" where there is no native theme (fixed in OXT-Beyond's)
 lcs: core/graphics/xpm-header: TestXPMNegativeColoursAreNotTaken  # 9.6.3 crashes on this picture (the app stopped): a negative number of colours taken as a huge one; fixed in #766

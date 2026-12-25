@@ -1825,7 +1825,7 @@ void MCObject::getlegacywords(uint2 p_di, MCContextType p_type, MCColor &x_words
 Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
                                MCColor &c, MCPatternRef &r_pattern,
                                int2 &x, int2 &y, MCContextType dc_type,
-                               MCObject *o, bool selected)
+                               MCObject *o, bool selected, bool past_patterns)
 {
     // OXT-Beyond: an option menu's or a combo box's list whose words could
     // not be read on it (getmenulistcolors). The fill and the words only:
@@ -1873,7 +1873,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
         c = colors[i];
         return True;
     }
-    else if (getpindex(di, i))
+    else if (!past_patterns && getpindex(di, i))
     {
         r_pattern = patterns[i].pattern;
 
@@ -1943,12 +1943,12 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
                 c = MCscreen->getwhite();
 #endif /* OXT-TOM */
             }
-            else if (!parent->getforecolor(p_di, rev, hilite, c, r_pattern, x, y, dc_type, o, selected))
+            else
             {
                 // OXT-Beyond: a pattern of the stack, card or group is not
-                // drawn here, and c has not been set: it is the colour that
-                // there is with no pattern (it was whatever was in c before)
-                MCdispatcher->getforecolor(p_di, rev, hilite, c, r_pattern, x, y, dc_type, o, selected);
+                // drawn here, and sets no colour (what was in c before was
+                // taken): the colour is the one that there is without it
+                parent->getforecolor(p_di, rev, hilite, c, r_pattern, x, y, dc_type, o, selected, true);
             }
             return True;
 #if defined(_MACOSX) /* OXT-TOM: macOS */
@@ -1960,7 +1960,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
         }
         if (parent && parent != MCdispatcher)
 #endif /* OXT-TOM */
-            return parent->getforecolor(p_di, rev, hilite, c, r_pattern, x, y, dc_type, o, selected);
+            return parent->getforecolor(p_di, rev, hilite, c, r_pattern, x, y, dc_type, o, selected, past_patterns);
     }
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 
