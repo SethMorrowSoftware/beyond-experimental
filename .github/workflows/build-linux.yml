@@ -2780,6 +2780,18 @@ jobs:
           python3 tools/ci/line_selection_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/line-selection-check.log"
 
+      # A message that comes up while a script waits "with messages" (a
+      # socket's, or one that a click's handler sends) comes at once: up to
+      # 0.2.9 it came when something else woke the engine, or at the end of
+      # the wait (tools/ci/wait_check.py)
+      - name: Wait check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/wait_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/wait-check.log"
+
       # The IDE itself, started through the launcher as a user does, on an
       # Xvfb screen under openbox with a scratch home folder: still running
       # after 90 s, with windows on the screen (tools/ci/linux_ide_start.sh;
