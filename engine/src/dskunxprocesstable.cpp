@@ -85,18 +85,20 @@ static void __EndProcess(const Streamnode& p_process)
 	waitpid(p_process.pid, nullptr, 0);
 }
 
-// The engine no longer wants to hear of one that has ended
-static void __IgnoreEnds(void)
+// The engine no longer wants to hear of one that has ended. (To ignore the
+// signal would do more: on macOS waitpid() then waits for one process until all
+// have ended that the engine has started, those it leaves alone too.)
+static void __ForgetEnds(void)
 {
 	struct sigaction t_action;
 	memset(&t_action, 0, sizeof(t_action));
-	t_action.sa_handler = SIG_IGN;
+	t_action.sa_handler = SIG_DFL;
 	sigaction(SIGCHLD, &t_action, nullptr);
 }
 
 void MCUnixKillAllProcesses(void)
 {
-	__IgnoreEnds();
+	__ForgetEnds();
 	while (MCprocesses.GetCount() > 0)
 	{
 		uindex_t t_last = MCprocesses.GetCount() - 1;
@@ -107,7 +109,7 @@ void MCUnixKillAllProcesses(void)
 
 void MCUnixKillProcessesAfterCrash(void)
 {
-	__IgnoreEnds();
+	__ForgetEnds();
 	for (uindex_t i = MCprocesses.GetCount(); i > 0; i--)
 		__EndProcess(MCprocesses[i - 1]);
 }

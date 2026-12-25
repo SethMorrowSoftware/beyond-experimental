@@ -3,5 +3,6 @@
 - Mac and Linux: "kill process" right after "open process" ends the program; the signal was lost (oxt-beyond/beyond-experimental-dev#10)
 - Linux: "kill process" for a program that has ended, with output left to read, no longer ends the engine (oxt-beyond/beyond-experimental-dev#10)
 - Mac: "open process" no longer says "not opened" now and then for a program that ends at once (oxt-beyond/beyond-experimental-dev#10)
+- Mac: quitting while a program is open for reading or writing no longer waits until every other program that was started has ended (oxt-beyond/beyond-experimental-dev#10)
 - Windows: shell() answers as soon as its command has ended, where a quick command took half a second, and gives a command that closes its output early up to a second for its exit code; and no program that shell() or "open process" started leaves a handle open (oxt-beyond/beyond-experimental-dev#10)
 - Engine: the code for shell() and "open process" is in files of its own for each platform, what Mac and Linux share is written once, and it has 33 script tests and 45 C++ tests (oxt-beyond/beyond-experimental-dev#10)
