@@ -40,34 +40,34 @@ the first test.
 
 -- The case, and how deep it went at the recursionLimit an engine starts
 -- with: in LiveCode 9.6.3 for Windows, 64-bit and 32-bit, and in OXT-Beyond
--- 0.2.9 for 64-bit Linux
+-- 0.2.9 for Linux, 64-bit and 32-bit
 private function depthsBefore
    local tDepths
-   put "command,426,921,458" & return after tDepths
-   put "function,353,759,380" & return after tDepths
-   put "private function,433,921,467" & return after tDepths
-   put "in blocks,199,444,236" & return after tDepths
-   put "in an expression,213,415,240" & return after tDepths
-   put "ref parameters,426,921,458" & return after tDepths
-   put "array elements,426,921,458" & return after tDepths
-   put "send,379,801,379" & return after tDepths
-   put "dispatch,411,903,433" & return after tDepths
-   put "dispatch function,411,903,433" & return after tDepths
-   put "call,379,801,379" & return after tDepths
-   put "library,425,920,456" & return after tDepths
-   put "getProp,300,654,271" & return after tDepths
-   put "setProp,290,602,271" & return after tDepths
-   put "do,278,582,265" & return after tDepths
-   put "value,250,553,278" & return after tDepths
-   put "merge,217,483,233" & return after tDepths
-   put "custom sort,238,510,260" & return after tDepths
-   put "filter where,164,352,176" & return after tDepths
-   put "behavior,397,856,411" & return after tDepths
-   put "try and catch,358,802,380" & return after tDepths
-   put "chunks,287,626,330" & return after tDepths
-   put "each,301,650,325" & return after tDepths
-   put "with,309,650,343" & return after tDepths
-   put "folder walk,201,448,236" & return after tDepths
+   put "command,426,921,458,538" & return after tDepths
+   put "function,353,759,380,467" & return after tDepths
+   put "private function,433,921,467,604" & return after tDepths
+   put "in blocks,199,444,236,230" & return after tDepths
+   put "in an expression,213,415,240,266" & return after tDepths
+   put "ref parameters,426,921,458,538" & return after tDepths
+   put "array elements,426,921,458,538" & return after tDepths
+   put "send,379,801,379,466" & return after tDepths
+   put "dispatch,411,903,433,526" & return after tDepths
+   put "dispatch function,411,903,433,526" & return after tDepths
+   put "call,379,801,379,466" & return after tDepths
+   put "library,425,920,456,537" & return after tDepths
+   put "getProp,300,654,271,399" & return after tDepths
+   put "setProp,290,602,271,380" & return after tDepths
+   put "do,278,582,265,354" & return after tDepths
+   put "value,250,553,278,349" & return after tDepths
+   put "merge,217,483,233,302" & return after tDepths
+   put "custom sort,238,510,260,318" & return after tDepths
+   put "filter where,164,352,176,207" & return after tDepths
+   put "behavior,397,856,411,494" & return after tDepths
+   put "try and catch,358,802,380,435" & return after tDepths
+   put "chunks,287,626,330,406" & return after tDepths
+   put "each,301,650,325,370" & return after tDepths
+   put "with,309,650,343,370" & return after tDepths
+   put "folder walk,201,448,236,264" & return after tDepths
    return tDepths
 end depthsBefore
 
@@ -85,6 +85,8 @@ on TestRecursionDepth
    put 1 into tPart
    if the platform is "linux" and the processor is "x86_64" then
       put 4 into tEngine
+   else if the platform is "linux" and the processor is "x86" then
+      put 5 into tEngine
    else if the platform is not "win32" then
       -- What an engine for this one gave was not measured: it is held to
       -- three quarters of what LiveCode's gave on Windows
