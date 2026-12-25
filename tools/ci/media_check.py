@@ -39,7 +39,8 @@ That engine then runs tools/ci/media-check.livecodescript, which
     CEF it also asks for the htmlText while another handler runs scripts in
     the page, which must still be the page, and while the page is too busy
     to answer and is replaced or its browser closed, which must not leave
-    the handler waiting;
+    the handler waiting; and it closes the browser while its page calls a
+    handler;
   - does the same with revBrowser (revBrowserOpenCef; on macOS
     revBrowserOpen), loaded from the runtime's Externals by a stack's
     externals property, as in a standalone;

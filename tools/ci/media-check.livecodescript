@@ -154,6 +154,7 @@ command checkWidget pUrl
       logWaited "browser widget, the page again"
       checkOverlap
       checkPageGone pUrl
+      checkClosedInCall
    end if
    checkDesktopName "browser widget"
    delete widget "Browser" of card 1 of stack "MediaCheck"
@@ -254,7 +255,7 @@ end openPage
 
 -- (its card is left)
 on closeBrowser
-   create card in stack "MediaCheck"
+   if the number of cards of stack "MediaCheck" is 1 then create card in stack "MediaCheck"
    go card 2 of stack "MediaCheck"
 end closeBrowser
 
@@ -263,6 +264,32 @@ end closeBrowser
 on stillWaiting pName
    check pName, false, "still waiting for the page after 20 seconds"
 end stillWaiting
+
+-- A browser can be closed while its page calls a handler. Up to
+-- 0.2.9-experimental.1 it was deleted on Windows while a thread of CEF's
+-- still used it for the call (MCCefBrowserClient's m_owner,
+-- libbrowser_cef.cpp), and the engine ended with an access violation: with
+-- calls that take as long as these, within a few closings.
+command checkClosedInCall
+   local tClosed
+   put 0 into tClosed
+   closeBrowser
+   repeat 12 times
+      put empty into sEvents
+      -- the widget makes a browser as its card opens, and loads its page
+      go card 1 of stack "MediaCheck"
+      if not waitFor("oxtReport: loaded", 30) then exit repeat
+      -- (the test stack's handler takes no third parameter. A hundred
+      -- calls, as on Linux CEF works on the engine's thread, where a page
+      -- that never stopped calling would leave the script no turn)
+      do "var oxtLong = new Array(2000001).join('x'), oxtCalls = 0;" && \
+            "setInterval(function() { if (oxtCalls++ < 100) liveCode.oxtReport('long', 'call', oxtLong); }, 10)" in widget "Browser" of card 1 of stack "MediaCheck"
+      if not waitFor("oxtReport: long call", 15) then exit repeat
+      closeBrowser
+      add 1 to tClosed
+   end repeat
+   check "browser widget: it can be closed while its page calls a handler", tClosed is 12, tClosed && "of 12 closed" & return & sEvents
+end checkClosedInCall
 
 -- How long the page looked for liveCode before it could call a handler
 -- (the page of tools/ci/media_check.py, "waited"): a page in a browser

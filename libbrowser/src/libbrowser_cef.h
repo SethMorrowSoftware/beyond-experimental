@@ -26,6 +26,7 @@
 
 #include <include/cef_browser.h>
 #include <include/cef_client.h>
+#include <mutex>
 
 class MCCefBrowserClient;
 class MCCefMessageResult;
@@ -78,12 +79,16 @@ private:
 	char *m_javascript_handlers;
 	
 	CefRefPtr<CefListValue> m_js_handler_list;
+	// OXT-Beyond: guards the user agent and the handler list. A script sets
+	// them on the engine's thread, and a page that loads takes them on CEF's.
+	std::mutex m_page_settings_mutex;
 	
 	bool m_show_context_menu;
 	bool m_allow_new_window;
 	bool m_send_advanced_messages;
 	int m_instance_id;
 	
+	CefRefPtr<CefListValue> GetJavaScriptHandlerList();
 	bool SyncJavaScriptHandlers();
 	// OXT-Beyond: the handler list through one frame (the frame a navigation
 	// committed in, or the main frame whose render process asked for it)
@@ -153,7 +158,7 @@ public:
 	
 	virtual bool PlatformGetNativeLayer(void *&r_layer) = 0;
 	
-	virtual bool PlatformGetAuthCredentials(bool p_is_proxy, const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password) = 0;
+	virtual bool PlatformGetWindowID(int32_t &r_id) = 0;
 
 	virtual bool PlatformGetAllowUserInteraction(bool &r_allow_interaction) = 0;
 	virtual bool PlatformSetAllowUserInteraction(bool p_allow_interaction) = 0;
@@ -186,6 +191,11 @@ public:
 bool MCCefBrowserFactoryCreate(MCBrowserFactoryRef &r_factory);
 
 bool MCCefPlatformCreateBrowser(void *p_display, void *p_parent_window, MCCefBrowserBase *&r_browser);
+
+// OXT-Beyond: asks for a name and a password. No method of the browser: a
+// script can close that before the user has answered. p_window_id is its
+// PlatformGetWindowID.
+bool MCCefPlatformGetAuthCredentials(int32_t p_window_id, bool p_is_proxy, const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password);
 
 bool MCCefStringToUtf8String(const CefString &p_cef_string, char *&r_u8_string);
 bool MCCefStringFromUtf8String(const char *p_u8_string, CefString &r_cef_string);

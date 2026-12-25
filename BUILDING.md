@@ -2166,7 +2166,8 @@ in that engine: the page must load in the browser widget and in revBrowser
 (revBrowserOpenCef; on macOS revBrowserOpen), its JavaScript must call a
 handler of the script, with CEF the widget's `htmlText` must be the page
 while another handler runs scripts in it, and must not wait for good for a
-page that went away, and a WAV file and
+page that went away, and the widget must close while its page calls a
+handler, and a WAV file and
 [`tools/ci/media/oxt-check.mp4`](tools/ci/media/oxt-check.mp4) (H.264 and
 AAC; with it an AVI with Motion JPEG and PCM, and a video-only MP4 and
 AVI, which tell a format a player cannot open from a machine without a
