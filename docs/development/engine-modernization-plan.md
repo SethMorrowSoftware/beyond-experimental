@@ -22,22 +22,23 @@ describes the steps; it does not start them.
 | Step | What it gives | State |
 | --- | --- | --- |
 | Map of the engine | Which file belongs to what, who compiles it, what it includes, who uses each global variable; a check that this gets no worse | Done (#157) |
-| Test suites on every build | About 3,630 script and language tests on Windows, macOS and Linux, 32-bit too; old stacks and drawing compared with the newest release, on Linux and Windows | Done |
-| C++ tests on every platform | The engine's and libFoundation's own tests, about 250 on macOS and Linux and 200 on Windows, after every desktop build | Done (#158) |
+| Test suites on every build | About 3,730 script and language tests on Windows, macOS and Linux, 32-bit too, and the 2012 engine tests on Linux and Windows; old stacks and drawing compared with the newest release, on Linux and Windows, and exported names on every platform | Done |
+| C++ tests on every platform | The engine's and libFoundation's own tests, about 280 on macOS and Linux and 230 on Windows, after every desktop build | Done (#158) |
 | iODBC 3.52.16 | A current version of the library that ODBC databases go through on macOS and Linux (it was 3.52.5); on every platform, numbers, dates and long text come whole | Done (#159, #162) |
 | Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
 | Files and folders | 180 tests of what scripts get, on every platform, and 19 old faults that they showed fixed; Windows' and Linux' code in files of its own; macOS' own calls in place of Carbon's, but where only Carbon gives the old answer: section 2.1 | Done (#169, #171) |
 | Processes and shell commands | 33 script tests and 49 C++ tests; each platform's code in files of its own, what Linux and macOS share written once, one owner for the list of processes, and the old faults that the tests showed fixed: section 2.5 | Done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository) |
 | Sockets | 41 script tests and 26 C++ tests; one file of 2,676 lines is now one for each job, the list of sockets has one owner, the thread that watches them on Linux, macOS and Android is new and uses nothing of the engine, and the old faults that the tests showed are fixed: section 2.5 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository) |
 | Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository) |
+| Errors, and what the engine itself has to say | 97 script tests and 26 C++ tests of how the engine starts and ends, of the way of a message, of errors, of handlers that delete something, of the debugger and of what stands on the terminal; one place for an error that no script caught and one for the engine's own words, and the old faults that the tests showed fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Built and checked every night ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); not released |
 | **Global variables that one file uses** | **The next step: they move into that file, and Phase 4 begins: section 2.2** | Not started |
 
-Sections 2.2 to 2.4 are steps of their own beside these. Phases 0 and 1 of the
-work programme (section 6) are nearly done, Phase 2 has all of its pieces but
-diagnostics and Phase 3 its first three, and nothing of Phases 4 to 6 has begun.
+Sections 2.2 to 2.4 are steps of their own beside these. Phases 0 to 2 of the
+work programme (section 6) are done, Phase 3 has its first three pieces, and
+nothing of Phases 4 to 6 has begun.
 
 ## 2. What comes next, in order
 
@@ -190,9 +191,10 @@ GTK 3 one is released.
 
 ### 2.5 The next seams
 
-Processes and shell commands, sockets, and then randomness, the environment and the
-locale, each as clocks and files were done: tests first, then the code moves, then
-what a test can replace. All three are done; diagnostics are what is left of Phase 2.
+Processes and shell commands, sockets, then randomness, the environment and the
+locale, and last errors and diagnostics, each as clocks and files were done: tests
+first, then the code moves, then what a test can replace. All four are done, and
+with them Phase 2.
 
 **Processes and shell commands** are done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository): `shell()`, `open process` and the commands that go with it.
 
@@ -292,6 +294,43 @@ Fixed are:
 **Left as they were:** `the long system date` keeps the English order on Linux, and
 `the system time` follows the format that the user has set on Windows.
 
+**Errors and diagnostics** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): what becomes of an error that no script
+caught, what a debugger is told, and what the engine itself says where there are no
+windows.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| Errors that no script caught | `uncaughterror.cpp` | Four files decided who is told of one. It is one place now, and it forgets what was told, so that nothing of it is in the next error. |
+| What the engine writes to the terminal | `diagnostics.cpp` | Written once, for the engine that cannot start, the script that does not compile and the line that failed. It was a `printf` in each place, in three encodings. |
+| Why the engine cannot start | `X_get_startup_error` in `dskmain.cpp` | Each platform guessed it from the result; it is asked for now. |
+| Whose script failed | `MCError` in `mcerror.cpp` | It knew the line only. It has the object that the line is in. |
+| The debugger's messages | `debug.cpp` | What has failed is told once, and is not run again. |
+
+**The tests** came first: how an engine starts and ends
+(`tests/lcs/core/engine/lifecycle`, `messages`), the way of a message
+(`message-path`), errors (`tests/lcs/core/execution/errors`), a debugger
+(`debugger-messages`) and the terminal (`diagnostics`). Fixed are:
+
+* All: something of an older error stood in the next one that a script got; an error
+  in `idle`, `mouseWithin` or `mouseStillDown` brought a second, empty `errorDialog`;
+  and `remove all scripts from front` ended the engine if there were none.
+* With a debugger, as in the IDE from the start: a statement that failed was run
+  again, with every handler that it calls, and the first `debugDo` after an error had
+  no answer.
+* Without windows: a script that does not compile was not told of; the line of an
+  error stood beside the name of another object; what a script threw was not told;
+  and letters beyond ASCII were lost.
+* Linux: an engine that misses a library that it needs ended without a word.
+* Windows: a wrong option made the engine read memory that it had freed.
+* All: a handler that deletes the card, group, control or stack that the engine is
+  busy with ended the engine in many cases (`deletion-in-messages`).
+
+**Left as they were**, because scripts may count on them: a stack in use whose
+handler ends the use of the stack after it gets that message a second time;
+`start using stack "x"` takes a script that does not compile, and `start using "x"`
+does not; an error in `releaseStack` is told to nobody; and a stack whose `startUp`
+ends with `exit to top` stays open without the messages of opening.
+
 ### 2.6 Dates outside the project
 
 | What | When | What it means here |
@@ -347,10 +386,10 @@ the first two from growing).
 
 | Contract | What holds it today | What is missing |
 | --- | --- | --- |
-| **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,630 tests on every build; the 2012 engine tests (`exec` suite) on Linux; on Linux the first also run on the newest release, and are compared | The `exec` suite on Windows, for which it was written |
+| **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,730 tests on every build; the 2012 engine tests (`exec` suite) on Linux and Windows; on Linux the first also run on the newest release, and are compared | |
 | **Stacks:** file versions, round trips, IDs, custom properties, scripts, damaged files | `stack_compat.py` reads old stacks with the newest release and the build, on Linux and Windows; `stack-formats` and `damaged-stacks` tests; fuzzing every night | Saving, compared as reading is |
 | **Drawing and text measurement** | The drawing diff against the newest release on Linux, Windows, the web and Android | macOS, printed PDFs |
-| **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks; on Windows, the exported names compared with the newest release's, and externals and database drivers of 2021 (32-bit) and of OXT-Beyond 0.0.1 (64-bit) loaded and used in every build | The same on macOS and Linux |
+| **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks; the exported names compared with the newest release's on every platform; on Windows, externals and database drivers of 2021 (32-bit) and of OXT-Beyond 0.0.1 (64-bit) loaded and used in every build | Old externals on macOS and Linux |
 | **Products:** IDE, standalone, server and installer start, stop, and find their files | Smoke, standalone, server and installer checks on each platform | |
 | **Windows:** 10 and later, 64-bit for the IDE and 32-bit standalones too; paths, registry, processes, DPI, input, clipboard | Engine tests on both, window, dark mode and browser checks; the file tests, with long, network and device paths | Printing |
 | **macOS:** 11 and later, Apple Silicon and Intel | Engine tests, window, drawing and menu checks on both; the file tests, with aliases and resource forks, and Carbon's answers compared with the new ones | Printing |
@@ -373,9 +412,9 @@ Know what ships, and stop the debt from growing.
   every file of a package is and where it came from, for each platform
   (`release_inventory.py`); the oldest system each part must run on
   (`platform-matrix.json`); one change to a pull request (CONTRIBUTING.md).
-* **Done on Windows:** what the engine and its libraries export and what they need
-  of the system, compared with the newest release (`binary_compare.py`). It is left
-  on macOS and Linux.
+* **Done:** what the engine and its libraries export, compared with the newest
+  release in every build (`binary_compare.py`): Windows and Linux, 32-bit too, and
+  both kinds of Mac. A name may go only with a reason, in `removed-exports.txt`.
 * **Dropped:** an owner for each part of the engine. The project is too small for
   that to mean anything. Decision records in a folder of their own: decisions go
   in the pull request and, when they last, in this document.
@@ -384,16 +423,16 @@ Know what ships, and stop the debt from growing.
 
 * **Done:** the script, xTalk Builder, compiler and parser suites on every
   desktop build, with lists of known failures (empty but for one test on 32-bit
-  Linux); the 2012 engine tests on Linux, 88 of 388 on their list of known
-  failures, each group with its reason; the C++ tests on all three platforms
+  Linux); the 2012 engine tests on Linux and Windows, those that fail on a list,
+  each group with its reason; the C++ tests on all three platforms
   (#158); smoke tests of every package; the newest release and the build compared
   (engine tests, old stacks, drawing, databases; old stacks and drawing on Windows
   too); old externals in the Windows build; a trace of any crash in a test;
   symbols kept for each build; AddressSanitizer and fuzzing every night, Valgrind
   on each Linux build; a release only after
   all three platforms' tests.
-* **Left:** the 2012 tests on Windows; tests of startup and shutdown order and of
-  the message path when scripts fail.
+* **Done last** (section 2.5): tests of how an engine starts and ends, and of the
+  message path when scripts fail.
 
 ### Phase 2: seams, without changing behavior
 
@@ -407,7 +446,8 @@ tests, then the callers.
 3. processes and shell commands: the same interface, and their tests (section 2.5);
 4. sockets: their list and what watches them (section 2.5);
 5. environment and locale: the same interface, and their tests (section 2.5);
-6. diagnostics and error reporting.
+6. diagnostics and error reporting: errors that no script caught, and what the
+   engine writes to the terminal, each in one place, and their tests (section 2.5).
 
 No service locator. The code that needs something is given that, and no more.
 `MCUIDC` holding the clock is the pattern: the owner has it, a test sets another,
@@ -540,7 +580,7 @@ platform adapters (Windows, macOS, Linux, Android, web)
 | Package, smoke, standalone, server, browser checks | yes | yes | yes |
 | Android engine and builder | when it is touched | | |
 | AddressSanitizer, fuzzing | libFoundation when it is touched | yes | |
-| Exported names compared; old externals | yes (Windows) | yes | yes |
+| Exported names compared; old externals | yes (the externals on Windows) | yes | yes |
 
 Compiler and analysis warnings are taken up part by part: write down what there is,
 refuse new ones, and work the list down.

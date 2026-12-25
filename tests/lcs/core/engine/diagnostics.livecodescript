@@ -204,6 +204,15 @@ on TestScriptThatDoesNotCompile
          "get 1 / 0", \
          "end scriptParsingError")) into tRan
    TestAssertIs "a library that fails to tell of it", tRan["said"], tSaid
+
+   -- (A deleted object is gone for good when the engine waits)
+   put _RunScript("Main", tScript & _Lines("on scriptParsingError", \
+         "delete the target", \
+         "wait 50 milliseconds with messages", \
+         "pass scriptParsingError", \
+         "end scriptParsingError")) into tRan
+   TestAssertIs "a library that deletes the object", tRan["said"], tSaid
+   TestAssertIs "a library that deletes the object: the engine goes on", tRan["status"], 3
    delete file tFile
 end TestScriptThatDoesNotCompile
 
