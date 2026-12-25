@@ -36,20 +36,6 @@ enum
 	PLAYER_MEDIA_TYPE_FLASH = 1 << PLAYER_MEDIA_TYPE_FLASH_BIT,
 };
 
-#ifdef FEATURE_QUICKTIME
-enum QTstate {
-    QT_NOT_INITTED,
-    QT_INITTED,
-    QT_FAILED
-};
-
-enum QTVRstate {
-    QTVR_NOT_INITTED,
-    QTVR_INITTED,
-    QTVR_FAILED
-};
-#endif
-
 enum MCInterfacePlayerStatus
 {
     kMCInterfacePlayerStatusNone,

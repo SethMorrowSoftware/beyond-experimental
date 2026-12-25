@@ -64,8 +64,6 @@
 		
 				'../prebuilt/thirdparty.gyp:thirdparty_prebuilt_z',
 		
-				'engine-common.gyp:quicktime_stubs',
-				
 				'lcb-modules.gyp:engine_lcb_modules',
 			],
 			

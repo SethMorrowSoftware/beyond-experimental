@@ -369,8 +369,6 @@
   "src/platform-recorder.cpp: osxprefix.h",
   "src/player-legacy.cpp: lnxmplayer.h",
   "src/prefix.h: w32prefix.h",
-  "src/quicktime.cpp: QuickTime/QuickTime.h",
-  "src/quicktime.cpp: w32dc.h",
   "src/respring.cpp: w32dc.h",
   "src/socket.h: winsock2.h",
   "src/socket_resolve.cpp: mblandroidjava.h",
