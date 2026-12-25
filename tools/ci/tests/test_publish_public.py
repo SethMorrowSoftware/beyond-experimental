@@ -28,7 +28,9 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from unittest import mock
 
 import yaml
 
@@ -62,6 +64,10 @@ class Hub:
         self.spoil = False
         self.missing = ()
         self.started, self.site_down = [], False
+        # copies: what was uploaded, how often one fails first, and how many
+        # went at once (each waits until as many as may are there)
+        self.uploaded, self.failing, self.together = [], {}, None
+        self.lock = threading.Lock()
 
     def pages(self, path, key=None):
         return list(self.workflows if key == 'workflows' else self.releases)
@@ -87,6 +93,9 @@ class Hub:
             return made
         elif method == 'PATCH':
             self.get(path).update(fields)
+        elif '/releases/assets/' in path:
+            for r in self.releases:
+                r['assets'] = [a for a in r['assets'] if not path.endswith('/%s' % a.get('id'))]
         elif '/git/refs/' not in path:
             self.releases.remove(self.get(path))
         return {}
@@ -99,11 +108,21 @@ class Hub:
 
     def upload(self, repo, tag, path):
         r = next(r for r in self.releases if r['tag_name'] == tag)
+        name = os.path.basename(path)
         assert r['draft'], 'uploaded to a published release'
-        # (a release is near all the room a runner has: one file at a time)
-        assert os.listdir(os.path.dirname(path)) == [os.path.basename(path)], 'more than one file kept'
-        r['assets'].append({'name': os.path.basename(path), 'size': os.path.getsize(path) + self.spoil,
-                            'digest': 'd'})
+        assert os.listdir(os.path.dirname(path)) == [name], 'more than one file kept'
+        if self.together:
+            self.together.wait(30)
+        size = os.path.getsize(path)
+        with self.lock:
+            r['assets'] = [a for a in r['assets'] if a['name'] != name]
+            if self.failing.get(name):
+                self.failing[name] -= 1
+                # what an upload that broke off leaves
+                r['assets'].append({'id': 'half-' + name, 'name': name, 'size': size, 'digest': None})
+                raise pp.Refused('gh release upload: HTTP 502')
+            self.uploaded.append(name)
+            r['assets'].append({'id': 'whole-' + name, 'name': name, 'size': size + self.spoil, 'digest': 'd'})
 
 
 class Publishing(unittest.TestCase):
@@ -120,6 +139,9 @@ class Publishing(unittest.TestCase):
         self.first = self.commit('one')
         sh(self.work, 'push', '-q', self.public, 'main')
         self.args = argparse.Namespace(source=SRC, public=PUB, dry_run=False)
+        no_wait = mock.patch.object(pp, 'WAIT', 0)
+        no_wait.start()
+        self.addCleanup(no_wait.stop)
 
     def commit(self, name, passed=True):
         sh(self.work, 'commit', '-q', '--allow-empty', '-m', name)
@@ -225,10 +247,12 @@ class Publishing(unittest.TestCase):
         self.assertEqual(self.published(), ['v1.0.0'])
         self.assertEqual(len(self.pub.releases), 1)
 
+    def files(self, *names):
+        self.src.releases[-1]['assets'] = [{'name': n, 'size': i + 1, 'digest': 'd'} for i, n in enumerate(names)]
+
     def test_every_file_is_copied_and_one_that_does_not_download_stops_it(self):
         self.release('v1.0.0')
-        self.src.releases[-1]['assets'] = [{'name': n, 'size': i + 1, 'digest': 'd'}
-                                           for i, n in enumerate(('a.zip', 'b[1].exe', 'c.dmg'))]
+        self.files('a.zip', 'b[1].exe', 'c.dmg')
         self.src.missing = ('b[1].exe',)
         with self.assertRaises(pp.Refused):
             self.run_it()
@@ -237,6 +261,54 @@ class Publishing(unittest.TestCase):
         self.run_it()
         self.assertEqual(self.published(), ['v1.0.0'])
         self.assertEqual(pp.files_of(self.pub.releases[-1]), pp.files_of(self.src.releases[-1]))
+
+    def test_a_copy_goes_on_where_the_last_run_stopped(self):
+        self.release('v1.0.0', 'the notes')
+        self.files('a.zip', 'b.exe', 'c.dmg', 'd.xz')
+        # a run that was stopped: two whole files, half of one, one that the
+        # release has not, and a second draft of an older run
+        self.pub.releases += [
+            {'id': 7, 'tag_name': 'v1.0.0', 'draft': True, 'body': 'old notes', 'published_at': None, 'assets': [
+                {'id': 1, 'name': 'a.zip', 'size': 1, 'digest': 'd'}, {'id': 2, 'name': 'c.dmg', 'size': 3, 'digest': 'd'},
+                {'id': 3, 'name': 'b.exe', 'size': 2, 'digest': None}, {'id': 4, 'name': 'x', 'size': 1, 'digest': 'd'}]},
+            {'id': 8, 'tag_name': 'v1.0.0', 'draft': True, 'body': '', 'published_at': None, 'assets': []}]
+        self.run_it()
+        r, = self.pub.releases
+        self.assertEqual((r['id'], r['draft'], r['body']), (7, False, 'the notes'))
+        self.assertEqual(sorted(self.pub.uploaded), ['b.exe', 'd.xz'])
+        self.assertEqual(pp.files_of(r), pp.files_of(self.src.releases[-1]))
+
+    def test_a_file_that_fails_is_tried_again(self):
+        self.release('v1.0.0')
+        self.files('a.zip', 'b.exe')
+        self.pub.failing = {'b.exe': pp.TRIES - 1}
+        self.run_it()
+        self.assertEqual(self.published(), ['v1.0.0'])
+        self.assertEqual(pp.files_of(self.pub.releases[-1]), pp.files_of(self.src.releases[-1]))
+
+    def test_a_file_that_goes_on_failing_leaves_the_rest_for_the_next_run(self):
+        names = ['%02d.zip' % i for i in range(pp.COPIES + 20)]
+        self.release('v1.0.0')
+        self.files(*names)
+        self.pub.failing = dict((n, pp.TRIES) for n in names)
+        with self.assertRaises(pp.Refused):
+            self.run_it()
+        self.assertEqual((self.published(), self.pub.uploaded), ([], []))
+        # not every one of them was tried: the first failure ended it
+        self.assertGreater(len([n for n in names if self.pub.failing[n] == pp.TRIES]), 0)
+        self.pub.failing = {}
+        self.run_it()
+        self.assertEqual((self.published(), sorted(self.pub.uploaded)), (['v1.0.0'], names))
+
+    def test_several_files_are_copied_at_once(self):
+        # (each upload waits for the others here: with fewer than COPIES at
+        # once none would go on)
+        self.release('v1.0.0')
+        self.files(*['%02d.zip' % i for i in range(2 * pp.COPIES)])
+        self.pub.together = threading.Barrier(pp.COPIES)
+        self.run_it()
+        self.assertEqual(len(self.pub.uploaded), 2 * pp.COPIES)
+        self.assertEqual(self.published(), ['v1.0.0'])
 
     def test_a_release_waits_for_its_commit(self):
         self.commit('two', passed=False)
@@ -318,6 +390,29 @@ class Publishing(unittest.TestCase):
         self.run_it()
         self.assertEqual((self.public_main(), self.pub.releases, self.pub.workflows[0]['state'], self.pub.started),
                          (self.first, [], 'active', []))
+
+
+class TheGh(unittest.TestCase):
+
+    def test_one_that_never_ends_is_a_refusal(self):
+        # (not an error of ours, so that the copy is tried again)
+        def never(*args, **more):
+            raise subprocess.TimeoutExpired(args[0], more['timeout'])
+        with mock.patch.object(pp.subprocess, 'run', never):
+            with self.assertRaises(pp.Refused) as raised:
+                pp.GitHub('t').upload('o/r', 'v1.0.0', '/tmp/a.zip')
+        self.assertIn('not done after %d minutes' % (pp.LIMIT // 60), str(raised.exception))
+
+    def test_an_upload_takes_the_place_of_a_broken_one(self):
+        asked = []
+        with mock.patch.object(pp.GitHub, 'run', lambda self, args, text=None: asked.append(args)):
+            pp.GitHub('t').upload('o/r', 'v1.0.0', '/tmp/a.zip')
+        self.assertEqual(asked, [['release', 'upload', 'v1.0.0', '--repo', 'o/r', '--clobber', '/tmp/a.zip']])
+
+    def test_the_job_has_time_for_the_tries_of_a_file(self):
+        with open(os.path.join(REPO, '.github', 'workflows', 'publish-public.yml'), encoding='utf-8') as f:
+            job = yaml.safe_load(f)['jobs']['publish']
+        self.assertGreater(job['timeout-minutes'] * 60, pp.TRIES * (pp.LIMIT + pp.WAIT))
 
 
 class TheCommand(unittest.TestCase):
