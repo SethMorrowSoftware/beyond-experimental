@@ -351,14 +351,20 @@
 			'src/dskmac.cpp',
 			'src/dskmacfiles.cpp',
 			'src/dskmacfiles.h',
+			'src/dskmacprocess.cpp',
+			'src/dskmacprocess.h',
 			'src/dsklnx.cpp',
 			'src/dsklnxfiles.cpp',
 			'src/dsklnxfiles.h',
+			'src/dsklnxprocess.cpp',
+			'src/dsklnxprocess.h',
 			'src/dskw32.cpp',
 			'src/dskw32files.cpp',
 			'src/dskw32files.h',
 			'src/dskw32path.cpp',
 			'src/dskw32path.h',
+			'src/dskw32process.cpp',
+			'src/dskw32process.h',
 			
 			# Group "Exec"
 			'src/exec.h',
@@ -1080,6 +1086,7 @@
 					[
 						'src/dskmac.cpp',
 						'src/dskmacfiles.cpp',
+						'src/dskmacprocess.cpp',
 						'src/native-layer-mac.mm',
 					],
 				},

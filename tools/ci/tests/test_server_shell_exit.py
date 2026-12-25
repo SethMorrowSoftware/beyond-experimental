@@ -14,8 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""shell() on the Linux server engine (MCPosixSystem::Shell in
-engine/src/dsklnx.cpp, its _SERVER branch), from HyperXTalk pull request
+"""shell() on the Linux server engine (MCLinuxProcesses::Shell in
+engine/src/dsklnxprocess.cpp, its _SERVER branch), from HyperXTalk pull request
 #650 (Stam Kapetanakis).
 
 CheckProcesses reaps a child that has ended and sets its slot's pid to 0.
@@ -47,14 +47,14 @@ import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-DSKLNX = os.path.join(REPO, 'engine', 'src', 'dsklnx.cpp')
+SOURCE = os.path.join(REPO, 'engine', 'src', 'dsklnxprocess.cpp')
 ENGINE = os.environ.get('OXT_SERVER_ENGINE', '')
 
 
 def server_shell_branch():
-    with open(DSKLNX, encoding='utf-8') as f:
+    with open(SOURCE, encoding='utf-8') as f:
         text = f.read()
-    start = text.index('virtual bool Shell(MCStringRef p_filename')
+    start = text.index('bool MCLinuxProcesses::Shell(')
     start = text.index('#ifdef _SERVER', start)
     end = text.index('#else', start)
     return text[start:end]
@@ -74,7 +74,7 @@ class TheSource(unittest.TestCase):
     def test_the_exit_code_is_stored_only_when_this_wait_reaped_it(self):
         branch = server_shell_branch()
         self.assertIn('if (t_wait_result == t_pid)\n'
-                      '                MCprocesses[index].retcode = WEXITSTATUS(t_wait_stat);',
+                      '            MCprocesses[index].retcode = WEXITSTATUS(t_wait_stat);',
                       branch)
 
 
