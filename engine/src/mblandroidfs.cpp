@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "system.h"
@@ -310,10 +314,13 @@ bool MCAndroidSystem::GetCurrentFolder(MCStringRef& r_path)
 		if (NULL == getcwd((char*)t_folder_char . Chars(), PATH_MAX + 1))
 			return false;
         
-        // SN-2014-01-15: avoid to create an MCString with junk chars in the end
-        t_folder_char . Resize(strlen((char*)t_folder_char . Chars()));
-        
-        return t_folder_char.CreateString(r_path);
+        // OXT-Beyond: Android's paths are UTF-8, as every other call here
+        // takes them to be. This one read native chars, so in a folder whose
+        // name has an accent the defaultFolder was garbled, and no relative
+        // path worked.
+        return MCStringCreateWithBytes((const byte_t *)t_folder_char . Chars(),
+                                       strlen((char*)t_folder_char . Chars()),
+                                       kMCStringEncodingUTF8, false, r_path);
     }
 }
 

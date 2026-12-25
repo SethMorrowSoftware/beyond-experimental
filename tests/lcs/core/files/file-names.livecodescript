@@ -105,15 +105,9 @@ on TestNamesRoundTrip
       TestAssertIs tLabel && "a folder made", the result, empty
       TestAssertIs tLabel && "a folder listed", folders(sFolder), ".." & return & tName
       set the defaultFolder to tPath
-      if the platform is "android" and the number of bytes in textEncode(tName, "UTF-8") > the number of codepoints in tName then
-         TestAssertBroken tLabel && "the defaultFolder", the defaultFolder is tPath, "Android's engine reads the UTF-8 of the folder it is in as native characters"
-         put "in" into url "binfile:in.txt"
-         TestAssertBroken tLabel && "a file in the folder", __Get("binfile:" & tPath & "/in.txt") is "in", "so a relative path in it is wrong too"
-      else
-         TestAssertIs tLabel && "the defaultFolder", the defaultFolder, tPath
-         put "in" into url "binfile:in.txt"
-         TestAssertIs tLabel && "a file in the folder", __Get("binfile:" & tPath & "/in.txt"), "in"
-      end if
+      TestAssertIs tLabel && "the defaultFolder", the defaultFolder, tPath
+      put "in" into url "binfile:in.txt"
+      TestAssertIs tLabel && "a file in the folder", __Get("binfile:" & tPath & "/in.txt"), "in"
       delete file (tPath & "/in.txt")
       set the defaultFolder to sFolder
       delete folder tPath
