@@ -426,9 +426,19 @@ void MCKeywordsExecIf(MCExecContext& ctxt, MCExpression *condition, MCStatement 
     ctxt . SetExecStat(MCKeywordsExecuteStatements(ctxt, tspr, EE_IF_BADSTATEMENT));
 }
 
+// A loop without a statement in it: a signal that tells the engine to end is
+// answered after a statement (MCS_answerendsignalafterstatement), and it has none
+static MC_NOT_DURING_CALLS Exec_stat MCKeywordsExecuteNoStatements(void)
+{
+    MCActionsRunSome(kMCActionsAnswerEndSignal);
+    return ES_NORMAL;
+}
+
 void MCKeywordsExecuteRepeatStatements(MCExecContext& ctxt, MCStatement *statements, uint2 line, uint2 pos, bool& r_done)
 {
-    Exec_stat stat = MCKeywordsExecuteStatements(ctxt, statements, EE_REPEAT_BADSTATEMENT);
+    Exec_stat stat = statements != nullptr ?
+        MCKeywordsExecuteStatements(ctxt, statements, EE_REPEAT_BADSTATEMENT) :
+        MCKeywordsExecuteNoStatements();
 
     r_done = false;
     if ((stat == ES_NORMAL && MCexitall) || (stat != ES_NEXT_REPEAT && stat != ES_NORMAL))

@@ -248,6 +248,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
         // If there is still no event, actively wait for one
         if (t_event == NULL)
         {
+            siguser();
             g_main_context_iteration(NULL, TRUE);
             continue;
         }

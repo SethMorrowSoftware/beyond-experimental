@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 
 #include "mctheme.h"
+#include "osspec.h"
 
 #include "lnxdc.h"
 #include "lnximagecache.h"
@@ -844,13 +845,11 @@ void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
 
 void MCScreenDC::sync(Window w)
 {
-	MCLinuxTermHold t_hold;
 	gdk_display_sync(dpy);
 }
 
 void MCScreenDC::flush(Window w)
 {
-	MCLinuxTermHold t_hold;
 	gdk_display_flush(dpy);
 }
 
@@ -1338,6 +1337,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
                     gdk_display_flush(t_display);
                 }
 #endif
+                MCS_answerendsignal();
                 g_main_context_iteration(NULL, TRUE);
                 continue;
             }
