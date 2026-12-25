@@ -26,7 +26,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "typedefs.h"
 
-#define READ_PIPE_SIZE 16384
 
 #define SAVE_ENCRYPTED 0x80000000
 #define SAVE_LARGE     0x40000000
@@ -116,15 +115,13 @@ typedef struct _Streamnode
 	int4 pid;
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	MCWinSysHandle phandle;  //process handle
-	MCWinSysHandle thandle;  //process handle
 #elif defined(_MAC_DESKTOP) || defined(_MAC_SERVER)
 	MCMacProcessSerialNumber sn;
 #endif
     int4 retcode;
 	// OXT-Beyond: true once a read from this process, after it ended, has
 	// come to the end of its output (the result "eof"). With the
-	// closeEndedProcesses set, IO_cleanprocesses then drops it. Every place
-	// that adds a process to MCprocesses sets it to false.
+	// closeEndedProcesses set, IO_cleanprocesses then drops it.
 	bool read_to_end;
 }
 Streamnode;

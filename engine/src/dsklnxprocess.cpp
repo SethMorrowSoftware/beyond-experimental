@@ -1,0 +1,389 @@
+/* Copyright (C) 2003-2015 LiveCode Ltd.
+
+This file is part of LiveCode.
+
+LiveCode is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+LiveCode is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
+
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026), Mark Wieder (2026), Emily-Elizabeth Howard (2026) and
+   Stam Kapetanakis (2026); its Git history and CHANGELOG.md say what
+   changed. */
+
+// The programs that the Linux engine starts. (These were in dsklnx.cpp.)
+
+#include "lnxprefix.h"
+
+#include "osspec.h"
+#include "globdefs.h"
+#include "filedefs.h"
+#include "objdefs.h"
+#include "parsedef.h"
+#include "mcio.h"
+#include "system.h"
+#include "foundation.h"
+
+#include "mcerror.h"
+#include "util.h"
+#include "globals.h"
+#include "processtable.h"
+
+#include "dsklnxprocess.h"
+#include "dskunxprocess.h"
+#include "dskunxprocesstable.h"
+
+#include <sys/wait.h>
+#include <fcntl.h>
+
+// SN-2014-12-17: [[ Bug 14220 ]] Server should not wait put rather poll
+#include <poll.h>
+
+////////////////////////////////////////////////////////////////////////////////
+
+Boolean MCS_lnx_nodelay(int4 fd)
+{
+	return fcntl(fd, F_SETFL, (fcntl(fd, F_GETFL, 0) & O_APPEND) | O_NONBLOCK)
+           >= 0;
+}
+
+// Reads what a shell command still has to write
+static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output)
+{
+    MCshellfd = fd;
+    while (True)
+    {
+        MCUnixOutput::Result t_read = x_output.Read(fd);
+        if (t_read == MCUnixOutput::kEnd)
+            break;
+        if (t_read == MCUnixOutput::kTooMuch)
+        {
+            MCshellfd = -1;
+            return IO_ERROR;
+        }
+        if (t_read == MCUnixOutput::kNothingYet)
+        {
+            MCU_play();
+
+            // SN-2014-12-17: [[ Bug 14220 ]] The server wasn't waiting pre-7.0
+#ifdef _SERVER
+            pollfd t_poll_fd;
+            t_poll_fd . fd = fd;
+            t_poll_fd . events = POLLIN;
+            t_poll_fd . revents = 0;
+
+            // SN-2015-02-12: [[ Bug 14441 ]] poll might as well get signal interrupted
+            //  and we don't want to miss the reading for that only reason.
+            // OXT-Beyond, from HyperXTalk (Stam Kapetanakis, 2026-11-06):
+            //  the old test went on looping after a poll that SUCCEEDED
+            //  whenever errno held something other than EAGAIN, EINTR or
+            //  EWOULDBLOCK, and errno there is only whatever came before
+            //  (the read() above, MCU_play, a signal handler). poll then
+            //  answered 1 (POLLIN or POLLHUP) at once, every time, and the
+            //  engine spun at 100% CPU. Now only a poll that was itself
+            //  interrupted is tried again; one that failed outright ends
+            //  the read as an error rather than looping on it. A poll that
+            //  succeeds goes back to read() exactly as before.
+            int t_result;
+            do
+            {
+                t_result = poll(&t_poll_fd, 1, -1);
+            }
+            while (t_result == -1 && (errno == EINTR || errno == EAGAIN));
+
+            if (t_result == -1)
+            {
+                MCshellfd = -1;
+                return IO_ERROR;
+            }
+#else
+            if (MCscreen->wait(READ_INTERVAL, False, True))
+            {
+                MCshellfd = -1;
+                return IO_ERROR;
+            }
+#endif
+        }
+    }
+    MCshellfd = -1;
+    return IO_NORMAL;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static void add_system_error(const char *p_function)
+{
+    int t_error = errno;
+    MCeerror->add(EE_SYSTEM_FUNCTION, 0, 0, p_function);
+    MCeerror->add(EE_SYSTEM_CODE, 0, 0, t_error);
+    MCeerror->add(EE_SYSTEM_MESSAGE, 0, 0, strerror(t_error));
+}
+
+bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_retcode)
+{
+    IO_cleanprocesses();
+
+    MCAutoStringRefAsSysString t_shellcmd_sys;
+    /* UNCHECKED */ t_shellcmd_sys.Lock(MCshellcmd);
+
+    const char *t_arguments[] = { *t_shellcmd_sys, "-s", NULL };
+    MCUnixProgram t_shell;
+    t_shell.path = *t_shellcmd_sys;
+    t_shell.arguments = (char *const *)t_arguments;
+
+    MCUnixPipe t_to_shell, t_from_shell;
+    pid_t t_shell_pid;
+    if (!MCUnixStartProgramWithPipes(t_shell, &t_to_shell, &t_from_shell, t_shell_pid))
+    {
+        add_system_error("pipe");
+        // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
+        return false;
+    }
+    if (t_shell_pid == -1)
+    {
+        add_system_error("fork");
+        // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
+        return false;
+    }
+
+    uindex_t index;
+    if (!MCprocesses.Add(MCM_shell, OM_NEITHER, index))
+        return false;
+    MCprocesses[index].pid = t_shell_pid;
+    CheckProcesses();
+
+    MCAutoStringRefAsSysString t_filename_sys;
+    /* UNCHECKED */ t_filename_sys.Lock(p_filename);
+
+    // The shell reads the command as it comes to each line of it, and what
+    // it runs may write meanwhile
+    MCUnixOutput t_output;
+    bool t_success = MCUnixWriteAll(t_to_shell.GetWriteEnd(), *t_filename_sys, strlen(*t_filename_sys), t_from_shell.GetReadEnd(), t_output) &&
+                     MCUnixWriteAll(t_to_shell.GetWriteEnd(), "\n", 1, t_from_shell.GetReadEnd(), t_output);
+    t_to_shell.CloseWriteEnd();
+
+    if (t_success)
+        t_success = MCS_lnx_shellread(t_from_shell.GetReadEnd(), t_output) == IO_NORMAL;
+    t_from_shell.CloseReadEnd();
+
+    if (!t_success)
+    {
+        MCeerror->add
+        (EE_SHELL_ABORT, 0, 0);
+        if (MCprocesses[index].pid != 0)
+            Kill(MCprocesses[index].pid, SIGKILL);
+    }
+
+    size_t t_length = 0;
+    byte_t *t_bytes = (byte_t *)t_output.Take(t_length);
+    if (t_bytes == NULL)
+        return false;
+    if (!MCDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
+        return false;
+    if (!t_success)
+        return true;
+
+    CheckProcesses();
+
+    // SN-2015-02-09: [[ Bug 14441 ]] We want to avoid the waiting time
+    //  that MCScreen->wait can bring, and which was avoided in
+    //  MCPosixSystem::Shell
+#ifdef _SERVER
+    // From HyperXTalk (Stam Kapetanakis, pull request #650): the exit
+    // code of the child is kept. CheckProcesses, just above, has usually
+    // reaped the child already: it stored the exit code and set the slot's
+    // pid to 0. The old code then called waitpid with that 0, which
+    // waits for any child in the process group. With no other child it
+    // failed and the status it had zeroed was stored, so the result
+    // after shell() was always empty on the Linux server. With another
+    // child still running (an open process) it answered 0, and the kill
+    // that followed was kill(0, SIGKILL), which killed the whole process
+    // group, the server itself included. With a pid of 0 there is
+    // nothing left to wait for, and neither call is made.
+    pid_t t_pid = MCprocesses[index].pid;
+    if (t_pid != 0)
+    {
+        int t_wait_stat = 0;
+        pid_t t_wait_result;
+        t_wait_result = waitpid(t_pid, &t_wait_stat, WNOHANG);
+
+        // OXT-Beyond: a child closes its output as it exits, a moment
+        // before it can be reaped, so one that has just ended may not be
+        // reapable yet. Give it up to 20 ms (polled each millisecond)
+        // before it is taken for one that runs on, so that its own exit
+        // code is reported, not the one of the kill below.
+        for (int t_try = 0; t_wait_result == 0 && t_try < 20; t_try++)
+        {
+            usleep(1000);
+            t_wait_result = waitpid(t_pid, &t_wait_stat, WNOHANG);
+        }
+
+        if (t_wait_result == 0)
+        {
+            // It has closed its output but has not gone yet. Do not wait
+            // for it to finish in its own time (bug 14441).
+            Kill(t_pid, SIGKILL);
+            do
+            {
+                t_wait_result = waitpid(t_pid, &t_wait_stat, 0);
+            }
+            while (t_wait_result == -1 && errno == EINTR);
+        }
+
+        // Only a status this waitpid collected is stored; any other
+        // answer leaves the exit code as CheckProcesses stored it.
+        if (t_wait_result == t_pid)
+            MCprocesses[index].retcode = WEXITSTATUS(t_wait_stat);
+
+        // The child is gone, so its pid is forgotten: left in the table,
+        // every later CheckProcesses would waitpid for a process that is
+        // no longer a child.
+        MCprocesses[index].pid = 0;
+    }
+#else
+
+    if (MCprocesses[index].pid != 0)
+    {
+        uint2 count = SHELL_COUNT;
+        while (count--)
+        {
+            if (MCscreen->wait(SHELL_INTERVAL, False, False))
+            {
+                if (MCprocesses[index].pid != 0)
+                    Kill(MCprocesses[index].pid, SIGKILL);
+                // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
+                return false;
+            }
+            if (MCprocesses[index].pid == 0)
+                break;
+        }
+        if (MCprocesses[index].pid != 0)
+        {
+            // (Not the code in the table: that is the one it ends with now,
+            // as soon as its end is noticed)
+            Kill(MCprocesses[index].pid, SIGKILL);
+            r_retcode = -1;
+            return true;
+        }
+    }
+#endif
+
+    r_retcode = MCprocesses[index].retcode;
+    return true;
+}
+
+void MCLinuxProcesses::CheckProcesses(void)
+{
+    MCUnixCheckProcesses();
+}
+
+// Starts p_name, a command line. With p_doc, p_name is a program, and p_doc the
+// one argument it gets.
+static bool start_program(MCNameRef p_name, MCStringRef p_doc, MCUnixPipe *x_input, MCUnixPipe *x_output, pid_t& r_pid)
+{
+    MCAutoStringRefAsSysString t_name_sys;
+    /* UNCHECKED */ t_name_sys.Lock(MCNameGetString(p_name));
+
+    MCUnixProgram t_program;
+    t_program.search_path = true;
+    if (p_doc != NULL && MCStringGetNativeCharAtIndex(p_doc, 0) != '\0')
+    {
+        MCAutoStringRefAsSysString t_doc_sys;
+        /* UNCHECKED */ t_doc_sys.Lock(p_doc);
+
+        const char *t_arguments[] = { *t_name_sys, *t_doc_sys, NULL };
+        t_program.path = t_arguments[0];
+        t_program.arguments = (char *const *)t_arguments;
+        return MCUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
+    }
+
+    MCAutoPointer<char[]> t_line = strclone(*t_name_sys);
+    char **t_arguments;
+    uint32_t t_count;
+    if (!MCUnixSplitCommandLine(*t_line, t_arguments, t_count))
+        return false;
+    t_program.path = t_arguments[0];
+    t_program.arguments = t_arguments;
+    bool t_started = MCUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
+    delete[] t_arguments;
+    return t_started;
+}
+
+bool MCLinuxProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
+{
+    bool t_reading = p_mode == OM_READ || p_mode == OM_UPDATE;
+    bool t_writing = p_mode == OM_APPEND || p_mode == OM_WRITE || p_mode == OM_UPDATE;
+
+    // What the engine reads from the program, and what it writes to it
+    int t_from_program = -1;
+    int t_to_program = -1;
+    pid_t t_pid;
+    if (!p_elevated)
+    {
+        MCUnixPipe t_input, t_output;
+        if (!start_program(p_name, p_doc, t_writing ? &t_input : NULL, t_reading ? &t_output : NULL, t_pid))
+            return false;
+        t_to_program = t_input.TakeWriteEnd();
+        t_from_program = t_output.TakeReadEnd();
+    }
+    else
+    {
+        extern bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t& r_input_fd, int32_t& r_output_fd);
+        if (!MCSystemOpenElevatedProcess(MCNameGetString(p_name), t_pid, t_from_program, t_to_program))
+            return false;
+        MCUnixSetCloseOnExec(t_from_program);
+        MCUnixSetCloseOnExec(t_to_program);
+        if (!t_reading)
+            close(t_from_program);
+        if (!t_writing)
+            close(t_to_program);
+    }
+
+    uindex_t index;
+    if (!MCprocesses.Add(p_name, (Open_mode)p_mode, index))
+        return false;
+    // (-1 when there could be no process: it is in the list all the same, as
+    // one that has ended)
+    MCprocesses[index].pid = t_pid == -1 ? 0 : t_pid;
+    CheckProcesses();
+
+    if (t_reading)
+    {
+        MCS_lnx_nodelay(t_from_program);
+        MCprocesses[index].ihandle = OpenFd(t_from_program, kMCOpenFileModeRead);
+    }
+    if (t_writing)
+        MCprocesses[index].ohandle = OpenFd(t_to_program, kMCOpenFileModeWrite);
+
+    return t_pid != -1;
+}
+
+void MCLinuxProcesses::CloseProcess(uint2 p_index)
+{
+    MCUnixCloseProcess(p_index);
+}
+
+void MCLinuxProcesses::Kill(int4 p_pid, int4 p_sig)
+{
+    // A process that has ended has the ID 0 here. To kill() that is every
+    // process of the engine's group, the engine itself among them; a number
+    // below it is a group, or every process there is.
+    if (p_pid <= 0)
+        return;
+
+    kill(p_pid, p_sig);
+}
+
+void MCLinuxProcesses::KillAll(void)
+{
+    MCUnixKillAllProcesses();
+}

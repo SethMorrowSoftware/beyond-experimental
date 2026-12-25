@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "player.h"
 #include "osspec.h"
 #include "globals.h"
+#include "processtable.h"
 #include "util.h"
 #include "socket.h"
 #include "uidc.h"
@@ -85,14 +86,14 @@ bool IO_findprocess(MCNameRef p_name, uindex_t& r_index)
 {
 	/* TODO - update processes to use MCNameRef */
 	IO_cleanprocesses();
-	return IO_findstream(MCprocesses, MCnprocesses, p_name, r_index);
+	return MCprocesses.Find(p_name, r_index);
 }
 
 void IO_cleanprocesses()
 {
 	MCS_checkprocesses();
-	uint2 i = 0;
-	while (i < MCnprocesses)
+	uindex_t i = 0;
+	while (i < MCprocesses.GetCount())
 		// OXT-Beyond: MCS_eof compares a stream's position with its size,
 		// and a pipe has neither (on Linux and macOS ftell gives -1), so a
 		// process with a stream to read from stayed here after it ended
@@ -127,11 +128,7 @@ void IO_cleanprocesses()
 				MCS_close(MCprocesses[i].ihandle);
 			if (MCprocesses[i].ohandle != NULL)
 				MCS_close(MCprocesses[i].ohandle);
-			MCValueRelease(MCprocesses[i].name);
-			uint2 j = i;
-			while (++j < MCnprocesses)
-				MCprocesses[j - 1] = MCprocesses[j];
-			MCnprocesses--;
+			MCprocesses.Remove(i);
 		}
 		else
 			i++;

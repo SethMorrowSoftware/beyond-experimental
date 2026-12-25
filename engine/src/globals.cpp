@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 
 #include "globals.h"
+#include "processtable.h"
 #include "license.h"
 #include "mode.h"
 #include "securemode.h"
@@ -240,12 +241,10 @@ Boolean MCswapbytes;
 Boolean MCtranslatechars;
 Boolean MCdragging;
 Streamnode *MCfiles;
-Streamnode *MCprocesses;
 MCSocket **MCsockets;
 real8 MCsockettimeout = 10.0;
 real8 MCmaxwait = 60.0;
 uint2 MCnfiles;
-uint2 MCnprocesses;
 bool MCengineclosing = false;
 uint2 MCnsockets;
 MCStack **MCusing;
@@ -631,12 +630,11 @@ void X_clear_globals(void)
 	MCtranslatechars = False;
 	MCdragging = False;
 	MCfiles = nil;
-	MCprocesses = nil;
+	MCprocesses.Clear();
 	MCsockets = nil;
 	MCsockettimeout = 10.0;
 	MCmaxwait = 60.0;
 	MCnfiles = 0;
-	MCnprocesses = 0;
 	MCengineclosing = false;
 	MCnsockets = 0;
 	MCusing = nil;
@@ -1344,11 +1342,7 @@ int X_close(void)
 		IO_closefile(MCfiles[0].name);
 	if (MCfiles != NULL)
 		delete[] MCfiles; /* Allocated with new[] */
-	if (MCprocesses != NULL)
-		delete[] MCprocesses; /* Allocated with new[] */
-	// OXT-Beyond: and not kept: a crash later in the engine's end has its
-	// handler look at the table (kill_processes_after_crash, dsklnx.cpp)
-	MCprocesses = nil;
+	MCprocesses.Clear();
 	// OXT-Beyond: under the socket list's lock. Off Windows a thread polls
 	// the sockets (MCSocketsPoll) until MCSocketsFinalize, far below,
 	// stops it; deleting them here without the lock let that thread read

@@ -154,6 +154,8 @@
 			'src/osspec.h',
 			'src/parsedef.h',
 			'src/prefix.h',
+			'src/processoutput.h',
+			'src/processtable.h',
 			'src/regex.h',
 			'src/resource.h',
 			'src/scriptenvironment.h',
@@ -183,6 +185,8 @@
 			'src/notify.cpp',
 			'src/opensslsocket.cpp',
 			'src/ports.cpp',
+			'src/processoutput.cpp',
+			'src/processtable.cpp',
 			'src/regex.cpp',
 			'src/securemode.cpp',
 			'src/sha1.cpp',			
@@ -347,14 +351,26 @@
 			'src/dskmac.cpp',
 			'src/dskmacfiles.cpp',
 			'src/dskmacfiles.h',
+			'src/dskmacprocess.cpp',
+			'src/dskmacprocess.h',
 			'src/dsklnx.cpp',
 			'src/dsklnxfiles.cpp',
 			'src/dsklnxfiles.h',
+			'src/dsklnxprocess.cpp',
+			'src/dsklnxprocess.h',
+			'src/dskunxprocess.cpp',
+			'src/dskunxprocess.h',
+			'src/dskunxprocesstable.cpp',
+			'src/dskunxprocesstable.h',
 			'src/dskw32.cpp',
 			'src/dskw32files.cpp',
 			'src/dskw32files.h',
 			'src/dskw32path.cpp',
 			'src/dskw32path.h',
+			'src/dskw32process.cpp',
+			'src/dskw32process.h',
+			'src/dskw32program.cpp',
+			'src/dskw32program.h',
 			
 			# Group "Exec"
 			'src/exec.h',
@@ -1003,6 +1019,9 @@
 			'test/test_pending_messages.cpp',
 			'test/test_windows_paths.cpp',
 			'test/test_mac_files.cpp',
+			'test/test_unix_process.cpp',
+			'test/test_process_table.cpp',
+			'test/test_windows_program.cpp',
 		],
 	},
 	
@@ -1043,6 +1062,7 @@
 					[
 						'src/dskmac.cpp',
 						'src/dskmacfiles.cpp',
+						'src/dskmacprocess.cpp',
 						'src/native-layer-mac.mm',
 					],
 				},
@@ -1111,6 +1131,7 @@
 					'sources/':
 					[
 						['exclude', '(^|/)sysunx.*\\.cpp$'],
+						['exclude', '(^|/)dskunx.*\\.cpp$'],
 					],
 					
 					'sources!':
