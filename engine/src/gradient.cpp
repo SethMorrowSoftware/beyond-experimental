@@ -599,7 +599,9 @@ Boolean MCGradientFillRampParse(MCGradientFillStop* &r_stops, uint1 &r_stop_coun
 		b = MCU_max(0, MCU_min(255, MCU_strtol(sptr, l, ',', done2)));
 		done1 &= done2;
 
-		if (l == 0 || *(sptr-1) == '\n')
+		// OXT-Beyond: (a ramp that does not start with a number leaves sptr at its
+		//   first character, and there is none before that)
+		if (l == 0 || (sptr != *t_data && *(sptr-1) == '\n'))
 			a = 255;
 		else
 			a = MCU_max(0, MCU_min(255, MCU_strtol(sptr, l, ',', done2)));
@@ -796,7 +798,7 @@ void MCGradientFillUnserialize(MCGradientFill *p_gradient, uint1 *p_data, uint4 
 	p_gradient->secondary = MCGradientFillUnserializePoint(t_ptr);
 
 	if (p_gradient->ramp != NULL)
-		delete p_gradient->ramp;
+		delete[] p_gradient->ramp; // OXT-Beyond: (an array)
 	p_gradient->ramp = new (nothrow) MCGradientFillStop[p_gradient->ramp_length];
 
 	for (uint4 i = 0; i < p_gradient->ramp_length; i++)

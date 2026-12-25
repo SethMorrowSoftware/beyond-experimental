@@ -1556,7 +1556,7 @@ void MCStack::removereferences()
         while (nneeds--)
             needs[nneeds]->removelink(this);
         
-        delete needs;
+        delete[] needs; // OXT-Beyond: (an array)
         needs = NULL;
     }
 
