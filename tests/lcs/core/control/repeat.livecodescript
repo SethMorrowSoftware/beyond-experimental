@@ -46,6 +46,10 @@ end TestRepeatCount
 -- others a loop of 32,766 times or without end, by what had run before and
 -- by the compiler that had built the engine. So the same count is tried in
 -- the places where one engine or another had an answer of its own.
+--
+-- (1e400 is not among them. It is a number to the engine, and too large for
+-- every integer. What it is then depends on the processor, now as before: no
+-- times on Intel's, and as often as can be on ARM's.)
 private function __Times pCount
   local tTimes, tError
   put 0 into tTimes
@@ -71,7 +75,7 @@ end __TimesDeeper
 
 on TestRepeatCountThatIsNoNumber
   local tText, tTimes
-  repeat for each item tCount in "big,1.5x,true,-,a b,3 4,1e400"
+  repeat for each item tCount in "big,1.5x,true,-,a b,3 4"
     TestAssertIs quote & tCount & quote, __Times(tCount), 0
     TestAssertIs quote & tCount & quote & ", some handlers deeper", \
         __TimesDeeper(tCount, 5), 0
