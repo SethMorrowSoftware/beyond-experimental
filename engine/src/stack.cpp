@@ -499,7 +499,9 @@ MCStack::MCStack(const MCStack &sref)
         
 		linkatts->colorname = linkatts->colorname == nil ? nil : (MCStringRef)MCValueRetain(sref.linkatts->colorname);
 		linkatts->hilitecolorname = linkatts->hilitecolorname == nil ? nil : (MCStringRef)MCValueRetain(sref.linkatts->hilitecolorname);
-		linkatts->visitedcolorname = linkatts->hilitecolorname == nil ? nil : (MCStringRef)MCValueRetain(sref.linkatts->visitedcolorname);
+		// OXT-Beyond: this one's own name. With a linkHiliteColor and no
+		//   linkVisitedColor there is none here, and the engine ended.
+		linkatts->visitedcolorname = linkatts->visitedcolorname == nil ? nil : (MCStringRef)MCValueRetain(sref.linkatts->visitedcolorname);
 	}
 	else
 		linkatts = NULL;
