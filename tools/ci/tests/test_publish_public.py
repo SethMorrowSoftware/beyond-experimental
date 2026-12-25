@@ -51,6 +51,7 @@ class Hub:
         self.repo, self.releases, self.runs, self.workflows, self.next = repo, [], [], [], 100
         self.spoil = False
         self.missing = ()
+        self.started, self.site_down = [], False
 
     def pages(self, path, key=None):
         return list(self.workflows if key == 'workflows' else self.releases)
@@ -65,6 +66,10 @@ class Hub:
     def write(self, method, path, fields=None):
         if path.endswith('/disable'):
             next(w for w in self.workflows if '/%s/' % w['id'] in path)['state'] = 'disabled_manually'
+        elif path.endswith('/dispatches'):
+            if self.site_down:
+                raise pp.Refused('gh api: HTTP 503')
+            self.started.append((path, fields))
         elif method == 'POST':
             self.next += 1
             made = dict(fields, id=self.next, assets=[], published_at='')
@@ -246,6 +251,36 @@ class Publishing(unittest.TestCase):
         self.run_it()
         self.assertEqual(self.published(), tags[1:])
 
+    def test_the_site_is_built_once_with_the_newest_release_copied(self):
+        for tag in ('v1.0.0', 'v1.0.1', 'runtimes-1.0.1', 'web-1.0.1'):
+            self.release(tag)
+            self.src.releases[-1]['published_at'] = '%d' % len(self.src.releases)
+        self.run_it()
+        self.assertEqual(self.pub.started, [('repos/%s/actions/workflows/pages.yml/dispatches' % PUB,
+                                             {'ref': 'main', 'inputs': {'tag': 'v1.0.1'}})])
+        # not again: they are all there
+        self.run_it()
+        self.assertEqual(len(self.pub.started), 1)
+
+    def test_the_site_waits_for_its_schedule_after_a_nightly(self):
+        self.release('nightly-2026-12-25-0623', nightly.mark(self.first, '2026-12-25T06:23Z'))
+        self.release('runtimes-1.0.0')
+        self.run_it()
+        self.assertEqual(len(self.published()), 2)
+        self.assertEqual(self.pub.started, [])
+
+    def test_a_release_is_out_though_the_site_does_not_start(self):
+        self.release('v1.0.0')
+        self.pub.site_down = True
+        self.run_it()
+        self.assertEqual(self.published(), ['v1.0.0'])
+
+    def test_the_site_is_not_built_for_a_release_that_waits(self):
+        self.commit('two', passed=False)
+        self.release('v1.0.0')
+        self.run_it()
+        self.assertEqual(self.pub.started, [])
+
     def test_the_public_builds_are_switched_off_first(self):
         self.pub.workflows = [{'id': i, 'path': p, 'state': 'active'} for i, p in enumerate(
             ('.github/workflows/build-macos.yml', '.github/workflows/release.yml', '.github/workflows/pages.yml',
@@ -271,8 +306,8 @@ class Publishing(unittest.TestCase):
         self.pub.workflows = [{'id': 1, 'path': '.github/workflows/release.yml', 'state': 'active'}]
         self.args.dry_run = True
         self.run_it()
-        self.assertEqual((self.public_main(), self.pub.releases, self.pub.workflows[0]['state']),
-                         (self.first, [], 'active'))
+        self.assertEqual((self.public_main(), self.pub.releases, self.pub.workflows[0]['state'], self.pub.started),
+                         (self.first, [], 'active', []))
 
 
 class TheWorkflow(unittest.TestCase):
@@ -304,6 +339,19 @@ class TheWorkflow(unittest.TestCase):
 
     def test_the_nightly_s_notes_name_the_same_repositories(self):
         self.assertEqual(pp.nightly.READ_IN, {pp.SOURCE: pp.PUBLIC})
+
+    def test_a_release_made_here_leaves_the_site_and_the_source_to_the_public_repository(self):
+        with open(os.path.join(REPO, '.github', 'workflows', 'release.yml'), encoding='utf-8') as f:
+            jobs = yaml.safe_load(f)['jobs']
+        self.assertIn("github.repository != '%s'" % pp.SOURCE, jobs['pages']['if'])
+        step, = [s for s in jobs['publish']['steps'] if s.get('name') == 'Build the web bundle']
+        self.assertEqual(step['env']['SOURCE_REPOSITORY'],
+                         "${{ github.repository == '%s' && '%s' || github.repository }}" % (pp.SOURCE, pp.PUBLIC))
+        self.assertIn('--source-url "https://github.com/$SOURCE_REPOSITORY/tree/$GITHUB_SHA"', step['run'])
+        # the input the publisher starts the site with
+        with open(os.path.join(REPO, pp.SITE), encoding='utf-8') as f:
+            pages = yaml.safe_load(f)
+        self.assertIn('tag', pages.get('on', pages.get(True))['workflow_dispatch']['inputs'])
 
     def test_a_release_is_downloaded_from_the_public_repository(self):
         # The development repository has only the releases made since it
