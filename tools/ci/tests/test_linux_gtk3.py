@@ -375,6 +375,24 @@ class TheProjects(unittest.TestCase):
                 self.assertNotRegex(text, r'linux-x86_64[\w-]*-bin', name)
 
 
+class TheSharedDrawing(unittest.TestCase):
+    """What the code that every platform draws with does for GTK 3 alone"""
+
+    def test_only_gtk_fills_a_field_up_to_its_frame(self):
+        # The themes of Windows and macOS say that they have this type of
+        # widget too, and would draw it: a field with its frame
+        asked = 'MCcurtheme->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL)'
+        found = []
+        for name in sorted(os.listdir(os.path.join(REPO, 'engine', 'src'))):
+            if not name.endswith(('.cpp', '.mm')):
+                continue
+            before = read('engine', 'src', name).split(asked)[:-1]
+            for text in before:
+                self.assertIn('IsNativeGTK()', text[text.rindex('if ('):], name)
+                found.append(name)
+        self.assertEqual(found, ['buttondraw.cpp', 'field.cpp', 'fieldf.cpp'])
+
+
 class TheFolders(unittest.TestCase):
     """An engine that is in a folder of a build knows its checkout by the
     folder's name, and runs the checkout's IDE."""

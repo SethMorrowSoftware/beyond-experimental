@@ -3933,15 +3933,16 @@ both, or let the pull request's own run of the workflow do it.
 
 **What a script and a user see.** A script gets the same answers from
 both, and controls that the theme draws look as GTK 3's do. The sizes of
-the theme's parts (a scrollbar's thumb and arrows, a field's border, the box
-of a checkbox) are not GTK 3's: they stay what GTK 2 gave, Adwaita's for
-a theme whose scrollbars have no arrows and GTK 2's plain ones for a theme
-that has them. They can still differ from the GTK 2 build's in two places:
-on a desktop that names no theme, where GTK 2 takes its plain look
+the theme's parts (a scrollbar's thumb and arrows, a field's border, the
+box of a checkbox) are not GTK 3's: they stay what GTK 2 gave, Adwaita's
+for a theme whose scrollbars have no arrows and GTK 2's plain ones for a
+theme that has them. They can still differ from the GTK 2 build's in two
+places: on a desktop that names no theme, where GTK 2 takes its plain look
 (Raleigh) and GTK 3 takes Adwaita, and under a theme that gave GTK 2 sizes
-of its own. An external that uses GTK 2 itself does not work in the GTK 3
-engine, because one process cannot have both. The browsers run in
-processes of their own, and work in either.
+of its own. A slider's knob is drawn as large as the theme has it, in the
+middle of what GTK 2 gave it. An external that uses GTK 2 itself does not
+work in the GTK 3 engine, because one process cannot have both. The
+browsers run in processes of their own, and work in either.
 
 **Checks.** The workflow runs on this build what
 [`build-linux.yml`](.github/workflows/build-linux.yml) runs on the GTK 2
@@ -3963,11 +3964,13 @@ python3 tools/ci/drawing_diff.py check --other-theme --old linux-x86_64-bin/stan
 ```
 
 The first looks at which GTK the engine loads, and that nothing of the
-other comes with it. The second drags text and files inside a program and
-between two, here one of each build. The third sends the engine the signal
-of a logout while it is busy with other things. The last compares what the
-two draw and measure: with `--other-theme` the pixels may differ where the
-theme draws, and nowhere else. They need Xvfb, xdotool and ImageMagick.
+other comes with it; of the GTK 3 build it also looks at how fields, sliders
+and menus come out in the themes that GTK 3 has built in. The second drags
+text and files inside a program and between two, here one of each build. The
+third sends the engine the signal of a logout while it is busy with other
+things. The last compares what the two draw and measure: with
+`--other-theme` the pixels may differ where the theme draws, and nowhere
+else. They need Xvfb, xdotool and ImageMagick.
 
 ## 13. Building on macOS
 
