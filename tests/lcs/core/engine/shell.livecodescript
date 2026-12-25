@@ -179,23 +179,73 @@ on TestShellLongCommandThatWrites
    TestAssertIs "with the exit code", tResult, "3"
 end TestShellLongCommandThatWrites
 
+-- cmd.exe, without a console window of its own on the screen
+private function _ShellInWindows pCommand, @rResult
+   local tShown, tOutput
+   put the hideConsoleWindows into tShown
+   set the hideConsoleWindows to true
+   put shell(pCommand) into tOutput
+   put the result into rResult
+   set the hideConsoleWindows to tShown
+   return tOutput
+end _ShellInWindows
+
 on TestShellInWindows
    TestSkipIfNot "platform", "Win32"
 
-   local tOut, tResult, tShell
-   put the hideConsoleWindows into tShell
-   set the hideConsoleWindows to true
-   put shell("echo out& exit 3") into tOut
-   put the result into tResult
-   TestAssertIs "the output", word 1 of tOut, "out"
+   local tOut, tResult
+   put _ShellInWindows("echo out& exit 3", tResult) into tOut
+   TestAssertIs "the output, its line ending as one linefeed", tOut, "out" & LF
    TestAssertIs "the exit code", tResult, "3"
-   get shell("echo problem 1>&2")
-   put the result into tResult
-   TestAssertIs "standard error is in the output", word 1 of it, "problem"
+   put _ShellInWindows("echo problem 1>&2", tResult) into tOut
+   TestAssertIs "standard error is in the output", word 1 of tOut, "problem"
    TestAssertIs "no exit code for one that succeeds", tResult, ""
-   get shell("no-such-command-here")
-   put the result into tResult
-   TestAssert "the shell says a command is not there", it contains "no-such-command-here"
+   put _ShellInWindows("no-such-command-here", tResult) into tOut
+   TestAssert "the shell says a command is not there", tOut contains "no-such-command-here"
    TestAssertIs "with its exit code", tResult, "1"
-   set the hideConsoleWindows to tShell
+   put _ShellInWindows("findstr x", tResult) into tOut
+   TestAssertIs "a command that reads finds the end of its input", tOut, ""
+   TestAssertIs "and says that nothing was found", tResult, "1"
 end TestShellInWindows
+
+-- More than a pipe holds
+on TestShellLongOutputInWindows
+   TestSkipIfNot "platform", "Win32"
+
+   local tOut, tResult
+   put _ShellInWindows("(for /L %i in (1,1,9000) do @echo line %i)& exit 5", tResult) into tOut
+   TestAssertIs "all of it is there", the number of lines of tOut, 9000
+   TestAssertIs "its first line", word 2 of line 1 of tOut, 1
+   TestAssertIs "its last line", word 2 of line 9000 of tOut, 9000
+   TestAssertIs "its length", the number of chars in tOut, 88893
+   TestAssertIs "with the exit code", tResult, "5"
+end TestShellLongOutputInWindows
+
+-- On Windows shell() returns when the command has ended, also when a program
+-- that it leaves behind has the output still
+on TestShellWaitsInWindows
+   TestSkipIfNot "platform", "Win32"
+
+   local tOut, tResult, tStart, tTook
+   put the milliseconds into tStart
+   put _ShellInWindows("start /B ping -n 6 127.0.0.1 >&2 & echo started& exit 4", tResult) into tOut
+   put the milliseconds - tStart into tTook
+   TestAssert "the output of the command is there", tOut contains "started"
+   TestAssertIs "with its exit code", tResult, "4"
+   TestAssert "the program that runs on is not waited for (" & tTook & ")", tTook < 4000
+end TestShellWaitsInWindows
+
+on TestShellCommandPropertyInWindows
+   TestSkipIfNot "platform", "Win32"
+
+   local tShell, tError, tResult
+   put the shellCommand into tShell
+   TestAssert "the shellCommand is cmd.exe (" & tShell & ")", tShell ends with "cmd.exe"
+   set the shellCommand to "no-such-shell-here.exe"
+   try
+      get _ShellInWindows("echo a", tResult)
+   catch tError
+   end try
+   set the shellCommand to tShell
+   TestAssert "a shell that is not there is an error", item 1 of line 1 of tError is 539
+end TestShellCommandPropertyInWindows

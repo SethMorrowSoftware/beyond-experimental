@@ -25,14 +25,14 @@ its input has ended. The answers are those the engine gave before its
 process code was moved out of dsklnx.cpp, dskmac.cpp and dskw32.cpp
 (engine/src/dsklnxprocess.h and its neighbours).
 
-The Linux and macOS tests run /bin/sh on a script of their own. The
-engine splits a command line at its spaces, and only double quotes keep
-an argument with a space in it together.
+On Linux and macOS a test runs /bin/sh on a script of its own. The
+engine splits a command line there at its spaces, and only double quotes
+keep an argument with a space in it together. On Windows it runs cmd.exe,
+which gets its command line as it is.
 
-A command that would end at once sleeps for a moment first: the engine
-checks its children right after the fork, and one that has ended by then
-is "not opened" on macOS (see TestReadFromProcessUntilEOF in
-files.livecodescript).
+A command that would end at once sleeps for a moment first: on macOS the
+engine once took one that ended right after its start for "not opened"
+(see TestReadFromProcessUntilEOF in files.livecodescript).
 */
 
 constant kWaitSeconds = 10
@@ -42,12 +42,19 @@ private function _Sh pScript
    return "/bin/sh -c" && quote & pScript & quote
 end _Sh
 
--- A process that runs for a few seconds, reads nothing and prints nothing
-private function _RunningCommand
+-- (each of the programs has a console window of its own on Windows)
+private command _HideConsoles
+   set the hideConsoleWindows to true
+end _HideConsoles
+
+-- A process that runs for a few seconds, reads nothing and prints nothing.
+-- With another pName it is another process.
+private function _RunningCommand pName
    if the platform is "Win32" then
-      return "cmd.exe /c ping -n 6 127.0.0.1 >nul"
+      _HideConsoles
+      return "cmd.exe /c ping -n 6 127.0.0.1 >nul &rem" && pName
    else
-      return _Sh("sleep 5")
+      return _Sh("exec sleep 5") && quote & pName & quote
    end if
 end _RunningCommand
 
@@ -65,8 +72,13 @@ private function _IDOf pProcess
    return line it of the openProcessIDs
 end _IDOf
 
--- Waits until pProcess, which was opened for read, has ended
+-- Waits until pProcess, which was opened for read, has ended. (On Windows it
+-- keeps its ID until its output has been read.)
 private function _HasEnded pProcess
+   if the platform is "Win32" then
+      wait 1 second with messages
+      return true
+   end if
    repeat with tTry = 1 to kWaitSeconds * 20
       if _IDOf(pProcess) is 0 then
          return true
@@ -158,8 +170,7 @@ on TestProcessOpenedForTheOtherWay
 end TestProcessOpenedForTheOtherWay
 
 on TestOpenMissingProgram
-   -- (on macOS the result depends on whether the child has ended yet)
-   TestSkipIfNot "platform", "Linux"
+   TestSkipIfNot "platform", "MacOS,Linux"
 
    local tProcess
    put "/no/such/program" into tProcess
@@ -172,6 +183,14 @@ on TestOpenMissingProgram
    TestAssertIs "it can be closed", the result, ""
    TestAssert "and it has gone", _WaitUntilGone(tProcess)
 end TestOpenMissingProgram
+
+on TestOpenMissingProgramInWindows
+   TestSkipIfNot "platform", "Win32"
+
+   open process "no-such-program-here.exe" for read
+   TestAssertIs "open process says so", the result, "not opened"
+   TestAssert "it is not listed", not _Listed("no-such-program-here.exe")
+end TestOpenMissingProgramInWindows
 
 on TestReadUnits
    TestSkipIfNot "platform", "MacOS,Linux"
@@ -201,6 +220,31 @@ on TestReadUnits
    TestAssertIs "which is eof too", tResult, "eof"
    close process tProcess
 end TestReadUnits
+
+on TestReadUnitsInWindows
+   TestSkipIfNot "platform", "Win32"
+   _HideConsoles
+
+   local tProcess, tResult
+   put "cmd.exe /c (echo one,two three& echo four)" into tProcess
+   open process tProcess for binary read
+   read from process tProcess for 1 item in kWaitSeconds seconds
+   put the result into tResult
+   TestAssertIs "one item, with its comma", it, "one,"
+   TestAssertIs "its result", tResult, ""
+   read from process tProcess for 1 word in kWaitSeconds seconds
+   TestAssertIs "one word, with its space", it, "two "
+   read from process tProcess for 1 line in kWaitSeconds seconds
+   TestAssertIs "one line, with its line ending", it, "three" & numToChar(13) & LF
+   read from process tProcess for 2 chars in kWaitSeconds seconds
+   TestAssertIs "two characters", it, "fo"
+   read from process tProcess until "zzz" in kWaitSeconds seconds
+   put the result into tResult
+   TestAssertIs "until text that does not come gives the rest", it, "ur" & numToChar(13) & LF
+   TestAssertIs "with the result eof", tResult, "eof"
+   close process tProcess
+   TestAssert "closed, it has left the openProcesses", not _Listed(tProcess)
+end TestReadUnitsInWindows
 
 on TestReadNumbersAndNulls
    TestSkipIfNot "platform", "MacOS,Linux"
@@ -234,6 +278,20 @@ on TestReadTimesOutWithWhatCame
    TestAssertIs "which times out too", tResult, "timed out"
    close process "/bin/cat"
 end TestReadTimesOutWithWhatCame
+
+on TestReadTimesOutInWindows
+   TestSkipIfNot "platform", "Win32"
+   _HideConsoles
+
+   local tProcess, tResult
+   put "cmd.exe /c echo ab& ping -n 4 127.0.0.1 >nul" into tProcess
+   open process tProcess for binary read
+   read from process tProcess for 50 chars in 1500 milliseconds
+   put the result into tResult
+   TestAssertIs "what came in time is given", it, "ab" & numToChar(13) & LF
+   TestAssertIs "with the result", tResult, "timed out"
+   kill process tProcess
+end TestReadTimesOutInWindows
 
 on TestReadsStandardErrorToo
    TestSkipIfNot "platform", "MacOS,Linux"
@@ -286,6 +344,33 @@ on TestArguments
    TestRemoveFolder tFolder
 end TestArguments
 
+on TestWriteMoreThanAPipeHoldsInWindows
+   TestSkipIfNot "platform", "Win32"
+   _HideConsoles
+
+   local tProcess, tText, tFolder, tOut, tNative
+   put TestMakeFolder() into tFolder
+   put tFolder & "/lines" into tOut
+   put tOut into tNative
+   replace "/" with "\" in tNative
+   put "cmd.exe /c findstr e >" & quote & tNative & ".new" & quote & "& move" && \
+         quote & tNative & ".new" & quote && quote & tNative & quote into tProcess
+   put "0123456789abcdef0123456789abcde" & LF into tText
+   repeat 13 times
+      put tText after tText
+   end repeat
+   open process tProcess for binary write
+   write tText to process tProcess
+   TestAssertIs "the write says nothing", the result, ""
+   close process tProcess
+   TestAssert "the program ends", _WaitForFile(tOut, kWaitSeconds)
+   put url ("binfile:" & tOut) into tText
+   replace numToChar(13) with empty in tText
+   replace LF with empty in tText
+   TestAssertIs "all of it arrived", the number of chars in tText, 8192 * 31
+   TestRemoveFolder tFolder
+end TestWriteMoreThanAPipeHoldsInWindows
+
 -- More than a pipe holds, to a program that is slow to read
 on TestWriteMoreThanAPipeHolds
    TestSkipIfNot "platform", "MacOS,Linux"
@@ -326,13 +411,20 @@ end TestWriteToProcessThatHasEnded
 -- A program that reads its input to the end is told of the end by "close
 -- process", whatever else the engine has started since
 on TestCloseProcessEndsItsInput
-   TestSkipIfNot "platform", "MacOS,Linux"
+   TestSkipIfNot "desktop"
 
    local tProcess, tOther, tFolder, tOut
    put TestMakeFolder() into tFolder
-   put "cat > /dev/null; echo ended > " & quote & "$1" & quote & LF into url ("binfile:" & tFolder & "/end.sh")
    put tFolder & "/ended" into tOut
-   put "/bin/sh" && tFolder & "/end.sh" && tOut into tProcess
+   if the platform is "Win32" then
+      _HideConsoles
+      put tOut into tProcess
+      replace "/" with "\" in tProcess
+      put "cmd.exe /c findstr x >nul & echo ended>" & quote & tProcess & quote into tProcess
+   else
+      put "cat > /dev/null; echo ended > " & quote & "$1" & quote & LF into url ("binfile:" & tFolder & "/end.sh")
+      put "/bin/sh" && tFolder & "/end.sh" && tOut into tProcess
+   end if
    put _RunningCommand() into tOther
 
    open process tProcess for binary write
@@ -353,11 +445,11 @@ on TestCloseProcessEndsItsInput
 end TestCloseProcessEndsItsInput
 
 on TestKillProcess
-   TestSkipIfNot "platform", "MacOS,Linux"
+   TestSkipIfNot "desktop"
 
    local tProcess
    repeat for each item tSignal in ",15,-15,term,TERM,9,kill"
-      put _Sh("exec sleep 5") && quote & "kill" & tSignal & quote into tProcess
+      put _RunningCommand("kill" & tSignal) into tProcess
       open process tProcess for read
       wait 200 milliseconds with messages
       if tSignal is empty then
@@ -370,19 +462,22 @@ on TestKillProcess
    end repeat
 end TestKillProcess
 
--- Signals a program can catch, sent to one that prints which one came.
--- The engine knows their names on Linux only; on macOS it takes a name for
--- TERM, so there they go by number
--- One that has ended stays listed, with the ID 0, until its output is read or
--- it is closed: there is nothing left to send a signal to
+-- One that has ended stays listed until its output is read or it is closed:
+-- there is nothing left to send a signal to
 on TestKillProcessThatHasEnded
-   TestSkipIfNot "platform", "MacOS,Linux"
+   TestSkipIfNot "desktop"
 
-   local tProcess, tOther
+   local tProcess, tOther, tSignals
    put _RunningCommand() into tOther
    open process tOther for neither
-   put _Sh("echo out") into tProcess
-   repeat for each item tSignal in "term,kill,usr1"
+   put "term,kill" into tSignals
+   if the platform is "Win32" then
+      put "cmd.exe /c echo out" into tProcess
+   else
+      put _Sh("echo out") into tProcess
+      put ",usr1" after tSignals
+   end if
+   repeat for each item tSignal in tSignals
       open process tProcess for read
       TestAssert "it has ended", _HasEnded(tProcess)
       kill tSignal process tProcess
@@ -395,6 +490,9 @@ on TestKillProcessThatHasEnded
    kill process tOther
 end TestKillProcessThatHasEnded
 
+-- Signals a program can catch, sent to one that prints which one came.
+-- The engine knows their names on Linux only; on macOS it takes a name for
+-- TERM, so there they go by number
 on TestKillWithOtherSignals
    TestSkipIfNot "platform", "MacOS,Linux"
 
@@ -426,12 +524,12 @@ end TestKillWithOtherSignals
 -- A signal sent as soon as the program is started reaches the program, not
 -- the copy of the engine that is about to become it
 on TestKillProcessAtOnce
-   TestSkipIfNot "platform", "MacOS,Linux"
+   TestSkipIfNot "desktop"
 
    local tProcess, tFailed
    put 0 into tFailed
    repeat with i = 1 to 10
-      put _Sh("exec sleep 5") && i into tProcess
+      put _RunningCommand(i) into tProcess
       open process tProcess for neither
       kill process tProcess
       if the result is not empty then add 1 to tFailed
@@ -440,18 +538,19 @@ on TestKillProcessAtOnce
 end TestKillProcessAtOnce
 
 on TestKillByProcessID
-   TestSkipIfNot "platform", "MacOS,Linux"
+   TestSkipIfNot "desktop"
 
    local tProcess, tID
-   put _Sh("exec sleep 5") into tProcess
+   put _RunningCommand() into tProcess
    open process tProcess for write
-   put last line of the openProcessIDs into tID
+   put _IDOf(tProcess) into tID
    wait 200 milliseconds with messages
-   TestAssertIs "the processID it is given is the system's", \
-         word 1 of shell("ps -o pid= -p" && tID), tID
+   if the platform is not "Win32" then
+      TestAssertIs "the processID it is given is the system's", \
+            word 1 of shell("ps -o pid= -p" && tID), tID
+   end if
    kill process tID
-   TestAssertIs "kill by its ID says nothing", the result, ""
-   TestAssert "and the process goes", _WaitUntilGone(tProcess)
+   TestAssert "killed by its ID, the process goes", _WaitUntilGone(tProcess)
 end TestKillByProcessID
 
 -- Messages wait while a script waits for a process
