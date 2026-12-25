@@ -533,6 +533,10 @@ MCStack::MCStack(const MCStack &sref)
 	
     // MW-2014-09-30: [[ ScriptOnlyStack ]] Stacks copy the source script-onlyness.
     m_is_script_only = sref.m_is_script_only;
+    // OXT-Beyond: and its line endings. They were never set here, and "create
+    //   stack" makes a copy too, so a script-only stack made by a script was
+    //   saved with whatever was in memory: often with CR or CRLF.
+    m_line_encoding_style = sref.m_line_encoding_style;
     
 	// IM-2014-05-27: [[ Bug 12321 ]] No fonts to purge yet
 	m_purge_fonts = false;
