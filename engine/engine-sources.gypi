@@ -528,6 +528,7 @@
 			'src/sysspec.cpp',
 			'src/sysspec-url.cpp',
 			'src/sysunxdate.cpp',
+			'src/sysunxdatelocale.cpp',
 			'src/sysunxnetwork.cpp',
 			'src/sysunxsocketwatch.cpp',
 			'src/sysunxsocketwatch.h',
@@ -1176,6 +1177,7 @@
 					[
 						'src/player-legacy.cpp',
 						'src/sysunxdate.cpp',
+						'src/sysunxdatelocale.cpp',
 						'src/sysunxrandom.cpp',
 						'src/sysunxregion.cpp',
 						'src/tilecachegl3.x.cpp',
