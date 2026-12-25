@@ -189,24 +189,26 @@ end TestBothWaysToWriteAnAccent
 -- Case
 
 on TestNamesThatDifferInCase
+   local tSame
+   TestSkipIfNot "desktop"
    put "lower" into url ("binfile:" & sFolder & "/case.txt")
-   switch the platform
-      case "Win32"
-      case "MacOS"
-         TestAssert "the name in capitals is there too", there is a file (sFolder & "/CASE.TXT")
-         put "upper" into url ("binfile:" & sFolder & "/CASE.TXT")
-         TestAssertIs "and is the same file", __Get("binfile:" & sFolder & "/case.txt"), "upper"
-         TestAssertIs "which keeps its name", files(sFolder), "case.txt"
-         break
-      case "Linux"
-         TestAssert "the name in capitals is not there", there is no file (sFolder & "/CASE.TXT")
-         put "upper" into url ("binfile:" & sFolder & "/CASE.TXT")
-         TestAssertIs "there are two files", the number of lines of files(sFolder), 2
-         TestAssertIs "each with its own text", __Get("binfile:" & sFolder & "/case.txt"), "lower"
-         break
-      default
-         TestSkip "names that differ in case", the platform
-   end switch
+   -- the disk has the say, not the platform: a Mac's may be case sensitive
+   if the platform is "Win32" then
+      put true into tSame
+   else
+      put word 1 of shell("test -e '" & sFolder & "/CASE.TXT' && echo yes") is "yes" into tSame
+   end if
+   if tSame then
+      TestAssert "the name in capitals is there too", there is a file (sFolder & "/CASE.TXT")
+      put "upper" into url ("binfile:" & sFolder & "/CASE.TXT")
+      TestAssertIs "and is the same file", __Get("binfile:" & sFolder & "/case.txt"), "upper"
+      TestAssertIs "which keeps its name", files(sFolder), "case.txt"
+   else
+      TestAssert "the name in capitals is not there", there is no file (sFolder & "/CASE.TXT")
+      put "upper" into url ("binfile:" & sFolder & "/CASE.TXT")
+      TestAssertIs "there are two files", the number of lines of files(sFolder), 2
+      TestAssertIs "each with its own text", __Get("binfile:" & sFolder & "/case.txt"), "lower"
+   end if
 end TestNamesThatDifferInCase
 
 on TestRenameToAnotherCase

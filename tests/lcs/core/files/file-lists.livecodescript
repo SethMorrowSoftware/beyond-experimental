@@ -157,7 +157,7 @@ on TestDetailedFolders
       case "MacOS"
          TestAssertIs "the size", item 2 of tLine, 0
          TestAssertIs "the size of the resource fork", item 3 of tLine, 0
-         TestAssertIs "the permissions", item 10 of tLine, 755
+         TestAssertIs "the permissions", item 10 of tLine, word 1 of __Shell("stat -f %Lp one")
          TestAssertIs "the creator and the type", item 11 of tLine, "????????"
          break
       case "Linux"
