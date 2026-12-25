@@ -28,11 +28,11 @@ describes the steps; it does not start them.
 | Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
 | Files and folders | 180 tests of what scripts get, on every platform, and 19 old faults that they showed fixed; Windows' and Linux' code in files of its own; macOS' own calls in place of Carbon's, but where only Carbon gives the old answer: section 2.1 | Done (#169, #171) |
 | Processes and shell commands | 33 script tests and 49 C++ tests; each platform's code in files of its own, what Linux and macOS share written once, one owner for the list of processes, and the old faults that the tests showed fixed: section 2.5 | Done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository) |
-| Sockets | 41 script tests and 26 C++ tests; one file of 2,676 lines is now one for each job, the list of sockets has one owner, the thread that watches them on Linux, macOS and Android is new and uses nothing of the engine, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
-| Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| Sockets | 41 script tests and 26 C++ tests; one file of 2,676 lines is now one for each job, the list of sockets has one owner, the thread that watches them on Linux, macOS and Android is new and uses nothing of the engine, and the old faults that the tests showed are fixed: section 2.5 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository) |
+| Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
-| The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#NNN) |
-| Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Built and checked every night ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository); not released |
+| The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
+| Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Built and checked every night ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); not released |
 | **Global variables that one file uses** | **The next step: they move into that file, and Phase 4 begins: section 2.2** | Not started |
 
 Sections 2.2 to 2.4 are steps of their own beside these. Phases 0 and 1 of the
@@ -164,7 +164,7 @@ drag and drop, dialogs, the theme, windows and events, so it is a programme of
 its own.
 
 **Its first part is done**
-([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the
+([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the
 development repository): one source makes both engines.
 [BUILDING.md](../../BUILDING.md#the-gtk-3-build) says how the GTK 3 one is built
 and what differs in it. The GTK 2 build stays the default, and nothing of the
@@ -227,7 +227,7 @@ nothing to read; `shell()` waits on macOS and Linux for every program that has t
 command's output, and on Windows for the command alone; and macOS knows signals by
 number only, and takes a name for TERM.
 
-**Sockets** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): `open socket`, `accept connections`, `secure socket` and the commands that go with them. `opensslsocket.cpp` (2,676 lines) had it all.
+**Sockets** are done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository): `open socket`, `accept connections`, `secure socket` and the commands that go with them. `opensslsocket.cpp` (2,676 lines) had it all.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -267,7 +267,7 @@ port on macOS and Linux and in the number of a handle on Windows; a listener sec
 no connection on Windows; and the server engine of macOS and Linux sends no messages
 of sockets.
 
-**Randomness, the environment and the locale** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository), and Windows' registry with them.
+**Randomness, the environment and the locale** are done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository), and Windows' registry with them.
 
 | Part | Where | What was done |
 | --- | --- | --- |
