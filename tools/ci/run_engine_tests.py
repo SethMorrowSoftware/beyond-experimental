@@ -384,11 +384,16 @@ def describe_status(status):
     return 'exited with status %d' % status
 
 
+# The signals of a crash; Python has no SIGBUS on Windows
+CRASH_SIGNALS = tuple(getattr(signal, name) for name in ('SIGSEGV', 'SIGABRT', 'SIGBUS', 'SIGILL', 'SIGFPE')
+                      if hasattr(signal, name))
+
+
 def crashed(status):
     if status is None:
         return False
     if status < 0:
-        return -status in (signal.SIGSEGV, signal.SIGABRT, signal.SIGBUS, signal.SIGILL, signal.SIGFPE)
+        return -status in CRASH_SIGNALS
     return os.name == 'nt' and status >= 0xC0000000
 
 
