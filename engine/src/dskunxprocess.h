@@ -21,6 +21,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <stdint.h>
 #include <sys/types.h>
 
+#include "processoutput.h"
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // How Linux and macOS start a program and talk to it: what dsklnxprocess.cpp
@@ -108,8 +110,7 @@ bool MCUnixStartProgramWithPipes(const MCUnixProgram& p_program, MCUnixPipe *x_i
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// What a program has written
-class MCUnixOutput
+class MCUnixOutput: public MCProcessOutput
 {
 public:
 	enum Result
@@ -123,28 +124,8 @@ public:
 		kTooMuch,
 	};
 
-	MCUnixOutput(void);
-	~MCUnixOutput(void);
-
 	// Reads some of what is there. p_fd must not wait (MCUnixSetNonBlocking).
 	Result Read(int p_fd);
-
-	const char *GetBytes(void) const { return m_bytes; }
-	size_t GetLength(void) const { return m_length; }
-
-	// The bytes are the caller's from now on, for free(). nullptr only when
-	// there is no memory left.
-	char *Take(size_t& r_length);
-
-private:
-	MCUnixOutput(const MCUnixOutput&);
-	MCUnixOutput& operator=(const MCUnixOutput&);
-
-	bool Reserve(size_t p_count);
-
-	char *m_bytes;
-	size_t m_length;
-	size_t m_capacity;
 };
 
 // Writes all of p_bytes to a program, however long it takes to read them, and

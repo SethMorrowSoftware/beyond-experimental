@@ -26,7 +26,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "typedefs.h"
 
-#define READ_PIPE_SIZE 16384
 
 #define SAVE_ENCRYPTED 0x80000000
 #define SAVE_LARGE     0x40000000
@@ -116,7 +115,6 @@ typedef struct _Streamnode
 	int4 pid;
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	MCWinSysHandle phandle;  //process handle
-	MCWinSysHandle thandle;  //process handle
 #elif defined(_MAC_DESKTOP) || defined(_MAC_SERVER)
 	MCMacProcessSerialNumber sn;
 #endif

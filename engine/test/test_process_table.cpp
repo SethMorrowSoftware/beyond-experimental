@@ -156,7 +156,6 @@ TEST_F(process_table, a_new_process_has_not_been_started)
 		EXPECT_FALSE(t_process.read_to_end);
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 		EXPECT_EQ(t_process.phandle, nullptr);
-		EXPECT_EQ(t_process.thandle, nullptr);
 #elif defined(_MAC_DESKTOP) || defined(_MAC_SERVER)
 		EXPECT_EQ(t_process.sn.highLongOfPSN, 0u);
 		EXPECT_EQ(t_process.sn.lowLongOfPSN, 0u);

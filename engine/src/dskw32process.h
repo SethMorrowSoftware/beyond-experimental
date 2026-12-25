@@ -33,7 +33,7 @@ struct MCWindowsProcesses: public MCWindowsFiles
 	virtual void KillAll(void);
 
 private:
-	BOOL StartElevatedProcess(MCStringRef p_cmd_line, HANDLE& r_child_stdin_wr, HANDLE& r_child_stdout_rd, HANDLE& r_child_process, DWORD& r_child_id, bool& r_access_denied);
+	bool StartElevatedProcess(MCStringRef p_cmd_line, struct MCWindowsProgram& r_program, bool& r_access_denied);
 };
 
 ////////////////////////////////////////////////////////////////////////////////

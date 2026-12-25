@@ -45,47 +45,7 @@
 #include "w32dc.h"
 #include "w32dsk-legacy.h"
 #include "dskw32process.h"
-
-////////////////////////////////////////////////////////////////////////////////
-
-/* thread created to read data from child process's pipe */
-static bool s_finished_reading = false;
-
-static void readThreadDone(void *param)
-{
-	s_finished_reading = true;
-}
-
-static DWORD readThread(Streamnode *process)
-{
-	DWORD nread;
-	uint32_t t_bufsize = READ_PIPE_SIZE;
-	char* t_buffer = new (nothrow) char[t_bufsize];
-
-	while (process -> ihandle != NULL)
-	{
-		if (!PeekNamedPipe(process -> ihandle -> GetFilePointer(), NULL, 0, NULL, &nread, NULL))
-			break;
-		if (nread == 0)
-		{
-			if (WaitForSingleObject(process -> phandle, 0) != WAIT_TIMEOUT)
-				break;
-			Sleep(100);
-			continue;
-		}
-		if (!ReadFile(process -> ihandle -> GetFilePointer(), (LPVOID)t_buffer,
-				t_bufsize, &nread, NULL)
-		        || nread == 0)
-					break;
-		
-		/* UNCHECKED */ process -> ohandle -> Write(t_buffer, nread);
-	}
-
-	delete[] t_buffer;
-	MCNotifyPush(readThreadDone, nil, false, false);
-
-	return 0;
-}
+#include "dskw32program.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -147,307 +107,174 @@ static DWORD DoGetProcessIdOfThread(HANDLE p_thread)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static void wake_up(void *)
+{
+}
+
+// Called on the thread that has read what a shell command wrote
+static void shell_output_read(void)
+{
+    // (the engine sleeps until there is something for it to do)
+    MCNotifyPush(wake_up, nil, false, false);
+}
+
 bool MCWindowsProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retcode)
 {
     IO_cleanprocesses();
-    SECURITY_ATTRIBUTES saAttr;
-    /* Set the bInheritHandle flag so pipe handles are inherited. */
-    saAttr.nLength = sizeof(SECURITY_ATTRIBUTES);
-    saAttr.bInheritHandle = TRUE;
-    saAttr.lpSecurityDescriptor = NULL;
-    
-    Boolean created = True;
-    HANDLE hChildStdinRd = NULL;
-    HANDLE hChildStdinWr = NULL;
-    HANDLE hChildStdoutRd = NULL;
-    HANDLE hChildStdoutWr = NULL;
-    HANDLE hChildStderrWr = NULL;
-    if (!CreatePipe(&hChildStdoutRd, &hChildStdoutWr, &saAttr, 0)
-        || !CreatePipe(&hChildStdinRd, &hChildStdinWr, &saAttr, 0))
-        created = False;
-    
-    // MW-2012-08-06: [[ Bug 10161 ]] Make sure our ends of the pipes are not inherited
-    //   into the child.
-    if (!SetHandleInformation(hChildStdoutRd, HANDLE_FLAG_INHERIT, 0) ||
-        !SetHandleInformation(hChildStdinWr, HANDLE_FLAG_INHERIT, 0))
-        created = False;
-    
-    PROCESS_INFORMATION piProcInfo;
-    STARTUPINFOW siStartInfo;
-    memset(&siStartInfo, 0, sizeof(STARTUPINFOA));
-    siStartInfo.cb = sizeof(STARTUPINFOA);
-    siStartInfo.dwFlags = STARTF_USESTDHANDLES;
-    siStartInfo.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
-    if (MChidewindows)
-        siStartInfo.wShowWindow = SW_HIDE;
-    else
-        siStartInfo.wShowWindow = SW_SHOW;
-    siStartInfo.hStdInput = hChildStdinRd;
-    siStartInfo.hStdOutput = hChildStdoutWr;
-    
-	MCStringRef t_cmd;
+
     // SN-2014-06-16 [[ Bug 12648 ]] Shell command does not accept spaces despite being quoted (Windows)
     // Fix for 7
-	/* UNCHECKED */ MCStringFormat(t_cmd, "%@ /C \"%@\"", MCshellcmd, p_command);
-	MCAutoStringRefAsLPWSTR t_wcmd;
-	t_wcmd . Lock(t_cmd);
+    MCAutoStringRef t_cmd;
+    /* UNCHECKED */ MCStringFormat(&t_cmd, "%@ /C \"%@\"", MCshellcmd, p_command);
+    MCAutoStringRefAsLPWSTR t_wcmd;
+    /* UNCHECKED */ t_wcmd.Lock(*t_cmd);
+
+    MCWindowsProgram t_shell;
+    MCWindowsOutputReader t_reader;
     uindex_t index = 0;
-    if (created)
+    if (!MCWindowsStartProgram(*t_wcmd, MChidewindows, t_shell))
     {
-        HANDLE phandle = GetCurrentProcess();
-        DuplicateHandle(phandle, hChildStdoutWr, phandle, &hChildStderrWr,
-                        0, TRUE, DUPLICATE_SAME_ACCESS);
-        siStartInfo.hStdError = hChildStderrWr;
-        DWORD threadID = 0;
-        if (CreateProcessW(NULL, *t_wcmd, NULL, NULL, TRUE, CREATE_NEW_CONSOLE,
-                           NULL, NULL, &siStartInfo, &piProcInfo)
-            && MCprocesses.Add(MCM_shell, OM_NEITHER, index))
-        {
-            MCprocesses[index].ohandle = new (nothrow) MCMemoryFileHandle;
-            MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)hChildStdoutRd);
-            MCprocesses[index].pid = piProcInfo.dwProcessId;
-            MCprocesses[index].phandle = (MCWinSysHandle)piProcInfo.hProcess;
-            MCprocesses[index].thandle = (MCWinSysHandle)CreateThread(NULL, 0,	(LPTHREAD_START_ROUTINE)readThread, &MCprocesses[index], 0, &threadID);
-            if (MCprocesses[index].thandle == NULL)
-                created = False;
-            else
-                SetThreadPriority(MCprocesses[index].thandle, THREAD_PRIORITY_HIGHEST);
-        }
-        else
-        {
-            MCS_seterrno(GetLastError());
-            created = False;
-        }
-    }
-    BOOL isclosed = CloseHandle(hChildStdinRd);
-    isclosed = CloseHandle(hChildStdinWr);
-    isclosed = CloseHandle(hChildStdoutWr);
-    isclosed = CloseHandle(hChildStderrWr);
-    if (!created)
-    {
-        CloseHandle(hChildStdoutRd);
-        Sleep(0);
-        MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, t_cmd);
-		MCValueRelease(t_cmd);
+        MCS_seterrno(GetLastError());
+        MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, *t_cmd);
         return false;
     }
-    
-    s_finished_reading = false;
-    
-    do
+    if (!t_reader.Start(t_shell, shell_output_read) ||
+        !MCprocesses.Add(MCM_shell, OM_NEITHER, index))
     {
-        if (MCscreen->wait(READ_INTERVAL, False, False))
-        {
-            MCeerror->add(EE_SHELL_ABORT, 0, 0, t_cmd);
-            if (MCprocesses[index].pid != 0)
-            {
-                TerminateProcess(MCprocesses[index].phandle, 0);
-                MCprocesses[index].pid = 0;
-                TerminateThread(MCprocesses[index].thandle, 0);
-                CloseHandle(piProcInfo.hProcess);
-                CloseHandle(piProcInfo.hThread);
-            }
-            MCS_close(MCprocesses[index].ihandle);
-            MCprocesses[index].ihandle = nil;
-            IO_cleanprocesses();                
-			MCValueRelease(t_cmd);
-            return false;
-        }
+        TerminateProcess(t_shell.process.Get(), 0);
+        MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, *t_cmd);
+        return false;
     }
-    while(!s_finished_reading);
-    CheckProcesses();
-    if (MCprocesses[index].pid == 0)
+    MCprocesses[index].pid = t_shell.id;
+
+    // There is nothing for the command to read
+    t_shell.input.Close();
+
+    bool t_aborted = false;
+    while (!t_aborted && !t_reader.IsDone())
+        t_aborted = MCscreen->wait(READ_INTERVAL, False, True);
+    t_reader.Stop();
+
+    // (the thread needed the handle until now)
+    MCprocesses[index].phandle = t_shell.process.Take();
+    if (t_aborted)
     {
-        Sleep(0);
-        TerminateThread(MCprocesses[index].thandle, 0);
-        CloseHandle(piProcInfo.hProcess);
-        CloseHandle(piProcInfo.hThread);
+        MCeerror->add(EE_SHELL_ABORT, 0, 0, *t_cmd);
+        Kill(t_shell.id, 0);
+        IO_cleanprocesses();
+        return false;
     }
 
+    // A program closes its output as it ends, a moment before Windows has its
+    // exit code
+    WaitForSingleObject(MCprocesses[index].phandle, DWORD(SHELL_COUNT * SHELL_INTERVAL * 1000));
+    CheckProcesses();
     r_retcode = MCprocesses[index].retcode;
 
-	void *t_buffer;
-	uint32_t t_buf_size;
-	bool t_success;
-
-	t_success = MCS_closetakingbuffer_uint32(MCprocesses[index].ohandle, t_buffer, t_buf_size) == IO_NORMAL;
-    MCprocesses[index].ohandle = nil;
-    
+    // One that has closed its output but runs on is ended with the engine, as
+    // any other whose output it reads
+    if (MCprocesses[index].pid != 0)
+        MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate(t_shell.output.Take());
     IO_cleanprocesses();
-    MCValueRelease(t_cmd);
 
-	if (t_success)
-		t_success = MCDataCreateWithBytes((byte_t*) t_buffer, t_buf_size, r_data);
+    size_t t_length = 0;
+    byte_t *t_bytes = (byte_t *)t_reader.GetOutput().Take(t_length);
+    if (t_bytes == nil)
+        return false;
+    if (!MCDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
+    {
+        free(t_bytes);
+        return false;
+    }
+    return true;
+}
 
-	delete[] t_buffer;
-	return t_success;
+// The engine wants to hear no more of a process
+static void forget_process(Streamnode& x_process)
+{
+    if (x_process.phandle != NULL)
+        CloseHandle(x_process.phandle);
+    x_process.phandle = NULL;
+    x_process.pid = 0;
 }
 
 void MCWindowsProcesses::CheckProcesses(void)
 {
-    for (uindex_t i = 0 ; i < MCprocesses.GetCount() ; i++)
-        if (MCprocesses[i].phandle != NULL)
-        {
-            DWORD err = WaitForSingleObject(MCprocesses[i].phandle, 0);
-            if (err == WAIT_OBJECT_0 || err == WAIT_FAILED)
-            {
-                // MW-2010-05-17: Make sure we keep the process around long enough to
-                //   read in all its data.
-                uint32_t t_available;
-                if (MCprocesses[i].ihandle == NULL || !PeekNamedPipe(MCprocesses[i].ihandle->GetFilePointer(), NULL, 0, NULL, (DWORD *)&t_available, NULL))
-                    t_available = 0;
-                // Check the other processes, though: one finished process with
-                // unread output shouldn't stop the others being marked finished.
-                if (t_available != 0)
-                    continue;
-                
-                // MW-2010-10-25: [[ Bug 9134 ]] The stream of a process that has
-                //   ended used to be marked 'ATEOF' here. Its handle needs no
-                //   mark now: the engine closes its copy of the process's end
-                //   of the pipe once the process has started, so the pipe
-                //   breaks when the process exits and MCStdioFileHandle::Read
-                //   takes ERROR_BROKEN_PIPE as the end of file (checked by
-                //   TestReadFromProcessUntilEOF in tests/lcs/core/files).
+    for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
+    {
+        Streamnode& t_process = MCprocesses[i];
+        if (t_process.phandle == NULL ||
+            WaitForSingleObject(t_process.phandle, 0) == WAIT_TIMEOUT)
+            continue;
 
-                DWORD retcode;
-                GetExitCodeProcess(MCprocesses[i].phandle, &retcode);
-                MCprocesses[i].retcode = retcode;
-                MCprocesses[i].pid = 0;
-                MCprocesses[i].phandle = NULL;
-                Sleep(0);
-                if (MCprocesses[i].thandle != NULL)
-                {
-                    TerminateThread(MCprocesses[i].thandle, 0);
-                    MCprocesses[i].thandle = NULL;
-                }
-            }
-        }
+        // MW-2010-05-17: Make sure we keep the process around long enough to
+        //   read in all its data.
+        // Check the other processes, though: one finished process with
+        // unread output shouldn't stop the others being marked finished.
+        DWORD t_available = 0;
+        if (t_process.ihandle != NULL &&
+            PeekNamedPipe(t_process.ihandle->GetFilePointer(), NULL, 0, NULL, &t_available, NULL) &&
+            t_available != 0)
+            continue;
+
+        // MW-2010-10-25: [[ Bug 9134 ]] The stream of a process that has
+        //   ended used to be marked 'ATEOF' here. Its handle needs no
+        //   mark now: the engine closes its copy of the process's end
+        //   of the pipe once the process has started, so the pipe
+        //   breaks when the process exits and MCStdioFileHandle::Read
+        //   takes ERROR_BROKEN_PIPE as the end of file (checked by
+        //   TestReadFromProcessUntilEOF in tests/lcs/core/files).
+
+        DWORD t_code = 0;
+        GetExitCodeProcess(t_process.phandle, &t_code);
+        t_process.retcode = t_code;
+        forget_process(t_process);
+    }
 }
 
 // MW-2010-05-09: Updated to add 'elevated' parameter for executing binaries
 //   at increased privilege level.
 bool MCWindowsProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
 {
-    Boolean reading = p_mode == OM_READ || p_mode == OM_UPDATE;
-    Boolean writing = p_mode == OM_APPEND || p_mode == OM_WRITE || p_mode == OM_UPDATE;
-    uindex_t index = 0;
-    
-    SECURITY_ATTRIBUTES saAttr;
-    saAttr.nLength = sizeof(SECURITY_ATTRIBUTES);
-    saAttr.bInheritHandle = TRUE;
-    saAttr.lpSecurityDescriptor = NULL;
-    
-    Boolean created = True;
-    HANDLE t_process_handle = NULL;
-    DWORD t_process_id = 0;
-    HANDLE hChildStdinWr = NULL;
-    HANDLE hChildStdoutRd = NULL;
-    const char *t_error;
-    t_error = nil;
-    if (created)
-    {
-        MCAutoStringRef t_cmdline;
-        if (p_doc != nil && !MCStringIsEmpty(p_doc))
-			/* UNCHECKED */ MCStringFormat(&t_cmdline, "%@ \"%@\"", p_name, p_doc);
-        else
-            t_cmdline = (MCStringRef) MCValueRetain(MCNameGetString(p_name));
-        
-        // There's no such thing as Elevation before Vista (majorversion 6)
-        if (!p_elevated || MCmajorosversion < MCOSVersionMake(6,0,0))
-        {
-            HANDLE hChildStdinRd = NULL;
-            HANDLE hChildStdoutWr = NULL;
-            HANDLE hChildStderrWr = NULL;
-            if (!CreatePipe(&hChildStdoutRd, &hChildStdoutWr, &saAttr, 0)
-				|| !CreatePipe(&hChildStdinRd, &hChildStdinWr, &saAttr, 0))
-                created = False;
-            else
-            {
-                // Make sure we turn off inheritence for the read side of stdout and write side of stdin
-                SetHandleInformation(hChildStdoutRd, HANDLE_FLAG_INHERIT, 0);
-                SetHandleInformation(hChildStdinWr, HANDLE_FLAG_INHERIT, 0);
-                
-                // Clone the write handle to be stderr too
-                HANDLE phandle = GetCurrentProcess();
-                DuplicateHandle(phandle, hChildStdoutWr, phandle, &hChildStderrWr, 0, TRUE, DUPLICATE_SAME_ACCESS);
-            }
-            
-            if (created)
-            {
-                PROCESS_INFORMATION piProcInfo;
-                STARTUPINFOW siStartInfo;
-                memset(&siStartInfo, 0, sizeof(STARTUPINFOW));
-                siStartInfo.cb = sizeof(STARTUPINFOW);
-                siStartInfo.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
-                if (MChidewindows)
-                    siStartInfo.wShowWindow = SW_HIDE;
-                else
-                    siStartInfo.wShowWindow = SW_SHOW;
-                siStartInfo.hStdInput = hChildStdinRd;
-                siStartInfo.hStdOutput = hChildStdoutWr;
-                siStartInfo.hStdError = hChildStderrWr;
+    MCAutoStringRef t_cmdline;
+    if (p_doc != nil && !MCStringIsEmpty(p_doc))
+        /* UNCHECKED */ MCStringFormat(&t_cmdline, "%@ \"%@\"", p_name, p_doc);
+    else
+        t_cmdline = MCNameGetString(p_name);
 
-				MCAutoStringRefAsLPWSTR t_cmdline_wstr;
-				/* UNCHECKED */ t_cmdline_wstr.Lock(*t_cmdline);
-
-                if (CreateProcessW(NULL, *t_cmdline_wstr, NULL, NULL, TRUE, CREATE_NEW_CONSOLE, NULL, NULL, &siStartInfo, &piProcInfo))
-                {
-                    t_process_handle = piProcInfo . hProcess;
-                    t_process_id = piProcInfo . dwProcessId;
-                    CloseHandle(piProcInfo . hThread);
-                }
-                else
-                    created = False;
-            }
-            
-            CloseHandle(hChildStdinRd);
-            CloseHandle(hChildStdoutWr);
-            CloseHandle(hChildStderrWr);
-        }
-        else
-        {
-			bool t_access_denied = false;
-			created = StartElevatedProcess(*t_cmdline, hChildStdinWr, hChildStdoutRd, t_process_handle, t_process_id, t_access_denied);
-			if (!created &&
-				t_access_denied)
-				t_error = "access denied";
-		}
-    }
-    if (created && !MCprocesses.Add(p_name, (Open_mode)p_mode, index))
-        created = False;
-    if (created)
+    MCWindowsProgram t_program;
+    bool t_started;
+    bool t_access_denied = false;
+    // There's no such thing as Elevation before Vista (majorversion 6)
+    if (!p_elevated || MCmajorosversion < MCOSVersionMake(6,0,0))
     {
-        if (writing)
-			MCprocesses[index].ohandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)hChildStdinWr);
-        else
-            CloseHandle(hChildStdinWr);
-
-        if (reading)
-			MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)hChildStdoutRd);
-        else
-            CloseHandle(hChildStdoutRd);
-    }
-    if (!created)
-    {
-        MCresult->sets(t_error == nil ? "not opened" : t_error);
-        MCS_seterrno(GetLastError());
-        CloseHandle(hChildStdinWr);
-        CloseHandle(hChildStdoutRd);
+        MCAutoStringRefAsLPWSTR t_cmdline_wstr;
+        /* UNCHECKED */ t_cmdline_wstr.Lock(*t_cmdline);
+        t_started = MCWindowsStartProgram(*t_cmdline_wstr, MChidewindows, t_program);
     }
     else
+        t_started = StartElevatedProcess(*t_cmdline, t_program, t_access_denied);
+    if (!t_started)
+        MCS_seterrno(GetLastError());
+
+    uindex_t index;
+    if (!t_started || !MCprocesses.Add(p_name, (Open_mode)p_mode, index))
     {
-        MCresult->clear(False);
-        MCprocesses[index].pid = t_process_id;
-        MCprocesses[index].phandle = (MCWinSysHandle)t_process_handle;
+        MCresult->sets(t_access_denied ? "access denied" : "not opened");
+        return false;
     }
 
-	if (!created)
-		return False;
-
-	return True;
+    MCresult->clear(False);
+    MCprocesses[index].pid = t_program.id;
+    MCprocesses[index].phandle = t_program.process.Take();
+    if (p_mode == OM_APPEND || p_mode == OM_WRITE || p_mode == OM_UPDATE)
+        MCprocesses[index].ohandle = MCWindowsPipeFileHandleCreate(t_program.input.Take());
+    if (p_mode == OM_READ || p_mode == OM_UPDATE)
+        MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate(t_program.output.Take());
+    return true;
 }
 
-BOOL MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, HANDLE& r_child_stdin_wr, HANDLE& r_child_stdout_rd, HANDLE& r_child_process, DWORD& r_child_id, bool& r_access_denied)
+bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsProgram& r_program, bool& r_access_denied)
 {
 	// Unfortunately, one cannot use any 'CreateProcess' type calls to
     // elevate a process - one must use ShellExecuteEx. This unfortunately
@@ -476,12 +303,6 @@ BOOL MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, HANDLE& r_
 	MCAutoStringRefAsWString t_slave_wstr;
 	// We need the command line of the requested process as a wstring.
 	MCAutoStringRefAsWString t_cmd_line_wstr;
-	if (!t_slave_wstr.Lock(MCcmd) ||
-		!t_cmd_line_wstr.Lock(p_cmd_line))
-	{
-		t_slave_died = TRUE;
-		goto cleanup;
-	}
 
 	// This records the Win32 error code if one of the API calls fails.
 	DWORD t_error = ERROR_SUCCESS;
@@ -507,6 +328,13 @@ BOOL MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, HANDLE& r_
 	// These are the requested process handle and id.
 	HANDLE t_process_handle = NULL;
 	DWORD t_process_id = 0;
+
+	if (!t_slave_wstr.Lock(MCcmd) ||
+		!t_cmd_line_wstr.Lock(p_cmd_line))
+	{
+		t_slave_died = TRUE;
+		goto cleanup;
+	}
 
 	// First we run the engine itself as administrator, passing to it our
 	// thread-id as part of the command-line arguments.
@@ -737,24 +565,19 @@ cleanup:
 		t_error != ERROR_SUCCESS ||
 		t_slave_deaf)
 	{
-		return FALSE;
+		return false;
 	}
 
-	r_child_stdin_wr = t_output_pipe;
-	r_child_stdout_rd = t_input_pipe;
-	r_child_process = t_process_handle;
-	r_child_id = t_process_id;
+	r_program.input.Set(t_output_pipe);
+	r_program.output.Set(t_input_pipe);
+	r_program.process.Set(t_process_handle);
+	r_program.id = t_process_id;
 
-	return TRUE;
+	return true;
 }
 
 void MCWindowsProcesses::CloseProcess(uint2 p_index)
 {
-    if (MCprocesses[p_index].thandle  != NULL)
-    {
-        TerminateThread(MCprocesses[p_index].thandle, 0);
-        MCprocesses[p_index].thandle = NULL;
-    }
     if (MCprocesses[p_index].ihandle != NULL)
     {
         MCS_close(MCprocesses[p_index].ihandle);
@@ -770,31 +593,22 @@ void MCWindowsProcesses::CloseProcess(uint2 p_index)
 
 void MCWindowsProcesses::Kill(int4 p_pid, int4 p_sig)
 {
-    for (uindex_t i = 0 ; i < MCprocesses.GetCount() ; i++)
-    {
-        if (p_pid == MCprocesses[i].pid)
+    for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
+        if (p_pid == MCprocesses[i].pid && MCprocesses[i].phandle != NULL)
         {
-            if (MCprocesses[i].thandle  != NULL)
-            {
-                TerminateThread(MCprocesses[i].thandle, 0);
-                MCprocesses[i].thandle = NULL;
-            }
             TerminateProcess(MCprocesses[i].phandle, 0);
-            MCprocesses[i].phandle = NULL;
-            MCprocesses[i].pid = 0;
+            forget_process(MCprocesses[i]);
             break;
         }
-    }
 }
 
 void MCWindowsProcesses::KillAll(void)
 {
-    for (uindex_t i = 0 ; i < MCprocesses.GetCount() ; i++)
+    for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
     {
-        //kill MCprocesses[i] here
         if (MCprocesses[i].ihandle != NULL || MCprocesses[i].ohandle != NULL)
             TerminateProcess(MCprocesses[i].phandle, 0);
-        MCprocesses[i].phandle = NULL;
+        forget_process(MCprocesses[i]);
     }
 }
 

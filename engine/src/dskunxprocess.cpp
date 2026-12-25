@@ -237,64 +237,20 @@ static bool __TryAgain(int p_error)
 	return p_error == EAGAIN || p_error == EWOULDBLOCK || p_error == EINTR;
 }
 
-MCUnixOutput::MCUnixOutput(void)
-	: m_bytes(nullptr), m_length(0), m_capacity(0)
-{
-}
-
-MCUnixOutput::~MCUnixOutput(void)
-{
-	free(m_bytes);
-}
-
-// Makes room for p_count more bytes
-bool MCUnixOutput::Reserve(size_t p_count)
-{
-	// The engine counts bytes in 32 bits
-	if (p_count > UINT32_MAX - m_length)
-		return false;
-	if (m_capacity - m_length >= p_count)
-		return true;
-
-	// Twice as much as there was, so that a long output is not copied each time
-	// that some more of it comes
-	size_t t_capacity = m_capacity * 2;
-	if (t_capacity < m_length + p_count)
-		t_capacity = m_length + p_count;
-	char *t_bytes = (char *)realloc(m_bytes, t_capacity);
-	if (t_bytes == nullptr)
-		return false;
-
-	m_bytes = t_bytes;
-	m_capacity = t_capacity;
-	return true;
-}
-
 MCUnixOutput::Result MCUnixOutput::Read(int p_fd)
 {
 	const size_t kChunk = 65536;
-	if (!Reserve(kChunk))
+	char *t_room = MakeRoom(kChunk);
+	if (t_room == nullptr)
 		return kTooMuch;
 
-	ssize_t t_read = read(p_fd, m_bytes + m_length, kChunk);
+	ssize_t t_read = read(p_fd, t_room, kChunk);
 	if (t_read > 0)
 	{
-		m_length += t_read;
+		Added(t_read);
 		return kRead;
 	}
 	return t_read == -1 && __TryAgain(errno) ? kNothingYet : kEnd;
-}
-
-char *MCUnixOutput::Take(size_t& r_length)
-{
-	char *t_bytes = (char *)realloc(m_bytes, m_length > 0 ? m_length : 1);
-	if (t_bytes == nullptr)
-		return nullptr;
-
-	r_length = m_length;
-	m_bytes = nullptr;
-	m_length = m_capacity = 0;
-	return t_bytes;
 }
 
 bool MCUnixWriteAll(int p_input, const char *p_bytes, size_t p_count, int p_output, MCUnixOutput& x_output)

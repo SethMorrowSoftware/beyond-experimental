@@ -21,7 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //   g++ -std=c++14 -DTARGET_PLATFORM_LINUX -iquote engine/src
 //     -Ilibcpptest/googletest/googletest/include
 //     -Ilibcpptest/googletest/googletest engine/test/test_unix_process.cpp
-//     engine/src/dskunxprocess.cpp
+//     engine/src/dskunxprocess.cpp engine/src/processoutput.cpp
 //     libcpptest/googletest/googletest/src/gtest-all.cc
 //     libcpptest/googletest/googletest/src/gtest_main.cc -lpthread
 

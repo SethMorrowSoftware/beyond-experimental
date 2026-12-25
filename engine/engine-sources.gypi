@@ -157,6 +157,7 @@
 			'src/osspec.h',
 			'src/parsedef.h',
 			'src/prefix.h',
+			'src/processoutput.h',
 			'src/processtable.h',
 			'src/regex.h',
 			'src/resource.h',
@@ -187,6 +188,7 @@
 			'src/notify.cpp',
 			'src/opensslsocket.cpp',
 			'src/ports.cpp',
+			'src/processoutput.cpp',
 			'src/processtable.cpp',
 			'src/regex.cpp',
 			'src/securemode.cpp',
@@ -371,6 +373,8 @@
 			'src/dskw32path.h',
 			'src/dskw32process.cpp',
 			'src/dskw32process.h',
+			'src/dskw32program.cpp',
+			'src/dskw32program.h',
 			
 			# Group "Exec"
 			'src/exec.h',
@@ -1054,6 +1058,7 @@
 			'test/test_mac_files.cpp',
 			'test/test_unix_process.cpp',
 			'test/test_process_table.cpp',
+			'test/test_windows_program.cpp',
 		],
 	},
 	
