@@ -21,12 +21,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <errno.h>
 #include <fcntl.h>
-#include <signal.h>
 #include <sys/select.h>
 #include <unistd.h>
 
 #include "socket_events.h"
 #include "sysunxsocketwatch.h"
+#include "unixthread.h"
 
 #if defined(TARGET_SUBPLATFORM_ANDROID)
 #include "mblandroidjava.h"
@@ -90,22 +90,7 @@ bool MCSocketWatcher::Start(void)
 	if (!m_wake.Open() || !MCUnixSetNonBlocking(m_wake.GetReadEnd()) || !MCUnixSetNonBlocking(m_wake.GetWriteEnd()))
 		return false;
 
-	// The system gives a signal to any thread that takes it, and what the engine
-	// does then is only for its main thread (dsklnx.cpp, dskmac.cpp). A thread
-	// starts with what the one that makes it takes. The signals of a fault in the
-	// thread itself stay, for the engine's handling of a crash.
-	sigset_t t_signals, t_before;
-	sigfillset(&t_signals);
-	sigdelset(&t_signals, SIGSEGV);
-	sigdelset(&t_signals, SIGBUS);
-	sigdelset(&t_signals, SIGFPE);
-	sigdelset(&t_signals, SIGILL);
-	sigdelset(&t_signals, SIGABRT);
-	sigdelset(&t_signals, SIGTRAP);
-	sigdelset(&t_signals, SIGSYS);
-	pthread_sigmask(SIG_BLOCK, &t_signals, &t_before);
-	m_running = pthread_create(&m_thread, nullptr, Run, this) == 0;
-	pthread_sigmask(SIG_SETMASK, &t_before, nullptr);
+	m_running = MCUnixStartThread(Run, this, m_thread);
 	return m_running;
 }
 

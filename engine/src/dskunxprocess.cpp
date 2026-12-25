@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dskunxprocess.h"
+#include "unixthread.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -151,29 +152,18 @@ static void __Connect(int p_from, int p_to)
 		dup2(p_from, p_to);
 }
 
-pid_t MCUnixStartProgram(const MCUnixProgram& p_program)
+// Makes the new process, from a thread that takes no signals. p_blocked are
+// those that the program is to block, as the engine does.
+//
+// Until it runs the program, the new process is a copy of this one, signal
+// handlers and all. A signal that comes then would be handled as the engine's
+// own (it asks the stack whether to quit, say) and never get to the program. So
+// signals wait until the handlers are gone.
+static pid_t __Start(const MCUnixProgram& p_program, const sigset_t& p_blocked)
 {
-	// Until it runs the program, the new process is a copy of this one, signal
-	// handlers and all. A signal that comes then would be handled as the
-	// engine's own (it asks the stack whether to quit, say) and never get to
-	// the program. So signals wait until the handlers are gone.
-	//
-	// The end of a child does not wait. The new process has none; and here
-	// another thread would be told of it meanwhile, and its handler look
-	// through the processes just as this thread adds one (processtable.h).
-	sigset_t t_signals, t_before;
-	sigfillset(&t_signals);
-	sigdelset(&t_signals, SIGCHLD);
-	pthread_sigmask(SIG_BLOCK, &t_signals, &t_before);
-
 	pid_t t_pid = fork();
 	if (t_pid != 0)
-	{
-		int t_error = errno;
-		pthread_sigmask(SIG_SETMASK, &t_before, nullptr);
-		errno = t_error;
 		return t_pid;
-	}
 
 	// This is the new process. Other threads may have held any lock at the
 	// fork, so nothing here allocates memory.
@@ -189,7 +179,7 @@ pid_t MCUnixStartProgram(const MCUnixProgram& p_program)
 		t_action.sa_handler = SIG_DFL;
 		sigaction(i, &t_action, nullptr);
 	}
-	pthread_sigmask(SIG_SETMASK, &t_before, nullptr);
+	pthread_sigmask(SIG_SETMASK, &p_blocked, nullptr);
 
 	__Connect(p_program.input, 0);
 	__Connect(p_program.output, 1);
@@ -206,6 +196,65 @@ pid_t MCUnixStartProgram(const MCUnixProgram& p_program)
 			execv(p_program.path, p_program.arguments);
 	}
 	_exit(255);
+}
+
+#if defined(__APPLE__)
+
+struct __StartInThread
+{
+	const MCUnixProgram *program;
+	sigset_t blocked;
+	pid_t pid;
+	int error;
+};
+
+static void *__RunStartInThread(void *x_start)
+{
+	sigset_t t_signals;
+	sigfillset(&t_signals);
+	pthread_sigmask(SIG_BLOCK, &t_signals, nullptr);
+
+	__StartInThread *t_start = static_cast<__StartInThread *>(x_start);
+	t_start->pid = __Start(*t_start->program, t_start->blocked);
+	t_start->error = errno;
+	return nullptr;
+}
+
+#endif
+
+pid_t MCUnixStartProgram(const MCUnixProgram& p_program)
+{
+	sigset_t t_signals, t_before;
+
+#if defined(__APPLE__)
+	// The main thread of macOS may not block a signal (unixthread.h): a thread
+	// that lives as long as this takes does it.
+	__StartInThread t_start;
+	t_start.program = &p_program;
+	pthread_sigmask(SIG_SETMASK, nullptr, &t_start.blocked);
+	pthread_t t_thread;
+	if (MCUnixStartThread(__RunStartInThread, &t_start, t_thread))
+	{
+		pthread_join(t_thread, nullptr);
+		errno = t_start.error;
+		return t_start.pid;
+	}
+#endif
+
+	// On Linux the thread that makes the process has to stay: when it ends, the
+	// system can tell the program that its parent has (PR_SET_PDEATHSIG).
+	//
+	// The end of a child does not wait. The new process has none; and here
+	// another thread would be told of it meanwhile, and its handler look
+	// through the processes just as this thread adds one (processtable.h).
+	sigfillset(&t_signals);
+	sigdelset(&t_signals, SIGCHLD);
+	pthread_sigmask(SIG_BLOCK, &t_signals, &t_before);
+	pid_t t_pid = __Start(p_program, t_before);
+	int t_error = errno;
+	pthread_sigmask(SIG_SETMASK, &t_before, nullptr);
+	errno = t_error;
+	return t_pid;
 }
 
 bool MCUnixStartProgramWithPipes(const MCUnixProgram& p_program, MCUnixPipe *x_input, MCUnixPipe *x_output, pid_t& r_pid)

@@ -566,7 +566,8 @@ void HandleSignal(int)
 }
 
 // While there is one, SIGUSR1 is counted, and the main thread takes it (a build
-// can start this program with it blocked)
+// can start this program with it blocked), also while it handles another: macOS
+// would lose one that comes just then (unixthread.h)
 class SignalCounter
 {
 public:
@@ -577,7 +578,7 @@ public:
 		struct sigaction t_action;
 		memset(&t_action, 0, sizeof(t_action));
 		t_action.sa_handler = HandleSignal;
-		t_action.sa_flags = SA_RESTART;
+		t_action.sa_flags = SA_RESTART | SA_NODEFER;
 		sigaction(SIGUSR1, &t_action, &m_action);
 		Set(SIG_UNBLOCK, &m_blocked);
 	}
@@ -647,19 +648,29 @@ TEST_F(socket_watcher, leaves_signals_to_the_main_thread)
 	SignalCounter t_counter;
 	Watch({});
 
+	for (int i = 1; i <= 100; i++)
+	{
+		ASSERT_EQ(kill(getpid(), SIGUSR1), 0);
+		ASSERT_TRUE(SignalCounter::WaitFor(i)) << i;
+	}
+	EXPECT_EQ(s_signals, 100);
+	EXPECT_EQ(s_signals_elsewhere, 0);
+
+#if defined(__linux__)
+	// Nor does the other thread take one when that one does not. (macOS would
+	// give it to a thread of the system's own, unixthread.h)
 	SignalCounter::Set(SIG_BLOCK);
 	ASSERT_EQ(kill(getpid(), SIGUSR1), 0);
 	usleep(50000);
-	EXPECT_EQ(SignalCounter::Count(), 0);
-
+	EXPECT_EQ(SignalCounter::Count(), 100);
 	SignalCounter::Set(SIG_UNBLOCK);
-	EXPECT_TRUE(SignalCounter::WaitFor(1));
-	EXPECT_EQ(s_signals, 1);
+	EXPECT_TRUE(SignalCounter::WaitFor(101));
+	EXPECT_EQ(s_signals, 101);
 	EXPECT_EQ(s_signals_elsewhere, 0);
+#endif
 }
 
-// ...nor is one lost that comes while the thread is started, when the main one
-// blocks them for a moment
+// ...nor is one lost that comes while the thread is started
 TEST_F(socket_watcher, loses_no_signal_when_it_starts)
 {
 	SignalCounter t_counter;
