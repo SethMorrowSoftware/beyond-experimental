@@ -3115,6 +3115,12 @@ as the other legs do, plus the standalone check, and uploads
 `OXT-Beyond-linux-x86-bin`; it is not packaged either. It takes the same `no_external_assets` and `no_xtalk_extensions`
 inputs and repository variables as the Windows workflow.
 
+The workflow [`.github/workflows/linux-gtk3.yml`](.github/workflows/linux-gtk3.yml)
+("GTK 3 build (Linux)") builds the Linux engine for GTK 3 every night,
+and puts its package through the same checks. A pull request that changes
+what the two builds do each in their own way runs it too. Nothing it makes
+is published: see [The GTK 3 build](#the-gtk-3-build).
+
 The macOS workflow ([`.github/workflows/build-macos.yml`](.github/workflows/build-macos.yml),
 "Build (macOS)") builds arm64 on `macos-15` and x86_64 on
 `macos-15-intel` (see [Building on macOS](#13-building-on-macos)). It
@@ -3855,6 +3861,88 @@ builds in Ubuntu 20.04 with `g++-10` and checks glibc 2.31. Run
 `make config-linux-x86_64` again after changing `CXX`, which gyp writes
 into the Makefiles; the wrapper reads `OXT_CXX20` and `OXT_CXX` as each
 file compiles.
+
+### The GTK 3 build
+
+The Linux engine is a GTK 2 program, and distributions have begun to drop
+GTK 2 (the [engine plan](docs/development/engine-modernization-plan.md),
+section 2.4, says which). The same source also builds an engine that uses
+GTK 3 in its place. The GTK 2 build is the default, and the one that
+releases and nightlies carry. The GTK 3 one is made and checked beside it,
+every night, by
+[`.github/workflows/linux-gtk3.yml`](.github/workflows/linux-gtk3.yml);
+the artifact `OXT-Beyond-linux-x86_64-gtk3` of a run (or `-arm64-gtk3`)
+is a package to try.
+
+**Building it.** For `config.py` it is a platform of its own, with folders
+of its own, so one clone can hold both builds. The clone has GTK 2's
+headers (`thirdparty/headers`) and not GTK 3's, so step 1 needs
+`libgtk-3-dev` as well. Step 2 is the same, and step 3 has the platform's
+name:
+
+```sh
+make config-linux-x86_64-gtk3
+make -C build-linux-x86_64-gtk3/livecode LiveCode-all debug-symbols BUILDTYPE=Release -j"$(nproc)"
+make -C build-linux-x86_64-gtk3/livecode default BUILDTYPE=Release -j"$(nproc)"
+```
+
+The build is then in `linux-x86_64-gtk3-bin`. It is run, checked and
+packaged as `linux-x86_64-bin` is (its package's `--platform` is
+`linux-x86_64` too): `package.py` sees in the engine which GTK it loads,
+and names that one's libraries in the list that the launcher checks.
+[The engine tests](#engine-tests) use files of the clone, so run those of
+one build after those of the other.
+
+**What is different in it.** The server engine, the externals, the
+extensions and the IDE are the same. The engines with windows differ in:
+
+| | GTK 2 | GTK 3 |
+| --- | --- | --- |
+| What chooses it | `linux_gtk` is 2 in `common.gypi` | `config.py` makes it 3 for a platform with `-gtk3` at its end; [`engine/linux-gtk.gypi`](engine/linux-gtk.gypi) then defines `_LINUX_GTK3` and finds the headers |
+| The functions the engine loads from GTK, GDK and X11 as it starts | [`linux.stubs`](engine/src/linux.stubs) | the same file, with the changes in [`linux-gtk3.stubs`](engine/src/linux-gtk3.stubs) laid over it |
+| Controls drawn with the desktop's theme | `lnxgtkthemedrawing.cpp` | `lnxgtk3themedrawing.cpp` |
+| Everything else | the same source | the same source: [`lnxgtk3.h`](engine/src/lnxgtk3.h) has the names that only changed, and where the two GTKs do a thing in two ways there is an `#ifdef _LINUX_GTK3` that says why |
+
+So a change to one of the `lnx*` files is a change to two engines: build
+both, or let the pull request's own run of the workflow do it.
+
+**What a script and a user see.** A script gets the same answers from
+both, and controls that the theme draws look as GTK 3's do. The sizes of
+the theme's parts (a scrollbar's thumb and arrows, a field's border, the box
+of a checkbox) are not GTK 3's: they stay what GTK 2 gave, Adwaita's for
+a theme whose scrollbars have no arrows and GTK 2's plain ones for a theme
+that has them. They can still differ from the GTK 2 build's in two places:
+on a desktop that names no theme, where GTK 2 takes its plain look
+(Raleigh) and GTK 3 takes Adwaita, and under a theme that gave GTK 2 sizes
+of its own. An external that uses GTK 2 itself does not work in the GTK 3
+engine, because one process cannot have both. The browsers run in
+processes of their own, and work in either.
+
+**Checks.** The workflow runs on this build what
+[`build-linux.yml`](.github/workflows/build-linux.yml) runs on the GTK 2
+one. [`test_linux_gtk3_workflow.py`](tools/ci/tests/test_linux_gtk3_workflow.py)
+holds the two together: a check that is added to one, or changed, must be
+in the other as well, or the test must say why it is not.
+[`test_linux_gtk3.py`](tools/ci/tests/test_linux_gtk3.py) checks what each
+build is made of. These four look at what depends on the GTK; both
+workflows run them, and each takes the `standalone-community` of either
+build:
+
+```sh
+python3 tools/ci/linux_gtk_check.py --engine linux-x86_64-gtk3-bin/standalone-community --gtk 3
+python3 tools/ci/drag_drop_check.py --engine linux-x86_64-gtk3-bin/standalone-community \
+  --other linux-x86_64-bin/standalone-community
+python3 tools/ci/term_check.py --engine linux-x86_64-gtk3-bin/standalone-community
+python3 tools/ci/drawing_diff.py check --other-theme --old linux-x86_64-bin/standalone-community \
+  --new linux-x86_64-gtk3-bin/standalone-community --out /tmp/drawing
+```
+
+The first looks at which GTK the engine loads, and that nothing of the
+other comes with it. The second drags text and files inside a program and
+between two, here one of each build. The third sends the engine the signal
+of a logout while it is busy with other things. The last compares what the
+two draw and measure: with `--other-theme` the pixels may differ where the
+theme draws, and nowhere else. They need Xvfb, xdotool and ImageMagick.
 
 ## 13. Building on macOS
 
