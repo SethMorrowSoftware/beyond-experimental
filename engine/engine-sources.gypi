@@ -521,6 +521,7 @@
 			'src/syscfdate.cpp',
 			'src/syslnxfs.cpp',
 			'src/syslnxregion.cpp',
+			'src/sysosxnetwork.cpp',
 			'src/sysosxregion.cpp',
 			'src/sysspec.cpp',
 			'src/sysspec-url.cpp',

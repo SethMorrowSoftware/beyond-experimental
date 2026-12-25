@@ -224,8 +224,8 @@ on TestDatagramClosedListenerLeavesTheEngineIdle
    local tBefore, tUsed
    put __cpuTicks() into tBefore
    close socket 47606
-   -- closing a socket does not wake the socket thread from the select()
-   -- it waits in; a read does, and makes it gather its descriptors again
+   -- (closing a socket did not wake that thread from the select() it waited
+   -- in; a read did, and made it gather its descriptors again)
    read from socket ("127.0.0.1:47606") with message "dgReply"
    wait 1 second with messages
    put __cpuTicks() - tBefore into tUsed

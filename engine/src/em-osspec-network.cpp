@@ -571,7 +571,7 @@ MCSocketsDeleteAll(void)
 	MCsockets.Clear();
 }
 
-/* The socket's reads and writes, and the socket, as opensslsocket.cpp
+/* The socket's reads and writes, and the socket, as socket_io.cpp
  * has them where it can */
 
 MCSocketread::MCSocketread(uint4 s, char *u, MCObject *o, MCNameRef m)
@@ -693,7 +693,7 @@ MCSocket::close()
 		MCEmscriptenSocketClose(uint32_t(fd));
 }
 
-/* As opensslsocket.cpp's */
+/* As socket_io.cpp's */
 Boolean
 MCSocket::read_done()
 {
@@ -755,7 +755,7 @@ MCSocket::read_done()
 	return False;
 }
 
-/* As opensslsocket.cpp's: the reads with a message that what was read
+/* As socket_io.cpp's: the reads with a message that what was read
  * completes, each sent its data */
 void
 MCSocket::processreadqueue()
@@ -795,7 +795,7 @@ MCSocket::processreadqueue()
 	}
 }
 
-/* As opensslsocket.cpp's: socketError, or socketClosed when nothing
+/* As socket_io.cpp's: socketError, or socketClosed when nothing
  * is left to read (otherwise the last read sends it) */
 void
 MCSocket::doclose()

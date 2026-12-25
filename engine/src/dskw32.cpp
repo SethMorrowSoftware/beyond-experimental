@@ -108,7 +108,7 @@ extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStri
 //////////////////////////////////////////////////////////////////////////////////
 
 
-// MW-2005-02-22: Make these global for opensslsocket.cpp
+// MW-2005-02-22: Make these global for the code of the sockets (socket_*.cpp)
 static Boolean wsainited = False;
 HWND sockethwnd;
 HANDLE g_socket_wakeup;
@@ -909,7 +909,7 @@ struct MCWindowsSystemService: public MCWindowsSystemServiceInterface
     }
 };
 
-// MW-2005-02-22: Make this global for now so it is accesible by opensslsocket.cpp
+// MW-2005-02-22: Make this global for now so it is accesible by socket_io.cpp
 real8 curtime;
 static real8 starttime;
 static DWORD startcount;

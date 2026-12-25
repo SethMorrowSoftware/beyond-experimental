@@ -1134,7 +1134,7 @@ static void handle_signal(int sig)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-// MW-2005-02-22: Make this global scope for now to enable opensslsocket.cpp
+// MW-2005-02-22: Make this global scope for now to enable socket_io.cpp
 //   to access it.
 real8 curtime;
 

@@ -93,7 +93,7 @@ extern "C" void __attribute__ ((noreturn)) __stack_chk_fail (void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// MW-2005-02-22: Make global for now so opensslsocket.cpp can access it
+// MW-2005-02-22: Make global for now so socket_io.cpp can access it
 real8 curtime;
 
 static Boolean alarmpending;

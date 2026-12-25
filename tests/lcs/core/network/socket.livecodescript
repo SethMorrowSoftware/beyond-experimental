@@ -21,7 +21,7 @@ What scripts see of "open socket", "accept connections" and the commands that
 go with them: the results they set, how much each kind of read takes, which
 messages come and in what order, and what is left when one end closes. Both
 ends are in this process, so no test needs a network. The answers are those the
-engine gave before its socket code was taken apart (engine/src/opensslsocket.cpp).
+engine gave before its socket code was taken apart (engine/src/socket_*.cpp).
 
 Datagrams have tests of their own (datagram.livecodescript), as have secure
 sockets (tools/ci/tls_host_check.py, tools/ci/tls_write_check.py) and the
