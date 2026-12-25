@@ -75,6 +75,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "MCBlock.h"
 
 #include "exec.h"
+#include "uncaughterror.h"
 #include "graphicscontext.h"
 
 #include "resolution.h"
@@ -802,19 +803,12 @@ Boolean MCObject::doubleup(uint2 which)
 	return False;
 }
 
-// What was wrong is no part of the next error
-static void forgeterror(void)
-{
-	MCeerror->clear();
-	MCperror->clear();
-}
-
 void MCObject::timer(MCNameRef mptr, MCParameter *params)
 {
 	// Without a user interface message() writes an error of a message that the
 	// engine sent (openCard, say) to the terminal, and it stayed. (A script that
 	// waits has no error of its own.)
-	forgeterror();
+	MCUncaughtErrorForget();
 
 	if (MCNameIsEqualToCaseless(mptr, MCM_idle))
 	{
@@ -854,14 +848,7 @@ void MCObject::timer(MCNameRef mptr, MCParameter *params)
 
 		}
 		if (stat == ES_ERROR)
-		{
-			// An error in an errorDialog handler is told to nobody, or that would
-			// never end
-			if (MCNameIsEqualToCaseless(mptr, MCM_error_dialog))
-				forgeterror();
-			else
-				senderror();
-		}
+			MCUncaughtErrorOfPendingMessage(this, mptr);
 	}
 }
 
@@ -2797,29 +2784,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	
 	if (stat == ES_ERROR && !MCerrorlock && !MCtrylock)
 	{
-		if (MCnoui)
-		{
-            MCAutoMallocPointer<char> t_mccmd;
-            if (!MCStringConvertToCString(MCcmd, &t_mccmd))
-                return ES_ERROR;
-            
-			uint2 line, pos;
-			MCeerror->geterrorloc(line, pos);
-            
-            MCAutoValueRef t_object;
-            if (!names(P_NAME, &t_object))
-                return ES_ERROR;
-            
-            MCAutoMallocPointer<char> t_object_name;
-            if (!MCStringConvertToCString((MCStringRef)*t_object, &t_object_name))
-                return ES_ERROR;
-            
-			fprintf(stderr, "%s: Script execution error at line %d, column %d in %s\n",
-			        *t_mccmd, line, pos, *t_object_name);
-		}
-		else
-			if (!send)
-				senderror();
+		MCUncaughtErrorOfMessage(this, send);
 		return ES_ERROR;
 	}
 	if (!send)
@@ -2908,30 +2873,7 @@ Exec_stat MCObject::message_with_args(MCNameRef mess, int4 v1, int4 v2, int4 v3,
 
 void MCObject::senderror()
 {
-	MCAutoStringRef t_perror;
-	if (!MCperror->isempty())
-    {
-        MCExecContext ctxt(this, nil, nil);
-        MCAutoStringRef t_id;
-		MCerrorptr->getstringprop(ctxt, 0, P_LONG_ID, False, &t_id);
-		MCperror->add
-        (PE_OBJECT_NAME, 0, 0, *t_id);
-		/* UNCHECKED */ MCperror->copyasstringref(&t_perror);
-		MCperror->clear();
-	}
-	if (!MCerrorptr)
-		MCerrorptr = this;
-	MCAutoStringRef t_eerror;
-	/* UNCHECKED */ MCeerror->copyasstringref(&t_eerror);
-	MCscreen->delaymessage(MCerrorlockptr ? MCerrorlockptr : MCerrorptr, MCM_error_dialog, *t_eerror, *t_perror);
-	MCeerror->clear();
-	MCerrorptr = nil;
-}
-
-void MCObject::senderrorifuntold()
-{
-	if (!MCeerror->isclear())
-		senderror();
+	MCUncaughtErrorSendDialog(this);
 }
 
 void MCObject::sendmessage(Handler_type htype, MCNameRef m, Boolean h)

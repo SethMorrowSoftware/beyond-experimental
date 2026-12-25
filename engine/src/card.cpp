@@ -68,6 +68,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 
 #include "exec.h"
+#include "uncaughterror.h"
 
 #include "stackfileformat.h"
 
@@ -1082,7 +1083,7 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 				if (tool == T_BROWSE)
 				{
 					if (message(MCM_mouse_still_down) == ES_ERROR)
-						senderrorifuntold();
+						MCUncaughtErrorOfRepeatedMessage(this);
 					else
 						again = True;
 				}
@@ -1092,7 +1093,7 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 				if (tool == T_BROWSE)
 				{
 					if (message(MCM_idle) == ES_ERROR)
-						senderrorifuntold();
+						MCUncaughtErrorOfRepeatedMessage(this);
 					else
 						again = True;
 				}
