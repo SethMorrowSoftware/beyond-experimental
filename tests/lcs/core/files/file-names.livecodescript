@@ -266,18 +266,50 @@ on TestReturnInAName
    TestAssertIs "in the detailed files", item 1 of files(sFolder, "detailed"), "one%0D%0Atwo.txt"
 end TestReturnInAName
 
--- Bytes that are not UTF-8, which only Linux takes in a name. One such name
--- leaves the whole folder's list empty.
+-- Bytes that are not UTF-8, which only Linux takes in a name: each is the
+-- replacement character in the list. (One such name left the list empty.)
 on TestNameThatIsNotUTF8
+   local tFiles
    TestSkipIfNot "platform", "Linux"
    put "g" into url ("binfile:" & sFolder & "/good.txt")
    TestAssertIs "a file with a good name is listed", files(sFolder), "good.txt"
    get shell("cd '" & sFolder & "' && printf n > $(printf 'bad\351.txt') && ls | wc -l")
    TestAssertIs "the shell sees two files", word 1 of it, 2
-   TestAssertBroken "the good name is still listed", \
-         "good.txt" is among the lines of files(sFolder), "a name that is not UTF-8 empties the list"
+   put files(sFolder) into tFiles
+   sort lines of tFiles
+   TestAssertIs "both are listed", tFiles, "bad" & numToCodepoint(0xFFFD) & ".txt" & return & "good.txt"
    TestAssert "the file with the good name is there", there is a file (sFolder & "/good.txt")
+   get shell("cd '" & sFolder & "' && rm good.txt bad* && printf n > $(printf 'caf\303\251-\303x-\360\237\230\200\360\237')")
+   TestAssertIs "good and bad in one name", files(sFolder), "caf" & numToCodepoint(0xE9) & "-" & \
+         numToCodepoint(0xFFFD) & "x-" & numToCodepoint(0x1F600) & numToCodepoint(0xFFFD) & numToCodepoint(0xFFFD)
 end TestNameThatIsNotUTF8
+
+-- An engine that is given no locale, as a web server starts its programs:
+-- names are UTF-8 there too. (One accent in a name left the list empty, and
+-- its file could not be opened.) The names are those of an engine of its own,
+-- _names-without-locale
+on TestNamesWithoutALocale
+   local tChild, tEngine, tOptions, tName, tLocale, tExpected
+   TestSkipIfNot "platform", "Linux"
+   TestSkipIf "standalone"
+   put "caf" & numToCodepoint(0xE9) & "-" & numToCodepoint(0x1F600) into tName
+   put "x" into url ("binfile:" & sFolder & slash & tName & ".txt")
+   create folder sFolder & slash & tName
+   put the effective filename of me into tChild
+   set the itemDelimiter to slash
+   put "_names-without-locale.livecodescript" into item -1 of tChild
+   set the itemDelimiter to ":"
+   -- (the address is <host>:<engine path>)
+   put item 2 to -1 of the address into tEngine
+   if the environment contains "command line" then put "-ui" into tOptions
+   put "files:" && tName & ".txt" & return & "folders:" && ".." && tName & return & \
+         "read: x" & return & "made:" && tName & ".new" & return into tExpected
+   repeat for each item tLocale in "C:POSIX:C.UTF-8"
+      get shell(format("LC_ALL=%s OXT_NAMES_TEST_FOLDER='%s' exec \"%s\" %s \"%s\"", \
+            tLocale, sFolder, tEngine, tOptions, tChild))
+      TestAssertIs "with the locale" && tLocale, textDecode(it, "UTF-8"), tExpected
+   end repeat
+end TestNamesWithoutALocale
 
 -- Signs that Windows does not take in a name
 on TestNamesWindowsDoesNotTake

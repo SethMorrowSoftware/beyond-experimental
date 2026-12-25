@@ -73,7 +73,7 @@ on TestDetailedFilesOnLinux
    put files(sFolder, "detailed") into tLine
    TestDiagnostic tLine
    TestAssertIs "eleven items, the last empty", tLine, "file.txt,5,,,981173106,1015218367,," & \
-         word 1 of shell("id -u") & comma & word 1 of shell("id -u") & ",751,"
+         word 1 of shell("id -u") & comma & word 1 of shell("id -g") & ",751,"
    TestAssertIs "the detailed-utf8 files are the same", files(sFolder, "detailed-utf8"), tLine
    set the defaultFolder to sFolder
    TestAssertIs "so are the detailed files of the defaultFolder", the detailed files, tLine

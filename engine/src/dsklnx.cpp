@@ -1953,10 +1953,14 @@ public:
 			t_entry_path[t_path_len] = 0;
 			strcat (t_entry_path, direntp->d_name);
 
+            // OXT-Beyond: a link that points nowhere has its own details. It
+            // had those of the entry before it, and was a folder after one
             struct stat buf;
-            stat(t_entry_path, &buf);
+            if (stat(t_entry_path, &buf) != 0 &&
+                lstat(t_entry_path, &buf) != 0)
+                memset(&buf, 0, sizeof(buf));
 
-            t_success = MCStringCreateWithSysString(direntp -> d_name, &t_unicode_name);
+            t_success = MCStringCreateWithSysStringLossy(direntp -> d_name, &t_unicode_name);
             
             if (t_success)
             {
@@ -1964,7 +1968,7 @@ public:
                 p_entry.data_size = buf.st_size;
                 p_entry.modification_time = (uint64_t)buf.st_mtime;
                 p_entry.access_time = (uint64_t)buf.st_atime;
-                p_entry.group_id = buf.st_uid;
+                p_entry.group_id = buf.st_gid;
                 p_entry.user_id = buf.st_uid;
                 p_entry.permissions = buf.st_mode & 0777;
                 p_entry.is_folder = S_ISDIR(buf.st_mode);

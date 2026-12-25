@@ -190,15 +190,12 @@ on TestLinksThatPointNowhereInLists
    get __Shell("rm loop")
    put files(sFolder) into tFiles
    put folders(sFolder) into tFolders
-   if the platform is "MacOS" then
-      TestAssert "is in the files", "dangling" is among the lines of tFiles
-      TestAssert "is not in the folders", "dangling" is not among the lines of tFolders
-   else
-      -- what the one before it in the folder is, or was in the memory used
-      TestDiagnostic "files:" && replaceText(tFiles, return, "|")
-      TestDiagnostic "folders:" && replaceText(tFolders, return, "|")
-      TestAssert "is in the files or the folders", "dangling" is among the lines of tFiles or "dangling" is among the lines of tFolders
-   end if
+   -- (on Linux it was what the one before it in the folder is)
+   TestAssert "is in the files", "dangling" is among the lines of tFiles
+   TestAssert "is not in the folders", "dangling" is not among the lines of tFolders
+   get files(sFolder, "detailed")
+   filter it with "dangling,*"
+   TestAssertIs "has its own size", item 2 of it, the number of chars of "nowhere.txt"
 end TestLinksThatPointNowhereInLists
 
 -- "delete file" takes a link's path to be the path it points to: the file

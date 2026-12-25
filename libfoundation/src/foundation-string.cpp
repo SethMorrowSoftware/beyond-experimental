@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <errno.h>
 #include <iconv.h>
 #include <langinfo.h>
+#include <limits.h>
 #include <locale.h>
 #endif
 
@@ -6541,6 +6542,21 @@ static iconv_t s_iconv_unicode_from_sys_fd = k_invalid_iconv_fd;
 static iconv_t s_iconv_unicode_to_sys_fd   = k_invalid_iconv_fd;
 static iconv_t s_iconv_native_to_sys_fd    = k_invalid_iconv_fd;
 
+// OXT-Beyond: the encoding of the system's strings (file names, commands, the
+// environment). A program that is given no locale has the "C" one, whose
+// encoding is ASCII: a web server starts the server engine so. One accent in
+// a name then left the list of its folder empty, and its file could not be
+// opened. Names are UTF-8 there too, of which ASCII is a part.
+static const char *
+__MCStringGetSysCharset()
+{
+    setlocale(LC_CTYPE, "");
+    const char *t_charset = nl_langinfo(CODESET);
+    if (strcmp(t_charset, "ANSI_X3.4-1968") == 0)
+        return "UTF-8";
+    return t_charset;
+}
+
 static bool
 __MCStringInitializeIconv()
 {
@@ -6552,10 +6568,7 @@ __MCStringInitializeIconv()
     // Doing this here is unpleasant but the MCString*SysString functions are
     // needed before the libfoundation initialise call completes
     if (__MCSysCharset == nil)
-    {
-        setlocale(LC_CTYPE, "");
-        __MCSysCharset = nl_langinfo(CODESET);
-    }
+        __MCSysCharset = __MCStringGetSysCharset();
 
     s_iconv_unicode_from_sys_fd = iconv_open(k_internal_iconv_charset, __MCSysCharset);
     if (!is_valid_iconv_fd(s_iconv_unicode_from_sys_fd))
@@ -6778,6 +6791,48 @@ bool MCStringCreateWithSysString(const char *p_system_string, MCStringRef &r_str
 }
 
 MC_DLLEXPORT_DEF
+bool MCStringCreateWithSysStringLossy(const char *p_system_string, MCStringRef &r_string)
+{
+    if (MCStringCreateWithSysString(p_system_string, r_string))
+        return true;
+
+    MCAutoStringRef t_string;
+    if (!MCStringCreateMutable(0, &t_string))
+        return false;
+
+    const char *t_next = p_system_string;
+    while (*t_next != '\0')
+    {
+        // The char that starts here, if one does
+        char t_bytes[MB_LEN_MAX + 1];
+        size_t t_length = 0;
+        bool t_found = false;
+        while (!t_found && t_length < MB_LEN_MAX && t_next[t_length] != '\0')
+        {
+            t_bytes[t_length] = t_next[t_length];
+            t_length += 1;
+            t_bytes[t_length] = '\0';
+
+            MCAutoStringRef t_char;
+            t_found = MCStringCreateWithSysString(t_bytes, &t_char);
+            if (t_found && !MCStringAppend(*t_string, *t_char))
+                return false;
+        }
+
+        if (!t_found)
+        {
+            t_length = 1;
+            if (!MCStringAppendChar(*t_string, 0xFFFD))
+                return false;
+        }
+
+        t_next += t_length;
+    }
+
+    return MCStringCopy(*t_string, r_string);
+}
+
+MC_DLLEXPORT_DEF
 bool MCStringConvertToSysString(MCStringRef p_string, char *& r_system_string, size_t& r_byte_count)
 {
     // Create the pseudo-FD that iconv uses for character conversion. For
@@ -6791,10 +6846,7 @@ bool MCStringConvertToSysString(MCStringRef p_string, char *& r_system_string, s
     // Doing this here is unpleasant but the MCString*SysString functions are
     // needed before the libfoundation initialise call is made
     if (__MCSysCharset == nil)
-    {
-        setlocale(LC_CTYPE, "");
-        __MCSysCharset = nl_langinfo(CODESET);
-    }
+        __MCSysCharset = __MCStringGetSysCharset();
 
 	if (MCStringIsNative(p_string) && MCStringGetNativeCharPtr(p_string) != nil)
     {
