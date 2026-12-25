@@ -126,12 +126,7 @@ on TestLinkThatPointsNowhere
    put sFolder & "/dangling" into tPath
    TestAssert "is no file", there is no file tPath
    TestAssert "is no folder", there is no folder tPath
-   if the platform is "MacOS" then
-      -- and url says nothing of it
-      TestAssertIs "cannot be read", __Get("binfile:" & tPath), empty
-   else
-      TestAssertIs "cannot be read", __Get("binfile:" & tPath), "(can't open file)"
-   end if
+   TestAssertIs "cannot be read", __Get("binfile:" & tPath), "(can't open file)"
    delete file tPath
    TestAssertIs "cannot be deleted", the result, "can't delete that file"
    TestAssert "is still there", __IsThere("dangling")
@@ -142,22 +137,15 @@ on TestWriteToALinkThatPointsNowhere
    __MakeLinks
    put sFolder & "/dangling" into tPath
    put sFolder & "/nowhere.txt" into tTarget
+   -- (on macOS nothing was made, and url said nothing of it)
    put "made" into url ("binfile:" & tPath)
-   if the platform is "MacOS" then
-      TestAssertBroken "url: what cannot be written says so", the result is not empty, "macOS writes nothing and says nothing"
-      TestAssert "url: the file it points to is not made", there is no file tTarget
-      open file tPath for write
-      TestAssertIs "open file: the result", the result, "can't open that file"
-      TestAssert "open file: the file it points to is not made", there is no file tTarget
-   else
-      TestAssertIs "url: the result", the result, empty
-      TestAssertIs "url: the file it points to is made", __Get("binfile:" & tTarget), "made"
-      delete file tTarget
-      open file tPath for write
-      TestAssertIs "open file: the result", the result, empty
-      close file tPath
-      TestAssertIs "open file: the file it points to is made", __Get("binfile:" & tTarget), empty
-   end if
+   TestAssertIs "url: the result", the result, empty
+   TestAssertIs "url: the file it points to is made", __Get("binfile:" & tTarget), "made"
+   delete file tTarget
+   open file tPath for write
+   TestAssertIs "open file: the result", the result, empty
+   close file tPath
+   TestAssertIs "open file: the file it points to is made", __Get("binfile:" & tTarget), empty
    TestAssertIs "the link is as it was", __LinkText("dangling"), "nowhere.txt"
 end TestWriteToALinkThatPointsNowhere
 
@@ -167,11 +155,7 @@ on TestLinkThatPointsToItself
    put sFolder & "/loop" into tPath
    TestAssert "is no file", there is no file tPath
    TestAssert "is no folder", there is no folder tPath
-   if the platform is "MacOS" then
-      TestAssertIs "cannot be read", __Get("binfile:" & tPath), empty
-   else
-      TestAssertIs "cannot be read", __Get("binfile:" & tPath), "(can't open file)"
-   end if
+   TestAssertIs "cannot be read", __Get("binfile:" & tPath), "(can't open file)"
    TestAssertIs "has no files", files(tPath), empty
    delete file tPath
    TestAssertIs "cannot be deleted", the result, "can't delete that file"

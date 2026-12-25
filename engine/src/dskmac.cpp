@@ -4068,10 +4068,13 @@ struct MCMacDesktop: public MCSystemInterface, public MCMacSystemService
         // If the does not exist, then realpath will fail: we want to
         // return something though, so we keep the input path (as it
         // is done for desktop).
+        // OXT-Beyond: which was not done here. What was put into a url
+        // through a link that points nowhere was lost, and the result said
+        // nothing of it; now the system makes the file, as on Linux.
         if (t_resolved_path != NULL)
             t_success = MCStringCreateWithBytes((const byte_t*)t_resolved_path, strlen(t_resolved_path), kMCStringEncodingUTF8, false, r_resolved_path);
         else
-            t_success = false;
+            t_success = MCStringCopy(*t_fullpath, r_resolved_path);
 
         MCMemoryDelete(t_resolved_path);
 

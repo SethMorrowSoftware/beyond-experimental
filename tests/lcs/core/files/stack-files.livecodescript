@@ -341,20 +341,15 @@ on TestSaveThroughALinkToALink
    TestAssertIs "no ~ file is left", files(sFolder & "/folder"), "target"
 end TestSaveThroughALinkToALink
 
--- A link that points nowhere: the file it points to is made, on Linux
+-- A link that points nowhere: the file it points to is made
 on TestSaveThroughALinkThatPointsNowhere
    TestSkipIfNot "platform", "MacOS,Linux"
    __MakeStack false
    get __Shell("ln -s target link.livecode")
    put "all that is left" into url ("binfile:" & sFolder & "/link.livecode~")
-   if the platform is "MacOS" then
-      TestAssertIs "the result", __Save(sFolder & "/link.livecode"), "can't open stack file"
-      TestAssertIs "a ~ file that was there is kept", url ("binfile:" & sFolder & "/link.livecode~"), "all that is left"
-   else
-      TestAssertIs "the result", __Save(sFolder & "/link.livecode"), empty
-      TestAssert "what it points to is the stack", __IsStackFile(sFolder & "/target")
-      TestAssert "a ~ file that was there is gone", there is no file (sFolder & "/link.livecode~")
-   end if
+   TestAssertIs "the result", __Save(sFolder & "/link.livecode"), empty
+   TestAssert "what it points to is the stack", __IsStackFile(sFolder & "/target")
+   TestAssert "a ~ file that was there is gone", there is no file (sFolder & "/link.livecode~")
    TestAssertIs "the link is still a link", line 1 of __Shell("readlink link.livecode"), "target"
 end TestSaveThroughALinkThatPointsNowhere
 
