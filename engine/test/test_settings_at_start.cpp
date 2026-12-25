@@ -29,8 +29,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "imagelist.h"
 #include "sellst.h"
+#include "stack.h"
+#include "stackfileformat.h"
+#include "stacklst.h"
+#include "uidc.h"
 
 #include <string>
+#include <vector>
 
 // An engine can start in a process that had one before: Android keeps the
 // process of an app that was closed, and the engine's library loaded in it, so
@@ -38,8 +43,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // the values that they have in a new process.
 //
 // Here are the settings that scripts make and that one file of the engine
-// keeps to itself. Each begins as it always has, and begins so again, whatever
-// the scripts of the engine before left in it.
+// keeps. Each begins as it always has, and begins so again, whatever the
+// scripts of the engine before left in it.
 
 // (exec-interface2.cpp: the cursor of an id. For the busy cursor's, the next
 // of its eight pictures)
@@ -71,6 +76,9 @@ protected:
 		X_clear_globals();
 		MCpatternlist = new MCImageList;
 		MCselected = new MCSellist;
+		MCstacks = new MCStacklist(true);
+		// (that of an engine without windows)
+		MCscreen = new MCUIDC;
 		MCInterfaceInitialize(*m_ctxt);
 	}
 
@@ -78,6 +86,10 @@ protected:
 	// are: the next start is what sets them
 	void end(void)
 	{
+		delete MCscreen;
+		MCscreen = nil;
+		delete MCstacks;
+		MCstacks = nil;
 		delete MCselected;
 		MCselected = nil;
 		delete MCpatternlist;
@@ -154,6 +166,16 @@ protected:
 		end();
 		start();
 		EXPECT_EQ("(none)", name_of(p_get));
+	}
+
+	std::vector<uinteger_t> dashes(void)
+	{
+		uindex_t t_count = 0;
+		uinteger_t *t_dashes = nil;
+		MCInterfaceGetDashes(*m_ctxt, t_count, t_dashes);
+		std::vector<uinteger_t> t_list(t_dashes, t_dashes + t_count);
+		MCMemoryDeleteArray(t_dashes);
+		return t_list;
 	}
 
 	uinteger_t next_busy_cursor(void)
@@ -290,6 +312,100 @@ TEST_F(settings_at_start, the_busy_cursor)
 	start();
 	EXPECT_EQ(uinteger_t(PI_BUSY1), next_busy_cursor());
 	EXPECT_EQ(uinteger_t(PI_BUSY2), next_busy_cursor());
+}
+
+TEST_F(settings_at_start, what_the_paint_tools_draw_with)
+{
+	begins_again(MCInterfaceGetFilled, MCInterfaceSetFilled, false);
+	begins_again(MCInterfaceGetCentered, MCInterfaceSetCentered, false);
+	begins_again(MCInterfaceGetRoundEnds, MCInterfaceSetRoundEnds, false);
+	begins_again(MCInterfaceGetGrid, MCInterfaceSetGrid, true);
+	begins_again<uinteger_t>(MCInterfaceGetGridSize, MCInterfaceSetGridSize, 4, 10);
+	begins_again<uinteger_t>(MCInterfaceGetLineSize, MCInterfaceSetLineSize, 0, 9);
+	begins_again<uinteger_t>(MCInterfaceGetPolySides, MCInterfaceSetPolySides, 4, 7);
+	begins_again<uinteger_t>(MCInterfaceGetSlices, MCInterfaceSetSlices, 16, 8);
+	begins_again<uinteger_t>(MCInterfaceGetStartAngle, MCInterfaceSetStartAngle, 0, 45);
+	begins_again<uinteger_t>(MCInterfaceGetArcAngle, MCInterfaceSetArcAngle, 360, 90);
+	begins_again<uinteger_t>(MCInterfaceGetRoundRadius, MCInterfaceSetRoundRadius, 15, 40);
+}
+
+TEST_F(settings_at_start, the_dashes)
+{
+	EXPECT_EQ(std::vector<uinteger_t>(), dashes());
+
+	uinteger_t t_dashes[] = {4, 2, 255};
+	MCInterfaceSetDashes(*m_ctxt, 3, t_dashes);
+	EXPECT_EQ(std::vector<uinteger_t>(t_dashes, t_dashes + 3), dashes());
+
+	end();
+	start();
+	EXPECT_EQ(std::vector<uinteger_t>(), dashes());
+}
+
+TEST_F(settings_at_start, how_fast_things_go)
+{
+	begins_again<uinteger_t>(MCInterfaceGetRepeatRate, MCInterfaceSetRepeatRate, 50, 5);
+	begins_again<uinteger_t>(MCInterfaceGetRepeatDelay, MCInterfaceSetRepeatDelay, 250, 5);
+	begins_again<uinteger_t>(MCInterfaceGetTypeRate, MCInterfaceSetTypeRate, 100, 5);
+	begins_again<uinteger_t>(MCInterfaceGetSyncRate, MCInterfaceSetSyncRate, 20, 5);
+	begins_again<uinteger_t>(MCInterfaceGetEffectRate, MCInterfaceSetEffectRate, 2000, 5);
+	begins_again<uinteger_t>(MCInterfaceGetMoveSpeed, MCInterfaceSetMoveSpeed, 200, 5);
+	begins_again<uinteger_t>(MCInterfaceGetTooltipDelay, MCInterfaceSetTooltipDelay, 500, 5);
+	begins_again<uinteger_t>(MCInterfaceGetDoubleDelta, MCInterfaceSetDoubleDelta, 4, 5);
+}
+
+TEST_F(settings_at_start, which_windows_are_in_front_and_how_they_look)
+{
+	begins_again(MCInterfaceGetRaiseMenus, MCInterfaceSetRaiseMenus, true);
+	begins_again(MCInterfaceGetRaisePalettes, MCInterfaceSetRaisePalettes, true);
+	begins_again(MCInterfaceGetActivatePalettes, MCInterfaceSetActivatePalettes, true);
+#ifdef _MACOSX
+	begins_again(MCInterfaceGetHidePalettes, MCInterfaceSetHidePalettes, true);
+#else
+	begins_again(MCInterfaceGetHidePalettes, MCInterfaceSetHidePalettes, false);
+#endif
+	begins_again(MCInterfaceGetRaiseWindows, MCInterfaceSetRaiseWindows, false);
+	begins_again(MCInterfaceGetHideBackdrop, MCInterfaceSetHideBackdrop, false);
+	begins_again(MCInterfaceGetUseSystemWindowColor, MCInterfaceSetUseSystemWindowColor, false);
+	begins_again(MCInterfaceGetUseDesktopAppearance, MCInterfaceSetUseDesktopAppearance, false);
+}
+
+TEST_F(settings_at_start, what_the_keys_and_the_pointer_tool_do)
+{
+	begins_again(MCInterfaceGetEmacsKeyBindings, MCInterfaceSetEmacsKeyBindings, false);
+	begins_again(MCInterfaceGetNavigationArrows, MCInterfaceSetNavigationArrows, true);
+	begins_again(MCInterfaceGetAllowInlineInput, MCInterfaceSetAllowInlineInput, true);
+	begins_again(MCInterfaceGetModifierRawKeys, MCInterfaceSetModifierRawKeys, false);
+	begins_again(MCInterfaceGetSelectGroupedControls, MCInterfaceSetSelectGroupedControls, false);
+	// 1 is "intersect", and 0 is "surround"
+	begins_again<intenum_t>(MCInterfaceGetSelectionMode, MCInterfaceSetSelectionMode, 1, 0);
+	begins_again(MCInterfaceGetProportionalThumbs, MCInterfaceSetProportionalThumbs, true);
+	begins_again(MCInterfaceGetShowInvisibles, MCInterfaceSetShowInvisibles, false);
+
+	// (setting it needs a stack)
+	uinteger_t t_cursor = 1;
+	MCInterfaceGetDefaultCursor(*m_ctxt, t_cursor);
+	EXPECT_EQ(0u, t_cursor);
+}
+
+TEST_F(settings_at_start, what_pictures_and_stacks_are_saved_as)
+{
+	begins_again<double>(MCInterfaceGetScreenGamma, MCInterfaceSetScreenGamma, 2.2, 1.5);
+	begins_again<uinteger_t>(MCInterfaceGetJpegQuality, MCInterfaceSetJpegQuality, 100, 50);
+	begins_again<intenum_t>(MCInterfaceGetPaintCompression, MCInterfaceSetPaintCompression, EX_PBM, EX_PNG);
+
+	MCInterfaceStackFileVersion t_version;
+	MCInterfaceGetStackFileVersion(*m_ctxt, t_version);
+	EXPECT_EQ(kMCStackFileFormatCurrentVersion, t_version . version);
+	t_version . version = kMCStackFileFormatVersion_5_5;
+	MCInterfaceSetStackFileVersion(*m_ctxt, t_version);
+	MCInterfaceGetStackFileVersion(*m_ctxt, t_version);
+	EXPECT_EQ(kMCStackFileFormatVersion_5_5, t_version . version);
+
+	end();
+	start();
+	MCInterfaceGetStackFileVersion(*m_ctxt, t_version);
+	EXPECT_EQ(kMCStackFileFormatCurrentVersion, t_version . version);
 }
 
 // Those of QuickTime's recordings and effects (exec-multimedia.cpp)
