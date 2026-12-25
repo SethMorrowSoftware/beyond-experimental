@@ -770,6 +770,9 @@ typedef MCSysWindowHandle Drawable;
 #endif*/
 
 #include <gdk/gdk.h>
+#ifdef _LINUX_GTK3
+#include "lnxgtk3.h"
+#endif
 
 typedef GdkWindow*      Window;
 typedef GdkPixmap*      Pixmap;

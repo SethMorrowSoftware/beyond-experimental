@@ -24,7 +24,19 @@
 namespace x11
 {
 #include <gdk/gdkx.h>
+#ifdef _LINUX_GTK3
+// GTK 3 keeps GtkSocket out of gtk.h, as it needs X11's own types
+#include <gtk/gtkx.h>
+#endif
 }
+
+#ifdef _LINUX_GTK3
+using x11::GtkSocket;
+using x11::gtk_socket_get_type;
+using x11::gtk_socket_new;
+using x11::gtk_socket_add_id;
+using x11::gtk_socket_get_plug_window;
+#endif
 
 class MCNativeLayerX11 : public MCNativeLayer
 {

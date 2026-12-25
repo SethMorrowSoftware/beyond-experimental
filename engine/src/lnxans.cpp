@@ -47,8 +47,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <gtk/gtk.h>
 #include <gdk/gdk.h>
 #include <gdk/gdkx.h>
+#ifdef _LINUX_GTK3
+#include <gtk/gtkunixprint.h>
+#else
 #include <gtk/gtkpagesetupunixdialog.h>
 #include <gtk/gtkprintunixdialog.h>
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -286,7 +290,7 @@ void make_front_widget ( GtkWidget *p_widget)
 	if ( t_window != NULL)
 	{
 		GdkWindow * gdk_window = NULL ;
-		gdk_window = GTK_WIDGET ( p_widget ) -> window ;
+		gdk_window = gtk_widget_get_window ( GTK_WIDGET ( p_widget ) ) ;
 		if ( gdk_window != NULL )
             gdk_window_set_transient_for(gdk_window, t_window);
 		else 
@@ -911,7 +915,11 @@ bool MCA_color(MCStringRef p_title, MCColor p_initial_color, bool p_as_sheet, bo
     /* UNCHECKED */ t_title.Lock(p_title);
     dialog = gtk_color_selection_dialog_new  (*t_title);
 	make_front_widget ( dialog ) ;
+#ifdef _LINUX_GTK3
+	colorsel = GTK_COLOR_SELECTION ( gtk_color_selection_dialog_get_color_selection ( GTK_COLOR_SELECTION_DIALOG (dialog) ) );
+#else
 	colorsel = GTK_COLOR_SELECTION ( GTK_COLOR_SELECTION_DIALOG (dialog)->colorsel );
+#endif
 
 	gtk_color_selection_set_current_color  ( colorsel, &gdk_color ) ;
 

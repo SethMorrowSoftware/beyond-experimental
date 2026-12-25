@@ -14,6 +14,11 @@
 		{
 			'target_name': 'kernel',
 			'type': 'static_library',
+
+			'includes':
+			[
+				'linux-gtk.gypi',
+			],
 			
 			'dependencies':
 			[
@@ -227,9 +232,17 @@
 								#'engine.gyp:create_linux_stubs',
 							],
 							
-							'sources':
+							'conditions':
 							[
-								'<(SHARED_INTERMEDIATE_DIR)/src/linux.stubs.cpp',
+								[
+									'linux_gtk == 3',
+									{
+										'sources': [ '<(SHARED_INTERMEDIATE_DIR)/src/linux-gtk3.stubs.cpp', ],
+									},
+									{
+										'sources': [ '<(SHARED_INTERMEDIATE_DIR)/src/linux.stubs.cpp', ],
+									},
+								],
 							],
 							
 							'libraries':

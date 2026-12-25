@@ -6,6 +6,10 @@
 	'variables':
 	{
 		'mobile': 0,
+
+		# The GTK the Linux engine is built for: 2, or 3 for a platform such
+		# as linux-x86_64-gtk3 (config.py), which has folders of its own
+		'linux_gtk%': 2,
 	},
 	
 	'conditions':

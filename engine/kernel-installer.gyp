@@ -47,6 +47,7 @@
 			'includes':
 			[
 				'kernel-mode-template.gypi',
+				'linux-gtk.gypi',
 			],
 			
 			'variables':

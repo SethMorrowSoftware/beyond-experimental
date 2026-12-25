@@ -24,6 +24,7 @@
 	# We supply some pre-packaged headers for Linux libraries
 	'include_dirs':
 	[
+		'>@(linux_first_include_dirs)',
 		'../thirdparty/headers/linux/include',
 		'../thirdparty/libcairo/src',			# Required by the GDK headers
 		'../thirdparty/libfreetype/include',	# Required by the Pango headers

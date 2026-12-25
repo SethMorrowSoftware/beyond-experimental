@@ -60,7 +60,7 @@ static Boolean dragclick;
 
 void MCScreenDC::setupcolors()
 {
-	ncolors = MCU_min(vis->colormap_size, MAX_CELLS);
+	ncolors = MCU_min(gdk_visual_get_colormap_size(vis), MAX_CELLS);
 	colors = new (nothrow) MCColor[ncolors];
     colornames = new (nothrow) MCStringRef[ncolors];
 	allocs = new (nothrow) int2[ncolors];
@@ -77,10 +77,12 @@ GdkScreen* MCScreenDC::getscreen()
 	return gdk_visual_get_screen(vis);
 }
 
+#ifndef _LINUX_GTK3
 GdkColormap* MCScreenDC::getcmap()
 {
 	return cmap;
 }
+#endif
 
 GdkVisual* MCScreenDC::getvisual()
 {
@@ -996,7 +998,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                     t_geom.max_height = t_maxrect.height;
                 }
                 
-                gdk_window_constrain_size(&t_geom, t_flags,
+                gdk_window_constrain_size(&t_geom, GdkWindowHints(t_flags),
                                          t_event->configure.width, t_event->configure.height,
                                          &t_new_width, &t_new_height);
                 
@@ -1010,9 +1012,11 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 break;
             }
                 
+#ifndef _LINUX_GTK3
             case GDK_CLIENT_EVENT:
                 // Hmm - do we still need to react to any of these?
                 break;
+#endif
                 
             case GDK_SELECTION_CLEAR:
             {
@@ -1134,6 +1138,17 @@ static bool ConvertSelectionTarget(MCLinuxRawClipboard *p_clipboard,
     return true;
 }
 
+GdkWindow *MCLinuxCopySelectionRequestor(GdkDisplay *p_display, GdkEvent *p_event)
+{
+#ifdef _LINUX_GTK3
+    if (p_event->selection.requestor == NULL)
+        return NULL;
+    return (GdkWindow*)g_object_ref(p_event->selection.requestor);
+#else
+    return x11::gdk_x11_window_foreign_new_for_display(p_display, p_event->selection.requestor);
+#endif
+}
+
 void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
 {
     // Get the clipboard associated with the requested selection
@@ -1155,7 +1170,9 @@ void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
     
     // Convert the requestor window XID into a GdkWindow
     GdkWindow *t_requestor;
-    t_requestor = x11::gdk_x11_window_foreign_new_for_display(dpy, p_event->selection.requestor);
+    t_requestor = MCLinuxCopySelectionRequestor(dpy, p_event);
+    if (t_requestor == NULL)
+        return;
     
     // There is a backwards-compatibility issue with the way the
     // ICCCM deals with selections: older clients can request a

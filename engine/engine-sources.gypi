@@ -627,6 +627,7 @@
 			'src/lnxaudio.h',
 			'src/lnxdc.h',
 			'src/lnxflst.h',
+			'src/lnxgtk3.h',
 			'src/lnxgtkthemedrawing.h',
 			'src/lnxgstplayer.h',
 			'src/lnximagecache.h',
@@ -644,6 +645,7 @@
 			'src/lnxdcs.cpp',
 			'src/lnxdnd.cpp',
 			'src/lnxgtktheme.cpp',
+			'src/lnxgtk3themedrawing.cpp',
 			'src/lnxgtkthemedrawing.cpp',
 			'src/lnxgstplayer.cpp',
 			'src/lnximage.cpp',
@@ -1064,6 +1066,21 @@
 						'src/dskmacfiles.cpp',
 						'src/dskmacprocess.cpp',
 						'src/native-layer-mac.mm',
+					],
+				},
+			],
+			[
+				'OS == "linux" and linux_gtk == 3',
+				{
+					'sources!':
+					[
+						'src/lnxgtkthemedrawing.cpp',
+					],
+				},
+				{
+					'sources!':
+					[
+						'src/lnxgtk3themedrawing.cpp',
 					],
 				},
 			],

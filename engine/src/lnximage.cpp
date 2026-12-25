@@ -104,7 +104,16 @@ bool MCX11BitmapToX11Pixmap(MCBitmap *p_bitmap, Pixmap &r_pixmap)
 		
 	if (t_success)
 	{
+#ifdef _LINUX_GTK3
+		cairo_t *t_cr;
+		t_cr = cairo_create(t_pixmap);
+		cairo_set_operator(t_cr, CAIRO_OPERATOR_SOURCE);
+		gdk_cairo_set_source_pixbuf(t_cr, p_bitmap, 0, 0);
+		cairo_paint(t_cr);
+		cairo_destroy(t_cr);
+#else
 		((MCScreenDC*)MCscreen)->putimage(t_pixmap, p_bitmap, 0, 0, 0, 0, gdk_pixbuf_get_width(p_bitmap), gdk_pixbuf_get_height(p_bitmap));
+#endif
 		r_pixmap = t_pixmap;
 	}
 	

@@ -293,7 +293,9 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
                 
                 // Convert the requestor window XID into a GdkWindow
                 GdkWindow *t_requestor;
-                t_requestor = x11::gdk_x11_window_foreign_new_for_display(dpy, t_event->selection.requestor);
+                t_requestor = MCLinuxCopySelectionRequestor(dpy, t_event);
+                if (t_requestor == NULL)
+                    break;
                 
                 // There is a backwards-compatibility issue with the way the
                 // ICCCM deals with selections: older clients can request a
