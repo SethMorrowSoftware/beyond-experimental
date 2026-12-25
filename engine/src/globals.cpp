@@ -142,11 +142,6 @@ Boolean MCnofiles = False;
 uint4 MCsecuremode = 0;
 Boolean MCnopixmaps;
 Boolean MClowrestimers;
-#if defined X11 && !defined LINUX && !defined DARWIN
-Boolean MCpointerfocus;
-#else
-Boolean MCpointerfocus = True;
-#endif
 Boolean MCemacskeys;
 #if defined LINUX || defined DARWIN || defined BSD
 Boolean MCraisemenus;
@@ -168,7 +163,6 @@ Boolean MChidepalettes = True;
 Boolean MChidepalettes = False;
 #endif
 
-Boolean MCdontuseNS;
 Boolean MCdontuseQT;
 Boolean MCdontuseQTeffects;
 uint4 MCeventtime;
@@ -185,7 +179,6 @@ int4 MCinputfd = -1;
 int4 MCshellfd = -1;
 
 MCCursorRef MCcursors[PI_NCURSORS];
-Boolean MCshm;
 Boolean MCmmap = True;
 Boolean MCnoui;
 char *MCdisplayname = NULL;
@@ -201,21 +194,13 @@ Boolean MCproportionalthumbs = True;
 MCColor MCzerocolor;
 MCColor MConecolor;
 MCColor MCpencolor;
-MCStringRef MCpencolorname;
 MCColor MCbrushcolor;
-MCStringRef MCbrushcolorname;
-uint4 MCpenpmid = PI_PATTERNS;
 MCPatternRef MCpenpattern;
-uint4 MCbrushpmid = PI_PATTERNS;
 MCPatternRef MCbrushpattern;
-MCPatternRef MCbackdroppattern;
 MCImageList *MCpatternlist;
 MCColor MCaccentcolor;
-MCStringRef MCaccentcolorname;
 MCColor MChilitecolor = { 0, 0, 0x8080 };
-MCStringRef MChilitecolorname;
 MCColor MCselectioncolor;
-MCStringRef MCselectioncolorname;
 Linkatts MClinkatts = { { 0, 0, 0xEFBE }, NULL,
                         { 0xFFFF, 0, 0 }, NULL,
                         { 0x5144, 0x1861, 0x8038 }, NULL, True };
@@ -400,10 +385,8 @@ MCSemaphore MCerrorlock;
 Boolean MCwatchcursor;
 Boolean MClockcursor;
 MCCursorRef MCcursor;
-uint4 MCcursorid;
 MCCursorRef MCdefaultcursor = NULL;
 uint4 MCdefaultcursorid;
-uint2 MCbusycount;
 uint2 MClockscreen;
 Boolean MClockerrors;
 bool MCfastpaths = true;
@@ -415,9 +398,6 @@ Boolean MCtwelvetime = True;
 Boolean MCuseprivatecmap;
 Tool MCcurtool = T_BROWSE;
 Tool MColdtool = T_BROWSE;
-uint4 MCbrush = 108;
-uint4 MCspray = 134;
-uint4 MCeraser = 102;
 Boolean MCcentered;
 Boolean MCfilled;
 Boolean MCgrid = True;
@@ -531,7 +511,6 @@ void X_clear_globals(void)
 	MCsecuremode = 0;
 	MCnopixmaps = False;
 	MClowrestimers = False;
-	MCpointerfocus = True;
 	MCemacskeys = False;
 	MCraisemenus = True;
 	MCraisepalettes = True;
@@ -544,7 +523,6 @@ void X_clear_globals(void)
 #else
     MChidepalettes = False;
 #endif
-	MCdontuseNS = False;
 	MCdontuseQTeffects = True;
 	MCeventtime = 0;
 	MCbuttonstate = 0;
@@ -558,7 +536,6 @@ void X_clear_globals(void)
 	MCsiguser2 = 0;
 	MCinputfd = -1;
 	MCshellfd = -1;
-	MCshm = False;
 	MCmmap = True;
 	MCnoui = False;
 	MCdisplayname = NULL;
@@ -570,22 +547,14 @@ void X_clear_globals(void)
 	memset(&MCzerocolor, 0, sizeof(MCColor));
 	memset(&MConecolor, 0, sizeof(MCColor));
 	memset(&MCpencolor, 0, sizeof(MCColor));
-	MCpencolorname = nil;
 	memset(&MCbrushcolor, 0, sizeof(MCColor));
-	MCbrushcolorname = nil;
-	MCpenpmid = PI_PATTERNS;
 	MCpenpattern = nil;
-	MCbrushpmid = PI_PATTERNS;
 	MCbrushpattern = nil;
-	MCbackdroppattern = nil;
 	MCpatternlist = nil;
 	memset(&MCaccentcolor, 0, sizeof(MCColor));
-	MCaccentcolorname = nil;
 	memset(&MChilitecolor, 0, sizeof(MCColor));
 	MChilitecolor . blue = 0x8080;
-	MChilitecolorname = nil;
 	memset(&MCselectioncolor, 0, sizeof(MCColor));
-	MCselectioncolorname = nil;
 	memset(&MClinkatts, 0, sizeof(Linkatts));
 	MClinkatts . color . blue = 0xEFBE;
 	MClinkatts . hilitecolor . red = 0xFFFF;
@@ -759,10 +728,8 @@ void X_clear_globals(void)
 	MCwatchcursor = False;
 	MClockcursor = False;
 	MCcursor = nil;
-	MCcursorid = 0;
 	MCdefaultcursor = nil;
 	MCdefaultcursorid = 0;
-	MCbusycount = 0;
 	MClockscreen = False;
 	MClockerrors = False;
 	// OXT-Beyond: the compile step's fast paths (globals.h), read once, as
@@ -783,9 +750,6 @@ void X_clear_globals(void)
 	MCuseprivatecmap = False;
 	MCcurtool = T_BROWSE;
 	MColdtool = T_BROWSE;
-	MCbrush = 108;
-	MCspray = 134;
-	MCeraser = 102;
 	MCcentered = False;
 	MCfilled = False;
 	MCgrid = True;
@@ -1247,9 +1211,6 @@ int X_close(void)
 		MCscreen -> disablebackdrop(true);
 	}
 
-    MCExecContext ctxt(nil, nil, nil);
-	MCInterfaceFinalize(ctxt);
-
 	MCstacks->closeall();
     
     MCscreen->DoRunloopActions();
@@ -1295,11 +1256,11 @@ int X_close(void)
 	MCtooltip = nil;
 
 	MCValueRelease(MChttpproxy);
-	MCValueRelease(MCpencolorname);
-	MCValueRelease(MCbrushcolorname);
-	MCValueRelease(MChilitecolorname);
-	MCValueRelease(MCaccentcolorname);
-	MCValueRelease(MCselectioncolorname);
+
+	// OXT-Beyond: after the stacks have closed, whose closeStack handlers may
+	// use the iconMenu and the rest of what this frees
+	MCExecContext ctxt(nil, nil, nil);
+	MCInterfaceFinalize(ctxt);
 
 	while (MCnfiles)
 		IO_closefile(MCfiles[0].name);

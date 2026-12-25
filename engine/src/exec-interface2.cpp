@@ -470,15 +470,51 @@ MCExecEnumTypeInfo *kMCInterfaceSystemAppearanceTypeInfo = &_kMCInterfaceSystemA
 ////////////////////////////////////////////////////////////////////////////////
 
 static MCInterfaceBackdrop MCbackdrop;
+static MCPatternRef MCbackdroppattern;
 static uint4 MCiconid;
 static MCStringRef MCiconmenu;
 static uint4 MCstatusiconid;
 static MCStringRef MCstatusiconmenu;
 static MCStringRef MCstatusicontooltip;
 
+// OXT-Beyond: what the properties below keep, and nothing outside this file
+// reads. As with the variables above, MCInterfaceInitialize makes them as the
+// engine starts, MCInterfaceFinalize frees them as it ends, and the thread
+// that runs scripts is the only one that uses them.
+struct MCInterfaceSettings
+{
+	// The names that scripts gave the colors. The colors themselves are in
+	// globals.h, for the code that draws with them
+	MCStringRef pen_color_name = nil;
+	MCStringRef brush_color_name = nil;
+	MCStringRef accent_color_name = nil;
+	MCStringRef hilite_color_name = nil;
+	MCStringRef selection_handle_color_name = nil;
+
+	// The ids of the pictures that the paint tools use
+	uint4 pen_pattern = PI_PATTERNS;
+	uint4 brush_pattern = PI_PATTERNS;
+	uint4 brush = 108;
+	uint4 spray = 134;
+	uint4 eraser = 102;
+
+	uint4 cursor = 0;
+	// Which of its eight pictures the busy cursor shows next
+	uint2 next_busy_cursor = 0;
+
+	// These are only kept: they change nothing that the engine does
+	bool pointer_focus = true;
+	bool dont_use_navigation_services = false;
+	bool shared_memory = false;
+};
+
+static MCInterfaceSettings s_settings;
+
 void MCInterfaceInitialize(MCExecContext& ctxt)
 {
+	s_settings = MCInterfaceSettings();
 	MCInterfaceBackdropInit(ctxt, MCbackdrop);
+	MCbackdroppattern = nil;
 	MCiconid = 0;
 	MCiconmenu = (MCStringRef)MCValueRetain(kMCEmptyString);
 	MCstatusiconid = 0;
@@ -488,6 +524,12 @@ void MCInterfaceInitialize(MCExecContext& ctxt)
 
 void MCInterfaceFinalize(MCExecContext& ctxt)
 {
+	MCValueRelease(s_settings . pen_color_name);
+	MCValueRelease(s_settings . brush_color_name);
+	MCValueRelease(s_settings . accent_color_name);
+	MCValueRelease(s_settings . hilite_color_name);
+	MCValueRelease(s_settings . selection_handle_color_name);
+	s_settings = MCInterfaceSettings();
 	MCInterfaceBackdropFree(ctxt, MCbackdrop);
 	MCValueRelease(MCiconmenu);
 	MCValueRelease(MCstatusiconmenu);
@@ -724,37 +766,37 @@ void MCInterfaceSetPenBackColor(MCExecContext& ctxt, MCValueRef color)
 
 void MCInterfaceGetBrushColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCbrushcolor, MCbrushcolorname, r_color);
+	get_interface_color(MCbrushcolor, s_settings . brush_color_name, r_color);
 }
 
 void MCInterfaceSetBrushColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
 	MCeditingimage = nil;
 	MCpatternlist->freepat(MCbrushpattern);
-	set_interface_color(MCbrushcolor, MCbrushcolorname, p_color);
+	set_interface_color(MCbrushcolor, s_settings . brush_color_name, p_color);
 }
 
 void MCInterfaceGetPenColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCpencolor, MCpencolorname, r_color);
+	get_interface_color(MCpencolor, s_settings . pen_color_name, r_color);
 }
 
 void MCInterfaceSetPenColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
 	MCeditingimage = nil;
 	MCpatternlist->freepat(MCpenpattern);
-	set_interface_color(MCpencolor, MCpencolorname, p_color);
+	set_interface_color(MCpencolor, s_settings . pen_color_name, p_color);
 }
 
 void MCInterfaceGetBrushPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
 {
     // PI_PATTERNS should return empty
-    if (MCbrushpmid == PI_PATTERNS)
+    if (s_settings . brush_pattern == PI_PATTERNS)
         r_pattern = nil;
-    else if (MCbrushpmid <= PI_END && MCbrushpmid > PI_PATTERNS)
-        *r_pattern = MCbrushpmid - PI_PATTERNS;
+    else if (s_settings . brush_pattern <= PI_END && s_settings . brush_pattern > PI_PATTERNS)
+        *r_pattern = s_settings . brush_pattern - PI_PATTERNS;
     else
-        *r_pattern = MCbrushpmid;
+        *r_pattern = s_settings . brush_pattern;
 }
 
 void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
@@ -774,10 +816,10 @@ void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
             ctxt . LegacyThrow(EE_PROPERTY_BRUSHPATNOIMAGE);
             return;
         }
-        MCbrushpmid = *pattern;
+        s_settings . brush_pattern = *pattern;
     }
     else
-        MCbrushpmid = PI_PATTERNS;
+        s_settings . brush_pattern = PI_PATTERNS;
     
 	MCeditingimage = nil;
 	MCpatternlist->freepat(MCbrushpattern);
@@ -787,12 +829,12 @@ void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
 void MCInterfaceGetPenPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
 {
     // PI_PATTERNS should return empty
-    if (MCpenpmid == PI_PATTERNS)
+    if (s_settings . pen_pattern == PI_PATTERNS)
         r_pattern = nil;
-    else if (MCpenpmid <= PI_END && MCpenpmid > PI_PATTERNS)
-        *r_pattern = MCpenpmid - PI_PATTERNS;
+    else if (s_settings . pen_pattern <= PI_END && s_settings . pen_pattern > PI_PATTERNS)
+        *r_pattern = s_settings . pen_pattern - PI_PATTERNS;
     else
-        *r_pattern = MCpenpmid;
+        *r_pattern = s_settings . pen_pattern;
 }
 
 void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern)
@@ -812,10 +854,10 @@ void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern)
             ctxt . LegacyThrow(EE_PROPERTY_PENPATNOIMAGE);
             return;
         }
-        MCpenpmid = *pattern;
+        s_settings . pen_pattern = *pattern;
     }
     else
-        MCpenpmid = PI_PATTERNS;
+        s_settings . pen_pattern = PI_PATTERNS;
     
 	MCeditingimage = nil;
 	MCpatternlist->freepat(MCpenpattern);
@@ -986,22 +1028,22 @@ void MCInterfaceSetLockScreen(MCExecContext& ctxt, bool p_new_lock)
 
 void MCInterfaceGetAccentColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCaccentcolor, MCaccentcolorname, r_color);
+	get_interface_color(MCaccentcolor, s_settings . accent_color_name, r_color);
 }
 
 void MCInterfaceSetAccentColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MCaccentcolor, MCaccentcolorname, p_color);
+	set_interface_color(MCaccentcolor, s_settings . accent_color_name, p_color);
 }
 
 void MCInterfaceGetHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MChilitecolor, MChilitecolorname, r_color);
+	get_interface_color(MChilitecolor, s_settings . hilite_color_name, r_color);
 }
 
 void MCInterfaceSetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MChilitecolor, MChilitecolorname, p_color);
+	set_interface_color(MChilitecolor, s_settings . hilite_color_name, p_color);
 }
 
 void MCInterfaceGetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
@@ -1213,8 +1255,8 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t& r_id, bool p_is_defau
 	{
 		if (!p_is_default && r_id == PI_BUSY)
 		{
-			r_id = PI_BUSY1 + MCbusycount;
-			MCbusycount = (MCbusycount + 1) & 0x7;
+			r_id = PI_BUSY1 + s_settings . next_busy_cursor;
+			s_settings . next_busy_cursor = (s_settings . next_busy_cursor + 1) & 0x7;
 		}
 		r_cursor = MCcursors[r_id];
 	}
@@ -1248,7 +1290,7 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t& r_id, bool p_is_defau
 void MCInterfaceGetCursor(MCExecContext& ctxt, uinteger_t*& r_value)
 {
     if (MCcursor != None)
-        *r_value = MCcursorid;
+        *r_value = s_settings . cursor;
     else
         r_value = NULL;
 }
@@ -1268,7 +1310,7 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t* p_value)
 	if (t_cursor != nil && !ctxt.HasError())
 	{
 		MCcursor = t_cursor;
-        MCcursorid = t_cursor_id;
+        s_settings . cursor = t_cursor_id;
 		if (MCmousestackptr)
 			MCmousestackptr->resetcursor(True);
 		else
@@ -1582,12 +1624,12 @@ void MCInterfaceSetExtendKey(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCInterfaceGetPointerFocus(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCpointerfocus == True;
+	r_value = s_settings . pointer_focus;
 }
 
 void MCInterfaceSetPointerFocus(MCExecContext& ctxt, bool p_value)
 {
-	MCpointerfocus = p_value ? True : False;
+	s_settings . pointer_focus = p_value;
 }
 
 void MCInterfaceGetEmacsKeyBindings(MCExecContext& ctxt, bool& r_value)
@@ -1690,12 +1732,12 @@ void MCInterfaceSetHideBackdrop(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetDontUseNavigationServices(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCdontuseNS == True;
+	r_value = s_settings . dont_use_navigation_services;
 }
 
 void MCInterfaceSetDontUseNavigationServices(MCExecContext& ctxt, bool p_value)
 {
-	MCdontuseNS = p_value ? True : False;
+	s_settings . dont_use_navigation_services = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1718,12 +1760,12 @@ void MCInterfaceSetProportionalThumbs(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetSharedMemory(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCshm == True;
+	r_value = s_settings . shared_memory;
 }
 
 void MCInterfaceSetSharedMemory(MCExecContext& ctxt, bool p_value)
 {
-	MCshm = p_value ? True : False;
+	s_settings . shared_memory = p_value;
 }
 
 void MCInterfaceGetScreenGamma(MCExecContext& ctxt, double& r_value)
@@ -1817,12 +1859,12 @@ void MCInterfaceSetUseDesktopAppearance(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetSelectionHandleColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCselectioncolor, MCselectioncolorname, r_color);
+	get_interface_color(MCselectioncolor, s_settings . selection_handle_color_name, r_color);
 }
 
 void MCInterfaceSetSelectionHandleColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MCselectioncolor, MCselectioncolorname, p_color);
+	set_interface_color(MCselectioncolor, s_settings . selection_handle_color_name, p_color);
 	MCselected->redraw();
 }
 
@@ -1880,13 +1922,13 @@ void MCInterfaceSetBrush(MCExecContext& ctxt, Properties p_which, uinteger_t p_v
 	switch (p_which)
 	{
 	case P_BRUSH:
-		MCbrush = t_newbrush;
+		s_settings . brush = t_newbrush;
 		break;
 	case P_ERASER:
-		MCeraser = t_newbrush;
+		s_settings . eraser = t_newbrush;
 		break;
 	case P_SPRAY:
-		MCspray = t_newbrush;
+		s_settings . spray = t_newbrush;
 		break;
 	default:
 		break;
@@ -1898,7 +1940,7 @@ void MCInterfaceSetBrush(MCExecContext& ctxt, Properties p_which, uinteger_t p_v
 
 void MCInterfaceGetBrush(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCbrush > PI_BRUSHES && MCbrush <= PI_PATTERNS ? MCbrush - PI_BRUSHES : MCbrush;
+	r_value = s_settings . brush > PI_BRUSHES && s_settings . brush <= PI_PATTERNS ? s_settings . brush - PI_BRUSHES : s_settings . brush;
 }
 
 void MCInterfaceSetBrush(MCExecContext& ctxt, uinteger_t p_value)
@@ -1908,7 +1950,7 @@ void MCInterfaceSetBrush(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCInterfaceGetEraser(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCeraser > PI_BRUSHES && MCeraser <= PI_PATTERNS ? MCeraser - PI_BRUSHES : MCeraser;
+	r_value = s_settings . eraser > PI_BRUSHES && s_settings . eraser <= PI_PATTERNS ? s_settings . eraser - PI_BRUSHES : s_settings . eraser;
 }
 
 void MCInterfaceSetEraser(MCExecContext& ctxt, uinteger_t p_value)
@@ -1918,7 +1960,7 @@ void MCInterfaceSetEraser(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCInterfaceGetSpray(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCspray > PI_BRUSHES && MCspray <= PI_PATTERNS ? MCspray - PI_BRUSHES : MCspray;
+	r_value = s_settings . spray > PI_BRUSHES && s_settings . spray <= PI_PATTERNS ? s_settings . spray - PI_BRUSHES : s_settings . spray;
 }
 
 void MCInterfaceSetSpray(MCExecContext& ctxt, uinteger_t p_value)
