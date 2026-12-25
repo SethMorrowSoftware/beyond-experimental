@@ -17,17 +17,19 @@
 
 """The drawing diff: what two engines measure and draw, compared.
 
-It is the gate a change to a drawing library (HarfBuzz, cairo, Skia) or to
-the engine's own text and graphics code goes through before it merges: the
-engine before the change and the engine after it make the same text and the
-same shapes on the same machine, and nothing a script can measure, and no
-pixel, may differ.
+It is the gate a change to a drawing library (HarfBuzz, cairo, Skia), to
+the engine's own text and graphics code or to the compiler that makes them
+goes through before it merges: the engine before the change and the engine
+after it make the same text and the same shapes on the same machine, and
+nothing a script can measure, and no pixel, may differ.
 
   python3 tools/ci/drawing_diff.py run --engine FILE --out DIR
       Runs tools/ci/drawing-diff.livecodescript in a standalone engine
-      (the runtime's Standalone) on an X server of its own (Xvfb). The
-      script writes metrics.txt, one <case>.png per case and log.txt into
-      DIR. Exit status 0 when it made every case, 2 when it did not.
+      (the runtime's Standalone, standalone-community in a build's output):
+      on Linux on an X server of its own (Xvfb), on Windows on the desktop
+      of whoever runs it. The script writes metrics.txt, one <case>.png per
+      case and log.txt into DIR. Exit status 0 when it made every case, 2
+      when it did not.
 
   python3 tools/ci/drawing_diff.py compare OLD NEW [--report DIR]
       Compares two such folders. Exit status 0 when they are the same, 1
@@ -58,11 +60,11 @@ What is compared:
 The web engine has the same check in tools/ci/drawing_diff_web.py and
 OXT-Beyond's own Android engine in tools/ci/drawing_diff_android.py, which
 run the same script there and use this file's comparison. What none of
-them covers yet, and so says nothing about: the text and links of a
-printed PDF (the plan's later step). The fonts are the repository's (FONTS), loaded by the script, so
-the outlines are the same on every machine; the cases in the engine's
-default font use the machine's, which is why both engines must run on the
-same machine.
+them covers yet, and so says nothing about: macOS, and the text and links
+of a printed PDF (the plan's later step). The fonts are the repository's
+(FONTS), loaded by the script, so the outlines are the same on every
+machine; the cases in the engine's default font use the machine's, which
+is why both engines must run on the same machine.
 
 Only the Python 3 standard library is used.
 """
@@ -395,12 +397,22 @@ def start_xvfb():
     return proc, ':' + number.decode().strip()
 
 
+def lc_path(path):
+    """A path as a script writes it: with forward slashes on Windows too."""
+    return path.replace('\\', '/') if sys.platform == 'win32' else path
+
+
 def font_list(repo=REPO):
     paths = [os.path.join(repo, *name.split('/')) for name in FONTS]
     missing = [p for p in paths if not os.path.isfile(p)]
     if missing:
         raise RuntimeError('font files the cases need are missing: %s' % ', '.join(missing))
-    return '\n'.join(paths)
+    return '\n'.join(lc_path(p) for p in paths)
+
+
+def runs_here():
+    """Whether this system's engines can be run: Linux's and Windows'."""
+    return sys.platform.startswith('linux') or sys.platform == 'win32'
 
 
 def run_engine(engine, out, timeout=600):
@@ -414,13 +426,15 @@ def run_engine(engine, out, timeout=600):
     if os.path.isdir(out):
         shutil.rmtree(out)
     os.makedirs(out)
-    xvfb, display = start_xvfb()
-    try:
-        env = dict(os.environ)
+    env = dict(os.environ)
+    env.update({'OXT_DRAWING_OUT': lc_path(out), 'OXT_DRAWING_FONTS': font_list()})
+    xvfb = None
+    if sys.platform != 'win32':
+        xvfb, env['DISPLAY'] = start_xvfb()
         env.pop('WAYLAND_DISPLAY', None)
-        env.update({'DISPLAY': display, 'OXT_DRAWING_OUT': out, 'OXT_DRAWING_FONTS': font_list()})
+    try:
         try:
-            proc = subprocess.run([engine, SCRIPT], cwd=out, env=env, stdout=subprocess.PIPE,
+            proc = subprocess.run([engine, lc_path(SCRIPT)], cwd=out, env=env, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, timeout=timeout)
             code, output = proc.returncode, proc.stdout
         except subprocess.TimeoutExpired as e:
@@ -429,8 +443,9 @@ def run_engine(engine, out, timeout=600):
             f.write(output)
         return code
     finally:
-        xvfb.kill()
-        xvfb.wait()
+        if xvfb is not None:
+            xvfb.kill()
+            xvfb.wait()
 
 
 def run_and_read(engine, out, timeout):
@@ -495,8 +510,8 @@ def main(argv=None):
 
     try:
         if args.command == 'run':
-            if not sys.platform.startswith('linux'):
-                log('The drawing diff runs its engines on Linux only')
+            if not runs_here():
+                log('The drawing diff runs its engines on Linux and Windows only')
                 return BROKEN
             metrics, pictures, _ = run_and_read(args.engine, args.out, args.timeout)
             log('%d cases, %d measurements, in %s' % (len(pictures), len(metrics), args.out))
@@ -504,8 +519,8 @@ def main(argv=None):
         if args.command == 'compare':
             found = compare_runs(read_run(args.old), read_run(args.new), args.report)
             return finish(found, args.report, args.old, args.new)
-        if not sys.platform.startswith('linux'):
-            log('The drawing diff runs its engines on Linux only')
+        if not runs_here():
+            log('The drawing diff runs its engines on Linux and Windows only')
             return BROKEN
         log('The old engine, %s:' % args.old)
         old = run_and_read(args.old, os.path.join(args.out, 'old'), args.timeout)

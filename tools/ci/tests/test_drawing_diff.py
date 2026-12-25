@@ -16,8 +16,8 @@
 
 """tools/ci/drawing_diff.py: what it calls the same and what it calls a
 difference, from two folders as the engine's script writes them; what it
-refuses as not a whole run; and that the script, the font list and the
-Python agree.
+refuses as not a whole run; how it runs an engine on each system; and that
+the script, the font list and the Python agree.
 
 A gate that cannot see a difference still prints "the same", so every kind
 of difference has a pair of runs here that has it: one measurement, one
@@ -29,9 +29,11 @@ pixel by one level, a picture's size, a case one engine did not make.
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 CI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, CI)
@@ -240,6 +242,84 @@ class Pictures(unittest.TestCase):
         b = drawing_diff.read_png(picture(dots=[(1, 1, (0, 0, 0, 255)), (6, 4, (200, 100, 60, 255))]))
         diff = drawing_diff.compare_pixels(a, b)
         self.assertEqual((diff['pixels'], diff['largest'], diff['box']), (2, 200, (1, 1, 7, 5)))
+
+
+class Engines(unittest.TestCase):
+    """How an engine is run: on Linux on an X server of its own, on Windows
+    on the desktop that is there."""
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='oxt-drawing-diff-test-')
+        self.engine = os.path.join(self.work, 'engine')
+        with open(self.engine, 'wb') as f:
+            f.write(b'an engine')
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    def run_on(self, platform, answer=None):
+        """Runs an engine as on platform. Returns its status, what was
+        started (the arguments and the environment) and the X server."""
+        started = []
+        server = mock.Mock()
+
+        def run(args, **kwargs):
+            started.append((args, kwargs['env']))
+            if isinstance(answer, Exception):
+                raise answer
+            return subprocess.CompletedProcess(args, 0, stdout=b'what it said')
+
+        with mock.patch.object(drawing_diff.sys, 'platform', platform), \
+                mock.patch.object(drawing_diff, 'start_xvfb', return_value=(server, ':77')) as xvfb, \
+                mock.patch.object(drawing_diff.subprocess, 'run', run), \
+                mock.patch.dict(os.environ, {'DISPLAY': ':0', 'WAYLAND_DISPLAY': 'wayland-0'}):
+            code = drawing_diff.run_engine(self.engine, os.path.join(self.work, 'out'))
+        self.assertEqual(len(started), 1)
+        return code, started[0][0], started[0][1], server, xvfb
+
+    def test_on_linux_on_an_x_server_of_its_own(self):
+        code, args, env, server, xvfb = self.run_on('linux')
+        self.assertEqual(code, 0)
+        self.assertEqual(args, [self.engine, drawing_diff.SCRIPT])
+        self.assertEqual(env['DISPLAY'], ':77')
+        self.assertNotIn('WAYLAND_DISPLAY', env)
+        # and the server ends with the engine
+        xvfb.assert_called_once_with()
+        server.kill.assert_called_once_with()
+
+    def test_on_windows_on_the_desktop(self):
+        code, args, env, server, xvfb = self.run_on('win32')
+        self.assertEqual(code, 0)
+        self.assertEqual(args, [self.engine, drawing_diff.SCRIPT.replace('\\', '/')])
+        self.assertEqual(env['OXT_DRAWING_OUT'], os.path.join(self.work, 'out').replace('\\', '/'))
+        self.assertEqual(len(env['OXT_DRAWING_FONTS'].split('\n')), len(drawing_diff.FONTS))
+        xvfb.assert_not_called()
+
+    def test_what_the_engine_said_is_kept(self):
+        self.run_on('win32')
+        with open(os.path.join(self.work, 'out', 'engine-output.txt'), 'rb') as f:
+            self.assertEqual(f.read(), b'what it said')
+
+    def test_an_engine_that_had_to_be_stopped(self):
+        for platform in ('linux', 'win32'):
+            code = self.run_on(platform, subprocess.TimeoutExpired('engine', 600))[0]
+            self.assertIsNone(code)
+
+    def test_a_script_gets_forward_slashes_on_windows(self):
+        with mock.patch.object(drawing_diff.sys, 'platform', 'win32'):
+            self.assertEqual(drawing_diff.lc_path('D:\\a\\out'), 'D:/a/out')
+        with mock.patch.object(drawing_diff.sys, 'platform', 'linux'):
+            self.assertEqual(drawing_diff.lc_path('/tmp/a\\b'), '/tmp/a\\b')
+
+    def test_no_engine_is_run_on_a_mac(self):
+        with mock.patch.object(drawing_diff.sys, 'platform', 'darwin'), \
+                mock.patch.object(drawing_diff, 'log') as log:
+            self.assertEqual(drawing_diff.main(['run', '--engine', self.engine, '--out', self.work]),
+                             drawing_diff.BROKEN)
+            self.assertEqual(drawing_diff.main(['check', '--old', self.engine, '--new', self.engine,
+                                                '--out', self.work]), drawing_diff.BROKEN)
+        self.assertEqual({str(c.args[0]) for c in log.call_args_list},
+                         {'The drawing diff runs its engines on Linux and Windows only'})
 
 
 class Files(unittest.TestCase):
