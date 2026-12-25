@@ -87,6 +87,19 @@ on TestRecordCodes
       do "put the" && tName && "into tValue"
       TestAssertIs "the" && tName && "is the first four of more", tValue, "abcd"
       
+      -- It is always four characters: the engine put whatever lay in its
+      -- memory in the place of those that a shorter text does not have
+      local tShort, tRead
+      repeat for each item tShort in "ab,,abc,a"
+         do "set the" && tName && "to tShort"
+         do "put the" && tName && "into tValue"
+         put tShort into tRead
+         repeat until the length of tRead is 4
+            put numToChar(0) after tRead
+         end repeat
+         TestAssert "the" && tName && "set to" && quote & tShort & quote && "is filled up with zeros", tValue is tRead
+      end repeat
+      
       do "set the" && tName && "to tBefore"
       do "put the" && tName && "into tValue"
       TestAssertIs "the" && tName && "is set back", tValue, tBefore

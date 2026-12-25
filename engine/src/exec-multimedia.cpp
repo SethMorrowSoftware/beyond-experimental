@@ -884,6 +884,16 @@ void MCMultimediaSetRecordFormat(MCExecContext& ctxt, const MCMultimediaRecordFo
     s_settings . record_format = p_value.format;
 }
 
+// Keep the first four characters of a text. OXT-Beyond: a shorter one, which
+// LiveCode 6 refused, is filled up with zeros. Four bytes were copied whatever
+// its length, so what lay behind it in memory became part of it.
+static void set_record_code(MCStringRef p_value, char (&r_code)[5])
+{
+    MCAutoMallocPointer<char> t_value;
+    /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
+    strncpy(r_code, *t_value, 4);
+}
+
 void MCMultimediaGetRecordCompression(MCExecContext& ctxt, MCStringRef& r_value)
 {
 	if (MCStringCreateWithNativeChars((const char_t*)s_settings . record_compression, 4, r_value))
@@ -894,9 +904,7 @@ void MCMultimediaGetRecordCompression(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCMultimediaSetRecordCompression(MCExecContext& ctxt, MCStringRef p_value)
 {
-    MCAutoMallocPointer<char> t_value;
-    /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
-	memcpy(s_settings . record_compression, *t_value, 4);
+    set_record_code(p_value, s_settings . record_compression);
 }
 
 void MCMultimediaGetRecordInput(MCExecContext& ctxt, MCStringRef& r_value)
@@ -909,9 +917,7 @@ void MCMultimediaGetRecordInput(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCMultimediaSetRecordInput(MCExecContext& ctxt, MCStringRef p_value)
 {
-    MCAutoMallocPointer<char> t_value;
-    /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
-	memcpy(s_settings . record_input, *t_value, 4);
+    set_record_code(p_value, s_settings . record_input);
 }
 
 void MCMultimediaGetRecordSampleSize(MCExecContext& ctxt, uinteger_t& r_value)
