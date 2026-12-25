@@ -463,12 +463,14 @@ class NoAnswer(Case):
             self.assertNotIn('blob', kinds)
 
     def test_names_that_git_quotes(self):
-        head = self.hub.on(self.start, **{'engine/\u00e9 "x".cpp'.replace('"', '\\"'): 'e\n'})
+        # (git on Windows refuses a quotation mark in a name, as Windows does)
+        name = 'engine/\u00e9 x.cpp' if os.name == 'nt' else 'engine/\u00e9 "x".cpp'
+        head = self.hub.on(self.start, **{name.replace('"', '\\"'): 'e\n'})
         merge = self.hub.commit(self.hub.files[head], self.start, head)
         with tempfile.TemporaryDirectory() as folder:
             commits = kr.Commits(self.hub.url, folder)
             commits.fetch(merge, depth=2)
-            self.assertEqual(list(commits.change(self.start, merge, uses)), ['engine/\u00e9 "x".cpp'])
+            self.assertEqual(list(commits.change(self.start, merge, uses)), [name])
 
 
 class TheCommand(Case):
