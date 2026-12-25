@@ -156,7 +156,7 @@ bool MCWindowsProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_
     t_reader.Stop();
 
     // (the thread needed the handle until now)
-    MCprocesses[index].phandle = t_shell.process.Take();
+    MCprocesses[index].phandle = (MCWinSysHandle)t_shell.process.Take();
     if (t_aborted)
     {
         MCeerror->add(EE_SHELL_ABORT, 0, 0, *t_cmd);
@@ -174,7 +174,7 @@ bool MCWindowsProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_
     // One that has closed its output but runs on is ended with the engine, as
     // any other whose output it reads
     if (MCprocesses[index].pid != 0)
-        MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate(t_shell.output.Take());
+        MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)t_shell.output.Take());
     IO_cleanprocesses();
 
     size_t t_length = 0;
@@ -266,11 +266,11 @@ bool MCWindowsProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, inten
 
     MCresult->clear(False);
     MCprocesses[index].pid = t_program.id;
-    MCprocesses[index].phandle = t_program.process.Take();
+    MCprocesses[index].phandle = (MCWinSysHandle)t_program.process.Take();
     if (p_mode == OM_APPEND || p_mode == OM_WRITE || p_mode == OM_UPDATE)
-        MCprocesses[index].ohandle = MCWindowsPipeFileHandleCreate(t_program.input.Take());
+        MCprocesses[index].ohandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)t_program.input.Take());
     if (p_mode == OM_READ || p_mode == OM_UPDATE)
-        MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate(t_program.output.Take());
+        MCprocesses[index].ihandle = MCWindowsPipeFileHandleCreate((MCWinSysHandle)t_program.output.Take());
     return true;
 }
 
