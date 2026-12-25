@@ -29,13 +29,13 @@ describes the steps; it does not start them.
 | Files and folders | 180 tests of what scripts get, on every platform, and 19 old faults that they showed fixed; Windows' and Linux' code in files of its own; macOS' own calls in place of Carbon's, but where only Carbon gives the old answer: section 2.1 | Done (#169, #171) |
 | Processes and shell commands | 33 script tests and 45 C++ tests; each platform's code in files of its own, what Linux and macOS share written once, one owner for the list of processes, and the old faults that the tests showed fixed: section 2.5 | Done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository) |
 | Sockets | 41 script tests and 25 C++ tests; one file of 2,676 lines is now one for each job, the list of sockets has one owner, the thread that watches them on Linux, macOS and Android is new and uses nothing of the engine, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | **The Windows compiler** | **The next step: section 2.3** | Not started |
-| **Randomness, the environment and the locale** | **Next too: section 2.5** | Not started |
 
 Sections 2.2 to 2.4 are steps of their own beside these. Phases 0 and 1 of the
-work programme (section 6) are nearly done, Phase 2 has its first four pieces
-and Phase 3 its first three, and nothing of Phases 4 to 6 has begun.
+work programme (section 6) are nearly done, Phase 2 has all of its pieces but
+diagnostics and Phase 3 its first three, and nothing of Phases 4 to 6 has begun.
 
 ## 2. What comes next, in order
 
@@ -135,7 +135,7 @@ its own:
 
 Processes and shell commands, sockets, and then randomness, the environment and the
 locale, each as clocks and files were done: tests first, then the code moves, then
-what a test can replace.
+what a test can replace. All three are done; diagnostics are what is left of Phase 2.
 
 **Processes and shell commands** are done ([#10](https://github.com/oxt-beyond/beyond-experimental-dev/pull/10) of the development repository): `shell()`, `open process` and the commands that go with it.
 
@@ -206,7 +206,30 @@ port on macOS and Linux and in the number of a handle on Windows; a listener sec
 no connection on Windows; and the server engine of macOS and Linux sends no messages
 of sockets.
 
-**Randomness, the environment and the locale** are next, and small.
+**Randomness, the environment and the locale** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository), and Windows' registry with them.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| Random numbers | `randomnumbers.cpp` | They have an owner, and a test can make one for itself. The same seed gives the same numbers as before. |
+| The environment | `dsklnxprocess.cpp`, `dskmacprocess.cpp`, `dskw32process.cpp` | Moved beside the programs that get it. |
+| The formats of dates and times on Linux | `sysunxdatelocale.cpp` | Moved out of `sysunxdate.cpp`, and then written anew: it translates what the C library says into the engine's own notation. A test gives it any language. |
+| Windows' registry | `dskw32registry.cpp` | Moved out of `dskw32.cpp`. |
+
+**The tests** (`tests/lcs/core/math/random`, `tests/lcs/core/engine/environment`,
+`tests/lcs/core/datetime/system-formats`, `tests/lcs/core/files/registry`) came first.
+Fixed are:
+
+* Linux: `the system time` had no AM or PM, and was empty in German, French and most
+  other languages; `the system date` was "d.m.2026" in Czech and "d/m/26" in most
+  languages of India.
+* All: `convert` refused a time that ends in the user's own word for AM or PM; and the
+  first encryption changed `the randomSeed`.
+* Windows: `delete variable $NAME`, `queryRegistry()` for a value with no data and
+  `setRegistry()` with the type "none" ended the engine; and `listRegistry()` gave a
+  "?" for a letter that the computer's code page does not have.
+
+**Left as they were:** `the long system date` keeps the English order on Linux, and
+`the system time` follows the format that the user has set on Windows.
 
 ### 2.6 Dates outside the project
 
@@ -236,9 +259,9 @@ As of 25 December 2026. The numbers come from the map
 they are signals, not quality judgements.
 
 * `engine/src` has about 510,000 lines of C++, headers and Objective-C++ (504,000
-  in September): 482 `.cpp`, 26 `.mm` and 270 `.h` files, nearly all in one
+  in September): 485 `.cpp`, 26 `.mm` and 273 `.h` files, nearly all in one
   folder.
-* `globals.h` declares 308 variables. `MCscreen` is used by 152 files,
+* `globals.h` declares 307 variables. `MCscreen` is used by 152 files,
   `MCdefaultstackptr` by 81, `MCdispatcher` by 67. `test_engine_map.py` refuses a
   new one.
 * 27 files that every platform shares include a header of one platform, and four
@@ -247,7 +270,7 @@ they are signals, not quality judgements.
   commands, functions, expressions, dispatch and object code. File names do not
   make a reliable boundary.
 * The largest files are `module-canvas.cpp` (7,196 lines), `object.cpp` (6,589)
-  and `dskmac.cpp` (5,096).
+  and `dskmac.cpp` (5,068).
 * About 2,000 `UNCHECKED` comments mark calls whose failure is not looked at. They
   do not say which cannot fail and which are ignored.
 * One build graph makes four products (IDE, standalone, server, installer) for
@@ -314,12 +337,13 @@ Know what ships, and stop the debt from growing.
 One capability at a time: tests first, then the interface, then a stand-in for
 tests, then the callers.
 
-1. clocks and timers: `MCClock` (#160). Randomness is left;
+1. clocks and timers: `MCClock` (#160), and random numbers: `MCRandomNumbers` (section
+   2.5);
 2. files and folders: `MCSystemInterface`, which was there, and its tests (section
    2.1);
 3. processes and shell commands: the same interface, and their tests (section 2.5);
 4. sockets: their list and what watches them (section 2.5);
-5. environment and locale;
+5. environment and locale: the same interface, and their tests (section 2.5);
 6. diagnostics and error reporting.
 
 No service locator. The code that needs something is given that, and no more.
@@ -333,8 +357,9 @@ controls, and no platform header shows through the new interfaces.
 
 `dskw32.cpp`, `dskmac.cpp` and `dsklnx.cpp` do the same job three times, in one
 file each. Paths, files and folders are out of `dskw32.cpp` and `dsklnx.cpp`, the
-calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1), and processes
-and shell commands are out of all three (section 2.5). Sockets were in a file of their
+calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1), and processes,
+shell commands and the environment are out of all three, and the registry out of
+`dskw32.cpp` (section 2.5). Sockets were in a file of their
 own, which is taken apart; what wakes the engine up is left. In every
 platform, in this order: paths; files and folders; processes, environment and shell
 (and Windows' registry); sockets and wake-up; events, input and clipboard; windows,
@@ -353,7 +378,7 @@ user interface, and the old entry points only forward.
 
 ### Phase 4: partition runtime state
 
-Sort the 308 variables: constants, services of the process, state of the engine,
+Sort the 307 variables: constants, services of the process, state of the engine,
 of an execution, of the user interface, caches, and what is not needed. Begin with
 what section 2.2 lists, then one group at a time from those the fewest files use.
 Each group gets an owner object, a start, an end, and the thread it belongs to.
