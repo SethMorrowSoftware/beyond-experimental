@@ -461,10 +461,14 @@ void MCKeywordsExecRepeatCount(MCExecContext& ctxt, MCStatement *statements, MCE
     
     // SN-2015-01-14: [[ Bug 14377 ]] Throw an error as it used to be done
     integer_t t_count;
-    if (!ctxt . ConvertToInteger(*t_condition, t_count) && (MCtrace || MCnbreakpoints)
-        && !MCtrylock && !MClockerrors)
+    if (!ctxt . ConvertToInteger(*t_condition, t_count))
     {
-        MCB_error(ctxt, line, pos, EE_REPEAT_BADFORCOND);
+        // OXT-Beyond: a count that is no number is no times at all. It was
+        //   whatever was in memory there: no times too, or a loop without
+        //   end, by what had run before and by the compiler that built the
+        //   engine.
+        if ((MCtrace || MCnbreakpoints) && !MCtrylock && !MClockerrors)
+            MCB_error(ctxt, line, pos, EE_REPEAT_BADFORCOND);
         return;
     }
     

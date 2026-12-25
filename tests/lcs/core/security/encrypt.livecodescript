@@ -86,3 +86,50 @@ private command __TestRoundTripRSA pString, pPublicKey, pPublicKeyFormat, pPriva
       TestAssert "decrypt with private key" & tPass && pPrivateKeyFormat, it is pString
    end if
 end __TestRoundTripRSA
+
+-- A key of more than 2048 bit is an error. Its number was whatever was in
+-- memory (0, 32765...), and so could be the text of any other error here
+on TestEncryptWithTooManyBits
+   local tKey, tError, tText
+   put "0123456789abcdef" into tKey
+   repeat for each item tBits in "2049,4096,65535"
+      repeat for each item tCipher in "aes-128-cbc,nosuchcipher"
+         repeat for each item tCommand in "encrypt,decrypt"
+            put empty into tError
+            put "as it was" into it
+            try
+               if tCommand is "encrypt" then
+                  encrypt "text" using tCipher with key tKey at tBits bit
+               else
+                  decrypt "text" using tCipher with key tKey at tBits bit
+               end if
+            catch tError
+            end try
+            put tCommand && tCipher && "at" && tBits && "bit" into tText
+            TestAssert tText && "is error 368", item 1 of line 1 of tError is 368
+            TestAssert tText && "leaves it alone", it is "as it was"
+         end repeat
+      end repeat
+   end repeat
+end TestEncryptWithTooManyBits
+
+-- What is wrong is told in the same way whatever was wrong with the call
+-- before
+on TestEncryptErrorsInTurn
+   local tKey, tErrors
+   put "0123456789abcdef" into tKey
+   repeat 2 times
+      encrypt "text" using "nosuchcipher" with key tKey
+      TestAssert "no such cipher", the result is "invalid cipher name"
+      decrypt "not whole" using "aes-128-cbc" with key tKey
+      put the result into tErrors[1]
+      encrypt "text" using "aes-128-cbc" with key "short"
+      TestAssert "a short key", the result is "invalid keystring for specified keysize"
+      decrypt "not whole" using "aes-128-cbc" with key tKey
+      put the result into tErrors[2]
+      TestAssert "data that is not whole after no such cipher", tErrors[1] contains "SSL error"
+      TestAssert "data that is not whole after a short key", tErrors[2] is tErrors[1]
+      encrypt "text" using "aes-128-cbc" with key tKey
+      TestAssert "nothing wrong", the result is empty
+   end repeat
+end TestEncryptErrorsInTurn

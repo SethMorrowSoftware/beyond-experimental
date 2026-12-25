@@ -1943,8 +1943,13 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
                 c = MCscreen->getwhite();
 #endif /* OXT-TOM */
             }
-            else
-                parent->getforecolor(p_di, rev, hilite, c, r_pattern, x, y, dc_type, o, selected);
+            else if (!parent->getforecolor(p_di, rev, hilite, c, r_pattern, x, y, dc_type, o, selected))
+            {
+                // OXT-Beyond: a pattern of the stack, card or group is not
+                // drawn here, and c has not been set: it is the colour that
+                // there is with no pattern (it was whatever was in c before)
+                MCdispatcher->getforecolor(p_di, rev, hilite, c, r_pattern, x, y, dc_type, o, selected);
+            }
             return True;
 #if defined(_MACOSX) /* OXT-TOM: macOS */
         }

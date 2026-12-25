@@ -2905,7 +2905,11 @@ void MCExecStoreProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
         {
             integer_t t_value;
             MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeInt, &t_value);
-            if (t_value < -32768 || t_value > 32767)
+            // OXT-Beyond: this error comes first also for a value that is no
+            //   number (here and for the four types like it below). t_value is
+            //   not set then, and whether the script got it was decided by
+            //   what was in memory there: by the compiler, on 64-bit Windows.
+            if (ctxt . HasError() || t_value < -32768 || t_value > 32767)
                 ctxt . LegacyThrow(EE_PROPERTY_NAN);
             if (!ctxt . HasError())
                 ((void(*)(MCExecContext&, void *, integer_t))prop -> setter)(ctxt, mark, t_value);
@@ -2926,7 +2930,7 @@ void MCExecStoreProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
         {
             uinteger_t t_value;
             MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeUInt, &t_value);
-            if (t_value > 65535)
+            if (ctxt . HasError() || t_value > 65535)
                 ctxt . LegacyThrow(EE_PROPERTY_NAN);
             if (!ctxt . HasError())
                 ((void(*)(MCExecContext&, void *, uinteger_t))prop -> setter)(ctxt, mark, t_value);
@@ -3192,7 +3196,7 @@ void MCExecStoreProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
             {
                 t_value_ptr = &t_value;
                 MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeUInt, &t_value);
-                if (t_value > 255)
+                if (ctxt . HasError() || t_value > 255)
                     ctxt . LegacyThrow(EE_PROPERTY_NAN);
             }
             
@@ -3212,7 +3216,7 @@ void MCExecStoreProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
             {
                 t_value_ptr = &t_value;
                 MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeInt, &t_value);
-                if (t_value < -32768 || t_value > 32767)
+                if (ctxt . HasError() || t_value < -32768 || t_value > 32767)
                     ctxt . LegacyThrow(EE_PROPERTY_NAN);
             }
             
@@ -3232,7 +3236,7 @@ void MCExecStoreProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
             {
                 t_value_ptr = &t_value;
                 MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeUInt, &t_value);
-                if (t_value > 65535)
+                if (ctxt . HasError() || t_value > 65535)
                     ctxt . LegacyThrow(EE_PROPERTY_NAN);
             }
             

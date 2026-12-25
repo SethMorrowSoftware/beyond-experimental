@@ -415,7 +415,9 @@ bool MCCrypt_rsa_op(bool p_encrypt, bool p_is_public, MCStringRef p_message_in, 
 	}
 
 #ifdef MCSSL
-	uint4 t_outlen;
+	// OXT-Beyond: set, as SSL_encode sets it only for some of its errors, and
+	// the others took what the call before had left here for theirs
+	uint4 t_outlen = 0;
 	char *t_ssl_encode;
 
     MCAutoMallocPointer<char>t_data, t_key, t_salt, t_iv, t_cipher;
