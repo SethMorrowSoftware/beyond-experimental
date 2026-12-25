@@ -265,8 +265,16 @@ bool MCWindowsRegistry::QueryRegistry(MCStringRef p_key, MCValueRef& r_value, MC
     {
         if (!t_buffer.New(t_buffer_len))
             return false;
-		if ((err = RegQueryValueExW(*t_regkey, *t_value_wstr, 0, &t_type, t_buffer.Ptr(), &t_buffer_len))
-			== ERROR_SUCCESS && t_buffer_len > 0)
+		err = RegQueryValueExW(*t_regkey, *t_value_wstr, 0, &t_type, t_buffer.Ptr(), &t_buffer_len);
+		if (err == ERROR_SUCCESS && t_buffer_len == 0)
+		{
+			// OXT-Beyond: a value of any type may have no data, as those have that
+			// say which programs open a kind of file. (There was no value then, which
+			// ended the engine.)
+			r_value = MCValueRetain(kMCEmptyString);
+			MCS_registry_type_to_string(t_type, r_type);
+		}
+		else if (err == ERROR_SUCCESS)
         {
 			// Sets the type
 			MCS_registry_type_to_string(t_type, r_type);

@@ -84,6 +84,40 @@ on TestBinary
    TestAssertIs "is four bytes", the length of queryRegistry(sKey & "number"), 4
 end TestBinary
 
+-- Values that have a type and no data, of which Windows itself has many
+on TestValuesWithNoData
+   TestSkipIfNot "shell"
+   local tFile, tText, tType, tValue
+   put the tempName & ".reg" into tFile
+   put "REGEDIT4" & return & return into tText
+   put "[" & char 1 to -2 of sKey & "]" & return after tText
+   put quote & "binary" & quote & "=hex:" & return after tText
+   put quote & "string" & quote & "=hex(1):" & return after tText
+   put quote & "expandsz" & quote & "=hex(2):" & return after tText
+   put quote & "none" & quote & "=hex(0):" & return after tText
+   put quote & "multisz" & quote & "=hex(7):" & return after tText
+   put tText into url ("file:" & tFile)
+   set the hideConsoleWindows to true
+   get "reg import" && quote & tFile & quote
+   replace "/" with "\" in it
+   get shell(it)
+   delete file tFile
+
+   repeat for each item tName in "binary,string,expandsz,none,multisz"
+      put "as it was" into tType
+      put queryRegistry(sKey & tName, tType) & "," & the result into tValue
+      TestAssertIs tName, tValue & tType, "," & tName
+      TestAssert "with no variable for the type," && tName, queryRegistry(sKey & tName) is empty
+   end repeat
+end TestValuesWithNoData
+
+on TestTheTypeNone
+   TestAssertIs "a value with that type has no data", _RoundTrip("x", "none"), "none:"
+   TestAssertIs "empty deletes it", setRegistry(sKey & "value", empty, "none"), true
+   get queryRegistry(sKey & "value")
+   TestAssertIs "it is gone", the result, "can't find key"
+end TestTheTypeNone
+
 on TestDeleteAValue
    get setRegistry(sKey & "one", "x")
    get setRegistry(sKey & "two", "y")
