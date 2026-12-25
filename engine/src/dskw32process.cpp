@@ -618,9 +618,11 @@ void MCWindowsProcesses::SetEnv(MCStringRef p_name, MCStringRef p_value)
 {
 	MCAutoStringRefAsWString t_name_wstr, t_value_wstr;
 	/* UNCHECKED */ t_name_wstr.Lock(p_name);
-	/* UNCHECKED */ t_value_wstr.Lock(p_value);
+	if (p_value != nil)
+		/* UNCHECKED */ t_value_wstr.Lock(p_value);
 
-	/* UNCHECKED */ SetEnvironmentVariableW(*t_name_wstr, *t_value_wstr);
+	// (without a value the variable is taken out)
+	/* UNCHECKED */ SetEnvironmentVariableW(*t_name_wstr, p_value != nil ? *t_value_wstr : NULL);
 }
 
 bool MCWindowsProcesses::GetEnv(MCStringRef p_name, MCStringRef& r_value)
