@@ -39,6 +39,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "variable.h"
 
+#include <ctype.h>
+
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -100,6 +102,15 @@ protected:
 		// pending messages reach
 		if (MCsystem == nil)
 			MCS_preinit();
+#if defined(TARGET_PLATFORM_MACOS_X)
+		// (an engine on a Mac makes this when it starts. The name of an object
+		// without an owner needs it.)
+		static uint1 s_upper[256];
+		for (int i = 0; i < 256; i++)
+			s_upper[i] = uint1(toupper(i));
+		if (MCuppercasingtable == nullptr)
+			MCuppercasingtable = s_upper;
+#endif
 		m_screen = MCscreen;
 		m_undos = MCundos;
 		m_result = MCresult;
