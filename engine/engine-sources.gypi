@@ -1050,6 +1050,7 @@
 			'test/test_unix_process.cpp',
 			'test/test_process_table.cpp',
 			'test/test_random_numbers.cpp',
+			'test/test_socket_io.cpp',
 			'test/test_socket_list.cpp',
 			'test/test_socket_watcher.cpp',
 			'test/test_windows_program.cpp',

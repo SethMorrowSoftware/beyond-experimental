@@ -240,9 +240,10 @@ number only, and takes a name for TERM.
 | Watching them on Windows | `w32dcw32.cpp`, `dskw32.cpp` | Left as it was. Windows itself tells the engine, with messages or events. |
 
 **The tests** (`tests/lcs/core/network/socket`) came first: 32 pass on the engine as
-it was, and nine more show faults that it had. The C++ tests (`test_socket_list.cpp`,
-`test_socket_watcher.cpp`) use real connections with no engine around them, and
-`tools/ci/wait_check.py` looks at an engine with windows on Linux. Fixed are:
+it was, and twelve more show faults that it had. The C++ tests (`test_socket_list.cpp`,
+`test_socket_watcher.cpp`, `test_socket_io.cpp`) use real connections with no engine
+around them, and `tools/ci/wait_check.py` looks at an engine with windows on Linux.
+Fixed are:
 
 * Linux, and macOS without windows: a socket's message did not come during
   `wait 5 seconds with messages`, but after it or with another message; on Linux
@@ -259,6 +260,10 @@ it was, and nine more show faults that it had. The C++ tests (`test_socket_list.
 * All: `open socket` without a message to a host that has no address said nothing; a
   program that the engine had started kept its sockets open; and a `read from socket`
   that a listener refuses kept the engine busy.
+* All, and the web engine: what came while a script waited in a `read from socket` or a
+  `write to socket` without a message was not given to a `read from socket ... with
+  message` of the same socket. That got it late, or never when the other end had closed
+  the connection too.
 
 **Left as they were**, because scripts may count on them: a connection that is refused
 sends the open message before its `socketError` on macOS and Linux, and only the
