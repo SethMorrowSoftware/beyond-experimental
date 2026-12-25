@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1195](engine/src/funcs.h#L1195) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1652](engine/src/funcs.h#L1652) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:981](engine/src/globals.cpp#L981) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:874](engine/src/globals.cpp#L874) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:345](engine/src/sysspec-url.cpp#L345) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -268,7 +268,7 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/em-util.js:336](engine/src/em-util.js#L336) `TODO - for now, treat functions as objects but we may wish to differentiate them later`
 - [engine/src/exec-extension.cpp:781](engine/src/exec-extension.cpp#L781) `TODO: Augment error`
 - [engine/src/exec-interface-stack.cpp:125](engine/src/exec-interface-stack.cpp#L125) `TODO`
-- [engine/src/exec-network.cpp:181](engine/src/exec-network.cpp#L181) `TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've`
+- [engine/src/exec-network.cpp:204](engine/src/exec-network.cpp#L204) `TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've`
 - [engine/src/exec-pasteboard.cpp:560](engine/src/exec-pasteboard.cpp#L560) `TODO: support multiple items`
 - [engine/src/exec-pasteboard.cpp:695](engine/src/exec-pasteboard.cpp#L695) `TODO: support multiple items`
 - [engine/src/exec-pasteboard.cpp:1422](engine/src/exec-pasteboard.cpp#L1422) `TODO: support multiple items`
@@ -305,8 +305,8 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
 - [engine/src/lnxans.cpp:387](engine/src/lnxans.cpp#L387) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:130](engine/src/lnxcursor.cpp#L130) `TODO: do we need to do this?`
-- [engine/src/lnxdcs.cpp:327](engine/src/lnxdcs.cpp#L327) `TODO: equivalent in GDK?`
-- [engine/src/lnxdcs.cpp:649](engine/src/lnxdcs.cpp#L649) `TODO - We may need to do clipboard persistance here`
+- [engine/src/lnxdcs.cpp:322](engine/src/lnxdcs.cpp#L322) `TODO: equivalent in GDK?`
+- [engine/src/lnxdcs.cpp:644](engine/src/lnxdcs.cpp#L644) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:51](engine/src/lnxflst.cpp#L51) `TODO: We need to revise the situation periodically and implement`
 - [engine/src/lnxstack.cpp:310](engine/src/lnxstack.cpp#L310) `TODO: initial input focus`
 - [engine/src/lnxstack.cpp:370](engine/src/lnxstack.cpp#L370) `TODO: is this just another way of ensuring on-top-ness?`
@@ -421,9 +421,9 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/sha1.cpp:24](engine/src/sha1.cpp#L24) `TODO: can we do this in an endian-proof way?`
 - [engine/src/srvcgi.cpp:1122](engine/src/srvcgi.cpp#L1122) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:130](engine/src/srvscript.cpp#L130) `TODO[2017-02-06] This is fragile; FindFile() should be`
-- [engine/src/stack.cpp:675](engine/src/stack.cpp#L675) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1630](engine/src/stack.cpp#L1630) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1768](engine/src/stack.cpp#L1768) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stack.cpp:678](engine/src/stack.cpp#L678) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1633](engine/src/stack.cpp#L1633) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1771](engine/src/stack.cpp#L1771) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/stackcache.cpp:217](engine/src/stackcache.cpp#L217) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:279](engine/src/stackcache.cpp#L279) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`
