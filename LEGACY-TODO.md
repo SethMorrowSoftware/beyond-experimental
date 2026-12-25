@@ -29,7 +29,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 ### FIXME: engine (33)
 
 - [engine/installer-armv6-hf.link:187](engine/installer-armv6-hf.link#L187) `FIXME: Why do we need it? When there is no .bss section, we don't`
-- [engine/src/dispatch.cpp:1659](engine/src/dispatch.cpp#L1659) `FIXME This is horrible`
+- [engine/src/dispatch.cpp:1705](engine/src/dispatch.cpp#L1705) `FIXME This is horrible`
 - [engine/src/em-dc-mainloop.cpp:52](engine/src/em-dc-mainloop.cpp#L52) `FIXME these functions are pretty much the same for every X_init()`
 - [engine/src/em-event.js:702](engine/src/em-event.js#L702) `FIXME Maybe this should be done in the engine?`
 - [engine/src/em-event.js:901](engine/src/em-event.js#L901) `FIXME not supported`
@@ -254,17 +254,17 @@ Work left for later. 423 notes, by part of the repository:
 - [engine/src/desktop.cpp:664](engine/src/desktop.cpp#L664) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:261](engine/src/dispatch.cpp#L261) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:300](engine/src/dispatch.cpp#L300) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:1653](engine/src/dispatch.cpp#L1653) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
-- [engine/src/dispatch.cpp:1991](engine/src/dispatch.cpp#L1991) `TODO: what about other 'special' chars added by unicode?`
+- [engine/src/dispatch.cpp:1699](engine/src/dispatch.cpp#L1699) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
+- [engine/src/dispatch.cpp:2037](engine/src/dispatch.cpp#L2037) `TODO: what about other 'special' chars added by unicode?`
 - [engine/src/dskmac.cpp:798](engine/src/dskmac.cpp#L798) `TODO Check whether the double path resolution is an issue`
 - [engine/src/dskmac.cpp:1274](engine/src/dskmac.cpp#L1274) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1296](engine/src/dskmac.cpp#L1296) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1341](engine/src/dskmac.cpp#L1341) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
-- [engine/src/dskmac.cpp:1761](engine/src/dskmac.cpp#L1761) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
-- [engine/src/dskmac.cpp:3600](engine/src/dskmac.cpp#L3600) `TODO: Report errno appropriately.`
+- [engine/src/dskmac.cpp:1785](engine/src/dskmac.cpp#L1785) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
+- [engine/src/dskmac.cpp:3650](engine/src/dskmac.cpp#L3650) `TODO: Report errno appropriately.`
 - [engine/src/dskmain.cpp:227](engine/src/dskmain.cpp#L227) `TODO Remove -g,-geometry flag because it's not used any more`
-- [engine/src/dskw32.cpp:635](engine/src/dskw32.cpp#L635) `TODO: still necessary with GetFileAttributes instead of stat?`
-- [engine/src/dskw32.cpp:645](engine/src/dskw32.cpp#L645) `TODO: still necessary with GetFileAttributes instead of stat?`
+- [engine/src/dskw32.cpp:636](engine/src/dskw32.cpp#L636) `TODO: still necessary with GetFileAttributes instead of stat?`
+- [engine/src/dskw32.cpp:646](engine/src/dskw32.cpp#L646) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/em-dc.js:242](engine/src/em-dc.js#L242) `TODO - handle cleanup of embedded canvas`
 - [engine/src/em-event.js:1119](engine/src/em-event.js#L1119) `TODO - reenable alt key detection`
 - [engine/src/em-util.js:308](engine/src/em-util.js#L308) `TODO - support more value types`
@@ -354,8 +354,8 @@ Work left for later. 423 notes, by part of the repository:
 - [engine/src/mblandroidmisc.cpp:1405](engine/src/mblandroidmisc.cpp#L1405) `TODO: doing this properly requires a JNI call`
 - [engine/src/mblandroidstore.cpp:468](engine/src/mblandroidstore.cpp#L468) `TODO - handle errors`
 - [engine/src/mblandroidstore.cpp:580](engine/src/mblandroidstore.cpp#L580) `TODO - handle errors`
-- [engine/src/mcio.cpp:81](engine/src/mcio.cpp#L81) `TODO - update processes to use MCNameRef`
-- [engine/src/mcio.cpp:484](engine/src/mcio.cpp#L484) `TODO[2017-02-06] Refactor so that this doesn't allocate any`
+- [engine/src/mcio.cpp:86](engine/src/mcio.cpp#L86) `TODO - update processes to use MCNameRef`
+- [engine/src/mcio.cpp:489](engine/src/mcio.cpp#L489) `TODO[2017-02-06] Refactor so that this doesn't allocate any`
 - [engine/src/mixin-refcounted.h:54](engine/src/mixin-refcounted.h#L54) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:62](engine/src/mixin-refcounted.h#L62) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:70](engine/src/mixin-refcounted.h#L70) `TODO: atomic ops`
@@ -434,7 +434,7 @@ Work left for later. 423 notes, by part of the repository:
 - [engine/src/sysdefs.h:1397](engine/src/sysdefs.h#L1397) `TODO[C++11] uint32_t part_id = 0;`
 - [engine/src/sysdefs.h:1401](engine/src/sysdefs.h#L1401) `TODO[C++11] constexpr MCObjectPtr() = default;`
 - [engine/src/sysdefs.h:1403](engine/src/sysdefs.h#L1403) `TODO[C++11] constexpr`
-- [engine/src/sysspec.cpp:1818](engine/src/sysspec.cpp#L1818) `TODO Change to MCDataRef or change Shell to MCStringRef`
+- [engine/src/sysspec.cpp:1834](engine/src/sysspec.cpp#L1834) `TODO Change to MCDataRef or change Shell to MCStringRef`
 - [engine/src/text-line.cpp:322](engine/src/text-line.cpp#L322) `TODO: implement`
 - [engine/src/text-pane.cpp:190](engine/src/text-pane.cpp#L190) `TODO: examine the list of blocks in the paragraph for paragraph breaks`
 - [engine/src/text-paragraph.cpp:547](engine/src/text-paragraph.cpp#L547) `TODO: margins, padding, etc`
@@ -517,9 +517,9 @@ Work left for later. 423 notes, by part of the repository:
 - [libfoundation/src/foundation-pickle.cpp:626](libfoundation/src/foundation-pickle.cpp#L626) `TODO: Write out record typeinfo.`
 - [libfoundation/src/foundation-pickle.cpp:642](libfoundation/src/foundation-pickle.cpp#L642) `TODO: Write out error typeinfo.`
 - [libfoundation/src/foundation-private.h:743](libfoundation/src/foundation-private.h#L743) `TODO[C++11] Obsolete this macro by using std::reverse from`
-- [libfoundation/src/foundation-string.cpp:1539](libfoundation/src/foundation-string.cpp#L1539) `TODO[2017-03-29] This could be optimised by _not_ copying the`
-- [libfoundation/src/foundation-string.cpp:3763](libfoundation/src/foundation-string.cpp#L3763) `TODO: Implement properly, based on properties of the needle string.`
-- [libfoundation/src/foundation-string.cpp:6217](libfoundation/src/foundation-string.cpp#L6217) `TODO: Shrink the buffer if its too big.`
+- [libfoundation/src/foundation-string.cpp:1540](libfoundation/src/foundation-string.cpp#L1540) `TODO[2017-03-29] This could be optimised by _not_ copying the`
+- [libfoundation/src/foundation-string.cpp:3764](libfoundation/src/foundation-string.cpp#L3764) `TODO: Implement properly, based on properties of the needle string.`
+- [libfoundation/src/foundation-string.cpp:6218](libfoundation/src/foundation-string.cpp#L6218) `TODO: Shrink the buffer if its too big.`
 - [libfoundation/src/foundation-unicodechars.cpp:26](libfoundation/src/foundation-unicodechars.cpp#L26) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:53](libfoundation/src/foundation-unicodechars.cpp#L53) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:80](libfoundation/src/foundation-unicodechars.cpp#L80) `TODO: use ICU`
@@ -633,7 +633,7 @@ Work left for later. 423 notes, by part of the repository:
 ### TODO: tests (10)
 
 - [tests/_compilertestrunner.livecodescript:183](tests/_compilertestrunner.livecodescript#L183) `TODO the marker position should come from the position`
-- [tests/_testlib.livecodescript:761](tests/_testlib.livecodescript#L761) `TODO: make externals tests work in standalone test builder`
+- [tests/_testlib.livecodescript:854](tests/_testlib.livecodescript#L854) `TODO: make externals tests work in standalone test builder`
 - [tests/lcb/stdlib/char.lcb:277](tests/lcb/stdlib/char.lcb#L277) `test diagnostic "TODO 'y' is not in 'xyz'"`
 - [tests/lcb/stdlib/sort.lcb:42](tests/lcb/stdlib/sort.lcb#L42) `TODO allow generation of *any* codepoint`
 - [tests/lcb/stdlib/string.lcb:96](tests/lcb/stdlib/string.lcb#L96) `test diagnostic "TODO case sensitivity options"`

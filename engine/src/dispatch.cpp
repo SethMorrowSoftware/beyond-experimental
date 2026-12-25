@@ -1481,7 +1481,7 @@ IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32
 	MCresult -> clear();
 	if (sptr->save(stream, 0, false, p_version) != IO_NORMAL
 	        || IO_write_uint1(OT_END, stream) != IO_NORMAL
-	        || MCS_flush(stream) != IO_NORMAL)
+	        || MCS_endwriting(stream) != IO_NORMAL)
 	{
 		if (MCresult -> isclear())
 			MCresult->sets(errstring);

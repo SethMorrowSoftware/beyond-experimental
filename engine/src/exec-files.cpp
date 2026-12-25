@@ -1035,7 +1035,15 @@ void MCFilesExecPerformClose(MCExecContext& ctxt, MCNameRef p_name)
 
 void MCFilesExecCloseFile(MCExecContext& ctxt, MCNameRef p_filename)
 {
-	MCFilesExecPerformClose(ctxt, p_filename);
+	// OXT-Beyond: the last of what was written may go to the disk only now,
+	// after the write said that it had worked
+	bool t_all_written;
+	if (!IO_closefile(p_filename, &t_all_written))
+		ctxt . SetTheResultToStaticCString("file is not open");
+	else if (!t_all_written)
+		ctxt . SetTheResultToStaticCString("error writing file");
+	else
+		ctxt . SetTheResultToEmpty();
 }
 
 void MCFilesExecCloseDriver(MCExecContext& ctxt, MCNameRef p_device)
@@ -2502,12 +2510,18 @@ void MCFilesExecWriteToFileOrDriver(MCExecContext& ctxt, MCNameRef p_file, MCStr
 		ctxt . SetTheResultToStaticCString("error writing file");
 		return;
 	}
-	ctxt . SetTheResultToEmpty();
 
+	// OXT-Beyond: a full disk is told of here, when the write goes to it. (On
+	// macOS the end of it goes when the file is closed, and that tells.)
 #if !defined _WIN32 && !defined _MACOSX
-	MCS_flush(t_stream);
+	if (MCS_flush(t_stream) != IO_NORMAL)
+	{
+		ctxt . SetTheResultToStaticCString("error writing file");
+		return;
+	}
 #endif
-	
+
+	ctxt . SetTheResultToEmpty();
 }
 
 void MCFilesExecWriteToFileOrDriver(MCExecContext& ctxt, MCNameRef p_file, MCStringRef p_data, int p_unit_type)

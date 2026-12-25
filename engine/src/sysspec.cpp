@@ -1618,7 +1618,8 @@ bool MCS_savetextfile(MCStringRef p_filename, MCStringRef p_string)
     MCAutoDataRef t_data;
     /* UNCHECKED */ MCStringEncode(*t_converted, kMCStringEncodingNative, false, &t_data);
     
-	if (!t_file -> Write(MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data)))
+	if (!t_file -> Write(MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data)) ||
+			MCS_endwriting(t_file) != IO_NORMAL)
 		MCresult -> sets("error writing file");
 	
 	t_file -> Close();
@@ -1655,7 +1656,8 @@ bool MCS_savebinaryfile(MCStringRef p_filename, MCDataRef p_data)
 		return false;
 	}
     
-	if (!t_file -> Write(MCDataGetBytePtr(p_data), MCDataGetLength(p_data)))
+	if (!t_file -> Write(MCDataGetBytePtr(p_data), MCDataGetLength(p_data)) ||
+			MCS_endwriting(t_file) != IO_NORMAL)
 	{
 		MCresult -> sets("error writing file");
 		t_success = false;
@@ -1729,6 +1731,20 @@ IO_stat MCS_flush(IO_handle p_stream)
 	if (!p_stream -> Flush())
 		return IO_ERROR;
 	return IO_NORMAL;
+}
+
+// OXT-Beyond: writes what the file still holds back, for when it is closed
+// next. Closing it does that too, but tells nobody when the disk is full: the
+// end of a file was missing, or all of a small one, while the write said that it
+// had worked. (The files of the Windows engine hold nothing back, and a flush
+// there waits for the disk itself.)
+IO_stat MCS_endwriting(IO_handle p_stream)
+{
+#ifdef _WIN32
+	return IO_NORMAL;
+#else
+	return MCS_flush(p_stream);
+#endif
 }
 
 IO_stat MCS_trunc(IO_handle p_stream)

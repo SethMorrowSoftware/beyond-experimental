@@ -78,7 +78,7 @@ enum MCFileEncodingType
 
 extern void IO_set_stream(IO_handle stream, char *newptr);
 extern bool IO_findfile(MCNameRef p_name, uindex_t& r_index);
-extern Boolean IO_closefile(MCNameRef name);
+extern Boolean IO_closefile(MCNameRef name, bool *r_all_written = NULL);
 extern bool IO_findprocess(MCNameRef p_name, uindex_t& r_index);
 extern void IO_cleanprocesses();
 extern bool IO_findsocket(MCNameRef p_name, uindex_t& r_index);
@@ -198,6 +198,7 @@ extern IO_stat MCS_putback(char p_char, IO_handle stream);
 
 extern IO_stat MCS_trunc(IO_handle stream);
 extern IO_stat MCS_flush(IO_handle stream);
+extern IO_stat MCS_endwriting(IO_handle stream);
 extern IO_stat MCS_sync(IO_handle stream);
 extern Boolean MCS_eof(IO_handle stream);
 
