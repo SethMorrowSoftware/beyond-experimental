@@ -302,6 +302,9 @@ class TheWorkflow(unittest.TestCase):
         for path in pp.KEEP + ('.github/workflows/' + pp.CHECKS,):
             self.assertTrue(os.path.isfile(os.path.join(REPO, path)), path)
 
+    def test_the_nightly_s_notes_name_the_same_repositories(self):
+        self.assertEqual(pp.nightly.READ_IN, {pp.SOURCE: pp.PUBLIC})
+
     def test_a_release_is_downloaded_from_the_public_repository(self):
         # The development repository has only the releases made since it
         # began; the public one has them all. (These work on a release of
