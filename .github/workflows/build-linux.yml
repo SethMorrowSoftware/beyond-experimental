@@ -2514,6 +2514,19 @@ jobs:
           python3 tools/ci/linux_gtk_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/linux-gtk-check.log"
 
+      # A standalone that is told to end (a TERM signal, which a desktop that
+      # logs out sends) asks its stack and ends, whatever it is doing: nothing,
+      # running a script, waiting for a display that is slow or gone. It used
+      # to wait for itself, and never end, when the signal came while it talked
+      # to the display (tools/ci/term_check.py)
+      - name: TERM check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/term_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/term-check.log"
+
       # Text a standalone puts on the clipboard is still there after it
       # quits, when a clipboard manager runs (this script's own, which does
       # what GNOME's and Xfce's do), and a standalone with no manager to

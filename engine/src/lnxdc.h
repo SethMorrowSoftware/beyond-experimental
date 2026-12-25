@@ -123,6 +123,26 @@ void MCLinuxReadDesktopScale(GdkDisplay *p_display);
 // Initialise GDK as the engine needs it: whoever uses GDK first calls this
 void MCLinuxInitGDK(void);
 
+// While one of these is in scope, a TERM signal (a desktop that logs out,
+// kill) waits, and is answered when it goes out of scope (dsklnx.cpp). It goes
+// around a call that talks to the display, or that runs the browsers' loop:
+// Xlib holds the display's lock for as long as such a call lasts, and to
+// answer a TERM takes the display too, in shutDownRequest's script or in
+// exit(). Answered in the middle of the call, the engine waited for itself and
+// never ended. A call that does not end, because the display has stopped
+// answering, has its TERM answered in the middle after a few seconds.
+class MCLinuxTermHold
+{
+public:
+	// (with false, a TERM that comes is answered at once, as without one)
+	explicit MCLinuxTermHold(bool p_hold = true);
+	~MCLinuxTermHold(void);
+
+private:
+	// Whether a TERM had to wait already: these can be inside one another
+	bool m_was_held;
+};
+
 // The window that asked for a selection, as a reference for the caller to
 // release with g_object_unref (NULL if it has gone). The event has its XID with
 // GDK 2 and a window with GDK 3.

@@ -189,6 +189,8 @@ on:
       - 'tools/ci/jpeg_colour_check.py'
       - 'tools/ci/merge_universal.py'
       - 'tools/ci/sign_mac_app.py'
+      - 'tools/ci/term-check.livecodescript'
+      - 'tools/ci/term_check.py'
       - 'tools/ci/test_linux_package.py'
       - 'tools/ci/web-tests-baseline.txt'
       - 'tools/ci/web-tests.livecodescript'

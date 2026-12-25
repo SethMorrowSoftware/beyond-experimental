@@ -844,11 +844,13 @@ void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
 
 void MCScreenDC::sync(Window w)
 {
+	MCLinuxTermHold t_hold;
 	gdk_display_sync(dpy);
 }
 
 void MCScreenDC::flush(Window w)
 {
+	MCLinuxTermHold t_hold;
 	gdk_display_flush(dpy);
 }
 
