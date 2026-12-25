@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "lnxans.h"
 
 #include <locale.h>
+#include <sys/stat.h>
 
 #include <gtk/gtk.h>
 #include <gdk/gdk.h>
@@ -102,6 +103,25 @@ void gtk_file_tidy_up ( void )
 extern void gdk_event_fn(GdkEvent*, gpointer);
 extern void gdk_event_fn_lost(void*);
 
+#ifdef _LINUX_GTK3
+// Whether there is a D-Bus session bus, looked for where D-Bus does before it
+// starts one
+static bool session_bus_exists(void)
+{
+	const char *t_address = getenv("DBUS_SESSION_BUS_ADDRESS");
+	if (t_address != NULL)
+		return *t_address != '\0';
+	
+	const char *t_folder = getenv("XDG_RUNTIME_DIR");
+	if (t_folder == NULL)
+		return false;
+	MCAutoCustomPointer<char, MCCStringFree> t_path;
+	/* UNCHECKED */ MCCStringFormat(&t_path, "%s/bus", t_folder);
+	struct stat t_info;
+	return stat(*t_path, &t_info) == 0 && S_ISSOCK(t_info.st_mode);
+}
+#endif
+
 // Initilize the GTK library, if we have not already done so.
 void gtk_init(void)
 {
@@ -110,8 +130,27 @@ void gtk_init(void)
 	{
 		G_init = True ;
 		
+#ifdef _LINUX_GTK3
+		// GTK 3 connects to the desktop's accessibility service here, by way
+		// of the session bus. That is wanted for its dialogs, but where there
+		// is no session bus it would start one, which the engine never did:
+		// what looks for a bus next then finds it (Chromium found a keyring
+		// that way, whose window for a new password held up the browser's
+		// pages). NO_AT_BRIDGE is read here only, and programs the engine
+		// starts do not get to see it.
+		bool t_no_bridge = getenv("NO_AT_BRIDGE") == NULL && !session_bus_exists();
+		if (t_no_bridge)
+			setenv("NO_AT_BRIDGE", "1", 1);
+#endif
+		
 		// If we're not careful, GTK will steal GDK events from us
         gtk_init(NULL, NULL);
+		
+#ifdef _LINUX_GTK3
+		if (t_no_bridge)
+			unsetenv("NO_AT_BRIDGE");
+#endif
+		
         gdk_event_handler_set(&gdk_event_fn, MCscreen, &gdk_event_fn_lost);
 		gdk_error_trap_push(); 		// Disable all x-error trapping ...
 		
