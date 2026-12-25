@@ -569,17 +569,14 @@ jobs:
           python3 tools/oxt/package.py --platform "linux-$ARCH" --bin-tar "$BIN_TAR" --out "$RUNNER_TEMP/stage" \
             --no-external-assets 2>&1 | tee "$RUNNER_TEMP/logs/package.log"
           root=$(ls "$RUNNER_TEMP/stage")
-          # (its outputs and its table would name the package as the GTK 2
-          # build's is named)
-          GITHUB_OUTPUT='' GITHUB_STEP_SUMMARY='' python3 tools/oxt/package_dist.py --platform "linux-$ARCH" \
-            --stage "$RUNNER_TEMP/stage/$root" --no-binaries --xz-preset 1 --out "$RUNNER_TEMP/dist" \
+          # (it knows the engine's GTK, and names the package by it)
+          python3 tools/oxt/package_dist.py --platform "linux-$ARCH" \
+            --stage "$RUNNER_TEMP/stage/$root" --no-binaries --xz-preset 1 --out dist \
             2>&1 | tee -a "$RUNNER_TEMP/logs/package.log"
-          package="dist/$root-linux-$ARCH-gtk3.tar.xz"
-          mv "$RUNNER_TEMP/dist/$root-linux-$ARCH.tar.xz" "$package"
-          rm -rf "$RUNNER_TEMP/stage" "$RUNNER_TEMP/dist"
+          package="dist/${root%-gtk3}-linux-$ARCH-gtk3.tar.xz"
+          rm -rf "$RUNNER_TEMP/stage"
           tar -xJf "$package" -C "$RUNNER_TEMP/oxt-test"
           ls -la dist "$RUNNER_TEMP/oxt-test/$root"
-          echo "package=$package" >> "$GITHUB_OUTPUT"
           echo "OXT_ROOT=$RUNNER_TEMP/oxt-test/$root" >> "$GITHUB_ENV"
 
       # The libraries that the package's own list names (what its launcher
