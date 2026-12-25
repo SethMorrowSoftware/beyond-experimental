@@ -1,2 +1,4 @@
-- CI: pull requests, checks and builds run in a development repository, and `tools/ci/publish_public.py` copies its main, releases and nightlies to this public one, whose addresses stay as they are (#1)
-- CI: the script that merges OXT-Beyond's main no longer pushes onto an open sync pull request whose checks are still running, which cancelled its builds (#1)
+- CI: pull requests, checks and builds run in a development repository, and `tools/ci/publish_public.py` copies its main, releases and nightlies to this public one, whose addresses stay as they are (oxt-beyond/beyond-experimental-dev#1)
+- CI: the script that merges OXT-Beyond's main no longer pushes onto an open sync pull request whose checks are still running, which cancelled its builds (oxt-beyond/beyond-experimental-dev#1)
+- Release Notes window: a change made in the development repository links to its pull request there (oxt-beyond/beyond-experimental-dev#2)
+- CI: a changelog line may name a pull request of another repository, and releases are copied to the public repository one file at a time (oxt-beyond/beyond-experimental-dev#2)
