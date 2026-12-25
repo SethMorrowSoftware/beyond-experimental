@@ -19,7 +19,8 @@ tests/lcs/core/graphics/damaged-images.livecodescript are what
 make-damaged.py there writes, every one of them is in its README and read
 by a test, and the damage is what the README says (the JPEGs are the first
 bytes of the pictures it names, the GIFs are ../tiny.gif cut or changed,
-and the headers of the BMPs, the PGM and the PPMs say what it says).
+and the headers of the BMPs, the XBMs, the XPMs, the XWDs, the PGM and the
+PPMs say what it says).
 
 The long JPEG is Pillow's, whose encoder may write other bytes in another
 version: it is held to its length and to being the start of a JPEG that
@@ -125,6 +126,79 @@ class DamagedImages(unittest.TestCase):
         self.assertGreater(4 * tall[2] * 9, 2 ** 32)
         self.assertLess(4 * tall[1] * tall[2], 2 ** 32)
 
+    def test_the_deep_bmps_say_what_the_readme_says(self):
+        def parts(name):
+            # width, height, bits a pixel and compression, and what follows
+            # the header (its bit fields, then the pixels)
+            data = read(os.path.join(FOLDER, name))
+            size, width, height, _, bits, compression = struct.unpack('<IiiHHI', data[14:34])
+            self.assertEqual((data[:2], size), (b'BM', 40), name)
+            return width, height, bits, compression, data[54:]
+        # a row of 32 bits more than 32 bits can count, though a bitmap of it
+        # (4 bytes a pixel) is under 4 GB
+        width, height, bits, compression, rest = parts('row-too-long.bmp')
+        self.assertEqual((width * bits, height, compression, len(rest)), (2 ** 32 + 32, 1, 0, 16))
+        self.assertLess(4 * width * height, 2 ** 32)
+        self.assertEqual(parts('bit-field-row-too-long.bmp')[:4], (width, height, bits, 3))
+        # a row whole at 12 bits a pixel, and half of one at 32
+        width, height, bits, compression, rest = parts('12-bits-a-pixel.bmp')
+        self.assertEqual((width, height, bits, compression), (4, 1, 12, 0))
+        self.assertEqual(len(rest), (width * bits + 31) // 32 * 4)
+        self.assertEqual(len(rest) * 2, width * 4)
+        width, height, bits, compression, rest = parts('15-bit-fields.bmp')
+        self.assertEqual((width, height, bits, compression), (4, 1, 15, 3))
+        self.assertEqual(len(rest), 12 + (width * bits + 31) // 32 * 4)
+        self.assertEqual(parts('no-width.bmp'), (0, 2 ** 31 - 1, 24, 0, b''))
+        self.assertEqual(parts('no-rows.bmp'), (5, 0, 24, 0, b''))
+
+    def test_the_xbms_and_xpms_say_what_the_readme_says(self):
+        def lines(name):
+            return read(os.path.join(FOLDER, name)).decode('ascii').splitlines()
+        whole = lines('line-of-128.xbm')
+        # the 127 characters that the reader takes at once end in a number,
+        # and the picture is whole: 21 bytes a row, and two rows
+        self.assertEqual(len(whole[3]), 128)
+        self.assertRegex(whole[3][:127], r' 0x[0-9a-f]{2}$')
+        self.assertEqual(whole[:2], ['#define cut_width 168', '#define cut_height 2'])
+        self.assertEqual(len(re.findall('0x[0-9a-f]{2}', ''.join(whole[3:]))), 168 // 8 * 2)
+        defines = [line.split()[1] for line in lines('xpm-1-defines.xbm') if line.startswith('#define')]
+        self.assertEqual(defines, ['cut_width', 'cut_height', 'cut_format', 'cut_ncolors', 'cut_chars_per_pixel'])
+
+        def values(name):
+            text = lines(name)
+            self.assertEqual(text[0], '/* XPM */', name)
+            strings = re.findall('"([^"]*)"', '\n'.join(text))
+            return [int(number) for number in strings[0].split()], strings[1:]
+        (width, height, colours, characters), rest = values('65536-characters-a-pixel.xpm')
+        self.assertEqual((width * characters, height, colours, rest), (2 ** 32, 1, 0, ['..']))
+        self.assertEqual(values('2000000000-colours.xpm'), ([4, 1, 2000000000, 1], ['. c #FF0000', '....']))
+        self.assertEqual(values('no-width.xpm'), ([0, 5, 1, 1], ['. c #FF0000'] + [''] * 5))
+
+    def test_the_xwds_say_what_the_readme_says(self):
+        def parts(name):
+            # width, height, bits a pixel, bytes a line and colours, the
+            # name, and the bytes of the pixels
+            data = read(os.path.join(FOLDER, name))
+            fields = struct.unpack('>25I', data[:100])
+            self.assertEqual(fields[1], 7, name)
+            colours = fields[19]
+            return (fields[4], fields[5], fields[11], fields[12], colours, data[100:fields[0]],
+                    data[fields[0] + 12 * colours:])
+        # whole ones, a size of which is over 16 bits
+        self.assertEqual(parts('65537-rows.xwd'), (8, 65537, 1, 1, 0, b'cut\0', bytes(65537)))
+        self.assertEqual(parts('65537-wide.xwd'), (65537, 1, 1, 8193, 0, b'cut\0', bytes(8193)))
+        width, height, bits, line, colours, name, pixels = parts('lines-of-2-gigabytes.xwd')
+        self.assertEqual((line * height, pixels), (2 ** 32, b''))
+        self.assertGreater(width, 0)
+        width, height, bits, line, colours, name, pixels = parts('short-line.xwd')
+        self.assertEqual((width, height, bits, line, len(pixels)), (4, 1, 8, 2, 2))
+        width, height, bits, line, colours, name, pixels = parts('24-bits-a-pixel.xwd')
+        self.assertEqual((width, height, bits, line, len(pixels)), (4, 1, 24, 12, 12))
+        width, height, bits, line, colours, name, pixels = parts('pixels-past-its-colours.xwd')
+        self.assertEqual((bits, colours, list(pixels)), (8, 1, [0, 1, 100, 255]))
+        self.assertEqual(parts('name-with-no-end.xwd')[5], b'Terminal')
+        self.assertEqual(parts('no-rows.xwd')[:2] + parts('no-rows.xwd')[6:], (5, 0, b''))
+
     def test_the_pgm_and_ppms_say_what_the_readme_says(self):
         def parts(name):
             # the header (its kind, width, height and highest value) and
@@ -158,7 +232,7 @@ class DamagedImages(unittest.TestCase):
             readme = f.read()
         with open(TESTS) as f:
             tests = f.read()
-        read_by_tests = set(re.findall(r'_Outcome\("([^"]+)"\)', tests))
+        read_by_tests = set(re.findall(r'_(?:Outcome|WithNoPixels)\("([^"]+)"', tests))
         for name in self.names:
             self.assertIn('`%s`' % name, readme, name)
             self.assertIn(name, read_by_tests, name)

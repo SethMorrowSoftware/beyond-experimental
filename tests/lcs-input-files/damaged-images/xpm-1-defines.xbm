@@ -1,0 +1,7 @@
+#define cut_width 8
+#define cut_height 1
+#define cut_format 1
+#define cut_ncolors 2
+#define cut_chars_per_pixel 1
+static unsigned char cut_bits[] = {
+   0x55};

@@ -1758,7 +1758,10 @@ void MCImage::finishediting()
 
 	t_success = t_rep->LockBitmap(0, 1.0, t_bitmap);
 	if (t_success)
-		t_success = setbitmap(t_bitmap, 1.0);
+		// OXT-Beyond: a picture that a PNG or JPEG cannot hold (wider than
+		//   they may be, or with no pixels) was left as it was here, and the
+		//   image was saved without it.
+		t_success = setbitmap(t_bitmap, 1.0) || setrlebitmap(t_bitmap);
 	t_rep->UnlockBitmap(0, t_bitmap);
 
 	/* UNCHECKED */ MCAssert(t_success);
@@ -1986,6 +1989,22 @@ bool MCImage::ensurecompressed()
 
 	if (t_success)
 		t_success = setcompressedbitmap(t_compressed);
+	else
+		// A picture that a PNG or JPEG cannot hold (wider than they may be, or
+		// with no pixels): without its data, the stack it is on could not be
+		// saved.
+		t_success = setrlebitmap(t_bitmap);
+
+	MCImageFreeCompressedBitmap(t_compressed);
+
+	return t_success;
+}
+
+bool MCImage::setrlebitmap(MCImageBitmap *p_bitmap)
+{
+	MCImageCompressedBitmap *t_compressed = nil;
+	bool t_success = MCImageCompressRLE(p_bitmap, t_compressed) &&
+		setcompressedbitmap(t_compressed);
 
 	MCImageFreeCompressedBitmap(t_compressed);
 

@@ -28,7 +28,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- of the engine's own, is opened as a script opens one (its messages
 -- locked: none of its scripts runs), then read in the same way, with its
 -- own and its first cards' custom properties. KIND "image": PATH is put
--- into an image, and its size, pixels and mask are read. What it does is
+-- into an image, and its size, pixels, text and mask are read. What it does is
 -- written to stdout; an error is one more line (a damaged file may be
 -- refused). Only a crash or a hang is a finding, so it ends with quit 0
 -- either way.
@@ -118,6 +118,8 @@ private function _Picture pPath
    put "size" && the width of image "Picture" & comma & the height of image "Picture" & return after tOut
    get the imageData of image "Picture"
    put "pixels" && the number of bytes of it & return after tOut
+   get the text of image "Picture"
+   put "text" && the number of bytes of it & return after tOut
    get the maskData of image "Picture"
    return tOut & "read"
 end _Picture

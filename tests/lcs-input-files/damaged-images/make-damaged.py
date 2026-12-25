@@ -2,11 +2,12 @@
 """Write the damaged pictures that tests/lcs/core/graphics/damaged-images.livecodescript
 imports (README.md says what each did to the engine before it was fixed).
 
-Most are pictures cut short, as a download that stopped or a copy that ran
-out of room leaves them; one is whole but very wide. The short JPEGs and
-the GIFs come from the pictures in the folder above; the long JPEG, the
-BMPs, the XBM, the XPM, the PGM and the PPMs are written here. Run it
-with Pillow installed (for the long JPEG only):
+Many are pictures cut short, as a download that stopped or a copy that ran
+out of room leaves them; others have a header that does not fit their
+pixels, and a few are whole but very wide or very tall. The short JPEGs
+and the GIFs come from the pictures in the folder above; the long JPEG,
+the BMPs, the XBMs, the XPMs, the XWDs, the PGM and the PPMs are written
+here. Run it with Pillow installed (for the long JPEG only):
 
     python3 tests/lcs-input-files/damaged-images/make-damaged.py [folder]
 
@@ -62,6 +63,37 @@ def bmp(width, height, colours, rows, colour_count=None, bits=8, rle=None):
     info = struct.pack('<IiiHHIIiiII', 40, width, height, 1, bits, 0 if rle is None else 1, len(pixels),
                        2835, 2835, len(colours) if colour_count is None else colour_count, 0)
     return header + info + table + pixels
+
+
+def deep_bmp(width, height, bits, pixels, masks=()):
+    """A BMP of more than 8 bits a pixel, which has no colour table. pixels
+    is what follows the header, whatever the header says of it. With masks
+    (the bits of red, green and blue), its compression is bit fields."""
+    fields = b''.join(struct.pack('<I', mask) for mask in masks)
+    offset = 14 + 40 + len(fields)
+    header = struct.pack('<2sIHHI', b'BM', offset + len(pixels), 0, 0, offset)
+    info = struct.pack('<IiiHHIIiiII', 40, width, height, 1, bits, 3 if masks else 0, len(pixels), 2835, 2835, 0, 0)
+    return header + info + fields + pixels
+
+
+def xpm(values, *lines):
+    """An XPM whose values line says values, and then has lines."""
+    quoted = ',\n'.join('"%s"' % line for line in (values,) + lines)
+    return ('/* XPM */\nstatic char *cut[] = {\n%s};\n' % quoted).encode('ascii')
+
+
+def xwd(width, height, bits, line, pixels, colours=(), name=b'cut\0'):
+    """An XWD (what the X tool xwd writes of a window) of bits a pixel, whose
+    header says that a line takes line bytes. pixels is what follows the
+    colours, whatever the header says of it. Pixels of one bit are a plane
+    of bits (XYPixmap, 1), and the others whole pixels (ZPixmap, 2)."""
+    masks = (0xFF0000, 0xFF00, 0xFF) if bits > 8 else (0, 0, 0)
+    header = struct.pack('>25I', 100 + len(name), 7, 1 if bits == 1 else 2, bits, width, height, 0, 1, 32, 1, 32,
+                         bits, line, 4 if bits > 8 else 3, *masks, 8, 256, len(colours), width & 0xFFFF,
+                         height & 0xFFFF, 0, 0, 0)
+    table = b''.join(struct.pack('>IHHHBB', index, red * 257, green * 257, blue * 257, 7, 0)
+                     for index, (red, green, blue) in enumerate(colours))
+    return header + name + table + pixels
 
 
 # Eight colours, told apart
@@ -120,6 +152,56 @@ def files():
         # bits a row, 32 more than 32 bits can count: the first 8 bytes of
         # its only row
         'very-wide.ppm': b'P6\n89478486 1\n65535\n' + bytes(8),
+        # 134,217,729 pixels wide, each of 32 bits, so 4,294,967,328 bits a
+        # row, 32 more than 32 bits can count: the first 16 bytes of its only
+        # row, with and without bit fields (which have a reader of their own)
+        'row-too-long.bmp': deep_bmp(134217729, 1, 32, bytes(16)),
+        'bit-field-row-too-long.bmp': deep_bmp(134217729, 1, 32, bytes(16), masks=(0xFF0000, 0xFF00, 0xFF)),
+        # 12 bits a pixel, which no BMP has: a row of 4 pixels is 8 bytes,
+        # and they are read as 32 bits each, so the file holds two of them
+        '12-bits-a-pixel.bmp': deep_bmp(4, 1, 12, bytes((20, 10, 200, 0, 40, 180, 30, 0))),
+        # bit fields of 15 bits a pixel, which is no whole number of bytes
+        '15-bit-fields.bmp': deep_bmp(4, 1, 15, bytes(8), masks=(0x7C00, 0x3E0, 0x1F)),
+        # no pixels at all: no width but 2,147,483,647 rows, and 5 wide with
+        # no rows
+        'no-width.bmp': deep_bmp(0, 2147483647, 24, b''),
+        'no-rows.bmp': deep_bmp(5, 0, 24, b''),
+        # a whole XBM, 168 wide and 2 high: its first line of pixels is 128
+        # characters, the last one a comma, so the 127 of it that the reader
+        # takes at once end in a number
+        'line-of-128.xbm': (b'#define cut_width 168\n#define cut_height 2\nstatic unsigned char cut_bits[] = {\n'
+                            + b'0x12, ' * 20 + b'   0x34,\n' + b'0x12, ' * 20 + b'0x56};\n'),
+        # a whole XBM, with the three defines that only the first XPM format
+        # has besides
+        'xpm-1-defines.xbm': (b'#define cut_width 8\n#define cut_height 1\n#define cut_format 1\n'
+                              b'#define cut_ncolors 2\n#define cut_chars_per_pixel 1\n'
+                              b'static unsigned char cut_bits[] = {\n   0x55};\n'),
+        # 65,536 pixels wide, each of 65,536 characters: a row of 4,294,967,296
+        # of them, which 32 bits count as none. It has no colours (a colour's
+        # line would start with as many characters), and two in its row
+        '65536-characters-a-pixel.xpm': xpm('65536 1 0 65536', '..'),
+        # 2,000,000,000 colours, of which the file has one
+        '2000000000-colours.xpm': xpm('4 1 2000000000 1', '. c #FF0000', '....'),
+        # no width, and 5 rows of it
+        'no-width.xpm': xpm('0 5 1 1', '. c #FF0000', '', '', '', '', ''),
+        # two whole XWDs of one bit a pixel: 65,537 rows of a byte, and one
+        # row of 65,537 pixels
+        '65537-rows.xwd': xwd(8, 65537, 1, 1, bytes(65537)),
+        '65537-wide.xwd': xwd(65537, 1, 1, 8193, bytes(8193)),
+        # two lines of 2,147,483,648 bytes: 4 GB between them, which 32 bits
+        # count as none, and the file has none
+        'lines-of-2-gigabytes.xwd': xwd(3, 2, 8, 0x80000000, b'', colours=EIGHT),
+        # 4 pixels of a byte in a line of 2 bytes
+        'short-line.xwd': xwd(4, 1, 8, 2, bytes((0, 1)), colours=EIGHT),
+        # a whole XWD of 24 bits a pixel, 4 wide: 12 bytes, which are read as
+        # pixels of 32 bits, so they are 3 of them
+        '24-bits-a-pixel.xwd': xwd(4, 1, 24, 12, bytes(range(1, 13))),
+        # one colour, and pixels of 0, 1, 100 and 255
+        'pixels-past-its-colours.xwd': xwd(4, 1, 8, 4, bytes((0, 1, 100, 255)), colours=EIGHT[:1]),
+        # a name with no zero after it
+        'name-with-no-end.xwd': xwd(4, 1, 8, 4, bytes((0, 1, 2, 3)), colours=EIGHT, name=b'Terminal'),
+        # 5 wide, with no rows
+        'no-rows.xwd': xwd(5, 0, 8, 8, b'', colours=EIGHT),
     }
 
 

@@ -19,20 +19,43 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- Damaged pictures (lcs-input-files/damaged-images, made by
 -- make-damaged.py there, whose README says what each did before): the
 -- damage the file import fuzzer found (tools/ci/fuzz_import.py), mostly
--- pictures cut short. Most of them crashed or hung OXT-Beyond 0.2.8-dp.4,
--- so such a test failed by the engine ending or by the test runner's time
--- limit, before any assertion. The assertions hold what the engine gives
--- now, which for every file that did not crash is what it gave before. In
--- the Linux build, valgrind's memcheck runs some again
--- (tools/ci/memcheck_tests.py), where a read or write past a reader's
--- buffer fails the test even when nothing crashes.
+-- pictures cut short, and what the readers of the same formats were then
+-- found to do with headers that do not fit their pixels. Most of them
+-- crashed or hung OXT-Beyond 0.2.8-dp.4 (the later ones 0.2.9), so such a
+-- test failed by the engine ending or by the test runner's time limit,
+-- before any assertion. The assertions hold what the engine gives now,
+-- which for every file that did not crash is what it gave before, bar
+-- pixels that were read from outside the file (black now). In the Linux
+-- build, valgrind's memcheck runs some again (tools/ci/memcheck_tests.py),
+-- where a read or write past a reader's buffer fails the test even when
+-- nothing crashes.
+
+local sFiles, sCompression
+
+on TestSetup
+   put the paintCompression into sCompression
+end TestSetup
+
+on TestTearDown
+   local tFile
+   set the paintCompression to sCompression
+   if there is a stack "DamagedImages" then
+      delete stack "DamagedImages"
+   end if
+   repeat for each line tFile in sFiles
+      if there is a file tFile then
+         delete file tFile
+      end if
+   end repeat
+   put empty into sFiles
+end TestTearDown
 
 -- What an image makes of one of the files: "not taken" when the image keeps
 -- no data (as for any data the engine cannot read); "refused" and the size
 -- when it keeps the data but its pixels cannot be had (as for any JPEG the
 -- engine cannot decode: the imageData throws); else the size and the
--- colours of the first four pixels
-private function _Outcome pFile
+-- colours of the pixels numbered in pPixels, or of the first four
+private function _Outcome pFile, pPixels
    local tName, tData, tOut, tPixel
    put "damaged-" & pFile into tName
    create image tName
@@ -49,12 +72,30 @@ private function _Outcome pFile
       return "refused" && tOut
    end try
    delete image tName
-   repeat with tPixel = 0 to min(3, (the number of bytes of tData div 4) - 1)
-      put space & byteToNum(byte (tPixel * 4 + 2) of tData) & "," & byteToNum(byte (tPixel * 4 + 3) of tData) \
-            & "," & byteToNum(byte (tPixel * 4 + 4) of tData) after tOut
+   if pPixels is empty then
+      repeat with tPixel = 1 to min(4, the number of bytes of tData div 4)
+         put tPixel & comma after pPixels
+      end repeat
+   end if
+   repeat for each item tPixel in pPixels
+      put space & byteToNum(byte (tPixel * 4 - 2) of tData) & "," & byteToNum(byte (tPixel * 4 - 1) of tData) \
+            & "," & byteToNum(byte (tPixel * 4) of tData) after tOut
    end repeat
    return tOut
 end _Outcome
+
+-- What an image makes of a picture that has no pixels: its size, then how
+-- many bytes there are of its data and of its pixels
+private function _WithNoPixels pFile
+   local tOut
+   create image "empty"
+   set the text of image "empty" to url ("binfile:" & TestGetInputFile("damaged-images/" & pFile))
+   put the width of image "empty" & "x" & the height of image "empty" into tOut
+   put space & the number of bytes of the text of image "empty" after tOut
+   put space & the number of bytes of the imageData of image "empty" after tOut
+   delete image "empty"
+   return tOut
+end _WithNoPixels
 
 on TestJPEGEndingInATableIsRefused
    -- it crashed: the reader read on past the end of its buffer
@@ -230,3 +271,275 @@ on TestGIFEndingAfterItsPixelsIsRefusedAsBefore
    TestDiagnostic tOutcome
    TestAssert "a GIF cut after its pixels is refused, as before", word 1 of tOutcome is "refused"
 end TestGIFEndingAfterItsPixelsIsRefusedAsBefore
+
+on TestBMPWithAVeryLongRowIsNotTaken
+   -- it crashed, as the PPM above did: the size of its row of 4,294,967,328
+   -- bits wrapped round to 4 bytes, and the row's pixels were read from past
+   -- the end of a buffer of that size
+   local tOutcome
+   put _Outcome("row-too-long.bmp") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "a BMP 134 million pixels wide, of 32 bits each, is not taken", tOutcome is "not taken"
+end TestBMPWithAVeryLongRowIsNotTaken
+
+on TestBitFieldBMPWithAVeryLongRowIsNotTaken
+   -- the same, in the reader of BMPs whose header says which bits are which
+   -- colour's
+   local tOutcome
+   put _Outcome("bit-field-row-too-long.bmp") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "a BMP of bit fields that is as wide is not taken", tOutcome is "not taken"
+end TestBitFieldBMPWithAVeryLongRowIsNotTaken
+
+on TestBMPOf12BitsAPixelIsBlackPastItsRow
+   -- a pixel of any depth but 8 bits or fewer, 16 or 24 is read as 32 bits, so
+   -- the 8 bytes of this row are two pixels. The other two were read from
+   -- past the end of its buffer, and a wider picture crashed
+   local tOutcome
+   put _Outcome("12-bits-a-pixel.bmp") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "the pixels of a BMP that its rows do not hold are black", \
+         tOutcome is "4x1 200,10,20 30,180,40 0,0,0 0,0,0"
+end TestBMPOf12BitsAPixelIsBlackPastItsRow
+
+on TestBMPOf15BitFieldsIsNotTaken
+   -- it crashed: a pixel was read a byte at a time until exactly 15 bits of
+   -- it were read, which never came
+   local tOutcome
+   put _Outcome("15-bit-fields.bmp") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "a BMP of bit fields of 15 bits a pixel is not taken", tOutcome is "not taken"
+end TestBMPOf15BitFieldsIsNotTaken
+
+on TestBMPWithNoWidthIsAnImageWithNoWidth
+   -- it hung, for minutes: 2,147,483,647 rows were read, of no pixels each.
+   -- (The image's height is the remainder of that over 65,536, as a width
+   -- over 65,535 is above)
+   local tOutcome
+   put _WithNoPixels("no-width.bmp") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "a BMP with no width and 2 thousand million rows ends at once", tOutcome is "0x65535 0 0"
+end TestBMPWithNoWidthIsAnImageWithNoWidth
+
+-- An image takes a BMP, an XPM or an XWD with no width or no height, and has
+-- its size, as it always did. Asked for its data, the engine crashed, or
+-- gave what lay in memory: the image had no colours, which is how a picture
+-- with a colour for each pixel is kept, and those were not there
+
+on TestBMPWithNoRowsHasNoData
+   local tOutcome
+   put _WithNoPixels("no-rows.bmp") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "a BMP with no rows: its size as before, and no data", tOutcome is "5x0 0 0"
+end TestBMPWithNoRowsHasNoData
+
+on TestXPMWithNoWidthHasNoData
+   local tOutcome
+   put _WithNoPixels("no-width.xpm") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "an XPM with no width: its size as before, and no data", tOutcome is "0x5 0 0"
+end TestXPMWithNoWidthHasNoData
+
+on TestXWDWithNoRowsHasNoData
+   local tOutcome
+   put _WithNoPixels("no-rows.xwd") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "an XWD with no rows: its size as before, and no data", tOutcome is "5x0 0 0"
+end TestXWDWithNoRowsHasNoData
+
+-- A stack with a button and an image, which has pFile's picture, or a red
+-- pixel's when it does not take that one, saved with the paintCompression
+-- pCompression and opened from its file again: the images and buttons it
+-- has, and the size of the image's picture
+private function _Reopened pFile, pCompression
+   local tPath, tOut
+   put the tempName into tPath
+   put tPath & return after sFiles
+   lock messages
+   create invisible stack "DamagedImages"
+   create button "beside" in card 1 of stack "DamagedImages"
+   create image "picture" in card 1 of stack "DamagedImages"
+   set the paintCompression to pCompression
+   set the text of image "picture" of card 1 of stack "DamagedImages" to \
+         "P3" & lf & "1 1" & lf & "255" & lf & "255 0 0" & lf
+   set the text of image "picture" of card 1 of stack "DamagedImages" to \
+         url ("binfile:" & TestGetInputFile("damaged-images/" & pFile))
+   save stack "DamagedImages" as tPath
+   if the result is not empty then
+      return "not saved:" && the result
+   end if
+   delete stack "DamagedImages"
+   try
+      put the number of images of card 1 of stack tPath && the number of buttons of card 1 of stack tPath into tOut
+      put space & the formattedWidth of image 1 of card 1 of stack tPath & "x" & \
+            the formattedHeight of image 1 of card 1 of stack tPath after tOut
+      delete stack "DamagedImages"
+   catch tError
+      return "not opened:" && line 1 of tError
+   end try
+   return tOut
+end _Reopened
+
+on TestStackWithAPictureWithNoPixelsOpensAgain
+   -- a stack saved with such an image could not be opened again: its file
+   -- said that data followed, and none did
+   TestSkipIfNot "write"
+   local tFile, tOutcome
+   repeat for each item tFile in "no-rows.bmp 5x0,no-width.xpm 0x5,no-rows.xwd 5x0"
+      put _Reopened(word 1 of tFile, "rle") into tOutcome
+      TestDiagnostic word 1 of tFile & ":" && tOutcome
+      TestAssert "a stack with" && word 1 of tFile && "opens again, with all it had", \
+            tOutcome is "1 1" && word 2 of tFile
+   end repeat
+end TestStackWithAPictureWithNoPixelsOpensAgain
+
+on TestPictureThatPNGOrJPEGCannotHoldIsNotTaken
+   -- with the paintCompression "png" or "jpeg", the engine keeps a picture as
+   -- one. A PNG cannot have no rows, nor a JPEG be over 65,500 pixels wide;
+   -- the encoder's refusal was taken for a picture with no data, which
+   -- blanked the image, and spoiled the stack it was saved in, as above. The
+   -- image keeps the picture it had now, as with any data it cannot take
+   TestSkipIfNot "write"
+   local tOutcome
+   put _Reopened("no-rows.bmp", "png") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "a picture with no rows is not taken as a PNG", tOutcome is "1 1 1x1"
+   put _Reopened("very-wide.bmp", "jpeg") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "a picture 524,292 pixels wide is not taken as a JPEG", tOutcome is "1 1 1x1"
+end TestPictureThatPNGOrJPEGCannotHoldIsNotTaken
+
+on TestFlippedPictureThatJPEGCannotHoldIsSaved
+   -- the same happened to a picture that the image had already, when a
+   -- script flipped or rotated it, or a person painted on it, while the
+   -- paintCompression was one that has no room for it: the stack it was then
+   -- saved in could not be opened again. It is kept as "rle" keeps it now
+   TestSkipIfNot "write"
+   local tPath, tPixels, tPicture, tOutcome, i
+   put "P5" & lf & "65520 1" & lf & "255" & lf into tPicture
+   repeat with i = 1 to 65520
+      put numToByte(i mod 256) after tPicture
+   end repeat
+   put the tempName into tPath
+   put tPath & return after sFiles
+   lock messages
+   create invisible stack "DamagedImages"
+   create image "picture" in card 1 of stack "DamagedImages"
+   set the paintCompression to "rle"
+   set the text of image "picture" of card 1 of stack "DamagedImages" to tPicture
+   set the paintCompression to "jpeg"
+   flip image "picture" of card 1 of stack "DamagedImages" horizontal
+   put the imageData of image "picture" of card 1 of stack "DamagedImages" into tPixels
+   -- the last two pixels are grey 239 and 240
+   TestAssert "a picture 65,520 pixels wide is flipped", \
+         byteToNum(byte 2 of tPixels) is 240 and byteToNum(byte 6 of tPixels) is 239
+   save stack "DamagedImages" as tPath
+   TestAssert "and the stack is saved", the result is empty
+   delete stack "DamagedImages"
+   try
+      put the imageData of image 1 of card 1 of stack tPath into tOutcome
+      delete stack "DamagedImages"
+   catch tOutcome
+      put "not opened:" && line 1 of tOutcome into tOutcome
+      TestDiagnostic tOutcome
+   end try
+   TestAssert "with the picture as it was", tOutcome is tPixels
+end TestFlippedPictureThatJPEGCannotHoldIsSaved
+
+on TestXBMWithALineOf128CharactersLoads
+   -- a whole picture, which loaded and still does. The reader takes 127
+   -- characters of a line at a time, and after a number at their end (this
+   -- line's last, 0x34) it went on to read past the end of its buffer
+   local tOutcome
+   put _Outcome("line-of-128.xbm", "1,2,161,162,163,164,165,166,167,168") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "an XBM with a line of 128 characters loads as before", tOutcome is \
+         "168x2 0,0,0 255,255,255 0,0,0 0,0,0 255,255,255 0,0,0 255,255,255 255,255,255 0,0,0 0,0,0"
+end TestXBMWithALineOf128CharactersLoads
+
+on TestXBMWithXPMDefinesLoads
+   -- the first XPM format starts as an XBM does, and has three defines of its
+   -- own, which mean nothing in an XBM. The reader told the compiler that
+   -- they cannot be there, so what it did then was up to the compiler
+   local tOutcome
+   put _Outcome("xpm-1-defines.xbm") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "an XBM with an XPM's defines loads as before", \
+         tOutcome is "8x1 255,255,255 0,0,0 255,255,255 0,0,0"
+end TestXBMWithXPMDefinesLoads
+
+on TestXPMWith65536CharactersAPixelIsNotTaken
+   -- it crashed: a row of 65,536 such pixels is 4,294,967,296 characters,
+   -- which wrapped round to none, so a line of two was enough for it, and
+   -- the pixels were read from far past its end
+   local tOutcome
+   put _Outcome("65536-characters-a-pixel.xpm") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "an XPM whose line is shorter than its row is not taken", tOutcome is "not taken"
+end TestXPMWith65536CharactersAPixelIsNotTaken
+
+on TestXPMWith2000000000ColoursIsNotTaken
+   -- the system ended the engine: it set 16 GB aside for the colours, and
+   -- cleared them, before it read the first
+   local tOutcome
+   put _Outcome("2000000000-colours.xpm") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "an XPM without the colours that its header says is not taken", tOutcome is "not taken"
+end TestXPMWith2000000000ColoursIsNotTaken
+
+on TestXWDWith65537RowsLoads
+   -- it hung: the rows were counted in 16 bits, which never come to 65,537.
+   -- (The image's height is the remainder of that over 65,536)
+   local tOutcome
+   put _Outcome("65537-rows.xwd") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "an XWD with 65,537 rows loads", word 1 of tOutcome is "8x1"
+end TestXWDWith65537RowsLoads
+
+on TestXWD65537WideLoads
+   -- it crashed: so were the pixels of a row, which were written without end
+   local tOutcome
+   put _Outcome("65537-wide.xwd") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "an XWD 65,537 pixels wide loads", word 1 of tOutcome is "1x1"
+end TestXWD65537WideLoads
+
+on TestXWDWithLinesOf2GBIsNotTaken
+   -- it crashed: the size of its two lines wrapped round to nothing, and
+   -- they were read from past the end of a buffer of that size
+   local tOutcome
+   put _Outcome("lines-of-2-gigabytes.xwd") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "an XWD of more than 4 GB is not taken", tOutcome is "not taken"
+end TestXWDWithLinesOf2GBIsNotTaken
+
+on TestXWDPixelsThatItDoesNotHoldAreBlack
+   -- each was read from past the end of what the file gives: the pixels of a
+   -- line longer than its header says, the last ones of 24 bits (which the
+   -- reader takes for 32, so their colours are not the picture's), and the
+   -- colours of pixels that name none
+   local tOutcome
+   put _Outcome("short-line.xwd") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "the pixels past an XWD's data are black", tOutcome is "4x1 255,0,0 0,255,0 0,0,0 0,0,0"
+   put _Outcome("24-bits-a-pixel.xwd", "4") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "so are those of 24 bits", tOutcome is "4x1 0,0,0"
+   put _Outcome("pixels-past-its-colours.xwd") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "pixels that name no colour of an XWD are black", tOutcome is "4x1 255,0,0 0,0,0 0,0,0 0,0,0"
+end TestXWDPixelsThatItDoesNotHoldAreBlack
+
+on TestXWDNameWithNoEndIsThatName
+   -- an image that a script imports has the name that the XWD gives. This
+   -- one has no zero after it, and what lay past it in memory was read too
+   local tOutcome
+   put _Outcome("name-with-no-end.xwd") into tOutcome
+   TestDiagnostic tOutcome
+   TestAssert "an XWD whose name has no end loads", tOutcome is "4x1 255,0,0 0,255,0 0,0,255 255,255,0"
+   import paint from file TestGetInputFile("damaged-images/name-with-no-end.xwd")
+   put the short name of the last image into tOutcome
+   delete the last image
+   TestDiagnostic tOutcome
+   TestAssert "and its image has that name", tOutcome is "Terminal"
+end TestXWDNameWithNoEndIsThatName

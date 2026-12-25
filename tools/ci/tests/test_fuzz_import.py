@@ -127,7 +127,26 @@ class Seeds(unittest.TestCase):
             self.assertEqual(offset + image_size, len(data), name)
             self.assertEqual((header, planes), (40, 1), name)
             colours = struct.unpack('<I', data[46:50])[0]
-            self.assertEqual(offset, 54 + 4 * colours, name)
+            # (compression 3 has the bits of red, of green and of blue after
+            # the header)
+            self.assertEqual(offset, 54 + 4 * colours + (12 if compression == 3 else 0), name)
+            if compression in (0, 3):
+                self.assertEqual(image_size, (width * bits + 31) // 32 * 4 * height, name)
+
+    def test_the_made_xwds_say_their_own_sizes(self):
+        made = [(name, data) for name, data in fuzz_import.made_images() if name.endswith('.xwd')]
+        self.assertTrue(made)
+        for name, data in made:
+            fields = struct.unpack('>25I', data[:100])
+            header, version, width, height, bits, line, colours = (fields[i] for i in (0, 1, 4, 5, 11, 12, 19))
+            self.assertEqual(version, 7, name)
+            self.assertEqual(data[header - 1:header], b'\0', name)
+            self.assertEqual(header + 12 * colours + line * height, len(data), name)
+            self.assertGreaterEqual(line * 8, width * bits, name)
+
+    def test_each_format_with_a_reader_of_the_engines_own_has_a_picture(self):
+        endings = {os.path.splitext(name)[1] for name, _ in fuzz_import.made_images()}
+        self.assertEqual(endings, {'.bmp', '.xbm', '.xpm', '.xwd', '.pbm', '.pgm', '.ppm'})
 
 
 class Mutate(unittest.TestCase):

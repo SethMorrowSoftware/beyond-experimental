@@ -206,6 +206,47 @@ on TestNoneImagesAreSavedCompressed
    delete file tPath
 end TestNoneImagesAreSavedCompressed
 
+on TestNoneImageThatItsPaintCompressionCannotHoldIsSaved
+   -- A JPEG cannot be over 65,500 pixels wide, and a PNG cannot have no
+   -- rows. Held pixels that the paintCompression in force has no room for
+   -- are kept as "rle" keeps them: they had no data then, and the stack
+   -- they were on could not be opened again.
+   TestSkipIfNot "write"
+   local tPath, tStack, tWide, tPixels
+   useNewStack
+   put the tempName into tPath
+   set the filename of stack "PaintCompressionNone" to tPath
+   set the paintCompression to "none"
+   -- a PGM 65,520 pixels wide and 1 high, of greys from 0 to 255
+   repeat with tWide = 1 to 65520
+      put numToByte(tWide mod 256) after tPixels
+   end repeat
+   create image "wide"
+   set the text of image "wide" to "P5" & lf & "65520 1" & lf & "255" & lf & tPixels
+   set the paintCompression to "jpeg"
+   save stack "PaintCompressionNone"
+   TestAssert "a stack with a held picture too wide for a JPEG saves", the result is empty
+   set the paintCompression to "none"
+   create image "no rows"
+   set the text of image "no rows" to \
+         url ("binfile:" & TestGetInputFile("damaged-images/no-rows.bmp"))
+   set the paintCompression to "png"
+   save stack "PaintCompressionNone"
+   TestAssert "and one with a held picture that has no rows", the result is empty
+   delete stack "PaintCompressionNone"
+   put the short name of stack tPath into tStack
+   TestAssert "the stack opens again, with both", the number of images of stack tStack is 2
+   TestAssert "the wide one saved as rle", \
+         the paintCompression of image "wide" of stack tStack is "rle"
+   TestAssert "at its size", the formattedWidth of image "wide" of stack tStack is 65520 \
+         and the formattedHeight of image "wide" of stack tStack is 1
+   TestAssert "the other as wide as it was, with no rows", \
+         the formattedWidth of image "no rows" of stack tStack is 5 \
+         and the formattedHeight of image "no rows" of stack tStack is 0
+   delete stack tStack
+   delete file tPath
+end TestNoneImageThatItsPaintCompressionCannotHoldIsSaved
+
 on TestNoneImageClonesAndCrops
    local tImage, tClone, tRle
    useNewStack

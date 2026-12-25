@@ -57,7 +57,9 @@ Use the <paintCompression> <property> to obtain the <format> of
 
 When an image is changed with a paint tool, it is recompressed the next
 time you leave the card it's on. The format in which it is compressed is
-set by the global <paintCompression> <property>.
+set by the global <paintCompression> <property>. An <image> that is too
+large for that format (a JPEG can be 65,500 pixels wide or high at most)
+is compressed as rle instead.
 
 To change an image's compression format, first set the
 <paintCompression> to the desired value, then paint in the
@@ -76,15 +78,16 @@ that sets the <imageData> of an <image> many times a second then spends
 almost no time on each: for a 640 x 480 <image> with transparency, each
 took about 34 milliseconds with rle (which keeps such an image as PNG) and
 about 1 with none. The pixels are compressed, in the global
-<paintCompression> in force then (as rle does, if that is still none),
-when their data is needed: when the <stack> is saved, when the <image>
-closes (as its <card> closes), when it is copied to the clipboard, and
-when its <text>, <size> or <paintCompression> is read. So the
-<paintCompression> of an <image> is never none, and its <text> is the
-data rle would have given it. Until then, a pixel that the <maskData>
-hides keeps the color it was set to, which rle does not keep under its
-mask (once compressed, such a pixel's <imageData> is four zeroes). An
-<image> holding its pixels uncompressed takes 4 bytes of memory a pixel.
+<paintCompression> in force then (as rle does, if that is still none or
+cannot hold them), when their data is needed: when the <stack> is saved,
+when the <image> closes (as its <card> closes), when it is copied to the
+clipboard, and when its <text>, <size> or <paintCompression> is read. So
+the <paintCompression> of an <image> is never none, and its <text> is
+the data rle would have given it. Until then, a pixel that the
+<maskData> hides keeps the color it was set to, which rle does not keep
+under its mask (once compressed, such a pixel's <imageData> is four
+zeroes). An <image> holding its pixels uncompressed takes 4 bytes of
+memory a pixel.
 
 By <default>, the <global> <paintCompression> <property> is set to "rle"
 in standalones and "png" in the development environment.The

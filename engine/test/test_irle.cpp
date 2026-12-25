@@ -117,6 +117,51 @@ TEST_F(irle, a_picture_with_a_transparent_colour_comes_back_the_same)
 	MCImageFreeCompressedBitmap(t_compressed);
 }
 
+// A picture of p_width by p_height, of which one is 0, compressed and
+// uncompressed again. It has no pixels, and so no colours. A colour count of
+// 0 says that the picture is kept with a colour for each pixel, as data that
+// was not there: the text of such an image crashed the engine, and a stack
+// saved with one could not be opened again. It has a colour now, whose
+// plane is empty.
+static void check_picture_with_no_pixels(uint32_t p_width, uint32_t p_height)
+{
+	SCOPED_TRACE(::testing::Message() << p_width << "x" << p_height);
+
+	MCImageBitmap *t_picture = nil;
+	ASSERT_TRUE(MCImageBitmapCreate(p_width, p_height, t_picture));
+
+	MCImageCompressedBitmap *t_compressed = nil;
+	ASSERT_TRUE(MCImageCompressRLE(t_picture, t_compressed));
+	EXPECT_EQ(t_compressed->compression, uint32_t(F_RLE));
+	EXPECT_EQ(t_compressed->width, p_width);
+	EXPECT_EQ(t_compressed->height, p_height);
+	EXPECT_EQ(t_compressed->color_count, 1U);
+	EXPECT_NE(t_compressed->colors, nullptr);
+	EXPECT_NE(t_compressed->planes, nullptr);
+	ASSERT_NE(t_compressed->plane_sizes, nullptr);
+	EXPECT_EQ(t_compressed->plane_sizes[0], 0U);
+	EXPECT_EQ(t_compressed->mask, nullptr);
+
+	MCImageBitmap *t_bitmap = nil;
+	EXPECT_TRUE(MCImageDecompressRLE(t_compressed, t_bitmap));
+	if (t_bitmap != nil)
+	{
+		EXPECT_EQ(t_bitmap->width, p_width);
+		EXPECT_EQ(t_bitmap->height, p_height);
+	}
+
+	MCImageFreeBitmap(t_bitmap);
+	MCImageFreeCompressedBitmap(t_compressed);
+	MCImageFreeBitmap(t_picture);
+}
+
+TEST_F(irle, a_picture_with_no_pixels_has_a_colour_and_no_data)
+{
+	check_picture_with_no_pixels(0, 5);
+	check_picture_with_no_pixels(5, 0);
+	check_picture_with_no_pixels(0, 0);
+}
+
 TEST_F(irle, planes_of_more_than_4_gb_are_refused)
 {
 	uint8_t *t_planes = nil;
