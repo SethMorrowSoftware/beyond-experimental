@@ -335,6 +335,22 @@ TEST_F(socket_io, reads_while_a_write_waits)
 	EXPECT_EQ(Messages(), Log({"third a [three\n]"}));
 }
 
+// A write is over when all of it was written. That the other end has answered by
+// then, and closed the connection, comes after it.
+TEST_F(socket_io, all_is_written_before_the_end)
+{
+	Read("\n", MCNAME("answered"));
+	m_screen->during = [&] {
+		OtherEndReads(kMuch);
+		OtherEndWrites("answer\n");
+		OtherEndCloses();
+		HandleAll();
+	};
+	EXPECT_EQ(Write(kMuch), "");
+	HandleAll();
+	EXPECT_EQ(Messages(), Log({"answered a [answer\n]", "socketClosed a"}));
+}
+
 // (The other end takes no more, but it could still read)
 TEST_F(socket_io, the_end_while_a_write_waits)
 {

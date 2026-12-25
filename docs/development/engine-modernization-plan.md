@@ -251,8 +251,10 @@ Fixed are:
 * Linux, macOS and Android: a socket that was opened right after another had been
   closed could get a `socketError`; a script that wrote or read some 65,000 times
   without a wait stood still for good; a large `write to socket` could stop halfway
-  until its time was up; and where the other end closed a connection, a `read from
-  socket ... with message` that waited did not get what had come.
+  until its time was up; on a busy computer one that was done could report an error,
+  when the other end had closed the connection by then; and where the other end closed
+  a connection, a `read from socket ... with message` that waited did not get what had
+  come.
 * macOS: a signal that came just while the engine started a program or a job in the
   background, such as the one that asks it to quit, was now and then lost. The thread
   that watches the sockets and those of the jobs are started in one way now
