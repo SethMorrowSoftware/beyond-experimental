@@ -304,15 +304,15 @@ Work left for later. 414 notes, by part of the repository:
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1150](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1150) `TODO 삭제 대상`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
 - [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
-- [engine/src/lnxans.cpp:342](engine/src/lnxans.cpp#L342) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
+- [engine/src/lnxans.cpp:385](engine/src/lnxans.cpp#L385) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:130](engine/src/lnxcursor.cpp#L130) `TODO: do we need to do this?`
-- [engine/src/lnxdcs.cpp:297](engine/src/lnxdcs.cpp#L297) `TODO: equivalent in GDK?`
-- [engine/src/lnxdcs.cpp:591](engine/src/lnxdcs.cpp#L591) `TODO - We may need to do clipboard persistance here`
+- [engine/src/lnxdcs.cpp:326](engine/src/lnxdcs.cpp#L326) `TODO: equivalent in GDK?`
+- [engine/src/lnxdcs.cpp:650](engine/src/lnxdcs.cpp#L650) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:51](engine/src/lnxflst.cpp#L51) `TODO: We need to revise the situation periodically and implement`
-- [engine/src/lnxstack.cpp:305](engine/src/lnxstack.cpp#L305) `TODO: initial input focus`
-- [engine/src/lnxstack.cpp:365](engine/src/lnxstack.cpp#L365) `TODO: is this just another way of ensuring on-top-ness?`
-- [engine/src/lnxstack.cpp:387](engine/src/lnxstack.cpp#L387) `TODO: input modality hints`
-- [engine/src/lnxstack.cpp:475](engine/src/lnxstack.cpp#L475) `TODO: test if this comment is still true`
+- [engine/src/lnxstack.cpp:310](engine/src/lnxstack.cpp#L310) `TODO: initial input focus`
+- [engine/src/lnxstack.cpp:370](engine/src/lnxstack.cpp#L370) `TODO: is this just another way of ensuring on-top-ness?`
+- [engine/src/lnxstack.cpp:392](engine/src/lnxstack.cpp#L392) `TODO: input modality hints`
+- [engine/src/lnxstack.cpp:480](engine/src/lnxstack.cpp#L480) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
 - [engine/src/mac-core.mm:1742](engine/src/mac-core.mm#L1742) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
@@ -428,10 +428,10 @@ Work left for later. 414 notes, by part of the repository:
 - [engine/src/stackcache.cpp:210](engine/src/stackcache.cpp#L210) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:272](engine/src/stackcache.cpp#L272) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`
-- [engine/src/sysdefs.h:1389](engine/src/sysdefs.h#L1389) `TODO[C++11] MCObject *object = nullptr;`
-- [engine/src/sysdefs.h:1390](engine/src/sysdefs.h#L1390) `TODO[C++11] uint32_t part_id = 0;`
-- [engine/src/sysdefs.h:1394](engine/src/sysdefs.h#L1394) `TODO[C++11] constexpr MCObjectPtr() = default;`
-- [engine/src/sysdefs.h:1396](engine/src/sysdefs.h#L1396) `TODO[C++11] constexpr`
+- [engine/src/sysdefs.h:1396](engine/src/sysdefs.h#L1396) `TODO[C++11] MCObject *object = nullptr;`
+- [engine/src/sysdefs.h:1397](engine/src/sysdefs.h#L1397) `TODO[C++11] uint32_t part_id = 0;`
+- [engine/src/sysdefs.h:1401](engine/src/sysdefs.h#L1401) `TODO[C++11] constexpr MCObjectPtr() = default;`
+- [engine/src/sysdefs.h:1403](engine/src/sysdefs.h#L1403) `TODO[C++11] constexpr`
 - [engine/src/sysspec.cpp:1834](engine/src/sysspec.cpp#L1834) `TODO Change to MCDataRef or change Shell to MCStringRef`
 - [engine/src/variable.h:231](engine/src/variable.h#L231) `TODO: Make 'freed' a state of the variable.`
 - [engine/src/w32-clipboard.cpp:1233](engine/src/w32-clipboard.cpp#L1233) `TODO: implement`
@@ -676,8 +676,8 @@ Work left for later. 414 notes, by part of the repository:
 ### TODO: (top level) (3)
 
 - [Makefile:217](Makefile#L217) `TODO Replace with real rules`
-- [common.gypi:25](common.gypi#L25) `TODO add windows msvc compiler and crt mode to platform id`
-- [config.py:489](config.py#L489) `TODO [2017-04-11]: This should be 2017, but it is not`
+- [common.gypi:30](common.gypi#L30) `TODO add windows msvc compiler and crt mode to platform id`
+- [config.py:490](config.py#L490) `TODO [2017-04-11]: This should be 2017, but it is not`
 
 <a id="todo-revmobile"></a>
 

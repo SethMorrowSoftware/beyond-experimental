@@ -32,7 +32,8 @@ describes the steps; it does not start them.
 | Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#13) |
-| **GTK 3 on Linux** | **The next step: section 2.4** | Not started |
+| Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Built and checked every night ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository); not released |
+| **Global variables that one file uses** | **The next step: they move into that file, and Phase 4 begins: section 2.2** | Not started |
 
 Sections 2.2 to 2.4 are steps of their own beside these. Phases 0 and 1 of the
 work programme (section 6) are nearly done, Phase 2 has all of its pieces but
@@ -159,13 +160,32 @@ have GTK 2, and Debian plans to leave it out of Debian 14, expected in 2027
 2026](https://www.theregister.com/2026/02/26/debian_14_will_drop_gtk2/)); Ubuntu
 and Raspberry Pi OS take their packages from Debian. GTK is in the clipboard,
 drag and drop, dialogs, the theme, windows and events, so it is a programme of
-its own:
+its own.
 
-* a second Linux build with GTK 3 beside the GTK 2 one, which stays the default;
-* the drawing diff, the HiDPI, window manager and desktop appearance checks run
-  on both;
-* GTK 3 becomes the default only after a release in which both gave the same
-  results, and GTK 2 stays for the systems that have it.
+**Its first part is done**
+([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the
+development repository): one source makes both engines.
+[BUILDING.md](../../BUILDING.md#the-gtk-3-build) says how the GTK 3 one is built
+and what differs in it. The GTK 2 build stays the default, and nothing of the
+GTK 3 one is released.
+
+* A workflow of its own, `linux-gtk3.yml`, builds and packages it every night for
+  x86-64 and arm64, and runs what Build (Linux) runs on the GTK 2 package, the
+  drawing diff and the HiDPI, window manager and desktop appearance checks among
+  them. `test_linux_gtk3_workflow.py` keeps the two lists of checks the same.
+* The engine tests and the old stacks give the same on the newest release and on
+  both builds, and the IDE's tests on both. The drawing diff finds nothing
+  different that a script can measure, and no pixel outside what the theme draws.
+* New checks look at what depends on the GTK: which one is loaded, drag and drop,
+  and ending at a logout. They showed two old faults of the GTK 2 engine, now fixed
+  in both: what was dropped on another program could arrive empty, and the engine
+  could hang at a logout.
+
+**Left:**
+
+* the GTK 3 package tried on real desktops, with real stacks;
+* a release in which both gave the same results. Only then does GTK 3 become the
+  default, and GTK 2 stays for the systems that have it.
 
 ### 2.5 The next seams
 
@@ -329,7 +349,7 @@ the first two from growing).
 | **Products:** IDE, standalone, server and installer start, stop, and find their files | Smoke, standalone, server and installer checks on each platform | |
 | **Windows:** 10 and later, 64-bit for the IDE and 32-bit standalones too; paths, registry, processes, DPI, input, clipboard | Engine tests on both, window, dark mode and browser checks; the file tests, with long, network and device paths | Printing |
 | **macOS:** 11 and later, Apple Silicon and Intel | Engine tests, window, drawing and menu checks on both; the file tests, with aliases and resource forks, and Carbon's answers compared with the new ones | Printing |
-| **Linux:** glibc 2.31 and later, x86-64 and arm64, 32-bit standalones too | Engine tests on all three, desktop and browser checks | GTK 3 (section 2.4) |
+| **Linux:** glibc 2.31 and later, x86-64 and arm64, 32-bit standalones too | Engine tests on all three, desktop and browser checks; all of them on the GTK 3 build too | A release that both builds were tried in (section 2.4) |
 | **Web and Android** | The script tests in Chromium and on an Android emulator; a runtime check in Chromium, Firefox and WebKit | |
 | **Data and networks:** encodings, line endings, time zones, databases, TLS | Tests against MySQL, MariaDB and PostgreSQL servers, SQLite and ODBC; TLS checks | |
 
@@ -565,9 +585,9 @@ Answered since the plan was written:
 | Which tests hold up a pull request? | The checks of the three build workflows; section 8 |
 | What of old quirks, and of security holes? | A quirk stays. A hole is closed, the old result is kept where it can be, and what differs is listed |
 
-Still open. The next step, section 2.4, needs the first:
+Still open:
 
-1. When a GTK 3 build of Linux is begun (section 2.4).
+1. When GTK 3 becomes Linux's default (section 2.4).
 2. What happens to the Intel Mac tests after autumn 2027 (section 2.6).
 3. Whether more than one engine in a process is a goal. Phase 4 does not need it.
 

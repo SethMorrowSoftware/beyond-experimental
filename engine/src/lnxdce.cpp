@@ -151,7 +151,7 @@ Boolean MCScreenDC::abortkey()
 		return False;
 	MCU_play();
 	MCalarm = False;
-	gdk_display_flush(dpy);
+	flush(DNULL);
 	Boolean abort, reset;
 	handle(False, False, abort, reset);
 	if (pendingevents != NULL)
@@ -423,7 +423,10 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	do
 	{
 		// IM-2014-03-06: [[ revBrowserCEF ]] Call additional runloop callbacks
-		DoRunloopActions();
+		{
+			MCLinuxTermHold t_hold;
+			DoRunloopActions();
+		}
 
 		real8 eventtime = exittime;
 		donepending = handlepending(curtime, eventtime, dispatch);
@@ -466,7 +469,10 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
             if (HasRunloopActions())
                 t_sleep = MCMin(t_sleep, 0.01);
             
-            gdk_display_sync(dpy);
+            sync(DNULL);
+            // (a TERM that waited for that may have made a script quit)
+            if (MCquit)
+                break;
             done = m_clock->Wait(donepending || t_dispatched ? 0 : t_sleep, x11::XConnectionNumber(x11::gdk_x11_display_get_xdisplay(dpy)));
         }
 		curtime = clocktime();
