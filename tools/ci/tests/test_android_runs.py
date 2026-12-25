@@ -196,7 +196,6 @@ class TheTrigger(unittest.TestCase):
         except (OSError, subprocess.CalledProcessError):
             self.skipTest('not a git checkout')
         paths = self.wf[True]['pull_request']['paths']
-        self.assertEqual(paths, self.wf[True]['push']['paths'])
         inputs = ar.tests_inputs()
         wanted = [p for p in files
                   if ar.matches(p, ar.ENGINE_PATHS) or any(ar.glob_regex(x).match(p) for x in inputs)]

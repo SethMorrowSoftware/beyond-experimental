@@ -181,6 +181,28 @@ class Deciding(unittest.TestCase):
         # and none in a workflow without one
         self.assertEqual(mn.paths_ignore(os.path.join(WORKFLOWS, 'mac-nightly.yml')), [])
 
+    def test_the_paths_list_as_yaml_reads_it(self):
+        # quoted or not, with a space, with "!" patterns and comments
+        # between them
+        for name in ('web-ide.yml', 'android-engine.yml', 'android.yml', 'mac-nightly.yml'):
+            with self.subTest(workflow=name):
+                self.assertEqual(mn.paths(os.path.join(WORKFLOWS, name)), triggers(name)['pull_request']['paths'])
+        # and none in a workflow without one
+        self.assertEqual(mn.paths(MAC), [])
+
+    def test_a_workflow_for_some_files_only(self):
+        # (nightly.py CHECKS): started for a file of its list, and not for
+        # one that is not in it
+        only = ['engine/src/**', '!engine/src/java/**', 'config/emscripten-version']
+        for files, wanted in ((['engine/src/stack.cpp', 'README.md'], True), (['README.md'], False),
+                              (['engine/src/java/com/x.java'], False), (['config/emscripten-version'], True)):
+            with self.subTest(files=files):
+                api = FakeGitHub(runs=[run(5, BASE)], compare={'%s...%s' % (BASE, SHA): files})
+                go, why = mn.decide(api, 'o/r', 'main', 'build-macos.yml', (), only)
+                self.assertEqual(go, wanted)
+                if wanted:
+                    self.assertNotIn('README.md', why[0])
+
 
 class Starting(unittest.TestCase):
 
@@ -267,10 +289,8 @@ class TheWorkflows(unittest.TestCase):
         # pull requests, runs by hand (the nightly ones among them) and
         # releases still do
         self.assertEqual(set(on), {'pull_request', 'workflow_dispatch', 'workflow_call'})
-        # and the other two platforms build every push to main, as before
-        for name in ('build-windows.yml', 'build-linux.yml'):
-            with self.subTest(workflow=name):
-                self.assertEqual(triggers(name)['push']['branches'], ['main'])
+        # (and the other two only one that changes what main's caches are
+        # made from: test_build_paths.py)
 
     def test_the_nightly_job(self):
         data = workflow('mac-nightly.yml')
@@ -317,7 +337,7 @@ class TheWorkflows(unittest.TestCase):
         tag = '\n'.join(s.get('run', '') for s in workflow('tag-release.yml')['jobs']['tag']['steps'])
         self.assertIn(either, tag)
         self.assertIn('gh workflow run "$wf" --ref main', tag)
-        self.assertIn('the macOS build runs every night', tag)
+        self.assertIn('main is built every night, not after every merge', tag)
         release = '\n'.join(s.get('run', '') for job in workflow('release.yml')['jobs'].values()
                             for s in job.get('steps', []))
         self.assertIn(either, release)

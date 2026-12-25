@@ -73,13 +73,18 @@
 name: Android engine
 
 on:
+  # No push: nightly.yml's cutoff starts main's run once a night, when main
+  # has changed any of these files since the last (tools/ci/nightly.py
+  # CHECKS; until 2026-12-25 every such merge did), and a pull request that
+  # builds no engine takes the engine of main's newest run that has its
+  # engine sources
   pull_request:
     branches: [ main ]
     # Any change that may touch the engine's sources or what the script
     # tests read, which the gate then looks at file by file: not the
     # documentation, the installers, the changelog, the Markdown files at
     # the top or the other workflows
-    paths: &android-paths
+    paths:
       - '**'
       - '!docs/**'
       - '!Installer/**'
@@ -87,9 +92,6 @@ on:
       - '!*.md'
       - '!.github/**'
       - .github/workflows/android-engine.yml
-  push:
-    branches: [ main ]
-    paths: *android-paths
   workflow_dispatch:
 
 # (actions: to take an earlier run's engine, when this run builds none)

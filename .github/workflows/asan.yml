@@ -68,7 +68,10 @@ name: ASan engine tests
 
 on:
   schedule:
-    - cron: '41 2 * * *'
+    # after the night's Linux build of main (nightly.yml starts it at 06:23),
+    # whose externals and extensions go with the engine built here from main:
+    # the closer the two commits, the better they fit
+    - cron: '41 8 * * *'
   workflow_dispatch:
   pull_request:
     branches: [ main ]
