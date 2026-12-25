@@ -186,7 +186,6 @@ int4 MCshellfd = -1;
 
 MCCursorRef MCcursors[PI_NCURSORS];
 Boolean MCshm;
-Boolean MCvcshm;
 Boolean MCmmap = True;
 Boolean MCnoui;
 char *MCdisplayname = NULL;
@@ -233,7 +232,6 @@ real8 MCrecordrate = 22.050;
 intenum_t MCrecordformat;
 char MCrecordcompression[5] = "raw ";
 char MCrecordinput[5] = "dflt";
-Boolean MCuselzw;
 
 real8 MCinfinity = 0.0;
 char *MCstackbottom;
@@ -319,8 +317,6 @@ MCUIDC *MCscreen;
 MCPrinter *MCprinter;
 MCPrinter *MCsystemprinter;
 
-MCStringRef MCscriptfont;
-uint2 MCscriptsize;
 uint2 MCscrollbarwidth = DEFAULT_SB_WIDTH;
 uint2 MCfocuswidth = 2;
 uint2 MCsizewidth = 8;
@@ -361,7 +357,6 @@ bool MCmodifierrawkeys;
 Boolean MCbufferimages;
 MCStringRef MCserialcontrolsettings;
 MCStringRef MCshellcmd;
-MCStringRef MCvcplayer;
 
 MCStringRef MCftpproxyhost;
 uint2 MCftpproxyport;
@@ -410,7 +405,6 @@ MCCursorRef MCdefaultcursor = NULL;
 uint4 MCdefaultcursorid;
 uint2 MCbusycount;
 uint2 MClockscreen;
-Boolean MClockcolormap;
 Boolean MClockerrors;
 bool MCfastpaths = true;
 bool MCcompiledexpressions = false;
@@ -440,14 +434,8 @@ uint2 MCpolysides = 4;
 Boolean MCroundends;
 uint2 MCslices = 16;
 uint2 MCmagnification = 8;
-Boolean MClongwindowtitles;
-Boolean MCblindtyping = True;
-Boolean MCpowerkeys = True;
 Boolean MCnavigationarrows = True;
 Boolean MCtextarrows = True;
-uint2 MCuserlevel = 8;
-Boolean MCusermodify = True;
-uint2 MCsoundchannel;
 MCString MCtruemcstring;
 MCString MCfalsemcstring;
 MCString MCnullmcstring;
@@ -464,8 +452,6 @@ MCTheme *MCcurtheme = NULL;
 
 char *MCsslcertificates = NULL;
 char *MCdefaultnetworkinterface = NULL;
-
-uint4 MCruntimebehaviour = 0;
 
 Boolean MCcursorcanbealpha = False;
 Boolean MCcursorcanbecolor = False;
@@ -573,7 +559,6 @@ void X_clear_globals(void)
 	MCinputfd = -1;
 	MCshellfd = -1;
 	MCshm = False;
-	MCvcshm = False;
 	MCmmap = True;
 	MCnoui = False;
 	MCdisplayname = NULL;
@@ -621,7 +606,6 @@ void X_clear_globals(void)
 	MCrecordrate = 22.050;
 	strcpy(MCrecordcompression, "raw ");
 	strcpy(MCrecordinput, "dflt");
-	MCuselzw = False;
 	MCinfinity = 0.0;
 	MCcheckstack = True;
 	MCswapbytes = False;
@@ -700,8 +684,6 @@ void X_clear_globals(void)
 	MCscreen = nil;
 	MCsystemprinter = nil;
 	MCprinter = nil;
-	MCscriptfont = MCValueRetain(kMCEmptyString);
-	MCscriptsize = 0;
 	MCscrollbarwidth = DEFAULT_SB_WIDTH;
 	MCfocuswidth = 2;
 	MCsizewidth = 8;
@@ -739,7 +721,6 @@ void X_clear_globals(void)
 	MCbufferimages = False;
 	MCserialcontrolsettings = MCValueRetain(kMCEmptyString);
 	MCshellcmd = MCValueRetain(kMCEmptyString);
-	MCvcplayer = MCValueRetain(kMCEmptyString);
 	MCftpproxyhost = MCValueRetain(kMCEmptyString);
 	MCftpproxyport = 0;
 	MChttpproxy = MCValueRetain(kMCEmptyString);
@@ -821,14 +802,8 @@ void X_clear_globals(void)
 	MCroundends = False;
 	MCslices = 16;
 	MCmagnification = 8;
-	MClongwindowtitles = False;
-	MCblindtyping = True;
-	MCpowerkeys = True;
 	MCnavigationarrows = True;
 	MCtextarrows = True;
-	MCuserlevel = 8;
-	MCusermodify = True;
-	MCsoundchannel = 0;
 	MCinlineinput = True;
 	MCqtidlerate = 50;
 	MChidebackdrop = False;
@@ -882,6 +857,8 @@ void X_clear_globals(void)
 	
 	
 	MCDateTimeInitialize();
+	
+	MCLegacyInitialize();
     
     MClogmessage = MCNAME("log");
 }
@@ -1166,12 +1143,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	MCrecent = new (nothrow) MCCardlist;
 	MCcstack = new (nothrow) MCCardlist;
 
-#ifdef _LINUX_DESKTOP
-	MCValueAssign(MCvcplayer, MCSTR("xanim"));
-#else
-	MCValueAssign(MCvcplayer, MCSTR(""));
-#endif
-
 	MCValueAssign(MCfiletype, MCSTR("ttxtTEXT"));
     uindex_t t_last_path_separator;
     // find the actual command to execute
@@ -1394,7 +1365,6 @@ int X_close(void)
 
 	delete[] MCusing; /* Allocated with new[] */
 	MCValueRelease(MChttpheaders);
-	MCValueRelease(MCscriptfont);
 	MCValueRelease(MClinkatts . colorname);
 	MCValueRelease(MClinkatts . hilitecolorname);
 	MCValueRelease(MClinkatts . visitedcolorname);
@@ -1419,7 +1389,7 @@ int X_close(void)
     MCdragboard->Release();
 
 	MCValueRelease(MCshellcmd);
-	MCValueRelease(MCvcplayer);
+	MCLegacyFinalize();
 	MCValueRelease(MCfiletype);
 	MCValueRelease(MCstackfiletype);
 	MCValueRelease(MCserialcontrolsettings);

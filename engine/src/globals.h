@@ -117,7 +117,6 @@ extern int4 MCshellfd;
 
 extern MCCursorRef MCcursors[];
 extern Boolean MCshm;
-extern Boolean MCvcshm;
 extern Boolean MCmmap;
 extern Boolean MCnoui;
 extern char *MCdisplayname;
@@ -157,13 +156,11 @@ extern MCRectangle MCwbr;
 extern uint2 MCjpegquality;
 extern Export_format MCpaintcompression;
 extern intenum_t MCrecordformat;
-extern uint2 MCsoundchannel;
 extern uint2 MCrecordsamplesize;
 extern uint2 MCrecordchannels;
 extern real8 MCrecordrate;
 extern char MCrecordcompression[5];
 extern char MCrecordinput[5];
-extern Boolean MCuselzw;
 
 extern real8 MCinfinity;
 extern char* MCstackbottom;
@@ -242,8 +239,6 @@ extern MCUIDC *MCscreen;
 extern MCPrinter *MCprinter;
 extern MCPrinter *MCsystemprinter;
 
-extern MCStringRef MCscriptfont;
-extern uint2 MCscriptsize;
 extern uint2 MCfocuswidth;
 extern uint2 MCsizewidth;
 extern uint2 MCminsize;
@@ -285,7 +280,6 @@ extern bool MCmodifierrawkeys;
 extern Boolean MCbufferimages;
 extern MCStringRef MCserialcontrolsettings;
 extern MCStringRef MCshellcmd;
-extern MCStringRef MCvcplayer;
 
 extern MCStringRef MCftpproxyhost;
 extern uint2 MCftpproxyport;
@@ -339,7 +333,6 @@ extern MCCursorRef MCdefaultcursor;
 extern uint4 MCdefaultcursorid;
 extern uint2 MCbusycount;
 extern uint2 MClockscreen;
-extern Boolean MClockcolormap;
 extern Boolean MClockerrors;
 extern Boolean MClockmenus;
 extern Boolean MClockmessages;
@@ -386,13 +379,8 @@ extern uint2 MCdragspeed;
 extern uint2 MCmovespeed;
 extern uint2 MCtooltipdelay;
 extern uint2 MCtooltime;
-extern Boolean MClongwindowtitles;
-extern Boolean MCblindtyping;
-extern Boolean MCpowerkeys;
 extern Boolean MCnavigationarrows;
 extern Boolean MCtextarrows;
-extern uint2 MCuserlevel;
-extern Boolean MCusermodify;
 extern Boolean MCinlineinput;
 extern MCTheme *MCcurtheme;
 extern Boolean MChidebackdrop;
@@ -405,11 +393,6 @@ extern uint4 MCqtidlerate;
 
 extern MCStringRef MCcommandname;
 extern MCArrayRef MCcommandarguments;
-
-#define RTB_ACCURATE_UNICODE_CONVERSIONS (1 << 0)
-#define RTB_ACCURATE_UNICODE_INPUT (1 << 1)
-#define RTB_NO_UNICODE_WINDOWS (1 << 2)
-extern uint4 MCruntimebehaviour;
 
 extern MCDragAction MCdragaction;
 extern MCObjectHandle MCdragtargetptr;

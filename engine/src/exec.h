@@ -3641,6 +3641,9 @@ void MCGraphicsGetImageCacheUsage(MCExecContext &ctxt, uinteger_t &r_value);
 
 ///////////
 
+void MCLegacyInitialize(void);
+void MCLegacyFinalize(void);
+
 void MCLegacyEvalHasMemory(MCExecContext& ctxt, uinteger_t p_bytes, bool& r_bool);
 void MCLegacyEvalHeapSpace(MCExecContext& ctxt, integer_t& r_bytes);
 void MCLegacyEvalStackSpace(MCExecContext& ctxt, integer_t& r_bytes);
