@@ -16,7 +16,7 @@ git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetche
 | --- | --- |
 | [FIXME](#fixme) | 64 |
 | [HACK](#hack) | 30 |
-| [TODO](#todo) | 415 |
+| [TODO](#todo) | 414 |
 
 ## FIXME
 
@@ -216,9 +216,9 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 
 ## TODO
 
-Work left for later. 415 notes, by part of the repository:
+Work left for later. 414 notes, by part of the repository:
 
-[engine](#todo-engine) (251), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [config](#todo-config) (1), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
+[engine](#todo-engine) (251), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
 
 <a id="todo-engine"></a>
 
@@ -282,8 +282,8 @@ Work left for later. 415 notes, by part of the repository:
 - [engine/src/fieldrtf.cpp:566](engine/src/fieldrtf.cpp#L566) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
 - [engine/src/fields.cpp:289](engine/src/fields.cpp#L289) `TODO: this will become useful again for surrogate pairs`
 - [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
-- [engine/src/ibmp.cpp:2200](engine/src/ibmp.cpp#L2200) `TODO - color parsing code is incomplete - ignores the key type`
-- [engine/src/ibmp.cpp:2974](engine/src/ibmp.cpp#L2974) `TODO`
+- [engine/src/ibmp.cpp:2219](engine/src/ibmp.cpp#L2219) `TODO - color parsing code is incomplete - ignores the key type`
+- [engine/src/ibmp.cpp:2993](engine/src/ibmp.cpp#L2993) `TODO`
 - [engine/src/ifile.cpp:142](engine/src/ifile.cpp#L142) `TODO - may be able to improve this now by rasterizing the metafile`
 - [engine/src/image_rep.cpp:1025](engine/src/image_rep.cpp#L1025) `TODO - support other metadata fields`
 - [engine/src/imagelist.cpp:133](engine/src/imagelist.cpp#L133) `TODO - determine if source rep is opaque`
@@ -404,7 +404,7 @@ Work left for later. 415 notes, by part of the repository:
 - [engine/src/paragraf.cpp:2657](engine/src/paragraf.cpp#L2657) `TODO: is this necessary with the ICU break iterator?`
 - [engine/src/paragraf.cpp:2675](engine/src/paragraf.cpp#L2675) `TODO: is this necessary with the ICU break iterator?`
 - [engine/src/paragraf.h:925](engine/src/paragraf.h#L925) `TODO: this should probably return a StringRef or a codepoint...`
-- [engine/src/platform-recorder.cpp:50](engine/src/platform-recorder.cpp#L50) `TODO - compression`
+- [engine/src/platform-recorder.cpp:54](engine/src/platform-recorder.cpp#L54) `TODO - compression`
 - [engine/src/platform.h:35](engine/src/platform.h#L35) `COCOA-TODO: Remove external declaration.`
 - [engine/src/platform.h:460](engine/src/platform.h#L460) `COCOA-TODO: Do these key codes need to be mapped?`
 - [engine/src/platform.h:478](engine/src/platform.h#L478) `TODO-REVIEW: Perhaps these would be better classed as metrics?`
@@ -699,8 +699,8 @@ Work left for later. 415 notes, by part of the repository:
 
 ### TODO: prebuilt (2)
 
-- [prebuilt/fetch-libraries.sh:459](prebuilt/fetch-libraries.sh#L459) `TODO[2017-03-03] Our official architecture name (as used in`
-- [prebuilt/fetch-libraries.sh:474](prebuilt/fetch-libraries.sh#L474) `TODO[2017-02-17] Monkey-patch in a "Fast" prebuilt`
+- [prebuilt/fetch-libraries.sh:460](prebuilt/fetch-libraries.sh#L460) `TODO[2017-03-03] Our official architecture name (as used in`
+- [prebuilt/fetch-libraries.sh:475](prebuilt/fetch-libraries.sh#L475) `TODO[2017-02-17] Monkey-patch in a "Fast" prebuilt`
 
 <a id="todo-revdb"></a>
 
@@ -708,12 +708,6 @@ Work left for later. 415 notes, by part of the repository:
 
 - [revdb/src/odbc_connection.cpp:486](revdb/src/odbc_connection.cpp#L486) `TODO: adjust this for putting data-at-execution into action.`
 - [revdb/src/sqlite_cursor.cpp:312](revdb/src/sqlite_cursor.cpp#L312) `TODO: get column characteristics`
-
-<a id="todo-config"></a>
-
-### TODO: config (1)
-
-- [config/win32.gypi:36](config/win32.gypi#L36) `TODO [2017-04-11]: Remove these overrides when we can use`
 
 <a id="todo-extensions"></a>
 
