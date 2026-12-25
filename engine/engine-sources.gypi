@@ -351,6 +351,10 @@
 			'src/dskmac.cpp',
 			'src/dsklnx.cpp',
 			'src/dskw32.cpp',
+			'src/dskw32files.cpp',
+			'src/dskw32files.h',
+			'src/dskw32path.cpp',
+			'src/dskw32path.h',
 			
 			# Group "Exec"
 			'src/exec.h',
@@ -1030,6 +1034,7 @@
 			'test/test_tooltip_placement.cpp',
 			'test/test_property_lookup.cpp',
 			'test/test_pending_messages.cpp',
+			'test/test_windows_paths.cpp',
 		],
 	},
 	

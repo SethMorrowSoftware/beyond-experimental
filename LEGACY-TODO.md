@@ -263,8 +263,8 @@ Work left for later. 423 notes, by part of the repository:
 - [engine/src/dskmac.cpp:1785](engine/src/dskmac.cpp#L1785) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
 - [engine/src/dskmac.cpp:3650](engine/src/dskmac.cpp#L3650) `TODO: Report errno appropriately.`
 - [engine/src/dskmain.cpp:227](engine/src/dskmain.cpp#L227) `TODO Remove -g,-geometry flag because it's not used any more`
-- [engine/src/dskw32.cpp:636](engine/src/dskw32.cpp#L636) `TODO: still necessary with GetFileAttributes instead of stat?`
-- [engine/src/dskw32.cpp:646](engine/src/dskw32.cpp#L646) `TODO: still necessary with GetFileAttributes instead of stat?`
+- [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
+- [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/em-dc.js:242](engine/src/em-dc.js#L242) `TODO - handle cleanup of embedded canvas`
 - [engine/src/em-event.js:1119](engine/src/em-event.js#L1119) `TODO - reenable alt key detection`
 - [engine/src/em-util.js:308](engine/src/em-util.js#L308) `TODO - support more value types`
