@@ -401,7 +401,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: prebuilt/fetched-assets/xtalk
-          key: oxt-xtalk-extensions-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
+          key: oxt-xtalk-extensions-all-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
 
       # The xTalk Suite's probe (kXtalkSays in
       # tools/ci/android-check.livecodescript): the suite's extensions as

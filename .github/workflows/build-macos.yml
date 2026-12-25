@@ -1030,7 +1030,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: prebuilt/fetched-assets/xtalk
-          key: oxt-xtalk-extensions-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
+          key: oxt-xtalk-extensions-all-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
 
       # The external assets and the xTalk Suite extensions can be left out
       # with the repository variables OXT_NO_EXTERNAL_ASSETS and
@@ -1041,6 +1041,7 @@ jobs:
       # enetxt and Box2Dxt in this package need the Visual C++
       # Redistributable; package.py warns about it.
       - name: Stage OXT-Beyond Experimental.app
+        id: package
         env:
           OXT_WEB_RUNTIME: ${{ runner.temp }}/web-runtime
           NO_EXTERNAL_ASSETS: ${{ github.ref_type != 'tag' && !inputs.release && vars.OXT_NO_EXTERNAL_ASSETS == '1' }}
@@ -1087,8 +1088,10 @@ jobs:
           path: prebuilt/fetched-assets/*.zip
           key: ${{ steps.assets-cache.outputs.cache-primary-key }}
 
+      # Only when the package was made, and so has them all: a cache cannot be
+      # changed once it is saved (see build-windows.yml)
       - name: Save xTalk extension files to the cache
-        if: always() && steps.xtalk-cache.outputs.cache-hit != 'true' && steps.fetched.outputs.xtalk == 'true'
+        if: always() && steps.package.outcome == 'success' && steps.xtalk-cache.outputs.cache-hit != 'true' && steps.fetched.outputs.xtalk == 'true'
         continue-on-error: true
         uses: actions/cache/save@v6
         with:

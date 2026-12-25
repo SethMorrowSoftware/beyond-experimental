@@ -696,7 +696,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: prebuilt/fetched-assets/xtalk
-          key: oxt-xtalk-extensions-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
+          key: oxt-xtalk-extensions-all-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
 
       # Into the checkout, where package.py takes the IDE from
       - name: Download the documentation
@@ -789,8 +789,14 @@ jobs:
           path: prebuilt/fetched-assets/*.zip
           key: ${{ steps.assets-cache.outputs.cache-primary-key }}
 
+      # Only when the package was made, which takes every pinned file: a cache
+      # cannot be changed once it is saved, so a part of the files would be
+      # all that later builds find for as long as the pins stay the same. On
+      # 2026-12-25 GitHub's file server refused the 15th of the 270 files to a
+      # Linux package, the first 14 were saved, and each Linux and macOS
+      # package after it downloaded the other 256 again.
       - name: Save xTalk extension files to the cache
-        if: always() && steps.xtalk-cache.outputs.cache-hit != 'true' && steps.fetched.outputs.xtalk == 'true'
+        if: always() && steps.package.outcome == 'success' && steps.xtalk-cache.outputs.cache-hit != 'true' && steps.fetched.outputs.xtalk == 'true'
         continue-on-error: true
         uses: actions/cache/save@v6
         with:

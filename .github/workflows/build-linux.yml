@@ -1710,7 +1710,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: prebuilt/fetched-assets/xtalk
-          key: oxt-xtalk-extensions-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
+          key: oxt-xtalk-extensions-all-${{ hashFiles('tools/oxt/xtalk-extensions.json') }}
 
       # Stages the program folder in $RUNNER_TEMP/stage/OXT-Beyond-<ver>
       # (package.py --bin-tar extracts the build tarball itself, keeping
@@ -1859,8 +1859,10 @@ jobs:
           path: prebuilt/fetched-assets/*.zip
           key: ${{ steps.assets-cache.outputs.cache-primary-key }}
 
+      # Only when the package was made, and so has them all: a cache cannot be
+      # changed once it is saved (see build-windows.yml)
       - name: Save xTalk extension files to the cache
-        if: always() && steps.xtalk-cache.outputs.cache-hit != 'true' && steps.fetched.outputs.xtalk == 'true'
+        if: always() && steps.package.outcome == 'success' && steps.xtalk-cache.outputs.cache-hit != 'true' && steps.fetched.outputs.xtalk == 'true'
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
