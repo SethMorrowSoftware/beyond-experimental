@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "notify.h"
 #include "mode.h"
 #include "eventqueue.h"
+#include "socket_list.h"
 
 #include "graphicscontext.h"
 
@@ -1033,6 +1034,13 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			// without a user interface (-ui) hung there when a server did
 			// not answer; with a finer clock the two are never equal.
 			curtime = clocktime();
+#if defined(TARGET_PLATFORM_WINDOWS)
+			// OXT-Beyond: and look at the sockets. Nothing else does so on
+			// Windows without windows: a script that only ever waited for no
+			// time at all got no message of a socket there.
+			if (dispatch && MCsockets.GetCount() != 0)
+				done = m_clock->Wait(0, 0);
+#endif
 		}
 	}
 	while (curtime < exittime  && !(anyevent && (done || donepending)));

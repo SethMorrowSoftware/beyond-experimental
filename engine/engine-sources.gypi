@@ -1043,6 +1043,7 @@
 			'test/test_tooltip_placement.cpp',
 			'test/test_property_lookup.cpp',
 			'test/test_pending_messages.cpp',
+			'test/test_notify.cpp',
 			'test/test_windows_paths.cpp',
 			'test/test_mac_files.cpp',
 			'test/test_unix_date_locale.cpp',
