@@ -27,7 +27,9 @@ OXT-Beyond's main"); anyone can run it by hand the same way:
 
   1. It fetches OXT-Beyond's main (a public repository) and stops if
      Experimental's main already has all of it, or if the open sync pull
-     request already does.
+     request already does. An open sync pull request whose checks are still
+     running is left alone too, because a push would cancel its builds: the
+     next run after they finish brings the new commits.
   2. It merges OXT-Beyond's main into the branch claude/sync-main (the
      branch the hand-made syncs used): the open sync pull request's branch
      when there is one, so a fix a person pushed there is kept and never
@@ -60,6 +62,10 @@ import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import publish_public  # noqa: E402
 
 UPSTREAM_URL = 'https://github.com/SethMorrowSoftware/OpenXTalk-Beyond'
 UPSTREAM_REF = 'refs/remotes/beyond/main'
@@ -218,6 +224,18 @@ def open_sync_pull(repo):
     return pulls[0] if pulls else None
 
 
+def running_checks(repo, sha):
+    """The names of a commit's checks that have not finished."""
+    names, page = [], 1
+    while True:
+        runs = api('GET', '/repos/%s/commits/%s/check-runs?per_page=100&page=%d'
+                   % (repo, sha, page))['check_runs']
+        names += [r['name'] for r in runs if r['status'] != 'completed']
+        if len(runs) < 100:
+            return names
+        page += 1
+
+
 def pull_body(commits, settled):
     lines = ['Everything merged into OXT-Beyond\'s main since Experimental last took it, '
              'merged by `tools/ci/sync_beyond_main.py`.', '',
@@ -244,6 +262,11 @@ def summary(text):
 # --- the run ----------------------------------------------------------------
 
 def run(repo, dry_run=False):
+    if repo.lower() == publish_public.PUBLIC.lower():
+        summary('%s is only published to: a merge made there would stop the publishing. Run this '
+                'from a checkout of %s, with --repo %s.'
+                % (publish_public.PUBLIC, publish_public.SOURCE, publish_public.SOURCE))
+        return 2
     git('fetch', '--no-tags', UPSTREAM_URL, '+refs/heads/main:' + UPSTREAM_REF)
     git('fetch', '--no-tags', 'origin', '+refs/heads/%s:refs/remotes/origin/%s' % (BASE_BRANCH, BASE_BRANCH))
     base = 'origin/' + BASE_BRANCH
@@ -258,6 +281,12 @@ def run(repo, dry_run=False):
         if is_ancestor(UPSTREAM_REF, start):
             summary('The open sync pull request #%d already has all of OXT-Beyond\'s main: '
                     'nothing to do.' % pull['number'])
+            return 0
+        running = running_checks(repo, pull['head']['sha'])
+        if running:
+            summary('The open sync pull request #%d still has %d check(s) queued or running, '
+                    'which a push would cancel: nothing was pushed. Run this again when they '
+                    'have finished.' % (pull['number'], len(running)))
             return 0
     else:
         start = base

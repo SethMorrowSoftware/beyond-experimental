@@ -158,6 +158,8 @@ on:
       - 'tools/ci/mac_nightly.py'
       - '.github/workflows/nightly.yml'
       - 'tools/ci/nightly.py'
+      - '.github/workflows/publish-public.yml'
+      - 'tools/ci/publish_public.py'
       - 'tools/ci/sync_beyond_main.py'
       - 'tools/ci/ide_screenshots_branch.py'
       - 'tools/ci/release_assets.py'
@@ -838,7 +840,7 @@ jobs:
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
         # (the job's Ubuntu 20.04 container has no GitHub CLI: the release
         # is found and fetched with Python's standard library)
         run: |
@@ -1392,7 +1394,7 @@ jobs:
         timeout-minutes: 15
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
         run: |
           mkdir -p "$RUNNER_TEMP/release"
           for tag in $(gh release list --repo "$REPO" --exclude-drafts --limit 30 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]'); do

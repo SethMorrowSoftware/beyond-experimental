@@ -78,7 +78,7 @@ jobs:
       - name: Download the release
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           TAG: ${{ inputs.tag }}
           ASSET: ${{ matrix.asset }}
         run: |

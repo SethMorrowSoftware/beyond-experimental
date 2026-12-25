@@ -3541,11 +3541,14 @@ every four hours with the maintainer's GitHub access; to run it by hand,
 from a checkout of `main` with `gh` signed in:
 
 ```sh
-python3 tools/ci/sync_beyond_main.py --repo SethMorrowSoftware/beyond-experimental
+python3 tools/ci/sync_beyond_main.py --repo oxt-beyond/beyond-experimental-dev
 ```
 
 Merge the pull request with **Create a merge commit**, after its checks;
-nothing merges into `main` by itself.
+nothing merges into `main` by itself. While the open pull request's checks
+are queued or running, the script pushes nothing, because a push would
+cancel its builds. It refuses the public repository, which is only
+published to.
 
 From 0.2.9 Experimental's versions are based on Beyond's: after
 Beyond's `<version>` comes Experimental's `<version>-experimental.1`,
@@ -3565,6 +3568,32 @@ a person's commit on that branch.
 It is not a GitHub Actions workflow because a workflow's own token
 starts no build on the pull requests it opens and may not push a merge
 that changes `.github/workflows`, as most of Beyond's do.
+
+### The development and the public repository
+
+Pull requests, checks and builds belong in `oxt-beyond/beyond-experimental-dev`.
+`SethMorrowSoftware/beyond-experimental` is the public address: installed
+copies ask it for updates and components, the website and the forum link to
+it, and issues are opened there.
+[`publish-public.yml`](.github/workflows/publish-public.yml) copies what is
+finished from the first to the second with
+[`tools/ci/publish_public.py`](tools/ci/publish_public.py): `main`, once its
+CI checks passed (the same commits, never a forced push), and every
+published release and nightly with its tag, notes and files. It switches off
+the public repository's workflows, all but the web pages', so nothing is
+built twice.
+Workflows that need a released build download it from the public
+repository, which has every release; the development repository has only
+those made since it began.
+
+A commit made in the public repository directly stops the publishing, with
+an error that names it, until it is merged into the development
+repository's `main`. A pull request opened there is brought over by pushing
+its branch to the development repository.
+
+Pull request numbers start again in the development repository, so a
+changelog line or commit message there that means one of the public
+repository's writes it out, as `SethMorrowSoftware/beyond-experimental#154`.
 
 ### Nightly builds
 

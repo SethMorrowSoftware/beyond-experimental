@@ -237,6 +237,7 @@ class Run(unittest.TestCase):
         commit(self.up, 'Beyond fix (#753)', {'engine/b.cpp': 'two\n'})
         self.calls = []
         self.pulls = []
+        self.checks = []
         self.patch('UPSTREAM_URL', self.up)
         self.patch('api', self.fake_api)
         self.cwd = os.getcwd()
@@ -250,6 +251,9 @@ class Run(unittest.TestCase):
 
     def fake_api(self, method, path, body=None):
         self.calls.append((method, path, body))
+        if '/check-runs?' in path:
+            page = int(path.rsplit('=', 1)[1])
+            return {'check_runs': self.checks[(page - 1) * 100:page * 100]}
         if method == 'GET':
             return self.pulls
         return {'number': 7, 'html_url': 'https://example.invalid/pull/7'}
@@ -319,14 +323,38 @@ class Run(unittest.TestCase):
         fix = git(self.work, 'rev-parse', 'HEAD').strip()
         git(self.work, 'push', '-q', 'origin', 'HEAD:refs/heads/' + sync.SYNC_BRANCH)
         commit(self.up, 'Beyond faster (#749)', {'engine/c.cpp': 'new\n'})
-        self.pulls = [{'number': 7, 'html_url': 'https://example.invalid/pull/7'}]
+        self.pulls = [{'number': 7, 'html_url': 'https://example.invalid/pull/7', 'head': {'sha': fix}}]
+        self.checks = [{'name': 'Build', 'status': 'completed'}]
         self.calls = []
         self.assertEqual(sync.run('o/r'), 0)
         tip = self.remote_branch()
         self.assertTrue(sync.is_ancestor(fix, tip))
         self.assertTrue(sync.is_ancestor(sync.UPSTREAM_REF, tip))
-        self.assertEqual([c[0] for c in self.calls], ['GET', 'PATCH'])
-        self.assertIn('through #749', self.calls[1][2]['title'])
+        self.assertEqual([c[0] for c in self.calls], ['GET', 'GET', 'PATCH'])
+        self.assertIn('/commits/%s/check-runs' % fix, self.calls[1][1])
+        self.assertIn('through #749', self.calls[2][2]['title'])
+
+    def test_running_checks_are_not_cancelled(self):
+        self.assertEqual(sync.run('o/r'), 0)
+        before = self.remote_branch()
+        commit(self.up, 'Beyond faster (#749)', {'engine/c.cpp': 'new\n'})
+        self.pulls = [{'number': 7, 'html_url': 'https://example.invalid/pull/7', 'head': {'sha': before}}]
+        done = [{'name': 'Done %d' % n, 'status': 'completed'} for n in range(100)]
+        for status in ('queued', 'in_progress'):
+            # on the second page of the checks, which must be read too
+            self.checks = done + [{'name': 'Package mac', 'status': status}]
+            self.calls = []
+            self.assertEqual(sync.run('o/r'), 0)
+            self.assertEqual(self.remote_branch(), before)
+            self.assertEqual([c[0] for c in self.calls], ['GET', 'GET', 'GET'])
+        self.checks = done
+        self.assertEqual(sync.run('o/r'), 0)
+        self.assertNotEqual(self.remote_branch(), before)
+
+    def test_the_public_repository_is_refused(self):
+        self.assertEqual(sync.run('sethmorrowsoftware/beyond-experimental'), 2)
+        self.assertEqual(self.calls, [])
+        self.assertNotIn(sync.SYNC_BRANCH, git(self.origin, 'branch'))
 
     def test_a_conflict_pushes_nothing(self):
         commit(self.work, 'Experimental a (#11)', {'engine/a.cpp': 'ours\n'})

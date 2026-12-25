@@ -142,7 +142,7 @@ jobs:
       - name: Download the release's web IDE and Stack Player
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           TAG: ${{ inputs.tag }}
         run: |
           if [ -z "$TAG" ]; then
@@ -260,7 +260,7 @@ jobs:
           # default names OXT-Beyond's, which a fork or beyond-experimental
           # does not publish under the same tag)
           docker build --build-arg "OXT_VERSION=$VERSION" \
-            --build-arg "OXT_RELEASES=https://github.com/$GITHUB_REPOSITORY/releases/download" \
+            --build-arg "OXT_RELEASES=https://github.com/SethMorrowSoftware/beyond-experimental/releases/download" \
             -t oxt-beyond-web tools/web-host
           docker run -d --name oxt -p 8800:8000 -p 8801:8001 -e OXT_PASSWORD=ci-password oxt-beyond-web
           for i in $(seq 1 60); do

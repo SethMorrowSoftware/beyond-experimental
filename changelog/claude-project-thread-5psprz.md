@@ -1,0 +1,2 @@
+- CI: pull requests, checks and builds run in a development repository, and `tools/ci/publish_public.py` copies its main, releases and nightlies to this public one, whose addresses stay as they are (#1)
+- CI: the script that merges OXT-Beyond's main no longer pushes onto an open sync pull request whose checks are still running, which cancelled its builds (#1)

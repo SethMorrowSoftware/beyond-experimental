@@ -428,7 +428,7 @@ jobs:
       - name: Download the IDE
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           UPSTREAM: SethMorrowSoftware/OpenXTalk-Beyond
         run: |
           # (|| true: with pipefail, a grep that finds no tag would end the step here)
@@ -695,7 +695,7 @@ jobs:
       - name: Download the IDE
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           UPSTREAM: SethMorrowSoftware/OpenXTalk-Beyond
         run: |
           # (|| true: with pipefail, a grep that finds no tag would end the step here)

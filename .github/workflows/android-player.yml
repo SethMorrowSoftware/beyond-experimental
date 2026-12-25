@@ -83,7 +83,7 @@ jobs:
       - name: Download the release
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
+          REPO: SethMorrowSoftware/beyond-experimental
           TAG: ${{ inputs.tag }}
         run: |
           if [ -z "$TAG" ]; then
