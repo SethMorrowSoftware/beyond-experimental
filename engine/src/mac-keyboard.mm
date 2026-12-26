@@ -203,7 +203,7 @@ static MCPlatformKeyCode s_mac_keycode_map[] =
 	/* 0x6B */ kMCPlatformKeyCodeF14,
 	/* 0x6C */ kMCPlatformKeyCodeUndefined,
 	/* 0x6D */ kMCPlatformKeyCodeF10,
-	/* 0x6E */ kMCPlatformKeyCodeUndefined,
+	/* 0x6E */ kMCPlatformKeyCodeMenu,
 	/* 0x6F */ kMCPlatformKeyCodeF12,
 	/* 0x70 */ kMCPlatformKeyCodeUndefined,
 	/* 0x71 */ kMCPlatformKeyCodeF15,
@@ -284,9 +284,6 @@ bool MCPlatformGetKeyState(MCPlatformKeyCode*& r_codes, uindex_t& r_code_count)
 	if (!MCMemoryNewArray(128, t_codes))
 		return false;
 	
-	bool t_flags;
-	t_flags = [NSEvent modifierFlags];
-    
 	uindex_t t_code_count;
 	t_code_count = 0;
 	for(uindex_t i = 0; i < 127; i++)
@@ -294,8 +291,10 @@ bool MCPlatformGetKeyState(MCPlatformKeyCode*& r_codes, uindex_t& r_code_count)
 		if (!CGEventSourceKeyState(kCGEventSourceStateCombinedSessionState, i))
 			continue;
 		
+		// (What the key types without Shift, whether Shift is down or not: that is what
+		// the keysDown has on this platform.)
 		MCPlatformKeyCode t_code;
-        if (MCMacPlatformMapKeyCode(i, t_flags, t_code))
+        if (MCMacPlatformMapKeyCode(i, 0, t_code))
 			t_codes[t_code_count++] = t_code;
 	}
 	
@@ -332,7 +331,7 @@ bool MCMacMapNSStringToCodepoint(NSString *p_string, codepoint_t& r_codepoint)
 	if ([p_string length] == 0)
 		return false;
 	
-	// If the length of the string > 0 then do nothing.
+	// If it is more than one character then do nothing.
 	if ([p_string length] > 2)
 		return false;
 	
@@ -354,25 +353,17 @@ bool MCMacMapNSStringToCodepoint(NSString *p_string, codepoint_t& r_codepoint)
 		return false;
 	
 	// We have a valid surrogate pair so return its value!
-	r_codepoint = ((t_high - 0xD800) << 10) | (t_low - 0xDC00);
+	r_codepoint = MCStringSurrogatesToCodepoint(t_high, t_low);
 	
 	return true;
 }
 
 bool MCMacMapCodepointToNSString(codepoint_t p_codepoint, NSString*& r_string)
 {
-	if (p_codepoint < 65536)
-	{
-		unichar t_char;
-		t_char = p_codepoint & 0xffff;
-		r_string = [[NSString alloc] initWithCharacters: &t_char length: 1];
-		return true;
-	}
-	
-	unichar t_chars[2];
-	t_chars[0] = (p_codepoint >> 10) + 0xD800;
-	t_chars[1] = (p_codepoint & 0x3ff) + 0xDC00;
-	r_string = [[NSString alloc] initWithCharacters: t_chars length: 2];
+	unichar_t t_chars[2];
+	unsigned int t_char_count;
+	t_char_count = MCStringCodepointToSurrogates(p_codepoint, t_chars);
+	r_string = [[NSString alloc] initWithCharacters: t_chars length: t_char_count];
 	return true;
 }
 
@@ -513,9 +504,11 @@ bool MCMacMapSelectorToTextInputAction(SEL p_selector, MCPlatformTextInputAction
 
 // MW-2014-06-25: [[ Bug 12370 ]] Factor out key mapping code so it can be used by both
 //   IME and direct key events.
-static void map_key_event(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoint_t& r_mapped, codepoint_t& r_unmapped)
+void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoint_t& r_mapped, codepoint_t& r_unmapped)
 {
-	MCMacPlatformMapKeyCode([event keyCode], [event modifierFlags], r_key_code);
+	// (the engine does not know them all)
+	if (!MCMacPlatformMapKeyCode([event keyCode], [event modifierFlags], r_key_code))
+		r_key_code = kMCPlatformKeyCodeUndefined;
     
     // SN-2014-12-08: [[ Bug 14067 ]] If the key pressed was a numpad key, then we
     // do not produce a mapped char. That will allow a different treatment, as we
@@ -523,7 +516,10 @@ static void map_key_event(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoi
     // parameter.
     if (([event modifierFlags] & NSNumericPadKeyMask) != 0)
     {
-        MCMacMapNSStringToCodepoint([event characters], r_unmapped);
+        // (after an accent that does not go with it, it types the accent as well)
+        if (!MCMacMapNSStringToCodepoint([event characters], r_unmapped) &&
+            !MCMacMapNSStringToCodepoint([event charactersIgnoringModifiers], r_unmapped))
+            r_unmapped = 0xffffffffU;
         r_mapped = r_unmapped;
         return;
     }
@@ -586,7 +582,7 @@ static void map_key_event(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoi
     // Make the event key code to a platform keycode and codepoints.
     MCPlatformKeyCode t_key_code;
     codepoint_t t_mapped_codepoint, t_unmapped_codepoint;
-    map_key_event(event, t_key_code, t_mapped_codepoint, t_unmapped_codepoint);
+    MCMacPlatformMapKeyEvent(event, t_key_code, t_mapped_codepoint, t_unmapped_codepoint);
     
     // Notify the host that a keyDown event has been received - this is to work around the
     // issue with IME not playing nice with rawKey messages. Eventually this should work
@@ -670,7 +666,7 @@ static void map_key_event(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoi
 											  MCRangeMake(replacementRange . location + t_length, 0),
 											  false);
 	
-	delete t_chars;
+	delete[] t_chars;
 	
 	// It appears that 'insert' is a commit operation - we've already told the input field to
 	// not mark text, so now we just need to tell the input context.
@@ -750,7 +746,7 @@ static void map_key_event(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoi
 											  MCRangeMake(replacementRange . location + newSelection . location, newSelection . length),
 											  true);
 
-	delete t_chars;
+	delete[] t_chars;
 	
 	// If the operation had a zero length string, it means remove markedText
 	// (it seems!).
@@ -945,7 +941,7 @@ static void map_key_event(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoi
 	MCPlatformKeyCode t_key_code;
 	codepoint_t t_mapped_codepoint;
 	codepoint_t t_unmapped_codepoint;
-    map_key_event(event, t_key_code, t_mapped_codepoint, t_unmapped_codepoint);
+    MCMacPlatformMapKeyEvent(event, t_key_code, t_mapped_codepoint, t_unmapped_codepoint);
     
 	// Finally we process.
 	MCMacPlatformWindow *t_window;

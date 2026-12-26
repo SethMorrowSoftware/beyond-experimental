@@ -94,7 +94,6 @@ def with_script(control, lines, actions):
 
 # What ends the engine on macOS today, and so is not checked there
 ENDS_IT = (
-    'a keyDown handler that takes the focus away',
     'a mouseDown handler that shows another stack here, let go outside',
     'the wheel both ways at once, and the window goes',
 )

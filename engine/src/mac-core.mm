@@ -102,6 +102,19 @@ bool MCMacPlatformApplicationSendEvent(NSEvent *p_event)
 			MCMacPlatformApplicationWindowStoppedMoving(s_moving_window);
 	}
 	
+	// No window hears from AppKit that a key has been let go while Command is down: a
+	// view of ours does from here.
+	if ([p_event type] == NSKeyUp && ([p_event modifierFlags] & NSCommandKeyMask) != 0)
+	{
+		NSResponder *t_view;
+		t_view = [[NSApp keyWindow] firstResponder];
+		if ([t_view isKindOfClass: [com_runrev_livecode_MCWindowView class]])
+		{
+			[t_view keyUp: p_event];
+			return true;
+		}
+	}
+	
 	return false;
 }
 

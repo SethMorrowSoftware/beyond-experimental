@@ -667,6 +667,9 @@ void MCMacPlatformHandleModifiersChanged(MCPlatformModifiers modifiers);
 MCPlatformModifiers MCMacPlatformGetLastModifiers(void);
 
 bool MCMacPlatformMapKeyCode(uint32_t mac_key_code, uint32_t modifier_flags, MCPlatformKeyCode& r_key_code);
+// What a key event is to the engine: the key, what it types, and what it types without
+// Shift and the like
+void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoint_t& r_mapped, codepoint_t& r_unmapped);
 
 bool MCMacMapNSStringToCodepoint(NSString *string, codepoint_t& r_codepoint);
 bool MCMacMapCodepointToNSString(codepoint_t p_codepoint, NSString*& r_string);

@@ -1086,6 +1086,7 @@
 			'test/test_w32_clipboard.cpp',
 			'test/test_linux_events.cpp',
 			'test/test_mac_clipboard.mm',
+			'test/test_mac_keyboard.mm',
 		],
 	},
 	

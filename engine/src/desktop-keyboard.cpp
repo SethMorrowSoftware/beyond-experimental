@@ -16,10 +16,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
-   Seth Morrow (2026) and Emily-Elizabeth Howard (2026);
+   Seth Morrow (2026), Tom Perry (2026) and Emily-Elizabeth Howard (2026);
    its Git history and CHANGELOG.md say what changed. */
 
 // Keys and typed text on their way from the system to the stacks (macOS)
+
+#include <deque>
 
 #include "platform.h"
 
@@ -40,119 +42,93 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// SN-2014-09-15: [[ Bug 13423 ]] Added new static variable to keep the last keys pressed
-// SN-2015-06-23: [[ Bug 3537 ]] Sometimes a keyUp key message can be already
-//  mapped (when nativised).
+// A key that has been pressed
 struct MCKeyMessage
 {
     MCPlatformKeyCode key_code;
     codepoint_t mapped_codepoint;
     codepoint_t unmapped_codepoint;
+    // SN-2015-06-23: [[ Bug 3537 ]] Sometimes a keyUp key message can be already
+    //  mapped (when nativised).
     bool needs_mapping;
-    struct MCKeyMessage* next;
 };
 
-// SN-2014-11-03: [[ Bug 13832 ]] Added a message queue for keyUp messages
-static MCKeyMessage* s_pending_key_down = nil;
-static MCKeyMessage* s_pending_key_up = nil;
+// SN-2014-09-15: [[ Bug 13423 ]] The keys that an input method has got, and for which
+//  no text has come yet: it takes two for a letter with an accent
+static std::deque<MCKeyMessage> s_pending_key_down;
 
-// SN-2014-11-03: [[ Bug 13832 ]] Added a message queue parameter
-void MCKeyMessageClear(MCKeyMessage *&p_message_queue)
-{
-    MCKeyMessage *t_next;
-    t_next = p_message_queue;
-    while (t_next != nil)
-    {
-        p_message_queue = p_message_queue -> next;
-        delete t_next;
-        t_next = p_message_queue;
-    }
-    p_message_queue = nil;
-}
+// SN-2014-11-03: [[ Bug 13832 ]] The keys of which the stacks know, until one is let go
+static std::deque<MCKeyMessage> s_pending_key_up;
 
-// SN-2014-11-03: [[ Bug 13832 ]] Added a message queue parameter
-// SN-2015-06-23: [[ Bug 3537 ]] If the input has already been nativised, then
-//  we don't want to map it with map_key_to_engine.
-void MCKeyMessageAppend(MCKeyMessage *&p_message_queue, MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint, bool p_needs_mapping = true)
+// Whether an input method has text in the field that is not final
+static bool is_composing(void)
 {
-    MCKeyMessage *t_new;
-    t_new = new (nothrow) MCKeyMessage;
-    
-    t_new -> key_code = p_key_code;
-    t_new -> mapped_codepoint = p_mapped_codepoint;
-    t_new -> unmapped_codepoint = p_unmapped_codepoint;
-    t_new -> needs_mapping = p_needs_mapping;
-    t_new -> next = nil;
-    
-    if (p_message_queue != nil)
-    {
-        MCKeyMessage *t_ptr;
-        t_ptr = p_message_queue;
-        
-        while (t_ptr -> next != nil)
-            t_ptr = t_ptr -> next;
-        
-        t_ptr -> next = t_new;
-    }
-    else
-        p_message_queue = t_new;
-}
-
-// SN-2014-11-03: [[ Bug 13832 ]] Added a message queue parameter
-void MCKeyMessageNext(MCKeyMessage *&p_message_queue)
-{
-    if (p_message_queue)
-    {
-        MCKeyMessage *t_old;
-        t_old = p_message_queue;
-        p_message_queue = p_message_queue -> next;
-        delete t_old;
-    }
+    int4 si, ei;
+    return MCactivefield && MCactivefield -> getcompositionrange(si, ei);
 }
 
 // MW-2014-06-25: [[ Bug 12370 ]] Map an input keyCode and mapped codepoint to
 //   engine keysym and char. The engine expects keyCode to be the mapped key
 //   if an ascii character and the raw keycode if not.
-static void map_key_to_engine(MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint, MCPlatformKeyCode& r_key_code, MCStringRef &r_native_char)
+static void map_key_to_engine(const MCKeyMessage& p_key, MCPlatformKeyCode& r_key_code, MCStringRef &r_native_char)
 {
-    if (p_mapped_codepoint <= 0xffff)
-	{
-        uint16_t t_unicode_char;
-        char_t t_native_char;
-
-        // MW-2014-08-05: [[ Bug 13042 ]] This was a mis-merge from an updated fix to bug 12747
-        //   (the code previously was using unmapped codepoint).
-        t_unicode_char = p_mapped_codepoint & 0xffff;
-		
-		if (MCUnicodeMapToNative(&t_unicode_char, 1, t_native_char))
-		{
-            /* UNCHECKED */ MCStringCreateWithNativeChars(&t_native_char, 1, r_native_char);
-            
-            // MW-2014-06-25: [[ Bug 12370 ]] The engine expects keyCode to be the mapped key whenever
-            //   the mapped key is ASCII. If the mapped key is not ASCII then the keyCode reflects
-            //   the raw (US English) keycode.
-            // SN-2014-12-08: [[ Bug 14067 ]] Avoid to use the native char instead of the key code
-            // the numeric keypad keys.
-            if (isascii(t_native_char) && (p_key_code < kMCPlatformKeyCodeKeypadSpace || p_key_code > kMCPlatformKeyCodeKeypadEqual))
-                r_key_code = t_native_char;
-            else
-                r_key_code = p_key_code;
-            
-            return;
-        }
-        // SN-2014-12-05: [[ Bug 14162 ]] We can have unicode chars being typed.
-        // We keep the given keycode (the codepoint) as the key code in these conditions.
-        else
-        {
-            /* UNCHECKED */ MCStringCreateWithChars(&t_unicode_char, 1, r_native_char);
-            r_key_code = p_key_code;
-            
-            return;
-        }
+    // SN-2015-06-23: [[ Bug 3537 ]] We don't want to map a nativised char -
+    //  but we want to map key strokes like F1 and such
+    if (!p_key . needs_mapping)
+    {
+        char_t t_char;
+        t_char = char_t(p_key . mapped_codepoint);
+        /* UNCHECKED */ MCStringCreateWithNativeChars(&t_char, 1, r_native_char);
+        r_key_code = p_key . key_code;
+        return;
     }
     
-    r_native_char = MCValueRetain(kMCEmptyString);
-    r_key_code = p_key_code;
+    // (a key that types nothing has 0xffffffff)
+    if (p_key . mapped_codepoint > CODEPOINT_MAX)
+    {
+        r_native_char = MCValueRetain(kMCEmptyString);
+        r_key_code = p_key . key_code;
+        return;
+    }
+
+    // MW-2014-08-05: [[ Bug 13042 ]] This was a mis-merge from an updated fix to bug 12747
+    //   (the code previously was using unmapped codepoint).
+    unichar_t t_chars[2];
+    unsigned int t_char_count;
+    t_char_count = MCStringCodepointToSurrogates(p_key . mapped_codepoint, t_chars);
+    
+    char_t t_native_char;
+    if (t_char_count == 1 && MCUnicodeMapToNative(t_chars, 1, t_native_char))
+    {
+        /* UNCHECKED */ MCStringCreateWithNativeChars(&t_native_char, 1, r_native_char);
+        
+        // MW-2014-06-25: [[ Bug 12370 ]] The engine expects keyCode to be the mapped key whenever
+        //   the mapped key is ASCII. If the mapped key is not ASCII then the keyCode reflects
+        //   the raw (US English) keycode.
+        // SN-2014-12-08: [[ Bug 14067 ]] Avoid to use the native char instead of the key code
+        // the numeric keypad keys.
+        if (isascii(t_native_char) && (p_key . key_code < kMCPlatformKeyCodeKeypadSpace || p_key . key_code > kMCPlatformKeyCodeKeypadEqual))
+            r_key_code = t_native_char;
+        else
+            r_key_code = p_key . key_code;
+    }
+    // SN-2014-12-05: [[ Bug 14162 ]] We can have unicode chars being typed.
+    // We keep the given keycode (the codepoint) as the key code in these conditions.
+    else
+    {
+        /* UNCHECKED */ MCStringCreateWithChars(t_chars, t_char_count, r_native_char);
+        r_key_code = p_key . key_code;
+    }
+}
+
+// The stacks hear that a key has been let go
+static void send_key_up(MCPlatformWindowRef p_window, const MCKeyMessage& p_key)
+{
+    MCPlatformKeyCode t_mapped_key_code;
+    MCAutoStringRef t_mapped_char;
+    map_key_to_engine(p_key, t_mapped_key_code, &t_mapped_char);
+    
+    MCdispatcher -> wkup(p_window, *t_mapped_char, t_mapped_key_code);
 }
 
 void MCPlatformHandleModifiersChanged(MCPlatformModifiers p_modifiers)
@@ -175,50 +151,48 @@ void MCPlatformHandleModifiersChanged(MCPlatformModifiers p_modifiers)
 //   a keydown / keyup pair if a single character is produced.
 void MCPlatformHandleRawKeyDown(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
 {
-    int32_t si, ei;
-    
     // SN-2014-09-15: [[ Bug 13423 ]] Clear the key sequence if needed, then append
     // the new key typed.
-    if (MCactivefield && !MCactivefield -> getcompositionrange(si, ei))
-        MCKeyMessageClear(s_pending_key_down);
+    if (!is_composing())
+        s_pending_key_down . clear();
     
-    MCKeyMessageAppend(s_pending_key_down, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
+    // (without a field no text comes for it)
+    if (MCactivefield)
+        s_pending_key_down . push_back({p_key_code, p_mapped_codepoint, p_unmapped_codepoint, true});
 }
 
 void MCPlatformHandleKeyDown(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
 {
+    MCKeyMessage t_key = {p_key_code, p_mapped_codepoint, p_unmapped_codepoint, true};
+    
     MCPlatformKeyCode t_mapped_key_code;
     MCAutoStringRef t_mapped_char;
-    map_key_to_engine(p_key_code, p_mapped_codepoint, p_unmapped_codepoint, t_mapped_key_code, &t_mapped_char);
+    map_key_to_engine(t_key, t_mapped_key_code, &t_mapped_char);
+    
+    // (this was the key, so no text comes for it)
+    if (!is_composing())
+        s_pending_key_down . clear();
+    
+    // SN-2014-11-03: [[ Bug 13832]] Enqueue the event instead of firing it now (we are still in the NSApplication's keyDown)
+    // (before the message: the key can be let go while a handler of it waits)
+    s_pending_key_up . push_back(t_key);
     
     MCdispatcher -> wkdown(p_window, *t_mapped_char, t_mapped_key_code);
-    // SN-2014-11-03: [[ Bug 13832]] Enqueue the event instead of firing it now (we are still in the NSApplication's keyDown)
-    MCKeyMessageAppend(s_pending_key_up, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
 }
 
 void MCPlatformHandleKeyUp(MCPlatformWindowRef p_window, MCPlatformKeyCode p_key_code, codepoint_t p_mapped_codepoint, codepoint_t p_unmapped_codepoint)
 {
     // SN-2014-10-31: [[ Bug 13832 ]] We now output all the key messages that have been queued
     //  (by either MCPlatformHandleKeyDown, or MCPlatformHandleTextInputInsertText)
-    while (s_pending_key_up != nil)
+    while (!s_pending_key_up . empty())
     {
-        MCPlatformKeyCode t_mapped_key_code;
-        MCAutoStringRef t_mapped_char;
-
-        // SN-2015-06-23: [[ Bug 3537 ]] We don't want to map a nativised char -
-        //  but we want to map key strokes like F1 and such
-        //  This is intended to mimic the behaviour of the key down process,
-        //  in which MCDispatcher::wkdown is called with the nativised char
-        if (s_pending_key_up -> needs_mapping)
-            map_key_to_engine(s_pending_key_up -> key_code, s_pending_key_up -> mapped_codepoint, s_pending_key_up -> unmapped_codepoint, t_mapped_key_code, &t_mapped_char);
-        else
-        {
-            /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t*)&(s_pending_key_up -> mapped_codepoint), 1, &t_mapped_char);
-            t_mapped_key_code = s_pending_key_up -> key_code;
-        }
-
-        MCdispatcher -> wkup(p_window, *t_mapped_char, t_mapped_key_code);
-        MCKeyMessageNext(s_pending_key_up);
+        // (out of the queue before the message: while a handler of it waits, the next
+        // key can be let go)
+        MCKeyMessage t_key;
+        t_key = s_pending_key_up . front();
+        s_pending_key_up . pop_front();
+        
+        send_key_up(p_window, t_key);
     }
 }
 
@@ -356,6 +330,10 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
     //  text input, inside an MCWait loop
 //	MCRedrawLockScreen();
 	
+	// (a handler can close it, or give the keys to something else)
+	MCFieldHandle t_field;
+	t_field = MCactivefield;
+	
 	int32_t t_r_si, t_r_ei;
 	t_r_si = 0;
 	t_r_ei = INT32_MAX;
@@ -390,7 +368,10 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
         //   the keycodes the engine expects.
 		char_t t_char;
 
+		// (Text for which no key was pressed is from a palette of characters, say, and goes
+		// into the field as it is.)
 		if (!t_was_compositing &&
+            !s_pending_key_down . empty() &&
             p_char_count == 1 &&
 			MCUnicodeMapToNative(p_chars, 1, t_char) &&
 			p_selection_range . offset == p_replace_range . offset + 1 &&
@@ -403,23 +384,23 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
 			{
 
                 // SN-2014-09-15: [[ Bug 13423 ]] Send the messages for all the characters typed
-                while (s_pending_key_down != nil)
+                // (all of them out of the queue first: while a handler waits, the next
+                // key can be pressed)
+                std::deque<MCKeyMessage> t_typed;
+                t_typed . swap(s_pending_key_down);
+                
+                for (const MCKeyMessage& t_key : t_typed)
                 {
                     // MW-2014-04-15: [[ Bug 12086 ]] Pass the keycode from the last event that was
                     //   passed to the IME.
                     MCAutoStringRef t_mapped_char;
                     MCPlatformKeyCode t_mapped_key_code;
-
-                    map_key_to_engine(s_pending_key_down -> key_code, s_pending_key_down -> mapped_codepoint, s_pending_key_down -> unmapped_codepoint, t_mapped_key_code, &t_mapped_char);
+                    map_key_to_engine(t_key, t_mapped_key_code, &t_mapped_char);
                     
                     // SN-2014-11-03: [[ Bug 13832 ]] Enqueue the event, instead of firing it now (we are still in the NSApplication's keyDown).
-                    // PM-2015-05-15: [[ Bug 15372]] call MCKeyMessageAppend before wkdown to prevent a crash if 'wait with messages' is used (since s_pending_key_down might become nil after wkdown
-                    MCKeyMessageAppend(s_pending_key_up, s_pending_key_down -> key_code, s_pending_key_down -> mapped_codepoint, s_pending_key_down -> unmapped_codepoint);
+                    s_pending_key_up . push_back(t_key);
                     
                     MCdispatcher -> wkdown(p_window, *t_mapped_char, t_mapped_key_code);
-                    
-                    MCKeyMessageNext(s_pending_key_down);
-                
                 }
 				return;
 			}
@@ -454,22 +435,22 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
     //  pending key down, but the composition was still on though.
     // SN-2015-06-23: [[ Bug 3537 ]] We should not cast p_char as a uint1 if it
     //  is not a native char.
-    uint1 t_char[2];
+    // (An input method that takes text away sends none: then there is no char.)
+    char_t t_char;
     bool t_is_native_char;
-    t_is_native_char = MCUnicodeMapToNative(p_chars, 1, t_char[0]);
-    t_char[1] = 0;
+    t_is_native_char = p_char_count != 0 && MCUnicodeMapToNative(p_chars, 1, t_char);
     
-    if (t_was_compositing && s_pending_key_down && t_is_native_char)
+    if (t_was_compositing && !s_pending_key_down . empty() && t_is_native_char)
     {
-        s_pending_key_down -> key_code = (uint1)*t_char;
-        s_pending_key_down -> mapped_codepoint = (uint1)*t_char;
-        s_pending_key_down -> unmapped_codepoint = (uint1)*t_char;
+        MCKeyMessage t_key = {t_char, t_char, t_char, true};
+        s_pending_key_down . front() = t_key;
         
         // SN-2015-05-18: [[ Bug 15385 ]] Enqueue the first char in the sequence
         //  here - that will be the same as keyDown.
         // SN-2015-06-23: [[ Bug 3537 ]] In this only case, we don't want this
         //  nativised char to be mapped again in MCPlatformHandleKeyUp.
-        MCKeyMessageAppend(s_pending_key_up, (uint1)*t_char, (uint1)*t_char, (uint1)*t_char, false);
+        t_key . needs_mapping = false;
+        s_pending_key_up . push_back(t_key);
     }
     
 	// Set the text.	
@@ -488,13 +469,12 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
     //   - typing IME characters: the characters are native, so we use the finsertnew
     //   - typing dead characters: the character, if we arrive here, is > 127
     // SN-2015-04-13: [[ Bug 14205 ]] Ensure that s_pending_key_down is not nil
-    if (*p_chars > 127 && s_pending_key_down && s_pending_key_down -> next
-            && t_is_native_char)
+    if (t_is_native_char && *p_chars > 127 && s_pending_key_down . size() > 1)
     {
-        MCStringCreateWithNativeChars((const char_t *)t_char, 1, &t_string);
-        MCdispatcher -> wkdown(p_window, *t_string, *t_char);
+        MCStringCreateWithNativeChars(&t_char, 1, &t_string);
+        s_pending_key_down . pop_front();
         
-        MCKeyMessageNext(s_pending_key_down);
+        MCdispatcher -> wkdown(p_window, *t_string, t_char);
     }
     else
     {
@@ -502,35 +482,34 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
         
         // SN-2014-12-05: [[ Bug 14162 ]] In case the character is a Unicode alphanumeric char,
         // then that's not a combining char - and it deserves its (raw)Key(Down|Up) messages
-        uint32_t t_codepoint;
-        t_codepoint = MCStringGetCodepointAtIndex(*t_string, 0);
-        
         // SN-2015-05-18: [[ Bug 3537 ]] Use p_mark to determine whether we are
         //  in an IME state
         // SN-2015-05-05: [[ Bug 15305 ]] Check that s_pending_key_down is not
         //  nil before trying to use it, and use IME only if p_mark says so.
-        if (s_pending_key_down && !p_mark)
+        if (p_char_count != 0 && !s_pending_key_down . empty() && !p_mark)
         {
-            MCAutoStringRef t_mapped_char;
-            MCPlatformKeyCode t_mapped_key_code;
-
-            map_key_to_engine(s_pending_key_down -> key_code, s_pending_key_down -> mapped_codepoint, s_pending_key_down -> unmapped_codepoint, t_mapped_key_code, &t_mapped_char);
-
-            MCdispatcher -> wkdown(p_window, *t_string, *p_chars);
-
+            MCKeyMessage t_key;
+            t_key = s_pending_key_down . front();
+            t_key . key_code = *p_chars;
+            s_pending_key_down . pop_front();
+            
             // SN-2015-05-18: [[ Bug 3537 ]] If we were compositing, then we want
             //  to send the same message for keyUp and keyDown - which might be
             //  seeveral character-long
+            if (!t_was_compositing)
+                s_pending_key_up . push_back(t_key);
+            
+            MCdispatcher -> wkdown(p_window, *t_string, *p_chars);
+            
             if (t_was_compositing)
                 MCdispatcher -> wkup(p_window, *t_string, *p_chars);
-            else
-                MCKeyMessageAppend(s_pending_key_up, *p_chars, s_pending_key_down -> mapped_codepoint, s_pending_key_down -> unmapped_codepoint);
-            
-            MCKeyMessageNext(s_pending_key_down);
         }
         else
             MCactivefield -> finsertnew(FT_IMEINSERT, *t_string, True);
     }
+	
+	if (!t_field || !t_field . IsBoundTo(MCactivefield))
+		return;
 	
 	// And update the selection range.
 	int32_t t_s_si, t_s_ei;

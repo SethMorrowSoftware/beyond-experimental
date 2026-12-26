@@ -89,7 +89,7 @@ a character beyond 16 bits
   keyDown(<55357><56832>) one
   textChanged() one
   rawKeyUp(55357) one
-  keyUp(<62976>) one
+  keyUp(<55357><56832>) one
   text:<55357><56832>
   rawKeyDown(65288) one
   backspaceKey() one
@@ -99,9 +99,9 @@ a character beyond 16 bits
 
 a character beyond 16 bits, without a field
   rawKeyDown(97) card
-  keyDown(<62976>) card
+  keyDown(<55357><56832>) card
   rawKeyUp(97) card
-  keyUp(<62976>) card
+  keyUp(<55357><56832>) card
 
 an accent and a letter
   rawKeyDown(142) one
@@ -175,12 +175,13 @@ an accent and a key of the keypad
   keyDown(<180>) one
   textChanged() one
   rawKeyDown(65429) one
-  keyDown(<0>) one
+  keyDown(7) one
   textChanged() one
   rawKeyUp(171) one
   keyUp(<180>) one
   rawKeyUp(65429) one
-  text:<180><0>
+  keyUp(7) one
+  text:<180>7
 
 Return, Enter and Tab in a field
   rawKeyDown(65293) one
@@ -431,12 +432,6 @@ copy, paste and undo by keys
   rawKeyDown(97) one
   keyDown(a) one
   textChanged() one
-  rawKeyUp(118) one
-  keyUp(v) one
-  rawKeyUp(118) one
-  keyUp(v) one
-  rawKeyUp(122) one
-  keyUp(z) one
   rawKeyUp(97) one
   keyUp(a) one
   rawKeyDown(98) one
@@ -450,22 +445,28 @@ copy, paste and undo by keys
   rawKeyDown(99) one [command]
   commandKeyDown(c) one [command]
   copyKey() one [command]
+  rawKeyUp(99) one [command]
+  keyUp(c) one [command]
   rawKeyDown(65367) one
-  rawKeyUp(99) one
-  keyUp(c) one
   rawKeyUp(65367) one
   rawKeyDown(118) one [command]
   commandKeyDown(v) one [command]
   pasteKey() one [command]
   textChanged() one [command]
+  rawKeyUp(118) one [command]
+  keyUp(v) one [command]
   rawKeyDown(118) one [command]
   commandKeyDown(v) one [command]
   pasteKey() one [command]
   textChanged() one [command]
+  rawKeyUp(118) one [command]
+  keyUp(v) one [command]
   rawKeyDown(122) one [command]
   commandKeyDown(z) one [command]
   undoKey() one [command]
   textChanged() one [command]
+  rawKeyUp(122) one [command]
+  keyUp(z) one [command]
   text:ab
 
 a key that is held
@@ -510,8 +511,6 @@ a menu by its key
   rawKeyDown(116) card [alt]
   optionKeyDown(<8224>) card [alt]
   rawKeyUp(116) card [alt]
-  keyUp(t) card [alt]
-  rawKeyUp(116) card [alt]
   keyUp(<8224>) card [alt]
   rawKeyDown(116) card [control]
   controlKeyDown(t) card [control]
@@ -519,6 +518,8 @@ a menu by its key
   keyUp(t) card [control]
   rawKeyDown(116) card [command]
   commandKeyDown(t) card [command]
+  rawKeyUp(116) card [command]
+  keyUp(t) card [command]
 
 a keyUp handler that waits for messages
   rawKeyDown(97) card
@@ -527,9 +528,6 @@ a keyUp handler that waits for messages
   keyUp(a) card
   rawKeyDown(98) card
   keyDown(b) card
-  rawKeyUp(97) card
-  keyUp(a) card
-  1
   rawKeyUp(98) card
   keyUp(b) card
   1
@@ -538,17 +536,17 @@ a keyUp handler that waits for messages
 a keyDown handler that waits for messages
   rawKeyDown(97) card
   keyDown(a) card
-  rawKeyUp(99) card
-  keyUp(c) card
-  rawKeyUp(98) card
-  keyUp(b) card
+  rawKeyUp(97) card
+  keyUp(a) card
   1
   rawKeyDown(98) card
   keyDown(b) card
-  rawKeyUp(97) card
-  keyUp(a) card
+  rawKeyUp(98) card
+  keyUp(b) card
   rawKeyDown(99) card
   keyDown(c) card
+  rawKeyUp(99) card
+  keyUp(c) card
   1
   1
 
@@ -573,17 +571,35 @@ a keyDown handler of a field that waits for messages
   textChanged() one
   text:acb
 
+a keyDown handler that takes the focus away
+  rawKeyDown(1103) one
+  keyDown(<1103>) one
+  exitField() one
+  rawKeyUp(1103) card
+  keyUp(<1103>) card
+  openField() one
+  rawKeyDown(142) one
+  keyDown(<233>) one
+  closeField() one
+  rawKeyUp(142) card
+  keyUp(<233>) card
+  openField() one
+  rawKeyDown(97) one
+  keyDown(a) one
+  exitField() one
+  rawKeyUp(97) card
+  keyUp(a) card
+  text:
+
 the key for the menu of a control
-  rawKeyDown(16) one
-  keyDown(<16>) one
-  textChanged() one
-  rawKeyUp(16) one
+  rawKeyDown(65383) one
+  rawKeyUp(65383) one
   rawKeyDown(97) one
   keyDown(a) one
   textChanged() one
   rawKeyUp(97) one
   keyUp(a) one
-  text:<16>a
+  text:a
 
 a click on a button
   mouseDown(1) push at 250,25, down
@@ -1008,12 +1024,14 @@ a character from the palette
   keyUp(a) one
   textChanged() one
   textChanged() one
+  textChanged() one
+  textChanged() one
   rawKeyDown(98) one
   keyDown(b) one
   textChanged() one
   rawKeyUp(98) one
   keyUp(b) one
-  text:a<1103><55357><56832>b
+  text:a<233><169><1103><55357><56832>b
 
 the wheel both ways at once
   rawKeyDown(65308) push
