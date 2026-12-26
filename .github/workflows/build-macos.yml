@@ -240,6 +240,8 @@ on:
       - 'tools/ci/input-check/windows.txt'
       - 'tools/ci/window-check/linux-*.txt'
       - 'tools/ci/window-check/windows.txt'
+      - 'tools/ci/screen-check/linux-*.txt'
+      - 'tools/ci/screen-check/windows.txt'
       - 'tools/ci/wait-check.livecodescript'
       - 'tools/ci/wait_check.py'
       - 'tools/ci/check_elf_floor.py'
@@ -915,6 +917,17 @@ jobs:
           python3 tools/ci/drawing_diff.py check --old "$base/$engine" --new "_build/mac/$engine" --out drawing-diff \
             --changed tools/ci/drawing-changed-macos.txt
 
+      # The checks below look at what is where on the screen: without the Dock,
+      # whose height changes with the programs in it, and with windows that
+      # stay when the desktop is clicked (since macOS 14 they all moved away)
+      - name: A desktop that stays as it is
+        if: ${{ !cancelled() }}
+        run: |
+          defaults write com.apple.dock autohide -bool true
+          defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false
+          killall Dock WindowManager || true
+          sleep 5
+
       # What scripts get for the keys and the mouse, when another program types
       # and clicks as a user does (tools/ci/input_check.py)
       - name: Keys and mouse check
@@ -925,11 +938,21 @@ jobs:
 
       # What a user and a script get for the windows of stacks, when another
       # program moves, sizes and closes them as a user does
-      # (tools/ci/window_check.py)
+      # (tools/ci/window_check.py). This check and the next one give the screen
+      # a size of their own, which the screen of GitHub's Intel Macs cannot have
       - name: Windows of stacks check
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.arch == 'arm64' }}
         timeout-minutes: 15
         run: python3 tools/ci/window_check.py --engine
+          _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
+
+      # What a user and a script get of the screens: where a script is told they
+      # are, and what opens on each, at its edges and between two, also when one
+      # is added or taken away (tools/ci/screen_check.py)
+      - name: Screens check
+        if: ${{ !cancelled() && matrix.arch == 'arm64' }}
+        timeout-minutes: 10
+        run: python3 tools/ci/screen_check.py --engine
           _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
 
       # The engine test suites of tests/ (tools/ci/run_engine_tests.py): the

@@ -238,10 +238,10 @@ class Does(unittest.TestCase):
 
 class Files(unittest.TestCase):
     def test_each_scenario_is_written_down(self):
-        for kind in LINUX:
-            with on('linux'):
+        for kind in LINUX + ['windows', 'mac']:
+            with on(kind.split('-')[0]):
                 names = [name for name, _ in sc.scenarios(kind)]
-            self.assertEqual(list(ic.read_expected(kind, sc.FOLDER)), names)
+            self.assertEqual(list(ic.read_expected(kind, sc.FOLDER)), names, kind)
 
     def test_the_other_programs_know_what_they_are_told(self):
         for name, word in (('x11_peer.py', "'panel'"), ('windows_peer.cpp', '"screen"'), ('windows_peer.cpp', '"screens"'),
@@ -262,6 +262,25 @@ class Files(unittest.TestCase):
         self.assertIn('"on " & tMessage & " p1, p2, p3, p4"', read(wc.SCRIPT))
         self.assertIn('"on desktopChanged p1, p2, p3, p4"', read(sc.SCRIPT))
         self.assertIn(',desktopChanged,', read(wc.SCRIPT))
+
+    def test_run_in_the_builds(self):
+        for name, times in (('build-linux.yml', 1), ('linux-gtk3.yml', 1), ('build-macos.yml', 1),
+                            ('build-windows.yml', 2)):
+            workflow = read(os.path.join(WORKFLOWS, name))
+            self.assertEqual(len(re.findall(r'python3? tools/ci/screen_check\.py --engine', workflow)), times, name)
+
+    def test_a_mac_whose_screen_can_have_another_size(self):
+        # (that of GitHub's Intel Macs cannot, and both checks give it one)
+        workflow = read(os.path.join(WORKFLOWS, 'build-macos.yml'))
+        for check in ('window_check', 'screen_check'):
+            step = workflow[:workflow.index('tools/ci/%s.py --engine' % check)].rsplit('      - name: ', 1)[1]
+            self.assertIn("if: ${{ !cancelled() && matrix.arch == 'arm64' }}\n", step, check)
+
+    def test_the_desktop_of_a_mac_stays_as_it_is(self):
+        workflow = read(os.path.join(WORKFLOWS, 'build-macos.yml'))
+        settled = workflow.index('defaults write com.apple.dock autohide -bool true')
+        for check in ('input_check', 'window_check', 'screen_check'):
+            self.assertLess(settled, workflow.index('tools/ci/%s.py --engine' % check), check)
 
 
 if __name__ == '__main__':

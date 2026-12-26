@@ -213,6 +213,8 @@ on:
       - 'tools/ci/input-check/mac.txt'
       - 'tools/ci/window-check/linux-*.txt'
       - 'tools/ci/window-check/mac.txt'
+      - 'tools/ci/screen-check/linux-*.txt'
+      - 'tools/ci/screen-check/mac.txt'
       - 'tools/ci/wait-check.livecodescript'
       - 'tools/ci/wait_check.py'
       - 'tools/ci/check_elf_floor.py'
@@ -1374,6 +1376,17 @@ jobs:
           VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
         run: python tools/ci/window_check.py --engine win-x86_64-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\window-check.log"
 
+      # What a user and a script get of the screens: where a script is told
+      # they are, and what opens on each, at its edges and between two, also
+      # when one becomes smaller (tools/ci/screen_check.py,
+      # tools/ci/screen-check)
+      - name: Screens check
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: python tools/ci/screen_check.py --engine win-x86_64-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\screen-check.log"
+
       # The IDE's own windows, as a user sees them with Windows light and
       # dark: tools/ci/ui_tour.py starts the staged IDE with
       # tools/ci/ui-tour.livecodescript, which opens the palettes, the
@@ -2072,6 +2085,14 @@ jobs:
         env:
           VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
         run: python tools/ci/window_check.py --engine win-x86-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\window-check.log"
+
+      # What a user and a script get of the screens, as in the win-x86_64 job
+      - name: Screens check
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: python tools/ci/screen_check.py --engine win-x86-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\screen-check.log"
 
       # What this build's programs export, as the win-x86_64 job compares
       # it: here with the runtime for standalones that the newest release
