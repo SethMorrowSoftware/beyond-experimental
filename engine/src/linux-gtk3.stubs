@@ -105,6 +105,7 @@ gdk libgdk-3.so.0
 	gdk_window_focus: (pointer, integer) -> ()
 	gdk_window_fullscreen: (pointer) -> ()
 	gdk_window_get_display: (pointer) -> (pointer)
+	gdk_window_get_events: (pointer) -> (integer)
 	gdk_window_get_frame_extents: (pointer, pointer) -> ()
 	gdk_window_get_geometry: (pointer, pointer, pointer, pointer, pointer) -> ()
 	gdk_window_get_height: (pointer) -> (integer)
@@ -240,6 +241,8 @@ gtk libgtk-3.so.0
 	@ gtk_widget_style_get
 	gtk_window_new: (integer) -> (pointer)
 	gtk_window_set_keep_above: (pointer, integer) -> ()
+	gtk_window_set_modal: (pointer, integer) -> ()
+	gtk_window_set_position: (pointer, integer) -> ()
 
 gtk_print_dialog libgtk-3.so.0
 	gtk_page_setup_get_orientation: (pointer) -> (integer)

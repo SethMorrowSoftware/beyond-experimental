@@ -137,6 +137,8 @@ ONLY_NAMED = {
         'only named in the header of the baseline it writes',
     ('run_engine_tests.py', 'win_crashtrace.py'):
         'run on Windows only (family == "windows")',
+    ('windows_exchange_check.py', 'grab_menu_check.py'):
+        'the screen of a run with Wine, on Linux',
     # (a build runs the publisher only as --public-of, which reads
     # public_repos.py alone: test_a_build_asks_the_publisher_only_for_a_name
     # here, test_public_of_needs_none_of_the_nightly_s_scripts in

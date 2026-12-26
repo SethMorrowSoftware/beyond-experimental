@@ -627,8 +627,13 @@ while True:
     while not os.path.exists(path) and time.time() < end:
         changed += notices_taken()
         time.sleep(0.01)
-    time.sleep(0.05)
-    label = open(path).read().split()[0] if os.path.exists(path) else 'quit'
+    # (the file is made, then written: its word may come a moment later)
+    label, end = [], time.time() + 20
+    while not label and os.path.exists(path) and time.time() < end:
+        time.sleep(0.01)
+        with open(path) as f:
+            label = f.read().split()
+    label = label[0] if label else 'quit'
     if label == 'quit':
         break
     changed += notices_taken()
@@ -774,7 +779,10 @@ class TheSteps(unittest.TestCase):
         if engine is not None:
             with open(self.fake, 'w') as f:
                 f.write(engine)
+        # (only an engine that follows Windows' notice is worth a long wait)
+        more = dsc.NOTICE_MORE if mode == 'good' else 0.1
         with mock.patch.object(dsc, 'SCRIPT', self.fake), mock.patch.object(dsc, 'NOTICE_WAIT', 0.3), \
+                mock.patch.object(dsc, 'NOTICE_MORE', more), \
                 mock.patch.dict(os.environ, {'FAKE_STATE': w.state, 'FAKE_MODE': mode, 'FAKE_WORDS': words}):
             for run, start, run_steps in dsc.RUNS:
                 dsc.run_engine(w, sys.executable, work, run, start, run_steps, 20, lines, problems,
@@ -817,6 +825,44 @@ class TheSteps(unittest.TestCase):
         self.assertEqual(whats.count(self.NOTHING), 1)
         # the window was put above the others once for each start of the engine
         self.assertEqual(self.windows.forwarded, [1234] * len(dsc.RUNS))
+
+    def test_a_step_whose_word_comes_a_moment_after_its_file_is_waited_for(self):
+        # (dark_switch_check makes the file, then writes it: a Windows runner
+        # on 26 December 2026 was slow enough in between for the stand-in to
+        # read no word, and to end)
+        def slowly(path, *args, **how):
+            f = open(path, *args, **how)
+            if os.path.basename(path).startswith('go-'):
+                time.sleep(0.2)
+            return f
+        with mock.patch.object(dsc, 'open', slowly, create=True):
+            self.assertEqual(self.failures('good'), {})
+
+    def test_an_engine_that_is_slow_to_take_the_notice_passes(self):
+        # (it follows a second after the notice, 0.3 s of which the check
+        # waits before its first look: the runner of 25 December 2026, where
+        # "after Windows' notice alone the title bar is light" failed)
+        engine = FAKE_ENGINE.replace("    notices = told\n", "    time.sleep(1)\n    notices = told\n")
+        self.assertNotEqual(engine, FAKE_ENGINE)
+        self.assertEqual(self.failures('good', engine=engine), {})
+
+    def test_a_title_bar_that_never_follows_has_its_time_and_no_more(self):
+        class Never:
+            looks = 0
+
+            def dark_title_bar(self, hwnd):
+                self.looks += 1
+                return True
+        w = Never()
+        start = time.time()
+        with mock.patch.object(dsc, 'NOTICE_WAIT', 0.1), mock.patch.object(dsc, 'NOTICE_MORE', 0.4):
+            self.assertIs(dsc.title_bar_after_notice(w, 1, 'light'), True)
+            self.assertGreaterEqual(time.time() - start, 0.5)
+            self.assertGreater(w.looks, 2)
+            # one that has followed is looked at once
+            w.looks = 0
+            self.assertIs(dsc.title_bar_after_notice(w, 1, 'dark'), True)
+            self.assertEqual(w.looks, 1)
 
     def test_0_2_7_fails_as_it_was_measured(self):
         # (Windows Server 2025 with visual styles, 10 November 2026: light

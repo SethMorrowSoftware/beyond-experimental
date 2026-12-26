@@ -111,14 +111,12 @@ see [Troubleshooting](#8-troubleshooting).
 
 Everything is compiled with Visual Studio 2022's own C++ toolset, `v143`:
 the generated projects name it (`config/win32.gypi`), and the prebuilt
-libraries are built with it. The five projects that compile CEF 156's
-headers are compiled as C++20 (`/std:c++20`), which those headers need:
-revBrowser (`external-revbrowser`), `libbrowser-cef`
-(`libbrowser-cef.dll`), the helpers `libbrowser-cefprocess` and
-`revbrowser-cefprocess`, and CEF's wrapper library
-(`libcef_library_wrapper`). libFoundation is compiled as C++17, and the
-rest as what the compiler takes for granted, C++14. You need these
-components:
+libraries are built with it. Everything is compiled as C++17
+(`/std:c++17`), as on the other platforms, but for the five projects that
+compile CEF 156's headers, which need C++20 (`/std:c++20`): revBrowser
+(`external-revbrowser`), `libbrowser-cef` (`libbrowser-cef.dll`), the
+helpers `libbrowser-cefprocess` and `revbrowser-cefprocess`, and CEF's
+wrapper library (`libcef_library_wrapper`). You need these components:
 
 | Component ID | What it is |
 | --- | --- |
@@ -131,7 +129,15 @@ Another Windows 10 or 11 SDK can be selected instead with
 `WINSDK_VERSION` ([section 5](#5-build)), but CI builds only with
 10.0.17763.0. It is the SDK that every release has been built with, and
 the C library in it is linked into the programs, so another one is a
-change to test on its own.
+change to test on its own. It is also one that scripts notice. Where a
+number ends half-way between two texts, the library of SDK 10.0.19041.0
+and later writes the even digit
+([Microsoft's note](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/printf-printf-l-wprintf-wprintf-l)):
+in an engine built with 10.0.26100.0, `format("%.0f", 2.5)` gave 2 and
+`5 / 128` gave 0.039062, where LiveCode 9.6.3 and CI's builds give 3 and
+0.039063. With `legacy_stdio_float_rounding.obj` linked in they gave 3 and
+0.039063 again, but `round(2147483649, 2)` was still 2147483648.999999.
+The engine tests hold both (`tests/lcs/core/strings/format.livecodescript`).
 
 Until December 2026 the engine and the libraries were built with Visual
 Studio 2017's compiler (toolset v141, which Visual Studio 2022 has as an
@@ -1539,8 +1545,8 @@ interface:
   baseline,
   [`tools/ci/exec-tests-baseline.txt`](tools/ci/exec-tests-baseline.txt)
   and its supplements for each platform, which say why each known failure
-  fails (most need a screen, or check what the engine has done
-  differently since 5.5; on Linux some were written for Windows).
+  fails (most check what the engine has done differently since 5.5; on
+  Linux some were written for Windows).
 
 `--suite` runs some of them; `--filter` takes a regular expression that
 the name `<suite>: <test>` must match, for example
@@ -1581,6 +1587,15 @@ to the Desktop, or set the system clipboard. They run in CI (where `CI`
 is `true`) and are skipped elsewhere unless you pass `--desktop-tests`.
 On Windows the tests run with `the hideConsoleWindows` set, so the
 commands they run open no console windows.
+
+About 70 tests need windows, a mouse, a keyboard or (on Linux) the
+clipboard, which an engine with `-ui` does not have, and skip themselves
+(`TestSkipIfNot "ui"`). On Linux, `--xvfb` then runs each of them once
+more without `-ui`, on a screen of its own: an X server (`Xvfb`) that
+starts for that one test, so that it shares no mouse and no clipboard
+with other tests or with you. It needs `Xvfb` and the libraries that the
+engine draws with, GTK 2 or GTK 3. The Linux x86-64 and arm64 builds pass
+it; the lines of these tests end with `(on a screen)`.
 
 The tests that reach the internet (they look up livecode.com and
 google.com and connect to them, or ask web servers for files) are skipped
@@ -1650,7 +1665,11 @@ an asset older than the engine's source or the `version` file
 carries one. Before that, the runtime's folder is
 checked: its engine, its Support files and every external, database
 driver and (for the browser) CEF library that its lists name must be
-there, built for that runtime's architecture.
+there, built for that runtime's architecture. A Mac standalone is made
+twice: the second time of a copy of the runtime whose Intel half is as much
+longer as it takes to end exactly on a page's boundary. Where it ends
+depends on the engine's size alone, and macOS signs no program that has a
+whole empty page between its two halves.
 
 ```bat
 python tools\ci\standalone_check.py --package dist\OXT-Beyond-<ver>-win-x86_64-portable.zip --platform win-x86_64
@@ -3469,7 +3488,8 @@ it.
      `OXT-Beyond 0.2.8-dp.3 “Make It So”`) as a **draft** with those notes
      followed by GitHub's generated list of changes since the previous
      release (the latest published release whose tag starts with `v`,
-     not an asset's `runtimes-*` or `prebuilts-*` tag), uploads every file,
+     not an asset's `runtimes-*` or `prebuilts-*` tag), without the
+     author GitHub names on each line, uploads every file,
      checks what GitHub now holds (names, sizes and SHA-256), and only
      then **publishes** the draft.
    - **Web pages**, once the release is published (never on a dry run),
@@ -3989,9 +4009,14 @@ theme that has them. They can still differ from the GTK 2 build's in two
 places: on a desktop that names no theme, where GTK 2 takes its plain look
 (Raleigh) and GTK 3 takes Adwaita, and under a theme that gave GTK 2 sizes
 of its own. A slider's knob is drawn as large as the theme has it, in the
-middle of what GTK 2 gave it. An external that uses GTK 2 itself does not
-work in the GTK 3 engine, because one process cannot have both. The
-browsers run in processes of their own, and work in either.
+middle of what GTK 2 gave it, and smaller in a slider that is lower than
+that, where GTK 2's engine cuts its bottom off. An external that uses GTK 2
+itself does not work in the GTK 3 engine, because one process cannot have
+both: the first widget it made would stop the engine for good. So the engine
+does not take a library that needs GTK 2 (`MCLinuxLibraryUnfit` in
+[`lnxmisc.cpp`](engine/src/lnxmisc.cpp)), and says so: on stderr, and in the
+error of an extension that is bound to one. The browsers run in processes
+of their own, and work in either.
 
 **Checks.** The workflow runs on this build what
 [`build-linux.yml`](.github/workflows/build-linux.yml) runs on the GTK 2
@@ -4017,9 +4042,9 @@ other comes with it; of the GTK 3 build it also looks at how fields, sliders
 and menus come out in the themes that GTK 3 has built in. The second drags
 text and files inside a program and between two, here one of each build. The
 third sends the engine the signal of a logout while it is busy with other
-things. The last compares what the two draw and measure: with
-`--other-theme` the pixels may differ where the theme draws, and nowhere
-else. They need Xvfb, xdotool and ImageMagick.
+things. The last compares what the two draw, print to a PDF and measure:
+with `--other-theme` a picture and a PDF may differ where the theme draws,
+and nowhere else. They need Xvfb, xdotool and ImageMagick.
 
 ## 13. Building on macOS
 

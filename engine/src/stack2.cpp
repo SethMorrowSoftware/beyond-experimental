@@ -939,7 +939,25 @@ void MCStack::startedit(MCGroup *group)
 	if (isdeleted() || group->isdeleted() || !opened || editing != NULL)
 		return;
 
-	curcard->close();
+	// A card that closes while no window has the focus gets focusOut. A handler of
+	// that may do any of these things as well, or go to another card, which is then
+	// the one to close.
+	MCCard *t_card;
+	do
+	{
+		t_card = curcard;
+		t_card->close();
+		if (isdeleted() || !opened || editing != NULL)
+			return;
+		if (group->isdeleted())
+		{
+			if (curcard == t_card)
+				curcard->open();
+			return;
+		}
+	}
+	while (curcard != t_card);
+
 	MCscreen->cancelmessageobject(curcard, NULL);
 	editing = group;
 
@@ -991,14 +1009,16 @@ void MCStack::stopedit()
 	if (editing == NULL)
 		return;
 
-	// A handler of the message may stop the editing itself, as deleting the stack
-	// does
+	// A handler of a message that these send may stop the editing itself, as
+	// deleting the stack or going to another card does
 	MCObjectKeeper t_keeper(this);
 	MCselected->clear(True);
 	if (editing == NULL)
 		return;
-
 	curcard->close();
+	if (editing == NULL)
+		return;
+
 	MCObjptr *clist = curcard->getrefs();
 	MCControl *oldcontrols = controls;
 	controls = NULL;
@@ -1123,6 +1143,34 @@ void MCStack::scrollmenu(int2 offset, Boolean draw)
 		dirtyall();
 }
 
+// OXT-Beyond: whether a menu is dark where clipmenu draws an arrow on it. The
+// arrows were black on every menu, and on a dark one they could hardly be
+// seen; there they are white now, as a submenu's arrow and the marks of the
+// items are (buttondraw.cpp). p_themed says that the theme has drawn what is
+// behind the arrow, which only Windows' does, in the colours of the
+// appearance (MCNativeTheme::drawmenubackground). Elsewhere it is the menu's
+// own background colour (a pattern counts as light, as before)
+static bool MCStackMenuIsDark(MCStack *p_menu, MCContext *p_context, bool p_themed)
+{
+	if (p_themed)
+	{
+		MCSystemAppearance t_appearance;
+		MCscreen -> getsystemappearance(t_appearance);
+		return t_appearance == kMCSystemAppearanceDark;
+	}
+
+	MCColor t_color;
+	MCPatternRef t_pattern = nil;
+	int2 t_x, t_y;
+	if (!p_menu -> getforecolor(DI_BACK, False, False, t_color, t_pattern, t_x, t_y, p_context -> gettype(), p_menu) || t_pattern != nil)
+		return false;
+
+	// Rec. 601 luma, out of 65535
+	uint32_t t_luma;
+	t_luma = (299 * uint32_t(t_color . red) + 587 * uint32_t(t_color . green) + 114 * uint32_t(t_color . blue)) / 1000;
+	return t_luma < 32768;
+}
+
 void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 {
 	if (!IsNativeWin() && context != NULL)
@@ -1147,8 +1195,14 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 				// Blank out the entry bit
 				MCRectangle dirty;
 					MCU_set_rect(dirty, 0, 0, rect.width, MENU_ARROW_SIZE);
-				if (MCcurtheme == nil ||
-					MCcurtheme -> drawmenubackground(context, dirty, curcard -> getrect(), false))
+				// OXT-Beyond: when the theme has not drawn it, as below. This
+				// was the other way round: with a theme that leaves menus to
+				// the engine, as Linux's does, nothing was drawn here, and
+				// the arrow was black on a black bar
+				bool t_themed;
+				t_themed = MCcurtheme != nil &&
+					MCcurtheme -> drawmenubackground(context, dirty, curcard -> getrect(), false);
+				if (!t_themed)
 				{
 					// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 
@@ -1168,7 +1222,8 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 				}
 				
 				// Draw the arrow
-				context->setforeground(MCscreen->getblack());
+				context->setforeground(MCStackMenuIsDark(this, context, t_themed) ? MCscreen->getwhite() : MCscreen->getblack());
+				context->setfillstyle(FillSolid, nil, 0, 0);
 				p[0].x = rect.width >> 1;
 				p[1].x = p[0].x + 5;
 				p[2].x = p[0].x - 5;
@@ -1191,8 +1246,10 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 			{
 				MCRectangle dirty;
 					MCU_set_rect(dirty, 0, rect.height - MENU_ARROW_SIZE, rect.width, MENU_ARROW_SIZE);
-				if (MCcurtheme == nil ||
-					!MCcurtheme -> drawmenubackground(context, dirty, curcard -> getrect(), false))
+				bool t_themed;
+				t_themed = MCcurtheme != nil &&
+					MCcurtheme -> drawmenubackground(context, dirty, curcard -> getrect(), false);
+				if (!t_themed)
 				{
 					// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 					if (IsNativeWin() )
@@ -1208,7 +1265,8 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 					context->fillrect(dirty);
 				}
 				
-				context->setforeground(MCscreen->getblack());
+				context->setforeground(MCStackMenuIsDark(this, context, t_themed) ? MCscreen->getwhite() : MCscreen->getblack());
+				context->setfillstyle(FillSolid, nil, 0, 0);
 				p[0].x = rect.width >> 1;
 				p[1].x = p[0].x + 5;
 				p[2].x = p[0].x - 5;
