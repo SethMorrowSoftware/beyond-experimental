@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "dragdrop.h"
 #include "interface-settings.h"
 #include "context.h"
 #include "redraw.h"
@@ -1002,7 +1003,7 @@ void MCField::mdrag(void)
 		t_auto_start = false;
 
     // This field is the object being dragged
-	MCdragtargetptr = this;
+	MCDragDropSetCandidate(this);
 
     // If we're not using engine-based dragging, there isn't anything more to
     // do for the moment.
@@ -1019,11 +1020,11 @@ void MCField::mdrag(void)
 	pickleselection(&t_data);
 	if (*t_data != nil)
 	{
-		MCallowabledragactions = DRAG_ACTION_MOVE | DRAG_ACTION_COPY;
+		MCDragDropSetAllowedActions(DRAG_ACTION_MOVE | DRAG_ACTION_COPY);
 		if (!MCdragboard->AddLiveCodeStyledText(*t_data))
         {
             // If we failed to put the data on the drag board, prohibit the drag
-            MCallowabledragactions = 0;
+            MCDragDropSetAllowedActions(0);
         }
 	}
 }

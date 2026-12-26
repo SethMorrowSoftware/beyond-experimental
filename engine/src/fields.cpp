@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 
 #include "globals.h"
+#include "dragdrop.h"
 
 const char * const MCliststylestrings[] =
 {
@@ -464,8 +465,8 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
         // MW-2012-09-07: [[ 10374 ]] Make sure we preseve the drag* vars since
         //   closing and opening the field will clear them.
         bool t_was_dragdest, t_was_dragsource;
-        t_was_dragdest = MCdragdest == this;
-        t_was_dragsource = MCdragsource == this;
+        t_was_dragdest = MCDragDropGetDestination() . IsBoundTo(this);
+        t_was_dragsource = MCDragDropGetSource() . IsBoundTo(this);
         while (opened)
         {
             close();
@@ -516,9 +517,9 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
         // MW-2012-09-07: [[ 10374 ]] Make sure we preseve the drag* vars since
         //   closing and opening the field will clear them.
         if (t_was_dragsource)
-            MCdragsource = this;
+            MCDragDropSetSource(this);
         if (t_was_dragdest)
-            MCdragdest = this;
+            MCDragDropSetDestination(this);
 
         if (oldstate & CS_KFOCUSED)
             kfocus();

@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "dragdrop.h"
 #include "util.h"
 #include "stack.h"
 #include "card.h"
@@ -442,11 +443,7 @@ void MCPlatformHandleMouseDown(MCPlatformWindowRef p_window, uint32_t p_button, 
 		{
 			if (p_count == 0 && !MCdispatcher -> isdragsource())
 			{
-				MCallowabledragactions = DRAG_ACTION_COPY;
-				MCdragaction = DRAG_ACTION_NONE;
-				MCdragimageid = 0;
-				MCdragimageoffset . x = 0;
-				MCdragimageoffset . y = 0;
+				MCDragDropPrepare();
                 // ensure the dragboard is bound correctly
                 MCAutoRefcounted<MCRawClipboard> t_dragboard(MCRawClipboard::CreateSystemDragboard());
                 MCdragboard->Rebind(t_dragboard);
@@ -618,14 +615,14 @@ void MCPlatformHandleDragEnter(MCPlatformWindowRef p_window, MCRawClipboard* p_d
 	
     MCdispatcher->wmdragenter(p_window);
     
-	r_operation = dragaction_to_dragoperation(MCdragaction);
+	r_operation = dragaction_to_dragoperation(MCDragDropGetAction());
 }
 
 void MCPlatformHandleDragMove(MCPlatformWindowRef p_window, MCPoint p_location, MCPlatformDragOperation& r_operation)
 {
 	MCdispatcher -> wmdragmove(p_window, p_location . x, p_location . y);
 	
-	r_operation = dragaction_to_dragoperation(MCdragaction);
+	r_operation = dragaction_to_dragoperation(MCDragDropGetAction());
 }
 
 void MCPlatformHandleDragLeave(MCPlatformWindowRef p_window)

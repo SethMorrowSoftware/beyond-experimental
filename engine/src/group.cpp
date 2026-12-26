@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mctheme.h"
 #include "globals.h"
+#include "dragdrop.h"
 #include "interface-settings.h"
 
 #include "context.h"
@@ -624,7 +625,7 @@ void MCGroup::mdrag(void)
 	else
 	{
 		message(MCM_drag_start);
-		MCdragtargetptr = this;
+		MCDragDropSetCandidate(this);
 	}
 }
 

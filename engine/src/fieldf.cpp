@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "dragdrop.h"
 #include "cursors.h"
 #include "interface-settings.h"
 #include "mctheme.h"
@@ -919,18 +920,18 @@ void MCField::dragtext()
 #else
 		if ((MCmodifierstate & MS_CONTROL) != 0)
 #endif
-			MCdragaction = DRAG_ACTION_COPY;
+			MCDragDropSetAction(DRAG_ACTION_COPY);
 		else
-			MCdragaction = (MCallowabledragactions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE;
+			MCDragDropSetAction((MCDragDropGetOptions() . allowed_actions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE);
 	}
 	else
 	{
 #ifndef _MACOSX
 		if ((MCmodifierstate & MS_MOD1) != 0)
-			MCdragaction = (MCallowabledragactions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE;
+			MCDragDropSetAction((MCDragDropGetOptions() . allowed_actions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE);
 		else
 #endif
-			MCdragaction = DRAG_ACTION_COPY;
+			MCDragDropSetAction(DRAG_ACTION_COPY);
 	}
 }
 

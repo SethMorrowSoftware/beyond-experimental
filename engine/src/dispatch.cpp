@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "flst.h"
 #include "globals.h"
+#include "dragdrop.h"
 #include "cursors.h"
 #include "messagepath.h"
 #include "callstack.h"
@@ -1654,7 +1655,8 @@ void MCDispatch::wmdrag(Window w)
 
 	// Did an object indicate that it is draggable (by setting itself as the
     // drag object) and by putting some data on the drag board?
-	if (!MCdragboard->IsEmpty() && MCdragtargetptr)
+	const MCObjectHandle& t_candidate = MCDragDropGetCandidate();
+	if (!MCdragboard->IsEmpty() && t_candidate)
 	{
 		m_drag_source = true;
 		m_drag_end_sent = false;
@@ -1663,30 +1665,31 @@ void MCDispatch::wmdrag(Window w)
 		// here we search relative to the target of the dragStart message.
 		MCImage *t_image;
 		t_image = NULL;
-		if (MCdragimageid != 0)
-			t_image = MCdragtargetptr ? MCdragtargetptr -> resolveimageid(MCdragimageid) : resolveimageid(MCdragimageid);
+		const MCDragDropOptions& t_options = MCDragDropGetOptions();
+		if (t_options . image_id != 0)
+			t_image = t_candidate -> resolveimageid(t_options . image_id);
 		
-		MCdragsource = MCdragtargetptr;
+		MCDragDropSetSource(t_candidate);
 
 		// PLATFORM-TODO: This is needed at the moment to make sure that we don't
 		//   get the selection 'going away' when we start dragging. At the moment
 		//   MouseRelease is mapped to mup without messages, which isn't quite
 		//   correct from the point of view of the field.
-		if (MCdragtargetptr->gettype() > CT_CARD)
+		if (t_candidate->gettype() > CT_CARD)
 		{
 			/* FIXME This is horrible */
-			if (MCdragtargetptr->gettype() != CT_WIDGET)
+			if (t_candidate->gettype() != CT_WIDGET)
 			{
-				MCdragtargetptr.GetAs<MCControl>()->munfocus();
+				t_candidate.GetAs<MCControl>()->munfocus();
 			}
 			else
 			{
-				MCwidgeteventmanager->event_munfocus(MCdragtargetptr.GetAs<MCWidget>());
+				MCwidgeteventmanager->event_munfocus(t_candidate.GetAs<MCWidget>());
 			}
-			MCdragtargetptr->getcard()->ungrab();
+			t_candidate->getcard()->ungrab();
 		}
-		MCdragtargetptr->getstack()->resetcursor(True);
-		MCdragtargetptr -> getstack() -> munfocus();
+		t_candidate->getstack()->resetcursor(True);
+		t_candidate -> getstack() -> munfocus();
 		
         // Ensure all of the data placed onto the drag board has been passed to
         // the OS' drag board.
@@ -1696,10 +1699,10 @@ void MCDispatch::wmdrag(Window w)
         // dropped something on last was still here, and dodrop() took it for
         // where this one ended when that was in another program too: the
         // source got no dragEnd.
-        MCdragdest = nil;
+        MCDragDropSetDestination(nil);
 
         // Begin the drag-drop modal loop
-		MCdragaction = MCscreen -> dodragdrop(w, MCallowabledragactions, t_image, t_image != NULL ? &MCdragimageoffset : NULL);
+		MCDragDropSetAction(MCscreen -> dodragdrop(w, t_options . allowed_actions, t_image, t_image != NULL ? &t_options . image_offset : NULL));
 
         // Perform the drop operation.
 		dodrop(true);
@@ -1709,10 +1712,7 @@ void MCDispatch::wmdrag(Window w)
         MCdragboard->Clear();
         MCdragboard->PushUpdates(true);
 
-		MCdragsource = nil;
-		MCdragdest = nil;
-		MCdropfield = nil;
-		MCdragtargetptr = nil;
+		MCDragDropEnd();
 		m_drag_source = false;
 	}
 	else
@@ -1721,10 +1721,7 @@ void MCDispatch::wmdrag(Window w)
         // removed (this might happen, for example, if a script encountered
         // an error after placing some of the drag data).
         MCdragboard->Clear();
-		MCdragsource = nil;
-		MCdragdest = nil;
-		MCdropfield = nil;
-		MCdragtargetptr = nil;
+		MCDragDropEnd();
 		m_drag_source = false;
 	}
 }
@@ -1739,11 +1736,7 @@ void MCDispatch::wmdown_stack(MCStack *target, uint2 which)
 		{
             // We are not currently a source for a drag-and-drop operation so
             // reset all drag settings in case this is the start of one.
-            MCallowabledragactions = DRAG_ACTION_COPY;
-			MCdragaction = DRAG_ACTION_NONE;
-			MCdragimageid = 0;
-			MCdragimageoffset . x = 0;
-			MCdragimageoffset . y = 0;
+			MCDragDropPrepare();
             MCdragboard->Clear();
 		}
 		
@@ -1845,7 +1838,7 @@ MCDragAction MCDispatch::wmdragmove(Window w, int2 x, int2 y)
 		s_old_modifiers = MCmodifierstate;
 		target -> mfocus(t_mouseloc.x, t_mouseloc.y);
 	}
-	return MCdragaction;
+	return MCDragDropGetAction();
 }
 
 void MCDispatch::wmdragleave(Window w)
@@ -1869,7 +1862,7 @@ MCDragAction MCDispatch::wmdragdrop(Window w)
 	// MW-2011-02-08: Make sure we store the drag action that is in effect now
 	//   otherwise it can change as a result of message sends which is bad :o)
 	uint32_t t_drag_action;
-	t_drag_action = MCdragaction;
+	t_drag_action = MCDragDropGetAction();
 	
     // If a drag action was selected, do it.
 	if (t_drag_action != DRAG_ACTION_NONE)
@@ -2542,17 +2535,20 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 
 void MCDispatch::dodrop(bool p_source)
 {
-	if (!m_drag_end_sent && MCdragsource && (!MCdragdest || MCdragaction == DRAG_ACTION_NONE))
+	const MCObjectHandle& t_source = MCDragDropGetSource();
+	const MCObjectHandle& t_destination = MCDragDropGetDestination();
+
+	if (!m_drag_end_sent && t_source && (!t_destination || MCDragDropGetAction() == DRAG_ACTION_NONE))
 	{
 		// We are only the source
 		m_drag_end_sent = true;
         
 #ifdef WIDGETS_HANDLE_DND
-        if (MCdragsource->gettype() == CT_WIDGET)
-            MCwidgeteventmanager->event_dnd_end(reinterpret_cast<MCWidget*>(MCdragsource));
+        if (t_source->gettype() == CT_WIDGET)
+            MCwidgeteventmanager->event_dnd_end(t_source.GetAs<MCWidget>());
         else
 #endif
-            MCdragsource -> message(MCM_drag_end);
+            t_source -> message(MCM_drag_end);
 
 		// OK-2008-10-21 : [[Bug 7316]] - Cursor in script editor follows mouse after dragging to non-LiveCode target.
 		// I have no idea why this apparently only happens in the script editor, but this seems to fix it and doesn't seem too risky :)
@@ -2561,9 +2557,9 @@ void MCDispatch::dodrop(bool p_source)
 		//   when the drag is over. Note that we have to check that the source was a field in this case since we don't
 		//   need to do anything if it is not!
 		// IM-2014-02-28: [[ Bug 11715 ]] dragsource may have changed or unset after sending message so check for valid ptr
-		if (MCdragsource && MCdragsource -> gettype() == CT_FIELD)
+		if (t_source && t_source -> gettype() == CT_FIELD)
 		{
-			MCField *t_field = MCdragsource.GetAs<MCField>();
+			MCField *t_field = t_source.GetAs<MCField>();
 			t_field -> setstate(False, CS_DRAG_TEXT);
 			t_field -> computedrag();
 			t_field -> getstack() -> resetcursor(True);
@@ -2575,36 +2571,34 @@ void MCDispatch::dodrop(bool p_source)
 	if (p_source)
 		return;
 
-	// Setup global variables for a field drop
-	MCdropfield = nil;
-	MCdropchar = 0;
+	// The field it is dropped on, if it is one, and where in its text
+	const MCFieldHandle& t_drop_field = MCDragDropGetDropField();
+	MCDragDropSetDropField(nil, 0);
 
 	findex_t t_start_index, t_end_index;
 	t_start_index = t_end_index = 0;
-	if (MCdragdest && MCdragdest -> gettype() == CT_FIELD)
+	if (t_destination && t_destination -> gettype() == CT_FIELD)
 	{
-		MCdropfield = MCdragdest.GetAs<MCField>();
-		if (MCdragdest -> getstate(CS_DRAG_TEXT))
-		{
-			MCdropfield -> locmark(False, False, False, False, True, t_start_index, t_end_index);
-			MCdropchar = t_start_index;
-		}
+		MCField *t_field = t_destination.GetAs<MCField>();
+		if (t_field -> getstate(CS_DRAG_TEXT))
+			t_field -> locmark(False, False, False, False, True, t_start_index, t_end_index);
+		MCDragDropSetDropField(t_field, t_start_index);
 	}
 
 	// If source is a field and the engine handled the start of the drag operation
 	bool t_auto_source;
-	t_auto_source = MCdragsource && MCdragsource -> gettype() == CT_FIELD && MCdragsource -> getstate(CS_SOURCE_TEXT);
+	t_auto_source = t_source && t_source -> gettype() == CT_FIELD && t_source -> getstate(CS_SOURCE_TEXT);
 
 	// If dest is a field and the engine handled the accepting of the operation
 	bool t_auto_dest;
-	t_auto_dest = MCdragdest && MCdragdest -> gettype() == CT_FIELD && MCdragdest -> getstate(CS_DRAG_TEXT);
+	t_auto_dest = t_destination && t_destination -> gettype() == CT_FIELD && t_destination -> getstate(CS_DRAG_TEXT);
 
     // Is the engine handling this drag internally AND the same field is both
     // the source and destination for the drag?
-	if (t_auto_source && t_auto_dest && MCdragsource == MCdragdest)
+	if (t_auto_source && t_auto_dest && t_source == t_destination)
 	{
 		// Source and target are the same field
-		MCField *t_field = MCdragsource.GetAs<MCField>();
+		MCField *t_field = t_source.GetAs<MCField>();
 
 		findex_t t_from_start_index, t_from_end_index;
 		t_field -> selectedmark(False, t_from_start_index, t_from_end_index, False);
@@ -2624,28 +2618,28 @@ void MCDispatch::dodrop(bool p_source)
 		if (t_field -> message(MCM_drag_drop) != ES_NORMAL)
 		{
 			MCParagraph *t_paragraphs;
-            t_paragraphs = MCdragboard->CopyAsParagraphs(MCdropfield);
+            t_paragraphs = MCdragboard->CopyAsParagraphs(t_drop_field);
 
 			// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 			//   textChanged message by a lock screen pair.
 			MCRedrawLockScreen();
 
-			if (MCdragaction == DRAG_ACTION_MOVE)
+			if (MCDragDropGetAction() == DRAG_ACTION_MOVE)
 			{
-				MCdropfield -> movetext(t_paragraphs, t_start_index);
+				t_drop_field -> movetext(t_paragraphs, t_start_index);
 				Ustruct *us = MCundos->getstate();
 				if (us != NULL && us->type == UT_MOVE_TEXT)
-					MCdropfield->seltext(us -> ud.text.index, us -> ud.text.index + us->ud.text.newchars, False, True);
+					t_drop_field->seltext(us -> ud.text.index, us -> ud.text.index + us->ud.text.newchars, False, True);
 			}
 			else
 			{
-				MCdropfield -> seltext(t_start_index, t_start_index, True);
+				t_drop_field -> seltext(t_start_index, t_start_index, True);
 
-				MCdropfield -> pastetext(t_paragraphs, true);
+				t_drop_field -> pastetext(t_paragraphs, true);
 
 				Ustruct *us = MCundos->getstate();
 				if (us != NULL && us->type == UT_TYPE_TEXT)
-					MCdropfield->seltext(t_start_index, t_start_index + us->ud.text.newchars, False, True);
+					t_drop_field->seltext(t_start_index, t_start_index + us->ud.text.newchars, False, True);
 			}
 
 			// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
@@ -2657,9 +2651,9 @@ void MCDispatch::dodrop(bool p_source)
 			MCactivefield -> textchanged();
 		}
 
-		MCdropfield->setstate(False, CS_DRAG_TEXT);
-		MCdropfield->computedrag();
-		MCdropfield -> getstack() -> resetcursor(True);
+		t_drop_field->setstate(False, CS_DRAG_TEXT);
+		t_drop_field->computedrag();
+		t_drop_field -> getstack() -> resetcursor(True);
 
 		return;
 	}
@@ -2667,21 +2661,21 @@ void MCDispatch::dodrop(bool p_source)
 	findex_t t_src_start, t_src_end;
 	t_src_start = t_src_end = 0;
 	if (t_auto_source)
-		MCdragsource.GetAs<MCField>()->selectedmark(False, t_src_start, t_src_end, False);
+		t_source.GetAs<MCField>()->selectedmark(False, t_src_start, t_src_end, False);
 
-	bool t_auto_drop = MCdragdest.IsValid();
+	bool t_auto_drop = t_destination.IsValid();
     if (t_auto_drop)
     {
 #ifdef WIDGETS_HANDLE_DND
-        if (MCdragdest->gettype() == CT_WIDGET)
+        if (t_destination->gettype() == CT_WIDGET)
         {
-            MCwidgeteventmanager->event_dnd_drop(reinterpret_cast<MCWidget*>(MCdragdest));
+            MCwidgeteventmanager->event_dnd_drop(t_destination.GetAs<MCWidget>());
             t_auto_drop = false;
         }
         else
 #endif
         {
-            t_auto_drop = MCdragdest -> message(MCM_drag_drop) != ES_NORMAL;
+            t_auto_drop = t_destination -> message(MCM_drag_drop) != ES_NORMAL;
         }
     }
 
@@ -2690,26 +2684,26 @@ void MCDispatch::dodrop(bool p_source)
     //
     // There is a case above for if they are the same field so getting here
     // implies that the source and destination are different fields.
-	if (t_auto_dest && t_auto_drop && MCdragboard != NULL && MCdropfield)
+	if (t_auto_dest && t_auto_drop && MCdragboard != NULL && t_drop_field)
 	{
 		// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 		//   textChanged message by a lock screen pair.
 		MCRedrawLockScreen();
 
 		// Process an automatic drop action
-		MCdropfield -> seltext(t_start_index, t_start_index, True);
+		t_drop_field -> seltext(t_start_index, t_start_index, True);
 
         // Convert the clipboard contents to paragraphs
 		MCParagraph *t_paragraphs;
-        t_paragraphs = MCdragboard->CopyAsParagraphs(MCdropfield);
-		MCdropfield -> pastetext(t_paragraphs, true);
+        t_paragraphs = MCdragboard->CopyAsParagraphs(t_drop_field);
+		t_drop_field -> pastetext(t_paragraphs, true);
 
 		Ustruct *us = MCundos->getstate();
 		if (us != NULL && us->type == UT_TYPE_TEXT)
-			MCdropfield->seltext(t_start_index, t_start_index + us->ud.text.newchars, False, True);
-		MCdropfield->setstate(False, CS_DRAG_TEXT);
-		MCdropfield->computedrag();
-		MCdropfield -> getstack() -> resetcursor(True);
+			t_drop_field->seltext(t_start_index, t_start_index + us->ud.text.newchars, False, True);
+		t_drop_field->setstate(False, CS_DRAG_TEXT);
+		t_drop_field->computedrag();
+		t_drop_field -> getstack() -> resetcursor(True);
 		
 		// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 		//   textChanged message by a lock screen pair.
@@ -2719,38 +2713,38 @@ void MCDispatch::dodrop(bool p_source)
 		//   was called as a result of a user action (drop from different field).
 		MCactivefield -> textchanged();
 	}
-	else if (MCdropfield)
+	else if (t_drop_field)
 	{
-		MCdropfield->setstate(False, CS_DRAG_TEXT);
-		MCdropfield->computedrag();
-		MCdropfield -> getstack() -> resetcursor(True);
+		t_drop_field->setstate(False, CS_DRAG_TEXT);
+		t_drop_field->computedrag();
+		t_drop_field -> getstack() -> resetcursor(True);
 	}
 
 	bool t_auto_end;
-	if (MCdragsource)
+	if (t_source)
 	{
 		m_drag_end_sent = true;
 #ifdef WIDGETS_HANDLE_DND
-        if (MCdragsource->gettype() == CT_WIDGET)
+        if (t_source->gettype() == CT_WIDGET)
         {
-            MCwidgeteventmanager->event_dnd_end(reinterpret_cast<MCWidget*>(MCdragsource));
+            MCwidgeteventmanager->event_dnd_end(t_source.GetAs<MCWidget>());
             t_auto_end = false;
         }
         else
 #endif
         {
-            t_auto_end = MCdragsource -> message(MCM_drag_end) != ES_NORMAL;
+            t_auto_end = t_source -> message(MCM_drag_end) != ES_NORMAL;
         }
 	}
 	else
 		t_auto_end = false;
 
-	if (t_auto_source && t_auto_end && MCdragsource && MCdragaction == DRAG_ACTION_MOVE)
+	if (t_auto_source && t_auto_end && t_source && MCDragDropGetAction() == DRAG_ACTION_MOVE)
 	{
 		// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 		//   textChanged message by a lock screen pair.
 		MCRedrawLockScreen();
-		MCdragsource.GetAs<MCField>()->deletetext(t_src_start, t_src_end);
+		t_source.GetAs<MCField>()->deletetext(t_src_start, t_src_end);
 		MCRedrawUnlockScreen();
 
 		// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method

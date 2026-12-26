@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 #include "globals.h"
+#include "dragdrop.h"
 #include "interface-settings.h"
 #include "mctheme.h"
 #include "context.h"
@@ -507,12 +508,11 @@ void MCCard::mdrag(void)
 	if (mfocused != NULL)
 	{
 		mfocused -> getref() -> mdrag();
-		//MCdragtargetptr = mfocused -> getref();
 	}
 	else
 	{
 		message(MCM_drag_start);
-		MCdragtargetptr = this;
+		MCDragDropSetCandidate(this);
 	}
 }
 

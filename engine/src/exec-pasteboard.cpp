@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "dragdrop.h"
 #include "field.h"
 #include "stack.h"
 #include "card.h"
@@ -595,13 +596,16 @@ void MCPasteboardEvalRawClipboardOrDragKeys(MCExecContext& ctxt, const MCClipboa
 
 void MCPasteboardEvalDropChunk(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCdropfield)
+	const MCFieldHandle& t_field = MCDragDropGetDropField();
+	if (!t_field)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCdropfield -> returnchunk(MCdropchar, MCdropchar, r_string))
+	findex_t t_index;
+	t_index = MCDragDropGetDropIndex();
+	if (t_field -> returnchunk(t_index, t_index, r_string))
 		return;
 
 	ctxt . Throw();
@@ -609,24 +613,26 @@ void MCPasteboardEvalDropChunk(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCPasteboardEvalDragDestination(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCdragdest)
+	const MCObjectHandle& t_destination = MCDragDropGetDestination();
+	if (!t_destination)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	MCdragdest->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
+	t_destination->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
 }
 
 void MCPasteboardEvalDragSource(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCdragsource)
+	const MCObjectHandle& t_source = MCDragDropGetSource();
+	if (!t_source)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	MCdragsource->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
+	t_source->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
 }
 
 void MCPasteboardEvalDragDropKeys(MCExecContext& ctxt, MCStringRef& r_string)
@@ -1075,56 +1081,57 @@ void MCPasteboardExecCutObjectsToClipboard(MCExecContext& ctxt, MCObjectPtr *p_t
 
 void MCPasteboardGetAcceptDrop(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCdragaction != DRAG_ACTION_NONE;
+	r_value = MCDragDropGetAction() != DRAG_ACTION_NONE;
 }
 
 void MCPasteboardSetAcceptDrop(MCExecContext& ctxt, bool p_value)
 {
-	MCdragaction = p_value ? DRAG_ACTION_COPY : DRAG_ACTION_NONE;
+	MCDragDropSetAction(p_value ? DRAG_ACTION_COPY : DRAG_ACTION_NONE);
 }
 
 void MCPasteboardGetDragAction(MCExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = (intenum_t)MCdragaction;
+	r_value = (intenum_t)MCDragDropGetAction();
 }
 
 void MCPasteboardSetDragAction(MCExecContext& ctxt, intenum_t p_value)
 {
-	MCdragaction = (MCDragAction)p_value;
+	MCDragDropSetAction((MCDragAction)p_value);
 }
 
 void MCPasteboardGetDragImage(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCdragimageid;
+	r_value = MCDragDropGetOptions() . image_id;
 }
 
 void MCPasteboardSetDragImage(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCdragimageid = p_value;
+	MCDragDropSetImageId(p_value);
 }
 
 void MCPasteboardGetDragImageOffset(MCExecContext& ctxt, MCPoint*& r_value)
 {
-	if (MCdragimageid != 0)
-		r_value = &MCdragimageoffset;
-
-	r_value = MCdragimageid != 0 ? &MCdragimageoffset : NULL;
+	const MCDragDropOptions& t_options = MCDragDropGetOptions();
+	if (t_options . image_id != 0)
+		*r_value = t_options . image_offset;
+	else
+		r_value = nil;
 }
 
 void MCPasteboardSetDragImageOffset(MCExecContext& ctxt, MCPoint *p_value)
 {
     if (p_value != nil)
-        MCdragimageoffset = *p_value;
+        MCDragDropSetImageOffset(*p_value);
 }
 
 void MCPasteboardGetAllowableDragActions(MCExecContext& ctxt, intset_t& r_value)
 {
-	r_value = MCallowabledragactions;
+	r_value = MCDragDropGetOptions() . allowed_actions;
 }
 
 void MCPasteboardSetAllowableDragActions(MCExecContext& ctxt, intset_t p_value)
 {
-	MCallowabledragactions = (MCDragActionSet)p_value;
+	MCDragDropSetAllowedActions((MCDragActionSet)p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1877,9 +1884,9 @@ void MCPasteboardSetFullClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard
 
 void MCPasteboardEvalDragSourceAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCdragsource)
+    if (MCDragDropGetSource())
     {
-        r_object . object = MCdragsource;
+        r_object . object = MCDragDropGetSource();
         r_object . part_id = 0;
         return;
     }
@@ -1889,9 +1896,9 @@ void MCPasteboardEvalDragSourceAsObject(MCExecContext& ctxt, MCObjectPtr& r_obje
 
 void MCPasteboardEvalDragDestinationAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCdragdest)
+    if (MCDragDropGetDestination())
     {
-        r_object . object = MCdragdest;
+        r_object . object = MCDragDropGetDestination();
         r_object . part_id = 0;
         return;
     }
@@ -1901,9 +1908,9 @@ void MCPasteboardEvalDragDestinationAsObject(MCExecContext& ctxt, MCObjectPtr& r
 
 void MCPasteboardEvalDropChunkAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCdragdest)
+    if (MCDragDropGetDestination())
     {
-        r_object . object = MCdropfield;
+        r_object . object = MCDragDropGetDropField();
         r_object . part_id = 0;
         return;
     }

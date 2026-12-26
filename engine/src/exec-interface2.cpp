@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "dragdrop.h"
 #include "cursors.h"
 #include "field.h"
 #include "stack.h"
@@ -3558,7 +3559,7 @@ void MCInterfaceMarkFunction(MCExecContext& ctxt, MCObjectPtr p_object, Function
                 start = end = 0;
             break;
         case F_DROP_CHUNK:
-            start = end = MCdropchar;
+            start = end = MCDragDropGetDropIndex();
             break;
         default:
             start = 0;

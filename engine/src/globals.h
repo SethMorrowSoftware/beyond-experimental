@@ -139,13 +139,9 @@ extern MCPlayer *MCtemplateplayer;
 extern MCImage *MCtemplateimage;
 extern MCField *MCtemplatefield;
 
-extern MCObjectHandle MCdragsource;
-extern MCObjectHandle MCdragdest;
 extern MCFieldHandle MCactivefield;
 extern MCFieldHandle MCclickfield;
 extern MCFieldHandle MCfoundfield;
-extern MCFieldHandle MCdropfield;
-extern int4 MCdropchar;
 extern MCImageHandle MCactiveimage;
 extern MCImageHandle MCeditingimage;
 extern MCTooltipHandle MCtooltip;
@@ -189,12 +185,6 @@ extern Tool MCcurtool;
 extern Tool MColdtool;
 extern MCTheme *MCcurtheme;
 extern uint4 MCmajorosversion;
-
-extern MCDragAction MCdragaction;
-extern MCObjectHandle MCdragtargetptr;
-extern MCDragActionSet MCallowabledragactions;
-extern uint4 MCdragimageid;
-extern MCPoint MCdragimageoffset;
 
 extern MCClipboard* MCclipboard;
 extern MCClipboard* MCselection;

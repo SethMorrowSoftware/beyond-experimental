@@ -63,6 +63,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 
 #include "globals.h"
+#include "dragdrop.h"
 #include "messagepath.h"
 #include "callstack.h"
 #include "interface-settings.h"
@@ -429,11 +430,7 @@ void MCObject::close()
 
     // MM-2012-05-32: [[ Bug ]] Make sure the closed object is not the drag target or source.  
     //      Causes crash on drag drop if target object no longer exists.
-	if (this == MCdragdest)
-		MCdragdest = nil;
-	
-	if (this == MCdragsource)
-		MCdragsource = nil;
+	MCDragDropForgetObject(this, false);
 	
 	if (scriptdepth == 0 && hlist != NULL && !hlist->hasvars())
 	{
@@ -712,7 +709,7 @@ Boolean MCObject::mfocus(int2 x, int2 y)
 void MCObject::mdrag(void)
 {
 	message(MCM_drag_start);
-	MCdragtargetptr = this;
+	MCDragDropSetCandidate(this);
 }
 
 void MCObject::mfocustake(MCControl *target)

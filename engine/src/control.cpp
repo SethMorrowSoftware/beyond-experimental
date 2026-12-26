@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parentscript.h"
 
 #include "globals.h"
+#include "dragdrop.h"
 #include "interface-settings.h"
 #include "context.h"
 #include "bitmapeffect.h"
@@ -521,16 +522,9 @@ Boolean MCControl::del(bool p_check_flag)
 		getcard()->dirtyselection(rect);
 
     // IM-2012-05-16 [[ BZ 10212 ]] deleting the dragtarget control in response
-    // to a 'dragdrop' message would leave these globals pointing to the deleted
+    // to a 'dragdrop' message would leave the drag pointing to the deleted
     // object, leading to an infinite loop if the target was a field
-    if (MCdragdest == this)
-    {
-        MCdragdest = nil;
-        MCdropfield = nil;
-    }
-    
-    if (MCdragsource == this)
-        MCdragsource = nil;
+    MCDragDropForgetObject(this, true);
     
 	switch (parent->gettype())
 	{
@@ -1553,8 +1547,8 @@ void MCControl::enter()
     
 	if (MCdispatcher -> isdragtarget())
 	{
-		MCdragaction = DRAG_ACTION_NONE;
-		MCdragdest = this;
+		MCDragDropSetAction(DRAG_ACTION_NONE);
+		MCDragDropSetDestination(this);
         
         // Give the script a chance to respond to the drag operation. If it
         // doesn't complete successfully or passes, attempt an
@@ -1565,7 +1559,7 @@ void MCControl::enter()
 		{
 			state |= CS_DRAG_TEXT;
 			state &= ~CS_MFOCUSED;
-			MCdragaction = DRAG_ACTION_COPY;
+			MCDragDropSetAction(DRAG_ACTION_COPY);
 			MCField *fptr = (MCField *)this;
 			fptr->dragtext();
 			MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
@@ -1605,8 +1599,8 @@ void MCControl::leave()
             }
             oldfocused->message(MCM_drag_leave);
         }
-		MCdragaction = DRAG_ACTION_NONE;
-		MCdragdest = nil;
+		MCDragDropSetAction(DRAG_ACTION_NONE);
+		MCDragDropSetDestination(nil);
 	}
 	else if (oldfocused.IsValid())
     {

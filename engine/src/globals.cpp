@@ -65,6 +65,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "cursors.h"
+#include "dragdrop.h"
 #include "messagepath.h"
 #include "callstack.h"
 #include "processtable.h"
@@ -159,11 +160,6 @@ MCClipboard* MCclipboard;
 MCClipboard* MCselection;
 MCClipboard* MCdragboard;
 
-MCDragAction MCdragaction;
-MCDragActionSet MCallowabledragactions;
-uint4 MCdragimageid;
-MCPoint MCdragimageoffset;
-MCObjectHandle MCdragtargetptr;
 
 MCUndolist *MCundos;
 MCSellist *MCselected;
@@ -203,13 +199,9 @@ MCPlayer *MCtemplateplayer;
 MCImage *MCtemplateimage;
 MCField *MCtemplatefield;
 
-MCObjectHandle MCdragsource;
-MCObjectHandle MCdragdest;
 MCFieldHandle MCactivefield;
 MCFieldHandle MCclickfield;
 MCFieldHandle MCfoundfield;
-MCFieldHandle MCdropfield;
-int4 MCdropchar;
 MCImageHandle MCactiveimage;
 MCImageHandle MCeditingimage;
 MCTooltipHandle MCtooltip;
@@ -342,11 +334,6 @@ void X_clear_globals(void)
 	MCclipboard = NULL;
 	MCselection = NULL;
     MCdragboard = NULL;
-	MCdragaction = 0;
-	MCallowabledragactions = 0;
-	MCdragimageid = 0;
-	memset(&MCdragimageoffset, 0, sizeof(MCPoint));
-	MCdragtargetptr = nil;
 	MCundos = nil;
 	MCselected = nil;
 	MCstacks = nil;
@@ -383,13 +370,9 @@ void X_clear_globals(void)
 	MCtemplateplayer = nil;
 	MCtemplateimage = nil;
 	MCtemplatefield = nil;
-	MCdragsource = nil;
-	MCdragdest = nil;
 	MCactivefield = nil;
 	MCclickfield = nil;
 	MCfoundfield = nil;
-	MCdropfield = nil;
-	MCdropchar = 0;
 	MCactiveimage = nil;
 	MCeditingimage = nil;
 	MCtooltip = nil;
@@ -466,6 +449,7 @@ void X_clear_globals(void)
 	
 	MCCompiledExpressionsInitialize();
 	MCCursorsInitialize();
+	MCDragDropInitialize();
 	MCEffectsInitialize();
 	MCEngineInitializeSettings();
 	MCFilesInitialize();

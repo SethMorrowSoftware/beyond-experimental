@@ -47,6 +47,7 @@
 #include "tooltip.h"
 
 #include "globals.h"
+#include "dragdrop.h"
 #include "interface-settings.h"
 #include "context.h"
 
@@ -426,9 +427,9 @@ void MCWidgetEventManager::event_mdrag(MCWidget* p_widget)
         p_widget->OnDragStart(t_drag_accepted);
     
     if (t_drag_accepted)
-        MCdragtargetptr = p_widget;
+        MCDragDropSetCandidate(p_widget);
     else
-        MCdragtargetptr = nil;
+        MCDragDropSetCandidate(nil);
 #endif
 }
 
@@ -880,12 +881,12 @@ void MCWidgetEventManager::mouseEnter(MCWidgetRef p_widget)
     {
         // Set this widget as the drag target if it would accept the drop
         bool t_accepted;
-        MCdragaction = DRAG_ACTION_NONE;
+        MCDragDropSetAction(DRAG_ACTION_NONE);
         p_widget->OnDragEnter(t_accepted);
         if (t_accepted)
-            MCdragdest = p_widget;
+            MCDragDropSetDestination(p_widget);
         else
-            MCdragdest = nil;
+            MCDragDropSetDestination(nil);
     }
     else
         p_widget->OnMouseEnter();
@@ -909,8 +910,8 @@ void MCWidgetEventManager::mouseLeave(MCWidgetRef p_widget)
     if (MCdispatcher->isdragtarget())
     {
         p_widget->OnDragLeave();
-        MCdragdest = nil;
-        MCdragaction = DRAG_ACTION_NONE;
+        MCDragDropSetDestination(nil);
+        MCDragDropSetAction(DRAG_ACTION_NONE);
     }
     else
         p_widget->OnMouseLeave();
