@@ -151,6 +151,8 @@ lcs: core/engine-lcb/callbacks: TestHandlerReturnsAComparison  # 9.6.3 gives C c
 lcs: core/engine/android-permissions: TestAPermissionInNoGroupExists  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
 lcs: core/engine/android-permissions: TestAPermissionInNoGroupIsHeld  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
 lcs: core/engine/android-permissions: TestAskingForAPermissionInNoGroup  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
+lcs: core/engine/clipboard-objects: TestEachCard  # 9.6.3 loses the font of a graphic whose label is not native text when it is copied, and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/engine/clipboard-objects: TestEachControl  # 9.6.3 loses the font of a graphic whose label is not native text when it is copied, and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/element-append: TestBuildingALongElement  # 9.6.3 copies the whole element for each put after or before it, so a long one takes the square of its length to build; fixed in OXT-Beyond's engine (#749)
 lcs: core/engine/engine: TestEffectiveRectIsUpdatedWhileScreenIsLocked
 lcs: core/engine/hypertalk-compatible: TestHyperTalkCompatibleArithmetic
@@ -304,9 +306,27 @@ lcs: core/files/process-list: TestEndedProcessLeavesWhenSet  # 9.6.3 cannot comp
 lcs: core/files/process-list: TestEndedProcessStaysByDefault  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestEndedWriteProcessLeaves  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
 lcs: core/files/process-list: TestRunningProcessStaysWhenSet  # 9.6.3 cannot compile the script: the closeEndedProcesses, new in 0.2.8-dp.3
+lcs: core/files/script-only-encodings: TestAFirstLineOfMoreLines  # 9.6.3 puts the end of the first line into the script; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/script-only-encodings: TestNothingButTheFirstLine  # 9.6.3 makes the first line, without its first letter, the script; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/script-only-encodings: TestWhatComesBeforeTheName  # 9.6.3 puts the end of the first line into the script; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-first-formats: TestTheOlderOnes  # 9.6.3 crashes on the properties of an EPS object; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-first-formats: TestTheOldestThatIsWritten  # 9.6.3 crashes on the properties of an EPS object; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/stack-formats: TestALegacySaveLeavesTheStackAsItWas  # 9.6.3 makes the stack's and the script's keys "?" when it saves in the 2.7 or 5.5 format; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/stack-formats: TestALegacySaveOfAnyTextOpens  # 9.6.3 saves a stack it cannot open; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/files/stack-formats: TestEmptyCompactFieldTextIsEmpty  # 9.6.3's strtok goes on from a string already freed, which can crash it; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-labels: TestEachTextOfAButton  # 9.6.3 writes question marks for a button's texts that are not native, before format 7.0; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-labels: TestFontsOfLabels  # 9.6.3 saves a graphic whose label is not native text with another object's font; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-labels: TestFontsWhenALabelIsNativeAgain  # 9.6.3 saves a graphic whose label is not native text with another object's font; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-labels: TestLongTextsOfButtons  # 9.6.3 writes question marks for a button's texts that are not native, before format 7.0; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-labels: TestWhatIsInAGroupWithSuchALabel  # 9.6.3 writes question marks for a group's label that is not native text, before format 7.0; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-labels: TestWhatIsTypedIntoAComboBox  # 9.6.3 writes question marks for a button's texts that are not native, before format 7.0; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-objects: TestFormat2_4  # 9.6.3 crashes on the properties of an EPS object, and loses the font of a graphic whose label is not native text and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-objects: TestFormat2_7  # 9.6.3 crashes on the properties of an EPS object, and loses the font of a graphic whose label is not native text and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-objects: TestFormat5_5  # 9.6.3 crashes on the properties of an EPS object, and loses the font of a graphic whose label is not native text and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-objects: TestFormat7_0  # 9.6.3 crashes on the properties of an EPS object, and loses the font of a graphic whose label is not native text and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-objects: TestFormat8_0  # 9.6.3 crashes on the properties of an EPS object, and loses the font of a graphic whose label is not native text and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-objects: TestFormat8_1  # 9.6.3 crashes on the properties of an EPS object, and loses the font of a graphic whose label is not native text and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-objects: TestMetadata  # 9.6.3 saves a stack it cannot open: text with metadata, in format 5.5; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/text-line-endings: TestBinaryAndReadingAsBefore  # 9.6.3 cannot compile the script: the textLineEndings, new after 0.2.8 (#714)
 lcs: core/files/text-line-endings: TestCRLFWritesCRLF  # 9.6.3 cannot compile the script: the textLineEndings, new after 0.2.8 (#714)
 lcs: core/files/text-line-endings: TestCRWritesCR  # 9.6.3 cannot compile the script: the textLineEndings, new after 0.2.8 (#714)
