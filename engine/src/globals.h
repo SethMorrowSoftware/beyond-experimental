@@ -74,8 +74,6 @@ extern MCCardHandle MCdynamiccard;
 extern Boolean MCdynamicpath;
 extern MCObjectHandle MCerrorptr;
 extern MCObjectHandle MCerrorlockptr;
-extern MCAudioClipHandle MCacptr;
-extern MCPlayerHandle MCplayers;
 
 extern MCTooltipHandle MCtooltip;
 

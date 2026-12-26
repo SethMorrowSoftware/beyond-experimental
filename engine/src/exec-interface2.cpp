@@ -2655,9 +2655,11 @@ void MCInterfaceEvalAudioClipOfStackByName(MCExecContext& ctxt, MCObjectPtr p_st
     MCObject *t_clip;
     t_clip = nil;
     
+    MCAudioClip *t_playing;
+    t_playing = MCAudioClip::getplaying();
     if (!static_cast<MCStack *>(p_stack . object) -> getAVname(CT_AUDIO_CLIP, p_name, t_clip) &&
-        (MCacptr && MCacptr -> hasname(p_name)))
-            t_clip = MCacptr;
+        (t_playing != nil && t_playing -> hasname(p_name)))
+            t_clip = t_playing;
     
     if (t_clip != nil)
     {

@@ -376,8 +376,8 @@ void MCDispatch::destroystack(MCStack *sptr, Boolean needremove)
 		MCstaticdefaultstackptr = stacks;
 	if (sptr == MCdefaultstackptr)
 		MCdefaultstackptr = MCstaticdefaultstackptr;
-	if (MCacptr && MCacptr->getmessagestack() == sptr)
-		MCacptr->setmessagestack(NULL);
+	if (MCAudioClip::getplaying() != nil && MCAudioClip::getmessagestack() == sptr)
+		MCAudioClip::setmessagestack(nil);
     
     /* Delete the stack explicitly. Note that there is no need to use
      * scheduledelete here as destroystack() is only called when it is known

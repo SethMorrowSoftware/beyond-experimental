@@ -138,8 +138,6 @@ Boolean MCdynamicpath;
 MCObjectHandle MCerrorptr;
 MCObjectHandle MCerrorlockptr;
 MCObjectPartHandle MCtargetptr;
-MCPlayerHandle MCplayers;
-MCAudioClipHandle MCacptr;
 
 MCTooltipHandle MCtooltip;
 
@@ -229,8 +227,6 @@ void X_clear_globals(void)
 	MCerrorptr = nil;
 	MCerrorlockptr = nil;
 	MCtargetptr = nullptr;
-	MCplayers = nil;
-	MCacptr = nil;
 	MCTemplatesInitialize();
 	MCtooltip = nil;
 	MCscreen = nil;
@@ -295,6 +291,7 @@ void X_clear_globals(void)
 	MCDateTimeInitialize();
 	MCDateTimeInitializeSettings();
 	
+	MCAudioClip::initializeplaying();
 	MCClipboard::InitializeSystemClipboards();
 	MCCompiledExpressionsInitialize();
 	MCField::initializeinuse();
@@ -314,6 +311,7 @@ void X_clear_globals(void)
 	MCMultimediaInitialize();
 	MCNetworkInitialize();
 	MCPasteboardInitialize();
+	MCPlayer::initializeplayers();
 	MCRecentCardsInitialize();
 	MCRedrawInitialize();
 	MCSecurityInitialize();

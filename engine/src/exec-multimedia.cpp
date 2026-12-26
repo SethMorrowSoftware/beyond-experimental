@@ -334,11 +334,11 @@ void MCMultimediaEvalMovie(MCExecContext& ctxt, MCStringRef& r_string)
 	MCAutoListRef t_list;
 	bool t_playing = false;
 	bool t_success = true;
-	if (MCplayers)
+	if (MCPlayer::getplayers() != nil)
 	{
 		t_success = MCListCreateMutable('\n', &t_list);
 
-		MCPlayerHandle t_player = MCplayers;
+		MCPlayerHandle t_player(MCPlayer::getplayers());
 		while (t_success && t_player.IsValid())
 		{
 			if (t_player->isdisposable())
@@ -409,9 +409,11 @@ void MCMultimediaEvalSound(MCExecContext& ctxt, MCStringRef& r_sound)
 #ifndef FEATURE_PLATFORM_AUDIO
     MCU_play();
 #endif
-    if (MCacptr && MCacptr -> isPlaying())
+    MCAudioClip *t_playing;
+    t_playing = MCAudioClip::getplaying();
+    if (t_playing != nil && t_playing -> isPlaying())
 	{
-		MCacptr -> getstringprop(ctxt, 0, P_NAME, False, r_sound);
+		t_playing -> getstringprop(ctxt, 0, P_NAME, False, r_sound);
 		return;
 	}
 	else
@@ -708,11 +710,19 @@ void MCMultimediaExecPrepareVideoClip(MCExecContext& ctxt, MCStack *p_target, in
 
 void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p_chunk_type, MCStringRef p_clip, bool p_looping, MCStringRef p_notes, double p_tempo)
 {
+	// (The script that hears that the clip before has stopped may delete the
+	// stack, and its clips with it)
+	MCStackHandle t_target;
+	t_target = p_target;
+	
     // AL-2014-09-12: [[ Bug 13428 ]] Missed an MCU_play_stop() in the refactoring
     MCU_play_stop();
     
 	MCStack *sptr;
-	sptr = p_target != nil ? p_target : MCdefaultstackptr;
+	if (p_target == nil)
+		sptr = MCdefaultstackptr;
+	else
+		sptr = t_target . IsValid() ? t_target . Get() : nil;
 
 	if (!MCTemplatesGetAudioClip()->issupported())
 	{
@@ -726,8 +736,15 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 	
 	MCNewAutoNameRef t_clipname;
 	/* UNCHECKED */ MCNameCreate(p_clip, &t_clipname);
-	if (!(MCacptr = MCObjectCast<MCAudioClip>(sptr->getAV((Chunk_term)p_chunk_type, p_clip, CT_AUDIO_CLIP)))
-		&& !(MCacptr = MCObjectCast<MCAudioClip>(sptr->getobjname(CT_AUDIO_CLIP, *t_clipname))))
+	MCAudioClip *t_clip = nil;
+	if (sptr != nil)
+	{
+		t_clip = MCObjectCast<MCAudioClip>(sptr->getAV((Chunk_term)p_chunk_type, p_clip, CT_AUDIO_CLIP));
+		if (t_clip == nil)
+			t_clip = MCObjectCast<MCAudioClip>(sptr->getobjname(CT_AUDIO_CLIP, *t_clipname));
+	}
+	MCAudioClip::setplaying(t_clip);
+	if (t_clip == nil)
 	{
 		IO_handle stream;
 		
@@ -745,14 +762,15 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
             /* UNCHECKED */ ctxt . ConvertToData(*t_url, &t_data);
             stream = MCS_fakeopen(MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data));
 		}
-		MCacptr = new (nothrow) MCAudioClip;
-		MCacptr->setdisposable();
-		if (!MCacptr->import(p_clip, stream))
+		t_clip = new (nothrow) MCAudioClip;
+		MCAudioClip::setplaying(t_clip);
+		t_clip->setdisposable();
+		if (!t_clip->import(p_clip, stream))
 		{
 			MCS_close(stream);
 			MCresult->sets("error reading audioClip");
-			delete MCacptr;
-			MCacptr = nil;
+			// (which stops it)
+			delete t_clip;
 			ctxt . Throw();
 			return;
 		}
@@ -766,28 +784,30 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 		int16_t *t_source = nil, *t_melody = nil;
 		uint32_t t_count, t_rate, t_length;
 		if (t_notes . Lock(p_notes) &&
-		    MCacptr -> getmono16(t_source, t_count, t_rate) &&
+		    t_clip -> getmono16(t_source, t_count, t_rate) &&
 		    MCHcRenderNotes(t_source, t_count, t_rate, *t_notes, p_tempo, t_melody, t_length))
 		{
-			MCAudioClip *t_clip = new (nothrow) MCAudioClip;
-			if (t_clip != nil)
+			MCAudioClip *t_notes_clip = new (nothrow) MCAudioClip;
+			if (t_notes_clip != nil)
 			{
-				t_clip -> setmono16(t_melody, t_length, t_rate);
-				t_clip -> setname(MCacptr -> getname());
-				t_clip -> setloudness(MCacptr -> getloudness());
-				t_clip -> setdisposable();
-				if (MCacptr -> isdisposable())
-					delete MCacptr;
-				MCacptr = t_clip;
+				t_notes_clip -> setmono16(t_melody, t_length, t_rate);
+				t_notes_clip -> setname(t_clip -> getname());
+				t_notes_clip -> setloudness(t_clip -> getloudness());
+				t_notes_clip -> setdisposable();
+				if (t_clip -> isdisposable())
+					delete t_clip;
+				t_clip = t_notes_clip;
+				MCAudioClip::setplaying(t_clip);
 			}
 		}
 		delete[] t_source;
 		delete[] t_melody;
 	}
-	MCacptr->setlooping(p_looping);
+	t_clip->setlooping(p_looping);
 	MCU_play();
-	if (MCacptr)
-		MCscreen->addtimer(MCacptr, MCM_internal, p_looping ? LOOP_RATE : PLAY_RATE);
+	// (It has gone already if there is nothing to play it on)
+	if (MCAudioClip::getplaying() != nil)
+		MCscreen->addtimer(MCAudioClip::getplaying(), MCM_internal, p_looping ? LOOP_RATE : PLAY_RATE);
 }
 
 void MCMultimediaExecPlayStopAudio(MCExecContext& ctxt)
@@ -887,7 +907,7 @@ void MCMultimediaExecPlayVideoOperation(MCExecContext& ctxt, MCStack *p_target, 
 
 void MCMultimediaExecPlayLastVideoOperation(MCExecContext& ctxt, int p_operation)
 {
-	MCMultimediaExecPlayOperation(ctxt, MCplayers, p_operation);
+	MCMultimediaExecPlayOperation(ctxt, MCPlayer::getplayers(), p_operation);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

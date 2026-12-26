@@ -740,7 +740,7 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 
 		SetStatusFromResult(m_device -> Begin(t_src_printer_rect, t_dst_printer_rect, t_context));
         
-        // SN-2014-08-25: [[ Bug 13187 ]] MCplayers' syncbuffering relocated
+        // SN-2014-08-25: [[ Bug 13187 ]] The players' syncbuffering relocated
         MCPlayer::SyncPlayers(p_card->getstack(), t_context);
 #ifdef FEATURE_PLATFORM_PLAYER
         MCPlatformWaitForEvent(0.0, true);

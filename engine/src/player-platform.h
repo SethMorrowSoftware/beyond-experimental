@@ -72,6 +72,8 @@ public:
 
 private:
     
+    // The player that getplayers() gives, and the one after this one
+    static MCPlayerHandle players;
     MCPlayerHandle nextplayer;
     
 	MCPlatformPlayerRef m_platform_player;
@@ -95,6 +97,9 @@ public:
 	MCPlayer(const MCPlayer &sref);
 	virtual ~MCPlayer();
     
+    // The players that are ready to play, on macOS and Windows all there are. The one that
+    // was added last comes first (nil if there is none), and each has the next.
+    static MCPlayer *getplayers(void);
     MCPlayerHandle getnextplayer()
     {
         return nextplayer;
@@ -135,7 +140,11 @@ public:
 	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite);
     
     virtual void removereferences(void);
+    void addtoplayers(void);
     void removefromplayers(void);
+
+    // At the start there is none
+    static void initializeplayers(void);
     
 	// virtual functions from MCControl
 	IO_stat load(IO_handle stream, uint32_t version);
@@ -448,7 +457,7 @@ public:
     
     void setmirrored(bool p_mirrored);
     
-    // MCplayers handling
+    // Each of them, or those of one stack
     static void StopPlayers(MCStack* p_stack);
     static void SyncPlayers(MCStack* p_stack, MCContext* p_context);
     static void ClosePlayers(MCStack* p_stack);

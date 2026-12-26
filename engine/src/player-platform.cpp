@@ -820,8 +820,7 @@ MCPlayer::MCPlayer()
 	m_audio_pan = 0.0;
 	
     // MW-2014-07-16: [[ Bug ]] Put the player in the list.
-    nextplayer = MCplayers;
-    MCplayers = this;
+    addtoplayers();
 }
 
 MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
@@ -862,8 +861,7 @@ MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
 	m_audio_pan = sref.m_audio_pan;
 	
     // MW-2014-07-16: [[ Bug ]] Put the player in the list.
-    nextplayer = MCplayers;
-    MCplayers = this;
+    addtoplayers();
 }
 
 MCPlayer::~MCPlayer()

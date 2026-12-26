@@ -1455,7 +1455,7 @@ void MCPlatformHandleTextInputAction(MCPlatformWindowRef p_window, MCPlatformTex
 
 static MCPlayer *find_player(MCPlatformPlayerRef p_player)
 {
-	for(MCPlayerHandle t_player = MCplayers; t_player.IsValid(); t_player = t_player -> getnextplayer())
+	for(MCPlayerHandle t_player(MCPlayer::getplayers()); t_player.IsValid(); t_player = t_player -> getnextplayer())
 	{
 		if (t_player -> getplatformplayer() == p_player)
             return t_player;
@@ -1531,13 +1531,14 @@ void MCPlatformHandlePlayerBufferUpdated(MCPlatformPlayerRef p_player)
 
 void MCPlatformHandleSoundFinished(MCPlatformSoundRef p_sound)
 {
-    if (MCacptr)
+    MCAudioClip *t_clip = MCAudioClip::getplaying();
+    if (t_clip != nil)
     {
-        MCscreen -> addtimer(MCacptr, MCM_internal, 0);
+        MCscreen -> addtimer(t_clip, MCM_internal, 0);
         // PM-2014-12-09: [[ Bug 14176 ]] Release and nullify the sound once it is done
-        MCacptr->stop(True);
-        // PM-2014-12-22: [[ Bug 14269 ]] Nullify MCacptr to prevent looping when play audioclip is followed by wait until the sound is done
-        MCacptr = nil;
+        t_clip->stop(True);
+        // PM-2014-12-22: [[ Bug 14269 ]] It plays no more, to prevent looping when play audioclip is followed by wait until the sound is done
+        MCAudioClip::setplaying(nil);
     }
 }
 

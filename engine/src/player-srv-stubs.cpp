@@ -478,8 +478,7 @@ Boolean MCPlayer::prepare(MCStringRef options)
 	{
 		state |= CS_PREPARED | CS_PAUSED;
         
-		nextplayer = MCplayers;
-		MCplayers = this;
+		addtoplayers();
 	}
     
 	return ok;
@@ -532,20 +531,7 @@ Boolean MCPlayer::playstop()
     
 	freetmp();
     
-	if (MCplayers)
-	{
-		if (MCplayers == this)
-			MCplayers = nextplayer;
-		else
-		{
-			MCPlayer *tptr = MCplayers;
-			while (tptr->nextplayer && tptr->nextplayer != this)
-				tptr = tptr->nextplayer;
-			if (tptr->nextplayer == this)
-                tptr->nextplayer = nextplayer;
-		}
-	}
-	nextplayer = nil;
+	removefromplayers();
     
 	if (disposable)
 	{

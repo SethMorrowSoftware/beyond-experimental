@@ -822,8 +822,8 @@ void MCStack::finishclosing(void)
 	// MW-2011-09-12: [[ MacScroll ]] Clear the current scroll setting from the stack.
 	clearscroll();
 	
-	if (MCacptr && MCacptr->getmessagestack() == this)
-		MCacptr->setmessagestack(NULL);
+	if (MCAudioClip::getplaying() != nil && MCAudioClip::getmessagestack() == this)
+		MCAudioClip::setmessagestack(nil);
 	if (state & CS_ICONIC)
 	{
 		seticonic(false);

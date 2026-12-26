@@ -442,11 +442,11 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 			if (acptr != NULL)
 			{
 				MCU_play_stop();
-				MCacptr = acptr;
+				MCAudioClip::setplaying(acptr);
 				MCU_play();
 #ifndef FEATURE_PLATFORM_AUDIO
-				if (MCacptr)
-					MCscreen->addtimer(MCacptr, MCM_internal, PLAY_RATE);
+				if (MCAudioClip::getplaying() != nil)
+					MCscreen->addtimer(MCAudioClip::getplaying(), MCM_internal, PLAY_RATE);
 #endif
 			}
 			

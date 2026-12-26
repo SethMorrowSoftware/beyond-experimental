@@ -225,9 +225,9 @@ Boolean MCRespringDoRespring(void)
     MCInputSetClickStack(nil);
     MCfocusedstackptr = nil;
 
-    // Clear the message stack reference on the audio clip pointer
-    if (MCacptr.IsValid())
-        MCacptr->setmessagestack(NULL);
+    // Clear the message stack reference of the clip that plays
+    if (MCAudioClip::getplaying() != nil)
+        MCAudioClip::setmessagestack(nil);
 
     // Destroy all loaded stacks from the dispatcher's internal list.
     // This deletes all mainstack and substack objects but keeps the

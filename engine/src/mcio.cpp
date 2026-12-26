@@ -70,7 +70,7 @@ void IO_cleanprocesses()
 #ifdef X11
 			if (MCprocesses[i].mode == OM_VCLIP)
 			{
-				MCPlayerHandle t_player = MCplayers;
+				MCPlayerHandle t_player(MCPlayer::getplayers());
 				while (t_player.IsValid())
 				{
 					if (MCStringIsEqualToCString(MCNameGetString(MCprocesses[i].name),

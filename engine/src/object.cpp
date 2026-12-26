@@ -88,7 +88,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "resolution.h"
 
-// PM-2014-11-11: [[ Bug 13970 ]] Added for the MCplayers' syncbuffering call
+// PM-2014-11-11: [[ Bug 13970 ]] Added for the players' syncbuffering call
 #ifdef FEATURE_PLATFORM_PLAYER
 #include "platform.h"
 #endif

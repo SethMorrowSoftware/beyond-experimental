@@ -85,7 +85,8 @@ static uint2 s_web_play_loudness = 100;
 #endif
 
 
-MCStack *MCAudioClip::mstack;
+MCAudioClipHandle MCAudioClip::playingclip;
+MCStackHandle MCAudioClip::messagestack;
 Boolean MCAudioClip::supported = False;
 uint4 MCAudioClip::curindex;
 Boolean MCAudioClip::looping;
@@ -181,10 +182,10 @@ MCAudioClip::MCAudioClip(const MCAudioClip &aref) : MCObject(aref)
 
 MCAudioClip::~MCAudioClip()
 {
-	if (MCacptr == this)
+	if (getplaying() == this)
 	{
 		stop(True);
-		MCacptr = nil;
+		setplaying(nil);
 	}
 	delete[] samples; /* Allocated with new[] */
 	delete osamples;
@@ -192,6 +193,32 @@ MCAudioClip::~MCAudioClip()
 	if ( x11audio != NULL )
 		delete x11audio ;
 #endif
+}
+
+MCAudioClip *MCAudioClip::getplaying(void)
+{
+	return playingclip . IsValid() ? playingclip . Get() : nil;
+}
+
+void MCAudioClip::setplaying(MCAudioClip *clip)
+{
+	playingclip = clip;
+}
+
+MCStack *MCAudioClip::getmessagestack(void)
+{
+	return messagestack . IsValid() ? messagestack . Get() : nil;
+}
+
+void MCAudioClip::setmessagestack(MCStack *newstack)
+{
+	messagestack = newstack;
+}
+
+void MCAudioClip::initializeplaying(void)
+{
+	playingclip = nil;
+	messagestack = nil;
 }
 
 Chunk_term MCAudioClip::gettype() const
@@ -232,21 +259,26 @@ void MCAudioClip::timer(MCNameRef mptr, MCParameter *params)
 #if defined FEATURE_PLATFORM_AUDIO
         // OXT-Beyond: a sound taken to have finished, rather than one that
         //   said so, is still to be stopped and released
-        if (MCacptr == this)
+        if (getplaying() == this)
             stop(False);
 #endif
-		MCacptr = nil;
-		if (mstack != NULL)
+		setplaying(nil);
+		// (The script that hears of it may delete the clip)
+		MCAudioClipHandle t_clip;
+		t_clip = GetHandle();
+		MCStack *t_stack;
+		t_stack = getmessagestack();
+		if (t_stack != nil)
 		{
-			if (mstack->getopened())
+			if (t_stack->getopened())
 			{
-				MCCard *card = mstack->getcurcard();
+				MCCard *card = t_stack->getcurcard();
 				if (card)
 					card->message_with_valueref_args(MCM_play_stopped, getname());
 			}
-			mstack = NULL;
+			setmessagestack(nil);
 		}
-		if (isdisposable())
+		if (t_clip . IsValid() && isdisposable())
 			delete this;
 	}
 }
@@ -869,8 +901,8 @@ Boolean MCAudioClip::play()
 		return False;
 	}
 	else
-		if (mstack == NULL)
-			mstack = MCdefaultstackptr;
+		if (getmessagestack() == nil)
+			messagestack = MCdefaultstackptr;
 #endif
     
 #if defined FEATURE_PLATFORM_AUDIO

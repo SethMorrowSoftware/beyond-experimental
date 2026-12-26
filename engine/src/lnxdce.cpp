@@ -400,7 +400,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		
 		// OXT-Beyond: what the SIGCHLD handler left to do (dsklnx.cpp)
 		MCS_handlechildexits();
-		if (MCplayers)
+		if (MCPlayer::getplayers() != nil)
 			IO_cleanprocesses();
 
 		if (modalclosed)

@@ -73,30 +73,36 @@ static MCPoint qa_points[QA_NPOINTS + 1];
 
 static void MCU_play_message()
 {
-	MCAudioClip *acptr = MCacptr;
-	MCacptr = nil;
+	// (The script that hears of it may delete the clip)
+	MCAudioClipHandle t_clip;
+	t_clip = MCAudioClip::getplaying();
+	MCAudioClip::setplaying(nil);
     // PM-2014-12-22: [[ Bug 14269 ]] Nil checks to prevent a crash
-	MCStack *sptr = (acptr != NULL ? acptr->getmessagestack() : NULL);
+	if (!t_clip . IsValid())
+		return;
+	MCStack *sptr = MCAudioClip::getmessagestack();
 	if (sptr != NULL)
 	{
-		acptr->setmessagestack(NULL);
-		sptr->getcurcard()->message_with_valueref_args(MCM_play_stopped, acptr->getname());
+		MCAudioClip::setmessagestack(nil);
+		sptr->getcurcard()->message_with_valueref_args(MCM_play_stopped, t_clip->getname());
 	}
-	if (acptr != NULL && acptr->isdisposable())
-		delete acptr;
+	if (t_clip . IsValid() && t_clip->isdisposable())
+		delete t_clip . Get();
 }
 
 void MCU_play()
 {
-	if (MCacptr && !MCacptr->play())
+	MCAudioClip *t_clip = MCAudioClip::getplaying();
+	if (t_clip != nil && !t_clip->play())
 		MCU_play_message();
 }
 
 void MCU_play_stop()
 {
-	if (MCacptr)
+	MCAudioClip *t_clip = MCAudioClip::getplaying();
+	if (t_clip != nil)
 	{
-		MCacptr->stop(True);
+		t_clip->stop(True);
 		MCU_play_message();
 	}
 }

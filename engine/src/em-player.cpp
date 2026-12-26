@@ -139,7 +139,7 @@ web_freecallbacks(MCWebPlayer *p_web)
 MCPlayer *
 MCPlayer::web_find(uint32_t p_id)
 {
-	for (MCPlayerHandle t_player = MCplayers; t_player.IsValid(); t_player = t_player->getnextplayer())
+	for (MCPlayerHandle t_player(MCPlayer::getplayers()); t_player.IsValid(); t_player = t_player->getnextplayer())
 	{
 		if (t_player->m_web != nil && t_player->m_web->id == p_id)
 			return t_player;

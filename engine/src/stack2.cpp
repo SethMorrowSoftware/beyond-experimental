@@ -3245,7 +3245,7 @@ void MCStack::view_surface_redrawwindow(MCStackSurface *p_surface, MCGRegionRef 
 	MCTileCacheRef t_tilecache;
 	t_tilecache = view_gettilecache();
 	
-    // SN-2014-08-25: [[ Bug 13187 ]] MCplayers's syncbuffering relocated
+    // SN-2014-08-25: [[ Bug 13187 ]] The players' syncbuffering relocated
     MCPlayer::SyncPlayers(this, nil);
 	if (t_tilecache == nil || !MCTileCacheIsValid(t_tilecache))
 	{

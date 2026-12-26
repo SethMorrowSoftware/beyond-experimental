@@ -732,8 +732,7 @@ Boolean MCPlayer::prepare(MCStringRef options)
 		else
 #endif
 		{
-			nextplayer = MCplayers;
-			MCplayers = this;
+			addtoplayers();
 		}
 	}
     
@@ -825,20 +824,7 @@ Boolean MCPlayer::playstop()
     
 	freetmp();
     
-	if (MCplayers)
-	{
-		if (MCplayers == this)
-			MCplayers = nextplayer;
-		else
-		{
-			MCPlayer *tptr = MCplayers;
-			while (tptr->nextplayer && tptr->nextplayer != this)
-				tptr = tptr->nextplayer;
-			if (tptr->nextplayer == this)
-                tptr->nextplayer = nextplayer;
-		}
-	}
-	nextplayer = nil;
+	removefromplayers();
     
 	if (disposable)
 	{

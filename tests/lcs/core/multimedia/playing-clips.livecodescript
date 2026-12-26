@@ -261,6 +261,26 @@ on TestAClipIsDeletedWhileItPlays
    TestAssertIs "the next one ends", _HeardWithin(10), kOne & ": second"
 end TestAClipIsDeletedWhileItPlays
 
+-- The stack that a deleted clip had played for was still told of the next clip's
+-- end. Without that stack, that was a crash
+on TestAStackIsDeletedAfterTheClipItHeardOf
+   set the defaultStack to kOne
+   if not _CanPlay() then
+      TestSkip "a stack that is deleted after the clip that played for it", "there is nothing to play a sound on"
+      exit TestAStackIsDeletedAfterTheClipItHeardOf
+   end if
+   play audioClip "first"
+   delete audioClip "first"
+   wait 20 milliseconds with messages
+   set the defaultStack to kTwo
+   delete stack kOne
+   wait 20 milliseconds with messages
+   play audioClip "third"
+   TestAssertIs "the next one plays", the sound, _Playing("third")
+   TestAssertIs "its own stack hears of its end", _HeardWithin(10), kTwo & ": third"
+   TestAssertIs "none plays", the sound, "done"
+end TestAStackIsDeletedAfterTheClipItHeardOf
+
 on TestAStackIsDeletedWhileItsClipPlays
    set the defaultStack to kOne
    if not _CanPlay() then
@@ -274,6 +294,27 @@ on TestAStackIsDeletedWhileItsClipPlays
    play audioClip "first"
    TestAssertIs "the next one ends", _HeardWithin(10), kOne & ": first"
 end TestAStackIsDeletedWhileItsClipPlays
+
+-- The clip before stops first, and the stack that hears of it deletes the one
+-- with the clip that is to play
+on TestTheStackOfTheNextClipIsDeleted
+   local tResult
+   set the defaultStack to kOne
+   if not _CanPlay() then
+      TestSkip "a stack that is deleted before its clip plays", "there is nothing to play a sound on"
+      exit TestTheStackOfTheNextClipIsDeleted
+   end if
+   _WhenStopped kOne, "delete stack" && quote & kTwo & quote
+   play audioClip "first"
+   play audioClip "third" of stack kTwo
+   put the result into tResult
+   TestAssertIs "it hears of the clip before", _Heard(), kOne & ": first"
+   TestAssert "the other stack is gone", there is no stack kTwo
+   TestAssertIs "its clip is not found", tResult, "no data in audioClip"
+   TestAssertIs "none plays", the sound, "done"
+   play audioClip "second"
+   TestAssertIs "the next one ends", _HeardWithin(10), kOne & ": second"
+end TestTheStackOfTheNextClipIsDeleted
 
 -- The clip plays for the default stack then, whichever that is
 on TestTheStackThatHearsOfItIsDeleted
