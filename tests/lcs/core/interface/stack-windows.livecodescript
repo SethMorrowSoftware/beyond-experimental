@@ -197,6 +197,43 @@ on TestIgnoreMouseEventsOfAStackWithoutAWindowToSee
    end repeat
 end TestIgnoreMouseEventsOfAStackWithoutAWindowToSee
 
+-- (the memory of the shape was given back in another way than it was taken, which the run
+-- with AddressSanitizer reports)
+on TestWindowShapeOfAnImage
+   local tAlpha, tAlphas, tShape, tShapes
+   _OpenWindow
+   set the defaultStack to "StackWindow"
+   repeat with tShape = 1 to 2
+      put empty into tAlpha
+      repeat 150
+         put numToByte(255) after tAlpha
+      end repeat
+      repeat 150
+         put numToByte(tShape - 1) after tAlpha
+      end repeat
+      put empty into tAlphas
+      repeat 200
+         put tAlpha after tAlphas
+      end repeat
+      create invisible image
+      set the rect of it to 0,0,300,200
+      set the alphaData of it to tAlphas
+      put the id of it into item tShape of tShapes
+   end repeat
+   repeat for each item tShape in tShapes & ",0," & item 1 of tShapes
+      set the windowShape of stack "StackWindow" to tShape
+      wait kMoment milliseconds with messages
+      TestAssertIs "the windowShape", the windowShape of stack "StackWindow", tShape
+      TestAssertIs "the stack stays where it is", the rect of stack "StackWindow", kRect
+   end repeat
+   close stack "StackWindow"
+   wait kMoment milliseconds with messages
+   go stack "StackWindow"
+   wait kMoment milliseconds with messages
+   TestAssertIs "opened again, the windowShape", the windowShape of stack "StackWindow", item 1 of tShapes
+   TestAssertIs "opened again, the rect", the rect of stack "StackWindow", kRect
+end TestWindowShapeOfAnImage
+
 -- (its places on the way came back from the window manager as if a user had moved it)
 on TestManySmallSteps
    local tWait, tScript

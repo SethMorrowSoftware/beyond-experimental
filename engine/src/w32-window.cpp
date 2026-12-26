@@ -407,7 +407,7 @@ void MCStack::destroywindowshape()
 		return;
 
 	// Delete the data ptr (might be nil).
-	delete[] m_window_shape -> data;
+	MCMemoryDeallocate(m_window_shape -> data);
 
 	// If the mask is sharp, delete the region; otherwise
 	// handle might be a pixmap.
@@ -420,7 +420,7 @@ void MCStack::destroywindowshape()
 			DeleteObject(t_bitmap);
 	}
 
-	delete m_window_shape;
+	MCMemoryDelete(m_window_shape);
 	m_window_shape = nil;
 }
 
