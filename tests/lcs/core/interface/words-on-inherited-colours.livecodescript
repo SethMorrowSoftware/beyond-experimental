@@ -251,6 +251,36 @@ on TestWordsOnAPanel
    delete stack "WordsMain"
 end TestWordsOnAPanel
 
+on TestWordsOnAPanelWithRoundCorners
+   -- a corner cuts off as little as a button's or as much as a circle's, and
+   -- words where it does are on what is behind the panel
+   local tWords
+   _MakeStacks
+   _PutUnderWords kLight
+   set the style of graphic "Under" of card 1 of stack "WordsSub" to "roundrect"
+   set the roundRadius of graphic "Under" of card 1 of stack "WordsSub" to 30
+   set the backgroundColor of stack "WordsMain" to kDark
+   set the foregroundColor of stack "WordsMain" to "255,255,255"
+   put "255,255,255" into tWords
+   if _OnAMac() then put "0,0,0" into tWords
+   TestAssert "the main stack's white words on a light panel with round corners are drawn in" && tWords, \
+         _DrawnIn("WordsSub", tWords)
+   -- all of them are in the corner of a circle, past its edge
+   set the roundRadius of graphic "Under" of card 1 of stack "WordsSub" to 1200
+   set the rect of graphic "Under" of card 1 of stack "WordsSub" to 0, 0, 1200, 1200
+   TestAssert "but in white where a corner is cut off", _DrawnIn("WordsSub", "255,255,255")
+   set the foregroundColor of stack "WordsMain" to empty
+   put _ThemeWords() into tWords
+   if _OnAMac() then put "255,255,255" into tWords
+   TestAssert "and there, with none in the main stack, as on its dark fill, in" && tWords, _DrawnIn("WordsSub", tWords)
+   -- the edge of one goes through the middle of the label, from 32,17 to 78,33
+   set the foregroundColor of stack "WordsMain" to "255,255,255"
+   set the roundRadius of graphic "Under" of card 1 of stack "WordsSub" to 200
+   TestAssert "on the edge itself they are left as they are", \
+         the effective foregroundColor of field "Label" of card 1 of stack "WordsSub" is "255,255,255"
+   delete stack "WordsMain"
+end TestWordsOnAPanelWithRoundCorners
+
 on TestWordsOnAFieldThatIsAPanel
    local tWords, tDefault
    _MakeStacks

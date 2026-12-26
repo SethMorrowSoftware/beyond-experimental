@@ -339,6 +339,31 @@ class WhatIsUnderTheWords(unittest.TestCase):
         self.assertIn('setforeground(dc, DI_BACK, False);', filled)
         self.assertNotIn('case F_LINE:', filled)
 
+    def test_a_round_corner_is_not_the_fill(self):
+        # a rectangle with round corners is asked where the words are, and
+        # with a wide line what is inside that too
+        source = read('engine', 'src', 'graphic.cpp')
+        fill = function(source, 'bool MCGraphic::getfillon')
+        self.assertIn('if (r_filled && t_style == F_ROUNDRECT)\n\t{\n'
+                      '\t\tuint4 t_where = MCGraphicGetRoundedPart(rect, roundradius, p_part);\n'
+                      '\t\tif (t_where == 1 && t_edge > 2)\n'
+                      '\t\t\tt_where |= MCGraphicGetRoundedPart(MCU_reduce_rect(rect, t_edge), roundradius, p_part);\n', fill)
+        # past a corner there is nothing, and on its edge it can't be told
+        self.assertIn('\t\t\tr_filled = false;\n\t\t\treturn (t_where & (t_where - 1)) == 0;\n', fill)
+        # its corners are as large as they are drawn: the roundRadius is
+        # twice the radius, and more than the rect has room for is not used
+        part = function(source, 'static uint4 MCGraphicGetRoundedPart')
+        for side in ('width', 'height'):
+            self.assertIn('MCU_min(p_rect . %s, p_round_radius) / 2.0;' % side, part)
+        context = read('engine', 'src', 'graphicscontext.cpp')
+        self.assertIn('add_legacy_rounded_rectangle(m_gcontext, t_rect, radius * 0.5);',
+                      function(context, 'void MCGraphicsContext::fillroundrect'))
+        self.assertIn('hr = MCU_min(aw / 2, (int4)(p_radius * 2));',
+                      function(context, 'static void add_legacy_rounded_rectangle'))
+        # (tests/lcs tries it with words)
+        words = read('tests', 'lcs', 'core', 'interface', 'words-on-inherited-colours.livecodescript')
+        self.assertIn('\non TestWordsOnAPanelWithRoundCorners\n', words)
+
 
 class TheDownloadWindow(unittest.TestCase):
     """The one window of the IDE that would have changed on a Mac: a substack
