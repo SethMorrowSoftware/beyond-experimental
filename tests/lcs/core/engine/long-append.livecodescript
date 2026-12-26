@@ -203,3 +203,33 @@ on TestChangedOnTheWay
    put tText into tText[1]
    TestAssertIs "a text that becomes an array gives up what it held", the keys of tText, 1
 end TestChangedOnTheWay
+
+-- An engine that can have little memory puts pieces of 1 MB together until there
+-- is no more: the text is whole up to the last piece that fit, and the script is
+-- told (error 1). The piece was left out without a word.
+on TestUntilThereIsNoMemory
+   TestSkipIfNot "platform", "Linux"
+   TestSkipIfNot "shell"
+   if the environment is "server" then
+      throw "SKIP test runs a stack with -ui, which the server engine does not"
+   end if
+   local tEngine, tStack, tLog, tText
+   set the itemDelimiter to ":"
+   -- The address is <host>:<engine path>
+   put item 2 to -1 of the address into tEngine
+   set the itemDelimiter to slash
+   put the effective filename of me into tStack
+   put "_low-memory.livecodescript" into item -1 of tStack
+   put the tempName into tLog
+   get shell(format("ulimit -v 1000000; OXT_LOW_MEMORY_LOG=\"%s\" \"%s\" -ui \"%s\" 2>&1", \
+         tLog, tEngine, tStack))
+   put url ("file:" & tLog) into tText
+   if tText is empty then
+      TestSkip "putting pieces after a text until there is no memory", \
+            "the engine does not start with 1 GB of address space"
+      exit TestUntilThereIsNoMemory
+   end if
+   delete file tLog
+   TestAssertIs "a variable is whole, and the script is told", line 2 of tText, "variable true true 1"
+   TestAssertIs "an array's element is whole, and the script is told", line 3 of tText, "element true true 1"
+end TestUntilThereIsNoMemory

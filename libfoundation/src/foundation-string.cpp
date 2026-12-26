@@ -5500,6 +5500,35 @@ bool MCStringFindAndReplaceChar(MCStringRef self, char_t p_pattern, char_t p_rep
 	return true;
 }
 
+// Makes the buffer that a replacement puts its result together in larger, if
+// p_space_needed more characters and a NUL do not fit in it.
+template<typename CharType>
+static bool __MCStringExpandOutput(CharType*& x_output, uindex_t p_output_length, uindex_t p_space_needed, uindex_t& x_capacity)
+{
+	// OXT-Beyond: a string's length must fit into an index_t (see
+	// __MCStringExpandAt). For a longer one, the capacity became 0 and was
+	// doubled for ever.
+	if (p_space_needed > INDEX_MAX - 1 - p_output_length)
+		return MCErrorThrowOutOfMemory();
+	
+	uindex_t t_needed;
+	t_needed = p_output_length + p_space_needed + 1;
+	if (t_needed <= x_capacity)
+		return true;
+	
+	// MW-2015-05-26: [[ Bug 15352 ]] Allocate more memory
+	uindex_t t_capacity;
+	t_capacity = x_capacity != 0 ? x_capacity : 4096;
+	while(t_needed > t_capacity)
+		t_capacity *= 2;
+	
+	if (!MCMemoryReallocate(x_output, size_t(t_capacity) * sizeof(CharType), x_output))
+		return false;
+	
+	x_capacity = t_capacity;
+	return true;
+}
+
 bool MCStringFindAndReplaceNative(MCStringRef self, MCStringRef p_pattern, MCStringRef p_replacement, MCStringOptions p_options)
 {
 	__MCAssertIsMutableString(self);
@@ -5550,20 +5579,10 @@ bool MCStringFindAndReplaceNative(MCStringRef self, MCStringRef p_pattern, MCStr
 			}
             
 			// Expand the buffer as necessary.
-            // MW-2015-05-26: [[ Bug 15352 ]] Allocate more memory
-			if (t_output_length + t_space_needed + 1 > t_output_capacity)
+			if (!__MCStringExpandOutput(t_output, t_output_length, t_space_needed, t_output_capacity))
 			{
-				if (t_output_capacity == 0)
-					t_output_capacity = 4096;
-                
-				while(t_output_length + t_space_needed + 1 > t_output_capacity)
-					t_output_capacity *= 2;
-                
-				if (!MCMemoryReallocate(t_output, t_output_capacity, t_output))
-				{
-					MCMemoryDeallocate(t_output);
-					return false;
-				}
+				MCMemoryDeallocate(t_output);
+				return false;
 			}
 			// Copy in self, up to the offset.
 			memcpy(t_output + t_output_length, self -> native_chars + t_offset, t_next_offset - t_offset);
@@ -6022,20 +6041,10 @@ bool MCStringFindAndReplace(MCStringRef self, MCStringRef p_pattern, MCStringRef
 			}
 
 			// Expand the buffer as necessary.
-            // MW-2015-05-26: [[ Bug 15352 ]] Allocate more memory
-			if (t_output_length + t_space_needed + 1 > t_output_capacity)
+			if (!__MCStringExpandOutput(t_output, t_output_length, t_space_needed, t_output_capacity))
 			{
-				if (t_output_capacity == 0)
-					t_output_capacity = 4096;
-					
-				while(t_output_length + t_space_needed + 1 > t_output_capacity)
-					t_output_capacity *= 2;
-				
-				if (!MCMemoryReallocate(t_output, t_output_capacity * sizeof(strchar_t), t_output))
-				{
-					MCMemoryDeallocate(t_output);
-					return false;
-				}
+				MCMemoryDeallocate(t_output);
+				return false;
 			}
 			// Copy in self, up to the offset.
 			memcpy(t_output + t_output_length, self -> chars + t_range.offset, (t_found_range.offset - t_range.offset) * sizeof(strchar_t));
@@ -7058,6 +7067,13 @@ __MCStringCreateWithStrings(MCStringRef& r_string, bool p_has_separator, unichar
     bool t_native, t_can_be_native;
     t_native = __MCStringIsNative(p_one) && __MCStringIsNative(p_two);
     t_can_be_native = __MCStringCanBeNative(p_one) && __MCStringCanBeNative(p_two);
+    
+    // OXT-Beyond: more than an uindex_t can say is too much, with a separator
+    // and the NUL. It came out as a small number, and the characters were
+    // copied behind the block of that size.
+    if (t_success && uint64_t(t_one_length) + t_two_length > UINDEX_MAX - 2)
+        t_success = MCErrorThrowOutOfMemory();
+    
     uindex_t t_length = t_one_length + t_two_length;
     
     // Take the separator into account
@@ -7144,15 +7160,22 @@ __MCStringCreateWithStrings(MCStringRef& r_string, bool p_has_separator, unichar
         }
     }
     
+    // (OXT-Beyond: without memory, there can be no string to set a flag of)
+    if (!t_success)
+    {
+        if (self != nil)
+            MCValueRelease(self);
+        return false;
+    }
+    
     // If both sides and the separator can be native, set the flag
     if (t_can_be_native)
         self->flags |= kMCStringFlagCanBeNative;
     
     // Set the output value
-    if (t_success)
-        r_string = self;
+    r_string = self;
     
-    return t_success;
+    return true;
 }
 
 ////////////////////////////////////////////////////////////////////////

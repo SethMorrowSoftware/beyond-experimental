@@ -149,6 +149,12 @@ MCDataCreateWithData(MCDataRef& r_data, MCDataRef p_one, MCDataRef p_two)
     if (__MCDataIsIndirect(p_two))
         p_two = p_two->contents;
     
+    // OXT-Beyond: more than an uindex_t can say is too much (as in
+    // __MCDataExpandAt). It came out as a small number, and the bytes were
+    // copied behind the block of that size.
+    if (p_two->byte_count > UINDEX_MAX - p_one->byte_count)
+        return MCErrorThrowOutOfMemory();
+    
     // Calculate how much output space is required
     uindex_t t_length = p_one->byte_count + p_two->byte_count;
     
@@ -914,6 +920,12 @@ static bool __MCDataExpandAt(MCDataRef r_data, uindex_t p_at, uindex_t p_count)
 	// Fetch the capacity.
 	uindex_t t_capacity;
 	t_capacity = r_data->capacity;
+    
+	// OXT-Beyond: the new number of bytes must fit into an uindex_t. It was
+	// taken as it came out, so that 2 GB put after 2 GB made 0 bytes, which
+	// fit, and the copy went to the front of the memory (a crash).
+	if (p_count > UINDEX_MAX - r_data->byte_count)
+		return MCErrorThrowOutOfMemory();
     
 	// (nothing to add needs no room)
 	if (p_count == 0 && r_data->bytes != nil)
