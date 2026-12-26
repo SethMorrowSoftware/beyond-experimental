@@ -141,6 +141,8 @@ public:
 	virtual void paste(void);
 
 	virtual void undo(Ustruct *us);
+	// Where it is on its card: its layer, and the id of the group that it is in, or 0
+	void getplace(uint2& r_layer, uint4& r_group);
 
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
 	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite) = 0;

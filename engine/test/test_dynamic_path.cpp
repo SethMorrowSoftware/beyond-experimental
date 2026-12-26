@@ -55,7 +55,7 @@ protected:
 		if (MCsystem == nil)
 			MCS_preinit();
 		X_clear_globals();
-		MCundos = new MCUndolist;
+		MCUndoInitialize();
 		ASSERT_TRUE(MCErrorsInitialize());
 		MCscreen = new MCUIDC;
 		MCDeletedObjectsSetup();
@@ -79,8 +79,7 @@ protected:
 		delete MCscreen;
 		MCscreen = nil;
 		MCErrorsFinalize();
-		delete MCundos;
-		MCundos = nil;
+		MCUndoFinalize();
 		MCFinalize();
 	}
 

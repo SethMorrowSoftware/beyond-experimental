@@ -159,6 +159,9 @@ public:
 	void clonedata(MCCard *source);
 	void replacedata(MCStack *source);
 	Exec_stat relayer(MCControl *optr, uint2 newlayer);
+	// Put a control that is on top of the card, as its deletion was undone, back where it
+	// was: in that layer, and in the group that it was in or in none
+	void restorecontrol(MCControl *p_control, uint2 p_layer, uint4 p_group);
 	MCCard *findname(Chunk_term type, MCNameRef);
 	MCCard *findid(Chunk_term type, uint4 inid, Boolean alt);
 	Boolean countme(uint4 groupid, Boolean marked);

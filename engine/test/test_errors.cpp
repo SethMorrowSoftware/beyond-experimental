@@ -114,12 +114,11 @@ protected:
 			MCuppercasingtable = s_upper;
 #endif
 		m_screen = MCscreen;
-		m_undos = MCundos;
 		m_execution = MCeerror;
 		m_parsing = MCperror;
 		m_has_ui = MCStartupHasUI();
 		m_error_dialog = MCM_error_dialog;
-		MCundos = new MCUndolist;
+		MCUndoInitialize();
 		ASSERT_TRUE(MCScriptResultInitialize());
 		MCeerror = new MCError;
 		MCperror = new MCError;
@@ -143,9 +142,8 @@ protected:
 		delete MCeerror;
 		delete MCperror;
 		MCScriptResultFinalize();
-		delete MCundos;
+		MCUndoFinalize();
 		MCscreen = m_screen;
-		MCundos = m_undos;
 		MCeerror = m_execution;
 		MCperror = m_parsing;
 		MCStartupFinalize();
@@ -176,7 +174,6 @@ protected:
 
 private:
 	MCUIDC *m_screen;
-	MCUndolist *m_undos;
 	MCError *m_execution;
 	MCError *m_parsing;
 	bool m_has_ui;

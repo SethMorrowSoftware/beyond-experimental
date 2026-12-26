@@ -168,10 +168,9 @@ protected:
 		if (MCsystem == nil)
 			MCS_preinit();
 		m_screen = MCscreen;
-		m_undos = MCundos;
 		m_idle = MCM_idle;
 		m_idle_rate = MCInterfaceRateSettings() . idle_rate;
-		MCundos = new MCUndolist;
+		MCUndoInitialize();
 		ASSERT_TRUE(MCScriptResultInitialize());
 		MCM_idle = MCNAME("idle");
 		MCInterfaceChangeIdleRate(250);
@@ -189,9 +188,8 @@ protected:
 		MCDeletedObjectsTeardown();
 		delete m_dc;
 		MCScriptResultFinalize();
-		delete MCundos;
+		MCUndoFinalize();
 		MCscreen = m_screen;
-		MCundos = m_undos;
 		MCM_idle = m_idle;
 		MCInterfaceChangeIdleRate(m_idle_rate);
 		MCFinalize();
@@ -220,7 +218,6 @@ protected:
 
 private:
 	MCUIDC *m_screen;
-	MCUndolist *m_undos;
 	MCNameRef m_idle;
 	int m_idle_rate;
 };

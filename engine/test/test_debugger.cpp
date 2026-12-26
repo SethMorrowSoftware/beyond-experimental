@@ -81,7 +81,7 @@ protected:
 		if (MCsystem == nil)
 			MCS_preinit();
 		X_clear_globals();
-		MCundos = new MCUndolist;
+		MCUndoInitialize();
 		ASSERT_TRUE(MCErrorsInitialize());
 		ASSERT_TRUE(MCScriptResultInitialize());
 		MCGlobalVariablesInitialize();
@@ -117,8 +117,7 @@ protected:
 		MCGlobalVariablesFinalize();
 		MCScriptResultFinalize();
 		MCErrorsFinalize();
-		delete MCundos;
-		MCundos = nil;
+		MCUndoFinalize();
 		MCFinalize();
 	}
 

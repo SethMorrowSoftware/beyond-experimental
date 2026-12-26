@@ -612,9 +612,8 @@ Exec_stat MCField::settext(uint4 parid, MCStringRef p_text, Boolean formatted)
 	state &= ~CS_CHANGED;
 	if (opened)
 	{
-		Ustruct *us = MCundos->getstate();
-		if (us != NULL && MCundos->getobject() == this)
-			MCundos->freestate();
+		if (MCUndoGetState(this) != nil)
+			MCUndoForget();
 		clearfound();
 		fdata->setparagraphs(paragraphs);
 		unselect(False, True);
@@ -718,7 +717,7 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 {
 	state &= ~CS_CHANGED;
 	if (!undoing)
-		MCundos->freestate();
+		MCUndoForget();
     
 	if (flags & F_SHARED_TEXT)
 		parid = 0;
@@ -1753,6 +1752,9 @@ void MCField::cuttext()
 		return;
 	}
 	
+	// (A handler of undoChanged may delete the field)
+	MCObjectKeeper t_keeper(this);
+
 	// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 	//   textChanged message by a lock screen pair.
 	MCRedrawLockScreen();
@@ -1827,34 +1829,37 @@ void MCField::copytextindex(uint4 parid, findex_t si, findex_t ei)
 //   regardless.
 void MCField::pastetext(MCParagraph *newtext, Boolean dodel)
 {
+	// A handler of undoChanged may delete the field, or close it
+	MCObjectKeeper t_keeper(this);
 	if ((flags & F_LOCK_TEXT) == 0 && !getstack()->islocked() && newtext != NULL && opened)
 	{
-		MCundos->freestate();
+		MCUndoForget();
 		deleteselection(False);
-		Ustruct *us = MCundos->getstate();
-		if (us == NULL || MCundos->getobject() != this)
+
+		// The text goes with the selection that it replaces, or has a record of its own
+		if (stillopen())
 		{
-			us = new (nothrow) Ustruct;
 			findex_t si, ei;
-			selectedmark(False, si, ei, False);
-			us->ud.text.index = si;
-			us->ud.text.newline = False;
-			us->ud.text.data = NULL;
-			MCundos->savestate(this, us);
+			selectedmark(False, si, ei, True);
+			Ustruct *us = MCUndoGetState(this);
+			if (us == nil || us->type != UT_DELETE_TEXT || us->ud.text.data == NULL || us->ud.text.index != (uint4)si)
+			{
+				MCUndoForget();
+				us = new (nothrow) Ustruct(UT_TYPE_TEXT);
+				us->ud.text.index = si;
+				MCUndoSave(this, us);
+			}
 		}
-		us->type = UT_TYPE_TEXT;
-		us->ud.text.undone = false;
-		us->ud.text.newchars = 0;
-		MCParagraph *tpgptr = newtext;
-		do
+
+		findex_t t_index = insertparagraph(newtext);
+		Ustruct *us = MCUndoGetState(this);
+		if (t_index >= 0 && us != nil && us->ud.text.index == (uint4)t_index
+			&& ((us->type == UT_DELETE_TEXT && us->ud.text.data != NULL)
+				|| (us->type == UT_TYPE_TEXT && us->ud.text.newchars == 0)))
 		{
-			us->ud.text.newchars += tpgptr->gettextlengthcr();
-			tpgptr = tpgptr->next();
+			us->type = UT_TYPE_TEXT;
+			us->ud.text.newchars = getpgsize(newtext) - 1;
 		}
-		while (tpgptr != newtext);
-		if (us->ud.text.newchars)
-			us->ud.text.newchars--;
-		insertparagraph(newtext);
 		// MW-2012-03-16: [[ Bug ]] When pasting text ensure we replace the cursor
 		//   forcing a scroll in view.
 		replacecursor(True, True);
@@ -1871,6 +1876,8 @@ void MCField::pastetext(MCParagraph *newtext, Boolean dodel)
 
 void MCField::movetext(MCParagraph *newtext, findex_t p_to_index)
 {
+	// A handler of undoChanged may delete the field, or close it
+	MCObjectKeeper t_keeper(this);
 	if ((flags & F_LOCK_TEXT) == 0 && !getstack()->islocked() && opened)
 	{
 		findex_t si, ei;
@@ -1878,30 +1885,18 @@ void MCField::movetext(MCParagraph *newtext, findex_t p_to_index)
 		if (si < p_to_index)
 			p_to_index -= ei - si;
 
-		MCundos->freestate();
+		MCUndoForget();
 		deleteselection(False);
-		Ustruct *us = MCundos->getstate();
-		if (us == NULL || MCundos->getobject() != this)
+
+		// (Or it has done something else that can be undone)
+		Ustruct *us = MCUndoGetState(this);
+		if (us != nil && us->type == UT_DELETE_TEXT && us->ud.text.index == (uint4)si)
 		{
-			us = new (nothrow) Ustruct;
-			us->ud.text.index = si;
-			us->ud.text.newline = False;
-			us->ud.text.data = NULL;
-			MCundos->savestate(this, us);
+			us->type = UT_MOVE_TEXT;
+			us->ud.text.newchars = getpgsize(newtext) - 1;
+			us->ud.text.old_index = us->ud.text.index;
+			us->ud.text.index = p_to_index;
 		}
-		us->type = UT_MOVE_TEXT;
-		us->ud.text.newchars = 0;
-		us->ud.text.old_index = us->ud.text.index;
-		us->ud.text.index = p_to_index;
-		MCParagraph *tpgptr = newtext;
-		do
-		{
-			us->ud.text.newchars += tpgptr->gettextlengthcr();
-			tpgptr = tpgptr->next();
-		}
-		while (tpgptr != newtext);
-		if (us->ud.text.newchars)
-			us->ud.text.newchars--;
 		seltext(p_to_index, p_to_index, True);
 		insertparagraph(newtext);
 	}
@@ -1921,15 +1916,15 @@ void MCField::deletetext(findex_t si, findex_t ei)
 	if (t_deleted_text == NULL)
 		return;
 
+	// (A handler of undoChanged may delete the field)
+	MCObjectKeeper t_keeper(this);
 	Ustruct *us;
-	us = new (nothrow) Ustruct;
-	us->type = UT_DELETE_TEXT;
+	us = new (nothrow) Ustruct(UT_DELETE_TEXT);
 	us->ud.text.index=si;
 	us->ud.text.data = t_deleted_text;
-	us->ud.text.newline = False;
-	us->ud.text.newchars = 0;
-	MCundos->savestate(this, us);
-	settextindex(0, si, ei, kMCEmptyString, True);
+	MCUndoSave(this, us);
+	if (!isdeleted())
+		settextindex(0, si, ei, kMCEmptyString, True);
 }
 
 MCParagraph *MCField::clonetext(findex_t si, findex_t ei)
@@ -1940,7 +1935,7 @@ MCParagraph *MCField::clonetext(findex_t si, findex_t ei)
 	MCParagraph *t_new_paragraphs;
 	t_new_paragraphs = NULL;
 
-	uint2 l;
+	findex_t l;
 	do
 	{
 		l = t_paragraph -> gettextlengthcr();
@@ -1961,11 +1956,24 @@ MCParagraph *MCField::clonetext(findex_t si, findex_t ei)
 	return t_new_paragraphs;
 }
 
-void MCField::insertparagraph(MCParagraph *newtext)
+findex_t MCField::insertparagraph(MCParagraph *newtext)
 {
+	if (!stillopen())
+		return -1;
+
 	uint4 oldflags = flags;
 	flags &= ~F_VISIBLE;
 	deleteselection(False);
+	// (A handler of undoChanged may have changed the others, or closed the field)
+	oldflags = flags | (oldflags & F_VISIBLE);
+	if (!stillopen())
+	{
+		flags = oldflags;
+		return -1;
+	}
+
+	findex_t t_index, t_end;
+	selectedmark(False, t_index, t_end, True);
     // MW-2014-06-10: [[ Bug 12589 ]] Make sure the paragraph's selection is unset.
     //   If we don't do this portions of the paragraph will still think they are
     //   selected causing strange behavior.
@@ -1975,9 +1983,6 @@ void MCField::insertparagraph(MCParagraph *newtext)
 	MCParagraph *oldend = focusedparagraph->next();
 	MCParagraph *pgptr = newtext;
 	MCParagraph *tfptr = focusedparagraph;
-	MCStack *oldstack = newtext->getparent()->getstack();
-	if (oldstack == getstack())
-		oldstack = NULL;
 	do
 	{
 		MCParagraph *newptr = new (nothrow) MCParagraph(*pgptr);
@@ -2014,6 +2019,7 @@ void MCField::insertparagraph(MCParagraph *newtext)
 	firstparagraph = lastparagraph = NULL;
 	setfocus(x, y);
 	state |= CS_CHANGED;
+	return t_index;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

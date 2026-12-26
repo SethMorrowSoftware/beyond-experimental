@@ -1255,6 +1255,7 @@
 			'test/test_inputstate.cpp',
 			'test/test_menustate.cpp',
 			'test/test_toolstate.cpp',
+			'test/test_undo.cpp',
 			'test/test_w32_clipboard.cpp',
 			'test/test_w32_theme.cpp',
 			'test/test_w32_windows.cpp',

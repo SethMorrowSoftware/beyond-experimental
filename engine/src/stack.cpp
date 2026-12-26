@@ -827,7 +827,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	{
 	case XK_Delete:
 		if (MCInputGetModifiers() & MS_MOD1)
-			return MCundos->undo();
+			return MCUndoPerform();
 		if (MCInputGetModifiers() & MS_SHIFT)
         {
 			if (MCImage *t_image = MCImage::getactive())
@@ -847,7 +847,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 		return MCselected->userdel();
 	case XK_BackSpace:
 		if (MCInputGetModifiers() & MS_MOD1)
-			return MCundos->undo();
+			return MCUndoPerform();
 		if (MCImage *t_image = MCImage::getactive())
 		{
 			t_image->delimage();
@@ -855,7 +855,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 		}
 		return MCselected->userdel();
 	case XK_osfUndo:
-		return MCundos->undo();
+		return MCUndoPerform();
 	case XK_osfCut:
 		if (MCImage *t_image = MCImage::getactive())
 		{
@@ -963,7 +963,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			return MCselected->usercut();
 		case XK_Z:
 		case XK_z:
-			return MCundos->undo();
+			return MCUndoPerform();
 		}
 	uint2 i;
 	

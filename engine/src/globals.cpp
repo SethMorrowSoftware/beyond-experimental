@@ -128,7 +128,6 @@ int4 MCshellfd = -1;
 
 Boolean MCswapbytes;
 
-MCUndolist *MCundos;
 MCSellist *MCselected;
 MCStacklist *MCstacks;
 MCDispatch *MCdispatcher;
@@ -189,7 +188,7 @@ void X_clear_globals(void)
 	MCsockets.Clear();
 	s_closing = false;
 	MCCallStackInitialize();
-	MCundos = nil;
+	MCUndoInitialize();
 	MCselected = nil;
 	MCstacks = nil;
 	MCClosedStacksInitialize();
@@ -507,7 +506,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	
     MCClipboard::OpenSystemClipboards();
 	
-	MCundos = new (nothrow) MCUndolist;
 	MCselected = new (nothrow) MCSellist;
 	MCstacks = new (nothrow) MCStacklist;
 
@@ -588,7 +586,7 @@ int X_close(void)
     MCExtensionFinalize();
 
 	MCselected->clear(False);
-    MCundos->freestate();
+    MCUndoForget();
     
 	MCU_play_stop();
 	MClockmessages = True;
@@ -688,7 +686,7 @@ int X_close(void)
 #endif
 
 	MCS_shutdown();
-	delete MCundos;
+	MCUndoFinalize();
 	MCEffectsFinalize();
 
 	MCThemeClose();

@@ -122,9 +122,11 @@ void MCField::do_recompute(bool p_force_layout)
 
 void MCField::textchanged(void)
 {
-	if (getstate(CS_IN_TEXTCHANGED))
+	if (isdeleted() || getstate(CS_IN_TEXTCHANGED))
 		return;
 
+	// (A handler of it may delete the field)
+	MCObjectKeeper t_keeper(this);
 	signallisteners(P_TEXT);
 
 	setstate(True, CS_IN_TEXTCHANGED);

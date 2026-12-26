@@ -975,6 +975,9 @@ Boolean MCField::deleteselection(Boolean force)
 		return False;
 	if (state & CS_SELECTING)
 		endselection();
+
+	// (A handler of undoChanged may delete the field)
+	MCObjectKeeper t_keeper(this);
 	if (focusedparagraph->isselection() ||
 	        firstparagraph != lastparagraph)
 	{
@@ -988,21 +991,35 @@ Boolean MCField::deleteselection(Boolean force)
 		focusedparagraph->clearzeros();
 
 		findex_t si, ei;
-		selectedmark(False, si, ei, False);
-		Ustruct *us = new (nothrow) Ustruct;
-		us->type = UT_DELETE_TEXT;
+		selectedmark(False, si, ei, True);
+		Ustruct *us = new (nothrow) Ustruct(UT_DELETE_TEXT);
 		us->ud.text.index = si;
 		us->ud.text.data = cloneselection();
-		us->ud.text.newline = False;
-		// OXT-Beyond: nothing is typed in its place yet. This was not said, and
-		//   recordtyping went by what the memory had held before: mostly, what
-		//   was typed over a selection got a record of its own, and Undo took it
-		//   out but did not bring the selected text back.
-		us->ud.text.newchars = 0;
-		MCundos->freestate();
-		MCundos->savestate(this, us);
-		MCString s;
-		
+		MCUndoForget();
+		bool t_can_undo = MCUndoSave(this, us);
+
+		// A handler of undoChanged may have closed the field, too, or selected something
+		// else, which is what is deleted then
+		if (!stillopen())
+			return True;
+		if (firstparagraph != NULL)
+		{
+			focusedparagraph = firstparagraph;
+			focusedy = firsty;
+		}
+		findex_t t_selected_si, t_selected_ei;
+		selectedmark(False, t_selected_si, t_selected_ei, True);
+		if (t_can_undo && us->type == UT_DELETE_TEXT
+			&& (t_selected_si != si || t_selected_ei != ei))
+		{
+			MCFieldFreeParagraphs(us->ud.text.data);
+			us->ud.text.index = t_selected_si;
+			if (t_selected_si != t_selected_ei)
+				us->ud.text.data = cloneselection();
+			else
+				MCUndoForget();
+		}
+
 		// Calls MCParagraph::deletestring - may require reflow
 		focusedparagraph->deleteselection();
 	}
@@ -1104,42 +1121,35 @@ void MCField::fnop(Field_translations function, MCStringRef p_string, KeySym key
 // as it was, for freturn too.)
 void MCField::recordtyping(findex_t p_index, findex_t p_length)
 {
-	Ustruct *us = MCundos->getstate();
+	Ustruct *us = MCUndoGetState(this);
 	
 	// MW-UNDO-FIX: Make sure we only append to a previous record if it
 	//   is immediately after the last one.
-	// OXT-Beyond: and not to one that Undo took out. Its text is what was there
-	//   before: Undo took that away, with what was typed at its end, and put the
-	//   first typing back.
+	// (What is typed in the place of text that went belongs to the same record. One that
+	// has been undone holds what was typed then)
 	if (us != NULL &&
-	    (us->type == UT_DELETE_TEXT ||
-	     (us->type == UT_TYPE_TEXT && !us->ud.text.undone)) &&
-	    MCundos->getobject() == this &&
+	    ((us->type == UT_DELETE_TEXT && us->ud.text.data != NULL) ||
+	     (us->type == UT_TYPE_TEXT && !MCUndoIsUndone())) &&
 	    (findex_t) (us->ud.text.index+us->ud.text.newchars) == p_index)
 	{
 		if (us->type == UT_DELETE_TEXT)
 		{
 			us->type = UT_TYPE_TEXT;
 			us->ud.text.newchars = p_length;
-			us->ud.text.undone = false;
 		}
 		else
 			us->ud.text.newchars += p_length;
 	}
 	else
 	{
-		MCundos->freestate();
-		us = new (nothrow) Ustruct;
-		us->type = UT_TYPE_TEXT;
+		MCUndoForget();
+		us = new (nothrow) Ustruct(UT_TYPE_TEXT);
 		
 		// MW-UNDO-FIX: Store the index this record starts at
 		us->ud.text.index=p_index;
 
 		us->ud.text.newchars = p_length;
-		us->ud.text.data = NULL;
-		us->ud.text.newline = False;
-		us->ud.text.undone = false;
-		MCundos->savestate(this, us);
+		MCUndoSave(this, us);
 	}
 }
 
@@ -1148,6 +1158,9 @@ void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeyS
 	// If there is nothing to insert, do nothing.
 	if (MCStringIsEmpty(p_string))
 		return;
+
+	// (A handler of undoChanged may delete the field)
+	MCObjectKeeper t_keeper(this);
 
 	// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 	//   textChanged message by a lock screen pair.
@@ -1159,6 +1172,11 @@ void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeyS
 	// Remove the cursor, delete the selection and any composition range.
 	removecursor();
 	deleteselection(False);
+	if (!stillopen())
+	{
+		MCRedrawUnlockScreen();
+		return;
+	}
 	deletecomposition();
 	
 	// Compute the start and end point of the selection.
@@ -1176,9 +1194,9 @@ void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeyS
 		composeoffset = si;
 		composelength = ei - si;
 	}
-	uint2 slen = ei - si;
+	findex_t slen = ei - si;
 
-	if (!opened || focusedparagraph == NULL)
+	if (!stillopen())
 	{
 		// MW-2012-09-21: [[ Bug 10401 ]] Make sure we unlock the screen!.
 		MCRedrawUnlockScreen();
@@ -1210,6 +1228,9 @@ void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeyS
 
 void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key)
 {
+	// (A handler of undoChanged may delete the field)
+	MCObjectKeeper t_keeper(this);
+
 	// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 	//   textChanged message by a lock screen pair.
 	MCRedrawLockScreen();
@@ -1246,9 +1267,8 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 				focusedy -= focusedparagraph->getheight(fixedheight);
 				joinparagraphs();
 				firstparagraph = lastparagraph = NULL;
-				us = new (nothrow) Ustruct;
+				us = new (nothrow) Ustruct(UT_DELETE_TEXT);
 				us->ud.text.newline = True;
-				us->ud.text.data = NULL;
 			}
 		}
 		else
@@ -1269,26 +1289,22 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 				{
 					joinparagraphs();
 					firstparagraph = lastparagraph = NULL;
-					us = new (nothrow) Ustruct;
+					us = new (nothrow) Ustruct(UT_DELETE_TEXT);
 					us->ud.text.newline = True;
-					us->ud.text.data = NULL;
 				}
 			}
 			else
 			{
-				us = new (nothrow) Ustruct;
+				us = new (nothrow) Ustruct(UT_DELETE_TEXT);
 				us->ud.text.data = undopgptr;
-				us->ud.text.newline = False;
 				updateparagraph(True, False);
 			}
 		}
 		findex_t si, ei;
-		us->type = UT_DELETE_TEXT;
 		selectedmark(False, si, ei, False);
 		us->ud.text.index = si;
-		us->ud.text.newchars = 0;
-		MCundos->freestate();
-		MCundos->savestate(this, us);
+		MCUndoForget();
+		MCUndoSave(this, us);
 	}
 	if (oldwidth == textwidth)
 	{
@@ -1315,7 +1331,7 @@ void MCField::fhelp(Field_translations function, MCStringRef p_string, KeySym ke
 
 void MCField::fundo(Field_translations function, MCStringRef p_string, KeySym key)
 {
-	MCundos->undo();
+	MCUndoPerform();
 }
 
 void MCField::fcut(Field_translations function, MCStringRef p_string, KeySym key)
@@ -1443,6 +1459,9 @@ void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondar
 
 void MCField::freturn(Field_translations function, MCStringRef p_string, KeySym key)
 {
+	// (A handler of undoChanged may delete the field)
+	MCObjectKeeper t_keeper(this);
+
 	MCRectangle t_cursor_p, t_cursor_s;
 	t_cursor_p = cursorrectp;
 	t_cursor_s = cursorrects;
@@ -1463,6 +1482,11 @@ void MCField::freturn(Field_translations function, MCStringRef p_string, KeySym 
 		removecursor();
 		if (!deleteselection(False))
 			focusedparagraph->clearzeros();
+		else if (!stillopen())
+		{
+			MCRedrawUnlockScreen();
+			return;
+		}
 
 		// OXT-Beyond: where the return goes, for its undo record below
 		findex_t t_return_index, t_selection_end;
@@ -1765,7 +1789,7 @@ void MCField::fmove(Field_translations function, MCStringRef p_string, KeySym ke
 	if (state & CS_SELECTING)
 	{
 		state &= ~CS_SELECTING;
-		MCundos->freestate();
+		MCUndoForget();
 	}
 	
 	signallisteners(P_HILITED_LINES);
@@ -1824,6 +1848,8 @@ void MCField::typetext(MCStringRef newtext)
 	if (MCStringIsEmpty(newtext))
 		return;
     
+	// (A handler of the messages may delete the field)
+	MCObjectKeeper t_keeper(this);
 	if (activefield == this)
 		unselect(False, True);
 	
@@ -1852,6 +1878,10 @@ void MCField::typetext(MCStringRef newtext)
 		// Only the non-handled keypresses should be processed further
         newtext = *t_remaining;
 	}
+	// (Or close it)
+	if (!stillopen())
+		return;
+
 	findex_t oldfocused;
     focusedparagraph->getselectionindex(oldfocused, oldfocused);
     state |= CS_CHANGED;

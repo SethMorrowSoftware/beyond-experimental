@@ -286,7 +286,7 @@ MCObject::~MCObject()
 	if (state & CS_SELECTED)
 		MCselected->remove(this);
 	IO_freeobject(this);
-	MCundos->freeobject(this);
+	MCUndoForgetObject(this);
 	m_script . DeleteAllHandlers();
 	delete[] colors; /* Allocated with new[] */
 	if (colornames != nil)

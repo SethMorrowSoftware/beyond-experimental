@@ -628,7 +628,7 @@ Boolean MCSellist::del()
 	if (nullptr == objects)
         return False;
 
-    MCundos->freestate();
+    MCUndoForget();
     
     MCStackHandle t_stack = objects->m_ref->getstack();
     while (objects != NULL)
@@ -638,8 +638,9 @@ Boolean MCSellist::del()
         if (tptr->m_ref && tptr->m_ref->gettype() >= CT_GROUP)
         {
             MCControl *cptr = tptr->m_ref.GetAs<MCControl>();
-            uint2 num = 0;
-            cptr->getcard()->count(CT_LAYER, CT_UNDEFINED, cptr, num, True);
+            uint2 t_layer;
+            uint4 t_group;
+            cptr->getplace(t_layer, t_group);
             
             bool t_del;
             if (cptr->gettype() == CT_WIDGET)
@@ -653,10 +654,10 @@ Boolean MCSellist::del()
 
             if (t_del)
             {
-                Ustruct *us = new (nothrow) Ustruct;
-                us->type = UT_DELETE;
-                us->ud.layer = num;
-                MCundos->savestate(cptr, us);
+                Ustruct *us = new (nothrow) Ustruct(UT_DELETE);
+                us->ud.place.layer = t_layer;
+                us->ud.place.group = t_group;
+                MCUndoSave(cptr, us);
                 
                 tptr->m_ref = nil;
             }
@@ -764,22 +765,28 @@ Boolean MCSellist::endmove()
 	if (startx == lastx && starty == lasty)
 		return False;
     
-	MCundos->freestate();
+	// (A handler of undoChanged may select something else)
+	std::vector<MCObjectHandle> t_moved;
 	MCSelnode *tptr = objects;
 	do
 	{
-		if (tptr->m_ref)
-		{
-			MCControl *cptr = tptr->m_ref.GetAs<MCControl>();
-			Ustruct *us = new (nothrow) Ustruct;
-			us->type = UT_MOVE;
-			us->ud.deltas.x = lastx - startx;
-			us->ud.deltas.y = lasty - starty;
-			MCundos->savestate(cptr, us);
-		}
+		t_moved.push_back(tptr->m_ref);
 		tptr = tptr->next();
 	}
 	while (tptr != objects);
+	int2 t_x = lastx - startx;
+	int2 t_y = lasty - starty;
+
+	MCUndoForget();
+	for (size_t i = 0; i < t_moved.size(); i++)
+	{
+		if (!t_moved[i])
+			continue;
+		Ustruct *us = new (nothrow) Ustruct(UT_MOVE);
+		us->ud.deltas.x = t_x;
+		us->ud.deltas.y = t_y;
+		MCUndoSave(t_moved[i], us);
+	}
 	return True;
 }
 

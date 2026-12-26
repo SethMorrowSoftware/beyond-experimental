@@ -107,7 +107,7 @@ void MCToolsChoose(MCExecContext& ctxt, MCStringRef p_name, Tool p_tool)
 
 	s_tools . current = t_new_tool;
 
-	MCundos->freestate();
+	MCUndoForget();
 	if (s_tools . current != T_POINTER)
 		MCselected->clear(True);
 	MCImage *t_active = MCImage::getactive();

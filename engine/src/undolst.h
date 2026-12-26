@@ -24,8 +24,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	UNDOLIST_H
 #define	UNDOLIST_H
 
-#include "dllst.h"
-
 enum Undo_type {
     UT_MOVE,
     UT_SIZE,
@@ -44,13 +42,10 @@ struct DTstruct
 {
 	uint4 index;
 	uint4 old_index;
+	// The return between two lines went, and there is no data for it
 	Boolean newline;
 	uint4 newchars;
 	MCParagraph *data;
-	// OXT-Beyond: whether Undo has taken out what this record says was typed,
-	//   and it now holds that to put it back. What is typed after that is no
-	//   more of the same (see MCField::recordtyping).
-	bool undone;
 };
 
 struct Ustruct
@@ -59,79 +54,58 @@ struct Ustruct
 	union {
 		MCRectangle rect;
 		MCPoint deltas;
-		uint2 layer;
+		// Where a control was that has been deleted: its layer, and the id of the group
+		// that it was in, or 0
+		struct
+		{
+			uint2 layer;
+			uint4 group;
+		} place;
 		DTstruct text;
 		// What the image was before it was painted in (UT_PAINT)
 		MCImageBitmap *picture;
 	} ud;
-};
 
-class MCUndonode : public MCDLlist
-{
-	MCObject *object;
-	Ustruct *savedata;
-public:
-	MCUndonode(MCObject *objptr, Ustruct *data);
-	~MCUndonode();
-	void undo();
-	// Whether what a deleted control was on, its stack, card and groups, is still
-	// there: the control can only come back then
-	bool canundo(void) const;
-	MCObject *getobject()
+	explicit Ustruct(Undo_type p_type)
+		: type(p_type)
 	{
-		return object;
-	}
-	Ustruct *getdata()
-	{
-		return savedata;
-	}
-	MCUndonode *next()
-	{
-		return (MCUndonode *)MCDLlist::next();
-	}
-	MCUndonode *prev()
-	{
-		return (MCUndonode *)MCDLlist::prev();
-	}
-	void totop(MCUndonode *&list)
-	{
-		MCDLlist::totop((MCDLlist *&)list);
-	}
-	void insertto(MCUndonode *&list)
-	{
-		MCDLlist::insertto((MCDLlist *&)list);
-	}
-	void appendto(MCUndonode *&list)
-	{
-		MCDLlist::appendto((MCDLlist *&)list);
-	}
-	void append(MCUndonode *node)
-	{
-		MCDLlist::append((MCDLlist *)node);
-	}
-	void splitat(MCUndonode *node)
-	{
-		MCDLlist::splitat((MCDLlist *)node) ;
-	}
-	MCUndonode *remove
-	(MCUndonode *&list)
-	{
-		return (MCUndonode *)MCDLlist::remove
-			       ((MCDLlist *&)list);
+		MCMemoryClear(ud);
 	}
 };
 
-class MCUndolist
-{
-	MCUndonode *nodes;
-public:
-	MCUndolist();
-	~MCUndolist();
-	void savestate(MCObject *objptr, Ustruct *data);
-	void freestate();
-	void freeobject(MCObject *objptr);
-	MCObject *getobject();
-	Ustruct *getstate();
-	Boolean undo();
-};
+// What can be undone: the records of what was done last, in one list for all the stacks.
+// Undo takes that back, and once more does it again. There is one record for most things,
+// one for each control when several are moved or deleted, and one for each field when text
+// is dragged from one to another.
+//
+// All of it is on the thread that scripts run on. A new record sends undoChanged to the
+// current card of the default stack, and undoing one sends messages too. A handler can do
+// anything then: close or delete the object, undo, or do something else that can be undone.
+// So a record is given over when all of it is there, and who goes on with the object or the
+// record after that looks first whether it still can.
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCUndoInitialize(void);
+void MCUndoFinalize(void);
+
+// One more record. (The state is the list's from now on.) False when it is gone again, as a
+// handler of undoChanged has done something else
+bool MCUndoSave(MCObject *p_object, Ustruct *p_state);
+
+// Nothing can be undone any more, or nothing of this object, which is going away
+void MCUndoForget(void);
+void MCUndoForgetObject(MCObject *p_object);
+
+// The state of the first record when that is one of this object, or nil. It is there until
+// the next message.
+Ustruct *MCUndoGetState(MCObject *p_object);
+// Whether that has been undone, so that what comes next does it again
+bool MCUndoIsUndone(void);
+
+// Take back what was done last, or do it again. False when there is nothing.
+bool MCUndoPerform(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
 #endif

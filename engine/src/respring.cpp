@@ -205,8 +205,7 @@ Boolean MCRespringDoRespring(void)
     // Clear selection and undo state
     if (MCselected != nil)
         MCselected->clear(False);
-    if (MCundos != nil)
-        MCundos->freestate();
+    MCUndoForget();
 
     // Clear card history lists
     MCRecentCardsForgetAll();

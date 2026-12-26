@@ -1779,7 +1779,7 @@ void MCInterfaceExecUngroupSelection(MCExecContext& ctxt)
 
 void MCInterfaceExecUndo(MCExecContext& ctxt)
 {
-	MCundos->undo();
+	MCUndoPerform();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

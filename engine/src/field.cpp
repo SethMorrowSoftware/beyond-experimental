@@ -429,7 +429,7 @@ void MCField::close()
 {
 	MCControl::close();
 	if (oldparagraphs != NULL)
-		MCundos->freeobject(this);
+		MCUndoForgetObject(this);
 	if (opened)
 	{
 		if (oldparagraphs != NULL)
@@ -1118,7 +1118,7 @@ Boolean MCField::mup(uint2 which, bool p_release)
 			if (state & CS_SELECTING)
 			{
 				endselection();
-				MCundos->freestate();
+				MCUndoForget();
 				signallisteners(P_HILITED_LINES);
 				message(MCM_selection_changed);
 			}
@@ -1268,7 +1268,7 @@ Boolean MCField::doubleup(uint2 which)
 		{
 			state &= ~CS_MFOCUSED;
 			endselection();
-			MCundos->freestate();
+			MCUndoForget();
 			signallisteners(P_HILITED_LINES);
 			message(MCM_selection_changed);
 			return True;
@@ -1526,10 +1526,133 @@ bool MCField::formattabalignments(const intenum_t *p_alignments, uindex_t p_alig
     return MCListCopyAsString(*t_list, r_result);
 }
 
+void MCField::setcaret(findex_t p_index)
+{
+	unselect(False, False);
+	firstparagraph = lastparagraph = NULL;
+
+	findex_t si = p_index, ei = p_index;
+	focusedparagraph = indextoparagraph(paragraphs, si, ei);
+	focusedparagraph->setselectionindex(si, si, False, False);
+	focusedy = paragraphtoy(focusedparagraph);
+}
+
+void MCFieldFreeParagraphs(MCParagraph *&x_paragraphs)
+{
+	while (x_paragraphs != NULL)
+		delete x_paragraphs->remove(x_paragraphs);
+}
+
+// The text that is there now is taken out and the text that was there before is put back,
+// and the record is turned round: the next time that is done again. Whatever is selected
+// has to be left alone, for what comes in would take its place.
+void MCField::undotext(Ustruct *us)
+{
+	DTstruct& t_text = us->ud.text;
+	// (A handler of textChanged may have made the text shorter since)
+	findex_t t_size = getpgsize(paragraphs) - 1;
+	findex_t si = MCMin((findex_t)t_text.index, t_size);
+	findex_t ei = MCMin(si + (findex_t)t_text.newchars, t_size);
+	t_text.index = si;
+	findex_t t_length = 0;
+	MCParagraph *t_taken = NULL;
+	switch (us->type)
+	{
+	case UT_TYPE_TEXT:
+		// MW-UNDO-FIX: Use the start and end indices that were used when the
+		//   record was created.
+		seltext(si, ei, False);
+		t_taken = cloneselection();
+		settextindex(0, si, ei, kMCEmptyString, True);
+
+		// (There is some when it was typed over a selection)
+		if (t_text.data != NULL)
+		{
+			t_length = getpgsize(t_text.data) - 1;
+			setcaret(si);
+			insertparagraph(t_text.data);
+			MCFieldFreeParagraphs(t_text.data);
+			seltext(si, si + t_length, False);
+		}
+		t_text.data = t_taken;
+		t_text.newchars = t_length;
+		break;
+
+	case UT_MOVE_TEXT:
+	{
+		// index is valid
+		// old_index is valid after [index..index + newchars) has been deleted
+		findex_t t_old_index = MCMin((findex_t)t_text.old_index, t_size - (ei - si));
+		seltext(si, ei, False);
+		t_taken = cloneselection();
+		settextindex(0, si, ei, kMCEmptyString, True);
+
+		if (t_text.data != NULL)
+		{
+			t_length = getpgsize(t_text.data) - 1;
+			seltext(t_old_index, t_old_index, True);
+			insertparagraph(t_text.data);
+			MCFieldFreeParagraphs(t_text.data);
+			seltext(t_old_index, t_old_index + t_length, False);
+		}
+		t_text.data = t_taken;
+		t_text.newchars = t_length;
+		t_text.old_index = si;
+		t_text.index = t_old_index;
+		break;
+	}
+
+	case UT_DELETE_TEXT:
+		us->type = UT_REPLACE_TEXT;
+		setcaret(si);
+		if (t_text.data != NULL)
+		{
+			insertparagraph(t_text.data);
+			seltext(si, si + getpgsize(t_text.data) - 1, True);
+		}
+		else if (t_text.newline)
+		{
+			uint4 t_visible = flags & F_VISIBLE;
+			MCParagraph *pgptr = focusedparagraph;
+			pgptr->split();
+			pgptr->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
+			pgptr = pgptr->next();
+			pgptr->setselectionindex(0, 0, False, False);
+			flags &= ~F_VISIBLE;
+			do_recompute(true);
+			focusedparagraph = pgptr;
+			updateparagraph(True, False);
+			flags |= t_visible;
+			seltext(si, si + 1, True);
+			state |= CS_CHANGED;
+		}
+		break;
+
+	case UT_REPLACE_TEXT:
+		us->type = UT_DELETE_TEXT;
+		t_length = 1;
+		if (t_text.data != NULL)
+			t_length = getpgsize(t_text.data) - 1;
+		settextindex(0, si, MCMin(si + t_length, t_size), kMCEmptyString, True);
+		break;
+
+	default:
+		break;
+	}
+
+	// (A handler of scrollbarDrag may have closed it)
+	if (stillopen())
+		updateparagraph(True, True);
+}
+
 void MCField::undo(Ustruct *us)
 {
-	findex_t si, ei;
-	MCParagraph *pgptr = NULL;
+	// The field itself comes back, or goes again
+	if (us->type == UT_DELETE || us->type == UT_REPLACE)
+	{
+		MCControl::undo(us);
+		return;
+	}
 
 	// MW-2005-02-20: Fix Bug 2537 by assuming if the field is closed then
 	//   the undo record is no longer valid. In the future, we need to
@@ -1537,6 +1660,9 @@ void MCField::undo(Ustruct *us)
 	//   through some other means (not by user interaction).
 	if (!opened)
 		return;
+
+	// (A handler of the messages may delete the field)
+	MCObjectKeeper t_keeper(this);
 	
 	// MW-2012-02-27: [[ Bug ]] Lock the screen before the undo operation so
 	//   we can issue textchanged.
@@ -1545,138 +1671,14 @@ void MCField::undo(Ustruct *us)
 	switch (us->type)
 	{
 	case UT_TYPE_TEXT:
-		if (!(state & CS_KFOCUSED))
-			getstack()->kfocusset(this);
-
-		// MW-UNDO-FIX: Use the start and end indices that were used when the
-		//   record was created.
-		si = us->ud.text.index;
-		ei = us->ud.text.index+us->ud.text.newchars;
-
-		seltext(ei - us->ud.text.newchars, ei, False);
-		pgptr = cloneselection();
-        settextindex(0, ei - us->ud.text.newchars, ei, kMCEmptyString, True);
-		ei -= us->ud.text.newchars;
-		us->ud.text.newchars = 0;
-		if (us->ud.text.data != NULL)
-		{
-			MCParagraph *tpgptr = us->ud.text.data;
-			do
-			{
-				us->ud.text.newchars += tpgptr->gettextlengthcr();
-				tpgptr = tpgptr->next();
-			}
-			while (tpgptr != us->ud.text.data);
-			if (us->ud.text.newchars)
-				us->ud.text.newchars--;
-			insertparagraph(us->ud.text.data);
-			tpgptr = us->ud.text.data;
-			while (tpgptr != NULL)
-			{
-				MCParagraph *tipgptr = tpgptr->remove
-				                       (tpgptr);
-				delete tipgptr;
-			}
-			seltext(ei, ei + us->ud.text.newchars, False);
-		}
-		us->ud.text.data = pgptr;
-		us->ud.text.undone = !us->ud.text.undone;
-		updateparagraph(True, True);
-		break;
 	case UT_MOVE_TEXT:
-	{
-		if (!(state & CS_KFOCUSED))
-			getstack()->kfocusset(this);
-
-		// index is valid
-		// old_index is valid after [index..index + newchars) has been deleted
-
-		si = us -> ud . text . index;
-		ei = si + us -> ud . text . newchars;
-		seltext(si, ei, False);
-		pgptr = cloneselection();
-		settextindex(0, si, ei, kMCEmptyString, True);
-
-		us->ud.text.newchars = 0;
-		if (us -> ud . text . data != NULL)
-		{
-			MCParagraph *tpgptr = us->ud.text.data;
-			do
-			{
-				us->ud.text.newchars += tpgptr->gettextlengthcr();
-				tpgptr = tpgptr->next();
-			}
-			while (tpgptr != us->ud.text.data);
-			if (us->ud.text.newchars)
-				us->ud.text.newchars--;
-
-			seltext(us->ud.text.old_index, us->ud.text.old_index, True);
-			insertparagraph(us->ud.text.data);
-
-			tpgptr = us->ud.text.data;
-			while (tpgptr != NULL)
-			{
-				MCParagraph *tipgptr = tpgptr->remove(tpgptr);
-				delete tipgptr;
-			}
-			seltext(us->ud.text.old_index, us->ud.text.old_index + us->ud.text.newchars, False);
-		}
-
-		int4 t_old_index;
-		t_old_index = us->ud.text.old_index;
-		us->ud.text.data = pgptr;
-		us->ud.text.old_index = us->ud.text.index;
-		us->ud.text.index = t_old_index;
-		updateparagraph(True, True);
-	}
-	break;
 	case UT_DELETE_TEXT:
 	case UT_REPLACE_TEXT:
 		if (!(state & CS_KFOCUSED))
 			getstack()->kfocusset(this);
-		si = us->ud.text.index;
-		ei = si;
-		if (us->type == UT_DELETE_TEXT)
-		{
-			pgptr = indextoparagraph(paragraphs, si, ei);
-			pgptr->setselectionindex(si, si, False, False);
-			focusedparagraph = pgptr;
-			if (us->ud.text.data != NULL)
-			{
-				insertparagraph(us->ud.text.data);
-				selectedmark(False, si, ei, False);
-				seltext(us->ud.text.index, si, True);
-				us->type = UT_REPLACE_TEXT;
-			}
-			else
-				if (us->ud.text.newline)
-				{
-					pgptr->split();
-					pgptr->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
-					pgptr = pgptr->next();
-					pgptr->setselectionindex(0, 0, False, False);
-					flags &= ~F_VISIBLE;
-					do_recompute(true);
-					focusedparagraph = pgptr;
-					updateparagraph(True, False);
-					flags |= F_VISIBLE;
-					seltext(us->ud.text.index, us->ud.text.index + 1, True);
-					state |= CS_CHANGED;
-				}
-		}
-		else
-		{
-			pgptr = us->ud.text.data;
-			do
-			{
-				ei += pgptr->gettextlengthcr();
-				pgptr = pgptr->next();
-			}
-			while (pgptr != us->ud.text.data);
-			settextindex(0, si, ei - 1, kMCEmptyString, True);
-			us->type = UT_DELETE_TEXT;
-		}
-		updateparagraph(True, True);
+		// (Or a handler of openField close it)
+		if (stillopen())
+			undotext(us);
 		break;
 	default:
 		MCControl::undo(us);

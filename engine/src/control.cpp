@@ -633,6 +633,13 @@ private:
     MCObject *m_new_parent;
 };
 
+void MCControl::getplace(uint2& r_layer, uint4& r_group)
+{
+	r_layer = 0;
+	getcard()->count(CT_LAYER, CT_UNDEFINED, this, r_layer, True);
+	r_group = parent->gettype() == CT_GROUP ? parent->getid() : 0;
+}
+
 void MCControl::undo(Ustruct *us)
 {
 	MCRectangle newrect = rect;
@@ -660,21 +667,18 @@ void MCControl::undo(Ustruct *us)
              * reparenting as we go. */
             MCRereferenceChildrenVisitor::Visit(this);
             
+			MCObjectKeeper t_keeper(this);
 			card->newcontrol(this, False);
-			bool oldrlg = MCInterfaceControlSettings() . relayer_grouped_controls;
-			MCInterfaceChangeRelayerGroupedControls(true);
-			card->relayer(this, us->ud.layer);
-			MCInterfaceChangeRelayerGroupedControls(oldrlg);
-			Boolean oldlock = MClockmessages;
-			MClockmessages = True;
-			MCselected->add(this);
-			MClockmessages = oldlock;
-			MCscreen->delaymessage(this, MCM_selected_object_changed);
+			card->restorecontrol(this, us->ud.place.layer, us->ud.place.group);
+			// (Those that come back together are selected then)
 			us->type = UT_REPLACE;
 		}
 		return;
 	case UT_REPLACE:
 		{
+			uint2 t_layer;
+			uint4 t_group;
+			getplace(t_layer, t_group);
 			Boolean t_deleted;
 			if (gettype() == CT_WIDGET)
 				t_deleted = static_cast<MCWidget*>(this)->delforundo(true);
@@ -682,7 +686,11 @@ void MCControl::undo(Ustruct *us)
 				t_deleted = del(true);
 			// Only then the control is the record's
 			if (t_deleted)
+			{
 				us->type = UT_DELETE;
+				us->ud.place.layer = t_layer;
+				us->ud.place.group = t_group;
+			}
 		}
 		return;
 	default:
@@ -1377,6 +1385,8 @@ uint2 MCControl::sizehandles(int2 px, int2 py)
 
 void MCControl::start(Boolean canclone)
 {
+	// A handler of the messages may delete the control
+	MCObjectKeeper t_keeper(this);
 	if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCexitall)
 		return;
 	MCexitall = False;
@@ -1425,11 +1435,10 @@ void MCControl::start(Boolean canclone)
 			}
 			else
 			{
-				Ustruct *us = new (nothrow) Ustruct;
-				us->type = UT_SIZE;
+				Ustruct *us = new (nothrow) Ustruct(UT_SIZE);
 				us->ud.rect = rect;
-				MCundos->freestate();
-				MCundos->savestate(this, us);
+				MCUndoForget();
+				MCUndoSave(this, us);
 				aspect = rect . height / (double)rect . width;
 			}
 		}

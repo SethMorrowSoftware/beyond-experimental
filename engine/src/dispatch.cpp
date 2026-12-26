@@ -1283,6 +1283,9 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 
 		if (t_paragraphs != NULL)
 		{
+			// (A handler of undoChanged may delete the field)
+			MCObjectKeeper t_keeper(t_field);
+
 			// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 			//   textChanged message by a lock screen pair.
 			MCRedrawLockScreen();
@@ -1507,8 +1510,8 @@ void MCDispatch::dodrop(bool p_source)
 				if (t_paragraphs != nil)
 				{
 					t_drop_field -> movetext(t_paragraphs, t_start_index);
-					Ustruct *us = MCundos->getstate();
-					if (us != NULL && us->type == UT_MOVE_TEXT && t_drop_field)
+					Ustruct *us = t_drop_field ? MCUndoGetState(t_drop_field) : nil;
+					if (us != nil && us->type == UT_MOVE_TEXT)
 						t_drop_field->seltext(us -> ud.text.index, us -> ud.text.index + us->ud.text.newchars, False, True);
 				}
 			}
@@ -1519,8 +1522,8 @@ void MCDispatch::dodrop(bool p_source)
 				if (t_drop_field)
 					t_drop_field -> pastetext(MCClipboard::GetSystemDragboard()->CopyAsParagraphs(t_drop_field), true);
 
-				Ustruct *us = MCundos->getstate();
-				if (us != NULL && us->type == UT_TYPE_TEXT && t_drop_field)
+				Ustruct *us = t_drop_field ? MCUndoGetState(t_drop_field) : nil;
+				if (us != nil && us->type == UT_TYPE_TEXT)
 					t_drop_field->seltext(t_start_index, t_start_index + us->ud.text.newchars, False, True);
 			}
 
@@ -1579,8 +1582,8 @@ void MCDispatch::dodrop(bool p_source)
 		if (t_drop_field)
 			t_drop_field -> pastetext(MCClipboard::GetSystemDragboard()->CopyAsParagraphs(t_drop_field), true);
 
-		Ustruct *us = MCundos->getstate();
-		if (us != NULL && us->type == UT_TYPE_TEXT && t_drop_field)
+		Ustruct *us = t_drop_field ? MCUndoGetState(t_drop_field) : nil;
+		if (us != nil && us->type == UT_TYPE_TEXT)
 			t_drop_field->seltext(t_start_index, t_start_index + us->ud.text.newchars, False, True);
 		finish_drop_on_field();
 		

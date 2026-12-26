@@ -503,7 +503,15 @@ public:
 	
 	MCParagraph *verifyindices(MCParagraph *top, findex_t& si, findex_t& ei);
 	
-	void insertparagraph(MCParagraph *newtext);
+	// Put text in where the caret is, for what is selected. Returns where in the field that
+	// is, or -1 when the field was closed.
+	findex_t insertparagraph(MCParagraph *newtext);
+	// Whether the field is still open after a message, so that its text can be edited
+	bool stillopen(void) const { return opened && focusedparagraph != NULL; }
+	// Put the caret there with nothing selected, whether the field has the focus or not
+	void setcaret(findex_t p_index);
+	// Undo a change of the text
+	void undotext(Ustruct *us);
 	// MCField selection functions in fields.cc
 	Boolean find(MCExecContext &ctxt, uint4 cardid,
 	             Find_mode mode, MCStringRef, Boolean first);
@@ -1027,4 +1035,8 @@ protected:
     virtual MCPlatformControlPart getcontrolsubpart();
     virtual MCPlatformControlState getcontrolstate();
 };
+
+// Delete all the paragraphs of a list that is in no field, and set it to NULL
+void MCFieldFreeParagraphs(MCParagraph *&x_paragraphs);
+
 #endif

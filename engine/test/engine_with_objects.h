@@ -47,7 +47,7 @@ protected:
 		if (MCsystem == nil)
 			MCS_preinit();
 		X_clear_globals();
-		MCundos = new MCUndolist;
+		MCUndoInitialize();
 		MCeerror = new MCError;
 		MCperror = new MCError;
 		MCscreen = new MCUIDC;
@@ -69,8 +69,7 @@ protected:
 		MCperror = nil;
 		delete MCeerror;
 		MCeerror = nil;
-		delete MCundos;
-		MCundos = nil;
+		MCUndoFinalize();
 		MCFinalize();
 	}
 

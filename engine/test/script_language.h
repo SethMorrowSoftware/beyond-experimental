@@ -119,7 +119,6 @@ protected:
 			MClowercasingtable = s_lower;
 #endif
 		m_old_screen = MCscreen;
-		m_old_undos = MCundos;
 
 		ASSERT_TRUE(MCErrorsInitialize());
 		ASSERT_TRUE(MCScriptResultInitialize());
@@ -129,7 +128,7 @@ protected:
 		MCscreen = m_screen = new TestScreen;
 
 		// (an object takes itself out of these when it is deleted)
-		MCundos = new MCUndolist;
+		MCUndoInitialize();
 		MCDeletedObjectsSetup();
 		m_object = new TestScript;
 	}
@@ -138,12 +137,11 @@ protected:
 	{
 		delete m_object;
 		MCDeletedObjectsTeardown();
-		delete MCundos;
+		MCUndoFinalize();
 		delete m_screen;
 		MCGlobalVariablesFinalize();
 		MCScriptResultFinalize();
 		MCErrorsFinalize();
-		MCundos = m_old_undos;
 		MCscreen = m_old_screen;
 		MCFinalize();
 	}
@@ -182,7 +180,6 @@ protected:
 
 private:
 	MCUIDC *m_old_screen;
-	MCUndolist *m_old_undos;
 };
 
 #endif

@@ -143,11 +143,10 @@ protected:
 			MCS_preinit();
 		m_old_sigpipe = signal(SIGPIPE, SIG_IGN);
 		m_old_screen = MCscreen;
-		m_old_undos = MCundos;
 		m_old_idle = MCM_idle;
 		m_old_closed = MCM_socket_closed;
 		m_old_error = MCM_socket_error;
-		MCundos = new MCUndolist;
+		MCUndoInitialize();
 		ASSERT_TRUE(MCScriptResultInitialize());
 		MCM_idle = MCNAME("idle");
 		MCM_socket_closed = MCNAME("socketClosed");
@@ -175,9 +174,8 @@ protected:
 		MCDeletedObjectsTeardown();
 		delete m_screen;
 		MCScriptResultFinalize();
-		delete MCundos;
+		MCUndoFinalize();
 		MCscreen = m_old_screen;
-		MCundos = m_old_undos;
 		MCM_idle = m_old_idle;
 		MCM_socket_closed = m_old_closed;
 		MCM_socket_error = m_old_error;
@@ -296,7 +294,6 @@ protected:
 private:
 	void (*m_old_sigpipe)(int);
 	MCUIDC *m_old_screen;
-	MCUndolist *m_old_undos;
 	MCNameRef m_old_idle, m_old_closed, m_old_error;
 };
 

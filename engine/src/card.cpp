@@ -1095,7 +1095,7 @@ Boolean MCCard::del(bool p_check_flag)
 	if (isdeleted())
 		return False;
 	
-	MCundos->freestate();
+	MCUndoForget();
 	state |= CS_NO_MESSAGES;
 	getstack()->removecard(this);
 	// (It is still open when setcard() is just leaving it, and this happens in
@@ -1890,6 +1890,115 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 		mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 
 	return ES_NORMAL;
+}
+
+// The group with that id, when it is the control or in it
+static MCGroup *findgroup(MCControl *p_control, uint4 p_id)
+{
+	if (p_control->gettype() != CT_GROUP)
+		return nullptr;
+	MCGroup *t_group = static_cast<MCGroup *>(p_control);
+	if (t_group->getid() == p_id)
+		return t_group;
+
+	MCControl *t_controls = t_group->getcontrols();
+	if (t_controls == nullptr)
+		return nullptr;
+	MCControl *t_control = t_controls;
+	do
+	{
+		MCGroup *t_found = findgroup(t_control, p_id);
+		if (t_found != nullptr)
+			return t_found;
+		t_control = t_control->next();
+	}
+	while (t_control != t_controls);
+	return nullptr;
+}
+
+void MCCard::restorecontrol(MCControl *p_control, uint2 p_layer, uint4 p_group)
+{
+	// The one that was before it, and what that is in
+	MCControl *t_previous = nullptr;
+	MCObjptr *t_previous_ptr = nullptr;
+	if (p_layer > 1)
+	{
+		uint2 t_layer = p_layer - 2;
+		MCObjptr *t_ptr = objptrs;
+		do
+		{
+			if (t_ptr->getref() != p_control)
+				t_previous = t_ptr->getref()->findnum(CT_LAYER, t_layer);
+			if (t_previous != nullptr)
+				t_previous_ptr = t_ptr;
+			t_ptr = t_ptr->next();
+		}
+		while (t_previous == nullptr && t_ptr != objptrs);
+	}
+
+	// The group, if it is still on the card. (That is not said by the one before: it can
+	// be the last of a group that the control came after)
+	MCGroup *t_group = nullptr;
+	if (p_group != 0)
+	{
+		MCObjptr *t_ptr = objptrs;
+		do
+		{
+			if (t_ptr->getref() != p_control)
+				t_group = findgroup(t_ptr->getref(), p_group);
+			t_ptr = t_ptr->next();
+		}
+		while (t_group == nullptr && t_ptr != objptrs);
+	}
+
+	// The one that comes after it, or none
+	MCControl *t_next = nullptr;
+	if (t_group != nullptr)
+	{
+		MCControl *t_controls = t_group->getcontrols();
+		if (t_previous == t_group)
+			t_next = t_controls;
+		else if (t_previous != nullptr && t_controls != nullptr)
+		{
+			MCControl *t_control = t_controls;
+			do
+			{
+				if (getstack()->isingroup(t_previous, t_control))
+				{
+					if (t_control->next() != t_controls)
+						t_next = t_control->next();
+					break;
+				}
+				t_control = t_control->next();
+			}
+			while (t_control != t_controls);
+		}
+	}
+	else if (t_previous_ptr != nullptr)
+		t_next = t_previous_ptr->next()->getref();
+	else if (p_layer <= 1)
+		t_next = objptrs->getref();
+
+	if (t_group != nullptr || (t_next != nullptr && t_next != p_control))
+	{
+		relayercontrol_remove(p_control);
+		if (t_group == nullptr)
+			relayercontrol_insert(p_control, t_next);
+		else
+		{
+			t_group->relayercontrol_insert(p_control, t_next);
+			// (A group that is on several cards can be open when this one is not)
+			uint2 t_opened;
+			for (t_opened = opened; t_opened < t_group->getopened(); t_opened++)
+				p_control->open();
+			for (; t_opened > t_group->getopened(); t_opened--)
+				p_control->close();
+		}
+	}
+
+	if (opened && getstack() == MCInputGetMouseStack()
+	        && MCU_point_in_rect(p_control->getrect(), MCInputGetMouseX(), MCInputGetMouseY()))
+		mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
