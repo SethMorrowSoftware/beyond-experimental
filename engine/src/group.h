@@ -183,6 +183,9 @@ public:
 	// An ungrouped group is kept for the next one to be made (MCsavegroupptr).
 	// Takes it from there; false if it is not one of those
 	bool takefromungrouped(void);
+	// Makes it one of the stack's again, for it gets something to hold on another
+	// card that it was on
+	void rejoinstack(void);
 	void setcontrols(MCControl *newcontrols);
 	void appendcontrol(MCControl *cptr);
 	void removecontrol(MCControl *cptr, Boolean cf);

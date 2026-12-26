@@ -1606,11 +1606,17 @@ MCControl *MCControlPreviousByLayer(MCControl *p_control)
 		if (t_object == nil)
 			return nil; // object not on card
 		
-		// check if first object on card
-		if (t_object == static_cast<MCCard*>(t_parent)->getobjptrs())
-			return nil;
+		// (A card that is not open may still name what is gone)
+		do
+		{
+			// check if first object on card
+			if (t_object == static_cast<MCCard*>(t_parent)->getobjptrs())
+				return nil;
+			t_object = t_object->prev();
+		}
+		while (t_object->getref() == nil);
 		
-		return MCControlTopChildByLayer(static_cast<MCControl*>(t_object->prev()->getref()));
+		return MCControlTopChildByLayer(t_object->getref());
 	}
 	else
 	{
@@ -1648,12 +1654,15 @@ MCControl *MCControlNextByLayer(MCControl *p_control)
 			if (t_obj == nil)
 				return nil; // object no longer on card
 			
-			MCObjptr *t_next = t_obj->next();
-			// check for wrap-around
-			if (t_next == static_cast<MCCard*>(t_parent)->getobjptrs())
-				return nil;
-			else
-				return static_cast<MCControl*>(t_next->getref());
+			do
+			{
+				t_obj = t_obj->next();
+				// check for wrap-around
+				if (t_obj == static_cast<MCCard*>(t_parent)->getobjptrs())
+					return nil;
+			}
+			while (t_obj->getref() == nil);
+			return t_obj->getref();
 		}
 		
 		t_child = static_cast<MCControl*>(t_parent);

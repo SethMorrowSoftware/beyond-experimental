@@ -1728,6 +1728,9 @@ void MCInterfaceExecRemoveGroupFromCard(MCExecContext& ctxt, MCObjectPtr p_group
 	}
 
 	p_target->removecontrol((MCControl *)p_group . object, True, True);
+	// (A card that is not open leaves it its parent)
+	if (p_group . object -> getparent() == p_target)
+		p_group . object -> setparent(p_target -> getstack());
 
 	// MW-2011-08-09: [[ Groups ]] Removing a group from a card implicitly
 	//   makes it shared (rather than a background).
@@ -1897,7 +1900,9 @@ void MCInterfaceExecGroupControls(MCExecContext& ctxt, MCObjectPtr *p_controls, 
     {
         cptr = (MCControl *)p_controls[i] . object;
         t_card = cptr->getcard(p_controls[i] . part_id);
-        t_card -> removecontrol(cptr, False, True);
+        // (One that was named before is there already)
+        if (!t_card -> removecontrol(cptr, False, True))
+            continue;
         cptr -> getstack() -> removecontrol(cptr);
         cptr -> appendto(controls);
     }

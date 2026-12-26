@@ -371,6 +371,9 @@ void MCGroup::open()
 		MCControl *cptr = controls;
 		do
 		{
+			// (A shared group that relayer has put in here may have been on another card)
+			if (cptr->gettype() == CT_GROUP)
+				cptr->setparent(this);
 			cptr->open();
 			cptr = cptr->next();
 		}
@@ -1828,10 +1831,34 @@ MCControl *MCGroup::getchildbyname(MCNameRef p_name, Chunk_term p_object_type)
 void MCGroup::makegroup(MCControl *newcontrols, MCObject *newparent)
 {
 	// (The stack that the group was ungrouped in may be gone)
-	if (!parent || parent->getstack() != newparent->getstack())
-		obj_id = newparent->getstack()->newid();
+	MCStack *t_stack = newparent->getstack();
+	MCStack *t_old_stack = parent ? parent->getstack() : nullptr;
+	if (t_old_stack != t_stack)
+	{
+		if (t_old_stack != nullptr)
+		{
+			t_old_stack->removefromcards(this);
+			t_old_stack->uncacheobjectbyid(this);
+		}
+		obj_id = t_stack->newid();
+	}
+	else if (!isshared() && t_stack->isoncards(this))
+		// (It was made the group of one card since, and that is not the one it comes to)
+		setflag(True, F_GROUP_SHARED);
 	parent = newparent;
 	setcontrols(newcontrols);
+	// (Another card that it was on may show it)
+	if (opened && controls != NULL)
+	{
+		MCControl *cptr = controls;
+		do
+		{
+			while (cptr->getopened() < opened)
+				cptr->open();
+			cptr = cptr->next();
+		}
+		while (cptr != controls);
+	}
 	computeminrect(False);
 	attach(OP_NONE, false);
 	if (!isdeleted() && parent->gettype() == CT_CARD)
@@ -1855,6 +1882,12 @@ bool MCGroup::takefromungrouped(void)
 	return false;
 }
 
+void MCGroup::rejoinstack(void)
+{
+	if (takefromungrouped())
+		getstack()->appendcontrol(this);
+}
+
 MCControl *MCGroup::getcontrols()
 {
 	getcard()->count(CT_LAYER, CT_UNDEFINED, this, number, True); // save number
@@ -1866,6 +1899,7 @@ void MCGroup::setcontrols(MCControl *newcontrols)
 	controls = newcontrols;
 	if (controls != NULL)
 	{
+		rejoinstack();
 		MCControl *cptr = controls;
 		do
 		{
@@ -1887,6 +1921,7 @@ void MCGroup::setcontrols(MCControl *newcontrols)
 //   make sure it, also, is opened the appropriate number of times.
 void MCGroup::appendcontrol(MCControl *newcontrol)
 {
+	rejoinstack();
 	newcontrol->appendto(controls);
 	computeminrect(False);
 	if (opened)
@@ -3094,6 +3129,7 @@ void MCGroup::relayercontrol_remove(MCControl *p_control)
 
 void MCGroup::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 {
+	rejoinstack();
 	p_control -> setparent(this);
 
 	if (p_target == nil)

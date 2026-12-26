@@ -925,6 +925,10 @@ MCCard *MCStack::getcardid(uint4 inid)
 		cptr = (MCCard *)cptr->next();
 	}
 	while (cptr != cards);
+
+	// (While a group is edited, the other cards wait in the saved list)
+	if (editing != NULL && savecards != NULL)
+		return findcardbyid(inid);
 	return NULL;
 }
 
@@ -958,14 +962,17 @@ MCControl *MCStack::getcontrolid(Chunk_term type, uint4 inid, bool p_recurse)
 {
 	if (controls == NULL && (editing == NULL || savecontrols == NULL))
 		return NULL;
+
+	// MW-2012-10-10: [[ IdCache ]] Lookup the object in the cache.
+	// (Also while a group with nothing in it is edited: a card finds a shared group that
+	// relayer has put into another one in the cache alone)
+	MCObject *t_object;
+	t_object = findobjectbyid(inid);
+	if (t_object != nil && ((type == CT_LAYER && t_object -> gettype() > CT_CARD) || t_object -> gettype() == type))
+		return (MCControl *)t_object;
+
 	if (controls != NULL)
 	{
-		// MW-2012-10-10: [[ IdCache ]] Lookup the object in the cache.
-		MCObject *t_object;
-		t_object = findobjectbyid(inid);
-		if (t_object != nil && ((type == CT_LAYER && t_object -> gettype() > CT_CARD) || t_object -> gettype() == type))
-			return (MCControl *)t_object;
-
 		MCControl *tobj = controls;
 		do
 		{
@@ -1520,25 +1527,152 @@ void MCStack::appendcontrol(MCControl *optr)
 
 void MCStack::removecontrol(MCControl *optr)
 {
+	if (optr->gettype() == CT_GROUP)
+	{
+		// (A group that was ungrouped is not one of its controls any more; another
+		// card that it was on may still name it)
+		MCGroup *t_group = static_cast<MCGroup *>(optr);
+		if (t_group->takefromungrouped())
+			return;
+		MCGroup *t_owner = t_group->isshared() ? getgroupwith(t_group) : nullptr;
+		if (t_owner != nullptr)
+		{
+			t_owner->removecontrol(t_group, True);
+			return;
+		}
+	}
+
 	if (editing != NULL && optr == savecontrols)
 		optr->remove(savecontrols);
 	else
 		optr->remove(controls);
 }
 
-void MCStack::removefromcards(MCGroup *p_group)
+static MCGroup *findgroupwith(MCControl *p_control, MCControl *p_list)
 {
-	MCCard *t_cards = editing != NULL ? savecards : cards;
-	if (t_cards == NULL)
-		return;
-	MCCard *cptr = t_cards;
+	if (p_list == NULL)
+		return nullptr;
+	MCControl *t_control = p_list;
 	do
 	{
-		if (cptr != p_group->getparent())
+		if (t_control->gettype() == CT_GROUP)
+		{
+			MCGroup *t_group = static_cast<MCGroup *>(t_control);
+			MCControl *t_in = t_group->getfirstcontrol();
+			if (t_in != NULL)
+				do
+				{
+					if (t_in == p_control)
+						return t_group;
+					t_in = t_in->next();
+				}
+				while (t_in != t_group->getfirstcontrol());
+			t_group = findgroupwith(p_control, t_group->getfirstcontrol());
+			if (t_group != nullptr)
+				return t_group;
+		}
+		t_control = t_control->next();
+	}
+	while (t_control != p_list);
+	return nullptr;
+}
+
+MCGroup *MCStack::getgroupwith(MCControl *p_control)
+{
+	MCGroup *t_group = findgroupwith(p_control, controls);
+	if (t_group == nullptr && editing != NULL)
+		t_group = findgroupwith(p_control, savecontrols);
+	return t_group;
+}
+
+bool MCStack::isingroup(MCObject *p_object, MCObject *p_group)
+{
+	MCObject *t_object = p_object;
+	while (t_object != nullptr && t_object->gettype() >= CT_GROUP)
+	{
+		if (t_object == p_group)
+			return true;
+		MCGroup *t_owner = nullptr;
+		if (t_object->gettype() == CT_GROUP && static_cast<MCGroup *>(t_object)->isshared())
+			t_owner = getgroupwith(static_cast<MCGroup *>(t_object));
+		t_object = t_owner != nullptr ? t_owner : t_object->getparent();
+	}
+	return false;
+}
+
+static bool isoncardsof(MCCard *p_cards, MCGroup *p_group)
+{
+	if (p_cards == NULL)
+		return false;
+	MCCard *cptr = p_cards;
+	do
+	{
+		if (cptr->checkid(p_group->getid()))
+			return true;
+		cptr = cptr->next();
+	}
+	while (cptr != p_cards);
+	return false;
+}
+
+bool MCStack::isoncards(MCGroup *p_group)
+{
+	return isoncardsof(cards, p_group) || (editing != NULL && isoncardsof(savecards, p_group));
+}
+
+static void removefromcardsof(MCCard *p_cards, MCGroup *p_group, MCCard *p_except)
+{
+	if (p_cards == NULL)
+		return;
+	MCCard *cptr = p_cards;
+	do
+	{
+		if (cptr == p_except)
+			;
+		else if (cptr->getopened() && cptr->checkid(p_group->getid()))
+		{
+			// (It closes there. That takes the stack for its parent, and it may be in a group)
+			MCObject *t_parent = p_group->getparent();
+			cptr->removecontrol(p_group, False, True);
+			if (t_parent != nil && t_parent != cptr)
+				p_group->setparent(t_parent);
+		}
+		else
 			cptr->removeid(p_group->getid());
 		cptr = cptr->next();
 	}
-	while (cptr != t_cards);
+	while (cptr != p_cards);
+}
+
+void MCStack::removefromcards(MCGroup *p_group, MCCard *p_except)
+{
+	removefromcardsof(cards, p_group, p_except);
+	if (editing != NULL)
+		removefromcardsof(savecards, p_group, p_except);
+}
+
+void MCStack::removecontentsfromcards(MCGroup *p_group, MCCard *p_other)
+{
+	MCControl *t_controls = p_group->getfirstcontrol();
+	if (t_controls == NULL)
+		return;
+	MCControl *t_control = t_controls;
+	do
+	{
+		if (t_control->gettype() == CT_GROUP)
+		{
+			MCGroup *t_group = static_cast<MCGroup *>(t_control);
+			if (t_group->isshared())
+			{
+				removefromcards(t_group);
+				if (p_other != nullptr)
+					p_other->removeid(t_group->getid());
+			}
+			removecontentsfromcards(t_group, p_other);
+		}
+		t_control = t_control->next();
+	}
+	while (t_control != t_controls);
 }
 
 void MCStack::appendcard(MCCard *cptr)

@@ -3635,11 +3635,47 @@ void MCInterfaceExecUnmarkFind(MCExecContext& ctxt, Find_mode p_mode, MCStringRe
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The card of what a chunk has found. While a group is edited, the card that shows what
+// is in it has the id of the card that was there before
+static MCCard *MCInterfaceGetCardOf(const MCObjectPtr& p_object)
+{
+	MCStack *t_stack;
+	t_stack = p_object . object -> getstack();
+	MCCard *t_card;
+	t_card = t_stack -> getcard(p_object . part_id);
+	if (t_stack -> isediting() && t_card == t_stack -> getcurcard())
+	{
+		MCObject *t_owner;
+		t_owner = p_object . object;
+		while (t_owner != nil && t_owner -> gettype() >= CT_GROUP)
+			t_owner = t_owner -> getparent();
+		if (t_owner != nil && t_owner -> gettype() == CT_CARD && t_owner -> getid() == t_card -> getid())
+			return static_cast<MCCard *>(t_owner);
+	}
+	return t_card;
+}
+
+// What a control is in, on a card. A group that several cards share has the card that
+// shows it for its parent, or the stack, also when it is in another group
+static MCObject *MCInterfaceGetOwnerOnCard(MCObject *p_control, MCCard *p_card)
+{
+	if (p_card -> getobjptrforcontrol(static_cast<MCControl *>(p_control)) != nil)
+		return p_card;
+	if (p_control -> gettype() == CT_GROUP && static_cast<MCGroup *>(p_control) -> isshared())
+	{
+		MCGroup *t_group;
+		t_group = p_control -> getstack() -> getgroupwith(static_cast<MCControl *>(p_control));
+		if (t_group != nil)
+			return t_group;
+	}
+	return p_control -> getparent();
+}
+
 void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source, MCObjectPtr p_target)
 {
     // Fetch the card of the source.
 	MCCard *t_card;
-	t_card = p_source . object -> getstack() -> getcard(p_source . part_id);
+	t_card = MCInterfaceGetCardOf(p_source);
     
     
 	// Ensure the source object is a control (group etc.). It has to be on
@@ -3670,7 +3706,7 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
     
 	// Make sure source and target objects are on the same card.
 	if (p_source . object -> getstack() != p_target . object -> getstack() ||
-		t_card != p_target . object -> getstack() -> getcard(p_target . part_id))
+		t_card != MCInterfaceGetCardOf(p_target))
 	{
 		ctxt . LegacyThrow(EE_RELAYER_CARDNOTSAME);
 		return;
@@ -3706,7 +3742,7 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 	else
 	{
 		// The new owner is the owner of the target.
-		t_new_owner = p_target . object -> getparent();
+		t_new_owner = MCInterfaceGetOwnerOnCard(p_target . object, t_card);
         
 		if (t_new_owner -> gettype() == CT_CARD)
 		{
@@ -3734,26 +3770,19 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 	// At this point the operation is couched entirely in terms of new owner and
 	// object that should follow this one - or nil if it should go at end of the
 	// owner. We must now check that we aren't trying to put a control into a
-	// descendent - i.e. that source is not an ancestor of new target.
-	if (t_new_owner -> gettype() == CT_GROUP)
+	// descendent - i.e. that source is not the new owner, or an ancestor of it.
+	if (t_new_owner -> getstack() -> isingroup(t_new_owner, p_source . object))
 	{
-		MCObject *t_ancestor;
-		t_ancestor = t_new_owner -> getparent();
-		while(t_ancestor -> gettype() != CT_CARD)
-		{
-			if (t_ancestor == p_source . object)
-			{
-				ctxt . LegacyThrow(EE_RELAYER_ILLEGALMOVE);
-				return;
-			}
-			t_ancestor = t_ancestor -> getparent();
-		}
+		ctxt . LegacyThrow(EE_RELAYER_ILLEGALMOVE);
+		return;
 	}
     
 	// Perform the relayering.
 	bool t_success;
 	t_success = true;
-	if (t_new_owner == p_source . object -> getparent())
+	MCObject *t_owner;
+	t_owner = MCInterfaceGetOwnerOnCard(p_source . object, t_card);
+	if (t_new_owner == t_owner)
 	{
 		t_new_owner -> relayercontrol(static_cast<MCControl *>(p_source . object), t_new_target);
         
@@ -3797,10 +3826,19 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 			t_new_owner_handle.IsValid() &&
 		    (t_new_target == nil ||
 		     (t_new_target_handle.IsValid() &&
-		      t_new_target -> getparent() == t_new_owner)))
+		      MCInterfaceGetOwnerOnCard(t_new_target, t_card) == t_new_owner)))
 		{
-			p_source . object -> getparent() -> relayercontrol_remove(static_cast<MCControl *>(p_source . object));
+			t_owner = MCInterfaceGetOwnerOnCard(p_source . object, t_card);
+			t_owner -> relayercontrol_remove(static_cast<MCControl *>(p_source . object));
 			t_new_owner -> relayercontrol_insert(static_cast<MCControl *>(p_source . object), t_new_target);
+
+			// (On a card that is not open, one of the two can be a group that the
+			// open card shows as well)
+			uint2 t_opened;
+			for (t_opened = t_owner -> getopened(); t_opened < t_new_owner -> getopened(); t_opened++)
+				p_source . object -> open();
+			for (; t_opened > t_new_owner -> getopened(); t_opened--)
+				p_source . object -> close();
 			
 			// MW-2013-04-29: [[ Bug 10861 ]] Make sure we trigger a property update as 'layer'
 			//   is changing.

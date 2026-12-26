@@ -498,6 +498,8 @@ void MCGroup::SetSharedBehavior(MCExecContext& ctxt, bool setting)
 	// MW-2011-08-09: [[ Groups ]] sharedBehavior maps to F_GROUP_SHARED.
 	//   We can only set the flag to true on non-nested groups.
 	//   We can only set the flag to false on groups that are placed on a single card.
+	bool t_was_shared;
+	t_was_shared = isshared();
 	changeflag(setting, F_GROUP_SHARED);
 
 	// Compute whether the parent is a group
@@ -511,7 +513,8 @@ void MCGroup::SetSharedBehavior(MCExecContext& ctxt, bool setting)
 	// MW-2011-08-09: [[ Groups ]] If setting a group to shared, make sure it is not nested.
 	if (isshared() && t_parent_is_group)
 	{
-		setflag(False, F_GROUP_SHARED);
+		// (One that relayer has put into a group may be on other cards still)
+		setflag(t_was_shared, F_GROUP_SHARED);
 		ctxt . LegacyThrow(EE_GROUP_CANNOTBEBGORSHARED);
 		return;
 	}
@@ -539,7 +542,8 @@ void MCGroup::SetSharedBehavior(MCExecContext& ctxt, bool setting)
 			while(t_card != t_cards);
 
 		// MW-2011-08-09: If the found count is 0 or more than 1, we cannot turn the shared flag off.
-		if (t_found != 1)
+		// (Nor when it is in a group and on a card besides)
+		if (t_found != 1 || getstack() -> getgroupwith(this) != nil)
 		{
 			setflag(True, F_GROUP_SHARED);
 			ctxt . LegacyThrow(EE_GROUP_CANNOTBENONSHARED);

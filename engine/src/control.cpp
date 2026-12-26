@@ -512,12 +512,17 @@ Boolean MCControl::del(bool p_check_flag)
 	// A shared group is on more cards than its parent, and that need not be the
 	// one that is open (when it was just placed onto another). But this is the one
 	// to close it, and none of them may keep it.
-	if (gettype() == CT_GROUP && static_cast<MCGroup *>(this)->isshared())
+	if (gettype() == CT_GROUP)
 	{
 		MCStack *t_stack = getstack();
-		if (opened != 0 && t_stack->getcurcard()->checkid(obj_id))
-			setparent(t_stack->getcurcard());
-		t_stack->removefromcards(static_cast<MCGroup *>(this));
+		if (static_cast<MCGroup *>(this)->isshared())
+		{
+			if (opened != 0 && t_stack->getcurcard()->checkid(obj_id))
+				setparent(t_stack->getcurcard());
+			t_stack->removefromcards(static_cast<MCGroup *>(this), parent->gettype() == CT_CARD ? parent.GetAs<MCCard>() : nullptr);
+		}
+		// (The same goes for those that are in it)
+		t_stack->removecontentsfromcards(static_cast<MCGroup *>(this));
 	}
 
 	// IM-2016-10-05: [[ Bug 17008 ]] Dirty selection handles when object deleted
@@ -533,9 +538,7 @@ Boolean MCControl::del(bool p_check_flag)
 	{
         case CT_STACK:
             removereferences();
-            // (A group that was ungrouped is not one of its controls any more)
-            if (gettype() != CT_GROUP || !static_cast<MCGroup *>(this)->takefromungrouped())
-                parent.GetAs<MCStack>()->removecontrol(this);
+            parent.GetAs<MCStack>()->removecontrol(this);
             break;
         
         case CT_CARD:
