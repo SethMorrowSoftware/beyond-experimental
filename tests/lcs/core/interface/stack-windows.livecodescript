@@ -40,6 +40,10 @@ private command _OpenWindow
    wait kMoment milliseconds with messages
 end _OpenWindow
 
+private function _Frame
+   return the effective rect of stack "StackWindow"
+end _Frame
+
 -- (a stack that a script gave a rect while it was full screen stayed as large as the
 -- screen, and was saved so. With a fullscreenMode a stack has a rect of its own, which a
 -- script can change, in full screen too)
@@ -90,3 +94,20 @@ on TestRectOfAStackClosedInFullScreen
    TestAssertIs "and open again", the rect of stack "StackWindow", kRect
    TestAssert "in a window", the effective rect of stack "StackWindow" is not the screenRect
 end TestRectOfAStackClosedInFullScreen
+
+-- (a closed stack keeps its window, which had the old frame when the stack opened again)
+on TestDecorationsOfAClosedStack
+   TestSkipIf "platform", "Linux" -- (a frame is made by a window manager, and tests have none)
+   _OpenWindow
+   TestAssert "it has a frame", _Frame() is not kRect
+   close stack "StackWindow"
+   set the decorations of stack "StackWindow" to empty
+   open stack "StackWindow"
+   wait kMoment milliseconds with messages
+   TestAssertIs "without decorations", _Frame(), the rect of stack "StackWindow"
+   close stack "StackWindow"
+   set the decorations of stack "StackWindow" to "default"
+   open stack "StackWindow"
+   wait kMoment milliseconds with messages
+   TestAssert "and with them", _Frame() is not the rect of stack "StackWindow"
+end TestDecorationsOfAClosedStack

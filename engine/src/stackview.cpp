@@ -174,7 +174,7 @@ void MCStack::view_setfullscreen(bool p_fullscreen)
 		if ((t_ideal_layout != getuseideallayout()) && opened)
 			m_purge_fonts = true;
 
-		reopenwindow();
+		remakewindow();
 		
 		// IM-2014-05-27: [[ Bug 12321 ]] Move view transform update to reopenwindow() to allow stack rect to be reset correctly before reopening
 	}

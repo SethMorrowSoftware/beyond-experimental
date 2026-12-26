@@ -790,6 +790,7 @@ public:
 	void platform_openwindow(Boolean override);
 	
 	void reopenwindow();
+	void remakewindow();
 	Exec_stat openrect(const MCRectangle &rel, Window_mode wm, MCStack *parentwindow,
 	                   Window_position wpos,  Object_pos walign);
 

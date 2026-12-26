@@ -2179,6 +2179,21 @@ void MCStack::reopenwindow()
 		openwindow(mode >= WM_PULLDOWN);
 }
 
+// What the stack's window is made with has changed: it gets another one, now
+// or, when the stack is closed, as it opens. A closed stack keeps its window,
+// and that one had what it was made with when the stack opened again
+void MCStack::remakewindow()
+{
+	if (opened)
+		reopenwindow();
+	else if (window != NULL && !(state & CS_FOREIGN_WINDOW))
+	{
+		stop_externals();
+		destroywindow();
+		MCValueAssign(titlestring, kMCEmptyString);
+	}
+}
+
 Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *parentptr, Window_position wpos,  Object_pos walign)
 {
 	if (state & (CS_IGNORE_CLOSE | CS_NO_FOCUS | CS_DELETE_STACK))

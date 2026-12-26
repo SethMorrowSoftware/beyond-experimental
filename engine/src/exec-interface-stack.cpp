@@ -730,6 +730,9 @@ void MCStack::SetUnicodeLabel(MCExecContext& ctxt, MCDataRef p_label)
 
 void MCStack::SetDecoration(Properties which, bool setting)
 {
+	uint4 t_old_flags = flags;
+	uint2 t_old_decorations = decorations;
+
 	if (!(flags & F_DECORATIONS))
 		decorations = WD_MENU | WD_TITLE | WD_MINIMIZE | WD_MAXIMIZE | WD_CLOSE;
 	flags |= F_DECORATIONS;
@@ -770,8 +773,11 @@ void MCStack::SetDecoration(Properties which, bool setting)
 		decorations |= bflags;
 	else
 		decorations &= ~bflags;
-	if (opened)
-		reopenwindow();
+	
+	// (An open stack gets another window also when nothing has changed, as it
+	// always has)
+	if (opened || flags != t_old_flags || decorations != t_old_decorations)
+		remakewindow();
 }
 
 void MCStack::GetCloseBox(MCExecContext& ctxt, bool& r_setting)
@@ -861,8 +867,8 @@ void MCStack::GetResizable(MCExecContext& ctxt, bool& r_setting)
 
 void MCStack::SetResizable(MCExecContext& ctxt, bool setting)
 {
-	if (changeflag(setting, F_RESIZABLE) && opened)
-		reopenwindow();
+	if (changeflag(setting, F_RESIZABLE))
+		remakewindow();
 }
 
 void MCStack::GetMinWidth(MCExecContext& ctxt, uinteger_t& r_width)
@@ -1782,16 +1788,13 @@ void MCStack::SetWindowShape(MCExecContext& ctxt, uinteger_t p_shape)
 		flags &= ~F_DECORATIONS;
 	}
 	
-	if (opened)
-	{
-		reopenwindow();
-		
+	remakewindow();
+	
 #if defined(_DESKTOP)
-		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
-		if (m_window_shape != NULL)
-			dirtyall();
+	// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
+	if (opened && m_window_shape != NULL)
+		dirtyall();
 #endif
-	}
 }
 
 void MCStack::SetBlendLevel(MCExecContext& ctxt, uinteger_t p_level)
@@ -1927,19 +1930,7 @@ void MCStack::SetDecorations(MCExecContext& ctxt, const MCInterfaceDecoration& p
     decorations = p_value . decorations;
     
     if (flags != oldflags || decorations != olddec)
-    {
-        if (opened)
-            reopenwindow();
-        else
-        {
-            if (window != NULL)
-            {
-                stop_externals();
-                destroywindow();
-				MCValueAssign(titlestring, kMCEmptyString);
-            }
-        }
-    }
+        remakewindow();
 }
 
 void MCStack::GetDecorations(MCExecContext& ctxt, MCInterfaceDecoration& r_value)
@@ -2196,7 +2187,8 @@ void MCStack::SetKey(MCExecContext &ctxt, MCValueRef p_password)
 // SN-2014-06-25: [[ IgnoreMouseEvents ]] Setter and getter for the P_IGNORE_MOUSE_EVENTS property
 void MCStack::SetIgnoreMouseEvents(MCExecContext &ctxt, bool p_ignore)
 {
-    if (changeextendedstate(p_ignore, ECS_IGNORE_MOUSE_EVENTS) && opened)
+    // (A stack that was closed keeps its window for the next time)
+    if (changeextendedstate(p_ignore, ECS_IGNORE_MOUSE_EVENTS))
         updateignoremouseevents();
 }
 
