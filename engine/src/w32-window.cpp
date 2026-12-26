@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 
 #include "w32dc.h"
+#include "dskstack.h"
 #include "w32dnd.h"
 
 #include "resolution.h"
@@ -61,10 +62,10 @@ static inline MCRectangle MCRectangleFromWin32RECT(const RECT &p_rect)
 	return MCRectangleMake(p_rect.left, p_rect.top, p_rect.right - p_rect.left, p_rect.bottom - p_rect.top);
 }
 
-void MCStack::getstyle(uint32_t &wstyle, uint32_t &exstyle)
+void MCWin32GetWindowStyle(const MCWindowTraits& p_traits, uint32_t& r_style, uint32_t& r_ex_style)
 {
-	wstyle = 0;
-	exstyle = 0;
+	r_style = 0;
+	r_ex_style = 0;
 
 	// MW-2007-09-17: [[ Bug 5392 ]] Having decorations set will cause the mode and
 	//   resizable properties to be ignored.
@@ -73,107 +74,112 @@ void MCStack::getstyle(uint32_t &wstyle, uint32_t &exstyle)
 
 	// MW-2007-07-05: [[ Bug 2145 ]] Modal dialogs don't work well with window-
 	//   shapes.
-	if (flags & F_DECORATIONS)
+	if (p_traits.has_decorations)
 	{
-		if (decorations & WD_TITLE)
-			wstyle |= WS_CAPTION;
-		if (decorations & WD_MENU)
-			wstyle |= WS_SYSMENU;
-		if (decorations & WD_MINIMIZE)
+		if (p_traits.decorations & WD_TITLE)
+			r_style |= WS_CAPTION;
+		if (p_traits.decorations & WD_MENU)
+			r_style |= WS_SYSMENU;
+		if (p_traits.decorations & WD_MINIMIZE)
 		{
-			wstyle |= WS_MINIMIZEBOX;
-			wstyle |= WS_SYSMENU;
+			r_style |= WS_MINIMIZEBOX;
+			r_style |= WS_SYSMENU;
 		}
-		if (decorations & WD_MAXIMIZE)
+		if (p_traits.decorations & WD_MAXIMIZE)
 		{
-			wstyle |= WS_MAXIMIZEBOX;
-			wstyle |= WS_SYSMENU;
+			r_style |= WS_MAXIMIZEBOX;
+			r_style |= WS_SYSMENU;
 		}
-		if (decorations & WD_UTILITY)
-			exstyle |= WS_EX_TOPMOST;
-		if (decorations & WD_FORCETASKBAR)
-			exstyle |= WS_EX_APPWINDOW;
-		if (wstyle == 0)
+		if (p_traits.decorations & WD_UTILITY)
+			r_ex_style |= WS_EX_TOPMOST;
+		if (p_traits.decorations & WD_FORCETASKBAR)
+			r_ex_style |= WS_EX_APPWINDOW;
+		if (r_style == 0)
 		{
-			wstyle = WS_POPUP;
-			exstyle |= WS_EX_TOOLWINDOW;
+			r_style = WS_POPUP;
+			r_ex_style |= WS_EX_TOOLWINDOW;
 			t_process_mode = false;
 		}
 	}
 	else
-		wstyle = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+		r_style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 
 	if (t_process_mode)
 	{
-		switch (mode)
+		switch (p_traits.mode)
 		{
 		case WM_DRAWER:
 		case WM_PALETTE:
-			if (!(flags & F_DECORATIONS) || decorations & WD_TITLE)
-				exstyle |= WS_EX_TOOLWINDOW;
-			if (flags & F_RESIZABLE)
-				wstyle |= WS_THICKFRAME;
+			if (!p_traits.has_decorations || (p_traits.decorations & WD_TITLE) != 0)
+				r_ex_style |= WS_EX_TOOLWINDOW;
+			if (p_traits.is_resizable)
+				r_style |= WS_THICKFRAME;
 			break;
 		case WM_MODAL:
 		case WM_SHEET:
-			wstyle = DS_CENTER | DS_MODALFRAME;
-			exstyle = WS_EX_DLGMODALFRAME;
-			if (flags & F_RESIZABLE)
-				wstyle |= WS_THICKFRAME;
-			if (!(flags & F_DECORATIONS) || decorations & WD_TITLE)
+			r_style = DS_CENTER | DS_MODALFRAME;
+			r_ex_style = WS_EX_DLGMODALFRAME;
+			if (p_traits.is_resizable)
+				r_style |= WS_THICKFRAME;
+			if (!p_traits.has_decorations || (p_traits.decorations & WD_TITLE) != 0)
 			{
-				wstyle |= WS_CAPTION | WS_POPUP;
-				exstyle |= WS_EX_TOOLWINDOW;
+				r_style |= WS_CAPTION | WS_POPUP;
+				r_ex_style |= WS_EX_TOOLWINDOW;
 			}
 			// may need to set owner here
 			break;
 		case WM_MODELESS:
-			wstyle |= WS_DLGFRAME | DS_CENTER | WS_POPUP;
-			if (flags & F_RESIZABLE)
-				wstyle |= WS_THICKFRAME;
+			r_style |= WS_DLGFRAME | DS_CENTER | WS_POPUP;
+			if (p_traits.is_resizable)
+				r_style |= WS_THICKFRAME;
 			else
-				wstyle &= ~(WS_THICKFRAME | WS_MAXIMIZEBOX);
-			exstyle = WS_EX_TOOLWINDOW;
+				r_style &= ~(WS_THICKFRAME | WS_MAXIMIZEBOX);
+			r_ex_style = WS_EX_TOOLWINDOW;
 			break;
 		case WM_TOP_LEVEL:
 		case WM_TOP_LEVEL_LOCKED:
 			// MW-2007-07-05: [[ Bug 2145 ]] Modal dialogs don't work well with window-
 			//   shapes.
-			if (!(flags & F_DECORATIONS))
-				wstyle |= WS_OVERLAPPEDWINDOW;
+			if (!p_traits.has_decorations)
+				r_style |= WS_OVERLAPPEDWINDOW;
 
 			// MW-2006-03-20: Bug 2178 - If we are resizable make sure we have a thick-frame
-			if (!(flags & F_RESIZABLE))
-				wstyle &= ~(WS_THICKFRAME | WS_MAXIMIZEBOX);
+			if (!p_traits.is_resizable)
+				r_style &= ~(WS_THICKFRAME | WS_MAXIMIZEBOX);
 			else
-				wstyle |= WS_THICKFRAME;
+				r_style |= WS_THICKFRAME;
 			break;
 		default:
-			wstyle = WS_POPUP;
-			exstyle = WS_EX_TOPMOST | WS_EX_TOOLWINDOW;
+			r_style = WS_POPUP;
+			r_ex_style = WS_EX_TOPMOST | WS_EX_TOOLWINDOW;
 			break;
 		}
 	}
 
-	if (flags & F_DECORATIONS && decorations & WD_UTILITY)
+	if (p_traits.has_decorations && (p_traits.decorations & WD_UTILITY) != 0)
 	{
-		exstyle |= WS_EX_TOPMOST;
-		if (flags & F_RESIZABLE)
-			wstyle |= WS_THICKFRAME;
+		r_ex_style |= WS_EX_TOPMOST;
+		if (p_traits.is_resizable)
+			r_style |= WS_THICKFRAME;
 	}
 
-	if (!isopaque() || (m_window_shape != NULL && !m_window_shape -> is_sharp))
+	if (p_traits.is_composited)
 	{
-		wstyle &= ~(WS_BORDER | WS_CAPTION | WS_DLGFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_SIZEBOX | WS_SYSMENU | WS_THICKFRAME);
-		exstyle &= ~(WS_EX_CLIENTEDGE | WS_EX_DLGMODALFRAME | WS_EX_STATICEDGE | WS_EX_WINDOWEDGE);
-		wstyle |= WS_POPUP;
-		exstyle |= WS_EX_LAYERED;
+		r_style &= ~(WS_BORDER | WS_CAPTION | WS_DLGFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_SIZEBOX | WS_SYSMENU | WS_THICKFRAME);
+		r_ex_style &= ~(WS_EX_CLIENTEDGE | WS_EX_DLGMODALFRAME | WS_EX_STATICEDGE | WS_EX_WINDOWEDGE);
+		r_style |= WS_POPUP;
+		r_ex_style |= WS_EX_LAYERED;
 	}
-	else if (blendlevel < 100)
-		exstyle |= WS_EX_LAYERED;
+	else if (p_traits.is_translucent)
+		r_ex_style |= WS_EX_LAYERED;
 
-	if (getextendedstate(ECS_IGNORE_MOUSE_EVENTS) == True)
-		exstyle |= WS_EX_LAYERED | WS_EX_TRANSPARENT;
+	if (p_traits.ignores_mouse)
+		r_ex_style |= WS_EX_LAYERED | WS_EX_TRANSPARENT;
+}
+
+void MCStack::getstyle(uint32_t &wstyle, uint32_t &exstyle)
+{
+	MCWin32GetWindowStyle(getwindowtraits(), wstyle, exstyle);
 }
 
 static RECT getwrect(MCRectangle rect, DWORD wstyle, DWORD exstyle)
@@ -548,15 +554,9 @@ MCRectangle MCStack::view_platform_getwindowrect() const
     
     if (MClockscreen != 0)
     {
-        MCRectangle t_content_rect, t_diff_rect;
+        MCRectangle t_content_rect;
         MCscreen->platform_getwindowgeometry(window, t_content_rect);
-        // the content rect of a window should always be contained (or equal) to the frame rect
-        // so compute these 4 margins and then apply them to the rect of the stack
-        t_diff_rect.x = rect.x - (t_content_rect.x - t_frame_rect.x);
-        t_diff_rect.y = rect.y - (t_content_rect.y - t_frame_rect.y);
-        t_diff_rect.width = rect.width + (t_frame_rect.width - t_content_rect.width);
-        t_diff_rect.height = rect.height + (t_frame_rect.height - t_content_rect.height);
-        return t_diff_rect;
+        return MCWindowGetRectWithFrame(rect, t_content_rect, t_frame_rect);
     }
     
 	return t_frame_rect;
@@ -595,38 +595,6 @@ MCRectangle MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 	}
 
 	return t_old_rect;
-}
-
-void MCStack::setgeom()
-{
-	if (!opened)
-		return;
-
-	// MW-2009-09-25: Ensure things are the right size when doing
-	//   remote dialog/menu windows.
-	if (window == DNULL)
-	{
-		state &= ~CS_NEED_RESIZE;
-		// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-		MCRedrawLockScreen();
-		resize(rect . width, rect . height);
-		MCRedrawUnlockScreen();
-		mode_setgeom();
-		return;
-	}
-
-	// IM-2013-10-04: [[ FullscreenMode ]] Use view methods to get / set the stack viewport
-	MCRectangle t_old_rect;
-	t_old_rect = view_getstackviewport();
-	
-	rect = view_setstackviewport(rect);
-	
-	state &= ~CS_NEED_RESIZE;
-	
-	// IM-2013-10-04: [[ FullscreenMode ]] Return values from view methods are
-	// in stack coords so don't need to transform
-	if (t_old_rect.x != rect.x || t_old_rect.y != rect.y || t_old_rect.width != rect.width || t_old_rect.height != rect.height)
-		resize(t_old_rect.width, t_old_rect.height);
 }
 
 void MCStack::constrain(intptr_t lp)

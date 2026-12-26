@@ -143,11 +143,6 @@ private:
 
 MCGFloat MCLinuxGetLogicalToScreenScale(void);
 
-// OXT-Beyond: what the window manager was asked for a stack's window, and what
-// it has made of it (lnx-window.cpp)
-bool MCLinuxWindowConfigured(GdkWindow *window, gint width, gint height);
-bool MCLinuxWindowGetAskedRect(GdkWindow *window, MCRectangle& r_rect);
-
 class MCScreenDC : public MCUIDC
 {
 #ifndef _LINUX_GTK3

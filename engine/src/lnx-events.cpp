@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "interface-settings.h"
 
 #include "lnxdc.h"
+#include "lnx-window.h"
 
 #include "resolution.h"
 

@@ -876,7 +876,7 @@ void MCStack::finishclosing(void)
 	MCGImageRelease(m_snapshot);
 	m_snapshot = nil;
 	
-	state &= ~(CS_IGNORE_CLOSE | CS_KFOCUSED | CS_ISOPENING);
+	state &= ~(CS_IGNORE_CLOSE | CS_KFOCUSED);
 }
 
 void MCStack::kfocus()

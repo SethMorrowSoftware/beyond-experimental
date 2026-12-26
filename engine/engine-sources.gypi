@@ -649,6 +649,8 @@
 			'src/desktop-dc.h',
 			'src/dsklnxmain.cpp',
 			'src/dskmain.cpp',
+			'src/dskstack.h',
+			'src/dskstack.cpp',
 			'src/dskw32main.cpp',
 			'src/dskspec.cpp',
 			'src/desktop.cpp',
@@ -683,6 +685,7 @@
 			
 			# Group "Desktop - Linux"
 			'src/lnx-selection.h',
+			'src/lnx-window.h',
 			'src/lnxans.h',
 			'src/lnxaudio.h',
 			'src/lnxdc.h',
@@ -1122,6 +1125,7 @@
 			'test/test_menustate.cpp',
 			'test/test_toolstate.cpp',
 			'test/test_w32_clipboard.cpp',
+			'test/test_desktop_stack.cpp',
 			'test/test_linux_events.cpp',
 			'test/test_mac_clipboard.mm',
 			'test/test_mac_keyboard.mm',

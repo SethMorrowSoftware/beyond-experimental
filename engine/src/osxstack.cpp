@@ -81,55 +81,6 @@ void MCStack::sethints(void)
 {
 }
 
-extern void MCMacDisableScreenUpdates();
-extern void MCMacEnableScreenUpdates();
-
-void MCStack::setgeom()
-{
-	//set stack(window) size or position from script
-	if (!opened)
-		return;
-	
-	// MW-2009-09-25: Ensure things are the right size when doing
-	//   remote dialog/menu windows.
-	if (window == NULL)
-	{
-		// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-		MCRedrawLockScreen();
-		state &= ~CS_NEED_RESIZE;
-		resize(rect . width, rect . height);
-		MCRedrawUnlockScreen();
-		mode_setgeom();
-		return;
-	}
-	
-	// MW-2011-09-12: [[ MacScroll ]] Make sure we apply the current scroll setting.
-	applyscroll();
-	
-	// IM-2013-10-03: [[ FullscreenMode ]] Use view methods to get / set the stack viewport
-	MCRectangle t_old_rect;
-	t_old_rect = view_getstackviewport();
-	
-	// MW-2014-02-26: [[ Cocoa ]] It seems that to stop unwanted redraw artifacts we need to
-	//   set the frame of the NSWindow and update the content at the same time. To achieve this
-	//   neatly we will need to restructure how we go about resizes. However, for now, hopefully
-	//   just disabling screen updates and enabling them between setting the frame and resizing
-	//   should be enough...
-	
-	MCMacDisableScreenUpdates();
-	
-	rect = view_setstackviewport(rect);
-	
-	state &= ~CS_NEED_RESIZE;
-	
-	// IM-2013-10-03: [[ FullscreenMode ]] Return values from view methods are
-	// in stack coords so don't need to transform
-	if (t_old_rect.x != rect.x || t_old_rect.y != rect.y || t_old_rect.width != rect.width || t_old_rect.height != rect.height)
-		resize(t_old_rect.width, t_old_rect.height);
-	
-	MCMacEnableScreenUpdates();
-}
-
 // MW-2011-09-12: [[ MacScroll ]] This is called to apply the Mac menu scroll. It
 //   causes the stack to be shrunk and the content to be shifted up.
 void MCStack::applyscroll(void)

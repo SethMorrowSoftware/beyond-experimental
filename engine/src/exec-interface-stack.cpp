@@ -480,11 +480,6 @@ void MCStack::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
 		else
 		{
 			MCscreen->closewindow(window);
-#ifdef X11
-			//x11 will send propertynotify event which call ::close
-			state |= CS_ISOPENING;
-#endif
-
 		}
 		MCscreen->sync(getw());
         

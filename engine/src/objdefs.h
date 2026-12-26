@@ -491,7 +491,6 @@ const uint2 MCcloneoffset = 32;
 #define CS_EDIT_MENUS           (1UL << 27)
 #define CS_TRANSLATED           (1UL << 28)
 #define CS_EFFECT               (1UL << 29)
-#define CS_ISOPENING            (1UL << 30)
 
 #define ECS_MASK_CHANGED		(1UL << 31)
 #define ECS_UNSAVEABLE			(1UL << 29)

@@ -59,6 +59,7 @@ MCStackfile;
 typedef struct _Mnemonic Mnemonic;
 
 struct MCStackModeData;
+struct MCWindowTraits;
 
 class MCStackIdCache;
 
@@ -392,6 +393,9 @@ public:
 	// IM-2015-02-23: [[ WidgetPopup ]] Return true if the contents of this stack are competely opaque.
 	// By default, stacks are opaque.
 	virtual bool isopaque(void) { return true; }
+	
+	// What decides the style of its window, on a desktop (dskstack.h)
+	MCWindowTraits getwindowtraits();
 	
 	// MW-2011-08-17: [[ Redraw ]] Render the stack into the given context 'dirty' is the
 	//   hull of the clipping region.

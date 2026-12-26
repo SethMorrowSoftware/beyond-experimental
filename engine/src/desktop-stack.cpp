@@ -41,6 +41,8 @@
 #include "dispatch.h"
 #include "redraw.h"
 
+#include "dskstack.h"
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2011-09-13: [[ Redraw ]] If non-nil, this pixmap is used in the next
@@ -78,6 +80,84 @@ static void *s_update_context = nil;
 // TITLE
 // MENU
 
+MCMacWindowStyle MCMacGetWindowStyle(const MCWindowTraits& p_traits)
+{
+	MCMacWindowStyle t_style;
+
+	// Compute the level of the window
+	// MW-2014-06-11: [[ Bug 12297 ]] Make sure 'popup' mode means PopUp window (i.e. no decorations!)
+	if (p_traits.has_decorations && (p_traits.decorations & WD_UTILITY) != 0)
+		t_style.style = kMCPlatformWindowStyleUtility;
+	else
+		switch (p_traits.mode)
+		{
+		case WM_PALETTE:
+		case WM_DRAWER: // COCOA-TODO: Implement drawers
+			t_style.style = kMCPlatformWindowStylePalette;
+			break;
+		case WM_MODAL:
+		case WM_SHEET:
+			t_style.style = kMCPlatformWindowStyleDialog;
+			break;
+		case WM_PULLDOWN:
+		case WM_POPUP:
+		case WM_OPTION:
+		case WM_CASCADE:
+		case WM_COMBO:
+			t_style.style = kMCPlatformWindowStylePopUp;
+			break;
+		case WM_TOOLTIP:
+			t_style.style = kMCPlatformWindowStyleToolTip;
+			break;
+		default:
+			t_style.style = kMCPlatformWindowStyleDocument;
+			break;
+		}
+
+	bool t_is_document, t_is_palette, t_is_utility, t_is_dialog;
+	t_is_document = t_style.style == kMCPlatformWindowStyleDocument;
+	t_is_palette = t_style.style == kMCPlatformWindowStylePalette;
+	t_is_utility = t_style.style == kMCPlatformWindowStyleUtility;
+	t_is_dialog = t_style.style == kMCPlatformWindowStyleDialog;
+
+	if (p_traits.has_decorations)
+	{
+		t_style.has_title = (p_traits.decorations & WD_TITLE) != 0;
+		t_style.has_close_box = (p_traits.decorations & WD_CLOSE) != 0;
+		t_style.has_collapse_box = (p_traits.decorations & WD_MINIMIZE) != 0;
+		// MW-2014-04-22: [[ Bug 12264 ]] Wrong test for maximize (was == 0!).
+		t_style.has_zoom_box = (p_traits.decorations & WD_MAXIMIZE) != 0;
+	}
+	else
+	{
+		t_style.has_title = t_is_document || t_is_palette || t_is_dialog;
+		t_style.has_close_box = t_is_document || t_is_palette;
+		t_style.has_collapse_box = t_is_document;
+		t_style.has_zoom_box = t_is_document;
+	}
+
+	// MW-2014-04-22: [[ Bug 12264 ]] Make sure we use the resizable property in all cases, to be
+	//   switched off for certain window types.
+	t_style.has_size_box = p_traits.is_resizable;
+	if (p_traits.has_decorations && (p_traits.decorations & (WD_TITLE | WD_MENU | WD_CLOSE | WD_MINIMIZE | WD_MAXIMIZE)) == 0)
+		t_style.has_size_box = false;
+
+	// If the window is not normal, utility or floating we don't have close or zoom boxes.
+	if (!t_is_document && !t_is_utility && !t_is_palette)
+		t_style.has_close_box = t_style.has_zoom_box = false;
+
+	// If the window is not normal level, we don't have a collapse box.
+	if (!t_is_document)
+		t_style.has_collapse_box = false;
+
+	// If the window has a windowshape, we don't have any decorations. Nor has a tooltip or a
+	// menu, which no one resizes either.
+	if (p_traits.has_shape || (!t_is_document && !t_is_palette && !t_is_utility && !t_is_dialog))
+		t_style.has_title = t_style.has_close_box = t_style.has_collapse_box = t_style.has_zoom_box = t_style.has_size_box = false;
+
+	return t_style;
+}
+
 void MCStack::realize(void)
 {
 	if (!MCnoui)
@@ -93,99 +173,9 @@ void MCStack::realize(void)
 		
 		loadwindowshape();
 		
-		// Compute the level of the window
-        // MW-2014-06-11: [[ Bug 12297 ]] Make sure 'popup' mode means PopUp window (i.e. no decorations!)
-		MCPlatformWindowStyle t_window_style;;
-		if (getflag(F_DECORATIONS) && (decorations & WD_UTILITY) != 0)
-			t_window_style = kMCPlatformWindowStyleUtility;
-		else if (mode == WM_PALETTE
-                 || mode == WM_DRAWER)  // COCOA-TODO: Implement drawers
-			t_window_style = kMCPlatformWindowStylePalette;
-		else if (mode == WM_MODAL || mode == WM_SHEET)
-			t_window_style = kMCPlatformWindowStyleDialog;
-		else if (mode == WM_PULLDOWN || mode == WM_OPTION || mode == WM_COMBO || mode == WM_POPUP)
-			t_window_style = kMCPlatformWindowStylePopUp;
-		else if (mode == WM_CASCADE)
-			t_window_style = kMCPlatformWindowStylePopUp;
-		else if (mode == WM_TOOLTIP)
-			t_window_style = kMCPlatformWindowStyleToolTip;
-		else
-			t_window_style = kMCPlatformWindowStyleDocument;
-		
-		bool t_has_titlebox, t_has_closebox, t_has_collapsebox, t_has_zoombox, t_has_sizebox;
-		if (getflag(F_DECORATIONS))
-		{
-			t_has_titlebox = (decorations & WD_TITLE) != 0;
-			t_has_closebox = (decorations & WD_CLOSE) != 0;
-			t_has_collapsebox = (decorations & WD_MINIMIZE) != 0;
-            
-            // MW-2014-04-22: [[ Bug 12264 ]] Wrong test for maximize (was == 0!).
-			t_has_zoombox = (decorations & WD_MAXIMIZE) != 0;
-		}
-		else
-		{
-			t_has_titlebox = t_has_closebox = t_has_collapsebox = t_has_zoombox = t_has_sizebox = false;
-			if (t_window_style == kMCPlatformWindowStyleDocument)
-			{
-				t_has_titlebox = true;
-				t_has_closebox = true;
-				t_has_zoombox = true;
-				t_has_collapsebox = true;
-				t_has_sizebox = true;
-			}
-			else if (t_window_style == kMCPlatformWindowStylePalette ||
-					 t_window_style == kMCPlatformWindowStyleUtility)
-			{
-				t_has_titlebox = true;
-				t_has_closebox = true;
-				t_has_collapsebox = true;
-			}
-			else if (t_window_style == kMCPlatformWindowStyleDialog)
-				t_has_titlebox = true;
-		}
-		
-        // MW-2014-04-22: [[ Bug 12264 ]] Make sure we use the resizable property in all cases, to be
-        //   switched off for certain window types.
-        t_has_sizebox = getflag(F_RESIZABLE);
-        
-		if (getflag(F_DECORATIONS) && ((decorations & (WD_TITLE | WD_MENU | WD_CLOSE | WD_MINIMIZE | WD_MAXIMIZE)) == 0))
-			t_has_sizebox = false;
-		
-		// If the window has a windowshape, we don't have any decorations.
-		if (m_window_shape != nil)
-			t_has_titlebox = t_has_closebox = t_has_collapsebox = t_has_zoombox = t_has_sizebox = false;
-		
-		// If the window is not normal, utility or floating we don't have close or zoom boxes.
-		if (t_window_style != kMCPlatformWindowStyleDocument &&
-			t_window_style != kMCPlatformWindowStyleUtility &&
-			t_window_style != kMCPlatformWindowStylePalette)
-		{
-			t_has_closebox = false;
-			t_has_zoombox = false;
-		}
-		
-		// If the window is not normal level, we don't have a collapse box.
-		if (t_window_style != kMCPlatformWindowStyleDocument)
-			t_has_collapsebox = false;
-		
-		// If the window is not one that would be expected to be resizable, don't give it
-		// a size box.
-		if (t_window_style != kMCPlatformWindowStyleDocument &&
-			t_window_style != kMCPlatformWindowStylePalette &&
-			t_window_style != kMCPlatformWindowStyleUtility &&
-			t_window_style != kMCPlatformWindowStyleDialog)
-			t_has_sizebox = false;
-		
-		// If the window is a tooltip or popup, we want no decorations.
-		if (t_window_style == kMCPlatformWindowStyleToolTip ||
-			t_window_style == kMCPlatformWindowStylePopUp)
-		{
-			t_has_titlebox = false;
-			t_has_closebox = false;
-			t_has_zoombox = false;
-			t_has_collapsebox = false;
-			t_has_sizebox = false;
-		}
+		// (The shape counts for the style: it is loaded above)
+		MCMacWindowStyle t_style;
+		t_style = MCMacGetWindowStyle(getwindowtraits());
 		
 		MCPlatformWindowRef t_window;
 		MCPlatformCreateWindow(t_window);
@@ -197,17 +187,17 @@ void MCStack::realize(void)
 		if (m_window_shape != nil)
 			MCPlatformSetWindowProperty(t_window, kMCPlatformWindowPropertyMask, kMCPlatformPropertyTypeWindowMask, (MCPlatformWindowMaskRef *)&m_window_shape -> handle);
 		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyIsOpaque, isopaque());
-		MCPlatformSetWindowProperty(t_window, kMCPlatformWindowPropertyStyle, kMCPlatformPropertyTypeWindowStyle, &t_window_style);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasTitleWidget, t_has_titlebox);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasCloseWidget, t_has_closebox);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasCollapseWidget, t_has_collapsebox);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasZoomWidget, t_has_zoombox);
-		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasSizeWidget, t_has_sizebox);
+		MCPlatformSetWindowProperty(t_window, kMCPlatformWindowPropertyStyle, kMCPlatformPropertyTypeWindowStyle, &t_style . style);
+		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasTitleWidget, t_style . has_title);
+		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasCloseWidget, t_style . has_close_box);
+		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasCollapseWidget, t_style . has_collapse_box);
+		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasZoomWidget, t_style . has_zoom_box);
+		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasSizeWidget, t_style . has_size_box);
 		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHasShadow, (decorations & WD_NOSHADOW) == 0);
 		MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyUseLiveResizing, (decorations & WD_LIVERESIZING) != 0);
         
         // MW-2014-04-23: [[ Bug 12080 ]] If the window is a palette and hidePalettes is true then HideOnSuspend.
-        MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHideOnSuspend, MCInterfaceWindowSettings() . hide_palettes && t_window_style == kMCPlatformWindowStylePalette);
+        MCPlatformSetWindowBoolProperty(t_window, kMCPlatformWindowPropertyHideOnSuspend, MCInterfaceWindowSettings() . hide_palettes && t_style . style == kMCPlatformWindowStylePalette);
 		
 		setopacity(blendlevel * 255 / 100);
 		// OXT-Beyond: the opacity the window has (MCStack::SetBlendLevel)
@@ -236,15 +226,9 @@ MCRectangle MCStack::view_platform_getwindowrect() const
 	MCPlatformGetWindowFrameRect(window, t_frame_rect);
     if (MClockscreen != 0)
     {
-        MCRectangle t_content_rect, t_diff_rect;
+        MCRectangle t_content_rect;
         MCscreen->platform_getwindowgeometry(window, t_content_rect);
-        // the content rect of a window should always be contained (or equal) to the frame rect
-        // so compute these 4 margins and then apply them to the rect of the stack
-        t_diff_rect.x = rect.x - (t_content_rect.x - t_frame_rect.x);
-        t_diff_rect.y = rect.y - (t_content_rect.y - t_frame_rect.y);
-        t_diff_rect.width = rect.width + (t_frame_rect.width - t_content_rect.width);
-        t_diff_rect.height = rect.height + (t_frame_rect.height - t_content_rect.height);
-        return t_diff_rect;
+        return MCWindowGetRectWithFrame(rect, t_content_rect, t_frame_rect);
     }
     
     return t_frame_rect;

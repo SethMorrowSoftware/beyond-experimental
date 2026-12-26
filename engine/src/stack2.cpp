@@ -2670,9 +2670,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	}
 
 
-	state |= CS_ISOPENING;
 	setgeom();
-	state &= ~CS_ISOPENING;
 	
 	// MW-2011-08-18: [[ Redraw ]] Use global screen lock
 	MCRedrawUnlockScreen();
@@ -2706,10 +2704,8 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		dirtyall();
 
 		openwindow(mode >= WM_PULLDOWN);
-		state |= CS_ISOPENING;
 		if (state & CS_BEEN_MOVED)
 			setgeom();
-		state &= ~CS_ISOPENING;
 		if (mode <= WM_SHEET)
 		{
 			// MW-2009-09-09: If this is a plugin window, then we need to send a resizeStack

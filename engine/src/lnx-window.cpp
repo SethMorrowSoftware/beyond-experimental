@@ -41,29 +41,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "revbuild.h"
 
 #include "lnxdc.h"
+#include "lnx-window.h"
 
 #include "resolution.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-
-// OXT-Beyond: the window manager is a program of its own. It does what it is
-// asked for a window when it comes to it, and until then the window's place and
-// size are the old ones. Taking those for what the window will have went wrong:
-//
-// - A stack made wider and narrower again in one go stayed wide. For the second
-//   change the window seemed to have the size already, and the window manager,
-//   which had not even begun with the first, was not asked for it.
-//
-// - A stack hidden and shown, or closed and opened, in one go moved up by the
-//   height of its title bar. The window manager takes a window that is hidden
-//   out of its frame, and mutter, metacity and marco leave it where the frame
-//   was. The engine did not know that yet and did not ask for the stack's place.
-//
-// - A stack made, given its size and gone to in one go could lose that size.
-//   mutter puts a window into its frame some time after it was shown, and gives
-//   it the size again that it had when the frame was begun.
-//
-// So this keeps, with each stack's window, what was asked for it.
 
 // How long, in seconds, a window manager is given to do what it was asked for,
 // or to put a window that was shown into its frame
@@ -73,32 +55,83 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // windows) is not asked for ever
 #define WINDOW_ASK_AGAIN_LIMIT 3
 
-#define WINDOW_OLD_SIZES 4
-
-struct MCLinuxWindowRequests
+void MCLinuxWindowRequests::ask(const MCRectangle& p_wanted, const MCRectangle& p_has, bool p_place, real8 p_now, bool& r_move, bool& r_resize)
 {
-	// The rect that was asked for last, in the screen's pixels, and until when
-	// the window may still be on its way there. After that it has the place and
-	// the size it seems to have, also when a person gave it those
-	MCRectangle asked = {0, 0, 0, 0};
-	real8 asked_until = 0;
-	// The window manager has not said anything since
-	bool is_waiting = false;
+	// The window can seem to have this place or size only because the window
+	// manager has not come yet to what it was asked for last, which was another one
+	MCRectangle t_last;
+	t_last = p_now < m_asked_until ? m_asked : p_has;
 
-	// The window has been on the screen before, and is asked for its rect the
-	// next time whatever it has
-	bool was_shown = false;
-	bool ask_always = false;
+	r_move = p_place &&
+		(m_ask_always ||
+		 p_has.x != p_wanted.x || p_has.y != p_wanted.y ||
+		 t_last.x != p_wanted.x || t_last.y != p_wanted.y);
+	r_resize = m_ask_always ||
+		p_has.width != p_wanted.width || p_has.height != p_wanted.height ||
+		t_last.width != p_wanted.width || t_last.height != p_wanted.height;
+	m_ask_always = false;
 
-	// Until when a window that was shown may still be put into its frame, and
-	// the sizes since then that were asked for before the last one
-	real8 opening_until = 0;
-	uint2 old_widths[WINDOW_OLD_SIZES], old_heights[WINDOW_OLD_SIZES];
-	uindex_t old_count = 0;
-	// How often the last one has been asked for again
-	uint2 asked_again = 0;
-};
+	if (r_move || r_resize)
+	{
+		m_asked = p_wanted;
+		if (!r_move)
+		{
+			m_asked.x = t_last.x;
+			m_asked.y = t_last.y;
+		}
+		m_asked_until = p_now + WINDOW_ANSWER_LIMIT;
+		m_is_waiting = true;
+	}
+	if (r_resize && m_old_count < kOldSizes && p_now < m_opening_until)
+	{
+		m_old_widths[m_old_count] = t_last.width;
+		m_old_heights[m_old_count] = t_last.height;
+		m_old_count++;
+	}
+}
 
+bool MCLinuxWindowRequests::returns_to_screen()
+{
+	m_ask_always = m_was_shown;
+	return m_was_shown;
+}
+
+void MCLinuxWindowRequests::opens(real8 p_now)
+{
+	m_was_shown = true;
+	m_opening_until = p_now + WINDOW_ANSWER_LIMIT;
+	m_old_count = 0;
+	m_asked_again = 0;
+}
+
+bool MCLinuxWindowRequests::configured(int p_width, int p_height, real8 p_now)
+{
+	m_is_waiting = false;
+
+	if (p_width == m_asked.width && p_height == m_asked.height)
+		return false;
+
+	bool t_is_old;
+	t_is_old = false;
+	for (uindex_t i = 0; i < m_old_count && !t_is_old; i++)
+		t_is_old = p_width == m_old_widths[i] && p_height == m_old_heights[i];
+
+	// A size that it was never asked for is a person's, who has maximized it for
+	// example, or the window manager's own. The window is open then, and an old
+	// size that comes after that is one it has been restored to
+	if (!t_is_old || m_asked_again == WINDOW_ASK_AGAIN_LIMIT || p_now > m_opening_until)
+	{
+		m_old_count = 0;
+		m_opening_until = 0;
+		return false;
+	}
+
+	m_asked_again++;
+	m_is_waiting = true;
+	return true;
+}
+
+// They are kept with the window
 static MCLinuxWindowRequests& window_requests(GdkWindow *p_window)
 {
 	static const char s_key[] = "oxt-window-requests";
@@ -113,47 +146,23 @@ static MCLinuxWindowRequests& window_requests(GdkWindow *p_window)
 	return *t_requests;
 }
 
-// The window has been given a place or a size, the window manager says. True
-// when that is a size it had before the one it was asked for, while it was being
-// opened: it has been asked for again, and the stack keeps its own.
 bool MCLinuxWindowConfigured(GdkWindow *p_window, gint p_width, gint p_height)
 {
 	MCLinuxWindowRequests& t_requests = window_requests(p_window);
-	t_requests.is_waiting = false;
-
-	if (p_width == t_requests.asked.width && p_height == t_requests.asked.height)
+	if (!t_requests.configured(p_width, p_height, MCS_time()))
 		return false;
-
-	bool t_is_old;
-	t_is_old = false;
-	for (uindex_t i = 0; i < t_requests.old_count && !t_is_old; i++)
-		t_is_old = p_width == t_requests.old_widths[i] && p_height == t_requests.old_heights[i];
-
-	// A size that it was never asked for is a person's, who has maximized it for
-	// example, or the window manager's own. The window is open then, and an old
-	// size that comes after that is one it has been restored to
-	if (!t_is_old || t_requests.asked_again == WINDOW_ASK_AGAIN_LIMIT || MCS_time() > t_requests.opening_until)
-	{
-		t_requests.old_count = 0;
-		t_requests.opening_until = 0;
-		return false;
-	}
-
-	t_requests.asked_again++;
-	t_requests.is_waiting = true;
-	gdk_window_resize(p_window, t_requests.asked.width, t_requests.asked.height);
+	gdk_window_resize(p_window, t_requests.get_asked().width, t_requests.get_asked().height);
 	return true;
 }
 
-// The rect that a window will have, while the window manager has not answered
 bool MCLinuxWindowGetAskedRect(GdkWindow *p_window, MCRectangle& r_rect)
 {
 	if (p_window == nullptr)
 		return false;
 	const MCLinuxWindowRequests& t_requests = window_requests(p_window);
-	if (!t_requests.is_waiting)
+	if (!t_requests.is_waiting())
 		return false;
-	r_rect = t_requests.asked;
+	r_rect = t_requests.get_asked();
 	return true;
 }
 
@@ -204,7 +213,7 @@ void MCStack::realize()
         gdkwa.event_mask = GDK_ALL_EVENTS_MASK & ~GDK_POINTER_MOTION_HINT_MASK;
         
         window = gdk_window_new(screen->getroot(), &gdkwa, gdk_valid_wa);
-        window_requests(window).asked = t_rect;
+        window_requests(window).made(t_rect);
         // OXT-Beyond: a new window is opaque, and applyupdates gives it the
         // stack's blendLevel when that differs (MCStack::SetBlendLevel)
         old_blendlevel = 100;
@@ -311,73 +320,130 @@ void MCStack::setsizehints(void)
 	}
 }
 
-void MCStack::sethints()
+// What the window manager is told that a stack's window is, and what it is asked to put
+// around it
+MCLinuxWindowStyle MCLinuxGetWindowStyle(const MCWindowTraits& p_traits)
 {
-	if (!opened || MCnoui || window == DNULL)
-		return;
-		
-    // Choose the appropriate type fint for the window
-    GdkWindowTypeHint t_type_hint = GDK_WINDOW_TYPE_HINT_NORMAL;
-    switch (mode)
-    {
-        case WM_CLOSED:
-        case WM_TOP_LEVEL:
-        case WM_TOP_LEVEL_LOCKED:
-        case WM_MODELESS:
-            break;
-            
-        case WM_PALETTE:
-            t_type_hint = GDK_WINDOW_TYPE_HINT_UTILITY;
-            break;
-            
-        case WM_MODAL:
-        case WM_SHEET:
-            t_type_hint = GDK_WINDOW_TYPE_HINT_DIALOG;
-            break;
-            
-        case WM_PULLDOWN:
-            t_type_hint = GDK_WINDOW_TYPE_HINT_DROPDOWN_MENU;
-            break;
-            
-        case WM_POPUP:
-        case WM_OPTION:
-        case WM_CASCADE:
-            t_type_hint = GDK_WINDOW_TYPE_HINT_POPUP_MENU;
-            break;
-            
-        case WM_COMBO:
-            t_type_hint = GDK_WINDOW_TYPE_HINT_COMBO;
-            break;
-            
-        case WM_ICONIC:
-            break;
-            
-        case WM_DRAWER:
-            t_type_hint = GDK_WINDOW_TYPE_HINT_DIALOG;
-            break;
-            
-        case WM_TOOLTIP:
-            t_type_hint = GDK_WINDOW_TYPE_HINT_TOOLTIP;
-            break;
-    }
-    
-    gdk_window_set_type_hint(window, t_type_hint);
-    
-    if ((mode >= WM_PULLDOWN && mode <= WM_LICENSE))
-    {
-        gdk_window_set_override_redirect(window, TRUE);
-    }
-    else
-    {
-        gdk_window_set_override_redirect(window, FALSE);
-    }
-    
-    // TODO: initial input focus
-	//whints.input = MCpointerfocus;
-	// (The initial state, for startUpIconic, is set in platform_openwindow.)
+	MCLinuxWindowStyle t_style;
 
-    gdk_window_set_group(window, ((MCScreenDC*)MCscreen)->GetNullWindow());
-    
+	// Choose the appropriate type hint for the window
+	switch (p_traits.mode)
+	{
+	case WM_PALETTE:
+		t_style.type = GDK_WINDOW_TYPE_HINT_UTILITY;
+		break;
+	case WM_MODAL:
+	case WM_SHEET:
+	case WM_DRAWER:
+		t_style.type = GDK_WINDOW_TYPE_HINT_DIALOG;
+		break;
+	case WM_PULLDOWN:
+		t_style.type = GDK_WINDOW_TYPE_HINT_DROPDOWN_MENU;
+		break;
+	case WM_POPUP:
+	case WM_OPTION:
+	case WM_CASCADE:
+		t_style.type = GDK_WINDOW_TYPE_HINT_POPUP_MENU;
+		break;
+	case WM_COMBO:
+		t_style.type = GDK_WINDOW_TYPE_HINT_COMBO;
+		break;
+	case WM_TOOLTIP:
+		t_style.type = GDK_WINDOW_TYPE_HINT_TOOLTIP;
+		break;
+	default:
+		t_style.type = GDK_WINDOW_TYPE_HINT_NORMAL;
+		break;
+	}
+
+	t_style.is_unmanaged = p_traits.mode >= WM_PULLDOWN && p_traits.mode <= WM_LICENSE;
+
+	// What decorations and modifications should the window have?
+	if (p_traits.has_decorations)
+	{
+		t_style.decorations = 0;
+		t_style.functions = 0;
+
+		if ((p_traits.decorations & (WD_TITLE | WD_MENU | WD_MINIMIZE | WD_MAXIMIZE | WD_CLOSE)) != 0 && p_traits.is_resizable)
+		{
+			t_style.decorations |= GDK_DECOR_RESIZEH;
+			t_style.functions |= GDK_FUNC_RESIZE;
+		}
+		if (p_traits.decorations & WD_TITLE)
+			t_style.decorations |= GDK_DECOR_TITLE | GDK_DECOR_BORDER;
+		if (p_traits.decorations & WD_MENU)
+			t_style.decorations |= GDK_DECOR_MENU;
+		if (p_traits.decorations & WD_MINIMIZE)
+		{
+			t_style.decorations |= GDK_DECOR_MINIMIZE;
+			t_style.functions |= GDK_FUNC_MINIMIZE;
+		}
+		if (p_traits.decorations & WD_MAXIMIZE)
+		{
+			t_style.decorations |= GDK_DECOR_MAXIMIZE;
+			t_style.functions |= GDK_FUNC_MAXIMIZE;
+		}
+		//TS-2007-08-20 Added handler for WD_CLOSE
+		if (p_traits.decorations & WD_CLOSE)
+			t_style.functions |= GDK_FUNC_CLOSE;
+		if (p_traits.decorations != 0)
+			t_style.functions |= GDK_FUNC_MOVE;
+
+		if (p_traits.decorations & WD_SHAPE)
+			t_style.decorations = 0;
+
+		return t_style;
+	}
+
+	if (p_traits.is_resizable)
+	{
+		t_style.decorations = GDK_DECOR_RESIZEH | GDK_DECOR_MAXIMIZE | GDK_DECOR_TITLE;
+		t_style.functions = GDK_FUNC_RESIZE | GDK_FUNC_MOVE | GDK_FUNC_MAXIMIZE | GDK_FUNC_CLOSE;
+	}
+	else
+	{
+		t_style.decorations = GDK_DECOR_TITLE | GDK_DECOR_BORDER;
+		t_style.functions = GDK_FUNC_MOVE | GDK_FUNC_MINIMIZE | GDK_FUNC_CLOSE;
+	}
+
+	switch (p_traits.mode)
+	{
+	case WM_PALETTE:
+		// A palette asks for its border too. A resizable one asked for
+		// its title but not its border, and labwc (the Raspberry Pi OS
+		// desktop) frames a utility window only when it asks for its
+		// border: the Property Inspector had no title bar there and
+		// could not be moved or closed (LittleNemo, forum p27847, on
+		// OXTB7, whose engine has the same code). A palette that cannot
+		// be resized already asked for it; other windows are as they
+		// were (tools/ci/palette_border_check.py)
+		t_style.decorations |= GDK_DECOR_MENU | GDK_DECOR_BORDER;
+		break;
+	case WM_TOP_LEVEL:
+	case WM_TOP_LEVEL_LOCKED:
+	case WM_MODELESS:
+	case WM_DRAWER:
+		t_style.decorations |= GDK_DECOR_MENU;
+		if (p_traits.width > DECORATION_MINIMIZE_WIDTH)
+		{
+			t_style.decorations |= GDK_DECOR_MINIMIZE;
+			t_style.functions |= GDK_FUNC_MINIMIZE;
+		}
+		break;
+	case WM_LICENSE:
+		t_style.functions = 0;
+		break;
+	default:
+		break;
+	}
+
+	return t_style;
+}
+
+// The name of the program that a window belongs to, by which a desktop knows its icon and
+// puts its windows together
+static void set_window_class(GdkWindow *p_window)
+{
     // GDK does not provide an easy way to change the WM class properties after
     // window creation time. As a result, we have to do it manually.
     x11::XClassHint chints;
@@ -429,8 +495,28 @@ void MCStack::sethints()
 	{
 		chints.res_name = (char*)*t_app_name_cstr;
 		chints.res_class = (char*)*t_app_name_cstr;
-    	x11::XSetClassHint(x11::gdk_x11_display_get_xdisplay(MCdpy), x11::gdk_x11_drawable_get_xid(window), &chints);
+    	x11::XSetClassHint(x11::gdk_x11_display_get_xdisplay(MCdpy), x11::gdk_x11_drawable_get_xid(p_window), &chints);
 	}
+}
+
+void MCStack::sethints()
+{
+	if (!opened || MCnoui || window == DNULL)
+		return;
+		
+	MCLinuxWindowStyle t_style;
+	t_style = MCLinuxGetWindowStyle(getwindowtraits());
+
+	gdk_window_set_type_hint(window, t_style.type);
+	gdk_window_set_override_redirect(window, t_style.is_unmanaged);
+
+    // TODO: initial input focus
+	//whints.input = MCpointerfocus;
+	// (The initial state, for startUpIconic, is set in platform_openwindow.)
+
+    gdk_window_set_group(window, ((MCScreenDC*)MCscreen)->GetNullWindow());
+    
+	set_window_class(window);
 
     // TODO: is this just another way of ensuring on-top-ness?
 	//if (mode >= WM_PALETTE)
@@ -440,114 +526,10 @@ void MCStack::sethints()
 	//	                PropModeReplace, (unsigned char *)&data, 1);
 	//}
 	
-    // What decorations and modifications should the window have?
-    gint t_decorations = 0;
-    gint t_functions = 0;
-	if (flags & F_RESIZABLE) // && mode != WM_PALETTE)
-	{
-        t_decorations = GDK_DECOR_RESIZEH | GDK_DECOR_MAXIMIZE | GDK_DECOR_TITLE;
-        t_functions = GDK_FUNC_RESIZE | GDK_FUNC_MOVE | GDK_FUNC_MAXIMIZE | GDK_FUNC_CLOSE;
-	}
-	else
-	{
-		t_decorations = GDK_DECOR_TITLE | GDK_DECOR_BORDER;
-        t_functions = GDK_FUNC_MOVE | GDK_FUNC_MINIMIZE | GDK_FUNC_CLOSE;
-	}
+	// (According to the GDK documentation, most WMs ignore the Motif hints anyway)
+	gdk_window_set_decorations(window, GdkWMDecoration(t_style.decorations));
+	gdk_window_set_functions(window, GdkWMFunction(t_style.functions));
 
-    // TODO: input modality hints
-    // (According to the GDK documentation, most WMs ignore the Motif hints anyway)
-	switch (mode)
-	{
-        case WM_TOP_LEVEL:
-        case WM_TOP_LEVEL_LOCKED:
-        case WM_MODELESS:
-        case WM_PALETTE:
-        case WM_DRAWER:
-            t_decorations |= GDK_DECOR_MENU;
-            // A palette asks for its border too. A resizable one asked for
-            // its title but not its border, and labwc (the Raspberry Pi OS
-            // desktop) frames a utility window only when it asks for its
-            // border: the Property Inspector had no title bar there and
-            // could not be moved or closed (LittleNemo, forum p27847, on
-            // OXTB7, whose engine has the same code). A palette that cannot
-            // be resized already asked for it; other windows are as they
-            // were (tools/ci/palette_border_check.py)
-            if (mode == WM_PALETTE)
-                t_decorations |= GDK_DECOR_BORDER;
-            if (mode != WM_PALETTE && view_getrect().width > DECORATION_MINIMIZE_WIDTH)
-            {
-                t_decorations |= GDK_DECOR_MINIMIZE;
-                t_functions |= GDK_FUNC_MINIMIZE;
-            }
-
-            //mwmhints.input_mode = MWM_INPUT_MODELESS;
-            break;
-        case WM_LICENSE:
-            t_functions = 0;
-            //mwmhints.input_mode = MWM_INPUT_SYSTEM_MODAL;
-            break;
-        default:
-            //mwmhints.input_mode = MWM_INPUT_FULL_APPLICATION_MODAL;
-            break;
-	}
-    
-	if (flags & F_DECORATIONS)
-	{
-        // Set all of the decorations manually
-        t_decorations = 0;
-        t_functions = 0;
-		
-		if ( ( decorations & ( WD_TITLE | WD_MENU | WD_MINIMIZE | WD_MAXIMIZE | WD_CLOSE ) )  && flags & F_RESIZABLE ) //&& mode != WM_PALETTE)
-		{
-			t_decorations |= GDK_DECOR_RESIZEH;
-            t_functions |= GDK_FUNC_RESIZE;
-		}
-
-		if (decorations & WD_TITLE)
-		{
-			t_decorations |= GDK_DECOR_TITLE | GDK_DECOR_BORDER;
-		}
-
-		if (decorations & WD_MENU)
-		{
-			t_decorations |= GDK_DECOR_MENU;
-		}
-
-		if (decorations & WD_MINIMIZE)
-		{
-			t_decorations |= GDK_DECOR_MINIMIZE;
-            t_functions |= GDK_FUNC_MINIMIZE;
-		}
-        
-		if (decorations & WD_MAXIMIZE)
-		{
-			t_decorations |= GDK_DECOR_MAXIMIZE;
-            t_functions |= GDK_FUNC_MAXIMIZE;
-		}
-		
-		//TS-2007-08-20 Added handler for WD_CLOSE
-		if (decorations & WD_CLOSE)
-		{
-			t_functions |= GDK_FUNC_CLOSE;
-		}
-		
-		if ( decorations != 0 ) 
-			t_functions |= GDK_FUNC_MOVE;
-
-		//TS 
-		if ( decorations & WD_SHAPE )
-		{
-			t_decorations = 0;
-		}
-		
-	}
-    
-    // TODO: test if this comment is still true
-	// Gnome gets confused with these set
-	//if (flags & F_DECORATIONS)
-    gdk_window_set_decorations(window, GdkWMDecoration(t_decorations));
-    gdk_window_set_functions(window, GdkWMFunction(t_functions));
-	
 	//TS 2007-11-08 : Adding in additional hint _NET_WM_STATE == _NET_WM_STATE_ABOVE if we have set WD_UTILITY (i.e. systemwindow == true)
 	if (decorations & WD_UTILITY)
 	{
@@ -607,14 +589,9 @@ MCRectangle MCStack::view_platform_getwindowrect(void) const
 
 	if (MClockscreen != 0)
 	{
-		MCRectangle t_content_rect, t_diff_rect;
+		MCRectangle t_content_rect;
 		((MCScreenDC *)MCscreen)->device_getwindowgeometry(window, t_content_rect);
-		t_content_rect = MCscreen->screentologicalrect(t_content_rect);
-		t_diff_rect.x = rect.x - (t_content_rect.x - t_frame_rect.x);
-		t_diff_rect.y = rect.y - (t_content_rect.y - t_frame_rect.y);
-		t_diff_rect.width = rect.width + (t_frame_rect.width - t_content_rect.width);
-		t_diff_rect.height = rect.height + (t_frame_rect.height - t_content_rect.height);
-		return t_diff_rect;
+		return MCWindowGetRectWithFrame(rect, MCscreen->screentologicalrect(t_content_rect), t_frame_rect);
 	}
 
 	return t_frame_rect;
@@ -629,15 +606,9 @@ MCRectangle MCStack::view_device_getwindowrect(void) const
     
     if (MClockscreen != 0)
     {
-        MCRectangle t_content_rect, t_diff_rect;
+        MCRectangle t_content_rect;
         ((MCScreenDC *)MCscreen)->device_getwindowgeometry(window, t_content_rect);
-        // the content rect of a window should always be contained (or equal) to the frame rect
-        // so compute these 4 margins and then apply them to the rect of the stack
-        t_diff_rect.x = rect.x - (t_content_rect.x - t_frame_rect.x);
-        t_diff_rect.y = rect.y - (t_content_rect.y - t_frame_rect.y);
-        t_diff_rect.width = rect.width + (t_frame_rect.width - t_content_rect.width);
-        t_diff_rect.height = rect.height + (t_frame_rect.height - t_content_rect.height);
-        return t_diff_rect;
+        return MCWindowGetRectWithFrame(rect, t_content_rect, t_frame_rect);
     }
     
     return t_frame_rect;
@@ -683,7 +654,11 @@ MCRectangle MCStack::view_device_setgeom(const MCRectangle &p_rect,
     MCRectangle t_old_rect;
     t_old_rect = MCU_make_rect(t_root_x, t_root_y, t_width, t_height);
     
-    if (!(flags & F_WM_PLACE) || state & CS_BEEN_MOVED)
+    // Where it is, is for the window manager to say, if the stack is told to leave that to it
+    // and has not been moved since
+    bool t_place;
+    t_place = !getflag(F_WM_PLACE) || getstate(CS_BEEN_MOVED);
+    if (t_place)
     {
         GdkGeometry t_geom;
         t_geom.win_gravity = GDK_GRAVITY_STATIC;
@@ -706,30 +681,13 @@ MCRectangle MCStack::view_device_setgeom(const MCRectangle &p_rect,
         // By setting these "user" flags, we tell the window manager that we
         // know best and it should not attempt to remove or resize the window
         // according to its preferences.
-        if (!(flags & F_WM_PLACE) || (state & CS_BEEN_MOVED))
-            t_hints |= GDK_HINT_USER_POS;
-        t_hints |= GDK_HINT_USER_SIZE;
+        t_hints |= GDK_HINT_USER_POS | GDK_HINT_USER_SIZE;
         
         gdk_window_set_geometry_hints(window, &t_geom, GdkWindowHints(t_hints));
-        //gdk_window_move_resize(window, p_rect.x, p_rect.y, p_rect.width, p_rect.height);
     }
     
-    // OXT-Beyond: the window can seem to have this place or size only because the
-    // window manager has not come yet to what it was asked for last, which was
-    // another one (MCLinuxWindowRequests)
-    MCLinuxWindowRequests& t_requests = window_requests(window);
-    real8 t_now;
-    t_now = MCS_time();
-    MCRectangle t_last;
-    t_last = t_now < t_requests.asked_until ? t_requests.asked : t_old_rect;
     bool t_move, t_resize;
-    t_move = (!(flags & F_WM_PLACE) || state & CS_BEEN_MOVED) &&
-        (t_requests.ask_always ||
-         t_root_x != p_rect.x || t_root_y != p_rect.y ||
-         t_last.x != p_rect.x || t_last.y != p_rect.y);
-    t_resize = t_requests.ask_always ||
-        t_width != p_rect.width || t_height != p_rect.height ||
-        t_last.width != p_rect.width || t_last.height != p_rect.height;
+    window_requests(window).ask(p_rect, t_old_rect, t_place, MCS_time(), t_move, t_resize);
 
     if (t_move && t_resize)
         gdk_window_move_resize(window, p_rect.x, p_rect.y, p_rect.width, p_rect.height);
@@ -738,24 +696,6 @@ MCRectangle MCStack::view_device_setgeom(const MCRectangle &p_rect,
     else if (t_resize)
         gdk_window_resize(window, p_rect.width, p_rect.height);
 
-    if (t_move || t_resize)
-    {
-        t_requests.asked = p_rect;
-        if (!t_move)
-        {
-            t_requests.asked.x = t_last.x;
-            t_requests.asked.y = t_last.y;
-        }
-        t_requests.asked_until = t_now + WINDOW_ANSWER_LIMIT;
-        t_requests.is_waiting = true;
-    }
-    if (t_resize && t_requests.old_count < WINDOW_OLD_SIZES && t_now < t_requests.opening_until)
-    {
-        t_requests.old_widths[t_requests.old_count] = t_last.width;
-        t_requests.old_heights[t_requests.old_count] = t_last.height;
-        t_requests.old_count++;
-    }
-    
     // Set the fullscreen-ness of the window appropriately
     // Use the window manager to set to full screen.
     if (getextendedstate(ECS_FULLSCREEN))
@@ -764,38 +704,6 @@ MCRectangle MCStack::view_device_setgeom(const MCRectangle &p_rect,
         gdk_window_unfullscreen(window);
     
 	return t_old_rect;
-}
-
-void MCStack::setgeom()
-{
-	if (!opened)
-		return;
-	
-	if (window == DNULL)
-	{
-		state &= ~CS_NEED_RESIZE;
-		// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-		MCRedrawLockScreen();
-		resize(rect . width, rect . height);
-		MCRedrawUnlockScreen();
-		mode_setgeom();
-		return;
-	}
-
-	// IM-2013-10-04: [[ FullscreenMode ]] Use view methods to get / set the stack viewport
-	MCRectangle t_old_rect;
-	t_old_rect = view_getstackviewport();
-	
-	rect = view_setstackviewport(rect);
-	
-	state &= ~CS_NEED_RESIZE;
-	
-	// IM-2013-10-04: [[ FullscreenMode ]] Return values from view methods are
-	// in stack coords so don't need to transform
-	if (t_old_rect.x != rect.x || t_old_rect.y != rect.y || t_old_rect.width != rect.width || t_old_rect.height != rect.height)
-		resize(t_old_rect.width, t_old_rect.height);
-		
-	state &= ~CS_ISOPENING;
 }
 
 void MCStack::platform_openwindow(Boolean override)
@@ -816,16 +724,9 @@ void MCStack::platform_openwindow(Boolean override)
 		if (!gdk_window_is_visible(window))
 		{
 			MCLinuxWindowRequests& t_requests = window_requests(window);
-			if (t_requests.was_shown)
-			{
-				t_requests.ask_always = true;
+			if (t_requests.returns_to_screen())
 				view_platform_setgeom(m_view_rect);
-				t_requests.ask_always = false;
-			}
-			t_requests.was_shown = true;
-			t_requests.opening_until = MCS_time() + WINDOW_ANSWER_LIMIT;
-			t_requests.old_count = 0;
-			t_requests.asked_again = 0;
+			t_requests.opens(MCS_time());
 		}
 		MCscreen -> openwindow(window, override);
 		setmodalhints();
