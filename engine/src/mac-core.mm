@@ -41,9 +41,6 @@ bool MCMacPlatformSystemStyleIsDark(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool s_have_desktop_height = false;
-static CGFloat s_desktop_height = 0.0f;
-
 static NSLock *s_callback_lock = nil;
 
 // MW-2014-08-14: [[ Bug 13016 ]] This holds the window that is currently being
@@ -593,8 +590,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 
 - (void)applicationDidChangeScreenParameters:(NSNotification *)notification
 {
-	// Make sure we refetch the primary screen height.
-	s_have_desktop_height = false;
+	MCMacPlatformHandleScreensChanged();
 	
 	// Dispatch the notification.
 	MCPlatformCallbackSendScreenParametersChanged();
@@ -1209,35 +1205,6 @@ void MCPlatformBeep(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformGetScreenCount(uindex_t& r_count)
-{
-	r_count = [[NSScreen screens] count];
-}
-
-void MCPlatformGetScreenViewport(uindex_t p_index, MCRectangle& r_viewport)
-{
-	NSRect t_viewport;
-	t_viewport = [[[NSScreen screens] objectAtIndex: p_index] frame];
-	MCMacPlatformMapScreenNSRectToMCRectangle(t_viewport, r_viewport);
-}
-
-void MCPlatformGetScreenWorkarea(uindex_t p_index, MCRectangle& r_workarea)
-{
-	MCMacPlatformMapScreenNSRectToMCRectangle([[[NSScreen screens] objectAtIndex: p_index] visibleFrame], r_workarea);
-}
-
-void MCPlatformGetScreenPixelScale(uindex_t p_index, MCGFloat& r_scale)
-{
-	NSScreen *t_screen;
-	t_screen = [[NSScreen screens] objectAtIndex: p_index];
-	if ([t_screen respondsToSelector: @selector(backingScaleFactor)])
-		r_scale = static_cast<MCGFloat>([t_screen backingScaleFactor]);
-	else
-		r_scale = 1.0f;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 static MCPlatformWindowRef s_backdrop_window = nil;
 
 void MCMacPlatformSyncBackdrop(void)
@@ -1455,48 +1422,6 @@ bool MCMacPlatformIsDrawSyncEvent(NSEvent *event)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-CGFloat get_desktop_height()
-{
-	if (!s_have_desktop_height)
-	{
-		s_desktop_height = 0.0f;
-		
-		for (NSScreen * t_screen in [NSScreen screens])
-		{
-			NSRect t_rect = [t_screen frame];
-			if (t_rect.origin.y + t_rect.size.height > s_desktop_height)
-				s_desktop_height = t_rect.origin.y + t_rect.size.height;
-		}
-		
-		s_have_desktop_height = true;
-	}
-	
-	return s_desktop_height;
-}
-
-void MCMacPlatformMapScreenMCPointToNSPoint(MCPoint p, NSPoint& r_point)
-{
-	r_point = NSMakePoint(p . x, get_desktop_height() - p . y);
-}
-
-void MCMacPlatformMapScreenNSPointToMCPoint(NSPoint p, MCPoint& r_point)
-{
-	r_point . x = int16_t(p . x);
-	r_point . y = int16_t(get_desktop_height() - p . y);
-}
-
-void MCMacPlatformMapScreenMCRectangleToNSRect(MCRectangle r, NSRect& r_rect)
-{
-	r_rect = NSMakeRect(CGFloat(r . x), get_desktop_height() - CGFloat(r . y + r . height), CGFloat(r . width), CGFloat(r . height));
-}
-
-void MCMacPlatformMapScreenNSRectToMCRectangle(NSRect r, MCRectangle& r_rect)
-{
-	r_rect = MCRectangleMake(int16_t(r . origin . x), int16_t(get_desktop_height() - (r . origin . y + r . size . height)), int16_t(r . size . width), int16_t(r . size . height));
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 void MCMacPlatformShowMessageDialog(MCStringRef p_title,
                                     MCStringRef p_message)
 {
@@ -1549,9 +1474,7 @@ bool MCMacPlatformRevealInFinder(MCStringRef p_path)
 
 static void display_reconfiguration_callback(CGDirectDisplayID display, CGDisplayChangeSummaryFlags flags, void *userInfo)
 {
-	// COCOA-TODO: Make this is a little more discerning (only need to reset if
-	//   primary geometry changes).
-	s_have_desktop_height = false;
+	MCMacPlatformHandleScreensChanged();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

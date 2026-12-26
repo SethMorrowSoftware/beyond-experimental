@@ -44,7 +44,7 @@
 #include "debug.h"
 #include "scrolbar.h"
 #include "button.h"
-#include "resolution.h"
+#include "graphics_util.h"
 #include "redraw.h"
 #include "notify.h"
 #include "dispatch.h"
@@ -208,62 +208,6 @@ uint2 MCScreenDC::getpad()
 MCColor *MCScreenDC::getaccentcolors()
 {
 	return nil;
-}
-
-bool MCScreenDC::platform_displayinfocacheable(void)
-{
-	return true;
-}
-
-// IM-2013-08-01: [[ ResIndependence ]] refactored methods that return device coordinates
-uint16_t MCScreenDC::platform_getwidth(void)
-{
-	MCRectangle t_viewport;
-	MCPlatformGetScreenViewport(0, t_viewport);
-	return t_viewport . width;
-}
-
-uint16_t MCScreenDC::platform_getheight(void)
-{
-	MCRectangle t_viewport;
-	MCPlatformGetScreenViewport(0, t_viewport);
-	return t_viewport . height;
-}
-
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplay *& r_displays, uint32_t &r_count)
-{
-	bool t_success;
-	t_success = true;
-	
-	MCDisplay *t_displays;
-	t_displays = nil;
-	
-	uint32_t t_display_count;
-	t_display_count = 0;
-	
-	MCPlatformGetScreenCount(t_display_count);
-	
-	if (t_success)
-		t_success = MCMemoryNewArray(t_display_count, t_displays);
-	
-	if (t_success)
-	{
-		for(uindex_t i = 0; i < t_display_count; i++)
-		{
-			t_displays[i] . index = i;
-			MCPlatformGetScreenViewport(i, t_displays[i] . viewport);
-			MCPlatformGetScreenWorkarea(i, t_displays[i] . workarea);
-			MCPlatformGetScreenPixelScale(i, t_displays[i] . pixel_scale);
-		}
-	}
-	
-	if (!t_success)
-		MCMemoryDeleteArray(t_displays);
-
-	r_displays = t_displays;
-	r_count = t_display_count;
-	
-	return true;
 }
 
 void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mode mode, Boolean resizable)
@@ -1204,45 +1148,6 @@ double MCMacGetAnimationCurrentTime(void)
 void MCMacBreakWait(void)
 {
 	MCPlatformBreakWait();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCResPlatformInitPixelScaling(void)
-{
-}
-
-bool MCResPlatformSupportsPixelScaling(void)
-{
-	return true;
-}
-
-bool MCResPlatformCanChangePixelScaling(void)
-{
-	return true;
-}
-
-bool MCResPlatformCanSetPixelScale(void)
-{
-	return false;
-}
-
-MCGFloat MCResPlatformGetDefaultPixelScale(void)
-{
-	return 1.0f;
-}
-
-// IM-2014-03-14: [[ HiDPI ]] UI scale is 1.0 on OSX
-MCGFloat MCResPlatformGetUIDeviceScale(void)
-{
-	return 1.0;
-}
-
-// IM-2014-01-30: [[ HiDPI ]] Reopen windows when usePixelScale is changed
-void MCResPlatformHandleScaleChange(void)
-{
-	// Global use-pixel-scaling value has been updated, so now we just need to reopen any open stack windows
-	MCstacks->reopenallstackwindows();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

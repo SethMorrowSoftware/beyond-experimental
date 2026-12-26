@@ -675,6 +675,9 @@ bool MCMacMapNSStringToCodepoint(NSString *string, codepoint_t& r_codepoint);
 bool MCMacMapCodepointToNSString(codepoint_t p_codepoint, NSString*& r_string);
 bool MCMacMapSelectorToTextInputAction(SEL p_selector, MCPlatformTextInputAction& r_action);
 
+// The places on the computer's screens (mac-screens.mm). macOS counts from the bottom of the
+// main one up, so it is looked again how high that is when the screens have changed
+void MCMacPlatformHandleScreensChanged(void);
 void MCMacPlatformMapScreenMCPointToNSPoint(MCPoint point, NSPoint& r_point);
 void MCMacPlatformMapScreenNSPointToMCPoint(NSPoint point, MCPoint& r_point);
 

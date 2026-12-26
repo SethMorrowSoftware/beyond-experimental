@@ -332,37 +332,6 @@ void MCScreenDC::ungrabpointer()
 	}
 }
 
-extern MCGFloat MCWin32GetLogicalToScreenScale();
-uint2 MCScreenDC::platform_getwidth()
-{
-	HDC winhdc = GetDC(NULL);
-
-	uint32_t t_width;
-	t_width = GetDeviceCaps(winhdc, HORZRES);
-
-	ReleaseDC(NULL, winhdc);
-
-	// IM-2014-01-28: [[ HiDPI ]] Convert screen width to logical size
-	t_width = t_width / MCWin32GetLogicalToScreenScale();
-
-	return t_width;
-}
-
-uint2 MCScreenDC::platform_getheight()
-{
-	HDC winhdc = GetDC(NULL);
-
-	uint32_t t_height;
-	t_height = (uint2)GetDeviceCaps(winhdc, VERTRES);
-
-	ReleaseDC(NULL, winhdc);
-
-	// IM-2014-01-28: [[ HiDPI ]] Convert screen height to logical size
-	t_height = t_height / MCWin32GetLogicalToScreenScale();
-
-	return t_height;
-}
-
 uint2 MCScreenDC::getwidthmm()
 {
 	HDC winhdc = GetDC(NULL);
@@ -1006,42 +975,6 @@ void MCScreenDC::settaskbarstate(bool p_visible)
 
 	// Don't notify or update fonts when changing titlebar visibility
 	processdesktopchanged(false, false);
-}
-
-void MCScreenDC::processdesktopchanged(bool p_notify, bool p_update_fonts)
-{
-	// IM-2014-01-28: [[ HiDPI ]] Use updatedisplayinfo() method to update & compare display details
-	bool t_changed;
-	t_changed = false;
-
-	/* Update any system metrics which are used often and are cached. */
-	updatemetrics();
-
-	updatedisplayinfo(t_changed);
-
-	if (t_changed && (backdrop_active || backdrop_hard))
-	{
-		uint4 t_display_count;
-		const MCDisplay *t_displays;
-
-		t_display_count = getdisplays(t_displays, false);
-
-		// The workarea is in logical coordinates but SetWindowPos wants
-		// physical screen pixels, so convert it as initialisebackdrop does;
-		// otherwise the backdrop came out the wrong size and in the wrong
-		// place at 125% or 150% scaling after a display change.
-		MCRectangle t_screen_rect;
-		t_screen_rect = logicaltoscreenrect(t_displays[0] . workarea);
-		SetWindowPos(backdrop_window, NULL, t_screen_rect . x, t_screen_rect . y, t_screen_rect . width, t_screen_rect . height, 0);
-	}
-
-    // Force a recompute of fonts as they may have changed
-	if (p_update_fonts)
-	    MCdispatcher->recomputefonts(NULL, true);
-    //MCRedrawDirtyScreen();
-    
-	if (p_notify && t_changed)
-		MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_desktop_changed);
 }
 
 void MCScreenDC::showtaskbar()

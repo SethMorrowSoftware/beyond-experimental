@@ -124,8 +124,6 @@ void MCPlatformCallbackSendApplicationResume(void)
 	MCPlatformHandleApplicationResume();
 }
 
-#endif // FEATURE_PLATFORM_APPLICATION
-
 //////////
 
 void MCPlatformCallbackSendScreenParametersChanged(void)
@@ -133,6 +131,8 @@ void MCPlatformCallbackSendScreenParametersChanged(void)
     //MCLog("Application -> ScreenParametersChanged()", 0);
 	MCPlatformHandleScreenParametersChanged();
 }
+
+#endif // FEATURE_PLATFORM_APPLICATION
 
 //////////
 
