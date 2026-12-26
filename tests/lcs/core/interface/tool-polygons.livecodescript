@@ -127,16 +127,26 @@ on TestToolPolygonGraphicOfManyCorners
 end TestToolPolygonGraphicOfManyCorners
 
 on TestToolCurveGraphic
-   local tPoints
-   _Prepare
-   set the style of the templateGraphic to "curve"
-   choose graphic tool
-   -- (so that the pointer goes there in steps)
-   set the dragSpeed to 200
-   drag from 120, 20 to 180, 80
-   choose browse tool
+   local tPoints, tSpeed
+   -- The pointer goes there in steps, for as long as the way takes at this
+   -- speed. A busy computer makes fewer of them in that time, and gets more of
+   -- it then
+   repeat for each item tSpeed in "200,40,10"
+      if there is a stack kStack then
+         delete stack kStack
+      end if
+      _Prepare
+      set the style of the templateGraphic to "curve"
+      choose graphic tool
+      set the dragSpeed to tSpeed
+      drag from 120, 20 to 180, 80
+      choose browse tool
+      put the points of graphic 1 into tPoints
+      if the number of lines of tPoints > 5 then
+         exit repeat
+      end if
+   end repeat
    TestAssertIs "one graphic is made", the number of graphics, 1
-   put the points of graphic 1 into tPoints
    TestAssertIs "   that begins where the button went down", line 1 of tPoints, "120,20"
    TestAssert "   has the points that the pointer came by", the number of lines of tPoints > 5
    TestAssertIs "   and ends where it went up", the last line of tPoints, "180,80"
