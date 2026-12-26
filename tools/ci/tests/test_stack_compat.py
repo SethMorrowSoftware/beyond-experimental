@@ -307,7 +307,10 @@ class Outcomes(unittest.TestCase):
         self.asked = []
 
         def fake_read(engine, stack, out_file, timeout, save_in=None, formats=()):
-            self.asked.append((os.path.relpath(stack, REPO), list(formats)))
+            # (a made one is in a temporary folder, on Windows often on
+            # another drive than the repository)
+            name = os.path.relpath(stack, REPO) if stack.startswith(REPO + os.sep) else stack
+            self.asked.append((name, list(formats)))
             self.program, self.options = os.path.basename(engine[0]), engine[1:]
             return answers[engine]._replace(saved=dict.fromkeys(formats, 'no'))
         with tempfile.TemporaryDirectory() as tmp:
