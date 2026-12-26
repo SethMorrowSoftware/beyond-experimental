@@ -661,6 +661,29 @@ on TestTheOtherEndCloses
    TestAssert "until it is closed", _WaitUntilGone(sPeer)
 end TestTheOtherEndCloses
 
+-- Several connections end at once: each is told of once, and what still waits to
+-- read is not answered. (In a Windows app it was answered with nothing, and
+-- socketClosed came again, when something else had happened to a socket by then.)
+on TestTheOtherEndsCloseAtOnce
+   local tNumber, tPeers, tPeer, tExpected
+   _Listen
+   repeat with tNumber = 1 to 5
+      put empty into sPeer
+      put empty into sMessages
+      open socket to _Client(tNumber)
+      TestAssert "connection" && tNumber && "is accepted", _WaitFor("accepted")
+      put sPeer & return after tPeers
+      read from socket _Client(tNumber) until return with message "skRead"
+      put "socketClosed 127.0.0.1:PORT|" & tNumber & return after tExpected
+   end repeat
+   _Pause 50
+   put empty into sMessages
+   repeat for each line tPeer in tPeers
+      close socket tPeer
+   end repeat
+   _Expect "each is told of once", tExpected, true
+end TestTheOtherEndsCloseAtOnce
+
 -- What was written arrives, though the socket was closed right after
 on TestCloseAfterAWrite
    local tMuch

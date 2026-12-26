@@ -993,11 +993,13 @@ jobs:
       # baseline entries that passed; the log has every failed test's
       # output. CI is "true" here, so the tests that act on the desktop
       # (they start and end Notepad, and set the clipboard) run too. --jobs
-      # 4: the tests of four files at a time.
+      # 4: the tests of four files at a time. Those of sockets run a second
+      # time by an engine with windows, which hears of a socket in another
+      # way (a message to one of them).
       - name: Engine tests
         id: engine_tests
         timeout-minutes: 45
-        run: python tools/ci/run_engine_tests.py --bin win-x86_64-bin --jobs 4 --log "$env:RUNNER_TEMP\build-logs\engine-tests.log"
+        run: python tools/ci/run_engine_tests.py --bin win-x86_64-bin --jobs 4 --with-windows core/network/ --log "$env:RUNNER_TEMP\build-logs\engine-tests.log"
 
       - name: Build installer
         id: installer
@@ -1863,7 +1865,7 @@ jobs:
 
       - name: Engine tests
         timeout-minutes: 45
-        run: python tools/ci/run_engine_tests.py --bin win-x86-bin --arch x86 --jobs 4 --log "$env:RUNNER_TEMP\build-logs\engine-tests.log"
+        run: python tools/ci/run_engine_tests.py --bin win-x86-bin --arch x86 --jobs 4 --with-windows core/network/ --log "$env:RUNNER_TEMP\build-logs\engine-tests.log"
 
       # A standalone built from this build's runtime (standalone-community.exe)
       # by its development engine, as the IDE's builder does at its core,

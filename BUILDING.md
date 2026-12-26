@@ -1591,6 +1591,12 @@ with other tests or with you. It needs `Xvfb` and the libraries that the
 engine draws with, GTK 2 or GTK 3. The Linux x86-64 and arm64 builds pass
 it; the lines of these tests end with `(on a screen)`.
 
+A Windows engine with windows hears of its sockets in another way than one
+with `-ui`: a message to one of them says what can be done with a socket.
+`--with-windows core/network/` runs the tests with that in their names a
+second time without `-ui`, on your own screen, and adds ` (with windows)` to
+their names. Both Windows builds do.
+
 The tests that reach the internet (they look up livecode.com and
 google.com and connect to them, or ask web servers for files) are skipped
 when the computer cannot reach livecode.com: the runner tries first, with

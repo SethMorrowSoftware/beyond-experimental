@@ -342,7 +342,11 @@ static void handle_socket(WPARAM wParam, LPARAM lParam)
 	uindex_t i;
 	for (i = 0 ; i < MCsockets.GetCount() ; i++)
 	{
-		if (MCsockets[i]->fd == 0)
+		// What is left when a connection has ended goes to a read that still waits.
+		// (With nothing left, a read was answered in LiveCode too, and socketClosed
+		// came a second time with that, if this message was there before the engine
+		// had let go of the socket.)
+		if (MCsockets[i]->fd == 0 && MCsockets[i]->nread != 0)
 			MCsockets[i]->readsome();
 		if (wParam == MCsockets[i]->fd && !MCsockets[i]->shared)
 			break;

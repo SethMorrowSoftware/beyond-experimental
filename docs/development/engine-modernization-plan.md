@@ -280,6 +280,11 @@ Fixed are:
   `write to socket` without a message was not given to a `read from socket ... with
   message` of the same socket. That got it late, or never when the other end had closed
   the connection too.
+* Windows, in an engine with windows: when the other end closed a connection and nothing
+  was left for a `read from socket ... with message` that waited, that was often answered
+  with nothing, and `socketClosed` came a second time
+  ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN)). The Windows
+  builds run these script tests with windows too since then.
 
 **Left as they were**, because scripts may count on them: a connection that is refused
 sends the open message before its `socketError` on macOS and Linux, and only the
