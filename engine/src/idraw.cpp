@@ -555,7 +555,10 @@ void MCImage::magredrawdest(const MCRectangle &brect)
 	mrect = MCU_scale_rect(mrect, kMagnification);
 	
 	// MW-2011-01-05: [[ Bug 9895 ]] Trigger a redraw of the magnifier object.
-	MCMagnify::getopen() -> layer_redrawrect(mrect);
+	// There is none when no stack called Magnify could be opened.
+	MCMagnify *t_magnifier = MCMagnify::getopen();
+	if (t_magnifier != nil)
+		t_magnifier -> layer_redrawrect(mrect);
 }
 
 void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)

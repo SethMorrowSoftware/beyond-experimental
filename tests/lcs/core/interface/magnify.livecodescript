@@ -113,6 +113,24 @@ on TestMagnifyEndsWithItsStack
    TestAssert "   and so can another when it is deleted", _Magnify("two") and _IsOpen()
 end TestMagnifyEndsWithItsStack
 
+-- As in an app, which has no such stack
+on TestMagnifyWithoutItsStack
+   create stack kStack
+   _MakeImage "one"
+   set the magnify of image "one" of card 1 of stack kStack to true
+   TestAssert "an image can be magnified without a stack to show it", _Magnify("one")
+   TestAssert "   and no stack opens", not _IsOpen()
+
+   -- Each of these draws the image anew, which stopped the engine
+   select image "one" of card 1 of stack kStack
+   TestAssert "   and the image can be selected", the selected of image "one" of card 1 of stack kStack
+   select empty
+   TestAssert "   and no more", not the selected of image "one" of card 1 of stack kStack
+
+   set the magnify of image "one" of card 1 of stack kStack to false
+   TestAssert "   and it is not magnified once a script says so", not _Magnify("one")
+end TestMagnifyWithoutItsStack
+
 private function _ColorAt pPixels, pX, pY
    local tPixel, tColor
    put byte (pY * 256 + pX) * 4 + 2 to (pY * 256 + pX) * 4 + 4 of pPixels into tPixel
