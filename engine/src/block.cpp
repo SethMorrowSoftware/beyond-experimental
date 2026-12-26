@@ -1502,7 +1502,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 	if (flags & F_HAS_BACK_COLOR)
 	{
 		f -> setwordsback(t_old_words_back);
-		dc->setbackground(MCzerocolor);
+		dc->setbackground(MCscreen->zero_pixel);
 	}
 
 	// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.

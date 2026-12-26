@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "mctheme.h"
 #include "inputstate.h"
 #include "interface-settings.h"
 
@@ -1176,7 +1177,7 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 	}
 
 	MCRectangle trect = rect;
-	if (MClook == LF_MOTIF && state & CS_KFOCUSED
+	if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED
 	        && !(extraflags & EF_NO_FOCUS_BORDER))
 		drawfocus(dc, p_dirty);
 	if (flags & F_SHOW_BORDER)
@@ -1421,7 +1422,7 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 				sx = trect.x + trect.width - rightmargin - twidth - (borderwidth - DEFAULT_BORDER);
 				break;
 			}
-			if (flags & F_DISABLED && MClook != LF_MOTIF)
+			if (flags & F_DISABLED && MCThemeGetLook() != LF_MOTIF)
 			{
 				drawlabel(dc, sx + 1, sy + 1, twidth, trect, line, fontstyle);
 				setforeground(dc, DI_BOTTOM, False);

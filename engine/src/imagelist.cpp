@@ -410,3 +410,33 @@ void MCImageList::freepat(MCPatternRef &p_image)
 		}
 		while (tptr != images);
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+static MCImageList *s_patterns;
+
+MCPatternRef MCPatternAllocate(uint4 p_image_id, MCObject *p_object)
+{
+	return s_patterns -> allocpat(p_image_id, p_object);
+}
+
+void MCPatternFree(MCPatternRef& x_pattern)
+{
+	s_patterns -> freepat(x_pattern);
+}
+
+void MCPatternsClear(void)
+{
+	s_patterns = nil;
+}
+
+void MCPatternsInitialize(void)
+{
+	s_patterns = new (nothrow) MCImageList;
+}
+
+void MCPatternsFinalize(void)
+{
+	delete s_patterns;
+	s_patterns = nil;
+}

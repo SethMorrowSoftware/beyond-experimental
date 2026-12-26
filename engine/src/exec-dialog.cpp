@@ -866,7 +866,7 @@ void MCDialogSetColorDialogColors(MCExecContext& ctxt, uindex_t p_count, MCStrin
         MCColor t_color;
         if (i >= p_count || MCStringIsEmpty(p_color_list[i]) ||
             !MCscreen -> parsecolor(p_color_list[i], t_color))
-			t_color = MCzerocolor;
+			t_color = MCscreen->zero_pixel;
         t_success = t_list . Push(t_color);
     }
     

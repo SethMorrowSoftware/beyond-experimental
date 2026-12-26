@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "region.h"
 #include "redraw.h"
 #include "globals.h"
+#include "mctheme.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "templateobjects.h"
@@ -1083,7 +1084,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	default:
 		break;
 	}
-	if (MClook != LF_MOTIF && MCInputGetModifiers() & MS_CONTROL)
+	if (MCThemeGetLook() != LF_MOTIF && MCInputGetModifiers() & MS_CONTROL)
 		switch (key)
 		{
 		case XK_C:

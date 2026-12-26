@@ -60,7 +60,6 @@ extern Bool MCquit;
 //   iOS.
 
 
-extern Boolean MCaqua;
 extern MCStringRef MCcmd;
 
 /* The app code path is the folder relative to which the engine can find all
@@ -79,13 +78,6 @@ extern int4 MCshellfd;
 extern Boolean MCmmap;
 extern Boolean MCnoui;
 
-extern MCColor MCzerocolor;
-extern MCColor MConecolor;
-extern MCColor MChilitecolor;
-extern MCImageList *MCpatternlist;
-extern MCColor MCaccentcolor;
-extern MCColor MChilitecolor;
-extern MCColor MCselectioncolor;
 extern Linkatts MClinkatts;
 extern MCRectangle MCwbr;
 
@@ -133,7 +125,6 @@ extern int4 MCretcode;
 
 // global properties
 
-extern uint2 MClook;
 extern MCSemaphore MCtrylock;
 extern MCSemaphore MCerrorlock;
 extern uint2 MClockscreen;
@@ -147,8 +138,6 @@ extern Boolean MClockmessages;
 // environment variable OXT_FAST_PATHS is 0 when the engine starts, so that
 // any script can be run both ways and the results compared.
 extern bool MCfastpaths;
-extern MCTheme *MCcurtheme;
-extern uint4 MCmajorosversion;
 
 
 extern uint4 MCsecuremode;

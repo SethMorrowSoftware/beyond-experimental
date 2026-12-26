@@ -1578,10 +1578,10 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		return TRUE;
 	case WM_THEMECHANGED:
 	case WM_SYSCOLORCHANGE:
-		if (hwnd == pms->getinvisiblewindow() && MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN)
+		if (hwnd == pms->getinvisiblewindow() && MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN)
 		{
-			MCcurtheme->unload();
-			MCcurtheme->load();
+			MCThemeGetCurrent()->unload();
+			MCThemeGetCurrent()->load();
 
 			// MW-2011-08-17: [[ Redraw ]] The theme has changed so redraw everything.
 			MCRedrawDirtyScreen();

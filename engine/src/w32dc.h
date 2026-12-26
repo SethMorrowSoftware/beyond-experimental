@@ -55,7 +55,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define CONFIGURE_WAIT			0.5
 
 #define fixmaskrop(a) ((a == GXand || a == GXor)?(a == GXand?GXor:GXand):(a == GXandInverted?GXorInverted:GXandInverted))//DEBUG
-#define fixmaskcolor(a) (a.pixel == 0 ? MConecolor:MCzerocolor)//DEBUG
 
 
 extern LRESULT CALLBACK MCPlayerWindowProc(HWND hwnd, UINT msg, WPARAM wParam,

@@ -78,7 +78,7 @@ protected:
 	{
 		X_clear_globals();
 		MCcmd = MCSTR(p_engine);
-		MCpatternlist = new MCImageList;
+		MCPatternsInitialize();
 		MCselected = new MCSellist;
 		MCstacks = new MCStacklist(true);
 		// (that of an engine without windows)
@@ -96,8 +96,7 @@ protected:
 		MCstacks = nil;
 		delete MCselected;
 		MCselected = nil;
-		delete MCpatternlist;
-		MCpatternlist = nil;
+		MCPatternsFinalize();
 	}
 
 	template<typename T>
@@ -389,6 +388,38 @@ TEST_F(settings_at_start, the_names_of_the_colors)
 	begins_with_no_name(MCInterfaceGetAccentColor, MCInterfaceSetAccentColor);
 	begins_with_no_name(MCInterfaceGetHiliteColor, MCInterfaceSetHiliteColor);
 	begins_with_no_name(MCInterfaceGetSelectionHandleColor, MCInterfaceSetSelectionHandleColor);
+}
+
+// (The screen says which they are, and that of a computer with a desktop asks the system.
+// The one here is that of an engine without windows)
+TEST_F(settings_at_start, the_colors_that_the_system_gives)
+{
+	EXPECT_EQ("0,0,128", color_of(MCInterfaceGetHiliteColor));
+	EXPECT_EQ("0,0,128", color_of(MCInterfaceGetAccentColor));
+	EXPECT_EQ("0,0,0", color_of(MCInterfaceGetSelectionHandleColor));
+
+	MCInterfaceNamedColor t_color;
+	t_color . color . red = 0xffff;
+	t_color . color . green = t_color . color . blue = 0;
+	t_color . name = nil;
+	MCInterfaceSetHiliteColor(*m_ctxt, t_color);
+	MCInterfaceSetAccentColor(*m_ctxt, t_color);
+	MCInterfaceSetSelectionHandleColor(*m_ctxt, t_color);
+	EXPECT_EQ("255,0,0", color_of(MCInterfaceGetHiliteColor));
+	EXPECT_EQ("255,0,0", color_of(MCInterfaceGetAccentColor));
+	EXPECT_EQ("255,0,0", color_of(MCInterfaceGetSelectionHandleColor));
+
+	end();
+	start();
+	EXPECT_EQ("0,0,128", color_of(MCInterfaceGetHiliteColor));
+	EXPECT_EQ("0,0,128", color_of(MCInterfaceGetAccentColor));
+	EXPECT_EQ("0,0,0", color_of(MCInterfaceGetSelectionHandleColor));
+}
+
+// (0 is "Motif", which it is where the system has no theme, and 2 is "Windows 95")
+TEST_F(settings_at_start, the_lookAndFeel)
+{
+	begins_again<intenum_t>(MCInterfaceGetLookAndFeel, MCInterfaceSetLookAndFeel, LF_MOTIF, LF_WIN95);
 }
 
 TEST_F(settings_at_start, the_penColor_and_the_brushColor)

@@ -1221,12 +1221,12 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 				// Blank out the entry bit
 				MCRectangle dirty;
 					MCU_set_rect(dirty, 0, 0, rect.width, MENU_ARROW_SIZE);
-				if (MCcurtheme == nil ||
-					MCcurtheme -> drawmenubackground(context, dirty, curcard -> getrect(), false))
+				if (MCThemeGetCurrent() == nil ||
+					MCThemeGetCurrent() -> drawmenubackground(context, dirty, curcard -> getrect(), false))
 				{
 					// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 
-					//if ( MClook == LF_WIN95 && MCcurtheme != NULL )
+					//if ( MCThemeGetLook() == LF_WIN95 && MCThemeGetCurrent() != NULL )
 					if ( IsNativeWin() )
 						MCU_set_rect(dirty, DEFAULT_BORDER - 1, DEFAULT_BORDER - 1,
 									 rect.width - DEFAULT_BORDER,
@@ -1265,8 +1265,8 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 			{
 				MCRectangle dirty;
 					MCU_set_rect(dirty, 0, rect.height - MENU_ARROW_SIZE, rect.width, MENU_ARROW_SIZE);
-				if (MCcurtheme == nil ||
-					!MCcurtheme -> drawmenubackground(context, dirty, curcard -> getrect(), false))
+				if (MCThemeGetCurrent() == nil ||
+					!MCThemeGetCurrent() -> drawmenubackground(context, dirty, curcard -> getrect(), false))
 				{
 					// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 					if (IsNativeWin() )
@@ -2374,7 +2374,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		{
 			Object_pos wpx = OP_CENTER;
 			Object_pos wpy = OP_MIDDLE;
-			if (!MCaqua)
+			if (!kMCThemeIsAqua)
 			{
 				if (parentptr)
 				{
@@ -2409,7 +2409,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			break;
 		}
 	case WM_OPTION:
-		if (MClook != LF_WIN95)
+		if (MCThemeGetLook() != LF_WIN95)
 		{
 			trect = rel;
 			trect.y -= lasty - (trect.height >> 1);
@@ -2583,7 +2583,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
     // PM-2014-10-13: [[ Bug 13569 ]] after any messages are sent, attach all players previously detached
     MCPlayer::AttachPlayers(curcard -> getstack());
 #endif
-	if (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || (mode == WM_OPTION && MClook != LF_WIN95))
+	if (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || (mode == WM_OPTION && MCThemeGetLook() != LF_WIN95))
 	{
 		// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such
 		//   if this is an engine menu.

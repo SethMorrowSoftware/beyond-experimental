@@ -661,7 +661,7 @@ void MCField::drawcursor(MCContext *p_context, const MCRectangle &dirty)
 		//   at that place in its own window (in Preferences' list of panes).
 		if (!focusedparagraph->IsEmpty() && !IsMacLF() && !IsNativeGTK() && !getstate(CS_MENUFIELD))
 		{
-			if (MClook == LF_WIN95)
+			if (MCThemeGetLook() == LF_WIN95)
 			{
 				p_context->setforeground(p_context->getwhite());
 				p_context->setbackground(p_context->getblack());
@@ -760,7 +760,7 @@ void MCField::replacecursor(Boolean force, Boolean goal)
 
 void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, int4 yoffset, bool primary)
 {
-	if (flags & F_LIST_BEHAVIOR && MClook != LF_WIN95)
+	if (flags & F_LIST_BEHAVIOR && MCThemeGetLook() != LF_WIN95)
 	{
 		drect.y -= 2;
 		drect.height += 4;
@@ -867,7 +867,7 @@ void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, in
 		{
 			drect.x = mrect.x + 2;
 			drect.width = mrect.width - 4;
-			if (MClook != LF_WIN95)
+			if (MCThemeGetLook() != LF_WIN95)
 			{
 				drect.x--;
 				drect.width += 2;
@@ -983,7 +983,7 @@ void MCField::adjustpixmapoffset(MCContext *dc, uint2 index, int4 dy)
 
 void MCField::setfillforeground(MCDC *dc)
 {
-	setforeground(dc, DI_BACK, False, flags & F_SHOW_BORDER && (!(flags & F_F_AUTO_ARM) || MClook == LF_WIN95));
+	setforeground(dc, DI_BACK, False, flags & F_SHOW_BORDER && (!(flags & F_F_AUTO_ARM) || MCThemeGetLook() == LF_WIN95));
 
 	// MW-2012-09-04: [[ Bug 9759 ]] Make sure any pattern is offset correctly.
 	adjustpixmapoffset(dc, DI_BACK);
@@ -1014,7 +1014,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			// theirs with GTK 2, whose look is as it was.)
 			MCRectangle t_fill_rect;
 			if (getflag(F_SHOW_BORDER) && borderwidth == DEFAULT_BORDER && IsNativeGTK() &&
-			    (getflag(F_3D) || !MCcurtheme->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL)))
+			    (getflag(F_3D) || !MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL)))
 				t_fill_rect = MCU_intersect_rect(MCU_reduce_rect(frect, 1), dirty);
 			else
 				t_fill_rect = trect;
@@ -2255,7 +2255,7 @@ void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondar
 			drect = focusedparagraph->getcursorrect(-1, fixedheight, false, t_primary ? kMCParagraphCursorTypePrimary : kMCParagraphCursorTypeSecondary);
 
 		// positioncursor's rect, in card coords
-		if (flags & F_LIST_BEHAVIOR && MClook != LF_WIN95)
+		if (flags & F_LIST_BEHAVIOR && MCThemeGetLook() != LF_WIN95)
 		{
 			drect.y -= 2;
 			drect.height += 4;
@@ -2274,7 +2274,7 @@ void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondar
 		{
 			drect.x = mrect.x + 2;
 			drect.width = mrect.width - 4;
-			if (MClook != LF_WIN95)
+			if (MCThemeGetLook() != LF_WIN95)
 			{
 				drect.x--;
 				drect.width += 2;
@@ -2648,7 +2648,7 @@ void MCField::setupentry(MCButton *bptr, MCStringRef p_string)
 	obj_id = bptr->getid();
 	setname(bptr -> getname());
 	borderwidth = 0;
-	if (MClook == LF_WIN95)
+	if (MCThemeGetLook() == LF_WIN95)
 	{
 		if (MCFontGetAscent(bptr->getfontref()) < 11)
 			topmargin = 9;

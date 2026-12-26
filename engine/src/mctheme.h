@@ -17,6 +17,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef MCTHEME_H
 #define MCTHEME_H
 
+#include "parsedef.h"
+
 enum Widget_Type {
     WTHEME_TYPE_UNDEFINED,
     WTHEME_TYPE_ARROW,
@@ -223,17 +225,6 @@ typedef struct _MCWidgetTabPaneInfo
 }
 MCWidgetTabPaneInfo;
 
-#define IsMacLFAM() (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEMAC)
-#define IsMacLF() (MClook == LF_MAC || (MCcurtheme && MCcurtheme->getthemefamilyid() == LF_MAC))
-#define IsXLF() (MClook == LF_MOTIF || (MCcurtheme && MCcurtheme->getthemefamilyid() == LF_MOTIF))
-#define IsMacEmulatedLF() (MClook == LF_MAC && MCcurtheme == NULL)
-#define IsXEmulatedLF() (MClook == LF_MOTIF && MCcurtheme == NULL)
-
-// Added by TS, 2008-01-21
-#define IsNativeWin() ( MCcurtheme && MCcurtheme -> getthemeid() == LF_NATIVEWIN)
-#define IsNativeMac() ( MCcurtheme && MCcurtheme -> getthemeid() == LF_NATIVEMAC)
-#define IsNativeGTK() ( MCcurtheme && MCcurtheme -> getthemeid() == LF_NATIVEGTK)
-
 class MCTheme //base class for all widgets
 {
 public:
@@ -271,6 +262,41 @@ public:
 };
 
 MCTheme *MCThemeCreateNative(void);
-		
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The look that controls have. It is one for all of the engine, as the lookAndFeel is
+
+// What draws the controls of the system, or nil with a look that the engine draws
+MCTheme *MCThemeGetCurrent(void);
+// LF_MOTIF, LF_WIN95 or LF_MAC. With a theme it is the one that is the most like it
+uint2 MCThemeGetLook(void);
+
+// Chooses one of the three, or the theme of the system with LF_AM. Returns whether that is
+// another than before: a system without a theme keeps the look it has
+bool MCThemeSetLook(uint2 p_look);
+
+// Whether some things are drawn as on a Mac, whatever the look is
+#if defined(_MACOSX)
+const bool kMCThemeIsAqua = true;
+#else
+const bool kMCThemeIsAqua = false;
+#endif
+
+// Before anything is drawn
+void MCThemeClear(void);
+// Once there is a screen: the theme of the system, if it has one
+void MCThemeOpen(void);
+void MCThemeClose(void);
+
+inline bool IsNativeWin(void) { return MCThemeGetCurrent() != nil && MCThemeGetCurrent() -> getthemeid() == LF_NATIVEWIN; }
+inline bool IsNativeGTK(void) { return MCThemeGetCurrent() != nil && MCThemeGetCurrent() -> getthemeid() == LF_NATIVEGTK; }
+
+inline bool IsMacLFAM(void) { return MCThemeGetCurrent() != nil && MCThemeGetCurrent() -> getthemeid() == LF_NATIVEMAC; }
+inline bool IsMacLF(void) { return MCThemeGetLook() == LF_MAC || (MCThemeGetCurrent() != nil && MCThemeGetCurrent() -> getthemefamilyid() == LF_MAC); }
+inline bool IsMacEmulatedLF(void) { return MCThemeGetLook() == LF_MAC && MCThemeGetCurrent() == nil; }
+
+////////////////////////////////////////////////////////////////////////////////
+
 #endif
 

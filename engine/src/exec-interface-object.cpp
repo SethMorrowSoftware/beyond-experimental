@@ -2189,7 +2189,7 @@ void MCObject::SetColor(MCExecContext& ctxt, int index, const MCInterfaceNamedCo
 		if (getpindex(index, j))
 		{
 			if (opened)
-				MCpatternlist->freepat(patterns[j].pattern);
+				MCPatternFree(patterns[j].pattern);
 			destroypindex(index, j);
 		}
 	}
@@ -2487,7 +2487,7 @@ void MCObject::SetColors(MCExecContext& ctxt, MCStringRef p_input)
 				if (getpindex(index, j))
 				{
 					if (opened)
-						MCpatternlist->freepat(patterns[j].pattern);
+						MCPatternFree(patterns[j].pattern);
 					destroypindex(index, j);
 				}
 				if (!getcindex(index, i))
@@ -2576,7 +2576,7 @@ void MCObject::SetPattern(MCExecContext& ctxt, uint2 p_new_pixmap, uint4* p_new_
         if (getpindex(p_new_pixmap, i))
         {
             if (t_isopened)
-                MCpatternlist->freepat(patterns[i].pattern);
+                MCPatternFree(patterns[i].pattern);
             destroypindex(p_new_pixmap, i);
         }
     }
@@ -2586,12 +2586,12 @@ void MCObject::SetPattern(MCExecContext& ctxt, uint2 p_new_pixmap, uint4* p_new_
             i = createpindex(p_new_pixmap);
         else
             if (t_isopened)
-                MCpatternlist->freepat(patterns[i].pattern);
+                MCPatternFree(patterns[i].pattern);
         if (*p_new_id <= PI_END - PI_PATTERNS)
             *p_new_id += PI_PATTERNS;
         patterns[i].id = *p_new_id;
         if (t_isopened)
-            patterns[i].pattern = MCpatternlist->allocpat(patterns[i].id, this);
+            patterns[i].pattern = MCPatternAllocate(patterns[i].id, this);
         if (getcindex(p_new_pixmap, i))
             destroycindex(p_new_pixmap, i);
     }

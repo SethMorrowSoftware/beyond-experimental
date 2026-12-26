@@ -292,7 +292,7 @@ Boolean MCNativeTheme::load()
 		}
 	}
 	
-	if (MCmajorosversion >= MCOSVersionMake(6,0,0))
+	if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
 		mMenuTheme = (MCWinSysHandle)openTheme(NULL, L"Menu");
 
 	return GetTheme(WTHEME_TYPE_PUSHBUTTON) != NULL;
@@ -411,7 +411,7 @@ MCWinSysHandle MCNativeTheme::GetTheme(Widget_Type wtype)
 	case WTHEME_TYPE_OPTIONBUTTON:
 	case WTHEME_TYPE_OPTIONBUTTONTEXT:
 	case WTHEME_TYPE_OPTIONBUTTONARROW:
-		if (MCmajorosversion < MCOSVersionMake(6,0,0))
+		if (MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
 			return NULL;
 	case WTHEME_TYPE_COMBOBUTTON:
 	case WTHEME_TYPE_COMBO:
@@ -1388,7 +1388,7 @@ Boolean MCNativeTheme::drawscrollcontrols(MCDC *dc, const MCWidgetInfo &winfo, c
 	getscrollbarrects(winfo, drect, sbincarrowrect, sbdecarrowrect, sbthumbrect,sbinctrackrect,sbdectrackrect);
 
 	uint4 sbpartdefaultstate = winfo.state & WTHEME_STATE_DISABLED ? WTHEME_STATE_DISABLED: WTHEME_STATE_CLEAR;
-	if ((winfo . state & WTHEME_STATE_CONTROL_HOVER) != 0 && MCmajorosversion >= MCOSVersionMake(6,0,0))
+	if ((winfo . state & WTHEME_STATE_CONTROL_HOVER) != 0 && MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
 		sbpartdefaultstate |= WTHEME_STATE_CONTROL_HOVER;
 	
 	memset(&twinfo,0,sizeof(MCWidgetInfo)); //clear widget info
@@ -1925,11 +1925,11 @@ uint32_t MCNativeTheme::getthemedrawinfosize(void)
 
 int32_t MCNativeTheme::fetchtooltipstartingheight(void)
 {
-	if (MCmajorosversion < MCOSVersionMake(5,0,0))
+	if (MCOSVersionGetCurrent() < MCOSVersionMake(5,0,0))
 		return 0;
 
 	// MW-2012-09-19: [[ Bug ]] Adjustment to tooltip metrics for XP.
-	if (MCmajorosversion < MCOSVersionMake(6,0,0))
+	if (MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
 		return 2;
 
 	return 3;
@@ -1937,7 +1937,7 @@ int32_t MCNativeTheme::fetchtooltipstartingheight(void)
 
 bool MCNativeTheme::applythemetotooltipwindow(Window p_window, const MCRectangle& p_rect)
 {
-	if (MCmajorosversion < MCOSVersionMake(6,0,0))
+	if (MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
 		return false;
 
 	// IM-2014-04-21: [[ Bug 12235 ]] Scale themed tooltip rect to screen coords
@@ -1962,7 +1962,7 @@ bool MCNativeTheme::applythemetotooltipwindow(Window p_window, const MCRectangle
 
 bool MCNativeTheme::drawtooltipbackground(MCContext *p_context, const MCRectangle& p_rect)
 {
-	if (MCmajorosversion < MCOSVersionMake(6,0,0))
+	if (MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
 		return false;
 
 	MCWidgetInfo t_info;
@@ -1981,7 +1981,7 @@ bool MCNativeTheme::drawtooltipbackground(MCContext *p_context, const MCRectangl
 
 bool MCNativeTheme::settooltiptextcolor(MCContext *p_context)
 {
-	if (MCmajorosversion < MCOSVersionMake(6,0,0))
+	if (MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
 		return false;
 
 	MCColor t_color;
@@ -2068,7 +2068,7 @@ bool MCNativeTheme::drawmenuheaderbackground(MCContext *p_context, const MCRecta
 	if (p_button -> getstate(CS_ARMED) || p_button -> gethovering())
 	{
 		// Use the system accent color (hilite color)
-		p_context->setforeground(MChilitecolor);
+		p_context->setforeground(MCInterfaceSystemColorSettings() . hilite_color);
 		p_context->setfillstyle(FillSolid, nil, 0, 0);
 		p_context->fillrect(p_button -> getrect());
 	}
@@ -2089,7 +2089,7 @@ bool MCNativeTheme::drawmenuitembackground(MCContext *p_context, const MCRectang
 		if (p_button -> getstate(CS_ARMED))
 		{
 			// Use system accent color for hover
-			p_context->setforeground(MChilitecolor);
+			p_context->setforeground(MCInterfaceSystemColorSettings() . hilite_color);
 			p_context->setfillstyle(FillSolid, nil, 0, 0);
 			p_context->fillrect(t_rect);
 		}

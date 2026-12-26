@@ -144,6 +144,20 @@ struct MCFormatSettings
 
 const MCFormatSettings& MCInterfaceFormatSettings(void);
 
+// The colors that the system has for its own controls. The screen says which they are when
+// it opens, and a script can choose others
+struct MCSystemColorSettings
+{
+	// What is chosen in a list, a text or a menu (hiliteColor)
+	MCColor hilite_color = {0, 0, 0x8080};
+	// The buttons and the menus that are chosen (accentColor)
+	MCColor accent_color = {0, 0, 0};
+	// The handles of what the pointer tool has selected (selectionHandleColor)
+	MCColor selection_handle_color = {0, 0, 0};
+};
+
+const MCSystemColorSettings& MCInterfaceSystemColorSettings(void);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // The few that the engine itself changes too
@@ -157,6 +171,8 @@ void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value);
 // Without what a script's change of these does besides: the names of the colors stay
 // as they are, and so do the patterns
 void MCInterfaceChangePaintColors(const MCColor& p_pen, const MCColor& p_brush);
+// (the names of the colors stay here as well)
+void MCInterfaceChangeSystemColors(const MCSystemColorSettings& p_colors);
 // What a click with the dropper tool does
 void MCInterfacePickPenColor(const MCColor& p_color);
 void MCInterfacePickBrushColor(const MCColor& p_color);

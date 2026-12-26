@@ -290,7 +290,7 @@ void MCStack::setopacity(uint1 p_level)
 		return;
 
 	// Do nothing if not NT
-	if (MCmajorosversion < MCOSVersionMake(5,0,0))
+	if (MCOSVersionGetCurrent() < MCOSVersionMake(5,0,0))
 		return;
 
 	if (!isopaque() || m_window_shape != NULL && !m_window_shape -> is_sharp)
@@ -375,7 +375,7 @@ void MCStack::setopacity(uint1 p_level)
 				GetWindowRect(t_old_window, &t_rect);
 
 			Bool t_is_xp_menu;
-			t_is_xp_menu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE) && (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN);
+			t_is_xp_menu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE) && (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN);
 
             MCAutoStringRefAsWString t_window_name;
             /* UNCHECKED */ t_window_name.Lock(MCNameGetString(getname()));
@@ -510,7 +510,7 @@ void MCStack::realize()
 		// MW-2011-02-15: [[ Bug 9396 ]] Tooltips should have a shadow on Windows.
 		// IM-2015-03-12: [[ WidgetPopup ]] Disable dropshadow for non-opaque stacks.
 		Boolean isxpmenu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || mode == WM_TOOLTIP) \
-		                   && (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN) && isopaque();
+		                   && (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN) && isopaque();
 
 		// MW-2012-09-07: [[ Bug 10368 ]] If the 'no-shadow' bit is set, then we don't
 		//   want to use the menu class.

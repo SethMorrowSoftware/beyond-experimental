@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "printer.h"
 #include "stack.h"
 #include "card.h"
@@ -138,16 +139,12 @@ void MCScreenDC::common_open(void)
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0;
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF;
 	
-	MCselectioncolor = black_pixel;
-	
-	MConecolor = white_pixel;
-	
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	
-	MChilitecolor.red = MChilitecolor.green = 0x0000;
-	MChilitecolor.blue = 0x8080;
-	
-	MCaccentcolor = MChilitecolor;
+	MCSystemColorSettings t_colors;
+	t_colors . accent_color = t_colors . hilite_color;
+	t_colors . selection_handle_color = black_pixel;
+	MCInterfaceChangeSystemColors(t_colors);
 	
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xC0C0;
 	

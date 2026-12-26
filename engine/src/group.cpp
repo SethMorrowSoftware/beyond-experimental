@@ -2328,9 +2328,9 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	bool t_is_opaque;
 	t_is_opaque = false;
 
-	if (MCcurtheme != NULL &&
+	if (MCThemeGetCurrent() != NULL &&
 		getstack() -> hasmenubar() && hasname(getstack() -> getmenubar()) &&
-		MCcurtheme -> drawmenubarbackground(dc, dirty, getrect(), MCMenusGetMenubar() == this))
+		MCThemeGetCurrent() -> drawmenubarbackground(dc, dirty, getrect(), MCMenusGetMenubar() == this))
 	{
 		// MW-2009-06-14: Vista menu backgrounds are assumed opaque
 		t_is_opaque = true;
@@ -2338,10 +2338,10 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	else if (flags & F_OPAQUE)
 	{
 		uint2 i;
-		if (MCcurtheme && borderwidth == DEFAULT_BORDER &&
+		if (MCThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
 		        !getcindex(DI_BACK, i) && !getpindex(DI_BACK, i) &&
 		        flags & F_SHOW_BORDER && borderwidth && flags & F_3D &&
-		        MCcurtheme->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME) )
+		        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME) )
 		{
 			// MW-2009-06-14: It appears that themed group borders are never opaque
 			//   but this needs to be verified on the different platforms.
@@ -2349,8 +2349,8 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 		}
 		else
 		{
-			if (MCcurtheme == NULL || !getstack() -> ismetal() ||
-				!MCcurtheme -> drawmetalbackground(dc, dirty, rect, this))
+			if (MCThemeGetCurrent() == NULL || !getstack() -> ismetal() ||
+				!MCThemeGetCurrent() -> drawmetalbackground(dc, dirty, rect, this))
 			{
 				setforeground(dc, DI_BACK, False);
 				// IM-2014-04-16: [[ Bug 12044 ]] The sprite background should fill the whole redraw area. 
@@ -2428,9 +2428,9 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 void MCGroup::drawthemegroup(MCDC *dc, const MCRectangle &dirty, Boolean drawframe)
 {
 	MCRectangle trect = rect;
-	if (MCcurtheme && borderwidth == DEFAULT_BORDER &&
+	if (MCThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
 	        flags & F_SHOW_BORDER && borderwidth && flags & F_3D &&
-	        MCcurtheme->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
+	        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
 	{
 		Boolean showtextlabel = flags & F_SHOW_NAME && (!isunnamed() || !MCStringIsEmpty(label));
 		MCRectangle textrect;
@@ -2462,7 +2462,7 @@ void MCGroup::drawthemegroup(MCDC *dc, const MCRectangle &dirty, Boolean drawfra
 		else
 			winfo.type = parent->gettype() == CT_GROUP && parent->getflag(F_SHOW_BORDER) ?  WTHEME_TYPE_SECONDARYGROUP_FRAME: WTHEME_TYPE_GROUP_FRAME;
 		if (!(flags & F_OPAQUE && drawframe))
-			MCcurtheme->drawwidget(dc, winfo, trect);
+			MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
 		if (showtextlabel && drawframe)
 		{
 			setforeground(dc, DI_FORE, False);
@@ -2473,9 +2473,9 @@ void MCGroup::drawthemegroup(MCDC *dc, const MCRectangle &dirty, Boolean drawfra
 
 void MCGroup::drawbord(MCDC *dc, const MCRectangle &dirty)
 {
-	if (MCcurtheme && borderwidth == DEFAULT_BORDER &&
+	if (MCThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
 	        flags & F_SHOW_BORDER && borderwidth && flags & F_3D &&
-	        MCcurtheme->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
+	        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
 	{
 		drawthemegroup(dc, rect,True);
 	}

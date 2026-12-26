@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "inputstate.h"
 #include "cursors.h"
 #include "graphics_util.h"
@@ -392,10 +393,13 @@ MCScreenDC::open()
 	 * data grids and selected text show. They were the engine's own
 	 * defaults: mid grey (#C0C0C0) and navy. */
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xF0F0;
-	MChilitecolor.red = 0x0000;
-	MChilitecolor.green = 0x7878;
-	MChilitecolor.blue = 0xD7D7;
-	MCaccentcolor = MChilitecolor;
+	MCSystemColorSettings t_colors;
+	t_colors = MCInterfaceSystemColorSettings();
+	t_colors . hilite_color . red = 0x0000;
+	t_colors . hilite_color . green = 0x7878;
+	t_colors . hilite_color . blue = 0xD7D7;
+	t_colors . accent_color = t_colors . hilite_color;
+	MCInterfaceChangeSystemColors(t_colors);
 
 	return
 		MCEmscriptenJSInitialize() &&

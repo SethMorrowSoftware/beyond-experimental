@@ -1137,7 +1137,7 @@ Boolean zoomeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGI
 	{
 		MCscreen->freepixmap(tpm);
 		MCscreen->setlineatts(0, LineSolid, CapButt, JoinBevel);
-		MCscreen->setbackground(MCzerocolor);
+		MCscreen->setbackground(MCscreen->zero_pixel);
 		MCscreen->copyarea(pixmap, window, 0, 0, 0, rect.width, rect.height,
 		                   0, 0, GXcopy);
 	}

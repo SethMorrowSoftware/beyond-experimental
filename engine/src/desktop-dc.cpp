@@ -109,13 +109,16 @@ Boolean MCScreenDC::open()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0; //black pixel
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF; //white pixel
 	
-	MCzerocolor = white_pixel;
-	MCselectioncolor = black_pixel;
+	zero_pixel = white_pixel;
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8888;
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xffff;
 
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyHiliteColor, kMCPlatformPropertyTypeColor, &MChilitecolor);
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyAccentColor, kMCPlatformPropertyTypeColor, &MCaccentcolor);
+	MCSystemColorSettings t_colors;
+	t_colors = MCInterfaceSystemColorSettings();
+	t_colors . selection_handle_color = black_pixel;
+	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyHiliteColor, kMCPlatformPropertyTypeColor, &t_colors . hilite_color);
+	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyAccentColor, kMCPlatformPropertyTypeColor, &t_colors . accent_color);
+	MCInterfaceChangeSystemColors(t_colors);
 	
 	MCExecContext ctxt(nil, nil, nil);
 	uint16_t t_double_time;

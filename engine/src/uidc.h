@@ -412,6 +412,8 @@ public:
 	MCColor black_pixel;
 	MCColor gray_pixel;
 	MCColor background_pixel;
+	// What is set as the color behind what is drawn, where that color is not to be seen
+	MCColor zero_pixel = {0, 0, 0};
 
 	MCUIDC();
 	virtual ~MCUIDC();

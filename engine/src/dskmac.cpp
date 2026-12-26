@@ -87,6 +87,14 @@
 
 ///////////////////////////////////////////////////////////////////////////////
 
+// Set when the system starts
+static uint32_t s_os_version;
+
+uint32_t MCOSVersionGetCurrent(void)
+{
+    return s_os_version;
+}
+
 // The macOS version as a string such as "14.6.1". Gestalt is deprecated
 // (OpenXTalk Lite replaced it with sw_vers); kern.osproductversion (macOS 10.13.4
 // and later) avoids starting a process, and sw_vers remains the fallback.
@@ -2419,7 +2427,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
                     
                     // On Snow Leopard check for a coercion to a file list first as otherwise
                     // we get a bad URL!
-                    if (MCmajorosversion >= MCOSVersionMake(10,6,0))
+                    if (s_os_version >= MCOSVersionMake(10,6,0))
                     {
                         // SN-2014-10-07: [[ Bug 13587 ]] fetch_as_as_fsref_list updated to return an MCList
                         MCAutoListRef t_list;
@@ -2846,11 +2854,9 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             // Parse a version string like "11.7.10"
             int t_major = 0, t_minor = 0, t_bugfix = 0;
             sscanf(t_version_str, "%d.%d.%d", &t_major, &t_minor, &t_bugfix);
-            MCmajorosversion = MCOSVersionMake(t_major, t_minor, t_bugfix);
+            s_os_version = MCOSVersionMake(t_major, t_minor, t_bugfix);
         }
 		
-        MCaqua = True; // Move to MCScreenDC
-        
         init_utf8_converters();
         //
         
@@ -4232,7 +4238,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 
     virtual void DoAlternateLanguage(MCStringRef p_script, MCStringRef p_language)
     {
-		if (MCmajorosversion >= MCOSVersionMake(10,16,0) &&
+		if (s_os_version >= MCOSVersionMake(10,16,0) &&
 			MCStringIsEqualToCString(p_language, "AppleScript", kMCStringOptionCompareCaseless) &&
 			GetProcessIsTranslated())
 		{

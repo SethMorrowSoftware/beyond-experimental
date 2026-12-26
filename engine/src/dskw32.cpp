@@ -104,6 +104,14 @@ extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStri
 
 //////////////////////////////////////////////////////////////////////////////////
 
+// Set when the system starts
+static uint32_t s_os_version;
+
+uint32_t MCOSVersionGetCurrent(void)
+{
+	return s_os_version;
+}
+
 
 // MW-2005-02-22: Make these global for the code of the sockets (socket_*.cpp)
 static Boolean wsainited = False;
@@ -441,11 +449,11 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 					if (osv.dwMajorVersion == 10 && osv.dwBuildNumber >= 22000)
 					{
 						// Report as Windows 11 for user clarity
-						MCmajorosversion = MCOSVersionMake(11, 0, 0);
+						s_os_version = MCOSVersionMake(11, 0, 0);
 					}
 					else
 					{
-						MCmajorosversion = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
+						s_os_version = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
 					}
 				}
 			}
@@ -457,7 +465,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 			memset(&osv, 0, sizeof(OSVERSIONINFOA));
 			osv.dwOSVersionInfoSize = sizeof(OSVERSIONINFOA);
 			GetVersionExA(&osv);
-			MCmajorosversion = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
+			s_os_version = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
 		}
 
 		OleInitialize(NULL); //for drag & drop
@@ -512,7 +520,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     
 	virtual bool GetVersion(MCStringRef& r_string)
     {
-        return MCStringFormat(r_string, "NT %d.%d", MCOSVersionGetMajor(MCmajorosversion), MCOSVersionGetMinor(MCmajorosversion));
+        return MCStringFormat(r_string, "NT %d.%d", MCOSVersionGetMajor(s_os_version), MCOSVersionGetMinor(s_os_version));
     }
     
 	virtual bool GetMachine(MCStringRef& r_string)

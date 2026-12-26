@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "group.h"
 #include "image.h"
+#include "mctheme.h"
 #include "menuparse.h"
 #include "menustate.h"
 #include "stacklst.h"
@@ -820,7 +821,7 @@ void MCButton::SetMenuName(MCExecContext& ctxt, MCNameRef p_name)
 void MCButton::SetShowBorder(MCExecContext& ctxt, bool setting)
 {
 	MCControl::SetShowBorder(ctxt, setting);
-	if (MCaqua && menumode == WM_PULLDOWN)
+	if (kMCThemeIsAqua && menumode == WM_PULLDOWN)
 	{
 		freemenu(False);
 		findmenu(true);

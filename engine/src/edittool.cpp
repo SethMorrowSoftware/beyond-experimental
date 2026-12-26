@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "inputstate.h"
 
 #include "path.h"
@@ -244,7 +245,7 @@ void MCGradientEditTool::drawhandles(MCDC *dc)
 	dc->drawline(rects[0].x + MCsizewidth /2, rects[0].y + MCsizewidth /2, rects[2].x + MCsizewidth /2, rects[2].y + MCsizewidth /2);
 	dc->setopacity(255);
 
-	dc->setforeground(MCselectioncolor);
+	dc->setforeground(MCInterfaceSystemColorSettings() . selection_handle_color);
 	for (int i=0; i<3; i++)
 	{
 		dc->fillarc(rects[i], 0, 360);
@@ -417,7 +418,7 @@ void MCPolygonEditTool::drawhandles(MCDC *dc)
 		dc->setlineatts(1, LineSolid, CapButt, JoinBevel);
 		dc -> setquality(graphic->getflag(F_G_ANTI_ALIASED) ? QUALITY_SMOOTH : QUALITY_DEFAULT);
 		
-		dc->setforeground(MCselectioncolor);
+		dc->setforeground(MCInterfaceSystemColorSettings() . selection_handle_color);
 
 		for (uint4 i=0; i<npts; i++)
 		{

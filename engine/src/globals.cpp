@@ -116,7 +116,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 Bool MCquit;
 
-Boolean MCaqua;
 
 /* The path to the base folder which contains the application's code resources.
  * This is used to resolve references to code resources. This is added as a
@@ -138,12 +137,6 @@ int4 MCshellfd = -1;
 
 Boolean MCmmap = True;
 Boolean MCnoui;
-MCColor MCzerocolor;
-MCColor MConecolor;
-MCImageList *MCpatternlist;
-MCColor MCaccentcolor;
-MCColor MChilitecolor = { 0, 0, 0x8080 };
-MCColor MCselectioncolor;
 Linkatts MClinkatts = { { 0, 0, 0xEFBE }, NULL,
                         { 0xFFFF, 0, 0 }, NULL,
                         { 0x5144, 0x1861, 0x8038 }, NULL, True };
@@ -196,7 +189,6 @@ int4 MCretcode;
 MCPlatformSoundRecorderRef MCrecorder;
 #endif
 
-uint2 MClook;
 MCSemaphore MCtrylock;
 MCSemaphore MCerrorlock;
 uint2 MClockscreen;
@@ -207,9 +199,7 @@ MCString MCtruemcstring;
 MCString MCfalsemcstring;
 MCString MCnullmcstring;
 
-uint4 MCmajorosversion = 0;
 
-MCTheme *MCcurtheme = NULL;
 
 
 
@@ -266,13 +256,7 @@ void X_clear_globals(void)
 	MCshellfd = -1;
 	MCmmap = True;
 	MCnoui = False;
-	memset(&MCzerocolor, 0, sizeof(MCColor));
-	memset(&MConecolor, 0, sizeof(MCColor));
-	MCpatternlist = nil;
-	memset(&MCaccentcolor, 0, sizeof(MCColor));
-	memset(&MChilitecolor, 0, sizeof(MCColor));
-	MChilitecolor . blue = 0x8080;
-	memset(&MCselectioncolor, 0, sizeof(MCColor));
+	MCPatternsClear();
 	memset(&MClinkatts, 0, sizeof(Linkatts));
 	MClinkatts . color . blue = 0xEFBE;
 	MClinkatts . hilitecolor . red = 0xFFFF;
@@ -325,7 +309,6 @@ void X_clear_globals(void)
     MCrecorder = nil;
 #endif
     
-    MClook = LF_MOTIF;
 
     MCtrylock = MCSemaphore("try");
     MCerrorlock = MCSemaphore("error");
@@ -338,7 +321,7 @@ void X_clear_globals(void)
 		MCfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
 	}
 	MClockmessages = False;
-	MCcurtheme = nil;
+	MCThemeClear();
 
 	MCtruemcstring = MCtruestring;
 	MCfalsemcstring = MCfalsestring;
@@ -599,7 +582,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     
     ////
     
-	MCpatternlist = new (nothrow) MCImageList();
+	MCPatternsInitialize();
 
 	/* UNCHECKED */ MCVariable::ensureglobal(MCN_msg, MCmb);
 	MCmb -> setmsg();
@@ -672,22 +655,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
 	MCTemplatesOpenWithScreen();
 
-	MCTheme *newtheme = MCThemeCreateNative();
-	if (newtheme != nil)
-	{
-		if (newtheme->load())
-		{
-			MCcurtheme = newtheme;
-			MClook = MCcurtheme->getthemefamilyid();
-		}
-		else
-        {
-            // Fall back to the Win95 theme if the Windows theme failed to load
-            if (newtheme->getthemefamilyid() == LF_WIN95)
-                MClook = LF_WIN95;
-            delete newtheme;
-        }
-    }
+	MCThemeOpen();
 
 	MCPrintingInitialize();
 	
@@ -816,7 +784,7 @@ int X_close(void)
 	//MCS_close(IO_stdout);
 	//MCS_close(IO_stderr);
 
-	delete MCpatternlist;
+	MCPatternsFinalize();
 	delete MCresult;
 	delete MCurlresult;
 	MCHyperCardFinalize();
@@ -867,9 +835,7 @@ int X_close(void)
 	delete MCundos;
 	MCEffectsFinalize();
 
-	if (MCcurtheme != NULL)
-		MCcurtheme -> unload();
-	delete MCcurtheme;
+	MCThemeClose();
 
 	MCValueRelease(MCenvironmentvariables);
 	MCenvironmentvariables = nil;

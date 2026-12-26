@@ -3145,7 +3145,7 @@ void MCCard::drawcardborder(MCDC *dc, const MCRectangle &dirty)
 // IM-2013-09-13: [[ RefactorGraphics ]] Factor out card background drawing to separate method
 void MCCard::drawbackground(MCContext *p_context, const MCRectangle &p_dirty)
 {
-	if (MCcurtheme != nil && getstack() -> ismetal() && MCcurtheme -> drawmetalbackground(p_context, p_dirty, rect, parent))
+	if (MCThemeGetCurrent() != nil && getstack() -> ismetal() && MCThemeGetCurrent() -> drawmetalbackground(p_context, p_dirty, rect, parent))
 		return;
 	
 	// IM-2013-09-13: [[ RefactorGraphics ]] [[ Bug 11175 ]] Rework card background drawing to handle transparent background patterns
@@ -3160,7 +3160,7 @@ void MCCard::drawbackground(MCContext *p_context, const MCRectangle &p_dirty)
 	Window_mode wm = getstack()->getmode();
 	
 	Boolean t_hilite;
-	t_hilite = MClook == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);
+	t_hilite = MCThemeGetLook() == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);
 	
 	bool t_opaque;
 	t_opaque = getforecolor(DI_BACK, False, t_hilite, color, t_pattern, x, y, p_context -> gettype(), this) || MCPatternIsOpaque(t_pattern);
@@ -3254,8 +3254,8 @@ void MCCard::draw(MCDC *dc, const MCRectangle& dirty, bool p_isolated)
 
 	// MW-2011-09-23: If we are a menuwindow, then draw a themed menu background
 	//   otherwise fill a metal background, otherwise fill with background color.
-	if (MCcurtheme != nil && getstack() -> menuwindow &&
-		MCcurtheme -> drawmenubackground(dc, dirty, getrect(), true))
+	if (MCThemeGetCurrent() != nil && getstack() -> menuwindow &&
+		MCThemeGetCurrent() -> drawmenubackground(dc, dirty, getrect(), true))
 		t_draw_cardborder = false;
 	else
 		drawbackground(dc, dirty);

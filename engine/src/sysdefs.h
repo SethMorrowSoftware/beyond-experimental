@@ -228,6 +228,17 @@ inline uint8_t MCOSVersionGetBugfix(uint32_t p_version)
 	return p_version & 0xFF;
 }
 
+// The version of Windows or macOS that the engine runs on. The system finds it out when
+// it starts; no other system has one here
+#if defined(_WINDOWS) || defined(_MACOSX)
+uint32_t MCOSVersionGetCurrent(void);
+#else
+inline uint32_t MCOSVersionGetCurrent(void)
+{
+	return 0;
+}
+#endif
+
 //////////////////////////////////////////////////////////////////////
 //
 //  PLATFORM SPECIFIC DEFINES AND INCLUDES
@@ -282,7 +293,7 @@ inline uint1 MCS_toupper(uint1 p_char) {return _toupper_l(p_char, NULL);}
 class CDropTarget;
 
 #define fixmaskrop(a) ((a == GXand || a == GXor)?(a == GXand?GXor:GXand):(a == GXandInverted?GXorInverted:GXandInverted))//DEBUG
-#define fixmaskcolor(a) (MCColorGetPixel(a) == 0 ? MConecolor:MCzerocolor)//DEBUG
+#define fixmaskcolor(a) (MCColorGetPixel(a) == 0 ? MCscreen->white_pixel : MCscreen->zero_pixel)//DEBUG
 
 typedef uintptr_t MCSocketHandle;
 

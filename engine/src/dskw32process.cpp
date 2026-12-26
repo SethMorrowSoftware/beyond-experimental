@@ -247,7 +247,7 @@ bool MCWindowsProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, inten
     bool t_started;
     bool t_access_denied = false;
     // There's no such thing as Elevation before Vista (majorversion 6)
-    if (!p_elevated || MCmajorosversion < MCOSVersionMake(6,0,0))
+    if (!p_elevated || MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
     {
         MCAutoStringRefAsLPWSTR t_cmdline_wstr;
         /* UNCHECKED */ t_cmdline_wstr.Lock(*t_cmdline);

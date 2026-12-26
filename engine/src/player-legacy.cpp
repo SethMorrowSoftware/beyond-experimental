@@ -44,6 +44,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "mctheme.h"
+#include "interface-settings.h"
 #include "mode.h"
 #include "context.h"
 #include "osspec.h"
@@ -1128,14 +1130,14 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 		}
 	}
     
-	if (MClook == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
+	if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
 		drawfocus(dc, p_dirty);
     
 	setforeground(dc, DI_BACK, False);
 	dc->setbackground(MCscreen->getwhite());
 	dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
 	dc->fillrect(rect);
-	dc->setbackground(MCzerocolor);
+	dc->setbackground(MCscreen->zero_pixel);
 	dc->setfillstyle(FillSolid, nil, 0, 0);
 
 #ifdef __EMSCRIPTEN__
@@ -1448,7 +1450,7 @@ void MCPlayer::x11_drawcontroller(MCDC *dc)
     if (getcindex(DI_HILITE, t_index))
         t_played_color = colors[t_index];
     else
-        t_played_color = MChilitecolor;
+        t_played_color = MCInterfaceSystemColorSettings() . hilite_color;
     
     dc -> save();
     dc -> cliprect(t_rect);

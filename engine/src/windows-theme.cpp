@@ -128,7 +128,7 @@ bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatfo
             else
             {
                 // The default text size depends on the Windows version
-                r_int = MCmajorosversion >= MCOSVersionMake(6,0,0) ? 12 : 11;
+                r_int = MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0) ? 12 : 11;
             }
             break;
         }
@@ -360,7 +360,7 @@ bool MCPlatformGetControlThemePropFont(MCPlatformControlType p_type, MCPlatformC
             {
                 int t_fontsize;
                 MCPlatformGetControlThemePropInteger(p_type, p_part, p_state, kMCPlatformThemePropertyTextSize, t_fontsize);
-                if (MCmajorosversion >= MCOSVersionMake(6,0,0))
+                if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
                 {
                     // Return the Vista+ UI font
                     return MCFontCreate(MCNAME("Segoe UI"), 0, t_fontsize, r_font);

@@ -100,7 +100,7 @@ static bool same_var(const char *p_left, const char *p_right)
 // The list is for free(). nullptr stands for environ as it is.
 static char **fix_environ(void)
 {
-    if (MCmajorosversion <= MCOSVersionMake(10,9,0))
+    if (MCOSVersionGetCurrent() <= MCOSVersionMake(10,9,0))
         return nullptr;
 
     // Build a new environ, making sure that each var only takes the
