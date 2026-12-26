@@ -868,10 +868,12 @@ def finish(found, report, old_name, new_name, title='Drawing diff', printed=Fals
     lines = describe(found, old_name, new_name, printed)
     log('\n'.join(lines))
     found = failing(found)
-    if found and report:
-        log('The pictures that differ are in %s (.old.png, .new.png and .where.png, red where they differ).' % report)
-        if printed:
-            log('So are the PDFs that do (.old.pdf and .new.pdf).')
+    kinds = {x[0] for x in found}
+    if report and os.path.isdir(report):
+        if 'pixels' in kinds:
+            log('The pictures that differ are in %s (.old.png, .new.png and .where.png, red where they differ).' % report)
+        if 'pdf' in kinds:
+            log('The PDFs that differ are in %s (.old.pdf and .new.pdf).' % report)
     summary(title, lines)
     if found and os.environ.get('GITHUB_ACTIONS') == 'true':
         print('::error title=%s::%d difference(s) between %s and %s' % (title, len(found), old_name, new_name))

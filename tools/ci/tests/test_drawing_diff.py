@@ -744,6 +744,24 @@ class Checks(Folders):
         self.assertEqual(folders, (['old', 'old-again', 'new'] + ['old-%d' % n for n in range(3, 9)])[:len(runs)])
         return status, '\n'.join(str(c.args[0]) for c in log.call_args_list)
 
+    def test_what_differs_is_said_to_be_where_it_is(self):
+        """The folder is named for the pictures and for the PDFs that are in it,
+        and for neither where only a measurement differs."""
+        said = []
+        report = os.path.join(self.work, 'report')
+        for new, names in ((dict(metrics={('case-004', 'formattedWidth'): '1'}), []),
+                           (dict(pictures={'case-004': picture(dots=[(1, 1, (0, 0, 0, 255))])}), ['The pictures that differ']),
+                           (dict(pdfs={'case-004': pdf(link='x')}), ['The PDFs that differ'])):
+            shutil.rmtree(report, ignore_errors=True)
+            runs = [drawing_diff.read_run(self.make('%s-%d' % (name, len(os.listdir(self.work))),
+                                                    **dict(dict(pdfs={'case-004': pdf()}), **changes)))
+                    for name, changes in (('old', {}), ('new', new))]
+            found = drawing_diff.compare_runs(*runs, report=report)
+            del said[:]
+            with mock.patch.object(drawing_diff, 'log', said.append):
+                self.assertEqual(drawing_diff.finish(found, report, 'old', 'new', printed=True), drawing_diff.DIFFERENT)
+            self.assertEqual([x[:x.index(' are in ' + report)] for x in said if report in x], names)
+
     def test_an_old_engine_that_does_not_always_make_a_case_alike(self):
         """Up to 0.2.10 an engine broke a line of Thai in another place in some of
         its runs. It must not depend on chance whether a build passes."""
