@@ -63,11 +63,15 @@ private command beInOneStatement
 end beInOneStatement
 
 on shutDownRequest
+   local tRefused
    add 1 to sAsked
    logLine "ASKED" && sAsked
    work
+   -- (before the answer is in the file: end-signals.sh takes the ".refuse" away
+   -- as soon as it reads the last one that it waits for)
+   put there is a file (sLog & ".refuse") into tRefused
    logLine "ANSWERED" && sAsked
-   if there is a file (sLog & ".refuse") then
+   if tRefused then
       exit shutDownRequest
    end if
    pass shutDownRequest
