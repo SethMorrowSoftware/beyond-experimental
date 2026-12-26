@@ -360,7 +360,7 @@ static void MCPrintingPrinterPageRangeFormat(MCExecContext& ctxt, const MCPrinti
 		default:
 		{
 			const MCInterval *t_ranges;
-			t_ranges = MCprinter -> GetJobRanges();
+			t_ranges = MCPrintingGetPrinter() -> GetJobRanges();
 
             MCAutoListRef t_list;
             if (!MCListCreateMutable(',', &t_list))
@@ -414,52 +414,86 @@ MCExecCustomTypeInfo *kMCPrintingPrinterPageRangeTypeInfo = &_kMCPrintingPrinter
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: the system's printer. MCprinter (globals.h) is this one, except
-// from 'open printing to pdf' until that job ends, when it is a printer that
-// the job owns.
+// OXT-Beyond: the printer that scripts print with and ask about is the system's,
+// except from 'open printing to pdf' until that job ends, when it is a printer
+// that the job owns.
 static MCPrinter *s_system_printer = nil;
+static MCPrinter *s_job_printer = nil;
 
-void MCPrintingInitialize(void)
+// The system's printer is made when a script first needs it. It then asks the
+// default printer for its paper and what it can do, and Windows keeps a program
+// waiting for a printer of the network that is asleep. (The engine did this as it
+// started, also for an app that never prints.)
+MCPrinter *MCPrintingGetPrinter(void)
 {
-	s_system_printer = MCprinter = MCscreen -> createprinter();
-	MCprinter -> Initialize();
+	if (s_job_printer != nil)
+		return s_job_printer;
+
+	if (s_system_printer == nil)
+	{
+		// A handler may run while Windows waits, and has to find it here
+		s_system_printer = MCscreen -> createprinter();
+		s_system_printer -> Initialize();
+	}
+
+	return s_system_printer;
+}
+
+// Whether a script has needed one yet. Before that nothing is open and nothing is
+// set, so to close, cancel or reset the printing is no reason to ask for it: the
+// IDE closes the printing before it shows a script's error.
+static bool MCPrintingHasPrinter(void)
+{
+	return s_job_printer != nil || s_system_printer != nil;
+}
+
+static void MCPrintingDropJobPrinter(void)
+{
+	delete s_job_printer;
+	s_job_printer = nil;
 }
 
 void MCPrintingFinalize(void)
 {
 	// A job is still open when a script quits before it closes the printing
-	if (MCprinter != s_system_printer)
+	if (s_job_printer != nil)
 	{
-		MCprinter -> Finalize();
-		delete MCprinter;
+		s_job_printer -> Finalize();
+		MCPrintingDropJobPrinter();
 	}
-	s_system_printer -> Finalize();
-	delete s_system_printer;
-	s_system_printer = MCprinter = nil;
+
+	if (s_system_printer != nil)
+	{
+		s_system_printer -> Finalize();
+		delete s_system_printer;
+		s_system_printer = nil;
+	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCPrintingExecCancelPrinting(MCExecContext& ctxt) 
 {
-	MCprinter -> Cancel();
-	if (MCprinter != s_system_printer)
-	{
-		delete MCprinter;
-		MCprinter = s_system_printer;
-	}
+	if (!MCPrintingHasPrinter())
+		return;
+
+	MCPrintingGetPrinter() -> Cancel();
+	MCPrintingDropJobPrinter();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCPrintingExecResetPrinting(MCExecContext& ctxt)
 {
-	MCprinter -> Reset();
-	if (MCprinter != s_system_printer)
+	if (!MCPrintingHasPrinter())
 	{
-		delete MCprinter;
-		MCprinter = s_system_printer;
+		// (the printer has its own settings when it is made)
+		ctxt . SetTheResultToEmpty();
+		return;
 	}
+
+	MCPrintingGetPrinter() -> Reset();
+	MCPrintingDropJobPrinter();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -469,7 +503,7 @@ void MCPrintingExecPrintAnchor(MCExecContext& ctxt, MCStringRef p_name, MCPoint 
 	if (!ctxt . EnsurePrintingIsAllowed())
 		return;
 
-	MCprinter -> MakeAnchor(p_name, p_location . x, p_location . y);
+	MCPrintingGetPrinter() -> MakeAnchor(p_name, p_location . x, p_location . y);
 }
 
 void MCPrintingExecPrintLink(MCExecContext& ctxt, int p_type, MCStringRef p_target, MCRectangle p_area)
@@ -477,7 +511,7 @@ void MCPrintingExecPrintLink(MCExecContext& ctxt, int p_type, MCStringRef p_targ
 	if (!ctxt . EnsurePrintingIsAllowed())
 		return;
 		
-	MCprinter -> MakeLink(p_target, p_area, (MCPrinterLinkType)p_type);
+	MCPrintingGetPrinter() -> MakeLink(p_target, p_area, (MCPrinterLinkType)p_type);
 }
 
 void MCPrintingExecPrintBookmark(MCExecContext& ctxt, MCStringRef p_title, MCPoint p_location, integer_t p_level, bool p_initially_closed)
@@ -485,7 +519,7 @@ void MCPrintingExecPrintBookmark(MCExecContext& ctxt, MCStringRef p_title, MCPoi
 	if (!ctxt . EnsurePrintingIsAllowed())
 		return;
 	
-	MCprinter -> MakeBookmark(p_title, p_location . x, p_location . y, p_level, p_initially_closed);
+	MCPrintingGetPrinter() -> MakeBookmark(p_title, p_location . x, p_location . y, p_level, p_initially_closed);
 }
 
 void MCPrintingExecPrintUnicodeBookmark(MCExecContext& ctxt, MCDataRef p_title, MCPoint p_location, integer_t p_level, bool p_initially_closed)
@@ -534,7 +568,7 @@ void MCPrintingExecPrintBreak(MCExecContext& ctxt)
 	if (!MCPrintingBeginLayout(ctxt, MCdefaultstackptr))
 		return;
 		
-	MCprinter -> Break();
+	MCPrintingGetPrinter() -> Break();
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -547,7 +581,7 @@ void MCPrintingExecPrintAllCards(MCExecContext& ctxt, MCStack *p_stack, bool p_o
 	if (!MCPrintingBeginLayout(ctxt, p_stack))
 		return;
 		
-	MCprinter -> LayoutStack(p_stack, p_only_marked, nil);
+	MCPrintingGetPrinter() -> LayoutStack(p_stack, p_only_marked, nil);
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -566,7 +600,7 @@ void MCPrintingExecPrintRectOfAllCards(MCExecContext& ctxt, MCStack *p_stack, bo
 	t_src_rect . width = p_to . x - p_from . x;
 	t_src_rect . height = p_to . y - p_from . y;
 	
-	MCprinter -> LayoutStack(p_stack, p_only_marked, &t_src_rect);
+	MCPrintingGetPrinter() -> LayoutStack(p_stack, p_only_marked, &t_src_rect);
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -579,7 +613,7 @@ void MCPrintingExecPrintCard(MCExecContext& ctxt, MCCard *p_card)
 	if (!MCPrintingBeginLayout(ctxt, p_card -> getstack()))
 		return;
 		
-	MCprinter -> LayoutCard(p_card, nil);
+	MCPrintingGetPrinter() -> LayoutCard(p_card, nil);
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -600,7 +634,7 @@ void MCPrintingExecPrintRectOfCard(MCExecContext& ctxt, MCCard *p_card, MCPoint 
     t_src_rect . width = p_to . x - p_from . x;
     t_src_rect . height = p_to . y - p_from . y;
 	
-	MCprinter -> LayoutCard(p_card, &t_src_rect);
+	MCPrintingGetPrinter() -> LayoutCard(p_card, &t_src_rect);
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -610,7 +644,7 @@ void MCPrintingExecPrintSomeCards(MCExecContext& ctxt, integer_t p_count)
 	if (!MCPrintingBeginLayout(ctxt, MCdefaultstackptr))
 		return;
 
-	MCprinter -> LayoutCardSequence(MCdefaultstackptr, p_count, nil);
+	MCPrintingGetPrinter() -> LayoutCardSequence(MCdefaultstackptr, p_count, nil);
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -628,7 +662,7 @@ void MCPrintingExecPrintRectOfSomeCards(MCExecContext& ctxt, integer_t p_count, 
 	t_src_rect . width = p_to . x - p_from . x;
 	t_src_rect . height = p_to . y - p_from . y;
 	
-	MCprinter -> LayoutCardSequence(MCdefaultstackptr, p_count, &t_src_rect);
+	MCPrintingGetPrinter() -> LayoutCardSequence(MCdefaultstackptr, p_count, &t_src_rect);
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -649,7 +683,7 @@ void MCPrintingExecPrintRectOfCardIntoRect(MCExecContext& ctxt, MCCard *p_card, 
 	t_src_rect . width = p_src_to . x - p_src_from . x;
 	t_src_rect . height = p_src_to. y - p_src_from . y;
 	
-	MCprinter -> Render(p_card, t_src_rect, p_dst_rect);
+	MCPrintingGetPrinter() -> Render(p_card, t_src_rect, p_dst_rect);
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -662,28 +696,68 @@ void MCPrintingExecPrintCardIntoRect(MCExecContext& ctxt, MCCard *p_card, MCRect
 	if (!MCPrintingBeginLayout(ctxt, p_card -> getstack()))
 		return;
 
-	MCprinter -> Render(p_card, p_card -> getrect(), p_dst_rect);
+	MCPrintingGetPrinter() -> Render(p_card, p_card -> getrect(), p_dst_rect);
 
 	MCPrintingEndLayout(ctxt);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: a printer takes its options as texts. A value that a script
+// computed (a number, true or false, binary data) becomes the text that the
+// script would see, and an array, which has none, an empty one. (An option of
+// these kinds made the printing fail.)
+struct MCPrintingOptionsContext
+{
+	MCExecContext *context;
+	MCArrayRef texts;
+};
+
+static bool MCPrintingConvertOption(void *p_context, MCArrayRef p_options, MCNameRef p_key, MCValueRef p_value)
+{
+	MCPrintingOptionsContext *t_context;
+	t_context = static_cast<MCPrintingOptionsContext *>(p_context);
+
+	MCAutoStringRef t_text;
+	return t_context -> context -> ConvertToString(p_value, &t_text) &&
+			MCArrayStoreValue(t_context -> texts, true, p_key, *t_text);
+}
+
 void MCPrintingExecOpenPrintingToDestination(MCExecContext& ctxt, MCStringRef p_destination, MCStringRef p_filename, MCArrayRef p_options)
 {
+	MCAutoArrayRef t_options;
+	if (p_options != nil)
+	{
+		MCPrintingOptionsContext t_context;
+		t_context . context = &ctxt;
+		if (!MCArrayCreateMutable(&t_options))
+		{
+			ctxt . Throw();
+			return;
+		}
+		t_context . texts = *t_options;
+		if (!MCArrayApply(p_options, MCPrintingConvertOption, &t_context))
+		{
+			ctxt . Throw();
+			return;
+		}
+	}
+
 #if defined(__EMSCRIPTEN__)
 	// OXT-Beyond: a web standalone has no revpdfprinter library to load: its
 	// own printer writes the PDF (em-printer.cpp)
 	if (MCStringIsEqualToCString(p_destination, "pdf", kMCCompareCaseless) &&
-		MCEmscriptenPDFPrinterCreate(p_filename, p_options, MCprinter))
+		MCEmscriptenPDFPrinterCreate(p_filename, *t_options, s_job_printer))
 	{
 		MCPrintingExecOpenPrinting(ctxt);
 		return;
 	}
 #endif
 
-	if (MCCustomPrinterCreate(p_destination, p_filename, p_options, (MCCustomPrinter*&)MCprinter))
+	MCCustomPrinter *t_printer;
+	if (MCCustomPrinterCreate(p_destination, p_filename, *t_options, t_printer))
     {
+		s_job_printer = t_printer;
 		MCPrintingExecOpenPrinting(ctxt);
         return;
     }
@@ -694,13 +768,13 @@ void MCPrintingExecOpenPrintingToDestination(MCExecContext& ctxt, MCStringRef p_
 void MCPrintingExecOpenPrinting(MCExecContext& ctxt)
 {
 	if (ctxt . EnsurePrintingIsAllowed())
-		MCprinter ->Open(false);
+		MCPrintingGetPrinter() ->Open(false);
 }
 
 void MCPrintingExecOpenPrintingWithDialog(MCExecContext& ctxt, bool p_as_sheet)
 {
 	MCAutoStringRef t_result;
-	if (MCprinter->ChoosePrinter(p_as_sheet, &t_result))
+	if (MCPrintingGetPrinter()->ChoosePrinter(p_as_sheet, &t_result))
 	{
         // PM-2014-11-04: [[ Bug 13915 ]] Make sure we do not print if user cancels        
         if (MCStringGetLength(*t_result) > 0)
@@ -721,7 +795,10 @@ void MCPrintingExecOpenPrintingWithDialog(MCExecContext& ctxt, bool p_as_sheet)
 
 void MCPrintingExecClosePrinting(MCExecContext& ctxt)
 {
-	MCprinter -> Close();
+	if (!MCPrintingHasPrinter())
+		return;
+
+	MCPrintingGetPrinter() -> Close();
 	// OXT-Beyond: 'open printing' nests (MCPrinter counts the opens), so the
 	// 'close printing' that answers an inner 'open printing' only steps the
 	// count down. A PDF (or other destination) printer is the job itself:
@@ -731,11 +808,8 @@ void MCPrintingExecClosePrinting(MCExecContext& ctxt)
 	// pdf', since both open and close printing themselves. Only the close
 	// that ends the job (GetJobPageNumber is -1 once no job is open) gives
 	// the destination printer back.
-	if (s_system_printer != MCprinter && MCprinter -> GetJobPageNumber() == -1)
-	{
-		delete MCprinter;
-		MCprinter = s_system_printer;
-	}
+	if (s_job_printer != nil && s_job_printer -> GetJobPageNumber() == -1)
+		MCPrintingDropJobPrinter();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -751,7 +825,7 @@ void MCPrintingExecAnswerPageSetup(MCExecContext &ctxt, bool p_is_sheet)
 	MCAutoStringRef t_result;
 	if (MCInterfaceWindowSettings() . system_print_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
 	{
-		if (!MCprinter->ChoosePaper(p_is_sheet, &t_result))
+		if (!MCPrintingGetPrinter()->ChoosePaper(p_is_sheet, &t_result))
 		{
 			ctxt.Throw();
 			return;
@@ -785,7 +859,7 @@ void MCPrintingExecAnswerPrinter(MCExecContext &ctxt, bool p_is_sheet)
 	MCAutoStringRef t_result;
 	if (MCInterfaceWindowSettings() . system_print_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
 	{
-		if (!MCprinter->ChoosePrinter(p_is_sheet, &t_result))
+		if (!MCPrintingGetPrinter()->ChoosePrinter(p_is_sheet, &t_result))
 		{
 			ctxt.Throw();
 			return;
@@ -811,23 +885,23 @@ void MCPrintingExecAnswerPrinter(MCExecContext &ctxt, bool p_is_sheet)
 
 void MCPrintingGetPrintDeviceFeatures(MCExecContext& ctxt, unsigned int& r_features)
 {
-	r_features = MCprinter -> GetDeviceFeatures();
+	r_features = MCPrintingGetPrinter() -> GetDeviceFeatures();
 }
 
 void MCPrintingSetPrintDeviceOutput(MCExecContext& ctxt, const MCPrintingPrintDeviceOutput& p_output)
 {
-	MCprinter -> SetDeviceOutput(p_output . type, p_output . location);
+	MCPrintingGetPrinter() -> SetDeviceOutput(p_output . type, p_output . location);
 }
 
 void MCPrintingGetPrintDeviceOutput(MCExecContext& ctxt, MCPrintingPrintDeviceOutput& r_output)
 {
 	MCPrinterOutputType t_output_type;
-	t_output_type = MCprinter -> GetDeviceOutputType();
+	t_output_type = MCPrintingGetPrinter() -> GetDeviceOutputType();
 	
 	if (t_output_type == PRINTER_OUTPUT_FILE)
 	{
         // SN-2014-12-22: [[ Bug 14278 ]] Output location now stored as a UTF-8 string.
-		if (!MCStringCreateWithBytes((byte_t*)MCprinter -> GetDeviceOutputLocation(), strlen(MCprinter->GetDeviceOutputLocation()), kMCStringEncodingUTF8, false, r_output . location))
+		if (!MCStringCreateWithBytes((byte_t*)MCPrintingGetPrinter() -> GetDeviceOutputLocation(), strlen(MCPrintingGetPrinter()->GetDeviceOutputLocation()), kMCStringEncodingUTF8, false, r_output . location))
 		{
 			ctxt . Throw();
 			return;
@@ -841,29 +915,29 @@ void MCPrintingGetPrintDeviceOutput(MCExecContext& ctxt, MCPrintingPrintDeviceOu
 
 void MCPrintingSetPrintPageOrientation(MCExecContext& ctxt, int p_orientation)
 {
-	MCprinter -> SetPageOrientation((MCPrinterOrientation)p_orientation);
+	MCPrintingGetPrinter() -> SetPageOrientation((MCPrinterOrientation)p_orientation);
 }
 
 void MCPrintingGetPrintPageOrientation(MCExecContext& ctxt, int& r_orientation)
 {
-	r_orientation = (int)MCprinter -> GetPageOrientation();
+	r_orientation = (int)MCPrintingGetPrinter() -> GetPageOrientation();
 }
 
 void MCPrintingSetPrintJobRanges(MCExecContext& ctxt, const MCPrintingPrinterPageRange& p_ranges)
 {
-	MCprinter -> SetJobRanges(p_ranges . count, p_ranges . ranges);
+	MCPrintingGetPrinter() -> SetJobRanges(p_ranges . count, p_ranges . ranges);
 }
 
 void MCPrintingGetPrintJobRanges(MCExecContext& ctxt, MCPrintingPrinterPageRange& r_ranges)
 {
 	MCPrinterPageRangeCount t_count;
-	t_count = MCprinter -> GetJobRangeCount();
+	t_count = MCPrintingGetPrinter() -> GetJobRangeCount();
 	
 	if (t_count > 0)
 	{
 		if (MCMemoryNewArray(t_count, r_ranges . ranges))
 		{
-			MCMemoryCopy(r_ranges . ranges, MCprinter -> GetJobRanges(), sizeof(MCInterval) * t_count);
+			MCMemoryCopy(r_ranges . ranges, MCPrintingGetPrinter() -> GetJobRanges(), sizeof(MCInterval) * t_count);
 			r_ranges . count = t_count;
 			return;
 		}
@@ -883,78 +957,79 @@ void MCPrintingGetPrintJobRanges(MCExecContext& ctxt, MCPrintingPrinterPageRange
 
 void MCPrintingSetPrintPageSize(MCExecContext& ctxt, integer_t p_value[2])
 {
-	MCprinter -> SetPageSize(p_value[0], p_value[1]);
+	MCPrintingGetPrinter() -> SetPageSize(p_value[0], p_value[1]);
 }
 
 void MCPrintingGetPrintPageSize(MCExecContext& ctxt, integer_t r_value[2])
 {
-	r_value[0] = MCprinter->GetPageWidth();
-	r_value[1] = MCprinter->GetPageHeight();
+	r_value[0] = MCPrintingGetPrinter()->GetPageWidth();
+	r_value[1] = MCPrintingGetPrinter()->GetPageHeight();
 }
 
 void MCPrintingSetPrintPageScale(MCExecContext& ctxt, double p_value)
 {
-	MCprinter -> SetPageScale(p_value);
+	MCPrintingGetPrinter() -> SetPageScale(p_value);
 }
 
 void MCPrintingGetPrintPageScale(MCExecContext& ctxt, double &r_value)
 {
-	r_value = MCprinter -> GetPageScale();
+	r_value = MCPrintingGetPrinter() -> GetPageScale();
 }
 
 void MCPrintingGetPrintPageRectangle(MCExecContext& ctxt, MCRectangle &r_value)
 {
-	r_value = MCprinter -> GetPageRectangle();
+	r_value = MCPrintingGetPrinter() -> GetPageRectangle();
 }
 
 void MCPrintingGetPrintJobName(MCExecContext& ctxt, MCStringRef &r_value)
 {
-	if (!MCStringCreateWithCString(MCprinter -> GetJobName(), r_value))
-		ctxt . Throw();
+	MCStringRef t_name;
+	t_name = MCPrintingGetPrinter() -> GetJobName();
+	r_value = MCValueRetain(t_name != nil ? t_name : kMCEmptyString);
 }
 
 void MCPrintingSetPrintJobName(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCprinter -> SetJobName(p_value);
+	MCPrintingGetPrinter() -> SetJobName(p_value);
 }
 
 void MCPrintingGetPrintJobCopies(MCExecContext& ctxt, integer_t &r_value)
 {
-	r_value = MCprinter -> GetJobCopies();
+	r_value = MCPrintingGetPrinter() -> GetJobCopies();
 }
 
 void MCPrintingSetPrintJobCopies(MCExecContext& ctxt, integer_t p_value)
 {
-	MCprinter -> SetJobCopies(p_value);
+	MCPrintingGetPrinter() -> SetJobCopies(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCPrintingGetPrintJobCollate(MCExecContext& ctxt, bool &r_value)
 {
-	r_value = MCprinter -> GetJobCollate();
+	r_value = MCPrintingGetPrinter() -> GetJobCollate();
 }
 
 void MCPrintingSetPrintJobCollate(MCExecContext& ctxt, bool p_value)
 {
-	MCprinter -> SetJobCollate(p_value);
+	MCPrintingGetPrinter() -> SetJobCollate(p_value);
 }
 
 void MCPrintingGetPrintJobColor(MCExecContext& ctxt, bool &r_value)
 {
-	r_value = MCprinter -> GetJobColor();
+	r_value = MCPrintingGetPrinter() -> GetJobColor();
 }
 
 void MCPrintingSetPrintJobColor(MCExecContext& ctxt, bool p_value)
 {
-	MCprinter -> SetJobColor(p_value);
+	MCPrintingGetPrinter() -> SetJobColor(p_value);
 }
 
 // SN-2014-09-17: [[ Bug 13467 ]] When -1 is returned by the printer, we should get empty instead
 void MCPrintingGetPrintJobPage(MCExecContext& ctxt, integer_t *&r_value)
 {
     integer_t t_value;
-	t_value = MCprinter -> GetJobPageNumber();
+	t_value = MCPrintingGetPrinter() -> GetJobPageNumber();
     if (t_value == -1)
         r_value = nil;
     else
@@ -963,24 +1038,24 @@ void MCPrintingGetPrintJobPage(MCExecContext& ctxt, integer_t *&r_value)
 
 void MCPrintingGetPrintJobDuplex(MCExecContext& ctxt, intenum_t &r_value)
 {
-	r_value = (integer_t)MCprinter -> GetJobDuplex();
+	r_value = (integer_t)MCPrintingGetPrinter() -> GetJobDuplex();
 }
 
 void MCPrintingSetPrintJobDuplex(MCExecContext& ctxt, intenum_t p_value)
 {
-	MCprinter -> SetJobDuplex((MCPrinterDuplexMode)p_value);
+	MCPrintingGetPrinter() -> SetJobDuplex((MCPrinterDuplexMode)p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCPrintingGetPrintDeviceRectangle(MCExecContext& ctxt, MCRectangle &r_rectangle)
 {
-	r_rectangle = MCprinter -> GetDeviceRectangle();
+	r_rectangle = MCPrintingGetPrinter() -> GetDeviceRectangle();
 }
 
 void MCPrintingGetPrintDeviceSettings(MCExecContext& ctxt, MCDataRef &r_settings)
 {
-	if (MCprinter -> CopyDeviceSettings(r_settings))
+	if (MCPrintingGetPrinter() -> CopyDeviceSettings(r_settings))
 		return;
 
 	ctxt . Throw();
@@ -988,12 +1063,12 @@ void MCPrintingGetPrintDeviceSettings(MCExecContext& ctxt, MCDataRef &r_settings
 
 void MCPrintingSetPrintDeviceSettings(MCExecContext& ctxt, MCDataRef p_settings)
 {
-	MCprinter -> SetDeviceSettings(p_settings);
+	MCPrintingGetPrinter() -> SetDeviceSettings(p_settings);
 }
 
 void MCPrintingGetPrintDeviceName(MCExecContext& ctxt, MCStringRef &r_name)
 {
-	if (MCStringCreateWithCString(MCprinter -> GetDeviceName(), r_name))
+	if (MCPrintingGetPrinter() -> CopyDeviceName(r_name))
 		return;
 
 	ctxt . Throw();
@@ -1001,69 +1076,69 @@ void MCPrintingGetPrintDeviceName(MCExecContext& ctxt, MCStringRef &r_name)
 
 void MCPrintingSetPrintDeviceName(MCExecContext& ctxt, MCStringRef p_name)
 {
-	MCprinter -> SetDeviceName(p_name);
+	MCPrintingGetPrinter() -> SetDeviceName(p_name);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCPrintingGetPrintCardBorders(MCExecContext& ctxt, bool &r_card_borders)
 {
-	r_card_borders = MCprinter -> GetLayoutShowBorders();
+	r_card_borders = MCPrintingGetPrinter() -> GetLayoutShowBorders();
 }
 
 void MCPrintingSetPrintCardBorders(MCExecContext& ctxt, bool p_card_borders)
 {
-	MCprinter -> SetLayoutShowBorders(p_card_borders);
+	MCPrintingGetPrinter() -> SetLayoutShowBorders(p_card_borders);
 }
 
 void MCPrintingGetPrintGutters(MCExecContext& ctxt, integer_t r_gutters[2])
 {
-	r_gutters[0] = MCprinter -> GetLayoutRowSpacing();
-	r_gutters[1] = MCprinter -> GetLayoutColumnSpacing();
+	r_gutters[0] = MCPrintingGetPrinter() -> GetLayoutRowSpacing();
+	r_gutters[1] = MCPrintingGetPrinter() -> GetLayoutColumnSpacing();
 }
 
 void MCPrintingSetPrintGutters(MCExecContext& ctxt, integer_t p_gutters[2])
 {
-	MCprinter -> SetLayoutSpacing(p_gutters[0], p_gutters[1]);
+	MCPrintingGetPrinter() -> SetLayoutSpacing(p_gutters[0], p_gutters[1]);
 }
 
 void MCPrintingGetPrintMargins(MCExecContext& ctxt, integer_t r_margins[4])
 {
-	r_margins[0] = MCprinter -> GetPageLeftMargin();
-	r_margins[1] = MCprinter -> GetPageTopMargin();
-	r_margins[2] = MCprinter -> GetPageRightMargin();
-	r_margins[3] = MCprinter -> GetPageBottomMargin();
+	r_margins[0] = MCPrintingGetPrinter() -> GetPageLeftMargin();
+	r_margins[1] = MCPrintingGetPrinter() -> GetPageTopMargin();
+	r_margins[2] = MCPrintingGetPrinter() -> GetPageRightMargin();
+	r_margins[3] = MCPrintingGetPrinter() -> GetPageBottomMargin();
 }
 
 void MCPrintingSetPrintMargins(MCExecContext& ctxt, integer_t p_margins[4])
 {
-	MCprinter -> SetPageMargins(p_margins[0], p_margins[1], p_margins[2], p_margins[3]);
+	MCPrintingGetPrinter() -> SetPageMargins(p_margins[0], p_margins[1], p_margins[2], p_margins[3]);
 }
 
 void MCPrintingGetPrintRowsFirst(MCExecContext& ctxt, bool &r_rows_first)
 {
-	r_rows_first = MCprinter -> GetLayoutRowsFirst();
+	r_rows_first = MCPrintingGetPrinter() -> GetLayoutRowsFirst();
 }
 
 void MCPrintingSetPrintRowsFirst(MCExecContext& ctxt, bool p_rows_first)
 {
-	MCprinter -> SetLayoutRowsFirst(p_rows_first);
+	MCPrintingGetPrinter() -> SetLayoutRowsFirst(p_rows_first);
 }
 
 void MCPrintingGetPrintScale(MCExecContext& ctxt, double &r_scale)
 {
 	// MW-2007-09-10: [[ Bug 5343 ]] Without this we get a crash :oD
-	r_scale = MCprinter -> GetLayoutScale();
+	r_scale = MCPrintingGetPrinter() -> GetLayoutScale();
 }
 
 void MCPrintingSetPrintScale(MCExecContext& ctxt, double p_scale)
 {
-	MCprinter -> SetLayoutScale(p_scale);
+	MCPrintingGetPrinter() -> SetLayoutScale(p_scale);
 }
 
 void MCPrintingGetPrintRotated(MCExecContext& ctxt, bool &r_rotated)
 {
-	switch(MCprinter -> GetPageOrientation())
+	switch(MCPrintingGetPrinter() -> GetPageOrientation())
 	{
 	case PRINTER_ORIENTATION_PORTRAIT:
 	case PRINTER_ORIENTATION_REVERSE_PORTRAIT:
@@ -1078,27 +1153,27 @@ void MCPrintingGetPrintRotated(MCExecContext& ctxt, bool &r_rotated)
 
 void MCPrintingSetPrintRotated(MCExecContext& ctxt, bool p_rotated)
 {
-	MCprinter -> SetPageOrientation(p_rotated ? PRINTER_ORIENTATION_LANDSCAPE : PRINTER_ORIENTATION_PORTRAIT);	
+	MCPrintingGetPrinter() -> SetPageOrientation(p_rotated ? PRINTER_ORIENTATION_LANDSCAPE : PRINTER_ORIENTATION_PORTRAIT);	
 }
 
 void MCPrintingGetPrintCommand(MCExecContext& ctxt, MCStringRef &r_command)
 {	
-	if (MCprinter -> GetDeviceCommand() == NULL)
+	if (MCPrintingGetPrinter() -> GetDeviceCommand() == NULL)
 		r_command = (MCStringRef)MCValueRetain(kMCEmptyString);
-	else if (!MCStringCreateWithCString(MCprinter -> GetDeviceCommand(), r_command))
+	else if (!MCStringCreateWithBytes((const byte_t *)MCPrintingGetPrinter() -> GetDeviceCommand(), strlen(MCPrintingGetPrinter() -> GetDeviceCommand()), kMCStringEncodingUTF8, false, r_command))
 		ctxt . Throw();
 }
 
 void MCPrintingSetPrintCommand(MCExecContext& ctxt, MCStringRef p_command)
 {
-	MCprinter -> SetDeviceCommand(p_command);
+	MCPrintingGetPrinter() -> SetDeviceCommand(p_command);
 }
 
 void MCPrintingGetPrintFontTable(MCExecContext& ctxt, MCStringRef &r_table)
 {
 	// OK-2008-11-25: [[Bug 7475]] Null check needed to avoid crash
 	const char *t_device_font_table;
-	t_device_font_table = MCprinter -> GetDeviceFontTable();
+	t_device_font_table = MCPrintingGetPrinter() -> GetDeviceFontTable();
 	if (t_device_font_table == NULL)
 		r_table = (MCStringRef)MCValueRetain(kMCEmptyString);
 	else if (!MCStringCreateWithCString(t_device_font_table, r_table))
@@ -1107,7 +1182,7 @@ void MCPrintingGetPrintFontTable(MCExecContext& ctxt, MCStringRef &r_table)
 
 void MCPrintingSetPrintFontTable(MCExecContext& ctxt, MCStringRef p_table)
 {
-	MCprinter -> SetDeviceFontTable(p_table);
+	MCPrintingGetPrinter() -> SetDeviceFontTable(p_table);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

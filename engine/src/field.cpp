@@ -1169,8 +1169,26 @@ Boolean MCField::mdown(uint2 which)
 						endselection();
 				}
 				else
+				{
+					// OXT-Beyond: a press in a list that takes no focus (its
+					// traversalOn is false) ends the selection of the field
+					// that has it, which is not the active field any more and
+					// takes no keys, though it keeps the focus and its caret.
+					// A press in its text makes it the active field again
+					// (startselection). An empty field has no text to press
+					// on, and took no keys until it had lost the focus and
+					// got it back
+					if (state & CS_KFOCUSED && activefield != this
+					        && !(flags & (F_LOCK_TEXT | F_LIST_BEHAVIOR | F_NO_AUTO_HILITE)))
+					{
+						if (activefield)
+							activefield->unselect(True, True);
+						activefield = this;
+						replacecursor(True, True);
+					}
 					if (flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL)
 						message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+				}
 			}
 			else
 				message_with_valueref_args(MCM_mouse_down, MCSTR("1"));

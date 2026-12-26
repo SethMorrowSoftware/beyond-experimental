@@ -55,6 +55,7 @@ static Boolean dragclick;
 
 extern void MCLinuxSetPalettesOwner(MCStack *p_owner);
 extern bool MCLinuxFocusEventIsForRaise(GdkWindow *p_window, bool p_in);
+extern bool MCLinuxDialogKeepKeyboard(GdkWindow *p_dialog);
 
 // The X input focus window (XGetInputFocus), or one of its ancestors, is a
 // window GDK knows: a window of this process. An ancestor counts because a
@@ -224,6 +225,15 @@ bool MCScreenDC::HandleEvent(GdkEvent *&x_event, Boolean& x_abort)
             {
                 if (x_event->focus_change.in)
                     MCLinuxSetPalettesOwner(MCdispatcher->findstackd(x_event->focus_change.window));
+            }
+            else if (!x_event->focus_change.in &&
+                     MCdispatcher->findstackd(x_event->focus_change.window) != NULL &&
+                     MCLinuxDialogKeepKeyboard(x_event->focus_change.window))
+            {
+                // OXT-Beyond: a dialog of the IDE's docked menu bar gets the keyboard
+                // back from there under GNOME (lnxmisc.cpp). It has not lost it as far
+                // as scripts can tell: the text typed in its field so far would be
+                // selected when it comes back
             }
             else if (x_event->focus_change.in)
                 HandleFocusIn(x_event->focus_change);

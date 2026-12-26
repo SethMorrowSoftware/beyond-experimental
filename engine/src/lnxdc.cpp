@@ -134,20 +134,12 @@ bool MCScreenDC::hasfeature(MCPlatformFeature p_feature)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-#define LIST_PRINTER_SCRIPT "put \"\" into tPrinters;" \
- "repeat for each line tLine in shell(\"lpstat -a\");" \
- "put word 1 of tLine & return after tPrinters ;" \
- "end repeat;" \
- "delete the last char of tPrinters;" \
- "get tPrinters; return it" \
 
 
 
 bool MCScreenDC::listprinters(MCStringRef& r_printers)
 {
-	MCdefaultstackptr->domess(MCSTR(LIST_PRINTER_SCRIPT));
-    MCresult->copyasvalueref((MCValueRef&)r_printers);
-	return true;
+	return MCLinuxListPrinters(r_printers);
 }
 
 

@@ -142,7 +142,6 @@ MCObjectPartHandle MCtargetptr;
 MCTooltipHandle MCtooltip;
 
 MCUIDC *MCscreen;
-MCPrinter *MCprinter;
 
 Boolean MCalarm;
 
@@ -230,7 +229,6 @@ void X_clear_globals(void)
 	MCTemplatesInitialize();
 	MCtooltip = nil;
 	MCscreen = nil;
-	MCprinter = nil;
 	MCalarm = False;
 	MCperror = nil;
 	MCeerror = nil;
@@ -594,8 +592,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
 	MCThemeOpen();
 
-	MCPrintingInitialize();
-	
     MCwidgeteventmanager = new (nothrow) MCWidgetEventManager;
     
     /* Now that the script engine state has been initialized, we can load all

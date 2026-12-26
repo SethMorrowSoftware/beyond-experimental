@@ -78,7 +78,6 @@ extern MCObjectHandle MCerrorlockptr;
 extern MCTooltipHandle MCtooltip;
 
 extern MCUIDC *MCscreen;
-extern MCPrinter *MCprinter;
 
 extern Boolean MCalarm;
 
