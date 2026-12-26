@@ -111,3 +111,21 @@ on TestDecorationsOfAClosedStack
    wait kMoment milliseconds with messages
    TestAssert "and with them", _Frame() is not the rect of stack "StackWindow"
 end TestDecorationsOfAClosedStack
+
+-- (it came where the mouse was, though the script gave it a place. In an engine of its
+-- own, as the menu stays attached to the object that opens it until the mouse is clicked)
+on TestPopupStackAtAPlace
+   TestSkipIfNot "shell"
+   TestSkipIf "standalone"
+   local tStack, tFile
+   put the effective filename of me into tStack
+   set the itemDelimiter to slash
+   put "_stack-windows.livecodescript" into item -1 of tStack
+   set the itemDelimiter to comma
+   put the temporary folder & slash & "stack-windows-" & random(1000000) & ".txt" into tFile
+   TestRunStack empty, tStack, quote & tFile & quote
+   TestDiagnostic "the engine said:" && the result
+   TestAssertIs "at that place of the stack that opened it", URL ("file:" & tFile), \
+         "mouseStack" && quote & quote & ", mode 8, at 240,180"
+   delete file tFile
+end TestPopupStackAtAPlace

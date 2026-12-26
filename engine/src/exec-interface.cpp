@@ -3013,6 +3013,11 @@ void MCInterfaceExecPopupStack(MCExecContext& ctxt, MCStack *p_target, MCPoint *
 	{
 		if (p_mode == WM_POPUP && p_at != nil)
 		{
+			// OXT-Beyond: with the mouse over none of the program's stacks
+			// the point is one of the stack whose object opens the menu, as
+			// it is for "popup button". The menu came at the mouse
+			if (MCInputGetMouseStack() == nil && MCtargetptr -> getstack() -> getw() != nil)
+				MCInputSetMouseStack(MCtargetptr -> getstack());
 			MCInputSetMouseLoc(p_at -> x, p_at -> y);
 		}
 		MCRectangle t_rect;
