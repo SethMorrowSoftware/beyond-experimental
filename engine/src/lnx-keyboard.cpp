@@ -238,15 +238,21 @@ uint2 MCScreenDC::querymods()
 
 void MCScreenDC::IME_OnCommit(GtkIMContext*, gchar *p_utf8_string)
 {
+    // OXT-Beyond: an input method can answer when the field no longer has the focus
+    if (!MCactivefield)
+        return;
+    
     MCAutoStringRef t_text;
     /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)p_utf8_string, strlen(p_utf8_string), kMCStringEncodingUTF8, false, &t_text);
     
-    if (MCStringGetLength(*t_text) == 1)
+    // One character comes as a key does. (OXT-Beyond: also one that is two of UTF-16.)
+    codepoint_t t_first = MCStringGetCodepointAtIndex(*t_text, 0);
+    if (MCStringGetLength(*t_text) == (t_first < 0x10000 ? 1u : 2u))
     {
         if (MCStringIsNative(*t_text))
-            MCdispatcher->wkdown(MCactivefield->getstack()->getwindow(), *t_text, MCStringGetCodepointAtIndex(*t_text, 0));
+            MCdispatcher->wkdown(MCactivefield->getstack()->getwindow(), *t_text, t_first);
         else
-            MCdispatcher->wkdown(MCactivefield->getstack()->getwindow(), *t_text, MCStringGetCodepointAtIndex(*t_text, 0)|XK_Class_codepoint);
+            MCdispatcher->wkdown(MCactivefield->getstack()->getwindow(), *t_text, t_first|XK_Class_codepoint);
     }
     else
     {

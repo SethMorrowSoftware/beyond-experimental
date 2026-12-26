@@ -185,4 +185,15 @@ TEST_F(LinuxEvents, FlushEventsWithNothingThere)
 	EXPECT_EQ(Kinds({GDK_KEY_RELEASE}), Left());
 }
 
+// An input method that answers when the field no longer has the focus (it is another
+// program, and can take its time)
+TEST_F(LinuxEvents, AnInputMethodThatIsLate)
+{
+	EXPECT_FALSE(MCactivefield.IsBound());
+	char t_letter[] = "a";
+	char t_word[] = "\xe6\xbc\xa2\xe5\xad\x97";
+	m_screen->IME_OnCommit(nullptr, t_letter);
+	m_screen->IME_OnCommit(nullptr, t_word);
+}
+
 #endif

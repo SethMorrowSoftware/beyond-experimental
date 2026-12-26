@@ -89,6 +89,8 @@ letters of other languages, without a field
   keyUp(<8364>) card
 
 a character beyond 16 bits
+  rawKeyDown(16905728) one
+  keyDown(<55357><56832>) one
   textChanged() one
   rawKeyUp(16905728) one
   keyUp(<55357><56832>) one
