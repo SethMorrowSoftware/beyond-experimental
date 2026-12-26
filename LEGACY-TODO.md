@@ -385,13 +385,13 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/module-engine.cpp:537](engine/src/module-engine.cpp#L537) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
 - [engine/src/object.cpp:689](engine/src/object.cpp#L689) `TODO: filter out the C1 control codes too`
 - [engine/src/object.cpp:1186](engine/src/object.cpp#L1186) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/object.h:1816](engine/src/object.h#L1816) `TODO[C++11] uint32_t m_part_id = 0;`
-- [engine/src/object.h:1819](engine/src/object.h#L1819) `TODO[2017-04-27] These constructors should be constexpr`
-- [engine/src/object.h:1820](engine/src/object.h#L1820) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
-- [engine/src/object.h:1825](engine/src/object.h#L1825) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1828](engine/src/object.h#L1828) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
-- [engine/src/object.h:1839](engine/src/object.h#L1839) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1846](engine/src/object.h#L1846) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
+- [engine/src/object.h:1820](engine/src/object.h#L1820) `TODO[C++11] uint32_t m_part_id = 0;`
+- [engine/src/object.h:1823](engine/src/object.h#L1823) `TODO[2017-04-27] These constructors should be constexpr`
+- [engine/src/object.h:1824](engine/src/object.h#L1824) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
+- [engine/src/object.h:1829](engine/src/object.h#L1829) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1832](engine/src/object.h#L1832) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
+- [engine/src/object.h:1843](engine/src/object.h#L1843) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1850](engine/src/object.h#L1850) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:175](engine/src/paragraf.cpp#L175) `TODO: trunctation`
 - [engine/src/paragraf.cpp:2287](engine/src/paragraf.cpp#L2287) `TODO: truncation if the paragraph would be too long`
 - [engine/src/paragraf.cpp:2450](engine/src/paragraf.cpp#L2450) `TODO: find out if ICU break iterator makes this redundant`

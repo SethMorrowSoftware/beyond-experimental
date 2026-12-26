@@ -3940,7 +3940,7 @@ void MCObject::drawdirectionaltext(MCDC *dc, int2 sx, int2 sy, MCStringRef p_str
 Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_errors, MCStringRef *r_parse_errors)
 {
 	// What runs may delete the object
-	MCObjectKeeper t_keeper(this);
+	MCObjectKeeper t_keeper(this, MCObjectKeeper::kIsFreed);
 
 	MCAutoStringRef t_temp_script;
 	/* UNCHECKED */ MCStringFormat(&t_temp_script, "on message\n%@\nend message\n", sptr);
@@ -6996,7 +6996,7 @@ void MCDeletedObjectsOnObjectSuspendDeletion(MCObject *p_object, void*& r_deleti
 	p_object -> setdeletionissuspended(true);
 }
 
-void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion_cookie)
+void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion_cookie, bool p_free_now)
 {
 	if (p_deletion_cookie == nil)
 		return;
@@ -7014,9 +7014,20 @@ void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion
 	}
 	else
 	{
+		// OXT-Beyond: this is where it was put (MCDeletedObjectsOnObjectDeleted)
+		MCDeletedObjectPool *t_put_into = t_pool->parent;
+		while (t_put_into->defunct)
+			t_put_into = t_put_into->parent;
+
 		// If the current pool is nil then the object must have been deleted, so
 		//    remove the reference to the saved deleted object pool.
-		MCDeletedObjectPoolRelease(t_pool);
+		t_pool = MCDeletedObjectPoolUnwind(t_pool);
+
+		if (p_free_now && t_pool != t_put_into)
+		{
+			p_object->remove(t_put_into->to_delete);
+			p_object->appendto(t_pool->to_delete);
+		}
 	}
 	
 	p_object -> setdeletionissuspended(false);
@@ -7074,7 +7085,7 @@ void MCObjectDeletion::message(MCNameRef p_message)
 		m_object->message(p_message);
 }
 
-void MCObjectKeeper::keep(MCObject *p_object)
+void MCObjectKeeper::keep(MCObject *p_object, Deleted p_deleted)
 {
 	if (p_object == nullptr || p_object->isdeleted())
 		return;
@@ -7092,6 +7103,7 @@ void MCObjectKeeper::keep(MCObject *p_object)
 	}
 	t_kept->object = p_object;
 	t_kept->cookie = t_cookie;
+	t_kept->deleted = p_deleted;
 	t_kept->next = m_kept;
 	m_kept = t_kept;
 }
@@ -7102,7 +7114,7 @@ MCObjectKeeper::~MCObjectKeeper(void)
 	{
 		Kept *t_kept = m_kept;
 		m_kept = t_kept->next;
-		MCDeletedObjectsOnObjectResumeDeletion(t_kept->object, t_kept->cookie);
+		MCDeletedObjectsOnObjectResumeDeletion(t_kept->object, t_kept->cookie, t_kept->deleted == kIsFreed);
 		delete t_kept;
 	}
 }
