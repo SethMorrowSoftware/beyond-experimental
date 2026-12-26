@@ -1326,8 +1326,15 @@ void MCStack::applyrect(const MCRectangle &nrect)
 		state |= CS_BEEN_MOVED;
 
 	MCRectangle oldrect = rect;
+	rect = t_new_rect;
+	
 	// IM-2013-09-30: [[ FullscreenMode ]] update old_rect when modifying the stack rect
-	old_rect = rect = t_new_rect;
+	// OXT-Beyond: unless the stack fills the screen without a fullscreenMode.
+	// It has the screen's rect then, whatever a script sets, and the rect that
+	// it had before when it leaves full screen, as the dictionary says. It
+	// stayed as large as the screen when a script had set its rect meanwhile
+	if (!view_getfullscreen() || view_getfullscreenmode() != kMCStackFullscreenResize)
+		old_rect = rect;
 	
 	menuy = menuheight = 0;
 	if (opened && haswindow())

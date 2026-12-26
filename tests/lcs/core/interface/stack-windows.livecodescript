@@ -1,0 +1,92 @@
+script "CoreInterfaceStackWindows"
+/*
+Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+-- The windows of stacks on a desktop, as a script sees them. What is on the
+-- screen, and what a user does with a window, is for tools/ci/window_check.py.
+
+constant kRect = "200,150,500,350"
+-- (how long a system may take to do what it is asked for)
+constant kMoment = 200
+
+on TestSetup
+   TestSkipIfNot "desktop"
+   TestSkipIfNot "ui"
+end TestSetup
+
+on TestTearDown
+   if there is a stack "StackWindow" then
+      delete stack "StackWindow"
+   end if
+end TestTearDown
+
+private command _OpenWindow
+   create stack "StackWindow"
+   set the rect of stack "StackWindow" to kRect
+   wait kMoment milliseconds with messages
+end _OpenWindow
+
+-- (a stack that a script gave a rect while it was full screen stayed as large as the
+-- screen, and was saved so. With a fullscreenMode a stack has a rect of its own, which a
+-- script can change, in full screen too)
+on TestRectAfterFullScreen
+   local tMode, tFile, tRect
+   put the temporary folder & slash & "stack-windows-" & random(1000000) & ".livecode" into tFile
+   repeat for each item tMode in "none,letterbox"
+      _OpenWindow
+      put kRect into tRect
+      if tMode is not "none" then
+         set the fullscreenMode of stack "StackWindow" to tMode
+      end if
+      set the fullscreen of stack "StackWindow" to true
+      wait kMoment milliseconds with messages
+      set the fullscreen of stack "StackWindow" to false
+      wait kMoment milliseconds with messages
+      TestAssertIs "after full screen, mode" && tMode, the rect of stack "StackWindow", tRect
+
+      set the fullscreen of stack "StackWindow" to true
+      wait kMoment milliseconds with messages
+      set the rect of stack "StackWindow" to 100,100,300,250
+      wait kMoment milliseconds with messages
+      if tMode is not "none" then
+         put "100,100,300,250" into tRect
+      end if
+      save stack "StackWindow" as tFile
+      set the fullscreen of stack "StackWindow" to false
+      wait kMoment milliseconds with messages
+      TestAssertIs "given another rect in full screen, and after that, mode" && tMode, \
+            the rect of stack "StackWindow", tRect
+      delete stack "StackWindow"
+      TestAssertIs "saved in full screen, mode" && tMode, the rect of stack tFile, tRect
+      delete stack tFile
+      delete file tFile
+   end repeat
+end TestRectAfterFullScreen
+
+-- (it stayed as large as the screen)
+on TestRectOfAStackClosedInFullScreen
+   _OpenWindow
+   set the fullscreen of stack "StackWindow" to true
+   wait kMoment milliseconds with messages
+   close stack "StackWindow"
+   set the fullscreen of stack "StackWindow" to false
+   TestAssertIs "closed in full screen, and not full screen any more", the rect of stack "StackWindow", kRect
+   open stack "StackWindow"
+   wait kMoment milliseconds with messages
+   TestAssertIs "and open again", the rect of stack "StackWindow", kRect
+   TestAssert "in a window", the effective rect of stack "StackWindow" is not the screenRect
+end TestRectOfAStackClosedInFullScreen

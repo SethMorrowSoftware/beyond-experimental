@@ -161,6 +161,12 @@ void MCStack::view_setfullscreen(bool p_fullscreen)
 
 	m_view_fullscreen = p_fullscreen;
 	
+	// OXT-Beyond: a stack that leaves full screen has the rect again that it
+	// had before. (The view was last asked for the screen's when a script had
+	// set the stack's rect meanwhile, and the new window was as large as that)
+	if (!p_fullscreen)
+		m_view_requested_stack_rect = rect;
+	
 	// IM-2014-01-16: [[ StackScale ]] Reopen the window after changing fullscreen
 	if (t_fullscreen != view_getfullscreen())
 	{
