@@ -300,6 +300,39 @@ on TestScrollbarsAtTheirEnd
    _NoneOf "every scrollbar that was at its end is there again", tBefore
 end TestScrollbarsAtTheirEnd
 
+-- A group with only a horizontal scrollbar knows its width as soon as its stack is
+-- read, as one with a vertical scrollbar does, not first when its card is opened.
+-- (It was 20 until then, the default, and when a script set the rect of the group,
+-- the scrollbar became as high.)
+on TestScrollbarWidthOfAGroup
+   TestSkipIfNot "write"
+   local tBar, tFile
+   create invisible stack "Everything"
+   set the defaultStack to "Everything"
+   repeat for each item tBar in "hScrollbar,vScrollbar"
+      create group tBar
+      set the rect of group tBar to 20,20,220,120
+      do "set the" && tBar && "of group tBar to true"
+      set the scrollbarWidth of group tBar to 12
+   end repeat
+   put _TempFile() into tFile
+   save stack "Everything" as tFile
+   delete stack "Everything"
+   set the defaultStack to the short name of stack tFile
+   repeat for each item tBar in "hScrollbar,vScrollbar"
+      TestAssertIs "the scrollbarWidth of a group with a" && tBar && "that was only read", \
+            the scrollbarWidth of group tBar, 12
+      set the rect of group tBar to 20,20,320,220
+   end repeat
+   put _TempFile() into tFile
+   save stack "Everything" as tFile
+   delete stack "Everything"
+   set the defaultStack to the short name of stack tFile
+   repeat for each item tBar in "hScrollbar,vScrollbar"
+      TestAssertIs "and when it was saved again with another rect", the scrollbarWidth of group tBar, 12
+   end repeat
+end TestScrollbarWidthOfAGroup
+
 on TestFormat2_4
    _TestFormat "2.4"
 end TestFormat2_4
