@@ -441,12 +441,12 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/w32-ds-player.cpp:1816](engine/src/w32-ds-player.cpp#L1816) `TODO - implement track switching support`
 - [engine/src/w32-ds-player.cpp:2085](engine/src/w32-ds-player.cpp#L2085) `TODO implement offscreen rendering`
 - [engine/src/w32-ds-player.cpp:2091](engine/src/w32-ds-player.cpp#L2091) `TODO implement offscreen rendering`
+- [engine/src/w32-keyboard.cpp:316](engine/src/w32-keyboard.cpp#L316) `TODO: surrogate pairs?`
+- [engine/src/w32-keyboard.cpp:547](engine/src/w32-keyboard.cpp#L547) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32dc.cpp:345](engine/src/w32dc.cpp#L345) `TODO - determine the correct value on Win8.1 - this may depend on the display in question`
-- [engine/src/w32dce.cpp:217](engine/src/w32dce.cpp#L217) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
-- [engine/src/w32dcw32.cpp:897](engine/src/w32dcw32.cpp#L897) `TODO: surrogate pairs?`
-- [engine/src/w32dcw32.cpp:1124](engine/src/w32dcw32.cpp#L1124) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
-- [engine/src/w32dcw32.cpp:1506](engine/src/w32dcw32.cpp#L1506) `TODO - look in to this further:`
+- [engine/src/w32dce.cpp:212](engine/src/w32dce.cpp#L212) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
+- [engine/src/w32dcw32.cpp:352](engine/src/w32dcw32.cpp#L352) `TODO - look in to this further:`
 - [engine/src/w32printer.cpp:543](engine/src/w32printer.cpp#L543) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/w32stack.cpp:560](engine/src/w32stack.cpp#L560) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
 - [engine/src/w32stack.cpp:1249](engine/src/w32stack.cpp#L1249) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`

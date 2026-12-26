@@ -1,0 +1,97 @@
+/* Copyright (C) 2003-2015 LiveCode Ltd.
+
+This file is part of LiveCode.
+
+LiveCode is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+LiveCode is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
+
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __MC_W32_EVENTS__
+#define __MC_W32_EVENTS__
+
+// What the engine remembers from one message of Windows to the next, for the window
+// procedure (w32dcw32.cpp), the keyboard (w32-keyboard.cpp) and the mouse
+// (w32-mouse.cpp). MCScreenDC has one of each.
+
+// SN-2014-09-10: [[ Bug 13348 ]] We need to know what was intended (key down or key up)
+// when WM_[SYS|IME_]CHAR is triggered (it seems like WM_KEYUP events are only translated 
+// to WM_CHAR when the key is kept pressed).
+enum KeyMove
+{
+	KM_KEY_DOWN,
+	KM_KEY_UP,
+	KM_NO_KEY_MOVE
+};
+
+// The message that is being dealt with. It is as it is here for one that does not come
+// through MCScreenDC::handle, because Windows sends it at once.
+struct MCWindowsEventState
+{
+	// Whether scripts may run for it now. If not, it waits for its turn.
+	Boolean dispatch = False;
+	// Whether the script that waits is to stop
+	Boolean abort = False;
+	Boolean reset = False;
+	Boolean handled = False;
+	// Whether it has just come, and has not waited for its turn
+	Boolean live = False;
+	// SN-2014-09-10: [[ Bug 13348 ]] KeyMove added to the stateinfo of the event
+	KeyMove keymove = KM_KEY_DOWN;
+	KeySym keysym = 0;
+};
+
+struct MCWindowsKeyboardState
+{
+	// SN-2014-09-10: [[ Bug 13348 ]] We want to keep the last codepoint now, 
+	// not the last char
+	uint32_t lastcodepoint = 0;
+	KeySym lastkeysym = 0;
+	// SN-2014-09-12: [[ Bug 13423 ]] Keeps whether a the next char follows a dead char
+	Boolean deadcharfollower = False;
+	// SN-2015-05-18: [[ Bug 15040 ]] Keep an indication if we are in an Alt+<number>
+	//  sequence. We don't want to send any keyDown/Up message (same as dead chars).
+	Boolean isInAltPlusSequence = False;
+};
+
+struct MCWindowsMouseState
+{
+	// The window that also gets what the mouse does outside of it, while a button is down
+	HWND capturehwnd = NULL;
+	// The button that went down last, or 0 when one has gone up since
+	uint2 lastdown = 0;
+	// Whether the button that is down is so for the second time of a double click
+	Boolean doubledown = False;
+	// Whether the last click was a double click, and when that was: the next one can be
+	// the third
+	Boolean doubleclick = False;
+	uint4 clicktime = 0;
+	// Whether a drag has begun since the button went down
+	Boolean dragclick = False;
+};
+
+// The window of a message, as the rest of the engine has them
+struct MCWindowsDrawable: public _Drawable
+{
+	explicit MCWindowsDrawable(HWND p_window)
+	{
+		type = DC_WINDOW;
+		handle.window = (MCSysWindowHandle)p_window;
+	}
+};
+
+// Whether it is the window whose messages are not for scripts (a debugger's)
+bool MCWindowsIsTraceWindow(HWND p_window);
+
+#endif
