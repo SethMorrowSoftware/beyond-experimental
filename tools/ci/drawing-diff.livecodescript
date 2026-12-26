@@ -600,6 +600,223 @@ command styledCases
    snapshotCase tCase
 end styledCases
 
+-- What the lines of a field can have of their own: each case is a field with
+-- lines that differ in it. Nothing in it is the theme's, so it is the same
+-- whatever the theme is.
+command plainField pText
+   clearCard
+   create field "f"
+   set the rect of field "f" to 10, 10, kCardWidth - 10, kCardHeight - 10
+   set the showBorder of field "f" to false
+   set the showFocusBorder of field "f" to false
+   set the opaque of field "f" to true
+   set the backgroundColor of field "f" to "white"
+   set the foregroundColor of field "f" to "black"
+   set the borderColor of field "f" to "90,60,160"
+   set the topColor of field "f" to "200,200,230"
+   set the bottomColor of field "f" to "100,100,130"
+   set the hiliteColor of field "f" to "40,90,160"
+   set the margins of field "f" to 8
+   set the textFont of field "f" to "Arimo"
+   set the textSize of field "f" to 12
+   set the fixedLineHeight of field "f" to false
+   set the text of field "f" to pText
+end plainField
+
+command fieldCase pCase
+   local tLine, tLines, tWord, tWords, tChar, tChars
+   metric pCase, "formattedWidth", the formattedWidth of field "f"
+   metric pCase, "formattedHeight", the formattedHeight of field "f"
+   metric pCase, "formattedText", textEncode(the formattedText of field "f", "UTF-8")
+   metric pCase, "pageHeights", the pageHeights of field "f"
+   if not sPrinting and sPages is empty then
+      repeat with tLine = 1 to the number of lines of field "f"
+         put the formattedRect of line tLine of field "f" & ";" after tLines
+      end repeat
+      repeat with tWord = 1 to the number of words of field "f"
+         put the formattedRect of word tWord of field "f" & ";" after tWords
+      end repeat
+      repeat with tChar = 1 to min(400, the number of chars of field "f")
+         put the formattedRect of char tChar of field "f" & ";" after tChars
+      end repeat
+   end if
+   metric pCase, "lineRects", tLines
+   metric pCase, "wordRects", tWords
+   metric pCase, "charRects", tChars
+   snapshotCase pCase
+end fieldCase
+
+-- (more than fits into one line of the field)
+function longText
+   return "It is long enough to go on to a second line of the field, as it has so many words in it, and all of them are short."
+end longText
+
+command fieldCases
+   local tLine, tItem, tText, tData, tX, tY
+
+   -- Lists: each kind, its depth, its number and how far in it is
+   put empty into tText
+   repeat for each item tItem in "disc,circle,square,skip,decimal,decimal,lower latin,upper latin,lower roman,upper roman"
+      put "A line with" && tItem & return after tText
+   end repeat
+   plainField tText & "No list any more"
+   set the text of line 3 of field "f" to "A square." && longText()
+   put 0 into tLine
+   repeat for each item tItem in "disc,circle,square,skip,decimal,decimal,lower latin,upper latin,lower roman,upper roman"
+      add 1 to tLine
+      set the listStyle of line tLine of field "f" to tItem
+      set the listDepth of line tLine of field "f" to item tLine of "1,2,3,3,1,1,2,2,1,1"
+   end repeat
+   set the listIndent of line 5 of field "f" to 40
+   set the listIndex of line 8 of field "f" to 27
+   set the listIndex of line 10 of field "f" to 38
+   set the textSize of line 6 of field "f" to 18
+   set the textAlign of line 7 of field "f" to "center"
+   fieldCase "field-lists"
+
+   -- Where a line stands: alignment, indents, the space around it, its border
+   plainField "Indents." && longText() & return & "Center." && longText() & return & \
+         "Right." && longText() & return & "Justify." && longText() & return & \
+         "Hanging." && longText() & return & "Space, a border and a colour" & return & \
+         "Nobody sees this" & return & "Not wrapped." && longText() & return & "The last"
+   set the leftIndent of line 1 of field "f" to 30
+   set the rightIndent of line 1 of field "f" to 60
+   set the textAlign of line 2 of field "f" to "center"
+   set the textAlign of line 3 of field "f" to "right"
+   set the textAlign of line 4 of field "f" to "justify"
+   set the firstIndent of line 5 of field "f" to -20
+   set the leftIndent of line 5 of field "f" to 20
+   set the spaceAbove of line 6 of field "f" to 9
+   set the spaceBelow of line 6 of field "f" to 13
+   set the borderWidth of line 6 of field "f" to 2
+   set the borderColor of line 6 of field "f" to "200,60,20"
+   set the backgroundColor of line 6 of field "f" to "255,250,200"
+   set the padding of line 6 of field "f" to 5
+   set the invisible of line 7 of field "f" to true
+   set the dontWrap of line 8 of field "f" to true
+   set the backgroundColor of line 9 of field "f" to "200,250,220"
+   fieldCase "field-lines"
+
+   -- Tabs, and what stands at them
+   put "one" & tab & "two" & tab & "three" & tab & "four" & tab & "five" & tab & "six" into tText
+   plainField tText & return & tText & return & tText & return & \
+         "a longer first" & tab & "a second one that is longer still" & tab & "x" & return & \
+         tab & tab & "3.14" & return & "Wrapped" & tab & longText() & return & tText
+   set the tabStops of field "f" to 60, 130, 210
+   set the tabStops of line 2 of field "f" to 40
+   set the tabAlign of line 3 of field "f" to "left,center,right"
+   set the tabAlign of line 5 of field "f" to "right"
+   set the textAlign of line 7 of field "f" to "right"
+   fieldCase "field-tabs"
+
+   -- Tables: the lines between the cells, and widths of their own
+   plainField tText & return & tText & return & tText & return & \
+         "a longer first" & tab & "a second one that is longer still" & tab & "x" & return & tText & return & tText
+   set the tabStops of field "f" to 70, 80
+   set the hGrid of field "f" to true
+   set the vGrid of field "f" to true
+   set the tabWidths of line 3 of field "f" to "50,120,40"
+   set the tabAlign of line 3 of field "f" to "center,right,left"
+   set the hGrid of line 5 of field "f" to false
+   set the vGrid of line 6 of field "f" to false
+   set the spaceBelow of line 2 of field "f" to 8
+   set the backgroundColor of line 4 of field "f" to "230,230,255"
+   set the borderWidth of line 6 of field "f" to 1
+   fieldCase "field-table"
+
+   -- Runs with looks of their own, that go on in the next line
+   plainField "Runs." && longText() && longText() & return & "Raised, lowered, wide and narrow. And large." & return & longText()
+   set the textStyle of word 2 to 4 of field "f" to "box"
+   set the textStyle of word 9 to 22 of field "f" to "threeDBox"
+   set the textStyle of word 24 to 30 of field "f" to "underline"
+   set the backgroundColor of word 12 to 34 of field "f" to "255,220,120"
+   set the foregroundColor of word 32 to 40 of field "f" to "0,120,60"
+   set the textStyle of word 42 to 48 of field "f" to "strikeout,italic"
+   set the textShift of word 1 of line 2 of field "f" to -5
+   set the textShift of word 2 of line 2 of field "f" to 6
+   set the textStyle of word 3 of line 2 of field "f" to "expanded"
+   set the textStyle of word 5 of line 2 of field "f" to "condensed"
+   set the textSize of word 7 of line 2 of field "f" to 24
+   set the textFont of word 3 to 9 of line 3 of field "f" to "Cousine"
+   set the textStyle of word 11 to 15 of line 3 of field "f" to "bold,box"
+   fieldCase "field-runs"
+
+   -- Lines of one height, whatever is in them, with the lines below them shown
+   plainField "Lines of one height." && longText() & return & "Large and small" & return & "Space around" & return & "The last"
+   set the fixedLineHeight of field "f" to true
+   set the textHeight of field "f" to 21
+   set the showLines of field "f" to true
+   set the textSize of word 1 of line 2 of field "f" to 30
+   set the textSize of word 3 of line 2 of field "f" to 8
+   set the spaceAbove of line 3 of field "f" to 12
+   set the spaceBelow of line 3 of field "f" to 4
+   fieldCase "field-fixed"
+
+   -- Scrolled in both directions, with margins that are all different
+   put empty into tText
+   repeat with tLine = 1 to 30
+      put "Line" && tLine & "." && longText() & return after tText
+   end repeat
+   plainField tText
+   set the dontWrap of field "f" to true
+   set the margins of field "f" to "4,18,30,12"
+   set the leftIndent of line 6 of field "f" to 50
+   set the textAlign of line 8 of field "f" to "center"
+   set the listStyle of line 9 of field "f" to "decimal"
+   set the backgroundColor of line 10 of field "f" to "255,220,220"
+   set the hScroll of field "f" to 37
+   set the vScroll of field "f" to 51
+   fieldCase "field-scrolled"
+
+   -- Lines that are chosen in a list
+   plainField "One" & return & "Two" && longText() & return & "Three" & return & "Four" & return & "Five" & return & "Six"
+   set the listBehavior of field "f" to true
+   set the multipleHilites of field "f" to true
+   set the nonContiguousHilites of field "f" to true
+   set the backgroundColor of line 4 of field "f" to "255,220,220"
+   set the spaceAbove of line 5 of field "f" to 7
+   set the textAlign of line 6 of field "f" to "right"
+   set the hilitedLines of field "f" to "2,4,5"
+   fieldCase "field-hilites"
+
+   -- From right to left: lines, their alignment, lists and tabs
+   plainField sampleText("hebrew") & return & sampleText("mixed") & return & "Left to right" && sampleText("hebrew") & return & \
+         word 1 to 2 of sampleText("hebrew") & tab & "two" & tab & word 3 of sampleText("hebrew") & return & \
+         sampleText("hebrew") & return & sampleText("mixed")
+   set the textFont of field "f" to fontNamed("Droid Sans Combined")
+   set the textFont of line 1 of field "f" to "Arimo"
+   set the textFont of line 4 to 5 of field "f" to "Arimo"
+   set the textDirection of field "f" to "auto"
+   set the tabStops of field "f" to 90, 170
+   set the listStyle of line 5 of field "f" to "decimal"
+   set the textAlign of line 6 of field "f" to "center"
+   set the textStyle of word 2 to 5 of line 2 of field "f" to "box"
+   set the backgroundColor of word 2 to 4 of line 3 of field "f" to "255,220,120"
+   fieldCase "field-bidi"
+
+   -- Pictures in the text, which can be higher than the line
+   plainField "A * small one, and a * large one." && longText() & return & "* and one at the start"
+   repeat with tY = 0 to 47
+      repeat with tX = 0 to 47
+         put numToByte(255) & numToByte(tX * 5) & numToByte(tY * 5) & numToByte(120) after tData
+      end repeat
+   end repeat
+   repeat for each item tItem in "14,48"
+      create image ("i" & tItem)
+      set the rect of image ("i" & tItem) to 300, 200, 300 + tItem, 200 + tItem
+      if tItem is 48 then
+         set the imageData of image "i48" to tData
+      else
+         set the imageData of image "i14" to byte 1 to 784 of tData
+      end if
+      set the visible of image ("i" & tItem) to false
+   end repeat
+   set the imageSource of char 3 of line 1 of field "f" to the id of image "i14"
+   set the imageSource of char offset("large", line 1 of field "f") - 2 of line 1 of field "f" to the id of image "i48"
+   set the imageSource of char 1 of line 2 of field "f" to the id of image "i14"
+   fieldCase "field-pictures"
+end fieldCases
+
 -- One shape on a card, with a property set, and its picture. The card has
 -- a two-colour ground so that an ink and a blend have something to mix
 -- with.
@@ -924,6 +1141,7 @@ command allCases
    local tInk, tStyle
    textCases
    styledCases
+   fieldCases
    repeat for each item tStyle in "rectangle,roundrect,oval,regular,polygon,curve,line"
       shapeCase "shape-" & tStyle & "-aa", tStyle, true
       shapeCase "shape-" & tStyle & "-plain", tStyle, false
