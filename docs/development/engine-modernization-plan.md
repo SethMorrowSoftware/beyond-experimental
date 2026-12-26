@@ -685,6 +685,16 @@ After the earlier seams are proven, as several programmes:
     one stays, because scripts can depend on it: a scrollbar with a `numberFormat` or a
     `startValue` and no `endValue` goes to 0 when it comes from a file. Two ways in which
     a damaged stack crashed the engine came up with them, and are gone too.
+  * **Done:** tests of how a field lays out and draws its text
+    (`tests/lcs/core/field/layout-after-edits`). After edits by chance, of 52 kinds,
+    every line and letter is where a field that is laid out from nothing has it, and
+    the window shows what it shows when all of it is drawn again. A check of the Linux
+    builds does the same with the system's keys (`tools/ci/field_keys_check.py`). They
+    found 25 old faults, nearly all in LiveCode 9.6.3 too, and all are fixed
+    (oxt-beyond/beyond-experimental-dev#NN): a field took too little of its text to be
+    changed, or a crash or a hang came of it. Left as they are: the dots of
+    `showLines` start anew where a part of a line is drawn again, and the box around
+    found text stays at its place in the text when what is before it changes.
 * Drawing goes through libgraphics already. The Skia under it is of December 2016
   (about milestone 57), and **stays**. Milestone 147, of early 2026, was tried on
   Linux with a port of libgraphics:
