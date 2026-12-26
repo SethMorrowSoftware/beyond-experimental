@@ -743,7 +743,7 @@ decorations: default
   openCard of Main
   a script sees Main: 300x200 at 200,150, frame 0,0,0,0, mode 4
   open are Main; the topStack is Messages, the defaultStack Main
-  the window of Main: 300x200 at 200,150, utility, handles, title, menu, maximize box, can be sized, can be moved, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, utility, border, handles, title, menu, maximize box, can be sized, can be moved, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
 
 other decorations while it is open
   preOpenStack of Main
@@ -772,7 +772,7 @@ it cannot be resized
   openCard of Main
   a script sees Main: 300x200 at 200,150, frame 0,0,0,0, mode 1
   open are Main; the topStack is Main, the defaultStack Main
-  the window of Main: 300x200 at 200,150, normal, border, title, menu, minimize box, maximize box, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, normal, border, title, menu, minimize box, maximize box, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 300x200 to 300x200
   on the screen, from the front: Main
   --
   the window of Main: 300x200 at 200,150, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
@@ -835,8 +835,6 @@ its window changes while it is closed
   preOpenCard of Main
   openStack of Main
   openCard of Main
-  iconifyStack of Main
-  unIconifyStack of Main
   the window of Main: 300x200 at 200,150, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, placed by the user, from 32x32 to 65535x65535
   --
   closeCard of Main
@@ -846,8 +844,6 @@ its window changes while it is closed
   preOpenCard of Main
   openStack of Main
   openCard of Main
-  iconifyStack of Main
-  unIconifyStack of Main
   the window of Main: 300x200 at 200,150, normal, border, handles, title, menu, maximize box, can be sized, can be moved, can be maximized, placed by the user, from 32x32 to 65535x65535
   --
   closeCard of Main
@@ -857,9 +853,7 @@ its window changes while it is closed
   preOpenCard of Main
   openStack of Main
   openCard of Main
-  iconifyStack of Main
-  unIconifyStack of Main
-  the window of Main: 300x200 at 200,150, normal, border, title, menu, maximize box, can be moved, can be maximized, placed by the user, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, normal, border, title, menu, maximize box, can be moved, can be maximized, placed by the user, from 300x200 to 300x200
   --
   closeCard of Main
   closeStack of Main
@@ -868,9 +862,7 @@ its window changes while it is closed
   preOpenCard of Main
   openStack of Main
   openCard of Main
-  iconifyStack of Main
-  unIconifyStack of Main
-  the window of Main: 300x200 at 200,150, normal, above, border, title, menu, maximize box, can be moved, can be maximized, placed by the user, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, normal, above, border, title, menu, maximize box, can be moved, can be maximized, placed by the user, from 300x200 to 300x200
   --
   closeCard of Main
   closeStack of Main
@@ -879,8 +871,7 @@ its window changes while it is closed
   preOpenCard of Main
   openStack of Main
   openCard of Main
-  iconifyStack of Main
-  unIconifyStack of Main
+  the window of Main: 300x200 at 200,150, normal, border, title, menu, maximize box, can be moved, can be maximized, placed by the user, from 300x200 to 300x200
   --
   closeCard of Main
   closeStack of Main
@@ -1141,12 +1132,12 @@ what a script sees while the screen is locked
   a script sees Main: 200x150 at 220,170, frame 0,0,0,0, mode 1
   the window of Main: 200x150 at 220,170, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, has the keyboard, from 32x32 to 65535x65535
   --
-  220,170,420,320, with its frame 110,85,210,160
+  220,170,420,320, with its frame 220,170,420,320
   220,170,420,320, with its frame 110,85,210,160
   the window of Main: 400x300 at 440,340, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, has the keyboard, from 32x32 to 65535x65535
   --
   resizeStack(150,100,200,150) of Main
-  100,100,250,200, with its frame 50,50,125,100
+  100,100,250,200, with its frame 100,100,250,200
   100,100,250,200, with its frame 220,170,420,320
   a script sees Main: 150x100 at 100,100, frame 0,0,0,0, mode 1
   the window of Main: 300x200 at 200,200, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, has the keyboard, from 32x32 to 65535x65535
@@ -1164,12 +1155,12 @@ and in full screen
   0,0,1024,768, with its frame 0,0,1024,768
   0,0,1024,768, with its frame 0,0,1024,768
   --
-  0,0,1024,768, with its frame 0,-13,300,213
+  0,0,1024,768, with its frame 0,0,1024,768
   0,0,1024,768, with its frame 0,-13,300,213
   a script sees Main: 1024x768 at 0,0, frame 0,13,724,555, mode 1, full screen
   --
   resizeStack(150,100,1024,768) of Main
-  100,100,250,200, with its frame 29,16,74,47
+  100,100,250,200, with its frame 0,-7,150,107
   100,100,250,200, with its frame 0,-13,300,213
   a script sees Main: 150x100 at 100,100, frame 100,107,100,93, mode 1, full screen
 
@@ -1263,8 +1254,7 @@ it is closed and then full screen
   the window of Main: is gone
   on the screen, from the front: nothing
   --
-  the window of standalone-community: 1024x768 at 0,0, fullscreen, placed by the user, from 32x32 to 65535x65535, its middle is 0,0,0
-  on the screen, from the front: standalone-community
+  nothing is different
   --
   preOpenStack of Main
   preOpenCard of Main
@@ -1273,7 +1263,6 @@ it is closed and then full screen
   a script sees Main: 1024x768 at 0,0, frame 0,0,0,0, mode 1, full screen
   open are Main; the topStack is Main, the defaultStack Main
   the window of Main: 1024x768 at 0,0, normal, fullscreen, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
-  the window of standalone-community: is gone
   on the screen, from the front: Main
   --
   closeCard of Main
@@ -1285,8 +1274,6 @@ it is closed and then full screen
   on the screen, from the front: nothing
   --
   a script sees Main: 300x200 at 200,150, closed
-  the window of standalone-community: 1024x768 at 0,0, placed by the user, from 32x32 to 65535x65535, its middle is 0,0,0
-  on the screen, from the front: standalone-community
   --
   preOpenStack of Main
   preOpenCard of Main
@@ -1295,7 +1282,6 @@ it is closed and then full screen
   a script sees Main: 300x200 at 200,150, frame 0,0,0,0, mode 1
   open are Main; the topStack is Main, the defaultStack Main
   the window of Main: 300x200 at 200,150, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
-  the window of standalone-community: is gone
   on the screen, from the front: Main
 
 it is resized while it is full screen
@@ -1310,8 +1296,8 @@ it is resized while it is full screen
   --
   resizeStack(1024,768,1024,768) of Main
   --
-  a script sees Main: 1024x768 at 0,0, frame 0,0,0,0, mode 1
-  the window of Main: 1024x768 at 0,0, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
+  a script sees Main: 300x200 at 200,150, frame 0,0,0,0, mode 1
+  the window of Main: 300x200 at 200,150, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
 
 full screen, exactFit
   preOpenStack of Main
@@ -1516,7 +1502,7 @@ it has a shape when it opens
   openCard of Main
   a script sees Main: 300x200 at 200,150, frame 0,0,0,0, mode 1
   open are Main; the topStack is Main, the defaultStack Main
-  the window of Main: 300x200 at 200,150, normal, no decorations, can be moved, placed by the user, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, normal, no decorations, can be moved, placed by the user, from 32x32 to 65535x65535, its middle is 0,0,0
   on the screen, from the front: Main
   --
   closeCard of Main
@@ -2246,19 +2232,20 @@ a popup of an object, with the mouse over no stack
   openCard of Dialog
   done: dispatch "windowCheckPopup" to card 1 of stack "Main" with "Dialog", "100,50"
   a script sees Main: 300x200 at 200,150, frame 0,0,0,0, mode 1
-  a script sees Dialog: 240x120 at 10,640, frame 0,0,0,0, mode 8
+  a script sees Dialog: 240x120 at 300,200, frame 0,0,0,0, mode 8
   open are Main,Dialog; the topStack is Main, the defaultStack Exchange
-  the window of Dialog: 240x120 at 10,640, without the window manager, popup_menu, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
-  the window of Main: 300x200 at 200,150, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
+  the window of Dialog: 240x120 at 300,200, without the window manager, popup_menu, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535, its middle is that of Dialog
   on the screen, from the front: Dialog, Main
   --
   closeCard of Dialog
   closeStack of Dialog
   suspendStack of Main
   focusOut of Main
-  a script sees Dialog: 240x120 at 10,640, closed
+  a script sees Dialog: 240x120 at 300,200, closed
   open are Main; the topStack is Main, the defaultStack Exchange
   the window of Dialog: is gone
+  the window of Main: 300x200 at 200,150, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
   on the screen, from the front: Main
 
 a user resizes it
