@@ -233,8 +233,11 @@ bool MCScreenDC::HandleMouseMove(const MSG& p_message)
 		MCStack *t_stackptr;
 		MCscreen->getclickloc(t_stackptr, t_clickloc);
 
+		// (a handler that waits for messages lets later ones go first, and what they
+		// say of the mouse is newer then: a press at another place begins no drag here)
+		uint4 t_told = ++m_mouse.told;
 		MCdispatcher->wmfocus(&t_window, t_mouseloc.x, t_mouseloc.y);
-		if (m_mouse.capturehwnd != NULL && MCbuttonstate != 0 && !m_mouse.dragclick && (MCU_abs(t_mouseloc.x - t_clickloc.x) >= MCdragdelta || MCU_abs(t_mouseloc.y - t_clickloc.y) >= MCdragdelta))
+		if (t_told == m_mouse.told && m_mouse.capturehwnd != NULL && MCbuttonstate != 0 && !m_mouse.dragclick && (MCU_abs(t_mouseloc.x - t_clickloc.x) >= MCdragdelta || MCU_abs(t_mouseloc.y - t_clickloc.y) >= MCdragdelta))
 		{
 			m_mouse.dragclick = True;
 			MCdispatcher -> wmdrag(&t_window);
@@ -377,6 +380,7 @@ void MCScreenDC::HandleButton(const MSG& p_message)
 		return;
 	}
 
+	m_mouse.told++;
 	m_mouse.seenup &= ~t_bit;
 	bool t_was_twice = (m_mouse.doubledown & t_bit) != 0;
 	tellbutton(p_message.message);

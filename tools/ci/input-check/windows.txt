@@ -876,7 +876,6 @@ a mouseMove handler that waits, and a press elsewhere
   focusOut() card
   mouseDown(1) card at 340,250, down
   1
-  dragStart() card at 340,250, down
   1
   mouseUp(1) card at 340,250
   mouseMove(340,250) card at 340,250

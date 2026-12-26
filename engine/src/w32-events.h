@@ -97,6 +97,8 @@ struct MCWindowsMouseState
 	uint2 seenup = 0;
 	// Whether a drag has begun since the button went down
 	Boolean dragclick = False;
+	// How often scripts have been told of a move or a button
+	uint4 told = 0;
 };
 
 // The window of a message, as the rest of the engine has them
