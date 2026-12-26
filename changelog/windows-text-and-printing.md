@@ -1,0 +1,4 @@
+- Printing to a PDF on Windows: a list with a bullet, or Arabic or Hebrew text, no longer keeps the whole document from being printed. It did with many fonts, Arial and Times New Roman among them, and `close printing` then left "printing failed" in `the result`, as in LiveCode (oxt-beyond/beyond-experimental-dev#28)
+- Printing to a PDF on Windows: the marks above and below letters in Thai, Hebrew and Arabic stand where they do on the screen. Where the font moves one up, it went down (oxt-beyond/beyond-experimental-dev#28)
+- Printing to a PDF on Windows: Arabic and Hebrew text in a font that has no such letters stands where it does on the screen. It had a space too many and another one at its wrong end (oxt-beyond/beyond-experimental-dev#28)
+- Printing to a PDF: a text with a character that is none, such as `numToCodepoint(0xFFFF)` or one half of an emoji, no longer keeps the whole document from being printed (oxt-beyond/beyond-experimental-dev#28)

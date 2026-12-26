@@ -260,7 +260,8 @@ int main()
 				Layout t_layout;
 				t_layout.text = reinterpret_cast<const unichar_t *>(t_text.text);
 				std::vector<std::string> t_found;
-				if (!MCTextLayout(t_layout.text, uint32_t(t_length), &t_struct, CollectSpan, &t_layout))
+				// (CoreText finds the direction of a text by itself, so none is needed)
+				if (!MCTextLayout(t_layout.text, uint32_t(t_length), &t_struct, false, CollectSpan, &t_layout))
 					t_found.push_back("it is not laid out");
 				for (const Span& t_span : t_layout.spans)
 					t_found.push_back(WrongWithClusters(t_span));

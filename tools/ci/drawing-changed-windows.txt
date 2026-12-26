@@ -15,3 +15,12 @@
 # One card a line, then why it changed; "*" stands for any characters, "#" starts
 # a comment. An entry can go once the newest release has the change too: the check
 # then says that nothing needed it.
+
+# engine/src/w32textlayout.cpp; engine/test/test_textlayout.cpp compares the
+# text of a PDF with the one that Windows draws
+text-arabic-*           letters that run from right to left stand as on the screen
+text-hebrew-*           letters that run from right to left stand as on the screen
+text-mixed-*            letters that run from right to left stand as on the screen
+text-thai-*             the marks above and below letters stand as on the screen
+text-accents-droid-12   the marks above and below letters stand as on the screen
+text-emoji-*            what another font has the letters of stands as on the screen

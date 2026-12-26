@@ -262,6 +262,133 @@ on TestPDFPrinterTheSameEachTime
    TestAssert "the same page makes the same pdf each time", tDiffer is empty and tFirst begins with "%PDF"
 end TestPDFPrinterTheSameEachTime
 
+-- OXT-Beyond: every text prints. The PDF library refuses a text whose glyphs
+-- and characters do not go together, and then nothing at all of the document is
+-- there ("printing failed"). It was so for a list with bullets, for Arabic,
+-- Hebrew and a NUL on Windows, and for a character that is none everywhere.
+-- _TestPrintedTexts prints each text, a line of "name: its characters in hex",
+-- in a field and as a label, and returns those that do not print.
+private function _TestPrintedTexts pTexts
+   local tLine, tCode, tText, tWhere, tResult, tFailed
+   create stack
+   set the defaultStack to the short name of it
+   create field "Words"
+   set the rect of field "Words" to 20, 20, 380, 180
+   create graphic "Label"
+   set the rect of graphic "Label" to 20, 200, 380, 380
+   set the showName of graphic "Label" to true
+   set the itemDelimiter to space
+   repeat for each line tLine in pTexts
+      put empty into tText
+      repeat for each item tCode in char offset(":", tLine) + 2 to -1 of tLine
+         put numToCodepoint(baseConvert(tCode, 16, 10)) after tText
+      end repeat
+      repeat for each item tWhere in "field label"
+         set the text of field "Words" to empty
+         set the label of graphic "Label" to "none"
+         if tWhere is "field" then
+            set the text of field "Words" to tText
+         else
+            set the label of graphic "Label" to tText
+         end if
+         put _TestPrintedCard() into tResult
+         if tResult is not empty then
+            put char 1 to offset(":", tLine) of tLine && tWhere && tResult & return after tFailed
+         end if
+      end repeat
+   end repeat
+   return tFailed
+end _TestPrintedTexts
+
+-- prints this card, and returns what went wrong
+private function _TestPrintedCard
+   local tFile, tResult, tPDF
+   put TestGetTestBuildFolder() & slash & "test-text.pdf" into tFile
+   if there is a file tFile then
+      delete file tFile
+   end if
+   open printing to pdf tFile
+   print this card
+   close printing
+   put the result into tResult
+   if tResult is not empty then
+      return tResult
+   end if
+   if there is no file tFile then
+      return "no file"
+   end if
+   put URL ("binfile:" & tFile) into tPDF
+   if not (tPDF begins with "%PDF") or byteOffset("%%EOF", tPDF) is 0 then
+      return "not a whole pdf"
+   end if
+   return empty
+end _TestPrintedCard
+
+on TestPDFPrinterEveryScript
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFailed
+   put _TestPrintedTexts( \
+         "Arabic: 645 631 62D 628 627 20 628 627 644 639 627 644 645 20 31 32 33 20 644 627" & return & \
+         "Arabic with a space at each end: 20 644 627 20 645 631 62D 628 627 20" & return & \
+         "Arabic with marks: 645 64F 62D 64E 645 651 64E 62F 20 645 64F" & return & \
+         "Persian: 645 6CC 200C 62E 648 627 647 645 20 62E 627 646 647 200C 647 627" & return & \
+         "Hebrew: 5E9 5DC 5D5 5DD 20 5E2 5D5 5DC 5DD 20 31 32 33 20 5D0 5D1 5D2" & return & \
+         "Hebrew with points: 5E9 5C1 5B8 5DC 5D5 5B9 5DD 20 5DC 5E9 5C1 5B8" & return & \
+         "Hebrew with brackets: 5D0 5D1 20 28 5D2 5D3 29 20 5D4 2E" & return & \
+         "Hebrew and Arabic: 5D0 5D1 645 631 5D2" & return & \
+         "Latin, Hebrew and Arabic: 41 62 20 5D0 5D1 20 64 65 20 645 631 20 31 32 20 67" & return & \
+         "Latin with accents: E9 E8 20 159 17E 20 65 301 20 61 308 20 78" & return & \
+         "Greek: 3B1 3B2 3AD 20 3B3" & return & \
+         "Hindi: 928 92E 938 94D 924 947 20 926 941 928 93F 92F 93E 20 915 94D 937 93F" & return & \
+         "Hindi with a vowel in front: 915 93F 924 93F" & return & \
+         "Thai: E2A E27 E31 E2A E14 E35 20 E19 E49 E33" & return & \
+         "Chinese, Japanese and Korean: 4F60 597D FF0C 4E16 20 3053 3093 20 D55C AE00" & return & \
+         "emoji: 61 1F600 62 20 1F44D 1F3FD 20 1F1EC 1F1E7 20 2764 FE0F") into tFailed
+   TestDiagnostic tFailed
+   TestAssert "a text in every script prints to pdf", tFailed is empty
+end TestPDFPrinterEveryScript
+
+on TestPDFPrinterOddCharacters
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFailed
+   put _TestPrintedTexts( \
+         "a NUL alone: 0" & return & \
+         "a NUL inside: 41 0 42" & return & \
+         "a bullet and a NUL: 2022 0" & return & \
+         "control characters: 41 1 2 7 1F 42" & return & \
+         "a tab: 41 9 42" & return & \
+         "characters of no width: 41 AD 200B 42 200D FEFF" & return & \
+         "unassigned: 41 378 42" & return & \
+         "private use: E000" & return & \
+         "noncharacters: 41 FFFF 42 FFFE FDD0 1FFFF" & return & \
+         "halves of surrogate pairs: 41 D83D 42 DE00" & return & \
+         "the replacement character: FFFD") into tFailed
+   TestDiagnostic tFailed
+   TestAssert "a text with odd characters prints to pdf", tFailed is empty
+end TestPDFPrinterOddCharacters
+
+on TestPDFPrinterLists
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tStyle, tResult, tFailed
+   create stack
+   set the defaultStack to the short name of it
+   create field "List"
+   set the rect of field "List" to 20, 20, 380, 380
+   repeat for each item tStyle in "disc,circle,square,decimal,lower latin,upper latin,lower roman,upper roman,skip"
+      set the text of field "List" to "One" & return & "Two" & return & "Three"
+      set the listStyle of line 1 to 3 of field "List" to tStyle
+      put _TestPrintedCard() into tResult
+      if tResult is not empty then
+         put tStyle & ":" && tResult & return after tFailed
+      end if
+   end repeat
+   TestDiagnostic tFailed
+   TestAssert "a list of every style prints to pdf", tFailed is empty
+end TestPDFPrinterLists
+
 -- OXT-Beyond: "~" names the home folder in the path of a PDF, as it does
 -- in any file's (open file, URL "file:"). "open printing to pdf" took it
 -- for a folder named "~" in the default folder, so printing to "~/x.pdf"

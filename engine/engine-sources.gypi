@@ -1076,6 +1076,7 @@
 			'test/test_windows_program.cpp',
 			'test/test_w32_clipboard.cpp',
 			'test/test_mac_clipboard.mm',
+			'test/test_textlayout.cpp',
 		],
 	},
 	
