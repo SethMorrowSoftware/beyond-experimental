@@ -66,7 +66,8 @@
 -- (osascript, CGEventPost).
 --
 -- A step still running after 20 seconds (a dialog it waits on) gets a
--- snapshot of the whole screen and its modal dialogs closed. Script errors
+-- snapshot of the whole screen and its modal dialogs closed (a step of
+-- several parts starts the 20 seconds again with each). Script errors
 -- in the IDE's windows go to the log instead of a dialog.
 --
 -- Environment:
@@ -174,9 +175,7 @@ on tourRun pAfter
       put "tour_" & tStep into tHandler
       replace "-" with "_" in tHandler
       put tStep into sStep
-      put 0 into sWatchdogCount
-      send "tourWatchdog" && quote & tStep & quote to me in 20 seconds
-      put the result into sWatchdog
+      tourStartWatchdog
       try
          dispatch tHandler to me
          tourRecord "STEP" && tStep && "ok"
@@ -3791,6 +3790,7 @@ end tour_window_colours
 -- named by pShot: returns what is wrong with them
 command tourWcProgram pShot, pFore, pBack
    local tFore, tBack, tProgram, tError, tWrong
+   tourStartWatchdog
    put "a program" into tProgram
    if pBack is not empty then put " filled" && pBack after tProgram
    if pFore is not empty then put " with words in" && pFore after tProgram
@@ -15001,6 +15001,18 @@ function tourFileName pName
    if the first char of tName is "-" then delete the first char of tName
    return tName
 end tourFileName
+
+-- Starts the 20 seconds after which tourWatchdog looks at the step that is
+-- running. A step of several parts, each with a dialog of its own, starts
+-- them again with each part: on a slow Mac its parts together last longer,
+-- and the dialog open then was closed before the step had looked at it
+-- (window-colours, on an Intel Mac)
+command tourStartWatchdog
+   if sWatchdog is not empty then cancel sWatchdog
+   put 0 into sWatchdogCount
+   send "tourWatchdog" && quote & sStep & quote to me in 20 seconds
+   put the result into sWatchdog
+end tourStartWatchdog
 
 -- A step has run for 20 seconds: the screen and the open stacks, and any
 -- modal dialog it waits on is closed. A step whose handlers have all
