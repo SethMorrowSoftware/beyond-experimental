@@ -184,16 +184,80 @@ class Looks(unittest.TestCase):
             self.assertEqual([line for line in got if line in news], comes, (platform, actions))
 
 
+    def test_a_window_that_comes_a_moment_later(self):
+        class Slow(StandIn):
+            def windows(self):
+                return self.shown if len(self.told) > 2 else self.told.append('windows') or []
+        with mock.patch.object(wc.time, 'sleep'):
+            self.assertEqual(Slow(window()).named('Main'), window())
+            with self.assertRaisesRegex(Wrong, 'there is no window "Other"'):
+                Slow(window()).named('Other')
+
+
 class Begins(unittest.TestCase):
-    def test_a_mac_has_a_screen_of_this_size(self):
+    def test_what_is_done_first(self):
         class Started(StandIn):
             def __init__(self, platform):
-                super().__init__(platform=platform)
+                super().__init__(window(), platform=platform)
                 wc.Windows.__init__(self, mock.MagicMock(), platform, [])
         for platform in PLATFORMS:
             with mock.patch.object(wc.time, 'sleep'):
-                told = Started(platform).told
-            self.assertEqual(told[:-1], (['screens 1024,768,0,0'] if platform == 'mac' else []) + ['program Exchange'])
+                started = Started(platform)
+            # A Mac has a screen of the size that the others have
+            before = ['screens 1024,768,0,0'] if platform == 'mac' else []
+            self.assertEqual(started.told[:len(before) + 1], before + ['program Exchange'])
+            # A user has done something in the program, whatever comes after it
+            self.assertEqual([line for line in started.told if line.startswith('press')], ['press 1'])
+            self.assertIn('move 250 200', started.told)
+            self.assertEqual(started.did[-2:], ['windowCheckEnd', 'windowCheckSettle\nget windowCheckGot()'])
+            self.assertIsNone(started.order)
+
+
+class Ends(unittest.TestCase):
+    """Which engine a scenario has"""
+    def went(self, *scenarios):
+        """What happened with the engines while these were gone through, each what it does"""
+        happened = []
+
+        class OfOneEngine:
+            def __init__(self, test, platform, words):
+                happened.append('begins')
+
+            def works(self):
+                return True
+
+            def scenario(self, actions):
+                happened.append(actions[0])
+                if actions[0] == 'hangs':
+                    raise Wrong('there is no window "Main"')
+                return ['nothing is different']
+
+            def close(self):
+                happened.append('ends')
+        engine = mock.Mock()
+        engine.stop.side_effect = lambda: happened.append('is stopped')
+        engine.quit.side_effect = lambda: happened.append('quits')
+        with mock.patch.object(ic, 'read_expected', lambda kind, folder: {}):
+            checks = wc.checks('linux', 'linux-none', lambda test: [], {}, windows=OfOneEngine,
+                               what=lambda kind: [(actions[0], actions) for actions in scenarios])
+        for _, check in checks:
+            try:
+                check(mock.Mock(engine=engine))
+            except Wrong:
+                happened.append('fails')
+        return happened
+
+    def test_all_have_the_same(self):
+        self.assertEqual(self.went(['one'], ['two']), ['begins'] + ['one'] * wc.TIMES + ['two'] * wc.TIMES + ['ends'])
+
+    def test_what_one_leaves_behind_is_not_in_the_way(self):
+        self.assertEqual(self.went(['hangs'], ['two']),
+                         ['begins', 'hangs', 'ends', 'is stopped', 'fails', 'begins'] + ['two'] * wc.TIMES + ['ends'])
+
+    def test_after_the_backdrop(self):
+        self.assertEqual(self.went(['do set the backdrop to "blue"'], ['two']),
+                         ['begins', 'do set the backdrop to "blue"', 'ends', 'quits'] * wc.TIMES +
+                         ['begins'] + ['two'] * wc.TIMES + ['ends'])
 
 
 class WhatAUserDoes(unittest.TestCase):

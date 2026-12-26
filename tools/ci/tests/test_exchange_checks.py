@@ -128,7 +128,12 @@ class Runs(unittest.TestCase):
     def test_an_engine_that_says_nothing_for_too_long(self):
         def waits(t):
             t.engine.do('say this', seconds=0)
+
+        def says_it(t):
+            ce.same(t.do('say this'), b'this')
         self.assertEqual(self.results(waits)[0], (False, 'FAIL waits: the script did not end'))
+        # The one that comes after it quits as it should
+        self.assertEqual(self.results(waits, says_it)[1:], [(True, 'PASS says_it'), (True, 'PASS the engine quits')])
 
     def test_a_file_that_something_else_has_open(self):
         refused = [PermissionError(), PermissionError()]

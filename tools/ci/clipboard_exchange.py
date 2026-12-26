@@ -157,6 +157,7 @@ class Engine:
         """What a script says that runs in the engine, as bytes"""
         if self.proc is None or self.proc.poll() is not None:
             self.steps = 0
+            self.is_stopped = False
             self.folder = tempfile.mkdtemp(prefix='engine', dir=self.test.work)
             self.proc = subprocess.Popen(self.test.engine_command(), cwd=self.test.work,
                                          env=dict(self.test.engine_env(), OXT_EXCHANGE=self.test.named(self.folder)),

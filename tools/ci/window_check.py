@@ -425,6 +425,9 @@ class Windows(Input):
         self.clicked = 0
         self.tell(self.BEFORE.get(platform, []) + ['program Exchange'])
         self.do('close stack "Exchange"')
+        # (whether a new window may come to the front goes by when a user last did something in
+        # this program. That is so from the start, and not only after a scenario with a click)
+        self.scenario(opened('Main') + ['click Main 50,50'])
         self.clear()
 
     def got(self):
@@ -446,9 +449,12 @@ class Windows(Input):
         raise Wrong('the windows do not come to rest')
 
     def named(self, name):
-        for window in self.windows():
-            if window['name'] == name:
-                return window
+        # (one that has just been opened can come a moment later on a Mac)
+        for _ in range(40):
+            for window in self.windows():
+                if window['name'] == name:
+                    return window
+            time.sleep(0.05)
         raise Wrong('there is no window "%s"' % name)
 
     def clear(self):
@@ -610,12 +616,18 @@ def checks(platform, kind, words, record=None, part=0, parts=1, *, windows=Windo
             if 'windows' not in state:
                 state['windows'] = windows(test, platform, words(test))
             try:
-                return state['windows'].scenario(actions)
-            finally:
-                # (its window stays in the engine, and what opens later belongs to it)
-                if any('the backdrop' in action for action in actions):
-                    state.pop('windows').close()
-                    test.engine.quit()
+                lines = state['windows'].scenario(actions)
+            except Wrong:
+                # (what it has left behind, such as a script that still waits, would be in the
+                # way of all that come after it)
+                state.pop('windows').close()
+                test.engine.stop()
+                raise
+            # (its window stays in the engine, and what opens later belongs to it)
+            if any('the backdrop' in action for action in actions):
+                state.pop('windows').close()
+                test.engine.quit()
+            return lines
 
         def compare(test):
             if record is not None:
