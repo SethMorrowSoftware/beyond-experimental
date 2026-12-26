@@ -106,7 +106,7 @@ end _Options
 -- Runs the stack, with an error in one message of one object ("none none" for
 -- none). Returns a line for each step, and in it an item for each message.
 private function _Run pFails, pSteps
-   local tOutput, tLine, tStep, tArguments
+   local tOutput, tLine, tStep, tArguments, tFailed
    put pFails into tArguments
    repeat for each item tStep in pSteps
       replace space with "_" in tStep
@@ -116,9 +116,12 @@ private function _Run pFails, pSteps
    if the result is not empty then put return & "= status" && line 1 of the result after it
    TestDiagnostic it
 
-   -- (Not what the engine itself writes of the error)
+   -- (Not what the engine itself writes of the error. That stands on a line of its
+   -- own, or on Windows after the "!" of the script that failed)
    put "start" into tOutput
    repeat for each line tLine in it
+      put offset(" !", tLine) into tFailed
+      if tFailed > 0 then delete char tFailed + 2 to -1 of tLine
       if tLine begins with "= " then
          put return & char 3 to -1 of tLine after tOutput
       else if word 1 of tLine is among the items of kMessages then
