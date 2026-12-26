@@ -203,8 +203,7 @@ Boolean MCRespringDoRespring(void)
 #endif /* OXT-TOM */
 
     // Clear selection and undo state
-    if (MCselected != nil)
-        MCselected->clear(False);
+    MCSelectedObjectsClear(false);
     MCUndoForget();
 
     // Clear card history lists

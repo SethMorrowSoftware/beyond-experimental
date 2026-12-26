@@ -2304,7 +2304,7 @@ void MCInterfaceEvalHomeStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object
 void MCInterfaceEvalSelectedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
     MCObject *t_object;
-    t_object = MCselected -> getfirst();
+    t_object = MCSelectedObjectsGetFirst();
     
     if (t_object != nil)
     {

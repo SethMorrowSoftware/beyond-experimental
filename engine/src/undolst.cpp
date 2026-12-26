@@ -251,7 +251,7 @@ static void undorecords(MCUndoing& x_undoing, MCUndoRecords& x_undone)
 
 		Boolean t_old_lock = MClockmessages;
 		MClockmessages = True;
-		MCselected -> add(t_control);
+		MCSelectedObjectsAdd(t_control);
 		MClockmessages = t_old_lock;
 		MCscreen -> delaymessage(t_control, MCM_selected_object_changed);
 	}

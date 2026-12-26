@@ -1364,8 +1364,8 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 
 		if (t_objects != NULL)
 		{
-			MCselected -> clear(False);
-			MCselected -> lockclear();
+			MCSelectedObjectsClear(false);
+			MCSelectedObjectsSetKept(true);
 
 			while(t_objects != NULL)
 			{
@@ -1391,7 +1391,7 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 					delete t_object;
 			}
 
-			MCselected -> unlockclear();
+			MCSelectedObjectsSetKept(false);
 	
 			return true;
 		}

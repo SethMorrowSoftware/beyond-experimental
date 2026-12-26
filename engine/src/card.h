@@ -22,6 +22,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define	CARD_H
 
 #include "object.h"
+#include "mccontrol.h"
+
+#include <vector>
 
 typedef MCObjectProxy<MCCard>::Handle MCCardHandle;
 
@@ -238,7 +241,8 @@ public:
 	}
 	void freedefbutton(MCButton *btn);
 	MCRectangle computecrect();
-	void updateselection(MCControl *cptr, const MCRectangle &oldrect, const MCRectangle &selrect, MCRectangle &drect);
+	void updateselection(const std::vector<MCControlHandle>& p_controls, const MCRectangle &oldrect, const MCRectangle &selrect);
+	void updateselection(MCControl *cptr, const MCRectangle &oldrect, const MCRectangle &selrect);
 
 	int2 getborderwidth(void);
 	void drawcardborder(MCDC *dc, const MCRectangle &dirty);

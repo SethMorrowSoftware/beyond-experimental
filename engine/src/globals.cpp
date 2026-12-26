@@ -128,7 +128,6 @@ int4 MCshellfd = -1;
 
 Boolean MCswapbytes;
 
-MCSellist *MCselected;
 MCStacklist *MCstacks;
 MCDispatch *MCdispatcher;
 MCStackHandle MCtopstackptr;
@@ -189,7 +188,7 @@ void X_clear_globals(void)
 	s_closing = false;
 	MCCallStackInitialize();
 	MCUndoInitialize();
-	MCselected = nil;
+	MCSelectedObjectsInitialize();
 	MCstacks = nil;
 	MCClosedStacksInitialize();
 	MCdispatcher = nil;
@@ -506,7 +505,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	
     MCClipboard::OpenSystemClipboards();
 	
-	MCselected = new (nothrow) MCSellist;
 	MCstacks = new (nothrow) MCStacklist;
 
 	MCdispatcher = new (nothrow) MCDispatch;
@@ -585,7 +583,7 @@ int X_close(void)
     /* Finalize all builtin extensions */
     MCExtensionFinalize();
 
-	MCselected->clear(False);
+	MCSelectedObjectsClear(false);
     MCUndoForget();
     
 	MCU_play_stop();
@@ -639,7 +637,7 @@ int X_close(void)
     MCRecentCardsFinalize();
     // So must these: what was selected takes itself out of the one, and the items
     // of a menu their shortcuts out of the other
-    delete MCselected;
+    MCSelectedObjectsFinalize();
     delete MCstacks;
     MCstacks = nil;
     

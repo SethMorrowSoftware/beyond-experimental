@@ -189,7 +189,7 @@ void MCU_resetprops(Boolean update)
 		if (MCInputIsDragging())
 		{
 			MCInputSetDragging(false);
-			MCselected->redraw();
+			MCSelectedObjectsRedraw();
 		}
 	}
 	MCerrorlock.Reset();

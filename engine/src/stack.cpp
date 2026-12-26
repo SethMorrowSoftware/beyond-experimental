@@ -667,12 +667,22 @@ void MCStack::finishclosing(void)
 {
 	state &= ~CS_SUSPENDED;
 	
-	// (A handler of the messages about the focus may delete the stack, too)
+	// (A handler of the messages about the focus, or about what is selected, may delete the
+	// stack, too)
 	bool t_was_deleted;
 	t_was_deleted = isdeleted();
 	getowncard()->close();
 	if (isdeleted() != t_was_deleted)
 		return;
+	// One that starts or stops to edit a group opens the card that is shown then. That is
+	// closed as well, without more messages
+	if (curcard->getopened())
+	{
+		Boolean t_old_lock = MClockmessages;
+		MClockmessages = True;
+		curcard->close();
+		MClockmessages = t_old_lock;
+	}
 	
 	// MW-2011-09-12: [[ MacScroll ]] Clear the current scroll setting from the stack.
 	clearscroll();
@@ -836,7 +846,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 				return True;
 			}
 			else
-				return MCselected->usercut();
+				return MCSelectedObjectsCutByKey();
         }
 
 		if (MCImage *t_image = MCImage::getactive())
@@ -844,7 +854,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			t_image->delimage();
 			return True;
 		}
-		return MCselected->userdel();
+		return MCSelectedObjectsDeleteByKey();
 	case XK_BackSpace:
 		if (MCInputGetModifiers() & MS_MOD1)
 			return MCUndoPerform();
@@ -853,7 +863,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			t_image->delimage();
 			return True;
 		}
-		return MCselected->userdel();
+		return MCSelectedObjectsDeleteByKey();
 	case XK_osfUndo:
 		return MCUndoPerform();
 	case XK_osfCut:
@@ -863,7 +873,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		}
 		else
-			return MCselected->usercut();
+			return MCSelectedObjectsCutByKey();
 	case XK_osfCopy:
 		if (MCImage *t_image = MCImage::getactive())
 		{
@@ -871,7 +881,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		}
 		else
-			return MCselected->usercopy();
+			return MCSelectedObjectsCopyByKey();
 	case XK_osfPaste:
 		MCdefaultstackptr = MCtopstackptr;
 		return MCdispatcher -> dopaste(optr);
@@ -887,7 +897,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 				t_image->copyimage();
 				return True;
 			}
-		return MCselected->usercopy();
+		return MCSelectedObjectsCopyByKey();
 	case XK_Left:
 		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
@@ -946,7 +956,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 				t_image->copyimage();
 				return True;
 			}
-			return MCselected->usercopy();
+			return MCSelectedObjectsCopyByKey();
 		case XK_V:
 		case XK_v:
 			MCdefaultstackptr = MCtopstackptr;
@@ -960,7 +970,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 				t_image->cutimage();
 				return True;
 			}
-			return MCselected->usercut();
+			return MCSelectedObjectsCutByKey();
 		case XK_Z:
 		case XK_z:
 			return MCUndoPerform();

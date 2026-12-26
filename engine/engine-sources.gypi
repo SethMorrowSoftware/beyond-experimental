@@ -1257,6 +1257,7 @@
 			'test/test_inputstate.cpp',
 			'test/test_menustate.cpp',
 			'test/test_scrollmessages.cpp',
+			'test/test_selectedobjects.cpp',
 			'test/test_toolstate.cpp',
 			'test/test_undo.cpp',
 			'test/test_w32_clipboard.cpp',

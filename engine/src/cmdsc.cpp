@@ -295,7 +295,7 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
 //    determined by the current active object. The currently active object is
 //      a) MCField::getactive() (the field with insertion point) if not NULL
 //      b) MCImage::getactive() (the image being edited) if not NULL
-//      c) MCselected (the list of currently selected objects)
+//      c) MCSelectedObjectsGetFirst() and the others that are selected (sellst.h)
 //
 //  Result:
 //    <none>
@@ -664,7 +664,7 @@ void MCCustomProp::exec_ctxt(MCExecContext &ctxt)
 //    determined by the current active object. The currently active object is
 //      a) MCField::getactive() (the field with insertion point) if not NULL
 //      b) MCImage::getactive() (the image being edited) if not NULL
-//      c) MCselected (the list of currently selected objects)
+//      c) MCSelectedObjectsGetFirst() and the others that are selected (sellst.h)
 //
 //  Result:
 //    <none>

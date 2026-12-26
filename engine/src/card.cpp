@@ -242,7 +242,7 @@ void MCCard::close()
 		if (!opened)
 			return;
 	}
-	MCSellistClosing t_closing;
+	MCSelectedObjectsClosing t_closing;
 	MCObject::close();
 	if (objptrs != NULL)
 	{
@@ -598,27 +598,28 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 	{
 		if (mfocused == NULL && mgrabbed)
 		{
+			// (A handler of the messages about the selection may delete the card)
+			MCObjectKeeper t_keeper(this);
 			if (state & CS_SIZE)
 			{
 				MCRedrawLockScreen();
 				
 				MCRectangle oldrect = selrect;
 				selrect = MCU_compute_rect(startx, starty, x, y);
-				MCRectangle drect = MCU_union_rect(oldrect, selrect);
-				if (objptrs != NULL)
+				std::vector<MCControlHandle> t_controls;
+				MCObjptr *optr = objptrs;
+				do
 				{
-					MCObjptr *optr = objptrs;
-					do
-					{
-						MCControl *cptr = optr->getref();
-						updateselection(cptr, oldrect, selrect, drect);
-						optr = optr->next();
-
-					}
-					while (optr != objptrs);
+					if (optr->getref() != nil)
+						t_controls.push_back(optr->getref()->GetHandle());
+					optr = optr->next();
 				}
+				while (optr != objptrs);
+				updateselection(t_controls, oldrect, selrect);
 
 				MCRedrawUnlockScreen();
+				if (isdeleted())
+					return true;
 
                 /* The set of selected controls has changed so dirty the old
                  * rect, and the new. */
@@ -767,7 +768,7 @@ Boolean MCCard::mdown(uint2 which)
 				MCexitall = False;
 
 				if (!(MCInputGetModifiers() & MS_SHIFT))
-					MCselected->clear(True);
+					MCSelectedObjectsClear(true);
 				state |= CS_SIZE;
 				startx = MCInputGetMouseX();
 				starty = MCInputGetMouseY();
@@ -988,7 +989,7 @@ Boolean MCCard::doubleup(uint2 which)
 					editscript();
 				else
 				{
-					MCselected->replace(this);
+					MCSelectedObjectsReplace(this);
 					message_with_valueref_args(MCM_mouse_double_up, MCSTR("1"));
 				}
 				break;
@@ -1083,7 +1084,7 @@ Boolean MCCard::del(bool p_check_flag)
 	
     clean();
     
-	MCselected->remove(this);
+	MCSelectedObjectsRemove(this);
 	
 	// A handler of these messages may delete the card, or one of those that the
 	// next card gets from removecard
@@ -3022,8 +3023,20 @@ MCRectangle MCCard::computecrect()
 	return minrect;
 }
 
+// The frame that is dragged with the pointer tool had one rect and has another now: these controls
+// of the card, or of a group on it, are selected if they have come into it, and are not any more if
+// they are out of it. A handler of the messages about that can delete them, and when it leaves the
+// card, that is all.
+void MCCard::updateselection(const std::vector<MCControlHandle>& p_controls,
+                             const MCRectangle &oldrect, const MCRectangle &p_selrect)
+{
+	for (size_t i = 0; i < p_controls.size() && opened; i++)
+		if (p_controls[i].IsValid())
+			updateselection(p_controls[i], oldrect, p_selrect);
+}
+
 void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
-                             const MCRectangle &p_selrect, MCRectangle &drect)
+                             const MCRectangle &p_selrect)
 {
 	// MW-2008-01-30: [[ Bug 5749 ]] Make sure we check to see if the object is
 	//   selectable - this will recurse up the object tree as necessary.
@@ -3039,8 +3052,6 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 
 		if (gptr->getcontrols() != NULL && gptr->getflag(F_VISIBLE) && !gptr->getflag(F_SELECT_GROUP))
 		{
-			cptr = gptr->getcontrols();
-        
 			MCRectangle t_group_rect;
 			t_group_rect = gptr -> getrect();
 			
@@ -3050,16 +3061,19 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 			MCRectangle t_group_selrect;
 			t_group_selrect = MCU_intersect_rect(p_selrect, t_group_rect);
 			
+			std::vector<MCControlHandle> t_controls;
+			cptr = gptr->getcontrols();
 			do
 			{
 			    MCRectangle t_rect;
 			    t_rect = cptr -> getrect();
 			    if (MCU_line_intersect_rect(t_group_rect, t_rect))
-				updateselection(cptr, t_group_oldrect, t_group_selrect, drect);
+					t_controls.push_back(cptr->GetHandle());
 			    
 			    cptr = cptr->next();
 			}
 			while (cptr != gptr->getcontrols());
+			updateselection(t_controls, t_group_oldrect, t_group_selrect);
 		}
 	}
 	else
@@ -3092,14 +3106,12 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 		if (is != was)
 		{
 			if (is)
-				MCselected->add(cptr);
+				MCSelectedObjectsAdd(cptr);
 			else
-				MCselected->remove(cptr);
-
-			drect = MCU_union_rect(drect, cptr->getrect());
+				MCSelectedObjectsRemove(cptr);
 			
 			// MM-2012-11-05: [[ Object selection started/ended message ]]
-			if (!m_selecting_objects)
+			if (!m_selecting_objects && !isdeleted())
 			{
 				m_selecting_objects = true;
 				message(MCM_object_selection_started);

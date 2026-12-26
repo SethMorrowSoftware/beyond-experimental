@@ -349,7 +349,7 @@ void MCGroup::close()
 {
 	if (!opened)
 		return;
-	MCSellistClosing t_closing;
+	MCSelectedObjectsClosing t_closing;
 	if (controls != NULL)
 	{
 		MCControl *cptr = controls;

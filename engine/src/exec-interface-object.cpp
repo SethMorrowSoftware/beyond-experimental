@@ -3382,9 +3382,9 @@ void MCObject::SetSelected(MCExecContext& ctxt, bool setting)
 	if (setting != ((state & CS_SELECTED) != 0))
 	{
 		if (setting)
-			MCselected->add(this);
+			MCSelectedObjectsAdd(this);
 		else
-			MCselected->remove(this);
+			MCSelectedObjectsRemove(this);
 	}
 }
 

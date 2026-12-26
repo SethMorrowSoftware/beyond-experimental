@@ -82,6 +82,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 #include "mcerror.h"
 
+#include <vector>
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static MCExecEnumTypeElementInfo _kMCInterfaceWindowPositionElementInfo[] =
@@ -979,7 +981,7 @@ void MCInterfaceEvalSelectedImage(MCExecContext& ctxt, MCStringRef& r_string)
 void MCInterfaceEvalSelectedObject(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (MCselected->getids(&t_list) && MCListCopyAsString(*t_list, r_string))
+	if (MCSelectedObjectsGetIds(&t_list) && MCListCopyAsString(*t_list, r_string))
 		return;
 
 	ctxt.Throw();
@@ -1766,7 +1768,7 @@ void MCInterfaceExecUngroupSelection(MCExecContext& ctxt)
 	if (MCtopstackptr)
 	{
 		MCObject *t_group;
-		t_group = MCselected->getfirst();
+		t_group = MCSelectedObjectsGetFirst();
 		if (t_group == NULL || t_group->gettype() != CT_GROUP)
 		{
 			ctxt . LegacyThrow(EE_UNGROUP_NOTAGROUP);
@@ -1909,7 +1911,7 @@ void MCInterfaceExecGroupControls(MCExecContext& ctxt, MCObjectPtr *p_controls, 
 void MCInterfaceExecGroupSelection(MCExecContext& ctxt)
 {
 	MCGroup *t_group = nil;
-	if (MCselected->group(ctxt.GetLine(), ctxt.GetPos(), t_group) != ES_NORMAL)
+	if (MCSelectedObjectsGroup(ctxt.GetLine(), ctxt.GetPos(), t_group) != ES_NORMAL)
 	{
 		ctxt.Throw();
 		return;
@@ -2163,7 +2165,7 @@ void MCInterfaceExecDelete(MCExecContext& ctxt)
 		t_field->deleteselection(False);
 	else if (MCImage *t_image = MCImage::getactive())
 		t_image->delimage();
-	else if (!MCselected->del() && !MCeerror->isempty())
+	else if (!MCSelectedObjectsDelete() && !MCeerror->isempty())
         ctxt . Throw();
 }
 
@@ -2323,7 +2325,7 @@ void MCInterfaceExecUnhiliteChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr 
 
 void MCInterfaceExecSelectEmpty(MCExecContext& ctxt)
 {
-	MCselected->clear(True);
+	MCSelectedObjectsClear(true);
 	if (MCField *t_field = MCField::getactive())
 	{
 		t_field->unselect(False, True);
@@ -2444,9 +2446,9 @@ static void MCInterfaceExecSelectObject(MCExecContext& ctxt, MCObjectPtr p_objec
 	}
 
 	if (p_first)
-		MCselected -> clear(False);
-
-	MCselected -> add(p_object . object);
+		MCSelectedObjectsReplace(p_object . object);
+	else
+		MCSelectedObjectsAdd(p_object . object);
 }
 
 void MCInterfaceExecSelectObjects(MCExecContext& ctxt, MCObjectPtr *p_objects, uindex_t p_object_count)
@@ -4257,7 +4259,7 @@ void MCInterfaceExecExportSnapshotOfObjectToFile(MCExecContext& ctxt, MCObject *
 
 MCImage* MCInterfaceExecExportSelectImage(MCExecContext& ctxt)
 {
-	MCObject *optr = MCselected->getfirst();
+	MCObject *optr = MCSelectedObjectsGetFirst();
 	if (optr == nil)
 	{
 		MCCard *cardptr = MCdefaultstackptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);

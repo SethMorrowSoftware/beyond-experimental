@@ -811,7 +811,7 @@ void MCStack::ungroup(MCGroup *source)
 	MCObjectKeeper t_keeper(this);
 	t_keeper.keep(source);
 
-	MCselected->clear(True);
+	MCSelectedObjectsClear(true);
 	if (isdeleted() || source->isdeleted())
 		return;
 
@@ -849,7 +849,7 @@ void MCStack::ungroup(MCGroup *source)
 		if (!t_card)
 			t_card = curcard->GetHandle();
 		t_card->newcontrol(tptr, False);
-		MCselected->add(tptr);
+		MCSelectedObjectsAdd(tptr);
 		if (isdeleted())
 			return;
 	}
@@ -882,7 +882,7 @@ void MCStack::startedit(MCGroup *group)
 		stopedit();
 	else
 	{
-		MCselected->clear(True);
+		MCSelectedObjectsClear(true);
 		kunfocus();
 	}
 	if (isdeleted() || group->isdeleted() || !opened || editing != NULL)
@@ -979,7 +979,7 @@ void MCStack::stopedit()
 	// deleting the stack or going to another card does
 	MCObjectKeeper t_keeper(this);
 	stoplooking();
-	MCselected->clear(True);
+	MCSelectedObjectsClear(true);
 	if (editing == NULL)
 		return;
 	curcard->close();
@@ -1025,13 +1025,15 @@ void MCStack::stopedit()
 	cards = savecards;
 	MCObject *oldcard = curcard;
 	curcard = savecard;
-	MCGroup *oldediting = editing;
+	MCGroupHandle t_edited = editing->GetHandle();
 	editing = NULL;
 	
     // MM-2013-02-21: [[ Bug 10620 ]] Remove the card created for the edit from the cache.
 	uncacheobjectbyid(oldcard);
 	
-	curcard->open();
+	// (A stack that closed meanwhile keeps its card closed)
+	if (opened)
+		curcard->open();
 	updatecardsize();
 	// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
 	dirtyall();
@@ -1039,8 +1041,9 @@ void MCStack::stopedit()
 	oldcard->scheduledelete();
 	kfocus();
 	dirtywindowname();
-	if (gettool(this) == T_POINTER)
-		MCselected->add(oldediting);
+	// (A handler of the messages about the focus may delete the group, or leave its card)
+	if (t_edited.IsValid() && t_edited->getopened() && gettool(this) == T_POINTER)
+		MCSelectedObjectsAdd(t_edited);
 }
 
 void MCStack::updatemenubar()

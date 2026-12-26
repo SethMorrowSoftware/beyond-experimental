@@ -109,7 +109,7 @@ void MCToolsChoose(MCExecContext& ctxt, MCStringRef p_name, Tool p_tool)
 
 	MCUndoForget();
 	if (s_tools . current != T_POINTER)
-		MCselected->clear(True);
+		MCSelectedObjectsClear(true);
 	MCImage *t_active = MCImage::getactive();
 	if (t_active != nil && s_tools . current != T_SELECT)
 		t_active->endsel();

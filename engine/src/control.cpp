@@ -237,7 +237,7 @@ Boolean MCControl::mfocus(int2 x, int2 y)
 	{
 		mx = x;
 		my = y;
-		MCselected->continuemove(x, y);
+		MCSelectedObjectsContinueMove(x, y);
 		// MM-2012-09-05: [[ Property Listener ]] Moving object using IDE. Make sure location property is flagged as changed.
 		signallisteners(P_LOCATION);
 		message_with_args(MCM_mouse_move, x, y);
@@ -588,8 +588,7 @@ void MCControl::paste(void)
 	if (!isdeleted() && getstack()->gettool(this) == T_POINTER && opened)
 	{
 		state |= CS_SELECTED;
-		MCselected->clear(False);
-		MCselected->add(this);
+		MCSelectedObjectsReplace(this);
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 	}
@@ -1397,20 +1396,20 @@ void MCControl::start(Boolean canclone)
 	if (!(state & CS_SELECTED))
 	{
 		if (MCInputGetModifiers() & MS_SHIFT)
-			MCselected->add(this);
+			MCSelectedObjectsAdd(this);
 		else
-			MCselected->replace(this);
+			MCSelectedObjectsReplace(this);
 	}
 	else
 	{
 		if (MCInputGetModifiers() & MS_SHIFT && sizehandles(mx, my) == 0)
 		{
-			MCselected->remove(this);
+			MCSelectedObjectsRemove(this);
 			return;
 		}
 		else
 		{
-			MCselected->top(this);
+			MCSelectedObjectsBringToFront(this);
 		}
 	}
 	if (MCInputGetButtons() == 0)
@@ -1430,8 +1429,8 @@ void MCControl::start(Boolean canclone)
 				Boolean noshift = IsMacLF()
 				                  ? !(MCInputGetModifiers() & (MS_SHIFT | MS_CONTROL))
 				                  : !(MCInputGetModifiers() & (MS_SHIFT | MS_MOD1));
-				MCselected->startmove(mx, my, canclone && hascontrol
-				                      && noshift && !(state & CS_SIZE));
+				MCSelectedObjectsStartMove(mx, my, canclone && hascontrol
+				                           && noshift && !(state & CS_SIZE));
 			}
 			else
 			{
@@ -1492,7 +1491,7 @@ void MCControl::end(bool p_send_mouse_up, bool p_release)
 	state &= ~(CS_MOVE | CS_SIZE | CS_CREATE);
 	if (oldstate & CS_MOVE)
 	{
-		if (MCselected->endmove())
+		if (MCSelectedObjectsEndMove())
 			message(MCM_move_control);
 	}
 	else if (oldstate & CS_CREATE)

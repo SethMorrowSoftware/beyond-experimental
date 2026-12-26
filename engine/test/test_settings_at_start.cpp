@@ -84,7 +84,6 @@ protected:
 		X_clear_globals();
 		MCStartupSetEnginePath(MCSTR(p_engine));
 		MCPatternsInitialize();
-		MCselected = new MCSellist;
 		MCstacks = new MCStacklist;
 		// (that of an engine without windows)
 		MCscreen = new MCUIDC;
@@ -99,8 +98,6 @@ protected:
 		MCscreen = nil;
 		delete MCstacks;
 		MCstacks = nil;
-		delete MCselected;
-		MCselected = nil;
 		MCPatternsFinalize();
 		MCStartupFinalize();
 	}
