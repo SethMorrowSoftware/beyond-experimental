@@ -1208,6 +1208,7 @@
 			'test/test_playing.cpp',
 			'test/test_clip_sound.cpp',
 			'test/test_sound_files.cpp',
+			'test/test_audio_files.cpp',
 			'test/test_property_lookup.cpp',
 			'test/test_pending_messages.cpp',
 			'test/test_notification_queue.cpp',

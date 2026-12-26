@@ -90,7 +90,6 @@ extern void MCU_restoreprops(MCSaveprops &sp);
 extern int4 MCU_any(int4 max);
 extern bool MCU_getnumberformat(uint2 fw, uint2 trail, uint2 force, MCStringRef& r_string);
 extern void MCU_setnumberformat(MCStringRef p_input, uint2 &fw, uint2 &trailing, uint2 &force);
-extern real8 MCU_stoIEEE(const char *bytes);
 extern real8 MCU_i4tor8(int4 in);
 extern real8 MCU_fwrap(real8 p_x, real8 p_y);
 extern int4 MCU_r8toi4(real8 in);
