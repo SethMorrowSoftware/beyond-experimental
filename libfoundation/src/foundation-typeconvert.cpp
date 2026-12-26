@@ -232,7 +232,7 @@ can_be_number(MCStringRef p_string)
     
     const unichar_t *t_chars = MCStringGetCharPtr(p_string);
     uindex_t t_length = MCStringGetLength(p_string);
-    bool t_begun = false, t_ended = false;
+    bool t_begun = false, t_ended = false, t_in_brackets = false;
     for (uindex_t i = 0; i < t_length; i++)
     {
         char_t t_char;
@@ -243,14 +243,20 @@ can_be_number(MCStringRef p_string)
         if (t_char == '\0')
             continue;
         
-        if (isspace(t_char))
+        // (strtod knows "inf", "nan" and "nan(12)" too, on macOS and Android
+        // with spaces in the brackets)
+        if (t_in_brackets)
+            t_in_brackets = t_char != ')';
+        else if (isspace(t_char))
             t_ended = t_begun;
         else if (t_ended ||
-                 // (strtod knows "inf" and "nan" too)
                  (!t_begun && strchr("0123456789+-.iInN", t_char) == nullptr))
             return false;
         else
+        {
             t_begun = true;
+            t_in_brackets = t_char == '(';
+        }
     }
     
     return true;

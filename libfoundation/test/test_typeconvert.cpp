@@ -154,7 +154,10 @@ TEST(typeconvert, number_in_16_bits)
 	std::vector<std::string> t_texts = {
 		"42", " 42 ", "+42", "-42", "4 2", "42 43", "- 42", "-", "- ", "+", "0x42", "0x", "0X1f", "0x1g", "1e3",
 		"1e", "e1", "1E-3 ", "1.5", ".5", "5.", ".", "1.0 ", "1.0 1", "1..5", "inf", " INF ", "infinity", "in",
-		"nan", "NaN", "nan(abc)", "nan (abc)", "nan(a c)", "none", "ten", "x", "0x1p3", "1,5", "1;", "\t7\r\n",
+		"nan", "NaN", "nan(abc)", "nan (abc)", "none", "ten", "x", "0x1p3", "1,5", "1;", "\t7\r\n",
+		// (what is a number of these depends on the system)
+		"nan(a c)", " -nan( 0x1 2 ) ", "nan(a c) 7", "nan(a c)7", "nan(a c", "nan(x y)", "nan( )", "nan()", "nan((1 2))",
+		"inf(1 2)", "1(1 2)", "(1 2)", "nan(1 2)(3 4)", "nan)1 2(",
 		"7\n8", " ", "\n", "", "99999999999", "-99999999999 ", "1e999", "--1", "+-1", "00000000000000000012",
 		std::string(400, '0') + "7", std::string(400, '7'), std::string(400, ' ') + "7", "7" + std::string(400, ' '),
 		std::string("7\0", 2), std::string("7 \0", 3), std::string("7 \0 ", 4), std::string("7 \0" "8", 4),
