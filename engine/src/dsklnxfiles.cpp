@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "util.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "files-settings.h"
 #include "variable.h"
 
@@ -275,7 +276,7 @@ public:
     
     virtual bool Read(void *p_buffer, uint32_t p_length, uint32_t& r_read)
     {
-        if (MCabortscript || p_buffer == NULL)
+        if (MCEngineAreScriptsAborted() || p_buffer == NULL)
             return false;
         
         char *sptr = (char *)p_buffer;

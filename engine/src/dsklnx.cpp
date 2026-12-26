@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "util.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "exec.h"
 //#include "ports.cpp"
 #include "notify.h"
@@ -589,7 +590,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
             note_end_signal(sig);
             break;
         }
-        MCabortscript = True;
+        MCEngineAbortScripts();
         break;
     case SIGFPE:
         errno = EDOM;

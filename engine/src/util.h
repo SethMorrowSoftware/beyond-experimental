@@ -40,7 +40,7 @@ typedef struct
 	Boolean lockmoves;
 	Boolean lockrecent;
 	Boolean lockmenus;
-	Boolean interrupt;
+	bool interrupt;
 	uint2 dragspeed;
 	MCCard *dynamiccard;
 	MCObject *errorptr;

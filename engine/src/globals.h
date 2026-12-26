@@ -156,12 +156,7 @@ extern MCTooltipHandle MCtooltip;
 extern MCUIDC *MCscreen;
 extern MCPrinter *MCprinter;
 
-extern Boolean MCabortscript;
 extern Boolean MCalarm;
-extern Boolean MCallowinterrupts;
-extern Boolean MCinterrupt;
-extern Boolean MCexplicitvariables;
-extern Boolean MCpreservevariables;
 extern Boolean MCbufferimages;
 extern MCObjectList *MCbackscripts;
 extern MCObjectList *MCfrontscripts;

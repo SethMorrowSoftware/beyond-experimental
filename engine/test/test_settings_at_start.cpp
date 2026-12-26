@@ -24,6 +24,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "exec.h"
 #include "exec-interface.h"
 #include "files-settings.h"
@@ -564,6 +565,49 @@ TEST_F(settings_at_start, what_the_keys_and_the_pointer_tool_do)
 	uinteger_t t_cursor = 1;
 	MCInterfaceGetDefaultCursor(*m_ctxt, t_cursor);
 	EXPECT_EQ(0u, t_cursor);
+}
+
+TEST_F(settings_at_start, how_scripts_are_read)
+{
+	begins_again(MCEngineGetExplicitVariables, MCEngineSetExplicitVariables, false);
+	begins_again(MCEngineGetPreserveVariables, MCEngineSetPreserveVariables, false);
+
+	// (what "do" sets and gives back is the same setting)
+	MCEngineChangeExplicitVariables(true);
+	bool t_value = false;
+	MCEngineGetExplicitVariables(*m_ctxt, t_value);
+	EXPECT_TRUE(t_value);
+	EXPECT_TRUE(MCEngineScriptSettings() . explicit_variables);
+	MCEngineChangeExplicitVariables(false);
+}
+
+TEST_F(settings_at_start, what_stops_a_script)
+{
+	begins_again(MCEngineGetAllowInterrupts, MCEngineSetAllowInterrupts, true);
+
+	// The keys that stop a script, where they may not
+	MCEngineSetAllowInterrupts(*m_ctxt, false);
+	bool t_interrupt = true;
+	MCEngineEvalInterrupt(*m_ctxt, t_interrupt);
+	EXPECT_FALSE(t_interrupt);
+	EXPECT_FALSE(MCEngineInterruptScript());
+	MCEngineEvalInterrupt(*m_ctxt, t_interrupt);
+	EXPECT_TRUE(t_interrupt);
+
+	// A script that is stopped, whatever the settings are
+	EXPECT_FALSE(MCEngineAreScriptsAborted());
+	MCEngineAbortScripts();
+	EXPECT_TRUE(MCEngineAreScriptsAborted());
+
+	end();
+	start();
+	EXPECT_FALSE(MCEngineIsInterrupted());
+	EXPECT_FALSE(MCEngineAreScriptsAborted());
+
+	// The end of an abort, which the engine's loop calls
+	MCEngineAbortScripts();
+	MCEngineEndAbort();
+	EXPECT_FALSE(MCEngineAreScriptsAborted());
 }
 
 TEST_F(settings_at_start, the_dialogData)

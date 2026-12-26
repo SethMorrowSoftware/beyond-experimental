@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "license.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "diagnostics.h"
 #include "exec.h"
 #include "interface-settings.h"
@@ -2735,7 +2736,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 				while (opened &&
                        (mode == WM_MODAL || mode == WM_SHEET) &&
                        !MCquit &&
-                       !MCabortscript)
+                       !MCEngineAreScriptsAborted())
 				{
 					MCU_resetprops(True);
 					// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.
@@ -2750,7 +2751,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 				}
 				mode_closeasdialog();
 				if (MCquit)
-					MCabortscript = False;
+					MCEngineEndAbort();
 			}
 
             // If there was no error, make sure the mode is reset to closed so

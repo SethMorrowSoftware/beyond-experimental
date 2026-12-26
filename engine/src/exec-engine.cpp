@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "callstack.h"
 #include "scriptpt.h"
 #include "mode.h"
@@ -57,6 +58,70 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "libscript/script.h"
 
 #include "license.h"
+
+#include <signal.h>
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: what scripts set for scripts, and what stops one (engine-settings.h)
+static MCScriptSettings s_scripts;
+static bool s_interrupted = false;
+static volatile sig_atomic_t s_aborted = 0;
+
+void MCEngineInitializeSettings(void)
+{
+	s_scripts = MCScriptSettings();
+	s_interrupted = false;
+	s_aborted = 0;
+}
+
+const MCScriptSettings& MCEngineScriptSettings(void)
+{
+	return s_scripts;
+}
+
+void MCEngineChangeExplicitVariables(bool p_value)
+{
+	s_scripts . explicit_variables = p_value;
+}
+
+void MCEngineChangeAllowInterrupts(bool p_value)
+{
+	s_scripts . allow_interrupts = p_value;
+}
+
+bool MCEngineInterruptScript(void)
+{
+	if (s_scripts . allow_interrupts && !MCdefaultstackptr -> cantabort())
+		return true;
+	s_interrupted = true;
+	return false;
+}
+
+bool MCEngineIsInterrupted(void)
+{
+	return s_interrupted;
+}
+
+void MCEngineSetIsInterrupted(bool p_value)
+{
+	s_interrupted = p_value;
+}
+
+void MCEngineAbortScripts(void)
+{
+	s_aborted = 1;
+}
+
+bool MCEngineAreScriptsAborted(void)
+{
+	return s_aborted != 0;
+}
+
+void MCEngineEndAbort(void)
+{
+	s_aborted = 0;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -479,7 +544,7 @@ void MCEngineEvalPendingMessages(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCEngineEvalInterrupt(MCExecContext& ctxt, bool& r_bool)
 {
-	r_bool = MCinterrupt == True;
+	r_bool = s_interrupted;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -876,7 +941,7 @@ void MCEngineExecWaitFor(MCExecContext& ctxt, double p_delay, int p_units, bool 
 	MCU_play();
 	if (p_units == F_UNDEFINED)
 	{
-		if (MCscreen->wait(p_delay, p_messages, p_messages) || MCabortscript)
+		if (MCscreen->wait(p_delay, p_messages, p_messages) || MCEngineAreScriptsAborted())
 			ctxt . LegacyThrow(EE_WAIT_ABORT);
 		return;
 	}
@@ -1602,32 +1667,32 @@ void MCEngineGetScriptParsingErrors(MCExecContext& ctxt, MCStringRef &r_value)
 
 void MCEngineGetAllowInterrupts(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCallowinterrupts == True;
+	r_value = s_scripts . allow_interrupts;
 }
 
 void MCEngineSetAllowInterrupts(MCExecContext& ctxt, bool p_value)
 {
-	MCallowinterrupts = p_value ? True : False;
+	s_scripts . allow_interrupts = p_value;
 }
 
 void MCEngineGetExplicitVariables(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCexplicitvariables == True;
+	r_value = s_scripts . explicit_variables;
 }
 
 void MCEngineSetExplicitVariables(MCExecContext& ctxt, bool p_value)
 {
-	MCexplicitvariables = p_value ? True : False;
+	s_scripts . explicit_variables = p_value;
 }
 
 void MCEngineGetPreserveVariables(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCpreservevariables == True;
+	r_value = s_scripts . preserve_variables;
 }
 
 void MCEngineSetPreserveVariables(MCExecContext& ctxt, bool p_value)
 {
-	MCpreservevariables = p_value ? True : False;
+	s_scripts . preserve_variables = p_value;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

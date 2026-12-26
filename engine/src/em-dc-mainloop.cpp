@@ -25,6 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "em-util.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "variable.h"
 #include "osspec.h"
 #include "tooltip.h"
@@ -260,7 +261,7 @@ X_main_loop_iteration()
 	MCU_resetprops(true);
 	MCRedrawUpdateScreen();
 
-	MCabortscript = false;
+	MCEngineEndAbort();
 
 	/* OXT-Beyond: the handler being debugged has ended, as the other
 	 * platforms' main loops say (dskmain.cpp, mblmain.cpp). Without it the

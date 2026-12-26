@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "mode.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "notify.h"
 #include "redraw.h"
 
@@ -145,7 +146,7 @@ void MCScreenDC::expose()
 
 Boolean MCScreenDC::abortkey()
 {
-	if (MCabortscript)
+	if (MCEngineAreScriptsAborted())
 		return True;
 	if (!MCalarm)
 		return False;
@@ -187,14 +188,7 @@ Boolean MCScreenDC::abortkey()
 		}
 		while (tptr != pendingevents);
 	}
-	if (abort)
-    {
-		if (MCallowinterrupts && !MCdefaultstackptr->cantabort())
-			return True;
-		else
-			MCinterrupt = True;
-    }
-	return False;
+	return abort && MCEngineInterruptScript();
 }
 
 void MCScreenDC::waitconfigure(Window w)

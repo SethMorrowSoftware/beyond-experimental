@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -521,7 +522,7 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 
 	// MW-2009-11-24: [[ Bug 8448 ]] Make sure we don't do any variable preservation stuff
 	//   if there are no variables to preserve.
-	if (MCpreservevariables && nvars != 0)
+	if (MCEngineScriptSettings() . preserve_variables && nvars != 0)
 	{
 		// MW-2008-11-02: [[ ParentScripts ]] Rejig the old variables list to be a vector
 		//   so we can preserve the ordering for later mapping.

@@ -389,6 +389,7 @@
 			# Group "Exec"
 			'src/exec.h',
 			'src/exec-interface.h',
+			'src/engine-settings.h',
 			'src/files-settings.h',
 			'src/interface-settings.h',
 			'src/multimedia-settings.h',

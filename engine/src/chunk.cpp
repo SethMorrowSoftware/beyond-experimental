@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 
 #include "exec.h"
 
@@ -257,7 +258,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 						//   execution outwith a handler.
 						if (doingthe
 						    || (sp.findvar(sp.gettoken_nameref(), &destvar) != PS_NORMAL
-						        && (MCexplicitvariables
+						        && (MCEngineScriptSettings() . explicit_variables
 						            || sp.lookupconstant(&newfact) == PS_NORMAL
 						            || sp.findnewvar(sp.gettoken_nameref(), kMCEmptyName, &destvar) != PS_NORMAL)))
 						{

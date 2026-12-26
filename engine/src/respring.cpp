@@ -53,6 +53,7 @@ Software Foundation. */
 #include "cmds.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "express.h"
 #include "internal.h"
 #include "debug.h"
@@ -394,7 +395,7 @@ Boolean MCRespringDoRespring(void)
     // Step 5 & 6: Set up and open the home stack
     if (!MCquit)
     {
-        MCallowinterrupts = true;
+        MCEngineChangeAllowInterrupts(true);
         sptr -> setparent(MCdispatcher);
         MCdefaultstackptr = MCstaticdefaultstackptr = MCdispatcher->getstacks();
 

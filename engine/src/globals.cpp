@@ -218,12 +218,7 @@ MCTooltipHandle MCtooltip;
 MCUIDC *MCscreen;
 MCPrinter *MCprinter;
 
-Boolean MCabortscript;
 Boolean MCalarm;
-Boolean MCallowinterrupts = True;
-Boolean MCinterrupt;
-Boolean MCexplicitvariables = False;
-Boolean MCpreservevariables = False;
 Boolean MCbufferimages;
 MCObjectList *MCbackscripts;
 MCObjectList *MCfrontscripts;
@@ -413,12 +408,7 @@ void X_clear_globals(void)
 	MCtooltip = nil;
 	MCscreen = nil;
 	MCprinter = nil;
-	MCabortscript = False;
 	MCalarm = False;
-	MCallowinterrupts = True;
-	MCinterrupt = False;
-	MCexplicitvariables = False;
-	MCpreservevariables = False;
 	MCbufferimages = False;
 	MCbackscripts = nil;
 	MCfrontscripts = nil;
@@ -498,6 +488,7 @@ void X_clear_globals(void)
 	
 	MCCompiledExpressionsInitialize();
 	MCEffectsInitialize();
+	MCEngineInitializeSettings();
 	MCFilesInitialize();
 	MCHyperCardInitialize();
 	MCInterfaceInitializeSettings();

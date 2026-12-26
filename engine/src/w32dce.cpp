@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "vclip.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "notify.h"
 #include "osspec.h"
 
@@ -238,7 +239,7 @@ void MCScreenDC::expose()
 
 Boolean MCScreenDC::abortkey()
 {
-	if (MCabortscript)
+	if (MCEngineAreScriptsAborted())
 		return True;
 	if (!MCalarm)
 		return False;
@@ -276,18 +277,7 @@ Boolean MCScreenDC::abortkey()
 		}
 		while (tptr != pendingevents);
 	}
-	if (abort)
-		if (MCallowinterrupts && !MCdefaultstackptr->cantabort())
-		{
-			//_RPT0(_CRT_WARN, "Abort caught as break\n");
-			return True;
-		}
-		else
-		{
-			//_RPT0(_CRT_WARN, "Abort caught as interrupt\n");
-			MCinterrupt = True;
-		}
-	return False;
+	return abort && MCEngineInterruptScript();
 }
 
 void MCScreenDC::platform_querymouse(int2 &x, int2 &y)

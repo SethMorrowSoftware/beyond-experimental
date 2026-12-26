@@ -36,6 +36,7 @@
 #include "osspec.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "text.h"
 #include "stacksecurity.h"
 #include "securemode.h"
@@ -1693,7 +1694,7 @@ int64_t MCS_fsize(IO_handle p_stream)
 
 IO_stat MCS_readfixed(void *p_ptr, uint32_t p_byte_size, IO_handle p_stream)
 {
-	if (MCabortscript || p_ptr == NULL || p_stream == NULL)
+	if (MCEngineAreScriptsAborted() || p_ptr == NULL || p_stream == NULL)
 		return IO_ERROR;
     
     uint32_t t_read;
@@ -1707,7 +1708,7 @@ IO_stat MCS_readfixed(void *p_ptr, uint32_t p_byte_size, IO_handle p_stream)
 
 IO_stat MCS_readall(void *p_ptr, uint32_t p_byte_count, IO_handle p_stream, uint32_t& r_bytes_read)
 {
-	if (MCabortscript || p_ptr == NULL || p_stream == NULL)
+	if (MCEngineAreScriptsAborted() || p_ptr == NULL || p_stream == NULL)
 		return IO_ERROR;
     
     // SN-2015-07-07: [[ Bug 15569 ]] Reading referenced images on Linux was

@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "object.h"
 #include "stack.h"
 #include "cdata.h"
@@ -1678,7 +1679,7 @@ void MCObject::SetScript(MCExecContext& ctxt, MCStringRef new_script)
 	if (scriptdepth != 0)
 	{
 		if (!ctxt . IsHyperTalkCompatible() || m_is_parent_script
-		        || (MCpreservevariables && hlist != nullptr && hlist -> getnvars() != 0)
+		        || (MCEngineScriptSettings() . preserve_variables && hlist != nullptr && hlist -> getnvars() != 0)
 		        || !retirehandlers())
 		{
 			ctxt . LegacyThrow(EE_OBJECT_SCRIPTEXECUTING);

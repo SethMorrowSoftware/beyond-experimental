@@ -57,6 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "license.h"
 #include "mode.h"
 #include "revbuild.h"
@@ -310,7 +311,7 @@ IO_stat MCDispatch::startup(void)
 	MCImage::init();
 
 	// As the desktop IDE does once its environment stack has run
-	MCallowinterrupts = true;
+	MCEngineChangeAllowInterrupts(true);
 	sptr -> setparent(this);
 	MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
 	send_startup_message(false);
@@ -484,7 +485,7 @@ IO_stat MCDispatch::startup(void)
 
 		// OK-2007-11-13 : Bug 5525, after opening the IDE engine, the allowInterrupts should always default to false,
 		// regardless of what the environment stack may have set it to.
-		MCallowinterrupts = true;
+		MCEngineChangeAllowInterrupts(true);
 		sptr -> setparent(this);
 		MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
 		send_startup_message(false);

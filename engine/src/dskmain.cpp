@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "diagnostics.h"
 #include "callstack.h"
 #include "exec.h"
@@ -419,7 +420,7 @@ bool X_main_loop_iteration()
 	MCU_resetprops(True);
 	// MW-2011-08-19: [[ Redraw ]] Make sure we flush any updates.
 	MCRedrawUpdateScreen();
-	MCabortscript = False;
+	MCEngineEndAbort();
 	if (MCtracedobject)
 	{
 		MCtracedobject->message(MCM_trace_done);

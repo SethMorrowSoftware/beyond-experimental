@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "interface-settings.h"
 #include "util.h"
 #include "stack.h"
@@ -706,18 +707,13 @@ void MCScreenDC::setbeep(uint4 which, int4 beep)
 
 Boolean MCScreenDC::abortkey()
 {
-	if (MCabortscript)
+	if (MCEngineAreScriptsAborted())
 		return True;
 	
 	if (MCPlatformGetAbortKeyPressed())
 	{
-		if (MCallowinterrupts && !MCdefaultstackptr -> cantabort())
-			return True;
-		
-		MCinterrupt = True;
-		
 		// OK-2010-04-29: [[Bug]] - cantAbort / allowInterrupts not working on OS X
-		return False;
+		return MCEngineInterruptScript();
 	}
 	
 	return False;

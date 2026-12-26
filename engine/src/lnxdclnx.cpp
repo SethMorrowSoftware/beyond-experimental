@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "interface-settings.h"
 
 #include "lnxdc.h"
@@ -546,10 +547,8 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 {
                     if (t_keysym == XK_Break || t_keysym == '.')
                     {
-                        if (MCallowinterrupts && !MCdefaultstackptr->cantabort())
+                        if (MCEngineInterruptScript())
                             abort = True;
-                        else
-                            MCinterrupt = true;
                     }
                 }
                 

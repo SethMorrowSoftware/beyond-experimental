@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "interface-settings.h"
 #include "field.h"
 #include "stack.h"
@@ -3029,7 +3030,7 @@ void MCInterfaceExecPopupStack(MCExecContext& ctxt, MCStack *p_target, MCPoint *
 		MCRectangle t_rect;
 		t_rect = MCU_recttoroot(MCtargetptr -> getstack(), MCtargetptr -> getrect());
 		MCInterfaceExecSubwindow(ctxt, p_target, nil, t_rect, WP_DEFAULT, OP_NONE, p_mode);
-		if (!MCabortscript)
+		if (!MCEngineAreScriptsAborted())
 			return;
 
 		ctxt . Throw();	
@@ -4663,7 +4664,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 		MCdefaultstackptr = t_stack;
 	if (MCmousestackptr)
 		MCmousestackptr->resetcursor(True);
-	if (MCabortscript)
+	if (MCEngineAreScriptsAborted())
 		stat = ES_ERROR;
 	if (stat == ES_ERROR)
 		ctxt . Throw();

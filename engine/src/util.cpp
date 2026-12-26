@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "randomnumbers.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "interface-settings.h"
 #include "exec.h"
 #include "system.h"
@@ -180,7 +181,7 @@ void MCU_resetprops(Boolean update)
 	MClockerrors = MClockmessages = MClockrecent = False;
 	MCscreen->setlockmoves(False);
 	MCerrorlockptr = nil;
-	MCinterrupt = False;
+	MCEngineSetIsInterrupted(false);
 	MCInterfaceChangeDragSpeed(0);
 	MCdynamiccard = nil;
 	MCdynamicpath = False;
@@ -202,7 +203,7 @@ void MCU_saveprops(MCSaveprops &sp)
 	sp.lockmessages = MClockmessages;
 	sp.lockmoves = MCscreen->getlockmoves();
 	sp.lockrecent = MClockrecent;
-	sp.interrupt = MCinterrupt;
+	sp.interrupt = MCEngineIsInterrupted();
 	sp.dragspeed = MCInterfaceRateSettings() . drag_speed;
 	sp.dynamiccard = MCdynamiccard;
 	sp.errorptr = MCerrorptr;
@@ -224,7 +225,7 @@ void MCU_restoreprops(MCSaveprops &sp)
 	MClockmessages = sp.lockmessages;
 	MCscreen->setlockmoves(sp.lockmoves);
 	MClockrecent = sp.lockrecent;
-	MCinterrupt = sp.interrupt;
+	MCEngineSetIsInterrupted(sp.interrupt);
 	MCInterfaceChangeDragSpeed(sp.dragspeed);
 	MCdynamiccard = sp.dynamiccard;
 	MCerrorptr = sp.errorptr;

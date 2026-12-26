@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "system.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "license.h"
 #include "mode.h"
 #include "revbuild.h"
@@ -759,7 +760,7 @@ MCDispatch::startup()
 	MCModeResetCursors();
 	MCImage::init();
 
-	MCallowinterrupts = false;
+	MCEngineChangeAllowInterrupts(false);
 
 	MCdefaultstackptr->extraopen(false);
 
@@ -829,7 +830,7 @@ IO_stat MCDispatch::startup(void)
 		MCModeResetCursors();
 		MCImage::init();
 
-		MCallowinterrupts = False;
+		MCEngineChangeAllowInterrupts(false);
 
 		t_stack -> extraopen(false);
 
@@ -931,7 +932,7 @@ IO_stat MCDispatch::startup(void)
 	MCImage::init();
 
 	// MW-2010-10-22: [[ Bug 8352 ]] Make sure allowInterrupts is off by default.
-	MCallowinterrupts = False;
+	MCEngineChangeAllowInterrupts(false);
 
 	// OXT-Beyond: a trial build showed its banner stack here and set its
 	// time limit; OXT-Beyond builds none

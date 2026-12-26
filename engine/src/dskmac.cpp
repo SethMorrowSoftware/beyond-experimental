@@ -31,6 +31,7 @@
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "system.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -1115,7 +1116,7 @@ static void handle_signal(int sig)
         case SIGIOT:
             if (MCnoui)
                 exit(1);
-            MCabortscript = True;
+            MCEngineAbortScripts();
             break;
         case SIGFPE:
             errno = EDOM;

@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "interface-settings.h"
 
 #include "w32dc.h"
@@ -976,10 +977,8 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		if (MCmodifierstate & MS_CONTROL)
 			if (wParam == VK_CANCEL || keysym == '.')
 			{
-				if (MCallowinterrupts && !MCdefaultstackptr->cantabort())
+				if (MCEngineInterruptScript())
 					curinfo->abort = True;
-				else
-					MCinterrupt = True;
 			}
 
 		if (curinfo->dispatch)
