@@ -1,0 +1,659 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+"""Check what a user and a script get for the windows of stacks.
+
+  python3 tools/ci/window_check.py --engine FILE [--platform NAME] [--wm NAME]...
+      [--peer FILE] [--log FILE] [--only WORDS]... [--record]
+
+Stacks are opened, moved, sized, hidden and closed, by a script and by another program,
+which does what a user does with a mouse and what a taskbar does: x11_peer.py on Linux,
+windows_peer.cpp on Windows and mac_peer.mm on macOS. After each step that program says
+which windows are on the screen, and a script (window-check.livecodescript) what it sees
+of its stacks and which messages have come. tools/ci/window-check has what that was for
+each of SCENARIOS with an engine as old stacks know it, one file for each platform and on
+Linux for each window manager: a line that is different, missing or new is something that
+a user or a script gets differently. "--record" writes the file anew, for a change that
+is meant.
+
+It moves the mouse, so nobody can use the computer meanwhile. On Linux it has a screen of
+its own (Xvfb), and "--platform windows" there runs a Windows engine with Wine. Exit
+status 0 when every scenario is as it was, 1 otherwise.
+"""
+
+import difflib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+import input_check
+from clipboard_exchange import HERE, Wrong, arguments, report, run
+from input_check import PLATFORM, Input, difference, events, together
+
+SCRIPT = os.path.join(HERE, 'window-check.livecodescript')
+FOLDER = 'window-check'
+# How many engines are at it at the same time on Linux, each on a screen of its own
+PARTS = 6
+# How often each scenario is done for what is written down: a window manager is a program
+# of its own, so some messages come only when it was quicker, or slower, than the engine
+TIMES = 4
+# How often one is tried that is not as it was
+TRIES = 3
+# What comes or not on Linux as luck will have it, and is left out of a scenario that does
+# not go to another program: a stack that closes can take the news with it that it no
+# longer has the keyboard
+LUCK = ('suspend of ', 'resume of ')
+
+# The window managers of the check on Linux, and what starts each ("none": there is none,
+# as on the screens that other tests of the engine run on)
+MANAGERS = {
+    'openbox': ['openbox', '--sm-disable'],
+    'xfwm4': ['xfwm4', '--compositor=off'],
+    'mutter': ['mutter', '--x11', '--sm-disable'],
+    'none': None,
+}
+
+# The stacks: where each is, and its colour, by which it is known on the screen
+STACKS = {
+    'Main': ('200,150,500,350', (220, 60, 60)),
+    'Other': ('360,260,680,480', (60, 180, 60)),
+    'Third': ('100,300,300,420', (60, 90, 220)),
+    'Dialog': ('300,200,540,320', (230, 200, 50)),
+    'Palette': ('420,120,540,220', (180, 80, 200)),
+}
+# Where the mouse is, unless a scenario moves it: over no window
+NOWHERE = '10,700'
+
+# Actions: "do LINE" is a line of script and "later LINE" one that is not over before a
+# dialog is closed. "look" says what is on the screen, what a script sees and what has
+# come. "drag NAME X,Y" moves a window by its title bar and "size NAME X,Y" by its
+# corner, so far; "click NAME X,Y" is a click there in it, and "outside X,Y" one on the
+# screen. "show", "minimize", "maximize", "restore" and "close" with a name are what a
+# taskbar does. The others are those of input_check.py.
+TASKBAR = ('show', 'minimize', 'maximize', 'restore', 'close')
+
+
+def make(*names):
+    """These stacks, closed as if they were on disk"""
+    return ['do makeStack "%s", "%s", "%d,%d,%d"' % ((name, STACKS[name][0]) + STACKS[name][1]) for name in names]
+
+
+def opened(*names):
+    """These, opened one after the other, the last one in front"""
+    return make(*names) + [a for name in names for a in ('do go stack "%s"' % name, 'wait 100')]
+
+
+def after(lines):
+    """Each of these lines of script, with a look at what it did"""
+    return [a for line in lines for a in ('do ' + line, 'look')]
+
+
+MAIN, OTHER, THIRD, DIALOG, PALETTE = ('stack "%s"' % name for name in STACKS)
+
+
+def scenarios(kind):
+    """What happens with the windows: its name and the actions. ("kind" as for checks())"""
+    out = [
+        ('a stack is opened and closed', make('Main') + after(['go ' + MAIN, 'close ' + MAIN, 'go ' + MAIN])),
+        ('a stack is made', after(['create ' + MAIN, 'set the rect of %s to 200,150,500,350' % MAIN, 'delete ' + MAIN])),
+        ('a stack without a title', make('Main') + ['do set the title of %s to empty' % MAIN] +
+         after(['go ' + MAIN, 'set the name of card "main" of %s to "first"' % MAIN,
+                'set the title of %s to "A title"' % MAIN, 'set the title of %s to empty' % MAIN])),
+        ('a title in other languages', opened('Main') +
+         after(['set the title of %s to numToCodepoint(233) & numToCodepoint(1078) & numToCodepoint(12354)' % MAIN])),
+        ('a title that changes', opened('Main') + ['look'] +
+         after(['set the label of %s to "A label"' % MAIN, 'set the modifiedMark of %s to true' % MAIN,
+                'set the documentFilename of %s to the engine folder' % MAIN])),
+    ]
+
+    # How a stack is opened
+    for how in ('toplevel', 'modeless', 'palette'):
+        out.append(('"%s"' % how, make('Main') + after(['%s %s' % (how, MAIN), 'close ' + MAIN])))
+    for how in ('modeless', 'palette', 'toplevel'):
+        out.append(('the style is "%s"' % how, make('Main') + [
+            'do set the style of %s to "%s"' % (MAIN, how)] + after(['go ' + MAIN, 'close ' + MAIN])))
+    out += [
+        ('one way to be open and then another', make('Main', 'Other') +
+         after(['go ' + OTHER, 'go ' + MAIN, 'palette ' + MAIN, 'modeless ' + MAIN, 'toplevel ' + MAIN,
+                'set the style of %s to "palette"' % MAIN, 'topLevel ' + MAIN])),
+        ('a stack that cannot be changed', make('Main') + ['do set the cantModify of %s to true' % MAIN] +
+         after(['go ' + MAIN, 'set the cantModify of %s to false' % MAIN])),
+        ('"go invisible"', make('Main') + after(['go invisible ' + MAIN, 'show ' + MAIN, 'hide ' + MAIN,
+                                                 'set the visible of %s to true' % MAIN, 'go ' + MAIN])),
+        ('a stack is shown somewhere else', opened('Main') +
+         after(['hide ' + MAIN, 'show %s at 400,300' % MAIN, 'show %s at 300,250' % MAIN])),
+        ('another stack in the same window', opened('Main') + make('Other') + ['look'] +
+         after(['go %s in window "Main"' % OTHER, 'go %s in window "Other"' % MAIN])),
+        ('another card, another stack', opened('Main') + make('Other') + ['look'] +
+         after(['go ' + OTHER, 'go ' + MAIN, 'go recent card'])),
+        ('the window is where its manager puts it', make('Main') + [
+            'do set the windowManagerPlace of %s to true' % MAIN] + after(['go ' + MAIN])),
+        ('it is minimized when it opens', make('Main') + [
+            'do set the startUpIconic of %s to true' % MAIN] + after(['go ' + MAIN, 'set the iconic of %s to false' % MAIN])),
+        ('it is deleted while it is open', opened('Main', 'Other') + ['look'] + after(['delete ' + OTHER, 'delete ' + MAIN])),
+        ('messages are locked', make('Main') + after(['lock messages\ngo %s\nunlock messages' % MAIN,
+                                                      'lock messages\nclose %s\nunlock messages' % MAIN])),
+        ('the screen is locked', opened('Main') + ['look'] +
+         after(['lock screen\nset the rect of %s to 250,200,450,300\nset the title of %s to "Now"\nunlock screen'
+                % (MAIN, MAIN)])),
+    ]
+
+    # What is around it
+    for some in ('title', 'title,menu', 'title,minimize', 'title,maximize', 'title,menu,minimize,maximize,close',
+                 'title,close', 'minimize', 'menu', 'system', 'title,system', 'noShadow', 'title,noShadow',
+                 'metal', 'title,forceTaskbar', 'empty', 'default'):
+        value = '""' if some == 'empty' else '"%s"' % some
+        out.append(('decorations: ' + some, make('Main') + ['do set the decorations of %s to %s' % (MAIN, value)] +
+                    after(['go ' + MAIN, 'palette ' + MAIN])))
+    out += [
+        ('other decorations while it is open', opened('Main') + ['look'] +
+         after(['set the decorations of %s to "%s"' % (MAIN, some)
+                for some in ('title,close', 'title,minimize,maximize', 'system', 'title,system', 'default')])),
+        ('it cannot be resized', make('Main') + ['do set the resizable of %s to false' % MAIN] +
+         after(['go ' + MAIN, 'set the resizable of %s to true' % MAIN, 'set the resizable of %s to false' % MAIN,
+                'set the width of %s to 350' % MAIN])),
+        ('a palette that cannot be resized', make('Main') + ['do set the resizable of %s to false' % MAIN] +
+         after(['palette ' + MAIN])),
+        ('the systemWindow', opened('Main', 'Other') + ['look'] +
+         after(['set the systemWindow of %s to true' % MAIN, 'go ' + OTHER, 'set the systemWindow of %s to false' % MAIN])),
+    ]
+
+    # Size and place, by a script
+    out += [
+        ('a script moves it', opened('Main') + ['look'] +
+         after(['set the loc of %s to 400,350' % MAIN, 'set the topLeft of %s to 50,60' % MAIN,
+                'set the left of %s to -100' % MAIN, 'set the top of %s to 5' % MAIN,
+                'move %s to 400,300 in 100 milliseconds' % MAIN])),
+        ('a script resizes it', opened('Main') + ['look'] +
+         after(['set the width of %s to 400' % MAIN, 'set the height of %s to 100' % MAIN,
+                'set the rect of %s to 200,150,500,350' % MAIN, 'set the width of %s to 10' % MAIN])),
+        ('smaller and larger than it may be', make('Main') + ['do set the minWidth of %s to 200' % MAIN,
+                                                              'do set the maxWidth of %s to 400' % MAIN,
+                                                              'do set the minHeight of %s to 100' % MAIN,
+                                                              'do set the maxHeight of %s to 300' % MAIN] +
+         after(['go ' + MAIN, 'set the width of %s to 100' % MAIN, 'set the width of %s to 500' % MAIN,
+                'set the height of %s to 500' % MAIN, 'set the maxWidth of %s to 350' % MAIN])),
+        ('it is opened where there is no screen', make('Main') + ['do set the rect of %s to 3000,2000,3300,2200' % MAIN] +
+         after(['go ' + MAIN, 'close ' + MAIN, 'set the rect of %s to -900,-800,-600,-600' % MAIN, 'go ' + MAIN])),
+        ('it is moved to where there is no screen', opened('Main') + ['look'] +
+         after(['set the topLeft of %s to 3000,2000' % MAIN, 'set the topLeft of %s to 100,100' % MAIN])),
+        ('it is opened partly off the screen', make('Main') + ['do set the rect of %s to -200,-50,100,150' % MAIN] +
+         after(['go ' + MAIN])),
+        ('it is larger than the screen', make('Main') + ['do set the rect of %s to 0,0,3000,2500' % MAIN] +
+         after(['go ' + MAIN])),
+        ('its card is scaled', opened('Main') + ['look'] + after(['set the scaleFactor of %s to 2' % MAIN,
+                                                                  'set the width of %s to 200' % MAIN,
+                                                                  'set the scaleFactor of %s to 1' % MAIN])),
+        ('resizeStack changes the size', opened('Main') +
+         ['do set the script of %s to "on resizeStack" & return & "if the width of me < 250 then set the width of me to 250"'
+          ' & return & "end resizeStack"' % MAIN, 'look'] + after(['set the width of %s to 100' % MAIN])),
+        ('resizeStack is locked out', opened('Main') + ['look'] +
+         after(['lock messages\nset the rect of %s to 100,100,250,250\nunlock messages' % MAIN])),
+    ]
+
+    # Full screen
+    out += [
+        ('full screen', opened('Main', 'Other') + ['look'] +
+         after(['set the fullscreen of %s to true' % OTHER, 'set the fullscreen of %s to false' % OTHER])),
+        ('it is full screen when it opens', make('Main') + ['do set the fullscreen of %s to true' % MAIN] +
+         after(['go ' + MAIN, 'set the fullscreen of %s to false' % MAIN, 'close ' + MAIN])),
+        ('it is closed while it is full screen', opened('Main') +
+         after(['set the fullscreen of %s to true' % MAIN, 'close ' + MAIN, 'go ' + MAIN])),
+        ('it is resized while it is full screen', opened('Main') +
+         after(['set the fullscreen of %s to true' % MAIN, 'set the rect of %s to 100,100,300,300' % MAIN,
+                'set the fullscreen of %s to false' % MAIN])),
+    ]
+    for how in ('exactFit', 'letterbox', 'noBorder', 'noScale', 'showAll'):
+        out.append(('full screen, ' + how, opened('Main') + ['do set the fullscreenMode of %s to "%s"' % (MAIN, how)] +
+                    after(['set the fullscreen of %s to true' % MAIN, 'set the fullscreen of %s to false' % MAIN])))
+    out += [
+        ('the backdrop', opened('Main') + ['look'] + after(['set the backdrop to "blue"', 'set the backdrop to "none"'])),
+        ('a click on the backdrop', opened('Main') + ['do set the backdrop to "blue"', 'look', 'outside 900,650', 'look',
+                                                      'click Main 100,100', 'look']),
+        ('a stack is opened over the backdrop', make('Main', 'Palette') + ['do set the backdrop to "blue"', 'look'] +
+         after(['go ' + MAIN, 'palette ' + PALETTE])),
+    ]
+
+    # How it looks
+    out += [
+        ('it is translucent', opened('Main') + ['look'] +
+         after(['set the blendLevel of %s to %d' % (MAIN, level) for level in (50, 90, 100, 0)])),
+        ('it is translucent when it opens', make('Main') + ['do set the blendLevel of %s to 50' % MAIN] +
+         after(['go ' + MAIN, 'set the blendLevel of %s to 0' % MAIN])),
+        ('a palette that is translucent', make('Main') + after(['palette ' + MAIN, 'set the blendLevel of %s to 50' % MAIN])),
+        ('it has a shape', opened('Main') + ['do makeShape', 'look'] +
+         after(['set the windowShape of %s to the id of image "shape" of %s' % (MAIN, MAIN),
+                'set the windowShape of %s to 0' % MAIN])),
+        ('it has a shape when it opens', make('Main') + [
+            'do makeShape', 'do set the windowShape of %s to the id of image "shape" of %s' % (MAIN, MAIN)] +
+         after(['go ' + MAIN, 'close ' + MAIN])),
+        ('the mouse goes through it', opened('Other', 'Main') + ['look'] +
+         after(['set the ignoreMouseEvents of %s to true' % MAIN]) + ['click Main 200,150', 'look'] +
+         after(['set the ignoreMouseEvents of %s to false' % MAIN]) + ['click Main 200,150', 'look']),
+    ]
+
+    # Which is in front, and which has the keyboard
+    out += [
+        ('two stacks', opened('Main', 'Other') + ['look'] + after(['go ' + MAIN, 'toplevel ' + OTHER, 'close ' + OTHER])),
+        ('a click on the one behind', opened('Main', 'Other') + ['look', 'click Main 50,50', 'look', 'click Other 200,150',
+                                                                 'look']),
+        ('the one behind is closed', opened('Main', 'Other') + ['look'] + after(['close ' + MAIN])),
+        ('three, and the one in front is closed', opened('Main', 'Other', 'Third') + ['look'] +
+         after(['close ' + THIRD, 'close ' + OTHER])),
+        ('the one in front is hidden', opened('Main', 'Other') + ['look'] + after(['hide ' + OTHER, 'show ' + OTHER])),
+        ('a palette over two stacks', opened('Main', 'Other') + make('Palette') +
+         after(['palette ' + PALETTE, 'go ' + MAIN]) + ['click Other 250,150', 'look', 'click Palette 50,50', 'look',
+                                                        'click Main 50,50', 'look'] + after(['close ' + PALETTE])),
+        ('the defaultStack is another', opened('Main', 'Other') + ['look'] + after(['set the defaultStack to "Main"'])),
+        ('palettes are not above', opened('Main') + make('Palette') + ['do set the raisePalettes to false'] +
+         after(['palette ' + PALETTE, 'go ' + MAIN]) + ['click Main 50,50', 'look', 'do set the raisePalettes to true']),
+        ('two palettes', opened('Main') + make('Palette', 'Other') +
+         after(['palette ' + PALETTE, 'palette ' + OTHER, 'palette ' + PALETTE])),
+        ('another program is in front', opened('Main', 'Other') + make('Palette') +
+         after(['palette ' + PALETTE]) + ['leave', 'wait 200', 'look', 'come back', 'wait 200', 'look']),
+        ('palettes are hidden when another program is in front', opened('Main') + make('Palette') +
+         ['do set the hidePalettes to true'] + after(['palette ' + PALETTE]) +
+         ['leave', 'wait 200', 'look', 'come back', 'wait 200', 'look', 'do set the hidePalettes to false']),
+        ('a stack is opened while another program is in front', opened('Main') + make('Other') +
+         ['leave', 'wait 200', 'look'] + after(['go ' + OTHER]) + ['come back', 'wait 200', 'look']),
+    ]
+
+    # Dialogs
+    out += [
+        ('a modal stack', opened('Main') + make('Dialog') + ['later modal ' + DIALOG, 'look', 'click Main 50,50', 'look'] +
+         after(['close ' + DIALOG])),
+        ('a modal stack over a palette', opened('Main') + make('Palette', 'Dialog') + after(['palette ' + PALETTE]) +
+         ['later modal ' + DIALOG, 'look', 'click Palette 100,20', 'look'] + after(['close ' + DIALOG])),
+        ('a modal stack without another', make('Dialog') + ['later modal ' + DIALOG, 'look'] + after(['close ' + DIALOG])),
+        ('a modal stack over another', opened('Main') + make('Dialog', 'Third') +
+         ['later modal ' + DIALOG, 'look', 'later modal ' + THIRD, 'look'] + after(['close ' + THIRD, 'close ' + DIALOG])),
+        ('a stack is opened by a modal one', opened('Main') + make('Dialog', 'Other') + ['later modal ' + DIALOG, 'look'] +
+         after(['go ' + OTHER]) + ['click Other 250,150', 'look'] + after(['close ' + DIALOG, 'close ' + OTHER])),
+        ('a sheet', opened('Main') + make('Dialog') + ['later sheet %s in %s' % (DIALOG, MAIN), 'look'] +
+         after(['close ' + DIALOG])),
+        ('a drawer', opened('Main') + make('Dialog') + after(['drawer %s at right of %s' % (DIALOG, MAIN),
+                                                              'close ' + DIALOG])),
+        ('a popup', opened('Main') + make('Dialog') + ['later popup %s at 250,200' % DIALOG, 'look'] +
+         after(['close ' + DIALOG])),
+    ]
+
+    # What a user does with the mouse, and a taskbar
+    out += [
+        ('a user moves it', opened('Main') + ['look', 'drag Main 60,40', 'look', 'drag Main -100,-60', 'look']),
+        ('a user resizes it', opened('Main') + ['look', 'size Main 60,40', 'look', 'size Main -100,-60', 'look']),
+        ('a user resizes it further than it may be', make('Main') + ['do set the minWidth of %s to 250' % MAIN,
+                                                                     'do set the maxHeight of %s to 220' % MAIN,
+                                                                     'do go ' + MAIN, 'look', 'size Main -150,90', 'look']),
+        ('a user moves a palette', make('Main', 'Palette') + after(['go ' + MAIN, 'palette ' + PALETTE]) +
+         ['drag Palette 40,30', 'look']),
+        ('a user minimizes it', opened('Main', 'Other') + ['look', 'minimize Other', 'wait 300', 'look', 'show Other',
+                                                           'wait 300', 'look']),
+        ('a script minimizes it', opened('Main', 'Other') + ['look'] +
+         after(['set the iconic of %s to true' % OTHER, 'set the iconic of %s to false' % OTHER])),
+        ('it is hidden and moved while it is minimized', opened('Main') + after(
+            ['set the iconic of %s to true' % MAIN, 'set the loc of %s to 400,400' % MAIN, 'go ' + MAIN])),
+        ('a user maximizes it', opened('Main') + ['look', 'maximize Main', 'wait 300', 'look', 'restore Main', 'wait 300',
+                                                  'look']),
+        ('a script resizes one that is maximized', opened('Main') + ['maximize Main', 'wait 300', 'look'] +
+         after(['set the width of %s to 300' % MAIN]) + ['restore Main', 'wait 300', 'look']),
+        ('a user closes it', opened('Main', 'Other') + ['look', 'close Other', 'wait 200', 'look']),
+        ('a user closes it, and closeStackRequest stops that', opened('Main') + [
+            'do set the script of %s to "on closeStackRequest" & return & "end closeStackRequest"' % MAIN, 'look',
+            'close Main', 'wait 200', 'look']),
+        ('a user closes it, and closeStackRequest passes', opened('Main') + [
+            'do set the script of %s to "on closeStackRequest" & return & "pass closeStackRequest" & return & '
+            '"end closeStackRequest"' % MAIN, 'look', 'close Main', 'wait 200', 'look']),
+        ('a user closes a palette', opened('Main') + make('Palette') + after(['palette ' + PALETTE]) +
+         ['close Palette', 'wait 200', 'look']),
+    ]
+    if kind == 'linux-none':
+        # (a title bar is the window manager's)
+        out = [(name, actions) for name, actions in out
+               if not any(action.startswith('drag ') for action in actions)]
+    return out
+
+
+def middle(window):
+    return '%d,%d' % (window['size'][0] // 2, window['size'][1] // 2)
+
+
+def colour_of(name, seen):
+    """What the middle of its window looks like"""
+    if not seen:
+        return 'its middle is not on the screen'
+    for other, (_, colour) in STACKS.items():
+        if all(abs(a - b) <= TOLERANCE for a, b in zip(colour, seen)):
+            return None if other == name else 'its middle is that of ' + other
+    return 'its middle is %d,%d,%d' % tuple(seen)
+
+
+# Of a colour (a Mac shows each a bit differently, as its screen needs it)
+TOLERANCE = 40
+
+
+def about(window):
+    """A line for a window that the other program has seen"""
+    words = ['%dx%d at %d,%d' % (tuple(window['size']) + tuple(window['at']))]
+    if 'frame' in window:
+        words.append('frame %d,%d,%d,%d' % tuple(window['frame']))
+    words += window['is']
+    if 'limits' in window:
+        words.append('from %dx%d to %dx%d' % tuple(window['limits']))
+    if 'owner' in window:
+        words.append('belongs to %s' % (window['owner'] or 'another'))
+    colour = None if 'minimized' in window['is'] else colour_of(window['name'], window['looks'])
+    return ', '.join(words + [colour] if colour else words)
+
+
+class Windows(Input):
+    """The engine with its stacks, and the other program that handles their windows"""
+    def __init__(self, test, platform, words):
+        self.test = test
+        self.engine = None
+        self.platform = platform
+        self.do('start using stack "%s"\nwindowCheckStart' % test.named(SCRIPT).replace('\\', '/'))
+        self.engine = test.engine.proc
+        self.context = test.other('input', *words)
+        self.other = self.context.__enter__()
+        self.done = 0
+        self.clicked = 0
+        self.tell(['program Exchange'])
+        self.do('close stack "Exchange"')
+        self.clear()
+
+    def got(self):
+        return self.do('say windowCheckGot()').splitlines()
+
+    def windows(self):
+        """Those on the screen, the one in front first"""
+        return [json.loads(line[7:]) for line in self.tell(['windows']) if line.startswith('WINDOW ')]
+
+    def still(self):
+        """The windows once nothing moves any more"""
+        before = self.windows()
+        for _ in range(40):
+            time.sleep(0.06)
+            now = self.windows()
+            if now == before:
+                return now
+            before = now
+        raise Wrong('the windows do not come to rest')
+
+    def named(self, name):
+        for window in self.windows():
+            if window['name'] == name:
+                return window
+        raise Wrong('there is no window "%s"' % name)
+
+    def clear(self):
+        """No stack is there, and nothing of them has been seen"""
+        self.do('windowCheckEnd')
+        for _ in range(100):
+            if not self.windows():
+                break
+            time.sleep(0.03)
+        self.tell(['move ' + NOWHERE.replace(',', ' ')])
+        self.do('windowCheckSettle\nget windowCheckGot()')
+        self.seen, self.order = {}, None
+
+    def look(self):
+        """What is different from the last time: on the screen, and for a script"""
+        self.do('windowCheckSettle')
+        windows = self.still()
+        self.do('windowCheckLook')
+        out = self.got()
+        now = {window['name']: about(window) for window in windows}
+        for name in sorted(set(now) | set(self.seen)):
+            if now.get(name) != self.seen.get(name):
+                out.append('the window of %s: %s' % (name, now.get(name, 'is gone')))
+        order = ', '.join(window['name'] for window in windows) or 'nothing'
+        if order != self.order:
+            out.append('on the screen, from the front: ' + order)
+        self.seen, self.order = now, order
+        return out
+
+    def pulled(self, action):
+        """The events that move a window by its title bar, or size it by its corner"""
+        word, name, by = action.split(' ')
+        window = self.named(name)
+        dx, dy = (int(n) for n in by.split(','))
+        (x, y), (width, height) = window['at'], window['size']
+        left, top, right, bottom = window.get('frame', (0, 0, 0, 0))
+        if word == 'drag':
+            if not top:
+                raise Wrong('"%s" has no title bar' % name)
+            x, y = x + width // 2, y - top // 2
+        else:
+            x, y = x + width + right - 2, y + height + bottom - 2
+        places = [(x + dx * n // 4, y + dy * n // 4) for n in range(5)]
+        return (['move %d %d' % places[0], 'press 1'] + ['move %d %d' % place for place in places[1:]] +
+                ['wait 100', 'release 1'])
+
+    def lines_of(self, action):
+        """What the other program is told for one action"""
+        word, _, rest = action.partition(' ')
+        if word in ('drag', 'size'):
+            return self.pulled(action)
+        if word in TASKBAR:
+            return ['taskbar %s %s' % (word, rest)]
+        if word in ('click', 'outside'):
+            x, y = (int(n) for n in rest.split(' ')[-1].split(','))
+            if word == 'click':
+                corner = self.named(rest.split(' ')[0])['at']
+                x, y = x + corner[0], y + corner[1]
+            # (long enough after the one before it that it is no double click)
+            return ['wait 600', 'move %d %d' % (x, y), 'press 1', 'release 1', 'move ' + NOWHERE.replace(',', ' ')]
+        return events(action)
+
+    def scenario(self, actions):
+        """The lines that come for it"""
+        self.clear()
+        luck = LUCK if self.platform == 'linux' and 'leave' not in actions else ()
+        out = []
+        for action in actions:
+            word, _, rest = action.partition(' ')
+            if action == 'look':
+                out.append([line for line in self.look() if not line.startswith(luck)])
+            elif word == 'do':
+                self.do(rest)
+            elif word == 'say':
+                self.do('windowCheckSay ' + rest)
+            elif word == 'later':
+                self.do('windowCheckLater "%s"' % rest.replace('"', '" & quote & "'))
+                # (it begins when the step is over)
+                time.sleep(0.2)
+            else:
+                self.tell(self.lines_of(action))
+        lines = []
+        for number, some in enumerate(out):
+            lines += (['--'] if number else []) + (some or ['nothing is different'])
+        return lines
+
+
+def may_be(line):
+    """Whether this line need not come"""
+    return line.startswith('? ')
+
+
+def bare(line):
+    return line[2:] if may_be(line) else line
+
+
+def joined(one, other):
+    """Two times of the same scenario in one: "? " is before a line that did not come both
+    times, and before one that had it already"""
+    plain = [bare(line) for line in one]
+    out = []
+    for how, a, b, c, d in difflib.SequenceMatcher(None, plain, other, autojunk=False).get_opcodes():
+        if how == 'equal':
+            out += one[a:b]
+        else:
+            out += ['? ' + line for line in plain[a:b] + other[c:d]]
+    return out
+
+
+def nearest(wanted, got):
+    """What was to come, with those of the lines that need not come that did"""
+    plain = [bare(line) for line in wanted]
+    here = set()
+    for block in difflib.SequenceMatcher(None, plain, got, autojunk=False).get_matching_blocks():
+        here.update(range(block.a, block.a + block.size))
+    return [line for i, line in enumerate(plain) if i in here or not may_be(wanted[i])]
+
+
+def is_as(wanted, got):
+    """Whether these are the lines that were to come"""
+    pattern = ''.join('(?:%s\n)%s' % (re.escape(bare(line)), '?' if may_be(line) else '')
+                      for line in wanted)
+    return re.fullmatch(pattern, ''.join(line + '\n' for line in got)) is not None
+
+
+def compared(wanted, once):
+    """Whether this comes, at the first time or a later one: "once" does it once. A note when
+    it was a later one."""
+    for count in range(1, TRIES + 1):
+        got = once()
+        if is_as(wanted, got):
+            return 'after %d tries' % count if count > 1 else None
+    raise Wrong(difference(nearest(wanted, got), got))
+
+
+def recorded(once):
+    """What comes in as many times as that, each line that does not come every time marked"""
+    out = once()
+    for _ in range(TIMES - 1):
+        out = joined(out, once())
+    return out
+
+
+def checks(platform, kind, words, record=None, part=0, parts=1):
+    """A check for each scenario of this part, as clipboard_exchange's run() wants them.
+    "kind" is what the file with what came is named after."""
+    expected = {} if record is not None else read_expected(kind)
+    state = {}
+
+    def check(name, actions):
+        def once(test):
+            if 'windows' in state and not state['windows'].works():
+                state.pop('windows').close()
+            if 'windows' not in state:
+                state['windows'] = Windows(test, platform, words(test))
+            try:
+                return state['windows'].scenario(actions)
+            finally:
+                # (its window stays in the engine, and what opens later belongs to it)
+                if any('the backdrop' in action for action in actions):
+                    state.pop('windows').close()
+                    test.engine.quit()
+
+        def compare(test):
+            if record is not None:
+                record[name] = recorded(lambda: once(test))
+                return None
+            if name not in expected:
+                raise Wrong('%s has nothing about it' % os.path.basename(expected_file(kind)))
+            return compared(expected[name], lambda: once(test))
+        return compare
+    out = [(name, check(name, actions)) for name, actions in scenarios(kind)[part::parts]]
+    # (its input ends before the engine is told to quit)
+    out.append(('the other program ends', lambda test: state['windows'].close() if 'windows' in state else None))
+    return out
+
+
+def expected_file(kind):
+    return input_check.expected_file(kind, FOLDER)
+
+
+def read_expected(kind):
+    return input_check.read_expected(kind, FOLDER)
+
+
+def make_test(platform, engine, peer, manager):
+    """The engine and the other program of this platform, and what that is given"""
+    if platform != 'linux':
+        return input_check.make_test(platform, engine, peer)
+    from clipboard_exchange_check import X11Test
+
+    class ManagedTest(X11Test):
+        """A screen with this window manager"""
+        def open_screen(self):
+            super().open_screen()
+            self.manager = None
+            if MANAGERS[manager] is not None:
+                self.manager = subprocess.Popen(MANAGERS[manager], env=self.env, stdin=subprocess.DEVNULL,
+                                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.wait_for_manager()
+
+        def wait_for_manager(self):
+            from Xlib import X, display
+            screen = display.Display(self.display)
+            end = time.time() + 30
+            while screen.screen().root.get_full_property(screen.intern_atom('_NET_SUPPORTING_WM_CHECK'),
+                                                         X.AnyPropertyType) is None:
+                if time.time() > end or self.manager.poll() is not None:
+                    raise RuntimeError('%s did not start' % manager)
+                time.sleep(0.05)
+            screen.close()
+
+        def close_screen(self):
+            if self.manager is not None:
+                self.manager.terminate()
+                self.manager.wait()
+            super().close_screen()
+    return ManagedTest(engine), lambda test: [test.display]
+
+
+def main(argv=None):
+    ap = arguments(__doc__.splitlines()[0])
+    ap.add_argument('--platform', choices=('linux', 'windows', 'mac'), default=PLATFORM,
+                    help='what the engine is made for (default: this computer)')
+    ap.add_argument('--wm', action='append', choices=sorted(MANAGERS), metavar='NAME',
+                    help='on Linux, only with this window manager (may be given more than once): %s' %
+                    ', '.join(MANAGERS))
+    ap.add_argument('--peer', help='the other program for Windows or macOS, built before')
+    ap.add_argument('--record', action='store_true', help='write down what comes instead of comparing it')
+    args = ap.parse_args(argv)
+    linux = args.platform == 'linux'
+    kinds = ['linux-' + name for name in args.wm or MANAGERS] if linux else [args.platform]
+    status = 0
+    for kind in kinds:
+        manager = kind.partition('-')[2]
+        if linux and MANAGERS[manager] is not None and shutil.which(MANAGERS[manager][0]) is None:
+            raise SystemExit('%s is not installed' % manager)
+        record = {} if args.record else None
+        # (only an engine for Linux has a screen of its own)
+        parts = PARTS if linux and not args.only else 1
+        runs = []
+        for part in range(parts):
+            test, words = make_test(args.platform, os.path.abspath(args.engine), args.peer, manager)
+            runs.append(run(test, checks(args.platform, kind, words, record, part, parts), args.only))
+        print('With %s:' % kind, flush=True)
+        status |= report(together(runs), args.log and args.log.replace('.log', '-%s.log' % kind))
+        if record:
+            known = {} if args.only is None or not os.path.exists(expected_file(kind)) else read_expected(kind)
+            known.update(record)
+            input_check.write_expected(kind, {name: known[name] for name, _ in scenarios(kind)
+                                              if name in known}, FOLDER)
+    return status
+
+
+if __name__ == '__main__':
+    sys.exit(main())

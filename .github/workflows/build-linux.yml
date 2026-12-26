@@ -202,6 +202,8 @@ on:
       - 'tools/ci/mac_peer.mm'
       - 'tools/ci/input-check/windows.txt'
       - 'tools/ci/input-check/mac.txt'
+      - 'tools/ci/window-check/windows.txt'
+      - 'tools/ci/window-check/mac.txt'
       - 'tools/ci/window-frame-check.livecodescript'
       - 'tools/ci/window_frame_check.py'
       - 'tools/ci/dark-switch-check.livecodescript'
@@ -2672,6 +2674,19 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           /usr/bin/python3 tools/ci/input_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/input-check.log"
+
+      # What a user and a script get for the windows of stacks, when another
+      # program moves, sizes and closes them as a user does, with three window
+      # managers and with none: each window, the messages and what a script
+      # sees, compared with what an engine as old stacks know it gave
+      # (tools/ci/window_check.py, tools/ci/window-check)
+      - name: Windows of stacks check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 15
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/window_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/window-check.log"
 
       # The systemAppearance follows the desktop's light or dark setting
       # (GNOME's color-scheme) only while a script has set the

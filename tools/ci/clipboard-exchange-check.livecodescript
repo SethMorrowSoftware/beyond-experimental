@@ -24,8 +24,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 local sSaid
 
+-- (the one that is waited for)
+local sStep = 1
+
 on startup
-   local tStep
    create stack "Exchange"
    set the rect of stack "Exchange" to 100,100,500,400
    set the label of stack "Exchange" to "Exchange"
@@ -36,19 +38,33 @@ on startup
    set the rect of button "Things" to 210,10,390,100
    insert the script of me into back
    go stack "Exchange"
-   put 1 into tStep
    repeat forever
-      doStep tStep
-      add 1 to tStep
+      doStep
    end repeat
 end startup
 
-private command doStep pStep
-   local tFile, tScript, tError
-   put $OXT_EXCHANGE & "/step" & pStep into tFile
-   repeat until there is a file tFile
+-- Does the next steps too, while a stack is open: the "modal" command that opened it
+-- does not go on before it is closed, nor does what waits for a step below it.
+on doStepsWhileOpen pStack
+   repeat while there is a stack pStack and the mode of stack pStack is not 0
+      doStep pStack
+   end repeat
+end doStepsWhileOpen
+
+private command doStep pWhileOpen
+   local tStep, tFile, tScript, tError
+   repeat forever
+      put $OXT_EXCHANGE & "/step" & sStep into tFile
+      if there is a file tFile then
+         exit repeat
+      end if
+      if pWhileOpen is not empty and (there is no stack pWhileOpen or the mode of stack pWhileOpen is 0) then
+         exit doStep
+      end if
       wait 10 milliseconds with messages
    end repeat
+   put sStep into tStep
+   add 1 to sStep
    -- (Windows refuses a new file for a moment while something else has it open,
    -- as a virus scanner does)
    repeat forever
@@ -66,9 +82,9 @@ private command doStep pStep
       -- (it can have come before this step's own)
       unlock the clipboard
    end try
-   put sSaid into URL ("binfile:" & $OXT_EXCHANGE & "/part" & pStep)
-   repeat until there is a file ($OXT_EXCHANGE & "/said" & pStep)
-      rename file ($OXT_EXCHANGE & "/part" & pStep) to ($OXT_EXCHANGE & "/said" & pStep)
+   put sSaid into URL ("binfile:" & $OXT_EXCHANGE & "/part" & tStep)
+   repeat until there is a file ($OXT_EXCHANGE & "/said" & tStep)
+      rename file ($OXT_EXCHANGE & "/part" & tStep) to ($OXT_EXCHANGE & "/said" & tStep)
       if the result is not empty then
          wait 10 milliseconds with messages
       end if

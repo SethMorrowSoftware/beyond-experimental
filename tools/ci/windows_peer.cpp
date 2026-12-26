@@ -15,8 +15,8 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Another program on Windows, for the checks of the clipboard, of drag and drop
-// (windows_exchange_check.py) and of the keys and the mouse (input_check.py): what an
-// engine gives to it, and what it takes from it.
+// (windows_exchange_check.py), of the keys and the mouse (input_check.py) and of the
+// windows (window_check.py): what an engine gives to it, and what it takes from it.
 //
 //   windows_peer offer FORM=FILE[:HOW]...
 //       copies these forms, until its input ends. Each is made when somebody asks
@@ -50,14 +50,19 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       "focus TITLE" (that window lies over all others), "leave" (a window of this
 //       program is in front) and "come back". input_check.py has the names of the
 //       keys. At "end" it writes "DONE" and the longest time, in milliseconds, from
-//       one "press" to the next with no "wait" between them
+//       one "press" to the next with no "wait" between them.
+//       "program TITLE" is about the program that has a window with this title:
+//       "windows" says which of its windows are on the screen, and "taskbar WHAT
+//       TITLE" does what a taskbar does with one ("show", "minimize", "maximize",
+//       "restore", "close"; window_check.py)
 //
 // HOW is "now", "refuse", "stream" (gives a stream, 1000 bytes at a time) or "older"
 // (says 0 for the index in the list and wants -1, as engines up to 0.2.9 do).
 //
 // What happens is written to the output, one line each: "READY", "ASKED form",
 // "LOST" (another program copied something), "GOT bytes", "NOTHING", "ENTER actions
-// forms", "LEAVE", "DROPPED action", "FINISHED action", "CANCELLED".
+// forms", "LEAVE", "DROPPED action", "FINISHED action", "CANCELLED", "WINDOW" and what
+// is known of it (JSON).
 //
 // windows_exchange_check.py builds it, with Visual Studio or with MinGW.
 
@@ -73,6 +78,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <string.h>
 
 #include <algorithm>
+#include <initializer_list>
 #include <string>
 #include <thread>
 #include <vector>
@@ -808,6 +814,173 @@ static void Pump(DWORD p_milliseconds)
 	while (GetTickCount64() < t_end);
 }
 
+////////////////////////////////////////////////////////////////////////////////
+
+// The windows of a program, and what a taskbar does with them
+
+static DWORD s_program = 0;
+
+static std::string Quoted(const std::wstring& p_text)
+{
+	std::string t_out = "\"";
+	for (char t_char : UTF8(p_text))
+	{
+		if (t_char == '"' || t_char == '\\')
+			t_out += '\\';
+		t_out += t_char;
+	}
+	return t_out + "\"";
+}
+
+static std::string Numbers(std::initializer_list<long> p_numbers)
+{
+	std::string t_out = "[";
+	for (long t_number : p_numbers)
+		t_out += (t_out.size() > 1 ? ", " : "") + std::to_string(t_number);
+	return t_out + "]";
+}
+
+static std::wstring TitleOf(HWND p_window)
+{
+	wchar_t t_text[200] = L"";
+	GetWindowTextW(p_window, t_text, 200);
+	return t_text;
+}
+
+static DWORD ProgramOf(HWND p_window)
+{
+	DWORD t_program = 0;
+	GetWindowThreadProcessId(p_window, &t_program);
+	return t_program;
+}
+
+// Those of the program that a user can see, the one in front first
+static std::vector<HWND> AllWindows()
+{
+	std::vector<HWND> t_all;
+	EnumWindows([](HWND p_window, LPARAM p_all)
+	{
+		if (ProgramOf(p_window) == s_program && IsWindowVisible(p_window))
+			reinterpret_cast<std::vector<HWND> *>(p_all)->push_back(p_window);
+		return TRUE;
+	}, LPARAM(&t_all));
+	return t_all;
+}
+
+static HWND WindowOfProgram(const std::string& p_title)
+{
+	for (HWND t_window : AllWindows())
+		if (UTF8(TitleOf(t_window)) == p_title)
+			return t_window;
+	Fail("finding the window " + p_title);
+}
+
+static std::string AboutWindow(HWND p_window)
+{
+	static const struct { DWORD style; const char *name; } kStyles[] =
+	{
+		{ WS_POPUP, "popup" }, { WS_CAPTION, "title" }, { WS_SYSMENU, "menu" }, { WS_MINIMIZEBOX, "minimize box" },
+		{ WS_MAXIMIZEBOX, "maximize box" }, { WS_THICKFRAME, "can be sized" }, { WS_DISABLED, "disabled" },
+	};
+	static const struct { DWORD style; const char *name; } kExStyles[] =
+	{
+		{ WS_EX_TOPMOST, "always in front" }, { WS_EX_TOOLWINDOW, "tool window" }, { WS_EX_DLGMODALFRAME, "frame of a dialog" },
+		{ WS_EX_APPWINDOW, "asks for the taskbar" }, { WS_EX_TRANSPARENT, "the mouse goes through" },
+	};
+	std::vector<std::string> t_words;
+	DWORD t_style = DWORD(GetWindowLongW(p_window, GWL_STYLE)), t_ex_style = DWORD(GetWindowLongW(p_window, GWL_EXSTYLE));
+	if (IsIconic(p_window))
+		t_words.push_back("minimized");
+	if (IsZoomed(p_window))
+		t_words.push_back("maximized");
+	for (const auto& t_kind : kStyles)
+		if ((t_style & t_kind.style) == t_kind.style)
+			t_words.push_back(t_kind.name);
+	if ((t_style & WS_CAPTION) == WS_BORDER || (t_style & WS_CAPTION) == WS_DLGFRAME)
+		t_words.push_back((t_style & WS_BORDER) != 0 ? "border" : "thick border");
+	if ((t_style & WS_SYSMENU) != 0 && (GetMenuState(GetSystemMenu(p_window, FALSE), SC_CLOSE, MF_BYCOMMAND) & MF_GRAYED) != 0)
+		t_words.push_back("cannot be closed");
+	for (const auto& t_kind : kExStyles)
+		if ((t_ex_style & t_kind.style) == t_kind.style)
+			t_words.push_back(t_kind.name);
+	HWND t_owner = GetWindow(p_window, GW_OWNER);
+	if ((t_ex_style & WS_EX_APPWINDOW) != 0 || (t_owner == NULL && (t_ex_style & WS_EX_TOOLWINDOW) == 0))
+		t_words.push_back("is in the taskbar");
+	if ((t_ex_style & WS_EX_LAYERED) != 0)
+	{
+		COLORREF t_key;
+		BYTE t_alpha;
+		DWORD t_flags;
+		if (!GetLayeredWindowAttributes(p_window, &t_key, &t_alpha, &t_flags))
+			t_words.push_back("opacity of its own");
+		else
+			t_words.push_back("opacity " + std::to_string(MulDiv(t_alpha, 100, 255)) + "%");
+	}
+
+	RECT t_outer = { 0 }, t_inner = { 0 }, t_cut = { 0 };
+	POINT t_at = { 0, 0 };
+	GetWindowRect(p_window, &t_outer);
+	GetClientRect(p_window, &t_inner);
+	ClientToScreen(p_window, &t_at);
+	long t_left = t_at.x - t_outer.left, t_top = t_at.y - t_outer.top;
+	long t_right = t_outer.right - t_at.x - t_inner.right, t_bottom = t_outer.bottom - t_at.y - t_inner.bottom;
+	HRGN t_region = CreateRectRgn(0, 0, 0, 0);
+	if (GetWindowRgn(p_window, t_region) != ERROR && GetRgnBox(t_region, &t_cut) != ERROR)
+		t_words.push_back("cut to " + std::to_string(t_cut.right - t_cut.left) + "x" + std::to_string(t_cut.bottom - t_cut.top) +
+						  " at " + std::to_string(t_cut.left - t_left) + "," + std::to_string(t_cut.top - t_top));
+	DeleteObject(t_region);
+	if (GetForegroundWindow() == p_window)
+		t_words.push_back("active");
+	GUITHREADINFO t_info = { sizeof(t_info) };
+	if (GetGUIThreadInfo(GetWindowThreadProcessId(p_window, NULL), &t_info) && t_info.hwndFocus == p_window)
+		t_words.push_back("has the keyboard");
+
+	std::string t_out = "{\"name\": " + Quoted(TitleOf(p_window)) + ", \"at\": " + Numbers({ t_at.x, t_at.y }) +
+		", \"size\": " + Numbers({ t_inner.right, t_inner.bottom });
+	if (!IsIconic(p_window))
+	{
+		if (t_left != 0 || t_top != 0 || t_right != 0 || t_bottom != 0)
+			t_out += ", \"frame\": " + Numbers({ t_left, t_top, t_right, t_bottom });
+		// (what Windows itself asks the window as somebody begins to size it)
+		MINMAXINFO t_limits = { 0 };
+		DWORD_PTR t_result;
+		if (SendMessageTimeoutW(p_window, WM_GETMINMAXINFO, 0, LPARAM(&t_limits), SMTO_ABORTIFHUNG, 2000, &t_result))
+		{
+			long t_across = t_left + t_right, t_down = t_top + t_bottom;
+			t_out += ", \"limits\": " + Numbers({ t_limits.ptMinTrackSize.x - t_across, t_limits.ptMinTrackSize.y - t_down,
+												  t_limits.ptMaxTrackSize.x - t_across, t_limits.ptMaxTrackSize.y - t_down });
+		}
+	}
+	if (t_owner != NULL)
+		t_out += ", \"owner\": " + Quoted(TitleOf(t_owner));
+	t_out += ", \"is\": [";
+	for (size_t i = 0; i < t_words.size(); i++)
+		t_out += (i > 0 ? ", \"" : "\"") + t_words[i] + "\"";
+
+	HDC t_screen = GetDC(NULL);
+	COLORREF t_colour = GetPixel(t_screen, t_at.x + t_inner.right / 2, t_at.y + t_inner.bottom / 2);
+	ReleaseDC(NULL, t_screen);
+	return t_out + "], \"looks\": " + (t_colour == CLR_INVALID ? "[]" :
+										Numbers({ GetRValue(t_colour), GetGValue(t_colour), GetBValue(t_colour) })) + "}";
+}
+
+static void Taskbar(const std::string& p_what, HWND p_window)
+{
+	if (p_what != "show" || IsIconic(p_window))
+	{
+		PostMessageW(p_window, WM_SYSCOMMAND, p_what == "minimize" ? SC_MINIMIZE : p_what == "maximize" ? SC_MAXIMIZE :
+					 p_what == "close" ? SC_CLOSE : SC_RESTORE, 0);
+		return;
+	}
+	// (Windows lets only the program in front put another one there)
+	DWORD t_thread = GetWindowThreadProcessId(GetForegroundWindow(), NULL);
+	AttachThreadInput(GetCurrentThreadId(), t_thread, TRUE);
+	SetForegroundWindow(p_window);
+	AttachThreadInput(GetCurrentThreadId(), t_thread, FALSE);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 static void InputLine(const std::string& p_word, const std::string& p_rest)
 {
 	static HWND s_before = NULL, s_away = NULL;
@@ -882,6 +1055,18 @@ static void InputLine(const std::string& p_word, const std::string& p_rest)
 		SetForegroundWindow(s_before);
 		DestroyWindow(s_away);
 		Pump(200);
+	}
+	else if (p_word == "program")
+		s_program = ProgramOf(FindWindowW(NULL, std::wstring(p_rest.begin(), p_rest.end()).c_str()));
+	else if (p_word == "windows")
+	{
+		for (HWND t_window : AllWindows())
+			Say("WINDOW " + AboutWindow(t_window));
+	}
+	else if (p_word == "taskbar")
+	{
+		size_t t_space = p_rest.find(' ');
+		Taskbar(p_rest.substr(0, t_space), WindowOfProgram(p_rest.substr(t_space + 1)));
 	}
 	else
 		Fail("knowing how to " + p_word);
