@@ -129,6 +129,38 @@ on TestPreserveVariables
    TestAssertIs "   and keep their values with the preserveVariables", _KeptLocal(true), "a value"
 end TestPreserveVariables
 
+-- Each object that a behavior is set for has script locals of its own in it
+on TestPreserveVariablesOfABehavior
+   local tScript, tWhich, tKept
+   set the defaultStack to kStack
+   create button "Behavior"
+   create button "One"
+   create button "Two"
+   put "on keep pValue" & return & "put pValue into sKept" & return & "end keep" & return & \
+         "function kept" & return & "return sKept" & return & "end kept" into tScript
+   set the script of button "Behavior" to "local sKept, sGoes" & return & tScript
+   repeat for each item tWhich in "One,Two"
+      set the behavior of button tWhich to the long id of button "Behavior"
+      dispatch "keep" to button tWhich with "of" && tWhich
+   end repeat
+   -- (one local comes before it, and one goes)
+   set the preserveVariables to true
+   set the script of button "Behavior" to "local sComes, sKept" & return & tScript
+   set the preserveVariables to false
+   repeat for each item tWhich in "One,Two"
+      dispatch function "kept" to button tWhich
+      put the result into tKept
+      TestAssertIs tWhich & ": its locals in the behavior keep their values with the preserveVariables", \
+            tKept, "of" && tWhich
+   end repeat
+   set the script of button "Behavior" to "local sKept" & return & tScript
+   repeat for each item tWhich in "One,Two"
+      dispatch function "kept" to button tWhich
+      put the result into tKept
+      TestAssertIs tWhich & ":    and begin again without", tKept, empty
+   end repeat
+end TestPreserveVariablesOfABehavior
+
 on TestAllowInterrupts
    set the allowInterrupts to true
    TestAssert "the allowInterrupts can be true", the allowInterrupts

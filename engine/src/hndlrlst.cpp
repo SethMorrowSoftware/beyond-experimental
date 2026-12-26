@@ -694,7 +694,7 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 				delete s_old_variables[i];
 	}
 
-	delete s_old_variables;
+	delete[] s_old_variables;
 	s_old_variables = NULL;
 
 	if (status != PS_ERROR)
@@ -711,7 +711,7 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 		else
 			MCParentScript::ClearVars(objptr);
 
-		delete s_old_variable_map;
+		delete[] s_old_variable_map;
 		s_old_variable_map = NULL;
 	}
 
