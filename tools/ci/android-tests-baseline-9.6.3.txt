@@ -279,6 +279,11 @@ lcs: core/field/styledText: TestStyleValuesThatAreNone  # 9.6.3 takes what was i
 lcs: core/field/undo-records: TestUndoInAFieldWithoutTheFocus
 lcs: core/field/undo-records: TestUndoTwiceInAFieldWithoutTheFocus
 lcs: core/field/undo-records: TestUndoWithLinesSelected
+? lcs: core/field/undo-typed-over: TestUndoTypedAfterARedo  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/field/undo-typed-over: TestUndoTypedAfterAnUndo  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/field/undo-typed-over: TestUndoTypedAfterBackspace  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/field/undo-typed-over: TestUndoTypedOverASelection  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/field/undo-typed-over: TestUndoTypedOverMoreLines  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/undo-typed-return: TestUndoReturnAfterTypingElsewhere
 lcs: core/field/undo-typed-return: TestUndoReturnInSecondLine
 lcs: core/field/undo-typed-return: TestUndoReturnThenText

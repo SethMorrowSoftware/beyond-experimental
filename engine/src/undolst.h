@@ -45,6 +45,10 @@ struct DTstruct
 	Boolean newline;
 	uint4 newchars;
 	MCParagraph *data;
+	// OXT-Beyond: whether Undo has taken out what this record says was typed,
+	//   and it now holds that to put it back. What is typed after that is no
+	//   more of the same (see MCField::recordtyping).
+	bool undone;
 };
 
 struct Ustruct
