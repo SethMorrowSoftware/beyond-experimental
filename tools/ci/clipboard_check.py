@@ -493,10 +493,13 @@ def engine_log(work):
 
 
 def engine_lines(work):
-    if not os.path.exists(engine_log(work)):
+    # The next run takes the log of the one before away (run_engine), which can
+    # be while this waits for its first line
+    try:
+        with open(engine_log(work), encoding='utf-8', errors='replace') as f:
+            return [x.rstrip('\r\n') for x in f if x.strip()]
+    except FileNotFoundError:
         return []
-    with open(engine_log(work), encoding='utf-8', errors='replace') as f:
-        return [x.rstrip('\r\n') for x in f if x.strip()]
 
 
 def run_engine(engine, display_name, text, work, timeout, does='text', go=''):
