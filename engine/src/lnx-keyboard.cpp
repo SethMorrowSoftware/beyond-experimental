@@ -1,0 +1,369 @@
+/* Copyright (C) 2003-2015 LiveCode Ltd.
+
+This file is part of LiveCode.
+
+LiveCode is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+LiveCode is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
+
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+// The keyboard: which key it is, which ones are down, and the input method, which
+// makes characters of more than one key
+
+#include "lnxprefix.h"
+
+#include "globdefs.h"
+#include "filedefs.h"
+#include "objdefs.h"
+#include "parsedef.h"
+
+#include "dispatch.h"
+#include "stack.h"
+#include "field.h"
+#include "util.h"
+
+#include "globals.h"
+#include "inputstate.h"
+#include "interface-settings.h"
+
+#include "lnxdc.h"
+
+#include "resolution.h"
+
+#define XK_Window_L 0xFF6C
+#define XK_Window_R 0xFF6D
+
+#include <gdk/gdkkeysyms.h>
+
+KeySym MCScreenDC::translatekeysym(KeySym sym, uint4 keycode)
+{
+	// Major assumption: GDK keysyms are the same as X11 keysyms
+    switch (sym)
+	{
+	case 0:
+		switch (keycode)
+		{
+		case 115:
+			return XK_Window_L;
+		case 116:
+			return XK_Window_R;
+		case 117:
+
+			return XK_Menu;
+		}
+		break;
+	case XK_L4:
+	case XK_Undo:
+		return XK_osfUndo;
+	case XK_L10:
+	case XK_apCut:
+	case XK_SunCut:
+		return XK_osfCut;
+	case XK_L6:
+	case XK_apCopy:
+	case XK_SunCopy:
+		return XK_osfCopy;
+	case XK_L8:
+	case XK_apPaste:
+	case XK_SunPaste:
+		return XK_osfPaste;
+	case XK_Help:
+		return XK_osfHelp;
+	case XK_osfInsert:
+	case XK_hpInsertChar:
+		return XK_Insert;
+	case XK_osfDelete:
+	case XK_hpDeleteChar:
+		return XK_Delete;
+	case XK_ISO_Left_Tab: /* X11 shift-tab keysym */
+	case 0x1000FF74: // HP shift-tab keysysm
+		return XK_Tab;
+	}
+	return sym;
+}
+
+static Boolean isKeyPressed(char *km, uint1 keycode)
+{
+	return (km[keycode >> 3] >> (keycode & 7)) & 1;
+}
+
+bool MCScreenDC::getkeysdown(MCListRef& r_list)
+{
+	MCAutoListRef t_list;
+	if (!MCListCreateMutable(',', &t_list))
+		return false;
+
+    // GDK keymap for mapping hardware keycodes to symbols
+    GdkKeymap *t_keymap;
+    t_keymap = gdk_keymap_get_for_display(dpy);
+    
+    // GDK does not provide a wrapper for XQueryKeymap so we have to use it
+    // directly if we want to get the key state from X11.
+	char km[32];
+	MCInputSetModifiers(querymods());
+    x11::XQueryKeymap(x11::gdk_x11_display_get_xdisplay(dpy), km);
+    
+    // Translate the engine modifiers to GDK modifiers
+    gint t_mods = 0;
+    if (MCInputGetModifiers() & (MS_SHIFT|MS_CAPS_LOCK))
+        t_mods |= GDK_SHIFT_MASK;
+    if (MCInputGetModifiers() & MS_CONTROL)
+        t_mods |= GDK_CONTROL_MASK;
+    if (MCInputGetModifiers() & MS_MOD1)
+        t_mods |= GDK_MOD1_MASK;
+    if (MCInputGetModifiers() & MS_MOD2)
+        t_mods |= GDK_MOD2_MASK;
+    if (MCInputGetModifiers() & MS_MOD3)
+        t_mods |= GDK_MOD3_MASK;
+    if (MCInputGetModifiers() & MS_MOD4)
+        t_mods |= GDK_MOD4_MASK;
+    if (MCInputGetModifiers() & MS_MOD5)
+        t_mods |= GDK_MOD5_MASK;
+    
+    // Loop through the list of hardware keys
+	for (int i = 0; i < 256; i++)
+	{
+		if (!isKeyPressed(km, i))
+			continue;
+		
+		// OXT-Beyond: a key that means nothing on this keyboard is left out. (With one
+		// of them down, the keysDown was an error for the script.)
+		guint t_keyval = 0;
+		if (!gdk_keymap_translate_keyboard_state(t_keymap, i, GdkModifierType(t_mods), 0, &t_keyval, NULL, NULL, NULL) ||
+			t_keyval == 0)
+			continue;
+		
+		if (!MCListAppendInteger(*t_list, t_keyval))
+			return false;
+	}
+
+	return MCListCopy(*t_list, r_list);
+}
+
+void MCScreenDC::setmods(guint state, KeySym sym,
+                         uint2 button, Boolean release)
+{
+	if (lockmods)
+		return;
+
+    // Set the button state
+    uint2 t_buttons = 0;
+    if (state & GDK_BUTTON1_MASK)
+        t_buttons |= 1;
+    if (state & GDK_BUTTON2_MASK)
+        t_buttons |= 2;
+    if (state & GDK_BUTTON3_MASK)
+        t_buttons |= 4;
+    if (state & GDK_BUTTON4_MASK)
+        t_buttons |= 8;
+    if (state & GDK_BUTTON5_MASK)
+        t_buttons |= 16;
+    
+	if (button)
+    {
+        // Update the particular button
+        if (release)
+			MCInputSetButtons(t_buttons & ~(1 << (button-1)));
+		else
+			MCInputSetButtons(t_buttons |  (1 << (button-1)));
+    }
+	else
+    {
+		// Update all the buttons
+        MCInputSetButtons(t_buttons);
+    }
+    
+    // Assumption: GDK keysyms and X11 keysyms have the same values
+	if (sym >= XK_Shift_L && sym <= XK_Hyper_R)
+		MCInputSetModifiers(querymods());
+	else
+	{
+		// Convert the GDK modifier flags
+        MCInputSetModifiers(0);
+        if (state & GDK_SHIFT_MASK)
+            MCInputSetModifiers(MCInputGetModifiers() | MS_SHIFT);
+        if (state & GDK_LOCK_MASK)
+            MCInputSetModifiers(MCInputGetModifiers() | MS_CAPS_LOCK);
+        if (state & GDK_CONTROL_MASK)
+            MCInputSetModifiers(MCInputGetModifiers() | MS_CONTROL);
+        if (state & GDK_MOD1_MASK)
+            MCInputSetModifiers(MCInputGetModifiers() | MS_MOD1);
+        if (state & GDK_MOD2_MASK)
+            MCInputSetModifiers(MCInputGetModifiers() | MS_MOD2);
+        if (state & GDK_MOD3_MASK)
+            MCInputSetModifiers(MCInputGetModifiers() | MS_MOD3);
+        if (state & GDK_MOD4_MASK)
+            MCInputSetModifiers(MCInputGetModifiers() | MS_MOD4);
+        if (state & GDK_MOD5_MASK)
+            MCInputSetModifiers(MCInputGetModifiers() | MS_MOD5);
+	}
+}
+
+uint2 MCScreenDC::querymods()
+{
+	if (lockmods)
+		return MCInputGetModifiers();
+    
+    GdkModifierType state;
+    gdk_display_get_pointer(dpy, NULL, NULL, NULL, &state);
+
+	// MW-2010-10-13: [[ Bug 9059 ]] Map the X masks to our masks correctly - previously
+	//   this ditched the capsLock mask.
+	unsigned int t_rstate;
+	t_rstate = 0;
+	if ((state & GDK_SHIFT_MASK) != 0)
+		t_rstate |= MS_SHIFT;
+	if ((state & GDK_LOCK_MASK) != 0)
+		t_rstate |= MS_CAPS_LOCK;
+	if ((state & GDK_CONTROL_MASK) != 0)
+		t_rstate |= MS_CONTROL;
+	if ((state & GDK_MOD1_MASK) != 0)
+		t_rstate |= MS_MOD1;
+	if ((state & GDK_MOD2_MASK) != 0)
+		t_rstate |= MS_MOD2;
+
+	return t_rstate;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCScreenDC::IME_OnCommit(GtkIMContext*, gchar *p_utf8_string)
+{
+    // OXT-Beyond: an input method can answer when the field no longer has the focus
+    MCField *t_field = MCField::getactive();
+    if (t_field == nil)
+        return;
+    
+    MCAutoStringRef t_text;
+    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)p_utf8_string, strlen(p_utf8_string), kMCStringEncodingUTF8, false, &t_text);
+    
+    // One character comes as a key does. (OXT-Beyond: also one that is two of UTF-16.)
+    codepoint_t t_first = MCStringGetCodepointAtIndex(*t_text, 0);
+    if (MCStringGetLength(*t_text) == (t_first < 0x10000 ? 1u : 2u))
+    {
+        if (MCStringIsNative(*t_text))
+            MCdispatcher->wkdown(t_field->getstack()->getwindow(), *t_text, t_first);
+        else
+            MCdispatcher->wkdown(t_field->getstack()->getwindow(), *t_text, t_first|XK_Class_codepoint);
+    }
+    else
+    {
+        // Insert the text from the IME into the active field
+        t_field->stopcomposition(True, False);
+        t_field->finsertnew(FT_IMEINSERT, *t_text, LCH_UNICODE);
+    }
+}
+
+bool MCScreenDC::IME_OnDeleteSurrounding(GtkIMContext*, gint p_offset, gint p_length)
+{
+    return false;
+}
+
+void MCScreenDC::IME_OnPreeditChanged(GtkIMContext* p_context)
+{
+    MCField *t_field = MCField::getactive();
+    if (t_field == nil)
+        return;
+    
+    // Get the string. We ignore the attributes list entirely.
+    gchar *t_utf8_string;
+    gint t_cursor_pos;
+    gtk_im_context_get_preedit_string(p_context, &t_utf8_string, NULL, &t_cursor_pos);
+    
+    MCAutoStringRef t_string;
+    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)t_utf8_string, strlen(t_utf8_string), kMCStringEncodingUTF8, false, &t_string);
+    g_free(t_utf8_string);
+    
+    // Do the insert
+    t_field->startcomposition();
+    t_field->finsertnew(FT_IMEINSERT, *t_string, LCH_UNICODE);
+    
+    // Update the cursor position, unless a handler of the messages about the text has
+    // deleted the field
+    t_field = MCField::getactive();
+    if (t_field != nil)
+        t_field->setcompositioncursoroffset(t_cursor_pos);
+}
+
+void MCScreenDC::IME_OnPreeditEnd(GtkIMContext*)
+{
+    MCField *t_field = MCField::getactive();
+    if (t_field == nil)
+        return;
+    
+    t_field->stopcomposition(True, False);
+}
+
+void MCScreenDC::IME_OnPreeditStart(GtkIMContext*)
+{
+    MCField *t_field = MCField::getactive();
+    if (t_field == nil)
+        return;
+    
+    t_field->startcomposition();
+}
+
+void MCScreenDC::IME_OnRetrieveSurrounding(GtkIMContext*)
+{
+    ;
+}
+
+void MCScreenDC::clearIME(Window w)
+{
+    if (!m_has_gtk)
+        return;
+    
+    gtk_im_context_reset(m_im_context);
+}
+
+void MCScreenDC::activateIME(Boolean activate)
+{
+    if (!m_has_gtk)
+        return;
+    
+    // SN-2015-04-22: [[ Bug 14994 ]] Ensure that there is an activeField
+    //  before starting the IME in it.
+    MCField *t_field = MCField::getactive();
+    if (activate && t_field != nil)
+    {
+        gtk_im_context_set_client_window(m_im_context, t_field->getstack()->getwindow());
+        gtk_im_context_focus_in(m_im_context);
+        
+        if (MCInterfaceControlSettings() . allow_inline_input)
+            gtk_im_context_set_use_preedit(m_im_context, TRUE);
+        else
+            gtk_im_context_set_use_preedit(m_im_context, FALSE);
+    }
+    else
+    {
+        gtk_im_context_focus_out(m_im_context);
+    }
+}
+
+void MCScreenDC::configureIME(int32_t x, int32_t y)
+{
+    if (!m_has_gtk)
+        return;
+    
+    // OXT-Beyond: [[ HiDPI ]] The caret is given in logical coords
+    MCPoint t_loc;
+    t_loc = logicaltoscreenpoint(MCPointMake(x, y));
+    
+    GdkRectangle t_cursor;
+    t_cursor.x = t_loc.x;
+    t_cursor.y = t_loc.y;
+    t_cursor.width = t_cursor.height = 1;
+    
+    gtk_im_context_set_cursor_location(m_im_context, &t_cursor);
+}

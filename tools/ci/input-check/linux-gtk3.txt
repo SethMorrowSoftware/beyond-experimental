@@ -1,0 +1,104 @@
+# What scripts get for keys and the mouse (tools/ci/input_check.py, which also
+# writes this file: "--record")
+# With a newer GTK 3, where that is something else than linux.txt has
+
+an accent and a letter
+  rawKeyDown(233) one
+  keyDown(<233>) one
+  textChanged() one
+  rawKeyUp(101) one
+  keyUp(e) one
+  rawKeyDown(39) one
+  keyDown(') one
+  textChanged() one
+  rawKeyUp(32) one
+  keyUp( ) one
+  textChanged() one
+  rawKeyUp(120) one
+  keyUp(x) one
+  text:<233>'<180>x
+
+an accent and a capital letter
+  rawKeyDown(201) one [shift]
+  keyDown(<201>) one [shift]
+  textChanged() one [shift]
+  rawKeyUp(69) one [shift]
+  keyUp(E) one [shift]
+  rawKeyUp(65505) one
+  textChanged() one [shift]
+  rawKeyUp(88) one [shift]
+  keyUp(X) one [shift]
+  rawKeyUp(65505) one
+  text:<201><180>X
+
+an accent and Return
+  rawKeyDown(180) one
+  keyDown(<180>) one
+  textChanged() one
+  rawKeyUp(65293) one
+  text:<180>
+
+a letter that is held after an accent
+  rawKeyDown(233) one
+  keyDown(<233>) one
+  textChanged() one
+  rawKeyUp(101) one
+  keyUp(e) one
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  1
+  rawKeyUp(97) one
+  keyUp(a) one
+  text:<233>a
+
+an accent and a key of the keypad
+  rawKeyDown(180) one
+  keyDown(<180>) one
+  textChanged() one
+  rawKeyUp(65429) one
+  text:<180>
+
+a keyDown handler that takes the focus away
+  rawKeyDown(16778319) one
+  keyDown(<1103>) one
+  exitField() one
+  rawKeyUp(16778319) card
+  keyUp(<1103>) card
+  openField() one
+  rawKeyDown(233) one
+  keyDown(<233>) one
+  closeField() one
+  rawKeyUp(101) card
+  keyUp(e) card
+  openField() one
+  rawKeyDown(97) one
+  keyDown(a) one
+  exitField() one
+  rawKeyUp(97) card
+  keyUp(a) card
+  text:
+
+a character by its number
+  rawKeyDown(65507) one [control command]
+  commandKeyDown(65507) one [control command]
+  rawKeyDown(65505) one [shift control command]
+  commandKeyDown(65505) one [shift control command]
+  rawKeyDown(233) one
+  keyDown(<233>) one
+  textChanged() one
+  rawKeyUp(32) one
+  keyUp( ) one
+  text:<233>
+
+a character by its number, and the focus goes
+  rawKeyDown(65507) one [control command]
+  commandKeyDown(65507) one [control command]
+  rawKeyDown(65505) one [shift control command]
+  commandKeyDown(65505) one [shift control command]
+  closeField() one
+  rawKeyDown(57) card
+  keyDown(9) card
+  rawKeyUp(57) card
+  keyUp(9) card
+  text:

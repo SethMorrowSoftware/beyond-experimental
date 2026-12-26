@@ -88,6 +88,11 @@ bool MCImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, MCImageBitmap *&r_bitm
 
 GdkDisplay *MCdpy;
 
+GdkAtom MCworkareaatom;
+GdkAtom MCstrutpartialatom;
+GdkAtom MCclientlistatom;
+GdkAtom MCdndselectionatom;
+
 ////////////////////////////////////////////////////////////////////////////////
 
 extern "C" int initialise_required_weak_link_X11();
@@ -158,8 +163,36 @@ void MCScreenDC::setstatus(MCStringRef status)
 {
 }
 
-//XDND
-void init_xDnD(void);
+void MCScreenDC::setupcolors()
+{
+	ncolors = MCU_min(gdk_visual_get_colormap_size(vis), MAX_CELLS);
+	colors = new (nothrow) MCColor[ncolors];
+    colornames = new (nothrow) MCStringRef[ncolors];
+	allocs = new (nothrow) int2[ncolors];
+	int2 i;
+	for (i = 0 ; i < ncolors ; i++)
+	{
+        colornames[i] = MCValueRetain(kMCEmptyString);
+		allocs[i] = 0;
+	}
+}
+
+GdkScreen* MCScreenDC::getscreen()
+{
+	return gdk_visual_get_screen(vis);
+}
+
+#ifndef _LINUX_GTK3
+GdkColormap* MCScreenDC::getcmap()
+{
+	return cmap;
+}
+#endif
+
+GdkVisual* MCScreenDC::getvisual()
+{
+	return vis;
+}
 
 Drawable MCScreenDC::getdest()
 {
@@ -335,9 +368,6 @@ Boolean MCScreenDC::open()
 #endif
 #endif
 		
-	//XDND - Need to set up the xDnD protocol so that we have access to the XdndAware atom.
-	init_xDnD();
-    
     uint32_t t_visual_id = X_get_screen_options() . visual_id;
     if (t_visual_id != 0)
     {
@@ -657,6 +687,14 @@ Boolean MCScreenDC::close(Boolean force)
 
 	//XDND
 	MCLinuxDragAndDropFinalize();
+	
+	m_selection_transfers.Clear();
+	
+    // OXT-Beyond: the events that nobody has taken, while there is a display. (An
+    // event has a hold on its window. The last one of a window that a script had
+    // deleted let go of it after this, and that crashed the app as it quit.)
+    while (pendingevents != NULL)
+        delete (MCEventnode *)pendingevents->remove(pendingevents);
 	
     gdk_display_close(dpy);
 	

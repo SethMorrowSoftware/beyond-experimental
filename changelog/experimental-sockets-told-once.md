@@ -1,0 +1,1 @@
+- Windows: in an app, `socketClosed` comes once when the other end closes a connection while a `read from socket ... with message` waits and nothing is left to read. Often that read was answered too, with nothing, and `socketClosed` came a second time (oxt-beyond/beyond-experimental-dev#NNN)

@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 
 #include "clipboard.h"
 
@@ -27,31 +31,10 @@
 #include "templateobjects.h"
 
 
-class MCClipboard::AutoLock
-{
-public:
-    
-    inline AutoLock(const MCClipboard* p_clipboard) :
-      m_clipboard(p_clipboard)
-    {
-        m_clipboard->Lock();
-    }
-    
-    inline ~AutoLock()
-    {
-        m_clipboard->Unlock();
-    }
-    
-private:
-    
-    const MCClipboard* m_clipboard;
-};
-
-
-MCClipboard::MCClipboard(MCRawClipboard* p_clipboard) :
+MCClipboard::MCClipboard(MCRawClipboard* p_clipboard, bool p_is_dragboard) :
   m_clipboard(p_clipboard),
   m_lock_count(0),
-  m_dirty(false)
+  m_is_dragboard(p_is_dragboard)
 {
     ;
 }
@@ -100,11 +83,9 @@ void MCClipboard::Clear()
     // Clear the private data
 	ClearPrivateData();
     
-    // Pass on the request
-    Lock();
+    // Pass on the request. (What is there now does not matter.)
+    AutoLock t_lock(this, true);
     m_clipboard->Clear();
-    m_dirty = true;
-    Unlock();
 }
 
 void MCClipboard::ReleaseData()
@@ -124,16 +105,11 @@ bool MCClipboard::PullUpdates() const
     return m_clipboard->PullUpdates();
 }
 
-bool MCClipboard::PushUpdates(bool p_force) const
+bool MCClipboard::PushUpdates() const
 {
-    // Pass on the request
-    if (m_dirty || p_force)
-    {
-        const_cast<MCClipboard*>(this)->m_dirty = false;
-        return m_clipboard->PushUpdates();
-    }
-    
-    return true;
+    // Pass on the request. (It is the underlying clipboard that knows whether
+    // it has been changed: its items are changed without this one, too.)
+    return m_clipboard->PushUpdates();
 }
 
 void MCClipboard::FlushData()
@@ -249,7 +225,7 @@ bool MCClipboard::AddFileList(MCStringRef p_file_names)
     return true;
 }
 
-bool MCClipboard::AddText(MCStringRef p_string)
+bool MCClipboard::AddText(MCStringRef p_string, bool p_keep_styles)
 {
     // [Bug 19206] Converting text to styled text was causing 
     // presentation issues when attempting to paste into other
@@ -265,7 +241,7 @@ bool MCClipboard::AddText(MCStringRef p_string)
     // Clear contents to ensure that the clipboard does not end up
     // containing data from different copy events.
     // i.e. the HTML/RTF representation would be left untouched
-    if (HasLiveCodeStyledTextOrCompatible())
+    if (!p_keep_styles && HasLiveCodeStyledTextOrCompatible())
     {
         m_clipboard->Clear();
     }
@@ -590,7 +566,10 @@ bool MCClipboard::AddBMP(MCDataRef p_bmp)
 		return false;
 
 	// Encode the BMP for transfer
-	MCAutoDataRef t_bmp(m_clipboard->EncodeBMPForTransfer(p_bmp));
+	MCAutoDataRef t_bmp;
+	t_bmp.Give(m_clipboard->EncodeBMPForTransfer(p_bmp));
+	if (*t_bmp == NULL)
+		return false;
 
 	return t_item->AddRepresentation(t_type_string, *t_bmp);
 }
@@ -673,6 +652,8 @@ bool MCClipboard::AddPrivateData(MCDataRef p_private_data)
 
 bool MCClipboard::HasFileList() const
 {
+    AutoLock t_lock(this);
+    
     // A list of files can be returned as either multiple file URL items or a
     // single file URL list item.
     MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
@@ -882,7 +863,9 @@ bool MCClipboard::CopyAsFileList(MCStringRef& r_file_list) const
         if (!MCListCreateMutable('\n', &t_list))
             return false;
         
-        for (uindex_t i = 0; i < m_clipboard->GetItemCount(); i++)
+        uindex_t t_count = m_clipboard->GetItemCount();
+        bool t_has_files = t_count == 0;
+        for (uindex_t i = 0; i < t_count; i++)
         {
             // Get this item and extract the file URL representation from it
             const MCRawClipboardItemRep* t_rep = NULL;
@@ -890,9 +873,12 @@ bool MCClipboard::CopyAsFileList(MCStringRef& r_file_list) const
             if (t_item == NULL)
                 return false;
             
+            // OXT-Beyond: one that is no file is left out. It made the whole list
+            // unavailable.
             t_rep = t_item->FetchRepresentationByType(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeFileURL));
             if (t_rep == NULL)
-                return false;
+                continue;
+            t_has_files = true;
             
             // Get the data for this representation and decode it
             MCAutoStringRef t_url;
@@ -910,7 +896,7 @@ bool MCClipboard::CopyAsFileList(MCStringRef& r_file_list) const
         }
         
         // Convert the list to a string
-        if (!MCListCopyAsString(*t_list, t_output))
+        if (!t_has_files || !MCListCopyAsString(*t_list, t_output))
             return false;
     }
     else
@@ -1000,8 +986,10 @@ bool MCClipboard::CopyAsLiveCodeStyledText(MCDataRef& r_pickled_text) const
     MCAutoStringRef t_html;
     if (CopyAsHTML(&t_html))
     {
-		// Convert to LiveCode styled text
-		MCDataRef t_pickled_text = ConvertHTMLToStyledText(*t_html);
+		// Convert to LiveCode styled text. The browsers put a <meta> tag with their
+		// charset in front of what they copy. (In LiveCode a page with one was
+		// decoded twice, and so lost its accents.)
+		MCDataRef t_pickled_text = ConvertHTMLToStyledText(*t_html, true);
 		if (t_pickled_text != NULL)
 		{
 			r_pickled_text = t_pickled_text;
@@ -1283,10 +1271,6 @@ MCRawClipboardItem* MCClipboard::GetItem()
             return NULL;
     }
     
-    // The item we returned is going to be modified so mark the clipboard as
-    // being dirty.
-    m_dirty = true;
-    
     return t_item->Retain();
 }
 
@@ -1404,16 +1388,16 @@ MCDataRef MCClipboard::ConvertRTFToStyledText(MCDataRef p_rtf_data)
     t_styled_text.setparagraphs(t_paragraphs);
     
     // Finally, serialise the styled text
-    MCDataRef t_pickled_text;
+    MCDataRef t_pickled_text = NULL;
     MCObject::pickle(&t_styled_text, 0, t_pickled_text);
     
     return t_pickled_text;
 }
 
-MCDataRef MCClipboard::ConvertHTMLToStyledText(MCStringRef p_html_string)
+MCDataRef MCClipboard::ConvertHTMLToStyledText(MCStringRef p_html_string, bool p_is_decoded)
 {
     // Turn the HTML into paragraphs
-    MCParagraph *t_paragraphs = MCTemplatesGetField()->importhtmltext(p_html_string);
+    MCParagraph *t_paragraphs = MCTemplatesGetField()->importhtmltext(p_html_string, p_is_decoded);
     if (t_paragraphs == NULL)
         return NULL;
     
@@ -1423,7 +1407,7 @@ MCDataRef MCClipboard::ConvertHTMLToStyledText(MCStringRef p_html_string)
     t_styled_text.setparagraphs(t_paragraphs);
     
     // Finally, serialise the styled text
-    MCDataRef t_pickled_text;
+    MCDataRef t_pickled_text = NULL;
     MCObject::pickle(&t_styled_text, 0, t_pickled_text);
     
     return t_pickled_text;
@@ -1467,7 +1451,7 @@ MCDataRef MCClipboard::ConvertStyledTextArrayToStyledText(MCArrayRef p_styles)
     t_styled_text . setparagraphs(t_paragraphs);
     
     // Serialise the styled text
-    MCDataRef t_pickled_text;
+    MCDataRef t_pickled_text = NULL;
     MCObject::pickle(&t_styled_text, 0, t_pickled_text);
  
     return t_pickled_text;
@@ -1542,6 +1526,11 @@ bool MCClipboard::CopyAsData(MCRawClipboardKnownType p_type, MCDataRef& r_data) 
     return true;
 }
 
+MCClipboard* MCClipboard::Create(MCRawClipboard* p_clipboard, bool p_is_dragboard)
+{
+    return new (nothrow) MCClipboard(p_clipboard, p_is_dragboard);
+}
+
 // The clipboards that this program uses (clipboard.h)
 struct MCSystemClipboards
 {
@@ -1574,11 +1563,11 @@ void MCClipboard::InitializeSystemClipboards()
 
 void MCClipboard::OpenSystemClipboards()
 {
-    s_system_clipboards.clipboard = new MCClipboard(MCRawClipboard::CreateSystemClipboard());
-    s_system_clipboards.selection = new MCClipboard(MCRawClipboard::CreateSystemSelectionClipboard());
+    s_system_clipboards.clipboard = Create(MCRawClipboard::CreateSystemClipboard());
+    s_system_clipboards.selection = Create(MCRawClipboard::CreateSystemSelectionClipboard());
     
     // Drag boards are created in a locked state
-    s_system_clipboards.dragboard = new MCClipboard(MCRawClipboard::CreateSystemDragboard());
+    s_system_clipboards.dragboard = Create(MCRawClipboard::CreateSystemDragboard(), true);
     s_system_clipboards.dragboard->Lock(true);
     s_system_clipboards.dragboard->Clear();
 }
@@ -1613,5 +1602,5 @@ MCStringEncoding MCClipboard::GuessHTMLEncoding(MCDataRef p_html_data)
 
 bool MCClipboard::IsDragboard() const
 {
-	return this == s_system_clipboards.dragboard;
+	return m_is_dragboard;
 }

@@ -87,6 +87,15 @@ class MCMacPlatformSurface;
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The subtypes of the events that the engine sends to itself
+enum
+{
+	kMCMacPlatformBreakEvent = 0,
+	kMCMacPlatformMouseSyncEvent = 1,
+	kMCMacPlatformDrawSyncEvent = 2,
+	kMCMacPlatformMouseResyncEvent = 3,
+};
+
 // MW-2014-04-22: [[ Bug 12259 ]] Override sendEvent so that we always get a chance
 //   at the MouseSync event.
 @interface com_runrev_livecode_MCApplication: NSApplication
@@ -254,7 +263,7 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 
 @compatibility_alias MCWindowContainerView com_runrev_livecode_MCWindowContainerView;
 
-@interface com_runrev_livecode_MCWindowView: NSView<NSTextInputClient>
+@interface com_runrev_livecode_MCWindowView: NSView
 {
     MCMacPlatformWindow *m_window;
     
@@ -266,6 +275,8 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
     bool m_use_input_method : 1;
     
 	NSDragOperation m_allowed_drag_operations;
+	// What was done with what was dragged from here last
+	NSDragOperation m_drag_operation;
 }
 
 - (id)initWithPlatformWindow:(MCMacPlatformWindow *)window;
@@ -275,6 +286,7 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 // outlive it (see MCMacPlatformWindow::~MCMacPlatformWindow). Every method
 // then does nothing, and the view stops being a text input client.
 - (void)detachPlatformWindow;
+- (MCMacPlatformWindow *)platformWindow;
 - (NSTextInputContext *)inputContext;
 
 - (void)updateTrackingAreas;
@@ -287,47 +299,6 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 - (BOOL)acceptsFirstResponder;
 - (BOOL)becomeFirstResponder;
 - (BOOL)resignFirstResponder;
-
-- (void)mouseDown: (NSEvent *)event;
-- (void)mouseUp: (NSEvent *)event;
-- (void)mouseMoved: (NSEvent *)event;
-- (void)mouseDragged: (NSEvent *)event;
-
-- (void)rightMouseDown: (NSEvent *)event;
-- (void)rightMouseUp: (NSEvent *)event;
-- (void)rightMouseMoved: (NSEvent *)event;
-- (void)rightMouseDragged: (NSEvent *)event;
-
-- (void)otherMouseDown: (NSEvent *)event;
-- (void)otherMouseUp: (NSEvent *)event;
-- (void)otherMouseMoved: (NSEvent *)event;
-- (void)otherMouseDragged: (NSEvent *)event;
-
-- (void)mouseEntered: (NSEvent *)event;
-- (void)mouseExited: (NSEvent *)event;
-
-- (void)flagsChanged: (NSEvent *)event;
-
-- (void)keyDown: (NSEvent *)event;
-- (void)keyUp: (NSEvent *)event;
-
-//////////
-
-- (BOOL)useTextInput;
-
-- (void)insertText:(id)aString replacementRange:(NSRange)replacementRange;
-- (void)doCommandBySelector:(SEL)aSelector;
-- (void)setMarkedText:(id)aString selectedRange:(NSRange)newSelection replacementRange:(NSRange)replacementRange;
-- (void)unmarkText;
-- (NSRange)selectedRange;
-- (NSRange)markedRange;
-- (BOOL)hasMarkedText;
-- (NSAttributedString *)attributedSubstringForProposedRange:(NSRange)aRange actualRange:(NSRangePointer)actualRange;
-- (NSArray*)validAttributesForMarkedText;
-- (NSRect)firstRectForCharacterRange:(NSRange)aRange actualRange:(NSRangePointer)actualRange;
-- (NSUInteger)characterIndexForPoint:(NSPoint)aPoint;
-
-//////////
 
 - (void)undo:(id)sender;
 - (void)redo:(id)sender;
@@ -360,9 +331,6 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 
 //////////
 
-- (void)handleMouseMove: (NSEvent *)event;
-- (void)handleMousePress: (NSEvent *)event isDown: (BOOL)pressed;
-- (void)handleKeyPress: (NSEvent *)event isDown: (BOOL)pressed;
 - (void)handleAction:(SEL)selector with:(id)sender;
 
 //////////
@@ -377,6 +345,64 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void);
 
 - (MCPoint)mapNSPointToMCPoint: (NSPoint)r;
 - (NSPoint)mapMCPointToNSPoint: (MCPoint)r;
+
+@end
+
+// (mac-mouse.mm)
+@interface com_runrev_livecode_MCWindowView (Mouse)
+
+- (void)mouseDown: (NSEvent *)event;
+- (void)mouseUp: (NSEvent *)event;
+- (void)mouseMoved: (NSEvent *)event;
+- (void)mouseDragged: (NSEvent *)event;
+
+- (void)rightMouseDown: (NSEvent *)event;
+- (void)rightMouseUp: (NSEvent *)event;
+- (void)rightMouseMoved: (NSEvent *)event;
+- (void)rightMouseDragged: (NSEvent *)event;
+
+- (void)otherMouseDown: (NSEvent *)event;
+- (void)otherMouseUp: (NSEvent *)event;
+- (void)otherMouseMoved: (NSEvent *)event;
+- (void)otherMouseDragged: (NSEvent *)event;
+
+- (void)mouseEntered: (NSEvent *)event;
+- (void)mouseExited: (NSEvent *)event;
+
+- (void)scrollWheel: (NSEvent *)event;
+
+- (void)handleMouseMove: (NSEvent *)event;
+- (void)handleMousePress: (NSEvent *)event isDown: (BOOL)pressed;
+
+@end
+
+// (mac-keyboard.mm)
+@interface com_runrev_livecode_MCWindowView (Keyboard) <NSTextInputClient>
+
+- (void)flagsChanged: (NSEvent *)event;
+
+- (void)keyDown: (NSEvent *)event;
+- (void)keyUp: (NSEvent *)event;
+
+//////////
+
+- (BOOL)useTextInput;
+
+- (void)insertText:(id)aString replacementRange:(NSRange)replacementRange;
+- (void)doCommandBySelector:(SEL)aSelector;
+- (void)setMarkedText:(id)aString selectedRange:(NSRange)newSelection replacementRange:(NSRange)replacementRange;
+- (void)unmarkText;
+- (NSRange)selectedRange;
+- (NSRange)markedRange;
+- (BOOL)hasMarkedText;
+- (NSAttributedString *)attributedSubstringForProposedRange:(NSRange)aRange actualRange:(NSRangePointer)actualRange;
+- (NSArray*)validAttributesForMarkedText;
+- (NSRect)firstRectForCharacterRange:(NSRange)aRange actualRange:(NSRangePointer)actualRange;
+- (NSUInteger)characterIndexForPoint:(NSPoint)aPoint;
+
+//////////
+
+- (void)handleKeyPress: (NSEvent *)event isDown: (BOOL)pressed;
 
 @end
 
@@ -638,8 +664,12 @@ void MCMacPlatformSyncUpdateAfterDraw(NSInteger windowNumber);
 bool MCMacPlatformIsDrawSyncEvent(NSEvent *event);
 
 void MCMacPlatformHandleModifiersChanged(MCPlatformModifiers modifiers);
+MCPlatformModifiers MCMacPlatformGetLastModifiers(void);
 
 bool MCMacPlatformMapKeyCode(uint32_t mac_key_code, uint32_t modifier_flags, MCPlatformKeyCode& r_key_code);
+// What a key event is to the engine: the key, what it types, and what it types without
+// Shift and the like
+void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoint_t& r_mapped, codepoint_t& r_unmapped);
 
 bool MCMacMapNSStringToCodepoint(NSString *string, codepoint_t& r_codepoint);
 bool MCMacMapCodepointToNSString(codepoint_t p_codepoint, NSString*& r_string);
@@ -690,6 +720,8 @@ void MCMacPlatformUnlockCursor(void);
 ////////////////////////////////////////////////////////////////////////////////
 
 NSDragOperation MCMacPlatformMapDragOperationToNSDragOperation(MCPlatformDragOperation);
+// The same for the program that drags something here, which allows only these
+NSDragOperation MCMacPlatformDragOperationForSource(MCPlatformDragOperation operation, NSDragOperation allowed);
 MCPlatformDragOperation MCMacPlatformMapNSDragOperationToDragOperation(NSDragOperation);
 
 void MCMacPlatformPasteboardCreate(NSPasteboard *pasteboard, MCPlatformPasteboardRef& r_pasteboard);

@@ -181,6 +181,9 @@ and what differs in it. The GTK 2 build stays the default.
   and ending at a logout. They showed two old faults of the GTK 2 engine, now fixed
   in both: what was dropped on another program could arrive empty, and the engine
   could hang at a logout.
+* An old external that uses GTK 2 itself is left out of the GTK 3 engine, which
+  says so (`tests/lcs/ext/gtk2-external.livecodescript`). At first it was taken, and
+  the first widget it made stopped the engine for good.
 
 **Its second part is a download of its own.** Nightlies and releases carry both
 packages, the GTK 3 one with `gtk3` in its files' names, and the
@@ -245,10 +248,10 @@ number only, and takes a name for TERM.
 | Names and addresses | `socket_address.cpp`; this computer's own address in `sysw32network.cpp` and `sysosxnetwork.cpp` | Moved |
 | Opening, accepting and closing | `socket_open.cpp` | Moved. A socket is made in one place, and a connection is taken in one place for every platform. |
 | Reading and writing | `socket_io.cpp` | Moved, all but the part that is encrypted. |
-| TLS | `opensslsocket.cpp` | What is left there, 660 lines. |
+| TLS | `opensslsocket.cpp` | What is left there, some 700 lines. |
 | The list of the sockets | `socket_list.cpp` | It was two global variables that twelve files used. It has an owner. |
 | Watching the sockets on Linux, macOS and Android | `sysunxsocketwatch.cpp`, `socket_events.cpp`; the pipe that wakes its thread, which `open process` has too, in `sysunxpipe.cpp` | Written anew. A thread looked through the engine's own list while the engine changed it. The new one knows nothing of the engine: it is given what to watch, and gives back what it found. |
-| Watching them on Windows | `w32dcw32.cpp`, `dskw32.cpp` | Left as it was. Windows itself tells the engine, with messages or events. |
+| Watching them on Windows | `w32dcw32.cpp`; `socket_events.cpp` for an engine without windows | Windows itself tells the engine, with messages or events. |
 
 **The tests** (`tests/lcs/core/network/socket`) came first: 32 pass on the engine as
 it was, and twelve more show faults that it had. The C++ tests (`test_socket_list.cpp`,
@@ -277,13 +280,148 @@ Fixed are:
   `write to socket` without a message was not given to a `read from socket ... with
   message` of the same socket. That got it late, or never when the other end had closed
   the connection too.
+* Windows, in an engine with windows: when the other end closed a connection and nothing
+  was left for a `read from socket ... with message` that waited, that was often answered
+  with nothing, and `socketClosed` came a second time
+  ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN)). The Windows
+  builds run these script tests with windows too since then.
 
 **Left as they were**, because scripts may count on them: a connection that is refused
 sends the open message before its `socketError` on macOS and Linux, and only the
 `socketError` on Windows; the name of a connection that a listener took ends in a
 port on macOS and Linux and in the number of a handle on Windows; a listener secures
-no connection on Windows; and the server engine of macOS and Linux sends no messages
-of sockets.
+no connection on Windows; and the server engine sends no messages of sockets.
+
+**Secure sockets** were looked at once more ([#27](https://github.com/oxt-beyond/beyond-experimental-dev/pull/27) of the development repository), with servers that each do something wrong: one is a stranger,
+one hangs up, one speaks no TLS, one breaks off into something else, one is slow and
+one says nothing (`tools/ci/tls_errors_check.py`). Fixed are:
+
+* All: OpenSSL keeps the errors of a thread in one list, and what one connection had
+  left there ended another. Each keeps its own now. `encrypt` and `decrypt` had the
+  same fault.
+* Linux and macOS: the engine kept a processor busy while a connection waited for the
+  server's part of the handshake.
+* Windows and macOS: a `read from socket` right after `open secure socket` could close
+  the connection.
+* All: a folder in the `sslCertificates` gave no certificate, and on Linux neither did
+  a system that has them as single files.
+
+**What wakes the engine** is done ([#27](https://github.com/oxt-beyond/beyond-experimental-dev/pull/27) of the development repository). An engine sleeps when there is nothing for it to do, and each platform has a way of its own to end that when another thread has something for it.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What other threads have for the engine to do | `notificationqueue.cpp`; the engine's own queue is in `notify.cpp` | Written anew. It is the same on every platform, and knows nothing of the engine. |
+| Waking the engine | `wakeup.h`; `dskunxwait.cpp`, `dskw32wait.cpp`, `mac-core.mm`, `mblandroiddc.cpp` | One function, which each platform has. It was spread over the queue and every wait. |
+| Sleeping | `dskunxwait.cpp` for Linux, and for macOS without windows; `dskw32wait.cpp` for Windows without windows | Moved out of `dsklnx.cpp`, `dskmac.cpp` and `dskw32.cpp`. What Linux and macOS do alike is written once. |
+
+**The tests** are C++ ones for the most part (`test_notification_queue.cpp`,
+`test_notify.cpp`, `test_unix_wait.cpp`), as a script cannot see most of it.
+`tests/lcs/core/engine-lcb/wake-up` and `tests/lcs/core/network/socket` have what it
+can, `tools/ci/tests/test_server_wait.py` looks at the engine of a server, and
+`tools/ci/wait_check.py` at one with windows on Linux. Fixed are:
+
+* All: a message that another thread had for the engine, such as that of a socket,
+  could wait for the next event once a widget or an extension had asked the engine to
+  look at its events, and on macOS once the screen had been drawn just then.
+* Linux, and macOS without windows: another thread stood still for good once it had
+  told an engine that never sleeps of some 65,000 things.
+* Windows without windows: a script that only ever waits for no time at all got no
+  message of a socket, and one with more than 64 sockets none of the others.
+* Linux: Control-period did not stop a script that waited, or that waited again and
+  again, as it does on Windows and macOS, and `the interrupt` said nothing of it. A
+  script that did not wait and must not be stopped kept the key from the stack.
+* Linux: `shell()` ended an engine that had more than 1,023 files open.
+* The engine of a server kept a processor busy as long as a script waited: on Windows
+  always, and on Linux when its input was at its end, as that of a service is.
+
+**Left as it was:** `wait for messages` is over at once in the engine of a server on
+Linux when there is something on its input, or that is at its end.
+
+**The clipboard and drag and drop** are done ([#27](https://github.com/oxt-beyond/beyond-experimental-dev/pull/27) of the development repository): `copy`, `cut` and `paste`, the `clipboardData`, the `dragData` and their raw and full relatives, and what goes between a stack and other programs with them. `clipboard.cpp` has a seam since LiveCode 8: the script's side knows nothing of a platform, and each platform has a class of its own below it.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What all platforms share | `clipboard.cpp` | It is locked, changed and unlocked by an object, as one. Every caller did it by hand, and one that gave up in between left the clipboard cut off. |
+| The forms of files, web pages and bitmaps | `clipboardformats.cpp` | Moved out of the files of three platforms, which only that platform built. It knows nothing of a platform, and is tested on all of them. |
+| What other programs get on Linux | `lnx-selection.cpp` | Moved out of `lnxdclnx.cpp`, and then taught to send what is large in pieces. |
+| The three platforms | `lnx-clipboard.cpp`, `w32-clipboard.cpp` and `w32dnd.cpp`, `mac-clipboard.mm` and `mac-pasteboard.mm` | They stay where they were. |
+
+**The tests** have a second program on each platform, written for this, that copies,
+pastes and drags with the mouse: `clipboard_exchange_check.py` for Linux,
+`windows_exchange_check.py` and `mac_exchange_check.py` in `tools/ci`. The C++ tests
+give the shared part a clipboard of their own (`test_clipboard.cpp`), and look at the
+forms (`test_clipboard_formats.cpp`) and at two of the platforms
+(`test_w32_clipboard.cpp`, `test_mac_clipboard.mm`); `tests/lcs/core/engine/clipboard`
+has what a script sees. Fixed are:
+
+* All: `copy` and `cut` of an object left the text or picture that had been copied
+  before beside it; an array with "text" and "html" lost one of them; `cut` deleted
+  what the clipboard had not taken; and something dragged across a stack was taken
+  from the program that dragged it.
+* Linux and macOS: text from a browser lost its accents.
+* Linux: other programs got nothing of more than 16 MB; what had been copied stayed in
+  memory; and the text of a field was unselected when another program copied something.
+* Windows: `the dragAction` in `dragEnd` said "copy" for a move and "move" for a copy;
+  there was no `dragImage`; and nothing could be copied or pasted while another
+  program had the clipboard open, as Windows' own history of it does after each copy.
+* macOS: `the dragAction` in `dragEnd` was always "none"; "+" and "%" in the names of
+  files were lost; and web text in UTF-16 did not arrive.
+
+**Left as they were**, because scripts may count on them: `the clipboardData` has no
+"styledText" among its keys; the `rawClipboardData["public.file-url"]` is a path on
+macOS; `the htmlText` takes a `<meta>` tag at its word; and on Android the clipboard is
+always empty, as the engine has no part for it there.
+
+**Events and input** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the keys, the mouse, and what waits for its turn while a script runs.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| Which clicks make a double click, on Linux and macOS | `clickcounter.cpp` | Written anew, once for both: each button has clicks of its own. It knows nothing of a platform. |
+| Linux | `lnx-events.cpp`, `lnx-eventqueue.cpp`, `lnx-keyboard.cpp` | Moved out of `lnxdclnx.cpp`, where one function of 717 lines did all of it, and `lnxkeymapping.cpp`. Each kind of event has a function. |
+| Windows | `w32-keyboard.cpp`, `w32-mouse.cpp`, `w32-eventqueue.cpp` | Moved out of `w32dcw32.cpp`. Its function of 1,100 lines hands each kind of message on to one of its own now. |
+| macOS | `mac-keyboard.mm`, `mac-mouse.mm`, and `desktop-keyboard.cpp` for what the engine makes of the keys | Moved out of `mac-core.mm`, `mac-window.mm` and `desktop.cpp`. What the engine remembers of the mouse is one object. |
+
+**The tests** have a second program, as those of the clipboard do: it types and
+clicks as a keyboard and a mouse do (`tools/ci/input_check.py`, some 80 things that a
+user does). The messages that come for them are in `tools/ci/input-check`, one file for
+each platform. The released 0.2.9 wrote them first, so the history of these files says
+what each fix changed for a script. C++ tests have the click counter
+(`test_click_counter.cpp`), Linux's queue of events (`test_linux_events.cpp`) and the
+keys of macOS (`test_mac_keyboard.mm`). Fixed are:
+
+* Every platform: of two buttons that were down together, one lost its `mouseUp` or its
+  double click. On Linux a click with one button soon after one with another was taken
+  for a double click, too.
+* Every platform: an emoji, or another character beyond 16 bits, had no `keyDown`, half
+  a character in it, or a wrong one.
+* Windows and macOS: what the engine got wrong while a handler of the keys or the mouse
+  waited for messages. A click lost its `mouseUp`, a `keyUp` came twice or a key too
+  late, and a drag began by itself.
+* Linux: `mouse(1)` was the middle button; `flushEvents("all")` threw away that a
+  window had to be drawn; and an input method that answered late ended the engine.
+* Windows: of two keys that overlap, and of one that was typed while a script was busy,
+  the `keyUp` was lost or came with another letter. So was what some keys type after an
+  accent that does not go with them.
+* macOS: a character from the palette was lost; Command and a letter had no `keyUp`
+  until the next key; and a handler that took the focus away, showed another stack or
+  closed its window could end the engine.
+
+**Left as they were**, because scripts may count on them, or because the messages are of
+no harm:
+
+* A fourth click in a row is the second of a new double click on Linux and Windows, and
+  a click of its own on macOS.
+* `the mouse` is any button on Windows and macOS, and the left one on Linux.
+* `the keysDown` has a letter as Shift makes it on Linux and Windows, and the small one
+  on macOS. The order of the keys is not the same either.
+* A letter that is held down sends as many `keyUp`s as `keyDown`s on macOS, all of them
+  when it is let go, and one elsewhere.
+* The wheel runs handlers on Windows even while a script waits without messages, and the
+  small steps of a touchpad count as whole ones on Windows and macOS.
+* The two buttons at the side of a mouse send nothing on Windows.
+* A press of another button while a control has the mouse sends `mouseDown 1` to the card.
+* A key that types a sign on Linux's keypad has another number in `rawKeyUp` than in
+  `rawKeyDown`.
 
 **Randomness, the environment and the locale** are done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository), and Windows' registry with them.
 
@@ -377,7 +515,7 @@ they are signals, not quality judgements.
 * `engine/src` has about 512,000 lines of C++, headers and Objective-C++ (504,000
   in September): 487 `.cpp`, 26 `.mm` and 276 `.h` files, nearly all in one
   folder.
-* `globals.h` declares 307 variables. `MCscreen` is used by 152 files,
+* `globals.h` declares 306 variables. `MCscreen` is used by 152 files,
   `MCdefaultstackptr` by 81, `MCdispatcher` by 67. `test_engine_map.py` refuses a
   new one.
 * 27 files that every platform shares include a header of one platform, and four
@@ -405,7 +543,7 @@ the first two from growing).
 | **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,730 tests on every build; the 2012 engine tests (`exec` suite) on Linux and Windows; on Linux the first also run on the newest release, and are compared | |
 | **Stacks:** file versions, round trips, IDs, custom properties, scripts, damaged files | `stack_compat.py` reads old stacks with the newest release and the build, on Linux and Windows; `stack-formats` and `damaged-stacks` tests; fuzzing every night | Saving, compared as reading is |
 | **Drawing and text measurement** | The drawing diff against the newest release on Linux, Windows, the web and Android | macOS, printed PDFs |
-| **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks; the exported names compared with the newest release's on every platform; on Windows, externals and database drivers of 2021 (32-bit) and of OXT-Beyond 0.0.1 (64-bit) loaded and used in every build | Old externals on macOS and Linux |
+| **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks; the exported names compared with the newest release's on every platform; on Windows and Linux, externals and database drivers of 2021 (32-bit) and of the first OXT-Beyond for the system (64-bit) loaded and used in every build | Old externals on macOS |
 | **Products:** IDE, standalone, server and installer start, stop, and find their files | Smoke, standalone, server and installer checks on each platform | |
 | **Windows:** 10 and later, 64-bit for the IDE and 32-bit standalones too; paths, registry, processes, DPI, input, clipboard | Engine tests on both, window, dark mode and browser checks; the file tests, with long, network and device paths | Printing |
 | **macOS:** 11 and later, Apple Silicon and Intel | Engine tests, window, drawing and menu checks on both; the file tests, with aliases and resource forks, and Carbon's answers compared with the new ones | Printing |
@@ -443,7 +581,7 @@ Know what ships, and stop the debt from growing.
   each group with its reason; the C++ tests on all three platforms
   (#158); smoke tests of every package; the newest release and the build compared
   (engine tests, old stacks, drawing, databases; old stacks and drawing on Windows
-  too); old externals in the Windows build; a trace of any crash in a test;
+  too); old externals in the Windows and Linux builds; a trace of any crash in a test;
   symbols kept for each build; AddressSanitizer and fuzzing every night, Valgrind
   on each Linux build; a release only after
   all three platforms' tests.
@@ -479,10 +617,11 @@ file each. Paths, files and folders are out of `dskw32.cpp` and `dsklnx.cpp`, th
 calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1), and processes,
 shell commands and the environment are out of all three, and the registry out of
 `dskw32.cpp` (section 2.5). Sockets were in a file of their
-own, which is taken apart; what wakes the engine up is left. In every
-platform, in this order: paths; files and folders; processes, environment and shell
-(and Windows' registry); sockets and wake-up; events, input and clipboard; windows,
-scaling, theme, graphics and printing.
+own, which is taken apart, and what wakes the engine up has files of its own
+(section 2.5). So has what the clipboard and drag and drop make of files, pages and
+pictures, and so have events and input. Windows are next. In every platform, in this
+order: paths; files and folders; processes, environment and shell (and Windows' registry); sockets and
+wake-up; events, input and clipboard; windows, scaling, theme, graphics and printing.
 
 * An extraction moves code before it changes it. The old entry points stay and
   call the new ones.
@@ -497,7 +636,7 @@ user interface, and the old entry points only forward.
 
 ### Phase 4: partition runtime state
 
-Sort the 307 variables: constants, services of the process, state of the engine,
+Sort the 306 variables: constants, services of the process, state of the engine,
 of an execution, of the user interface, caches, and what is not needed. Begin with
 what section 2.2 lists, then one group at a time from those the fewest files use.
 Each group gets an owner object, a start, an end, and the thread it belongs to.
@@ -597,7 +736,7 @@ platform adapters (Windows, macOS, Linux, Android, web)
 | Package, smoke, standalone, server, browser checks | yes | yes | yes |
 | Android engine and builder | when it is touched | | |
 | AddressSanitizer, fuzzing | libFoundation when it is touched | yes | |
-| Exported names compared; old externals | yes (the externals on Windows) | yes | yes |
+| Exported names compared; old externals | yes (the externals on Windows and Linux) | yes | yes |
 
 Compiler and analysis warnings are taken up part by part: write down what there is,
 refuse new ones, and work the list down.

@@ -16,7 +16,7 @@ git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetche
 | --- | --- |
 | [FIXME](#fixme) | 64 |
 | [HACK](#hack) | 30 |
-| [TODO](#todo) | 412 |
+| [TODO](#todo) | 410 |
 
 ## FIXME
 
@@ -29,13 +29,13 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 ### FIXME: engine (33)
 
 - [engine/installer-armv6-hf.link:187](engine/installer-armv6-hf.link#L187) `FIXME: Why do we need it? When there is no .bss section, we don't`
-- [engine/src/dispatch.cpp:1708](engine/src/dispatch.cpp#L1708) `FIXME This is horrible`
-- [engine/src/em-dc-mainloop.cpp:53](engine/src/em-dc-mainloop.cpp#L53) `FIXME these functions are pretty much the same for every X_init()`
+- [engine/src/dispatch.cpp:1684](engine/src/dispatch.cpp#L1684) `FIXME This is horrible`
+- [engine/src/em-dc-mainloop.cpp:55](engine/src/em-dc-mainloop.cpp#L55) `FIXME these functions are pretty much the same for every X_init()`
 - [engine/src/em-event.js:702](engine/src/em-event.js#L702) `FIXME Maybe this should be done in the engine?`
 - [engine/src/em-event.js:901](engine/src/em-event.js#L901) `FIXME not supported`
-- [engine/src/em-filehandle.cpp:130](engine/src/em-filehandle.cpp#L130) `FIXME Figure out why this is needed`
-- [engine/src/em-filehandle.cpp:155](engine/src/em-filehandle.cpp#L155) `FIXME Figure out why this is a success`
-- [engine/src/em-filehandle.cpp:214](engine/src/em-filehandle.cpp#L214) `FIXME figure out why this is a success`
+- [engine/src/em-filehandle.cpp:131](engine/src/em-filehandle.cpp#L131) `FIXME Figure out why this is needed`
+- [engine/src/em-filehandle.cpp:156](engine/src/em-filehandle.cpp#L156) `FIXME Figure out why this is a success`
+- [engine/src/em-filehandle.cpp:215](engine/src/em-filehandle.cpp#L215) `FIXME figure out why this is a success`
 - [engine/src/em-main.cpp:90](engine/src/em-main.cpp#L90) `FIXME should probably be UTF-8`
 - [engine/src/em-main.cpp:113](engine/src/em-main.cpp#L113) `FIXME should probably be UTF-8`
 - [engine/src/em-preamble.js:69](engine/src/em-preamble.js#L69) `FIXME Should this be moved into the engine?`
@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1195](engine/src/funcs.h#L1195) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1652](engine/src/funcs.h#L1652) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:609](engine/src/globals.cpp#L609) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:494](engine/src/globals.cpp#L494) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:345](engine/src/sysspec-url.cpp#L345) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -68,7 +68,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 - [libfoundation/include/system-commandline.h:81](libfoundation/include/system-commandline.h#L81) `FIXME support for getting the command filename isn't implemented`
 - [libfoundation/src/foundation-handler.cpp:656](libfoundation/src/foundation-handler.cpp#L656) `FIXME Should include information about arguments and return`
-- [libfoundation/src/foundation-private.h:726](libfoundation/src/foundation-private.h#L726) `define __MCAssertIsLocale(x)   MCAssert(nil != (x)) /* FIXME`
+- [libfoundation/src/foundation-private.h:780](libfoundation/src/foundation-private.h#L780) `define __MCAssertIsLocale(x)   MCAssert(nil != (x)) /* FIXME`
 - [libfoundation/src/system-commandline.cpp:284](libfoundation/src/system-commandline.cpp#L284) `return false; /* FIXME proper error`
 - [libfoundation/src/system-file-w32.cpp:290](libfoundation/src/system-file-w32.cpp#L290) `FIXME Remaining weaknesses:`
 - [libfoundation/src/system-file-w32.cpp:488](libfoundation/src/system-file-w32.cpp#L488) `FIXME[2017-04-20] there should be a "basename" function`
@@ -216,13 +216,13 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 
 ## TODO
 
-Work left for later. 412 notes, by part of the repository:
+Work left for later. 410 notes, by part of the repository:
 
-[engine](#todo-engine) (249), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
+[engine](#todo-engine) (247), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
 
 <a id="todo-engine"></a>
 
-### TODO: engine (249)
+### TODO: engine (247)
 
 - [engine/exec-tests/filters/EvalUniDecode.test:35](engine/exec-tests/filters/EvalUniDecode.test#L35) `TODO - add this platform :)`
 - [engine/exec-tests/filters/EvalUniEncode.test:35](engine/exec-tests/filters/EvalUniEncode.test#L35) `TODO - add this platform :)`
@@ -240,26 +240,26 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/canvas.lcb:2343](engine/src/canvas.lcb#L2343) `TODO - how to specify resize quality?`
 - [engine/src/canvas.lcb:2344](engine/src/canvas.lcb#L2344) `TODO - add resize operation? "resize <image> to <width>,<height>"`
 - [engine/src/canvas.lcb:2345](engine/src/canvas.lcb#L2345) `TODO - implement image operations`
-- [engine/src/clipboard.cpp:68](engine/src/clipboard.cpp#L68) `TODO: atomic operations`
-- [engine/src/clipboard.cpp:83](engine/src/clipboard.cpp#L83) `TODO: atomic operations`
+- [engine/src/clipboard.cpp:52](engine/src/clipboard.cpp#L52) `TODO: atomic operations`
+- [engine/src/clipboard.cpp:67](engine/src/clipboard.cpp#L67) `TODO: atomic operations`
 - [engine/src/customprinter.cpp:366](engine/src/customprinter.cpp#L366) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/customprinter.cpp:595](engine/src/customprinter.cpp#L595) `TODO: Make the rasterization scale depend in some way on current scaling,`
-- [engine/src/desktop-dc.cpp:154](engine/src/desktop-dc.cpp#L154) `COCOA-TODO: Is this still needed?`
-- [engine/src/desktop-dc.cpp:279](engine/src/desktop-dc.cpp#L279) `COCOA-TODO: This is Mac specific`
-- [engine/src/desktop-dc.cpp:283](engine/src/desktop-dc.cpp#L283) `COCOA-TODO: These values should be queryable (once we figure out what`
-- [engine/src/desktop-menu.cpp:128](engine/src/desktop-menu.cpp#L128) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
+- [engine/src/desktop-dc.cpp:156](engine/src/desktop-dc.cpp#L156) `COCOA-TODO: Is this still needed?`
+- [engine/src/desktop-dc.cpp:281](engine/src/desktop-dc.cpp#L281) `COCOA-TODO: This is Mac specific`
+- [engine/src/desktop-dc.cpp:285](engine/src/desktop-dc.cpp#L285) `COCOA-TODO: These values should be queryable (once we figure out what`
+- [engine/src/desktop-menu.cpp:130](engine/src/desktop-menu.cpp#L130) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
 - [engine/src/desktop-stack.cpp:102](engine/src/desktop-stack.cpp#L102) `|| mode == WM_DRAWER)  // COCOA-TODO: Implement drawers`
 - [engine/src/desktop-stack.cpp:270](engine/src/desktop-stack.cpp#L270) `COCOA-TODO: Make sure contained views also scroll (?)`
-- [engine/src/desktop.cpp:652](engine/src/desktop.cpp#L652) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
-- [engine/src/dispatch.cpp:266](engine/src/dispatch.cpp#L266) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:305](engine/src/dispatch.cpp#L305) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:1702](engine/src/dispatch.cpp#L1702) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
-- [engine/src/dispatch.cpp:2046](engine/src/dispatch.cpp#L2046) `TODO: what about other 'special' chars added by unicode?`
-- [engine/src/dskmac.cpp:1177](engine/src/dskmac.cpp#L1177) `TODO assign relevant error code`
-- [engine/src/dskmac.cpp:1202](engine/src/dskmac.cpp#L1202) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
-- [engine/src/dskmac.cpp:1604](engine/src/dskmac.cpp#L1604) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
+- [engine/src/desktop.cpp:653](engine/src/desktop.cpp#L653) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
+- [engine/src/dispatch.cpp:240](engine/src/dispatch.cpp#L240) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/dispatch.cpp:279](engine/src/dispatch.cpp#L279) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/dispatch.cpp:1678](engine/src/dispatch.cpp#L1678) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
+- [engine/src/dispatch.cpp:2015](engine/src/dispatch.cpp#L2015) `TODO: what about other 'special' chars added by unicode?`
+- [engine/src/dskmac.cpp:1179](engine/src/dskmac.cpp#L1179) `TODO assign relevant error code`
+- [engine/src/dskmac.cpp:1204](engine/src/dskmac.cpp#L1204) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
+- [engine/src/dskmac.cpp:1606](engine/src/dskmac.cpp#L1606) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
 - [engine/src/dskmac.cpp:3222](engine/src/dskmac.cpp#L3222) `TODO: Report errno appropriately.`
-- [engine/src/dskmain.cpp:275](engine/src/dskmain.cpp#L275) `TODO Remove -g,-geometry flag because it's not used any more`
+- [engine/src/dskmain.cpp:278](engine/src/dskmain.cpp#L278) `TODO Remove -g,-geometry flag because it's not used any more`
 - [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/em-dc.js:242](engine/src/em-dc.js#L242) `TODO - handle cleanup of embedded canvas`
@@ -269,21 +269,21 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/exec-extension.cpp:781](engine/src/exec-extension.cpp#L781) `TODO: Augment error`
 - [engine/src/exec-interface-stack.cpp:125](engine/src/exec-interface-stack.cpp#L125) `TODO`
 - [engine/src/exec-network.cpp:224](engine/src/exec-network.cpp#L224) `TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've`
-- [engine/src/exec-pasteboard.cpp:560](engine/src/exec-pasteboard.cpp#L560) `TODO: support multiple items`
-- [engine/src/exec-pasteboard.cpp:695](engine/src/exec-pasteboard.cpp#L695) `TODO: support multiple items`
-- [engine/src/exec-pasteboard.cpp:1422](engine/src/exec-pasteboard.cpp#L1422) `TODO: support multiple items`
-- [engine/src/exec-pasteboard.cpp:1464](engine/src/exec-pasteboard.cpp#L1464) `TODO: support multiple items`
+- [engine/src/exec-pasteboard.cpp:563](engine/src/exec-pasteboard.cpp#L563) `TODO: support multiple items`
+- [engine/src/exec-pasteboard.cpp:703](engine/src/exec-pasteboard.cpp#L703) `TODO: support multiple items`
+- [engine/src/exec-pasteboard.cpp:1415](engine/src/exec-pasteboard.cpp#L1415) `TODO: support multiple items`
+- [engine/src/exec-pasteboard.cpp:1457](engine/src/exec-pasteboard.cpp#L1457) `TODO: support multiple items`
 - [engine/src/externalv1.h:221](engine/src/externalv1.h#L221) `V6-TODO: Make sure these return the same as they did in previous versions - i.e. native char`
 - [engine/src/externalv1.h:360](engine/src/externalv1.h#L360) `V6-TODO: This method was never exposed / used so is now unimplemented.`
 - [engine/src/externalv1.h:363](engine/src/externalv1.h#L363) `V6-TODO: These methods are not valid for V6, the array interface needs rethinking at a later`
 - [engine/src/fieldh.cpp:447](engine/src/fieldh.cpp#L447) `TODO: TextIsExplicitLineBreak`
 - [engine/src/fieldh.cpp:514](engine/src/fieldh.cpp#L514) `TODO: the kMCFieldExportEvent{Unicode,Native}Run constants should be merged`
 - [engine/src/fieldrtf.cpp:570](engine/src/fieldrtf.cpp#L570) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
-- [engine/src/fields.cpp:289](engine/src/fields.cpp#L289) `TODO: this will become useful again for surrogate pairs`
+- [engine/src/fields.cpp:292](engine/src/fields.cpp#L292) `TODO: this will become useful again for surrogate pairs`
 - [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
 - [engine/src/ibmp.cpp:2276](engine/src/ibmp.cpp#L2276) `TODO - color parsing code is incomplete - ignores the key type`
 - [engine/src/ibmp.cpp:3100](engine/src/ibmp.cpp#L3100) `TODO`
-- [engine/src/ifile.cpp:149](engine/src/ifile.cpp#L149) `TODO - may be able to improve this now by rasterizing the metafile`
+- [engine/src/ifile.cpp:151](engine/src/ifile.cpp#L151) `TODO - may be able to improve this now by rasterizing the metafile`
 - [engine/src/image_rep.cpp:1025](engine/src/image_rep.cpp#L1025) `TODO - support other metadata fields`
 - [engine/src/imagelist.cpp:133](engine/src/imagelist.cpp#L133) `TODO - determine if source rep is opaque`
 - [engine/src/internal.cpp:27](engine/src/internal.cpp#L27) `Todo:`
@@ -304,9 +304,9 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
 - [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
 - [engine/src/lnxans.cpp:387](engine/src/lnxans.cpp#L387) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
-- [engine/src/lnxcursor.cpp:130](engine/src/lnxcursor.cpp#L130) `TODO: do we need to do this?`
-- [engine/src/lnxdcs.cpp:329](engine/src/lnxdcs.cpp#L329) `TODO: equivalent in GDK?`
-- [engine/src/lnxdcs.cpp:650](engine/src/lnxdcs.cpp#L650) `TODO - We may need to do clipboard persistance here`
+- [engine/src/lnxcursor.cpp:129](engine/src/lnxcursor.cpp#L129) `TODO: do we need to do this?`
+- [engine/src/lnxdcs.cpp:363](engine/src/lnxdcs.cpp#L363) `TODO: equivalent in GDK?`
+- [engine/src/lnxdcs.cpp:678](engine/src/lnxdcs.cpp#L678) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:51](engine/src/lnxflst.cpp#L51) `TODO: We need to revise the situation periodically and implement`
 - [engine/src/lnxstack.cpp:424](engine/src/lnxstack.cpp#L424) `TODO: initial input focus`
 - [engine/src/lnxstack.cpp:484](engine/src/lnxstack.cpp#L484) `TODO: is this just another way of ensuring on-top-ness?`
@@ -314,19 +314,19 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/lnxstack.cpp:594](engine/src/lnxstack.cpp#L594) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
-- [engine/src/mac-core.mm:1751](engine/src/mac-core.mm#L1751) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
-- [engine/src/mac-core.mm:1818](engine/src/mac-core.mm#L1818) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
-- [engine/src/mac-core.mm:2408](engine/src/mac-core.mm#L2408) `COCOA-TODO: Abstract Command/Control switching.`
-- [engine/src/mac-core.mm:2516](engine/src/mac-core.mm#L2516) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
+- [engine/src/mac-core.mm:1552](engine/src/mac-core.mm#L1552) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
+- [engine/src/mac-keyboard.mm:168](engine/src/mac-keyboard.mm#L168) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
+- [engine/src/mac-keyboard.mm:235](engine/src/mac-keyboard.mm#L235) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
+- [engine/src/mac-keyboard.mm:265](engine/src/mac-keyboard.mm#L265) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-menu.mm:1921](engine/src/mac-menu.mm#L1921) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-surface.mm:34](engine/src/mac-surface.mm#L34) `COCOA-TODO: Clean up external linkage for surface.`
 - [engine/src/mac-surface.mm:219](engine/src/mac-surface.mm#L219) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
 - [engine/src/mac-surface.mm:261](engine/src/mac-surface.mm#L261) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
 - [engine/src/mac-surface.mm:294](engine/src/mac-surface.mm#L294) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
-- [engine/src/mac-window.mm:618](engine/src/mac-window.mm#L618) `COCOA-TODO: Make sure this is necessary, apparantly things should`
-- [engine/src/mac-window.mm:2116](engine/src/mac-window.mm#L2116) `COCOA-TODO: Sort out changes that affect window type (not needed at the moment`
-- [engine/src/mac-window.mm:2153](engine/src/mac-window.mm#L2153) `COCOA-TODO: At the moment force a re-display here to stop redraw artifacts.`
-- [engine/src/mac-window.mm:2443](engine/src/mac-window.mm#L2443) `COCOA-TODO: Make display update more specific.`
+- [engine/src/mac-window.mm:605](engine/src/mac-window.mm#L605) `COCOA-TODO: Make sure this is necessary, apparantly things should`
+- [engine/src/mac-window.mm:1421](engine/src/mac-window.mm#L1421) `COCOA-TODO: Sort out changes that affect window type (not needed at the moment`
+- [engine/src/mac-window.mm:1458](engine/src/mac-window.mm#L1458) `COCOA-TODO: At the moment force a re-display here to stop redraw artifacts.`
+- [engine/src/mac-window.mm:1748](engine/src/mac-window.mm#L1748) `COCOA-TODO: Make display update more specific.`
 - [engine/src/mblandroidad.cpp:171](engine/src/mblandroidad.cpp#L171) `TODO - Should probably improve this to use a similar method to native controls.`
 - [engine/src/mblandroidcalendar.cpp:79](engine/src/mblandroidcalendar.cpp#L79) `TODO - IMPLEMENT SUPPORT FOR API LEVEL 14`
 - [engine/src/mblandroidcalendar.cpp:92](engine/src/mblandroidcalendar.cpp#L92) `TODO - IMPLEMENT SUPPORT FOR API LEVEL 14`
@@ -355,7 +355,7 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/mixin-refcounted.h:54](engine/src/mixin-refcounted.h#L54) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:62](engine/src/mixin-refcounted.h#L62) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:70](engine/src/mixin-refcounted.h#L70) `TODO: atomic ops`
-- [engine/src/mode_development.cpp:443](engine/src/mode_development.cpp#L443) `TODO: Script Wiping`
+- [engine/src/mode_development.cpp:444](engine/src/mode_development.cpp#L444) `TODO: Script Wiping`
 - [engine/src/module-canvas.cpp:157](engine/src/module-canvas.cpp#L157) `TODO - throw error on failure`
 - [engine/src/module-canvas.cpp:1282](engine/src/module-canvas.cpp#L1282) `TODO - implement describe`
 - [engine/src/module-canvas.cpp:2007](engine/src/module-canvas.cpp#L2007) `TODO - handle case of missing normal density image`
@@ -385,31 +385,31 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/module-canvas.h:78](engine/src/module-canvas.h#L78) `TODO - move to foundation library ?`
 - [engine/src/module-canvas.h:320](engine/src/module-canvas.h#L320) `TODO - Implement image operations`
 - [engine/src/module-canvas.h:363](engine/src/module-canvas.h#L363) `TODO - add skew?"`
-- [engine/src/module-engine.cpp:531](engine/src/module-engine.cpp#L531) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
-- [engine/src/object.cpp:686](engine/src/object.cpp#L686) `TODO: filter out the C1 control codes too`
-- [engine/src/object.cpp:1157](engine/src/object.cpp#L1157) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/object.h:1801](engine/src/object.h#L1801) `TODO[C++11] uint32_t m_part_id = 0;`
-- [engine/src/object.h:1804](engine/src/object.h#L1804) `TODO[2017-04-27] These constructors should be constexpr`
-- [engine/src/object.h:1805](engine/src/object.h#L1805) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
-- [engine/src/object.h:1810](engine/src/object.h#L1810) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1813](engine/src/object.h#L1813) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
-- [engine/src/object.h:1824](engine/src/object.h#L1824) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1831](engine/src/object.h#L1831) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
-- [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
-- [engine/src/paragraf.cpp:2302](engine/src/paragraf.cpp#L2302) `TODO: truncation if the paragraph would be too long`
-- [engine/src/paragraf.cpp:2465](engine/src/paragraf.cpp#L2465) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:2481](engine/src/paragraf.cpp#L2481) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:2658](engine/src/paragraf.cpp#L2658) `TODO: is this necessary with the ICU break iterator?`
-- [engine/src/paragraf.cpp:2676](engine/src/paragraf.cpp#L2676) `TODO: is this necessary with the ICU break iterator?`
-- [engine/src/paragraf.h:925](engine/src/paragraf.h#L925) `TODO: this should probably return a StringRef or a codepoint...`
+- [engine/src/module-engine.cpp:532](engine/src/module-engine.cpp#L532) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
+- [engine/src/object.cpp:688](engine/src/object.cpp#L688) `TODO: filter out the C1 control codes too`
+- [engine/src/object.cpp:1158](engine/src/object.cpp#L1158) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/object.h:1800](engine/src/object.h#L1800) `TODO[C++11] uint32_t m_part_id = 0;`
+- [engine/src/object.h:1803](engine/src/object.h#L1803) `TODO[2017-04-27] These constructors should be constexpr`
+- [engine/src/object.h:1804](engine/src/object.h#L1804) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
+- [engine/src/object.h:1809](engine/src/object.h#L1809) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1812](engine/src/object.h#L1812) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
+- [engine/src/object.h:1823](engine/src/object.h#L1823) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1830](engine/src/object.h#L1830) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
+- [engine/src/paragraf.cpp:175](engine/src/paragraf.cpp#L175) `TODO: trunctation`
+- [engine/src/paragraf.cpp:2294](engine/src/paragraf.cpp#L2294) `TODO: truncation if the paragraph would be too long`
+- [engine/src/paragraf.cpp:2457](engine/src/paragraf.cpp#L2457) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:2473](engine/src/paragraf.cpp#L2473) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:2650](engine/src/paragraf.cpp#L2650) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.cpp:2668](engine/src/paragraf.cpp#L2668) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.h:920](engine/src/paragraf.h#L920) `TODO: this should probably return a StringRef or a codepoint...`
 - [engine/src/platform-recorder.cpp:55](engine/src/platform-recorder.cpp#L55) `TODO - compression`
 - [engine/src/platform.h:35](engine/src/platform.h#L35) `COCOA-TODO: Remove external declaration.`
 - [engine/src/platform.h:460](engine/src/platform.h#L460) `COCOA-TODO: Do these key codes need to be mapped?`
 - [engine/src/platform.h:478](engine/src/platform.h#L478) `TODO-REVIEW: Perhaps these would be better classed as metrics?`
 - [engine/src/platform.h:726](engine/src/platform.h#L726) `COCOA-TODO: Add other drag operation types.`
-- [engine/src/player-platform.cpp:221](engine/src/player-platform.cpp#L221) `TODO: Update this ugly way of adding the inner shadow 'manually'`
-- [engine/src/player-platform.cpp:501](engine/src/player-platform.cpp#L501) `TODO: This popup_closed is for the volume, not the rate`
-- [engine/src/player-platform.cpp:563](engine/src/player-platform.cpp#L563) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:223](engine/src/player-platform.cpp#L223) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:502](engine/src/player-platform.cpp#L502) `TODO: This popup_closed is for the volume, not the rate`
+- [engine/src/player-platform.cpp:564](engine/src/player-platform.cpp#L564) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/player-platform.cpp:1959](engine/src/player-platform.cpp#L1959) `COCOA-TODO`
 - [engine/src/player-platform.cpp:2084](engine/src/player-platform.cpp#L2084) `COCOA-TODO: MCPlayer::getnodes();`
 - [engine/src/player-platform.cpp:2090](engine/src/player-platform.cpp#L2090) `COCOA-TODO: MCPlayer::gethotspots();`
@@ -420,9 +420,9 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/sha1.cpp:24](engine/src/sha1.cpp#L24) `TODO: can we do this in an endian-proof way?`
 - [engine/src/srvcgi.cpp:1122](engine/src/srvcgi.cpp#L1122) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:130](engine/src/srvscript.cpp#L130) `TODO[2017-02-06] This is fragile; FindFile() should be`
-- [engine/src/stack.cpp:676](engine/src/stack.cpp#L676) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1631](engine/src/stack.cpp#L1631) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1769](engine/src/stack.cpp#L1769) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stack.cpp:679](engine/src/stack.cpp#L679) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1628](engine/src/stack.cpp#L1628) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1766](engine/src/stack.cpp#L1766) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/stackcache.cpp:217](engine/src/stackcache.cpp#L217) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:279](engine/src/stackcache.cpp#L279) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`
@@ -430,9 +430,8 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/sysdefs.h:1393](engine/src/sysdefs.h#L1393) `TODO[C++11] uint32_t part_id = 0;`
 - [engine/src/sysdefs.h:1397](engine/src/sysdefs.h#L1397) `TODO[C++11] constexpr MCObjectPtr() = default;`
 - [engine/src/sysdefs.h:1399](engine/src/sysdefs.h#L1399) `TODO[C++11] constexpr`
-- [engine/src/sysspec.cpp:1854](engine/src/sysspec.cpp#L1854) `TODO Change to MCDataRef or change Shell to MCStringRef`
+- [engine/src/sysspec.cpp:1853](engine/src/sysspec.cpp#L1853) `TODO Change to MCDataRef or change Shell to MCStringRef`
 - [engine/src/variable.h:231](engine/src/variable.h#L231) `TODO: Make 'freed' a state of the variable.`
-- [engine/src/w32-clipboard.cpp:1233](engine/src/w32-clipboard.cpp#L1233) `TODO: implement`
 - [engine/src/w32-ds-player.cpp:1543](engine/src/w32-ds-player.cpp#L1543) `TODO - implement offscreen property`
 - [engine/src/w32-ds-player.cpp:1555](engine/src/w32-ds-player.cpp#L1555) `TODO - implement mirror property`
 - [engine/src/w32-ds-player.cpp:1799](engine/src/w32-ds-player.cpp#L1799) `TODO - implement track switching support`
@@ -441,56 +440,55 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/w32-ds-player.cpp:1816](engine/src/w32-ds-player.cpp#L1816) `TODO - implement track switching support`
 - [engine/src/w32-ds-player.cpp:2085](engine/src/w32-ds-player.cpp#L2085) `TODO implement offscreen rendering`
 - [engine/src/w32-ds-player.cpp:2091](engine/src/w32-ds-player.cpp#L2091) `TODO implement offscreen rendering`
+- [engine/src/w32-keyboard.cpp:592](engine/src/w32-keyboard.cpp#L592) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32dc.cpp:345](engine/src/w32dc.cpp#L345) `TODO - determine the correct value on Win8.1 - this may depend on the display in question`
-- [engine/src/w32dce.cpp:217](engine/src/w32dce.cpp#L217) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
-- [engine/src/w32dcw32.cpp:897](engine/src/w32dcw32.cpp#L897) `TODO: surrogate pairs?`
-- [engine/src/w32dcw32.cpp:1124](engine/src/w32dcw32.cpp#L1124) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
-- [engine/src/w32dcw32.cpp:1506](engine/src/w32dcw32.cpp#L1506) `TODO - look in to this further:`
+- [engine/src/w32dce.cpp:214](engine/src/w32dce.cpp#L214) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
+- [engine/src/w32dcw32.cpp:369](engine/src/w32dcw32.cpp#L369) `TODO - look in to this further:`
 - [engine/src/w32printer.cpp:543](engine/src/w32printer.cpp#L543) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/w32stack.cpp:560](engine/src/w32stack.cpp#L560) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
-- [engine/src/w32stack.cpp:1247](engine/src/w32stack.cpp#L1247) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`
-- [engine/src/widget-events.cpp:195](engine/src/widget-events.cpp#L195) `WIDGET-TODO: Reinstate FocusEnter`
-- [engine/src/widget-events.cpp:207](engine/src/widget-events.cpp#L207) `WIDGET-TODO: Reinstate FocusLeave`
-- [engine/src/widget-events.cpp:211](engine/src/widget-events.cpp#L211) `TODO: does the unfocus *always* happen before the next focus?`
-- [engine/src/widget-events.cpp:248](engine/src/widget-events.cpp#L248) `WIDGET-TODO: Reinstate keyDown`
-- [engine/src/widget-events.cpp:258](engine/src/widget-events.cpp#L258) `WIDGET-TODO: Reinstate keyUp`
-- [engine/src/widget-events.cpp:420](engine/src/widget-events.cpp#L420) `WIDGET-TODO: Reinstate DragStart`
-- [engine/src/widget-events.cpp:859](engine/src/widget-events.cpp#L859) `WIDGET-TODO: Reinstate DragMove`
-- [engine/src/widget-events.cpp:877](engine/src/widget-events.cpp#L877) `WIDGET-TODO: Reinstate DragEnter`
-- [engine/src/widget-events.cpp:907](engine/src/widget-events.cpp#L907) `WIDGET-TODO: Reinstate DragLeave`
-- [engine/src/widget-events.cpp:1071](engine/src/widget-events.cpp#L1071) `WIDGET-TODO: Reinstate keyDown`
-- [engine/src/widget-events.cpp:1073](engine/src/widget-events.cpp#L1073) `Todo: key gesture (shortcuts, accelerators, etc) processing`
-- [engine/src/widget-events.cpp:1105](engine/src/widget-events.cpp#L1105) `WIDGET-TODO: Reinstate keyUp`
-- [engine/src/widget-events.cpp:1107](engine/src/widget-events.cpp#L1107) `Todo: key gesture (shortcuts, accelerators, etc) processing`
-- [engine/src/widget-popup.cpp:375](engine/src/widget-popup.cpp#L375) `TODO - throw memory error`
-- [engine/src/widget-popup.cpp:470](engine/src/widget-popup.cpp#L470) `TODO - throw error`
-- [engine/src/widget-syntax.cpp:440](engine/src/widget-syntax.cpp#L440) `TODO - coordinate transform`
-- [engine/src/widget-syntax.cpp:460](engine/src/widget-syntax.cpp#L460) `TODO - coordinate transforms`
-- [engine/src/widget-syntax.cpp:478](engine/src/widget-syntax.cpp#L478) `TODO: Implement asynchronous version.`
-- [engine/src/widget-syntax.cpp:490](engine/src/widget-syntax.cpp#L490) `TODO: Implement asynchronous version.`
-- [engine/src/widget-syntax.cpp:580](engine/src/widget-syntax.cpp#L580) `TODO: implement`
-- [engine/src/widget-syntax.cpp:919](engine/src/widget-syntax.cpp#L919) `TODO - throw error: no native layer`
-- [engine/src/widget-syntax.cpp:933](engine/src/widget-syntax.cpp#L933) `TODO - throw error: no native layer`
-- [engine/src/widget-syntax.cpp:957](engine/src/widget-syntax.cpp#L957) `TODO - throw error`
+- [engine/src/w32stack.cpp:1249](engine/src/w32stack.cpp#L1249) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`
+- [engine/src/widget-events.cpp:198](engine/src/widget-events.cpp#L198) `WIDGET-TODO: Reinstate FocusEnter`
+- [engine/src/widget-events.cpp:210](engine/src/widget-events.cpp#L210) `WIDGET-TODO: Reinstate FocusLeave`
+- [engine/src/widget-events.cpp:214](engine/src/widget-events.cpp#L214) `TODO: does the unfocus *always* happen before the next focus?`
+- [engine/src/widget-events.cpp:251](engine/src/widget-events.cpp#L251) `WIDGET-TODO: Reinstate keyDown`
+- [engine/src/widget-events.cpp:261](engine/src/widget-events.cpp#L261) `WIDGET-TODO: Reinstate keyUp`
+- [engine/src/widget-events.cpp:423](engine/src/widget-events.cpp#L423) `WIDGET-TODO: Reinstate DragStart`
+- [engine/src/widget-events.cpp:862](engine/src/widget-events.cpp#L862) `WIDGET-TODO: Reinstate DragMove`
+- [engine/src/widget-events.cpp:880](engine/src/widget-events.cpp#L880) `WIDGET-TODO: Reinstate DragEnter`
+- [engine/src/widget-events.cpp:910](engine/src/widget-events.cpp#L910) `WIDGET-TODO: Reinstate DragLeave`
+- [engine/src/widget-events.cpp:1074](engine/src/widget-events.cpp#L1074) `WIDGET-TODO: Reinstate keyDown`
+- [engine/src/widget-events.cpp:1076](engine/src/widget-events.cpp#L1076) `Todo: key gesture (shortcuts, accelerators, etc) processing`
+- [engine/src/widget-events.cpp:1108](engine/src/widget-events.cpp#L1108) `WIDGET-TODO: Reinstate keyUp`
+- [engine/src/widget-events.cpp:1110](engine/src/widget-events.cpp#L1110) `Todo: key gesture (shortcuts, accelerators, etc) processing`
+- [engine/src/widget-popup.cpp:377](engine/src/widget-popup.cpp#L377) `TODO - throw memory error`
+- [engine/src/widget-popup.cpp:472](engine/src/widget-popup.cpp#L472) `TODO - throw error`
+- [engine/src/widget-syntax.cpp:441](engine/src/widget-syntax.cpp#L441) `TODO - coordinate transform`
+- [engine/src/widget-syntax.cpp:461](engine/src/widget-syntax.cpp#L461) `TODO - coordinate transforms`
+- [engine/src/widget-syntax.cpp:479](engine/src/widget-syntax.cpp#L479) `TODO: Implement asynchronous version.`
+- [engine/src/widget-syntax.cpp:491](engine/src/widget-syntax.cpp#L491) `TODO: Implement asynchronous version.`
+- [engine/src/widget-syntax.cpp:581](engine/src/widget-syntax.cpp#L581) `TODO: implement`
+- [engine/src/widget-syntax.cpp:920](engine/src/widget-syntax.cpp#L920) `TODO - throw error: no native layer`
+- [engine/src/widget-syntax.cpp:934](engine/src/widget-syntax.cpp#L934) `TODO - throw error: no native layer`
+- [engine/src/widget-syntax.cpp:958](engine/src/widget-syntax.cpp#L958) `TODO - throw error`
 
 <a id="todo-libfoundation"></a>
 
 ### TODO: libfoundation (46)
 
 - [libfoundation/include/foundation-locale.h:138](libfoundation/include/foundation-locale.h#L138) `TODO: explain the pattern syntax for number formatting`
-- [libfoundation/include/foundation-span.h:47](libfoundation/include/foundation-span.h#L47) `TODO[C++14] Some of the constexpr methods in MCSpan use assertions,`
-- [libfoundation/include/foundation-span.h:94](libfoundation/include/foundation-span.h#L94) `TODO[C++14] Some compilers don't allow statements in`
-- [libfoundation/include/foundation-span.h:108](libfoundation/include/foundation-span.h#L108) `TODO[C++11] MCSpanIterator& operator=(const MCSpanIterator& other) = default;`
-- [libfoundation/include/foundation-span.h:128](libfoundation/include/foundation-span.h#L128) `TODO[C++14] Make these operators constexpr`
-- [libfoundation/include/foundation-span.h:377](libfoundation/include/foundation-span.h#L377) `TODO[C++17] Remove when we have class and struct template type inference`
-- [libfoundation/include/foundation-span.h:446](libfoundation/include/foundation-span.h#L446) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
-- [libfoundation/include/foundation-span.h:456](libfoundation/include/foundation-span.h#L456) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
+- [libfoundation/include/foundation-span.h:51](libfoundation/include/foundation-span.h#L51) `TODO[C++14] Some of the constexpr methods in MCSpan use assertions,`
+- [libfoundation/include/foundation-span.h:98](libfoundation/include/foundation-span.h#L98) `TODO[C++14] Some compilers don't allow statements in`
+- [libfoundation/include/foundation-span.h:112](libfoundation/include/foundation-span.h#L112) `TODO[C++11] MCSpanIterator& operator=(const MCSpanIterator& other) = default;`
+- [libfoundation/include/foundation-span.h:132](libfoundation/include/foundation-span.h#L132) `TODO[C++14] Make these operators constexpr`
+- [libfoundation/include/foundation-span.h:382](libfoundation/include/foundation-span.h#L382) `TODO[C++17] Remove when we have class and struct template type inference`
+- [libfoundation/include/foundation-span.h:451](libfoundation/include/foundation-span.h#L451) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
+- [libfoundation/include/foundation-span.h:461](libfoundation/include/foundation-span.h#L461) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
 - [libfoundation/include/foundation.h:805](libfoundation/include/foundation.h#L805) `TODO: re-write when we adopt C++11`
 - [libfoundation/include/foundation.h:813](libfoundation/include/foundation.h#L813) `TODO: re-write when we adopt C++11`
 - [libfoundation/src/foundation-array.cpp:1093](libfoundation/src/foundation-array.cpp#L1093) `if defined(__ARM__) && 0 // TODO`
 - [libfoundation/src/foundation-bidi.cpp:399](libfoundation/src/foundation-bidi.cpp#L399) `TODO`
-- [libfoundation/src/foundation-data.cpp:904](libfoundation/src/foundation-data.cpp#L904) `TODO: Shrink the buffer if its too big.`
+- [libfoundation/src/foundation-data.cpp:922](libfoundation/src/foundation-data.cpp#L922) `TODO: Shrink the buffer if its too big.`
 - [libfoundation/src/foundation-foreign.cpp:967](libfoundation/src/foundation-foreign.cpp#L967) `TODO[C++17] Some of the fields in here are left empty, and`
 - [libfoundation/src/foundation-foreign.cpp:1010](libfoundation/src/foundation-foreign.cpp#L1010) `TODO[C++17] We need to use the setup_optional() and`
 - [libfoundation/src/foundation-hash.h:162](libfoundation/src/foundation-hash.h#L162) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
@@ -506,10 +504,10 @@ Work left for later. 412 notes, by part of the repository:
 - [libfoundation/src/foundation-pickle.cpp:294](libfoundation/src/foundation-pickle.cpp#L294) `r_value = MCValueRetain(kMCMinusOne); // TODO - this needs to be real minus one`
 - [libfoundation/src/foundation-pickle.cpp:626](libfoundation/src/foundation-pickle.cpp#L626) `TODO: Write out record typeinfo.`
 - [libfoundation/src/foundation-pickle.cpp:642](libfoundation/src/foundation-pickle.cpp#L642) `TODO: Write out error typeinfo.`
-- [libfoundation/src/foundation-private.h:743](libfoundation/src/foundation-private.h#L743) `TODO[C++11] Obsolete this macro by using std::reverse from`
-- [libfoundation/src/foundation-string.cpp:1540](libfoundation/src/foundation-string.cpp#L1540) `TODO[2017-03-29] This could be optimised by _not_ copying the`
-- [libfoundation/src/foundation-string.cpp:3764](libfoundation/src/foundation-string.cpp#L3764) `TODO: Implement properly, based on properties of the needle string.`
-- [libfoundation/src/foundation-string.cpp:6218](libfoundation/src/foundation-string.cpp#L6218) `TODO: Shrink the buffer if its too big.`
+- [libfoundation/src/foundation-private.h:797](libfoundation/src/foundation-private.h#L797) `TODO[C++11] Obsolete this macro by using std::reverse from`
+- [libfoundation/src/foundation-string.cpp:1565](libfoundation/src/foundation-string.cpp#L1565) `TODO[2017-03-29] This could be optimised by _not_ copying the`
+- [libfoundation/src/foundation-string.cpp:3807](libfoundation/src/foundation-string.cpp#L3807) `TODO: Implement properly, based on properties of the needle string.`
+- [libfoundation/src/foundation-string.cpp:6281](libfoundation/src/foundation-string.cpp#L6281) `TODO: Shrink the buffer if its too big.`
 - [libfoundation/src/foundation-unicodechars.cpp:26](libfoundation/src/foundation-unicodechars.cpp#L26) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:53](libfoundation/src/foundation-unicodechars.cpp#L53) `TODO: use ICU`
 - [libfoundation/src/foundation-unicodechars.cpp:80](libfoundation/src/foundation-unicodechars.cpp#L80) `TODO: use ICU`
@@ -624,7 +622,7 @@ Work left for later. 412 notes, by part of the repository:
 
 - [tests/_compilertestrunner.livecodescript:183](tests/_compilertestrunner.livecodescript#L183) `TODO the marker position should come from the position`
 - [tests/_testlib.livecodescript:854](tests/_testlib.livecodescript#L854) `TODO: make externals tests work in standalone test builder`
-- [tests/lcb/stdlib/char.lcb:277](tests/lcb/stdlib/char.lcb#L277) `test diagnostic "TODO 'y' is not in 'xyz'"`
+- [tests/lcb/stdlib/char.lcb:281](tests/lcb/stdlib/char.lcb#L281) `test diagnostic "TODO 'y' is not in 'xyz'"`
 - [tests/lcb/stdlib/sort.lcb:42](tests/lcb/stdlib/sort.lcb#L42) `TODO allow generation of *any* codepoint`
 - [tests/lcb/stdlib/string.lcb:96](tests/lcb/stdlib/string.lcb#L96) `test diagnostic "TODO case sensitivity options"`
 - [tests/lcs/docs/validate-dictionary.livecodescript:232](tests/lcs/docs/validate-dictionary.livecodescript#L232) `!TODO test associations are valid`

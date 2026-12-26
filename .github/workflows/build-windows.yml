@@ -167,6 +167,12 @@ on:
       - 'tools/ci/grab_menu_check.py'
       - 'tools/ci/line-selection-check.livecodescript'
       - 'tools/ci/line_selection_check.py'
+      - 'tools/ci/clipboard_exchange_check.py'
+      - 'tools/ci/x11_peer.py'
+      - 'tools/ci/mac_exchange_check.py'
+      - 'tools/ci/mac_peer.mm'
+      - 'tools/ci/input-check/linux.txt'
+      - 'tools/ci/input-check/mac.txt'
       - 'tools/ci/wait-check.livecodescript'
       - 'tools/ci/wait_check.py'
       - 'tools/ci/check_elf_floor.py'
@@ -988,11 +994,13 @@ jobs:
       # baseline entries that passed; the log has every failed test's
       # output. CI is "true" here, so the tests that act on the desktop
       # (they start and end Notepad, and set the clipboard) run too. --jobs
-      # 4: the tests of four files at a time.
+      # 4: the tests of four files at a time. Those of sockets run a second
+      # time by an engine with windows, which hears of a socket in another
+      # way (a message to one of them).
       - name: Engine tests
         id: engine_tests
         timeout-minutes: 45
-        run: python tools/ci/run_engine_tests.py --bin win-x86_64-bin --jobs 4 --log "$env:RUNNER_TEMP\build-logs\engine-tests.log"
+        run: python tools/ci/run_engine_tests.py --bin win-x86_64-bin --jobs 4 --with-windows core/network/ --log "$env:RUNNER_TEMP\build-logs\engine-tests.log"
 
       - name: Build installer
         id: installer
@@ -1109,6 +1117,9 @@ jobs:
         timeout-minutes: 45
         env:
           VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+          # Nobody has copied anything here that test_w32_clipboard.cpp could
+          # replace
+          OXT_TEST_CLIPBOARD: '1'
         run: |
           $dest = Join-Path $env:RUNNER_TEMP 'build-logs'
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
@@ -1225,6 +1236,29 @@ jobs:
         if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
         timeout-minutes: 15
         run: python tools/ci/old_externals_check.py --bin win-x86_64-bin --out "$env:RUNNER_TEMP\build-logs\old-externals"
+
+      # What goes between a standalone and another program (of this check's
+      # own, built here) through the clipboard and through drag and drop:
+      # texts, web pages, pictures, files and controls, copied while the
+      # other program has the clipboard open too, dragged with the mouse, and
+      # from one engine to another (tools/ci/windows_exchange_check.py)
+      - name: Clipboard exchange check
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: python tools/ci/windows_exchange_check.py --engine win-x86_64-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\clipboard-exchange-check.log"
+
+      # What scripts get for the keys and the mouse, when another program types
+      # and clicks as a user does: each message, its parameters and who gets it,
+      # compared with what an engine as old stacks know it gave
+      # (tools/ci/input_check.py, tools/ci/input-check)
+      - name: Keys and mouse check
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: python tools/ci/input_check.py --engine win-x86_64-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\input-check.log"
 
       # The IDE's own windows, as a user sees them with Windows light and
       # dark: tools/ci/ui_tour.py starts the staged IDE with
@@ -1832,7 +1866,7 @@ jobs:
 
       - name: Engine tests
         timeout-minutes: 45
-        run: python tools/ci/run_engine_tests.py --bin win-x86-bin --arch x86 --jobs 4 --log "$env:RUNNER_TEMP\build-logs\engine-tests.log"
+        run: python tools/ci/run_engine_tests.py --bin win-x86-bin --arch x86 --jobs 4 --with-windows core/network/ --log "$env:RUNNER_TEMP\build-logs\engine-tests.log"
 
       # A standalone built from this build's runtime (standalone-community.exe)
       # by its development engine, as the IDE's builder does at its core,
@@ -1851,6 +1885,9 @@ jobs:
         timeout-minutes: 45
         env:
           VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+          # Nobody has copied anything here that test_w32_clipboard.cpp could
+          # replace
+          OXT_TEST_CLIPBOARD: '1'
         run: |
           $dest = Join-Path $env:RUNNER_TEMP 'build-logs'
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
@@ -1883,6 +1920,23 @@ jobs:
         if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
         timeout-minutes: 15
         run: python tools/ci/old_externals_check.py --bin win-x86-bin --out "$env:RUNNER_TEMP\build-logs\old-externals"
+
+      # Copying, pasting and dragging between a standalone and another
+      # program, as the win-x86_64 job does (tools/ci/windows_exchange_check.py)
+      - name: Clipboard exchange check
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: python tools/ci/windows_exchange_check.py --engine win-x86-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\clipboard-exchange-check.log"
+
+      # What scripts get for the keys and the mouse, as in the win-x86_64 job
+      - name: Keys and mouse check
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: python tools/ci/input_check.py --engine win-x86-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\input-check.log"
 
       # What this build's programs export, as the win-x86_64 job compares
       # it: here with the runtime for standalones that the newest release

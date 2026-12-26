@@ -32,7 +32,7 @@ engine's CPU time (from /proc) for a few seconds and the window's size
 (xdotool); then the script says the stack's rect.
 
 Up to 0.2.8 the Linux engine held every stack's window to the stack's
-minimum and maximum on each configure event (engine/src/lnxdclnx.cpp,
+minimum and maximum on each configure event (engine/src/lnx-events.cpp,
 GDK_CONFIGURE), resizable or not, while a stack that is not resizable
 asks the window manager for exactly its own size. A window manager that
 keeps to those hints answered each resize with another configure event,

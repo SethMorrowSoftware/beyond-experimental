@@ -1539,8 +1539,8 @@ interface:
   baseline,
   [`tools/ci/exec-tests-baseline.txt`](tools/ci/exec-tests-baseline.txt)
   and its supplements for each platform, which say why each known failure
-  fails (most need a screen, or check what the engine has done
-  differently since 5.5; on Linux some were written for Windows).
+  fails (most check what the engine has done differently since 5.5; on
+  Linux some were written for Windows).
 
 `--suite` runs some of them; `--filter` takes a regular expression that
 the name `<suite>: <test>` must match, for example
@@ -1581,6 +1581,21 @@ to the Desktop, or set the system clipboard. They run in CI (where `CI`
 is `true`) and are skipped elsewhere unless you pass `--desktop-tests`.
 On Windows the tests run with `the hideConsoleWindows` set, so the
 commands they run open no console windows.
+
+About 70 tests need windows, a mouse, a keyboard or (on Linux) the
+clipboard, which an engine with `-ui` does not have, and skip themselves
+(`TestSkipIfNot "ui"`). On Linux, `--xvfb` then runs each of them once
+more without `-ui`, on a screen of its own: an X server (`Xvfb`) that
+starts for that one test, so that it shares no mouse and no clipboard
+with other tests or with you. It needs `Xvfb` and the libraries that the
+engine draws with, GTK 2 or GTK 3. The Linux x86-64 and arm64 builds pass
+it; the lines of these tests end with `(on a screen)`.
+
+A Windows engine with windows hears of its sockets in another way than one
+with `-ui`: a message to one of them says what can be done with a socket.
+`--with-windows core/network/` runs the tests with that in their names a
+second time without `-ui`, on your own screen, and adds ` (with windows)` to
+their names. Both Windows builds do.
 
 The tests that reach the internet (they look up livecode.com and
 google.com and connect to them, or ask web servers for files) are skipped
@@ -3944,8 +3959,12 @@ places: on a desktop that names no theme, where GTK 2 takes its plain look
 (Raleigh) and GTK 3 takes Adwaita, and under a theme that gave GTK 2 sizes
 of its own. A slider's knob is drawn as large as the theme has it, in the
 middle of what GTK 2 gave it. An external that uses GTK 2 itself does not
-work in the GTK 3 engine, because one process cannot have both. The
-browsers run in processes of their own, and work in either.
+work in the GTK 3 engine, because one process cannot have both: the first
+widget it made would stop the engine for good. So the engine does not take a
+library that needs GTK 2 (`MCLinuxLibraryUnfit` in
+[`lnxmisc.cpp`](engine/src/lnxmisc.cpp)), and says so: on stderr, and in the
+error of an extension that is bound to one. The browsers run in processes
+of their own, and work in either.
 
 **Checks.** The workflow runs on this build what
 [`build-linux.yml`](.github/workflows/build-linux.yml) runs on the GTK 2

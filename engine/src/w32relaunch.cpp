@@ -48,9 +48,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #ifdef FEATURE_RELAUNCH_SUPPORT
 
-#define CWM_TASKBAR_NOTIFICATION (WM_USER + 1)
-#define CWM_RELAUNCH (WM_USER + 3)
-
 static HANDLE s_relaunch_pid_handle = NULL;
 static char *s_relaunch_pid_folder = NULL;
 static char *s_relaunch_pid_filename = NULL;
@@ -493,6 +490,106 @@ bool relaunch_startup(MCStringRef p_stack_name)
 		free(t_relaunch_folder);
 
 	return t_exit && !t_error;
+}
+
+// The other end: what the copy that runs already does with the command line of the new
+// one, which its home stack gets as the parameters of "relaunch". It gives the window
+// that the new one is to bring to the front before it ends, or 0 to let it run.
+LRESULT relaunch_receive(const COPYDATASTRUCT *p_data)
+{
+	LRESULT t_result;
+	t_result = 0;
+	if (p_data -> dwData == CWM_RELAUNCH)
+	{
+		MCresult -> clear();
+
+		MCParameter *t_first_parameter = NULL;
+		MCParameter *t_current_parameter = NULL;
+
+		MCStringRef t_tempstr;
+		MCAutoStringRef t_cmdline;
+		/* UNCHECKED */ MCStringCreateWithBytes((const byte_t*)p_data -> lpData, p_data -> cbData, kMCStringEncodingUTF16, false, t_tempstr);
+		/* UNCHECKED */ MCStringMutableCopyAndRelease(t_tempstr, &t_cmdline);
+		/* UNCHECKED */ MCStringFindAndReplaceChar(*t_cmdline, '\\', '/', kMCStringOptionCompareExact);
+
+		uindex_t sptr = 0;
+		unichar_t t_char;
+		while((t_char = MCStringGetCharAtIndex(*t_cmdline, sptr)) != '\0')
+		{
+			uindex_t t_argument;
+			int t_argument_length;
+
+			while (iswspace(t_char))
+				t_char = MCStringGetCharAtIndex(*t_cmdline, ++sptr);
+
+			t_argument_length = 0;
+			if (t_char == '"')
+			{
+				t_argument = ++sptr;
+				while ((t_char = MCStringGetCharAtIndex(*t_cmdline, sptr)) != '\0'
+					&& t_char != '"')
+				{
+					sptr++;
+					t_argument_length += 1;
+				}
+			}
+			else
+			{
+				t_argument = sptr;
+				// SN-2014-11-19: [[ Bug 14058 ]] We consider the characters which are NOT a space
+				while (t_char != '\0' && !iswspace(t_char))
+				{
+					t_char = MCStringGetCharAtIndex(*t_cmdline, ++sptr);
+					t_argument_length += 1;
+				}
+			}
+
+			if (t_argument_length != 0)
+			{
+				MCParameter *t_parameter;
+				MCAutoStringRef t_param;
+				/* UNCHECKED */ MCStringCopySubstring(*t_cmdline, MCRangeMake(t_argument, t_argument_length), &t_param);
+				t_parameter = new (nothrow) MCParameter;
+				t_parameter -> setvalueref_argument(*t_param);
+				if (t_first_parameter == NULL)
+					t_first_parameter = t_parameter;
+				else
+					t_current_parameter -> setnext(t_parameter);
+				t_current_parameter = t_parameter;
+			}
+
+			if (t_char != '\0')
+				t_char = MCStringGetCharAtIndex(*t_cmdline, ++sptr);
+		}
+
+		if (MCdispatcher -> gethome() -> message(MCM_relaunch, t_first_parameter, False, True) != ES_NORMAL)
+			t_result = 0;
+		else
+		{
+			MCExecContext ctxt(nil, nil, nil);
+			MCAutoValueRef t_value;
+			/* UNCHECKED */ MCresult -> eval(ctxt, &t_value);
+			MCAutoStringRef t_string;
+			/* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
+
+			if (MCStringIsEqualToCString(*t_string, "background", kMCCompareCaseless))
+				t_result = (LRESULT)HWND_BOTTOM;
+			else
+				t_result = MCdefaultstackptr -> getwindow() == NULL ? (LRESULT)HWND_BOTTOM : (LRESULT)(MCdefaultstackptr -> getwindow() -> handle . window);
+		}
+
+		while(t_first_parameter != NULL)
+		{
+			MCParameter *t_next;
+			t_next = t_first_parameter -> getnext();
+			delete t_first_parameter;
+			t_first_parameter = t_next;
+		}
+
+		MCresult -> clear();
+	}
+
+	return t_result;
 }
 
 void relaunch_shutdown(void)

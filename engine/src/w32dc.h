@@ -28,10 +28,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "uidc.h"
 #include "w32flst.h"
+#include "w32-events.h"
 
 #define CWM_TASKBAR_NOTIFICATION (WM_USER + 1)
 #define CWM_RELAUNCH (WM_USER + 3)
-#define CWM_REMOTE (WM_USER + 6)
 // OXT-Beyond: posted to the invisible window when the engine finds that
 // Windows' appearance (light or dark) is not the one its colours and windows
 // were last set for (MCWin32FollowSystemAppearance, w32dcs.cpp)
@@ -66,8 +66,9 @@ extern LRESULT CALLBACK MCSnapshotWindowProc(HWND hwnd, UINT msg,
 	        WPARAM wParam, LPARAM lParam);
 extern LRESULT CALLBACK MCBackdropWindowProc(HWND hwnd, UINT msg,
 	        WPARAM wParam, LPARAM lParam);
-extern LRESULT CALLBACK MCSocketWindowProc(HWND hwnd, UINT msg,
-	        WPARAM wParam, LPARAM lParam);
+
+// What another copy of the program sends to this one when it starts (w32relaunch.cpp)
+extern LRESULT relaunch_receive(const COPYDATASTRUCT *p_data);
 
 class MCEventnode : public MCDLlist
 {
@@ -78,14 +79,19 @@ public:
 	LPARAM lParam;
 	uint2 modifier;
 	uint4 time;
+	// What the engine found out about it when it came (MCWindowsEventState)
 	KeySym keysym;
-	MCEventnode(HWND h, UINT m, WPARAM w, LPARAM l, KeySym k, uint2 mod, uint4 t)
+	UINT key;
+	KeyMove keymove;
+	MCEventnode(const MSG& p_message, const MCWindowsEventState& p_event, uint2 mod, uint4 t)
 	{
-		hwnd = h;
-		msg = m;
-		wParam = w;
-		lParam = l;
-		keysym = k;
+		hwnd = p_message.hwnd;
+		msg = p_message.message;
+		wParam = p_message.wParam;
+		lParam = p_message.lParam;
+		keysym = p_event.keysym;
+		key = p_event.key;
+		keymove = p_event.keymove;
 		modifier = mod;
 		time = t;
 	}
@@ -151,6 +157,10 @@ class MCScreenDC : public MCUIDC
 	Boolean owndnd;
 	HWND invisiblehwnd;
 	UINT mousetimer;
+
+	MCWindowsEventState m_event;
+	MCWindowsKeyboardState m_keyboard;
+	MCWindowsMouseState m_mouse;
 
 	bool backdrop_active;
 	bool backdrop_hard;
@@ -295,7 +305,6 @@ public:
 	virtual Boolean wait(real8 duration, Boolean dispatch, Boolean anyevent);
 	virtual void flushevents(uint2 e);
 	virtual Boolean istripleclick();
-//	virtual char *charsettofontname(uint1 chharset, const char *oldfontname);
 	virtual uint1 fontnametocharset(MCStringRef p_fontname);
 	virtual void clearIME(Window w);
 	virtual void openIME();
@@ -349,11 +358,42 @@ public:
 	uint2 getncolors();
 
 	void appendevent(MCEventnode *tptr);
+	// Lets a message wait for its turn, with the modifier keys and the time as they are
+	void queueevent(const MSG& p_message);
 	void setmods();
 
 	KeySym getkeysym(WPARAM wParam, LPARAM lParam);
 
 	Boolean handle(real8 sleep, Boolean dispatch, Boolean anyevent, Boolean &abort, Boolean &reset);
+
+	MCWindowsEventState& getevent(void) { return m_event; }
+
+	// What the window procedure does for a message. Those that give false leave it to
+	// Windows to do what it does itself with such a message.
+
+	// (w32-keyboard.cpp)
+	void HandleFocus(const MSG& p_message);
+	void HandleDeadChar(const MSG& p_message);
+	bool HandleChar(MSG& x_message);
+	bool HandleKeyDown(const MSG& p_message);
+	void HandleKeyUp(const MSG& p_message);
+	// What a key has typed, for its keyUp
+	void settyped(UINT p_key, uint32_t p_typed);
+	bool HandleComposition(const MSG& p_message);
+	void HandleInputMethodWindow(const MSG& p_message);
+
+	// (w32-mouse.cpp)
+	bool HandleSetCursor(const MSG& p_message);
+	void HandleCaptureChanged(const MSG& p_message);
+	void HandleCancelMode(const MSG& p_message);
+	bool HandleMouseMove(const MSG& p_message);
+	void HandleLeaveCheck(void);
+	void HandleTimer(void);
+	void HandleButton(const MSG& p_message);
+	// From now on scripts know what the message says of a button: it is their turn to get
+	// it, or they have thrown it away
+	void tellbutton(UINT p_message);
+	void HandleWheel(const MSG& p_message);
 
 	Boolean getgrabbed();
 	HWND getinvisiblewindow();
@@ -385,6 +425,8 @@ public:
 	static LPCSTR convertutf8toansi(const char *p_utf8_string);
 
 private:
+	void startleavecheck(void);
+
 	/* Refetch any system metric information that may be changed by either a
 	 * WM_SETTINGCHANGE or WM_DISPALYCHANGE message. */
 	void updatemetrics(void);

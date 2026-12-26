@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "clipboard.h"
+#include "variable.h"
 #include "templateobjects.h"
 #include "cursors.h"
 
@@ -296,8 +297,14 @@ Boolean MCImage::noblack()
 
 void MCImage::cutimage()
 {
-	copyimage();
-	if (convert_to_mutable())
+	// OXT-Beyond: what is cut has to be on the clipboard before it goes
+	if (!copyimage())
+	{
+		MCresult->sets("can't write to clipboard");
+		return;
+	}
+	
+	if (isediting() || convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->cutoutsel();
 	}
@@ -305,7 +312,7 @@ void MCImage::cutimage()
 	layer_redrawall();
 }
 
-void MCImage::copyimage()
+bool MCImage::copyimage()
 {
 	bool t_success = true;
 	
@@ -322,12 +329,15 @@ void MCImage::copyimage()
 	else
 		getclipboardtext(&t_image_data);
 	
-	if (*t_image_data != NULL)
-    {
-        // Clear the clipboard and add the image to it.
-        MCClipboard::GetSystemClipboard()->Clear();
-        MCClipboard::GetSystemClipboard()->AddImage(*t_image_data);
-    }
+	if (*t_image_data == NULL)
+		return true;
+	
+    // Clear the clipboard and add the image to it, as one change: other
+    // programs can put something else on a clipboard that is empty.
+    MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard(), true);
+    MCClipboard::GetSystemClipboard()->Clear();
+    MCClipboard::GetSystemClipboard()->AddImage(*t_image_data);
+    return t_lock.Unlock();
 }
 
 void MCImage::delimage()

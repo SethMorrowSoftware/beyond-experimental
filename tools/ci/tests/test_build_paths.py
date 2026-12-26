@@ -135,6 +135,14 @@ ONLY_NAMED = {
         'only named in the header of the baseline it writes',
     ('run_engine_tests.py', 'win_crashtrace.py'):
         'run on Windows only (family == "windows")',
+    ('windows_exchange_check.py', 'grab_menu_check.py'):
+        'the screen of a run with Wine, on Linux',
+    ('input_check.py', 'clipboard_exchange_check.py'):
+        'how an engine for Linux is started',
+    ('input_check.py', 'windows_exchange_check.py'):
+        'how an engine for Windows is started',
+    ('input_check.py', 'mac_exchange_check.py'):
+        'how an engine for macOS is started',
 }
 
 

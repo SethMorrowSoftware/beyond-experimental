@@ -509,7 +509,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 
 #if defined(__EMSCRIPTEN__)
 			// OXT-Beyond: a web standalone starts a drag as the desktop
-			// engines do (w32dcw32.cpp, mac-core.mm): when the mouse has
+			// engines do (w32-mouse.cpp, mac-mouse.mm): when the mouse has
 			// moved dragDelta points from where a button went down, while
 			// it is still down. The page then follows the drag
 			// (MCScreenDC::dodragdrop(), em-dc.cpp). Mobile engines have

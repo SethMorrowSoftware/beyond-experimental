@@ -1449,7 +1449,7 @@ MCScreenDC::dodragdrop(Window w,
 
 	/* The drag has the mouse now: the press that started it is over for
 	 * the stacks, as on a Mac (MCMacPlatformSyncMouseBeforeDragging(),
-	 * mac-core.mm), and its button going up drops what the drag carries */
+	 * mac-mouse.mm), and its button going up drops what the drag carries */
 	MCInputSetButtons(0);
 	m_drag_state = kMCEmscriptenDragStateDragging;
 

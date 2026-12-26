@@ -751,14 +751,6 @@ Boolean MCScreenDC::abortkey()
 	return False;
 }
 
-void MCScreenDC::waitconfigure(Window w)
-{
-}
-
-void MCScreenDC::waitreparent(Window w)
-{
-}
-
 void MCScreenDC::waitfocus()
 {
 }

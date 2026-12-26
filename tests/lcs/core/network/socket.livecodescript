@@ -35,6 +35,7 @@ they are PORT and PEER there.
 constant kWaitSeconds = 20
 
 local sPort, sPeer, sMessages, sOldInterval, sOldInterface
+local sOpened, sAnswers
 
 on TestSetup
    -- a browser's page cannot listen on a socket
@@ -660,6 +661,29 @@ on TestTheOtherEndCloses
    TestAssert "until it is closed", _WaitUntilGone(sPeer)
 end TestTheOtherEndCloses
 
+-- Several connections end at once: each is told of once, and what still waits to
+-- read is not answered. (In a Windows app it was answered with nothing, and
+-- socketClosed came again, when something else had happened to a socket by then.)
+on TestTheOtherEndsCloseAtOnce
+   local tNumber, tPeers, tPeer, tExpected
+   _Listen
+   repeat with tNumber = 1 to 5
+      put empty into sPeer
+      put empty into sMessages
+      open socket to _Client(tNumber)
+      TestAssert "connection" && tNumber && "is accepted", _WaitFor("accepted")
+      put sPeer & return after tPeers
+      read from socket _Client(tNumber) until return with message "skRead"
+      put "socketClosed 127.0.0.1:PORT|" & tNumber & return after tExpected
+   end repeat
+   _Pause 50
+   put empty into sMessages
+   repeat for each line tPeer in tPeers
+      close socket tPeer
+   end repeat
+   _Expect "each is told of once", tExpected, true
+end TestTheOtherEndsCloseAtOnce
+
 -- What was written arrives, though the socket was closed right after
 on TestCloseAfterAWrite
    local tMuch
@@ -1013,3 +1037,52 @@ on TestReadWhileAReadWaitsForTheEnd
    _Expect "the first gets a part of a line", "read PEER [tw]" & return & "socketClosed PEER"
    TestAssert "the socket is gone", _WaitUntilGone(sPeer)
 end TestReadWhileAReadWaitsForTheEnd
+
+on skManyOpened pSocket
+   add 1 to sOpened
+   read from socket pSocket until return with message "skManyAnswered"
+end skManyOpened
+
+on skManyAccepted pSocket
+   read from socket pSocket until return with message "skManyAsked"
+end skManyAccepted
+
+on skManyAsked pSocket, pData
+   write "answer to" && pData to socket pSocket
+end skManyAsked
+
+on skManyAnswered pSocket, pData
+   set the itemDelimiter to "|"
+   put item 2 of pSocket & ":" && pData after sAnswers
+end skManyAnswered
+
+-- On Windows an engine without windows asked for the first 64 of its sockets only.
+-- The others sent no message, not even that they were open.
+on TestManyAtOnce
+   local i, tExpected, tEnd
+   put 0 into sOpened
+   put empty into sAnswers
+   accept connections on port 0 with message "skManyAccepted"
+   put it into sPort
+   repeat with i = 1 to 50
+      open socket to _Client(i) with message "skManyOpened"
+      put the milliseconds + kWaitSeconds * 1000 into tEnd
+      repeat until sOpened is i or the milliseconds > tEnd
+         wait 1 millisecond with messages
+      end repeat
+      if sOpened is not i then exit repeat
+      put i & ": answer to" && i & return after tExpected
+   end repeat
+   TestAssertIs "all are open", sOpened, 50
+   TestAssert "at both ends", the number of lines of the openSockets >= 101
+
+   repeat with i = 1 to 50
+      write i & return to socket _Client(i)
+   end repeat
+   put the milliseconds + kWaitSeconds * 1000 into tEnd
+   repeat until the number of lines of sAnswers >= 50 or the milliseconds > tEnd
+      wait 10 milliseconds with messages
+   end repeat
+   sort lines of sAnswers numeric by word 1 of each
+   TestAssertIs "and all are answered", sAnswers, tExpected
+end TestManyAtOnce

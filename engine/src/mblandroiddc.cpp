@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "field.h"
 #include "notify.h"
+#include "wakeup.h"
 #include "statemnt.h"
 #include "funcs.h"
 #include "eventqueue.h"
@@ -59,6 +60,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <android/bitmap.h>
 #include <GLES3/gl3.h>
 #include <unistd.h>
+#include <atomic>
 
 #include "libscript/script.h"
 
@@ -542,6 +544,21 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// Whether the wait has been broken since it last looked what there is to do. It
+// need not be broken again then, which is a call of Java each time.
+static std::atomic<bool> s_woken(false);
+
+bool MCWakeUpInitialize(void)
+{
+	return true;
+}
+
+void MCWakeUp(void)
+{
+	if (!s_woken.exchange(true))
+		MCAndroidBreakWait();
+}
+
 Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
     MCDeletedObjectsEnterWait(dispatch);
@@ -567,6 +584,8 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		DoRunloopActions();
 
         // MM-2015-06-05: [[ MobileSockets ]] Dispatch any waiting notifications.
+        // (What comes from now on breaks the wait again.)
+        s_woken.exchange(false);
         if (MCNotifyDispatch(dispatch == True) && anyevent)
         {
 			s_java_env->PopLocalFrame(nullptr);

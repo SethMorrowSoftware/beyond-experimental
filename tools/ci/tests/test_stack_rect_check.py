@@ -137,7 +137,7 @@ class Workflows(unittest.TestCase):
 
 
 class EngineFix(unittest.TestCase):
-    """engine/src/lnxstack.cpp and lnxdclnx.cpp: a request is skipped only when
+    """engine/src/lnxstack.cpp and lnx-events.cpp: a request is skipped only when
     the window has the rect and was asked for no other, a window that is shown
     again is asked for its rect, and a size that comes back is not taken over."""
 
@@ -159,9 +159,9 @@ class EngineFix(unittest.TestCase):
         self.assertLess(asked, body.index('MCscreen -> openwindow(window, override);'))
 
     def test_configure_asks_again_before_the_stack_takes_the_size(self):
-        text = read('engine', 'src', 'lnxdclnx.cpp')
-        start = text.index('case GDK_CONFIGURE:')
-        body = text[start:text.index('case GDK_CLIENT_EVENT:', start)]
+        text = read('engine', 'src', 'lnx-events.cpp')
+        start = text.index('void MCScreenDC::HandleConfigure')
+        body = text[start:text.index('\n}\n', start)]
         self.assertLess(body.index('MCLinuxWindowConfigured('), body.index('wreshape'))
 
 

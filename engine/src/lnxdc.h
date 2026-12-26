@@ -25,6 +25,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "uidc.h"
 #include "lnxflst.h"
 #include "lnx-clipboard.h"
+#include "lnx-selection.h"
+#include "clickcounter.h"
 
 #define XLOOKUPSTRING_SIZE 32
 #define CONFIGURE_WAIT 0.5
@@ -139,15 +141,6 @@ private:
 	bool m_was_held;
 };
 
-// The window that asked for a selection, as a reference for the caller to
-// release with g_object_unref (NULL if it has gone). The event has its XID with
-// GDK 2 and a window with GDK 3.
-GdkWindow *MCLinuxCopySelectionRequestor(GdkDisplay *p_display, GdkEvent *p_event);
-
-// Tells the window that asked for a selection (p_event, a GDK_SELECTION_REQUEST)
-// that its data is ready in p_property, or with GDK_NONE that there is none
-void MCLinuxAnswerSelectionRequest(GdkDisplay *p_display, GdkEvent *p_event, GdkAtom p_property);
-
 MCGFloat MCLinuxGetLogicalToScreenScale(void);
 
 // OXT-Beyond: what the window manager was asked for a stack's window, and what
@@ -174,10 +167,16 @@ class MCScreenDC : public MCUIDC
 	Window NULLWindow = None;
 	
 	MCEventnode *pendingevents = nullptr;
+	// Whether Control-period can be among those that have come since a script last
+	// looked for it (takeabortkey)
+	bool m_has_abort_key = false;
+
+	// What other programs are being given in pieces of what was copied here
+	MCLinuxSelectionTransfers m_selection_transfers;
 	
 	Boolean ownselection = False;
 	MCString selectiontext;
-	Boolean doubleclick = False;
+	MCClickCounter m_clicks;
 
 #ifndef _LINUX_GTK3
 	GdkColormap *cmap = nullptr;			// Native colourmap
@@ -343,8 +342,6 @@ public:
 	
 	virtual void expose();
 	virtual Boolean abortkey();
-	virtual void waitconfigure(Window w);
-	virtual void waitreparent(Window w);
 	virtual void waitfocus();
 	virtual uint2 querymods();
 	virtual Boolean getmouse(uint2 button, Boolean& r_abort);
@@ -364,9 +361,7 @@ public:
 	KeySym translatekeysym(KeySym sym, uint4 keycode);
 	virtual bool getkeysdown(MCListRef& r_list);
 	void setmods(guint state, KeySym sym, uint2 button, Boolean release);
-	Boolean handle(Boolean dispatch, Boolean anyevent,
-	               Boolean &abort, Boolean &reset);
-	void waitmessage(Window w, int event_type);
+	Boolean handle(Boolean& r_abort);
 	
 	// IM-2014-01-29: [[ HiDPI ]] Apply screen workarea to given MCDisplay array
 	bool apply_workarea(MCDisplay *p_displays, uint32_t p_display_count);
@@ -414,10 +409,16 @@ public:
     
     // Queues an event as a pending event
     void EnqueueEvent(GdkEvent *);
+    Boolean takeabortkey(void);
     
     // Answers a request for one of the selections (PRIMARY, CLIPBOARD and
     // the drag-and-drop one) that this application owns
     void HandleSelectionRequest(GdkEvent *);
+    
+    // Goes on with an answer that is sent in pieces, if the event (that a
+    // property of a window has changed, or that it is gone) is about one
+    bool IsSelectionTransfer(const GdkEvent *) const;
+    void HandleSelectionTransfer(const GdkEvent *);
     
     // IME events
     void IME_OnCommit(GtkIMContext*, gchar *p_utf8_string);
@@ -437,6 +438,20 @@ public:
 
 private:
     
+    // What is done with an event (lnx-events.cpp), and whether it is one that a wait
+    // for messages ends with. It can be replaced by a newer one of its kind
+    bool HandleEvent(GdkEvent*& x_event, Boolean& x_abort);
+    void HandleFocusIn(const GdkEventFocus&);
+    void HandleFocusOut(const GdkEventFocus&);
+    void HandleKey(GdkEventKey&, Boolean& x_abort);
+    void HandleCrossing(const GdkEventCrossing&);
+    void HandleMotion(GdkEvent*& x_event);
+    void HandleScroll(const GdkEventScroll&);
+    void HandleButtonPress(const GdkEventButton&);
+    void HandleButtonRelease(const GdkEventButton&);
+    void HandleWindowState(const GdkEventWindowState&);
+    void HandleConfigure(const GdkEventConfigure&);
+    void HandleSelectionClear(const GdkEventSelection&);
     void DnDClientEvent(GdkEvent*);
 };
 
