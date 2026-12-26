@@ -52,7 +52,7 @@ MCStack *MCStacknode::getstack()
 	return stackptr;
 }
 
-MCStacklist::MCStacklist(bool p_manage_topstack)
+MCStacklist::MCStacklist()
     : restart(False)
 {
 	stacks = NULL;
@@ -66,8 +66,6 @@ MCStacklist::MCStacklist(bool p_manage_topstack)
 	active = True;
 #endif
 	dirty = false;
-	
-	m_manage_topstack = p_manage_topstack;
 }
 
 MCStacklist::~MCStacklist()
@@ -112,26 +110,6 @@ void MCStacklist::remove(MCStack *sptr)
 	while (tptr != stacks);
 }
 
-void MCStacklist::destroy()
-{
-	if (stacks != NULL)
-	{
-		Boolean oldstate = MClockmessages;
-		MClockmessages = True;
-        MCerrorlock++;
-        while (stacks != NULL)
-		{
-			MCStacknode *tptr = stacks->remove(stacks);
-			if (tptr -> getstack() -> del(false))
-                tptr->getstack()->scheduledelete();
-			delete tptr;
-		}
-        MCerrorlock--;
-        
-		MClockmessages = oldstate;
-	}
-}
-
 Boolean MCStacklist::isempty()
 {
 	return stacks == NULL;
@@ -165,7 +143,7 @@ static bool stack_is_above(MCStack *p_stack_a, MCStack *p_stack_b)
 
 void MCStacklist::top(MCStack *sptr)
 {
-	if (stacks == NULL || !m_manage_topstack)
+	if (stacks == NULL)
 		return;
 
 	MCStacknode *tptr = stacks;

@@ -85,7 +85,7 @@ protected:
 		MCStartupSetEnginePath(MCSTR(p_engine));
 		MCPatternsInitialize();
 		MCselected = new MCSellist;
-		MCstacks = new MCStacklist(true);
+		MCstacks = new MCStacklist;
 		// (that of an engine without windows)
 		MCscreen = new MCUIDC;
 		MCInterfaceInitialize(*m_ctxt);

@@ -1383,9 +1383,7 @@ Boolean MCStack::del(bool p_check_flag)
         MCStack *t_substack = substacks;
         if (t_substack -> del(false))
         {
-            /* Schedule the substack for deletion - unlike a main stack we don't
-             * need to check for it being in the MCtodestroy list as only mainstacks
-             * can ever be in that list. */
+            /* Schedule the substack for deletion */
             t_substack->scheduledelete();
         }
         else if (!t_substack->isdeleted())

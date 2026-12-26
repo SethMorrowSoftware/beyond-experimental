@@ -62,7 +62,6 @@ extern Boolean MCswapbytes;
 extern MCUndolist *MCundos;
 extern MCSellist *MCselected;
 extern MCStacklist *MCstacks;
-extern MCStacklist *MCtodestroy;
 extern MCDispatch *MCdispatcher;
 extern MCStackHandle MCtopstackptr;
 extern MCStackHandle MCdefaultstackptr;

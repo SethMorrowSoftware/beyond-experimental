@@ -58,6 +58,7 @@ Software Foundation. */
 #include "startup.h"
 #include "inputstate.h"
 #include "messagepath.h"
+#include "closedstacks.h"
 #include "engine-settings.h"
 #include "express.h"
 #include "internal.h"
@@ -193,12 +194,9 @@ Boolean MCRespringDoRespring(void)
     MCexitall = False;
 
 #endif /* OXT-TOM */
-    // Drain the pending-destroy list
-    if (MCtodestroy != nil && !MCtodestroy->isempty())
-#if defined(_MACOSX) /* OXT-TOM: macOS */
-        MCtodestroy->destroy();
-#else /* OXT-TOM: Windows */
-        MCtodestroy->destroy();
+    // The closed stacks that wait to be destroyed
+    MCClosedStacksDestroy();
+#if !defined(_MACOSX) /* OXT-TOM: Windows */
 
     // Once more, in case destroy triggered it
     MCEngineCancelQuit();

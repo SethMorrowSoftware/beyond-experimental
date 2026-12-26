@@ -46,7 +46,7 @@ protected:
 		EngineWithObjects::SetUp();
 		MClockmessages = True;
 		// (Asked for the menu that has a key)
-		MCstacks = new MCStacklist(true);
+		MCstacks = new MCStacklist;
 		m_one = make_stack();
 		m_card_one = make_card(m_one, "a");
 		m_one -> appendcard(m_card_one);

@@ -568,11 +568,7 @@ bool MCSellist::clipboard(bool p_is_cut)
                         MCObject* t_obj = tptr->m_ref;
                         
                         if (t_obj->del(true))
-                        {
-                            if (t_obj->gettype() == CT_STACK)
-                                MCtodestroy -> remove(MCObjectCast<MCStack>(t_obj));
 							t_obj->scheduledelete();
-                        }
 					}
 
 					delete tptr;

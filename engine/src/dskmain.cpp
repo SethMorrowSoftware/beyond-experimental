@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "startup.h"
 #include "dispatch.h"
 #include "stacklst.h"
+#include "closedstacks.h"
 #include "stack.h"
 #include "debug.h"
 #include "card.h"
@@ -422,10 +423,10 @@ bool X_main_loop_iteration()
 	MCRedrawUpdateScreen();
 	MCEngineEndAbort();
 	MCDebugger::NoneRuns();
-    if (!MCtodestroy -> isempty())
+    if (MCClosedStacksIsWaiting())
     {
         MCTooltipClear();
-        MCtodestroy -> destroy();
+        MCClosedStacksDestroy();
     }
 	MCMessagePathClean();
 	MCscreen->siguser();

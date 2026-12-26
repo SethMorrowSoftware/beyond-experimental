@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "button.h"
 #include "group.h"
 #include "stacklst.h"
+#include "closedstacks.h"
 #include "cardlst.h"
 #include "sellst.h"
 #include "hndlrlst.h"
@@ -131,8 +132,7 @@ void MCStack::checkdestroy()
 					}
 					while (sptr != substacks);
 				}
-                MCtodestroy -> remove(this); // prevent duplicates
-                MCtodestroy -> add(this);
+                MCClosedStacksAdd(this);
 			}
 	}
 	// (The templateStack is on nothing)
@@ -2230,7 +2230,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	// and there is nothing to open any more. That is no error
 	MCObjectKeeper t_keeper(this);
 
-    MCtodestroy -> remove(this);
+    MCClosedStacksRemove(this);
 	if (wm == WM_LAST)
     {
 		if (opened)

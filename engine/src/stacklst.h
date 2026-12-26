@@ -100,12 +100,9 @@ class MCStacklist
 
 	// MW-2011-08-17: [[ Redraw ]] This is true if something needs updating.
 	bool dirty;
-	
-	// IM-2016-11-22: [[ Bug 18852 ]] true if this stacklist should set the topstack when its contents change
-	bool m_manage_topstack;
 
 public:
-	MCStacklist(bool p_manage_topstack);
+	MCStacklist();
 	~MCStacklist();
 	void add(MCStack *sptr);
 	void remove(MCStack *sptr);
@@ -113,7 +110,6 @@ public:
 	MCStacknode *topnode(void) { return stacks; }
 	MCStacknode *bottomnode(void) { return stacks -> prev(); }
 
-	void destroy();
 	Boolean isempty();
 	bool stackprops(MCExecContext& ctxt, Properties p_property, MCListRef& r_list);
 	Boolean doaccelerator(KeySym key);

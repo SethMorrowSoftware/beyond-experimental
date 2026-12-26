@@ -77,6 +77,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "menustate.h"
 #include "toolstate.h"
 #include "messagepath.h"
+#include "closedstacks.h"
 #include "callstack.h"
 #include "processtable.h"
 #include "license.h"
@@ -130,7 +131,6 @@ Boolean MCswapbytes;
 MCUndolist *MCundos;
 MCSellist *MCselected;
 MCStacklist *MCstacks;
-MCStacklist *MCtodestroy;
 MCDispatch *MCdispatcher;
 MCStackHandle MCtopstackptr;
 MCStackHandle MCdefaultstackptr;
@@ -195,7 +195,7 @@ void X_clear_globals(void)
 	MCundos = nil;
 	MCselected = nil;
 	MCstacks = nil;
-    MCtodestroy = nil;
+	MCClosedStacksInitialize();
 	MCdispatcher = nil;
 	MCtopstackptr = nil;
 	MCdefaultstackptr = nil;
@@ -512,9 +512,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	
 	MCundos = new (nothrow) MCUndolist;
 	MCselected = new (nothrow) MCSellist;
-	MCstacks = new (nothrow) MCStacklist(true);
-	// IM-2016-11-22: [[ Bug 18852 ]] Changes to MCtodestroy shouldn't affect MCtopstack
-    MCtodestroy = new (nothrow) MCStacklist(false);
+	MCstacks = new (nothrow) MCStacklist;
 
 	MCdispatcher = new (nothrow) MCDispatch;
 	MCTooltipInitialize();
@@ -635,7 +633,7 @@ int X_close(void)
 	MCscreen->close(True);
 #endif
 
-    delete MCtodestroy;
+	MCClosedStacksFinalize();
     
     MCModeFinalize();
     
