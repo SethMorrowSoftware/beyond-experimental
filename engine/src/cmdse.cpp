@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 
 #include "license.h"
 #include "socket.h"
@@ -1275,7 +1276,7 @@ void MCMM::exec_ctxt(MCExecContext &ctxt)
 			// tempo and the notes are not evaluated, as before.
 			MCAutoStringRef t_notes;
 			double t_tempo = 0.0;
-			if (loc != NULL && MCMMIsHyperCardSound(optr != nil ? (MCStack *)optr : MCdefaultstackptr, etype, *t_clip_name))
+			if (loc != NULL && MCMMIsHyperCardSound(optr != nil ? (MCStack *)optr : MCDefaultStackGet(), etype, *t_clip_name))
 			{
 				if (!ctxt . EvalExprAsStringRef(loc, EE_PLAY_BADLOC, &t_notes))
 					return;

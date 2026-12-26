@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -23,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dispatch.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "uidc.h"
 
 #include "card.h"
@@ -494,8 +499,8 @@ void MCScreenDC::processtaskbarnotify(HWND hwnd, WPARAM wparam, LPARAM lparam)
 		t_menu = f_icon_menu;
 		if (t_menu != nil)
 		{
-			if (MCdefaultstackptr != NULL)
-				MCdefaultstackptr -> getcurcard() -> message(MCM_status_icon_menu_opening);
+			if (MCDefaultStackGet() != NULL)
+				MCDefaultStackGet() -> getcurcard() -> message(MCM_status_icon_menu_opening);
 
 			if (t_menu != NULL)
 			{
@@ -510,8 +515,8 @@ void MCScreenDC::processtaskbarnotify(HWND hwnd, WPARAM wparam, LPARAM lparam)
 					MCAutoStringRef t_pick;
 					/* UNCHECKED */ MCStringCreateMutable(0, &t_pick);
 					build_pick_string(t_menu, t_command, *t_pick);
-					if (MCdefaultstackptr != NULL)
-						MCdefaultstackptr -> getcurcard() -> message_with_valueref_args(MCM_status_icon_menu_pick, *t_pick);
+					if (MCDefaultStackGet() != NULL)
+						MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(MCM_status_icon_menu_pick, *t_pick);
 				}
 			}
 		}
@@ -535,8 +540,8 @@ void MCScreenDC::processtaskbarnotify(HWND hwnd, WPARAM wparam, LPARAM lparam)
 
 		if (!s_got_dblclick)
 		{
-			if (MCdefaultstackptr)
-				MCdefaultstackptr -> getcurcard() -> message_with_args(MCM_status_icon_click, t_button);
+			if (MCDefaultStackGet() != nil)
+				MCDefaultStackGet() -> getcurcard() -> message_with_args(MCM_status_icon_click, t_button);
 		}
 		else
 			s_got_dblclick = false;
@@ -556,8 +561,8 @@ void MCScreenDC::processtaskbarnotify(HWND hwnd, WPARAM wparam, LPARAM lparam)
 			t_button = 3;
 
 		s_got_dblclick = true;
-		if (MCdefaultstackptr)
-			MCdefaultstackptr -> getcurcard() -> message_with_args(MCM_status_icon_double_click, t_button);
+		if (MCDefaultStackGet() != nil)
+			MCDefaultStackGet() -> getcurcard() -> message_with_args(MCM_status_icon_double_click, t_button);
 	}
 	break;
 	}

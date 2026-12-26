@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "util.h"
@@ -898,8 +899,8 @@ void MCPlatformHandleMenuUpdate(MCPlatformMenuRef p_menu)
 	// If the menu is the icon menu, send an 'iconMenuOpening' message.
 	if (((MCScreenDC *)MCscreen) -> isiconmenu(p_menu))
 	{
-		if (MCdefaultstackptr)
-			MCdefaultstackptr -> getcard() -> message(MCM_icon_menu_opening);
+		if (MCDefaultStackGet() != nil)
+			MCDefaultStackGet() -> getcard() -> message(MCM_icon_menu_opening);
 		return;
 	}
 	
@@ -1020,8 +1021,8 @@ void MCPlatformHandleMenuSelect(MCPlatformMenuRef p_menu, uindex_t p_item_index)
 	{
 		if (((MCScreenDC *)MCscreen) -> isiconmenu(t_last_menu))
 		{
-			if (MCdefaultstackptr)
-				MCdefaultstackptr -> getcard() -> message_with_valueref_args(MCM_icon_menu_pick, *t_result);
+			if (MCDefaultStackGet() != nil)
+				MCDefaultStackGet() -> getcard() -> message_with_valueref_args(MCM_icon_menu_pick, *t_result);
 		}
 		else
 		{

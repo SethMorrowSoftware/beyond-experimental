@@ -40,6 +40,7 @@
 #include "eventqueue.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "hndlrlst.h"
 
@@ -248,7 +249,7 @@ extern "C" MC_DLLEXPORT_DEF MCScriptObjectRef MCEngineExecResolveScriptObject(MC
         return nil;
     }
     
-    MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+    MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
     
 	// Create a script point with the value we are taking the id from.
     MCScriptPoint sp(p_object_id);
@@ -406,7 +407,7 @@ extern "C" MC_DLLEXPORT_DEF void MCEngineExecGetPropertyOfScriptObject(MCStringR
         return;
     }
 	
-    MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+    MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
 
     // AL-2015-07-24: [[ Bug 15630 ]] Syntax binding dictates value returned as out parameter rather than directly
 	r_value = MCEngineGetPropertyOfObject(ctxt, p_property, t_object, t_part_id);
@@ -470,7 +471,7 @@ extern "C" MC_DLLEXPORT_DEF void MCEngineExecSetPropertyOfScriptObject(MCValueRe
 	if (!MCEngineEvalObjectOfScriptObject(p_object, t_object, t_part_id))
 		return;
 	
-    MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+    MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
 
 	MCEngineSetPropertyOfObject(ctxt, p_property, t_object, t_part_id, p_value);
 }
@@ -591,7 +592,7 @@ MCValueRef MCEngineDoSendToObjectWithArguments(bool p_is_function, MCStringRef p
     if (!MCNameCreate(p_message, &t_message_as_name))
         return nil;
     
-    MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+    MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
     MCAutoCustomPointer<MCParameter, MCEngineFreeScriptParameters> t_params;
     t_params = nil;
     
@@ -646,9 +647,9 @@ MCObject* MCEngineCurrentContextObject(void)
     {
         t_object = MCWidgetGetHost(MCcurrentwidget);
     }
-    else if (MCdefaultstackptr)
+    else if (MCDefaultStackGet() != nil)
     {
-        t_object = MCdefaultstackptr->getcurcard();
+        t_object = MCDefaultStackGet()->getcurcard();
     }
     
     if (t_object == nullptr)
@@ -683,7 +684,7 @@ void MCEngineDoPostToObjectWithArguments(MCStringRef p_message, MCObject *p_obje
     if (!MCNameCreate(p_message, &t_message_as_name))
         return;
     
-    MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+    MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
     MCParameter *t_params;
     MCValueRef t_result;
     t_params = nil;
@@ -932,7 +933,7 @@ public:
     
     void Dispatch(void)
     {
-        MCdefaultstackptr -> getcard() -> message_with_valueref_args(MCNAME("logChanged"), s_log_buffer);
+        MCDefaultStackGet() -> getcard() -> message_with_valueref_args(MCNAME("logChanged"), s_log_buffer);
         MCStringRemove(s_log_buffer, MCRangeMake(0, MCStringGetLength(s_log_buffer)));
         s_log_update_pending = false;
     }

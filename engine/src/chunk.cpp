@@ -54,6 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 
 #include "exec.h"
@@ -2415,7 +2416,7 @@ void MCChunk::count(MCExecContext &ctxt, Chunk_term tocount, Chunk_term ptype, u
                 ctxt . Throw();
                 return;
             }
-            optr = MCdefaultstackptr;
+            optr = MCDefaultStackGet();
         }
         if (tocount == CT_MARKED)
         {

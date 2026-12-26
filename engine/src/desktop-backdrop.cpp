@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphicscontext.h"
 #include "interface-settings.h"
 #include "stack.h"
+#include "currentstacks.h"
 
 #include "platform.h"
 
@@ -167,12 +168,12 @@ void MCScreenDC::redrawbackdrop(MCPlatformSurfaceRef p_surface, MCGRegionRef p_r
 
 void MCScreenDC::mousedowninbackdrop(uint32_t p_button, uint32_t p_count)
 {
-	MCdefaultstackptr -> getcard() -> message_with_args(MCM_mouse_down_in_backdrop, p_button + 1);
+	MCDefaultStackGet() -> getcard() -> message_with_args(MCM_mouse_down_in_backdrop, p_button + 1);
 }
 
 void MCScreenDC::mouseupinbackdrop(uint32_t p_button, uint32_t p_count)
 {
-	MCdefaultstackptr -> getcard() -> message_with_args(MCM_mouse_up_in_backdrop, p_button + 1);
+	MCDefaultStackGet() -> getcard() -> message_with_args(MCM_mouse_up_in_backdrop, p_button + 1);
 }
 
 void MCScreenDC::mousereleaseinbackdrop(uint32_t p_button)

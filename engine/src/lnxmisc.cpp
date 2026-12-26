@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "inputstate.h"
 #include "interface-settings.h"
@@ -357,7 +358,7 @@ static bool MCLinuxPaletteIsAwayWithOwner(MCStack *p_palette)
 bool MCLinuxPaletteIsKeptFrom(MCStack *p_palette, MCStack *p_stack)
 {
 	return MCLinuxPalettesNeedOwner(p_stack) &&
-		(MCfocusedstackptr != p_stack || MCLinuxPaletteIsAwayWithOwner(p_palette));
+		(MCFocusedStackGet() != p_stack || MCLinuxPaletteIsAwayWithOwner(p_palette));
 }
 
 // Make the palette p_palette the stack p_owner's: called as a palette opens,
@@ -480,7 +481,7 @@ bool MCLinuxFocusEventIsForRaise(GdkWindow *p_window, bool p_in)
 		if (s_raise_palette_kept || s_raise_owner_kept)
 			s_raise_owner = 0;
 		// not when another stack has had the keyboard in between
-		return s_raise_owner_kept && MCdispatcher->findstackd(p_window) == MCfocusedstackptr;
+		return s_raise_owner_kept && MCdispatcher->findstackd(p_window) == MCFocusedStackGet();
 	}
 	if (t_window == s_raise_palette)
 	{

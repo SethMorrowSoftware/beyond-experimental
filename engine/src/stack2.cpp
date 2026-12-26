@@ -54,6 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "messagepath.h"
 #include "debug.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "inputstate.h"
 #include "menustate.h"
@@ -706,7 +707,7 @@ MCStack *MCStack::clone()
 	newsptr->parent = MCdispatcher->gethome();
 	if (this != MCTemplatesGetStack() || (rect.x == 0 && rect.y == 0))
 	{
-		newsptr->positionrel(MCdefaultstackptr->rect, OP_CENTER, OP_MIDDLE);
+		newsptr->positionrel(MCDefaultStackGet()->rect, OP_CENTER, OP_MIDDLE);
 		newsptr->rect.x += MCcloneoffset;
 		newsptr->rect.y += MCcloneoffset;
 	}
@@ -2312,10 +2313,10 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	{
 		if (parentptr == NULL)
 		{
-			if (MCdefaultstackptr -> getwindow() != NULL)
-				parentptr = MCdefaultstackptr;
-			else if (MCtopstackptr -> getwindow() != NULL)
-				parentptr = MCtopstackptr;
+			if (MCDefaultStackGet() -> getwindow() != NULL)
+				parentptr = MCDefaultStackGet();
+			else if (MCTopStackGet() -> getwindow() != NULL)
+				parentptr = MCTopStackGet();
 		}
 
 		extern bool MCPlatformIsWindowVisible(MCPlatformWindowRef window);
@@ -2374,7 +2375,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	{
 	case WM_TOP_LEVEL:
 	case WM_TOP_LEVEL_LOCKED:
-		MCstaticdefaultstackptr = this;
+		MCDefaultStackSetForLater(this);
 	case WM_MODELESS:
 	case WM_PALETTE:
 		break;

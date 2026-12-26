@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "stack.h"
 #include "card.h"
 #include "eventqueue.h"
@@ -763,7 +764,7 @@ void MCStoreProductRequestResponseEvent::Dispatch()
     p1.setnext(&p2);
     p2.setvalueref_argument(*t_array);
     
-    MCdefaultstackptr->getcurcard()->message(MCM_product_details_received, &p1);
+    MCDefaultStackGet()->getcurcard()->message(MCM_product_details_received, &p1);
 }
 
 bool MCStorePostProductRequestResponse(MCStringRef p_product_id)
@@ -806,7 +807,7 @@ void MCStoreProductRequestErrorEvent::Destroy()
 
 void MCStoreProductRequestErrorEvent::Dispatch()
 {
-    MCdefaultstackptr->getcurcard()->message_with_valueref_args(MCM_product_request_error, *m_product, *m_error);
+    MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_product_request_error, *m_product, *m_error);
 }
 
 bool MCStorePostProductRequestError(MCStringRef p_product, MCStringRef p_error)

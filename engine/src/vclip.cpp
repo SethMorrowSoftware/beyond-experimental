@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "exec.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -107,7 +108,7 @@ Boolean MCVideoClip::del(bool p_check_flag)
 
 void MCVideoClip::paste(void)
 {
-	MCdefaultstackptr -> appendvclip(this);
+	MCDefaultStackGet() -> appendvclip(this);
 }
 
 MCVideoClip *MCVideoClip::clone()

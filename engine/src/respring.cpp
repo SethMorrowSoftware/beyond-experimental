@@ -55,6 +55,7 @@ Software Foundation. */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "startup.h"
 #include "inputstate.h"
@@ -213,13 +214,10 @@ Boolean MCRespringDoRespring(void)
     // Clear front/backscript lists (these are object reference chains)
     MCMessagePathForgetScripts();
 
-    // Null out all global stack handle pointers
-    MCtopstackptr = nil;
-    MCdefaultstackptr = nil;
-    MCstaticdefaultstackptr = nil;
+    // No stack is the default stack, in front or has the mouse or the keyboard
+    MCCurrentStacksForgetAll();
     MCInputSetMouseStack(nil);
     MCInputSetClickStack(nil);
-    MCfocusedstackptr = nil;
 
     // Clear the message stack reference of the clip that plays
     if (MCAudioClip::getplaying() != nil)
@@ -309,11 +307,11 @@ Boolean MCRespringDoRespring(void)
     // Step 2: Send startup message to the environment stack
     MCenvironmentactive = True;
     sptr -> setfilename(MCStartupGetEnginePath());
-    MCdefaultstackptr = MCstaticdefaultstackptr = MCdispatcher->getstacks();
+    MCDefaultStackSetForGood(MCdispatcher->getstacks());
 
-    MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
-    MCdefaultstackptr -> message(MCM_start_up, nil, False, True);
-    MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
+    MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
+    MCDefaultStackGet() -> message(MCM_start_up, nil, False, True);
+    MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
 
     if (MCEngineIsQuitting())
     {
@@ -336,7 +334,7 @@ Boolean MCRespringDoRespring(void)
         {
             // Step 3a: Destroy the startup/environment stack
             MCdispatcher->destroystack(sptr, True);
-            MCtopstackptr = nil;
+            MCTopStackSet(nil);
             MCEngineCancelQuit();
             MCenvironmentactive = False;
 
@@ -367,7 +365,7 @@ Boolean MCRespringDoRespring(void)
     {
         MCEngineChangeAllowInterrupts(true);
         sptr -> setparent(MCdispatcher);
-        MCdefaultstackptr = MCstaticdefaultstackptr = MCdispatcher->getstacks();
+        MCDefaultStackSetForGood(MCdispatcher->getstacks());
 
         send_startup_message(false);
 

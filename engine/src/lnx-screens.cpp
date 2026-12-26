@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "cursors.h"
 
@@ -214,8 +215,8 @@ bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_display
 
 static void monitors_changed(GdkScreen *p_screen, gpointer p_context)
 {
-	if (MCdefaultstackptr)
-		MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_desktop_changed);
+	if (MCDefaultStackGet() != nil)
+		MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_desktop_changed);
 }
 
 // All of the screens together are larger or smaller than before

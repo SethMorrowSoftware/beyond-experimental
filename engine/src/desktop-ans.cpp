@@ -30,6 +30,7 @@
 
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "exec.h"
 #include "stack.h"
 #include "ans.h"
@@ -46,11 +47,11 @@ static MCPlatformWindowRef compute_sheet_owner(unsigned int p_options)
         return nil;
     
     MCPlatformWindowRef t_window;
-    t_window = MCdefaultstackptr -> getwindow();
+    t_window = MCDefaultStackGet() -> getwindow();
     if (t_window != nil && MCPlatformIsWindowVisible(t_window))
         return t_window;
     
-    t_window = MCtopstackptr -> getwindow();
+    t_window = MCTopStackGet() -> getwindow();
     if (t_window != nil && MCPlatformIsWindowVisible(t_window))
         return t_window;
     

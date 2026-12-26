@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "engine-settings.h"
 #include "exec.h"
@@ -338,10 +339,10 @@ static bool ask_to_end(void)
 {
     // Before there is a default stack (the engine is starting) there is
     // nothing to ask
-    if (!MCdefaultstackptr)
+    if (MCDefaultStackGet() == nil)
         return true;
 
-    switch (MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+    switch (MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
     {
     case ES_NORMAL:
         return false;
@@ -349,7 +350,7 @@ static bool ask_to_end(void)
         // (whether a handler passed it: the same for every MCHandler)
         if (MCHandler(HT_MESSAGE).getpass())
         {
-            MCdefaultstackptr->getcard()->message(MCM_shut_down);
+            MCDefaultStackGet()->getcard()->message(MCM_shut_down);
             MCEngineQuit();
             return false;
         }
@@ -1219,7 +1220,7 @@ public:
         MCAutoListRef t_list;
 
         MCScriptResultClear();
-        MCdefaultstackptr->domess(MCSTR(DNS_SCRIPT));
+        MCDefaultStackGet()->domess(MCSTR(DNS_SCRIPT));
 
         return MCListCreateMutable('\n', &t_list) &&
             MCListAppend(*t_list, MCScriptResultGet()) &&

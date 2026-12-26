@@ -51,6 +51,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "uncaughterror.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "templateobjects.h"
 
 static uint4 maxid;
@@ -4321,11 +4322,11 @@ IO_stat hc_import(MCStringRef name, IO_handle stream, MCStack *&sptr)
 	// read: on an error sptr was never set.
 	if (stat == IO_NORMAL && !MClockerrors && MCStringGetLength(s_import_status) != startlen)
 	{
-		MCStack *tptr = MCdefaultstackptr->findstackname(MCN_hcstat);
+		MCStack *tptr = MCDefaultStackGet()->findstackname(MCN_hcstat);
 		if (tptr != NULL)
 		{
 			sptr->open();
-			tptr->openrect(MCdefaultstackptr->getrect(), WM_MODELESS,
+			tptr->openrect(MCDefaultStackGet()->getrect(), WM_MODELESS,
 			               NULL, WP_DEFAULT, OP_NONE);
 		}
 	}

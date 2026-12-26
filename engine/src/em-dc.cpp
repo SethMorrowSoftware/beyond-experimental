@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "startup.h"
 #include "interface-settings.h"
@@ -103,12 +104,12 @@ static void MCEmscriptenFitFullscreenStacks();
 extern "C" MC_DLLEXPORT_DEF bool
 MCEmscriptenHandleScreenChanged()
 {
-	if (MCscreen == nil || !MCdefaultstackptr)
+	if (MCscreen == nil || MCDefaultStackGet() == nil)
 		return false;
 
 	MCEmscriptenFitFullscreenStacks();
 
-	MCscreen->delaymessage(MCdefaultstackptr->getcurcard(), MCM_desktop_changed);
+	MCscreen->delaymessage(MCDefaultStackGet()->getcurcard(), MCM_desktop_changed);
 	return true;
 }
 
@@ -1878,8 +1879,8 @@ public:
 		/* Sent while the event is handled, as the window close event
 		 * sends closeStackRequest, rather than left pending for the wait
 		 * loop, which had already read when its next message falls due */
-		if (MCdefaultstackptr && MCdefaultstackptr->getcurcard() != nil)
-			MCdefaultstackptr->getcurcard()->message(MCM_system_appearance_changed);
+		if (MCDefaultStackGet() != nil && MCDefaultStackGet()->getcurcard() != nil)
+			MCDefaultStackGet()->getcurcard()->message(MCM_system_appearance_changed);
 	}
 };
 

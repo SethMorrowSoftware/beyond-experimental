@@ -66,6 +66,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "inputstate.h"
 #include "menustate.h"
@@ -185,7 +186,7 @@ MCObject::MCObject(const MCObject &oref)
       m_script(this)
 {
 	if (!oref.parent)
-		parent = MCdefaultstackptr;
+		parent = MCDefaultStackGet();
 	else
 		parent = oref.parent;
 	
@@ -891,7 +892,7 @@ void MCObject::freeundo(Ustruct *us)
 MCStackHandle MCObject::getstack()
 {
 	if (!parent)
-		return MCStackHandle(MCdefaultstackptr);
+		return MCStackHandle(MCDefaultStackGet());
 	return parent->getstack();
 }
 
@@ -2880,8 +2881,8 @@ uint32_t MCObject::getfontattsnew(MCNameRef& fname, uint2 &size, uint2 &style)
 		{
 			if (parent)
 				t_explicit_flags = parent -> getfontattsnew(fname, size, style);
-            else if (MCdefaultstackptr)
-                t_explicit_flags = MCdefaultstackptr -> getfontattsnew(fname, size, style);
+            else if (MCDefaultStackGet() != nil)
+                t_explicit_flags = MCDefaultStackGet() -> getfontattsnew(fname, size, style);
 		}
 
         MCFontRef t_default_font;
@@ -3000,7 +3001,7 @@ Exec_stat MCObject::conditionalmessage(uint32_t p_flag, MCNameRef p_message)
 Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParameter *p_params, bool p_change_default)
 {
 	// Fetch current default stack and target settings
-	MCStackHandle t_old_defaultstack = MCdefaultstackptr;
+	MCDefaultStackBefore t_default_before;
     MCObjectPartHandle t_old_target = MCtargetptr;
 	
 	// Cache the current 'this stack' (used to see if we should switch back
@@ -3013,7 +3014,7 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 	//   message keeps it: a doMenu of a HyperCard stack, whose handlers act on
 	//   the stack its script went to ("go home", then "doMenu "Paste Button"")
 	if (p_change_default)
-		MCdefaultstackptr = t_this_stack;
+		MCDefaultStackSet(t_this_stack);
     MCtargetptr = MCObjectPartHandle(this);
 
 
@@ -3043,9 +3044,8 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 	// semantics here. i.e. If the default stack has been changed, the change sticks.
 	// OXT-Beyond: (one that was kept was not changed here, so a handler's
 	//   change of it sticks whatever it is)
-    if (p_change_default && MCdefaultstackptr == t_this_stack
-                && t_old_defaultstack.IsValid())
-        MCdefaultstackptr = t_old_defaultstack;
+	if (p_change_default)
+		t_default_before.givebackfrom(t_this_stack);
 	
 	// Reset target pointer
     swap(MCtargetptr, t_old_target);
@@ -3086,11 +3086,11 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	MCDeletedObjectsOnObjectSuspendDeletion(this, t_deletion_cookie);
 	MCOwnersKeeper t_owners_keeper(this);
 	
-	MCStackHandle t_old_defaultstack = MCdefaultstackptr;
+	MCDefaultStackBefore t_default_before;
     MCObjectPartHandle oldtargetptr = MCtargetptr;
 	if (changedefault)
 	{
-		MCdefaultstackptr = t_stack;
+		MCDefaultStackSet(t_stack);
         MCtargetptr = MCObjectPartHandle(this);
 	}
 	MCMessagePathStart t_start(false);
@@ -3135,9 +3135,10 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 			}
 		}
 	}
-	if ((!send || !changedefault || MCdefaultstackptr == t_stack)
-                && t_old_defaultstack.IsValid())
-		MCdefaultstackptr = t_old_defaultstack;
+	if (!send || !changedefault)
+		t_default_before.giveback();
+	else if (t_stack.IsValid())
+		t_default_before.givebackfrom(t_stack);
 
     swap(MCtargetptr, oldtargetptr);
 	
@@ -3917,7 +3918,7 @@ MCImageBitmap *MCObject::snapshot(const MCRectangle *p_clip, const MCPoint *p_si
     {
         if (!parent)
         {
-            setparent(MCdefaultstackptr -> getcard());
+            setparent(MCDefaultStackGet() -> getcard());
             t_parent_added = true;
         }
         
@@ -4219,7 +4220,7 @@ static bool compute_objectshape_mask(MCObject *p_object, const MCObjectShape& p_
 	bool t_needs_owner;
 	t_needs_owner = p_object -> getparent() == nil;
 	if (t_needs_owner)
-		p_object -> setparent(MCdefaultstackptr -> getcurcard());
+		p_object -> setparent(MCDefaultStackGet() -> getcurcard());
 
 	// Make sure the object is opened.
 	bool t_needs_open;

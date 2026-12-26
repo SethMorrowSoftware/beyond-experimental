@@ -65,6 +65,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec-keywords.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "inputstate.h"
 #include "templateobjects.h"
@@ -1216,7 +1217,7 @@ struct UpdateDataIdsVisitor: public MCObjectVisitor
 
 void MCCard::paste(void)
 {
-	if (MCdefaultstackptr -> islocked())
+	if (MCDefaultStackGet() -> islocked())
 		return;
 
 	obj_id = getstack() -> newid();
@@ -1226,7 +1227,7 @@ void MCCard::paste(void)
 	UpdateDataIdsVisitor t_visitor(obj_id);
 	visit(VISIT_STYLE_DEPTH_LAST, 0, &t_visitor);	
 
-	setparent(MCdefaultstackptr);
+	setparent(MCDefaultStackGet());
 	if (objptrs != NULL)
 	{
 		MCObjptr *t_objptr;
@@ -1235,14 +1236,14 @@ void MCCard::paste(void)
 		{
 			MCControl *t_control;
 			t_control = t_objptr -> getref();
-			t_control -> setid(MCdefaultstackptr -> newid());
-			MCdefaultstackptr -> appendcontrol(t_control);
+			t_control -> setid(MCDefaultStackGet() -> newid());
+			MCDefaultStackGet() -> appendcontrol(t_control);
 			t_objptr -> setref(t_control);
 			t_objptr = t_objptr -> next();
 		}
 		while(t_objptr != objptrs);
 	}
-	MCdefaultstackptr -> appendcard(this);
+	MCDefaultStackGet() -> appendcard(this);
 }
 
 Exec_stat MCCard::handle(Handler_type htype, MCNameRef mess, MCParameter *params, MCObject *pass_from)
@@ -1489,10 +1490,10 @@ MCCard *MCCard::clone(Boolean attach, Boolean controls, MCStack *p_parent)
 	MCCard *newcptr = new (nothrow) MCCard(*this);
     if (p_parent == nullptr)
     {
-        p_parent = MCdefaultstackptr;
+        p_parent = MCDefaultStackGet();
     }
 	newcptr->parent = p_parent;
-	Boolean diffstack = getstack() != MCdefaultstackptr;
+	Boolean diffstack = getstack() != MCDefaultStackGet();
 	if (controls)
 	{
 		if (objptrs != NULL)

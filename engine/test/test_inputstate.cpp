@@ -25,6 +25,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "lockmessages.h"
 #include "stacklst.h"
 #include "tooltip.h"
+#include "currentstacks.h"
 
 // The mouse and the modifier keys as the objects are told of them (inputstate.cpp), and what
 // the events of the engine's own queue make of them (eventqueue.cpp: the web and mobile
@@ -54,14 +55,14 @@ protected:
 		m_two = make_stack();
 		m_card_two = make_card(m_two, "b");
 		m_two -> appendcard(m_card_two);
-		MCdefaultstackptr = m_one;
+		MCDefaultStackSet(m_one);
 	}
 
 	void TearDown() override
 	{
 		while (MCEventQueueDispatch())
 			;
-		MCdefaultstackptr = nil;
+		MCDefaultStackSet(nil);
 		if (m_one != nil)
 			delete m_one;
 		if (m_two != nil)
@@ -147,7 +148,7 @@ TEST_F(inputstate, stack_that_is_deleted_is_no_stack)
 	MCInputSetMouseLoc(3, 4);
 	MCInputSetClickStack(m_one);
 	MCInputSetClickLoc(5, 6);
-	MCdefaultstackptr = m_two;
+	MCDefaultStackSet(m_two);
 	delete m_one;
 	m_one = nil;
 	expect_mouse(nil, 3, 4);
@@ -223,7 +224,7 @@ TEST_F(inputstate, events_for_a_stack_without_the_mouse)
 	// The events of a stack that is deleted go with it
 	MCEventQueuePostMouseFocus(m_one, 17, true);
 	MCEventQueuePostMousePosition(m_one, 18, 0, 5, 6);
-	MCdefaultstackptr = m_two;
+	MCDefaultStackSet(m_two);
 	delete m_one;
 	m_one = nil;
 	dispatch_all();

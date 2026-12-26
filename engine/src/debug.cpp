@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "scriptresult.h"
 #include "scriptcontexts.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "startup.h"
 #include "callstack.h"
@@ -231,8 +232,8 @@ void MCB_setmsg(MCExecContext &ctxt, MCStringRef p_string)
     MCObject *t_target = nil;
     if (ctxt.GetObject() != nil)
         t_target = ctxt.GetObject();
-    else if (MCdefaultstackptr . IsValid())
-        t_target = MCdefaultstackptr;
+    else if (MCDefaultStackGet() != nil)
+        t_target = MCDefaultStackGet();
     
     if (t_target != nil)
     {

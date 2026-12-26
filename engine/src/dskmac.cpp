@@ -32,6 +32,7 @@
 #include "files-settings.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "engine-settings.h"
 #include "system.h"
@@ -316,7 +317,7 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 	p3.setvalueref_argument(*s3);
 	/*for "appleEvent class, id, sender" message to inform script that
      there is an AE arrived */
-	Exec_stat stat = MCdefaultstackptr->getcard()->message(MCM_apple_event, &p1);
+	Exec_stat stat = MCDefaultStackGet()->getcard()->message(MCM_apple_event, &p1);
 	if (stat != ES_PASS && stat != ES_NOT_HANDLED)
 	{ //if AE is handled by MC
 		if (stat == ES_ERROR)
@@ -359,12 +360,12 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 			{
 				byte_t *sptr = new (nothrow) byte_t[rSize + 1];
 				AEGetParamPtr(aePtr, keyDirectObject, typeUTF8Text, &rType, sptr, rSize, &rSize);
-                MCExecContext ctxt(MCdefaultstackptr -> getcard(), nil, nil);
+                MCExecContext ctxt(MCDefaultStackGet() -> getcard(), nil, nil);
                 MCAutoStringRef t_sptr;
                 /* UNCHECKED */ MCStringCreateWithBytesAndRelease(sptr, rSize, kMCStringEncodingUTF8, false, &t_sptr);
 				if (aeid == kAEDoScript)
 				{
-                    MCdefaultstackptr->getcard()->domess(*t_sptr);
+                    MCDefaultStackGet()->getcard()->domess(*t_sptr);
                     MCAutoValueRef t_value;
                     MCAutoStringRef t_string;
                     MCAutoStringRefAsUTF8String t_utf8_string;
@@ -379,7 +380,7 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 					MCAutoStringRef t_string;
                     MCAutoStringRefAsUTF8String t_utf8;
 
-					MCdefaultstackptr->getcard()->eval(ctxt, *t_sptr, &t_val);
+					MCDefaultStackGet()->getcard()->eval(ctxt, *t_sptr, &t_val);
 					/* UNCHECKED */ ctxt.ConvertToString(*t_val, &t_string);
                     /* UNCHECKED */ t_utf8.Lock(*t_string);
 
@@ -1031,15 +1032,15 @@ static volatile sig_atomic_t s_term_queued = 0;
 static void handle_term_request(void *)
 {
     s_term_queued = 0;
-    if (MCdefaultstackptr)
+    if (MCDefaultStackGet() != nil)
     {
-        switch (MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+        switch (MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
         {
             case ES_NORMAL:
                 return;
             case ES_PASS:
             case ES_NOT_HANDLED:
-                MCdefaultstackptr->getcard()->message(MCM_shut_down);
+                MCDefaultStackGet()->getcard()->message(MCM_shut_down);
                 MCEngineQuit();
                 return;
             default:
@@ -1102,15 +1103,15 @@ static void handle_signal(int sig)
                 return;
 #endif
             // Without the source (it could not be made), as before
-            if (MCdefaultstackptr)
+            if (MCDefaultStackGet() != nil)
             {
-                switch (MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+                switch (MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
                 {
                     case ES_NORMAL:
                         return;
                     case ES_PASS:
                     case ES_NOT_HANDLED:
-                        MCdefaultstackptr->getcard()->message(MCM_shut_down);
+                        MCDefaultStackGet()->getcard()->message(MCM_shut_down);
                         MCEngineQuit();
                         return;
                     default:
@@ -4252,7 +4253,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 			MCParameter *t_param = new (nothrow) MCParameter;
 			t_param->setvalueref_argument(p_script);
 			MCScriptResultClear();
-			MCdefaultstackptr->domess(MCSTR(APPLESCRIPT_SCRIPT), t_param, true);
+			MCDefaultStackGet()->domess(MCSTR(APPLESCRIPT_SCRIPT), t_param, true);
 			delete t_param;
 			return;
 		}
@@ -4330,7 +4331,7 @@ delete last char of it; return it"
         MCAutoListRef t_list;
         
         MCScriptResultClear();
-        MCdefaultstackptr->domess(MCSTR(DNS_SCRIPT));
+        MCDefaultStackGet()->domess(MCSTR(DNS_SCRIPT));
         
         return MCListCreateMutable('\n', &t_list) &&
             MCListAppend(*t_list, MCScriptResultGet()) &&

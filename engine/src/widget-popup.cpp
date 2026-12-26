@@ -46,6 +46,7 @@
 #include "mcio.h"
 #include "system.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "inputstate.h"
 #include "templateobjects.h"
@@ -186,7 +187,7 @@ private:
 		m_widget->bind(p_kind, nil);
 		m_widget->attach(OP_NONE, false);
         
-		MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+		MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
 		uintptr_t t_iter;
 		t_iter = 0;
 		
@@ -235,7 +236,7 @@ private:
 	
 	bool getwidgetpreferredsize(uint32_t &r_width, uint32_t &r_height)
 	{
-		MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+		MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
 		MCAutoValueRef t_value;
 		t_value = MCEngineGetPropertyOfObject(ctxt, MCSTR("preferredSize"), m_widget, 0);
 		if (MCErrorIsPending())

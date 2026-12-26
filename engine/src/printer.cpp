@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "interface-settings.h"
 
@@ -431,7 +432,7 @@ void MCPrinter::Open(bool p_cancelled)
 				MCAutoStringRef t_job_name;
 				// OXT-Beyond: also when a script has emptied the printTitle
 				if (GetJobName() == nil || MCStringIsEmpty(GetJobName()))
-					t_job_name = MCdefaultstackptr -> gettitletext();
+					t_job_name = MCDefaultStackGet() -> gettitletext();
 				else
 					t_job_name = GetJobName();
 
@@ -573,8 +574,8 @@ void MCPrinter::LayoutCardSequence(MCStack *p_stack, uint32_t p_number_cards, co
 		if (p_src_rect == NULL)
 		{
 			t_src_rect = t_current_card -> getrect();
-			t_src_rect . y += MCdefaultstackptr -> getscroll();
-			t_src_rect . height -= MCdefaultstackptr -> getscroll();
+			t_src_rect . y += MCDefaultStackGet() -> getscroll();
+			t_src_rect . height -= MCDefaultStackGet() -> getscroll();
 		}
 		else
 			t_src_rect = *p_src_rect;
@@ -595,8 +596,8 @@ void MCPrinter::LayoutCard(MCCard *p_card, const MCRectangle *p_rect)
 	if (p_rect == NULL)
 	{
 		t_rect = p_card -> getrect();
-		t_rect . y += MCdefaultstackptr -> getscroll();
-		t_rect . height -= MCdefaultstackptr -> getscroll();
+		t_rect . y += MCDefaultStackGet() -> getscroll();
+		t_rect . height -= MCDefaultStackGet() -> getscroll();
 	}
 	else
 		t_rect = *p_rect;

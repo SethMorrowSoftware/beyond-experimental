@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "templateobjects.h"
 #include "menustate.h"
@@ -105,7 +106,7 @@ void MCEngineChangeAllowInterrupts(bool p_value)
 
 bool MCEngineInterruptScript(void)
 {
-	if (s_scripts . allow_interrupts && MCdefaultstackptr && !MCdefaultstackptr -> cantabort())
+	if (s_scripts . allow_interrupts && MCDefaultStackGet() != nil && !MCDefaultStackGet() -> cantabort())
 		return true;
 	s_interrupted = true;
 	return false;
@@ -890,9 +891,9 @@ void MCEngineExecQuit(MCExecContext& ctxt, integer_t p_retcode)
 {
 // MW-2011-06-22: [[ SERVER ]] Don't send messages in server-mode.
 #ifndef _SERVER
-    if (MCdefaultstackptr && !MCdefaultstackptr->getstate(CS_DELETE_STACK))
+    if (MCDefaultStackGet() != nil && !MCDefaultStackGet()->getstate(CS_DELETE_STACK))
     {
-        switch(MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+        switch(MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
         {
             case ES_PASS:
             case ES_NOT_HANDLED:
@@ -902,7 +903,7 @@ void MCEngineExecQuit(MCExecContext& ctxt, integer_t p_retcode)
         }
         // IM-2013-05-01: [[ BZ 10586 ]] remove #ifdefs so this message is sent
         // here on Android in the same place as (almost) everything else
-        MCdefaultstackptr->getcard()->message(MCM_shut_down);
+        MCDefaultStackGet()->getcard()->message(MCM_shut_down);
     }
 #endif
 
@@ -1058,7 +1059,7 @@ void MCEngineExecStartUsingStack(MCExecContext& ctxt, MCStack *p_stack)
 void MCEngineExecStartUsingStackByName(MCExecContext& ctxt, MCStringRef p_name)
 {
 	MCStack *sptr;
-	if ((sptr = MCdefaultstackptr->findstackname_string(p_name)) == NULL)
+	if ((sptr = MCDefaultStackGet()->findstackname_string(p_name)) == NULL)
     {
         ctxt . LegacyThrow(EE_START_BADTARGET);
         return;
@@ -1085,7 +1086,7 @@ void MCEngineExecStopUsingStack(MCExecContext& ctxt, MCStack *p_stack)
 void MCEngineExecStopUsingStackByName(MCExecContext& ctxt, MCStringRef p_name)
 {
 	MCStack *sptr;
-	if ((sptr = MCdefaultstackptr->findstackname_string(p_name)) == NULL)
+	if ((sptr = MCDefaultStackGet()->findstackname_string(p_name)) == NULL)
 		{
 			ctxt . LegacyThrow(EE_START_BADTARGET);
 			return;
@@ -1117,7 +1118,7 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 		return ES_NOT_HANDLED;
 		
 	// Fetch current default stack and target settings
-	MCStackHandle t_old_stack = MCdefaultstackptr;
+	MCDefaultStackBefore t_default_before;
 	
 	// Cache the current 'this stack' (used to see if we should switch back
 	// the default stack).
@@ -1125,7 +1126,7 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 	t_this_stack = t_object -> getstack();
 	
 	// Retarget this stack and the target to be relative to the target object
-	MCdefaultstackptr = t_this_stack;
+	MCDefaultStackSet(t_this_stack);
     MCObjectPartHandle t_old_target(t_object);
     swap(t_old_target, MCtargetptr);
     
@@ -1156,9 +1157,7 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 	
 	// Reset the default stack pointer and target - note that we use 'send'esque
 	// semantics here. i.e. If the default stack has been changed, the change sticks.
-	if (t_old_stack.IsValid() &&
-		MCdefaultstackptr == t_this_stack)
-		MCdefaultstackptr = t_old_stack;
+	t_default_before.givebackfrom(t_this_stack);
 
 	// Reset target pointer
     swap(MCtargetptr, t_old_target);

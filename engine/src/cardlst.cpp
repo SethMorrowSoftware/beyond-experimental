@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 
 #include "dllst.h"
 
@@ -278,13 +279,13 @@ bool MCCardlist::stepoverdeleted(bool p_to_newer)
 void MCCardlist::gotocurrent()
 {
 	MCStack *sptr = cards->card->getstack();
-	if (sptr != MCdefaultstackptr && MCdefaultstackptr->hcstack())
-		MCdefaultstackptr->close();
+	if (sptr != MCDefaultStackGet() && MCDefaultStackGet()->hcstack())
+		MCDefaultStackGet()->close();
 	sptr->setcard(cards->card, False, False);
 	sptr->openrect(sptr->getrect(), WM_LAST, NULL, WP_DEFAULT, OP_NONE);
 	// (A handler of its messages may have deleted it)
 	if (!sptr->isdeleted())
-		MCdefaultstackptr = sptr;
+		MCDefaultStackSet(sptr);
 }
 
 void MCCardlist::gorel(int2 offset)

@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "dispatch.h"
 #include "stack.h"
+#include "currentstacks.h"
 #include "image.h"
 #include "util.h"
 #include "date.h"

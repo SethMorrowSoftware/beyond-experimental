@@ -79,6 +79,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "internal.h"
 #include "ide.h"
@@ -339,10 +340,10 @@ public:
 
 		MCdispatcher -> changehome(t_new_home);	
 
-		MCdefaultstackptr = MCstaticdefaultstackptr = t_new_home;
-		MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
-		MCdefaultstackptr -> getcard() -> message(MCM_start_up);
-		MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
+		MCDefaultStackSetForGood(t_new_home);
+		MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
+		MCDefaultStackGet() -> getcard() -> message(MCM_start_up);
+		MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
 		if (!MCEngineIsQuitting())
             t_new_home -> open();
 	}

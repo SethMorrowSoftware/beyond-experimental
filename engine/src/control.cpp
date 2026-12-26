@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec-keywords.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "clipboard.h"
 #include "templateobjects.h"
@@ -574,10 +575,10 @@ Boolean MCControl::del(bool p_check_flag)
 
 void MCControl::paste(void)
 {
-	if (MCdefaultstackptr->getmode() != WM_TOP_LEVEL)
+	if (MCDefaultStackGet()->getmode() != WM_TOP_LEVEL)
 		return;
 
-	parent = MCdefaultstackptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+	parent = MCDefaultStackGet()->getchild(CT_THIS, kMCEmptyString, CT_CARD);
 	MCCard *cptr = parent.GetAs<MCCard>();
 	obj_id = 0;
 	//newcontrol->resetfontindex(oldstack);

@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "startup.h"
 
 #include "w32dc.h"
@@ -576,7 +577,7 @@ LRESULT relaunch_receive(const COPYDATASTRUCT *p_data)
 			if (MCStringIsEqualToCString(*t_string, "background", kMCCompareCaseless))
 				t_result = (LRESULT)HWND_BOTTOM;
 			else
-				t_result = MCdefaultstackptr -> getwindow() == NULL ? (LRESULT)HWND_BOTTOM : (LRESULT)(MCdefaultstackptr -> getwindow() -> handle . window);
+				t_result = MCDefaultStackGet() -> getwindow() == NULL ? (LRESULT)HWND_BOTTOM : (LRESULT)(MCDefaultStackGet() -> getwindow() -> handle . window);
 		}
 
 		while(t_first_parameter != NULL)

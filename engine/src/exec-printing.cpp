@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "interface-settings.h"
 #include "scriptpt.h"
 #include "mode.h"
@@ -601,7 +602,7 @@ static void MCPrintingEndLayout(MCExecContext& ctxt)
 
 void MCPrintingExecPrintBreak(MCExecContext& ctxt)
 {
-	if (!MCPrintingBeginLayout(ctxt, MCdefaultstackptr))
+	if (!MCPrintingBeginLayout(ctxt, MCDefaultStackGet()))
 		return;
 		
 	MCPrintingGetPrinter() -> Break();
@@ -612,7 +613,7 @@ void MCPrintingExecPrintBreak(MCExecContext& ctxt)
 void MCPrintingExecPrintAllCards(MCExecContext& ctxt, MCStack *p_stack, bool p_only_marked)
 {
 	if (p_stack == nil)
-		p_stack = MCdefaultstackptr;
+		p_stack = MCDefaultStackGet();
 
 	if (!MCPrintingBeginLayout(ctxt, p_stack))
 		return;
@@ -625,7 +626,7 @@ void MCPrintingExecPrintAllCards(MCExecContext& ctxt, MCStack *p_stack, bool p_o
 void MCPrintingExecPrintRectOfAllCards(MCExecContext& ctxt, MCStack *p_stack, bool p_only_marked, MCPoint p_from, MCPoint p_to)
 {
 	if (p_stack == nil)
-		p_stack = MCdefaultstackptr;
+		p_stack = MCDefaultStackGet();
 		
 	if (!MCPrintingBeginLayout(ctxt, p_stack))
 		return;
@@ -644,7 +645,7 @@ void MCPrintingExecPrintRectOfAllCards(MCExecContext& ctxt, MCStack *p_stack, bo
 void MCPrintingExecPrintCard(MCExecContext& ctxt, MCCard *p_card)
 {
 	if (p_card == nil)
-		p_card = MCdefaultstackptr -> getcurcard();
+		p_card = MCDefaultStackGet() -> getcurcard();
 
 	if (!MCPrintingBeginLayout(ctxt, p_card -> getstack()))
 		return;
@@ -657,7 +658,7 @@ void MCPrintingExecPrintCard(MCExecContext& ctxt, MCCard *p_card)
 void MCPrintingExecPrintRectOfCard(MCExecContext& ctxt, MCCard *p_card, MCPoint p_from, MCPoint p_to)
 {
 	if (p_card == nil)
-		p_card = MCdefaultstackptr -> getcurcard();
+		p_card = MCDefaultStackGet() -> getcurcard();
 
 	if (!MCPrintingBeginLayout(ctxt, p_card -> getstack()))
 		return;
@@ -677,18 +678,18 @@ void MCPrintingExecPrintRectOfCard(MCExecContext& ctxt, MCCard *p_card, MCPoint 
 
 void MCPrintingExecPrintSomeCards(MCExecContext& ctxt, integer_t p_count)
 {
-	if (!MCPrintingBeginLayout(ctxt, MCdefaultstackptr))
+	if (!MCPrintingBeginLayout(ctxt, MCDefaultStackGet()))
 		return;
 
 	// (Fewer than none are none)
-	MCPrintingGetPrinter() -> LayoutCardSequence(MCdefaultstackptr, MCMax(p_count, 0), nil);
+	MCPrintingGetPrinter() -> LayoutCardSequence(MCDefaultStackGet(), MCMax(p_count, 0), nil);
 
 	MCPrintingEndLayout(ctxt);
 }
 
 void MCPrintingExecPrintRectOfSomeCards(MCExecContext& ctxt, integer_t p_count, MCPoint p_from, MCPoint p_to)
 {
-	if (!MCPrintingBeginLayout(ctxt, MCdefaultstackptr))
+	if (!MCPrintingBeginLayout(ctxt, MCDefaultStackGet()))
 		return;
 	
 	MCRectangle t_src_rect;
@@ -699,7 +700,7 @@ void MCPrintingExecPrintRectOfSomeCards(MCExecContext& ctxt, integer_t p_count, 
 	t_src_rect . width = p_to . x - p_from . x;
 	t_src_rect . height = p_to . y - p_from . y;
 	
-	MCPrintingGetPrinter() -> LayoutCardSequence(MCdefaultstackptr, MCMax(p_count, 0), &t_src_rect);
+	MCPrintingGetPrinter() -> LayoutCardSequence(MCDefaultStackGet(), MCMax(p_count, 0), &t_src_rect);
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -707,7 +708,7 @@ void MCPrintingExecPrintRectOfSomeCards(MCExecContext& ctxt, integer_t p_count, 
 void MCPrintingExecPrintRectOfCardIntoRect(MCExecContext& ctxt, MCCard *p_card, MCPoint p_src_from, MCPoint p_src_to, MCRectangle p_dst_rect)
 {
 	if (p_card == nil)
-		p_card = MCdefaultstackptr -> getcurcard();
+		p_card = MCDefaultStackGet() -> getcurcard();
 		
 	if (!MCPrintingBeginLayout(ctxt, p_card -> getstack()))
 		return;
@@ -728,7 +729,7 @@ void MCPrintingExecPrintRectOfCardIntoRect(MCExecContext& ctxt, MCCard *p_card, 
 void MCPrintingExecPrintCardIntoRect(MCExecContext& ctxt, MCCard *p_card, MCRectangle p_dst_rect)
 {
 	if (p_card == nil)
-		p_card = MCdefaultstackptr -> getcurcard();
+		p_card = MCDefaultStackGet() -> getcurcard();
 		
 	if (!MCPrintingBeginLayout(ctxt, p_card -> getstack()))
 		return;

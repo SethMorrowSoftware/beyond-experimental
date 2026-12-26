@@ -56,6 +56,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "uncaughterror.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "mctheme.h"
 #include "inputstate.h"
@@ -422,25 +423,6 @@ MCStack::MCStack(const MCStack &sref)
     m_hypertalk_compatible = sref.m_hypertalk_compatible;
 }
 
-// OXT-Beyond: the stack that becomes the default when the default stack is
-// deleted. It was the top stack alone, and with no stack window open (an
-// engine run with -ui, or a standalone that has closed every window) there
-// is none, so the default stack was left empty and the next thing that used
-// it crashed (an access violation reading 0x8 on Windows: `create stack`,
-// `set the defaultStack` to it, `delete` it, then `go stack`, `the
-// defaultStack` or `the name of stack <file>`). Then the home stack, as
-// MCDispatch::destroystack already does. Where there is a top stack (the
-// IDE, a standalone with a window open) it is chosen, as before.
-static MCStack *MCStackDefaultAfterDelete(MCStack *p_deleted)
-{
-    if (MCtopstackptr)
-        return MCtopstackptr;
-    MCStack *t_home = MCdispatcher != nullptr ? MCdispatcher->gethome() : nullptr;
-    if (t_home == p_deleted)
-        return nullptr;
-    return t_home;
-}
-
 MCStack::~MCStack()
 {
 	flags &= ~F_DESTROY_STACK;
@@ -498,15 +480,7 @@ MCStack::~MCStack()
 	}
 	MCValueRelease(externalfiles);
 
-    if (MCtopstackptr.IsBoundTo(this))
-    {
-        MCtopstackptr = nil;
-        MCstacks->top(nil);
-    }
-    if (MCstaticdefaultstackptr.IsBoundTo(this))
-		MCstaticdefaultstackptr = MCStackDefaultAfterDelete(this);
-	if (MCdefaultstackptr.IsBoundTo(this))
-		MCdefaultstackptr = MCstaticdefaultstackptr;
+    MCCurrentStacksForget(this);
     delete[] needs; /* Allocated with new[] */
 	if (stackfiles != NULL)
 	{
@@ -701,8 +675,8 @@ void MCStack::finishclosing(void)
 	}
 	if (MCInputGetClickStack() == this)
 		MCInputSetClickStack(nil);
-	if (MCfocusedstackptr == this)
-		MCfocusedstackptr = nil;
+	if (MCFocusedStackGet() == this)
+		MCFocusedStackSet(nil);
 	MCstacks->remove(this);
 	if (window != NULL && !(state & CS_FOREIGN_WINDOW))
 	{
@@ -745,7 +719,7 @@ void MCStack::kfocus()
 	if (!opened || state & CS_IGNORE_CLOSE)
 		return;
 	MCstacks->top(this);
-	MCfocusedstackptr = this;
+	MCFocusedStackSet(this);
 
 	// MW-2007-09-11: [[ Bug 5139 ]] Don't add activity to recent cards if the stack is an
 	//   IDE stack.
@@ -758,7 +732,7 @@ void MCStack::kfocus()
         
         // We have just invoked script, so it is entirely possible that focus is now
         // 'elsewhere' - if the focused stack is not us, then do nothing.
-        if (MCfocusedstackptr != this)
+        if (MCFocusedStackGet() != this)
             return;
 
 		state &= ~CS_SUSPENDED;
@@ -808,8 +782,8 @@ void MCStack::kunfocus()
 {
 	if (!(state & CS_KFOCUSED))
 		return;
-	if (MCfocusedstackptr == this)
-		MCfocusedstackptr = nil;
+	if (MCFocusedStackGet() == this)
+		MCFocusedStackSet(nil);
 	state &= ~CS_KFOCUSED;
 	m_view_keeps_window = false;
 	if (!opened)
@@ -818,7 +792,7 @@ void MCStack::kunfocus()
     
     // We have just invoked script, so we might be the focused stack again. So
     // if focused stack is us, then do nothing.
-    if (MCfocusedstackptr == this || isdeleted())
+    if (MCFocusedStackGet() == this || isdeleted())
         return;
     
 	state |= CS_SUSPENDED;
@@ -882,12 +856,12 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 		else
 			return MCSelectedObjectsCopyByKey();
 	case XK_osfPaste:
-		MCdefaultstackptr = MCtopstackptr;
+		MCDefaultStackSet(MCTopStackGet());
 		return MCdispatcher -> dopaste(optr);
 	case XK_Insert:
 		if (MCInputGetModifiers() & MS_SHIFT)
 		{
-			MCdefaultstackptr = MCtopstackptr;
+			MCDefaultStackSet(MCTopStackGet());
 			return MCdispatcher -> dopaste(optr);
 		}
 		if (MCInputGetModifiers() & MS_CONTROL)
@@ -958,7 +932,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			return MCSelectedObjectsCopyByKey();
 		case XK_V:
 		case XK_v:
-			MCdefaultstackptr = MCtopstackptr;
+			MCDefaultStackSet(MCTopStackGet());
 			return MCdispatcher -> dopaste(optr);
 		case XK_X:
 
@@ -1471,15 +1445,7 @@ void MCStack::removereferences()
         MCUnreachable();
     }
     
-    if (MCtopstackptr == this)
-    {
-        MCtopstackptr = nil;
-        MCstacks->top(nil);
-    }
-    if (MCstaticdefaultstackptr == this)
-        MCstaticdefaultstackptr = MCStackDefaultAfterDelete(this);
-    if (MCdefaultstackptr == this)
-        MCdefaultstackptr = MCstaticdefaultstackptr;
+    MCCurrentStacksForget(this);
     
     // MW-2008-10-28: [[ ParentScripts ]] If this stack has its 'has parentscripts'
     //   flag set, flush the parentscripts table.
@@ -1543,7 +1509,7 @@ void MCStack::paste(void)
 	parent = MCdispatcher -> gethome();
 	MCdispatcher -> appendstack(this);
 
-	positionrel(MCdefaultstackptr->rect, OP_CENTER, OP_MIDDLE);
+	positionrel(MCDefaultStackGet()->rect, OP_CENTER, OP_MIDDLE);
 	open();
 }
 

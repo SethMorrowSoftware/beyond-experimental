@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "files-settings.h"
 #include "interface-settings.h"
 #include "stack.h"
+#include "currentstacks.h"
 #include "card.h"
 #include "hc.h"
 #include "util.h"
@@ -565,7 +566,7 @@ void MCDispatch::processstack(MCStringRef p_openpath, MCStack* &x_stack)
                     x_stack = tstk;
                 else
                 {
-                    MCdefaultstackptr->getcard()->message_with_valueref_args(MCM_reload_stack, tstk->getname(), p_openpath);
+                    MCDefaultStackGet()->getcard()->message_with_valueref_args(MCM_reload_stack, tstk->getname(), p_openpath);
                     tstk = stacks;
                     do
                     {
@@ -653,7 +654,7 @@ IO_stat MCDispatch::doreadfile(MCStringRef p_openpath, MCStringRef p_name, IO_ha
         MCStartupSetHasUI(false);
         MCscreen = new (nothrow) MCUIDC;
         /* UNCHECKED */ MCStackSecurityCreateStack(stacks);
-        MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
+        MCDefaultStackSetForGood(stacks);
         stacks->setparent(this);
         stacks->setname_cstring("revScript");
         uint4 size = (uint4)MCS_fsize(stream);

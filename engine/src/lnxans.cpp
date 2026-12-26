@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "util.h"
 #include "printer.h"
 #include "osspec.h"
@@ -328,9 +329,9 @@ static gboolean dialog_focus_out_callback(GtkWidget *p_widget, GdkEventFocus *p_
 // default stack -- i.e. it will float above it.
 void make_front_widget ( GtkWidget *p_widget)
 {
-	Window t_window = MCdefaultstackptr -> getwindow();
-	if (t_window == DNULL && MCtopstackptr)
-		t_window = MCtopstackptr -> getwindow();
+	Window t_window = MCDefaultStackGet() -> getwindow();
+	if (t_window == DNULL && MCTopStackGet() != nil)
+		t_window = MCTopStackGet() -> getwindow();
 
 	gtk_widget_realize( GTK_WIDGET( p_widget )) ;
 	

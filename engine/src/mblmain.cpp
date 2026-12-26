@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "messagepath.h"
 #include "engine-settings.h"
 #include "exec.h"
@@ -196,7 +197,7 @@ bool X_main_loop_iteration(void)
     }
 	MCMessagePathClean();
 	MCscreen->siguser();
-	MCdefaultstackptr = MCstaticdefaultstackptr;
+	MCDefaultStackReset();
 	MCS_alarm(0.0);
 	
 	if (MCEngineIsQuitting())

@@ -63,6 +63,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "messagepath.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "inputstate.h"
 #include "templateobjects.h"
@@ -1564,8 +1565,8 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 	if (editing != NULL)
 		stopedit();
 
-	MCStackHandle t_old_default(MCdefaultstackptr);
-	MCdefaultstackptr = this;
+	MCDefaultStackBefore t_default_before;
+	MCDefaultStackSet(this);
 	MCStackCardsWalk t_walk(this, curcard);
 	MCAutoArrayZeroedNonPod<MCSortnode> items;
 	uint4 nitems = 0;
@@ -1600,8 +1601,7 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 		stopedit();
 	
 	// OXT-Beyond: (a function has deleted the stack, or the one from before)
-	if (!t_old_default.IsBound() || t_old_default.IsValid())
-		MCdefaultstackptr = t_old_default;
+	t_default_before.giveback();
 	if (isdeleted())
 		return false;
 	

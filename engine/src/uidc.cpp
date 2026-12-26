@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "engine-settings.h"
 #include "inputstate.h"
@@ -1671,13 +1672,13 @@ bool MCUIDC::siguser()
 	{
 		MCsiguser1--;
 		t_sent = true;
-		MCdefaultstackptr->getcurcard()->message_with_valueref_args(MCM_signal, MCSTR("1"));
+		MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_signal, MCSTR("1"));
 	}
 	while (MCsiguser2)
 	{
 		MCsiguser2--;
 		t_sent = true;
-		MCdefaultstackptr->getcurcard()->message_with_valueref_args(MCM_signal, MCSTR("2"));
+		MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_signal, MCSTR("2"));
 	}
 #if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
 	if (MCS_answerendsignal())

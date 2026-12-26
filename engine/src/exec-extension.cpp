@@ -27,6 +27,7 @@
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "scriptresult.h"
 #include "scriptcontexts.h"
 #include "scriptpt.h"
@@ -459,8 +460,8 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
     MCObject *t_target = nil;
     if (MCtargetptr)
         t_target = MCtargetptr;
-    else if (MCdefaultstackptr)
-        t_target = MCdefaultstackptr;
+    else if (MCDefaultStackGet() != nil)
+        t_target = MCDefaultStackGet();
     MCMessageCaller t_caller(t_target);
     
     // OXT-Beyond: what goes wrong here is for whoever has sent the message. The

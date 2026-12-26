@@ -19,6 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "prefix.h"
 
 #include "engine_with_objects.h"
+#include "currentstacks.h"
 
 #include <string>
 
@@ -79,7 +80,7 @@ TEST_F(cardlst, none_at_the_start)
 	MCRecentCardsGo(1);
 	MCRecentCardsGoToEnd(true);
 	MCRecentCardsGoToEnd(false);
-	EXPECT_EQ(nullptr, MCdefaultstackptr);
+	EXPECT_EQ(nullptr, MCDefaultStackGet());
 }
 
 TEST_F(cardlst, a_card_that_is_visited_is_the_newest)
@@ -241,7 +242,7 @@ TEST_F(cardlst, no_card_that_is_left)
 	MCRecentCardsGo(2);
 	MCRecentCardsGoToEnd(true);
 	MCRecentCardsGoToEnd(false);
-	EXPECT_EQ(nullptr, MCdefaultstackptr);
+	EXPECT_EQ(nullptr, MCDefaultStackGet());
 	EXPECT_EQ(nullptr, MCPushedCardsPop());
 	MCDeletedObjectsLeaveWait(true);
 	delete t_card2;

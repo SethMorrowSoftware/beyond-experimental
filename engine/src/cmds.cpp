@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 
 #include "handler.h"
 #include "scriptpt.h"
@@ -1324,7 +1325,7 @@ void MCSort::exec_ctxt(MCExecContext& ctxt)
     // SN-2015-04-01: [[ Bug 14885 ]] Make sure that the default stack is used
     //  if none is specified.
     else
-        t_object . object = MCdefaultstackptr;
+        t_object . object = MCDefaultStackGet();
     
 	if (chunktype == CT_CARD || chunktype == CT_MARKED)
     {

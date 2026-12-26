@@ -57,6 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "inputstate.h"
 #include "messagepath.h"
@@ -292,8 +293,8 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 		MCParameter p1;
 		p1.setvalueref_argument(t_param_name);
         
-        MCStackHandle t_old_defaultstack = MCdefaultstackptr;
-        MCdefaultstackptr = getstack();
+        MCDefaultStackBefore t_default_before;
+        MCDefaultStackSet(getstack());
         MCObjectPartHandle oldtargetptr(this);
         swap(MCtargetptr, oldtargetptr);
 		MCScriptContextsEntry t_entry(ctxt);
@@ -316,8 +317,7 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
             }
         }
         
-        if (t_old_defaultstack.IsValid())
-            MCdefaultstackptr = t_old_defaultstack;
+        t_default_before.giveback();
 
         swap(MCtargetptr, oldtargetptr);
 
@@ -400,8 +400,8 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 		p1.setvalueref_argument(t_param_name);
 		p2.setvalueref_argument(p_value);
 		
-		MCStackHandle t_old_defaultstack = MCdefaultstackptr;
-		MCdefaultstackptr = getstack();
+		MCDefaultStackBefore t_default_before;
+		MCDefaultStackSet(getstack());
         MCObjectPartHandle oldtargetptr(this);
         swap(MCtargetptr, oldtargetptr);
 		MCScriptContextsEntry t_entry(ctxt);
@@ -425,8 +425,7 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
             }
         }
         
-        if (t_old_defaultstack.IsValid())
-            MCdefaultstackptr = t_old_defaultstack;
+        t_default_before.giveback();
 
         swap(MCtargetptr, oldtargetptr);
 

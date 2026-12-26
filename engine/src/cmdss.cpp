@@ -47,6 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "ans.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "securemode.h"
 #include "redraw.h"
 #include "exec.h"
@@ -441,7 +442,7 @@ MCStack *MCGo::findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term et
     if (etype == CT_STACK)
         return nullptr;
     else
-        sptr = MCdefaultstackptr->findstackname_string(p_value);
+        sptr = MCDefaultStackGet()->findstackname_string(p_value);
 
     if (sptr != nullptr)
         return sptr;
@@ -504,7 +505,7 @@ static bool MCGoEnsureIsThere(MCExecContext& ctxt, const MCObjectHandle& p_place
 // like, and these may go to a card as well: MC_NOT_DURING_CALLS)
 MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_card, bool &r_is_home, bool &r_is_recent, real8 &r_count, MCStringRef &r_window)
 {
-	MCStack *sptr = MCdefaultstackptr;
+	MCStack *sptr = MCDefaultStackGet();
 	MCControl *bptr = NULL;
 	MCCard *&cptr = r_card;
 	cptr = NULL;
@@ -543,7 +544,7 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		switch (stack->etype)
 		{
 		case CT_HELP:
-			sptr = MCdefaultstackptr->findstackname(MCNAME("help"));
+			sptr = MCDefaultStackGet()->findstackname(MCNAME("help"));
 			break;
 		case CT_HOME:
 			r_is_home = true;
@@ -553,14 +554,14 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		case CT_EXPRESSION:
 		case CT_ID:
 			if (stack->etype == CT_THIS)
-				sptr = MCdefaultstackptr;
+				sptr = MCDefaultStackGet();
             else if (stack -> etype == CT_ID)
             {
                 uinteger_t t_stack_id;
                 if (!ctxt . EvalExprAsStrictUInt(stack -> startpos, EE_GO_BADSTACKEXP, t_stack_id))
                     return false;
 
-                sptr = MCdefaultstackptr->findstackid(t_stack_id);
+                sptr = MCDefaultStackGet()->findstackid(t_stack_id);
             }
             else
 			{

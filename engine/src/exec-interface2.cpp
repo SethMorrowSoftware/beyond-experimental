@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "uncaughterror.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "startup.h"
 #include "inputstate.h"
@@ -1144,12 +1145,12 @@ void MCInterfaceGetRecentNames(MCExecContext& ctxt, MCStringRef& r_names)
 
 void MCInterfaceGetEditBackground(MCExecContext& ctxt, bool& r_value)
 {
-	MCdefaultstackptr -> getboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, r_value);
+	MCDefaultStackGet() -> getboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, r_value);
 }
 
 void MCInterfaceSetEditBackground(MCExecContext& ctxt, bool p_new_value)
 {
-	MCdefaultstackptr -> setboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, p_new_value);
+	MCDefaultStackGet() -> setboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, p_new_value);
 }
 
 void MCInterfaceGetLockScreen(MCExecContext& ctxt, bool& r_value)
@@ -1454,7 +1455,7 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t* p_value)
 		if (MCInputGetMouseStack() != nil)
 			MCInputGetMouseStack()->resetcursor(True);
 		else
-			MCdefaultstackptr->resetcursor(True);
+			MCDefaultStackGet()->resetcursor(True);
 	}
 }
 
@@ -1473,13 +1474,13 @@ void MCInterfaceSetDefaultCursor(MCExecContext& ctxt, uinteger_t p_value)
     if (MCInputGetMouseStack() != nil)
         MCInputGetMouseStack()->resetcursor(True);
     else
-        MCdefaultstackptr->resetcursor(True);
+        MCDefaultStackGet()->resetcursor(True);
 
 }
 void MCInterfaceGetDefaultStack(MCExecContext& ctxt, MCStringRef& r_value)
 {
 	MCAutoValueRef t_value;
-	if (MCdefaultstackptr -> names(P_NAME, &t_value))
+	if (MCDefaultStackGet() -> names(P_NAME, &t_value))
 		if (ctxt.ConvertToString(*t_value, r_value))
 			return;
 	
@@ -1491,7 +1492,7 @@ void MCInterfaceSetDefaultStack(MCExecContext& ctxt, MCStringRef p_value)
     MCNewAutoNameRef t_name;
     MCNameCreate(p_value, &t_name);
 	MCStack *sptr;
-	sptr = MCdefaultstackptr->findstackname(*t_name);
+	sptr = MCDefaultStackGet()->findstackname(*t_name);
 	
 	if (sptr == nil)
 	{
@@ -1499,7 +1500,7 @@ void MCInterfaceSetDefaultStack(MCExecContext& ctxt, MCStringRef p_value)
 		return;
 	}
 
-	MCdefaultstackptr = MCstaticdefaultstackptr = sptr;
+	MCDefaultStackSetForGood(sptr);
 }
 
 void MCInterfaceGetDefaultMenubar(MCExecContext& ctxt, MCNameRef& r_value)
@@ -1526,7 +1527,7 @@ void MCInterfaceGetDefaultMenubar(MCExecContext& ctxt, MCNameRef& r_value)
 
 void MCInterfaceSetDefaultMenubar(MCExecContext& ctxt, MCNameRef p_value)
 {
-	MCGroup *gptr = (MCGroup *)MCdefaultstackptr->getobjname(CT_GROUP, p_value);
+	MCGroup *gptr = (MCGroup *)MCDefaultStackGet()->getobjname(CT_GROUP, p_value);
 																	 
 	if (gptr == NULL)
 	{
@@ -2002,8 +2003,8 @@ void MCInterfaceSetUseDesktopAppearance(MCExecContext& ctxt, bool p_value)
 	s_windows . use_desktop_appearance = p_value;
 	MCscreen->getsystemappearance(t_after);
 	
-	if (t_before != t_after && MCdefaultstackptr . IsValid())
-		MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_system_appearance_changed);
+	if (t_before != t_after && MCDefaultStackGet() != nil)
+		MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_system_appearance_changed);
 }
 
 void MCInterfaceGetSelectionHandleColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
@@ -2275,7 +2276,7 @@ void MCInterfaceGetScreenRects(MCExecContext& ctxt, bool p_working, bool p_effec
 void MCInterfaceEvalHelpStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
     MCStack *t_stack;
-    t_stack = MCdefaultstackptr->findstackname(MCM_help);
+    t_stack = MCDefaultStackGet()->findstackname(MCM_help);
     
     if (t_stack != nil)
     {
@@ -2319,9 +2320,9 @@ void MCInterfaceEvalSelectedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_o
 
 void MCInterfaceEvalTopStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCtopstackptr)
+    if (MCTopStackGet() != nil)
     {
-        r_object . object = MCtopstackptr;
+        r_object . object = MCTopStackGet();
         r_object . part_id = 0;
         return;
     }
@@ -2415,10 +2416,10 @@ void MCInterfaceEvalMouseControlAsObject(MCExecContext& ctxt, MCObjectPtr& r_obj
 void MCInterfaceEvalFocusedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
     MCObject *t_object;
-    t_object = MCdefaultstackptr->getcard()->getkfocused();
+    t_object = MCDefaultStackGet()->getcard()->getkfocused();
     
     if (t_object == nil)
-        t_object = MCdefaultstackptr->getcard();
+        t_object = MCDefaultStackGet()->getcard();
     
     if (t_object != nil)
     {
@@ -2463,9 +2464,9 @@ void MCInterfaceEvalBinaryStackAsObject(MCExecContext& ctxt, MCStringRef p_data,
 
 void MCInterfaceEvalDefaultStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCdefaultstackptr)
+    if (MCDefaultStackGet() != nil)
     {
-        r_object . object = MCdefaultstackptr;
+        r_object . object = MCDefaultStackGet();
         r_object . part_id = 0;
         return;
     }
@@ -2553,7 +2554,7 @@ void MCInterfaceEvalStackByValue(MCExecContext& ctxt, MCValueRef p_value, MCObje
     integer_t t_id;                            
     if (MCU_stoi4((MCStringRef)p_value, t_id))
     {
-        t_stack = MCdefaultstackptr -> findstackid(t_id);
+        t_stack = MCDefaultStackGet() -> findstackid(t_id);
         if (t_stack != nil)
         {
             r_stack . object = t_stack;
@@ -2562,7 +2563,7 @@ void MCInterfaceEvalStackByValue(MCExecContext& ctxt, MCValueRef p_value, MCObje
         }
     }
     
-	t_stack = MCdefaultstackptr -> findstackname((MCNameRef)p_value);
+	t_stack = MCDefaultStackGet() -> findstackname((MCNameRef)p_value);
 	if (t_stack != nil)
     {
         r_stack . object = t_stack;
@@ -3433,32 +3434,32 @@ void MCInterfaceExecUnmarkCard(MCExecContext& ctxt, MCObjectPtr t_object)
 
 void MCInterfaceExecMarkCardsConditional(MCExecContext& ctxt, MCExpression *p_where)
 {
-    MCdefaultstackptr -> mark(ctxt, p_where, true);
+    MCDefaultStackGet() -> mark(ctxt, p_where, true);
 }
 
 void MCInterfaceExecMarkAllCards(MCExecContext& ctxt)
 {
-    MCdefaultstackptr -> mark(ctxt, nil, true);
+    MCDefaultStackGet() -> mark(ctxt, nil, true);
 }
 
 void MCInterfaceExecUnmarkCardsConditional(MCExecContext& ctxt, MCExpression *p_where)
 {
-    MCdefaultstackptr -> mark(ctxt, p_where, false);
+    MCDefaultStackGet() -> mark(ctxt, p_where, false);
 }
 
 void MCInterfaceExecUnmarkAllCards(MCExecContext& ctxt)
 {
-    MCdefaultstackptr -> mark(ctxt, nil, false);
+    MCDefaultStackGet() -> mark(ctxt, nil, false);
 }
 
 void MCInterfaceExecMarkFind(MCExecContext& ctxt, Find_mode p_mode, MCStringRef p_needle, MCChunk *p_field)
 {
-    MCdefaultstackptr -> markfind(ctxt, p_mode, p_needle, p_field, true);
+    MCDefaultStackGet() -> markfind(ctxt, p_mode, p_needle, p_field, true);
 }
 
 void MCInterfaceExecUnmarkFind(MCExecContext& ctxt, Find_mode p_mode, MCStringRef p_needle, MCChunk *p_field)
 {
-    MCdefaultstackptr -> markfind(ctxt, p_mode, p_needle, p_field, false);
+    MCDefaultStackGet() -> markfind(ctxt, p_mode, p_needle, p_field, false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 #include "interface-settings.h"
 #include "stack.h"
+#include "currentstacks.h"
 #include "stacklst.h"
 
 #include "w32dc.h"
@@ -254,7 +255,7 @@ static void MCWindowsActivateStackOverBackdrop(void)
 		return true;
 	};
 
-	if (MCtopstackptr . IsValid() && t_activate(MCtopstackptr -> getwindow()))
+	if (MCTopStackGet() != nil && t_activate(MCTopStackGet() -> getwindow()))
 		return;
 
 	MCStacknode *t_top = MCstacks -> topnode();
@@ -294,14 +295,14 @@ LRESULT CALLBACK MCBackdropWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 		case WM_MBUTTONDOWN:
 		case WM_RBUTTONDOWN:
 			MCWindowsActivateStackOverBackdrop();
-			MCdefaultstackptr->getcard()->message_with_args(MCM_mouse_down_in_backdrop,
+			MCDefaultStackGet()->getcard()->message_with_args(MCM_mouse_down_in_backdrop,
 				msg == WM_LBUTTONDOWN ? Button1 : msg == WM_MBUTTONDOWN ? Button2 : Button3);
 		return 0;
 	
 		case WM_LBUTTONUP:
 		case WM_MBUTTONUP:
 		case WM_RBUTTONUP:
-			MCdefaultstackptr->getcard()->message_with_args(MCM_mouse_up_in_backdrop,
+			MCDefaultStackGet()->getcard()->message_with_args(MCM_mouse_up_in_backdrop,
 				msg == WM_LBUTTONUP ? Button1 : msg == WM_MBUTTONUP ? Button2 : Button3);
 		return 0;
 

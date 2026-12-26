@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "stack.h"
+#include "currentstacks.h"
 #include "card.h"
 #include "mcerror.h"
 #include "util.h"
@@ -956,7 +957,7 @@ bool MCMacOSXPrinter::GetProperties(bool p_include_output)
     MCAutoStringRef t_document_name_str;
     // SN-2014-11-25: [[ Bug 14006 ]] GetJobName might return NULL, in which case we get an empty string, not an error
     if (GetJobName() == nil || MCStringIsEmpty(GetJobName()))
-        t_document_name_str = MCdefaultstackptr -> gettitletext();
+        t_document_name_str = MCDefaultStackGet() -> gettitletext();
     else
         t_document_name_str = GetJobName();
 	

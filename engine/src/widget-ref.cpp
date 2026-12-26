@@ -46,6 +46,7 @@
 #include "mcio.h"
 #include "system.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "context.h"
 
 #include "widget-ref.h"
@@ -891,7 +892,7 @@ bool MCWidgetBase::DoDispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_
 bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_arg_count, MCValueRef *r_result)
 {
 	MCStack *t_this_stack;
-	MCStackHandle t_old_defaultstack = MCdefaultstackptr;
+	MCDefaultStackBefore t_default_before;
 	
 	// Preserve the host ptr we get across the dispatch so that
 	// we definitely return things to the way they were.
@@ -905,7 +906,7 @@ bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_ar
         MCtargetptr = MCObjectPartHandle(t_host);
 
         t_this_stack = MCtargetptr -> getstack();
-        MCdefaultstackptr = t_this_stack;
+        MCDefaultStackSet(t_this_stack);
     }
     else
         MCEngineScriptObjectPreventAccess();
@@ -917,8 +918,7 @@ bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_ar
 	if (t_host != nil)
 	{
         swap(MCtargetptr, t_old_target);
-        if (MCdefaultstackptr == t_this_stack && t_old_defaultstack.IsValid())
-            MCdefaultstackptr = t_old_defaultstack;
+        t_default_before.givebackfrom(t_this_stack);
 	}
 	else
 		MCEngineScriptObjectAllowAccess();

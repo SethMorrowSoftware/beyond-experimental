@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "messagepath.h"
 #include "engine-settings.h"
 #include "diagnostics.h"
@@ -409,7 +410,7 @@ bool X_main_loop_iteration()
 	{
 		// MW-2005-11-01: We want to keep the result here so we call with send=True
 		//   (the result is used by the development environment bootstrap code)
-		MCdefaultstackptr->getcard()->message(MCM_shut_down, (MCParameter *)NULL, True, True);
+		MCDefaultStackGet()->getcard()->message(MCM_shut_down, (MCParameter *)NULL, True, True);
 		MCEngineQuit();
 		return false;
 	}
@@ -426,7 +427,7 @@ bool X_main_loop_iteration()
     }
 	MCMessagePathClean();
 	MCscreen->siguser();
-	MCdefaultstackptr = MCstaticdefaultstackptr;
+	MCDefaultStackReset();
 	MCS_alarm(0.0);
     
     return true;

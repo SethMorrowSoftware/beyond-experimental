@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "debug.h"
 #include "handler.h"
 
@@ -154,7 +155,7 @@ void MCDebuggingSetTraceStack(MCExecContext& ctxt, MCStringRef p_value)
 	}
 
 	MCStack *sptr;
-	sptr = MCdefaultstackptr->findstackname_string(p_value);
+	sptr = MCDefaultStackGet()->findstackname_string(p_value);
 	
 	if (sptr == nil)
 	{

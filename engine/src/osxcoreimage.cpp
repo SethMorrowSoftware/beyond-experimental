@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "visual.h"
 #include "image.h"
 
@@ -192,13 +193,13 @@ bool MCCoreImageEffectBegin(const char *p_name, MCGImageRef p_source_a, MCGImage
                     /* UNCHECKED */ MCStringCopySubstring(t_argument -> value, MCRangeMakeMinMax(3, MCStringGetLength(t_argument -> value)), &t_id); 
                     integer_t t_int;
                     /* UNCHECKED */ MCStringToInteger(*t_id, t_int);
-					t_image = (MCImage *)(MCdefaultstackptr -> getobjid(CT_IMAGE, t_int));
+					t_image = (MCImage *)(MCDefaultStackGet() -> getobjid(CT_IMAGE, t_int));
                 }
 				else
                 {
                     MCNewAutoNameRef t_value;
                     /* UNCHECKED */ MCNameCreate(t_argument -> value, &t_value);
-					t_image = (MCImage *)(MCdefaultstackptr -> getobjname(CT_IMAGE, *t_value));
+					t_image = (MCImage *)(MCDefaultStackGet() -> getobjname(CT_IMAGE, *t_value));
                 }
 				if (t_image != NULL)
 				{

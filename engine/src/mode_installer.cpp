@@ -52,6 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "internal.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "startup.h"
 #include "templateobjects.h"
@@ -1191,7 +1192,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
             
         // MW-2012-10-25: [[ Bug ]] Make sure we set these to the main stack so that
         //   the startup script and such work.
-        MCstaticdefaultstackptr = MCdefaultstackptr = self -> stack;
+        MCDefaultStackSetForGood(self -> stack);
 	break;
             
     case kMCCapsuleSectionTypeScriptOnlyMainStack:
@@ -1203,7 +1204,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
         
         // MW-2012-10-25: [[ Bug ]] Make sure we set these to the main stack so that
         //   the startup script and such work.
-        MCstaticdefaultstackptr = MCdefaultstackptr = self -> stack;
+        MCDefaultStackSetForGood(self -> stack);
         break;
 
 	case kMCCapsuleSectionTypeDigest:
@@ -1347,7 +1348,7 @@ IO_stat MCDispatch::startup(void)
 		MCAutoStringRef t_path;
 		/* UNCHECKED */ MCStringCreateWithCString(openpath, &t_path);
 		MCStartupSetEnginePath(*t_path);
-		MCdefaultstackptr = MCstaticdefaultstackptr = t_stack;
+		MCDefaultStackSetForGood(t_stack);
 		
 		t_stack -> extraopen(false);
 		
@@ -1409,7 +1410,7 @@ IO_stat MCDispatch::startup(void)
 		return IO_ERROR;
 	}
 
-	MCdefaultstackptr = MCstaticdefaultstackptr = t_info . stack;
+	MCDefaultStackSetForGood(t_info . stack);
 	MCCapsuleClose(t_capsule);
 
 	t_info . stack -> extraopen(false);
@@ -1579,8 +1580,8 @@ bool MCModeHandleRelaunch(MCStringRef &r_id)
 {
 #ifdef _WINDOWS
 	bool t_do_relaunch;
-    t_do_relaunch = MCdefaultstackptr -> handlesmessage(MCM_relaunch) == True;
-    /* UNCHECKED */ MCStringCopy(MCNameGetString(MCdefaultstackptr -> getname()), r_id);
+    t_do_relaunch = MCDefaultStackGet() -> handlesmessage(MCM_relaunch) == True;
+    /* UNCHECKED */ MCStringCopy(MCNameGetString(MCDefaultStackGet() -> getname()), r_id);
     return t_do_relaunch;
 #else
 	return false;
@@ -1610,7 +1611,7 @@ MCExpression *MCModeNewFunction(int2 which)
 
 MCObject *MCModeGetU3MessageTarget(void)
 {
-	return MCdefaultstackptr -> getcard();
+	return MCDefaultStackGet() -> getcard();
 }
 
 bool MCModeShouldQueueOpeningStacks(void)
@@ -1626,9 +1627,9 @@ bool MCModeShouldPreprocessOpeningStacks(void)
 Window MCModeGetParentWindow(void)
 {
 	Window t_window;
-	t_window = MCdefaultstackptr -> getwindow();
-	if (t_window == NULL && MCtopstackptr)
-		t_window = MCtopstackptr -> getwindow();
+	t_window = MCDefaultStackGet() -> getwindow();
+	if (t_window == NULL && MCTopStackGet() != nil)
+		t_window = MCTopStackGet() -> getwindow();
 	return t_window;
 }
 

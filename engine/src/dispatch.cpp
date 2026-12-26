@@ -56,6 +56,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "systemfonts.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "engine-settings.h"
 #include "startup.h"
@@ -324,10 +325,6 @@ void MCDispatch::destroystack(MCStack *sptr, Boolean needremove)
         /* Release any references to the mainstack */
         sptr -> dodel();
     }
-	if (sptr == MCstaticdefaultstackptr)
-		MCstaticdefaultstackptr = stacks;
-	if (sptr == MCdefaultstackptr)
-		MCdefaultstackptr = MCstaticdefaultstackptr;
 	if (MCAudioClip::getplaying() != nil && MCAudioClip::getmessagestack() == sptr)
 		MCAudioClip::setmessagestack(nil);
     
@@ -387,12 +384,12 @@ void send_startup_message(bool p_do_relaunch = true)
 	if (p_do_relaunch)
 		send_relaunch();
 
-	MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
+	MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
 
 	Exec_stat t_stat;
-	t_stat = MCdefaultstackptr -> getcard() -> message(MCM_start_up);
+	t_stat = MCDefaultStackGet() -> getcard() -> message(MCM_start_up);
 
-	MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
+	MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
 
 	// With no UI (-ui) a script error in startup has already been written to
 	// stderr by MCObject::message and there is nobody to show a dialog to.
@@ -1066,7 +1063,7 @@ check:
         uindex_t t_second_colon;
         if (MCStringFirstIndexOfChar(MCNameGetString(p_name), ':', t_colon, kMCCompareExact, t_second_colon))
 		{
-            MCExecContext default_ctxt(MCdefaultstackptr, nil, nil);
+            MCExecContext default_ctxt(MCDefaultStackGet(), nil, nil);
             MCExecContext *ctxt = MCScriptCaller::Get();
             if (ctxt == nil)
                 ctxt = &default_ctxt;
@@ -1329,7 +1326,7 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 		return false;
 	}
 	
-	if (MCdefaultstackptr && (p_explicit || MCdefaultstackptr -> gettool(MCdefaultstackptr) == T_POINTER))
+	if (MCDefaultStackGet() != nil && (p_explicit || MCDefaultStackGet() -> gettool(MCDefaultStackGet()) == T_POINTER))
 	{
 		MCObject *t_objects;
 		t_objects = NULL;
@@ -1345,7 +1342,7 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 		{
 			MCAutoDataRef t_data;
 			if (MCClipboard::GetSystemClipboard()->CopyAsLiveCodeObjects(&t_data))
-				t_objects = MCObject::unpickle(*t_data, MCdefaultstackptr);
+				t_objects = MCObject::unpickle(*t_data, MCDefaultStackGet());
 		}
         // What about image data (limited to the formats LiveCode can understand
         // natively)?

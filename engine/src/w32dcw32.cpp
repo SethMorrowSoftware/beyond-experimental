@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
@@ -494,8 +495,8 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		{
 			MCstacks->hidepalettes(!wParam);
 			pms -> hidebackdrop(wParam == FALSE);
-			if (MCdefaultstackptr != NULL)
-				MCdefaultstackptr->getcard()->message(wParam ? MCM_resume : MCM_suspend);
+			if (MCDefaultStackGet() != NULL)
+				MCDefaultStackGet()->getcard()->message(wParam ? MCM_resume : MCM_suspend);
 			isactive = wParam;
 			if (!wParam)
 			{

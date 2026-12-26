@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "startup.h"
 #include "callstack.h"
@@ -2473,7 +2474,7 @@ struct MCKeyboardActivatedEvent: public MCCustomEvent
 	void Dispatch(void)
 	{
         MCscreen -> cleardisplayinfocache();
-        MCdefaultstackptr -> getcurcard() -> message(MCM_keyboard_activated);
+        MCDefaultStackGet() -> getcurcard() -> message(MCM_keyboard_activated);
 	}
 	
 private:
@@ -2490,7 +2491,7 @@ struct MCKeyboardDeactivatedEvent: public MCCustomEvent
 	void Dispatch(void)
 	{
         MCscreen -> cleardisplayinfocache();
-        MCdefaultstackptr -> getcurcard() -> message(MCM_keyboard_deactivated);
+        MCDefaultStackGet() -> getcurcard() -> message(MCM_keyboard_deactivated);
 	}
 };
 
@@ -3206,7 +3207,7 @@ JNIEXPORT jstring JNICALL Java_com_runrev_android_Engine_doGetCustomPropertyValu
     MCExecValue t_value;
     MCExecContext ctxt(nil, nil, nil);
     
-    if (MCdefaultstackptr -> getcustomprop(ctxt, *t_set_name, *t_prop_name, nil, t_value))
+    if (MCDefaultStackGet() -> getcustomprop(ctxt, *t_set_name, *t_prop_name, nil, t_value))
     {
         MCAutoStringRef t_string_value;
         MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kMCExecValueTypeStringRef, &(&t_string_value));
@@ -3225,12 +3226,12 @@ JNIEXPORT jobject JNICALL Java_com_runrev_android_Engine_doGetFocusedRect(JNIEnv
     MCObject *t_object = MCField::getactive();
     if (t_object == nullptr)
     {
-        t_object = MCdefaultstackptr->getcard()->getkfocused();
+        t_object = MCDefaultStackGet()->getcard()->getkfocused();
     }
     
     if (t_object == nullptr)
     {
-        t_object = MCdefaultstackptr->getcard();
+        t_object = MCDefaultStackGet()->getcard();
     }
     
     if (t_object == nullptr)
@@ -3239,7 +3240,7 @@ JNIEXPORT jobject JNICALL Java_com_runrev_android_Engine_doGetFocusedRect(JNIEnv
     }
     
     MCRectangle t_object_rect = t_object -> getrect();
-    MCGAffineTransform t_transform = MCdefaultstackptr->getdevicetransform();
+    MCGAffineTransform t_transform = MCDefaultStackGet()->getdevicetransform();
     
     MCRectangle t_transformed_object_rect =
             MCRectangleGetTransformedBounds(t_object_rect, t_transform);

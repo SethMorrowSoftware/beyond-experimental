@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "stack.h"
 #include "stacklst.h"
 #include "card.h"
@@ -1283,7 +1284,7 @@ void MCRedrawUnlockScreenWithEffects(void)
 		Boolean t_abort;
 		
 		// MW-2011-09-24: [[ Effects ]] Play an effect in the chosen rect.
-		MCdefaultstackptr -> effectrect(MCEffectsGetRect(), t_abort);
+		MCDefaultStackGet() -> effectrect(MCEffectsGetRect(), t_abort);
 	}
 	
 	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)

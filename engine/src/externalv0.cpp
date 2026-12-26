@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "osspec.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "callstack.h"
 #include "interface-settings.h"
 #include "securemode.h"
@@ -533,7 +534,7 @@ static MCControl *getobj(Chunk_term otype, Chunk_term etype,
 	else
 		if (strequal(group, MCfalsestring))
 			ctype = CT_BACKGROUND;
-	MCStack *s = MCdefaultstackptr;
+	MCStack *s = MCDefaultStackGet();
 	MCAutoStringRef t_string;
 	/* UNCHECKED */ MCStringCreateWithCString(str, &t_string);
 	return s->getcurcard()->getchild(etype, *t_string, otype, ctype);
@@ -549,7 +550,7 @@ static MCControl *getobj_utf8(Chunk_term otype, Chunk_term etype,
 	else
 		if (strequal(group, MCfalsestring))
 			ctype = CT_BACKGROUND;
-	MCStack *s = MCdefaultstackptr;
+	MCStack *s = MCDefaultStackGet();
 	MCAutoStringRef t_string;
 	/* UNCHECKED */ MCStringCreateWithBytes((byte_t*)str, strlen(str), kMCStringEncodingUTF8, false, &t_string);
 	return s->getcurcard()->getchild(etype, *t_string, otype, ctype);
@@ -591,7 +592,7 @@ static char *getfield_utf8(MCField *fptr, int *retval)
 static char *set_idle_func(const char *arg1, const char *arg2,
                            const char *arg3, int *retval)
 {
-	MCdefaultstackptr->setidlefunc((void (*)())arg1);
+	MCDefaultStackGet()->setidlefunc((void (*)())arg1);
 	return NULL;
 }
 
@@ -605,7 +606,7 @@ static char *set_idle_rate(const char *arg1, const char *arg2,
 static char *card_message(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	MCStack *s = MCdefaultstackptr;
+	MCStack *s = MCDefaultStackGet();
 	MCNoRecursionLimit t_no_limit;
     MCAutoStringRef t_arg1;
     /* UNCHECKED */ MCStringCreateWithCString(arg1, &t_arg1);
@@ -1135,7 +1136,7 @@ static char *runloop_wait(const char *arg1, const char *arg2,
 static char *card_message_utf8(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
-	MCStack *s = MCdefaultstackptr;
+	MCStack *s = MCDefaultStackGet();
 	MCNoRecursionLimit t_no_limit;
     MCAutoStringRef t_arg1;
     /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kMCStringEncodingUTF8, false, &t_arg1);

@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "exec-keywords.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "engine-settings.h"
 #include "inputstate.h"
@@ -302,11 +303,11 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			
 	case kMCEventTypeQuitApp:
 	{
-		switch(MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+		switch(MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
 		{
 			case ES_PASS:
 			case ES_NOT_HANDLED:
-				MCdefaultstackptr->getcard()->message(MCM_shut_down);
+				MCDefaultStackGet()->getcard()->message(MCM_shut_down);
 				MCEngineQuitAndExitHandlers();
 				break;
 			default:
@@ -316,11 +317,11 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 	break;
 
 	case kMCEventTypeSuspendApp:
-		MCdefaultstackptr->getcard()->message(MCM_suspend);
+		MCDefaultStackGet()->getcard()->message(MCM_suspend);
 		break;
 		
 	case kMCEventTypeResumeApp:
-		MCdefaultstackptr->getcard()->message(MCM_resume);
+		MCDefaultStackGet()->getcard()->message(MCM_resume);
 		break;
 			
 	case kMCEventTypeUpdateMenu:
@@ -651,7 +652,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 					break;
 			}
 			
-			MCdefaultstackptr -> getcurcard() -> message_with_valueref_args(t_message, t_motion);
+			MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(t_message, t_motion);
 		}
 #else
 		MCUnreachable();
@@ -663,7 +664,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		{
 			MCAutoStringRef t_value;
             /* UNCHECKED */ MCStringFormat(&t_value, "%.6f,%.6f,%.6f,%f", t_event -> acceleration . x, t_event -> acceleration . y, t_event -> acceleration . z, t_event -> acceleration . t);
-			MCdefaultstackptr -> getcurcard() -> message_with_valueref_args(MCM_acceleration_changed, *t_value);
+			MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(MCM_acceleration_changed, *t_value);
 		}
 #else
 		MCUnreachable();
@@ -672,7 +673,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		
 	case kMCEventTypeOrientation:
 #ifdef _MOBILE
-		MCdefaultstackptr -> getcurcard() -> message(MCM_orientation_changed);
+		MCDefaultStackGet() -> getcurcard() -> message(MCM_orientation_changed);
 #else
 		MCUnreachable();
 #endif
@@ -680,7 +681,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		
 	case kMCEventTypeLocation:
 #ifdef _MOBILE
-		MCdefaultstackptr -> getcurcard() -> message(t_event -> location . error == nil ? MCM_location_changed : MCM_location_error);
+		MCDefaultStackGet() -> getcurcard() -> message(t_event -> location . error == nil ? MCM_location_changed : MCM_location_error);
 #else
 		MCUnreachable();
 #endif
@@ -688,7 +689,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		
 	case kMCEventTypeHeading:
 #ifdef _MOBILE
-		MCdefaultstackptr -> getcurcard() -> message(t_event -> location . error == nil ? MCM_heading_changed : MCM_heading_error);
+		MCDefaultStackGet() -> getcurcard() -> message(t_event -> location . error == nil ? MCM_heading_changed : MCM_heading_error);
 #else
 		MCUnreachable();
 #endif

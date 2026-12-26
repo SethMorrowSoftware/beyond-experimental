@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "system.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "securemode.h"
 #include "startup.h"
 #include "engine-settings.h"
@@ -258,7 +259,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
 		
 		// MW-2012-10-25: [[ Bug ]] Make sure we set these to the main stack so that
 		//   the startup script and such work.
-		MCstaticdefaultstackptr = MCdefaultstackptr = self -> stack;
+		MCDefaultStackSetForGood(self -> stack);
 	break;
             
     case kMCCapsuleSectionTypeScriptOnlyMainStack:
@@ -270,7 +271,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
             
         // MW-2012-10-25: [[ Bug ]] Make sure we set these to the main stack so that
         //   the startup script and such work.
-        MCstaticdefaultstackptr = MCdefaultstackptr = self -> stack;
+        MCDefaultStackSetForGood(self -> stack);
         break;
             
 	case kMCCapsuleSectionTypeExternal:
@@ -609,7 +610,7 @@ IO_stat MCDispatch::startup(void)
 		
 		MCS_close(t_stream);
 		
-		MCdefaultstackptr = MCstaticdefaultstackptr = t_stack;
+		MCDefaultStackSetForGood(t_stack);
 		
 		t_stack -> extraopen(false);
 		
@@ -677,7 +678,7 @@ IO_stat MCDispatch::startup(void)
 		return IO_ERROR;
 	}
 
-	MCdefaultstackptr = MCstaticdefaultstackptr = t_info . stack;
+	MCDefaultStackSetForGood(t_info . stack);
 	MCCapsuleClose(t_capsule);
 	
 	// OXT-Beyond: a trial build showed its banner here and set its time
@@ -744,7 +745,7 @@ MCDispatch::startup()
 	MCStack *t_stack = t_info . stack;
 	MCCapsuleClose(t_capsule);
 
-	MCdefaultstackptr = MCstaticdefaultstackptr = t_stack;
+	MCDefaultStackSetForGood(t_stack);
     
     // the first auxiliary stack loaded during startup will currently be the home stack
     // we want it to be the initial stack
@@ -757,7 +758,7 @@ MCDispatch::startup()
 
 	MCEngineChangeAllowInterrupts(false);
 
-	MCdefaultstackptr->extraopen(false);
+	MCDefaultStackGet()->extraopen(false);
 
     MCdispatcher->resolveparentscripts();
     
@@ -765,7 +766,7 @@ MCDispatch::startup()
 
 	if (!MCEngineIsQuitting())
 	{
-		MCdefaultstackptr->open();
+		MCDefaultStackGet()->open();
 	}
 
 	return IO_NORMAL;
@@ -820,7 +821,7 @@ IO_stat MCDispatch::startup(void)
 		    return IO_ERROR;
 	    }
 
-		MCdefaultstackptr = MCstaticdefaultstackptr = t_stack;
+		MCDefaultStackSetForGood(t_stack);
 
 		MCModeResetCursors();
 		MCImage::init();
@@ -919,7 +920,7 @@ IO_stat MCDispatch::startup(void)
 		return IO_ERROR;
 	}
 	
-	MCdefaultstackptr = MCstaticdefaultstackptr = t_mainstack;
+	MCDefaultStackSetForGood(t_mainstack);
 
 	// Initialization required.
 	MCModeResetCursors();
@@ -1112,8 +1113,8 @@ bool MCModeHandleRelaunch(MCStringRef &r_id)
 {
 #ifdef _WINDOWS
 	bool t_do_relaunch;
-	t_do_relaunch = MCdefaultstackptr -> handlesmessage(MCM_relaunch) == True;
-	/* UNCHECKED */ MCStringCopy(MCNameGetString(MCdefaultstackptr -> getname()), r_id);
+	t_do_relaunch = MCDefaultStackGet() -> handlesmessage(MCM_relaunch) == True;
+	/* UNCHECKED */ MCStringCopy(MCNameGetString(MCDefaultStackGet() -> getname()), r_id);
 	return t_do_relaunch;
 #else
 	return false;
@@ -1143,7 +1144,7 @@ MCExpression *MCModeNewFunction(int2 which)
 
 MCObject *MCModeGetU3MessageTarget(void)
 {
-	return MCdefaultstackptr -> getcard();
+	return MCDefaultStackGet() -> getcard();
 }
 
 bool MCModeShouldQueueOpeningStacks(void)
@@ -1159,9 +1160,9 @@ bool MCModeShouldPreprocessOpeningStacks(void)
 Window MCModeGetParentWindow(void)
 {
 	Window t_window;
-	t_window = MCdefaultstackptr -> getwindow();
-	if (t_window == NULL && MCtopstackptr)
-		t_window = MCtopstackptr -> getwindow();
+	t_window = MCDefaultStackGet() -> getwindow();
+	if (t_window == NULL && MCTopStackGet() != nil)
+		t_window = MCTopStackGet() -> getwindow();
 	return t_window;
 }
 

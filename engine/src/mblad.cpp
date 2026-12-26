@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -40,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "eventqueue.h"
 
 #include "mblad.h"
+#include "currentstacks.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -142,28 +147,28 @@ public:
             switch(m_event)
             {
                 case kMCAdEventTypeReceive:
-                    MCdefaultstackptr->getcurcard()->message_with_valueref_args(MCM_ad_loaded, kMCFalse);
+                    MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_ad_loaded, kMCFalse);
                     break;
                 case kMCAdEventTypeReceiveDefault:
-                    MCdefaultstackptr->getcurcard()->message_with_valueref_args(MCM_ad_loaded, kMCTrue);
+                    MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_ad_loaded, kMCTrue);
                     break;
                 case kMCAdEventTypeReceiveFailed:
-                    MCdefaultstackptr->getcurcard()->message(MCM_ad_load_failed);
+                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_load_failed);
                     break;
                 case kMCAdEventTypeClick:
-                    MCdefaultstackptr->getcurcard()->message(MCM_ad_clicked);
+                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_clicked);
                     break;
                 case kMCAdEventTypeResizeStart:
-                    MCdefaultstackptr->getcurcard()->message(MCM_ad_resize_start);
+                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_resize_start);
                     break;
                 case kMCAdEventTypeResizeEnd:
-                    MCdefaultstackptr->getcurcard()->message(MCM_ad_resize_end);
+                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_resize_end);
                     break;
                 case kMCAdEventTypeExpandStart:
-                    MCdefaultstackptr->getcurcard()->message(MCM_ad_expand_start);
+                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_expand_start);
                     break;
                 case kMCAdEventTypeExpandEnd:
-                    MCdefaultstackptr->getcurcard()->message(MCM_ad_expand_end);
+                    MCDefaultStackGet()->getcurcard()->message(MCM_ad_expand_end);
                     break;
             }
         }

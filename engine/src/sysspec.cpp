@@ -39,6 +39,7 @@
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "engine-settings.h"
 #include "text.h"
@@ -372,13 +373,13 @@ void MCS_getresourcesfolder(bool p_standalone, MCStringRef &r_resources_folder)
         // If we are not in a standalone, we return the folder in which sits 'this stack'
         uindex_t t_slash_index;
         MCStringRef t_stack_filename;
-        t_stack_filename = MCdefaultstackptr -> getfilename();
+        t_stack_filename = MCDefaultStackGet() -> getfilename();
 		
 		// PM-2015-12-10: [[ Bug 16577 ]] If we are on a substack, use the parent stack filename
 		if (MCStringIsEmpty(t_stack_filename))
 		{
 			MCStack *t_parent_stack;
-			t_parent_stack = static_cast<MCStack *>(MCdefaultstackptr -> getparent());
+			t_parent_stack = static_cast<MCStack *>(MCDefaultStackGet() -> getparent());
 			if (t_parent_stack != NULL)
 				t_stack_filename = t_parent_stack -> getfilename();
 		}

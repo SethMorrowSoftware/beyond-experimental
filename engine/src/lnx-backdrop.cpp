@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 #include "interface-settings.h"
 #include "stack.h"
+#include "currentstacks.h"
 #include "stacklst.h"
 #include "uidc.h"
 
@@ -302,8 +303,8 @@ Window MCLinuxGetFocusOfBackdrop(void)
     }
     while (t_node != t_top);
 
-    if (MCtopstackptr.IsValid() && backdrop_focus_candidate(MCtopstackptr, false))
-        return MCtopstackptr->getwindow();
+    if (MCTopStackGet() != nil && backdrop_focus_candidate(MCTopStackGet(), false))
+        return MCTopStackGet()->getwindow();
 
     Window t_palette = nil;
     t_node = t_top;

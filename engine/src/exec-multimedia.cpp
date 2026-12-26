@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "scriptresult.h"
 #include "scriptcontexts.h"
+#include "currentstacks.h"
 #include "templateobjects.h"
 #include "player.h"
 #include "osspec.h"
@@ -399,7 +400,7 @@ void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 	Boolean dontrefresh;
 	MCStack *sptr;
 
-	sptr = p_target != nil ? p_target : MCdefaultstackptr;
+	sptr = p_target != nil ? p_target : MCDefaultStackGet();
 
 	MCNewAutoNameRef t_filename;
 	/* UNCHECKED */ MCNameCreate(p_filename, &t_filename);
@@ -515,7 +516,7 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
     
 	MCStack *sptr;
 	if (p_target == nil)
-		sptr = MCdefaultstackptr;
+		sptr = MCDefaultStackGet();
 	else
 		sptr = t_target . IsValid() ? t_target . Get() : nil;
 
@@ -673,7 +674,7 @@ void MCMultimediaExecPlayVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 void MCMultimediaExecPlayPlayerOperation(MCExecContext& ctxt, MCStack *p_target, int p_chunk_type, MCStringRef p_player, int p_player_chunk_type, int p_operation)
 {
 	IO_cleanprocesses();
-	MCStack *t_stack = p_target == nil ? MCdefaultstackptr : p_target;
+	MCStack *t_stack = p_target == nil ? MCDefaultStackGet() : p_target;
 	MCPlayer *tptr = (MCPlayer *)t_stack->getcard()->getchild((Chunk_term)p_chunk_type, p_player, CT_PLAYER, (Chunk_term)p_player_chunk_type);
 	MCMultimediaExecPlayOperation(ctxt, tptr, p_operation);
 }

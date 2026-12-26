@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "interface-settings.h"
@@ -197,7 +198,7 @@ void MCStacklist::top(MCStack *sptr)
 	}
 
 	uint2 pass = WM_TOP_LEVEL;
-	MCtopstackptr = nil;
+	MCTopStackSet(nil);
 	do
 	{
 		tptr = stacks;
@@ -206,7 +207,7 @@ void MCStacklist::top(MCStack *sptr)
 			if (tptr->getstack()->getmode() == pass &&
                 !tptr->getstack()->getstate(CS_DELETE_STACK))
 			{
-				MCtopstackptr = tptr->getstack();
+				MCTopStackSet(tptr->getstack());
 				return;
 			}
 			tptr = tptr->next();

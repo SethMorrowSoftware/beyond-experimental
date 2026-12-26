@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "printer.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "dispatch.h"
 #include "stack.h"
 #include "card.h"
@@ -208,7 +209,7 @@ struct MCOrientationChangedEvent: public MCCustomEvent
 	
 	void Dispatch(void)
 	{
-		MCdefaultstackptr -> getcurcard() -> message(MCM_orientation_changed);
+		MCDefaultStackGet() -> getcurcard() -> message(MCM_orientation_changed);
 
 		if (s_orientation_lock > 0)
 			return;

@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "license.h"
 #include "mode.h"
 #include "revbuild.h"
@@ -128,7 +129,7 @@ IO_stat MCDispatch::startup(void)
 	stacks -> setname_cstring("Home");
 	stacks -> setparent(this);
 
-	MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
+	MCDefaultStackSetForGood(stacks);
 
 	stacks -> open();
 

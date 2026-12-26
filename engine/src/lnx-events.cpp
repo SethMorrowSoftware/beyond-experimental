@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "debug.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "clipboard.h"
 #include "engine-settings.h"
@@ -257,8 +258,8 @@ void MCScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
             hidebackdrop(false);
             raisestacks(p_event.window);
         }
-        if (MCdefaultstackptr)
-            MCdefaultstackptr->getcard()->message(MCM_resume);
+        if (MCDefaultStackGet() != nil)
+            MCDefaultStackGet()->getcard()->message(MCM_resume);
         
         MCstacks->hidepalettes(false);
     }
@@ -304,8 +305,8 @@ void MCScreenDC::HandleFocusOut(const GdkEventFocus& p_event)
             // Another application gained focus
             m_application_has_focus = false;
             hidebackdrop(true);
-            if (MCdefaultstackptr)
-                MCdefaultstackptr->getcard()->message(MCM_suspend);
+            if (MCDefaultStackGet() != nil)
+                MCDefaultStackGet()->getcard()->message(MCM_suspend);
             
             MCstacks->hidepalettes(true);
         }
@@ -589,7 +590,7 @@ void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
     
     // Was the click on the background window?
     if (backdrop != DNULL && p_event.window == backdrop)
-        MCdefaultstackptr->getcard()->message_with_args(MCM_mouse_down_in_backdrop, p_event.button);
+        MCDefaultStackGet()->getcard()->message_with_args(MCM_mouse_down_in_backdrop, p_event.button);
     else if (is_double_click(t_count))
         MCdispatcher->wdoubledown(p_event.window, p_event.button);
     else
@@ -611,7 +612,7 @@ void MCScreenDC::HandleButtonRelease(const GdkEventButton& p_event)
     if (backdrop != DNULL && p_event.window == backdrop)
     {
         // Don't send mouse events to the backdrop
-        MCdefaultstackptr->getcard()->message_with_args(MCM_mouse_up_in_backdrop, p_event.button);
+        MCDefaultStackGet()->getcard()->message_with_args(MCM_mouse_up_in_backdrop, p_event.button);
     }
     else if (p_event.window != MCDebugger::GetWindow())
     {

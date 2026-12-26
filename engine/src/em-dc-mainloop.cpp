@@ -25,6 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "em-util.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "messagepath.h"
 #include "engine-settings.h"
@@ -272,7 +273,7 @@ X_main_loop_iteration()
 
 	MCscreen->siguser();
 
-	MCdefaultstackptr = MCstaticdefaultstackptr;
+	MCDefaultStackReset();
 
 	MCS_alarm(0);
 

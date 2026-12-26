@@ -61,10 +61,6 @@ extern Boolean MCswapbytes;
 
 extern MCStacklist *MCstacks;
 extern MCDispatch *MCdispatcher;
-extern MCStackHandle MCtopstackptr;
-extern MCStackHandle MCdefaultstackptr;
-extern MCStackHandle MCstaticdefaultstackptr;
-extern MCStackHandle MCfocusedstackptr;
 extern MCObjectPartHandle MCtargetptr;
 
 extern MCUIDC *MCscreen;

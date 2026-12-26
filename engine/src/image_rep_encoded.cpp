@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -24,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 #include "securemode.h"
 #include "globals.h"
+#include "currentstacks.h"
 
 #include "exec.h"
 #include "util.h"
@@ -218,7 +223,7 @@ bool MCReferencedImageRep::GetDataStream(IO_handle &r_stream)
             // MW-2013-09-25: [[ Bug 10983 ]] Mark the rep has having attempted url load.
             m_url_load_attempted = true;
 
-            MCExecContext ctxt(MCdefaultstackptr, nil, nil);
+            MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
             MCAutoValueRef t_data;
             MCU_geturl(ctxt, m_file_name, &t_data);
             if (ctxt.HasError() || MCValueIsEmpty(*t_data))

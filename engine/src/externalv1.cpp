@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "object.h"
 #include "mccontrol.h"
 #include "notify.h"
@@ -1282,11 +1283,11 @@ static MCExternalError MCExternalContextQuery(MCExternalContextQueryTag op, MCEx
             break;
         case kMCExternalContextQueryDefaultStack:
         {
-            if (!MCdefaultstackptr)
+            if (MCDefaultStackGet() == nil)
                 return kMCExternalErrorNoDefaultStack;
             
             MCObjectHandle t_handle;
-            t_handle = MCdefaultstackptr -> GetHandleAs<MCObject>();
+            t_handle = MCDefaultStackGet() -> GetHandleAs<MCObject>();
             if (!t_handle)
                 return kMCExternalErrorOutOfMemory;
             
@@ -1295,11 +1296,11 @@ static MCExternalError MCExternalContextQuery(MCExternalContextQueryTag op, MCEx
             break;
         case kMCExternalContextQueryDefaultCard:
         {
-            if (!MCdefaultstackptr)
+            if (MCDefaultStackGet() == nil)
                 return kMCExternalErrorNoDefaultStack;
             
             MCObjectHandle t_handle;
-            t_handle = MCdefaultstackptr -> getcurcard() -> GetHandleAs<MCObject>();
+            t_handle = MCDefaultStackGet() -> getcurcard() -> GetHandleAs<MCObject>();
             if (!t_handle)
                 return kMCExternalErrorOutOfMemory;
             

@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 #include "mode.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "interface-settings.h"
 #include "region.h"
@@ -529,7 +530,7 @@ void MCStack::sethints()
 {
 	if (!opened || !MCStartupHasUI() || window == DNULL)
 		return;
-	MCStack *sptr = MCdefaultstackptr == this ? MCtopstackptr : MCdefaultstackptr;
+	MCStack *sptr = MCDefaultStackGet() == this ? MCTopStackGet() : MCDefaultStackGet();
 	if (sptr != NULL && sptr != this && sptr->getw() != DNULL
 	        && GetWindowLongA((HWND)window->handle.window, 0) == 0)
 		SetWindowLongA((HWND)window->handle.window, 0, (LONG)sptr->getw()->handle.window);
@@ -773,7 +774,7 @@ void MCScreenDC::closewindow(Window w)
 						{
 							if (t_parent -> isvisible() && t_parent -> getwindow() != NULL)
 							{
-								if (t_parent -> getmode() == WM_MODAL || t_parent == MCtopstackptr)
+								if (t_parent -> getmode() == WM_MODAL || t_parent == MCTopStackGet())
 								{
 									t_visual_parent = t_node -> getstack();
 									break;

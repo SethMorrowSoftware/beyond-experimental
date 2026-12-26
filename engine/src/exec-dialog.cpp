@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "interface-settings.h"
 #include "field.h"
 #include "stack.h"
@@ -478,10 +479,10 @@ void MCDialogExecCustomAnswerDialog(MCExecContext &ctxt, MCNameRef p_stack, MCNa
 	{
 		MCStack *t_parent_stack = nil;
 
-		if (MCdefaultstackptr->getopened() || !MCtopstackptr)
-			t_parent_stack = MCdefaultstackptr;
+		if (MCDefaultStackGet()->getopened() || MCTopStackGet() == nil)
+			t_parent_stack = MCDefaultStackGet();
 		else
-			t_parent_stack = MCtopstackptr;
+			t_parent_stack = MCTopStackGet();
         
         MCScriptContextsEntry t_entry(ctxt);
         
@@ -774,10 +775,10 @@ void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameR
 	{
 		MCStack *t_parent_stack = nil;
 		
-		if (MCdefaultstackptr->getopened() || !MCtopstackptr)
-			t_parent_stack = MCdefaultstackptr;
+		if (MCDefaultStackGet()->getopened() || MCTopStackGet() == nil)
+			t_parent_stack = MCDefaultStackGet();
 		else
-			t_parent_stack = MCtopstackptr;
+			t_parent_stack = MCTopStackGet();
 		
         MCScriptContextsEntry t_entry(ctxt);
         

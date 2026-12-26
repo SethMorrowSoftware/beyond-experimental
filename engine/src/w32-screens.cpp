@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "dispatch.h"
 #include "stack.h"
 #include "card.h"
@@ -290,6 +291,6 @@ void MCScreenDC::processdesktopchanged(bool p_notify, bool p_update_fonts)
     //MCRedrawDirtyScreen();
     
 	// OXT-Beyond: (without a stack there is nobody to tell)
-	if (p_notify && t_changed && MCdefaultstackptr != NULL)
-		MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_desktop_changed);
+	if (p_notify && t_changed && MCDefaultStackGet() != NULL)
+		MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_desktop_changed);
 }

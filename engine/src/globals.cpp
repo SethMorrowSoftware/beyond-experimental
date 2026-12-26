@@ -68,6 +68,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "engine-settings.h"
 #include "startup.h"
@@ -131,10 +132,6 @@ Boolean MCswapbytes;
 
 MCStacklist *MCstacks;
 MCDispatch *MCdispatcher;
-MCStackHandle MCtopstackptr;
-MCStackHandle MCdefaultstackptr;
-MCStackHandle MCstaticdefaultstackptr;
-MCStackHandle MCfocusedstackptr;
 MCObjectPartHandle MCtargetptr;
 
 MCUIDC *MCscreen;
@@ -192,10 +189,7 @@ void X_clear_globals(void)
 	MCstacks = nil;
 	MCClosedStacksInitialize();
 	MCdispatcher = nil;
-	MCtopstackptr = nil;
-	MCdefaultstackptr = nil;
-	MCstaticdefaultstackptr = nil;
-	MCfocusedstackptr = nil;
+	MCCurrentStacksForgetAll();
 	MCerrorlockptr = nil;
 	MCtargetptr = nullptr;
 	MCTemplatesInitialize();

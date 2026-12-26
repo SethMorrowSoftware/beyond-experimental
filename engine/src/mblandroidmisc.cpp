@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "exec-keywords.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "engine-settings.h"
 #include "dispatch.h"
 #include "stack.h"
@@ -67,8 +68,8 @@ void MCQuit(void)
 {
 	// IM-2013-05-01: [[ BZ 10586 ]] send shutdown message when closing due
 	// to unhandled backKey message
-	if (MCdefaultstackptr)
-		MCdefaultstackptr->getcard()->message(MCM_shut_down);
+	if (MCDefaultStackGet() != nil)
+		MCDefaultStackGet()->getcard()->message(MCM_shut_down);
 	MCEngineQuitAndExitHandlers();
 	// IM-2013-05-01: [[ BZ 10586 ]] No longer call finishActivity from here,
 	// instead wait for main loop to terminate in mobile_main()
@@ -524,37 +525,37 @@ public:
 
 void MCAndroidBackPressed()
 {
-    if (!MCdefaultstackptr.IsValid())
+    if (MCDefaultStackGet() == nil)
         return;
     
 	MCMessageEvent *t_event;
 	MCObjectHandle t_handle;
-	t_handle = MCdefaultstackptr->getcurcard()->GetHandle();
+	t_handle = MCDefaultStackGet()->getcurcard()->GetHandle();
 	t_event = MCMessageEvent::create<MCBackPressedEvent>(t_handle, "backKey");
 	MCEventQueuePostCustom(t_event);
 }
 
 void MCAndroidMenuKey()
 {
-    if (!MCdefaultstackptr.IsValid())
+    if (MCDefaultStackGet() == nil)
         return;
     
     MCMessageEvent *t_event;
     MCObjectHandle t_handle;
-    t_handle = MCdefaultstackptr->getcurcard()->GetHandle();
+    t_handle = MCDefaultStackGet()->getcurcard()->GetHandle();
     t_event = MCMessageEvent::create(t_handle, "menuKey");
     MCEventQueuePostCustom(t_event);
 }
 
 void MCAndroidSearchKey()
 {
-    if (!MCdefaultstackptr.IsValid())
+    if (MCDefaultStackGet() == nil)
         return;
     
     //MCLog("MCAndroidSearchKey()", nil);
     MCMessageEvent *t_event;
     MCObjectHandle t_handle;
-    t_handle = MCdefaultstackptr->getcurcard()->GetHandle();
+    t_handle = MCDefaultStackGet()->getcurcard()->GetHandle();
     t_event = MCMessageEvent::create(t_handle, "searchKey");
     MCEventQueuePostCustom(t_event);
 }

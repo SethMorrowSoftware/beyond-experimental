@@ -516,7 +516,7 @@ class ReleaseHandledBeforeTheTaskGoesOn(unittest.TestCase):
         m = re.search(r'^void MCInterfaceExecClickCmd\(.*?^}', source, re.M | re.S)
         self.assertTrue(m, 'no MCInterfaceExecClickCmd in exec-interface.cpp')
         click = m.group(0)
-        self.assertLess(click.index('MCscreen->setmouseloc(MCdefaultstackptr, t_view_clickloc);'),
+        self.assertLess(click.index('MCscreen->setmouseloc(MCDefaultStackGet(), t_view_clickloc);'),
                         click.index('MCscreen->wait(CLICK_INTERVAL, False, False);'))
 
     def test_a_drags_record_says_what_the_mouse_was_over(self):

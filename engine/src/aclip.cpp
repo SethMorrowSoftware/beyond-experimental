@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "templateobjects.h"
 #include "exec.h"
@@ -191,7 +192,7 @@ Boolean MCAudioClip::del(bool p_check_flag)
 
 void MCAudioClip::paste(void)
 {
-	MCdefaultstackptr -> appendaclip(this);
+	MCDefaultStackGet() -> appendaclip(this);
 }
 
 void MCAudioClip::init()
@@ -342,12 +343,12 @@ Boolean MCAudioClip::play()
 			// (It cannot be heard, but the script hears of it when it would have ended)
 			MCParameter *newparam = new (nothrow) MCParameter;
 			newparam->setvalueref_argument(getname());
-			MCscreen->addmessage(MCdefaultstackptr->getcurcard(), MCM_play_stopped, MCS_time() + t_samples . seconds(), newparam);
+			MCscreen->addmessage(MCDefaultStackGet()->getcurcard(), MCM_play_stopped, MCS_time() + t_samples . seconds(), newparam);
 			return False;
 		}
 	}
 	if (getmessagestack() == nil)
-		messagestack = MCdefaultstackptr;
+		messagestack = MCDefaultStackGet();
 
 	if (!playingsound->isplaying())
 	{

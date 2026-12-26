@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "inputstate.h"
 #include "templateobjects.h"
 #include "cursors.h"

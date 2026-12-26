@@ -30,6 +30,7 @@
 #include "objdefs.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "stack.h"
 #include "card.h"
 #include "resolution.h"
@@ -97,7 +98,7 @@ void MCPlatformHandleScreenParametersChanged(void)
 	MCscreen -> placebackdrop();
 	
 	// Post a desktop changed message.
-	MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_desktop_changed);
+	MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_desktop_changed);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

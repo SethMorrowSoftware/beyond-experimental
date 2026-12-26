@@ -34,6 +34,7 @@
 #include "mcerror.h"
 #include "exec-keywords.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "engine-settings.h"
 #include "inputstate.h"
@@ -151,11 +152,11 @@ void MCPlatformHandleApplicationShutdown(int& r_exit_code)
 
 void MCPlatformHandleApplicationShutdownRequest(bool& r_terminate)
 {
-	switch(MCdefaultstackptr->getcard()->message(MCM_shut_down_request))
+	switch(MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
 	{
 		case ES_PASS:
 		case ES_NOT_HANDLED:
-			MCdefaultstackptr->getcard()->message(MCM_shut_down);
+			MCDefaultStackGet()->getcard()->message(MCM_shut_down);
 			MCEngineQuitAndExitHandlers();
 			r_terminate = true;
 			break;
@@ -172,8 +173,8 @@ void MCPlatformHandleApplicationSuspend(void)
 		MCscreen -> hidebackdrop(true);
 
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
-    if (MCdefaultstackptr)
-        MCdefaultstackptr -> getcard() -> message(MCM_suspend);
+    if (MCDefaultStackGet() != nil)
+        MCDefaultStackGet() -> getcard() -> message(MCM_suspend);
 	MCUIDC::setapplicationisactive(false);
 	MCPlatformRedrawStacks();
 }
@@ -186,8 +187,8 @@ void MCPlatformHandleApplicationResume(void)
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
     MCUIDC::setapplicationisactive(true);
 	MCPlatformRedrawStacks();
-    if (MCdefaultstackptr)
-        MCdefaultstackptr -> getcard() -> message(MCM_resume);
+    if (MCDefaultStackGet() != nil)
+        MCDefaultStackGet() -> getcard() -> message(MCM_resume);
 }
 
 void MCPlatformHandleApplicationRun(bool& r_continue)
@@ -217,7 +218,7 @@ void MCPlatformHandleSystemAppearanceChanged(void)
 	MCPlatformRedrawStacks();
 	
 	// Also send the message so scripts can handle it if needed
-	MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_system_appearance_changed);
+	MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_system_appearance_changed);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

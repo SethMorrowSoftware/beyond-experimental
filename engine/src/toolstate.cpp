@@ -25,6 +25,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "field.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "image.h"
 #include "mcerror.h"
 #include "player.h"
@@ -121,8 +122,8 @@ void MCToolsChoose(MCExecContext& ctxt, MCStringRef p_name, Tool p_tool)
 	ctxt . GetObject()->getstack()->resetcursor(True);
 	if (s_tools . current == T_BROWSE)
 		MCstacks->restartidle();
-	if (MCtopstackptr)
-		MCtopstackptr->updatemenubar();
+	if (MCTopStackGet() != nil)
+		MCTopStackGet()->updatemenubar();
     
     MCStacknode *t_node, *t_first_node;
     t_node = t_first_node = MCstacks->topnode();

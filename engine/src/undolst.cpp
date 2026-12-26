@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "uidc.h"
 
 #include "globals.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 
 #include <vector>
@@ -143,8 +144,8 @@ bool MCUndoSave(MCObject *p_object, Ustruct *p_state)
 	s_records . push_back(t_record);
 	s_undone = false;
 
-	if (MCdefaultstackptr)
-		MCdefaultstackptr -> getcurcard() -> message(MCM_undo_changed);
+	if (MCDefaultStackGet() != nil)
+		MCDefaultStackGet() -> getcurcard() -> message(MCM_undo_changed);
 
 	for (size_t i = 0; i < s_records . size(); i++)
 		if (s_records[i] . id == t_record . id)

@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "mode.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "interface-settings.h"
 #include "inputstate.h"
@@ -455,9 +456,9 @@ void MCStack::setmodalhints()
 			t_window = getparentwindow();
 		}
 		
-		if (nullptr == t_window && MCtopstackptr.IsValid()) 
+		if (nullptr == t_window && MCTopStackGet() != nil) 
 		{
-			t_window = MCtopstackptr->getwindow();
+			t_window = MCTopStackGet()->getwindow();
 		}
 		gdk_window_set_transient_for(window, t_window);
 
@@ -735,10 +736,10 @@ void MCStack::sethints()
 
 	// OXT-Beyond: a palette that opens belongs to the stack in front, where
 	// the window manager needs telling (labwc; see MCLinuxSetPaletteOwner)
-	if (mode == WM_PALETTE && MCtopstackptr.IsValid())
+	if (mode == WM_PALETTE && MCTopStackGet() != nil)
 	{
 		extern void MCLinuxSetPaletteOwner(MCStack *p_palette, MCStack *p_owner);
-		MCLinuxSetPaletteOwner(this, MCtopstackptr);
+		MCLinuxSetPaletteOwner(this, MCTopStackGet());
 	}
 }
 

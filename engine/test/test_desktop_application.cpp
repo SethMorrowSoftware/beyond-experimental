@@ -34,6 +34,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scrolbar.h"
 #include "stacklst.h"
 #include "util.h"
+#include "currentstacks.h"
 
 extern void MCPlatformHandleSystemAppearanceChanged(void);
 #if defined(_MAC_DESKTOP)
@@ -112,7 +113,7 @@ protected:
 			t_stack -> open_with(make_card(t_stack, "C"));
 			MCstacks -> add(t_stack);
 		}
-		MCdefaultstackptr = m_stacks[0];
+		MCDefaultStackSet(m_stacks[0]);
 	}
 
 	void TearDown() override
@@ -160,7 +161,7 @@ TEST_F(DesktopApplication, OtherColoursOfTheDesktop)
 TEST_F(DesktopApplication, GoesToTheBackgroundAndComesBack)
 {
 	// (there is no script here for the messages about it)
-	MCdefaultstackptr = nil;
+	MCDefaultStackSet(nil);
 
 	MCPlatformHandleApplicationResume();
 	EXPECT_TRUE(MCUIDC::isapplicationactive());
@@ -177,7 +178,7 @@ TEST_F(DesktopApplication, ComesToTheFrontBeforeThereAreStacks)
 	MCStacklist *t_stacks;
 	t_stacks = MCstacks;
 	MCstacks = nil;
-	MCdefaultstackptr = nil;
+	MCDefaultStackSet(nil);
 
 	MCPlatformHandleApplicationResume();
 	EXPECT_TRUE(MCUIDC::isapplicationactive());

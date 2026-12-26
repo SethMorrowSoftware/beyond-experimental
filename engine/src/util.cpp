@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "messagepath.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "startup.h"
 #include "inputstate.h"
@@ -151,7 +152,7 @@ void MCU_watchcursor(MCStack *sptr, Boolean force)
 	{
 		MCCursorsSetWatch(true);
 		if (sptr == NULL)
-			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCdefaultstackptr;
+			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCDefaultStackGet();
 		sptr->resetcursor(force);
 	}
 }
@@ -162,7 +163,7 @@ void MCU_unwatchcursor(MCStack *sptr, Boolean force)
 	{
 		MCCursorsSetWatch(false);
 		if (sptr == NULL)
-			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCdefaultstackptr;
+			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCDefaultStackGet();
 		sptr -> resetcursor(force);
 	}
 }
@@ -176,7 +177,7 @@ void MCU_resetprops(Boolean update)
 			if (MCInputGetMouseStack() != nil)
 				MCInputGetMouseStack()->resetcursor(True);
 			else
-				MCdefaultstackptr->resetcursor(True);
+				MCDefaultStackGet()->resetcursor(True);
 		}
 		
 		// MW-2011-08-18: [[ Redraw ]] Update to use redraw.

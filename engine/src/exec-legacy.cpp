@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptcontexts.h"
 #include "exec-keywords.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "util.h"
 #include "menustate.h"
 #include "mode.h"
@@ -233,7 +234,7 @@ void MCLegacyEvalSelectedButtonOf(MCExecContext& ctxt, bool p_background, intege
 void MCLegacyEvalSelectedButton(MCExecContext& ctxt, bool p_background, integer_t p_family, MCStringRef& r_string)
 {
 	MCCard *cptr;
-	cptr = MCdefaultstackptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+	cptr = MCDefaultStackGet()->getchild(CT_THIS, kMCEmptyString, CT_CARD);
 
 	if (cptr->selectedbutton(p_family, p_background, r_string))
 		return;
@@ -438,7 +439,7 @@ void MCLegacyExecImport(MCExecContext& ctxt, MCStringRef p_filename, bool p_is_s
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 
-	if (!p_is_stack && MCdefaultstackptr->islocked())
+	if (!p_is_stack && MCDefaultStackGet()->islocked())
 	{
 		ctxt . LegacyThrow(EE_IMPORT_LOCKED);
 		return;
@@ -466,7 +467,7 @@ void MCLegacyExecImport(MCExecContext& ctxt, MCStringRef p_filename, bool p_is_s
             MCEPS *eptr = new (nothrow) MCEPS;
             if (eptr->import(p_filename, t_stream))
             {
-                eptr->setparent(MCdefaultstackptr);
+                eptr->setparent(MCDefaultStackGet());
                 eptr->attach(OP_CENTER, false);
             }
             else

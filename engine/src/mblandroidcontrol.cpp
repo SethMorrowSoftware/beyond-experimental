@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "printer.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "dispatch.h"
 #include "stack.h"
 #include "image.h"
@@ -315,7 +316,7 @@ MCGAffineTransform MCNativeControlUserToDeviceTransform()
 	// IM-2014-02-25: [[ Bug 11816 ]] Use scaled stack->view transform as view backing scale may not have been set yet
     float t_scale;
     t_scale = MCResGetPixelScale();
-    return MCGAffineTransformPreScale(MCdefaultstackptr -> getviewtransform(), t_scale, t_scale);
+    return MCGAffineTransformPreScale(MCDefaultStackGet() -> getviewtransform(), t_scale, t_scale);
 }
 
 MCGAffineTransform MCNativeControlUserFromDeviceTransform()

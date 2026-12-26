@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "util.h"
 #include "globals.h"
+#include "currentstacks.h"
 #include "securemode.h"
 #include "exec.h"
 
@@ -446,7 +447,7 @@ void MCPrint::exec_ctxt(MCExecContext &ctxt)
 			}
 		}
 		else
-			t_object = MCdefaultstackptr -> getcurcard();
+			t_object = MCDefaultStackGet() -> getcurcard();
 
 		MCPoint t_from, t_to;
 		MCObjectHandle t_there(t_object);

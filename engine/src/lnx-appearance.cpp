@@ -24,6 +24,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "interface-settings.h"
 #include "stack.h"
+#include "currentstacks.h"
 #include "uidc.h"
 
 #include "lnx-appearance.h"
@@ -171,9 +172,9 @@ bool MCLinuxDesktopPrefersDark(void)
 // changes both the color-scheme and the theme comes in twice
 static void send_system_appearance_changed(void)
 {
-	if (!MCdefaultstackptr . IsValid())
+	if (MCDefaultStackGet() == nil)
 		return;
-	MCObject *t_card = MCdefaultstackptr -> getcurcard();
+	MCObject *t_card = MCDefaultStackGet() -> getcurcard();
 	MCscreen -> cancelmessageobject(t_card, MCM_system_appearance_changed);
 	MCscreen -> delaymessage(t_card, MCM_system_appearance_changed);
 }

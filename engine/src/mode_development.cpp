@@ -59,6 +59,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "lockmessages.h"
 #include "startup.h"
 #include "engine-settings.h"
@@ -213,7 +214,7 @@ Parse_stat MCRevRelicense::parse(MCScriptPoint& sp)
 
 void MCRevRelicense::exec_ctxt(MCExecContext& ctxt)
 {
-	switch(MCdefaultstackptr -> getcard() -> message(MCM_shut_down_request))
+	switch(MCDefaultStackGet() -> getcard() -> message(MCM_shut_down_request))
 	{
 	case ES_PASS:
 	case ES_NOT_HANDLED:
@@ -304,7 +305,7 @@ IO_stat MCDispatch::startup(void)
 	// As the desktop IDE does once its environment stack has run
 	MCEngineChangeAllowInterrupts(true);
 	sptr -> setparent(this);
-	MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
+	MCDefaultStackSetForGood(stacks);
 	send_startup_message(false);
 	if (!MCEngineIsQuitting())
 		sptr -> open();
@@ -391,12 +392,12 @@ IO_stat MCDispatch::startup(void)
 
         MCenvironmentactive = True;
         sptr -> setfilename(MCStartupGetEnginePath());
-        MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
+        MCDefaultStackSetForGood(stacks);
 
         {
-            MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
-            MCdefaultstackptr -> message(MCM_start_up, nil, False, True);
-            MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
+            MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
+            MCDefaultStackGet() -> message(MCM_start_up, nil, False, True);
+            MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
         }
         
         if (!MCEngineIsQuitting())
@@ -431,7 +432,7 @@ IO_stat MCDispatch::startup(void)
             //	memset(sptr -> getscript(), 0, strlen(sptr -> getscript()));
 
             destroystack(sptr, True);
-            MCtopstackptr = nil;
+            MCTopStackSet(nil);
             MCEngineCancelQuit();
             MCenvironmentactive = False;
             
@@ -472,7 +473,7 @@ IO_stat MCDispatch::startup(void)
 		// regardless of what the environment stack may have set it to.
 		MCEngineChangeAllowInterrupts(true);
 		sptr -> setparent(this);
-		MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
+		MCDefaultStackSetForGood(stacks);
 		send_startup_message(false);
 		if (!MCEngineIsQuitting())
 			sptr -> open();
@@ -690,9 +691,9 @@ bool MCModeShouldPreprocessOpeningStacks(void)
 Window MCModeGetParentWindow(void)
 {
 	Window t_window;
-	t_window = MCdefaultstackptr -> getwindow();
-	if (t_window == NULL && MCtopstackptr)
-		t_window = MCtopstackptr -> getwindow();
+	t_window = MCDefaultStackGet() -> getwindow();
+	if (t_window == NULL && MCTopStackGet() != nil)
+		t_window = MCTopStackGet() -> getwindow();
 	return t_window;
 }
 

@@ -35,6 +35,7 @@
 #include "files-settings.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "currentstacks.h"
 #include "startup.h"
 #include "processtable.h"
 #include "osspec.h"
@@ -345,7 +346,7 @@ bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsP
     memset(&t_info, 0, sizeof(SHELLEXECUTEINFOW));
     t_info . cbSize = sizeof(SHELLEXECUTEINFOW);
     t_info . fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI | SEE_MASK_NO_CONSOLE ;
-    t_info . hwnd = (HWND)MCdefaultstackptr -> getrealwindow();
+    t_info . hwnd = (HWND)MCDefaultStackGet() -> getrealwindow();
     t_info . lpVerb = L"runas";
     t_info . lpFile = *t_slave_wstr;
     t_info . lpParameters = t_parameters;
