@@ -266,8 +266,6 @@ MCPlatformSoundRecorderRef MCrecorder;
 #endif
 
 uint2 MClook;
-MCStringRef MCttfont;
-uint2 MCttsize;
 MCSemaphore MCtrylock;
 MCSemaphore MCerrorlock;
 Boolean MCwatchcursor;
@@ -473,8 +471,6 @@ void X_clear_globals(void)
 #endif
     
     MClook = LF_MOTIF;
-    MCttfont = MCSTR(DEFAULT_TEXT_FONT);
-    MCttsize = 12;
 
     MCtrylock = MCSemaphore("try");
     MCerrorlock = MCSemaphore("error");

@@ -203,8 +203,6 @@ extern int4 MCretcode;
 // global properties
 
 extern uint2 MClook;
-extern MCStringRef MCttfont;
-extern uint2 MCttsize;
 extern MCSemaphore MCtrylock;
 extern MCSemaphore MCerrorlock;
 extern Boolean MCwatchcursor;

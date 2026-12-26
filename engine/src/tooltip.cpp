@@ -45,6 +45,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // The tooltip's color, where the system's theme gives none
 #define TOOLTIP_BACKGROUND_COLOR MCSTR("255,255,207")
 
+// Its font, where the theme has none for it
+#ifdef _WINDOWS
+#define TOOLTIP_TEXT_FONT "Tahoma"
+#define TOOLTIP_TEXT_SIZE 11
+#else
+#define TOOLTIP_TEXT_FONT DEFAULT_TEXT_FONT
+#define TOOLTIP_TEXT_SIZE 12
+#endif
+
 // How long it shows, in milliseconds
 #define TOOLTIP_DURATION 5000
 
@@ -167,7 +176,7 @@ void MCTooltip::opentip()
 		MCColor t_color;
 		MCscreen -> parsecolor(TOOLTIP_BACKGROUND_COLOR, t_color, nil);
 		MCModeShowToolTip(trect . x, trect . y + trect . height,
-				MCttsize, (t_color . red >> 8) | (t_color . green & 0xFF00) | ((t_color . blue & 0xFF00) << 8), MCttfont,
+				TOOLTIP_TEXT_SIZE, (t_color . red >> 8) | (t_color . green & 0xFF00) | ((t_color . blue & 0xFF00) << 8), MCSTR(TOOLTIP_TEXT_FONT),
 				tip);
 		MCscreen->addtimer(this, MCM_internal2, TOOLTIP_DURATION);
 		openrect(trect, WM_TOOLTIP, NULL, WP_DEFAULT,OP_NONE);
@@ -191,11 +200,7 @@ void MCTooltip::opentip()
     // Get the font for the tooltip
     if (!MCPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kMCPlatformThemePropertyTextFont, m_font))
     {
-        // MW-2012-02-17: [[ LogFonts ]] Convert the tooltip font string to
-        //   a name and create the font.
-        MCNewAutoNameRef t_tt_font;
-        /* UNCHECKED */ MCNameCreate(MCttfont, &t_tt_font);
-        /* UNCHECKED */ MCFontCreate(*t_tt_font, MCFontStyleFromTextStyle(FA_DEFAULT_STYLE), MCttsize, m_font);
+        /* UNCHECKED */ MCFontCreate(MCNAME(TOOLTIP_TEXT_FONT), MCFontStyleFromTextStyle(FA_DEFAULT_STYLE), TOOLTIP_TEXT_SIZE, m_font);
     }
     
 	rect.width = 0;

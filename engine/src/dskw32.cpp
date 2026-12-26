@@ -497,18 +497,6 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 			MCmajorosversion = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
 		}
 
-		// MW-2012-09-19: [[ Bug ]] Adjustment to tooltip metrics for Windows.
-		if (MCmajorosversion >= MCOSVersionMake(5,0,0))
-		{
-			MCttsize = 11;
-			MCValueAssign(MCttfont, MCSTR("Tahoma"));
-		}
-		else if (MCmajorosversion >= MCOSVersionMake(6,0,0))
-		{
-			MCttsize = 11;
-			MCValueAssign(MCttfont, MCSTR("Segoe UI"));
-		}
-
 		OleInitialize(NULL); //for drag & drop
 
 		// MW-2004-11-28: Install a signal handler for FP exceptions - these should be masked
