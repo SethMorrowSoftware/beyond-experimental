@@ -3368,6 +3368,7 @@ void MCFilesExecCreateAlias(MCExecContext& ctxt, MCStringRef p_target_filename, 
 void MCFilesExecKillProcess(MCExecContext& ctxt, MCStringRef p_process, MCStringRef p_signal);
 
 void MCFilesInitialize(void);
+void MCFilesFinalize(void);
 
 void MCFilesGetUMask(MCExecContext& ctxt, uinteger_t& r_value);
 void MCFilesSetUMask(MCExecContext& ctxt, uinteger_t p_value);
@@ -3567,6 +3568,10 @@ void MCDateTimeEvalIsNotADate(MCExecContext& ctxt, MCValueRef p_value, bool& r_r
 void MCDateTimeExecConvert(MCExecContext &ctxt, MCStringRef p_input, int p_from_first, int p_from_second, int p_to_first, int p_to_second, MCStringRef &r_output);
 void MCDateTimeExecConvertIntoIt(MCExecContext &ctxt, MCStringRef p_input, int p_from_first, int p_from_second, int p_to_first, int p_to_second);
 
+void MCDateTimeInitializeSettings(void);
+// The twelveHourTime
+bool MCDateTimeUsesTwelveHourTime(void);
+
 void MCDateTimeGetTwelveTime(MCExecContext &ctxt, bool& r_value);
 void MCDateTimeSetTwelveTime(MCExecContext &ctxt, bool p_value);
 
@@ -3608,6 +3613,9 @@ void MCSecurityExecBlockEncryptWithPassword(MCExecContext& ctxt, MCStringRef p_d
 void MCSecurityExecBlockEncryptWithKey(MCExecContext& ctxt, MCStringRef p_data, MCNameRef p_cipher, MCStringRef p_key, MCStringRef p_iv, uint2 p_bit_rate);
 void MCSecurityExecBlockDecryptWithPassword(MCExecContext& ctxt, MCStringRef p_data, MCNameRef p_cipher, MCStringRef p_password, MCStringRef p_salt, MCStringRef p_iv, uint2 p_bit_rate);
 void MCSecurityExecBlockDecryptWithKey(MCExecContext& ctxt, MCStringRef p_data, MCNameRef p_cipher, MCStringRef p_key, MCStringRef p_iv, uint2 p_bit_rate);
+
+void MCSecurityInitialize(void);
+void MCSecurityFinalize(void);
 
 void MCSecurityGetSslCertificates(MCExecContext& ctxt, MCStringRef& r_value);
 void MCSecuritySetSslCertificates(MCExecContext& ctxt, MCStringRef p_value);

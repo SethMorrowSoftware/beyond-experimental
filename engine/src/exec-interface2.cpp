@@ -576,9 +576,25 @@ static void set_dashes(const uint1 *p_dashes, uint2 p_count)
 	s_paint_tools . dash_count = p_count;
 }
 
+// The stackFileType that an engine begins with: one whose own file has a name that
+// begins with "rev" makes MetaCard's
+static MCStringRef default_stack_file_type(void)
+{
+	uindex_t t_name;
+	if (!MCStringLastIndexOfChar(MCcmd, PATH_SEPARATOR, MCStringGetLength(MCcmd), kMCStringOptionCompareExact, t_name))
+		t_name = 0;
+	else
+		t_name++;
+	
+	if (MCStringFind(MCcmd, MCRangeMake(t_name, 3), MCSTR("rev"), kMCStringOptionCompareExact, nil))
+		return MCSTR("MCRDMSTK");
+	return MCSTR("RevoRSTK");
+}
+
 void MCInterfaceInitialize(MCExecContext& ctxt)
 {
 	s_settings = MCInterfaceSettings();
+	s_formats . stack_file_type = MCValueRetain(default_stack_file_type());
 	s_windows . system_file_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS);
 	s_windows . system_color_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS);
 	s_windows . system_print_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS);
@@ -599,6 +615,8 @@ void MCInterfaceFinalize(MCExecContext& ctxt)
 	MCValueRelease(s_settings . hilite_color_name);
 	MCValueRelease(s_settings . selection_handle_color_name);
 	s_settings = MCInterfaceSettings();
+	MCValueRelease(s_formats . stack_file_type);
+	s_formats . stack_file_type = nil;
 	set_dashes(nil, 0);
 	MCInterfaceBackdropFree(ctxt, MCbackdrop);
 	MCValueRelease(MCiconmenu);
@@ -1263,12 +1281,12 @@ void MCInterfaceSetDragDelta(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCInterfaceGetStackFileType(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(MCstackfiletype);
+	r_value = MCValueRetain(s_formats . stack_file_type);
 }
 
 void MCInterfaceSetStackFileType(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MCstackfiletype, p_value);
+	MCValueAssign(s_formats . stack_file_type, p_value);
 }
 
 void MCInterfaceGetStackFileVersion(MCExecContext& ctxt, MCInterfaceStackFileVersion& r_value)

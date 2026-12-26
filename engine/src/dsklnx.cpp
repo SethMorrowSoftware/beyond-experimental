@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "util.h"
 #include "globals.h"
+#include "exec.h"
 //#include "ports.cpp"
 #include "notify.h"
 #include "socket.h"
@@ -797,7 +798,8 @@ public:
         // MW-2013-10-01: [[ Bug 11160 ]] At the moment NBSP is not considered a space.
         MCctypetable[160] &= ~(1 << 4);
 
-        MCValueAssign(MCshellcmd, MCSTR("/bin/sh"));
+        MCExecContext ctxt(nil, nil, nil);
+        MCFilesSetShellCommand(ctxt, MCSTR("/bin/sh"));
         return true;
     }
 

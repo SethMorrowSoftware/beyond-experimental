@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 
 #include "exec.h"
+#include "network-settings.h"
 #include "regex.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -57,16 +58,35 @@ struct MCNetworkFtpProxy
 
 static MCNetworkFtpProxy s_ftp_proxy;
 
+// And the httpProxy, which libURL asks for. It begins as the system's.
+static MCStringRef s_http_proxy = nil;
+
+// What scripts set for the rest of the engine to read (network-settings.h)
+static MCConnectionSettings s_connections;
+
+const MCConnectionSettings& MCNetworkConnectionSettings(void)
+{
+	return s_connections;
+}
+
 void MCNetworkInitialize(void)
 {
 	s_ftp_proxy = MCNetworkFtpProxy();
 	s_ftp_proxy . host = MCValueRetain(kMCEmptyString);
+	s_http_proxy = MCValueRetain(kMCEmptyString);
+	s_connections = MCConnectionSettings();
+	s_connections . http_headers = MCValueRetain(kMCEmptyString);
 }
 
 void MCNetworkFinalize(void)
 {
 	MCValueRelease(s_ftp_proxy . host);
 	s_ftp_proxy = MCNetworkFtpProxy();
+	MCValueRelease(s_http_proxy);
+	s_http_proxy = nil;
+	MCValueRelease(s_connections . http_headers);
+	MCMemoryDeallocate(s_connections . default_interface);
+	s_connections = MCConnectionSettings();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -827,43 +847,40 @@ void MCNetworkSetFtpProxy(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCNetworkGetHttpProxy(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(MChttpproxy);
+	r_value = MCValueRetain(s_http_proxy);
 }
 
 void MCNetworkSetHttpProxy(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MChttpproxy, p_value);
+	MCValueAssign(s_http_proxy, p_value);
 }
 
 void MCNetworkGetHttpHeaders(MCExecContext& ctxt, MCStringRef& r_value)
 {
-		r_value = MCValueRetain(MChttpheaders);
+	r_value = MCValueRetain(s_connections . http_headers);
 }
 
 void MCNetworkSetHttpHeaders(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MChttpheaders, p_value);
+	MCValueAssign(s_connections . http_headers, p_value);
 }
 
 void MCNetworkGetSocketTimeout(MCExecContext& ctxt, double& r_value)
 {
-	r_value = MCsockettimeout * 1000;
+	r_value = s_connections . socket_timeout * 1000;
 }
 
 void MCNetworkSetSocketTimeout(MCExecContext& ctxt, double p_value)
 {
-	MCsockettimeout = p_value;
-	if (MCsockettimeout < 1.0)
-		MCsockettimeout = 0.001;
-	else
-		MCsockettimeout /= 1000.0;
+	// (milliseconds here, and seconds there)
+	s_connections . socket_timeout = p_value < 1.0 ? 0.001 : p_value / 1000.0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCNetworkGetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (MCStringCreateWithCString(MCdefaultnetworkinterface, r_value))
+	if (MCStringCreateWithCString(s_connections . default_interface, r_value))
 		return;
 
 	ctxt . Throw();
@@ -871,12 +888,12 @@ void MCNetworkGetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef& r_val
 
 void MCNetworkSetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef p_value)
 {
-	// OXT-Beyond: MCdefaultnetworkinterface is a C string that
+	// OXT-Beyond: the default_interface is a C string that
 	//   MCStringConvertToCString made (malloc), so it is freed with free
 	if (MCStringGetLength(p_value) == 0)
 	{
-		MCMemoryDeallocate(MCdefaultnetworkinterface);
-		MCdefaultnetworkinterface = nil;
+		MCMemoryDeallocate(s_connections . default_interface);
+		s_connections . default_interface = nil;
 	}
 	else
 	{
@@ -887,10 +904,10 @@ void MCNetworkSetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef p_valu
 		delete t_net_int_regex;
 		if (t_net_int_valid != 0)
 		{
-			MCMemoryDeallocate(MCdefaultnetworkinterface);
+			MCMemoryDeallocate(s_connections . default_interface);
             char* t_value;
             /* UNCHECKED */ MCStringConvertToCString(p_value, t_value);
-			MCdefaultnetworkinterface = t_value;
+			s_connections . default_interface = t_value;
 		}
 		else
 			ctxt . LegacyThrow(EE_PROPERTY_BADNETWORKINTERFACE);
@@ -909,12 +926,12 @@ void MCNetworkGetNetworkInterfaces(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCNetworkGetAllowDatagramBroadcasts(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCallowdatagrambroadcasts == True;
+	r_value = s_connections . allow_datagram_broadcasts;
 }
 
 void MCNetworkSetAllowDatagramBroadcasts(MCExecContext& ctxt, bool p_value)
 {
-	MCallowdatagrambroadcasts = p_value;
+	s_connections . allow_datagram_broadcasts = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

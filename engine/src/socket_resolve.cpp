@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "util.h"
 #include "globals.h"
+#include "network-settings.h"
 
 #include "socket.h"
 #include "notify.h"
@@ -359,7 +360,7 @@ bool MCSocketHostNameResolve(const char *p_name, const char *p_port, int p_sockt
 			while (!t_info->m_finished)
 			{
 				// MW-2010-09-09: This call shouldn't allow dispatch.
-				MCscreen->wait(MCsockettimeout, false, true);
+				MCscreen->wait(MCNetworkConnectionSettings() . socket_timeout, false, true);
 			}
 			t_success = t_info->m_success;
 			free_addrinfo_lookup_info(t_info);
@@ -603,7 +604,7 @@ bool MCSocketAddrToString(struct sockaddr *p_sockaddr, int p_addrlen, bool p_loo
 		{
 			while (!t_info->m_finished)
 			{
-				MCscreen->wait(MCsockettimeout, false, true);
+				MCscreen->wait(MCNetworkConnectionSettings() . socket_timeout, false, true);
 			}
 			t_success = t_info->m_success;
 			free_sockaddr_to_string_info(t_info);

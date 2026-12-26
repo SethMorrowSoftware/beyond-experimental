@@ -446,7 +446,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 			{
 				MCAutoStringRef t_http_proxy;
 				/* UNCHECKED */ ctxt . ConvertToString(*t_value2, &t_http_proxy);
-				MCValueAssign(MChttpproxy, *t_http_proxy);
+				MCNetworkSetHttpProxy(ctxt, *t_http_proxy);
 			}
 		}
 
@@ -455,11 +455,11 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		MCAutoStringRef t_comspec;
 		if (MCS_getenv(MCSTR("COMSPEC"), &t_comspec))
 		{
-			MCValueAssign(MCshellcmd, *t_comspec);
+			MCFilesSetShellCommand(ctxt, *t_comspec);
 		}
 		else
 		{
-			MCValueAssign(MCshellcmd, kMCEmptyString);
+			MCFilesSetShellCommand(ctxt, kMCEmptyString);
 		}
 
 		// MW-2005-05-26: Store a global variable containing major OS version...

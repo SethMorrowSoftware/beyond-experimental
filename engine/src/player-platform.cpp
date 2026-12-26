@@ -38,6 +38,7 @@
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "multimedia-settings.h"
 #include "mode.h"
 #include "context.h"
 #include "osspec.h"
@@ -795,7 +796,7 @@ MCPlayer::MCPlayer()
 	userCallbackStr = MCValueRetain(kMCEmptyString);
 	formattedwidth = formattedheight = 0;
 	loudness = 100;
-    dontuseqt = MCdontuseQT;
+    dontuseqt = MCMultimediaDontUseQT();
     usingqt = False;
     
     // PM-2014-05-29: [[ Bugfix 12501 ]] Initialize m_callbacks/m_callback_count to prevent a crash when setting callbacks

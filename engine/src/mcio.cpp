@@ -29,6 +29,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 
 #include "exec.h"
+#include "files-settings.h"
+#include "network-settings.h"
 #include "player.h"
 #include "osspec.h"
 #include "globals.h"
@@ -106,7 +108,7 @@ void IO_cleanprocesses()
 		if (MCprocesses[i].pid == 0
 		        && (MCprocesses[i].ihandle == NULL
 		            || MCS_eof(MCprocesses[i].ihandle)
-		            || (MCcloseendedprocesses && MCprocesses[i].read_to_end)))
+		            || (MCFilesProcessSettings() . close_ended_processes && MCprocesses[i].read_to_end)))
 		{
 #ifdef X11
 			if (MCprocesses[i].mode == OM_VCLIP)
@@ -152,11 +154,11 @@ real8 IO_cleansockets(real8 ctime)
 			        || (s->revents != NULL && ctime > s->revents->timeout)))
 			{
 				if (!s->connected)
-					s->timeout = ctime  + MCsockettimeout;
+					s->timeout = ctime  + MCNetworkConnectionSettings() . socket_timeout;
 				if (s->revents != NULL)
-					s->revents->timeout = ctime + MCsockettimeout;
+					s->revents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
 				if (s->wevents != NULL)
-					s->wevents->timeout = ctime + MCsockettimeout;
+					s->wevents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
                 
                 if (s->object.IsValid())
                     MCscreen->delaymessage(s->object, MCM_socket_timeout, MCNameGetString(s->name));

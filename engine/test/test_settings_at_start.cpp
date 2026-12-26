@@ -26,6 +26,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "exec.h"
 #include "exec-interface.h"
+#include "files-settings.h"
 #include "image.h"
 #include "imagelist.h"
 #include "sellst.h"
@@ -71,9 +72,10 @@ protected:
 	}
 
 	// What an engine does for these settings as it starts...
-	void start(void)
+	void start(const char *p_engine = "/folder/engine")
 	{
 		X_clear_globals();
+		MCcmd = MCSTR(p_engine);
 		MCpatternlist = new MCImageList;
 		MCselected = new MCSellist;
 		MCstacks = new MCStacklist(true);
@@ -198,6 +200,55 @@ TEST_F(settings_at_start, the_textLineEndings)
 	// 0 is "default", and 3 is "crlf"
 	begins_again<intenum_t>(MCFilesGetTextLineEndings, MCFilesSetTextLineEndings, 0, 3);
 	EXPECT_EQ(kMCStringLineEndingStyleLegacyNative, MCFilesTextLineEndingStyle());
+}
+
+// Those of files, and of the programs that scripts start (exec-files.cpp)
+
+TEST_F(settings_at_start, the_fileType)
+{
+	EXPECT_EQ("ttxtTEXT", text_of(MCFilesGetFileType));
+	begins_again(MCFilesGetFileType, MCFilesSetFileType, "OXTbDATA");
+}
+
+TEST_F(settings_at_start, another_type_for_some_files)
+{
+	{
+		MCFilesFileTypeOverride t_type(MCSTR("OXTbSTAK"));
+		EXPECT_EQ("OXTbSTAK", text(MCFilesFileSettings() . file_type));
+	}
+	EXPECT_EQ("ttxtTEXT", text(MCFilesFileSettings() . file_type));
+
+	{
+		MCFilesFileTypeOverride t_type(MCSTR("OXTbSTAK"));
+		t_type . Restore();
+		EXPECT_EQ("ttxtTEXT", text(MCFilesFileSettings() . file_type));
+
+		// (from here on it has nothing left to put back)
+		MCFilesSetFileType(*m_ctxt, MCSTR("OXTbDATA"));
+	}
+	EXPECT_EQ("OXTbDATA", text(MCFilesFileSettings() . file_type));
+}
+
+TEST_F(settings_at_start, the_serialControlString)
+{
+	EXPECT_EQ("baud=9600 parity=N data=8 stop=1", text_of(MCFilesGetSerialControlString));
+	begins_again(MCFilesGetSerialControlString, MCFilesSetSerialControlString, "baud=300");
+}
+
+TEST_F(settings_at_start, how_programs_are_started)
+{
+	// (the shellCommand is what the system sets as it starts, which none does here)
+	EXPECT_EQ("", text_of(MCFilesGetShellCommand));
+	begins_again(MCFilesGetShellCommand, MCFilesSetShellCommand, "/bin/other");
+	begins_again(MCFilesGetHideConsoleWindows, MCFilesSetHideConsoleWindows, false);
+	begins_again(MCFilesGetCloseEndedProcesses, MCFilesSetCloseEndedProcesses, false);
+}
+
+// Whether times are written with AM and PM (exec-datetime.cpp)
+
+TEST_F(settings_at_start, the_twelveHourTime)
+{
+	begins_again(MCDateTimeGetTwelveTime, MCDateTimeSetTwelveTime, true);
 }
 
 // The settings of old stacks (exec-legacy.cpp)
@@ -417,7 +468,36 @@ TEST_F(settings_at_start, what_pictures_and_stacks_are_saved_as)
 	EXPECT_EQ(uint4(kMCStackFileFormatCurrentVersion), t_version . version);
 }
 
-// Those of QuickTime's recordings and effects (exec-multimedia.cpp)
+TEST_F(settings_at_start, the_stackFileType)
+{
+	EXPECT_EQ("RevoRSTK", text_of(MCInterfaceGetStackFileType));
+	begins_again(MCInterfaceGetStackFileType, MCInterfaceSetStackFileType, "OXTbSTAK");
+
+	// That of an engine whose own name begins with "rev" is MetaCard's
+	end();
+	start("/folder/revolution");
+	EXPECT_EQ("MCRDMSTK", text_of(MCInterfaceGetStackFileType));
+	end();
+	start("revolution");
+	EXPECT_EQ("MCRDMSTK", text_of(MCInterfaceGetStackFileType));
+	end();
+	start("/revolution/engine");
+	EXPECT_EQ("RevoRSTK", text_of(MCInterfaceGetStackFileType));
+}
+
+// Those of recordings, players and QuickTime's effects (exec-multimedia.cpp)
+
+TEST_F(settings_at_start, what_a_recording_has)
+{
+	begins_again<uinteger_t>(MCMultimediaGetRecordSampleSize, MCMultimediaSetRecordSampleSize, 8, 16);
+	begins_again<uinteger_t>(MCMultimediaGetRecordChannels, MCMultimediaSetRecordChannels, 1, 2);
+	begins_again<double>(MCMultimediaGetRecordRate, MCMultimediaSetRecordRate, 22.05, 44.1);
+}
+
+TEST_F(settings_at_start, the_dontUseQT)
+{
+	begins_again(MCMultimediaGetDontUseQt, MCMultimediaSetDontUseQt, true);
+}
 
 TEST_F(settings_at_start, the_dontUseQTEffects)
 {
@@ -441,7 +521,32 @@ TEST_F(settings_at_start, the_recordInput)
 	begins_again(MCMultimediaGetRecordInput, MCMultimediaSetRecordInput, "imic");
 }
 
-// That of FTP (exec-network.cpp)
+// Those of sockets and URLs (exec-network.cpp), and of the certificates that a
+// secure one trusts (exec-security.cpp)
+
+TEST_F(settings_at_start, how_sockets_are_opened)
+{
+	begins_again<double>(MCNetworkGetSocketTimeout, MCNetworkSetSocketTimeout, 10000, 500);
+	begins_again(MCNetworkGetAllowDatagramBroadcasts, MCNetworkSetAllowDatagramBroadcasts, false);
+
+	EXPECT_EQ("", text_of(MCNetworkGetDefaultNetworkInterface));
+	begins_again(MCNetworkGetDefaultNetworkInterface, MCNetworkSetDefaultNetworkInterface, "127.0.0.1");
+
+	EXPECT_EQ("", text_of(MCSecurityGetSslCertificates));
+	begins_again(MCSecurityGetSslCertificates, MCSecuritySetSslCertificates, "/folder/one.pem");
+}
+
+TEST_F(settings_at_start, the_httpHeaders)
+{
+	EXPECT_EQ("", text_of(MCNetworkGetHttpHeaders));
+	begins_again(MCNetworkGetHttpHeaders, MCNetworkSetHttpHeaders, "Accept: text/plain");
+}
+
+TEST_F(settings_at_start, the_httpProxy)
+{
+	EXPECT_EQ("", text_of(MCNetworkGetHttpProxy));
+	begins_again(MCNetworkGetHttpProxy, MCNetworkSetHttpProxy, "proxy.example.com:8080");
+}
 
 TEST_F(settings_at_start, the_ftpProxy)
 {

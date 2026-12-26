@@ -387,7 +387,10 @@
 			# Group "Exec"
 			'src/exec.h',
 			'src/exec-interface.h',
+			'src/files-settings.h',
 			'src/interface-settings.h',
+			'src/multimedia-settings.h',
+			'src/network-settings.h',
 			'src/exec-strings.h',
 			'src/exec.cpp',
 			'src/exec-ad.cpp',

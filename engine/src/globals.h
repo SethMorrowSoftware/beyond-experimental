@@ -68,9 +68,6 @@ extern MCStringRef MCcmd;
  * its code resources */
 extern MCStringRef MCappcodepath;
 
-extern MCStringRef MCfiletype;
-extern MCStringRef MCstackfiletype;
-
 extern Boolean MCuselibgnome ;
 extern Boolean MCuseESD ;
 
@@ -88,7 +85,6 @@ extern Boolean MCnofiles;
 extern Boolean MCmmap;
 extern Boolean MCnopixmaps;
 extern Boolean MClowrestimers;
-extern Boolean MCdontuseQT;
 extern uint4 MCeventtime;
 extern uint2 MCbuttonstate;
 extern uint2 MCmodifierstate;
@@ -125,9 +121,6 @@ extern Linkatts MClinkatts;
 extern Boolean MChypertalkshowgroups;
 extern Boolean MCrelayergrouped;
 extern MCRectangle MCwbr;
-extern uint2 MCrecordsamplesize;
-extern uint2 MCrecordchannels;
-extern real8 MCrecordrate;
 
 extern real8 MCinfinity;
 extern char* MCstackbottom;
@@ -136,7 +129,6 @@ extern Boolean MCswapbytes;
 extern Boolean MCtranslatechars;
 extern Boolean MCdragging;
 extern Streamnode *MCfiles;
-extern real8 MCsockettimeout;
 extern real8 MCmaxwait;
 extern uint2 MCnfiles;
 extern MCStack **MCusing;
@@ -235,16 +227,7 @@ extern Boolean MCallowinterrupts;
 extern Boolean MCinterrupt;
 extern Boolean MCexplicitvariables;
 extern Boolean MCpreservevariables;
-extern Boolean MChidewindows;
-// OXT-Beyond: the closeEndedProcesses (see IO_cleanprocesses in mcio.cpp)
-extern bool MCcloseendedprocesses;
 extern Boolean MCbufferimages;
-extern MCStringRef MCserialcontrolsettings;
-extern MCStringRef MCshellcmd;
-
-extern MCStringRef MChttpproxy;
-
-extern MCStringRef MChttpheaders;
 extern MCObjectList *MCbackscripts;
 extern MCObjectList *MCfrontscripts;
 
@@ -297,7 +280,6 @@ extern Boolean MClockrecent;
 // environment variable OXT_FAST_PATHS is 0 when the engine starts, so that
 // any script can be run both ways and the results compared.
 extern bool MCfastpaths;
-extern Boolean MCtwelvetime;
 extern Boolean MCuseprivatecmap;
 extern Tool MCcurtool;
 extern Tool MColdtool;
@@ -307,8 +289,6 @@ extern uint2 MCmagnification;
 extern uint2 MCdragspeed;
 extern Boolean MCtextarrows;
 extern MCTheme *MCcurtheme;
-extern char *MCsslcertificates;
-extern char *MCdefaultnetworkinterface;
 extern uint4 MCmajorosversion;
 
 extern MCDragAction MCdragaction;
@@ -342,10 +322,6 @@ extern Boolean MCappisactive;
 // MW-2012-02-22: [[ NoScrollSave ]] This point stores the offset to apply to
 //   objects when saving to account for them being in a scrolled group.
 extern MCPoint MCgroupedobjectoffset;
-
-// MW-2012-11-14: [[ Bug 10516 ]] When true, sending packets to broadcast
-//   addresses will work.
-extern Boolean MCallowdatagrambroadcasts;
 
 // Locales
 extern MCLocaleRef kMCBasicLocale;

@@ -38,6 +38,7 @@
 #include "mcio.h"
 
 #include "exec.h"
+#include "files-settings.h"
 #include "globals.h"
 #include "osspec.h"
 #include "util.h"
@@ -994,7 +995,7 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 	if (t_serial_device)
 	{
 		MCAutoStringRefAsWString t_serial_wstr;
-		/* UNCHECKED */ t_serial_wstr.Lock(MCserialcontrolsettings);
+		/* UNCHECKED */ t_serial_wstr.Lock(MCFilesFileSettings() . serial_control);
 
 		DCB dcb;
 		dcb . DCBlength = sizeof(DCB);

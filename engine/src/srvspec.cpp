@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 
 #include "exec.h"
+#include "network-settings.h"
 #include "util.h"
 #include "object.h"
 #include "socket.h"
@@ -141,9 +142,9 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 	
 	curl_slist *t_headers;
 	t_headers = NULL;
-	if (t_error == NULL && !MCStringIsEmpty(MChttpheaders) && t_is_http)
+	if (t_error == NULL && !MCStringIsEmpty(MCNetworkConnectionSettings() . http_headers) && t_is_http)
 	{
-		if (!url_build_header_list(MCStringGetCString(MChttpheaders), t_headers))
+		if (!url_build_header_list(MCStringGetCString(MCNetworkConnectionSettings() . http_headers), t_headers))
 			t_error = "couldn't build header list";
 	}
 	
@@ -208,8 +209,8 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 	// MM-2011-07-07: Added support for specifying which network interface to use.
 	if (t_error == NULL)
 	{
-		if (MCdefaultnetworkinterface != NULL)
-			if (curl_easy_setopt(t_url_handle, CURLOPT_INTERFACE, MCdefaultnetworkinterface) != CURLE_OK)
+		if (MCNetworkConnectionSettings() . default_interface != NULL)
+			if (curl_easy_setopt(t_url_handle, CURLOPT_INTERFACE, MCNetworkConnectionSettings() . default_interface) != CURLE_OK)
 				t_error = "couldn't set network interface";
 	}
 	

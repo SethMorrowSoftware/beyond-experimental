@@ -29,6 +29,7 @@
 
 
 #include "exec.h"
+#include "files-settings.h"
 #include "globals.h"
 #include "system.h"
 #include "osspec.h"
@@ -696,7 +697,7 @@ static bool configureSerialPort(int sRefNum)
  
     // Split the string on the spaces
     MCAutoArrayRef t_settings;
-    /* UNCHECKED */ MCStringSplit(MCserialcontrolsettings, MCSTR(" "), nil, kMCCompareExact, &t_settings);
+    /* UNCHECKED */ MCStringSplit(MCFilesFileSettings() . serial_control, MCSTR(" "), nil, kMCCompareExact, &t_settings);
     uindex_t nsettings = MCArrayGetCount(*t_settings);
     
     for (int i = 0 ; i < nsettings ; i++)
@@ -779,7 +780,7 @@ static void MCS_mac_get_filetype(char r_type[4], char r_creator[4])
     memset(t_chars, 0, sizeof(t_chars));
     
     MCAutoStringRefAsCString t_filetype;
-    if (t_filetype.Lock(MCfiletype))
+    if (t_filetype.Lock(MCFilesFileSettings() . file_type))
         memcpy(t_chars, *t_filetype, MCMin(strlen(*t_filetype), sizeof(t_chars)));
     
     memcpy(r_creator, t_chars, 4);
@@ -1338,8 +1339,8 @@ bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permissions,
             // on the currently configured type and creator code.
             FileInfo& t_info = (FileInfo&)t_catalog_info.finderInfo;
             MCMemoryClear(t_info);
-            FourCharCodeFromString(MCfiletype, 0, t_info.fileCreator);
-            FourCharCodeFromString(MCfiletype, 4, t_info.fileType);
+            FourCharCodeFromString(MCFilesFileSettings() . file_type, 0, t_info.fileCreator);
+            FourCharCodeFromString(MCFilesFileSettings() . file_type, 4, t_info.fileType);
         }
         
         // Create the resource file. We make sure to copy the finder info as it
@@ -2813,7 +2814,8 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         sigaction(SIGILL, &action, NULL);
         sigaction(SIGBUS, &action, NULL);
         
-        MCValueAssign(MCshellcmd, MCSTR("/bin/sh"));
+        MCExecContext ctxt(nil, nil, nil);
+        MCFilesSetShellCommand(ctxt, MCSTR("/bin/sh"));
         
 #ifndef _MAC_SERVER
         // MW-2010-05-11: Make sure if stdin is not a tty, then we set non-blocking.
@@ -2898,7 +2900,9 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
                     err = ICGetPref(icinst, kICHTTPProxyHost ,&icattr, proxystr, &icsize);
                     if (err == noErr)
                     {
-                        /* UNCHECKED */ MCStringCreateWithBytes(proxystr+1, *proxystr, kMCStringEncodingMacRoman, false, MChttpproxy);
+                        MCAutoStringRef t_proxy;
+                        if (MCStringCreateWithBytes(proxystr+1, *proxystr, kMCStringEncodingMacRoman, false, &t_proxy))
+                            MCNetworkSetHttpProxy(ctxt, *t_proxy);
                     }
                 }
                 ICStop(icinst);

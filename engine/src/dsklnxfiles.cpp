@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "util.h"
 #include "globals.h"
+#include "files-settings.h"
 #include "variable.h"
 
 #include "dsklnxfiles.h"
@@ -195,7 +196,7 @@ static bool configureSerialPort(int sRefNum)
     cfsetospeed(&theTermios,  B9600);
 
     MCAutoStringRefAsSysString t_serial_settings;
-    /* UNCHECKED */ t_serial_settings.Lock(MCserialcontrolsettings);
+    /* UNCHECKED */ t_serial_settings.Lock(MCFilesFileSettings() . serial_control);
     char *controlptr = strclone(*t_serial_settings);
     char *str = controlptr;
     char *each = NULL;

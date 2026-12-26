@@ -119,6 +119,9 @@ struct MCFormatSettings
 	Export_format paint_compression = EX_PBM;
 	// AL-2014-18-02: [[ UnicodeFileFormat ]] The current version is the default
 	uint4 stack_file_version = kMCStackFileFormatCurrentVersion;
+	// For macOS: the creator of a stack's file and its type, four characters
+	// each. (MCInterfaceInitialize gives it one)
+	MCStringRef stack_file_type = nil;
 };
 
 const MCFormatSettings& MCInterfaceFormatSettings(void);

@@ -64,6 +64,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parentscript.h"
 
 #include "exec.h"
+#include "files-settings.h"
+#include "interface-settings.h"
 #include "exec-interface.h"
 #include "graphics_util.h"
 
@@ -1379,9 +1381,8 @@ IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32
 		return IO_ERROR;
 	}
 
-	MCStringRef oldfiletype;
-	oldfiletype = (MCStringRef)MCValueRetain(MCfiletype);
-	MCValueAssign(MCfiletype, MCstackfiletype);
+	// The stack's file is made with the stackFileType
+	MCFilesFileTypeOverride t_file_type(MCInterfaceFormatSettings() . stack_file_type);
 	
 	MCAutoStringRef t_backup;
 	/* UNCHECKED */ MCStringFormat(&t_backup, "%@~", *t_linkname); 
@@ -1428,8 +1429,6 @@ IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32
 		if (!t_moved)
 		{
 			MCresult->sets("can't open stack backup file");
-
-			MCValueAssign(MCfiletype, oldfiletype);
 			return IO_ERROR;
 		}
 	}
@@ -1442,10 +1441,9 @@ IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32
 	{
 		MCresult->sets("can't open stack file");
 		cleanup(stream, *t_path, t_restore);
-		MCValueAssign(MCfiletype, oldfiletype);
 		return IO_ERROR;
 	}
-	MCValueAssign(MCfiletype, oldfiletype);
+	t_file_type . Restore();
 	MCString errstring = "Error writing stack (disk full?)";
     
 	// MW-2012-03-04: [[ StackFile5500 ]] Work out what header to emit, and the size.

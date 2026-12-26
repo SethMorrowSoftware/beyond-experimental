@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "util.h"
 #include "globals.h"
+#include "files-settings.h"
 #include "processtable.h"
 
 #include "dsklnxprocess.h"
@@ -133,7 +134,7 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
     IO_cleanprocesses();
 
     MCAutoStringRefAsSysString t_shellcmd_sys;
-    /* UNCHECKED */ t_shellcmd_sys.Lock(MCshellcmd);
+    /* UNCHECKED */ t_shellcmd_sys.Lock(MCFilesProcessSettings() . shell_command);
 
     const char *t_arguments[] = { *t_shellcmd_sys, "-s", NULL };
     MCUnixProgram t_shell;

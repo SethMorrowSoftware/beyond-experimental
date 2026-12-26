@@ -117,8 +117,6 @@ Boolean MCaqua;
 MCStringRef MCappcodepath = nullptr;
 
 MCStringRef MCcmd = nullptr;
-MCStringRef MCfiletype = nullptr;
-MCStringRef MCstackfiletype = nullptr;
 
 
 #ifdef TARGET_PLATFORM_LINUX
@@ -138,7 +136,6 @@ uint4 MCsecuremode = 0;
 Boolean MCnopixmaps;
 Boolean MClowrestimers;
 
-Boolean MCdontuseQT;
 uint4 MCeventtime;
 uint2 MCbuttonstate;
 uint2 MCmodifierstate;
@@ -172,9 +169,6 @@ Linkatts MClinkatts = { { 0, 0, 0xEFBE }, NULL,
 Boolean MChypertalkshowgroups;
 Boolean MCrelayergrouped;
 MCRectangle MCwbr;
-uint2 MCrecordchannels = 1;
-uint2 MCrecordsamplesize = 8;
-real8 MCrecordrate = 22.050;
 
 real8 MCinfinity = 0.0;
 char *MCstackbottom;
@@ -183,7 +177,6 @@ Boolean MCswapbytes;
 Boolean MCtranslatechars;
 Boolean MCdragging;
 Streamnode *MCfiles;
-real8 MCsockettimeout = 10.0;
 real8 MCmaxwait = 60.0;
 uint2 MCnfiles;
 MCStack **MCusing;
@@ -273,15 +266,7 @@ Boolean MCallowinterrupts = True;
 Boolean MCinterrupt;
 Boolean MCexplicitvariables = False;
 Boolean MCpreservevariables = False;
-Boolean MChidewindows;
-bool MCcloseendedprocesses;
 Boolean MCbufferimages;
-MCStringRef MCserialcontrolsettings;
-MCStringRef MCshellcmd;
-
-MCStringRef MChttpproxy;
-
-MCStringRef MChttpheaders;
 MCObjectList *MCbackscripts;
 MCObjectList *MCfrontscripts;
 
@@ -320,7 +305,6 @@ bool MCfastpaths = true;
 Boolean MClockmenus;
 Boolean MClockmessages;
 Boolean MClockrecent;
-Boolean MCtwelvetime = True;
 Boolean MCuseprivatecmap;
 Tool MCcurtool = T_BROWSE;
 Tool MColdtool = T_BROWSE;
@@ -336,8 +320,6 @@ uint4 MCmajorosversion = 0;
 
 MCTheme *MCcurtheme = NULL;
 
-char *MCsslcertificates = NULL;
-char *MCdefaultnetworkinterface = NULL;
 
 Boolean MCcursorcanbealpha = False;
 Boolean MCcursorcanbecolor = False;
@@ -364,10 +346,6 @@ uint32_t MCpropertylistenerthrottletime = 250;
 
 // MW-2013-03-20: [[ MainStacksChanged ]]
 Boolean MCmainstackschanged = False;
-
-// MW-2012-11-13: [[ Bug 10516 ]] Flag to determine whether we allow broadcast
-//   UDP sockets.
-Boolean MCallowdatagrambroadcasts = False;
 
 MCLocaleRef kMCBasicLocale = nil;
 MCLocaleRef kMCSystemLocale = nil;
@@ -406,15 +384,12 @@ void X_clear_globals(void)
 	MCidleRate = 200;
 	/* FRAGILE */ MCcmd = nullptr;
     MCappcodepath = nullptr;
-	MCfiletype = MCValueRetain(kMCEmptyString);
-	MCstackfiletype = MCValueRetain(kMCEmptyString);
 	MCstacknames = nil;
 	MCnstacks = 0;
 	MCnofiles = False;
 	MCsecuremode = 0;
 	MCnopixmaps = False;
 	MClowrestimers = False;
-    MCdontuseQT = True;
 	MCeventtime = 0;
 	MCbuttonstate = 0;
 	MCmodifierstate = 0;
@@ -451,9 +426,6 @@ void X_clear_globals(void)
 	MChypertalkshowgroups = False;
 	MCrelayergrouped = False;
 	memset(&MCwbr, 0, sizeof(MCRectangle));
-	MCrecordchannels = 1;
-	MCrecordsamplesize = 8;
-	MCrecordrate = 22.050;
 	MCinfinity = 0.0;
 	MCcheckstack = True;
 	MCswapbytes = False;
@@ -462,7 +434,6 @@ void X_clear_globals(void)
 	MCfiles = nil;
 	MCprocesses.Clear();
 	MCsockets.Clear();
-	MCsockettimeout = 10.0;
 	MCmaxwait = 60.0;
 	MCnfiles = 0;
 	s_closing = false;
@@ -546,13 +517,7 @@ void X_clear_globals(void)
 	MCinterrupt = False;
 	MCexplicitvariables = False;
 	MCpreservevariables = False;
-	MChidewindows = False;
-	MCcloseendedprocesses = false;
 	MCbufferimages = False;
-	MCserialcontrolsettings = MCValueRetain(kMCEmptyString);
-	MCshellcmd = MCValueRetain(kMCEmptyString);
-	MChttpproxy = MCValueRetain(kMCEmptyString);
-	MChttpheaders = MCValueRetain(kMCEmptyString);
 	MCbackscripts = nil;
 	MCfrontscripts = nil;
 	MCcur_effects = nil;
@@ -593,7 +558,6 @@ void X_clear_globals(void)
 	MClockmenus = False;
 	MClockmessages = False;
 	MClockrecent = False;
-	MCtwelvetime = True;
 	MCuseprivatecmap = False;
 	MCcurtool = T_BROWSE;
 	MColdtool = T_BROWSE;
@@ -602,8 +566,6 @@ void X_clear_globals(void)
 	MCmagnification = 8;
 	MCtextarrows = True;
 	MCcurtheme = nil;
-	MCsslcertificates = nil;
-	MCdefaultnetworkinterface = nil;
 
 	MCtruemcstring = MCtruestring;
 	MCfalsemcstring = MCfalsestring;
@@ -647,6 +609,7 @@ void X_clear_globals(void)
 	
 	
 	MCDateTimeInitialize();
+	MCDateTimeInitializeSettings();
 	
 	MCCompiledExpressionsInitialize();
 	MCFilesInitialize();
@@ -654,6 +617,7 @@ void X_clear_globals(void)
 	MCLegacyInitialize();
 	MCMultimediaInitialize();
 	MCNetworkInitialize();
+	MCSecurityInitialize();
     
     MClogmessage = MCNAME("log");
 }
@@ -919,20 +883,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	MCrecent = new (nothrow) MCCardlist;
 	MCcstack = new (nothrow) MCCardlist;
 
-	MCValueAssign(MCfiletype, MCSTR("ttxtTEXT"));
-    uindex_t t_last_path_separator;
-    // find the actual command to execute
-     if (!MCStringLastIndexOfChar(MCcmd, PATH_SEPARATOR, MCStringGetLength(MCcmd), kMCStringOptionCompareExact, t_last_path_separator))
-		t_last_path_separator = 0;
-	else
-		t_last_path_separator++;
-    
-	if (MCStringFind(MCcmd, MCRangeMake(t_last_path_separator, 3), MCSTR("rev"), kMCStringOptionCompareExact, nil))
-		MCValueAssign(MCstackfiletype, MCSTR("MCRDMSTK"));
-	else
-		MCValueAssign(MCstackfiletype, MCSTR("RevoRSTK"));
-	MCValueAssign(MCserialcontrolsettings, MCSTR("baud=9600 parity=N data=8 stop=1"));
-
 	MCdispatcher = new (nothrow) MCDispatch;
     MCdispatcher -> add_transient_stack(MCtooltip);
 
@@ -1061,8 +1011,6 @@ int X_close(void)
 	delete MCtooltip;
 	MCtooltip = nil;
 
-	MCValueRelease(MChttpproxy);
-
 	// OXT-Beyond: after the stacks have closed, whose closeStack handlers may
 	// use the iconMenu and the rest of what this frees
 	MCExecContext ctxt(nil, nil, nil);
@@ -1131,7 +1079,6 @@ int X_close(void)
 	MCValueRelease(MChcstat);
 
 	delete[] MCusing; /* Allocated with new[] */
-	MCValueRelease(MChttpheaders);
 	MCValueRelease(MClinkatts . colorname);
 	MCValueRelease(MClinkatts . hilitecolorname);
 	MCValueRelease(MClinkatts . visitedcolorname);
@@ -1155,21 +1102,15 @@ int X_close(void)
     MCselection->Release();
     MCdragboard->Release();
 
-	MCValueRelease(MCshellcmd);
+	MCFilesFinalize();
 	MCLegacyFinalize();
 	MCNetworkFinalize();
-	MCValueRelease(MCfiletype);
-	MCValueRelease(MCstackfiletype);
-	MCValueRelease(MCserialcontrolsettings);
+	MCSecurityFinalize();
 	
 	MCPrintingFinalize();
 	
     delete MCwidgeteventmanager;
     
-	delete MCsslcertificates;
-	// OXT-Beyond: (MCStringConvertToCString's string: malloc)
-	MCMemoryDeallocate(MCdefaultnetworkinterface);
-	
 #if defined(MCSSL) && !defined(_MOBILE)
 	ShutdownSSL();
 #endif

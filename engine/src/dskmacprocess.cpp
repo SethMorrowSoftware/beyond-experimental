@@ -30,6 +30,7 @@
 #include "objdefs.h"
 
 #include "exec.h"
+#include "files-settings.h"
 #include "globals.h"
 #include "processtable.h"
 #include "system.h"
@@ -192,7 +193,7 @@ bool MCMacProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retc
     IO_cleanprocesses();
 
     MCAutoStringRefAsUTF8String t_shellcmd;
-    /* UNCHECKED */ t_shellcmd . Lock(MCshellcmd);
+    /* UNCHECKED */ t_shellcmd . Lock(MCFilesProcessSettings() . shell_command);
 
     // [[ Bug 13622 ]] Make sure environ is appropriate (on Yosemite it can
     //    be borked).

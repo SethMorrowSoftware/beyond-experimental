@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "exec.h"
+#include "multimedia-settings.h"
 #include "stack.h"
 #include "card.h"
 
@@ -61,9 +62,25 @@ struct MCMultimediaSettings
 
 static MCMultimediaSettings s_settings;
 
+// And what the rest of the engine reads (multimedia-settings.h)
+static MCRecordSettings s_recording;
+static bool s_dont_use_qt = true;
+
+const MCRecordSettings& MCMultimediaRecordSettings(void)
+{
+	return s_recording;
+}
+
+bool MCMultimediaDontUseQT(void)
+{
+	return s_dont_use_qt;
+}
+
 void MCMultimediaInitialize(void)
 {
 	s_settings = MCMultimediaSettings();
+	s_recording = MCRecordSettings();
+	s_dont_use_qt = true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -922,54 +939,54 @@ void MCMultimediaSetRecordInput(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCMultimediaGetRecordSampleSize(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCrecordsamplesize;
+	r_value = s_recording . sample_size;
 }
 
 void MCMultimediaSetRecordSampleSize(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCrecordsamplesize = (p_value <= 8) ? 8 : 16;
+	s_recording . sample_size = (p_value <= 8) ? 8 : 16;
 }
 
 void MCMultimediaGetRecordChannels(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCrecordchannels;
+	r_value = s_recording . channels;
 }
 
 void MCMultimediaSetRecordChannels(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCrecordchannels = (p_value <= 1) ? 1 : 2;
+	s_recording . channels = (p_value <= 1) ? 1 : 2;
 }
 
 void MCMultimediaGetRecordRate(MCExecContext& ctxt, double& r_value)
 {
-	r_value = MCrecordrate;
+	r_value = s_recording . rate;
 }
 
 void MCMultimediaSetRecordRate(MCExecContext& ctxt, double p_value)
 {
 	if (p_value <= (8.000 + 11.025) / 2.0)
-		MCrecordrate = 8.000;
+		s_recording . rate = 8.000;
 	else
 		if (p_value <= (11.025 + 11.127) / 2.0)
-			MCrecordrate = 11.025;
+			s_recording . rate = 11.025;
 		else
 			
 			if (p_value <= (11.127 + 22.050) / 2.0)
-				MCrecordrate = 12.000;
+				s_recording . rate = 12.000;
 			else
 				if (p_value <= (22.050 + 22.255) / 2.0)
-					MCrecordrate = 22.050;
+					s_recording . rate = 22.050;
 				else
 					if (p_value <= (22.255 + 32.000) / 2.0)
-						MCrecordrate = 24.000;
+						s_recording . rate = 24.000;
 					else
 						if (p_value <= (32.000 + 44.100) / 2.0)
-							MCrecordrate = 32.000;
+							s_recording . rate = 32.000;
 						else
 							if (p_value <= (44.100 + 48.000) / 2.0)
-								MCrecordrate = 44.100;
+								s_recording . rate = 44.100;
 							else
-								MCrecordrate = 48.000;
+								s_recording . rate = 48.000;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1033,12 +1050,12 @@ void MCMultimediaSetQtIdleRate(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCMultimediaGetDontUseQt(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCdontuseQT == True;
+	r_value = s_dont_use_qt;
 }
 
 void MCMultimediaSetDontUseQt(MCExecContext& ctxt, bool p_value)
 {
-	MCdontuseQT = p_value ? True : False;
+	s_dont_use_qt = p_value;
 }
 
 void MCMultimediaGetDontUseQtEffects(MCExecContext& ctxt, bool& r_value)

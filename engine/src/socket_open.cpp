@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "mcerror.h"
 #include "exec.h"
+#include "network-settings.h"
 
 #include "util.h"
 #include "variable.h"
@@ -108,9 +109,9 @@ bool MCS_connect_socket(MCSocket *p_socket, struct sockaddr_in *p_addr)
                 return false;
             }
         }
-        if (!t_from_host.IsSet() && MCdefaultnetworkinterface != NULL)
+        if (!t_from_host.IsSet() && MCNetworkConnectionSettings() . default_interface != NULL)
         {
-            if (!MCStringCreateWithCString(MCdefaultnetworkinterface, &t_from_host))
+            if (!MCStringCreateWithCString(MCNetworkConnectionSettings() . default_interface, &t_from_host))
             {
                 p_socket->error = strclone("error parsing the network interface address");
                 p_socket->doclose();
@@ -267,7 +268,7 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 	if(datagram)
 	{
 		int t_broadcast;
-		t_broadcast = MCallowdatagrambroadcasts ? 1 : 0;
+		t_broadcast = MCNetworkConnectionSettings() . allow_datagram_broadcasts ? 1 : 0;
 		setsockopt(sock, SOL_SOCKET, SO_BROADCAST, (const char *)&t_broadcast, sizeof(t_broadcast));
 	}
 
@@ -370,11 +371,11 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 	memset((char *)&addr, 0, sizeof(addr));
 	addr.sin_family = AF_INET;
 	
-	if (MCdefaultnetworkinterface != NULL)
+	if (MCNetworkConnectionSettings() . default_interface != NULL)
 	{
-		MCAutoStringRef MCdefaultnetworkinterface_string;
-		if (!MCStringCreateWithCString(MCdefaultnetworkinterface, &MCdefaultnetworkinterface_string) ||
-			!MCS_name_to_sockaddr(*MCdefaultnetworkinterface_string, addr))
+		MCAutoStringRef t_interface;
+		if (!MCStringCreateWithCString(MCNetworkConnectionSettings() . default_interface, &t_interface) ||
+			!MCS_name_to_sockaddr(*t_interface, addr))
 		{
 			MCresult->sets("can't resolve network interface");
 			MCS_destroy_socket(sock);
