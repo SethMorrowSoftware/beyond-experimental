@@ -922,6 +922,9 @@ jobs:
       # byte past its buffer there. The NetPBM test reads a picture with a
       # comment after each value, which made the reader read a byte past its
       # buffer.
+      # The deletion-in-messages tests delete the card, group, control or
+      # stack that the engine is busy with, in a message that it sends
+      # meanwhile: 0.2.9 used it all the same, and ended in most of them.
       # Replacing text in a field asked the field's lines about
       # blocks of text the replacement had freed (an invalid read on dp.4,
       # found by an ASan build). And damaged stack files: an empty compact
@@ -948,7 +951,8 @@ jobs:
         run: |
           apt-get install -y --no-install-recommends valgrind > /dev/null 2>&1 || {
             apt-get update > /dev/null && apt-get install -y --no-install-recommends valgrind > /dev/null; }
-          python3 tools/ci/memcheck_tests.py --bin "linux-$ARCH-bin" --log memcheck.log \
+          python3 tools/ci/memcheck_tests.py --bin "linux-$ARCH-bin" --jobs 4 --log memcheck.log \
+            core/execution/deletion-in-messages.livecodescript \
             core/interface/delete.livecodescript:TestDeleteGroupOfTarget \
             core/interface/delete.livecodescript:TestDeleteStackOfTarget \
             core/execution/handler-frames.livecodescript:TestLocalsMadeWhileRunning \
