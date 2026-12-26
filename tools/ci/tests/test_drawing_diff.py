@@ -858,6 +858,119 @@ class Checks(Folders):
         self.assertEqual(one, run('one'))
 
 
+class ChangedOnPurpose(Folders):
+    """--changed: the cases that were changed, with the reason for each. And a case
+    that the old engine could not print at all."""
+
+    check_with = Checks.check_with
+    OTHER = PAGE.replace(b'(x)', b'(o)')
+
+    def setUp(self):
+        super().setUp()
+        self.changed = os.path.join(self.work, 'changed.txt')
+        self.write('# A comment\n\ncase-00[45]   its letters were one behind the other   # and one here\n'
+                   'case-09*      a second reason\n')
+
+    def write(self, text):
+        with open(self.changed, 'w', encoding='utf-8') as f:
+            f.write(text)
+
+    def run_of(self, name, page=PAGE, says='yes', case='case-004', **others):
+        """A run whose case is printed with this drawing, or not at all."""
+        others.setdefault('metrics', {})[(case, 'printed')] = says
+        page = page if page.startswith(b'%PDF') else pdf(page)
+        return self.make(name, pdfs={case: page} if says == 'yes' else {}, **others)
+
+    def compare(self, old, new, *more):
+        """compare's status, and what it says."""
+        with mock.patch.object(drawing_diff, 'log') as said:
+            status = drawing_diff.main(['compare', old, new] + list(more))
+        return status, '\n'.join(str(x.args[0]) for x in said.call_args_list)
+
+    def check(self, *runs, changed=True):
+        """The status of a check whose engines make these runs, the last is the new
+        engine's."""
+        runs = [drawing_diff.read_run(x) for x in runs]
+        return self.check_with(runs[:-1], runs[-1], *(['--changed', self.changed] if changed else []))[0]
+
+    def test_its_pdf_may_differ(self):
+        old, new = self.run_of('old'), self.run_of('new', self.OTHER)
+        self.assertEqual(self.compare(old, new)[0], drawing_diff.DIFFERENT)
+        report = os.path.join(self.work, 'report')
+        status, said = self.compare(old, new, '--changed', self.changed, '--report', report)
+        self.assertEqual(status, drawing_diff.SAME)
+        self.assertEqual(said.split('\n'), [
+            'Every measurement and every pixel that the engine draws of %s and %s agree.' % (old, new),
+            '1 printed PDF(s) differ, which were changed on purpose:',
+            '  case-004: its letters were one behind the other',
+            # what the file still has and nothing needs is named, so that it can go
+            'Nothing needed these entries of the --changed file any more: case-09*.'])
+        self.assertEqual(sorted(os.listdir(report)), ['case-004.new.pdf', 'case-004.old.pdf'])
+
+    def test_of_two_versions_of_cairo_too(self):
+        old, new = self.run_of('old', pages.old()), self.run_of('new', pages.new(text_at=(30.1, 120)))
+        self.assertEqual(self.compare(old, new)[0], drawing_diff.DIFFERENT)
+        self.assertEqual(self.compare(old, new, '--changed', self.changed)[0], drawing_diff.SAME)
+
+    def test_and_nothing_else(self):
+        old = self.run_of('old')
+        for i, new in enumerate((
+                self.run_of('new', self.OTHER, metrics={('case-004', 'formattedWidth'): '1'}),
+                self.run_of('new1', self.OTHER, pictures={'case-004': picture(dots=[(1, 1, (0, 0, 0, 255))])}),
+                self.run_of('new2', says='printing failed'),      # not printed any more
+                self.run_of('new3', b'%PDF-1.5 cut short'),
+                self.run_of('new4', self.OTHER, case='case-014'))):    # another case
+            self.assertEqual(self.compare(old, new, '--changed', self.changed)[0], drawing_diff.DIFFERENT, i)
+
+    def test_a_picture_may_differ_too(self):
+        # its own entry says so: that of the PDF does not, nor the other way round
+        def run(name, page=PAGE, dots=(), width=8):
+            return self.run_of(name, page, pictures={'case-004': picture(width, dots=dots)})
+        old, dot = run('old'), [(1, 1, (0, 0, 0, 255))]
+        new, both, wider = run('new', dots=dot), run('both', self.OTHER, dot), run('wider', width=9)
+        self.write('screen/case-00[45]   a number was back to front\nscreen/case-09*   a second reason\n')
+        status, said = self.compare(old, new, '--changed', self.changed)
+        self.assertEqual(status, drawing_diff.SAME)
+        self.assertEqual(said.split('\n'), [
+            'Every measurement and every other pixel that the engine draws of %s and %s agree.' % (old, new),
+            '1 picture(s) differ, which were changed on purpose:',
+            '  case-004: a number was back to front (1 pixels differ (2.08%), by up to 200 of 255 in a channel, '
+            'within 1,1,2,2)',
+            'Nothing needed these entries of the --changed file any more: screen/case-09*.'])
+        self.assertEqual(self.compare(old, both, '--changed', self.changed)[0], drawing_diff.DIFFERENT)
+        self.assertEqual(self.compare(old, wider, '--changed', self.changed)[0], drawing_diff.DIFFERENT)
+        self.assertEqual(self.check(old, old, new), drawing_diff.SAME)
+
+    def test_a_case_that_could_not_be_printed_before(self):
+        old, new = self.run_of('old', says='printing failed'), self.run_of('new')
+        status, said = self.compare(old, new)
+        self.assertEqual(status, drawing_diff.SAME)
+        self.assertEqual(said, 'Every other measurement and every pixel that the engine draws of %s and %s agree.\n'
+                               '1 case(s) that %s could not print are printed now: case-004.' % (old, new, old))
+        # it can be one of the file's, which is then needed
+        self.assertNotIn('case-00[45]', self.compare(old, new, '--changed', self.changed)[1])
+
+    def test_the_old_engine_makes_it_another_way_each_time(self):
+        # Up to 0.2.10 on Windows, whether an Arabic text can be printed is one
+        # of the things that come out by chance. It is no reason to run it again
+        old, other, failed = self.run_of('old'), self.run_of('other', self.OTHER), self.run_of('failed', says='x')
+        third = self.run_of('third', PAGE.replace(b'(x)', b'(a)'))
+        for again in (other, failed):
+            self.assertEqual(self.check(old, again, third), drawing_diff.SAME)
+            self.assertEqual(self.check(again, old, third), drawing_diff.SAME)
+        # What else is different of it is a difference still, once the old
+        # engine has shown twice what it makes
+        wider = self.run_of('wider', self.OTHER, metrics={('case-004', 'formattedWidth'): '1'})
+        self.assertEqual(self.check(*[old, other] * 2 + [old, wider]), drawing_diff.DIFFERENT)
+
+    def test_an_entry_has_a_reason(self):
+        old = self.run_of('old')
+        self.write('case-004\n')
+        status, said = self.compare(old, old, '--changed', self.changed)
+        self.assertEqual(status, drawing_diff.BROKEN)
+        self.assertIn('case-004 has no reason', said)
+
+
 class Files(unittest.TestCase):
     def setUp(self):
         with open(drawing_diff.SCRIPT, encoding='utf-8') as f:
@@ -957,6 +1070,8 @@ class Files(unittest.TestCase):
         self.assertIn("matrix.arch == 'x86_64'", step)
         # its pictures go where the job's logs are uploaded from
         self.assertIn('--out "$RUNNER_TEMP/logs/drawing-diff"', step)
+        # and nothing was changed there on purpose
+        self.assertNotIn('--changed', step)
 
     def test_the_mac_builds_run_it_against_the_newest_release(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-macos.yml'), encoding='utf-8') as f:
