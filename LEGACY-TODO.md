@@ -422,10 +422,10 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/srvcgi.cpp:1122](engine/src/srvcgi.cpp#L1122) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:130](engine/src/srvscript.cpp#L130) `TODO[2017-02-06] This is fragile; FindFile() should be`
 - [engine/src/stack.cpp:669](engine/src/stack.cpp#L669) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1621](engine/src/stack.cpp#L1621) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1759](engine/src/stack.cpp#L1759) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/stackcache.cpp:213](engine/src/stackcache.cpp#L213) `if defined(__ARM__) && 0 // TODO`
-- [engine/src/stackcache.cpp:275](engine/src/stackcache.cpp#L275) `if defined(__ARM__) && 0 // TODO`
+- [engine/src/stack.cpp:1624](engine/src/stack.cpp#L1624) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1762](engine/src/stack.cpp#L1762) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stackcache.cpp:217](engine/src/stackcache.cpp#L217) `if defined(__ARM__) && 0 // TODO`
+- [engine/src/stackcache.cpp:279](engine/src/stackcache.cpp#L279) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`
 - [engine/src/sysdefs.h:1396](engine/src/sysdefs.h#L1396) `TODO[C++11] MCObject *object = nullptr;`
 - [engine/src/sysdefs.h:1397](engine/src/sysdefs.h#L1397) `TODO[C++11] uint32_t part_id = 0;`
