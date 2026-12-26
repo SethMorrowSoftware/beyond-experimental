@@ -290,6 +290,34 @@ MCObjectPropertyTable MCButton::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The menu of a button closes before the message about it is sent: what was picked, that nothing
+// was, or the mouseDown of the menu button beside it. In that message scripts still ask for the
+// button (the menuObject). While one of these is there closemenu() leaves it the menu object, and
+// the end of the last one forgets it, where the menu is closed by then.
+class MCButton::MenuObjectKeeper
+{
+public:
+	MenuObjectKeeper(MCButton *p_button)
+		: m_button(p_button->GetHandle())
+	{
+		p_button->menuobjectkeepers++;
+	}
+	
+	~MenuObjectKeeper(void)
+	{
+		// A script can have deleted it
+		if (!m_button.IsValid())
+			return;
+		
+		m_button->menuobjectkeepers--;
+		if (m_button->menuobjectkeepers == 0 && !m_button->getstate(CS_SUBMENU | CS_MENU_ATTACHED))
+			MCMenusForgetMenuObject(m_button);
+	}
+	
+private:
+	MCButtonHandle m_button;
+};
+
 MCButton::MCButton()
 {
 	flags |= F_STANDARD | F_TRAVERSAL_ON | F_HILITE_BORDER | F_HILITE_FILL
@@ -305,6 +333,7 @@ MCButton::MCButton()
 	menustring = MCValueRetain(kMCEmptyString);
 	menuhistory = 1;
 	menucontrol = MENUCONTROL_NONE;
+	menuobjectkeepers = 0;
 	menulines = DEFAULT_MENU_LINES;
 	menuhasitemtags = false;
 	m_system_menu = NULL;
@@ -344,6 +373,7 @@ MCButton::MCButton(const MCButton &bref) : MCControl(bref)
 	menumode = bref.menumode;
 	menuname = MCValueRetain(bref.menuname);
 	menucontrol = bref.menucontrol;
+	menuobjectkeepers = 0;
 	menuhasitemtags = bref.menuhasitemtags;
 	menustring = MCValueRetain(bref.menustring);
 	m_system_menu = NULL;
@@ -647,6 +677,8 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 	t_char = key & XK_Codepoint_mask;
 	if (state & CS_SUBMENU)
 	{
+		MenuObjectKeeper t_keeper(this);
+		
 		if (MCObject::kdown(p_string, key))
 			return True;
 		MCButton *bptr;
@@ -671,7 +703,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			uint2 tnum, newnum;
 			getcard()->count(CT_MENU, CT_UNDEFINED, NULL, tnum, True);
 			getcard()->count(CT_MENU, CT_UNDEFINED, this, newnum, True);
-			while (True)
+			for (uint2 t_others = tnum; t_others > 1; t_others--)
 			{
 				if (key == XK_Left)
 					if (newnum == 1)
@@ -684,18 +716,33 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 					else
 						newnum++;
 				bptr = (MCButton *)getcard()->getnumberedchild(newnum, CT_MENU, CT_UNDEFINED);
-				if (bptr == this)
+				if (bptr == NULL || bptr == this)
 					break;
 				if (bptr->menubutton == menubutton
 				        && bptr->isvisible() && !bptr->isdisabled())
 				{
 					closemenu(True, True);
+					
+					// A script can bring the menu up to date in this message. It can also delete one
+					// of the two buttons: then no other menu opens.
+					MCButtonHandle t_this = GetHandle();
+					MCButtonHandle t_next = bptr->GetHandle();
 					bptr->message_with_args(MCM_mouse_down, menubutton);
+					if (!t_this.IsValid() || !t_next.IsValid())
+						return True;
+					
 					if (bptr->findmenu())
 					{
+						// From here on the menu object is the button whose menu opens
+						MCMenusForgetMenuObject(this);
 						bptr->openmenu(True);
 						return True;
 					}
+					
+					// It has none, so the next one is tried. Its script can have made or deleted
+					// menu buttons.
+					getcard()->count(CT_MENU, CT_UNDEFINED, NULL, tnum, True);
+					getcard()->count(CT_MENU, CT_UNDEFINED, bptr, newnum, True);
 				}
 			}
 			break;
@@ -749,7 +796,6 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			else
 				message_with_args(MCM_mouse_release, menubutton);
 			state &= ~CS_IGNORE_MENU;
-			MCMenusForgetMenuObject(this);
 			return True;
 		default:	
 			MCButton *mbptr = menu->findmnemonic(t_char);
@@ -771,7 +817,6 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 					if (es == ES_NOT_HANDLED || es == ES_PASS)
 						message_with_args(MCM_mouse_up, menubutton);
 				}
-				MCMenusForgetMenuObject(this);
 				return True;
 			}
 			else
@@ -785,6 +830,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 						mbptr->message_with_args(MCM_mouse_down, menubutton);
 						if (mbptr->findmenu())
 						{
+							MCMenusForgetMenuObject(this);
 							mbptr->openmenu(True);
 							return True;
 						}
@@ -872,7 +918,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 				for (cptr->count(CT_MENU, CT_UNDEFINED, NULL, i, True) ; i ; i--)
 				{
 					MCButton *bptr = (MCButton *)cptr->getnumberedchild(i, CT_MENU, CT_UNDEFINED);
-					if (bptr == this)
+					if (bptr == NULL || bptr == this)
 						continue;
 					
 					// OK-2010-02-24: [[Bug 8628]] - Added clause to prevent this menu switching happening when bptr is a 
@@ -1307,6 +1353,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 	if (state & CS_SUBMENU
 	        && (which == 0 || menubutton == 0 || (uint1)which == menubutton))
 	{
+		MenuObjectKeeper t_keeper(this);
+		
 		// MW-2012-09-04: [[ Bug 10363 ]] Make sure we munfocus from all parent
 		//   groups if we munfocus ourselves. We need this because menus cause
 		//   mouse events to be funneled in a different way.
@@ -1456,7 +1504,6 @@ Boolean MCButton::mup(uint2 which, bool p_release)
             }
 		}
 		state &= ~CS_IGNORE_MENU;
-		MCMenusForgetMenuObject(this);
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 		if (!opened)
@@ -1669,9 +1716,9 @@ Boolean MCButton::doubledown(uint2 which)
 {
 	int2 tx = mx;
 	int2 ty = my;
-	if (menu.IsValid())
+	MCStack *sptr = MCInputGetMouseStack();
+	if (menu.IsValid() && sptr != nil)
 	{
-		MCStack *sptr = MCInputGetMouseStack();
 		MCRectangle trect = sptr->getrect();
 		tx = mx + trect.x;
 		ty = my + trect.y;
@@ -1826,6 +1873,9 @@ void MCButton::closemenu(Boolean kfocus, Boolean disarm)
         }
 		state &= ~(CS_SUBMENU | CS_MOUSE_UP_MENU);
 		menudepth--;
+		
+		if (menuobjectkeepers == 0)
+			MCMenusForgetMenuObject(this);
 	}
 }
 
@@ -2683,6 +2733,11 @@ public:
 
 Boolean MCButton::findmenu(bool p_just_for_accel)
 {
+	// A script can delete the button in the message that comes before its menu opens. A menu that
+	// is made for it then is taken down too late: when the engine quits, after the list of menus.
+	if (isdeleted())
+		return False;
+	
 	if (!MCNameIsEmpty(menuname))
 	{
 		if (!(menu.IsValid()))

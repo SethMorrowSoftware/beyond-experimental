@@ -2293,10 +2293,9 @@ void MCDispatch::closemenus()
 		MCObject *t_menu = menu;
 		menu->closemenu(True, True);
 		
-		// Ensure the menuobjectptr is set to nil. We can't do this in
-		// closemenu itself, as elsewhere menuPick is sent *after*
-		// calling closemenu and there is likely to be code that relies
-		// on 'the menuButton' during handling of menuPick
+		// Closing the menu of a button leaves that the menu object while a
+		// message about its menu is on its way, as scripts ask for the
+		// menuButton in menuPick. Here nothing is the menu object any more.
 		MCMenusForgetMenuObject(t_menu);
 	}
 }

@@ -148,6 +148,23 @@ TEST_F(menustate, group_that_is_removed_is_no_menubar)
 	expect_menubars(nil, nil, nil);
 }
 
+// A button can be deleted in the message that comes before its menu opens. A menu made for it
+// then would stay in the list of all menus, which is gone before the button is.
+TEST_F(menustate, deleted_button_has_no_menu)
+{
+	MCExecContext ctxt;
+	MCStack *t_stack = make_stack();
+	MCButton *t_button = new MCButton;
+	t_button -> setparent(t_stack);
+	t_button -> SetText(ctxt, MCSTR("First\nSecond"));
+	t_button -> SetStyle(ctxt, F_MENU);
+	t_button -> setmenumode(WM_POPUP);
+	remove(t_button);
+	EXPECT_FALSE(t_button -> findmenu());
+	EXPECT_EQ(nullptr, t_button -> getmenu());
+	delete t_stack;
+}
+
 TEST_F(menustate, menu_object)
 {
 	MCButton *t_button = new MCButton;

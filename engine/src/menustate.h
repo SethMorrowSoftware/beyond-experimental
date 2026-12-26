@@ -60,8 +60,8 @@ void MCMenusSetLocked(bool p_locked);
 ////////////////////////////////////////////////////////////////////////////////
 
 // The object whose menu is open (the menuObject): the first one, where that menu opens others.
-// It stays so for the message that says what was picked, which is sent once the menu has closed:
-// what sends that message forgets it afterwards. It cannot be deleted meanwhile.
+// It stays so for the message that says what was picked, which is sent once the menu has closed
+// (MCButton::MenuObjectKeeper). It cannot be deleted meanwhile.
 MCObject *MCMenusGetMenuObject(void);
 void MCMenusSetMenuObject(MCObject *p_object);
 

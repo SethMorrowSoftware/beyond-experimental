@@ -290,6 +290,180 @@ on TestTheMenuObject
    end repeat
 end TestTheMenuObject
 
+-- A menu can close without a pick and without a mouseRelease. Its button is
+-- forgotten then too: it can be deleted, and the next menu has its own.
+on TestTheMenuObjectAfterAMenuIsLeft
+   local tHow, tMode, tError
+   TestSkipIfNot "ui"
+   repeat for each item tHow in "Escape,a second click,another card"
+      repeat for each item tMode in "pulldown,popup"
+         -- a second click on a popup menu's button is a click on the menu
+         if tHow is "a second click" and tMode is "popup" then next repeat
+         _MakeMenuButton tMode
+         create card
+         go card 1
+         click at 60,40
+         TestAssertIs tMode && tHow & ": the menu is open", the menuObject, "button" && quote & "Pop" & quote
+         put empty into gMenuLog
+         switch tHow
+            case "Escape"
+               type numToChar(27)
+               break
+            case "a second click"
+               click at 60,40
+               break
+            case "another card"
+               go card 2
+               go card 1
+               break
+         end switch
+         TestAssertIs tMode && tHow & ": nothing was picked", _Logged(), empty
+         TestAssertIs tMode && tHow & ": there is none now", the menuObject, empty
+         put empty into tError
+         try
+            delete button "Pop"
+         catch tError
+         end try
+         TestAssertIs tMode && tHow & ": it can be deleted", tError, empty
+         delete stack kNone
+      end repeat
+   end repeat
+end TestTheMenuObjectAfterAMenuIsLeft
+
+-- After a click on an item that is disabled the menu stays open
+on TestTheMenuObjectAfterAClickOnADisabledItem
+   TestSkipIfNot "ui"
+   _MakeMenuButton "pulldown"
+   -- (whether a click is outside the menu is asked with the place in the
+   -- stack, so the stack has to be in the corner of the screen)
+   set the topLeft of stack kNone to 0,0
+   set the script of button "Pop" to empty
+   set the script of stack kNone to "global gMenuLog" & return & \
+         "on menuPick pItem" & return & "put pItem & comma & the menuObject into gMenuLog" & return & "end menuPick"
+   set the text of button "Pop" to "First" & return & "(Second" & return & "Third"
+   click at 60,40
+   click at 60,90
+   TestAssertIs "nothing was picked", _Logged(), empty
+   TestAssertIs "the menu is still open", the menuObject, "button" && quote & "Pop" & quote
+   click at 60,110
+   TestAssertIs "the pick of the next one", _Logged(), "Third,button" && quote & "Pop" & quote
+   TestAssertIs "there is none now", the menuObject, empty
+end TestTheMenuObjectAfterAClickOnADisabledItem
+
+-- The tab key goes from one menu to the one beside it, as the arrow keys do.
+-- That one gets a mouseDown first, in which the menu that is left is still the
+-- one.
+on TestTheMenuObjectOfTheMenuBesideIt
+   local tFrom, tTo, tStep
+   TestSkipIfNot "ui"
+   _MakeBar kOne, "20,60,320,260", "barOne", "File,Edit,View"
+   go stack kOne
+   _PointerIn kOne
+   click at 40,10
+   TestAssertIs "the first menu", _Logged(), "mouseDown File,1 -"
+   repeat with tStep = 1 to 4
+      put item (tStep - 1) mod 3 + 1 of "File,Edit,View" into tFrom
+      put item tStep mod 3 + 1 of "File,Edit,View" into tTo
+      type tab
+      TestAssertIs "tab" && tStep & ": the mouseDown of" && tTo, _Logged(), "mouseDown" && tTo & ",1 button" && quote & tFrom & quote
+      TestAssertIs "tab" && tStep & ":" && tTo && "is open", the menuObject, "button" && quote & tTo & quote
+   end repeat
+   type return
+   TestAssertIs "the pick", _Logged(), "menuPick Edit,First button" && quote & "Edit" & quote
+   TestAssertIs "there is none now", the menuObject, empty
+   delete button "File"
+   TestAssert "the first one can be deleted", there is no button "File"
+end TestTheMenuObjectOfTheMenuBesideIt
+
+-- A menu that has no items is passed over
+on TestAMenuBesideItWithoutItems
+   TestSkipIfNot "ui"
+   _MakeBar kOne, "20,60,320,260", "barOne", "File,Edit,View"
+   set the text of button "Edit" to empty
+   go stack kOne
+   _PointerIn kOne
+   click at 40,10
+   get _Logged()
+   type tab
+   TestAssertIs "both get a mouseDown", _Logged(), "mouseDown Edit,1 button" && quote & "File" & quote & "; mouseDown View,1 button" && quote & "File" & quote
+   TestAssertIs "the one after it is open", the menuObject, "button" && quote & "View" & quote
+   type numToChar(27)
+   TestAssertIs "it is left", the menuObject, empty
+   
+   set the text of button "View" to empty
+   click at 40,10
+   get _Logged()
+   type tab
+   TestAssertIs "none has items: both get a mouseDown", _Logged(), "mouseDown Edit,1 button" && quote & "File" & quote & "; mouseDown View,1 button" && quote & "File" & quote
+   TestAssertIs "none has items: no menu is open", the menuObject, empty
+end TestAMenuBesideItWithoutItems
+
+-- The menu beside it can go in its mouseDown, and so can any other one
+on TestAMenuBesideItIsDeleted
+   local tWhich, tLeft
+   TestSkipIfNot "ui"
+   repeat for each item tWhich in "Edit,View,File"
+      _MakeBar kOne, "20,60,320,260", "barOne", "File,Edit,View"
+      go stack kOne
+      _PointerIn kOne
+      click at 40,10
+      set the script of group "barOne" to "on mouseDown" & return & \
+            "try" & return & "delete button" && quote & tWhich & quote && "of me" & return & \
+            "catch e" & return & "end try" & return & "end mouseDown"
+      type tab
+      set the script of group "barOne" to empty
+      -- "File" is the menuObject until the mouseDown is over
+      put "File,Edit,View" into tLeft
+      if tWhich is not "File" then delete item itemOffset(tWhich, tLeft) of tLeft
+      TestAssertIs tWhich & ": the menus that are left", _Menus(), tLeft
+      if tWhich is "Edit" then
+         TestAssertIs tWhich & ": no menu is open", the menuObject, empty
+      else
+         TestAssertIs tWhich & ": its menu is open", the menuObject, "button" && quote & "Edit" & quote
+         type numToChar(27)
+         TestAssertIs tWhich & ": it is left", the menuObject, empty
+      end if
+      click at 40,10
+      TestAssertIs tWhich & ": the first one opens again", the menuObject, "button" && quote & "File" & quote
+      type numToChar(27)
+      delete stack kOne
+   end repeat
+end TestAMenuBesideItIsDeleted
+
+-- A button can go in the mouseDown that comes before its own menu
+on TestAMenuButtonGoesInItsMouseDown
+   local tMode
+   TestSkipIfNot "ui"
+   repeat for each item tMode in "pulldown,popup,option,comboBox"
+      _MakeMenuButton tMode
+      set the script of button "Pop" to empty
+      set the script of stack kNone to "on mouseDown" & return & "delete the target" & return & "end mouseDown"
+      click at 110,40
+      TestAssert tMode & ": it is gone", there is no button "Pop"
+      TestAssertIs tMode & ": no menu is open", the menuObject, empty
+      set the script of stack kNone to empty
+      delete stack kNone
+   end repeat
+end TestAMenuButtonGoesInItsMouseDown
+
+private function _Menus
+   local tMenus, tNumber
+   repeat with tNumber = 1 to the number of buttons of group "barOne" of stack kOne
+      put the short name of button tNumber of group "barOne" of stack kOne & comma after tMenus
+   end repeat
+   return char 1 to -2 of tMenus
+end _Menus
+
+-- A menu opens beside another only while the mouse is in a stack
+private command _PointerIn pStack
+   local tEnd
+   set the screenMouseLoc to globalLoc("290,180")
+   put the milliseconds + 5000 into tEnd
+   repeat until the mouseStack is pStack or the milliseconds > tEnd
+      wait 20 milliseconds with messages
+   end repeat
+end _PointerIn
+
 on TestTheMenuObjectOfAStackMenu
    local tMode
    TestSkipIfNot "ui"
