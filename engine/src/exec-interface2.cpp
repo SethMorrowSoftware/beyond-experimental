@@ -499,6 +499,11 @@ struct MCInterfaceSettings
 	uint4 spray = 134;
 	uint4 eraser = 102;
 
+	// The dialogData, any value. The answer and ask commands pass it to their
+	// dialogs, and take the answer from it (exec-dialog.cpp). It is nil, which
+	// is nothing to a script, until there is one
+	MCValueRef dialog_data = nil;
+
 	uint4 cursor = 0;
 	// Which of its eight pictures the busy cursor shows next
 	uint2 next_busy_cursor = 0;
@@ -642,6 +647,7 @@ void MCInterfaceFinalize(MCExecContext& ctxt)
 	MCValueRelease(s_settings . accent_color_name);
 	MCValueRelease(s_settings . hilite_color_name);
 	MCValueRelease(s_settings . selection_handle_color_name);
+	MCValueRelease(s_settings . dialog_data);
 	s_settings = MCInterfaceSettings();
 	MCValueRelease(s_formats . stack_file_type);
 	s_formats . stack_file_type = nil;
@@ -657,12 +663,19 @@ void MCInterfaceFinalize(MCExecContext& ctxt)
 
 void MCInterfaceGetDialogData(MCExecContext& ctxt, MCValueRef& r_value)
 {
-	r_value = MCValueRetain(MCdialogdata -> getvalueref());
+	r_value = MCValueRetain(s_settings . dialog_data != nil ? s_settings . dialog_data : kMCNull);
 }
 
 void MCInterfaceSetDialogData(MCExecContext& ctxt, MCValueRef p_value)
 {
-	MCdialogdata -> setvalueref(p_value);
+	MCValueRef t_value;
+	if (!MCValueCopy(p_value, t_value))
+	{
+		ctxt . Throw();
+		return;
+	}
+	MCValueRelease(s_settings . dialog_data);
+	s_settings . dialog_data = t_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

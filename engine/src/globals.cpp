@@ -256,7 +256,6 @@ MCError *MCeerror;
 MCVariable *MCglobals;
 MCVariable *MCmb;
 MCVariable *MCeach;
-MCVariable *MCdialogdata;
 
 MCVariable *MCresult;
 MCExecResultMode MCresultmode;
@@ -466,7 +465,6 @@ void X_clear_globals(void)
 	MCglobals = nil;
 	MCmb = nil;
 	MCeach = nil;
-	MCdialogdata = nil;
 	
 	MCresult = nil;
 	MCurlresult = nil;
@@ -726,7 +724,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     MCresultmode = kMCExecResultModeReturn;
 
 	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCurlresult"), MCurlresult);
-	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCdialogdata"), MCdialogdata);
 	
 	////
 
@@ -1000,7 +997,6 @@ int X_close(void)
 	delete MCpatternlist;
 	delete MCresult;
 	delete MCurlresult;
-	delete MCdialogdata;
 	MCHyperCardFinalize();
 
 	delete[] MCusing; /* Allocated with new[] */

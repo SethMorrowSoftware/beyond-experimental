@@ -566,6 +566,25 @@ TEST_F(settings_at_start, what_the_keys_and_the_pointer_tool_do)
 	EXPECT_EQ(0u, t_cursor);
 }
 
+TEST_F(settings_at_start, the_dialogData)
+{
+	// Nothing, which is not the same as empty
+	MCAutoValueRef t_value;
+	MCInterfaceGetDialogData(*m_ctxt, &t_value);
+	EXPECT_EQ(static_cast<MCValueRef>(kMCNull), *t_value);
+
+	MCInterfaceSetDialogData(*m_ctxt, MCSTR("OK"));
+	t_value . Reset();
+	MCInterfaceGetDialogData(*m_ctxt, &t_value);
+	EXPECT_TRUE(MCValueIsEqualTo(MCSTR("OK"), *t_value));
+
+	end();
+	start();
+	t_value . Reset();
+	MCInterfaceGetDialogData(*m_ctxt, &t_value);
+	EXPECT_EQ(static_cast<MCValueRef>(kMCNull), *t_value);
+}
+
 // (show groups and hide groups draw the open stacks anew, which needs a screen)
 TEST_F(settings_at_start, the_underline_of_HyperCards_grouped_text)
 {

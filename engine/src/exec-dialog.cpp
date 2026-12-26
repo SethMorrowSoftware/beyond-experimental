@@ -462,7 +462,10 @@ void MCDialogExecCustomAnswerDialog(MCExecContext &ctxt, MCNameRef p_stack, MCNa
 			(p_arg_list[i] == nil || MCStringAppend(*t_arg_string, p_arg_list[i]));
 
 	if (t_success)
-		t_success = MCdialogdata->setvalueref(*t_arg_string);
+	{
+		MCInterfaceSetDialogData(ctxt, *t_arg_string);
+		t_success = !ctxt.HasError();
+	}
 
 	MCStack *t_stack;
 	if (t_success)
@@ -496,7 +499,11 @@ void MCDialogExecCustomAnswerDialog(MCExecContext &ctxt, MCNameRef p_stack, MCNa
 	MCtrace = t_old_trace;
 
 	if (t_success)
-		t_success = ctxt.ConvertToString(MCdialogdata->getvalueref(), r_result);
+	{
+		MCAutoValueRef t_answer;
+		MCInterfaceGetDialogData(ctxt, &t_answer);
+		t_success = ctxt.ConvertToString(*t_answer, r_result);
+	}
 
 	if (t_success)
 		return;
@@ -760,7 +767,10 @@ void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameR
     }
     
 	if (t_success)
-		t_success = MCdialogdata->setvalueref(*t_arg_string);
+	{
+		MCInterfaceSetDialogData(ctxt, *t_arg_string);
+		t_success = !ctxt.HasError();
+	}
 	
 	MCStack *t_stack;
 	if (t_success)
@@ -794,7 +804,11 @@ void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameR
 	MCtrace = t_old_trace;
 	
 	if (t_success)
-		t_success = ctxt . ConvertToString(MCdialogdata -> getvalueref(), r_filename);
+	{
+		MCAutoValueRef t_answer;
+		MCInterfaceGetDialogData(ctxt, &t_answer);
+		t_success = ctxt.ConvertToString(*t_answer, r_filename);
+	}
 	
 	if (t_success)
 	{
