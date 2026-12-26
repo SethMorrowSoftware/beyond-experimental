@@ -956,6 +956,8 @@ static bool __MCDataMakeImmutable(__MCData *self)
     if (!MCMemoryResizeArray(self -> byte_count, self -> bytes, self -> byte_count))
         return false;
     
+    // (OXT-Beyond: no room is left)
+    self -> capacity = 0;
     return true;
 }
 
@@ -1113,7 +1115,8 @@ static bool __MCDataResolveIndirect(__MCData *self)
         MCMemoryCopy(self -> bytes, t_data -> bytes, t_data -> byte_count);
 
         self -> byte_count = t_data -> byte_count;
-        self -> capacity = t_data -> byte_count;
+        // (a block of its own, made for these bytes)
+        self -> capacity = 0;
     }
     
     self -> flags &= ~kMCDataFlagIsIndirect;

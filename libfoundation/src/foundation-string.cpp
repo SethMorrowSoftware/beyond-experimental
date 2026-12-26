@@ -725,7 +725,10 @@ bool MCStringCreateWithNativeCharBufferAndRelease(char_t* p_chars, uindex_t p_ch
         p_chars[p_char_count] = '\0';
         self -> native_chars = p_chars;
         self -> char_count = p_char_count;
-        self -> capacity = t_capacity;
+        // OXT-Beyond: the capacity does not count the NUL's place. It was
+        // counted here, so the NUL of a text that something was put after
+        // could land behind the block.
+        self -> capacity = t_capacity - 1;
         r_string = self;
     }
     else
@@ -4472,6 +4475,9 @@ bool MCStringFold(MCStringRef self, MCStringOptions p_options)
     MCMemoryDeleteArray(self -> chars);
     self -> chars = t_folded;
     self -> char_count = t_folded_length;
+    // (OXT-Beyond: the new block has no room for more; the old one's
+    // capacity stayed, and what was put after the text went behind it)
+    self -> capacity = 0;
 
 	__MCStringChanged(self);
 	
@@ -4505,6 +4511,7 @@ bool MCStringLowercase(MCStringRef self, MCLocaleRef p_locale)
     MCMemoryDeleteArray(self -> chars);
     self -> chars = t_lowered;
     self -> char_count = t_lowered_length;
+    self -> capacity = 0;
 	
 	__MCStringChanged(self);
 	
@@ -4538,6 +4545,7 @@ bool MCStringUppercase(MCStringRef self, MCLocaleRef p_locale)
     MCMemoryDeleteArray(self -> chars);
     self -> chars = t_lowered;
     self -> char_count = t_lowered_length;
+    self -> capacity = 0;
 	
 	__MCStringChanged(self);
 	
@@ -5571,7 +5579,9 @@ bool MCStringFindAndReplaceNative(MCStringRef self, MCStringRef p_pattern, MCStr
         
 		self -> native_chars = t_output;
 		self -> char_count = t_output_length;
-		self -> capacity = t_output_capacity;
+		// OXT-Beyond: less the NUL's place, or a text that grew to exactly
+		// the size of the block had its NUL behind it
+		self -> capacity = t_output_capacity - 1;
 	}
     
     __MCStringChanged(self, true, true, true);
@@ -6046,7 +6056,7 @@ bool MCStringFindAndReplace(MCStringRef self, MCStringRef p_pattern, MCStringRef
 
 		self -> chars = t_output;
 		self -> char_count = t_output_length;
-		self -> capacity = t_output_capacity;
+		self -> capacity = t_output_capacity - 1;
 		
 		__MCStringChanged(self, false, false, __MCStringCanBeNative(self) && MCStringCanBeNative(p_replacement));
 	}
@@ -6291,6 +6301,9 @@ static bool __MCStringNativize(MCStringRef self, uindex_t & r_char_count)
 		uindex_t t_ignored;
         MCMemoryDeleteArray(self -> chars);
 		chars.Take(self -> native_chars, t_ignored);
+        // (OXT-Beyond: the new block has just the size of the text; the old
+        // one's capacity stayed, and what was put after it went behind it)
+        self -> capacity = 0;
         __MCStringChanged(self, true, true, true);
         self -> flags &= ~kMCStringFlagIsNotNative;
         self -> native_chars[self -> char_count] = '\0';
@@ -6326,6 +6339,7 @@ static bool __MCStringNativize(MCStringRef self, uindex_t & r_char_count)
         uindex_t t_ignored;
         MCMemoryDeleteArray(self -> chars);
         chars.Take(self -> native_chars, t_ignored);
+        self -> capacity = 0;
         self -> native_chars[t_norm_length] = '\0';
 
         __MCStringChanged(self, true, true, true);
@@ -6376,6 +6390,7 @@ static bool __MCStringNativize(MCStringRef self, uindex_t & r_char_count)
     uindex_t t_ignored;
     MCMemoryDeleteArray(self -> chars);
 	chars.Take(self -> native_chars, t_ignored);
+	self -> capacity = 0;
 	self -> native_chars[t_char_range.length] = '\0';
     
     __MCStringChanged(self, true, true, true);
@@ -7484,6 +7499,9 @@ static bool __MCStringMakeImmutable(__MCString *self)
     }
     
     self -> char_count -= 1;
+    // (OXT-Beyond: no room is left. A copy made native or Unicode kept the
+    // number, and gave it to the text that took its block over)
+    self -> capacity = 0;
     return true;
 }
 
@@ -7592,7 +7610,8 @@ static bool __MCStringResolveIndirect(__MCString *self)
         self -> chars = t_chars;
         self -> char_count = t_char_count;
 
-        self -> capacity = t_string -> char_count;
+        // (OXT-Beyond: a block of its own, made for these characters)
+        self -> capacity = 0;
 	}
     
 	self -> flags &= ~kMCStringFlagIsIndirect;

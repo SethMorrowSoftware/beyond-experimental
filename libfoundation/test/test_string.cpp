@@ -22,7 +22,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "foundation.h"
 #include "foundation-unicode.h"
+#include "foundation-locale.h"
 #include "foundation-auto.h"
+
+#include "foundation-private.h"
 
 #include <unicode/uchar.h>
 
@@ -869,3 +872,126 @@ TEST(string, sys_string_lossy)
     }
 }
 #endif
+
+// The capacity of a string is the number of characters that fit in its block
+// without the NUL after them, or 0 when the block has no room for more than
+// the string. The tests below fill all the room a string says it has: with a
+// capacity that is too large, the last characters or the NUL land behind the
+// block, which the sanitizers report (tools/ci/foundation_tests.py).
+
+static void fill_room(MCStringRef p_string)
+{
+    uindex_t t_length = MCStringGetLength(p_string);
+    uindex_t t_more = p_string -> capacity > t_length ? p_string -> capacity - t_length : 1;
+    for (uindex_t i = 0; i < t_more; i++)
+        ASSERT_TRUE(MCStringAppendNativeChars(p_string, (const char_t *)"x", 1));
+    ASSERT_EQ(t_length + t_more, MCStringGetLength(p_string));
+    EXPECT_EQ('x', MCStringGetCharAtIndex(p_string, t_length + t_more - 1));
+    EXPECT_EQ(0, MCStringGetCharAtIndex(p_string, t_length + t_more));
+}
+
+// A mutable string with room for p_room characters that holds p_times p_chars
+static MCStringRef mutable_with_room(const unichar_t *p_chars, uindex_t p_char_count, uindex_t p_times, uindex_t p_room)
+{
+    MCStringRef t_string = nullptr;
+    EXPECT_TRUE(MCStringCreateMutable(p_room, t_string));
+    for (uindex_t i = 0; i < p_times; i++)
+        EXPECT_TRUE(MCStringAppendChars(t_string, p_chars, p_char_count));
+    EXPECT_GE(t_string -> capacity, p_room);
+    return t_string;
+}
+
+TEST(string, room_after_replace)
+{
+    const unichar_t t_letters[] = { 'a', 0x4E00 };
+    for (uindex_t i = 0; i < 2; i++)
+    {
+        MCAutoStringRef t_string;
+        t_string.Give(mutable_with_room(&t_letters[i], 1, 100, 0));
+        MCAutoStringRef t_pattern;
+        ASSERT_TRUE(MCStringCreateWithChars(&t_letters[i], 1, &t_pattern));
+        ASSERT_TRUE(MCStringFindAndReplace(*t_string, *t_pattern, MCSTR("bc"), kMCStringOptionCompareExact));
+        ASSERT_EQ(200u, MCStringGetLength(*t_string));
+        fill_room(*t_string);
+    }
+}
+
+TEST(string, room_after_nativize)
+{
+    // Every character has its native one as it is, and only when composed
+    const unichar_t t_plain[] = { 'e', 'f' };
+    const unichar_t t_composing[] = { 'e', 0x0301 };
+    // This one has none, so that "?" stands for it
+    const unichar_t t_unmappable[] = { 'e', 0x4E00 };
+    const unichar_t *t_texts[] = { t_plain, t_composing, t_unmappable };
+    for (uindex_t i = 0; i < 3; i++)
+    {
+        MCAutoStringRef t_string;
+        t_string.Give(mutable_with_room(t_texts[i], 2, 20, 1000));
+        // (Unicode, whatever it holds)
+        ASSERT_NE(nullptr, MCStringGetCharPtr(*t_string));
+        ASSERT_FALSE(MCStringIsNative(*t_string));
+        MCStringNativize(*t_string);
+        ASSERT_TRUE(MCStringIsNative(*t_string));
+        fill_room(*t_string);
+    }
+}
+
+TEST(string, room_after_case_change)
+{
+    const unichar_t t_letters[] = { 0x0416, 0x0436 };
+    MCLocaleRef t_locale = nullptr;
+    ASSERT_TRUE(MCLocaleCreateWithName(MCSTR("en_US"), t_locale));
+    for (uindex_t i = 0; i < 3; i++)
+    {
+        MCAutoStringRef t_string;
+        t_string.Give(mutable_with_room(t_letters, 2, 20, 1000));
+        if (i == 0)
+            ASSERT_TRUE(MCStringLowercase(*t_string, t_locale));
+        else if (i == 1)
+            ASSERT_TRUE(MCStringUppercase(*t_string, t_locale));
+        else
+            ASSERT_TRUE(MCStringFold(*t_string, kMCStringOptionCompareCaseless));
+        ASSERT_EQ(40u, MCStringGetLength(*t_string));
+        EXPECT_EQ(t_letters[i == 1 ? 0 : 1], MCStringGetCharAtIndex(*t_string, 0));
+        EXPECT_EQ(0, MCStringGetCharAtIndex(*t_string, 40));
+        fill_room(*t_string);
+    }
+    MCLocaleRelease(t_locale);
+}
+
+TEST(string, room_of_a_block_taken_over)
+{
+    // Blocks with room for the NUL alone, for more, and not even for that
+    const uindex_t t_sizes[] = { 11, 16, 10 };
+    for (uindex_t i = 0; i < 3; i++)
+    {
+        char_t *t_block;
+        ASSERT_TRUE(MCMemoryNewArray(t_sizes[i], t_block));
+        MCMemoryCopy(t_block, "0123456789", 10);
+        MCStringRef t_string = nullptr;
+        ASSERT_TRUE(MCStringCreateWithNativeCharBufferAndRelease(t_block, 10, t_sizes[i], t_string));
+        MCAutoStringRef t_mutable;
+        ASSERT_TRUE(MCStringMutableCopyAndRelease(t_string, &t_mutable));
+        fill_room(*t_mutable);
+    }
+}
+
+TEST(string, room_of_a_converted_copy)
+{
+    // 80 characters that compose to 40 native ones, and 40 native ones that
+    // become Unicode
+    const unichar_t t_composing[] = { 'e', 0x0301 };
+    for (uindex_t i = 0; i < 2; i++)
+    {
+        MCStringRef t_text = nullptr;
+        ASSERT_TRUE(MCStringCopyAndRelease(mutable_with_room(t_composing, i == 0 ? 2 : 1, 40, 0), t_text));
+        MCStringRef t_copy = nullptr;
+        ASSERT_TRUE(i == 0 ? MCStringNativeCopy(t_text, t_copy) : MCStringUnicodeCopy(t_text, t_copy));
+        ASSERT_EQ(40u, MCStringGetLength(t_copy));
+        MCAutoStringRef t_mutable;
+        ASSERT_TRUE(MCStringMutableCopyAndRelease(t_copy, &t_mutable));
+        fill_room(*t_mutable);
+        MCValueRelease(t_text);
+    }
+}

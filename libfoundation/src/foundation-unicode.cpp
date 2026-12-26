@@ -822,18 +822,22 @@ bool MCUnicodeUppercase(MCLocaleRef p_locale,
     icu::UnicodeString t_input(p_in, p_in_length);
     t_input.toUpper(MCLocaleGetICULocale(p_locale));
     
-    // Allocate the output buffer
+    // Allocate the output buffer. OXT-Beyond: with a NUL after the text, as
+    // MCUnicodeLowercase does it: the result becomes a string's block, and
+    // the NUL that belongs there was read from behind it.
     MCAutoArray<unichar_t> t_buffer;
-    if (!t_buffer.New(t_input.length()))
+    if (!t_buffer.New(t_input.length() + 1))
         return false;
     
     // Extract the converted characters
-    t_input.extract(t_buffer.Ptr(), t_buffer.Size(), t_error);
+    t_input.extract(t_buffer.Ptr(), t_input.length(), t_error);
     if (U_FAILURE(t_error))
         return false;
     
     // Done
     t_buffer.Take(r_out, r_out_length);
+    r_out_length--;
+    r_out[r_out_length] = 0;
     return true;
 }
 
@@ -889,18 +893,21 @@ bool MCUnicodeCaseFold(const unichar_t *p_in, uindex_t p_in_length,
     // casefolding dotless i and dotted l but we don't support this.
     __MCUnicodeSimpleCaseFold(t_input);
     
-    // Allocate the output buffer
+    // Allocate the output buffer (OXT-Beyond: with a NUL after the text, see
+    // MCUnicodeUppercase)
     MCAutoArray<unichar_t> t_buffer;
-    if (!t_buffer.New(t_input.length()))
+    if (!t_buffer.New(t_input.length() + 1))
         return false;
     
     // Extract the converted characters
-    t_input.extract(t_buffer.Ptr(), t_buffer.Size(), t_error);
+    t_input.extract(t_buffer.Ptr(), t_input.length(), t_error);
     if (U_FAILURE(t_error))
         return false;
     
     // Done
     t_buffer.Take(r_out, r_out_length);
+    r_out_length--;
+    r_out[r_out_length] = 0;
     return true;
 }
 
