@@ -69,7 +69,8 @@ class AgreementTest(unittest.TestCase):
 
     def test_engine_gives_a_palette_its_border(self):
         src = read('engine/src/lnx-window.cpp')
-        self.assertRegex(src, r'if \(mode == WM_PALETTE\)\s*\n\s*t_decorations \|= GDK_DECOR_BORDER;')
+        self.assertRegex(src, r'case WM_PALETTE:\s*\n(\s*//[^\n]*\n)*'
+                              r'\s*t_style\.decorations \|= GDK_DECOR_MENU \| GDK_DECOR_BORDER;')
 
 
 if __name__ == '__main__':

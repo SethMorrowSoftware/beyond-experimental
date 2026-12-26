@@ -76,7 +76,7 @@ class WhatCame(unittest.TestCase):
     def test_what_is_written_is_read(self):
         got = {'a key': ['rawKeyDown(97) one', '  two spaces'], 'another': []}
         with tempfile.TemporaryDirectory() as folder, \
-                mock.patch.object(ic, 'expected_file', lambda kind: os.path.join(folder, kind + '.txt')):
+                mock.patch.object(ic, 'expected_file', lambda kind, _: os.path.join(folder, kind + '.txt')):
             ic.write_expected('linux', got)
             self.assertEqual(ic.read_expected('linux'), got)
             # with GTK 3 only what is something else
@@ -303,8 +303,10 @@ class Files(unittest.TestCase):
                     self.assertIn(written[platform] % word, peer)
 
     def test_the_part_in_the_engine_hears_the_other_program(self):
-        name = re.search(r'postNotificationName:(@"\w+")', read(os.path.join(CI, PEERS['mac']))).group(1)
-        self.assertIn('addObserverForName:' + name, read(ic.INSERT))
+        asked = re.findall(r'\bAskEngine\((@"\w+")', read(os.path.join(CI, PEERS['mac'])))
+        self.assertTrue(asked)
+        for name in asked:
+            self.assertIn('Listen(%s,' % name, read(ic.INSERT))
 
     def test_the_script_has_what_the_scenarios_call(self):
         script = read(ic.SCRIPT)

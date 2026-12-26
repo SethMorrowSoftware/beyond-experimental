@@ -143,18 +143,18 @@ class EngineFix(unittest.TestCase):
 
     def test_no_request_is_skipped_for_what_the_window_only_seems_to_have(self):
         text = read('engine', 'src', 'lnx-window.cpp')
-        start = text.index('MCRectangle MCStack::view_device_setgeom')
+        start = text.index('void MCLinuxWindowRequests::ask(')
         body = text[start:text.index('\n}\n', start)]
-        self.assertIn('t_last = t_now < t_requests.asked_until ? t_requests.asked : t_old_rect;', body)
-        for part in ('t_last.x != p_rect.x', 't_last.y != p_rect.y',
-                     't_last.width != p_rect.width', 't_last.height != p_rect.height'):
+        self.assertIn('t_last = p_now < m_asked_until ? m_asked : p_has;', body)
+        for part in ('t_last.x != p_wanted.x', 't_last.y != p_wanted.y',
+                     't_last.width != p_wanted.width', 't_last.height != p_wanted.height'):
             self.assertIn(part, body)
 
     def test_a_window_shown_again_is_asked_before_it_is_mapped(self):
         text = read('engine', 'src', 'lnx-window.cpp')
         start = text.index('void MCStack::platform_openwindow')
         body = text[start:text.index('\n}\n', start)]
-        asked = body.index('t_requests.ask_always = true;')
+        asked = body.index('if (t_requests.returns_to_screen())')
         self.assertLess(asked, body.index('view_platform_setgeom(m_view_rect);'))
         self.assertLess(asked, body.index('MCscreen -> openwindow(window, override);'))
 
