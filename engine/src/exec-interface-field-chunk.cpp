@@ -1657,8 +1657,8 @@ void MCField::GetFormattedLeftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_i
         // MW-2008-07-08: [[ Bug 6331 ]] the formattedWidth can return gibberish for empty lines.
         //   This is because minx/maxx are uninitialized and it seems that they have to be for
         //   calls to getxextents() to make sense.
-        minx = MCinfinity;
-        maxx = -MCinfinity;
+        minx = HUGE_VAL;
+        maxx = -HUGE_VAL;
 
         do
         {
@@ -1691,8 +1691,8 @@ void MCField::GetFormattedWidthOfCharChunk(MCExecContext& ctxt, uint32_t p_part_
         // MW-2008-07-08: [[ Bug 6331 ]] the formattedWidth can return gibberish for empty lines.
         //   This is because minx/maxx are uninitialized and it seems that they have to be for
         //   calls to getxextents() to make sense.
-        minx = MCinfinity;
-        maxx = -MCinfinity;
+        minx = HUGE_VAL;
+        maxx = -HUGE_VAL;
 
         do
         {

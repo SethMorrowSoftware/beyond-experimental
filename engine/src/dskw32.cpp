@@ -418,7 +418,6 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		// MW-2004-11-28: The ctype array seems to have changed in the latest version of VC++
 		((unsigned short *)_pctype)[160] &= ~_SPACE;
 
-		MCinfinity = HUGE_VAL;
 		MCS_time(); // force init
         MCExecContext ctxt(nil, nil, nil);
 		if (timeBeginPeriod(1) == TIMERR_NOERROR)

@@ -236,8 +236,6 @@ void MCS_common_init(void)
 {
 	MCsystem -> Initialize();    
     MCsystem -> SetErrno(errno);
-	
-	MCinfinity = HUGE_VAL;
     
 #if defined(_ANDROID_MOBILE)
     MCHookRegister(kMCHookGlobalHandlers, &s_global_handlers_desc);

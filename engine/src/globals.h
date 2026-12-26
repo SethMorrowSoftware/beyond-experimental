@@ -96,11 +96,9 @@ extern MCColor MCselectioncolor;
 extern Linkatts MClinkatts;
 extern MCRectangle MCwbr;
 
-extern real8 MCinfinity;
 extern Boolean MCswapbytes;
 extern Boolean MCtranslatechars;
 extern Boolean MCdragging;
-extern real8 MCmaxwait;
 extern MCStack **MCusing;
 extern uint2 MCnusing;
 extern MCSemaphore MCwaitdepth;

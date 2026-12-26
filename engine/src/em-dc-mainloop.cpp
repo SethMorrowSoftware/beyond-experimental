@@ -157,10 +157,6 @@ X_init(const X_init_options& p_options)
 	MCtruemcstring = MCtruestring;
 	MCfalsemcstring = MCfalsestring;
 
-	/* On Emscripten, we let the engine sleep indefinitely in the
-	 * absence on incoming events. */
-	MCmaxwait = INFINITY;
-
 	/* ---------- Initialise all the things */
 	MCS_init();
     
@@ -256,7 +252,7 @@ X_main_loop_iteration()
 	}
 
 	/* Process pending events */
-	MCscreen->wait(MCmaxwait, true, true);
+	MCscreen->wait(kMCMaxWait, true, true);
 
 	/* Since the main loop returned to the top level, make sure to
 	 * reset any locks and perform any pending redraws.  This can only

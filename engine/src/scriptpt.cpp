@@ -1711,7 +1711,7 @@ Parse_stat MCScriptPoint::lookupconstant(MCExpression **dest)
             t_constant_value = MCValueRetain(kMCFalse);
             break;
         case kCValueTypeInfinity:
-            /* UNCHECKED */ MCNumberCreateWithReal(MCinfinity,
+            /* UNCHECKED */ MCNumberCreateWithReal(HUGE_VAL,
                                                    reinterpret_cast<MCNumberRef&>(t_constant_value));
             break;
         default:

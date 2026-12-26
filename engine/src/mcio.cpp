@@ -96,7 +96,7 @@ void IO_cleanprocesses()
 
 real8 IO_cleansockets(real8 ctime)
 {
-	real8 etime = ctime + MCmaxwait;
+	real8 etime = ctime + kMCMaxWait;
 	uindex_t i = 0;
 	while (i < MCsockets.GetCount())
 		if (!MCsockets[i]->waiting && MCsockets[i]->fd == 0

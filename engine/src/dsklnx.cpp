@@ -760,8 +760,6 @@ public:
         // with no UI it never does.
         setlocale(LC_NUMERIC, "C");
 
-        MCinfinity = HUGE_VAL;
-
         struct sigaction action;
         memset((char *)&action, 0, sizeof(action));
         action.sa_sigaction = handle_signal;

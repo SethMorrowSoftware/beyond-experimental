@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "aclip.h"
 #include "vclip.h"
 #include "stack.h"
+#include "uidc.h"
 #include "dispatch.h"
 #include "stacklst.h"
 #include "sellst.h"
@@ -1450,7 +1451,7 @@ Parse_stat MCWait::parse(MCScriptPoint &sp)
 void MCWait::exec_ctxt(MCExecContext& ctxt)
 {
     if (duration == NULL)
-		MCEngineExecWaitFor(ctxt, MCmaxwait, F_UNDEFINED, messages == True);
+		MCEngineExecWaitFor(ctxt, kMCMaxWait, F_UNDEFINED, messages == True);
 
     else
 	{

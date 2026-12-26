@@ -149,11 +149,9 @@ Linkatts MClinkatts = { { 0, 0, 0xEFBE }, NULL,
                         { 0x5144, 0x1861, 0x8038 }, NULL, True };
 MCRectangle MCwbr;
 
-real8 MCinfinity = 0.0;
 Boolean MCswapbytes;
 Boolean MCtranslatechars;
 Boolean MCdragging;
-real8 MCmaxwait = 60.0;
 MCStack **MCusing;
 uint2 MCnusing;
 MCSemaphore MCwaitdepth;
@@ -349,13 +347,11 @@ void X_clear_globals(void)
 	MClinkatts . visitedcolor . blue = 0x8038;
 	MClinkatts . underline = True;
 	memset(&MCwbr, 0, sizeof(MCRectangle));
-	MCinfinity = 0.0;
 	MCswapbytes = False;
 	MCtranslatechars = False;
 	MCdragging = False;
 	MCprocesses.Clear();
 	MCsockets.Clear();
-	MCmaxwait = 60.0;
 	s_closing = false;
 	MCusing = nil;
 	MCnusing = 0;

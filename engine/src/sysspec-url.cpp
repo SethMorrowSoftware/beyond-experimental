@@ -344,7 +344,7 @@ void MCS_geturl(MCObject *p_target, MCStringRef p_url)
 		{
 			/* FIXME if wait() returns non-zero, cancel the URL
 			 * operation! */
-			MCscreen->wait(MCmaxwait,true,true);
+			MCscreen->wait(kMCMaxWait,true,true);
 		}
 	}
 

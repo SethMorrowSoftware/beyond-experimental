@@ -321,8 +321,8 @@ real8 MCU_stoIEEE(const char *bytes)
 		f = 0;
 	else
 	{
-		if (expon == 0x7FFF)    /* MCinfinity or NaN */
-			f = MCinfinity;
+		if (expon == 0x7FFF)    /* Infinity or NaN */
+			f = HUGE_VAL;
 		else
 		{
 			expon -= 16383;

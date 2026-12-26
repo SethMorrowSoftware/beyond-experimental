@@ -49,6 +49,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacksecurity.h"
 #include "system.h"
 #include "eventqueue.h"
+#include "uidc.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -414,7 +415,7 @@ bool X_main_loop_iteration()
 		MCquit = True;
 		return false;
 	}
-	MCscreen->wait(MCmaxwait, True, True);
+	MCscreen->wait(kMCMaxWait, True, True);
 	MCU_resetprops(True);
 	// MW-2011-08-19: [[ Redraw ]] Make sure we flush any updates.
 	MCRedrawUpdateScreen();

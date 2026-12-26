@@ -2837,8 +2837,6 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         _CurrentRuneLocale->__runetype[202] = _CurrentRuneLocale->__runetype[201];
         
-        MCinfinity = HUGE_VAL;
-        
         // Fix for systemversion bug: Gestalt is deprecated
         char t_version_str[256];
         if (MCMacGetProductVersion(t_version_str, sizeof(t_version_str)))
