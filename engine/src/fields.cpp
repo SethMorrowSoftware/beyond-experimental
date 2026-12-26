@@ -773,6 +773,29 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 	MCParagraph *pgptr;
 	pgptr = verifyindices(toppgptr, si, ei);
 
+	// The end can be beyond the end of the text: in "delete line 1 of field 1 and
+	// line 2 of field 1", where line 2 is has been worked out before line 1 is deleted.
+	if (pgptr->next() == pgptr)
+	{
+		// In a text of one paragraph, what is beyond its end has always been taken from
+		// its start: with the text "one two", "delete word 1 of field 1 and word 2 of
+		// field 1" leaves nothing. There is no more to take than what is left of it.
+		ei = MCU_min(ei, si + pgptr->gettextlengthcr());
+	}
+	else
+	{
+		// In a longer one it is the end of the text, as in a variable
+		MCParagraph *t_end_pgptr = pgptr;
+		findex_t t_end_offset = 0;
+		while (ei > t_end_offset + t_end_pgptr->gettextlength())
+		{
+			t_end_offset += t_end_pgptr->gettextlengthcr();
+			t_end_pgptr = t_end_pgptr->next();
+			if (t_end_pgptr == toppgptr)
+				ei = t_end_offset - 1;
+		}
+	}
+
 
 	// MW-2013-10-24: [[ FasterField ]] If affect_many is true then multiple
 	//   paragraphs have been affected, so we need to redraw everything below
