@@ -1,7 +1,7 @@
 # Engine stabilization and modernization plan
 
 Status: **in progress**, in OXT-Beyond Experimental first  
-Written: 27 September 2026. Brought up to date: 25 December 2026  
+Written: 27 September 2026. Brought up to date: 26 December 2026  
 Scope: the engine (`engine/`) and the libraries right under it, on every
 platform OXT-Beyond is built for  
 First rule: **old stacks keep working, and scripts keep getting the results
@@ -33,7 +33,8 @@ describes the steps; it does not start them.
 | Errors, and what the engine itself has to say | 98 script tests and 25 C++ tests of how the engine starts and ends, of the way of a message, of errors, of handlers that delete something, of the debugger and of what stands on the terminal; one place for an error that no script caught and one for the engine's own words, and the old faults that the tests showed fixed: section 2.5 | Done ([#22](https://github.com/oxt-beyond/beyond-experimental-dev/pull/22) of the development repository) |
 | The clipboard, and drag and drop | A second program on each desktop that copies, pastes and drags; one owner for the clipboard while it is changed, and about 40 old faults fixed: section 2.5 | Done ([#27](https://github.com/oxt-beyond/beyond-experimental-dev/pull/27) of the development repository) |
 | Events and input | A second program that types and clicks, some 80 things that a user does; the keyboard, the mouse and what waits for its turn in files of their own on each desktop, and 27 old faults fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
-| The windows of stacks | A second program that looks at the windows and moves, sizes and closes them, 114 things that a user or a script does; one function for what a window looks like on each desktop, and the old faults that the check showed fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| The windows of stacks | A second program that looks at the windows and moves, sizes and closes them, 115 things that a user or a script does; one function for what a window looks like on each desktop, and the old faults that the check showed fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| The computer's screens | A second program that adds screens and takes them away, 55 things that stacks, menus and tooltips do on one, two and three of them; one list of the screens for all systems, and six old faults that the check showed fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
@@ -447,7 +448,7 @@ of stack that they can tell apart.
 
 **The tests** have a second program again, which looks at the windows from outside and
 moves, sizes, minimizes and closes them as a person does (`tools/ci/window_check.py`,
-114 things that a person or a script does, on Linux with each of three window managers
+115 things that a person or a script does, on Linux with each of three window managers
 and with none). What a script and a person get is in `tools/ci/window-check`, and the
 released 0.2.9 wrote it first. C++ tests have the styles and the requests
 (`test_desktop_stack.cpp`), and `tests/lcs/core/interface/stack-windows` has what a
@@ -473,6 +474,34 @@ script sees. Fixed are:
 * With a `fullscreenMode` a script can change the rect of a stack in full screen, and it
   has the new one afterwards.
 * `ignoreMouseEvents` does nothing on Linux.
+
+**The computer's screens** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): which there are and where, how much of each the desktop leaves free, their scales, and what happens when one is added or taken away.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What all systems share | `screens.cpp` | The list of the screens is made in one place, with the main one first, and the screen that a window is on is looked up there. |
+| Linux | `lnx-screens.cpp` | Moved out of `lnxdc.cpp`. What panels keep for themselves at the edges is taken off by a function that a test can ask. |
+| Windows | `w32-screens.cpp` | Moved out of `w32dc.cpp`, `w32dce.cpp` and `w32dcs.cpp`. |
+| macOS | `mac-screens.mm`, `desktop-screens.cpp` | Moved out of `mac-core.mm`, `desktop-dc.cpp` and `desktop.cpp`. |
+
+**The tests** (`tools/ci/screen_check.py`, 55 things that stacks, menus and tooltips do)
+have the second program of the windows once more. On Linux it has an X server of its own,
+whose screens it adds, moves and takes away; elsewhere it uses the ones that are there.
+What comes is in `tools/ci/screen-check`, and the released 0.2.9 wrote it first. C++
+tests have the list and the panels (`test_screens.cpp`, `test_linux_screens.cpp`). Fixed
+are:
+
+* All: a menu, a popup or a tooltip near the edge of a screen came up on the one beside
+  it, away from the mouse; and a tooltip could stay when its stack had gone.
+* Linux: the main screen was the leftmost one, whatever the user had chosen;
+  `desktopChanged` never came; and a modal stack could open half on one screen and half
+  on another.
+* Windows: a stack with a `maxWidth` became smaller than that when a person maximized it
+  on a screen that scales.
+
+**Left as they were:** `the windowBoundingRect` stays what it is when the screens change,
+as the dictionary says, and so does a stack on a screen that is taken away, where the
+system does not move it.
 
 **Randomness, the environment and the locale** are done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository), and Windows' registry with them.
 
@@ -814,8 +843,8 @@ processes, shell commands and the environment are out of all three, and the
 registry out of `dskw32.cpp` (section 2.5). Sockets were in a file of their own,
 which is taken apart, and what wakes the engine up has files of its own (section
 2.5). So has what the clipboard and drag and drop make of files, pages and
-pictures, and so have events and input, and the windows of stacks. The screens and
-their scales are next. In every platform, in this order: paths; files and folders;
+pictures, and so have events and input, the windows of stacks and the computer's
+screens. The themes are next. In every platform, in this order: paths; files and folders;
 processes, environment and shell (and Windows' registry); sockets and wake-up;
 events, input and clipboard; windows, scaling, theme, graphics and printing.
 
