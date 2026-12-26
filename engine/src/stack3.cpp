@@ -62,6 +62,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "widget.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "mctheme.h"
 #include "license.h"
 #include "stacksecurity.h"
@@ -534,7 +535,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
             //   tests/lcs-input-files/damaged-stacks/no-card.livecode).
             if (cards == nil)
             {
-                curcard = cards = MCtemplatecard->clone(False, False);
+                curcard = cards = MCTemplatesGetCard()->clone(False, False);
                 cards->setparent(this);
             }
 
@@ -1557,7 +1558,7 @@ void MCStack::removecard(MCCard *cptr)
 		cptr->remove(cards);
 		if (cards == NULL)
 		{
-			cards = curcard = MCtemplatecard->clone(False, False);
+			cards = curcard = MCTemplatesGetCard()->clone(False, False);
 			cards->setparent(this);
 		}
 	}
@@ -1569,7 +1570,7 @@ void MCStack::removecard(MCCard *cptr)
 		// deletes that one, too, the next comes without a message.
 		for (int i = 0; i < 2 && curcard == cptr; i++)
 		{
-			MCCard *newcard = MCtemplatecard->clone(False, False);
+			MCCard *newcard = MCTemplatesGetCard()->clone(False, False);
 			newcard->setparent(this);
 			newcard->appendto(cards);
 			Boolean t_old_lock = MClockmessages;
@@ -1708,7 +1709,7 @@ void MCStack::createmenu(MCControl *nc, uint2 width, uint2 height)
 	rect.width = minwidth = maxwidth = width;
 	rect.height = minheight = maxheight = height;
 	controls = nc;
-	curcard = cards = MCtemplatecard->clone(False, False);
+	curcard = cards = MCTemplatesGetCard()->clone(False, False);
 	curcard->allowmessages(False);
 	curcard->setsprop(P_SHOW_BORDER, MCSTR(MCtruestring));
 	setsprop(P_COLORS, kMCEmptyString);

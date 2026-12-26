@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "cursors.h"
 #include "dragdrop.h"
 #include "messagepath.h"
@@ -185,19 +186,6 @@ MCGroupHandle MCdefaultmenubar;
 MCGroupHandle MCmenubar;
 MCPlayerHandle MCplayers;
 MCAudioClipHandle MCacptr;
-
-MCStack *MCtemplatestack;
-MCAudioClip *MCtemplateaudio;
-MCVideoClip *MCtemplatevideo;
-MCGroup *MCtemplategroup;
-MCCard *MCtemplatecard;
-MCButton *MCtemplatebutton;
-MCGraphic *MCtemplategraphic;
-MCEPS *MCtemplateeps;
-MCScrollbar *MCtemplatescrollbar;
-MCPlayer *MCtemplateplayer;
-MCImage *MCtemplateimage;
-MCField *MCtemplatefield;
 
 MCFieldHandle MCactivefield;
 MCFieldHandle MCclickfield;
@@ -358,18 +346,7 @@ void X_clear_globals(void)
 	MCmenubar = nil;
 	MCplayers = nil;
 	MCacptr = nil;
-	MCtemplatestack = nil;
-	MCtemplateaudio = nil;
-	MCtemplatevideo = nil;
-	MCtemplategroup = nil;
-	MCtemplatecard = nil;
-	MCtemplatebutton = nil;
-	MCtemplategraphic = nil;
-	MCtemplateeps = nil;
-	MCtemplatescrollbar = nil;
-	MCtemplateplayer = nil;
-	MCtemplateimage = nil;
-	MCtemplatefield = nil;
+	MCTemplatesInitialize();
 	MCactivefield = nil;
 	MCclickfield = nil;
 	MCfoundfield = nil;
@@ -697,18 +674,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     
     MCDeletedObjectsSetup();
 
-	/* UNCHECKED */ MCStackSecurityCreateStack(MCtemplatestack);
-	MCtemplateaudio = new (nothrow) MCAudioClip;
-	MCtemplateaudio->init();
-	MCtemplatevideo = new (nothrow) MCVideoClip;
-	MCtemplategroup = new (nothrow) MCGroup;
-	MCtemplatecard = new (nothrow) MCCard;
-	MCtemplatebutton = new (nothrow) MCButton;
-	MCtemplategraphic = new (nothrow) MCGraphic;
-	MCtemplatescrollbar = new (nothrow) MCScrollbar;
-	MCtemplateplayer = new (nothrow) MCPlayer;
-	MCtemplateimage = new (nothrow) MCImage;
-	MCtemplatefield = new (nothrow) MCField;
+	MCTemplatesOpen();
 	
 	MCtooltip = new (nothrow) MCTooltip;
 
@@ -751,8 +717,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     // Set up fonts
 	MCdispatcher -> open();
 
-	// This is here because it relies on MCscreen being initialized.
-	MCtemplateeps = new (nothrow) MCEPS;
+	MCTemplatesOpenWithScreen();
 
 	MCTheme *newtheme = MCThemeCreateNative();
 	if (newtheme != nil)
@@ -872,16 +837,7 @@ int X_close(void)
 	MCdispatcher -> close();
 	delete MCdispatcher;
 
-	delete MCtemplatestack;
-	delete MCtemplateaudio;
-	delete MCtemplatevideo;
-	delete MCtemplategroup;
-	delete MCtemplatecard;
-	delete MCtemplatebutton;
-	delete MCtemplategraphic;
-	delete MCtemplateeps;
-	delete MCtemplatescrollbar;
-	delete MCtemplateplayer;
+	MCTemplatesClose();
 
 	MCImage::shutdown();
 
@@ -889,8 +845,6 @@ int X_close(void)
 	MCscreen->close(True);
 #endif
 
-	delete MCtemplateimage;
-	delete MCtemplatefield;
     delete MCtodestroy;
 	delete MCstacks;
     

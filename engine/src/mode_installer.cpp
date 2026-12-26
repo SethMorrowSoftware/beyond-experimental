@@ -52,6 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "property.h"
 #include "internal.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "license.h"
 #include "mode.h"
 #include "revbuild.h"
@@ -1412,7 +1413,7 @@ IO_stat MCDispatch::startup(void)
     MCdispatcher->resolveparentscripts();
     
 	MCscreen->resetcursors();
-	MCtemplateimage->init();
+	MCTemplatesGetImage()->init();
 	send_startup_message();
 	if (!MCquit)
 		t_info . stack -> open();

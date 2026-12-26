@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 
 
 class MCSellist::MCSelnode : public MCDLlist
@@ -443,7 +444,7 @@ Exec_stat MCSellist::group(uint2 line, uint2 pos, MCGroup*& r_group_ptr)
 		}
 		MCGroup *gptr;
 		if (MCsavegroupptr == NULL)
-			gptr = (MCGroup *)MCtemplategroup->clone(False, OP_NONE, false);
+			gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
 		else
 			gptr = (MCGroup *)MCsavegroupptr->remove(MCsavegroupptr);
 		gptr->makegroup(controls, parent);

@@ -177,6 +177,40 @@ on TestResetMakesThemNew
    end repeat
 end TestResetMakesThemNew
 
+-- In statements that are sent to it, me is still the one that they were sent to
+on TestResetByItself
+   local tTemplate
+   global gTemplateBack
+   set the defaultStack to "TemplateObjectsTest"
+   repeat for each item tTemplate in kTemplates
+      put empty into gTemplateBack
+      do "set the name of the template" & tTemplate && "to" && quote & "changed" & quote
+      do "send" && quote & "reset the template" & tTemplate & \
+            ";global gTemplateBack;put the short name of me into gTemplateBack" & quote && \
+            "to the template" & tTemplate
+      TestAssertIs tTemplate && "in the message", gTemplateBack, "changed"
+      do "put the short name of the template" & tTemplate && "into gTemplateBack"
+      TestAssert tTemplate && "after it", gTemplateBack is not "changed"
+   end repeat
+end TestResetByItself
+
+on TestResetWhenItsScriptIsInserted
+   local tWhere, tList
+   set the defaultStack to "TemplateObjectsTest"
+   repeat for each item tWhere in "front,back"
+      do "insert the script of the templateButton into" && tWhere
+      put value("the" && tWhere & "Scripts") into tList
+      TestAssert tWhere & ": it is in the list", "the templateButton" is among the lines of tList
+      reset the templateButton
+      put value("the" && tWhere & "Scripts") into tList
+      TestAssert tWhere & ": the new one is not", "the templateButton" is not among the lines of tList
+      -- (messages go by where it was)
+      create button "x"
+      TestAssert tWhere & ": messages go on", there is a button "x"
+      delete button "x"
+   end repeat
+end TestResetWhenItsScriptIsInserted
+
 on TestResetWithAMessageOnItsWay
    global gTemplateBack
    set the defaultStack to "TemplateObjectsTest"

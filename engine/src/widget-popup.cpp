@@ -43,6 +43,7 @@
 #include "mcio.h"
 #include "system.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "context.h"
 
 #include "widget-ref.h"
@@ -69,7 +70,7 @@ public:
 		state |= CS_NO_MESSAGES;
 		
 		curcard = cards = NULL;
-		curcard = cards = MCtemplatecard->clone(False, False);
+		curcard = cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 		cards->setstate(True, CS_NO_MESSAGES);
 		
@@ -305,7 +306,7 @@ extern "C" MC_DLLEXPORT_DEF MCStringRef MCWidgetExecPopupMenuAtLocation(MCString
 	MCButton *t_button;
 	t_button = nil;
 	
-	t_button = (MCButton*)MCtemplatebutton->clone(True, OP_NONE, true);
+	t_button = (MCButton*)MCTemplatesGetButton()->clone(True, OP_NONE, true);
 	if (t_button == nil)
 	{
 		MCErrorThrowOutOfMemory();

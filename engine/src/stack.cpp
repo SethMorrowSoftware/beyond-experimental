@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "region.h"
 #include "redraw.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "messagepath.h"
 #include "interface-settings.h"
 #include "license.h"
@@ -1579,6 +1580,10 @@ void MCStack::removereferences()
     {
         MCdispatcher->remove_transient_stack(this);
     }
+    else if (this == MCTemplatesGetStack())
+    {
+        // (it is on none)
+    }
     else if (parent->gettype() == CT_STACK)
     {
         remove(parent.GetAs<MCStack>()->substacks);
@@ -2223,7 +2228,7 @@ void MCStack::setasscriptonly(MCStringRef p_script)
     // Make sure we have at least one card.
     if (cards == NULL)
     {
-        curcard = cards = MCtemplatecard->clone(False, False);
+        curcard = cards = MCTemplatesGetCard()->clone(False, False);
         cards->setparent(this);
     }
 }

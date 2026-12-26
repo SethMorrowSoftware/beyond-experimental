@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "cursors.h"
 
 #include "context.h"
@@ -51,15 +52,15 @@ void MCImage::init()
 	if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, 108)) != NULL)
 		im->createbrush(P_BRUSH);
 	else
-		MCtemplateimage->createbrush(P_BRUSH);
+		MCTemplatesGetImage()->createbrush(P_BRUSH);
 	if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, 102)) != NULL)
 		im->createbrush(P_ERASER);
 	else
-		MCtemplateimage->createbrush(P_ERASER);
+		MCTemplatesGetImage()->createbrush(P_ERASER);
 	if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, 134)) != NULL)
 		im->createbrush(P_SPRAY);
 	else
-		MCtemplateimage->createbrush(P_SPRAY);
+		MCTemplatesGetImage()->createbrush(P_SPRAY);
 
 	MCMutableImageRep::init();
 }

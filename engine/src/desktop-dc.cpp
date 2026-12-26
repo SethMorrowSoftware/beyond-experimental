@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "cursors.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
@@ -121,8 +122,8 @@ Boolean MCScreenDC::open()
 	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyDoubleClickInterval, kMCPlatformPropertyTypeUInt16, &t_double_time);
 	MCInterfaceSetDoubleTime(ctxt, t_double_time);
 	
-	MCtemplatescrollbar->alloccolors();
-	MCtemplatebutton->allocicons();
+	MCTemplatesGetScrollbar()->alloccolors();
+	MCTemplatesGetButton()->allocicons();
 	
 	uint16_t t_blink_rate;
 	t_blink_rate = MCInterfaceRateSettings() . blink_rate;

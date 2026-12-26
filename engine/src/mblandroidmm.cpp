@@ -23,6 +23,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "stack.h"
 #include "system.h"
 #include "player.h"
@@ -70,8 +71,8 @@ bool MCSystemPlayVideo(MCStringRef p_video)
 
 	bool t_looping, t_show_controller;
 	// set from showController, looping properties of the templatePlayer
-	t_looping = MCtemplateplayer -> getflag(F_LOOPING) == True;
-	t_show_controller = MCtemplateplayer -> getflag(F_SHOW_CONTROLLER) == True;
+	t_looping = MCTemplatesGetPlayer() -> getflag(F_LOOPING) == True;
+	t_show_controller = MCTemplatesGetPlayer() -> getflag(F_SHOW_CONTROLLER) == True;
 
 	s_video_playing = true;
 	MCAndroidEngineRemoteCall("playVideo", "bxbbbb", &t_success, t_video_path, t_is_asset, t_is_url, t_looping, t_show_controller);

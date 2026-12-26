@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "cursors.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
@@ -1338,59 +1339,7 @@ void MCInterfaceExecResetCursors(MCExecContext& ctxt)
 
 void MCInterfaceExecResetTemplate(MCExecContext& ctxt, Reset_type p_type)
 {
-	switch(p_type)
-	{
-		case RT_TEMPLATE_AUDIO_CLIP:
-			delete MCtemplateaudio;
-			MCtemplateaudio = new (nothrow) MCAudioClip;
-			break;
-		case RT_TEMPLATE_BUTTON:
-			delete MCtemplatebutton;
-			MCtemplatebutton = new (nothrow) MCButton;
-			break;
-		case RT_TEMPLATE_CARD:
-			delete MCtemplatecard;
-			MCtemplatecard = new (nothrow) MCCard;
-			break;
-		case RT_TEMPLATE_EPS:
-			delete MCtemplateeps;
-			MCtemplateeps = new (nothrow) MCEPS;
-			break;
-		case RT_TEMPLATE_FIELD:
-			delete MCtemplatefield;
-			MCtemplatefield = new (nothrow) MCField;
-			break;
-		case RT_TEMPLATE_GRAPHIC:
-			delete MCtemplategraphic;
-			MCtemplategraphic = new (nothrow) MCGraphic;
-			break;
-		case RT_TEMPLATE_GROUP:
-			delete MCtemplategroup;
-			MCtemplategroup = new (nothrow) MCGroup;
-			break;
-		case RT_TEMPLATE_IMAGE:
-			delete MCtemplateimage;
-			MCtemplateimage = new (nothrow) MCImage;
-			break;
-		case RT_TEMPLATE_SCROLLBAR:
-			delete MCtemplatescrollbar;
-			MCtemplatescrollbar = new (nothrow) MCScrollbar;
-			break;
-		case RT_TEMPLATE_PLAYER:
-			delete MCtemplateplayer;
-			MCtemplateplayer = new (nothrow) MCPlayer;
-			break;
-		case RT_TEMPLATE_STACK:
-			delete MCtemplatestack;
-			/* UNCHECKED */ MCStackSecurityCreateStack(MCtemplatestack);
-			break;
-		case RT_TEMPLATE_VIDEO_CLIP:
-			delete MCtemplatevideo;
-			MCtemplatevideo = new (nothrow) MCVideoClip;
-			break;
-		default:
-			break;
-	}
+	MCTemplatesReset(p_type);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1932,7 +1881,7 @@ void MCInterfaceExecGroupControls(MCExecContext& ctxt, MCObjectPtr *p_controls, 
     
     MCGroup *gptr;
     if (MCsavegroupptr == NULL)
-        gptr = (MCGroup *)MCtemplategroup->clone(False, OP_NONE, false);
+        gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
     else
         gptr = (MCGroup *)MCsavegroupptr->remove(MCsavegroupptr);
 	gptr->makegroup(controls, t_card);
@@ -3058,7 +3007,7 @@ void MCInterfaceExecPopupStackByName(MCExecContext& ctxt, MCNameRef p_name, MCPo
 void MCInterfaceExecCreateStack(MCExecContext& ctxt, MCObject *p_object, MCStringRef p_new_name, bool p_force_invisible, bool p_with_group)
 {
 	MCStackHandle t_old_defaultstack = MCdefaultstackptr;
-	Boolean wasvisible = MCtemplatestack->isvisible();
+	Boolean wasvisible = MCTemplatesGetStack()->isvisible();
 
 	/* Check that a specified parent stack has a usable name before
 	 * doing anything with side-effects. */
@@ -3073,9 +3022,9 @@ void MCInterfaceExecCreateStack(MCExecContext& ctxt, MCObject *p_object, MCStrin
 	}
 
 	if (p_force_invisible)
-		MCtemplatestack->setflag(!p_force_invisible, F_VISIBLE);
+		MCTemplatesGetStack()->setflag(!p_force_invisible, F_VISIBLE);
 
-	MCStack *t_stack = MCtemplatestack->clone();
+	MCStack *t_stack = MCTemplatesGetStack()->clone();
 	if (!t_stack->isdeleted())
 		MCdefaultstackptr = t_stack;
 	t_stack->open();
@@ -3103,7 +3052,7 @@ void MCInterfaceExecCreateStack(MCExecContext& ctxt, MCObject *p_object, MCStrin
 		}
 	}
 
-	MCtemplatestack->setflag(wasvisible, F_VISIBLE);
+	MCTemplatesGetStack()->setflag(wasvisible, F_VISIBLE);
 	MCObject *t_object = t_stack;
     
     if (t_old_defaultstack.IsValid())
@@ -3168,7 +3117,7 @@ void MCInterfaceExecCreateCard(MCExecContext& ctxt, MCStringRef p_new_name, MCSt
     }
     
     p_parent->stopedit();
-    MCObject *t_object = MCtemplatecard->clone(True, False,p_parent);
+    MCObject *t_object = MCTemplatesGetCard()->clone(True, False,p_parent);
     
     if (p_new_name != nil)
     {
@@ -3186,24 +3135,24 @@ MCControl* MCInterfaceExecCreateControlGetObject(MCExecContext& ctxt, int p_type
 	{
 	case CT_BACKGROUND:
 	case CT_GROUP:
-		return MCtemplategroup;
+		return MCTemplatesGetGroup();
 	case CT_BUTTON:
-		return MCtemplatebutton;
+		return MCTemplatesGetButton();
 	case CT_MENU:
 		r_parent = MCmenubar ? MCmenubar : MCdefaultmenubar;
-		return MCtemplatebutton;
+		return MCTemplatesGetButton();
 	case CT_SCROLLBAR:
-		return MCtemplatescrollbar;
+		return MCTemplatesGetScrollbar();
 	case CT_PLAYER:
-		return MCtemplateplayer;
+		return MCTemplatesGetPlayer();
 	case CT_IMAGE:
-		return MCtemplateimage;
+		return MCTemplatesGetImage();
 	case CT_GRAPHIC:
-		return MCtemplategraphic;
+		return MCTemplatesGetGraphic();
 	case CT_EPS:
-		return MCtemplateeps;
+		return MCTemplatesGetEPS();
 	case CT_FIELD:
-		return MCtemplatefield;
+		return MCTemplatesGetField();
 	default:
 		return NULL;
 	}
@@ -3661,7 +3610,7 @@ void MCInterfaceExecImportSnapshot(MCExecContext& ctxt, MCStringRef p_display, M
 	{
         MCImageBitmapCheckTransparency(t_bitmap);
         
-		MCImage *iptr = (MCImage *)MCtemplateimage->clone(False, OP_NONE, false);
+		MCImage *iptr = (MCImage *)MCTemplatesGetImage()->clone(False, OP_NONE, false);
         if (iptr != nil)
         {
             // IM-2013-08-01: [[ ResIndependence ]] pass image scale when setting bitmap
@@ -3719,7 +3668,7 @@ void MCInterfaceExecImportSnapshotOfObject(MCExecContext& ctxt, MCObject *p_targ
     MCImageBitmapUnpremultiply(t_bitmap);
     MCImageBitmapCheckTransparency(t_bitmap);
     
-    MCImage *iptr = (MCImage *)MCtemplateimage->clone(False, OP_NONE, false);
+    MCImage *iptr = (MCImage *)MCTemplatesGetImage()->clone(False, OP_NONE, false);
     
     if (iptr != nil)
     {
@@ -3814,9 +3763,9 @@ void MCInterfaceExecImportImage(MCExecContext& ctxt, MCStringRef p_filename, MCS
 			MCInterfaceExecImportGetStream(ctxt, p_mask_filename, t_mask_stream);
 		if (p_mask_filename == nil || t_mask_stream != NULL)
 		{
-			MCtemplateimage->setparent(p_container);
-			MCImage *t_image = (MCImage *)MCtemplateimage->clone(False, OP_NONE, false);
-			MCtemplateimage->setparent(NULL);
+			MCTemplatesGetImage()->setparent(p_container);
+			MCImage *t_image = (MCImage *)MCTemplatesGetImage()->clone(False, OP_NONE, false);
+			MCTemplatesGetImage()->setparent(NULL);
 			t_image->setflag(True, F_I_ALWAYS_BUFFER);
 
 			if (t_image->import(p_filename, t_stream, t_mask_stream) == IO_NORMAL)
@@ -4062,7 +4011,7 @@ MCImageBitmap* MCInterfaceGetSnapshotBitmap(MCExecContext &ctxt, MCStringRef p_d
 bool MCInterfaceGetDitherImage(MCImage *p_image)
 {
 	if (p_image == nil)
-		p_image = MCtemplateimage;
+		p_image = MCTemplatesGetImage();
 	
 	return !p_image->getflag(F_DONT_DITHER);
 }

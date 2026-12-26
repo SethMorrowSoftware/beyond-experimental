@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "player.h"
 #include "osspec.h"
 #include "uidc.h"
@@ -200,7 +201,7 @@ MCExecCustomTypeInfo *kMCMultimediaRecordFormatTypeInfo = &_kMCMultimediaRecordF
 
 void MCMultimediaEvalQTVersion(MCExecContext& ctxt, MCStringRef& r_string)
 {
-    if (!MCtemplateplayer->getversion(r_string))
+    if (!MCTemplatesGetPlayer()->getversion(r_string))
         ctxt.Throw();
 }
 
@@ -656,8 +657,8 @@ void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 			}
 			tmpfile = True;
 		}
-		scale = MCtemplatevideo->getscale();
-		dontrefresh = MCtemplatevideo->getflag(F_DONT_REFRESH);
+		scale = MCTemplatesGetVideoClip()->getscale();
+		dontrefresh = MCTemplatesGetVideoClip()->getflag(F_DONT_REFRESH);
 	}
 	else
 	{
@@ -667,7 +668,7 @@ void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 		dontrefresh = vcptr->getflag(F_DONT_REFRESH);
 		tmpfile = True;
 	}
-	tptr = (MCPlayer *)MCtemplateplayer->clone(False, OP_NONE, false);
+	tptr = (MCPlayer *)MCTemplatesGetPlayer()->clone(False, OP_NONE, false);
     tptr -> setboolprop(ctxt, 0, P_SHOW_BORDER, False, false);
 	tptr->setfilename(*t_video_name, *t_temp, tmpfile);
 	tptr->open();
@@ -713,7 +714,7 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 	MCStack *sptr;
 	sptr = p_target != nil ? p_target : MCdefaultstackptr;
 
-	if (!MCtemplateaudio->issupported())
+	if (!MCTemplatesGetAudioClip()->issupported())
 	{
 #ifdef _MOBILE
 		extern bool MCSystemPlaySound(MCStringRef p_string, bool p_looping);
@@ -993,12 +994,12 @@ void MCMultimediaSetRecordRate(MCExecContext& ctxt, double p_value)
 
 void MCMultimediaGetPlayDestination(MCExecContext& ctxt, intenum_t& r_dest)
 {
-	MCtemplateaudio -> GetPlayDestination(ctxt, r_dest);
+	MCTemplatesGetAudioClip() -> GetPlayDestination(ctxt, r_dest);
 }
 
 void MCMultimediaSetPlayDestination(MCExecContext& ctxt, intenum_t p_dest)
 {
-	MCtemplateaudio -> SetPlayDestination(ctxt, p_dest);
+	MCTemplatesGetAudioClip() -> SetPlayDestination(ctxt, p_dest);
 }
 
 void MCMultimediaGetPlayLoudness(MCExecContext& ctxt, uinteger_t& r_loudness)
@@ -1033,7 +1034,7 @@ void MCMultimediaSetPlayLoudness(MCExecContext& ctxt, uinteger_t p_loudness)
     
     MCS_setplayloudness(p_loudness);
 
-	MCtemplateaudio -> SetPlayLoudness(ctxt, p_loudness);
+	MCTemplatesGetAudioClip() -> SetPlayLoudness(ctxt, p_loudness);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

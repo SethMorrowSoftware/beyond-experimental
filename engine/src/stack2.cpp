@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "license.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "cursors.h"
 #include "engine-settings.h"
 #include "diagnostics.h"
@@ -739,7 +740,7 @@ MCStack *MCStack::clone()
 	/* UNCHECKED */ MCStackSecurityCopyStack(this, newsptr);
 	MCdispatcher->appendstack(newsptr);
 	newsptr->parent = MCdispatcher->gethome();
-	if (this != MCtemplatestack || (rect.x == 0 && rect.y == 0))
+	if (this != MCTemplatesGetStack() || (rect.x == 0 && rect.y == 0))
 	{
 		newsptr->positionrel(MCdefaultstackptr->rect, OP_CENTER, OP_MIDDLE);
 		newsptr->rect.x += MCcloneoffset;
@@ -1413,7 +1414,7 @@ MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term
 
 	if (cards == NULL)
 	{
-		curcard = cards = MCtemplatecard->clone(False, False);
+		curcard = cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
 
@@ -1555,7 +1556,7 @@ MCCard *MCStack::getchildbyordinal(Chunk_term p_ordinal)
     
 	if (cards == NULL)
 	{
-		curcard = cards = MCtemplatecard->clone(False, False);
+		curcard = cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
 
@@ -1628,7 +1629,7 @@ MCCard *MCStack::getchildbyid(uinteger_t p_id)
 {
     if (cards == NULL)
 	{
-		curcard = cards = MCtemplatecard->clone(False, False);
+		curcard = cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
     
@@ -1668,7 +1669,7 @@ MCCard *MCStack::getchildbyname(MCNameRef p_name)
 {
     if (cards == NULL)
 	{
-		curcard = cards = MCtemplatecard->clone(False, False);
+		curcard = cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
     
@@ -2405,7 +2406,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	
 	if (cards == NULL)
 	{
-		cards = MCtemplatecard->clone(False, False);
+		cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
 	

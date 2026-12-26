@@ -126,19 +126,6 @@ extern MCGroupHandle MCmenubar;
 extern MCAudioClipHandle MCacptr;
 extern MCPlayerHandle MCplayers;
 
-extern MCStack *MCtemplatestack;
-extern MCAudioClip *MCtemplateaudio;
-extern MCVideoClip *MCtemplatevideo;
-extern MCGroup *MCtemplategroup;
-extern MCCard *MCtemplatecard;
-extern MCButton *MCtemplatebutton;
-extern MCGraphic *MCtemplategraphic;
-extern MCEPS *MCtemplateeps;
-extern MCScrollbar *MCtemplatescrollbar;
-extern MCPlayer *MCtemplateplayer;
-extern MCImage *MCtemplateimage;
-extern MCField *MCtemplatefield;
-
 extern MCFieldHandle MCactivefield;
 extern MCFieldHandle MCclickfield;
 extern MCFieldHandle MCfoundfield;

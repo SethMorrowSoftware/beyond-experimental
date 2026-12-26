@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "flst.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "dragdrop.h"
 #include "cursors.h"
 #include "messagepath.h"
@@ -2494,7 +2495,7 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
             {
                 MCExecContext ctxt(nil, nil, nil);
 				
-				t_objects = new (nothrow) MCImage(*MCtemplateimage);
+				t_objects = new (nothrow) MCImage(*MCTemplatesGetImage());
 				t_objects -> open();
 				static_cast<MCImage *>(t_objects) -> SetText(ctxt, *t_data);
 				t_objects -> close();

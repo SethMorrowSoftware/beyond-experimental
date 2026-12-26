@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "messagepath.h"
 #include "engine-settings.h"
 #include "callstack.h"
@@ -1806,40 +1807,40 @@ void MCEngineEvalTemplateAsObject(MCExecContext& ctxt, uinteger_t p_template_typ
     switch ((Dest_type) p_template_type)
     {
         case DT_STACK:
-            t_object = (MCObject *)MCtemplatestack;
+            t_object = (MCObject *)MCTemplatesGetStack();
             break;
         case DT_AUDIO_CLIP:
-            t_object = (MCObject *)MCtemplateaudio;
+            t_object = (MCObject *)MCTemplatesGetAudioClip();
             break;
         case DT_VIDEO_CLIP:
-            t_object = (MCObject *)MCtemplatevideo;
+            t_object = (MCObject *)MCTemplatesGetVideoClip();
             break;
         case DT_GROUP:
-            t_object = (MCObject *)MCtemplategroup;
+            t_object = (MCObject *)MCTemplatesGetGroup();
             break;
         case DT_CARD:
-            t_object = (MCObject *)MCtemplatecard;
+            t_object = (MCObject *)MCTemplatesGetCard();
             break;
         case DT_BUTTON:
-            t_object = (MCObject *)MCtemplatebutton;
+            t_object = (MCObject *)MCTemplatesGetButton();
             break;
         case DT_FIELD:
-            t_object = (MCObject *)MCtemplatefield;
+            t_object = (MCObject *)MCTemplatesGetField();
             break;
         case DT_IMAGE:
-            t_object = (MCObject *)MCtemplateimage;
+            t_object = (MCObject *)MCTemplatesGetImage();
             break;
         case DT_SCROLLBAR:
-            t_object = (MCObject *)MCtemplatescrollbar;
+            t_object = (MCObject *)MCTemplatesGetScrollbar();
             break;
         case DT_PLAYER:
-            t_object = (MCObject *)MCtemplateplayer;
+            t_object = (MCObject *)MCTemplatesGetPlayer();
             break;
         case DT_GRAPHIC:
-            t_object = (MCObject *)MCtemplategraphic;
+            t_object = (MCObject *)MCTemplatesGetGraphic();
             break;
         case DT_EPS:
-            t_object = (MCObject *)MCtemplateeps;
+            t_object = (MCObject *)MCTemplatesGetEPS();
             break;
         default:
             break;

@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "dragdrop.h"
 #include "interface-settings.h"
 #include "mctheme.h"
@@ -847,22 +848,22 @@ Boolean MCCard::mdown(uint2 which)
 			case T_HELP:
 				break;
 			case T_BUTTON:
-				cptr = new (nothrow) MCButton(*MCtemplatebutton);
+				cptr = new (nothrow) MCButton(*MCTemplatesGetButton());
 				break;
 			case T_SCROLLBAR:
-				cptr = new (nothrow) MCScrollbar(*MCtemplatescrollbar);
+				cptr = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
 				break;
 			case T_PLAYER:
-				cptr = new (nothrow) MCPlayer(*MCtemplateplayer);
+				cptr = new (nothrow) MCPlayer(*MCTemplatesGetPlayer());
 				break;
 			case T_GRAPHIC:
-				cptr = new (nothrow) MCGraphic(*MCtemplategraphic);
+				cptr = new (nothrow) MCGraphic(*MCTemplatesGetGraphic());
 				break;
 			case T_FIELD:
-				cptr = new (nothrow) MCField(*MCtemplatefield);
+				cptr = new (nothrow) MCField(*MCTemplatesGetField());
 				break;
 			case T_IMAGE:
-				cptr = new (nothrow) MCImage(*MCtemplateimage);
+				cptr = new (nothrow) MCImage(*MCTemplatesGetImage());
 				break;
 			case T_DROPPER:
 				// IM-2013-09-23: [[ FullscreenMode ]] Get mouse loc in view coordinates
@@ -2589,8 +2590,8 @@ void MCCard::resize(uint2 width, uint2 height)
 
 MCImage *MCCard::createimage()
 {
-	MCtemplateimage->setrect(rect);
-	MCImage *iptr = new (nothrow) MCImage(*MCtemplateimage);
+	MCTemplatesGetImage()->setrect(rect);
+	MCImage *iptr = new (nothrow) MCImage(*MCTemplatesGetImage());
 	// Assign a proper ID so the MCObjptr can resolve this image after
 	// card close/reopen (clearref() nulls the pointer; getref() re-binds
 	// by ID — without an ID the image is permanently lost on navigation).

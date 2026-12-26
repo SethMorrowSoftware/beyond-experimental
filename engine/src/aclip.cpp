@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "exec.h"
 
 #if defined FEATURE_PLATFORM_AUDIO
@@ -721,7 +722,7 @@ Boolean MCAudioClip::open_audio()
 		                0, 0, CALLBACK_NULL | WAVE_ALLOWSYNC) != MMSYSERR_NOERROR)
 			return False;
 
-		WORD v = MCtemplateaudio->loudness * loudness * 0xFFFF / 10000;
+		WORD v = MCTemplatesGetAudioClip()->loudness * loudness * 0xFFFF / 10000;
 		waveOutSetVolume(hwaveout, v | (v << 16));
 
 		wh.lpData = (char *) samples;          // address of the waveform buffer

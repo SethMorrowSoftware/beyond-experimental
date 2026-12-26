@@ -895,6 +895,11 @@ public:
 	{
 		return editing;
 	}
+	// (when the group that it edits is the templateGroup, and that is made new)
+	void setediting(MCGroup *p_group)
+	{
+		editing = p_group;
+	}
 
 	MCStack *getsubstacks(void)
 	{

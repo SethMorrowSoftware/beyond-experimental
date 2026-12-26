@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 
 static uint4 maxid;
 // The HyperCard instruments (hcnotes.h) the stack's scripts name, a bit
@@ -1043,7 +1044,7 @@ IO_stat MCHcfield::parse(char *sptr, uint4 p_size)
 
 MCControl *MCHcfield::build(MCHcstak *hcsptr, MCStack *sptr)
 {
-	MCField *fptr = (MCField *)MCtemplatefield->clone(False, OP_NONE, false);
+	MCField *fptr = (MCField *)MCTemplatesGetField()->clone(False, OP_NONE, false);
 	fptr->parent = sptr;
 	if (name != NULL)
 		hc_setname(fptr, name);
@@ -1148,7 +1149,7 @@ MCControl *MCHcfield::build(MCHcstak *hcsptr, MCStack *sptr)
 		if (!(fptr->flags & F_VSCROLLBAR))
 		{
 			fptr->flags |= F_VSCROLLBAR;
-			fptr->vscrollbar = new (nothrow) MCScrollbar(*MCtemplatescrollbar);
+			fptr->vscrollbar = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
 			fptr->vscrollbar->setparent(fptr);
 			fptr->vscrollbar->allowmessages(False);
 			fptr->vscrollbar->setflag(False, F_TRAVERSAL_ON);
@@ -1218,7 +1219,7 @@ IO_stat MCHcbutton::parse(char *sptr, uint4 p_size)
 
 MCControl *MCHcbutton::build(MCHcstak *hcsptr, MCStack *sptr)
 {
-	MCButton *bptr = (MCButton *)MCtemplatebutton->clone(False, OP_NONE, false);
+	MCButton *bptr = (MCButton *)MCTemplatesGetButton()->clone(False, OP_NONE, false);
 	bptr->parent = sptr;
 	if (name != NULL)
 		hc_setname(bptr, name);
@@ -1696,7 +1697,7 @@ MCControl *MCHcbmap::build()
 		return nil;
 	}
 
-	MCImage *iptr = (MCImage *)MCtemplateimage->clone(False, OP_NONE, false);
+	MCImage *iptr = (MCImage *)MCTemplatesGetImage()->clone(False, OP_NONE, false);
 
 	iptr->obj_id = id;
 	iptr->rect = rect;
@@ -1763,7 +1764,7 @@ MCControl *MCHcpict::build(uint4 p_id, bool p_keep, int p_ink)
 	MCImageFreeBitmap(t_bitmap);
 	if (!t_compressed_ok)
 		return NULL;
-	MCImage *iptr = (MCImage *)MCtemplateimage->clone(False, OP_NONE, false);
+	MCImage *iptr = (MCImage *)MCTemplatesGetImage()->clone(False, OP_NONE, false);
 	iptr->obj_id = p_id;
 	MCRectangle t_rect;
 	t_rect.x = 0;
@@ -1871,7 +1872,7 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 	}
 
 	// a substack of the imported stack, as "set the mainStack" makes one
-	MCStack *t_pal = MCtemplatestack->clone();
+	MCStack *t_pal = MCTemplatesGetStack()->clone();
 	MCdispatcher->removestack(t_pal);
 	if (p_main->substacks == NULL)
 		p_main->extraopen(true);
@@ -1895,7 +1896,7 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 	t_pal->rect.height = (uint2)t_pict->height;
 
 	uint4 t_next_id = 1000;
-	MCCard *t_card = MCtemplatecard->clone(False, False);
+	MCCard *t_card = MCTemplatesGetCard()->clone(False, False);
 	t_card->obj_id = t_next_id++;
 	t_card->setparent(t_pal);
 	t_card->appendto(t_pal->cards);
@@ -1940,7 +1941,7 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 		t_rect.width = t_right > t_left ? (uint2)(t_right - t_left) : 0;
 		t_rect.height = t_bottom > t_top ? (uint2)(t_bottom - t_top) : 0;
 
-		MCButton *t_button = (MCButton *)MCtemplatebutton->clone(False, OP_NONE, false);
+		MCButton *t_button = (MCButton *)MCTemplatesGetButton()->clone(False, OP_NONE, false);
 		t_button->obj_id = t_next_id++;
 		t_button->rect = t_rect;
 		t_button->flags &= ~(F_STYLE | F_SHOW_NAME | F_SHOW_BORDER | F_OPAQUE | F_3D | F_AUTO_HILITE | F_SHOW_ICON);
@@ -2315,7 +2316,7 @@ IO_stat MCHccard::parse(char *sptr, uint4 p_size)
 MCCard *MCHccard::build(MCHcstak *hcsptr, MCStack *sptr)
 {
 	MCObjptr *newoptr;
-	MCCard *cptr = MCtemplatecard->clone(False, False);
+	MCCard *cptr = MCTemplatesGetCard()->clone(False, False);
 	cptr->obj_id = id;
 	if (name != NULL)
 		hc_setname(cptr, name);
@@ -2489,7 +2490,7 @@ IO_stat MCHcbkgd::parse(char *sptr, uint4 p_size)
 
 MCGroup *MCHcbkgd::build(MCHcstak *hcsptr, MCStack *sptr)
 {
-	MCGroup *gptr = (MCGroup *)MCtemplategroup->clone(False, OP_NONE, false);
+	MCGroup *gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
 	// MW-2011-08-09: [[ Groups ]] HC backgrounds are shared.
 	gptr->flags = (gptr -> flags & ~F_GROUP_ONLY) | F_GROUP_SHARED;
 	gptr->obj_id = id;
@@ -3876,7 +3877,7 @@ void MCHcstak::storeinventory(MCStack *p_stack)
 
 MCStack *MCHcstak::build()
 {
-	MCStack *sptr = MCtemplatestack->clone();
+	MCStack *sptr = MCTemplatesGetStack()->clone();
 	// clone() sends newStack, and a handler that refers to a card of the new
 	// stack (the IDE's do) makes the template card on a stack that has none
 	// (MCStack::getchildbyordinal and the others). Take any such card off
@@ -4106,7 +4107,7 @@ MCStack *MCHcstak::build()
 	}
 	if (icons != NULL)
 	{
-		MCGroup *gptr = (MCGroup *)MCtemplategroup->clone(False, OP_NONE, false);
+		MCGroup *gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
 		t_icon_group = gptr;
 		// MW-2011-08-09: [[ Groups ]] HC backgrounds are shared.
 		gptr->flags = (gptr -> flags & ~F_GROUP_ONLY) | F_GROUP_SHARED;
@@ -4130,7 +4131,7 @@ MCStack *MCHcstak::build()
 	}
 	if (cursors != NULL)
 	{
-		MCGroup *gptr = (MCGroup *)MCtemplategroup->clone(False, OP_NONE, false);
+		MCGroup *gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
 		t_cursor_group = gptr;
 		gptr->obj_id = ++maxid;
 		// MW-2011-08-09: [[ Groups ]] HC backgrounds are shared.
@@ -4164,7 +4165,7 @@ MCStack *MCHcstak::build()
 		// ids above every other object's and icon's, and come after the
 		// groups imports have always made, so nothing before them moves.
 		maxid = MCU_max(maxid, t_max_bitmap_id);
-		MCGroup *gptr = (MCGroup *)MCtemplategroup->clone(False, OP_NONE, false);
+		MCGroup *gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
 		gptr->obj_id = ++maxid;
 		gptr->flags = (gptr -> flags & ~F_GROUP_ONLY) | F_GROUP_SHARED;
 		gptr->setname_cstring("HC Pictures");

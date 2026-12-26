@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "dragdrop.h"
 #include "cursors.h"
 #include "field.h"
@@ -733,8 +734,8 @@ void MCInterfaceSetLookAndFeel(MCExecContext& ctxt, intenum_t p_value)
 	{
 		if (IsMacEmulatedLF())
 		{
-			MCtemplatescrollbar->alloccolors();
-			MCtemplatebutton->allocicons();
+			MCTemplatesGetScrollbar()->alloccolors();
+			MCTemplatesGetButton()->allocicons();
 		}
 		if (oldtheme)
 		{

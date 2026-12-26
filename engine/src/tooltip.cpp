@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "tooltip-placement.h"
 #include "util.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "interface-settings.h"
 #include "mctheme.h"
 #include "mode.h"
@@ -63,7 +64,7 @@ MCTooltip::MCTooltip()
 	tip = MCValueRetain(kMCEmptyString);
 	state |= CS_NO_MESSAGES;
 	card = NULL;
-	cards = MCtemplatecard->clone(False, False);
+	cards = MCTemplatesGetCard()->clone(False, False);
 	cards->setparent(this);
 	cards->setstate(True, CS_NO_MESSAGES);
 

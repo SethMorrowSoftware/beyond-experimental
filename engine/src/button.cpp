@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parentscript.h"
 #include "mode.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "interface-settings.h"
 #include "mctheme.h"
 #include "osspec.h"
@@ -2232,7 +2233,7 @@ void MCButton::createentry()
 	//   open. This is because 'setupentry' requires a fontref to complete.
 	if (opened != 0)
 	{
-		entry = (MCField *)MCtemplatefield->clone(False, OP_NONE, false);
+		entry = (MCField *)MCTemplatesGetField()->clone(False, OP_NONE, false);
 		// MW-2005-08-16: [[Bug 2820]] If we can't be selected, let us make sure our field can't either!
 		entry->setextraflag(getextraflag(EF_CANT_SELECT), EF_CANT_SELECT);
 		entry->setupentry(this, label);

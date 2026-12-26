@@ -38,6 +38,7 @@
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "interface-settings.h"
 #include "multimedia-settings.h"
 #include "mode.h"
@@ -134,7 +135,7 @@ public:
         state |= CS_NO_MESSAGES;
         
         cards = NULL;
-        cards = MCtemplatecard->clone(False, False);
+        cards = MCTemplatesGetCard()->clone(False, False);
         cards->setparent(this);
         cards->setstate(True, CS_NO_MESSAGES);
         
@@ -475,7 +476,7 @@ public:
         state |= CS_NO_MESSAGES;
         
         cards = NULL;
-        cards = MCtemplatecard->clone(False, False);
+        cards = MCTemplatesGetCard()->clone(False, False);
         cards->setparent(this);
         cards->setstate(True, CS_NO_MESSAGES);
         

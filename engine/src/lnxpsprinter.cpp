@@ -24,6 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcstring.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "mctheme.h"
 #include "util.h"
 #include "object.h"
@@ -68,7 +69,7 @@ char *getdefaultprinter(void)
     MCAutoStringRef t_string;
     char *t_cstring;
 
-    MCtemplatestack->domess(MCSTR(DEFAULT_PRINTER_SCRIPT));
+    MCTemplatesGetStack()->domess(MCSTR(DEFAULT_PRINTER_SCRIPT));
 
     /* UNCHECKED */ MCresult->eval(ctxt, &t_value);
     /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
