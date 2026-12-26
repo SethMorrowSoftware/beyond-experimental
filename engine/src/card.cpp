@@ -1158,11 +1158,13 @@ Boolean MCCard::del(bool p_check_flag)
 	// A handler of these messages may delete the card, or one of those that the
 	// next card gets from removecard
 	MCObjectKeeper t_keeper(this);
+	MCObjectDeletion t_deletion(this);
 
 	// MW-2008-10-31: [[ ParentScripts ]] Make sure we close the controls
-	closecontrols();
-	message(MCM_close_card);
-	message(MCM_delete_card);
+	if (MCObjectDeletion::sends(this, MCM_close_control))
+		closecontrols();
+	t_deletion.message(MCM_close_card);
+	t_deletion.message(MCM_delete_card);
 	if (isdeleted())
 		return False;
 	

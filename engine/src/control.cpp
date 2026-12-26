@@ -465,36 +465,37 @@ Boolean MCControl::del(bool p_check_flag)
 	
 	// A handler of the message may delete the control, or what it is on
 	MCObjectKeeper t_keeper(this);
+	MCObjectDeletion t_deletion(this);
 
     switch (gettype())
 	{
 	case CT_BUTTON:
-		message(MCM_delete_button);
+		t_deletion.message(MCM_delete_button);
 		break;
 	case CT_EPS:
-		message(MCM_delete_eps);
+		t_deletion.message(MCM_delete_eps);
 		break;
 	case CT_FIELD:
-		message(MCM_delete_field);
+		t_deletion.message(MCM_delete_field);
 		break;
 	case CT_IMAGE:
-		message(MCM_delete_image);
+		t_deletion.message(MCM_delete_image);
 		break;
 	case CT_SCROLLBAR:
-		message(MCM_delete_scrollbar);
+		t_deletion.message(MCM_delete_scrollbar);
 		break;
 	case CT_PLAYER:
-		message(MCM_delete_player);
+		t_deletion.message(MCM_delete_player);
 		break;
 	case CT_GRAPHIC:
-		message(MCM_delete_graphic);
+		t_deletion.message(MCM_delete_graphic);
 		break;
 	case CT_GROUP:
-		message(MCM_delete_group);
-		message(MCM_delete_background);
+		t_deletion.message(MCM_delete_group);
+		t_deletion.message(MCM_delete_background);
 		break;
     case CT_WIDGET:
-        message(MCM_delete_widget);
+        t_deletion.message(MCM_delete_widget);
         break;
 	default:
 		break;

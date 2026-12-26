@@ -1443,11 +1443,14 @@ Boolean MCStack::dodel()
         close();
     }
     
-    if (curcard != NULL)
-        curcard->message(MCM_delete_stack);
-    else
-        if (cards != NULL)
+    MCObjectDeletion t_deletion(this);
+    if (MCObjectDeletion::sends(this, MCM_delete_stack))
+    {
+        if (curcard != NULL)
+            curcard->message(MCM_delete_stack);
+        else if (cards != NULL)
             cards->message(MCM_delete_stack);
+    }
     
     // A handler of these messages has deleted the stack already
     if (isdeleted())

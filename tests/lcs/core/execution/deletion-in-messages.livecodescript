@@ -241,6 +241,71 @@ on TestDeleteTheCardWhenTheStackOpens
 end TestDeleteTheCardWhenTheStackOpens
 
 -- What a delete... message is about, and more than that
+-- What a handler deletes once more, while the engine is about to delete it, is gone
+-- at once, and each message about it comes once. (They came again each time, to the
+-- same handler: 300 times up to the recursionLimit, and in the web engine until the
+-- page stopped.)
+on TestDeleteTheSameAgain
+   local tCard, tStack
+   _CheckMessages "a button", "deleteButton", "button 'b' of card 'one' of stack 'test'", \
+         "deleteButton b (gone) "
+   _CheckMessages "a group, in its first message", "deleteGroup", "group 'own' of card 'one' of stack 'test'", \
+         "deleteGroup own (deleteBackground own gone) "
+   _CheckMessages "a group, in its second", "deleteBackground", "group 'own' of card 'one' of stack 'test'", \
+         "deleteGroup own deleteBackground own (gone) "
+
+   put "card 'one' of stack 'test'" into tCard
+   _CheckMessages "a card, in closeControl", "closeControl", tCard, \
+         "closeControl own (closeCard one deleteCard one gone) "
+   _CheckMessages "a card, in closeCard", "closeCard", tCard, \
+         "closeControl own closeCard one (deleteCard one gone) "
+   _CheckMessages "a card, in deleteCard", "deleteCard", tCard, \
+         "closeControl own closeCard one deleteCard one (gone) "
+
+   put "stack 'test'" into tStack
+   _CheckMessages "a stack, in closeControl", "closeControl", tStack, \
+         "closeControl own (deleteStack one gone) "
+   _CheckMessages "a stack, in closeCard", "closeCard", tStack, \
+         "closeControl own closeCard one (deleteStack one gone) "
+   _CheckMessages "a stack, in closeStack", "closeStack", tStack, \
+         "closeControl own closeCard one closeStack one (deleteStack one gone) "
+   _CheckMessages "a stack, in deleteStack", "deleteStack", tStack, \
+         "closeControl own closeCard one closeStack one deleteStack one (gone) "
+end TestDeleteTheSameAgain
+
+-- Deletes pWhat, and deletes it once more in each pMessage about it. What comes in
+-- between the two is in brackets
+private command _CheckMessages pDescription, pMessage, pWhat, pExpected
+   local tWaits, tMessage, tScript
+   repeat for each item tWaits in "false,true"
+      if tWaits then put " (with a wait)" after pDescription
+      _MakeStack
+      put "command Note pText|set the uNotes of stack 'back' to the uNotes of stack 'back' & pText|end Note|" into tScript
+      repeat for each item tMessage in "closeControl,closeCard,closeStack,deleteButton,deleteGroup,deleteBackground,deleteCard,deleteStack"
+         put "on" && tMessage & "|Note '" & tMessage && "' & the short name of the target & ' '|" after tScript
+         if tMessage is pMessage then
+            put "if there is a" && pWhat && "then|Note '('|delete" && pWhat & \
+                  "|WAIT|if there is not a" && pWhat && "then Note 'gone'|Note ') '|end if|" after tScript
+         end if
+         put "pass" && tMessage & "|end" && tMessage & "|" after tScript
+      end repeat
+      lock messages
+      if there is a stack "back" then delete stack "back"
+      create invisible stack "back"
+      unlock messages
+      set the script of stack "back" to _Script(tScript, tWaits)
+      if the result is not empty then throw "the script of" && pDescription & ":" && the result
+      insert the script of stack "back" into back
+      set the defaultStack to "test"
+
+      do _Script("delete" && pWhat)
+      remove the script of stack "back" from back
+      TestAssertIs pDescription, the uNotes of stack "back", pExpected
+      wait 0 with messages
+      _UseTheStack
+   end repeat
+end _CheckMessages
+
 on TestDeleteMoreInADeleteMessage
    _Check "the next card", "stack 'test'", \
          "on deleteCard|if there is a card 'two' then delete card 'two'|WAIT|end deleteCard", \
@@ -409,6 +474,8 @@ on TestDeleteWhenTheMouseMoves
    if the environment is "command line" then
       throw "SKIP test needs windows, which the engine has not with -ui"
    end if
+   -- (Setting the screenMouseLoc does nothing there)
+   TestSkipIf "platform", "HTML5,Android,iPhone"
    repeat for each item tMessage in "mouseEnter,mouseMove,mouseLeave"
       _Check "the button, in" && tMessage, "stack 'test'", \
             "on" && tMessage & "|if the short name of the target is 'b' then delete the target|WAIT|end" && tMessage, \

@@ -1139,11 +1139,13 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 		t_can_stay = !oldcard->getstate(CS_NO_MESSAGES);
 
 		// MW-2008-10-31: [[ ParentScripts ]] Send closeControl appropriately
-		if ((curcard -> closecontrols() == ES_ERROR && t_can_stay)
+		if ((MCObjectDeletion::sends(oldcard, MCM_close_control)
+					&& curcard -> closecontrols() == ES_ERROR && t_can_stay)
 				|| curcard != oldcard || !opened
 				|| curcard->message(MCM_close_card) == ES_ERROR
 		        || curcard != oldcard || !opened
-				|| (curcard -> closebackgrounds(card) == ES_ERROR && t_can_stay)
+				|| (MCObjectDeletion::sends(oldcard, MCM_close_background)
+					&& curcard -> closebackgrounds(card) == ES_ERROR && t_can_stay)
 		        || curcard != oldcard || !opened
 				|| card->isdeleted())
 		{

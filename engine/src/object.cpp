@@ -6541,6 +6541,53 @@ void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion
 		MCActionsSchedule(kMCActionsDrainDeletedObjects);
 }
 
+MCObjectDeletion *MCObjectDeletion::s_innermost = nullptr;
+
+MCObjectDeletion::MCObjectDeletion(MCObject *p_object)
+	: m_object(p_object), m_count(0), m_outer(s_innermost)
+{
+	s_innermost = this;
+}
+
+MCObjectDeletion::~MCObjectDeletion(void)
+{
+	s_innermost = m_outer;
+}
+
+bool MCObjectDeletion::hassent(MCNameRef p_message) const
+{
+	for (uindex_t i = 0; i < m_count; i++)
+		if (m_sent[i] == p_message)
+			return true;
+	return false;
+}
+
+bool MCObjectDeletion::sends(MCObject *p_object, MCNameRef p_message)
+{
+	MCObjectDeletion *t_deletion = s_innermost;
+	while (t_deletion != nullptr && t_deletion->m_object != p_object)
+		t_deletion = t_deletion->m_outer;
+	if (t_deletion == nullptr)
+		return true;
+
+	for (const MCObjectDeletion *t_outer = t_deletion->m_outer; t_outer != nullptr; t_outer = t_outer->m_outer)
+		if (t_outer->m_object == p_object && t_outer->hassent(p_message))
+			return false;
+
+	if (!t_deletion->hassent(p_message))
+	{
+		MCAssert(t_deletion->m_count < kMaxMessages);
+		t_deletion->m_sent[t_deletion->m_count++] = p_message;
+	}
+	return true;
+}
+
+void MCObjectDeletion::message(MCNameRef p_message)
+{
+	if (sends(m_object, p_message))
+		m_object->message(p_message);
+}
+
 MCOwnersKeeper::MCOwnersKeeper(MCObject *p_object)
 	: m_owners(nullptr)
 {

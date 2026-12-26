@@ -1869,6 +1869,40 @@ private:
 	void *m_cookie;
 };
 
+// While there is one, its object is being deleted. A handler of a message about
+// that can have the same object deleted once more: that deletion then goes on where
+// the first one is, and does not send again what the first has sent. (It did, to
+// the same handler, which deleted the object once more, and so on: up to the
+// recursionLimit, and in the web engine, which reaches the browser's limit before
+// that, up to its end.)
+class MCObjectDeletion
+{
+public:
+	explicit MCObjectDeletion(MCObject *p_object);
+	~MCObjectDeletion(void);
+
+	// Sends the object a message, unless a deletion that this one is in has.
+	void message(MCNameRef p_message);
+
+	// The same question for what goes to others, like the messages to the groups
+	// of a card. Always true for an object that is not being deleted.
+	static bool sends(MCObject *p_object, MCNameRef p_message);
+
+private:
+	MCObjectDeletion(const MCObjectDeletion&);
+	MCObjectDeletion& operator=(const MCObjectDeletion&);
+
+	bool hassent(MCNameRef p_message) const;
+
+	enum { kMaxMessages = 4 };
+
+	MCObject *m_object;
+	MCNameRef m_sent[kMaxMessages];
+	uindex_t m_count;
+	MCObjectDeletion *m_outer;
+	static MCObjectDeletion *s_innermost;
+};
+
 // The same for what an object is on: its groups, its card and its stack. A
 // message keeps these as well, as it was one of them that sent it, often, and
 // that goes on after it.
