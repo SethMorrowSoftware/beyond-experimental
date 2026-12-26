@@ -186,7 +186,7 @@ INTRUSIVE = (
     # the Desktop
     r'^lcs: core/files/files: TestLaunch(With)?$',
     # set the clipboardData and the fullClipboardData
-    r'^lcs: core/engine/clipboard: ',
+    r'^lcs: core/engine/clipboards?: ',
     r'^lcs: core/chunks/cut: TestCutVar$',
     # cuts and copies a button
     r'^lcs: core/execution/deletion-in-messages: TestCutTheSelection$',
