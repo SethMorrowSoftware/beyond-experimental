@@ -586,6 +586,13 @@ void MCStack::constrain(intptr_t lp)
 	LPMINMAXINFO mmptr = (LPMINMAXINFO)lp;
 	MCDisplay t_display;
 	/* UNCHECKED */ MCscreen -> getnearestdisplay(rect, t_display);
+	MCGFloat t_screenPixelScale = t_display . pixel_scale;
+
+	// AB-2018-10-23: We no longer support Windows 98 -> remove clamping
+	mmptr -> ptMinTrackSize . x = minwidth * t_screenPixelScale + dx;
+	mmptr -> ptMinTrackSize . y = minheight * t_screenPixelScale + dy;
+	mmptr -> ptMaxTrackSize . x = maxwidth * t_screenPixelScale + dx;
+	mmptr -> ptMaxTrackSize . y = maxheight * t_screenPixelScale + dy;
 
 	if (mode < WM_MODAL)
 	{
@@ -604,20 +611,13 @@ void MCStack::constrain(intptr_t lp)
 		t_workarea = MCscreen->logicaltoscreenrect(t_workarea);
 		t_viewport = MCscreen->logicaltoscreenrect(t_viewport);
 
-		mmptr -> ptMaxSize . x = MCU_min(maxwidth + dx, t_workarea . width);
-		mmptr -> ptMaxSize . y = MCU_min(maxheight + dy, t_workarea . height);
+		// OXT-Beyond: with the scale of the screen, too. Without it a stack with a maxWidth of 600
+		// became no wider than 400 when it was maximized at 150 percent.
+		mmptr -> ptMaxSize . x = MCU_min(int4(mmptr -> ptMaxTrackSize . x), int4(t_workarea . width));
+		mmptr -> ptMaxSize . y = MCU_min(int4(mmptr -> ptMaxTrackSize . y), int4(t_workarea . height));
 		mmptr -> ptMaxPosition . x = t_workarea . x - t_viewport . x;
 		mmptr -> ptMaxPosition . y = t_workarea . y - t_viewport . y;
 	}
-		
-	MCGFloat t_screenPixelScale = t_display . pixel_scale;
-
-	// AB-2018-10-23: We no longer support Windows 98 -> remove clamping
-	mmptr -> ptMinTrackSize . x = minwidth * t_screenPixelScale + dx;
-	mmptr -> ptMinTrackSize . y = minheight * t_screenPixelScale + dy;
-	mmptr -> ptMaxTrackSize . x = maxwidth * t_screenPixelScale + dx;
-	mmptr -> ptMaxTrackSize . y = maxheight * t_screenPixelScale + dy;
-
 }
 
 void MCStack::enablewindow(bool p_enable)

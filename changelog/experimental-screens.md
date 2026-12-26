@@ -1,0 +1,1 @@
+- Windows: a stack with a `maxWidth` or `maxHeight` becomes as large as that when the user maximizes it on a screen that is set to 125% or 150%. It became smaller (oxt-beyond/beyond-experimental-dev#NNN)
