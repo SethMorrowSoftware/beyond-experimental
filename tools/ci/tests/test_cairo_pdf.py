@@ -458,8 +458,9 @@ class Compiled(unittest.TestCase):
 
     def test_an_emoji_is_where_it_was_drawn_for(self):
         """A picture of a font, in other sizes than its own: on the pixels that
-        it touches there. (The release had it a pixel too low, and one that
-        begins left of its place a pixel too far to the right.)"""
+        it touches there, of which each point of the page has 300 / 72. (The
+        release had it a pixel too low, and one that begins left of its place a
+        pixel too far to the right; and a pixel was a point.)"""
         # (one picture is inside its letter's place, the other around it; and with
         # 23 pixels, none of the edges is between two pixels in another size)
         sizes, pixels = set(), 23
@@ -477,12 +478,28 @@ class Compiled(unittest.TestCase):
                 sizes.add(size)
                 picture, = letter['marks']
                 self.assertEqual('picture', picture.kind)
-                _, left, top, width, height = [n * size / pixels for n in pictures[letter['characters']]]
+                in_a_point = 300 / 72
+                _, left, top, width, height = [n * size * in_a_point / pixels for n in pictures[letter['characters']]]
                 wanted = (math.floor(left), math.floor(top - height), math.ceil(left + width), math.ceil(top))
                 for is_at, should_be in zip(picture.around, wanted):
-                    self.assertAlmostEqual(should_be, is_at, 2, (size, letter['characters'], picture.around, wanted))
+                    self.assertAlmostEqual(should_be / in_a_point, is_at, 2,
+                                           (size, letter['characters'], picture.around, wanted))
                 self.assertEqual((wanted[2] - wanted[0], wanted[3] - wanted[1]), picture['pixels'].size)
         self.assertGreater(len(sizes), 6)
+
+    def test_a_very_large_emoji(self):
+        """It has no more pixels than are of use: 640 for the font's size, or
+        one for each point of the page."""
+        font, text = os.path.join(self.work, 'large.ttf'), os.path.join(self.work, 'large.txt')
+        with open(font, 'wb') as f:
+            f.write(make_fonts.colour({'A': (23, 0, 23, 23, 23)}, 23))
+        with open(text, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('A\n')
+        for times, wanted in ((1, lambda size: size * 300 / 72), (10, lambda size: 640), (30, lambda size: size)):
+            page = pdf_page.Shown(self.pdf(font, text=text, seed='2', options=['-s%d' % times])).pages[0]
+            letter = pdf_page.letters(page.marks)[0]
+            pixels = math.ceil(wanted(letter['place'][0]) - 0.001)
+            self.assertEqual((pixels, pixels), letter['marks'][0]['pixels'].size, letter['place'])
 
     def test_links_are_where_they_were_put(self):
         """On pages of three heights (300, 310 and 320), and not to whole
@@ -584,23 +601,35 @@ class OnMacOS(unittest.TestCase):
                        + ['-o', program], check=True)
         done = subprocess.run([program, path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
         self.assertEqual((0, b''), (done.returncode, done.stderr))
-        left, bottom, width, height = [float(n) for n in done.stdout.split(b'\n')[1].split()]
+        numbers = [float(n) for n in done.stdout.split(b'\n')[1].split()]
 
         with open(path, 'rb') as f:
             page, = pdf_page.Shown(f.read()).pages
-        *words, emoji = pdf_page.letters(page.marks)
-        self.assertEqual('Z\xfcrich 10', ''.join(letter['characters'] for letter in words))
-        self.assertEqual({'Helvetica'}, {letter['font'] for letter in words})
-        self.assertEqual([24, 0, 0, 24, 20, 160], [round(n, 2) for n in words[0]['place']])
-        # an emoji is a picture in its colours, on the pixels that it touches
-        self.assertEqual('\U0001f600', emoji['characters'])
-        picture, = emoji['marks']
-        self.assertEqual('picture', picture.kind)
-        self.assertEqual(3, picture['pixels'].depth)
-        colours = picture['pixels'].data
-        self.assertTrue(any(colours[at] != colours[at + 1] for at in range(0, len(colours), 3)), 'the emoji is grey')
-        for is_at, wanted in zip(picture.around, (left, bottom, left + width, bottom + height)):
-            self.assertAlmostEqual(wanted, is_at, delta=2.5, msg=(picture.around, done.stdout))
+        letters = pdf_page.letters(page.marks)
+        # (what there is to know, as nobody here can look for more on a Mac)
+        shown = '\nCoreText:\n%s\nThe page:\n%s' % (done.stdout.decode(), '\n'.join(
+            '%s %s %s' % (mark.kind, [round(n, 2) for n in mark.around],
+                          [mark[name] for name in ('characters', 'font') if mark.kind == 'letter'])
+            for mark in page.marks))
+        self.assertEqual('Z\xfcrich 10\U0001f6001', ''.join(letter['characters'] for letter in letters), shown)
+        words, emoji = letters[:9], letters[9]
+        with self.subTest('letters'):
+            self.assertEqual({'Helvetica'}, {letter['font'] for letter in words if letter['characters'] != ' '}, shown)
+            self.assertEqual([24, 0, 0, 24, 20, 160], [round(n, 2) for n in words[0]['place']], shown)
+        # an emoji is a picture in its colours, on the pixels that it touches,
+        # 300 to the inch
+        with self.subTest('emoji'):
+            picture, = emoji['marks']
+            self.assertEqual(('picture', 3), (picture.kind, picture['pixels'].depth), shown)
+            colours, size = picture['pixels'].data, picture['pixels'].size
+            self.assertTrue(any(colours[at] != colours[at + 1] for at in range(0, len(colours), 3)), 'the emoji is grey')
+            # (the box of its size is what the screen has it in, and cairo asks
+            # for the other one)
+            for (left, bottom, width, height), near in ((numbers[:4], 2.5), (numbers[4:], 0.5)):
+                for is_at, wanted in zip(picture.around, (left, bottom, left + width, bottom + height)):
+                    self.assertAlmostEqual(wanted, is_at, delta=near, msg=(picture.around, shown))
+            for pixels, points in zip(size, (width, height)):
+                self.assertAlmostEqual(300 / 72, pixels / points, delta=0.3, msg=(size, shown))
 
 
 @unittest.skipUnless(CAN_BUILD, WHY_NOT)

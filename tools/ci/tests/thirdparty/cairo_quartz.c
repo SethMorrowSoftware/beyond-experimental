@@ -20,9 +20,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
      cairo_quartz FILE.pdf
 
    "Zürich 10" in Helvetica of 24 points at 20,40 of a page of 300 by 200, and an
-   emoji in Apple Color Emoji of 32 points at 20,120. It prints the box that
-   CoreText says is around the first letter of each: left, bottom, width, height.
-   test_cairo_pdf.py builds it on macOS, with cairo's part for macOS. */
+   emoji and a digit in Apple Color Emoji of 32 points at 20,120. It prints the
+   box that CoreText says is around the first letter of each: left, bottom,
+   width, height; and then the box of the font's size of one point, which is
+   what cairo asks for, that many times as large. test_cairo_pdf.py builds it on
+   macOS, with cairo's part for macOS. */
 
 #include <CoreText/CoreText.h>
 #include <cairo.h>
@@ -39,6 +41,7 @@ static int show(cairo_t *cr, const char *name, double size, const char *text, do
     CFStringRef string = CFStringCreateWithCString(NULL, text, kCFStringEncodingUTF8);
     CTFontRef font = CTFontCreateWithName(font_name, size, NULL);
     CGFontRef graphics_font = CTFontCopyGraphicsFont(font, NULL);
+    CTFontRef small_font = CTFontCreateWithGraphicsFont(graphics_font, 1, NULL, NULL);
     cairo_font_face_t *face = cairo_quartz_font_face_create_for_cgfont(graphics_font);
     CFIndex length = CFStringGetLength(string);
     UniChar characters[MOST];
@@ -56,7 +59,9 @@ static int show(cairo_t *cr, const char *name, double size, const char *text, do
         return 1;
     CTFontGetAdvancesForGlyphs(font, kCTFontOrientationHorizontal, glyphs, advances, length);
     box = CTFontGetBoundingRectsForGlyphs(font, kCTFontOrientationHorizontal, glyphs, NULL, 1);
-    printf("%g %g %g %g\n", box.origin.x, box.origin.y, box.size.width, box.size.height);
+    printf("%g %g %g %g", box.origin.x, box.origin.y, box.size.width, box.size.height);
+    box = CTFontGetBoundingRectsForGlyphs(small_font, kCTFontOrientationHorizontal, glyphs, NULL, 1);
+    printf(" %g %g %g %g\n", box.origin.x * size, box.origin.y * size, box.size.width * size, box.size.height * size);
 
     /* (a character of four bytes is a pair here, whose glyph is the first one's) */
     for (i = 0; i < (int)length; i++)
@@ -78,6 +83,7 @@ static int show(cairo_t *cr, const char *name, double size, const char *text, do
 
     cairo_font_face_destroy(face);
     CGFontRelease(graphics_font);
+    CFRelease(small_font);
     CFRelease(font);
     CFRelease(string);
     CFRelease(font_name);
@@ -100,7 +106,7 @@ int main(int argc, char **argv)
     cairo_pdf_surface_restrict_to_version(surface, CAIRO_PDF_VERSION_1_5);
     cr = cairo_create(surface);
     wrong = show(cr, "Helvetica", 24, "Z\xc3\xbcrich 10", 20, 40);
-    wrong |= show(cr, "Apple Color Emoji", 32, "\xf0\x9f\x98\x80", 20, 120);
+    wrong |= show(cr, "Apple Color Emoji", 32, "\xf0\x9f\x98\x80" "1", 20, 120);
     cairo_show_page(cr);
     status = cairo_status(cr);
     cairo_destroy(cr);
