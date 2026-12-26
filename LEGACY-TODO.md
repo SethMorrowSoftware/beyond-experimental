@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1195](engine/src/funcs.h#L1195) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1652](engine/src/funcs.h#L1652) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:652](engine/src/globals.cpp#L652) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:609](engine/src/globals.cpp#L609) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:345](engine/src/sysspec-url.cpp#L345) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -232,7 +232,7 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/exec-tests/text/EvalFontNames.test:11](engine/exec-tests/text/EvalFontNames.test#L11) `TODO - check for standard fonts on other platforms`
 - [engine/exec-tests/text/EvalFontSizes.test:10](engine/exec-tests/text/EvalFontSizes.test#L10) `TODO - test font sizes on other platforms`
 - [engine/exec-tests/text/EvalFontStyles.test:8](engine/exec-tests/text/EvalFontStyles.test#L8) `TODO - test font sizes on other platforms`
-- [engine/src/block.cpp:2388](engine/src/block.cpp#L2388) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
+- [engine/src/block.cpp:2389](engine/src/block.cpp#L2389) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/browser.lcb:221](engine/src/browser.lcb#L221) `TODO - replace literal values with constants when possible`
 - [engine/src/browser.lcb:240](engine/src/browser.lcb#L240) `TODO - replace literal values with constants when possible`
 - [engine/src/browser.lcb:244](engine/src/browser.lcb#L244) `TODO - replace literal values with constants when possible`
@@ -259,7 +259,7 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/dskmac.cpp:1202](engine/src/dskmac.cpp#L1202) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1604](engine/src/dskmac.cpp#L1604) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
 - [engine/src/dskmac.cpp:3222](engine/src/dskmac.cpp#L3222) `TODO: Report errno appropriately.`
-- [engine/src/dskmain.cpp:266](engine/src/dskmain.cpp#L266) `TODO Remove -g,-geometry flag because it's not used any more`
+- [engine/src/dskmain.cpp:275](engine/src/dskmain.cpp#L275) `TODO Remove -g,-geometry flag because it's not used any more`
 - [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/em-dc.js:242](engine/src/em-dc.js#L242) `TODO - handle cleanup of embedded canvas`
@@ -305,8 +305,8 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
 - [engine/src/lnxans.cpp:387](engine/src/lnxans.cpp#L387) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:130](engine/src/lnxcursor.cpp#L130) `TODO: do we need to do this?`
-- [engine/src/lnxdcs.cpp:324](engine/src/lnxdcs.cpp#L324) `TODO: equivalent in GDK?`
-- [engine/src/lnxdcs.cpp:644](engine/src/lnxdcs.cpp#L644) `TODO - We may need to do clipboard persistance here`
+- [engine/src/lnxdcs.cpp:329](engine/src/lnxdcs.cpp#L329) `TODO: equivalent in GDK?`
+- [engine/src/lnxdcs.cpp:650](engine/src/lnxdcs.cpp#L650) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:51](engine/src/lnxflst.cpp#L51) `TODO: We need to revise the situation periodically and implement`
 - [engine/src/lnxstack.cpp:310](engine/src/lnxstack.cpp#L310) `TODO: initial input focus`
 - [engine/src/lnxstack.cpp:370](engine/src/lnxstack.cpp#L370) `TODO: is this just another way of ensuring on-top-ness?`
@@ -350,8 +350,8 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/mblandroidmisc.cpp:1405](engine/src/mblandroidmisc.cpp#L1405) `TODO: doing this properly requires a JNI call`
 - [engine/src/mblandroidstore.cpp:468](engine/src/mblandroidstore.cpp#L468) `TODO - handle errors`
 - [engine/src/mblandroidstore.cpp:580](engine/src/mblandroidstore.cpp#L580) `TODO - handle errors`
-- [engine/src/mcio.cpp:90](engine/src/mcio.cpp#L90) `TODO - update processes to use MCNameRef`
-- [engine/src/mcio.cpp:486](engine/src/mcio.cpp#L486) `TODO[2017-02-06] Refactor so that this doesn't allocate any`
+- [engine/src/mcio.cpp:47](engine/src/mcio.cpp#L47) `TODO - update processes to use MCNameRef`
+- [engine/src/mcio.cpp:443](engine/src/mcio.cpp#L443) `TODO[2017-02-06] Refactor so that this doesn't allocate any`
 - [engine/src/mixin-refcounted.h:54](engine/src/mixin-refcounted.h#L54) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:62](engine/src/mixin-refcounted.h#L62) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:70](engine/src/mixin-refcounted.h#L70) `TODO: atomic ops`
