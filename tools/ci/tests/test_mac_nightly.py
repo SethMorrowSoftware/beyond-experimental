@@ -298,7 +298,7 @@ class TheWorkflows(unittest.TestCase):
         data = workflow('mac-nightly.yml')
         on = data.get('on', data.get(True))
         # no schedule since the nightly build (December 2026): its cutoff
-        # (nightly.yml) makes the night's decision for all three builds, and
+        # (nightly.yml) makes the night's decision for every build, and
         # two schedules would start the macOS build twice
         self.assertNotIn('schedule', on)
         nightly = triggers('nightly.yml')

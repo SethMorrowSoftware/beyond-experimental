@@ -21,9 +21,9 @@
 #   - reads ide/.version and makes the tag v<version> (annotated,
 #     "OXT-Beyond <version>") on the commit main points at, after checking
 #     that the tag does not exist yet (tags are never moved) and that the
-#     three build workflows passed on that commit on main (a push of it,
-#     the night's run, or one by hand on main; this starts those it has
-#     none of);
+#     four build workflows (Linux has two, with GTK 2 and with GTK 3) passed
+#     on that commit on main (a push of it, the night's run, or one by hand
+#     on main; this starts those it has none of);
 #   - starts release.yml on the new tag without "dry-run", which publishes
 #     the release as a pushed tag would. (A tag pushed with this run's token
 #     starts no workflow by itself, so it is started here; there is never a
@@ -94,7 +94,7 @@ jobs:
           # are started here, all at once, and this workflow is run again
           # once they passed
           started=()
-          for wf in build-windows.yml build-linux.yml build-macos.yml; do
+          for wf in build-windows.yml build-linux.yml linux-gtk3.yml build-macos.yml; do
             conclusion=$(gh api "repos/$GH_REPO/actions/workflows/$wf/runs?head_sha=$GITHUB_SHA&branch=main&per_page=30" \
               --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")][0] | if . == null then "not run" else (.conclusion // .status) end')
             if [ "$conclusion" = "not run" ]; then
