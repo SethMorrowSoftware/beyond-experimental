@@ -891,16 +891,20 @@ jobs:
           --fail-on-regression
 
       # This checkout's engine tests (the same suites as the Engine tests
-      # step) run on the release's engine too (about 110 s), and tools/ci/compare_test_output.py lists
-      # in the job's summary every test whose result or output differs:
-      # what scripts see differently since the release, the fixes included.
-      # Only this build's own results (the Engine tests step) decide the job.
+      # step) run on the release's engine too (a few minutes), and
+      # tools/ci/compare_test_output.py lists in the job's summary every test
+      # whose result or output differs: what scripts see differently since
+      # the release, the fixes included. Only this build's own results (the
+      # Engine tests step) decide the job. --timeout 60: the release hangs in
+      # the tests of the hangs that were fixed since, each until its time is
+      # up. With the 300 s of the build's own tests the step ran out of time
+      # and compared nothing.
       - name: Engine tests, the newest release and this build
         if: matrix.arch == 'x86_64' && env.RELEASE_BIN != '' && hashFiles('engine-tests-output.txt') != ''
         continue-on-error: true
         timeout-minutes: 20
         run: |
-          python3 tools/ci/run_engine_tests.py --bin "$RELEASE_BIN" --jobs 4 --retries 0 \
+          python3 tools/ci/run_engine_tests.py --bin "$RELEASE_BIN" --jobs 4 --retries 0 --timeout 60 \
             --log release-engine-tests.log --output release-engine-tests-output.txt || true
           python3 tools/ci/compare_test_output.py release-engine-tests-output.txt engine-tests-output.txt \
             --title "Engine tests: the newest release, then this build"

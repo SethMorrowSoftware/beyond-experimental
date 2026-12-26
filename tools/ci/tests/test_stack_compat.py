@@ -23,6 +23,7 @@ write; the real engines run in build-linux.yml.
 """
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -253,6 +254,13 @@ class Workflow(unittest.TestCase):
         # only this build's results decide the job
         self.assertIn('continue-on-error: true', step)
         self.assertIn('python3 tools/ci/run_engine_tests.py --bin "$RELEASE_BIN" --jobs 4', step)
+        # the release hangs in the tests of hangs that were fixed since, each
+        # until its time is up: 40 of them fit into the step, four at a time
+        # and beside the other tests (seven were enough for it to run out of
+        # time when each had 300 s)
+        seconds = int(re.search(r' --timeout (\d+) ', step).group(1))
+        minutes = int(re.search(r'timeout-minutes: (\d+)\n', step).group(1))
+        self.assertLessEqual(40 / 4 * seconds, (minutes - 5) * 60)
         self.assertIn('python3 tools/ci/compare_test_output.py release-engine-tests-output.txt '
                       'engine-tests-output.txt', step)
 
