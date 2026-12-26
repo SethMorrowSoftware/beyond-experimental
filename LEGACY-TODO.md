@@ -16,7 +16,7 @@ git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetche
 | --- | --- |
 | [FIXME](#fixme) | 64 |
 | [HACK](#hack) | 30 |
-| [TODO](#todo) | 412 |
+| [TODO](#todo) | 407 |
 
 ## FIXME
 
@@ -216,13 +216,13 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 
 ## TODO
 
-Work left for later. 412 notes, by part of the repository:
+Work left for later. 407 notes, by part of the repository:
 
-[engine](#todo-engine) (249), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
+[engine](#todo-engine) (244), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
 
 <a id="todo-engine"></a>
 
-### TODO: engine (249)
+### TODO: engine (244)
 
 - [engine/exec-tests/filters/EvalUniDecode.test:35](engine/exec-tests/filters/EvalUniDecode.test#L35) `TODO - add this platform :)`
 - [engine/exec-tests/filters/EvalUniEncode.test:35](engine/exec-tests/filters/EvalUniEncode.test#L35) `TODO - add this platform :)`
@@ -314,20 +314,16 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/lnxstack.cpp:480](engine/src/lnxstack.cpp#L480) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
-- [engine/src/mac-core.mm:1750](engine/src/mac-core.mm#L1750) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
-- [engine/src/mac-core.mm:1817](engine/src/mac-core.mm#L1817) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
-- [engine/src/mac-core.mm:1890](engine/src/mac-core.mm#L1890) `COCOA-TODO: Clean up this external dependency.`
-- [engine/src/mac-core.mm:2412](engine/src/mac-core.mm#L2412) `COCOA-TODO: Abstract Command/Control switching.`
-- [engine/src/mac-core.mm:2520](engine/src/mac-core.mm#L2520) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
+- [engine/src/mac-core.mm:1538](engine/src/mac-core.mm#L1538) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
 - [engine/src/mac-menu.mm:1921](engine/src/mac-menu.mm#L1921) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-surface.mm:34](engine/src/mac-surface.mm#L34) `COCOA-TODO: Clean up external linkage for surface.`
 - [engine/src/mac-surface.mm:219](engine/src/mac-surface.mm#L219) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
 - [engine/src/mac-surface.mm:261](engine/src/mac-surface.mm#L261) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
 - [engine/src/mac-surface.mm:294](engine/src/mac-surface.mm#L294) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
-- [engine/src/mac-window.mm:617](engine/src/mac-window.mm#L617) `COCOA-TODO: Make sure this is necessary, apparantly things should`
-- [engine/src/mac-window.mm:2120](engine/src/mac-window.mm#L2120) `COCOA-TODO: Sort out changes that affect window type (not needed at the moment`
-- [engine/src/mac-window.mm:2157](engine/src/mac-window.mm#L2157) `COCOA-TODO: At the moment force a re-display here to stop redraw artifacts.`
-- [engine/src/mac-window.mm:2447](engine/src/mac-window.mm#L2447) `COCOA-TODO: Make display update more specific.`
+- [engine/src/mac-window.mm:604](engine/src/mac-window.mm#L604) `COCOA-TODO: Make sure this is necessary, apparantly things should`
+- [engine/src/mac-window.mm:1420](engine/src/mac-window.mm#L1420) `COCOA-TODO: Sort out changes that affect window type (not needed at the moment`
+- [engine/src/mac-window.mm:1457](engine/src/mac-window.mm#L1457) `COCOA-TODO: At the moment force a re-display here to stop redraw artifacts.`
+- [engine/src/mac-window.mm:1747](engine/src/mac-window.mm#L1747) `COCOA-TODO: Make display update more specific.`
 - [engine/src/mblandroidad.cpp:171](engine/src/mblandroidad.cpp#L171) `TODO - Should probably improve this to use a similar method to native controls.`
 - [engine/src/mblandroidcalendar.cpp:79](engine/src/mblandroidcalendar.cpp#L79) `TODO - IMPLEMENT SUPPORT FOR API LEVEL 14`
 - [engine/src/mblandroidcalendar.cpp:92](engine/src/mblandroidcalendar.cpp#L92) `TODO - IMPLEMENT SUPPORT FOR API LEVEL 14`
@@ -441,12 +437,11 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/w32-ds-player.cpp:1816](engine/src/w32-ds-player.cpp#L1816) `TODO - implement track switching support`
 - [engine/src/w32-ds-player.cpp:2085](engine/src/w32-ds-player.cpp#L2085) `TODO implement offscreen rendering`
 - [engine/src/w32-ds-player.cpp:2091](engine/src/w32-ds-player.cpp#L2091) `TODO implement offscreen rendering`
-- [engine/src/w32-keyboard.cpp:316](engine/src/w32-keyboard.cpp#L316) `TODO: surrogate pairs?`
-- [engine/src/w32-keyboard.cpp:547](engine/src/w32-keyboard.cpp#L547) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
+- [engine/src/w32-keyboard.cpp:590](engine/src/w32-keyboard.cpp#L590) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32dc.cpp:345](engine/src/w32dc.cpp#L345) `TODO - determine the correct value on Win8.1 - this may depend on the display in question`
 - [engine/src/w32dce.cpp:212](engine/src/w32dce.cpp#L212) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
-- [engine/src/w32dcw32.cpp:352](engine/src/w32dcw32.cpp#L352) `TODO - look in to this further:`
+- [engine/src/w32dcw32.cpp:362](engine/src/w32dcw32.cpp#L362) `TODO - look in to this further:`
 - [engine/src/w32printer.cpp:543](engine/src/w32printer.cpp#L543) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/w32stack.cpp:560](engine/src/w32stack.cpp#L560) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
 - [engine/src/w32stack.cpp:1249](engine/src/w32stack.cpp#L1249) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`

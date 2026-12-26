@@ -15,7 +15,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // OXT-Beyond: which key a macOS "flags changed" event is, and whether it went
-// down or up, for the modifierRawKeys (mac-window.mm, flagsChanged). macOS
+// down or up, for the modifierRawKeys (mac-keyboard.mm, flagsChanged). macOS
 // sends no key-down or key-up for a modifier key pressed alone, only a change
 // of the modifier flags, with the key's virtual key code in the event. Which
 // way it went is in the flags' device-dependent bits, one per key (left and
@@ -39,7 +39,7 @@ enum MCMacModifierKeyAction
 };
 
 // The engine's key codes (kMCPlatformKeyCode... in platform.h, the X11 key
-// symbols Windows and Linux give these keys); mac-window.mm checks they agree.
+// symbols Windows and Linux give these keys); mac-keyboard.mm checks they agree.
 enum
 {
 	kMCMacModifierRawKeyLeftShift = 0xffe1,

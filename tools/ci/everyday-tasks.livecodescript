@@ -3615,7 +3615,7 @@ end edDragDone
 -- Whether the engine still holds a press that the system's mouse has let
 -- go of: it holds the mouse over a control of a window that the system's
 -- mouse is no longer over. While a button is down the window pressed keeps
--- the mouse (MCMacPlatformHandleMouseMove, mac-core.mm: "If the mouse is
+-- the mouse (MCMacPlatformHandleMouseMove, mac-mouse.mm: "If the mouse is
 -- grabbed, the mouse window does not change") and its card the control
 -- pressed (MCCard::mfocus, card.cpp); once the stack has had the mouse-up
 -- it asks its card again what is under the mouse (MCStack::mup,

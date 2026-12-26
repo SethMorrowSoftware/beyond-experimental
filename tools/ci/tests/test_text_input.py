@@ -16,9 +16,9 @@
 
 """The Mac's text input, where macOS asks a focused field to commit.
 
-The view's unmarkText (engine/src/mac-window.mm) commits by sending no
+The view's unmarkText (engine/src/mac-keyboard.mm) commits by sending no
 characters at all: a nil buffer and a count of 0. The engine's handler,
-MCPlatformHandleTextInputInsertText (engine/src/desktop.cpp), read the first
+MCPlatformHandleTextInputInsertText (engine/src/desktop-keyboard.cpp), read the first
 character of every insert before it looked at the count, so on a commit it
 read address 0 and the engine crashed, with a field focused and marked text
 or none. It was found while tracing a crash on Apply after typing
@@ -65,7 +65,7 @@ class TheCommit(unittest.TestCase):
     def handler(self):
         """The handler's body, from its opening brace: its parameter list
         names unichar_t *p_chars, which is not a read."""
-        text = code(body(read("engine", "src", "desktop.cpp"), self.HANDLER))
+        text = code(body(read("engine", "src", "desktop-keyboard.cpp"), self.HANDLER))
         return text[text.index("{"):]
 
     def test_the_commit_is_handled_first(self):
@@ -93,7 +93,7 @@ class TheCommit(unittest.TestCase):
     def test_nil_is_only_unmarktext(self):
         # An empty string from insertText or setMarkedText is a zero-length
         # array, never nil, and must still go through the handler as before.
-        mm = code(read("engine", "src", "mac-window.mm"))
+        mm = code(read("engine", "src", "mac-keyboard.mm"))
         calls = re.findall(r"MCPlatformCallbackSendTextInputInsertText\(\s*t_window,\s*([^,]+),", mm)
         self.assertEqual(len(calls), 3, calls)
         self.assertEqual(sorted(c.strip() for c in calls), ["nil", "t_chars", "t_chars"])

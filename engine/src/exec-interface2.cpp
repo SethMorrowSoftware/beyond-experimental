@@ -1613,7 +1613,7 @@ void MCInterfaceSetRaiseMenus(MCExecContext& ctxt, bool p_value)
 // OXT-Beyond: the modifierRawKeys, false by default. When it is true, on
 // macOS a modifier key (Shift, Control, Option, Command, Caps Lock) pressed
 // or let go of alone sends rawKeyDown and rawKeyUp with the key's code, as
-// on Windows and Linux (mac-window.mm, flagsChanged). macOS sends no key
+// on Windows and Linux (mac-keyboard.mm, flagsChanged). macOS sends no key
 // event for them, only a change of the modifiers, so stacks there have
 // never had these messages, and may not expect them: opt-in. It changes
 // nothing on other platforms, where they are always sent.
