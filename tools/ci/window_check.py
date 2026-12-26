@@ -406,6 +406,10 @@ def about(window):
 
 class Windows(Input):
     """The engine with its stacks, and the other program that handles their windows"""
+    # What is done first. (The screen of a Mac is as large as that of GitHub's computers with
+    # Windows then, whatever it is else)
+    BEFORE = {'mac': ['screens 1024,768,0,0']}
+
     def __init__(self, test, platform, words):
         self.test = test
         self.engine = None
@@ -416,7 +420,7 @@ class Windows(Input):
         self.other = self.context.__enter__()
         self.done = 0
         self.clicked = 0
-        self.tell(['program Exchange'])
+        self.tell(self.BEFORE.get(platform, []) + ['program Exchange'])
         self.do('close stack "Exchange"')
         self.clear()
 

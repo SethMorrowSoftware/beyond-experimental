@@ -184,6 +184,18 @@ class Looks(unittest.TestCase):
             self.assertEqual([line for line in got if line in news], comes, (platform, actions))
 
 
+class Begins(unittest.TestCase):
+    def test_a_mac_has_a_screen_of_this_size(self):
+        class Started(StandIn):
+            def __init__(self, platform):
+                super().__init__(platform=platform)
+                wc.Windows.__init__(self, mock.MagicMock(), platform, [])
+        for platform in PLATFORMS:
+            with mock.patch.object(wc.time, 'sleep'):
+                told = Started(platform).told
+            self.assertEqual(told[:-1], (['screens 1024,768,0,0'] if platform == 'mac' else []) + ['program Exchange'])
+
+
 class WhatAUserDoes(unittest.TestCase):
     def setUp(self):
         self.stand_in = StandIn(window(frame=[1, 20, 1, 5]), window('Palette', at=[420, 120], size=[120, 100]))
@@ -242,7 +254,8 @@ class Files(unittest.TestCase):
         written = {'linux': "word == '%s'", 'windows': 'p_word == "%s"', 'mac': 'p_word isEqualToString:@"%s"'}
         for platform in PLATFORMS:
             peer = read(os.path.join(CI, PEERS[platform]))
-            for word in ('windows', 'taskbar', 'program'):
+            first = [line.split(' ')[0] for line in wc.Windows.BEFORE.get(platform, [])]
+            for word in ['windows', 'taskbar', 'program'] + first:
                 self.assertIn(written[platform] % word, peer)
         where = {'linux': 'x11_peer.py', 'windows': 'windows_peer.cpp', 'mac': 'mac_insert.mm'}
         for name in where.values():

@@ -32,9 +32,9 @@ there.
 On Linux the screens are those of an X server of its own, which has no real one (Xorg with
 its driver "dummy"). "--platform windows" there runs a Windows engine on the same screens
 with Wine. Nothing is written down of that, so it takes two runs and a folder to compare
-two engines. A computer with Windows or macOS has one screen for this, whose size changes,
-and nobody can use it meanwhile. Exit status 0 when every scenario is as it was, 1
-otherwise.
+two engines. A computer with Windows has one screen for this, whose size changes. A Mac is
+given others beside its own, which nobody can see. Nobody can use either meanwhile. Exit
+status 0 when every scenario is as it was, 1 otherwise.
 """
 
 import os
@@ -63,9 +63,9 @@ LAYOUTS = {
     'above': [(1280, 1024, 0, 768), (1024, 768, 0, 0)],
     'three': [(1280, 1024, 1024, 0), (1024, 768, 0, 0), (800, 600, 2304, 0)],
 }
-# How large the main one is on a Mac, whose screen can only have some sizes: those of
+# How high the main one is on a Mac, whose screen can only have some sizes: those of
 # GitHub's computers have this one
-MAC_SIZE = (1280, 960)
+MAC_HEIGHT = 960
 # The window managers of the check. (GNOME's, mutter, puts the screens where it wants them
 # whenever something is new about them.)
 MANAGERS = ('openbox', 'xfwm4', 'none')
@@ -146,15 +146,21 @@ def arrange(display, layout):
     subprocess.run(['xrandr'], env=env, stdout=subprocess.DEVNULL, check=True)
 
 
-def size_of_main(kind, layout='one'):
-    """How large the main screen is then"""
-    return MAC_SIZE if kind == 'mac' and layout == 'one' else LAYOUTS[layout][0][:2]
+def layout_of(kind, name):
+    """The screens of this layout there. (A Mac counts from the top left of the main one. Where
+    that is less high, one below it is nearer.)"""
+    if kind != 'mac':
+        return LAYOUTS[name]
+    (width, height, left, top), *others = LAYOUTS[name]
+    less = height - min(height, MAC_HEIGHT)
+    return [(width, height - less, 0, 0)] + [
+        (w, h, x - left, y - top - (less if y == height else 0)) for w, h, x, y in others]
 
 
 def on_one(kind):
     """What happens on the main screen, while there is no other or while there is one to the
     right: the name and the actions of each scenario"""
-    width, height = size_of_main(kind)
+    width, height = layout_of(kind, 'one')[0][:2]
     out = [('the screens: ' + name, ['screens ' + name, 'look']) for name in ('one', 'one, smaller')]
     out += [
         ('the main one becomes smaller', ['screens one'] + opened('Main') +
@@ -216,6 +222,7 @@ def with_panels(kind, number, *edges):
 
 def on_more(kind):
     """What happens with more than one screen, and on the second"""
+    height = layout_of(kind, 'one')[0][1]
     out = [('the screens: ' + name, ['screens ' + name, 'look']) for name in LAYOUTS if len(LAYOUTS[name]) > 1]
     out += [
         ('a stack opens on the second', make('Main') + ['do set the rect of %s to 1500,200,1800,400' % MAIN] +
@@ -250,7 +257,7 @@ def on_more(kind):
                                      'move 1600 310', 'wait 100', 'say the screenMouseLoc', 'look']),
         ('a picture of the second', opened('Main') + [
             'do set the loc of %s to 1700,300' % MAIN, 'look', 'do screenCheckPicture "1690,290,1710,300"',
-            'do screenCheckPicture "0,0,2304,1024"', 'look']),
+            'do screenCheckPicture "0,0,2304,%d"' % height, 'look']),
     ]
     for how in ('exactFit', 'letterbox', 'noBorder', 'noScale', 'showAll'):
         out.append(('full screen on the second, ' + how, opened('Main') + [
@@ -266,12 +273,14 @@ def scenarios(kind):
 
 def has_one(kind):
     """Whether there is but one screen, a real one"""
-    return kind == PLATFORM != 'linux'
+    return kind == PLATFORM == 'windows'
 
 
 class Screens(Windows):
     """The engine with its stacks on these screens, and the other program that handles its
     windows"""
+    BEFORE = {}
+
     def __init__(self, test, platform, words):
         self.layout = None
         self.has_panel = self.has_begun = False
@@ -294,7 +303,9 @@ class Screens(Windows):
             return
         self.layout = layout
         if has_one(self.platform):
-            self.tell(['screen %d %d' % size_of_main(self.platform, layout)])
+            self.tell(['screen %d %d' % LAYOUTS[layout][0][:2]])
+        elif self.platform == 'mac':
+            self.tell(['screens ' + ' '.join('%d,%d,%d,%d' % screen for screen in layout_of('mac', layout))])
         else:
             arrange(self.test.env['DISPLAY'], layout)
         time.sleep(0.3)

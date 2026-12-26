@@ -49,8 +49,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       next with no "wait" between them. "windows" says which windows the engine has on
 //       the screen, and "taskbar WHAT TITLE" does with one what its buttons and the Dock
 //       do ("show", "minimize", "maximize", "restore", "close"; window_check.py):
-//       mac_insert.mm does both, in the engine. "screen WIDTH HEIGHT" gives the main
-//       screen that size until this program ends (screen_check.py)
+//       mac_insert.mm does both, in the engine. "screens WIDTH,HEIGHT,X,Y..." gives the
+//       main screen that size and puts others beside it, which nobody can see, until this
+//       program ends (screen_check.py)
 //
 // Places are on the screen, from its top left.
 //
@@ -640,28 +641,130 @@ static void SayWindows()
 			Say(t_line);
 }
 
-// The main screen has this size as long as this program runs
-static void SizeScreen(NSString *p_size)
+// A screen that only macOS sees, with these classes of its own (since macOS 11), which no
+// header has
+@interface CGVirtualDisplayMode : NSObject
+- (instancetype)initWithWidth:(NSUInteger)width height:(NSUInteger)height refreshRate:(double)rate;
+@end
+
+@interface CGVirtualDisplaySettings : NSObject
+@property(retain) NSArray *modes;
+@end
+
+@interface CGVirtualDisplayDescriptor : NSObject
+@property(retain) dispatch_queue_t queue;
+@property(retain) NSString *name;
+@property unsigned int maxPixelsWide, maxPixelsHigh, productID, vendorID, serialNum;
+@property CGSize sizeInMillimeters;
+@end
+
+@interface CGVirtualDisplay : NSObject
+- (instancetype)initWithDescriptor:(CGVirtualDisplayDescriptor *)descriptor;
+- (BOOL)applySettings:(CGVirtualDisplaySettings *)settings;
+@property(readonly) unsigned int displayID;
+@end
+
+// It is there as long as something holds it
+static CGVirtualDisplay *MakeScreen(unsigned int p_number)
+{
+	CGVirtualDisplayDescriptor *t_about = [[NSClassFromString(@"CGVirtualDisplayDescriptor") alloc] init];
+	t_about.queue = dispatch_get_main_queue();
+	t_about.name = [NSString stringWithFormat:@"Screen %u", p_number];
+	t_about.maxPixelsWide = 2560;
+	t_about.maxPixelsHigh = 1600;
+	t_about.sizeInMillimeters = CGSizeMake(340, 210);
+	t_about.vendorID = 0x3456;
+	t_about.productID = 0x1234;
+	t_about.serialNum = p_number;
+	CGVirtualDisplay *t_screen = [[NSClassFromString(@"CGVirtualDisplay") alloc] initWithDescriptor:t_about];
+
+	NSMutableArray *t_modes = [NSMutableArray array];
+	const int kSizes[][2] = { { 1024, 768 }, { 1280, 1024 }, { 800, 600 } };
+	for (const auto& t_size : kSizes)
+		[t_modes addObject:[[NSClassFromString(@"CGVirtualDisplayMode") alloc] initWithWidth:t_size[0] height:t_size[1]
+																				refreshRate:60]];
+	CGVirtualDisplaySettings *t_settings = [[NSClassFromString(@"CGVirtualDisplaySettings") alloc] init];
+	t_settings.modes = t_modes;
+	if (t_screen == nil || ![t_screen applySettings:t_settings])
+		Fail(@"making another screen");
+	return t_screen;
+}
+
+static void SizeScreen(CGDisplayConfigRef p_change, CGDirectDisplayID p_screen, size_t p_width, size_t p_height)
 {
 	NSMutableArray<NSString *> *t_sizes = [NSMutableArray array];
-	NSArray *t_modes = CFBridgingRelease(CGDisplayCopyAllDisplayModes(CGMainDisplayID(), NULL));
+	NSArray *t_modes = CFBridgingRelease(CGDisplayCopyAllDisplayModes(p_screen, NULL));
 	for (id t_item in t_modes)
 	{
 		CGDisplayModeRef t_mode = (__bridge CGDisplayModeRef)t_item;
-		NSString *t_size = [NSString stringWithFormat:@"%zu %zu", CGDisplayModeGetWidth(t_mode), CGDisplayModeGetHeight(t_mode)];
-		if ([t_size isEqualToString:p_size])
+		if (CGDisplayModeGetWidth(t_mode) == p_width && CGDisplayModeGetHeight(t_mode) == p_height)
 		{
-			CGDisplayConfigRef t_change;
-			CGBeginDisplayConfiguration(&t_change);
-			CGConfigureDisplayWithDisplayMode(t_change, CGMainDisplayID(), t_mode, NULL);
-			if (CGCompleteDisplayConfiguration(t_change, kCGConfigureForAppOnly) != kCGErrorSuccess)
-				Fail([@"making the screen " stringByAppendingString:p_size]);
+			CGConfigureDisplayWithDisplayMode(p_change, p_screen, t_mode, NULL);
 			return;
 		}
+		NSString *t_size = [NSString stringWithFormat:@"%zux%zu", CGDisplayModeGetWidth(t_mode), CGDisplayModeGetHeight(t_mode)];
 		if (![t_sizes containsObject:t_size])
 			[t_sizes addObject:t_size];
 	}
-	Fail([NSString stringWithFormat:@"making the screen %@: it can be %@", p_size, [t_sizes componentsJoinedByString:@", "]]);
+	Fail([NSString stringWithFormat:@"making a screen %zux%zu: it can be %@", p_width, p_height,
+			[t_sizes componentsJoinedByString:@", "]]);
+}
+
+// The screens are these as long as this program runs, each "WIDTH,HEIGHT,X,Y": the main one
+// first, from whose top left macOS counts
+static void SetScreens(NSArray<NSString *> *p_screens)
+{
+	static const CGDirectDisplayID s_main = CGMainDisplayID();
+	static NSMutableArray<CGVirtualDisplay *> *s_others = [NSMutableArray array];
+	while (s_others.count + 1 > p_screens.count)
+		[s_others removeLastObject];
+	while (s_others.count + 1 < p_screens.count)
+		[s_others addObject:MakeScreen(unsigned(s_others.count + 1))];
+
+	// (one comes or goes a moment later)
+	uint32_t t_count = 0;
+	for (int i = 0; i < 200; i++)
+	{
+		if (CGGetActiveDisplayList(0, NULL, &t_count) == kCGErrorSuccess && t_count == p_screens.count)
+			break;
+		usleep(50000);
+	}
+	if (t_count != p_screens.count)
+		Fail([NSString stringWithFormat:@"having %lu screens: there are %u", (unsigned long)p_screens.count, t_count]);
+
+	NSMutableArray<NSValue *> *t_wanted = [NSMutableArray array];
+	CGDisplayConfigRef t_change;
+	CGBeginDisplayConfiguration(&t_change);
+	for (NSUInteger i = 0; i < p_screens.count; i++)
+	{
+		NSArray<NSString *> *t_numbers = [p_screens[i] componentsSeparatedByString:@","];
+		if (t_numbers.count != 4)
+			Fail([@"understanding the screen " stringByAppendingString:p_screens[i]]);
+		CGDirectDisplayID t_screen = i == 0 ? s_main : s_others[i - 1].displayID;
+		SizeScreen(t_change, t_screen, size_t(t_numbers[0].intValue), size_t(t_numbers[1].intValue));
+		CGConfigureDisplayOrigin(t_change, t_screen, t_numbers[2].intValue, t_numbers[3].intValue);
+		[t_wanted addObject:[NSValue valueWithRect:NSMakeRect(t_numbers[2].intValue, t_numbers[3].intValue,
+															  t_numbers[0].intValue, t_numbers[1].intValue)]];
+	}
+	if (CGCompleteDisplayConfiguration(t_change, kCGConfigureForAppOnly) != kCGErrorSuccess)
+		Fail([@"placing the screens " stringByAppendingString:[p_screens componentsJoinedByString:@" "]]);
+
+	NSMutableString *t_now = [NSMutableString string];
+	for (int i = 0; i < 100; i++)
+	{
+		bool t_is_so = true;
+		[t_now setString:@""];
+		for (NSUInteger j = 0; j < p_screens.count; j++)
+		{
+			NSRect t_rect = NSRectFromCGRect(CGDisplayBounds(j == 0 ? s_main : s_others[j - 1].displayID));
+			[t_now appendFormat:@" %@", NSStringFromRect(t_rect)];
+			t_is_so = t_is_so && NSEqualRects(t_rect, t_wanted[j].rectValue);
+		}
+		if (t_is_so)
+			return;
+		usleep(50000);
+	}
+	Fail([NSString stringWithFormat:@"placing the screens %@: they are%@", [p_screens componentsJoinedByString:@" "], t_now]);
 }
 
 static void InputLine(NSString *p_word, NSString *p_rest)
@@ -698,8 +801,8 @@ static void InputLine(NSString *p_word, NSString *p_rest)
 		AskEngine(@"OXTWindowCheckDo", p_rest);
 	else if ([p_word isEqualToString:@"windows"])
 		SayWindows();
-	else if ([p_word isEqualToString:@"screen"])
-		SizeScreen(p_rest);
+	else if ([p_word isEqualToString:@"screens"])
+		SetScreens([p_rest componentsSeparatedByString:@" "]);
 	else if ([p_word isEqualToString:@"program"])
 		// (mac_insert.mm is in it)
 		return;

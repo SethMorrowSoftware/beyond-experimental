@@ -46,16 +46,26 @@ def on(platform):
 
 
 class Layouts(unittest.TestCase):
-    def test_a_mac_has_another_size(self):
-        self.assertEqual(sc.size_of_main('mac'), (1280, 960))
-        self.assertEqual(sc.size_of_main('mac', 'one, smaller'), (1024, 768))
+    def test_those_of_a_mac(self):
+        self.assertEqual({name: sc.layout_of('mac', name) for name in sc.LAYOUTS}, {
+            'one': [(1280, 960, 0, 0)],
+            'one, smaller': [(1024, 768, 0, 0)],
+            'right': [(1280, 960, 0, 0), (1024, 768, 1280, 0)],
+            'right, lower': [(1280, 960, 0, 0), (1024, 768, 1280, 256)],
+            'left': [(1280, 960, 0, 0), (1024, 768, -1024, 0)],
+            'below': [(1280, 960, 0, 0), (1024, 768, 0, 960)],
+            'above': [(1280, 960, 0, 0), (1024, 768, 0, -768)],
+            'three': [(1280, 960, 0, 0), (1024, 768, -1024, 0), (800, 600, 1280, 0)]})
         for kind in ('windows', 'linux-openbox'):
-            self.assertEqual(sc.size_of_main(kind), (1280, 1024))
-        for kind, at in (('mac', '1100,836'), ('windows', '1100,900')):
-            actions = dict(sc.on_one(kind))['the main one becomes smaller']
-            self.assertIn('do set the loc of stack "Main" to ' + at, actions)
-            actions = dict(sc.on_one(kind))['a menu at the corner of the main one: popup']
-            self.assertIn('do set the bottomRight of stack "Main" to 1270,%d' % (sc.size_of_main(kind)[1] - 10), actions)
+            for name in sc.LAYOUTS:
+                self.assertEqual(sc.layout_of(kind, name), sc.LAYOUTS[name])
+
+    def test_what_is_in_the_corner_of_the_main_one(self):
+        for kind, at, corner in (('mac', '1100,836', '1270,950'), ('windows', '1100,900', '1270,1014')):
+            actions = dict(sc.on_one(kind))
+            self.assertIn('do set the loc of stack "Main" to ' + at, actions['the main one becomes smaller'])
+            self.assertIn('do set the bottomRight of stack "Main" to ' + corner,
+                          actions['a menu at the corner of the main one: popup'])
 
     def test_the_main_one_is_the_largest(self):
         for name, screens in sc.LAYOUTS.items():
@@ -105,17 +115,19 @@ class Scenarios(unittest.TestCase):
                 self.assertIn('one is taken away', names)
                 # (Wine has no panels)
                 self.assertEqual('a panel at the left of screen 1' in names, kind != 'windows')
+                wine = names
+        with on('mac'):
+            self.assertEqual([name for name, _ in sc.scenarios('mac')], wine)
 
-    def test_a_real_one_has_no_second(self):
-        for platform in ('windows', 'mac'):
-            with on(platform):
-                for name, actions in sc.scenarios(platform):
-                    self.assertNotIn('second', name)
-                    for action in actions:
-                        word, _, rest = action.partition(' ')
-                        if word == 'screens':
-                            self.assertEqual(len(sc.LAYOUTS[rest]), 1, name)
-                        self.assertNotRegex(action, r'\b(1[3-9]|2\d)\d\d,', name)
+    def test_windows_has_no_second_one(self):
+        with on('windows'):
+            for name, actions in sc.scenarios('windows'):
+                self.assertNotIn('second', name)
+                for action in actions:
+                    word, _, rest = action.partition(' ')
+                    if word == 'screens':
+                        self.assertEqual(len(sc.LAYOUTS[rest]), 1, name)
+                    self.assertNotRegex(action, r'\b(1[3-9]|2\d)\d\d,', name)
 
     def test_the_stacks_of_the_scenarios(self):
         with on('linux'):
@@ -179,11 +191,21 @@ class Does(unittest.TestCase):
             self.assertEqual(stand_in.happened, told)
 
     def test_the_only_screen_is_smaller(self):
-        for platform in ('windows', 'mac'):
-            stand_in = StandIn(platform)
-            with on(platform):
-                stand_in.act('screens one, smaller')
-            self.assertEqual((self.arranged, stand_in.happened), ([], ['screen 1024 768']))
+        stand_in = StandIn('windows')
+        with on('windows'):
+            stand_in.act('screens one, smaller')
+        self.assertEqual((self.arranged, stand_in.happened), ([], ['screen 1024 768']))
+
+    def test_a_mac_is_given_others(self):
+        stand_in = StandIn('mac')
+        with on('mac'):
+            stand_in.act('screens one, smaller')
+            stand_in.act('screens left')
+        self.assertEqual((self.arranged, stand_in.happened),
+                         ([], ['screens 1024,768,0,0', 'screens 1280,960,0,0 1024,768,-1024,0']))
+        # (it does not begin with the one of window_check.py)
+        self.assertIn('mac', wc.Windows.BEFORE)
+        self.assertNotIn('mac', sc.Screens.BEFORE)
 
     def test_a_panel(self):
         stand_in = StandIn()
@@ -197,7 +219,7 @@ class Does(unittest.TestCase):
         self.assertFalse(stand_in.has_panel)
 
     def test_a_scenario_begins_with_the_screens_as_they_were(self):
-        for platform, first in (('linux', 'right'), ('mac', 'one')):
+        for platform, first in (('linux', 'right'), ('mac', 'right'), ('windows', 'one')):
             stand_in = StandIn(platform)
             with on(platform):
                 stand_in.act('screens one, smaller')
@@ -223,7 +245,7 @@ class Files(unittest.TestCase):
 
     def test_the_other_programs_know_what_they_are_told(self):
         for name, word in (('x11_peer.py', "'panel'"), ('windows_peer.cpp', '"screen"'), ('windows_peer.cpp', '"screens"'),
-                           ('mac_peer.mm', '@"screen"')):
+                           ('mac_peer.mm', '@"screens"')):
             self.assertIn(word, read(os.path.join(CI, name)))
 
     def test_the_scripts_have_what_the_check_calls(self):
