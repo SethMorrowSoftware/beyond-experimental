@@ -218,14 +218,14 @@ class Files(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, \
                 mock.patch.object(ic, 'expected_file', lambda kind, _: os.path.join(folder, kind + '.txt')):
             ic.write_expected('linux-none', got, wc.FOLDER)
-            self.assertEqual(wc.read_expected('linux-none'), got)
+            self.assertEqual(ic.read_expected('linux-none', wc.FOLDER), got)
 
     def test_each_scenario_is_written_down(self):
         for kind in KINDS:
             names = [name for name, _ in wc.scenarios(kind)]
             self.assertGreater(len(names), 90)
             self.assertEqual(len(set(names)), len(names))
-            self.assertEqual(list(wc.read_expected(kind)), names)
+            self.assertEqual(list(ic.read_expected(kind, wc.FOLDER)), names)
 
     def test_the_stacks_of_the_scenarios(self):
         for platform in PLATFORMS:

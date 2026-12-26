@@ -501,6 +501,10 @@ class Windows(Input):
             return ['wait 600', 'move %d %d' % (x, y), 'press 1', 'release 1', 'move ' + NOWHERE.replace(',', ' ')]
         return events(action)
 
+    def act(self, action):
+        """The other program does it"""
+        self.tell(self.lines_of(action))
+
     def scenario(self, actions):
         """The lines that come for it"""
         self.clear()
@@ -519,7 +523,7 @@ class Windows(Input):
                 # (it begins when the step is over)
                 time.sleep(0.2)
             else:
-                self.tell(self.lines_of(action))
+                self.act(action)
         lines = []
         for number, some in enumerate(out):
             lines += (['--'] if number else []) + (some or ['nothing is different'])
@@ -582,10 +586,11 @@ def recorded(once):
     return out
 
 
-def checks(platform, kind, words, record=None, part=0, parts=1):
+def checks(platform, kind, words, record=None, part=0, parts=1, *, windows=Windows, what=scenarios, folder=FOLDER):
     """A check for each scenario of this part, as clipboard_exchange's run() wants them.
-    "kind" is what the file with what came is named after."""
-    expected = {} if record is not None else read_expected(kind)
+    "kind" is what the file with what came is named after, which is in "folder"; "what"
+    gives the scenarios, and "windows" goes through them."""
+    expected = {} if record is not None else input_check.read_expected(kind, folder)
     state = {}
 
     def check(name, actions):
@@ -593,7 +598,7 @@ def checks(platform, kind, words, record=None, part=0, parts=1):
             if 'windows' in state and not state['windows'].works():
                 state.pop('windows').close()
             if 'windows' not in state:
-                state['windows'] = Windows(test, platform, words(test))
+                state['windows'] = windows(test, platform, words(test))
             try:
                 return state['windows'].scenario(actions)
             finally:
@@ -607,27 +612,20 @@ def checks(platform, kind, words, record=None, part=0, parts=1):
                 record[name] = recorded(lambda: once(test))
                 return None
             if name not in expected:
-                raise Wrong('%s has nothing about it' % os.path.basename(expected_file(kind)))
+                raise Wrong('%s.txt has nothing about it' % kind)
             return compared(expected[name], lambda: once(test))
         return compare
-    out = [(name, check(name, actions)) for name, actions in scenarios(kind)[part::parts]]
+    out = [(name, check(name, actions)) for name, actions in what(kind)[part::parts]]
     # (its input ends before the engine is told to quit)
     out.append(('the other program ends', lambda test: state['windows'].close() if 'windows' in state else None))
     return out
 
 
-def expected_file(kind):
-    return input_check.expected_file(kind, FOLDER)
-
-
-def read_expected(kind):
-    return input_check.read_expected(kind, FOLDER)
-
-
-def make_test(platform, engine, peer, manager):
-    """The engine and the other program of this platform, and what that is given"""
+def make_test(platform, engine, peer, manager, server=None):
+    """The engine and the other program of this platform, and what that is given. "server" starts
+    an X server for it that is no Xvfb."""
     if platform != 'linux':
-        return input_check.make_test(platform, engine, peer)
+        return input_check.make_test(platform, engine, peer, server)
     from clipboard_exchange_check import X11Test
 
     class ManagedTest(X11Test):
@@ -656,21 +654,26 @@ def make_test(platform, engine, peer, manager):
                 self.manager.terminate()
                 self.manager.wait()
             super().close_screen()
+    if server is not None:
+        ManagedTest.server = staticmethod(server)
     return ManagedTest(engine), lambda test: [test.display]
 
 
-def main(argv=None):
-    ap = arguments(__doc__.splitlines()[0])
+def main(argv=None, doc=__doc__, *, windows=Windows, what=scenarios, folder=FOLDER, server=None,
+         managers=tuple(MANAGERS)):
+    ap = arguments(doc.splitlines()[0])
     ap.add_argument('--platform', choices=('linux', 'windows', 'mac'), default=PLATFORM,
                     help='what the engine is made for (default: this computer)')
-    ap.add_argument('--wm', action='append', choices=sorted(MANAGERS), metavar='NAME',
+    ap.add_argument('--wm', action='append', choices=sorted(managers), metavar='NAME',
                     help='on Linux, only with this window manager (may be given more than once): %s' %
-                    ', '.join(MANAGERS))
+                    ', '.join(managers))
     ap.add_argument('--peer', help='the other program for Windows or macOS, built before')
     ap.add_argument('--record', action='store_true', help='write down what comes instead of comparing it')
+    ap.add_argument('--folder', default=os.path.join(HERE, folder),
+                    help='where what is expected is written down (default: tools/ci/%s)' % folder)
     args = ap.parse_args(argv)
     linux = args.platform == 'linux'
-    kinds = ['linux-' + name for name in args.wm or MANAGERS] if linux else [args.platform]
+    kinds = ['linux-' + name for name in args.wm or managers] if linux else [args.platform]
     status = 0
     for kind in kinds:
         manager = kind.partition('-')[2]
@@ -681,15 +684,18 @@ def main(argv=None):
         parts = PARTS if linux and not args.only else 1
         runs = []
         for part in range(parts):
-            test, words = make_test(args.platform, os.path.abspath(args.engine), args.peer, manager)
-            runs.append(run(test, checks(args.platform, kind, words, record, part, parts), args.only))
+            test, words = make_test(args.platform, os.path.abspath(args.engine), args.peer, manager, server)
+            runs.append(run(test, checks(args.platform, kind, words, record, part, parts, windows=windows, what=what,
+                                         folder=args.folder), args.only))
         print('With %s:' % kind, flush=True)
         status |= report(together(runs), args.log and args.log.replace('.log', '-%s.log' % kind))
         if record:
-            known = {} if args.only is None or not os.path.exists(expected_file(kind)) else read_expected(kind)
+            known = {}
+            if args.only is not None and os.path.exists(input_check.expected_file(kind, args.folder)):
+                known = input_check.read_expected(kind, args.folder)
             known.update(record)
-            input_check.write_expected(kind, {name: known[name] for name, _ in scenarios(kind)
-                                              if name in known}, FOLDER)
+            input_check.write_expected(kind, {name: known[name] for name, _ in what(kind) if name in known},
+                                       args.folder, folder)
     return status
 
 

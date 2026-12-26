@@ -140,6 +140,9 @@ def build_peer(folder):
 
 class WindowsTest(Test):
     """An engine, and the other program beside it"""
+    # What starts the X server for Wine, when it is to be another one than Xvfb
+    server = None
+
     def __init__(self, engine, peer=None):
         self.peer = peer
         super().__init__(engine, DATA)
@@ -148,7 +151,7 @@ class WindowsTest(Test):
     def open_screen(self):
         if not IS_WINDOWS:
             from grab_menu_check import start_xvfb
-            self.xvfb, self.env['DISPLAY'] = start_xvfb()
+            self.xvfb, self.env['DISPLAY'] = (self.server or start_xvfb)()
 
     def close_screen(self):
         self.second.stop()

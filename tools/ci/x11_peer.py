@@ -43,7 +43,8 @@ what it takes from it.
       "program TITLE" is about the program that has a window with this title: "windows"
       says which of its windows are on the screen, and "taskbar WHAT TITLE" does what a
       taskbar does with one ("show", "minimize", "maximize", "restore", "close";
-      window_check.py)
+      window_check.py). "panel EDGE X Y WIDTH HEIGHT" is a panel of the desktop at the
+      left, right, top or bottom of a screen, until "no panel" (screen_check.py)
 
 HOW is "incr" (sends it in parts, however small it is), "stops" (sends the
 first part and no other), "silent" (never answers) or "refuse". Data over 256 KB
@@ -469,6 +470,23 @@ class Peer:
             sides = [self.atom('_NET_WM_STATE_MAXIMIZED_' + side) for side in ('VERT', 'HORZ')]
             self.ask(window, '_NET_WM_STATE', int(what == 'maximize'), *sides, 2)
 
+    def panel(self, edge, x, y, width, height):
+        """A panel of the desktop at this edge of a screen, which windows leave free"""
+        screen = self.root.get_geometry()
+        window = self.root.create_window(x, y, width, height, 0, X.CopyFromParent)
+        numbers = {'left': [x + width, 0, 0, 0, y, y + height - 1] + [0] * 6,
+                   'right': [0, screen.width - x, 0, 0, 0, 0, y, y + height - 1] + [0] * 4,
+                   'top': [0, 0, y + height, 0] + [0] * 4 + [x, x + width - 1, 0, 0],
+                   'bottom': [0, 0, 0, screen.height - y] + [0] * 6 + [x, x + width - 1]}[edge]
+        window.set_wm_name('Panel')
+        window.set_wm_normal_hints(flags=3, x=x, y=y)
+        window.change_property(self.atom('_NET_WM_WINDOW_TYPE'), self.atom('ATOM'), 32,
+                               [self.atom('_NET_WM_WINDOW_TYPE_DOCK')])
+        window.change_property(self.atom('_NET_WM_STRUT'), self.atom('CARDINAL'), 32, numbers[:4])
+        window.change_property(self.atom('_NET_WM_STRUT_PARTIAL'), self.atom('CARDINAL'), 32, numbers)
+        window.map()
+        self.panels.append(window)
+
     # The keys and the mouse (XTEST, as a keyboard and a mouse of the server's)
 
     def unused(self):
@@ -566,11 +584,17 @@ class Peer:
             self.windows()
         elif word == 'taskbar':
             self.taskbar(*rest.split(' ', 1))
+        elif word == 'panel':
+            edge, *places = rest.split(' ')
+            self.panel(edge, *(int(n) for n in places))
+        elif (word, rest) == ('no', 'panel'):
+            self.panels.pop().destroy()
         else:
             raise ValueError('it does not know how to ' + word)
 
     def input(self, lines):
         self.new_keys = {}
+        self.panels = []
         pressed, longest = None, 0
         for line in lines:
             word, _, rest = line.strip().partition(' ')

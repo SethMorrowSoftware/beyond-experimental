@@ -54,7 +54,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       "program TITLE" is about the program that has a window with this title:
 //       "windows" says which of its windows are on the screen, and "taskbar WHAT
 //       TITLE" does what a taskbar does with one ("show", "minimize", "maximize",
-//       "restore", "close"; window_check.py)
+//       "restore", "close"; window_check.py). "screen WIDTH HEIGHT" gives the screen that
+//       size until this program ends, and "screens" tells every window that the
+//       screens are others, which Windows does itself, but Wine does not
+//       (screen_check.py)
 //
 // HOW is "now", "refuse", "stream" (gives a stream, 1000 bytes at a time) or "older"
 // (says 0 for the index in the list and wants -1, as engines up to 0.2.9 do).
@@ -981,6 +984,27 @@ static void Taskbar(const std::string& p_what, HWND p_window)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The main screen has this size as long as this program runs
+static void SizeScreen(const std::string& p_size)
+{
+	std::string t_sizes;
+	DEVMODEW t_mode = {};
+	t_mode.dmSize = sizeof(t_mode);
+	for (DWORD i = 0; EnumDisplaySettingsW(NULL, i, &t_mode); i++)
+	{
+		std::string t_size = std::to_string(t_mode.dmPelsWidth) + " " + std::to_string(t_mode.dmPelsHeight);
+		if (t_size == p_size)
+		{
+			if (ChangeDisplaySettingsExW(NULL, &t_mode, NULL, CDS_FULLSCREEN, NULL) != DISP_CHANGE_SUCCESSFUL)
+				Fail("making the screen " + p_size);
+			return;
+		}
+		if (t_sizes.find(t_size) == std::string::npos)
+			t_sizes += (t_sizes.empty() ? "" : ", ") + t_size;
+	}
+	Fail("making the screen " + p_size + ": it can be " + t_sizes);
+}
+
 static void InputLine(const std::string& p_word, const std::string& p_rest)
 {
 	static HWND s_before = NULL, s_away = NULL;
@@ -1068,6 +1092,12 @@ static void InputLine(const std::string& p_word, const std::string& p_rest)
 		size_t t_space = p_rest.find(' ');
 		Taskbar(p_rest.substr(0, t_space), WindowOfProgram(p_rest.substr(t_space + 1)));
 	}
+	else if (p_word == "screen")
+		SizeScreen(p_rest);
+	else if (p_word == "screens")
+		SendMessageTimeoutW(HWND_BROADCAST, WM_DISPLAYCHANGE, 32,
+							MAKELPARAM(GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)),
+							SMTO_ABORTIFHUNG, 2000, NULL);
 	else
 		Fail("knowing how to " + p_word);
 }

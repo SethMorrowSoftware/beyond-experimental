@@ -49,7 +49,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       next with no "wait" between them. "windows" says which windows the engine has on
 //       the screen, and "taskbar WHAT TITLE" does with one what its buttons and the Dock
 //       do ("show", "minimize", "maximize", "restore", "close"; window_check.py):
-//       mac_insert.mm does both, in the engine
+//       mac_insert.mm does both, in the engine. "screen WIDTH HEIGHT" gives the main
+//       screen that size until this program ends (screen_check.py)
 //
 // Places are on the screen, from its top left.
 //
@@ -639,6 +640,30 @@ static void SayWindows()
 			Say(t_line);
 }
 
+// The main screen has this size as long as this program runs
+static void SizeScreen(NSString *p_size)
+{
+	NSMutableArray<NSString *> *t_sizes = [NSMutableArray array];
+	NSArray *t_modes = CFBridgingRelease(CGDisplayCopyAllDisplayModes(CGMainDisplayID(), NULL));
+	for (id t_item in t_modes)
+	{
+		CGDisplayModeRef t_mode = (__bridge CGDisplayModeRef)t_item;
+		NSString *t_size = [NSString stringWithFormat:@"%zu %zu", CGDisplayModeGetWidth(t_mode), CGDisplayModeGetHeight(t_mode)];
+		if ([t_size isEqualToString:p_size])
+		{
+			CGDisplayConfigRef t_change;
+			CGBeginDisplayConfiguration(&t_change);
+			CGConfigureDisplayWithDisplayMode(t_change, CGMainDisplayID(), t_mode, NULL);
+			if (CGCompleteDisplayConfiguration(t_change, kCGConfigureForAppOnly) != kCGErrorSuccess)
+				Fail([@"making the screen " stringByAppendingString:p_size]);
+			return;
+		}
+		if (![t_sizes containsObject:t_size])
+			[t_sizes addObject:t_size];
+	}
+	Fail([NSString stringWithFormat:@"making the screen %@: it can be %@", p_size, [t_sizes componentsJoinedByString:@", "]]);
+}
+
 static void InputLine(NSString *p_word, NSString *p_rest)
 {
 	static CGPoint s_before;
@@ -673,6 +698,8 @@ static void InputLine(NSString *p_word, NSString *p_rest)
 		AskEngine(@"OXTWindowCheckDo", p_rest);
 	else if ([p_word isEqualToString:@"windows"])
 		SayWindows();
+	else if ([p_word isEqualToString:@"screen"])
+		SizeScreen(p_rest);
 	else if ([p_word isEqualToString:@"program"])
 		// (mac_insert.mm is in it)
 		return;

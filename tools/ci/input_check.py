@@ -56,6 +56,7 @@ PLATFORM = {'linux': 'linux', 'win32': 'windows', 'darwin': 'mac'}.get(sys.platf
 ABOUT = {
     FOLDER: '# What scripts get for keys and the mouse (tools/ci/input_check.py, which also\n',
     'window-check': '# What is seen of the windows of stacks (tools/ci/window_check.py, which also\n',
+    'screen-check': '# What is seen of the screens, and on them (tools/ci/screen_check.py, which also\n',
 }
 
 # Actions: "key K" (or "key MODIFIER+K"), "down K", "up K", "hold K" (one that is down
@@ -341,12 +342,12 @@ def read_expected(kind, folder=FOLDER):
     return out
 
 
-def write_expected(kind, got, folder=FOLDER):
+def write_expected(kind, got, folder=FOLDER, about=None):
     if kind == ALSO:
         known = read_expected('linux')
         got = {name: lines for name, lines in got.items() if lines != known.get(name)}
     with open(expected_file(kind, folder), 'w', encoding='utf-8', newline='\n') as f:
-        f.write(ABOUT[folder] + '# writes this file: "--record")\n')
+        f.write(ABOUT[about or folder] + '# writes this file: "--record")\n')
         if kind == ALSO:
             f.write('# With a newer GTK 3, where that is something else than linux.txt has\n')
         for name, lines in got.items():
@@ -528,10 +529,13 @@ def together(runs):
         yield from iter(results.get, None)
 
 
-def make_test(platform, engine, peer):
-    """The engine and the other program of this platform, and what that is given"""
+def make_test(platform, engine, peer, server=None):
+    """The engine and the other program of this platform, and what that is given. "server" starts
+    an X server for it that is no Xvfb."""
     if platform == 'windows':
         from windows_exchange_check import WindowsTest
+        if server is not None:
+            WindowsTest.server = staticmethod(server)
         return WindowsTest(engine, peer), lambda test: []
     if platform == 'mac':
         from mac_exchange_check import MacTest, build_peer

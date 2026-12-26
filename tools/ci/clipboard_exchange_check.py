@@ -76,11 +76,14 @@ DATA = {'words': WORDS,
 
 class X11Test(Test):
     """An engine on an Xvfb screen, and x11_peer.py beside it"""
+    # (or on another X server, which this starts)
+    server = staticmethod(start_xvfb)
+
     def __init__(self, engine):
         super().__init__(engine, DATA)
 
     def open_screen(self):
-        self.xvfb, self.display = start_xvfb()
+        self.xvfb, self.display = self.server()
         self.env['DISPLAY'] = self.display
 
     def close_screen(self):

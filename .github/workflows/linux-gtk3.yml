@@ -893,6 +893,7 @@ jobs:
                 weston xwayland fuse3 libwebkit2gtk-4.1-0 libx11-dev
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
                 xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
+                xserver-xorg-core xserver-xorg-video-dummy x11-xserver-utils
                 python3-xlib
                 xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
           if [ "$PART" = ide ]; then
@@ -1093,6 +1094,14 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           /usr/bin/python3 tools/ci/window_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/window-check.log"
+
+      - name: Screens check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/screen_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/screen-check.log"
 
       - name: Desktop appearance check
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}

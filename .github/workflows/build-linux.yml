@@ -1812,12 +1812,14 @@ jobs:
           # and Xwayland: the Wayland session of the browser check;
           # squashfs-tools, gpgv and fuse3 (fusermount3): the AppImage, made
           # (tools/oxt/package_appimage.py) and run mounted as a user runs
-          # it (tools/ci/appimage_check.py)
+          # it (tools/ci/appimage_check.py); Xorg with its driver for no
+          # screen, and xrandr: the screens of the screens check
           pkgs=(desktop-file-utils shared-mime-info xz-utils mplayer xvfb xauth
                 weston xwayland squashfs-tools gpgv fuse3
                 libwebkit2gtk-4.1-0 libx11-dev
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
                 xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
+                xserver-xorg-core xserver-xorg-video-dummy x11-xserver-utils
                 gnome-themes-extra gtk2-engines-pixbuf python3-xlib
                 mate-themes ubuntu-mate-themes yaru-theme-gtk gtk2-engines-murrine
                 xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
@@ -2172,12 +2174,14 @@ jobs:
           # and Xwayland: the Wayland session of the browser check;
           # squashfs-tools, gpgv and fuse3 (fusermount3): the AppImage, made
           # (tools/oxt/package_appimage.py) and run mounted as a user runs
-          # it (tools/ci/appimage_check.py)
+          # it (tools/ci/appimage_check.py); Xorg with its driver for no
+          # screen, and xrandr: the screens of the screens check
           pkgs=(desktop-file-utils shared-mime-info xz-utils mplayer xvfb xauth
                 weston xwayland squashfs-tools gpgv fuse3
                 libwebkit2gtk-4.1-0 libx11-dev
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
                 xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
+                xserver-xorg-core xserver-xorg-video-dummy x11-xserver-utils
                 gnome-themes-extra gtk2-engines-pixbuf python3-xlib
                 mate-themes ubuntu-mate-themes yaru-theme-gtk gtk2-engines-murrine
                 xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
@@ -2777,6 +2781,19 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           /usr/bin/python3 tools/ci/window_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/window-check.log"
+
+      # What a user and a script get of the screens: where a script is told
+      # they are, and what opens on each, at its edges and between two, also
+      # when one is added, taken away or made smaller, compared with what an
+      # engine as old stacks know it gave (tools/ci/screen_check.py,
+      # tools/ci/screen-check)
+      - name: Screens check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/screen_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/screen-check.log"
 
       # The systemAppearance follows the desktop's light or dark setting
       # (GNOME's color-scheme) only while a script has set the
