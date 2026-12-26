@@ -260,7 +260,8 @@ class Files(unittest.TestCase):
         script = read(wc.SCRIPT)
         called = set(re.findall(r'\bwindowCheck\w+', read(wc.__file__))) | {'makeStack', 'makeShape'}
         for handler in called:
-            self.assertRegex(script, r'(?m)^(on|function|command) %s\b' % handler)
+            # (or in the script that it gives to the card of a stack)
+            self.assertRegex(script, r'(?m)^( +put ")?(on|function|command) %s\b' % handler)
 
     def test_run_in_the_builds(self):
         for name, times in (('build-linux.yml', 1), ('linux-gtk3.yml', 1), ('build-macos.yml', 1),

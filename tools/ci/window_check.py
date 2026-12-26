@@ -106,6 +106,13 @@ def after(lines):
     return [a for line in lines for a in ('do ' + line, 'look')]
 
 
+def seen_locked(*lines):
+    """Each of these lines of script while the screen is locked, and the rects that a
+    script sees then, and after it"""
+    see = 'windowCheckSay the rect of %s & ", with its frame" && the effective rect of %s' % (MAIN, MAIN)
+    return [a for line in lines for a in ('do lock screen\n%s\n%s\nunlock screen\n%s' % (line, see, see), 'look')]
+
+
 MAIN, OTHER, THIRD, DIALOG, PALETTE = ('stack "%s"' % name for name in STACKS)
 
 
@@ -174,6 +181,11 @@ def scenarios(kind):
          after(['palette ' + MAIN])),
         ('the systemWindow', opened('Main', 'Other') + ['look'] +
          after(['set the systemWindow of %s to true' % MAIN, 'go ' + OTHER, 'set the systemWindow of %s to false' % MAIN])),
+        # (a closed stack keeps its window)
+        ('its window changes while it is closed', opened('Main') + ['look'] +
+         after(['close %s\nset the %s of %s to %s\ngo %s' % (MAIN, what, MAIN, value, MAIN)
+                for what, value in (('closeBox', 'false'), ('minimizeBox', 'false'), ('resizable', 'false'),
+                                    ('systemWindow', 'true'), ('systemWindow', 'false'), ('decorations', '"title"'))])),
     ]
 
     # Size and place, by a script
@@ -202,11 +214,22 @@ def scenarios(kind):
         ('its card is scaled', opened('Main') + ['look'] + after(['set the scaleFactor of %s to 2' % MAIN,
                                                                   'set the width of %s to 200' % MAIN,
                                                                   'set the scaleFactor of %s to 1' % MAIN])),
+        ('it is moved and resized in small steps', opened('Main') + ['look'] + after(
+            ['repeat 10\nset the %s of %s to the %s of %s + 5\nwait 1 millisecond with messages\nend repeat'
+             % (what, MAIN, what, MAIN) for what in ('left', 'width')])),
+        ('it is given the rect of its own frame', opened('Main') + ['look'] +
+         after(['set the rect of %s to the effective rect of %s' % (MAIN, MAIN)])),
+        ('many stacks are made', ['do windowCheckMany 20', 'look']),
         ('resizeStack changes the size', opened('Main') +
          ['do set the script of %s to "on resizeStack" & return & "if the width of me < 250 then set the width of me to 250"'
           ' & return & "end resizeStack"' % MAIN, 'look'] + after(['set the width of %s to 100' % MAIN])),
         ('resizeStack is locked out', opened('Main') + ['look'] +
          after(['lock messages\nset the rect of %s to 100,100,250,250\nunlock messages' % MAIN])),
+        ('what a script sees while the screen is locked', opened('Main') + ['look'] + seen_locked(
+            'set the rect of %s to 220,170,420,320' % MAIN, 'set the scaleFactor of %s to 2' % MAIN,
+            'set the rect of %s to 100,100,250,200' % MAIN)),
+        ('and in full screen', opened('Main') + ['do set the fullscreen of %s to true' % MAIN, 'look'] + seen_locked(
+            'get 0', 'set the fullscreenMode of %s to "letterbox"' % MAIN, 'set the rect of %s to 100,100,250,200' % MAIN)),
     ]
 
     # Full screen
@@ -217,6 +240,9 @@ def scenarios(kind):
          after(['go ' + MAIN, 'set the fullscreen of %s to false' % MAIN, 'close ' + MAIN])),
         ('it is closed while it is full screen', opened('Main') +
          after(['set the fullscreen of %s to true' % MAIN, 'close ' + MAIN, 'go ' + MAIN])),
+        ('it is closed and then full screen', opened('Main') + ['look'] +
+         after(['close ' + MAIN, 'set the fullscreen of %s to true' % MAIN, 'go ' + MAIN,
+                'close ' + MAIN, 'set the fullscreen of %s to false' % MAIN, 'go ' + MAIN])),
         ('it is resized while it is full screen', opened('Main') +
          after(['set the fullscreen of %s to true' % MAIN, 'set the rect of %s to 100,100,300,300' % MAIN,
                 'set the fullscreen of %s to false' % MAIN])),
@@ -239,6 +265,8 @@ def scenarios(kind):
         ('it is translucent when it opens', make('Main') + ['do set the blendLevel of %s to 50' % MAIN] +
          after(['go ' + MAIN, 'set the blendLevel of %s to 0' % MAIN])),
         ('a palette that is translucent', make('Main') + after(['palette ' + MAIN, 'set the blendLevel of %s to 50' % MAIN])),
+        ('it is translucent, and its card is scaled', opened('Main') + ['do set the scaleFactor of %s to 1.5' % MAIN, 'look'] +
+         after(['set the blendLevel of %s to %d' % (MAIN, level) for level in (50, 0)])),
         ('it has a shape', opened('Main') + ['do makeShape', 'look'] +
          after(['set the windowShape of %s to the id of image "shape" of %s' % (MAIN, MAIN),
                 'set the windowShape of %s to 0' % MAIN])),
@@ -248,6 +276,13 @@ def scenarios(kind):
         ('the mouse goes through it', opened('Other', 'Main') + ['look'] +
          after(['set the ignoreMouseEvents of %s to true' % MAIN]) + ['click Main 200,150', 'look'] +
          after(['set the ignoreMouseEvents of %s to false' % MAIN]) + ['click Main 200,150', 'look']),
+        ('the mouse goes through one that is translucent', opened('Other', 'Main') + ['look'] +
+         after(['set the ignoreMouseEvents of %s to true' % MAIN, 'set the blendLevel of %s to 50' % MAIN]) +
+         ['click Main 200,150', 'look'] + after(['set the blendLevel of %s to 0' % MAIN]) +
+         ['click Main 200,150', 'look'] + after(['set the ignoreMouseEvents of %s to false' % MAIN])),
+        ('the mouse goes through it when it opens again', opened('Other', 'Main') + ['look'] +
+         after(['close %s\nset the ignoreMouseEvents of %s to true\ngo %s' % (MAIN, MAIN, MAIN)]) +
+         ['click Main 200,150', 'look']),
     ]
 
     # Which is in front, and which has the keyboard
@@ -293,6 +328,9 @@ def scenarios(kind):
                                                               'close ' + DIALOG])),
         ('a popup', opened('Main') + make('Dialog') + ['later popup %s at 250,200' % DIALOG, 'look'] +
          after(['close ' + DIALOG])),
+        ('a popup of an object, with the mouse over no stack', opened('Main') + make('Dialog') + [
+            'later dispatch "windowCheckPopup" to card 1 of %s with "Dialog", "100,50"' % MAIN, 'look',
+            'outside 900,650', 'look']),
     ]
 
     # What a user does with the mouse, and a taskbar

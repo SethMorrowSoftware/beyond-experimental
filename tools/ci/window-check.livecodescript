@@ -37,6 +37,10 @@ on windowCheckStart
             "windowCheckNote " & quote & tMessage & quote & ", the long id of the target, p1, p2, p3, p4" & return & \
             "pass " & tMessage & return & "end " & tMessage & return after tScript
    end repeat
+   -- (a popup that an object opens, whose script need not run for it: the steps go on
+   -- while it is open, and a stack whose script runs cannot be deleted)
+   put "on windowCheckPopup pStack, pAt" & return & "popup stack pStack at pAt" & return & \
+         "end windowCheckPopup" & return after tScript
    set the script of stack "Messages" to tScript
    insert the script of stack "Messages" into front
    put the milliseconds into sLast
@@ -130,6 +134,28 @@ on makeStack pName, pRect, pColor
    unlock messages
    set the defaultStack to "Exchange"
 end makeStack
+
+-- New stacks, one after the other: how many of them have the rect that a script gave them
+on windowCheckMany pCount
+   local tNumber, tRight
+   lock messages
+   repeat with tNumber = 1 to pCount
+      create stack ("Many" & tNumber)
+      set the rect of stack ("Many" & tNumber) to 200,150,500,350
+      go stack ("Many" & tNumber)
+      wait tNumber mod 7 * 5 milliseconds with messages
+   end repeat
+   wait 500 milliseconds with messages
+   put 0 into tRight
+   repeat with tNumber = 1 to pCount
+      if the rect of stack ("Many" & tNumber) is "200,150,500,350" then
+         add 1 to tRight
+      end if
+      delete stack ("Many" & tNumber)
+   end repeat
+   unlock messages
+   windowCheckSay tRight && "of" && pCount && "new stacks have the rect that a script gave them"
+end windowCheckMany
 
 -- An image for the windowShape of stack "Main": its left half, but for a part that is seen
 -- through at the top of it
