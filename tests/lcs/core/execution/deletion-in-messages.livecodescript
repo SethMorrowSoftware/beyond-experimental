@@ -23,7 +23,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 -- The stack "test" has the cards "one" to "four", the background "shared" on the
 -- first three, and on card "one" a group "own" and a button "b".
 
+-- A setting that is not the stack's
+local sSelectGrouped
+
+on TestSetup
+   put the selectGroupedControls into sSelectGrouped
+end TestSetup
+
 on TestTeardown
+   set the selectGroupedControls to sSelectGrouped
    lock messages
    if there is a stack "back" then delete stack "back"
    if there is a stack "test" then delete stack "test"
@@ -1034,3 +1042,95 @@ on TestCutTheSelection
          kSelect & "cut|choose browse tool", \
          "one+shared two+shared three+shared four at one"
 end TestCutTheSelection
+
+-- The card is still open in the last messages about its focus, when the stack has left it
+on TestEditAGroupOfACardThatIsLeft
+   _Check "goes to another card", "stack 'test'", \
+         "on focusOut|if the number of this card is 2 then start editing group 'own' of card 'one' of stack 'test'|WAIT|end focusOut", \
+         "go card 'two'|stop editing", \
+         "one+own+shared two+shared three+shared four at two"
+   _Check "a group of several cards", "stack 'test'", \
+         "on focusOut|if the number of this card is 2 then start editing group 'shared' of card 'one' of stack 'test'|WAIT|end focusOut", \
+         "go card 'two'|stop editing", \
+         "one+own+shared two+shared three+shared four at two"
+end TestEditAGroupOfACardThatIsLeft
+
+-- What is edited goes: the group itself, or its card
+on TestEditAGroupThatGoes
+   local tMessage, tGroup
+   repeat for each item tMessage in "deleteGroup,deleteBackground"
+      _Check tMessage, "stack 'test'", \
+            "on" && tMessage & "|start editing group 'own' of card 'one' of stack 'test'|WAIT|end" && tMessage, \
+            "delete group 'own' of card 'one'|stop editing", \
+            "one+shared two+shared three+shared four at one"
+   end repeat
+   repeat for each item tMessage in "closeCard,deleteCard,preOpenCard,openCard"
+      repeat for each item tGroup in "own,shared"
+         _Check tMessage && tGroup, "stack 'test'", \
+               "local sIsDone|on" && tMessage & "|if sIsDone then pass" && tMessage & "|put true into sIsDone|start editing group '" & tGroup & "' of card 'one' of stack 'test'|WAIT|end" && tMessage, \
+               "delete card 'one'|stop editing", \
+               "two+shared three+shared four at two"
+      end repeat
+   end repeat
+end TestEditAGroupThatGoes
+
+-- A group of several cards. (It is ungrouped on this card only)
+on TestUngroupAGroupOfACardThatIsLeft
+   _Check "on the card that is shown", "stack 'test'", \
+         "on focusOut|if there is a group 'shared' of card 'two' of stack 'test' then ungroup group 'shared' of card 'two' of stack 'test'|WAIT|end focusOut", \
+         "go card 'two'", \
+         "one+own+shared two three+shared four at two"
+end TestUngroupAGroupOfACardThatIsLeft
+
+on TestDeleteTheStackWhenADeletedGroupIsDeselected
+   local tGroup, tHow
+   repeat for each item tGroup in "own,shared"
+      _Check "group" && tGroup, "back", \
+            "on selectedObjectChanged|if there is a stack 'test' then delete stack 'test'|WAIT|end selectedObjectChanged", \
+            "lock messages|choose pointer tool|select group '" & tGroup & "' of card 'one' of stack 'test'|unlock messages|delete group '" & tGroup & "' of card 'one' of stack 'test'|choose browse tool", \
+            "no stack"
+      _Check "a button in group" && tGroup, "back", \
+            "on selectedObjectChanged|if there is a stack 'test' then delete stack 'test'|WAIT|end selectedObjectChanged", \
+            "lock messages|set the selectGroupedControls to true|choose pointer tool|select button 'in " & tGroup & "' of card 'one' of stack 'test'|unlock messages|delete group '" & tGroup & "' of card 'one' of stack 'test'|choose browse tool", \
+            "no stack"
+   end repeat
+end TestDeleteTheStackWhenADeletedGroupIsDeselected
+
+-- A handler of what a copy sends deletes what was copied, or where the copy goes to
+on TestDeleteACopyOrItsCardOrStack
+   local tWhat, tMessage, tDelete, tExpected
+   repeat for each item tWhat in "button 'b',group 'own'"
+      repeat for each item tMessage in "newButton,newGroup,newBackground"
+         if word 1 of tWhat is "button" and tMessage is not "newButton" then next repeat
+         if word 1 of tWhat is "group" and tMessage is "newButton" then next repeat
+         repeat for each item tDelete in "one,two"
+            put "one+own+shared three+shared four at one" into tExpected
+            if tDelete is "one" then
+               put "two+shared+own three+shared four at two" into tExpected
+               if word 1 of tWhat is "button" then delete char 11 to 14 of tExpected
+            end if
+            _Check tWhat & "," && tMessage && "deletes card" && tDelete, "back", \
+                  "on" && tMessage & "|if there is a card '" & tDelete & "' of stack 'test' then delete card '" & tDelete & "' of stack 'test'|WAIT|end" && tMessage, \
+                  "copy" && tWhat && "of card 'one' of stack 'test' to card 'two' of stack 'test'", tExpected
+         end repeat
+         _Check tWhat & "," && tMessage && "deletes the stack", "back", \
+               "on" && tMessage & "|if there is a stack 'test' then delete stack 'test'|WAIT|end" && tMessage, \
+               "copy" && tWhat && "of card 'one' of stack 'test' to card 'two' of stack 'test'", "no stack"
+      end repeat
+   end repeat
+end TestDeleteACopyOrItsCardOrStack
+
+on TestDeleteTheCardOfAClonedGroup
+   local tMessage
+   repeat for each item tMessage in "newGroup,newBackground"
+      _Check tMessage && "deletes the card", "back", \
+            "on" && tMessage & "|if there is a card 'one' of stack 'test' then delete card 'one' of stack 'test'|WAIT|end" && tMessage, \
+            "clone group 'own' of card 'one' of stack 'test'", \
+            "two+shared three+shared four at two"
+      -- (Then only the copy is there. The card hears of the new background too)
+      _Check tMessage && "deletes the group", "back", \
+            "on" && tMessage & "|if word 1 of the target is 'group' then delete group 'own' of card 'one' of stack 'test'|WAIT|end" && tMessage, \
+            "clone group 'own' of card 'one' of stack 'test'", \
+            "one+shared+own two+shared three+shared four at one"
+   end repeat
+end TestDeleteTheCardOfAClonedGroup

@@ -378,8 +378,12 @@ void MCGroup::kfocus()
 			kfocused->kfocus();
 		}
 		else
-			if (!kfocusnext(True))
+		{
+			// (A handler of what this sends may delete the group)
+			MCObjectKeeper t_keeper(this);
+			if (!kfocusnext(True) && !isdeleted())
 				getcard()->kfocusnext(False);
+		}
 	}
 }
 
@@ -398,46 +402,7 @@ Boolean MCGroup::kfocusnext(Boolean top)
 		startptr = controls;
 	else
 		startptr = kfocused;
-	if (startptr != NULL)
-	{
-		MCControl *cptr = startptr;
-		do
-		{
-			if (cptr->kfocusnext(top))
-			{
-				if (kfocused == NULL)
-					oldkfocused = cptr;
-				else
-					if (cptr != kfocused)
-					{
-						MCControl *tptr = kfocused;
-						kfocused = NULL;
-						tptr->kunfocus();
-						if (kfocused == NULL)
-						{
-							kfocused = cptr;
-							kfocused->kfocus();
-
-							// MW-2007-07-05: [[ Bug 2065 ]] - Make sure the group is marked as focused if we have focused a control.
-							state |= CS_KFOCUSED;
-						}
-					}
-				return True;
-			}
-			cptr = cptr->next();
-		}
-		while (cptr != controls);
-	}
-	if (state & CS_KFOCUSED && kfocused != NULL)
-	{
-		MCControl *tptr = kfocused;
-		kfocused = NULL;
-		tptr->kunfocus();
-		if (kfocused != NULL)
-			return True;
-		kfocused = tptr;
-	}
-	return False;
+	return movefocus(startptr, true, top);
 }
 
 Boolean MCGroup::kfocusprev(Boolean bottom)
@@ -452,41 +417,101 @@ Boolean MCGroup::kfocusprev(Boolean bottom)
 		startptr = (controls == NULL ? NULL : controls->prev());
 	else
 		startptr = kfocused;
-	if (startptr != NULL)
+	return movefocus(startptr, false, bottom);
+}
+
+bool MCGroup::holds(const MCControlHandle& p_control) const
+{
+	return p_control.IsValid() && p_control->getparent() == this;
+}
+
+bool MCGroup::losefocus(void)
+{
+	MCControl *t_control = kfocused;
+	kfocused = NULL;
+	t_control->kunfocus();
+	return kfocused == NULL;
+}
+
+MCControl *MCGroup::getfocustarget(MCControl *p_control)
+{
+	while (p_control->gettype() == CT_GROUP)
 	{
-		MCControl *cptr = startptr;
-		do
+		MCGroup *t_group = static_cast<MCGroup *>(p_control);
+		MCControl *t_next = t_group->kfocused != NULL ? t_group->kfocused : t_group->oldkfocused;
+		if (t_next == NULL)
+			break;
+		p_control = t_next;
+	}
+	return p_control;
+}
+
+Boolean MCGroup::givefocus(const MCControlHandle& p_control, bool p_forward)
+{
+	// (A handler may ungroup the group. The control is on the card itself then)
+	MCControlHandle t_target(getfocustarget(p_control));
+	if (holds(p_control))
+	{
+		if (kfocused == NULL)
 		{
-			if (cptr->kfocusprev(bottom))
-			{
-				if (kfocused == NULL)
-					oldkfocused = cptr;
-				else
-					if (cptr != kfocused)
-					{
-						MCControl *tptr = kfocused;
-						kfocused = NULL;
-						tptr->kunfocus();
-						if (kfocused == NULL)
-						{
-							kfocused = cptr;
-							kfocused->kfocus();
-						}
-					}
-				return True;
-			}
-			cptr = cptr->prev();
+			oldkfocused = p_control;
+			return True;
 		}
-		while (cptr != controls->prev());
+		if (p_control.IsBoundTo(kfocused) || !losefocus())
+			return True;
+		// (The parent of a shared group is the stack when it is not on the card any more)
+		if (holds(p_control) && parent->gettype() != CT_STACK)
+		{
+			kfocused = p_control;
+			kfocused->kfocus();
+
+			// MW-2007-07-05: [[ Bug 2065 ]] - Make sure the group is marked as focused if we have focused a control.
+			if (p_forward)
+				state |= CS_KFOCUSED;
+			return True;
+		}
+		state &= ~CS_KFOCUSED;
+		return isungrouped() && t_target.IsValid() && t_target->getcard()->followfocus(t_target);
+	}
+
+	// (That was in the messages of a group in this one, which has given it already)
+	if (isungrouped() && t_target.IsValid())
+		t_target->getcard()->followfocus(t_target);
+	return True;
+}
+
+Boolean MCGroup::movefocus(MCControl *p_start, bool p_forward, Boolean p_from_end)
+{
+	MCObjectKeeper t_keeper(this);
+	MCControlHandle t_control(p_start);
+	while (holds(t_control))
+	{
+		// (Only a group that has the keyboard sends something for this question, and it
+		// may be gone then)
+		MCControlHandle t_after(p_forward ? t_control->next() : t_control->prev());
+		bool t_was_last = t_control.IsBoundTo(p_forward ? controls->prev() : controls);
+		bool t_takes = p_forward ? t_control->kfocusnext(p_from_end) : t_control->kfocusprev(p_from_end);
+		if (t_takes && t_control.IsValid())
+			return givefocus(t_control, p_forward);
+		if (holds(t_control))
+		{
+			if (t_control.IsBoundTo(p_forward ? controls->prev() : controls))
+				break;
+			t_control = p_forward ? t_control->next() : t_control->prev();
+		}
+		else
+		{
+			if (t_was_last)
+				break;
+			t_control = t_after;
+		}
 	}
 	if (state & CS_KFOCUSED && kfocused != NULL)
 	{
-		MCControl *tptr = kfocused;
-		kfocused = NULL;
-		tptr->kunfocus();
-		if (kfocused != NULL)
+		MCControlHandle t_left(kfocused);
+		if (!losefocus())
 			return True;
-		kfocused = tptr;
+		kfocused = holds(t_left) ? t_left.Get() : NULL;
 	}
 	return False;
 }
@@ -495,12 +520,12 @@ void MCGroup::kunfocus()
 {
 	if (kfocused != NULL)
 	{
-		MCControl *tkfocused = kfocused;
-		kfocused = NULL;
-		tkfocused->kunfocus();
-		if (kfocused != NULL)
+		// (A handler of what this sends may delete the control, or the group)
+		MCObjectKeeper t_keeper(this);
+		MCControlHandle t_left(kfocused);
+		if (!losefocus())
 			return;
-		oldkfocused = tkfocused;
+		oldkfocused = holds(t_left) ? t_left.Get() : NULL;
 	}
 	else
 		oldkfocused = NULL;
@@ -513,6 +538,8 @@ Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
 		kfocused = oldkfocused;
 	if (kfocused == NULL)
 		return False;
+	// (A handler of what these send may delete the control, or the group)
+	MCObjectKeeper t_keeper(this);
 	if (flags & F_TAB_GROUP_BEHAVIOR)
 		switch (key)
 		{
@@ -538,10 +565,11 @@ Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		default:
 			newkfocused = kfocused;
-			MCControl *oldfocused = kfocused;
+			MCControlHandle oldfocused(kfocused);
 			if (kfocused->kdown(p_string, key))
 			{
-				radio(0, oldfocused);
+				if (holds(oldfocused))
+					radio(0, oldfocused);
 				newkfocused = NULL;
 				return True;
 			}
@@ -1121,22 +1149,11 @@ Boolean MCGroup::del(bool p_check_flag)
 	if (!isdeletable(p_check_flag))
 	    return False;
 	
-	// While a group is edited, the stack has its controls. The stack takes the editing
-	// back before the group goes, or one that it is in; a handler of what that sends
-	// may delete the group itself.
+	// (A handler of what this sends may delete the group itself)
 	MCObjectKeeper t_keeper(this);
-	MCStack *t_stack = getstack();
-	for (MCObject *t_edited = t_stack->getediting();
-	     t_edited != nullptr && t_edited->gettype() == CT_GROUP;
-	     t_edited = t_edited->getparent())
-	{
-		if (t_edited != this)
-			continue;
-		t_stack->stopedit();
-		if (isdeleted())
-			return False;
-		break;
-	}
+	getstack()->stopeditof(this);
+	if (isdeleted())
+		return False;
 	
 	return MCControl::del(p_check_flag);
 }
@@ -1916,26 +1933,54 @@ MCGroup *MCGroup::takeungroupedornew(void)
 	return (MCGroup *)s_ungrouped->remove(s_ungrouped);
 }
 
+MCControl *MCGroup::takefirstcontrol(void)
+{
+	if (controls == NULL)
+		return NULL;
+
+	MCControl *t_control = controls->remove(controls);
+	if (t_control == mfocused)
+	{
+		mfocused = nullptr;
+		mgrabbed = False;
+	}
+	if (t_control == newkfocused)
+		newkfocused = NULL;
+	if (t_control == oldkfocused)
+		oldkfocused = NULL;
+	if (t_control == kfocused)
+	{
+		kfocused = NULL;
+		state &= ~CS_KFOCUSED;
+	}
+	return t_control;
+}
+
 void MCGroup::keepasungrouped(void)
 {
 	insertto(s_ungrouped);
 }
 
-bool MCGroup::takefromungrouped(void)
+bool MCGroup::isungrouped(void)
 {
 	MCGroup *t_group = s_ungrouped;
 	if (t_group != NULL)
 		do
 		{
 			if (t_group == this)
-			{
-				remove(s_ungrouped);
 				return true;
-			}
 			t_group = t_group->next();
 		}
 		while (t_group != s_ungrouped);
 	return false;
+}
+
+bool MCGroup::takefromungrouped(void)
+{
+	if (!isungrouped())
+		return false;
+	remove(s_ungrouped);
+	return true;
 }
 
 void MCGroup::rejoinstack(void)
@@ -2002,6 +2047,8 @@ void MCGroup::appendcontrol(MCControl *newcontrol)
 void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
 {
 	cptr = cptr->remove(controls);
+	// (A handler of selectedObjectChanged may delete the group)
+	MCObjectKeeper t_keeper(this);
 	if (opened)
 	{
 		cptr->close();

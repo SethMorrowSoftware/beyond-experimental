@@ -758,6 +758,8 @@ Boolean MCStack::kfocusnext(Boolean top)
 {
 	if (!opened || flags & F_CANT_MODIFY || gettool(this) != T_BROWSE)
 		return False;
+	// (A handler of what this sends may delete the stack)
+	MCObjectKeeper t_keeper(this);
 	Boolean done = curcard->kfocusnext(top);
 	
 	// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such
@@ -771,6 +773,8 @@ Boolean MCStack::kfocusprev(Boolean bottom)
 {
 	if (!opened || flags & F_CANT_MODIFY || gettool(this) != T_BROWSE)
 		return False;
+	// (A handler of what this sends may delete the stack)
+	MCObjectKeeper t_keeper(this);
 	Boolean done = curcard->kfocusprev(bottom);
 	
 	// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such

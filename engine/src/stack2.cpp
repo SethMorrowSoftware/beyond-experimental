@@ -819,6 +819,9 @@ void MCStack::ungroup(MCGroup *source)
 	source->getcontrols();
 	if (!curcard->removecontrol(source, False, True))
 		return;
+	// (A card that the stack is just leaving has it open still, as in startedit())
+	while (source->getopened())
+		source->close();
 	// (A shared group that relayer has put into a group of another card comes out of it)
 	if (source->isshared() && getgroupwith(source) != nullptr)
 	{
@@ -908,6 +911,10 @@ void MCStack::startedit(MCGroup *group)
 	while (curcard != t_card);
 
 	MCscreen->cancelmessageobject(curcard, NULL);
+	// (When the stack is just leaving the card of the group, that is still open: this
+	// happens in the last messages about its focus. The controls would stay open after it)
+	while (group->getopened())
+		group->close();
 	group->rejoinstack();
 	editing = group;
 
@@ -1044,6 +1051,35 @@ void MCStack::stopedit()
 	// (A handler of the messages about the focus may delete the group, or leave its card)
 	if (t_edited.IsValid() && t_edited->getopened() && gettool(this) == T_POINTER)
 		MCSelectedObjectsAdd(t_edited);
+}
+
+// Whether the editing of a group needs an object to go on, and to end
+static bool isineditof(MCGroup *p_edited, MCCard *p_shown_after, MCObject *p_object)
+{
+	if (p_object == p_shown_after)
+		return true;
+	MCObject *t_group = p_edited;
+	while (t_group != p_object && t_group->getparent() != nullptr && t_group->getparent()->gettype() == CT_GROUP)
+		t_group = t_group->getparent();
+	if (t_group == p_object)
+		return true;
+	// (A group that the cards share stays when one of them goes)
+	return p_object->gettype() == CT_CARD && !static_cast<MCGroup *>(t_group)->isshared()
+			&& static_cast<MCCard *>(p_object)->checkid(t_group->getid());
+}
+
+void MCStack::stopeditof(MCObject *p_object)
+{
+	if (editing == NULL || !isineditof(editing, savecard, p_object))
+		return;
+	stopedit();
+
+	// (A handler of what that sends may have started it again)
+	if (editing != NULL && !p_object->isdeleted() && isineditof(editing, savecard, p_object))
+	{
+		MCMessagesLocked t_locked;
+		stopedit();
+	}
 }
 
 void MCStack::updatemenubar()

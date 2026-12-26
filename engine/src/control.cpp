@@ -516,6 +516,9 @@ Boolean MCControl::del(bool p_check_flag)
 		break;
 	}
 
+	// (A handler of these may have started to edit the group, too)
+	if (gettype() == CT_GROUP && !isdeleted())
+		getstack()->stopeditof(this);
 	if (!t_deletion.takes())
 		return False;
 
@@ -524,6 +527,8 @@ Boolean MCControl::del(bool p_check_flag)
 	// to close it, and none of them may keep it.
 	if (gettype() == CT_GROUP)
 	{
+		// (What closes with them sends selectedObjectChanged when all of this is done)
+		MCSelectedObjectsClosing t_closing;
 		MCStack *t_stack = getstack();
 		if (static_cast<MCGroup *>(this)->isshared())
 		{
@@ -534,6 +539,8 @@ Boolean MCControl::del(bool p_check_flag)
 		// (The same goes for those that are in it)
 		t_stack->removecontentsfromcards(static_cast<MCGroup *>(this));
 	}
+	if (isdeleted())
+		return False;
 
 	// IM-2016-10-05: [[ Bug 17008 ]] Dirty selection handles when object deleted
 	// OXT-Beyond: (also those of an editMode, and of what is in a group)
@@ -555,12 +562,17 @@ Boolean MCControl::del(bool p_check_flag)
         case CT_CARD:
             if (!parent.GetAs<MCCard>()->removecontrol(this, False, True))
 				return False;
+            // (A handler of selectedObjectChanged may have deleted it)
+            if (isdeleted())
+				return False;
             removereferences();
 			getstack()->removecontrol(this);
 			break;
         
         case CT_GROUP:
 			parent.GetAs<MCGroup>()->removecontrol(this, True);
+            if (isdeleted())
+				return False;
             removereferences();
 			break;
 

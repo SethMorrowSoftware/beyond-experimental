@@ -264,6 +264,8 @@ void MCCard::close()
 
 void MCCard::kfocus()
 {
+	// (A handler of what this sends may delete the card)
+	MCObjectKeeper t_keeper(this);
 	if (oldkfocused != NULL && kfocused == NULL)
 	{
 		kfocused = oldkfocused;
@@ -278,44 +280,108 @@ void MCCard::kfocus()
 		kfocusnext(True);
 }
 
-bool MCCard::movefocus(MCObjptr *p_next)
+bool MCCard::losefocus(void)
 {
-	if (kfocused != p_next)
-	{
-		MCControlHandle t_next = p_next->getref()->GetHandle();
-		oldkfocused = kfocused;
-		kfocused = NULL;
-		if (oldkfocused != NULL)
-		{
-			MCField *t_active = MCField::getactive();
-			if (t_active != nil && oldkfocused->getref() == t_active
-			        && !t_active->getflag(F_LIST_BEHAVIOR))
-				t_active->unselect(False, True);
-			// MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
-			//   (otherwise the engine state can change due to script).
-			MCscreen -> controllostfocus(getstack(), oldkfocused -> getid());
-			// Mark card as unfocused
-			setstate(false, CS_KFOCUSED);
-			oldkfocused->getref()->kunfocus();
-			if (oldkfocused == NULL)
-				return false;
+	oldkfocused = kfocused;
+	kfocused = NULL;
+	if (oldkfocused == NULL)
+		return true;
 
-			// A handler of what this sends may have deleted the next control or the
-			// card, or have moved the control to another layer
-			p_next = t_next ? getobjptrforcontrol(t_next) : NULL;
-			if (kfocused == NULL && p_next == NULL)
+	MCField *t_active = MCField::getactive();
+	if (t_active != nil && oldkfocused->getref() == t_active
+	        && !t_active->getflag(F_LIST_BEHAVIOR))
+		t_active->unselect(False, True);
+	// MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
+	//   (otherwise the engine state can change due to script).
+	MCscreen -> controllostfocus(getstack(), oldkfocused -> getid());
+	// Mark card as unfocused
+	setstate(false, CS_KFOCUSED);
+	oldkfocused->getref()->kunfocus();
+	return oldkfocused != NULL;
+}
+
+bool MCCard::findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Boolean& r_done)
+{
+	uindex_t t_places = 0;
+	MCObjptr *t_counted = objptrs;
+	do
+	{
+		t_places++;
+		t_counted = t_counted->next();
+	}
+	while (t_counted != objptrs);
+
+	MCObjptr *t_place = p_place;
+	while (t_places-- > 0)
+	{
+		// (Only a group that has the keyboard sends something for this question)
+		MCControlHandle t_control(t_place->getref());
+		MCControlHandle t_after((p_forward ? t_place->next() : t_place->prev())->getref());
+		uint32_t t_places_deleted = m_places_deleted;
+		bool t_takes = p_forward ? t_control->kfocusnext(p_from_end) : t_control->kfocusprev(p_from_end);
+		if (isdeleted())
+			return false;
+		if (m_places_deleted != t_places_deleted)
+			t_place = t_control.IsValid() ? getobjptrforcontrol(t_control) : NULL;
+
+		if (t_takes && t_place != NULL)
+		{
+			MCControlHandle t_target(MCGroup::getfocustarget(t_control));
+			if (kfocused != t_place)
+			{
+				if (!losefocus())
+					return false;
+
+				// A handler of what this sends may have deleted the next control or the
+				// card, or have moved the control to another layer
+				t_place = t_control.IsValid() ? getobjptrforcontrol(t_control) : NULL;
+				if (kfocused == NULL)
+					kfocused = t_place;
+			}
+			if (kfocused != NULL)
+			{
+				// MW-2014-07-29: [[ Bug 13001 ]] Sync the view focus before the engine state
+				//   (otherwise the engine state can change due to script).
+				MCscreen -> controlgainedfocus(getstack(), kfocused -> getid());
+				// Mark card as focused
+				setstate(true, CS_KFOCUSED);
+				kfocused->getref()->kfocus();
+				r_done = True;
+				return true;
+			}
+
+			// (Or have ungrouped it)
+			if (t_target.IsValid() && followfocus(t_target))
+			{
+				r_done = True;
+				return true;
+			}
+		}
+		else if (t_takes && t_control.IsValid())
+		{
+			// (The group had given it already, before a handler ungrouped it)
+			r_done = True;
+			return true;
+		}
+
+		if (t_place != NULL)
+			t_place = p_forward ? t_place->next() : t_place->prev();
+		else
+		{
+			// (The next one has its turn when it is gone)
+			t_place = t_after.IsValid() ? getobjptrforcontrol(t_after) : NULL;
+			if (t_place == NULL)
 				return false;
 		}
-		if (kfocused == NULL)
-			kfocused = p_next;
 	}
-	// MW-2014-07-29: [[ Bug 13001 ]] Sync the view focus before the engine state
-	//   (otherwise the engine state can change due to script).
-	MCscreen -> controlgainedfocus(getstack(), kfocused -> getid());
-	// Mark card as focused
-	setstate(true, CS_KFOCUSED);
-	kfocused->getref()->kfocus();
 	return true;
+}
+
+bool MCCard::followfocus(MCControl *p_control)
+{
+	if (opened && kfocused == NULL)
+		kfocusset(p_control);
+	return kfocused != NULL;
 }
 
 Boolean MCCard::kfocusnext(Boolean top)
@@ -334,19 +400,10 @@ Boolean MCCard::kfocusnext(Boolean top)
 		startptr = kfocused;
 	Boolean done = False;
 	defbutton = NULL;
-	MCObjptr *tptr = startptr;
-	do
-	{
-		if (tptr->getref()->kfocusnext(top))
-		{
-			if (!movefocus(tptr))
-				return False;
-			done = True;
-			break;
-		}
-		tptr = tptr->next();
-	}
-	while (tptr != startptr);
+	// (A handler of what these send may delete the card)
+	MCObjectKeeper t_keeper(this);
+	if (!findfocus(startptr, true, top, done))
+		return False;
 	if (!done && kfocused != NULL)
 		done = kfocused->getref()->kfocusnext(True);
 	if (done && odefbutton != NULL && defbutton != odefbutton)
@@ -372,19 +429,10 @@ Boolean MCCard::kfocusprev(Boolean bottom)
 		startptr = kfocused;
 	Boolean done = False;
 	defbutton = NULL;
-	MCObjptr *tptr = startptr;
-	do
-	{
-		if (tptr->getref()->kfocusprev(bottom))
-		{
-			if (!movefocus(tptr))
-				return False;
-			done = True;
-			break;
-		}
-		tptr = tptr->prev();
-	}
-	while (tptr != startptr);
+	// (A handler of what these send may delete the card)
+	MCObjectKeeper t_keeper(this);
+	if (!findfocus(startptr, false, bottom, done))
+		return False;
 	if (!done && kfocused != NULL)
 		done = kfocused->getref()->kfocusprev(True);
 	if (done && odefbutton != NULL && defbutton != odefbutton)
@@ -1132,11 +1180,16 @@ Boolean MCCard::del(bool p_check_flag)
 	state &= ~CS_NO_MESSAGES;
 	if (isdeleted())
 		return False;
+	getstack()->stopeditof(this);
+	if (isdeleted())
+		return False;
 
 	// (They may have deleted some of its controls, too)
 	clean();
 	if (objptrs != NULL)
 	{
+		// (What closes on other cards sends selectedObjectChanged when all of this is done)
+		MCSelectedObjectsClosing t_closing;
 		MCObjptr *optr = objptrs;
 		do
 		{
@@ -1169,6 +1222,8 @@ Boolean MCCard::del(bool p_check_flag)
 		}
 		while (optr != objptrs);
 	}
+	if (isdeleted())
+		return False;
     
     removereferences();
     
@@ -1444,6 +1499,7 @@ void MCCard::kfocusset(MCControl *target)
 {
 	if (objptrs != NULL)
 	{
+		MCObjectKeeper t_keeper(this);
 		MCObjptr *tkfocused = kfocused;
 		if (tkfocused != NULL && tkfocused->getref() != target)
 		{
@@ -1482,6 +1538,10 @@ void MCCard::kfocusset(MCControl *target)
 					odefbutton->setdefault(defbutton == NULL);
 				return;
 			}
+			// (A group takes the keyboard from its controls for this, and a handler of
+			// what they send may delete it, or the card)
+			if (kfocused == NULL || isdeleted())
+				return;
 			kfocused = kfocused->next();
 		}
 		while (kfocused != objptrs);
@@ -2723,6 +2783,8 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
             
 			if (opened)
 			{
+				// (A handler of selectedObjectChanged may delete the stack)
+				MCObjectKeeper t_keeper(t_stack);
 				cptr->close();
 				cptr->setparent(t_stack);
 			}

@@ -1006,13 +1006,19 @@ void MCStack::removecard(MCCard *cptr)
 	if (m_own_card == cptr)
 		stoplooking();
 
+	// A handler of closeCard or deleteCard may have started to edit a group. While it is
+	// edited the cards are the saved ones
+	MCObjectKeeper t_keeper(this);
+	stopeditof(cptr);
+	if (cptr->isdeleted())
+		return;
 	if (state & CS_IGNORE_CLOSE)
 	{
 		// The stack is closing, and of its cards only the current one is open
 		if (curcard == cptr)
 			curcard = cptr->next();
 		cptr->close();
-		cptr->remove(cards);
+		cptr->remove(editing != NULL ? savecards : cards);
 		if (cards == NULL)
 		{
 			cards = curcard = MCTemplatesGetCard()->clone(False, False);
@@ -1025,8 +1031,12 @@ void MCStack::removecard(MCCard *cptr)
 			setcard(cptr->next(), True, False);
 		// If there is no other, an empty one takes its place. When a handler
 		// deletes that one, too, the next comes without a message.
-		for (int i = 0; i < 2 && curcard == cptr; i++)
+		for (int i = 0; i < 2; i++)
 		{
+			// (One of preOpenCard may have gone back to it, or edit a group)
+			stopeditof(cptr);
+			if (curcard != cptr)
+				break;
 			MCCard *newcard = MCTemplatesGetCard()->clone(False, False);
 			newcard->setparent(this);
 			newcard->appendto(cards);
@@ -1041,7 +1051,7 @@ void MCStack::removecard(MCCard *cptr)
 		// (A handler may have deleted this one before)
 		if (cptr->isdeleted())
 			return;
-		cptr->remove(cards);
+		cptr->remove(editing != NULL ? savecards : cards);
 		dirtywindowname();
 	}
 	MCRecentCardsForgetCard(cptr);

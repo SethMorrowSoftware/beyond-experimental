@@ -766,6 +766,9 @@ public:
 	void ungroup(MCGroup *source);
 	void startedit(MCGroup *group);
 	void stopedit();
+	// Stops it when an object is about to go that it can't do without: the group, one
+	// that it is in, its card, or the card that is shown again afterwards
+	void stopeditof(MCObject *p_object);
 	void updatemenubar();
 	
 	// MW-2011-09-12: [[ MacScroll ]] The 'next' scroll setting (i.e. what it should be with

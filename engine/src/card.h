@@ -48,10 +48,14 @@ protected:
 	Boolean mgrabbed;
 	MCCdata *savedata;
 
-	// Takes the focus from the control that has it, and gives it to that of
-	// p_next. False if that can't have it, as a handler of the messages of the
-	// other has deleted it or the card
-	bool movefocus(MCObjptr *p_next);
+	// The keyboard leaves the control that has it. False when a handler of what that
+	// sends has deleted that control, or the card
+	bool losefocus(void);
+
+	// Asks the controls, from p_place on, whether they take the keyboard, and gives it to
+	// the first that does. False if there is nothing left to do then, as a handler of what
+	// this sends has deleted the control that had it, or the card
+	bool findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Boolean& r_done);
 
 	// Takes a control's place out of the card. It is gone then, also for what had
 	// the focus there
@@ -166,6 +170,10 @@ public:
 	IO_stat loadobjects(IO_handle stream, uint32_t version);
 
 	void kfocusset(MCControl *target);
+	// The control was about to get the keyboard, or had just got it, when a handler
+	// ungrouped its group: it has it on the card itself then, unless the handler has given
+	// it to another one. False when no control of the card has it
+	bool followfocus(MCControl *p_control);
 	MCCard *clone(Boolean attach, Boolean controls, MCStack *p_parent = nullptr);
 	void clonedata(MCCard *source);
 	void replacedata(MCStack *source);
