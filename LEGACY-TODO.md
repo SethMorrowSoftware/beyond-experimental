@@ -254,7 +254,7 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/dispatch.cpp:261](engine/src/dispatch.cpp#L261) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:300](engine/src/dispatch.cpp#L300) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:1701](engine/src/dispatch.cpp#L1701) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
-- [engine/src/dispatch.cpp:2039](engine/src/dispatch.cpp#L2039) `TODO: what about other 'special' chars added by unicode?`
+- [engine/src/dispatch.cpp:2045](engine/src/dispatch.cpp#L2045) `TODO: what about other 'special' chars added by unicode?`
 - [engine/src/dskmac.cpp:1176](engine/src/dskmac.cpp#L1176) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1201](engine/src/dskmac.cpp#L1201) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1603](engine/src/dskmac.cpp#L1603) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
@@ -269,10 +269,10 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/exec-extension.cpp:781](engine/src/exec-extension.cpp#L781) `TODO: Augment error`
 - [engine/src/exec-interface-stack.cpp:125](engine/src/exec-interface-stack.cpp#L125) `TODO`
 - [engine/src/exec-network.cpp:181](engine/src/exec-network.cpp#L181) `TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've`
-- [engine/src/exec-pasteboard.cpp:556](engine/src/exec-pasteboard.cpp#L556) `TODO: support multiple items`
-- [engine/src/exec-pasteboard.cpp:691](engine/src/exec-pasteboard.cpp#L691) `TODO: support multiple items`
-- [engine/src/exec-pasteboard.cpp:1418](engine/src/exec-pasteboard.cpp#L1418) `TODO: support multiple items`
-- [engine/src/exec-pasteboard.cpp:1460](engine/src/exec-pasteboard.cpp#L1460) `TODO: support multiple items`
+- [engine/src/exec-pasteboard.cpp:560](engine/src/exec-pasteboard.cpp#L560) `TODO: support multiple items`
+- [engine/src/exec-pasteboard.cpp:695](engine/src/exec-pasteboard.cpp#L695) `TODO: support multiple items`
+- [engine/src/exec-pasteboard.cpp:1422](engine/src/exec-pasteboard.cpp#L1422) `TODO: support multiple items`
+- [engine/src/exec-pasteboard.cpp:1464](engine/src/exec-pasteboard.cpp#L1464) `TODO: support multiple items`
 - [engine/src/externalv1.h:221](engine/src/externalv1.h#L221) `V6-TODO: Make sure these return the same as they did in previous versions - i.e. native char`
 - [engine/src/externalv1.h:360](engine/src/externalv1.h#L360) `V6-TODO: This method was never exposed / used so is now unimplemented.`
 - [engine/src/externalv1.h:363](engine/src/externalv1.h#L363) `V6-TODO: These methods are not valid for V6, the array interface needs rethinking at a later`
