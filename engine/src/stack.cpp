@@ -823,10 +823,7 @@ void MCStack::finishclosing(void)
 	
 	if (MCacptr && MCacptr->getmessagestack() == this)
 		MCacptr->setmessagestack(NULL);
-	if (state & CS_ICONIC)
-	{
-		seticonic(false);
-	}
+	changestate(false, CS_ICONIC);
 	if (MCInputGetMouseStack() == this)
 	{
 		MCInputSetMouseStack(nil);
@@ -841,8 +838,7 @@ void MCStack::finishclosing(void)
 		MCInputSetClickStack(nil);
 	if (MCfocusedstackptr == this)
 		MCfocusedstackptr = nil;
-	if (!(state & CS_ICONIC))
-		MCstacks->remove(this);
+	MCstacks->remove(this);
 	if (window != NULL && !(state & CS_FOREIGN_WINDOW))
 	{
 		MCscreen->closewindow(window);

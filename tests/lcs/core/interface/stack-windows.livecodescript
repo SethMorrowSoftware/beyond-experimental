@@ -29,9 +29,12 @@ on TestSetup
 end TestSetup
 
 on TestTearDown
-   if there is a stack "StackWindow" then
-      delete stack "StackWindow"
-   end if
+   local tName
+   repeat for each item tName in "StackWindow,StackWindowApp"
+      if there is a stack tName then
+         delete stack tName
+      end if
+   end repeat
 end TestTearDown
 
 private command _OpenWindow
@@ -184,3 +187,48 @@ on TestPopupStackAtAPlace
          "mouseStack" && quote & quote & ", mode 8, at 240,180"
    delete file tFile
 end TestPopupStackAtAPlace
+
+-- An app that a script minimized ends when its last stack closes. (It went on, without
+-- a window. It is a stack from a file, as an engine that was started with a script file
+-- does not end by itself.)
+on TestMinimizedAppEndsWithItsLastStack
+   TestSkipIfNot "shell"
+   TestSkipIf "standalone"
+   local tFile, tLog, tScript, tEngine, tCommand, tIconic, tStart, tEnd
+   put the temporary folder & slash & "stack-windows-" & random(1000000) into tLog
+   put tLog & ".livecode" into tFile
+   put ".txt" after tLog
+   create stack "StackWindowApp"
+   set the rect of stack "StackWindowApp" to kRect
+   put "on openStack" & return & "send" && quote & "minimizeIt" & quote && "to me in 200 milliseconds" & return & \
+         "end openStack" & return into tScript
+   put "on minimizeIt" & return & "set the iconic of me to the uIconic of me" & return & \
+         "send" && quote & "closeIt" & quote && "to me in 200 milliseconds" & return & \
+         "end minimizeIt" & return after tScript
+   put "on closeIt" & return & "close me" & return & "end closeIt" & return after tScript
+   put "on shutDown" & return & "put the iconic of me into URL the uLog of me" & return & \
+         "pass shutDown" & return & "end shutDown" & return after tScript
+   set the script of stack "StackWindowApp" to tScript
+   set the uLog of stack "StackWindowApp" to "file:" & tLog
+   set the itemDelimiter to ":"
+   put item 2 to -1 of the address into tEngine
+   set the itemDelimiter to comma
+   put quote & tEngine & quote && quote & tFile & quote into tCommand
+   repeat for each item tIconic in "false,true"
+      set the uIconic of stack "StackWindowApp" to tIconic
+      lock messages
+      save stack "StackWindowApp" as tFile
+      unlock messages
+      TestAssertIs "the app is saved", the result, empty
+      open process tCommand for neither
+      put the milliseconds into tStart
+      repeat until there is a file tLog or the milliseconds - tStart > 10000
+         wait 50 milliseconds with messages
+      end repeat
+      TestAssert "it ends, its iconic" && tIconic, there is a file tLog
+      kill process tCommand
+      close process tCommand
+      delete file tLog
+      delete file tFile
+   end repeat
+end TestMinimizedAppEndsWithItsLastStack

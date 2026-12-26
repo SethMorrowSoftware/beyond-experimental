@@ -222,33 +222,11 @@ void MCStack::configure(Boolean user)
 		foreachchildstack(_MCStackConfigureCallback, nil);
 }
 
-static uindex_t s_iconic_count = 0;
-
-uindex_t MCStack::geticoniccount(void)
-{
-	return s_iconic_count;
-}
-
-void MCStack::seticonic(Boolean on)
-{
-	if (on && !(state & CS_ICONIC))
-	{
-		s_iconic_count++;
-		state |= CS_ICONIC;
-	}
-	else if (!on && (state & CS_ICONIC))
-		{
-			s_iconic_count--;
-			state &= ~CS_ICONIC;
-		}
-}
-
 void MCStack::iconify()
 {
-	if (!(state & CS_ICONIC))
+	if (changestate(true, CS_ICONIC))
     {
         MCtooltip->cleartip();
-        seticonic(true);
 		MCstacks->top(NULL);
 		redrawicon();
 		curcard->message(MCM_iconify_stack);
@@ -257,9 +235,8 @@ void MCStack::iconify()
 
 void MCStack::uniconify()
 {
-	if (state & CS_ICONIC)
+	if (changestate(false, CS_ICONIC))
 	{
-		seticonic(false);
 		MCstacks->top(this);
 		curcard->message(MCM_uniconify_stack);
 		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.

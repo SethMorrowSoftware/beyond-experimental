@@ -409,7 +409,10 @@ bool X_main_loop_iteration()
 	////
 
 	// Respring support — don't quit when stacks are empty during respring
-	if (MCStack::geticoniccount() == 0 && !MCscreen->hasmessages() && MCstacks->isempty() && MCsockets.GetCount() == 0 && !MCRespringInProgress)
+	// (A stack that is minimized is in MCstacks like any other that is open.
+	// They were counted once more, and the count was wrong after a script had
+	// minimized or restored one: such an app never quit)
+	if (!MCscreen->hasmessages() && MCstacks->isempty() && MCsockets.GetCount() == 0 && !MCRespringInProgress)
 	{
 		// MW-2005-11-01: We want to keep the result here so we call with send=True
 		//   (the result is used by the development environment bootstrap code)
