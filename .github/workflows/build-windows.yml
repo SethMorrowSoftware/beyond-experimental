@@ -171,8 +171,10 @@ on:
       - 'tools/ci/x11_peer.py'
       - 'tools/ci/mac_exchange_check.py'
       - 'tools/ci/mac_peer.mm'
-      - 'tools/ci/input-check/linux.txt'
+      - 'tools/ci/input-check/linux*.txt'
       - 'tools/ci/input-check/mac.txt'
+      - 'tools/ci/window-check/linux-*.txt'
+      - 'tools/ci/window-check/mac.txt'
       - 'tools/ci/wait-check.livecodescript'
       - 'tools/ci/wait_check.py'
       - 'tools/ci/check_elf_floor.py'
@@ -1260,6 +1262,17 @@ jobs:
           VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
         run: python tools/ci/input_check.py --engine win-x86_64-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\input-check.log"
 
+      # What a user and a script get for the windows of stacks, when another
+      # program moves, sizes and closes them as a user does: each window, the
+      # messages and what a script sees, compared with what an engine as old
+      # stacks know it gave (tools/ci/window_check.py, tools/ci/window-check)
+      - name: Windows of stacks check
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: python tools/ci/window_check.py --engine win-x86_64-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\window-check.log"
+
       # The IDE's own windows, as a user sees them with Windows light and
       # dark: tools/ci/ui_tour.py starts the staged IDE with
       # tools/ci/ui-tour.livecodescript, which opens the palettes, the
@@ -1937,6 +1950,15 @@ jobs:
         env:
           VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
         run: python tools/ci/input_check.py --engine win-x86-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\input-check.log"
+
+      # What a user and a script get for the windows of stacks, as in the
+      # win-x86_64 job
+      - name: Windows of stacks check
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: python tools/ci/window_check.py --engine win-x86-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\window-check.log"
 
       # What this build's programs export, as the win-x86_64 job compares
       # it: here with the runtime for standalones that the newest release

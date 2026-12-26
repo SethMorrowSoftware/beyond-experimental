@@ -16,8 +16,8 @@
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
 """Another program on an X server, for the checks of the clipboard, of drag and
-drop and of the keys and the mouse: what an engine gives to it, and what it takes
-from it.
+drop, of the keys and the mouse and of the windows: what an engine gives to it, and
+what it takes from it.
 
   x11_peer.py offer DISPLAY SELECTION FORM=FILE[:HOW]...
       owns SELECTION (CLIPBOARD, PRIMARY) and offers these forms, in this
@@ -39,7 +39,11 @@ from it.
       "wheel DIRECTION", "wait MILLISECONDS", "focus TITLE" for the window that gets
       the keys, "leave" (this program has them) and "come back". input_check.py has
       the names of the keys. At "end" it writes "DONE" and the longest time, in
-      milliseconds, from one "press" to the next with no "wait" between them
+      milliseconds, from one "press" to the next with no "wait" between them.
+      "program TITLE" is about the program that has a window with this title: "windows"
+      says which of its windows are on the screen, and "taskbar WHAT TITLE" does what a
+      taskbar does with one ("show", "minimize", "maximize", "restore", "close";
+      window_check.py)
 
 HOW is "incr" (sends it in parts, however small it is), "stops" (sends the
 first part and no other), "silent" (never answers) or "refuse". Data over 256 KB
@@ -49,16 +53,17 @@ What happens is written to the output, one line each: "READY", "ASKED form",
 "SENT form bytes", "LOST" (another program took the selection), "GOT bytes in
 parts" ("in 0" when it came at once), "REFUSED", "NO ANSWER", "STATUS
 accept|refuse action", "FINISHED accept|refuse action", "ENTER forms", "LEAVE",
-"DROPPED". Needs python3-xlib.
+"DROPPED", "WINDOW" and what is known of it (JSON). Needs python3-xlib.
 """
 
+import json
 import os
 import select
 import sys
 import time
 
 from Xlib import X, XK, Xatom, display, error
-from Xlib.ext import xtest
+from Xlib.ext import shape, xtest
 from Xlib.protocol import event
 
 PART = 200000
@@ -72,6 +77,9 @@ KEYSYMS = {'shift': 'Shift_L', 'control': 'Control_L', 'alt': 'Alt_L', 'command'
            'capsLock': 'Caps_Lock', 'numLock': 'Num_Lock', 'keypadPlus': 'KP_Add', 'keypadMinus': 'KP_Subtract',
            'keypadTimes': 'KP_Multiply', 'keypadDivide': 'KP_Divide', 'keypadPoint': 'KP_Decimal',
            'equals': 'equal', 'deadAcute': 0xfe51, 'meaningless': 0}
+# What a window asks its window manager for (_MOTIF_WM_HINTS)
+FUNCTIONS = {2: 'can be sized', 4: 'can be moved', 8: 'can be minimized', 16: 'can be maximized', 32: 'can be closed'}
+DECORATIONS = {2: 'border', 4: 'handles', 8: 'title', 16: 'menu', 32: 'minimize box', 64: 'maximize box'}
 # X counts the wheel among the buttons
 BUTTONS = {'1': 1, '2': 2, '3': 3, '4': 8, '5': 9, 'up': 4, 'down': 5, 'left': 6, 'right': 7}
 
@@ -334,6 +342,133 @@ class Peer:
                                           data=(32, longs)))
 
 
+    # The windows of a program, and what a taskbar does with them
+
+    def get(self, window, name):
+        """A property: numbers, or text as bytes; nothing when it has none"""
+        value = window.get_full_property(self.atom(name), X.AnyPropertyType)
+        return [] if value is None else value.value
+
+    def title(self, window):
+        text = self.get(window, '_NET_WM_NAME') or self.get(window, 'WM_NAME')
+        return bytes(text).decode('utf-8', 'replace')
+
+    def all_windows(self):
+        """Each window that a program has put on the screen, the one in front first: it is in
+        a frame of the window manager, which marks it, or it has none"""
+        def marked(window, depth):
+            if self.get(window, 'WM_STATE'):
+                return [window]
+            found = []
+            for child in reversed(window.query_tree().children if depth < 3 else []):
+                found += marked(child, depth + 1)
+            return found
+        for window in reversed(self.root.query_tree().children):
+            try:
+                yield from marked(window, 0) or [window]
+            except (error.XError, AttributeError):
+                # (it is gone already)
+                continue
+
+    def named(self, title):
+        for window in self.all_windows():
+            if self.title(window) == title:
+                return window
+        raise ValueError('there is no window "%s"' % title)
+
+    def about(self, window):
+        """What there is to know of a window, or None when nobody can see it"""
+        state = (list(self.get(window, 'WM_STATE')) or [0])[0]
+        seen = window.get_attributes()
+        if seen.map_state != X.IsViewable and state != 3:
+            return None
+        size = window.get_geometry()
+        at = self.root.translate_coords(window, 0, 0)
+        words = []
+        if state == 3:
+            words.append('minimized')
+        if seen.override_redirect:
+            words.append('without the window manager')
+        words += [self.name(kind).replace('_NET_WM_WINDOW_TYPE_', '').lower()
+                  for kind in list(self.get(window, '_NET_WM_WINDOW_TYPE'))[:1]]
+        words += sorted(self.name(kind).replace('_NET_WM_STATE_', '').lower().replace('_', ' ')
+                        for kind in self.get(window, '_NET_WM_STATE'))
+        flags, functions, decorations = (list(self.get(window, '_MOTIF_WM_HINTS')) + [0, 0, 0])[:3]
+        if flags & 2:
+            words += [name for bit, name in DECORATIONS.items() if decorations & bit] or ['no decorations']
+        if flags & 1:
+            words += [name for bit, name in FUNCTIONS.items() if functions & bit]
+        hints = window.get_wm_normal_hints()
+        if hints is not None and hints.flags & 1:
+            words.append('placed by the user')
+        opacity = list(self.get(window, '_NET_WM_WINDOW_OPACITY'))
+        if opacity:
+            words.append('opacity %d%%' % round(opacity[0] * 100 / 0xffffffff))
+        out = {'name': self.title(window), 'at': [at.x, at.y], 'size': [size.width, size.height]}
+        frame = list(self.get(window, '_NET_FRAME_EXTENTS'))
+        if any(frame):
+            out['frame'] = [frame[0], frame[2], frame[1], frame[3]]
+        if hints is not None and hints.flags & 0x30:
+            out['limits'] = [hints.min_width, hints.min_height, hints.max_width, hints.max_height]
+        owner = list(self.get(window, 'WM_TRANSIENT_FOR'))
+        if owner and owner[0]:
+            out['owner'] = 'the screen' if owner[0] == self.root.id else self.title(
+                self.d.create_resource_object('window', owner[0]))
+        cut = shape.query_extents(window)
+        if cut.bounding_shaped:
+            words.append('cut to %dx%d at %d,%d' % (cut.bounding_width, cut.bounding_height, cut.bounding_x,
+                                                    cut.bounding_y))
+        active = list(self.get(self.root, '_NET_ACTIVE_WINDOW'))
+        if active[:1] == [window.id]:
+            words.append('active')
+        focus = self.d.get_input_focus().focus
+        if getattr(focus, 'id', focus) == window.id:
+            words.append('has the keyboard')
+        out['is'] = words
+        out['looks'] = self.colour(at.x + size.width // 2, at.y + size.height // 2)
+        return out
+
+    def colour(self, x, y):
+        """Of this place of the screen"""
+        size = self.root.get_geometry()
+        if not (0 <= x < size.width and 0 <= y < size.height):
+            return []
+        blue, green, red = self.root.get_image(x, y, 1, 1, X.ZPixmap, 0xffffffff).data[:3]
+        return [red, green, blue]
+
+    def program_of(self, window):
+        """What the numbers of a program's windows have in common"""
+        return window.id & ~self.d.display.info.resource_id_mask
+
+    def windows(self):
+        for window in self.all_windows():
+            if self.program_of(window) != self.program:
+                continue
+            try:
+                about = self.about(window)
+            except (error.XError, AttributeError):
+                continue
+            if about is not None:
+                say('WINDOW', json.dumps(about))
+
+    def ask(self, window, kind, *longs):
+        """Asks the window manager for it, as a taskbar does"""
+        self.root.send_event(event.ClientMessage(window=window, client_type=self.atom(kind),
+                                                 data=(32, list(longs) + [0] * (5 - len(longs)))),
+                             event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+
+    def taskbar(self, what, title):
+        window = self.named(title)
+        if what == 'show':
+            self.ask(window, '_NET_ACTIVE_WINDOW', 2)
+        elif what == 'minimize':
+            self.ask(window, 'WM_CHANGE_STATE', 3)
+        elif what == 'close':
+            self.ask(window, '_NET_CLOSE_WINDOW', X.CurrentTime, 2)
+        else:
+            sides = [self.atom('_NET_WM_STATE_MAXIMIZED_' + side) for side in ('VERT', 'HORZ')]
+            self.ask(window, '_NET_WM_STATE', int(what == 'maximize'), *sides, 2)
+
     # The keys and the mouse (XTEST, as a keyboard and a mouse of the server's)
 
     def unused(self):
@@ -368,6 +503,33 @@ class Peer:
     def press(self, kind, detail):
         xtest.fake_input(self.d, kind, detail)
 
+    def leave(self):
+        """A window of this program has the keyboard, and a window manager puts it in front"""
+        is_managed = bool(list(self.get(self.root, '_NET_SUPPORTING_WM_CHECK')))
+        self.before = (list(self.get(self.root, '_NET_ACTIVE_WINDOW')) if is_managed else
+                       [self.d.get_input_focus().focus])
+        self.away = self.root.create_window(800, 600, 120, 60, 0, X.CopyFromParent, override_redirect=not is_managed)
+        self.away.set_wm_name('Elsewhere')
+        self.away.map()
+        self.d.sync()
+        if not is_managed:
+            self.away.set_input_focus(X.RevertToParent, X.CurrentTime)
+            return
+        while not list(self.get(self.away, 'WM_STATE')):
+            time.sleep(0.01)
+        self.taskbar('show', 'Elsewhere')
+
+    def come_back(self):
+        """The window that had it has it again"""
+        window = self.before[0]
+        if isinstance(window, int) and window:
+            self.ask(self.d.create_resource_object('window', window), '_NET_ACTIVE_WINDOW', 2)
+            self.d.sync()
+            time.sleep(0.1)
+        elif not isinstance(window, int):
+            window.set_input_focus(X.RevertToParent, X.CurrentTime)
+        self.away.destroy()
+
     def act(self, word, rest):
         """One line of what "input" is told"""
         if word == 'down':
@@ -395,14 +557,15 @@ class Peer:
         elif word == 'focus':
             self.find(rest).set_input_focus(X.RevertToParent, X.CurrentTime)
         elif word == 'leave':
-            self.before = self.d.get_input_focus().focus
-            self.away = self.root.create_window(0, 0, 40, 40, 0, X.CopyFromParent, override_redirect=True)
-            self.away.map()
-            self.d.sync()
-            self.away.set_input_focus(X.RevertToParent, X.CurrentTime)
+            self.leave()
         elif word == 'come':
-            self.before.set_input_focus(X.RevertToParent, X.CurrentTime)
-            self.away.destroy()
+            self.come_back()
+        elif word == 'program':
+            self.program = self.program_of(self.named(rest))
+        elif word == 'windows':
+            self.windows()
+        elif word == 'taskbar':
+            self.taskbar(*rest.split(' ', 1))
         else:
             raise ValueError('it does not know how to ' + word)
 

@@ -49,7 +49,14 @@ from clipboard_exchange import HERE, Wrong, arguments, report, run
 
 SCRIPT = os.path.join(HERE, 'input-check.livecodescript')
 INSERT = os.path.join(HERE, 'mac_insert.mm')
+FOLDER = 'input-check'
 PLATFORM = {'linux': 'linux', 'win32': 'windows', 'darwin': 'mac'}.get(sys.platform, 'linux')
+
+# What each folder's files begin with
+ABOUT = {
+    FOLDER: '# What scripts get for keys and the mouse (tools/ci/input_check.py, which also\n',
+    'window-check': '# What is seen of the windows of stacks (tools/ci/window_check.py, which also\n',
+}
 
 # Actions: "key K" (or "key MODIFIER+K"), "down K", "up K", "hold K" (one that is down
 # comes again and again), "type NUMBER" (a character), "insert NUMBER" (one from the
@@ -317,14 +324,14 @@ def uses_gtk3(engine):
         return b'libgtk-3.so' in f.read()
 
 
-def expected_file(kind):
-    return os.path.join(HERE, 'input-check', kind + '.txt')
+def expected_file(kind, folder=FOLDER):
+    return os.path.join(HERE, folder, kind + '.txt')
 
 
-def read_expected(kind):
+def read_expected(kind, folder=FOLDER):
     """What came for each scenario: {name: [line]}. "kind" is a platform or ALSO."""
     out = {}
-    with open(expected_file(kind), encoding='utf-8') as f:
+    with open(expected_file(kind, folder), encoding='utf-8') as f:
         for line in f.read().splitlines():
             if line.startswith('  '):
                 out[name].append(line[2:])
@@ -334,13 +341,12 @@ def read_expected(kind):
     return out
 
 
-def write_expected(kind, got):
+def write_expected(kind, got, folder=FOLDER):
     if kind == ALSO:
         known = read_expected('linux')
         got = {name: lines for name, lines in got.items() if lines != known.get(name)}
-    with open(expected_file(kind), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('# What scripts get for keys and the mouse (tools/ci/input_check.py, which also\n'
-                '# writes this file: "--record")\n')
+    with open(expected_file(kind, folder), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(ABOUT[folder] + '# writes this file: "--record")\n')
         if kind == ALSO:
             f.write('# With a newer GTK 3, where that is something else than linux.txt has\n')
         for name, lines in got.items():
@@ -389,20 +395,25 @@ class Input:
                 elif word in ('press', 'wheel'):
                     self.clicked_at = self.place
                 lines.append(event)
+        said = self.tell(lines)
+        if any(action.startswith(('click', 'press', 'release')) for action in actions):
+            self.clicked = time.time()
+        return int(said[-1].split()[1])
+
+    def tell(self, lines):
+        """The other program does these. What it writes meanwhile, down to "DONE" """
+        before = len(self.other.lines())
         self.other.proc.stdin.write(('\n'.join(lines) + '\nend\n').encode())
         self.other.proc.stdin.flush()
         self.done += 1
         end = time.time() + 30
         while True:
-            said = [line for line in self.other.lines() if line.startswith('DONE')]
-            if len(said) >= self.done:
-                break
+            said = self.other.lines()
+            if sum(line.startswith('DONE') for line in said) >= self.done:
+                return said[before:]
             if time.time() > end or self.other.proc.poll() is not None:
-                raise Wrong('the other program is gone or stands still: %s' % '; '.join(self.other.lines()[-3:]))
+                raise Wrong('the other program is gone or stands still: %s' % '; '.join(said[-3:]))
             time.sleep(0.01)
-        if any(action.startswith(('click', 'press', 'release')) for action in actions):
-            self.clicked = time.time()
-        return int(said[self.done - 1].split()[1])
 
     def begin(self, in_field, place):
         """What was before is over and forgotten: the window has the keyboard, the

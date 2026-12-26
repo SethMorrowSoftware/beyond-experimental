@@ -143,6 +143,8 @@ ONLY_NAMED = {
         'how an engine for Windows is started',
     ('input_check.py', 'mac_exchange_check.py'):
         'how an engine for macOS is started',
+    ('window_check.py', 'clipboard_exchange_check.py'):
+        'how an engine for Linux is started',
 }
 
 

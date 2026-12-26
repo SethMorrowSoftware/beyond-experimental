@@ -211,8 +211,10 @@ on:
       - 'tools/ci/x11_peer.py'
       - 'tools/ci/windows_exchange_check.py'
       - 'tools/ci/windows_peer.cpp'
-      - 'tools/ci/input-check/linux.txt'
+      - 'tools/ci/input-check/linux*.txt'
       - 'tools/ci/input-check/windows.txt'
+      - 'tools/ci/window-check/linux-*.txt'
+      - 'tools/ci/window-check/windows.txt'
       - 'tools/ci/wait-check.livecodescript'
       - 'tools/ci/wait_check.py'
       - 'tools/ci/check_elf_floor.py'
@@ -817,6 +819,15 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 10
         run: python3 tools/ci/input_check.py --engine
+          _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
+
+      # What a user and a script get for the windows of stacks, when another
+      # program moves, sizes and closes them as a user does
+      # (tools/ci/window_check.py)
+      - name: Windows of stacks check
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: python3 tools/ci/window_check.py --engine
           _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
 
       # The engine test suites of tests/ (tools/ci/run_engine_tests.py): the

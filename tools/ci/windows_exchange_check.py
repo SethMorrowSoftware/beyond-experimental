@@ -128,10 +128,10 @@ def build_peer(folder):
     """windows_peer.cpp, built in this folder"""
     out = os.path.join(folder, 'windows_peer.exe')
     if IS_WINDOWS:
-        command = '"%s" && cl /nologo /EHsc /W3 /std:c++17 "%s" /Fe"%s" ole32.lib user32.lib shell32.lib' % (
+        command = '"%s" && cl /nologo /EHsc /W3 /std:c++17 "%s" /Fe"%s" ole32.lib user32.lib shell32.lib gdi32.lib' % (
             os.path.join(visual_studio(), 'VC', 'Auxiliary', 'Build', 'vcvars64.bat'), PEER, out)
     else:
-        command = 'x86_64-w64-mingw32-g++ -std=c++17 -Wall -static "%s" -o "%s" -lole32 -luuid' % (PEER, out)
+        command = 'x86_64-w64-mingw32-g++ -std=c++17 -Wall -static "%s" -o "%s" -lole32 -luuid -lgdi32' % (PEER, out)
     built = subprocess.run(command, shell=True, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if built.returncode != 0:
         raise RuntimeError('%s cannot be built:\n%s' % (PEER, built.stdout.decode(errors='replace')))

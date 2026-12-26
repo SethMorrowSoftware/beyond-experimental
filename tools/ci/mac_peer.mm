@@ -15,8 +15,8 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Another program on a Mac, for the checks of the clipboard, of drag and drop
-// (mac_exchange_check.py) and of the keys and the mouse (input_check.py): what an
-// engine gives to it, and what it takes from it.
+// (mac_exchange_check.py), of the keys and the mouse (input_check.py) and of the windows
+// (window_check.py): what an engine gives to it, and what it takes from it.
 //
 //   mac_peer offer FORM=FILE[:HOW]... [+ FORM=FILE[:HOW]...]...
 //       copies an item with these forms, and another one after each "+", until its
@@ -46,13 +46,16 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       "leave" (a window of this program is clicked) and "come back" (to where the
 //       mouse was, with a click). input_check.py has the names of the keys. At "end" it
 //       writes "DONE" and the longest time, in milliseconds, from one "press" to the
-//       next with no "wait" between them
+//       next with no "wait" between them. "windows" says which windows the engine has on
+//       the screen, and "taskbar WHAT TITLE" does with one what its buttons and the Dock
+//       do ("show", "minimize", "maximize", "restore", "close"; window_check.py):
+//       mac_insert.mm does both, in the engine
 //
 // Places are on the screen, from its top left.
 //
 // What happens is written to the output, one line each: "READY", "ASKED form",
 // "GOT bytes", "NOTHING", "ENTER actions forms", "LEAVE", "DROPPED action",
-// "FINISHED action".
+// "FINISHED action", "WINDOW" and what is known of it (JSON).
 //
 // mac_exchange_check.py builds it.
 
@@ -611,6 +614,31 @@ static NSString *CharacterFrom(NSString *p_number)
 	return [[NSString alloc] initWithBytes:&t_number length:sizeof(t_number) encoding:NSUTF32LittleEndianStringEncoding];
 }
 
+// Asks mac_insert.mm, which is in the engine
+static void AskEngine(NSString *p_name, NSString *p_what)
+{
+	[[NSDistributedNotificationCenter defaultCenter] postNotificationName:p_name object:p_what userInfo:nil
+														deliverImmediately:YES];
+}
+
+static void SayWindows()
+{
+	NSString *t_path = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+	AskEngine(@"OXTWindowCheckList", t_path);
+	NSString *t_lines = nil;
+	for (int i = 0; t_lines == nil && i < 1000; i++)
+	{
+		usleep(5000);
+		t_lines = [NSString stringWithContentsOfFile:t_path encoding:NSUTF8StringEncoding error:nil];
+	}
+	if (t_lines == nil)
+		Fail(@"hearing from the engine about its windows");
+	unlink(t_path.fileSystemRepresentation);
+	for (NSString *t_line in [t_lines componentsSeparatedByString:@"\n"])
+		if (t_line.length > 0)
+			Say(t_line);
+}
+
 static void InputLine(NSString *p_word, NSString *p_rest)
 {
 	static CGPoint s_before;
@@ -640,10 +668,14 @@ static void InputLine(NSString *p_word, NSString *p_rest)
 		}
 	}
 	else if ([p_word isEqualToString:@"insert"])
-		[[NSDistributedNotificationCenter defaultCenter] postNotificationName:@"OXTInputCheckInsert"
-																	   object:CharacterFrom(p_rest)
-																	 userInfo:nil
-														   deliverImmediately:YES];
+		AskEngine(@"OXTInputCheckInsert", CharacterFrom(p_rest));
+	else if ([p_word isEqualToString:@"taskbar"])
+		AskEngine(@"OXTWindowCheckDo", p_rest);
+	else if ([p_word isEqualToString:@"windows"])
+		SayWindows();
+	else if ([p_word isEqualToString:@"program"])
+		// (mac_insert.mm is in it)
+		return;
 	else if ([p_word isEqualToString:@"move"])
 	{
 		s_place = PlaceFrom([p_rest stringByReplacingOccurrencesOfString:@" " withString:@","]);
