@@ -129,10 +129,8 @@ private:
 };
 
 // The same for a window. Its window manager says that it has the rect p_said: true if the stack
-// is to have another one now, r_rect. And the rect that the window will have (false if it has
-// that already)
+// is to have another one now, r_rect
 bool MCLinuxWindowConfigured(GdkWindow *window, const MCRectangle& p_said, MCRectangle& r_rect);
-bool MCLinuxWindowGetExpectedRect(GdkWindow *window, MCRectangle& r_rect);
 
 ////////////////////////////////////////////////////////////////////////////////
 

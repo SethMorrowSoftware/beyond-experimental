@@ -219,7 +219,7 @@ MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 	MCEmscriptenSetWindowRect(t_window, p_rect);
 }
 
-MCRectangle MCStack::view_platform_getwindowrect() const
+MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
 {
 	/* OXT-Beyond: the window's rect with its frame (its title bar and
 	 * border, em-dc.js), as on the desktop. While the screen is locked, a

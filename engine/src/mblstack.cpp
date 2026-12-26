@@ -174,7 +174,7 @@ bool MCStack::view_platform_dirtyviewonresize() const
 	return false;
 }
 
-MCRectangle MCStack::view_platform_getwindowrect() const
+MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
 {
 	return view_getrect();
 }

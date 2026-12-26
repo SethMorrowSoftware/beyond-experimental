@@ -237,7 +237,7 @@ MCGFloat MCStack::view_get_content_scale(void) const
 //////////
 
 // IM-2014-02-13: [[ StackScale ]] Update to work with MCGRectangles
-MCGRectangle MCStack::view_constrainstackviewport(const MCGRectangle &p_rect)
+MCGRectangle MCStack::view_constrainstackviewport(const MCGRectangle &p_rect) const
 {
 	// IM-2014-01-16: [[ StackScale ]] stack rect now constrained to min/max size elsewhere
 	MCGRectangle t_stackrect;
@@ -391,7 +391,7 @@ void MCStack::view_sync_window_geometry(void)
 }
 
 // IM-2014-01-16: [[ StackScale ]] Utility method to calculate new rects and view transform
-void MCStack::view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectangle &r_adjusted_stack_rect, MCRectangle &r_view_rect, MCGAffineTransform &r_transform)
+void MCStack::view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectangle &r_adjusted_stack_rect, MCRectangle &r_view_rect, MCGAffineTransform &r_transform) const
 {
 	MCRectangle t_view_rect;
 
@@ -997,9 +997,10 @@ void MCStack::view_dirty_rect(const MCRectangle &p_rect)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCRectangle MCStack::view_getwindowrect(void) const
+MCRectangle MCStack::view_getwindowrect(MCGAffineTransform& r_transform) const
 {
-	return view_platform_getwindowrect();
+	r_transform = view_getviewtransform();
+	return view_platform_getwindowrect(r_transform);
 }
 
 void MCStack::view_setgeom(const MCRectangle &p_rect)

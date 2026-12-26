@@ -3391,7 +3391,7 @@ MCGFloat MCStack::getdevicescale(void) const
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2013-10-08: [[ FullscreenMode ]] Ensure rect of resizable stacks is within min/max width & height
-MCRectangle MCStack::constrainstackrect(const MCRectangle &p_rect)
+MCRectangle MCStack::constrainstackrect(const MCRectangle &p_rect) const
 {
 	if (!getflag(F_RESIZABLE))
 		return p_rect;

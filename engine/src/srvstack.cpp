@@ -186,7 +186,7 @@ void MCStack::effectrect(const MCRectangle& p_rect, Boolean& r_abort)
 }
 
 // MM-2013-03-06: [[ RefactorGraphics ]] Added to allow server engines to compile.
-MCRectangle MCStack::view_platform_getwindowrect() const
+MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
 {
 	return rect;	
 }

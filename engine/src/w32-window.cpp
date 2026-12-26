@@ -538,28 +538,12 @@ bool MCStack::view_platform_dirtyviewonresize() const
 	return false;
 }
 
-MCRectangle MCStack::view_platform_getwindowrect() const
+void MCStack::view_platform_getframe(MCRectangle& r_content, MCRectangle& r_frame) const
 {
-	if (window == DNULL)
-		return rect;
-
 	RECT wrect;
 	GetWindowRect((HWND)window->handle.window, &wrect);
-
-	MCRectangle t_frame_rect;
-	t_frame_rect = MCRectangleFromWin32RECT(wrect);
-    
-    // IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
-    t_frame_rect = MCscreen->screentologicalrect(t_frame_rect);
-    
-    if (MClockscreen != 0)
-    {
-        MCRectangle t_content_rect;
-        MCscreen->platform_getwindowgeometry(window, t_content_rect);
-        return MCWindowGetRectWithFrame(rect, t_content_rect, t_frame_rect);
-    }
-    
-	return t_frame_rect;
+	r_frame = MCscreen->screentologicalrect(MCRectangleFromWin32RECT(wrect));
+	MCscreen->platform_getwindowgeometry(window, r_content);
 }
 
 // IM-2013-09-23: [[ FullscreenMode ]] Factor out device-specific window sizing

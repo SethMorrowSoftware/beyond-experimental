@@ -30,6 +30,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "graphics_util.h"
 #include "redraw.h"
+#include "globals.h"
+#include "uidc.h"
 
 #include "dskstack.h"
 
@@ -58,6 +60,33 @@ MCRectangle MCWindowGetRectWithFrame(const MCRectangle& p_rect, const MCRectangl
 						   p_rect.y - (p_content.y - p_frame.y),
 						   p_rect.width + (p_frame.width - p_content.width),
 						   p_rect.height + (p_frame.height - p_content.height));
+}
+
+// The effective rect of the stack: of its window with the frame. It is the one that the window
+// will have, when that is not the one it has now
+MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform& x_transform) const
+{
+	if (window == nil)
+		return rect;
+
+	MCRectangle t_content, t_frame;
+	view_platform_getframe(t_content, t_frame);
+
+	MCRectangle t_rect;
+	t_rect = t_content;
+	if (MClockscreen != 0)
+	{
+		// The window gets the stack's rect when the screen is unlocked. (Without the
+		// stack's scale, that was wrong for one that has a scaleFactor or fills the screen)
+		MCRectangle t_adjusted_rect;
+		view_calculate_viewports(rect, t_adjusted_rect, t_rect, x_transform);
+	}
+	else
+		// (On Linux this is what the window will have, when the window manager has not
+		// come yet to what it was asked for)
+		/* UNCHECKED */ MCscreen->platform_getwindowgeometry(window, t_rect);
+
+	return MCWindowGetRectWithFrame(t_rect, t_content, t_frame);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

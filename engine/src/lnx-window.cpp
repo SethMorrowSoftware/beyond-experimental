@@ -310,7 +310,8 @@ void MCScreenDC::LookAtWindow(GdkWindow *p_window, real8 p_now, real8& x_next)
 	EnqueueEvent(t_event);
 }
 
-bool MCLinuxWindowGetExpectedRect(GdkWindow *p_window, MCRectangle& r_rect)
+// The rect that the window will have, if it does not have that already
+static bool get_expected_rect(GdkWindow *p_window, MCRectangle& r_rect)
 {
 	if (p_window == nullptr)
 		return false;
@@ -729,44 +730,28 @@ bool MCStack::view_platform_dirtyviewonresize() const
 	return false;
 }
 
-// IM-2014-01-29: [[ HiDPI ]] Placeholder method for Linux HiDPI support
-// OXT-Beyond: [[ HiDPI ]] Where the desktop scales, the frame in logical
-// coords, worked out as on Windows (w32-window.cpp).
-MCRectangle MCStack::view_platform_getwindowrect(void) const
+void MCStack::view_platform_getframe(MCRectangle& r_content, MCRectangle& r_frame) const
 {
-	if (MCLinuxGetLogicalToScreenScale() == 1.0)
-		return view_device_getwindowrect();
+	MCScreenDC *t_screen;
+	t_screen = static_cast<MCScreenDC *>(MCscreen);
 
+	// The window manager can move the window between the two questions: then they are asked
+	// again
+	MCRectangle t_content;
 	GdkRectangle t_frame;
-	gdk_window_get_frame_extents(window, &t_frame);
-	MCRectangle t_frame_rect;
-	t_frame_rect = MCscreen->screentologicalrect(MCRectangleMake(t_frame . x, t_frame . y, t_frame . width, t_frame . height));
-
-	if (MClockscreen != 0)
+	t_screen->device_getwindowgeometry(window, t_content);
+	for (int i = 0; i < 3; i++)
 	{
-		MCRectangle t_content_rect;
-		((MCScreenDC *)MCscreen)->device_getwindowgeometry(window, t_content_rect);
-		return MCWindowGetRectWithFrame(rect, MCscreen->screentologicalrect(t_content_rect), t_frame_rect);
+		MCRectangle t_before;
+		t_before = t_content;
+		gdk_window_get_frame_extents(window, &t_frame);
+		t_screen->device_getwindowgeometry(window, t_content);
+		if (MCU_equal_rect(t_before, t_content))
+			break;
 	}
 
-	return t_frame_rect;
-}
-
-MCRectangle MCStack::view_device_getwindowrect(void) const
-{
-    GdkRectangle t_frame;
-    gdk_window_get_frame_extents(window, &t_frame);
-    MCRectangle t_frame_rect;
-    t_frame_rect = MCRectangleMake(t_frame . x, t_frame . y, t_frame . width, t_frame . height);
-    
-    if (MClockscreen != 0)
-    {
-        MCRectangle t_content_rect;
-        ((MCScreenDC *)MCscreen)->device_getwindowgeometry(window, t_content_rect);
-        return MCWindowGetRectWithFrame(rect, t_content_rect, t_frame_rect);
-    }
-    
-    return t_frame_rect;
+	r_content = t_screen->screentologicalrect(t_content);
+	r_frame = t_screen->screentologicalrect(MCRectangleMake(t_frame.x, t_frame.y, t_frame.width, t_frame.height));
 }
 
 // IM-2014-01-29: [[ HiDPI ]] Placeholder method for Linux HiDPI support
@@ -988,7 +973,7 @@ bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &r_rect)
 	// OXT-Beyond: the rect it will have, if the window manager has not come yet to
 	// what it was asked for. A stack that a script closed, moved and opened at
 	// once had its old rect back in its openStack handler
-	if (!MCLinuxWindowGetExpectedRect(w, r_rect) &&
+	if (!get_expected_rect(w, r_rect) &&
 		!device_getwindowgeometry(w, r_rect))
 		return false;
 	r_rect = screentologicalrect(r_rect);

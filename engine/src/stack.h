@@ -420,8 +420,12 @@ public:
 	//////////
 	// platform-specific view methods
 	
-	MCRectangle view_platform_getwindowrect() const;
+	MCRectangle view_platform_getwindowrect(MCGAffineTransform& x_transform) const;
 	void view_platform_setgeom(const MCRectangle &p_rect);
+#if defined(_DESKTOP)
+	// The rects of the window as the system has it now, without and with its frame
+	void view_platform_getframe(MCRectangle& r_content, MCRectangle& r_frame) const;
+#endif
 
 	// Request an immediate update of the given region of the window.
 	// IM-2014-01-24: [[ HiDPI ]] The request region is specified in logical coordinates.
@@ -459,14 +463,14 @@ public:
 
 	// Return the visible stack region constrained by the fullscreen settings
 	// IM-2014-02-13: [[ StackScale ]] Update to work with MCGRectangles
-	MCGRectangle view_constrainstackviewport(const MCGRectangle &p_viewport);
+	MCGRectangle view_constrainstackviewport(const MCGRectangle &p_viewport) const;
 	
 	// IM-2014-01-16: [[ StackScale ]] Ensure the view rect & transform are in sync with the configured view properties
 	// (stack viewport, fullscreen mode, fullscreen, scale factor)
 	void view_update_transform(bool p_ensure_onscreen = false);
 	
 	// IM-2014-01-16: [[ StackScale ]] Calculate the new view rect, transform, and adjusted stack rect for the given stack rect
-	void view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectangle &r_adjusted_stack_rect, MCRectangle &r_view_rect, MCGAffineTransform &r_transform);
+	void view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectangle &r_adjusted_stack_rect, MCRectangle &r_view_rect, MCGAffineTransform &r_transform) const;
 	
 	// Return the rect of the view in logical screen coords.
 	MCRectangle view_getrect(void) const;
@@ -562,7 +566,9 @@ public:
 	void view_set_content_scale(MCGFloat p_scale);
 
 	// IM_2014-01-24: [[ HiDPI ]] Return the view window rect in logical coords
-	MCRectangle view_getwindowrect() const;
+	// OXT-Beyond: with the transform of the stack that belongs to it, which is
+	// another one than the view's while a locked screen holds back a change
+	MCRectangle view_getwindowrect(MCGAffineTransform& r_transform) const;
 
 	// IM-2014-01-24: [[ HiDPI ]] Set the view window rect in logical coords
 	void view_setgeom(const MCRectangle &p_rect);
@@ -597,7 +603,7 @@ public:
 	//////////
 	
 	// IM-2013-10-08: [[ FullscreenMode ]] Ensure rect of resizable stacks is within min/max width & height
-	MCRectangle constrainstackrect(const MCRectangle &p_rect);
+	MCRectangle constrainstackrect(const MCRectangle &p_rect) const;
 	
     // IM-2012-05-15: [[ Effective Rect ]] get the rect of the window (including decorations)
     MCRectangle getwindowrect() const;
@@ -1054,7 +1060,6 @@ public:
 
 	// IM-2014-01-29: [[ HiDPI ]] platform-specific view device methods
 
-	MCRectangle view_device_getwindowrect() const;
 	void view_device_setgeom(const MCRectangle &p_rect,
 		uint32_t p_minwidth, uint32_t p_minheight,
 		uint32_t p_maxwidth, uint32_t p_maxheight);

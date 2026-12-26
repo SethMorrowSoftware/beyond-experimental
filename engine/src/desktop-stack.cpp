@@ -220,19 +220,10 @@ void MCStack::realize(void)
 	start_externals();
 }
 
-MCRectangle MCStack::view_platform_getwindowrect() const
+void MCStack::view_platform_getframe(MCRectangle& r_content, MCRectangle& r_frame) const
 {
-    MCRectangle t_frame_rect;
-	MCPlatformGetWindowFrameRect(window, t_frame_rect);
-    if (MClockscreen != 0)
-    {
-        MCRectangle t_content_rect;
-        MCscreen->platform_getwindowgeometry(window, t_content_rect);
-        return MCWindowGetRectWithFrame(rect, t_content_rect, t_frame_rect);
-    }
-    
-    return t_frame_rect;
-	
+	MCPlatformGetWindowFrameRect(window, r_frame);
+	MCscreen->platform_getwindowgeometry(window, r_content);
 }
 
 bool MCStack::view_platform_dirtyviewonresize() const

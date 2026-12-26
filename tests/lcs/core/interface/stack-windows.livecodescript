@@ -44,6 +44,30 @@ private function _Frame
    return the effective rect of stack "StackWindow"
 end _Frame
 
+-- (it was that of the size the stack had before, or that of its card without the
+-- scale, until the screen was unlocked)
+on TestEffectiveRectWhileTheScreenIsLocked
+   local tScale, tFrame
+   _OpenWindow
+   repeat for each item tScale in "2,1.5,0.5,1"
+      lock screen
+      set the scaleFactor of stack "StackWindow" to tScale
+      put _Frame() into tFrame
+      unlock screen
+      TestAssertIs "while the screen is locked, scaleFactor" && tScale, tFrame, _Frame()
+      wait kMoment milliseconds with messages
+      TestAssertIs "and on the screen, scaleFactor" && tScale, _Frame(), tFrame
+   end repeat
+
+   lock screen
+   set the rect of stack "StackWindow" to 220,170,420,320
+   put _Frame() into tFrame
+   unlock screen
+   TestAssertIs "while the screen is locked, another rect", tFrame, _Frame()
+   wait kMoment milliseconds with messages
+   TestAssertIs "and on the screen, another rect", _Frame(), tFrame
+end TestEffectiveRectWhileTheScreenIsLocked
+
 -- (a stack that a script gave a rect while it was full screen stayed as large as the
 -- screen, and was saved so. With a fullscreenMode a stack has a rect of its own, which a
 -- script can change, in full screen too)

@@ -2191,11 +2191,12 @@ MCRectangle MCStack::getwindowrect(void) const
 		return rect;
 		
 	MCRectangle t_rect;
-	t_rect = view_getwindowrect();
+	MCGAffineTransform t_transform;
+	t_rect = view_getwindowrect(t_transform);
 	
 	// IM-2014-01-23: [[ HiDPI ]] Use inverse view transform to get stack coords
 	// IM-2014-07-14: [[ Bug 12765 ]] Don't use the stack transform as this should be in view coords.
-	return MCRectangleGetTransformedBounds(t_rect, MCGAffineTransformInvert(view_getviewtransform()));
+	return MCRectangleGetTransformedBounds(t_rect, MCGAffineTransformInvert(t_transform));
 }
 
 //////////
