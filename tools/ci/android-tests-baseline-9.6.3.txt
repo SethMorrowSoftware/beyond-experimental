@@ -188,6 +188,11 @@ lcs: core/field/bidi-order: TestTextAfterAClosedEmbedding
 lcs: core/field/bidi-order: TestTextAfterAClosedIsolate
 lcs: core/field/bidi-order: TestZWNJInAWord
 lcs: core/field/effective-textFont-of-chunk: TestEffectiveTextFontOfChunkOwnFont  # 9.6.3 answers the field's font for every chunk (LiveCode bug 22103); fixed in OXT-Beyond's engine (#740)
+lcs: core/field/flaggedRanges-of-chunks: TestFlaggedRangesOfCharacters  # 9.6.3 counts the flaggedRanges of a part of a field from the wrong character; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/flaggedRanges-of-chunks: TestFlaggedRangesOfLines  # 9.6.3 counts the flaggedRanges of a part of a field from the wrong character; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/flaggedRanges-of-chunks: TestFlaggedRangesOfNothing  # 9.6.3's engine hangs: the flaggedRanges of a line without text; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/flaggedRanges-of-chunks: TestFlaggedRangesOfStyledCharacters  # 9.6.3 counts the flaggedRanges of a part of a field from the wrong character; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/flaggedRanges-of-chunks: TestFlaggedRangesOfWideCharacters  # 9.6.3 counts the flaggedRanges of a part of a field from the wrong character; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/formattedBaseline: TestBaselineIsInsideItsLine  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
 lcs: core/field/formattedBaseline: TestBaselineKeepsACustomPropertyOfItsName  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
 lcs: core/field/formattedBaseline: TestBaselineMovesWithMarginScrollAndSize  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
@@ -228,6 +233,9 @@ lcs: core/field/return-before-image: TestReturnBetweenImages
 lcs: core/field/return-before-image: TestTypeReturnBeforeImage
 lcs: core/field/return-before-image: TestUndoDeletionBringsImageBack
 lcs: core/field/return-before-image: TestUndoJoinKeepsImage
+lcs: core/field/rtfText: TestRtfDataOfAnyLength  # 9.6.3's engine hangs on an RTF text with \bin0; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/styledText-blocks: TestStyledTextParagraphsWithoutText  # 9.6.3's engine stops the app: a styledText with a paragraph or a run that has no text; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/styledText-blocks: TestStyledTextRunsWithoutText  # 9.6.3's engine stops the app: a styledText with a paragraph or a run that has no text; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/styledText: TestStyleValuesThatAreNone  # 9.6.3 takes what was in memory for a colour, an alignment or a list style of a styled text that is none; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/undo-records: TestUndoInAFieldWithoutTheFocus
 lcs: core/field/undo-records: TestUndoTwiceInAFieldWithoutTheFocus
@@ -283,6 +291,10 @@ lcs: core/files/trash: TestTrashMissingFile  # 9.6.3 cannot compile the script: 
 lcs: core/files/trash: TestTrashNeedsDiskAccess  # 9.6.3 cannot compile the script: move file to trash and show in finder, new in 0.2.8-dp.3 (#627)
 lcs: core/files/trash: TestTrashSameNameTwice  # 9.6.3 cannot compile the script: move file to trash and show in finder, new in 0.2.8-dp.3 (#627)
 lcs: core/files/trash: TestTrashTakesTheDefaultFolder  # 9.6.3 cannot compile the script: move file to trash and show in finder, new in 0.2.8-dp.3 (#627)
+lcs: core/filters/binary-encodings: TestBinaryDecodeEncodings  # 9.6.3's engine stops the app: an encoding that the platform does not have; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/filters/binary-encodings: TestBinaryDecodeMoreThanThereIs  # 9.6.3 decodes more bytes than there are; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/filters/binary-encodings: TestBinaryDecodePassesOverBytes  # 9.6.3 decodes more bytes than there are; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/filters/binary-encodings: TestBinaryEncodeEncodings  # 9.6.3's engine stops the app: an encoding that the platform does not have; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/filters/filters: TestFiltersConversionWithoutEncoding  # 9.6.3's engine stops the app: a "u" with no encoding in the format of binaryEncode; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/filters/filters: TestFiltersMessageDigestUnknownType
 ? lcs: core/filters/filters: TestFiltersUrldecodeTrailingPercent # 9.6.3's engine reads one byte past the text for a trailing %, so the result changes from run to run (fixed in OXT-Beyond's, #694)
@@ -328,9 +340,14 @@ lcs: core/graphics/drawing: TestDrawingPolygonCounts
 lcs: core/graphics/effects-gradients: TestEffectArrayWithAWrongValue  # 9.6.3 gives an effect what was in memory when a key of it is set to a value of the wrong kind; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/effects-gradients: TestEffectKeyToAWrongValue  # 9.6.3 gives an effect what was in memory when a key of it is set to a value of the wrong kind; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/effects-gradients: TestGradientKeyToAWrongValue  # 9.6.3 gives a gradient what was in memory when its mirror, wrap or repeat is set to a value of the wrong kind; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/graphics/new-gradients: TestNewGradientColors  # 9.6.3's second colour of a new gradient is what was in memory; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/graphics/new-gradients: TestNewGradientWithABadPoint  # 9.6.3's engine stops the app: a point of a new gradient that is none; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/owner-patterns: TestColoursFromFurtherUp  # 9.6.3's engine stops the app: the lookAndFeel set to "Appearance Manager" where there is no native theme (fixed in OXT-Beyond's)
 lcs: core/graphics/owner-patterns: TestComboBoxUnderAPattern  # 9.6.3's engine stops the app: the lookAndFeel set to "Appearance Manager" where there is no native theme (fixed in OXT-Beyond's)
 lcs: core/graphics/owner-patterns: TestFieldUnderAPattern  # 9.6.3's engine stops the app: the lookAndFeel set to "Appearance Manager" where there is no native theme (fixed in OXT-Beyond's)
+lcs: core/graphics/rotate-transparent: TestRotateATransparentImage  # 9.6.3's engine stops the app: rotate with an image in which nothing can be seen; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/graphics/rotate-transparent: TestRotateATransparentImageOfOnePixel  # 9.6.3's engine stops the app: rotate with an image in which nothing can be seen; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/graphics/rotate-transparent: TestRotateATransparentRowOrColumn  # 9.6.3's engine stops the app: rotate with an image in which nothing can be seen; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/xpm-header: TestXPMNegativeColoursAreNotTaken  # 9.6.3 crashes on this picture (the app stopped): a negative number of colours taken as a huge one; fixed in #766
 lcs: core/graphics/xpm-header: TestXPMNegativeHeightIsNotTaken  # 9.6.3 crashes on this picture (the app stopped): a negative height taken as a huge one; fixed in #766
 lcs: core/interface/animated-gif: TestBadFrameDurations
@@ -344,6 +361,7 @@ lcs: core/interface/animated-gif: TestRestoreToPreviousOnATallCanvas
 lcs: core/interface/animated-gif: TestSetFrameDurations
 lcs: core/interface/animated-gif: TestTheCanvasStartsClear
 lcs: core/interface/animated-gif: TestTransparentPixelsKeepWhatIsUnder
+lcs: core/interface/clone-stack: TestCloneStackLinkColors  # 9.6.3's engine stops the app: a clone of a stack with a linkHiliteColor and no linkVisitedColor; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/export-snapshot-jpg: TestExportSnapshotAsJpg  # 9.6.3 cannot compile the script: "as JPG" after export, new after 0.2.8-dp.4 (#698)
 lcs: core/interface/export-snapshot-jpg: TestExportSnapshotSyntax  # 9.6.3 cannot compile the script: "as JPG" after export, new after 0.2.8-dp.4 (#698)
 lcs: core/interface/font-faces: TestCondensedFacesDrawCondensed  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
@@ -474,6 +492,9 @@ lcs: core/strings/codepointchunk: TestCodepointChunkAfterSurrogatePair  # 9.6.3'
 lcs: core/strings/codepointchunk: TestCodepointChunkChange  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
 lcs: core/strings/codepointchunk: TestCodepointChunkMatchesRepeatForEach  # 9.6.3's codepoint chunks are wrong after an emoji, fixed in #694
 lcs: core/strings/filter: TestBug15443
+? lcs: core/strings/format: TestFormatEndsInBackslash  # 9.6.3's format reads past a "\" at the end; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/strings/format: TestFormatManyFlags  # 9.6.3's engine stops the app: format with \x and one digit, or with many flags; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/strings/format: TestFormatOneHexDigit  # 9.6.3's engine stops the app: format with \x and one digit, or with many flags; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/strings/format: TestFormatWideIntegers # 9.6.3's engine cuts %d and its kin to 32 bits; OXT-Beyond's keeps the whole number (#583)
 lcs: core/strings/matches: TestMatchesCustomProperty
 lcs: core/strings/matches: TestMatchesErrorsAsBefore
