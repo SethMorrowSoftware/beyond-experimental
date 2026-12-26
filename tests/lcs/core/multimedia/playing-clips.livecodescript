@@ -29,6 +29,9 @@ one that plays skip what they test there.
 constant kOne = "Playing one"
 constant kTwo = "Playing two"
 constant kSeconds = 0.4
+-- (A web page asks its site for a clip that is not there, but not for one with
+-- the path of a file)
+constant kNoFile = "/there/is/no such clip.wav"
 
 global gPlayingLog
 
@@ -305,8 +308,9 @@ on TestTheStackOfTheNextClipIsDeleted
       exit TestTheStackOfTheNextClipIsDeleted
    end if
    _WhenStopped kOne, "delete stack" && quote & kTwo & quote
+   set the name of audioClip "third" of stack kTwo to kNoFile
    play audioClip "first"
-   play audioClip "third" of stack kTwo
+   play audioClip kNoFile of stack kTwo
    put the result into tResult
    TestAssertIs "it hears of the clip before", _Heard(), kOne & ": first"
    TestAssert "the other stack is gone", there is no stack kTwo
@@ -360,7 +364,7 @@ end TestAFile
 on TestNoClipAndNoFile
    local tResult
    set the defaultStack to kOne
-   play audioClip "/there/is/no such clip.wav"
+   play audioClip kNoFile
    put the result into tResult
    TestAssertIs "neither a clip nor a file", tResult, "no data in audioClip"
    TestAssertIs "neither a clip nor a file: none plays", the sound, "done"
