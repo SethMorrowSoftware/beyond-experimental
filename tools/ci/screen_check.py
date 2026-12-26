@@ -63,6 +63,9 @@ LAYOUTS = {
     'above': [(1280, 1024, 0, 768), (1024, 768, 0, 0)],
     'three': [(1280, 1024, 1024, 0), (1024, 768, 0, 0), (800, 600, 2304, 0)],
 }
+# How large the main one is on a Mac, whose screen can only have some sizes: those of
+# GitHub's computers have this one
+MAC_SIZE = (1280, 960)
 # The window managers of the check. (GNOME's, mutter, puts the screens where it wants them
 # whenever something is new about them.)
 MANAGERS = ('openbox', 'xfwm4', 'none')
@@ -143,13 +146,20 @@ def arrange(display, layout):
     subprocess.run(['xrandr'], env=env, stdout=subprocess.DEVNULL, check=True)
 
 
+def size_of_main(kind, layout='one'):
+    """How large the main screen is then"""
+    return MAC_SIZE if kind == 'mac' and layout == 'one' else LAYOUTS[layout][0][:2]
+
+
 def on_one(kind):
     """What happens on the main screen, while there is no other or while there is one to the
     right: the name and the actions of each scenario"""
+    width, height = size_of_main(kind)
     out = [('the screens: ' + name, ['screens ' + name, 'look']) for name in ('one', 'one, smaller')]
     out += [
         ('the main one becomes smaller', ['screens one'] + opened('Main') +
-         ['do set the loc of %s to 1100,900' % MAIN, 'look', 'screens one, smaller', 'look', 'screens one', 'look']),
+         ['do set the loc of %s to %d,%d' % (MAIN, width - 180, height - 124), 'look', 'screens one, smaller', 'look',
+          'screens one', 'look']),
         ('one is full screen, and the screen becomes smaller', ['screens one'] + opened('Main') +
          after(['set the fullscreen of %s to true' % MAIN]) + ['screens one, smaller', 'look'] +
          after(['set the fullscreen of %s to false' % MAIN])),
@@ -159,7 +169,7 @@ def on_one(kind):
         ('the backdrop', opened('Main') + ['look'] + after(['set the backdrop to "blue"', 'set the backdrop to "none"'])),
         ('a picture of the main one', opened('Main') + ['look', 'do screenCheckPicture "300,240,320,250"']),
     ]
-    return out + with_a_tooltip() + at_the_corner('the main one', 1280, 1024) + \
+    return out + with_a_tooltip() + at_the_corner('the main one', width, height) + \
         with_panels(kind, 1, 'left', 'top', 'bottom')
 
 
@@ -284,7 +294,7 @@ class Screens(Windows):
             return
         self.layout = layout
         if has_one(self.platform):
-            self.tell(['screen %d %d' % LAYOUTS[layout][0][:2]])
+            self.tell(['screen %d %d' % size_of_main(self.platform, layout)])
         else:
             arrange(self.test.env['DISPLAY'], layout)
         time.sleep(0.3)

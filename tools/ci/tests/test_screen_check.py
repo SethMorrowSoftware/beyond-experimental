@@ -46,6 +46,17 @@ def on(platform):
 
 
 class Layouts(unittest.TestCase):
+    def test_a_mac_has_another_size(self):
+        self.assertEqual(sc.size_of_main('mac'), (1280, 960))
+        self.assertEqual(sc.size_of_main('mac', 'one, smaller'), (1024, 768))
+        for kind in ('windows', 'linux-openbox'):
+            self.assertEqual(sc.size_of_main(kind), (1280, 1024))
+        for kind, at in (('mac', '1100,836'), ('windows', '1100,900')):
+            actions = dict(sc.on_one(kind))['the main one becomes smaller']
+            self.assertIn('do set the loc of stack "Main" to ' + at, actions)
+            actions = dict(sc.on_one(kind))['a menu at the corner of the main one: popup']
+            self.assertIn('do set the bottomRight of stack "Main" to 1270,%d' % (sc.size_of_main(kind)[1] - 10), actions)
+
     def test_the_main_one_is_the_largest(self):
         for name, screens in sc.LAYOUTS.items():
             sizes = [width * height for width, height, _, _ in screens]
