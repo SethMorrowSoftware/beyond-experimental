@@ -1097,7 +1097,7 @@ void MCPrintingGetPrintCommand(MCExecContext& ctxt, MCStringRef &r_command)
 {	
 	if (MCprinter -> GetDeviceCommand() == NULL)
 		r_command = (MCStringRef)MCValueRetain(kMCEmptyString);
-	else if (!MCStringCreateWithCString(MCprinter -> GetDeviceCommand(), r_command))
+	else if (!MCStringCreateWithBytes((const byte_t *)MCprinter -> GetDeviceCommand(), strlen(MCprinter -> GetDeviceCommand()), kMCStringEncodingUTF8, false, r_command))
 		ctxt . Throw();
 }
 
