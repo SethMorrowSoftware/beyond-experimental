@@ -165,7 +165,7 @@ on TestRecursionInThisEngine
    repeat for each line tRow in depthsBefore()
       put item 1 of tRow into tCase
       put depthOf(tCase) into tNow
-      if tCase is among the items of "merge,custom sort,filter where,go card" then
+      if tCase is among the items of "merge,custom sort,filter where,menuPick,go card" then
          TestAssert tCase & ": calls without end come back in this engine", \
                word 1 of tNow > 0
       else
