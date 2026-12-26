@@ -565,7 +565,7 @@ class OtherTheme(Folders):
         self.assertEqual([x[:2] for x in self.compare(self.old, new)], [('pixels', 'case-010')])
 
     def test_an_area_may_reach_past_the_picture(self):
-        # a long label's button does, on the left
+        # a long label's button does
         metrics = {('case-010', 'themedAreas'): '-3,-2,4,99;40,40,50,50'}
         old = self.themed('older', [], metrics)
         new = self.themed('new', [(0, 0, (0, 0, 0, 255)), (3, 5, (0, 0, 0, 255))], metrics)
@@ -1053,6 +1053,21 @@ class Files(unittest.TestCase):
         # What the area of the box style's lines hides is seen in a case
         # whose lines are not of the theme's colour
         self.assertRegex(self.script, r'textCase "text-latin-arimo-box-coloured", .* "box", "left", empty, "\d+,\d+,\d+"')
+
+    def test_a_buttons_label_is_whole_on_the_card(self):
+        # A PDF has the pieces of a label that are on the card, and a release
+        # up to 0.2.10 cuts one with letters of two fonts at another place
+        # each time on Windows. So the button is as wide as its label before
+        # it gets its place, and has the words that fit
+        handler = re.search(r'^command textCase\b.*?^end textCase$', self.script, re.M | re.S).group(0)
+        self.assertRegex(handler, r'repeat with tCount = 4 down to 1\n'
+                                  r'\s+set the label of button "b" to word 1 to tCount of line 1 of tText\n'
+                                  r'\s+if the formattedWidth of button "b" <= kCardWidth - 20 then\n\s+exit repeat\n')
+        places = [handler.index(x) for x in ('set the label of button "b"', 'set the width of button "b"',
+                                             'set the height of button "b"', 'set the topLeft of button "b" to 10, 230',
+                                             'put the rect of button "b" into tThemed')]
+        self.assertEqual(places, sorted(places))
+        self.assertEqual(handler.count('of button "b" to 10'), 1)
 
     def test_the_linux_build_runs_it_against_the_newest_release(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
