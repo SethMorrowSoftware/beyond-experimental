@@ -205,9 +205,10 @@ def at_the_corner(kind, screen, right, bottom):
     out.append(('a tooltip at the corner of ' + screen, opened('Main') + [
         place, 'do screenCheckTooltip "200,170,290,195", "What this button is for"', 'look',
         'over Main 280,180', 'wait 900', 'look', 'move 10 700', 'wait 200', 'look']))
+    # (on Windows a click on the desktop does not close it: the program does not hear of that)
     out.append(('a stack that pops up at the corner of ' + screen, opened('Main') + make('Dialog') + [
         place, 'later dispatch "windowCheckPopup" to card 1 of %s with "Dialog", "280,180"' % MAIN, 'look',
-        'no menu', 'look']))
+        'click Main 20,20', 'look']))
     return out
 
 
