@@ -20,10 +20,10 @@ for the moment. On 2026-12-25 GitHub's file server answered 503
 ("Backend.max_conn reached") to some of the xTalk Suite's files for over an
 hour, four times in a row for a few, and each check that builds the suite's
 extensions downloaded every file anew. So a download is tried for more than
-three minutes, and those checks keep the files in the Actions cache, as the
-packages and the documentation do. A package that was refused its 15th file
-kept the 14 before it, which was then all that the packages after it found, so
-a package keeps the files only when it has them all.
+three minutes, those checks take the files from the packages' cache, and the
+documentation keeps its own. A package that was refused its 15th file kept the
+14 before it, which was then all that the packages after it found, so a package
+keeps the files only when it has them all.
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -191,19 +191,18 @@ class CachedInTheChecks(unittest.TestCase):
     PINS = "${{ hashFiles('tools/oxt/xtalk-extensions.json') }}"
     # What builds the suite's extensions from the pins
     BUILDS = re.compile(r'xtalk_extensions\.py build|(?:wobble_forts|ember_bricks)_check\.py --runtime')
-    # The cache of their files: the whole of a platform's, begun from the
-    # packages', which have every platform's
+    # The cache of their files, which the packages' builds fill with every
+    # platform's; the checks only read it
     RESTORE = re.compile(
-        r"uses: actions/cache@v\d+\n +with:\n +path: prebuilt/fetched-assets/xtalk\n"
-        r" +key: oxt-xtalk-extensions-[a-z0-9_-]+-(\$\{\{ hashFiles\('tools/oxt/xtalk-extensions\.json'\) \}\})\n"
-        r" +restore-keys: oxt-xtalk-extensions-all-\1\n")
+        r"uses: actions/cache/restore@v\d+\n +with:\n +path: prebuilt/fetched-assets/xtalk\n"
+        r" +key: oxt-xtalk-extensions-all-\$\{\{ hashFiles\('tools/oxt/xtalk-extensions\.json'\) \}\}\n")
 
     @staticmethod
     def workflow(name):
         with open(os.path.join(ROOT, '.github', 'workflows', name), encoding='utf-8') as f:
             return yaml.safe_load(f)['jobs']
 
-    def test_each_check_that_builds_the_extensions_keeps_their_files(self):
+    def test_each_check_that_builds_the_extensions_reads_the_packages_cache(self):
         found = []
         for path in sorted(glob.glob(os.path.join(ROOT, '.github', 'workflows', '*.yml'))):
             with open(path, encoding='utf-8') as f:
