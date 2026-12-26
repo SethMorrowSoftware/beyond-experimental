@@ -3471,7 +3471,8 @@ it.
      `OXT-Beyond 0.2.8-dp.3 “Make It So”`) as a **draft** with those notes
      followed by GitHub's generated list of changes since the previous
      release (the latest published release whose tag starts with `v`,
-     not an asset's `runtimes-*` or `prebuilts-*` tag), uploads every file,
+     not an asset's `runtimes-*` or `prebuilts-*` tag), without the
+     author GitHub names on each line, uploads every file,
      checks what GitHub now holds (names, sizes and SHA-256), and only
      then **publishes** the draft.
    - **Web pages**, once the release is published (never on a dry run),
