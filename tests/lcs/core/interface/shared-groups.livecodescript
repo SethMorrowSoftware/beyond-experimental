@@ -21,6 +21,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // open and on one that is not, and see that no card goes on to show what is gone. Many of
 // them ended the engine, or damaged its lists so that it ended later.
 
+local sRelayerGroupedControls
+
+on TestSetup
+	-- (In a web page all the tests run in one engine, and it is what another one set it to)
+	put the relayerGroupedControls into sRelayerGroupedControls
+	set the relayerGroupedControls to false
+end TestSetup
+
 private command _Start
 	create stack "Shared"
 	set the defaultStack to "Shared"
@@ -47,6 +55,7 @@ private command _UseUpUngrouped
 end _UseUpUngrouped
 
 on TestTeardown
+	set the relayerGroupedControls to sRelayerGroupedControls
 	if there is a stack "Shared" then
 		delete stack "Shared"
 	end if
@@ -182,7 +191,7 @@ on TestUngroupTwice
 	create button "y"
 	group button "x"
 	group button "y"
-	TestAssert "both can be used again", _Names(2) is "bg y top x"
+	TestAssertIs "both can be used again", _Names(2), "bg y top x"
 end TestUngroupTwice
 
 on TestCardIsDeletedAfterItsGroupWasRemoved

@@ -20,6 +20,16 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+local sRelayerGroupedControls
+
+on TestSetup
+	put the relayerGroupedControls into sRelayerGroupedControls
+end TestSetup
+
+on TestTeardown
+	set the relayerGroupedControls to sRelayerGroupedControls
+end TestTeardown
+
 on TestSetLayerToTopAndBottom
     local tStack
 	create stack
