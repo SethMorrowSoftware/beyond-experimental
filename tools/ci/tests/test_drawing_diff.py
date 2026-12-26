@@ -1076,6 +1076,17 @@ class Files(unittest.TestCase):
         self.assertEqual(places, sorted(places))
         self.assertEqual(handler.count('of button "b" to 10'), 1)
 
+    def test_a_fields_lines_end_inside_it_when_they_are_printed(self):
+        # On Windows a line is up to a tenth wider in a PDF than on the
+        # screen, and a release up to 0.2.10 leaves out what stands outside
+        # of the field in some of its runs only. The field is printed with
+        # room for that. What is measured of it, and its picture, are of
+        # the field as it was
+        handler = re.search(r'^command textCase\b.*?^end textCase$', self.script, re.M | re.S).group(0)
+        self.assertRegex(handler, r'if sPrinting then\n\s+set the rightMargin of field "f" to 60\n\s+end if\n'
+                                  r'\s+snapshotCase pCase\nend textCase$')
+        self.assertEqual(handler.count('Margin'), 1)
+
     def test_the_linux_build_runs_it_against_the_newest_release(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-linux.yml'), encoding='utf-8') as f:
             workflow = f.read()
