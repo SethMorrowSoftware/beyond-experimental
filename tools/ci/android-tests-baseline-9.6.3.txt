@@ -151,8 +151,6 @@ lcs: core/engine-lcb/callbacks: TestHandlerReturnsAComparison  # 9.6.3 gives C c
 lcs: core/engine/android-permissions: TestAPermissionInNoGroupExists  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
 lcs: core/engine/android-permissions: TestAPermissionInNoGroupIsHeld  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
 lcs: core/engine/android-permissions: TestAskingForAPermissionInNoGroup  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
-lcs: core/engine/clipboard-objects: TestEachCard  # 9.6.3 loses the font of a graphic whose label is not native text when it is copied, and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
-lcs: core/engine/clipboard-objects: TestEachControl  # 9.6.3 loses the font of a graphic whose label is not native text when it is copied, and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/element-append: TestBuildingALongElement  # 9.6.3 copies the whole element for each put after or before it, so a long one takes the square of its length to build; fixed in OXT-Beyond's engine (#749)
 lcs: core/engine/engine: TestEffectiveRectIsUpdatedWhileScreenIsLocked
 lcs: core/engine/hypertalk-compatible: TestHyperTalkCompatibleArithmetic

@@ -122,11 +122,14 @@ private command _TestFormat pFormat
 end _TestFormat
 
 on TestEverythingIsThere
-   -- (an image and the one with everything have a file that isn't there)
-   local tLine
-   put "filename=no such picture.png of image: could not open image" & return into tLine
+   -- (An image and the one with everything have a file that isn't there. So have
+   -- two players, but not every platform says so.)
+   local tMissing, tLine
+   put MakeStackWithEverything("Everything", TestGetInputFilesFolder()) into tMissing
+   filter lines of tMissing without "filename=no such film.mp4 of player: could not create movie reference"
+   put "filename=no such picture.png of image: could not open image" into tLine
    TestAssertIs "all that the stack is to have is there", \
-         MakeStackWithEverything("Everything", TestGetInputFilesFolder()), tLine & tLine
+         word 1 to -1 of tMissing, tLine & return & tLine
 end TestEverythingIsThere
 
 -- The metadata of a run or a paragraph, which the format of 5.5 was the first

@@ -574,7 +574,7 @@ private function _Properties pKind
                "resizeQuality=best" & return & \
                "resizeQuality=good"
       case "scrollbar"
-         return "endValue=300" & return & \
+         return "endValue=300|lineInc=3|pageInc=30" & return & \
                "lineInc=3" & return & \
                "numberFormat=0.00" & return & \
                "pageInc=30" & return & \
@@ -938,14 +938,14 @@ private function _NotKept
          "never stack minWidth: 32" & return after tList
 
    -- What a scrollbar moves by is in the file as a number of steps, of which its
-   -- range has 65535. The rest is cut off, and of a number that is larger than
-   -- the range only what is left of it in 16 bits is kept. When a scrollbar has
-   -- one of startValue, endValue and numberFormat, all three are in the file, and
-   -- an endValue that is empty there is read as 0, where it is 65535 in memory.
-   -- That stays: a thumbSize of 0 is what lets the thumb move when a script then
-   -- sets the endValue alone (the test of scrollbars in stack-objects).
-   put "never scrollbar lineInc: 4 or 0 or -0.781262 or 211.993591" & return & \
-         "never scrollbar pageInc: 0 or -12.518502 or 91.874571" & return & \
+   -- range has 65535. The rest is cut off. (What becomes of a number that is
+   -- larger than the range is not the same on every platform, so none here is.)
+   -- When a scrollbar has one of startValue, endValue and numberFormat, all three
+   -- are in the file, and an endValue that is empty there is read as 0, where it is
+   -- 65535 in memory. That stays: a thumbSize of 0 is what lets the thumb move when
+   -- a script then sets the endValue alone (the test of scrollbars in stack-objects).
+   put "never scrollbar lineInc: 4 or 0 or -0.781262" & return & \
+         "never scrollbar pageInc: 0 or -12.518502" & return & \
          "never scrollbar thumbSize: 0 or -12.518502" & return after tList
 
    -- The older formats have one list of colors and one of patterns for an image,
