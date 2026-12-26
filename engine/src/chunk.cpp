@@ -1247,6 +1247,14 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
         }
     }
 
+    // An audio or video clip holds no cards and no controls
+    if ((card != nil || group != nil || object != nil) &&
+        (t_object . object -> gettype() == CT_AUDIO_CLIP || t_object . object -> gettype() == CT_VIDEO_CLIP))
+    {
+        ctxt . LegacyThrow(EE_CHUNK_OBJECTNOTCONTAINER);
+        return;
+    }
+
     if (card != nil)
     {
         MCInterfaceEvalStackWithOptionalBackground(ctxt, t_object, t_object);

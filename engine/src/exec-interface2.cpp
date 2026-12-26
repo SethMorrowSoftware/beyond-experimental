@@ -3489,6 +3489,9 @@ void MCInterfaceMarkContainer(MCExecContext& ctxt, MCObjectPtr p_container, Bool
         case CT_AUDIO_CLIP:
         case CT_VIDEO_CLIP:
             p_container . object -> getstringprop(ctxt, p_container . part_id, P_TEXT, False, (MCStringRef &)r_mark . text);
+            // (a clip has no text)
+            if (ctxt . HasError())
+                r_mark . text = MCValueRetain(kMCEmptyString);
             r_mark . start = 0;
             r_mark . finish = MCStringGetLength((MCStringRef)r_mark . text);
             return;

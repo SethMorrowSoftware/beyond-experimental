@@ -716,6 +716,10 @@ void MCObject::getstringprop(MCExecContext& ctxt, uint32_t p_part_id, Properties
     MCExecValue t_value;
 	if (getprop(ctxt, p_part_id, p_which, nil, p_effective, t_value))
         MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kMCExecValueTypeStringRef, &r_value);
+	else
+		// (it can be a property that the object does not have: getprop says so
+		// in the error, but not to the context)
+		ctxt . Throw();
 }
 
 void MCObject::setstringprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, Boolean p_effective, MCStringRef p_value)
