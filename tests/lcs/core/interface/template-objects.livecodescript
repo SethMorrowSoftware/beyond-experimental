@@ -230,6 +230,81 @@ on TestResetWithAMessageOnItsWay
    TestAssertIs "and does not come", gTemplateBack, "none came"
 end TestResetWithAMessageOnItsWay
 
+-- Runs the lines. Returns whether they give that error, and says which they gave
+private function __Gives pError, pLines
+   local tError
+   try
+      do pLines
+   catch tError
+   end try
+   if tError is empty then
+      TestDiagnostic "no error"
+      return false
+   end if
+   TestDiagnostic line 1 of tError
+   return TestErrorMatches(tError, pError)
+end __Gives
+
+-- A template object is on no card and in no stack. What asks for its place there gives an
+-- error, as it does for anything that cannot be where it should. (All of these crashed)
+on TestCommandsThatNeedAPlace
+   local tTemplate
+   set the defaultStack to "TemplateObjectsTest"
+   create button "x"
+   repeat for each item tTemplate in "Button,Field,Group,Graphic,Scrollbar,Player,Image,EPS"
+      TestAssert "relayer the template" & tTemplate, \
+            __Gives("EE_RELAYER_SOURCENOTCONTROL", "relayer the template" & tTemplate && "before layer 1")
+      TestAssert "relayer the template" & tTemplate && "to front", \
+            __Gives("EE_RELAYER_SOURCENOTCONTROL", "relayer the template" & tTemplate && "to front of this card")
+      TestAssert "relayer after the template" & tTemplate, \
+            __Gives("EE_RELAYER_TARGETNOTCONTROL", "relayer button 1 after the template" & tTemplate)
+      TestAssert "group the template" & tTemplate, \
+            __Gives("EE_GROUP_NOTGROUPABLE", "select the template" & tTemplate & return & "group")
+      select empty
+   end repeat
+   TestAssert "relayer to front of the templateGroup", \
+         __Gives("EE_RELAYER_TARGETNOTCONTAINER", "relayer button 1 to front of the templateGroup")
+   TestAssert "place the templateGroup", \
+         __Gives("EE_PLACE_NOTABACKGROUND", "place the templateGroup onto this card")
+   TestAssert "remove the templateGroup", \
+         __Gives("EE_REMOVE_NOTABACKGROUND", "remove the templateGroup from this card")
+   TestAssert "the button is where it was", there is a button "x"
+end TestCommandsThatNeedAPlace
+
+-- It has no card either, until one is made in it
+on TestCopyToTheTemplateStack
+   set the defaultStack to "TemplateObjectsTest"
+   create button "x"
+   TestAssert "without a card", __Gives("EE_CLIPBOARD_BADDEST", "copy button 1 to the templateStack")
+   create card in the templateStack
+   copy button "x" to the templateStack
+   TestAssertIs "with a card", word 1 to 2 of it, "button id"
+   create invisible stack "TemplateObjectsChild"
+   TestAssert "the button is in what is made from it", \
+         there is a button "x" of the last card of stack "TemplateObjectsChild"
+end TestCopyToTheTemplateStack
+
+on TestControlsInTheTemplates
+   set the defaultStack to "TemplateObjectsTest"
+   -- a card or a group that is created has a copy of what is in the template
+   create button "x" in the templateGroup
+   create group "one"
+   TestAssertIs "in a group", the number of buttons of group "one", 1
+   create button "y"
+   relayer button "y" to front of the templateCard
+   TestAssert "it is not here any more", there is no button "y" of this card
+   create card "two"
+   TestAssert "in a card", there is a button "y" of card "two"
+
+   -- and it cannot hold itself
+   TestAssert "create a group in it", \
+         __Gives("EE_CREATE_BADBGORCARD", "create group in the templateGroup")
+   TestAssert "copy it to itself", \
+         __Gives("EE_CLIPBOARD_BADDEST", "copy the templateGroup to the templateGroup")
+   create group "three"
+   TestAssertIs "what is in it stays", the number of controls of group "three", 1
+end TestControlsInTheTemplates
+
 on TestEditTheTemplateGroup
    set the defaultStack to "TemplateObjectsTest"
    start editing the templateGroup
@@ -246,6 +321,37 @@ on TestEditTheTemplateGroup
    create group "two"
    TestAssertIs "after a reset", the number of buttons of group "two", 2
 end TestEditTheTemplateGroup
+
+on TestTheTemplateFieldHasNoText
+   set the defaultStack to "TemplateObjectsTest"
+   select text of the templateField
+   TestAssertIs "its text cannot be selected", the selectedText, empty
+   TestAssertIs "encoding", the encoding of the templateField, "unicode"
+   create field "f"
+   TestAssertIs "that of a new field", the encoding of field "f", "unicode"
+end TestTheTemplateFieldHasNoText
+
+on TestTheTemplateStackIsInNone
+   local tProperties
+   set the defaultStack to "TemplateObjectsTest"
+   close the templateStack
+   TestAssertIs "effective filename", the effective filename of the templateStack, empty
+   put the effective properties of the templateStack into tProperties
+   TestAssert "effective properties", tProperties is an array
+   TestAssertIs "with a name for each", tProperties["style"], the style of the templateStack
+end TestTheTemplateStackIsInNone
+
+-- A stack cannot be a substack of a substack. The template is as before then
+on TestAStackThatCannotBeCreated
+   set the defaultStack to "TemplateObjectsTest"
+   create invisible stack "TemplateObjectsChild"
+   set the mainStack of stack "TemplateObjectsChild" to "TemplateObjectsTest"
+   TestAssert "in a substack", \
+         __Gives("EE_STACK_NOTMAINSTACK", "create invisible stack" && quote & "TemplateObjectsMore" & quote && \
+         "in stack" && quote & "TemplateObjectsChild" & quote)
+   TestAssert "none is made", there is no stack "TemplateObjectsMore"
+   TestAssertIs "the visible of the template", the visible of the templateStack, true
+end TestAStackThatCannotBeCreated
 
 on TestTheTemplateClips
    set the defaultStack to "TemplateObjectsTest"

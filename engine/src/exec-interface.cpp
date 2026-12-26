@@ -1696,7 +1696,13 @@ void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_loca
 
 void MCInterfaceExecRemoveGroupFromCard(MCExecContext& ctxt, MCObjectPtr p_group, MCCard *p_target)
 {
-				
+	// (the templateGroup is on no card)
+	if (p_group . object -> getparent() == nil)
+	{
+		ctxt . LegacyThrow(EE_REMOVE_NOTABACKGROUND);
+		return;
+	}
+
 	// MW-2011-08-09: [[ Groups ]] If the group's parent is a group then we
 	//   can't unplace it.
 
@@ -1717,7 +1723,9 @@ void MCInterfaceExecRemoveGroupFromCard(MCExecContext& ctxt, MCObjectPtr p_group
 
 void MCInterfaceExecPlaceGroupOnCard(MCExecContext& ctxt, MCObject *p_group, MCCard *p_target)
 {
-	if (p_group -> getparent() -> gettype() != CT_CARD && p_group -> getparent() -> gettype() != CT_STACK)
+	// (the templateGroup is on nothing)
+	if (p_group -> getparent() == nil ||
+	    (p_group -> getparent() -> gettype() != CT_CARD && p_group -> getparent() -> gettype() != CT_STACK))
 	{
 		ctxt . LegacyThrow(EE_PLACE_NOTABACKGROUND);
 		return;
@@ -2009,8 +2017,23 @@ void MCInterfaceProcessToContainer(MCExecContext& ctxt, MCObjectPtr *p_objects, 
 			if (p_dst . object -> gettype() == CT_STACK)
 				p_dst . object = static_cast<MCStack *>(p_dst . object) -> getcurcard();
 
+			// The templateStack can be without a card
+			if (p_dst . object == nil)
+			{
+				ctxt . LegacyThrow(EE_CLIPBOARD_BADDEST);
+				return;
+			}
+
 			if (!p_cut)
 			{
+				// A group cannot hold itself
+				for (MCObject *t_holder = p_dst . object; t_holder != nil; t_holder = t_holder -> getparent())
+					if (t_holder == t_object)
+					{
+						ctxt . LegacyThrow(EE_CLIPBOARD_BADDEST);
+						return;
+					}
+
 				MCObject *t_old_parent;
 				t_old_parent = t_object -> getparent();
 				t_object -> setparent(p_dst . object);
@@ -3046,6 +3069,7 @@ void MCInterfaceExecCreateStack(MCExecContext& ctxt, MCObject *p_object, MCStrin
 		t_stack->setvariantprop(ctxt, 0, P_MAIN_STACK, False, *t_object_name);
 		if (ctxt . HasError())
 		{
+			MCTemplatesGetStack()->setflag(wasvisible, F_VISIBLE);
 			delete t_stack;
 			ctxt . LegacyThrow(EE_CREATE_BADBGORCARD);
 			return;
@@ -3172,6 +3196,14 @@ void MCInterfaceExecCreateControl(MCExecContext& ctxt, MCStringRef p_new_name, i
 	MCControl *t_control = MCInterfaceExecCreateControlGetObject(ctxt, p_type, p_container);
 	if (t_control == NULL)
 		return;
+
+	// create group in the templateGroup: it cannot hold itself
+	if (t_control == p_container)
+	{
+		ctxt . LegacyThrow(EE_CREATE_BADBGORCARD);
+		return;
+	}
+
 	Boolean wasvisible = t_control->isvisible();
 	if (p_force_invisible)
 		t_control->setflag(!p_force_invisible, F_VISIBLE);

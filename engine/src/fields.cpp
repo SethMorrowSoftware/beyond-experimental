@@ -396,6 +396,9 @@ findex_t MCField::getpgsize(MCParagraph *pgptr)
 {
 	if (pgptr == NULL)
 		pgptr = paragraphs;
+	// The templateField has none
+	if (pgptr == NULL)
+		return 0;
 	MCParagraph *tpgptr = pgptr;
 	findex_t length = 0;
 	do

@@ -399,6 +399,12 @@ Exec_stat MCSellist::group(uint2 line, uint2 pos, MCGroup*& r_group_ptr)
 	        && objects->m_ref->gettype() >= CT_GROUP)
 	{
 		MCObject *parent = objects->m_ref->getparent();
+		// (a template object: select the templateButton)
+		if (parent == nil)
+		{
+			MCeerror->add(EE_GROUP_NOTGROUPABLE, line, pos);
+			return ES_ERROR;
+		}
 		MCSelnode *tptr = objects;
 		do
 		{

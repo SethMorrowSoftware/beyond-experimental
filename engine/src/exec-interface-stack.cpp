@@ -536,7 +536,7 @@ void MCStack::SetFileName(MCExecContext& ctxt, MCStringRef p_file_name)
 
 void MCStack::GetEffectiveFileName(MCExecContext& ctxt, MCStringRef& r_file_name)
 {
-	if (!MCdispatcher -> ismainstack(this))
+	if (parent && !MCdispatcher -> ismainstack(this))
 	{
 		MCStack *sptr;
 		sptr = parent.GetAs<MCStack>();

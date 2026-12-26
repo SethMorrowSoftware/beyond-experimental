@@ -129,7 +129,8 @@ void MCStack::checkdestroy()
                 MCtodestroy -> add(this);
 			}
 	}
-	else if (!MCdispatcher -> is_transient_stack(this))
+	// (The templateStack is on nothing)
+	else if (parent && !MCdispatcher -> is_transient_stack(this))
 	{
 		MCStack *sptr = parent.GetAs<MCStack>();
 		sptr->checkdestroy();

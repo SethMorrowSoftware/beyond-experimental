@@ -36,6 +36,40 @@ on TestGroupSelection
    delete stack "Test"
 end TestGroupSelection
 
+private command __ErrorOfCopy pFrom, pTo
+   local tError
+   try
+      do "copy" && pFrom && "to" && pTo
+   catch tError
+   end try
+   return tError
+end __ErrorOfCopy
+
+-- A group can hold a copy of anything but of what it is in. (It crashed)
+on TestCopyGroupIntoItself
+   create stack "Test"
+   set the defaultStack to "Test"
+
+   create group "outer"
+   create group "inner" in group "outer"
+   create button "b" in group "inner"
+
+   __ErrorOfCopy "group outer", "group outer"
+   TestAssert "to itself", TestErrorMatches(the result, "EE_CLIPBOARD_BADDEST")
+   __ErrorOfCopy "group outer", "group inner"
+   TestAssert "to a group in it", TestErrorMatches(the result, "EE_CLIPBOARD_BADDEST")
+   TestAssertIs "groups", the number of groups of group "outer", 1
+   TestAssertIs "buttons", the number of buttons of group "inner", 1
+
+   copy group "inner" to group "outer"
+   TestAssertIs "beside itself", the number of groups of group "outer", 2
+   TestAssertIs "with what is in it", the number of buttons of group "outer", 2
+   copy group "outer" to this card
+   TestAssertIs "to the card", the number of groups of this card, 6
+
+   delete stack "Test"
+end TestCopyGroupIntoItself
+
 on TestGroupByScript
    create stack "Test"
    set the defaultStack to "Test"

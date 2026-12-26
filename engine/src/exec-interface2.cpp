@@ -3641,8 +3641,9 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 	t_card = p_source . object -> getstack() -> getcard(p_source . part_id);
     
     
-	// Ensure the source object is a control (group etc.)
-	if (p_source . object -> gettype() < CT_GROUP)
+	// Ensure the source object is a control (group etc.). It has to be on
+	// something, as a target that is a control has: a template object is not
+	if (p_source . object -> gettype() < CT_GROUP || p_source . object -> getparent() == nil)
 	{
 		ctxt . LegacyThrow(EE_RELAYER_SOURCENOTCONTROL);
 		return;
@@ -3651,7 +3652,8 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 	// If the relation is front or back, then ensure the target is a card or
 	// group.
 	if ((p_relation == RR_FRONT || p_relation == RR_BACK) &&
-		(p_target . object -> gettype() != CT_CARD && p_target . object -> gettype() != CT_GROUP))
+		(p_target . object -> gettype() != CT_CARD &&
+		 (p_target . object -> gettype() != CT_GROUP || p_target . object -> getparent() == nil)))
 	{
 		ctxt . LegacyThrow(EE_RELAYER_TARGETNOTCONTAINER);
 		return;
@@ -3659,7 +3661,7 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
     
 	// If the relation is before or after, make sure the target is a control.
 	if ((p_relation == RR_BEFORE || p_relation == RR_AFTER) &&
-		p_target . object -> gettype() < CT_GROUP)
+		(p_target . object -> gettype() < CT_GROUP || p_target . object -> getparent() == nil))
 	{
 		ctxt . LegacyThrow(EE_RELAYER_TARGETNOTCONTROL);
 		return;

@@ -1001,6 +1001,13 @@ void MCField::GetEncoding(MCExecContext& ctxt, uint32_t part, intenum_t& r_encod
 {
     MCParagraph *pgptr = paragraphs;
     intenum_t t_encoding, t_next;
+
+    // The templateField has none: what a field without text gives
+    if (pgptr == nil)
+    {
+        r_encoding = 1; // unicode
+        return;
+    }
     
     pgptr -> GetEncoding(ctxt, t_encoding);
     pgptr = pgptr -> next();
