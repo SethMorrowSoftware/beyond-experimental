@@ -372,6 +372,14 @@ static bool motion_event_filter_fn(GdkEvent *p_event, void*)
     return p_event->type == GDK_MOTION_NOTIFY;
 }
 
+// What GDK sends to a window of ours that a drag is over
+static bool drag_event_filter_fn(GdkEvent *p_event, void*)
+{
+    return p_event->type == GDK_DRAG_ENTER ||
+           p_event->type == GDK_DRAG_MOTION ||
+           p_event->type == GDK_DRAG_LEAVE;
+}
+
 Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, Boolean& reset)
 {
     // Event object. Note that GDK requires these to be disposed of after handling
@@ -704,6 +712,17 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                     last_window = t_event->motion.window;
                     dragclick = true;
                     MCdispatcher->wmdrag(last_window);
+                    
+                    // OXT-Beyond: when nothing took what was dragged, the last
+                    // stack of ours that it was over still has to hear that the
+                    // drag left it. Until then it takes the pointer's moves for
+                    // those of the drag, and one comes right below.
+                    GdkEvent *t_drag_event;
+                    while (GetFilteredEvent(&drag_event_filter_fn, t_drag_event, NULL))
+                    {
+                        DnDClientEvent(t_drag_event);
+                        gdk_event_free(t_drag_event);
+                    }
                 }
                 
                 if (dispatch)

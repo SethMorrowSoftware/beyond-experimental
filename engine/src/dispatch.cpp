@@ -2533,6 +2533,19 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 	return false;
 }
 
+// Something was dropped on a field, and that is done with: the field shows the pointer it
+// always does. (A handler may have deleted the field meanwhile)
+static void finish_drop_on_field(void)
+{
+	const MCFieldHandle& t_field = MCDragDropGetDropField();
+	if (!t_field)
+		return;
+
+	t_field -> setstate(False, CS_DRAG_TEXT);
+	t_field -> computedrag();
+	t_field -> getstack() -> resetcursor(True);
+}
+
 void MCDispatch::dodrop(bool p_source)
 {
 	const MCObjectHandle& t_source = MCDragDropGetSource();
@@ -2607,38 +2620,43 @@ void MCDispatch::dodrop(bool p_source)
 		if (t_start_index >= t_from_start_index && t_start_index < t_from_end_index)
 		{
 			t_field -> message(MCM_drag_drop);
-			t_field -> message(MCM_drag_end);
-			t_field -> setstate(False, CS_DRAG_TEXT);
-			t_field -> computedrag();
-			t_field -> getstack() -> resetcursor(True);
+			if (t_source)
+				t_source -> message(MCM_drag_end);
+			finish_drop_on_field();
 			return;
 		}
 
-        // Give the script the opportunity to intercept the drop
-		if (t_field -> message(MCM_drag_drop) != ES_NORMAL)
+        // Give the script the opportunity to intercept the drop (and to delete
+        // the field)
+		if (t_field -> message(MCM_drag_drop) != ES_NORMAL && t_drop_field)
 		{
-			MCParagraph *t_paragraphs;
-            t_paragraphs = MCdragboard->CopyAsParagraphs(t_drop_field);
-
 			// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 			//   textChanged message by a lock screen pair.
 			MCRedrawLockScreen();
 
 			if (MCDragDropGetAction() == DRAG_ACTION_MOVE)
 			{
-				t_drop_field -> movetext(t_paragraphs, t_start_index);
-				Ustruct *us = MCundos->getstate();
-				if (us != NULL && us->type == UT_MOVE_TEXT)
-					t_drop_field->seltext(us -> ud.text.index, us -> ud.text.index + us->ud.text.newchars, False, True);
+				// (a script can have emptied the dragData. Then the text stays
+				// where it is)
+				MCParagraph *t_paragraphs;
+				t_paragraphs = MCdragboard->CopyAsParagraphs(t_drop_field);
+				if (t_paragraphs != nil)
+				{
+					t_drop_field -> movetext(t_paragraphs, t_start_index);
+					Ustruct *us = MCundos->getstate();
+					if (us != NULL && us->type == UT_MOVE_TEXT && t_drop_field)
+						t_drop_field->seltext(us -> ud.text.index, us -> ud.text.index + us->ud.text.newchars, False, True);
+				}
 			}
 			else
 			{
 				t_drop_field -> seltext(t_start_index, t_start_index, True);
 
-				t_drop_field -> pastetext(t_paragraphs, true);
+				if (t_drop_field)
+					t_drop_field -> pastetext(MCdragboard->CopyAsParagraphs(t_drop_field), true);
 
 				Ustruct *us = MCundos->getstate();
-				if (us != NULL && us->type == UT_TYPE_TEXT)
+				if (us != NULL && us->type == UT_TYPE_TEXT && t_drop_field)
 					t_drop_field->seltext(t_start_index, t_start_index + us->ud.text.newchars, False, True);
 			}
 
@@ -2648,12 +2666,11 @@ void MCDispatch::dodrop(bool p_source)
 			
 			// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 			//   was called as a result of a user action (result of drop in field).
-			MCactivefield -> textchanged();
+			if (MCactivefield)
+				MCactivefield -> textchanged();
 		}
 
-		t_drop_field->setstate(False, CS_DRAG_TEXT);
-		t_drop_field->computedrag();
-		t_drop_field -> getstack() -> resetcursor(True);
+		finish_drop_on_field();
 
 		return;
 	}
@@ -2690,20 +2707,18 @@ void MCDispatch::dodrop(bool p_source)
 		//   textChanged message by a lock screen pair.
 		MCRedrawLockScreen();
 
-		// Process an automatic drop action
+		// Process an automatic drop action. (The field comes into focus, and
+		// a handler of that can delete it)
 		t_drop_field -> seltext(t_start_index, t_start_index, True);
 
         // Convert the clipboard contents to paragraphs
-		MCParagraph *t_paragraphs;
-        t_paragraphs = MCdragboard->CopyAsParagraphs(t_drop_field);
-		t_drop_field -> pastetext(t_paragraphs, true);
+		if (t_drop_field)
+			t_drop_field -> pastetext(MCdragboard->CopyAsParagraphs(t_drop_field), true);
 
 		Ustruct *us = MCundos->getstate();
-		if (us != NULL && us->type == UT_TYPE_TEXT)
+		if (us != NULL && us->type == UT_TYPE_TEXT && t_drop_field)
 			t_drop_field->seltext(t_start_index, t_start_index + us->ud.text.newchars, False, True);
-		t_drop_field->setstate(False, CS_DRAG_TEXT);
-		t_drop_field->computedrag();
-		t_drop_field -> getstack() -> resetcursor(True);
+		finish_drop_on_field();
 		
 		// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 		//   textChanged message by a lock screen pair.
@@ -2711,14 +2726,11 @@ void MCDispatch::dodrop(bool p_source)
 
 		// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 		//   was called as a result of a user action (drop from different field).
-		MCactivefield -> textchanged();
+		if (MCactivefield)
+			MCactivefield -> textchanged();
 	}
-	else if (t_drop_field)
-	{
-		t_drop_field->setstate(False, CS_DRAG_TEXT);
-		t_drop_field->computedrag();
-		t_drop_field -> getstack() -> resetcursor(True);
-	}
+	else
+		finish_drop_on_field();
 
 	bool t_auto_end;
 	if (t_source)
@@ -2744,12 +2756,18 @@ void MCDispatch::dodrop(bool p_source)
 		// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 		//   textChanged message by a lock screen pair.
 		MCRedrawLockScreen();
-		t_source.GetAs<MCField>()->deletetext(t_src_start, t_src_end);
+		MCField *t_field = t_source.GetAs<MCField>();
+		// (a handler of the drop may have put less into the field than it had)
+		findex_t t_length = t_field->getpgsize(nil) - 1;
+		t_src_end = MCMin(t_src_end, t_length);
+		if (t_src_start < t_src_end)
+			t_field->deletetext(t_src_start, t_src_end);
 		MCRedrawUnlockScreen();
 
 		// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 		//   was called as a result of a user action (move from one field to another).
-		MCactivefield -> textchanged();
+		if (MCactivefield)
+			MCactivefield -> textchanged();
 	}
 }
 

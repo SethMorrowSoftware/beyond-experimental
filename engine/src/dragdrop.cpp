@@ -145,15 +145,14 @@ void MCDragDropEnd(void)
 
 void MCDragDropForgetObject(MCObject *p_object, bool p_deleted)
 {
-	if (s_drag . destination . IsBoundTo(p_object))
-	{
-		s_drag . destination = nil;
-		if (p_deleted)
-			s_drag . drop_field = nil;
-	}
-
 	if (s_drag . source . IsBoundTo(p_object))
 		s_drag . source = nil;
+	if (s_drag . destination . IsBoundTo(p_object))
+		s_drag . destination = nil;
+
+	MCObject *t_drop_field = s_drag . drop_field;
+	if (p_deleted && t_drop_field == p_object)
+		s_drag . drop_field = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

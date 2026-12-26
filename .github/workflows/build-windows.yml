@@ -161,6 +161,7 @@ on:
       - 'tools/ci/browser-wm-check.livecodescript'
       - 'tools/ci/browser_wm_check.py'
       - 'tools/ci/drag-drop-check.livecodescript'
+      - 'tools/ci/drag-scripts-check.livecodescript'
       - 'tools/ci/drag_drop_check.py'
       - 'tools/ci/grab-menu-check.livecodescript'
       - 'tools/ci/grab_menu_check.py'

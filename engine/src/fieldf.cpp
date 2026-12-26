@@ -937,6 +937,10 @@ void MCField::dragtext()
 
 void MCField::computedrag()
 {
+	// (nothing of a field that is closed is laid out)
+	if (opened == 0)
+		return;
+
 	findex_t ti, si, ei;
 	locmark(False, False, False, False, True, ti, ei);
 	selectedmark(False, si, ei, False);

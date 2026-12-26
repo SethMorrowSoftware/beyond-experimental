@@ -29,8 +29,9 @@ script "oxt_drag_drop_check"
 -- the second. With OXT_DND_COPIES the program has copied that text.
 --
 -- The lines, one per message: START thing; ENTER, LEAVE and DROP place;
--- DROP's parts, each on a line of its own (PART place kind value), and the
--- text on the clipboard then (CLIPBOARD text); END thing dragAction.
+-- DROP's parts, each on a line of its own (PART place kind value), the text on
+-- the clipboard then (CLIPBOARD text), and the names of the dragSource and the
+-- dragDestination (BETWEEN source destination, - for none); END thing dragAction.
 
 on startup
    insert the script of me into back
@@ -126,7 +127,13 @@ on dragDrop
       end if
    end repeat
    logLine "CLIPBOARD" && the clipboardData["text"]
+   logLine "BETWEEN" && nameOf(the dragSource) && nameOf(the dragDestination)
 end dragDrop
+
+private function nameOf pObject
+   if pObject is empty then return "-"
+   return the short name of pObject
+end nameOf
 
 on dragEnd
    logLine "END" && the short name of the target && the dragAction
