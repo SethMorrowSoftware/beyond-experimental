@@ -680,8 +680,8 @@ After the earlier seams are proven, as several programmes:
 * Object identity, saving, properties, scripts, layout and painting are interwoven
   in the object classes. Separate saving first; it has the best tests.
   * **Done:** tests of everything that a stack file holds (section 5, "Stacks"), in
-    every format that is read or written. They found eleven old faults, in LiveCode
-    9.6.3 too, of which ten are fixed (oxt-beyond/beyond-experimental-dev#28). The other
+    every format that is read or written. They found twelve old faults, in LiveCode
+    9.6.3 too, of which eleven are fixed (oxt-beyond/beyond-experimental-dev#28). The other
     one stays, because scripts can depend on it: a scrollbar with a `numberFormat` or a
     `startValue` and no `endValue` goes to 0 when it comes from a file. Two ways in which
     a damaged stack crashed the engine came up with them, and are gone too.
