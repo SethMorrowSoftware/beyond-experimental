@@ -797,7 +797,6 @@ int X_close(void)
 #endif
 
     delete MCtodestroy;
-	delete MCstacks;
     
     MCModeFinalize();
     
@@ -806,8 +805,11 @@ int X_close(void)
     // This must be done *after* draining the deleted objects pool, as it is
     // used in stack destructors
     MCRecentCardsFinalize();
-    // So must this: what was selected takes itself out of it
+    // So must these: what was selected takes itself out of the one, and the items
+    // of a menu their shortcuts out of the other
     delete MCselected;
+    delete MCstacks;
+    MCstacks = nil;
     
 	// Temporary workaround for a crash
     //MCS_close(IO_stdin);

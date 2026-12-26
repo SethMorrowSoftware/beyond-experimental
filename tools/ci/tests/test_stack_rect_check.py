@@ -48,7 +48,7 @@ def good_lines():
             if case in src.OPEN_CASES:
                 lines.append('OPEN %s %s %s' % (case, WANTED, WANTED))
             lines.append('RECT %s %s %s %s' % (case, WANTED, WANTED, WANTED))
-    return lines + ['DONE']
+    return lines + ['MAXIMIZED true', 'DONE']
 
 
 def failed(lines):
@@ -84,6 +84,11 @@ class Judging(unittest.TestCase):
     def test_no_open_stack(self):
         lines = [line for line in good_lines() if not line.startswith('OPEN ')]
         self.assertEqual(failed(lines), ['made-closed-went: the stack has its rect in its openStack'])
+
+    def test_a_window_that_was_not_maximized(self):
+        lines = [line.replace('MAXIMIZED true', 'MAXIMIZED false') for line in good_lines()]
+        self.assertEqual(failed(lines), ['two clicks on the title bar maximize a window'])
+        self.assertEqual([what for ok, what, _ in src.judge(lines, False) if not ok], [])
 
     def test_an_error_and_an_early_end(self):
         self.assertIn('the script ran to its end', failed(good_lines()[:-1]))

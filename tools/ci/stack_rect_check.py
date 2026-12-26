@@ -39,8 +39,11 @@ moment for what it would have:
 - a stack hidden and shown in one go went up by its title bar under mutter
   and metacity, each time.
 
-Needs Xvfb, xdotool, xwininfo and the window managers. Exit status 0 when every
-check passed, 1 otherwise (0 with --report-only, which reports what
+A person may have a say as well while a stack opens: one that is maximized,
+gets another width from a script and is restored has its size of before again.
+
+Needs Xvfb, dbus-run-session, xdotool, xwininfo, xprop and the window managers.
+Exit status 0 when every check passed, 1 otherwise (0 with --report-only, which reports what
 failed: a release's run). Only the Python 3 standard library is used.
 """
 
@@ -68,6 +71,7 @@ CASES = {
     'made': 8,
     'made-went': 8,
     'made-closed-went': 8,
+    'maximized-restored': 1,
     'settled': 1,
     'wider-narrower': 2,
     'taller-shorter': 1,
@@ -89,22 +93,25 @@ def log(msg=''):
 
 
 def parse(lines):
-    """The script's RECT and OPEN lines by case, and its ERROR lines."""
-    rects, opened, errors = {}, {}, []
+    """The script's RECT and OPEN lines by case, its MAXIMIZED and its ERROR lines."""
+    rects, opened, maximized, errors = {}, {}, [], []
     for line in lines:
         parts = line.split(' ')
         if parts[0] == 'RECT' and len(parts) == 5:
             rects.setdefault(parts[1], []).append(tuple(parts[2:]))
         elif parts[0] == 'OPEN' and len(parts) == 4:
             opened.setdefault(parts[1], []).append(tuple(parts[2:]))
+        elif parts[0] == 'MAXIMIZED':
+            maximized.append(' '.join(parts[1:]))
         elif parts[0] == 'ERROR':
             errors.append(line[len('ERROR '):])
-    return rects, opened, errors
+    return rects, opened, maximized, errors
 
 
-def judge(lines):
-    """(passed, what, detail) for each thing the script did."""
-    rects, opened, errors = parse(lines)
+def judge(lines, has_titles=True):
+    """(passed, what, detail) for each thing the script did. Without a window
+    manager no window has a title bar to be maximized with."""
+    rects, opened, maximized, errors = parse(lines)
     results = [('DONE' in lines and not errors, 'the script ran to its end', 'errors %r, lines %r' % (errors, lines[-5:]))]
     for case, times in CASES.items():
         said = rects.get(case, [])
@@ -119,6 +126,8 @@ def judge(lines):
         if not said:
             wrong = ['openStack was not sent']
         results.append((not wrong, '%s: the stack has its rect in its openStack' % case, '; '.join(wrong)))
+    if has_titles:
+        results.append((maximized == ['true'], 'two clicks on the title bar maximize a window', 'said %r' % maximized))
     return results
 
 
@@ -150,7 +159,9 @@ def run(engine, wm, display):
         start(['Xvfb', ':%d' % display, '-screen', '0', '1440x900x24', '-nolisten', 'tcp'], **quiet)
         time.sleep(1.5)
         if WMS[wm]:
-            start(WMS[wm], **quiet)
+            # (with a session bus of its own: xfwm4 gets its settings from xfconf,
+            # and does not start without)
+            start(['dbus-run-session', '--'] + WMS[wm], **quiet)
             time.sleep(3)
         with open(os.path.join(folder, 'engine-output.txt'), 'w') as output:
             process = start([engine, SCRIPT], cwd=folder, stdout=output, stderr=subprocess.STDOUT)
@@ -163,7 +174,7 @@ def run(engine, wm, display):
                 lines = f.read().splitlines()
         except OSError:
             lines = []
-        return [(ok, '%s: %s' % (wm, what), detail) for ok, what, detail in judge(lines)]
+        return [(ok, '%s: %s' % (wm, what), detail) for ok, what, detail in judge(lines, bool(WMS[wm]))]
     finally:
         for p in reversed(procs):
             if p.poll() is None:
@@ -190,7 +201,7 @@ def main(argv=None):
         return 0
     engine = os.path.abspath(args.engine)
     wms = [w.strip() for w in args.wm.split(',') if w.strip()]
-    missing = [t for t in ('Xvfb', 'xdotool', 'xwininfo') if shutil.which(t) is None]
+    missing = [t for t in ('Xvfb', 'dbus-run-session', 'xdotool', 'xwininfo', 'xprop') if shutil.which(t) is None]
     missing += [w for w in wms if w not in WMS or (WMS[w] and shutil.which(WMS[w][0]) is None)]
     if missing:
         log('FAIL missing: %s' % ', '.join(missing))

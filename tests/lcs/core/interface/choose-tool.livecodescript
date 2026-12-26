@@ -158,17 +158,24 @@ on TestChosenToolEndsTheSelection
 end TestChosenToolEndsTheSelection
 
 on TestChosenToolEndsTheInsertionPoint
-   -- (Only a stack that has the keyboard lets it go)
+   local tHasKeyboard
    TestSkipIfNot "ui"
    _Prepare
    wait until the focusedObject is not empty or the milliseconds > sStarted + 5000 with messages
+   put the focusedObject is not empty into tHasKeyboard
    put "alpha" into field "two"
    select after char 2 of field "two"
    TestAssertIs "the insertion point is in a field", the selectedChunk, "char 3 to 2 of field 1"
    choose browse tool
    TestAssertIs "   and stays with the same tool", the selectedChunk, "char 3 to 2 of field 1"
    choose pointer tool
-   TestAssertIs "   and not with another", the selectedChunk, empty
+   -- (Only a stack that has the keyboard lets it go, and without a window manager
+   -- none may get it)
+   if tHasKeyboard then
+      TestAssertIs "   and not with another", the selectedChunk, empty
+   else
+      TestSkip "   and not with another", "no stack has the keyboard"
+   end if
 
    choose browse tool
    select char 2 to 3 of field "two"

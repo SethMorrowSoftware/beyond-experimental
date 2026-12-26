@@ -25,6 +25,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --    OXT_SRC_DIR   a folder: the script appends its lines to log.txt there:
 --                  RECT case wanted stack window
 --                  OPEN case wanted rect
+--                  MAXIMIZED true|false: whether the title bar's clicks did that
 --                  ERROR ..., DONE
 
 constant kRect = "220,140,700,520"
@@ -181,6 +182,58 @@ command change pCase, pName
    get isThere(pCase, pName, tWanted)
 end change
 
+-- How high the title bar is that the window manager has given a window; 0 when it
+-- has none (yet)
+function titleHeight pName
+   local tSaid
+   put shell("xprop -id" && the windowId of stack pName && "_NET_FRAME_EXTENTS") into tSaid
+   if "=" is not in tSaid then return 0
+   set the itemDelimiter to "="
+   put item 2 of tSaid into tSaid
+   set the itemDelimiter to comma
+   return word 1 of item 3 of tSaid
+end titleHeight
+
+-- A person clicks the title bar twice, which maximizes a window and restores it
+-- (here xdotool does). Returns whether the window has another size then
+function titleClickedTwice pName
+   local tRect, tHeight
+   put windowRect(pName) into tRect
+   put titleHeight(pName) into tHeight
+   if tHeight is 0 then return false
+   get shell("xdotool mousemove" && item 1 of tRect + 100 && item 2 of tRect - tHeight div 2 && \
+         "click --repeat 2 --delay 50 1")
+   repeat 40 times
+      wait 50 milliseconds with messages
+      if windowRect(pName) is not tRect then return true
+   end repeat
+   return false
+end titleClickedTwice
+
+-- A stack is maximized just after it opened, a script gives it another width, and
+-- it is restored: it has its size of before again
+command maximizeAndRestore
+   local tName, tIsMaximized
+   makeStack
+   put the result into tName
+   set the rect of stack tName to kRect
+   repeat 40 times
+      if titleHeight(tName) is not 0 and windowRect(tName) is kRect then exit repeat
+      wait 50 milliseconds with messages
+   end repeat
+   put titleClickedTwice(tName) into tIsMaximized
+   if tIsMaximized then
+      set the width of stack tName to 520
+      wait 300 milliseconds with messages
+      -- (A window manager that is still busy with the window may miss the clicks)
+      if not titleClickedTwice(tName) then get titleClickedTwice(tName)
+   end if
+   logLine "MAXIMIZED" && tIsMaximized
+   settle
+   get isThere("maximized-restored", tName, kRect)
+   dropStack tName
+end maximizeAndRestore
+
 command runCheck
    local tName, tRect
    logLine "INFO platform=" & the platform & " version=" & the version
@@ -188,6 +241,8 @@ command runCheck
    makeAndOpen "made"
    makeAndOpen "made-went"
    makeAndOpen "made-closed-went"
+
+   maximizeAndRestore
 
    makeStack
    put the result into tName

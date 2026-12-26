@@ -169,6 +169,8 @@ lcs: core/engine/hypertalk-compatible: TestHyperTalkCompatibleSubstack
 lcs: core/engine/hypertalk-compatible: TestHyperTalkCompatibleTextProperties
 lcs: core/engine/hypertalk-compatible: TestHyperTalkCompatibleTextStyleNames
 lcs: core/engine/hypertalk-compatible: TestHyperTalkCompatibleUserLevel
+lcs: core/engine/kept-settings: TestColorTableSettings  # 9.6.3 has these properties in its dictionary only: an error since LiveCode 7; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/engine/kept-settings: TestSuperCardSettings  # 9.6.3 has these properties in its dictionary only: an error since LiveCode 7; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/message-path: TestRemoveAllScripts  # 9.6.3 stops at "remove all scripts from front" or "back" when there are none; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/properties-prop: TestEffectivePropertiesOfTemplateEPS  # 9.6.3 quits on these properties (issue 518)
 lcs: core/engine/properties-prop: TestPropertiesOfCreatedEPS  # 9.6.3 quits on these properties (issue 518)
@@ -201,6 +203,7 @@ lcs: core/execution/errors: TestAnErrorAfterAScriptThatDoesNotCompile  # 9.6.3 t
 lcs: core/execution/errors: TestAnErrorInAMessageOfTheEngine  # 9.6.3 tells an error in a message of the engine once more with the next one; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/errors: TestAnErrorInErrorDialog  # 9.6.3 tells an error in errorDialog once more with the next one; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/errors: TestThrow  # in 9.6.3 an error that is caught and thrown again tells nothing of where it was; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/execution/recursion-depth: TestRecursionInThisEngine  # 9.6.3 forgets an error in a catch that has a finally after it; fixed in OXT-Beyond's engine (#77)
 lcs: core/field/autotab: TestAutoTabReturnGoesRound
 lcs: core/field/bidi-isolates: TestPDIAfterAClosedIsolate
 lcs: core/field/bidi-isolates: TestTheForumString
@@ -325,6 +328,7 @@ lcs: core/filters/binary-encodings: TestBinaryEncodeEncodings  # 9.6.3's engine 
 lcs: core/filters/filters: TestFiltersConversionWithoutEncoding  # 9.6.3's engine stops the app: a "u" with no encoding in the format of binaryEncode; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/filters/filters: TestFiltersMessageDigestUnknownType
 ? lcs: core/filters/filters: TestFiltersUrldecodeTrailingPercent # 9.6.3's engine reads one byte past the text for a trailing %, so the result changes from run to run (fixed in OXT-Beyond's, #694)
+? lcs: core/graphics/bmp: TestBMPOfOS2  # 9.6.3 crashed in this test in run 51880365706 (the system stopped the app for a write outside of its memory, here or in one of the 18 tests that the app had run before) and passed it in the runs before
 ? lcs: core/graphics/bmp: TestBMPWithARunMissing  # 9.6.3 does not clear the memory of an RLE BMP, so what it held can show in the pixels a delta passes; fixed in #699
 ? lcs: core/graphics/damaged-images: TestBMPOf12BitsAPixelIsBlackPastItsRow  # 9.6.3 reads the pixels past the end of its row from memory; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/damaged-images: TestBMPOf15BitFieldsIsNotTaken  # 9.6.3 crashes on this picture; fixed in OXT-Beyond's engine (December 2026)
@@ -386,6 +390,7 @@ lcs: core/interface/animated-gif: TestSetFrameDurations
 lcs: core/interface/animated-gif: TestTheCanvasStartsClear
 lcs: core/interface/animated-gif: TestTransparentPixelsKeepWhatIsUnder
 lcs: core/interface/clone-stack: TestCloneStackLinkColors  # 9.6.3's engine stops the app: a clone of a stack with a linkHiliteColor and no linkVisitedColor; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/cursor: TestCursorOfImageWithNoPicture  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/export-snapshot-jpg: TestExportSnapshotAsJpg  # 9.6.3 cannot compile the script: "as JPG" after export, new after 0.2.8-dp.4 (#698)
 lcs: core/interface/export-snapshot-jpg: TestExportSnapshotSyntax  # 9.6.3 cannot compile the script: "as JPG" after export, new after 0.2.8-dp.4 (#698)
 lcs: core/interface/font-faces: TestCondensedFacesDrawCondensed  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
@@ -449,13 +454,18 @@ lcs: core/interface/image-paintcompression-none: TestNoneKeepsThePixelsSet  # 9.
 lcs: core/interface/image-paintcompression-none: TestNoneMaskedPixelsKeepTheirColourWhileHeld  # 9.6.3 has no paintCompression "none"
 lcs: core/interface/image-undo: TestRotateImageGetDataWorks
 lcs: core/interface/image-undo: TestRotateImageWorks
+lcs: core/interface/interface-settings: TestSettingsPaintCompression  # 9.6.3 has no paintCompression "none"
+lcs: core/interface/interface-settings: TestSettingsThatLiveCodeHasNot  # 9.6.3 has none of these properties
 lcs: core/interface/interface: TestImageIntersect
 lcs: core/interface/interface: TestIntersectWithRectangle
 lcs: core/interface/interface: TestPenBackAndFillBackOfAnObject # 9.6.3's engine stops the app: the penBack of an object reads an unset answer (fixed in OXT-Beyond's, #583)
+lcs: core/interface/magnify: TestMagnifyWithoutItsStack  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/modifier-raw-keys: TestModifierRawKeysNameAsBefore  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
 lcs: core/interface/modifier-raw-keys: TestModifierRawKeysProperty  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
 lcs: core/interface/number-properties: TestObjectPropertiesThatAreNoNumber  # 9.6.3's first error for a property that is a number, set to none (453), is there or not by what was in memory; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/number-properties: TestTextPropertiesThatAreNoNumber  # 9.6.3's first error for a property that is a number, set to none (453), is there or not by what was in memory; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/paint-tools: TestPaintDrawsPolySides  # 9.6.3's polySides is always 3 where there are no windows; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/paint-tools: TestPaintPolySides  # 9.6.3's polySides is always 3 where there are no windows; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/show-cards: TestShowCardsCountOf65536
 lcs: core/interface/show-cards: TestShowEmptyCards
 lcs: core/interface/show-cards: TestShowMarkedCardsNoneMarked
@@ -485,6 +495,7 @@ lcs: core/multimedia/audioclipexport: TestExportAudioClipWaveIsTheFileImported
 lcs: core/multimedia/audioclipexport: TestExportOlderFormsCompileAsBefore
 lcs: core/multimedia/audioclipexport: TestExportVideoClip
 lcs: core/multimedia/quicktime: TestQuickTimeConstraints  # 9.6.3 gives what was in memory for the constraints of a player; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/recordconfig: TestRecordCodes  # 9.6.3 adds what is in memory behind a code of fewer than four characters; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/network/datagram: TestDatagramReopenedListenerAnswersTheSenderAgain # 9.6.3's engine stops reading its sockets once a datagram listener that heard a sender closes (fixed in OXT-Beyond's, #628)
 ? lcs: core/network/datagram: TestDatagramSenderIsListedAndAnswered # 9.6.3's engine: a sender's name an earlier datagram test left can stop it reading its sockets (fixed in OXT-Beyond's, #628)
 ? lcs: core/network/datagram: TestDatagramSenderNameOutlivesItsListener # 9.6.3's engine: a sender's name an earlier datagram test left can stop it reading its sockets (fixed in OXT-Beyond's, #628)

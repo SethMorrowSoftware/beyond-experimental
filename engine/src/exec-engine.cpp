@@ -95,7 +95,7 @@ void MCEngineChangeAllowInterrupts(bool p_value)
 
 bool MCEngineInterruptScript(void)
 {
-	if (s_scripts . allow_interrupts && !MCdefaultstackptr -> cantabort())
+	if (s_scripts . allow_interrupts && MCdefaultstackptr && !MCdefaultstackptr -> cantabort())
 		return true;
 	s_interrupted = true;
 	return false;
