@@ -230,7 +230,7 @@ inline uint8_t MCOSVersionGetBugfix(uint32_t p_version)
 
 // The version of Windows or macOS that the engine runs on. The system finds it out when
 // it starts; no other system has one here
-#if defined(_WINDOWS) || defined(_MACOSX)
+#if defined(_WINDOWS) || defined(_WINDOWS_SERVER) || defined(_MACOSX)
 uint32_t MCOSVersionGetCurrent(void);
 #else
 inline uint32_t MCOSVersionGetCurrent(void)
