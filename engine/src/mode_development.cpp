@@ -98,6 +98,8 @@ bool MCFiltersDecompress(MCDataRef p_source, MCDataRef& r_result);
 #ifdef FEATURE_PROPERTY_LISTENER
 void MCInternalObjectListenerMessagePendingListeners(void);
 void MCInternalObjectListenerGetListeners(MCExecContext& ctxt, MCStringRef*& r_listeners, uindex_t& r_count);
+uint32_t MCInternalObjectListenerGetThrottleTime(void);
+void MCInternalObjectListenerSetThrottleTime(uint32_t p_time);
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -738,10 +740,11 @@ void MCModeQueueEvents(void)
 	MCInternalObjectListenerMessagePendingListeners();
 	
 	// MW-2013-03-20: [[ MainStacksChanged ]]
-	if (MCmainstackschanged)
+	if (MCdispatcher != nil && MCdispatcher -> getmainstackschanged())
 	{
         MCdispatcher -> gethome() -> message(MCM_main_stacks_changed);
-		MCmainstackschanged = False;
+		// (what the handler does to them is not told)
+		MCdispatcher -> clearmainstackschanged();
 	}
 #endif
 }
@@ -1065,7 +1068,7 @@ void MCModeSetRevPropertyListenerThrottleTime(MCExecContext& ctxt, uinteger_t p_
 {
 #ifdef FEATURE_PROPERTY_LISTENER
 	// MM-2012-11-06: [[ Property Listener ]]
-	MCpropertylistenerthrottletime = p_time;
+	MCInternalObjectListenerSetThrottleTime(p_time);
 #endif
 }
 
@@ -1086,7 +1089,7 @@ void MCModeGetRevObjectListeners(MCExecContext& ctxt, uindex_t& r_count, MCStrin
 void MCModeGetRevPropertyListenerThrottleTime(MCExecContext& ctxt, uinteger_t& r_time)
 {
 #ifdef FEATURE_PROPERTY_LISTENER
-    r_time = MCpropertylistenerthrottletime;
+    r_time = MCInternalObjectListenerGetThrottleTime();
 #else
     r_time = 0;
 #endif

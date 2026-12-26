@@ -315,13 +315,6 @@ IO_handle IO_stdin;
 IO_handle IO_stdout;
 IO_handle IO_stderr;
 
-// MM-2012-09-05: [[ Property Listener ]]
-Boolean MCobjectpropertieschanged = False;
-uint32_t MCpropertylistenerthrottletime = 250;
-
-// MW-2013-03-20: [[ MainStacksChanged ]]
-Boolean MCmainstackschanged = False;
-
 MCLocaleRef kMCBasicLocale = nil;
 MCLocaleRef kMCSystemLocale = nil;
 
@@ -532,13 +525,6 @@ void X_clear_globals(void)
 
 	for(uint32_t i = 0; i < PI_NCURSORS; i++)
 		MCcursors[i] = nil;
-    
-	// MM-2012-09-05: [[ Property Listener ]]
-	MCobjectpropertieschanged = False;
-	MCpropertylistenerthrottletime = 250;
-    
-	// MW-2013-03-20: [[ MainStacksChanged ]]
-	MCmainstackschanged = False;
     
     MCactionsrequired = 0;
     

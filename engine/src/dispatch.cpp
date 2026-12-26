@@ -151,6 +151,8 @@ MCDispatch::MCDispatch()
     
     m_showing_mnemonic_underline = false;
 
+	m_mainstacks_changed = false;
+
 	m_externals = nil;
 
     m_transient_stacks = nil;
@@ -352,7 +354,7 @@ void MCDispatch::appendstack(MCStack *sptr)
 	sptr->appendto(stacks);
 	
 	// MW-2013-03-20: [[ MainStacksChanged ]]
-	MCmainstackschanged = True;
+	m_mainstacks_changed = true;
 }
 
 void MCDispatch::removestack(MCStack *sptr)
@@ -360,7 +362,7 @@ void MCDispatch::removestack(MCStack *sptr)
 	sptr->remove(stacks);
 	
 	// MW-2013-03-20: [[ MainStacksChanged ]]
-	MCmainstackschanged = True;
+	m_mainstacks_changed = true;
 }
 
 void MCDispatch::destroystack(MCStack *sptr, Boolean needremove)

@@ -56,6 +56,9 @@ class MCDispatch : public MCObject
 	bool m_drag_end_sent;
     bool m_showing_mnemonic_underline;
 
+	// MW-2013-03-20: [[ MainStacksChanged ]] Set to true if the list of mainStacks has changed.
+	bool m_mainstacks_changed;
+
 	MCExternalHandlerList *m_externals;
 
     MCStack *m_transient_stacks;
@@ -87,6 +90,10 @@ public:
 	Boolean cl(const MCString &, const MCString &, Boolean doit);
 	void appendstack(MCStack *sptr);
 	void removestack(MCStack *sptr);
+	// Whether one of those was called since the home stack was last told of it
+	// (MCModeQueueEvents, in the development engine)
+	bool getmainstackschanged(void) const { return m_mainstacks_changed; }
+	void clearmainstackschanged(void) { m_mainstacks_changed = false; }
 	void destroystack(MCStack *sptr, Boolean needremove);
 	void clearstacks(void);
 	Boolean openstartup(MCStringRef name, MCStringRef& r_outpath, IO_handle &r_stream);

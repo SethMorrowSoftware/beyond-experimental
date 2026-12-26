@@ -212,15 +212,6 @@ extern MCStringRef MChcstat;
 extern Boolean MCexitall;
 extern int4 MCretcode;
 
-// MM-2012-09-05: [[ Property Listener ]] True if any listened objects have had any of thier props changed since last message loop.
-//  Saves time parsing through the list of object listeners if no properties have changed.
-extern Boolean MCobjectpropertieschanged;
-// MM-2012-11-06: Allow the throttling of the propertyChanged message to be set by the user (minimum number of milliseconds between messages). 
-extern uint32_t MCpropertylistenerthrottletime;
-
-// MW-2013-03-20: [[ MainStacksChanged ]] Set to true if the list of mainStacks has changed.
-extern Boolean MCmainstackschanged;
-
 // global properties
 
 extern uint2 MClook;

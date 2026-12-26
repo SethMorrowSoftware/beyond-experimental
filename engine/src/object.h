@@ -1199,6 +1199,9 @@ public:
 	void signallisteners(Properties which);
 	
 	void signallistenerswithmessage(uint8_t p_message);
+
+	// Whether any object that is listened to has changed since this was last asked
+	static bool takeanypropertieschanged(void);
     
 	uint8_t propertieschanged(void)
 	{

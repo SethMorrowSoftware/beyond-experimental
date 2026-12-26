@@ -5934,12 +5934,17 @@ bool MCObject::isancestorof(MCObject *p_object)
 
 ///////////////////////////////////////////////////////////////////////////////
 
+// MM-2012-09-05: [[ Property Listener ]] True if any listened objects have had any of thier props changed since last message loop.
+//  Saves time parsing through the list of object listeners if no properties have changed.
+// (Only the development engine listens to objects, and it starts once in a process.)
+static bool s_any_properties_changed = false;
+
 void MCObject::signallisteners(Properties which)
 {
     if (m_listening && which != P_CUSTOM_PROPERTY_SET)
     {
         m_properties_changed |= kMCPropertyChangedMessageTypePropertyChanged;
-        MCobjectpropertieschanged = True;
+        s_any_properties_changed = true;
     }
 }
 
@@ -5948,8 +5953,15 @@ void MCObject::signallistenerswithmessage(uint8_t p_message)
     if (m_listening)
     {
         m_properties_changed |= p_message;
-        MCobjectpropertieschanged = True;
+        s_any_properties_changed = true;
     }
+}
+
+bool MCObject::takeanypropertieschanged(void)
+{
+    bool t_changed = s_any_properties_changed;
+    s_any_properties_changed = false;
+    return t_changed;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
