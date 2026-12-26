@@ -52,7 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #if defined(FEATURE_NOTIFY)
 
-#if defined(TARGET_PLATFORM_LINUX)
+#if defined(_LINUX)
 // (the wait asks GLib, too, which the engine loads when it starts)
 extern "C" void initialise_required_weak_link_glib();
 #endif
@@ -88,7 +88,7 @@ protected:
 		ASSERT_TRUE(MCSInitialize());
 		if (MCsystem == nil)
 			MCS_preinit();
-#if defined(TARGET_PLATFORM_LINUX)
+#if defined(_LINUX)
 		initialise_required_weak_link_glib();
 #endif
 
@@ -267,7 +267,7 @@ TEST_F(wake_up, an_engine_that_waits_sleeps_until_its_time_is_over)
 	EXPECT_LT(sleeps_in_a_wait(0.3), 30);
 }
 
-#if defined(TARGET_PLATFORM_LINUX) && defined(__GLIBC__)
+#if defined(_LINUX) && defined(__GLIBC__)
 // What the main thread has from malloc()
 static size_t memory_in_use(void)
 {
@@ -289,7 +289,7 @@ TEST_F(wake_up, a_wait_keeps_no_memory)
 }
 #endif
 
-#if defined(TARGET_PLATFORM_LINUX)
+#if defined(_LINUX)
 // That of a service, or of a program that runs at a set time, is at its end from the
 // start. The engine of a server looked there in every wait, and never slept.
 TEST_F(wake_up, an_engine_sleeps_when_its_standard_input_is_at_its_end)

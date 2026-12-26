@@ -32,7 +32,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <string>
 
-#if defined(__linux__) || defined(TARGET_PLATFORM_MACOS_X)
+#if defined(__linux__) || defined(_MACOSX)
 #define TEST_UNIX
 #include "dskunxprocess.h"
 #include "dskunxprocesstable.h"

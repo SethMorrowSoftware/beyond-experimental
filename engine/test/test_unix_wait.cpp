@@ -18,7 +18,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "prefix.h"
 
-#if defined(__linux__) || defined(TARGET_PLATFORM_MACOS_X)
+#if defined(__linux__) || defined(_MACOSX)
 
 #include "dskunxwait.h"
 #include "globals.h"

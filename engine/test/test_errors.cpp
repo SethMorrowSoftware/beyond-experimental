@@ -103,7 +103,7 @@ protected:
 		// pending messages reach
 		if (MCsystem == nil)
 			MCS_preinit();
-#if defined(TARGET_PLATFORM_MACOS_X)
+#if defined(_MACOSX)
 		// (an engine on a Mac makes this when it starts. The name of an object
 		// without an owner needs it.)
 		static uint1 s_upper[256];
