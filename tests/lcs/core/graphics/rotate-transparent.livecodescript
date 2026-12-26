@@ -21,6 +21,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- did not find any, and read past the end of the image when the number of its
 -- rows or columns was odd.
 
+-- rotate is a command of the desktop's engines: in an app for a phone or a
+-- tablet it does nothing, in LiveCode's engine as in this one
+on TestSetup
+   TestSkipIf "platform", "iPhone,Android"
+end TestSetup
+
 private command _MakeImage pWidth, pHeight
    create stack "RotateTransparent"
    set the defaultStack to "RotateTransparent"

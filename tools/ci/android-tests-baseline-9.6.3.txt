@@ -372,9 +372,6 @@ lcs: core/graphics/new-gradients: TestNewGradientWithABadPoint  # 9.6.3's engine
 lcs: core/graphics/owner-patterns: TestColoursFromFurtherUp  # 9.6.3's engine stops the app: the lookAndFeel set to "Appearance Manager" where there is no native theme (fixed in OXT-Beyond's)
 lcs: core/graphics/owner-patterns: TestComboBoxUnderAPattern  # 9.6.3's engine stops the app: the lookAndFeel set to "Appearance Manager" where there is no native theme (fixed in OXT-Beyond's)
 lcs: core/graphics/owner-patterns: TestFieldUnderAPattern  # 9.6.3's engine stops the app: the lookAndFeel set to "Appearance Manager" where there is no native theme (fixed in OXT-Beyond's)
-lcs: core/graphics/rotate-transparent: TestRotateATransparentImage  # 9.6.3's engine stops the app: rotate with an image in which nothing can be seen; fixed in OXT-Beyond's engine (December 2026)
-lcs: core/graphics/rotate-transparent: TestRotateATransparentImageOfOnePixel  # 9.6.3's engine stops the app: rotate with an image in which nothing can be seen; fixed in OXT-Beyond's engine (December 2026)
-lcs: core/graphics/rotate-transparent: TestRotateATransparentRowOrColumn  # 9.6.3's engine stops the app: rotate with an image in which nothing can be seen; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/graphics/xpm-header: TestXPMNegativeColoursAreNotTaken  # 9.6.3 crashes on this picture (the app stopped): a negative number of colours taken as a huge one; fixed in #766
 lcs: core/graphics/xpm-header: TestXPMNegativeHeightIsNotTaken  # 9.6.3 crashes on this picture (the app stopped): a negative height taken as a huge one; fixed in #766
 lcs: core/interface/animated-gif: TestBadFrameDurations
