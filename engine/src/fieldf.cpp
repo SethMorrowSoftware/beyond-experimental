@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "clipboard.h"
 #include "dragdrop.h"
 #include "cursors.h"
 #include "interface-settings.h"
@@ -1680,8 +1681,8 @@ void MCField::endselection()
         // the owner as that means the last selection was made in another
         // program and the user might be focusing in the field to paste that
         // selection).
-        if (MCselection->IsOwned())
-            MCselection->Clear();
+        if (MCClipboard::GetSystemSelectionClipboard()->IsOwned())
+            MCClipboard::GetSystemSelectionClipboard()->Clear();
 	}
 	else
 	{
@@ -1705,7 +1706,7 @@ void MCField::endselection()
             if (*t_string != nil)
             {
                 // Place the data on the selection clipboard
-                bool t_success = MCselection->AddText(*t_string);
+                bool t_success = MCClipboard::GetSystemSelectionClipboard()->AddText(*t_string);
                 
                 // If successful and this field is focusable, make it the currently
                 // focused field.
@@ -1735,8 +1736,8 @@ void MCField::unselect(Boolean clear, Boolean internal)
         // the owner as that means the last selection was made in another
         // program and the user might be focusing in the field to paste that
         // selection).
-        if (MCselection->IsOwned())
-            MCselection->Clear();
+        if (MCClipboard::GetSystemSelectionClipboard()->IsOwned())
+            MCClipboard::GetSystemSelectionClipboard()->Clear();
     }
 	if (clear || (MCactivefield == this && !(state & CS_KFOCUSED)))
 		MCactivefield = nil;
@@ -2168,33 +2169,6 @@ void MCField::fcut(Field_translations function, MCStringRef p_string, KeySym key
 
 void MCField::fcutline(Field_translations function, MCStringRef p_string, KeySym key)
 {
-#ifdef FIELD_CUTLINE_ACTION
-	if (!(state & CS_DELETING))
-		MCclipboard->clear();
-	unselect(False, True);
-	uint2 oldheight = focusedparagraph->getheight(fixedheight);
-	MCParagraph *cutptr = focusedparagraph->cutline();
-	if (cutptr == NULL)
-	{
-		if (focusedparagraph->next() == paragraphs)
-			return;
-		joinparagraphs();
-		if (focusedparagraph->gettextsize())
-			state &= ~CS_PARTIAL;
-		cutptr = new (nothrow) MCParagraph;
-		cutptr->setparent(this);
-	}
-	else
-	{
-		if (!(state & CS_PARTIAL))
-			MCclipboard->clearlast();
-		state |= CS_PARTIAL;
-		textheight -= oldheight;
-		updateparagraph(True, True);
-	}
-	MCclipboard->savetext(cutptr, getw());
-	state |= CS_DELETING;
-#endif
 }
 
 void MCField::fcopy(Field_translations function, MCStringRef p_string, KeySym key)

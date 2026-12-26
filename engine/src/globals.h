@@ -24,7 +24,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_GLOBALS__
 #define __MC_GLOBALS__
 
-#include "clipboard.h"
+#include "foundation.h"
+#include "foundation-auto.h"
 #include "mcstring.h"
 #include "imagelist.h"
 #include "parsedef.h"
@@ -170,9 +171,6 @@ extern Tool MColdtool;
 extern MCTheme *MCcurtheme;
 extern uint4 MCmajorosversion;
 
-extern MCClipboard* MCclipboard;
-extern MCClipboard* MCselection;
-extern MCClipboard* MCdragboard;
 
 extern uint4 MCsecuremode;
 

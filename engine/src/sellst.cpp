@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "globals.h"
+#include "clipboard.h"
 #include "templateobjects.h"
 
 
@@ -519,15 +520,15 @@ bool MCSellist::clipboard(bool p_is_cut)
 			return false;
 
 		// Now attempt to write it to the clipboard
-        if (!MCclipboard->Lock())
+        if (!MCClipboard::GetSystemClipboard()->Lock())
             return false;
 
         // Clear the current contents of the clipboard
-        MCclipboard->Clear();
+        MCClipboard::GetSystemClipboard()->Clear();
         
         // Add the serialised objects to the clipboard
         if (t_success)
-            t_success = MCclipboard->AddLiveCodeObjects(*t_pickle);
+            t_success = MCClipboard::GetSystemClipboard()->AddLiveCodeObjects(*t_pickle);
     
 		// If we are pasting just one object and it is an image, add it to the
         // clipboard as an image, too, so that other applications can paste it.
@@ -539,11 +540,11 @@ bool MCSellist::clipboard(bool p_is_cut)
                 MCAutoDataRef t_data;
                 objects->m_ref.GetAs<MCImage>()->getclipboardtext(&t_data);
 				if (*t_data != nil)
-                    MCclipboard->AddImage(*t_data);
+                    MCClipboard::GetSystemClipboard()->AddImage(*t_data);
 			}
 		
         // Ensure out changes to the clipboard get pushed out to the OS
-        MCclipboard->Unlock();
+        MCClipboard::GetSystemClipboard()->Unlock();
 
 		// If we succeeded remove the objects if its a cut operation
 		if (t_success)

@@ -418,11 +418,6 @@ public:
 	//   MCField::deleteselection
 	void deleteselection();
 
-	// Cut the paragraph from the field.
-	// Called by:
-	//   MCField::fcutline
-	MCParagraph *cutline();
-
 	// Return a copy of the current selected portion of the paragraph as a new
 	// paragraph.
 	// Called by

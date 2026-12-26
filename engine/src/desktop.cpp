@@ -446,7 +446,7 @@ void MCPlatformHandleMouseDown(MCPlatformWindowRef p_window, uint32_t p_button, 
 				MCDragDropPrepare();
                 // ensure the dragboard is bound correctly
                 MCAutoRefcounted<MCRawClipboard> t_dragboard(MCRawClipboard::CreateSystemDragboard());
-                MCdragboard->Rebind(t_dragboard);
+                MCClipboard::GetSystemDragboard()->Rebind(t_dragboard);
             }
 			
 			t_target -> mdown(p_button + 1);
@@ -611,7 +611,7 @@ void MCPlatformHandleDragEnter(MCPlatformWindowRef p_window, MCRawClipboard* p_d
     // operations may not be the main drag board. If a non-NULL clipboard was
     // supplied for this operation, tell the engine drag board to re-bind to it.
     if (p_dragboard != NULL)
-        MCdragboard->Rebind(p_dragboard);
+        MCClipboard::GetSystemDragboard()->Rebind(p_dragboard);
 	
     MCdispatcher->wmdragenter(p_window);
     
@@ -631,7 +631,7 @@ void MCPlatformHandleDragLeave(MCPlatformWindowRef p_window)
     // operations may not be the main drag board. Reset the drag board back to
     // the main one after the drag has left.
     MCAutoRefcounted<MCRawClipboard> t_dragboard(MCRawClipboard::CreateSystemDragboard());
-    MCdragboard->Rebind(t_dragboard);
+    MCClipboard::GetSystemDragboard()->Rebind(t_dragboard);
     
     MCdispatcher -> wmdragleave(p_window);
 }
@@ -644,7 +644,7 @@ void MCPlatformHandleDragDrop(MCPlatformWindowRef p_window, bool& r_accepted)
     // operations may not be the main drag board. Reset the drag board back to
     // the main one after the drag has left.
     MCAutoRefcounted<MCRawClipboard> t_dragboard(MCRawClipboard::CreateSystemDragboard());
-    MCdragboard->Rebind(t_dragboard);
+    MCClipboard::GetSystemDragboard()->Rebind(t_dragboard);
     
 	// PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop
 	//   message be able to signal refusal?

@@ -23,7 +23,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // A drag and drop: what is dragged, what it is over, and what will be done with it there
 // (dragdrop.cpp). The dispatcher runs it (wmdrag and dodrop of MCDispatch) and the screen
-// follows the pointer (dodragdrop of MCUIDC). The data that is dragged is on MCdragboard.
+// follows the pointer (dodragdrop of MCUIDC). The data that is dragged is on a clipboard
+// of its own (MCClipboard::GetSystemDragboard).
 //
 // This program can be where a drag comes from, where it goes to, or both. All of it is on
 // the thread that scripts run on, and a script can delete any object of the drag in each
@@ -62,7 +63,7 @@ void MCDragDropPrepare(void);
 ////////////////////////////////////////////////////////////////////////////////
 
 // The object that was asked with dragStart: a drag begins with it when there is something
-// on MCdragboard after that
+// on the clipboard for it after that
 const MCObjectHandle& MCDragDropGetCandidate(void);
 void MCDragDropSetCandidate(MCObject *p_object);
 

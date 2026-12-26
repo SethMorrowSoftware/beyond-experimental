@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "clipboard.h"
 #include "dragdrop.h"
 #include "interface-settings.h"
 #include "context.h"
@@ -1021,7 +1022,7 @@ void MCField::mdrag(void)
 	if (*t_data != nil)
 	{
 		MCDragDropSetAllowedActions(DRAG_ACTION_MOVE | DRAG_ACTION_COPY);
-		if (!MCdragboard->AddLiveCodeStyledText(*t_data))
+		if (!MCClipboard::GetSystemDragboard()->AddLiveCodeStyledText(*t_data))
         {
             // If we failed to put the data on the drag board, prohibit the drag
             MCDragDropSetAllowedActions(0);
@@ -1277,7 +1278,7 @@ Boolean MCField::mup(uint2 which, bool p_release)
 		else if (MCscreen -> hasfeature(PLATFORM_FEATURE_TRANSIENT_SELECTION))
 		{
             // Lock the selection
-            MCselection->Lock();
+            MCClipboard::GetSystemSelectionClipboard()->Lock();
             
             // Pasting styled text with middle-click isn't currently supported.
             // On the only platform where we support selection pasting (Linux),
@@ -1288,10 +1289,10 @@ Boolean MCField::mup(uint2 which, bool p_release)
             // Strangely, this doesn't seem to affect normal pasting as the
             // affected apps also supply RTF there, which we can parse fairly
             // well.
-            if (MCselection->HasText())
+            if (MCClipboard::GetSystemSelectionClipboard()->HasText())
             {
                 MCAutoStringRef t_text;
-                if (MCselection->CopyAsText(&t_text))
+                if (MCClipboard::GetSystemSelectionClipboard()->CopyAsText(&t_text))
                 {
                     // Set the focus position based on the current mouse
                     // position and enter the text as if it came from the
@@ -1303,7 +1304,7 @@ Boolean MCField::mup(uint2 which, bool p_release)
             }
             
             // Unlock the selection
-            MCselection->Unlock();
+            MCClipboard::GetSystemSelectionClipboard()->Unlock();
 		}
 		break;
 	case Button3:

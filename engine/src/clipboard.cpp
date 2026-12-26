@@ -1542,23 +1542,60 @@ bool MCClipboard::CopyAsData(MCRawClipboardKnownType p_type, MCDataRef& r_data) 
     return true;
 }
 
-MCClipboard* MCClipboard::CreateSystemClipboard()
+// The clipboards that this program uses (clipboard.h)
+struct MCSystemClipboards
 {
-    return new MCClipboard(MCRawClipboard::CreateSystemClipboard());
+    MCClipboard* clipboard = nullptr;
+    MCClipboard* selection = nullptr;
+    MCClipboard* dragboard = nullptr;
+};
+
+static MCSystemClipboards s_system_clipboards;
+
+MCClipboard* MCClipboard::GetSystemClipboard()
+{
+    return s_system_clipboards.clipboard;
 }
 
-MCClipboard* MCClipboard::CreateSystemSelectionClipboard()
+MCClipboard* MCClipboard::GetSystemSelectionClipboard()
 {
-    return new MCClipboard(MCRawClipboard::CreateSystemSelectionClipboard());
+    return s_system_clipboards.selection;
 }
 
-MCClipboard* MCClipboard::CreateSystemDragboard()
+MCClipboard* MCClipboard::GetSystemDragboard()
 {
+    return s_system_clipboards.dragboard;
+}
+
+void MCClipboard::InitializeSystemClipboards()
+{
+    s_system_clipboards = MCSystemClipboards();
+}
+
+void MCClipboard::OpenSystemClipboards()
+{
+    s_system_clipboards.clipboard = new MCClipboard(MCRawClipboard::CreateSystemClipboard());
+    s_system_clipboards.selection = new MCClipboard(MCRawClipboard::CreateSystemSelectionClipboard());
+    
     // Drag boards are created in a locked state
-    MCClipboard* t_dragboard = new (nothrow) MCClipboard(MCRawClipboard::CreateSystemDragboard());
-    t_dragboard->Lock(true);
-    t_dragboard->Clear();
-    return t_dragboard;
+    s_system_clipboards.dragboard = new MCClipboard(MCRawClipboard::CreateSystemDragboard());
+    s_system_clipboards.dragboard->Lock(true);
+    s_system_clipboards.dragboard->Clear();
+}
+
+void MCClipboard::FlushSystemClipboards()
+{
+    s_system_clipboards.clipboard->FlushData();
+    s_system_clipboards.selection->FlushData();
+    s_system_clipboards.dragboard->FlushData();
+}
+
+void MCClipboard::CloseSystemClipboards()
+{
+    s_system_clipboards.clipboard->Release();
+    s_system_clipboards.selection->Release();
+    s_system_clipboards.dragboard->Release();
+    s_system_clipboards = MCSystemClipboards();
 }
 
 MCStringEncoding MCClipboard::GuessHTMLEncoding(MCDataRef p_html_data)
@@ -1576,5 +1613,5 @@ MCStringEncoding MCClipboard::GuessHTMLEncoding(MCDataRef p_html_data)
 
 bool MCClipboard::IsDragboard() const
 {
-	return this == MCdragboard;
+	return this == s_system_clipboards.dragboard;
 }

@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "image.h"
 #include "globals.h"
+#include "clipboard.h"
 #include "resolution.h"
 #include "redraw.h"
 #include "util.h"
@@ -163,7 +164,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
         t_suggested_action = GDK_ACTION_COPY;
     
     // Get the list of supported targets
-    MCLinuxRawClipboard* t_dragboard = static_cast<MCLinuxRawClipboard*> (MCdragboard->GetRawClipboard());
+    MCLinuxRawClipboard* t_dragboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemDragboard()->GetRawClipboard());
     MCAutoDataRef t_targets(t_dragboard->CopyTargets());
     if (*t_targets == NULL)
         return DRAG_ACTION_NONE;

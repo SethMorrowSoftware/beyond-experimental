@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "hndlrlst.h"
 #include "cardlst.h"
+#include "clipboard.h"
 
 #include "stack.h"
 #include "tooltip.h"
@@ -157,9 +158,6 @@ Boolean MCtranslatechars;
 Boolean MCdragging;
 MCSemaphore MCwaitdepth;
 
-MCClipboard* MCclipboard;
-MCClipboard* MCselection;
-MCClipboard* MCdragboard;
 
 
 MCUndolist *MCundos;
@@ -316,9 +314,6 @@ void X_clear_globals(void)
 	s_closing = false;
 	MCwaitdepth = MCSemaphore("wait-depth");
 	MCCallStackInitialize();
-	MCclipboard = NULL;
-	MCselection = NULL;
-    MCdragboard = NULL;
 	MCundos = nil;
 	MCselected = nil;
 	MCstacks = nil;
@@ -418,6 +413,7 @@ void X_clear_globals(void)
 	MCDateTimeInitialize();
 	MCDateTimeInitializeSettings();
 	
+	MCClipboard::InitializeSystemClipboards();
 	MCCompiledExpressionsInitialize();
 	MCCursorsInitialize();
 	MCDragDropInitialize();
@@ -673,9 +669,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	
 	MCtooltip = new (nothrow) MCTooltip;
 
-    MCclipboard = MCClipboard::CreateSystemClipboard();
-    MCdragboard = MCClipboard::CreateSystemDragboard();
-    MCselection = MCClipboard::CreateSystemSelectionClipboard();
+    MCClipboard::OpenSystemClipboards();
 	
 	MCundos = new (nothrow) MCUndolist;
 	MCselected = new (nothrow) MCSellist;
@@ -802,9 +796,7 @@ int X_close(void)
 	MCS_killall();
 
     // Flush all engine clipboards to the system clipboards
-    MCclipboard->FlushData();
-    MCselection->FlushData();
-    MCdragboard->FlushData();
+    MCClipboard::FlushSystemClipboards();
 
     MCdispatcher -> remove_transient_stack(MCtooltip);
 	delete MCtooltip;
@@ -880,9 +872,7 @@ int X_close(void)
 	delete MCperror;
 	delete MCeerror;
 
-    MCclipboard->Release();
-    MCselection->Release();
-    MCdragboard->Release();
+    MCClipboard::CloseSystemClipboards();
 
 	MCFilesFinalize();
 	MCLegacyFinalize();

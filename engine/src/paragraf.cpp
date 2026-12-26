@@ -2255,15 +2255,6 @@ void MCParagraph::deleteselection()
 	state &= ~PS_HILITED;
 }
 
-MCParagraph *MCParagraph::cutline()
-{
-	if (focusedindex == gettextlength())
-		return NULL;
-	split();
-	MCParagraph *dummy = NULL;
-	return next()->remove(dummy);
-}
-
 //copy selectedtext
 MCParagraph *MCParagraph::copyselection()
 {

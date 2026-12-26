@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 
 #include "globals.h"
+#include "clipboard.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
 
@@ -1048,11 +1049,11 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 // Tell the appropriate clipboard that it lost ownership
                 MCLinuxRawClipboard* t_clipboard = NULL;
                 if (t_event->selection.selection == GDK_SELECTION_PRIMARY)
-                    t_clipboard = static_cast<MCLinuxRawClipboard*> (MCselection->GetRawClipboard());
+                    t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemSelectionClipboard()->GetRawClipboard());
                 else if (t_event->selection.selection == GDK_SELECTION_CLIPBOARD)
-                    t_clipboard = static_cast<MCLinuxRawClipboard*> (MCclipboard->GetRawClipboard());
+                    t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemClipboard()->GetRawClipboard());
                 else if (t_event->selection.selection == MCdndselectionatom)
-                    t_clipboard = static_cast<MCLinuxRawClipboard*> (MCdragboard->GetRawClipboard());
+                    t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemDragboard()->GetRawClipboard());
                 if (t_clipboard)
                     t_clipboard->LostSelection();
                 
@@ -1205,11 +1206,11 @@ void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
     // -- we just fulfil the request anyway.
     MCLinuxRawClipboard* t_clipboard;
     if (p_event->selection.selection == GDK_SELECTION_PRIMARY)
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCselection->GetRawClipboard());
+        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemSelectionClipboard()->GetRawClipboard());
     else if (p_event->selection.selection == GDK_SELECTION_CLIPBOARD)
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCclipboard->GetRawClipboard());
+        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemClipboard()->GetRawClipboard());
     else if (p_event->selection.selection == MCdndselectionatom)
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCdragboard->GetRawClipboard());
+        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemDragboard()->GetRawClipboard());
     else
         t_clipboard = NULL;
     
@@ -1534,7 +1535,7 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
             MCmodifierstate = MCscreen->querymods();
             
             // Ensure our dragboard ownership info is up-to-date
-            MCLinuxRawClipboard* t_dragboard = static_cast<MCLinuxRawClipboard*>(MCdragboard->GetRawClipboard());
+            MCLinuxRawClipboard* t_dragboard = static_cast<MCLinuxRawClipboard*>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
             if (!MCdispatcher->isdragsource())
                t_dragboard->LostSelection();
             t_dragboard->SetDragContext(p_event->dnd.context);
@@ -1604,8 +1605,8 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
             //fprintf(stderr, "DND: drag leave\n");
             // The drag is no longer relevant to us
             MCdispatcher->wmdragleave(p_event->dnd.window);
-            static_cast<MCLinuxRawClipboard*>(MCdragboard->GetRawClipboard())->SetDragContext(NULL);
-            MCdragboard->FlushData();
+            static_cast<MCLinuxRawClipboard*>(MCClipboard::GetSystemDragboard()->GetRawClipboard())->SetDragContext(NULL);
+            MCClipboard::GetSystemDragboard()->FlushData();
             break;
         }
             

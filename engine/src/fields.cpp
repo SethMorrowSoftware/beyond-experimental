@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 
 #include "globals.h"
+#include "clipboard.h"
 #include "dragdrop.h"
 
 const char * const MCliststylestrings[] =
@@ -1782,8 +1783,8 @@ void MCField::copytext()
 	if (*t_data != nil)
     {
         // Clear the clipboard and copy the selection to it
-        MCclipboard->Clear();
-        MCclipboard->AddLiveCodeStyledText(*t_data);
+        MCClipboard::GetSystemClipboard()->Clear();
+        MCClipboard::GetSystemClipboard()->AddLiveCodeStyledText(*t_data);
     }
 }
 

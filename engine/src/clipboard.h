@@ -176,12 +176,21 @@ public:
     // text type is found first or zero if neither were found.
     int GetLegacyOrdering() const;
     
-    // Creates wrappers for the specified clipboards. If the clipboard is not
-    // implemented on the platform, a valid but non-functional clipboard will
-    // be returned.
-    static MCClipboard* CreateSystemClipboard();
-    static MCClipboard* CreateSystemSelectionClipboard();
-    static MCClipboard* CreateSystemDragboard();
+    // The clipboards that this program uses: for what is cut and copied, for
+    // what is selected (on X11, where the middle button of the mouse pastes
+    // it) and for what is dragged. They are there from OpenSystemClipboards()
+    // to CloseSystemClipboards(), and NULL before and after. One that the
+    // platform does not have is there too, but nothing comes from it.
+    static MCClipboard* GetSystemClipboard();
+    static MCClipboard* GetSystemSelectionClipboard();
+    static MCClipboard* GetSystemDragboard();
+    
+    static void InitializeSystemClipboards();
+    static void OpenSystemClipboards();
+    
+    // What is on them stays there for other programs when this one ends
+    static void FlushSystemClipboards();
+    static void CloseSystemClipboards();
     
 	bool IsDragboard() const;
 private:

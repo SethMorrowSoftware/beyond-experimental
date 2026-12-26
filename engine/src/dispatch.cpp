@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "flst.h"
 #include "globals.h"
+#include "clipboard.h"
 #include "templateobjects.h"
 #include "dragdrop.h"
 #include "cursors.h"
@@ -1657,7 +1658,7 @@ void MCDispatch::wmdrag(Window w)
 	// Did an object indicate that it is draggable (by setting itself as the
     // drag object) and by putting some data on the drag board?
 	const MCObjectHandle& t_candidate = MCDragDropGetCandidate();
-	if (!MCdragboard->IsEmpty() && t_candidate)
+	if (!MCClipboard::GetSystemDragboard()->IsEmpty() && t_candidate)
 	{
 		m_drag_source = true;
 		m_drag_end_sent = false;
@@ -1694,7 +1695,7 @@ void MCDispatch::wmdrag(Window w)
 		
         // Ensure all of the data placed onto the drag board has been passed to
         // the OS' drag board.
-        MCdragboard->PushUpdates(true);
+        MCClipboard::GetSystemDragboard()->PushUpdates(true);
         
         // OXT-Beyond: this drag is over nothing yet. What another program
         // dropped something on last was still here, and dodrop() took it for
@@ -1710,8 +1711,8 @@ void MCDispatch::wmdrag(Window w)
         
         // Clear the drag board as its contents are no longer required. A manual
         // push is required as the drag board doesn't update automatically.
-        MCdragboard->Clear();
-        MCdragboard->PushUpdates(true);
+        MCClipboard::GetSystemDragboard()->Clear();
+        MCClipboard::GetSystemDragboard()->PushUpdates(true);
 
 		MCDragDropEnd();
 		m_drag_source = false;
@@ -1721,7 +1722,7 @@ void MCDispatch::wmdrag(Window w)
         // Ensure that anything that got added to the drag board has been
         // removed (this might happen, for example, if a script encountered
         // an error after placing some of the drag data).
-        MCdragboard->Clear();
+        MCClipboard::GetSystemDragboard()->Clear();
 		MCDragDropEnd();
 		m_drag_source = false;
 	}
@@ -1738,7 +1739,7 @@ void MCDispatch::wmdown_stack(MCStack *target, uint2 which)
             // We are not currently a source for a drag-and-drop operation so
             // reset all drag settings in case this is the start of one.
 			MCDragDropPrepare();
-            MCdragboard->Clear();
+            MCClipboard::GetSystemDragboard()->Clear();
 		}
 		
 		if (target != NULL)
@@ -1809,7 +1810,7 @@ void MCDispatch::wmdragenter(Window w)
 	m_drag_target = true;
 
     // Update the contents of the drag board
-    MCdragboard->PullUpdates();
+    MCClipboard::GetSystemDragboard()->PullUpdates();
 
     // Change the mouse focus to the stack that has had the drag enter it
 	if (MCmousestackptr && !MCmousestackptr.IsBoundTo(target))
@@ -1853,8 +1854,8 @@ void MCDispatch::wmdragleave(Window w)
 	}
     
     // We are no longer the drop target and no longer care about the drag data.
-    MCdragboard->PushUpdates();
-    MCdragboard->ReleaseData();
+    MCClipboard::GetSystemDragboard()->PushUpdates();
+    MCClipboard::GetSystemDragboard()->ReleaseData();
 	m_drag_target = false;
 }
 
@@ -1871,7 +1872,7 @@ MCDragAction MCDispatch::wmdragdrop(Window w)
 
     // The drag operation has ended. Remove the drag board contents.
     MCmousestackptr = findstackd(w);
-    MCdragboard->Clear();
+    MCClipboard::GetSystemDragboard()->Clear();
 	m_drag_target = false;
 
 	return t_drag_action;
@@ -2422,7 +2423,7 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 	{
         // There is an active field so paste the clipboard into it.
         MCParagraph *t_paragraphs;
-        t_paragraphs = MCclipboard->CopyAsParagraphs(MCactivefield);
+        t_paragraphs = MCClipboard::GetSystemClipboard()->CopyAsParagraphs(MCactivefield);
 
 		if (t_paragraphs != NULL)
 		{
@@ -2444,12 +2445,12 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 		}
 	}
 	
-	if (MCactiveimage && MCclipboard->HasImage())
+	if (MCactiveimage && MCClipboard::GetSystemClipboard()->HasImage())
 	{
         // There is a selected image object and there is an image on the
         // clipboard so paste the image into it.
         MCAutoDataRef t_data;
-		if (MCclipboard->CopyAsImage(&t_data))
+		if (MCClipboard::GetSystemClipboard()->CopyAsImage(&t_data))
         {
             MCExecContext ctxt(nil, nil, nil);
 
@@ -2476,22 +2477,22 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 
         // Attempt to lock the clipboard so we have a consistent view while we
         // check for various pasteable data formats.
-		if (!MCclipboard->Lock())
+		if (!MCClipboard::GetSystemClipboard()->Lock())
 			return false;
         
         // Does the clipboard contain LiveCode objects?
-		if (MCclipboard->HasLiveCodeObjects())
+		if (MCClipboard::GetSystemClipboard()->HasLiveCodeObjects())
 		{
 			MCAutoDataRef t_data;
-			if (MCclipboard->CopyAsLiveCodeObjects(&t_data))
+			if (MCClipboard::GetSystemClipboard()->CopyAsLiveCodeObjects(&t_data))
 				t_objects = MCObject::unpickle(*t_data, MCdefaultstackptr);
 		}
         // What about image data (limited to the formats LiveCode can understand
         // natively)?
-		else if (MCclipboard->HasImage())
+		else if (MCClipboard::GetSystemClipboard()->HasImage())
 		{
 			MCAutoDataRef t_data;
-			if (MCclipboard->CopyAsImage(&t_data))
+			if (MCClipboard::GetSystemClipboard()->CopyAsImage(&t_data))
             {
                 MCExecContext ctxt(nil, nil, nil);
 				
@@ -2503,7 +2504,7 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 		}
         
         // Let the clipboard update automatically again.
-        MCclipboard->Unlock();
+        MCClipboard::GetSystemClipboard()->Unlock();
 
 		if (t_objects != NULL)
 		{
@@ -2640,7 +2641,7 @@ void MCDispatch::dodrop(bool p_source)
 				// (a script can have emptied the dragData. Then the text stays
 				// where it is)
 				MCParagraph *t_paragraphs;
-				t_paragraphs = MCdragboard->CopyAsParagraphs(t_drop_field);
+				t_paragraphs = MCClipboard::GetSystemDragboard()->CopyAsParagraphs(t_drop_field);
 				if (t_paragraphs != nil)
 				{
 					t_drop_field -> movetext(t_paragraphs, t_start_index);
@@ -2654,7 +2655,7 @@ void MCDispatch::dodrop(bool p_source)
 				t_drop_field -> seltext(t_start_index, t_start_index, True);
 
 				if (t_drop_field)
-					t_drop_field -> pastetext(MCdragboard->CopyAsParagraphs(t_drop_field), true);
+					t_drop_field -> pastetext(MCClipboard::GetSystemDragboard()->CopyAsParagraphs(t_drop_field), true);
 
 				Ustruct *us = MCundos->getstate();
 				if (us != NULL && us->type == UT_TYPE_TEXT && t_drop_field)
@@ -2702,7 +2703,7 @@ void MCDispatch::dodrop(bool p_source)
     //
     // There is a case above for if they are the same field so getting here
     // implies that the source and destination are different fields.
-	if (t_auto_dest && t_auto_drop && MCdragboard != NULL && t_drop_field)
+	if (t_auto_dest && t_auto_drop && MCClipboard::GetSystemDragboard() != NULL && t_drop_field)
 	{
 		// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 		//   textChanged message by a lock screen pair.
@@ -2714,7 +2715,7 @@ void MCDispatch::dodrop(bool p_source)
 
         // Convert the clipboard contents to paragraphs
 		if (t_drop_field)
-			t_drop_field -> pastetext(MCdragboard->CopyAsParagraphs(t_drop_field), true);
+			t_drop_field -> pastetext(MCClipboard::GetSystemDragboard()->CopyAsParagraphs(t_drop_field), true);
 
 		Ustruct *us = MCundos->getstate();
 		if (us != NULL && us->type == UT_TYPE_TEXT && t_drop_field)

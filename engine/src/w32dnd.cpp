@@ -119,7 +119,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
 	// Get the IDataObject from the dragboard. Because we need one for the
 	// COM drag-and-drop API, we call the method that forces one to be
 	// created if it does not yet exist.
-	MCRawClipboard* t_dragboard = MCdragboard->GetRawClipboard();
+	MCRawClipboard* t_dragboard = MCClipboard::GetSystemDragboard()->GetRawClipboard();
 	IDataObject* t_transfer_data = (static_cast<MCWin32RawClipboardItem*>(t_dragboard->GetItemAtIndex(0)))->GetDataObject();
 
 	IDragSourceHelper *t_source_helper;
@@ -293,7 +293,7 @@ STDMETHODIMP CDropTarget::DragEnter(LPDATAOBJECT pDataObj, DWORD grfKeyState,
 		m_helper -> DragEnter((HWND)dropstack -> getw() -> handle . window, pDataObj, (POINT *)&pt, *pdwEffect);
 
 	// Place the data object onto the dragboard
-	MCWin32RawClipboardCommon* t_raw_clipboard = static_cast<MCWin32RawClipboardCommon*>(MCdragboard->GetRawClipboard());
+	MCWin32RawClipboardCommon* t_raw_clipboard = static_cast<MCWin32RawClipboardCommon*>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
 	t_raw_clipboard->SetToIDataObject(pDataObj);
 
 	uint4 t_old_modifierstate;
@@ -363,7 +363,7 @@ STDMETHODIMP CDropTarget::DragLeave()
 	MCdispatcher -> wmdragleave(dropstack -> getw());
 
 	// Remove the data object from the dragboard
-	MCWin32RawClipboardCommon* t_raw_clipboard = static_cast<MCWin32RawClipboardCommon*>(MCdragboard->GetRawClipboard());
+	MCWin32RawClipboardCommon* t_raw_clipboard = static_cast<MCWin32RawClipboardCommon*>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
 	t_raw_clipboard->SetToIDataObject(NULL);
 
 	return S_OK;

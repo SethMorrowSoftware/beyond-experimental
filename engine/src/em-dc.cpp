@@ -1666,9 +1666,9 @@ public:
 
 		/* The dragboard has what was dropped, as a drag from another
 		 * application has */
-		MCdragboard->Clear();
+		MCClipboard::GetSystemDragboard()->Clear();
 		MCEmscriptenRawClipboard *t_board =
-			static_cast<MCEmscriptenRawClipboard *>(MCdragboard->GetRawClipboard());
+			static_cast<MCEmscriptenRawClipboard *>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
 		t_board->BeginExternalData();
 		bool t_carries = false;
 		if (MCEmscriptenDropAdd(t_board, kMCRawClipboardKnownTypeUTF8, m_text))
@@ -1679,7 +1679,7 @@ public:
 			t_carries = true;
 		if (!t_carries)
 		{
-			MCdragboard->Clear();
+			MCClipboard::GetSystemDragboard()->Clear();
 			return;
 		}
 

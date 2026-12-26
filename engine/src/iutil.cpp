@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "clipboard.h"
 #include "templateobjects.h"
 #include "cursors.h"
 
@@ -328,8 +329,8 @@ void MCImage::copyimage()
 	if (*t_image_data != NULL)
     {
         // Clear the clipboard and add the image to it.
-        MCclipboard->Clear();
-        MCclipboard->AddImage(*t_image_data);
+        MCClipboard::GetSystemClipboard()->Clear();
+        MCClipboard::GetSystemClipboard()->AddImage(*t_image_data);
     }
 }
 
