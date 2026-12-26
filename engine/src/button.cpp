@@ -2895,7 +2895,7 @@ void MCButton::openmenu(Boolean grab)
 			if (MCInterfaceWindowSettings() . raise_menus)
 			{
 				sptr->raise();
-				MCstacks->top(sptr);
+				MCOpenStacksTop(sptr);
 			}
 
 			MCdispatcher->addmenu(this);

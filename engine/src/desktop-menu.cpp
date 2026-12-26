@@ -41,7 +41,6 @@
 #include "button.h"
 #include "menuparse.h"
 #include "group.h"
-#include "stacklst.h"
 #include "stack.h"
 #include "card.h"
 #include "graphics_util.h"

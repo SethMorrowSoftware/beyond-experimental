@@ -38,7 +38,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "aclip.h"
 #include "vclip.h"
-#include "stacklst.h"
 #include "mcerror.h"
 #include "scriptcontexts.h"
 #include "hc.h"

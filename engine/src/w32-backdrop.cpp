@@ -258,18 +258,9 @@ static void MCWindowsActivateStackOverBackdrop(void)
 	if (MCTopStackGet() != nil && t_activate(MCTopStackGet() -> getwindow()))
 		return;
 
-	MCStacknode *t_top = MCstacks -> topnode();
-	if (t_top != NULL)
-	{
-		MCStacknode *t_node = t_top;
-		do
-		{
-			if (t_activate(t_node -> getstack() -> getwindow()))
-				return;
-			t_node = t_node -> next();
-		}
-		while(t_node != t_top);
-	}
+	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
+		if (t_activate(MCOpenStacksGet(i) -> getwindow()))
+			return;
 
 	if (t_disabled != NULL)
 		SetActiveWindow(t_disabled);

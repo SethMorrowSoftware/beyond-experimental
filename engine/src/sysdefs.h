@@ -1152,7 +1152,6 @@ struct MCPickleContext;
 class MCUIDC;
 class MCTransferlist;
 class MCIdlelist;
-class MCStacklist;
 class MCCardlist;
 class MCDispatch;
 class MCStack;

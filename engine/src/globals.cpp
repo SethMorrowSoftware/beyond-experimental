@@ -131,7 +131,6 @@ int4 MCshellfd = -1;
 
 Boolean MCswapbytes;
 
-MCStacklist *MCstacks;
 MCDispatch *MCdispatcher;
 MCObjectPartHandle MCtargetptr;
 
@@ -187,7 +186,7 @@ void X_clear_globals(void)
 	MCCallStackInitialize();
 	MCUndoInitialize();
 	MCSelectedObjectsInitialize();
-	MCstacks = nil;
+	MCOpenStacksInitialize();
 	MCClosedStacksInitialize();
 	MCMenuKeysInitialize();
 	MCdispatcher = nil;
@@ -501,7 +500,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	
     MCClipboard::OpenSystemClipboards();
 	
-	MCstacks = new (nothrow) MCStacklist;
 
 	MCdispatcher = new (nothrow) MCDispatch;
 	MCTooltipInitialize();
@@ -572,7 +570,7 @@ int X_close(void)
 	if (MCStartupHasUI())
 		MCscreen -> disablebackdrop();
 
-	MCstacks->closeall();
+	MCOpenStacksCloseAll();
     
     MCscreen->DoRunloopActions();
     
@@ -634,8 +632,7 @@ int X_close(void)
     // So must these: what was selected takes itself out of the one, and the items
     // of a menu their shortcuts out of the other
     MCSelectedObjectsFinalize();
-    delete MCstacks;
-    MCstacks = nil;
+    MCOpenStacksFinalize();
 	MCMenuKeysFinalize();
     
 	// Temporary workaround for a crash

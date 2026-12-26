@@ -184,9 +184,8 @@ Boolean MCRespringDoRespring(void)
     // Lock messages so no scripts fire during teardown
     MCMessagesSetLocked(true);
 
-    // Close all open stack windows (MCstacks is the open-window list)
-    if (MCstacks != nil)
-        MCstacks->closeall();
+    // Close all open stack windows
+    MCOpenStacksCloseAll();
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 
 #else /* OXT-TOM: Windows */

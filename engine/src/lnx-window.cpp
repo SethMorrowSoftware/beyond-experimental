@@ -308,17 +308,12 @@ void MCScreenDC::LookAtWindows(real8 p_now, real8& x_next)
 		return;
 	m_looks_at_windows = false;
 
-	MCStacknode *t_node = MCstacks != nullptr ? MCstacks->topnode() : nullptr;
-	if (t_node == nullptr)
-		return;
-	do
+	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
 	{
-		GdkWindow *t_window = t_node->getstack()->getwindow();
+		GdkWindow *t_window = MCOpenStacksGet(i)->getwindow();
 		if (t_window != nullptr)
 			LookAtWindow(t_window, p_now, x_next);
-		t_node = t_node->next();
 	}
-	while (t_node != MCstacks->topnode());
 }
 
 void MCScreenDC::LookAtWindow(GdkWindow *p_window, real8 p_now, real8& x_next)
@@ -732,7 +727,7 @@ void MCStack::sethints()
 		gdk_window_set_keep_above(window, TRUE);
 	}
 	
-	MCstacks->restack(this);
+	MCOpenStacksRaisePalettes(this);
 
 	// OXT-Beyond: a palette that opens belongs to the stack in front, where
 	// the window manager needs telling (labwc; see MCLinuxSetPaletteOwner)
@@ -963,13 +958,13 @@ void MCScreenDC::openwindow(Window window, Boolean override)
 {
 	MCStack *target = MCdispatcher->findstackd(window);
     gdk_window_show(window);
-	MCstacks -> enableformodal(window, False);
+	MCOpenStacksEnableForModal(window, false);
 }
 
 void MCScreenDC::closewindow(Window window)
 {
 	MCStack *target = MCdispatcher->findstackd(window);
-	MCstacks -> enableformodal(window, True);
+	MCOpenStacksEnableForModal(window, true);
     gdk_window_hide(window);
 }
 

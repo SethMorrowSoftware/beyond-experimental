@@ -44,7 +44,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "menuparse.h"
 #include "menukeys.h"
 #include "menustate.h"
-#include "stacklst.h"
 #include "font.h"
 
 #include "exec-interface.h"

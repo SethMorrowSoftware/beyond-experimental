@@ -234,10 +234,6 @@ void MCU_restoreprops(MCSaveprops &sp)
 	MCCursorsSetWatch(sp.watchcursor);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawRestoreLockScreen(sp.lockscreen);
-	// MW-2011-08-17: [[ Redraw ]] This shouldn't be necessary anymore as the
-	//   updates will be flushed shortly after as (new) lockscreen == False.
-	//if (oldls && !sp.lockscreen)
-	//	MCstacks->redrawall(False);
 	MCerrorlock = sp.errorlock;
 	MCerrorlockptr = sp.errorlockptr;
 	MClockerrors = sp.lockerrors;

@@ -731,7 +731,7 @@ bool MCFontLoad(MCStringRef p_path, bool p_globally)
 		
 		// MW-2013-09-11: [[ DynamicFonts ]] Make sure the engine reloads all fonts.
 		MCFontRemap();
-		MCstacks -> purgefonts();
+		MCOpenStacksPurgeFonts();
     }
 
     return t_success;
@@ -764,7 +764,7 @@ bool MCFontUnload(MCStringRef p_path)
 			
 			// MW-2013-09-11: [[ DynamicFonts ]] Make sure the engine reloads all fonts.
 			MCFontRemap();
-			MCstacks -> purgefonts();
+			MCOpenStacksPurgeFonts();
 			
             break;
         }

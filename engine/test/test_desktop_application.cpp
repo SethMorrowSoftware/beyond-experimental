@@ -106,12 +106,12 @@ protected:
 		MCM_system_appearance_changed = MCNAME("systemAppearanceChanged");
 		// (a Mac sets a script's result aside while it draws)
 		ASSERT_TRUE(MCScriptResultInitialize());
-		MCstacks = new MCStacklist(true);
+		MCOpenStacksInitialize();
 		for (OpenStack *&t_stack : m_stacks)
 		{
 			t_stack = new OpenStack;
 			t_stack -> open_with(make_card(t_stack, "C"));
-			MCstacks -> add(t_stack);
+			MCOpenStacksAdd(t_stack);
 		}
 		MCDefaultStackSet(m_stacks[0]);
 	}
@@ -122,12 +122,11 @@ protected:
 		MCActionsRunAll();
 		for (OpenStack *t_stack : m_stacks)
 		{
-			MCstacks -> remove(t_stack);
+			MCOpenStacksRemove(t_stack);
 			t_stack -> close_again();
 			delete t_stack;
 		}
-		delete MCstacks;
-		MCstacks = nil;
+		MCOpenStacksFinalize();
 		MCM_system_appearance_changed = m_message;
 		MCScriptResultFinalize();
 		EngineWithObjects::TearDown();
@@ -175,9 +174,8 @@ TEST_F(DesktopApplication, GoesToTheBackgroundAndComesBack)
 
 TEST_F(DesktopApplication, ComesToTheFrontBeforeThereAreStacks)
 {
-	MCStacklist *t_stacks;
-	t_stacks = MCstacks;
-	MCstacks = nil;
+	for (OpenStack *t_stack : m_stacks)
+		MCOpenStacksRemove(t_stack);
 	MCDefaultStackSet(nil);
 
 	MCPlatformHandleApplicationResume();
@@ -185,7 +183,8 @@ TEST_F(DesktopApplication, ComesToTheFrontBeforeThereAreStacks)
 	MCPlatformHandleApplicationSuspend();
 	EXPECT_FALSE(MCUIDC::isapplicationactive());
 
-	MCstacks = t_stacks;
+	for (OpenStack *t_stack : m_stacks)
+		MCOpenStacksAdd(t_stack);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

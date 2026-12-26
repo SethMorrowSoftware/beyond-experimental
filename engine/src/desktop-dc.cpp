@@ -641,18 +641,11 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
     
 	// PERFORMANCE FIX: Flush any pending asynchronous screen updates before waiting
 	// This ensures visual consistency when scripts use 'wait'
-	MCStacknode *t_stacks = MCstacks->topnode();
-	if (t_stacks != nil)
+	for (uindex_t i = MCOpenStacksGetCount(); i > 0; i--)
 	{
-		MCStacknode *tptr = t_stacks->prev();
-		do
-		{
-			MCStack *sptr = tptr->getstack();
-			if (sptr->getwindow() != nil)
-				MCPlatformFlushWindowPendingDraws(sptr->getwindow());
-			tptr = tptr->prev();
-		}
-		while (tptr != t_stacks->prev());
+		MCStack *sptr = MCOpenStacksGet(i - 1);
+		if (sptr != nil && sptr->getwindow() != nil)
+			MCPlatformFlushWindowPendingDraws(sptr->getwindow());
 	}
     
 	real8 curtime = clocktime();
@@ -1016,22 +1009,14 @@ int32_t MCScreenDC::getcursorextentbelowhotspot(void)
 
 // MW-2014-04-23: [[ Bug 12080 ]] Make sure the HideOnSuspend property of all
 //   palettes is in sync with hidePalettes.
-void MCStacklist::hidepaletteschanged(void)
+void MCOpenStacksHidePalettesChanged(void)
 {
-	if (stacks != NULL)
+	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
 	{
-		MCStacknode *tptr = stacks;
-		do
-		{
-            MCStack *t_stack;
-            t_stack = tptr -> getstack();
-			
-            if (t_stack->getwindow() != nil)
-                MCPlatformSetWindowBoolProperty(t_stack -> getwindow(), kMCPlatformWindowPropertyHideOnSuspend, MCInterfaceWindowSettings() . hide_palettes && t_stack -> getrealmode() == WM_PALETTE);
-            
-            tptr = tptr->next();
-		}
-		while (tptr != stacks);
+		MCStack *t_stack;
+		t_stack = MCOpenStacksGet(i);
+		if (t_stack->getwindow() != nil)
+			MCPlatformSetWindowBoolProperty(t_stack -> getwindow(), kMCPlatformWindowPropertyHideOnSuspend, MCInterfaceWindowSettings() . hide_palettes && t_stack -> getrealmode() == WM_PALETTE);
 	}
 }
 

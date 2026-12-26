@@ -69,7 +69,7 @@ class AnUpdateKeepsTheResult(unittest.TestCase):
         # on the Mac alone, where an update lets messages in
         self.assertEqual(update[:kept].rstrip().splitlines()[-1], '#if defined(_MAC_DESKTOP)')
         # before the first window is updated, for the whole of the update
-        self.assertLess(kept, update.index('MCStacknode *tptr'))
+        self.assertLess(kept, update.index('MCOpenStacksGet('))
         self.assertLess(kept, update.index('sptr->openrect('))
         self.assertLess(kept, update.index('sptr -> applyupdates()'))
         # and the function has no other way to the windows

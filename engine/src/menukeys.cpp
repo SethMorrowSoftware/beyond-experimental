@@ -145,26 +145,9 @@ static void MCMenuKeysActivate(size_t p_index, KeySym p_key, uint2 p_modifier_ma
 	s_keys[p_index] . button -> activate(True, p_key);
 }
 
-static bool MCMenuKeysStackIsOpen(MCStack *p_stack)
-{
-	if (MCstacks -> isempty())
-		return false;
-
-	MCStacknode *t_node = MCstacks -> topnode();
-	do
-	{
-		if (t_node -> getstack() == p_stack)
-			return true;
-		t_node = t_node -> next();
-	}
-	while (t_node != MCstacks -> topnode());
-
-	return false;
-}
-
 bool MCMenuKeysDo(KeySym p_key)
 {
-	if (MCstacks -> isempty())
+	if (MCOpenStacksGetCount() == 0)
 		return false;
 
 	// Ensure that the character is lowercase
@@ -224,7 +207,7 @@ bool MCMenuKeysDo(KeySym p_key)
 	for (size_t i = MCMenuKeysFind(t_lowersym, t_mod_mask, 0); i < s_keys . size();
 	     i = MCMenuKeysFind(t_lowersym, t_mod_mask, i + 1))
 	{
-		if (MCMenuKeysStackIsOpen(s_keys[i] . stack)
+		if (MCOpenStacksHas(s_keys[i] . stack)
 #ifdef _MACOSX
 			&& s_keys[i] . stack -> getstate(CS_KFOCUSED)
 #endif
@@ -258,19 +241,11 @@ void MCMenuLettersRemove(MCButton *p_button)
 
 MCButton *MCMenuLettersFind(KeySym p_letter)
 {
-	if (MCstacks -> isempty())
-		return nil;
-
-	MCStacknode *t_node = MCstacks -> topnode();
-	do
-	{
+	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
 		for (const MCMenuLetter& t_letter : s_letters)
 			if (t_letter . letter == p_letter && t_letter . button . IsValid() &&
-			    t_letter . button -> getstack() == t_node -> getstack())
+			    t_letter . button -> getstack() == MCOpenStacksGet(i))
 				return t_letter . button;
-		t_node = t_node -> next();
-	}
-	while (t_node != MCstacks -> topnode());
 
 	return nil;
 }

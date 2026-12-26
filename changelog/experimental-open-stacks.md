@@ -1,1 +1,2 @@
 - When `create stack` fails, as in a substack, the `defaultStack` stays what it was. It was the stack in front then (oxt-beyond/beyond-experimental-dev#NNN)
+- Setting the `raisePalettes` to true while only palettes are open no longer hangs the engine on Linux, nor crashes one that has no windows (oxt-beyond/beyond-experimental-dev#NNN)

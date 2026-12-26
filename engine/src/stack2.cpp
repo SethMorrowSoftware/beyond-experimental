@@ -232,7 +232,7 @@ void MCStack::iconify()
 	if (changestate(true, CS_ICONIC))
     {
         MCTooltipClear();
-		MCstacks->top(NULL);
+		MCOpenStacksTop(nil);
 		redrawicon();
 		curcard->message(MCM_iconify_stack);
 	}
@@ -242,7 +242,7 @@ void MCStack::uniconify()
 {
 	if (changestate(false, CS_ICONIC))
 	{
-		MCstacks->top(this);
+		MCOpenStacksTop(this);
 		curcard->message(MCM_uniconify_stack);
 		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
 		dirtyall();
@@ -681,7 +681,6 @@ void MCStack::kfocusset(MCControl *target)
 	if (MCField::getactive() != nil && target != NULL)
 	{
 		curcard->kfocus();
-		MCstacks -> ensureinputfocus(window);
 		return;
 	}
 	if (opened && flags & F_VISIBLE
@@ -694,7 +693,6 @@ void MCStack::kfocusset(MCControl *target)
 
 	if (target != NULL)
 		curcard->kfocusset(target);	
-	MCstacks -> ensureinputfocus(window);
 }
 
 MCStack *MCStack::clone()
@@ -2278,7 +2276,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 				// MW-2008-03-27: [[ Bug 3880 ]] Make sure we move the window to the top of the stack
 				//   list to before raising windows.
 				t_topped = true;
-				MCstacks -> top(this);
+				MCOpenStacksTop(this);
 				MCscreen->raisewindow(window);
 				if (mode < WM_PULLDOWN && mode != WM_PALETTE)
 					kfocusset(NULL);
@@ -2289,7 +2287,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 				MCRedrawScheduleUpdateForStack(this);
 			}
 			if (!t_topped)
-				MCstacks->top(this);
+				MCOpenStacksTop(this);
 			if (flags & F_DYNAMIC_PATHS)
 				MCMessagePathSetDynamicCard(curcard);
 			return ES_NORMAL;
@@ -2498,7 +2496,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawLockScreen();
 	sethints();
-	MCstacks->add(this);
+	MCOpenStacksAdd(this);
 	
 	curcard->open();
 	m_own_card = nil;

@@ -768,7 +768,6 @@ Boolean MCCard::mdown(uint2 which)
 				// The following we do to ensure that a click on the card unfocuses any browsers
 				// on OS X - what should really happen here is that the *card* should be focused
 				// but things aren't currently engineered this way
-				MCstacks -> ensureinputfocus(getstack() -> getwindow());
 				kunfocus();
 #ifdef _MOBILE
 				// Make sure the IME has gone away on mobile if due to an explicit card

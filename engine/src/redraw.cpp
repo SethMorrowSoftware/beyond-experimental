@@ -1308,21 +1308,8 @@ bool MCRedrawIsScreenDirty(void)
 
 void MCRedrawDirtyScreen(void)
 {
-	MCStacknode *t_stacks;
-	t_stacks = MCstacks -> topnode();
-	if (t_stacks == nil)
-		return;
-
-	// MW-2011-10-17: [[ Bug 9810 ]] Make sure we don't miss any stacks
-	//   (was previously looping back to t_stacks, not prev(t_stacks).
-	MCStacknode *tptr = t_stacks->prev();
-	do
-	{
-		MCStack *sptr = tptr->getstack();
-		sptr -> dirtyall();
-		tptr = tptr->prev();
-	}
-	while (tptr != t_stacks -> prev());
+	for (uindex_t i = MCOpenStacksGetCount(); i > 0; i--)
+		MCOpenStacksGet(i - 1) -> dirtyall();
 }
 
 void MCRedrawScheduleUpdateForStack(MCStack *stack)
@@ -1431,9 +1418,7 @@ void MCRedrawDoUpdateScreen(void)
 	if (s_screen_updates_disabled)
 		return;
 		
-	MCStacknode *t_stacks;
-	t_stacks = MCstacks -> topnode();
-	if (t_stacks == nil)
+	if (MCOpenStacksGetCount() == 0)
 		return;
 
 	// A window update on macOS 11 and later runs the run loop for a moment
@@ -1450,10 +1435,12 @@ void MCRedrawDoUpdateScreen(void)
 	real8 t_started = MCRedrawClock();
 #endif
 
-	MCStacknode *tptr = t_stacks->prev();
-	do
+	// (What a widget draws can run a script, which can close a stack)
+	for (uindex_t i = MCOpenStacksGetCount(); i > 0; i--)
 	{
-		MCStack *sptr = tptr->getstack();
+		MCStack *sptr = MCOpenStacksGet(i - 1);
+		if (sptr == nil)
+			continue;
 
 		if (sptr->getstate(CS_NEED_RESIZE))
 		{
@@ -1472,10 +1459,7 @@ void MCRedrawDoUpdateScreen(void)
 		}
 
 		sptr -> applyupdates();
-
-		tptr = tptr->prev();
 	}
-	while (tptr != t_stacks->prev());
 
 	s_screen_is_dirty = false;
 

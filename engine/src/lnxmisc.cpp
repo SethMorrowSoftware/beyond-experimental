@@ -47,46 +47,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  REFACTORED FROM STACKLST.CPP
 //
 
-void MCStacklist::hidepalettes(Boolean hide)
+void MCOpenStacksShowPalette(MCStack *p_palette, bool p_show)
 {
-	active = !hide;
-	if (stacks == NULL)
-		return;
-	MCStacknode *tptr = stacks;
-
-	// only hide palettes if a non-palette is open
-	Boolean dohide = False;
-	do
-	{
-		MCStack *sptr = tptr->getstack();
-		if (sptr->getrealmode() < WM_PALETTE)
-		{
-			dohide = True;
-			break;
-		}
-		tptr = tptr->next();
-	}
-	while (tptr != stacks);
-	if (!dohide)
+	if (!MCInterfaceWindowSettings() . hide_palettes)
 		return;
 
-	restart = False;
-	tptr = stacks;
-	do
-	{
-		MCStack *sptr = tptr->getstack();
-		if (sptr->getrealmode() == WM_PALETTE && sptr->getflag(F_VISIBLE))
-			if (MCInterfaceWindowSettings() . hide_palettes)
-			{
-				if (hide)
-					MCscreen->closewindow(sptr->getw());
-				else
-					sptr -> openwindow(False);
-			}
-
-		tptr = tptr->next();
-	}
-	while (tptr != stacks);
+	if (p_show)
+		p_palette -> openwindow(False);
+	else
+		MCscreen->closewindow(p_palette->getw());
 }
 
 // OXT-Beyond: the IDE's window class ("livecodecommunity_9_7_1_BeyondEngine")
@@ -323,14 +292,14 @@ static x11::Window MCLinuxWindowGetTransientFor(GdkWindow *p_window)
 // one it is transient for, so the Property Inspector went behind the stack
 // that was clicked, and the menus it opened, which no window manager places,
 // were in front of everything (LittleNemo, forum p27887). So under labwc each
-// palette is made transient for the stack in use. As MCStacklist::restack
+// palette is made transient for the stack in use. As MCOpenStacksRaisePalettes
 // does, this leaves the palettes alone where the raisePalettes is false.
 //
 // Other window managers are left as they were, and so is the backdrop, which
 // every window is transient for while it is shown.
 static bool MCLinuxPalettesNeedOwner(MCStack *p_owner)
 {
-	if (p_owner == nil || !MCStartupHasUI() || !MCInterfaceWindowSettings() . raise_palettes || MCstacks == nil ||
+	if (p_owner == nil || !MCStartupHasUI() || !MCInterfaceWindowSettings() . raise_palettes ||
 		!p_owner->getopened() || p_owner->getwindow() == nil)
 		return false;
 
@@ -352,7 +321,7 @@ static bool MCLinuxPaletteIsAwayWithOwner(MCStack *p_palette)
 	return t_window != nil && MCdispatcher->findstackd(t_window) != NULL;
 }
 
-// MCStacklist::restack makes the palettes a stack's when that stack's window
+// MCOpenStacksRaisePalettes makes the palettes a stack's when that stack's window
 // has been changed. Under labwc that must not take them from the stack in use:
 // the IDE changes its menu bar's window just after a stack is clicked.
 bool MCLinuxPaletteIsKeptFrom(MCStack *p_palette, MCStack *p_stack)
@@ -512,10 +481,6 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 	if (!MCLinuxPalettesNeedOwner(p_owner))
 		return;
 
-	MCStacknode *t_top = MCstacks->topnode();
-	if (t_top == nil)
-		return;
-
 	// The keyboard can be elsewhere by the time the engine hears of it: labwc
 	// 0.9.3 passes by the IDE's menu bar on the way to the stack clicked
 	x11::Window t_owner = x11::gdk_x11_drawable_get_xid(p_owner->getwindow());
@@ -543,10 +508,9 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 	for (unsigned long i = 0; i < t_count; i++)
 		if (t_order[i] == t_owner)
 			t_owner_place = i;
-	MCStacknode *t_node = t_top;
-	do
+	for (uindex_t j = 0; j < MCOpenStacksGetCount(); j++)
 	{
-		MCStack *t_palette = t_node->getstack();
+		MCStack *t_palette = MCOpenStacksGet(j);
 		if (t_palette->getrealmode() == WM_PALETTE && t_palette->getopened() &&
 			t_palette->getwindow() != nil)
 		{
@@ -573,9 +537,7 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 					t_changed = true;
 			}
 		}
-		t_node = t_node->next();
 	}
-	while (t_node != t_top);
 
 	if (t_data != nil)
 		x11::XFree(t_data);

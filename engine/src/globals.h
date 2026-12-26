@@ -59,7 +59,6 @@ extern int4 MCshellfd;
 
 extern Boolean MCswapbytes;
 
-extern MCStacklist *MCstacks;
 extern MCDispatch *MCdispatcher;
 extern MCObjectPartHandle MCtargetptr;
 

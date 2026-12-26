@@ -126,7 +126,7 @@ void MCCurrentStacksForget(MCStack *p_stack)
 	if (s_top_stack . IsBoundTo(p_stack))
 	{
 		s_top_stack = nil;
-		MCstacks -> top(nil);
+		MCOpenStacksTop(nil);
 	}
 
 	if (s_default_stack_for_good . IsBoundTo(p_stack))

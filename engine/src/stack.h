@@ -52,7 +52,12 @@ typedef struct
 }
 MCStackfile;
 
-typedef struct _Mnemonic Mnemonic;
+// The letter that is underlined in the name of a button
+struct Mnemonic
+{
+	KeySym key;
+	MCButton *button;
+};
 
 struct MCStackModeData;
 struct MCWindowTraits;

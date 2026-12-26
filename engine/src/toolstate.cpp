@@ -121,21 +121,14 @@ void MCToolsChoose(MCExecContext& ctxt, MCStringRef p_name, Tool p_tool)
 		t_field->getstack()->kunfocus();
 	ctxt . GetObject()->getstack()->resetcursor(True);
 	if (s_tools . current == T_BROWSE)
-		MCstacks->restartidle();
+		MCOpenStacksRestartIdle();
 	if (MCTopStackGet() != nil)
 		MCTopStackGet()->updatemenubar();
     
-    MCStacknode *t_node, *t_first_node;
-    t_node = t_first_node = MCstacks->topnode();
-    while (t_node)
-    {
-        t_node->getstack()->toolchanged(s_tools . current);
-        
-        if (t_node->next() == t_first_node)
-            t_node = nil;
-        else
-            t_node = t_node->next();
-    }
+    // (A widget that hears of it can run a script)
+    for (const MCStackHandle& t_stack : MCOpenStacksGetAll())
+        if (t_stack.IsValid() && MCOpenStacksHas(t_stack))
+            t_stack->toolchanged(s_tools . current);
     
     // MW-2014-04-24: [[ Bug 12249 ]] Prod each player to make sure its buffered correctly for the new tool.
     MCPlayer::SyncPlayers(nil, nil);

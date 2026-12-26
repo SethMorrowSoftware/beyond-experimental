@@ -808,7 +808,7 @@ void MCStack::SetCantModify(MCExecContext& ctxt, bool setting)
 		stopedit();
 		dirtywindowname();
 		resetcursor(True);
-		MCstacks->top(this);
+		MCOpenStacksTop(this);
 	}
 }
 

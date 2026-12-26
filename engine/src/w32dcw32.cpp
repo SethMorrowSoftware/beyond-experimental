@@ -178,65 +178,58 @@ void MCScreenDC::restackwindows(HWND p_window, UINT p_message, WPARAM p_wparam, 
 	if ((t_info -> flags & SWP_NOACTIVATE) == 0)
 	{
 		if (t_stack != NULL)
-			MCstacks -> top(t_stack);
+			MCOpenStacksTop(t_stack);
 		t_after = HWND_TOP;
 	}
 
-	MCStacknode *t_node;
-	t_node = MCstacks -> topnode();
-	if (t_node != NULL)
+	// The stacks in front of this one
+	uindex_t t_index;
+	for (t_index = 0; t_index < MCOpenStacksGetCount(); t_index++)
 	{
-		do
-		{
-			if (t_node -> getstack() == t_stack)
-				break;
+		MCStack *t_other = MCOpenStacksGet(t_index);
+		if (t_other == t_stack)
+			break;
 
+		Window t_current;
+		if (!t_other -> isiconic())
+			t_current = t_other -> getwindow();
+		else
+			t_current = NULL;
+
+		if (t_current != NULL && IsWindowVisible((HWND)t_current -> handle . window) && (GetWindowLongA((HWND)t_current -> handle . window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
+		{
+			if ((t_info -> flags & SWP_NOACTIVATE) == 0)
+				SetWindowPos((HWND)t_current -> handle . window, t_after, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOSENDCHANGING);
+
+			t_after = (HWND)t_current -> handle . window;
+		}
+	}
+
+	if (p_window != backdrop_window && (backdrop_active || MCInterfaceWindowSettings() . raise_windows))
+	{
+		// This one, and those behind it (none, if it is not open)
+		for (; t_index < MCOpenStacksGetCount(); t_index++)
+		{
+			MCStack *t_other = MCOpenStacksGet(t_index);
 			Window t_current;
-			if (!t_node -> getstack() -> isiconic())
-				t_current = t_node -> getstack() -> getwindow();
+
+			if (!t_other -> isiconic())
+				t_current = t_other -> getwindow();
 			else
 				t_current = NULL;
 
 			if (t_current != NULL && IsWindowVisible((HWND)t_current -> handle . window) && (GetWindowLongA((HWND)t_current -> handle . window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
 			{
-				if ((t_info -> flags & SWP_NOACTIVATE) == 0)
-					SetWindowPos((HWND)t_current -> handle . window, t_after, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOSENDCHANGING);
-	
+				UINT t_flags;
+				if (t_other == t_stack)
+					t_flags = t_info -> flags & SWP_NOACTIVATE;
+				else
+					t_flags = SWP_NOACTIVATE;
+
+				SetWindowPos((HWND)t_current -> handle . window, t_after, 0, 0, 0, 0, t_flags | SWP_NOMOVE | SWP_NOSIZE | SWP_NOSENDCHANGING);
 				t_after = (HWND)t_current -> handle . window;
 			}
-
-			t_node = t_node -> next();
 		}
-		while(t_node != MCstacks -> topnode());
-	}
-
-	if (p_window != backdrop_window && (backdrop_active || MCInterfaceWindowSettings() . raise_windows))
-	{
-		if (t_node != NULL && (t_node != MCstacks -> topnode() || t_stack == t_node -> getstack()))
-			do
-			{
-				Window t_current;
-
-				if (!t_node -> getstack() -> isiconic())
-					t_current = t_node -> getstack() -> getwindow();
-				else
-					t_current = NULL;
-
-				if (t_current != NULL && IsWindowVisible((HWND)t_current -> handle . window) && (GetWindowLongA((HWND)t_current -> handle . window, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
-				{
-					UINT t_flags;
-					if (t_node -> getstack() == t_stack)
-						t_flags = t_info -> flags & SWP_NOACTIVATE;
-					else
-						t_flags = SWP_NOACTIVATE;
-
-					SetWindowPos((HWND)t_current -> handle . window, t_after, 0, 0, 0, 0, t_flags | SWP_NOMOVE | SWP_NOSIZE | SWP_NOSENDCHANGING);
-					t_after = (HWND)t_current -> handle . window;
-				}
-
-				t_node = t_node -> next();
-			}
-			while(t_node != MCstacks -> topnode());
 
 		if (IsWindowVisible(backdrop_window))
 			SetWindowPos(backdrop_window, t_after, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOSENDCHANGING | SWP_NOOWNERZORDER);
@@ -429,7 +422,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 				else
 					if (target->isiconic())
 					{
-						MCstacks->restack(target);
+						MCOpenStacksRaisePalettes(target);
 						MCdispatcher->wreshape(dw);
 						target->uniconify();
 						SetWindowPos((HWND)target -> getwindow() -> handle . window, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);
@@ -493,7 +486,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 	case WM_ACTIVATEAPP:
 		if (wParam != isactive)
 		{
-			MCstacks->hidepalettes(!wParam);
+			MCOpenStacksSetActive(wParam != FALSE);
 			pms -> hidebackdrop(wParam == FALSE);
 			if (MCDefaultStackGet() != NULL)
 				MCDefaultStackGet()->getcard()->message(wParam ? MCM_resume : MCM_suspend);
@@ -528,7 +521,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		break;
 
 	case WM_NCACTIVATE:
-		if (MCInterfaceWindowSettings() . activate_palettes && wParam == FALSE && MCstacks->getactive())
+		if (MCInterfaceWindowSettings() . activate_palettes && wParam == FALSE && MCOpenStacksIsActive())
 		{
 			MCStack *sptr = MCdispatcher->findstackd(dw);
 			if (sptr != NULL && sptr->getmode() == WM_PALETTE)

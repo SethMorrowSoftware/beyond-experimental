@@ -244,7 +244,7 @@ X_main_loop_iteration()
 {
 	/* Check if the engine is in a runnable state */
 	if (!MCscreen->hasmessages() &&
-	    MCstacks->isempty() &&
+	    MCOpenStacksGetCount() == 0 &&
 	    0 == MCsockets.GetCount())
 	{
 		MCEngineQuit();

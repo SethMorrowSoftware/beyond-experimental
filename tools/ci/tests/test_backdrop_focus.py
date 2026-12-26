@@ -107,7 +107,7 @@ class EngineGivesTheKeyboardOn(unittest.TestCase):
         text = read(BACKDROP)
         target = re.search(r'\nWindow MCLinuxGetFocusOfBackdrop\(void\)\n\{(.*?)\n\}', text, re.S).group(1)
         # nothing on the screen: nil, and the keys stay where they were
-        self.assertIn('return nil;', target)
+        self.assertIn('Window t_palette = nil;', target)
         self.assertIn('return t_palette;', target)
         candidate = re.search(r'static bool backdrop_focus_candidate\(.*?\n\}', text, re.S).group(0)
         for need in ('getopened()', 'isiconic()', 'isvisible(false)', 'gdk_window_is_viewable'):

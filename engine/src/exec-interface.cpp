@@ -1177,7 +1177,7 @@ void MCInterfaceEvalMainStacks(MCExecContext& ctxt, MCStringRef& r_string)
 void MCInterfaceEvalOpenStacks(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (MCstacks->stackprops(ctxt, P_SHORT_NAME, &t_list) && MCListCopyAsString(*t_list, r_string))
+	if (MCOpenStacksGetProperties(ctxt, P_SHORT_NAME, &t_list) && MCListCopyAsString(*t_list, r_string))
 		return;
 
 	if (!ctxt.HasError())
@@ -1189,7 +1189,7 @@ void MCInterfaceEvalOpenStacks(MCExecContext& ctxt, MCStringRef& r_string)
 void MCInterfaceEvalStacks(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (MCstacks->stackprops(ctxt, P_FILE_NAME, &t_list) && MCListCopyAsString(*t_list, r_string))
+	if (MCOpenStacksGetProperties(ctxt, P_FILE_NAME, &t_list) && MCListCopyAsString(*t_list, r_string))
 		return;
 
 	if (!ctxt.HasError())
@@ -1211,7 +1211,7 @@ void MCInterfaceEvalTopStack(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalTopStackOf(MCExecContext& ctxt, integer_t p_stack_number, MCStringRef& r_string)
 {
-	MCInterfaceTopStack(ctxt, MCstacks->getstack(p_stack_number), r_string);
+	MCInterfaceTopStack(ctxt, MCOpenStacksGetNumber(p_stack_number), r_string);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

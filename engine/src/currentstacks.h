@@ -27,7 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // another. When no handler runs it is the one that was set for good.
 //
 // The top stack is the one in front of the others ("the topStack"). The list of the open
-// stacks says which that is (MCStacklist::top).
+// stacks says which that is (MCOpenStacksTop).
 //
 // The focused stack is the one that has the keyboard.
 //

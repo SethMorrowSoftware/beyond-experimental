@@ -311,31 +311,24 @@ static void MCWin32SystemAppearanceChanged(void)
 	MCscreen->getsystemappearance(t_appearance);
 	bool t_dark_mode = (t_appearance == kMCSystemAppearanceDark);
 	
-	MCStacknode *t_node = MCstacks->topnode();
-	if (t_node != NULL)
+	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
 	{
-		MCStacknode *t_start = t_node;
-		do
+		MCStack *t_stack = MCOpenStacksGet(i);
+		if (t_stack->getwindow() != NULL)
 		{
-			MCStack *t_stack = t_node->getstack();
-			if (t_stack != NULL && t_stack->getwindow() != NULL)
+			HWND t_hwnd = (HWND)t_stack->getwindow()->handle.window;
+			if (t_hwnd != NULL)
 			{
-				HWND t_hwnd = (HWND)t_stack->getwindow()->handle.window;
-				if (t_hwnd != NULL)
-				{
-					MCWin32SetWindowDarkMode(t_hwnd, t_dark_mode);
-					// Force title bar redraw
-					SetWindowPos(t_hwnd, NULL, 0, 0, 0, 0,
-						SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-					// Force window content redraw to show new colors
-					InvalidateRect(t_hwnd, NULL, TRUE);
-					// Mark stack as needing redraw
-					t_stack->dirtyall();
-				}
+				MCWin32SetWindowDarkMode(t_hwnd, t_dark_mode);
+				// Force title bar redraw
+				SetWindowPos(t_hwnd, NULL, 0, 0, 0, 0,
+					SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+				// Force window content redraw to show new colors
+				InvalidateRect(t_hwnd, NULL, TRUE);
+				// Mark stack as needing redraw
+				t_stack->dirtyall();
 			}
-			t_node = t_node->next();
 		}
-		while (t_node != t_start);
 	}
 	
 	// Notify the engine that system appearance has changed

@@ -48,7 +48,7 @@ protected:
 		EngineWithObjects::SetUp();
 		MCMessagesSetLocked(true);
 		// (Asked for the menu that has a key)
-		MCstacks = new MCStacklist;
+		MCOpenStacksInitialize();
 		m_one = make_stack();
 		m_card_one = make_card(m_one, "a");
 		m_one -> appendcard(m_card_one);
@@ -67,8 +67,7 @@ protected:
 			delete m_one;
 		if (m_two != nil)
 			delete m_two;
-		delete MCstacks;
-		MCstacks = nil;
+		MCOpenStacksFinalize();
 		EngineWithObjects::TearDown();
 	}
 

@@ -645,8 +645,7 @@ void MCResPlatformHandleScaleChange(void)
 	MCInterfaceChangeWindowBoundingRect(MCRectangleGetScaledFloorRect(MCInterfaceWindowSettings() . bounding_rect, s_linux_applied_scale / t_scale));
 	s_linux_applied_scale = t_scale;
 
-	if (MCstacks != nil)
-		MCstacks->reopenallstackwindows();
+	MCOpenStacksReopenWindows();
 
 	// The cursors made from images are scaled by the scale they were made at
 	// (MCScreenDC::createcursor, lnxcursor.cpp): make them again, once they

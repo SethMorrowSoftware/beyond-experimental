@@ -50,36 +50,10 @@
 #include "redraw.h"
 #include "player.h"
 #include "aclip.h"
-#include "stacklst.h"
 #include "clipboard.h"
 
 #include "desktop-dc.h"
 #include "param.h"
-
-////////////////////////////////////////////////////////////////////////////////
-
-// Draws all of the open stacks again: controls have other colours in the dark appearance,
-// with another accent colour, and on a Mac when the application is not the one in front
-static void MCPlatformRedrawStacks(void)
-{
-	// (The system can tell of these before the engine has its list of stacks)
-	if (MCstacks == nil)
-		return;
-
-	MCStacknode *t_first;
-	t_first = MCstacks -> topnode();
-	if (t_first == nil)
-		return;
-
-	MCStacknode *t_node;
-	t_node = t_first;
-	do
-	{
-		t_node -> getstack() -> dirtyall();
-		t_node = t_node -> next();
-	}
-	while (t_node != t_first);
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -176,7 +150,8 @@ void MCPlatformHandleApplicationSuspend(void)
     if (MCDefaultStackGet() != nil)
         MCDefaultStackGet() -> getcard() -> message(MCM_suspend);
 	MCUIDC::setapplicationisactive(false);
-	MCPlatformRedrawStacks();
+	// (Controls have other colours when the application is not the one in front)
+	MCRedrawDirtyScreen();
 }
 
 void MCPlatformHandleApplicationResume(void)
@@ -186,7 +161,7 @@ void MCPlatformHandleApplicationResume(void)
 
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
     MCUIDC::setapplicationisactive(true);
-	MCPlatformRedrawStacks();
+	MCRedrawDirtyScreen();
     if (MCDefaultStackGet() != nil)
         MCDefaultStackGet() -> getcard() -> message(MCM_resume);
 }
@@ -215,7 +190,7 @@ void MCPlatformHandleSystemAppearanceChanged(void)
 	//-- tperry 11th October 2025
 	// Redraw all stacks to reflect new appearance colors
 	// (Colors are now applied at render time in MCObject::getforecolor)
-	MCPlatformRedrawStacks();
+	MCRedrawDirtyScreen();
 	
 	// Also send the message so scripts can handle it if needed
 	MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_system_appearance_changed);

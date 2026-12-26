@@ -40,7 +40,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "undolst.h"
 #include "mctheme.h"
-#include "stacklst.h"
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
@@ -544,8 +543,6 @@ void MCField::kfocus()
 		}
 		if (!(flags & F_LOCK_TEXT))
 			MCModeActivateIme(getstack(), true);
-
-		MCstacks -> ensureinputfocus(getstack() -> getwindow());
 	}
 }
 

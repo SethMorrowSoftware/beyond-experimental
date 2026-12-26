@@ -24,125 +24,92 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	STACKLIST_H
 #define	STACKLIST_H
 
-#include "dllst.h"
+#include "object.h"
+#include "stack.h"
 
-typedef struct _Mnemonic
-{
-	KeySym key;
-	MCButton *button;
-}
-Mnemonic;
+#include <vector>
 
-class MCStacknode : public MCDLlist
-{
-	MCStack *stackptr;
-public:
-	MCStacknode(MCStack *sptr)
-	{
-		stackptr = sptr;
-	}
-	~MCStacknode();
-	MCStack *getstack();
-	MCStacknode *next()
-	{
-		return (MCStacknode *)MCDLlist::next();
-	}
-	MCStacknode *prev()
-	{
-		return (MCStacknode *)MCDLlist::prev();
-	}
-	void totop(MCStacknode *&list)
-	{
-		MCDLlist::totop((MCDLlist *&)list);
-	}
-	void insertto(MCStacknode *&list)
-	{
-		MCDLlist::insertto((MCDLlist *&)list);
-	}
-	void appendto(MCStacknode *&list)
-	{
-		MCDLlist::appendto((MCDLlist *&)list);
-	}
-	void append(MCStacknode *node)
-	{
-		MCDLlist::append((MCDLlist *)node);
-	}
-	void splitat(MCStacknode *node)
-	{
-		MCDLlist::splitat((MCDLlist *)node) ;
-	}
-	MCStacknode *remove
-	(MCStacknode *&list)
-	{
-		return (MCStacknode *)MCDLlist::remove
-			       ((MCDLlist *&)list);
-	}
-};
+// The stacks that are open, in the order in which their windows are in front of each other.
+// A menu that is open is one of them, as each is a stack.
+//
+// When a stack opens it is added, and it is taken out as it closes. The engine says when it
+// comes to the front. The top stack (currentstacks.h) is the first of those of the lowest
+// mode, so an editable or toplevel stack comes before a palette that is in front of it.
+//
+// All of it is on the thread that scripts run on.
 
-class MCStacklist
-{
-	MCStacknode *stacks;
-	Boolean restart;
-	Boolean active;
+////////////////////////////////////////////////////////////////////////////////
 
-	// MW-2011-08-17: [[ Redraw ]] This is true if something needs updating.
-	bool dirty;
+void MCOpenStacksInitialize(void);
+void MCOpenStacksFinalize(void);
 
-public:
-	MCStacklist();
-	~MCStacklist();
-	void add(MCStack *sptr);
-	void remove(MCStack *sptr);
+////////////////////////////////////////////////////////////////////////////////
 
-	MCStacknode *topnode(void) { return stacks; }
-	MCStacknode *bottomnode(void) { return stacks -> prev(); }
+// How many there are, and each of them: the first (0) is in front of all others. There is none
+// (nil) after the last. A handler can open and close stacks and change their order, so where
+// the walk over them can run one, it is better done over a copy: the handle of a stack that has
+// been deleted is not valid any more, and one that has been closed is not open.
+uindex_t MCOpenStacksGetCount(void);
+MCStack *MCOpenStacksGet(uindex_t p_index);
+bool MCOpenStacksHas(MCStack *p_stack);
+std::vector<MCStackHandle> MCOpenStacksGetAll(void);
 
-	Boolean isempty();
-	bool stackprops(MCExecContext& ctxt, Properties p_property, MCListRef& r_list);
+// The one a script means with a number, from 1. Nil if there is none, or if it is a menu
+MCStack *MCOpenStacksGetNumber(uint2 p_number);
 
-	void closeall();
-	MCStack *getstack(uint2 n);
+// A property of each, one on a line. (Not of menus)
+bool MCOpenStacksGetProperties(MCExecContext& ctxt, Properties p_property, MCListRef& r_list);
 
-	// Called from MCButton::openmenu when the raiseMenus is true
-	// Called from MCStack::kfocus
-	// Called from MCStack::setprop(CANT_MODIFY)
-	// Called from MCStack::iconify
-	// Called from MCStack::uniconify
-	// Called from MCStack::openrect if already opened
-	// Called from MCStacklist::add if MCstacks
-	// Called from MCStacklist::remove
-	// Called from MCScreenDC::restack
-	void top(MCStack *sptr);
+////////////////////////////////////////////////////////////////////////////////
 
-	// Called from WM_SIZE
-	// Called from set raisepalettes on Linux
-	Window restack(MCStack *sptr);
+// It has opened, and comes to the front
+void MCOpenStacksAdd(MCStack *p_stack);
+void MCOpenStacksRemove(MCStack *p_stack);
 
-	// Called from WM_ACTIVATEAPP
-	void hidepalettes(Boolean hide);
+// It comes to the front. (On Windows it stays behind the palettes, while the raisePalettes is
+// true, and behind dialogs.) Then, and with nil, the top stack is the one that is it now.
+void MCOpenStacksTop(MCStack *p_stack);
 
-	void restartidle();
+// While the raisePalettes is true, all palettes come to the front, unless the stack is one. On
+// Linux their windows then belong to that of the stack (to that of the first stack that is
+// no palette, for nil).
+void MCOpenStacksRaisePalettes(MCStack *p_stack);
 
-	void refresh(void);
+// (Each closes itself)
+void MCOpenStacksCloseAll(void);
 
-	Boolean getactive()
-	{
-		return active;
-	}
-	
-	void enableformodal(Window modalwindow, Boolean isenabled);
-	
-	// MW-2013-09-11: [[ DynamicFonts ]] Purge all references to fonts so they
-	//   can be re-referenced (needed after loading new fonts or formatForPrinting
-	//   change).
-	void purgefonts(void);
+////////////////////////////////////////////////////////////////////////////////
 
-	void ensureinputfocus(Window window);
-    
-   // MW-2014-04-10: [[ Bug 12175 ]] Moved from MCDispatcher - method for reopening all windows.
-    void reopenallstackwindows(void);
-    
-    void hidepaletteschanged(void);
-};
+// The application has come to the front, or gone to the back. The palettes come and go with
+// it, while the hidePalettes is true and if there is another stack.
+void MCOpenStacksSetActive(bool p_active);
+bool MCOpenStacksIsActive(void);
+
+// What the system does to a palette then (lnxmisc.cpp, w32misc.cpp)
+void MCOpenStacksShowPalette(MCStack *p_palette, bool p_show);
+
+// The hidePalettes has changed (desktop-dc.cpp: on a Mac the system hides them)
+void MCOpenStacksHidePalettesChanged(void);
+
+// This window, of a sheet or a modal dialog, opens or is closing: each stack can be used or not
+// from now on, by what is in front of it
+void MCOpenStacksEnableForModal(Window p_window, bool p_closing);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The idle messages start again
+void MCOpenStacksRestartIdle(void);
+
+// The windows are put in front of the backdrop
+void MCOpenStacksPutOnBackdrop(void);
+
+// Every font is looked for again. (After new ones have been loaded, or when the
+// formatForPrinting changes)
+void MCOpenStacksPurgeFonts(void);
+
+// Every window is made anew
+void MCOpenStacksReopenWindows(void);
+
+////////////////////////////////////////////////////////////////////////////////
 
 #endif

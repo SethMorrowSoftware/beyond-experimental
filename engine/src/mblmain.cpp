@@ -179,7 +179,7 @@ bool X_init(const X_init_options& p_options)
 
 bool X_main_loop_iteration(void)
 {
-	if (!MCscreen->hasmessages() && MCstacks->isempty() && MCsockets.GetCount() == 0)
+	if (!MCscreen->hasmessages() && MCOpenStacksGetCount() == 0 && MCsockets.GetCount() == 0)
 	{
 		MCEngineQuit();
 		return false;

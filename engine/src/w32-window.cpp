@@ -711,7 +711,7 @@ void MCScreenDC::openwindow(Window w, Boolean override)
 	if (t_stack != NULL)
 	{
 		if (t_stack -> getmode() == WM_SHEET || t_stack -> getmode() == WM_MODAL)
-			MCstacks -> enableformodal(w, False);
+			MCOpenStacksEnableForModal(w, false);
 	}
 }
 
@@ -751,53 +751,42 @@ void MCScreenDC::closewindow(Window w)
 		MCStack *t_visual_parent;
 		if (t_parent == NULL || !t_parent -> isvisible() || t_parent -> getwindow() == NULL)
 		{
-			MCStacknode *t_node;
-			t_node = MCstacks -> topnode();
-
 			t_visual_parent = NULL;
 
 			// Iterate through the open stacks from top to bottom...
-			if (t_node != NULL)
+			for (uindex_t i = 0; i < MCOpenStacksGetCount() && t_visual_parent == NULL; i++)
 			{
-				do
+				// Ignore the stack we are closing...
+				MCStack *t_other_stack = MCOpenStacksGet(i);
+				if (t_other_stack == t_stack)
+					continue;
+
+				// The stack should be activated if either:
+				//   . it is a MODAL dialog, or
+				//   . it is a SHEET dialog that has a MODAL in its ancestry
+				//   . it has the topstack in its ancestry
+				MCStack *t_parent;
+				t_parent = t_other_stack;
+				while(t_parent != NULL)
 				{
-					// Ignore the stack we are closing...
-					if (t_node -> getstack() != t_stack)
+					if (t_parent -> isvisible() && t_parent -> getwindow() != NULL)
 					{
-						// The stack should be activated if either:
-						//   . it is a MODAL dialog, or
-						//   . it is a SHEET dialog that has a MODAL in its ancestry
-						//   . it has the topstack in its ancestry
-						MCStack *t_parent;
-						t_parent = t_node -> getstack();
-						while(t_parent != NULL)
+						if (t_parent -> getmode() == WM_MODAL || t_parent == MCTopStackGet())
 						{
-							if (t_parent -> isvisible() && t_parent -> getwindow() != NULL)
-							{
-								if (t_parent -> getmode() == WM_MODAL || t_parent == MCTopStackGet())
-								{
-									t_visual_parent = t_node -> getstack();
-									break;
-								}
-							}
-
-							t_parent = MCdispatcher -> findstackd(t_parent -> getparentwindow());
-						}
-
-						if (t_visual_parent != NULL)
+							t_visual_parent = t_other_stack;
 							break;
+						}
 					}
 
-					t_node = t_node -> next();
+					t_parent = MCdispatcher -> findstackd(t_parent -> getparentwindow());
 				}
-				while(t_node != MCstacks -> topnode());
 			}
 		}
 		else
 			t_visual_parent = t_parent;
 		
 		// Ask the stacklist to iterate through and enable/disable windows as appropriate
-		MCstacks -> enableformodal(w, True);
+		MCOpenStacksEnableForModal(w, true);
 
 		// If the dialog is the active window then we have to ensure we activate
 		// the next one in the chain - but atomically to stop window flicker!

@@ -42,7 +42,7 @@ protected:
 	{
 		EngineWithObjects::SetUp();
 		MCMessagesSetLocked(true);
-		MCstacks = new MCStacklist;
+		MCOpenStacksInitialize();
 		m_home = make_main_stack();
 		m_one = make_main_stack();
 		m_two = make_main_stack();
@@ -53,8 +53,7 @@ protected:
 	{
 		// (So that no stack is looked for while they all go)
 		MCCurrentStacksForgetAll();
-		delete MCstacks;
-		MCstacks = nil;
+		MCOpenStacksFinalize();
 		EngineWithObjects::TearDown();
 	}
 

@@ -261,7 +261,7 @@ void MCScreenDC::HandleFocusIn(const GdkEventFocus& p_event)
         if (MCDefaultStackGet() != nil)
             MCDefaultStackGet()->getcard()->message(MCM_resume);
         
-        MCstacks->hidepalettes(false);
+        MCOpenStacksSetActive(true);
     }
     
     if (p_event.window != MCDebugger::GetWindow())
@@ -308,7 +308,7 @@ void MCScreenDC::HandleFocusOut(const GdkEventFocus& p_event)
             if (MCDefaultStackGet() != nil)
                 MCDefaultStackGet()->getcard()->message(MCM_suspend);
             
-            MCstacks->hidepalettes(true);
+            MCOpenStacksSetActive(false);
         }
     }
     

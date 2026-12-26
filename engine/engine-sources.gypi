@@ -1249,6 +1249,7 @@
 			'test/test_cardlst.cpp',
 			'test/test_closedstacks.cpp',
 			'test/test_currentstacks.cpp',
+			'test/test_openstacks.cpp',
 			'test/test_system_clipboards.cpp',
 			'test/test_cursors.cpp',
 			'test/test_debugger.cpp',

@@ -680,7 +680,7 @@ void MCStack::finishclosing(void)
 		MCInputSetClickStack(nil);
 	if (MCFocusedStackGet() == this)
 		MCFocusedStackSet(nil);
-	MCstacks->remove(this);
+	MCOpenStacksRemove(this);
 	if (window != NULL && !(state & CS_FOREIGN_WINDOW))
 	{
 		MCscreen->closewindow(window);
@@ -721,7 +721,7 @@ void MCStack::kfocus()
 {
 	if (!opened || state & CS_IGNORE_CLOSE)
 		return;
-	MCstacks->top(this);
+	MCOpenStacksTop(this);
 	MCFocusedStackSet(this);
 
 	// MW-2007-09-11: [[ Bug 5139 ]] Don't add activity to recent cards if the stack is an

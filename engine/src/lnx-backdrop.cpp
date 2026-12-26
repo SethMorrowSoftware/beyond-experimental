@@ -61,7 +61,7 @@ void MCScreenDC::hidebackdrop(bool p_hide)
 		gdk_window_hide(backdrop);
 	else
 		showbackdrop();
-	MCstacks -> refresh();
+	MCOpenStacksPutOnBackdrop();
 }
 
 
@@ -96,7 +96,7 @@ void MCScreenDC::enablebackdrop(void)
 		showbackdrop();
 	}
     // MDW [17323] - refresh *after* the gdk calls
-    MCstacks -> refresh();
+    MCOpenStacksPutOnBackdrop();
 	raisestacks(DNULL);
 }
 
@@ -134,17 +134,15 @@ static bool backdrop_focus_candidate(MCStack *p_stack, bool p_modal)
 // large as the screen for one that is full screen). p_active is the one that comes last, if any
 void MCScreenDC::raisestacks(Window p_active)
 {
-	if (!isbackdropshown() || !m_application_has_focus || MCstacks -> topnode() == NULL)
+	if (!isbackdropshown() || !m_application_has_focus || MCOpenStacksGetCount() == 0)
 		return;
 
-	MCStacknode *t_node = MCstacks -> topnode();
-	do
+	for (uindex_t i = MCOpenStacksGetCount(); i > 0; i--)
 	{
-		t_node = t_node -> prev();
-		if (backdrop_focus_candidate(t_node -> getstack(), false))
-			raisewindow(t_node -> getstack() -> getwindow());
+		MCStack *t_stack = MCOpenStacksGet(i - 1);
+		if (backdrop_focus_candidate(t_stack, false))
+			raisewindow(t_stack -> getwindow());
 	}
-	while (t_node != MCstacks -> topnode());
 
 	if (p_active != DNULL)
 		raisewindow(p_active);
@@ -165,7 +163,7 @@ void MCScreenDC::disablebackdrop(void)
 
 	if (backdrop != DNULL)
 		gdk_window_hide(backdrop);
-	MCstacks -> refresh();
+	MCOpenStacksPutOnBackdrop();
 }
 
 #ifdef _LINUX_GTK3
@@ -247,7 +245,7 @@ void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_patte
     gdk_window_clear(backdrop);
 #endif
 
-	MCstacks -> refresh();
+	MCOpenStacksPutOnBackdrop();
 }
 
 
@@ -290,27 +288,17 @@ void MCScreenDC::destroybackdrop()
 // is on the screen (the keys then stay in the backdrop, as before).
 Window MCLinuxGetFocusOfBackdrop(void)
 {
-    MCStacknode *t_top = MCstacks != nil ? MCstacks->topnode() : nil;
-    if (t_top == nil)
-        return nil;
-
-    MCStacknode *t_node = t_top;
-    do
-    {
-        if (backdrop_focus_candidate(t_node->getstack(), true))
-            return t_node->getstack()->getwindow();
-        t_node = t_node->next();
-    }
-    while (t_node != t_top);
+    for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
+        if (backdrop_focus_candidate(MCOpenStacksGet(i), true))
+            return MCOpenStacksGet(i)->getwindow();
 
     if (MCTopStackGet() != nil && backdrop_focus_candidate(MCTopStackGet(), false))
         return MCTopStackGet()->getwindow();
 
     Window t_palette = nil;
-    t_node = t_top;
-    do
+    for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
     {
-        MCStack *t_stack = t_node->getstack();
+        MCStack *t_stack = MCOpenStacksGet(i);
         if (backdrop_focus_candidate(t_stack, false))
         {
             if (t_stack->getmode() != WM_PALETTE)
@@ -318,9 +306,7 @@ Window MCLinuxGetFocusOfBackdrop(void)
             if (t_palette == nil)
                 t_palette = t_stack->getwindow();
         }
-        t_node = t_node->next();
     }
-    while (t_node != t_top);
 
     return t_palette;
 }

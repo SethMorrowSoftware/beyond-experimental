@@ -39,56 +39,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  REFACTORED FROM STACKLST.CPP
 //
 
-void MCStacklist::hidepalettes(Boolean hide)
+void MCOpenStacksShowPalette(MCStack *p_palette, bool p_show)
 {
-	active = !hide;
-	if (stacks == NULL)
-		return;
-	MCStacknode *tptr = stacks;
-	// only hide palettes if a non-palette is open
-	Boolean dohide = False;
-	do
-	{
-		MCStack *sptr = tptr->getstack();
-		if (sptr->getrealmode() < WM_PALETTE)
-		{
-			dohide = True;
-			break;
-		}
-		tptr = tptr->next();
-	}
-	while (tptr != stacks);
-	if (!dohide)
+	// OK-2007-04-19: Bug 4728, When hiding a palette with a windowShape
+	// sptr->getw() can return null, causing crash here. (One that is minimized has none here,
+	// either)
+	if (p_palette -> getw() == NULL)
 		return;
 
-	restart = False;
-	tptr = stacks;
-	do
+	HWND t_window = (HWND)p_palette -> getw() -> handle . window;
+	if (MCInterfaceWindowSettings() . hide_palettes)
 	{
-		MCStack *sptr = tptr->getstack();
-		// (one that is minimized has none here: that ended the app)
-		if (sptr->getrealmode() == WM_PALETTE && sptr->getflag(F_VISIBLE) && sptr->getw() != NULL)
-			if (MCInterfaceWindowSettings() . hide_palettes)
-			{
-				// Show the window non-active (to avoid messing with the focus),
-				// then send a synthetic activate event to force a title-bar redraw
-				ShowWindow((HWND)sptr->getw()->handle.window, hide ? SW_HIDE : SW_SHOWNA);
-				PostMessageA((HWND)sptr->getw()->handle.window, WM_NCACTIVATE, 1, 0);
-				// When closing or opening a window, Win32 delivers messages that can
-				// change stack list, and we need to start over if this happened
-				if (restart)
-				{
-					hidepalettes(hide);
-					return;
-				}
-
-			}
-			else
-				PostMessageA((HWND)sptr->getw()->handle.window, WM_NCACTIVATE, !hide, 0);
-				
-		tptr = tptr->next();
+		// Show the window non-active (to avoid messing with the focus),
+		// then send a synthetic activate event to force a title-bar redraw
+		ShowWindow(t_window, p_show ? SW_SHOWNA : SW_HIDE);
+		PostMessageA(t_window, WM_NCACTIVATE, 1, 0);
 	}
-	while (tptr != stacks);
+	else
+		PostMessageA(t_window, WM_NCACTIVATE, p_show, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

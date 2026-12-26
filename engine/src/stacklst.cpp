@@ -32,80 +32,109 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "group.h"
 #include "stacklst.h"
-#include "sellst.h"
 #include "util.h"
-#include "redraw.h"
 
 #include "mcerror.h"
 #include "globals.h"
 #include "currentstacks.h"
-#include "inputstate.h"
-#include "menustate.h"
 #include "interface-settings.h"
 #include "exec.h"
 
-MCStacknode::~MCStacknode()
-{}
+#include <algorithm>
 
-MCStack *MCStacknode::getstack()
+////////////////////////////////////////////////////////////////////////////////
+
+// The first is in front of the others. (A stack closes before it is deleted, and is taken out
+// then)
+static std::vector<MCStack *> s_stacks;
+
+static bool s_active = true;
+
+void MCOpenStacksInitialize(void)
 {
-	return stackptr;
+	s_stacks . clear();
+	s_active = true;
 }
 
-MCStacklist::MCStacklist()
-    : restart(False)
+void MCOpenStacksFinalize(void)
 {
-	stacks = NULL;
-#ifdef _MACOSX
-	active = False;
-#else
-	active = True;
-#endif
-	dirty = false;
+	s_stacks . clear();
 }
 
-MCStacklist::~MCStacklist()
+////////////////////////////////////////////////////////////////////////////////
+
+uindex_t MCOpenStacksGetCount(void)
 {
-	while (stacks != NULL)
+	return (uindex_t)s_stacks . size();
+}
+
+MCStack *MCOpenStacksGet(uindex_t p_index)
+{
+	return p_index < s_stacks . size() ? s_stacks[p_index] : nil;
+}
+
+bool MCOpenStacksHas(MCStack *p_stack)
+{
+	return std::find(s_stacks . begin(), s_stacks . end(), p_stack) != s_stacks . end();
+}
+
+std::vector<MCStackHandle> MCOpenStacksGetAll(void)
+{
+	std::vector<MCStackHandle> t_stacks;
+	for (MCStack *t_stack : s_stacks)
+		t_stacks . push_back(t_stack -> GetHandle());
+	return t_stacks;
+}
+
+// A menu, or a stack of the engine's own
+static bool is_menu(MCStack *p_stack)
+{
+	return p_stack -> getparent() -> gettype() == CT_BUTTON ||
+	       MCdispatcher -> is_transient_stack(p_stack);
+}
+
+MCStack *MCOpenStacksGetNumber(uint2 p_number)
+{
+	// OXT-Beyond: with no stack open (an engine run with -ui before its
+	// script opens one) topStack(1), topWindow(1) and currentWindow(1) crashed
+	// the engine (LiveCode Community 9.6.3 too). No stack, as for a number past
+	// the list's end.
+	MCStack *t_stack;
+	t_stack = MCOpenStacksGet(p_number > 0 ? p_number - 1 : 0);
+	return t_stack != nil && !is_menu(t_stack) ? t_stack : nil;
+}
+
+bool MCOpenStacksGetProperties(MCExecContext& ctxt, Properties p_property, MCListRef& r_list)
+{
+	// SN-2015-01-05: [[ Bug 14330 ]] Return if there is no open stacks
+	if (s_stacks . empty())
 	{
-		MCStacknode *tptr = stacks->remove
-		                    (stacks);
-		delete tptr;
+		r_list = MCValueRetain(kMCEmptyList);
+		return true;
 	}
-}
 
-void MCStacklist::add(MCStack *sptr)
-{
-	MCStacknode *tptr = new (nothrow) MCStacknode(sptr);
-	tptr->appendto(stacks);
-	top(sptr);
-}
+	MCAutoListRef t_list;
+	if (!MCListCreateMutable('\n', &t_list))
+		return false;
 
-void MCStacklist::remove(MCStack *sptr)
-{
-	if (stacks == NULL)
-		return;
-	MCStacknode *tptr = stacks;
-	do
+	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
 	{
-		if (tptr->getstack() == sptr)
-		{
-			tptr = tptr->remove
-			       (stacks);
-			delete tptr;
-			top(NULL);
-			restart = True;
-			return;
-		}
-		tptr = tptr->next();
+		MCStack *t_stack = MCOpenStacksGet(i);
+		if (is_menu(t_stack))
+			continue;
+
+		MCAutoStringRef t_string;
+		t_stack -> getstringprop(ctxt, 0, p_property, True, &t_string);
+		if (ctxt . HasError())
+			return false;
+		if (!MCListAppend(*t_list, *t_string))
+			return false;
 	}
-	while (tptr != stacks);
+
+	return MCListCopy(*t_list, r_list);
 }
 
-Boolean MCStacklist::isempty()
-{
-	return stacks == NULL;
-}
+////////////////////////////////////////////////////////////////////////////////
 
 static int stack_real_mode(MCStack *p_stack)
 {
@@ -133,373 +162,253 @@ static bool stack_is_above(MCStack *p_stack_a, MCStack *p_stack_b)
 }
 #endif /* _WINDOWS */
 
-void MCStacklist::top(MCStack *sptr)
+// Which stack is the top stack now. When none is open any more, it stays the last one that was
+static void find_top_stack(void)
 {
-	if (stacks == NULL)
+	if (s_stacks . empty())
 		return;
 
-	MCStacknode *tptr = stacks;
-	
-	if (sptr != NULL)
-	{
-#ifdef _WINDOWS
-		MCStacknode *t_above = NULL;
-		MCStacknode *t_current = NULL;
-
-		// MW-2007-04-02: Bug 3916 - having an invisible palette causes things to become out of order
-		do
-		{
-			if (tptr -> getstack() -> getmode() >= (MCInterfaceWindowSettings() . raise_palettes ? WM_PALETTE : WM_MODAL) && stack_is_above(tptr -> getstack(), sptr))
-				t_above = tptr;
-			else if (tptr -> getstack() == sptr)
-				t_current = tptr;
-
-			tptr = tptr -> next();
-		}
-		while(tptr != stacks);
-
-		if (t_above == NULL)
-		{
-			// MW-2012-03-29: [[ LobsterCrash ]] It looks like it is possible for top() to be called
-			//   (from restackwindows()) with an sptr not in the stacks list. Thus make sure t_current
-			//   is not nil before attempting to move it!
-			if (t_current != nil)
-				t_current -> totop(stacks);
-		}
-		else if (t_current != NULL)
-		{
-			t_current -> remove(stacks);
-			t_above -> append(t_current);
-		}
-
-#else
-
-		do
-		{
-			if (tptr->getstack() == sptr)
+	for (uint2 t_mode = WM_TOP_LEVEL; t_mode != WM_LAST; t_mode++)
+		for (MCStack *t_stack : s_stacks)
+			if (t_stack -> getmode() == t_mode && !t_stack -> getstate(CS_DELETE_STACK))
 			{
-				tptr->totop(stacks);
-				break;
-			}
-			tptr = tptr->next();
-		}
-		while (tptr != stacks);
-        // AL-2014-07-14: [[ Bug 12790 ]] Removed call to restack which was only necessary for MWM.
-#endif
-	}
-
-	uint2 pass = WM_TOP_LEVEL;
-	MCTopStackSet(nil);
-	do
-	{
-		tptr = stacks;
-		do
-		{
-			if (tptr->getstack()->getmode() == pass &&
-                !tptr->getstack()->getstate(CS_DELETE_STACK))
-			{
-				MCTopStackSet(tptr->getstack());
+				MCTopStackSet(t_stack);
 				return;
 			}
-			tptr = tptr->next();
-		}
-		while (tptr != stacks);
-		pass++;
-	}
-	while (pass != WM_LAST);
+
+	MCTopStackSet(nil);
 }
 
-void MCStacklist::closeall()
+void MCOpenStacksAdd(MCStack *p_stack)
 {
-	while (stacks != NULL)
-	{
-		MCStack *sptr = stacks->getstack();
-		sptr->close();
-	}
+	s_stacks . push_back(p_stack);
+	MCOpenStacksTop(p_stack);
 }
 
-MCStack *MCStacklist::getstack(uint2 n)
+void MCOpenStacksRemove(MCStack *p_stack)
 {
-	uint2 i;
-	MCStacknode *tptr = stacks;
-	// OXT-Beyond: with no stack open (an engine run with -ui before its
-	// script opens one) there is no list to walk, and topStack(1),
-	// topWindow(1) and currentWindow(1) crashed the engine (LiveCode
-	// Community 9.6.3 too). No stack, as for a number past the list's end.
-	if (tptr == NULL)
-		return NULL;
-	for (i = 1 ; i < n ; i++)
-	{
-		if (tptr->next() == stacks)
-			return NULL;
-		tptr = tptr->next();
-	}
-	if (tptr->getstack()->getparent()->gettype() == CT_BUTTON
-	        || MCdispatcher -> is_transient_stack(tptr -> getstack()))
-		return NULL;
-	return tptr->getstack();
+	auto t_place = std::find(s_stacks . begin(), s_stacks . end(), p_stack);
+	if (t_place == s_stacks . end())
+		return;
+
+	s_stacks . erase(t_place);
+	find_top_stack();
 }
 
-bool MCStacklist::stackprops(MCExecContext& ctxt, Properties p_property, MCListRef& r_list)
+void MCOpenStacksTop(MCStack *p_stack)
 {
-	MCAutoListRef t_list;
-    
-    // SN-2015-01-05: [[ Bug 14330 ]] Return if there is no open stacks
-    if (stacks == NULL)
-    {
-        r_list = MCValueRetain(kMCEmptyList);
-        return true;
-    }
-    
-	if (!MCListCreateMutable('\n', &t_list))
-		return false;
-
-	MCStacknode *tptr = stacks;
-
-	do
+	// MW-2012-03-29: [[ LobsterCrash ]] It looks like it is possible for top() to be called
+	//   (from restackwindows()) with an sptr not in the stacks list.
+	auto t_place = std::find(s_stacks . begin(), s_stacks . end(), p_stack);
+	if (t_place != s_stacks . end())
 	{
-		MCStack *stackptr = tptr->getstack();
-
-		if (stackptr->getparent()->gettype() != CT_BUTTON && !MCdispatcher -> is_transient_stack(stackptr))
-		{
-			MCAutoStringRef t_string;
-			stackptr->getstringprop(ctxt, 0, p_property, True, &t_string);
-			if (ctxt.HasError())
-				return false;
-			if (!MCListAppend(*t_list, *t_string))
-				return false;
-		}
-		tptr = tptr->next();
+		auto t_front = s_stacks . begin();
+#ifdef _WINDOWS
+		// It is behind the last of those that stay above it
+		// MW-2007-04-02: Bug 3916 - having an invisible palette causes things to become out of order
+		for (auto t_other = s_stacks . begin(); t_other != s_stacks . end(); t_other++)
+			if ((*t_other) -> getmode() >= (MCInterfaceWindowSettings() . raise_palettes ? WM_PALETTE : WM_MODAL) &&
+			    stack_is_above(*t_other, p_stack))
+				t_front = t_other + 1;
+#endif
+		if (t_front <= t_place)
+			std::rotate(t_front, t_place, t_place + 1);
+		else
+			std::rotate(t_place, t_place + 1, t_front);
 	}
-	while (tptr != stacks);
 
-	return MCListCopy(*t_list, r_list);
+	find_top_stack();
 }
 
-Window MCStacklist::restack(MCStack *sptr)
+void MCOpenStacksRaisePalettes(MCStack *p_stack)
 {
-	Window_mode m = sptr == NULL ? WM_TOP_LEVEL : sptr->getrealmode();
-	if (stacks != NULL && MCInterfaceWindowSettings() . raise_palettes && m < WM_PALETTE)
-	{
-		MCStacknode *tptr = stacks->prev();
-		MCStacknode *startptr = stacks;
-		MCStacknode *bottompalette = NULL;
+	if (!MCInterfaceWindowSettings() . raise_palettes ||
+	    (p_stack != nil && p_stack -> getrealmode() >= WM_PALETTE))
+		return;
+
+	size_t t_count = s_stacks . size();
 
 #if defined(LINUX)
-		// MW-2004-11-24: If sptr == NULL, then find the top non-palette and use that
-		if (sptr == NULL)
-			for(MCStacknode *tptr = stacks; tptr != NULL; tptr = tptr -> prev())
+	// MW-2004-11-24: If sptr == NULL, then find the top non-palette and use that
+	// (The one in front, or else the one that is the furthest to the back. There is none when
+	// only palettes are open)
+	MCStack *t_owner = p_stack;
+	for (size_t i = 0; t_owner == nil && i < t_count; i++)
+	{
+		MCStack *t_stack = s_stacks[i == 0 ? 0 : t_count - i];
+		if (t_stack -> getrealmode() < WM_PALETTE)
+			t_owner = t_stack;
+	}
+
+	// MW-2004-11-16: Make sure all palettes are TrasientFor the new topstack
+	// MW-2004-11-24: Added explicit raisewindow to force WM to act
+	// OXT-Beyond: not under labwc for a stack that has not the keyboard:
+	// there the palettes stay with the one that has (lnxmisc.cpp)
+	extern bool MCLinuxPaletteIsKeptFrom(MCStack *p_palette, MCStack *p_stack);
+	extern void MCLinuxWindowSetTransientFor(Window, Window);
+	// (From the back, and not the one that is in front already)
+	size_t t_first = t_count > 1 ? 1 : 0;
+	if (t_owner != nil && t_owner -> getwindow() != nil)
+		for (size_t i = t_count; i > t_first; i--)
+		{
+			MCStack *t_stack = s_stacks[i - 1];
+			if (t_stack -> getrealmode() == WM_PALETTE && t_stack -> isvisible() &&
+			    t_stack -> getwindow() != nil && !MCLinuxPaletteIsKeptFrom(t_stack, t_owner))
 			{
-				if (tptr -> getstack() -> getrealmode() < WM_PALETTE)
-				{
-					sptr = tptr -> getstack();
-					break;
-				}
+				MCLinuxWindowSetTransientFor(t_stack -> getwindow(), t_owner -> getwindow());
+				MCscreen -> raisewindow(t_stack -> getwindow());
 			}
+		}
 #endif
 
-		do
-		{
-			m = tptr->getstack()->getrealmode();
-			if (m >= WM_PALETTE && tptr->getstack()->isvisible())
-			{
-#if defined(LINUX)
-				// MW-2004-11-16: Make sure all palettes are TrasientFor the new topstack
-				// MW-2004-11-24: Added explicit raisewindow to force WM to act
-				// OXT-Beyond: not under labwc for a stack that has not the keyboard:
-				// there the palettes stay with the one that has (lnxmisc.cpp)
-				extern bool MCLinuxPaletteIsKeptFrom(MCStack *p_palette, MCStack *p_stack);
-				if (m == WM_PALETTE && tptr->getstack()->isvisible() && sptr != NULL &&
-				    !MCLinuxPaletteIsKeptFrom(tptr->getstack(), sptr))
-				{
-					extern void MCLinuxWindowSetTransientFor(Window, Window);
-					MCLinuxWindowSetTransientFor(tptr -> getstack() -> getwindow(), sptr -> getwindow());
-					MCscreen->raisewindow(tptr->getstack()->getwindow());
-				}
+	// They are in front in the list then, in the same order. (So are dialogs and menus, unless
+	// one was in front of all others)
+	std::vector<MCStack *> t_raised, t_others;
+	for (size_t i = 0; i < t_count; i++)
+	{
+		Window_mode t_mode = s_stacks[i] -> getrealmode();
+		if (s_stacks[i] -> isvisible() &&
+		    (t_mode == WM_PALETTE || (t_mode > WM_PALETTE && (i > 0 || t_count == 1))))
+			t_raised . push_back(s_stacks[i]);
+		else
+			t_others . push_back(s_stacks[i]);
+	}
+	t_raised . insert(t_raised . end(), t_others . begin(), t_others . end());
+	s_stacks = t_raised;
+}
+
+void MCOpenStacksCloseAll(void)
+{
+	while (!s_stacks . empty())
+		s_stacks . front() -> close();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCOpenStacksSetActive(bool p_active)
+{
+	s_active = p_active;
+
+#if defined(_WINDOWS_DESKTOP) || defined(_LINUX_DESKTOP)
+	// only hide palettes if a non-palette is open
+	bool t_only_palettes = true;
+	for (MCStack *t_stack : s_stacks)
+		if (t_stack -> getrealmode() < WM_PALETTE)
+			t_only_palettes = false;
+	if (t_only_palettes)
+		return;
+
+	// When closing or opening a window, Win32 delivers messages that can
+	// change stack list
+	for (const MCStackHandle& t_stack : MCOpenStacksGetAll())
+		if (t_stack . IsValid() && MCOpenStacksHas(t_stack) &&
+		    t_stack -> getrealmode() == WM_PALETTE && t_stack -> getflag(F_VISIBLE))
+			MCOpenStacksShowPalette(t_stack, p_active);
 #endif
-				if (bottompalette == NULL)
-					bottompalette = tptr;
-				MCStacknode *ttptr = tptr;
-				tptr = tptr->prev();
-				ttptr->totop(stacks);
-			}
-			else
-				tptr = tptr->prev();
-		}
-		while (tptr != startptr);
-		if (startptr->getstack()->getrealmode() == WM_PALETTE
-		        && startptr->getstack()->isvisible())
-			startptr->totop(stacks);
-		if (bottompalette == NULL && stacks->getstack()->getrealmode() == WM_PALETTE
-		        && stacks->getstack()->isvisible())
-			bottompalette = stacks;
-		if (bottompalette != NULL)
-			return bottompalette->getstack()->getwindow();
-	}
-	return NULL;
 }
 
-void MCStacklist::restartidle()
+bool MCOpenStacksIsActive(void)
 {
-	if (stacks == NULL)
-		return;
-	MCStacknode *tptr = stacks;
-	do
-	{
-		MCStack *sptr = tptr->getstack();
-		MCscreen->cancelmessageobject(sptr, MCM_idle);
-		MCscreen->addtimer(sptr, MCM_idle, MCInterfaceRateSettings() . idle_rate);
-		MCscreen->cancelmessageobject(sptr->getcurcard(), MCM_idle);
-		MCscreen->addtimer(sptr->getcurcard(), MCM_idle, MCInterfaceRateSettings() . idle_rate);
-		tptr = tptr->next();
-	}
-	while (tptr != stacks);
-}
-
-void MCStacklist::refresh(void)
-{
-	MCStacknode *t_node = stacks;
-	if (t_node == NULL)
-		return;
-		
-	do
-	{
-		Window t_handle;
-		t_handle = t_node -> getstack() -> getwindow();
-		if (t_handle != NULL)
-			MCscreen -> assignbackdrop(t_node -> getstack() -> getmode(), t_handle);
-		t_node = t_node -> next();
-	}
-	while(t_node != stacks);
-}
-
-void MCStacklist::ensureinputfocus(Window window)
-{
-}
-
-void MCStacklist::purgefonts()
-{
-	if (stacks != NULL)
-	{
-		MCStacknode *tptr = stacks;
-		do
-		{
-			tptr->getstack()->purgefonts();
-			tptr = tptr->next();
-		}
-		while (tptr != stacks);
-	}
+	return s_active;
 }
 
 // This method iterates through all the stacks from top to bottom, and enables
 // or disables them depending on type and what windows are above.
-void MCStacklist::enableformodal(Window modalwindow, Boolean isenabled)
+void MCOpenStacksEnableForModal(Window p_window, bool p_closing)
 {
-	if (stacks == NULL)
-		return;
-
 	MCStack *t_target_stack;
-	t_target_stack = MCdispatcher -> findstackd(modalwindow);
+	t_target_stack = MCdispatcher -> findstackd(p_window);
 
-	MCStacknode *t_node;
-	t_node = stacks;
-	do
+	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
 	{
 		MCStack *t_stack;
-		t_stack = t_node -> getstack();
+		t_stack = MCOpenStacksGet(i);
+		if (!t_stack -> isvisible() || t_stack -> getw() == NULL)
+			continue;
 
-		if (t_stack -> isvisible() && t_stack -> getw() != NULL)
+		// We have a window whose enable state we need to compute
+		bool t_is_enabled;
+		t_is_enabled = true;
+
+		// A window should be disabled if:
+		//   1) it is an ancestor of a sheet
+		//   2) it is lower in the stack than a modal dialog
+		//
+		for (uindex_t j = i; j > 0 && t_is_enabled; j--)
 		{
-			// We have a window whose enable state we need to compute
-			bool t_is_enabled;
-			t_is_enabled = true;
+			MCStack *t_other_stack;
+			t_other_stack = MCOpenStacksGet(j - 1);
 
-			// A window should be disabled if:
-			//   1) it is an ancestor of a sheet
-			//   2) it is lower in the stack than a modal dialog
-			//
-			MCStacknode *t_other_node;
-			t_other_node = t_node -> prev();
-			while(t_other_node != stacks -> prev())
-			{
-				MCStack *t_other_stack;
-				t_other_stack = t_other_node -> getstack();
-				
-				// If we are called with isenabled True, it means that 'modalwindow' is
-				// being closed and shouldn't be factored into any enable calculations.
-				bool t_ignore;
-				t_ignore = false;
-				if (t_other_stack == t_target_stack && isenabled)
-					t_ignore = true;
-				else if (t_other_stack -> getw() == NULL || !t_other_stack -> isvisible())
-					t_ignore = true;
+			// If we are called as 'p_window' is being closed it shouldn't be factored
+			// into any enable calculations.
+			if (t_other_stack == t_target_stack && p_closing)
+				continue;
+			if (t_other_stack -> getw() == NULL || !t_other_stack -> isvisible())
+				continue;
 
-				// If it is a candidate window that could affect the enable state of t_stack...
-				if (!t_ignore)
-				{
-					// Compute the effective mode of the stack above <t_stack> we are
-					// considering - this is to handle the case of SHEETs having a 
-					// MODAL in their ancestry.
-					int t_mode;
-					t_mode = stack_real_mode(t_other_stack);
+			// Compute the effective mode of the stack above <t_stack> we are
+			// considering - this is to handle the case of SHEETs having a
+			// MODAL in their ancestry.
+			int t_mode;
+			t_mode = stack_real_mode(t_other_stack);
 
-					// MODAL windows disable all windows underneath them
-					if (t_mode == WM_MODAL)
-					{
+			// MODAL windows disable all windows underneath them
+			if (t_mode == WM_MODAL)
+				t_is_enabled = false;
+
+			// SHEET windows disable only ancestor windows
+			if (t_mode == WM_SHEET)
+				for (MCStack *t_parent = MCdispatcher -> findstackd(t_other_stack -> getparentwindow());
+				     t_parent != NULL && t_is_enabled;
+				     t_parent = MCdispatcher -> findstackd(t_parent -> getparentwindow()))
+					if (t_parent == t_stack)
 						t_is_enabled = false;
-						break;
-					}
-
-					// SHEET windows disable only ancestor windows
-					if (t_mode == WM_SHEET)
-					{
-						MCStack *t_other_parent_stack;
-						t_other_parent_stack = t_other_stack;
-						while(t_other_parent_stack != NULL)
-						{
-							t_other_parent_stack = MCdispatcher -> findstackd(t_other_parent_stack -> getparentwindow());
-							
-							if (t_other_parent_stack == t_stack)
-							{
-								t_is_enabled = false;
-								break;
-							}
-						}
-
-						if (t_other_parent_stack != NULL)
-							break;
-					}
-				}
-
-				t_other_node = t_other_node -> prev();
-			}
-
-			t_stack -> setextendedstate(!t_is_enabled, ECS_DISABLED_FOR_MODAL);
-			t_stack -> enablewindow(t_is_enabled);
 		}
 
-		t_node = t_node -> next();
+		t_stack -> setextendedstate(!t_is_enabled, ECS_DISABLED_FOR_MODAL);
+		t_stack -> enablewindow(t_is_enabled);
 	}
-	while(t_node != stacks);
 }
 
-void MCStacklist::reopenallstackwindows(void)
+////////////////////////////////////////////////////////////////////////////////
+
+void MCOpenStacksRestartIdle(void)
 {
-	if (stacks != NULL)
+	for (MCStack *t_stack : s_stacks)
 	{
-        // MW-2014-05-15: [[ Bug 12414 ]] Go backwards through the list to stop infinite loopage.
-		MCStacknode *tptr = stacks -> prev();
-		do
-		{
-            MCStack *t_stack;
-            t_stack = tptr -> getstack();
-			
-            if (t_stack->getopened() && t_stack->getwindow() != nil)
-                t_stack->reopenwindow();
-            
-            tptr = tptr->prev();
-		}
-		while (tptr != stacks -> prev());
+		MCscreen -> cancelmessageobject(t_stack, MCM_idle);
+		MCscreen -> addtimer(t_stack, MCM_idle, MCInterfaceRateSettings() . idle_rate);
+		MCscreen -> cancelmessageobject(t_stack -> getcurcard(), MCM_idle);
+		MCscreen -> addtimer(t_stack -> getcurcard(), MCM_idle, MCInterfaceRateSettings() . idle_rate);
+	}
+}
+
+void MCOpenStacksPutOnBackdrop(void)
+{
+	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
+	{
+		MCStack *t_stack = MCOpenStacksGet(i);
+		if (t_stack -> getwindow() != NULL)
+			MCscreen -> assignbackdrop(t_stack -> getmode(), t_stack -> getwindow());
+	}
+}
+
+void MCOpenStacksPurgeFonts(void)
+{
+	for (MCStack *t_stack : s_stacks)
+		t_stack -> purgefonts();
+}
+
+void MCOpenStacksReopenWindows(void)
+{
+	// MW-2014-05-15: [[ Bug 12414 ]] Go backwards through the list to stop infinite loopage.
+	// (A window that is opened again can come to the front, and messages can be sent)
+	std::vector<MCStackHandle> t_stacks = MCOpenStacksGetAll();
+	for (size_t i = t_stacks . size(); i > 0; i--)
+	{
+		const MCStackHandle& t_stack = t_stacks[i - 1];
+		if (t_stack . IsValid() && t_stack -> getopened() && t_stack -> getwindow() != nil)
+			t_stack -> reopenwindow();
 	}
 }
 

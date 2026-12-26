@@ -1841,7 +1841,7 @@ void MCInterfaceSetHidePalettes(MCExecContext& ctxt, bool p_value)
 	s_windows . hide_palettes = p_value;
     // MW-2014-04-23: [[ Bug 12080 ]] Make sure we update the hidesOnSuspend of all palettes.
 #ifdef _MAC_DESKTOP
-    MCstacks->hidepaletteschanged();
+    MCOpenStacksHidePalettesChanged();
 #endif
 }
 
@@ -1854,10 +1854,9 @@ void MCInterfaceGetRaisePalettes(MCExecContext& ctxt, bool& r_value)
 void MCInterfaceSetRaisePalettes(MCExecContext& ctxt, bool p_value)
 {
 	// MW-2004-11-17: On Linux, effect a restack if 'raisepalettes' is changed
-	// MW-2004-11-24: Altered MCStacklst::restack to find right stack if passed NULL
 	s_windows . raise_palettes = p_value;
 #ifdef LINUX
-	MCstacks -> restack(NULL);
+	MCOpenStacksRaisePalettes(nil);
 #endif
 }
 
@@ -1964,20 +1963,7 @@ void MCInterfaceSetUseSystemWindowColor(MCExecContext& ctxt, bool p_value)
 		return;
 	s_windows . use_system_window_color = p_value;
 	
-	if (MCstacks == nil)
-		return;
-	MCStacknode *t_node = MCstacks->topnode();
-	if (t_node != nil)
-	{
-		MCStacknode *t_start = t_node;
-		do
-		{
-			MCStack *t_stack = t_node->getstack();
-			if (t_stack != NULL)
-				t_stack->dirtyall();
-			t_node = t_node->next();
-		} while (t_node != nil && t_node != t_start);
-	}
+	MCRedrawDirtyScreen();
 }
 
 // OXT-Beyond: the useDesktopAppearance (seth's decision, 2026-10-31). On
