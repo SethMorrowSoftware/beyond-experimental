@@ -227,7 +227,7 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 				if (button == 0
 				    || brevent->state >> 8 & 0x1F & ~(0x1L << (button - 1)))
 				{
-					setmods(brevent->state, 0, brevent->button, False);
+					setmods(brevent->state, 0, brevent->button, True);
 					releaseptr = tptr;
 					break;
 				}
@@ -254,32 +254,52 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 	return value;
 }
 
+// Whether the event is one of those that flushEvents(p_which) throws away.
+//
+// OXT-Beyond: "all" are the ones that the user made. What a window or another program
+// needs stays: that a window has another size or has to be drawn, and what another
+// program asks for that something was copied here for. (All of that went as well.)
+static bool is_flushed(const GdkEvent *p_event, uint2 p_which)
+{
+	switch (p_event->type)
+	{
+		case GDK_BUTTON_PRESS:
+			return p_which == FE_ALL || p_which == FE_MOUSEDOWN;
+		case GDK_BUTTON_RELEASE:
+			return p_which == FE_ALL || p_which == FE_MOUSEUP;
+		case GDK_KEY_PRESS:
+			return p_which == FE_ALL || p_which == FE_KEYDOWN;
+		case GDK_KEY_RELEASE:
+			return p_which == FE_ALL || p_which == FE_KEYUP;
+		case GDK_FOCUS_CHANGE:
+			return p_which == FE_ALL || p_which == FE_ACTIVATE;
+		case GDK_2BUTTON_PRESS:
+		case GDK_3BUTTON_PRESS:
+		case GDK_MOTION_NOTIFY:
+		case GDK_SCROLL:
+		case GDK_ENTER_NOTIFY:
+		case GDK_LEAVE_NOTIFY:
+		case GDK_DELETE:
+			return p_which == FE_ALL;
+		default:
+			return false;
+	}
+}
+
 void MCScreenDC::flushevents(uint2 e)
 {
-	static int event_types[FE_LAST] = { 0, GDK_BUTTON_PRESS, GDK_BUTTON_RELEASE,
-	                                    GDK_KEY_PRESS, GDK_KEY_RELEASE, 1, 1,
-	                                    GDK_FOCUS_CHANGE, 1, 1 };
 	EnqueueGdkEvents();
-	if (pendingevents != NULL)
+	
+	MCEventnode *t_node = pendingevents;
+	while (t_node != NULL)
 	{
-		MCEventnode *tptr = pendingevents;
-		Boolean done;
-		do
+		MCEventnode *t_next = t_node->next();
+		bool t_is_last = t_next == pendingevents;
+		if (is_flushed(t_node->event, e))
 		{
-			done = True;
-			if (e == FE_ALL || event_types[e] == tptr->event->type)
-			{
-				tptr->remove
-				(pendingevents);
-				delete tptr;
-				if (pendingevents == NULL)
-					break;
-				tptr = pendingevents;
-				done = False;
-			}
-			else
-				tptr = (MCEventnode *)tptr->next();
+			t_node->remove(pendingevents);
+			delete t_node;
 		}
-		while (!done || tptr != pendingevents);
+		t_node = t_is_last ? NULL : t_next;
 	}
 }
