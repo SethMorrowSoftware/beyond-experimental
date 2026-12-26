@@ -260,6 +260,12 @@ bool MCS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_looku
 // (MCSocket::eventswanted). False when nothing can be heard of any socket.
 bool MCSocketsUpdateWatch(void);
 
+#if defined(_WINDOWS_DESKTOP)
+// Something can be done with a socket: an engine that has windows is told by a message
+// (MCSocket::setselect)
+void MCSocketsHandleWindowMessage(WPARAM p_descriptor, LPARAM p_event);
+#endif
+
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 // For an engine without windows on Windows, which asks its sockets itself
 // (dskw32wait.cpp).

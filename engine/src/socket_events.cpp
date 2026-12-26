@@ -217,6 +217,93 @@ bool MCSocketsUpdateWatch(void)
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 
+#if defined(_WINDOWS_DESKTOP)
+
+void MCSocketsHandleWindowMessage(WPARAM wParam, LPARAM lParam)
+{
+	uindex_t i;
+	for (i = 0 ; i < MCsockets.GetCount() ; i++)
+	{
+		// What is left when a connection has ended goes to a read that still waits.
+		// (With nothing left, a read was answered in LiveCode too, and socketClosed
+		// came a second time with that, if this message was there before the engine
+		// had let go of the socket.)
+		if (MCsockets[i]->fd == 0 && MCsockets[i]->nread != 0)
+			MCsockets[i]->readsome();
+		if (wParam == MCsockets[i]->fd && !MCsockets[i]->shared)
+			break;
+	}
+	if (i < MCsockets.GetCount())
+	{
+		if (WSAGETSELECTERROR(lParam))
+		{
+			MCsockets[i]->error = new (nothrow) char[16 + I4L];
+			sprintf(MCsockets[i]->error, "Error %d on socket",
+			        WSAGETSELECTERROR(lParam));
+			MCsockets[i]->doclose();
+		}
+		else
+		{
+			/* I.M
+			 * TODO - look in to this further:
+			 * we sometimes get FD_READ, but there's no data ready to read
+			 * so trying to read when using SSL results in us getting stuck
+			 * in SSTATE_RETRYREAD, which won't be cleared until data is
+			 * available to read.  As a quick fix, we can check the socket with select()
+			 */
+			int t_events = 0;
+			TIMEVAL t_time = {0,0};
+			fd_set rmaskfd, wmaskfd, emaskfd;
+			FD_ZERO(&rmaskfd);
+			FD_ZERO(&wmaskfd);
+			FD_ZERO(&emaskfd);
+			FD_SET(wParam, &rmaskfd);
+			FD_SET(wParam, &emaskfd);
+			select(0, &rmaskfd, &wmaskfd, &emaskfd, &t_time);
+			if (FD_ISSET(wParam, &emaskfd))
+				t_events = t_events;
+			if (FD_ISSET(wParam, &rmaskfd))
+				t_events |= FD_READ;
+			if (FD_ISSET(wParam, &wmaskfd))
+				t_events |= FD_WRITE;
+			switch (WSAGETSELECTEVENT(lParam))
+			{
+			case FD_OOB: // bogus, from MCS_read_socket
+			case FD_READ:
+				if (t_events & FD_READ)
+					MCsockets[i]->readsome();
+				break;
+			case FD_WRITE:
+				MCsockets[i]->writesome();
+				MCsockets[i]->setselect();
+				break;
+			case FD_CONNECT:
+				MCsockets[i]->writesome();
+				MCsockets[i]->readsome();
+				MCsockets[i]->setselect();
+				break;
+			case FD_ACCEPT:
+				MCsockets[i]->acceptone();
+				break;
+			case FD_CLOSE:
+				MCsockets[i]->readsome();
+#ifdef MCSSL
+
+				if (MCsockets[i]->fd != 0 && !MCsockets[i]->secure)
+#else
+
+				if (MCsockets[i]->fd != 0)
+#endif
+
+					MCsockets[i]->doend();
+				break;
+			}
+		}
+	}
+}
+
+#endif
+
 struct ReadySocket
 {
 	uint64_t number;
