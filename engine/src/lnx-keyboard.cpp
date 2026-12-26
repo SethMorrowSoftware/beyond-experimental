@@ -130,24 +130,23 @@ bool MCScreenDC::getkeysdown(MCListRef& r_list)
         t_mods |= GDK_MOD5_MASK;
     
     // Loop through the list of hardware keys
-    bool t_success = true;
 	for (int i = 0; i < 256; i++)
 	{
-		if (isKeyPressed(km, i))
-		{
-            guint t_keyval;
-            t_success = gdk_keymap_translate_keyboard_state(t_keymap, i, GdkModifierType(t_mods), 0, &t_keyval, NULL, NULL, NULL);
-            
-            if (t_success && t_keyval > 0)
-				if (!MCListAppendInteger(*t_list, t_keyval))
-					t_success = false;
-            
-            if (!t_success)
-                break;
-		}
+		if (!isKeyPressed(km, i))
+			continue;
+		
+		// OXT-Beyond: a key that means nothing on this keyboard is left out. (With one
+		// of them down, the keysDown was an error for the script.)
+		guint t_keyval = 0;
+		if (!gdk_keymap_translate_keyboard_state(t_keymap, i, GdkModifierType(t_mods), 0, &t_keyval, NULL, NULL, NULL) ||
+			t_keyval == 0)
+			continue;
+		
+		if (!MCListAppendInteger(*t_list, t_keyval))
+			return false;
 	}
 
-	return t_success && MCListCopy(*t_list, r_list);
+	return MCListCopy(*t_list, r_list);
 }
 
 void MCScreenDC::setmods(guint state, KeySym sym,

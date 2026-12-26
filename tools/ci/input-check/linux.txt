@@ -1268,7 +1268,7 @@ the keysDown, with a key that means nothing
   rawKeyDown(0) card
   rawKeyDown(97) card
   keyDown(a) card
-  the keysDown is an error
+  97
   rawKeyUp(97) card
   keyUp(a) card
   rawKeyUp(0) card
