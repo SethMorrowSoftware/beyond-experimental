@@ -441,5 +441,29 @@ inline MCControl* MCObjectCast<MCControl>(MCObject* p_object)
     return static_cast<MCControl*> (p_object);
 }
 
+// A control that stays in memory until the function of it that is called is done, as in
+// MCKeptControl(t_control) -> mup(which, false). A handler of what the function sends may
+// delete the control; the function then goes on with one that isdeleted().
+class MCKeptControl
+{
+public:
+	explicit MCKeptControl(MCControl *p_control)
+		: m_keeper(p_control), m_control(p_control)
+	{
+	}
+
+	MCControl *operator -> (void) const
+	{
+		return m_control;
+	}
+
+private:
+	MCKeptControl(const MCKeptControl&);
+	MCKeptControl& operator=(const MCKeptControl&);
+
+	MCObjectKeeper m_keeper;
+	MCControl *m_control;
+};
+
 
 #endif

@@ -319,11 +319,14 @@ Boolean MCScrollbar::mdown(uint2 which)
 		{
 		case T_BROWSE:
 			message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+			// (A handler of this, or of focusIn, may delete it or leave its card)
+			if (isgone() || !opened)
+			{
+				state &= ~CS_MFOCUSED;
+				return True;
+			}
 			if (flags & F_PROGRESS) //progress bar does not respond to mouse down event
 				return False;
-			// OXT-Beyond: a handler of mouseDown can have deleted it
-			if (isgone())
-				return True;
 			mode = getpressmode(mx, my);
 			switch (mode)
 			{
@@ -647,7 +650,9 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 				if (!t_goes_on)
 					mode = SM_CLEARED;
 			}
-			if (parent->gettype() != CT_CARD)
+			// The field or group that it is in scrolls. (When a handler of what it has
+			// sent leaves its card, its owner is the stack)
+			if (parent->gettype() != CT_CARD && parent->gettype() != CT_STACK)
 			{
 				MCControl *cptr = parent.GetAs<MCControl>();
 				cptr->readscrollbars();

@@ -550,11 +550,10 @@ void MCDispatch::wmdrag(Window w)
 
 		// Search for the appropriate image object using the standard method - note
 		// here we search relative to the target of the dragStart message.
-		MCImage *t_image;
-		t_image = NULL;
+		MCObjectHandle t_image_object;
 		const MCDragDropOptions& t_options = MCDragDropGetOptions();
 		if (t_options . image_id != 0)
-			t_image = t_candidate -> resolveimageid(t_options . image_id);
+			t_image_object = t_candidate -> resolveimageid(t_options . image_id);
 		
 		MCDragDropSetSource(t_candidate);
 
@@ -567,16 +566,22 @@ void MCDispatch::wmdrag(Window w)
 			/* FIXME This is horrible */
 			if (t_candidate->gettype() != CT_WIDGET)
 			{
-				t_candidate.GetAs<MCControl>()->munfocus();
+				MCKeptControl(t_candidate.GetAs<MCControl>())->munfocus();
 			}
 			else
 			{
 				MCwidgeteventmanager->event_munfocus(t_candidate.GetAs<MCWidget>());
 			}
-			t_candidate->getcard()->ungrab();
+
+			// (A handler of mouseRelease may delete it. What it had to drag still is)
+			if (t_candidate)
+				t_candidate->getcard()->ungrab();
 		}
-		t_candidate->getstack()->resetcursor(True);
-		t_candidate -> getstack() -> munfocus();
+		if (t_candidate)
+		{
+			t_candidate->getstack()->resetcursor(True);
+			t_candidate -> getstack() -> munfocus();
+		}
 		
         // Ensure all of the data placed onto the drag board has been passed to
         // the OS' drag board.
@@ -588,8 +593,13 @@ void MCDispatch::wmdrag(Window w)
         // source got no dragEnd.
         MCDragDropSetDestination(nil);
 
-        // Begin the drag-drop modal loop
-		MCDragDropSetAction(MCscreen -> dodragdrop(w, t_options . allowed_actions, t_image, t_image != NULL ? &t_options . image_offset : NULL));
+        // Begin the drag-drop modal loop. (Not without the window that it comes from: a
+        // handler of mouseRelease may close it)
+		MCImage *t_image = t_image_object . IsValid() ? t_image_object . GetAs<MCImage>() : NULL;
+		if (findstackd(w) != NULL)
+			MCDragDropSetAction(MCscreen -> dodragdrop(w, t_options . allowed_actions, t_image, t_image != NULL ? &t_options . image_offset : NULL));
+		else
+			MCDragDropSetAction(DRAG_ACTION_NONE);
 
         // Perform the drop operation.
 		dodrop(true);
@@ -1367,6 +1377,8 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 			MCSelectedObjectsClear(false);
 			MCSelectedObjectsSetKept(true);
 
+			// (A handler of the messages about one may delete it, or those before)
+			MCObjectHandle t_pasted;
 			while(t_objects != NULL)
 			{
 				MCObject *t_object;
@@ -1374,24 +1386,26 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 
 				// OXT-Beyond: a handler of the messages about it may delete it, or
 				// its card. Then it goes as all that is deleted does.
-				bool t_is_deleted;
+				bool t_has_no_owner;
 				{
 					MCObjectKeeper t_keeper(t_object);
 					t_object -> paste();
-					t_is_deleted = t_object -> isdeleted();
+
+					// OK-2009-04-02: [[Bug 7881]] - Parentscripts broken by cut and pasting object
+					if (!t_object -> isdeleted())
+						t_object -> resolveparentscript();
+
+					t_has_no_owner = !t_object -> isdeleted() && t_object -> getparent() == NULL;
+					if (!t_object -> isdeleted() && !t_has_no_owner)
+						t_pasted = t_object;
 				}
 
-				// OK-2009-04-02: [[Bug 7881]] - Parentscripts broken by cut and pasting object
-				if (!t_is_deleted)
-					t_object -> resolveparentscript();
-
-				if (t_object -> getparent() != NULL)
-					r_objptr = t_object;
-				else if (!t_is_deleted)
+				if (t_has_no_owner)
 					delete t_object;
 			}
 
 			MCSelectedObjectsSetKept(false);
+			r_objptr = t_pasted . IsValid() ? t_pasted . Get() : nil;
 	
 			return true;
 		}

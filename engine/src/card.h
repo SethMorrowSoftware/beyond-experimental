@@ -53,6 +53,14 @@ protected:
 	// other has deleted it or the card
 	bool movefocus(MCObjptr *p_next);
 
+	// Takes a control's place out of the card. It is gone then, also for what had
+	// the focus there
+	void deleteplace(MCObjptr *p_place);
+
+	// How many places are gone. When it is another number than before a message,
+	// each MCObjptr may be one of them
+	uint32_t m_places_deleted;
+
 	// MW-2011-08-26: [[ TileCache ]] The layer id of the background.
 	uint32_t m_bg_layer_id;
 	// MW-2011-09-23: [[ TileCache ]] The layer id of the foreground (selection rect).

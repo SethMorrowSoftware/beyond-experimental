@@ -500,6 +500,9 @@ void MCButton::kfocus()
 	        || flags & F_AUTO_ARM || entry != NULL)
 	        && flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
 	{
+		// (A handler of its field's messages may delete the button)
+		MCObjectKeeper t_keeper(this);
+
 		// Get the current transient rect
 		uint2 t_old_trans;
 		t_old_trans = gettransient();
@@ -512,7 +515,7 @@ void MCButton::kfocus()
 		t_need_redraw = false;
 		if (entry != NULL)
 		{
-			entry->kfocus();
+			MCKeptControl(entry)->kfocus();
 			t_need_redraw = true;
 		}
 		else if (getstyleint(flags) == F_STANDARD && flags & F_SHOW_BORDER)
@@ -560,6 +563,9 @@ void MCButton::kunfocus()
 		closemenu(True, True);
 	if (state & CS_KFOCUSED)
 	{
+		// (A handler of its field's messages may delete the button)
+		MCObjectKeeper t_keeper(this);
+
 		uint2 t_old_trans;
 		t_old_trans = gettransient();
 
@@ -574,9 +580,14 @@ void MCButton::kunfocus()
 		t_need_redraw = false;
 		if (entry != NULL)
 		{
-			entry->kfocus();
-			entry->kunfocus();
-			entry->unselect(True, True);
+			// (Or the field may go, or be another one then)
+			MCField *t_entry = entry;
+			t_keeper.keep(t_entry);
+			t_entry->kfocus();
+			if (entry == t_entry)
+				t_entry->kunfocus();
+			if (entry == t_entry)
+				t_entry->unselect(True, True);
 			t_need_redraw = true;
 		}
 
@@ -772,7 +783,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 	else
 	{
 		if (entry != NULL)
-			return entry->kdown(p_string, key);
+			return MCKeptControl(entry)->kdown(p_string, key);
 		if (MCObject::kdown(p_string, key))
 			return True;
 		if ((((key == XK_Right || key == XK_space
@@ -798,7 +809,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 Boolean MCButton::kup(MCStringRef p_string, KeySym key)
 {
 	if (entry != NULL)
-		return entry->kup(p_string, key);
+		return MCKeptControl(entry)->kup(p_string, key);
 	if (MCObject::kup(p_string, key))
 		return True;
 	if (state & CS_SUBMENU)
@@ -937,7 +948,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 	{
 		mx = x;
 		my = y;
-		if (entry != NULL && entry->mfocus(x, y))
+		if (entry != NULL && MCKeptControl(entry)->mfocus(x, y))
 			return True;
 		if (getstyleint(flags) == F_MENU && menumode == WM_TOP_LEVEL
 		        && IsMacLF() && state & CS_MFOCUSED)
@@ -1059,7 +1070,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 void MCButton::munfocus()
 {
 	if (entry != NULL)
-		entry->munfocus();
+		MCKeptControl(entry)->munfocus();
 	if (flags & F_AUTO_ARM)
 	{
 		state &= ~CS_ARMED;
@@ -1219,7 +1230,9 @@ Boolean MCButton::mdown(uint2 which)
 			if (entry != NULL && MCU_point_in_rect(entry->getrect(), mx, my))
 			{
 				state |= CS_FIELD_GRAB;
-				entry->mdown(which);
+				MCKeptControl(entry)->mdown(which);
+				if (isdeleted())
+					return True;
 			}
 			else
 			{
@@ -1307,8 +1320,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 			state &= ~CS_FIELD_GRAB;
 			if (state & CS_SUBMENU)
 				menu->mup(which, p_release);
-			else
-				entry->mup(which, p_release);
+			else if (entry != NULL)
+				MCKeptControl(entry)->mup(which, p_release);
 			return True;
 		}
 		if (menudepth > mymenudepth)
@@ -1507,7 +1520,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 			if (state & CS_FIELD_GRAB)
 			{
 				state &= ~CS_FIELD_GRAB;
-				entry->mup(which, p_release);
+				if (entry != NULL)
+					MCKeptControl(entry)->mup(which, p_release);
 			}
 			else
 			{
@@ -1665,7 +1679,7 @@ Boolean MCButton::doubledown(uint2 which)
 		if (entry != NULL && MCU_point_in_rect(entry->getrect(), mx, my))
 		{
 			state |= CS_FIELD_GRAB;
-			return entry->doubledown(which);
+			return MCKeptControl(entry)->doubledown(which);
 		}
 		else if (state & CS_SUBMENU && menu.IsValid() && MCU_point_in_rect(menu->getrect(), tx, ty))
 		{
@@ -1685,7 +1699,7 @@ Boolean MCButton::doubleup(uint2 which)
 	{
 		state &= ~CS_FIELD_GRAB;
 		if (entry != NULL)
-			return entry->doubleup(which);
+			return MCKeptControl(entry)->doubleup(which);
 		else if (state & CS_SUBMENU && menu.IsValid())
 			return menu -> doubleup(which);
 	}
@@ -2216,11 +2230,16 @@ void MCButton::createentry()
 	}
 }
 
+// A handler of a message that the field has sent may be what makes it go (it deletes the
+// button, leaves the card or sets the style). So the field stays in memory while one of its
+// functions runs, as an object that a script deletes does.
 void MCButton::deleteentry()
 {
 	getentrytext();
 	entry->close();
-	delete entry;
+	MCUndoForgetObject(entry);
+	entry->removereferences();
+	entry->scheduledelete();
 	entry = NULL;
 }
 

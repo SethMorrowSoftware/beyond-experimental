@@ -280,11 +280,19 @@ private:
 	static int2 widemargin;
 	static const Keytranslations emacs_keys[];
 	static const Keytranslations std_keys[];
+
+	// The link that the mouse button went down on: the field that it is in, and
+	// whether it is marked, which it is while the mouse is over it. A handler may
+	// change the text before the button goes up: when the first or the last block
+	// of the link is gone, both are nullptr.
+	static MCFieldHandle linkfield;
+	static bool linkmarked;
 	static MCRectangle linkrect;
 	static MCBlock *linkstart;
 	static MCBlock *linkend;
 	static findex_t linksi;
 	static findex_t linkei;
+
 	static findex_t composeoffset;
 	static findex_t composelength;
 	static Boolean composing;
@@ -539,6 +547,21 @@ public:
 	Exec_stat settextindex(uint4 parid, findex_t si, findex_t ei, MCStringRef s, Boolean undoing, MCFieldStylingMode styling_mode = kMCFieldStylingFromBefore);
 	
 	void getlinkdata(MCRectangle &r, MCBlock *&sb, MCBlock *&eb);
+
+	// The link that the mouse button went down on, which is in this field, gets its
+	// mark or loses it
+	void marklink(bool p_marked);
+
+	// The button goes up in the field: the link is not down any more. If the mouse is
+	// over it, it is clicked: it has been visited then, and r_clicked is its linkText,
+	// or else the text that is at its place. False if not.
+	bool clicklink(MCStringRef& r_clicked);
+
+	// There is no link that the button is down on
+	static void forgetlink(void);
+
+	// A block of a field goes, which may be one of the link
+	static void forgetlinkblock(MCBlock *p_block);
     
     
 	Exec_stat seltext(findex_t si, findex_t ei, Boolean focus, Boolean update = False);

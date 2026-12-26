@@ -126,6 +126,7 @@ MCBlock::MCBlock(const MCBlock &bref) : MCDLlist(bref)
 // MCBlock deconstructor - frees all associated data structures.
 MCBlock::~MCBlock()
 {
+	MCField::forgetlinkblock(this);
 	while (opened)
 		close();
 	if (atts != NULL)

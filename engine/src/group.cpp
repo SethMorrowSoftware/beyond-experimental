@@ -572,7 +572,7 @@ void MCGroup::mdrag(void)
 
 	if (mfocused.IsValid())
 	{
-		mfocused -> mdrag();
+		MCKeptControl(mfocused) -> mdrag();
 	}
 	else
 	{
@@ -581,104 +581,135 @@ void MCGroup::mdrag(void)
 	}
 }
 
+// Tells the controls of the group where the pointer is, as MCCard::mfocus_control() does with
+// those of the card. A handler of what this sends may delete the control or the group, or take
+// the control out of the group.
 bool MCGroup::mfocus_control(int2 x, int2 y, bool p_check_selected)
 {
-    if (controls != nil)
+    if (controls == nil)
+        return false;
+    
+    MCObjectKeeper t_keeper(this);
+    MCControlHandle tptr(controls->prev());
+    
+    // One was gone when it had been told
+    bool t_is_gone = false;
+    
+    bool t_from_top;
+    do
     {
-        MCControlHandle tptr(controls->prev());
-        do
+        t_from_top = false;
+        
+        // Check if any group's child is selected and focused
+        if (p_check_selected && tptr -> gettype() == CT_GROUP)
         {
-            // Check if any group's child is selected and focused
-            if (p_check_selected && tptr -> gettype() == CT_GROUP)
+            if (tptr.GetAs<MCGroup>() -> mfocus_control(x, y, true))
             {
-                if (tptr.IsValid() && tptr.GetAs<MCGroup>() -> mfocus_control(x, y, true))
-                {
-                    mfocused = tptr;
-                    return true;
-                }
+                if (!tptr.IsValid())
+                    tptr = nil;
+                mfocused = tptr;
+                return true;
             }
+        }
+        
+        bool t_focused;
+        if (p_check_selected)
+        {
+            // On the first pass (checking selected objects), just check
+            // if the object is selected and the mouse is inside a resize handle.
+            t_focused = tptr -> getstate(CS_SELECTED)
+                        && tptr -> sizehandles(x, y) != 0;
             
-            bool t_focused;
-            if (p_check_selected && tptr.IsValid())
+            // Make sure we still call mfocus as it updates the control's stored
+            // mouse coordinates
+            if (t_focused)
+                MCKeptControl(tptr) -> mfocus(x, y);
+        }
+        else
+        {
+            t_focused = MCKeptControl(tptr) -> mfocus(x, y);
+        }
+        
+        // (When the group is gone, its card looks for another one, if none had the pointer)
+        if (isdeleted())
+            return t_focused;
+        
+        if (t_focused)
+        {
+            // (The pointer is over none when it is gone, until it moves)
+            if (!tptr.IsValid())
+                tptr = nil;
+            Boolean newfocused = tptr != mfocused;
+            
+            if (newfocused && mfocused.IsValid())
             {
-                // On the first pass (checking selected objects), just check
-                // if the object is selected and the mouse is inside a resize handle.
-                t_focused = tptr -> getstate(CS_SELECTED)
-                && tptr -> sizehandles(x, y) != 0;
+                MCControl *oldfocused = mfocused;
+                mfocused = tptr;
+                MCKeptControl(oldfocused)->munfocus();
                 
-                // Make sure we still call mfocus as it updates the control's stored
-                // mouse coordinates
-                if (t_focused)
-                    tptr -> mfocus(x, y);
-                
+                // (A handler of mouseLeave may delete the group)
+                if (isdeleted())
+                    return true;
             }
-            else if (tptr.IsValid())
+            else
+                mfocused = tptr;
+            
+            // The widget event manager handles enter/leave itself
+            if (newfocused && mfocused.IsValid() &&
+                mfocused -> gettype() != CT_GROUP &&
+#ifdef WIDGETS_HANDLE_DND
+                mfocused -> gettype() != CT_WIDGET)
+#else
+                (MCdispatcher -> isdragtarget() ||
+                 mfocused -> gettype() != CT_WIDGET))
+#endif
             {
-                t_focused = tptr -> mfocus(x, y);
+                MCKeptControl(mfocused)->enter();
+                
+                // MW-2007-10-31: mouseMove sent before mouseEnter - make sure we send an mouseMove
+                //   ... and now lets make sure it doesn't crash!
+                //   Here mfocused can be NULL if a control was deleted in mfocused -> enter()
+                if (!isdeleted() && mfocused.IsValid())
+                    MCKeptControl(mfocused)->mfocus(x, y);
+            }
+            return true;
+        }
+        
+        // Unset previously focused object.
+        if (!p_check_selected && tptr.IsValid() && tptr == mfocused)
+        {
+            // Use the group's munfocus method if the group has an mfocused control.
+            if (mfocused -> gettype() != CT_GROUP
+                || mfocused.GetAs<MCGroup>() -> getmfocused() != nil)
+            {
+                MCControl *oldfocused = mfocused;
+                mfocused = nullptr;
+                MCKeptControl(oldfocused)->munfocus();
             }
             else
             {
-                t_focused = false;
+                mfocused.GetAs<MCGroup>() -> clearmfocus();
+                mfocused = nil;
             }
-            
-            if (t_focused)
-            {
-                Boolean newfocused = tptr != mfocused;
-                
-                if (newfocused && mfocused.IsValid())
-                {
-                    MCControl *oldfocused = mfocused;
-                    mfocused = tptr;
-                    oldfocused->munfocus();
-                }
-                else if (tptr.IsValid())
-                    mfocused = tptr;
-                
-                // The widget event manager handles enter/leave itself
-                if (newfocused && mfocused.IsValid() &&
-                    mfocused -> gettype() != CT_GROUP &&
-#ifdef WIDGETS_HANDLE_DND
-                    mfocused -> gettype() != CT_WIDGET)
-#else
-                    (MCdispatcher -> isdragtarget() ||
-                     mfocused -> gettype() != CT_WIDGET))
-#endif
-                {
-                    if (mfocused.IsValid())
-                    {
-                        mfocused->enter();
-                    }
-                        // MW-2007-10-31: mouseMove sent before mouseEnter - make sure we send an mouseMove
-                        //   ... and now lets make sure it doesn't crash!
-                        //   Here mfocused can be NULL if a control was deleted in mfocused -> enter()
-                        if (mfocused.IsValid())
-                            mfocused->mfocus(x, y);
-                }
-                return true;
-            }
-            
-            // Unset previously focused object.
-            if (!p_check_selected && tptr == mfocused)
-            {
-                // Use the group's munfocus method if the group has an mfocused control.
-                if (mfocused.IsValid() && (mfocused -> gettype() != CT_GROUP
-                    || mfocused.GetAs<MCGroup>() -> getmfocused() != nil))
-                {
-                    MCControl *oldfocused = mfocused;
-                    mfocused = nullptr;
-                    oldfocused->munfocus();
-                }
-                else if (mfocused.IsValid())
-                {
-                    mfocused.GetAs<MCGroup>() -> clearmfocus();
-                    mfocused = nil;
-                }
-            }
-
-            tptr = tptr->prev();
         }
-        while (tptr != controls->prev());
+        
+        if (isdeleted() || controls == nil)
+            return false;
+        
+        // The others are told once more when it has left the group, but only once: a handler may
+        // make a new one each time
+        if (!tptr.IsValid() || tptr -> getparent() != this)
+        {
+            if (t_is_gone)
+                return true;
+            t_is_gone = true;
+            t_from_top = true;
+        }
+        
+        tptr = t_from_top ? controls -> prev() : tptr -> prev();
     }
+    while (t_from_top || tptr != controls->prev());
+    
     return false;
 }
 
@@ -702,22 +733,31 @@ Boolean MCGroup::mfocus(int2 x, int2 y)
 			return MCControl::mfocus(x, y);
 	mx = x;
 	my = y;
+
+	// (A handler of what this sends may delete the group)
+	MCObjectKeeper t_keeper(this);
+
 	Tool tool = getstack()->gettool(this);
 	if (tool == T_BROWSE || tool == T_POINTER || tool == T_HELP)
 	{
-		if (mgrabbed && mfocused->mfocus(x, y))
+		if (mgrabbed && mfocused.IsValid() && MCKeptControl(mfocused)->mfocus(x, y))
 			return True;
 		mgrabbed = False;
+		if (isdeleted())
+			return False;
 		if (sbfocus(x, y, hscrollbar, vscrollbar))
 		{
 			if (mfocused.IsValid())
 			{
-				mfocused->munfocus();
+				MCKeptControl(mfocused)->munfocus();
 				mfocused = nullptr;
 			}
 			return True;
 		}
-		if (MCControl::mfocus(x, y))
+		bool t_is_over = MCControl::mfocus(x, y);
+		if (isdeleted())
+			return False;
+		if (t_is_over)
 		{
 			// MW-2008-01-30: [[ Bug 5832 ]] Previously we would have been immediately
 			//   unfocusing the group if there were no controls, this resulted in much
@@ -733,7 +773,7 @@ Boolean MCGroup::mfocus(int2 x, int2 y)
 			{
 				MCControl *oldfocused = mfocused;
 				mfocused = nullptr;
-				oldfocused->munfocus();
+				MCKeptControl(oldfocused)->munfocus();
 			}
 	}
 	else
@@ -743,6 +783,8 @@ Boolean MCGroup::mfocus(int2 x, int2 y)
 
 void MCGroup::munfocus()
 {
+	// (A handler of mouseLeave may delete the group)
+	MCObjectKeeper t_keeper(this);
 	mgrabbed = False;
 	if (mfocused.IsValid())
 	{
@@ -750,7 +792,7 @@ void MCGroup::munfocus()
 		mfocused = nullptr;
 		// IM-2013-08-07: [[ Bug 10671 ]] Release grabbed controls when removing focus
 		state &= ~CS_GRAB;
-		oldfocused->munfocus();
+		MCKeptControl(oldfocused)->munfocus();
 	}
 	else
 	{
@@ -797,6 +839,9 @@ Boolean MCGroup::mdown(uint2 which)
     
 	if (!mfocused.IsValid())
 		return False;
+
+	// (A handler of what this sends may delete the group)
+	MCObjectKeeper t_keeper(this);
 	mgrabbed = True;
 	
 	// MW-2012-03-15: [[ Bug 10074 ]] If a control's mdown() handler hides the group
@@ -807,7 +852,7 @@ Boolean MCGroup::mdown(uint2 which)
 	t_handled = false;
 	
 	state |= CS_MFOCUSED;
-	if (!mfocused.IsValid() || !mfocused->mdown(which))
+	if (!mfocused.IsValid() || !MCKeptControl(mfocused)->mdown(which))
 	{
 		mgrabbed = False;
 		state &= ~CS_MFOCUSED;
@@ -833,10 +878,12 @@ Boolean MCGroup::mup(uint2 which, bool p_release)
 		// group's (clearmfocus). The engine crashed here on the nil control,
 		// in LiveCode Community 9.6.3 too (openxtalk.org p=9443, p=9448).
 		// The grab ends and there is no control to hand the release to.
+		// (Nor is there when a handler of mouseMove deletes it)
+		if (mfocused.IsValid())
+			MCKeptControl(mfocused)->mfocus(mx, my);
 		if (!mfocused.IsValid())
 			return True;
-		mfocused->mfocus(mx, my);
-		return mfocused->mup(which, p_release);
+		return MCKeptControl(mfocused)->mup(which, p_release);
 	}
 	if (sbup(which, hscrollbar, vscrollbar))
 		return True;
@@ -857,19 +904,21 @@ Boolean MCGroup::mup(uint2 which, bool p_release)
                 message_with_args(MCM_mouse_up, which);
 		return True;
 	}
+	// (A handler of what this sends may delete the group, or the control)
+	MCObjectKeeper t_keeper(this);
 	state &= ~CS_MFOCUSED;
 	newkfocused = mfocused;
-	MCControl *oldfocused = mfocused;
+	MCControlHandle oldfocused = mfocused;
 	// MH-2007-03-20: [[ Bug 705 ]] Selecting a radio button using pointer tool unhilites other radio buttons in the group with radiobehavior set.
     // PM-2018-09-21: [[ Bug 9711 ]] Ensure right-clicking on a grouped radio button does not change the hilite of the group
 	if (tool != T_POINTER && which == Button1)
 		radio(0, oldfocused);
 	mgrabbed = False;
-	if (!mfocused.IsValid() || mfocused->mup(which, p_release))
+	if (!mfocused.IsValid() || MCKeptControl(mfocused)->mup(which, p_release))
 	{
 		newkfocused = NULL;
 		// MH-2007-03-20: [[ Bug 705 ]] Selecting a radio button using pointer tool unhilites other radio buttons in the group with radiobehavior set.
-		if (tool != T_POINTER)
+		if (tool != T_POINTER && oldfocused.IsValid())
 			radio(0, oldfocused);
 		return True;
 	}
@@ -894,9 +943,11 @@ Boolean MCGroup::doubledown(uint2 which)
 	if (!mfocused.IsValid())
 		return False;
 
+	// (A handler of what this sends may delete the group)
+	MCObjectKeeper t_keeper(this);
 	mgrabbed = True;
 	state |= CS_MFOCUSED;
-	if (!mfocused.IsValid() || !mfocused->doubledown(which))
+	if (!mfocused.IsValid() || !MCKeptControl(mfocused)->doubledown(which))
 	{
 		mgrabbed = False;
 		state &= ~CS_MFOCUSED;
@@ -920,7 +971,7 @@ Boolean MCGroup::doubleup(uint2 which)
 
 	mgrabbed = False;
 	state &= ~CS_MFOCUSED;
-	if (!mfocused.IsValid() || mfocused -> doubleup(which))
+	if (!mfocused.IsValid() || MCKeptControl(mfocused) -> doubleup(which))
 		return True;
 
 	return False;
@@ -2009,7 +2060,7 @@ void MCGroup::clearfocus(MCControl *cptr)
 
 void MCGroup::radio(uint4 parid, MCControl *focused)
 {
-	if (flags & F_RADIO_BEHAVIOR && focused != NULL)
+	if (flags & F_RADIO_BEHAVIOR && focused != NULL && controls != NULL)
 	{
 		if (focused->gettype() == CT_BUTTON)
 		{

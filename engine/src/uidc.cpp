@@ -1807,9 +1807,11 @@ void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
 	MCImageBitmap *image = snapshot(t_rect, 0, nil, nil);
 
 	// If fetching the mouse pixel fails, then just return black.
+	// (A click with the dropper picks nothing then.)
 	if (image == NULL)
 	{
-		*cptr = MCscreen -> getblack();
+		if (cptr != NULL)
+			*cptr = MCscreen -> getblack();
 		return;
 	}
 

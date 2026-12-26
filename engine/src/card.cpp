@@ -94,6 +94,7 @@ MCCard::MCCard()
 	savedata = NULL;
 	mfocused = kfocused = oldkfocused = NULL;
 	defbutton = odefbutton = NULL;
+	m_places_deleted = 0;
 
 	// MW-2011-09-23: [[ TileCache ]] Make sure the card layer ids are zero.
 	m_bg_layer_id = 0;
@@ -123,6 +124,7 @@ MCCard::MCCard(const MCCard &cref) : MCObject(cref)
 	savedata = NULL;
 	mfocused = kfocused = oldkfocused = NULL;
 	defbutton = odefbutton = NULL;
+	m_places_deleted = 0;
 
 	// MW-2011-09-23: [[ TileCache ]] Make sure the card layer ids are zero.
 	m_bg_layer_id = 0;
@@ -436,7 +438,7 @@ void MCCard::mdrag(void)
 
 	if (mfocused != NULL)
 	{
-		mfocused -> getref() -> mdrag();
+		MCKeptControl(mfocused -> getref()) -> mdrag();
 	}
 	else
 	{
@@ -445,6 +447,10 @@ void MCCard::mdrag(void)
 	}
 }
 
+// Tells the controls where the pointer is, from the top one down, until one of them has it.
+// (The caller keeps the card.) A handler of what this sends can change all of it: it may delete
+// the control, move it, put it into a group, leave the card or delete it. So after each control
+// its place is looked for again when a place has gone.
 bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
 {
     if (objptrs == nil)
@@ -452,20 +458,24 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
     
     MCObjptr *tptr = objptrs->prev();
     
-    bool t_freed;
+    // One that had the pointer was gone when it had been told
+    bool t_is_gone = false;
+    
+    bool t_from_top;
     do
     {
-        MCControl *t_tptr_object;
-        t_tptr_object = tptr -> getref();
+        MCControlHandle t_control = tptr -> getref() -> GetHandle();
+        uint32_t t_places_deleted = m_places_deleted;
         
-        t_freed = false;
+        t_from_top = false;
         
         // Check if any group's child is selected and focused
         if (p_check_selected && tptr -> getrefasgroup() != nil)
         {
             if (tptr -> getrefasgroup() -> mfocus_control(x, y, true))
             {
-                mfocused = tptr;
+                if (!isdeleted())
+                    mfocused = t_control . IsValid() ? getobjptrforcontrol(t_control) : nil;
                 return true;
             }
         }
@@ -475,33 +485,35 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
         {
             // On the first pass (checking selected objects), just check
             // if the object is selected and the mouse is inside a resize handle.
-            t_focused = t_tptr_object -> getstate(CS_SELECTED)
-                        && t_tptr_object -> sizehandles(x, y) != 0;
+            t_focused = t_control -> getstate(CS_SELECTED)
+                        && t_control -> sizehandles(x, y) != 0;
             
             // Make sure we still call mfocus as it updates the control's stored
             // mouse coordinates
             if (t_focused)
-                t_tptr_object -> mfocus(x, y);
+                MCKeptControl(t_control) -> mfocus(x, y);
         }
         else
         {
-            t_focused = t_tptr_object->mfocus(x, y);
+            t_focused = MCKeptControl(t_control) -> mfocus(x, y);
         }
+        
+        if (isdeleted())
+            return true;
+        
+        if (m_places_deleted != t_places_deleted)
+            tptr = t_control . IsValid() ? getobjptrforcontrol(t_control) : nil;
         
         if (t_focused)
         {
-            // MW-2010-10-28: If mfocus calls relayer, then the objptrs can get changed.
-            //   Reloop to find the correct one.
-            tptr = objptrs -> prev();
-            while(tptr -> getref() != t_tptr_object)
-                tptr = tptr -> prev();
-            
+            // (It is on no place when it is gone, or in a group now. The pointer is over none
+            // then, until it moves)
             Boolean newfocused = tptr != mfocused;
             if (newfocused && mfocused != NULL)
             {
                 MCControl *oldfocused = mfocused->getref();
                 mfocused = tptr;
-                oldfocused->munfocus();
+                MCKeptControl(oldfocused)->munfocus();
                 
                 // (A handler of mouseLeave may delete the card)
                 if (isdeleted())
@@ -520,20 +532,20 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
                  mfocused -> getref() -> gettype() != CT_WIDGET))
 #endif
             {
-                mfocused->getref()->enter();
+                MCKeptControl(mfocused->getref())->enter();
                 
                 // MW-2007-10-31: mouseMove sent before mouseEnter - make sure we send an mouseMove
                 //   It is possible for mfocused to become NULL if its deleted in mouseEnter so
                 //   we check first.
                 if (mfocused != NULL && !isdeleted())
-                    mfocused->getref()->mfocus(x, y);
+                    MCKeptControl(mfocused->getref())->mfocus(x, y);
             }
             
             return true;
         }
         
         // Unset previously focused object
-        if (!p_check_selected && tptr == mfocused)
+        if (!p_check_selected && tptr != nil && tptr == mfocused)
         {
             // MW-2012-02-22: [[ Bug 10018 ]] Previously, if a group was hidden and it had
             //   mouse focus, then it wouldn't unmfocus as there was an explicit check to
@@ -545,7 +557,7 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
             {
                 MCControl *oldfocused = mfocused->getref();
                 mfocused = NULL;
-                oldfocused->munfocus();
+                MCKeptControl(oldfocused)->munfocus();
             }
             else
             {
@@ -553,21 +565,29 @@ bool MCCard::mfocus_control(int2 x, int2 y, bool p_check_selected)
                 mfocused = nil;
             }
             
-            // A handler of mouseLeave may delete the card, or the last control
-            if (isdeleted() || objptrs == nil)
-                return false;
-            
             // If munfocus calls relayer, then the objptrs can get changed
             // so we need to loop back to the start of the objptrs again
-            t_freed = true;
-            tptr = objptrs->prev();
+            t_from_top = true;
         }
-        else
+        else if (tptr == nil)
         {
-            tptr = tptr->prev();
+            // It has left the card, as a group can when its control has lost the pointer. The
+            // others are told once more, but only once: a handler may make a new one each time.
+            if (t_is_gone)
+                return true;
+            t_is_gone = true;
+            t_from_top = true;
         }
+        
+        // A handler of mouseLeave may delete the card, or the last control
+        if (isdeleted())
+            return true;
+        if (objptrs == nil)
+            return false;
+        
+        tptr = t_from_top ? objptrs -> prev() : tptr -> prev();
     }
-    while (t_freed || tptr != objptrs->prev());
+    while (t_from_top || tptr != objptrs->prev());
     
     return false;
 }
@@ -576,6 +596,10 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 {
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mfocus(x, y);
+
+	// (A handler of what this sends may delete the card)
+	MCObjectKeeper t_keeper(this);
+
 	if (!mgrabbed)
 		MCTooltipPointerMoved(x, y, this);
 	if (mgrabbed || MCU_point_in_rect(rect, x, y))
@@ -594,12 +618,10 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 		mfocused = NULL; 
 		return False;
 	}
-	if (mfocused == NULL || !(mgrabbed && mfocused->getref()->mfocus(x, y)))
+	if (mfocused == NULL || !(mgrabbed && MCKeptControl(mfocused->getref())->mfocus(x, y)))
 	{
 		if (mfocused == NULL && mgrabbed)
 		{
-			// (A handler of the messages about the selection may delete the card)
-			MCObjectKeeper t_keeper(this);
 			if (state & CS_SIZE)
 			{
 				MCRedrawLockScreen();
@@ -630,8 +652,10 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 			return true;
 		}
 		if (mgrabbed)
-			mfocused->getref()->mfocus(x, y);
+			MCKeptControl(mfocused->getref())->mfocus(x, y);
 		mgrabbed = False;
+		if (isdeleted())
+			return true;
         
         if (mfocus_control(x, y, true))
             return true;
@@ -654,23 +678,22 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 
 void MCCard::mfocustake(MCControl *target)
 {
-	MCObjptr *newmfocused = objptrs;
-	do
+	// (A handler of mouseLeave may delete the control, or the card)
+	MCObjectKeeper t_keeper(this);
+	MCControlHandle t_target = target->GetHandle();
+
+	MCObjptr *newmfocused = getobjptrforcontrol(target);
+	if (newmfocused == nil || newmfocused != mfocused)
 	{
-		if (newmfocused->getref() == target)
-		{
-			if (newmfocused != mfocused)
-			{
-				munfocus();
-				mfocused = newmfocused;
-			}
-			mfocused->getref()->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+		munfocus();
+		if (isdeleted() || !t_target.IsValid())
 			return;
-		}
-		newmfocused = newmfocused->next();
+		newmfocused = getobjptrforcontrol(target);
+		if (newmfocused == nil)
+			return;
+		mfocused = newmfocused;
 	}
-	while (newmfocused != objptrs);
-	munfocus();
+	MCKeptControl(mfocused->getref())->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 }
 
 void MCCard::munfocus()
@@ -681,7 +704,7 @@ void MCCard::munfocus()
 	{
 		MCControl *oldfocused = mfocused->getref();
 		mfocused = NULL;
-		oldfocused->munfocus();
+		MCKeptControl(oldfocused)->munfocus();
 	}
 	else
 	{
@@ -699,11 +722,14 @@ Boolean MCCard::mdown(uint2 which)
 	MCTooltipClose();
 	MCControl *cptr = NULL;
 
+	// (A handler of what this sends may delete the card)
+	MCObjectKeeper t_keeper(this);
+
 	MCField::forgetclicked();
 	mgrabbed = True;
 	if (mfocused != NULL)
 	{
-		MCControl *oldfocused = mfocused->getref();
+		MCControlHandle oldfocused = mfocused->getref()->GetHandle();
         
         // AL-2013-01-14: [[ Bug 11343 ]] Add timer if the object handles mouseStillDown in the behavior chain.
         // MW-2014-07-29: [[ Bug 13010 ]] Make sure we use the deepest mfocused child.
@@ -712,7 +738,7 @@ Boolean MCCard::mdown(uint2 which)
             t_child_oldfocused -> handlesmessage(MCM_mouse_still_down))
             MCscreen->addtimer(t_child_oldfocused, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 
-		if (!mfocused->getref()->mdown(which)
+		if (!MCKeptControl(mfocused->getref())->mdown(which)
 		        && getstack()->gettool(this) == T_BROWSE)
 		{
             message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
@@ -721,8 +747,8 @@ Boolean MCCard::mdown(uint2 which)
 		{
 			Boolean oldstate = MClockmessages;
 			MClockmessages = True;
-			if (!mup(which, false))
-				oldfocused->mup(which, false);
+			if (!mup(which, false) && oldfocused.IsValid())
+				MCKeptControl(oldfocused)->mup(which, false);
 			MClockmessages = oldstate;
 		}
 		return True;
@@ -864,12 +890,14 @@ Boolean MCCard::mup(uint2 which, bool p_release)
 	if (mfocused != NULL)
 	{
 		mgrabbed = False;
-		return mfocused->getref()->mup(which, p_release);
+		return MCKeptControl(mfocused->getref())->mup(which, p_release);
 	}
 	else
 	{
 		if (state & (CS_INSIDE | CS_SIZE))
 		{
+			// (A handler of what this sends may delete the card)
+			MCObjectKeeper t_keeper(this);
 			switch (which)
 			{
 			case Button1:
@@ -926,17 +954,19 @@ Boolean MCCard::doubledown(uint2 which)
 {
 	if (mfocused != NULL)
 	{
+		// (A handler of what this sends may delete the card)
+		MCObjectKeeper t_keeper(this);
 		mgrabbed = True;
-		MCControl *oldfocused = mfocused->getref();
-		if (!mfocused->getref()->doubledown(which)
+		MCControlHandle oldfocused = mfocused->getref()->GetHandle();
+		if (!MCKeptControl(mfocused->getref())->doubledown(which)
 		        && getstack()->gettool(this) == T_BROWSE)
 			message_with_valueref_args(MCM_mouse_double_down, MCSTR("1"));
 		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 		{
 			Boolean oldstate = MClockmessages;
 			MClockmessages = True;
-			if (!doubleup(which))
-				oldfocused->doubleup(which);
+			if (!doubleup(which) && oldfocused.IsValid())
+				MCKeptControl(oldfocused)->doubleup(which);
 			MClockmessages = oldstate;
 		}
 	}
@@ -970,7 +1000,7 @@ Boolean MCCard::doubleup(uint2 which)
 	if (mfocused != NULL)
 	{
 		mgrabbed = False;
-		return mfocused->getref()->doubleup(which);
+		return MCKeptControl(mfocused->getref())->doubleup(which);
 	}
 	else
 	{
@@ -1678,11 +1708,7 @@ void MCCard::relayercontrol_remove(MCControl *p_control)
 	t_control_ptr = getobjptrforcontrol(p_control);
 	
 	// Remove the control from the card's objptr list.
-	t_control_ptr -> remove(objptrs);
-	// make sure this card no longer points to the removed control
-	clearfocus(t_control_ptr, nullptr);
-	
-	delete t_control_ptr;
+	deleteplace(t_control_ptr);
 
 	// Remove the control from the stack's list.
 	getstack() -> removecontrol(p_control);
@@ -2676,6 +2702,8 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 	{
 		if (optr->getref() == cptr)
 		{
+			// (Without cf, clearfocus() is called when the control has its new place. Nothing
+			// is sent before that)
 			if (cf)
 				clearfocus(optr, NULL);
 			else
@@ -2684,6 +2712,7 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 			// Remove the control from the card and close it.
 			optr->remove(objptrs);
 			delete optr;
+			m_places_deleted++;
             
             // MW-2011-08-19: [[ Layers ]] Notify the stack that a layer has been removed.
             layer_removed(cptr);
@@ -2701,6 +2730,14 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 	while (optr != objptrs);
 
 	return False;
+}
+
+void MCCard::deleteplace(MCObjptr *p_place)
+{
+	clearfocus(p_place, nil);
+	p_place -> remove(objptrs);
+	delete p_place;
+	m_places_deleted++;
 }
 
 void MCCard::clearfocus(MCObjptr *oldoptr, MCObjptr *newoptr)
@@ -2807,9 +2844,7 @@ void MCCard::removeid(uint4 controlid)
 	{
 		if (optr->getid() == controlid)
 		{
-			clearfocus(optr, NULL);
-			optr->remove(objptrs);
-			delete optr;
+			deleteplace(optr);
 			return;
 		}
 		optr = optr->next();
@@ -2915,8 +2950,7 @@ void MCCard::clean()
         // If the control has been deleted, remove it from the object list
 		if (!control.IsValid())
 		{
-			tptr->remove(objptrs);
-			delete tptr;
+			deleteplace(tptr);
 			if (objptrs == NULL)
 				break;
 			check = True;

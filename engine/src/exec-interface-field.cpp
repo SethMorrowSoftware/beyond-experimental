@@ -499,9 +499,9 @@ void MCField::Rewrap(void)
 	layer_redrawall();
 
 	if (textx != t_textx)
-		message_with_args(MCM_scrollbar_drag, textx);
+		MCScrollMessagesScrolled(this, textx);
 	if (!isdeleted() && texty != t_texty)
-		message_with_args(MCM_scrollbar_drag, texty);
+		MCScrollMessagesScrolled(this, texty);
 }
 
 void MCField::UpdateScrollbars()

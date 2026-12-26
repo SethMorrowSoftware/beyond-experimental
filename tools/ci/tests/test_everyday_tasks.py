@@ -631,7 +631,7 @@ class TheTaskGoesOnWhenTheEngineHasLetGo(unittest.TestCase):
         source = read(os.path.join(ROOT, 'engine', 'src', 'card.cpp'))
         m = re.search(r'^Boolean MCCard::mfocus\(.*?^}', source, re.M | re.S)
         self.assertTrue(m, 'no MCCard::mfocus in card.cpp')
-        self.assertIn('!(mgrabbed && mfocused->getref()->mfocus(x, y))', m.group(0))
+        self.assertIn('!(mgrabbed && MCKeptControl(mfocused->getref())->mfocus(x, y))', m.group(0))
         source = read(os.path.join(ROOT, 'engine', 'src', 'mac-mouse.mm'))
         m = re.search(r'^void MCMacPlatformHandleMouseMove\(.*?^}', source, re.M | re.S)
         self.assertTrue(m, 'no MCMacPlatformHandleMouseMove in mac-mouse.mm')

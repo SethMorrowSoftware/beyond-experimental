@@ -982,6 +982,96 @@ void MCField::getlinkdata(MCRectangle &lrect, MCBlock *&sb, MCBlock *&eb)
 	lrect.x += getcontentx();
 }
 
+void MCField::marklink(bool p_marked)
+{
+	linkmarked = p_marked;
+
+	// (A handler can have put a return between them)
+	if (linkstart != nullptr && linkstart->getparent() != linkend->getparent())
+		linkstart = linkend = nullptr;
+
+	if (linkstart != nullptr)
+	{
+		MCBlock *bptr = linkstart;
+		do
+		{
+			bptr->sethilite(p_marked);
+			bptr = bptr->next();
+		}
+		while (bptr != linkend->next());
+	}
+
+	// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
+	layer_redrawlines(linkrect.y, linkrect.height);
+
+	// When a handler has changed the text meanwhile, parts of the link can be anywhere
+	// in the field, and copies of them have the mark too
+	if (!p_marked && paragraphs != nullptr
+	        && (linkstart == nullptr
+	            || linkend->GetOffset() + linkend->GetLength() - linkstart->GetOffset() != linkei - linksi))
+	{
+		MCParagraph *pgptr = paragraphs;
+		do
+		{
+			MCBlock *bptr = pgptr->getblocks();
+			do
+			{
+				bptr->sethilite(False);
+				bptr = bptr->next();
+			}
+			while (bptr != pgptr->getblocks());
+			pgptr = pgptr->next();
+		}
+		while (pgptr != paragraphs);
+		layer_redrawall();
+	}
+}
+
+bool MCField::clicklink(MCStringRef& r_clicked)
+{
+	if (!linkfield.IsBoundTo(this))
+		return false;
+
+	bool t_clicked = linkmarked;
+	if (t_clicked)
+	{
+		marklink(false);
+		MCStringRef t_link_text = nullptr;
+		if (linkstart != nullptr)
+		{
+			MCBlock *bptr = linkstart;
+			do
+			{
+				bptr->setvisited();
+				bptr = bptr->next();
+			}
+			while (bptr != linkend->next());
+			t_link_text = linkstart->getlinktext();
+		}
+		if (t_link_text != nullptr)
+			r_clicked = MCValueRetain(t_link_text);
+		else if (!returntext(linksi, linkei, r_clicked))
+			r_clicked = MCValueRetain(kMCEmptyString);
+	}
+	forgetlink();
+	return t_clicked;
+}
+
+void MCField::forgetlink(void)
+{
+	if (linkmarked && linkfield.IsValid())
+		linkfield->marklink(false);
+	linkfield = nullptr;
+	linkmarked = false;
+	linkstart = linkend = nullptr;
+}
+
+void MCField::forgetlinkblock(MCBlock *p_block)
+{
+	if (p_block == linkstart || p_block == linkend)
+		linkstart = linkend = nullptr;
+}
+
 // MW-2008-01-30: [[ Bug 5754 ]] If update is true the new selection will be
 //   updated - this is used by MCDispatch::dodrop to ensure dropped text is
 //   rendered selected.

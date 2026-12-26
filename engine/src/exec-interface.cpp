@@ -1682,7 +1682,7 @@ void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_loca
 	         && mfocused->getstate(CS_CREATE_POINTS))
 	        || (mfocused->gettype() == CT_IMAGE && mfocused->getstate(CS_DRAW)
 	            && MCdefaultstackptr->gettool(mfocused) == T_POLYGON)))
-		mfocused->doubleup(1); // cancel polygon create
+		MCKeptControl(mfocused)->doubleup(1); // cancel polygon create
 	if (t_old_mousestack == NULL || t_old_mousestack->getmode() != 0)
 	{
 		MCscreen->setmouseloc(t_old_mousestack, t_old_mouseloc);

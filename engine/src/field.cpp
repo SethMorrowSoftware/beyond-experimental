@@ -71,6 +71,8 @@ Boolean MCField::extendlines;
 Boolean MCField::contiguous = True;
 int2 MCField::widemargin = 14;
 int2 MCField::narrowmargin = 8;
+MCFieldHandle MCField::linkfield;
+bool MCField::linkmarked;
 MCRectangle MCField::linkrect;
 MCBlock *MCField::linkstart;
 MCBlock *MCField::linkend;
@@ -109,6 +111,9 @@ void MCField::initializeinuse(void)
 	activefield = nil;
 	clickedfield = nil;
 	foundfield = nil;
+	linkfield = nil;
+	linkmarked = false;
+	linkstart = linkend = nil;
 }
 
 void MCField::forgetclicked(void)
@@ -451,6 +456,8 @@ void MCField::close()
 		
 		if ((state & CS_IBEAM) != 0)
 			getstack() -> clearibeam();
+		if (linkfield == this)
+			forgetlink();
 		if (clickedfield == this)
 			clickedfield = nil;
 		if (activefield == this)
@@ -814,7 +821,7 @@ Boolean MCField::mfocus(int2 x, int2 y)
 		return True;
 	}
 	Boolean oldstate = True;
-	if (linkstart != NULL)
+	if (linkfield.IsBoundTo(this))
 		oldstate = MCU_point_in_rect(linkrect, mx, my);
 	Boolean getfocus = MCControl::mfocus(x, y);
 	if (getfocus && tool == T_BROWSE && hscrollbar != NULL && vscrollbar != NULL
@@ -864,21 +871,11 @@ Boolean MCField::mfocus(int2 x, int2 y)
 			getstack() -> resetcursor(False);
 	}
 	else
-		if (linkstart != NULL)
+		if (linkfield.IsBoundTo(this))
 		{
 			Boolean newstate = MCU_point_in_rect(linkrect, mx, my);
 			if (newstate != oldstate)
-			{
-				MCBlock *bptr = linkstart;
-				do
-				{
-					bptr->sethilite(newstate);
-					bptr = bptr->next();
-				}
-				while (bptr != linkend->next());
-				// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-				layer_redrawlines(linkrect.y, linkrect.height);
-			}
+				marklink(newstate == True);
 		}
 	return getfocus;
 }
@@ -889,7 +886,7 @@ void MCField::munfocus()
 		getstack()->clearibeam();
 	state &= ~(CS_HSCROLL | CS_VSCROLL | CS_SELECTING | CS_IBEAM);
 	extend = extendwords = False;
-	linkstart = linkend = NULL;
+	forgetlink();
 
 	MCControl::munfocus();
 }
@@ -916,7 +913,7 @@ void MCField::mdrag(void)
 
     // If we're not using engine-based dragging, there isn't anything more to
     // do for the moment.
-	if (!t_auto_start)
+	if (!t_auto_start || isdeleted())
 		return;
 
     // If there is nothing to drag, there are no contents to put on the drag
@@ -967,6 +964,7 @@ Boolean MCField::mdown(uint2 which)
 			clickedfield = this;
 			clickx = mx;
 			clicky = my;
+			forgetlink();
 			// MW-2011-02-26: [[ Bug 9417 ]] We now get a single char click loc
 			//   which then gets extended to the full link in 'getlinkdata()'.
 			if ((flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL)
@@ -975,15 +973,8 @@ Boolean MCField::mdown(uint2 which)
 				getlinkdata(linkrect, linkstart, linkend);
 				if (linkstart != NULL)
 				{
-					MCBlock *bptr = linkstart;
-					do
-					{
-						bptr->sethilite(True);
-						bptr = bptr->next();
-					}
-					while (bptr != linkend->next());
-					// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-					layer_redrawlines(linkrect.y, linkrect.height);
+					linkfield = this;
+					marklink(true);
 					if (!getflag(F_LIST_BEHAVIOR))
 					{
 						message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
@@ -1004,7 +995,8 @@ Boolean MCField::mdown(uint2 which)
 					//    we don't do any of the selection stuff.
 					state |= CS_MOUSEDOWN;
 					getstack()->kfocusset(this);
-					if (!(state & CS_KFOCUSED))
+					// (A handler of openField may delete it too)
+					if (isdeleted() || !(state & CS_KFOCUSED))
 					{
 						state &= ~CS_MFOCUSED;
 						return False;
@@ -1149,36 +1141,11 @@ Boolean MCField::mup(uint2 which, bool p_release)
                             message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
 						else
 						{
-							if (linkstart != NULL)
-                            {
-								if (linkstart->gethilite())
-								{
-									MCBlock *bptr = linkstart;
-									do
-									{
-										bptr->sethilite(False);
-										bptr->setvisited();
-										bptr = bptr->next();
-									}
-									while (bptr != linkend->next());
-									// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-									layer_redrawlines(linkrect.y, linkrect.height);
-                            
-                                    MCAutoStringRef t_string;
-									if (linkstart->getlinktext() == NULL)
-                                    {
-										returntext(linksi, linkei, &t_string);
-                                    }
-									else
-										t_string = MCValueRetain(linkstart->getlinktext());
-									linkstart = linkend = NULL;
-									if (message_with_valueref_args(MCM_link_clicked, *t_string) == ES_NORMAL)
-										return True;
-								}
-								else
-									linkstart = linkend = NULL;
-                            }
-							
+							MCAutoStringRef t_string;
+							if (clicklink(&t_string)
+							        && message_with_valueref_args(MCM_link_clicked, *t_string) == ES_NORMAL)
+								return True;
+
                             message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
 						}
                     }

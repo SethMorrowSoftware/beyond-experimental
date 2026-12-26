@@ -539,6 +539,38 @@ on TestHandlersWhenTheyArePasted
    unlock the clipboard
 end TestHandlersWhenTheyArePasted
 
+-- After a paste the variable it has the long id of the last object that is there. (It had
+-- the one of an object that a handler had deleted.)
+on TestAHandlerDeletesWhatIsPasted
+   local tIt
+   _Make
+   lock the clipboard
+   copy button "a"
+   set the script of card "one" to "on newButton" & return & "delete the target" & return & "end newButton"
+   put "before" into it
+   paste
+   put it into tIt
+   TestAssertIs "a handler deletes it", tIt && the number of buttons of card "one", "before 5"
+   select button "c" and button "a"
+   copy
+   put "before" into it
+   paste
+   put it into tIt
+   TestAssertIs "a handler deletes both", tIt && the number of buttons of card "one", "before 5"
+   set the script of card "one" to "on newButton" & return & "if the short name of the target is" && quote & "a" & quote && "then" & return & \
+         "delete the target" & return & "wait 0 with messages" & return & "end if" & return & "end newButton"
+   paste
+   put it into tIt
+   TestAssertIs "a handler deletes the last one", tIt && the number of buttons of card "one", the long id of button 6 && 6
+   TestAssertIs "   and the other one is there", the short name of tIt, "c"
+   set the script of card "one" to empty
+   paste
+   put it into tIt
+   TestAssertIs "no handler deletes one", tIt && the number of buttons of card "one", the long id of button 8 && 8
+   TestAssertIs "   and it is the last one", the short name of tIt, "a"
+   unlock the clipboard
+end TestAHandlerDeletesWhatIsPasted
+
 on TestHandlersWhenTheyAreCutOrDeleted
    _CheckHandlers "they are cut", "lock the clipboard|select button 'a' and button 'c'", "cut"
    unlock the clipboard
