@@ -175,7 +175,7 @@ def on_one(kind):
         ('the backdrop', opened('Main') + ['look'] + after(['set the backdrop to "blue"', 'set the backdrop to "none"'])),
         ('a picture of the main one', opened('Main') + ['look', 'do screenCheckPicture "300,240,320,250"']),
     ]
-    return out + with_a_tooltip() + at_the_corner('the main one', width, height) + \
+    return out + with_a_tooltip() + at_the_corner(kind, 'the main one', width, height) + \
         with_panels(kind, 1, 'left', 'top', 'bottom')
 
 
@@ -193,11 +193,12 @@ def with_a_tooltip():
             ('its button is deleted', 'delete button "tip" of ' + MAIN))]
 
 
-def at_the_corner(screen, right, bottom):
-    """What opens near the edge: a stack is at this corner of a screen"""
+def at_the_corner(kind, screen, right, bottom):
+    """What opens near the edge: a stack is at this corner of a screen. (On a Mac the menus but
+    those of combo boxes are the system's own, and no other script runs while one is open.)"""
     place = 'do set the bottomRight of %s to %d,%d' % (MAIN, right - 10, bottom - 10)
     out = []
-    for menu in ('pulldown', 'option', 'comboBox', 'popup'):
+    for menu in ('comboBox',) if kind == 'mac' else ('pulldown', 'option', 'comboBox', 'popup'):
         out.append(('a menu at the corner of %s: %s' % (screen, menu), opened('Main') + [
             place, 'do screenCheckMenu "%s", "200,170,290,195", 8' % menu, 'look',
             'open menu Main 280,180', 'look', 'no menu', 'look']))
@@ -263,7 +264,7 @@ def on_more(kind):
         out.append(('full screen on the second, ' + how, opened('Main') + [
             'do set the loc of %s to 1700,300' % MAIN, 'do set the fullscreenMode of %s to "%s"' % (MAIN, how)] +
                     after(['set the fullscreen of %s to true' % MAIN, 'set the fullscreen of %s to false' % MAIN])))
-    return out + at_the_corner('the second', 2304, 768) + with_panels(kind, 2, 'right', 'top', 'bottom')
+    return out + at_the_corner(kind, 'the second', 2304, 768) + with_panels(kind, 2, 'right', 'top', 'bottom')
 
 
 def scenarios(kind):

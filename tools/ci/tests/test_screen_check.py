@@ -65,7 +65,7 @@ class Layouts(unittest.TestCase):
             actions = dict(sc.on_one(kind))
             self.assertIn('do set the loc of stack "Main" to ' + at, actions['the main one becomes smaller'])
             self.assertIn('do set the bottomRight of stack "Main" to ' + corner,
-                          actions['a menu at the corner of the main one: popup'])
+                          actions['a menu at the corner of the main one: comboBox'])
 
     def test_the_main_one_is_the_largest(self):
         for name, screens in sc.LAYOUTS.items():
@@ -117,7 +117,9 @@ class Scenarios(unittest.TestCase):
                 self.assertEqual('a panel at the left of screen 1' in names, kind != 'windows')
                 wine = names
         with on('mac'):
-            self.assertEqual([name for name, _ in sc.scenarios('mac')], wine)
+            # (no script runs while a menu of the system is open)
+            self.assertEqual([name for name, _ in sc.scenarios('mac')],
+                             [name for name in wine if not name.endswith((': pulldown', ': option', ': popup'))])
 
     def test_windows_has_no_second_one(self):
         with on('windows'):
@@ -140,7 +142,7 @@ class Scenarios(unittest.TestCase):
                     self.assertLessEqual(used, made, name)
 
     def test_what_is_done_at_the_corner_is_in_the_stack(self):
-        for _, actions in sc.at_the_corner('it', 1280, 1024):
+        for _, actions in sc.at_the_corner('windows', 'it', 1280, 1024):
             for action in actions:
                 if action.startswith(('open menu ', 'over ', 'do screenCheck', 'later ')):
                     # (it is 300 pixels wide and 200 high)

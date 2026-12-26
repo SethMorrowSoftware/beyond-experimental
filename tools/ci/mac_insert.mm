@@ -147,10 +147,12 @@ static NSDictionary *AboutWindow(NSWindow *p_window)
 static void WriteWindows(NSString *p_path)
 {
 	NSMutableArray<NSWindow *> *t_windows = [NSMutableArray array];
-	for (NSNumber *t_number in [NSWindow windowNumbersWithOptions:0])
+	for (NSNumber *t_number in [NSWindow windowNumbersWithOptions:NSWindowNumberListAllSpaces])
 	{
+		// (the engine has an empty one behind all others, for what floats above them)
 		NSWindow *t_window = [NSApp windowWithWindowNumber:t_number.integerValue];
-		if (t_window != nil && t_window.visible && ![NSStringFromClass(t_window.class) isEqualToString:@"NSStatusBarWindow"])
+		if (t_window != nil && t_window.visible && !NSIsEmptyRect(t_window.frame) &&
+			![NSStringFromClass(t_window.class) isEqualToString:@"NSStatusBarWindow"])
 			[t_windows addObject:t_window];
 	}
 	for (NSWindow *t_window in NSApp.windows)
