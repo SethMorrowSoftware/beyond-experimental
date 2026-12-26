@@ -287,3 +287,48 @@ on TestTheTopStack
    TestAssertIs "and the default stack", _Seen(), ",B"
    _TearDown
 end TestTheTopStack
+
+-- Tries to make a stack in DefaultB, which is in another stack itself. With DefaultC in
+-- front and DefaultA as the default stack
+private function _MakeOneThatCannotBe pHandler, pStatement
+   local tError
+   _Setup
+   if pHandler is not empty then
+      set the script of button 1 of card 1 of stack "DefaultC" to _Script("on" && pHandler, pStatement, \
+            "send" && quote & "Told" && quote & "&& the short name of this stack to" && the long id of me, "pass" && pHandler, "end" && pHandler)
+      insert the script of button 1 of card 1 of stack "DefaultC" into front
+   end if
+   set the mainStack of stack "DefaultB" to "DefaultA"
+   topLevel stack "DefaultC"
+   set the defaultStack to "DefaultA"
+   put "no error" into tError
+   try
+      create stack "DefaultD" in stack "DefaultB"
+   catch tError
+   end try
+   if pHandler is not empty then
+      remove the script of button 1 of card 1 of stack "DefaultC" from front
+   end if
+   return tError
+end _MakeOneThatCannotBe
+
+on TestAStackThatCannotBeMade
+   local tOpen
+   TestAssert "a stack in a stack that is in another one", TestErrorMatches(_MakeOneThatCannotBe(), "EE_STACK_NOTMAINSTACK")
+   put the openStacks into tOpen
+   TestAssertIs "the default stack is the same", char -1 of the short name of this stack, "A"
+   TestAssertIs "there is no new stack", there is a stack "DefaultD", false
+   TestAssertIs "and none is left open", line 1 of tOpen, "DefaultC"
+   _TearDown
+end TestAStackThatCannotBeMade
+
+on TestAHandlerDeletesAStackThatCannotBeMade
+   local tHandler
+   repeat for each item tHandler in "openStack,openCard,closeCard,closeStack"
+      get _MakeOneThatCannotBe(tHandler, "delete this stack")
+      TestAssertIs tHandler && "deletes it", there is a stack "DefaultD", false
+      TestAssertIs tHandler & ": the default stack is the same", char -1 of the short name of this stack, "A"
+      TestAssertIs tHandler & ": what is in front", line 1 of the openStacks, "DefaultC"
+   end repeat
+   _TearDown
+end TestAHandlerDeletesAStackThatCannotBeMade

@@ -3169,7 +3169,17 @@ void MCInterfaceExecCreateStack(MCExecContext& ctxt, MCObject *p_object, MCStrin
 	if (!t_has_what_it_needs)
 	{
 		MCTemplatesGetStack()->setflag(wasvisible, F_VISIBLE);
-		delete t_stack;
+		t_default_before.giveback();
+
+		// (A handler of what comes when it closes may delete it)
+		t_stack->close();
+		if (!t_stack->isdeleted())
+		{
+			MCMessagesLocked t_locked;
+			if (t_stack->del(false))
+				t_stack->scheduledelete();
+		}
+
 		ctxt . LegacyThrow(EE_CREATE_BADBGORCARD);
 		return;
 	}
