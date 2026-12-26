@@ -389,7 +389,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	Boolean abort = False;
 
 	if (editing != NULL && card != curcard)
-		stopedit();
+		leaveedit();
 	if (!opened)
 	{
 		curcard = card;
@@ -1572,8 +1572,7 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 	// OXT-Beyond: (the templateStack has no cards, and this never ended)
 	if (cards == NULL)
 		return false;
-	if (editing != NULL)
-		stopedit();
+	leaveedit();
 
 	MCDefaultStackBefore t_default_before;
 	MCDefaultStackSet(this);
@@ -1607,8 +1606,7 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 	}
 	MCerrorlock--;
 	t_walk.Finish();
-	if (editing != NULL)
-		stopedit();
+	leaveedit();
 	
 	// OXT-Beyond: (a function has deleted the stack, or the one from before)
 	t_default_before.giveback();

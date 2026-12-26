@@ -810,8 +810,13 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 {
 	if (!opened || state & CS_IGNORE_CLOSE)
 		return False;
+	// (A handler of what this sends may delete the card or the stack)
+	MCObjectKeeper t_keeper(this);
+	t_keeper.keep(curcard);
 	if (curcard->kdown(p_string, key))
 		return True;
+	if (isdeleted())
+		return False;
 	MCObject *optr;
 	switch (key)
 	{

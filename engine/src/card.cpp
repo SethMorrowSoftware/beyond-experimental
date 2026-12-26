@@ -464,7 +464,7 @@ Boolean MCCard::kdown(MCStringRef p_string, KeySym key)
 {
 	MCTooltipClose();
 	if (kfocused != NULL && getstack()->gettool(this) == T_BROWSE)
-		return kfocused->getref()->kdown(p_string, key);
+		return MCKeptControl(kfocused->getref())->kdown(p_string, key);
 	if (MCObject::kdown(p_string, key))
 		return True;
 	return False;
@@ -473,7 +473,7 @@ Boolean MCCard::kdown(MCStringRef p_string, KeySym key)
 Boolean MCCard::kup(MCStringRef p_string, KeySym key)
 {
 	if (kfocused != NULL && getstack()->gettool(this) == T_BROWSE)
-		return kfocused->getref()->kup(p_string, key);
+		return MCKeptControl(kfocused->getref())->kup(p_string, key);
 	return MCObject::kup(p_string, key);
 }
 
@@ -1276,7 +1276,7 @@ void MCCard::paste(void)
 
 	// It comes after the card that the stack is at. While a group is edited, the current card is
 	// one that is there for the editing only. (A handler may delete the stack)
-	t_stack -> stopedit();
+	t_stack -> leaveedit();
 	if (!t_stack . IsValid())
 		return;
 

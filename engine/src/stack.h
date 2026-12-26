@@ -766,6 +766,9 @@ public:
 	void ungroup(MCGroup *source);
 	void startedit(MCGroup *group);
 	void stopedit();
+	// For what changes, saves or copies the cards: when a handler of the last messages
+	// begins it again, it ends once more, without messages
+	void leaveedit();
 	// Stops it when an object is about to go that it can't do without: the group, one
 	// that it is in, its card, or the card that is shown again afterwards
 	void stopeditof(MCObject *p_object);
@@ -943,6 +946,8 @@ public:
 		return _menubar;
 	}
 
+	// Whether a card is the one that is there only while a group is edited
+	bool iscardofediting(MCObject *p_card);
 	MCGroup *getediting(void)
 	{
 		return editing;

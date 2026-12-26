@@ -566,7 +566,7 @@ Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
 		default:
 			newkfocused = kfocused;
 			MCControlHandle oldfocused(kfocused);
-			if (kfocused->kdown(p_string, key))
+			if (MCKeptControl(kfocused)->kdown(p_string, key))
 			{
 				if (holds(oldfocused))
 					radio(0, oldfocused);
@@ -576,14 +576,14 @@ Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
 			newkfocused = NULL;
 			return False;
 		}
-	return kfocused->kdown(p_string, key);
+	return MCKeptControl(kfocused)->kdown(p_string, key);
 }
 
 Boolean MCGroup::kup(MCStringRef p_string, KeySym key)
 {
 	if (kfocused == NULL)
 		return False;
-	return kfocused->kup(p_string, key);
+	return MCKeptControl(kfocused)->kup(p_string, key);
 }
 
 void MCGroup::mdrag(void)

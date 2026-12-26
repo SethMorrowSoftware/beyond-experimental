@@ -238,3 +238,36 @@ on TestAButtonThatHadAKey
    end repeat
    TestAssertIs "keys that do nothing", tWrong, 0
 end TestAButtonThatHadAKey
+
+-- The menu bar gets mouseDown before one of its shortcuts is used. A handler of that can
+-- delete what has the keyboard, which the key was sent to first. (It is a front script: a
+-- menu can't delete its own card)
+on TestDeleteWhatHasTheKeyboard
+   local tWhat, tDelete
+   create invisible stack "Menu Keys Two"
+   create button "Front" in card 1 of stack "Menu Keys Two"
+   repeat for each item tWhat in "field 'Typed' of card 1,card 1,stack"
+      if there is a stack "Menu Keys" then delete stack "Menu Keys"
+      TestSetup
+      set the menubar of stack "Menu Keys" to "Bar"
+      create field "Typed" in card 1 of stack "Menu Keys"
+      put "delete" && tWhat && "of stack 'Menu Keys'" into tDelete
+      replace "stack of stack" with "stack" in tDelete
+      replace "'" with quote in tDelete
+      set the script of button "Front" of card 1 of stack "Menu Keys Two" to \
+            "on mouseDown" & return & \
+            "put empty into button" && quote & "File" & quote && "of card 1 of stack" && quote & "Menu Keys" & quote & return & \
+            tDelete & return & "wait 0 milliseconds with messages" & return & "end mouseDown"
+      insert the script of button "Front" of card 1 of stack "Menu Keys Two" into front
+      set the defaultStack to "Menu Keys"
+      focus on field "Typed"
+      type "n" with controlKey
+      remove the script of button "Front" of card 1 of stack "Menu Keys Two" from front
+      wait 0 milliseconds with messages
+      if tWhat is "stack" then
+         TestAssert "the stack is gone", there is no stack "Menu Keys"
+      else
+         TestAssert tWhat && "is gone", there is no field "Typed" of card 1 of stack "Menu Keys"
+      end if
+   end repeat
+end TestDeleteWhatHasTheKeyboard

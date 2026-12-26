@@ -2042,14 +2042,25 @@ void MCInterfaceProcessToContainer(MCExecContext& ctxt, MCObjectPtr *p_objects, 
 			{
                 MCDefaultStackBefore t_default_before;
                 MCDefaultStackSet(static_cast<MCStack *>(p_dst . object));
-				MCDefaultStackGet() -> stopedit();
 
-				MCCard *t_card;
-				t_card = static_cast<MCCard *>(t_object);
+				// (The one that is there only while a group is edited goes when that ends, and
+				// is copied all the same)
+				bool t_is_for_editing;
+				t_is_for_editing = t_object -> getstack() -> iscardofediting(t_object);
+				MCDefaultStackGet() -> leaveedit();
 
-				t_new_object = t_card -> clone(True, True);
+				// (A handler of what that sends may delete the card or the stack, too)
+				if (p_dst . object -> isdeleted())
+					ctxt . LegacyThrow(EE_CLIPBOARD_BADDEST);
+				else if (t_object -> isdeleted() && !t_is_for_editing)
+					ctxt . LegacyThrow(EE_CLIPBOARD_BADOBJ);
+				else
+					t_new_object = static_cast<MCCard *>(t_object) -> clone(True, True);
 
                 t_default_before.giveback();
+
+				if (ctxt . HasError())
+					return;
 			}
 		}
 		break;
@@ -2119,7 +2130,7 @@ void MCInterfaceProcessToContainer(MCExecContext& ctxt, MCObjectPtr *p_objects, 
 				if (!t_new_control -> isdeleted())
 				{
 					if (t_changes_stack)
-						t_new_control -> resetfontindex(t_old_stack . IsValid() ? t_old_stack . Get() : MCDefaultStackGet() . Get());
+						t_new_control -> resetfontindex(t_old_stack . IsValid() ? t_old_stack . Get() : MCDefaultStackGet());
 
 					// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 					t_new_control -> layer_redrawall();
@@ -3247,7 +3258,7 @@ void MCInterfaceExecCreateCard(MCExecContext& ctxt, MCStringRef p_new_name, MCSt
     		return;
     }
     
-    p_parent->stopedit();
+    p_parent->leaveedit();
     MCObject *t_object = MCTemplatesGetCard()->clone(True, False,p_parent);
     
     if (p_new_name != nil)
@@ -3381,7 +3392,8 @@ void MCInterfaceExecCreateWidget(MCExecContext& ctxt, MCStringRef p_new_name, MC
 void MCInterfaceExecClone(MCExecContext& ctxt, MCObject *p_target, MCStringRef p_new_name, bool p_force_invisible)
 {
 	// OXT-Beyond: it is asked for its name after the message newStack, whose handler may
-	// have deleted it (or reset the templateStack)
+	// have deleted it (or reset the templateStack). And the card that is there only while a
+	// group is edited goes when that ends, and is copied all the same
 	MCObjectKeeper t_keeper(p_target);
 
     MCDefaultStackBefore t_default_before;
@@ -3433,7 +3445,7 @@ void MCInterfaceExecClone(MCExecContext& ctxt, MCObject *p_target, MCStringRef p
 		else
 		{
 			MCCard *t_card = (MCCard *)p_target;
-			t_card->getstack()->stopedit();
+			t_card->getstack()->leaveedit();
 			t_object = t_card->clone(True, True);
 		}
 		break;

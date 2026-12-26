@@ -1074,6 +1074,44 @@ on TestEditAGroupThatGoes
    end repeat
 end TestEditAGroupThatGoes
 
+-- A handler of the last messages of the editing begins it again. What needs the cards of
+-- the stack ends it once more
+on TestEditAGroupAgainWhenTheEditingStops
+   local tCase, tStatement
+   set the itemDelimiter to ">"
+   repeat for each line tCase in \
+         "focusOut>delete group 'own' of card 'one'>one+shared two+shared three+shared four at one" & return & \
+         "focusIn>delete group 'own' of card 'one'>one+shared two+shared three+shared four at one" & return & \
+         "focusIn>create card 'new'>one+own+shared new+shared two+shared three+shared four at new" & return & \
+         "focusIn>clone card 'two'>one+own+shared two+shared two+shared three+shared four at two" & return & \
+         "focusIn>copy card 'two' to stack 'test'>one+own+shared two+shared two+shared three+shared four at two" & return & \
+         "focusIn>copy card 'two'|paste>one+own+shared two+shared two+shared three+shared four at two" & return & \
+         "focusIn>go card 'two'>one+own+shared two+shared three+shared four at two" & return & \
+         "focusIn>sort cards by the number of this card is 1>two+shared three+shared four one+own+shared at two"
+      put item 2 of tCase into tStatement
+      _Check item 1 of tCase & ":" && tStatement, "stack 'test'", \
+            "local sIsDone|on" && item 1 of tCase & "|if sIsDone then pass" && item 1 of tCase & "|put true into sIsDone|start editing group 'own' of card 'one' of stack 'test'|WAIT|end" && item 1 of tCase, \
+            "lock messages|create field 'typed' in group 'own' of card 'one'|" & kEdit & "select text of field 'typed' of this card|unlock messages|" & tStatement & "|_CheckNotEdited", \
+            item 3 of tCase
+   end repeat
+end TestEditAGroupAgainWhenTheEditingStops
+
+on _CheckNotEdited
+   TestAssert "the editing is over", not the editBackground of stack "test"
+end _CheckNotEdited
+
+-- The card that is there only while a group is edited goes when a handler still runs. A
+-- copy of it is an empty card, as it always was
+on TestCopyTheCardOfTheEditing
+   local tStatement
+   repeat for each item tStatement in "clone this card,copy this card to this stack,copy this card to stack 'test'"
+      _Check tStatement, "stack 'test'", \
+            "on focusIn|get 1|WAIT|end focusIn", \
+            kEdit & tStatement & "|_CheckNotEdited", \
+            "one+own+shared new two+shared three+shared four at new"
+   end repeat
+end TestCopyTheCardOfTheEditing
+
 -- A group of several cards. (It is ungrouped on this card only)
 on TestUngroupAGroupOfACardThatIsLeft
    _Check "on the card that is shown", "stack 'test'", \

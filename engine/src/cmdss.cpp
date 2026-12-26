@@ -612,7 +612,7 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
     // SN-2014-05-13 [[ Bug 12423 ]]
     // Temporary fix: stopedit put back where it was before refactoring
     if (sptr != nil)
-        sptr -> stopedit();
+        sptr -> leaveedit();
 	
 	MCObjectHandle t_there(sptr);
 	if (background != NULL && sptr != nil)

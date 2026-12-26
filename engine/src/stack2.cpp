@@ -697,8 +697,7 @@ void MCStack::kfocusset(MCControl *target)
 
 MCStack *MCStack::clone()
 {
-	if (editing != NULL)
-		stopedit();
+	leaveedit();
 	MCStack *newsptr = nil;
 	/* UNCHECKED */ MCStackSecurityCopyStack(this, newsptr);
 	MCdispatcher->appendstack(newsptr);
@@ -989,9 +988,17 @@ void MCStack::stopedit()
 	MCSelectedObjectsClear(true);
 	if (editing == NULL)
 		return;
-	curcard->close();
+	MCCard *t_card = curcard;
+	t_card->close();
 	if (editing == NULL)
 		return;
+	if (curcard != t_card)
+	{
+		// (A handler has stopped it and begun to edit again. That ends, too, without
+		// messages)
+		MCMessagesLocked t_locked;
+		curcard->close();
+	}
 
 	// The group takes back what is on its card, in the order that it has there. What
 	// is not on it any more, as a group that was removed from the card, stays with the
@@ -1051,6 +1058,21 @@ void MCStack::stopedit()
 	// (A handler of the messages about the focus may delete the group, or leave its card)
 	if (t_edited.IsValid() && t_edited->getopened() && gettool(this) == T_POINTER)
 		MCSelectedObjectsAdd(t_edited);
+}
+
+void MCStack::leaveedit()
+{
+	stopedit();
+	if (editing != NULL)
+	{
+		MCMessagesLocked t_locked;
+		stopedit();
+	}
+}
+
+bool MCStack::iscardofediting(MCObject *p_card)
+{
+	return editing != NULL && p_card == curcard;
 }
 
 // Whether the editing of a group needs an object to go on, and to end

@@ -562,8 +562,7 @@ IO_stat MCStack::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	//   its children.
 	MCLogicalFontTableBuild(this, 0, p_version);
 
-	if (editing != NULL)
-		stopedit();
+	leaveedit();
 	
 	if (linkatts != NULL)
 		flags |= F_LINK_ATTS;
