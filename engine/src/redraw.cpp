@@ -41,6 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 #include "bitmapeffect.h"
 #include "tilecache.h"
+#include "visual.h"
 #include "context.h"
 
 #include "graphicscontext.h"
@@ -1368,12 +1369,12 @@ void MCRedrawUnlockScreenWithEffects(void)
 		return;
 
 	MClockscreen--;
-	if (MClockscreen == 0 && MCcur_effects != nil)
+	if (MClockscreen == 0 && MCEffectsAreWaiting())
 	{
 		Boolean t_abort;
 		
 		// MW-2011-09-24: [[ Effects ]] Play an effect in the chosen rect.
-		MCdefaultstackptr -> effectrect(MCcur_effects_rect, t_abort);
+		MCdefaultstackptr -> effectrect(MCEffectsGetRect(), t_abort);
 	}
 	
 	if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)

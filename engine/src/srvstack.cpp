@@ -178,17 +178,8 @@ void MCStack::applyscroll(void)
 
 void MCStack::effectrect(const MCRectangle& p_rect, Boolean& r_abort)
 {
-	MCEffectList *t_effects = MCcur_effects;
-	MCcur_effects = NULL;
-	
 	// There are no visual effects in server mode
-	while(t_effects != NULL)
-	{
-		MCEffectList *t_effect;
-		t_effect = t_effects;
-		t_effects = t_effects -> next;
-		delete t_effect;
-	}
+	MCEffectsForget();
 }
 
 // MM-2013-03-06: [[ RefactorGraphics ]] Added to allow server engines to compile.

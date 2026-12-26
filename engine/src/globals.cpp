@@ -230,9 +230,6 @@ Boolean MCbufferimages;
 MCObjectList *MCbackscripts;
 MCObjectList *MCfrontscripts;
 
-// MW-2011-09-24: [[ Effects ]] Add support for rect restriction on lock/unlock screen with effects.
-MCRectangle MCcur_effects_rect;
-MCEffectList *MCcur_effects;
 MCError *MCperror;
 MCError *MCeerror;
 MCVariable *MCglobals;
@@ -429,7 +426,6 @@ void X_clear_globals(void)
 	MCbufferimages = False;
 	MCbackscripts = nil;
 	MCfrontscripts = nil;
-	MCcur_effects = nil;
 	MCperror = nil;
 	MCeerror = nil;
 	MCglobals = nil;
@@ -505,6 +501,7 @@ void X_clear_globals(void)
 	MCDateTimeInitializeSettings();
 	
 	MCCompiledExpressionsInitialize();
+	MCEffectsInitialize();
 	MCFilesInitialize();
 	MCHyperCardInitialize();
 	MCInterfaceInitializeSettings();
@@ -1014,12 +1011,7 @@ int X_close(void)
 
 	MCS_shutdown();
 	delete MCundos;
-	while (MCcur_effects != NULL)
-	{
-		MCEffectList *veptr = MCcur_effects;
-        MCcur_effects = MCcur_effects->getnext();
-		delete veptr;
-	}
+	MCEffectsFinalize();
 
 	if (MCcurtheme != NULL)
 		MCcurtheme -> unload();

@@ -3577,12 +3577,12 @@ void MCInterfaceExecLockScreenForEffect(MCExecContext& ctxt, MCRectangle *p_regi
 	{
 		// MW-2011-09-24: [[ Effects ]] Process the 'rect' clause (if any).
 		if (p_region == nil)
-			MCcur_effects_rect = MCdefaultstackptr -> getcurcard() -> getrect();
+			MCEffectsSetRect(MCdefaultstackptr -> getcurcard() -> getrect());
 		else
             // AL-2014-03-27: [[ Bug 12038 ]] Actually set the effect rect.
-			MCcur_effects_rect = *p_region;
+			MCEffectsSetRect(*p_region);
 		
-		MCdefaultstackptr -> snapshotwindow(MCcur_effects_rect);
+		MCdefaultstackptr -> snapshotwindow(MCEffectsGetRect());
 	}
 	
 	// OXT-Beyond: as for lock screen
@@ -4534,7 +4534,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 	if (oldstack != NULL)
 	{
 		// MW-2011-10-01: [[ Effects ]] Snapshot the old stack window.
-		if (!MCRedrawIsScreenLocked() && MCcur_effects != NULL)
+		if (!MCRedrawIsScreenLocked() && MCEffectsAreWaiting())
 			oldstack -> snapshotwindow(oldstack -> getcurcard() -> getrect());
 		
 		// MW-2011-10-01: [[ Redraw ]] Lock the screen until we are done.
@@ -4600,7 +4600,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 #ifdef _MOBILE
 	// MW-2011-01-30: [[ Effects ]] On Mobile, we must twiddle with snapshots to
 	//   ensure go stack with visual effect works.
-	if (oldstack == nil && MCcur_effects != nil && MCdefaultstackptr != t_stack)
+	if (oldstack == nil && MCEffectsAreWaiting() && MCdefaultstackptr != t_stack)
 	{
 		MCdefaultstackptr -> snapshotwindow(MCdefaultstackptr -> getcurcard() -> getrect());
 		t_stack -> takewindowsnapshot(MCdefaultstackptr);
@@ -4622,7 +4622,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 		
 		MCRedrawUnlockScreen();
 		
-		if (MCcur_effects != nil)
+		if (MCEffectsAreWaiting())
 		{
 			Boolean t_abort;
 			t_stack -> effectrect(t_stack -> getcurcard() -> getrect(), t_abort);
@@ -4637,7 +4637,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 	
 #ifdef _MOBILE
 	// MW-2011-01-30: [[ Effects ]] Apply any stack level visual efect.
-	if (oldstack == nil && MCcur_effects != nil && MCdefaultstackptr != t_stack)
+	if (oldstack == nil && MCEffectsAreWaiting() && MCdefaultstackptr != t_stack)
 	{
 		MCRedrawUnlockScreen();
 		
@@ -4711,16 +4711,7 @@ void MCInterfaceExecGoHome(MCExecContext& ctxt, MCCard *p_card)
 
 void MCInterfaceExecVisualEffect(MCExecContext& ctxt, MCInterfaceVisualEffect p_effect)
 {
-	MCEffectList *effectptr = MCcur_effects;
-	if (effectptr == nil)
-		MCcur_effects = effectptr = new (nothrow) MCEffectList;
-	else
-	{
-		while (effectptr->next != NULL)
-			effectptr = effectptr->next;
-		effectptr->next = new (nothrow) MCEffectList;
-		effectptr = effectptr->next;
-	}
+	MCEffectList *effectptr = new (nothrow) MCEffectList;
 	
 	effectptr -> type = p_effect . type;
 	effectptr -> direction = p_effect . direction;
@@ -4746,4 +4737,6 @@ void MCInterfaceExecVisualEffect(MCExecContext& ctxt, MCInterfaceVisualEffect p_
 	}
 
 	effectptr -> arguments = t_arguments;
+	
+	MCEffectsAdd(effectptr);
 }

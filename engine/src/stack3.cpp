@@ -1105,7 +1105,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 
 	// MW-2011-09-13: [[ Effects ]] If the screen isn't locked and we want an effect then
 	//   take a snapshot.
-	if (!MCRedrawIsScreenLocked() && MCcur_effects != nil)
+	if (!MCRedrawIsScreenLocked() && MCEffectsAreWaiting())
 		snapshotwindow(curcard -> getrect());
 	
 	// MW-2011-09-14: [[ Redraw ]] We lock the screen between before closeCard and until
@@ -1263,12 +1263,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	if (MCRedrawIsScreenLocked())
 	{
-		while (MCcur_effects != NULL)
-		{
-			MCEffectList *veptr = MCcur_effects;
-			MCcur_effects = MCcur_effects->next;
-			delete veptr;
-		}
+		MCEffectsForget();
 
 		if (card != oldcard)
 		{

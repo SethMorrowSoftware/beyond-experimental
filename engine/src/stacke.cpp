@@ -252,8 +252,7 @@ bool MCStackRenderEffect(MCStackSurface *p_target, MCRegionRef p_region, void *p
 void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 {
 	// Get the list of effects.
-	MCEffectList *t_effects = MCcur_effects;
-	MCcur_effects = NULL;
+	MCEffectList *t_effects = MCEffectsTake();
 
 	// If the window isn't opened or hasn't been attached (plugin) or if we have no
 	// snapshot to use, this is a no-op.

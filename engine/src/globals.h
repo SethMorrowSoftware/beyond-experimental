@@ -168,9 +168,6 @@ extern Boolean MCbufferimages;
 extern MCObjectList *MCbackscripts;
 extern MCObjectList *MCfrontscripts;
 
-// MW-2011-09-24: [[ Effects ]] Add support for rect restriction on lock/unlock screen with effects.
-extern MCRectangle MCcur_effects_rect;
-extern MCEffectList *MCcur_effects;
 extern MCError *MCperror;
 extern MCError *MCeerror;
 extern MCVariable *MCmb;
