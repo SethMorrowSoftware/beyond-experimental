@@ -382,7 +382,12 @@ private:
 			m_pattern += ")";
 		}
 		else if (t_kind < 83 && m_groups > 0)
-			number(random_below(2) != 0 ? "\\g{%d}" : "(?:\\%d)", group());
+		{
+			/* (in this order: compilers differ in which argument of a call
+			   they work out first) */
+			int t_group = group();
+			number(random_below(2) != 0 ? "\\g{%d}" : "(?:\\%d)", t_group);
+		}
 		else if (t_kind < 87 && m_groups > 0)
 		{
 			/* (with nothing before it, it could call itself without end) */
