@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "cursors.h"
 #include "interface-settings.h"
 #include "mctheme.h"
 #include "redraw.h"
@@ -940,7 +941,7 @@ void MCField::computedrag()
 	selectedmark(False, si, ei, False);
 	uint2 c = ti >= si && ti < ei ? PI_ARROW : PI_IBEAM;
 
-	getstack()->setcursor(MCcursors[c], False);
+	getstack()->setcursor(MCCursorsGetStandard(c), False);
 	//XCURSORS
 	getstack()->cursoroverride = ( c==PI_ARROW) ;
 }
@@ -1714,7 +1715,7 @@ void MCField::endselection()
 			locmark(False, False, False, False, True, ti, ei);
 			selectedmark(False, si, ei, False);
 			uint2 c = ti >= si && ti <= ei ? PI_ARROW : PI_IBEAM;
-			getstack()->setcursor(MCcursors[c], False);
+			getstack()->setcursor(MCCursorsGetStandard(c), False);
 		}
 	}
 }

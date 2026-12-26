@@ -570,9 +570,6 @@ Boolean MCScreenDC::open()
     MCColor c;
     c.red = c.green = c.blue = 0x0;
     
-    for (uint32_t i = 0; i < PI_NCURSORS; i++)
-        MCcursors[i] = nil;
-    
     //g_object_unref(cdata);
     //g_object_unref(cmask);
     

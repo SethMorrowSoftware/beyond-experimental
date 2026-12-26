@@ -23,6 +23,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dispatch.h"
 #include "globals.h"
+#include "cursors.h"
 #include "uidc.h"
 #include "image.h"
 
@@ -165,43 +166,39 @@ void MCScreenDC::resetcursors(void)
 	MCdispatcher -> clearcursors();
 
 	// XP and above allow alpha-blended cursors
+	MCCursorSupport t_support;
 	if (MCmajorosversion >= MCOSVersionMake(5,1,0))
 	{
-		MCcursormaxsize = 128;
-		MCcursorcanbealpha = True;
+		t_support . largest = 128;
 
 		HDC winhdc = GetDC(NULL);
-		if (GetDeviceCaps(winhdc, BITSPIXEL) < 24)
-			MCcursorcanbealpha = False;
-		else
-			MCcursorcanbealpha = True;
-
+		t_support . alpha = GetDeviceCaps(winhdc, BITSPIXEL) >= 24;
 		ReleaseDC(NULL, winhdc);
 	}
 	else
 	{
-		MCcursormaxsize = GetSystemMetrics(SM_CXCURSOR);
-		MCcursorcanbealpha = False;
+		t_support . largest = GetSystemMetrics(SM_CXCURSOR);
+		t_support . alpha = false;
 	}
 
 	// Need to check: Windows 2000 for color cursors?
 	if (MCmajorosversion >= MCOSVersionMake(5,0,0))
-		MCcursorcanbecolor = True;
+		t_support . color = true;
 	else
-		MCcursorbwonly = True;
+		t_support . black_and_white = true;
+	MCCursorsSetSupport(t_support);
 
 	// IM-2013-07-17: [[ bug 9836 ]] ensure we create an empty cursor at index 0
 	for(uint32_t i = 0; i < PI_NCURSORS; i++)
 	{
-		freecursor(MCcursors[i]);
-		MCcursors[i] = nil;
+		MCCursorsSetStandard(i, nil);
 
 		MCImage *t_image;
 		t_image = (MCImage *)MCdispatcher -> getobjid(CT_IMAGE, i);
 		if (t_image != nil)
-			MCcursors[i] = t_image -> createcursor();
+			MCCursorsSetStandard(i, t_image -> createcursor());
 		else
-			MCcursors[i] = create_standard_cursor(kMCStandardWindowsCursors[i]);
+			MCCursorsSetStandard(i, create_standard_cursor(kMCStandardWindowsCursors[i]));
 	}
 }
 

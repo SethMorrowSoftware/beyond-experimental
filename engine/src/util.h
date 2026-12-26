@@ -34,7 +34,7 @@ typedef struct
 {
 	uint2 lockscreen;
 	MCSemaphore errorlock;
-	Boolean watchcursor;
+	bool watchcursor;
 	Boolean lockerrors;
 	Boolean lockmessages;
 	Boolean lockmoves;

@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "card.h"
 #include "globals.h"
+#include "cursors.h"
 #include "interface-settings.h"
 #include "osspec.h"
 
@@ -223,7 +224,6 @@ Boolean MCScreenDC::open()
 
 	mousetimer = 0;
 	grabbed = False;
-	MCcursors[PI_NONE] = nil;
 
 	//create an invisible main window for all the dlgs, secondary windows to use as their
 	//parent window, so that they will not have icons show up in the desktop taskbar
@@ -1078,7 +1078,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
 		snapdone = False;
 		rubbering = False;
 		SetFocus(hwndsnap);
-		setcursor(nil, MCcursors[PI_CROSS]);
+		setcursor(nil, MCCursorsGetStandard(PI_CROSS));
 		SetROP2(snaphdc, R2_NOT);
 		SelectObject(snaphdc, GetStockObject(HOLLOW_BRUSH));
 		MSG msg;
@@ -1252,7 +1252,7 @@ LRESULT CALLBACK MCSnapshotWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		}
 		break;
 	case WM_SETCURSOR:
-		MCscreen -> setcursor(nil, MCcursors[PI_CROSS]);
+		MCscreen -> setcursor(nil, MCCursorsGetStandard(PI_CROSS));
 		return 0;
 	default:
 		return DefWindowProcA(hwnd, msg, wParam, lParam);
@@ -1733,16 +1733,7 @@ LRESULT CALLBACK MCBackdropWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 		case WM_SETCURSOR:
 		{
 			// MW-2008-01-11: [[ Bug 4336 ]] Resize cursor sticks over backdrop on Windows
-			MCCursorRef t_cursor;
-			if (MCwatchcursor)
-				t_cursor = MCcursors[PI_WATCH];
-			else if (MCcursor != None)
-				t_cursor = MCcursor;
-			else if (MCInterfaceControlSettings() . default_cursor)
-				t_cursor = MCdefaultcursor;
-			else
-				t_cursor = MCcursors[PI_HAND];
-			MCscreen -> setcursor(NULL, t_cursor);
+			MCscreen -> setcursor(NULL, MCCursorsChoose(MCCursorsGetDefault()));
 		}
 		return 0;
 	}

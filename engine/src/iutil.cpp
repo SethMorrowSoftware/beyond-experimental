@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "cursors.h"
 
 #include "context.h"
 #include "packed.h"
@@ -650,8 +651,8 @@ void MCImage::createbrush(Properties which)
 
 	if (t_image)
 	{
-		MCscreen->freecursor(MCcursors[index]);
-		MCcursors[index] = createcursor();
+		MCCursorsSetStandard(index, nil);
+		MCCursorsSetStandard(index, createcursor());
 	}
 }
 
@@ -701,7 +702,8 @@ MCCursorRef MCImage::createcursor()
 
 	// if the cursor cannot have color or it cannot have alpha then we need to transform
 	// the original color image
-	bool t_premultiply = MCcursorcanbealpha && MCcursorcanbecolor;
+	const MCCursorSupport& t_support = MCCursorsGetSupport();
+	bool t_premultiply = t_support . alpha && t_support . color;
 
 	MCImageBitmap *t_bitmap = nil;
 	MCImageBitmap *t_cursor_bitmap = nil;
@@ -722,12 +724,12 @@ MCCursorRef MCImage::createcursor()
 	int32_t t_largest_side;
 	t_largest_side = MCMax(t_width, t_height);
 
-	if (t_largest_side > MCcursormaxsize)
+	if (t_largest_side > t_support . largest)
 	{
-		t_width = MCcursormaxsize * t_width / t_largest_side;
-		t_height = MCcursormaxsize * t_height / t_largest_side;
-		t_xhot = MCcursormaxsize * xhot / t_largest_side;
-		t_yhot = MCcursormaxsize * yhot / t_largest_side;
+		t_width = t_support . largest * t_width / t_largest_side;
+		t_height = t_support . largest * t_height / t_largest_side;
+		t_xhot = t_support . largest * xhot / t_largest_side;
+		t_yhot = t_support . largest * yhot / t_largest_side;
 
 		MCImageBitmap *t_scaled = nil;
 		/* UNCHECKED */ MCImageScaleBitmap(t_cursor_bitmap, t_width, t_height, INTERPOLATION_NEAREST, t_scaled);
@@ -746,20 +748,20 @@ MCCursorRef MCImage::createcursor()
 
 	// If the alpha mask is present, and cursors cannot have alpha then dither
 	// the mask down.
-	if (t_has_alpha && !MCcursorcanbealpha)
+	if (t_has_alpha && !t_support . alpha)
 		// IM-2013-11-11: [[ RefactorGraphics ]] Replace copy operation with in-place version
 		// as the bitmap has already been copied from the source image.
 		/* UNCHECKED */ MCImageDitherAlphaInPlace(t_cursor_bitmap);
 
 	// If the cursor cannot be color, then we must reduce the colors of the image.
-	if (!MCcursorcanbecolor)
+	if (!t_support . color)
 	{
 		MCColor t_palette[2];
 		MCColor *t_colors;
         // SN-2015-06-02: [[ CID 90611 ]] Initialise t_colors
         t_colors = NULL;
         
-		if (!MCcursorbwonly)
+		if (!t_support . black_and_white)
 			MCImageGenerateOptimalPaletteWithWeightedPixels(t_cursor_bitmap, 2, t_colors);
 		else
 		{
@@ -792,8 +794,7 @@ MCCursorRef MCImage::getcursor(bool p_is_default)
 {
 	if (p_is_default)
 	{
-		if (defaultcursor == MCdefaultcursor)
-			MCdefaultcursor = nil;
+		MCCursorsForget(defaultcursor);
 
 		if (defaultcursor != nil)
 			MCscreen -> freecursor(defaultcursor);
@@ -803,8 +804,7 @@ MCCursorRef MCImage::getcursor(bool p_is_default)
 		return defaultcursor;
 	}
 
-	if (cursor == MCcursor)
-		MCcursor = nil;
+	MCCursorsForget(cursor);
 
 	if (cursor != nil)
 		MCscreen -> freecursor(cursor);

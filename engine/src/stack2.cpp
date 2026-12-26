@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "license.h"
 #include "globals.h"
+#include "cursors.h"
 #include "engine-settings.h"
 #include "diagnostics.h"
 #include "exec.h"
@@ -365,7 +366,7 @@ void MCStack::hidecursor()
 {
 	if (MCmousestackptr.IsBoundTo(this))
 	{
-		cursor = MCcursors[PI_NONE];
+		cursor = MCCursorsGetStandard(PI_NONE);
 		MCscreen->setcursor(window, cursor);
 	}
 }
@@ -375,11 +376,7 @@ void MCStack::setcursor(MCCursorRef newcursor, Boolean force)
 	if (window == NULL && MCModeMakeLocalWindows())
 		return;
 	
-	if (MCwatchcursor)
-		newcursor = MCcursors[PI_WATCH];
-	else
-		if (MCcursor != nil)
-			newcursor = MCcursor;
+	newcursor = MCCursorsChoose(newcursor);
 	if (force || cursor != newcursor)
 	{
 		cursor = newcursor;
@@ -443,13 +440,10 @@ MCCursorRef MCStack::getcursor()
 		if (ibeam)
 			cindex = PI_IBEAM;
 		else
-			if (MCInterfaceControlSettings() . default_cursor)
-				return MCdefaultcursor;
-			else
-				cindex = PI_HAND;
+			return MCCursorsGetDefault();
 		break;
 	}
-	return MCcursors[cindex];
+	return MCCursorsGetStandard(cindex);
 }
 
 void MCStack::resetcursor(Boolean force)
@@ -459,9 +453,8 @@ void MCStack::resetcursor(Boolean force)
 
 void MCStack::clearcursor(void)
 {
-	for(uint32_t i = 0; i < PI_NCURSORS; i++)
-		if (MCcursors[i] == cursor)
-			cursor = nil;
+	if (MCCursorsIsStandard(cursor))
+		cursor = nil;
 }
 
 void MCStack::setibeam()

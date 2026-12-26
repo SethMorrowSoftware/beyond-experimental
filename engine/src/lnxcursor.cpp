@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 
 #include "globals.h"
+#include "cursors.h"
 #include "dispatch.h"
 #include "image.h"
 
@@ -104,29 +105,27 @@ void MCScreenDC::resetcursors()
 	// MW-2010-09-10: Make sure no stacks reference one of the standard cursors
 	MCdispatcher -> clearcursors();
 
-    // Query cursor properties
-    static bool s_checked_cursors = false;
-    if (!s_checked_cursors)
-    {
-        s_checked_cursors = true;
-        
-        // X11 natively supports bicolor (not necessary monochrome!) cursors...
-		// Although this is breaking at the moment so we will force b&w...
-		MCcursorbwonly = True;
+	// Query cursor properties
+	MCCursorSupport t_support;
 
-        // Colour and alpha support can be queried from GDK
-        MCcursorcanbecolor = gdk_display_supports_cursor_color(dpy);
-        MCcursorcanbealpha = gdk_display_supports_cursor_alpha(dpy);
-        
-        // Get the maximum cursor size
-        guint width, height;
-        gdk_display_get_maximal_cursor_size(dpy, &width, &height);
-		if (0 == width || 0 == height)
-			MCcursormaxsize = kMCDefaultCursorSize;
-		else
-			MCcursormaxsize = MCU_max(width, height);
-    }
-    
+	// X11 natively supports bicolor (not necessary monochrome!) cursors...
+	// Although this is breaking at the moment so we will force b&w...
+	t_support . black_and_white = true;
+
+	// Colour and alpha support can be queried from GDK
+	t_support . color = gdk_display_supports_cursor_color(dpy);
+	t_support . alpha = gdk_display_supports_cursor_alpha(dpy);
+
+	// Get the maximum cursor size
+	guint width, height;
+	gdk_display_get_maximal_cursor_size(dpy, &width, &height);
+	if (0 == width || 0 == height)
+		t_support . largest = kMCDefaultCursorSize;
+	else
+		t_support . largest = MCU_max(width, height);
+
+	MCCursorsSetSupport(t_support);
+	
     // TODO: do we need to do this?
 	/*if (hasfeature(PLATFORM_FEATURE_NATIVE_THEMES))
 	{
@@ -156,24 +155,23 @@ void MCScreenDC::resetcursors()
 	MCImage *im;
 	for (i = 0 ; i < PI_NCURSORS ; i++)
 	{
-		freecursor(MCcursors[i]);
-		MCcursors[i] = nil;
+		MCCursorsSetStandard(i, nil);
 
+        MCCursorRef t_cursor = nil;
         if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, i)) != NULL)
-            MCcursors[i] = im->createcursor();
+            t_cursor = im->createcursor();
         else if (i < PI_BUSY1)
-            MCcursors[i] = create_cursor((Pixmap_ids)i, fetch_standard_cursor(dpy, cursorlist[i]));
+            t_cursor = create_cursor((Pixmap_ids)i, fetch_standard_cursor(dpy, cursorlist[i]));
         else if (i >= PI_BUSY1 && i <= PI_BUSY8)
-            MCcursors[i] = create_cursor(PI_BUSY, fetch_standard_cursor(dpy, cursorlist[PI_BUSY]));
-        else
-            MCcursors[i] = nil;
+            t_cursor = create_cursor(PI_BUSY, fetch_standard_cursor(dpy, cursorlist[PI_BUSY]));
+        MCCursorsSetStandard(i, t_cursor);
 	}
 }
 
 void MCScreenDC::setcursor(Window w, MCCursorRef c)
 {
 	if (c == nil)
-		c = MCcursors[0];
+		c = MCCursorsGetStandard(PI_NONE);
 
 	if (c != nil)
 	{
@@ -205,8 +203,10 @@ MCCursorRef MCScreenDC::createcursor(MCImageBitmap *p_image, int2 p_xhot, int2 p
 	{
 		uint32_t t_largest_side;
 		t_largest_side = MCMax(p_image->width, p_image->height);
-		if (t_largest_side * t_scale > MCcursormaxsize)
-			t_scale = MCcursormaxsize / (MCGFloat)t_largest_side;
+		int32_t t_largest;
+		t_largest = MCCursorsGetSupport() . largest;
+		if (t_largest_side * t_scale > t_largest)
+			t_scale = t_largest / (MCGFloat)t_largest_side;
 		
 		if (t_scale > 1.0)
 		{

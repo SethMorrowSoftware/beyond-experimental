@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "cursors.h"
 #include "graphics_util.h"
 #include "image.h"
 #include "imagebitmap.h"
@@ -1086,22 +1087,25 @@ MCScreenDC::resetcursors()
 	MCdispatcher -> clearcursors();
 
 	/* Browsers show colour cursors with alpha, up to 128 pixels square */
-	MCcursormaxsize = 128;
-	MCcursorcanbealpha = MCcursorcanbecolor = True;
-	MCcursorbwonly = False;
+	MCCursorSupport t_support;
+	t_support . largest = 128;
+	t_support . alpha = t_support . color = true;
+	t_support . black_and_white = false;
+	MCCursorsSetSupport(t_support);
 
 	for (uindex_t i = 0; i < PI_NCURSORS; i++)
 	{
-		freecursor(MCcursors[i]);
-		MCcursors[i] = nil;
+		MCCursorsSetStandard(i, nil);
 
 		/* The stacks' cursor images (ids 1 to 28), if any, as on the
 		 * desktop; else the browser's cursors */
 		MCImage *t_image = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, i);
+		MCCursorRef t_cursor = nil;
 		if (t_image != nil)
-			MCcursors[i] = t_image->createcursor();
-		if (MCcursors[i] == nil)
-			MCcursors[i] = MCEmscriptenNewCursor(MCEmscriptenCreateStandardCursor(i));
+			t_cursor = t_image->createcursor();
+		if (t_cursor == nil)
+			t_cursor = MCEmscriptenNewCursor(MCEmscriptenCreateStandardCursor(i));
+		MCCursorsSetStandard(i, t_cursor);
 	}
 }
 
@@ -1113,7 +1117,7 @@ MCScreenDC::setcursor(Window w, MCCursorRef c)
 		return;
 
 	if (c == nil)
-		c = MCcursors[PI_ARROW];
+		c = MCCursorsGetStandard(PI_ARROW);
 
 	MCEmscriptenSetWindowCursor(reinterpret_cast<uint32_t>(w), c != nil ? c->id : 0);
 }

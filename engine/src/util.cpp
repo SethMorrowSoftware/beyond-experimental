@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "randomnumbers.h"
 
 #include "globals.h"
+#include "cursors.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
 #include "exec.h"
@@ -128,9 +129,9 @@ void MCU_init()
 
 void MCU_watchcursor(MCStack *sptr, Boolean force)
 {
-	if (!MClockcursor)
+	if (!MCCursorsAreLocked())
 	{
-		MCwatchcursor = True;
+		MCCursorsSetWatch(true);
 		if (sptr == NULL)
 			sptr = MCmousestackptr ? MCmousestackptr : MCdefaultstackptr;
 		sptr->resetcursor(force);
@@ -139,9 +140,9 @@ void MCU_watchcursor(MCStack *sptr, Boolean force)
 
 void MCU_unwatchcursor(MCStack *sptr, Boolean force)
 {
-	if (!MClockcursor)
+	if (!MCCursorsAreLocked())
 	{
-		MCwatchcursor = False;
+		MCCursorsSetWatch(false);
 		if (sptr == NULL)
 			sptr = MCmousestackptr ? MCmousestackptr : MCdefaultstackptr;
 		sptr -> resetcursor(force);
@@ -152,11 +153,8 @@ void MCU_resetprops(Boolean update)
 {
 	if (update)
 	{
-		if (MCwatchcursor || MCcursor != None)
+		if (MCCursorsEndScript())
 		{
-			if (!MClockcursor)
-				MCcursor = None;
-			MCwatchcursor = False;
 			if (MCmousestackptr)
 				MCmousestackptr->resetcursor(True);
 			else
@@ -193,8 +191,8 @@ void MCU_resetprops(Boolean update)
 
 void MCU_saveprops(MCSaveprops &sp)
 {
-	sp.watchcursor = MCwatchcursor;
-	MCwatchcursor = False;
+	sp.watchcursor = MCCursorsIsWatch();
+	MCCursorsSetWatch(false);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawSaveLockScreen(sp.lockscreen);
 	sp.errorlock = MCerrorlock;
@@ -212,7 +210,7 @@ void MCU_saveprops(MCSaveprops &sp)
 
 void MCU_restoreprops(MCSaveprops &sp)
 {
-	MCwatchcursor = sp.watchcursor;
+	MCCursorsSetWatch(sp.watchcursor);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawRestoreLockScreen(sp.lockscreen);
 	// MW-2011-08-17: [[ Redraw ]] This shouldn't be necessary anymore as the

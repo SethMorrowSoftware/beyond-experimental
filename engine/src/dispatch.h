@@ -191,7 +191,7 @@ public:
     MCFontStruct *loadfontwithhandle(MCSysFontHandle, MCNameRef p_name);
 	
 	// This method iterates through all stacks and ensures none have a reference
-	// to one of the ones in MCcursors.
+	// to a standard cursor.
 	void clearcursors(void);
 
 	// This method installs the given stack as the new home stack

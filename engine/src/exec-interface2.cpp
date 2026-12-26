@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "cursors.h"
 #include "field.h"
 #include "stack.h"
 #include "card.h"
@@ -504,7 +505,6 @@ struct MCInterfaceSettings
 	// is nothing to a script, until there is one
 	MCValueRef dialog_data = nil;
 
-	uint4 cursor = 0;
 	// Which of its eight pictures the busy cursor shows next
 	uint2 next_busy_cursor = 0;
 
@@ -1385,7 +1385,7 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t& r_id, bool p_is_defau
 			r_id = PI_BUSY1 + s_settings . next_busy_cursor;
 			s_settings . next_busy_cursor = (s_settings . next_busy_cursor + 1) & 0x7;
 		}
-		r_cursor = MCcursors[r_id];
+		r_cursor = MCCursorsGetStandard(r_id);
 	}
 	else
 	{
@@ -1399,9 +1399,9 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t& r_id, bool p_is_defau
 		if (newim == nil)
 		{
 			if (r_id == 28)
-				r_cursor = MCcursors[8];
+				r_cursor = MCCursorsGetStandard(PI_HAND);
 			else if (r_id == 29)
-				r_cursor = MCcursors[1];
+				r_cursor = MCCursorsGetStandard(PI_ARROW);
 			else
 			{
 				ctxt . LegacyThrow(EE_PROPERTY_CURSORNOIMAGE);
@@ -1416,9 +1416,7 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t& r_id, bool p_is_defau
 // SN-2015-07-29: [[ Bug 15649 ]] The cursor can be empty - it is optional
 void MCInterfaceGetCursor(MCExecContext& ctxt, uinteger_t*& r_value)
 {
-    if (MCcursor != None)
-        *r_value = s_settings . cursor;
-    else
+    if (!MCCursorsGetForScript(*r_value))
         r_value = NULL;
 }
 
@@ -1436,8 +1434,7 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t* p_value)
     // PM-2015-03-17: [[ Bug 14965 ]] Error check to prevent a crash if cursor image not found
 	if (t_cursor != nil && !ctxt.HasError())
 	{
-		MCcursor = t_cursor;
-        s_settings . cursor = t_cursor_id;
+		MCCursorsSetForScript(t_cursor, t_cursor_id);
 		if (MCmousestackptr)
 			MCmousestackptr->resetcursor(True);
 		else
@@ -1447,7 +1444,7 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t* p_value)
 
 void MCInterfaceGetDefaultCursor(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = s_controls . default_cursor;
+	r_value = MCCursorsGetDefaultId();
 }
 
 void MCInterfaceSetDefaultCursor(MCExecContext& ctxt, uinteger_t p_value)
@@ -1456,8 +1453,7 @@ void MCInterfaceSetDefaultCursor(MCExecContext& ctxt, uinteger_t p_value)
 	MCInterfaceSetCursor(ctxt, p_value, true, t_cursor);
 	
     // PM-2015-06-17: [[ Bug 15200 ]] Default cursor should reset when set to empty, thus t_cursor *can* be nil
-    MCdefaultcursor = t_cursor;
-    s_controls . default_cursor = p_value;
+    MCCursorsSetDefault(t_cursor, p_value);
     if (MCmousestackptr)
         MCmousestackptr->resetcursor(True);
     else
@@ -1558,13 +1554,13 @@ void MCInterfaceSetMoveSpeed(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCInterfaceGetLockCursor(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClockcursor == True;
+	r_value = MCCursorsAreLocked();
 }
 
 void MCInterfaceSetLockCursor(MCExecContext& ctxt, bool p_value)
 {
-	MClockcursor = p_value ? True : False;
-	if (!MClockcursor)
+	MCCursorsSetLocked(p_value);
+	if (!p_value)
 		ctxt . GetObject()->getstack()->resetcursor(True);
 }
 

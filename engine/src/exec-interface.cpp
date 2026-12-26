@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "cursors.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
 #include "field.h"
@@ -2876,9 +2877,9 @@ void MCInterfaceExecSubwindow(MCExecContext& ctxt, MCStack *p_target, MCStack *p
         ctxt.Throw();
     }
 
-	if (MCwatchcursor)
+	if (MCCursorsIsWatch())
 	{
-		MCwatchcursor = False;
+		MCCursorsSetWatch(false);
 		p_target->resetcursor(True);
 		if (MCmousestackptr && !MCmousestackptr.IsBoundTo(p_target))
 			MCmousestackptr->resetcursor(True);
@@ -3543,7 +3544,7 @@ void MCInterfaceExecPutIntoObject(MCExecContext& ctxt, MCExecValue p_value, int 
 
 void MCInterfaceExecLockCursor(MCExecContext& ctxt)
 {
-	MClockcursor = True;
+	MCCursorsSetLocked(true);
 }
 
 void MCInterfaceExecLockMenus(MCExecContext& ctxt)
@@ -3593,7 +3594,7 @@ void MCInterfaceExecLockScreenForEffect(MCExecContext& ctxt, MCRectangle *p_regi
 
 void MCInterfaceExecUnlockCursor(MCExecContext& ctxt)
 {
-	MClockcursor = False;
+	MCCursorsSetLocked(false);
 	MCdefaultstackptr->resetcursor(False);
 }
 

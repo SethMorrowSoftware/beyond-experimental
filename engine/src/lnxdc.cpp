@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "globals.h"
+#include "cursors.h"
 
 #include "printer.h"
 
@@ -847,7 +848,7 @@ void MCResPlatformHandleScaleChange(void)
 	// have been made. At start-up the display turns pixel scaling on while it
 	// opens (MCLinuxReadDesktopScale), before the stacks the cursors come from
 	// exist; the cursors are made later, at the right scale.
-	if (MCcursors[PI_ARROW] != nil)
+	if (MCCursorsGetStandard(PI_ARROW) != nil)
 		MCscreen->resetcursors();
 }
 

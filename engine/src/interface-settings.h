@@ -125,8 +125,6 @@ struct MCControlSettings
 	// hyperTalkCompatible is true, is underlined (show groups, hide groups);
 	// HyperCard began without
 	bool underline_hypertalk_groups = false;
-	// The id of the defaultCursor, or 0. The cursor itself is MCdefaultcursor
-	uint4 default_cursor = 0;
 };
 
 const MCControlSettings& MCInterfaceControlSettings(void);

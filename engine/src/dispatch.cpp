@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "flst.h"
 #include "globals.h"
+#include "cursors.h"
 #include "messagepath.h"
 #include "callstack.h"
 #include "license.h"
@@ -2762,13 +2763,7 @@ void MCDispatch::dodrop(bool p_source)
 
 void MCDispatch::clearcursors(void)
 {
-	for(uint32_t i = 0; i < PI_NCURSORS; i++)
-	{
-		if (MCcursor == MCcursors[i])
-			MCcursor = nil;
-		if (MCdefaultcursor == MCcursors[i])
-			MCdefaultcursor = nil;
-	}
+	MCCursorsForgetStandard();
 
 	MCStack *t_stack;
 	t_stack = stacks;

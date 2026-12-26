@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 
 #include "globals.h"
+#include "cursors.h"
 #include "messagepath.h"
 #include "callstack.h"
 #include "processtable.h"
@@ -136,7 +137,6 @@ uint2 MCsiguser1;
 uint2 MCsiguser2;
 int4 MCshellfd = -1;
 
-MCCursorRef MCcursors[PI_NCURSORS];
 Boolean MCmmap = True;
 Boolean MCnoui;
 MCColor MCzerocolor;
@@ -238,10 +238,6 @@ MCPlatformSoundRecorderRef MCrecorder;
 uint2 MClook;
 MCSemaphore MCtrylock;
 MCSemaphore MCerrorlock;
-Boolean MCwatchcursor;
-Boolean MClockcursor;
-MCCursorRef MCcursor;
-MCCursorRef MCdefaultcursor = NULL;
 uint2 MClockscreen;
 Boolean MClockerrors;
 bool MCfastpaths = true;
@@ -259,10 +255,6 @@ uint4 MCmajorosversion = 0;
 MCTheme *MCcurtheme = NULL;
 
 
-Boolean MCcursorcanbealpha = False;
-Boolean MCcursorcanbecolor = False;
-Boolean MCcursorbwonly = True;
-int32_t MCcursormaxsize = 32;
 
 Boolean MCappisactive = False;
 
@@ -423,10 +415,6 @@ void X_clear_globals(void)
 
     MCtrylock = MCSemaphore("try");
     MCerrorlock = MCSemaphore("error");
-	MCwatchcursor = False;
-	MClockcursor = False;
-	MCcursor = nil;
-	MCdefaultcursor = nil;
 	MClockscreen = False;
 	MClockerrors = False;
 	// OXT-Beyond: the compile step's fast paths (globals.h), read once, as
@@ -450,9 +438,6 @@ void X_clear_globals(void)
 	// JS-2013-07-01: [[ EnhancedFilter ]] Refactored regex caching mechanism.
 	MCR_clearcache();
 
-	for(uint32_t i = 0; i < PI_NCURSORS; i++)
-		MCcursors[i] = nil;
-    
     MCactionsrequired = 0;
     
     MChooks = nil;
@@ -480,6 +465,7 @@ void X_clear_globals(void)
 	MCDateTimeInitializeSettings();
 	
 	MCCompiledExpressionsInitialize();
+	MCCursorsInitialize();
 	MCEffectsInitialize();
 	MCEngineInitializeSettings();
 	MCFilesInitialize();
@@ -1003,13 +989,9 @@ int X_close(void)
     // SN-2015-07-17: [[ CommandArguments ]] Clean up the memory
     MCEngineCloseCommandLine();
 
-	// Cleanup the cursors array - *before* we close the screen!!
+	// Cleanup the cursors - *before* we close the screen!!
 	if (MCModeMakeLocalWindows())
-		for(uint32_t i = 0; i < PI_NCURSORS; i++)
-		{
-			MCscreen -> freecursor(MCcursors[i]);
-			MCcursors[i] = nil;
-		}
+		MCCursorsFinalize();
 
 #ifdef _LINUX_DESKTOP
 	// VALGRIND: Still causing a single invalid memory

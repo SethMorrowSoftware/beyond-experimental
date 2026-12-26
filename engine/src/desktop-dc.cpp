@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "cursors.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
 #include "util.h"
@@ -122,8 +123,6 @@ Boolean MCScreenDC::open()
 	
 	MCtemplatescrollbar->alloccolors();
 	MCtemplatebutton->allocicons();
-	
-	MCcursors[PI_NONE] = nil;
 	
 	uint16_t t_blink_rate;
 	t_blink_rate = MCInterfaceRateSettings() . blink_rate;
@@ -340,39 +339,42 @@ void MCScreenDC::resetcursors()
 
 	int32_t t_cursor_size;
 	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyMaximumCursorSize, kMCPlatformPropertyTypeInt32, &t_cursor_size);
-	MCcursormaxsize = t_cursor_size;
+	MCCursorSupport t_support;
+	t_support . largest = t_cursor_size;
 	
 	MCPlatformCursorImageSupport t_image_support;
 	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyCursorImageSupport, kMCPlatformPropertyTypeCursorImageSupport, &t_image_support);
-	MCcursorcanbealpha = MCcursorcanbecolor = MCcursorbwonly = False;
+	t_support . black_and_white = false;
 	switch(t_image_support)
 	{
 	case kMCPlatformCursorImageSupportAlpha:
-		MCcursorcanbealpha = True;
+		t_support . alpha = true;
 	case kMCPlatformCursorImageSupportColor:
-		MCcursorcanbecolor = True;
+		t_support . color = true;
 		break;
 	case kMCPlatformCursorImageSupportBilevel:
-		MCcursorbwonly = False;
+		t_support . black_and_white = false;
 		break;
 	case kMCPlatformCursorImageSupportMonochrome:
-		MCcursorbwonly = True;
+		t_support . black_and_white = true;
 		break;
 	};
+	MCCursorsSetSupport(t_support);
 	
 	for(uindex_t i = 0; i < PI_NCURSORS; i++)
 	{
-		freecursor(MCcursors[i]);
-		MCcursors[i] = nil;
+		MCCursorsSetStandard(i, nil);
 		
         // SN-2015-06-16: [[ Bug 14056 ]] PI_NONE should be a valid cursor type
 		MCImage *im;
+		MCCursorRef t_cursor = nil;
 		if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, i)) != NULL)
-			MCcursors[i] = im -> createcursor();
+			t_cursor = im -> createcursor();
 		else if (i < PI_BUSY1)
-			MCPlatformCreateStandardCursor(theme_cursorlist[i], MCcursors[i]);
+			MCPlatformCreateStandardCursor(theme_cursorlist[i], t_cursor);
 		else
-			MCPlatformCreateStandardCursor(kMCPlatformStandardCursorWatch, MCcursors[i]);
+			MCPlatformCreateStandardCursor(kMCPlatformStandardCursorWatch, t_cursor);
+		MCCursorsSetStandard(i, t_cursor);
 	}
 }
 

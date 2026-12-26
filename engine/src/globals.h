@@ -82,7 +82,6 @@ extern uint2 MCsiguser1;
 extern uint2 MCsiguser2;
 extern int4 MCshellfd;
 
-extern MCCursorRef MCcursors[];
 extern Boolean MCmmap;
 extern Boolean MCnoui;
 
@@ -173,10 +172,6 @@ extern int4 MCretcode;
 extern uint2 MClook;
 extern MCSemaphore MCtrylock;
 extern MCSemaphore MCerrorlock;
-extern Boolean MCwatchcursor;
-extern Boolean MClockcursor;
-extern MCCursorRef MCcursor;
-extern MCCursorRef MCdefaultcursor;
 extern uint2 MClockscreen;
 extern Boolean MClockerrors;
 extern Boolean MClockmenus;
@@ -206,14 +201,6 @@ extern MCClipboard* MCselection;
 extern MCClipboard* MCdragboard;
 
 extern uint4 MCsecuremode;
-
-// MW-2009-02-02: Ideally we would eliminate globals like this for 
-//   the cursor stuff
-
-extern Boolean MCcursorcanbealpha;
-extern Boolean MCcursorcanbecolor;
-extern Boolean MCcursorbwonly;
-extern int32_t MCcursormaxsize;
 
 extern Boolean MCappisactive;
 
