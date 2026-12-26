@@ -35,7 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "dispatch.h"
 #include "globals.h"
-#include "currentstacks.h"
+#include "mode.h"
 #include "util.h"
 
 #include "scriptenvironment.h"
@@ -445,12 +445,10 @@ HRESULT ActiveScriptSite::OnLeaveScript(void)
 
 HRESULT ActiveScriptSite::GetWindow(HWND *r_window)
 {
-	if (MCDefaultStackGet() != NULL)
-		*r_window = (HWND)MCDefaultStackGet() -> getwindow() -> handle . window;
-	else if (MCTopStackGet() != NULL)
-		*r_window = (HWND)MCTopStackGet() -> getwindow() -> handle . window;
-	else
-		*r_window = NULL;
+	// The same as for the dialogs of the engine. (A default stack that is closed has none)
+	Window t_window;
+	t_window = MCModeGetParentWindow();
+	*r_window = t_window != NULL ? (HWND)t_window -> handle . window : NULL;
 
 	return S_OK;
 }

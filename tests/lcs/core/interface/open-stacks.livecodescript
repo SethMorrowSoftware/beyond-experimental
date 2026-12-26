@@ -164,6 +164,13 @@ on TestRaisePalettesWithNothingElse
    TestAssertIs "it goes on", line 1 of _InAnotherEngine("palettes"), "raised:QP Q"
 end TestRaisePalettesWithNothingElse
 
+-- On a Mac a sheet looks for the window that it belongs to
+on TestASheetWithNothingElse
+   TestSkipIfNot "shell"
+   TestSkipIf "standalone"
+   TestAssertIs "it opens and closes", line 1 of _InAnotherEngine("sheet"), "it has closed: A"
+end TestASheetWithNothingElse
+
 on TestAHandlerClosesOthers
    -- (closeStack and closeCard come while the stack leaves the list)
    local tScript

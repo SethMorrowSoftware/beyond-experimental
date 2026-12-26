@@ -29,11 +29,21 @@ private command _Say pWhat
 end _Say
 
 on startup
-   local tName
+   local tName, tScript
    repeat for each item tName in "A,P,Q,M"
       create stack tName
       close stack tName
    end repeat
+   if $2 is "sheet" then
+      put "on openStack" & return & "send" && quote & "shut" & quote && \
+            "to me in 10 milliseconds" & return & "end openStack" & return into tScript
+      put "on shut" & return & "close me" & return & "end shut" after tScript
+      set the script of stack "A" to tScript
+      sheet stack "A"
+      _Say "it has closed"
+      quit
+   end if
+
    if $2 is "palettes" then
       palette stack "P"
       palette stack "Q"

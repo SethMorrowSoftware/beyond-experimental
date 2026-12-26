@@ -2313,7 +2313,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		{
 			if (MCDefaultStackGet() -> getwindow() != NULL)
 				parentptr = MCDefaultStackGet();
-			else if (MCTopStackGet() -> getwindow() != NULL)
+			else if (MCTopStackGet() != NULL && MCTopStackGet() -> getwindow() != NULL)
 				parentptr = MCTopStackGet();
 		}
 

@@ -51,6 +51,9 @@ static MCPlatformWindowRef compute_sheet_owner(unsigned int p_options)
     if (t_window != nil && MCPlatformIsWindowVisible(t_window))
         return t_window;
     
+    if (MCTopStackGet() == nil)
+        return nil;
+    
     t_window = MCTopStackGet() -> getwindow();
     if (t_window != nil && MCPlatformIsWindowVisible(t_window))
         return t_window;
