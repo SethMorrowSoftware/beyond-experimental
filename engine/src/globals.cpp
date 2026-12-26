@@ -65,6 +65,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "templateobjects.h"
 #include "cursors.h"
 #include "dragdrop.h"
@@ -116,27 +117,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 Bool MCquit;
 
-
-/* The path to the base folder which contains the application's code resources.
- * This is used to resolve references to code resources. This is added as a
- * prefix to the (relative) paths computed in MCU_library_load. */
-MCStringRef MCappcodepath = nullptr;
-
-MCStringRef MCcmd = nullptr;
-
-
-MCStringRef *MCstacknames = NULL;
-int2 MCnstacks = 0;
-
-Boolean MCnofiles = False;
-uint4 MCsecuremode = 0;
-
 uint2 MCsiguser1;
 uint2 MCsiguser2;
 int4 MCshellfd = -1;
 
-Boolean MCmmap = True;
-Boolean MCnoui;
 Linkatts MClinkatts = { { 0, 0, 0xEFBE }, NULL,
                         { 0xFFFF, 0, 0 }, NULL,
                         { 0x5144, 0x1861, 0x8038 }, NULL, True };
@@ -245,17 +229,11 @@ void MCAndroidFinalizeBuildInfo();
 void X_clear_globals(void)
 {
 	MCquit = False;
-	/* FRAGILE */ MCcmd = nullptr;
-    MCappcodepath = nullptr;
-	MCstacknames = nil;
-	MCnstacks = 0;
-	MCnofiles = False;
-	MCsecuremode = 0;
+	MCStartupInitialize();
+	MCSecureModeInitialize();
 	MCsiguser1 = 0;
 	MCsiguser2 = 0;
 	MCshellfd = -1;
-	MCmmap = True;
-	MCnoui = False;
 	MCPatternsClear();
 	memset(&MClinkatts, 0, sizeof(Linkatts));
 	MClinkatts . color . blue = 0xEFBE;
@@ -602,8 +580,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 		if (MCArrayFetchValue(MCenvironmentvariables, true, MCNAME("MCNOFILES"), t_env_value) &&
 		    MCStringGetCharAtIndex(static_cast<MCStringRef>(t_env_value), 0) != '0')
 		{
-			MCnofiles = True;
-			MCsecuremode = MC_SECUREMODE_ALL;
+			MCSecureModeRemoveAll();
 		}
 	}
 
@@ -634,7 +611,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	// IM-2014-01-27: [[ HiDPI ]] Initialize pixel scale settings
 	MCResInitPixelScaling();
 	
-	if (MCnoui)
+	if (!MCStartupHasUI())
 		MCscreen = new (nothrow) MCUIDC;
 	else
 	{
@@ -694,7 +671,7 @@ int X_close(void)
 	// MW-2008-01-18: [[ Bug 5711 ]] Make sure we disable the backdrop here otherwise we
 	//   get crashiness on Windows due to hiding the backdrop calling WindowProc which
 	//   attempts to access stacks that have been deleted...
-	if (!MCnoui)
+	if (MCStartupHasUI())
 	{
 		MCscreen -> disablebackdrop(false);
 		MCscreen -> disablebackdrop(true);
@@ -862,14 +839,6 @@ int X_close(void)
     MCValueRelease(MClicenseparameters . license_organization);
 	MCValueRelease(MClicenseparameters . addons);
 
-
-
-	// Cleanup the startup stacks list
-	for(uint4 i = 0; i < MCnstacks; ++i)
-		MCValueRelease(MCstacknames[i]);
-
-	delete[] MCstacknames; /* allocated with new[] */
-
 	// Cleanup the parentscript stuff
 	MCParentScript::Cleanup();
 	
@@ -902,19 +871,7 @@ int X_close(void)
     if (kMCBasicLocale != nil)
         MCLocaleRelease(kMCBasicLocale);
     
-    if (MCappcodepath != nullptr)
-        MCValueRelease(MCappcodepath);
-    // OXT-Beyond: the crash handler (dsklnx.cpp, print_crash_message)
-    // reads MCcmd to name the engine, and a crash can come after this
-    // point (a library's destructor, as exit() runs). Left pointing at
-    // the freed string, MCcmd made the handler crash in its turn about
-    // one time in three: no "exiting on signal" line, and the status of
-    // a second SIGSEGV (139) in place of a crash's 255. Nothing reads
-    // either path after this, so both are cleared as they are released.
-    MCappcodepath = nullptr;
-    if (MCcmd != nullptr)
-        MCValueRelease(MCcmd);
-    MCcmd = nullptr;
+    MCStartupFinalize();
     
     MCValueRelease(MClogmessage);
     

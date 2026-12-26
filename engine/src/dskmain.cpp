@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "mode.h"
 #include "securemode.h"
+#include "startup.h"
 #include "dispatch.h"
 #include "stacklst.h"
 #include "stack.h"
@@ -68,8 +69,7 @@ static void create_var(MCStringRef p_var)
 	/* UNCHECKED */ MCVariable::ensureglobal(*t_name, tvar);
 	tvar->setvalueref(p_var);
 
-	MCU_realloc((char **)&MCstacknames, MCnstacks, MCnstacks + 1, sizeof(MCStringRef));
-	MCstacknames[MCnstacks++] = MCValueRetain(p_var);
+	MCStartupAddStack(p_var);
 }
 
 static void create_var(uint4 p_v)
@@ -93,8 +93,10 @@ X_initialize_mccmd(const X_init_options& p_options)
     MCSAutoLibraryRef t_self;
     MCSLibraryCreateWithAddress(reinterpret_cast<void *>(X_initialize_mccmd),
                                 &t_self);
-    MCSLibraryCopyPath(*t_self,
-                       MCcmd);
+    MCAutoStringRef t_path;
+    if (MCSLibraryCopyPath(*t_self,
+                           &t_path))
+        MCStartupSetEnginePath(*t_path);
 }
 
 static void
@@ -102,13 +104,15 @@ X_initialize_mcappcodepath(const X_init_options& p_options)
 {
     if (p_options.app_code_path != nullptr)
     {
-        MCappcodepath = MCValueRetain(p_options.app_code_path);
+        MCStartupSetCodePath(p_options.app_code_path);
         return;
     }
     
-    MCU_path_split(MCcmd,
-                   &MCappcodepath,
-                   nullptr);
+    MCAutoStringRef t_folder;
+    if (MCU_path_split(MCStartupGetEnginePath(),
+                       &(&t_folder),
+                       nullptr))
+        MCStartupSetCodePath(*t_folder);
 }
 
 // What was asked of the screen (X_screen_options). X_init is what sets them
@@ -219,12 +223,12 @@ bool X_init(const X_init_options& p_options)
 	MCS_init();
 #endif
 
-    /* Set up MCcmd correctly - this is the path to the loadable object
-     * containing this folder. */
+    /* Set up the path of the engine correctly - this is the path to the
+     * loadable object containing this function. */
     X_initialize_mccmd(p_options);
     
-    /* Set up MCappcodepath correctly if not already set - on desktop this is
-     * the folder containing MCcmd. */
+    /* Set up the path of the app's code correctly if not already set - on
+     * desktop this is the folder containing the engine. */
     X_initialize_mcappcodepath(p_options);
 
 #ifdef _WINDOWS_DESKTOP
@@ -270,8 +274,7 @@ bool X_init(const X_init_options& p_options)
 			|| MCStringIsEqualToCString(argv[i], "-files", kMCCompareExact))
 
 		{
-			MCnofiles = True;
-			MCsecuremode = MC_SECUREMODE_ALL;
+			MCSecureModeRemoveAll();
 			continue;
 		}
 
@@ -287,7 +290,7 @@ bool X_init(const X_init_options& p_options)
 		if (MCStringIsEqualToCString(argv[i], "-m", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "-mmap", kMCCompareExact))
 		{
-			MCmmap = False;
+			MCStartupSetMapsFiles(false);
 			continue;
 		}
 		
@@ -332,7 +335,7 @@ bool X_init(const X_init_options& p_options)
 
 		if (MCStringIsEqualToCString(argv[i], "-u", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "-ui", kMCCompareExact))		{
-			MCnoui = True;
+			MCStartupSetHasUI(false);
 			continue;
 		}
 		
@@ -363,7 +366,7 @@ bool X_init(const X_init_options& p_options)
 			        [-u[i]] (don't create graphical user interface)\n\
 			        [-v[isualid] n] (use visual id n as listed from xdpyinfo)\n\
 			        [-w[indowid] n] (watch window id n for commands)\n\
-			        [stackname(s) | argument(s)]", MCNameGetString(MCN_version_string), MCcmd);
+			        [stackname(s) | argument(s)]", MCNameGetString(MCN_version_string), MCStartupGetEnginePath());
 
 			return False;
 		}
@@ -377,18 +380,18 @@ bool X_init(const X_init_options& p_options)
 	if (!X_open(argc, argv, envp))
 		return false;
 
-	if (MCstacknames != NULL && MCModeShouldLoadStacksOnStartup())
+	if (MCStartupHadStacks() && MCModeShouldLoadStacksOnStartup())
 	{
-		for(int i = 0 ; i < MCnstacks ; i++)
+		// (While one opens, a Mac may want another)
+		while (MCStartupCountStacks() > 0)
 		{
+			MCAutoStringRef t_path;
+			t_path = MCStartupGetStack(0);
+			MCStartupRemoveStack();
 			MCStack *sptr;
-			if (MCdispatcher->loadfile(MCstacknames[i], sptr) == IO_NORMAL)
+			if (MCdispatcher->loadfile(*t_path, sptr) == IO_NORMAL)
 				sptr->open();
-            MCValueRelease(MCstacknames[i]);
 		}
-        MCnstacks = 0;
-        delete[] MCstacknames; /* Allocated with new[] */
-		MCstacknames = NULL;
 		MCeerror->clear();
 	}
 	

@@ -53,6 +53,7 @@ Software Foundation. */
 #include "cmds.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "startup.h"
 #include "inputstate.h"
 #include "messagepath.h"
 #include "engine-settings.h"
@@ -317,7 +318,7 @@ Boolean MCRespringDoRespring(void)
 
     // Step 2: Send startup message to the environment stack
     MCenvironmentactive = True;
-    sptr -> setfilename(MCcmd);
+    sptr -> setfilename(MCStartupGetEnginePath());
     MCdefaultstackptr = MCstaticdefaultstackptr = MCdispatcher->getstacks();
 
     MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);

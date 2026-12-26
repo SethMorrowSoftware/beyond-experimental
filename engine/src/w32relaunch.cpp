@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 
 #include "globals.h"
+#include "startup.h"
 
 #include "w32dc.h"
 
@@ -277,7 +278,7 @@ bool relaunch_get_current_instance(instance_t& r_instance, MCStringRef p_id)
 	memcpy(&r_instance . id[4], t_stack_id, 16);
 	r_instance . process_id = t_process_id;
 	// OXT-Beyond: in no-UI mode MCscreen is a plain MCUIDC, with no window
-	r_instance . message_window = MCscreen != NULL && !MCnoui ? ((MCScreenDC *)MCscreen) -> getinvisiblewindow() : NULL;
+	r_instance . message_window = MCscreen != NULL && MCStartupHasUI() ? ((MCScreenDC *)MCscreen) -> getinvisiblewindow() : NULL;
 	r_instance . launch_time = timeGetTime();
 	r_instance . process_handle = NULL;
 

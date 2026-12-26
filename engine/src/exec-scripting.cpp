@@ -71,7 +71,7 @@ void MCScriptingExecSendToProgram(MCExecContext& ctxt, MCStringRef p_message, MC
 		return;
 	}
 	
-	if (MCsecuremode & MC_SECUREMODE_PROCESS)
+	if (!MCSecureModeCanStartProcesses())
 	{
 		ctxt . LegacyThrow(EE_PROCESS_NOPERM);
 		return;

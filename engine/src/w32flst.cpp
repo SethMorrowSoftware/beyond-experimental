@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 
 #include "globals.h"
+#include "startup.h"
 
 #include "w32flst.h"
 #include "w32printer.h"
@@ -148,14 +149,14 @@ static Language2FontCharset s_fontcharsetmap[] =
 
 // OXT-Beyond: see w32dc.h. Defined here because the server engine compiles
 // this file (and not w32dc.cpp); its MCscreen is always a plain MCUIDC
-// (srvmain.cpp), whether or not MCnoui is set. The DCs made here are made
+// (srvmain.cpp), whether or not there are windows. The DCs made here are made
 // as MCScreenDC::open makes its own.
 static bool MCWin32ScreenHasDCs(void)
 {
 #ifdef _SERVER
 	return false;
 #else
-	return !MCnoui;
+	return MCStartupHasUI();
 #endif
 }
 
@@ -417,7 +418,7 @@ MCFontnode::MCFontnode(MCNameRef fname, uint2 &size, uint2 style, Boolean printe
 
 MCFontnode::~MCFontnode()
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
 		return;
 	// before the handle can be made again for another font
 	MCGFontSetPlatformFaceStretch(font->fid, 5);
@@ -504,7 +505,7 @@ static compare_t _MCFontListCompareNamesCaseless(const MCValueRef *p_left, const
 
 bool MCFontlist::getfontnames(MCStringRef p_type, MCListRef& r_names)
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		r_names = MCValueRetain(kMCEmptyList);
 		return true;
@@ -549,7 +550,7 @@ bool MCFontlist::getfontnames(MCStringRef p_type, MCListRef& r_names)
 //   (or of the face's family) as DirectWrite names them
 bool MCFontlist::getfontfaces(MCStringRef p_fname, MCListRef& r_faces)
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		r_faces = MCValueRetain(kMCEmptyList);
 		return true;
@@ -575,7 +576,7 @@ bool MCFontlist::getfontfaces(MCStringRef p_fname, MCListRef& r_faces)
 
 bool MCFontlist::getfontsizes(MCStringRef p_fname, MCListRef& r_sizes)
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		r_sizes = MCValueRetain(kMCEmptyList);
 		return true;
@@ -593,7 +594,7 @@ bool MCFontlist::getfontsizes(MCStringRef p_fname, MCListRef& r_sizes)
 
 bool MCFontlist::getfontstyles(MCStringRef p_fname, uint2 fsize, MCListRef& r_styles)
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		r_styles = MCValueRetain(kMCEmptyList);
 		return true;

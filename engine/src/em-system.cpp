@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcstring.h"
 #include "osspec.h"
 #include "globals.h"
+#include "startup.h"
 #include "variable.h"
 
 #include "globals.h"
@@ -255,7 +256,7 @@ MCEmscriptenSystem::GetAddress(MCStringRef & r_address)
 		return false;
 	}
 
-	return MCStringFormat(r_address, "%@:%@", *t_host, MCcmd);
+	return MCStringFormat(r_address, "%@:%@", *t_host, MCStartupGetEnginePath());
 }
 
 MCServiceInterface *

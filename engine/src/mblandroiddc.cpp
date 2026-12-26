@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "printer.h"
 #include "globals.h"
+#include "startup.h"
 #include "callstack.h"
 #include "dispatch.h"
 #include "stack.h"
@@ -1313,7 +1314,7 @@ IO_handle android_get_mainstack_stream(void)
 
 	MCAutoStringRef t_asset_filename;
 
-	if (!MCStringFormat(&t_asset_filename, "%@/revandroidmain.rev", MCcmd))
+	if (!MCStringFormat(&t_asset_filename, "%@/revandroidmain.rev", MCStartupGetEnginePath()))
 		return nil;
     
     return MCS_open(*t_asset_filename, kMCOpenFileModeRead, False, False, 0);
@@ -2766,7 +2767,6 @@ bool MCAndroidSetOrientationMap(int p_map[4], const char *p_mapping)
 // identify device / android version by:
 //    MANUFACTURER|MODEL|DEVICE|VERSION.RELEASE|VERSION.INCREMENTAL
 
-extern MCStringRef MCcmd;
 
 bool MCAndroidLoadDeviceConfiguration()
 {
@@ -2790,7 +2790,7 @@ bool MCAndroidLoadDeviceConfiguration()
 		t_success = MCAndroidInitBuildInfo();
 
 	if (t_success)
-		t_success = MCStringFormat(&t_config_file_path, "%@/lc_device_config.txt", MCcmd);
+		t_success = MCStringFormat(&t_config_file_path, "%@/lc_device_config.txt", MCStartupGetEnginePath());
 
 	if (t_success)
 	{

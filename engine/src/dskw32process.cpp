@@ -34,6 +34,7 @@
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
+#include "startup.h"
 #include "processtable.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -330,7 +331,7 @@ bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsP
 	HANDLE t_process_handle = NULL;
 	DWORD t_process_id = 0;
 
-	if (!t_slave_wstr.Lock(MCcmd) ||
+	if (!t_slave_wstr.Lock(MCStartupGetEnginePath()) ||
 		!t_cmd_line_wstr.Lock(p_cmd_line))
 	{
 		t_slave_died = TRUE;

@@ -31,6 +31,7 @@
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
+#include "startup.h"
 #include "engine-settings.h"
 #include "system.h"
 #include "osspec.h"
@@ -416,8 +417,7 @@ OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *
         
 		if (MCModeShouldQueueOpeningStacks())
 		{
-			MCU_realloc((char **)&MCstacknames, MCnstacks, MCnstacks + 1, sizeof(MCStringRef));
-			MCstacknames[MCnstacks++] = MCValueRetain(*t_full_path_name);
+			MCStartupAddStack(*t_full_path_name);
 		}
 		else
 		{
@@ -946,17 +946,17 @@ bool MCS_apply_redirect(MCStringRef p_path, bool p_is_file, MCStringRef& r_redir
         return false;
     
     uindex_t t_engine_path_length;
-    if (!MCStringLastIndexOfChar(MCcmd, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_engine_path_length))
-        t_engine_path_length = MCStringGetLength(MCcmd);
+    if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_engine_path_length))
+        t_engine_path_length = MCStringGetLength(MCStartupGetEnginePath());
     
     // If the length of the path is less than the folder prefix of the exe, it
     // cannot be inside <bundle>/Contents/MacOS/
     if (MCStringGetLength(p_path) < t_engine_path_length)
         return false;
     
-    // If the prefix of path is not the same as MCcmd up to the folder, it
+    // If the prefix of path is not the same as that of the engine up to the folder, it
     // cannot be inside <bundle>/Contents/MacOS/
-    if (!MCStringSubstringIsEqualToSubstring(p_path, MCRangeMake(0, t_engine_path_length), MCcmd, MCRangeMake(0, t_engine_path_length), kMCCompareCaseless))
+    if (!MCStringSubstringIsEqualToSubstring(p_path, MCRangeMake(0, t_engine_path_length), MCStartupGetEnginePath(), MCRangeMake(0, t_engine_path_length), kMCCompareCaseless))
         return false;
     
     // If the final component is not MacOS then it is not inside the relevant
@@ -976,13 +976,13 @@ bool MCS_apply_redirect(MCStringRef p_path, bool p_is_file, MCStringRef& r_redir
 	
 	if (t_engine_path_length == t_path_end)
 	{
-		t_success = MCStringFormat(&t_new_path, "%*@/Resources/_MacOS", &t_cmd_range, MCcmd);
+		t_success = MCStringFormat(&t_new_path, "%*@/Resources/_MacOS", &t_cmd_range, MCStartupGetEnginePath());
 	}
 	else
 	{
 	    MCRange t_path_range = MCRangeMakeMinMax(t_engine_path_length + 1, t_path_end);
 		// AL-2014-09-19: Range argument to MCStringFormat is a pointer to an MCRange.
-		t_success = MCStringFormat(&t_new_path, "%*@/Resources/_MacOS/%*@", &t_cmd_range, MCcmd, &t_path_range, p_path);
+		t_success = MCStringFormat(&t_new_path, "%*@/Resources/_MacOS/%*@", &t_cmd_range, MCStartupGetEnginePath(), &t_path_range, p_path);
 	}
 	
     if (!t_success || (p_is_file && !MCS_file_exists_at_path(*t_new_path)))
@@ -1113,7 +1113,7 @@ static void handle_signal(int sig)
         case SIGSEGV:
         {
             MCAutoStringRefAsUTF8String t_utf8_MCcmd;
-            /* UNCHECKED */ t_utf8_MCcmd.Lock(MCcmd);
+            /* UNCHECKED */ t_utf8_MCcmd.Lock(MCStartupGetEnginePath());
             fprintf(stderr, "%s exiting on signal %d\n", *t_utf8_MCcmd, sig);
             MCUnixKillProcessesAfterCrash();
             return;
@@ -1123,7 +1123,7 @@ static void handle_signal(int sig)
         case SIGINT:
         case SIGQUIT:
         case SIGIOT:
-            if (MCnoui)
+            if (!MCStartupHasUI())
                 exit(1);
             MCEngineAbortScripts();
             break;
@@ -2921,7 +2921,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         // END HERE
 		
-        if (!MCnoui)
+        if (MCStartupHasUI())
         {
             setlinebuf(stdout);
             setlinebuf(stderr);
@@ -3050,7 +3050,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
     {
         static struct utsname u;
         uname(&u);
-        return MCStringFormat(r_address, "%s:%@", u.nodename, MCcmd);
+        return MCStringFormat(r_address, "%s:%@", u.nodename, MCStartupGetEnginePath());
     }
     
 	virtual uint32_t GetProcessId(void)
@@ -3268,10 +3268,10 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             MCAutoStringRef t_engine_folder;
             uindex_t t_last_slash;
             
-            if (!MCStringLastIndexOfChar(MCcmd, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
-                t_last_slash = MCStringGetLength(MCcmd);
+            if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
+                t_last_slash = MCStringGetLength(MCStartupGetEnginePath());
 
-            if (!MCStringCopySubstring(MCcmd, MCRangeMake(0, t_last_slash), &t_engine_folder))
+            if (!MCStringCopySubstring(MCStartupGetEnginePath(), MCRangeMake(0, t_last_slash), &t_engine_folder))
                 return False;
 
             if (MCNameIsEqualToCaseless(p_type, MCN_resources))
@@ -3703,7 +3703,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         //////////
         // Copied from Linuxdesktop::OpenFile.
         // Using a memory mapped file now also possible for Mac
-        if (p_map && MCmmap && p_mode == kMCOpenFileModeRead)
+        if (p_map && MCStartupMapsFiles() && p_mode == kMCOpenFileModeRead)
         {
             int t_fd = open(*t_path_utf, O_RDONLY);
             struct stat t_buf;

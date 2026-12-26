@@ -23,6 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "prefix.h"
 
 #include "globdefs.h"
+#include "startup.h"
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
@@ -41,7 +42,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-extern Boolean MCnoui;
 extern HWND sockethwnd;
 extern HANDLE g_socket_wakeup;
 #endif
@@ -146,7 +146,7 @@ void MCSocket::setselect(uint2 sflags)
 	if (sflags & BIONB_TESTREAD)
 		event |= FD_READ;
 
-	if (!MCnoui)
+	if (MCStartupHasUI())
 	{
 		WSAAsyncSelect(fd, sockethwnd, WM_USER, event);
 	}

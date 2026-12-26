@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "startup.h"
 #include "interface-settings.h"
 #include "inputstate.h"
 #include "cursors.h"
@@ -125,7 +126,7 @@ MCEmscriptenHandleScreenChanged()
  * open or close stacks. */
 static void MCEmscriptenFitFullscreenStacks()
 {
-	if (MCnoui || MCstacks == nil)
+	if (!MCStartupHasUI() || MCstacks == nil)
 		return;
 
 	MCStacknode *t_first = MCstacks->topnode();
@@ -163,7 +164,7 @@ static void MCEmscriptenFitFullscreenStacks()
 extern "C" MC_DLLEXPORT_DEF bool
 MCEmscriptenHandleWindowMoved(MCStack *p_stack)
 {
-	if (MCnoui || p_stack == nil || MCdispatcher->getmenu() == nil)
+	if (!MCStartupHasUI() || p_stack == nil || MCdispatcher->getmenu() == nil)
 		return false;
 
 	switch (p_stack->getmode())
@@ -195,7 +196,7 @@ MCEmscriptenHandleWindowMoved(MCStack *p_stack)
 extern "C" MC_DLLEXPORT_DEF bool
 MCEmscriptenHandleMenuCancel()
 {
-	if (MCnoui || MCdispatcher->getmenu() == nil)
+	if (!MCStartupHasUI() || MCdispatcher->getmenu() == nil)
 		return false;
 
 	MCdispatcher->closemenus();
@@ -231,7 +232,7 @@ MCCreateScreenDC()
 MC_DLLEXPORT_DEF MCStack *
 MCEmscriptenGetStackForWindow(Window p_window)
 {
-	if (MCnoui) return nil;
+	if (!MCStartupHasUI()) return nil;
 	
 	MCStack *t_stack = MCdispatcher->findstackd(p_window);
 
@@ -252,7 +253,7 @@ static bool MCEmscriptenStackTakesEvents(MCStack *p_stack)
 MC_DLLEXPORT_DEF bool
 MCEmscriptenStackIsEnabled(MCStack *p_stack)
 {
-	if (MCnoui || p_stack == nil)
+	if (!MCStartupHasUI() || p_stack == nil)
 		return false;
 
 	return MCEmscriptenStackTakesEvents(p_stack);
@@ -269,7 +270,7 @@ MCEmscriptenStackIsEnabled(MCStack *p_stack)
 MC_DLLEXPORT_DEF bool
 MCEmscriptenStackIsMenu(MCStack *p_stack)
 {
-	if (MCnoui || p_stack == nil)
+	if (!MCStartupHasUI() || p_stack == nil)
 		return false;
 
 	switch (p_stack->getmode())
@@ -306,7 +307,7 @@ static bool MCEmscriptenStackTakesKeyboard(MCStack *p_stack)
 MC_DLLEXPORT_DEF
 bool MCEmscriptenHandleMousePress(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, MCMousePressState p_state, int32_t p_button)
 {
-	if (MCnoui) return false;
+	if (!MCStartupHasUI()) return false;
 
 	/* OXT-Beyond: not on a stack under a modal dialog */
 	if (!MCEmscriptenStackTakesEvents(p_stack))
@@ -327,7 +328,7 @@ bool MCEmscriptenHandleMousePress(MCStack *p_stack, uint32_t p_time, uint32_t p_
 MC_DLLEXPORT_DEF
 bool MCEmscriptenHandleMouseWheel(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_dh, int32_t p_dv)
 {
-	if (MCnoui) return false;
+	if (!MCStartupHasUI()) return false;
 
 	/* OXT-Beyond: not on a stack under a modal dialog */
 	if (!MCEmscriptenStackTakesEvents(p_stack))
@@ -345,7 +346,7 @@ static inline MCPoint MCEmscriptenWindowToGlobalLoc(MCStack *p_stack, const MCPo
 MC_DLLEXPORT_DEF
 bool MCEmscriptenHandleMousePosition(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_x, int32_t p_y)
 {
-	if (MCnoui) return false;
+	if (!MCStartupHasUI()) return false;
 
 	/* OXT-Beyond: not over a stack under a modal dialog */
 	if (!MCEmscriptenStackTakesEvents(p_stack))
@@ -1739,7 +1740,7 @@ MCEmscriptenHandleDrop(uint32_t p_window, uint32_t p_time, uint32_t p_modifiers,
                        MCStringRef p_text, MCStringRef p_html, uint32_t p_drop)
 {
 	MCEmscriptenDropEvent *t_event = nil;
-	if (!MCnoui)
+	if (MCStartupHasUI())
 		t_event = new (nothrow) MCEmscriptenDropEvent(reinterpret_cast<Window>(p_window),
 		                                              p_time, p_modifiers, p_x, p_y,
 		                                              p_text, p_html, p_drop);
@@ -1799,7 +1800,7 @@ MC_DLLEXPORT_DEF bool
 MCEmscriptenHandleWindowClose(uint32_t p_window)
 {
 	MCEmscriptenWindowCloseEvent *t_event = nil;
-	if (!MCnoui)
+	if (MCStartupHasUI())
 		t_event = new (nothrow) MCEmscriptenWindowCloseEvent(reinterpret_cast<Window>(p_window));
 	if (t_event == nil)
 		return false;
@@ -1879,7 +1880,7 @@ extern "C" MC_DLLEXPORT_DEF bool
 MCEmscriptenHandleSystemAppearanceChanged(void)
 {
 	MCEmscriptenSystemAppearanceChangedEvent *t_event = nil;
-	if (!MCnoui)
+	if (MCStartupHasUI())
 		t_event = new (nothrow) MCEmscriptenSystemAppearanceChangedEvent;
 	if (t_event == nil)
 		return false;

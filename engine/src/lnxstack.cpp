@@ -46,6 +46,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "player.h"
 #include "globals.h"
+#include "startup.h"
 #include "region.h"
 #include "redraw.h"
 
@@ -213,7 +214,7 @@ bool MCLinuxWindowGetAskedRect(GdkWindow *p_window, MCRectangle& r_rect)
 
 void MCStack::realize()
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		start_externals();
 		return;
@@ -319,7 +320,7 @@ void MCStack::setmodalhints()
 // IM-2013-10-08: [[ FullscreenMode ]] Separate out window sizing hints
 void MCStack::setsizehints(void)
 {
-	if (!opened || MCnoui || window == DNULL)
+	if (!opened || !MCStartupHasUI() || window == DNULL)
 		return;
 
 	if (opened)
@@ -365,7 +366,7 @@ void MCStack::setsizehints(void)
 
 void MCStack::sethints()
 {
-	if (!opened || MCnoui || window == DNULL)
+	if (!opened || !MCStartupHasUI() || window == DNULL)
 		return;
 		
     // Choose the appropriate type fint for the window

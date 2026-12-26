@@ -27,8 +27,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#include "globals.h"
 #include "diagnostics.h"
+#include "startup.h"
 
 namespace
 {
@@ -39,18 +39,14 @@ protected:
 	void SetUp() override
 	{
 		ASSERT_TRUE(MCInitialize());
-		m_command = MCcmd;
-		MCcmd = MCSTR("/usr/bin/engine");
+		MCStartupSetEnginePath(MCSTR("/usr/bin/engine"));
 	}
 
 	void TearDown() override
 	{
-		MCcmd = m_command;
+		MCStartupFinalize();
 		MCFinalize();
 	}
-
-private:
-	MCStringRef m_command;
 };
 
 } // namespace
@@ -83,7 +79,7 @@ TEST_F(diagnostics, a_letter_is_never_lost)
 	MCAutoStringRef t_name;
 	ASSERT_TRUE(MCStringCreateWithBytes(reinterpret_cast<const byte_t *>(k_name), sizeof(k_name) - 1,
 	                                    kMCStringEncodingUTF8, false, &t_name));
-	MCcmd = *t_name;
+	MCStartupSetEnginePath(*t_name);
 	testing::internal::CaptureStderr();
 	MCDiagnosticsWriteEngineLine("%@", *t_name);
 	EXPECT_EQ(testing::internal::GetCapturedStderr(),

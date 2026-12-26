@@ -55,28 +55,9 @@ typedef struct _Linkatts Linkatts;
 
 extern Bool MCquit;
 
-// MW-2013-04-01: [[ Bug 10799 ]] If this is true, it means we must do an 'exit' after the
-//   event loop ends. This is to distinguish an implicit quit from, say, the home button on
-//   iOS.
-
-
-extern MCStringRef MCcmd;
-
-/* The app code path is the folder relative to which the engine can find all
- * its code resources */
-extern MCStringRef MCappcodepath;
-
-extern MCStringRef *MCstacknames;
-
-extern int2 MCnstacks;
-extern Boolean MCnofiles;
-extern Boolean MCmmap;
 extern uint2 MCsiguser1;
 extern uint2 MCsiguser2;
 extern int4 MCshellfd;
-
-extern Boolean MCmmap;
-extern Boolean MCnoui;
 
 extern Linkatts MClinkatts;
 extern MCRectangle MCwbr;
@@ -140,7 +121,6 @@ extern Boolean MClockmessages;
 extern bool MCfastpaths;
 
 
-extern uint4 MCsecuremode;
 
 extern Boolean MCappisactive;
 

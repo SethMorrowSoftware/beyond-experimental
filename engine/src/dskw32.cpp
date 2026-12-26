@@ -42,6 +42,7 @@
 
 #include "exec.h"
 #include "globals.h"
+#include "startup.h"
 #include "system.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -135,7 +136,7 @@ Boolean wsainit()
 			// "open socket" to a host that no server knows said nothing.)
 			MCresult -> clear();
 #ifdef _WINDOWS_DESKTOP
-			if (!MCnoui)
+			if (MCStartupHasUI())
 				sockethwnd = CreateWindowA(MC_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,
 										   8, 8, NULL, NULL, MChInst, NULL);
 #endif
@@ -144,7 +145,7 @@ Boolean wsainit()
 			// to sockethwnd, and Poll waits for it. Creating it was lost when
 			// w32spec.cpp was removed in 2016: since then WSAEventSelect failed
 			// on its NULL handle, so accept connections never listened.
-			if (MCnoui && g_socket_wakeup == NULL)
+			if (!MCStartupHasUI() && g_socket_wakeup == NULL)
 				g_socket_wakeup = CreateEvent(NULL, FALSE, FALSE, NULL);
 		}
 	}
@@ -539,7 +540,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
         char *buffer = new (nothrow) char[MAXHOSTNAMELEN + 1];
         gethostname(buffer, MAXHOSTNAMELEN);
 		buffer[MAXHOSTNAMELEN] = '\0';
-        return MCStringFormat(r_address, "%s:%@", buffer, MCcmd);
+        return MCStringFormat(r_address, "%s:%@", buffer, MCStartupGetEnginePath());
     }
     
 	virtual uint32_t GetProcessId(void)
@@ -550,7 +551,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 	virtual void Alarm(real64_t p_when)
     {
         //no action
-        if (!MCnoui)
+        if (MCStartupHasUI())
             if (p_when == 0)
             {
                 if (tid != 0)

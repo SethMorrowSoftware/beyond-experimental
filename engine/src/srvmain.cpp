@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "callstack.h"
 #include "srvscript.h"
 #include "variable.h"
@@ -323,8 +324,7 @@ static void create_var(MCStringRef p_var)
 	/* UNCHECKED */ MCVariable::ensureglobal(*t_name, tvar);
 	tvar->setvalueref(p_var);
 	
-	MCU_realloc((char **)&MCstacknames, MCnstacks, MCnstacks + 1, sizeof(MCStringRef));
-	MCstacknames[MCnstacks++] = MCValueRetain(p_var);
+	MCStartupAddStack(p_var);
 }
 
 static void create_var(uint4 p_v)
@@ -351,8 +351,10 @@ X_initialize_mccmd(const X_init_options& p_options)
     MCSAutoLibraryRef t_self;
     MCSLibraryCreateWithAddress(reinterpret_cast<void *>(X_initialize_mccmd),
                                 &t_self);
-    MCSLibraryCopyPath(*t_self,
-                       MCcmd);
+    MCAutoStringRef t_path;
+    if (MCSLibraryCopyPath(*t_self,
+                           &t_path))
+        MCStartupSetEnginePath(*t_path);
 }
 
 static void
@@ -360,13 +362,15 @@ X_initialize_mcappcodepath(const X_init_options& p_options)
 {
     if (p_options.app_code_path != nullptr)
     {
-        MCappcodepath = MCValueRetain(p_options.app_code_path);
+        MCStartupSetCodePath(p_options.app_code_path);
         return;
     }
     
-    MCU_path_split(MCcmd,
-                   &MCappcodepath,
-                   nullptr);
+    MCAutoStringRef t_folder;
+    if (MCU_path_split(MCStartupGetEnginePath(),
+                       &(&t_folder),
+                       nullptr))
+        MCStartupSetCodePath(*t_folder);
 }
 
 bool X_init(const X_init_options& p_options)
@@ -408,12 +412,12 @@ bool X_init(const X_init_options& p_options)
     
 	MCS_init();
 
-    /* Set up MCcmd correctly - this is the path to the loadable object
-     * containing this folder. */
+    /* Set up the path of the engine correctly - this is the path to the
+     * loadable object containing this function. */
     X_initialize_mccmd(p_options);
     
-    /* Setup MCappcodepath correctly - this is the folder containing the
-     * MCcmd. */
+    /* Set up the path of the app's code correctly - this is the folder
+     * containing the engine. */
     X_initialize_mcappcodepath(p_options);
 
 	////
@@ -454,13 +458,13 @@ bool X_init(const X_init_options& p_options)
 		s_server_home = MCSTR(HOME_FOLDER);
 	else
     {
-        // SN-2014-12-16: [[ Bug 14001 ]] We can use MCcmd, no need to copy it into s_server_home
+        // SN-2014-12-16: [[ Bug 14001 ]] We can use the path of the engine, no need to copy it into s_server_home
 		uindex_t t_last_separator;
-        MCStringLastIndexOfChar(MCcmd, PATH_SEPARATOR, UINDEX_MAX, kMCStringOptionCompareExact, t_last_separator);
+        MCStringLastIndexOfChar(MCStartupGetEnginePath(), PATH_SEPARATOR, UINDEX_MAX, kMCStringOptionCompareExact, t_last_separator);
 
 		MCAutoStringRef tmp_s_server_home;
         // SN-2014-12-08: [[ Bug 14001 ]] The path to the externals goes up to the last separator, not one character before.
-        /* UNCHECKED */ MCStringCopySubstring(MCcmd, MCRangeMake(0, t_last_separator), &tmp_s_server_home);
+        /* UNCHECKED */ MCStringCopySubstring(MCStartupGetEnginePath(), MCRangeMake(0, t_last_separator), &tmp_s_server_home);
 		s_server_home = MCValueRetain(*tmp_s_server_home);
 	}
 

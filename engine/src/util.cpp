@@ -46,6 +46,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "randomnumbers.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "cursors.h"
@@ -3113,7 +3114,7 @@ __MCU_library_map_path(MCStringRef p_path,
         // Concatenate the mapped path onto the app code path
         if (!MCStringFormat(&t_unresolved_library_path,
                             "%@/%@",
-                            MCappcodepath,
+                            MCStartupGetCodePath(),
                             *t_mapped_path))
         {
             return false;

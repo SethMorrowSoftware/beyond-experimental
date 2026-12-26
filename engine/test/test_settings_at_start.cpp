@@ -31,10 +31,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "imagelist.h"
 #include "interface-settings.h"
+#include "securemode.h"
 #include "sellst.h"
 #include "stack.h"
 #include "stackfileformat.h"
 #include "stacklst.h"
+#include "startup.h"
 #include "uidc.h"
 
 #include <string>
@@ -77,7 +79,7 @@ protected:
 	void start(const char *p_engine = "/folder/engine")
 	{
 		X_clear_globals();
-		MCcmd = MCSTR(p_engine);
+		MCStartupSetEnginePath(MCSTR(p_engine));
 		MCPatternsInitialize();
 		MCselected = new MCSellist;
 		MCstacks = new MCStacklist(true);
@@ -97,6 +99,7 @@ protected:
 		delete MCselected;
 		MCselected = nil;
 		MCPatternsFinalize();
+		MCStartupFinalize();
 	}
 
 	template<typename T>
@@ -420,6 +423,25 @@ TEST_F(settings_at_start, the_colors_that_the_system_gives)
 TEST_F(settings_at_start, the_lookAndFeel)
 {
 	begins_again<intenum_t>(MCInterfaceGetLookAndFeel, MCInterfaceSetLookAndFeel, LF_MOTIF, LF_WIN95);
+}
+
+// What scripts may not do any more (securemode.cpp). There is no way back from it until
+// the engine ends
+TEST_F(settings_at_start, the_secureMode)
+{
+	bool t_value = true;
+	MCEngineGetSecureMode(*m_ctxt, t_value);
+	EXPECT_FALSE(t_value);
+	MCEngineSetSecureMode(*m_ctxt, true);
+	MCEngineGetSecureMode(*m_ctxt, t_value);
+	EXPECT_TRUE(t_value);
+	EXPECT_TRUE(MCSecureModeIsHelper());
+
+	end();
+	start();
+	MCEngineGetSecureMode(*m_ctxt, t_value);
+	EXPECT_FALSE(t_value);
+	EXPECT_FALSE(MCSecureModeIsHelper());
 }
 
 TEST_F(settings_at_start, the_penColor_and_the_brushColor)

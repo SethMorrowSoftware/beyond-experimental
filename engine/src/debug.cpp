@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "statemnt.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "callstack.h"
 #include "mode.h"
 #include "exec.h"
@@ -178,7 +179,7 @@ void MCB_setmsg(MCExecContext &ctxt, MCStringRef p_string)
     
     if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
     {
-        if (MCnoui)
+        if (!MCStartupHasUI())
         {
             MCAutoStringRefAsCString t_output;
             /* UNCHECKED */ t_output . Lock(p_string);

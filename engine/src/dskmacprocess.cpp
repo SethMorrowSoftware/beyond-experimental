@@ -32,6 +32,7 @@
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
+#include "startup.h"
 #include "processtable.h"
 #include "system.h"
 #include "osspec.h"
@@ -170,7 +171,7 @@ static IO_stat MCS_mac_shellread(int fd, MCUnixOutput& x_output)
 		if (t_read == MCUnixOutput::kNothingYet)
 		{
 			if (!MCS_poll(SHELL_INTERVAL, -1))
-				if (!MCnoui && MCscreen->wait(SHELL_INTERVAL, False, True))
+				if (MCStartupHasUI() && MCscreen->wait(SHELL_INTERVAL, False, True))
 				{
 					MCshellfd = -1;
 					return IO_ERROR;
@@ -593,7 +594,7 @@ static bool startprocess_elevated(char **p_arguments, uint32_t p_argument_count,
 		MCAutoMallocPointer<char> t_cmd;
 		uindex_t t_ignored;
 		
-		/* UNCHECKED */ MCStringConvertToUTF8(MCcmd, &t_cmd, t_ignored);
+		/* UNCHECKED */ MCStringConvertToUTF8(MCStartupGetEnginePath(), &t_cmd, t_ignored);
 		
 		t_status = AuthorizationExecuteWithPrivileges(t_auth, *t_cmd, kAuthorizationFlagDefaults, t_arguments, &t_stream);
 	}

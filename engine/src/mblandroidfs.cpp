@@ -24,6 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mblandroid.h"
 #include "mblandroidutil.h"
+#include "startup.h"
 
 #include "mcstring.h"
 
@@ -32,7 +33,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <fcntl.h>
 #include <unistd.h>
 
-extern MCStringRef MCcmd;
 
 Boolean MCU_stoi4(const MCString&, int4& d);
 Boolean MCU_stob(const MCString &s, Boolean &condition);
@@ -44,8 +44,8 @@ static MCStringRef s_current_apk_folder = nil;
 bool is_apk_path(MCStringRef p_path)
 {
 	int32_t t_cmdlen;
-	t_cmdlen = MCStringGetLength(MCcmd);
-	return MCStringBeginsWith(p_path, MCcmd, kMCCompareExact) && (MCStringGetNativeCharAtIndex(p_path, t_cmdlen) == '/' || MCStringGetNativeCharAtIndex(p_path, t_cmdlen) == '\0');
+	t_cmdlen = MCStringGetLength(MCStartupGetEnginePath());
+	return MCStringBeginsWith(p_path, MCStartupGetEnginePath(), kMCCompareExact) && (MCStringGetNativeCharAtIndex(p_path, t_cmdlen) == '/' || MCStringGetNativeCharAtIndex(p_path, t_cmdlen) == '\0');
 }
 
 bool path_to_apk_path(MCStringRef p_path, MCStringRef &r_apk_path)
@@ -54,9 +54,9 @@ bool path_to_apk_path(MCStringRef p_path, MCStringRef &r_apk_path)
 		return false;
     
     uint32_t t_start;
-    t_start = MCStringGetLength(MCcmd);
+    t_start = MCStringGetLength(MCStartupGetEnginePath());
     
-    if (MCStringGetNativeCharAtIndex(p_path, MCStringGetLength(MCcmd)) == '/')
+    if (MCStringGetNativeCharAtIndex(p_path, MCStringGetLength(MCStartupGetEnginePath())) == '/')
         t_start++;
         
     return MCStringCopySubstring(p_path, MCRangeMakeMinMax(t_start, MCStringGetLength(p_path)), r_apk_path);
@@ -64,7 +64,7 @@ bool path_to_apk_path(MCStringRef p_path, MCStringRef &r_apk_path)
 
 bool path_from_apk_path(MCStringRef p_apk_path, MCStringRef& r_path)
 {
-	return MCStringFormat(r_path, "%@/%@", MCcmd, p_apk_path);
+	return MCStringFormat(r_path, "%@/%@", MCStartupGetEnginePath(), p_apk_path);
 }
 
 bool apk_folder_exists(MCStringRef p_apk_path)
@@ -145,7 +145,7 @@ bool apk_list_folder_entries(MCStringRef p_apk_folder, MCSystemListFolderEntries
 	// get stat info from bundle file
 	struct stat t_stat;
     MCAutoStringRefAsUTF8String t_utf8_mccmd;
-	if (!t_utf8_mccmd . Lock(MCcmd))
+	if (!t_utf8_mccmd . Lock(MCStartupGetEnginePath()))
 		return false;
 	if (0 != stat(*t_utf8_mccmd, &t_stat))
 		return false;
@@ -439,8 +439,8 @@ Boolean MCAndroidSystem::GetStandardFolder(MCNameRef p_folder, MCStringRef &r_fo
     if (MCNameIsEqualToCaseless(p_folder, MCN_engine)
         || MCNameIsEqualToCaseless(p_folder, MCN_resources))
     {
-        MCLog("GetStandardFolder(\"%@\") -> \"%@\"", MCNameGetString(p_folder), MCcmd);
-        return MCStringCopy(MCcmd, r_folder);
+        MCLog("GetStandardFolder(\"%@\") -> \"%@\"", MCNameGetString(p_folder), MCStartupGetEnginePath());
+        return MCStringCopy(MCStartupGetEnginePath(), r_folder);
     }
     
     MCAutoStringRef t_stdfolder;

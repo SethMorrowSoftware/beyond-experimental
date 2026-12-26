@@ -25,6 +25,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "clipboard.h"
 #include "globals.h"
+#include "startup.h"
 
 #include <map>
 #include <string>
@@ -680,8 +681,8 @@ protected:
 		ASSERT_TRUE(MCInitialize());
 
 		// (On Linux they work without a display then)
-		m_noui = MCnoui;
-		MCnoui = True;
+		m_has_ui = MCStartupHasUI();
+		MCStartupSetHasUI(false);
 		MCClipboard::InitializeSystemClipboards();
 	}
 
@@ -689,7 +690,7 @@ protected:
 	{
 		if (MCClipboard::GetSystemClipboard() != nil)
 			MCClipboard::CloseSystemClipboards();
-		MCnoui = m_noui;
+		MCStartupSetHasUI(m_has_ui);
 		MCFinalize();
 	}
 
@@ -701,7 +702,7 @@ protected:
 	}
 
 private:
-	Boolean m_noui = False;
+	bool m_has_ui = true;
 };
 
 TEST_F(system_clipboards, three_from_the_start_to_the_end)

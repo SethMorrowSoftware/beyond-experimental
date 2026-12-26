@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "processtable.h"
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 #include "osspec.h"
@@ -188,7 +189,7 @@ MCFilesEvalFileItemsOfDirectory(MCExecContext& ctxt,
                                 bool p_utf8,
                                 MCStringRef& r_string)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt . LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -215,7 +216,7 @@ void MCFilesEvalDiskSpace(MCExecContext& ctxt, real64_t& r_result)
 
 void MCFilesEvalDriverNames(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt . LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -231,7 +232,7 @@ void MCFilesEvalDriverNames(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCFilesEvalDrives(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt . LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -275,7 +276,7 @@ void MCFilesEvalTempName(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCFilesEvalSpecialFolderPath(MCExecContext& ctxt, MCStringRef p_folder, MCStringRef& r_path)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -307,7 +308,7 @@ void MCFilesEvalSpecialFolderPath(MCExecContext& ctxt, MCStringRef p_folder, MCS
 
 void MCFilesEvalLongFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_long_path)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -326,7 +327,7 @@ void MCFilesEvalLongFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRe
 
 void MCFilesEvalShortFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_short_path)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -401,7 +402,7 @@ void MCFilesEvalProcessId(MCExecContext& ctxt, integer_t& r_pid)
 
 void MCFilesEvalDeleteRegistry(MCExecContext& ctxt, MCStringRef p_key, bool& r_deleted)
 {
-	if (MCsecuremode & MC_SECUREMODE_REGISTRY_WRITE)
+	if (!MCSecureModeCanWriteRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
@@ -424,7 +425,7 @@ void MCFilesEvalDeleteRegistry(MCExecContext& ctxt, MCStringRef p_key, bool& r_d
 
 void MCFilesEvalListRegistry(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& r_list)
 {
-	if (MCsecuremode & MC_SECUREMODE_REGISTRY_READ)
+	if (!MCSecureModeCanReadRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
@@ -453,7 +454,7 @@ void MCFilesEvalListRegistry(MCExecContext& ctxt, MCStringRef p_key, MCStringRef
 
 void MCFilesEvalQueryRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef& r_string)
 {
-	if (MCsecuremode & MC_SECUREMODE_REGISTRY_READ)
+	if (!MCSecureModeCanReadRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
@@ -478,7 +479,7 @@ void MCFilesEvalQueryRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef
 
 void MCFilesEvalQueryRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& r_type, MCValueRef& r_string)
 {
-	if (MCsecuremode & MC_SECUREMODE_REGISTRY_READ)
+	if (!MCSecureModeCanReadRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
@@ -509,7 +510,7 @@ void MCFilesEvalSetRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef p
 
 void MCFilesEvalSetRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCValueRef p_value, MCStringRef p_type, bool& r_set)
 {
-	if (MCsecuremode & MC_SECUREMODE_REGISTRY_WRITE)
+	if (!MCSecureModeCanWriteRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
@@ -556,7 +557,7 @@ void MCFilesEvalSetRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCVa
 
 void MCFilesEvalCopyResourceWithNewId(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_dest, MCStringRef p_type, MCStringRef p_name, MCStringRef p_newid, MCStringRef& r_value)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -583,7 +584,7 @@ void MCFilesEvalCopyResource(MCExecContext& ctxt, MCStringRef p_source, MCString
 
 void MCFilesEvalDeleteResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -605,7 +606,7 @@ void MCFilesEvalDeleteResource(MCExecContext& ctxt, MCStringRef p_source, MCStri
 
 void MCFilesEvalGetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -629,7 +630,7 @@ void MCFilesEvalGetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringR
 
 void MCFilesEvalGetResourcesWithType(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef& r_resources)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -663,7 +664,7 @@ void MCFilesEvalGetResources(MCExecContext& ctxt, MCStringRef p_source, MCString
 
 void MCFilesEvalSetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_id, MCStringRef p_name, MCStringRef p_flags, MCStringRef p_value, MCStringRef& r_value)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -686,7 +687,7 @@ void MCFilesEvalSetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringR
 
 void MCFilesEvalMacSetIcon(MCExecContext& ctxt, MCStringRef p_icon_path, MCStringRef p_file_path, MCStringRef& r_value)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -725,7 +726,7 @@ void MCFilesEvalMacSetIcon(MCExecContext& ctxt, MCStringRef p_icon_path, MCStrin
 
 void MCFilesEvalAliasReference(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_reference)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -744,7 +745,7 @@ void MCFilesEvalAliasReference(MCExecContext& ctxt, MCStringRef p_path, MCString
 
 void MCFilesEvalThereIsAFile(MCExecContext& ctxt, MCStringRef p_path, bool& r_result)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -761,7 +762,7 @@ void MCFilesEvalThereIsNotAFile(MCExecContext& ctxt, MCStringRef p_path, bool& r
 
 void MCFilesEvalThereIsAFolder(MCExecContext& ctxt, MCStringRef p_path, bool& r_result)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -778,7 +779,7 @@ void MCFilesEvalThereIsNotAFolder(MCExecContext& ctxt, MCStringRef p_path, bool&
 
 void MCFilesEvalThereIsAProcess(MCExecContext& ctxt, MCStringRef p_process, bool& r_result)
 {
-	if (MCsecuremode & MC_SECUREMODE_PROCESS)
+	if (!MCSecureModeCanStartProcesses())
 	{
 		ctxt.LegacyThrow(EE_PROCESS_NOPERM);
 		return;
@@ -805,7 +806,7 @@ void MCFilesEvalThereIsNotAProcess(MCExecContext& ctxt, MCStringRef p_path, bool
 
 void MCFilesEvalShell(MCExecContext& ctxt, MCStringRef p_command, MCStringRef& r_output)
 {
-	if (MCsecuremode & MC_SECUREMODE_PROCESS)
+	if (!MCSecureModeCanStartProcesses())
 	{
 		MCeerror->add(EE_SHELL_NOPERM, 0, 0, p_command);
 		ctxt . Throw();
@@ -2168,7 +2169,7 @@ void MCFilesExecReadFromStdin(MCExecContext& ctxt, MCStringRef p_sentinel, uint4
 	MCAutoValueRef t_output;
 
 #ifndef _SERVER
-	if (!MCnoui && MCS_isinteractiveconsole(0))
+	if (MCStartupHasUI() && MCS_isinteractiveconsole(0))
 	{
 		ctxt . SetTheResultToStaticCString("eof");
 		ctxt . SetItToValue(kMCEmptyString);

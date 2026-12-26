@@ -15,6 +15,7 @@ You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "prefix.h"
+#include "startup.h"
 
 #include "system.h"
 #include "mblandroid.h"
@@ -124,7 +125,6 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCStringRef MCcmd;
 bool path_to_apk_path(MCStringRef p_path, MCStringRef &r_apk_path);
 bool apk_file_exists(MCStringRef p_apk_path);
 bool apk_get_file_length(MCStringRef p_apk_path, int32_t &r_length);
@@ -285,7 +285,7 @@ IO_handle MCAndroidSystem::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolea
 			return NULL;
         
         MCAutoStringRefAsUTF8String t_utf8_mccmd;
-        /* UNCHECKED */ t_utf8_mccmd . Lock(MCcmd);
+        /* UNCHECKED */ t_utf8_mccmd . Lock(MCStartupGetEnginePath());
 		t_stream = fopen(*t_utf8_mccmd, s_modes[t_mode]);
 		if (t_stream == NULL)
 			return NULL;

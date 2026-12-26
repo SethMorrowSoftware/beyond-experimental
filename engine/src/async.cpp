@@ -759,7 +759,7 @@ static MCAsyncJobRecord *MCAsyncBegin(const char *p_handler,
 		return nullptr;
 	}
 	if (p_access == kMCAsyncAccessProcess &&
-	    (MCsecuremode & MC_SECUREMODE_PROCESS) != 0)
+	    !MCSecureModeCanStartProcesses())
 	{
 		MCAsyncThrow(p_handler, "running a process is not allowed");
 		return nullptr;

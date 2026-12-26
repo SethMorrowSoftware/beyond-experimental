@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "flst.h"
 #include "globals.h"
+#include "startup.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "clipboard.h"
@@ -213,7 +214,7 @@ Boolean MCDispatch::cut(Boolean home)
 {
 	if (home)
 		return True;
-	return MCnoui || (flags & F_WAS_LICENSED) != 0;
+	return !MCStartupHasUI() || (flags & F_WAS_LICENSED) != 0;
 }
 
 Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *params, MCObject *pass_from)
@@ -520,7 +521,7 @@ bool MCDispatch::streamstackisscriptonly(IO_handle stream)
 }
 
 // This method reads a stack from the given stream. The stack is set to
-// have parent MCDispatch, and filename MCcmd. It is designed to be used
+// have parent MCDispatch, and the path of the engine for its filename. It is designed to be used
 // for embedded stacks/deployed stacks/revlet stacks.
 IO_stat MCDispatch::readstartupstack(IO_handle stream, MCStack*& r_stack)
 {
@@ -528,9 +529,9 @@ IO_stat MCDispatch::readstartupstack(IO_handle stream, MCStack*& r_stack)
 	// MM-2013-10-30: [[ Bug 11333 ]] Set the filename of android mainstack to apk/mainstack (previously was just apk).
 	//   This solves relative file path referencing issues.
 #ifdef TARGET_SUBPLATFORM_ANDROID
-    /* UNCHECKED */ MCStringFormat(&t_filename, "%@/mainstack", MCcmd);
+    /* UNCHECKED */ MCStringFormat(&t_filename, "%@/mainstack", MCStartupGetEnginePath());
 #else
-   	t_filename = MCcmd;
+   	t_filename = MCStartupGetEnginePath();
 #endif
 
     const char* t_result = nullptr;
@@ -563,9 +564,9 @@ IO_stat MCDispatch::readscriptonlystartupstack(IO_handle stream, uindex_t p_leng
     // MM-2013-10-30: [[ Bug 11333 ]] Set the filename of android mainstack to apk/mainstack (previously was just apk).
     //   This solves relative file path referencing issues.
 #ifdef TARGET_SUBPLATFORM_ANDROID
-    /* UNCHECKED */ MCStringFormat(&t_filename, "%@/mainstack", MCcmd);
+    /* UNCHECKED */ MCStringFormat(&t_filename, "%@/mainstack", MCStartupGetEnginePath());
 #else
-   	t_filename = MCcmd;
+   	t_filename = MCStartupGetEnginePath();
 #endif
     
     const char* t_result = nullptr;
@@ -1001,7 +1002,7 @@ IO_stat MCDispatch::doreadfile(MCStringRef p_openpath, MCStringRef p_name, IO_ha
     MCS_seek_set(stream, 0);
     if (stacks == NULL)
     {
-        MCnoui = True;
+        MCStartupSetHasUI(false);
         MCscreen = new (nothrow) MCUIDC;
         /* UNCHECKED */ MCStackSecurityCreateStack(stacks);
         MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
@@ -1524,7 +1525,7 @@ void send_startup_message(bool p_do_relaunch = true)
 	// Linux, so quit instead. The exit status is 1 so that a shell script or a
 	// CI harness cannot see success after its startup handler failed; a script
 	// that already quit keeps the status it chose.
-	if (t_stat == ES_ERROR && MCnoui && !MCquit)
+	if (t_stat == ES_ERROR && !MCStartupHasUI() && !MCquit)
 	{
 		MCretcode = 1;
 		MCquit = True;

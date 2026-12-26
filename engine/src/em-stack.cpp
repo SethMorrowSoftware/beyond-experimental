@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 #include "graphics_util.h"
 #include "globals.h"
+#include "startup.h"
 #include "interface-settings.h"
 
 #include "region.h"
@@ -54,7 +55,7 @@ MCStack::realize()
 	 * em-dc-mainloop.cpp) makes no window for a stack, as the desktop's
 	 * makes none (desktop-stack.cpp): a worker has no page to put one
 	 * in, and the stack opens without one */
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		return;
 	}
@@ -264,7 +265,7 @@ MCRectangle MCStack::view_platform_getwindowrect() const
 void
 MCStack::sethints()
 {
-	if (!opened || MCnoui || window == nil)
+	if (!opened || !MCStartupHasUI() || window == nil)
 		return;
 
 	int32_t t_frame = kMCEmscriptenWindowFrameNone;
@@ -325,7 +326,7 @@ MCStack::sethints()
 void
 MCStack::setsizehints()
 {
-	if (!opened || MCnoui || window == nil)
+	if (!opened || !MCStartupHasUI() || window == nil)
 		return;
 
 	if (getflag(F_RESIZABLE))

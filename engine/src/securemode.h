@@ -50,9 +50,18 @@ enum MCSecureModeType
 										| MC_SECUREMODE_PRINT | MC_SECUREMODE_PRIVACY | MC_SECUREMODE_APPLESCRIPT \
 										| MC_SECUREMODE_DOALTERNATE | MC_SECUREMODE_EXTERNAL | MC_SECUREMODE_EXTENSION)
 
-#define MC_SECUREMODE_MODECOUNT		(11)
+// What scripts may not do any more: the option -files, the MCNOFILES of the environment,
+// the secureMode and the securityPermissions take it away. Nothing gives it back until the
+// engine ends, not even when one starts again in the same process
+// (MCSecureModeInitialize).
+void MCSecureModeInitialize(void);
+// (Of what is not one of the bits above, nothing)
+void MCSecureModeRemove(uint32_t p_what);
+void MCSecureModeRemoveAll(void);
+uint32_t MCSecureModeGetRemoved(void);
 
-extern const char *MCsecuremode_strings[MC_SECUREMODE_MODECOUNT];
+// Whether all of it went in one go. The environment of an app is "helper application" then
+bool MCSecureModeIsHelper(void);
 
 // These methods check the current state of the secureMode property.
 //
@@ -65,19 +74,17 @@ extern const char *MCsecuremode_strings[MC_SECUREMODE_MODECOUNT];
 bool MCSecureModeCheckDisk(uint2 line = 0, uint2 pos = 0);
 bool MCSecureModeCheckNetwork(uint2 line = 0, uint2 pos = 0);
 bool MCSecureModeCheckProcess(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckShell(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckRegistryRead(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckRegistryWrite(uint2 line = 0, uint2 pos = 0);
 bool MCSecureModeCheckPrinter(uint2 line = 0, uint2 pos = 0);
 bool MCSecureModeCheckPrivacy(uint2 line = 0, uint2 pos = 0);
 bool MCSecureModeCheckAppleScript(uint2 line = 0, uint2 pos = 0);
 bool MCSecureModeCheckDoAlternate(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckExternal(uint2 line = 0, uint2 pos = 0);
-bool MCSecureModeCheckExtension(uint2 line = 0, uint2 pos = 0);
 
 bool MCSecureModeCanAccessDisk(void);
 bool MCSecureModeCanAccessNetwork(void);
 bool MCSecureModeCanAccessPrinter(void);
+bool MCSecureModeCanStartProcesses(void);
+bool MCSecureModeCanReadRegistry(void);
+bool MCSecureModeCanWriteRegistry(void);
 bool MCSecureModeCanAccessDoAlternate(void);
 bool MCSecureModeCanAccessExternal(void);
 bool MCSecureModeCanAccessExtension(void);

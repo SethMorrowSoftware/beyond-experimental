@@ -1679,13 +1679,12 @@ void MCEngineSetStackLimit(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCEngineGetSecureMode(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCsecuremode == MC_SECUREMODE_ALL;
+	r_value = MCSecureModeGetRemoved() == MC_SECUREMODE_ALL;
 }
 
 void MCEngineSetSecureMode(MCExecContext& ctxt, bool p_value)
 {
-	MCnofiles = True;
-	MCsecuremode = MC_SECUREMODE_ALL;
+	MCSecureModeRemoveAll();
 }
 
 void MCEngineGetSecurityCategories(MCExecContext& ctxt, intset_t& r_value)
@@ -1695,13 +1694,13 @@ void MCEngineGetSecurityCategories(MCExecContext& ctxt, intset_t& r_value)
 
 void MCEngineGetSecurityPermissions(MCExecContext& ctxt, intset_t& r_value)
 {
-	r_value = ~MCsecuremode;
+	r_value = ~MCSecureModeGetRemoved();
 }
 
 void MCEngineSetSecurityPermissions(MCExecContext& ctxt, intset_t p_value)
 {
 	// MW-2013-11-05: [[ Bug 11114 ]] Reinstate ability to set the securityPermissions.
-    MCsecuremode |= (~p_value) & MC_SECUREMODE_ALL;
+	MCSecureModeRemove(~p_value);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

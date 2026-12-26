@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "clock.h"
 #include "globals.h"
 #include "notify.h"
+#include "startup.h"
 #include "system.h"
 #include "uidc.h"
 #include "wakeup.h"
@@ -92,8 +93,8 @@ protected:
 #endif
 
 		// With windows a Mac wakes the application, and there is none here
-		m_no_ui = MCnoui;
-		MCnoui = True;
+		m_has_ui = MCStartupHasUI();
+		MCStartupSetHasUI(false);
 		m_screen = MCscreen;
 		// (The screen makes the queue of notifications and takes it away again)
 		MCscreen = new (nothrow) MCUIDC;
@@ -106,7 +107,7 @@ protected:
 	{
 		delete MCscreen;
 		MCscreen = m_screen;
-		MCnoui = m_no_ui;
+		MCStartupSetHasUI(m_has_ui);
 		MCSFinalize();
 		MCFinalize();
 	}
@@ -162,7 +163,7 @@ protected:
 	std::atomic<int> m_count;
 
 private:
-	Boolean m_no_ui;
+	bool m_has_ui;
 	MCUIDC *m_screen;
 };
 
@@ -298,7 +299,7 @@ TEST_F(wake_up, an_engine_sleeps_when_its_standard_input_is_at_its_end)
 	ASSERT_NE(t_nothing, -1);
 	ASSERT_EQ(dup2(t_nothing, STDIN_FILENO), STDIN_FILENO);
 	close(t_nothing);
-	MCnoui = False;
+	MCStartupSetHasUI(true);
 
 	EXPECT_LT(sleeps_in_a_wait(0.3), 30);
 #if defined(MODE_SERVER)

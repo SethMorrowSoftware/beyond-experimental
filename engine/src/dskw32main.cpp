@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "startup.h"
 #include "diagnostics.h"
 #include "callstack.h"
 #include "util.h"
@@ -110,7 +111,7 @@ static void DisplayStartupErrorAndExit(void)
 	MCAutoStringRef mcap;
 	MCAutoStringRef mtext;
 	MCModeGetStartupErrorMessage(*t_reason, &mcap, &mtext);
-	if (!MCnoui)
+	if (MCStartupHasUI())
 	{
 		// (Whoever starts an app with a double click sees no terminal)
 		if (!MCStringIsEmpty(*t_reason))

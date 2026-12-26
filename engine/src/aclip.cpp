@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "templateobjects.h"
 #include "exec.h"
 
@@ -695,7 +696,7 @@ Boolean MCAudioClip::open_audio(void)
     MCPlatformSoundPlay(s_current_sound);
 
     s_current_sound_deadline = 0.0;
-    if (MCnoui && !looping && rate != 0 && nchannels != 0 && swidth != 0)
+    if (!MCStartupHasUI() && !looping && rate != 0 && nchannels != 0 && swidth != 0)
         s_current_sound_deadline = MCS_time() + (real8)size / (real8)(rate * nchannels * swidth) + 1.0;
     
     return True;

@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "toolstate.h"
@@ -630,12 +631,12 @@ static void set_dashes(const uint1 *p_dashes, uint2 p_count)
 static MCStringRef default_stack_file_type(void)
 {
 	uindex_t t_name;
-	if (!MCStringLastIndexOfChar(MCcmd, PATH_SEPARATOR, MCStringGetLength(MCcmd), kMCStringOptionCompareExact, t_name))
+	if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), PATH_SEPARATOR, MCStringGetLength(MCStartupGetEnginePath()), kMCStringOptionCompareExact, t_name))
 		t_name = 0;
 	else
 		t_name++;
 	
-	if (MCStringFind(MCcmd, MCRangeMake(t_name, 3), MCSTR("rev"), kMCStringOptionCompareExact, nil))
+	if (MCStringFind(MCStartupGetEnginePath(), MCRangeMake(t_name, 3), MCSTR("rev"), kMCStringOptionCompareExact, nil))
 		return MCSTR("MCRDMSTK");
 	return MCSTR("RevoRSTK");
 }

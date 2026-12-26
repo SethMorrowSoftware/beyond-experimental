@@ -31,6 +31,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "startup.h"
 #include "interface-settings.h"
 #include "util.h"
 #include "stack.h"
@@ -80,7 +81,7 @@ static void *s_update_context = nil;
 
 void MCStack::realize(void)
 {
-	if (!MCnoui)
+	if (MCStartupHasUI())
 	{
 		// Sort out fullscreen mode
 		

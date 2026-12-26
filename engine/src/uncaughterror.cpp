@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "diagnostics.h"
 #include "exec.h"
 #include "mcerror.h"
@@ -62,7 +63,7 @@ static void write_to_terminal(MCObject *p_object)
 void MCUncaughtErrorOfScript(MCObject *p_object, uint2 p_line, uint2 p_column)
 {
 	// (With windows it is the scriptParsingError that the IDE shows)
-	if (!MCnoui || MCerrorlock)
+	if (MCStartupHasUI() || MCerrorlock)
 		return;
 
 	MCAutoValueRef t_name;
@@ -75,7 +76,7 @@ void MCUncaughtErrorOfMessage(MCObject *p_object, bool p_sender_tells)
 {
 	// (The error stays, for a sender that tells of it too, or that fails because
 	// of it and has more to say)
-	if (MCnoui)
+	if (!MCStartupHasUI())
 		write_to_terminal(p_object);
 	else if (!p_sender_tells)
 		MCUncaughtErrorSendDialog(p_object);
