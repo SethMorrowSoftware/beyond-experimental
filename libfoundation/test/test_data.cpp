@@ -148,3 +148,48 @@ TEST(data, copies_do_not_share_the_room)
     EXPECT_EQ('x', MCDataGetByteAtIndex(*t_data, t_times * 7));
     EXPECT_EQ('y', MCDataGetByteAtIndex(*t_data, t_times * 7 + 1));
 }
+
+TEST(data, insert_puts_the_bytes_at_their_place)
+{
+    MCAutoDataRef t_data;
+    ASSERT_TRUE(MCDataCreateMutable(0, &t_data));
+    ASSERT_TRUE(MCDataAppendBytes(*t_data, (const byte_t *)"abcdef", 6));
+    ASSERT_TRUE(MCDataInsertBytes(*t_data, 2, (const byte_t *)"XYZ", 3));
+    ASSERT_EQ(9u, MCDataGetLength(*t_data));
+    EXPECT_EQ(0, memcmp(MCDataGetBytePtr(*t_data), "abXYZcdef", 9));
+
+    // Also into itself, and at the end
+    ASSERT_TRUE(MCDataInsert(*t_data, 9, *t_data));
+    ASSERT_TRUE(MCDataInsert(*t_data, 1, *t_data));
+    ASSERT_EQ(36u, MCDataGetLength(*t_data));
+    EXPECT_EQ(0, memcmp(MCDataGetBytePtr(*t_data), "aabXYZcdefabXYZcdefbXYZcdefabXYZcdef", 36));
+}
+
+TEST(data, copy_and_release_lets_go_of_the_original)
+{
+    MCAutoDataRef t_contents;
+    ASSERT_TRUE(MCDataCreateWithBytes(kPiece, 7, &t_contents));
+    ASSERT_EQ(1u, MCValueGetRetainCount(*t_contents));
+
+    // A mutable copy that nothing was changed in yet has the original's bytes
+    MCDataRef t_mutable = nullptr;
+    ASSERT_TRUE(MCDataMutableCopy(*t_contents, t_mutable));
+    ASSERT_EQ(2u, MCValueGetRetainCount(*t_contents));
+    MCDataRef t_copy = nullptr;
+    ASSERT_TRUE(MCDataCopyAndRelease(t_mutable, t_copy));
+    EXPECT_EQ(*t_contents, t_copy);
+    EXPECT_EQ(2u, MCValueGetRetainCount(*t_contents));
+    MCValueRelease(t_copy);
+    EXPECT_EQ(1u, MCValueGetRetainCount(*t_contents));
+
+    // One that is referred to twice keeps the other reference
+    MCAutoDataRef t_shared;
+    ASSERT_TRUE(MCDataCreateMutable(0, &t_shared));
+    ASSERT_TRUE(MCDataAppendBytes(*t_shared, kPiece, 7));
+    MCValueRetain(*t_shared);
+    ASSERT_TRUE(MCDataCopyAndRelease(*t_shared, t_copy));
+    EXPECT_EQ(1u, MCValueGetRetainCount(*t_shared));
+    expect_pieces(t_copy, 1);
+    MCValueRelease(t_copy);
+    expect_pieces(*t_shared, 1);
+}

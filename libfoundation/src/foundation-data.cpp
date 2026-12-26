@@ -365,7 +365,9 @@ bool MCDataCopyAndRelease(MCDataRef p_data, MCDataRef& r_new_data)
     if (__MCDataIsIndirect(p_data))
     {
         r_new_data = MCValueRetain(p_data -> contents);
-        MCValueRelease(r_new_data);
+        // OXT-Beyond: the one that is given up, as MCStringCopyAndRelease
+        // does it. The new one was released, so p_data was never freed.
+        MCValueRelease(p_data);
         return true;
     }
     
@@ -382,6 +384,9 @@ bool MCDataCopyAndRelease(MCDataRef p_data, MCDataRef& r_new_data)
     // Otherwise, make a new indirect data ref
     if (!__MCDataMakeIndirect(p_data))
         return false;
+    
+    // Reduce the reference count (OXT-Beyond: as MCStringCopyAndRelease)
+    p_data -> references -= 1;
     
     // And retain the contents
     r_new_data = MCValueRetain(p_data -> contents);
@@ -586,8 +591,9 @@ bool MCDataInsert(MCDataRef r_data, uindex_t p_at, MCDataRef p_new_data)
         if(!MCDataCopy(r_data, &t_new_data_copy))
             return false;
         
-        // Copy succeeded: can process recursively the appending, and then release the newly created suffix.
-        return MCDataPrepend(r_data, *t_new_data_copy);
+        // Copy succeeded: can process recursively the insertion, and then release the newly created copy.
+        // (OXT-Beyond: it was put in front, wherever p_at is)
+        return MCDataInsert(r_data, p_at, *t_new_data_copy);
     }
     
     return MCDataInsertBytes(r_data, p_at, p_new_data -> bytes, p_new_data -> byte_count);
@@ -608,7 +614,8 @@ bool MCDataInsertBytes(MCDataRef self, uindex_t p_at, const byte_t *p_bytes, uin
     if (!__MCDataExpandAt(self, p_at, p_byte_count))
         return false;
     
-    MCMemoryCopy(self -> bytes, p_bytes, p_byte_count);
+    // (OXT-Beyond: they were copied to the front, over what is there)
+    MCMemoryCopy(self -> bytes + p_at, p_bytes, p_byte_count);
     
     return true;
 }
