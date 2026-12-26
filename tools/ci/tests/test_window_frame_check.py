@@ -383,7 +383,7 @@ class TheClicks(unittest.TestCase):
 
 class EngineSource(unittest.TestCase):
     def test_a_window_that_stops_being_layered_hands_on_its_activation(self):
-        with open(os.path.join(ROOT, 'engine', 'src', 'w32stack.cpp'), encoding='utf-8') as f:
+        with open(os.path.join(ROOT, 'engine', 'src', 'w32-window.cpp'), encoding='utf-8') as f:
             src = f.read()
         body = src[src.index('void MCStack::setopacity'):src.index('void MCStack::destroywindowshape')]
         self.assertRegex(body, re.compile(

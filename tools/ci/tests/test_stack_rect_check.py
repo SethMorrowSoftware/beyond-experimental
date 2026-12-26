@@ -137,12 +137,12 @@ class Workflows(unittest.TestCase):
 
 
 class EngineFix(unittest.TestCase):
-    """engine/src/lnxstack.cpp and lnx-events.cpp: a request is skipped only when
+    """engine/src/lnx-window.cpp and lnx-events.cpp: a request is skipped only when
     the window has the rect and was asked for no other, a window that is shown
     again is asked for its rect, and a size that comes back is not taken over."""
 
     def test_no_request_is_skipped_for_what_the_window_only_seems_to_have(self):
-        text = read('engine', 'src', 'lnxstack.cpp')
+        text = read('engine', 'src', 'lnx-window.cpp')
         start = text.index('MCRectangle MCStack::view_device_setgeom')
         body = text[start:text.index('\n}\n', start)]
         self.assertIn('t_last = t_now < t_requests.asked_until ? t_requests.asked : t_old_rect;', body)
@@ -151,7 +151,7 @@ class EngineFix(unittest.TestCase):
             self.assertIn(part, body)
 
     def test_a_window_shown_again_is_asked_before_it_is_mapped(self):
-        text = read('engine', 'src', 'lnxstack.cpp')
+        text = read('engine', 'src', 'lnx-window.cpp')
         start = text.index('void MCStack::platform_openwindow')
         body = text[start:text.index('\n}\n', start)]
         asked = body.index('t_requests.ask_always = true;')

@@ -816,7 +816,7 @@ def mac_info_plist(plist, version, build_number, archs, executable, minimum):
 # written with LF line endings whatever the checkout has (the scripts must
 # run under sh; the list is read line by line), "binary" byte for byte, and
 # "desktop" is the desktop entry, whose @WM_CLASS@ becomes the X window
-# class the engine gives the IDE's windows (lnxstack.cpp: "livecode", the
+# class the engine gives the IDE's windows (lnx-window.cpp: "livecode", the
 # edition and the engine version, with "." and "-" as "_"), so that a dock
 # shows the running IDE under its menu entry.
 #
@@ -871,7 +871,7 @@ WM_CLASS_SUFFIX = '_Experimental'
 
 def ide_window_class(repo):
     """The WM_CLASS of the IDE's windows on Linux (MCStack::sethints in
-    engine/src/lnxstack.cpp: "livecode", the edition and "_" and the
+    engine/src/lnx-window.cpp: "livecode", the edition and "_" and the
     engine's BUILD_SHORT_VERSION, with "." and "-" replaced by "_", then
     the launcher's WM_CLASS_SUFFIX), or None without a version file."""
     version = engine_version(repo)

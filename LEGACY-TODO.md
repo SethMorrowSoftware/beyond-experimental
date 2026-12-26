@@ -303,15 +303,15 @@ Work left for later. 410 notes, by part of the repository:
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1150](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1150) `TODO 삭제 대상`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
 - [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
+- [engine/src/lnx-window.cpp:372](engine/src/lnx-window.cpp#L372) `TODO: initial input focus`
+- [engine/src/lnx-window.cpp:432](engine/src/lnx-window.cpp#L432) `TODO: is this just another way of ensuring on-top-ness?`
+- [engine/src/lnx-window.cpp:454](engine/src/lnx-window.cpp#L454) `TODO: input modality hints`
+- [engine/src/lnx-window.cpp:542](engine/src/lnx-window.cpp#L542) `TODO: test if this comment is still true`
 - [engine/src/lnxans.cpp:387](engine/src/lnxans.cpp#L387) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:129](engine/src/lnxcursor.cpp#L129) `TODO: do we need to do this?`
 - [engine/src/lnxdcs.cpp:363](engine/src/lnxdcs.cpp#L363) `TODO: equivalent in GDK?`
 - [engine/src/lnxdcs.cpp:678](engine/src/lnxdcs.cpp#L678) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:51](engine/src/lnxflst.cpp#L51) `TODO: We need to revise the situation periodically and implement`
-- [engine/src/lnxstack.cpp:424](engine/src/lnxstack.cpp#L424) `TODO: initial input focus`
-- [engine/src/lnxstack.cpp:484](engine/src/lnxstack.cpp#L484) `TODO: is this just another way of ensuring on-top-ness?`
-- [engine/src/lnxstack.cpp:506](engine/src/lnxstack.cpp#L506) `TODO: input modality hints`
-- [engine/src/lnxstack.cpp:594](engine/src/lnxstack.cpp#L594) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
 - [engine/src/mac-core.mm:1552](engine/src/mac-core.mm#L1552) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
@@ -441,13 +441,13 @@ Work left for later. 410 notes, by part of the repository:
 - [engine/src/w32-ds-player.cpp:2085](engine/src/w32-ds-player.cpp#L2085) `TODO implement offscreen rendering`
 - [engine/src/w32-ds-player.cpp:2091](engine/src/w32-ds-player.cpp#L2091) `TODO implement offscreen rendering`
 - [engine/src/w32-keyboard.cpp:592](engine/src/w32-keyboard.cpp#L592) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
+- [engine/src/w32-window.cpp:504](engine/src/w32-window.cpp#L504) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
+- [engine/src/w32-window.cpp:1009](engine/src/w32-window.cpp#L1009) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32dc.cpp:345](engine/src/w32dc.cpp#L345) `TODO - determine the correct value on Win8.1 - this may depend on the display in question`
-- [engine/src/w32dce.cpp:214](engine/src/w32dce.cpp#L214) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
 - [engine/src/w32dcw32.cpp:369](engine/src/w32dcw32.cpp#L369) `TODO - look in to this further:`
 - [engine/src/w32printer.cpp:543](engine/src/w32printer.cpp#L543) `TODO - fix half pixels lost when insetting by odd integers`
-- [engine/src/w32stack.cpp:560](engine/src/w32stack.cpp#L560) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
-- [engine/src/w32stack.cpp:1249](engine/src/w32stack.cpp#L1249) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`
+- [engine/src/w32stack.cpp:584](engine/src/w32stack.cpp#L584) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`
 - [engine/src/widget-events.cpp:198](engine/src/widget-events.cpp#L198) `WIDGET-TODO: Reinstate FocusEnter`
 - [engine/src/widget-events.cpp:210](engine/src/widget-events.cpp#L210) `WIDGET-TODO: Reinstate FocusLeave`
 - [engine/src/widget-events.cpp:214](engine/src/widget-events.cpp#L214) `TODO: does the unfocus *always* happen before the next focus?`

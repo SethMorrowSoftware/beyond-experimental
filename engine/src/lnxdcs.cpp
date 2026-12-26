@@ -814,49 +814,6 @@ uint2 MCScreenDC::getvclass()
     }
 }
 
-void MCScreenDC::openwindow(Window window, Boolean override)
-{
-	MCStack *target = MCdispatcher->findstackd(window);
-    gdk_window_show(window);
-	MCstacks -> enableformodal(window, False);
-}
-
-void MCScreenDC::closewindow(Window window)
-{
-	MCStack *target = MCdispatcher->findstackd(window);
-	MCstacks -> enableformodal(window, True);
-    gdk_window_hide(window);
-}
-
-void MCScreenDC::destroywindow(Window &window)
-{
-	gdk_window_destroy(window);
-	window = DNULL;
-}
-
-void MCScreenDC::raisewindow(Window window)
-{
-	gdk_window_raise(window);
-}
-
-void MCScreenDC::iconifywindow(Window window)
-{
-	gdk_window_iconify(window);
-}
-
-void MCScreenDC::uniconifywindow(Window window)
-{
-	gdk_window_deiconify(window);
-}
-
-void MCScreenDC::setname(Window window, MCStringRef newname)
-{
-	MCAutoStringRefAsUTF8String t_newname_utf8;
-	/* UNCHECKED */ t_newname_utf8 . Lock(newname);
-	
-	gdk_window_set_title(window, *t_newname_utf8);
-}
-
 void MCScreenDC::setcmap(MCStack *sptr)
 {
 	//gdk_drawable_set_colormap(sptr->getw(), getcmap());
@@ -888,11 +845,6 @@ void MCScreenDC::flush(Window w)
 void MCScreenDC::beep()
 {
 	gdk_beep();
-}
-
-void MCScreenDC::setinputfocus(Window window)
-{
-	gdk_window_focus(window, MCInputGetEventTime());
 }
 
 void MCScreenDC::freepixmap(Pixmap &pixmap)
@@ -935,36 +887,6 @@ Pixmap MCScreenDC::createpixmap(uint2 width, uint2 height,
 	
 	return pm;
 #endif
-}
-
-// OXT-Beyond: [[ HiDPI ]] The window's geometry in logical coords
-bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &r_rect)
-{
-	// OXT-Beyond: the rect it will have, if the window manager has not come yet to
-	// what it was asked for. A stack that a script closed, moved and opened at
-	// once had its old rect back in its openStack handler
-	if (!MCLinuxWindowGetAskedRect(w, r_rect) &&
-		!device_getwindowgeometry(w, r_rect))
-		return false;
-	r_rect = screentologicalrect(r_rect);
-	return true;
-}
-
-bool MCScreenDC::device_getwindowgeometry(Window w, MCRectangle &drect)
-{
-	Window root, child;
-	gint x, y;
-	gint width, height;
-    
-#ifdef _LINUX_GTK3
-    gdk_window_get_geometry(w, NULL, NULL, &width, &height);
-#else
-    gdk_window_get_geometry(w, NULL, NULL, &width, &height, NULL);
-#endif
-    gdk_window_get_origin(w, &x, &y);
-    
-	MCU_set_rect(drect, x, y, width, height);
-	return true;
 }
 
 
@@ -1128,19 +1050,6 @@ void MCScreenDC::setfunction(uint4 rop)
         gdk_gc_set_function(getgc(), XOpToGdkOp(rop));
 }
 #endif
-
-uintptr_t MCScreenDC::dtouint(Drawable d)
-{
-	// Return the XID
-    return d != DNULL ? x11::gdk_x11_drawable_get_xid(d) : 0;
-}
-
-Boolean MCScreenDC::uinttowindow(uintptr_t id, Window &w)
-{
-    // Look up the XID in GDK's window table
-    w = x11::gdk_x11_window_lookup_for_display(dpy, id);
-	return True;
-}
 
 void MCScreenDC::getbeep(uint4 which, int4& r_value)
 {

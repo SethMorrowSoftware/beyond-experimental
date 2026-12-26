@@ -228,7 +228,7 @@ MCRectangle MCStack::view_platform_getwindowrect() const
 	 * stack that is moved or resized keeps its window where it was until
 	 * the screen is unlocked, so the window's rect is where it will be: the
 	 * stack's with the frame around it, as the Linux engine does
-	 * (lnxstack.cpp). Before, the effective rect of the stack was where its
+	 * (lnx-window.cpp). Before, the effective rect of the stack was where its
 	 * window had been until the screen was unlocked. */
 	uint32_t t_window = reinterpret_cast<uint32_t>(window);
 
@@ -252,7 +252,7 @@ MCRectangle MCStack::view_platform_getwindowrect() const
  * ================================================================ */
 
 /* OXT-Beyond: the frame of the stack's window, as a desktop gives a
- * window its decorations (lnxstack.cpp): a title bar with a close box for
+ * window its decorations (lnx-window.cpp): a title bar with a close box for
  * a toplevel, modeless or modal stack, a narrower one for a palette, and
  * edges that resize the window of a resizable stack; none for menus,
  * popups, tooltips and drawers, nor when the decorations leave out the
@@ -321,7 +321,7 @@ MCStack::sethints()
 
 /* OXT-Beyond: the sizes that the user can resize the stack's window to
  * by the edges of its frame, as the Linux engine gives the window manager
- * (lnxstack.cpp) */
+ * (lnx-window.cpp) */
 void
 MCStack::setsizehints()
 {

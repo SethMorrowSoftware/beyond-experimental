@@ -304,13 +304,13 @@ class EngineFix(unittest.TestCase):
         web = function(read('engine', 'src', 'em-stack.cpp'), 'MCStack::realize()')
         self.assertLess(web.index('setopacity(blendlevel * 255 / 100);'), web.index('old_blendlevel = blendlevel;'))
 
-        win = function(read('engine', 'src', 'w32stack.cpp'), 'void MCStack::realize()')
+        win = function(read('engine', 'src', 'w32-window.cpp'), 'void MCStack::realize()')
         self.assertLess(win.index('setopacity(blendlevel * 255 / 100);'),
                         win.index('if (m_window_shape == NULL || m_window_shape -> is_sharp)\n\t\t\told_blendlevel = blendlevel;'))
 
         # Linux gives a new window no opacity: it is opaque until
         # applyupdates gives it the blendLevel
-        lnx = function(read('engine', 'src', 'lnxstack.cpp'), 'void MCStack::realize()')
+        lnx = function(read('engine', 'src', 'lnx-window.cpp'), 'void MCStack::realize()')
         self.assertLess(lnx.index('window = gdk_window_new('), lnx.index('old_blendlevel = 100;'))
         self.assertNotIn('setopacity', lnx)
 

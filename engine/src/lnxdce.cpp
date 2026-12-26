@@ -55,59 +55,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <gdk/gdkkeysyms.h>
 
-#define WM_TITLE_HEIGHT 16
-
 // dsklnx.cpp: tells the players whose mplayer has ended
 extern void MCS_handlechildexits(void);
-
-// IM-2014-01-29: [[ HiDPI ]] Placeholder method for Linux HiDPI support
-// OXT-Beyond: [[ HiDPI ]] Where the desktop scales, bound the rect in device
-// coords and give it back in logical ones.
-void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable)
-{
-	if (MCLinuxGetLogicalToScreenScale() == 1.0)
-	{
-		device_boundrect(rect, title, m);
-		return;
-	}
-
-	MCRectangle t_rect;
-	t_rect = logicaltoscreenrect(rect);
-	device_boundrect(t_rect, title, m);
-
-	// Only the position moves: keep the size as it was given.
-	MCPoint t_origin;
-	t_origin = screentologicalpoint(MCPointMake(t_rect.x, t_rect.y));
-	rect.x = t_origin.x;
-	rect.y = t_origin.y;
-}
-
-void MCScreenDC::device_boundrect(MCRectangle &rect, Boolean title, Window_mode m)
-{
-	MCRectangle srect;
-	if (m >= WM_MODAL)
-		MCU_set_rect(srect, 0, 0, device_getwidth(), device_getheight());
-	else
-	{
-		// IM-2014-01-29: [[ HiDPI ]] Convert logical to screen coords
-		srect = logicaltoscreenrect(MCwbr);
-	}
-	
-	
-	if (rect.x < srect.x)
-		rect.x = srect.x;
-	else
-		if (rect.x + rect.width > srect.x + srect.width)
-			rect.x = srect.x + srect.width - rect.width;
-	int2 top = title ? WM_TITLE_HEIGHT : 0;
-	srect.y += top;
-	srect.height -= top;
-	if (rect.y < srect.y)
-		rect.y = srect.y;
-	else
-		if (rect.y + rect.height > srect.y + srect.height)
-			rect.y = srect.y + srect.height - rect.height;
-}
 
 // OXT-Beyond: [[ HiDPI ]] The pointer's position in logical coords
 void MCScreenDC::platform_querymouse(int16_t &x, int16_t &y)

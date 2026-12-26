@@ -49,9 +49,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <strsafe.h>
 #include "resolution.h"
 
-// Used to be in w32defs.h, but only used by MCScreenDC::boundrect.
-#define WM_TITLE_HEIGHT 16
-
 extern "C"
 {
 #define COMPILE_MULTIMON_STUBS  1
@@ -194,37 +191,6 @@ bool MCScreenDC::platform_displayinfocacheable(void)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable)
-{
-	MCRectangle srect;
-
-	if (m >= WM_MODAL)
-	{
-		const MCDisplay *t_display;
-		t_display = getnearestdisplay(rect);
-		srect = t_display -> workarea;
-	}
-	else
-		srect = MCwbr;
-
-	// IM-2014-01-28: [[ HiDPI ]] Don't scale to screen coords here
-	/* CODE REMOVED */
-
-	// TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results
-
-	if (rect.x < srect.x)
-		rect.x = srect.x;
-	else if (rect.x + rect.width > srect.x + srect.width)
-		rect.x = MCU_max(srect.x, srect.x + srect.width - rect.width);
-	int2 top = title ? WM_TITLE_HEIGHT : 0;
-	srect.y += top;
-	srect.height -= top;
-	if (rect.y < srect.y)
-		rect.y = srect.y;
-	else if (rect.y + rect.height > srect.y + srect.height)
-		rect.y = MCU_max(srect.y, srect.y + srect.height - rect.height);
-}
 
 void MCScreenDC::expose()
 {

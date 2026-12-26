@@ -113,7 +113,7 @@ command revKitDialogAsk pSpec
    -- A modal window of a program that is not in front opened behind the
    -- others, the Script Editor's too. On Windows the engine makes a
    -- systemWindow topmost and leaves a modal one's frame as it is
-   -- (w32stack.cpp); elsewhere it would change the kind of window, so
+   -- (w32-window.cpp); elsewhere it would change the kind of window, so
    -- only there
    put the decorations of me into tDecorations
    if sSpec["front"] is true and the platform is "Win32" then
