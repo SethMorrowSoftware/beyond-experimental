@@ -1322,8 +1322,22 @@ bool MCScreenDC::GetFilteredEvent(bool (*p_filterfn)(GdkEvent*, void*), GdkEvent
     // Gather all events into the pending events queue. Because we are looking
     // for a particular event, we can allow blocking until it arrives if the
     // caller desires it.
-    EnqueueGdkEvents(p_may_block);
+    //
+    // OXT-Beyond: only when it is not there yet. It may have come together with
+    // the one that the caller got last, and waiting for more then lasted until
+    // something else happened.
+    EnqueueGdkEvents(false);
+    if (TakeFilteredEvent(p_filterfn, r_event, p_context))
+        return true;
+    if (!p_may_block)
+        return false;
     
+    EnqueueGdkEvents(true);
+    return TakeFilteredEvent(p_filterfn, r_event, p_context);
+}
+
+bool MCScreenDC::TakeFilteredEvent(bool (*p_filterfn)(GdkEvent*, void*), GdkEvent* &r_event, void *p_context)
+{
     MCEventnode *t_eventnode = pendingevents;
     while (t_eventnode != NULL)
     {
