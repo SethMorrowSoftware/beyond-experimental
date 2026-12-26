@@ -4046,14 +4046,16 @@ python3 tools/ci/drawing_diff.py check --other-theme --old linux-x86_64-bin/stan
 
 The first looks at which GTK the engine loads, and that nothing of the
 other comes with it; of the GTK 3 build it also looks at how fields,
-sliders and menus come out in the themes that GTK 3 has built in. The
-second prints, with stand-ins for `lp` and `lpstat`, and answers GTK's two
-print dialogs with the keyboard. The third drags text and files inside a
-program and between two, here one of each build. The fourth sends the
-engine the signal of a logout while it is busy with other things. The last
-compares what the two draw, print to a PDF and measure: with
-`--other-theme` a picture and a PDF may differ where the theme draws, and
-nowhere else. They need Xvfb, xdotool, openbox and ImageMagick.
+sliders, menus and other controls come out in the themes that GTK 3 has
+built in, and in one that it makes with what KDE's, Xubuntu's and other
+themes have. The second prints, with stand-ins for `lp` and `lpstat`,
+and answers GTK's two print dialogs with the keyboard. The third drags
+text and files inside a program and between two, here one of each build.
+The fourth sends the engine the signal of a logout while it is busy with
+other things. The last compares what the two draw, print to a PDF and
+measure: with `--other-theme` a picture and a PDF may differ where the
+theme draws, and nowhere else. They need Xvfb, xdotool, openbox and
+ImageMagick.
 
 ## 13. Building on macOS
 
