@@ -387,15 +387,15 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/module-canvas.h:320](engine/src/module-canvas.h#L320) `TODO - Implement image operations`
 - [engine/src/module-canvas.h:363](engine/src/module-canvas.h#L363) `TODO - add skew?"`
 - [engine/src/module-engine.cpp:536](engine/src/module-engine.cpp#L536) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
-- [engine/src/object.cpp:684](engine/src/object.cpp#L684) `TODO: filter out the C1 control codes too`
-- [engine/src/object.cpp:1182](engine/src/object.cpp#L1182) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/object.h:1805](engine/src/object.h#L1805) `TODO[C++11] uint32_t m_part_id = 0;`
-- [engine/src/object.h:1808](engine/src/object.h#L1808) `TODO[2017-04-27] These constructors should be constexpr`
-- [engine/src/object.h:1809](engine/src/object.h#L1809) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
-- [engine/src/object.h:1814](engine/src/object.h#L1814) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1817](engine/src/object.h#L1817) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
-- [engine/src/object.h:1828](engine/src/object.h#L1828) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1835](engine/src/object.h#L1835) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
+- [engine/src/object.cpp:685](engine/src/object.cpp#L685) `TODO: filter out the C1 control codes too`
+- [engine/src/object.cpp:1183](engine/src/object.cpp#L1183) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/object.h:1811](engine/src/object.h#L1811) `TODO[C++11] uint32_t m_part_id = 0;`
+- [engine/src/object.h:1814](engine/src/object.h#L1814) `TODO[2017-04-27] These constructors should be constexpr`
+- [engine/src/object.h:1815](engine/src/object.h#L1815) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
+- [engine/src/object.h:1820](engine/src/object.h#L1820) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1823](engine/src/object.h#L1823) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
+- [engine/src/object.h:1834](engine/src/object.h#L1834) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1841](engine/src/object.h#L1841) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
 - [engine/src/paragraf.cpp:2305](engine/src/paragraf.cpp#L2305) `TODO: truncation if the paragraph would be too long`
 - [engine/src/paragraf.cpp:2468](engine/src/paragraf.cpp#L2468) `TODO: find out if ICU break iterator makes this redundant`
