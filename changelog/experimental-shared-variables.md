@@ -5,4 +5,5 @@
 - The `editScripts`, the `colorWorld`, the `allowKeyInField`, the `allowFieldRedraw`, the `remapColor`, the `lockColorMap` and the `privateColors` can be read and set again. The dictionary has them, but they were an error since LiveCode 7 (oxt-beyond/beyond-experimental-dev#NNN)
 - Setting the cursor to an image without a picture no longer crashes the engine, and neither does drawing in an image that is magnified in an app, which has no Magnify palette (oxt-beyond/beyond-experimental-dev#NNN)
 - A `recordCompression` or `recordInput` of fewer than four characters is what the script set, without what happened to be in memory behind it (oxt-beyond/beyond-experimental-dev#NNN)
-- 168 of the engine's 306 global variables have an owner, are constants or are gone. Nothing changes for scripts by it (oxt-beyond/beyond-experimental-dev#NNN)
+- `play audioClip` no longer crashes the engine when the stack that heard of the clip before it was deleted (oxt-beyond/beyond-experimental-dev#NNN)
+- 269 of the engine's 306 global variables have an owner, are constants or are gone. Nothing changes for scripts by it (oxt-beyond/beyond-experimental-dev#NNN)

@@ -7,4 +7,3 @@
 - What `send` runs in an object can delete it, and a stack in use can be deleted while a message is on its way; both crashed the engine (oxt-beyond/beyond-experimental-dev#NNN)
 - A template object or an audio clip where one on a card is needed, as in `relayer`, `place` or `put audioClip 1 into x`, is an error that a script can catch, or does nothing; it crashed the engine. `create invisible stack` that fails no longer makes the next stacks invisible (oxt-beyond/beyond-experimental-dev#NNN)
 - Web pages: after `wait until the mouseClick`, `the clickLoc` and `the clickStack` are those of that click, and turning the mouse wheel no longer ends the page when the handler closes the stack (oxt-beyond/beyond-experimental-dev#NNN)
-- 68 more of the engine's 306 global variables have an owner. Nothing changes for scripts by it (oxt-beyond/beyond-experimental-dev#NNN)

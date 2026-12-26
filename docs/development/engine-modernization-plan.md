@@ -38,9 +38,7 @@ describes the steps; it does not start them.
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
-| The state that all of the engine shares, first part | 168 of 306 global variables have an owner, are constants or are gone; the settings that scripts change belong to the functions of their properties: section 2.7 | Done ([#29](https://github.com/oxt-beyond/beyond-experimental-dev/pull/29) of the development repository) |
-| The same, second part | 68 more: the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, the fields, the template objects and what is in the way of every message; the old faults that the tests showed fixed: section 2.7 | Done ([#30](https://github.com/oxt-beyond/beyond-experimental-dev/pull/30) of the development repository) |
-| The same, third part | 29 more: the look and the system's colors, what the engine is told as it starts and what is taken from scripts, links, the locks of the screen, waits, and what is known while a stack is saved or read: section 2.7 | Done ([#31](https://github.com/oxt-beyond/beyond-experimental-dev/pull/31) of the development repository) |
+| The state that all of the engine shares | 269 of 306 global variables have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, the template objects, the way of every message, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository), but for 37 |
 
 Sections 2.2 to 2.4 and 2.6 are steps of their own beside these. Phases 0 to 2 of the
 work programme (section 6) are done, Phase 3 has its first three pieces, Phase 4 is
@@ -604,10 +602,9 @@ builds.
 ### 2.7 The state that all of the engine shares
 
 `globals.h` declared 306 variables that any part of the engine could change. They get
-owners by what they are for, those that the fewest files use first. 265 are done: 168 in
-[#29](https://github.com/oxt-beyond/beyond-experimental-dev/pull/29) of the development
-repository, 68 in [#30](https://github.com/oxt-beyond/beyond-experimental-dev/pull/30) and
-29 in [#31](https://github.com/oxt-beyond/beyond-experimental-dev/pull/31):
+owners by what they are for, those that the fewest files use first. 269 are done, in
+[#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development
+repository:
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -634,6 +631,8 @@ repository, 68 in [#30](https://github.com/oxt-beyond/beyond-experimental-dev/pu
 | The locks of the screen, and how many waits go on | `redraw.cpp`, `uidc.cpp` | Three variables, with whether the application is in front. |
 | What is known while a stack is saved or read | `mcio.cpp`, `group.cpp` | Three variables: whose characters a file has, how far its groups are scrolled, and the ungrouped groups. |
 | What the last URL gave, and what is to be done after a statement | `exec-network.cpp`, `actions.h` | Two variables. |
+| How the engine ends | `exec-engine.cpp`, `engine-settings.h` | Two variables: that it is to end, and with which status. One function ends what runs, which six places wrote out. |
+| The clip that plays, and the players | `aclip.cpp`, `player.cpp` | Two variables, and the stack that hears of a clip's end. Three files had a copy of the list of the players. |
 
 **The tests** came first: for each setting what it is at the start, what a script reads
 back after it set it, and what is refused (`kept-settings`, `interface-settings`,
@@ -658,7 +657,8 @@ setting begins as it did the first time. The faults that the tests showed are fi
   was copied for nearly every one. On all, a piece that there was no memory for was left
   out without a word.
 
-The second part had tests of its own first (`script-settings`, `message-path`, `cursor`,
+What the engine does with its mouse, menus, drags, clipboards, tools, fields and
+template objects had tests of its own first (`script-settings`, `message-path`, `cursor`,
 `mouse-and-keys`, `menus`, `drag-settings`, `clipboards`, `choose-tool`,
 `image-editing`, `field-in-use`, `template-objects`, `recent-cards`, `shared-groups` and
 others), about 1,900 pictures that the paint tools make, compared point by point, and
@@ -671,14 +671,14 @@ or lost something, each time because the variable outlived what it named:
 * Groups that several cards have, when one of the cards ungroups, deletes or edits them.
 * Template objects and audio clips where an object on a card is needed.
 
-The third part changed nothing that a script gets. Its tests (`look-and-feel`,
+The rest changed nothing that a script gets. Its tests (`look-and-feel`,
 `start-options`, `link-settings`, `window-bounds`, `buffer-hidden-images`, `lock-screen`,
-`url-response`, and more in `stack-formats` and `clipboards`) pass on the engine before it
-as well.
+`url-response`, `quit`, `playing-clips`, and more in `stack-formats` and `clipboards`)
+pass on the engine before it as well, but for one: a stack that was deleted after the clip
+that had played for it ended the engine as the next clip began.
 
-**Next** are the 41 that are left: how the engine ends, sound and video, what is selected
-and undone; then the stacks and the last errors; and at the end the dispatcher and the
-screen, which 70 and 156 files use.
+**Next** are the 37 that are left: what is selected and undone; then the stacks and the
+last errors; and at the end the dispatcher and the screen, which 70 and 156 files use.
 
 ### 2.8 Dates outside the project
 
@@ -710,7 +710,7 @@ they are signals, not quality judgements.
 * `engine/src` has about 512,000 lines of C++, headers and Objective-C++ (504,000
   in September): 487 `.cpp`, 26 `.mm` and 276 `.h` files, nearly all in one
   folder.
-* `globals.h` declares 41 variables, 306 before section 2.7. `MCscreen` is used by
+* `globals.h` declares 37 variables, 306 before section 2.7. `MCscreen` is used by
   156 files, `MCdefaultstackptr` by 79, `MCdispatcher` by 70. `test_engine_map.py`
   refuses a new one.
 * 27 files that every platform shares include a header of one platform, and four
@@ -832,7 +832,7 @@ user interface, and the old entry points only forward.
 
 ### Phase 4: partition runtime state
 
-Under way: 265 of the 306 variables are done (section 2.7). They are sorted into
+Under way: 269 of the 306 variables are done (section 2.7). They are sorted into
 constants, services of the process, state of the engine, of an execution, of the user
 interface, caches, and what is not needed, and done one group at a time from those
 the fewest files use. Each group gets an owner object, a start, an end, and the thread
