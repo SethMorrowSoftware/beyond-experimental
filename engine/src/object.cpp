@@ -4579,12 +4579,12 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 			t_extended = true;
 
 	// MW-2012-02-19: [[ SplitTextAttrs ]] If we need font flags, we need to be extended.
-	if (needtosavefontflags())
+	if (needtosavefontflags(p_version))
 		t_extended = true;
 
 	// MW-2012-02-19: [[ SplitTextAttrs ]] Work out whether we need a font record.
 	bool t_need_font;
-	t_need_font = needtosavefontrecord();
+	t_need_font = needtosavefontrecord(p_version);
 
 	uint4 t_written_id;
 	if (p_part != 0)
@@ -4646,7 +4646,7 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	{
 		// MW-2012-02-17: [[ LogFonts ]] Delegate to 'savefontattrs()' to compute which
 		//   fontindex the object should use.
-		if ((stat = IO_write_uint2(savefontattrs(), stream)) != IO_NORMAL)
+		if ((stat = IO_write_uint2(savefontattrs(p_version), stream)) != IO_NORMAL)
 			return stat;
 		if ((stat = IO_write_uint2(fontheight, stream)) != IO_NORMAL)
 			return stat;
@@ -4985,7 +4985,7 @@ IO_stat MCObject::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uin
 
 	// MW-2012-02-19: [[ SplitTextAttrs ]] If we need to save the font flags, then make
 	//   sure we include it in the tag flags.
-	if (needtosavefontflags())
+	if (needtosavefontflags(p_version))
 	{
 		t_flags |= OBJECT_EXTRA_FONTFLAGS;
 		t_size += 1;
@@ -6019,7 +6019,7 @@ void MCObject::loadfontattrs(uint2 p_index)
 
 // MW-2012-02-17: [[ LogFonts ]] Compute the index to be saved into the stackfile
 //   based on the object's font attrs.
-uint2 MCObject::savefontattrs(void)
+uint2 MCObject::savefontattrs(uint32_t p_version)
 {
 	// Fetch the object's font attrs. This ensures appropriate inherited values are
 	// used when an object has unicode and so a font needs to be synthesized.
@@ -6028,7 +6028,7 @@ uint2 MCObject::savefontattrs(void)
 	getfontattsnew(t_textfont, t_textsize, t_textstyle);
 
 	// Now lookup the index for the given font attrs in the logical font table.
-	return MCLogicalFontTableMap(t_textfont, t_textstyle, t_textsize, (m_font_flags & FF_HAS_UNICODE) != 0);
+	return MCLogicalFontTableMap(t_textfont, t_textstyle, t_textsize, savesasunicode(p_version));
 }
 
 // MW-2012-02-17: [[ LogFonts ]] Set the logical font attrs to the given values. Note
@@ -6112,9 +6112,9 @@ bool MCObject::hasfontattrs(void) const
 // MW-2012-02-19: [[ SplitTextAttrs ]] This method returns true if the fontflags
 //   extended record is needed. We only need this if we are going to generate a
 //   font record to serialize, and the object has partial (or no) font attrs set.
-bool MCObject::needtosavefontflags(void) const
+bool MCObject::needtosavefontflags(uint32_t p_version)
 {
-	return needtosavefontrecord() && (m_font_flags & FF_HAS_ALL_FATTR) != FF_HAS_ALL_FATTR;
+	return needtosavefontrecord(p_version) && (m_font_flags & FF_HAS_ALL_FATTR) != FF_HAS_ALL_FATTR;
 }
 
 bool MCObject::inheritfont() const
@@ -6130,9 +6130,11 @@ bool MCObject::inheritfont() const
 //   object is marked as unicode or the object has a fontheight.
 // MW-2012-03-13: [[ Bug 10083 ]] Also need to save record if parent unicodeness
 //   is different from ours.
-bool MCObject::needtosavefontrecord(void) const
+bool MCObject::needtosavefontrecord(uint32_t p_version)
 {
-	return hasfontattrs() || hasunicode() || fontheight != 0 || (parent && parent -> hasunicode() != hasunicode());
+	bool t_unicode;
+	t_unicode = savesasunicode(p_version);
+	return hasfontattrs() || t_unicode || fontheight != 0 || (parent && parent -> savesasunicode(p_version) != t_unicode);
 }
 
 // MW-2012-06-08: [[ Relayer ]] No-op - only implemented for containers.

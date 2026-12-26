@@ -1146,7 +1146,14 @@ public:
 	
 	// MW-2012-02-19: [[ SplitTextAttrs ]] Returns true if the object needs to save a
 	//   font record. (Called by the font table visitor - so public).
-	bool needtosavefontrecord(void) const;
+	bool needtosavefontrecord(uint32_t p_version);
+
+	// OXT-Beyond: Returns true if the font of the object is a unicode one in a
+	//   stack file of the given version. In the formats before 7.0 that is what
+	//   says that its texts are UTF-16, so objects with such texts look at them.
+	//   The table of fonts is made before the objects are written, so both ask
+	//   here: a flag that an object sets when it is written is too late.
+	virtual bool savesasunicode(uint32_t p_version) { return hasunicode(); }
 
 	// AL-2014-02-14: [[ UnicodeFileFormat ]] If 'include_legacy' is set then 2.7, 5.5 and 7.0 versions
 	//   of the objects will be included.
@@ -1672,7 +1679,7 @@ private:
 	// MW-2012-02-16: [[ LogFonts ]] Clear the object's font attrs.
 	void clearfontattrs(void);
 	// MW-2012-02-17: [[ LogFonts ]] Fetch the index for the object's logical font.
-	uint2 savefontattrs(void);
+	uint2 savefontattrs(uint32_t p_version);
 	// MW-2012-02-16: [[ LogFonts ]] Set the font attrs to the given values.
 	void setfontattrs(uint32_t which, MCNameRef textfont, uint2 textsize, uint2 textstyle);
 
@@ -1681,7 +1688,7 @@ private:
 	bool hasfontattrs(void) const;
 	// MW-2012-02-19: [[ SplitTextAttrs ]] Returns true if the object needs to save
 	//   the font-flags.
-	bool needtosavefontflags(void) const;
+	bool needtosavefontflags(uint32_t p_version);
     // Returns false if hasfontattrs() or a theme or theming type is set
     bool inheritfont() const;
 

@@ -151,12 +151,7 @@ on TestWhatComesBeforeTheName
             into URL ("binfile:" & tFile)
       put the long id of stack tFile into tStack
       TestAssertIs "its name after" && tCase, the short name of tStack, "ScriptOnly"
-      get the script of tStack is ("on aMessage" & return & "end aMessage" & return)
-      if tCase is "a comment of two lines" then
-         TestAssertBroken "its script after" && tCase, it, "the second line and the name are in it"
-      else
-         TestAssert "its script after" && tCase, it
-      end if
+      TestAssertIs "its script after" && tCase, the script of tStack, "on aMessage" & return & "end aMessage" & return
       delete tStack
    end repeat
 
@@ -172,6 +167,62 @@ on TestWhatComesBeforeTheName
       TestAssert "no stack after a line of its own:" && tCase, there is not a stack tFile
    end repeat
 end TestWhatComesBeforeTheName
+
+-- The first line is as many lines of the file as it has line breaks in comments
+-- or after a "\". The script is what comes after them.
+on TestAFirstLineOfMoreLines
+   TestSkipIfNot "write"
+   local tName, tBehavior, tHeader, tCase, tBody, tFile, tStack, tSaved
+   put quote & "ScriptOnly" & quote into tName
+   put quote & "ScriptOnlyBehavior" & quote into tBehavior
+   put "script" && tName && "/* a comment */" into tHeader["a comment"]
+   put "script" && tName && "/* a comment" & return & "of two lines */" into tHeader["a comment of two lines"]
+   put "script" && tName && "/* a comment" & return & return & "of three */" into tHeader["a comment of three lines"]
+   put "script \" & return & space & tName into tHeader["a name on the next line"]
+   put "script" && tName && "\" & return & "with behavior" && tBehavior into tHeader["with a behavior on the next line"]
+   put "script" && tName && "\" & return & "with \" & return & "behavior" && tBehavior into tHeader["with a behavior on the lines after it"]
+   put "-- its own script" & return & return & "on aMessage" & return & "end aMessage" & return into tBody
+   repeat for each key tCase in tHeader
+      put _TempFile() into tFile
+      put tHeader[tCase] & return & tBody into URL ("binfile:" & tFile)
+      put the long id of stack tFile into tStack
+      TestAssertIs "its name:" && tCase, the short name of tStack, "ScriptOnly"
+      TestAssertIs "its script:" && tCase, the script of tStack, tBody
+      save tStack
+      put "script" && tName into tSaved
+      if tCase begins with "with a behavior" then
+         put " with behavior" && tBehavior after tSaved
+      end if
+      -- (what else was in it goes when it is saved, as a comment always did)
+      TestAssert "it is saved with one:" && tCase, \
+            URL ("binfile:" & tFile) is _Encoded(tSaved & return & tBody, "UTF-8")
+      delete tStack
+   end repeat
+end TestAFirstLineOfMoreLines
+
+-- A file may end with its first line, with or without the line's end
+on TestNothingButTheFirstLine
+   TestSkipIfNot "write"
+   local tName, tHeader, tCase, tEnd, tFile, tStack
+   put quote & "ScriptOnly" & quote into tName
+   put "script" && tName into tHeader["a name"]
+   put "script" && tName && "-- a comment" into tHeader["a name and a comment"]
+   put "script" && tName && "/* a comment" & return & "of two lines */" into tHeader["a name and a comment of two lines"]
+   put "script" && tName && "with behavior" && quote & "ScriptOnlyBehavior" & quote into tHeader["a name and a behavior"]
+   repeat for each key tCase in tHeader
+      repeat for each item tEnd in "no line end,a line end"
+         put _TempFile() into tFile
+         put tHeader[tCase] into URL ("binfile:" & tFile)
+         if tEnd is "a line end" then
+            put return after URL ("binfile:" & tFile)
+         end if
+         put the long id of stack tFile into tStack
+         TestAssertIs "its name:" && tCase && "and" && tEnd, the short name of tStack, "ScriptOnly"
+         TestAssertIs "it has no script:" && tCase && "and" && tEnd, the script of tStack, empty
+         delete tStack
+      end repeat
+   end repeat
+end TestNothingButTheFirstLine
 
 on TestLineEndings
    TestSkipIfNot "write"

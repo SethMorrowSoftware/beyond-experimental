@@ -1838,6 +1838,15 @@ IO_stat MCGraphic::extendedload(MCObjectInputStream& p_stream, uint32_t p_versio
 	return t_stat;
 }
 
+// OXT-Beyond: What the flag becomes when the graphic is written. The table of
+//   fonts is made before that. With the flag as it was before, the font of a
+//   graphic whose label is new was not in the table, and the graphic got the
+//   last one there: the font of another object.
+bool MCGraphic::savesasunicode(uint32_t p_version)
+{
+	return !MCStringIsNative(label);
+}
+
 IO_stat MCGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	uint2 i;

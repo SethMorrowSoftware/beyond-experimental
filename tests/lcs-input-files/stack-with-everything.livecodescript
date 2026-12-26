@@ -452,6 +452,7 @@ private function _Properties pKind
                "iconGravity=topLeft" & return & \
                "label=caf" & numToCodepoint(233) & return & \
                "label=" & numToCodepoint(26085) & numToCodepoint(26412) & return & \
+               "textFont=Helvetica|textSize=23|textStyle=underline|label=" & numToCodepoint(26085) & return & \
                "labelWidth=33" & return & \
                "margins=9" & return & \
                "margins=1,2,3,4" & return & \
@@ -536,6 +537,7 @@ private function _Properties pKind
                "joinStyle=bevel" & return & \
                "label=caf" & numToCodepoint(233) & return & \
                "label=" & numToCodepoint(26085) & numToCodepoint(26412) & return & \
+               "textFont=Helvetica|textSize=25|textStyle=underline|label=" & numToCodepoint(26085) & return & \
                "lineSize=6" & return & \
                "margins=9" & return & \
                "margins=1,2,3,4" & return & \
@@ -603,6 +605,7 @@ private function _Properties pKind
                "hScrollbar=true" & return & \
                "label=caf" & numToCodepoint(233) & return & \
                "label=" & numToCodepoint(26085) & numToCodepoint(26412) & return & \
+               "textFont=Helvetica|textSize=27|textStyle=underline|label=" & numToCodepoint(26085) & return & \
                "margins=9" & return & \
                "margins=1,2,3,4" & return & \
                "radioBehavior=false" & return & \
@@ -934,31 +937,31 @@ private function _NotKept
          "never stack minHeight: 32" & return & \
          "never stack minWidth: 32" & return after tList
 
-   -- When a scrollbar has one of startValue, endValue and numberFormat, all
-   -- three are in the file, as text. For an endValue that is empty there, 0 is
-   -- taken when the file is read, and what it moves by is worked out from that.
+   -- What a scrollbar moves by is in the file as a number of steps, of which its
+   -- range has 65535. The rest is cut off, and of a number that is larger than
+   -- the range only what is left of it in 16 bits is kept. When a scrollbar has
+   -- one of startValue, endValue and numberFormat, all three are in the file, and
+   -- an endValue that is empty there is read as 0, where it is 65535 in memory.
+   -- That stays: a thumbSize of 0 is what lets the thumb move when a script then
+   -- sets the endValue alone (the test of scrollbars in stack-objects).
    put "never scrollbar lineInc: 4 or 0 or -0.781262 or 211.993591" & return & \
          "never scrollbar pageInc: 0 or -12.518502 or 91.874571" & return & \
          "never scrollbar thumbSize: 0 or -12.518502" & return after tList
 
    -- The older formats have one list of colors and one of patterns for an image,
    -- and its picture's colors are in it. The later ones have a second, for the
-   -- image's own, but the patterns in it are lost when the file is read.
+   -- image's own.
    repeat for each item tProperty in "backColor,foreColor,borderColor,topColor,bottomColor,shadowColor,focusColor,hiliteColor"
       put "2.7 image" && tProperty & ":" & return after tList
    end repeat
    repeat for each item tProperty in "backPattern,forePattern,borderPattern,topPattern,bottomPattern,shadowPattern,focusPattern,hilitePattern"
       put "2.7 image" && tProperty & ":" & return after tList
-      put "never image" && tProperty & ": 0" & return after tList
    end repeat
 
-   -- (a graphic's label is kept)
+   -- (labels and the texts of buttons are kept)
    put "7.0 control script: native" & return & \
          "7.0 card script: native" & return & \
          "7.0 stack script: native" & return & \
-         "7.0 button label: native" & return & \
-         "7.0 button text: native" & return & \
-         "7.0 group label: native" & return & \
          "5.5 control toolTip: native" & return & \
          "5.5 stack title: native" & return after tList
 

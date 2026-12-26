@@ -250,11 +250,6 @@ on TestTheOlderOnes
             _Put char offset(" ", tLine) + 1 to -1 of tLine, tExpected
          end if
       end repeat
-      if tVersion <= 1.3 then
-         TestAssertBroken "text of" && tVersion && "has its fonts", \
-               tHas["field text"]["htmlText"] is tNow["field text"]["htmlText"], "they are not taken from the file"
-         put tHas["field text"]["htmlText"] into tExpected["field text"]["htmlText"]
-      end if
       _NoneOf "a stack of" && tVersion && "has what it had", _Differences(tExpected, tHas)
       _NoneOf "and what it has comes back from the format of 2.4", _Differences(tHas, _Read(tSaved))
    end repeat
