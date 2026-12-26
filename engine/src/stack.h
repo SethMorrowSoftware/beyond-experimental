@@ -421,7 +421,7 @@ public:
 	// platform-specific view methods
 	
 	MCRectangle view_platform_getwindowrect() const;
-	MCRectangle view_platform_setgeom(const MCRectangle &p_rect);
+	void view_platform_setgeom(const MCRectangle &p_rect);
 
 	// Request an immediate update of the given region of the window.
 	// IM-2014-01-24: [[ HiDPI ]] The request region is specified in logical coordinates.
@@ -565,7 +565,7 @@ public:
 	MCRectangle view_getwindowrect() const;
 
 	// IM-2014-01-24: [[ HiDPI ]] Set the view window rect in logical coords
-	MCRectangle view_setgeom(const MCRectangle &p_rect);
+	void view_setgeom(const MCRectangle &p_rect);
 	
 	// IM-2014-09-23: [[ Bug 13349 ]] Perform any deferred view window resizing needed
 	void view_update_geometry(void);
@@ -1054,7 +1054,7 @@ public:
 	// IM-2014-01-29: [[ HiDPI ]] platform-specific view device methods
 
 	MCRectangle view_device_getwindowrect() const;
-	MCRectangle view_device_setgeom(const MCRectangle &p_rect,
+	void view_device_setgeom(const MCRectangle &p_rect,
 		uint32_t p_minwidth, uint32_t p_minheight,
 		uint32_t p_maxwidth, uint32_t p_maxheight);
 	void view_device_updatewindow(MCRegionRef p_region);

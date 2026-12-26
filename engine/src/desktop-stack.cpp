@@ -241,10 +241,9 @@ bool MCStack::view_platform_dirtyviewonresize() const
 }
 
 // IM-2013-09-23: [[ FullscreenMode ]] Factor out device-specific window sizing
-MCRectangle MCStack::view_platform_setgeom(const MCRectangle &p_rect)
+void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 {
 	MCPlatformSetWindowContentRect(window, p_rect);
-	return p_rect;
 }
 
 void MCStack::syncscroll(void)

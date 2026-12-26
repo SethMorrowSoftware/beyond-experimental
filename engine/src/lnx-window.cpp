@@ -616,29 +616,29 @@ MCRectangle MCStack::view_device_getwindowrect(void) const
 
 // IM-2014-01-29: [[ HiDPI ]] Placeholder method for Linux HiDPI support
 // OXT-Beyond: [[ HiDPI ]] Where the desktop scales, set the geometry (and the
-// size limits) in screen coords and give back the old rect in logical ones.
-MCRectangle MCStack::view_platform_setgeom(const MCRectangle &p_rect)
+// size limits) in screen coords.
+void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 {
 	MCGFloat t_scale;
 	t_scale = MCLinuxGetLogicalToScreenScale();
 	if (t_scale == 1.0)
-		return view_device_setgeom(p_rect, minwidth, minheight, maxwidth, maxheight);
+	{
+		view_device_setgeom(p_rect, minwidth, minheight, maxwidth, maxheight);
+		return;
+	}
 
 	MCRectangle t_minrect, t_maxrect;
 	t_minrect = MCscreen->logicaltoscreenrect(MCRectangleMake(0, 0, minwidth, minheight));
 	t_maxrect = MCscreen->logicaltoscreenrect(MCRectangleMake(0, 0, maxwidth, maxheight));
-
-	MCRectangle t_old_rect;
-	t_old_rect = view_device_setgeom(MCscreen->logicaltoscreenrect(p_rect),
-									 t_minrect.width, t_minrect.height,
-									 t_maxrect.width, t_maxrect.height);
-	return MCscreen->screentologicalrect(t_old_rect);
+	view_device_setgeom(MCscreen->logicaltoscreenrect(p_rect),
+						t_minrect.width, t_minrect.height,
+						t_maxrect.width, t_maxrect.height);
 }
 
 // IM-2013-08-12: [[ ResIndependence ]] factor out device-specific window-sizing code
-// set window rect to p_rect, returns old window rect
+// set window rect to p_rect
 // IM-2014-01-29: [[ HiDPI ]] Parameterize min/max width/height
-MCRectangle MCStack::view_device_setgeom(const MCRectangle &p_rect,
+void MCStack::view_device_setgeom(const MCRectangle &p_rect,
 	uint32_t p_minwidth, uint32_t p_minheight,
 	uint32_t p_maxwidth, uint32_t p_maxheight)
 {
@@ -702,8 +702,6 @@ MCRectangle MCStack::view_device_setgeom(const MCRectangle &p_rect,
         gdk_window_fullscreen(window);
     else
         gdk_window_unfullscreen(window);
-    
-	return t_old_rect;
 }
 
 void MCStack::platform_openwindow(Boolean override)

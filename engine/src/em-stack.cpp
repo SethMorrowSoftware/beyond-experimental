@@ -211,14 +211,12 @@ void MCStack::view_device_updatewindow(MCRegionRef p_region)
 	}
 }
 
-MCRectangle
+void
 MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 {
 	uint32_t t_window = reinterpret_cast<uint32_t>(window);
 
-	MCRectangle t_old = MCEmscriptenGetWindowRect(t_window);
 	MCEmscriptenSetWindowRect(t_window, p_rect);
-	return t_old;
 }
 
 MCRectangle MCStack::view_platform_getwindowrect() const

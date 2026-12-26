@@ -992,7 +992,7 @@ MCRectangle MCStack::view_getwindowrect(void) const
 	return view_platform_getwindowrect();
 }
 
-MCRectangle MCStack::view_setgeom(const MCRectangle &p_rect)
+void MCStack::view_setgeom(const MCRectangle &p_rect)
 {
 	// IM-2014-09-23: [[ Bug 13349 ]] Defer window resizing if the screen is locked.
 	if ((MCRedrawIsScreenLocked() || !MCRedrawIsScreenUpdateEnabled()) && (opened && getflag(F_VISIBLE)))
@@ -1000,11 +1000,11 @@ MCRectangle MCStack::view_setgeom(const MCRectangle &p_rect)
 		m_view_need_resize = true;
 		MCRedrawScheduleUpdateForStack(this);
 		
-		return p_rect;
+		return;
 	}
 	
 	dirtyall();
-	return view_platform_setgeom(p_rect);
+	view_platform_setgeom(p_rect);
 }
 
 void MCStack::view_update_geometry()

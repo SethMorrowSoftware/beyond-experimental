@@ -563,38 +563,25 @@ MCRectangle MCStack::view_platform_getwindowrect() const
 }
 
 // IM-2013-09-23: [[ FullscreenMode ]] Factor out device-specific window sizing
-MCRectangle MCStack::view_platform_setgeom(const MCRectangle &p_rect)
+void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 {
-	MCRectangle t_new_rect;
-	t_new_rect = p_rect;
-
-	// IM-2014-01-28: [[ HiDPI ]] Convert logical to screen coords
-	t_new_rect = MCscreen->logicaltoscreenrect(t_new_rect);
-
 	uint32_t wstyle, exstyle;
 	getstyle(wstyle, exstyle);
-	RECT newrect = getwrect(t_new_rect, wstyle, exstyle);
+
+	// IM-2014-01-28: [[ HiDPI ]] Convert logical to screen coords
+	RECT newrect = getwrect(MCscreen->logicaltoscreenrect(p_rect), wstyle, exstyle);
 	RECT wrect;
 	GetWindowRect((HWND)window->handle.window, &wrect);
 
 	MCRectangle t_old_rect;
-	t_old_rect = MCRectangleFromWin32RECT(wrect);
-
-	// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
-	t_old_rect = MCscreen->screentologicalrect(t_old_rect);
-
-	LONG t_width = newrect.right - newrect.left;
-	LONG t_height = newrect.bottom - newrect.top;
-
-	if (t_old_rect.x != p_rect.x || t_old_rect.y != p_rect.y
-	        || t_old_rect.width != p_rect.width || t_old_rect.height != p_rect.height)
+	t_old_rect = MCscreen->screentologicalrect(MCRectangleFromWin32RECT(wrect));
+	if (!MCU_equal_rect(t_old_rect, p_rect))
 	{
 		state |= CS_NO_CONFIG;
-		MoveWindow((HWND)window->handle.window, newrect.left, newrect.top, t_width, t_height, True);
+		MoveWindow((HWND)window->handle.window, newrect.left, newrect.top,
+				   newrect.right - newrect.left, newrect.bottom - newrect.top, True);
 		state &= ~CS_NO_CONFIG;
 	}
-
-	return t_old_rect;
 }
 
 void MCStack::constrain(intptr_t lp)
