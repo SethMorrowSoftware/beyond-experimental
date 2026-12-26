@@ -154,8 +154,8 @@ public:
 	char *error;
 	real8 timeout;
 	MCSocketHandle fd;	
-	// No other socket ever has the same (MCSocketList::Add), as another one gets
-	// this one's descriptor when it is closed. 0 for one that is not in the list.
+	// No other socket ever has the same (MCSocketList::NewNumber), as another one gets
+	// this one's descriptor when it is closed.
 	uint64_t number;
 	// MM-2014-06-13: [[ Bug 12567 ]] Added support for specifying an end host name to verify against.
 	MCNameRef endhostname;
@@ -172,6 +172,13 @@ public:
 	// Tells Windows what to send messages about
 	void setselect();
 	void setselect(uint2 sflags);
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+	// p_events is FD_READ and so on. False if Windows cannot (WSAGetLastError() says why).
+	bool askfor(long p_events);
+	// The message that this socket has asked for. No other one has the same, or gets what
+	// was still to be said about this one when it was closed.
+	UINT windowmessage() const;
+#endif
 
 	void close();
 	Boolean init(MCSocketHandle newfd);
@@ -261,9 +268,11 @@ bool MCS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_looku
 bool MCSocketsUpdateWatch(void);
 
 #if defined(_WINDOWS_DESKTOP)
-// Something can be done with a socket: an engine that has windows is told by a message
-// (MCSocket::setselect)
-void MCSocketsHandleWindowMessage(WPARAM p_descriptor, LPARAM p_event);
+// What the window of the sockets is told: something can be done with one of them. False
+// for a message that is not a socket's.
+bool MCSocketsHandleWindowMessage(HWND p_window, UINT p_message, WPARAM p_descriptor, LPARAM p_event);
+// Gives a read that still waits what is left of a connection that has ended
+void MCSocketsReadWhatIsLeft(void);
 #endif
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)

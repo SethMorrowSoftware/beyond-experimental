@@ -830,6 +830,46 @@ end TestOpenRightAfterAClose
 on skHeard
 end skHeard
 
+-- The other end closes, and before the engine has said so the script closes its own
+-- end too, and opens another socket. That one gets the descriptor of the first, and
+-- it got what was still to be said about it: it was closed at once, with a
+-- socketError or a socketClosed that was not its own. (On Windows that was so in an
+-- app, not in an engine without windows.)
+on TestOpenInPlaceOfOneThatHasEnded
+   local tTry, tEnd, tName, tNames, tWrong
+   _Listen
+   repeat with tTry = 1 to 10
+      put empty into sPeer
+      put empty into sMessages
+      open socket to _Client("old" & tTry)
+      if not _WaitFor("accepted") then
+         throw "the connection was not accepted"
+      end if
+      put empty into sMessages
+      close socket sPeer
+      write "too late" to socket _Client("old" & tTry) with message "skWrote"
+      put the milliseconds + 20 into tEnd
+      repeat until the milliseconds >= tEnd
+         -- the engine is not told yet
+      end repeat
+      close socket _Client("old" & tTry)
+      -- (two, as the other end has left its descriptor, too)
+      repeat for each item tName in "one,two"
+         open socket to _Client(tName & tTry) with message "skOpened"
+         put _Client(tName & tTry) & return after tNames
+      end repeat
+      _Pause 60
+      filter sMessages with regex pattern "^socket(Error|Closed)"
+      if sMessages is not empty then put sMessages & return after tWrong
+   end repeat
+   TestAssertIs "none of the new ones is told of an end", tWrong, empty
+   repeat for each line tName in tNames
+      if not _IsOpen(tName) then put tName & return after tWrong
+   end repeat
+   TestAssertIs "all of them are open", tWrong, empty
+end TestOpenInPlaceOfOneThatHasEnded
+
+
 -- On Linux, and on macOS without a user interface, a message that a socket sent
 -- during a wait came when that was over, or when something else woke the engine.
 local sWhen

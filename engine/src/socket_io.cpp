@@ -94,7 +94,7 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 				SetEvent(g_socket_wakeup);
 			}
 			else
-				PostMessageA(sockethwnd, WM_USER, s->fd, FD_OOB);
+				PostMessageA(sockethwnd, s->windowmessage(), s->fd, FD_OOB);
 #else
 			s->doread = True;
 #endif
@@ -350,7 +350,7 @@ MCSocket::MCSocket(MCNameRef n, MCNameRef f, MCObject *o, MCNameRef m, Boolean d
 	shared = s;
 	orphaned = False;
 	fd = sock;
-	number = 0;
+	number = MCsockets.NewNumber();
 	closing = doread = added = waiting = False;
 	revents = NULL;
 	wevents = NULL;

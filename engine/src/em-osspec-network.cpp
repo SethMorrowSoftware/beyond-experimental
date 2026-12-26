@@ -623,6 +623,7 @@ MCSocket::MCSocket(MCNameRef n, MCNameRef f, MCObject *o, MCNameRef m, Boolean d
 	shared = s;
 	orphaned = False;
 	fd = sock;
+	number = MCsockets.NewNumber();
 	closing = doread = added = waiting = False;
 	revents = nil;
 	wevents = nil;

@@ -556,7 +556,8 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 	case WM_ERASEBKGND:
 		break;
 	case WM_USER:
-		MCSocketsHandleWindowMessage(wParam, lParam);
+		// (MCScreenDC::addmessage: there is a message for a script)
+		MCSocketsReadWhatIsLeft();
 		t_event.handled = True;
 		break;
 	case WM_WINDOWPOSCHANGING:
@@ -625,7 +626,10 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		}
 		return default_window_proc(t_message);
 	default:
-		return default_window_proc(t_message);
+		if (!MCSocketsHandleWindowMessage(hwnd, msg, wParam, lParam))
+			return default_window_proc(t_message);
+		t_event.handled = True;
+		break;
 	}
 
 	return 0;

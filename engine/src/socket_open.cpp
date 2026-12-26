@@ -45,8 +45,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 extern Boolean wsainit(void);
-extern HWND sockethwnd;
-extern HANDLE g_socket_wakeup;
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -337,6 +335,17 @@ void MCS_close_socket(MCSocket *s)
 	MCSocketsUpdateWatch();
 }
 
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+static void set_result_to_last_error(void)
+{
+	int t_error = WSAGetLastError();
+	MCS_seterrno(t_error);
+	char buffer[17 + I4L];
+	sprintf(buffer, "Error %d on socket", t_error);
+	MCresult->copysvalue(buffer);
+}
+#endif
+
 MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean datagram,Boolean secure,Boolean sslverify, MCStringRef sslcertfile)
 {
 	if (!MCS_init_sockets())
@@ -390,14 +399,9 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 
 	if (bind(sock, (struct sockaddr *)&addr, sizeof(addr))
-	        || (!datagram && listen(sock, SOMAXCONN))
-	        || (!MCnoui && WSAAsyncSelect(sock, sockethwnd, WM_USER, datagram ? FD_READ : FD_ACCEPT))
-			|| (MCnoui && WSAEventSelect(sock, g_socket_wakeup, datagram ? FD_READ : FD_ACCEPT)))
+	        || (!datagram && listen(sock, SOMAXCONN)))
 	{
-		MCS_seterrno(WSAGetLastError());
-		char buffer[17 + I4L];
-		sprintf(buffer, "Error %d on socket", WSAGetLastError());
-		MCresult->copysvalue(buffer);
+		set_result_to_last_error();
 		MCS_destroy_socket(sock);
 		return NULL;
 	}
@@ -434,7 +438,17 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 	if (!MCNameCreateWithNativeChars(*t_port_chars, t_length, &t_portname))
         return nil;
     
-	return new MCSocket(*t_portname, NULL, object, message, datagram, sock, True, False, secure);
+	MCSocket *t_socket = new MCSocket(*t_portname, NULL, object, message, datagram, sock, True, False, secure);
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+	// (one that has come since listen() is told of, too)
+	if (!t_socket->askfor(datagram ? FD_READ : FD_ACCEPT))
+	{
+		set_result_to_last_error();
+		delete t_socket;
+		return NULL;
+	}
+#endif
+	return t_socket;
 }
 
 // MM-2014-02-12: [[ SecureSocket ]] New secure socket command. If socket is not already secure, flag as secure to ensure future communications are encrypted.

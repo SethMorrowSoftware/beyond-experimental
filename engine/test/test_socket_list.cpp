@@ -202,6 +202,65 @@ TEST_F(socket_list, clear)
 	t_list.Clear();
 }
 
+// A socket can get the descriptor of one that has been closed, but not its number
+TEST_F(socket_list, numbers)
+{
+	uint64_t t_numbers[4];
+	for (int i = 0; i < 4; i++)
+	{
+		MCSocket *t_socket = Socket(m_a);
+		t_numbers[i] = t_socket->number;
+		if (i > 0)
+			EXPECT_GT(t_numbers[i], t_numbers[i - 1]);
+		ASSERT_TRUE(MCsockets.Add(t_socket));
+		EXPECT_EQ(t_socket->number, t_numbers[i]);
+	}
+
+	uindex_t t_index = 10;
+	for (uindex_t i = 0; i < 4; i++)
+	{
+		EXPECT_TRUE(MCsockets.FindNumber(t_numbers[i], t_index));
+		EXPECT_EQ(t_index, i);
+	}
+
+	MCsockets.Remove(1);
+	EXPECT_FALSE(MCsockets.FindNumber(t_numbers[1], t_index));
+	EXPECT_EQ(t_index, 3u);
+	EXPECT_TRUE(MCsockets.FindNumber(t_numbers[2], t_index));
+	EXPECT_EQ(t_index, 1u);
+
+	MCsockets.Remove(2);
+	ASSERT_TRUE(MCsockets.Add(Socket(m_a)));
+	EXPECT_FALSE(MCsockets.FindNumber(t_numbers[3], t_index));
+	EXPECT_GT(MCsockets[2]->number, t_numbers[3]);
+	EXPECT_FALSE(MCsockets.FindNumber(0, t_index));
+	EXPECT_FALSE(MCsockets.FindNumber(t_numbers[3] + 100, t_index));
+}
+
+#if defined(_WINDOWS_DESKTOP)
+// What Windows posts about a socket stays in the queue when that is closed. The next one
+// gets its descriptor, but does not take the message for its own.
+TEST_F(socket_list, windows_messages)
+{
+	UINT t_last = 0;
+	for (int i = 0; i < 100; i++)
+	{
+		MCSocket *t_socket = Socket(m_a);
+		UINT t_message = t_socket->windowmessage();
+		// (WM_USER + 1 and so on have a meaning for any window of the engine)
+		EXPECT_GE(t_message, UINT(WM_USER + 0x100));
+		EXPECT_LT(t_message, UINT(WM_APP));
+		EXPECT_NE(t_message, t_last);
+		EXPECT_EQ(t_message, t_socket->windowmessage());
+		t_last = t_message;
+		delete t_socket;
+	}
+
+	// (another window's message with that number is not about a socket)
+	EXPECT_FALSE(MCSocketsHandleWindowMessage((HWND)1, t_last, 0, 0));
+}
+#endif
+
 // The engine's own list: when a listener for datagrams goes, those that write
 // through its descriptor are told (MCSocket::orphansharers looks for them in
 // the list)

@@ -146,16 +146,34 @@ void MCSocket::setselect(uint2 sflags)
 	if (sflags & BIONB_TESTREAD)
 		event |= FD_READ;
 
-	if (!MCnoui)
-	{
-		WSAAsyncSelect(fd, sockethwnd, WM_USER, event);
-	}
-	else
-	{
-		WSAEventSelect(fd, g_socket_wakeup, event);
-	}
+	askfor(event);
 #endif
 }
+
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+
+// A window has the messages from WM_USER to WM_APP for itself. The first few are those that
+// any window of the engine can get (w32dc.h).
+static const UINT kFirstSocketMessage = WM_USER + 0x100;
+
+UINT MCSocket::windowmessage() const
+{
+	return kFirstSocketMessage + UINT(number % (WM_APP - kFirstSocketMessage));
+}
+
+bool MCSocket::askfor(long p_events)
+{
+	if (MCnoui)
+		return WSAEventSelect(fd, g_socket_wakeup, p_events) == 0;
+
+	// What Windows has posted stays in the queue when the socket is closed, and the next
+	// socket gets its descriptor. (All of them had one message in LiveCode. So a socket that
+	// was opened in the handler that had closed another could end at once, with the other's
+	// error or without one.)
+	return WSAAsyncSelect(fd, sockethwnd, windowmessage(), p_events) == 0;
+}
+
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -219,20 +237,27 @@ bool MCSocketsUpdateWatch(void)
 
 #if defined(_WINDOWS_DESKTOP)
 
-void MCSocketsHandleWindowMessage(WPARAM wParam, LPARAM lParam)
+void MCSocketsReadWhatIsLeft(void)
 {
-	uindex_t i;
-	for (i = 0 ; i < MCsockets.GetCount() ; i++)
-	{
-		// What is left when a connection has ended goes to a read that still waits.
-		// (With nothing left, a read was answered in LiveCode too, and socketClosed
-		// came a second time with that, if this message was there before the engine
-		// had let go of the socket.)
+	// (With nothing left, a read was answered in LiveCode too, and socketClosed came a
+	// second time with that, if a message was there before the engine had let go of the
+	// socket.)
+	for (uindex_t i = 0; i < MCsockets.GetCount(); i++)
 		if (MCsockets[i]->fd == 0 && MCsockets[i]->nread != 0)
 			MCsockets[i]->readsome();
-		if (wParam == MCsockets[i]->fd && !MCsockets[i]->shared)
+}
+
+bool MCSocketsHandleWindowMessage(HWND p_window, UINT p_message, WPARAM wParam, LPARAM lParam)
+{
+	if (p_window != sockethwnd || p_message < kFirstSocketMessage || p_message >= WM_APP)
+		return false;
+
+	MCSocketsReadWhatIsLeft();
+
+	uindex_t i;
+	for (i = 0 ; i < MCsockets.GetCount() ; i++)
+		if (wParam == MCsockets[i]->fd && p_message == MCsockets[i]->windowmessage())
 			break;
-	}
 	if (i < MCsockets.GetCount())
 	{
 		if (WSAGETSELECTERROR(lParam))
@@ -300,6 +325,7 @@ void MCSocketsHandleWindowMessage(WPARAM wParam, LPARAM lParam)
 			}
 		}
 	}
+	return true;
 }
 
 #endif
