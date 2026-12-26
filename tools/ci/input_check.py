@@ -369,6 +369,9 @@ class Input:
         self.done = 0
         self.clicked = 0
         self.place = self.clicked_at = None
+        if platform == 'windows':
+            # (no window of another program is in front then, such as a console's)
+            self.tell(['program Input'])
         self.focus = ['focus Input'] if platform != 'mac' else []
         # (a click makes it the active program, where there is a window manager)
         self.act(self.focus + ['move ' + NOWHERE, 'click 1', 'wait 200'])
@@ -411,6 +414,9 @@ class Input:
         while True:
             said = self.other.lines()
             if sum(line.startswith('DONE') for line in said) >= self.done:
+                for line in said[before:]:
+                    if line.startswith('NOTE '):
+                        print(line)
                 return said[before:]
             if time.time() > end or self.other.proc.poll() is not None:
                 raise Wrong('the other program is gone or stands still: %s' % '; '.join(said[-3:]))

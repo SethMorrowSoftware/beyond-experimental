@@ -22,6 +22,8 @@ build-windows.yml and build-macos.yml.
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import contextlib
+import io
 import os
 import re
 import shutil
@@ -245,6 +247,53 @@ class Compared(unittest.TestCase):
         with self.assertRaisesRegex(Wrong, 'the engine has ended, with -11'):
             one.do('say 1')
         self.assertEqual(one.test.do.call_count, 1)
+
+
+class OtherProgram:
+    """The other program, as far as it is told something and says that it has done it"""
+    def __init__(self, notes):
+        self.notes = notes
+        self.told, self.said = [], []
+        self.proc = self.stdin = self
+
+    def __enter__(self):
+        return self
+
+    def write(self, data):
+        self.told += data.decode().splitlines()
+        self.said += self.notes + ['DONE 0']
+        self.notes = []
+
+    def flush(self):
+        pass
+
+    def poll(self):
+        return None
+
+    def lines(self):
+        return list(self.said)
+
+
+class Told(unittest.TestCase):
+    def start(self, platform, *notes):
+        """What the other program is told before the first scenario, and what is printed"""
+        other, test, out = OtherProgram(list(notes)), mock.Mock(), io.StringIO()
+        test.named = lambda path: path
+        test.do = lambda script: b'100 50'
+        test.other.return_value = other
+        test.engine.proc.poll.return_value = None
+        with contextlib.redirect_stdout(out):
+            ic.Input(test, platform, [])
+        return other.told, out.getvalue()
+
+    def test_the_windows_of_others_are_put_away_first(self):
+        self.assertEqual(self.start('windows')[0][:3], ['program Input', 'end', 'focus Input'])
+        for platform in ('linux', 'mac'):
+            self.assertNotIn('program Input', self.start(platform)[0])
+
+    def test_what_it_has_to_say_is_printed(self):
+        self.assertEqual(self.start('windows')[1], '')
+        self.assertEqual(self.start('windows', 'NOTE it may be otherwise', 'WINDOW {}')[1], 'NOTE it may be otherwise\n')
 
 
 class Files(unittest.TestCase):

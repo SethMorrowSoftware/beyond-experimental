@@ -54,7 +54,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       "program TITLE" is about the program that has a window with this title:
 //       "windows" says which of its windows are on the screen, and "taskbar WHAT
 //       TITLE" does what a taskbar does with one ("show", "minimize", "maximize",
-//       "restore", "close"; window_check.py). "screen WIDTH HEIGHT" gives the screen that
+//       "restore", "close"; window_check.py). Until this program ends the windows of
+//       all others are put away. "screen WIDTH HEIGHT" gives the screen that
 //       size until this program ends, and "screens" tells every window that the
 //       screens are others, which Windows does itself, but Wine does not
 //       (screen_check.py)
@@ -967,6 +968,53 @@ static std::string AboutWindow(HWND p_window)
 										Numbers({ GetRValue(t_colour), GetGValue(t_colour), GetBValue(t_colour) })) + "}";
 }
 
+// The windows of all other programs that can be put away (a console, say), and how long
+// after a click or a key only the program that it was for may come to the front
+static std::vector<HWND> s_put_away;
+static DWORD s_lock = 0;
+
+// None of them is in front of the windows that are looked at then, or gets a click for
+// those. And whether a stack that opens is active is no longer up to what was clicked last,
+// and when: 200 seconds later any program may come to the front.
+static void PutOthersAway()
+{
+	EnumWindows([](HWND p_window, LPARAM)
+	{
+		// (what has a title bar, so not the desktop and the taskbar)
+		if (ProgramOf(p_window) != s_program && ProgramOf(p_window) != GetCurrentProcessId() && IsWindowVisible(p_window) &&
+			!IsIconic(p_window) && (GetWindowLongW(p_window, GWL_STYLE) & WS_CAPTION) == WS_CAPTION)
+		{
+			s_put_away.push_back(p_window);
+			ShowWindowAsync(p_window, SW_SHOWMINNOACTIVE);
+		}
+		return TRUE;
+	}, 0);
+
+	// (Windows lets only the program that is in front change that)
+	HWND t_window = OpenWindow(SourceProc, WS_POPUP | WS_VISIBLE, 0, 0, 60, 60);
+	Pump(100);
+	MoveTo({ 30, 30 });
+	MoveTo({ 30, 30 }, MOUSEEVENTF_LEFTDOWN);
+	MoveTo({ 30, 30 }, MOUSEEVENTF_LEFTUP);
+	Pump(200);
+	if (SystemParametersInfoW(SPI_GETFOREGROUNDLOCKTIMEOUT, 0, &s_lock, 0) && s_lock != 0 &&
+		!SystemParametersInfoW(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, NULL, 0))
+	{
+		Say("NOTE a program may not always come to the front");
+		s_lock = 0;
+	}
+	DestroyWindow(t_window);
+}
+
+static void BringOthersBack()
+{
+	for (HWND t_window : s_put_away)
+		if (IsWindow(t_window))
+			ShowWindowAsync(t_window, SW_SHOWNOACTIVATE);
+	if (s_lock != 0)
+		SystemParametersInfoW(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, reinterpret_cast<void *>(uintptr_t(s_lock)), 0);
+}
+
 static void Taskbar(const std::string& p_what, HWND p_window)
 {
 	if (p_what != "show" || IsIconic(p_window))
@@ -1081,7 +1129,10 @@ static void InputLine(const std::string& p_word, const std::string& p_rest)
 		Pump(200);
 	}
 	else if (p_word == "program")
+	{
 		s_program = ProgramOf(FindWindowW(NULL, std::wstring(p_rest.begin(), p_rest.end()).c_str()));
+		PutOthersAway();
+	}
 	else if (p_word == "windows")
 	{
 		for (HWND t_window : AllWindows())
@@ -1135,6 +1186,7 @@ static void Input()
 		// (as long as a finger is on it, or a script finds that it is up again already)
 		Sleep(t_word == "press" || t_word == "down" ? 80 : 25);
 	}
+	BringOthersBack();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
