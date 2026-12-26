@@ -870,7 +870,8 @@ _cairo_quartz_load_truetype_table (void	            *abstract_font,
  * small and for large text. The tables of the file hold one of them, and what
  * the others change of it. A PDF gets the tables only when the font is that
  * one, and otherwise the outlines that Core Text draws, as with FreeType
- * (_cairo_ft_is_synthetic). */
+ * (_cairo_ft_is_synthetic). A font of emoji is drawn a quarter larger in small
+ * text, its digits as well, which are outlines. */
 static cairo_int_status_t
 _cairo_quartz_is_synthetic (void	 *abstract_font,
 			    cairo_bool_t *is_synthetic)
@@ -880,7 +881,7 @@ _cairo_quartz_is_synthetic (void	 *abstract_font,
     CFArrayRef axes = CGFontCopyVariationAxes (cgFont);
     CFIndex i;
 
-    *is_synthetic = FALSE;
+    *is_synthetic = _cairo_quartz_font_has_color_glyphs (abstract_font);
     for (i = 0; variations && axes && i < CFArrayGetCount (axes); i++) {
 	CFDictionaryRef axis = CFArrayGetValueAtIndex (axes, i);
 	CFStringRef name = CFDictionaryGetValue (axis, kCGFontVariationAxisName);

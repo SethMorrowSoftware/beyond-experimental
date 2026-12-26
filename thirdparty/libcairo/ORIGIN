@@ -88,7 +88,8 @@ revpdfprinter uses those. The changes here keep what the documents had:
   - a font that is another one of those in its file than the one that the
     file's tables hold (the system's own is thin and bold, for small and for
     large text, in one) goes into the document as the outlines that are on the
-    screen, and not as the tables.
+    screen, and not as the tables. So does the font of emoji, for its digits:
+    in small text they are a quarter larger than their outlines in the tables.
 - src/cairo-type1-fallback.c, cairo-scaled-font-subsets-private.h and
   cairo-cff-subset.c: the letters of a font that goes into the document as
   outlines keep the fractions of their widths. The release cuts them off, and
