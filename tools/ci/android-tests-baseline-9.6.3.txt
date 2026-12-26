@@ -257,6 +257,7 @@ lcs: core/field/markdownText: TestPlainText  # the markdownText of a field, new 
 lcs: core/field/markdownText: TestQuoteAndCode  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestSetextHeadings  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestUnicode  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
+lcs: core/field/measured-widths: TestWidthOfTextThatHasNone  # 9.6.3 gives a text that has no width another one's, once its table of widths is full; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/return-before-image: TestReturnBeforeFirstCharImage
 lcs: core/field/return-before-image: TestReturnBeforeImageInParagraph
 lcs: core/field/return-before-image: TestReturnBeforeImageKeepsStyles
