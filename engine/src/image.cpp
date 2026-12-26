@@ -1439,8 +1439,17 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 					{
 						if ((ncolors == 16 || ncolors == 256) && noblack())
 							flags |= F_NEED_FIXING;
-						if (MCMemoryReallocate(colors, sizeof(MCColor) * (ncolors + 1), colors))
-							MCColorSetPixel(colors[ncolors], 0);
+						// OXT-Beyond: (with new[], as MCObject::load made the colours and as
+						//   they are freed below; this was a realloc of them)
+						MCColor *t_colors = new (nothrow) MCColor[ncolors + 1];
+						if (t_colors != nil)
+						{
+							if (ncolors != 0)
+								MCMemoryCopy(t_colors, colors, sizeof(MCColor) * ncolors);
+							MCColorSetPixel(t_colors[ncolors], 0);
+							delete[] colors;
+							colors = t_colors;
+						}
 					}
 				}
 			}
