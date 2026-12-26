@@ -1,2 +1,3 @@
 - Windows: in an app, `socketClosed` comes once when the other end closes a connection while a `read from socket ... with message` waits and nothing is left to read. Often that read was answered too, with nothing, and `socketClosed` came a second time (oxt-beyond/beyond-experimental-dev#NNN)
 - Windows: in an app, a socket stays open that a handler opens right after it has closed another one. It could be closed at once, with a `socketError` or a `socketClosed` that was the other one's (oxt-beyond/beyond-experimental-dev#NNN)
+- Tests: tests/lcs/core/network/socket-reopen opens a socket, and a listener, in place of one that has ended (#837)
