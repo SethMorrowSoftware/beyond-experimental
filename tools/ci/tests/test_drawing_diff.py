@@ -1039,7 +1039,7 @@ class Files(unittest.TestCase):
 
     def test_the_script_covers_what_the_plan_names(self):
         for sample in ('latin', 'accents', 'greek', 'cyrillic', 'arabic', 'hebrew', 'devanagari', 'thai', 'cjk',
-                       'emoji'):
+                       'emoji', 'nofont'):
             self.assertIn('case "%s"' % sample, self.script)
         for measured in ('formattedWidth', 'formattedHeight', 'formattedText', 'formattedRect of word',
                          'pageHeights'):
