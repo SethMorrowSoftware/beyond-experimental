@@ -239,14 +239,17 @@ on TestTheColorOfTheText
 end TestTheColorOfTheText
 
 on TestHalfTransparent
-   local tPicture, tPlace, tColor
+   local tPicture, tPlace, tColor, tCard
    _MakeField numToCodepoint(kSquare), 40
    set the blendLevel of field "Text" to 50
    put _Picture() into tPicture
    put _PlaceOf(1, 40) into tPlace
    put _Pixel(tPicture, item 1 of tPlace + 30, item 2 of tPlace + 30) into tColor
-   TestDiagnostic "red, half of it on" && _Pixel(tPicture, 595, 295) & ":" && tColor
-   TestAssert "it has half its color", item 1 of tColor > 200 and abs(item 2 of tColor - 127) < 16 and item 2 of tColor is item 3 of tColor
+   -- (the card is as the desktop's theme has it, and not every one is nearly white)
+   put _Pixel(tPicture, 595, 295) into tCard
+   TestDiagnostic "red, half of it on" && tCard & ":" && tColor
+   TestAssert "it has half its color", \
+         _Near(tColor, ((255 + item 1 of tCard) / 2, item 2 of tCard / 2, item 3 of tCard / 2))
 end TestHalfTransparent
 
 -- As on a screen with twice as many pixels, or with a stack's scaleFactor of 2
