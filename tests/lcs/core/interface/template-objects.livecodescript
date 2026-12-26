@@ -221,7 +221,7 @@ end TestResetWhenItsScriptIsInserted
 -- A handler of the message about what is just being made can reset the one that it is
 -- made from
 on TestResetWhileOneIsMade
-   local tKind, tType, tMessage, tMade
+   local tKind, tType, tMessage, tHow, tMade
    global gTemplateBack
    create invisible stack "TemplateObjectsMore"
    set the defaultStack to "TemplateObjectsTest"
@@ -235,16 +235,22 @@ on TestResetWhileOneIsMade
             "add 1 to gTemplateBack" & return & \
             "reset the template" & tType & return & \
             "end" && tMessage
-      put 0 into gTemplateBack
-      __Mark tType, "before"
-      insert the script of stack "TemplateObjectsMore" into back
-      do "create invisible" && tType && quote & "TemplateObjectsChild" & quote
-      put it into tMade
-      remove the script of stack "TemplateObjectsMore" from back
-      TestAssert tMessage && "came", gTemplateBack > 0
-      TestAssertIs tMessage & ": what is made is a copy of the one before", the uMark of tMade, "before"
-      TestAssertIs tMessage & ": the template is new", __MarkOf(tType), empty
-      delete tMade
+      repeat for each item tHow in "create,clone"
+         put 0 into gTemplateBack
+         __Mark tType, "before"
+         insert the script of stack "TemplateObjectsMore" into back
+         if tHow is "create" then
+            do "create invisible" && tType && quote & "TemplateObjectsChild" & quote
+         else
+            do "clone invisible the template" & tType
+         end if
+         put it into tMade
+         remove the script of stack "TemplateObjectsMore" from back
+         TestAssert tHow & "," && tMessage && "came", gTemplateBack > 0
+         TestAssertIs tHow & "," && tMessage & ": what is made is a copy of the one before", the uMark of tMade, "before"
+         TestAssertIs tHow & "," && tMessage & ": the template is new", __MarkOf(tType), empty
+         delete tMade
+      end repeat
    end repeat
 end TestResetWhileOneIsMade
 

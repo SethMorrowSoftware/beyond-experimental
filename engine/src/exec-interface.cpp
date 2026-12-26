@@ -3285,6 +3285,10 @@ void MCInterfaceExecCreateWidget(MCExecContext& ctxt, MCStringRef p_new_name, MC
 
 void MCInterfaceExecClone(MCExecContext& ctxt, MCObject *p_target, MCStringRef p_new_name, bool p_force_invisible)
 {
+	// OXT-Beyond: it is asked for its name after the message newStack, whose handler may
+	// have deleted it (or reset the templateStack)
+	MCObjectKeeper t_keeper(p_target);
+
     MCStackHandle t_old_defaultstack = MCdefaultstackptr;
     
 	MCObject *t_object = nil;
