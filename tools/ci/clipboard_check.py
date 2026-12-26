@@ -29,16 +29,22 @@ then reads the data (with MULTIPLE, as the managers of GNOME and Xfce
 do) and takes the CLIPBOARD over. The engine does this as it quits (the
 Linux clipboard's FlushData).
 
-The check starts its own X server (Xvfb) and runs three things on it:
+The check starts its own X server (Xvfb) and runs these on it:
 
   1. With no clipboard manager, the engine sets the clipboard and quits:
      it must quit at once (it waits for no manager), and the text goes
      with it, as before.
-  2. With this script's own clipboard manager (--manager, a small one
+  2. While the engine runs, another program reads the text. The text
+     must be there before the engine says that it is: a program that is
+     quick to read it finds nothing otherwise. (The engine has two
+     connections to the display, and what goes out on one can overtake
+     what goes out on the other.)
+  3. With this script's own clipboard manager (--manager, a small one
      that does what the managers of GNOME and Xfce do), the engine sets
      the clipboard and quits: the manager must have been asked to save
-     it, and reading the CLIPBOARD afterwards must give the text.
-  3. The same, with text outside ASCII.
+     it and have got it in the same order, and reading the CLIPBOARD
+     afterwards must give the text.
+  4. The same, with text outside ASCII.
 
 The engine runs tools/ci/clipboard-check.livecodescript. It is a
 standalone engine (the runtime's Standalone, or the bin folder's
@@ -50,6 +56,7 @@ a failure is an annotation and the results go into the job summary.
 """
 
 import argparse
+import concurrent.futures
 import os
 import select
 import shutil
@@ -75,7 +82,7 @@ def run_manager(display_name, ready_file, log_file):
 
     d = display.Display(display_name)
     root = d.screen().root
-    win = root.create_window(0, 0, 1, 1, 0, X.CopyFromParent)
+    win = root.create_window(0, 0, 1, 1, 0, X.CopyFromParent, event_mask=X.PropertyChangeMask)
 
     def atom(name):
         return d.intern_atom(name)
@@ -98,6 +105,7 @@ def run_manager(display_name, ready_file, log_file):
 
     saved = {}          # target atom -> (type atom, format, data)
     pending = None      # the SAVE_TARGETS request being served
+    written = set()     # the properties that the owner has written for it
     with open(ready_file, 'w') as f:
         f.write('ready\n')
     note('READY')
@@ -120,6 +128,7 @@ def run_manager(display_name, ready_file, log_file):
                 pairs += [t, t]
         if not pairs:
             return False
+        written.clear()
         win.change_property(MULTIPLE, ATOM_PAIR, 32, pairs)
         win.convert_selection(CLIPBOARD, MULTIPLE, MULTIPLE, when)
         d.flush()
@@ -127,7 +136,10 @@ def run_manager(display_name, ready_file, log_file):
 
     while True:
         ev = d.next_event()
-        if ev.type == X.SelectionRequest and ev.selection == MANAGER:
+        if ev.type == X.PropertyNotify:
+            if ev.state == X.PropertyNewValue:
+                written.add(ev.atom)
+        elif ev.type == X.SelectionRequest and ev.selection == MANAGER:
             if ev.target == SAVE_TARGETS:
                 targets = []
                 if ev.property != X.NONE:
@@ -166,6 +178,8 @@ def run_manager(display_name, ready_file, log_file):
                 if prop == X.NONE:
                     note('NOT CONVERTED %s' % d.get_atom_name(target))
                     continue
+                if prop not in written:
+                    note('TOO EARLY %s' % d.get_atom_name(target))
                 data = win.get_full_property(prop, X.AnyPropertyType)
                 if data is not None:
                     value = data.value
@@ -192,13 +206,17 @@ def run_manager(display_name, ready_file, log_file):
 
 
 # ---------------------------------------------------------------------------
-# Reading the CLIPBOARD, as a pasting application does
+# Reading the CLIPBOARD, as a pasting application does. Its text has to be there
+# before the word that it is, as other programs read it at once.
+
+TOO_EARLY = '(the word that the text is there came before the text)'
+
 
 def read_clipboard(display_name, timeout=5.0):
     from Xlib import X, display
 
     d = display.Display(display_name)
-    win = d.screen().root.create_window(0, 0, 1, 1, 0, X.CopyFromParent)
+    win = d.screen().root.create_window(0, 0, 1, 1, 0, X.CopyFromParent, event_mask=X.PropertyChangeMask)
     CLIPBOARD, UTF8 = d.intern_atom('CLIPBOARD'), d.intern_atom('UTF8_STRING')
     PROP = d.intern_atom('OXT_CLIPBOARD_CHECK')
     if d.get_selection_owner(CLIPBOARD) == X.NONE:
@@ -207,14 +225,18 @@ def read_clipboard(display_name, timeout=5.0):
     win.convert_selection(CLIPBOARD, UTF8, PROP, X.CurrentTime)
     d.flush()
     end = time.time() + timeout
-    text = None
+    text, written = None, False
     while time.time() < end:
         if not d.pending_events():
             select.select([d.fileno()], [], [], 0.1)
             continue
         ev = d.next_event()
+        if ev.type == X.PropertyNotify and ev.atom == PROP and ev.state == X.PropertyNewValue:
+            written = True
         if ev.type == X.SelectionNotify:
-            if ev.property != X.NONE:
+            if ev.property != X.NONE and not written:
+                text = TOO_EARLY
+            elif ev.property != X.NONE:
                 p = win.get_full_property(PROP, X.AnyPropertyType)
                 if p is not None:
                     value = p.value
@@ -251,12 +273,24 @@ def start_xvfb():
     return proc, ':' + number.decode().strip()
 
 
-def run_engine(engine, display_name, text, work, timeout):
-    result_log = os.path.join(work, 'engine.log')
-    if os.path.exists(result_log):
-        os.remove(result_log)
+def engine_log(work):
+    return os.path.join(work, 'engine.log')
+
+
+def engine_lines(work):
+    if not os.path.exists(engine_log(work)):
+        return []
+    with open(engine_log(work), encoding='utf-8', errors='replace') as f:
+        return [x.rstrip('\r\n') for x in f if x.strip()]
+
+
+# With go, the engine goes on running until there is a file of that name
+def run_engine(engine, display_name, text, work, timeout, go=''):
+    if os.path.exists(engine_log(work)):
+        os.remove(engine_log(work))
     env = dict(os.environ)
-    env.update({'DISPLAY': display_name, 'OXT_CLIPBOARD_TEXT': text, 'OXT_CLIPBOARD_LOG': result_log})
+    env.update({'DISPLAY': display_name, 'OXT_CLIPBOARD_TEXT': text, 'OXT_CLIPBOARD_LOG': engine_log(work),
+                'OXT_CLIPBOARD_GO': go})
     started = time.time()
     try:
         proc = subprocess.run([engine, SCRIPT], cwd=work, env=env, stdout=subprocess.PIPE,
@@ -264,12 +298,7 @@ def run_engine(engine, display_name, text, work, timeout):
         code, output = proc.returncode, proc.stdout.decode('utf-8', 'replace')
     except subprocess.TimeoutExpired as e:
         code, output = None, (e.stdout or b'').decode('utf-8', 'replace')
-    elapsed = time.time() - started
-    lines = []
-    if os.path.exists(result_log):
-        with open(result_log, encoding='utf-8', errors='replace') as f:
-            lines = [x.rstrip('\r\n') for x in f if x.strip()]
-    return code, output, lines, elapsed
+    return code, output, engine_lines(work), time.time() - started
 
 
 def main(argv=None):
@@ -312,7 +341,23 @@ def main(argv=None):
               '%.1f seconds, exit status %s' % (elapsed, code))
         lines.append('INFO without a manager the engine ran for %.1f seconds' % elapsed)
 
-        # 2 and 3. With a clipboard manager: the text outlives the engine
+        # 2. Another program reads the text while the engine runs
+        text, go = 'OXT check with another program', os.path.join(work, 'go')
+        with concurrent.futures.ThreadPoolExecutor(1) as pool:
+            run = pool.submit(run_engine, engine, display_name, text, work, args.timeout, go)
+            try:
+                end = time.time() + args.timeout
+                while time.time() < end and not run.done() and 'WAITING' not in engine_lines(work):
+                    time.sleep(0.05)
+                got = [read_clipboard(display_name) for _ in range(5)]
+            finally:
+                open(go, 'w').close()
+            code, output, result, elapsed = run.result()
+        check('while the engine runs: another program gets the text, each time', got == [text] * 5,
+              'read %r, expected %r each time, engine log: %r, exit status %s, output: %s'
+              % (got, text, result, code, output[-2000:]))
+
+        # 3 and 4. With a clipboard manager: the text outlives the engine
         manager_log = os.path.join(work, 'manager.log')
         ready = os.path.join(work, 'manager.ready')
         manager = subprocess.Popen([sys.executable, os.path.abspath(__file__), '--manager',
@@ -335,7 +380,10 @@ def main(argv=None):
             check('%s: the clipboard holds the text after the engine quit' % label, got == text,
                   'read %r, expected %r' % (got, text))
         with open(manager_log, encoding='utf-8', errors='replace') as f:
-            lines += ['INFO manager: ' + x.rstrip('\n') for x in f if x.strip()]
+            manager_lines = [x.rstrip('\n') for x in f if x.strip()]
+        early = [x for x in manager_lines if x.startswith('TOO EARLY')]
+        check('the manager got everything before the word that it is there', not early, ', '.join(early))
+        lines += ['INFO manager: ' + x for x in manager_lines]
     except RuntimeError as e:
         problems.append(str(e))
         lines.append('FAIL ' + str(e))

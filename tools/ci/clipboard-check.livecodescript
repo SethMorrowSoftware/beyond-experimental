@@ -17,8 +17,9 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- Run by tools/ci/clipboard_check.py: puts $OXT_CLIPBOARD_TEXT on the
--- clipboard, says so in $OXT_CLIPBOARD_LOG and quits. Whether the text
--- outlives the engine is what the Python script checks.
+-- clipboard, says so in $OXT_CLIPBOARD_LOG and quits, or first waits for the
+-- file $OXT_CLIPBOARD_GO. Whether other programs get the text, and whether it
+-- outlives the engine, is what the Python script checks.
 
 command logLine pText
    put pText & return after URL ("binfile:" & $OXT_CLIPBOARD_LOG)
@@ -30,6 +31,12 @@ on startup
       set the clipboardData["text"] to $OXT_CLIPBOARD_TEXT
       -- Read it back: the engine's own view of the clipboard
       logLine "SET " & (the clipboardData["text"] is $OXT_CLIPBOARD_TEXT)
+      if $OXT_CLIPBOARD_GO is not empty then
+         logLine "WAITING"
+         repeat until there is a file $OXT_CLIPBOARD_GO
+            wait 20 milliseconds with messages
+         end repeat
+      end if
    catch tError
       logLine "ERROR " & tError
    end try

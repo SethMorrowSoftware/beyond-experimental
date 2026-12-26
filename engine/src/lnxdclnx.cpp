@@ -1151,17 +1151,26 @@ GdkWindow *MCLinuxCopySelectionRequestor(GdkDisplay *p_display, GdkEvent *p_even
 
 void MCLinuxAnswerSelectionRequest(GdkDisplay *p_display, GdkEvent *p_event, GdkAtom p_property)
 {
-    // The answer has to go out on the connection that the data went out on
-    // (p_display's, where gdk_property_change put it on the requestor's
-    // window). gdk_selection_send_notify uses GDK's default display, which is
-    // another connection here: the answer could overtake the data, and the
-    // requestor then found nothing to read.
+    // The answer has to go out on the connection that the data went out on:
+    // that of the window from MCLinuxCopySelectionRequestor, where
+    // gdk_property_change put it. The engine has two connections, and on the
+    // other one the answer could overtake the data, and the requestor then
+    // found nothing to read. With GTK 2 that window is p_display's, and
+    // gdk_selection_send_notify would use GDK's default display. GDK 3 makes
+    // the window for the connection that the request came on, which for the
+    // clipboard is that of GDK's default display.
+#ifdef _LINUX_GTK3
+    p_display = gdk_window_get_display(p_event->selection.requestor);
+#endif
     gdk_selection_send_notify_for_display(p_display,
                                           p_event->selection.requestor,
                                           p_event->selection.selection,
                                           p_event->selection.target,
                                           p_property,
                                           p_event->selection.time);
+    
+    // (our callers flush only the engine's own connection)
+    gdk_display_flush(p_display);
 }
 
 void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
