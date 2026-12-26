@@ -215,16 +215,23 @@ void MCStack::configure(Boolean user)
 		foreachchildstack(_MCStackConfigureCallback, nil);
 }
 
+static uindex_t s_iconic_count = 0;
+
+uindex_t MCStack::geticoniccount(void)
+{
+	return s_iconic_count;
+}
+
 void MCStack::seticonic(Boolean on)
 {
 	if (on && !(state & CS_ICONIC))
 	{
-		MCiconicstacks++;
+		s_iconic_count++;
 		state |= CS_ICONIC;
 	}
 	else if (!on && (state & CS_ICONIC))
 		{
-			MCiconicstacks--;
+			s_iconic_count--;
 			state &= ~CS_ICONIC;
 		}
 }

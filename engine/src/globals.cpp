@@ -156,7 +156,6 @@ Boolean MCdragging;
 real8 MCmaxwait = 60.0;
 MCStack **MCusing;
 uint2 MCnusing;
-uint2 MCiconicstacks;
 MCSemaphore MCwaitdepth;
 
 MCClipboard* MCclipboard;
@@ -368,7 +367,6 @@ void X_clear_globals(void)
 	s_closing = false;
 	MCusing = nil;
 	MCnusing = 0;
-	MCiconicstacks = 0;
 	MCwaitdepth = MCSemaphore("wait-depth");
 	MCCallStackInitialize();
 	MCclipboard = NULL;

@@ -633,6 +633,8 @@ public:
 	void configure(Boolean user);
 	// CW-2015-09-28: [[ Bug 15873 ]] Separate the application of stack iconic properties from the (un)iconify actions.
 	void seticonic(Boolean on);
+	// How many stacks are iconic. Those are open, and yet not in MCstacks
+	static uindex_t geticoniccount(void);
 	void iconify();
 	void uniconify();
 	Window_mode getmode();

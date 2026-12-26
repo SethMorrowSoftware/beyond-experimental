@@ -103,7 +103,6 @@ extern Boolean MCdragging;
 extern real8 MCmaxwait;
 extern MCStack **MCusing;
 extern uint2 MCnusing;
-extern uint2 MCiconicstacks;
 extern MCSemaphore MCwaitdepth;
 
 
