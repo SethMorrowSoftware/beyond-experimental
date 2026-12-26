@@ -84,9 +84,9 @@ on:
   #
   # MAIN (2026-12-25). A merge starts no build: main's newest commit is
   # built once a night instead (build-linux.yml says why). The one push
-  # that still builds at once changes what the libraries, the compiler's
-  # toolset and the downloads in the Actions cache are made from, which
-  # pull requests take from main's runs.
+  # that still builds at once changes what the libraries and the downloads
+  # in the Actions cache are made from, which pull requests take from
+  # main's runs.
   # tools/ci/tests/test_build_paths.py holds this list to the cache keys.
   push:
     branches: [main]
@@ -97,8 +97,6 @@ on:
       - 'config/*.gypi'
       - 'make.cmd'
       - 'tools/ci/build-windows.ps1'
-      - 'tools/ci/install-vs-components.ps1'
-      - 'tools/ci/vs-toolset-cache.ps1'
       - 'tools/oxt/external-assets.json'
       - 'tools/oxt/xtalk-extensions.json'
   # DRAFT PULL REQUESTS (2026-11-06). A draft runs none of this workflow's

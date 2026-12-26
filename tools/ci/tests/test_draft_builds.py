@@ -42,7 +42,7 @@ Since 2026-12-25 the gate also skips the builds of a push after which the
 pull request's change is the one that its last finished round tested
 (tools/ci/kept_result.py): its two steps for that come after this one, only
 their answer "build nothing" replaces this one's, and test_kept_result.py
-tests them.
+tests them. The gates of ASKS_ONLY do without them.
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -62,6 +62,10 @@ HEAVY = ('build-windows.yml', 'build-linux.yml', 'build-macos.yml', 'web-ide.yml
 # web-host.yml and linux-gtk3.yml build nothing that ships and nothing waits
 # on them, but they skip drafts the same way, so they ask the same way
 GATED = HEAVY + ('web-host.yml', 'linux-gtk3.yml')
+# The gates that ask about drafts and nothing else. kept_result.py compares
+# the files that a workflow's paths name, and linux-gtk3.yml's name only the
+# files that start it: it builds the whole engine
+ASKS_ONLY = ('linux-gtk3.yml',)
 CONDITION = "needs.gate.outputs.build != 'false'"
 STALE = 'github.event.pull_request.draft'
 TYPES = {'opened', 'synchronize', 'reopened', 'ready_for_review'}
@@ -166,10 +170,17 @@ class DraftBuilds(unittest.TestCase):
 
     def test_the_gate_is_one_job_in_every_workflow(self):
         first = load(GATED[0])[0]['jobs']['gate']
+        # without the two steps that compare the commits: it is done sooner,
+        # and says itself that the run builds
+        ask = dict(first['steps'][0])
+        self.assertEqual(ask['run'].count(' is ready for review."'), 1)
+        ask['run'] = ask['run'].replace(' is ready for review."', ' is ready for review: this run builds."')
+        asks = dict(first, steps=[ask], outputs={'build': '${{ steps.ask.outputs.build }}'})
+        asks['timeout-minutes'] = 5
         for name in GATED:
             with self.subTest(workflow=name):
                 gate = load(name)[0]['jobs']['gate']
-                self.assertEqual(gate, first)
+                self.assertEqual(gate, asks if name in ASKS_ONLY else first)
         # it always runs: no condition of its own, nothing to wait for
         self.assertNotIn('if', first)
         self.assertNotIn('needs', first)
