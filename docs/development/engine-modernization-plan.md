@@ -37,6 +37,7 @@ describes the steps; it does not start them.
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
 | The state that all of the engine shares, first part | 168 of 306 global variables have an owner, are constants or are gone; the settings that scripts change belong to the functions of their properties: section 2.7 | Done ([#29](https://github.com/oxt-beyond/beyond-experimental-dev/pull/29) of the development repository) |
 | The same, second part | 68 more: the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, the fields, the template objects and what is in the way of every message; the old faults that the tests showed fixed: section 2.7 | Done ([#30](https://github.com/oxt-beyond/beyond-experimental-dev/pull/30) of the development repository) |
+| The same, third part | 29 more: the look and the system's colors, what the engine is told as it starts and what is taken from scripts, links, the locks of the screen, waits, and what is known while a stack is saved or read: section 2.7 | Done ([#31](https://github.com/oxt-beyond/beyond-experimental-dev/pull/31) of the development repository) |
 
 Sections 2.2 to 2.4 and 2.6 are steps of their own beside these. Phases 0 to 2 of the
 work programme (section 6) are done, Phase 3 has its first three pieces, Phase 4 is
@@ -102,7 +103,7 @@ script sees changed:
   the build: the server uses the desktop's;
 * 14 variables of `globals.h` that were set at most, and never read. The map named
   17: two of the others are used in `globals.cpp` alone and are its own now, and
-  one, `MCactionsrequired`, is used by functions in `globals.h` itself.
+  one, `MCactionsrequired`, was used by functions in `globals.h` itself.
 
 54 more variables were used by one file each. Phase 4 began with them (section 2.7).
 
@@ -502,10 +503,10 @@ builds.
 ### 2.7 The state that all of the engine shares
 
 `globals.h` declared 306 variables that any part of the engine could change. They get
-owners by what they are for, those that the fewest files use first. 236 are done: 168 in
+owners by what they are for, those that the fewest files use first. 265 are done: 168 in
 [#29](https://github.com/oxt-beyond/beyond-experimental-dev/pull/29) of the development
-repository, and what is clicked, chosen, dragged, copied and painted in after it, in
-[#30](https://github.com/oxt-beyond/beyond-experimental-dev/pull/30):
+repository, 68 in [#30](https://github.com/oxt-beyond/beyond-experimental-dev/pull/30) and
+29 in [#31](https://github.com/oxt-beyond/beyond-experimental-dev/pull/31):
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -526,6 +527,12 @@ repository, and what is clicked, chosen, dragged, copied and painted in after it
 | The field that is selected, clicked and found | `field.cpp` | Three variables that only the fields set. |
 | The template objects | `templateobjects.cpp` | Twelve variables that 27 files read. |
 | The recent cards, and those that `push card` puts aside | `cardlst.cpp` | Three variables. |
+| The look, the system's colors and the patterns | `mctheme.cpp`, `interface-settings.h`, `imagelist.cpp` | Ten variables. The screens and the themes say what the system's colors are. |
+| What the engine is told as it starts, and what is taken from scripts | `startup.cpp`, `securemode.cpp` | Eight variables: the engine's path, the stacks on the command line, whether there are windows, and the `secureMode`. |
+| Links, the `windowBoundingRect` and hidden images | `exec-interface2.cpp`, `interface-settings.h` | Three settings of scripts. |
+| The locks of the screen, and how many waits go on | `redraw.cpp`, `uidc.cpp` | Three variables, with whether the application is in front. |
+| What is known while a stack is saved or read | `mcio.cpp`, `group.cpp` | Three variables: whose characters a file has, how far its groups are scrolled, and the ungrouped groups. |
+| What the last URL gave, and what is to be done after a statement | `exec-network.cpp`, `actions.h` | Two variables. |
 
 **The tests** came first: for each setting what it is at the start, what a script reads
 back after it set it, and what is refused (`kept-settings`, `interface-settings`,
@@ -563,9 +570,14 @@ or lost something, each time because the variable outlived what it named:
 * Groups that several cards have, when one of the cards ungroups, deletes or edits them.
 * Template objects and audio clips where an object on a card is needed.
 
-**Next** are the 70 that are left, in the same order: the looks and colors and what the
-engine is told as it starts; then the stacks and the last errors; and at the end the
-dispatcher and the screen, which 70 and 154 files use.
+The third part changed nothing that a script gets. Its tests (`look-and-feel`,
+`start-options`, `link-settings`, `window-bounds`, `buffer-hidden-images`, `lock-screen`,
+`url-response`, and more in `stack-formats` and `clipboards`) pass on the engine before it
+as well.
+
+**Next** are the 41 that are left: how the engine ends, sound and video, what is selected
+and undone; then the stacks and the last errors; and at the end the dispatcher and the
+screen, which 70 and 156 files use.
 
 ### 2.8 Dates outside the project
 
@@ -597,8 +609,8 @@ they are signals, not quality judgements.
 * `engine/src` has about 512,000 lines of C++, headers and Objective-C++ (504,000
   in September): 487 `.cpp`, 26 `.mm` and 276 `.h` files, nearly all in one
   folder.
-* `globals.h` declares 70 variables, 306 before section 2.7. `MCscreen` is used by
-  154 files, `MCdefaultstackptr` by 79, `MCdispatcher` by 70. `test_engine_map.py`
+* `globals.h` declares 41 variables, 306 before section 2.7. `MCscreen` is used by
+  156 files, `MCdefaultstackptr` by 79, `MCdispatcher` by 70. `test_engine_map.py`
   refuses a new one.
 * 27 files that every platform shares include a header of one platform, and four
   headers include themselves through others. New ones are refused too.
@@ -718,7 +730,7 @@ user interface, and the old entry points only forward.
 
 ### Phase 4: partition runtime state
 
-Under way: 236 of the 306 variables are done (section 2.7). They are sorted into
+Under way: 265 of the 306 variables are done (section 2.7). They are sorted into
 constants, services of the process, state of the engine, of an execution, of the user
 interface, caches, and what is not needed, and done one group at a time from those
 the fewest files use. Each group gets an owner object, a start, an end, and the thread
