@@ -26,15 +26,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dllst.h"
 
-typedef struct _Accelerator
-{
-	KeySym key;
-	uint2 mods;
-	MCButton *button;
-	MCStack *stack;
-}
-Accelerator;
-
 typedef struct _Mnemonic
 {
 	KeySym key;
@@ -91,10 +82,6 @@ public:
 class MCStacklist
 {
 	MCStacknode *stacks;
-	Mnemonic *menus;
-	uint2 nmenus;
-	Accelerator *accelerators;
-	uint2 naccelerators;
 	Boolean restart;
 	Boolean active;
 
@@ -112,13 +99,6 @@ public:
 
 	Boolean isempty();
 	bool stackprops(MCExecContext& ctxt, Properties p_property, MCListRef& r_list);
-	Boolean doaccelerator(KeySym key);
-	void addaccelerator(MCButton *button, MCStack *stack, KeySym key, uint1 mods);
-	void deleteaccelerator(MCButton *button, MCStack *stack);
-	void changeaccelerator(MCButton *button, KeySym key, uint1 mods);
-	MCButton *findmnemonic(KeySym p_key);
-	void addmenu(MCButton *button, KeySym p_key);
-	void deletemenu(MCButton *button);
 
 	void closeall();
 	MCStack *getstack(uint2 n);

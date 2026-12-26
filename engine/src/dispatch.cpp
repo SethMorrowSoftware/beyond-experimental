@@ -61,6 +61,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "engine-settings.h"
 #include "startup.h"
 #include "inputstate.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "clipboard.h"
 #include "templateobjects.h"
@@ -453,7 +454,7 @@ Boolean MCDispatch::wkdown(Window w, MCStringRef p_string, KeySym key)
 	{
 		if (MCInputGetModifiers() & MS_MOD1)
 		{
-            MCButton *bptr = MCstacks->findmnemonic(key);
+            MCButton *bptr = MCMenuLettersFind(key);
 			if (bptr != NULL)
 			{
 				bptr->activate(True, key);

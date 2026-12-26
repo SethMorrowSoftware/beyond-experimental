@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "mctheme.h"
 #include "menuparse.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "stacklst.h"
 #include "font.h"
@@ -955,7 +956,7 @@ void MCButton::SetAcceleratorKey(MCExecContext& ctxt, MCStringRef p_name)
 	}
 	else
 		accelkey = 0;
-	MCstacks->changeaccelerator(this, accelkey, accelmods);
+	MCMenuKeysChange(this, accelkey, accelmods);
 }
 
 
@@ -978,7 +979,7 @@ void MCButton::SetAcceleratorModifiers(MCExecContext& ctxt, intset_t p_mods)
 		p_mods |= kMCButtonAcceleratorMod1;
 	}
 	accelmods = (uint1)p_mods;
-	MCstacks -> changeaccelerator(this, accelkey, accelmods);
+	MCMenuKeysChange(this, accelkey, accelmods);
 }
 
 

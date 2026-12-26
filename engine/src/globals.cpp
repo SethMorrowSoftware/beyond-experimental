@@ -76,6 +76,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cursors.h"
 #include "dragdrop.h"
 #include "inputstate.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "toolstate.h"
 #include "messagepath.h"
@@ -188,6 +189,7 @@ void X_clear_globals(void)
 	MCSelectedObjectsInitialize();
 	MCstacks = nil;
 	MCClosedStacksInitialize();
+	MCMenuKeysInitialize();
 	MCdispatcher = nil;
 	MCCurrentStacksForgetAll();
 	MCerrorlockptr = nil;
@@ -634,6 +636,7 @@ int X_close(void)
     MCSelectedObjectsFinalize();
     delete MCstacks;
     MCstacks = nil;
+	MCMenuKeysFinalize();
     
 	// Temporary workaround for a crash
     //MCS_close(IO_stdin);

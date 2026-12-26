@@ -1,0 +1,1 @@
+- The shortcut key of a new button works when a button that was deleted had one, too. Sometimes it did nothing (oxt-beyond/beyond-experimental-dev#NNN)

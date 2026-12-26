@@ -69,6 +69,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "currentstacks.h"
 #include "lockmessages.h"
 #include "inputstate.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "toolstate.h"
 #include "dragdrop.h"
@@ -562,7 +563,7 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 		break;
 	}
 
-	if ((key > 0xFF || (MCInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && MCstacks->doaccelerator(key))
+	if ((key > 0xFF || (MCInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && MCMenuKeysDo(key))
 		return true;
 
 	if (!MCInterfaceControlSettings() . emacs_key_bindings && MCInputGetModifiers() & MS_CONTROL)

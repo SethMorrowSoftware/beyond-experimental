@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "globals.h"
 #include "inputstate.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "templateobjects.h"
 #include "interface-settings.h"
@@ -346,8 +347,6 @@ MCButton::~MCButton()
 	MCValueRelease(menuname);
 	MCValueRelease(menustring);
 	MCValueRelease(tabs);
-	if (accelkey != 0)
-		MCstacks->deleteaccelerator(this, NULL);
 	while (bdata != NULL)
 	{
 		MCCdata *bptr = (MCCdata *)bdata->remove
@@ -454,7 +453,7 @@ void MCButton::open()
 			}
 		}
 		if (accelkey != 0)
-			MCstacks->addaccelerator(this, getstack(), accelkey, accelmods);
+			MCMenuKeysAdd(this, getstack(), accelkey, accelmods);
 	}
 }
 
@@ -488,7 +487,7 @@ void MCButton::close()
 			deleteentry();
 		}
 		if (accelkey != 0)
-			MCstacks->deleteaccelerator(this, getstack());
+			MCMenuKeysRemove(this, getstack());
 
 		ishovering = False;
 	}
@@ -763,7 +762,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			{
 				if (MCInputGetModifiers() & MS_MOD1)
 				{
-					mbptr = MCstacks->findmnemonic(t_char);
+					mbptr = MCMenuLettersFind(t_char);
 					if (mbptr != NULL && mbptr->isvisible() && !mbptr->isdisabled())
 					{
 						closemenu(True, True);
@@ -1877,13 +1876,13 @@ Boolean MCButton::maskrect(const MCRectangle &srect)
 void MCButton::installaccels(MCStack *stack)
 {
 	if (accelkey != 0)
-		MCstacks->addaccelerator(this, stack, accelkey, accelmods);
+		MCMenuKeysAdd(this, stack, accelkey, accelmods);
 }
 
 void MCButton::removeaccels(MCStack *stack)
 {
 	if (accelkey != 0)
-		MCstacks->deleteaccelerator(this, stack);
+		MCMenuKeysRemove(this, stack);
 }
 
 MCCdata *MCButton::getdata(uint4 cardid, Boolean clone)
@@ -2080,7 +2079,7 @@ void MCButton::setupmnemonic()
 			codepoint_t t_codepoint = MCStringGetCodepointAtIndex(t_label, mnemonic - 1);
 			getstack()->addmnemonic(this, t_codepoint);
 			if (!MCStringIsEmpty(menustring) || !MCNameIsEmpty(menuname))
-				MCstacks->addmenu(this, t_codepoint);
+				MCMenuLettersAdd(this, t_codepoint);
 		}
 	}
 }
@@ -2090,7 +2089,7 @@ void MCButton::clearmnemonic()
 	if (mnemonic != 0)
 	{
 		getstack()->deletemnemonic(this);
-		MCstacks->deletemenu(this);
+		MCMenuLettersRemove(this);
 	}
 }
 
@@ -2611,7 +2610,7 @@ public:
 					if ((t_mods & (MS_MAC_CONTROL | MS_CONTROL | MS_ALT)) || t_keyname)
 					{
 						KeySym t_accelkey = MCKeySymToLower(t_key);
-						MCstacks->addaccelerator(parent, parent->getstack(), t_accelkey, t_mods);
+						MCMenuKeysAdd(parent, parent->getstack(), t_accelkey, t_mods);
 						newbutton->accelkey = t_accelkey;
 						newbutton->accelmods = t_mods;
 
@@ -2985,7 +2984,7 @@ void MCButton::freemenu(Boolean force)
                  * any references to it that might exist in the environment
                  * it must be explicitly deleted. */
 				MCdispatcher->removepanel(menu);
-				MCstacks->deleteaccelerator(this, NULL);
+				MCMenuKeysRemoveAll(this);
 				menu->removeneed(this);
                 
                 /* Schedule deletion of the menu stack. */

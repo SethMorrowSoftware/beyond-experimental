@@ -34,7 +34,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "sellst.h"
 #include "util.h"
-#include <wctype.h>
 #include "redraw.h"
 
 #include "mcerror.h"
@@ -57,10 +56,6 @@ MCStacklist::MCStacklist()
     : restart(False)
 {
 	stacks = NULL;
-	menus = NULL;
-	nmenus = 0;
-	accelerators = NULL;
-	naccelerators = 0;
 #ifdef _MACOSX
 	active = False;
 #else
@@ -77,10 +72,6 @@ MCStacklist::~MCStacklist()
 		                    (stacks);
 		delete tptr;
 	}
-	if (menus != NULL)
-		delete[] menus; // OXT-Beyond: (an array, as accelerators is)
-	if (accelerators != NULL)
-		delete[] accelerators; /* Allocated with new[] */
 }
 
 void MCStacklist::add(MCStack *sptr)
@@ -283,189 +274,6 @@ bool MCStacklist::stackprops(MCExecContext& ctxt, Properties p_property, MCListR
 	while (tptr != stacks);
 
 	return MCListCopy(*t_list, r_list);
-}
-
-Boolean MCStacklist::doaccelerator(KeySym p_key)
-{
-	if (stacks == NULL)
-		return False;
-    
-    // Ensure that the character is lowercase
-    KeySym t_lowersym;
-    t_lowersym = MCKeySymToLower(p_key);
-    
-    // Convert from a keysym to a codepoint
-    codepoint_t t_char = 0;
-	if (t_lowersym < 0x7f)
-		t_char = t_lowersym;
-	else if ((t_lowersym & XK_Class_mask) == XK_Class_codepoint)
-		t_char = t_lowersym & XK_Codepoint_mask;
-
-	uint2 t_mod_mask = MS_CONTROL | MS_MAC_CONTROL | MS_MOD1;
-
-	// The shift state is important for lower-case letters and special keys
-	if (iswlower(t_char) || t_char == 0)
-		t_mod_mask |= MS_SHIFT;
-	
-	// There are numerous issues with menu accelerators at the moment. I belive these
-	// problems are caused by two things:
-	//   * No mousedown sent to the current menu bar before an accelerator search
-	//   * The current menubar is not searched first
-	// We fix these issues here...
-
-	MCGroup *t_menubar;
-	t_menubar = MCMenusGetMenubarInUse();
-
-	if (t_menubar != NULL)
-	{
-        // MW-2014-06-10: [[ Bug 12590 ]] Make sure we lock screen around the menu update message.
-        MCRedrawLockScreen();
-        
-		// OK-2008-03-20 : Bug 6153. Don't send a mouse button number if the mouseDown is due to
-		// a menu accelerator.
-		// MW-2008-08-27: [[ Bug 6995 ]] Slowdown caused by repeated invocation of mouseDown even if
-		//   an accelerator is not present. To mitigate this we only mouseDown if we find the accelerator
-		//   first.
-		for(uint2 i = 0; i < naccelerators; i++)
-		{
-			if (t_lowersym == accelerators[i] . key && (MCInputGetModifiers() & t_mod_mask) == (accelerators[i].mods & t_mod_mask) && accelerators[i] . button -> getparent() == t_menubar)
-			{
-                // SN-2014-11-06: [[ Bug 13836 ]] mouseDown must be sent to the menubar group.
-                // MW-2014-10-22: [[ Bug 13510 ]] Make sure we send the update message to the menu of menubar - not
-                //   the menubar group.
-				t_menubar -> message_with_valueref_args(MCM_mouse_down, kMCEmptyString);
-
-				// We now need to re-search for the accelerator, since it could have gone/been deleted in the mouseDown
-				for(uint2 t_accelerator = 0; t_accelerator < naccelerators; t_accelerator++)
-				{
-					if (t_lowersym == accelerators[t_accelerator] . key && (MCInputGetModifiers() & t_mod_mask) == (accelerators[t_accelerator].mods & t_mod_mask) && accelerators[t_accelerator] . button -> getparent() == t_menubar)
-					{
-                        MCInputSetModifiers(MCInputGetModifiers() & t_mod_mask);
-                        // TKD-2014-09-26: [[ Bug 13560 ]] Unlock the screen prior to triggering menu item. If code outside of
-                        //   the engine updates the window size the window isn't redrawn (e.g. [NSWindow toggleFullScreen:nil]).
-                        MCRedrawUnlockScreen();
-                        accelerators[t_accelerator] . button -> activate(True, t_lowersym);
-						return True;
-					}
-				}
-				
-				// MW-2008-09-01: If we get here we've failed to fine the accelerator we originally found, so
-				//   we drop through.
-				break;
-			}
-		}
-        
-        MCRedrawUnlockScreen();
-	}
-
-	// IM-2008-09-05: Reorganize loop to be more efficient - only loop through stacks once we've
-	// found a matching accelerator.
-	for (uint2 i = 0 ; i < naccelerators ; i++)
-	{
-		if (t_lowersym == accelerators[i].key
-				&& (MCInputGetModifiers() & t_mod_mask) == (accelerators[i].mods & t_mod_mask))
-		{
-			MCStacknode *tptr = stacks;
-			do
-			{
-				if (accelerators[i].stack == tptr->getstack()
-#ifdef _MACOSX
-					&& tptr->getstack()->getstate(CS_KFOCUSED)
-#endif
-					)
-				{
-					MCInputSetModifiers(MCInputGetModifiers() & t_mod_mask);
-                        accelerators[i].button->activate(True, t_lowersym);
-					return True;
-				}
-				tptr = tptr->next();
-			}
-			while (tptr != stacks);
-		}
-	}
-	return False;
-}
-
-void MCStacklist::addaccelerator(MCButton *button, MCStack *stack,
-                                 KeySym key, uint1 mods)
-{
-	MCU_realloc((char **)&accelerators, naccelerators, naccelerators + 1,
-	            sizeof(Accelerator));
-	accelerators[naccelerators].button = button;
-	accelerators[naccelerators].stack = stack;
-	accelerators[naccelerators].key = key;
-	accelerators[naccelerators].mods = mods;
-	naccelerators++;
-}
-
-void MCStacklist::deleteaccelerator(MCButton *button, MCStack *stack)
-{
-	uint2 i = 0;
-	while (i < naccelerators)
-		if (accelerators[i].button == button
-		        && (stack == NULL || accelerators[i].stack == stack))
-		{
-			uint2 j = i;
-			while (++j < naccelerators)
-				accelerators[j - 1] = accelerators[j];
-			naccelerators--;
-			if (stack != NULL)
-				return;
-		}
-		else
-			i++;
-}
-
-void MCStacklist::changeaccelerator(MCButton *button, KeySym key, uint1 mods)
-{
-	uint2 i;
-	for (i = 0 ; i < naccelerators ; i++)
-		if (accelerators[i].button == button)
-		{
-			accelerators[i].key = key;
-			accelerators[i].mods = mods;
-			return;
-		}
-	addaccelerator(button, button->getstack(), key, mods);
-}
-
-MCButton *MCStacklist::findmnemonic(KeySym p_key)
-{
-	MCStacknode *tptr = stacks;
-	do
-	{
-		uint2 i;
-		for (i = 0 ; i < nmenus ; i++)
-			if (menus[i].key == p_key
-			        && menus[i].button->getstack() == tptr->getstack())
-			{
-				return menus[i].button;
-			}
-		tptr = tptr->next();
-	}
-	while (tptr != stacks);
-	return NULL;
-}
-
-void MCStacklist::addmenu(MCButton *button, KeySym p_key)
-{
-	MCU_realloc((char **)&menus, nmenus, nmenus + 1, sizeof(Mnemonic));
-	menus[nmenus].button = button;
-	menus[nmenus].key = p_key;
-	nmenus++;
-}
-
-void MCStacklist::deletemenu(MCButton *button)
-{
-	uint2 i;
-	for (i = 0 ; i < nmenus ; i++)
-		if (menus[i].button == button)
-		{
-			while (++i < nmenus)
-				menus[i - 1] = menus[i];
-			nmenus--;
-			break;
-		}
 }
 
 Window MCStacklist::restack(MCStack *sptr)

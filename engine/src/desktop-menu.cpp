@@ -35,6 +35,7 @@
 #include "globals.h"
 #include "currentstacks.h"
 #include "inputstate.h"
+#include "menukeys.h"
 #include "menustate.h"
 #include "util.h"
 #include "button.h"
@@ -302,7 +303,7 @@ public:
 					t_key = MCS_tolower(p_menuitem -> accelerator);
 				else
 					t_key = p_menuitem -> accelerator;
-				MCstacks -> addaccelerator(m_button, m_button -> getstack(), t_key, p_menuitem -> modifiers);
+				MCMenuKeysAdd(m_button, m_button -> getstack(), t_key, p_menuitem -> modifiers);
 			}
 			else
 				t_item_accelerator = kMCPlatformAcceleratorNone;
@@ -624,7 +625,7 @@ void MCScreenDC::updatemenubar(Boolean force)
 			break;
         
 		// Remove any menu shortcuts for the current button.
-		MCstacks -> deleteaccelerator(t_menu_button, t_menu_button -> getstack());
+		MCMenuKeysRemove(t_menu_button, t_menu_button -> getstack());
 		
 		// Get the menu title.
         MCStringRef t_menu_title;
@@ -960,7 +961,7 @@ void MCPlatformHandleMenuUpdate(MCPlatformMenuRef p_menu)
             if (s_menubar_targets[i].IsValid())
             {
                 MCButton *t_button = s_menubar_targets[i];
-                MCstacks -> deleteaccelerator(t_button, t_button -> getstack());
+                MCMenuKeysRemove(t_button, t_button -> getstack());
                 populate_menubar_menu_from_button(s_menubar, i, t_menu, t_button);
             }
         }
