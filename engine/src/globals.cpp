@@ -69,6 +69,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cursors.h"
 #include "dragdrop.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "messagepath.h"
 #include "callstack.h"
 #include "processtable.h"
@@ -169,9 +170,6 @@ MCObjectHandle MCerrorptr;
 MCObjectHandle MCerrorlockptr;
 MCObjectPartHandle MCtargetptr;
 MCGroup *MCsavegroupptr;
-MCObjectHandle MCmenuobjectptr;
-MCGroupHandle MCdefaultmenubar;
-MCGroupHandle MCmenubar;
 MCPlayerHandle MCplayers;
 MCAudioClipHandle MCacptr;
 
@@ -206,7 +204,6 @@ MCSemaphore MCerrorlock;
 uint2 MClockscreen;
 Boolean MClockerrors;
 bool MCfastpaths = true;
-Boolean MClockmenus;
 Boolean MClockmessages;
 Tool MCcurtool = T_BROWSE;
 Tool MColdtool = T_BROWSE;
@@ -310,10 +307,7 @@ void X_clear_globals(void)
 	MCerrorptr = nil;
 	MCerrorlockptr = nil;
 	MCtargetptr = nullptr;
-	MCmenuobjectptr = nil;
 	MCsavegroupptr = nil;
-	MCdefaultmenubar = nil;
-	MCmenubar = nil;
 	MCplayers = nil;
 	MCacptr = nil;
 	MCTemplatesInitialize();
@@ -350,7 +344,6 @@ void X_clear_globals(void)
 		const char *t_fast_paths = getenv("OXT_FAST_PATHS");
 		MCfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
 	}
-	MClockmenus = False;
 	MClockmessages = False;
 	MCcurtool = T_BROWSE;
 	MColdtool = T_BROWSE;
@@ -402,6 +395,7 @@ void X_clear_globals(void)
 	MCInputInitialize();
 	MCInterfaceInitializeSettings();
 	MCLegacyInitialize();
+	MCMenusInitialize();
 	MCMessagePathInitialize();
 	MCMultimediaInitialize();
 	MCNetworkInitialize();

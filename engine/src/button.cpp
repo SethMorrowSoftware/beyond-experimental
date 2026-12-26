@@ -49,6 +49,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "templateobjects.h"
 #include "interface-settings.h"
 #include "mctheme.h"
@@ -404,8 +405,7 @@ void MCButton::removelink(MCObject *optr)
 {
 	if (menu.IsBound() && optr == menu)
     {
-        if (this == MCmenuobjectptr)
-            MCmenuobjectptr = nil;
+        MCMenusForgetMenuObject(this);
         
         MCValueAssign(menuname, kMCEmptyName);
         menu = nil;
@@ -749,8 +749,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			else
 				message_with_args(MCM_mouse_release, menubutton);
 			state &= ~CS_IGNORE_MENU;
-			if (MCmenuobjectptr == this)
-				MCmenuobjectptr = nil;
+			MCMenusForgetMenuObject(this);
 			return True;
 		default:	
 			MCButton *mbptr = menu->findmnemonic(t_char);
@@ -772,8 +771,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 					if (es == ES_NOT_HANDLED || es == ES_PASS)
 						message_with_args(MCM_mouse_up, menubutton);
 				}
-				if (MCmenuobjectptr == this)
-					MCmenuobjectptr = nil;
+				MCMenusForgetMenuObject(this);
 				return True;
 			}
 			else
@@ -905,7 +903,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 						bptr->findmenu();
                         if (menudepth == 0)
                         {
-                            MCmenuobjectptr = nullptr;
+                            MCMenusSetMenuObject(nil);
                         }
 						bptr->openmenu(False);
 						return True;
@@ -1458,8 +1456,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
             }
 		}
 		state &= ~CS_IGNORE_MENU;
-		if (MCmenuobjectptr == this)
-			MCmenuobjectptr = nil;
+		MCMenusForgetMenuObject(this);
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 		if (!opened)
@@ -2883,8 +2880,8 @@ void MCButton::openmenu(Boolean grab)
 	{
 		state |= CS_SUBMENU | CS_ARMED;
 		reseticon();
-		if (!MCmenuobjectptr)
-			MCmenuobjectptr = this;
+		if (MCMenusGetMenuObject() == nil)
+			MCMenusSetMenuObject(this);
 		mymenudepth = ++menudepth;
 		MCStack *sptr = menumode == WM_POPUP ? MCInputGetMouseStack() : getstack();
 

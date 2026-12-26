@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "templateobjects.h"
 #include "cursors.h"
 #include "engine-settings.h"
@@ -3176,7 +3177,7 @@ MCControl* MCInterfaceExecCreateControlGetObject(MCExecContext& ctxt, int p_type
 	case CT_BUTTON:
 		return MCTemplatesGetButton();
 	case CT_MENU:
-		r_parent = MCmenubar ? MCmenubar : MCdefaultmenubar;
+		r_parent = MCMenusGetMenubarInUse();
 		return MCTemplatesGetButton();
 	case CT_SCROLLBAR:
 		return MCTemplatesGetScrollbar();
@@ -3543,7 +3544,7 @@ void MCInterfaceExecLockCursor(MCExecContext& ctxt)
 
 void MCInterfaceExecLockMenus(MCExecContext& ctxt)
 {
-	MClockmenus = True;
+	MCMenusSetLocked(true);
 }
 
 void MCInterfaceExecLockMoves(MCExecContext& ctxt)
@@ -3594,7 +3595,7 @@ void MCInterfaceExecUnlockCursor(MCExecContext& ctxt)
 
 void MCInterfaceExecUnlockMenus(MCExecContext& ctxt)
 {
-	MClockmenus = False;
+	MCMenusSetLocked(false);
 	MCscreen->updatemenubar(True);
 }
 

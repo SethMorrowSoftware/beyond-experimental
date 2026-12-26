@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "interface-settings.h"
 #include "exec.h"
 
@@ -366,10 +367,7 @@ Boolean MCStacklist::doaccelerator(KeySym p_key)
 	// We fix these issues here...
 
 	MCGroup *t_menubar;
-	if (MCmenubar)
-		t_menubar = MCmenubar;
-	else
-		t_menubar = MCdefaultmenubar;
+	t_menubar = MCMenusGetMenubarInUse();
 
 	if (t_menubar != NULL)
 	{

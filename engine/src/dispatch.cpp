@@ -54,6 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "flst.h"
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "clipboard.h"
 #include "templateobjects.h"
 #include "dragdrop.h"
@@ -2296,8 +2297,7 @@ void MCDispatch::closemenus()
 		// closemenu itself, as elsewhere menuPick is sent *after*
 		// calling closemenu and there is likely to be code that relies
 		// on 'the menuButton' during handling of menuPick
-		if (MCmenuobjectptr == t_menu)
-			MCmenuobjectptr = nil;
+		MCMenusForgetMenuObject(t_menu);
 	}
 }
 

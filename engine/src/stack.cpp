@@ -56,6 +56,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "templateobjects.h"
 #include "messagepath.h"
 #include "interface-settings.h"
@@ -1372,7 +1373,7 @@ bool MCStack::isdeletable(bool p_check_flag)
     if (!parent || scriptdepth != 0 ||
         (p_check_flag && getflag(F_S_CANT_DELETE)) ||
         MCdispatcher->gethome() == this || this -> isediting() ||
-        MCdispatcher->getmenu() == this || MCmenuobjectptr == this)
+        MCdispatcher->getmenu() == this || MCMenusGetMenuObject() == this)
     {
         MCAutoValueRef t_long_name;
         getnameproperty(P_LONG_NAME, 0, &t_long_name);

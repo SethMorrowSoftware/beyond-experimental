@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "interface-settings.h"
 
 #include "object.h"
@@ -1199,14 +1200,8 @@ void MCUIDC::configureIME(int32_t x, int32_t y)
 
 void MCUIDC::updatemenubar(Boolean force)
 {
-	if (!MCdefaultmenubar)
-		MCdefaultmenubar = MCmenubar;
-
 	MCGroup *newMenuGroup;
-	if (MCmenubar)
-		newMenuGroup = MCmenubar;
-	else
-		newMenuGroup = MCdefaultmenubar;
+	newMenuGroup = MCMenusTakeMenubarToShow();
 	if (newMenuGroup != NULL)
 	{
 		MCButton *bptr;

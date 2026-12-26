@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "templateobjects.h"
+#include "menustate.h"
 #include "messagepath.h"
 #include "engine-settings.h"
 #include "callstack.h"
@@ -1872,9 +1873,11 @@ void MCEngineEvalMeAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 
 void MCEngineEvalMenuObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCmenuobjectptr)
+    MCObject *t_object;
+    t_object = MCMenusGetMenuObject();
+    if (t_object != nil)
     {
-        r_object . object = MCmenuobjectptr;
+        r_object . object = t_object;
         r_object . part_id = 0;
         return;
     }

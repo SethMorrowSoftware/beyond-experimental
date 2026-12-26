@@ -105,14 +105,11 @@ extern MCStackHandle MCdefaultstackptr;
 extern MCStackHandle MCstaticdefaultstackptr;
 extern MCStackHandle MCfocusedstackptr;
 extern MCObjectPartHandle MCtargetptr;
-extern MCObjectHandle MCmenuobjectptr;
 extern MCCardHandle MCdynamiccard;
 extern Boolean MCdynamicpath;
 extern MCGroup *MCsavegroupptr;
 extern MCObjectHandle MCerrorptr;
 extern MCObjectHandle MCerrorlockptr;
-extern MCGroupHandle MCdefaultmenubar;
-extern MCGroupHandle MCmenubar;
 extern MCAudioClipHandle MCacptr;
 extern MCPlayerHandle MCplayers;
 
@@ -144,7 +141,6 @@ extern MCSemaphore MCtrylock;
 extern MCSemaphore MCerrorlock;
 extern uint2 MClockscreen;
 extern Boolean MClockerrors;
-extern Boolean MClockmenus;
 extern Boolean MClockmessages;
 
 // OXT-Beyond: whether the compile step gives common statements their fast

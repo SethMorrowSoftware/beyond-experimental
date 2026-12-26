@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "dragdrop.h"
 #include "messagepath.h"
 #include "callstack.h"
@@ -908,7 +909,7 @@ void MCObject::removereferences()
 
 bool MCObject::isdeletable(bool p_check_flag)
 {
-    if (!parent || scriptdepth != 0 || MCdispatcher -> getmenu() == this || MCmenuobjectptr == this)
+    if (!parent || scriptdepth != 0 || MCdispatcher -> getmenu() == this || MCMenusGetMenuObject() == this)
     {
         MCAutoValueRef t_long_name;
         getnameproperty(P_LONG_NAME, 0, &t_long_name);
@@ -1291,8 +1292,7 @@ void MCObject::closemenu(Boolean kfocus, Boolean disarm)
 		attachedmenu->close();
 		attachedmenu = NULL;
 		menudepth--;
-		if (MCmenuobjectptr == this)
-			MCmenuobjectptr = nil;
+		MCMenusForgetMenuObject(this);
 	}
 }
 
@@ -3616,7 +3616,7 @@ Boolean MCObject::attachmenu(MCStack *sptr)
 	MCdispatcher->addmenu(this);
 	state |= CS_MENU_ATTACHED;
 	menudepth++;
-	MCmenuobjectptr = this;
+	MCMenusSetMenuObject(this);
 	startx = MCInputGetMouseX();
 	starty = MCInputGetMouseY();
 	return True;

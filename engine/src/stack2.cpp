@@ -51,6 +51,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "license.h"
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "templateobjects.h"
 #include "cursors.h"
 #include "engine-settings.h"
@@ -1055,20 +1056,20 @@ void MCStack::updatemenubar()
 	if (s_updating_menubar)
 		return;
 	
-	if (opened && state & CS_KFOCUSED && !MClockmenus)
+	if (opened && state & CS_KFOCUSED && !MCMenusAreLocked())
 	{
 		s_updating_menubar = true;
 		
 		if (!hasmenubar() || (state & CS_EDIT_MENUS
 			&& mode < WM_PULLDOWN && mode != WM_PALETTE)
-			|| (gettool(this) != T_BROWSE && MCdefaultmenubar))
+			|| (gettool(this) != T_BROWSE && MCMenusGetDefaultMenubar() != nil))
 		{
-			MCmenubar = nil;
+			MCMenusSetMenubar(nil);
 		}
 		
 		else
 		{
-			MCmenubar = MCObjectCast<MCGroup>(getobjname(CT_GROUP, (getmenubar())));
+			MCMenusSetMenubar(MCObjectCast<MCGroup>(getobjname(CT_GROUP, (getmenubar()))));
 		}
 		MCscreen->updatemenubar(False);
 		s_updating_menubar = false;

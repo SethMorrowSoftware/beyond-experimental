@@ -47,6 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "cursors.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
@@ -166,10 +167,10 @@ void MCU_resetprops(Boolean update)
 		// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 		MCRedrawForceUnlockScreen();
 
-		if (MClockmenus)
+		if (MCMenusAreLocked())
 		{
 			MCscreen->updatemenubar(True);
-			MClockmenus = False;
+			MCMenusSetLocked(false);
 		}
 		if (MCdragging)
 		{

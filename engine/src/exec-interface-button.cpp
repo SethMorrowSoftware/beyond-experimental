@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "group.h"
 #include "image.h"
 #include "menuparse.h"
+#include "menustate.h"
 #include "stacklst.h"
 #include "font.h"
 
@@ -52,7 +53,7 @@ void MCButton::UpdateIconAndMenus(void)
 	if (parent && parent->gettype() == CT_GROUP)
 	{
 		parent->setstate(True, CS_NEED_UPDATE);
-		if ((parent.GetAs<MCGroup>() == MCmenubar || parent.GetAs<MCGroup>() == MCdefaultmenubar) && !MClockmenus)
+		if (MCMenusIsMenubar(parent.GetAs<MCGroup>()) && !MCMenusAreLocked())
 			MCscreen->updatemenubar(True);
 	}
 	Redraw();
@@ -1150,7 +1151,7 @@ void MCButton::SetText(MCExecContext& ctxt, MCStringRef p_text)
 	if (parent && parent->gettype() == CT_GROUP)
 	{
 		parent->setstate(True, CS_NEED_UPDATE);
-		if ((parent.GetAs<MCGroup>() == MCmenubar || parent.GetAs<MCGroup>() == MCdefaultmenubar) && !MClockmenus)
+		if (MCMenusIsMenubar(parent.GetAs<MCGroup>()) && !MCMenusAreLocked())
 			MCscreen->updatemenubar(True);
 	}
 	if (t_dirty)

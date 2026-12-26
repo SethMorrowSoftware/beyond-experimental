@@ -29,6 +29,7 @@
 #include "mcerror.h"
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "util.h"
 #include "button.h"
 #include "menuparse.h"
@@ -578,13 +579,8 @@ void MCScreenDC::updatemenubar(Boolean force)
 	
 	MCGroup *newMenuGroup; //pointer to the menu group
 	static MCGroup *curMenuGroup = NULL; //current menu bar handle
-	if (!MCdefaultmenubar)   // the menu of first stack opened becomes
-		MCdefaultmenubar = MCmenubar; // the default menu bar automatically
 	//get current menu group
-	if (MCmenubar)
-		newMenuGroup = MCmenubar;
-	else
-		newMenuGroup = MCdefaultmenubar;
+	newMenuGroup = MCMenusTakeMenubarToShow();
 	
 	//if doesn't need update and not force update then exit
 	if (newMenuGroup == NULL || (newMenuGroup == curMenuGroup && !force && !curMenuGroup->getstate(CS_NEED_UPDATE)))
@@ -930,11 +926,11 @@ void MCPlatformHandleMenuUpdate(MCPlatformMenuRef p_menu)
         // MW-2014-06-10: [[ Bug 12590 ]] Make sure we lock screen around the menu update message.
         MCRedrawLockScreen();
         s_menubar_lock_count += 1;
-        // SN-2014-11-06: [[ Bug 13836 ]] MCmenubar (or MCdefaultmenubar) should get mouseDown, not the target (it gets menuPick)
-        if (MCmenubar)
-            MCmenubar -> message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
-        else if (MCdefaultmenubar)
-            MCdefaultmenubar -> message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+        // SN-2014-11-06: [[ Bug 13836 ]] the menubar (or the default one) should get mouseDown, not the target (it gets menuPick)
+        MCGroup *t_menubar_group;
+        t_menubar_group = MCMenusGetMenubarInUse();
+        if (t_menubar_group != nil)
+            t_menubar_group -> message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 		s_menubar_lock_count -= 1;
         MCRedrawUnlockScreen();
 	}

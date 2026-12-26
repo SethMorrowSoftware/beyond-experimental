@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "inputstate.h"
+#include "menustate.h"
 #include "templateobjects.h"
 #include "dragdrop.h"
 #include "cursors.h"
@@ -1492,7 +1493,9 @@ void MCInterfaceSetDefaultStack(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCInterfaceGetDefaultMenubar(MCExecContext& ctxt, MCNameRef& r_value)
 {	
-	if (!MCdefaultmenubar)
+	MCGroup *t_menubar;
+	t_menubar = MCMenusGetDefaultMenubar();
+	if (t_menubar == nil)
 	{
 		r_value = MCValueRetain(kMCEmptyName);
 		return;
@@ -1501,7 +1504,7 @@ void MCInterfaceGetDefaultMenubar(MCExecContext& ctxt, MCNameRef& r_value)
 	{
 		MCAutoValueRef t_value;
 		MCAutoStringRef t_string;
-		if (MCdefaultmenubar->names(P_LONG_NAME, &t_value))
+		if (t_menubar->names(P_LONG_NAME, &t_value))
 			if (ctxt.ConvertToString(*t_value, &t_string))
 				if (MCNameCreate(*t_string, r_value))
 					return;
@@ -1528,7 +1531,7 @@ void MCInterfaceSetDefaultMenubar(MCExecContext& ctxt, MCNameRef p_value)
         gptr = (MCGroup *)t_object . object;
 	}
 	
-	MCdefaultmenubar = gptr;
+	MCMenusSetDefaultMenubar(gptr);
 	MCscreen->updatemenubar(False);
 }
 void MCInterfaceGetDragSpeed(MCExecContext& ctxt, uinteger_t& r_value)
@@ -1581,12 +1584,12 @@ void MCInterfaceSetLockErrors(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetLockMenus(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClockmenus == True;
+	r_value = MCMenusAreLocked();
 }
 
 void MCInterfaceSetLockMenus(MCExecContext& ctxt, bool p_value)
 {
-	MClockmenus = p_value ? True : False;
+	MCMenusSetLocked(p_value);
 	MCscreen->updatemenubar(True);
 }
 
@@ -3078,16 +3081,11 @@ void MCInterfaceEvalGroupOfGroupByName(MCExecContext& ctxt, MCObjectPtr p_group,
 
 void MCInterfaceEvalMenubarAsObject(MCExecContext& ctxt, MCObjectPtr& r_menubar)
 {
-    if (MCmenubar)
+    MCGroup *t_menubar;
+    t_menubar = MCMenusGetMenubarInUse();
+    if (t_menubar != nil)
     {
-        r_menubar . object = MCmenubar;
-        r_menubar . part_id = 0;
-        return;
-    }
-    
-    if (MCdefaultmenubar)
-    {
-        r_menubar . object = MCdefaultmenubar;
+        r_menubar . object = t_menubar;
         r_menubar . part_id = 0;
         return;
     }

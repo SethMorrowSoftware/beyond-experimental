@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "util.h"
+#include "menustate.h"
 #include "mode.h"
 #include "uidc.h"
 #include "stack.h"
@@ -253,13 +254,15 @@ void MCLegacyEvalTextHeightSum(MCExecContext& ctxt, MCObjectPtr p_object, intege
 
 void MCLegacyEvalMenuObject(MCExecContext& ctxt, MCStringRef& r_object)
 {
-	if (!MCmenuobjectptr)
+	MCObject *t_object;
+	t_object = MCMenusGetMenuObject();
+	if (t_object == nil)
 	{
 		r_object = (MCStringRef)MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	MCmenuobjectptr -> getstringprop(ctxt, 0, P_NAME, False, r_object);
+	t_object -> getstringprop(ctxt, 0, P_NAME, False, r_object);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -555,10 +558,12 @@ void MCLegacySetStackFiles(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCLegacyGetMenuBar(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (!MCmenubar)
+	MCGroup *t_menubar;
+	t_menubar = MCMenusGetMenubar();
+	if (t_menubar == nil)
 		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
 	else
-		MCmenubar -> getstringprop(ctxt, 0, P_LONG_NAME, False, r_value);
+		t_menubar -> getstringprop(ctxt, 0, P_LONG_NAME, False, r_value);
 }
 
 // SN-2014-09-01: [[ Bug 13300 ]] Updated 'set the menubar' to have a (useless) setter at the global scope
