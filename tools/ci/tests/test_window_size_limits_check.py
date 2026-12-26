@@ -96,11 +96,11 @@ class ScriptAgrees(unittest.TestCase):
 
 
 class EngineFix(unittest.TestCase):
-    """engine/src/lnxdclnx.cpp, GDK_CONFIGURE: a stack that is not resizable
+    """engine/src/lnx-events.cpp, GDK_CONFIGURE: a stack that is not resizable
     is reshaped and left at its size before the limits are applied."""
 
     def test_configure_skips_the_limits_of_a_stack_not_resizable(self):
-        with open(os.path.join(REPO, 'engine', 'src', 'lnxdclnx.cpp'), encoding='utf-8', errors='replace') as f:
+        with open(os.path.join(REPO, 'engine', 'src', 'lnx-events.cpp'), encoding='utf-8', errors='replace') as f:
             text = f.read()
         start = text.index('case GDK_CONFIGURE:')
         body = text[start:text.index('case GDK_CLIENT_EVENT:', start)]

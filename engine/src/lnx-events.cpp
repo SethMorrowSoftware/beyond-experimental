@@ -18,9 +18,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-//
-// X ScreenDC display specific functions
-//
+// What is done with the events of GDK: the keyboard, the mouse, the focus, and what a
+// window manager does with a window
+
 #include "lnxprefix.h"
 
 #include "globdefs.h"
@@ -28,236 +28,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-
 #include "dispatch.h"
-#include "image.h"
 #include "stack.h"
 #include "card.h"
 #include "field.h"
-#include "sellst.h"
 #include "util.h"
-
-#include "debug.h"
-#include "osspec.h"
+#include "region.h"
 #include "stacklst.h"
+#include "debug.h"
 
 #include "globals.h"
 
 #include "lnxdc.h"
-#include "lnxgtkthemedrawing.h"
 
 #include "resolution.h"
 
-#define XK_Window_L 0xFF6C
-#define XK_Window_R 0xFF6D
-
 #include <gdk/gdkkeysyms.h>
-
 
 Boolean tripleclick = False;
 static Boolean dragclick;
-
-
-void MCScreenDC::setupcolors()
-{
-	ncolors = MCU_min(gdk_visual_get_colormap_size(vis), MAX_CELLS);
-	colors = new (nothrow) MCColor[ncolors];
-    colornames = new (nothrow) MCStringRef[ncolors];
-	allocs = new (nothrow) int2[ncolors];
-	int2 i;
-	for (i = 0 ; i < ncolors ; i++)
-	{
-        colornames[i] = MCValueRetain(kMCEmptyString);
-		allocs[i] = 0;
-	}
-}
-
-GdkScreen* MCScreenDC::getscreen()
-{
-	return gdk_visual_get_screen(vis);
-}
-
-#ifndef _LINUX_GTK3
-GdkColormap* MCScreenDC::getcmap()
-{
-	return cmap;
-}
-#endif
-
-GdkVisual* MCScreenDC::getvisual()
-{
-	return vis;
-}
-
-KeySym MCScreenDC::translatekeysym(KeySym sym, uint4 keycode)
-{
-	// Major assumption: GDK keysyms are the same as X11 keysyms
-    switch (sym)
-	{
-	case 0:
-		switch (keycode)
-		{
-		case 115:
-			return XK_Window_L;
-		case 116:
-			return XK_Window_R;
-		case 117:
-
-			return XK_Menu;
-		}
-		break;
-	case XK_L4:
-	case XK_Undo:
-		return XK_osfUndo;
-	case XK_L10:
-	case XK_apCut:
-	case XK_SunCut:
-		return XK_osfCut;
-	case XK_L6:
-	case XK_apCopy:
-	case XK_SunCopy:
-		return XK_osfCopy;
-	case XK_L8:
-	case XK_apPaste:
-	case XK_SunPaste:
-		return XK_osfPaste;
-	case XK_Help:
-		return XK_osfHelp;
-	case XK_osfInsert:
-	case XK_hpInsertChar:
-		return XK_Insert;
-	case XK_osfDelete:
-	case XK_hpDeleteChar:
-		return XK_Delete;
-	case XK_ISO_Left_Tab: /* X11 shift-tab keysym */
-	case 0x1000FF74: // HP shift-tab keysysm
-		return XK_Tab;
-	}
-	return sym;
-}
-
-static Boolean isKeyPressed(char *km, uint1 keycode)
-{
-	return (km[keycode >> 3] >> (keycode & 7)) & 1;
-}
-
-bool MCScreenDC::getkeysdown(MCListRef& r_list)
-{
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable(',', &t_list))
-		return false;
-
-    // GDK keymap for mapping hardware keycodes to symbols
-    GdkKeymap *t_keymap;
-    t_keymap = gdk_keymap_get_for_display(dpy);
-    
-    // GDK does not provide a wrapper for XQueryKeymap so we have to use it
-    // directly if we want to get the key state from X11.
-	char km[32];
-	MCmodifierstate = querymods();
-    x11::XQueryKeymap(x11::gdk_x11_display_get_xdisplay(dpy), km);
-    
-    // Translate the engine modifiers to GDK modifiers
-    gint t_mods = 0;
-    if (MCmodifierstate & (MS_SHIFT|MS_CAPS_LOCK))
-        t_mods |= GDK_SHIFT_MASK;
-    if (MCmodifierstate & MS_CONTROL)
-        t_mods |= GDK_CONTROL_MASK;
-    if (MCmodifierstate & MS_MOD1)
-        t_mods |= GDK_MOD1_MASK;
-    if (MCmodifierstate & MS_MOD2)
-        t_mods |= GDK_MOD2_MASK;
-    if (MCmodifierstate & MS_MOD3)
-        t_mods |= GDK_MOD3_MASK;
-    if (MCmodifierstate & MS_MOD4)
-        t_mods |= GDK_MOD4_MASK;
-    if (MCmodifierstate & MS_MOD5)
-        t_mods |= GDK_MOD5_MASK;
-    
-    // Loop through the list of hardware keys
-    bool t_success = true;
-	for (int i = 0; i < 256; i++)
-	{
-		if (isKeyPressed(km, i))
-		{
-            guint t_keyval;
-            t_success = gdk_keymap_translate_keyboard_state(t_keymap, i, GdkModifierType(t_mods), 0, &t_keyval, NULL, NULL, NULL);
-            
-            if (t_success && t_keyval > 0)
-				if (!MCListAppendInteger(*t_list, t_keyval))
-					t_success = false;
-            
-            if (!t_success)
-                break;
-		}
-	}
-
-	return t_success && MCListCopy(*t_list, r_list);
-}
-
-void MCScreenDC::setmods(guint state, KeySym sym,
-                         uint2 button, Boolean release)
-{
-	if (lockmods)
-		return;
-
-    // Set the button state
-    uint2 t_buttons = 0;
-    if (state & GDK_BUTTON1_MASK)
-        t_buttons |= 1;
-    if (state & GDK_BUTTON2_MASK)
-        t_buttons |= 2;
-    if (state & GDK_BUTTON3_MASK)
-        t_buttons |= 4;
-    if (state & GDK_BUTTON4_MASK)
-        t_buttons |= 8;
-    if (state & GDK_BUTTON5_MASK)
-        t_buttons |= 16;
-    
-	if (button)
-    {
-        // Update the particular button
-        if (release)
-			MCbuttonstate = t_buttons & ~(1 << (button-1));
-		else
-			MCbuttonstate = t_buttons |  (1 << (button-1));
-    }
-	else
-    {
-		// Update all the buttons
-        MCbuttonstate = t_buttons;
-    }
-    
-    // Assumption: GDK keysyms and X11 keysyms have the same values
-	if (sym >= XK_Shift_L && sym <= XK_Hyper_R)
-		MCmodifierstate = querymods();
-	else
-	{
-		// Convert the GDK modifier flags
-        MCmodifierstate = 0;
-        if (state & GDK_SHIFT_MASK)
-            MCmodifierstate |= MS_SHIFT;
-        if (state & GDK_LOCK_MASK)
-            MCmodifierstate |= MS_CAPS_LOCK;
-        if (state & GDK_CONTROL_MASK)
-            MCmodifierstate |= MS_CONTROL;
-        if (state & GDK_MOD1_MASK)
-            MCmodifierstate |= MS_MOD1;
-        if (state & GDK_MOD2_MASK)
-            MCmodifierstate |= MS_MOD2;
-        if (state & GDK_MOD3_MASK)
-            MCmodifierstate |= MS_MOD3;
-        if (state & GDK_MOD4_MASK)
-            MCmodifierstate |= MS_MOD4;
-        if (state & GDK_MOD5_MASK)
-            MCmodifierstate |= MS_MOD5;
-	}
-}
-
-extern "C"
-{
-void gtk_main_do_event(GdkEvent*);
-}
 
 extern void MCLinuxSetPalettesOwner(MCStack *p_owner);
 extern bool MCLinuxFocusEventIsForRaise(GdkWindow *p_window, bool p_in);
@@ -1093,383 +882,76 @@ void MCScreenDC::waitmessage(GdkWindow* w, int event_type)
 	// Does nothing
 }
 
+////////////////////////////////////////////////////////////////////////////////
 
-GdkAtom MCworkareaatom;
-GdkAtom MCstrutpartialatom;
-GdkAtom MCclientlistatom;
-GdkAtom MCdndselectionatom;
-
-
-void MCScreenDC::EnqueueGdkEvents(bool p_block)
+static bool MCExposeEventFilter(GdkEvent *e, void *)
 {
-    MCLinuxTermHold t_hold;
+    return e->type == GDK_EXPOSE || e->type == GDK_DAMAGE;
+}
+
+bool MCLinuxRegionToMCGRegion(GdkRegion*, MCGRegionRef&);
+
+void MCScreenDC::expose()
+{
+	GdkEvent *event;
 
     while (true)
     {
-        // Run the GLib main loop. We only block for the first iteration.
-        //gdk_threads_leave();
-        while (g_main_context_iteration(NULL, p_block))
-            p_block = false;
-        //gdk_threads_enter();
-        
-        // Enqueue any further GDK events
-        GdkEvent *t_event = gdk_event_get();
-        if (t_event == NULL)
+        MCGRegionRef t_dirty;
+        Window t_window;
+        if (GetFilteredEvent(&MCExposeEventFilter, event, NULL))
+        {
+            GdkEventExpose *eevent = (GdkEventExpose*)event;
+            t_window = eevent->window;
+            
+            MCLinuxRegionToMCGRegion(eevent->region, t_dirty);
+            
+            gdk_event_free(event);
+        }
+        else
             break;
         
-        // GTK hasn't had a chance at this event yet
-        //gtk_main_do_event(t_event);
+        MCStack *t_stack;
+		t_stack = MCdispatcher -> findstackd(t_window);
+		if (t_stack != nil)
+			t_stack -> onexpose((MCRegionRef)t_dirty);
         
-        EnqueueEvent(t_event);
+		MCGRegionDestroy(t_dirty);
     }
 }
 
-bool MCScreenDC::GetFilteredEvent(bool (*p_filterfn)(GdkEvent*, void*), GdkEvent* &r_event, void *p_context, bool p_may_block)
+void MCScreenDC::waitconfigure(Window w)
 {
-    // Gather all events into the pending events queue. Because we are looking
-    // for a particular event, we can allow blocking until it arrives if the
-    // caller desires it.
-    //
-    // OXT-Beyond: only when it is not there yet. It may have come together with
-    // the one that the caller got last, and waiting for more then lasted until
-    // something else happened.
-    EnqueueGdkEvents(false);
-    if (TakeFilteredEvent(p_filterfn, r_event, p_context))
-        return true;
-    if (!p_may_block)
+}
+
+void MCScreenDC::waitreparent(Window w)
+{
+	waitmessage(w, ReparentNotify);
+}
+
+static bool MCFocusOutFilter(GdkEvent *e, void *)
+{
+    if (e->type != GDK_FOCUS_CHANGE)
         return false;
     
-    EnqueueGdkEvents(true);
-    return TakeFilteredEvent(p_filterfn, r_event, p_context);
-}
-
-bool MCScreenDC::TakeFilteredEvent(bool (*p_filterfn)(GdkEvent*, void*), GdkEvent* &r_event, void *p_context)
-{
-    MCEventnode *t_eventnode = pendingevents;
-    while (t_eventnode != NULL)
-    {
-        if (p_filterfn(t_eventnode->event, p_context))
-        {
-            r_event = gdk_event_copy(t_eventnode->event);
-            t_eventnode = t_eventnode->remove(pendingevents);
-            delete t_eventnode;
-            return true;
-        }
-        
-        // Remember that the list is circular
-        if (t_eventnode->next() == pendingevents)
-            t_eventnode = NULL;
-        else
-            t_eventnode = t_eventnode->next();
-    }
+    if (((GdkEventFocus*)e)->in)
+        return false;
     
-    return false;
+    return true;
 }
 
-// Whether the event is the key press that stops a script: Control-period or
-// Control-Break, as on Windows (w32dce.cpp) and as the dictionary's
-// allowInterrupts says. (OXT-Beyond: Control applied to Break only, so a period
-// alone stopped the running handler: one typed while it ran, or into a GTK file
-// dialog it had opened (gdk_event_fn queues the dialog's keys here too), once
-// the dialog had returned.)
-static bool is_abort_key(const GdkEvent *p_event)
+void MCScreenDC::waitfocus()
 {
-    return p_event->type == GDK_KEY_PRESS &&
-           (p_event->key.state & GDK_CONTROL_MASK) != 0 &&
-           (p_event->key.keyval == XK_Break || p_event->key.keyval == 0x2e /*XK_period*/);
-}
-
-void MCScreenDC::EnqueueEvent(GdkEvent* p_event)
-{
-    if (is_abort_key(p_event))
-        m_has_abort_key = true;
-
-    MCEventnode *t_node = new (nothrow) MCEventnode(p_event);
-    t_node->appendto(pendingevents);
-}
-
-// Whether the running script is to be stopped, as one of the events that have come
-// since this was last asked says. That event is gone then, with all the others of
-// its kind: a key that is held down is pressed many times. A script that must not
-// be stopped finds it in the interrupt, and the event stays where it is: it is a
-// key like any other for the stack that has the keyboard, once the script has ended.
-Boolean MCScreenDC::takeabortkey(void)
-{
-    // (there can be thousands of events, and this is asked very often)
-    if (!m_has_abort_key)
-        return False;
-    m_has_abort_key = false;
-
-    bool t_stops = MCallowinterrupts && MCdefaultstackptr && !MCdefaultstackptr->cantabort();
-    bool t_found = false;
-    MCEventnode *t_node = pendingevents;
-    while (t_node != NULL)
+	GdkEvent *e;
+    gdk_display_sync(dpy);
+    if (GetFilteredEvent(&MCFocusOutFilter, e, NULL))
     {
-        MCEventnode *t_next = t_node->next();
-        bool t_is_last = t_next == pendingevents;
-        if (is_abort_key(t_node->event))
-        {
-            t_found = true;
-            if (t_stops)
-            {
-                t_node->remove(pendingevents);
-                delete t_node;
-            }
-        }
-        t_node = t_is_last ? NULL : t_next;
-    }
-
-    // (a wait for messages can have dealt with it)
-    if (!t_found)
-        return False;
-
-    if (!t_stops)
-        MCinterrupt = True;
-    return t_stops;
-}
-
-void MCScreenDC::IME_OnCommit(GtkIMContext*, gchar *p_utf8_string)
-{
-    MCAutoStringRef t_text;
-    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)p_utf8_string, strlen(p_utf8_string), kMCStringEncodingUTF8, false, &t_text);
-    
-    if (MCStringGetLength(*t_text) == 1)
-    {
-        if (MCStringIsNative(*t_text))
-            MCdispatcher->wkdown(MCactivefield->getstack()->getwindow(), *t_text, MCStringGetCodepointAtIndex(*t_text, 0));
-        else
-            MCdispatcher->wkdown(MCactivefield->getstack()->getwindow(), *t_text, MCStringGetCodepointAtIndex(*t_text, 0)|XK_Class_codepoint);
-    }
-    else
-    {
-        // Insert the text from the IME into the active field
-        MCactivefield->stopcomposition(True, False);
-        MCactivefield->finsertnew(FT_IMEINSERT, *t_text, LCH_UNICODE);
+        MCdispatcher->wkunfocus(((GdkEventFocus*)e)->window);
+        gdk_event_free(e);
     }
 }
 
-bool MCScreenDC::IME_OnDeleteSurrounding(GtkIMContext*, gint p_offset, gint p_length)
+Boolean MCScreenDC::istripleclick()
 {
-    return false;
-}
-
-void MCScreenDC::IME_OnPreeditChanged(GtkIMContext* p_context)
-{
-    if (!MCactivefield)
-        return;
-    
-    // Get the string. We ignore the attributes list entirely.
-    gchar *t_utf8_string;
-    gint t_cursor_pos;
-    gtk_im_context_get_preedit_string(p_context, &t_utf8_string, NULL, &t_cursor_pos);
-    
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)t_utf8_string, strlen(t_utf8_string), kMCStringEncodingUTF8, false, &t_string);
-    g_free(t_utf8_string);
-    
-    // Do the insert
-    MCactivefield->startcomposition();
-    MCactivefield->finsertnew(FT_IMEINSERT, *t_string, LCH_UNICODE);
-    
-    // Update the cursor position
-    MCactivefield->setcompositioncursoroffset(t_cursor_pos);
-}
-
-void MCScreenDC::IME_OnPreeditEnd(GtkIMContext*)
-{
-    if (!MCactivefield)
-        return;
-    
-    MCactivefield->stopcomposition(True, False);
-}
-
-void MCScreenDC::IME_OnPreeditStart(GtkIMContext*)
-{
-    if (!MCactivefield)
-        return;
-    
-    MCactivefield->startcomposition();
-}
-
-void MCScreenDC::IME_OnRetrieveSurrounding(GtkIMContext*)
-{
-    ;
-}
-
-void MCScreenDC::clearIME(Window w)
-{
-    if (!m_has_gtk)
-        return;
-    
-    gtk_im_context_reset(m_im_context);
-}
-
-void MCScreenDC::activateIME(Boolean activate)
-{
-    if (!m_has_gtk)
-        return;
-    
-    // SN-2015-04-22: [[ Bug 14994 ]] Ensure that there is an activeField
-    //  before starting the IME in it.
-    if (activate && MCactivefield)
-    {
-        gtk_im_context_set_client_window(m_im_context, MCactivefield->getstack()->getwindow());
-        gtk_im_context_focus_in(m_im_context);
-        
-        if (MCinlineinput)
-            gtk_im_context_set_use_preedit(m_im_context, TRUE);
-        else
-            gtk_im_context_set_use_preedit(m_im_context, FALSE);
-    }
-    else
-    {
-        gtk_im_context_focus_out(m_im_context);
-    }
-}
-
-void MCScreenDC::configureIME(int32_t x, int32_t y)
-{
-    if (!m_has_gtk)
-        return;
-    
-    // OXT-Beyond: [[ HiDPI ]] The caret is given in logical coords
-    MCPoint t_loc;
-    t_loc = logicaltoscreenpoint(MCPointMake(x, y));
-    
-    GdkRectangle t_cursor;
-    t_cursor.x = t_loc.x;
-    t_cursor.y = t_loc.y;
-    t_cursor.width = t_cursor.height = 1;
-    
-    gtk_im_context_set_cursor_location(m_im_context, &t_cursor);
-}
-
-void init_xDnD()
-{
-    ;
-}
-
-void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
-{
-    switch (p_event->type)
-    {
-        case GDK_EXPOSE:
-        case GDK_DAMAGE:
-        {
-            // Handled separately
-            //fprintf(stderr, "GDK_EXPOSE (window %p)\n", t_event->expose.window);
-            EnqueueEvent(gdk_event_copy(p_event));
-            expose();
-            break;
-        }
-        
-        case GDK_DRAG_ENTER:
-        {
-            //fprintf(stderr, "DND: drag enter\n");
-            // Temporarily set the modifier state to the asynchronous state
-            uint16_t t_old_modstate = MCmodifierstate;
-            MCmodifierstate = MCscreen->querymods();
-            
-            // Ensure our dragboard ownership info is up-to-date
-            MCLinuxRawClipboard* t_dragboard = static_cast<MCLinuxRawClipboard*>(MCdragboard->GetRawClipboard());
-            if (!MCdispatcher->isdragsource())
-               t_dragboard->LostSelection();
-            t_dragboard->SetDragContext(p_event->dnd.context);
-            
-            // We use the destination window as the clipboard window for drag-
-            // and-drop operations from outside LiveCode as some sources get
-            // confused when the window requesting the data != the drag target
-            // window.
-            if (!MCdispatcher->isdragsource())
-                t_dragboard->SetClipboardWindow(p_event->dnd.window);
-            
-            // Handle the event
-            MCdispatcher->wmdragenter(p_event->dnd.window);
-            
-            // Also perform a motion so that we have some status to return. If
-            // we don't do this, some drag sources will get confused.
-            
-            // Fall through to the GDK_DRAG_MOTION_CASE
-        }
-            
-        case GDK_DRAG_MOTION:
-        {
-            //fprintf(stderr, "DND: drag motion\n");
-            // Translate the position from root to relative coordinates
-            uint32_t wx, wy;    // Window-relative coordinates
-            gint ox, oy;        // Window origin in root coordinates
-            gdk_window_get_origin(p_event->dnd.window, &ox, &oy);
-            wx = p_event->dnd.x_root - ox;
-            wy = p_event->dnd.y_root - oy;
-            
-            // OXT-Beyond: [[ HiDPI ]] in logical coords
-            MCGFloat t_scale;
-            t_scale = MCLinuxGetLogicalToScreenScale();
-            if (t_scale != 1.0)
-            {
-                wx = uint32_t(int32_t(wx) / t_scale);
-                wy = uint32_t(int32_t(wy) / t_scale);
-            }
-            
-            // Temporarily adopt the asynchronous modifier state
-            uint16_t t_old_modstate = MCmodifierstate;
-            MCmodifierstate = MCscreen->querymods();
-            
-            // Handle the event
-            MCDragActionSet t_action;
-            t_action = MCdispatcher->wmdragmove(p_event->dnd.window, wx, wy);
-            
-            // Restore modifier state
-            MCmodifierstate = t_old_modstate;
-            
-            // Convert the selected drag action to the corresponding GDK value
-            GdkDragAction t_gdk_action = GdkDragAction(0);
-            if (t_action == DRAG_ACTION_COPY)
-                t_gdk_action = GDK_ACTION_COPY;
-            else if (t_action == DRAG_ACTION_MOVE)
-                t_gdk_action = GDK_ACTION_MOVE;
-            else if (t_action == DRAG_ACTION_LINK)
-                t_gdk_action = GDK_ACTION_LINK;
-            
-            // Reply to the motion event
-            gdk_drag_status(p_event->dnd.context, t_gdk_action, GDK_CURRENT_TIME);
-            break;
-        }
-            
-        case GDK_DRAG_LEAVE:
-        {
-            //fprintf(stderr, "DND: drag leave\n");
-            // The drag is no longer relevant to us
-            MCdispatcher->wmdragleave(p_event->dnd.window);
-            static_cast<MCLinuxRawClipboard*>(MCdragboard->GetRawClipboard())->SetDragContext(NULL);
-            MCdragboard->FlushData();
-            break;
-        }
-            
-        case GDK_DRAG_STATUS:
-            // Only sent while we are in a D&D loop so shouldn't happen
-            break;
-            
-        case GDK_DROP_START:
-        {
-            //fprintf(stderr, "DND: drop start\n");
-            // Temporarily adopt the asynchronous modifier state
-            uint16_t t_old_modstate = MCmodifierstate;
-            MCmodifierstate = MCscreen->querymods();
-            
-            // Something was dropped on us
-            MCdispatcher->wmdragdrop(p_event->dnd.window);
-            
-            // Restore the modifier state
-            MCmodifierstate = t_old_modstate;
-            
-            // Tell the source that we are now finished with it
-            gdk_drop_finish(p_event->dnd.context, TRUE, p_event->dnd.time);
-            break;
-        }
-            
-        case GDK_DROP_FINISHED:
-            // Only sent while we are in a D&D loop so shouldn't happen
-            break;
-    }
+	return tripleclick;
 }

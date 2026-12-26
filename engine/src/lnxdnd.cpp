@@ -415,3 +415,130 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
     
     return t_action;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
+{
+    switch (p_event->type)
+    {
+        case GDK_EXPOSE:
+        case GDK_DAMAGE:
+        {
+            // Handled separately
+            //fprintf(stderr, "GDK_EXPOSE (window %p)\n", t_event->expose.window);
+            EnqueueEvent(gdk_event_copy(p_event));
+            expose();
+            break;
+        }
+        
+        case GDK_DRAG_ENTER:
+        {
+            //fprintf(stderr, "DND: drag enter\n");
+            // Temporarily set the modifier state to the asynchronous state
+            uint16_t t_old_modstate = MCmodifierstate;
+            MCmodifierstate = MCscreen->querymods();
+            
+            // Ensure our dragboard ownership info is up-to-date
+            MCLinuxRawClipboard* t_dragboard = static_cast<MCLinuxRawClipboard*>(MCdragboard->GetRawClipboard());
+            if (!MCdispatcher->isdragsource())
+               t_dragboard->LostSelection();
+            t_dragboard->SetDragContext(p_event->dnd.context);
+            
+            // We use the destination window as the clipboard window for drag-
+            // and-drop operations from outside LiveCode as some sources get
+            // confused when the window requesting the data != the drag target
+            // window.
+            if (!MCdispatcher->isdragsource())
+                t_dragboard->SetClipboardWindow(p_event->dnd.window);
+            
+            // Handle the event
+            MCdispatcher->wmdragenter(p_event->dnd.window);
+            
+            // Also perform a motion so that we have some status to return. If
+            // we don't do this, some drag sources will get confused.
+            
+            // Fall through to the GDK_DRAG_MOTION_CASE
+        }
+            
+        case GDK_DRAG_MOTION:
+        {
+            //fprintf(stderr, "DND: drag motion\n");
+            // Translate the position from root to relative coordinates
+            uint32_t wx, wy;    // Window-relative coordinates
+            gint ox, oy;        // Window origin in root coordinates
+            gdk_window_get_origin(p_event->dnd.window, &ox, &oy);
+            wx = p_event->dnd.x_root - ox;
+            wy = p_event->dnd.y_root - oy;
+            
+            // OXT-Beyond: [[ HiDPI ]] in logical coords
+            MCGFloat t_scale;
+            t_scale = MCLinuxGetLogicalToScreenScale();
+            if (t_scale != 1.0)
+            {
+                wx = uint32_t(int32_t(wx) / t_scale);
+                wy = uint32_t(int32_t(wy) / t_scale);
+            }
+            
+            // Temporarily adopt the asynchronous modifier state
+            uint16_t t_old_modstate = MCmodifierstate;
+            MCmodifierstate = MCscreen->querymods();
+            
+            // Handle the event
+            MCDragActionSet t_action;
+            t_action = MCdispatcher->wmdragmove(p_event->dnd.window, wx, wy);
+            
+            // Restore modifier state
+            MCmodifierstate = t_old_modstate;
+            
+            // Convert the selected drag action to the corresponding GDK value
+            GdkDragAction t_gdk_action = GdkDragAction(0);
+            if (t_action == DRAG_ACTION_COPY)
+                t_gdk_action = GDK_ACTION_COPY;
+            else if (t_action == DRAG_ACTION_MOVE)
+                t_gdk_action = GDK_ACTION_MOVE;
+            else if (t_action == DRAG_ACTION_LINK)
+                t_gdk_action = GDK_ACTION_LINK;
+            
+            // Reply to the motion event
+            gdk_drag_status(p_event->dnd.context, t_gdk_action, GDK_CURRENT_TIME);
+            break;
+        }
+            
+        case GDK_DRAG_LEAVE:
+        {
+            //fprintf(stderr, "DND: drag leave\n");
+            // The drag is no longer relevant to us
+            MCdispatcher->wmdragleave(p_event->dnd.window);
+            static_cast<MCLinuxRawClipboard*>(MCdragboard->GetRawClipboard())->SetDragContext(NULL);
+            MCdragboard->FlushData();
+            break;
+        }
+            
+        case GDK_DRAG_STATUS:
+            // Only sent while we are in a D&D loop so shouldn't happen
+            break;
+            
+        case GDK_DROP_START:
+        {
+            //fprintf(stderr, "DND: drop start\n");
+            // Temporarily adopt the asynchronous modifier state
+            uint16_t t_old_modstate = MCmodifierstate;
+            MCmodifierstate = MCscreen->querymods();
+            
+            // Something was dropped on us
+            MCdispatcher->wmdragdrop(p_event->dnd.window);
+            
+            // Restore the modifier state
+            MCmodifierstate = t_old_modstate;
+            
+            // Tell the source that we are now finished with it
+            gdk_drop_finish(p_event->dnd.context, TRUE, p_event->dnd.time);
+            break;
+        }
+            
+        case GDK_DROP_FINISHED:
+            // Only sent while we are in a D&D loop so shouldn't happen
+            break;
+    }
+}

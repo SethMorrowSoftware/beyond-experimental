@@ -37,7 +37,7 @@ sys.path.insert(0, CI)
 
 import backdrop_focus_check as bfc  # noqa: E402
 
-ENGINE = os.path.join(REPO, 'engine', 'src', 'lnxdclnx.cpp')
+ENGINE = os.path.join(REPO, 'engine', 'src', 'lnx-events.cpp')
 IDE_LIBRARY = os.path.join(REPO, 'ide', 'Toolset', 'libraries', 'revidelibrary.8.livecodescript')
 LINUX_WORKFLOW = os.path.join(REPO, '.github', 'workflows', 'build-linux.yml')
 

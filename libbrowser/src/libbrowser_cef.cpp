@@ -1612,7 +1612,7 @@ public:
 	// the focus again on a click into the window they think is active already
 	// (xfwm4, Mutter and others). The browser still takes the focus when it is
 	// clicked (FOCUS_SOURCE_SYSTEM: MC_CEFMSG_TAKE_FOCUS), and the engine takes
-	// it back when one of its windows is clicked (MCScreenDC, lnxdclnx.cpp).
+	// it back when one of its windows is clicked (MCScreenDC, lnx-events.cpp).
 	virtual bool OnSetFocus(CefRefPtr<CefBrowser> p_browser, FocusSource p_source) override
 	{
 #if defined(TARGET_PLATFORM_LINUX)
