@@ -1143,14 +1143,14 @@ keys while a script waits
 a script looks at the mouse and the keys itself
   looks
   the mouse is up at 250,25, its buttons up up up, the keys , Shift up
-  the mouse is down at 250,25, its buttons up up up, the keys , Shift up
-  the mouse is down at 350,25, its buttons up up up, the keys , Shift up
+  the mouse is down at 250,25, its buttons down up up, the keys , Shift up
+  the mouse is down at 350,25, its buttons down up up, the keys , Shift up
   the mouse is up at 350,25, its buttons up up up, the keys , Shift up
   the mouse is up at 350,25, its buttons up up up, the keys 97, Shift up
   the mouse is up at 350,25, its buttons up up up, the keys , Shift up
   the mouse is up at 350,25, its buttons up up up, the keys 65505, Shift down
   the mouse is up at 350,25, its buttons up up up, the keys , Shift up
-  the mouse is up at 350,25, its buttons up down up, the keys , Shift up
+  the mouse is up at 350,25, its buttons up up down, the keys , Shift up
   the mouse is up at 350,25, its buttons up up up, the keys , Shift up
   looks no longer
   mouseMove(250,25) push at 350,25, clicked at 250,25

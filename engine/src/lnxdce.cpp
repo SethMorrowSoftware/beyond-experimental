@@ -157,21 +157,25 @@ Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
     GdkModifierType state;
     gdk_display_get_pointer(dpy, NULL, NULL, NULL, &state);
 
+    // OXT-Beyond: 1 is the left button, 2 the middle and 3 the right one, as on the
+    // other platforms and as up to LiveCode 6. (Each number then meant the button
+    // after it.) With no number it is the left one.
     switch (button)
     {
         case 0:
+        case 1:
             return !!(state & GDK_BUTTON1_MASK);
             
-        case 1:
+        case 2:
             return !!(state & GDK_BUTTON2_MASK);
             
-        case 2:
+        case 3:
             return !!(state & GDK_BUTTON3_MASK);
             
-        case 3:
+        case 4:
             return !!(state & GDK_BUTTON4_MASK);
             
-        case 4:
+        case 5:
             return !!(state & GDK_BUTTON5_MASK);
             
         default:
