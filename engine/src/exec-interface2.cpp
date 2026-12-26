@@ -692,8 +692,9 @@ void MCInterfaceGetLookAndFeel(MCExecContext& ctxt, intenum_t& r_value)
 
 void MCInterfaceSetLookAndFeel(MCExecContext& ctxt, intenum_t p_value)
 {
-	MCField *oldactive = MCactivefield;
-	if (oldactive != NULL)
+	// (A handler of the messages about the focus may delete the field)
+	MCFieldHandle oldactive(MCField::getactive());
+	if (oldactive)
 		oldactive->kunfocus();
 	uint2 oldlook = MClook;
 	MCTheme *oldtheme = MCcurtheme;
@@ -747,7 +748,7 @@ void MCInterfaceSetLookAndFeel(MCExecContext& ctxt, intenum_t p_value)
 		//   everything.
 		MCRedrawDirtyScreen();
 	}
-	if (oldactive != NULL)
+	if (oldactive)
 		oldactive->kfocus();
 }
 
@@ -2339,9 +2340,9 @@ void MCInterfaceEvalMouseStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_objec
 
 void MCInterfaceEvalClickFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCclickfield)
+    if (MCField *t_field = MCField::getclicked())
     {
-        r_object . object = MCclickfield;
+        r_object . object = t_field;
         r_object . part_id = 0;
         return;
     }
@@ -2351,9 +2352,9 @@ void MCInterfaceEvalClickFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_objec
 
 void MCInterfaceEvalSelectedFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCactivefield)
+    if (MCField *t_field = MCField::getactive())
     {
-        r_object . object = MCactivefield;
+        r_object . object = t_field;
         r_object . part_id = 0;
         return;
     }
@@ -2373,9 +2374,9 @@ void MCInterfaceEvalSelectedImageAsObject(MCExecContext& ctxt, MCObjectPtr& r_ob
 }
 void MCInterfaceEvalFoundFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCfoundfield)
+    if (MCField *t_field = MCField::getfound())
     {
-        r_object . object = MCfoundfield;
+        r_object . object = t_field;
         r_object . part_id = 0;
         return;
     }

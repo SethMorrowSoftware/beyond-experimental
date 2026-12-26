@@ -375,13 +375,14 @@ void MCInterfaceEvalClickLoc(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalClickChar(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCclickfield)
+	MCField *t_field = MCField::getclicked();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCclickfield -> locchar(True, r_string))
+	if (t_field -> locchar(True, r_string))
 		return;
 
 	ctxt . Throw();
@@ -389,13 +390,14 @@ void MCInterfaceEvalClickChar(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalClickText(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCclickfield)
+	MCField *t_field = MCField::getclicked();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCclickfield -> loctext(True, r_string))
+	if (t_field -> loctext(True, r_string))
 		return;
 
 	ctxt . Throw();
@@ -405,13 +407,14 @@ void MCInterfaceEvalClickText(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalClickCharChunk(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCclickfield)
+	MCField *t_field = MCField::getclicked();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCclickfield -> loccharchunk(True, r_string))
+	if (t_field -> loccharchunk(True, r_string))
 		return;
 
 	ctxt . Throw();
@@ -419,13 +422,14 @@ void MCInterfaceEvalClickCharChunk(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalClickChunk(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCclickfield)
+	MCField *t_field = MCField::getclicked();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCclickfield -> locchunk(True, r_string))
+	if (t_field -> locchunk(True, r_string))
 		return;
 
 	ctxt . Throw();
@@ -433,13 +437,14 @@ void MCInterfaceEvalClickChunk(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalClickLine(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCclickfield)
+	MCField *t_field = MCField::getclicked();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCclickfield -> locline(True, r_string))
+	if (t_field -> locline(True, r_string))
 		return;
 
 	ctxt . Throw();
@@ -449,7 +454,8 @@ void MCInterfaceEvalClickLine(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalClickField(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCclickfield)
+	MCField *t_field = MCField::getclicked();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
@@ -458,12 +464,12 @@ void MCInterfaceEvalClickField(MCExecContext& ctxt, MCStringRef& r_string)
 	// The get*prop() methods Throw() if an error occurs, so we can exit if an
 	// exception happens.
 	uinteger_t t_number;
-	MCclickfield -> getuintprop(ctxt, 0, P_NUMBER, False, t_number);
+	t_field -> getuintprop(ctxt, 0, P_NUMBER, False, t_number);
 	if (ctxt . HasError())
 		return;
 
 	// Construct the string and return if successful.
-	if (MCStringFormat(r_string, MCclickfield->getparent()->gettype() == CT_CARD && MCclickfield->getstack()->hcaddress() ? "card field %d" : "field %d", t_number))
+	if (MCStringFormat(r_string, t_field->getparent()->gettype() == CT_CARD && t_field->getstack()->hcaddress() ? "card field %d" : "field %d", t_number))
 		return;
 
 	// As MCStringFormat doesn't throw, we need to sync error state here.
@@ -661,13 +667,14 @@ void MCInterfaceEvalMouseStack(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalFoundChunk(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCfoundfield)
+	MCField *t_field = MCField::getfound();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCfoundfield -> foundchunk(r_string))
+	if (t_field -> foundchunk(r_string))
 		return;
 
 	ctxt . Throw();
@@ -675,13 +682,14 @@ void MCInterfaceEvalFoundChunk(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalFoundText(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCfoundfield)
+	MCField *t_field = MCField::getfound();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCfoundfield -> foundtext(r_string))
+	if (t_field -> foundtext(r_string))
 		return;
 
 	ctxt . Throw();
@@ -691,13 +699,14 @@ void MCInterfaceEvalFoundText(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalFoundLine(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCfoundfield)
+	MCField *t_field = MCField::getfound();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCfoundfield -> foundline(r_string))
+	if (t_field -> foundline(r_string))
 		return;
 
 	ctxt . Throw();
@@ -707,7 +716,8 @@ void MCInterfaceEvalFoundLine(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalFoundField(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCfoundfield)
+	MCField *t_field = MCField::getfound();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
@@ -716,7 +726,7 @@ void MCInterfaceEvalFoundField(MCExecContext& ctxt, MCStringRef& r_string)
 	// The get*prop() methods Throw() if an error occurs, so we can exit if an
 	// exception happens.
 	uinteger_t t_number;
-	MCfoundfield -> getuintprop(ctxt, 0, P_NUMBER, False, t_number);
+	t_field -> getuintprop(ctxt, 0, P_NUMBER, False, t_number);
 	if (ctxt . HasError())
 		return;
 
@@ -732,13 +742,14 @@ void MCInterfaceEvalFoundField(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalFoundLoc(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCfoundfield)
+	MCField *t_field = MCField::getfound();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCfoundfield->foundloc(r_string))
+	if (t_field->foundloc(r_string))
 		return;
 
 	ctxt . Throw();
@@ -748,7 +759,8 @@ void MCInterfaceEvalFoundLoc(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalSelectedChunk(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
@@ -756,12 +768,12 @@ void MCInterfaceEvalSelectedChunk(MCExecContext& ctxt, MCStringRef& r_string)
 
     // MW-2013-08-07: [[ Bug 10689 ]] If the parent of the field is a button
     //   then return the chunk of the button, not the embedded field.
-    if (MCactivefield -> getparent() -> gettype() == CT_BUTTON)
+    if (t_field -> getparent() -> gettype() == CT_BUTTON)
     {
-        if (static_cast<MCButton *>(MCactivefield -> getparent()) -> selectedchunk(r_string))
+        if (static_cast<MCButton *>(t_field -> getparent()) -> selectedchunk(r_string))
             return;
     }
-    else if (MCactivefield->selectedchunk(r_string))
+    else if (t_field->selectedchunk(r_string))
         return;
 
 	ctxt . Throw();
@@ -797,13 +809,14 @@ void MCInterfaceEvalSelectedChunkOf(MCExecContext& ctxt, MCObjectPtr p_target, M
 
 void MCInterfaceEvalSelectedLine(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCactivefield -> selectedline(r_string))
+	if (t_field -> selectedline(r_string))
 		return;
 
 	ctxt . Throw();
@@ -839,13 +852,14 @@ void MCInterfaceEvalSelectedLineOf(MCExecContext& ctxt, MCObjectPtr p_target, MC
 
 void MCInterfaceEvalSelectedText(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCactivefield -> selectedtext(r_string))
+	if (t_field -> selectedtext(r_string))
 		return;
 
 	ctxt . Throw();
@@ -881,13 +895,14 @@ void MCInterfaceEvalSelectedTextOf(MCExecContext& ctxt, MCObjectPtr p_target, MC
 
 void MCInterfaceEvalSelectedLoc(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCactivefield -> selectedloc(r_string))
+	if (t_field -> selectedloc(r_string))
 		return;
 
 	ctxt . Throw();
@@ -922,14 +937,15 @@ void MCInterfaceEvalSelectedLocOf(MCExecContext& ctxt, MCObjectPtr p_target, MCS
 
 void MCInterfaceEvalSelectedField(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
 	uinteger_t t_number;
-	MCactivefield -> getuintprop(ctxt, 0, P_NUMBER, False, t_number);
+	t_field -> getuintprop(ctxt, 0, P_NUMBER, False, t_number);
 	if (ctxt . HasError())
 		return;
 
@@ -2096,8 +2112,8 @@ void MCInterfaceExecCutObjectsToContainer(MCExecContext& ctxt, MCObjectPtr *p_ta
 
 void MCInterfaceExecDelete(MCExecContext& ctxt)
 {
-	if (MCactivefield)
-		MCactivefield->deleteselection(False);
+	if (MCField *t_field = MCField::getactive())
+		t_field->deleteselection(False);
 	else if (MCactiveimage)
 		MCactiveimage->delimage();	
 	else if (!MCselected->del() && !MCeerror->isempty())
@@ -2248,11 +2264,14 @@ void MCInterfaceExecUnhiliteChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr 
 void MCInterfaceExecSelectEmpty(MCExecContext& ctxt)
 {
 	MCselected->clear(True);
-	if (MCactivefield)
+	if (MCField *t_field = MCField::getactive())
 	{
-		MCactivefield->unselect(False, True);
-		if (MCactivefield)
-			MCactivefield->getcard()->kunfocus();
+		t_field->unselect(False, True);
+		
+		// (It is not the active one any more unless it has the focus)
+		t_field = MCField::getactive();
+		if (t_field != nil)
+			t_field->getcard()->kunfocus();
 	}
 }
 
@@ -4409,8 +4428,7 @@ void MCInterfaceExecFind(MCExecContext& ctxt, int p_mode, MCStringRef p_needle, 
 {
 	if (MCStringGetLength(p_needle) == 0)
 	{
-		if (MCfoundfield)
-			MCfoundfield->clearfound();
+		MCField::forgetfound();
 		ctxt .SetTheResultToCString(MCnotfoundstring);
 		return;
 	}

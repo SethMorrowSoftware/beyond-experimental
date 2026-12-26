@@ -683,10 +683,10 @@ void MCScreenDC::activateIME(Boolean activate)
     int32_t t_return_key_type = 0;
     intenum_t t_field_return_key_type = kMCInterfaceReturnKeyTypeNone;
     
-    if (MCactivefield.IsValid())
+    if (MCField *t_field = MCField::getactive())
     {
-        t_field_keyboard_type = MCactivefield->getkeyboardtype();
-        t_field_return_key_type = MCactivefield->getreturnkeytype();
+        t_field_keyboard_type = t_field->getkeyboardtype();
+        t_field_return_key_type = t_field->getreturnkeytype();
     }
     
     if (t_field_keyboard_type != kMCInterfaceKeyboardTypeNone)
@@ -3232,12 +3232,7 @@ JNIEXPORT jstring JNICALL Java_com_runrev_android_Engine_doGetCustomPropertyValu
 
 JNIEXPORT jobject JNICALL Java_com_runrev_android_Engine_doGetFocusedRect(JNIEnv *env, jobject object)
 {
-    MCObject *t_object = nullptr;
-    if (MCactivefield.IsValid())
-    {
-        t_object = MCactivefield;
-    }
-    
+    MCObject *t_object = MCField::getactive();
     if (t_object == nullptr)
     {
         t_object = MCdefaultstackptr->getcard()->getkfocused();

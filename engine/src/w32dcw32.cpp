@@ -1098,7 +1098,8 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 			
 			// No point doing any IME work if there isn't an active field (IME is not
 			// allowed for shortcuts, accelerators, etc)
-			if (!MCactivefield)
+			MCField *t_field = MCField::getactive();
+			if (t_field == nil)
 				break;
 
 			// On Windows, IME input can be divided into three parts:
@@ -1126,12 +1127,12 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 			t_cursorpos = LOWORD(ImmGetCompositionStringW(hIMC, GCS_CURSORPOS, NULL, 0));
 			// The position is in UTF-16 code units, as field indices are (it
 			// was doubled when they counted bytes), as on macOS and Linux.
-			MCactivefield->setcompositioncursoroffset(t_cursorpos);
+			t_field->setcompositioncursoroffset(t_cursorpos);
 
 			if (lParam & GCS_RESULTSTR)
 			{
 				// A result string has been provided. Stop composition and display it.
-				MCactivefield->stopcomposition(True, False);
+				t_field->stopcomposition(True, False);
 				
 				LONG t_reslen;
 				unichar_t *t_resstr;
@@ -1140,13 +1141,17 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 				t_resstr = new (nothrow) unichar_t[t_reslen/sizeof(unichar_t) + 1];
 				/* UNCHECKED */ ImmGetCompositionStringW(hIMC, GCS_RESULTSTR, t_resstr, t_reslen);
 				/* UNCHECKED */ MCStringCreateWithCharsAndRelease(t_resstr, t_reslen/2, &t_string);
-				MCactivefield->finsertnew(FT_IMEINSERT, *t_string, 0);
+				t_field->finsertnew(FT_IMEINSERT, *t_string, 0);
+
+				// (A handler of the messages about the text may have deleted the field, or
+				// gone to another one)
+				t_field = MCField::getactive();
 			}
 
-			if (lParam & GCS_COMPSTR)
+			if (lParam & GCS_COMPSTR && t_field != nil)
 			{
 				// A composition string has been provided. Start composition
-				MCactivefield->startcomposition();
+				t_field->startcomposition();
 				
 				LONG t_complen;
 				unichar_t *t_compstr;
@@ -1155,7 +1160,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 				t_compstr = new (nothrow) unichar_t[t_complen/sizeof(unichar_t) + 1];
 				/* UNCHECKED */ ImmGetCompositionStringW(hIMC, GCS_COMPSTR, t_compstr, t_complen);
 				/* UNCHECKED */ MCStringCreateWithCharsAndRelease(t_compstr, t_complen/2, &t_string);
-				MCactivefield->finsertnew(FT_IMEINSERT, *t_string, 0);
+				t_field->finsertnew(FT_IMEINSERT, *t_string, 0);
 			}
 
 			ImmReleaseContext(hwnd, hIMC);
@@ -1170,7 +1175,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 				DWORD imeprop = ImmGetProperty(GetKeyboardLayout(0), IGP_PROPERTY);
 				if (imeprop & IME_PROP_AT_CARET)
 				{
-					if (MCactivefield)
+					if (MCField *t_field = MCField::getactive())
 					{
 						uint1 i;
 						for (i = 0; i < 4; i++)
@@ -1179,7 +1184,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 							CANDIDATEFORM cdf;
 							cdf.dwIndex = i;
 							cdf.dwStyle = CFS_CANDIDATEPOS;
-							MCactivefield->getcompositionrect(r, -1);
+							t_field->getcompositionrect(r, -1);
 							cdf.ptCurrentPos.x = r.x;
 							cdf.ptCurrentPos.y = r.y + r.height + 32;
 							cdf.rcArea.right = 1;

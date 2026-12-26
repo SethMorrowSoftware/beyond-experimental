@@ -205,8 +205,8 @@ void MCSellist::add(MCObject *objptr, bool p_sendmessage)
 	                        || objects->m_ref->gettype() < CT_GROUP))
 		clear(False);
     
-	if (MCactivefield)
-		MCactivefield->unselect(True, True);
+	if (MCField *t_field = MCField::getactive())
+		t_field->unselect(True, True);
     
 	MCSelnode *nodeptr = new (nothrow) MCSelnode(objptr->GetHandle());
 

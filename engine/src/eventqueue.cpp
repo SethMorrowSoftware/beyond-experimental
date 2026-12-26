@@ -557,27 +557,31 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 
 	case kMCEventTypeImeCompose:
 		{
-			if (!MCactivefield)
+			MCField *t_field = MCField::getactive();
+			if (t_field == nil)
 				break;
 
 			if (t_event -> ime . compose . enabled)
-				MCactivefield -> startcomposition();
+				t_field -> startcomposition();
 			else
-				MCactivefield -> stopcomposition(True, False);
+				t_field -> stopcomposition(True, False);
 
-			MCactivefield -> setcompositioncursoroffset(t_event -> ime . compose . offset * 2);
+			t_field -> setcompositioncursoroffset(t_event -> ime . compose . offset * 2);
 
 			MCAutoStringRef t_unichars;
 			MCStringCreateWithChars((const unichar_t *)t_event->ime.compose.chars, t_event->ime.compose.char_count, &t_unichars);
 			
 			// MW-2012-02-13: [[ Block Unicode ]] Use the new 'finsert' method in
 			//   unicode mode.
-			MCactivefield -> finsertnew(FT_IMEINSERT, *t_unichars, LCH_UNICODE);
-			if (t_event -> ime . compose . enabled)
+			t_field -> finsertnew(FT_IMEINSERT, *t_unichars, LCH_UNICODE);
+
+			// (A handler of the messages about the text may have deleted the field)
+			t_field = MCField::getactive();
+			if (t_field != nil && t_event -> ime . compose . enabled)
 			{
 				MCRectangle r;
-				MCactivefield -> getcompositionrect(r, -1);
-				MCModeConfigureIme(MCactivefield -> getstack(), true, r . x, r . y + r . height);
+				t_field -> getcompositionrect(r, -1);
+				MCModeConfigureIme(t_field -> getstack(), true, r . x, r . y + r . height);
 			}
 		}
         break;

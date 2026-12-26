@@ -18,31 +18,18 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "prefix.h"
 
-#include "globdefs.h"
-#include "filedefs.h"
-#include "objdefs.h"
-#include "parsedef.h"
+#include "engine_with_objects.h"
 
 #include "aclip.h"
 #include "button.h"
-#include "card.h"
-#include "dispatch.h"
 #include "eps.h"
 #include "field.h"
-#include "globals.h"
 #include "graphic.h"
 #include "group.h"
 #include "image.h"
-#include "mcerror.h"
 #include "messagepath.h"
-#include "osspec.h"
 #include "player.h"
 #include "scrolbar.h"
-#include "stack.h"
-#include "system.h"
-#include "templateobjects.h"
-#include "uidc.h"
-#include "undolst.h"
 #include "vclip.h"
 
 #include <vector>
@@ -83,45 +70,12 @@ static const Template kTemplates[] =
 	{ RT_TEMPLATE_VIDEO_CLIP, CT_VIDEO_CLIP, get<MCVideoClip, MCTemplatesGetVideoClip> },
 };
 
-class templateobjects : public ::testing::Test
+class templateobjects : public EngineWithObjects
 {
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
-		if (MCsystem == nil)
-			MCS_preinit();
-		X_clear_globals();
-		MCundos = new MCUndolist;
-		MCeerror = new MCError;
-		MCperror = new MCError;
-		MCscreen = new MCUIDC;
-		MCDeletedObjectsSetup();
-		MCdispatcher = new MCDispatch;
-		open();
-	}
-
-	void TearDown() override
-	{
-		MCTemplatesClose();
-		delete MCdispatcher;
-		MCdispatcher = nil;
-		MCDeletedObjectsTeardown();
-		delete MCscreen;
-		MCscreen = nil;
-		delete MCperror;
-		MCperror = nil;
-		delete MCeerror;
-		MCeerror = nil;
-		delete MCundos;
-		MCundos = nil;
-		MCFinalize();
-	}
-
-	void open(void)
-	{
-		MCTemplatesInitialize();
-		MCTemplatesOpen();
+		EngineWithObjects::SetUp();
 		MCTemplatesOpenWithScreen();
 	}
 

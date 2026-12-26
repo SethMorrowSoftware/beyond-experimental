@@ -1082,6 +1082,7 @@
 			'test/test_cursors.cpp',
 			'test/test_dragdrop.cpp',
 			'test/test_effects.cpp',
+			'test/test_field_in_use.cpp',
 		],
 	},
 	

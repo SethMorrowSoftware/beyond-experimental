@@ -1926,9 +1926,10 @@ void MCU_choose_tool(MCExecContext& ctxt, MCStringRef p_input, Tool p_tool)
 	if (MCactiveimage && MCcurtool != T_SELECT)
 		MCactiveimage->endsel();
 	MCeditingimage = nil;
-	if (MCactivefield
-	        && MCactivefield->getstack()->gettool(MCactivefield) != T_BROWSE)
-		MCactivefield->getstack()->kunfocus();
+	MCField *t_field = MCField::getactive();
+	if (t_field != nil
+	        && t_field->getstack()->gettool(t_field) != T_BROWSE)
+		t_field->getstack()->kunfocus();
 	ctxt . GetObject()->getstack()->resetcursor(True);
 	if (MCcurtool == T_BROWSE)
 		MCstacks->restartidle();

@@ -567,7 +567,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                     {
                         // Let the IME have the key event first
                         bool t_ignore = false;
-                        if (dispatch && MCactivefield && m_im_context != nil)
+                        if (dispatch && MCField::getactive() != nil && m_im_context != nil)
                         {
                             t_ignore = gtk_im_context_filter_keypress(m_im_context, &t_event->key);
                         }
@@ -1060,8 +1060,8 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 if (t_event->selection.time != MCeventtime)
                 {
                     // Clear the active selection
-                    if (MCactivefield)
-                        MCactivefield->unselect(False, False);
+                    if (MCField *t_field = MCField::getactive())
+                        t_field->unselect(False, False);
                 }
                 
                 break;
@@ -1393,21 +1393,26 @@ void MCScreenDC::EnqueueEvent(GdkEvent* p_event)
 
 void MCScreenDC::IME_OnCommit(GtkIMContext*, gchar *p_utf8_string)
 {
+    // (An input method that is told to end can do this when the field is gone)
+    MCField *t_field = MCField::getactive();
+    if (t_field == nil)
+        return;
+    
     MCAutoStringRef t_text;
     /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)p_utf8_string, strlen(p_utf8_string), kMCStringEncodingUTF8, false, &t_text);
     
     if (MCStringGetLength(*t_text) == 1)
     {
         if (MCStringIsNative(*t_text))
-            MCdispatcher->wkdown(MCactivefield->getstack()->getwindow(), *t_text, MCStringGetCodepointAtIndex(*t_text, 0));
+            MCdispatcher->wkdown(t_field->getstack()->getwindow(), *t_text, MCStringGetCodepointAtIndex(*t_text, 0));
         else
-            MCdispatcher->wkdown(MCactivefield->getstack()->getwindow(), *t_text, MCStringGetCodepointAtIndex(*t_text, 0)|XK_Class_codepoint);
+            MCdispatcher->wkdown(t_field->getstack()->getwindow(), *t_text, MCStringGetCodepointAtIndex(*t_text, 0)|XK_Class_codepoint);
     }
     else
     {
         // Insert the text from the IME into the active field
-        MCactivefield->stopcomposition(True, False);
-        MCactivefield->finsertnew(FT_IMEINSERT, *t_text, LCH_UNICODE);
+        t_field->stopcomposition(True, False);
+        t_field->finsertnew(FT_IMEINSERT, *t_text, LCH_UNICODE);
     }
 }
 
@@ -1418,7 +1423,8 @@ bool MCScreenDC::IME_OnDeleteSurrounding(GtkIMContext*, gint p_offset, gint p_le
 
 void MCScreenDC::IME_OnPreeditChanged(GtkIMContext* p_context)
 {
-    if (!MCactivefield)
+    MCField *t_field = MCField::getactive();
+    if (t_field == nil)
         return;
     
     // Get the string. We ignore the attributes list entirely.
@@ -1431,27 +1437,26 @@ void MCScreenDC::IME_OnPreeditChanged(GtkIMContext* p_context)
     g_free(t_utf8_string);
     
     // Do the insert
-    MCactivefield->startcomposition();
-    MCactivefield->finsertnew(FT_IMEINSERT, *t_string, LCH_UNICODE);
+    t_field->startcomposition();
+    t_field->finsertnew(FT_IMEINSERT, *t_string, LCH_UNICODE);
     
-    // Update the cursor position
-    MCactivefield->setcompositioncursoroffset(t_cursor_pos);
+    // Update the cursor position, unless a handler of the messages about the text has
+    // deleted the field
+    t_field = MCField::getactive();
+    if (t_field != nil)
+        t_field->setcompositioncursoroffset(t_cursor_pos);
 }
 
 void MCScreenDC::IME_OnPreeditEnd(GtkIMContext*)
 {
-    if (!MCactivefield)
-        return;
-    
-    MCactivefield->stopcomposition(True, False);
+    if (MCField *t_field = MCField::getactive())
+        t_field->stopcomposition(True, False);
 }
 
 void MCScreenDC::IME_OnPreeditStart(GtkIMContext*)
 {
-    if (!MCactivefield)
-        return;
-    
-    MCactivefield->startcomposition();
+    if (MCField *t_field = MCField::getactive())
+        t_field->startcomposition();
 }
 
 void MCScreenDC::IME_OnRetrieveSurrounding(GtkIMContext*)
@@ -1474,9 +1479,10 @@ void MCScreenDC::activateIME(Boolean activate)
     
     // SN-2015-04-22: [[ Bug 14994 ]] Ensure that there is an activeField
     //  before starting the IME in it.
-    if (activate && MCactivefield)
+    MCField *t_field = MCField::getactive();
+    if (activate && t_field != nil)
     {
-        gtk_im_context_set_client_window(m_im_context, MCactivefield->getstack()->getwindow());
+        gtk_im_context_set_client_window(m_im_context, t_field->getstack()->getwindow());
         gtk_im_context_focus_in(m_im_context);
         
         if (MCInterfaceControlSettings() . allow_inline_input)

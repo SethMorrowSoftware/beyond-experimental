@@ -84,6 +84,10 @@ findex_t MCField::composeconvertingei = 0;
 Boolean MCField::composing = False;
 findex_t MCField::composecursorindex = 0;
 
+MCFieldHandle MCField::activefield;
+MCFieldHandle MCField::clickedfield;
+MCFieldHandle MCField::foundfield;
+
 ////////////////////////////////////////////////////////////////////////////////
 
 MCPropertyInfo MCField::kProperties[] =
@@ -240,6 +244,56 @@ MCObjectPropertyTable MCField::kPropertyTable =
 	&kProperties[0],
 	nil,
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+MCField *MCField::getactive(void)
+{
+	return activefield . IsValid() ? activefield . Get() : nil;
+}
+
+MCField *MCField::getclicked(void)
+{
+	return clickedfield . IsValid() ? clickedfield . Get() : nil;
+}
+
+MCField *MCField::getfound(void)
+{
+	return foundfield . IsValid() ? foundfield . Get() : nil;
+}
+
+void MCField::initializeinuse(void)
+{
+	activefield = nil;
+	clickedfield = nil;
+	foundfield = nil;
+}
+
+void MCField::forgetclicked(void)
+{
+	clickedfield = nil;
+}
+
+void MCField::forgetfound(void)
+{
+	if (foundfield . IsValid())
+		foundfield -> clearfound();
+}
+
+MCFieldHandle MCField::takefound(void)
+{
+	MCFieldHandle t_field = foundfield;
+	foundfield = nil;
+	return t_field;
+}
+
+void MCField::givebackfound(MCField *p_field)
+{
+	// (A handler may have found something else in the meantime)
+	if (foundfield != p_field)
+		forgetfound();
+	foundfield = p_field;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -487,11 +541,11 @@ void MCField::open()
 				if (texty != 0)
 					getcarddata(scrolls, fdata->getid(), True)->setdata(texty);
 		}
-		if (this == MCfoundfield)
+		if (this == foundfield)
 		{
 			foundoffset = 0;
 			foundlength = 0;
-			MCfoundfield = nil;
+			foundfield = nil;
 		}
 	}
 	else
@@ -551,15 +605,15 @@ void MCField::close()
 		
 		if ((state & CS_IBEAM) != 0)
 			getstack() -> clearibeam();
-		if (MCclickfield == this)
-			MCclickfield = nil;
-		if (MCactivefield == this)
-			MCactivefield = nil;
-		if (MCfoundfield == this)
+		if (clickedfield == this)
+			clickedfield = nil;
+		if (activefield == this)
+			activefield = nil;
+		if (foundfield == this)
 		{
 			foundoffset = 0;
 			foundlength = 0;
-			MCfoundfield = nil;
+			foundfield = nil;
 		}
 		if (paragraphs != NULL)
 		{
@@ -591,9 +645,9 @@ void MCField::kfocus()
 		t_old_trans = gettransient();
 		state |= CS_KFOCUSED;
         
-        if (MCactivefield && MCactivefield != this)
-            MCactivefield->unselect(True, True);
-        MCactivefield = this;
+        if (activefield && activefield != this)
+            activefield->unselect(True, True);
+        activefield = this;
         clearfound();
         
 		if (flags & F_LIST_BEHAVIOR)
@@ -656,7 +710,7 @@ void MCField::kunfocus()
 
 		if (flags & F_LIST_BEHAVIOR)
 		{
-			if (MCactivefield == this)
+			if (activefield == this)
 				unselect(True, True);
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object, noting
 			//   possible change in transient.
@@ -682,10 +736,10 @@ void MCField::kunfocus()
 				}
 				else
 					message(MCM_exit_field);
-			if (!(state & CS_KFOCUSED) && MCactivefield == this
+			if (!(state & CS_KFOCUSED) && activefield == this
 			        && !focusedparagraph->isselection()
 			        && firstparagraph == lastparagraph)
-				MCactivefield = nil;
+				activefield = nil;
 		}
 	}
     
@@ -740,7 +794,7 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 	//   non-active field can scroll
 	// MW-2008-03-14: [[ Bug 5750 ]] ... or we are a menufield
 	// MW-2008-03-18: [[ Bug 6156 ]] ... or a field with list behaviour set
-	if (key != XK_WheelDown && key != XK_WheelUp && key != XK_WheelLeft && key != XK_WheelRight && (focusedparagraph == NULL || MCactivefield != this) && !getstate(CS_MENUFIELD) && !getflag(F_LIST_BEHAVIOR))
+	if (key != XK_WheelDown && key != XK_WheelUp && key != XK_WheelLeft && key != XK_WheelRight && (focusedparagraph == NULL || activefield != this) && !getstate(CS_MENUFIELD) && !getflag(F_LIST_BEHAVIOR))
 		return False;
 
 	//windows likes to echo keydowns
@@ -946,7 +1000,7 @@ Boolean MCField::mfocus(int2 x, int2 y)
 		
 		if (state & CS_DRAG_TEXT)
 			dragtext();
-		else if (getfocus && MCactivefield == this && (focusedparagraph->isselection() || firstparagraph != lastparagraph))
+		else if (getfocus && activefield == this && (focusedparagraph->isselection() || firstparagraph != lastparagraph))
 		{
 			computedrag();
 			t_cursor_set = true;
@@ -1054,7 +1108,7 @@ Boolean MCField::mdown(uint2 which)
 			bool t_is_link_in_list;
 			t_is_link_in_list = false;
 			
-			MCclickfield = this;
+			clickedfield = this;
 			clickx = mx;
 			clicky = my;
 			// MW-2011-02-26: [[ Bug 9417 ]] We now get a single char click loc
@@ -1123,7 +1177,7 @@ Boolean MCField::mdown(uint2 which)
 		break;
 		case T_FIELD:
 		case T_POINTER:
-			if (MCactivefield == this)
+			if (activefield == this)
 				unselect(True, True);
 			else
 				if (flags & F_LIST_BEHAVIOR)
@@ -1139,14 +1193,14 @@ Boolean MCField::mdown(uint2 which)
 	case Button2:
 		if (flags & F_LOCK_TEXT || getstack()->gettool(this) != T_BROWSE)
 		{
-			MCclickfield = this;
+			clickedfield = this;
 			clickx = mx;
 			clicky = my;
 			message_with_valueref_args(MCM_mouse_down, MCSTR("2"));
 		}
 		break;
 	case Button3:
-		MCclickfield = this;
+		clickedfield = this;
 		clickx = mx;
 		clicky = my;
 		message_with_valueref_args(MCM_mouse_down, MCSTR("3"));
@@ -1327,14 +1381,14 @@ Boolean MCField::doubledown(uint2 which)
 	{
 		if (sbdoubledown(which, hscrollbar, vscrollbar))
 			return True;
-		MCclickfield = this;
+		clickedfield = this;
 		// MW-2012-10-02: [[ Bug 10290 ]] Only start a selection in a traversalOn field
 		//   if it is the active field. This stops oddness when double-click gets interleaved
 		//   with tab.
 		if (flags & F_LIST_BEHAVIOR && (flags & F_TOGGLE_HILITE))
 			mdown(which);
 		else if (!(flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL) &&
-				 (!getflag(F_TRAVERSAL_ON) || MCactivefield == this))
+				 (!getflag(F_TRAVERSAL_ON) || activefield == this))
 		{
 			state |= CS_MFOCUSED;
 			// MW-2012-01-25: [[ FieldMetrics ]] Co-ordinates are now card-based.
@@ -1414,7 +1468,7 @@ void MCField::timer(MCNameRef mptr, MCParameter *params)
 
 void MCField::select()
 {
-	if (MCactivefield == this)
+	if (activefield == this)
 		unselect(True, True);
 	MCControl::select();
 }
@@ -2282,8 +2336,8 @@ void MCField::do_recompute(bool p_force_layout)
 	}
 	while (pgptr != paragraphs);
 	resetscrollbars(False);
-	if (MCclickfield == this)
-		MCclickfield = nil;
+	if (clickedfield == this)
+		clickedfield = nil;
 
 	// MW-2006-03-21: Bug 3344/3377 - Fix the focus border lingering
 	if (cursorfield == this)

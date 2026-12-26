@@ -353,7 +353,7 @@ void MCField::resetparagraphs()
 	if (flags & F_LIST_BEHAVIOR)
 		hilitedlines(t_lines);
 
-	if (MCactivefield == this && focusedparagraph != NULL)
+	if (activefield == this && focusedparagraph != NULL)
 	{
 		selectedmark(False, si, ei, True);
 		if (flags & F_LIST_BEHAVIOR)
@@ -1544,8 +1544,8 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 	removecursor();
 	extendwords = words;
 	extendlines = MCscreen->istripleclick();
-	if (MCactivefield && MCactivefield != this)
-		MCactivefield->unselect(True, True);
+	if (activefield && activefield != this)
+		activefield->unselect(True, True);
 	if (MCmodifierstate & MS_SHIFT
 	        && (!(flags & F_LIST_BEHAVIOR) || flags & F_MULTIPLE_HILITES))
 	{
@@ -1605,7 +1605,7 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 		else
 			if (!extendlines)
 			{
-				if (MCactivefield == this && !(flags & F_LOCK_TEXT)
+				if (activefield == this && !(flags & F_LOCK_TEXT)
 				        && (focusedparagraph->isselection()
 				            || firstparagraph != lastparagraph))
 				{
@@ -1636,7 +1636,7 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
     // SN-2014-12-08: [[ Bug 12784 ]] Only make this field the selectedfield
     //  if it is Focusable
     if (flags & F_TRAVERSAL_ON)
-        MCactivefield = this;
+        activefield = this;
 	if (!(flags & F_LOCK_TEXT))
 	{
 		replacecursor(True, True);
@@ -1711,7 +1711,7 @@ void MCField::endselection()
                 // If successful and this field is focusable, make it the currently
                 // focused field.
                 if (t_success && (flags & F_TRAVERSAL_ON))
-                    MCactivefield = this;
+                    activefield = this;
             }
         }
 
@@ -1730,7 +1730,7 @@ void MCField::unselect(Boolean clear, Boolean internal)
 {
 	if (state & CS_SELECTING)
 		endselection();
-	if (MCactivefield == this && internal)
+	if (activefield == this && internal)
     {
         // Clear the selection, if we're the owner (we don't clear if we're not
         // the owner as that means the last selection was made in another
@@ -1739,8 +1739,8 @@ void MCField::unselect(Boolean clear, Boolean internal)
         if (MCClipboard::GetSystemSelectionClipboard()->IsOwned())
             MCClipboard::GetSystemSelectionClipboard()->Clear();
     }
-	if (clear || (MCactivefield == this && !(state & CS_KFOCUSED)))
-		MCactivefield = nil;
+	if (clear || (activefield == this && !(state & CS_KFOCUSED)))
+		activefield = nil;
 	if (!opened || focusedparagraph == NULL)
 		return;
 	if (!focusedparagraph->isselection() && firstparagraph == lastparagraph)
@@ -1888,7 +1888,8 @@ void MCField::clearfound()
 	{
 		foundoffset = 0;
 		foundlength = 0;
-		MCfoundfield = nil;
+		if (foundfield == this)
+			foundfield = nil;
 		if (opened)
 		{
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
@@ -2668,7 +2669,7 @@ void MCField::typetext(MCStringRef newtext)
 	if (MCStringIsEmpty(newtext))
 		return;
     
-	if (MCactivefield == this)
+	if (activefield == this)
 		unselect(False, True);
 	
 	MCAutoStringRef t_remaining;

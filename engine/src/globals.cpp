@@ -183,9 +183,6 @@ MCGroupHandle MCmenubar;
 MCPlayerHandle MCplayers;
 MCAudioClipHandle MCacptr;
 
-MCFieldHandle MCactivefield;
-MCFieldHandle MCclickfield;
-MCFieldHandle MCfoundfield;
 MCImageHandle MCactiveimage;
 MCImageHandle MCeditingimage;
 MCTooltipHandle MCtooltip;
@@ -337,9 +334,6 @@ void X_clear_globals(void)
 	MCplayers = nil;
 	MCacptr = nil;
 	MCTemplatesInitialize();
-	MCactivefield = nil;
-	MCclickfield = nil;
-	MCfoundfield = nil;
 	MCactiveimage = nil;
 	MCeditingimage = nil;
 	MCtooltip = nil;
@@ -415,6 +409,7 @@ void X_clear_globals(void)
 	
 	MCClipboard::InitializeSystemClipboards();
 	MCCompiledExpressionsInitialize();
+	MCField::initializeinuse();
 	MCCursorsInitialize();
 	MCDragDropInitialize();
 	MCEffectsInitialize();

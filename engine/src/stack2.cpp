@@ -695,26 +695,30 @@ void MCStack::kfocusset(MCControl *target)
 	// A handler of the messages about the focus may delete the target or the stack
 	MCObjectKeeper t_keeper(this);
 	t_keeper.keep(target);
-	if (MCactivefield && target != NULL && MCactivefield != target)
+	MCField *t_active = MCField::getactive();
+	if (t_active != nil && target != NULL && t_active != target)
 	{
-		MCactivefield->unselect(False, True);
-		if (MCactivefield)
+		t_active->unselect(False, True);
+		
+		// (It is not the active one any more unless it has the focus)
+		t_active = MCField::getactive();
+		if (t_active != nil)
         {
-			if (MCactivefield->getstack() == this)
+			if (t_active->getstack() == this)
 				curcard->kunfocus();
 			else
             {
-				if (MCactivefield->getstack()->state & CS_KFOCUSED)
-					MCactivefield->getstack()->kunfocus();
+				if (t_active->getstack()->state & CS_KFOCUSED)
+					t_active->getstack()->kunfocus();
 				else
-					MCactivefield->unselect(True, True);
+					t_active->unselect(True, True);
             }
 
         }
 		if (isdeleted())
 			return;
 	}
-	if (MCactivefield && target != NULL)
+	if (MCField::getactive() != nil && target != NULL)
 	{
 		curcard->kfocus();
 		MCstacks -> ensureinputfocus(window);

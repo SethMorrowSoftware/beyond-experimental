@@ -1122,8 +1122,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	t_keeper.keep(card);
 	if (card != oldcard)
 	{
-		if (MCfoundfield)
-			MCfoundfield->clearfound();
+		MCField::forgetfound();
 		
 		if (MCmousestackptr.IsBoundTo(this))
 			curcard->munfocus();
@@ -2164,8 +2163,11 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 	uindex_t nstrings;
 	breakstring(tofind, strings, nstrings, fmode);
 	MCCard *ocard = curcard;
-	Boolean firstcard = MCfoundfield.IsValid();
-	MCField *oldfound = MCfoundfield;
+	MCFieldHandle oldfound(MCField::getfound());
+	Boolean firstcard = oldfound.IsValid();
+	
+	// A handler of the messages about the cards may delete the stack
+	MCObjectKeeper t_keeper(this);
 	do
 	{
 		if (findone(ctxt, fmode, strings, nstrings, field, firstcard))
@@ -2175,28 +2177,35 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
             // OXT-Beyond: breakstring's array is an MCAutoArray's (malloc)
             MCMemoryDeleteArray(strings);
             
-			MCField *newfound = MCfoundfield;
+			MCField *newfound = MCField::getfound();
 			if (curcard != ocard)
 			{
 				MCCard *newcard = curcard;
 				curcard = ocard;
-				MCfoundfield = nil;
+				MCFieldHandle t_found = MCField::takefound();
 				setcard(newcard, True, False);
-				MCfoundfield = newfound;
+				
+				// The handlers of the messages about the cards may have deleted the field, or
+				// gone to another card: then it is not found any more
+				newfound = t_found.IsValid() ? t_found.Get() : nil;
+				if (newfound != nil && opened && !newfound->getopened())
+				{
+					newfound->clearfound();
+					newfound = nil;
+				}
+				if (newfound != nil)
+					MCField::givebackfound(newfound);
 			}
-			if (opened)
-				MCfoundfield->centerfound();
+			if (newfound != nil && opened)
+				newfound->centerfound();
 			MCresult->clear(False);
 			return;
 		}
 		firstcard = False;
-		if (MCfoundfield)
-			MCfoundfield->clearfound();
-		if (oldfound != NULL)
-		{
+		MCField::forgetfound();
+		if (oldfound.IsValid())
 			oldfound->clearfound();
-			oldfound = NULL;
-		}
+		oldfound = nil;
 		curcard = (MCCard *)curcard->next();
 	}
 	while (curcard != ocard);
@@ -2212,8 +2221,7 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 void MCStack::markfind(MCExecContext &ctxt, Find_mode fmode,
                        MCStringRef tofind, MCChunk *field, Boolean mark)
 {
-	if (MCfoundfield)
-		MCfoundfield->clearfound();
+	MCField::forgetfound();
 	MCStringRef *strings = NULL;
 	uindex_t nstrings;
 	breakstring(tofind, strings, nstrings, fmode);
@@ -2222,7 +2230,7 @@ void MCStack::markfind(MCExecContext &ctxt, Find_mode fmode,
 	{
 		if (findone(ctxt, fmode, strings, nstrings, field, False))
 		{
-			MCfoundfield->clearfound();
+			MCField::forgetfound();
 			curcard->setmark(mark);
 		}
 		curcard = (MCCard *)curcard->next();
@@ -2231,8 +2239,7 @@ void MCStack::markfind(MCExecContext &ctxt, Find_mode fmode,
     for (uint4 i = 0 ; i < nstrings ; i++)
         MCValueRelease(strings[i]);
 	MCMemoryDeleteArray(strings);
-	if (MCfoundfield)
-		MCfoundfield->clearfound();
+	MCField::forgetfound();
 }
 
 void MCStack::mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark)

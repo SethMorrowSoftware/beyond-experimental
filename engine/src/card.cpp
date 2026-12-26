@@ -357,9 +357,10 @@ bool MCCard::movefocus(MCObjptr *p_next)
 		kfocused = NULL;
 		if (oldkfocused != NULL)
 		{
-			if (oldkfocused->getref() == MCactivefield
-			        && !MCactivefield->getflag(F_LIST_BEHAVIOR))
-				MCactivefield->unselect(False, True);
+			MCField *t_active = MCField::getactive();
+			if (t_active != nil && oldkfocused->getref() == t_active
+			        && !t_active->getflag(F_LIST_BEHAVIOR))
+				t_active->unselect(False, True);
 			// MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
 			//   (otherwise the engine state can change due to script).
 			MCscreen -> controllostfocus(getstack(), oldkfocused -> getid());
@@ -770,7 +771,7 @@ Boolean MCCard::mdown(uint2 which)
 	MCtooltip->closetip();
 	MCControl *cptr = NULL;
 
-	MCclickfield = nil;
+	MCField::forgetclicked();
 	mgrabbed = True;
 	if (mfocused != NULL)
 	{
@@ -2770,7 +2771,7 @@ Boolean MCCard::find(MCExecContext &ctxt, Find_mode mode, MCStringRef tofind,
 		{
 			MCControl *cptr = optr->getref();
 			MCField *fptr = (MCField *)cptr->findnum(CT_FIELD, num);
-			if (fptr != NULL && (!firstcard || fptr == MCfoundfield))
+			if (fptr != NULL && (!firstcard || fptr == MCField::getfound()))
 			{
 				MCObject *gptr = fptr->getparent();
 				while (gptr->gettype() == CT_GROUP)

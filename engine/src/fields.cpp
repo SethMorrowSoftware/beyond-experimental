@@ -215,8 +215,8 @@ Boolean MCField::find(MCExecContext &ctxt, uint4 cardid, Find_mode mode,
 						{
 							if (first)
 							{
-								if (MCfoundfield && MCfoundfield != this)
-									MCfoundfield->clearfound();
+								if (foundfield && foundfield != this)
+									foundfield->clearfound();
 								foundoffset = toffset + t_where.offset;
 								toffset = t_where.offset;
 								t_where.offset = tpgptr->IncrementIndex(t_where.offset);
@@ -227,7 +227,7 @@ Boolean MCField::find(MCExecContext &ctxt, uint4 cardid, Find_mode mode,
 									t_where.offset = tpgptr->IncrementIndex(t_where.offset);
 								}
 								foundlength = t_where.offset - toffset;
-								MCfoundfield = this;
+								foundfield = this;
 							}
 							return True;
 						}
@@ -244,11 +244,11 @@ Boolean MCField::find(MCExecContext &ctxt, uint4 cardid, Find_mode mode,
 						{
 							if (first)
 							{
-								if (MCfoundfield && MCfoundfield != this)
-									MCfoundfield->clearfound();
+								if (foundfield && foundfield != this)
+									foundfield->clearfound();
 								foundoffset = toffset + t_where.offset;
 								foundlength = MCStringGetLength(tofind);
-								MCfoundfield = this;
+								foundfield = this;
 							}
 							return True;
 						}
@@ -258,11 +258,11 @@ Boolean MCField::find(MCExecContext &ctxt, uint4 cardid, Find_mode mode,
 					case FM_STRING:
 						if (first)
 						{
-							if (MCfoundfield && MCfoundfield != this)
-								MCfoundfield->clearfound();
+							if (foundfield && foundfield != this)
+								foundfield->clearfound();
 							foundoffset = toffset + t_where.offset;
 							foundlength = MCStringGetLength(tofind);
-							MCfoundfield = this;
+							foundfield = this;
 						}
 						// Fall through...
 					default:
@@ -930,12 +930,12 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 
 	// A handler of the messages about the focus may delete the field
 	MCObjectKeeper t_keeper(this);
-	if (MCactivefield)
+	if (activefield)
 	{
-		if (MCactivefield != this && focus && !(state & CS_KFOCUSED))
-			MCactivefield->kunfocus();
-		if (MCactivefield)
-			MCactivefield->unselect(True, True);
+		if (activefield != this && focus && !(state & CS_KFOCUSED))
+			activefield->kunfocus();
+		if (activefield)
+			activefield->unselect(True, True);
 		if (isdeleted())
 			return ES_NORMAL;
 		if (focusedparagraph != NULL)
@@ -950,7 +950,7 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
     // SN-2014-12-08: [[ Bug 12784 ]] Only make this field the selectedfield
     //  if it is Focusable
 	else if (flags & F_TRAVERSAL_ON)
-		MCactivefield = this;
+		activefield = this;
 	removecursor();
 	
 	MCParagraph *pgptr;
@@ -1427,7 +1427,7 @@ Boolean MCField::selectedmark(Boolean whole, int4 &si, int4 &ei, Boolean force, 
 	else
 	{
 		findex_t s, e;
-		if (!force && MCactivefield != this)
+		if (!force && activefield != this)
 			return False;
 		if (firstparagraph == NULL)
 		{

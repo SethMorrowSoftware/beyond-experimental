@@ -861,7 +861,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
     t_pgptr = p_field -> indextoparagraph(t_top_paragraph, si, ei);
 
     // MW-2008-07-09: [[ Bug 6353 ]] Improvements in 2.9 meant that the field was
-    //   more careful about not doing anything if it wasn't the MCactivefield.
+    //   more careful about not doing anything if it wasn't the active field.
     //   However, the unselection/reselection code here breaks text input if the
     //   active field sets text properties of another field. Therefore we only
     //   get and then reset the selection if we are the active field.
@@ -870,7 +870,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
         if (all)
         {
             // Same as this?
-            if (MCactivefield == p_field)
+            if (MCField::getactive() == p_field)
             {
                 p_field -> selectedmark(False, t_layout_settings . ssi, t_layout_settings . sei, False);
                 p_field -> unselect(False, True);
@@ -924,7 +924,7 @@ void FinishLayout(MCFieldLayoutSettings &x_layout_settings)
         if (x_layout_settings . all)
         {
             x_layout_settings . field -> Relayout(false, x_layout_settings .savex - x_layout_settings . field -> textx, x_layout_settings . savey - x_layout_settings . field -> texty);
-            if (MCactivefield == x_layout_settings . field)
+            if (MCField::getactive() == x_layout_settings . field)
                 x_layout_settings . field -> seltext(x_layout_settings . ssi, x_layout_settings . sei, False);
         }
         else

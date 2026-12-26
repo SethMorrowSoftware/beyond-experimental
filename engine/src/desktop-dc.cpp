@@ -937,10 +937,11 @@ void MCScreenDC::flushevents(uint2 e)
 
 void MCScreenDC::clearIME(Window w)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 		return;
 	
-	MCPlatformResetTextInputInWindow(MCactivefield -> getstack() -> getwindow());
+	MCPlatformResetTextInputInWindow(t_field -> getstack() -> getwindow());
 }
 
 void MCScreenDC::openIME()
@@ -949,10 +950,11 @@ void MCScreenDC::openIME()
 
 void MCScreenDC::activateIME(Boolean activate)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 		return;
 	
-	MCPlatformConfigureTextInputInWindow(MCactivefield -> getstack() -> getwindow(), activate);
+	MCPlatformConfigureTextInputInWindow(t_field -> getstack() -> getwindow(), activate);
 }
 
 void MCScreenDC::closeIME()

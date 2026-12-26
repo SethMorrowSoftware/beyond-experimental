@@ -18,22 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "prefix.h"
 
-#include "globdefs.h"
-#include "filedefs.h"
-#include "objdefs.h"
-#include "parsedef.h"
-
-#include "card.h"
-#include "cardlst.h"
-#include "dispatch.h"
-#include "globals.h"
-#include "mcerror.h"
-#include "osspec.h"
-#include "stack.h"
-#include "system.h"
-#include "templateobjects.h"
-#include "uidc.h"
-#include "undolst.h"
+#include "engine_with_objects.h"
 
 #include <string>
 
@@ -43,7 +28,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class cardlst : public ::testing::Test
+class cardlst : public EngineWithObjects
 {
 protected:
 	MCStack *m_stack = nil;
@@ -51,18 +36,7 @@ protected:
 
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
-		if (MCsystem == nil)
-			MCS_preinit();
-		X_clear_globals();
-		MCundos = new MCUndolist;
-		MCeerror = new MCError;
-		MCperror = new MCError;
-		MCscreen = new MCUIDC;
-		MCDeletedObjectsSetup();
-		MCdispatcher = new MCDispatch;
-		MCTemplatesOpen();
-
+		EngineWithObjects::SetUp();
 		m_stack = make_stack();
 		for (size_t i = 0; i < 4; i++)
 			m_cards[i] = make_card(m_stack, "abcd" + i);
@@ -73,42 +47,7 @@ protected:
 		for (MCCard *t_card : m_cards)
 			delete t_card;
 		delete m_stack;
-		MCTemplatesClose();
-		delete MCdispatcher;
-		MCdispatcher = nil;
-		MCDeletedObjectsTeardown();
-		MCRecentCardsFinalize();
-		delete MCscreen;
-		MCscreen = nil;
-		delete MCperror;
-		MCperror = nil;
-		delete MCeerror;
-		MCeerror = nil;
-		delete MCundos;
-		MCundos = nil;
-		MCFinalize();
-	}
-
-	static MCStack *make_stack(void)
-	{
-		return new MCStack;
-	}
-
-	// With a name of one letter
-	static MCCard *make_card(MCStack *p_stack, const char *p_name)
-	{
-		MCCard *t_card = new MCCard;
-		t_card -> setparent(p_stack);
-		MCNewAutoNameRef t_name;
-		/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t *)p_name, 1, &t_name);
-		t_card -> setname(*t_name);
-		return t_card;
-	}
-
-	static void remove(MCObject *p_object)
-	{
-		p_object -> removereferences();
-		p_object -> scheduledelete(false);
+		EngineWithObjects::TearDown();
 	}
 
 	// The names of the recent cards of a stack, or of all

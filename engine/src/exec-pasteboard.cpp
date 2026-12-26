@@ -1040,8 +1040,8 @@ void MCPasteboardProcessTextToClipboard(MCExecContext &ctxt, MCObjectChunkPtr p_
 
 void MCPasteboardExecCopy(MCExecContext& ctxt)
 {
-	if (MCactivefield)
-		MCactivefield -> copytext();
+	if (MCField *t_field = MCField::getactive())
+		t_field -> copytext();
 	else if (MCactiveimage)
 		MCactiveimage -> copyimage();
 	else if (!MCselected -> copy() && !MCeerror->isempty())
@@ -1060,8 +1060,8 @@ void MCPasteboardExecCopyObjectsToClipboard(MCExecContext& ctxt, MCObjectPtr *p_
 
 void MCPasteboardExecCut(MCExecContext& ctxt)
 {
-	if (MCactivefield)
-		MCactivefield -> cuttext();
+	if (MCField *t_field = MCField::getactive())
+		t_field -> cuttext();
 	else if (MCactiveimage)
 		MCactiveimage -> cutimage();
     else if (!MCselected -> cut() && !MCeerror->isempty())

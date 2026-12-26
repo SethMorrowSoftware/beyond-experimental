@@ -2408,7 +2408,7 @@ bool MCDispatch::loadexternal(MCStringRef p_external)
 ///////////////////////////////////////////////////////////////////////////////
 
 // We have three contexts to be concerned with:
-//   - text editing : MCactivefield != NULL
+//   - text editing : MCField::getactive() != NULL
 //   - image editing : MCactiveimage != NULL
 //   - stack editing
 //
@@ -2419,19 +2419,16 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
     // We haven't created a new object as the result of this paste (yet...)
     r_objptr = NULL;
 
-	if (MCactivefield)
+	// MW-2012-03-16: [[ Bug ]] Fetch the current active field since it can be
+	//   unset as a result of pasting (due to scrollbarDrag).
+	if (MCField *t_field = MCField::getactive())
 	{
         // There is an active field so paste the clipboard into it.
         MCParagraph *t_paragraphs;
-        t_paragraphs = MCClipboard::GetSystemClipboard()->CopyAsParagraphs(MCactivefield);
+        t_paragraphs = MCClipboard::GetSystemClipboard()->CopyAsParagraphs(t_field);
 
 		if (t_paragraphs != NULL)
 		{
-			// MW-2012-03-16: [[ Bug ]] Fetch the current active field since it can be
-			//   unset as a result of pasting (due to scrollbarDrag).
-			MCField *t_field;
-			t_field = MCactivefield;
-
 			// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 			//   textChanged message by a lock screen pair.
 			MCRedrawLockScreen();
@@ -2668,8 +2665,8 @@ void MCDispatch::dodrop(bool p_source)
 			
 			// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 			//   was called as a result of a user action (result of drop in field).
-			if (MCactivefield)
-				MCactivefield -> textchanged();
+			if (MCField *t_field = MCField::getactive())
+				t_field -> textchanged();
 		}
 
 		finish_drop_on_field();
@@ -2728,8 +2725,8 @@ void MCDispatch::dodrop(bool p_source)
 
 		// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 		//   was called as a result of a user action (drop from different field).
-		if (MCactivefield)
-			MCactivefield -> textchanged();
+		if (MCField *t_active = MCField::getactive())
+			t_active -> textchanged();
 	}
 	else
 		finish_drop_on_field();
@@ -2768,8 +2765,8 @@ void MCDispatch::dodrop(bool p_source)
 
 		// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 		//   was called as a result of a user action (move from one field to another).
-		if (MCactivefield)
-			MCactivefield -> textchanged();
+		if (MCField *t_active = MCField::getactive())
+			t_active -> textchanged();
 	}
 }
 

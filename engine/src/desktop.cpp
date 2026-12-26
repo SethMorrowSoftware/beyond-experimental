@@ -794,7 +794,8 @@ void MCPlatformHandleRawKeyDown(MCPlatformWindowRef p_window, MCPlatformKeyCode 
     
     // SN-2014-09-15: [[ Bug 13423 ]] Clear the key sequence if needed, then append
     // the new key typed.
-    if (MCactivefield && !MCactivefield -> getcompositionrange(si, ei))
+    MCField *t_field = MCField::getactive();
+    if (t_field != nil && !t_field -> getcompositionrange(si, ei))
         MCKeyMessageClear(s_pending_key_down);
     
     MCKeyMessageAppend(s_pending_key_down, p_key_code, p_mapped_codepoint, p_unmapped_codepoint);
@@ -854,7 +855,8 @@ void MCPlatformHandleModifierKey(MCPlatformWindowRef p_window, MCPlatformKeyCode
 
 void MCPlatformHandleTextInputQueryTextRanges(MCPlatformWindowRef p_window, MCRange& r_marked_range, MCRange& r_selected_range)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 	{
 		r_marked_range = MCRangeMake(UINDEX_MAX, 0);
 		r_selected_range = MCRangeMake(UINDEX_MAX, 0);
@@ -862,12 +864,12 @@ void MCPlatformHandleTextInputQueryTextRanges(MCPlatformWindowRef p_window, MCRa
 	}
 	
 	int4 si, ei;
-	MCactivefield -> selectedmark(False, si, ei, False);
-	MCactivefield -> unresolvechars(0, si, ei);
+	t_field -> selectedmark(False, si, ei, False);
+	t_field -> unresolvechars(0, si, ei);
 	r_selected_range = MCRangeMakeMinMax(si, ei);
-	if (MCactivefield -> getcompositionrange(si, ei))
+	if (t_field -> getcompositionrange(si, ei))
 	{
-		MCactivefield -> unresolvechars(0, si, ei);
+		t_field -> unresolvechars(0, si, ei);
 		r_marked_range = MCRangeMakeMinMax(si, ei);
 	}
 	else
@@ -876,18 +878,19 @@ void MCPlatformHandleTextInputQueryTextRanges(MCPlatformWindowRef p_window, MCRa
 
 void MCPlatformHandleTextInputQueryTextIndex(MCPlatformWindowRef p_window, MCPoint p_location, uindex_t& r_index)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 	{
 		r_index = 0;
 		return;
 	}
 	
 	MCPoint t_location;
-	t_location = MCactivefield -> getstack() -> windowtostackloc(p_location);
+	t_location = t_field -> getstack() -> windowtostackloc(p_location);
 	
 	int32_t si, ei;
-	if (MCactivefield -> locmarkpoint(p_location, False, False, False, False, si, ei))
-		MCactivefield -> unresolvechars(0, si, ei);
+	if (t_field -> locmarkpoint(p_location, False, False, False, False, si, ei))
+		t_field -> unresolvechars(0, si, ei);
 	else
 		si = 0;
 	
@@ -896,7 +899,8 @@ void MCPlatformHandleTextInputQueryTextIndex(MCPlatformWindowRef p_window, MCPoi
 
 void MCPlatformHandleTextInputQueryTextRect(MCPlatformWindowRef p_window, MCRange p_range, MCRectangle& r_first_line_rect, MCRange& r_actual_range)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 	{
 		r_first_line_rect = MCRectangleMake(0, 0, 0, 0);
 		r_actual_range = MCRangeMake(UINDEX_MAX, 0);
@@ -906,16 +910,16 @@ void MCPlatformHandleTextInputQueryTextRect(MCPlatformWindowRef p_window, MCRang
 	int32_t t_si, t_ei;
 	t_si = 0;
 	t_ei = INT32_MAX;
-	MCactivefield -> resolvechars(0, t_si, t_ei, p_range . offset, p_range . length);
+	t_field -> resolvechars(0, t_si, t_ei, p_range . offset, p_range . length);
 	
 	MCRectangle t_rect;
-	t_rect = MCactivefield -> firstRectForCharacterRange(t_si, t_ei);
+	t_rect = t_field -> firstRectForCharacterRange(t_si, t_ei);
 	
-	MCactivefield -> unresolvechars(0, t_si, t_ei);
+	t_field -> unresolvechars(0, t_si, t_ei);
 	
 	MCPoint t_top_left, t_bottom_right;
-	t_top_left = MCactivefield -> getstack() -> stacktowindowloc(MCPointMake(t_rect . x, t_rect . y));
-	t_bottom_right = MCactivefield -> getstack() -> stacktowindowloc(MCPointMake(t_rect . x + t_rect . width, t_rect . y + t_rect . height));
+	t_top_left = t_field -> getstack() -> stacktowindowloc(MCPointMake(t_rect . x, t_rect . y));
+	t_bottom_right = t_field -> getstack() -> stacktowindowloc(MCPointMake(t_rect . x + t_rect . width, t_rect . y + t_rect . height));
 	
 	r_first_line_rect = MCRectangleMake(t_top_left . x, t_top_left . y, t_bottom_right . x - t_top_left . x, t_bottom_right . y - t_top_left . y);
 	r_actual_range = MCRangeMakeMinMax(t_si, t_ei);
@@ -923,7 +927,8 @@ void MCPlatformHandleTextInputQueryTextRect(MCPlatformWindowRef p_window, MCRang
 
 void MCPlatformHandleTextInputQueryText(MCPlatformWindowRef p_window, MCRange p_range, unichar_t*& r_chars, uindex_t& r_char_count, MCRange& r_actual_range)
 {
-    if (!MCactivefield)
+    MCField *t_field = MCField::getactive();
+    if (t_field == nil)
     {
         r_chars = nil;
         r_char_count = 0;
@@ -935,11 +940,11 @@ void MCPlatformHandleTextInputQueryText(MCPlatformWindowRef p_window, MCRange p_
     MCAutoStringRef t_text;
 	t_si = 0;
 	t_ei = INT32_MAX;
-	MCactivefield -> resolvechars(0, t_si, t_ei, p_range . offset, p_range . length);
+	t_field -> resolvechars(0, t_si, t_ei, p_range . offset, p_range . length);
     
-    MCactivefield -> exportastext(0, t_si, t_ei, &t_text);
+    t_field -> exportastext(0, t_si, t_ei, &t_text);
     
-	MCactivefield -> unresolvechars(0, t_si, t_ei);
+	t_field -> unresolvechars(0, t_si, t_ei);
     
     /* UNCHECKED */ MCStringConvertToUnicode(*t_text, r_chars, r_char_count);
     r_actual_range = MCRangeMakeMinMax(t_si, t_ei);
@@ -947,7 +952,8 @@ void MCPlatformHandleTextInputQueryText(MCPlatformWindowRef p_window, MCRange p_
 
 void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t *p_chars, uindex_t p_char_count, MCRange p_replace_range, MCRange p_selection_range, bool p_mark)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 		return;
 	
 	// OXT-Beyond: the Mac's unmarkText (mac-window.mm) commits the marked
@@ -963,7 +969,7 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
 	// setMarkedText is not nil and goes on as before.
 	if (p_chars == nil)
 	{
-		MCactivefield -> stopcomposition(False, False);
+		t_field -> stopcomposition(False, False);
 		return;
 	}
 
@@ -974,7 +980,7 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
 	int32_t t_r_si, t_r_ei;
 	t_r_si = 0;
 	t_r_ei = INT32_MAX;
-	MCactivefield -> resolvechars(0, t_r_si, t_r_ei, p_replace_range . offset, p_replace_range . length);
+	t_field -> resolvechars(0, t_r_si, t_r_ei, p_replace_range . offset, p_replace_range . length);
 	
     // SN-2014-09-15: [[ Bug 13423 ]] t_was_compositing now used further in the function
     bool t_was_compositing;
@@ -984,14 +990,14 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
         // MW-2014-08-05: [[ Bug 13098 ]] If we have been compositing, then don't synthesise a
         //   keyDown / keyUp.
 		int4 si, ei;
-		if (MCactivefield -> getcompositionrange(si, ei))
+		if (t_field -> getcompositionrange(si, ei))
 		{
 			if (si < t_r_si)
 				t_r_si -= MCMin(t_r_si - si, ei - si);
 			if (si < t_r_ei)
 				t_r_ei -= MCMin(t_r_ei - si, ei - si);
 			
-			MCactivefield -> stopcomposition(True, False);
+			t_field -> stopcomposition(True, False);
             
             t_was_compositing = true;
 		}
@@ -1012,7 +1018,7 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
 			p_selection_range . length == 0)
 		{
 			int32_t t_s_si, t_s_ei;
-			MCactivefield -> selectedmark(False, t_s_si, t_s_ei, False);
+			t_field -> selectedmark(False, t_s_si, t_s_ei, False);
 			if (t_s_si == t_r_si &&
 				t_s_ei == t_r_ei)
 			{
@@ -1043,18 +1049,18 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
 	else
 	{
 		if (p_char_count == 0)
-			MCactivefield -> stopcomposition(True, False);
+			t_field -> stopcomposition(True, False);
 		else
 		{
 			int4 si, ei;
-			if (MCactivefield -> getcompositionrange(si, ei))
+			if (t_field -> getcompositionrange(si, ei))
 			{
 				if (si < t_r_si)
 					t_r_si -= MCMin(t_r_si - si, ei - si);
 				if (si < t_r_ei)
 					t_r_ei -= MCMin(t_r_ei - si, ei - si);
 				
-				MCactivefield -> stopcomposition(True, False);
+				t_field -> stopcomposition(True, False);
 			}
 		}
 	}
@@ -1088,10 +1094,10 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
     }
     
 	// Set the text.	
-	MCactivefield -> seltext(t_r_si, t_r_ei, False);
+	t_field -> seltext(t_r_si, t_r_ei, False);
 	
 	if (p_mark)
-		MCactivefield -> startcomposition();
+		t_field -> startcomposition();
     
     // SN-2014-09-15: [[ Bug 13423 ]] If the character typed is not Unicode and follows a dead key character, then we send
     // [Raw]KeyDown/Up and remove the first character from the sequence of keys typed.
@@ -1144,16 +1150,22 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
             MCKeyMessageNext(s_pending_key_down);
         }
         else
-            MCactivefield -> finsertnew(FT_IMEINSERT, *t_string, True);
+            t_field -> finsertnew(FT_IMEINSERT, *t_string, True);
     }
+	
+	// (A handler of the messages about the keys and the text may have deleted the field, or
+	// gone to another one)
+	t_field = MCField::getactive();
+	if (t_field == nil)
+		return;
 	
 	// And update the selection range.
 	int32_t t_s_si, t_s_ei;
 	t_s_si = 0;
 	t_s_ei = INT32_MAX;
-	MCactivefield -> resolvechars(0, t_s_si, t_s_ei, p_selection_range . offset, p_selection_range . length);
-	MCactivefield -> setcompositioncursoroffset(t_s_si - t_r_si);
-	MCactivefield -> seltext(t_s_si, t_s_ei, True);
+	t_field -> resolvechars(0, t_s_si, t_s_ei, p_selection_range . offset, p_selection_range . length);
+	t_field -> setcompositioncursoroffset(t_s_si - t_r_si);
+	t_field -> seltext(t_s_si, t_s_ei, True);
 	
     // SN-2014-12-04: [[ Bug 14152 ]] Locking the screen here doesn't allow the screen to refresh after
     //  text input, inside an MCWait loop
@@ -1181,7 +1193,8 @@ static void synthesize_move_with_shift(MCField *p_field, Field_translations p_ac
 // and dispatch them rather than go through actions.
 void MCPlatformHandleTextInputAction(MCPlatformWindowRef p_window, MCPlatformTextInputAction p_action)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 		return;
 	
 	switch(p_action)
@@ -1191,40 +1204,40 @@ void MCPlatformHandleTextInputAction(MCPlatformWindowRef p_window, MCPlatformTex
 		case kMCPlatformTextInputActionChangeCaseOfLetter:
 			break;
 		case kMCPlatformTextInputActionDeleteBackward:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fdel(FT_DELBCHAR, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fdel(FT_DELBCHAR, nil, 0);
 			break;
 		case kMCPlatformTextInputActionDeleteBackwardByDecomposingPreviousCharacter:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fdel(FT_DELBSUBCHAR, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fdel(FT_DELBSUBCHAR, nil, 0);
 			break;
 		case kMCPlatformTextInputActionDeleteForward:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fdel(FT_DELFCHAR, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fdel(FT_DELFCHAR, nil, 0);
 			break;
 		case kMCPlatformTextInputActionDeleteToBeginningOfLine:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fdel(FT_DELBOL, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fdel(FT_DELBOL, nil, 0);
 			break;
 		case kMCPlatformTextInputActionDeleteToBeginningOfParagraph:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fdel(FT_DELBOP, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fdel(FT_DELBOP, nil, 0);
 			break;
 		case kMCPlatformTextInputActionDeleteToEndOfLine:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fdel(FT_DELEOL, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fdel(FT_DELEOL, nil, 0);
 			break;
 		case kMCPlatformTextInputActionDeleteToEndOfParagraph:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fdel(FT_DELEOP, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fdel(FT_DELEOP, nil, 0);
 			break;
 		case kMCPlatformTextInputActionDeleteWordBackward:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fdel(FT_DELBWORD, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fdel(FT_DELBWORD, nil, 0);
 			break;
 		case kMCPlatformTextInputActionDeleteWordForward:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fdel(FT_DELFWORD, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fdel(FT_DELFWORD, nil, 0);
 			break;
 		case kMCPlatformTextInputActionInsertBacktab:
 			break;
@@ -1245,148 +1258,148 @@ void MCPlatformHandleTextInputAction(MCPlatformWindowRef p_window, MCPlatformTex
 		case kMCPlatformTextInputActionLowercaseWord:
 			break;
 		case kMCPlatformTextInputActionMoveBackward:
-			MCactivefield -> fmove(FT_BACKCHAR, nil, 0);
+			t_field -> fmove(FT_BACKCHAR, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveBackwardAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_BACKCHAR);
+			synthesize_move_with_shift(t_field, FT_BACKCHAR);
 			break;
 		case kMCPlatformTextInputActionMoveParagraphForwardAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_FORWARDPARA);
+			synthesize_move_with_shift(t_field, FT_FORWARDPARA);
 			break;
 		case kMCPlatformTextInputActionMoveParagraphBackwardAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_BACKPARA);
+			synthesize_move_with_shift(t_field, FT_BACKPARA);
 			break;
 		case kMCPlatformTextInputActionMoveToBeginningOfDocumentAndModfySelection:
-			synthesize_move_with_shift(MCactivefield, FT_BOF);
+			synthesize_move_with_shift(t_field, FT_BOF);
 			break;
 		case kMCPlatformTextInputActionMoveToEndOfDocumentAndModfySelection:
-			synthesize_move_with_shift(MCactivefield, FT_EOF);
+			synthesize_move_with_shift(t_field, FT_EOF);
 			break;
 		case kMCPlatformTextInputActionMoveToBeginningOfLineAndModfySelection:
-			synthesize_move_with_shift(MCactivefield, FT_BOL);
+			synthesize_move_with_shift(t_field, FT_BOL);
 			break;
 		case kMCPlatformTextInputActionMoveToEndOfLineAndModfySelection:
-			synthesize_move_with_shift(MCactivefield, FT_EOL);
+			synthesize_move_with_shift(t_field, FT_EOL);
 			break;
 		case kMCPlatformTextInputActionMoveToBeginningOfParagraphAndModfySelection:
-			synthesize_move_with_shift(MCactivefield, FT_BOP);
+			synthesize_move_with_shift(t_field, FT_BOP);
 			break;
 		case kMCPlatformTextInputActionMoveToEndOfParagraphAndModfySelection:
-			synthesize_move_with_shift(MCactivefield, FT_EOP);
+			synthesize_move_with_shift(t_field, FT_EOP);
 			break;
 		case kMCPlatformTextInputActionMoveToLeftEndOfLine:
-			MCactivefield -> fmove(FT_BOL, nil, 0);
+			t_field -> fmove(FT_BOL, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveToLeftEndOfLineAndModfySelection:
-			synthesize_move_with_shift(MCactivefield, FT_BOL);
+			synthesize_move_with_shift(t_field, FT_BOL);
 			break;
 		case kMCPlatformTextInputActionMoveToRightEndOfLine:
-			MCactivefield -> fmove(FT_EOL, nil, 0);
+			t_field -> fmove(FT_EOL, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveToRightEndOfLineAndModfySelection:
-			synthesize_move_with_shift(MCactivefield, FT_EOL);
+			synthesize_move_with_shift(t_field, FT_EOL);
 			break;
 		case kMCPlatformTextInputActionMoveDown:
-			MCactivefield -> fmove(FT_DOWN, nil, 0);
+			t_field -> fmove(FT_DOWN, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveDownAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_DOWN);
+			synthesize_move_with_shift(t_field, FT_DOWN);
 			break;
 		case kMCPlatformTextInputActionMoveForward:
-			MCactivefield -> fmove(FT_FORWARDCHAR, nil, 0);
+			t_field -> fmove(FT_FORWARDCHAR, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveForwardAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_FORWARDCHAR);
+			synthesize_move_with_shift(t_field, FT_FORWARDCHAR);
 			break;
 		case kMCPlatformTextInputActionMoveLeft:
-			MCactivefield -> fmove(FT_LEFTCHAR, nil, 0);
+			t_field -> fmove(FT_LEFTCHAR, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveLeftAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_LEFTCHAR);
+			synthesize_move_with_shift(t_field, FT_LEFTCHAR);
 			break;
 		case kMCPlatformTextInputActionMoveRight:
-			MCactivefield -> fmove(FT_RIGHTCHAR, nil, 0);
+			t_field -> fmove(FT_RIGHTCHAR, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveRightAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_RIGHTCHAR);
+			synthesize_move_with_shift(t_field, FT_RIGHTCHAR);
 			break;
 		case kMCPlatformTextInputActionMoveToBeginningOfDocument:
-			MCactivefield -> fmove(FT_BOF, nil, 0);
+			t_field -> fmove(FT_BOF, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveToBeginningOfLine:
-			MCactivefield -> fmove(FT_BOL, nil, 0);
+			t_field -> fmove(FT_BOL, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveToBeginningOfParagraph:
-			MCactivefield -> fmove(FT_BOP, nil, 0);
+			t_field -> fmove(FT_BOP, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveToEndOfDocument:
-			MCactivefield -> fmove(FT_EOF, nil, 0);
+			t_field -> fmove(FT_EOF, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveToEndOfLine:
-			MCactivefield -> fmove(FT_EOL, nil, 0);
+			t_field -> fmove(FT_EOL, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveToEndOfParagraph:
-			MCactivefield -> fmove(FT_EOF, nil, 0);
+			t_field -> fmove(FT_EOF, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveUp:
-			MCactivefield -> fmove(FT_UP, nil, 0);
+			t_field -> fmove(FT_UP, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveUpAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_UP);
+			synthesize_move_with_shift(t_field, FT_UP);
 			break;
 		case kMCPlatformTextInputActionMoveWordBackward:
-			MCactivefield -> fmove(FT_BACKWORD, nil, 0);
+			t_field -> fmove(FT_BACKWORD, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveWordBackwardAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_BACKWORD);
+			synthesize_move_with_shift(t_field, FT_BACKWORD);
 			break;
 		case kMCPlatformTextInputActionMoveWordForward:
-			MCactivefield -> fmove(FT_FORWARDWORD, nil, 0);
+			t_field -> fmove(FT_FORWARDWORD, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveWordForwardAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_FORWARDWORD);
+			synthesize_move_with_shift(t_field, FT_FORWARDWORD);
 			break;
 		case kMCPlatformTextInputActionMoveWordLeft:
-			MCactivefield -> fmove(FT_LEFTWORD, nil, 0);
+			t_field -> fmove(FT_LEFTWORD, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveWordLeftAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_LEFTWORD);
+			synthesize_move_with_shift(t_field, FT_LEFTWORD);
 			break;
 		case kMCPlatformTextInputActionMoveWordRight:
-			MCactivefield -> fmove(FT_RIGHTWORD, nil, 0);
+			t_field -> fmove(FT_RIGHTWORD, nil, 0);
 			break;
 		case kMCPlatformTextInputActionMoveWordRightAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_RIGHTWORD);
+			synthesize_move_with_shift(t_field, FT_RIGHTWORD);
 			break;
 		case kMCPlatformTextInputActionPageUp:
-			MCactivefield -> fmove(FT_PAGEUP, nil, 0);
+			t_field -> fmove(FT_PAGEUP, nil, 0);
 			break;
 		case kMCPlatformTextInputActionPageUpAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_PAGEUP);
+			synthesize_move_with_shift(t_field, FT_PAGEUP);
 			break;
 		case kMCPlatformTextInputActionPageDown:
-			MCactivefield -> fmove(FT_PAGEDOWN, nil, 0);
+			t_field -> fmove(FT_PAGEDOWN, nil, 0);
 			break;
 		case kMCPlatformTextInputActionPageDownAndModifySelection:
-			synthesize_move_with_shift(MCactivefield, FT_PAGEDOWN);
+			synthesize_move_with_shift(t_field, FT_PAGEDOWN);
 			break;
 		case kMCPlatformTextInputActionScrollToBeginningOfDocument:
-			MCactivefield -> fscroll(FT_SCROLLTOP, nil, 0);
+			t_field -> fscroll(FT_SCROLLTOP, nil, 0);
 			break;
 		case kMCPlatformTextInputActionScrollToEndOfDocument:
-			MCactivefield -> fscroll(FT_SCROLLBOTTOM, nil, 0);
+			t_field -> fscroll(FT_SCROLLBOTTOM, nil, 0);
 			break;
 		case kMCPlatformTextInputActionScrollLineUp:
-			MCactivefield -> fscroll(FT_SCROLLUP, nil, 0);
+			t_field -> fscroll(FT_SCROLLUP, nil, 0);
 			break;
 		case kMCPlatformTextInputActionScrollLineDown:
-			MCactivefield -> fscroll(FT_SCROLLDOWN, nil, 0);
+			t_field -> fscroll(FT_SCROLLDOWN, nil, 0);
 			break;
 		case kMCPlatformTextInputActionScrollPageUp:
-			MCactivefield -> fscroll(FT_SCROLLPAGEUP, nil, 0);
+			t_field -> fscroll(FT_SCROLLPAGEUP, nil, 0);
 			break;
 		case kMCPlatformTextInputActionScrollPageDown:
-			MCactivefield -> fscroll(FT_SCROLLPAGEDOWN, nil, 0);
+			t_field -> fscroll(FT_SCROLLPAGEDOWN, nil, 0);
 			break;
 		case kMCPlatformTextInputActionSelectAll:
 			break;
@@ -1405,25 +1418,25 @@ void MCPlatformHandleTextInputAction(MCPlatformWindowRef p_window, MCPlatformTex
 		case kMCPlatformTextInputActionYank:
 			break;
 		case kMCPlatformTextInputActionCut:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fcut(FT_CUT, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fcut(FT_CUT, nil, 0);
 			break;
 		case kMCPlatformTextInputActionCopy:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fcopy(FT_COPY, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fcopy(FT_COPY, nil, 0);
 			break;
 		case kMCPlatformTextInputActionPaste:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fpaste(FT_PASTE, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fpaste(FT_PASTE, nil, 0);
 			break;
 		case kMCPlatformTextInputActionUndo:
-			if (!MCactivefield -> getflag(F_LOCK_TEXT))
-				MCactivefield -> fundo(FT_UNDO, nil, 0);
+			if (!t_field -> getflag(F_LOCK_TEXT))
+				t_field -> fundo(FT_UNDO, nil, 0);
 			break;
 		case kMCPlatformTextInputActionRedo:
 			break;
 		case kMCPlatformTextInputActionDelete:
-			MCactivefield -> deleteselection(False);
+			t_field -> deleteselection(False);
 			break;
 	};
 }

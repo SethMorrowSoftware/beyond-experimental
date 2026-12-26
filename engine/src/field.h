@@ -284,6 +284,11 @@ private:
 	static findex_t composeconvertingsi;
 	static findex_t composeconvertingei;
 
+	// The fields that getactive(), getclicked() and getfound() give
+	static MCFieldHandle activefield;
+	static MCFieldHandle clickedfield;
+	static MCFieldHandle foundfield;
+
 	static MCPropertyInfo kProperties[];
 	static MCObjectPropertyTable kPropertyTable;
 public:
@@ -296,6 +301,29 @@ public:
 
 	MCField();
 	MCField(const MCField &fref);
+
+	// The field that has the selection or the insertion point (the selectedField), the one
+	// that was clicked last (the clickField) and the one with the text that find found (the
+	// foundField). There may be none (nil). Only fields say which one it is, and one that is
+	// closed is none of them any more. In every message that is sent, a script can delete
+	// it, or make it another one.
+	static MCField *getactive(void);
+	static MCField *getclicked(void);
+	static MCField *getfound(void);
+
+	// At the start there is none
+	static void initializeinuse(void);
+
+	// There was a click that is in no field
+	static void forgetclicked(void);
+
+	// Nothing is found any more
+	static void forgetfound(void);
+
+	// To go to another card ends what was found, but find goes to the card that it is on:
+	// find takes the field away for that time, and gives it back then
+	static MCFieldHandle takefound(void);
+	static void givebackfound(MCField *p_field);
 
 	// OXT-Beyond: the colour of a paragraph's or a text run's own that the
 	// words being drawn or read are on: MCParagraph::draw and MCBlock::draw

@@ -125,9 +125,6 @@ extern MCGroupHandle MCmenubar;
 extern MCAudioClipHandle MCacptr;
 extern MCPlayerHandle MCplayers;
 
-extern MCFieldHandle MCactivefield;
-extern MCFieldHandle MCclickfield;
-extern MCFieldHandle MCfoundfield;
 extern MCImageHandle MCactiveimage;
 extern MCImageHandle MCeditingimage;
 extern MCTooltipHandle MCtooltip;
