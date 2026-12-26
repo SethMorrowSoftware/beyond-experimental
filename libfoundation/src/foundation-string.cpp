@@ -70,6 +70,11 @@ static bool __MCStringIsIndirect(__MCString *self);
 
 static bool __MCStringMakeImmutable(__MCString *self);
 
+// Makes the characters of this string ready to be those of an immutable one,
+// whose capacity is r_capacity: as __MCStringMakeImmutable, but a long text
+// that is being added to keeps the room its block has (__MCMemoryKeepsRoom).
+static bool __MCStringPassOnBlock(__MCString *self, uindex_t& r_capacity);
+
 // Creates an immutable string from this one, changing 'self' to indirect.
 static bool __MCStringMakeIndirect(__MCString *self);
 
@@ -1316,9 +1321,12 @@ static bool __MCStringCloneBuffer(MCStringRef self, unichar_t*& chars, uindex_t&
 {
     MCAssert(!__MCStringIsIndirect(self));
     
-	if (MCMemoryNewArray(self -> char_count + 1, chars))
+	// (OXT-Beyond: not MCMemoryNewArray, which clears what the copy is about to
+	// fill: with a long text that was half of the time)
+	if (MCMemoryAllocate((size_t(self -> char_count) + 1) * sizeof(unichar_t), chars))
 	{
 		MCStrCharsMapFromUnicode(self -> chars, self -> char_count, chars, char_count);
+		chars[char_count] = '\0';
         return true;
     }
     
@@ -1329,10 +1337,11 @@ static bool __MCStringCloneNativeBuffer(MCStringRef self, char_t*& chars, uindex
 {
     MCAssert(!__MCStringIsIndirect(self));
     
-	if (MCMemoryNewArray(self -> char_count + 1, chars))
+	if (MCMemoryAllocate(size_t(self -> char_count) + 1, chars))
 	{
 		MCMemoryCopy(chars, self -> native_chars, self -> char_count);
         char_count = self -> char_count;
+		chars[char_count] = '\0';
         return true;
     }
     
@@ -6179,6 +6188,10 @@ static bool __MCStringExpandAt(MCStringRef self, uindex_t p_at, uindex_t p_count
 		return MCErrorThrowOutOfMemory();
 	}
 
+	// (OXT-Beyond: nothing to add needs no room)
+	if (p_count == 0 && self -> chars != nil)
+		return true;
+
 	// The capacity field stores the total number of chars that could fit not
 	// including the implicit NUL, so if we fit, we can fast-track.
 	if (t_capacity != 0 && self -> char_count + p_count <= t_capacity)
@@ -6201,29 +6214,23 @@ static bool __MCStringExpandAt(MCStringRef self, uindex_t p_at, uindex_t p_count
 
 	// If we get here then we need to reallocate first.
 
-	// Base capacity - current length + inserted length + implicit NUL.
+	// The new block's size - at least current length + inserted length +
+	// implicit NUL. (OXT-Beyond: how much more is __MCMemoryGrow's decision.)
 	uindex_t t_new_capacity;
-	t_new_capacity = self -> char_count + p_count + 1;
-
-	// Capacity rounded up to nearest aligned boundary and then space for
-	// the capacity field.
-	//t_new_capacity = ((t_new_capacity + sizeof(uindex_t) - 1) & (~(sizeof(uindex_t) - 1))) + sizeof(uindex_t);
-
-	// Capacity rounded up to a suitable boundary (at some point this should
-	// be a function of the string's size).
-	t_new_capacity = (t_new_capacity + 63) & ~63;
+	bool t_is_growing;
+	t_is_growing = t_capacity != 0 && (self -> flags & kMCStringFlagIsGrowing) != 0;
 
 	// Reallocate and shift up the chars above - including the implicit NUL.
     if (__MCStringIsNative(self))
     {
-        if (!MCMemoryReallocate(self -> native_chars, t_new_capacity, self -> native_chars))
+        if (!__MCMemoryGrow(self -> native_chars, self -> char_count + p_count + 1, p_count, t_is_growing, t_new_capacity))
             return false;
         
     	MCMemoryMove(self -> native_chars + p_at + p_count, self -> native_chars + p_at, ((self -> char_count + 1) - p_at));
     }
     else
     {
-        if (!MCMemoryReallocate(self -> chars, t_new_capacity * sizeof(unichar_t), self -> chars))
+        if (!__MCMemoryGrow(self -> chars, self -> char_count + p_count + 1, p_count, t_is_growing, t_new_capacity))
             return false;
         
         MCMemoryMove(self -> chars + p_at + p_count, self -> chars + p_at, ((self -> char_count + 1) - p_at) * sizeof(unichar_t));
@@ -6237,6 +6244,12 @@ static bool __MCStringExpandAt(MCStringRef self, uindex_t p_at, uindex_t p_count
 	// block. We also shave off room for the implicit NUL.
 	self -> capacity = t_new_capacity - 1;
 	//*(__MCStringGetCapacityPtr(self)) = t_new_capacity - 1 - sizeof(uindex_t);
+
+	// The second time that a block has become too small is remembered.
+	if (t_capacity != 0)
+		self -> flags |= kMCStringFlagIsGrowing;
+	else
+		self -> flags &= ~kMCStringFlagIsGrowing;
 
 	// We succeeded.
 	return true;
@@ -7505,6 +7518,22 @@ static bool __MCStringMakeImmutable(__MCString *self)
     return true;
 }
 
+static bool __MCStringPassOnBlock(__MCString *self, uindex_t& r_capacity)
+{
+    r_capacity = 0;
+    if (!__MCMemoryKeepsRoom(self -> char_count, self -> capacity))
+        return __MCStringMakeImmutable(self);
+    
+    // The implicit NUL, which __MCStringMakeImmutable gives
+    if (__MCStringIsNative(self))
+        self -> native_chars[self -> char_count] = '\0';
+    else
+        self -> chars[self -> char_count] = '\0';
+    
+    r_capacity = self -> capacity;
+    return true;
+}
+
 // Creates an immutable string from this one, changing 'self' to indirect.
 static bool __MCStringMakeIndirect(__MCString *self)
 {
@@ -7512,7 +7541,8 @@ static bool __MCStringMakeIndirect(__MCString *self)
 	if (__MCStringIsIndirect(self))
 		return true;
     
-    if (!__MCStringMakeImmutable(self))
+    uindex_t t_capacity;
+    if (!__MCStringPassOnBlock(self, t_capacity))
         return false;
     
 	// Create a new direct string for self to reference
@@ -7524,6 +7554,7 @@ static bool __MCStringMakeIndirect(__MCString *self)
 	t_string -> flags |= self -> flags;
     t_string -> flags &= ~kMCStringFlagIsMutable;
 	t_string -> char_count = self -> char_count;
+	t_string -> capacity = t_capacity;
     
     if (__MCStringIsNative(self))
         t_string -> native_chars = self -> native_chars;
@@ -7621,7 +7652,8 @@ static bool __MCStringResolveIndirect(__MCString *self)
 
 static bool __MCStringCopyMutable(__MCString *self, __MCString*& r_new_string)
 {
-    if (!__MCStringMakeImmutable(self))
+    uindex_t t_capacity;
+    if (!__MCStringPassOnBlock(self, t_capacity))
         return false;
     
     __MCString *t_string;
@@ -7648,7 +7680,8 @@ static bool __MCStringCopyMutable(__MCString *self, __MCString*& r_new_string)
             if (__MCStringCanBeNative(self))
                 t_string -> flags |= kMCStringFlagCanBeNative;
         }
-        t_string -> capacity = 0;
+        t_string -> capacity = t_capacity;
+        t_string -> flags |= self -> flags & kMCStringFlagIsGrowing;
     }
     
     self -> char_count = 0;

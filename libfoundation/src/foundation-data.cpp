@@ -43,6 +43,11 @@ static void __MCDataClampRange(MCDataRef r_data, MCRange& x_range);
 
 static bool __MCDataMakeImmutable(__MCData *self);
 
+// Makes the bytes of this data ref ready to be those of an immutable one, whose
+// capacity is r_capacity: as __MCDataMakeImmutable, but long data that are being
+// added to keep the room their block has (__MCMemoryKeepsRoom).
+static bool __MCDataPassOnBlock(__MCData *self, uindex_t& r_capacity);
+
 // Creates an indirect mutable data ref with contents.
 static bool __MCDataCreateIndirect(__MCData *contents, __MCData*& r_string);
 
@@ -910,8 +915,12 @@ static bool __MCDataExpandAt(MCDataRef r_data, uindex_t p_at, uindex_t p_count)
 	uindex_t t_capacity;
 	t_capacity = r_data->capacity;
     
-	// The capacity field stores the total number of chars that could fit not
-	// including the implicit NUL, so if we fit, we can fast-track.
+	// (nothing to add needs no room)
+	if (p_count == 0 && r_data->bytes != nil)
+		return true;
+    
+	// The capacity field stores the total number of bytes that could fit, so
+	// if we fit, we can fast-track.
 	if (t_capacity != 0 && r_data->byte_count + p_count <= t_capacity)
 	{
 		// Shift up the bytes above
@@ -926,16 +935,12 @@ static bool __MCDataExpandAt(MCDataRef r_data, uindex_t p_at, uindex_t p_count)
     
 	// If we get here then we need to reallocate first.
     
-	// Base capacity - current length + inserted length
+	// Reallocate - to at least current length + inserted length. (OXT-Beyond:
+	// how much more is __MCMemoryGrow's decision.)
 	uindex_t t_new_capacity;
-	t_new_capacity = r_data->byte_count + p_count;
-    
-	// Capacity rounded up to a suitable boundary (at some point this should
-	// be a function of the string's size).
-	t_new_capacity = (t_new_capacity + 63) & ~63;
-    
-    // Reallocate.
-	if (!MCMemoryReallocate(r_data->bytes, t_new_capacity, r_data->bytes))
+	bool t_is_growing;
+	t_is_growing = t_capacity != 0 && (r_data->flags & kMCDataFlagIsGrowing) != 0;
+	if (!__MCMemoryGrow(r_data->bytes, r_data->byte_count + p_count, p_count, t_is_growing, t_new_capacity))
 		return false;
     
 	// Shift up the bytes above
@@ -946,6 +951,12 @@ static bool __MCDataExpandAt(MCDataRef r_data, uindex_t p_at, uindex_t p_count)
     
 	// Update the capacity
 	r_data -> capacity = t_new_capacity;
+    
+	// The second time that a block has become too small is remembered.
+	if (t_capacity != 0)
+		r_data -> flags |= kMCDataFlagIsGrowing;
+	else
+		r_data -> flags &= ~kMCDataFlagIsGrowing;
     
 	// We succeeded.
 	return true;
@@ -958,6 +969,16 @@ static bool __MCDataMakeImmutable(__MCData *self)
     
     // (OXT-Beyond: no room is left)
     self -> capacity = 0;
+    return true;
+}
+
+static bool __MCDataPassOnBlock(__MCData *self, uindex_t& r_capacity)
+{
+    r_capacity = 0;
+    if (!__MCMemoryKeepsRoom(self -> byte_count, self -> capacity))
+        return __MCDataMakeImmutable(self);
+    
+    r_capacity = self -> capacity;
     return true;
 }
 
@@ -1062,7 +1083,8 @@ static bool __MCDataMakeIndirect(__MCData *self)
     if (__MCDataIsIndirect(self))
         return true;
     
-    if (!__MCDataMakeImmutable(self))
+    uindex_t t_capacity;
+    if (!__MCDataPassOnBlock(self, t_capacity))
         return false;
     
     // Create a new direct data ref for self to reference
@@ -1075,6 +1097,7 @@ static bool __MCDataMakeIndirect(__MCData *self)
     t_data -> flags &= ~kMCDataFlagIsMutable;
     t_data -> byte_count = self -> byte_count;
     t_data -> bytes = self -> bytes;
+    t_data -> capacity = t_capacity;
     
     // 'self' now becomes indirect with a reference to the new data ref.
     self -> flags |= kMCDataFlagIsIndirect;
@@ -1107,16 +1130,19 @@ static bool __MCDataResolveIndirect(__MCData *self)
     }
     else
     {
-        MCValueRelease(self -> contents);
-        
-        if (!MCMemoryNewArray(t_data -> byte_count, self -> bytes))
+        // OXT-Beyond: copied before it is let go of, as a string is: without
+        // memory for the copy, 'self' still has the bytes it had. (And not
+        // into an MCMemoryNewArray, which clears what the copy fills.)
+        byte_t *t_bytes;
+        if (!MCMemoryAllocateCopy(t_data -> bytes, t_data -> byte_count, t_bytes))
             return false;
         
-        MCMemoryCopy(self -> bytes, t_data -> bytes, t_data -> byte_count);
-
+        self -> bytes = t_bytes;
         self -> byte_count = t_data -> byte_count;
         // (a block of its own, made for these bytes)
         self -> capacity = 0;
+
+        MCValueRelease(t_data);
     }
     
     self -> flags &= ~kMCDataFlagIsIndirect;
@@ -1126,7 +1152,8 @@ static bool __MCDataResolveIndirect(__MCData *self)
 
 static bool __MCDataCopyMutable(__MCData *self, __MCData*& r_new_data)
 {
-    if (!__MCDataMakeImmutable(self))
+    uindex_t t_capacity;
+    if (!__MCDataPassOnBlock(self, t_capacity))
         return false;
     
     __MCData *t_data;
@@ -1144,7 +1171,8 @@ static bool __MCDataCopyMutable(__MCData *self, __MCData*& r_new_data)
         
         t_data -> byte_count = self -> byte_count;
         t_data -> bytes = self -> bytes;
-        t_data -> capacity = 0;
+        t_data -> capacity = t_capacity;
+        t_data -> flags |= self -> flags & kMCDataFlagIsGrowing;
     }
     
     self -> byte_count = 0;

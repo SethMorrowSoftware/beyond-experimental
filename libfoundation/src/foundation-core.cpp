@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-auto.h>
 #include <foundation-stdlib.h>
@@ -160,6 +164,50 @@ MC_DLLEXPORT_DEF
 void MCMemoryDeallocate(void *p_block)
 {
 	free(p_block);
+}
+
+//////////
+
+bool __MCMemoryGrow(void*& x_block, size_t p_size, uindex_t p_needed, uindex_t p_added, bool p_is_growing, uindex_t& r_count)
+{
+	// The number of elements goes into an uindex_t, and their size in bytes
+	// into a size_t.
+	uint64_t t_limit;
+	t_limit = MCMin(uint64_t(UINDEX_MAX), uint64_t(SIZE_MAX / p_size));
+	if (p_needed > t_limit)
+		return MCErrorThrowOutOfMemory();
+
+	uint64_t t_count;
+	if (p_is_growing && p_added <= p_needed / 8)
+	{
+		t_count = (uint64_t(p_needed) + p_needed / 8 + 63) & ~uint64_t(63);
+		if (t_count <= t_limit)
+		{
+			void *t_block;
+			t_block = realloc(x_block, size_t(t_count * p_size));
+			if (t_block != nil)
+			{
+				x_block = t_block;
+				r_count = uindex_t(t_count);
+				return true;
+			}
+			// No memory for the share: there can still be some for what is
+			// needed now.
+		}
+	}
+
+	t_count = MCMin((uint64_t(p_needed) + 63) & ~uint64_t(63), t_limit);
+	if (!MCMemoryReallocate(x_block, size_t(t_count * p_size), x_block))
+		return false;
+	r_count = uindex_t(t_count);
+	return true;
+}
+
+bool __MCMemoryKeepsRoom(uindex_t p_count, uindex_t p_capacity)
+{
+	return p_count >= 16384 &&
+	       p_capacity >= p_count &&
+	       p_capacity - p_count <= p_count / 8 + 64;
 }
 
 //////////

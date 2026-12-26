@@ -34,6 +34,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <set>
 #include <vector>
 
+#if defined(__LINUX__)
+#include <stdio.h>
+#include <string.h>
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
+
 
 TEST(string, creation)
 //
@@ -994,4 +1001,203 @@ TEST(string, room_of_a_converted_copy)
         fill_room(*t_mutable);
         MCValueRelease(t_text);
     }
+}
+
+// How the block of a string that is added to gets larger (__MCMemoryGrow)
+
+// Puts p_times p_chars after p_string and returns how often its block became
+// too small. With p_look, an immutable copy of the string is made and let go
+// of after each piece, as when a script looks at a variable it adds to.
+static uindex_t grow(MCStringRef p_string, const unichar_t *p_chars, uindex_t p_char_count, uindex_t p_times, bool p_look, uindex_t& r_copied)
+{
+    uindex_t t_changes = 0;
+    const void *t_block = p_string -> chars;
+    uindex_t t_capacity = p_string -> capacity;
+    r_copied = 0;
+    for (uindex_t i = 0; i < p_times; i++)
+    {
+        uindex_t t_length = MCStringGetLength(p_string);
+        if (!MCStringAppendChars(p_string, p_chars, p_char_count))
+        {
+            ADD_FAILURE() << "piece " << i;
+            break;
+        }
+        if (p_string -> chars != t_block || p_string -> capacity != t_capacity)
+        {
+            t_changes++;
+            r_copied += t_length;
+            t_block = p_string -> chars;
+            t_capacity = p_string -> capacity;
+        }
+        if (p_look)
+        {
+            MCAutoStringRef t_copy;
+            EXPECT_TRUE(MCStringCopy(p_string, &t_copy));
+            EXPECT_FALSE(MCStringIsMutable(*t_copy));
+        }
+    }
+    return t_changes;
+}
+
+static void expect_pieces(MCStringRef p_string, const unichar_t *p_chars, uindex_t p_char_count, uindex_t p_times)
+{
+    ASSERT_EQ(p_char_count * p_times, MCStringGetLength(p_string));
+    for (uindex_t i = 0; i < p_char_count * p_times; i++)
+        ASSERT_EQ(p_chars[i % p_char_count], MCStringGetCharAtIndex(p_string, i)) << i;
+    EXPECT_EQ(0, MCStringGetCharAtIndex(p_string, p_char_count * p_times));
+}
+
+static const unichar_t kNativePiece[] = { 'a', 'b', 'c', 'd', 'e', 'f', 'g' };
+static const unichar_t kUnicodePiece[] = { 'a', 0x4E00, 'c', 'd', 0x4E01, 'f', 'g' };
+
+TEST(string, many_pieces_are_copied_few_times)
+{
+    const unichar_t *t_pieces[] = { kNativePiece, kUnicodePiece };
+    for (uindex_t i = 0; i < 2; i++)
+    {
+        MCAutoStringRef t_string;
+        ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+        uindex_t t_copied;
+        uindex_t t_changes = grow(*t_string, t_pieces[i], 7, 100000, false, t_copied);
+        // Every 64 characters, that would be more than 10,000 times
+        EXPECT_LT(t_changes, 100u);
+        EXPECT_LE(t_copied, 9u * 700000);
+        EXPECT_LE((*t_string) -> capacity - 700000, 700000u / 8 + 64);
+        expect_pieces(*t_string, t_pieces[i], 7, 100000);
+    }
+}
+
+TEST(string, looking_at_a_long_string_takes_no_room)
+{
+    const unichar_t *t_pieces[] = { kNativePiece, kUnicodePiece };
+    for (uindex_t i = 0; i < 2; i++)
+    {
+        MCAutoStringRef t_string;
+        ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+        uindex_t t_copied;
+        // (each copy of a short one is cut to size)
+        grow(*t_string, t_pieces[i], 7, 3000, true, t_copied);
+        EXPECT_LT(grow(*t_string, t_pieces[i], 7, 97000, true, t_copied), 100u);
+        EXPECT_LE(t_copied, 9u * 700000);
+        expect_pieces(*t_string, t_pieces[i], 7, 100000);
+    }
+}
+
+TEST(string, first_pieces_get_what_they_need)
+{
+    MCAutoStringRef t_text;
+    {
+        MCAutoStringRef t_string;
+        ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+        uindex_t t_copied;
+        grow(*t_string, kNativePiece, 7, 10000, false, t_copied);
+        ASSERT_TRUE(MCStringCopyAndRelease(t_string.Take(), &t_text));
+    }
+    // A copy of a block that another string has, so one of its own
+    MCAutoStringRef t_copy;
+    ASSERT_TRUE(MCStringMutableCopy(*t_text, &t_copy));
+    // (each larger than the room that can be left, 63 characters)
+    MCAutoStringRef t_piece;
+    ASSERT_TRUE(MCStringCopySubstring(*t_text, MCRangeMake(0, 70), &t_piece));
+    for (uindex_t i = 1; i <= 2; i++)
+    {
+        ASSERT_TRUE(MCStringAppend(*t_copy, *t_piece));
+        EXPECT_LT((*t_copy) -> capacity - MCStringGetLength(*t_copy), 64u) << i;
+    }
+    // The third time, it is a string that is added to again and again
+    ASSERT_TRUE(MCStringAppend(*t_copy, *t_piece));
+    EXPECT_GT((*t_copy) -> capacity - MCStringGetLength(*t_copy), 8000u);
+    expect_pieces(*t_copy, kNativePiece, 7, 10030);
+    expect_pieces(*t_text, kNativePiece, 7, 10000);
+}
+
+TEST(string, a_large_piece_gets_what_it_needs)
+{
+    MCAutoStringRef t_string;
+    ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+    uindex_t t_copied;
+    grow(*t_string, kNativePiece, 7, 10000, false, t_copied);
+    MCAutoStringRef t_piece;
+    ASSERT_TRUE(MCStringCopy(*t_string, &t_piece));
+    ASSERT_TRUE(MCStringAppend(*t_string, *t_piece));
+    EXPECT_LT((*t_string) -> capacity - 140000, 64u);
+    expect_pieces(*t_string, kNativePiece, 7, 20000);
+}
+
+#if defined(__LINUX__) && !defined(__SANITIZE_ADDRESS__)
+// Puts pieces after a string until there is no memory left, in a process that
+// can have little more than it has. Returns 0 if the string got to the end of
+// it, and still holds what was put there.
+static int fill_memory(void)
+{
+    static char_t t_piece[65536];
+    memset(t_piece, 'x', sizeof(t_piece));
+    
+    // Up to a block that has just been given its room
+    MCStringRef t_string;
+    if (!MCStringCreateMutable(0, t_string))
+        return 1;
+    uindex_t t_capacity = 0;
+    while (t_capacity < 64 * 1024 * 1024)
+    {
+        if (!MCStringAppendNativeChars(t_string, t_piece, sizeof(t_piece)))
+            return 2;
+        t_capacity = t_string -> capacity;
+    }
+    
+    // The next one has an eighth more, and half of that is all there is
+    unsigned long t_pages = 0;
+    FILE *t_file = fopen("/proc/self/statm", "r");
+    if (t_file == nullptr || fscanf(t_file, "%lu", &t_pages) != 1)
+        return 3;
+    fclose(t_file);
+    struct rlimit t_limit;
+    t_limit . rlim_cur = t_limit . rlim_max = t_pages * sysconf(_SC_PAGESIZE) + t_capacity / 16;
+    if (setrlimit(RLIMIT_AS, &t_limit) != 0)
+        return 4;
+    
+    while (MCStringAppendNativeChars(t_string, t_piece, sizeof(t_piece)))
+        if (t_string -> capacity > t_capacity + t_capacity / 16)
+            return 5;
+    if (!MCErrorIsPending())
+        return 6;
+    
+    uindex_t t_length = MCStringGetLength(t_string);
+    if (t_length < t_capacity + t_capacity / 16 - 4 * sizeof(t_piece))
+        return 7;
+    for (uindex_t i = 0; i < t_length; i++)
+        if (t_string -> native_chars[i] != 'x')
+            return 8;
+    return t_string -> native_chars[t_length] == 0 ? 0 : 9;
+}
+
+TEST(string, without_memory_for_the_room_there_is_none)
+{
+    EXPECT_EXIT(_exit(fill_memory()), ::testing::ExitedWithCode(0), "");
+}
+#endif
+
+TEST(string, copies_do_not_share_the_room)
+{
+    MCAutoStringRef t_string;
+    ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+    uindex_t t_copied;
+    grow(*t_string, kNativePiece, 7, 10000, false, t_copied);
+    while ((*t_string) -> capacity - MCStringGetLength(*t_string) < 1000)
+        ASSERT_TRUE(MCStringAppendChars(*t_string, kNativePiece, 7));
+    uindex_t t_times = MCStringGetLength(*t_string) / 7;
+
+    MCStringRef t_copy = nullptr;
+    ASSERT_TRUE(MCStringCopy(*t_string, t_copy));
+    ASSERT_TRUE(MCStringAppendNativeChars(*t_string, (const char_t *)"xyz", 3));
+    ASSERT_EQ(t_times * 7 + 3, MCStringGetLength(*t_string));
+    EXPECT_EQ('x', MCStringGetCharAtIndex(*t_string, t_times * 7));
+    expect_pieces(t_copy, kNativePiece, 7, t_times);
+
+    // The copy has the block now, and the room in it is its own
+    MCAutoStringRef t_other;
+    ASSERT_TRUE(MCStringMutableCopyAndRelease(t_copy, &t_other));
+    fill_room(*t_other);
+    EXPECT_EQ('x', MCStringGetCharAtIndex(*t_string, t_times * 7));
+    EXPECT_EQ('y', MCStringGetCharAtIndex(*t_string, t_times * 7 + 1));
 }
