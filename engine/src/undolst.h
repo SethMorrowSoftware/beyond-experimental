@@ -38,6 +38,8 @@ enum Undo_type {
     UT_PAINT
 };
 
+struct MCImageBitmap;
+
 struct DTstruct
 {
 	uint4 index;
@@ -55,6 +57,8 @@ struct Ustruct
 		MCPoint deltas;
 		uint2 layer;
 		DTstruct text;
+		// What the image was before it was painted in (UT_PAINT)
+		MCImageBitmap *picture;
 	} ud;
 };
 

@@ -428,3 +428,465 @@ on TestImageEditingUndoAMove
    choose browse tool
    TestAssertIs "   and where it was moved to when another tool is chosen", _Map("Paper"), "........../........../..FF....../........../........../.....FF.../........../........../........../.........."
 end TestImageEditingUndoAMove
+
+-- What a stroke can be undone after: the image has another picture then than the
+-- one that was drawn in, which stopped the engine or left nothing to undo
+on TestImageEditingUndoAfterwards
+   local tWay, tFile
+   put the tempName into tFile
+   repeat for each item tWay in "text,save,copy,clone,card,group,data,filename"
+      if there is a stack kStack then
+         delete stack kStack
+      end if
+      _Prepare
+      choose rectangle tool
+      drag from 20,20 to 40,30
+      switch tWay
+         case "text"
+            get the text of image "Paper"
+            break
+         case "save"
+            save stack kStack as tFile
+            delete file tFile
+            break
+         case "copy"
+            copy image "Paper" to this card
+            break
+         case "clone"
+            clone image "Paper"
+            break
+         case "card"
+            create card
+            go card 1
+            break
+         case "group"
+            group image "Paper" and image "Other"
+            break
+         case "data"
+            set the imageData of image "Paper" to the imageData of image "Paper"
+            break
+         case "filename"
+            set the filename of image "Paper" to "none.png"
+            break
+      end switch
+      if tWay is "filename" then
+         undo
+         TestAssertIs "nothing is undone in an image that has a filename since", the filename of image "Paper", "none.png"
+         next repeat
+      end if
+      undo
+      TestAssertIs "a stroke is undone after:" && tWay, _Map("Paper"), kWhite
+      undo
+      TestAssertIs "   and the undo too", _Map("Paper"), kDrawn
+      TestAssertIs "   which leaves the other image", _Map("Other"), kWhite
+   end repeat
+end TestImageEditingUndoAfterwards
+
+on TestImageEditingUndoAfterItsSize
+   local tCropped
+   _Prepare
+   choose rectangle tool
+   drag from 20,20 to 40,30
+   crop image "Paper" to 10, 10, 60, 40
+   put _Map("Paper") into tCropped
+   undo
+   TestAssertIs "nothing is undone in an image that was cropped since", _Map("Paper"), tCropped
+   TestAssertIs "   and it keeps its rect", the rect of image "Paper", "10,10,60,40"
+
+   delete stack kStack
+   _Prepare
+   choose rectangle tool
+   drag from 20,20 to 40,30
+   set the angle of image "Paper" to 180
+   create card
+   go card 1
+   undo
+   TestAssertIs "a stroke is undone in an image that has an angle since", _Map("Paper"), kWhite
+   TestAssertIs "   and it keeps the angle", the angle of image "Paper", 180
+   undo
+   TestAssertIs "   and the undo too", _Map("Paper"), "........../........../........../........../........../........../........../......FF../........../.........."
+end TestImageEditingUndoAfterItsSize
+
+----------------------------------------------------------------
+-- Handlers of undoChanged, which is sent as a stroke or a change begins
+
+-- Does pDo when undoChanged is sent, once
+private command _OnUndoChanged pDo
+   set the script of stack kStack to "on undoChanged" & return & \
+         "if the uDo of me is empty then pass undoChanged" & return & \
+         "get the uDo of me" & return & "set the uDo of me to empty" & return & \
+         "do it" & return & "end undoChanged"
+   set the uDo of stack kStack to pDo
+end _OnUndoChanged
+
+constant kTools = "bucket,brush,eraser,spray,pencil,line,rectangle,oval,round rect,regular polygon,polygon,curve,select"
+
+private command _BeginStroke pTool, pDo
+   if there is a stack kStack then
+      delete stack kStack
+   end if
+   _Prepare
+   _MakeBrush
+   create card
+   go card 1
+   do "choose" && pTool && "tool"
+   if pTool is "select" then
+      drag from 10,10 to 60,60
+   end if
+   _OnUndoChanged pDo
+   drag from 25,25 to 55,55
+end _BeginStroke
+
+private command _TestStillDraws pWhat
+   choose browse tool
+   if there is no stack kStack then
+      _Prepare
+   end if
+   set the defaultStack to kStack
+   go card 1 of stack kStack
+   if there is not an image "Other" then
+      TestAssert pWhat, true
+      exit _TestStillDraws
+   end if
+   _Clean "Other"
+   choose rectangle tool
+   drag from 140,20 to 160,30
+   choose browse tool
+   TestAssertIs pWhat, _Map("Other"), kDrawn
+end _TestStillDraws
+
+on TestImageEditingDeletedByUndoChanged
+   local tTool, tWhat
+   repeat for each item tTool in kTools
+      repeat for each item tWhat in "image `Paper`,this card,this stack"
+         replace "`" with quote in tWhat
+         _BeginStroke tTool, "delete" && tWhat
+         replace quote with "" in tWhat
+         _TestStillDraws "a stroke of the" && tTool && "tool ends when undoChanged deletes" && tWhat
+      end repeat
+   end repeat
+end TestImageEditingDeletedByUndoChanged
+
+on TestImageEditingLeftByUndoChanged
+   local tTool, tWhat
+   repeat for each item tTool in kTools
+      repeat for each item tWhat in "close this stack,go card 2,hide this stack"
+         _BeginStroke tTool, tWhat
+         _TestStillDraws "a stroke of the" && tTool && "tool ends when undoChanged does:" && tWhat
+      end repeat
+   end repeat
+end TestImageEditingLeftByUndoChanged
+
+on TestImageEditingToolChosenByUndoChanged
+   local tTool, tOther, tThen
+   repeat for each item tTool in kTools
+      repeat for each item tOther in "browse,pointer,help," & kTools
+         _BeginStroke tTool, "choose" && tOther && "tool"
+         -- (The help tool gives way to the one before it as the button is let go)
+         put tOther into tThen
+         if tOther is "help" then
+            put tTool into tThen
+         end if
+         TestAssert "undoChanged can choose the" && tOther && "tool as a stroke of" && tTool && "begins", \
+               the tool begins with char 1 to 3 of tThen
+         _TestStillDraws "   and then an image can be drawn in"
+      end repeat
+   end repeat
+end TestImageEditingToolChosenByUndoChanged
+
+on TestImageEditingChangedByUndoChanged
+   local tTool, tWhat
+   repeat for each item tTool in kTools
+      repeat for each line tWhat in "set the width of image `Paper` to 30" & return & \
+            "set the height of image `Paper` to 300" & return & \
+            "set the rect of image `Paper` to 40,40,41,41" & return & \
+            "set the angle of image `Paper` to 30" & return & \
+            "set the imageData of image `Paper` to the imageData of image `Other`" & return & \
+            "set the filename of image `Paper` to `none.png`" & return & \
+            "get the text of image `Paper`" & return & \
+            "crop image `Paper` to 20,20,50,50" & return & \
+            "flip image `Paper` horizontal" & return & \
+            "rotate image `Paper` by 45" & return & \
+            "select image `Other`" & return & \
+            "undo"
+         _BeginStroke tTool, replaceText(tWhat, "`", quote)
+         _TestStillDraws "a stroke of the" && tTool && "tool can be drawn when undoChanged does:" && tWhat
+      end repeat
+   end repeat
+end TestImageEditingChangedByUndoChanged
+
+----------------------------------------------------------------
+-- Polygons, which are begun with one press of the button and go on with others
+
+on TestImageEditingPolygonsInTwoImages
+   local tTool
+   repeat for each item tTool in "brush,line,rectangle"
+      if there is a stack kStack then
+         delete stack kStack
+      end if
+      _Prepare
+      _MakeBrush
+      set the lineSize to 5
+      choose polygon tool
+      drag from 25,85 to 85,85
+      drag from 145,85 to 205,85
+      do "choose" && tTool && "tool"
+      drag from 25,25 to 45,45
+      drag from 145,25 to 165,45
+      choose browse tool
+      TestAssertIs "with a polygon begun in two images, a stroke of the" && tTool && "tool", _Map("Paper"), _LeftPolygon(tTool)
+      TestAssertIs "   and one in the other", _Map("Other"), _LeftPolygon(tTool)
+   end repeat
+end TestImageEditingPolygonsInTwoImages
+
+-- A side of a polygon, and a stroke above it
+private function _LeftPolygon pTool
+   switch pTool
+      case "brush"
+         return "........../........../..FF....../...FF...../....FF..../........../........../........../..LLLLLLL./.........."
+      case "line"
+         return "........../........../..L......./...L....../....L...../........../........../........../..LLLLLLL./.........."
+      case "rectangle"
+         return "........../........../..LLL...../..LFL...../..LLL...../........../........../........../..LLLLLLL./.........."
+   end switch
+end _LeftPolygon
+
+on TestImageEditingLeftPolygon
+   local tTool
+   repeat for each item tTool in "brush,line,rectangle"
+      if there is a stack kStack then
+         delete stack kStack
+      end if
+      _Prepare
+      _MakeBrush
+      set the lineSize to 5
+      choose polygon tool
+      drag from 25,85 to 85,85
+      -- (what a color begins ends what is being drawn)
+      set the brushColor to "0,0,255"
+      do "choose" && tTool && "tool"
+      drag from 25,25 to 45,45
+      choose browse tool
+      TestAssertIs "with a polygon left, a stroke of the" && tTool && "tool", _Map("Paper"), _LeftPolygon(tTool)
+      delete image "Paper"
+      _TestStillDraws "   and its image can be deleted"
+   end repeat
+end TestImageEditingLeftPolygon
+
+----------------------------------------------------------------
+-- A part that was moved with the select tool is where it was put
+
+on TestImageEditingMovedPartStays
+   local tWay, tFile
+   put the tempName into tFile
+   repeat for each item tWay in "text,save,copy,clone,card,group,close"
+      if there is a stack kStack then
+         delete stack kStack
+      end if
+      _Prepare
+      _DrawAndSelect "Paper"
+      drag from 30,30 to 60,60
+      switch tWay
+         case "text"
+            get the text of image "Paper"
+            break
+         case "save"
+            save stack kStack as tFile
+            delete file tFile
+            break
+         case "copy"
+            copy image "Paper" to this card
+            break
+         case "clone"
+            clone image "Paper"
+            break
+         case "card"
+            create card
+            go card 1
+            break
+         case "group"
+            group image "Paper" and image "Other"
+            break
+         case "close"
+            close stack kStack
+            break
+      end switch
+      set the defaultStack to kStack
+      TestAssertIs "what was moved stays where it was put after:" && tWay, _Map("Paper"), "........../.-----..../.-----..../.-----..../.---....../.---.FF.../........../........../........../.........."
+   end repeat
+end TestImageEditingMovedPartStays
+
+-- The dashes around what is selected are on the screen for as long as it is
+on TestImageEditingDashesGo
+   TestSkipIfNot "ui"
+   -- (The screen can't be read without being asked first on others)
+   TestSkipIfNot "platform", "Linux"
+
+   local tWay, tFile
+   _Prepare
+   create image "Screen"
+   set the visible of image "Screen" to false
+   wait 300 milliseconds with messages
+   repeat for each item tWay in "browse,other,text,save"
+      _DrawAndSelect "Paper"
+      TestAssert "dashes are around what is selected", _Dashes() > 20
+      switch tWay
+         case "browse"
+            choose browse tool
+            break
+         case "other"
+            drag from 160,20 to 190,50
+            break
+         case "text"
+            get the text of image "Paper"
+            break
+         case "save"
+            put the tempName into tFile
+            save stack kStack as tFile
+            delete file tFile
+            break
+      end switch
+      TestAssertIs "   and go when that ends:" && tWay, _Dashes(), 0
+      choose browse tool
+   end repeat
+end TestImageEditingDashesGo
+
+-- How many black points the screen shows in Paper
+private function _Dashes
+   local tPicture, tData, tAt, tCount
+   wait 100 milliseconds with messages
+   export snapshot from rect (globalLoc("10,10") & comma & globalLoc("110,110")) to tPicture as PNG
+   set the text of image "Screen" to tPicture
+   put the imageData of image "Screen" into tData
+   put 0 into tCount
+   repeat with tAt = 1 to length(tData) step 4
+      if byte tAt + 1 to tAt + 3 of tData is numToByte(0) & numToByte(0) & numToByte(0) then
+         add 1 to tCount
+      end if
+   end repeat
+   return tCount
+end _Dashes
+
+----------------------------------------------------------------
+-- What is larger than the image that it goes into, or beside it
+
+on TestImageEditingPasteLarger
+   _Prepare
+   create image "Large"
+   set the rect of image "Large" to 0,100,140,240
+   choose bucket tool
+   drag from 50,150 to 50,150
+   choose browse tool
+   lock the clipboard
+   copy image "Large"
+   delete image "Large"
+
+   -- Its middle comes where the middle of the selection is
+   choose select tool
+   drag from 80,80 to 100,100
+   paste
+   choose browse tool
+   TestAssertIs "a picture that is larger than the image can be pasted in it", _Map("Paper"), "........../........../..FFFFFFFF/..FFFFFFFF/..FFFFFFFF/..FFFFFFFF/..FFFFFFFF/..FFFFFFFF/..FFFFFFFF/..FFFFFFFF"
+
+   _Clean "Paper"
+   choose select tool
+   drag from 80,80 to 100,100
+   paste
+   drag from 50,50 to 80,60
+   choose browse tool
+   -- (It can't be moved out of the image, so it goes to its top left)
+   TestAssertIs "   and moved", _Map("Paper"), "FFFFFFFFFF/FFFFFFFFFF/FFFFFFFFFF/FFFFFFFFFF/FFFFFFFFFF/FFFFFFFFFF/FFFFFFFFFF/FFFFFFFFFF/FFFFFFFFFF/FFFFFFFFFF"
+
+   _Clean "Paper"
+   choose select tool
+   drag from 80,80 to 100,100
+   paste
+   flip horizontal
+   rotate by 90
+   cut
+   TestAssertIs "   and flipped, rotated and cut", _Map("Paper"), kWhite
+   TestAssertIs "   which leaves the other image", _Map("Other"), kWhite
+   unlock the clipboard
+end TestImageEditingPasteLarger
+
+on TestImageEditingCropBesideIt
+   _Prepare
+   _Draw "Paper"
+   crop image "Paper" to 80,80,120,120
+   TestAssertIs "an image can be cropped to what is partly beside it", _Map("Paper"), "..--/..--/----/----"
+   TestAssertIs "   and has that rect", the rect of image "Paper", "80,80,120,120"
+   crop image "Paper" to 10,10,50,50
+   TestAssertIs "   or all of it", _Map("Paper"), "----/----/----/----"
+   TestAssertIs "   and has that rect", the rect of image "Paper", "10,10,50,50"
+end TestImageEditingCropBesideIt
+
+----------------------------------------------------------------
+-- An image that gets another size or an angle after it was drawn in
+
+on TestImageEditingAfterItsSize
+   _Prepare
+   choose rectangle tool
+   drag from 20,20 to 40,30
+   set the left of image "Other" to 220
+   set the rect of image "Paper" to 0,0,200,100
+   TestAssertIs "the imageData is as large as the image", the length of the imageData of image "Paper", 200 * 100 * 4
+   TestAssertIs "   and the alphaData", the length of the alphaData of image "Paper", 200 * 100
+   TestAssertIs "   and the maskData", the length of the maskData of image "Paper", 200 * 100
+   TestAssertIs "   and has the picture at that size", _Map("Paper"), "..................../..................../....FFFF............/..................../..................../..................../..................../..................../..................../...................."
+   drag from 120,60 to 150,90
+   choose browse tool
+   TestAssertIs "the next stroke is where the mouse is", _Map("Paper"), "..................../..................../....FFFF............/..................../..................../..................../............FFF...../............FFF...../............FFF...../...................."
+
+   delete stack kStack
+   _Prepare
+   choose rectangle tool
+   drag from 20,20 to 40,30
+   set the rect of image "Paper" to 0,0,100,50
+   TestAssertIs "the imageData is as small as the image", the length of the imageData of image "Paper", 100 * 50 * 4
+   drag from 60,10 to 90,40
+   choose browse tool
+   TestAssertIs "   and the next stroke is where the mouse is", _Map("Paper"), "........../..FF..FFF./......FFF./......FFF./.........."
+end TestImageEditingAfterItsSize
+
+on TestImageEditingAfterItsAngle
+   _Prepare
+   choose rectangle tool
+   drag from 20,20 to 40,30
+   set the angle of image "Paper" to 180
+   TestAssertIs "the imageData is that of the turned picture", _Map("Paper"), "........../........../........../........../........../........../........../......FF../........../.........."
+   create card
+   go card 1
+   TestAssertIs "   also after the card changes", _Map("Paper"), "........../........../........../........../........../........../........../......FF../........../.........."
+   TestAssertIs "   and it keeps its angle", the angle of image "Paper", 180
+   drag from 20,20 to 40,30
+   choose browse tool
+   TestAssertIs "the next stroke is where the mouse is", _Map("Paper"), "........../........../..FF....../........../........../........../........../......FF../........../.........."
+   TestAssertIs "   in the picture as it was turned", the angle of image "Paper", 0
+end TestImageEditingAfterItsAngle
+
+----------------------------------------------------------------
+-- An image on another card, which isn't open
+
+private command _TestOnAnotherCard pDo, pMap
+   local tFile
+   if there is a stack kStack then
+      delete stack kStack
+   end if
+   _Prepare
+   _Draw "Paper"
+   create card
+   do pDo
+   put the tempName into tFile
+   save stack kStack as tFile
+   delete stack kStack
+   go stack tFile
+   delete file tFile
+   set the defaultStack to kStack
+   go card 1
+   TestAssertIs "what an image on another card has is saved after:" && replaceText(pDo, quote, ""), _Map("Paper"), pMap
+end _TestOnAnotherCard
+
+on TestImageEditingOnAnotherCard
+   _TestOnAnotherCard "flip image" && quote & "Paper" & quote && "of card 1 vertical", "........../........../........../........../........../........../........../..FF....../........../.........."
+   _TestOnAnotherCard "rotate image" && quote & "Paper" & quote && "of card 1 by 180", "........../........../........../........../........../........../........../......FF../........../.........."
+end TestImageEditingOnAnotherCard

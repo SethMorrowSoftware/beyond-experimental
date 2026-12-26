@@ -25,8 +25,15 @@ script can make.
 
 constant kStack = "MagnifyTest"
 
+local sBefore
+
 on TestTeardown
-   local tStack
+   local tStack, tName
+   choose browse tool
+   repeat for each key tName in sBefore
+      do "set the" && tName && "to sBefore[tName]"
+   end repeat
+   put empty into sBefore
    repeat for each item tStack in kStack & ",revIcons"
       if there is a stack tStack then
          delete stack tStack
@@ -153,3 +160,49 @@ on TestMagnifyShowsThePixels
       TestAssertIs "blue is blue in Magnify at" && tX, _ColorAt(tPixels, tX, 100), "0,0,255"
    end repeat
 end TestMagnifyShowsThePixels
+
+-- What is drawn in Magnify is drawn in the image, a point for each eight there
+on TestMagnifyPaints
+   local tFile
+   _Prepare
+   put the penColor into sBefore["penColor"]
+   put the dragSpeed into sBefore["dragSpeed"]
+   put the grid into sBefore["grid"]
+   set the penColor to "0,255,0"
+   set the dragSpeed to 0
+   set the grid to false
+   set the magnify of image "one" of card 1 of stack kStack to true
+   set the defaultStack to "Magnify"
+   choose pencil tool
+   drag from 44,44 to 124,44
+   TestAssertIs "a line is drawn in the image from where the mouse went down", _GreenIn("one"), \
+         "39,19 40,19 41,19 42,19 43,19 44,19 45,19 46,19 47,19 48,19"
+   drag from 44,84 to 124,84
+   TestAssertIs "   and another", the number of words of _GreenIn("one"), 20
+   choose browse tool
+
+   -- One that has a filename can't be drawn in
+   put the tempName into tFile
+   export image "two" of card 1 of stack kStack to file tFile as PNG
+   set the filename of image "two" of card 1 of stack kStack to tFile
+   set the magnify of image "two" of card 1 of stack kStack to true
+   choose pencil tool
+   drag from 44,44 to 124,44
+   choose browse tool
+   TestAssertIs "but not in one that has a filename", _GreenIn("two"), empty
+   TestAssertIs "   which it keeps", the filename of image "two" of card 1 of stack kStack, tFile
+   delete file tFile
+end TestMagnifyPaints
+
+-- The places in an image that are green
+private function _GreenIn pName
+   local tData, tPlaces, tAt
+   put the imageData of image pName of card 1 of stack kStack into tData
+   repeat with tAt = 0 to 100 * 60 - 1
+      if byteToNum(byte tAt * 4 + 2 of tData) is 0 and byteToNum(byte tAt * 4 + 3 of tData) is 255 then
+         put tAt mod 100 & comma & tAt div 100 & space after tPlaces
+      end if
+   end repeat
+   delete the last char of tPlaces
+   return tPlaces
+end _GreenIn

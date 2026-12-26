@@ -62,8 +62,6 @@ void MCImage::init()
 		im->createbrush(P_SPRAY);
 	else
 		MCTemplatesGetImage()->createbrush(P_SPRAY);
-
-	MCMutableImageRep::init();
 }
 
 void MCImage::shutdown()
@@ -71,8 +69,6 @@ void MCImage::shutdown()
 	MCGImageRelease(brush.image);
 	MCGImageRelease(spray.image);
 	MCGImageRelease(eraser.image);
-
-	MCMutableImageRep::shutdown();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -301,7 +297,7 @@ Boolean MCImage::noblack()
 void MCImage::cutimage()
 {
 	copyimage();
-	if (isediting() || convert_to_mutable())
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->cutoutsel();
 	}
@@ -336,7 +332,7 @@ void MCImage::copyimage()
 
 void MCImage::delimage()
 {
-	if (isediting() || convert_to_mutable())
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->cutoutsel();
 	}
@@ -346,7 +342,15 @@ void MCImage::delimage()
 
 void MCImage::selimage()
 {
-	if (isediting() || convert_to_mutable())
+	// (The whole picture is selected, at the size that the image has now: what is being
+	// drawn or selected in one of another size ends)
+	if (isediting() && !iseditingtosize())
+	{
+		canceldraw();
+		endsel();
+	}
+
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->selimage();
 	}
@@ -354,7 +358,7 @@ void MCImage::selimage()
 
 void MCImage::flipsel(Boolean p_horizontal)
 {
-	if (isediting() || convert_to_mutable())
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->flipsel(p_horizontal);
 	}
@@ -362,7 +366,11 @@ void MCImage::flipsel(Boolean p_horizontal)
 
 void MCImage::rotatesel(int16_t p_angle)
 {
-	if (isediting() || convert_to_mutable())
+	// (Without a selection it is the whole picture too)
+	if (isediting() && !iseditingtosize())
+		canceldraw();
+
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->rotatesel(p_angle);
 	}
@@ -370,7 +378,7 @@ void MCImage::rotatesel(int16_t p_angle)
 
 void MCImage::pasteimage(MCImage *clipimage)
 {
-	if (isediting() || convert_to_mutable())
+	if (convert_to_mutable())
 	{
 		MCImageBitmap *t_bitmap = nil;
 		if (clipimage->lockbitmap(t_bitmap, false))

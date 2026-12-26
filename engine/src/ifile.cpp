@@ -135,7 +135,9 @@ bool MCImageCompress(MCImageBitmap *p_bitmap, bool p_dither, MCImageCompressedBi
 
 void MCImage::recompress()
 {
-	if (!opened || !isediting())
+	// (An image can be flipped or rotated while it isn't open, on another card: what it
+	// saves is that picture too)
+	if (!isediting())
 		return;
 
 	finishediting();

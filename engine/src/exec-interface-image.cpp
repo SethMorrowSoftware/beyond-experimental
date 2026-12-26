@@ -618,7 +618,12 @@ void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
             
             MCImageBitmap *t_bitmap = nil;
             
-            if (m_rep->GetType() == kMCImageRepMutable)
+            // (An image that got another size since the paint tools began is
+            // read at the size it has now, as any image is. It isn't opened
+            // for it, as it would be taken from the tools when it is closed.)
+            bool t_edited = isediting();
+            bool t_direct = iseditingtosize();
+            if (t_direct)
             {
                 t_success = static_cast<MCMutableImageRep *>(m_rep)->LockBitmap(0, 0, t_bitmap);
             }
@@ -629,7 +634,8 @@ void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
                     setflag(true, F_LOCK_LOCATION);
                     t_tmp_locked = true;
                 }
-                openimage();
+                if (!t_edited)
+                    openimage();
                 t_success = lockbitmap(t_bitmap, false);
             }
             // IM-2014-09-02: [[ Bug 13295 ]] Call lockbitmap() insted of copybitmap() to avoid unnecessary copy
@@ -648,7 +654,7 @@ void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
 #endif
             }
             
-            if (m_rep->GetType() == kMCImageRepMutable)
+            if (t_direct)
             {
                 static_cast<MCMutableImageRep *>(m_rep)->UnlockBitmap(0, t_bitmap);
             }
@@ -657,7 +663,8 @@ void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
                 unlockbitmap(t_bitmap);
                 if (t_tmp_locked)
                     setflag(false, F_LOCK_LOCATION);
-                closeimage();
+                if (!t_edited)
+                    closeimage();
             }
         }
     }
@@ -763,7 +770,12 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
             
             MCImageBitmap *t_bitmap = nil;
             
-            if (m_rep->GetType() == kMCImageRepMutable)
+            // (An image that got another size since the paint tools began is
+            // read at the size it has now, as any image is. It isn't opened
+            // for it, as it would be taken from the tools when it is closed.)
+            bool t_edited = isediting();
+            bool t_direct = iseditingtosize();
+            if (t_direct)
             {
                 t_success = static_cast<MCMutableImageRep *>(m_rep)->LockBitmap(0, 0, t_bitmap);
             }
@@ -774,7 +786,8 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
                     setflag(true, F_LOCK_LOCATION);
                     t_tmp_locked = true;
                 }
-                openimage();
+                if (!t_edited)
+                    openimage();
                 t_success = lockbitmap(t_bitmap, true);
             }
             
@@ -797,7 +810,7 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
 				}
 			}
             
-            if (m_rep->GetType() == kMCImageRepMutable)
+            if (t_direct)
             {
                 static_cast<MCMutableImageRep *>(m_rep)->UnlockBitmap(0, t_bitmap);
             }
@@ -806,7 +819,8 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
                 unlockbitmap(t_bitmap);
                 if (t_tmp_locked)
                     setflag(false, F_LOCK_LOCATION);
-                closeimage();
+                if (!t_edited)
+                    closeimage();
             }
 		}
 	}

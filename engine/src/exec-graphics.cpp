@@ -115,7 +115,7 @@ void MCGraphicsEvalIsNotWithin(MCExecContext& ctxt, MCPoint p_point, MCRectangle
 void MCGraphicsExecFlipSelection(MCExecContext& ctxt, bool p_horizontal)
 {
     // MW-2013-07-01: [[ Bug 10999 ]] Throw an error if the image is not editable.
-    if (MCactiveimage->getflag(F_HAS_FILENAME))
+    if (MCactiveimage && MCactiveimage->getflag(F_HAS_FILENAME))
     {
         ctxt . LegacyThrow(EE_FLIP_NOTIMAGE);
         return;
@@ -138,11 +138,15 @@ void MCGraphicsExecFlipImage(MCExecContext& ctxt, MCImage *p_image, bool p_horiz
         return;
     }
 
+	MCImageHandle t_image = p_image->GetHandle();
 	p_image->selimage();
 
-	MCGraphicsExecFlipSelection(ctxt, p_horizontal);
+	// (A handler of undoChanged can delete the image, choose another tool or select another image)
+	if (t_image)
+		t_image->flipsel(p_horizontal);
 
-	MCcurtool = MColdtool;
+	if (MCcurtool == T_SELECT)
+		MCcurtool = MColdtool;
     
     // IM-2013-06-28: [[ Bug 10999 ]] ensure MCactiveimage is not null when calling endsel() method
     if (MCactiveimage)

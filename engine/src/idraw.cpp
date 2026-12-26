@@ -688,10 +688,16 @@ Boolean MCImage::magmdown(uint2 which)
     // PM-2014-04-01: [[Bug 11072]] Convert image to mutable if an editing tool is selected, to prevent LC crashing
     if (isEditingTool(getstack()->gettool(this)))
     {
-        convert_to_mutable();
-    
-        if (static_cast<MCMutableImageRep *>(m_rep)->image_mdown(which) == True)
-            return True;
+        // (An image with a filename can't be painted in. A picture that was made just now
+        // doesn't know where the mouse is)
+        bool t_editing = canedit();
+        if (convert_to_mutable())
+        {
+            if (!t_editing)
+                static_cast<MCMutableImageRep *>(m_rep)->image_mfocus(mx, my);
+            if (static_cast<MCMutableImageRep *>(m_rep)->image_mdown(which) == True)
+                return True;
+        }
     }
 
 	state |= CS_MFOCUSED;

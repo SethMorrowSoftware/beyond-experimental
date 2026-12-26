@@ -487,7 +487,7 @@ Boolean MCImage::mdown(uint2 which)
 						break;
 					}
 
-					if (isediting() &&
+					if (canedit() &&
 						static_cast<MCMutableImageRep *>(m_rep) -> image_mdown(which))
 						return True;
 
@@ -749,7 +749,15 @@ void MCImage::undo(Ustruct *us)
 	switch (us->type)
 	{
 	case UT_PAINT:
-		static_cast<MCMutableImageRep*>(m_rep)->image_undo(us);
+		{
+			// The image has another picture than the one that was painted in when it was
+			// saved or copied, say, or got new data. The painting can be taken back in it
+			// if it has the same size.
+			if (!isediting() && !reopenediting(us->ud.picture))
+				break;
+
+			static_cast<MCMutableImageRep*>(m_rep)->image_undo(us);
+		}
 		break;
 	default:
 		MCControl::undo(us);
@@ -761,8 +769,8 @@ void MCImage::freeundo(Ustruct *us)
 	switch (us->type)
 	{
 	case UT_PAINT:
-		if (m_rep != nil && m_rep->GetType() == kMCImageRepMutable)
-			static_cast<MCMutableImageRep*>(m_rep)->image_freeundo(us);
+		MCImageFreeBitmap(us->ud.picture);
+		us->ud.picture = nil;
 		break;
 	default:
 		MCControl::freeundo(us);
@@ -1687,13 +1695,26 @@ bool MCImage::isediting() const
 	return m_rep != nil && m_rep->GetType() == kMCImageRepMutable;
 }
 
+bool MCImage::iseditingtosize() const
+{
+	uindex_t t_width, t_height;
+	return isediting() && angle == 0 && m_rep->GetGeometry(t_width, t_height)
+	        && t_width == rect.width && t_height == rect.height;
+}
+
+bool MCImage::canedit() const
+{
+	return isediting()
+	        && (static_cast<MCMutableImageRep *>(m_rep)->isbusy() || iseditingtosize());
+}
+
 bool MCImage::convert_to_mutable()
 {
 	// referenced images cannot be edited
 	if (getflag(F_HAS_FILENAME))
 		return false;
 
-	if (m_rep != nil && m_rep->GetType() == kMCImageRepMutable)
+	if (canedit())
 		return true;
 
 	bool t_success = true;
@@ -1729,6 +1750,33 @@ bool MCImage::convert_to_mutable()
 	return t_success;
 }
 
+// Makes the picture that the image has one to edit, as it is: the image goes on to show it at
+// the size and the angle that it has. It must have the size of another picture.
+bool MCImage::reopenediting(const MCImageBitmap *p_like)
+{
+	uindex_t t_width, t_height;
+	if (p_like == nil || m_rep == nil || getflag(F_HAS_FILENAME)
+	    || m_rep->GetType() == kMCImageRepVector
+	    || !m_rep->GetGeometry(t_width, t_height)
+	    || t_width != p_like->width || t_height != p_like->height)
+		return false;
+
+	MCMutableImageRep *t_rep = nil;
+	MCImageBitmap *t_bitmap = nil;
+	MCImageRep *t_old_rep = m_rep;
+	if (t_old_rep->LockBitmap(0, 1.0, t_bitmap))
+	{
+		t_rep = new (nothrow) MCMutableImageRep(this, t_bitmap);
+		t_old_rep->UnlockBitmap(0, t_bitmap);
+	}
+	if (t_rep == nil)
+		return false;
+
+	setrep(t_rep);
+
+	return true;
+}
+
 void MCImage::startediting(uint16_t p_which)
 {
 	bool t_success = convert_to_mutable();
@@ -1753,10 +1801,19 @@ void MCImage::finishediting()
 	if (MCactiveimage == this)
 		MCactiveimage = nil;
 
+	// (What was moved with the select tool, or pasted, is where it is seen. The dashes
+	// around it go)
+	if (static_cast<MCMutableImageRep *>(m_rep)->has_selection())
+		layer_redrawall();
+	static_cast<MCMutableImageRep *>(m_rep)->putdownsel();
+
 	bool t_success = true;
 
 	MCImageRep *t_rep = m_rep;
 	MCImageBitmap *t_bitmap = nil;
+
+	// (An angle that was set since the editing began turns this picture, so it stays)
+	uint2 t_angle = angle;
 
 	t_success = t_rep->LockBitmap(0, 1.0, t_bitmap);
 	if (t_success)
@@ -1765,6 +1822,8 @@ void MCImage::finishediting()
 		//   image was saved without it.
 		t_success = setbitmap(t_bitmap, 1.0) || setrlebitmap(t_bitmap);
 	t_rep->UnlockBitmap(0, t_bitmap);
+
+	angle = t_angle;
 
 	/* UNCHECKED */ MCAssert(t_success);
 }
