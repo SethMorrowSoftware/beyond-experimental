@@ -138,9 +138,9 @@ void MCScreenDC::common_open(void)
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0;
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF;
 	
-	MCselectioncolor = MCpencolor = black_pixel;
+	MCselectioncolor = black_pixel;
 	
-	MConecolor = MCbrushcolor = white_pixel;
+	MConecolor = white_pixel;
 	
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	

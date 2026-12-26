@@ -16,7 +16,7 @@ git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetche
 | --- | --- |
 | [FIXME](#fixme) | 64 |
 | [HACK](#hack) | 30 |
-| [TODO](#todo) | 413 |
+| [TODO](#todo) | 412 |
 
 ## FIXME
 
@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1195](engine/src/funcs.h#L1195) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1652](engine/src/funcs.h#L1652) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:717](engine/src/globals.cpp#L717) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:679](engine/src/globals.cpp#L679) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:345](engine/src/sysspec-url.cpp#L345) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -216,13 +216,13 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 
 ## TODO
 
-Work left for later. 413 notes, by part of the repository:
+Work left for later. 412 notes, by part of the repository:
 
-[engine](#todo-engine) (250), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
+[engine](#todo-engine) (249), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
 
 <a id="todo-engine"></a>
 
-### TODO: engine (250)
+### TODO: engine (249)
 
 - [engine/exec-tests/filters/EvalUniDecode.test:35](engine/exec-tests/filters/EvalUniDecode.test#L35) `TODO - add this platform :)`
 - [engine/exec-tests/filters/EvalUniEncode.test:35](engine/exec-tests/filters/EvalUniEncode.test#L35) `TODO - add this platform :)`
@@ -244,9 +244,9 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/clipboard.cpp:83](engine/src/clipboard.cpp#L83) `TODO: atomic operations`
 - [engine/src/customprinter.cpp:366](engine/src/customprinter.cpp#L366) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/customprinter.cpp:595](engine/src/customprinter.cpp#L595) `TODO: Make the rasterization scale depend in some way on current scaling,`
-- [engine/src/desktop-dc.cpp:147](engine/src/desktop-dc.cpp#L147) `COCOA-TODO: Is this still needed?`
-- [engine/src/desktop-dc.cpp:272](engine/src/desktop-dc.cpp#L272) `COCOA-TODO: This is Mac specific`
-- [engine/src/desktop-dc.cpp:276](engine/src/desktop-dc.cpp#L276) `COCOA-TODO: These values should be queryable (once we figure out what`
+- [engine/src/desktop-dc.cpp:154](engine/src/desktop-dc.cpp#L154) `COCOA-TODO: Is this still needed?`
+- [engine/src/desktop-dc.cpp:279](engine/src/desktop-dc.cpp#L279) `COCOA-TODO: This is Mac specific`
+- [engine/src/desktop-dc.cpp:283](engine/src/desktop-dc.cpp#L283) `COCOA-TODO: These values should be queryable (once we figure out what`
 - [engine/src/desktop-menu.cpp:128](engine/src/desktop-menu.cpp#L128) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
 - [engine/src/desktop-stack.cpp:102](engine/src/desktop-stack.cpp#L102) `|| mode == WM_DRAWER)  // COCOA-TODO: Implement drawers`
 - [engine/src/desktop-stack.cpp:270](engine/src/desktop-stack.cpp#L270) `COCOA-TODO: Make sure contained views also scroll (?)`
@@ -259,7 +259,7 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/dskmac.cpp:1202](engine/src/dskmac.cpp#L1202) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1604](engine/src/dskmac.cpp#L1604) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
 - [engine/src/dskmac.cpp:3222](engine/src/dskmac.cpp#L3222) `TODO: Report errno appropriately.`
-- [engine/src/dskmain.cpp:264](engine/src/dskmain.cpp#L264) `TODO Remove -g,-geometry flag because it's not used any more`
+- [engine/src/dskmain.cpp:265](engine/src/dskmain.cpp#L265) `TODO Remove -g,-geometry flag because it's not used any more`
 - [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/em-dc.js:242](engine/src/em-dc.js#L242) `TODO - handle cleanup of embedded canvas`
@@ -305,8 +305,8 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
 - [engine/src/lnxans.cpp:387](engine/src/lnxans.cpp#L387) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:130](engine/src/lnxcursor.cpp#L130) `TODO: do we need to do this?`
-- [engine/src/lnxdcs.cpp:323](engine/src/lnxdcs.cpp#L323) `TODO: equivalent in GDK?`
-- [engine/src/lnxdcs.cpp:645](engine/src/lnxdcs.cpp#L645) `TODO - We may need to do clipboard persistance here`
+- [engine/src/lnxdcs.cpp:324](engine/src/lnxdcs.cpp#L324) `TODO: equivalent in GDK?`
+- [engine/src/lnxdcs.cpp:644](engine/src/lnxdcs.cpp#L644) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:51](engine/src/lnxflst.cpp#L51) `TODO: We need to revise the situation periodically and implement`
 - [engine/src/lnxstack.cpp:310](engine/src/lnxstack.cpp#L310) `TODO: initial input focus`
 - [engine/src/lnxstack.cpp:370](engine/src/lnxstack.cpp#L370) `TODO: is this just another way of ensuring on-top-ness?`
@@ -314,11 +314,10 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/lnxstack.cpp:480](engine/src/lnxstack.cpp#L480) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
-- [engine/src/mac-core.mm:1750](engine/src/mac-core.mm#L1750) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
-- [engine/src/mac-core.mm:1817](engine/src/mac-core.mm#L1817) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
-- [engine/src/mac-core.mm:1890](engine/src/mac-core.mm#L1890) `COCOA-TODO: Clean up this external dependency.`
-- [engine/src/mac-core.mm:2412](engine/src/mac-core.mm#L2412) `COCOA-TODO: Abstract Command/Control switching.`
-- [engine/src/mac-core.mm:2520](engine/src/mac-core.mm#L2520) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
+- [engine/src/mac-core.mm:1751](engine/src/mac-core.mm#L1751) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
+- [engine/src/mac-core.mm:1818](engine/src/mac-core.mm#L1818) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
+- [engine/src/mac-core.mm:2408](engine/src/mac-core.mm#L2408) `COCOA-TODO: Abstract Command/Control switching.`
+- [engine/src/mac-core.mm:2516](engine/src/mac-core.mm#L2516) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
 - [engine/src/mac-menu.mm:1921](engine/src/mac-menu.mm#L1921) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-surface.mm:34](engine/src/mac-surface.mm#L34) `COCOA-TODO: Clean up external linkage for surface.`
 - [engine/src/mac-surface.mm:219](engine/src/mac-surface.mm#L219) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
@@ -408,13 +407,13 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/platform.h:460](engine/src/platform.h#L460) `COCOA-TODO: Do these key codes need to be mapped?`
 - [engine/src/platform.h:478](engine/src/platform.h#L478) `TODO-REVIEW: Perhaps these would be better classed as metrics?`
 - [engine/src/platform.h:726](engine/src/platform.h#L726) `COCOA-TODO: Add other drag operation types.`
-- [engine/src/player-platform.cpp:220](engine/src/player-platform.cpp#L220) `TODO: Update this ugly way of adding the inner shadow 'manually'`
-- [engine/src/player-platform.cpp:500](engine/src/player-platform.cpp#L500) `TODO: This popup_closed is for the volume, not the rate`
-- [engine/src/player-platform.cpp:562](engine/src/player-platform.cpp#L562) `TODO: Update this ugly way of adding the inner shadow 'manually'`
-- [engine/src/player-platform.cpp:1958](engine/src/player-platform.cpp#L1958) `COCOA-TODO`
-- [engine/src/player-platform.cpp:2083](engine/src/player-platform.cpp#L2083) `COCOA-TODO: MCPlayer::getnodes();`
-- [engine/src/player-platform.cpp:2089](engine/src/player-platform.cpp#L2089) `COCOA-TODO: MCPlayer::gethotspots();`
-- [engine/src/player-platform.cpp:2623](engine/src/player-platform.cpp#L2623) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:221](engine/src/player-platform.cpp#L221) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:501](engine/src/player-platform.cpp#L501) `TODO: This popup_closed is for the volume, not the rate`
+- [engine/src/player-platform.cpp:563](engine/src/player-platform.cpp#L563) `TODO: Update this ugly way of adding the inner shadow 'manually'`
+- [engine/src/player-platform.cpp:1959](engine/src/player-platform.cpp#L1959) `COCOA-TODO`
+- [engine/src/player-platform.cpp:2084](engine/src/player-platform.cpp#L2084) `COCOA-TODO: MCPlayer::getnodes();`
+- [engine/src/player-platform.cpp:2090](engine/src/player-platform.cpp#L2090) `COCOA-TODO: MCPlayer::gethotspots();`
+- [engine/src/player-platform.cpp:2624](engine/src/player-platform.cpp#L2624) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/segment.cpp:108](engine/src/segment.cpp#L108) `TODO: implement`
 - [engine/src/segment.cpp:386](engine/src/segment.cpp#L386) `TODO: vertical alignment`
 - [engine/src/segment.cpp:556](engine/src/segment.cpp#L556) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
@@ -451,19 +450,19 @@ Work left for later. 413 notes, by part of the repository:
 - [engine/src/w32printer.cpp:543](engine/src/w32printer.cpp#L543) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/w32stack.cpp:560](engine/src/w32stack.cpp#L560) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
 - [engine/src/w32stack.cpp:1247](engine/src/w32stack.cpp#L1247) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`
-- [engine/src/widget-events.cpp:190](engine/src/widget-events.cpp#L190) `WIDGET-TODO: Reinstate FocusEnter`
-- [engine/src/widget-events.cpp:202](engine/src/widget-events.cpp#L202) `WIDGET-TODO: Reinstate FocusLeave`
-- [engine/src/widget-events.cpp:206](engine/src/widget-events.cpp#L206) `TODO: does the unfocus *always* happen before the next focus?`
-- [engine/src/widget-events.cpp:243](engine/src/widget-events.cpp#L243) `WIDGET-TODO: Reinstate keyDown`
-- [engine/src/widget-events.cpp:253](engine/src/widget-events.cpp#L253) `WIDGET-TODO: Reinstate keyUp`
-- [engine/src/widget-events.cpp:415](engine/src/widget-events.cpp#L415) `WIDGET-TODO: Reinstate DragStart`
-- [engine/src/widget-events.cpp:854](engine/src/widget-events.cpp#L854) `WIDGET-TODO: Reinstate DragMove`
-- [engine/src/widget-events.cpp:872](engine/src/widget-events.cpp#L872) `WIDGET-TODO: Reinstate DragEnter`
-- [engine/src/widget-events.cpp:902](engine/src/widget-events.cpp#L902) `WIDGET-TODO: Reinstate DragLeave`
-- [engine/src/widget-events.cpp:1066](engine/src/widget-events.cpp#L1066) `WIDGET-TODO: Reinstate keyDown`
-- [engine/src/widget-events.cpp:1068](engine/src/widget-events.cpp#L1068) `Todo: key gesture (shortcuts, accelerators, etc) processing`
-- [engine/src/widget-events.cpp:1100](engine/src/widget-events.cpp#L1100) `WIDGET-TODO: Reinstate keyUp`
-- [engine/src/widget-events.cpp:1102](engine/src/widget-events.cpp#L1102) `Todo: key gesture (shortcuts, accelerators, etc) processing`
+- [engine/src/widget-events.cpp:195](engine/src/widget-events.cpp#L195) `WIDGET-TODO: Reinstate FocusEnter`
+- [engine/src/widget-events.cpp:207](engine/src/widget-events.cpp#L207) `WIDGET-TODO: Reinstate FocusLeave`
+- [engine/src/widget-events.cpp:211](engine/src/widget-events.cpp#L211) `TODO: does the unfocus *always* happen before the next focus?`
+- [engine/src/widget-events.cpp:248](engine/src/widget-events.cpp#L248) `WIDGET-TODO: Reinstate keyDown`
+- [engine/src/widget-events.cpp:258](engine/src/widget-events.cpp#L258) `WIDGET-TODO: Reinstate keyUp`
+- [engine/src/widget-events.cpp:420](engine/src/widget-events.cpp#L420) `WIDGET-TODO: Reinstate DragStart`
+- [engine/src/widget-events.cpp:859](engine/src/widget-events.cpp#L859) `WIDGET-TODO: Reinstate DragMove`
+- [engine/src/widget-events.cpp:877](engine/src/widget-events.cpp#L877) `WIDGET-TODO: Reinstate DragEnter`
+- [engine/src/widget-events.cpp:907](engine/src/widget-events.cpp#L907) `WIDGET-TODO: Reinstate DragLeave`
+- [engine/src/widget-events.cpp:1071](engine/src/widget-events.cpp#L1071) `WIDGET-TODO: Reinstate keyDown`
+- [engine/src/widget-events.cpp:1073](engine/src/widget-events.cpp#L1073) `Todo: key gesture (shortcuts, accelerators, etc) processing`
+- [engine/src/widget-events.cpp:1105](engine/src/widget-events.cpp#L1105) `WIDGET-TODO: Reinstate keyUp`
+- [engine/src/widget-events.cpp:1107](engine/src/widget-events.cpp#L1107) `Todo: key gesture (shortcuts, accelerators, etc) processing`
 - [engine/src/widget-popup.cpp:375](engine/src/widget-popup.cpp#L375) `TODO - throw memory error`
 - [engine/src/widget-popup.cpp:470](engine/src/widget-popup.cpp#L470) `TODO - throw error`
 - [engine/src/widget-syntax.cpp:440](engine/src/widget-syntax.cpp#L440) `TODO - coordinate transform`

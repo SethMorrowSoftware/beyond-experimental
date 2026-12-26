@@ -1363,8 +1363,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 				}
 				else
 					if (menumode == WM_POPUP
-					        && MCU_abs(MCmousex - startx) < MCdoubledelta
-					        && MCU_abs(MCmousey - starty) < MCdoubledelta)
+					        && MCU_abs(MCmousex - startx) < MCInterfacePointerSettings() . double_delta
+					        && MCU_abs(MCmousey - starty) < MCInterfacePointerSettings() . double_delta)
 						return True;
 
 		// MW-2005-03-07: With this ordering, the menumup goes into an infinite

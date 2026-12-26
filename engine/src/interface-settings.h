@@ -20,13 +20,16 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "stackfileformat.h"
 
+#include "pointer-settings.h"
+
 // The settings of the interface that belong to no object, in groups by what
 // they are for. Scripts make them with global properties, and the functions of
 // those properties, in exec-interface2.cpp, keep them: the rest of the engine
 // can only read them, here. All of it is on the thread that scripts run on.
 //
 // A setting begins as it says here, and does so again when an engine starts in
-// a process that had one before (MCInterfaceInitializeSettings).
+// a process that had one before (MCInterfaceInitializeSettings). For some, a
+// screen that opens then asks the system.
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -49,19 +52,31 @@ struct MCPaintToolSettings
 	// nil when there are none
 	const uint1 *dashes = nil;
 	uint2 dash_count = 0;
+	// The penColor and the brushColor, black and white, and the pictures that are
+	// drawn in their place when there are any (penPattern, brushPattern)
+	MCColor pen_color = {0, 0, 0};
+	MCColor brush_color = {0xFFFF, 0xFFFF, 0xFFFF};
+	MCPatternRef pen_pattern = nil;
+	MCPatternRef brush_pattern = nil;
 };
 
 const MCPaintToolSettings& MCInterfacePaintToolSettings(void);
 
-// How fast things go: in milliseconds, and the move_speed in pixels a second
+// How fast things go: in milliseconds, and the two speeds in pixels a second
 struct MCRateSettings
 {
+	// How long nothing has gone on when idle is sent, and then how often
+	int4 idle_rate = 200;
+	// How long the caret is seen, and then is not
+	uint2 blink_rate = 600;
 	uint2 repeat_rate = 50;
 	uint2 repeat_delay = 250;
 	uint2 typing_rate = 100;
 	uint2 sync_rate = 20;
 	uint2 effect_rate = 2000;
 	uint2 move_speed = 200;
+	// 0 is at once. It lasts as long as the message that a script sets it in
+	uint2 drag_speed = 0;
 	// 0 is no tool tips
 	uint2 tool_tip_delay = 500;
 };
@@ -101,6 +116,7 @@ struct MCControlSettings
 	bool allow_inline_input = true;
 	bool modifier_raw_keys = false;
 	bool select_grouped_controls = false;
+	bool relayer_grouped_controls = false;
 	// The selectionMode: "intersect", or "surround" when this is false
 	bool select_intersecting = true;
 	bool proportional_thumbs = true;
@@ -125,6 +141,22 @@ struct MCFormatSettings
 };
 
 const MCFormatSettings& MCInterfaceFormatSettings(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The few that the engine itself changes too
+
+// (any number, where the idleRate that a script sets is 1 or more)
+void MCInterfaceChangeIdleRate(int4 p_rate);
+void MCInterfaceChangeDragSpeed(uint2 p_speed);
+void MCInterfaceChangeRelayerGroupedControls(bool p_value);
+
+// Without what a script's change of these does besides: the names of the colors stay
+// as they are, and so do the patterns
+void MCInterfaceChangePaintColors(const MCColor& p_pen, const MCColor& p_brush);
+// What a click with the dropper tool does
+void MCInterfacePickPenColor(const MCColor& p_color);
+void MCInterfacePickBrushColor(const MCColor& p_color);
 
 ////////////////////////////////////////////////////////////////////////////////
 

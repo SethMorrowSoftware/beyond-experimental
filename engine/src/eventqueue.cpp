@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "stack.h"
 #include "card.h"
 #include "field.h"
@@ -367,9 +368,9 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 
 			if (t_event -> mouse . press . state == kMCMousePressStateDown)
 			{
-				if (t_event -> mouse . time - s_click_time < MCdoubletime &&
-					MCU_abs(MCclicklocx - MCmousex) < MCdoubledelta &&
-					MCU_abs(MCclicklocy - MCmousey) < MCdoubledelta)
+				if (t_event -> mouse . time - s_click_time < MCInterfacePointerSettings() . double_time &&
+					MCU_abs(MCclicklocx - MCmousex) < MCInterfacePointerSettings() . double_delta &&
+					MCU_abs(MCclicklocy - MCmousey) < MCInterfacePointerSettings() . double_delta)
 					s_click_count += 1;
 				else
 					s_click_count = 0;
@@ -493,8 +494,8 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			// no drag and drop.
 			if (t_menu == nil && MCbuttonstate != 0 && !s_drag_click &&
 				MCmousestackptr && MCclickstackptr == MCmousestackptr &&
-				(MCU_abs(MCmousex - MCclicklocx) >= MCdragdelta ||
-				 MCU_abs(MCmousey - MCclicklocy) >= MCdragdelta))
+				(MCU_abs(MCmousex - MCclicklocx) >= MCInterfacePointerSettings() . drag_delta ||
+				 MCU_abs(MCmousey - MCclicklocy) >= MCInterfacePointerSettings() . drag_delta))
 			{
 				s_drag_click = true;
 				MCdispatcher -> wmdrag(MCmousestackptr -> getwindow());

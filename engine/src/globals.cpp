@@ -107,7 +107,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 Bool MCquit;
 Bool MCquitisexplicit;
-int MCidleRate = 200;
 
 Boolean MCaqua;
 
@@ -133,13 +132,10 @@ int2 MCnstacks = 0;
 
 Boolean MCnofiles = False;
 uint4 MCsecuremode = 0;
-Boolean MCnopixmaps;
-Boolean MClowrestimers;
 
 uint4 MCeventtime;
 uint2 MCbuttonstate;
 uint2 MCmodifierstate;
-uint2 MCextendkey = 5;
 int2 MCclicklocx;
 int2 MCclicklocy;
 int2 MCmousex;
@@ -155,10 +151,6 @@ char *MCdisplayname = NULL;
 uint4 MCvisualid;
 MCColor MCzerocolor;
 MCColor MConecolor;
-MCColor MCpencolor;
-MCColor MCbrushcolor;
-MCPatternRef MCpenpattern;
-MCPatternRef MCbrushpattern;
 MCImageList *MCpatternlist;
 MCColor MCaccentcolor;
 MCColor MChilitecolor = { 0, 0, 0x8080 };
@@ -167,7 +159,6 @@ Linkatts MClinkatts = { { 0, 0, 0xEFBE }, NULL,
                         { 0xFFFF, 0, 0 }, NULL,
                         { 0x5144, 0x1861, 0x8038 }, NULL, True };
 Boolean MChypertalkshowgroups;
-Boolean MCrelayergrouped;
 MCRectangle MCwbr;
 
 real8 MCinfinity = 0.0;
@@ -195,7 +186,6 @@ MCDragActionSet MCallowabledragactions;
 uint4 MCdragimageid;
 MCPoint MCdragimageoffset;
 MCObjectHandle MCdragtargetptr;
-uint2 MCdragdelta = 4;
 
 MCUndolist *MCundos;
 MCSellist *MCselected;
@@ -256,10 +246,6 @@ uint2 MCfocuswidth = 2;
 uint2 MCsizewidth = 8;
 uint2 MCminsize = 8;
 uint2 MCcloneoffset = 32;
-uint2 MCdoubledelta = 4;
-uint2 MCdoubletime = 250;
-uint2 MCblinkrate = 600;
-uint2 MCdragspeed = 0;
 Boolean MCabortscript;
 Boolean MCalarm;
 Boolean MCallowinterrupts = True;
@@ -305,13 +291,8 @@ bool MCfastpaths = true;
 Boolean MClockmenus;
 Boolean MClockmessages;
 Boolean MClockrecent;
-Boolean MCuseprivatecmap;
 Tool MCcurtool = T_BROWSE;
 Tool MColdtool = T_BROWSE;
-Boolean MCmultiple;
-uint2 MCmultispace = 1;
-uint2 MCmagnification = 8;
-Boolean MCtextarrows = True;
 MCString MCtruemcstring;
 MCString MCfalsemcstring;
 MCString MCnullmcstring;
@@ -381,19 +362,15 @@ void X_clear_globals(void)
 {
 	MCquit = False;
 	MCquitisexplicit = False;
-	MCidleRate = 200;
 	/* FRAGILE */ MCcmd = nullptr;
     MCappcodepath = nullptr;
 	MCstacknames = nil;
 	MCnstacks = 0;
 	MCnofiles = False;
 	MCsecuremode = 0;
-	MCnopixmaps = False;
-	MClowrestimers = False;
 	MCeventtime = 0;
 	MCbuttonstate = 0;
 	MCmodifierstate = 0;
-	MCextendkey = 5;
 	MCclicklocx = 0;
 	MCclicklocy = 0;
 	MCmousex = 0;
@@ -407,10 +384,6 @@ void X_clear_globals(void)
 	MCvisualid = 0;
 	memset(&MCzerocolor, 0, sizeof(MCColor));
 	memset(&MConecolor, 0, sizeof(MCColor));
-	memset(&MCpencolor, 0, sizeof(MCColor));
-	memset(&MCbrushcolor, 0, sizeof(MCColor));
-	MCpenpattern = nil;
-	MCbrushpattern = nil;
 	MCpatternlist = nil;
 	memset(&MCaccentcolor, 0, sizeof(MCColor));
 	memset(&MChilitecolor, 0, sizeof(MCColor));
@@ -424,7 +397,6 @@ void X_clear_globals(void)
 	MClinkatts . visitedcolor . blue = 0x8038;
 	MClinkatts . underline = True;
 	MChypertalkshowgroups = False;
-	MCrelayergrouped = False;
 	memset(&MCwbr, 0, sizeof(MCRectangle));
 	MCinfinity = 0.0;
 	MCcheckstack = True;
@@ -451,7 +423,6 @@ void X_clear_globals(void)
 	MCdragimageid = 0;
 	memset(&MCdragimageoffset, 0, sizeof(MCPoint));
 	MCdragtargetptr = nil;
-	MCdragdelta = 4;
 	MCundos = nil;
 	MCselected = nil;
 	MCstacks = nil;
@@ -507,10 +478,6 @@ void X_clear_globals(void)
 	MCsizewidth = 8;
 	MCminsize = 8;
 	MCcloneoffset = 32;
-	MCdoubledelta = 4;
-	MCdoubletime = 250;
-	MCblinkrate = 600;
-	MCdragspeed = 0;
 	MCabortscript = False;
 	MCalarm = False;
 	MCallowinterrupts = True;
@@ -558,13 +525,8 @@ void X_clear_globals(void)
 	MClockmenus = False;
 	MClockmessages = False;
 	MClockrecent = False;
-	MCuseprivatecmap = False;
 	MCcurtool = T_BROWSE;
 	MColdtool = T_BROWSE;
-	MCmultiple = False;
-	MCmultispace = 1;
-	MCmagnification = 8;
-	MCtextarrows = True;
 	MCcurtheme = nil;
 
 	MCtruemcstring = MCtruestring;

@@ -910,9 +910,9 @@ void MCStack::kfocus()
 			curcard->kfocus();
 		updatemenubar();
 		if (hashandlers & HH_IDLE)
-			MCscreen->addtimer(this, MCM_idle, MCidleRate);
+			MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		if (curcard->gethashandlers() & HH_IDLE)
-			MCscreen->addtimer(curcard, MCM_idle, MCidleRate);
+			MCscreen->addtimer(curcard, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 	}
 }
 
@@ -1295,7 +1295,7 @@ void MCStack::timer(MCNameRef mptr, MCParameter *params)
 				if (message(mptr, params, True, True) == ES_ERROR)
 					senderror();
 				else
-					MCscreen->addtimer(this, MCM_idle, MCidleRate);
+					MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 			}
 		}
 		else

@@ -463,6 +463,9 @@ void MCImage::canceldraw(void)
 		static_cast<MCMutableImageRep*>(m_rep)->canceldraw();
 }
 
+// How many times as large the Magnify stack shows a picture
+static const uint2 kMagnification = 8;
+
 void MCImage::startmag(int2 x, int2 y)
 {
 	MCStack *sptr = getstack()->findstackname(MCNAME("Magnify"));
@@ -475,22 +478,22 @@ void MCImage::startmag(int2 x, int2 y)
 
     MCExecContext ctxt(this, nil, nil);
     
-    sptr->SetMaxWidth(ctxt, rect.width * MCmagnification);
+    sptr->SetMaxWidth(ctxt, rect.width * kMagnification);
 
-    sptr->SetMaxHeight(ctxt, rect.height * MCmagnification);
+    sptr->SetMaxHeight(ctxt, rect.height * kMagnification);
 
 	uint2 ssize = MCU_min(32, rect.width);
 	
-    sptr->SetWidth(ctxt, ssize * MCmagnification);
+    sptr->SetWidth(ctxt, ssize * kMagnification);
 
 	ssize = MCU_min(32, rect.height);
 
-    sptr->SetHeight(ctxt, ssize * MCmagnification);
+    sptr->SetHeight(ctxt, ssize * kMagnification);
 
 
 	MCRectangle drect = sptr->getrect();
-	magrect.width = drect.width / MCmagnification;
-	magrect.height = drect.height / MCmagnification;
+	magrect.width = drect.width / kMagnification;
+	magrect.height = drect.height / kMagnification;
 	magrect.x = x - (magrect.width >> 1);
 	magrect.y = y - (magrect.height >> 1);
 	MCRectangle trect = MCU_intersect_rect(rect, getcard()->getrect());
@@ -542,7 +545,7 @@ void MCImage::magredrawdest(const MCRectangle &brect)
 	mrect.x -= rect.x + magrect.x;
 	mrect.y -= rect.y + magrect.y;
 	mrect = MCU_clip_rect(mrect, 0, 0, magrect.width, magrect.height);
-	mrect = MCU_scale_rect(mrect, MCmagnification);
+	mrect = MCU_scale_rect(mrect, kMagnification);
 	
 	// MW-2011-01-05: [[ Bug 9895 ]] Trigger a redraw of the magnifier object.
 	MCmagnifier -> layer_redrawrect(mrect);
@@ -574,13 +577,13 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 	delete t_gfxcontext;
 	MCGContextRelease(t_context);
 
-	uint2 linewidth = magrect.width * MCmagnification;
+	uint2 linewidth = magrect.width * kMagnification;
 	MCImageBitmap *t_line = nil;
-	/* UNCHECKED */ MCImageBitmapCreate(linewidth, MCmagnification, t_line);
+	/* UNCHECKED */ MCImageBitmapCreate(linewidth, kMagnification, t_line);
 	
-	uint2 dy = drect.y / MCmagnification * MCmagnification;
+	uint2 dy = drect.y / kMagnification * kMagnification;
 	uint2 sbytes = t_magimage->stride;
-	uint4 yoffset = dy / MCmagnification * sbytes;
+	uint4 yoffset = dy / kMagnification * sbytes;
 	while (dy < drect.y + drect.height)
 	{
 		// IM-2014-04-22: [[ Bug 12239 ]] Add brackets to ensure pointer arithmetic is
@@ -590,10 +593,10 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 		for (uindex_t x = 0 ; x < magrect.width ; x++)
 		{
 			uint4 color = *t_src_row++;
-			for (uint32_t i = 0; i < MCmagnification; i++)
+			for (uint32_t i = 0; i < kMagnification; i++)
 				*t_dst_row++ = color;
 		}
-		for (uint32_t i = 1; i < MCmagnification; i++)
+		for (uint32_t i = 1; i < kMagnification; i++)
 			memcpy((uint8_t*)t_line->data + i * t_line->stride, t_line->data, t_line->stride);
 		
 		// OVERHAUL - REVISIT: may be able to use scaling transform with nearest filter
@@ -609,9 +612,9 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 		memset(&t_image, 0, sizeof(MCImageDescriptor));
 		t_image . image = t_line_img;
 
-		dest_context -> drawimage(t_image, 0, 0, linewidth, MCmagnification, 0, dy);
+		dest_context -> drawimage(t_image, 0, 0, linewidth, kMagnification, 0, dy);
 		
-		dy += MCmagnification;
+		dy += kMagnification;
 		yoffset += t_magimage->stride;
 		
 		MCGImageRelease(t_line_img);
@@ -623,8 +626,8 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 
 Boolean MCImage::magmfocus(int2 x, int2 y)
 {
-	mx = x / MCmagnification + magrect.x + rect.x;
-	my = y / MCmagnification + magrect.y + rect.y;
+	mx = x / kMagnification + magrect.x + rect.x;
+	my = y / kMagnification + magrect.y + rect.y;
 
 	// IM-2014-09-15: [[ Bug 13429 ]] Make sure we're editing before calling mfocus on the
 	// mutable image
@@ -660,8 +663,8 @@ Boolean MCImage::magmdown(uint2 which)
 	if (getstack()->gettool(this) == T_DROPPER)
 	{
 		MCscreen->dropper(MCmagnifier->getw(),
-		                  (mx - magrect.x - rect.x) * MCmagnification,
-		                  (my - magrect.y - rect.y) * MCmagnification, NULL);
+		                  (mx - magrect.x - rect.x) * kMagnification,
+		                  (my - magrect.y - rect.y) * kMagnification, NULL);
 		getcard()->message(MCM_color_changed);
 		return True;
 	}

@@ -181,9 +181,9 @@ Boolean MCScreenDC::open()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0;
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF;
 
-	MCselectioncolor = MCpencolor = black_pixel;
+	MCselectioncolor = black_pixel;
 	
-	MConecolor = MCbrushcolor = white_pixel;
+	MConecolor = white_pixel;
 	
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	
@@ -233,8 +233,8 @@ Boolean MCScreenDC::open()
 	                             NULL, NULL, MChInst, NULL);
 	mutex = CreateMutexA(NULL, False, NULL);
 
-	MCblinkrate = GetCaretBlinkTime();
-	MCdoubletime = GetDoubleClickTime();
+	MCInterfaceSetBlinkRate(ctxt, GetCaretBlinkTime());
+	MCInterfaceSetDoubleTime(ctxt, GetDoubleClickTime());
 	opened++;
 
 	/* Fetch any system metrics we need which are updated on WM_SETTINGCHANGE or 
@@ -261,7 +261,7 @@ Boolean MCScreenDC::open()
 	input_default_keyboard = GetKeyboardLayout(0);
 
 	// Make sure we initialize the dragDelta property
-	MCdragdelta = MCU_max(GetSystemMetrics(SM_CYDRAG), GetSystemMetrics(SM_CXDRAG));
+	MCInterfaceSetDragDelta(ctxt, MCU_max(GetSystemMetrics(SM_CYDRAG), GetSystemMetrics(SM_CXDRAG)));
 
 	// MW-2009-12-10: Colorspace support
 	PROFILE t_profile_info;
@@ -298,7 +298,7 @@ Boolean MCScreenDC::close(Boolean force)
 	opened = False;
 
 	if (mousetimer != 0)
-		if (MClowrestimers)
+		if (MCLegacyUsesLowResolutionTimers())
 			KillTimer(NULL, mousetimer);
 		else
 			timeKillEvent(mousetimer);
@@ -915,8 +915,9 @@ static void MCWin32SetSystemColors(bool p_is_dark)
 	{
 		// Dark mode: background = RGB(32,32,32), foreground = white
 		t_screen->background_pixel.red = t_screen->background_pixel.green = t_screen->background_pixel.blue = 0x2020;
-		MCzerocolor = MCbrushcolor = t_screen->background_pixel;
-		MCselectioncolor = MCpencolor = t_screen->white_pixel;
+		MCzerocolor = t_screen->background_pixel;
+		MCselectioncolor = t_screen->white_pixel;
+		MCInterfaceChangePaintColors(t_screen->white_pixel, t_screen->background_pixel);
 		
 		//-- tperry 11th November 2025: Set gray_pixel for disabled items (RGB 137,137,137)
 		t_screen->gray_pixel.red = t_screen->gray_pixel.green = t_screen->gray_pixel.blue = 0x8989;
@@ -925,8 +926,9 @@ static void MCWin32SetSystemColors(bool p_is_dark)
 	{
 		// Light mode: background = RGB(240,240,240), foreground = black
 		t_screen->background_pixel.red = t_screen->background_pixel.green = t_screen->background_pixel.blue = 0xF0F0;
-		MCzerocolor = MCbrushcolor = t_screen->background_pixel;
-		MCselectioncolor = MCpencolor = t_screen->black_pixel;
+		MCzerocolor = t_screen->background_pixel;
+		MCselectioncolor = t_screen->black_pixel;
+		MCInterfaceChangePaintColors(t_screen->black_pixel, t_screen->background_pixel);
 		
 		//-- tperry 11th November 2025: Set gray_pixel for light mode (used by opaque buttons)
 		t_screen->gray_pixel.red = t_screen->gray_pixel.green = t_screen->gray_pixel.blue = 0x8080;

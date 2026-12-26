@@ -202,14 +202,8 @@ void MCGraphicsExecResetPaint(MCExecContext& ctxt)
     MCInterfaceSetSpray(ctxt, 34);
     MCInterfaceSetEraser(ctxt, 2);
     MCInterfaceResetPaintToolSettings();
-    MCmultiple = False;
-    MCmultispace = 1;
-    MCmagnification = 8;
-    MCpatternlist->freepat(MCpenpattern);
-    MCpencolor.red = MCpencolor.green = MCpencolor.blue = 0x0;
-	
-    MCpatternlist->freepat(MCbrushpattern);
-    MCbrushcolor.red = MCbrushcolor.green = MCbrushcolor.blue = 0xFFFF;
+    MCLegacySetMultiple(ctxt, false);
+    MCLegacySetMultiSpace(ctxt, 1);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

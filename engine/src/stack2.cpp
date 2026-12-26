@@ -51,6 +51,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "license.h"
 #include "globals.h"
 #include "diagnostics.h"
+#include "exec.h"
 #include "interface-settings.h"
 #include "mctheme.h"
 #include "mode.h"
@@ -76,7 +77,7 @@ void MCStack::setidlefunc(void (*newfunc)())
 {
 	idlefunc = newfunc;
 	hashandlers |= HH_IDLE;
-	MCscreen->addtimer(this, MCM_idle, MCidleRate);
+	MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 }
 
 // MW-2014-10-24: [[ Bug 13796 ]] Separate script setting from commandline from other cases.
@@ -2416,7 +2417,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	MCstacks->add(this);
 	
 	curcard->open();
-	if (MCuseprivatecmap)
+	if (MCLegacyUsesPrivateColors())
 		MCscreen->setcmap(this);
 	
 	// MW-2011-09-12: [[ MacScroll / Bug 5268 ]] Make sure the scroll of the stack

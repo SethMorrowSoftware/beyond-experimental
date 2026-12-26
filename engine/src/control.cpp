@@ -426,7 +426,7 @@ void MCControl::timer(MCNameRef mptr, MCParameter *params)
 					again = True;
 			}
 			if (again)
-				MCscreen->addtimer(this, MCM_idle, MCidleRate);
+				MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		}
 	}
 	else
@@ -651,10 +651,10 @@ void MCControl::undo(Ustruct *us)
             MCRereferenceChildrenVisitor::Visit(this);
             
 			card->newcontrol(this, False);
-			Boolean oldrlg = MCrelayergrouped;
-			MCrelayergrouped = True;
+			bool oldrlg = MCInterfaceControlSettings() . relayer_grouped_controls;
+			MCInterfaceChangeRelayerGroupedControls(true);
 			card->relayer(this, us->ud.layer);
-			MCrelayergrouped = oldrlg;
+			MCInterfaceChangeRelayerGroupedControls(oldrlg);
 			Boolean oldlock = MClockmessages;
 			MClockmessages = True;
 			MCselected->add(this);
@@ -1579,7 +1579,7 @@ void MCControl::enter()
         return;
     }
     if (handlesmessage(MCM_mouse_within) && !(hashandlers & HH_IDLE))
-		MCscreen->addtimer(this, MCM_idle, MCidleRate);
+		MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 	if (getstack()->gettool(this) == T_BROWSE)
 		MCtooltip->settip(tooltip);
 	focused = this;

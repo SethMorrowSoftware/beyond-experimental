@@ -38,6 +38,7 @@
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "multimedia-settings.h"
 #include "mode.h"
 #include "context.h"
@@ -978,7 +979,7 @@ Boolean MCPlayer::mdown(uint2 which)
                     handle_mdown(which);
                 // Send mouseDown msg after mdown is passed to the controller, to prevent blocking if the mouseDown handler has an 'answer' command
                 message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
-                MCscreen -> addtimer(this, MCM_internal, MCblinkrate);
+                MCscreen -> addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
                 break;
             case T_POINTER:
             case T_PLAYER:  //when the movie object is in editing mode
@@ -1123,7 +1124,7 @@ void MCPlayer::timer(MCNameRef mptr, MCParameter *params)
     else if (MCNameIsEqualToCaseless(mptr, MCM_internal))
     {
         handle_mstilldown(Button1);
-        MCscreen -> addtimer(this, MCM_internal, MCblinkrate);
+        MCscreen -> addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
     }
     MCControl::timer(mptr, params);
 }

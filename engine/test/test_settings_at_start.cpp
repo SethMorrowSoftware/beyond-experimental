@@ -29,6 +29,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "files-settings.h"
 #include "image.h"
 #include "imagelist.h"
+#include "interface-settings.h"
 #include "sellst.h"
 #include "stack.h"
 #include "stackfileformat.h"
@@ -170,6 +171,19 @@ protected:
 		EXPECT_EQ("(none)", name_of(p_get));
 	}
 
+	// "255,0,0"
+	std::string color_of(void (*p_get)(MCExecContext&, MCInterfaceNamedColor&))
+	{
+		MCInterfaceNamedColor t_color;
+		t_color . name = nil;
+		p_get(*m_ctxt, t_color);
+		std::string t_text = std::to_string(t_color . color . red >> 8) + "," +
+		                     std::to_string(t_color . color . green >> 8) + "," +
+		                     std::to_string(t_color . color . blue >> 8);
+		MCInterfaceNamedColorFree(*m_ctxt, t_color);
+		return t_text;
+	}
+
 	std::vector<uinteger_t> dashes(void)
 	{
 		uindex_t t_count = 0;
@@ -309,6 +323,42 @@ TEST_F(settings_at_start, the_screenVCSharedMemory)
 	begins_again(MCLegacyGetVcSharedMemory, MCLegacySetVcSharedMemory, false);
 }
 
+TEST_F(settings_at_start, the_screenNoPixmaps)
+{
+	begins_again(MCLegacyGetNoPixmaps, MCLegacySetNoPixmaps, false);
+}
+
+TEST_F(settings_at_start, many_shapes_with_one_drag)
+{
+	begins_again(MCLegacyGetMultiple, MCLegacySetMultiple, false);
+	begins_again<uinteger_t>(MCLegacyGetMultiSpace, MCLegacySetMultiSpace, 1, 9);
+}
+
+// (the engine goes by these three)
+TEST_F(settings_at_start, the_textArrows)
+{
+	begins_again(MCLegacyGetTextArrows, MCLegacySetTextArrows, true);
+	EXPECT_TRUE(MCLegacyUsesTextArrows());
+	MCLegacySetTextArrows(*m_ctxt, false);
+	EXPECT_FALSE(MCLegacyUsesTextArrows());
+}
+
+TEST_F(settings_at_start, the_lowResolutionTimers)
+{
+	begins_again(MCLegacyGetLowResolutionTimers, MCLegacySetLowResolutionTimers, false);
+	EXPECT_FALSE(MCLegacyUsesLowResolutionTimers());
+	MCLegacySetLowResolutionTimers(*m_ctxt, true);
+	EXPECT_TRUE(MCLegacyUsesLowResolutionTimers());
+}
+
+TEST_F(settings_at_start, the_privateColors)
+{
+	begins_again(MCLegacyGetPrivateColors, MCLegacySetPrivateColors, false);
+	EXPECT_FALSE(MCLegacyUsesPrivateColors());
+	MCLegacySetPrivateColors(*m_ctxt, true);
+	EXPECT_TRUE(MCLegacyUsesPrivateColors());
+}
+
 // The settings of the interface (exec-interface2.cpp)
 
 TEST_F(settings_at_start, the_pointerFocus)
@@ -333,6 +383,44 @@ TEST_F(settings_at_start, the_names_of_the_colors)
 	begins_with_no_name(MCInterfaceGetAccentColor, MCInterfaceSetAccentColor);
 	begins_with_no_name(MCInterfaceGetHiliteColor, MCInterfaceSetHiliteColor);
 	begins_with_no_name(MCInterfaceGetSelectionHandleColor, MCInterfaceSetSelectionHandleColor);
+}
+
+TEST_F(settings_at_start, the_penColor_and_the_brushColor)
+{
+	EXPECT_EQ("0,0,0", color_of(MCInterfaceGetPenColor));
+	EXPECT_EQ("255,255,255", color_of(MCInterfaceGetBrushColor));
+
+	// What the system's appearance makes of them, as it changes on Windows
+	MCColor t_red = {0xFFFF, 0, 0};
+	MCColor t_blue = {0, 0, 0xFFFF};
+	MCInterfaceChangePaintColors(t_red, t_blue);
+	EXPECT_EQ("255,0,0", color_of(MCInterfaceGetPenColor));
+	EXPECT_EQ("0,0,255", color_of(MCInterfaceGetBrushColor));
+
+	// Those that the dropper tool picks
+	MCInterfacePickPenColor(t_blue);
+	EXPECT_EQ("0,0,255", color_of(MCInterfaceGetPenColor));
+	EXPECT_EQ("0,0,255", color_of(MCInterfaceGetBrushColor));
+	MCInterfacePickBrushColor(t_red);
+	EXPECT_EQ("0,0,255", color_of(MCInterfaceGetPenColor));
+	EXPECT_EQ("255,0,0", color_of(MCInterfaceGetBrushColor));
+
+	end();
+	start();
+	EXPECT_EQ("0,0,0", color_of(MCInterfaceGetPenColor));
+	EXPECT_EQ("255,255,255", color_of(MCInterfaceGetBrushColor));
+}
+
+// "reset paint" makes these as they begin. The rest of what it does, and the
+// settings that it makes others of than they begin as, or leaves alone, are in
+// tests/lcs/core/interface/paint-tools.livecodescript
+TEST_F(settings_at_start, reset_paint_and_the_colors)
+{
+	MCColor t_red = {0xFFFF, 0, 0};
+	MCInterfaceChangePaintColors(t_red, t_red);
+	MCInterfaceResetPaintToolSettings();
+	EXPECT_EQ("0,0,0", color_of(MCInterfaceGetPenColor));
+	EXPECT_EQ("255,255,255", color_of(MCInterfaceGetBrushColor));
 }
 
 TEST_F(settings_at_start, the_tools_pictures)
@@ -402,7 +490,30 @@ TEST_F(settings_at_start, how_fast_things_go)
 	begins_again<uinteger_t>(MCInterfaceGetEffectRate, MCInterfaceSetEffectRate, 2000, 5);
 	begins_again<uinteger_t>(MCInterfaceGetMoveSpeed, MCInterfaceSetMoveSpeed, 200, 5);
 	begins_again<uinteger_t>(MCInterfaceGetTooltipDelay, MCInterfaceSetTooltipDelay, 500, 5);
+	begins_again<uinteger_t>(MCInterfaceGetBlinkRate, MCInterfaceSetBlinkRate, 600, 5);
+	begins_again<uinteger_t>(MCInterfaceGetDragSpeed, MCInterfaceSetDragSpeed, 0, 5);
+}
+
+TEST_F(settings_at_start, how_often_idle_is_sent)
+{
+	begins_again<uinteger_t>(MCInterfaceGetIdleRate, MCInterfaceSetIdleRate, 200, 50);
+	// (a tick is a sixtieth of a second)
+	begins_again<uinteger_t>(MCInterfaceGetIdleTicks, MCInterfaceSetIdleTicks, 12, 3);
+
+	// A script cannot ask for no time at all between two, and an external can
+	MCInterfaceSetIdleRate(*m_ctxt, 0);
+	EXPECT_EQ(1, MCInterfaceRateSettings() . idle_rate);
+	MCInterfaceSetIdleTicks(*m_ctxt, 0);
+	EXPECT_EQ(1, MCInterfaceRateSettings() . idle_rate);
+	MCInterfaceChangeIdleRate(0);
+	EXPECT_EQ(0, MCInterfaceRateSettings() . idle_rate);
+}
+
+TEST_F(settings_at_start, what_a_double_click_and_a_drag_are)
+{
+	begins_again<uinteger_t>(MCInterfaceGetDoubleTime, MCInterfaceSetDoubleTime, 250, 5);
 	begins_again<uinteger_t>(MCInterfaceGetDoubleDelta, MCInterfaceSetDoubleDelta, 4, 5);
+	begins_again<uinteger_t>(MCInterfaceGetDragDelta, MCInterfaceSetDragDelta, 4, 5);
 }
 
 TEST_F(settings_at_start, which_windows_are_in_front_and_how_they_look)
@@ -436,7 +547,9 @@ TEST_F(settings_at_start, what_the_keys_and_the_pointer_tool_do)
 	begins_again(MCInterfaceGetNavigationArrows, MCInterfaceSetNavigationArrows, true);
 	begins_again(MCInterfaceGetAllowInlineInput, MCInterfaceSetAllowInlineInput, true);
 	begins_again(MCInterfaceGetModifierRawKeys, MCInterfaceSetModifierRawKeys, false);
+	begins_again<uinteger_t>(MCInterfaceGetExtendKey, MCInterfaceSetExtendKey, 5, 3);
 	begins_again(MCInterfaceGetSelectGroupedControls, MCInterfaceSetSelectGroupedControls, false);
+	begins_again(MCInterfaceGetRelayerGroupedControls, MCInterfaceSetRelayerGroupedControls, false);
 	// 1 is "intersect", and 0 is "surround"
 	begins_again<intenum_t>(MCInterfaceGetSelectionMode, MCInterfaceSetSelectionMode, 1, 0);
 	begins_again(MCInterfaceGetProportionalThumbs, MCInterfaceSetProportionalThumbs, true);

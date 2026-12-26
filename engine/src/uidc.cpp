@@ -366,9 +366,9 @@ MCUIDC::MCUIDC()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0;
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF;
 	
-	MCselectioncolor = MCpencolor = black_pixel;
+	MCselectioncolor = black_pixel;
 	
-	MConecolor = MCbrushcolor = white_pixel;
+	MConecolor = white_pixel;
 	
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	
@@ -1457,7 +1457,7 @@ Boolean MCUIDC::handlepending(real8& curtime, real8& eventtime, Boolean dispatch
         
         if (!dispatch && t_msg.m_id == 0 && MCNameIsEqualToCaseless(*t_msg.m_message, MCM_idle))
         {
-            doshiftmessage(i, curtime + MCidleRate / 1000.0);
+            doshiftmessage(i, curtime + MCInterfaceRateSettings() . idle_rate / 1000.0);
             continue;
         }
         
@@ -1911,16 +1911,11 @@ void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
 	{
 		if (MCmodifierstate & MS_CONTROL)
 		{
-			if (MCbrushpattern != nil)
-				MCpatternlist->freepat(MCbrushpattern);
-
-			MCbrushcolor = newcolor;
+			MCInterfacePickBrushColor(newcolor);
 		}
 		else
 		{
-			if (MCpenpattern != nil)
-				MCpatternlist->freepat(MCpenpattern);
-			MCpencolor = newcolor;
+			MCInterfacePickPenColor(newcolor);
 		}
 	}
 }

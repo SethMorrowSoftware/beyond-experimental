@@ -594,9 +594,9 @@ void MCStacklist::restartidle()
 	{
 		MCStack *sptr = tptr->getstack();
 		MCscreen->cancelmessageobject(sptr, MCM_idle);
-		MCscreen->addtimer(sptr, MCM_idle, MCidleRate);
+		MCscreen->addtimer(sptr, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		MCscreen->cancelmessageobject(sptr->getcurcard(), MCM_idle);
-		MCscreen->addtimer(sptr->getcurcard(), MCM_idle, MCidleRate);
+		MCscreen->addtimer(sptr->getcurcard(), MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		tptr = tptr->next();
 	}
 	while (tptr != stacks);

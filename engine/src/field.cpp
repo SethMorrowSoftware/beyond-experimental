@@ -618,7 +618,7 @@ void MCField::kfocus()
 			//   possible change in transient.
 			layer_transientchangedandredrawall(t_old_trans);
 			
-			MCscreen->addtimer(this, MCM_internal, MCblinkrate);
+			MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
 			if (!(state & CS_MFOCUSED) && flags & F_AUTO_TAB)
 				seltext(0, getpgsize(paragraphs), True);
 			if (flags & F_TRAVERSAL_ON && !(flags & F_LOCK_TEXT))
@@ -722,7 +722,7 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 	case XK_Down:
 	case XK_Left:
 	case XK_Right:
-		if (!MCtextarrows)
+		if (!MCLegacyUsesTextArrows())
 			return MCObject::kdown(p_string, key);
 		// Fall through...
 	default:
@@ -1381,7 +1381,7 @@ void MCField::timer(MCNameRef mptr, MCParameter *params)
 				removecursor();
 			else
 				replacecursor(False, False);
-			MCscreen->addtimer(this, MCM_internal, MCblinkrate);
+			MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
 		}
 	}
 	else if (MCNameIsEqualToCaseless(mptr, MCM_internal2))

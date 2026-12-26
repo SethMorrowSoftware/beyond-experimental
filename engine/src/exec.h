@@ -2284,8 +2284,8 @@ void MCInterfaceInitializeSettings(void);
 void MCInterfaceInitialize(MCExecContext& ctxt);
 void MCInterfaceFinalize(MCExecContext& ctxt);
 
-// What "reset paint" makes of the paint tools' settings, which is not what they
-// begin as. It leaves the angles, the roundRadius and the dashes as they are
+// What "reset paint" makes of the paint tools' settings, which is not all as they
+// begin. It leaves the angles, the roundRadius and the dashes as they are
 void MCInterfaceResetPaintToolSettings(void);
 
 void MCInterfaceImagePaletteSettingsFree(MCExecContext& ctxt, MCInterfaceImagePaletteSettings& p_settings);
@@ -3655,6 +3655,11 @@ void MCGraphicsGetImageCacheUsage(MCExecContext &ctxt, uinteger_t &r_value);
 
 void MCLegacyInitialize(void);
 void MCLegacyFinalize(void);
+
+// The textArrows, the lowResolutionTimers and the privateColors
+bool MCLegacyUsesTextArrows(void);
+bool MCLegacyUsesLowResolutionTimers(void);
+bool MCLegacyUsesPrivateColors(void);
 
 void MCLegacyEvalHasMemory(MCExecContext& ctxt, uinteger_t p_bytes, bool& r_bool);
 void MCLegacyEvalHeapSpace(MCExecContext& ctxt, integer_t& r_bytes);

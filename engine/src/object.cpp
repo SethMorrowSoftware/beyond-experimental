@@ -767,8 +767,8 @@ Boolean MCObject::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
 	{
-		if (MCU_abs(MCmousex - startx) < MCdoubledelta
-		        && MCU_abs(MCmousey - starty) < MCdoubledelta)
+		if (MCU_abs(MCmousex - startx) < MCInterfacePointerSettings() . double_delta
+		        && MCU_abs(MCmousey - starty) < MCInterfacePointerSettings() . double_delta)
 			return True;
 		state &= ~CS_MFOCUSED;
 		MCButton *focused = (MCButton *)attachedmenu->getcurcard()->getmfocused();
@@ -819,7 +819,7 @@ void MCObject::timer(MCNameRef mptr, MCParameter *params)
 			if (message(mptr, params, True, True) == ES_ERROR)
 				senderror();
 			else
-				MCscreen->addtimer(this, MCM_idle, MCidleRate);
+				MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		}
 	}
 	else
@@ -3115,7 +3115,7 @@ Boolean MCObject::parsescript(Boolean report, Boolean force)
 				{
 					hashandlers |= HH_IDLE;
 					if (opened)
-						MCscreen->addtimer(this, MCM_idle, MCidleRate);
+						MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 				}
 				if (should_send_message(hlist, MCM_mouse_within))
 					hashandlers |= HH_MOUSE_WITHIN;

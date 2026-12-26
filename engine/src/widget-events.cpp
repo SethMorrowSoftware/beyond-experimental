@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -43,6 +47,7 @@
 #include "tooltip.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "context.h"
 
 #include "widget-ref.h"
@@ -136,8 +141,8 @@ MCWidgetEventManager::MCWidgetEventManager() :
   m_keyboard_focus(nil),
   m_drag_target(nil),
   m_target(nil),
-  m_doubleclick_time(MCdoubletime),
-  m_doubleclick_distance(MCdoubledelta),
+  m_doubleclick_time(MCInterfacePointerSettings() . double_time),
+  m_doubleclick_distance(MCInterfacePointerSettings() . double_delta),
   m_check_mouse_focus(false),
   m_touches(),
   m_touch_count(0),

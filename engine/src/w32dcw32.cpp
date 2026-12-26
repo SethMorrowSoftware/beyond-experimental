@@ -1275,7 +1275,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 						MCscreen->getclickloc(t_stackptr, t_clickloc);
 
 						MCdispatcher->wmfocus(dw, t_mouseloc.x, t_mouseloc.y);
-						if (capturehwnd != NULL && MCbuttonstate != 0 && !dragclick && (MCU_abs(t_mouseloc.x - t_clickloc.x) >= MCdragdelta || MCU_abs(t_mouseloc.y - t_clickloc.y) >= MCdragdelta))
+						if (capturehwnd != NULL && MCbuttonstate != 0 && !dragclick && (MCU_abs(t_mouseloc.x - t_clickloc.x) >= MCInterfacePointerSettings() . drag_delta || MCU_abs(t_mouseloc.y - t_clickloc.y) >= MCInterfacePointerSettings() . drag_delta))
 						{
 							dragclick = True;
 							MCdispatcher -> wmdrag(dw);
@@ -1370,9 +1370,9 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 						MCdispatcher->wdoubledown(dw, button);
 					else
 					{
-						if (doubleclick && MCeventtime - clicktime < MCdoubletime
-						        && MCU_abs(MCclicklocx - t_mouseloc.x) < MCdoubledelta
-						        && MCU_abs(MCclicklocy - t_mouseloc.y) < MCdoubledelta)
+						if (doubleclick && MCeventtime - clicktime < MCInterfacePointerSettings() . double_time
+						        && MCU_abs(MCclicklocx - t_mouseloc.x) < MCInterfacePointerSettings() . double_delta
+						        && MCU_abs(MCclicklocy - t_mouseloc.y) < MCInterfacePointerSettings() . double_delta)
 							tripleclick = True;
 						else
 							tripleclick = False;

@@ -181,7 +181,7 @@ void MCU_resetprops(Boolean update)
 	MCscreen->setlockmoves(False);
 	MCerrorlockptr = nil;
 	MCinterrupt = False;
-	MCdragspeed = 0;
+	MCInterfaceChangeDragSpeed(0);
 	MCdynamiccard = nil;
 	MCdynamicpath = False;
 	MCexitall = False;
@@ -207,7 +207,7 @@ void MCU_saveprops(MCSaveprops &sp)
 	sp.lockmoves = MCscreen->getlockmoves();
 	sp.lockrecent = MClockrecent;
 	sp.interrupt = MCinterrupt;
-	sp.dragspeed = MCdragspeed;
+	sp.dragspeed = MCInterfaceRateSettings() . drag_speed;
 	sp.dynamiccard = MCdynamiccard;
 	sp.errorptr = MCerrorptr;
 	sp.exitall = MCexitall;
@@ -229,7 +229,7 @@ void MCU_restoreprops(MCSaveprops &sp)
 	MCscreen->setlockmoves(sp.lockmoves);
 	MClockrecent = sp.lockrecent;
 	MCinterrupt = sp.interrupt;
-	MCdragspeed = sp.dragspeed;
+	MCInterfaceChangeDragSpeed(sp.dragspeed);
 	MCdynamiccard = sp.dynamiccard;
 	MCerrorptr = sp.errorptr;
 	MCexitall = sp.exitall;

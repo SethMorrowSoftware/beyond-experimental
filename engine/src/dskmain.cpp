@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "globals.h"
 #include "diagnostics.h"
+#include "exec.h"
 #include "variable.h"
 #include "util.h"
 #include "mode.h"
@@ -280,7 +281,8 @@ bool X_init(const X_init_options& p_options)
 		if (MCStringIsEqualToCString(argv[i], "-n", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "-nopixmaps", kMCCompareExact))
 		{
-			MCnopixmaps = True;
+			MCExecContext ctxt(nil, nil, nil);
+			MCLegacySetNoPixmaps(ctxt, true);
 			continue;
 		}
 			

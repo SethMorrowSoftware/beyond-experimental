@@ -507,12 +507,14 @@ struct MCInterfaceSettings
 	bool pointer_focus = true;
 	bool dont_use_navigation_services = false;
 	bool shared_memory = false;
+	uint2 extend_key = 5;
 };
 
 static MCInterfaceSettings s_settings;
 
 // And what they keep for the rest of the engine to read (interface-settings.h)
 static MCPaintToolSettings s_paint_tools;
+static MCPointerSettings s_pointer;
 static MCRateSettings s_rates;
 static MCWindowSettings s_windows;
 static MCControlSettings s_controls;
@@ -524,6 +526,11 @@ static_assert(MCPaintToolSettings() . round_radius == DEFAULT_RADIUS,
 const MCPaintToolSettings& MCInterfacePaintToolSettings(void)
 {
 	return s_paint_tools;
+}
+
+const MCPointerSettings& MCInterfacePointerSettings(void)
+{
+	return s_pointer;
 }
 
 const MCRateSettings& MCInterfaceRateSettings(void)
@@ -551,6 +558,7 @@ const MCFormatSettings& MCInterfaceFormatSettings(void)
 void MCInterfaceInitializeSettings(void)
 {
 	s_paint_tools = MCPaintToolSettings();
+	s_pointer = MCPointerSettings();
 	s_rates = MCRateSettings();
 	s_windows = MCWindowSettings();
 	s_controls = MCControlSettings();
@@ -567,6 +575,26 @@ void MCInterfaceResetPaintToolSettings(void)
 	s_paint_tools . poly_sides = 4;
 	s_paint_tools . round_ends = false;
 	s_paint_tools . slices = 16;
+	MCInterfacePickPenColor(MCPaintToolSettings() . pen_color);
+	MCInterfacePickBrushColor(MCPaintToolSettings() . brush_color);
+}
+
+void MCInterfaceChangePaintColors(const MCColor& p_pen, const MCColor& p_brush)
+{
+	s_paint_tools . pen_color = p_pen;
+	s_paint_tools . brush_color = p_brush;
+}
+
+void MCInterfacePickPenColor(const MCColor& p_color)
+{
+	MCpatternlist -> freepat(s_paint_tools . pen_pattern);
+	s_paint_tools . pen_color = p_color;
+}
+
+void MCInterfacePickBrushColor(const MCColor& p_color)
+{
+	MCpatternlist -> freepat(s_paint_tools . brush_pattern);
+	s_paint_tools . brush_color = p_color;
 }
 
 static void set_dashes(const uint1 *p_dashes, uint2 p_count)
@@ -854,26 +882,26 @@ void MCInterfaceSetPenBackColor(MCExecContext& ctxt, MCValueRef color)
 
 void MCInterfaceGetBrushColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCbrushcolor, s_settings . brush_color_name, r_color);
+	get_interface_color(s_paint_tools . brush_color, s_settings . brush_color_name, r_color);
 }
 
 void MCInterfaceSetBrushColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
 	MCeditingimage = nil;
-	MCpatternlist->freepat(MCbrushpattern);
-	set_interface_color(MCbrushcolor, s_settings . brush_color_name, p_color);
+	MCpatternlist->freepat(s_paint_tools . brush_pattern);
+	set_interface_color(s_paint_tools . brush_color, s_settings . brush_color_name, p_color);
 }
 
 void MCInterfaceGetPenColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCpencolor, s_settings . pen_color_name, r_color);
+	get_interface_color(s_paint_tools . pen_color, s_settings . pen_color_name, r_color);
 }
 
 void MCInterfaceSetPenColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
 	MCeditingimage = nil;
-	MCpatternlist->freepat(MCpenpattern);
-	set_interface_color(MCpencolor, s_settings . pen_color_name, p_color);
+	MCpatternlist->freepat(s_paint_tools . pen_pattern);
+	set_interface_color(s_paint_tools . pen_color, s_settings . pen_color_name, p_color);
 }
 
 void MCInterfaceGetBrushPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
@@ -910,8 +938,8 @@ void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
         s_settings . brush_pattern = PI_PATTERNS;
     
 	MCeditingimage = nil;
-	MCpatternlist->freepat(MCbrushpattern);
-	MCbrushpattern = newpm;
+	MCpatternlist->freepat(s_paint_tools . brush_pattern);
+	s_paint_tools . brush_pattern = newpm;
 }
 
 void MCInterfaceGetPenPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
@@ -948,8 +976,8 @@ void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern)
         s_settings . pen_pattern = PI_PATTERNS;
     
 	MCeditingimage = nil;
-	MCpatternlist->freepat(MCpenpattern);
-	MCpenpattern = newpm;
+	MCpatternlist->freepat(s_paint_tools . pen_pattern);
+	s_paint_tools . pen_pattern = newpm;
 }
 
 void MCInterfaceGetFilled(MCExecContext& ctxt, bool& r_filled)
@@ -1271,12 +1299,12 @@ void MCInterfaceSetAllowInlineInput(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetDragDelta(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCdragdelta;
+	r_value = s_pointer . drag_delta;
 }
 
 void MCInterfaceSetDragDelta(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCdragdelta = p_value;
+	s_pointer . drag_delta = p_value;
 }
 
 void MCInterfaceGetStackFileType(MCExecContext& ctxt, MCStringRef& r_value)
@@ -1492,12 +1520,17 @@ void MCInterfaceSetDefaultMenubar(MCExecContext& ctxt, MCNameRef p_value)
 }
 void MCInterfaceGetDragSpeed(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCdragspeed;
+	r_value = s_rates . drag_speed;
 }
 
 void MCInterfaceSetDragSpeed(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCdragspeed = p_value;
+	MCInterfaceChangeDragSpeed(p_value);
+}
+
+void MCInterfaceChangeDragSpeed(uint2 p_speed)
+{
+	s_rates . drag_speed = p_speed;
 }
 
 void MCInterfaceGetMoveSpeed(MCExecContext& ctxt, uinteger_t& r_value)
@@ -1578,32 +1611,37 @@ void MCInterfaceSetLockRecent(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetIdleRate(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCidleRate;
+	r_value = s_rates . idle_rate;
 }
 
 void MCInterfaceSetIdleRate(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCidleRate = MCU_max(p_value, (uint4)1);
+	MCInterfaceChangeIdleRate(MCU_max(p_value, (uint4)1));
+}
+
+void MCInterfaceChangeIdleRate(int4 p_rate)
+{
+	s_rates . idle_rate = p_rate;
 }
 
 void MCInterfaceGetIdleTicks(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCidleRate * 60 / 1000;
+	r_value = s_rates . idle_rate * 60 / 1000;
 }
 
 void MCInterfaceSetIdleTicks(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCidleRate = MCU_max(p_value * 1000 / 60, (uint4)1);
+	MCInterfaceChangeIdleRate(MCU_max(p_value * 1000 / 60, (uint4)1));
 }
 
 void MCInterfaceGetBlinkRate(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCblinkrate;
+	r_value = s_rates . blink_rate;
 }
 
 void MCInterfaceSetBlinkRate(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCblinkrate = MCU_max(p_value, (uint4)1);
+	s_rates . blink_rate = MCU_max(p_value, (uint4)1);
 }
 
 void MCInterfaceGetRepeatRate(MCExecContext& ctxt, uinteger_t& r_value)
@@ -1658,22 +1696,22 @@ void MCInterfaceSetEffectRate(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCInterfaceGetDoubleDelta(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCdoubledelta;
+	r_value = s_pointer . double_delta;
 }
 
 void MCInterfaceSetDoubleDelta(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCdoubledelta = p_value;
+	s_pointer . double_delta = p_value;
 }
 
 void MCInterfaceGetDoubleTime(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCdoubletime;
+	r_value = s_pointer . double_time;
 }
 
 void MCInterfaceSetDoubleTime(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCdoubletime = p_value;
+	s_pointer . double_time = p_value;
 }
 
 void MCInterfaceGetTooltipDelay(MCExecContext& ctxt, uinteger_t& r_value)
@@ -1700,12 +1738,12 @@ void MCInterfaceSetNavigationArrows(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetExtendKey(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCextendkey;
+	r_value = s_settings . extend_key;
 }
 
 void MCInterfaceSetExtendKey(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCextendkey = p_value;
+	s_settings . extend_key = p_value;
 }
 
 void MCInterfaceGetPointerFocus(MCExecContext& ctxt, bool& r_value)
@@ -1974,12 +2012,17 @@ void MCInterfaceSetJpegQuality(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCInterfaceGetRelayerGroupedControls(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCrelayergrouped == True;
+	r_value = s_controls . relayer_grouped_controls;
 }
 
 void MCInterfaceSetRelayerGroupedControls(MCExecContext& ctxt, bool p_value)
 {
-	MCrelayergrouped= p_value ? True : False;
+	MCInterfaceChangeRelayerGroupedControls(p_value);
+}
+
+void MCInterfaceChangeRelayerGroupedControls(bool p_value)
+{
+	s_controls . relayer_grouped_controls = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

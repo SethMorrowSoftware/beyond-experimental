@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "object.h"
 #include "stack.h"
 #include "cdata.h"
@@ -755,7 +756,7 @@ void MCField::SetListBehavior(MCExecContext& ctxt, bool setting)
 			flags |= F_DONT_WRAP | F_LOCK_TEXT;
 		else
 			if (state & CS_KFOCUSED)
-				MCscreen->addtimer(this, MCM_internal, MCblinkrate);
+				MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
 		Redraw(true, textx, texty);
 	}
 }

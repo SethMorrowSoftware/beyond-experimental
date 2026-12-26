@@ -49,12 +49,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: the settings of old stacks that the engine only keeps: a script
-// sets one and reads it back, and nothing else comes of it. They are made as
-// the engine starts and last until it ends, and the thread that runs scripts
-// is the only one that uses them.
+// OXT-Beyond: the settings of old stacks. Most of them the engine only keeps: a
+// script sets one and reads it back, and nothing else comes of it. They are made
+// as the engine starts and last until it ends, and the thread that runs scripts is
+// the only one that uses them.
 struct MCLegacySettings
 {
+	// Three that the engine reads (MCLegacyUses..., below)
+	bool text_arrows = true;
+	bool low_resolution_timers = false;
+	bool private_colors = false;
+
 	// The revRuntimeBehaviour, whose bits asked for accurate conversions of
 	// Unicode (1), accurate input of it (2) and windows without it (4),
 	// before the engine used Unicode everywhere
@@ -71,9 +76,14 @@ struct MCLegacySettings
 	// Those of MetaCard's engine for X11, for its screens of 256 colors and
 	// its players of sounds and video clips
 	bool colormap_locked = false;
+	bool no_pixmaps = false;
 	uint2 sound_channel = 0;
 	bool vc_shared_memory = false;
 	MCStringRef vc_player = nil;
+
+	// Those of a paint tool that drew many shapes with one drag
+	bool multiple = false;
+	uint2 multi_space = 1;
 };
 
 static MCLegacySettings s_settings;
@@ -94,6 +104,21 @@ void MCLegacyFinalize(void)
 	MCValueRelease(s_settings . script_text_font);
 	MCValueRelease(s_settings . vc_player);
 	s_settings = MCLegacySettings();
+}
+
+bool MCLegacyUsesTextArrows(void)
+{
+	return s_settings . text_arrows;
+}
+
+bool MCLegacyUsesLowResolutionTimers(void)
+{
+	return s_settings . low_resolution_timers;
+}
+
+bool MCLegacyUsesPrivateColors(void)
+{
+	return s_settings . private_colors;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -753,12 +778,12 @@ void MCLegacySetLockColormap(MCExecContext& ctxt, bool p_value)
 
 void MCLegacyGetPrivateColors(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCuseprivatecmap == True;
+	r_value = s_settings . private_colors;
 }
 
 void MCLegacySetPrivateColors(MCExecContext& ctxt, bool p_value)
 {
-	MCuseprivatecmap = p_value ? True : False;
+	s_settings . private_colors = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -795,12 +820,12 @@ void MCLegacySetPowerKeys(MCExecContext& ctxt, bool p_value)
 
 void MCLegacyGetTextArrows(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCtextarrows == True;
+	r_value = s_settings . text_arrows;
 }
 
 void MCLegacySetTextArrows(MCExecContext& ctxt, bool p_value)
 {
-	MCtextarrows = p_value ? True : False;
+	s_settings . text_arrows = p_value;
 }
 
 void MCLegacyGetColormap(MCExecContext& ctxt, MCStringRef& r_value)
@@ -817,22 +842,22 @@ void MCLegacySetColormap(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCLegacyGetNoPixmaps(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCnopixmaps == True;
+	r_value = s_settings . no_pixmaps;
 }
 
 void MCLegacySetNoPixmaps(MCExecContext& ctxt, bool p_value)
 {
-	MCnopixmaps = p_value ? True : False;
+	s_settings . no_pixmaps = p_value;
 }
 
 void MCLegacyGetLowResolutionTimers(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClowrestimers == True;
+	r_value = s_settings . low_resolution_timers;
 }
 
 void MCLegacySetLowResolutionTimers(MCExecContext& ctxt, bool p_value)
 {
-	MClowrestimers = p_value ? True : False;
+	s_settings . low_resolution_timers = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -882,20 +907,20 @@ void MCLegacySetLzwKey(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCLegacyGetMultiple(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCmultiple == True;
+	r_value = s_settings . multiple;
 }
 
 void MCLegacySetMultiple(MCExecContext& ctxt, bool p_value)
 {
-	MCmultiple = p_value ? True : False;
+	s_settings . multiple = p_value;
 }
 
 void MCLegacyGetMultiSpace(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCmultispace;
+	r_value = s_settings . multi_space;
 }
 
 void MCLegacySetMultiSpace(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCmultispace = p_value;
+	s_settings . multi_space = p_value;
 }

@@ -1467,7 +1467,7 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 	MCscreen->setlockmods(True);
 	MCdefaultstackptr->mfocus(p_start . x, p_start . y);
 	MCdefaultstackptr->mdown(p_which);
-	if (MCdragspeed == 0)
+	if (MCInterfaceRateSettings() . drag_speed == 0)
 	{
 		MCmousex = p_end . x;
 		MCmousey = p_end . y;
@@ -1492,8 +1492,8 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 	real8 starttime = MCS_time();
 	real8 curtime = starttime;
 	real8 duration = 0.0;
-	if (MCdragspeed != 0)
-		duration = sqrt((double)(dx * dx + dy * dy)) / (real8)MCdragspeed;
+	if (MCInterfaceRateSettings() . drag_speed != 0)
+		duration = sqrt((double)(dx * dx + dy * dy)) / (real8)MCInterfaceRateSettings() . drag_speed;
 	real8 endtime = starttime + duration;
 	Boolean abort = False;
 	MCdragging = True;

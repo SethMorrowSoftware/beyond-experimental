@@ -391,6 +391,7 @@
 			'src/interface-settings.h',
 			'src/multimedia-settings.h',
 			'src/network-settings.h',
+			'src/pointer-settings.h',
 			'src/exec-strings.h',
 			'src/exec.cpp',
 			'src/exec-ad.cpp',

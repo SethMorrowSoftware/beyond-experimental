@@ -840,9 +840,9 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                             else
                             {
                                 // MM-2013-09-16: [[ Bugfix 11176 ]] Make sure we calculate the y delta correctly.
-                                if (t_delay < MCdoubletime
-                                    && MCU_abs(t_old_clickloc.x - t_clickloc.x) < MCdoubledelta
-                                    && MCU_abs(t_old_clickloc.y - t_clickloc.y) < MCdoubledelta)
+                                if (t_delay < MCInterfacePointerSettings() . double_time
+                                    && MCU_abs(t_old_clickloc.x - t_clickloc.x) < MCInterfacePointerSettings() . double_delta
+                                    && MCU_abs(t_old_clickloc.y - t_clickloc.y) < MCInterfacePointerSettings() . double_delta)
                                 {
                                     // If we've already detected a double-click,
                                     // this must be a treble-click event.

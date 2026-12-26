@@ -105,22 +105,29 @@ Boolean MCScreenDC::open()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0; //black pixel
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF; //white pixel
 	
-	MCzerocolor = MCbrushcolor = white_pixel;
-	MCselectioncolor = MCpencolor = black_pixel;
+	MCzerocolor = white_pixel;
+	MCselectioncolor = black_pixel;
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8888;
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xffff;
 
 	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyHiliteColor, kMCPlatformPropertyTypeColor, &MChilitecolor);
 	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyAccentColor, kMCPlatformPropertyTypeColor, &MCaccentcolor);
 	
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyDoubleClickInterval, kMCPlatformPropertyTypeUInt16, &MCdoubletime);
+	MCExecContext ctxt(nil, nil, nil);
+	uint16_t t_double_time;
+	t_double_time = MCInterfacePointerSettings() . double_time;
+	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyDoubleClickInterval, kMCPlatformPropertyTypeUInt16, &t_double_time);
+	MCInterfaceSetDoubleTime(ctxt, t_double_time);
 	
 	MCtemplatescrollbar->alloccolors();
 	MCtemplatebutton->allocicons();
 	
 	MCcursors[PI_NONE] = nil;
 	
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyCaretBlinkInterval, kMCPlatformPropertyTypeDouble, &MCblinkrate);
+	uint16_t t_blink_rate;
+	t_blink_rate = MCInterfaceRateSettings() . blink_rate;
+	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyCaretBlinkInterval, kMCPlatformPropertyTypeUInt16, &t_blink_rate);
+	MCInterfaceSetBlinkRate(ctxt, t_blink_rate);
 			
 	MCDisplay const *t_displays;
 	getdisplays(t_displays, false);

@@ -59,7 +59,6 @@ extern Bool MCquit;
 //   iOS.
 extern Bool MCquitisexplicit;
 
-extern int MCidleRate;
 
 extern Boolean MCaqua;
 extern MCStringRef MCcmd;
@@ -83,12 +82,9 @@ extern MCStringRef *MCstacknames;
 extern int2 MCnstacks;
 extern Boolean MCnofiles;
 extern Boolean MCmmap;
-extern Boolean MCnopixmaps;
-extern Boolean MClowrestimers;
 extern uint4 MCeventtime;
 extern uint2 MCbuttonstate;
 extern uint2 MCmodifierstate;
-extern uint2 MCextendkey;
 extern int2 MCclicklocx;
 extern int2 MCclicklocy;
 extern int2 MCmousex;
@@ -105,11 +101,7 @@ extern uint4 MCvisualid;
 
 extern MCColor MCzerocolor;
 extern MCColor MConecolor;
-extern MCColor MCpencolor;
-extern MCColor MCbrushcolor;
 extern MCColor MChilitecolor;
-extern MCPatternRef MCpenpattern;
-extern MCPatternRef MCbrushpattern;
 extern MCImageList *MCpatternlist;
 extern MCColor MCaccentcolor;
 extern MCColor MChilitecolor;
@@ -119,7 +111,6 @@ extern Linkatts MClinkatts;
 //   whose hyperTalkCompatible is true, is underlined (show groups, hide
 //   groups); false, as HyperCard started
 extern Boolean MChypertalkshowgroups;
-extern Boolean MCrelayergrouped;
 extern MCRectangle MCwbr;
 
 extern real8 MCinfinity;
@@ -216,10 +207,6 @@ extern uint2 MCfocuswidth;
 extern uint2 MCsizewidth;
 extern uint2 MCminsize;
 extern uint2 MCcloneoffset;
-extern uint2 MCdoubledelta;
-extern uint2 MCdoubletime;
-extern uint2 MCdragdelta;
-extern uint2 MCblinkrate;
 extern uint2 MCscrollbarwidth;
 extern Boolean MCabortscript;
 extern Boolean MCalarm;
@@ -280,14 +267,8 @@ extern Boolean MClockrecent;
 // environment variable OXT_FAST_PATHS is 0 when the engine starts, so that
 // any script can be run both ways and the results compared.
 extern bool MCfastpaths;
-extern Boolean MCuseprivatecmap;
 extern Tool MCcurtool;
 extern Tool MColdtool;
-extern Boolean MCmultiple;
-extern uint2 MCmultispace;
-extern uint2 MCmagnification;
-extern uint2 MCdragspeed;
-extern Boolean MCtextarrows;
 extern MCTheme *MCcurtheme;
 extern uint4 MCmajorosversion;
 

@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 
 #include "globals.h"
+#include "exec.h"
 #include "interface-settings.h"
 
 #include "mctheme.h"
@@ -452,7 +453,8 @@ Boolean MCScreenDC::open()
                     cmap = gdk_colormap_new(vis, FALSE);
 #endif
                     setupcolors();
-                    MCuseprivatecmap = true;
+                    MCExecContext ctxt(nil, nil, nil);
+                    MCLegacySetPrivateColors(ctxt, true);
                     break;
                 }
             }
@@ -569,8 +571,7 @@ Boolean MCScreenDC::open()
     //g_object_unref(cmask);
     
 	MConecolor.red = MConecolor.green = MConecolor.blue = 0xFFFF;
-	MCselectioncolor = MCpencolor = black_pixel;
-	MCbrushcolor = white_pixel;
+	MCselectioncolor = black_pixel;
 	MCaccentcolor = MChilitecolor;
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 
@@ -582,8 +583,6 @@ Boolean MCScreenDC::open()
 	int2 x, y;
 	querymouse(x, y);
 
-	if (MCmodifierstate & 0x02 << MCextendkey)
-		MCextendkey = 5; // disable bogus numlock key binding on some SPARCs
 	MCwbr.y = MCwbr.x = 0;
 	MCwbr.width = getwidth();
 	MCwbr.height = getheight();

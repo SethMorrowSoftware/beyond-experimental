@@ -780,7 +780,7 @@ Boolean MCCard::mdown(uint2 which)
         MCControl *t_child_oldfocused = getmfocused();
         if (t_child_oldfocused != NULL &&
             t_child_oldfocused -> handlesmessage(MCM_mouse_still_down))
-            MCscreen->addtimer(t_child_oldfocused, MCM_idle, MCidleRate);
+            MCscreen->addtimer(t_child_oldfocused, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 
 		if (!mfocused->getref()->mdown(which)
 		        && getstack()->gettool(this) == T_BROWSE)
@@ -801,7 +801,7 @@ Boolean MCCard::mdown(uint2 which)
 	{
         // AL-2013-01-14: [[ Bug 11343 ]] Add timer to the card if it handles mouseStillDown in the behavior chain.
         if (handlesmessage(MCM_mouse_still_down))
-            MCscreen->addtimer(this, MCM_idle, MCidleRate);
+            MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
         
 		switch (which)
 		{
@@ -1105,7 +1105,7 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 				}
 			}
 			if (again)
-				MCscreen->addtimer(this, MCM_idle, MCidleRate);
+				MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		}
 	}
 	else
@@ -1790,10 +1790,10 @@ void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 
 Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 {
-	if (!opened || (!MCrelayergrouped && optr->getparent()->gettype() == CT_GROUP) || (optr -> getparent() -> gettype() == CT_CARD && optr -> getparent() != this))
+	if (!opened || (!MCInterfaceControlSettings() . relayer_grouped_controls && optr->getparent()->gettype() == CT_GROUP) || (optr -> getparent() -> gettype() == CT_CARD && optr -> getparent() != this))
 		return ES_ERROR;
 	uint2 oldlayer = 0;
-	if (!MCrelayergrouped)
+	if (!MCInterfaceControlSettings() . relayer_grouped_controls)
 		count(CT_LAYER, CT_UNDEFINED, optr, oldlayer, True);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawLockScreen();
@@ -1825,7 +1825,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 		while (tptr != objptrs);
 	}
 
-	if (MCrelayergrouped && foundobj != NULL
+	if (MCInterfaceControlSettings() . relayer_grouped_controls && foundobj != NULL
 	        && (foundobj->gettype() == CT_GROUP
 	            || foundobj->getparent()->gettype() == CT_GROUP))
 	{
@@ -1862,7 +1862,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
              * relayering is banned, then we need to find the outer
              * group of the target object. */
             bool t_found_in_group = false;
-            while (!MCrelayergrouped &&
+            while (!MCInterfaceControlSettings() . relayer_grouped_controls &&
                    foundobj->getparent() != this)
             {
                 foundobj = MCObjectCast<MCControl>(foundobj->getparent());

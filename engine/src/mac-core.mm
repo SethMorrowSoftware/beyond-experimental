@@ -33,6 +33,7 @@
 bool MCMacPlatformSystemStyleIsDark(void);
 
 #include "graphics_util.h"
+#include "pointer-settings.h"
 
 #include "libscript/script.h"
 
@@ -1887,11 +1888,6 @@ static MCPoint s_mouse_screen_position;
 static MCPlatformModifiers s_mouse_modifiers = 0;
 static bool s_mouse_was_control_click = false;
 
-// COCOA-TODO: Clean up this external dependency.
-extern uint2 MCdoubledelta;
-extern uint2 MCdoubletime;
-extern uint2 MCdragdelta;
-
 // MW-2014-06-11: [[ Bug 12436 ]] This is used to temporarily turn off cursor setting
 //   when doing an user-import snapshot.
 static bool s_mouse_cursor_locked = false;
@@ -2006,9 +2002,9 @@ void MCMacPlatformHandleMousePress(uint32_t p_button, bool p_new_state)
 		// If the click occurred within the double click time and double click
 		// radius *and* if the button is the same as the last clicked button
 		// then increment the click count.
-		if (t_event_time - s_mouse_last_click_time < MCdoubletime &&
-			MCU_abs(s_mouse_last_click_screen_position . x - s_mouse_screen_position . x) < MCdoubledelta &&
-			MCU_abs(s_mouse_last_click_screen_position . y - s_mouse_screen_position . y) < MCdoubledelta &&
+		if (t_event_time - s_mouse_last_click_time < MCInterfacePointerSettings() . double_time &&
+			MCU_abs(s_mouse_last_click_screen_position . x - s_mouse_screen_position . x) < MCInterfacePointerSettings() . double_delta &&
+			MCU_abs(s_mouse_last_click_screen_position . y - s_mouse_screen_position . y) < MCInterfacePointerSettings() . double_delta &&
 			s_mouse_last_click_button == p_button)
 			s_mouse_click_count += 1;
 		else
@@ -2174,8 +2170,8 @@ void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
 			
 			// If this is the start of a drag, then send a mouse drag.
 			if (s_mouse_buttons != 0 && s_mouse_drag_button == 0xffffffff &&
-				(MCU_abs(p_screen_loc . x - s_mouse_last_click_screen_position . x) >= MCdragdelta ||
-				 MCU_abs(p_screen_loc . y - s_mouse_last_click_screen_position . y) >= MCdragdelta))
+				(MCU_abs(p_screen_loc . x - s_mouse_last_click_screen_position . x) >= MCInterfacePointerSettings() . drag_delta ||
+				 MCU_abs(p_screen_loc . y - s_mouse_last_click_screen_position . y) >= MCInterfacePointerSettings() . drag_delta))
 			{
 				s_mouse_drag_button = s_mouse_last_click_button;
 				MCPlatformCallbackSendMouseDrag(s_mouse_window, s_mouse_drag_button);

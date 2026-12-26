@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -34,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "osspec.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "securemode.h"
 #include "mode.h"
 
@@ -595,7 +600,7 @@ static char *set_idle_func(const char *arg1, const char *arg2,
 static char *set_idle_rate(const char *arg1, const char *arg2,
                            const char *arg3, int *retval)
 {
-	MCidleRate = (int)(intptr_t)arg1;
+	MCInterfaceChangeIdleRate((int)(intptr_t)arg1);
 	return NULL;
 }
 

@@ -420,12 +420,12 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 
 		MCinfinity = HUGE_VAL;
 		MCS_time(); // force init
+        MCExecContext ctxt(nil, nil, nil);
 		if (timeBeginPeriod(1) == TIMERR_NOERROR)
 			MCS_reset_time();
 		else
-			MClowrestimers = True;
+			MCLegacySetLowResolutionTimers(ctxt, true);
 
-        MCExecContext ctxt(nil, nil, nil);
 		MCStringRef t_key;
 		t_key = MCSTR("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyEnable");
         MCAutoStringRef t_type, t_error;
@@ -551,7 +551,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     
     virtual void ResetTime(void)
     {
-        if (!MClowrestimers)
+        if (!MCLegacyUsesLowResolutionTimers())
         {
             startcount = 0;
             MCS_time();

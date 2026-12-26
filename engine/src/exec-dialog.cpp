@@ -72,7 +72,7 @@ void MCDialogExecAnswerColor(MCExecContext &ctxt, MCColor *p_initial_color, MCSt
 		if (p_initial_color != nil)
 			t_color = *p_initial_color;
 		else
-			t_color = MCpencolor;
+			t_color = MCInterfacePaintToolSettings() . pen_color;
 		
 		MCColor t_chosen_color;
 		if (!MCA_color(p_title, t_color, p_as_sheet, t_chosen, t_chosen_color))

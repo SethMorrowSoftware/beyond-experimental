@@ -908,13 +908,13 @@ void MCMutableImageRep::battson(MCContext *p_context, uint2 depth)
 		p_context->setforeground(fixmaskcolor(MCzerocolor));
 	else if (depth != 1)
 	{
-			if (MCbrushpattern == nil)
+			if (MCInterfacePaintToolSettings() . brush_pattern == nil)
 			{
-				p_context->setforeground(MCbrushcolor);
+				p_context->setforeground(MCInterfacePaintToolSettings() . brush_color);
 				p_context->setfillstyle(FillSolid, nil, 0, 0);
 			}
 			else
-				p_context->setfillstyle(FillTiled, MCbrushpattern, 0, 0);
+				p_context->setfillstyle(FillTiled, MCInterfacePaintToolSettings() . brush_pattern, 0, 0);
 	}
 }
 
@@ -1314,7 +1314,7 @@ void MCMutableImageRep::fill_path(MCGPathRef p_path)
 	/* UNCHECKED */ MCGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
 
 	//MCGContextSetShouldAntialias(t_context, true);
-	apply_fill_paint(t_context, MCbrushpattern, MCbrushcolor);
+	apply_fill_paint(t_context, MCInterfacePaintToolSettings() . brush_pattern, MCInterfacePaintToolSettings() . brush_color);
 	MCGContextAddPath(t_context, p_path);
 	MCGContextFill(t_context);
 
@@ -1331,9 +1331,9 @@ void MCMutableImageRep::stroke_path(MCGPathRef p_path)
 	//MCGContextSetShouldAntialias(t_context, true);
 	apply_stroke_style(t_context, true);
 	if ((MCmodifierstate & MS_MOD1) == 0)
-		apply_stroke_paint(t_context, MCpenpattern, MCpencolor);
+		apply_stroke_paint(t_context, MCInterfacePaintToolSettings() . pen_pattern, MCInterfacePaintToolSettings() . pen_color);
 	else
-		apply_stroke_paint(t_context, MCbrushpattern, MCbrushcolor);
+		apply_stroke_paint(t_context, MCInterfacePaintToolSettings() . brush_pattern, MCInterfacePaintToolSettings() . brush_color);
 
 	MCGContextAddPath(t_context, p_path);
 	MCGContextStroke(t_context);
@@ -1522,7 +1522,7 @@ MCRectangle MCMutableImageRep::drawpencil()
 	if (erasing)
 		MCGContextSetStrokeRGBAColor(t_context, 0, 0, 0, 0);
 	else
-		MCGContextSetStrokeRGBAColor(t_context, MCpencolor.red / 65535.0, MCpencolor.green / 65535.0, MCpencolor.blue / 65535.0, 1.0);
+		MCGContextSetStrokeRGBAColor(t_context, MCInterfacePaintToolSettings() . pen_color.red / 65535.0, MCInterfacePaintToolSettings() . pen_color.green / 65535.0, MCInterfacePaintToolSettings() . pen_color.blue / 65535.0, 1.0);
 	MCGContextAddLine(t_context, MCGPointMake(startx - rect.x, starty - rect.y), MCGPointMake(mx - rect.x, my - rect.y));
 	MCGContextStroke(t_context);
 
@@ -1538,7 +1538,7 @@ void MCMutableImageRep::fillimage(const MCRectangle &drect)
 	MCGContextRef t_context = nil;
 	/* UNCHECKED */ MCGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
 
-	apply_fill_paint(t_context, MCbrushpattern, MCbrushcolor);
+	apply_fill_paint(t_context, MCInterfacePaintToolSettings() . brush_pattern, MCInterfacePaintToolSettings() . brush_color);
     // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
 	MCGContextDrawPixels(t_context, m_draw_mask, MCGRectangleMake(0, 0, m_bitmap->width, m_bitmap->height), kMCGImageFilterNone);
 
