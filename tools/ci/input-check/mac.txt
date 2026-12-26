@@ -706,8 +706,8 @@ a double click that overlaps another button
   mouseMove(250,25) push at 250,25
   mouseDoubleDown(1) push at 250,25, down
   mouseDown(3) push at 250,25, down
-  mouseUp(1) push at 250,25, down
-  mouseMove(250,25) push at 250,25, down
+  mouseDoubleUp(1) push at 250,25, down
+  mouseUp(3) push at 250,25
   mouseMove(250,25) push at 250,25
 
 two buttons that overlap, the second let go outside
@@ -778,6 +778,19 @@ a mouseDown handler that shows another stack here
   resumeStack() card
   openField() one
 
+a mouseDown handler that shows another stack here, let go outside
+  mouseDown(1) push at 250,25, down
+  suspendStack() card
+  focusOut() card
+  focusOut() third
+  resumeStack() third
+  mouseMove(700,250) third at 700,250, clicked at 250,25, down
+  mouseMove(700,250) third at 700,250, clicked at 250,25
+  suspendStack() third
+  focusOut() third
+  resumeStack() card
+  openField() one
+
 a mouseMove handler that waits, and a press elsewhere
   mouseMove(320,250) card at 320,250, clicked at 300,250
   mouseMove(340,250) card at 340,250, clicked at 300,250
@@ -785,15 +798,18 @@ a mouseMove handler that waits, and a press elsewhere
   mouseDown(1) card at 340,250, down
   1
   1
-  dragStart() card at 340,250, down
   mouseUp(1) card at 340,250
   mouseMove(340,250) card at 340,250
   1
 
 a mouseLeave handler that waits for messages
   mouseLeave() card at 700,250, clicked at 300,250
+  mouseEnter() card at 250,25, clicked at 300,250
+  mouseEnter() push at 250,25, clicked at 300,250
+  mouseMove(250,25) push at 250,25, clicked at 300,250
   1
-  mouseEnter() card at 350,25, clicked at 300,250
+  mouseLeave() push at 350,25, clicked at 300,250
+  1
   mouseEnter() other at 350,25, clicked at 300,250
   mouseMove(350,25) other at 350,25, clicked at 300,250
 
@@ -1038,3 +1054,18 @@ the wheel both ways at once
   rawKeyDown(65311) push
   rawKeyDown(65309) push
   rawKeyDown(65310) push
+
+the wheel both ways at once, and the window goes
+  suspendStack() card
+  focusOut() card
+  mouseLeave() card at 480,50, clicked at 300,250
+  mouseEnter() card id 1002 at 60,50, clicked at 300,250
+  mouseMove(60,50) card id 1002 at 60,50, clicked at 300,250
+  rawKeyDown(65308) card id 1002
+  focusOut() card id 1002
+  suspendStack() card id 1002
+  focusOut() card id 1002
+  resumeStack() card
+  openField() one
+  mouseEnter() card at 300,250
+  mouseMove(300,250) card at 300,250

@@ -16,7 +16,7 @@ git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetche
 | --- | --- |
 | [FIXME](#fixme) | 64 |
 | [HACK](#hack) | 30 |
-| [TODO](#todo) | 407 |
+| [TODO](#todo) | 410 |
 
 ## FIXME
 
@@ -216,13 +216,13 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 
 ## TODO
 
-Work left for later. 407 notes, by part of the repository:
+Work left for later. 410 notes, by part of the repository:
 
-[engine](#todo-engine) (244), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
+[engine](#todo-engine) (247), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
 
 <a id="todo-engine"></a>
 
-### TODO: engine (244)
+### TODO: engine (247)
 
 - [engine/exec-tests/filters/EvalUniDecode.test:35](engine/exec-tests/filters/EvalUniDecode.test#L35) `TODO - add this platform :)`
 - [engine/exec-tests/filters/EvalUniEncode.test:35](engine/exec-tests/filters/EvalUniEncode.test#L35) `TODO - add this platform :)`
@@ -250,7 +250,7 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/desktop-menu.cpp:128](engine/src/desktop-menu.cpp#L128) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
 - [engine/src/desktop-stack.cpp:101](engine/src/desktop-stack.cpp#L101) `|| mode == WM_DRAWER)  // COCOA-TODO: Implement drawers`
 - [engine/src/desktop-stack.cpp:269](engine/src/desktop-stack.cpp#L269) `COCOA-TODO: Make sure contained views also scroll (?)`
-- [engine/src/desktop.cpp:652](engine/src/desktop.cpp#L652) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
+- [engine/src/desktop.cpp:657](engine/src/desktop.cpp#L657) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:261](engine/src/dispatch.cpp#L261) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:300](engine/src/dispatch.cpp#L300) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:1701](engine/src/dispatch.cpp#L1701) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
@@ -314,7 +314,10 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/lnxstack.cpp:480](engine/src/lnxstack.cpp#L480) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
-- [engine/src/mac-core.mm:1538](engine/src/mac-core.mm#L1538) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
+- [engine/src/mac-core.mm:1551](engine/src/mac-core.mm#L1551) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
+- [engine/src/mac-keyboard.mm:167](engine/src/mac-keyboard.mm#L167) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
+- [engine/src/mac-keyboard.mm:234](engine/src/mac-keyboard.mm#L234) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
+- [engine/src/mac-keyboard.mm:264](engine/src/mac-keyboard.mm#L264) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-menu.mm:1921](engine/src/mac-menu.mm#L1921) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-surface.mm:34](engine/src/mac-surface.mm#L34) `COCOA-TODO: Clean up external linkage for surface.`
 - [engine/src/mac-surface.mm:219](engine/src/mac-surface.mm#L219) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`

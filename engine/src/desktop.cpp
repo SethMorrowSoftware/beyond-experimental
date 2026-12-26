@@ -366,11 +366,9 @@ void MCPlatformHandleMouseLeave(MCPlatformWindowRef p_window)
 	if (t_stack == nil)
 		return;
 	
+	// (it is in no stack from then on; when a handler has waited, it may be in one again)
 	if (MCmousestackptr.IsBoundTo(t_stack))
-	{
 		MCmousestackptr -> munfocus();
-		MCmousestackptr = nil;
-	}
 }
 
 void MCPlatformHandleMouseMove(MCPlatformWindowRef p_window, MCPoint p_location)
@@ -538,6 +536,11 @@ void MCPlatformHandleMouseRelease(MCPlatformWindowRef p_window, uint32_t p_butto
         // focus. Instead, the mup handler has been changed to accept a second
         // parameter that, when true, indicates that this is a release event.
 		
+		// (nil when the handler of the press has closed the stack that was clicked, and
+		// shows another one in its window: as in MCPlatformHandleMouseUp)
+		if (!MCclickstackptr)
+			MCclickstackptr = MCmousestackptr;
+		
 		MCObject *t_target;
 		t_target = t_menu != nil ? t_menu : MCclickstackptr;
 		
@@ -563,28 +566,30 @@ void MCPlatformHandleMouseScroll(MCPlatformWindowRef p_window, int p_dx, int p_d
 	if (t_stack == nil)
 		return;
 	
-	if (!MCmousestackptr.IsBoundTo(t_stack))
-		return;
+	const KeySym t_keys[] =
+	{
+		KeySym(p_dy == 0 ? 0 : p_dy < 0 ? XK_WheelUp : XK_WheelDown),
+		KeySym(p_dx == 0 ? 0 : p_dx < 0 ? XK_WheelLeft : XK_WheelRight),
+	};
 	
-	MCObject *mfocused;
-	
-	mfocused = MCmousestackptr->getcard()->getmfocused();
-	if (mfocused == NULL)
-		mfocused = MCmousestackptr -> getcard();
-	if (mfocused == NULL)
-		mfocused = MCmousestackptr;
-	
-	if (p_dy != 0)
-		mfocused -> kdown(kMCEmptyString, p_dy < 0 ? XK_WheelUp : XK_WheelDown);
-	
-	mfocused = MCmousestackptr->getcard()->getmfocused();
-	if (mfocused == NULL)
-		mfocused = MCmousestackptr -> getcard();
-	if (mfocused == NULL)
-		mfocused = MCmousestackptr;
-	
-	if (p_dx != 0)
-		mfocused -> kdown(kMCEmptyString, p_dx < 0 ? XK_WheelLeft : XK_WheelRight);
+	for (KeySym t_key : t_keys)
+	{
+		if (t_key == 0)
+			continue;
+		
+		// (each time: a handler of the first can have closed the stack)
+		if (!MCmousestackptr.IsBoundTo(t_stack))
+			return;
+		
+		MCObject *mfocused;
+		mfocused = MCmousestackptr->getcard()->getmfocused();
+		if (mfocused == NULL)
+			mfocused = MCmousestackptr -> getcard();
+		if (mfocused == NULL)
+			mfocused = MCmousestackptr;
+		
+		mfocused -> kdown(kMCEmptyString, t_key);
+	}
 }
 
 //////////

@@ -92,13 +92,6 @@ def with_script(control, lines, actions):
         'do set the script of %s to empty' % control]
 
 
-# What ends the engine on macOS today, and so is not checked there
-ENDS_IT = (
-    'a mouseDown handler that shows another stack here, let go outside',
-    'the wheel both ways at once, and the window goes',
-)
-
-
 def scenarios(platform):
     """What a user does: its name, how it starts and the actions"""
     is_mac, is_windows, is_linux = (platform == p for p in ('mac', 'windows', 'linux'))
@@ -253,7 +246,7 @@ def scenarios(platform):
                 ('a key that makes two characters', FIELD, ['layout 00000401', 'key b', TEXT] + american),
                 ('AltGr on a German keyboard', FIELD, german + ['key altGr+q', 'key altGr+e', 'key control+alt+q',
                                                                 TEXT] + american)]
-    return [one for one in out if not (is_mac and one[0] in ENDS_IT)]
+    return out
 
 
 # How many milliseconds there may be from one click to the next: on a computer that is

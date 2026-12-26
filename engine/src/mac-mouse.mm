@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "platform.h"
 #include "platform-internal.h"
 #include "globals.h"
+#include "clickcounter.h"
 
 #include "mac-internal.h"
 
@@ -64,19 +65,14 @@ struct MCMacMouse
 	// This is the button that is being dragged (if not 0xffffffff).
 	uint32_t drag_button = 0xffffffff;
 
-	// This is the number of successive clicks detected on the primary button.
-	uint32_t click_count = 0;
+	// Which presses make a double click, and which a triple click. It counts from when
+	// a button is let go to when it is pressed again.
+	MCClickCounter clicks;
 
-	// This is the button of the last click (mouseDown then mouseUp) that was
-	// detected.
-	uint32_t last_click_button = 0;
-
-	// This is the time of the last mouseUp, used to detect multiple clicks.
-	uint32_t last_click_time = 0;
-
-	// This is the screen position of the last click, used to detect multiple
-	// clicks.
-	MCPoint last_click_screen_position = { 0, 0 };
+	// The button that was pressed last, and where on the screen: once the mouse is
+	// some way from there with a button down, it drags.
+	uint32_t press_button = 0;
+	MCPoint press_screen_position = { 0, 0 };
 
 	// This is the window location in the mouse window that we last posted
 	// a position event for.
@@ -88,6 +84,11 @@ struct MCMacMouse
 	// Whether the control key was down for a button 0 press.
 	bool was_control_click = false;
 
+	// How often something here has changed. A handler that waits for messages lets
+	// the next events go first: what has called it compares this, before it goes on
+	// with what was so before.
+	uint32_t changes = 0;
+
 	// MW-2014-06-11: [[ Bug 12436 ]] This is used to temporarily turn off cursor setting
 	//   when doing an user-import snapshot.
 	bool cursor_locked = false;
@@ -98,6 +99,19 @@ struct MCMacMouse
 	// (MCMacPlatformSyncMouseAfterModal says what these are for)
 	NSTimer *resync_timer = nil;
 	uint32_t resync_attempts = 0;
+
+	// No button is down any more, and nothing says so: a menu, a dialog or a drag and
+	// drop has had what it did
+	void ForgetButtons(void)
+	{
+		buttons = 0;
+		grabbed = false;
+		grabbed_explicit = false;
+		drag_button = 0xffffffff;
+		was_control_click = false;
+		clicks.Reset();
+		changes++;
+	}
 };
 
 static MCMacMouse s_mouse;
@@ -337,6 +351,7 @@ void MCMacPlatformHandleMousePress(uint32_t p_button, bool p_new_state)
 		return;
 	
 	// Update the state.
+	s_mouse.changes++;
 	if (p_new_state)
 		s_mouse.buttons |= (1 << p_button);
 	else
@@ -378,26 +393,13 @@ void MCMacPlatformHandleMousePress(uint32_t p_button, bool p_new_state)
 	// if the mouse location is not within the window.
 	if (p_new_state)
 	{
-		// Get the time of the mouse press event.
-		uint32_t t_event_time;
-		t_event_time = MCPlatformGetEventTime();
+		s_mouse.press_button = p_button;
+		s_mouse.press_screen_position = s_mouse.screen_position;
 		
-		// If the click occurred within the double click time and double click
-		// radius *and* if the button is the same as the last clicked button
-		// then increment the click count.
-		if (t_event_time - s_mouse.last_click_time < MCdoubletime &&
-			MCU_abs(s_mouse.last_click_screen_position . x - s_mouse.screen_position . x) < MCdoubledelta &&
-			MCU_abs(s_mouse.last_click_screen_position . y - s_mouse.screen_position . y) < MCdoubledelta &&
-			s_mouse.last_click_button == p_button)
-			s_mouse.click_count += 1;
-		else
-			s_mouse.click_count = 0;
-		
-		// Update the last click position / button.
-		s_mouse.last_click_button = p_button;
-		s_mouse.last_click_screen_position = s_mouse.screen_position;
-		
-		MCPlatformCallbackSendMouseDown(s_mouse.window, p_button, s_mouse.click_count);
+		// (the engine counts the clicks from 0)
+		uint32_t t_count;
+		t_count = s_mouse.clicks.Press(p_button, s_mouse.screen_position, MCPlatformGetEventTime(), MCdoubletime, MCdoubledelta);
+		MCPlatformCallbackSendMouseDown(s_mouse.window, p_button, t_count - 1);
 	}
 	else
 	{
@@ -412,18 +414,15 @@ void MCMacPlatformHandleMousePress(uint32_t p_button, bool p_new_state)
 		// If the mouse was grabbed explicitly, we send mouseUp not mouseRelease.
 		if (t_new_mouse_window == s_mouse.window || t_grabbed_explicit)
 		{
-			// If this is the same button as the last mouseDown, then
-			// update the click time.
-			if (p_button == s_mouse.last_click_button)
-				s_mouse.last_click_time = MCPlatformGetEventTime();
+			s_mouse.clicks.Release(p_button, MCPlatformGetEventTime());
 			
-			MCPlatformCallbackSendMouseUp(s_mouse.window, p_button, s_mouse.click_count);
+			// (what this button did: another one may have been pressed since)
+			MCPlatformCallbackSendMouseUp(s_mouse.window, p_button, s_mouse.clicks.GetCountOf(p_button) - 1);
 		}
 		else
 		{
 			// Any release causes us to cancel multi-click tracking.
-			s_mouse.click_count = 0;
-			s_mouse.last_click_time = 0;
+			s_mouse.clicks.Reset();
 			
             // MW-2014-06-11: [[ Bug 12339 ]] Only send a mouseRelease message if this wasn't the result of a popup menu.
 			MCPlatformCallbackSendMouseRelease(s_mouse.window, p_button, false);
@@ -487,8 +486,30 @@ void MCMacPlatformHandleMouseForResizeEnd(void)
         MCPlatformCallbackSendMouseEnter(s_mouse.window);
 }
 
+// The mouse is in no window of ours any more
+static void MCMacPlatformLeaveMouseWindow(void)
+{
+	MCPlatformWindowRef t_window;
+	t_window = s_mouse.window;
+	if (t_window == nil)
+		return;
+	
+	// (before the message: the mouse can come back while a handler of it waits)
+	s_mouse.window = nil;
+	s_mouse.changes++;
+	
+	MCPlatformCallbackSendMouseLeave(t_window);
+	MCPlatformReleaseWindow(t_window);
+}
+
 void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
 {
+	uint32_t t_changes;
+	t_changes = ++s_mouse.changes;
+	
+	// Regardless of whether we post a mouse move, update the screen mouse position.
+	s_mouse.screen_position = p_screen_loc;
+	
 	// First compute the window that should be active now.
 	MCPlatformWindowRef t_new_mouse_window;
 	if (s_mouse.grabbed)
@@ -505,36 +526,34 @@ void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
 	
 	// If the mouse window has changed, then we must exit/enter.
 	bool t_window_changed;
-	t_window_changed = false;
-	if (t_new_mouse_window != s_mouse.window)
+	t_window_changed = t_new_mouse_window != s_mouse.window;
+	if (t_window_changed && s_mouse.window != nil)
 	{
-		if (s_mouse.window != nil)
-			MCPlatformCallbackSendMouseLeave(s_mouse.window);
+		MCMacPlatformLeaveMouseWindow();
 		
-		if (t_new_mouse_window != nil)
-			MCPlatformCallbackSendMouseEnter(t_new_mouse_window);
+		// If the mouse has gone on while a script had that message, then what is
+		// to be done here has been done, for the place where it is now.
+		if (++t_changes != s_mouse.changes)
+			return;
 		
-		// If there is no mouse window, reset the cursor to default.
-		if (t_new_mouse_window == nil)
-        {
-            // MW-2014-06-11: [[ Bug 12436 ]] If the cursor is locked, do nothing.
-            if (!s_mouse.cursor_locked)
-                MCMacPlatformResetCursor();
-        }
-			
-		if (s_mouse.window != nil)
-			MCPlatformReleaseWindow(s_mouse.window);
-		
-		s_mouse.window = t_new_mouse_window;
-		
-		if (s_mouse.window != nil)
-			MCPlatformRetainWindow(s_mouse.window);
-			
-		t_window_changed = true;
+		// (the script may have closed the window, or opened one)
+		MCPlatformGetWindowAtPoint(p_screen_loc, t_new_mouse_window);
 	}
 	
-	// Regardless of whether we post a mouse move, update the screen mouse position.
-	s_mouse.screen_position = p_screen_loc;
+	if (t_window_changed && t_new_mouse_window != nil)
+	{
+		s_mouse.window = t_new_mouse_window;
+		MCPlatformRetainWindow(s_mouse.window);
+		
+		MCPlatformCallbackSendMouseEnter(s_mouse.window);
+		if (t_changes != s_mouse.changes)
+			return;
+	}
+	
+	// If there is no mouse window, reset the cursor to default.
+	// MW-2014-06-11: [[ Bug 12436 ]] If the cursor is locked, do nothing.
+	if (t_window_changed && s_mouse.window == nil && !s_mouse.cursor_locked)
+		MCMacPlatformResetCursor();
 	
 	// If we have a new mouse window, then translate screen loc and update.
 	if (s_mouse.window != nil)
@@ -551,12 +570,14 @@ void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
 			// Send the mouse move.
 			MCPlatformCallbackSendMouseMove(s_mouse.window, t_window_loc);
 			
-			// If this is the start of a drag, then send a mouse drag.
-			if (s_mouse.buttons != 0 && s_mouse.drag_button == 0xffffffff &&
-				(MCU_abs(p_screen_loc . x - s_mouse.last_click_screen_position . x) >= MCdragdelta ||
-				 MCU_abs(p_screen_loc . y - s_mouse.last_click_screen_position . y) >= MCdragdelta))
+			// If this is the start of a drag, then send a mouse drag. (Not if a button
+			// was pressed only while a script had the move: it was at another place.)
+			if (t_changes == s_mouse.changes &&
+				s_mouse.buttons != 0 && s_mouse.drag_button == 0xffffffff &&
+				(MCU_abs(p_screen_loc . x - s_mouse.press_screen_position . x) >= MCdragdelta ||
+				 MCU_abs(p_screen_loc . y - s_mouse.press_screen_position . y) >= MCdragdelta))
 			{
-				s_mouse.drag_button = s_mouse.last_click_button;
+				s_mouse.drag_button = s_mouse.press_button;
 				MCPlatformCallbackSendMouseDrag(s_mouse.window, s_mouse.drag_button);
 			}
 		}
@@ -579,27 +600,18 @@ void MCMacPlatformHandleMouseScroll(CGFloat dx, CGFloat dy)
 
 void MCMacPlatformHandleMouseSync(void)
 {
-	if (s_mouse.window != nil)
-	{
-		for(uindex_t i = 0; i < 3; i++)
-			if ((s_mouse.buttons & (1 << i)) != 0)
-			{
-				s_mouse.buttons &= ~(1 << i);
-				
-                // MW-2014-06-11: [[ Bug 12339 ]] Don't send a mouseRelease message in this case.
-				if (s_mouse.was_control_click &&
-					i == 0)
-					MCPlatformCallbackSendMouseRelease(s_mouse.window, 2, true);
-				else
-					MCPlatformCallbackSendMouseRelease(s_mouse.window, i, true);
-			}
-	}
+	uint32_t t_buttons;
+	t_buttons = s_mouse.buttons;
 	
-	s_mouse.grabbed = false;
-	s_mouse.drag_button = 0xffffffff;
-	s_mouse.click_count = 0;
-	s_mouse.last_click_time = 0;
-	s_mouse.was_control_click = false;
+	bool t_was_control_click;
+	t_was_control_click = s_mouse.was_control_click;
+	
+	s_mouse.ForgetButtons();
+	
+	// MW-2014-06-11: [[ Bug 12339 ]] Don't send a mouseRelease message in this case.
+	for(uindex_t i = 0; i < 3; i++)
+		if ((t_buttons & (1 << i)) != 0 && s_mouse.window != nil)
+			MCPlatformCallbackSendMouseRelease(s_mouse.window, t_was_control_click && i == 0 ? 2 : i, true);
 
 	MCPoint t_location;
 	MCMacPlatformMapScreenNSPointToMCPoint([NSEvent mouseLocation], t_location);
@@ -611,37 +623,21 @@ void MCMacPlatformSyncMouseBeforeDragging(void)
 {
 	// Release the mouse.
 	uindex_t t_button_to_release;
+	t_button_to_release = 0xffffffff;
 	if (s_mouse.buttons != 0)
 	{
 		t_button_to_release = s_mouse.drag_button;
-		if (t_button_to_release == 0xffffffffU)
-			t_button_to_release = s_mouse.last_click_button;
+		if (t_button_to_release == 0xffffffff)
+			t_button_to_release = s_mouse.press_button;
 		
-		s_mouse.buttons = 0;
-		s_mouse.grabbed = false;
-		s_mouse.click_count = 0;
-		s_mouse.last_click_time = 0;
-		s_mouse.drag_button = 0xffffffff;
-		s_mouse.was_control_click = false;
+		s_mouse.ForgetButtons();
 	}
-	else
-		t_button_to_release = 0xffffffff;
 	
-	if (s_mouse.window != nil)
-	{
-        // MW-2014-06-11: [[ Bug 12339 ]] Ensure mouseRelease is sent if drag is starting.
-		if (t_button_to_release != 0xffffffff)
-			MCPlatformCallbackSendMouseRelease(s_mouse.window, t_button_to_release, false);
-		MCPlatformCallbackSendMouseLeave(s_mouse.window);
-		
-        // SN-2015-01-13: [[ Bug 14350 ]] The user can close the stack in
-        //  a mouseLeave handler
-        if (s_mouse.window != nil)
-        {
-            MCPlatformReleaseWindow(s_mouse.window);
-            s_mouse.window = nil;
-        }
-	}
+	// MW-2014-06-11: [[ Bug 12339 ]] Ensure mouseRelease is sent if drag is starting.
+	if (t_button_to_release != 0xffffffff && s_mouse.window != nil)
+		MCPlatformCallbackSendMouseRelease(s_mouse.window, t_button_to_release, false);
+	
+	MCMacPlatformLeaveMouseWindow();
 }
 
 void MCMacPlatformSyncMouseAfterTracking(void)
