@@ -211,7 +211,7 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
 	bool t_has_passed;
 	t_has_passed = false;
 	
-	if (MCcheckstack && MCU_abs(MCstackbottom - (char *)&stat) > MCrecursionlimit)
+	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
 		MCerrorptr = stacks;

@@ -1005,7 +1005,7 @@ static MC_NOT_DURING_CALLS void MCObjectAddFileToError(MCHandler *p_handler)
 Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter *params)
 {
 	Exec_stat stat;
-	if (MCcheckstack && MCU_abs(MCstackbottom - (char *)&stat) > MCrecursionlimit)
+	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
 		MCerrorptr = this;
@@ -1049,7 +1049,7 @@ Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter *params)
 Exec_stat MCObject::execparenthandler(MCHandler *hptr, MCParameter *params, MCParentScriptUse *parentscript)
 {
 	Exec_stat stat;
-	if (MCcheckstack && MCU_abs(MCstackbottom - (char *)&stat) > MCrecursionlimit)
+	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
 		MCerrorptr = this;

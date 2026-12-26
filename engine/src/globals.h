@@ -156,6 +156,25 @@ extern uint2 MCiconicstacks;
 extern MCSemaphore MCwaitdepth;
 extern uint4 MCrecursionlimit;
 
+// OXT-Beyond: whether handlers call each other as deep as they may already.
+// p_here is the address of a local variable: where the C stack is now.
+#if defined(__EMSCRIPTEN__)
+// (in a page, the browser's stack can be full before that: em-callstack.cpp)
+extern bool MCEmscriptenIsCallStackFull(uint32_t p_held);
+#endif
+inline bool MCHandlersAreTooDeep(char *p_here)
+{
+	if (!MCcheckstack)
+		return false;
+	if (MCU_abs(MCstackbottom - p_here) > MCrecursionlimit)
+		return true;
+#if defined(__EMSCRIPTEN__)
+	return MCEmscriptenIsCallStackFull(MCU_abs(MCstackbottom - p_here));
+#else
+	return false;
+#endif
+}
+
 
 extern MCUndolist *MCundos;
 extern MCSellist *MCselected;

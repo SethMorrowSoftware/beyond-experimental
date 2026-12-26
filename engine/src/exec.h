@@ -40,18 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // each call, and the recursionLimit is measured in bytes of it: the less they
 // take, the deeper handlers can call each other
 // (recursion-depth.livecodescript).
-//
-// In the web engine it is always part of its caller, as if it were written
-// there, so that handlers go as deep there as they did. A browser has a stack
-// of its own besides the one that the engine measures, and in most of the ways
-// in which handlers call each other it is full first. Then the engine ends,
-// where the recursionLimit would only have ended the script. Deeper calls
-// would add the few ways in which the recursionLimit comes first ("do").
-#ifdef __EMSCRIPTEN__
-#  define MC_NOT_DURING_CALLS inline __attribute__((__always_inline__))
-#else
-#  define MC_NOT_DURING_CALLS ATTRIBUTE_NOINLINE
-#endif
+#define MC_NOT_DURING_CALLS ATTRIBUTE_NOINLINE
 
 // OXT-Beyond: and the other way round, before a statement: what it calls is on
 // the stack while a handler runs, so it is to be a part of the function that

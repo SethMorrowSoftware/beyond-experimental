@@ -52,11 +52,25 @@ int MCEmscriptenAsyncYield(real64_t p_timeout_s = -1);
  */
 bool MCEmscriptenAsyncCanYield(void);
 
+/* Say that the engine has yielded and runs again: how much of the browser's
+ * stack is left has to be tried again.
+ *
+ * Defined in em-callstack.cpp
+ */
+void MCEmscriptenAsyncYielded(void);
+
 /* Continue running the engine's main loop on receipt of an event.
  *
  * Returns when the engine next yields.
  */
 void MCEmscriptenAsyncResume(void);
+
+/* Call MCEmscriptenAsyncFillStack(p_calls), and catch what the browser throws
+ * if its stack is full before that.
+ *
+ * Defined in em-async.js
+ */
+void MCEmscriptenAsyncTryStack(uint32_t p_calls);
 
 #if defined(__cplusplus)
 }

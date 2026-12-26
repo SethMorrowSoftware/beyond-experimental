@@ -1416,6 +1416,7 @@ MCEmscriptenSystem::Poll(real64_t p_delay,
 	}
 
 	int t_event = MCEmscriptenAsyncYield(MCMax(p_delay, 0.0));
+	MCEmscriptenAsyncYielded();
 	s_poll_turn_time = GetCurrentTime();
 	return t_event != 0;
 }

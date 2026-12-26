@@ -681,6 +681,7 @@ MCScreenDC::wait(real64_t p_duration,
 				{
 					t_done = p_accept_any_event;
 				}
+				MCEmscriptenAsyncYielded();
 				s_browser_turn_time = clocktime();
 			}
 
