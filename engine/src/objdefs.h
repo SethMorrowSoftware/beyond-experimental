@@ -42,6 +42,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define DEFAULT_SB_WIDTH 20
 #define MAC_SB_WIDTH 16
 #define MAX_BORDER 255
+
+// In pixels. The width of a scrollbar that a field, a group or a menu has
+const uint2 MCscrollbarwidth = DEFAULT_SB_WIDTH;
+// and of the border around the control with the focus
+const uint2 MCfocuswidth = 2;
+// The width and height of a handle of a selected control
+const uint2 MCsizewidth = 8;
+// What the first size of a new control or stack is a multiple of
+const uint2 MCminsize = 8;
+// How far a copy of a control or stack is from the first one, both ways
+const uint2 MCcloneoffset = 32;
+
 #define TEXT_Y_OFFSET 6
 #define MAX_PLANES 8
 

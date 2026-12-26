@@ -158,11 +158,6 @@ extern MCTooltipHandle MCtooltip;
 extern MCUIDC *MCscreen;
 extern MCPrinter *MCprinter;
 
-extern uint2 MCfocuswidth;
-extern uint2 MCsizewidth;
-extern uint2 MCminsize;
-extern uint2 MCcloneoffset;
-extern uint2 MCscrollbarwidth;
 extern Boolean MCabortscript;
 extern Boolean MCalarm;
 extern Boolean MCallowinterrupts;

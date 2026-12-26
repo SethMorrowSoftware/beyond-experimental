@@ -220,11 +220,6 @@ MCTooltipHandle MCtooltip;
 MCUIDC *MCscreen;
 MCPrinter *MCprinter;
 
-uint2 MCscrollbarwidth = DEFAULT_SB_WIDTH;
-uint2 MCfocuswidth = 2;
-uint2 MCsizewidth = 8;
-uint2 MCminsize = 8;
-uint2 MCcloneoffset = 32;
 Boolean MCabortscript;
 Boolean MCalarm;
 Boolean MCallowinterrupts = True;
@@ -425,11 +420,6 @@ void X_clear_globals(void)
 	MCtooltip = nil;
 	MCscreen = nil;
 	MCprinter = nil;
-	MCscrollbarwidth = DEFAULT_SB_WIDTH;
-	MCfocuswidth = 2;
-	MCsizewidth = 8;
-	MCminsize = 8;
-	MCcloneoffset = 32;
 	MCabortscript = False;
 	MCalarm = False;
 	MCallowinterrupts = True;
