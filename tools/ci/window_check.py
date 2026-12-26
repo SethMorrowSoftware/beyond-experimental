@@ -350,6 +350,9 @@ def scenarios(kind):
             ['set the iconic of %s to true' % MAIN, 'set the loc of %s to 400,400' % MAIN, 'go ' + MAIN])),
         ('a user maximizes it', opened('Main') + ['look', 'maximize Main', 'wait 300', 'look', 'restore Main', 'wait 300',
                                                   'look']),
+        ('a user maximizes one that has limits', opened('Main') + [
+            'do set the maxWidth of %s to 600' % MAIN, 'do set the maxHeight of %s to 400' % MAIN, 'maximize Main',
+            'wait 300', 'look', 'restore Main', 'wait 300', 'look']),
         ('a script resizes one that is maximized', opened('Main') + ['maximize Main', 'wait 300', 'look'] +
          after(['set the width of %s to 300' % MAIN]) + ['restore Main', 'wait 300', 'look']),
         ('a user closes it', opened('Main', 'Other') + ['look', 'close Other', 'wait 200', 'look']),

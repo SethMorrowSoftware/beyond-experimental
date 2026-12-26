@@ -159,7 +159,22 @@ def on_one(kind):
         ('the backdrop', opened('Main') + ['look'] + after(['set the backdrop to "blue"', 'set the backdrop to "none"'])),
         ('a picture of the main one', opened('Main') + ['look', 'do screenCheckPicture "300,240,320,250"']),
     ]
-    return out + at_the_corner('the main one', 1280, 1024) + with_panels(kind, 1, 'left', 'top', 'bottom')
+    return out + with_a_tooltip() + at_the_corner('the main one', 1280, 1024) + \
+        with_panels(kind, 1, 'left', 'top', 'bottom')
+
+
+def with_a_tooltip():
+    """What becomes of a tooltip when what it tells about goes, under a mouse that stays
+    where it is"""
+    return [('a tooltip, and ' + what, opened('Main') + [
+        'do screenCheckTooltip "200,170,290,195", "What this button is for"', 'over Main 280,180', 'wait 900', 'look',
+        'do ' + line, 'wait 200', 'look', 'move 10 700', 'wait 200', 'look']) for what, line in (
+            ('its stack closes', 'close ' + MAIN),
+            ('its stack is deleted', 'delete ' + MAIN),
+            ('its stack is hidden', 'hide ' + MAIN),
+            ('its stack goes to another card', 'set the defaultStack to "Main"\ncreate card\nset the defaultStack to '
+                                               '"Exchange"'),
+            ('its button is deleted', 'delete button "tip" of ' + MAIN))]
 
 
 def at_the_corner(screen, right, bottom):
@@ -199,6 +214,17 @@ def on_more(kind):
          after(['go ' + MAIN])),
         ('a stack opens where a screen was', ['screens one'] + make('Main') +
          ['do set the rect of %s to 1500,200,1800,400' % MAIN] + after(['go ' + MAIN])),
+        ('a stack goes to the middle of the main one, which is at the right', ['screens left'] + opened('Main') +
+         after(['set the loc of %s to the screenLoc' % MAIN])),
+        # (No script has placed these, so the engine puts them on a screen)
+        ('a stack from disk opens between the two', make('Main') + ['do screenCheckSaved "Main", "1200,200,1500,400"'] +
+         after(['go ' + MAIN])),
+        ('a modal stack from disk opens between the two', make('Dialog') + [
+            'do screenCheckSaved "Dialog", "1200,200,1440,320"', 'later modal ' + DIALOG, 'look'] +
+         after(['close ' + DIALOG])),
+        ('a modal stack from disk opens mostly on the second', make('Dialog') + [
+            'do screenCheckSaved "Dialog", "1240,700,1480,820"', 'later modal ' + DIALOG, 'look'] +
+         after(['close ' + DIALOG])),
         ('one is added', ['screens one'] + opened('Main') + ['look', 'screens right', 'look'] +
          after(['set the loc of %s to 1700,300' % MAIN])),
         ('one is taken away', opened('Main') + ['do set the loc of %s to 1700,300' % MAIN, 'look', 'screens one', 'look']),

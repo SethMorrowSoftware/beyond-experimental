@@ -112,6 +112,23 @@ on screenCheckTooltip pRect, pText
    set the defaultStack to "Exchange"
 end screenCheckTooltip
 
+-- A stack that has this rect and comes from disk
+on screenCheckSaved pName, pRect
+   local tFile
+   lock messages
+   put the tempName into tFile
+   set the rect of stack pName to pRect
+   save stack pName as tFile
+   delete stack pName
+   get the name of stack tFile
+   -- (what is noted of a stack goes by its name, which the long id has only of one
+   -- without a file)
+   set the filename of stack pName to empty
+   delete file tFile
+   unlock messages
+   set the defaultStack to "Exchange"
+end screenCheckSaved
+
 -- The colour in the middle of a picture of this part of the screen, and how large it is
 on screenCheckPicture pRect
    local tData, tAt

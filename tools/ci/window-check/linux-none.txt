@@ -2354,6 +2354,18 @@ a user maximizes it
   --
   nothing is different
 
+a user maximizes one that has limits
+  preOpenStack of Main
+  preOpenCard of Main
+  openStack of Main
+  openCard of Main
+  a script sees Main: 300x200 at 200,150, frame 0,0,0,0, mode 1
+  open are Main; the topStack is Main, the defaultStack Main
+  the window of Main: 300x200 at 200,150, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 32x32 to 65535x65535
+  on the screen, from the front: Main
+  --
+  nothing is different
+
 a script resizes one that is maximized
   preOpenStack of Main
   preOpenCard of Main
