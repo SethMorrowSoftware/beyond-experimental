@@ -140,6 +140,48 @@ on TestCopyCutAndPaste
    set the clipboardData to empty
 end TestCopyCutAndPaste
 
+-- An object that an engine of long ago copied. Copied objects are there in up to three
+-- formats, one after the other: that of 2.7, whose text is that of the system it was copied
+-- on, as its first byte says, then those of 5.5 and 7.0
+on TestAnObjectOfTheOtherSystem
+   local tText, tOther, tData, tByte, tSystem
+   put numToNativeChar(233) & numToNativeChar(252) into tText
+   if the platform is "MacOS" then
+      put isoToMac(tText) into tOther
+   else
+      put macToISO(tText) into tOther
+   end if
+   set the defaultStack to kStack
+   create button "one"
+   set the label of button "one" to "label" && tText
+   copy button "one"
+   put the clipboardData["objects"] into tData
+   delete button "one"
+   TestAssertIs "the first format", byte 1 to 8 of tData, "REVO2700"
+
+   -- The first of the three, and a part of the second that can't be read
+   delete byte (the number of bytes of tData * 45 div 100) to -1 of tData
+   put binaryEncode("M", the number of bytes of tData - 12) into byte 9 to 12 of tData
+   put byteToNum(byte 13 of tData) into tByte
+   repeat for each item tSystem in "this,the other"
+      if tSystem is "the other" then
+         put numToByte(1 - tByte) into byte 13 of tData
+      end if
+      lock the clipboard
+      set the clipboardData["objects"] to tData
+      unlock the clipboard
+      paste
+      TestAssertIs tSystem && "system: paste", the number of buttons of card 1 of stack kStack, 1
+      if tSystem is "this" then
+         TestAssertIs "its text is as it was", the label of button 1 of card 1 of stack kStack, "label" && tText
+      else
+         TestAssertIs "its text is translated", the label of button 1 of card 1 of stack kStack, "label" && tOther
+      end if
+      delete button 1 of card 1 of stack kStack
+   end repeat
+   set the clipboardData to empty
+end TestAnObjectOfTheOtherSystem
+
 -- The one that was locked is read again and again as it was
 on TestTheLockIsTheClipboards
    lock the clipboard

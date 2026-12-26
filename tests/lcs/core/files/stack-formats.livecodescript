@@ -519,3 +519,202 @@ on TestALegacySaveIsTheSameWhicheverCardIsOpen
    delete stack "LegacyTabs"
    unlock messages
 end TestALegacySaveIsTheSameWhicheverCardIsOpen
+
+-- A text that the other system wrote with the same bytes: that of a Mac
+-- where text is that of Windows and Linux, and the other way round
+private function _OtherSystems pText
+   if the platform is "MacOS" or the platform is "iphone" then
+      return isoToMac(pText)
+   end if
+   return macToISO(pText)
+end _OtherSystems
+
+-- The data of a stack saved in a format before 7.0 with the text of a field,
+-- which was saved as Unicode, made native, twice in the same bytes: as the
+-- one block of its paragraph or, as older engines wrote it, without one.
+-- Empty when the records are not where they are looked for
+private function _WithNativeText pData, pText, pHasBlock
+   local tText, tAt, tFlags, tEnd
+   put textEncode(pText, "UTF-16BE") into tText
+   put byteOffset(tText, pData) into tAt
+   if tAt is 0 then
+      return empty
+   end if
+   put textEncode(pText & pText, "native") into byte tAt to tAt + the number of bytes of tText - 1 of pData
+   add the number of bytes of tText to tAt
+   -- After the text come its nul and the block (OT_BLOCK, 13): the block's
+   -- flags, that of Unicode (1 << 29) among them, its font, and where its
+   -- text starts and how long it is
+   put byteToNum(byte tAt + 2 of pData) into tFlags
+   put byteOffset(binaryEncode("nn", 0, the number of bytes of tText), pData, tAt + 5) into tEnd
+   if byte tAt to tAt + 1 of pData is not numToByte(0) & numToByte(13) or \
+         (tFlags bitAnd 32) is 0 or tEnd is 0 or tEnd > 8 then
+      return empty
+   end if
+   if pHasBlock then
+      put numToByte(tFlags - 32) into byte tAt + 2 of pData
+   else
+      delete byte tAt + 1 to tAt + 5 + tEnd + 3 of pData
+   end if
+   return pData
+end _WithNativeText
+
+on TestAStackOfTheOtherSystem
+   -- The byte after the version says whose characters the native text of a
+   -- stack file is: a Mac's, or those of Windows and Linux. Text of the
+   -- other system is translated as it is read. (Custom properties are not;
+   -- 5.5 has the title as Unicode, and the formats from 7.0 on every text)
+   TestSkipIfNot "write"
+
+   local tFormat, tFile, tName, tData, tByte, tText, tExpected, tOwn, tOther, tDefault, tIsRead
+   put numToNativeChar(233) & numToNativeChar(252) into tText
+   put the defaultStack into tDefault
+   repeat for each item tFormat in "2.7,5.5,7.0"
+      lock messages
+      create invisible stack "OtherSystem"
+      set the defaultStack to "OtherSystem"
+      set the title of stack "OtherSystem" to "title" && tText
+      set the uText of stack "OtherSystem" to "property" && tText
+      create button "Button"
+      set the label of button "Button" to "label" && tText
+      create field "Block"
+      set the text of field "Block" to "block" && tText
+      create field "Bare"
+      set the text of field "Bare" to "bare" && tText
+      create field "Unicode"
+      set the text of field "Unicode" to "unicode" && tText
+      set the defaultStack to tDefault
+      put the charSet of stack "OtherSystem" into tOwn
+      put _TempFile() into tFile
+      save stack "OtherSystem" as tFile with format tFormat
+      delete stack "OtherSystem"
+      unlock messages
+
+      put url ("binfile:" & tFile) into tData
+      if tFormat < 7 then
+         put _WithNativeText(tData, "block" && tText, true) into tData
+         put _WithNativeText(tData, "bare" && tText, false) into tData
+         TestAssert "format" && tFormat & ": the texts were found", tData is not empty
+      end if
+      put byteToNum(byte 9 of tData) into tByte
+      TestAssert "format" && tFormat & ": the byte says whose characters they are", tByte is 0 or tByte is 1
+
+      repeat for each item tIsRead in "own,other"
+         if tIsRead is "other" then
+            put numToByte(1 - tByte) into byte 9 of tData
+         end if
+         put tData into url ("binfile:" & tFile)
+         put _OpenStack(tFile) into tName
+         TestAssertIs "format" && tFormat && tIsRead & ": the stack opens", tName, "OtherSystem"
+         if tName is not "OtherSystem" then
+            next repeat
+         end if
+         put the charSet of stack tName into tOther
+         if tIsRead is "own" then
+            TestAssertIs "format" && tFormat && tIsRead & ": its charSet", tOther, tOwn
+         else
+            TestAssert "format" && tFormat && tIsRead & ": its charSet", tOther is not tOwn and tOther is not empty
+         end if
+         if tIsRead is "other" and tFormat < 7 then
+            put _OtherSystems(tText) into tExpected
+         else
+            put tText into tExpected
+         end if
+         if tFormat is "2.7" then
+            TestAssertIs "format" && tFormat && tIsRead & ": the title", the title of stack tName, "title" && tExpected
+         else
+            TestAssertIs "format" && tFormat && tIsRead & ": the title", the title of stack tName, "title" && tText
+         end if
+         TestAssertIs "format" && tFormat && tIsRead & ": a custom property", the uText of stack tName, "property" && tText
+         TestAssertIs "format" && tFormat && tIsRead & ": a label", \
+               the label of button "Button" of card 1 of stack tName, "label" && tExpected
+         if tFormat < 7 then
+            TestAssertIs "format" && tFormat && tIsRead & ": a text", \
+                  the text of field "Block" of card 1 of stack tName, "block" && tExpected & "block" && tExpected
+            TestAssertIs "format" && tFormat && tIsRead & ": a text without a block", \
+                  the text of field "Bare" of card 1 of stack tName, "bare" && tExpected & "bare" && tExpected
+         end if
+         TestAssertIs "format" && tFormat && tIsRead & ": a Unicode text", \
+               the text of field "Unicode" of card 1 of stack tName, "unicode" && tText
+         delete stack tName
+      end repeat
+   end repeat
+end TestAStackOfTheOtherSystem
+
+on TestAScrolledGroupComesBack
+   -- The scroll of a group is not saved: its file has the controls where
+   -- they are without it, in groups within it too
+   TestSkipIfNot "write"
+
+   local tFormat, tFile, tName, tDefault, tBefore, tScrolled
+   put the defaultStack into tDefault
+   repeat for each item tFormat in "2.7,7.0,newest"
+      lock messages
+      create invisible stack "Scrolled"
+      set the defaultStack to "Scrolled"
+      create group "Outer"
+      create button "Button" in group "Outer"
+      set the rect of button "Button" to 10,10,90,40
+      create graphic "Curve" in group "Outer"
+      set the style of graphic "Curve" to "curve"
+      set the points of graphic "Curve" to "10,60" & return & "200,90" & return & "350,60"
+      create group "Inner" in group "Outer"
+      create button "Inner button" in group "Inner"
+      set the rect of button "Inner button" to 40,300,120,330
+      create graphic "Inner line" in group "Inner"
+      set the style of graphic "Inner line" to "line"
+      set the points of graphic "Inner line" to "40,200" & return & "300,320"
+      set the rect of group "Inner" to 40,150,240,250
+      set the rect of group "Outer" to 0,0,150,120
+      set the boundingRect of group "Outer" to 0,0,400,400
+      put _Places("Scrolled") into tBefore
+
+      set the scroll of group "Inner" to 60
+      set the hScroll of group "Inner" to 30
+      set the scroll of group "Outer" to 50
+      set the hScroll of group "Outer" to 20
+      put _Places("Scrolled") into tScrolled
+      put _TempFile() into tFile
+      if tFormat is "newest" then
+         save stack "Scrolled" as tFile with newest format
+      else
+         save stack "Scrolled" as tFile with format tFormat
+      end if
+      TestAssert "format" && tFormat & ": the groups were scrolled", tScrolled is not tBefore
+      TestAssertIs "format" && tFormat & ": and are where they were", _Places("Scrolled"), tScrolled
+      set the defaultStack to tDefault
+      delete stack "Scrolled"
+      unlock messages
+
+      put _OpenStack(tFile) into tName
+      TestAssertIs "format" && tFormat & ": the stack opens", tName, "Scrolled"
+      if tName is not "Scrolled" then
+         next repeat
+      end if
+      TestAssertIs "format" && tFormat & ": its controls are where they are without the scroll", _Places(tName), tBefore
+      delete stack tName
+   end repeat
+end TestAScrolledGroupComesBack
+
+-- Where the controls of a card are
+private function _Places pStack
+   local tControl, tOut
+   repeat with tControl = 1 to the number of controls of card 1 of stack pStack
+      put the short name of control tControl of card 1 of stack pStack & ":" && \
+            the rect of control tControl of card 1 of stack pStack & space after tOut
+      if word 1 of the name of control tControl of card 1 of stack pStack is "graphic" then
+         put _OnOneLine(the points of control tControl of card 1 of stack pStack) & space after tOut
+      end if
+      if word 1 of the name of control tControl of card 1 of stack pStack is "group" then
+         put the boundingRect of control tControl of card 1 of stack pStack && \
+               the scroll of control tControl of card 1 of stack pStack && \
+               the hScroll of control tControl of card 1 of stack pStack & space after tOut
+      end if
+   end repeat
+   return tOut
+end _Places
+
+private function _OnOneLine pLines
+   replace return with "/" in pLines
+   return pLines
+end _OnOneLine
