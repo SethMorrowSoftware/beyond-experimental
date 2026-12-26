@@ -964,7 +964,9 @@ jobs:
       # Old stacks, read and saved by the newest release and by this build
       # (tools/ci/stack_compat.py): every stack file in the repository
       # (Revolution 2.7 and 5.5, MetaCard, HyperCard, LiveCode 7 to 9 and
-      # OXT-Beyond, 235 that both read), loaded with messages locked by each
+      # OXT-Beyond, 235 that both read) and 12 that the release makes first
+      # (everything that a stack file can hold, in each format, and the
+      # first formats of MetaCard), loaded with messages locked by each
       # development engine, every object written as text with its
       # properties and script, each script compiled, and the stack saved in
       # every format that the engine writes. The job's summary lists what
