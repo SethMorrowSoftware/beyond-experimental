@@ -1231,7 +1231,7 @@ void MCInterfaceEvalMovingControls(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalWaitDepth(MCExecContext& ctxt, integer_t& r_depth)
 {
-	r_depth = MCwaitdepth;
+	r_depth = MCscreen -> getwaitdepth();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1907,11 +1907,7 @@ void MCInterfaceExecGroupControls(MCExecContext& ctxt, MCObjectPtr *p_controls, 
         cptr -> appendto(controls);
     }
     
-    MCGroup *gptr;
-    if (MCsavegroupptr == NULL)
-        gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
-    else
-        gptr = (MCGroup *)MCsavegroupptr->remove(MCsavegroupptr);
+    MCGroup *gptr = MCGroup::takeungroupedornew();
 	gptr->makegroup(controls, t_card);
 	
 	MCAutoValueRef t_id;
@@ -2564,7 +2560,7 @@ void MCInterfaceExecMoveObjectAlong(MCExecContext& ctxt, MCObject *p_target, MCP
 
 void MCInterfaceExecHideGroups(MCExecContext& ctxt)
 {
-	MClinkatts.underline = False;
+	MCInterfaceChangeUnderlineLinks(false);
 	// OXT-Beyond: and HyperCard's grouped text (MCBlock::draw)
 	MCInterfaceChangeUnderlineHyperTalkGroups(false);
 	
@@ -2637,7 +2633,7 @@ void MCInterfaceExecHideTaskBar(MCExecContext& ctxt)
 
 void MCInterfaceExecShowGroups(MCExecContext& ctxt)
 {
-	MClinkatts.underline = True;
+	MCInterfaceChangeUnderlineLinks(true);
 	// OXT-Beyond: and HyperCard's grouped text (MCBlock::draw)
 	MCInterfaceChangeUnderlineHyperTalkGroups(true);
 

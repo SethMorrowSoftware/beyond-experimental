@@ -235,7 +235,7 @@ MCRectangle MCStack::view_platform_getwindowrect() const
 {
     MCRectangle t_frame_rect;
 	MCPlatformGetWindowFrameRect(window, t_frame_rect);
-    if (MClockscreen != 0)
+    if (MCRedrawIsScreenLocked())
     {
         MCRectangle t_content_rect, t_diff_rect;
         MCscreen->platform_getwindowgeometry(window, t_content_rect);

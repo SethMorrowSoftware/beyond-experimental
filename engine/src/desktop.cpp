@@ -146,13 +146,13 @@ void MCPlatformHandleApplicationSuspend(void)
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
     if (MCdefaultstackptr)
         MCdefaultstackptr -> getcard() -> message(MCM_suspend);
-	MCappisactive = False;
+	MCUIDC::setapplicationisactive(false);
 }
 
 void MCPlatformHandleApplicationResume(void)
 {
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
-    MCappisactive = True;
+    MCUIDC::setapplicationisactive(true);
     if (MCdefaultstackptr)
         MCdefaultstackptr -> getcard() -> message(MCM_resume);
 }

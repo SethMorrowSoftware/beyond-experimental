@@ -126,6 +126,7 @@
 			
 			# Group "Core - Misc"
 			'<(SHARED_INTERMEDIATE_DIR)/include/revbuild.h',
+			'src/actions.h',
 			'src/capsule.h',
 			'src/clock.h',
 			'src/debug.h',
@@ -176,6 +177,7 @@
 			'src/uidc.h',
 			'src/uncaughterror.h',
 			'src/unicode.h',
+			'src/urlresult.h',
 			'src/util.h',
 			'src/uuid.h',
 			'src/wakeup.h',
@@ -1101,6 +1103,7 @@
 			'test/test_w32_clipboard.cpp',
 			'test/test_mac_clipboard.mm',
 			'test/test_settings_at_start.cpp',
+			'test/test_saving.cpp',
 			'test/test_startup.cpp',
 			'test/test_callstack.cpp',
 			'test/test_cardlst.cpp',

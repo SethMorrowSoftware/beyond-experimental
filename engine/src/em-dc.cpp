@@ -623,7 +623,7 @@ MCScreenDC::wait(real64_t p_duration,
 	MCAssert(isfinite(p_duration) || p_accept_any_event);
 
 	MCDeletedObjectsEnterWait(p_allow_dispatch);
-	++MCwaitdepth;
+	++m_wait_depth;
 
 	real64_t t_current_time = clocktime();
 	real64_t t_exit_time = t_current_time + p_duration;
@@ -733,7 +733,7 @@ MCScreenDC::wait(real64_t p_duration,
 		t_first = false;
 	}
 
-	--MCwaitdepth;
+	--m_wait_depth;
 	MCDeletedObjectsLeaveWait(p_allow_dispatch);
 
 	return MCquit;

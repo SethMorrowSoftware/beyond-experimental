@@ -865,7 +865,8 @@ public:
 	void markfind(MCExecContext &ctxt, Find_mode mode, MCStringRef,
 	              MCChunk *, Boolean mark);
     void mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark);
-	Linkatts *getlinkatts();
+	// Its own, or those that all stacks have (MCInterfaceLinkSettings)
+	const Linkatts *getlinkatts();
 	Boolean cantabort()
 	{
 		return (flags & F_CANT_ABORT) != 0;

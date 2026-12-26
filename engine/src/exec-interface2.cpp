@@ -530,6 +530,7 @@ static MCWindowSettings s_windows;
 static MCControlSettings s_controls;
 static MCFormatSettings s_formats;
 static MCSystemColorSettings s_system_colors;
+static Linkatts s_links;
 
 static_assert(MCPaintToolSettings() . round_radius == DEFAULT_RADIUS,
               "the roundRadius begins as the radius of a round rect graphic");
@@ -569,9 +570,29 @@ const MCSystemColorSettings& MCInterfaceSystemColorSettings(void)
 	return s_system_colors;
 }
 
+const Linkatts& MCInterfaceLinkSettings(void)
+{
+	return s_links;
+}
+
 void MCInterfaceChangeSystemColors(const MCSystemColorSettings& p_colors)
 {
 	s_system_colors = p_colors;
+}
+
+// Blue, red when it is clicked and purple once it has been, underlined; the colors have
+// no names
+static Linkatts default_links(void)
+{
+	Linkatts t_links;
+	t_links . color = MCColor{0, 0, 0xEFBE};
+	t_links . colorname = nil;
+	t_links . hilitecolor = MCColor{0xFFFF, 0, 0};
+	t_links . hilitecolorname = nil;
+	t_links . visitedcolor = MCColor{0x5144, 0x1861, 0x8038};
+	t_links . visitedcolorname = nil;
+	t_links . underline = True;
+	return t_links;
 }
 
 // X_clear_globals calls this, long before MCInterfaceInitialize: the screen and
@@ -585,6 +606,7 @@ void MCInterfaceInitializeSettings(void)
 	s_controls = MCControlSettings();
 	s_formats = MCFormatSettings();
 	s_system_colors = MCSystemColorSettings();
+	s_links = default_links();
 }
 
 void MCInterfaceResetPaintToolSettings(void)
@@ -668,6 +690,10 @@ void MCInterfaceFinalize(MCExecContext& ctxt)
 	s_settings = MCInterfaceSettings();
 	MCValueRelease(s_formats . stack_file_type);
 	s_formats . stack_file_type = nil;
+	MCValueRelease(s_links . colorname);
+	MCValueRelease(s_links . hilitecolorname);
+	MCValueRelease(s_links . visitedcolorname);
+	s_links = default_links();
 	set_dashes(nil, 0);
 	MCInterfaceBackdropFree(ctxt, MCbackdrop);
 	MCValueRelease(MCiconmenu);
@@ -783,12 +809,23 @@ void MCInterfaceSetBackdrop(MCExecContext& ctxt, const MCInterfaceBackdrop& p_ba
 
 void MCInterfaceGetBufferImages(MCExecContext& ctxt, bool &r_value)
 {
-	r_value = MCbufferimages == True;
+	r_value = s_controls . buffer_hidden_images;
 }
 
 void MCInterfaceSetBufferImages(MCExecContext& ctxt, bool p_value)
 {
-	MCbufferimages = p_value ? True : False;
+	s_controls . buffer_hidden_images = p_value;
+}
+
+MCHiddenImagesAreOpened::MCHiddenImagesAreOpened(void)
+	: m_before(s_controls . buffer_hidden_images)
+{
+	s_controls . buffer_hidden_images = true;
+}
+
+MCHiddenImagesAreOpened::~MCHiddenImagesAreOpened(void)
+{
+	s_controls . buffer_hidden_images = m_before;
 }
 
 void MCInterfaceGetSystemFileSelector(MCExecContext& ctxt, bool &r_value)
@@ -1153,12 +1190,12 @@ void MCInterfaceSetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor&
 
 void MCInterfaceGetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MClinkatts . color, MClinkatts . colorname, r_color);
+	get_interface_color(s_links . color, s_links . colorname, r_color);
 }
 
 void MCInterfaceSetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MClinkatts . color, MClinkatts . colorname, p_color);
+	set_interface_color(s_links . color, s_links . colorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1167,12 +1204,12 @@ void MCInterfaceSetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p
 void MCInterfaceGetLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
 	// PM-2015-10-26: [[ Bug 16280 ]] Make sure the correct color is returned
-	get_interface_color(MClinkatts . hilitecolor, MClinkatts . hilitecolorname, r_color);
+	get_interface_color(s_links . hilitecolor, s_links . hilitecolorname, r_color);
 }
 
 void MCInterfaceSetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MClinkatts . hilitecolor, MClinkatts . hilitecolorname, p_color);
+	set_interface_color(s_links . hilitecolor, s_links . hilitecolorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1180,12 +1217,12 @@ void MCInterfaceSetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedCo
 
 void MCInterfaceGetLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MClinkatts . visitedcolor, MClinkatts . visitedcolorname, r_color);
+	get_interface_color(s_links . visitedcolor, s_links . visitedcolorname, r_color);
 }
 
 void MCInterfaceSetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MClinkatts . visitedcolor, MClinkatts . visitedcolorname, p_color);
+	set_interface_color(s_links . visitedcolor, s_links . visitedcolorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1193,12 +1230,12 @@ void MCInterfaceSetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedC
 
 void MCInterfaceGetUnderlineLinks(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClinkatts . underline == True;
+	r_value = s_links . underline == True;
 }
 
 void MCInterfaceSetUnderlineLinks(MCExecContext& ctxt, bool p_value)
 {
-	MClinkatts . underline = p_value;
+	MCInterfaceChangeUnderlineLinks(p_value);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1981,12 +2018,17 @@ void MCInterfaceSetSelectionHandleColor(MCExecContext& ctxt, const MCInterfaceNa
 
 void MCInterfaceGetWindowBoundingRect(MCExecContext& ctxt, MCRectangle& r_value)
 {
-	r_value = MCwbr;
+	r_value = s_windows . bounding_rect;
 }
 
 void MCInterfaceSetWindowBoundingRect(MCExecContext& ctxt, MCRectangle p_value)
 {
-	MCwbr = p_value;
+	s_windows . bounding_rect = p_value;
+}
+
+void MCInterfaceChangeWindowBoundingRect(const MCRectangle& p_rect)
+{
+	s_windows . bounding_rect = p_rect;
 }
 
 void MCInterfaceGetJpegQuality(MCExecContext& ctxt, uinteger_t& r_value)
@@ -2017,6 +2059,11 @@ void MCInterfaceChangeRelayerGroupedControls(bool p_value)
 void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value)
 {
 	s_controls . underline_hypertalk_groups = p_value;
+}
+
+void MCInterfaceChangeUnderlineLinks(bool p_value)
+{
+	s_links . underline = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

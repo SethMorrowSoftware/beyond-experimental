@@ -73,6 +73,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 #include "stackfileformat.h"
+#include "interface-settings.h"
 
 #define STACK_EXTRA_ORIGININFO (1U << 0)
 
@@ -187,7 +188,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 	}
 //----
 
-	if (MCtranslatechars)
+	if (IO_is_other_charset())
 		state |= CS_TRANSLATED;
 	if ((stat = IO_read_uint4(&iconid, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
@@ -2417,9 +2418,9 @@ void MCStack::mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark)
 	}
 }
 
-Linkatts *MCStack::getlinkatts()
+const Linkatts *MCStack::getlinkatts()
 {
-	return linkatts != NULL ? linkatts : &MClinkatts;
+	return linkatts != NULL ? linkatts : &MCInterfaceLinkSettings();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

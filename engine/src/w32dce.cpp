@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <strsafe.h>
 #include "resolution.h"
+#include "interface-settings.h"
 
 // Used to be in w32defs.h, but only used by MCScreenDC::boundrect.
 #define WM_TITLE_HEIGHT 16
@@ -211,7 +212,7 @@ void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mod
 		srect = t_display -> workarea;
 	}
 	else
-		srect = MCwbr;
+		srect = MCInterfaceWindowSettings() . bounding_rect;
 
 	// IM-2014-01-28: [[ HiDPI ]] Don't scale to screen coords here
 	/* CODE REMOVED */
@@ -496,7 +497,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
     MCDeletedObjectsEnterWait(dispatch);
     
-	MCwaitdepth++;
+	m_wait_depth++;
 	real8 curtime = clocktime();
 	if (duration < 0.0)
 		duration = 0.0;
@@ -597,7 +598,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		curtime = clocktime();
 	}
 	while (curtime < exittime);
-	MCwaitdepth--;
+	m_wait_depth--;
 
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.

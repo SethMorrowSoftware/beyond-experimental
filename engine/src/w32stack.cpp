@@ -60,6 +60,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 
 #include "graphics_util.h"
+#include "interface-settings.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -597,7 +598,7 @@ MCRectangle MCStack::view_platform_getwindowrect() const
     // IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
     t_frame_rect = MCscreen->screentologicalrect(t_frame_rect);
     
-    if (MClockscreen != 0)
+    if (MCRedrawIsScreenLocked())
     {
         MCRectangle t_content_rect, t_diff_rect;
         MCscreen->platform_getwindowgeometry(window, t_content_rect);
@@ -699,8 +700,9 @@ void MCStack::constrain(intptr_t lp)
 	if (mode < WM_MODAL)
 	{
 		MCRectangle t_workarea, t_viewport;
-		if (MCU_point_in_rect(t_display -> workarea, MCwbr . x, MCwbr . y))
-			t_workarea = MCU_intersect_rect(MCwbr, t_display -> workarea);
+		const MCRectangle& t_bounds = MCInterfaceWindowSettings() . bounding_rect;
+		if (MCU_point_in_rect(t_display -> workarea, t_bounds . x, t_bounds . y))
+			t_workarea = MCU_intersect_rect(t_bounds, t_display -> workarea);
 		else
 			t_workarea = t_display -> workarea;
 		t_viewport = t_display -> viewport;

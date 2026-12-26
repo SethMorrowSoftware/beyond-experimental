@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "tooltip.h"
 #include "card.h"
+#include "group.h"
 #include "field.h"
 #include "button.h"
 #include "image.h"
@@ -643,7 +644,7 @@ IO_stat MCDispatch::trytoreadbinarystack(MCStringRef p_openpath,
         return checkloadstat(IO_ERROR);
     }
 
-    MCtranslatechars = charset != CHARSET;
+    IO_set_charset(charset);
 
     MCStack *t_stack;
     if (!MCStackSecurityCreateStack(t_stack))
@@ -1448,8 +1449,7 @@ IO_stat MCDispatch::dosavestack(MCStack *sptr, const MCStringRef p_fname, uint32
 	}
 	
 	// MW-2012-02-22; [[ NoScrollSave ]] Adjust the rect by the current group offset.
-	MCgroupedobjectoffset . x = 0;
-	MCgroupedobjectoffset . y = 0;
+	MCGroupSaveOffset t_offset;
 	
 	// OXT-Beyond: and flush it, so that a write the system had held back and
 	// then could not make is an error too. The end of the file was cut off on

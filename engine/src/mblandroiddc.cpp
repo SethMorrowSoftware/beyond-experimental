@@ -575,7 +575,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	Boolean reset = False;
 	Boolean done = False;
 
-	MCwaitdepth++;
+	m_wait_depth++;
 
 	do
 	{
@@ -670,7 +670,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	}
 	while(!done);
 
-	MCwaitdepth--;
+	m_wait_depth--;
 
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.

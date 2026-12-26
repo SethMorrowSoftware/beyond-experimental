@@ -658,7 +658,7 @@ MCRectangle MCStack::view_platform_getwindowrect(void) const
 	MCRectangle t_frame_rect;
 	t_frame_rect = MCscreen->screentologicalrect(MCRectangleMake(t_frame . x, t_frame . y, t_frame . width, t_frame . height));
 
-	if (MClockscreen != 0)
+	if (MCRedrawIsScreenLocked())
 	{
 		MCRectangle t_content_rect, t_diff_rect;
 		((MCScreenDC *)MCscreen)->device_getwindowgeometry(window, t_content_rect);
@@ -680,7 +680,7 @@ MCRectangle MCStack::view_device_getwindowrect(void) const
     MCRectangle t_frame_rect;
     t_frame_rect = MCRectangleMake(t_frame . x, t_frame . y, t_frame . width, t_frame . height);
     
-    if (MClockscreen != 0)
+    if (MCRedrawIsScreenLocked())
     {
         MCRectangle t_content_rect, t_diff_rect;
         ((MCScreenDC *)MCscreen)->device_getwindowgeometry(window, t_content_rect);

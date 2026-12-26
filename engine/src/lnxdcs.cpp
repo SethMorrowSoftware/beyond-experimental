@@ -589,9 +589,7 @@ Boolean MCScreenDC::open()
 	int2 x, y;
 	querymouse(x, y);
 
-	MCwbr.y = MCwbr.x = 0;
-	MCwbr.width = getwidth();
-	MCwbr.height = getheight();
+	MCInterfaceChangeWindowBoundingRect(MCRectangleMake(0, 0, getwidth(), getheight()));
 	
 	m_has_native_theme = m_has_gtk = initialise_weak_link_gtk() != 0;
 	

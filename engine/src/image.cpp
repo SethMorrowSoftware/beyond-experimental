@@ -330,7 +330,7 @@ void MCImage::open()
 	
 	// MW-2012-08-27: [[ Bug ]] Force image opening when there is no drawdata
 	//   and buffer image is set.
-	if ((opened == 1) && (MCbufferimages || flags & F_I_ALWAYS_BUFFER))
+	if ((opened == 1) && (MCInterfaceControlSettings() . buffer_hidden_images || flags & F_I_ALWAYS_BUFFER))
 		openimage();
 }
 

@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "startup.h"
 #include "interface-settings.h"
+#include "redraw.h"
 
 #include "region.h"
 
@@ -234,7 +235,7 @@ MCRectangle MCStack::view_platform_getwindowrect() const
 	uint32_t t_window = reinterpret_cast<uint32_t>(window);
 
 	MCRectangle t_frame_rect = MCEmscriptenGetWindowFrameRect(t_window);
-	if (MClockscreen != 0)
+	if (MCRedrawIsScreenLocked())
 	{
 		MCRectangle t_content_rect = MCEmscriptenGetWindowRect(t_window);
 		MCRectangle t_rect = MCRectangleGetTransformedBounds(rect, view_getviewtransform());

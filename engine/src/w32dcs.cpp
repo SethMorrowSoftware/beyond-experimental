@@ -240,7 +240,7 @@ Boolean MCScreenDC::open()
 
 	MCDisplay const *t_displays;
 	getdisplays(t_displays, false);
-	MCwbr = t_displays[0] . workarea;
+	MCInterfaceChangeWindowBoundingRect(t_displays[0] . workarea);
 	owndnd = False;
 
 	// The System and Input codepages are used to translate input characters.

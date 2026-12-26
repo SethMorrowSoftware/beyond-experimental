@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "object.h"
 #include "deploy.h"
 #include "osspec.h"
+#include "urlresult.h"
 
 #include <openssl/err.h>
 #include <openssl/objects.h>
@@ -978,7 +979,7 @@ static bool MCDeploySignWindowsAddTimeStamp(const MCDeploySignParameters& p_para
 	
     if (t_success)
     {
-		MCurlresult -> copyasvalueref(&t_result_value);
+		MCUrlResultCopy(&t_result_value);
         t_success = MCECptr->ConvertToString(*t_result_value, &t_result_base64);
     }
     

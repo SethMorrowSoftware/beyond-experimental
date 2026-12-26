@@ -58,6 +58,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "inputstate.h"
 #include "menustate.h"
 #include "dragdrop.h"
+#include "templateobjects.h"
 #include "interface-settings.h"
 
 #include "context.h"
@@ -1865,20 +1866,49 @@ void MCGroup::makegroup(MCControl *newcontrols, MCObject *newparent)
 		getcard()->relayer(this, number);
 }
 
+MCGroup *MCGroup::s_ungrouped = NULL;
+
+void MCGroup::initializeungrouped(void)
+{
+	s_ungrouped = NULL;
+}
+
+void MCGroup::deleteungrouped(void)
+{
+	while (s_ungrouped != NULL)
+	{
+		MCControl *gptr = s_ungrouped->remove(s_ungrouped);
+		gptr->removereferences();
+		delete gptr;
+	}
+}
+
+MCGroup *MCGroup::takeungroupedornew(void)
+{
+	if (s_ungrouped == NULL)
+		return (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
+	return (MCGroup *)s_ungrouped->remove(s_ungrouped);
+}
+
+void MCGroup::keepasungrouped(void)
+{
+	insertto(s_ungrouped);
+}
+
 bool MCGroup::takefromungrouped(void)
 {
-	MCGroup *t_group = MCsavegroupptr;
+	MCGroup *t_group = s_ungrouped;
 	if (t_group != NULL)
 		do
 		{
 			if (t_group == this)
 			{
-				remove(MCsavegroupptr);
+				remove(s_ungrouped);
 				return true;
 			}
 			t_group = t_group->next();
 		}
-		while (t_group != MCsavegroupptr);
+		while (t_group != s_ungrouped);
 	return false;
 }
 
@@ -2660,6 +2690,27 @@ IO_stat MCGroup::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 	return t_stat;
 }
 
+MCPoint MCGroupSaveOffset::s_offset = {0, 0};
+
+MCGroupSaveOffset::MCGroupSaveOffset(void)
+	: m_before(s_offset)
+{
+	s_offset . x = 0;
+	s_offset . y = 0;
+}
+
+MCGroupSaveOffset::MCGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y)
+	: m_before(s_offset)
+{
+	s_offset . x += p_scroll_x;
+	s_offset . y += p_scroll_y;
+}
+
+MCGroupSaveOffset::~MCGroupSaveOffset(void)
+{
+	s_offset = m_before;
+}
+
 IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
@@ -2705,18 +2756,14 @@ IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 			return stat;
 	}
 	
-	// MW-2012-02-22: [[ NoScrollSave ]] Save the old group offset, and apply the
-	//   delta required by this group.
-	MCPoint t_old_offset;
-	t_old_offset = MCgroupedobjectoffset;
-	MCgroupedobjectoffset . y += scrolly;
-	MCgroupedobjectoffset . x += scrollx;
+	// MW-2012-02-22: [[ NoScrollSave ]] Apply the delta required by this group.
+	MCGroupSaveOffset t_offset(scrollx, scrolly);
 	if (flags & F_BOUNDING_RECT)
 	{
 		// MW-2012-02-22: [[ NoScrollSave ]] Adjust the minrect by the group offset.
-		if ((stat = IO_write_int2(minrect.x + MCgroupedobjectoffset . x, stream)) != IO_NORMAL)
+		if ((stat = IO_write_int2(minrect.x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
 			return stat;
-		if ((stat = IO_write_int2(minrect.y + MCgroupedobjectoffset . y, stream)) != IO_NORMAL)
+		if ((stat = IO_write_int2(minrect.y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
 			return stat;
 		if ((stat = IO_write_uint2(minrect.width, stream)) != IO_NORMAL)
 			return stat;
@@ -2746,10 +2793,6 @@ IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 		}
 		while (cptr != controls);
 	}
-	// MW-2012-02-22: [[ NoScrollSave ]] Restore the previous setting of the object
-	//   offset.
-	MCgroupedobjectoffset = t_old_offset;
-
 	if ((stat = IO_write_uint1(OT_GROUPEND, stream)) != IO_NORMAL)
 		return stat;
 	return IO_NORMAL;

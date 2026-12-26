@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "card.h"
 #include "graphic.h"
+#include "group.h"
 #include "mcerror.h"
 #include "globals.h"
 #include "mctheme.h"
@@ -1871,9 +1872,9 @@ IO_stat MCGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32
 		// MW-2012-02-22: [[ NoScrollSave ]] Adjust the real points by the current group offset.
 		for (i = 0 ; i < nrealpoints ; i++)
 		{
-			if ((stat = IO_write_int2(realpoints[i].x + MCgroupedobjectoffset . x, stream)) != IO_NORMAL)
+			if ((stat = IO_write_int2(realpoints[i].x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
 				return stat;
-			if ((stat = IO_write_int2(realpoints[i].y + MCgroupedobjectoffset . y, stream)) != IO_NORMAL)
+			if ((stat = IO_write_int2(realpoints[i].y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
 				return stat;
 		}
 	}

@@ -1065,7 +1065,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 	case P_HIDE_BACKDROP:
 	
 	// MW-2008-08-12: Add support for the urlResponse property, giving
-	// access to MCurlresult.
+	// access to what the last URL gave.
 	case P_URL_RESPONSE:
 	
 	// IM-2011-07-07: Add support for specifying the default network interface

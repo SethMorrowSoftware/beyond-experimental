@@ -711,7 +711,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
                     && !(flags & F_DISABLED) && isstdbtn && getstyleint(flags) == F_STANDARD
                     && (((state & CS_HILITED) && MCOSVersionGetCurrent() < MCOSVersionMake(10,16,0))
                         || (state & CS_SHOW_DEFAULT))
-                    && rect.height <= 24 && MCappisactive)
+                    && rect.height <= 24 && MCUIDC::isapplicationactive())
                     t_should_use_white_text = true;
                 
                 // tperry 18th October 2025: Default button with accent color needs white text
@@ -727,7 +727,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
                 if ((state & CS_SHOW_DEFAULT) && !(flags & F_DISABLED) && isstdbtn
                     && getstyleint(flags) == F_STANDARD
                     && !getcindex(DI_FORE, t_index) && !getpindex(DI_FORE, t_index)
-                    && MCappisactive)
+                    && MCUIDC::isapplicationactive())
                 {
                     t_should_use_white_text = true;
                 }
@@ -748,7 +748,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
                 if (IsMacLFAM() && MCOSVersionGetCurrent() >= MCOSVersionMake(10,10,0)
                     && !(flags & F_DISABLED) && isstdbtn && getstyleint(flags) == F_STANDARD
                     && ((state & CS_HILITED) || (state & CS_SHOW_DEFAULT))
-                    && rect.height <= 24 && MCappisactive)
+                    && rect.height <= 24 && MCUIDC::isapplicationactive())
                     setforeground(dc, DI_BACK, False, True);
                 // PM-2014-11-26: [[ Bug 14070 ]] [Removed code] Make sure text color in menuButton inverts when hilited
         
@@ -2382,7 +2382,7 @@ void MCButton::drawstandardbutton(MCDC *dc, MCRectangle &srect)
 #ifdef _MACOSX
 			// MW-2010-12-05: [[ Bug 9210 ]] Make sure we disable the default look when the app is
 			//   in the background.
-			if (!MCappisactive)
+			if (!MCUIDC::isapplicationactive())
 				winfo.state |= WTHEME_STATE_SUPPRESSDEFAULT;
 #endif
 			

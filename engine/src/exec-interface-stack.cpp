@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "stackfileformat.h"
 #include "mcerror.h"
+#include "interface-settings.h"
 
 //////////
 
@@ -1588,6 +1589,20 @@ void MCStack::SetFormatForPrinting(MCExecContext& ctxt, bool setting)
 		purgefonts();
 }
 
+// How the links of all stacks look now, for one that gets this of its own
+static Linkatts *copy_link_settings(void)
+{
+	Linkatts *t_links;
+	/* UNCHECKED */ t_links = new (nothrow) Linkatts(MCInterfaceLinkSettings());
+	if (t_links -> colorname != nil)
+		MCValueRetain(t_links -> colorname);
+	if (t_links -> hilitecolorname != nil)
+		MCValueRetain(t_links -> hilitecolorname);
+	if (t_links -> visitedcolorname != nil)
+		MCValueRetain(t_links -> visitedcolorname);
+	return t_links;
+}
+
 void MCStack::SetLinkAtt(MCExecContext& ctxt, Properties which, MCInterfaceNamedColor p_color)
 {
 	if (p_color . name != nil && MCStringGetLength(p_color . name) == 0)
@@ -1604,13 +1619,7 @@ void MCStack::SetLinkAtt(MCExecContext& ctxt, Properties which, MCInterfaceNamed
 	else
 	{
 		if (linkatts == nil)
-		{
-			/* UNCHECKED */ linkatts = new (nothrow) Linkatts;
-			MCMemoryCopy(linkatts, &MClinkatts, sizeof(Linkatts));
-			linkatts->colorname = MClinkatts.colorname == nil ? nil : MCValueRetain(MClinkatts.colorname);
-			linkatts->hilitecolorname = MClinkatts.hilitecolorname == nil ? nil : MCValueRetain(MClinkatts.hilitecolorname);
-			linkatts->visitedcolorname = MClinkatts.visitedcolorname == nil ? nil : MCValueRetain(MClinkatts.visitedcolorname);
-		}
+			linkatts = copy_link_settings();
 		switch (which)
 		{
 		case P_LINK_COLOR:
@@ -1638,7 +1647,7 @@ void MCStack::GetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 		r_color . name = MCValueRetain(kMCEmptyString);
 	else
 	{
-		Linkatts *la = getlinkatts();
+		const Linkatts *la = getlinkatts();
 		get_interface_color(la->color, la->colorname, r_color);
 	}
 }
@@ -1650,7 +1659,7 @@ void MCStack::SetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_c
 
 void MCStack::GetEffectiveLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	Linkatts *la = getlinkatts();
+	const Linkatts *la = getlinkatts();
 	get_interface_color(la->color, la->colorname, r_color);
 }
 
@@ -1660,7 +1669,7 @@ void MCStack::GetLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_c
 		r_color . name = MCValueRetain(kMCEmptyString);
 	else
 	{
-		Linkatts *la = getlinkatts();
+		const Linkatts *la = getlinkatts();
         // AL-2014-10-21: [[ Bug 13717 ]] Get the correct link attribute
 		get_interface_color(la->hilitecolor, la->hilitecolorname, r_color);
 	}
@@ -1673,7 +1682,7 @@ void MCStack::SetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColo
 
 void MCStack::GetEffectiveLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	Linkatts *la = getlinkatts();
+	const Linkatts *la = getlinkatts();
     // AL-2014-10-21: [[ Bug 13717 ]] Get the correct link attribute
 	get_interface_color(la->hilitecolor, la->hilitecolorname, r_color);
 }
@@ -1684,7 +1693,7 @@ void MCStack::GetLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_
 		r_color . name = MCValueRetain(kMCEmptyString);
 	else
 	{
-		Linkatts *la = getlinkatts();
+		const Linkatts *la = getlinkatts();
         // AL-2014-10-21: [[ Bug 13717 ]] Get the correct link attribute
 		get_interface_color(la->visitedcolor, la->visitedcolorname, r_color);
 	}
@@ -1698,7 +1707,7 @@ void MCStack::SetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedCol
 
 void MCStack::GetEffectiveLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	Linkatts *la = getlinkatts();
+	const Linkatts *la = getlinkatts();
     // AL-2014-10-21: [[ Bug 13717 ]] Get the correct link attribute
 	get_interface_color(la->visitedcolor, la->visitedcolorname, r_color);
 }
@@ -1709,7 +1718,7 @@ void MCStack::GetUnderlineLinks(MCExecContext& ctxt, bool*& r_value)
 		r_value = nil;
 	else
 	{
-		Linkatts *la = getlinkatts();
+		const Linkatts *la = getlinkatts();
 		*r_value = la->underline == True;
 	}
 }
@@ -1730,13 +1739,7 @@ void MCStack::SetUnderlineLinks(MCExecContext& ctxt, bool* p_value)
     else
     {
         if (linkatts == nil)
-        {
-            /* UNCHECKED */ linkatts = new (nothrow) Linkatts;
-            MCMemoryCopy(linkatts, &MClinkatts, sizeof(Linkatts));
-            linkatts->colorname = MClinkatts.colorname == nil ? nil : MCValueRetain(MClinkatts.colorname);
-            linkatts->hilitecolorname = MClinkatts.hilitecolorname == nil ? nil : MCValueRetain(MClinkatts.hilitecolorname);
-            linkatts->visitedcolorname = MClinkatts.visitedcolorname == nil ? nil : MCValueRetain(MClinkatts.visitedcolorname);
-        }
+            linkatts = copy_link_settings();
 
         linkatts->underline = *p_value;
     }
@@ -1746,7 +1749,7 @@ void MCStack::SetUnderlineLinks(MCExecContext& ctxt, bool* p_value)
 
 void MCStack::GetEffectiveUnderlineLinks(MCExecContext& ctxt, bool& r_value)
 {
-	Linkatts *la = getlinkatts();
+	const Linkatts *la = getlinkatts();
 	r_value = la->underline == True;
 }
 

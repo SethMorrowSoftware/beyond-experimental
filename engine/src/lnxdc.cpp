@@ -56,6 +56,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 #include "resolution.h"
 #include "stacklst.h"
+#include "interface-settings.h"
 #include <fontconfig/fontconfig.h>
 #include <pango/pangofc-fontmap.h>
 #include "font.h"
@@ -489,7 +490,7 @@ void MCResPlatformInitPixelScaling(void)
 
 static int s_linux_desktop_scale = 1;
 
-// The logical-to-screen scale the open windows and MCwbr were last set up at
+// The logical-to-screen scale the open windows and the windowBoundingRect were last set up at
 static MCGFloat s_linux_applied_scale = 1.0;
 
 // The desktop scales above this are not believed (GTK 3 has no limit; a scale
@@ -829,7 +830,7 @@ void MCResPlatformHandleScaleChange(void)
 	if (t_scale == s_linux_applied_scale)
 		return;
 
-	MCwbr = MCRectangleGetScaledFloorRect(MCwbr, s_linux_applied_scale / t_scale);
+	MCInterfaceChangeWindowBoundingRect(MCRectangleGetScaledFloorRect(MCInterfaceWindowSettings() . bounding_rect, s_linux_applied_scale / t_scale));
 	s_linux_applied_scale = t_scale;
 
 	if (MCstacks != nil)

@@ -136,7 +136,7 @@ Boolean MCScreenDC::open()
 			
 	MCDisplay const *t_displays;
 	getdisplays(t_displays, false);
-	MCwbr = t_displays[0] . workarea;
+	MCInterfaceChangeWindowBoundingRect(t_displays[0] . workarea);
 	
 	backdrop_enabled = false;
 	backdrop_pattern = nil;
@@ -277,7 +277,7 @@ void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mod
 		srect = t_display -> workarea;
 	}
 	else
-		srect = MCwbr;
+		srect = MCInterfaceWindowSettings() . bounding_rect;
 	
 	uint2 sr, sw, sb, sh;
 	
@@ -828,7 +828,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	Boolean abort = False;
 	Boolean done = False;
 	
-	MCwaitdepth++;
+	m_wait_depth++;
 	
 	do
 	{
@@ -908,7 +908,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	}
 	while(!done);
 	
-	MCwaitdepth--;
+	m_wait_depth--;
 	
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.

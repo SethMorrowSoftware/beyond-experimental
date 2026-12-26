@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define	UIDC_H
 
 #include "clock.h"
+#include "mcsemaphore.h"
 #include "dllst.h"
 #include "filedefs.h"
 #include "graphics.h"
@@ -361,6 +362,11 @@ enum MCSystemAppearance
 class MCUIDC
 {
 public:
+	// OXT-Beyond: whether this application is the one in front. Only macOS says so, from
+	// before there is a screen, and its buttons and progress bars look otherwise when it
+	// is not
+	static bool isapplicationactive(void) { return s_application_is_active; }
+	static void setapplicationisactive(bool p_active) { s_application_is_active = p_active; }
     
     typedef void (*modal_break_callback_fn)(void *);
     struct modal_loop
@@ -382,6 +388,11 @@ protected:
 	// moves go by: the machine's own, unless a test has given another
 	MCSystemClock m_system_clock;
 	MCClock *m_clock;
+
+	// OXT-Beyond: how many waits go on, each within the one before (waitDepth)
+	MCSemaphore m_wait_depth;
+
+	static bool s_application_is_active;
 
 	MCColor *colors;
 	MCStringRef *colornames;
@@ -604,6 +615,7 @@ public:
 	// as soon as something notable happens. If an abort/quit occurs while the
 	// wait is occuring, True will be returned.
 	virtual Boolean wait(real8 duration, Boolean dispatch, Boolean anyevent);
+	integer_t getwaitdepth(void) const { return integer_t(int(m_wait_depth)); }
 	// Notify any current wait loop that something has occurred that it might
 	// not be aware of. This will cause any OS loop to be exited and events
 	// and such to be processed. If the wait was called with 'anyevent' True

@@ -348,6 +348,8 @@ void MCPendingMessagesList::ShiftMessageTo(size_t p_to, size_t p_from, real64_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
+bool MCUIDC::s_application_is_active = false;
+
 MCUIDC::MCUIDC()
 {
 #if defined(FEATURE_NOTIFY)
@@ -355,6 +357,7 @@ MCUIDC::MCUIDC()
 #endif
     
 	m_clock = &m_system_clock;
+	m_wait_depth = MCSemaphore("wait-depth");
 	messageid = 0;
 	moving = NULL;
 	lockmoves = False;
@@ -976,7 +979,7 @@ Boolean MCUIDC::getmouseclick(uint2 button, Boolean& r_abort)
 
 Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
-	MCwaitdepth++;
+	m_wait_depth++;
     MCDeletedObjectsEnterWait(dispatch);
     
 	real8 curtime = clocktime();
@@ -1059,7 +1062,7 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
         abort = True;
     
     MCDeletedObjectsLeaveWait(dispatch);
-    MCwaitdepth--;
+    m_wait_depth--;
     
 	return abort;
 }

@@ -42,11 +42,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "magnify.h"
 #include "field.h"
 #include "tooltip.h"
+#include "actions.h"
 
 #include "foundation-locale.h"
 
 typedef struct _Streamnode Streamnode;
-typedef struct _Linkatts Linkatts;
 
 ////////////////////////////////////////////////////////////////////////////////
 //
@@ -59,13 +59,7 @@ extern uint2 MCsiguser1;
 extern uint2 MCsiguser2;
 extern int4 MCshellfd;
 
-extern Linkatts MClinkatts;
-extern MCRectangle MCwbr;
-
 extern Boolean MCswapbytes;
-extern Boolean MCtranslatechars;
-extern MCSemaphore MCwaitdepth;
-
 
 extern MCUndolist *MCundos;
 extern MCSellist *MCselected;
@@ -79,7 +73,6 @@ extern MCStackHandle MCfocusedstackptr;
 extern MCObjectPartHandle MCtargetptr;
 extern MCCardHandle MCdynamiccard;
 extern Boolean MCdynamicpath;
-extern MCGroup *MCsavegroupptr;
 extern MCObjectHandle MCerrorptr;
 extern MCObjectHandle MCerrorlockptr;
 extern MCAudioClipHandle MCacptr;
@@ -91,7 +84,6 @@ extern MCUIDC *MCscreen;
 extern MCPrinter *MCprinter;
 
 extern Boolean MCalarm;
-extern Boolean MCbufferimages;
 
 extern MCError *MCperror;
 extern MCError *MCeerror;
@@ -99,7 +91,6 @@ extern MCVariable *MCmb;
 extern MCVariable *MCeach;
 extern MCVariable *MCresult;
 extern MCExecResultMode MCresultmode;
-extern MCVariable *MCurlresult;
 extern MCVariable *MCglobals;
 extern Boolean MCexitall;
 extern int4 MCretcode;
@@ -108,7 +99,6 @@ extern int4 MCretcode;
 
 extern MCSemaphore MCtrylock;
 extern MCSemaphore MCerrorlock;
-extern uint2 MClockscreen;
 extern Boolean MClockerrors;
 extern Boolean MClockmessages;
 
@@ -119,14 +109,6 @@ extern Boolean MClockmessages;
 // environment variable OXT_FAST_PATHS is 0 when the engine starts, so that
 // any script can be run both ways and the results compared.
 extern bool MCfastpaths;
-
-
-
-extern Boolean MCappisactive;
-
-// MW-2012-02-22: [[ NoScrollSave ]] This point stores the offset to apply to
-//   objects when saving to account for them being in a scrolled group.
-extern MCPoint MCgroupedobjectoffset;
 
 // Locales
 extern MCLocaleRef kMCBasicLocale;
@@ -244,65 +226,6 @@ bool MCLookupNativeControlProperty(MCStringRef p_name, intenum_t& r_prop);
 bool MCLookupNativeControlAction(MCStringRef p_name, intenum_t& r_action);
 bool MCCreateNativeControl(intenum_t type, void*& r_control);
 bool MCPerformNativeControlAction(intenum_t action, void *control, MCValueRef *arguments, uindex_t argument_count);
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  POST EXECUTION ACTIONS
-//
-
-enum
-{
-    kMCActionsUpdateScreen = 1 << 0,
-    kMCActionsDrainDeletedObjects = 1 << 2,
-    // (Linux: MCS_answerendsignal, osspec.h)
-    kMCActionsAnswerEndSignal = 1 << 3,
-};
-
-extern uint32_t MCactionsrequired;
-extern void MCActionsDoRunSome(uint32_t mask);
-
-inline void MCActionsSchedule(uint32_t mask)
-{
-    MCactionsrequired |= mask;
-}
-
-inline void MCActionsRunAll(void)
-{
-    if (MCactionsrequired != 0)
-        MCActionsDoRunSome(UINT32_MAX);
-}
-
-inline void MCActionsRunSome(uint32_t mask)
-{
-    if ((MCactionsrequired & mask) != 0)
-        MCActionsDoRunSome(mask);
-}
-
-// After each statement of a script: everything the statement made
-// necessary, except a screen update that is not due yet
-// (MCRedrawIsScreenUpdateDue, redraw.cpp), which stays scheduled for a
-// later statement or the next wait.
-extern bool MCRedrawIsScreenUpdateDue(void);
-
-inline void MCActionsRunAfterStatement(void)
-{
-    if (MCactionsrequired == 0)
-        return;
-    if ((MCactionsrequired & kMCActionsUpdateScreen) != 0 && !MCRedrawIsScreenUpdateDue())
-        MCActionsRunSome(~uint32_t(kMCActionsUpdateScreen));
-    else
-        MCActionsDoRunSome(UINT32_MAX);
-}
-
-inline void MCRedrawUpdateScreen(void)
-{
-    MCActionsRunSome(kMCActionsUpdateScreen);
-}
-
-inline void MCDeletedObjectsDrain(void)
-{
-    MCActionsRunSome(kMCActionsDrainDeletedObjects);
-}
 
 ///////////////////////////////////////////////////////////////////////////////
 

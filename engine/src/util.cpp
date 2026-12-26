@@ -57,6 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "scriptpt.h"
 #include "diagnostics.h"
+#include "urlresult.h"
 
 #if defined(_MACOSX)
 #include <mach-o/dyld.h>
@@ -2190,7 +2191,7 @@ void MCU_geturl(MCExecContext& ctxt, MCStringRef p_url, MCValueRef &r_output)
 			break;
 		}
 
-		MCurlresult->copyasvalueref((MCValueRef&)r_output);
+		MCUrlResultCopy((MCValueRef&)r_output);
 	}
 	else
 	{

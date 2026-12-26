@@ -52,6 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "resolution.h"
 #include "graphics_util.h"
+#include "interface-settings.h"
 
 #include <gdk/gdkkeysyms.h>
 
@@ -90,7 +91,7 @@ void MCScreenDC::device_boundrect(MCRectangle &rect, Boolean title, Window_mode 
 	else
 	{
 		// IM-2014-01-29: [[ HiDPI ]] Convert logical to screen coords
-		srect = logicaltoscreenrect(MCwbr);
+		srect = logicaltoscreenrect(MCInterfaceWindowSettings() . bounding_rect);
 	}
 	
 	
@@ -372,7 +373,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
     MCDeletedObjectsEnterWait(dispatch);
     
-	MCwaitdepth++;
+	m_wait_depth++;
 	real8 curtime = clocktime();
 	if (duration < 0.0)
 		duration = 0.0;
@@ -448,7 +449,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	while (curtime < exittime && !(anyevent && (done || donepending)));
 	if (MCquit)
 		abort = True;
-	MCwaitdepth--;
+	m_wait_depth--;
 	
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.

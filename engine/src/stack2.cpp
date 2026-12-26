@@ -926,7 +926,7 @@ void MCStack::ungroup(MCGroup *source)
 	if (!source->isdeleted())
 	{
 		removecontrol(source);
-		source->insertto(MCsavegroupptr);
+		source->keepasungrouped();
 		source->setparent(this);
 	}
 

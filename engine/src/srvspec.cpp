@@ -41,6 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "system.h"
 #include "srvdebug.h"
 #include "srvmain.h"
+#include "urlresult.h"
 
 #include "mcssl.h"
 
@@ -118,8 +119,7 @@ static size_t url_write_callback(void *p_buffer, size_t p_size, size_t p_count, 
 {
 	MCAutoStringRef t_string;
 	/* UNCHECKED */ MCStringCreateWithNativeChars((const char_t *)p_buffer, p_size * p_count, &t_string);
-	MCExecContext ctxt;
-	MCurlresult -> set(ctxt, *t_string, kMCVariableSetAfter);
+	MCUrlResultAppend(*t_string);
 	return p_count;
 }
 
@@ -222,7 +222,7 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 		char t_error_buffer[CURL_ERROR_SIZE];
 		curl_easy_setopt(t_url_handle, CURLOPT_ERRORBUFFER, t_error_buffer);
 
-		MCurlresult -> clear();
+		MCUrlResultClear();
 		MCresult -> clear();
 		if (curl_easy_perform(t_url_handle) == CURLE_OK)
 		{
@@ -282,7 +282,7 @@ void MCS_geturl(MCObject *p_target, MCStringRef p_url)
 	
 	if (!MCStringIsEmpty(*t_error))
 	{
-		MCurlresult -> clear();
+		MCUrlResultClear();
         MCresult -> setvalueref(*t_error);
 	}
 }
@@ -333,7 +333,7 @@ void MCS_posttourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
 
 	if (!MCStringIsEmpty(*t_error))
 	{
-		MCurlresult -> clear();
+		MCUrlResultClear();
         MCresult -> setvalueref(*t_error);
 	}
 }
@@ -385,7 +385,7 @@ void MCS_putintourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
 	
 	if (!MCStringIsEmpty(*t_error))
 	{
-		MCurlresult -> clear();
+		MCUrlResultClear();
         MCresult -> setvalueref(*t_error);
 	}
 }
@@ -448,7 +448,7 @@ void MCS_deleteurl(MCObject *p_target, MCStringRef p_url)
 
 	if (!MCStringIsEmpty(*t_error))
 	{
-		MCurlresult -> clear();
+		MCUrlResultClear();
         MCresult -> setvalueref(*t_error);
 	}
 }
