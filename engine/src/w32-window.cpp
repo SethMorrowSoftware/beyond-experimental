@@ -253,7 +253,8 @@ void MCStack::setopacity(uint1 p_level)
 		DWORD t_old_long, t_new_long;
 		t_old_long = GetWindowLong((HWND)window -> handle . window, GWL_EXSTYLE);
 
-		if (p_level == 255)
+		// (A window that lets the mouse through is layered for that)
+		if (p_level == 255 && !getextendedstate(ECS_IGNORE_MOUSE_EVENTS))
 			t_new_long = t_old_long & ~WS_EX_LAYERED;
 		else
 			t_new_long = t_old_long | WS_EX_LAYERED;
@@ -314,15 +315,14 @@ void MCStack::setopacity(uint1 p_level)
 			// MW-2006-07-27: [[ Bug 3690 ]] - Make sure layered attribute is set if we need it
 			t_ex_style = (t_ex_style & ~WS_EX_LAYERED) | (t_new_long & WS_EX_LAYERED);
 
+			// OXT-Beyond: the new window is where the old one is. (It was
+			// made with the stack's rect for the screen's. On a screen that
+			// scales, or with a scaleFactor, a stack that a script made
+			// translucent was in another place then, with another size)
+			MCRectangle t_content;
+			t_content = MCscreen->logicaltoscreenrect(view_getrect());
 			RECT t_rect;
-			t_rect = getwrect(rect, t_style, t_ex_style);
-
-			// OXT-Beyond: a window that stops being translucent keeps the
-			// screen rect of the one it replaces (the stack's rect is in
-			// logical coordinates, which differ from the screen's on a scaled
-			// display), and only its translucency changes
-			if ((t_new_long & WS_EX_LAYERED) == 0)
-				GetWindowRect(t_old_window, &t_rect);
+			t_rect = getwrect(t_content, t_style, t_ex_style);
 
 			Bool t_is_xp_menu;
 			t_is_xp_menu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE) && (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN);
@@ -350,7 +350,7 @@ void MCStack::setopacity(uint1 p_level)
 			{
 				HRGN t_region;
 				t_region = (HRGN)m_window_shape -> handle;
-				MCWin32RegionOffset(t_region, rect . x - t_rect . left, rect . y - t_rect . top);
+				MCWin32RegionOffset(t_region, t_content . x - t_rect . left, t_content . y - t_rect . top);
 				MCRegionSetAsWindowShape(t_region, window->handle.window);
 
 				// The window now owns the region.
@@ -372,7 +372,8 @@ void MCStack::setopacity(uint1 p_level)
 			visit_children(kMCObjectVisitorRecursive | kMCObjectVisitorHeirarchical, 0, &t_visitor);
 		}
 
-		if (p_level < 255)
+		// (One that is layered isn't seen before it is given this)
+		if ((t_new_long & WS_EX_LAYERED) != 0)
 			SetLayeredWindowAttributes((HWND)window -> handle . window, 0, p_level, LWA_ALPHA);
 
 		if (t_old_window != NULL)
@@ -497,7 +498,7 @@ void MCStack::realize()
 			m_window_shape -> handle = nil;
 		}
 
-		if ((m_window_shape == NULL || m_window_shape -> is_sharp) && blendlevel != 100)
+		if ((m_window_shape == NULL || m_window_shape -> is_sharp) && (exstyle & WS_EX_LAYERED) != 0)
 			setopacity(blendlevel * 255 / 100);
 		// OXT-Beyond: the opacity the window has, given above or opaque as
 		// it was made (MCStack::SetBlendLevel). A window with a shape that
@@ -557,9 +558,9 @@ void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 	RECT wrect;
 	GetWindowRect((HWND)window->handle.window, &wrect);
 
-	MCRectangle t_old_rect;
-	t_old_rect = MCscreen->screentologicalrect(MCRectangleFromWin32RECT(wrect));
-	if (!MCU_equal_rect(t_old_rect, p_rect))
+	// OXT-Beyond: (the window's rect was compared with the one for what is in
+	// it. A stack that was given its effective rect stayed where it was)
+	if (!EqualRect(&wrect, &newrect))
 	{
 		state |= CS_NO_CONFIG;
 		MoveWindow((HWND)window->handle.window, newrect.left, newrect.top,
@@ -636,6 +637,11 @@ void MCStack::updateignoremouseevents(void)
 	getstyle(t_window_style, t_window_style_ex);
 	
 	SetWindowLongA((HWND)getw() -> handle . window, GWL_EXSTYLE, t_window_style_ex);
+
+	// (A window that is layered isn't seen before it is given its opacity. What
+	// is composited has that in its picture)
+	if ((t_window_style_ex & WS_EX_LAYERED) != 0 && isopaque() && (m_window_shape == NULL || m_window_shape -> is_sharp))
+		SetLayeredWindowAttributes((HWND)getw() -> handle . window, 0, blendlevel * 255 / 100, LWA_ALPHA);
 }
 
 void MCStack::updatemodifiedmark(void)

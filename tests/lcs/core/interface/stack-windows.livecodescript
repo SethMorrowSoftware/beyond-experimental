@@ -71,6 +71,39 @@ on TestEffectiveRectWhileTheScreenIsLocked
    TestAssertIs "and on the screen, another rect", _Frame(), tFrame
 end TestEffectiveRectWhileTheScreenIsLocked
 
+-- (the stack stayed where it was on Windows)
+on TestRectSetToTheEffectiveRect
+   local tFrame
+   _OpenWindow
+   put _Frame() into tFrame
+   set the rect of stack "StackWindow" to tFrame
+   wait kMoment milliseconds with messages
+   TestAssertIs "the rect", the rect of stack "StackWindow", tFrame
+   if the platform is "Win32" then
+      TestAssert "and its frame is around it", _Frame() is not tFrame
+   end if
+end TestRectSetToTheEffectiveRect
+
+-- (a window that was made translucent was made with the stack's rect for its place on
+-- the screen on Windows, which is not the same with a scale)
+on TestBlendLevelLeavesTheWindowWhereItIs
+   local tScale, tLevel, tRect, tFrame
+   _OpenWindow
+   repeat for each item tScale in "1,1.5"
+      set the scaleFactor of stack "StackWindow" to tScale
+      wait kMoment milliseconds with messages
+      put the rect of stack "StackWindow" into tRect
+      put _Frame() into tFrame
+      repeat for each item tLevel in "50,90,0"
+         set the blendLevel of stack "StackWindow" to tLevel
+         wait kMoment milliseconds with messages
+         TestAssertIs "the rect, scaleFactor" && tScale & ", blendLevel" && tLevel, \
+               the rect of stack "StackWindow", tRect
+         TestAssertIs "its frame, scaleFactor" && tScale & ", blendLevel" && tLevel, _Frame(), tFrame
+      end repeat
+   end repeat
+end TestBlendLevelLeavesTheWindowWhereItIs
+
 -- (a stack that a script gave a rect while it was full screen stayed as large as the
 -- screen, and was saved so. With a fullscreenMode a stack has a rect of its own, which a
 -- script can change, in full screen too)
