@@ -25,9 +25,10 @@ them.
 
 It is for a machine of the builds: the Mac must have no printer, sudo must need no
 password, and the language must be English. First the engine prints without a printer.
-Then there are two for as long as the check runs, which lead nowhere. ONE is for the
-files and the dialogs. TWO, the default printer, is stopped and keeps what it is given,
-and so the check sees what a printer would get.
+Then there are two for as long as the check runs, which lead nowhere. (They are added
+while an engine runs, whose script then first needs a printer: it finds the default
+one.) ONE is for the files and the dialogs. TWO, the default printer, is stopped and
+keeps what it is given, and so the check sees what a printer would get.
 
   * jobs_into_files (print_check.py), which windows_print_check.py has too: which cards
     are on the pages, in what order and where; the paper and its direction; some of the
@@ -56,8 +57,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from print_check import (  # noqa: E402
-    A4, ALL, TITLE, check, into_file, job, jobs_into_files, judge_job, judge_pages, judge_steps, line_of, log,
-    run_script, said_of_job, saved_settings, settings_parts)
+    A4, ALL, TITLE, asked_when_needed, check, into_file, job, jobs_into_files, judge_job, judge_pages, judge_steps,
+    line_of, log, run_script, said_of_job, saved_settings, settings_parts)
 
 # The two printers: what CUPS calls them, and what a script does. The second has a
 # letter that native text has not
@@ -80,13 +81,6 @@ WITHOUT = (
 )
 WITHOUT_STEPS = (
     ('its name is empty', '', 'tell "<" & the printerName & ">"', (), '[<>] *|device'),
-)
-
-# And first when there is one. (The settings are for steps().)
-FIRST_STEPS = (
-    ('the default printer is the one that the system has', '',
-     'put the printerSettings into URL ("binfile:" & $OXT_PRINT_CHECK_OUT & "/settings"); tell the printerName', (),
-     '[%s] *|1 true|true|all|device' % TWO),
 )
 
 
@@ -298,6 +292,14 @@ def remove_printers():
         command('sudo', 'lpadmin', '-x', queue, must=False)
 
 
+# What a script does first when there is a printer, while there was none as the engine
+# started. (The settings are for steps().)
+FIRST_STEPS = (
+    asked_when_needed(add_printers, TWO,
+                      'put the printerSettings into URL ("binfile:" & $OXT_PRINT_CHECK_OUT & "/settings"); '),
+)
+
+
 def queued(folder):
     """The jobs that the printers have, one after the other: (what the printer is told,
     by its names in CUPS; the file, which stays in the folder too)."""
@@ -345,7 +347,6 @@ def run(engine, out):
     failed, lines = run_script(engine, before, WITHOUT, WITHOUT_STEPS, desk)
     results += failed + judge(lines, files_of(before, WITHOUT), WITHOUT, WITHOUT_STEPS)
     try:
-        add_printers()
         failed, lines = run_script(engine, first, (), FIRST_STEPS, desk, printer=TWO)
         results += failed + judge_steps(lines, FIRST_STEPS)
         then = steps(saved_in(first))

@@ -239,6 +239,8 @@ class MacTest(unittest.TestCase):
 
             def run_script(engine, out, jobs, steps, desk, **printers):
                 done.append('run %s' % sorted(printers.items()))
+                for meanwhile in [x[3] for x in steps if callable(x[3])]:
+                    meanwhile()
                 if steps == mpc.FIRST_STEPS:
                     with open(os.path.join(out, 'settings'), 'wb') as f:
                         f.write(b64decode(pc.saved_settings(*SAVED.items())[14:-2]))
@@ -249,15 +251,15 @@ class MacTest(unittest.TestCase):
                     self.assertRaises(OSError, self.run_main)
                 else:
                     self.assertEqual(self.run_main()[0], 1)
-            self.assertEqual(done[:2], ['lpstat -v', 'run []'])
-            self.assertEqual(done[2:4], [
+            # the first run is without them, and they are added in the second
+            self.assertEqual(done[:3], ['lpstat -v', 'run []', "run [('printer', 'Drukarka z\u0142o')]"])
+            self.assertEqual(done[3:5], [
                 'sudo lpadmin -p OXT_One -D OXT check one -E -v socket://127.0.0.1:9 -P ' + mpc.PPD,
                 'sudo lpadmin -p OXT_Two -D Drukarka z\u0142o -E -v socket://127.0.0.1:9 -P ' + mpc.PPD])
-            self.assertEqual(done[4:6], ['sudo lpadmin -d OXT_Two', 'sudo cupsdisable OXT_Two'])
+            self.assertEqual(done[5:7], ['sudo lpadmin -d OXT_Two', 'sudo cupsdisable OXT_Two'])
             self.assertEqual(done[-4:], ['sudo cancel -a -x OXT_One', 'sudo lpadmin -x OXT_One',
                                          'sudo cancel -a -x OXT_Two', 'sudo lpadmin -x OXT_Two'])
-            self.assertEqual(done[6:-4], [] if problem else [
-                "run [('printer', 'Drukarka z\u0142o')]",
+            self.assertEqual(done[7:-4], [] if problem else [
                 "run [('more', 'Drukarka z\u0142o'), ('printer', 'OXT check one'), ('queue', 'Drukarka z\u0142o')]",
                 'lpstat -o'])
             # what the first of them saves is in the steps of the other

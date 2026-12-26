@@ -128,9 +128,23 @@ def settings_parts(data):
 def steps_text(jobs, steps):
     """The script's steps.txt. steps: what the script does then without printing, one
     after the other: what it is about; the title of the dialog that opens, if one does;
-    the statements; what is done in the dialog; the result, and what is set then."""
+    the statements; what is done in the dialog; the result, and what is set then. Without
+    a dialog a function can stand for what is done in it. The check calls that while the
+    script waits for it (waitForCheck)."""
     return '\n'.join(['JOB|%(name)s|%(sets)s|%(prints)s' % x for x in jobs] +
                      ['DO|%s|%s' % (title, does) for _, title, does, _, _ in steps]) + '\n'
+
+
+def asked_when_needed(change, name, does=''):
+    """The step of a script that first needs the printer after the check has made another
+    one the default printer: it finds that one, whose name this is. change: what makes it
+    that; does: what the script does then, before it says what is set. An engine that asks
+    for the default printer as it starts keeps every app waiting for one of the network
+    that is asleep. To end what was never begun needs none either: the IDE closes the
+    printing before it shows a script's error."""
+    return ('the default printer is asked for when a script first needs it', '',
+            'close printing; cancel printing; reset printing; waitForCheck; %stell the printerName' % does,
+            change, '[%s] *|device' % name)
 
 
 # ---------------------------------------------------------- what is on a page
@@ -405,6 +419,9 @@ def answer_dialogs(proc, lines_file, desk, steps, seconds=240):
             what, title, _, actions, _ = steps[answered]
             answered += 1
             if not title:
+                if callable(actions):
+                    actions()
+                    open(os.path.join(os.path.dirname(lines_file), 'go on'), 'w').close()
                 continue
             until, dialog = time.time() + 20, None
             while time.time() < until and proc.poll() is None and dialog is None:

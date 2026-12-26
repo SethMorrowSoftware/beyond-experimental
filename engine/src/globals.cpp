@@ -315,7 +315,6 @@ MCImageHandle MCeditingimage;
 MCTooltipHandle MCtooltip;
 
 MCUIDC *MCscreen;
-MCPrinter *MCprinter;
 
 MCStringRef MCscriptfont;
 uint2 MCscriptsize;
@@ -695,7 +694,6 @@ void X_clear_globals(void)
 	MCeditingimage = nil;
 	MCtooltip = nil;
 	MCscreen = nil;
-	MCprinter = nil;
 	MCscriptfont = MCValueRetain(kMCEmptyString);
 	MCscriptsize = 0;
 	MCscrollbarwidth = DEFAULT_SB_WIDTH;
@@ -1233,8 +1231,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
         }
     }
 
-	MCPrintingInitialize();
-	
     MCwidgeteventmanager = new (nothrow) MCWidgetEventManager;
     
     /* Now that the script engine state has been initialized, we can load all
