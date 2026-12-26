@@ -163,6 +163,21 @@ on TestUngroupedGroupGoesToAnotherStack
 	TestAssert "nor when that stack is gone", _Names(3) is empty
 end TestUngroupedGroupGoesToAnotherStack
 
+on TestUngroupedGroupIsNotInACopyOfTheStack
+	_Start
+	_SharedGroup "bg", "1,2,3"
+	ungroup group "bg"
+	clone stack "Shared"
+	set the defaultStack to "Copy of Shared"
+	TestAssertIs "what was in it is on the card", _Names(1), "bg1"
+	TestAssertIs "the other cards do not have it", _Names(2) & _Names(3), empty
+	go card 2 of stack "Copy of Shared"
+	TestAssertIs "nor when they open", _Names(2), empty
+	set the defaultStack to "Shared"
+	delete stack "Copy of Shared"
+	TestAssertIs "the cards of the stack itself still have it", _Names(2) && _Names(3), "bg bg"
+end TestUngroupedGroupIsNotInACopyOfTheStack
+
 // Made the group of one card, it is given to another one all the same
 on TestUngroupedGroupIsMadeNotShared
 	_Start

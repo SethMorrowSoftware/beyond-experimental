@@ -1,0 +1,1 @@
+- A stack can be cloned after a group that several of its cards share was ungrouped: the engine crashed (oxt-beyond/beyond-experimental-dev#NNN)

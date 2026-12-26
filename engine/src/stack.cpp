@@ -305,6 +305,9 @@ MCStack::MCStack(const MCStack &sref)
 			newcard->setid(cptr->getid());
 			newcard->appendto(cards);
 			newcard->setparent(this);
+			// (A shared group that is ungrouped at the time is still on the other cards
+			// that it was on, but among no stack's controls, so the copy has none)
+			newcard->clean();
 			newcard->clonedata(cptr);
 			newcard->replacedata(NULL);
 			cptr = cptr->next();
