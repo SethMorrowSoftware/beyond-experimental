@@ -22,7 +22,7 @@ describes the steps; it does not start them.
 | Step | What it gives | State |
 | --- | --- | --- |
 | Map of the engine | Which file belongs to what, who compiles it, what it includes, who uses each global variable; a check that this gets no worse | Done (#157) |
-| Test suites on every build | About 3,730 script and language tests on Windows, macOS and Linux, 32-bit too, and the 2012 engine tests on Linux and Windows; old stacks and drawing compared with the newest release, on Linux and Windows, and exported names on every platform | Done |
+| Test suites on every build | About 3,730 script and language tests on Windows, macOS and Linux, 32-bit too, and the 2012 engine tests on Linux and Windows; old stacks and drawing compared with the newest release, on Linux and Windows, old stacks with LiveCode 9.6.3 too, and exported names on every platform | Done |
 | C++ tests on every platform | The engine's and libFoundation's own tests, about 280 on macOS and Linux and 230 on Windows, after every desktop build | Done (#158) |
 | iODBC 3.52.16 | A current version of the library that ODBC databases go through on macOS and Linux (it was 3.52.5); on every platform, numbers, dates and long text come whole | Done (#159, #162) |
 | Clocks and timers | `send ... in`, `wait`, `move` and idle go by a clock that a test can replace | Done (#160) |
@@ -37,9 +37,10 @@ describes the steps; it does not start them.
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
+| C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
 | **Global variables that one file uses** | **The next step: they move into that file, and Phase 4 begins: section 2.2** | Not started |
 
-Sections 2.2 to 2.4 are steps of their own beside these. Phases 0 to 2 of the
+Sections 2.2 to 2.4 and 2.6 are steps of their own beside these. Phases 0 to 2 of the
 work programme (section 6) are done, Phase 3 has its first three pieces, and
 nothing of Phases 4 to 6 has begun.
 
@@ -115,7 +116,7 @@ compiler of Visual Studio 2017 (v141), which Microsoft stops supporting on
 [13 April 2027](https://learn.microsoft.com/en-us/lifecycle/faq/visual-c-faq). They
 are built with Visual Studio 2022's (v143) now, supported until 13 January 2032,
 which CEF's part of the build used already. What they call of Windows is still all
-in Windows 7, and the engine's C++ standard is what it was (Phase 7).
+in Windows 7. C++17 came after it, as a step of its own (section 2.6).
 
 What scripts could notice was compared in a build of `main` and one with the new
 compiler, 64-bit and 32-bit:
@@ -150,12 +151,18 @@ brought them:
   `merge` in 64-bit. What a call does not need while it runs is in functions of its
   own now, so that each call takes less, on every platform but the web, where the
   page's own stack is what ends most of them. Handlers go 4 to 45% deeper than
-  before the move, and at least as deep as in LiveCode 9.6.3 in all 25 ways that
+  before the move, and at least as deep as in LiveCode 9.6.3 in all the ways that
   `recursion-depth.livecodescript` holds to it.
 
 The comparisons that can stay did, so the next move has them: every Windows build is
 compared with the newest release (what it exports, with `binary_compare.py`; old
 stacks; drawing), and loads the old externals (`old_externals_check.py`).
+
+The Windows SDK stayed the one that every release was built with, 10.0.17763.0. It is
+a step of its own as well, because the C library comes with it: the newer ones round
+a half to the even digit, so that `format("%.0f", 2.5)` would give 2 instead of 3,
+and `5 / 128` 0.039062 instead of 0.039063 (BUILDING.md, section 2.1). The engine
+tests hold what scripts get now.
 
 ### 2.4 Linux and GTK 3
 
@@ -530,7 +537,70 @@ handler ends the use of the stack after it gets that message a second time;
 does not; an error in `releaseStack` is told to nobody; and a stack whose `startUp`
 ends with `exit to top` stays open without the messages of opening.
 
-### 2.6 Dates outside the project
+### 2.6 C++17
+
+The engine, its externals, its tools and the libraries in the repository are compiled
+as C++17, on every platform
+([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the
+development repository). They were C++11 on macOS, Linux, Android and the web, and
+C++14 on Windows, which is what Visual Studio takes when it is not told. CEF's part
+of the build stays C++20, as CEF asks. Each platform's settings (`config/`) name the
+standard once, and `test_cxx_standard.py` reads what every project gets of it, in
+every configuration.
+
+No line of the engine had to change for the compilers to take it. But a newer
+standard also changes what some lines do, without a word from the compiler, and that
+is what was looked for:
+
+* **The order in which a line is worked out.** Since C++17 the right side of an
+  assignment comes before the left, and what a call is made on before what it is
+  given; until then that was the compiler's choice. What each compiler makes of every
+  source was compared in both standards: Clang (macOS, Android and the web) already
+  worked in that order, in all of 149,000 functions; GCC (Linux) in 119,000 functions
+  and Visual C++ in 123,000, for 64-bit and for 32-bit, did some lines the other way
+  round. Each of those was read, and in none does one side change what the other one
+  uses.
+* **Libraries that stay in memory.** GCC marks a class's shared data in a C++17
+  library so that the system never lets go of the library: a database driver was
+  still there after its last connection was closed. `-fno-gnu-unique` keeps that as
+  it was, and `test_libraries_unload.py` holds it.
+* **Another function of the same name.** With Visual C++, C++17's own headers bring
+  the `float` versions of functions such as `floor` and `sqrt` along, which eight
+  lines of the drawing code now use. What those lines work out is the same.
+* **The last digit of a number.** An ARM processor can multiply and add in one step,
+  which rounds once instead of twice, and 32-bit Linux calculates with more digits
+  than a number keeps. Where that happens is up to the compiler, so the instructions
+  that calculate were compared too, in 60,000 functions for each of the two. The
+  engine's are the same in both standards.
+* **How much of the stack a function takes,** which is what the `recursionLimit`
+  counts. Where a call is given a structure by value and works out another argument
+  with a call of its own, C++17's order has Visual C++ keep a copy of the structure in
+  the calling function. In 32-bit engines for Windows, handlers that call each other
+  without end stopped 1 to 7% sooner in 20 of 74 ways to do so. The functions that are
+  on the stack there now work such an argument out first, and handlers go as deep as
+  before. `recursion-depth.livecodescript` holds 40 of those ways, where it had 28.
+
+What scripts could notice was compared in builds that differ in nothing but the
+standard, on Windows in 64-bit and in 32-bit:
+
+| What | Linux | Windows |
+| --- | --- | --- |
+| The engine tests, and the tests of 2012 | The same results, in all 388 of those | The same results, in 188 of those |
+| Old stacks | The same objects, properties and scripts in 235 stack files | The same |
+| Drawing | Every pixel and every measurement the same | The same |
+| Numbers, at their limits | 29,750 results the same, to the last digit | The same |
+| 368,000 lines of script, right and wrong ones, compiled | The same errors | The same errors |
+| 94,700 values of the wrong kind, for properties, functions and commands | The same answers | The same answers |
+| How deep handlers can call each other | The same, or a little deeper | **Less deep in 32-bit**; fixed |
+| Externals and database drivers, old ones and those of either build in the other | Load and work the same | Load and work the same |
+| Standalones, made by either engine from either runtime | Work | Work |
+| What the programs and libraries export | None of about 65,000 names is gone | None of about 10,400 names is gone |
+| Speed | The same, or a little faster | The same |
+
+A dozen of the wrong values get another answer from one run to the next, in both
+builds.
+
+### 2.7 Dates outside the project
 
 | What | When | What it means here |
 | --- | --- | --- |
@@ -586,8 +656,8 @@ the first two from growing).
 | Contract | What holds it today | What is missing |
 | --- | --- | --- |
 | **Language:** parsing, chunks, coercion, numbers, dates, Unicode, error text and order, the message path, `the result` | About 3,730 tests on every build; the 2012 engine tests (`exec` suite) on Linux and Windows; on Linux the first also run on the newest release, and are compared | |
-| **Stacks:** file versions, round trips, IDs, custom properties, scripts, damaged files | `stack_compat.py` reads old stacks with the newest release and the build, on Linux and Windows; `stack-formats` and `damaged-stacks` tests; fuzzing every night | Saving, compared as reading is |
-| **Drawing and text measurement** | The drawing diff against the newest release on Linux, Windows, the web and Android | macOS, printed PDFs |
+| **Stacks:** file versions, round trips, IDs, custom properties, scripts, damaged files | `stack_compat.py` reads old stacks with the newest release and the build and saves them in every format, on Linux and Windows, and the files must be the same; the 32-bit builds are compared with LiveCode 9.6.3 so; `stack-formats` and `damaged-stacks` tests; fuzzing every night | |
+| **Drawing and text measurement** | The drawing diff against the newest release on Linux, Windows, the web and Android; on Linux and Windows it prints each card to a PDF too | macOS |
 | **Externals and extensions:** the external interface, xTalk Builder bindings, exported names, structure layout, who frees what | The extensions' own tests; every bundled library is loaded and called; the xTalk Suite's checks; the exported names compared with the newest release's on every platform; on Windows and Linux, externals and database drivers of 2021 (32-bit) and of the first OXT-Beyond for the system (64-bit) loaded and used in every build | Old externals on macOS |
 | **Products:** IDE, standalone, server and installer start, stop, and find their files | Smoke, standalone, server and installer checks on each platform | |
 | **Windows:** 10 and later, 64-bit for the IDE and 32-bit standalones too; paths, registry, processes, DPI, input, clipboard | Engine tests on both, window, dark mode and browser checks; the file tests, with long, network and device paths | Printing |
@@ -721,11 +791,11 @@ After the earlier seams are proven, as several programmes:
 ### Phase 7: build system and compilers
 
 * **Done:** gyp runs on Python 3, and `gyp_compare.py` proves that a change to it
-  changes no project. CEF's code is built as C++20 and libFoundation as C++17;
-  the engine is C++11 on macOS, Linux, Android and the web, and what Visual Studio
-  takes for granted (C++14) on Windows. The Windows compiler is Visual Studio 2022's
-  (section 2.3).
-* **Next:** C++17 for all of the engine, one platform at a time.
+  changes no project. The Windows compiler is Visual Studio 2022's (section 2.3).
+  The engine and its libraries are C++17 on every platform (section 2.6), and CEF's
+  code is C++20.
+* **Not now:** C++20 for the engine. The compiler of the oldest Linux that it is
+  built on, GCC 9, has only a part of it.
 * **Last, if ever:** another build system than gyp. That is a way of delivering, not
   a cleanup of the engine, and never goes with a change of behavior.
 
@@ -779,6 +849,7 @@ platform adapters (Windows, macOS, Linux, Android, web)
 | Script, builder, compiler and parser tests | yes | yes | yes |
 | C++ tests | yes | yes | yes |
 | Old stacks and drawing, compared with the newest release | yes (Linux, Windows, web) | yes | yes |
+| Old stacks, compared with LiveCode 9.6.3 | yes (32-bit Linux and Windows) | yes | yes |
 | Package, smoke, standalone, server, browser checks | yes | yes | yes |
 | Android engine and builder | when it is touched | | |
 | AddressSanitizer, fuzzing | libFoundation when it is touched | yes | |
@@ -835,7 +906,7 @@ Answered since the plan was written:
 
 Still open:
 
-1. What happens to the Intel Mac tests after autumn 2027 (section 2.6).
+1. What happens to the Intel Mac tests after autumn 2027 (section 2.7).
 2. Whether more than one engine in a process is a goal. Phase 4 does not need it.
 
 ## Appendix: the numbers again

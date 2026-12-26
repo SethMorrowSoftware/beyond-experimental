@@ -125,7 +125,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 ### FIXME: ide (1)
 
-- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14574](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14574) `FIXME There is some inconsistency in the guide's files that we`
+- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14627](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14627) `FIXME There is some inconsistency in the guide's files that we`
 
 <a id="fixme-ide-support"></a>
 
@@ -383,7 +383,7 @@ Work left for later. 408 notes, by part of the repository:
 - [engine/src/module-canvas.h:78](engine/src/module-canvas.h#L78) `TODO - move to foundation library ?`
 - [engine/src/module-canvas.h:320](engine/src/module-canvas.h#L320) `TODO - Implement image operations`
 - [engine/src/module-canvas.h:363](engine/src/module-canvas.h#L363) `TODO - add skew?"`
-- [engine/src/module-engine.cpp:532](engine/src/module-engine.cpp#L532) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
+- [engine/src/module-engine.cpp:537](engine/src/module-engine.cpp#L537) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
 - [engine/src/object.cpp:688](engine/src/object.cpp#L688) `TODO: filter out the C1 control codes too`
 - [engine/src/object.cpp:1158](engine/src/object.cpp#L1158) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/object.h:1800](engine/src/object.h#L1800) `TODO[C++11] uint32_t m_part_id = 0;`
