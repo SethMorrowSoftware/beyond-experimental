@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "param.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "interface-settings.h"
@@ -1026,7 +1027,7 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 #endif
 		if (abort)
 			break;
-		if (MCquit)
+		if (MCEngineIsQuitting())
             break;
         
 		if (curtime < eventtime)
@@ -1058,7 +1059,7 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	}
 	while (curtime < exittime  && !(anyevent && (done || donepending)));
     
-    if (MCquit)
+    if (MCEngineIsQuitting())
         abort = True;
     
     MCDeletedObjectsLeaveWait(dispatch);

@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "util.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "files-settings.h"
 #include "processtable.h"
 
@@ -112,7 +113,7 @@ static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped
             if (MCscreen->wait(READ_INTERVAL, False, True))
             {
                 // (every wait ends so in an engine that quits)
-                r_stopped = !MCquit;
+                r_stopped = !MCEngineIsQuitting();
                 MCshellfd = -1;
                 return IO_ERROR;
             }

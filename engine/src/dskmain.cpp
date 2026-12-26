@@ -417,7 +417,7 @@ bool X_main_loop_iteration()
 		// MW-2005-11-01: We want to keep the result here so we call with send=True
 		//   (the result is used by the development environment bootstrap code)
 		MCdefaultstackptr->getcard()->message(MCM_shut_down, (MCParameter *)NULL, True, True);
-		MCquit = True;
+		MCEngineQuit();
 		return false;
 	}
 	MCscreen->wait(kMCMaxWait, True, True);

@@ -143,7 +143,7 @@ static void handle_signal(int p_signal)
 	{
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");
-			MCquit = True;
+			MCEngineQuit();
 			MCexitall = True;
 			break;
 		case SIGILL:
@@ -178,7 +178,7 @@ static void handle_signal(int p_signal)
 			break;
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");
-			MCquit = True;
+			MCEngineQuit();
 			MCexitall = True;
 			break;
 		case SIGILL:

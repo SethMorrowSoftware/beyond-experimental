@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "startup.h"
 #include "interface-settings.h"
 #include "inputstate.h"
@@ -633,7 +634,7 @@ MCScreenDC::wait(real64_t p_duration,
 	bool t_done = false;
 	bool t_yielded = false;
 
-	while (!t_done && !MCquit)
+	while (!t_done && !MCEngineIsQuitting())
 	{
 		/* If more than one iteration through the wait loop is needed
 		 * (i.e. doing the work that was already queued didn't take
@@ -736,7 +737,7 @@ MCScreenDC::wait(real64_t p_duration,
 	--m_wait_depth;
 	MCDeletedObjectsLeaveWait(p_allow_dispatch);
 
-	return MCquit;
+	return MCEngineIsQuitting();
 }
 
 /* ================================================================
@@ -765,7 +766,7 @@ extern "C" bool MCEmscriptenOpenDocument(const unichar_t *p_path, size_t p_path_
 static void
 MCEmscriptenDialogWait(uint32_t p_id, int32_t &r_button, MCStringRef *r_text)
 {
-	while (!MCquit && MCEmscriptenDialogIsOpen(p_id))
+	while (!MCEngineIsQuitting() && MCEmscriptenDialogIsOpen(p_id))
 	{
 		if (MCscreen->wait(60.0, True, True))
 			break;
@@ -1477,7 +1478,7 @@ MCScreenDC::dodragdrop(Window w,
 				m_drag_state = kMCEmscriptenDragStateAborted;
 		}
 
-		if (MCquit ||
+		if (MCEngineIsQuitting() ||
 		    m_drag_state == kMCEmscriptenDragStateCancelled ||
 		    m_drag_state == kMCEmscriptenDragStateAborted)
 		{
@@ -1642,7 +1643,7 @@ public:
 	{
 		/* The files are copied first. The stacks' other events wait
 		 * meanwhile, as they do in a drag. */
-		while (m_drop != 0 && !MCquit && MCEmscriptenDropIsPending(m_drop))
+		while (m_drop != 0 && !MCEngineIsQuitting() && MCEmscriptenDropIsPending(m_drop))
 		{
 			if (MCscreen->wait(60.0, False, True))
 				break;
@@ -1666,7 +1667,7 @@ public:
 		/* The drop is over a stack's window, not one under a modal dialog,
 		 * and no drag is going on */
 		MCStack *t_stack = MCdispatcher->findstackd(m_window);
-		if (MCquit || t_stack == nil || !MCEmscriptenStackTakesEvents(t_stack) ||
+		if (MCEngineIsQuitting() || t_stack == nil || !MCEmscriptenStackTakesEvents(t_stack) ||
 		    MCdispatcher->isdragsource() || MCdispatcher->isdragtarget())
 			return;
 
@@ -1785,7 +1786,7 @@ public:
 	{
 		/* Not after the stack's window went, nor while a drag is going
 		 * on: the stack might be its source or its target */
-		if (MCquit || MCdispatcher->findstackd(m_window) == nil ||
+		if (MCEngineIsQuitting() || MCdispatcher->findstackd(m_window) == nil ||
 		    MCdispatcher->isdragsource() || MCdispatcher->isdragtarget())
 			return;
 
@@ -1852,7 +1853,7 @@ public:
 
 	virtual void Dispatch(void)
 	{
-		if (MCquit || MCstacks == nil)
+		if (MCEngineIsQuitting() || MCstacks == nil)
 			return;
 
 		MCStacknode *t_node = MCstacks->topnode();
@@ -1932,7 +1933,7 @@ MCScreenDC::snapshot(MCRectangle &r, uint4 p_window, MCStringRef p_display, MCPo
 		int32_t t_state;
 		while ((t_state = MCEmscriptenSnapshotSelectState(t_selected, false)) == 0)
 		{
-			if (MCquit || MCscreen->wait(60.0, False, True))
+			if (MCEngineIsQuitting() || MCscreen->wait(60.0, False, True))
 			{
 				t_state = MCEmscriptenSnapshotSelectState(t_selected, true);
 				break;

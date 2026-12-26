@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "printer.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "startup.h"
 #include "callstack.h"
 #include "dispatch.h"
@@ -599,7 +600,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			if (anyevent)
 				done = True;
 
-			if (MCquit)
+			if (MCEngineIsQuitting())
 			{
 			s_java_env->PopLocalFrame(nullptr);
 				abort = True;
@@ -616,7 +617,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 				break;
 			}
 
-			if (MCquit)
+			if (MCEngineIsQuitting())
 			{
 				s_java_env->PopLocalFrame(nullptr);
 				abort = True;
@@ -662,7 +663,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		// probe's 20 s wait, run 42558963714 of android-engine.yml). In
 		// LiveCode 9.6.3 the app hung there for good (doDestroy says why), so
 		// no script went on after its wait either
-		if (MCquit || !s_engine_running)
+		if (MCEngineIsQuitting() || !s_engine_running)
 		{
 			abort = True;
 			break;
@@ -1387,8 +1388,8 @@ static void *mobile_main(void *arg)
 
 	MCLog("args[0] = %@", t_args[0]);
 
-	// Make sure MCquit is false before we start running things
-	MCquit = False;
+	// Make sure that nothing says quit before we start running things
+	MCEngineCancelQuit();
 	MCexitall = False;
 
 	// Initialize and the run the main loop
@@ -1445,7 +1446,7 @@ static void *mobile_main(void *arg)
 		// PM-2015-02-02: [[ Bug 14456 ]] Make sure the billing provider is properly initialized before a preopenstack/openstack message is sent
 		MCAndroidInitEngine();
 
-		if (!MCquit)
+		if (!MCEngineIsQuitting())
 			MCdispatcher -> gethome() -> open();
 
 		MCLog("Hiding splash screen");

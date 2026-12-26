@@ -242,12 +242,8 @@ void MCRevRelicense::exec_ctxt(MCExecContext& ctxt)
 		return;
 	}
 
-	MCretcode = 0;
-	MCquit = True;
-	MCexitall = True;
-	MCtracestackptr = nil;
-	MCtraceabort = True;
-	MCtracereturn = True;
+	MCEngineSetExitStatus(0);
+	MCEngineQuitAndExitHandlers();
     
     MCAutoStringRef t_command_path;
     MCS_resolvepath(MCStartupGetEnginePath(), &t_command_path);
@@ -316,7 +312,7 @@ IO_stat MCDispatch::startup(void)
 	sptr -> setparent(this);
 	MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
 	send_startup_message(false);
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 		sptr -> open();
 
 	return IO_NORMAL;
@@ -414,7 +410,7 @@ IO_stat MCDispatch::startup(void)
             MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
         }
         
-        if (!MCquit)
+        if (!MCEngineIsQuitting())
         {
             MCExecContext ctxt(nil, nil, nil);
             MCValueRef t_valueref;
@@ -447,7 +443,7 @@ IO_stat MCDispatch::startup(void)
 
             destroystack(sptr, True);
             MCtopstackptr = nil;
-            MCquit = False;
+            MCEngineCancelQuit();
             MCenvironmentactive = False;
             
             send_relaunch();
@@ -469,7 +465,7 @@ IO_stat MCDispatch::startup(void)
         }
     }
     
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 	{
 		// OXT-Beyond: a file that is neither a stack nor a script-only stack,
 		// such as a script without its script "name" first line, leaves no
@@ -489,7 +485,7 @@ IO_stat MCDispatch::startup(void)
 		sptr -> setparent(this);
 		MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
 		send_startup_message(false);
-		if (!MCquit)
+		if (!MCEngineIsQuitting())
 			sptr -> open();
 	}
 

@@ -54,6 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "flst.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "startup.h"
 #include "inputstate.h"
 #include "menustate.h"
@@ -1525,10 +1526,10 @@ void send_startup_message(bool p_do_relaunch = true)
 	// Linux, so quit instead. The exit status is 1 so that a shell script or a
 	// CI harness cannot see success after its startup handler failed; a script
 	// that already quit keeps the status it chose.
-	if (t_stat == ES_ERROR && !MCStartupHasUI() && !MCquit)
+	if (t_stat == ES_ERROR && !MCStartupHasUI() && !MCEngineIsQuitting())
 	{
-		MCretcode = 1;
-		MCquit = True;
+		MCEngineSetExitStatus(1);
+		MCEngineQuit();
 	}
 }
 

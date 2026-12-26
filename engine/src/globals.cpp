@@ -65,6 +65,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "startup.h"
 #include "templateobjects.h"
 #include "cursors.h"
@@ -116,7 +117,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Bool MCquit;
 
 uint2 MCsiguser1;
 uint2 MCsiguser2;
@@ -157,7 +157,6 @@ MCVariable *MCeach;
 MCVariable *MCresult;
 MCExecResultMode MCresultmode;
 Boolean MCexitall;
-int4 MCretcode;
 #ifdef FEATURE_PLATFORM_RECORDER
 MCPlatformSoundRecorderRef MCrecorder;
 #endif
@@ -204,7 +203,6 @@ void MCAndroidFinalizeBuildInfo();
 // every app start.
 void X_clear_globals(void)
 {
-	MCquit = False;
 	MCStartupInitialize();
 	MCSecureModeInitialize();
 	MCsiguser1 = 0;
@@ -246,7 +244,6 @@ void X_clear_globals(void)
 	
 	MCresult = nil;
 	MCexitall = False;
-	MCretcode = 0;
 #ifdef FEATURE_PLATFORM_RECORDER
     MCrecorder = nil;
 #endif
@@ -832,7 +829,7 @@ int X_close(void)
     
     MCValueRelease(MClogmessage);
     
-	return MCretcode;
+	return MCEngineGetExitStatus();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

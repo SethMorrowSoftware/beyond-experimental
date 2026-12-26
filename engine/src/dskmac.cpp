@@ -1025,7 +1025,7 @@ static void handle_term_request(void *)
             case ES_PASS:
             case ES_NOT_HANDLED:
                 MCdefaultstackptr->getcard()->message(MCM_shut_down);
-                MCquit = True; //set MC quit flag, to invoke quitting
+                MCEngineQuit();
                 return;
             default:
                 break;
@@ -1096,7 +1096,7 @@ static void handle_signal(int sig)
                     case ES_PASS:
                     case ES_NOT_HANDLED:
                         MCdefaultstackptr->getcard()->message(MCM_shut_down);
-                        MCquit = True; //set MC quit flag, to invoke quitting
+                        MCEngineQuit();
                         return;
                     default:
                         break;

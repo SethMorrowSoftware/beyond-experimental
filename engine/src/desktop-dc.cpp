@@ -860,7 +860,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			if (anyevent)
 				done = True;
 			
-			if (MCquit)
+			if (MCEngineIsQuitting())
 			{
 				abort = True;
 				break;
@@ -882,7 +882,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		t_sleep = 0.0;
 		if (curtime >= exittime)
 			done = True;
-		else if (!done && !MCquit && eventtime > curtime)
+		else if (!done && !MCEngineIsQuitting() && eventtime > curtime)
 			t_sleep = MCMin(eventtime - curtime, exittime - curtime);
 		
 		// IM-2014-06-25: [[ Bug 12671 ]] If there are runloop actions then set a timeout instead of waiting for the next event
@@ -900,7 +900,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		s_animation_current_time = CFAbsoluteTimeGetCurrent();
 		
 		// If 'quit' has been set then we must have got a finalization request
-		if (MCquit)
+		if (MCEngineIsQuitting())
 		{
 			abort = True;
 			break;

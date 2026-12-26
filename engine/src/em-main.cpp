@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "scriptpt.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "callstack.h"
 #include "variable.h"
 #include "stack.h"
@@ -168,7 +169,7 @@ platform_main(int argc, char *argv[], char *envp[])
 	MCMemoryDeleteArray(t_envp);
 
 	/* ---------- Prepare to enter main loop */
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 	{
 		MCdispatcher->gethome()->open();
 	}

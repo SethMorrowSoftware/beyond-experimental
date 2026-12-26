@@ -675,6 +675,33 @@ TEST_F(settings_at_start, what_stops_a_script)
 	EXPECT_FALSE(MCEngineAreScriptsAborted());
 }
 
+TEST_F(settings_at_start, the_end_of_the_engine)
+{
+	EXPECT_FALSE(MCEngineIsQuitting());
+	EXPECT_EQ(0, MCEngineGetExitStatus());
+
+	MCEngineSetExitStatus(5);
+	EXPECT_FALSE(MCEngineIsQuitting());
+
+	// (The handlers that run go on)
+	MCEngineQuit();
+	EXPECT_TRUE(MCEngineIsQuitting());
+	EXPECT_FALSE(MCexitall);
+
+	MCEngineCancelQuit();
+	EXPECT_FALSE(MCEngineIsQuitting());
+	EXPECT_EQ(5, MCEngineGetExitStatus());
+
+	MCEngineQuitAndExitHandlers();
+	EXPECT_TRUE(MCEngineIsQuitting());
+	EXPECT_TRUE(MCexitall);
+
+	end();
+	start();
+	EXPECT_FALSE(MCEngineIsQuitting());
+	EXPECT_EQ(0, MCEngineGetExitStatus());
+}
+
 TEST_F(settings_at_start, the_dialogData)
 {
 	// Nothing, which is not the same as empty

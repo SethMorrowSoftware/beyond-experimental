@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "diagnostics.h"
 #include "util.h"
 #include "variable.h"
@@ -48,7 +49,7 @@ extern Boolean MCRespringInProgress;
 
 void X_main_loop(void)
 {
-	while (!MCquit || MCRespringInProgress)
+	while (!MCEngineIsQuitting() || MCRespringInProgress)
 	{
 		// Same respring hook as dskw32main.cpp (development builds only)
 		if (MCRespringIsPendingPtr != nil && MCRespringIsPendingPtr())
@@ -56,11 +57,11 @@ void X_main_loop(void)
 			MCRespringInProgress = True;
 			MCRespringDoRespringPtr();
 			MCRespringInProgress = False;
-			MCquit = False;
+			MCEngineCancelQuit();
 			MCexitall = False;
 			continue;
 		}
-		if (MCquit)
+		if (MCEngineIsQuitting())
 			break;
 		X_main_loop_iteration();
 	}

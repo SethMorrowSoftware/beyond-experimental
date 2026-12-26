@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "startup.h"
 #include "diagnostics.h"
 #include "callstack.h"
@@ -60,7 +61,7 @@ void X_main_loop(void)
 {
 	for (;;)
 	{
-		while (!MCquit || MCRespringInProgress)
+		while (!MCEngineIsQuitting() || MCRespringInProgress)
 		{
 			// Check for respring before each iteration (development builds only)
 			if (MCRespringIsPendingPtr != nil && MCRespringIsPendingPtr())
@@ -68,12 +69,12 @@ void X_main_loop(void)
 				MCRespringInProgress = True;
 				MCRespringDoRespringPtr();
 				MCRespringInProgress = False;
-				// Force MCquit off after respring completes
-				MCquit = False;
+				// The engine goes on after a respring
+				MCEngineCancelQuit();
 				MCexitall = False;
 				continue;
 			}
-			if (MCquit)
+			if (MCEngineIsQuitting())
 				break;
 			X_main_loop_iteration();
 			if (MCCallStackGetNextSize() != MCCallStackGetSize())
@@ -318,7 +319,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 
 	// Now we loop continually until quit. If 'X_main_loop' returns without quitting
 	// it means a stack size change request has occurred.
-	while(!MCquit)
+	while(!MCEngineIsQuitting())
 	{
 		// Create ourselves a new fiber with appropriate stack size
 		void *t_loop_fiber;

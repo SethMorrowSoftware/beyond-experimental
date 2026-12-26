@@ -52,6 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "property.h"
 #include "internal.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "startup.h"
 #include "templateobjects.h"
 #include "license.h"
@@ -1355,7 +1356,7 @@ IO_stat MCDispatch::startup(void)
 		MCscreen->resetcursors();
 		MCImage::init();
 		send_startup_message();
-		if (!MCquit)
+		if (!MCEngineIsQuitting())
 			t_stack -> open();
 
 		return IO_NORMAL;
@@ -1418,7 +1419,7 @@ IO_stat MCDispatch::startup(void)
 	MCscreen->resetcursors();
 	MCTemplatesGetImage()->init();
 	send_startup_message();
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 		t_info . stack -> open();
 
 	return IO_NORMAL;

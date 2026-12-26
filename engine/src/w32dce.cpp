@@ -573,7 +573,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			waittime = 0.0;
 
 		MCModeQueueEvents();
-		if (MCquit)
+		if (MCEngineIsQuitting())
 		{
 			abort = True;
 			break;
@@ -585,7 +585,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			abort)
 			break;
 
-		if (MCquit)
+		if (MCEngineIsQuitting())
 		{
 			abort = True;
 			break;

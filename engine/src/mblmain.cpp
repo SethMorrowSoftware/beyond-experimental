@@ -182,7 +182,7 @@ bool X_main_loop_iteration(void)
 {
 	if (!MCscreen->hasmessages() && MCstacks->isempty() && MCsockets.GetCount() == 0)
 	{
-		MCquit = True;
+		MCEngineQuit();
 		return false;
 	}
 	MCscreen->wait(kMCMaxWait, True, True);
@@ -205,7 +205,7 @@ bool X_main_loop_iteration(void)
 	MCdefaultstackptr = MCstaticdefaultstackptr;
 	MCS_alarm(0.0);
 	
-	if (MCquit)
+	if (MCEngineIsQuitting())
 		return false;
 	
 	return true;

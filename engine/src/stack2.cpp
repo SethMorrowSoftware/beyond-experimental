@@ -2799,7 +2799,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			{
 				while (opened &&
                        (mode == WM_MODAL || mode == WM_SHEET) &&
-                       !MCquit &&
+                       !MCEngineIsQuitting() &&
                        !MCEngineAreScriptsAborted())
 				{
 					MCU_resetprops(True);
@@ -2814,7 +2814,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
                     }
 				}
 				mode_closeasdialog();
-				if (MCquit)
+				if (MCEngineIsQuitting())
 					MCEngineEndAbort();
 			}
 

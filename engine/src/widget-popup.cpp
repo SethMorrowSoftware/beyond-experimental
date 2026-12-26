@@ -47,6 +47,7 @@
 #include "mcio.h"
 #include "system.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "inputstate.h"
 #include "templateobjects.h"
 #include "context.h"
@@ -343,7 +344,7 @@ extern "C" MC_DLLEXPORT_DEF MCStringRef MCWidgetExecPopupMenuAtLocation(MCString
 	
 	MCInterfaceExecPopupButton(ctxt, t_button, t_at_ptr);
     
-	while (t_button->menuisopen() && !MCquit)
+	while (t_button->menuisopen() && !MCEngineIsQuitting())
 	{
 		MCU_resetprops(True);
 		// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.
@@ -397,7 +398,7 @@ bool MCWidgetPopupAtLocationWithProperties(MCNameRef p_kind, const MCPoint &p_at
 		return false;
 	}
 	
-	while (t_popup->getopened() && !MCquit)
+	while (t_popup->getopened() && !MCEngineIsQuitting())
 	{
 		MCU_resetprops(True);
 		// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.

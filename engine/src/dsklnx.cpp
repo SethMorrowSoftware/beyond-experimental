@@ -349,7 +349,7 @@ static bool ask_to_end(void)
         if (MCHandler(HT_MESSAGE).getpass())
         {
             MCdefaultstackptr->getcard()->message(MCM_shut_down);
-            MCquit = True; //set MC quit flag, to invoke quitting
+            MCEngineQuit();
             return false;
         }
     default:
@@ -431,7 +431,7 @@ bool MCS_answerendsignal(void)
     // standalone with a TERM when it is done. The standalone was sometimes still
     // deleting the browser's files as it quit, and crashed. A desktop logging
     // out sends a TERM to a program that is quitting in the same way.
-    if (s_end_signal == 0 || X_is_closing() || MCquit)
+    if (s_end_signal == 0 || X_is_closing() || MCEngineIsQuitting())
         return false;
     answer_end_signal();
     return true;

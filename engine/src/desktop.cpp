@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "inputstate.h"
 #include "dragdrop.h"
 #include "util.h"
@@ -71,20 +72,20 @@ static bool MCPlatformRunPendingRespring(void)
 	MCRespringInProgress = True;
 	MCRespringDoRespringPtr();
 	MCRespringInProgress = False;
-	MCquit = False;
+	MCEngineCancelQuit();
 	MCexitall = False;
 	return true;
 }
 
 void X_main_loop(void)
 {
-	// A pending respring runs first: OpenXTalk Lite's macOS respring sets MCquit
-	// to unwind the handlers before it runs
+	// A pending respring runs first: OpenXTalk Lite's macOS respring quits, to
+	// unwind the handlers before it runs
 	for (;;)
 	{
 		if (MCPlatformRunPendingRespring())
 			continue;
-		if (MCquit && !MCRespringInProgress)
+		if (MCEngineIsQuitting() && !MCRespringInProgress)
 			break;
 		X_main_loop_iteration();
 	}
@@ -128,11 +129,7 @@ void MCPlatformHandleApplicationShutdownRequest(bool& r_terminate)
 		case ES_PASS:
 		case ES_NOT_HANDLED:
 			MCdefaultstackptr->getcard()->message(MCM_shut_down);
-			MCquit = True;
-			MCexitall = True;
-			MCtracestackptr = nil;
-			MCtraceabort = True;
-			MCtracereturn = True;
+			MCEngineQuitAndExitHandlers();
 			r_terminate = true;
 			break;
 		default:
@@ -162,11 +159,11 @@ void MCPlatformHandleApplicationRun(bool& r_continue)
 	if (!MCPlatformRunPendingRespring())
 	{
 		X_main_loop_iteration();
-		// OpenXTalk Lite's macOS respring sets MCquit to unwind the handlers:
-		// run it now rather than quit
+		// OpenXTalk Lite's macOS respring quits to unwind the handlers: run it
+		// now rather than end
 		MCPlatformRunPendingRespring();
 	}
-    r_continue = !MCquit;
+    r_continue = !MCEngineIsQuitting();
 }
 
 #endif // FEATURE_PLATFORM_APPLICATION

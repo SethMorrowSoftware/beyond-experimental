@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "inputstate.h"
 #include "interface-settings.h"
 #include "stack.h"
@@ -304,11 +305,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			case ES_PASS:
 			case ES_NOT_HANDLED:
 				MCdefaultstackptr->getcard()->message(MCM_shut_down);
-				MCquit = True;
-				MCexitall = True;
-				MCtracestackptr = nil;
-				MCtraceabort = True;
-				MCtracereturn = True;
+				MCEngineQuitAndExitHandlers();
 				break;
 			default:
 				break;

@@ -53,7 +53,6 @@ typedef struct _Streamnode Streamnode;
 //  GLOBAL VARIABLES
 //
 
-extern Bool MCquit;
 
 extern uint2 MCsiguser1;
 extern uint2 MCsiguser2;
@@ -93,7 +92,6 @@ extern MCVariable *MCresult;
 extern MCExecResultMode MCresultmode;
 extern MCVariable *MCglobals;
 extern Boolean MCexitall;
-extern int4 MCretcode;
 
 // global properties
 

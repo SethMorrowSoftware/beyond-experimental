@@ -253,7 +253,7 @@ X_main_loop_iteration()
 	    MCstacks->isempty() &&
 	    0 == MCsockets.GetCount())
 	{
-		MCquit = true;
+		MCEngineQuit();
 		return false;
 	}
 
@@ -287,5 +287,5 @@ X_main_loop_iteration()
 
 	MCS_alarm(0);
 
-	return !MCquit;
+	return !MCEngineIsQuitting();
 }

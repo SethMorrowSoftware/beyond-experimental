@@ -426,7 +426,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		if (((t_dispatched || donepending) && anyevent) || abort)
 			break;
 
-		if (MCquit)
+		if (MCEngineIsQuitting())
 			break;
 
 		// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
@@ -447,7 +447,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		curtime = clocktime();
 	}
 	while (curtime < exittime && !(anyevent && (done || donepending)));
-	if (MCquit)
+	if (MCEngineIsQuitting())
 		abort = True;
 	m_wait_depth--;
 	

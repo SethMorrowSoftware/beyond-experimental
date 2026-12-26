@@ -690,7 +690,7 @@ IO_stat MCDispatch::startup(void)
 	// OXT-Beyond: a trial build showed its banner here and set its time
 	// limit; OXT-Beyond builds none
 	
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 	{
 		t_info . stack -> extraopen(false);
 	
@@ -770,7 +770,7 @@ MCDispatch::startup()
     
 	send_startup_message();
 
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 	{
 		MCdefaultstackptr->open();
 	}
@@ -837,7 +837,7 @@ IO_stat MCDispatch::startup(void)
 		t_stack -> extraopen(false);
 
 		send_startup_message();
-		if (!MCquit)
+		if (!MCEngineIsQuitting())
 			t_stack -> open();
 
 		return IO_NORMAL;
@@ -944,7 +944,7 @@ IO_stat MCDispatch::startup(void)
     MCdispatcher->resolveparentscripts();
     
 	send_startup_message();
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 		t_mainstack -> open();
 
 	return IO_NORMAL;
