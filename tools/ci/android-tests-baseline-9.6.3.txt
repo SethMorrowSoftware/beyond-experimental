@@ -330,6 +330,7 @@ lcs: core/files/stack-objects: TestFormat5_5  # 9.6.3 crashes on the properties 
 lcs: core/files/stack-objects: TestFormat7_0  # 9.6.3 crashes on the properties of an EPS object, and loses the font of a graphic whose label is not native text and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/stack-objects: TestFormat8_0  # 9.6.3 crashes on the properties of an EPS object, and loses the font of a graphic whose label is not native text and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/stack-objects: TestFormat8_1  # 9.6.3 crashes on the properties of an EPS object, and loses the font of a graphic whose label is not native text and an image's own patterns; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/stack-objects: TestGraphicWithoutALabel  # 9.6.3 saves a graphic without a label with a font, before format 7.0, once an empty text was looked at as Unicode; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/stack-objects: TestMetadata  # 9.6.3 saves a stack it cannot open: text with metadata, in format 5.5; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/stack-objects: TestScrollbarWidthOfAGroup  # 9.6.3 has the default width for a group with only a horizontal scrollbar until its card is opened; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/stack-objects: TestScrollbarsAfterManySaves  # 9.6.3 makes the numbers of a scrollbar less each time that its stack is saved; fixed in OXT-Beyond's engine (December 2026)

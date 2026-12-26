@@ -180,6 +180,31 @@ on TestMetadata
    end repeat
 end TestMetadata
 
+-- All that is empty shares one text in memory. Once something has looked at it as
+-- Unicode, which sorting lines "international" does when one of them is empty, it
+-- stays so until the engine quits. A graphic without a label was then saved in the
+-- formats before 7.0 as one with a label that is not native: with a font, and with
+-- what the format of 2.4 has no place for.
+on TestGraphicWithoutALabel
+   TestSkipIfNot "write"
+   local tLines, tBefore, tAfter
+   create invisible stack "Everything"
+   set the defaultStack to "Everything"
+   create graphic "without a label"
+   set the margins of graphic "without a label" to 9
+   put _TempFile() into tBefore
+   save stack "Everything" as tBefore with format "2.4"
+   put "a line" & return & return & "another" into tLines
+   sort lines of tLines international
+   put _TempFile() into tAfter
+   save stack "Everything" as tAfter with format "2.4"
+   TestAssert "after such a sort it is saved as before", _Bytes(tAfter) is _Bytes(tBefore)
+   delete stack "Everything"
+   set the defaultStack to the short name of stack tAfter
+   TestAssertIs "what the format has no place for is not in the file", \
+         the margins of graphic "without a label", 4
+end TestGraphicWithoutALabel
+
 -- A scrollbar with a numberFormat or a startValue of its own and no endValue
 -- goes to 0 when it comes back from its file, and what it moves by has no size.
 -- Stacks have scripts that set only its endValue when they open, and its thumb
