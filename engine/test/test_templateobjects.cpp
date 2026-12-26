@@ -26,7 +26,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "aclip.h"
 #include "button.h"
 #include "card.h"
-#include "cardlst.h"
 #include "dispatch.h"
 #include "eps.h"
 #include "field.h"
@@ -97,8 +96,6 @@ protected:
 		MCeerror = new MCError;
 		MCperror = new MCError;
 		MCscreen = new MCUIDC;
-		MCrecent = new MCCardlist;
-		MCcstack = new MCCardlist;
 		MCDeletedObjectsSetup();
 		MCdispatcher = new MCDispatch;
 		open();
@@ -110,10 +107,6 @@ protected:
 		delete MCdispatcher;
 		MCdispatcher = nil;
 		MCDeletedObjectsTeardown();
-		delete MCcstack;
-		MCcstack = nil;
-		delete MCrecent;
-		MCrecent = nil;
 		delete MCscreen;
 		MCscreen = nil;
 		delete MCperror;

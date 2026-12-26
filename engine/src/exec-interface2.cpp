@@ -1114,7 +1114,7 @@ void MCInterfaceSetDashes(MCExecContext& ctxt, uindex_t p_count, uinteger_t* p_d
 
 void MCInterfaceGetRecentCards(MCExecContext& ctxt, MCStringRef& r_cards)
 {
-	if (MCrecent -> GetRecent(ctxt, nil, P_LONG_ID, r_cards))
+	if (MCRecentCardsCopyList(ctxt, nil, P_LONG_ID, r_cards))
 		return;
 
 	ctxt . Throw();
@@ -1122,7 +1122,7 @@ void MCInterfaceGetRecentCards(MCExecContext& ctxt, MCStringRef& r_cards)
 
 void MCInterfaceGetRecentNames(MCExecContext& ctxt, MCStringRef& r_names)
 {
-	if (MCrecent -> GetRecent(ctxt, nil, P_SHORT_NAME, r_names))
+	if (MCRecentCardsCopyList(ctxt, nil, P_SHORT_NAME, r_names))
 		return;
 
 	ctxt . Throw();
@@ -1610,12 +1610,12 @@ void MCInterfaceSetLockMoves(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetLockRecent(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClockrecent == True;
+	r_value = MCRecentCardsIsLocked();
 }
 
 void MCInterfaceSetLockRecent(MCExecContext& ctxt, bool p_value)
 {
-	MClockrecent = p_value ? True : False;
+	MCRecentCardsSetLocked(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2798,7 +2798,7 @@ void MCInterfaceEvalCardOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stac
     MCCard *t_card;
     
     if (p_ordinal_type == CT_RECENT)
-        t_card = MCrecent->getrel(-1);
+        t_card = MCRecentCardsGetPrevious();
     else
     {
         MCStack *t_stack;
@@ -2888,7 +2888,7 @@ void MCInterfaceEvalCardOfBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p
     t_card = nil;
     
     if (p_ordinal_type == CT_RECENT)
-        t_card = MCrecent->getrel(-1);
+        t_card = MCRecentCardsGetPrevious();
     else
     {
         MCStack *t_stack;
@@ -3388,7 +3388,7 @@ void MCInterfaceEvalCardOfOptionalStackByOrdinal(MCExecContext& ctxt, MCObjectPt
     if (p_stack . object != nil)
     {
         if (p_ordinal_type == CT_RECENT)
-            t_card = MCrecent->getrel(-1);
+            t_card = MCRecentCardsGetPrevious();
         else
         {
             MCStack *t_stack;

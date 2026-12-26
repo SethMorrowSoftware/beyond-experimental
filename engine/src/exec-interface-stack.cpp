@@ -940,7 +940,7 @@ void MCStack::SetMaxHeight(MCExecContext& ctxt, uinteger_t p_height)
 
 void MCStack::GetRecentNames(MCExecContext& ctxt, MCStringRef& r_names)
 {
-	if (MCrecent -> GetRecent(ctxt, this, P_SHORT_NAME, r_names))
+	if (MCRecentCardsCopyList(ctxt, this, P_SHORT_NAME, r_names))
 		return;
 
 	ctxt . Throw();
@@ -948,7 +948,7 @@ void MCStack::GetRecentNames(MCExecContext& ctxt, MCStringRef& r_names)
 
 void MCStack::GetRecentCards(MCExecContext& ctxt, MCStringRef& r_cards)
 {
-	if (MCrecent -> GetRecent(ctxt, this, P_LONG_ID, r_cards))
+	if (MCRecentCardsCopyList(ctxt, this, P_LONG_ID, r_cards))
 		return;
 
 	ctxt . Throw();

@@ -214,16 +214,7 @@ Boolean MCRespringDoRespring(void)
         MCundos->freestate();
 
     // Clear card history lists
-    if (MCrecent != nil)
-    {
-        delete MCrecent;
-        MCrecent = new (nothrow) MCCardlist;
-    }
-    if (MCcstack != nil)
-    {
-        delete MCcstack;
-        MCcstack = new (nothrow) MCCardlist;
-    }
+    MCRecentCardsForgetAll();
 
     // Clear front/backscript lists (these are object reference chains)
     MCMessagePathForgetScripts();

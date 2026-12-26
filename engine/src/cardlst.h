@@ -17,72 +17,60 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	CARDLIST_H
 #define	CARDLIST_H
 
-#include "dllst.h"
-#include "card.h"
+#include "objdefs.h"
+#include "parsedef.h"
 
-#define MAX_FILL 32
-#define MIN_FILL 32
+class MCExecContext;
 
-class MCCardnode : public MCDLlist
-{
-public:
-	MCCardHandle card;
-	MCCardnode()
-	{ }
-	~MCCardnode();
-	MCCardnode *next()
-	{
-		return (MCCardnode *)MCDLlist::next();
-	}
-	MCCardnode *prev()
-	{
-		return (MCCardnode *)MCDLlist::prev();
-	}
-	void totop(MCCardnode *&list)
-	{
-		MCDLlist::totop((MCDLlist *&)list);
-	}
-	void insertto(MCCardnode *&list)
-	{
-		MCDLlist::insertto((MCDLlist *&)list);
-	}
-	void appendto(MCCardnode *&list)
-	{
-		MCDLlist::appendto((MCDLlist *&)list);
-	}
-	void append(MCCardnode *node)
-	{
-		MCDLlist::append((MCDLlist *)node);
-	}
-	void splitat(MCCardnode *node)
-	{
-		MCDLlist::splitat((MCDLlist *)node) ;
-	}
-	MCCardnode *remove
-	(MCCardnode *&list)
-	{
-		return (MCCardnode *)MCDLlist::remove
-			       ((MCDLlist *&)list);
-	}
-};
+// The cards that were visited, the newest first (the recentCards, go back, go recent card),
+// and those that a script put aside (push card, pop card). A stack adds the card that it
+// shows, and a card or a stack that is deleted has itself forgotten (cardlst.cpp).
+//
+// All of it is on the thread that scripts run on. To go to a card sends messages, and their
+// handlers can go elsewhere or delete any stack.
 
-class MCCardlist
-{
-	MCCardnode *cards;
-	MCCardnode *first;
-	uint2 interval;
-public:
-	MCCardlist();
-	~MCCardlist();
-	void trim();
-	bool GetRecent(MCExecContext& ctxt, MCStack *stack, Properties which, MCStringRef& r_props);
-	void addcard(MCCard *cptr);
-	void deletecard(MCCard *cptr);
-	void deletestack(MCStack *cptr);
-	void gorel(int2 offset);
-	MCCard *getrel(int2 offset);
-	void godirect(Boolean start);
-	void pushcard(MCCard *cptr);
-	MCCard *popcard();
-};
+////////////////////////////////////////////////////////////////////////////////
+
+void MCRecentCardsInitialize(void);
+
+// After the last stack is destroyed
+void MCRecentCardsFinalize(void);
+
+// They are in neither of the two any more
+void MCRecentCardsForgetCard(MCCard *p_card);
+void MCRecentCardsForgetStack(MCStack *p_stack);
+void MCRecentCardsForgetAll(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// A card is visited: it becomes the newest one, unless scripts have locked the list
+// (lockRecent) or it is that already
+void MCRecentCardsAdd(MCCard *p_card);
+
+bool MCRecentCardsIsLocked(void);
+void MCRecentCardsSetLocked(bool p_locked);
+
+// One line for each card that was visited in a stack, or in any with nil: its short name
+// (P_SHORT_NAME) or its long id
+bool MCRecentCardsCopyList(MCExecContext& ctxt, MCStack *p_stack, Properties p_which, MCStringRef& r_list);
+
+// The card that was visited before this one (recent card), or nil
+MCCard *MCRecentCardsGetPrevious(void);
+
+// Goes to the one as many visits after this one, or before it (less than 0), or to the
+// first or the last one
+void MCRecentCardsGo(int2 p_offset);
+void MCRecentCardsGoToEnd(bool p_start);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// Nothing for nil
+void MCPushedCardsPush(MCCard *p_card);
+
+// The one that was pushed last, which is taken off; or the Home card, or nil when there is
+// neither
+MCCard *MCPushedCardsPop(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
 #endif

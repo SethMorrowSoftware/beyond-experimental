@@ -274,6 +274,12 @@ on TestAStackThatIsDeletedInAWait
    __DeletedInAWait "go start", "TestRunner,card id 1002"
 end TestAStackThatIsDeletedInAWait
 
+-- (The engine crashed at the first, and the second was an error)
+on TestTheLastOneIsDeletedInAWait
+   __DeletedInAWait "go finish", kStack & ",two"
+   __DeletedInAWait "pop card", kStack & ",two"
+end TestTheLastOneIsDeletedInAWait
+
 -- One that is no window of its own
 on TestPalettesAreNotRecent
    set the defaultStack to kStack

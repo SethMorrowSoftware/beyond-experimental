@@ -1077,6 +1077,7 @@
 			'test/test_windows_program.cpp',
 			'test/test_settings_at_start.cpp',
 			'test/test_callstack.cpp',
+			'test/test_cardlst.cpp',
 			'test/test_cursors.cpp',
 			'test/test_dragdrop.cpp',
 			'test/test_effects.cpp',

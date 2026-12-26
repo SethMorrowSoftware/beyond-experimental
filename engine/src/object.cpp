@@ -66,6 +66,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dragdrop.h"
 #include "messagepath.h"
 #include "callstack.h"
+#include "cardlst.h"
 #include "interface-settings.h"
 #include "mctheme.h"
 
@@ -6420,6 +6421,15 @@ static bool MCDeletedObjectIsInUse(MCObject *p_object)
     }
 }
 
+// OXT-Beyond: an object that would be destroyed now, if it were not in use or
+// kept. For scripts it is gone, so what they can still see of it must go: go
+// back and pop card would count the cards of such a stack.
+static void MCDeletedObjectIsKept(MCObject *p_object)
+{
+    if (p_object -> gettype() == CT_STACK)
+        MCRecentCardsForgetStack(static_cast<MCStack *>(p_object));
+}
+
 // Delete the objects in the current pool. An object in use (see above)
 // stays in the pool, to be deleted by a drain after its message is done
 // (MCDeletedObjectsOnObjectResumeDeletion schedules one), unless p_force:
@@ -6436,7 +6446,10 @@ static void MCDeletedObjectsDrainPool(bool p_force)
         MCObject *t_object;
         t_object = MCdeletedobjectpool -> to_delete -> remove(MCdeletedobjectpool -> to_delete);
         if (!p_force && MCDeletedObjectIsInUse(t_object))
+        {
+            MCDeletedObjectIsKept(t_object);
             t_object -> appendto(t_in_use);
+        }
         else
             delete t_object;
     }
@@ -6472,6 +6485,11 @@ void MCDeletedObjectsOnObjectDeleted(MCObject *p_object)
     // If the pool is the current one, then schedule a drain.
     if (t_pool == MCdeletedobjectpool)
         MCActionsSchedule(kMCActionsDrainDeletedObjects);
+    
+    // OXT-Beyond: but for what keeps it (MCObjectKeeper), this one would be in
+    // the current pool
+    else if (p_object -> getdeletionissuspended() && t_pool == MCdeletedobjectpool -> parent)
+        MCDeletedObjectIsKept(p_object);
 }
 
 void MCDeletedObjectsOnObjectDestroyed(MCObject *p_object)

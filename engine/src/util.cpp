@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "stack.h"
 #include "card.h"
+#include "cardlst.h"
 #include "stacklst.h"
 #include "sellst.h"
 #include "undolst.h"
@@ -176,7 +177,8 @@ void MCU_resetprops(Boolean update)
 		}
 	}
 	MCerrorlock.Reset();
-	MClockerrors = MClockmessages = MClockrecent = False;
+	MClockerrors = MClockmessages = False;
+	MCRecentCardsSetLocked(false);
 	MCscreen->setlockmoves(False);
 	MCerrorlockptr = nil;
 	MCEngineSetIsInterrupted(false);
@@ -200,7 +202,7 @@ void MCU_saveprops(MCSaveprops &sp)
 	sp.lockerrors = MClockerrors;
 	sp.lockmessages = MClockmessages;
 	sp.lockmoves = MCscreen->getlockmoves();
-	sp.lockrecent = MClockrecent;
+	sp.lockrecent = MCRecentCardsIsLocked();
 	sp.interrupt = MCEngineIsInterrupted();
 	sp.dragspeed = MCInterfaceRateSettings() . drag_speed;
 	sp.dynamiccard = MCdynamiccard;
@@ -222,7 +224,7 @@ void MCU_restoreprops(MCSaveprops &sp)
 	MClockerrors = sp.lockerrors;
 	MClockmessages = sp.lockmessages;
 	MCscreen->setlockmoves(sp.lockmoves);
-	MClockrecent = sp.lockrecent;
+	MCRecentCardsSetLocked(sp.lockrecent);
 	MCEngineSetIsInterrupted(sp.interrupt);
 	MCInterfaceChangeDragSpeed(sp.dragspeed);
 	MCdynamiccard = sp.dynamiccard;

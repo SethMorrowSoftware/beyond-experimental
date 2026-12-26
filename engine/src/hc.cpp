@@ -1886,8 +1886,7 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 	while (t_made_cards != NULL)
 	{
 		MCCard *t_card = t_made_cards->remove(t_made_cards);
-		MCrecent->deletecard(t_card);
-		MCcstack->deletecard(t_card);
+		MCRecentCardsForgetCard(t_card);
 		t_pal->uncacheobjectbyid(t_card);
 		t_card->removereferences();
 		t_card->scheduledelete(false);
@@ -4043,8 +4042,7 @@ MCStack *MCHcstak::build()
 		while (t_made_cards != NULL)
 		{
 			MCCard *t_card = t_made_cards->remove(t_made_cards);
-			MCrecent->deletecard(t_card);
-			MCcstack->deletecard(t_card);
+			MCRecentCardsForgetCard(t_card);
 			sptr->uncacheobjectbyid(t_card);
 			t_card->removereferences();
 			t_card->scheduledelete(false);

@@ -633,8 +633,7 @@ MCStack::~MCStack()
 		                    (vclips);
 		delete vptr;
 	}
-	MCrecent->deletestack(this);
-	MCcstack->deletestack(this);
+	MCRecentCardsForgetStack(this);
 	while (cards != NULL)
 	{
 		MCCard *cptr = cards->remove
@@ -888,7 +887,7 @@ void MCStack::kfocus()
 	// MW-2007-09-11: [[ Bug 5139 ]] Don't add activity to recent cards if the stack is an
 	//   IDE stack.
 	if ((mode == WM_TOP_LEVEL || mode == WM_TOP_LEVEL_LOCKED) && editing == NULL && !m_is_ide_stack)
-		MCrecent->addcard(curcard);
+		MCRecentCardsAdd(curcard);
 
 	if (state & CS_SUSPENDED)
 	{
@@ -1054,17 +1053,17 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
 		if (MCmodifierstate & MS_CONTROL)
-			MCrecent->godirect(True);
+			MCRecentCardsGoToEnd(true);
 		else
-			MCrecent->gorel(-1);
+			MCRecentCardsGo(-1);
 		return True;
 	case XK_Down:
 		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
 		if (MCmodifierstate & MS_CONTROL)
-			MCrecent->godirect(False);
+			MCRecentCardsGoToEnd(false);
 		else
-			MCrecent->gorel(1);
+			MCRecentCardsGo(1);
 		return True;
 	case XK_Return:
 	case XK_KP_Enter:

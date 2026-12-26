@@ -1567,7 +1567,7 @@ void MCInterfaceExecType(MCExecContext& ctxt, MCStringRef p_typing, uint2 p_modi
 
 void MCInterfaceExecPopToLast(MCExecContext& ctxt)
 {
-	MCCard *cptr = MCcstack->popcard();
+	MCCard *cptr = MCPushedCardsPop();
 	// nil when nothing was pushed and there is no Home card to go to
 	if (cptr == nil)
 	{
@@ -1590,7 +1590,7 @@ void MCInterfaceExecPopToLast(MCExecContext& ctxt)
 
 void MCInterfaceExecPop(MCExecContext& ctxt, MCStringRef& r_element)
 {
-	MCCard *cptr = MCcstack->popcard();
+	MCCard *cptr = MCPushedCardsPop();
 	// nil when nothing was pushed and there is no Home card to give
 	if (cptr == nil)
 	{
@@ -1609,17 +1609,17 @@ void MCInterfaceExecPop(MCExecContext& ctxt, MCStringRef& r_element)
 
 void MCInterfaceExecPushRecentCard(MCExecContext& ctxt)
 {
-	MCcstack->pushcard(MCrecent->getrel(-1));
+	MCPushedCardsPush(MCRecentCardsGetPrevious());
 }
 
 void MCInterfaceExecPushCurrentCard(MCExecContext& ctxt)
 {
-	MCcstack->pushcard(MCdefaultstackptr->getcurcard());
+	MCPushedCardsPush(MCdefaultstackptr->getcurcard());
 }
 
 void MCInterfaceExecPushCard(MCExecContext& ctxt, MCCard *p_target)
 {	
-	MCcstack->pushcard(p_target);
+	MCPushedCardsPush(p_target);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3540,7 +3540,7 @@ void MCInterfaceExecLockMoves(MCExecContext& ctxt)
 
 void MCInterfaceExecLockRecent(MCExecContext& ctxt)
 {
-	MClockrecent = True;
+	MCRecentCardsSetLocked(true);
 }
 
 void MCInterfaceExecLockScreen(MCExecContext& ctxt)
@@ -3592,7 +3592,7 @@ void MCInterfaceExecUnlockMoves(MCExecContext& ctxt)
 
 void MCInterfaceExecUnlockRecent(MCExecContext& ctxt)
 {
-	MClockrecent = False;
+	MCRecentCardsSetLocked(false);
 }
 
 void MCInterfaceExecUnlockScreen(MCExecContext& ctxt)
@@ -4664,18 +4664,18 @@ void MCInterfaceExecGoCardInWindow(MCExecContext& ctxt, MCCard *p_card, MCString
 
 void MCInterfaceExecGoRecentCard(MCExecContext& ctxt)
 {
-	MCrecent->gorel(-1);
+	MCRecentCardsGo(-1);
 }
 
 void MCInterfaceExecGoCardRelative(MCExecContext& ctxt, bool p_forward, real8 p_amount)
 {
 	int2 i = (int2) (p_forward ? p_amount : -p_amount);
-	MCrecent->gorel(i);
+	MCRecentCardsGo(i);
 }
 
 void MCInterfaceExecGoCardEnd(MCExecContext& ctxt, bool p_is_start)
 {
-	MCrecent->godirect(p_is_start);
+	MCRecentCardsGoToEnd(p_is_start);
 }
 
 void MCInterfaceExecGoHome(MCExecContext& ctxt, MCCard *p_card)

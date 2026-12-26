@@ -105,8 +105,6 @@ extern MCUndolist *MCundos;
 extern MCSellist *MCselected;
 extern MCStacklist *MCstacks;
 extern MCStacklist *MCtodestroy;
-extern MCCardlist *MCrecent;
-extern MCCardlist *MCcstack;
 extern MCDispatch *MCdispatcher;
 extern MCStackHandle MCtopstackptr;
 extern MCStackHandle MCdefaultstackptr;
@@ -159,7 +157,6 @@ extern uint2 MClockscreen;
 extern Boolean MClockerrors;
 extern Boolean MClockmenus;
 extern Boolean MClockmessages;
-extern Boolean MClockrecent;
 
 // OXT-Beyond: whether the compile step gives common statements their fast
 // paths, which reach the result today's code gives by a shorter road, and

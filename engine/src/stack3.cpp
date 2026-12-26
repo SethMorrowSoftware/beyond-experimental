@@ -1250,7 +1250,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 			// MW-2007-09-11: [[ Bug 5139 ]] Don't add activity to recent cards if the stack is an
 			//   IDE stack.
 			if (recent && !m_is_ide_stack)
-				MCrecent->addcard(curcard);
+				MCRecentCardsAdd(curcard);
 		}
 
 		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
@@ -1586,8 +1586,7 @@ void MCStack::removecard(MCCard *cptr)
 		cptr->remove(cards);
 		dirtywindowname();
 	}
-	MCrecent->deletecard(cptr);
-	MCcstack->deletecard(cptr);
+	MCRecentCardsForgetCard(cptr);
 }
 
 MCObject *MCStack::getsubstackobjid(Chunk_term type, uint4 inid)

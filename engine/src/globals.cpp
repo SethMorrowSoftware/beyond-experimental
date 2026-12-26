@@ -166,8 +166,6 @@ MCUndolist *MCundos;
 MCSellist *MCselected;
 MCStacklist *MCstacks;
 MCStacklist *MCtodestroy;
-MCCardlist *MCrecent;
-MCCardlist *MCcstack;
 MCDispatch *MCdispatcher;
 MCStackHandle MCtopstackptr;
 MCStackHandle MCdefaultstackptr;
@@ -223,7 +221,6 @@ Boolean MClockerrors;
 bool MCfastpaths = true;
 Boolean MClockmenus;
 Boolean MClockmessages;
-Boolean MClockrecent;
 Tool MCcurtool = T_BROWSE;
 Tool MColdtool = T_BROWSE;
 MCString MCtruemcstring;
@@ -326,8 +323,6 @@ void X_clear_globals(void)
 	MCselected = nil;
 	MCstacks = nil;
     MCtodestroy = nil;
-	MCrecent = nil;
-	MCcstack = nil;
 	MCdispatcher = nil;
 	MCtopstackptr = nil;
 	MCdefaultstackptr = nil;
@@ -385,7 +380,6 @@ void X_clear_globals(void)
 	}
 	MClockmenus = False;
 	MClockmessages = False;
-	MClockrecent = False;
 	MCcurtool = T_BROWSE;
 	MColdtool = T_BROWSE;
 	MCcurtheme = nil;
@@ -437,6 +431,7 @@ void X_clear_globals(void)
 	MCMultimediaInitialize();
 	MCNetworkInitialize();
 	MCPasteboardInitialize();
+	MCRecentCardsInitialize();
 	MCSecurityInitialize();
     
     MClogmessage = MCNAME("log");
@@ -687,8 +682,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	MCstacks = new (nothrow) MCStacklist(true);
 	// IM-2016-11-22: [[ Bug 18852 ]] Changes to MCtodestroy shouldn't affect MCtopstack
     MCtodestroy = new (nothrow) MCStacklist(false);
-	MCrecent = new (nothrow) MCCardlist;
-	MCcstack = new (nothrow) MCCardlist;
 
 	MCdispatcher = new (nothrow) MCDispatch;
     MCdispatcher -> add_transient_stack(MCtooltip);
@@ -852,10 +845,9 @@ int X_close(void)
     
     MCDeletedObjectsTeardown();
     
-    // These card lists must be deleted *after* draining the deleted
-    // objects pool, as they are used in stack destructors
-    delete MCcstack;
-    delete MCrecent;
+    // This must be done *after* draining the deleted objects pool, as it is
+    // used in stack destructors
+    MCRecentCardsFinalize();
     // So must this: what was selected takes itself out of it
     delete MCselected;
     
