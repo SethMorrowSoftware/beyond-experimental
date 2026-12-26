@@ -249,6 +249,7 @@ MCField::MCField()
 	textx = texty = 0;
 	textheight = textwidth = 0;
 	fixeda = fixedd = fixedheight = 0;
+	m_text_ascent = m_text_descent = m_label_overhang = 0;
 	leftmargin = rightmargin = topmargin = bottommargin = narrowmargin;
 	indent = 0;
 	cury = focusedy = firsty = topmargin;
@@ -280,6 +281,7 @@ MCField::MCField(const MCField &fref) : MCControl(fref)
 	textx = texty = 0;
 	textheight = textwidth = 0;
 	fixeda = fixedd = fixedheight = 0;
+	m_text_ascent = m_text_descent = m_label_overhang = 0;
 	indent = fref.indent;
 	cury = focusedy = firsty = topmargin;
 	firstparagraph = lastparagraph = NULL;
@@ -966,7 +968,7 @@ Boolean MCField::mfocus(int2 x, int2 y)
 				}
 				while (bptr != linkend->next());
 				// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-				layer_redrawrect(linkrect);
+				layer_redrawlines(linkrect.y, linkrect.height);
 			}
 		}
 	return getfocus;
@@ -1070,7 +1072,7 @@ Boolean MCField::mdown(uint2 which)
 					}
 					while (bptr != linkend->next());
 					// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-					layer_redrawrect(linkrect);
+					layer_redrawlines(linkrect.y, linkrect.height);
 					if (!getflag(F_LIST_BEHAVIOR))
 					{
 						message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
@@ -1247,7 +1249,7 @@ Boolean MCField::mup(uint2 which, bool p_release)
 									}
 									while (bptr != linkend->next());
 									// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-									layer_redrawrect(linkrect);
+									layer_redrawlines(linkrect.y, linkrect.height);
                             
                                     MCAutoStringRef t_string;
 									if (linkstart->getlinktext() == NULL)
@@ -2193,6 +2195,20 @@ void MCField::resetscrollbars(Boolean move)
 // MW-2011-02-28: [[ Bug 9395 ]] Make sure scrollbars don't get large widths instead of 0.
 void MCField::setsbrects()
 {
+	// OXT-Beyond: with GTK's own look both scrollbars have GTK's width, and it is
+	//   found before one of them gets its place. A field that got its second one
+	//   kept the first at the width that other looks have, until it was resized.
+	if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK
+	        && (scrollbarwidth == DEFAULT_SB_WIDTH || scrollbarwidth == MAC_SB_WIDTH))
+	{
+		uint2 t_height, t_width;
+		t_height = flags & F_HSCROLLBAR ? hscrollbar->getrect().height : 0;
+		t_width = flags & F_VSCROLLBAR ? vscrollbar->getrect().width : 0;
+		if (t_height == DEFAULT_SB_WIDTH || t_height == MAC_SB_WIDTH
+		        || t_width == DEFAULT_SB_WIDTH || t_width == MAC_SB_WIDTH)
+			scrollbarwidth = MCcurtheme->getmetric(WTHEME_METRIC_TRACKSIZE);
+	}
+
 	if (flags & F_HSCROLLBAR)
 	{
 		hscrollbar->setborderwidth(MClook == LF_WIN95 ? 0 : DEFAULT_BORDER);
@@ -2263,9 +2279,16 @@ void MCField::do_recompute(bool p_force_layout)
 	uint2 fheight;
 	fheight = gettextheight();
 
+	uint2 t_old_fixeda;
+	t_old_fixeda = fixeda;
+
+	bool t_old_leaves_room;
+	t_old_leaves_room = textleavesroom();
+
 	MCParagraph *pgptr = paragraphs;
 	fixeda = fixedd = 0;
 	textwidth = 0;
+	m_label_overhang = 0;
 	do
 	{
 		// MW-2012-01-25: [[ ParaStyles ]] Whether to flow or noflow is decided on a
@@ -2283,10 +2306,17 @@ void MCField::do_recompute(bool p_force_layout)
 		pgptr = pgptr->next();
 	}
 	while (pgptr != paragraphs);
+	m_text_ascent = fixeda;
+	m_text_descent = fixedd;
 	if (flags & F_FIXED_HEIGHT)
 	{
 		fixedheight = fheight;
 		fixeda = fixedheight - fixedd;
+
+		// OXT-Beyond: all lines have one baseline then, which is right for the
+		//   deepest of them. When that is another now, all of them have moved.
+		if (fixeda != t_old_fixeda)
+			layer_redrawrect(getshownrect());
 	}
 	else
 		fixedheight = 0;
@@ -2297,6 +2327,11 @@ void MCField::do_recompute(bool p_force_layout)
 		pgptr = pgptr->next();
 	}
 	while (pgptr != paragraphs);
+
+	// OXT-Beyond: the lines of vGrid come and go in all of the field (drawrect).
+	if (getflag(F_VGRID) && textleavesroom() != t_old_leaves_room)
+		layer_redrawrect(getshownrect());
+
 	resetscrollbars(False);
 	if (MCclickfield == this)
 		MCclickfield = nil;
@@ -3112,4 +3147,67 @@ void MCField::layer_redrawrect(const MCRectangle& m_dirty_rect)
         MCControl::layer_redrawrect(m_dirty_rect);
     else
         MCControl::layer_redrawrect(rect);
+}
+
+// OXT-Beyond: what lines show can be a little above or below their place, and
+//   what the lines beside them show can be in it. Only the place itself was
+//   drawn anew, so after an edit a line could be cut off, or the edge of a box
+//   style could be missing, until the field was drawn whole (inherited from
+//   LiveCode). In a long text the place was also put into an MCRectangle,
+//   which it does not fit when it begins or ends far out of view.
+void MCField::layer_redrawlines(int32_t p_top, int32_t p_height)
+{
+    MCRectangle t_rect;
+    t_rect = getshownrect();
+
+    // (The text of a combo box is not where its lines are, see above.)
+    if (getparent()->gettype() != CT_BUTTON)
+    {
+        int32_t t_above, t_below;
+        gettextoverhang(t_above, t_below);
+
+        int32_t t_top, t_bottom;
+        t_top = MCMax(p_top - t_above, (int32_t)t_rect . y);
+        t_bottom = MCMin(p_top + p_height + t_below, t_rect . y + t_rect . height);
+        if (t_top >= t_bottom)
+            return;
+
+        t_rect . y = t_top;
+        t_rect . height = t_bottom - t_top;
+    }
+
+    layer_redrawrect(t_rect);
+}
+
+// OXT-Beyond: whether the text ends above the bottom of the field, as it is
+//   scrolled. Then the field itself draws the lines of vGrid, from its top
+//   (drawrect).
+bool MCField::textleavesroom(void) const
+{
+    MCRectangle t_rect;
+    t_rect = getfrect();
+    return getcontenty() + topmargin - texty + (int32_t)textheight < t_rect . y + t_rect . height;
+}
+
+void MCField::growtextheights(uint2 p_ascent, uint2 p_descent, uint2 p_label_overhang)
+{
+    m_text_ascent = MCMax(m_text_ascent, p_ascent);
+    m_text_descent = MCMax(m_text_descent, p_descent);
+    m_label_overhang = MCMax(m_label_overhang, p_label_overhang);
+}
+
+void MCField::gettextoverhang(int32_t& r_above, int32_t& r_below)
+{
+    // (The edge of a box style is a pixel outside of its text, and the place
+    // of a baseline is rounded.)
+    r_above = r_below = 2 + m_label_overhang;
+
+    // With a fixed height all lines have the baseline that is right for the
+    // highest of them when the text was laid out. (fixeda is less than nothing
+    // when even its descent is higher than the line.)
+    if (fixedheight != 0)
+    {
+        r_above += MCMax(m_text_ascent - (int2)fixeda, 0);
+        r_below += MCMax(m_text_descent - fixedd, 0);
+    }
 }

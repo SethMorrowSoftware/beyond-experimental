@@ -813,11 +813,10 @@ public:
 	              Boolean extend, Boolean extendwords, Boolean extendlines,
 	              int2 direction, Boolean first, Boolean last, Boolean deselect);
 
-	// Return the dirty region of the paragraph
+	// Return how much of the paragraph, from its top, has to be drawn anew
 	// Called by:
 	//   MCField::updateparagraph
-	//   MCField::seltext
-	MCRectangle getdirty(uint2 fixedheight);
+	int32_t getdirtyheight(uint2 fixedheight);
 
 	// Compute the location of the cursor in the paragraph if the focused index were fi
 	// Called by:

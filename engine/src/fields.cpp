@@ -420,6 +420,48 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
 	else if (parid == 0)
         parid = getcard()->getid();
     
+	// Must simply delete the whole lot of paragraphs (old execution)
+	bool t_whole;
+	t_whole = p_start == p_end && p_end == INTEGER_MIN;
+	
+	uint4 oldstate = state;
+	bool t_refocus;
+	t_refocus = focused.IsBoundTo(this);
+	
+	// OXT-Beyond: the field gives up the focus while it is still open with its
+	// text as it was. The handlers of the messages about that ran when its
+	// paragraphs were closed: when one asked how high a line is, the engine
+	// crashed.
+	MCObjectKeeper t_keeper(this);
+	if (!t_whole && (state & CS_KFOCUSED) != 0)
+	{
+		kunfocus();
+		if (isdeleted())
+		{
+			while (newpgptr != NULL)
+				delete newpgptr->remove(newpgptr);
+			return;
+		}
+	}
+	
+	// New execution, only deleting a part of the paragraphs. The field is closed
+	// for that.
+	// OXT-Beyond: and with the text that it shows. When the text to be changed was
+	// that of another card, scripts were told that it is also that of the card that
+	// is open, until the field was closed again.
+	uint4 oc = 0;
+	bool t_was_dragdest, t_was_dragsource;
+	t_was_dragdest = MCdragdest == this;
+	t_was_dragsource = MCdragsource == this;
+	if (!t_whole)
+	{
+		while (opened)
+		{
+			close();
+			oc++;
+		}
+	}
+    
 	MCCdata *fptr = getcarddata(fdata, parid, True);
 	MCParagraph *pgptr = fptr->getparagraphs();
     MCParagraph *t_old_pgptr;
@@ -435,8 +477,7 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
     t_old_pgptr = paragraphs;
     paragraphs = pgptr;
 
-    // Must simply delete the whole lot of paragraphs (old execution)
-    if (p_start == p_end && p_end == INTEGER_MIN)
+    if (t_whole)
     {
         while (paragraphs != NULL)
         {
@@ -449,29 +490,6 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
     }
     else
     {
-        // New execution, only deleting a part of the paragraphs
-        uint4 oc = 0;
-
-        uint4 oldstate = state;
-        bool t_refocus;
-        if (focused.IsBoundTo(this))
-            t_refocus = true;
-        else
-            t_refocus = false;
-        if (state & CS_KFOCUSED)
-            kunfocus();
-
-        // MW-2012-09-07: [[ 10374 ]] Make sure we preseve the drag* vars since
-        //   closing and opening the field will clear them.
-        bool t_was_dragdest, t_was_dragsource;
-        t_was_dragdest = MCdragdest == this;
-        t_was_dragsource = MCdragsource == this;
-        while (opened)
-        {
-            close();
-            oc++;
-        }
-
         // delete the text to be replaced
         settextindex(parid, p_start, p_end, kMCEmptyString, False);
         
@@ -537,7 +555,10 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
 	//   the field be in a consistent state.
 	if (opened && fptr == fdata)
     {
-		openparagraphs();
+		if (t_whole)
+			openparagraphs();
+		else
+			reopenedparagraphs();
 		do_recompute(true);
 
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
@@ -547,6 +568,40 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
     {
         paragraphs = t_old_pgptr;
     }
+}
+
+// OXT-Beyond: puts the field at the start of its text after it was closed and
+// opened again to change a part of it. When it has the focus and its first line
+// is selected, that is what scripts are told: with autoTab, kfocus has selected
+// all of the text, and a handler of openField can have selected anything. The
+// other lines went on being shown as selected, for good, as nothing knew of it.
+void MCField::reopenedparagraphs()
+{
+	findex_t si = 0;
+	findex_t ei = 0;
+	Boolean t_selected = False;
+	if (!(flags & F_LIST_BEHAVIOR))
+	{
+		t_selected = paragraphs->isselection();
+		paragraphs->getselectionindex(si, ei);
+		MCParagraph *pgptr = paragraphs;
+		do
+		{
+			pgptr->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
+			pgptr = pgptr->next();
+		}
+		while (pgptr != paragraphs);
+	}
+	
+	focusedparagraph = NULL;
+	resetparagraphs();
+	
+	if (t_selected)
+	{
+		focusedparagraph->setselectionindex(si, ei, False, False);
+		firstparagraph = lastparagraph = focusedparagraph;
+		firsty = focusedy;
+	}
 }
 
 Exec_stat MCField::settext(uint4 parid, MCStringRef p_text, Boolean formatted)
@@ -676,6 +731,12 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
         // SN-2014-05-12 [[ Bug 12365 ]]
         // There might be several paragraph to be inserted, the cursor must be removed
         removecursor();
+
+		// OXT-Beyond: the hilited line of a list field is drawn anew when it
+		// loses its hilite here (of other fields unselect took the selection).
+		// Only what is inside the frame around it was, and the hilite is wider.
+		if (focusedparagraph->isselection())
+			layer_redrawlines(getcontenty() + focusedy, focusedparagraph->getheight(fixedheight));
 		focusedparagraph->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
 	}
     findex_t oldsi;
@@ -834,19 +895,16 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 		// MW-2013-10-24: [[ FasterField ]] Tweak to minimize redraw.
 		int32_t t_paragraph_y;
 		t_paragraph_y = getcontenty() + paragraphtoy(t_initial_pgptr);
-		MCRectangle drect;
-		drect = getfrect();
 		
 		// If affecting many, redraw everything below y of the initial pg in the
 		// field, otherwise just redraw the paragraph.
+		int32_t t_redraw_height;
 		if (t_affect_many)
-			drect . height -= (t_paragraph_y - drect . y);
+			t_redraw_height = getfrect() . y + getfrect() . height - t_paragraph_y;
 		else
-			drect . height = t_initial_pgptr -> getheight(fixedheight);
+			t_redraw_height = t_initial_pgptr -> getheight(fixedheight);
 		
-		drect . y = t_paragraph_y;
-		
-		layer_redrawrect(drect);
+		layer_redrawlines(t_paragraph_y, t_redraw_height);
 		
 		focusedy = paragraphtoy(focusedparagraph);
         
@@ -941,6 +999,23 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 		getstack()->kfocusset(this);
 		if (!(state & CS_KFOCUSED) || isdeleted())
 			return ES_NORMAL;
+
+		// OXT-Beyond: a field with autoTab selects all of its text when it gets
+		// the focus. What is not selected below went on being shown as selected,
+		// for good: nothing knew of it any more.
+		if (firstparagraph != NULL && !(flags & F_LIST_BEHAVIOR))
+		{
+			MCParagraph *t_selected;
+			t_selected = firstparagraph;
+			for(;;)
+			{
+				t_selected->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
+				if (t_selected == lastparagraph)
+					break;
+				t_selected = t_selected->next();
+			}
+			layer_redrawrect(getshownrect());
+		}
     }
     // SN-2014-12-08: [[ Bug 12784 ]] Only make this field the selectedfield
     //  if it is Focusable
@@ -953,18 +1028,8 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 	
 	firstparagraph = pgptr;
 	firsty = paragraphtoy(firstparagraph);
-	MCRectangle drect = firstparagraph->getdirty(fixedheight);
-	// MW-2012-01-25: [[ FieldMetrics ]] Make sure the dirty rect is in
-	//   card coords.
-	drect.y += getcontenty() + firsty;
-	MCRectangle frect = getfrect();
-	drect.x = frect.x;
-	drect.width = frect.width;
 	if (flags & F_LIST_BEHAVIOR)
-	{
 		sethilitedlines(NULL, 0);
-		drect = rect;
-	}
 	findex_t l;
 	do
 	{
@@ -981,11 +1046,13 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 	lastparagraph = pgptr->prev();
 	focusedparagraph = lastparagraph;
 	focusedy = paragraphtoy(focusedparagraph);
-	drect.height += focusedy - firsty + lastparagraph->getheight(fixedheight);
 	if (focus || update)
 	{
 		// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
-		layer_redrawrect(drect);
+		if (flags & F_LIST_BEHAVIOR)
+			layer_redrawrect(rect);
+		else
+			layer_redrawlines(getcontenty() + firsty, focusedy - firsty + lastparagraph->getheight(fixedheight));
 		updateparagraph(False, False);
 		if (focus)
 			endselection();
@@ -1089,17 +1156,14 @@ void MCField::hiliteline(int2 x, int2 y)
 		pgptr = pgptr->next();
 	}
 	int4 ty = cury - TEXT_Y_OFFSET;
-	MCRectangle drect = frect;
 	while (pgptr->next() != paragraphs
 	        && ty + pgptr->getheight(fixedheight) < cy)
 	{
 		if (pgptr->gethilite())
 		{
 			pgptr->sethilite(False);
-			drect.y = ty + frect.y;
-			drect.height = pgptr->getheight(fixedheight);
 			// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
-			layer_redrawrect(drect);
+			layer_redrawlines(ty + frect.y, pgptr->getheight(fixedheight));
 		}
 		ty += pgptr->getheight(fixedheight);
 		pgptr = pgptr->next();
@@ -1109,10 +1173,8 @@ void MCField::hiliteline(int2 x, int2 y)
 		pgptr->sethilite(True);
 		focusedparagraph = pgptr;
 		focusedy = paragraphtoy(focusedparagraph);
-		drect.y = ty + frect.y;
-		drect.height = pgptr->getheight(fixedheight);
 		// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
-		layer_redrawrect(drect);
+		layer_redrawlines(ty + frect.y, pgptr->getheight(fixedheight));
 	}
 	while (pgptr->next() != paragraphs)
 	{
@@ -1121,10 +1183,8 @@ void MCField::hiliteline(int2 x, int2 y)
 		if (pgptr->gethilite())
 		{
 			pgptr->sethilite(False);
-			drect.y = ty + frect.y;
-			drect.height = pgptr->getheight(fixedheight);
 			// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
-			layer_redrawrect(drect);
+			layer_redrawlines(ty + frect.y, pgptr->getheight(fixedheight));
 		}
 	}
 }

@@ -1387,20 +1387,33 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
             MCRectangle t_unsel_clip;
             t_unsel_clip = dc -> getclip();
             
+            // OXT-Beyond: where the selection began before this block, its clip
+            //   is still the part of the field that is drawn anew, and all of
+            //   that can be after the end of the selection. The width that is
+            //   left was less than nothing then, which a rect has as 65,000
+            //   pixels: the text after the selection was drawn once more in the
+            //   colour of selected text, white on white mostly, until the field
+            //   was drawn whole (inherited from LiveCode).
+            int32_t t_sel_left, t_sel_width;
             if (is_rtl())
             {
                 t_unsel_clip . x = x;
                 t_unsel_clip . width = width - t_end_dx;
-                t_sel_clip . x = t_unsel_clip . x + t_unsel_clip . width;
-                t_sel_clip . width = t_sel_clip . width - (width - t_end_dx);
+                t_sel_left = t_unsel_clip . x + t_unsel_clip . width;
+                if (si > m_index)
+                    t_sel_width = t_sel_clip . width - (width - t_end_dx);
+                else
+                    t_sel_width = t_sel_clip . x + t_sel_clip . width - t_sel_left;
             }
             else
             {
                 t_unsel_clip . x = x + t_end_dx;
                 t_unsel_clip . width = width - t_end_dx;
-                // Unchanged: t_sel_clip . x
-                t_sel_clip . width = x + t_end_dx - t_sel_clip . x;
+                t_sel_left = t_sel_clip . x;
+                t_sel_width = x + t_end_dx - t_sel_left;
             }
+            t_sel_clip . x = t_sel_left;
+            t_sel_clip . width = t_sel_width > 0 ? t_sel_width : 0;
 
             dc -> cliprect(t_unsel_clip);
             // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
@@ -1464,16 +1477,26 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		t_width = getwidth(dc, cx);
 		
 		// Start off with the clip being that which it was previously.
-		MCRectangle t_clip;
-        t_clip = t_old_clip;
+		// OXT-Beyond: and never let it be larger. A block that begins or ends
+		//   out of view moved the clip out there too, and the lines of the box
+		//   were drawn across the card, beside the field (inherited from
+		//   LiveCode).
+		int32_t t_clip_left, t_clip_right;
+		t_clip_left = t_old_clip . x;
+		t_clip_right = t_old_clip . x + t_old_clip . width;
 		
 		// If we aren't drawing the left edge, move it inwards.
 		if ((p_border_flags & DBF_DRAW_LEFT_EDGE) == 0)
-			t_clip . x = x, t_clip . width = t_old_clip . x + t_old_clip . width - x;
+			t_clip_left = MCMax(t_clip_left, (int32_t)x);
 		
 		// If we aren't drawing the right edge, move it inwards.
 		if ((p_border_flags & DBF_DRAW_RIGHT_EDGE) == 0)
-			t_clip . width = x + t_width - t_clip . x;
+			t_clip_right = MCMin(t_clip_right, (int32_t)(x + t_width));
+		
+		MCRectangle t_clip;
+		t_clip = t_old_clip;
+		t_clip . x = MCMin(t_clip_left, t_old_clip . x + t_old_clip . width);
+		t_clip . width = MCMax(t_clip_right - t_clip . x, 0);
 		
 		// Set the clip temporarily.
 		dc->save();

@@ -905,6 +905,10 @@ Boolean MCParagraph::clearzeros(MCBlock *p_start_from)
 	if (reflow)
 	{
 		state |= PS_LINES_NOT_SYNCHED;
+
+		// OXT-Beyond: the lines have the blocks that are gone, so they must be laid
+		//   out again (that was left out here, see MCField::fdel)
+		needs_layout = true;
 	}
 
 	return reflow;
@@ -1027,6 +1031,22 @@ bool MCParagraph::layout(bool p_force, bool p_check_redraw)
 	// MP-2013-09-02: [[ FasterField ]] We've layed out the paragraph, so it doesn't need to
 	//   be again until mutated.
 	needs_layout = false;
+    
+	// OXT-Beyond: the field has to know how high its lines are, for what is
+	//   drawn anew after an edit
+	uint2 t_width, t_ascent, t_descent, t_label_overhang;
+	getmaxline(t_width, t_ascent, t_descent);
+	t_label_overhang = 0;
+	if (getliststyle() != kMCParagraphListStyleNone && getliststyle() != kMCParagraphListStyleSkip)
+	{
+		coord_t t_label_ascent, t_label_descent;
+		t_label_ascent = MCFontGetAscent(parent -> getfontref());
+		t_label_descent = MCFontGetDescent(parent -> getfontref());
+		t_ascent = MCMax(t_ascent, (uint2)ceilf(t_label_ascent));
+		t_descent = MCMax(t_descent, (uint2)ceilf(t_label_descent));
+		t_label_overhang = (uint2)ceilf(MCMax(0.0f, MCMax(t_label_ascent - lines -> GetAscent(), t_label_descent - lines -> GetDescent())));
+	}
+	parent -> growtextheights(t_ascent, t_descent, t_label_overhang);
     
     if (p_check_redraw)
         return t_count != countlines();
@@ -1542,6 +1562,15 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 	findex_t si, ei;
 	getselectionindex(si, ei);
 
+	// OXT-Beyond: the lines that are drawn are those that have their place in
+	//   the field, and show something in the part of it that is drawn anew
+	//   (MCField::drawrect). The first and the last line also show the
+	//   selection in the space around the paragraph.
+	MCRectangle t_field_rect;
+	t_field_rect = parent -> getfrect();
+	int32_t t_above, t_below;
+	parent -> gettextoverhang(t_above, t_below);
+
 	MCLine *lptr;
 	lptr = lines;
 	do
@@ -1555,7 +1584,12 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
         
         linespace = ascent + descent + leading;
 
-		if (t_current_y < t_clip . y + t_clip . height && t_current_y + ascent + descent > t_clip . y)
+		int32_t t_shown_top, t_shown_bottom;
+		t_shown_top = t_current_y - t_above - (lptr == lines ? computetopmargin() : 0);
+		t_shown_bottom = t_current_y + ceilf(linespace) + t_below + (lptr -> next() == lines ? computebottommargin() : 0);
+
+		if (t_current_y < t_field_rect . y + t_field_rect . height && t_current_y + ascent + descent > t_field_rect . y &&
+		    t_shown_top < t_clip . y + t_clip . height && t_shown_bottom > t_clip . y)
 		{
 			int32_t t_current_x;
 			t_current_x = t_inner_rect . x + computelineinneroffset(t_inner_rect . width, lptr);
@@ -2074,7 +2108,18 @@ void MCParagraph::split(findex_t p_position)
 	// MW-2012-02-14: [[ FontRefs ]] If the block is open, pass in the parent's
 	//   fontref so it can compute its.
 	if (opened)
+	{
 		pgptr->open(parent -> getfontref());
+		
+		// OXT-Beyond: the blocks that moved were open already, so this opened
+		//   them once more, and one that is open twice takes no new font: set
+		//   for a text that began before such a block, the font, size and style
+		//   changed only up to it, and stayed as they were from there on, in
+		//   LiveCode too. Nor did such a block let go of its image when the
+		//   card closed.
+		for (tbptr = pgptr->blocks->next(); tbptr != pgptr->blocks; tbptr = tbptr->next())
+			tbptr->close();
+	}
 	append(pgptr);
 	deletelines();
 	
@@ -3071,106 +3116,45 @@ int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 	return 0;
 }
 
-MCRectangle MCParagraph::getdirty(uint2 fixedheight)
+// OXT-Beyond: this was a rectangle (getdirty), too small for a long paragraph.
+//   Only its top and height were used, and its top was that of the text.
+int32_t MCParagraph::getdirtyheight(uint2 fixedheight)
 {
-	MCRectangle dirty;
-
-	dirty.x = 0;
-	dirty.y = 0;
-    // SN-2014-08-25: [[ Bug 13263 ]] We want to have a height, even if the line is empty - that ensures
-    //  that a line is redrawn when the last remaining char is deleted
-	dirty.width = 0;
-    dirty.height = fixedheight;
-
-	// MW-2012-01-08: [[ ParaStyles ]] Compute spacing top and bottom.
-	int32_t t_space_above, t_space_below;
-	t_space_above = computetopmargin();
-	t_space_below = computebottommargin();
-
-	// MW-2012-01-08: [[ ParaStyles ]] Text starts after the spacing.
-	int2 y;
-	y = t_space_above;
-	
-	bool t_found_dirty;
-	t_found_dirty = false;
-
-	int2 t_dirty_top;
-	t_dirty_top = y;
-
-	int2 t_dirty_left, t_dirty_right;
-	t_dirty_left = INT16_MAX;
-	t_dirty_right = INT16_MIN;
-
-	// MW-2012-03-16: [[ Bug 10001 ]] Compute the paragraph box offset and width.
-	int32_t t_box_offset, t_box_width;
-	computeboxoffsetandwidth(t_box_offset, t_box_width);
-
     // If we don't have any lines, do a layout
     if (lines == nil)
         layout(false);
     
-	uint2 height = fixedheight;
+	// MW-2012-01-08: [[ ParaStyles ]] Text starts after the spacing.
+	int32_t y;
+	y = computetopmargin();
+
+	int32_t t_height;
+	t_height = 0;
+
 	MCLine *lptr = lines;
 	do
 	{
-		// MW-2013-01-28: [[ Bug 10652 ]] When fixedheight is non-zero, the line height
-		//   can differ from the line height we use - so fetch the actual height so we
-		//   can adjust the dirty rect.
-		int32_t t_line_height;
-        t_line_height = ceilf(lptr->GetHeight());
 		if (fixedheight == 0)
-			height = t_line_height;
+			y += ceilf(lptr->GetHeight());
+		else
+			y += fixedheight;
 
-		uint2 lwidth = lptr->getdirtywidth();
-		if (lwidth)
+		// SN-2014-08-25: [[ Bug 13263 ]] We want to have a height, even if the line is empty - that ensures
+		//  that a line is redrawn when the last remaining char is deleted
+		if (lptr == lines || lptr->getdirtywidth() != 0)
 		{
-			if (!t_found_dirty)
-			{
-				t_found_dirty = true;
-
-				dirty.y = y;
-				// MW-2012-01-08: [[ ParaStyles ]] If on the first line, adjust for spacing before.
-                // MW-2014-06-10: [[ Bug 11809 ]] Make sure we adjust the top of the dirty rect if on
-                //   the first line and there is space above.
-				if (lptr == lines)
-					t_dirty_top -= t_space_above;
-			}
-
-			int32_t t_new_dirty_left, t_new_dirty_right;
-			t_new_dirty_left = t_box_offset + computelineinneroffset(t_box_width, lptr);
-			t_new_dirty_right = t_new_dirty_left + lwidth;
-
-			if (t_new_dirty_left < t_dirty_left)
-				t_dirty_left = t_new_dirty_left;
-			if (t_new_dirty_right > t_dirty_right)
-				t_dirty_right = t_new_dirty_right;
-
-			dirty.height = y - dirty.y + height;
-			
-			// MW-2013-01-28: [[ Bug 10652 ]] In fixedLineHeight mode the top of the dirty rect
-			//   for a line must take into account the actual line height (otherwise imageSources
-			//   in particular might not redraw correctly as they sit above the fixedLineHeight).
-			if (fixedheight != 0 && t_line_height > fixedheight)
-				t_dirty_top = MCU_min(t_dirty_top, t_dirty_top - (t_line_height - fixedheight));
+			t_height = y;
 
 			// MW-2012-01-08: [[ Paragraph Spacing ]] If on the last line, adjust for spacing after.
-			if (lptr -> next() == lines)
-				dirty . height += t_space_below;
+			if (lptr->next() == lines)
+				t_height += computebottommargin();
 		}
-		y += height;
+
 		lptr = lptr->next();
 	}
 	while (lptr != lines);
 
-	dirty . x = t_dirty_left;
-	dirty . width = t_dirty_right - t_dirty_left;
-	
-	// MW-2013-01-28: [[ Bug 10652 ]] Adjust the height/y of the dirty rectangle to take into
-	//   account any vertical overlap due to imageSources and such.
-	dirty . height += dirty . y - t_dirty_top;
-	dirty . y = t_dirty_top;
-
-	return dirty;
+	return t_height;
 }
 
 void MCParagraph::inittext()
@@ -3623,9 +3607,15 @@ void MCParagraph::getxextents(findex_t &si, findex_t &ei, coord_t &minx, coord_t
 				findex_t end = i + l;
 				findex_t bindex, blength;
 
+				// OXT-Beyond: the spaces that a line ends with are left out, but no
+				//   more than the line has. One with nothing else, such as a tab
+				//   that did not fit into the line before it, or a soft break right
+				//   after another, went on into the line above, and a place that is
+				//   not in the line was asked for: "the formattedRect of line 1"
+				//   ended the engine (inherited from LiveCode).
 				MCBlock *bptr = indextoblock(end, False);
 				bptr->GetRange(bindex, blength);
-				while (end && TextIsWordBreak(GetCodepointAtIndex(DecrementIndex(end))))
+				while (end > i && TextIsWordBreak(GetCodepointAtIndex(DecrementIndex(end))))
 				{
 					end = DecrementIndex(end);
 					if (end < bindex)
