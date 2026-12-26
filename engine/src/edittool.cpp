@@ -219,7 +219,7 @@ bool MCGradientEditTool::mup(int2 x, int2 y, uint2 which)
 
 void MCGradientEditTool::drawhandles(MCDC *dc)
 {
-	if (MCdragging)
+	if (MCInputIsDragging())
 		return;
 
 	if (gradient == NULL)

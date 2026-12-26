@@ -977,44 +977,44 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			return MCundos->undo();
 		if (MCInputGetModifiers() & MS_SHIFT)
         {
-			if (MCactiveimage)
+			if (MCImage *t_image = MCImage::getactive())
 			{
-				MCactiveimage->cutimage();
+				t_image->cutimage();
 				return True;
 			}
 			else
 				return MCselected->usercut();
         }
 
-		if (MCactiveimage)
+		if (MCImage *t_image = MCImage::getactive())
 		{
-			MCactiveimage->delimage();
+			t_image->delimage();
 			return True;
 		}
 		return MCselected->userdel();
 	case XK_BackSpace:
 		if (MCInputGetModifiers() & MS_MOD1)
 			return MCundos->undo();
-		if (MCactiveimage)
+		if (MCImage *t_image = MCImage::getactive())
 		{
-			MCactiveimage->delimage();
+			t_image->delimage();
 			return True;
 		}
 		return MCselected->userdel();
 	case XK_osfUndo:
 		return MCundos->undo();
 	case XK_osfCut:
-		if (MCactiveimage)
+		if (MCImage *t_image = MCImage::getactive())
 		{
-			MCactiveimage->cutimage();
+			t_image->cutimage();
 			return True;
 		}
 		else
 			return MCselected->usercut();
 	case XK_osfCopy:
-		if (MCactiveimage)
+		if (MCImage *t_image = MCImage::getactive())
 		{
-			MCactiveimage->copyimage();
+			t_image->copyimage();
 			return True;
 		}
 		else
@@ -1029,9 +1029,9 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 			return MCdispatcher -> dopaste(optr);
 		}
 		if (MCInputGetModifiers() & MS_CONTROL)
-			if (MCactiveimage)
+			if (MCImage *t_image = MCImage::getactive())
 			{
-				MCactiveimage->copyimage();
+				t_image->copyimage();
 				return True;
 			}
 		return MCselected->usercopy();
@@ -1088,9 +1088,9 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 		{
 		case XK_C:
 		case XK_c:
-			if (MCactiveimage)
+			if (MCImage *t_image = MCImage::getactive())
 			{
-				MCactiveimage->copyimage();
+				t_image->copyimage();
 				return True;
 			}
 			return MCselected->usercopy();
@@ -1102,9 +1102,9 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 
 		case XK_x:
 
-			if (MCactiveimage)
+			if (MCImage *t_image = MCImage::getactive())
 			{
-				MCactiveimage->cutimage();
+				t_image->cutimage();
 				return True;
 			}
 			return MCselected->usercut();

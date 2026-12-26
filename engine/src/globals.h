@@ -91,7 +91,6 @@ extern MCRectangle MCwbr;
 
 extern Boolean MCswapbytes;
 extern Boolean MCtranslatechars;
-extern Boolean MCdragging;
 extern MCSemaphore MCwaitdepth;
 
 
@@ -113,8 +112,6 @@ extern MCObjectHandle MCerrorlockptr;
 extern MCAudioClipHandle MCacptr;
 extern MCPlayerHandle MCplayers;
 
-extern MCImageHandle MCactiveimage;
-extern MCImageHandle MCeditingimage;
 extern MCTooltipHandle MCtooltip;
 
 extern MCUIDC *MCscreen;
@@ -150,8 +147,6 @@ extern Boolean MClockmessages;
 // environment variable OXT_FAST_PATHS is 0 when the engine starts, so that
 // any script can be run both ways and the results compared.
 extern bool MCfastpaths;
-extern Tool MCcurtool;
-extern Tool MColdtool;
 extern MCTheme *MCcurtheme;
 extern uint4 MCmajorosversion;
 

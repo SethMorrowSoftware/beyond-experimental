@@ -47,6 +47,7 @@
 #include "mcio.h"
 #include "system.h"
 #include "globals.h"
+#include "toolstate.h"
 #include "context.h"
 
 #include "widget-ref.h"
@@ -136,7 +137,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetExecCancelTimer(void)
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalInEditMode(bool& r_in_edit_mode)
 {
-    r_in_edit_mode = MCcurtool != T_BROWSE;
+    r_in_edit_mode = MCToolsGetCurrent() != T_BROWSE;
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetExecTriggerAll(void)

@@ -70,6 +70,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dragdrop.h"
 #include "inputstate.h"
 #include "menustate.h"
+#include "toolstate.h"
 #include "messagepath.h"
 #include "callstack.h"
 #include "processtable.h"
@@ -150,7 +151,6 @@ MCRectangle MCwbr;
 
 Boolean MCswapbytes;
 Boolean MCtranslatechars;
-Boolean MCdragging;
 MCSemaphore MCwaitdepth;
 
 
@@ -173,8 +173,6 @@ MCGroup *MCsavegroupptr;
 MCPlayerHandle MCplayers;
 MCAudioClipHandle MCacptr;
 
-MCImageHandle MCactiveimage;
-MCImageHandle MCeditingimage;
 MCTooltipHandle MCtooltip;
 
 MCUIDC *MCscreen;
@@ -205,8 +203,6 @@ uint2 MClockscreen;
 Boolean MClockerrors;
 bool MCfastpaths = true;
 Boolean MClockmessages;
-Tool MCcurtool = T_BROWSE;
-Tool MColdtool = T_BROWSE;
 MCString MCtruemcstring;
 MCString MCfalsemcstring;
 MCString MCnullmcstring;
@@ -287,7 +283,6 @@ void X_clear_globals(void)
 	memset(&MCwbr, 0, sizeof(MCRectangle));
 	MCswapbytes = False;
 	MCtranslatechars = False;
-	MCdragging = False;
 	MCprocesses.Clear();
 	MCsockets.Clear();
 	s_closing = false;
@@ -311,8 +306,6 @@ void X_clear_globals(void)
 	MCplayers = nil;
 	MCacptr = nil;
 	MCTemplatesInitialize();
-	MCactiveimage = nil;
-	MCeditingimage = nil;
 	MCtooltip = nil;
 	MCscreen = nil;
 	MCprinter = nil;
@@ -345,8 +338,6 @@ void X_clear_globals(void)
 		MCfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
 	}
 	MClockmessages = False;
-	MCcurtool = T_BROWSE;
-	MColdtool = T_BROWSE;
 	MCcurtheme = nil;
 
 	MCtruemcstring = MCtruestring;
@@ -392,6 +383,7 @@ void X_clear_globals(void)
 	MCEngineInitializeSettings();
 	MCFilesInitialize();
 	MCHyperCardInitialize();
+	MCImage::initializeinuse();
 	MCInputInitialize();
 	MCInterfaceInitializeSettings();
 	MCLegacyInitialize();
@@ -402,6 +394,7 @@ void X_clear_globals(void)
 	MCPasteboardInitialize();
 	MCRecentCardsInitialize();
 	MCSecurityInitialize();
+	MCToolsInitialize();
     
     MClogmessage = MCNAME("log");
 }

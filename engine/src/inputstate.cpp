@@ -38,6 +38,7 @@ struct MCInputState
 
 	uint2 buttons = 0;
 	uint2 modifiers = 0;
+	bool dragging = false;
 
 	uint4 event_time = 0;
 };
@@ -133,6 +134,16 @@ uint2 MCInputGetModifiers(void)
 void MCInputSetModifiers(uint2 p_modifiers)
 {
 	s_input . modifiers = p_modifiers;
+}
+
+bool MCInputIsDragging(void)
+{
+	return s_input . dragging;
+}
+
+void MCInputSetDragging(bool p_dragging)
+{
+	s_input . dragging = p_dragging;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "inputstate.h"
 #include "menustate.h"
+#include "toolstate.h"
 #include "templateobjects.h"
 #include "dragdrop.h"
 #include "cursors.h"
@@ -905,7 +906,7 @@ void MCInterfaceGetBrushColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_colo
 
 void MCInterfaceSetBrushColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	MCeditingimage = nil;
+	MCImage::forgetedited();
 	MCpatternlist->freepat(s_paint_tools . brush_pattern);
 	set_interface_color(s_paint_tools . brush_color, s_settings . brush_color_name, p_color);
 }
@@ -917,7 +918,7 @@ void MCInterfaceGetPenColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 
 void MCInterfaceSetPenColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	MCeditingimage = nil;
+	MCImage::forgetedited();
 	MCpatternlist->freepat(s_paint_tools . pen_pattern);
 	set_interface_color(s_paint_tools . pen_color, s_settings . pen_color_name, p_color);
 }
@@ -955,7 +956,7 @@ void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
     else
         s_settings . brush_pattern = PI_PATTERNS;
     
-	MCeditingimage = nil;
+	MCImage::forgetedited();
 	MCpatternlist->freepat(s_paint_tools . brush_pattern);
 	s_paint_tools . brush_pattern = newpm;
 }
@@ -993,7 +994,7 @@ void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern)
     else
         s_settings . pen_pattern = PI_PATTERNS;
     
-	MCeditingimage = nil;
+	MCImage::forgetedited();
 	MCpatternlist->freepat(s_paint_tools . pen_pattern);
 	s_paint_tools . pen_pattern = newpm;
 }
@@ -2201,12 +2202,12 @@ void MCInterfaceSetBeepSound(MCExecContext& ctxt, MCStringRef p_value)
 }
 void MCInterfaceGetTool(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	MCStringFormat(r_value, "%s tool", MCtoolnames[MCcurtool]);
+	MCStringFormat(r_value, "%s tool", MCtoolnames[MCToolsGetCurrent()]);
 }
 
 void MCInterfaceSetTool(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCU_choose_tool(ctxt, p_value, T_UNDEFINED);
+	MCToolsChoose(ctxt, p_value, T_UNDEFINED);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2367,9 +2368,9 @@ void MCInterfaceEvalSelectedFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_ob
 }
 void MCInterfaceEvalSelectedImageAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCactiveimage)
+    if (MCImage *t_image = MCImage::getactive())
     {
-        r_object . object = MCactiveimage;
+        r_object . object = t_image;
         r_object . part_id = 0;
         return;
     }

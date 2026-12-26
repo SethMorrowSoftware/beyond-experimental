@@ -2408,7 +2408,7 @@ bool MCDispatch::loadexternal(MCStringRef p_external)
 
 // We have three contexts to be concerned with:
 //   - text editing : MCField::getactive() != NULL
-//   - image editing : MCactiveimage != NULL
+//   - image editing : MCImage::getactive() != NULL
 //   - stack editing
 //
 // We try each of these in turn, attempting appropriate things in each case.
@@ -2441,7 +2441,8 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 		}
 	}
 	
-	if (MCactiveimage && MCClipboard::GetSystemClipboard()->HasImage())
+	MCImage *t_active = MCImage::getactive();
+	if (t_active != nil && MCClipboard::GetSystemClipboard()->HasImage())
 	{
         // There is a selected image object and there is an image on the
         // clipboard so paste the image into it.
@@ -2455,7 +2456,7 @@ bool MCDispatch::dopaste(MCObject*& r_objptr, bool p_explicit)
 			t_image -> open();
 			t_image -> openimage();
 			t_image -> SetText(ctxt, *t_data);
-			MCactiveimage -> pasteimage(t_image);
+			t_active -> pasteimage(t_image);
 			t_image -> closeimage();
 			t_image -> close();
 

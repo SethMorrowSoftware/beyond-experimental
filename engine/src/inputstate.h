@@ -65,6 +65,11 @@ void MCInputRemoveButtons(uint2 p_buttons);
 uint2 MCInputGetModifiers(void);
 void MCInputSetModifiers(uint2 p_modifiers);
 
+// Whether the command drag moves the mouse, which takes a while when there is a dragSpeed.
+// What is selected is shown without its handles until then.
+bool MCInputIsDragging(void);
+void MCInputSetDragging(bool p_dragging);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // When the last event was, in milliseconds by the clock of the system's events

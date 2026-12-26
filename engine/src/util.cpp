@@ -172,9 +172,9 @@ void MCU_resetprops(Boolean update)
 			MCscreen->updatemenubar(True);
 			MCMenusSetLocked(false);
 		}
-		if (MCdragging)
+		if (MCInputIsDragging())
 		{
-			MCdragging = False;
+			MCInputSetDragging(false);
 			MCselected->redraw();
 		}
 	}
@@ -1874,88 +1874,6 @@ void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask)
 		j++;
 	}
 	outmask = j;
-}
-
-static bool _MCStackNotifyToolChange(MCStack *p_stack, void *p_context)
-{
-    p_stack -> notifyattachments(kMCStackAttachmentEventToolChanged);
-    return true;
-}
-
-void MCU_choose_tool(MCExecContext& ctxt, MCStringRef p_input, Tool p_tool)
-{
-	Tool t_new_tool;
-	MColdtool = MCcurtool;
-	MCAutoStringRef t_tool_name;
-	if (p_tool != T_UNDEFINED)
-	{
-		t_new_tool = p_tool;
-		MCStringCreateWithCString(MCtoolnames[t_new_tool], &t_tool_name);
-	}
-	else
-	{
-		t_tool_name = p_input;
-		if (MCStringGetLength(*t_tool_name) < 3)
-		{
-			ctxt . LegacyThrow(EE_CHOOSE_BADTOOL);
-			return;
-		}
-		uint2 i;
-        MCRange t_range = MCRangeMake(0, 3);
-		for (i = 0 ; i <= T_TEXT ; i++)
-            if (MCStringSubstringIsEqualToSubstring(*t_tool_name, t_range, MCSTR(MCtoolnames[i]), t_range, kMCCompareExact))
-            {
-				t_new_tool = (Tool)i;
-				break;
-			}
-		if (i > T_TEXT)
-		{
-			ctxt . LegacyThrow(EE_CHOOSE_BADTOOL);
-			return;
-		}
-	}
-	if (t_new_tool == MCcurtool)
-		return;
-
-	if (MCeditingimage)
-		MCeditingimage -> canceldraw();
-
-	MCcurtool = t_new_tool;
-
-	MCundos->freestate();
-	if (MCcurtool != T_POINTER)
-		MCselected->clear(True);
-	if (MCactiveimage && MCcurtool != T_SELECT)
-		MCactiveimage->endsel();
-	MCeditingimage = nil;
-	MCField *t_field = MCField::getactive();
-	if (t_field != nil
-	        && t_field->getstack()->gettool(t_field) != T_BROWSE)
-		t_field->getstack()->kunfocus();
-	ctxt . GetObject()->getstack()->resetcursor(True);
-	if (MCcurtool == T_BROWSE)
-		MCstacks->restartidle();
-	if (MCtopstackptr)
-		MCtopstackptr->updatemenubar();
-    
-    MCStacknode *t_node, *t_first_node;
-    t_node = t_first_node = MCstacks->topnode();
-    while (t_node)
-    {
-        t_node->getstack()->toolchanged(MCcurtool);
-        
-        if (t_node->next() == t_first_node)
-            t_node = nil;
-        else
-            t_node = t_node->next();
-    }
-    
-    // MW-2014-04-24: [[ Bug 12249 ]] Prod each player to make sure its buffered correctly for the new tool.
-    MCPlayer::SyncPlayers(nil, nil);
-    
-    MCdispatcher -> foreachstack(_MCStackNotifyToolChange, nil);
-    
-	ctxt . GetObject()->message_with_valueref_args(MCM_new_tool, *t_tool_name);
 }
 
 //

@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "inputstate.h"
+#include "toolstate.h"
 #include "interface-settings.h"
 
 #include "graphics_util.h"
@@ -79,10 +80,6 @@ void MCImageFreeMask(MCGRaster &p_mask)
 
 #define PEMPTY MAXINT2
 #define PSTACKSIZE 4096
-
-////////////////////////////////////////////////////////////////////////////////
-
-Tool MCMutableImageRep::oldtool = T_UNDEFINED;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -385,7 +382,7 @@ void MCMutableImageRep::drawsel(MCDC *dc)
 
 void MCMutableImageRep::drawselrect(MCDC *dc)
 {
-	if (MCdragging)
+	if (MCInputIsDragging())
 		return;
 	dc->setlineatts(0, LineDoubleDash, CapButt, JoinBevel);
 	dc->setforeground(MCscreen->getblack());
@@ -409,7 +406,7 @@ void MCMutableImageRep::drawselrect(MCDC *dc)
 
 void MCMutableImageRep::startdraw()
 {
-	MCeditingimage = m_owner;
+	MCImage::editedimage = m_owner;
 
 	Tool t_tool = m_owner->getstack()->gettool(m_owner);
 
@@ -417,9 +414,10 @@ void MCMutableImageRep::startdraw()
 	starty = my;
 	MCRectangle brect;
 	brect.width = brect.height = 0;
-	if (MCactiveimage && MCactiveimage != m_owner
+	MCImage *t_active = MCImage::getactive();
+	if (t_active != nil && t_active != m_owner
 	        && t_tool == T_SELECT)
-		MCactiveimage->endsel();
+		t_active->endsel();
 
 	state |= CS_EDITED;
 	
@@ -428,7 +426,7 @@ void MCMutableImageRep::startdraw()
 	if (!saveundo() || t_to_size != m_owner->iseditingtosize())
 		return;
 
-	MCeditingimage = m_owner;
+	MCImage::editedimage = m_owner;
 	drawtool = t_tool;
 	switch (t_tool)
 	{
@@ -489,8 +487,9 @@ void MCMutableImageRep::startdraw()
 		brect = drawroundrect();
 		break;
 	case T_SELECT:
-		if (MCactiveimage && MCactiveimage != m_owner)
-			MCactiveimage->endsel();
+		t_active = MCImage::getactive();
+		if (t_active != nil && t_active != m_owner)
+			t_active->endsel();
 		if (state & CS_OWN_SELECTION)
 		{
 			if (MCU_point_in_rect(selrect, mx - rect.x, my - rect.y))
@@ -505,9 +504,8 @@ void MCMutableImageRep::startdraw()
 			}
 			else
 			{
-				if (oldtool != T_UNDEFINED)
+				if (MCToolsReturnSelect())
 				{
-					MCcurtool = oldtool;
 					endsel();
 					return;
 				}
@@ -525,7 +523,7 @@ void MCMutableImageRep::startdraw()
 		brect = selrect = MCU_bound_rect(selrect, rect.x, rect.y, rect.width, rect.height);
 		state |= CS_DRAW | CS_OWN_SELECTION;
 
-		MCactiveimage = m_owner;
+		MCImage::activeimage = m_owner;
 		MCscreen->addtimer(m_owner, MCM_internal, MCInterfaceRateSettings() . move_speed);
 		break;
 	case T_TEXT:
@@ -937,13 +935,13 @@ void MCMutableImageRep::endsel()
     //MCLog("MCMutableImageRep<%p>::endsel()", this);
 	putdownsel();
 	state &= ~(CS_DRAG | CS_OWN_SELECTION);
-	MCactiveimage = nil;
+	MCImage::activeimage = nil;
 	selrect.x += rect.x;
 	selrect.y += rect.y;
 	// MW-2011-08-18: [[ Layers ]] Invalidate the selected rect.
 	m_owner->invalidate_rep(selrect);
 
-	oldtool = T_UNDEFINED;
+	MCToolsKeepSelect();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1722,11 +1720,7 @@ void MCMutableImageRep::croptoopaque()
 void MCMutableImageRep::selimage()
 {
     //MCLog("MCMutableImageRep<%p>::selimage()", this);
-	if (MCcurtool != T_SELECT)
-	{
-		oldtool = MCcurtool;
-		MCcurtool = T_SELECT;
-	}
+	MCToolsBorrowSelect();
 
 	if (state & CS_OWN_SELECTION)
 		endsel();
@@ -1734,8 +1728,8 @@ void MCMutableImageRep::selimage()
 	state |= CS_EDITED | CS_OWN_SELECTION;
 	MCU_set_rect(selrect, 0, 0, rect.width, rect.height);
 	MCscreen->addtimer(m_owner, MCM_internal, MCInterfaceRateSettings() . repeat_rate);
-	MCactiveimage = m_owner;
-	MCeditingimage = m_owner;
+	MCImage::activeimage = m_owner;
+	MCImage::editedimage = m_owner;
 	state |= CS_EDITED;
 	if (!saveundo())
 		return;
@@ -2017,11 +2011,7 @@ void MCMutableImageRep::flipsel(Boolean ishorizontal)
 void MCMutableImageRep::pasteimage(MCImageBitmap *p_bitmap)
 {
     //MCLog("MCMutableImageRep<%p>::pasteimage()", this);
-	if (MCcurtool != T_SELECT)
-	{
-		oldtool = MCcurtool;
-		MCcurtool = T_SELECT;
-	}
+	MCToolsBorrowSelect();
 	
 	// MW-2007-12-05: [[ Bug 1931 ]] If we currently own the selection, then make sure
 	//   we paste at the centre of the current selection location
@@ -2048,7 +2038,7 @@ void MCMutableImageRep::pasteimage(MCImageBitmap *p_bitmap)
 	m_selection_image = nil;
 	/* UNCHECKED */ MCImageCopyBitmap(p_bitmap, m_selection_image);
 
-	MCactiveimage = m_owner;
+	MCImage::activeimage = m_owner;
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	m_owner->invalidate_rep(rect);
 }

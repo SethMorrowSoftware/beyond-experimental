@@ -296,8 +296,6 @@ private:
 	/* DUPE */int16_t mx, my;
 	/* DUPE */int16_t startx, starty;
 
-	static Tool oldtool;
-
 	// What is being drawn: with which tool, whether it takes away, whether it has the pointer,
 	// where it is new since the last move of the mouse, and the points of a polygon or a
 	// curve. Each image has its own, as a polygon can be left for a drawing in another image.
@@ -346,7 +344,12 @@ private:
     
 	friend class MCHcbmap;
 	friend class MCHcpict;
-	
+	friend class MCMutableImageRep;
+
+	// The images that getactive() and getedited() give
+	static MCImageHandle activeimage;
+	static MCImageHandle editedimage;
+
 	MCImageRep *m_rep;
 	// IM-2013-11-05: [[ RefactorGraphics ]] Resampled image rep used to store cached
 	// best-quality scaled image
@@ -505,6 +508,18 @@ public:
 	bool iseditable(void) const { return MCStringIsEmpty(filename); }
 	
 	MCImageRep *getrep() const { return m_rep; }
+
+	// The image that has something selected in it with the select tool (the selectedImage), and
+	// the one that is painted in, or was last. There may be none (nil). In every message that
+	// is sent, a script can delete it, or make it another one.
+	static MCImage *getactive(void);
+	static MCImage *getedited(void);
+
+	// At the start there is none
+	static void initializeinuse(void);
+
+	// None is painted in any more. Something unfinished in it stays as it is.
+	static void forgetedited(void);
 
 	bool isediting() const;
 	// Whether the picture that is being edited is shown as it is. A script can give the image

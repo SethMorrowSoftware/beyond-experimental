@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "inputstate.h"
 #include "menustate.h"
+#include "toolstate.h"
 #include "templateobjects.h"
 #include "cursors.h"
 #include "engine-settings.h"
@@ -961,14 +962,15 @@ void MCInterfaceEvalSelectedField(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalSelectedImage(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCactiveimage)
+	MCImage *t_image = MCImage::getactive();
+	if (t_image == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
 	uinteger_t t_number;
-	MCactiveimage -> getuintprop(ctxt, 0, P_NUMBER, False, t_number);
+	t_image -> getuintprop(ctxt, 0, P_NUMBER, False, t_number);
 	if (ctxt . HasError())
 		return;
 
@@ -1431,7 +1433,6 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 	MCInputSetModifiers(p_modifiers);
 	MCInputSetButtons(0x1 << (p_which - 1));
 	MCInputSetMouseLoc(p_start . x, p_start . y);
-	//MCdragging = True;
 	MCscreen->setlockmods(True);
 	MCdefaultstackptr->mfocus(p_start . x, p_start . y);
 	MCdefaultstackptr->mdown(p_which);
@@ -1462,7 +1463,7 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 		duration = sqrt((double)(dx * dx + dy * dy)) / (real8)MCInterfaceRateSettings() . drag_speed;
 	real8 endtime = starttime + duration;
 	Boolean abort = False;
-	MCdragging = True;
+	MCInputSetDragging(true);
 	int2 x = p_start . x;
 	int2 y = p_start . y;
 	while (x != p_end . x || y != p_end . y)
@@ -1491,7 +1492,7 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 	MCInputSetButtons(oldbstate);
 	MCInputSetMouseLoc(oldx, oldy);
 	MCscreen->setlockmods(False);
-	MCdragging = False;
+	MCInputSetDragging(false);
 	if (abort)
 	{
 		ctxt . LegacyThrow(EE_DRAG_ABORT);
@@ -2112,8 +2113,8 @@ void MCInterfaceExecDelete(MCExecContext& ctxt)
 {
 	if (MCField *t_field = MCField::getactive())
 		t_field->deleteselection(False);
-	else if (MCactiveimage)
-		MCactiveimage->delimage();	
+	else if (MCImage *t_image = MCImage::getactive())
+		t_image->delimage();
 	else if (!MCselected->del() && !MCeerror->isempty())
         ctxt . Throw();
 }
@@ -4434,7 +4435,7 @@ void MCInterfaceExecFind(MCExecContext& ctxt, int p_mode, MCStringRef p_needle, 
 
 void MCInterfaceExecChooseTool(MCExecContext& ctxt, MCStringRef p_input, int p_tool)
 {
-	MCU_choose_tool(ctxt, p_input, (Tool)p_tool);
+	MCToolsChoose(ctxt, p_input, (Tool)p_tool);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

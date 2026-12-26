@@ -52,6 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "inputstate.h"
 #include "menustate.h"
+#include "toolstate.h"
 #include "templateobjects.h"
 #include "cursors.h"
 #include "engine-settings.h"
@@ -352,7 +353,7 @@ Boolean MCStack::isediting()
 
 Tool MCStack::gettool(MCObject *optr) const
 {
-	if (MCcurtool == T_HELP)
+	if (MCToolsGetCurrent() == T_HELP)
 		return T_HELP;
 
 	// MW-2008-01-30: [[ Bug 5749 ]] Recurse up the object tree to see if any
@@ -360,8 +361,8 @@ Tool MCStack::gettool(MCObject *optr) const
 	//   force browse mode.
     // AL-2014-01-14: [[ Bug 11419 ]] Allow graphic drawing to begin in non-selectable regions.
     // AL-2014-01-23: [[ Bug 11702 ]] Change in cantSelect behavior makes it possible to create graphics on IDE stacks.
-	if (mode == WM_TOP_LEVEL && (MCcurtool != T_POINTER || optr -> isselectable()))
-		return MCcurtool;
+	if (mode == WM_TOP_LEVEL && (MCToolsGetCurrent() != T_POINTER || optr -> isselectable()))
+		return MCToolsGetCurrent();
 
 	return T_BROWSE;
 }
@@ -392,7 +393,7 @@ MCCursorRef MCStack::getcursor()
 {
 	Tool t;
 	if (controls != NULL && controls->gettype() == CT_MAGNIFY)
-		t = MCcurtool;
+		t = MCToolsGetCurrent();
 	else
 		t = gettool(this);
 	uint2 cindex;

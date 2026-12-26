@@ -59,6 +59,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
+MCImageHandle MCImage::activeimage;
+MCImageHandle MCImage::editedimage;
+
 int2 MCImage::magmx;
 int2 MCImage::magmy;
 MCRectangle MCImage::magrect;
@@ -123,6 +126,29 @@ MCObjectPropertyTable MCImage::kPropertyTable =
 	&kProperties[0],
 	nil,
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+MCImage *MCImage::getactive(void)
+{
+	return activeimage . IsValid() ? activeimage . Get() : nil;
+}
+
+MCImage *MCImage::getedited(void)
+{
+	return editedimage . IsValid() ? editedimage . Get() : nil;
+}
+
+void MCImage::initializeinuse(void)
+{
+	activeimage = nil;
+	editedimage = nil;
+}
+
+void MCImage::forgetedited(void)
+{
+	editedimage = nil;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1795,11 +1821,11 @@ void MCImage::finishediting()
 	if (!isediting())
 		return;
 
-	if (MCeditingimage == this)
-		MCeditingimage = nil;
+	if (getedited() == this)
+		editedimage = nil;
 
-	if (MCactiveimage == this)
-		MCactiveimage = nil;
+	if (getactive() == this)
+		activeimage = nil;
 
 	// (What was moved with the select tool, or pasted, is where it is seen. The dashes
 	// around it go)

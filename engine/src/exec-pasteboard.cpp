@@ -1042,8 +1042,8 @@ void MCPasteboardExecCopy(MCExecContext& ctxt)
 {
 	if (MCField *t_field = MCField::getactive())
 		t_field -> copytext();
-	else if (MCactiveimage)
-		MCactiveimage -> copyimage();
+	else if (MCImage *t_image = MCImage::getactive())
+		t_image -> copyimage();
 	else if (!MCselected -> copy() && !MCeerror->isempty())
         ctxt . Throw();
 }
@@ -1062,8 +1062,8 @@ void MCPasteboardExecCut(MCExecContext& ctxt)
 {
 	if (MCField *t_field = MCField::getactive())
 		t_field -> cuttext();
-	else if (MCactiveimage)
-		MCactiveimage -> cutimage();
+	else if (MCImage *t_image = MCImage::getactive())
+		t_image -> cutimage();
     else if (!MCselected -> cut() && !MCeerror->isempty())
         ctxt . Throw();
 }

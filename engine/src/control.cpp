@@ -914,7 +914,7 @@ void MCControl::drawselection(MCDC *dc, const MCRectangle& p_dirty)
         return;
     }
     
-	if (MCdragging)
+	if (MCInputIsDragging())
 		return;
 
 	dc -> setopacity(255);

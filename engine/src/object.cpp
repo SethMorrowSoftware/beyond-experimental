@@ -65,6 +65,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "inputstate.h"
 #include "menustate.h"
+#include "toolstate.h"
 #include "dragdrop.h"
 #include "messagepath.h"
 #include "callstack.h"
@@ -1463,7 +1464,7 @@ Exec_stat MCObject::setsprop(Properties which, MCStringRef s)
 void MCObject::help()
 {
 	message(MCM_help);
-	MCcurtool = MColdtool;
+	MCToolsGoBack();
 	getstack()->resetcursor(True);
 }
 

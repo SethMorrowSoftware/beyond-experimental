@@ -174,7 +174,6 @@ extern MCRectangle MCU_offset_rect(const MCRectangle& r, int2 ox, int2 oy);
 
 extern MCRectangle MCU_recttoroot(MCStack *sptr, const MCRectangle &o);
 extern void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask);
-extern void MCU_choose_tool(MCExecContext& ctxt, MCStringRef p_string, Tool p_tool);
 //extern bool MCU_path2std(MCStringRef p_path, MCStringRef& r_std_path);
 //extern void MCU_path2std(char *dptr);
 //extern bool MCU_path2native(MCStringRef p_path, MCStringRef& r_native_path);

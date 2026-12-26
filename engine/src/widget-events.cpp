@@ -48,6 +48,7 @@
 
 #include "globals.h"
 #include "inputstate.h"
+#include "toolstate.h"
 #include "dragdrop.h"
 #include "interface-settings.h"
 #include "context.h"
@@ -162,8 +163,8 @@ MCWidgetEventManager::MCWidgetEventManager() :
 void MCWidgetEventManager::event_open(MCWidget* p_widget)
 {
     MCWidgetOnOpen(p_widget -> getwidget());
-    if (MCcurtool != T_BROWSE)
-        event_toolchanged(p_widget, MCcurtool);
+    if (MCToolsGetCurrent() != T_BROWSE)
+        event_toolchanged(p_widget, MCToolsGetCurrent());
 }
 
 void MCWidgetEventManager::event_close(MCWidget* p_widget)

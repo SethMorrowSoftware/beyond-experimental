@@ -156,6 +156,7 @@
 			'src/dragdrop.h',
 			'src/inputstate.h',
 			'src/menustate.h',
+			'src/toolstate.h',
 			'src/messagepath.h',
 			'src/notify.h',
 			'src/osspec.h',
@@ -197,6 +198,7 @@
 			'src/dragdrop.cpp',
 			'src/inputstate.cpp',
 			'src/menustate.cpp',
+			'src/toolstate.cpp',
 			'src/messagepath.cpp',
 			'src/notify.cpp',
 			'src/opensslsocket.cpp',
@@ -1090,6 +1092,7 @@
 			'test/test_imagebitmap.cpp',
 			'test/test_inputstate.cpp',
 			'test/test_menustate.cpp',
+			'test/test_toolstate.cpp',
 		],
 	},
 	
