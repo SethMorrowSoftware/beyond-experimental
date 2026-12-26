@@ -70,7 +70,7 @@ class TheCommit(unittest.TestCase):
 
     def test_the_commit_is_handled_first(self):
         text = self.handler()
-        guard = re.search(r"if \(p_chars == nil\)\s*\{\s*MCactivefield -> stopcomposition\(False, False\);\s*return;\s*\}", text)
+        guard = re.search(r"if \(p_chars == nil\)\s*\{\s*t_field -> stopcomposition\(False, False\);\s*return;\s*\}", text)
         self.assertIsNotNone(guard, "the handler does not end a commit (no characters, p_chars nil) before it reads one")
         # Every read of the characters comes after it.
         reads = [m.start() for m in re.finditer(r"MCUnicodeMapToNative\(p_chars|\*p_chars|p_chars\[", text)]
@@ -78,7 +78,7 @@ class TheCommit(unittest.TestCase):
         self.assertLess(guard.start(), min(reads),
                         "the handler reads a character before it looks for a commit with none")
         # It comes after the check for a focused field, which it needs.
-        self.assertLess(text.index("if (!MCactivefield)"), guard.start())
+        self.assertLess(text.index("if (t_field == nil)"), guard.start())
 
     def test_a_commit_keeps_the_text(self):
         # stopcomposition(True, ...) would delete the marked text; a
