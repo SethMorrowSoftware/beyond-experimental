@@ -28,8 +28,9 @@ checks that:
     LiveCode's: its title, its API menu and the APIs' names;
   - the API menu offers xTalk Script and xTalk Builder, and each lists as
     many entries as built_api.js has for it;
-  - a search for "answer" lists the answer entries, and the first one
-    opens with its syntax;
+  - a search for "answer" lists the entries that have it in their name, in
+    a syntax or in a synonym, and no other, "answer" itself first, and
+    that one opens with its syntax;
   - the page asks for no file it does not have and throws no error;
   - it follows the reader's light or dark setting: light, the page is
     white and not dark; dark, it is dark (the class oxt-dark, a dark
@@ -45,7 +46,9 @@ install chromium).
 
 import argparse
 import functools
+import html
 import http.server
+import json
 import os
 import sys
 import threading
@@ -83,6 +86,26 @@ def serve(folder):
 def expected_counts(site):
     with open(os.path.join(site, 'built_api.js'), encoding='utf-8') as f:
         return build_dictionary.check_data(f.read())
+
+
+def listed(site, api, word):
+    """The names, sorted, of the entries that a search for word lists in
+    that API, found in built_api.js as the page finds them (collectSyntax
+    in dictionary_functions.js): the word is in the entry's name, in one
+    of its syntaxes or in a synonym, in capitals or not. So a search for
+    "answer" lists the function remoteFileData(pAnswer) too."""
+    with open(os.path.join(site, 'built_api.js'), encoding='utf-8') as f:
+        docs = json.loads(f.read().split('=', 1)[1])['docs']
+    found = []
+    for entry in (e for a in docs if a.get('display name') == api for e in a.get('doc', [])):
+        if not isinstance(entry, dict) or not entry.get('name'):
+            continue
+        said = [entry.get('display name', '')]
+        for part in (entry.get('display syntax'), entry.get('synonyms')):
+            said += part.values() if isinstance(part, dict) else part or []
+        if word.lower() in html.unescape(' '.join(said)).lower():
+            found.append(html.unescape(said[0]).strip())
+    return sorted(found)
 
 
 def run(site, out, browser_name, timeout):
@@ -133,8 +156,11 @@ def run(site, out, browser_name, timeout):
                 page.wait_for_function("(n) => { const r = document.querySelectorAll('#table_list tr');"
                                        " return r.length > 0 && r.length < n; }", arg=rows)
                 names = [t.split('\t')[0].strip() for t in page.locator('#table_list tr').all_inner_texts()]
-                check('a search for "%s"' % SEARCH, names and names[0] == SEARCH and
-                      all(SEARCH in n.lower() for n in names), ', '.join(names[:8]))
+                want = listed(site, 'xTalk Script', SEARCH)
+                wrong = sorted(set(names) ^ set(want))
+                check('a search for "%s"' % SEARCH, names and names[0] == SEARCH and sorted(names) == want,
+                      '%d rows, %d entries have it%s: %s' % (len(names), len(want), wrong and ', not in both: %s'
+                                                             % ', '.join(wrong[:8]) or '', ', '.join(names[:8])))
                 page.locator('#table_list tr').first.click()
                 page.wait_for_function("() => document.querySelector('#api_entry') &&"
                                        " document.querySelector('#api_entry').innerText.indexOf('Syntax') >= 0")
