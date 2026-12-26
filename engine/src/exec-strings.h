@@ -29,6 +29,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The locale of the computer, which the functions below go by: from the engine's start,
+// once it can ask the system, to its end
+bool MCStringsInitialize(void);
+void MCStringsFinalize(void);
+
 void MCStringsEvalToLower(MCExecContext& ctxt, MCStringRef p_string, MCStringRef& r_lower);
 void MCStringsEvalToUpper(MCExecContext& ctxt, MCStringRef p_string, MCStringRef& r_lower);
 

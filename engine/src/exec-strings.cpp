@@ -46,6 +46,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// What toLower, toUpper and what is sorted or compared as "international" go by
+static MCLocaleRef s_locale = nil;
+
+bool MCStringsInitialize(void)
+{
+	s_locale = MCS_getsystemlocale();
+	return s_locale != nil;
+}
+
+void MCStringsFinalize(void)
+{
+	if (s_locale != nil)
+		MCLocaleRelease(s_locale);
+	s_locale = nil;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count)
 {
 	uindex_t t_current = 0;
@@ -108,7 +126,7 @@ void MCStringsEvalToLower(MCExecContext& ctxt, MCStringRef p_string, MCStringRef
 {
 	MCStringRef t_string = nil;
 	if (!MCStringMutableCopy(p_string, t_string) ||
-		!MCStringLowercase(t_string, kMCSystemLocale) ||
+		!MCStringLowercase(t_string, s_locale) ||
 		!MCStringCopyAndRelease(t_string, r_lower))
 	{
 		MCValueRelease(t_string);
@@ -120,7 +138,7 @@ void MCStringsEvalToUpper(MCExecContext& ctxt, MCStringRef p_string, MCStringRef
 {
 	MCStringRef t_string = nil;
 	if (!MCStringMutableCopy(p_string, t_string) ||
-		!MCStringUppercase(t_string, kMCSystemLocale) ||
+		!MCStringUppercase(t_string, s_locale) ||
 		!MCStringCopyAndRelease(t_string, r_upper))
 	{
 		MCValueRelease(t_string);
@@ -2230,7 +2248,7 @@ void MCStringsDoSort(MCSortnode *b, uint4 n, MCSortnode *t, Sort_type form, bool
                 t1 = MCStringGetCharPtr(b1->svalue);
                 t2 = MCStringGetCharPtr(b2->svalue);
                 
-                compare_t result = MCUnicodeCollate(kMCSystemLocale, MCUnicodeCollateOptionFromCompareOption((MCUnicodeCompareOption)p_options), t1, MCStringGetLength(b1->svalue), t2, MCStringGetLength(b2->svalue));
+                compare_t result = MCUnicodeCollate(s_locale, MCUnicodeCollateOptionFromCompareOption((MCUnicodeCompareOption)p_options), t1, MCStringGetLength(b1->svalue), t2, MCStringGetLength(b2->svalue));
 				first = reverse ? result >= 0 : result <= 0;
 				break;
 			}
@@ -2379,7 +2397,7 @@ void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems,
                 if (t_success)
                     t_success = ctxt.ConvertToString(*t_output, t_fixed) &&
                                 MCStringMutableCopyAndRelease(t_fixed, t_mutable) &&
-                                MCStringLowercase(t_mutable, kMCSystemLocale) &&
+                                MCStringLowercase(t_mutable, s_locale) &&
                                 MCStringCopyAndRelease(t_mutable, items[nitems].svalue);
                 
                 if (t_success)
@@ -2671,7 +2689,7 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
             t_options = MCUnicodeCollateOptionFromCompareOption((MCUnicodeCompareOption)ctxt . GetStringComparisonType());
             
             MCUnicodeCollatorRef t_collator;
-            /* UNCHECKED */ MCUnicodeCreateCollator(kMCSystemLocale, t_options, t_collator);
+            /* UNCHECKED */ MCUnicodeCreateCollator(s_locale, t_options, t_collator);
             
             MCDataRef *t_datas;
             t_datas = new (nothrow) MCDataRef[p_count];

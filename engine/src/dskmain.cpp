@@ -236,11 +236,7 @@ bool X_init(const X_init_options& p_options)
 	MCScriptResultFinalize();
 #endif
 
-    // Create the basic locale and the system locale
-    if (!MCLocaleCreateWithName(MCSTR("en_US"), kMCBasicLocale))
-        return false;
-    kMCSystemLocale = MCS_getsystemlocale();
-    if (kMCSystemLocale == nil)
+    if (!MCStringsInitialize())
         return false;
 		
 	MCSCommandLineSetName (argv[0]);

@@ -343,9 +343,9 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
             MCRange t_range, t_cu_range;
             t_range = MCRangeMake(p_first, p_count);
             if (p_chunk_type == CT_SENTENCE)
-                /* UNCHECKED */ MCStringMapSentenceIndices(*t_string, kMCBasicLocale, t_range, t_cu_range);
+                /* UNCHECKED */ MCStringMapSentenceIndices(*t_string, kMCLocaleBasic, t_range, t_cu_range);
             else
-                /* UNCHECKED */ MCStringMapTrueWordIndices(*t_string, kMCBasicLocale, t_range, t_cu_range);
+                /* UNCHECKED */ MCStringMapTrueWordIndices(*t_string, kMCLocaleBasic, t_range, t_cu_range);
                 
             r_start = t_offset + t_cu_range.offset;
             r_end = t_offset + t_cu_range.offset + t_cu_range.length;

@@ -151,9 +151,6 @@ IO_handle IO_stdin;
 IO_handle IO_stdout;
 IO_handle IO_stderr;
 
-MCLocaleRef kMCBasicLocale = nil;
-MCLocaleRef kMCSystemLocale = nil;
-
 static MCArrayRef MCenvironmentvariables;
 
 static MCHook *MChooks = nil;
@@ -748,10 +745,7 @@ int X_close(void)
 	
 	MCU_finalize_names();
 	
-    if (kMCSystemLocale != nil)
-        MCLocaleRelease(kMCSystemLocale);
-    if (kMCBasicLocale != nil)
-        MCLocaleRelease(kMCBasicLocale);
+    MCStringsFinalize();
     
     MCStartupFinalize();
     

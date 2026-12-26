@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "startup.h"
 #include "messagepath.h"
 #include "engine-settings.h"
+#include "exec.h"
 #include "variable.h"
 #include "osspec.h"
 #include "tooltip.h"
@@ -196,15 +197,7 @@ X_init(const X_init_options& p_options)
 	
 	/* ---------- More globals */
 
-	/* Locales */
-	if (!MCLocaleCreateWithName(MCSTR("en_US"), kMCBasicLocale))
-	{
-		goto error_cleanup;
-	}
-
-	kMCSystemLocale = MCS_getsystemlocale();
-
-	if (nil == kMCSystemLocale)
+	if (!MCStringsInitialize())
 	{
 		goto error_cleanup;
 	}

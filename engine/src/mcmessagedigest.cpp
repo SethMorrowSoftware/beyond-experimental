@@ -147,7 +147,7 @@ normalize_digest_name(MCNameRef p_digest_name)
         return {};
     /* Use the basic (en_US) locale, so that e.g. "SHA-1" names the same
      * digest for a user whose system locale lowercases "I" differently. */
-    if (!MCStringLowercase(*t_string, kMCBasicLocale))
+    if (!MCStringLowercase(*t_string, kMCLocaleBasic))
         return {};
     return t_string;
 }

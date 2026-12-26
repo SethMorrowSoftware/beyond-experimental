@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_FOUNDATION_LOCALE__
 #define __MC_FOUNDATION_LOCALE__
 
@@ -37,9 +41,6 @@ enum MCLocaleTextLayout
 
 // Opaque pointer type to a locale
 typedef struct __MCLocale* MCLocaleRef;
-
-// The basic (POSIX-compatible) locale
-extern MCLocaleRef kMCBasicLocale;
 
 // Gets a reference to the named locale or returns false
 bool    MCLocaleCreateWithName(MCStringRef p_locale_name, MCLocaleRef &r_locale);

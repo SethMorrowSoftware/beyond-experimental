@@ -79,10 +79,6 @@ extern Boolean MCalarm;
 extern Boolean MClockmessages;
 
 
-// Locales
-extern MCLocaleRef kMCBasicLocale;
-extern MCLocaleRef kMCSystemLocale;
-
 // A callback to invoke to fetch the current mainwindow to use for modal dialog
 // parenting.
 typedef void *(*MCMainWindowCallback)(void);

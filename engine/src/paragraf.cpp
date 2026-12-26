@@ -2062,7 +2062,7 @@ findex_t MCParagraph::findwordbreakbefore(MCBlock *p_block, findex_t p_index)
 {    
 	// Create the word break iterator
     MCBreakIteratorRef t_breaker;
-    MCLocaleBreakIteratorCreate(kMCBasicLocale, kMCBreakIteratorTypeWord, t_breaker);
+    MCLocaleBreakIteratorCreate(kMCLocaleBasic, kMCBreakIteratorTypeWord, t_breaker);
     MCLocaleBreakIteratorSetText(t_breaker, *m_text);
     
     // Find the preceding word break
@@ -2077,7 +2077,7 @@ findex_t MCParagraph::findwordbreakafter(MCBlock *p_block, findex_t p_index)
 {
 	// Create the word break iterator
     MCBreakIteratorRef t_breaker;
-    MCLocaleBreakIteratorCreate(kMCBasicLocale, kMCBreakIteratorTypeWord, t_breaker);
+    MCLocaleBreakIteratorCreate(kMCLocaleBasic, kMCBreakIteratorTypeWord, t_breaker);
     MCLocaleBreakIteratorSetText(t_breaker, *m_text);
     
     // Find the succeeding word break

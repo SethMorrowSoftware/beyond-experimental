@@ -4824,7 +4824,7 @@ static void getosacomponents()
         MCAutoStringRef t_compname;
         /* UNCHECKED */ MCStringCreateWithPascalString((unsigned char*)*compname, &t_compname);
         /* UNCHECKED */ t_compname.MakeMutable();
-        /* UNCHECKED */ MCStringLowercase(*t_compname, kMCBasicLocale);
+        /* UNCHECKED */ MCStringLowercase(*t_compname, kMCLocaleBasic);
         /* UNCHECKED */ t_compname.MakeImmutable();
         osacomponents[osancomponents].compname = MCValueRetain(*t_compname);
 		osacomponents[osancomponents].compsubtype = founddesc.componentSubType;

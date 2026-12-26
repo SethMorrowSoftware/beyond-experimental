@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "messagepath.h"
 #include "engine-settings.h"
+#include "exec.h"
 #include "variable.h"
 #include "util.h"
 #include "mode.h"
@@ -161,11 +162,7 @@ bool X_init(const X_init_options& p_options)
     
 	////
 	
-    // Create the basic locale and the system locale
-    if (!MCLocaleCreateWithName(MCSTR("en_US"), kMCBasicLocale))
-        return false;
-    kMCSystemLocale = MCS_getsystemlocale();
-    if (kMCSystemLocale == nil)
+    if (!MCStringsInitialize())
         return false;
     
 	// Create the $<n> variables.

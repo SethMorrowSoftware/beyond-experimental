@@ -14,12 +14,15 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <stdio.h>
 
 #include "Scanner.h"
 #include "Parser.h"
 #include "Interface.h"
-#include "foundation-locale.h"
 
 #define canvas_idl "/Users/mark/Workspace/revolution/externals/rrecanvas/rrecanvas.lcidl.txt"
 #define error_idl "/Users/mark/Workspace/revolution/trunk/lcidlc/interface_error_test.txt"
@@ -29,9 +32,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Improve XCode error output.
 const char *g_input_filename = nil;
-
-// SN-20140-07-02: [[ ExternalsApiV6 ]] Added needed extern variable in libfoundation...
-MCLocaleRef kMCBasicLocale;
 
 int main(int argc, char *argv[])
 {
