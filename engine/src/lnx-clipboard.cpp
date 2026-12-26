@@ -26,6 +26,7 @@
 
 #include "clipboardformats.h"
 #include "globals.h"
+#include "startup.h"
 #include "lnxdc.h"
 #include "lnxprefix.h"
 #include "util.h"
@@ -625,7 +626,7 @@ bool MCLinuxRawClipboard::HasGDK()
     if (!s_try_gdk)
     {
         s_try_gdk = true;
-        s_has_gdk = !MCnoui && initialise_weak_link_X11()
+        s_has_gdk = MCStartupHasUI() && initialise_weak_link_X11()
             && initialise_weak_link_gobject()
             && initialise_weak_link_gdk();
         if (s_has_gdk)

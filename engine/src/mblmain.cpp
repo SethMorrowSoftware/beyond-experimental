@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "mode.h"
 #include "securemode.h"
+#include "startup.h"
 #include "dispatch.h"
 #include "stacklst.h"
 #include "stack.h"
@@ -63,8 +64,7 @@ static void create_var(MCStringRef p_var)
 	/* UNCHECKED */ MCVariable::ensureglobal(*t_name, tvar);
 	tvar->setvalueref(p_var);
 	
-	MCU_realloc((char **)&MCstacknames, MCnstacks, MCnstacks + 1, sizeof(MCStringRef));
-	MCstacknames[MCnstacks++] = MCValueRetain(p_var);
+	MCStartupAddStack(p_var);
 }
 
 static void create_var(uint4 p_v)
@@ -90,8 +90,12 @@ MCTheme *MCThemeCreateNative(void)
 static bool
 X_initialize_mccmd(const X_init_options& p_options)
 {
-    return MCsystem->PathFromNative(p_options.argv[0],
-                                    MCcmd);
+    MCAutoStringRef t_path;
+    if (!MCsystem->PathFromNative(p_options.argv[0],
+                                  &t_path))
+        return false;
+    MCStartupSetEnginePath(*t_path);
+    return true;
 }
 
 /* Compute the app code path - on mobile this is the folder containing
@@ -101,13 +105,17 @@ X_initialize_mcappcodepath(const X_init_options& p_options)
 {
     MCSAutoLibraryRef t_self;
     MCAutoStringRef t_lib_path;
-    return MCSLibraryCreateWithAddress(reinterpret_cast<void *>(X_initialize_mcappcodepath),
-                                       &t_self) &&
-            MCSLibraryCopyPath(*t_self,
-                               &t_lib_path) &&
-            MCU_path_split(*t_lib_path,
-                           &MCappcodepath,
-                           nullptr);
+    MCAutoStringRef t_folder;
+    if (!MCSLibraryCreateWithAddress(reinterpret_cast<void *>(X_initialize_mcappcodepath),
+                                     &t_self) ||
+        !MCSLibraryCopyPath(*t_self,
+                            &t_lib_path) ||
+        !MCU_path_split(*t_lib_path,
+                        &(&t_folder),
+                        nullptr))
+        return false;
+    MCStartupSetCodePath(*t_folder);
+    return true;
 }
 
 bool X_init(const X_init_options& p_options)
@@ -174,7 +182,7 @@ bool X_main_loop_iteration(void)
 {
 	if (!MCscreen->hasmessages() && MCstacks->isempty() && MCsockets.GetCount() == 0)
 	{
-		MCquit = True;
+		MCEngineQuit();
 		return false;
 	}
 	MCscreen->wait(kMCMaxWait, True, True);
@@ -197,7 +205,7 @@ bool X_main_loop_iteration(void)
 	MCdefaultstackptr = MCstaticdefaultstackptr;
 	MCS_alarm(0.0);
 	
-	if (MCquit)
+	if (MCEngineIsQuitting())
 		return false;
 	
 	return true;

@@ -67,7 +67,9 @@ private:
 	uint2 orate;
 	Boolean disposable;
 	uint2 loudness;
-	static MCStack *mstack;
+	// What getplaying() and getmessagestack() give
+	static MCAudioClipHandle playingclip;
+	static MCObjectProxy<MCStack>::Handle messagestack;
 	static Boolean supported;
 	static uint4 curindex;
 	static real8 endtime;
@@ -139,14 +141,20 @@ public:
 	IO_stat load(IO_handle stream, uint32_t version);
 	IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 
-	MCStack *getmessagestack()
-	{
-		return mstack;
-	}
-	void setmessagestack(MCStack *newstack)
-	{
-		mstack = newstack;
-	}
+	// The clip that plays, or nil: there is one at most. In every message that is sent, a
+	// script can stop it, play another one or delete it.
+	static MCAudioClip *getplaying(void);
+	static void setplaying(MCAudioClip *clip);
+
+	// The stack that hears when it has stopped (playStopped), or nil until it plays: the
+	// default stack of when it began or, once that has been closed, the one of when the
+	// engine next looked after the clip.
+	static MCStack *getmessagestack(void);
+	static void setmessagestack(MCStack *newstack);
+
+	// At the start none plays
+	static void initializeplaying(void);
+
 	MCAudioClip *next()
 	{
 		return (MCAudioClip *)MCDLlist::next();

@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "region.h"
 #include "redraw.h"
 #include "globals.h"
+#include "mctheme.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "templateobjects.h"
@@ -821,8 +822,8 @@ void MCStack::finishclosing(void)
 	// MW-2011-09-12: [[ MacScroll ]] Clear the current scroll setting from the stack.
 	clearscroll();
 	
-	if (MCacptr && MCacptr->getmessagestack() == this)
-		MCacptr->setmessagestack(NULL);
+	if (MCAudioClip::getplaying() != nil && MCAudioClip::getmessagestack() == this)
+		MCAudioClip::setmessagestack(nil);
 	changestate(false, CS_ICONIC);
 	if (MCInputGetMouseStack() == this)
 	{
@@ -1079,7 +1080,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	default:
 		break;
 	}
-	if (MClook != LF_MOTIF && MCInputGetModifiers() & MS_CONTROL)
+	if (MCThemeGetLook() != LF_MOTIF && MCInputGetModifiers() & MS_CONTROL)
 		switch (key)
 		{
 		case XK_C:

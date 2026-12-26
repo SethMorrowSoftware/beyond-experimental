@@ -182,14 +182,10 @@ Boolean MCScreenDC::open()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0;
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF;
 
-	MCselectioncolor = black_pixel;
-	
-	MConecolor = white_pixel;
-	
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	
-	MChilitecolor.red = MChilitecolor.green = 0x0000;
-	MChilitecolor.blue = 0x8080;
+	MCSystemColorSettings t_colors;
+	t_colors . selection_handle_color = black_pixel;
 
     MCExecContext ctxt(nil, nil, nil);
     MCStringRef t_key;
@@ -205,10 +201,11 @@ Boolean MCScreenDC::open()
 		MCAutoStringRef t_string_mutable;
 		MCStringMutableCopy(*t_string, &t_string_mutable);
 		/* UNCHECKED */ MCStringFindAndReplaceChar(*t_string_mutable, ' ', ',', kMCCompareExact);
-		/* UNCHECKED */ parsecolor(*t_string_mutable, MChilitecolor);
+		/* UNCHECKED */ parsecolor(*t_string_mutable, t_colors . hilite_color);
 	}
 	
-	MCaccentcolor = MChilitecolor;
+	t_colors . accent_color = t_colors . hilite_color;
+	MCInterfaceChangeSystemColors(t_colors);
 	
 	//-- tperry 8th November 2025: Set colors based on dark/light mode at startup
 	// Use system colors instead of registry values
@@ -243,7 +240,7 @@ Boolean MCScreenDC::open()
 
 	MCDisplay const *t_displays;
 	getdisplays(t_displays, false);
-	MCwbr = t_displays[0] . workarea;
+	MCInterfaceChangeWindowBoundingRect(t_displays[0] . workarea);
 	owndnd = False;
 
 	// The System and Input codepages are used to translate input characters.
@@ -589,7 +586,7 @@ static void s_ensure_dwmapi(void)
 
 static bool WindowsIsCompositionEnabled(void)
 {
-	if (MCmajorosversion < MCOSVersionMake(6,0,0))
+	if (MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
 		return false;
 
 	s_ensure_dwmapi();
@@ -638,13 +635,15 @@ static bool s_system_appearance_pending = false;
 static void MCWin32SetSystemColors(bool p_is_dark)
 {
 	MCScreenDC *t_screen = (MCScreenDC *)MCscreen;
+	MCSystemColorSettings t_colors;
+	t_colors = MCInterfaceSystemColorSettings();
 	
 	if (p_is_dark)
 	{
 		// Dark mode: background = RGB(32,32,32), foreground = white
 		t_screen->background_pixel.red = t_screen->background_pixel.green = t_screen->background_pixel.blue = 0x2020;
-		MCzerocolor = t_screen->background_pixel;
-		MCselectioncolor = t_screen->white_pixel;
+		t_screen->zero_pixel = t_screen->background_pixel;
+		t_colors . selection_handle_color = t_screen->white_pixel;
 		MCInterfaceChangePaintColors(t_screen->white_pixel, t_screen->background_pixel);
 		
 		//-- tperry 11th November 2025: Set gray_pixel for disabled items (RGB 137,137,137)
@@ -654,14 +653,15 @@ static void MCWin32SetSystemColors(bool p_is_dark)
 	{
 		// Light mode: background = RGB(240,240,240), foreground = black
 		t_screen->background_pixel.red = t_screen->background_pixel.green = t_screen->background_pixel.blue = 0xF0F0;
-		MCzerocolor = t_screen->background_pixel;
-		MCselectioncolor = t_screen->black_pixel;
+		t_screen->zero_pixel = t_screen->background_pixel;
+		t_colors . selection_handle_color = t_screen->black_pixel;
 		MCInterfaceChangePaintColors(t_screen->black_pixel, t_screen->background_pixel);
 		
 		//-- tperry 11th November 2025: Set gray_pixel for light mode (used by opaque buttons)
 		t_screen->gray_pixel.red = t_screen->gray_pixel.green = t_screen->gray_pixel.blue = 0x8080;
 	}
 	
+	MCInterfaceChangeSystemColors(t_colors);
 	s_system_colors_set = true;
 	s_system_colors_dark = p_is_dark;
 }
@@ -992,7 +992,7 @@ void MCScreenDC::settaskbarstate(bool p_visible)
 	HWND taskbarwnd = FindWindowA("Shell_traywnd", "");
 	SetWindowPos(taskbarwnd, 0, 0, 0, 0, 0, SWP_NOACTIVATE | (p_visible ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
 
-	if (MCmajorosversion >= MCOSVersionMake(6,0,0))
+	if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
 	{
 		HWND t_start_window;
 		t_start_window = FindWindowExA(NULL, NULL, "Button", "Start");

@@ -24,7 +24,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "clipboard.h"
-#include "globals.h"
+#include "startup.h"
 
 // The clipboards that the engine uses (clipboard.cpp). What scripts do with them is in the
 // script tests (tests/lcs/core/engine/clipboards.livecodescript), which replace what is on
@@ -41,8 +41,8 @@ protected:
 		ASSERT_TRUE(MCInitialize());
 
 		// (On Linux they work without a display then)
-		m_noui = MCnoui;
-		MCnoui = True;
+		m_has_ui = MCStartupHasUI();
+		MCStartupSetHasUI(false);
 		MCClipboard::InitializeSystemClipboards();
 	}
 
@@ -50,7 +50,7 @@ protected:
 	{
 		if (MCClipboard::GetSystemClipboard() != nil)
 			MCClipboard::CloseSystemClipboards();
-		MCnoui = m_noui;
+		MCStartupSetHasUI(m_has_ui);
 		MCFinalize();
 	}
 
@@ -62,7 +62,7 @@ protected:
 	}
 
 private:
-	Boolean m_noui = False;
+	bool m_has_ui = true;
 };
 
 } // namespace

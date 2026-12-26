@@ -35,7 +35,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 #include "graphics_util.h"
 #include "globals.h"
+#include "startup.h"
 #include "interface-settings.h"
+#include "redraw.h"
 
 #include "region.h"
 
@@ -54,7 +56,7 @@ MCStack::realize()
 	 * em-dc-mainloop.cpp) makes no window for a stack, as the desktop's
 	 * makes none (desktop-stack.cpp): a worker has no page to put one
 	 * in, and the stack opens without one */
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		return;
 	}
@@ -231,7 +233,7 @@ MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
 	uint32_t t_window = reinterpret_cast<uint32_t>(window);
 
 	MCRectangle t_frame_rect = MCEmscriptenGetWindowFrameRect(t_window);
-	if (MClockscreen != 0)
+	if (MCRedrawIsScreenLocked())
 	{
 		MCRectangle t_content_rect = MCEmscriptenGetWindowRect(t_window);
 		MCRectangle t_rect = MCRectangleGetTransformedBounds(rect, view_getviewtransform());
@@ -262,7 +264,7 @@ MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
 void
 MCStack::sethints()
 {
-	if (!opened || MCnoui || window == nil)
+	if (!opened || !MCStartupHasUI() || window == nil)
 		return;
 
 	int32_t t_frame = kMCEmscriptenWindowFrameNone;
@@ -323,7 +325,7 @@ MCStack::sethints()
 void
 MCStack::setsizehints()
 {
-	if (!opened || MCnoui || window == nil)
+	if (!opened || !MCStartupHasUI() || window == nil)
 		return;
 
 	if (getflag(F_RESIZABLE))

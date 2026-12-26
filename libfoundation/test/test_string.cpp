@@ -34,7 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <set>
 #include <vector>
 
-#if defined(__LINUX__)
+#if defined(__linux__)
 #include <stdio.h>
 #include <string.h>
 #include <sys/resource.h>
@@ -1124,7 +1124,7 @@ TEST(string, a_large_piece_gets_what_it_needs)
     expect_pieces(*t_string, kNativePiece, 7, 20000);
 }
 
-#if defined(__LINUX__) && !defined(__SANITIZE_ADDRESS__)
+#if defined(__linux__) && !defined(__SANITIZE_ADDRESS__)
 // Puts pieces after a string until there is no memory left, in a process that
 // can have little more than it has. Returns 0 if the string got to the end of
 // it, and still holds what was put there.

@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <strsafe.h>
 #include "resolution.h"
+#include "interface-settings.h"
 
 extern "C"
 {
@@ -211,7 +212,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
     MCDeletedObjectsEnterWait(dispatch);
     
-	MCwaitdepth++;
+	m_wait_depth++;
 	real8 curtime = clocktime();
 	if (duration < 0.0)
 		duration = 0.0;
@@ -287,7 +288,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			waittime = 0.0;
 
 		MCModeQueueEvents();
-		if (MCquit)
+		if (MCEngineIsQuitting())
 		{
 			abort = True;
 			break;
@@ -299,7 +300,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			abort)
 			break;
 
-		if (MCquit)
+		if (MCEngineIsQuitting())
 		{
 			abort = True;
 			break;
@@ -312,7 +313,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		curtime = clocktime();
 	}
 	while (curtime < exittime);
-	MCwaitdepth--;
+	m_wait_depth--;
 
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.

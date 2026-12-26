@@ -607,8 +607,7 @@ void MCPlatformBeginFolderOrFileDialog(MCPlatformFileDialogKind p_kind, MCPlatfo
     }
     else
     {
-        extern uint4 MCmajorosversion;
-        if (MCmajorosversion >= MCOSVersionMake(10,11,0) && p_kind != kMCPlatformFileDialogKindSave)
+        if (MCOSVersionGetCurrent() >= MCOSVersionMake(10,11,0) && p_kind != kMCPlatformFileDialogKindSave)
             [t_panel setMessage:MCStringConvertToAutoreleasedNSString(p_prompt)];
         else
             [t_panel setTitle: MCStringConvertToAutoreleasedNSString(p_prompt)];

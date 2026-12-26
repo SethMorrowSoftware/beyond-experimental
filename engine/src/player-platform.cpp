@@ -38,6 +38,7 @@
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "mctheme.h"
 #include "inputstate.h"
 #include "templateobjects.h"
 #include "interface-settings.h"
@@ -819,8 +820,7 @@ MCPlayer::MCPlayer()
 	m_audio_pan = 0.0;
 	
     // MW-2014-07-16: [[ Bug ]] Put the player in the list.
-    nextplayer = MCplayers;
-    MCplayers = this;
+    addtoplayers();
 }
 
 MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
@@ -861,8 +861,7 @@ MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
 	m_audio_pan = sref.m_audio_pan;
 	
     // MW-2014-07-16: [[ Bug ]] Put the player in the list.
-    nextplayer = MCplayers;
-    MCplayers = this;
+    addtoplayers();
 }
 
 MCPlayer::~MCPlayer()
@@ -1789,7 +1788,7 @@ MCColor MCPlayer::getcontrollermaincolor()
         return colors[i];
     
     // Default controller played area color (platform default - light blue)
-    return MChilitecolor;
+    return MCInterfaceSystemColorSettings() . hilite_color;
 }
 
 // PM-2014-09-16: [[ Bug 13391 ]] Changed default forecolor
@@ -1800,7 +1799,7 @@ MCColor MCPlayer::getcontrollerselectedareacolor()
         return colors[i];
     
     // Default controller selected area color (platform default - light gray)
-    return MCselectioncolor;
+    return MCInterfaceSystemColorSettings() . selection_handle_color;
 }
 
 void MCPlayer::updateloudness(int2 newloudness)
@@ -2355,7 +2354,7 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 		}
 	}
     
-	if (MClook == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
+	if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
 		drawfocus(dc, p_dirty);
     
     //if (!(state & CS_CLOSING))
@@ -2408,7 +2407,7 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			}
 			else
 			{
-				dc->setbackground(MCzerocolor);
+				dc->setbackground(MCscreen->zero_pixel);
 				dc->fillrect(trect);
 			}
 		}

@@ -138,7 +138,7 @@ bool MCS_registry_root_to_hkey(MCStringRef p_root, HKEY& r_hkey, uint32_t& x_acc
 		if (MCStringIsEqualToCString(p_root, Regkeys[i].token, kMCCompareCaseless))
 		{
 			r_hkey = Regkeys[i].key;
-			if (MCmajorosversion >= MCOSVersionMake(5,1,0))
+			if (MCOSVersionGetCurrent() >= MCOSVersionMake(5,1,0))
 				x_access_mode |= Regkeys[i].mode;
 			return true;
 		}

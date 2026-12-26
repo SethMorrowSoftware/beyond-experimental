@@ -331,18 +331,14 @@ IO_stat MCObjectInputStream::ReadTranslatedStringRef(MCStringRef &r_value)
         return t_stat;
     
     // If the string needs to be converted, do so
-    if (MCtranslatechars)
+    if (IO_is_other_charset())
     {
         char_t *t_chars;
         uindex_t t_char_count;
         
         MCStringConvertToNative(t_read, t_chars, t_char_count);
 
-#ifdef __MACROMAN__
-        IO_iso_to_mac((char *)t_chars, t_char_count);
-#else
-        IO_mac_to_iso((char *)t_chars, t_char_count);
-#endif
+        IO_translate_text((char *)t_chars, t_char_count);
         
         // Conversion complete
         MCValueRelease(t_read);

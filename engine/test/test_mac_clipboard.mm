@@ -18,7 +18,7 @@
 
 #include "prefix.h"
 
-#if defined(TARGET_PLATFORM_MACOS_X)
+#if defined(_MACOSX)
 
 #include <Cocoa/Cocoa.h>
 #include <CoreServices/CoreServices.h>

@@ -975,7 +975,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 			case WM_OPTION:
 				// OK-2007-08-07 : Bug 5287, a button with a menu name (stack panel) set will not have 
 				// an associated field to contain items, so should break here to avoid crash.
-				if ((MClook != LF_WIN95) || !MCNameIsEmpty(menuname))
+				if ((MCThemeGetLook() != LF_WIN95) || !MCNameIsEmpty(menuname))
 					break;
 			case WM_COMBO:
 				// MW-2014-03-11: [[ Bug 11893 ]] Make sure we don't do anything to a stack panel.
@@ -1057,7 +1057,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 			        && (menumode != WM_TOP_LEVEL || getstyleint(flags) != F_MENU)
 			        && state & CS_MFOCUSED && !(state & CS_SELECTED))
 			{
-				if (MClook == LF_MOTIF || flags & F_SHOW_ICON ||
+				if (MCThemeGetLook() == LF_MOTIF || flags & F_SHOW_ICON ||
 					(getstyleint(flags) != F_RADIO &&
 					 getstyleint(flags) != F_CHECK))
 				{
@@ -1097,14 +1097,14 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 			}
 			else if (!MCdispatcher -> isdragtarget() &&
 				     ((getflag(F_HAS_ICONS) && icons -> iconids[CI_HOVER] != 0) ||
-							 (MCcurtheme != NULL && (!ishovering || menumode == WM_TOP_LEVEL) && MCcurtheme->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)))
+							 (MCThemeGetCurrent() != NULL && (!ishovering || menumode == WM_TOP_LEVEL) && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)))
 			         && MCU_point_in_rect(rect, x, y))
 			{
 				ishovering = True;
 				reseticon();
-				if (menumode == WM_TOP_LEVEL && ishovering && MCcurtheme->iswidgetsupported(WTHEME_TYPE_TAB))
+				if (menumode == WM_TOP_LEVEL && ishovering && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB))
 				{
-					int2 curx = rect.x + MCcurtheme->getmetric(WTHEME_METRIC_TABSTARTOFFSET);
+					int2 curx = rect.x + MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABSTARTOFFSET);
 					uint2 nfocusedtab = getmousetab(curx);
 					if (nfocusedtab != focusedtab)
 					{
@@ -1139,7 +1139,7 @@ void MCButton::munfocus()
 	}
 	else if (ishovering &&
 					 ((getflag(F_HAS_ICONS) && icons->iconids[CI_HOVER] != 0) ||
-					  (MCcurtheme != NULL && MCcurtheme->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))))
+					  (MCThemeGetCurrent() != NULL && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))))
 	{
 		ishovering = False;
 		reseticon();
@@ -1172,7 +1172,7 @@ void MCButton::munfocus()
 bool MCButton::tabselectonmouseup()
 {
 	return IsMacEmulatedLF() ||
-		(MCcurtheme && MCcurtheme->iswidgetsupported(WTHEME_TYPE_TAB) && MCcurtheme->getthemepropbool(WTHEME_PROP_TABSELECTONMOUSEUP));
+		(MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB) && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_TABSELECTONMOUSEUP));
 }
 
 Boolean MCButton::mdown(uint2 which)
@@ -1294,7 +1294,7 @@ Boolean MCButton::mdown(uint2 which)
 			{
 				if (flags & F_AUTO_HILITE || family != 0)
 				{
-					if (MClook == LF_MOTIF || flags & F_SHOW_ICON ||
+					if (MCThemeGetLook() == LF_MOTIF || flags & F_SHOW_ICON ||
 						(getstyleint(flags) != F_RADIO &&
 						 getstyleint(flags) != F_CHECK))
 					{
@@ -1600,12 +1600,12 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 				else
 				{
 #if defined(_MACOSX) /* OXT-TOM: macOS */
-					if (MClook != LF_MOTIF && flags & F_AUTO_HILITE
+					if (MCThemeGetLook() != LF_MOTIF && flags & F_AUTO_HILITE
 				        && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM)
 				        && (getstyleint(flags) == F_RADIO
 				            || getstyleint(flags) == F_CHECK))
 #else /* OXT-TOM: Windows */
-					if (MClook != LF_MOTIF && flags & F_AUTO_HILITE
+					if (MCThemeGetLook() != LF_MOTIF && flags & F_AUTO_HILITE
 					        && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM)
 					        && (getstyleint(flags) == F_RADIO
 					            || getstyleint(flags) == F_CHECK))
@@ -1780,10 +1780,10 @@ uint2 MCButton::gettransient() const
 {
 	uint2 b = 0;
 	if (state & CS_SHOW_DEFAULT)
-		b += MClook == LF_WIN95 ? WIN95_DEFAULT_WIDTH : MOTIF_DEFAULT_WIDTH;
+		b += MCThemeGetLook() == LF_WIN95 ? WIN95_DEFAULT_WIDTH : MOTIF_DEFAULT_WIDTH;
 	if (needfocus())
 		b += MCfocuswidth;
-	if (MCaqua && IsMacLFAM()
+	if (IsMacLFAM()
 	        && getstyleint(flags) == F_MENU && menumode == WM_TOP_LEVEL)
 		b += AQUA_FUDGE;
 	return b;
@@ -1796,7 +1796,7 @@ void MCButton::applyrect(const MCRectangle &nrect)
 	MCRectangle trect;
 	if (entry != NULL)
 	{
-		if (MCcurtheme && MCcurtheme->iswidgetsupported(WTHEME_TYPE_COMBO))
+		if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_COMBO))
 		{
 			//get rect of comboentry field in combobox
 			MCWidgetInfo winfo;
@@ -1804,10 +1804,10 @@ void MCButton::applyrect(const MCRectangle &nrect)
 			getwidgetthemeinfo(winfo);
 			MCRectangle comboentryrect;
 			winfo.part = WTHEME_PART_COMBOTEXT;
-			MCcurtheme->getwidgetrect(winfo, WTHEME_METRIC_PARTSIZE,rect,comboentryrect);
+			MCThemeGetCurrent()->getwidgetrect(winfo, WTHEME_METRIC_PARTSIZE,rect,comboentryrect);
 			//now get contents rect for comboentry rect (to display MC borderless field in)
 			winfo.type = WTHEME_TYPE_COMBOTEXT;
-			MCcurtheme->getwidgetrect(winfo, WTHEME_METRIC_CONTENTSIZE,comboentryrect,trect);
+			MCThemeGetCurrent()->getwidgetrect(winfo, WTHEME_METRIC_CONTENTSIZE,comboentryrect,trect);
 
 			// PM-2015-10-12: [[ Bug 16193 ]] Make sure the label stays always within the combobox when resizing
 			trect.y = nrect.y + nrect.height / 2 - trect.height / 2;
@@ -2347,7 +2347,7 @@ MCRange MCButton::getmenurange()
 // closelevel)
 void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint2 parentmenuflags, MCFontRef fontref)
 {
-	Boolean isxp = MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN;
+	Boolean isxp = MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN;
 	uint2 pwidth = 0;
 	if (stackdepth > 0)
 	{
@@ -2361,7 +2361,7 @@ void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint
 
 	uint2 ty;
 	uint2 menuwidth, menuheight;
-	if (isxp && MCmajorosversion >= MCOSVersionMake(6,0,0))
+	if (isxp && MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
 	{
 		ty = 3;
 		m -> maxwidth += 22 + 4 + 2 + 4 + 17; // Icon - pad - Gutter - pad - ... - Submenu
@@ -2621,7 +2621,7 @@ public:
 			newbutton->flags = DIVIDER_FLAGS;
 			newbutton->menucontrol = MENUCONTROL_SEPARATOR;
             newbutton->m_theme_type = kMCPlatformControlTypeMenu;
-			if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN)
+			if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN)
 			{
 				newbutton->rect.height = 1;
 				newbutton->flags &= ~F_3D;
@@ -2763,7 +2763,7 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 		{
 			uint2 fheight;
 			fheight = gettextheight();
-			if (((!IsMacLFAM() || MCModeMakeLocalWindows()) && menumode == WM_COMBO) || (menumode == WM_OPTION && MClook == LF_WIN95))
+			if (((!IsMacLFAM() || MCModeMakeLocalWindows()) && menumode == WM_COMBO) || (menumode == WM_OPTION && MCThemeGetLook() == LF_WIN95))
 			{
 				uindex_t nlines = 1;
 				//major menustring
@@ -2784,7 +2784,7 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 				}
 				MCRectangle trect;
 				MCU_set_rect(trect, 0, 0, rect.width, height + 4);
-				trect = MCU_reduce_rect(trect, MClook == LF_MOTIF ? DEFAULT_BORDER : 1);
+				trect = MCU_reduce_rect(trect, MCThemeGetLook() == LF_MOTIF ? DEFAULT_BORDER : 1);
 				fptr->setrect(trect);
                 MCStack * t_menu;
                 if (!MCStackSecurityCreateStack(t_menu))
@@ -2956,9 +2956,9 @@ void MCButton::openmenu(Boolean grab)
 			t_did_grab = true;
 		}
 		MCRectangle rel = MCU_recttoroot(sptr, rect);
-		if (MClook != LF_WIN95 && menumode == WM_OPTION)
+		if (MCThemeGetLook() != LF_WIN95 && menumode == WM_OPTION)
 		{
-			if (MClook == LF_MOTIF)
+			if (MCThemeGetLook() == LF_MOTIF)
 			{
 				if (rect.width > optionrect.width << 1)
 					rel.width -= optionrect.width << 1;
@@ -3449,7 +3449,7 @@ uint2 MCButton::getmousetab(int2 &curx)
 {
 	uint2 i = 0;
 #ifdef _MAC_DESKTOP
-	if (IsMacLFAM() && MCaqua)
+	if (IsMacLFAM())
 	{
 		int4 totalwidth = 0;
 		for (i = 0 ; i < MCArrayGetCount(tabs) ; i++)
@@ -3484,11 +3484,11 @@ uint2 MCButton::getmousetab(int2 &curx)
 	int2 taboverlap,tabrightmargin,tableftmargin;
 	taboverlap = tabrightmargin = tableftmargin = 0;
 	//catch the values here
-	if (MCcurtheme)
+	if (MCThemeGetCurrent())
 	{
-		taboverlap = MCcurtheme->getmetric(WTHEME_METRIC_TABOVERLAP);
-		tabrightmargin = MCcurtheme->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
-		tableftmargin = MCcurtheme->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
+		taboverlap = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABOVERLAP);
+		tabrightmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
+		tableftmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
 	}
 	uindex_t t_ntabs;
 	t_ntabs = MCArrayGetCount(tabs);
@@ -3509,7 +3509,7 @@ uint2 MCButton::getmousetab(int2 &curx)
         }
         
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-		if (MCcurtheme)
+		if (MCThemeGetCurrent())
             tx += MCFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform()) + tabrightmargin + tableftmargin - taboverlap;
 		else
 		{
@@ -3532,11 +3532,11 @@ int4 MCButton::formattedtabwidth(void)
 
 	int2 taboverlap,tabrightmargin,tableftmargin;
 	taboverlap = tabrightmargin = tableftmargin = 0;
-	if (MCcurtheme)
+	if (MCThemeGetCurrent())
 	{
-		taboverlap = MCcurtheme->getmetric(WTHEME_METRIC_TABOVERLAP);
-		tabrightmargin = MCcurtheme->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
-		tableftmargin = MCcurtheme->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
+		taboverlap = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABOVERLAP);
+		tabrightmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
+		tableftmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
 	}
 
     int4 tx;
@@ -3550,7 +3550,7 @@ int4 MCButton::formattedtabwidth(void)
 		MCStringRef t_tab;
 		t_tab = (MCStringRef)t_tabval;
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-		if (MCcurtheme)
+		if (MCThemeGetCurrent())
             tx += MCFontMeasureText(m_font, t_tab, getstack() -> getdevicetransform()) + tabrightmargin + tableftmargin - taboverlap;
 		else
 		{

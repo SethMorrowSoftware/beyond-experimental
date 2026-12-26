@@ -41,6 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "network-settings.h"
+#include "urlresult.h"
 #include "regex.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -68,6 +69,48 @@ const MCConnectionSettings& MCNetworkConnectionSettings(void)
 {
 	return s_connections;
 }
+
+// What the last URL gave (urlresult.h)
+static MCVariable *s_url_result = nil;
+
+void MCUrlResultInitialize(void)
+{
+	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCurlresult"), s_url_result);
+}
+
+void MCUrlResultFinalize(void)
+{
+	delete s_url_result;
+	s_url_result = nil;
+}
+
+void MCUrlResultClear(void)
+{
+	s_url_result -> clear();
+}
+
+bool MCUrlResultSet(MCValueRef p_value)
+{
+	return s_url_result -> setvalueref(p_value);
+}
+
+void MCUrlResultAppend(MCStringRef p_text)
+{
+	MCExecContext ctxt;
+	s_url_result -> set(ctxt, p_text, kMCVariableSetAfter);
+}
+
+MCValueRef MCUrlResultGet(void)
+{
+	return s_url_result -> getvalueref();
+}
+
+bool MCUrlResultCopy(MCValueRef& r_value)
+{
+	return s_url_result -> copyasvalueref(r_value);
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 void MCNetworkInitialize(void)
 {
@@ -481,7 +524,7 @@ void MCNetworkExecPostToUrl(MCExecContext& ctxt, MCValueRef p_data, MCStringRef 
 			// don't break!
 
 		default:
-			ctxt . SetItToValue(MCurlresult -> getvalueref());
+			ctxt . SetItToValue(MCUrlResultGet());
 			break;
 
 		case ES_ERROR:
@@ -800,7 +843,7 @@ void MCNetworkExecPutIntoUrl(MCExecContext& ctxt, MCValueRef p_value, int p_wher
 void MCNetworkExecReturnValueAndUrlResult(MCExecContext& ctxt, MCValueRef p_result, MCValueRef p_url_result)
 {
 	ctxt . SetTheResultToValue(p_result);
-	if (MCurlresult -> setvalueref(p_url_result))
+	if (MCUrlResultSet(p_url_result))
 		return;
 	
 	ctxt . Throw();
@@ -810,9 +853,9 @@ void MCNetworkExecReturnValueAndUrlResult(MCExecContext& ctxt, MCValueRef p_resu
 
 void MCNetworkGetUrlResponse(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	// MW-2008-08-12: Add access to the MCurlresult internal global variable
+	// MW-2008-08-12: Add access to what the last URL gave
 	//   this is set by libURL after doing DELETE, POST, PUT or GET type queries.
-    ctxt.ConvertToString(MCurlresult -> getvalueref(), r_value);
+    ctxt.ConvertToString(MCUrlResultGet(), r_value);
 }
 
 void MCNetworkGetFtpProxy(MCExecContext& ctxt, MCStringRef& r_value)

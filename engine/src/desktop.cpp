@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "inputstate.h"
 #include "dragdrop.h"
 #include "util.h"
@@ -71,20 +72,20 @@ static bool MCPlatformRunPendingRespring(void)
 	MCRespringInProgress = True;
 	MCRespringDoRespringPtr();
 	MCRespringInProgress = False;
-	MCquit = False;
+	MCEngineCancelQuit();
 	MCexitall = False;
 	return true;
 }
 
 void X_main_loop(void)
 {
-	// A pending respring runs first: OpenXTalk Lite's macOS respring sets MCquit
-	// to unwind the handlers before it runs
+	// A pending respring runs first: OpenXTalk Lite's macOS respring quits, to
+	// unwind the handlers before it runs
 	for (;;)
 	{
 		if (MCPlatformRunPendingRespring())
 			continue;
-		if (MCquit && !MCRespringInProgress)
+		if (MCEngineIsQuitting() && !MCRespringInProgress)
 			break;
 		X_main_loop_iteration();
 	}
@@ -128,11 +129,7 @@ void MCPlatformHandleApplicationShutdownRequest(bool& r_terminate)
 		case ES_PASS:
 		case ES_NOT_HANDLED:
 			MCdefaultstackptr->getcard()->message(MCM_shut_down);
-			MCquit = True;
-			MCexitall = True;
-			MCtracestackptr = nil;
-			MCtraceabort = True;
-			MCtracereturn = True;
+			MCEngineQuitAndExitHandlers();
 			r_terminate = true;
 			break;
 		default:
@@ -146,13 +143,13 @@ void MCPlatformHandleApplicationSuspend(void)
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
     if (MCdefaultstackptr)
         MCdefaultstackptr -> getcard() -> message(MCM_suspend);
-	MCappisactive = False;
+	MCUIDC::setapplicationisactive(false);
 }
 
 void MCPlatformHandleApplicationResume(void)
 {
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
-    MCappisactive = True;
+    MCUIDC::setapplicationisactive(true);
     if (MCdefaultstackptr)
         MCdefaultstackptr -> getcard() -> message(MCM_resume);
 }
@@ -162,11 +159,11 @@ void MCPlatformHandleApplicationRun(bool& r_continue)
 	if (!MCPlatformRunPendingRespring())
 	{
 		X_main_loop_iteration();
-		// OpenXTalk Lite's macOS respring sets MCquit to unwind the handlers:
-		// run it now rather than quit
+		// OpenXTalk Lite's macOS respring quits to unwind the handlers: run it
+		// now rather than end
 		MCPlatformRunPendingRespring();
 	}
-    r_continue = !MCquit;
+    r_continue = !MCEngineIsQuitting();
 }
 
 #endif // FEATURE_PLATFORM_APPLICATION
@@ -663,7 +660,7 @@ void MCPlatformHandleDragDrop(MCPlatformWindowRef p_window, bool& r_accepted)
 
 static MCPlayer *find_player(MCPlatformPlayerRef p_player)
 {
-	for(MCPlayerHandle t_player = MCplayers; t_player.IsValid(); t_player = t_player -> getnextplayer())
+	for(MCPlayerHandle t_player(MCPlayer::getplayers()); t_player.IsValid(); t_player = t_player -> getnextplayer())
 	{
 		if (t_player -> getplatformplayer() == p_player)
             return t_player;
@@ -739,13 +736,14 @@ void MCPlatformHandlePlayerBufferUpdated(MCPlatformPlayerRef p_player)
 
 void MCPlatformHandleSoundFinished(MCPlatformSoundRef p_sound)
 {
-    if (MCacptr)
+    MCAudioClip *t_clip = MCAudioClip::getplaying();
+    if (t_clip != nil)
     {
-        MCscreen -> addtimer(MCacptr, MCM_internal, 0);
+        MCscreen -> addtimer(t_clip, MCM_internal, 0);
         // PM-2014-12-09: [[ Bug 14176 ]] Release and nullify the sound once it is done
-        MCacptr->stop(True);
-        // PM-2014-12-22: [[ Bug 14269 ]] Nullify MCacptr to prevent looping when play audioclip is followed by wait until the sound is done
-        MCacptr = nil;
+        t_clip->stop(True);
+        // PM-2014-12-22: [[ Bug 14269 ]] It plays no more, to prevent looping when play audioclip is followed by wait until the sound is done
+        MCAudioClip::setplaying(nil);
     }
 }
 

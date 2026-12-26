@@ -291,7 +291,7 @@ void MCEPS::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_spr
 		segs[0].y2 = segs[1].y1 = trect.y + trect.height;
 		dc->drawsegments(segs, 2);
 		dc->setlineatts(0, LineSolid, CapButt, JoinBevel);
-		dc->setbackground(MCzerocolor);
+		dc->setbackground(MCscreen->zero_pixel);
 	}
 
 #ifdef HAVE_EPS

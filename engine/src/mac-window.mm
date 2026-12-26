@@ -984,7 +984,7 @@ void MCMacPlatformWindowWindowMoved(NSWindow *self, MCPlatformWindowRef p_window
 	
 	MCGRegionDestroy(t_update_region);
 	
-	if (MCmajorosversion >= MCOSVersionMake(10,16,0))
+	if (MCOSVersionGetCurrent() >= MCOSVersionMake(10,16,0))
 	{
 		// Notify platform window class of draw
 		t_window->DrawSync();
@@ -1677,7 +1677,7 @@ void MCMacPlatformWindow::DrawSync()
 void MCMacPlatformWindow::FlushPendingDraws(void)
 {
 	// Only flush if we're on Big Sur+ and have a pending draw
-	if (MCmajorosversion < MCOSVersionMake(10,16,0))
+	if (MCOSVersionGetCurrent() < MCOSVersionMake(10,16,0))
 		return;
 		
 	if (!m_has_pending_draw || !m_waiting_for_draw)
@@ -1750,7 +1750,7 @@ void MCMacPlatformWindow::DoUpdate(void)
 	m_waiting_for_draw = true;
 	MCRegionForEachRect(m_dirty_region, MCMacDoUpdateRegionCallback, m_view);
 	
-	if (MCmajorosversion >= MCOSVersionMake(10,16,0))
+	if (MCOSVersionGetCurrent() >= MCOSVersionMake(10,16,0))
 	{
 		// PERFORMANCE FIX: Don't wait synchronously for the draw to complete.
 		// Instead, just trigger the redraw and continue execution.

@@ -26,9 +26,11 @@ in paint-tools.livecodescript.)
 
 constant kStack = "InterfaceSettingsTest"
 constant kRates = "repeatRate,repeatDelay,typingRate,syncRate,effectRate,moveSpeed,toolTipDelay,doubleClickDelta"
-constant kWindows = "raiseMenus,raisePalettes,activatePalettes,hidePalettes,raiseWindows,hideBackdrop,useSystemWindowColor,useDesktopAppearance"
+constant kWindows = "raiseMenus,raisePalettes,activatePalettes,hidePalettes,raiseWindows,hideBackdrop"
+-- (LiveCode has none of these)
+constant kNewer = "useSystemWindowColor,useDesktopAppearance,modifierRawKeys"
 constant kDialogs = "systemFileSelector,systemColorSelector,systemPrintSelector"
-constant kControls = "emacsKeyBindings,navigationArrows,allowInlineInput,modifierRawKeys,selectGroupedControls,proportionalThumbs,showInvisibles"
+constant kControls = "emacsKeyBindings,navigationArrows,allowInlineInput,selectGroupedControls,proportionalThumbs,showInvisibles"
 constant kOthers = "selectionMode,defaultCursor,screenGamma,jpegQuality,paintCompression,stackFileVersion,dragSpeed"
 
 local sBefore
@@ -48,21 +50,21 @@ private function _Set pName, pValue
    return tError
 end _Set
 
-private function _AllNames
-   return kRates & comma & kWindows & comma & kDialogs & comma & kControls & comma & kOthers
-end _AllNames
-
 on TestSetup
-   local tName
-   repeat for each item tName in _AllNames()
-      put _Setting(tName) into sBefore[tName]
+   local tName, tError
+   repeat for each item tName in kRates & comma & kWindows & comma & kNewer & comma & kDialogs & comma & kControls & comma & kOthers
+      try
+         put _Setting(tName) into sBefore[tName]
+      catch tError
+         -- (LiveCode's engine on Android goes through these tests as well)
+      end try
    end repeat
 end TestSetup
 
 on TestTeardown
    local tName
    choose browse tool
-   repeat for each item tName in _AllNames()
+   repeat for each key tName in sBefore
       get _Set(tName, sBefore[tName])
    end repeat
    if there is a stack kStack then
@@ -96,12 +98,21 @@ private command _TestRefuses pName, pValue
    TestAssertIs "   and stays as it was", _Setting(pName), tBefore
 end _TestRefuses
 
+private command _TestTrueOrFalse pName
+   local tValue
+   repeat for each item tValue in "true,false,true"
+      _TestReadsBack pName, tValue, tValue
+      _TestRefuses pName, "sometimes"
+      _TestRefuses pName, empty
+   end repeat
+end _TestTrueOrFalse
+
 on TestSettingsTrueOrFalse
-   local tName, tValue
+   local tName
    repeat for each item tName in "raiseMenus,raisePalettes,activatePalettes,navigationArrows,allowInlineInput,proportionalThumbs"
       _TestBegins tName, true
    end repeat
-   repeat for each item tName in "raiseWindows,hideBackdrop,useSystemWindowColor,useDesktopAppearance,emacsKeyBindings,modifierRawKeys,selectGroupedControls,showInvisibles"
+   repeat for each item tName in "raiseWindows,hideBackdrop,emacsKeyBindings,selectGroupedControls,showInvisibles"
       _TestBegins tName, false
    end repeat
    _TestBegins "hidePalettes", the platform is "MacOS"
@@ -116,13 +127,17 @@ on TestSettingsTrueOrFalse
       if tName is "proportionalThumbs" and the platform is "MacOS" and the lookAndFeel is "Appearance Manager" then
          next repeat
       end if
-      repeat for each item tValue in "true,false,true"
-         _TestReadsBack tName, tValue, tValue
-         _TestRefuses tName, "sometimes"
-         _TestRefuses tName, empty
-      end repeat
+      _TestTrueOrFalse tName
    end repeat
 end TestSettingsTrueOrFalse
+
+on TestSettingsThatLiveCodeHasNot
+   local tName
+   repeat for each item tName in kNewer
+      _TestBegins tName, false
+      _TestTrueOrFalse tName
+   end repeat
+end TestSettingsThatLiveCodeHasNot
 
 -- A whole number up to 65535. pReads: pairs of what is set and what is read
 private command _TestNumber pName, pBegins, pReads
@@ -163,7 +178,6 @@ on TestSettingsOthers
    _TestReadsBack "paintCompression", "png", "png"
    _TestReadsBack "paintCompression", "JPEG", "jpeg"
    _TestReadsBack "paintCompression", "gif", "gif"
-   _TestReadsBack "paintCompression", "none", "none"
    _TestReadsBack "paintCompression", "rle", "rle"
    _TestRefuses "paintCompression", "zip"
    _TestRefuses "paintCompression", empty
@@ -385,6 +399,7 @@ end TestSettingsScreenGamma
 -- What an image that was painted is kept as
 on TestSettingsPaintCompression
    local tPixels, tFormat
+   _TestReadsBack "paintCompression", "none", "none"
    _MakePicture
    put the imageData of image "Picture" into tPixels
    set the paintCompression to "png"

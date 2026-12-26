@@ -57,6 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "engine-settings.h"
 #include "license.h"
 #include "mode.h"
@@ -193,7 +194,7 @@ static void restart_livecode(void)
 	if (fork() == 0)
 	{
         MCAutoStringRefAsUTF8String t_mccmd;
-        t_mccmd . Lock(MCcmd);
+        t_mccmd . Lock(MCStartupGetEnginePath());
 		usleep(250000);
 		execl(*t_mccmd, *t_mccmd, NULL);
 	}
@@ -241,15 +242,11 @@ void MCRevRelicense::exec_ctxt(MCExecContext& ctxt)
 		return;
 	}
 
-	MCretcode = 0;
-	MCquit = True;
-	MCexitall = True;
-	MCtracestackptr = nil;
-	MCtraceabort = True;
-	MCtracereturn = True;
+	MCEngineSetExitStatus(0);
+	MCEngineQuitAndExitHandlers();
     
     MCAutoStringRef t_command_path;
-    MCS_resolvepath(MCcmd, &t_command_path);
+    MCS_resolvepath(MCStartupGetEnginePath(), &t_command_path);
 	
 	s_command_path = MCValueRetain(*t_command_path);
 
@@ -285,7 +282,7 @@ IO_stat MCDispatch::startup(void)
 	MCCachedImageRep::init();
 
 	startdir = MCS_getcurdir();
-	/* UNCHECKED */ MCStringConvertToCString(MCcmd, enginedir);
+	/* UNCHECKED */ MCStringConvertToCString(MCStartupGetEnginePath(), enginedir);
 	char *eptr = strrchr(enginedir, PATH_SEPARATOR);
 	if (eptr != NULL)
 		*eptr = '\0';
@@ -315,7 +312,7 @@ IO_stat MCDispatch::startup(void)
 	sptr -> setparent(this);
 	MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
 	send_startup_message(false);
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 		sptr -> open();
 
 	return IO_NORMAL;
@@ -338,7 +335,7 @@ IO_stat MCDispatch::startup(void)
 	
     char *t_startdir_cstring, *t_mccmd;
     /* UNCHECKED */ MCStringConvertToCString(*t_startdir, t_startdir_cstring);
-    /* UNCHECKED */ MCStringConvertToCString(MCcmd, t_mccmd);
+    /* UNCHECKED */ MCStringConvertToCString(MCStartupGetEnginePath(), t_mccmd);
     startdir = t_startdir_cstring;
     enginedir = t_mccmd;
 
@@ -350,18 +347,17 @@ IO_stat MCDispatch::startup(void)
 	else
 		*enginedir = '\0';
     
-    if (MCnoui && MCnstacks > 0 && MClicenseparameters . license_class == kMCLicenseClassCommunity)
+    if (!MCStartupHasUI() && MCStartupCountStacks() > 0 && MClicenseparameters . license_class == kMCLicenseClassCommunity)
     {
-        if (MCdispatcher -> loadfile(MCstacknames[0], sptr) != IO_NORMAL)
+        if (MCdispatcher -> loadfile(MCStartupGetStack(0), sptr) != IO_NORMAL)
         {
             MCresult -> setvalueref(MCSTR("failed to read stackfile"));
             return IO_ERROR;
         }
         
-        MCMemoryMove(MCstacknames, MCstacknames + 1, sizeof(MCStringRef) * (MCnstacks-1));
-        MCnstacks -= 1;
+        MCStartupRemoveStack();
     }
-    else if (MCnoui)
+    else if (!MCStartupHasUI())
     {
         MCresult -> setvalueref(MCSTR("cannot run in command line mode"));
         return IO_ERROR;
@@ -381,14 +377,14 @@ IO_stat MCDispatch::startup(void)
                                         MCDataGetLength(*t_decompressed));
         if ((stat = MCdispatcher -> readfile(NULL, NULL, stream, sptr)) != IO_NORMAL)
         {
-            if (MCdispatcher -> loadfile(MCstacknames[0], sptr) != IO_NORMAL)
+            if (MCStartupCountStacks() == 0 ||
+                MCdispatcher -> loadfile(MCStartupGetStack(0), sptr) != IO_NORMAL)
             {
                 MCresult -> sets("failed to read stackfile");
                 return IO_ERROR;
             }
             
-            MCMemoryMove(MCstacknames, MCstacknames + 1, sizeof(MCStack *) * (MCnstacks - 1));
-            MCnstacks -= 1;
+            MCStartupRemoveStack();
         }
 
         MCS_close(stream);
@@ -405,7 +401,7 @@ IO_stat MCDispatch::startup(void)
     #endif
 
         MCenvironmentactive = True;
-        sptr -> setfilename(MCcmd);
+        sptr -> setfilename(MCStartupGetEnginePath());
         MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
 
         {
@@ -414,7 +410,7 @@ IO_stat MCDispatch::startup(void)
             MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
         }
         
-        if (!MCquit)
+        if (!MCEngineIsQuitting())
         {
             MCExecContext ctxt(nil, nil, nil);
             MCValueRef t_valueref;
@@ -447,7 +443,7 @@ IO_stat MCDispatch::startup(void)
 
             destroystack(sptr, True);
             MCtopstackptr = nil;
-            MCquit = False;
+            MCEngineCancelQuit();
             MCenvironmentactive = False;
             
             send_relaunch();
@@ -469,7 +465,7 @@ IO_stat MCDispatch::startup(void)
         }
     }
     
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 	{
 		// OXT-Beyond: a file that is neither a stack nor a script-only stack,
 		// such as a script without its script "name" first line, leaves no
@@ -489,7 +485,7 @@ IO_stat MCDispatch::startup(void)
 		sptr -> setparent(this);
 		MCdefaultstackptr = MCstaticdefaultstackptr = stacks;
 		send_startup_message(false);
-		if (!MCquit)
+		if (!MCEngineIsQuitting())
 			sptr -> open();
 	}
 
@@ -608,7 +604,7 @@ IO_stat MCModeCheckSaveStack(MCStack *stack, const MCStringRef p_filename)
 // For development mode, the environment depends on the license edition
 MCNameRef MCModeGetEnvironment(void)
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
         return MCN_development_cmdline;
     else
         return MCN_development;

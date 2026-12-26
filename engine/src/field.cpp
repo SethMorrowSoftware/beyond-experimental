@@ -1476,7 +1476,7 @@ void MCField::select()
 
 uint2 MCField::gettransient() const
 {
-	if (state & CS_KFOCUSED && MClook != LF_WIN95
+	if (state & CS_KFOCUSED && MCThemeGetLook() != LF_WIN95
 	        && borderwidth != 0 && !(extraflags & EF_NO_FOCUS_BORDER))
 		return MCfocuswidth;
 	return 0;
@@ -2081,11 +2081,11 @@ Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)
 			drect.y -= DEFAULT_BORDER;
 			drect.height += flags & F_HSCROLLBAR ? DEFAULT_BORDER : DEFAULT_BORDER * 2;
 			if (state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER)
-			    && (IsMacEmulatedLF() || (IsMacLFAM() && !MCaqua)))
+			    && IsMacEmulatedLF())
 				drect = MCU_reduce_rect(drect, 1);
 		}
 	//to-do change for drawing xp text fields
-	if (IsMacLFAM() && MCaqua && borderwidth == DEFAULT_BORDER)
+	if (IsMacLFAM() && borderwidth == DEFAULT_BORDER)
 	{
 		drect.y++;
 		drect.height--;
@@ -2105,7 +2105,7 @@ Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)
 		t_redraw.width++;
 		t_redraw.height++;
 	}
-	if (IsMacLFAM() && MCaqua && borderwidth == DEFAULT_BORDER)
+	if (IsMacLFAM() && borderwidth == DEFAULT_BORDER)
 	{
 		t_redraw.y--;
 		t_redraw.height++;
@@ -2234,13 +2234,13 @@ void MCField::setsbrects()
 {
 	if (flags & F_HSCROLLBAR)
 	{
-		hscrollbar->setborderwidth(MClook == LF_WIN95 ? 0 : DEFAULT_BORDER);
+		hscrollbar->setborderwidth(MCThemeGetLook() == LF_WIN95 ? 0 : DEFAULT_BORDER);
 		if ((scrollbarwidth == DEFAULT_SB_WIDTH || scrollbarwidth == MAC_SB_WIDTH)
 		        && (hscrollbar->getrect().height == DEFAULT_SB_WIDTH
 		            || hscrollbar->getrect().height == MAC_SB_WIDTH))
 		{
-			if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK)
-				scrollbarwidth = MCcurtheme->getmetric(WTHEME_METRIC_TRACKSIZE);
+			if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
+				scrollbarwidth = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TRACKSIZE);
 			else
 				scrollbarwidth = hscrollbar->getrect().height;
 		}
@@ -2261,13 +2261,13 @@ void MCField::setsbrects()
 	}
 	if (flags & F_VSCROLLBAR)
 	{
-		vscrollbar->setborderwidth(MClook == LF_WIN95 ? 0 : DEFAULT_BORDER);
+		vscrollbar->setborderwidth(MCThemeGetLook() == LF_WIN95 ? 0 : DEFAULT_BORDER);
 		if ((scrollbarwidth == DEFAULT_SB_WIDTH || scrollbarwidth == MAC_SB_WIDTH)
 		        && (vscrollbar->getrect().width == DEFAULT_SB_WIDTH
 		            || vscrollbar->getrect().width == MAC_SB_WIDTH))
 		{
-			if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK)
-				scrollbarwidth = MCcurtheme->getmetric(WTHEME_METRIC_TRACKSIZE);
+			if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
+				scrollbarwidth = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TRACKSIZE);
 			else
 				scrollbarwidth = vscrollbar->getrect().width;
 		}
@@ -2614,7 +2614,7 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	if (flags & F_SHOW_BORDER && borderwidth)
 	{
 		trect = MCU_reduce_rect(trect, -borderwidth);
-		int2 offset = MClook == LF_MOTIF ? 0 : -1;
+		int2 offset = MCThemeGetLook() == LF_MOTIF ? 0 : -1;
 		if (flags & F_HSCROLLBAR && trect.height > scrollbarwidth)
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 			trect.height += scrollbarwidth + offset;
@@ -2627,7 +2627,7 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 			trect.width += scrollbarwidth + offset;
 		if (flags & F_3D)
 		{
-			if (MCcurtheme  && borderwidth == DEFAULT_BORDER && MCcurtheme->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FRAME))
+			if (MCThemeGetCurrent()  && borderwidth == DEFAULT_BORDER && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FRAME))
 			{
 				MCWidgetInfo winfo;
 				// OXT-Beyond: a frame that is a line with round corners, as
@@ -2635,19 +2635,19 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 				// 3 pixels in: the card showed through between them. So all
 				// that is inside the line is filled here first. (The themes
 				// of Windows and macOS have this type too, and no such gap.)
-				if (flags & F_OPAQUE && IsNativeGTK() && MCcurtheme->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL))
+				if (flags & F_OPAQUE && IsNativeGTK() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL))
 				{
 					winfo.type = WTHEME_TYPE_TEXTFIELD_FILL;
 					getwidgetthemeinfo(winfo);
 					setfillforeground(dc);
-					MCcurtheme->drawwidget(dc, winfo, trect);
+					MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
 				}
 				winfo.type = WTHEME_TYPE_TEXTFIELD_FRAME;
-				if (MCcurtheme->iswidgetsupported(WTHEME_TYPE_LISTBOX_FRAME)
+				if (MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_LISTBOX_FRAME)
 				        && flags & F_LIST_BEHAVIOR)
 					winfo.type = WTHEME_TYPE_LISTBOX_FRAME;
 				getwidgetthemeinfo(winfo);
-				MCcurtheme->drawwidget(dc, winfo, trect);
+				MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
 			}
 			else
 				draw3d(dc, trect, ETCH_SUNKEN, borderwidth);
@@ -2675,7 +2675,7 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 
 	if (state & CS_KFOCUSED && borderwidth != 0
 	        && !(extraflags & EF_NO_FOCUS_BORDER) &&
-	        !(MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK) )
+	        !(MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK) )
 		drawfocus(dc, p_dirty);
 
 	if (!p_isolated)

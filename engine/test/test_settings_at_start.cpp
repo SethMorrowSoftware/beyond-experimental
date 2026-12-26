@@ -31,11 +31,16 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "imagelist.h"
 #include "interface-settings.h"
+#include "redraw.h"
+#include "securemode.h"
 #include "sellst.h"
 #include "stack.h"
 #include "stackfileformat.h"
 #include "stacklst.h"
+#include "startup.h"
 #include "uidc.h"
+#include "urlresult.h"
+#include "util.h"
 
 #include <string>
 #include <vector>
@@ -77,8 +82,8 @@ protected:
 	void start(const char *p_engine = "/folder/engine")
 	{
 		X_clear_globals();
-		MCcmd = MCSTR(p_engine);
-		MCpatternlist = new MCImageList;
+		MCStartupSetEnginePath(MCSTR(p_engine));
+		MCPatternsInitialize();
 		MCselected = new MCSellist;
 		MCstacks = new MCStacklist(true);
 		// (that of an engine without windows)
@@ -96,8 +101,8 @@ protected:
 		MCstacks = nil;
 		delete MCselected;
 		MCselected = nil;
-		delete MCpatternlist;
-		MCpatternlist = nil;
+		MCPatternsFinalize();
+		MCStartupFinalize();
 	}
 
 	template<typename T>
@@ -193,6 +198,15 @@ protected:
 		std::vector<uinteger_t> t_list(t_dashes, t_dashes + t_count);
 		MCMemoryDeleteArray(t_dashes);
 		return t_list;
+	}
+
+	// "10,20,30,40", its left, top, width and height
+	std::string window_bounds(void)
+	{
+		MCRectangle t_rect;
+		MCInterfaceGetWindowBoundingRect(*m_ctxt, t_rect);
+		return std::to_string(t_rect . x) + "," + std::to_string(t_rect . y) + "," +
+		       std::to_string(t_rect . width) + "," + std::to_string(t_rect . height);
 	}
 
 	uinteger_t next_busy_cursor(void)
@@ -389,6 +403,57 @@ TEST_F(settings_at_start, the_names_of_the_colors)
 	begins_with_no_name(MCInterfaceGetAccentColor, MCInterfaceSetAccentColor);
 	begins_with_no_name(MCInterfaceGetHiliteColor, MCInterfaceSetHiliteColor);
 	begins_with_no_name(MCInterfaceGetSelectionHandleColor, MCInterfaceSetSelectionHandleColor);
+}
+
+// (The screen says which they are, and that of a computer with a desktop asks the system.
+// The one here is that of an engine without windows)
+TEST_F(settings_at_start, the_colors_that_the_system_gives)
+{
+	EXPECT_EQ("0,0,128", color_of(MCInterfaceGetHiliteColor));
+	EXPECT_EQ("0,0,128", color_of(MCInterfaceGetAccentColor));
+	EXPECT_EQ("0,0,0", color_of(MCInterfaceGetSelectionHandleColor));
+
+	MCInterfaceNamedColor t_color;
+	t_color . color . red = 0xffff;
+	t_color . color . green = t_color . color . blue = 0;
+	t_color . name = nil;
+	MCInterfaceSetHiliteColor(*m_ctxt, t_color);
+	MCInterfaceSetAccentColor(*m_ctxt, t_color);
+	MCInterfaceSetSelectionHandleColor(*m_ctxt, t_color);
+	EXPECT_EQ("255,0,0", color_of(MCInterfaceGetHiliteColor));
+	EXPECT_EQ("255,0,0", color_of(MCInterfaceGetAccentColor));
+	EXPECT_EQ("255,0,0", color_of(MCInterfaceGetSelectionHandleColor));
+
+	end();
+	start();
+	EXPECT_EQ("0,0,128", color_of(MCInterfaceGetHiliteColor));
+	EXPECT_EQ("0,0,128", color_of(MCInterfaceGetAccentColor));
+	EXPECT_EQ("0,0,0", color_of(MCInterfaceGetSelectionHandleColor));
+}
+
+// (0 is "Motif", which it is where the system has no theme, and 2 is "Windows 95")
+TEST_F(settings_at_start, the_lookAndFeel)
+{
+	begins_again<intenum_t>(MCInterfaceGetLookAndFeel, MCInterfaceSetLookAndFeel, LF_MOTIF, LF_WIN95);
+}
+
+// What scripts may not do any more (securemode.cpp). There is no way back from it until
+// the engine ends
+TEST_F(settings_at_start, the_secureMode)
+{
+	bool t_value = true;
+	MCEngineGetSecureMode(*m_ctxt, t_value);
+	EXPECT_FALSE(t_value);
+	MCEngineSetSecureMode(*m_ctxt, true);
+	MCEngineGetSecureMode(*m_ctxt, t_value);
+	EXPECT_TRUE(t_value);
+	EXPECT_TRUE(MCSecureModeIsHelper());
+
+	end();
+	start();
+	MCEngineGetSecureMode(*m_ctxt, t_value);
+	EXPECT_FALSE(t_value);
+	EXPECT_FALSE(MCSecureModeIsHelper());
 }
 
 TEST_F(settings_at_start, the_penColor_and_the_brushColor)
@@ -610,6 +675,33 @@ TEST_F(settings_at_start, what_stops_a_script)
 	EXPECT_FALSE(MCEngineAreScriptsAborted());
 }
 
+TEST_F(settings_at_start, the_end_of_the_engine)
+{
+	EXPECT_FALSE(MCEngineIsQuitting());
+	EXPECT_EQ(0, MCEngineGetExitStatus());
+
+	MCEngineSetExitStatus(5);
+	EXPECT_FALSE(MCEngineIsQuitting());
+
+	// (The handlers that run go on)
+	MCEngineQuit();
+	EXPECT_TRUE(MCEngineIsQuitting());
+	EXPECT_FALSE(MCexitall);
+
+	MCEngineCancelQuit();
+	EXPECT_FALSE(MCEngineIsQuitting());
+	EXPECT_EQ(5, MCEngineGetExitStatus());
+
+	MCEngineQuitAndExitHandlers();
+	EXPECT_TRUE(MCEngineIsQuitting());
+	EXPECT_TRUE(MCexitall);
+
+	end();
+	start();
+	EXPECT_FALSE(MCEngineIsQuitting());
+	EXPECT_EQ(0, MCEngineGetExitStatus());
+}
+
 TEST_F(settings_at_start, the_dialogData)
 {
 	// Nothing, which is not the same as empty
@@ -630,6 +722,93 @@ TEST_F(settings_at_start, the_dialogData)
 }
 
 // (show groups and hide groups draw the open stacks anew, which needs a screen)
+TEST_F(settings_at_start, how_links_look)
+{
+	EXPECT_EQ("0,0,239", color_of(MCInterfaceGetLinkColor));
+	EXPECT_EQ("255,0,0", color_of(MCInterfaceGetLinkHiliteColor));
+	EXPECT_EQ("81,24,128", color_of(MCInterfaceGetLinkVisitedColor));
+	begins_with_no_name(MCInterfaceGetLinkColor, MCInterfaceSetLinkColor);
+	begins_with_no_name(MCInterfaceGetLinkHiliteColor, MCInterfaceSetLinkHiliteColor);
+	begins_with_no_name(MCInterfaceGetLinkVisitedColor, MCInterfaceSetLinkVisitedColor);
+	begins_again(MCInterfaceGetUnderlineLinks, MCInterfaceSetUnderlineLinks, true);
+
+	// (an engine that ends lets go of the names, and leaves the links as they begin)
+	MCInterfaceNamedColor t_color;
+	t_color . color . red = t_color . color . green = t_color . color . blue = 0;
+	t_color . name = MCSTR("black");
+	MCInterfaceSetLinkColor(*m_ctxt, t_color);
+	EXPECT_EQ("0,0,0", color_of(MCInterfaceGetLinkColor));
+	MCInterfaceFinalize(*m_ctxt);
+	EXPECT_EQ("(none)", name_of(MCInterfaceGetLinkColor));
+	EXPECT_EQ("0,0,239", color_of(MCInterfaceGetLinkColor));
+}
+
+// (The screen of a computer with a desktop says how large it is when it opens)
+TEST_F(settings_at_start, where_stacks_open)
+{
+	EXPECT_EQ("0,0,0,0", window_bounds());
+
+	MCRectangle t_rect;
+	MCU_set_rect(t_rect, 10, 20, 30, 40);
+	MCInterfaceSetWindowBoundingRect(*m_ctxt, t_rect);
+	EXPECT_EQ("10,20,30,40", window_bounds());
+
+	end();
+	start();
+	EXPECT_EQ("0,0,0,0", window_bounds());
+}
+
+TEST_F(settings_at_start, the_bufferHiddenImages)
+{
+	begins_again(MCInterfaceGetBufferImages, MCInterfaceSetBufferImages, false);
+}
+
+// That of a text or of a cursor is opened though it is hidden, whatever a script set
+TEST_F(settings_at_start, hidden_images_that_are_seen_elsewhere)
+{
+	for (bool t_setting : {false, true})
+	{
+		MCInterfaceSetBufferImages(*m_ctxt, t_setting);
+		{
+			MCHiddenImagesAreOpened t_text;
+			EXPECT_TRUE(MCInterfaceControlSettings() . buffer_hidden_images);
+			{
+				MCHiddenImagesAreOpened t_cursor;
+				EXPECT_TRUE(MCInterfaceControlSettings() . buffer_hidden_images);
+			}
+			EXPECT_TRUE(MCInterfaceControlSettings() . buffer_hidden_images);
+		}
+		EXPECT_EQ(t_setting, MCInterfaceControlSettings() . buffer_hidden_images);
+	}
+}
+
+// How often the screen is locked (redraw.cpp)
+TEST_F(settings_at_start, the_locks_of_the_screen)
+{
+	EXPECT_FALSE(MCRedrawIsScreenLocked());
+	MCRedrawLockScreen();
+	MCRedrawLockScreen();
+	EXPECT_TRUE(MCRedrawIsScreenLocked());
+
+	uint2 t_locks = 0;
+	MCRedrawSaveLockScreen(t_locks);
+	EXPECT_EQ(2, t_locks);
+
+	end();
+	start();
+	EXPECT_FALSE(MCRedrawIsScreenLocked());
+
+	// (what a handler does when it ends, to the locks of what called it)
+	MCRedrawRestoreLockScreen(t_locks);
+	EXPECT_TRUE(MCRedrawIsScreenLocked());
+}
+
+// How many waits go on (uidc.cpp)
+TEST_F(settings_at_start, the_waitDepth)
+{
+	EXPECT_EQ(0, MCscreen -> getwaitdepth());
+}
+
 TEST_F(settings_at_start, the_underline_of_HyperCards_grouped_text)
 {
 	EXPECT_FALSE(MCInterfaceControlSettings() . underline_hypertalk_groups);
@@ -727,6 +906,30 @@ TEST_F(settings_at_start, how_sockets_are_opened)
 
 	EXPECT_EQ("", text_of(MCSecurityGetSslCertificates));
 	begins_again(MCSecurityGetSslCertificates, MCSecuritySetSslCertificates, "/folder/one.pem");
+}
+
+// (X_open and X_close make it and let it go)
+TEST_F(settings_at_start, what_the_last_URL_gave)
+{
+	MCUrlResultInitialize();
+	EXPECT_TRUE(MCValueIsEmpty(MCUrlResultGet()));
+
+	EXPECT_TRUE(MCUrlResultSet(MCSTR("first")));
+	MCUrlResultAppend(MCSTR(" and "));
+	MCUrlResultAppend(MCSTR("second"));
+	MCAutoValueRef t_copy;
+	EXPECT_TRUE(MCUrlResultCopy(&t_copy));
+	EXPECT_TRUE(MCValueIsEqualTo(MCSTR("first and second"), *t_copy));
+
+	MCUrlResultClear();
+	EXPECT_TRUE(MCValueIsEmpty(MCUrlResultGet()));
+	EXPECT_TRUE(MCValueIsEqualTo(MCSTR("first and second"), *t_copy));
+
+	EXPECT_TRUE(MCUrlResultSet(MCSTR("left over")));
+	MCUrlResultFinalize();
+	MCUrlResultInitialize();
+	EXPECT_TRUE(MCValueIsEmpty(MCUrlResultGet()));
+	MCUrlResultFinalize();
 }
 
 TEST_F(settings_at_start, the_httpHeaders)

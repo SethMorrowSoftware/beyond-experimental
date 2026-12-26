@@ -180,9 +180,21 @@ public:
 	MCControl *getfirstcontrol(void) const { return controls; }
 	// (Neither does this: it only takes the control off the list)
 	MCControl *takefirstcontrol(void) { return controls != NULL ? controls->remove(controls) : NULL; }
-	// An ungrouped group is kept for the next one to be made (MCsavegroupptr).
+	// OXT-Beyond: the groups that were ungrouped are kept, for a card that was not open
+	// then can still name one, and the next group to be made is one of them.
+	// (X_clear_globals and X_close call these two)
+	static void initializeungrouped(void);
+	static void deleteungrouped(void);
+	// The group to put controls into next (makegroup): one of those, or else a new one
+	// like the templateGroup
+	static MCGroup *takeungroupedornew(void);
+	// Makes it one of them. (Its stack has it no more)
+	void keepasungrouped(void);
 	// Takes it from there; false if it is not one of those
 	bool takefromungrouped(void);
+	// Makes it one of the stack's again, for it gets something to hold on another
+	// card that it was on
+	void rejoinstack(void);
 	void setcontrols(MCControl *newcontrols);
 	void appendcontrol(MCControl *cptr);
 	void removecontrol(MCControl *cptr, Boolean cf);
@@ -346,5 +358,28 @@ public:
 	virtual void SetTopMargin(MCExecContext& ctxt, integer_t p_margin);
 	virtual void SetBottomMargin(MCExecContext& ctxt, integer_t p_margin);
     virtual void SetMargins(MCExecContext& ctxt, const MCInterfaceMargins& p_margins);
+
+private:
+	static MCGroup *s_ungrouped;
+};
+
+// OXT-Beyond: how far the groups are scrolled that what is being saved is in. Their scroll
+// is not saved: the rects and the points of what they have are written as they are without
+// it. There is one of these while a group writes what it has, which adds its own scroll,
+// and one without a scroll while a stack or a copied object is written
+class MCGroupSaveOffset
+{
+public:
+	MCGroupSaveOffset(void);
+	MCGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y);
+	~MCGroupSaveOffset(void);
+	MCGroupSaveOffset(const MCGroupSaveOffset&) = delete;
+	MCGroupSaveOffset& operator = (const MCGroupSaveOffset&) = delete;
+
+	static const MCPoint& Get(void) { return s_offset; }
+
+private:
+	MCPoint m_before;
+	static MCPoint s_offset;
 };
 #endif

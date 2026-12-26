@@ -31,6 +31,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "startup.h"
 #include "interface-settings.h"
 #include "util.h"
 #include "stack.h"
@@ -160,7 +161,7 @@ MCMacWindowStyle MCMacGetWindowStyle(const MCWindowTraits& p_traits)
 
 void MCStack::realize(void)
 {
-	if (!MCnoui)
+	if (MCStartupHasUI())
 	{
 		// Sort out fullscreen mode
 		

@@ -74,7 +74,7 @@ MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform& x_transform
 
 	MCRectangle t_rect;
 	t_rect = t_content;
-	if (MClockscreen != 0)
+	if (MCRedrawIsScreenLocked())
 	{
 		// The window gets the stack's rect when the screen is unlocked. (Without the
 		// stack's scale, that was wrong for one that has a scaleFactor or fills the screen)

@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 #include "templateobjects.h"
 #include "cursors.h"
+#include "interface-settings.h"
 
 #include "context.h"
 #include "packed.h"
@@ -304,7 +305,7 @@ void MCImage::cutimage()
 		return;
 	}
 	
-	if (isediting() || convert_to_mutable())
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->cutoutsel();
 	}
@@ -709,8 +710,7 @@ MCBrush *MCImage::getbrush(Tool p_which)
 extern bool MCImageDitherAlphaInPlace(MCImageBitmap *p_bitmap);
 MCCursorRef MCImage::createcursor()
 {
-	Boolean ob = MCbufferimages;
-	MCbufferimages = True;
+	MCHiddenImagesAreOpened t_opened;
 	MCCursorRef t_cursor;
 	int32_t t_xhot, t_yhot;
 	
@@ -732,8 +732,6 @@ MCCursorRef MCImage::createcursor()
 	unlockbitmap(t_bitmap);
 
 	closeimage();
-
-	MCbufferimages = ob;
 
 	// OXT-Beyond: an image with no picture makes no cursor. Scaling it down to
 	// the largest size of a cursor, or taking its colors away where cursors

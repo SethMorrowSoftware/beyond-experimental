@@ -104,6 +104,9 @@ struct MCWindowSettings
 	bool system_file_selector = true;
 	bool system_color_selector = true;
 	bool system_print_selector = true;
+	// The part of the screen that a stack opens in (windowBoundingRect). A screen
+	// that opens says which: all of it but for the system's own bars
+	MCRectangle bounding_rect = {0, 0, 0, 0};
 };
 
 const MCWindowSettings& MCInterfaceWindowSettings(void);
@@ -125,6 +128,8 @@ struct MCControlSettings
 	// hyperTalkCompatible is true, is underlined (show groups, hide groups);
 	// HyperCard began without
 	bool underline_hypertalk_groups = false;
+	// Whether an image that is hidden is opened with its card (bufferHiddenImages)
+	bool buffer_hidden_images = false;
 };
 
 const MCControlSettings& MCInterfaceControlSettings(void);
@@ -144,6 +149,25 @@ struct MCFormatSettings
 
 const MCFormatSettings& MCInterfaceFormatSettings(void);
 
+// The colors that the system has for its own controls. The screen says which they are when
+// it opens, and a script can choose others
+struct MCSystemColorSettings
+{
+	// What is chosen in a list, a text or a menu (hiliteColor)
+	MCColor hilite_color = {0, 0, 0x8080};
+	// The buttons and the menus that are chosen (accentColor)
+	MCColor accent_color = {0, 0, 0};
+	// The handles of what the pointer tool has selected (selectionHandleColor)
+	MCColor selection_handle_color = {0, 0, 0};
+};
+
+const MCSystemColorSettings& MCInterfaceSystemColorSettings(void);
+
+// How links look, but for those of a stack that has this of its own
+// (MCStack::getlinkatts): the linkColor, the linkHiliteColor, the linkVisitedColor and
+// the underlineLinks
+const Linkatts& MCInterfaceLinkSettings(void);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // The few that the engine itself changes too
@@ -153,13 +177,31 @@ void MCInterfaceChangeIdleRate(int4 p_rate);
 void MCInterfaceChangeDragSpeed(uint2 p_speed);
 void MCInterfaceChangeRelayerGroupedControls(bool p_value);
 void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value);
+void MCInterfaceChangeUnderlineLinks(bool p_value);
+void MCInterfaceChangeWindowBoundingRect(const MCRectangle& p_rect);
 
 // Without what a script's change of these does besides: the names of the colors stay
 // as they are, and so do the patterns
 void MCInterfaceChangePaintColors(const MCColor& p_pen, const MCColor& p_brush);
+// (the names of the colors stay here as well)
+void MCInterfaceChangeSystemColors(const MCSystemColorSettings& p_colors);
 // What a click with the dropper tool does
 void MCInterfacePickPenColor(const MCColor& p_color);
 void MCInterfacePickBrushColor(const MCColor& p_color);
+
+// While there is one of these, an image that is hidden is opened as if the
+// bufferHiddenImages were true: that of a text or of a cursor, which is seen there
+class MCHiddenImagesAreOpened
+{
+public:
+	MCHiddenImagesAreOpened(void);
+	~MCHiddenImagesAreOpened(void);
+	MCHiddenImagesAreOpened(const MCHiddenImagesAreOpened&) = delete;
+	MCHiddenImagesAreOpened& operator = (const MCHiddenImagesAreOpened&) = delete;
+
+private:
+	bool m_before;
+};
 
 ////////////////////////////////////////////////////////////////////////////////
 

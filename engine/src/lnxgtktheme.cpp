@@ -398,11 +398,11 @@ static MCXImageCache *s_image_cache;
 static gboolean reload_theme(void)
 {
 	Boolean reload = True;
-	if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK)
+	if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
 	{
 		// (which removes the pictures of the theme before)
-		MCcurtheme->unload();
-		MCcurtheme->load();
+		MCThemeGetCurrent()->unload();
+		MCThemeGetCurrent()->load();
 
 		// MW-2011-08-17: [[ Redraw ]] The theme has changed so redraw everything.
 		MCRedrawDirtyScreen();
@@ -489,9 +489,10 @@ Boolean MCNativeTheme::load()
 		MCscreen->background_pixel = tbackcolor;//tcolor = zcolor;
 		
 		// MW-2012-01-27: [[ Bug 9511 ]] Set the hilite color based on the current GTK theme.
-		MCColor thilitecolor;
-		moz_gtk_get_widget_color(GTK_STATE_SELECTED, thilitecolor.red, thilitecolor.green, thilitecolor.blue);
-		MChilitecolor = thilitecolor;
+		MCSystemColorSettings t_colors;
+		t_colors = MCInterfaceSystemColorSettings();
+		moz_gtk_get_widget_color(GTK_STATE_SELECTED, t_colors . hilite_color . red, t_colors . hilite_color . green, t_colors . hilite_color . blue);
+		MCInterfaceChangeSystemColors(t_colors);
 	}
 
 	return true;

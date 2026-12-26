@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 
 #include "context.h"
@@ -108,10 +109,10 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 
 	MCWidgetInfo winfo;
 	winfo.type = (Widget_Type)getwidgetthemetype();
-	if (MCcurtheme && MCcurtheme->iswidgetsupported(winfo.type))
+	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
 	{
 		getwidgetthemeinfo(winfo);
-		MCcurtheme->drawwidget(dc, winfo, rect);
+		MCThemeGetCurrent()->drawwidget(dc, winfo, rect);
 #ifdef _MAC_DESKTOP
 		// MW-2012-09-17: [[ Bug 9212 ]] If we are a progress bar then make sure
 		//   we animate.
@@ -137,7 +138,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 	else
 	{
 		MCRectangle frect = compute_bar();
-		if (MClook == LF_MOTIF && state & CS_KFOCUSED
+		if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED
 		        && !(extraflags & EF_NO_FOCUS_BORDER))
 			drawfocus(dc, p_dirty);
 
@@ -160,13 +161,13 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 		//window's progress bar, Motif's scrollbar and
 		//Mac's regular scroll bar need to have rectangle
 		//no need to fill the background for Win's Progress & Scale bars
-		if (MClook == LF_WIN95 && !(flags & F_SB_STYLE))
+		if (MCThemeGetLook() == LF_WIN95 && !(flags & F_SB_STYLE))
 		{
 			dc->setforeground(dc->getgray());
 			dc->setbackground(MCscreen->getwhite());
 			dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
 			dc->fillrect(trect);
-			dc->setbackground(MCzerocolor);
+			dc->setbackground(MCscreen->zero_pixel);
 			dc->setfillstyle(FillSolid, nil, 0, 0);
 		}
 		else		
@@ -174,7 +175,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 			// OXT-Beyond: a vertical scale in the Windows look has no trough,
 			//   as a horizontal one has none (iswinverticalscale())
 			if (!issbdisabled() && flags & F_OPAQUE
-			        && (MClook == LF_MOTIF || flags & F_PROGRESS
+			        && (MCThemeGetLook() == LF_MOTIF || flags & F_PROGRESS
 			            || getstyleint(flags) == F_VERTICAL
 			            || (IsMacEmulatedLF() && !(flags & F_SB_STYLE)))
 			        && !iswinverticalscale())
@@ -258,7 +259,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 		else
 		{ //draw Scale and Scrollbar
 			MCRectangle thumb = compute_thumb(thumbpos);
-			if (MClook != LF_MOTIF && flags & F_SCALE
+			if (MCThemeGetLook() != LF_MOTIF && flags & F_SCALE
 			        && getstyleint(flags) == F_HORIZONTAL)
 			{
 				if (IsMacEmulatedLF())
@@ -274,7 +275,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 				{
 					if (thumb.width > 0 && thumb.height > 0)
 					{
-						if (MClook != LF_MOTIF && flags & F_OPAQUE)
+						if (MCThemeGetLook() != LF_MOTIF && flags & F_OPAQUE)
 							if (IsMacEmulatedLF())
 							{
 								if (state & CS_SCROLL)
@@ -394,7 +395,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 				}
 				else
 				{
-					if (MClook == LF_MOTIF || !(flags & F_SB_STYLE)
+					if (MCThemeGetLook() == LF_MOTIF || !(flags & F_SB_STYLE)
 					        || getstyleint(flags) == F_VERTICAL)
 						drawborder(dc, frect, 1);
 				}
@@ -403,7 +404,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 			{
 				// OXT-Beyond: nor a border round a vertical scale in the
 				//   Windows look (iswinverticalscale())
-				if ((MClook != LF_WIN95 || !(flags & F_SCALE)
+				if ((MCThemeGetLook() != LF_WIN95 || !(flags & F_SCALE)
 				        || getstyleint(flags) == F_VERTICAL)
 				    && !iswinverticalscale())
 				{
@@ -566,7 +567,7 @@ void MCScrollbar::DrawWinProgressBar(MCDC *dc, MCRectangle &trect, int2 endpos)
 			setforeground(dc, DI_HILITE, False);
 		else
 		{
-			dc->setforeground(MCaccentcolor);
+			dc->setforeground(MCInterfaceSystemColorSettings() . accent_color);
 			dc->setfillstyle(FillSolid, nil, 0, 0);
 		}
 		uint2 blockwidth = trect.height * 2 / 3;
@@ -965,7 +966,7 @@ void MCScrollbar::drawvalue(MCDC *dc, MCRectangle &thumb)
 			if (sx + tw > rect.x + rect.width)
 				sx = rect.x + rect.width - tw;
 			uint2 sy;
-			if (MClook == LF_MOTIF)
+			if (MCThemeGetLook() == LF_MOTIF)
 				sy = rect.y + fascent;
 			else
 				sy = rect.y + rect.height - fdescent;
@@ -1151,8 +1152,8 @@ uint2 MCScrollbar::getwidgetthemetype()
 	// MW-2009-11-01: Make sure we don't divide by zero for 0-width scrollbarwidth's in the field!
 	if (IsMacLFAM())
 		smallscrollbarsize = 14;
-	else if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK)
-		smallscrollbarsize = MCU_min(smallscrollbarsize,MCcurtheme->getmetric(WTHEME_METRIC_TRACKSIZE) - 5);
+	else if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
+		smallscrollbarsize = MCU_min(smallscrollbarsize,MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TRACKSIZE) - 5);
 	if (flags & F_PROGRESS)
 		return WTHEME_TYPE_PROGRESSBAR;
 	if (flags & F_SCALE)

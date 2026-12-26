@@ -1263,22 +1263,22 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		fontstyle = pstyle;
 
 	MCField *f = parent->getparent();
-	Boolean ull = MClinkatts.underline;
+	Boolean ull = MCInterfaceLinkSettings() . underline;
 
-	MCColor *t_foreground_color;
+	const MCColor *t_foreground_color;
 	t_foreground_color = NULL;
 
 	// MW-2008-02-05: [[ Bug 5821 ]] Compute the appropriate foreground color here and use
 	//   it to set the foreground either side of the selected run.
 	if (fontstyle & FA_LINK)
 	{
-		Linkatts *a = f->getstack()->getlinkatts();
+		const Linkatts *a = f->getstack()->getlinkatts();
 		// OXT-Beyond: in a stack whose hyperTalkCompatible is true, link
 		//   text is HyperCard's grouped text, which HyperCard drew as the
 		//   text it was, in its own colour, clicked or not, and underlined
 		//   only after "show groups"; unless the stack has link colours or
 		//   an underlineLinks of its own
-		if (a == &MClinkatts && f->getstack()->ishypertalkcompatible())
+		if (a == &MCInterfaceLinkSettings() && f->getstack()->ishypertalkcompatible())
 			ull = MCInterfaceControlSettings() . underline_hypertalk_groups;
 		else
 		{
@@ -1502,7 +1502,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 	if (flags & F_HAS_BACK_COLOR)
 	{
 		f -> setwordsback(t_old_words_back);
-		dc->setbackground(MCzerocolor);
+		dc->setbackground(MCscreen->zero_pixel);
 	}
 
 	// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.
@@ -1933,10 +1933,10 @@ void MCBlock::openimage()
 
 		if (atts->image != NULL)
 		{
-			Boolean ob = MCbufferimages;
-			MCbufferimages = True;
-			atts->image->open();
-			MCbufferimages = ob;
+			{
+				MCHiddenImagesAreOpened t_opened;
+				atts->image->open();
+			}
 			atts->image->addneed(t_field);
 		}
 	}
@@ -2359,7 +2359,7 @@ MCBlock *MCBlock::GetPrevBlockVisualOrder()
     return nil;
 }
 
-void MCBlock::setcolorfornormaltext(MCDC* dc, MCColor* p_color)
+void MCBlock::setcolorfornormaltext(MCDC* dc, const MCColor* p_color)
 {
     MCField* f = parent->getparent();
     
@@ -2378,7 +2378,7 @@ void MCBlock::setcolorforhilite(MCDC* dc)
     f->setforeground(dc, DI_PSEUDO_TEXT_BACKGROUND_SEL, False, True);
 }
 
-void MCBlock::setcolorforselectedtext(MCDC* dc, MCColor* p_color)
+void MCBlock::setcolorforselectedtext(MCDC* dc, const MCColor* p_color)
 {
     MCField* f = parent->getparent();
     

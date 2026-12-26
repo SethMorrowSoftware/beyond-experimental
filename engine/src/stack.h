@@ -835,8 +835,19 @@ public:
 	void removevclip(MCVideoClip *vptr);
 	void appendcontrol(MCControl *cptr);
 	void removecontrol(MCControl *cptr);
-	// Takes a shared group off all the cards but its parent
-	void removefromcards(MCGroup *p_group);
+	// The group that a control is in, if it is in one. The parent of a shared group
+	// does not tell: it is the card that shows it, also when relayer has put it into
+	// another group
+	MCGroup *getgroupwith(MCControl *p_control);
+	// Whether one of the cards names a group
+	bool isoncards(MCGroup *p_group);
+	// Whether an object is this group, or in it at any depth
+	bool isingroup(MCObject *p_object, MCObject *p_group);
+	// Takes a shared group off all the cards, but for one that takes it off itself
+	void removefromcards(MCGroup *p_group, MCCard *p_except = nullptr);
+	// Does so with the shared groups that are in a group, also on a card that is not one
+	// of the stack's any more
+	void removecontentsfromcards(MCGroup *p_group, MCCard *p_other = nullptr);
 	void appendcard(MCCard *cptr);
 	void removecard(MCCard *cptr);
 	MCObject *getsubstackobjid(Chunk_term type, uint4 inid);
@@ -861,7 +872,8 @@ public:
 	void markfind(MCExecContext &ctxt, Find_mode mode, MCStringRef,
 	              MCChunk *, Boolean mark);
     void mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark);
-	Linkatts *getlinkatts();
+	// Its own, or those that all stacks have (MCInterfaceLinkSettings)
+	const Linkatts *getlinkatts();
 	Boolean cantabort()
 	{
 		return (flags & F_CANT_ABORT) != 0;

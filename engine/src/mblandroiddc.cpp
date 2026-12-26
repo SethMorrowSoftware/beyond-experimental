@@ -27,6 +27,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "printer.h"
 #include "globals.h"
+#include "engine-settings.h"
+#include "startup.h"
 #include "callstack.h"
 #include "dispatch.h"
 #include "stack.h"
@@ -574,7 +576,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	Boolean reset = False;
 	Boolean done = False;
 
-	MCwaitdepth++;
+	m_wait_depth++;
 
 	do
 	{
@@ -598,7 +600,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			if (anyevent)
 				done = True;
 
-			if (MCquit)
+			if (MCEngineIsQuitting())
 			{
 			s_java_env->PopLocalFrame(nullptr);
 				abort = True;
@@ -615,7 +617,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 				break;
 			}
 
-			if (MCquit)
+			if (MCEngineIsQuitting())
 			{
 				s_java_env->PopLocalFrame(nullptr);
 				abort = True;
@@ -661,7 +663,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		// probe's 20 s wait, run 42558963714 of android-engine.yml). In
 		// LiveCode 9.6.3 the app hung there for good (doDestroy says why), so
 		// no script went on after its wait either
-		if (MCquit || !s_engine_running)
+		if (MCEngineIsQuitting() || !s_engine_running)
 		{
 			abort = True;
 			break;
@@ -669,7 +671,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	}
 	while(!done);
 
-	MCwaitdepth--;
+	m_wait_depth--;
 
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.
@@ -1313,7 +1315,7 @@ IO_handle android_get_mainstack_stream(void)
 
 	MCAutoStringRef t_asset_filename;
 
-	if (!MCStringFormat(&t_asset_filename, "%@/revandroidmain.rev", MCcmd))
+	if (!MCStringFormat(&t_asset_filename, "%@/revandroidmain.rev", MCStartupGetEnginePath()))
 		return nil;
     
     return MCS_open(*t_asset_filename, kMCOpenFileModeRead, False, False, 0);
@@ -1386,8 +1388,8 @@ static void *mobile_main(void *arg)
 
 	MCLog("args[0] = %@", t_args[0]);
 
-	// Make sure MCquit is false before we start running things
-	MCquit = False;
+	// Make sure that nothing says quit before we start running things
+	MCEngineCancelQuit();
 	MCexitall = False;
 
 	// Initialize and the run the main loop
@@ -1444,7 +1446,7 @@ static void *mobile_main(void *arg)
 		// PM-2015-02-02: [[ Bug 14456 ]] Make sure the billing provider is properly initialized before a preopenstack/openstack message is sent
 		MCAndroidInitEngine();
 
-		if (!MCquit)
+		if (!MCEngineIsQuitting())
 			MCdispatcher -> gethome() -> open();
 
 		MCLog("Hiding splash screen");
@@ -2766,7 +2768,6 @@ bool MCAndroidSetOrientationMap(int p_map[4], const char *p_mapping)
 // identify device / android version by:
 //    MANUFACTURER|MODEL|DEVICE|VERSION.RELEASE|VERSION.INCREMENTAL
 
-extern MCStringRef MCcmd;
 
 bool MCAndroidLoadDeviceConfiguration()
 {
@@ -2790,7 +2791,7 @@ bool MCAndroidLoadDeviceConfiguration()
 		t_success = MCAndroidInitBuildInfo();
 
 	if (t_success)
-		t_success = MCStringFormat(&t_config_file_path, "%@/lc_device_config.txt", MCcmd);
+		t_success = MCStringFormat(&t_config_file_path, "%@/lc_device_config.txt", MCStartupGetEnginePath());
 
 	if (t_success)
 	{

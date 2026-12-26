@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "system.h"
 #include "eventqueue.h"
+#include "urlresult.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -352,10 +353,10 @@ void MCS_geturl(MCObject *p_target, MCStringRef p_url)
 	if (t_success)
 	{
 		/* Save the data */
-		MCurlresult->clear();
+		MCUrlResultClear();
 		if (t_state.data != nil)
 		{
-			MCurlresult->setvalueref(t_state.data);
+			MCUrlResultSet(t_state.data);
 		}
 
 		/* Save the error (if necessary) */
@@ -531,7 +532,7 @@ void MCS_loadurl(MCObject *p_object, MCStringRef p_url, MCNameRef p_message)
         MCValueRelease(t_state -> data);
         MCValueRelease(t_state -> url);
         MCValueRelease(t_state -> message);
-		MCurlresult -> clear();
+		MCUrlResultClear();
 		MCresult->sets("error: load URL failed");
         MCMemoryDestroy(t_state);
 	}
@@ -615,7 +616,7 @@ void MCS_posttourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
 	
 	if (t_success)
 	{
-		MCurlresult -> clear();
+		MCUrlResultClear();
         MCresult -> clear();
 		
 		while(t_state . status != kMCSystemUrlStatusFinished && t_state . status != kMCSystemUrlStatusError)
@@ -625,11 +626,11 @@ void MCS_posttourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
 		{
 			MCresult -> clear();
             if (t_state . data != nil)
-                MCurlresult -> setvalueref(t_state . data);
+                MCUrlResultSet(t_state . data);
 		}
 		else
 		{
-			MCurlresult -> clear();
+			MCUrlResultClear();
             if (t_state . data != nil)
                 MCresult -> setvalueref(t_state . data);
 		}
@@ -702,7 +703,7 @@ void MCS_putintourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
 	
 	if (t_success)
 	{
-		MCurlresult->clear();
+		MCUrlResultClear();
 		
 		while (t_state.status != kMCSystemUrlStatusUploaded && t_state.status != kMCSystemUrlStatusError)
 			MCscreen->wait(60.0, True, True);
@@ -807,13 +808,13 @@ void MCS_downloadurl(MCObjectHandle p_target, MCStringRef p_url, MCStringRef p_f
 
 void MCS_deleteurl(MCObject *p_object, MCStringRef p_url)
 {
-	MCurlresult -> clear();
+	MCUrlResultClear();
 	MCresult -> sets("not implemented");
 }
 
 void MCS_unloadurl(MCObject *p_object, MCStringRef p_url)
 {
-	MCurlresult -> clear();
+	MCUrlResultClear();
 	MCresult -> sets("not implemented");
 }
 

@@ -34,6 +34,7 @@
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
+#include "startup.h"
 #include "processtable.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -247,7 +248,7 @@ bool MCWindowsProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, inten
     bool t_started;
     bool t_access_denied = false;
     // There's no such thing as Elevation before Vista (majorversion 6)
-    if (!p_elevated || MCmajorosversion < MCOSVersionMake(6,0,0))
+    if (!p_elevated || MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
     {
         MCAutoStringRefAsLPWSTR t_cmdline_wstr;
         /* UNCHECKED */ t_cmdline_wstr.Lock(*t_cmdline);
@@ -330,7 +331,7 @@ bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsP
 	HANDLE t_process_handle = NULL;
 	DWORD t_process_id = 0;
 
-	if (!t_slave_wstr.Lock(MCcmd) ||
+	if (!t_slave_wstr.Lock(MCStartupGetEnginePath()) ||
 		!t_cmd_line_wstr.Lock(p_cmd_line))
 	{
 		t_slave_died = TRUE;

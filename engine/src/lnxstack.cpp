@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "player.h"
 #include "globals.h"
+#include "startup.h"
 #include "region.h"
 #include "redraw.h"
 

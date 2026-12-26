@@ -36,6 +36,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 #include "mode.h"
 #include "globals.h"
+#include "startup.h"
+#include "interface-settings.h"
 #include "region.h"
 #include "redraw.h"
 
@@ -240,7 +242,7 @@ void MCStack::setopacity(uint1 p_level)
 		return;
 
 	// Do nothing if not NT
-	if (MCmajorosversion < MCOSVersionMake(5,0,0))
+	if (MCOSVersionGetCurrent() < MCOSVersionMake(5,0,0))
 		return;
 
 	if (!isopaque() || m_window_shape != NULL && !m_window_shape -> is_sharp)
@@ -325,7 +327,7 @@ void MCStack::setopacity(uint1 p_level)
 			t_rect = getwrect(t_content, t_style, t_ex_style);
 
 			Bool t_is_xp_menu;
-			t_is_xp_menu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE) && (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN);
+			t_is_xp_menu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE) && (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN);
 
             MCAutoStringRefAsWString t_window_name;
             /* UNCHECKED */ t_window_name.Lock(MCNameGetString(getname()));
@@ -424,7 +426,7 @@ void MCStack::destroywindowshape()
 
 void MCStack::realize()
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		start_externals();
 		return;
@@ -461,7 +463,7 @@ void MCStack::realize()
 		// MW-2011-02-15: [[ Bug 9396 ]] Tooltips should have a shadow on Windows.
 		// IM-2015-03-12: [[ WidgetPopup ]] Disable dropshadow for non-opaque stacks.
 		Boolean isxpmenu = (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || mode == WM_TOOLTIP) \
-		                   && (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN) && isopaque();
+		                   && (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN) && isopaque();
 
 		// MW-2012-09-07: [[ Bug 10368 ]] If the 'no-shadow' bit is set, then we don't
 		//   want to use the menu class.
@@ -526,7 +528,7 @@ void MCStack::setsizehints()
 
 void MCStack::sethints()
 {
-	if (!opened || MCnoui || window == DNULL)
+	if (!opened || !MCStartupHasUI() || window == DNULL)
 		return;
 	MCStack *sptr = MCdefaultstackptr == this ? MCtopstackptr : MCdefaultstackptr;
 	if (sptr != NULL && sptr != this && sptr->getw() != DNULL
@@ -588,8 +590,9 @@ void MCStack::constrain(intptr_t lp)
 	if (mode < WM_MODAL)
 	{
 		MCRectangle t_workarea, t_viewport;
-		if (MCU_point_in_rect(t_display -> workarea, MCwbr . x, MCwbr . y))
-			t_workarea = MCU_intersect_rect(MCwbr, t_display -> workarea);
+		const MCRectangle& t_bounds = MCInterfaceWindowSettings() . bounding_rect;
+		if (MCU_point_in_rect(t_display -> workarea, t_bounds . x, t_bounds . y))
+			t_workarea = MCU_intersect_rect(t_bounds, t_display -> workarea);
 		else
 			t_workarea = t_display -> workarea;
 		t_viewport = t_display -> viewport;
@@ -946,7 +949,7 @@ void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mod
 		srect = t_display -> workarea;
 	}
 	else
-		srect = MCwbr;
+		srect = MCInterfaceWindowSettings() . bounding_rect;
 
 	// IM-2014-01-28: [[ HiDPI ]] Don't scale to screen coords here
 	/* CODE REMOVED */

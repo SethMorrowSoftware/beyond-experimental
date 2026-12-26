@@ -36,6 +36,7 @@
 #include "osspec.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "engine-settings.h"
 #include "text.h"
 #include "stacksecurity.h"
@@ -142,7 +143,7 @@ static void handle_signal(int p_signal)
 	{
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");
-			MCquit = True;
+			MCEngineQuit();
 			MCexitall = True;
 			break;
 		case SIGILL:
@@ -177,7 +178,7 @@ static void handle_signal(int p_signal)
 			break;
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");
-			MCquit = True;
+			MCEngineQuit();
 			MCexitall = True;
 			break;
 		case SIGILL:
@@ -1324,7 +1325,7 @@ IO_handle MCS_open(MCStringRef path, intenum_t p_mode, Boolean p_map, Boolean p_
 	IO_handle t_handle;
 	if (!p_driver)
     {
-		t_handle = MCsystem -> OpenFile(*t_native, p_mode, p_map && MCmmap);
+		t_handle = MCsystem -> OpenFile(*t_native, p_mode, p_map && MCStartupMapsFiles());
     }
 	else
 	{

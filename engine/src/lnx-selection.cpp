@@ -32,7 +32,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "clipboard.h"
 
+#include "clipboard.h"
 #include "lnx-selection.h"
+#include "lnx-clipboard.h"
 #include "lnxdc.h"
 
 #include <algorithm>

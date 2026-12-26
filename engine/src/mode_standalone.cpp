@@ -53,6 +53,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "system.h"
 #include "globals.h"
+#include "securemode.h"
+#include "startup.h"
 #include "engine-settings.h"
 #include "license.h"
 #include "mode.h"
@@ -447,19 +449,19 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
         {
             // Resolve the relative path
             if (MCStringBeginsWith(*t_resources_path, MCSTR("./"),
-                                   kMCStringOptionCompareExact) && MCcmd)
+                                   kMCStringOptionCompareExact) && MCStartupGetEnginePath())
             {
                 uindex_t t_last_slash_index;
-                // On Android, we need to substitute in the whole of MCcmd so
+                // On Android, we need to substitute in the whole path of the engine so
                 // that the apk path resolution works
 #ifndef TARGET_SUBPLATFORM_ANDROID
-                if (!MCStringLastIndexOfChar(MCcmd, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash_index))
+                if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash_index))
 #endif
-                    t_last_slash_index = MCStringGetLength(MCcmd);
+                    t_last_slash_index = MCStringGetLength(MCStartupGetEnginePath());
                 
                 MCRange t_range;
                 t_range = MCRangeMake(0, t_last_slash_index);
-                if (!MCStringFormat(&t_resolved_path, "%*@/%@", &t_range, MCcmd, *t_resources_path))
+                if (!MCStringFormat(&t_resolved_path, "%*@/%@", &t_range, MCStartupGetEnginePath(), *t_resources_path))
                 {
                     MCresult->sets("out of memory");
                     return false;
@@ -566,7 +568,7 @@ extern void MCAndroidEngineRemoteCall(const char *, const char *, void *, ...);
 IO_stat MCDispatch::startup(void)
 {
 	startdir = MCS_getcurdir();
-    /* UNCHECKED */ MCStringConvertToCString(MCcmd, enginedir);
+    /* UNCHECKED */ MCStringConvertToCString(MCStartupGetEnginePath(), enginedir);
 	char *eptr = strrchr(enginedir, PATH_SEPARATOR);
 	if (eptr != NULL)
 		*eptr = '\0';
@@ -590,10 +592,10 @@ IO_stat MCDispatch::startup(void)
 #else
         MCAutoStringRef t_path;
         uindex_t t_last_slash;
-        /* UNCHECKED */ MCStringLastIndexOfChar(MCcmd, '/', UINDEX_MAX, kMCCompareExact, t_last_slash);
+        /* UNCHECKED */ MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCCompareExact, t_last_slash);
         // temporary fix until ranged formats for stringrefs is working
         MCAutoStringRef t_dir;
-        /* UNCHECKED */ MCStringCopySubstring(MCcmd, MCRangeMake(0, t_last_slash), &t_dir);
+        /* UNCHECKED */ MCStringCopySubstring(MCStartupGetEnginePath(), MCRangeMake(0, t_last_slash), &t_dir);
         /* UNCHECKED */ MCStringFormat(&t_path, "%@/iphone_test.rev", *t_dir);
 
         t_stream = MCS_open(*t_path, kMCOpenFileModeRead, False, False, 0);
@@ -665,7 +667,7 @@ IO_stat MCDispatch::startup(void)
 		//   spill file
 		//   rest from project section
 		MCAutoStringRef t_spill;
-        /* UNCHECKED */ MCStringFormat(&t_spill, "%@.dat", MCcmd);
+        /* UNCHECKED */ MCStringFormat(&t_spill, "%@.dat", MCStartupGetEnginePath());
 		if (!MCCapsuleFillNoCopy(t_capsule, (const void *)&MCcapsule . data, 2044, false) ||
 			!MCCapsuleFillFromFile(t_capsule, *t_spill, 0, false) ||
 			!MCCapsuleFillNoCopy(t_capsule, (const uint8_t *)&MCcapsule . data + 2044, 2048, true))
@@ -688,7 +690,7 @@ IO_stat MCDispatch::startup(void)
 	// OXT-Beyond: a trial build showed its banner here and set its time
 	// limit; OXT-Beyond builds none
 	
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 	{
 		t_info . stack -> extraopen(false);
 	
@@ -768,7 +770,7 @@ MCDispatch::startup()
     
 	send_startup_message();
 
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 	{
 		MCdefaultstackptr->open();
 	}
@@ -781,7 +783,7 @@ MCDispatch::startup()
 IO_stat MCDispatch::startup(void)
 {
     char *t_mccmd;
-    /* UNCHECKED */ MCStringConvertToCString(MCcmd, t_mccmd);
+    /* UNCHECKED */ MCStringConvertToCString(MCStartupGetEnginePath(), t_mccmd);
 	startdir = MCS_getcurdir();
 	enginedir = t_mccmd;
 	char *eptr = strrchr(enginedir, PATH_SEPARATOR);
@@ -835,7 +837,7 @@ IO_stat MCDispatch::startup(void)
 		t_stack -> extraopen(false);
 
 		send_startup_message();
-		if (!MCquit)
+		if (!MCEngineIsQuitting())
 			t_stack -> open();
 
 		return IO_NORMAL;
@@ -878,7 +880,7 @@ IO_stat MCDispatch::startup(void)
 			//   spill file
 			//   rest from project section
 			MCAutoStringRef t_spill;
-			/* UNCHECKED */ MCStringFormat(&t_spill, "%@.dat", MCcmd);
+			/* UNCHECKED */ MCStringFormat(&t_spill, "%@.dat", MCStartupGetEnginePath());
 			if (!MCCapsuleFillFromFile(t_capsule, *t_spill, 0, true))
 			{
 				MCCapsuleClose(t_capsule);
@@ -897,11 +899,11 @@ IO_stat MCDispatch::startup(void)
 		
         t_mainstack = t_info . stack;
 	}
-	else if (MCnstacks > 1 && MClicenseparameters . license_class == kMCLicenseClassCommunity)
+	else if (MCStartupCountStacks() > 1 && MClicenseparameters . license_class == kMCLicenseClassCommunity)
 	{
 		MCStack *sptr;
 		sptr = nullptr;
-		if (MCdispatcher -> loadfile(MCstacknames[1], sptr) != IO_NORMAL)
+		if (MCdispatcher -> loadfile(MCStartupGetStack(1), sptr) != IO_NORMAL)
 		{
 			MCresult -> sets("failed to read stackfile");
 			return IO_ERROR;
@@ -916,8 +918,7 @@ IO_stat MCDispatch::startup(void)
 		
 		t_mainstack = sptr;
 		
-		MCMemoryMove(MCstacknames, MCstacknames + 1, sizeof(MCStack *) * (MCnstacks - 1));
-		MCnstacks -= 1;
+		MCStartupRemoveStack();
 	}
 	else
 	{
@@ -943,7 +944,7 @@ IO_stat MCDispatch::startup(void)
     MCdispatcher->resolveparentscripts();
     
 	send_startup_message();
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 		t_mainstack -> open();
 
 	return IO_NORMAL;
@@ -1051,10 +1052,10 @@ MCNameRef MCModeGetEnvironment(void)
 	return MCN_mobile;
 #else
 	// MW-2011-09-19: [[ Bug 9734 ]] If in '-ui' mode, return 'command line'.
-	if (MCnoui)
+	if (!MCStartupHasUI())
 		return MCN_command_line;
 
-	if (MCnofiles)
+	if (MCSecureModeIsHelper())
 		return MCN_helper_application;
 
 	return MCN_standalone_application;
@@ -1063,7 +1064,7 @@ MCNameRef MCModeGetEnvironment(void)
 
 uint32_t MCModeGetEnvironmentType(void)
 {
-	if (MCnofiles)
+	if (MCSecureModeIsHelper())
 		return kMCModeEnvironmentTypeHelper;
 	return kMCModeEnvironmentTypeDesktop;
 }

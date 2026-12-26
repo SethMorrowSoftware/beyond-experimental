@@ -1231,7 +1231,7 @@ void MCInterfaceEvalMovingControls(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalWaitDepth(MCExecContext& ctxt, integer_t& r_depth)
 {
-	r_depth = MCwaitdepth;
+	r_depth = MCscreen -> getwaitdepth();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1728,6 +1728,9 @@ void MCInterfaceExecRemoveGroupFromCard(MCExecContext& ctxt, MCObjectPtr p_group
 	}
 
 	p_target->removecontrol((MCControl *)p_group . object, True, True);
+	// (A card that is not open leaves it its parent)
+	if (p_group . object -> getparent() == p_target)
+		p_group . object -> setparent(p_target -> getstack());
 
 	// MW-2011-08-09: [[ Groups ]] Removing a group from a card implicitly
 	//   makes it shared (rather than a background).
@@ -1897,16 +1900,14 @@ void MCInterfaceExecGroupControls(MCExecContext& ctxt, MCObjectPtr *p_controls, 
     {
         cptr = (MCControl *)p_controls[i] . object;
         t_card = cptr->getcard(p_controls[i] . part_id);
-        t_card -> removecontrol(cptr, False, True);
+        // (One that was named before is there already)
+        if (!t_card -> removecontrol(cptr, False, True))
+            continue;
         cptr -> getstack() -> removecontrol(cptr);
         cptr -> appendto(controls);
     }
     
-    MCGroup *gptr;
-    if (MCsavegroupptr == NULL)
-        gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
-    else
-        gptr = (MCGroup *)MCsavegroupptr->remove(MCsavegroupptr);
+    MCGroup *gptr = MCGroup::takeungroupedornew();
 	gptr->makegroup(controls, t_card);
 	
 	MCAutoValueRef t_id;
@@ -2559,7 +2560,7 @@ void MCInterfaceExecMoveObjectAlong(MCExecContext& ctxt, MCObject *p_target, MCP
 
 void MCInterfaceExecHideGroups(MCExecContext& ctxt)
 {
-	MClinkatts.underline = False;
+	MCInterfaceChangeUnderlineLinks(false);
 	// OXT-Beyond: and HyperCard's grouped text (MCBlock::draw)
 	MCInterfaceChangeUnderlineHyperTalkGroups(false);
 	
@@ -2632,7 +2633,7 @@ void MCInterfaceExecHideTaskBar(MCExecContext& ctxt)
 
 void MCInterfaceExecShowGroups(MCExecContext& ctxt)
 {
-	MClinkatts.underline = True;
+	MCInterfaceChangeUnderlineLinks(true);
 	// OXT-Beyond: and HyperCard's grouped text (MCBlock::draw)
 	MCInterfaceChangeUnderlineHyperTalkGroups(true);
 

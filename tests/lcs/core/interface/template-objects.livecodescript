@@ -142,9 +142,16 @@ end TestStacksAndCardsAreCopies
 
 on TestWhatTheEngineMakesIsACopy
    set the defaultStack to "TemplateObjectsTest"
+   __Mark "Group", "a group"
+   -- (The groups that other tests have ungrouped are used first)
+   repeat until the number of groups is 1
+      create button "x"
+      group button "x"
+      if the uMark of group 1 is not "a group" then delete group 1
+   end repeat
+   delete group 1
    create button "a"
    create button "b"
-   __Mark "Group", "a group"
    group button "a" and button "b"
    TestAssertIs "of the group command", the uMark of the owner of button "a", "a group"
 

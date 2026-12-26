@@ -18,6 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dskunxwait.h"
 #include "globals.h"
+#include "startup.h"
 #include "sysunxpipe.h"
 #include "wakeup.h"
 
@@ -45,7 +46,7 @@ static std::atomic<bool> s_woken(false);
 bool MCWakeUpInitialize(void)
 {
 #if defined(_MAC_DESKTOP)
-	if (!MCnoui)
+	if (MCStartupHasUI())
 		return true;
 #endif
 	return s_wake_up.GetReadEnd() != -1 || s_wake_up.Open();
@@ -54,7 +55,7 @@ bool MCWakeUpInitialize(void)
 void MCWakeUp(void)
 {
 #if defined(_MAC_DESKTOP)
-	if (!MCnoui)
+	if (MCStartupHasUI())
 	{
 		MCMacBreakWait();
 		return;
