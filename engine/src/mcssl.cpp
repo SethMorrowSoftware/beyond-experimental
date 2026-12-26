@@ -437,6 +437,11 @@ bool MCCrypt_rsa_op(bool p_encrypt, bool p_is_public, MCStringRef p_message_in, 
 			/* UNCHECKED */ MCStringCreateWithCString("invalid keystring for specified keysize", r_result);
 		else if (t_outlen == 791)
 			r_error = EE_NO_MEMORY;
+		else if (t_outlen == 792)
+			// OXT-Beyond: more bits than there is room for are the error of bits
+			// that are no number. (OpenSSL was not asked: an error that it has is
+			// of something before this, and was the result here.)
+			r_error = EE_OPEN_BADNAME;
 		else
 		{
 			uint32_t t_err;
@@ -475,7 +480,10 @@ char *SSL_encode(Boolean isdecrypt, const char *ciphername,
 	//   theoretical key length of 2048.
 	uint1 iv[EVP_MAX_IV_LENGTH], key[256];
 	if (keylen > 2048)
+	{
+		outlen = 792;
 		return NULL;
+	}
 
 	const EVP_CIPHER *cipher=EVP_get_cipherbyname(ciphername);
 

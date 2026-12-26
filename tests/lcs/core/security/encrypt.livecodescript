@@ -113,8 +113,42 @@ on TestEncryptWithTooManyBits
    end repeat
 end TestEncryptWithTooManyBits
 
+-- The same when something was wrong before: a key that is none, and a wrong
+-- passphrase, leave two errors with OpenSSL, and the second came into the
+-- result here, in place of the error
+on TestEncryptWithTooManyBitsAfterAnError
+   local tPrivate, tError, tResult, tBefore, tCommand, tText
+   put url ("binfile:" & TestGetInputFile("/private_key_pass.pkcs1")) into tPrivate
+   repeat for each item tBefore in "no key,a wrong passphrase"
+      repeat for each item tCommand in "encrypt,decrypt"
+         if tBefore is "no key" then
+            encrypt "foo" using rsa with public key "no key at all"
+         else
+            encrypt "foo" using rsa with private key tPrivate and passphrase "baz"
+         end if
+         TestAssert tBefore && "is told", the result is not empty
+         put empty into tError
+         put "none" into tResult
+         try
+            if tCommand is "encrypt" then
+               encrypt "text" using "aes-128-cbc" with key "0123456789abcdef" at 4096 bit
+            else
+               decrypt "text" using "aes-128-cbc" with key "0123456789abcdef" at 4096 bit
+            end if
+            put the result into tResult
+         catch tError
+         end try
+         put tCommand && "at 4096 bit after" && tBefore into tText
+         TestAssertIs tText && "is error 368", item 1 of line 1 of tError, 368
+         TestAssertIs tText && "has no result", tResult, "none"
+      end repeat
+   end repeat
+end TestEncryptWithTooManyBitsAfterAnError
+
 -- What is wrong is told in the same way whatever was wrong with the call
--- before
+-- before. (Not which error of OpenSSL's: that is the oldest that it still
+-- holds, so it can be one that another test left, where the tests all run in
+-- one program, as on Android.)
 on TestEncryptErrorsInTurn
    local tKey, tErrors
    put "0123456789abcdef" into tKey
@@ -128,7 +162,7 @@ on TestEncryptErrorsInTurn
       decrypt "not whole" using "aes-128-cbc" with key tKey
       put the result into tErrors[2]
       TestAssert "data that is not whole after no such cipher", tErrors[1] contains "SSL error"
-      TestAssert "data that is not whole after a short key", tErrors[2] is tErrors[1]
+      TestAssert "data that is not whole after a short key", tErrors[2] contains "SSL error"
       encrypt "text" using "aes-128-cbc" with key tKey
       TestAssert "nothing wrong", the result is empty
    end repeat

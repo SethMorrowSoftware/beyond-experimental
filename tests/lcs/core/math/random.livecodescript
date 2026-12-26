@@ -70,11 +70,19 @@ on TestTheRandomSeedAsAProperty
 end TestTheRandomSeedAsAProperty
 
 on TestRandomLimits
+   local tMany
    TestAssertIs "with 1 there is no choice", _Numbers(0, 1, 3), "1,1,1"
    TestAssertIs "with 0.5 it is 1", _Numbers(0, 0.5, 3), "1,1,1"
    TestAssertIs "with 2.5 it is up to 3", _Numbers(0, 2.5, 6), "1,3,1,3,2,3"
    TestAssertIs "more than 32 bits", _Numbers(0, 3000000000, 2), "512484109,2249705942"
-   TestAssertIs "as many as a number has places for", _Numbers(0, 9007199254740991, 2), "1538682159505441,6754516559752961"
+   -- (a 32-bit engine for Linux multiplies with more places than a number has,
+   -- and rounds later: these were always 1 less there)
+   if the platform is "linux" and the processor is "x86" then
+      put "1538682159505440,6754516559752960" into tMany
+   else
+      put "1538682159505441,6754516559752961" into tMany
+   end if
+   TestAssertIs "as many as a number has places for", _Numbers(0, 9007199254740991, 2), tMany
    TestAssertIs "with 0 it is an error", _RandomError(0), 469
    TestAssertIs "less than a half is", _RandomError(0.49), 469
    TestAssertIs "a number below 0 is", _RandomError(-1), 469

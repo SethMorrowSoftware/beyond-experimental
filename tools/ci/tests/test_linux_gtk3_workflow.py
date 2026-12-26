@@ -98,8 +98,10 @@ CHANGED = {
         'Browser check (WebKitGTK)': (
             [(WEBKIT, '')], 'webkit_browser_check.py runs the helper in a GTK 2 program of its own, and no engine'),
         'Drawing diff with the newest release': (
-            [('drawing_diff.py check --old', 'drawing_diff.py check --other-theme --old')],
-            "the release draws its controls with GTK 2's theme, this build with GTK 3's"),
+            [('drawing_diff.py check --old', 'drawing_diff.py check --other-theme --old'),
+             ("contains(matrix.checks, ' system ')", "contains(matrix.checks, ' ide ')")],
+            "the release draws its controls with GTK 2's theme, this build with GTK 3's; and the release needs GTK 2 "
+            'to start, which the part "system" does without'),
         'IDE screenshots, review page': ([TITLE], 'the page says which build it shows'),
         'IDE screenshots, link in the summary': ([TITLE], 'the page says which build it shows'),
     },
@@ -251,6 +253,15 @@ class TheWorkflow(unittest.TestCase):
         # themes bring GTK 2's engines with them
         themes = script.index('mate-themes')
         self.assertEqual(script[:themes].rstrip(' (+=').split('\n')[-2].strip(), 'if [ "$PART" = ide ]; then')
+
+    def test_the_release_runs_where_gtk_2_is(self):
+        # Without GTK 2 the released engine only says that it is missing, and
+        # a step that compares with it waits until its time is over
+        with_release = {name: step for name, step in steps(self.data['jobs']['checks']).items()
+                        if 'gh release download' in step.get('run', '')}
+        self.assertIn('Drawing diff with the newest release', with_release)
+        for name, step in with_release.items():
+            self.assertIn("matrix.part == 'ide'", step['if'], name)
 
     def test_its_artifacts_have_names_of_their_own(self):
         # asan.yml, fuzz.yml and pi-os-check.yml take the newest artifact of
