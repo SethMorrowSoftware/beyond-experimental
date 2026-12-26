@@ -22,6 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "eventqueue.h"
 #include "inputstate.h"
+#include "lockmessages.h"
 #include "stacklst.h"
 #include "tooltip.h"
 
@@ -44,7 +45,7 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MClockmessages = True;
+		MCMessagesSetLocked(true);
 		// (Asked for the menu that has a key)
 		MCstacks = new MCStacklist;
 		m_one = make_stack();

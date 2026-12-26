@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "messagepath.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "startup.h"
 #include "inputstate.h"
 #include "menustate.h"
@@ -193,7 +194,8 @@ void MCU_resetprops(Boolean update)
 		}
 	}
 	MCerrorlock.Reset();
-	MClockerrors = MClockmessages = False;
+	MClockerrors = False;
+	MCMessagesSetLocked(false);
 	MCRecentCardsSetLocked(false);
 	MCscreen->setlockmoves(False);
 	MCerrorlockptr = nil;
@@ -216,7 +218,7 @@ void MCU_saveprops(MCSaveprops &sp)
 	sp.errorlock = MCerrorlock;
 	sp.errorlockptr = MCerrorlockptr;
 	sp.lockerrors = MClockerrors;
-	sp.lockmessages = MClockmessages;
+	sp.lockmessages = MCMessagesAreLocked();
 	sp.lockmoves = MCscreen->getlockmoves();
 	sp.lockrecent = MCRecentCardsIsLocked();
 	sp.interrupt = MCEngineIsInterrupted();
@@ -238,7 +240,7 @@ void MCU_restoreprops(MCSaveprops &sp)
 	MCerrorlock = sp.errorlock;
 	MCerrorlockptr = sp.errorlockptr;
 	MClockerrors = sp.lockerrors;
-	MClockmessages = sp.lockmessages;
+	MCMessagesSetLocked(sp.lockmessages);
 	MCscreen->setlockmoves(sp.lockmoves);
 	MCRecentCardsSetLocked(sp.lockrecent);
 	MCEngineSetIsInterrupted(sp.interrupt);
@@ -2155,12 +2157,13 @@ void MCU_geturl(MCExecContext& ctxt, MCStringRef p_url, MCValueRef &r_output)
 	else if (MCU_couldbeurl(p_url))
 	{
 		// Send a "getURL" message
-		Boolean oldlock = MClockmessages;
-		MClockmessages = False;
 		MCParameter p1;
 		p1 . setvalueref_argument(p_url);
-		Exec_stat t_stat = ctxt . GetObject() -> message(MCM_get_url, &p1, True, True);
-		MClockmessages = oldlock;
+		Exec_stat t_stat;
+		{
+			MCMessagesUnlocked t_unlocked;
+			t_stat = ctxt . GetObject() -> message(MCM_get_url, &p1, True, True);
+		}
 
 		switch (t_stat) 
 		{
@@ -2224,15 +2227,16 @@ void MCU_puturl(MCExecContext &ctxt, MCStringRef p_url, MCValueRef p_data)
 		MCAutoDataRef t_data;
 
 		// Send "putURL" message
-		Boolean oldlock = MClockmessages;
-		MClockmessages = False;
 		MCParameter p1;
 		p1 . setvalueref_argument(p_data);
 		MCParameter p2;
 		p2 . setvalueref_argument(p_url);
 		p1.setnext(&p2);
-		Exec_stat t_stat = ctxt . GetObject() -> message(MCM_put_url, &p1, False, True);
-		MClockmessages = oldlock;
+		Exec_stat t_stat;
+		{
+			MCMessagesUnlocked t_unlocked;
+			t_stat = ctxt . GetObject() -> message(MCM_put_url, &p1, False, True);
+		}
 
 		switch (t_stat)
 		{

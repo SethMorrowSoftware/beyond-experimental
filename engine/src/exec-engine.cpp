@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "templateobjects.h"
 #include "menustate.h"
 #include "messagepath.h"
@@ -1128,10 +1129,9 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
     MCObjectPartHandle t_old_target(t_object);
     swap(t_old_target, MCtargetptr);
     
-	// MW-2012-10-30: [[ Bug 10478 ]] Turn off lockMessages before dispatch.
-	Boolean t_old_lock;
-	t_old_lock = MClockmessages;
-	MClockmessages = False;
+	// MW-2012-10-30: [[ Bug 10478 ]] Turn off lockMessages before dispatch. It is
+	//   as before when this is done.
+	MCMessagesUnlocked t_unlocked;
 	
 	// (while the message is handled, this script is the one that waits, and has called)
 	MCScriptCaller t_caller(ctxt);
@@ -1162,9 +1162,6 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 
 	// Reset target pointer
     swap(MCtargetptr, t_old_target);
-	
-	// MW-2012-10-30: [[ Bug 10478 ]] Restore lockMessages.
-	MClockmessages = t_old_lock;
 	
 	return t_stat;
 }
@@ -1316,8 +1313,7 @@ static void MCEngineSendOrCall(MCExecContext& ctxt, MCStringRef p_script, MCObje
 	if (!MCEngineSplitScriptIntoMessageAndParametersFor(ctxt, optr, p_script, &t_message, t_params))
 		return;
 	
-	Boolean oldlock = MClockmessages;
-	MClockmessages = False;
+	MCMessagesUnlocked t_unlocked;
 	Exec_stat stat;
 	MCScriptContextsEntry t_entry(ctxt);
 	if ((stat = optr->message(*t_message, t_params, p_is_send, True)) == ES_NOT_HANDLED)
@@ -1390,7 +1386,6 @@ cleanup:
 		t_params = t_params->getnext();
 		delete tmp;
 	}
-	MClockmessages = oldlock;
 }
 
 void MCEngineExecSend(MCExecContext& ctxt, MCStringRef p_script, MCObjectPtr *p_target)
@@ -1411,14 +1406,12 @@ void MCEngineExecSendScript(MCExecContext& ctxt, MCStringRef p_script, MCObjectP
     else
         optr = p_target -> object;
     
-    Boolean oldlock = MClockmessages;
-    MClockmessages = False;
+    MCMessagesUnlocked t_unlocked;
 
     MCScriptContextsEntry t_entry(ctxt);
     
     if (optr->domess(p_script, nil, false) == ES_ERROR)
         ctxt . Throw();
-	MClockmessages = oldlock;
 }
 
 void MCEngineExecSendInTime(MCExecContext& ctxt, MCStringRef p_script, MCObjectPtr p_target, double p_delay, int p_units)
@@ -1459,7 +1452,7 @@ void MCEngineExecLockErrors(MCExecContext& ctxt)
 
 void MCEngineExecLockMessages(MCExecContext& ctxt)
 {
-	MClockmessages = True;
+	MCMessagesSetLocked(true);
 }
 
 void MCEngineExecUnlockErrors(MCExecContext& ctxt)
@@ -1469,7 +1462,7 @@ void MCEngineExecUnlockErrors(MCExecContext& ctxt)
 
 void MCEngineExecUnlockMessages(MCExecContext& ctxt)
 {
-	MClockmessages = False;;
+	MCMessagesSetLocked(false);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

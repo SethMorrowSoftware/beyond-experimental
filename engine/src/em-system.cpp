@@ -1576,6 +1576,7 @@ MCEmscriptenSystem::AlternateLanguages(MCListRef & r_list)
 //////////
 
 #include "dispatch.h"
+#include "lockmessages.h"
 
 MCStack* _emscripten_get_stack(void *p_stack_ptr)
 {
@@ -1608,10 +1609,10 @@ MCProperListRef MCEmscriptenSystemGetJavascriptHandlersOfStack(void *p_stack)
 	// get javascripthandlers property
 	MCExecValue t_value;
 	MCExecContext ctxt(nil, nil, nil);
-	bool t_lock_messages = MClockmessages;
-	MClockmessages = true;
-	t_success = t_stack->getcustomprop(ctxt, t_stack->getdefaultpropsetname(), MCNAME("cjavascripthandlers"), nil, t_value);
-	MClockmessages = t_lock_messages;
+	{
+		MCMessagesLocked t_locked;
+		t_success = t_stack->getcustomprop(ctxt, t_stack->getdefaultpropsetname(), MCNAME("cjavascripthandlers"), nil, t_value);
+	}
 	
 	MCAutoStringRef t_prop_string;
 	if (t_success)

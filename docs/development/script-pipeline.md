@@ -52,7 +52,7 @@ end mouseUp
 
 - `MCObject::message` (`object.cpp`) sends what the engine has to say: clicks, keys,
   timers, `openCard`. It sends nothing when the object is deleted, when messages are
-  locked (`MClockmessages`, `globals.h`), after an `exit to top` (`MCexitall`,
+  locked (`MCMessagesAreLocked`, `lockmessages.h`), after an `exit to top` (`MCexitall`,
   `exec-keywords.h`), or to a disabled control under the browse tool. It sets `the
   target` and `the defaultStack` and puts them back afterwards. When the message is over, it
   empties `the result`, and tells of an error that no script caught (station 7).

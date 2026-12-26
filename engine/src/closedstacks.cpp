@@ -22,6 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "lockmessages.h"
 #include "closedstacks.h"
 #include "mcerror.h"
 #include "stack.h"
@@ -76,8 +77,7 @@ void MCClosedStacksDestroy(void)
 	if (!MCClosedStacksIsWaiting())
 		return;
 
-	Boolean t_old_lock = MClockmessages;
-	MClockmessages = True;
+	MCMessagesLocked t_locked;
 	MCerrorlock++;
 
 	while (!s_stacks . empty())
@@ -95,7 +95,6 @@ void MCClosedStacksDestroy(void)
 	}
 
 	MCerrorlock--;
-	MClockmessages = t_old_lock;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

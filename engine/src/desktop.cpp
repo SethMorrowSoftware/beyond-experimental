@@ -34,6 +34,7 @@
 #include "mcerror.h"
 #include "exec-keywords.h"
 #include "globals.h"
+#include "lockmessages.h"
 #include "engine-settings.h"
 #include "inputstate.h"
 #include "dragdrop.h"
@@ -545,10 +546,8 @@ void MCPlatformHandleMouseRelease(MCPlatformWindowRef p_window, uint32_t p_butto
             t_target -> mup(p_button + 1, true);
         else
         {
-            bool old_lock = MClockmessages;
-            MClockmessages = true;
+            MCMessagesLocked t_locked;
             t_target -> mup(p_button + 1, true);
-            MClockmessages = old_lock;
         }
         
         //MCLog("MouseRelease(%p, %d)", t_target, p_button);

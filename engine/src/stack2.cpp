@@ -54,6 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "messagepath.h"
 #include "debug.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "toolstate.h"
@@ -2250,8 +2251,8 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	        && (flags & F_CANT_MODIFY || m_is_ide_stack || !MCdispatcher->cut(True)))
 		wm = WM_TOP_LEVEL_LOCKED;
 
-	Boolean oldlock = MClockmessages;
-	Boolean reopening = False;
+	bool oldlock = MCMessagesAreLocked();
+	bool reopening = false;
 	
 	// MW-2005-07-18: If this stack has substacks that have been opened, then it is marked as open even though
 	//   it might not be.
@@ -2294,7 +2295,8 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		}
 		else
 		{
-			MClockmessages = reopening = True;
+			reopening = true;
+			MCMessagesSetLocked(true);
 			close();
 		}
 	}
@@ -2582,7 +2584,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			MCRedrawUnlockScreen();
 		}
 		if (reopening)
-			MClockmessages = oldlock;
+			MCMessagesSetLocked(oldlock);
 	};
 
 	if (isdeleted())

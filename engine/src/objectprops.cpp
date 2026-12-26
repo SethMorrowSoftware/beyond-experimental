@@ -57,6 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "messagepath.h"
 #include "mctheme.h"
@@ -286,7 +287,7 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 		t_getprop_name = p_set_name, t_param_name = p_prop_name;
     
 	Exec_stat t_stat = ES_NOT_HANDLED;
-	if (!MClockmessages && (ctxt . GetObject() != this || !ctxt . GetHandler() -> hasname(t_getprop_name)))
+	if (!MCMessagesAreLocked() && (ctxt . GetObject() != this || !ctxt . GetHandler() -> hasname(t_getprop_name)))
 	{
 		MCParameter p1;
 		p1.setvalueref_argument(t_param_name);
@@ -391,7 +392,7 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 	// The parameter list is auto-adjusted if it is of array type in MCHandler::exec.
     
 	Exec_stat t_stat = ES_NOT_HANDLED;
-	if (!MClockmessages && (ctxt . GetObject() != this || !ctxt . GetHandler()->hasname(t_setprop_name)))
+	if (!MCMessagesAreLocked() && (ctxt . GetObject() != this || !ctxt . GetHandler()->hasname(t_setprop_name)))
 	{
 		MCParameter p1, p2;
 		p1.setnext(&p2);

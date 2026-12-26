@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "uncaughterror.h"
 #include "globals.h"
+#include "lockmessages.h"
 #include "startup.h"
 #include "inputstate.h"
 #include "menustate.h"
@@ -1605,12 +1606,12 @@ void MCInterfaceSetLockMenus(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetLockMessages(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClockmessages == True;
+	r_value = MCMessagesAreLocked();
 }
 
 void MCInterfaceSetLockMessages(MCExecContext& ctxt, bool p_value)
 {
-	MClockmessages = p_value ? True : False;
+	MCMessagesSetLocked(p_value);
 }
 
 void MCInterfaceGetLockMoves(MCExecContext& ctxt, bool& r_value)

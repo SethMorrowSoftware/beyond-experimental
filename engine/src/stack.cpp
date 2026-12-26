@@ -56,6 +56,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "uncaughterror.h"
 #include "globals.h"
+#include "lockmessages.h"
 #include "mctheme.h"
 #include "inputstate.h"
 #include "menustate.h"
@@ -678,10 +679,8 @@ void MCStack::finishclosing(void)
 	// closed as well, without more messages
 	if (curcard->getopened())
 	{
-		Boolean t_old_lock = MClockmessages;
-		MClockmessages = True;
+		MCMessagesLocked t_locked;
 		curcard->close();
-		MClockmessages = t_old_lock;
 	}
 	
 	// MW-2011-09-12: [[ MacScroll ]] Clear the current scroll setting from the stack.
@@ -1351,8 +1350,7 @@ Boolean MCStack::dodel()
     // happens in the last messages about its focus
     if (cards != NULL)
     {
-        Boolean t_old_lock = MClockmessages;
-        MClockmessages = True;
+        MCMessagesLocked t_locked;
         MCCard *t_card = cards;
         do
         {
@@ -1360,7 +1358,6 @@ Boolean MCStack::dodel()
             t_card = t_card -> next();
         }
         while (t_card != cards);
-        MClockmessages = t_old_lock;
     }
     
     notifyattachments(kMCStackAttachmentEventDeleting);

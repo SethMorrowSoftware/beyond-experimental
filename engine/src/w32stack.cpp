@@ -46,6 +46,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "license.h"
 #include "mode.h"
 #include "globals.h"
+#include "lockmessages.h"
 #include "startup.h"
 #include "context.h"
 #include "region.h"
@@ -117,26 +118,25 @@ void MCStack::start_externals()
 
 void MCStack::stop_externals()
 {
-	Boolean oldlock = MClockmessages;
-	MClockmessages = True;
-    
-    MCPlayer::StopPlayers(this);
-
-	if (MCStartupHasUI() && window != DNULL)
 	{
-		RevokeDragDrop((HWND)window->handle.window);
-		CoLockObjectExternal(droptarget, FALSE, TRUE);
-		droptarget->setstack(NULL);
-		// (It is still at work when it is a handler for something that is dragged
-		// across the stack which closes it.)
-		droptarget->Release();
-		droptarget = nil;
+		MCMessagesLocked t_locked;
+
+		MCPlayer::StopPlayers(this);
+
+		if (MCStartupHasUI() && window != DNULL)
+		{
+			RevokeDragDrop((HWND)window->handle.window);
+			CoLockObjectExternal(droptarget, FALSE, TRUE);
+			droptarget->setstack(NULL);
+			// (It is still at work when it is a handler for something that is dragged
+			// across the stack which closes it.)
+			droptarget->Release();
+			droptarget = nil;
+		}
+
+		destroywindowshape();
+		release_window_buffer();
 	}
-
-	destroywindowshape();
-	release_window_buffer();
-
-	MClockmessages = oldlock;
 
 	unloadexternals();
 }

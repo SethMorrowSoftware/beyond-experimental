@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "region.h"
 #include "globals.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "interface-settings.h"
 #include "context.h"
@@ -269,9 +270,7 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 	state |= CS_EFFECT;
 
 	// Lock messages while the effect is happening.
-	Boolean t_old_lockmessages;
-	t_old_lockmessages = MClockmessages;
-	MClockmessages = True;
+	MCMessagesLocked t_locked;
 
 	// Calculate the area of interest.
 	MCRectangle t_effect_area;
@@ -576,9 +575,6 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 	// Unlock the screen.
 	MCRedrawUnlockScreen();
 	
-	// Unlock messages.
-	MClockmessages = t_old_lockmessages;
-
 	// Turn off effect mode.
 	state &= ~CS_EFFECT;
 	

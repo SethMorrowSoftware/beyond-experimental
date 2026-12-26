@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "interface-settings.h"
 
 #include "stack.h"
@@ -665,11 +666,8 @@ void MCPrinter::DoLayout(MCCard *p_first_card, uint32_t p_number_of_cards, const
 		MCCard *t_old_card;
 		t_old_card = t_card_owner -> getcard(0);
 		
-		Boolean t_old_lock;
-		t_old_lock = MClockmessages;
-		
 		// Lock messages, as we do not want any opencard messages etc. to be sent when cycling cards.
-		MClockmessages = True;
+		MCMessagesLocked t_locked;
 		
 		uint32_t t_number_cards_left;
 		t_number_cards_left = p_number_of_cards;
@@ -704,7 +702,6 @@ void MCPrinter::DoLayout(MCCard *p_first_card, uint32_t p_number_of_cards, const
 
 		// Reset old state.
 		t_card_owner -> setcard(t_old_card, False, False);
-		MClockmessages = t_old_lock;
 	}
 }
 
@@ -720,11 +717,8 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 		t_old_card = p_card -> getstack() -> getcard(0);
 		if (t_old_card != p_card)
 		{
-			Boolean t_old_lock;
-			t_old_lock = MClockmessages;
-			MClockmessages = True;
+			MCMessagesLocked t_locked;
 			p_card -> getstack() -> setcard(p_card, False, False);
-			MClockmessages = t_old_lock;
 		}
 
 		// We need to convert rectangle to printer rects here.
@@ -777,11 +771,8 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 		// MW-2010-10-04: [[ Bug 9031 ]] Make sure we reset the card to its previous value if changed.
 		if (t_old_card != p_card)
 		{
-			Boolean t_old_lock;
-			t_old_lock = MClockmessages;
-			MClockmessages = True;
+			MCMessagesLocked t_locked;
 			p_card -> getstack() -> setcard(t_old_card, False, False);
-			MClockmessages = t_old_lock;
 		}
 	}
 }

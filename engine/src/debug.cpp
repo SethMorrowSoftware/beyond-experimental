@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "scriptresult.h"
 #include "scriptcontexts.h"
+#include "lockmessages.h"
 #include "startup.h"
 #include "callstack.h"
 #include "mode.h"
@@ -235,8 +236,7 @@ void MCB_setmsg(MCExecContext &ctxt, MCStringRef p_string)
     
     if (t_target != nil)
     {
-		Boolean oldlock = MClockmessages;
-		MClockmessages = False;
+		MCMessagesUnlocked t_unlocked;
 
         MCAutoStringRef t_handler;
         t_handler = MCNameGetString(ctxt.GetHandler()->getname());
@@ -259,8 +259,6 @@ void MCB_setmsg(MCExecContext &ctxt, MCStringRef p_string)
         }
         else
             t_stat = t_target -> message(MCM_msgchanged, &t_handler_parameter, True, True, False);
-
-		MClockmessages = oldlock;
     }
     
     if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)

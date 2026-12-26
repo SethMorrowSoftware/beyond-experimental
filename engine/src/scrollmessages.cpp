@@ -22,6 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "lockmessages.h"
 #include "mccontrol.h"
 
 #include "scrollmessages.h"
@@ -48,7 +49,7 @@ Exec_stat MCScrollMessagesScrolled(MCControl *p_control, int4 p_where)
 		return p_control -> message_with_args(MCM_scrollbar_drag, p_where);
 
 	// (One that would not be sent now is not sent later)
-	if (!MClockmessages && !p_control -> getstate(CS_NO_MESSAGES))
+	if (!MCMessagesAreLocked() && !p_control -> getstate(CS_NO_MESSAGES))
 	{
 		MCScrolled t_scrolled = { p_control -> GetHandle(), p_where };
 		s_scrolled . push_back(t_scrolled);

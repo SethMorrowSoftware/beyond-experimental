@@ -55,6 +55,7 @@ Software Foundation. */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "startup.h"
 #include "inputstate.h"
 #include "messagepath.h"
@@ -180,7 +181,7 @@ Boolean MCRespringDoRespring(void)
     //
 
     // Lock messages so no scripts fire during teardown
-    MClockmessages = True;
+    MCMessagesSetLocked(true);
 
     // Close all open stack windows (MCstacks is the open-window list)
     if (MCstacks != nil)
@@ -247,7 +248,7 @@ Boolean MCRespringDoRespring(void)
     MCDebugger::SetTraceReturn(false);
 
     // Unlock messages before startup (scripts need to run)
-    MClockmessages = False;
+    MCMessagesSetLocked(false);
 
     // Clear the result
     MCScriptResultClear();

@@ -56,6 +56,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacksecurity.h"
 #include "exec.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "stackfileformat.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1004,12 +1005,10 @@ void MCStack::loadhypertalkcompatible(void)
 	if (props == nil)
 		return;
 
-	bool t_old_lock = MClockmessages;
-	MClockmessages = true;
+	MCMessagesLocked t_locked;
 	MCExecValue t_value;
 	MCExecContext ctxt(nil, nil, nil);
 	bool t_got = getcustomprop(ctxt, kMCEmptyName, MCNAME("hyperTalkCompatible"), nil, t_value);
-	MClockmessages = t_old_lock;
 	if (!t_got)
 		return;
 

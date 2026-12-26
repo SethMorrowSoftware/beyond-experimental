@@ -22,6 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "clock.h"
 #include "interface-settings.h"
+#include "lockmessages.h"
 #include "tooltip.h"
 
 // The engine's one tooltip (tooltip.h): when it waits to open, and when it does not. That it
@@ -59,7 +60,7 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MClockmessages = True;
+		MCMessagesSetLocked(true);
 		MCscreen -> setclock(&m_clock);
 		m_stack = make_stack();
 		m_card = make_card(m_stack, "a");

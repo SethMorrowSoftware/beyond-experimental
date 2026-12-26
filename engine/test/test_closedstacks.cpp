@@ -21,6 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "engine_with_objects.h"
 
 #include "closedstacks.h"
+#include "lockmessages.h"
 
 // The closed stacks that leave the memory when no script runs any more (closedstacks.h).
 // tests/lcs/core/interface/destroystack.livecodescript is about when a script puts one there.
@@ -138,9 +139,9 @@ TEST_F(closedstacks, messages_are_as_they_were)
 {
 	for (Boolean t_locked : { True, False })
 	{
-		MClockmessages = t_locked;
+		MCMessagesSetLocked(t_locked);
 		MCClosedStacksAdd(make_main_stack());
 		MCClosedStacksDestroy();
-		EXPECT_EQ(MClockmessages, t_locked);
+		EXPECT_EQ(MCMessagesAreLocked(), t_locked);
 	}
 }

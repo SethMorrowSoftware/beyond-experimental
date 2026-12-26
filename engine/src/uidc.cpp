@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "engine-settings.h"
 #include "inputstate.h"
 #include "menustate.h"
@@ -1636,7 +1637,7 @@ void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
 				mptr->remove(moving);
 				if (!mptr->waiting)
                 {
-					if (MClockmessages)
+					if (MCMessagesAreLocked())
 						delaymessage(mptr->object, MCM_move_stopped);
 					else
 						mptr->object->message(MCM_move_stopped);

@@ -63,6 +63,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "messagepath.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "templateobjects.h"
 #include "mctheme.h"
@@ -405,7 +406,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	MCRedrawLockScreen();
     
 	MCCard *oldcard = curcard;
-	Boolean oldlock = MClockmessages;
+	bool oldlock = MCMessagesAreLocked();
 
 	// A handler of the messages below may delete the stack or one of the cards
 	MCObjectKeeper t_keeper(this);
@@ -537,7 +538,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 			}
 		}
         
-		MClockmessages = True;
+		MCMessagesSetLocked(true);
 
 		if (mode == WM_TOP_LEVEL || mode == WM_TOP_LEVEL_LOCKED)
 		{
@@ -564,7 +565,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 
 		if (card != oldcard)
 		{
-			MClockmessages = oldlock;
+			MCMessagesSetLocked(oldlock);
  
 			// MW-2008-10-31: [[ ParentScripts ]] Send openControl appropriately
 			if (curcard -> openbackgrounds(false, oldcard) == ES_ERROR
@@ -591,7 +592,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	else
 		effectrect(curcard->getrect(), abort);
 
-	MClockmessages = oldlock;
+	MCMessagesSetLocked(oldlock);
 	if (oldcard != NULL && oldcard != curcard)
 	{
 		// MW-2008-10-31: [[ ParentScripts ]] Send openControl appropriately
@@ -1028,12 +1029,13 @@ void MCStack::removecard(MCCard *cptr)
 			MCCard *newcard = MCTemplatesGetCard()->clone(False, False);
 			newcard->setparent(this);
 			newcard->appendto(cards);
-			Boolean t_old_lock = MClockmessages;
-			if (i > 0)
-				MClockmessages = True;
-			setcard(newcard, True, False);
-			if (i > 0)
-				MClockmessages = t_old_lock;
+			if (i == 0)
+				setcard(newcard, True, False);
+			else
+			{
+				MCMessagesLocked t_locked;
+				setcard(newcard, True, False);
+			}
 		}
 		// (A handler may have deleted this one before)
 		if (cptr->isdeleted())

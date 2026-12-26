@@ -21,6 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "engine_with_objects.h"
 
 #include "graphic.h"
+#include "lockmessages.h"
 #include "param.h"
 #include "scriptresult.h"
 #include "scrollmessages.h"
@@ -80,13 +81,13 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MClockmessages = True;
+		MCMessagesSetLocked(true);
 		m_stack = make_stack();
 		m_card = make_card(m_stack, "a");
 		m_stack -> appendcard(m_card);
 		m_a = make_control('a');
 		m_b = make_control('b');
-		MClockmessages = False;
+		MCMessagesSetLocked(false);
 
 		// (What sends a message empties it)
 		ASSERT_TRUE(MCScriptResultInitialize());
@@ -94,7 +95,7 @@ protected:
 
 	void TearDown() override
 	{
-		MClockmessages = True;
+		MCMessagesSetLocked(true);
 		delete m_stack;
 		MCScriptResultFinalize();
 		EngineWithObjects::TearDown();
@@ -208,9 +209,9 @@ TEST_F(scrollmessages, are_none_while_messages_are_locked)
 {
 	{
 		MCScrollMessagesWait t_wait;
-		MClockmessages = True;
+		MCMessagesSetLocked(true);
 		MCScrollMessagesScrolled(m_a, 5);
-		MClockmessages = False;
+		MCMessagesSetLocked(false);
 		m_b -> setstate(True, CS_NO_MESSAGES);
 		MCScrollMessagesScrolled(m_b, 6);
 		m_b -> setstate(False, CS_NO_MESSAGES);

@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "uidc.h"
 
 #include "globals.h"
+#include "lockmessages.h"
 
 #include <vector>
 
@@ -249,10 +250,10 @@ static void undorecords(MCUndoing& x_undoing, MCUndoRecords& x_undone)
 		if (t_control -> isdeleted())
 			continue;
 
-		Boolean t_old_lock = MClockmessages;
-		MClockmessages = True;
-		MCSelectedObjectsAdd(t_control);
-		MClockmessages = t_old_lock;
+		{
+			MCMessagesLocked t_locked;
+			MCSelectedObjectsAdd(t_control);
+		}
 		MCscreen -> delaymessage(t_control, MCM_selected_object_changed);
 	}
 }

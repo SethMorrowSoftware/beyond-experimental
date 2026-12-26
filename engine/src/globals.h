@@ -74,7 +74,6 @@ extern Boolean MCalarm;
 
 // global properties
 
-extern Boolean MClockmessages;
 
 
 // A callback to invoke to fetch the current mainwindow to use for modal dialog

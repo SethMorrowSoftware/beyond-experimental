@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "socket.h"
 #include "socket_list.h"
 #include "securemode.h"
@@ -574,12 +575,13 @@ void MCNetworkExecDeleteUrl(MCExecContext& ctxt, MCStringRef p_target)
 	else if (MCU_couldbeurl(p_target))
 	{
 		// Send "deleteURL" message
-		Boolean oldlock = MClockmessages;
-		MClockmessages = False;
 		MCParameter p1;
 		p1 . setvalueref_argument(p_target);
-		Exec_stat t_stat = ctxt . GetObject() -> message(MCM_delete_url, &p1, False, True);
-		MClockmessages = oldlock;
+		Exec_stat t_stat;
+		{
+			MCMessagesUnlocked t_unlocked;
+			t_stat = ctxt . GetObject() -> message(MCM_delete_url, &p1, False, True);
+		}
 
 		switch (t_stat)
 		{

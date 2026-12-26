@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "interface-settings.h"
 
@@ -169,11 +170,11 @@ void MCScreenDC::HandleCaptureChanged(const MSG& p_message)
 	{
 		if (m_mouse.lastdown != 0)
 			sptr->mup(m_mouse.lastdown, false);
-		Boolean oldlock = MClockmessages;
-		MClockmessages = True;
-		sptr->kdown(MCSTR("\x1B"), XK_Escape);
-		sptr->kup(MCSTR("\x1B"), XK_Escape);
-		MClockmessages = oldlock;
+		{
+			MCMessagesLocked t_locked;
+			sptr->kdown(MCSTR("\x1B"), XK_Escape);
+			sptr->kup(MCSTR("\x1B"), XK_Escape);
+		}
 		sptr->munfocus();
 		setgrabbed(False);
 		m_event.handled = True;
@@ -188,11 +189,11 @@ void MCScreenDC::HandleCancelMode(const MSG& p_message)
 		return;
 
 	MCWindowsDrawable t_window(p_message.hwnd);
-	Boolean oldlock = MClockmessages;
-	MClockmessages = True;
-	MCdispatcher->wkdown(&t_window, MCSTR("\x1B"), XK_Escape);
-	MCdispatcher->wkup(&t_window, MCSTR("\x1B"), XK_Escape);
-	MClockmessages = oldlock;
+	{
+		MCMessagesLocked t_locked;
+		MCdispatcher->wkdown(&t_window, MCSTR("\x1B"), XK_Escape);
+		MCdispatcher->wkup(&t_window, MCSTR("\x1B"), XK_Escape);
+	}
 	m_event.handled = True;
 	setgrabbed(False);
 	MCInputSetMouseLoc(-1, -1); // prevent button msg from reopening menu

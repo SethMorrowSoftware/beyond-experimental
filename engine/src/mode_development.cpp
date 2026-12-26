@@ -59,6 +59,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "startup.h"
 #include "engine-settings.h"
 #include "license.h"
@@ -493,12 +494,10 @@ void MCStack::mode_load(void)
 	// a custom property 'ideOverride' with value true.
 	if (props != NULL)
 	{
-        bool t_old_lock = MClockmessages;
-		MClockmessages = true;
+        MCMessagesLocked t_locked;
         MCExecValue t_value;
         MCExecContext ctxt(nil, nil, nil);
         getcustomprop(ctxt, kMCEmptyName, MCNAME("ideOverride"), nil, t_value);
-		MClockmessages = t_old_lock;
 
 		bool t_treat_as_ide;
         MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeBool, &t_treat_as_ide);

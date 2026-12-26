@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "exec-keywords.h"
 #include "globals.h"
+#include "lockmessages.h"
 #include "engine-settings.h"
 #include "inputstate.h"
 #include "interface-settings.h"
@@ -443,10 +444,10 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 				//t_target -> mup(t_event -> mouse . press . button + 1);
 				//t_target -> setstate(False, CS_NO_MESSAGES);
                 
-                bool old_lock = MClockmessages;
-                MClockmessages = true;
-                t_target -> mup(t_event -> mouse . press . button + 1, false);
-                MClockmessages = old_lock;
+                {
+                    MCMessagesLocked t_locked;
+                    t_target -> mup(t_event -> mouse . press . button + 1, false);
+                }
 				
 				t_target -> message_with_args(MCM_mouse_release, t_event -> mouse . press . button + 1);
 			}

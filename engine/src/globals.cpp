@@ -68,6 +68,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "engine-settings.h"
 #include "startup.h"
 #include "templateobjects.h"
@@ -140,7 +141,6 @@ MCUIDC *MCscreen;
 
 Boolean MCalarm;
 
-Boolean MClockmessages;
 MCString MCtruemcstring;
 MCString MCfalsemcstring;
 MCString MCnullmcstring;
@@ -208,7 +208,7 @@ void X_clear_globals(void)
     MCtrylock.Reset();
 	MClockerrors = False;
 	MCFastPathsInitialize();
-	MClockmessages = False;
+	MCMessagesSetLocked(false);
 	MCThemeClear();
 
 	MCtruemcstring = MCtruestring;
@@ -587,7 +587,7 @@ int X_close(void)
     MCUndoForget();
     
 	MCU_play_stop();
-	MClockmessages = True;
+	MCMessagesSetLocked(true);
 
 	// OXT-Beyond: the background jobs (async.cpp) stop here: before the
 	// engine's own processes are killed, which ignores the ends of all

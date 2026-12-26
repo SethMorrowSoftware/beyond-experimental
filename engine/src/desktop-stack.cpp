@@ -31,6 +31,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "lockmessages.h"
 #include "startup.h"
 #include "interface-settings.h"
 #include "util.h"
@@ -246,16 +247,12 @@ void MCStack::start_externals()
 
 void MCStack::stop_externals()
 {
-	Boolean oldlock = MClockmessages;
-	MClockmessages = True;
-	
-    MCPlayer::SyncPlayers(this, nil);
-    
-    MCPlayer::StopPlayers(this);
-    
-	destroywindowshape();
-	
-	MClockmessages = oldlock;
+	{
+		MCMessagesLocked t_locked;
+		MCPlayer::SyncPlayers(this, nil);
+		MCPlayer::StopPlayers(this);
+		destroywindowshape();
+	}
 	
 	unloadexternals();
 }

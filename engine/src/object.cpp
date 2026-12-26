@@ -66,6 +66,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "toolstate.h"
@@ -3059,7 +3060,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 		return ES_NOT_HANDLED;
 
 	// What has scrolled meanwhile says so before, and that can delete it too
-	if (MCScrollMessagesAreWaiting() && !MClockmessages)
+	if (MCScrollMessagesAreWaiting() && !MCMessagesAreLocked())
 	{
 		MCObjectKeeper t_keeper(this);
 		MCScrollMessagesSend();
@@ -3068,7 +3069,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	MCScrollMessagesDoNotWait t_do_not_wait;
 
 	MCStackHandle t_stack = getstack();
-	if (MClockmessages || MCexitall || state & CS_NO_MESSAGES || !parent || (flags & F_DISABLED && t_stack->gettool(this) == T_BROWSE && !send && !p_is_debug_message))
+	if (MCMessagesAreLocked() || MCexitall || state & CS_NO_MESSAGES || !parent || (flags & F_DISABLED && t_stack->gettool(this) == T_BROWSE && !send && !p_is_debug_message))
 			return ES_NOT_HANDLED;
 
 	MCscreen->flush(t_stack->getw());

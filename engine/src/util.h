@@ -37,7 +37,7 @@ typedef struct
 	MCSemaphore errorlock;
 	bool watchcursor;
 	Boolean lockerrors;
-	Boolean lockmessages;
+	bool lockmessages;
 	Boolean lockmoves;
 	Boolean lockrecent;
 	Boolean lockmenus;

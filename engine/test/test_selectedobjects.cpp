@@ -23,6 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "graphic.h"
 #include "interface-settings.h"
+#include "lockmessages.h"
 #include "param.h"
 #include "scriptresult.h"
 #include "sellst.h"
@@ -79,7 +80,7 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MClockmessages = True;
+		MCMessagesSetLocked(true);
 		// (The first stack is the home stack, which nothing deletes)
 		m_stack = make_stack();
 		m_card = make_card(m_stack, "a");
@@ -87,7 +88,7 @@ protected:
 		m_a = make_control(m_card, 'a');
 		m_b = make_control(m_card, 'b');
 		m_c = make_control(m_card, 'c');
-		MClockmessages = False;
+		MCMessagesSetLocked(false);
 		ASSERT_TRUE(MCScriptResultInitialize());
 		MCSelectedObjectsInitialize();
 	}
@@ -95,7 +96,7 @@ protected:
 	void TearDown() override
 	{
 		MCSelectedObjectsFinalize();
-		MClockmessages = True;
+		MCMessagesSetLocked(true);
 		delete m_stack;
 		MCScriptResultFinalize();
 		EngineWithObjects::TearDown();
@@ -113,8 +114,7 @@ protected:
 	std::string selected(void)
 	{
 		std::string t_names;
-		Boolean t_old_lock = MClockmessages;
-		MClockmessages = True;
+		MCMessagesLocked t_locked;
 		std::vector<Told *> t_objects;
 		while (MCObject *t_object = MCSelectedObjectsGetFirst())
 		{
@@ -124,7 +124,6 @@ protected:
 		}
 		for (size_t i = 0; i < t_objects . size(); i++)
 			MCSelectedObjectsAdd(t_objects[i]);
-		MClockmessages = t_old_lock;
 		return t_names;
 	}
 
@@ -221,12 +220,12 @@ TEST_F(selectedobjects, can_be_there_twice)
 
 TEST_F(selectedobjects, are_of_one_stack_and_one_kind)
 {
-	MClockmessages = True;
+	MCMessagesSetLocked(true);
 	MCStack *t_stack = make_stack();
 	MCCard *t_card = make_card(t_stack, "b");
 	t_stack -> appendcard(t_card);
 	Told *t_other = make_control(t_card, 'x');
-	MClockmessages = False;
+	MCMessagesSetLocked(false);
 
 	MCSelectedObjectsAdd(m_a);
 	MCSelectedObjectsAdd(m_b);
@@ -241,7 +240,7 @@ TEST_F(selectedobjects, are_of_one_stack_and_one_kind)
 	MCSelectedObjectsAdd(m_a);
 	EXPECT_EQ(selected(), "a");
 
-	MClockmessages = True;
+	MCMessagesSetLocked(true);
 	delete t_stack;
 }
 

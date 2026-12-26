@@ -56,6 +56,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "systemfonts.h"
 #include "globals.h"
 #include "scriptresult.h"
+#include "lockmessages.h"
 #include "engine-settings.h"
 #include "startup.h"
 #include "inputstate.h"
@@ -300,8 +301,7 @@ void MCDispatch::destroystack(MCStack *sptr, Boolean needremove)
      * destruction method is only ever used for stacks which are not-yet-alive
      * (e.g. failed to deserialize) or in restricted contexts (e.g. licensing
      * dialog on startup). */
-    Boolean oldstate = MClockmessages;
-    MClockmessages = True;
+    MCMessagesLocked t_locked;
     
 	if (needremove)
     {
@@ -335,17 +335,13 @@ void MCDispatch::destroystack(MCStack *sptr, Boolean needremove)
      * scheduledelete here as destroystack() is only called when it is known
      * that no script is running from the stack. */
 	delete sptr;
-    
-    /* Restore the previous message lock state. */
-	MClockmessages = oldstate;
 }
 
 void MCDispatch::clearstacks(void)
 {
 	// Delete all stacks from the dispatcher's internal linked list.
 	// This mirrors the logic in ~MCDispatch but leaves the dispatcher alive.
-	Boolean t_old_lock = MClockmessages;
-	MClockmessages = True;
+	MCMessagesLocked t_locked;
 
 	while (stacks != NULL)
 	{
@@ -365,8 +361,6 @@ void MCDispatch::clearstacks(void)
 	startdir = nil;
 	MCMemoryDeleteArray(enginedir);
 	enginedir = nil;
-
-	MClockmessages = t_old_lock;
 }
 
 #ifdef FEATURE_RELAUNCH_SUPPORT

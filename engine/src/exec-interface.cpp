@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "scriptresult.h"
 #include "scriptcontexts.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "toolstate.h"
@@ -4732,10 +4733,10 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 			t_stack -> effectrect(t_stack -> getcurcard() -> getrect(), t_abort);
 		}
 		
-		Boolean oldlock = MClockmessages;
-		MClockmessages = True;
-		oldstack->close();
-		MClockmessages = oldlock;
+		{
+			MCMessagesLocked t_locked;
+			oldstack->close();
+		}
 		t_stack->kfocus();
 	}
 	

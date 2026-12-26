@@ -65,6 +65,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec-keywords.h"
 #include "globals.h"
+#include "lockmessages.h"
 #include "inputstate.h"
 #include "templateobjects.h"
 #include "dragdrop.h"
@@ -745,11 +746,9 @@ Boolean MCCard::mdown(uint2 which)
 		}
 		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 		{
-			Boolean oldstate = MClockmessages;
-			MClockmessages = True;
+			MCMessagesLocked t_locked;
 			if (!mup(which, false) && oldfocused.IsValid())
 				MCKeptControl(oldfocused)->mup(which, false);
-			MClockmessages = oldstate;
 		}
 		return True;
 	}
@@ -778,10 +777,8 @@ Boolean MCCard::mdown(uint2 which)
 				message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 				if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 				{
-					Boolean oldstate = MClockmessages;
-					MClockmessages = True;
+					MCMessagesLocked t_locked;
 					mup(which, false);
-					MClockmessages = oldstate;
 				}
 				break;
 			case T_POINTER:
@@ -963,11 +960,9 @@ Boolean MCCard::doubledown(uint2 which)
 			message_with_valueref_args(MCM_mouse_double_down, MCSTR("1"));
 		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 		{
-			Boolean oldstate = MClockmessages;
-			MClockmessages = True;
+			MCMessagesLocked t_locked;
 			if (!doubleup(which) && oldfocused.IsValid())
 				MCKeptControl(oldfocused)->doubleup(which);
-			MClockmessages = oldstate;
 		}
 	}
 	else

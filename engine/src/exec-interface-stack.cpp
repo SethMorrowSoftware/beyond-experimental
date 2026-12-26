@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "lockmessages.h"
 #include "object.h"
 #include "stack.h"
 #include "cdata.h"
@@ -2373,10 +2374,11 @@ void MCStack::SetHyperTalkCompatible(MCExecContext &ctxt, bool p_compatible)
     t_value . type = kMCExecValueTypeStringRef;
     t_value . stringref_value = MCValueRetain(p_compatible ? kMCTrueString : kMCFalseString);
 
-    bool t_old_lock = MClockmessages;
-    MClockmessages = true;
-    bool t_stored = setcustomprop(ctxt, kMCEmptyName, MCNAME("hyperTalkCompatible"), nil, t_value);
-    MClockmessages = t_old_lock;
+    bool t_stored;
+    {
+        MCMessagesLocked t_locked;
+        t_stored = setcustomprop(ctxt, kMCEmptyName, MCNAME("hyperTalkCompatible"), nil, t_value);
+    }
     if (!t_stored)
     {
         ctxt . Throw();
