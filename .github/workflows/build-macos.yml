@@ -875,11 +875,17 @@ jobs:
           DRAWING_BASE_REPO: SethMorrowSoftware/OpenXTalk-Beyond
         run: |
           base="$RUNNER_TEMP/drawing-base"
-          found=$(python3 tools/ci/fetch_newest_release.py --repo "$DRAWING_BASE_REPO" \
-            --suffix=-mac-universal-binaries.tar.xz --dir "$base")
-          if [ -z "$found" ]; then echo "::error::no release of $DRAWING_BASE_REPO with Mac binaries to compare the drawing with"; exit 1; fi
-          echo "The release compared with: ${found%% *} of $DRAWING_BASE_REPO"
-          tar -xJf "${found#* }" -C "$base"
+          mkdir -p "$base"
+          tag=
+          for t in $(gh release list --repo "$DRAWING_BASE_REPO" --exclude-drafts --limit 30 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]'); do
+            if gh release download "$t" --repo "$DRAWING_BASE_REPO" --pattern '*-mac-universal-binaries.tar.xz' --dir "$base"; then
+              tag=$t
+              break
+            fi
+          done
+          [ -n "$tag" ] || { echo "::error::no release of $DRAWING_BASE_REPO with Mac binaries to compare the drawing with"; exit 1; }
+          echo "The release compared with: $tag of $DRAWING_BASE_REPO"
+          tar -xJf "$base"/*-mac-universal-binaries.tar.xz -C "$base"
           engine=Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
           python3 tools/ci/drawing_diff.py check --old "$base/$engine" --new "_build/mac/$engine" --out drawing-diff
 
