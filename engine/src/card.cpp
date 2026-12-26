@@ -35,7 +35,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cdata.h"
 #include "objptr.h"
 #include "sellst.h"
-#include "stacklst.h"
 #include "undolst.h"
 #include "group.h"
 #include "button.h"
@@ -1216,17 +1215,24 @@ struct UpdateDataIdsVisitor: public MCObjectVisitor
 
 void MCCard::paste(void)
 {
-	if (MCDefaultStackGet() -> islocked())
+	MCStackHandle t_stack = MCDefaultStackGet() -> GetHandle();
+	if (t_stack -> islocked())
 		return;
 
-	obj_id = getstack() -> newid();
+	// It comes after the card that the stack is at. While a group is edited, the current card is
+	// one that is there for the editing only. (A handler may delete the stack)
+	t_stack -> stopedit();
+	if (!t_stack . IsValid())
+		return;
+
+	obj_id = t_stack -> newid();
 
 	// Now we have a new id, make sure we update the ids of all attached non-shared
 	// data.
 	UpdateDataIdsVisitor t_visitor(obj_id);
 	visit(VISIT_STYLE_DEPTH_LAST, 0, &t_visitor);	
 
-	setparent(MCDefaultStackGet());
+	setparent(t_stack);
 	if (objptrs != NULL)
 	{
 		MCObjptr *t_objptr;
@@ -1235,14 +1241,17 @@ void MCCard::paste(void)
 		{
 			MCControl *t_control;
 			t_control = t_objptr -> getref();
-			t_control -> setid(MCDefaultStackGet() -> newid());
-			MCDefaultStackGet() -> appendcontrol(t_control);
+			t_control -> setid(t_stack -> newid());
+			// (Without a parent it could not be deleted, nor could the card and the stack,
+			// until the card opened)
+			t_control -> setparent(this);
+			t_stack -> appendcontrol(t_control);
 			t_objptr -> setref(t_control);
 			t_objptr = t_objptr -> next();
 		}
 		while(t_objptr != objptrs);
 	}
-	MCDefaultStackGet() -> appendcard(this);
+	t_stack -> appendcard(this);
 }
 
 Exec_stat MCCard::handle(Handler_type htype, MCNameRef mess, MCParameter *params, MCObject *pass_from)

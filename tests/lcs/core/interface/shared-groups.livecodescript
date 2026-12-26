@@ -477,6 +477,25 @@ on TestGroupWithNothingInItIsEdited
 	TestAssert "and the stack can be deleted", tError is empty and there is no stack "Shared"
 end TestGroupWithNothingInItIsEdited
 
+// A card that is pasted comes after the one that the stack is at. While a group is edited, the
+// current one is there for the editing only, and the engine hung when a card came after that
+on TestCardIsPastedWhileAGroupIsEdited
+	_Start
+	_SharedGroup "bg", "1,2"
+	create button "a" in card 2
+	lock the clipboard
+	copy card 2 of stack "Shared"
+	start editing group "bg"
+	paste
+	unlock the clipboard
+	TestAssert "the stack has it", the number of cards is 4
+	TestAssert "after the card that was shown", the number of this card is 2
+	TestAssert "with what is on it", _Names(2) is "bg bg1 a"
+	TestAssert "the others are what they were", _Names(1) is "bg bg1" and _Names(3) is "bg bg1 a" and _Names(4) is empty
+	go card 1
+	TestAssert "and the stack goes to them", the number of this card is 1
+end TestCardIsPastedWhileAGroupIsEdited
+
 on TestEditedGroupDoesNotGoIntoItself
 	local tError, tInner
 	_Start

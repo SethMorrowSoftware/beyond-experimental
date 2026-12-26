@@ -1,1 +1,2 @@
 - A stack can be cloned after a group that several of its cards share was ungrouped: the engine crashed (oxt-beyond/beyond-experimental-dev#NNN)
+- A card can be pasted while a group is edited: the engine hung. A card that is pasted into a stack that is not open can be deleted, and so can that stack: it was an error (oxt-beyond/beyond-experimental-dev#NNN)
