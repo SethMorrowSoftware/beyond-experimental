@@ -474,8 +474,9 @@ on TestDeleteWhenTheMouseMoves
    if the environment is "command line" then
       throw "SKIP test needs windows, which the engine has not with -ui"
    end if
-   -- (Setting the screenMouseLoc does nothing there)
-   TestSkipIf "platform", "HTML5,Android,iPhone"
+   -- (Setting the screenMouseLoc does nothing there. On a Mac it moves the mouse,
+   -- but the engine is not told of each move)
+   TestSkipIf "platform", "HTML5,Android,iPhone,MacOS"
    repeat for each item tMessage in "mouseEnter,mouseMove,mouseLeave"
       _Check "the button, in" && tMessage, "stack 'test'", \
             "on" && tMessage & "|if the short name of the target is 'b' then delete the target|WAIT|end" && tMessage, \
