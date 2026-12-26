@@ -95,8 +95,6 @@ extern int4 MCshellfd;
 extern MCCursorRef MCcursors[];
 extern Boolean MCmmap;
 extern Boolean MCnoui;
-extern char *MCdisplayname;
-extern uint4 MCvisualid;
 
 extern MCColor MCzerocolor;
 extern MCColor MConecolor;
@@ -260,7 +258,6 @@ extern MCLocaleRef kMCSystemLocale;
 // A callback to invoke to fetch the current mainwindow to use for modal dialog
 // parenting.
 typedef void *(*MCMainWindowCallback)(void);
-extern MCMainWindowCallback MCmainwindowcallback;
 
 ////////////////////////////////////////////////////////////////////////////////
 //
@@ -280,6 +277,23 @@ struct X_init_options
     /* Specifies the root main window of the application */
     MCMainWindowCallback main_window_callback = nullptr;
 };
+
+/* What whoever starts a desktop engine, or its command line, asks of the screen.
+ * They stay as they are from X_init on. */
+struct X_screen_options
+{
+    /* -display (Linux): the X display to open, or nil for the one of the
+     * DISPLAY variable */
+    char *display_name = nullptr;
+
+    /* -visualid (Linux): the X visual to draw with, or 0 for the best one */
+    uint32_t visual_id = 0;
+
+    /* The main_window_callback of the X_init_options (Windows): it gives the
+     * window that the first of the engine's windows is to belong to */
+    MCMainWindowCallback main_window_callback = nullptr;
+};
+const X_screen_options& X_get_screen_options(void);
 
 /* These are the main lifecycle functions. They are implemented separately for
  * desktop, server, mobile and emscripten engines. */

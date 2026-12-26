@@ -108,6 +108,14 @@ X_initialize_mcappcodepath(const X_init_options& p_options)
                    nullptr);
 }
 
+// What was asked of the screen (X_screen_options). X_init is what sets them
+static X_screen_options s_screen_options;
+
+const X_screen_options& X_get_screen_options(void)
+{
+	return s_screen_options;
+}
+
 // What X_init has said on the terminal before there was a result to say it in,
 // if that is why the engine does not start
 static const char *s_told_startup_error = nullptr;
@@ -153,7 +161,8 @@ bool X_init(const X_init_options& p_options)
     void *t_bottom;
     MCCallStackBegin(&t_bottom);
 
-    MCmainwindowcallback = p_options.main_window_callback;
+    s_screen_options = X_screen_options();
+    s_screen_options.main_window_callback = p_options.main_window_callback;
 	
 #ifdef _WINDOWS_DESKTOP
 	// MW-2011-07-26: Make sure errno pointer is initialized - this won't be
@@ -250,7 +259,7 @@ bool X_init(const X_init_options& p_options)
 		{
 			if (++i >= argc || MCStringGetCharAtIndex(argv[i], 0) == '-')
 				return tell_startup_error("bad display name");
-            /* UNCHECKED */ MCStringConvertToCString(argv[i], MCdisplayname);
+            /* UNCHECKED */ MCStringConvertToCString(argv[i], s_screen_options.display_name);
 			continue;
 		}
 		
@@ -330,7 +339,7 @@ bool X_init(const X_init_options& p_options)
 			uint4 visualid = 0;
 			if (++i >= argc || MCStringGetCharAtIndex(argv[i], 0) == '-' || !MCU_stoui4(argv[i], visualid))
 				return tell_startup_error("bad visual id");
-			MCvisualid = visualid;
+			s_screen_options.visual_id = visualid;
 			continue;
 		}
 		

@@ -147,8 +147,6 @@ int4 MCshellfd = -1;
 MCCursorRef MCcursors[PI_NCURSORS];
 Boolean MCmmap = True;
 Boolean MCnoui;
-char *MCdisplayname = NULL;
-uint4 MCvisualid;
 MCColor MCzerocolor;
 MCColor MConecolor;
 MCImageList *MCpatternlist;
@@ -314,7 +312,6 @@ static MCArrayRef MCenvironmentvariables;
 static MCHook *MChooks = nil;
 
 // The main window callback to compute the window to parent root modal dialogs to (if any)
-MCMainWindowCallback MCmainwindowcallback = nullptr;
 
 // OXT-Beyond: whether X_close has started (X_is_closing)
 static bool s_closing = false;
@@ -355,8 +352,6 @@ void X_clear_globals(void)
 	MCshellfd = -1;
 	MCmmap = True;
 	MCnoui = False;
-	MCdisplayname = NULL;
-	MCvisualid = 0;
 	memset(&MCzerocolor, 0, sizeof(MCColor));
 	memset(&MConecolor, 0, sizeof(MCColor));
 	MCpatternlist = nil;

@@ -247,12 +247,13 @@ Boolean MCScreenDC::open()
     
 	MCimagecache = new (nothrow) MCXImageCache ;
 	
-    if (MCdisplayname == NULL)
-        MCdisplayname = gdk_get_display();
+    const char *t_display_name = X_get_screen_options() . display_name;
+    if (t_display_name == NULL)
+        t_display_name = gdk_get_display();
     
-	if ((dpy = gdk_display_open(MCdisplayname)) == NULL)
+	if ((dpy = gdk_display_open(t_display_name)) == NULL)
 	{
-		MCDiagnosticsWriteEngineLine("Can't open display %s", MCdisplayname);
+		MCDiagnosticsWriteEngineLine("Can't open display %s", t_display_name);
 		MCresult -> sets("can't open the display");
 		return False;
 	}
@@ -332,15 +333,16 @@ Boolean MCScreenDC::open()
 	//XDND - Need to set up the xDnD protocol so that we have access to the XdndAware atom.
 	init_xDnD();
     
-    if (MCvisualid)
+    uint32_t t_visual_id = X_get_screen_options() . visual_id;
+    if (t_visual_id != 0)
     {
         // An explicit visual ID was specified on the command line. Get it.
-        vis = x11::gdk_x11_screen_lookup_visual(t_screen, MCvisualid);
+        vis = x11::gdk_x11_screen_lookup_visual(t_screen, t_visual_id);
         
         if (vis == NULL)
         {
-            MCDiagnosticsWriteEngineLine("Bad visual id %x", MCvisualid);
-            MCvisualid = 0;
+            MCDiagnosticsWriteEngineLine("Bad visual id %x", t_visual_id);
+            t_visual_id = 0;
         }
         else
         {
@@ -461,7 +463,7 @@ Boolean MCScreenDC::open()
         }
     }
 
-	if (MCvisualid == 0)
+	if (t_visual_id == 0)
 	{
         // If the screen is composited, we can expect alpha values to work
         if (gdk_screen_is_composited(t_screen))

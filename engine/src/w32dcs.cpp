@@ -408,13 +408,14 @@ void MCScreenDC::openwindow(Window w, Boolean override)
 	t_stack = MCdispatcher -> findstackd(w);
 
     // If there is a mainwindow callback then disable the mainwindow.
-    if (MCmainwindowcallback != NULL && !IsWindowVisible((HWND)w->handle.window))
+    MCMainWindowCallback t_main_window_callback = X_get_screen_options().main_window_callback;
+    if (t_main_window_callback != NULL && !IsWindowVisible((HWND)w->handle.window))
     {
         MCAssert(m_main_window_depth < INT_MAX - 1);
         m_main_window_depth += 1;
         if (m_main_window_depth == 1)
         {
-            m_main_window_current = (HWND)MCmainwindowcallback();
+            m_main_window_current = (HWND)t_main_window_callback();
             EnableWindow(m_main_window_current, False);
         }
         SetWindowLongPtr((HWND)w->handle.window, GWLP_HWNDPARENT, (LONG_PTR)m_main_window_current);
@@ -450,7 +451,7 @@ void MCScreenDC::closewindow(Window w)
 
     // If there is a mainwindow callback then re-enable the mainwindow if at
     // depth 1.
-    if (MCmainwindowcallback != nullptr && IsWindowVisible((HWND)w->handle.window))
+    if (X_get_screen_options().main_window_callback != nullptr && IsWindowVisible((HWND)w->handle.window))
     {
         MCAssert(m_main_window_depth > 0);
         m_main_window_depth -= 1;
