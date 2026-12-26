@@ -37,6 +37,10 @@ protected:
 public:
 	MCMagnify();
 	MCMagnify(const MCMagnify &mref);
+
+	// The one that is open, in the stack called Magnify. nil when none is
+	static MCMagnify *getopen(void);
+
 	// virtual functions from MCObject
 	virtual ~MCMagnify();
 	virtual Chunk_term gettype() const;

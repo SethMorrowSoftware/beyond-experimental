@@ -466,14 +466,21 @@ void MCImage::canceldraw(void)
 // How many times as large the Magnify stack shows a picture
 static const uint2 kMagnification = 8;
 
+static MCImageHandle s_magnified;
+
+MCImage *MCImage::getmagnified(void)
+{
+	return s_magnified;
+}
+
 void MCImage::startmag(int2 x, int2 y)
 {
 	MCStack *sptr = getstack()->findstackname(MCNAME("Magnify"));
 	if (sptr == NULL)
 		return;
-	if (MCmagimage)
-		MCmagimage->endmag(False);
-	MCmagimage = this;
+	if (s_magnified)
+		s_magnified->endmag(False);
+	s_magnified = this;
 	state |= CS_MAGNIFY;
 
     MCExecContext ctxt(this, nil, nil);
@@ -511,7 +518,7 @@ void MCImage::endmag(Boolean close)
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 	}
-	MCmagimage = nil;
+	s_magnified = nil;
 	if (close)
 	{
 		MCStack *sptr = getstack()->findstackname(MCNAME("Magnify"));
@@ -548,12 +555,12 @@ void MCImage::magredrawdest(const MCRectangle &brect)
 	mrect = MCU_scale_rect(mrect, kMagnification);
 	
 	// MW-2011-01-05: [[ Bug 9895 ]] Trigger a redraw of the magnifier object.
-	MCmagnifier -> layer_redrawrect(mrect);
+	MCMagnify::getopen() -> layer_redrawrect(mrect);
 }
 
 void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 {
-	if (!MCmagnifier)
+	if (MCMagnify::getopen() == nil)
 		endmag(False);
 
 	MCRectangle t_mr;
@@ -662,7 +669,7 @@ Boolean MCImage::magmdown(uint2 which)
     
 	if (getstack()->gettool(this) == T_DROPPER)
 	{
-		MCscreen->dropper(MCmagnifier->getw(),
+		MCscreen->dropper(MCMagnify::getopen()->getw(),
 		                  (mx - magrect.x - rect.x) * kMagnification,
 		                  (my - magrect.y - rect.y) * kMagnification, NULL);
 		getcard()->message(MCM_color_changed);
@@ -688,7 +695,7 @@ Boolean MCImage::magmdown(uint2 which)
 	if (which != Button2)
 	{
 		if (getstack()->gettool(this) == T_POLYGON)
-			MCscreen->grabpointer(MCmagnifier->getw());
+			MCscreen->grabpointer(MCMagnify::getopen()->getw());
 		return True;
 	}
 	return False;

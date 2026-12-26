@@ -164,8 +164,6 @@ extern MCPlayer *MCtemplateplayer;
 extern MCImage *MCtemplateimage;
 extern MCField *MCtemplatefield;
 
-extern MCImageHandle MCmagimage;
-extern MCMagnifyHandle MCmagnifier;
 extern MCObjectHandle MCdragsource;
 extern MCObjectHandle MCdragdest;
 extern MCFieldHandle MCactivefield;

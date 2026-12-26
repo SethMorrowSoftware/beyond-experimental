@@ -223,8 +223,6 @@ MCPlayer *MCtemplateplayer;
 MCImage *MCtemplateimage;
 MCField *MCtemplatefield;
 
-MCImageHandle MCmagimage;
-MCMagnifyHandle MCmagnifier;
 MCObjectHandle MCdragsource;
 MCObjectHandle MCdragdest;
 MCFieldHandle MCactivefield;
@@ -445,8 +443,6 @@ void X_clear_globals(void)
 	MCtemplateplayer = nil;
 	MCtemplateimage = nil;
 	MCtemplatefield = nil;
-	MCmagimage = nil;
-	MCmagnifier = nil;
 	MCdragsource = nil;
 	MCdragdest = nil;
 	MCactivefield = nil;

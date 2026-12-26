@@ -40,6 +40,13 @@ MCMagnify::MCMagnify(const MCMagnify &mref) : MCControl(mref)
 MCMagnify::~MCMagnify()
 {}
 
+static MCMagnifyHandle s_open_magnifier;
+
+MCMagnify *MCMagnify::getopen(void)
+{
+	return s_open_magnifier;
+}
+
 Chunk_term MCMagnify::gettype() const
 {
 	return CT_MAGNIFY;
@@ -53,16 +60,17 @@ bool MCMagnify::visit_self(MCObjectVisitor* p_visitor)
 void MCMagnify::open()
 {
 	MCObject::open();
-	MCmagnifier = this;
+	s_open_magnifier = this;
 	inside = False;
 }
 
 void MCMagnify::close()
 {
 	MCObject::close();
-	if (MCmagimage)
-		MCmagimage->endmag(False);
-	MCmagnifier = nil;
+	MCImage *t_image = MCImage::getmagnified();
+	if (t_image != nil)
+		t_image->endmag(False);
+	s_open_magnifier = nil;
 }
 
 Boolean MCMagnify::kfocusnext(Boolean top)
@@ -77,14 +85,15 @@ Boolean MCMagnify::kfocusprev(Boolean bottom)
 
 Boolean MCMagnify::mfocus(int2 x, int2 y)
 {
-	if (MCmagimage)
+	MCImage *t_image = MCImage::getmagnified();
+	if (t_image != nil)
 	{
 		if (!inside)
 		{
-			getstack()->setcursor(MCmagimage->getstack()->getcursor(), True);
+			getstack()->setcursor(t_image->getstack()->getcursor(), True);
 			inside = True;
 		}
-		return MCmagimage->magmfocus(x, y);
+		return t_image->magmfocus(x, y);
 	}
 	return False;
 }
@@ -96,29 +105,33 @@ void MCMagnify::munfocus()
 
 Boolean MCMagnify::mdown(uint2 which)
 {
-	if (MCmagimage)
-		return MCmagimage->magmdown(which);
+	MCImage *t_image = MCImage::getmagnified();
+	if (t_image != nil)
+		return t_image->magmdown(which);
 	return False;
 }
 
 Boolean MCMagnify::mup(uint2 which, bool p_release)
 {
-	if (MCmagimage)
-		return MCmagimage->magmup(which);
+	MCImage *t_image = MCImage::getmagnified();
+	if (t_image != nil)
+		return t_image->magmup(which);
 	return False;
 }
 
 Boolean MCMagnify::doubledown(uint2 which)
 {
-	if (MCmagimage)
-		return MCmagimage->magdoubledown(which);
+	MCImage *t_image = MCImage::getmagnified();
+	if (t_image != nil)
+		return t_image->magdoubledown(which);
 	return False;
 }
 
 Boolean MCMagnify::doubleup(uint2 which)
 {
-	if (MCmagimage)
-		return MCmagimage->magdoubleup(which);
+	MCImage *t_image = MCImage::getmagnified();
+	if (t_image != nil)
+		return t_image->magdoubleup(which);
 	return False;
 }
 
@@ -145,8 +158,9 @@ MCControl *MCMagnify::clone(Boolean attach, Object_pos p, bool invisible)
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
 void MCMagnify::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite)
 {
-	if (MCmagimage)
-		MCmagimage->magredrawrect(dc, dirty);
+	MCImage *t_image = MCImage::getmagnified();
+	if (t_image != nil)
+		t_image->magredrawrect(dc, dirty);
 }
 
 IO_stat MCMagnify::load(IO_handle stream, uint32_t version)

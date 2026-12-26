@@ -559,6 +559,8 @@ public:
     void drawwithgravity(MCDC *dc, MCRectangle rect, MCGravity gravity);
 
 	void canceldraw(void);
+	// The image that the stack called Magnify shows a part of. nil when it shows none
+	static MCImage *getmagnified(void);
 	void startmag(int2 x, int2 y);
 	void endmag(Boolean close);
 	void drawmagrect(MCDC *dc);
