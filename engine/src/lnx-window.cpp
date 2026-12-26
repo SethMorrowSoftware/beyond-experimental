@@ -121,25 +121,28 @@ bool MCLinuxWindowConfigured(GdkWindow *p_window, gint p_width, gint p_height)
 	MCLinuxWindowRequests& t_requests = window_requests(p_window);
 	t_requests.is_waiting = false;
 
-	if (t_requests.old_count == 0)
-		return false;
-	if (t_requests.asked_again == WINDOW_ASK_AGAIN_LIMIT || MCS_time() > t_requests.opening_until)
-	{
-		t_requests.old_count = 0;
-		return false;
-	}
 	if (p_width == t_requests.asked.width && p_height == t_requests.asked.height)
 		return false;
 
-	for (uindex_t i = 0; i < t_requests.old_count; i++)
-		if (p_width == t_requests.old_widths[i] && p_height == t_requests.old_heights[i])
-		{
-			t_requests.asked_again++;
-			t_requests.is_waiting = true;
-			gdk_window_resize(p_window, t_requests.asked.width, t_requests.asked.height);
-			return true;
-		}
-	return false;
+	bool t_is_old;
+	t_is_old = false;
+	for (uindex_t i = 0; i < t_requests.old_count && !t_is_old; i++)
+		t_is_old = p_width == t_requests.old_widths[i] && p_height == t_requests.old_heights[i];
+
+	// A size that it was never asked for is a person's, who has maximized it for
+	// example, or the window manager's own. The window is open then, and an old
+	// size that comes after that is one it has been restored to
+	if (!t_is_old || t_requests.asked_again == WINDOW_ASK_AGAIN_LIMIT || MCS_time() > t_requests.opening_until)
+	{
+		t_requests.old_count = 0;
+		t_requests.opening_until = 0;
+		return false;
+	}
+
+	t_requests.asked_again++;
+	t_requests.is_waiting = true;
+	gdk_window_resize(p_window, t_requests.asked.width, t_requests.asked.height);
+	return true;
 }
 
 // The rect that a window will have, while the window manager has not answered
