@@ -499,7 +499,9 @@ MCStack::MCStack(const MCStack &sref)
         
 		linkatts->colorname = linkatts->colorname == nil ? nil : (MCStringRef)MCValueRetain(sref.linkatts->colorname);
 		linkatts->hilitecolorname = linkatts->hilitecolorname == nil ? nil : (MCStringRef)MCValueRetain(sref.linkatts->hilitecolorname);
-		linkatts->visitedcolorname = linkatts->hilitecolorname == nil ? nil : (MCStringRef)MCValueRetain(sref.linkatts->visitedcolorname);
+		// OXT-Beyond: this one's own name. With a linkHiliteColor and no
+		//   linkVisitedColor there is none here, and the engine ended.
+		linkatts->visitedcolorname = linkatts->visitedcolorname == nil ? nil : (MCStringRef)MCValueRetain(sref.linkatts->visitedcolorname);
 	}
 	else
 		linkatts = NULL;
@@ -533,6 +535,10 @@ MCStack::MCStack(const MCStack &sref)
 	
     // MW-2014-09-30: [[ ScriptOnlyStack ]] Stacks copy the source script-onlyness.
     m_is_script_only = sref.m_is_script_only;
+    // OXT-Beyond: and its line endings. They were never set here, and "create
+    //   stack" makes a copy too, so a script-only stack made by a script was
+    //   saved with whatever was in memory: often with CR or CRLF.
+    m_line_encoding_style = sref.m_line_encoding_style;
     
 	// IM-2014-05-27: [[ Bug 12321 ]] No fonts to purge yet
 	m_purge_fonts = false;
@@ -1605,7 +1611,7 @@ void MCStack::removereferences()
         while (nneeds--)
             needs[nneeds]->removelink(this);
         
-        delete needs;
+        delete[] needs; // OXT-Beyond: (an array)
         needs = NULL;
     }
 

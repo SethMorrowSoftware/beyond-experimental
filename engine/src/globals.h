@@ -555,6 +555,8 @@ enum
 {
     kMCActionsUpdateScreen = 1 << 0,
     kMCActionsDrainDeletedObjects = 1 << 2,
+    // (Linux: MCS_answerendsignal, osspec.h)
+    kMCActionsAnswerEndSignal = 1 << 3,
 };
 
 extern uint32_t MCactionsrequired;

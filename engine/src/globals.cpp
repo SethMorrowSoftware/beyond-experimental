@@ -1570,6 +1570,15 @@ void MCActionsDoRunSome(uint32_t p_mask)
         MCactionsrequired &= ~kMCActionsUpdateScreen;
         MCRedrawDoUpdateScreen();
     }
+
+#if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
+    // (last: it can end the engine)
+    if ((t_actions & kMCActionsAnswerEndSignal) != 0)
+    {
+        MCactionsrequired &= ~kMCActionsAnswerEndSignal;
+        MCS_answerendsignalafterstatement();
+    }
+#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////

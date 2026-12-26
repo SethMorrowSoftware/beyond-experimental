@@ -4022,8 +4022,17 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         }
         
         ByteCount t_source_read, t_unicode_length;
+        t_unicode_length = 0;
         if (ConvertFromTextToUnicode(t_info, p_input_length, p_input, 0, 0, (ByteOffset *)NULL, (ItemCount *)NULL, NULL, p_output_length, &t_source_read, &t_unicode_length, (UniChar *)p_output) != noErr)
         {
+            // OXT-Beyond: with room enough, it is a byte that the encoding has
+            // no character for, or a character that is cut off. What comes
+            // before it is the text: the rest was what was in memory.
+            if (p_output_length / 4 >= p_input_length)
+            {
+                r_used = t_unicode_length;
+                return true;
+            }
             r_used = 4 * p_input_length;
             return false;
         }

@@ -2353,8 +2353,10 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		MCU_set_rect(t_rect, rel . x + rel . width / 2, rel . y + rel . height / 2, 1, 1);
 		const MCDisplay *t_display;
 		t_display = MCscreen -> getnearestdisplay(t_rect);
+		// OXT-Beyond: an engine without windows (-ui, the server) has no screen
+		//   to keep a menu on, and it ended here and below. There is room then.
 		MCRectangle t_workarea;
-		t_workarea = t_display -> workarea;
+		t_workarea = t_display != nil ? t_display -> workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
 		if (rel.y + rel.height + rect.height > t_workarea . y + t_workarea . height - MENU_SPACE
 		        && rel.y - rect.height > t_workarea . y + MENU_SPACE)
 			positionrel(rel, OP_ALIGN_LEFT, OP_TOP);
@@ -2528,7 +2530,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		t_display = MCscreen -> getnearestdisplay(t_nearest);
 
 		MCRectangle t_workarea;
-		t_workarea = t_display->workarea;
+		t_workarea = t_display != nil ? t_display -> workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
 		
 		// Make sure that we are not starting our menu off the top of the screen.
 		if (rect . y < t_workarea . y + MENU_SPACE)
