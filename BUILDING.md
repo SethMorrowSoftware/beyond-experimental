@@ -1650,7 +1650,11 @@ an asset older than the engine's source or the `version` file
 carries one. Before that, the runtime's folder is
 checked: its engine, its Support files and every external, database
 driver and (for the browser) CEF library that its lists name must be
-there, built for that runtime's architecture.
+there, built for that runtime's architecture. A Mac standalone is made
+twice: the second time of a copy of the runtime whose Intel half is as much
+longer as it takes to end exactly on a page's boundary. Where it ends
+depends on the engine's size alone, and macOS signs no program that has a
+whole empty page between its two halves.
 
 ```bat
 python tools\ci\standalone_check.py --package dist\OXT-Beyond-<ver>-win-x86_64-portable.zip --platform win-x86_64
