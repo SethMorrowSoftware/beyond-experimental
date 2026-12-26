@@ -367,6 +367,57 @@ has what a script sees. Fixed are:
 macOS; `the htmlText` takes a `<meta>` tag at its word; and on Android the clipboard is
 always empty, as the engine has no part for it there.
 
+**Events and input** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the keys, the mouse, and what waits for its turn while a script runs.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| Which clicks make a double click, on Linux and macOS | `clickcounter.cpp` | Written anew, once for both: each button has clicks of its own. It knows nothing of a platform. |
+| Linux | `lnx-events.cpp`, `lnx-eventqueue.cpp`, `lnx-keyboard.cpp` | Moved out of `lnxdclnx.cpp`, where one function of 717 lines did all of it, and `lnxkeymapping.cpp`. Each kind of event has a function. |
+| Windows | `w32-keyboard.cpp`, `w32-mouse.cpp`, `w32-eventqueue.cpp` | Moved out of `w32dcw32.cpp`. Its function of 1,100 lines hands each kind of message on to one of its own now. |
+| macOS | `mac-keyboard.mm`, `mac-mouse.mm`, and `desktop-keyboard.cpp` for what the engine makes of the keys | Moved out of `mac-core.mm`, `mac-window.mm` and `desktop.cpp`. What the engine remembers of the mouse is one object. |
+
+**The tests** have a second program, as those of the clipboard do: it types and
+clicks as a keyboard and a mouse do (`tools/ci/input_check.py`, some 80 things that a
+user does). The messages that come for them are in `tools/ci/input-check`, one file for
+each platform. The released 0.2.9 wrote them first, so the history of these files says
+what each fix changed for a script. C++ tests have the click counter
+(`test_click_counter.cpp`), Linux's queue of events (`test_linux_events.cpp`) and the
+keys of macOS (`test_mac_keyboard.mm`). Fixed are:
+
+* Every platform: of two buttons that were down together, one lost its `mouseUp` or its
+  double click. On Linux a click with one button soon after one with another was taken
+  for a double click, too.
+* Every platform: an emoji, or another character beyond 16 bits, had no `keyDown`, half
+  a character in it, or a wrong one.
+* Windows and macOS: what the engine got wrong while a handler of the keys or the mouse
+  waited for messages. A click lost its `mouseUp`, a `keyUp` came twice or a key too
+  late, and a drag began by itself.
+* Linux: `mouse(1)` was the middle button; `flushEvents("all")` threw away that a
+  window had to be drawn; and an input method that answered late ended the engine.
+* Windows: of two keys that overlap, and of one that was typed while a script was busy,
+  the `keyUp` was lost or came with another letter. So was what some keys type after an
+  accent that does not go with them.
+* macOS: a character from the palette was lost; Command and a letter had no `keyUp`
+  until the next key; and a handler that took the focus away, showed another stack or
+  closed its window could end the engine.
+
+**Left as they were**, because scripts may count on them, or because the messages are of
+no harm:
+
+* A fourth click in a row is the second of a new double click on Linux and Windows, and
+  a click of its own on macOS.
+* `the mouse` is any button on Windows and macOS, and the left one on Linux.
+* `the keysDown` has a letter as Shift makes it on Linux and Windows, and the small one
+  on macOS. The order of the keys is not the same either.
+* A letter that is held down sends as many `keyUp`s as `keyDown`s on macOS, all of them
+  when it is let go, and one elsewhere.
+* The wheel runs handlers on Windows even while a script waits without messages, and the
+  small steps of a touchpad count as whole ones on Windows and macOS.
+* The two buttons at the side of a mouse send nothing on Windows.
+* A press of another button while a control has the mouse sends `mouseDown 1` to the card.
+* A key that types a sign on Linux's keypad has another number in `rawKeyUp` than in
+  `rawKeyDown`.
+
 **Randomness, the environment and the locale** are done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository), and Windows' registry with them.
 
 | Part | Where | What was done |
@@ -563,8 +614,8 @@ shell commands and the environment are out of all three, and the registry out of
 `dskw32.cpp` (section 2.5). Sockets were in a file of their
 own, which is taken apart, and what wakes the engine up has files of its own
 (section 2.5). So has what the clipboard and drag and drop make of files, pages and
-pictures. Events and input are next. In every platform, in this order: paths; files
-and folders; processes, environment and shell (and Windows' registry); sockets and
+pictures, and so have events and input. Windows are next. In every platform, in this
+order: paths; files and folders; processes, environment and shell (and Windows' registry); sockets and
 wake-up; events, input and clipboard; windows, scaling, theme, graphics and printing.
 
 * An extraction moves code before it changes it. The old entry points stay and
