@@ -74,6 +74,8 @@ public:
 	MCDispatch();
 	// virtual functions from MCObject
 	virtual ~MCDispatch();
+	// The stacks and what else it owns
+	void deletecontents(void);
     
     virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
     
@@ -336,6 +338,10 @@ extern MCDispatch *const& MCdispatcher;
 
 void MCDispatcherInitialize(void);
 void MCDispatcherOpen(void);
+
+// (The objects that were deleted go in between: the menus of buttons take themselves out
+// of its lists)
 void MCDispatcherClose(void);
+void MCDispatcherDelete(void);
 
 #endif

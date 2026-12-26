@@ -5263,13 +5263,11 @@ void MCDeletedObjectsSetup(void)
 	MCdeletedobjectpool -> parent = MCrootdeletedobjectpool;
 }
 
-void MCDeletedObjectsTeardown(void)
+// OXT-Beyond: every object that was deleted goes, as nothing runs any more that may still use
+// one. The pool stays: what has not been deleted counts in it.
+void MCDeletedObjectsDrainAll(void)
 {
-	// Teardown should always happen (at some point) after Setup so we
-	// should always have a pool to deal with.
-	MCAssert(MCdeletedobjectpool != nil);
-	
-	// Teardown occurs in X_close and can occur whilst inside a nested wait.
+	// This occurs in X_close and can occur whilst inside a nested wait.
 	// In particular, on Mac the NSApp willTerminate method will never return
 	// meaning there are inbalanced waits on the stack. Therefore, we must
 	// 'LeaveWait' until the MCdeletedobjetpool is the root pool.
@@ -5278,6 +5276,15 @@ void MCDeletedObjectsTeardown(void)
 	
     // Ensure all objects in the pool are deleted.
     MCDeletedObjectsDrainPool(true);
+}
+
+void MCDeletedObjectsTeardown(void)
+{
+	// Teardown should always happen (at some point) after Setup so we
+	// should always have a pool to deal with.
+	MCAssert(MCdeletedobjectpool != nil);
+	
+	MCDeletedObjectsDrainAll();
     
     MCMemoryDelete(MCrootdeletedobjectpool);
     MCrootdeletedobjectpool = nil;

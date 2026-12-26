@@ -611,6 +611,10 @@ int X_close(void)
     
     MCModeFinalize();
     
+    // OXT-Beyond: the menus of the buttons that were deleted take themselves out of the
+    // dispatcher's list, so it goes after them, and before the pool that it counts in
+    MCDeletedObjectsDrainAll();
+    MCDispatcherDelete();
     MCDeletedObjectsTeardown();
     
     // This must be done *after* draining the deleted objects pool, as it is

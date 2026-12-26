@@ -252,6 +252,7 @@ struct MCExecValue;
 
 struct MCDeletedObjectPool;
 void MCDeletedObjectsSetup(void);
+void MCDeletedObjectsDrainAll(void);
 void MCDeletedObjectsTeardown(void);
 void MCDeletedObjectsFreezePool(void);
 void MCDeletedObjectsThawPool(void);

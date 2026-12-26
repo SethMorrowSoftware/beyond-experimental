@@ -113,6 +113,11 @@ void MCDispatcherClose(void)
 {
 	// MW-2012-02-14: [[ FontRefs ]] Close the dispatcher before deleting it.
 	s_dispatcher -> close();
+	s_dispatcher -> deletecontents();
+}
+
+void MCDispatcherDelete(void)
+{
 	delete s_dispatcher;
 }
 
@@ -151,7 +156,13 @@ MCDispatch::MCDispatch()
 
 MCDispatch::~MCDispatch()
 {	
+	deletecontents();
+}
+
+void MCDispatch::deletecontents(void)
+{
 	delete license;
+	license = NULL;
 	while (stacks != NULL)
 	{
 		MCStack *sptr = stacks->prev()->remove(stacks);
@@ -163,13 +174,18 @@ MCDispatch::~MCDispatch()
 		delete iptr;
 	}
 	delete fonts;
+	fonts = nil;
 	
 	MCMemoryDeleteArray(startdir); /* Allocated by MCStringConvertToCString() */
+	startdir = nil;
 	MCMemoryDeleteArray(enginedir); /* Allocated by MCStringConvertToCString() */
+	enginedir = nil;
 	
 	delete m_externals;
+	m_externals = nil;
     // AL-2015-02-10: [[ Standalone Inclusions ]] Delete library mapping
     MCValueRelease(m_library_mapping);
+    m_library_mapping = nil;
 }
 
 bool MCDispatch::visit_self(MCObjectVisitor* p_visitor)

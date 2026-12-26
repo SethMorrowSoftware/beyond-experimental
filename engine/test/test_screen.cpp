@@ -75,3 +75,38 @@ TEST_F(Screen, the_next_start_begins_without_either)
 	delete t_dispatcher;
 	MCScreenReplace(t_screen);
 }
+
+// A stack that notes when it has gone from the memory
+class NotingStack : public MCStack
+{
+public:
+	NotingStack(bool *p_has_gone) : m_has_gone(p_has_gone) {}
+	~NotingStack() override { *m_has_gone = true; }
+
+private:
+	bool *m_has_gone;
+};
+
+TEST_F(Screen, the_dispatcher_goes_after_what_was_deleted)
+{
+	// Deleted while an outer wait may still use it, as by a handler that quits
+	bool t_has_gone = false;
+	MCStack *t_stack = new NotingStack(&t_has_gone);
+	t_stack->setparent(MCdispatcher);
+	MCDeletedObjectsEnterWait(true);
+	remove(t_stack);
+	MCDeletedObjectsDoDrain();
+	EXPECT_FALSE(t_has_gone);
+
+	// The end of the engine: the lists of the dispatcher are there until the stack has gone,
+	// and the pool of the deleted objects is until the dispatcher has
+	MCDispatcherClose();
+	EXPECT_FALSE(t_has_gone);
+	EXPECT_EQ(nullptr, MCdispatcher->getstacks());
+	MCDeletedObjectsDrainAll();
+	EXPECT_TRUE(t_has_gone);
+	MCDispatcherDelete();
+
+	// (The fixture deletes another one, and the pool)
+	MCDispatcherOpen();
+}
