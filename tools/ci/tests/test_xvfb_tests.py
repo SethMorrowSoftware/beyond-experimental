@@ -328,14 +328,15 @@ class Workflows(unittest.TestCase):
                 self.assertIn(' --xvfb ', step['run'], (workflow, step['name']))
             self.assertIn('xvfb', job['env']['BUILD_PKGS'].split(), workflow)
 
-    def test_the_windows_builds_run_those_of_sockets_with_windows_too(self):
+    def test_the_windows_builds_run_those_of_sockets_and_stacks_with_windows_too(self):
         for job in ('build', 'build-x86'):
             steps = yaml.safe_load(read('.github', 'workflows', 'build-windows.yml'))['jobs'][job]['steps']
             step, = [x for x in steps if x.get('name') == 'Engine tests']
-            pattern = re.search(r' --with-windows (\S+) ', step['run']).group(1)
+            pattern = re.search(r" --with-windows '([^']+)' ", step['run']).group(1)
             tests = [x[2] for x in run_engine_tests.lcs_tests(os.path.join(REPO, 'tests', 'lcs'), pattern)]
-            for name in ('socket: TestTheOtherEndsCloseAtOnce', 'datagram: ', 'websocket: ', 'socket-timeout: '):
-                self.assertTrue(any(x.startswith('core/network/' + name) for x in tests), (job, name))
+            for name in ('network/socket: TestTheOtherEndsCloseAtOnce', 'network/datagram: ', 'network/websocket: ',
+                         'network/socket-timeout: ', 'interface/stack-windows: TestBlendLevelLeavesTheWindowWhereItIs'):
+                self.assertTrue(any(x.startswith('core/' + name) for x in tests), (job, name))
 
 
 if __name__ == '__main__':
