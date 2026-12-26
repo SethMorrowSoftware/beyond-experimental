@@ -818,7 +818,6 @@ void MCEngineExecQuit(MCExecContext& ctxt, integer_t p_retcode)
 
 	MCretcode = p_retcode;
 	MCquit = True;
-	MCquitisexplicit = True;
 	MCexitall = True;
 	MCtracestackptr = nil;
 	MCtraceabort = True;

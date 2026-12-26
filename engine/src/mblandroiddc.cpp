@@ -1369,7 +1369,6 @@ static void *mobile_main(void *arg)
 
 	// Make sure MCquit is false before we start running things
 	MCquit = False;
-	MCquitisexplicit = False;
 	MCexitall = False;
 
 	// Initialize and the run the main loop

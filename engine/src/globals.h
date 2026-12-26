@@ -57,7 +57,6 @@ extern Bool MCquit;
 // MW-2013-04-01: [[ Bug 10799 ]] If this is true, it means we must do an 'exit' after the
 //   event loop ends. This is to distinguish an implicit quit from, say, the home button on
 //   iOS.
-extern Bool MCquitisexplicit;
 
 
 extern Boolean MCaqua;
@@ -174,7 +173,6 @@ extern int4 MCdropchar;
 extern MCImageHandle MCactiveimage;
 extern MCImageHandle MCeditingimage;
 extern MCTooltipHandle MCtooltip;
-extern MCStackHandle MCmbstackptr;
 
 extern MCUIDC *MCscreen;
 extern MCPrinter *MCprinter;

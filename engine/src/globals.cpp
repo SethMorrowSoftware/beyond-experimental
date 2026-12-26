@@ -107,7 +107,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 Bool MCquit;
-Bool MCquitisexplicit;
 
 Boolean MCaqua;
 
@@ -346,7 +345,6 @@ void MCAndroidFinalizeBuildInfo();
 void X_clear_globals(void)
 {
 	MCquit = False;
-	MCquitisexplicit = False;
 	/* FRAGILE */ MCcmd = nullptr;
     MCappcodepath = nullptr;
 	MCstacknames = nil;

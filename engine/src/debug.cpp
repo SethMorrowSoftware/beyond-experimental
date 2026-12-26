@@ -61,8 +61,6 @@ Boolean MCtracereturn = True;
 uint4 MCtraceuntil = MAXUINT2;
 uint2 MCtracedelay = 500;
 
-MCStackHandle MCmbstackptr = nil;
-
 Breakpoint *MCbreakpoints = nil;
 uint2 MCnbreakpoints = 0;
 

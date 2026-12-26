@@ -641,9 +641,6 @@ MCStack::~MCStack()
 	}
 	MCValueRelease(externalfiles);
 
-	// MW-2004-11-17: If this is the current Message Box, set to NULL
-	if (MCmbstackptr.IsBoundTo(this))
-		MCmbstackptr = nil;
     if (MCtopstackptr.IsBoundTo(this))
     {
         MCtopstackptr = nil;
