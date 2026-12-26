@@ -229,7 +229,7 @@ void MCStack::iconify()
 {
 	if (changestate(true, CS_ICONIC))
     {
-        MCtooltip->cleartip();
+        MCTooltipClear();
 		MCstacks->top(NULL);
 		redrawicon();
 		curcard->message(MCM_iconify_stack);

@@ -202,7 +202,7 @@ public:
 	// environment.
 	bool isolatedsend(const char *p_stack_data, uint32_t p_stack_data_length, MCStringRef p_message, MCParameter *p_parameters);
 
-    // MW-2014-06-24: [[ TransientStack ]] Transient stacks are a generalization of MCtooltip
+    // MW-2014-06-24: [[ TransientStack ]] Transient stacks are a generalization of the tooltip
     //   allowing controls to create popup windows temporarily by deriving from MCStack and then
     //   adding to MCdispatch for the time they are in use.
     bool is_transient_stack(MCStack *stack);

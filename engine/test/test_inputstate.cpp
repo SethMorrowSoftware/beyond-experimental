@@ -45,10 +45,7 @@ protected:
 	{
 		EngineWithObjects::SetUp();
 		MClockmessages = True;
-		// (Told by every card that a key or a button has gone down, and asked for the menu that
-		// has a key)
-		MCtooltip = new MCTooltip;
-		MCdispatcher -> add_transient_stack(MCtooltip);
+		// (Asked for the menu that has a key)
 		MCstacks = new MCStacklist(true);
 		m_one = make_stack();
 		m_card_one = make_card(m_one, "a");
@@ -70,9 +67,6 @@ protected:
 			delete m_two;
 		delete MCstacks;
 		MCstacks = nil;
-		MCdispatcher -> remove_transient_stack(MCtooltip);
-		delete MCtooltip;
-		MCtooltip = nil;
 		EngineWithObjects::TearDown();
 	}
 

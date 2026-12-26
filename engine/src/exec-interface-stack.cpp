@@ -642,7 +642,7 @@ void MCStack::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
 		}
 		else
 		{
-			MCtooltip -> clearmatch(curcard);
+			MCTooltipForgetCard(curcard);
 			MCscreen->closewindow(window);
 		}
 		MCscreen->sync(getw());

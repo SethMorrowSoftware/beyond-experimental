@@ -1204,6 +1204,7 @@
 			'test/test_screens.cpp',
 			'test/test_stack_surface.cpp',
 			'test/test_theme_geometry.cpp',
+			'test/test_tooltip.cpp',
 			'test/test_tooltip_placement.cpp',
 			'test/test_playing.cpp',
 			'test/test_clip_sound.cpp',

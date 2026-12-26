@@ -121,6 +121,11 @@ def seen_locked(*lines):
     return [a for line in lines for a in ('do lock screen\n%s\n%s\nunlock screen\n%s' % (line, see, see), 'look')]
 
 
+def tip_over(*places):
+    """The mouse stays at each of these places of stack "Main" for as long as a tooltip needs"""
+    return [a for x in places for a in ('move %d 190' % (200 + x), 'wait 300', 'look')]
+
+
 MAIN, OTHER, THIRD, DIALOG, PALETTE = ('stack "%s"' % name for name in STACKS)
 
 
@@ -434,6 +439,16 @@ def scenarios(kind):
         ('a user closes a palette', opened('Main') + make('Palette') + after(['palette ' + PALETTE]) +
          ['close Palette', 'wait 200', 'look']),
     ]
+    if kind.startswith('linux'):
+        out.append(('tooltips', opened('Main') + ['do makeTips', 'do set the toolTipDelay to 100', 'look'] +
+                    # (the first button is at 60 and the second at 220, and there is none at 140)
+                    tip_over(60, 220, 140, 60) + ['press 1', 'release 1', 'look'] +
+                    tip_over(220) + after(['set the toolTip of button "two" of %s to empty' % MAIN]) +
+                    tip_over(60) + after(['set the toolTipDelay to 0']) + tip_over(140, 60) +
+                    after(['set the toolTipDelay to 100']) + tip_over(140, 60) +
+                    after(['set the defaultStack to "Main"\ncreate card']) + tip_over(140) +
+                    after(['go card 1 of %s' % MAIN]) + tip_over(60) + after(['close ' + MAIN]) +
+                    ['do set the toolTipDelay to 500']))
     # What a window manager hears of the windows when the app ends. (Mutter, GNOME's, crashed when
     # a window's owner changed at that moment, and in a Wayland session that ends all that is open)
     if kind.startswith('linux'):

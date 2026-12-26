@@ -3164,6 +3164,85 @@ a user closes a palette
   the window of Palette: is gone
   on the screen, from the front: Main
 
+tooltips
+  preOpenStack of Main
+  preOpenCard of Main
+  openStack of Main
+  openCard of Main
+  a script sees Main: 300x200 at 200,150, frame 1,20,1,5, mode 1
+  open are Main; the topStack is Main, the defaultStack Exchange
+  the window of Main: 300x200 at 200,150, frame 1,20,1,5, normal, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, active, from 32x32 to 65535x65535
+  on the screen, from the front: Main
+  --
+  the window of Tool Tip: 88x16 at 260,208, without the window manager, tooltip, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 1x1 to 65535x65535, its middle is 195,195,158
+  on the screen, from the front: Tool Tip, Main
+  --
+  the window of Tool Tip: 87x16 at 420,208, without the window manager, tooltip, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 1x1 to 65535x65535, its middle is 234,234,190
+  --
+  the window of Tool Tip: is gone
+  on the screen, from the front: Main
+  --
+  the window of Tool Tip: 88x16 at 260,208, without the window manager, tooltip, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 1x1 to 65535x65535, its middle is 195,195,158
+  on the screen, from the front: Tool Tip, Main
+  --
+  focusIn of Main
+  mouseDown(1) of Main
+  mouseUp(1) of Main
+  the window of Tool Tip: is gone
+  on the screen, from the front: Main
+  --
+  the window of Tool Tip: 87x16 at 420,208, without the window manager, tooltip, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 1x1 to 65535x65535, its middle is 234,234,190
+  on the screen, from the front: Tool Tip, Main
+  --
+  the window of Tool Tip: is gone
+  on the screen, from the front: Main
+  --
+  the window of Tool Tip: 88x16 at 260,208, without the window manager, tooltip, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 1x1 to 65535x65535, its middle is 195,195,158
+  on the screen, from the front: Tool Tip, Main
+  --
+  nothing is different
+  --
+  the window of Tool Tip: is gone
+  on the screen, from the front: Main
+  --
+  nothing is different
+  --
+  nothing is different
+  --
+  nothing is different
+  --
+  the window of Tool Tip: 88x16 at 260,208, without the window manager, tooltip, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 1x1 to 65535x65535, its middle is 195,195,158
+  on the screen, from the front: Tool Tip, Main
+  --
+  focusOut of Main
+  closeCard of Main
+  focusOut of Main
+  preOpenCard of Main
+  openCard of Main
+  open are Main; the topStack is Main, the defaultStack Main
+  the window of Tool Tip: is gone
+  on the screen, from the front: Main
+  --
+  nothing is different
+  --
+  focusOut of Main
+  closeCard of Main
+  focusOut of Main
+  preOpenCard of Main
+  openCard of Main
+  --
+  the window of Tool Tip: 88x16 at 260,208, without the window manager, tooltip, border, handles, title, menu, minimize box, maximize box, can be sized, can be moved, can be minimized, can be maximized, can be closed, placed by the user, from 1x1 to 65535x65535, its middle is 195,195,158
+  on the screen, from the front: Tool Tip, Main
+  --
+  closeCard of Main
+  closeStack of Main
+  focusOut of Main
+  a script sees Main: 300x200 at 200,150, closed
+  open are none; the topStack is Messages, the defaultStack Main
+  the window of Main: is gone
+  the window of Tool Tip: is gone
+  on the screen, from the front: nothing
+
 the app quits with the backdrop
   preOpenStack of Main
   preOpenCard of Main

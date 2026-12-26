@@ -138,8 +138,6 @@ MCStackHandle MCstaticdefaultstackptr;
 MCStackHandle MCfocusedstackptr;
 MCObjectPartHandle MCtargetptr;
 
-MCTooltipHandle MCtooltip;
-
 MCUIDC *MCscreen;
 
 Boolean MCalarm;
@@ -210,7 +208,6 @@ void X_clear_globals(void)
 	MCerrorlockptr = nil;
 	MCtargetptr = nullptr;
 	MCTemplatesInitialize();
-	MCtooltip = nil;
 	MCscreen = nil;
 	MCalarm = False;
 	
@@ -518,8 +515,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
 	MCTemplatesOpen();
 	
-	MCtooltip = new (nothrow) MCTooltip;
-
     MCClipboard::OpenSystemClipboards();
 	
 	MCundos = new (nothrow) MCUndolist;
@@ -529,7 +524,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     MCtodestroy = new (nothrow) MCStacklist(false);
 
 	MCdispatcher = new (nothrow) MCDispatch;
-    MCdispatcher -> add_transient_stack(MCtooltip);
+	MCTooltipInitialize();
 
 	// IM-2014-08-14: [[ Bug 12372 ]] Pixel scale setup needs to happen before the
 	// creation of MCscreen to ensure screen rects are scaled/unscaled as appropriate.
@@ -629,9 +624,7 @@ int X_close(void)
     // Flush all engine clipboards to the system clipboards
     MCClipboard::FlushSystemClipboards();
 
-    MCdispatcher -> remove_transient_stack(MCtooltip);
-	delete MCtooltip;
-	MCtooltip = nil;
+	MCTooltipFinalize();
 
 	// OXT-Beyond: after the stacks have closed, whose closeStack handlers may
 	// use the iconMenu and the rest of what this frees

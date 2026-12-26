@@ -224,6 +224,18 @@ function windowCheckField
          ", the keyboard has" && word 1 to 2 of the focusedObject
 end windowCheckField
 
+-- Two buttons with a tooltip in stack "Main"
+on makeTips
+   set the defaultStack to "Main"
+   create button "one"
+   set the rect of button "one" to 20,20,100,60
+   set the toolTip of button "one" to "what one does"
+   create button "two"
+   set the rect of button "two" to 180,20,260,60
+   set the toolTip of button "two" to "what two does"
+   set the defaultStack to "Exchange"
+end makeTips
+
 on windowCheckEnd
    local tStack
    lock messages

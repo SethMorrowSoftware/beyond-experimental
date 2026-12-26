@@ -253,7 +253,7 @@ void MCCard::close()
 		clear();
 	}
 	defbutton = odefbutton = NULL;
-	MCtooltip->clearmatch(this);
+	MCTooltipForgetCard(this);
 }
 
 void MCCard::kfocus()
@@ -408,7 +408,7 @@ void MCCard::kunfocus()
 
 Boolean MCCard::kdown(MCStringRef p_string, KeySym key)
 {
-	MCtooltip->closetip();
+	MCTooltipClose();
 	if (kfocused != NULL && getstack()->gettool(this) == T_BROWSE)
 		return kfocused->getref()->kdown(p_string, key);
 	if (MCObject::kdown(p_string, key))
@@ -574,7 +574,7 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mfocus(x, y);
 	if (!mgrabbed)
-		MCtooltip->mousemove(x, y, this);
+		MCTooltipPointerMoved(x, y, this);
 	if (mgrabbed || MCU_point_in_rect(rect, x, y))
 		state |= CS_INSIDE;
 	else
@@ -635,7 +635,7 @@ Boolean MCCard::mfocus(int2 x, int2 y)
         if (mfocus_control(x, y, false))
             return true;
         
-		MCtooltip->cleartip();
+		MCTooltipClear();
 		// MW-2007-07-09: [[ Bug 3726 ]] dragMove is not sent to a card during
 		//   a drag-drop operation.
 		if (MCdispatcher -> isdragtarget())
@@ -671,7 +671,7 @@ void MCCard::mfocustake(MCControl *target)
 
 void MCCard::munfocus()
 {
-	MCtooltip->cleartip();
+	MCTooltipClear();
 	state &= ~CS_INSIDE;
 	if (mfocused != NULL && !mgrabbed)
 	{
@@ -692,7 +692,7 @@ Boolean MCCard::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mdown(which);
-	MCtooltip->closetip();
+	MCTooltipClose();
 	MCControl *cptr = NULL;
 
 	MCField::forgetclicked();

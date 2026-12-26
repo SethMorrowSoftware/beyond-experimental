@@ -1592,7 +1592,7 @@ void MCControl::enter()
     if (handlesmessage(MCM_mouse_within) && !hasownhandler(HH_IDLE))
 		MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 	if (getstack()->gettool(this) == T_BROWSE)
-		MCtooltip->settip(tooltip);
+		MCTooltipSetText(tooltip);
 	focused = this;
 }
 

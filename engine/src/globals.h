@@ -41,7 +41,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "magnify.h"
 #include "field.h"
-#include "tooltip.h"
 #include "actions.h"
 
 #include "foundation-locale.h"
@@ -70,8 +69,6 @@ extern MCStackHandle MCdefaultstackptr;
 extern MCStackHandle MCstaticdefaultstackptr;
 extern MCStackHandle MCfocusedstackptr;
 extern MCObjectPartHandle MCtargetptr;
-
-extern MCTooltipHandle MCtooltip;
 
 extern MCUIDC *MCscreen;
 

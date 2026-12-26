@@ -328,3 +328,53 @@ MCPlatformControlType MCTooltip::getcontroltype()
     else
         return kMCPlatformControlTypeTooltip;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+static MCTooltip *s_tooltip = nil;
+
+void MCTooltipInitialize(void)
+{
+	s_tooltip = new (nothrow) MCTooltip;
+	if (s_tooltip != nil)
+		MCdispatcher -> add_transient_stack(s_tooltip);
+}
+
+void MCTooltipFinalize(void)
+{
+	if (s_tooltip == nil)
+		return;
+	MCdispatcher -> remove_transient_stack(s_tooltip);
+	delete s_tooltip;
+	s_tooltip = nil;
+}
+
+void MCTooltipSetText(MCStringRef p_text)
+{
+	if (s_tooltip != nil)
+		s_tooltip -> settip(p_text);
+}
+
+void MCTooltipClear(void)
+{
+	if (s_tooltip != nil)
+		s_tooltip -> cleartip();
+}
+
+void MCTooltipClose(void)
+{
+	if (s_tooltip != nil)
+		s_tooltip -> closetip();
+}
+
+void MCTooltipPointerMoved(int2 p_x, int2 p_y, MCCard *p_card)
+{
+	if (s_tooltip != nil)
+		s_tooltip -> mousemove(p_x, p_y, p_card);
+}
+
+void MCTooltipForgetCard(MCCard *p_card)
+{
+	if (s_tooltip != nil)
+		s_tooltip -> clearmatch(p_card);
+}

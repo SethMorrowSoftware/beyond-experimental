@@ -308,7 +308,7 @@ void MCControl::SetToolTip(MCExecContext& ctxt, MCStringRef p_tooltip)
 	MCValueAssign(tooltip, p_tooltip);
 	
 	if (focused.IsBoundTo(this))
-		MCtooltip->settip(tooltip);
+		MCTooltipSetText(tooltip);
 }
 
 void MCControl::GetToolTip(MCExecContext& ctxt, MCStringRef& r_tooltip)

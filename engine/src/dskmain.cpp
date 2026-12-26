@@ -424,7 +424,7 @@ bool X_main_loop_iteration()
 	MCDebugger::NoneRuns();
     if (!MCtodestroy -> isempty())
     {
-        MCtooltip -> cleartip();
+        MCTooltipClear();
         MCtodestroy -> destroy();
     }
 	MCMessagePathClean();
