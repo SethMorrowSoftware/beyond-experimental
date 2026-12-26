@@ -549,3 +549,11 @@ public:
 
 extern IO_stat hc_import(MCStringRef p_name, IO_handle p_stream, MCStack *&p_sptr);
 
+// OXT-Beyond: the hcImportStat, which hc_import begins anew. The thread that
+// runs scripts is the only one that uses it.
+extern void MCHyperCardInitialize(void);
+extern void MCHyperCardFinalize(void);
+// (never nil)
+extern MCStringRef MCHyperCardGetImportStatus(void);
+extern void MCHyperCardSetImportStatus(MCStringRef p_status);
+

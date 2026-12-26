@@ -516,12 +516,12 @@ void MCLegacySetRevRuntimeBehaviour(MCExecContext& ctxt, uint4 p_value)
 
 void MCLegacyGetHcImportStat(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(MChcstat != nil ? MChcstat : kMCEmptyString);
+	r_value = MCValueRetain(MCHyperCardGetImportStatus());
 }
 
 void MCLegacySetHcImportStat(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MChcstat, p_value);
+	MCHyperCardSetImportStatus(p_value);
 }
 
 void MCLegacyGetScriptTextFont(MCExecContext& ctxt, MCStringRef& r_value)

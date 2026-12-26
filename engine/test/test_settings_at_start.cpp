@@ -297,6 +297,11 @@ TEST_F(settings_at_start, the_longWindowTitles)
 	begins_again(MCLegacyGetLongWindowTitles, MCLegacySetLongWindowTitles, false);
 }
 
+TEST_F(settings_at_start, the_hcImportStat)
+{
+	begins_again(MCLegacyGetHcImportStat, MCLegacySetHcImportStat, "Loading stack Other...");
+}
+
 TEST_F(settings_at_start, the_scriptTextFont)
 {
 	EXPECT_EQ("", text_of(MCLegacyGetScriptTextFont));

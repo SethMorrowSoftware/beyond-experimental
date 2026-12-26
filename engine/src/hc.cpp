@@ -102,6 +102,31 @@ static const uint2 mc_icons[HC_NICONS] =
         386, 394, 386, 394, 394, 393, 392, 391, 390, 339, 348, 605, 604,
         331, 349 };
 
+// What the import of the last HyperCard stack met, a line for each thing: the
+// hcImportStat. It is nil until there is something to tell.
+static MCStringRef s_import_status;
+
+void MCHyperCardInitialize(void)
+{
+	s_import_status = nil;
+}
+
+void MCHyperCardFinalize(void)
+{
+	MCValueRelease(s_import_status);
+	s_import_status = nil;
+}
+
+MCStringRef MCHyperCardGetImportStatus(void)
+{
+	return s_import_status != nil ? s_import_status : kMCEmptyString;
+}
+
+void MCHyperCardSetImportStatus(MCStringRef p_status)
+{
+	MCValueAssign(s_import_status, p_status);
+}
+
 void hcstat_append(const char *msg, ...)
 {
 	// Build the new message string (msg is printf format string)
@@ -111,9 +136,9 @@ void hcstat_append(const char *msg, ...)
 	/* UNCHECKED */ MCStringFormatV(&t_new_line, msg, t_args);
 	va_end(t_args);
 	
-	// Turn the current MChcstat stringref into a mutable stringref
+	// Turn the current status stringref into a mutable stringref
 	MCAutoStringRef t_mutable_hcstat;
-	/* UNCHECKED */ MCStringMutableCopyAndRelease(MChcstat, &t_mutable_hcstat);
+	/* UNCHECKED */ MCStringMutableCopyAndRelease(s_import_status, &t_mutable_hcstat);
 
 	// If the string isn't empty, it needs a return char
 	if (!MCStringIsEmpty(*t_mutable_hcstat))
@@ -122,8 +147,8 @@ void hcstat_append(const char *msg, ...)
 	// Append the new line
 	/* UNCHECKED */ MCStringAppend(*t_mutable_hcstat, *t_new_line);
 
-	// We've released the previous MChcstat var above so just copy as immutable into MChcstat.
-	/* UNCHECKED */ MCStringCopy(*t_mutable_hcstat, MChcstat);
+	// We've released the previous status above so just copy as immutable into it.
+	/* UNCHECKED */ MCStringCopy(*t_mutable_hcstat, s_import_status);
 }
 
 static uint32_t MCHCBitmapStride(uint32_t p_width)
@@ -4262,7 +4287,7 @@ IO_stat hc_import(MCStringRef name, IO_handle stream, MCStack *&sptr)
 {
 	maxid = 0;
 	s_hc_instruments = 0;
-	MCValueAssign(MChcstat, kMCEmptyString);
+	MCHyperCardSetImportStatus(kMCEmptyString);
 
     char* t_cname;
     if(!MCStringConvertToCString(name, t_cname))
@@ -4281,7 +4306,7 @@ IO_stat hc_import(MCStringRef name, IO_handle stream, MCStack *&sptr)
 	// the file's path as given, to look for its resource fork beside it
 	hcstak->path = MCValueRetain(name);
 	hcstat_append("Loading stack %s...", t_name);
-	uindex_t startlen = MCStringGetLength(MChcstat);
+	uindex_t startlen = MCStringGetLength(s_import_status);
 	IO_stat stat;
 	if ((stat = hcstak->read(stream)) == IO_NORMAL)
 		sptr = hcstak->build();
@@ -4289,7 +4314,7 @@ IO_stat hc_import(MCStringRef name, IO_handle stream, MCStack *&sptr)
 	delete hcstak;
 	// Show the import log, if it says anything, only for a stack that was
 	// read: on an error sptr was never set.
-	if (stat == IO_NORMAL && !MClockerrors && MCStringGetLength(MChcstat) != startlen)
+	if (stat == IO_NORMAL && !MClockerrors && MCStringGetLength(s_import_status) != startlen)
 	{
 		MCStack *tptr = MCdefaultstackptr->findstackname(MCN_hcstat);
 		if (tptr != NULL)

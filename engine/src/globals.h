@@ -204,7 +204,6 @@ extern MCExecResultMode MCresultmode;
 extern MCVariable *MCurlresult;
 extern MCVariable *MCglobals;
 extern MCVariable *MCdialogdata;
-extern MCStringRef MChcstat;
 extern Boolean MCexitall;
 extern int4 MCretcode;
 

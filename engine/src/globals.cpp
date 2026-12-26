@@ -260,7 +260,6 @@ MCVariable *MCglobals;
 MCVariable *MCmb;
 MCVariable *MCeach;
 MCVariable *MCdialogdata;
-MCStringRef MChcstat;
 
 MCVariable *MCresult;
 MCExecResultMode MCresultmode;
@@ -474,7 +473,6 @@ void X_clear_globals(void)
 	MCmb = nil;
 	MCeach = nil;
 	MCdialogdata = nil;
-	MChcstat = nil;
 	
 	MCresult = nil;
 	MCurlresult = nil;
@@ -548,6 +546,7 @@ void X_clear_globals(void)
 	
 	MCCompiledExpressionsInitialize();
 	MCFilesInitialize();
+	MCHyperCardInitialize();
 	MCInterfaceInitializeSettings();
 	MCLegacyInitialize();
 	MCMultimediaInitialize();
@@ -1011,7 +1010,7 @@ int X_close(void)
 	delete MCresult;
 	delete MCurlresult;
 	delete MCdialogdata;
-	MCValueRelease(MChcstat);
+	MCHyperCardFinalize();
 
 	delete[] MCusing; /* Allocated with new[] */
 	MCValueRelease(MClinkatts . colorname);
