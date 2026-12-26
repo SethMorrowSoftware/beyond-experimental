@@ -714,7 +714,7 @@ void MCStack::destroywindowshape()
 	if (m_window_shape == nil)
 		return;
 
-	// Delete the data ptr (might be null).
+	// (MCImage::makewindowshape has the data from malloc and the shape from MCMemoryNew)
 	MCMemoryDeallocate(m_window_shape -> data);
 
 	// If the mask is sharp, then 'handle' is a Pixmap used to set the window

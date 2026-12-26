@@ -361,6 +361,7 @@ void MCStack::destroywindowshape(void)
 	if (m_window_shape == nil)
 		return;
 	
+	// (MCImage::makewindowshape has the shape from MCMemoryNew)
 	MCMemoryDeallocate(m_window_shape -> data);
 	if (m_window_shape -> handle != nil)
 		MCPlatformWindowMaskRelease((MCPlatformWindowMaskRef)m_window_shape -> handle);
