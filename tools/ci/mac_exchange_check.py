@@ -141,7 +141,25 @@ class MacTest(Test):
         return int(left) + int(x), int(top) + int(y)
 
     def drags(self, how, where, actions, *forms):
-        return self.ask(how, '%d,%d' % self.place(where), actions, *self.forms(forms))
+        """What another program says that drags this onto a place of the window"""
+        return self.drags_to(how, self.place(where), actions, *forms)
+
+    def drags_to(self, how, place, actions, *forms, waits=True):
+        """The same with a place of the screen. It lets go there once the script has said
+        what it does with it: on a busy computer that is a while after the mouse is there."""
+        self.do('set the uOver of stack "Exchange" to empty')
+        with self.other(how, '%d,%d' % tuple(place), actions, *self.forms(forms)) as other:
+            if how == 'drag':
+                other.wait_for('THERE')
+                if waits:
+                    self.do('repeat 250 times\n'
+                            'if the uOver of stack "Exchange" is not empty then exit repeat\n'
+                            'wait 20 milliseconds with messages\n'
+                            'end repeat')
+                other.proc.stdin.write(b'drop\n')
+                other.proc.stdin.flush()
+            other.proc.wait(60)
+            return other.lines()
 
     def drag_from_button(self, end):
         """Drags what the button has to that place of the screen"""
@@ -388,7 +406,7 @@ def closes_itself(t):
                                      ' & return & "on dragMove" & return & "set the dragAction to copy" & return & '
                                      '"end dragMove"'))
         left, top = t.do('say the left of stack "Closing" && the top of stack "Closing"').split()
-        lines = t.ask('drag', '%d,%d' % (int(left) + 100, int(top) + 50), 'copy', *t.forms([UTF8 + '=other']))
+        lines = t.drags_to('drag', (int(left) + 100, int(top) + 50), 'copy', UTF8 + '=other', waits=False)
         if not lines[-1].startswith('FINISHED'):
             raise Wrong('the other program says %s' % lines)
         same(t.do('delete stack "Closing"\nsay "here"'), b'here', 'after ' + message)

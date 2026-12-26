@@ -129,10 +129,11 @@ class Other:
         """The first line that begins so"""
         end = time.time() + seconds
         while time.time() < end:
+            has_ended = self.proc.poll() is not None
             for line in self.lines():
                 if line.split(' ')[0] == word:
                     return line
-            if self.proc.poll() is not None and not self.lines():
+            if has_ended:
                 break
             time.sleep(0.02)
         raise Wrong('the other program never said %s but %s' % (word, short('; '.join(self.lines()))))

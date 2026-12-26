@@ -116,6 +116,7 @@ end dragEnter
 on dragMove
    if the short name of the target is "Things" then
       set the dragAction to wantedAction()
+      set the uOver of stack "Exchange" to true
    end if
    pass dragMove
 end dragMove

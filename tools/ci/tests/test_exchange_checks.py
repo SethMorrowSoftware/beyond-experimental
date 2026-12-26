@@ -67,6 +67,19 @@ while True:
 '''
 
 
+# Another program that has dragged something to its place after a while. It lets go when
+# it is told so, and says how many scripts the engine had done by then
+PEER = '''
+import glob, os, sys, time
+print('READY', flush=True)
+time.sleep(0.2)
+print('THERE', flush=True)
+if sys.argv[1] == 'drag':
+    sys.stdin.readline()
+print('FINISHED %d' % len(glob.glob(os.path.join(os.path.dirname(sys.argv[0]), 'engine*', 'said?'))))
+'''
+
+
 def read(path):
     with open(path, encoding='utf-8') as f:
         return f.read()
@@ -203,6 +216,48 @@ class Forms(unittest.TestCase):
         self.assertEqual(tags[279], 18)
 
 
+class MacStandIn(mec.MacTest):
+    """The Mac's test, with the scripts above for the engine and the other program"""
+    def __init__(self):
+        super().__init__('engine', 'peer')
+        self.write('engine.py', ENGINE.encode())
+        self.write('peer.py', PEER.encode())
+
+    def engine_command(self):
+        return [sys.executable, self.path('engine.py')]
+
+    def other_command(self):
+        return [sys.executable, self.path('peer.py')]
+
+
+class DragsOnAMac(unittest.TestCase):
+    def setUp(self):
+        self.test = MacStandIn()
+        self.addCleanup(self.test.close)
+
+    def script(self, number):
+        return self.test.read(os.path.join(self.test.engine.folder, 'step%d' % number)).decode()
+
+    def test_the_other_program_lets_go_once_the_script_has_answered(self):
+        lines = self.test.drags_to('drag', (10, 20), 'copy', mec.UTF8 + '=other')
+        self.assertEqual(lines, ['READY', 'THERE', 'FINISHED 2'])
+        self.assertEqual(self.script(1), 'set the uOver of stack "Exchange" to empty')
+        self.assertIn('if the uOver of stack "Exchange" is not empty then exit repeat\n', self.script(2))
+
+    def test_a_window_that_is_gone_answers_nothing(self):
+        lines = self.test.drags_to('drag', (10, 20), 'copy', mec.UTF8 + '=other', waits=False)
+        self.assertEqual(lines, ['READY', 'THERE', 'FINISHED 1'])
+
+    def test_what_is_only_dragged_across(self):
+        lines = self.test.drags_to('over', (10, 20), 'copy', mec.UTF8 + '=other')
+        self.assertEqual(lines, ['READY', 'THERE', 'FINISHED 1'])
+
+    def test_a_program_that_never_gets_there(self):
+        self.test.write('peer.py', b'print("READY")\nprint("FAILED dragging")')
+        with self.assertRaisesRegex(ce.Wrong, "never said THERE but 'READY; FAILED dragging'"):
+            self.test.drags_to('drag', (10, 20), 'copy', mec.UTF8 + '=other')
+
+
 class Files(unittest.TestCase):
     def test_every_check_says_what_it_is_about(self):
         for checks in (cec.CHECKS, wec.CHECKS, mec.CHECKS):
@@ -223,12 +278,14 @@ class Files(unittest.TestCase):
                                      (mec, '[t_command isEqualToString:@"%s"]')):
             peer = read(module.PEER)
             text = read(module.__file__)
-            commands = set(re.findall(r"(?:ask|other|drags)\('([\w-]+)'", text))
+            commands = set(re.findall(r"(?:ask|other|drags|drags_to)\('([\w-]+)'", text))
             self.assertGreater(len(commands), 3)
             for command in commands:
                 self.assertIn(command_line % command, peer)
             for how in set(re.findall(r"'[\w/ -]+=\w+:(\w+)'", text)):
                 self.assertRegex(peer, '[\'"]%s[\'"]' % how)
+            for word in set(re.findall(r"wait_for\('(\w+)'", text)):
+                self.assertRegex(peer, '[\'"]%s[ \'"]' % word)
 
     def test_run_in_the_builds(self):
         linux = read(os.path.join(WORKFLOWS, 'build-linux.yml'))

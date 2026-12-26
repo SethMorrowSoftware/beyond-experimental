@@ -29,8 +29,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       reads one form into FILE ("FORMATS": the names of the forms, "FILES": the
 //       paths of the files)
 //   mac_peer drag X,Y ACTIONS FORM=FILE[:HOW]...
-//       drags these forms to that place and drops them there; ACTIONS are what it
-//       allows ("copy,move,link")
+//       drags these forms to that place, says "THERE", and drops them when its input
+//       has a line; ACTIONS are what it allows ("copy,move,link")
 //   mac_peer over X,Y ACTIONS FORM=FILE[:HOW]...
 //       drags them over that place, and away again
 //   mac_peer target X,Y,WIDTH,HEIGHT ACTION FORM FILE
@@ -57,7 +57,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // What happens is written to the output, one line each: "READY", "ASKED form",
 // "GOT bytes", "NOTHING", "ENTER actions forms", "LEAVE", "DROPPED action",
-// "FINISHED action", "WINDOW" and what is known of it (JSON).
+// "THERE", "FINISHED action", "WINDOW" and what is known of it (JSON).
 //
 // mac_exchange_check.py builds it.
 
@@ -67,6 +67,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <stdio.h>
 #include <unistd.h>
 
+#include <atomic>
 #include <thread>
 #include <vector>
 
@@ -361,6 +362,18 @@ static void OpenWindow(CGRect p_rect, NSView *p_view)
 	[s_providers addObject:t_window];
 }
 
+// How far it is with what is dragged, for the thread that has the mouse. The place where
+// it is dragged to is from the bottom left of the screen, as the dragging session has it
+static std::atomic<bool> s_drag_has_begun{false}, s_drag_is_there{false};
+static NSPoint s_drag_end;
+
+// Waits for this, at most five seconds
+static void WaitFor(const std::atomic<bool>& p_what)
+{
+	for (int i = 0; i < 500 && !p_what; i++)
+		usleep(10000);
+}
+
 @interface SourceView : NSView <NSDraggingSource>
 @property (strong) NSArray<NSPasteboardItem *> *items;
 @property NSDragOperation allowed;
@@ -398,6 +411,18 @@ static void OpenWindow(CGRect p_rect, NSView *p_view)
 	return self.allowed;
 }
 
+- (void)draggingSession:(NSDraggingSession *)session willBeginAtPoint:(NSPoint)point
+{
+	s_drag_has_begun = true;
+}
+
+- (void)draggingSession:(NSDraggingSession *)session movedToPoint:(NSPoint)point
+{
+	NSPoint t_place = session.draggingLocation;
+	if (hypot(t_place.x - s_drag_end.x, t_place.y - s_drag_end.y) < 3)
+		s_drag_is_there = true;
+}
+
 - (void)draggingSession:(NSDraggingSession *)session endedAtPoint:(NSPoint)point operation:(NSDragOperation)operation
 {
 	Say([@"FINISHED " stringByAppendingString:NamesOf(operation)]);
@@ -417,25 +442,33 @@ static void Drag(NSArray<NSString *> *p_args, bool p_drop)
 	CGRect t_rect = CGRectMake(700, 550, 80, 80);
 	OpenWindow(t_rect, t_view);
 	CGPoint t_start = CGPointMake(CGRectGetMidX(t_rect), CGRectGetMidY(t_rect));
+	CGPoint t_end = CGPointMake(t_place.x + 3, t_place.y + 2);
+	s_drag_end = NSMakePoint(t_end.x, NSScreen.screens[0].frame.size.height - t_end.y);
 	std::thread([=]()
 	{
 		usleep(300000);
 		Post(kCGEventMouseMoved, t_start);
 		Post(kCGEventLeftMouseDown, t_start);
-		usleep(200000);
+		// (On a busy computer that takes a while, and so does the rest: the mouse
+		// was up again before the window under it had said what it takes)
+		WaitFor(s_drag_has_begun);
+		usleep(50000);
 		Move(t_start, t_place, true);
 		Post(kCGEventLeftMouseDragged, CGPointMake(t_place.x + 2, t_place.y + 1));
 		usleep(150000);
-		CGPoint t_end = CGPointMake(t_place.x + 3, t_place.y + 2);
 		Post(kCGEventLeftMouseDragged, t_end);
+		WaitFor(s_drag_is_there);
 		usleep(150000);
-		if (!p_drop)
+		Say(@"THERE");
+		if (p_drop)
 		{
-			Move(t_end, t_start, true);
-			usleep(150000);
-			t_end = t_start;
+			char t_line[64];
+			fgets(t_line, sizeof(t_line), stdin);
 		}
-		Post(kCGEventLeftMouseUp, t_end);
+		else
+			Move(t_end, t_start, true);
+		usleep(150000);
+		Post(kCGEventLeftMouseUp, p_drop ? t_end : t_start);
 
 		// (The mouse went nowhere, or no window took what was dragged)
 		sleep(10);
