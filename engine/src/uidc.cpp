@@ -551,9 +551,9 @@ bool MCUIDC::fullscreenwindows(void)
 	return false;
 }
 
-MCRectangle MCUIDC::fullscreenrect(const MCDisplay *p_display)
+MCRectangle MCUIDC::fullscreenrect(const MCDisplay& p_display)
 {
-	return p_display->viewport;
+	return p_display . viewport;
 }
 
 // IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
@@ -582,50 +582,33 @@ uint16_t MCUIDC::platform_getheight()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCDisplay *MCUIDC::s_displays = NULL;
-uint4 MCUIDC::s_display_count = 0;
-bool MCUIDC::s_display_info_effective = false;
-
 // IM-2014-01-24: [[ HiDPI ]] Refactor to implement caching of display info in MCUIDC instead of subclasses
-// IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-uint4 MCUIDC::getdisplays(const MCDisplay *&r_displays, bool p_effective)
+const MCDisplayList& MCUIDC::getdisplays(bool p_effective)
 {
-	if (p_effective != s_display_info_effective || !platform_displayinfocacheable())
+	if (p_effective != m_displays_effective || !platform_displayinfocacheable())
 		cleardisplayinfocache();
 	
-	if (s_displays == nil)
+	if (m_displays . get_count() == 0)
 	{
-		/* UNCHECKED */ platform_getdisplays(p_effective, s_displays, s_display_count);
-		s_display_info_effective = p_effective;
+		/* UNCHECKED */ platform_getdisplays(p_effective, m_displays);
+		m_displays_effective = p_effective;
 	}
 	
-	r_displays = s_displays;
-	return s_display_count;
+	return m_displays;
 }
 
 void MCUIDC::updatedisplayinfo(bool &r_changed)
 {
-	MCDisplay *t_displays;
-	t_displays = nil;
+	MCDisplayList t_displays;
+	/* UNCHECKED */ platform_getdisplays(m_displays_effective, t_displays);
 
-	uint32_t t_display_count;
-	t_display_count = 0;
-
-	/* UNCHECKED */ platform_getdisplays(s_display_info_effective, t_displays, t_display_count);
-
-	r_changed = t_display_count != s_display_count ||
-		(MCMemoryCompare(t_displays, s_displays, sizeof(MCDisplay) * s_display_count) != 0);
-
-	MCMemoryDeleteArray(s_displays);
-	s_displays = t_displays;
-	s_display_count = t_display_count;
+	r_changed = t_displays != m_displays;
+	m_displays = std::move(t_displays);
 }
 
 void MCUIDC::cleardisplayinfocache(void)
 {
-	MCMemoryDeleteArray(s_displays);
-	s_displays = nil;
-	s_display_count = 0;
+	m_displays . clear();
 }
 
 bool MCUIDC::platform_displayinfocacheable(void)
@@ -633,91 +616,16 @@ bool MCUIDC::platform_displayinfocacheable(void)
 	return false;
 }
 
+bool MCUIDC::getnearestdisplay(const MCRectangle& p_rect, MCDisplay& r_display)
+{
+	return getdisplays() . get_nearest(p_rect, r_display);
+}
+
 //////////
 
-bool MCUIDC::platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count)
+bool MCUIDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
 {
 	return false;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-// IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-const MCDisplay *MCUIDC::getnearestdisplay(const MCRectangle& p_rectangle)
-{
-	MCDisplay const *t_displays;
-	uint4 t_display_count;
-	uint4 t_home;
-	uint4 t_max_area, t_max_distance;
-	uint4 t_max_area_index, t_max_distance_index;
-
-	t_display_count = MCscreen -> getdisplays(t_displays, false);
-
-	t_max_area = 0;
-	t_max_distance = MAXUINT4;
-    t_max_distance_index = 0;
-	for(uint4 t_display = 0; t_display < t_display_count; ++t_display)
-	{
-		MCRectangle t_workarea;
-		t_workarea = t_displays[t_display] . workarea;
-		
-		MCRectangle t_intersection;
-		uint4 t_area, t_distance;
-		t_intersection = MCU_intersect_rect(p_rectangle, t_workarea);
-		t_area = t_intersection . width * t_intersection . height;
-
-		uint4 t_dx, t_dy;
-		t_dx = (t_workarea . x + t_workarea . width / 2) - (p_rectangle . x + p_rectangle . width / 2);
-		t_dy = (t_workarea . y + t_workarea . height / 2) - (p_rectangle . y + p_rectangle . height / 2);
-		t_distance = t_dx * t_dx + t_dy * t_dy;
-
-		if (t_area > t_max_area)
-		{
-			t_max_area = t_area;
-			t_max_area_index = t_display;
-		}
-
-		if (t_distance < t_max_distance)
-		{
-			t_max_distance = t_distance;
-			t_max_distance_index = t_display;
-		}
-	}
-
-	if (t_max_area == 0)
-		t_home = t_max_distance_index;
-	else
-		t_home = t_max_area_index;
-
-	return &t_displays[t_home];
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-// IM-2014-01-24: [[ HiDPI ]] Return the maximum pixel scale of all displays in use
-bool MCUIDC::getmaxdisplayscale(MCGFloat &r_scale)
-{
-	const MCDisplay *t_displays;
-	t_displays = nil;
-	
-	uint32_t t_count;
-	t_count = 0;
-	
-	t_count = MCscreen->getdisplays(t_displays, false);
-	
-	MCGFloat t_scale;
-	if (t_count == 0)
-		t_scale = 1.0;
-	else
-		t_scale = t_displays[0].pixel_scale;
-	
-	for (uint32_t i = 1; i < t_count; i++)
-		if (t_displays[i].pixel_scale > t_scale)
-			t_scale = t_displays[i].pixel_scale;
-	
-	r_scale = t_scale;
-	
-	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

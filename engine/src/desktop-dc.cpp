@@ -134,9 +134,7 @@ Boolean MCScreenDC::open()
 	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyCaretBlinkInterval, kMCPlatformPropertyTypeUInt16, &t_blink_rate);
 	MCInterfaceSetBlinkRate(ctxt, t_blink_rate);
 			
-	MCDisplay const *t_displays;
-	getdisplays(t_displays, false);
-	MCInterfaceChangeWindowBoundingRect(t_displays[0] . workarea);
+	MCInterfaceChangeWindowBoundingRect(getdisplays() . get_main() . workarea);
 	
 	backdrop_enabled = false;
 	backdrop_pattern = nil;
@@ -216,9 +214,9 @@ void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mod
 	
 	if (mode >= WM_MODAL)
 	{
-		const MCDisplay *t_display;
-		t_display = getnearestdisplay(rect);
-		srect = t_display -> workarea;
+		MCDisplay t_display;
+		/* UNCHECKED */ getnearestdisplay(rect, t_display);
+		srect = t_display . workarea;
 	}
 	else
 		srect = MCInterfaceWindowSettings() . bounding_rect;

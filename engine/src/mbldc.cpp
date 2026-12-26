@@ -368,9 +368,9 @@ bool MCScreenDC::fullscreenwindows(void)
 	return true;
 }
 
-MCRectangle MCScreenDC::fullscreenrect(const MCDisplay *p_display)
+MCRectangle MCScreenDC::fullscreenrect(const MCDisplay& p_display)
 {
-	return p_display->workarea;
+	return p_display . workarea;
 }
 
 void MCScreenDC::openwindow(Window p_window, Boolean override)

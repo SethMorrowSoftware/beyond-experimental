@@ -204,7 +204,7 @@ public:
 
 	/* ---------- Display management */
 
-	virtual bool platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
+	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
 
 	/* ---------- Event loop */
 	virtual Boolean wait(real64_t p_duration,

@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cursors.h"
 
 #include "lnxdc.h"
+#include "lnx-screens.h"
 
 #include "graphics_util.h"
 #include "resolution.h"
@@ -43,237 +44,168 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <math.h>
 #include <stdlib.h>
 
+#include <vector>
+
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCX11GetWindowWorkarea(GdkDisplay *p_display, Window p_window, MCRectangle &r_workarea)
+// The values of a property of an X window that is a list of numbers (of windows, even): up to
+// p_limit of them, in r_values, which are to be freed with XFree. False when there is no such
+// property of that type
+static bool MCX11GetWindowNumbers(GdkDisplay *p_display, x11::Window p_window, const char *p_property, const char *p_type, long p_limit, unsigned long*& r_values, unsigned long& r_count)
 {
-    x11::Atom t_ret;
-	int t_format, t_status;
-	unsigned long t_count, t_after;
-	unsigned long *t_workarea = nil;
+	x11::Atom t_wanted_type, t_type;
+	t_wanted_type = x11::gdk_x11_atom_to_xatom_for_display(p_display, gdk_atom_intern(p_type, FALSE));
 
-    x11::Atom XA_CARDINAL = x11::gdk_x11_atom_to_xatom_for_display(p_display, gdk_atom_intern_static_string("CARDINAL"));
-    
-    t_status = x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(p_display),
-                                       x11::gdk_x11_drawable_get_xid(p_window),
-                                       x11::gdk_x11_atom_to_xatom_for_display(p_display, MCworkareaatom),
-                                       0, 4, False, XA_CARDINAL, &t_ret, &t_format, &t_count, &t_after,
-                                       (unsigned char**)&t_workarea);
-	
-	bool t_success;
-	t_success = t_status == Success && t_ret == XA_CARDINAL && t_format == 32 && t_count == 4;
-	
-	if (t_success)
-		r_workarea = MCRectangleMake(t_workarea[0], t_workarea[1], t_workarea[2], t_workarea[3]);
-		
-	if (t_workarea != nil)
-		x11::XFree(t_workarea);
-	
-	return t_success;
-}
+	int t_format;
+	unsigned long t_after;
+	unsigned long *t_values = nil;
+	unsigned long t_count;
+	int t_status;
+	t_status = x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(p_display), p_window,
+									   x11::gdk_x11_atom_to_xatom_for_display(p_display, gdk_atom_intern(p_property, FALSE)),
+									   0, p_limit, False, t_wanted_type, &t_type, &t_format, &t_count, &t_after,
+									   (unsigned char **)&t_values);
 
-// IM-2014-01-29: [[ HiDPI ]] Apply screen workarea to given MCDisplay array
-bool MCScreenDC::apply_workarea(MCDisplay *p_displays, uint32_t p_display_count)
-{
-	bool t_success;
-	t_success = true;
-	
-	MCRectangle t_workarea;
-	t_success = MCX11GetWindowWorkarea(dpy, getroot(), t_workarea);
-	
-	if (t_success)
+	if (t_status == Success && t_values != nil && t_type == t_wanted_type && t_format == 32)
 	{
-		for (uint32_t i = 0; i < p_display_count; i++)
-			p_displays[i].workarea = MCU_intersect_rect(t_workarea, p_displays[i].viewport);
+		r_values = t_values;
+		r_count = t_count;
+		return true;
 	}
-	
-	return t_success;
+
+	if (t_values != nil)
+		x11::XFree(t_values);
+	return false;
 }
 
-// IM-2014-01-29: [[ HiDPI ]] Apply screen struts to given MCDisplay array
-bool MCScreenDC::apply_partial_struts(MCDisplay *p_displays, uint32_t p_display_count)
+// What the window manager says that its bars leave of the X screen
+static bool MCX11GetWorkarea(GdkDisplay *p_display, x11::Window p_root, MCRectangle& r_workarea)
 {
-	if (MCstrutpartialatom == None || MCclientlistatom == None)
-		return false;
-	
-	bool t_success = true;
-	
-    x11::Atom t_ret;
-	int t_format, t_status;
-    x11::Window *t_clients = nil;
-	unsigned long t_client_count, t_after;
-	
-    x11::Atom XA_WINDOW = x11::gdk_x11_atom_to_xatom_for_display(dpy, gdk_atom_intern_static_string("WINDOW"));
-    x11::Atom XA_CARDINAL = x11::gdk_x11_atom_to_xatom_for_display(dpy, gdk_atom_intern_static_string("CARDINAL"));
-    
-    t_status = x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(dpy),
-                                       x11::gdk_x11_drawable_get_xid(getroot()),
-                                       x11::gdk_x11_atom_to_xatom_for_display(dpy, MCclientlistatom),
-                                       0, -1, False,XA_WINDOW, &t_ret, &t_format, &t_client_count, &t_after,
-                                       (unsigned char **)&t_clients);
-    
-	t_success = t_status == Success && t_ret == XA_WINDOW && t_format == 32;
-	
-	if (t_success)
-	{
-		int32_t t_screenwidth, t_screenheight;
-		t_screenwidth = device_getwidth();
-		t_screenheight = device_getheight();
-		for (uindex_t i = 0; t_success && i < t_client_count; i++)
-		{
-			unsigned long t_strut_count;
-			unsigned long *t_struts = nil;
-			
-            t_status = x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(dpy),
-                                               t_clients[i],
-                                               x11::gdk_x11_atom_to_xatom_for_display(dpy, MCstrutpartialatom),
-                                               0, 12, False, XA_CARDINAL, &t_ret, &t_format, &t_strut_count, &t_after,
-                                               (unsigned char **)&t_struts);
-
-			if (t_status == Success && t_ret == XA_CARDINAL && t_format == 32 && t_strut_count == 12)
-			{
-				MCRectangle t_strut_rect = {0,0,0,0};
-				MCRectangle t_strut_test = {0,0,0,0};
-				
-				if (t_struts[0] > 0)
-				{
-					// LEFT
-					t_strut_rect.x = t_struts[0];
-					t_strut_rect.y = 0;
-					t_strut_rect.width = t_screenwidth - t_strut_rect.x;
-					t_strut_rect.height = t_screenheight;
-				
-					t_strut_test = t_strut_rect;
-					t_strut_test.y = t_struts[4];
-					t_strut_test.height = t_struts[5] - t_strut_test.y;
-				}
-				else if (t_struts[1] > 0)
-				{
-					// RIGHT
-					t_strut_rect.x = 0;
-					t_strut_rect.y = 0;
-					t_strut_rect.width = t_screenwidth - t_struts[1];
-					t_strut_rect.height = t_screenheight;
-				
-					t_strut_test = t_strut_rect;
-					t_strut_test.y = t_struts[6];
-					t_strut_test.height = t_struts[7] - t_strut_test.y;
-				}
-				else if (t_struts[2] > 0)
-				{
-					// TOP
-					t_strut_rect.x = 0;
-					t_strut_rect.y = t_struts[2];
-					t_strut_rect.width = t_screenwidth;
-					t_strut_rect.height = t_screenheight - t_strut_rect.y;
-				
-					t_strut_test = t_strut_rect;
-					t_strut_test.x = t_struts[8];
-					t_strut_test.width = t_struts[9] - t_strut_test.x;
-				}
-				else if (t_struts[3] > 0)
-				{
-					// BOTTOM
-					t_strut_rect.x = 0;
-					t_strut_rect.y = 0;
-					t_strut_rect.width = t_screenwidth;
-					t_strut_rect.height = t_screenheight - t_struts[3];
-				
-					t_strut_test = t_strut_rect;
-					t_strut_test.x = t_struts[10];
-					t_strut_test.width = t_struts[11] - t_strut_test.x;
-				}
-				
-				for (uindex_t s = 0; s < p_display_count; s++)
-				{
-					MCRectangle t_workarea = p_displays[s].workarea;
-
-					MCRectangle t_test = MCU_intersect_rect(t_strut_test, t_workarea);
-					if (t_test.width != 0 && t_test.height != 0)
-						t_workarea = MCU_intersect_rect(t_strut_rect, t_workarea);
-						
-					p_displays[s].workarea = t_workarea;
-				}
-			}
-			if (t_struts != nil)
-				x11::XFree(t_struts);
-		}
-	}
-	
-	if (t_clients != nil)
-		x11::XFree(t_clients);
-		
-	return t_success;
-}
-
-// IM-2014-01-29: [[ HiDPI ]] Placeholder method for Linux HiDPI support
-// OXT-Beyond: [[ HiDPI ]] The displays in logical coords, each with the
-// desktop's scale, on a desktop that scales; unchanged where it does not.
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_display_count)
-{
-	if (!device_getdisplays(p_effective, r_displays, r_display_count))
+	unsigned long *t_values, t_count;
+	if (!MCX11GetWindowNumbers(p_display, p_root, "_NET_WORKAREA", "CARDINAL", 4, t_values, t_count))
 		return false;
 
-	MCGFloat t_scale;
-	t_scale = MCLinuxGetLogicalToScreenScale();
-	if (t_scale != 1.0)
-	{
-		for (uint32_t i = 0; i < r_display_count; i++)
-		{
-			r_displays[i].pixel_scale = t_scale;
-			r_displays[i].viewport = screentologicalrect(r_displays[i].viewport);
-			r_displays[i].workarea = screentologicalrect(r_displays[i].workarea);
-		}
-	}
+	if (t_count == 4)
+		r_workarea = MCRectangleMake(t_values[0], t_values[1], t_values[2], t_values[3]);
 
-	return true;
+	x11::XFree(t_values);
+	return t_count == 4;
 }
 
-// IM-2014-01-29: [[ HiDPI ]] Refactored to handle display info caching in MCUIDC superclass
-bool MCScreenDC::device_getdisplays(bool p_effective, MCDisplay * &r_displays, uint32_t &r_display_count)
+void MCLinuxApplyStrut(const unsigned long p_strut[12], int32_t p_width, int32_t p_height, MCRectangle& x_workarea)
+{
+	// Where the strut leaves room, and the part of that which is beside the panel
+	MCRectangle t_room = {0, 0, 0, 0};
+	MCRectangle t_beside = {0, 0, 0, 0};
+
+	if (p_strut[0] > 0)
+	{
+		// LEFT
+		t_room.x = p_strut[0];
+		t_room.y = 0;
+		t_room.width = p_width - t_room.x;
+		t_room.height = p_height;
+
+		t_beside = t_room;
+		t_beside.y = p_strut[4];
+		t_beside.height = p_strut[5] - t_beside.y;
+	}
+	else if (p_strut[1] > 0)
+	{
+		// RIGHT
+		t_room.x = 0;
+		t_room.y = 0;
+		t_room.width = p_width - p_strut[1];
+		t_room.height = p_height;
+
+		t_beside = t_room;
+		t_beside.y = p_strut[6];
+		t_beside.height = p_strut[7] - t_beside.y;
+	}
+	else if (p_strut[2] > 0)
+	{
+		// TOP
+		t_room.x = 0;
+		t_room.y = p_strut[2];
+		t_room.width = p_width;
+		t_room.height = p_height - t_room.y;
+
+		t_beside = t_room;
+		t_beside.x = p_strut[8];
+		t_beside.width = p_strut[9] - t_beside.x;
+	}
+	else if (p_strut[3] > 0)
+	{
+		// BOTTOM
+		t_room.x = 0;
+		t_room.y = 0;
+		t_room.width = p_width;
+		t_room.height = p_height - p_strut[3];
+
+		t_beside = t_room;
+		t_beside.x = p_strut[10];
+		t_beside.width = p_strut[11] - t_beside.x;
+	}
+
+	MCRectangle t_test = MCU_intersect_rect(t_beside, x_workarea);
+	if (t_test.width != 0 && t_test.height != 0)
+		x_workarea = MCU_intersect_rect(t_room, x_workarea);
+}
+
+// What the panels and docks of the desktop leave of each monitor
+static void MCX11ApplyStruts(GdkDisplay *p_display, x11::Window p_root, int32_t p_width, int32_t p_height, std::vector<MCRectangle>& x_workareas)
+{
+	unsigned long *t_windows, t_window_count;
+	if (!MCX11GetWindowNumbers(p_display, p_root, "_NET_CLIENT_LIST", "WINDOW", -1, t_windows, t_window_count))
+		return;
+
+	for (unsigned long i = 0; i < t_window_count; i++)
+	{
+		unsigned long *t_strut, t_count;
+		if (!MCX11GetWindowNumbers(p_display, t_windows[i], "_NET_WM_STRUT_PARTIAL", "CARDINAL", 12, t_strut, t_count))
+			continue;
+
+		if (t_count == 12)
+			for (MCRectangle& t_workarea : x_workareas)
+				MCLinuxApplyStrut(t_strut, p_width, p_height, t_workarea);
+
+		x11::XFree(t_strut);
+	}
+
+	x11::XFree(t_windows);
+}
+
+bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
 {
 	// NOTE: this code assumes that there is only one GdkScreen!
-    GdkScreen *t_screen;
-    t_screen = gdk_display_get_default_screen(dpy);
-    
-    // Get the number of monitors attached to this screen
-    gint t_monitor_count;
-    t_monitor_count = gdk_screen_get_n_monitors(t_screen);
-    
-    // Allocate the list of monitors
-    MCDisplay *t_displays;
-    if (!MCMemoryNewArray(t_monitor_count, t_displays))
-		{
-			  return false;
-		}
-    
-    // Get the geometry of each monitor
-    for (gint i = 0; i < t_monitor_count; i++)
-    {
-        GdkRectangle t_rect;
-        gdk_screen_get_monitor_geometry(t_screen, i, &t_rect);
-        
-        MCRectangle t_mc_rect;
-        t_mc_rect = MCRectangleMake(t_rect.x, t_rect.y, t_rect.width, t_rect.height);
-        
-        t_displays[i].index = i;
-        t_displays[i].pixel_scale = 1.0;
-        t_displays[i].viewport = t_displays[i].workarea = t_mc_rect;
-    }
-    
-    if (t_monitor_count == 1)
-    {
-        apply_workarea(t_displays, t_monitor_count) || apply_partial_struts(t_displays, t_monitor_count);
-    }
-    else
-    {
-        apply_partial_struts(t_displays, t_monitor_count);
-    }
-    
-    // All done
-    r_displays = t_displays;
-    r_display_count = t_monitor_count;
-    return true;
+	GdkScreen *t_screen;
+	t_screen = gdk_display_get_default_screen(dpy);
+
+	std::vector<MCRectangle> t_viewports;
+	for (gint i = 0; i < gdk_screen_get_n_monitors(t_screen); i++)
+	{
+		GdkRectangle t_rect;
+		gdk_screen_get_monitor_geometry(t_screen, i, &t_rect);
+		t_viewports . push_back(MCRectangleMake(t_rect.x, t_rect.y, t_rect.width, t_rect.height));
+	}
+
+	// The window manager says one work area for all monitors together. It is that of the
+	// monitor only where there is one, and otherwise the bars themselves say where they are
+	std::vector<MCRectangle> t_workareas = t_viewports;
+	x11::Window t_root;
+	t_root = x11::gdk_x11_drawable_get_xid(getroot());
+	MCRectangle t_workarea;
+	if (t_viewports . size() == 1 && MCX11GetWorkarea(dpy, t_root, t_workarea))
+		t_workareas[0] = MCU_intersect_rect(t_workarea, t_viewports[0]);
+	else
+		MCX11ApplyStruts(dpy, t_root, device_getwidth(), device_getheight(), t_workareas);
+
+	// OXT-Beyond: [[ HiDPI ]] The displays in logical coords, each with the
+	// desktop's scale, on a desktop that scales; unchanged where it does not.
+	for (size_t i = 0; i < t_viewports . size(); i++)
+		x_displays . add(screentologicalrect(t_viewports[i]), screentologicalrect(t_workareas[i]), MCLinuxGetLogicalToScreenScale());
+
+	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -350,11 +282,7 @@ static int s_linux_desktop_scale = 1;
 // The logical-to-screen scale the open windows and the windowBoundingRect were last set up at
 static MCGFloat s_linux_applied_scale = 1.0;
 
-// The desktop scales above this are not believed (GTK 3 has no limit; a scale
-// of 9 on a real screen would leave a window a handful of controls across).
-#define MAX_DESKTOP_SCALE 8
-
-static bool MCLinuxScaleFromString(const char *p_string, int &r_scale)
+bool MCLinuxScaleFromString(const char *p_string, int &r_scale)
 {
 	if (p_string == nil || *p_string == '\0')
 		return false;
@@ -362,7 +290,7 @@ static bool MCLinuxScaleFromString(const char *p_string, int &r_scale)
 	char *t_end;
 	long t_value;
 	t_value = strtol(p_string, &t_end, 10);
-	if (*t_end != '\0' || t_value < 1 || t_value > MAX_DESKTOP_SCALE)
+	if (*t_end != '\0' || t_value < 1 || t_value > kMCLinuxLargestDesktopScale)
 		return false;
 
 	r_scale = (int)t_value;
@@ -388,10 +316,7 @@ static inline size_t MCLinuxXSettingsPad(size_t p_length)
 	return (p_length + 3) & ~size_t(3);
 }
 
-// Find the integer setting p_name in an _XSETTINGS_SETTINGS property (the
-// XSETTINGS specification, version 0.5). Returns false when it is not there or
-// the property is malformed.
-static bool MCLinuxXSettingsFindInteger(const uint8_t *p_data, size_t p_length, const char *p_name, int32_t &r_value)
+bool MCLinuxXSettingsFindInteger(const uint8_t *p_data, size_t p_length, const char *p_name, int32_t &r_value)
 {
 	if (p_length < 12)
 		return false;
@@ -507,7 +432,7 @@ static void MCLinuxReadXSettingsScale(GdkDisplay *p_display, bool &r_has_manager
 	{
 		int32_t t_value;
 		if (MCLinuxXSettingsFindInteger(t_data, t_count, "Gdk/WindowScalingFactor", t_value) &&
-			t_value >= 1 && t_value <= MAX_DESKTOP_SCALE)
+			t_value >= 1 && t_value <= kMCLinuxLargestDesktopScale)
 		{
 			r_scale = t_value;
 			r_has_scale = true;
@@ -516,6 +441,56 @@ static void MCLinuxReadXSettingsScale(GdkDisplay *p_display, bool &r_has_manager
 
 	if (t_data != nil)
 		x11::XFree(t_data);
+}
+
+bool MCLinuxScaleFromResources(const char *p_data, size_t p_length, int& r_scale)
+{
+	bool t_found = false;
+	double t_dpi = 0;
+
+	// Each line is "name:\tvalue"; the last Xft.dpi line wins, as in Xrm.
+	const char *t_line = p_data;
+	const char *t_end = p_data + p_length;
+	while (t_line < t_end)
+	{
+		const char *t_line_end;
+		t_line_end = (const char *)memchr(t_line, '\n', t_end - t_line);
+		if (t_line_end == nil)
+			t_line_end = t_end;
+
+		static const char kXftDpi[] = "Xft.dpi:";
+		if (size_t(t_line_end - t_line) > sizeof(kXftDpi) - 1 &&
+			memcmp(t_line, kXftDpi, sizeof(kXftDpi) - 1) == 0)
+		{
+			char t_value[32];
+			size_t t_value_length;
+			t_value_length = MCMin(size_t(t_line_end - t_line) - (sizeof(kXftDpi) - 1), sizeof(t_value) - 1);
+			memcpy(t_value, t_line + sizeof(kXftDpi) - 1, t_value_length);
+			t_value[t_value_length] = '\0';
+
+			char *t_number_end;
+			double t_number;
+			t_number = strtod(t_value, &t_number_end);
+			if (t_number_end != t_value && t_number > 0)
+			{
+				t_dpi = t_number;
+				t_found = true;
+			}
+		}
+
+		t_line = t_line_end + 1;
+	}
+
+	if (!t_found)
+		return false;
+
+	int t_scale;
+	t_scale = (int)floor(t_dpi / 96.0 + 0.25);
+	if (t_scale < 2)
+		return false;
+
+	r_scale = MCMin(t_scale, int(kMCLinuxLargestDesktopScale));
+	return true;
 }
 
 // The scale an Xft.dpi resource in the root window's RESOURCE_MANAGER
@@ -540,57 +515,13 @@ static bool MCLinuxReadXftDpiScale(GdkDisplay *p_display, int &r_scale)
 									   x11::gdk_x11_atom_to_xatom_for_display(p_display, gdk_atom_intern_static_string("STRING")),
 									   &t_type, &t_format, &t_count, &t_after, (unsigned char **)&t_data);
 
-	bool t_found = false;
-	double t_dpi = 0;
-	if (t_status == Success && t_data != nil && t_format == 8)
-	{
-		// Each line is "name:\tvalue"; the last Xft.dpi line wins, as in Xrm.
-		const char *t_line = t_data;
-		const char *t_end = t_data + t_count;
-		while (t_line < t_end)
-		{
-			const char *t_line_end;
-			t_line_end = (const char *)memchr(t_line, '\n', t_end - t_line);
-			if (t_line_end == nil)
-				t_line_end = t_end;
-
-			static const char kXftDpi[] = "Xft.dpi:";
-			if (size_t(t_line_end - t_line) > sizeof(kXftDpi) - 1 &&
-				memcmp(t_line, kXftDpi, sizeof(kXftDpi) - 1) == 0)
-			{
-				char t_value[32];
-				size_t t_value_length;
-				t_value_length = MCMin(size_t(t_line_end - t_line) - (sizeof(kXftDpi) - 1), sizeof(t_value) - 1);
-				memcpy(t_value, t_line + sizeof(kXftDpi) - 1, t_value_length);
-				t_value[t_value_length] = '\0';
-
-				char *t_number_end;
-				double t_number;
-				t_number = strtod(t_value, &t_number_end);
-				if (t_number_end != t_value && t_number > 0)
-				{
-					t_dpi = t_number;
-					t_found = true;
-				}
-			}
-
-			t_line = t_line_end + 1;
-		}
-	}
+	bool t_found;
+	t_found = t_status == Success && t_data != nil && t_format == 8 && MCLinuxScaleFromResources(t_data, t_count, r_scale);
 
 	if (t_data != nil)
 		x11::XFree(t_data);
 
-	if (!t_found)
-		return false;
-
-	int t_scale;
-	t_scale = (int)floor(t_dpi / 96.0 + 0.25);
-	if (t_scale < 2)
-		return false;
-
-	r_scale = MCMin(t_scale, MAX_DESKTOP_SCALE);
-	return true;
+	return t_found;
 }
 
 void MCLinuxReadDesktopScale(GdkDisplay *p_display)

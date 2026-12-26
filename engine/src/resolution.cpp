@@ -108,24 +108,19 @@ bool MCResGetUsePixelScaling(void)
 
 void MCResListScreenPixelScales(bool p_plural, uindex_t& r_count, double *&r_list)
 {
-	const MCDisplay *t_displays;
-	t_displays = nil;
-	uint32_t t_display_count;
-	t_display_count = 0;
-	
-	t_display_count = MCscreen->getdisplays(t_displays, False);
-	uint32_t t_limit;
-	t_limit = p_plural ? t_display_count : 1;
+	const MCDisplayList& t_displays = MCscreen->getdisplays();
+	uindex_t t_limit;
+	t_limit = p_plural ? t_displays . get_count() : 1;
 	
     MCAutoArray<double> t_list;
     if (t_list.New(t_limit))
-        for (uint32_t i = 0; i < t_limit; i++)
+        for (uindex_t i = 0; i < t_limit; i++)
         {
             // OXT-Beyond: with no display (the engine run with -ui where no
             // window system is running) there is no first display to read,
             // and "the screenPixelScale" crashed the engine there (LiveCode
             // Community 9.6.3 too). A scale of 1, as for an unscaled screen.
-            if (i < t_display_count && t_displays != nil)
+            if (i < t_displays . get_count())
                 t_list[i] = t_displays[i].pixel_scale;
             else
                 t_list[i] = 1.0;

@@ -59,39 +59,22 @@ uint16_t MCScreenDC::platform_getheight(void)
 	return t_viewport . height;
 }
 
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplay *& r_displays, uint32_t &r_count)
+bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
 {
-	bool t_success;
-	t_success = true;
-	
-	MCDisplay *t_displays;
-	t_displays = nil;
-	
-	uint32_t t_display_count;
-	t_display_count = 0;
-	
-	MCPlatformGetScreenCount(t_display_count);
-	
-	if (t_success)
-		t_success = MCMemoryNewArray(t_display_count, t_displays);
-	
-	if (t_success)
-	{
-		for(uindex_t i = 0; i < t_display_count; i++)
-		{
-			t_displays[i] . index = i;
-			MCPlatformGetScreenViewport(i, t_displays[i] . viewport);
-			MCPlatformGetScreenWorkarea(i, t_displays[i] . workarea);
-			MCPlatformGetScreenPixelScale(i, t_displays[i] . pixel_scale);
-		}
-	}
-	
-	if (!t_success)
-		MCMemoryDeleteArray(t_displays);
+	uindex_t t_count;
+	t_count = 0;
+	MCPlatformGetScreenCount(t_count);
 
-	r_displays = t_displays;
-	r_count = t_display_count;
-	
+	for (uindex_t i = 0; i < t_count; i++)
+	{
+		MCRectangle t_viewport, t_workarea;
+		MCPlatformGetScreenViewport(i, t_viewport);
+		MCPlatformGetScreenWorkarea(i, t_workarea);
+		MCGFloat t_scale;
+		MCPlatformGetScreenPixelScale(i, t_scale);
+		x_displays . add(t_viewport, t_workarea, t_scale);
+	}
+
 	return true;
 }
 

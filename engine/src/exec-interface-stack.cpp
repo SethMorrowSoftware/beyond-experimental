@@ -1828,11 +1828,9 @@ void MCStack::SetBlendLevel(MCExecContext& ctxt, uinteger_t p_level)
 
 void MCStack::GetScreen(MCExecContext& ctxt, integer_t& r_screen)
 {
-	const MCDisplay *t_display;
-	t_display = MCscreen -> getnearestdisplay(rect);
-    
-    if (t_display != nil)
-        r_screen = t_display -> index + 1;
+	MCDisplay t_display;
+    if (MCscreen -> getnearestdisplay(rect, t_display))
+        r_screen = t_display . index + 1;
     else
         r_screen = 0;
 }

@@ -238,9 +238,7 @@ Boolean MCScreenDC::open()
 	 * WM_DISPLAYCHANGE. */
 	updatemetrics();
 
-	MCDisplay const *t_displays;
-	getdisplays(t_displays, false);
-	MCInterfaceChangeWindowBoundingRect(t_displays[0] . workarea);
+	MCInterfaceChangeWindowBoundingRect(getdisplays() . get_main() . workarea);
 	owndnd = False;
 
 	// The System and Input codepages are used to translate input characters.
@@ -723,13 +721,8 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
 	//make the parent window to be the invisible window, so that the snapshot window icon
 	//does not show up in the desktop taskbar.
 	
-	MCDisplay const *t_displays;
-	uint4 t_display_count;
 	MCRectangle t_virtual_viewport;
-	t_display_count = getdisplays(t_displays, false);
-	t_virtual_viewport = t_displays[0] . viewport;
-	for(uint4 t_index = 1; t_index < t_display_count; ++t_index)
-		t_virtual_viewport = MCU_union_rect(t_virtual_viewport, t_displays[t_index] . viewport);
+	t_virtual_viewport = getdisplays() . get_bounds();
 
 	// IM-2014-04-02: [[ Bug 12109 ]] Convert screenrect to screen coords
 	MCRectangle t_device_viewport;
@@ -1197,10 +1190,7 @@ void MCScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
 
 bool MCScreenDC::initialisebackdrop(void)
 {
-	uint4 t_display_count;
-	const MCDisplay *t_displays;
-
-	t_display_count = getdisplays(t_displays, false);
+	MCDisplay t_display = getdisplays() . get_main();
 
 	MCRectangle t_rect;
 
@@ -1210,18 +1200,18 @@ bool MCScreenDC::initialisebackdrop(void)
 	{
 		settaskbarstate(true);
 		taskbarhidden = false;
-		t_rect = t_displays[0].viewport;
+		t_rect = t_display.viewport;
 	}
 	else
 	{
-		t_rect = t_displays[0].workarea;
-		if (t_rect.height == t_displays[0].viewport . height)
+		t_rect = t_display.workarea;
+		if (t_rect.height == t_display.viewport . height)
 			t_rect.height -= 2;
 	}
 
 	// IM-2014-04-17: [[ Bug 12223 ]] Record the backdrop rect and scale
 	m_backdrop_rect = MCRectangleMake(0, 0, t_rect.width, t_rect.height);
-	m_backdrop_scale = t_displays[0].pixel_scale;
+	m_backdrop_scale = t_display.pixel_scale;
 
 	// IM-2014-04-17: [[ Bug 12223 ]] Convert window rect to screen coords
 	t_rect = logicaltoscreenrect(m_backdrop_rect);

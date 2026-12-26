@@ -223,6 +223,8 @@
 			'src/sha512.cpp',
 			'src/sha3.h',
 			'src/sha3.cpp',
+			'src/screens.h',
+			'src/screens.cpp',
 			'src/socket.h',
 			'src/socket_events.h',
 			'src/socket_list.h',
@@ -689,6 +691,7 @@
 			'src/native-layer-x11.h',
 			
 			# Group "Desktop - Linux"
+			'src/lnx-screens.h',
 			'src/lnx-selection.h',
 			'src/lnx-window.h',
 			'src/lnxans.h',
@@ -1101,6 +1104,7 @@
 			'test/test_errors.cpp',
 			'test/test_diagnostics.cpp',
 			'test/test_mac_modifier_keys.cpp',
+			'test/test_screens.cpp',
 			'test/test_tooltip_placement.cpp',
 			'test/test_playing.cpp',
 			'test/test_property_lookup.cpp',
@@ -1138,6 +1142,7 @@
 			'test/test_w32_clipboard.cpp',
 			'test/test_desktop_stack.cpp',
 			'test/test_linux_events.cpp',
+			'test/test_linux_screens.cpp',
 			'test/test_mac_clipboard.mm',
 			'test/test_mac_keyboard.mm',
 		],

@@ -184,122 +184,50 @@ static inline MCRectangle MCRectangleFromWin32RECT(const RECT &p_rect)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct
-{
-	MCDisplay *displays;
-	uint32_t display_count;
-	uint32_t index;
-} MCWin32GetDisplaysContext;
-
-static BOOL CALLBACK CountMonitorsCallback(HMONITOR p_monitor, HDC p_monitor_dc, LPRECT p_rect, LPARAM p_data)
-{
-	*(uint32_t *)p_data += 1;
-	return TRUE;
-}
-
 // IM-2014-01-28: [[ HiDPI ]] Set MCDisplay fields directly in monitor enumeration callback
-static BOOL CALLBACK DescribeMonitorsCallback(HMONITOR p_monitor, HDC p_monitor_dc, LPRECT p_rect, LPARAM p_data)
+static BOOL CALLBACK AddMonitorCallback(HMONITOR p_monitor, HDC p_monitor_dc, LPRECT p_rect, LPARAM p_displays)
 {
-	MCWin32GetDisplaysContext *t_context;
-	t_context = (MCWin32GetDisplaysContext*)(p_data);
-
 	MONITORINFO t_info;
 	t_info.cbSize = sizeof(MONITORINFO);
 
 	if (GetMonitorInfo(p_monitor, &t_info))
 	{
-		uint32_t t_index;
-		if (t_info.dwFlags & MONITORINFOF_PRIMARY)
-			t_index = 0;
-		else
-			t_index = t_context->index++;
+		// IM-2014-01-28: [[ HiDPI ]] Get the pixel scale for each display
+		MCGFloat t_scale;
+		if (!MCWin32GetMonitorPixelScale(p_monitor, t_scale))
+			t_scale = 1.0;
 
-		if (t_index <= t_context->display_count)
-		{
-			t_context->displays[t_index].index = t_index;
-
-			// IM-2014-01-28: [[ HiDPI ]] Get the pixel scale for each display
-			if (!MCWin32GetMonitorPixelScale(p_monitor, t_context->displays[t_index].pixel_scale))
-				t_context->displays[t_index].pixel_scale = 1.0;
-
-			MCRectangle t_viewport, t_workarea;
-			t_viewport = MCRectangleFromWin32RECT(t_info.rcMonitor);
-			t_workarea = MCRectangleFromWin32RECT(t_info.rcWork);
-
-			// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
-			t_context->displays[t_index].viewport = MCscreen->screentologicalrect(t_viewport);
-			t_context->displays[t_index].workarea = MCscreen->screentologicalrect(t_workarea);
-		}
+		// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
+		((MCDisplayList *)p_displays) -> add(MCscreen->screentologicalrect(MCRectangleFromWin32RECT(t_info.rcMonitor)),
+			MCscreen->screentologicalrect(MCRectangleFromWin32RECT(t_info.rcWork)), t_scale, (t_info.dwFlags & MONITORINFOF_PRIMARY) != 0);
 	}
 
 	return TRUE;
 }
 
 // IM-2014-01-28: [[ HiDPI ]] Refactored to handle display info caching in MCUIDC superclass
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count)
+bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
 {
-	bool t_success;
-	t_success = true;
-
-	MCDisplay *t_displays;
-	t_displays = nil;
-
-	uint32_t t_display_count;
-	t_display_count = 0;
-
-	t_success = EnumDisplayMonitors(NULL, NULL, CountMonitorsCallback, (LPARAM)&t_display_count);
-	
-	if (t_success)
-		t_success = MCMemoryNewArray(t_display_count, t_displays);
-
-	if (t_success)
+	if (!EnumDisplayMonitors(NULL, NULL, AddMonitorCallback, (LPARAM)&x_displays) || x_displays . get_count() == 0)
 	{
-		// IM-2014-01-28: [[ HiDPI ]] Removed intermediary MONITORINFO array. Now using context info to fill MCDisplay array directly.
-		MCWin32GetDisplaysContext t_context;
-		t_context.displays = t_displays;
-		t_context.display_count = t_display_count;
-		t_context.index = 1;
+		RECT r;
+		SystemParametersInfoA(SPI_GETWORKAREA, 0, &r, 0);
 
-		t_success = EnumDisplayMonitors(NULL, NULL, DescribeMonitorsCallback, (LPARAM)&t_context);
+		// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
+		x_displays . clear();
+		x_displays . add(MCRectangleMake(0, 0, platform_getwidth(), platform_getheight()), screentologicalrect(MCRectangleFromWin32RECT(r)), 1.0);
 	}
 
-	if (!t_success)
+	// While the engine hides the taskbar, all of a screen can be used
+	if (taskbarhidden)
 	{
-		MCMemoryDeleteArray(t_displays);
-		t_displays = nil;
-
-		t_success = MCMemoryNew(t_displays);
-		t_display_count = 1;
-
-		if (t_success)
-		{
-			RECT r;
-			SystemParametersInfoA(SPI_GETWORKAREA, 0, &r, 0);
-			t_displays->index = 0;
-			t_displays->pixel_scale = 1.0;
-			t_displays->viewport = MCRectangleMake(0, 0, platform_getwidth(), platform_getheight());
-
-			MCRectangle t_workarea;
-			t_workarea = MCRectangleFromWin32RECT(r);
-
-			// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
-			t_displays->workarea = screentologicalrect(t_workarea);
-		}
+		MCDisplayList t_displays = std::move(x_displays);
+		x_displays . clear();
+		for (uindex_t i = 0; i < t_displays . get_count(); i++)
+			x_displays . add(t_displays[i] . viewport, t_displays[i] . viewport, t_displays[i] . pixel_scale);
 	}
 
-	if (t_success)
-	{
-		if (taskbarhidden)
-			for(uint32_t i = 0; i < t_display_count; i++)
-				t_displays[i].workarea = t_displays[i].viewport;
-
-		r_displays = t_displays;
-		r_count = t_display_count;
-	}
-	else
-		MCMemoryDeleteArray(t_displays);
-
-	return t_success;
+	return true;
 }
 
 // IM-2014-01-29: [[ HiDPI ]] We receive notification of desktop changes on Windows, so can safely cache display info
@@ -355,17 +283,12 @@ void MCScreenDC::processdesktopchanged(bool p_notify, bool p_update_fonts)
 
 	if (t_changed && (backdrop_active || backdrop_hard))
 	{
-		uint4 t_display_count;
-		const MCDisplay *t_displays;
-
-		t_display_count = getdisplays(t_displays, false);
-
 		// The workarea is in logical coordinates but SetWindowPos wants
 		// physical screen pixels, so convert it as initialisebackdrop does;
 		// otherwise the backdrop came out the wrong size and in the wrong
 		// place at 125% or 150% scaling after a display change.
 		MCRectangle t_screen_rect;
-		t_screen_rect = logicaltoscreenrect(t_displays[0] . workarea);
+		t_screen_rect = logicaltoscreenrect(getdisplays() . get_main() . workarea);
 		SetWindowPos(backdrop_window, NULL, t_screen_rect . x, t_screen_rect . y, t_screen_rect . width, t_screen_rect . height, 0);
 	}
 

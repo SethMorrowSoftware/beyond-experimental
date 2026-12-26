@@ -2417,12 +2417,11 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		//   tooltips place nice with the taskbar and other furniture.
 		MCRectangle t_rect;
 		MCU_set_rect(t_rect, rel . x + rel . width / 2, rel . y + rel . height / 2, 1, 1);
-		const MCDisplay *t_display;
-		t_display = MCscreen -> getnearestdisplay(t_rect);
 		// OXT-Beyond: an engine without windows (-ui, the server) has no screen
 		//   to keep a menu on, and it ended here and below. There is room then.
+		MCDisplay t_display;
 		MCRectangle t_workarea;
-		t_workarea = t_display != nil ? t_display -> workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
+		t_workarea = MCscreen -> getnearestdisplay(t_rect, t_display) ? t_display . workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
 		if (rel.y + rel.height + rect.height > t_workarea . y + t_workarea . height - MENU_SPACE
 		        && rel.y - rect.height > t_workarea . y + MENU_SPACE)
 			positionrel(rel, OP_ALIGN_LEFT, OP_TOP);
@@ -2584,8 +2583,6 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		
 		int2 oldy = rect.y;
 
-		const MCDisplay *t_display;
-		
 		// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 		// Find the middle of the menu (in absolute screen co-ords)
 		bool t_fullscreen_menu ;
@@ -2593,10 +2590,10 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 
 		MCRectangle t_nearest;
 		MCU_set_rect(t_nearest, rect . x + rect . width / 2, rect . y + rect . height / 2, 1, 1);
-		t_display = MCscreen -> getnearestdisplay(t_nearest);
 
+		MCDisplay t_display;
 		MCRectangle t_workarea;
-		t_workarea = t_display != nil ? t_display -> workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
+		t_workarea = MCscreen -> getnearestdisplay(t_nearest, t_display) ? t_display . workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
 		
 		// Make sure that we are not starting our menu off the top of the screen.
 		if (rect . y < t_workarea . y + MENU_SPACE)

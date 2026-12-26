@@ -370,24 +370,8 @@ Window MCScreenDC::getroot()
 }
 
 // IM-2014-01-31: [[ HiDPI ]] Refactor to return display rects in logical coords and include pixel scale
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count)
+bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
 {
-	bool t_success;
-	t_success = true;
-	
-	MCDisplay *t_displays;
-	t_displays = nil;
-	
-	uint32_t t_count;
-	t_count = 0;
-	
-	t_success = MCMemoryNewArray(1, t_displays);
-	
-	if (!t_success)
-		return false;
-	
-	t_count = 1;
-	
 	MCRectangle t_viewport, t_workarea;
 
 	MCAutoStringRef t_rect_string;
@@ -419,14 +403,7 @@ bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplay *&r_displays, 
 		  t_workarea.x, t_workarea.y, t_workarea.width, t_workarea.height,
 		  t_viewport.x, t_viewport.y, t_viewport.width, t_viewport.height);
 
-	t_displays[0].index = 0;
-	t_displays[0].pixel_scale = MCAndroidGetSystemScale();
-	t_displays[0].viewport = t_viewport;
-	t_displays[0].workarea = t_workarea;
-	
-	r_displays = t_displays;
-	r_count = t_count;
-	
+	x_displays . add(t_viewport, t_workarea, MCAndroidGetSystemScale());
 	return true;
 }
 

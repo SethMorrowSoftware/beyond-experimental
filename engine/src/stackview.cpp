@@ -248,11 +248,8 @@ MCGRectangle MCStack::view_constrainstackviewport(const MCGRectangle &p_rect) co
 	MCGRectangle t_new_rect;
 	// OXT-Beyond: an engine without windows (-ui, the server) has no screen to
 	//   fill, and it ended here. The stack keeps its own rect there.
-	const MCDisplay *t_display;
-	t_display = nil;
-	if (view_getfullscreen())
-		t_display = MCscreen -> getnearestdisplay(MCGRectangleGetIntegerInterior(t_stackrect));
-	if (t_display != nil)
+	MCDisplay t_display;
+	if (view_getfullscreen() && MCscreen -> getnearestdisplay(MCGRectangleGetIntegerInterior(t_stackrect), t_display))
 	{
 		switch (m_view_fullscreenmode)
 		{
@@ -412,12 +409,9 @@ void MCStack::view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectan
 	
 	MCStackFullscreenMode t_mode;
 	
-	// OXT-Beyond: (nil in an engine without windows, as above)
-	const MCDisplay *t_display;
-	t_display = nil;
-	if (view_getfullscreen())
-		t_display = MCscreen -> getnearestdisplay(MCGRectangleGetIntegerInterior(t_scaled_rect));
-	if (t_display != nil)
+	// OXT-Beyond: (There is none in an engine without windows, as above)
+	MCDisplay t_display;
+	if (view_getfullscreen() && MCscreen -> getnearestdisplay(MCGRectangleGetIntegerInterior(t_scaled_rect), t_display))
 	{
 		t_mode = m_view_fullscreenmode;
 
@@ -486,13 +480,11 @@ void MCStack::view_update_transform(bool p_ensure_onscreen)
     if (p_ensure_onscreen)
     {
         // AL-2015-10-01: [[ Bug 16017 ]] Remember location of stacks on a second monitor
-        const MCDisplay* t_nearest_display;
-        t_nearest_display = MCscreen -> getnearestdisplay(t_view_rect);
-        
-        if (t_nearest_display != nil)
+        MCDisplay t_nearest_display;
+        if (MCscreen -> getnearestdisplay(t_view_rect, t_nearest_display))
         {
 			MCRectangle t_screen_rect;
-            t_screen_rect = t_nearest_display -> viewport;
+            t_screen_rect = t_nearest_display . viewport;
             t_bounded_rect = MCU_bound_rect(t_view_rect, t_screen_rect . x, t_screen_rect . y, t_screen_rect . width, t_screen_rect . height);
         }
         else
@@ -706,11 +698,8 @@ void MCStack::view_setacceleratedrendering(bool p_value)
 #elif defined(_ANDROID_MOBILE)
 	t_compositor_type = kMCTileCacheCompositorStaticOpenGL;
 	
-	const MCDisplay *t_display;
-	MCscreen -> getdisplays(t_display, false);
-	
 	MCRectangle t_viewport;
-	t_viewport = t_display -> viewport;
+	t_viewport = MCscreen -> getdisplays() . get_main() . viewport;
 	
 	// IM-2014-01-30: [[ HiDPI ]] Use backing-surface size to determine small, medium, or large
 	t_viewport = MCRectangleGetScaledBounds(t_viewport, view_getbackingscale());

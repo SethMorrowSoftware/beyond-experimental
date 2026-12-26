@@ -575,17 +575,10 @@ MCScreenDC::platform_getwindowgeometry(Window p_window,
  * Display management
  * ================================================================ */
 
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count)
+bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
 {
-	MCDisplay *t_display = nil;
-	if (!MCMemoryNew(t_display))
-		return false;
-	
-	t_display->viewport = t_display->workarea = MCEmscriptenGetDisplayRect();
-	t_display->pixel_scale = emscripten_get_device_pixel_ratio();
-	
-	r_displays = t_display;
-	r_count = 1;
+	MCRectangle t_rect = MCEmscriptenGetDisplayRect();
+	x_displays . add(t_rect, t_rect, emscripten_get_device_pixel_ratio());
 	return true;
 }
 

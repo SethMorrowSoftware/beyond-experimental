@@ -2233,18 +2233,9 @@ void MCInterfaceSetTool(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCInterfaceGetScreenRect(MCExecContext& ctxt, bool p_working, bool p_effective, MCRectangle& r_value)
 {
-	const MCDisplay *t_displays;
-	MCscreen -> getdisplays(t_displays, p_effective);
-
-    if (t_displays)
-    {
-        r_value = p_working ? t_displays[0] . workarea : t_displays[0] . viewport;
-    }
-    else
-    {
-        // No-UI mode
-        r_value = MCRectangleMake(0, 0, 0, 0);
-    }
+	// (Without windows there is no screen, and it is 0,0,0,0)
+	MCDisplay t_display = MCscreen -> getdisplays(p_effective) . get_main();
+	r_value = p_working ? t_display . workarea : t_display . viewport;
 }
 
 void MCInterfaceGetScreenRects(MCExecContext& ctxt, bool p_working, bool p_effective, MCStringRef& r_value)
@@ -2254,12 +2245,9 @@ void MCInterfaceGetScreenRects(MCExecContext& ctxt, bool p_working, bool p_effec
 
 	t_success = MCListCreateMutable('\n', &t_list);
 
-	const MCDisplay *t_displays;
-	uinteger_t t_count = 0;
+	const MCDisplayList& t_displays = MCscreen->getdisplays(p_effective);
 
-	t_count = MCscreen->getdisplays(t_displays, p_effective);
-
-	for (uinteger_t i = 0; t_success && i < t_count; i++)
+	for (uindex_t i = 0; t_success && i < t_displays . get_count(); i++)
 	{
 		MCAutoStringRef t_string;
 		MCRectangle t_rect;
@@ -3977,10 +3965,7 @@ void MCInterfaceSetPixelScale(MCExecContext& ctxt, double p_scale)
 void MCInterfaceGetSystemPixelScale(MCExecContext& ctxt, double &r_scale)
 {
     // IM-2014-01-24: [[ HiDPI ]] systemPixelScale now returns the maximum scale on all displays
-    MCGFloat t_scale;
-    t_scale = 1.0;
-    /* UNCHECKED */ MCscreen->getmaxdisplayscale(t_scale);
-    r_scale = t_scale;
+    r_scale = MCscreen->getdisplays() . get_largest_scale();
 }
 
 void MCInterfaceSetUsePixelScaling(MCExecContext& ctxt, bool p_setting)

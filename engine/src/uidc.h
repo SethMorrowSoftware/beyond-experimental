@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics.h"
 #include "imagebitmap.h"
 #include "object.h"
+#include "screens.h"
 
 // OXT-Beyond: how many seconds the engine waits at a time for whatever comes next
 // (MCUIDC::wait). In a page nothing has to be done in between.
@@ -207,20 +208,6 @@ private:
     size_t m_capacity;
     size_t m_first;
     size_t m_count;
-};
-
-// IM-2014-01-23: [[ HiDPI ]] Add screen pixelScale field to display info
-// IM-2014-01-23: [[ HiDPI ]] Remove device-coordinate versions of viewport & workarea rects
-struct MCDisplay
-{
-	uint4 index;
-//	MCRectangle device_viewport;
-//	MCRectangle device_workarea;
-	
-	MCRectangle viewport;
-	MCRectangle workarea;
-	
-	MCGFloat pixel_scale;
 };
 
 enum MCColorSpaceType
@@ -410,10 +397,10 @@ protected:
 	
     modal_loop* m_modal_loops;
     
-	// IM-2014-01-24: [[ HiDPI ]] Cache displays array returned from platform-specific methods
-	static MCDisplay *s_displays;
-	static uint4 s_display_count;
-	static bool s_display_info_effective;
+	// The computer's screens as the system said them last, and whether they were asked for as
+	// "effective" (Android: without what the keyboard covers)
+	MCDisplayList m_displays;
+	bool m_displays_effective = false;
 
 	// IM-2014-03-06: [[ revBrowserCEF ]] List of actions to run during the runloop
 	MCRunloopAction *m_runloop_actions;
@@ -478,7 +465,9 @@ public:
 	uint2 getwidth();
 	uint2 getheight();
 	
-	uint4 getdisplays(MCDisplay const *& p_displays, bool effective);
+	// The computer's screens. Where the system doesn't say when they change
+	// (platform_displayinfocacheable) they are asked for anew each time.
+	const MCDisplayList& getdisplays(bool p_effective = false);
 	
 	// IM-2014-01-28: [[ HiDPI ]] Update the currently held display info, returning whether or not an changes have occurred
 	void updatedisplayinfo(bool &r_changed);
@@ -492,10 +481,8 @@ public:
 	//   desktop changes and will clear the cache when changes occur.
 	virtual bool platform_displayinfocacheable(void);
 	
-	// IM-2014-01-24: [[ HiDPI ]] Return the maximum pixel scale of all displays in use
-	bool getmaxdisplayscale(MCGFloat &r_scale);
-	
-	const MCDisplay *getnearestdisplay(const MCRectangle& p_rectangle);
+	// The screen that p_rect is on (MCDisplayList::get_nearest)
+	bool getnearestdisplay(const MCRectangle& p_rect, MCDisplay& r_display);
 	Boolean getwindowgeometry(Window w, MCRectangle &drect);
 	void boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	void querymouse(int2 &x, int2 &y);
@@ -510,7 +497,8 @@ public:
 	
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
-	virtual bool platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
+	// Adds the screens, the main one first, to an empty list
+	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
 	virtual bool platform_getwindowgeometry(Window w, MCRectangle &drect);
 	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);
@@ -528,7 +516,7 @@ public:
 
 	// IM-2013-09-30: [[ FullscreenMode ]] Return the rect that will be occupied by
 	// fullscreen windows on the given display
-	virtual MCRectangle fullscreenrect(const MCDisplay *p_display);
+	virtual MCRectangle fullscreenrect(const MCDisplay& p_display);
 
 	virtual void openwindow(Window w, Boolean override);
 	virtual void closewindow(Window window);

@@ -108,9 +108,6 @@ extern Atom MColcloseatom;
 extern Atom MClayeratom;
 extern Atom MCclipboardatom;*/
 
-extern Atom MCclientlistatom;
-extern Atom MCstrutpartialatom;
-extern Atom MCworkareaatom;
 extern Atom MCdndselectionatom;
 
 extern Boolean tripleclick;
@@ -310,7 +307,7 @@ public:
 	// IM-2014-01-29: [[ HiDPI ]] Update device_* methods to platform-specific logical coord based methods
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
-	virtual bool platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
+	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
 	virtual bool platform_getwindowgeometry(Window w, MCRectangle &drect);
 	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);
@@ -332,7 +329,6 @@ public:
 	// IM-2013-08-12: [[ ResIndependence ]] refactored methods that return device coordinates
 	virtual uint16_t device_getwidth(void);
 	virtual uint16_t device_getheight(void);
-	virtual bool device_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
 	virtual bool device_getwindowgeometry(Window w, MCRectangle &drect);
 	virtual void device_boundrect(MCRectangle &rect, Boolean title, Window_mode m);
 	virtual void device_querymouse(int16_t &r_x, int16_t &r_y);
@@ -361,12 +357,6 @@ public:
 	void setmods(guint state, KeySym sym, uint2 button, Boolean release);
 	Boolean handle(Boolean& r_abort);
 	
-	// IM-2014-01-29: [[ HiDPI ]] Apply screen workarea to given MCDisplay array
-	bool apply_workarea(MCDisplay *p_displays, uint32_t p_display_count);
-
-	// IM-2014-01-29: [[ HiDPI ]] Apply screen struts to given MCDisplay array
-	bool apply_partial_struts(MCDisplay *p_displays, uint32_t p_display_count);
-		
 	GdkDisplay *getDisplay() { return dpy; };
 	
 	Window  GetNullWindow (void ) { return NULLWindow ; } ;

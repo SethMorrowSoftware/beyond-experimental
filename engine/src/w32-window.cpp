@@ -584,20 +584,20 @@ void MCStack::constrain(intptr_t lp)
 	int4 dx = wrect.right - wrect.left - t_rect.width;
 	int4 dy = wrect.bottom - wrect.top - t_rect.height;
 	LPMINMAXINFO mmptr = (LPMINMAXINFO)lp;
-	const MCDisplay *t_display;
-	t_display = MCscreen -> getnearestdisplay(rect);
+	MCDisplay t_display;
+	/* UNCHECKED */ MCscreen -> getnearestdisplay(rect, t_display);
 
 	if (mode < WM_MODAL)
 	{
 		MCRectangle t_workarea, t_viewport;
 		const MCRectangle& t_bounds = MCInterfaceWindowSettings() . bounding_rect;
-		if (MCU_point_in_rect(t_display -> workarea, t_bounds . x, t_bounds . y))
-			t_workarea = MCU_intersect_rect(t_bounds, t_display -> workarea);
+		if (MCU_point_in_rect(t_display . workarea, t_bounds . x, t_bounds . y))
+			t_workarea = MCU_intersect_rect(t_bounds, t_display . workarea);
 		else
-			t_workarea = t_display -> workarea;
-		t_viewport = t_display -> viewport;
+			t_workarea = t_display . workarea;
+		t_viewport = t_display . viewport;
 
-		if (memcmp(&t_workarea, &t_display -> workarea, sizeof(MCRectangle)))
+		if (!MCU_equal_rect(t_workarea, t_display . workarea))
 			MCU_reduce_rect(t_workarea, -dx / 2);
 
 		// IM-2014-05-27: [[ Bug 12462 ]] Convert screen rects to screen coords
@@ -610,7 +610,7 @@ void MCStack::constrain(intptr_t lp)
 		mmptr -> ptMaxPosition . y = t_workarea . y - t_viewport . y;
 	}
 		
-	MCGFloat t_screenPixelScale = t_display->pixel_scale;
+	MCGFloat t_screenPixelScale = t_display . pixel_scale;
 
 	// AB-2018-10-23: We no longer support Windows 98 -> remove clamping
 	mmptr -> ptMinTrackSize . x = minwidth * t_screenPixelScale + dx;
@@ -944,9 +944,9 @@ void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mod
 
 	if (m >= WM_MODAL)
 	{
-		const MCDisplay *t_display;
-		t_display = getnearestdisplay(rect);
-		srect = t_display -> workarea;
+		MCDisplay t_display;
+		/* UNCHECKED */ getnearestdisplay(rect, t_display);
+		srect = t_display . workarea;
 	}
 	else
 		srect = MCInterfaceWindowSettings() . bounding_rect;

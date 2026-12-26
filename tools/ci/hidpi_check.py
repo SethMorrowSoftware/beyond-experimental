@@ -21,8 +21,8 @@
       [--timeout SECONDS]
 
 On a desktop scaled to 200% the engine draws its windows at twice their
-size in points (lnxdc.cpp, MCLinuxReadDesktopScale), and text with the
-font at twice its size (libgraphics/src/lnxtext.cpp). The check starts
+size in points (lnx-screens.cpp, MCLinuxReadDesktopScale), and text with
+the font at twice its size (libgraphics/src/lnxtext.cpp). The check starts
 its own X server (Xvfb) three times and runs a standalone engine (the
 runtime's Standalone, or the bin folder's standalone-community) with
 tools/ci/hidpi-check.livecodescript on it:

@@ -334,20 +334,11 @@ void MCInterfaceEvalScreenRect(MCExecContext& ctxt, bool p_working, bool p_plura
 
 void MCInterfaceEvalScreenLoc(MCExecContext& ctxt, MCStringRef& r_string)
 {
-    MCDisplay const *t_displays;
-    MCscreen->getdisplays(t_displays, false);
+    // (Without windows there is no screen, and it is 0,0)
+    MCRectangle t_viewport = MCscreen->getdisplays() . get_main() . viewport;
     integer_t x, y;
-    
-    if (t_displays)
-    {
-        x = t_displays->viewport.x + (t_displays->viewport.width >> 1);
-        y = t_displays->viewport.y + (t_displays->viewport.height >> 1);
-    }
-    else
-    {
-        // No-UI mode
-        x = y = 0;
-    }
+    x = t_viewport.x + (t_viewport.width >> 1);
+    y = t_viewport.y + (t_viewport.height >> 1);
     
     if (MCStringFormat(r_string, "%d,%d", x, y))
         return;

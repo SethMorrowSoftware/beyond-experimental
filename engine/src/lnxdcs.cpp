@@ -88,9 +88,6 @@ bool MCImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, MCImageBitmap *&r_bitm
 
 GdkDisplay *MCdpy;
 
-GdkAtom MCworkareaatom;
-GdkAtom MCstrutpartialatom;
-GdkAtom MCclientlistatom;
 GdkAtom MCdndselectionatom;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -651,9 +648,6 @@ Boolean MCScreenDC::open()
 	}
     
     // There are also some atoms that we need to set up
-    MCworkareaatom = gdk_atom_intern_static_string("_NET_WORKAREA");
-    MCclientlistatom = gdk_atom_intern_static_string("_NET_CLIENT_LIST");
-    MCstrutpartialatom = gdk_atom_intern_static_string("_NET_WM_STRUT_PARTIAL");
     MCdndselectionatom = gdk_atom_intern_static_string("XdndSelection");
 
 	return True; 
