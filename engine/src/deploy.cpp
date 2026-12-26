@@ -77,6 +77,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 #include "statemnt.h"
 #include "globals.h"
+#include "startup.h"
 #include "param.h"
 #include "dispatch.h"
 #include "osspec.h"
@@ -807,7 +808,7 @@ void MCIdeDeploy::exec_ctxt(MCExecContext& ctxt)
 	bool t_is_licensed;
 	t_is_licensed = false;
 	
-    if (MCnoui && MClicenseparameters . license_class == kMCLicenseClassCommunity)
+    if (!MCStartupHasUI() && MClicenseparameters . license_class == kMCLicenseClassCommunity)
         t_is_licensed = true;
 	else if (m_platform == PLATFORM_WINDOWS)
 		t_is_licensed = (MClicenseparameters . deploy_targets & kMCLicenseDeployToWindows) != 0;

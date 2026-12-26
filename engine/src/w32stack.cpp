@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "license.h"
 #include "mode.h"
 #include "globals.h"
+#include "startup.h"
 #include "context.h"
 #include "region.h"
 #include "redraw.h"
@@ -59,6 +60,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 
 #include "graphics_util.h"
+#include "interface-settings.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -114,7 +116,7 @@ void MCStack::start_externals()
 {
 	loadexternals();
 
-	if (!MCnoui && window != DNULL)
+	if (MCStartupHasUI() && window != DNULL)
 	{
 		droptarget = new (nothrow) CDropTarget;
 		droptarget->setstack(this);
@@ -130,7 +132,7 @@ void MCStack::stop_externals()
     
     MCPlayer::StopPlayers(this);
 
-	if (!MCnoui && window != DNULL)
+	if (MCStartupHasUI() && window != DNULL)
 	{
 		RevokeDragDrop((HWND)window->handle.window);
 		CoLockObjectExternal(droptarget, FALSE, TRUE);

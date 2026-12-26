@@ -287,17 +287,17 @@ Boolean MCScrollbar::mfocus(int2 x, int2 y)
 		update(newpos, MCM_scrollbar_drag);
 		return True;
 	}
-	else if (!MCdispatcher -> isdragtarget() && MCcurtheme && MCcurtheme->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)
+	else if (!MCdispatcher -> isdragtarget() && MCThemeGetCurrent() && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)
 	         && MCU_point_in_rect(rect, x, y) )
 	{
 		if (!(state & CS_MFOCUSED) && !getstate(CS_SELECTED))
 		{
 			MCWidgetInfo winfo;
 			winfo.type = (Widget_Type)getwidgetthemetype();
-			if (MCcurtheme->iswidgetsupported(winfo.type))
+			if (MCThemeGetCurrent()->iswidgetsupported(winfo.type))
 			{
 				getwidgetthemeinfo(winfo);
-				Widget_Part wpart = MCcurtheme->hittest(winfo,mx,my,rect);
+				Widget_Part wpart = MCThemeGetCurrent()->hittest(winfo,mx,my,rect);
 				if (wpart != hover_part)
 				{
 					hover_part = wpart;
@@ -312,7 +312,7 @@ Boolean MCScrollbar::mfocus(int2 x, int2 y)
 
 void MCScrollbar::munfocus()
 {
-	if (MCcurtheme && hover_part != WTHEME_PART_UNDEFINED && MCcurtheme->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))
+	if (MCThemeGetCurrent() && hover_part != WTHEME_PART_UNDEFINED && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))
 	{
 		hover_part = WTHEME_PART_UNDEFINED;
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
@@ -351,10 +351,10 @@ Boolean MCScrollbar::mdown(uint2 which)
 			message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 			if (flags & F_PROGRESS) //progress bar does not respond to mouse down event
 				return False;
-			if (MCcurtheme && MCcurtheme->iswidgetsupported(winfo.type))
+			if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
 			{
 				getwidgetthemeinfo(winfo);
-				Widget_Part wpart = MCcurtheme->hittest(winfo,mx,my,rect);
+				Widget_Part wpart = MCThemeGetCurrent()->hittest(winfo,mx,my,rect);
 				// scrollbar needs to check first if mouse-down occurred in arrows
 				switch (wpart)
 				{
@@ -465,7 +465,7 @@ Boolean MCScrollbar::mdown(uint2 which)
 				markpos = thumbpos;
 				if (IsMacEmulatedLF())
 					movethumb(thumbpos--);
-				else if (MCcurtheme)
+				else if (MCThemeGetCurrent())
 				{
 					// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 					redrawall();
@@ -551,7 +551,7 @@ Boolean MCScrollbar::mup(uint2 which, bool p_release)
 				state &= ~CS_SCROLL;
 				if (IsMacEmulatedLF())
 					movethumb(thumbpos--);
-				else if (MCcurtheme)
+				else if (MCThemeGetCurrent())
 				{
 					// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 					redrawall();
@@ -561,7 +561,7 @@ Boolean MCScrollbar::mup(uint2 which, bool p_release)
 			{
 				uint2 oldmode = mode;
 				mode = SM_CLEARED;
-				if (MCcurtheme)
+				if (MCThemeGetCurrent())
 				{
 					// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 					redrawall();
@@ -731,7 +731,7 @@ MCControl *MCScrollbar::clone(Boolean attach, Object_pos p, bool invisible)
 
 void MCScrollbar::compute_barsize()
 {
-	if (flags & F_SHOW_VALUE && (MClook == LF_MOTIF
+	if (flags & F_SHOW_VALUE && (MCThemeGetLook() == LF_MOTIF
 	                             || getstyleint(flags) == F_VERTICAL))
 	{
 		if (getstyleint(flags) == F_VERTICAL)
@@ -765,7 +765,7 @@ void MCScrollbar::compute_barsize()
 MCRectangle MCScrollbar::compute_bar()
 {
 	MCRectangle brect = rect;
-	if (flags & F_SHOW_VALUE && (MClook == LF_MOTIF
+	if (flags & F_SHOW_VALUE && (MCThemeGetLook() == LF_MOTIF
 	                             || getstyleint(flags) == F_VERTICAL))
 	{
 		if (getstyleint(flags) == F_VERTICAL)
@@ -787,12 +787,12 @@ MCRectangle MCScrollbar::compute_thumb(real8 pos)
 	
 	thumb . width = thumb . height = thumb . x = thumb . y = 0 ; // Initialize the values.
 	
-	if (MCcurtheme && MCcurtheme->iswidgetsupported(winfo.type))
+	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
 	{
 		getwidgetthemeinfo(winfo);
 		winfo.part = WTHEME_PART_THUMB;
 		((MCWidgetScrollBarInfo*)(winfo.data))->thumbpos = pos;
-		MCcurtheme->getwidgetrect(winfo,WTHEME_METRIC_PARTSIZE,rect,thumb);
+		MCThemeGetCurrent()->getwidgetrect(winfo,WTHEME_METRIC_PARTSIZE,rect,thumb);
 	}
 	else
 	{
@@ -800,7 +800,7 @@ MCRectangle MCScrollbar::compute_thumb(real8 pos)
 		real8 range = endvalue - startvalue;
 		// OXT-Beyond: a vertical scale in the Windows look has no border,
 		//   as a horizontal one has none
-		if (flags & F_SHOW_BORDER && (MClook == LF_MOTIF || !(flags & F_SCALE)
+		if (flags & F_SHOW_BORDER && (MCThemeGetLook() == LF_MOTIF || !(flags & F_SCALE)
 		                              || getstyleint(flags) == F_VERTICAL)
 		    && !iswinverticalscale())
 		{
@@ -892,7 +892,7 @@ MCRectangle MCScrollbar::compute_thumb(real8 pos)
 				thumb.height = trect.height;
 				if (flags & F_SCALE)
 				{
-					switch (MClook)
+					switch (MCThemeGetLook())
 					{
 					case LF_MOTIF:
 						thumb.width = MOTIF_SCALE_THUMB_SIZE;
@@ -1104,7 +1104,7 @@ bool MCScrollbar::issbdisabled(void) const
 #else /* OXT-TOM: Windows */
 {
 	bool ret; 
-	ret = getflag(F_DISABLED) || (MClook != LF_MOTIF && !(flags & F_SB_STYLE) && fabs(endvalue - startvalue) == thumbsize);
+	ret = getflag(F_DISABLED) || (MCThemeGetLook() != LF_MOTIF && !(flags & F_SB_STYLE) && fabs(endvalue - startvalue) == thumbsize);
 	return ret;
 #endif /* OXT-TOM */
 }
@@ -1121,7 +1121,7 @@ bool MCScrollbar::issbdisabled(void) const
 bool MCScrollbar::iswinverticalscale(void) const
 {
 #if defined(__EMSCRIPTEN__)
-	return MCcurtheme == nil && MClook == LF_WIN95
+	return MCThemeGetCurrent() == nil && MCThemeGetLook() == LF_WIN95
 	       && (flags & F_SB_STYLE) == F_SCALE
 	       && getstyleint(flags) == F_VERTICAL;
 #else

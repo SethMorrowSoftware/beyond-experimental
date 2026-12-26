@@ -109,13 +109,16 @@ Boolean MCScreenDC::open()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0; //black pixel
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF; //white pixel
 	
-	MCzerocolor = white_pixel;
-	MCselectioncolor = black_pixel;
+	zero_pixel = white_pixel;
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8888;
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xffff;
 
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyHiliteColor, kMCPlatformPropertyTypeColor, &MChilitecolor);
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyAccentColor, kMCPlatformPropertyTypeColor, &MCaccentcolor);
+	MCSystemColorSettings t_colors;
+	t_colors = MCInterfaceSystemColorSettings();
+	t_colors . selection_handle_color = black_pixel;
+	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyHiliteColor, kMCPlatformPropertyTypeColor, &t_colors . hilite_color);
+	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyAccentColor, kMCPlatformPropertyTypeColor, &t_colors . accent_color);
+	MCInterfaceChangeSystemColors(t_colors);
 	
 	MCExecContext ctxt(nil, nil, nil);
 	uint16_t t_double_time;
@@ -133,7 +136,7 @@ Boolean MCScreenDC::open()
 			
 	MCDisplay const *t_displays;
 	getdisplays(t_displays, false);
-	MCwbr = t_displays[0] . workarea;
+	MCInterfaceChangeWindowBoundingRect(t_displays[0] . workarea);
 	
 	backdrop_enabled = false;
 	backdrop_pattern = nil;
@@ -274,7 +277,7 @@ void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mod
 		srect = t_display -> workarea;
 	}
 	else
-		srect = MCwbr;
+		srect = MCInterfaceWindowSettings() . bounding_rect;
 	
 	uint2 sr, sw, sb, sh;
 	
@@ -825,7 +828,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	Boolean abort = False;
 	Boolean done = False;
 	
-	MCwaitdepth++;
+	m_wait_depth++;
 	
 	do
 	{
@@ -857,7 +860,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			if (anyevent)
 				done = True;
 			
-			if (MCquit)
+			if (MCEngineIsQuitting())
 			{
 				abort = True;
 				break;
@@ -879,7 +882,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		t_sleep = 0.0;
 		if (curtime >= exittime)
 			done = True;
-		else if (!done && !MCquit && eventtime > curtime)
+		else if (!done && !MCEngineIsQuitting() && eventtime > curtime)
 			t_sleep = MCMin(eventtime - curtime, exittime - curtime);
 		
 		// IM-2014-06-25: [[ Bug 12671 ]] If there are runloop actions then set a timeout instead of waiting for the next event
@@ -897,7 +900,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		s_animation_current_time = CFAbsoluteTimeGetCurrent();
 		
 		// If 'quit' has been set then we must have got a finalization request
-		if (MCquit)
+		if (MCEngineIsQuitting())
 		{
 			abort = True;
 			break;
@@ -905,7 +908,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	}
 	while(!done);
 	
-	MCwaitdepth--;
+	m_wait_depth--;
 	
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.

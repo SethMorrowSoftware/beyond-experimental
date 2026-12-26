@@ -81,6 +81,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "debug.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "internal.h"
 #include "ide.h"
 #if defined(_MACOSX) /* OXT-TOM: macOS */
@@ -344,7 +345,7 @@ public:
 		MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
 		MCdefaultstackptr -> getcard() -> message(MCM_start_up);
 		MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
-		if (!MCquit)
+		if (!MCEngineIsQuitting())
             t_new_home -> open();
 	}
 

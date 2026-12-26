@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -650,7 +654,7 @@ void MCMetaContext::drawtheme(MCThemeDrawType type, MCThemeDrawInfo* p_info)
 		t_mark -> theme . type = type;
 
 		// MW-2011-09-14: [[ Bug 9719 ]] Query the current MCTheme object for the MCThemeDrawInfo size.
-		memcpy(&t_mark -> theme . info, p_info, MCcurtheme != nil ? MCcurtheme -> getthemedrawinfosize() : 0);
+		memcpy(&t_mark -> theme . info, p_info, MCThemeGetCurrent() != nil ? MCThemeGetCurrent() -> getthemedrawinfosize() : 0);
 	}
 	
 	end();
@@ -1072,8 +1076,8 @@ MCMark *MCMetaContext::new_mark(uint4 p_type, bool p_stroke, bool p_fill)
 	// small.
 	uint32_t t_mark_size;
 	t_mark_size = sizeof(MCMarkHeader) + s_mark_sizes[p_type];
-	if (p_type == MARK_TYPE_THEME && MCcurtheme != nil)
-		t_mark_size += MCcurtheme->getthemedrawinfosize();
+	if (p_type == MARK_TYPE_THEME && MCThemeGetCurrent() != nil)
+		t_mark_size += MCThemeGetCurrent()->getthemedrawinfosize();
 		
 	MCMark *t_mark;
 	t_mark = f_heap . allocate<MCMark>(t_mark_size);

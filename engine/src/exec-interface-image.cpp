@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 #include "graphics_util.h"
 #include "module-canvas.h"
+#include "interface-settings.h"
 
 //////////
 
@@ -995,7 +996,7 @@ void MCImage::SetVisible(MCExecContext& ctxt, uinteger_t part, bool setting)
 {
 	bool wasvisible = isvisible();
 	MCObject::SetVisible(ctxt, part, setting);
-    if (!(MCbufferimages || flags & F_I_ALWAYS_BUFFER)
+    if (!(MCInterfaceControlSettings() . buffer_hidden_images || flags & F_I_ALWAYS_BUFFER)
         && !isvisible() && m_rep != nil)
         closeimage();
     if (state & CS_IMAGE_PM && opened > 0)

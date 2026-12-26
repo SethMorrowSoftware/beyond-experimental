@@ -224,7 +224,7 @@ void MCImage::openimage()
 		apply_transform();
 		
 		// IM-2013-02-05: preload image data for buffered images
-		if (getflag(F_I_ALWAYS_BUFFER) || MCbufferimages)
+		if (getflag(F_I_ALWAYS_BUFFER) || MCInterfaceControlSettings() . buffer_hidden_images)
 			prepareimage();
 
 		// MW-2011-09-12: [[ Redraw ]] If the rect has changed then notify the layer.

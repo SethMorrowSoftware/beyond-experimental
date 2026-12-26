@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 
 #include "globals.h"
+#include "startup.h"
 
 #include "em-util.h"
 
@@ -51,7 +52,7 @@ MCResPlatformInitPixelScaling()
 	/* OXT-Beyond: an engine without a user interface (a web worker's,
 	 * em-dc-mainloop.cpp) has no window to ask, and a worker has no
 	 * devicePixelRatio */
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		return;
 	}

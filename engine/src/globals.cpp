@@ -65,6 +65,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 
 #include "globals.h"
+#include "engine-settings.h"
+#include "startup.h"
 #include "templateobjects.h"
 #include "cursors.h"
 #include "dragdrop.h"
@@ -111,49 +113,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "chunk.h"
 #include "operator.h"
+#include "urlresult.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Bool MCquit;
-
-Boolean MCaqua;
-
-/* The path to the base folder which contains the application's code resources.
- * This is used to resolve references to code resources. This is added as a
- * prefix to the (relative) paths computed in MCU_library_load. */
-MCStringRef MCappcodepath = nullptr;
-
-MCStringRef MCcmd = nullptr;
-
-
-MCStringRef *MCstacknames = NULL;
-int2 MCnstacks = 0;
-
-Boolean MCnofiles = False;
-uint4 MCsecuremode = 0;
 
 uint2 MCsiguser1;
 uint2 MCsiguser2;
 int4 MCshellfd = -1;
 
-Boolean MCmmap = True;
-Boolean MCnoui;
-MCColor MCzerocolor;
-MCColor MConecolor;
-MCImageList *MCpatternlist;
-MCColor MCaccentcolor;
-MCColor MChilitecolor = { 0, 0, 0x8080 };
-MCColor MCselectioncolor;
-Linkatts MClinkatts = { { 0, 0, 0xEFBE }, NULL,
-                        { 0xFFFF, 0, 0 }, NULL,
-                        { 0x5144, 0x1861, 0x8038 }, NULL, True };
-MCRectangle MCwbr;
-
 Boolean MCswapbytes;
-Boolean MCtranslatechars;
-MCSemaphore MCwaitdepth;
-
-
 
 MCUndolist *MCundos;
 MCSellist *MCselected;
@@ -169,9 +138,6 @@ Boolean MCdynamicpath;
 MCObjectHandle MCerrorptr;
 MCObjectHandle MCerrorlockptr;
 MCObjectPartHandle MCtargetptr;
-MCGroup *MCsavegroupptr;
-MCPlayerHandle MCplayers;
-MCAudioClipHandle MCacptr;
 
 MCTooltipHandle MCtooltip;
 
@@ -179,7 +145,6 @@ MCUIDC *MCscreen;
 MCPrinter *MCprinter;
 
 Boolean MCalarm;
-Boolean MCbufferimages;
 
 MCError *MCperror;
 MCError *MCeerror;
@@ -189,17 +154,13 @@ MCVariable *MCeach;
 
 MCVariable *MCresult;
 MCExecResultMode MCresultmode;
-MCVariable *MCurlresult;
 Boolean MCexitall;
-int4 MCretcode;
 #ifdef FEATURE_PLATFORM_RECORDER
 MCPlatformSoundRecorderRef MCrecorder;
 #endif
 
-uint2 MClook;
 MCSemaphore MCtrylock;
 MCSemaphore MCerrorlock;
-uint2 MClockscreen;
 Boolean MClockerrors;
 bool MCfastpaths = true;
 Boolean MClockmessages;
@@ -207,26 +168,12 @@ MCString MCtruemcstring;
 MCString MCfalsemcstring;
 MCString MCnullmcstring;
 
-uint4 MCmajorosversion = 0;
-
-MCTheme *MCcurtheme = NULL;
-
-
-
-Boolean MCappisactive = False;
-
-// MW-2012-02-22: [[ NoScrollSave ]] The point containing the offset to apply
-//   to objects when saving.
-MCPoint MCgroupedobjectoffset;
-
 IO_handle IO_stdin;
 IO_handle IO_stdout;
 IO_handle IO_stderr;
 
 MCLocaleRef kMCBasicLocale = nil;
 MCLocaleRef kMCSystemLocale = nil;
-
-uint32_t MCactionsrequired = 0;
 
 static MCArrayRef MCenvironmentvariables;
 
@@ -254,39 +201,17 @@ void MCAndroidFinalizeBuildInfo();
 // every app start.
 void X_clear_globals(void)
 {
-	MCquit = False;
-	/* FRAGILE */ MCcmd = nullptr;
-    MCappcodepath = nullptr;
-	MCstacknames = nil;
-	MCnstacks = 0;
-	MCnofiles = False;
-	MCsecuremode = 0;
+	MCStartupInitialize();
+	MCSecureModeInitialize();
 	MCsiguser1 = 0;
 	MCsiguser2 = 0;
 	MCshellfd = -1;
-	MCmmap = True;
-	MCnoui = False;
-	memset(&MCzerocolor, 0, sizeof(MCColor));
-	memset(&MConecolor, 0, sizeof(MCColor));
-	MCpatternlist = nil;
-	memset(&MCaccentcolor, 0, sizeof(MCColor));
-	memset(&MChilitecolor, 0, sizeof(MCColor));
-	MChilitecolor . blue = 0x8080;
-	memset(&MCselectioncolor, 0, sizeof(MCColor));
-	memset(&MClinkatts, 0, sizeof(Linkatts));
-	MClinkatts . color . blue = 0xEFBE;
-	MClinkatts . hilitecolor . red = 0xFFFF;
-	MClinkatts . visitedcolor . red = 0x5144;
-	MClinkatts . visitedcolor . green = 0x1861;
-	MClinkatts . visitedcolor . blue = 0x8038;
-	MClinkatts . underline = True;
-	memset(&MCwbr, 0, sizeof(MCRectangle));
+	MCPatternsClear();
 	MCswapbytes = False;
-	MCtranslatechars = False;
+	IO_set_charset(CHARSET);
 	MCprocesses.Clear();
 	MCsockets.Clear();
 	s_closing = false;
-	MCwaitdepth = MCSemaphore("wait-depth");
 	MCCallStackInitialize();
 	MCundos = nil;
 	MCselected = nil;
@@ -302,15 +227,11 @@ void X_clear_globals(void)
 	MCerrorptr = nil;
 	MCerrorlockptr = nil;
 	MCtargetptr = nullptr;
-	MCsavegroupptr = nil;
-	MCplayers = nil;
-	MCacptr = nil;
 	MCTemplatesInitialize();
 	MCtooltip = nil;
 	MCscreen = nil;
 	MCprinter = nil;
 	MCalarm = False;
-	MCbufferimages = False;
 	MCperror = nil;
 	MCeerror = nil;
 	MCglobals = nil;
@@ -318,18 +239,14 @@ void X_clear_globals(void)
 	MCeach = nil;
 	
 	MCresult = nil;
-	MCurlresult = nil;
 	MCexitall = False;
-	MCretcode = 0;
 #ifdef FEATURE_PLATFORM_RECORDER
     MCrecorder = nil;
 #endif
     
-    MClook = LF_MOTIF;
 
     MCtrylock = MCSemaphore("try");
     MCerrorlock = MCSemaphore("error");
-	MClockscreen = False;
 	MClockerrors = False;
 	// OXT-Beyond: the compile step's fast paths (globals.h), read once, as
 	// the engine starts, so that every script of a run is compiled alike.
@@ -338,7 +255,7 @@ void X_clear_globals(void)
 		MCfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
 	}
 	MClockmessages = False;
-	MCcurtheme = nil;
+	MCThemeClear();
 
 	MCtruemcstring = MCtruestring;
 	MCfalsemcstring = MCfalsestring;
@@ -348,7 +265,7 @@ void X_clear_globals(void)
 	// JS-2013-07-01: [[ EnhancedFilter ]] Refactored regex caching mechanism.
 	MCR_clearcache();
 
-    MCactionsrequired = 0;
+    MCActionsInitialize();
     
     MChooks = nil;
 
@@ -374,6 +291,7 @@ void X_clear_globals(void)
 	MCDateTimeInitialize();
 	MCDateTimeInitializeSettings();
 	
+	MCAudioClip::initializeplaying();
 	MCClipboard::InitializeSystemClipboards();
 	MCCompiledExpressionsInitialize();
 	MCField::initializeinuse();
@@ -382,6 +300,7 @@ void X_clear_globals(void)
 	MCEffectsInitialize();
 	MCEngineInitializeSettings();
 	MCFilesInitialize();
+	MCGroup::initializeungrouped();
 	MCHyperCardInitialize();
 	MCImage::initializeinuse();
 	MCInputInitialize();
@@ -392,7 +311,9 @@ void X_clear_globals(void)
 	MCMultimediaInitialize();
 	MCNetworkInitialize();
 	MCPasteboardInitialize();
+	MCPlayer::initializeplayers();
 	MCRecentCardsInitialize();
+	MCRedrawInitialize();
 	MCSecurityInitialize();
 	MCToolsInitialize();
     
@@ -574,7 +495,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCresult"), MCresult);
     MCresultmode = kMCExecResultModeReturn;
 
-	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCurlresult"), MCurlresult);
+	MCUrlResultInitialize();
 	
 	////
 
@@ -599,7 +520,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     
     ////
     
-	MCpatternlist = new (nothrow) MCImageList();
+	MCPatternsInitialize();
 
 	/* UNCHECKED */ MCVariable::ensureglobal(MCN_msg, MCmb);
 	MCmb -> setmsg();
@@ -619,8 +540,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 		if (MCArrayFetchValue(MCenvironmentvariables, true, MCNAME("MCNOFILES"), t_env_value) &&
 		    MCStringGetCharAtIndex(static_cast<MCStringRef>(t_env_value), 0) != '0')
 		{
-			MCnofiles = True;
-			MCsecuremode = MC_SECUREMODE_ALL;
+			MCSecureModeRemoveAll();
 		}
 	}
 
@@ -651,7 +571,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	// IM-2014-01-27: [[ HiDPI ]] Initialize pixel scale settings
 	MCResInitPixelScaling();
 	
-	if (MCnoui)
+	if (!MCStartupHasUI())
 		MCscreen = new (nothrow) MCUIDC;
 	else
 	{
@@ -672,22 +592,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
 	MCTemplatesOpenWithScreen();
 
-	MCTheme *newtheme = MCThemeCreateNative();
-	if (newtheme != nil)
-	{
-		if (newtheme->load())
-		{
-			MCcurtheme = newtheme;
-			MClook = MCcurtheme->getthemefamilyid();
-		}
-		else
-        {
-            // Fall back to the Win95 theme if the Windows theme failed to load
-            if (newtheme->getthemefamilyid() == LF_WIN95)
-                MClook = LF_WIN95;
-            delete newtheme;
-        }
-    }
+	MCThemeOpen();
 
 	MCPrintingInitialize();
 	
@@ -726,7 +631,7 @@ int X_close(void)
 	// MW-2008-01-18: [[ Bug 5711 ]] Make sure we disable the backdrop here otherwise we
 	//   get crashiness on Windows due to hiding the backdrop calling WindowProc which
 	//   attempts to access stacks that have been deleted...
-	if (!MCnoui)
+	if (MCStartupHasUI())
 	{
 		MCscreen -> disablebackdrop(false);
 		MCscreen -> disablebackdrop(true);
@@ -777,12 +682,7 @@ int X_close(void)
 	MCprocesses.Clear();
 	MCSocketsDeleteAll();
 
-	while (MCsavegroupptr != NULL)
-	{
-		MCControl *gptr = MCsavegroupptr->remove(MCsavegroupptr);
-        gptr -> removereferences();
-		delete gptr;
-	}
+	MCGroup::deleteungrouped();
 
 	// MW-2012-02-14: [[ FontRefs ]] Close the dispatcher before deleting it.
 	MCdispatcher -> close();
@@ -816,15 +716,12 @@ int X_close(void)
 	//MCS_close(IO_stdout);
 	//MCS_close(IO_stderr);
 
-	delete MCpatternlist;
+	MCPatternsFinalize();
 	delete MCresult;
-	delete MCurlresult;
+	MCUrlResultFinalize();
 	MCHyperCardFinalize();
 
 	MCMessagePathFinalize();
-	MCValueRelease(MClinkatts . colorname);
-	MCValueRelease(MClinkatts . hilitecolorname);
-	MCValueRelease(MClinkatts . visitedcolorname);
 	MCB_clearwatches();
 	MCB_clearbreaks(nil);
 	while (MCglobals != NULL)
@@ -867,9 +764,7 @@ int X_close(void)
 	delete MCundos;
 	MCEffectsFinalize();
 
-	if (MCcurtheme != NULL)
-		MCcurtheme -> unload();
-	delete MCcurtheme;
+	MCThemeClose();
 
 	MCValueRelease(MCenvironmentvariables);
 	MCenvironmentvariables = nil;
@@ -895,14 +790,6 @@ int X_close(void)
     MCValueRelease(MClicenseparameters . license_name);
     MCValueRelease(MClicenseparameters . license_organization);
 	MCValueRelease(MClicenseparameters . addons);
-
-
-
-	// Cleanup the startup stacks list
-	for(uint4 i = 0; i < MCnstacks; ++i)
-		MCValueRelease(MCstacknames[i]);
-
-	delete[] MCstacknames; /* allocated with new[] */
 
 	// Cleanup the parentscript stuff
 	MCParentScript::Cleanup();
@@ -936,41 +823,36 @@ int X_close(void)
     if (kMCBasicLocale != nil)
         MCLocaleRelease(kMCBasicLocale);
     
-    if (MCappcodepath != nullptr)
-        MCValueRelease(MCappcodepath);
-    // OXT-Beyond: the crash handler (dsklnx.cpp, print_crash_message)
-    // reads MCcmd to name the engine, and a crash can come after this
-    // point (a library's destructor, as exit() runs). Left pointing at
-    // the freed string, MCcmd made the handler crash in its turn about
-    // one time in three: no "exiting on signal" line, and the status of
-    // a second SIGSEGV (139) in place of a crash's 255. Nothing reads
-    // either path after this, so both are cleared as they are released.
-    MCappcodepath = nullptr;
-    if (MCcmd != nullptr)
-        MCValueRelease(MCcmd);
-    MCcmd = nullptr;
+    MCStartupFinalize();
     
     MCValueRelease(MClogmessage);
     
-	return MCretcode;
+	return MCEngineGetExitStatus();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
+uint32_t MCActionsRequired::s_mask = 0;
+
+void MCActionsInitialize(void)
+{
+    MCActionsRequired::s_mask = 0;
+}
+
 void MCActionsDoRunSome(uint32_t p_mask)
 {
     uint32_t t_actions;
-    t_actions = MCactionsrequired & p_mask;
+    t_actions = MCActionsRequired::s_mask & p_mask;
     
     if ((t_actions & kMCActionsDrainDeletedObjects) != 0)
     {
-        MCactionsrequired &= ~kMCActionsDrainDeletedObjects;
+        MCActionsRequired::s_mask &= ~kMCActionsDrainDeletedObjects;
         MCDeletedObjectsDoDrain();
     }
     
     if ((t_actions & kMCActionsUpdateScreen) != 0)
     {
-        MCactionsrequired &= ~kMCActionsUpdateScreen;
+        MCActionsRequired::s_mask &= ~kMCActionsUpdateScreen;
         MCRedrawDoUpdateScreen();
     }
 
@@ -978,7 +860,7 @@ void MCActionsDoRunSome(uint32_t p_mask)
     // (last: it can end the engine)
     if ((t_actions & kMCActionsAnswerEndSignal) != 0)
     {
-        MCactionsrequired &= ~kMCActionsAnswerEndSignal;
+        MCActionsRequired::s_mask &= ~kMCActionsAnswerEndSignal;
         MCS_answerendsignalafterstatement();
     }
 #endif

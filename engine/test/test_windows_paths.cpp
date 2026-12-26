@@ -21,7 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <string>
 
-#if defined(_WINDOWS)
+#if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
 
 #include "prefix.h"
 

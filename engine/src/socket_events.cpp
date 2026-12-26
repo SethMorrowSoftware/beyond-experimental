@@ -23,6 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "prefix.h"
 
 #include "globdefs.h"
+#include "startup.h"
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
@@ -41,7 +42,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-extern Boolean MCnoui;
 extern HWND sockethwnd;
 extern HANDLE g_socket_wakeup;
 #endif
@@ -163,7 +163,7 @@ UINT MCSocket::windowmessage() const
 
 bool MCSocket::askfor(long p_events)
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
 		return WSAEventSelect(fd, g_socket_wakeup, p_events) == 0;
 
 	// What Windows has posted stays in the queue when the socket is closed, and the next

@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "mctheme.h"
 #include "mode.h"
 #include "context.h"
 #include "osspec.h"
@@ -477,8 +478,7 @@ Boolean MCPlayer::prepare(MCStringRef options)
 	{
 		state |= CS_PREPARED | CS_PAUSED;
         
-		nextplayer = MCplayers;
-		MCplayers = this;
+		addtoplayers();
 	}
     
 	return ok;
@@ -531,20 +531,7 @@ Boolean MCPlayer::playstop()
     
 	freetmp();
     
-	if (MCplayers)
-	{
-		if (MCplayers == this)
-			MCplayers = nextplayer;
-		else
-		{
-			MCPlayer *tptr = MCplayers;
-			while (tptr->nextplayer && tptr->nextplayer != this)
-				tptr = tptr->nextplayer;
-			if (tptr->nextplayer == this)
-                tptr->nextplayer = nextplayer;
-		}
-	}
-	nextplayer = nil;
+	removefromplayers();
     
 	if (disposable)
 	{
@@ -792,14 +779,14 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 		}
 	}
     
-	if (MClook == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
+	if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
 		drawfocus(dc, p_dirty);
     
 	setforeground(dc, DI_BACK, False);
 	dc->setbackground(MCscreen->getwhite());
 	dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
 	dc->fillrect(rect);
-	dc->setbackground(MCzerocolor);
+	dc->setbackground(MCscreen->zero_pixel);
 	dc->setfillstyle(FillSolid, nil, 0, 0);
     
 	if (getflag(F_SHOW_BORDER))

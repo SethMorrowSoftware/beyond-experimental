@@ -329,7 +329,7 @@ void MCImage::drawnodata(MCDC *dc, uint2 sw, uint2 sh, int2 dx, int2 dy, uint2 d
     dc->setbackground(MCscreen->getwhite());
     dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
     dc->fillrect(drect);
-    dc->setbackground(MCzerocolor);
+    dc->setbackground(MCscreen->zero_pixel);
     dc->setfillstyle(FillSolid, nil, 0, 0);
 }
 

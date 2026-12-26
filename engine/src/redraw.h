@@ -21,6 +21,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_REDRAW__
 #define __MC_REDRAW__
 
+// Called by X_clear_globals: the screen is not locked
+void MCRedrawInitialize(void);
+
 bool MCRedrawIsScreenLocked(void);
 void MCRedrawSaveLockScreen(uint2& r_lock);
 void MCRedrawRestoreLockScreen(uint2 lock);

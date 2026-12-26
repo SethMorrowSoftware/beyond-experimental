@@ -581,12 +581,8 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 					}
 					else
 					{
-						if (MCtranslatechars && len && t_length > 0)
-#ifdef __MACROMAN__
-							IO_iso_to_mac(*t_text_data + index, len);
-#else
-						IO_mac_to_iso(*t_text_data + index, len);
-#endif
+						if (len && t_length > 0)
+							IO_translate_text(*t_text_data + index, len);
 
 						// String is in native format. Append to paragraph text
                         if (!MCStringAppendNativeChars(*m_text, (const char_t*)(*t_text_data + index), len))
@@ -599,14 +595,8 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 				}
 					break;
 				default:
-					if (blocks == NULL && MCtranslatechars && t_length && *t_text_data != nil)
-					{
-#ifdef __MACROMAN__
-						IO_iso_to_mac(*t_text_data, t_length);
-#else
-						IO_mac_to_iso(*t_text_data, t_length);
-#endif
-					}
+					if (blocks == NULL && t_length && *t_text_data != nil)
+						IO_translate_text(*t_text_data, t_length);
 					
 					// If we have no blocks, add all the text to the paragraph. Because
 					// there were no blocks to say it was unicode, it must be native.

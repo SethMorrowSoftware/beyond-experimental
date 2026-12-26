@@ -88,7 +88,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "resolution.h"
 
-// PM-2014-11-11: [[ Bug 13970 ]] Added for the MCplayers' syncbuffering call
+// PM-2014-11-11: [[ Bug 13970 ]] Added for the players' syncbuffering call
 #ifdef FEATURE_PLATFORM_PLAYER
 #include "platform.h"
 #endif
@@ -408,7 +408,7 @@ void MCObject::open()
 	mapfont();
 
 	for (uint32_t i = 0 ; i < npatterns ; i++)
-		patterns[i].pattern = MCpatternlist->allocpat(patterns[i].id, this);
+		patterns[i].pattern = MCPatternAllocate(patterns[i].id, this);
 	
 	OnOpen();
 }
@@ -424,7 +424,7 @@ void MCObject::close()
 		closemenu(False, True);
 
 	for (uint32_t i = 0 ; i < npatterns ; i++)
-		MCpatternlist->freepat(patterns[i].pattern);
+		MCPatternFree(patterns[i].pattern);
 
 	// MW-2012-02-14: [[ FontRefs ]] Unmap the object's font.
 	unmapfont();
@@ -1569,7 +1569,7 @@ bool MCObject::getmenulistcolors(MCContextType dc_type, MCColor &r_back, MCColor
 {
 	if (gettype() != CT_FIELD || !getstate(CS_MENUFIELD) || (flags & F_DISABLED) || !(flags & F_OPAQUE))
 		return false;
-	if (MClook == LF_MOTIF || IsMacLF())
+	if (MCThemeGetLook() == LF_MOTIF || IsMacLF())
 		return false;
 
 	uint2 i;
@@ -1663,7 +1663,7 @@ bool MCObject::getwordsbackcolor(MCContextType p_type, MCColor &r_back)
 	{
 		if (gettype() == CT_FIELD)
 		{
-			Boolean t_hilite = (flags & F_SHOW_BORDER) && (!(flags & F_F_AUTO_ARM) || MClook == LF_WIN95);
+			Boolean t_hilite = (flags & F_SHOW_BORDER) && (!(flags & F_F_AUTO_ARM) || MCThemeGetLook() == LF_WIN95);
 			return getforecolor(DI_BACK, False, t_hilite, r_back, t_pattern, t_x, t_y, p_type, this) && t_pattern == nil;
 		}
 		if (gettype() == CT_BUTTON)
@@ -1681,12 +1681,12 @@ bool MCObject::getwordsbackcolor(MCContextType p_type, MCColor &r_back)
 				return false;
 			uint2 t_style = getstyleint(flags);
 			bool t_indicator = t_style == F_CHECK || t_style == F_RADIO;
-			bool t_loff = (flags & F_3D) && MClook == LF_WIN95 && (state & CS_HILITED) &&
+			bool t_loff = (flags & F_3D) && MCThemeGetLook() == LF_WIN95 && (state & CS_HILITED) &&
 			              (t_style == F_STANDARD || (t_indicator && (flags & F_SHOW_ICON)));
-			bool t_white = MClook != LF_MOTIF && (flags & F_AUTO_ARM) && (state & CS_ARMED) && !(flags & F_SHOW_BORDER);
+			bool t_white = MCThemeGetLook() != LF_MOTIF && (flags & F_AUTO_ARM) && (state & CS_ARMED) && !(flags & F_SHOW_BORDER);
 			bool t_fill_rev = ((((state & CS_HILITED) && (flags & F_HILITE_FILL)) ||
 			                    ((state & CS_ARMED) && (flags & F_ARM_FILL)) ||
-			                    ((state & CS_ARMED) && !(flags & F_SHOW_BORDER) && MClook != LF_MOTIF)) &&
+			                    ((state & CS_ARMED) && !(flags & F_SHOW_BORDER) && MCThemeGetLook() != LF_MOTIF)) &&
 			                   !t_loff && ((flags & F_SHOW_ICON) || !t_indicator)) ||
 			                  (t_white && (state & CS_KFOCUSED) && !(state & CS_SUBMENU));
 			if (t_fill_rev)
@@ -1703,23 +1703,23 @@ bool MCObject::getwordsbackcolor(MCContextType p_type, MCColor &r_back)
 	{
 		if (t_object -> gettype() == CT_GROUP)
 		{
-			if (MCcurtheme != NULL && t_object -> getstack() -> hasmenubar() &&
+			if (MCThemeGetCurrent() != NULL && t_object -> getstack() -> hasmenubar() &&
 			    t_object -> hasname(t_object -> getstack() -> getmenubar()))
 				return false;
 			uint4 t_flags = t_object -> getflags();
 			if (!(t_flags & F_OPAQUE))
 				continue;
-			if (MCcurtheme != NULL && t_object -> getborderwidth() == DEFAULT_BORDER &&
+			if (MCThemeGetCurrent() != NULL && t_object -> getborderwidth() == DEFAULT_BORDER &&
 			    !t_object -> getcindex(DI_BACK, i) && !t_object -> getpindex(DI_BACK, i) &&
 			    (t_flags & F_SHOW_BORDER) && (t_flags & F_3D) &&
-			    MCcurtheme -> iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
+			    MCThemeGetCurrent() -> iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
 				continue;
 			return t_object -> getforecolor(DI_BACK, False, False, r_back, t_pattern, t_x, t_y, p_type, t_object) && t_pattern == nil;
 		}
 		if (t_object -> gettype() == CT_CARD)
 		{
 			Window_mode t_mode = t_object -> getstack() -> getmode();
-			Boolean t_hilite = MClook == LF_WIN95 && (t_mode == WM_COMBO || t_mode == WM_OPTION);
+			Boolean t_hilite = MCThemeGetLook() == LF_WIN95 && (t_mode == WM_COMBO || t_mode == WM_OPTION);
 			return t_object -> getforecolor(DI_BACK, False, t_hilite, r_back, t_pattern, t_x, t_y, p_type, t_object) && t_pattern == nil;
 		}
 		return false;
@@ -1902,7 +1902,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
             c = MCscreen->getgray();
             return True;
         }
-        if (MClook != LF_MOTIF && hilite && flags & F_OPAQUE
+        if (MCThemeGetLook() != LF_MOTIF && hilite && flags & F_OPAQUE
                 && !(flags & F_DISABLED))
         {
             if (p_di == DI_BACK)
@@ -2209,7 +2209,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 #endif /* OXT-TOM */
 		break;
 	case DI_HILITE:
-		c = o->gettype() == CT_BUTTON ? MCaccentcolor : MChilitecolor;
+		c = o->gettype() == CT_BUTTON ? MCInterfaceSystemColorSettings() . accent_color : MCInterfaceSystemColorSettings() . hilite_color;
 		break;
 	case DI_FOCUS:
 		{
@@ -2217,7 +2217,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 			if (syscolors != NULL)
 				c = syscolors[3];
 			else
-				c = MCaccentcolor;
+				c = MCInterfaceSystemColorSettings() . accent_color;
 		}
 		break;
 	default:
@@ -2306,7 +2306,7 @@ Boolean MCObject::setpattern(uint2 newpixmap, MCStringRef data)
 		if (getpindex(newpixmap, i))
 		{
 			if (t_isopened)
-				MCpatternlist->freepat(patterns[i].pattern);
+				MCPatternFree(patterns[i].pattern);
 			destroypindex(newpixmap, i);
 		}
 	}
@@ -2323,12 +2323,12 @@ Boolean MCObject::setpattern(uint2 newpixmap, MCStringRef data)
 			i = createpindex(newpixmap);
 		else
 			if (t_isopened)
-				MCpatternlist->freepat(patterns[i].pattern);
+				MCPatternFree(patterns[i].pattern);
 		if (newid < PI_PATTERNS)
 			newid += PI_PATTERNS;
 		patterns[i].id = newid;
 		if (t_isopened)
-			patterns[i].pattern = MCpatternlist->allocpat(patterns[i].id, this);
+			patterns[i].pattern = MCPatternAllocate(patterns[i].id, this);
 		if (getcindex(newpixmap, i))
 			destroycindex(newpixmap, i);
 		}
@@ -2505,9 +2505,9 @@ uint32_t MCObject::getcoloraspixel(uint2 di)
 		case DI_BACK:
 			return MCColorGetPixel(MCscreen -> background_pixel);
 		case DI_HILITE:
-			return MCColorGetPixel(MChilitecolor);
+			return MCColorGetPixel(MCInterfaceSystemColorSettings() . hilite_color);
 		case DI_FOCUS:
-			return MCColorGetPixel(MCaccentcolor);
+			return MCColorGetPixel(MCInterfaceSystemColorSettings() . accent_color);
 		case DI_TOP:
 		case DI_BOTTOM:
 		case DI_FORE:
@@ -3278,7 +3278,7 @@ void MCObject::draw3d(MCDC *dc, const MCRectangle &drect,
 	int2 by = drect.y + drect.height;
 	
 	Boolean reversed = style == ETCH_SUNKEN || style == ETCH_SUNKEN_BUTTON;
-	switch (MClook)
+	switch (MCThemeGetLook())
 	{
 	case LF_AM:
 	case LF_MAC:
@@ -3312,7 +3312,7 @@ void MCObject::draw3d(MCDC *dc, const MCRectangle &drect,
 			dc->fillpolygon(t_points, 6);
 
 			gen_3d_bottom_points(t_points, lx + 1, ty + 1, rx - 1, by - 1, 1);
-			if ((MClook != LF_MAC && MClook != LF_AM) || style != ETCH_SUNKEN)
+			if ((MCThemeGetLook() != LF_MAC && MCThemeGetLook() != LF_AM) || style != ETCH_SUNKEN)
 			{
 				if (reversed)
 				{
@@ -4266,9 +4266,9 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 		if ((stat = IO_write_uint4(patterns[i].id, stream)) != IO_NORMAL)
 			return stat;
 	// MW-2012-02-22; [[ NoScrollSave ]] Adjust the rect by the current group offset.
-	if ((stat = IO_write_int2(rect.x + MCgroupedobjectoffset . x, stream)) != IO_NORMAL)
+	if ((stat = IO_write_int2(rect.x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
 		return stat;
-	if ((stat = IO_write_int2(rect.y + MCgroupedobjectoffset . y, stream)) != IO_NORMAL)
+	if ((stat = IO_write_int2(rect.y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
 		return stat;
 	if ((stat = IO_write_uint2(rect.width, stream)) != IO_NORMAL)
 		return stat;

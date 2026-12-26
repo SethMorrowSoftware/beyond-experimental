@@ -17,10 +17,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_ENGINE_SETTINGS__
 #define __MC_ENGINE_SETTINGS__
 
-// What scripts set for the scripts themselves, and what stops one that runs.
-// exec-engine.cpp keeps it, with the functions of these global properties: the rest
-// of the engine reads it, and changes it, through what is here. All of it is on the
-// thread that scripts run on.
+// What scripts set for the scripts themselves, what stops one that runs, and what ends
+// the engine. exec-engine.cpp keeps it, with the functions of these global properties:
+// the rest of the engine reads it, and changes it, through what is here. All of it is on
+// the thread that scripts run on.
 //
 // It begins as it says here, and does so again when an engine starts in a process
 // that had one before (MCEngineInitializeSettings).
@@ -66,6 +66,27 @@ void MCEngineAbortScripts(void);
 
 bool MCEngineAreScriptsAborted(void);
 void MCEngineEndAbort(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The engine ends: its main loop does not go on, nor does a wait of a script, which is
+// an error to that script. What its end does then is X_close's. (The handler of a signal
+// may call this.)
+void MCEngineQuit(void);
+
+// The same for "quit" in a script, and wherever else the engine is told to quit: every
+// handler that runs ends where it is as well, and so does the debugger's work.
+void MCEngineQuitAndExitHandlers(void);
+
+bool MCEngineIsQuitting(void);
+
+// The engine goes on after all, because it starts again: the IDE does so with its first
+// stack, and in a respring.
+void MCEngineCancelQuit(void);
+
+// What the process gives to the one that started it: 0, or the number in "quit 1"
+void MCEngineSetExitStatus(int32_t p_status);
+int32_t MCEngineGetExitStatus(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

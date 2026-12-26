@@ -27,6 +27,7 @@
 #include "filedefs.h"
 #include "mcstring.h"
 #include "globals.h"
+#include "startup.h"
 #include "mctheme.h"
 #include "util.h"
 #include "object.h"
@@ -131,7 +132,7 @@ private:
 
 static MCControlStyle *getStyleForControlType(MCPlatformControlType p_type, MCPlatformControlPart p_part)
 {
-    if (MCnoui || !controlTypeHasStyle(p_type) || !MCscreen -> hasfeature(PLATFORM_FEATURE_NATIVE_THEMES))
+    if (!MCStartupHasUI() || !controlTypeHasStyle(p_type) || !MCscreen -> hasfeature(PLATFORM_FEATURE_NATIVE_THEMES))
         return NULL;
     
     gtk_init();
@@ -177,7 +178,7 @@ extern "C" int initialise_weak_link_X11(void);
 static GtkWidget* getWidgetForControlType(MCPlatformControlType p_type, MCPlatformControlPart p_part)
 {
     // Do nothing if running in no-UI mode
-    if (MCnoui)
+    if (!MCStartupHasUI())
         return NULL;
     
     // Ensure that our container widget exists

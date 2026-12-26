@@ -1199,13 +1199,21 @@ Boolean MCCard::del(bool p_check_flag)
 			{
 				// OK-2010-02-18: [[Bug 8268]] - If the group's parent is the card being deleted, reset 
 				// its parent to the stack to prevent dangling reference and crash.
-				if (!optr->getref()->getopened() || optr -> getref() -> getparent() == this)
-					optr->getref()->setparent(getstack());
+				// (The card that is open may show it, too)
+				MCControl *cptr = optr->getref();
+				MCCard *t_card = getstack()->getcurcard();
+				if (cptr->getopened() && cptr->getparent() == this && t_card->checkid(cptr->getid()))
+					cptr->setparent(t_card);
+				else if (!cptr->getopened() || cptr->getparent() == this)
+					cptr->setparent(getstack());
 			}
 			else
 			{
                 MCControl *cptr = optr->getref();
                 
+				// (A shared group that is in this one can be on this card as well)
+				if (cptr->gettype() == CT_GROUP)
+					getstack()->removecontentsfromcards(static_cast<MCGroup *>(cptr), this);
                 cptr->removereferences();
 				getstack()->removecontrol(cptr);
                 cptr->scheduledelete();
@@ -1763,6 +1771,8 @@ void MCCard::relayercontrol_remove(MCControl *p_control)
 
 void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 {	
+	removeshared(p_control);
+
 	// Add the control to the card's objptr list.
 	MCObjptr *t_control_ptr;
 	t_control_ptr = new (nothrow) MCObjptr;
@@ -1799,6 +1809,10 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 {
 	if (!opened || (!MCInterfaceControlSettings() . relayer_grouped_controls && optr->getparent()->gettype() == CT_GROUP) || (optr -> getparent() -> gettype() == CT_CARD && optr -> getparent() != this))
 		return ES_ERROR;
+	// (While a group is edited, this is the card with what is in it. Neither the group
+	// itself can go there nor one that it is in)
+	if (getstack()->getediting() != nil && getstack()->isingroup(getstack()->getediting(), optr))
+		return ES_ERROR;
 	uint2 oldlayer = 0;
 	if (!MCInterfaceControlSettings() . relayer_grouped_controls)
 		count(CT_LAYER, CT_UNDEFINED, optr, oldlayer, True);
@@ -1816,6 +1830,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 		MCGroup *gptr = (MCGroup *)optr->getparent();
 		gptr->removecontrol((MCControl *)optr, False);
 	}
+	removeshared(optr);
 	MCRedrawUnlockScreen();
 
 	MCObjptr *tptr = objptrs;
@@ -1832,9 +1847,11 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 		while (tptr != objptrs);
 	}
 
+	// (A shared group can be on the card and in this one as well: not into that)
 	if (MCInterfaceControlSettings() . relayer_grouped_controls && foundobj != NULL
 	        && (foundobj->gettype() == CT_GROUP
-	            || foundobj->getparent()->gettype() == CT_GROUP))
+	            || foundobj->getparent()->gettype() == CT_GROUP)
+	        && !getstack()->isingroup(foundobj, optr))
 	{
 		MCGroup *gptr;
 		if (foundobj->gettype() == CT_GROUP)
@@ -1869,10 +1886,10 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
              * relayering is banned, then we need to find the outer
              * group of the target object. */
             bool t_found_in_group = false;
-            while (!MCInterfaceControlSettings() . relayer_grouped_controls &&
-                   foundobj->getparent() != this)
+            if (!MCInterfaceControlSettings() . relayer_grouped_controls &&
+                foundobj != tptr->getref())
             {
-                foundobj = MCObjectCast<MCControl>(foundobj->getparent());
+                foundobj = tptr->getref();
                 t_found_in_group = true;
             }
 
@@ -2683,8 +2700,17 @@ void MCCard::erasefocus(MCObject *p_object)
 	while (optr != objptrs);
 }
 
+void MCCard::removeshared(MCControl *p_control)
+{
+	if (p_control->gettype() != CT_GROUP || !static_cast<MCGroup *>(p_control)->isshared() || !checkid(p_control->getid()))
+		return;
+	if (!opened || !removecontrol(p_control, False, True))
+		removeid(p_control->getid());
+}
+
 MCObjptr *MCCard::newcontrol(MCControl *cptr, Boolean needredraw)
 {
+	removeshared(cptr);
 	cptr->setparent(this);
 
 	MCObjptr *newptr = new (nothrow) MCObjptr;
@@ -3119,7 +3145,7 @@ void MCCard::drawcardborder(MCDC *dc, const MCRectangle &dirty)
 // IM-2013-09-13: [[ RefactorGraphics ]] Factor out card background drawing to separate method
 void MCCard::drawbackground(MCContext *p_context, const MCRectangle &p_dirty)
 {
-	if (MCcurtheme != nil && getstack() -> ismetal() && MCcurtheme -> drawmetalbackground(p_context, p_dirty, rect, parent))
+	if (MCThemeGetCurrent() != nil && getstack() -> ismetal() && MCThemeGetCurrent() -> drawmetalbackground(p_context, p_dirty, rect, parent))
 		return;
 	
 	// IM-2013-09-13: [[ RefactorGraphics ]] [[ Bug 11175 ]] Rework card background drawing to handle transparent background patterns
@@ -3134,7 +3160,7 @@ void MCCard::drawbackground(MCContext *p_context, const MCRectangle &p_dirty)
 	Window_mode wm = getstack()->getmode();
 	
 	Boolean t_hilite;
-	t_hilite = MClook == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);
+	t_hilite = MCThemeGetLook() == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);
 	
 	bool t_opaque;
 	t_opaque = getforecolor(DI_BACK, False, t_hilite, color, t_pattern, x, y, p_context -> gettype(), this) || MCPatternIsOpaque(t_pattern);
@@ -3228,8 +3254,8 @@ void MCCard::draw(MCDC *dc, const MCRectangle& dirty, bool p_isolated)
 
 	// MW-2011-09-23: If we are a menuwindow, then draw a themed menu background
 	//   otherwise fill a metal background, otherwise fill with background color.
-	if (MCcurtheme != nil && getstack() -> menuwindow &&
-		MCcurtheme -> drawmenubackground(dc, dirty, getrect(), true))
+	if (MCThemeGetCurrent() != nil && getstack() -> menuwindow &&
+		MCThemeGetCurrent() -> drawmenubackground(dc, dirty, getrect(), true))
 		t_draw_cardborder = false;
 	else
 		drawbackground(dc, dirty);

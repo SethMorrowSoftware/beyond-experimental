@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "globals.h"
+#include "startup.h"
 
 #include "mblandroid.h"
 #include "mblandroidutil.h"
@@ -59,10 +60,9 @@ bool MCAndroidSystem::GetMachine(MCStringRef& r_string)
 
 bool MCAndroidSystem::GetAddress(MCStringRef& r_address)
 {
-	extern MCStringRef MCcmd;
     MCAutoStringRef t_address;
     bool t_success;
-    t_success = MCStringFormat(&t_address, "android:%@", MCcmd);
+    t_success = MCStringFormat(&t_address, "android:%@", MCStartupGetEnginePath());
     if (t_success)
         r_address = MCValueRetain(*t_address);
     

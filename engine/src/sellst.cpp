@@ -43,7 +43,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "clipboard.h"
-#include "templateobjects.h"
 
 
 class MCSellist::MCSelnode : public MCDLlist
@@ -436,10 +435,14 @@ Exec_stat MCSellist::group(uint2 line, uint2 pos, MCGroup*& r_group_ptr)
 			tptr = objects->remove(objects);
 			MCControl *cptr = tptr->m_ref.GetAs<MCControl>();
 			delete tptr;
+			// (One that was selected twice is there already)
+			if (cptr->getparent() != parent)
+				continue;
 			if (parent->gettype() == CT_CARD)
 			{
 				MCCard *card = (MCCard *)parent;
-				card->removecontrol(cptr, False, True);
+				if (!card->removecontrol(cptr, False, True))
+					continue;
 				card->getstack()->removecontrol(cptr);
 			}
 			else
@@ -449,11 +452,7 @@ Exec_stat MCSellist::group(uint2 line, uint2 pos, MCGroup*& r_group_ptr)
 			}
 			cptr->appendto(controls);
 		}
-		MCGroup *gptr;
-		if (MCsavegroupptr == NULL)
-			gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
-		else
-			gptr = (MCGroup *)MCsavegroupptr->remove(MCsavegroupptr);
+		MCGroup *gptr = MCGroup::takeungroupedornew();
 		gptr->makegroup(controls, parent);
 
 		if (!gptr->isdeleted())
@@ -681,6 +680,8 @@ bool MCSellist::IsDeletable()
     
     // Clear all deleted objects first
     Clean();
+    if (nullptr == objects)
+        return false;
 
     MCSelnode *t_object = objects;
     do

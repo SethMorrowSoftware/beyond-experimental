@@ -34,6 +34,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "mode.h"
 #include "globals.h"
+#include "startup.h"
+#include "interface-settings.h"
 #include "inputstate.h"
 #include "redraw.h"
 #include "license.h"
@@ -326,7 +328,7 @@ static bool get_expected_rect(GdkWindow *p_window, MCRectangle& r_rect)
 
 void MCStack::realize()
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		start_externals();
 		return;
@@ -432,7 +434,7 @@ void MCStack::setmodalhints()
 // IM-2013-10-08: [[ FullscreenMode ]] Separate out window sizing hints
 void MCStack::setsizehints(void)
 {
-	if (!opened || MCnoui || window == DNULL)
+	if (!opened || !MCStartupHasUI() || window == DNULL)
 		return;
 
 	if (opened)
@@ -657,7 +659,7 @@ static void set_window_class(GdkWindow *p_window)
 
 void MCStack::sethints()
 {
-	if (!opened || MCnoui || window == DNULL)
+	if (!opened || !MCStartupHasUI() || window == DNULL)
 		return;
 		
 	MCLinuxWindowStyle t_style;
@@ -1043,7 +1045,7 @@ void MCScreenDC::device_boundrect(MCRectangle &rect, Boolean title, Window_mode 
 	else
 	{
 		// IM-2014-01-29: [[ HiDPI ]] Convert logical to screen coords
-		srect = logicaltoscreenrect(MCwbr);
+		srect = logicaltoscreenrect(MCInterfaceWindowSettings() . bounding_rect);
 	}
 	
 	

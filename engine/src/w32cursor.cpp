@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -167,7 +171,7 @@ void MCScreenDC::resetcursors(void)
 
 	// XP and above allow alpha-blended cursors
 	MCCursorSupport t_support;
-	if (MCmajorosversion >= MCOSVersionMake(5,1,0))
+	if (MCOSVersionGetCurrent() >= MCOSVersionMake(5,1,0))
 	{
 		t_support . largest = 128;
 
@@ -182,7 +186,7 @@ void MCScreenDC::resetcursors(void)
 	}
 
 	// Need to check: Windows 2000 for color cursors?
-	if (MCmajorosversion >= MCOSVersionMake(5,0,0))
+	if (MCOSVersionGetCurrent() >= MCOSVersionMake(5,0,0))
 		t_support . color = true;
 	else
 		t_support . black_and_white = true;

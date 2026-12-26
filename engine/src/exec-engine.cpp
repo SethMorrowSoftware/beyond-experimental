@@ -70,12 +70,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 static MCScriptSettings s_scripts;
 static bool s_interrupted = false;
 static volatile sig_atomic_t s_aborted = 0;
+static volatile sig_atomic_t s_quitting = 0;
+static int32_t s_exit_status = 0;
 
 void MCEngineInitializeSettings(void)
 {
 	s_scripts = MCScriptSettings();
 	s_interrupted = false;
 	s_aborted = 0;
+	s_quitting = 0;
+	s_exit_status = 0;
 }
 
 const MCScriptSettings& MCEngineScriptSettings(void)
@@ -95,7 +99,7 @@ void MCEngineChangeAllowInterrupts(bool p_value)
 
 bool MCEngineInterruptScript(void)
 {
-	if (s_scripts . allow_interrupts && !MCdefaultstackptr -> cantabort())
+	if (s_scripts . allow_interrupts && MCdefaultstackptr && !MCdefaultstackptr -> cantabort())
 		return true;
 	s_interrupted = true;
 	return false;
@@ -124,6 +128,40 @@ bool MCEngineAreScriptsAborted(void)
 void MCEngineEndAbort(void)
 {
 	s_aborted = 0;
+}
+
+void MCEngineQuit(void)
+{
+	s_quitting = 1;
+}
+
+void MCEngineQuitAndExitHandlers(void)
+{
+	MCEngineQuit();
+	MCexitall = True;
+	MCtracestackptr = nil;
+	MCtraceabort = True;
+	MCtracereturn = True;
+}
+
+bool MCEngineIsQuitting(void)
+{
+	return s_quitting != 0;
+}
+
+void MCEngineCancelQuit(void)
+{
+	s_quitting = 0;
+}
+
+void MCEngineSetExitStatus(int32_t p_status)
+{
+	s_exit_status = p_status;
+}
+
+int32_t MCEngineGetExitStatus(void)
+{
+	return s_exit_status;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -884,12 +922,8 @@ void MCEngineExecQuit(MCExecContext& ctxt, integer_t p_retcode)
     }
 #endif
 
-	MCretcode = p_retcode;
-	MCquit = True;
-	MCexitall = True;
-	MCtracestackptr = nil;
-	MCtraceabort = True;
-	MCtracereturn = True;
+	MCEngineSetExitStatus(p_retcode);
+	MCEngineQuitAndExitHandlers();
 }
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1679,13 +1713,12 @@ void MCEngineSetStackLimit(MCExecContext& ctxt, uinteger_t p_value)
 
 void MCEngineGetSecureMode(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCsecuremode == MC_SECUREMODE_ALL;
+	r_value = MCSecureModeGetRemoved() == MC_SECUREMODE_ALL;
 }
 
 void MCEngineSetSecureMode(MCExecContext& ctxt, bool p_value)
 {
-	MCnofiles = True;
-	MCsecuremode = MC_SECUREMODE_ALL;
+	MCSecureModeRemoveAll();
 }
 
 void MCEngineGetSecurityCategories(MCExecContext& ctxt, intset_t& r_value)
@@ -1695,13 +1728,13 @@ void MCEngineGetSecurityCategories(MCExecContext& ctxt, intset_t& r_value)
 
 void MCEngineGetSecurityPermissions(MCExecContext& ctxt, intset_t& r_value)
 {
-	r_value = ~MCsecuremode;
+	r_value = ~MCSecureModeGetRemoved();
 }
 
 void MCEngineSetSecurityPermissions(MCExecContext& ctxt, intset_t p_value)
 {
 	// MW-2013-11-05: [[ Bug 11114 ]] Reinstate ability to set the securityPermissions.
-    MCsecuremode |= (~p_value) & MC_SECUREMODE_ALL;
+	MCSecureModeRemove(~p_value);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

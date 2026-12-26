@@ -193,6 +193,8 @@ end TestLockMenus
 on TestTheStackWithTheKeyboard
    local tOne, tTwo
    TestSkipIfNot "ui"
+   -- (The page that these tests run in has no menu bar, and its stacks do not get the keyboard)
+   TestSkipIf "platform", "HTML5"
    _MakeThree
    put _Bar(kOne) into tOne
    put _Bar(kTwo) into tTwo
@@ -230,6 +232,8 @@ end TestTheStackWithTheKeyboard
 on TestLockedMenusStayAsTheyAre
    local tOne
    TestSkipIfNot "ui"
+   -- (The page that these tests run in has no menu bar, and its stacks do not get the keyboard)
+   TestSkipIf "platform", "HTML5"
    _MakeBar kOne, "20,60,320,260", "barOne", "File,Edit"
    put _Bar(kOne) into tOne
    set the menubar of stack kOne to "barOne"
@@ -454,9 +458,11 @@ private function _Menus
    return char 1 to -2 of tMenus
 end _Menus
 
--- A menu opens beside another only while the mouse is in a stack
+-- A menu opens beside another only while the mouse is in a stack. (A script cannot move the
+-- mouse of a web page)
 private command _PointerIn pStack
    local tEnd
+   TestSkipIf "platform", "HTML5"
    set the screenMouseLoc to globalLoc("290,180")
    put the milliseconds + 5000 into tEnd
    repeat until the mouseStack is pStack or the milliseconds > tEnd

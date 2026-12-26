@@ -52,6 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "resolution.h"
 #include "graphics_util.h"
+#include "interface-settings.h"
 
 #include <gdk/gdkkeysyms.h>
 
@@ -138,7 +139,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
     MCDeletedObjectsEnterWait(dispatch);
     
-	MCwaitdepth++;
+	m_wait_depth++;
 	real8 curtime = clocktime();
 	if (duration < 0.0)
 		duration = 0.0;
@@ -165,7 +166,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		
 		// OXT-Beyond: what the SIGCHLD handler left to do (dsklnx.cpp)
 		MCS_handlechildexits();
-		if (MCplayers)
+		if (MCPlayer::getplayers() != nil)
 			IO_cleanprocesses();
 
 		if (modalclosed)
@@ -194,7 +195,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		if (((t_dispatched || donepending) && anyevent) || abort)
 			break;
 
-		if (MCquit)
+		if (MCEngineIsQuitting())
 			break;
 
 		// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
@@ -215,9 +216,9 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		curtime = clocktime();
 	}
 	while (curtime < exittime && !(anyevent && (done || donepending)));
-	if (MCquit)
+	if (MCEngineIsQuitting())
 		abort = True;
-	MCwaitdepth--;
+	m_wait_depth--;
 	
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.

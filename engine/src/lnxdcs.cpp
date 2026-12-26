@@ -604,22 +604,22 @@ Boolean MCScreenDC::open()
     //g_object_unref(cdata);
     //g_object_unref(cmask);
     
-	MConecolor.red = MConecolor.green = MConecolor.blue = 0xFFFF;
-	MCselectioncolor = black_pixel;
-	MCaccentcolor = MChilitecolor;
+	MCSystemColorSettings t_colors;
+	t_colors = MCInterfaceSystemColorSettings();
+	t_colors . accent_color = t_colors . hilite_color;
+	t_colors . selection_handle_color = black_pixel;
+	MCInterfaceChangeSystemColors(t_colors);
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xdcdc;
-	if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK)
-		MCcurtheme->load();
+	if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
+		MCThemeGetCurrent()->load();
 	opened = True;
 	selectiontext = NULL;
 	int2 x, y;
 	querymouse(x, y);
 
-	MCwbr.y = MCwbr.x = 0;
-	MCwbr.width = getwidth();
-	MCwbr.height = getheight();
+	MCInterfaceChangeWindowBoundingRect(MCRectangleMake(0, 0, getwidth(), getheight()));
 	
 	m_has_native_theme = m_has_gtk = initialise_weak_link_gtk() != 0;
 	

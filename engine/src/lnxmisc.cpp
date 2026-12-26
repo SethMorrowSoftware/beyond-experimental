@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "inputstate.h"
 #include "interface-settings.h"
 #include "stacklst.h"
@@ -128,7 +129,7 @@ bool MCLinuxAppendWindowClassSuffix(MCStringRef x_class)
 MCStringRef MCLinuxLibraryUnfit(MCSLibraryRef p_library)
 {
 #ifdef _LINUX_GTK3
-	if (!MCnoui && MCSLibraryLookupSymbol(p_library, MCSTR("gtk_progress_get_type")) != nullptr)
+	if (MCStartupHasUI() && MCSLibraryLookupSymbol(p_library, MCSTR("gtk_progress_get_type")) != nullptr)
 		return MCSTR("it uses GTK 2, which cannot be in one program with this engine's GTK 3");
 #endif
 	return nullptr;
@@ -235,7 +236,7 @@ static x11::Window MCLinuxWindowGetTransientFor(GdkWindow *p_window)
 // every window is transient for while it is shown.
 static bool MCLinuxPalettesNeedOwner(MCStack *p_owner)
 {
-	if (p_owner == nil || MCnoui || !MCInterfaceWindowSettings() . raise_palettes || MCstacks == nil ||
+	if (p_owner == nil || !MCStartupHasUI() || !MCInterfaceWindowSettings() . raise_palettes || MCstacks == nil ||
 		!p_owner->getopened() || p_owner->getwindow() == nil)
 		return false;
 

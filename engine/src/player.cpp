@@ -104,15 +104,33 @@ void MCPlayer::removereferences()
     MCObject::removereferences();
 }
 
+MCPlayerHandle MCPlayer::players;
+
+MCPlayer *MCPlayer::getplayers(void)
+{
+    return players . IsValid() ? players . Get() : nil;
+}
+
+void MCPlayer::initializeplayers(void)
+{
+    players = nil;
+}
+
+void MCPlayer::addtoplayers(void)
+{
+    nextplayer = players;
+    players = this;
+}
+
 void MCPlayer::removefromplayers()
 {
-    if (MCplayers)
+    if (players)
     {
-        if (MCplayers == this)
-            MCplayers = nextplayer;
+        if (players == this)
+            players = nextplayer;
         else
         {
-            MCPlayer *tptr = MCplayers;
+            MCPlayer *tptr = players;
             while (tptr->nextplayer.IsValid() && tptr->nextplayer != this)
                 tptr = tptr->nextplayer;
             
@@ -125,7 +143,7 @@ void MCPlayer::removefromplayers()
 
 void MCPlayer::SyncPlayers(MCStack* p_stack, MCContext *p_context)
 {
-    for(MCPlayerHandle t_player = MCplayers;
+    for(MCPlayerHandle t_player = players;
         t_player.IsValid();
         t_player = t_player -> getnextplayer())
     {
@@ -138,7 +156,7 @@ void MCPlayer::SyncPlayers(MCStack* p_stack, MCContext *p_context)
 #ifdef FEATURE_PLATFORM_PLAYER
 void MCPlayer::DetachPlayers(MCStack* p_stack)
 {
-    for(MCPlayerHandle t_player = MCplayers;
+    for(MCPlayerHandle t_player = players;
         t_player.IsValid();
         t_player = t_player -> getnextplayer())
     {
@@ -149,7 +167,7 @@ void MCPlayer::DetachPlayers(MCStack* p_stack)
 
 void MCPlayer::AttachPlayers(MCStack* p_stack)
 {
-    for(MCPlayerHandle t_player = MCplayers;
+    for(MCPlayerHandle t_player = players;
         t_player.IsValid();
         t_player = t_player -> getnextplayer())
     {
@@ -161,18 +179,22 @@ void MCPlayer::AttachPlayers(MCStack* p_stack)
 
 void MCPlayer::StopPlayers(MCStack* p_stack)
 {
-    MCPlayerHandle t_player = MCplayers;
+    MCPlayerHandle t_player = players;
     while(t_player.IsValid())
     {
         if (t_player -> getstack() == p_stack)
         {
 #ifdef FEATURE_PLATFORM_PLAYER
+            // (The player of a video clip is gone after this)
+            MCPlayerHandle t_next = t_player->getnextplayer();
             t_player->playstop();
+            t_player = t_next;
+            continue;
 #else
             if (t_player->playstop())
             {
                 // player was removed from list, start search over
-                t_player = MCplayers;
+                t_player = players;
                 continue;
             }
                 
@@ -184,7 +206,7 @@ void MCPlayer::StopPlayers(MCStack* p_stack)
 
 void MCPlayer::ClosePlayers(MCStack* p_stack)
 {
-    MCPlayerHandle t_player = MCplayers;
+    MCPlayerHandle t_player = players;
     while(t_player.IsValid())
     {
         MCPlayer *oldptr = t_player;
@@ -196,7 +218,7 @@ void MCPlayer::ClosePlayers(MCStack* p_stack)
 
 MCPlayer* MCPlayer::FindPlayerByName(MCNameRef p_name)
 {
-    MCPlayerHandle t_player = MCplayers;
+    MCPlayerHandle t_player = players;
     while (t_player.IsValid())
     {
         if (t_player -> hasname(p_name))
@@ -211,7 +233,7 @@ MCPlayer* MCPlayer::FindPlayerByName(MCNameRef p_name)
 
 MCPlayer* MCPlayer::FindPlayerById(uint32_t p_id)
 {
-    MCPlayerHandle t_player = MCplayers;
+    MCPlayerHandle t_player = players;
     while (t_player.IsValid())
     {
         if (t_player -> getaltid() == p_id)
@@ -225,7 +247,7 @@ MCPlayer* MCPlayer::FindPlayerById(uint32_t p_id)
 
 void MCPlayer::SetPlayersVolume(uinteger_t p_volume)
 {
-    MCPlayerHandle t_player = MCplayers;
+    MCPlayerHandle t_player = players;
     while (t_player.IsValid())
     {
         t_player -> setvolume(p_volume);

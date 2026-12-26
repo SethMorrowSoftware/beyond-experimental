@@ -70,7 +70,7 @@ void IO_cleanprocesses()
 #ifdef X11
 			if (MCprocesses[i].mode == OM_VCLIP)
 			{
-				MCPlayerHandle t_player = MCplayers;
+				MCPlayerHandle t_player(MCPlayer::getplayers());
 				while (t_player.IsValid())
 				{
 					if (MCStringIsEqualToCString(MCNameGetString(MCprocesses[i].name),
@@ -300,24 +300,31 @@ IO_stat IO_write_int1(int1 dest, IO_handle stream)
 	return MCS_write(&dest, sizeof(int1), 1, stream);
 }
 
-void IO_iso_to_mac(char *string, uint4 len)
+static bool s_is_other_charset = false;
+
+void IO_set_charset(uint1 p_charset)
 {
-	uint1 *sptr = (uint1 *)string;
-	while (len--)
-	{
-		*sptr = MCisotranslations[*sptr];
-		sptr++;
-	}
+	s_is_other_charset = p_charset != CHARSET;
 }
 
-void IO_mac_to_iso(char *string, uint4 len)
+bool IO_is_other_charset(void)
 {
-	uint1 *sptr = (uint1 *)string;
-	while (len--)
-	{
-		*sptr = MCmactranslations[*sptr];
-		sptr++;
-	}
+	return s_is_other_charset;
+}
+
+void IO_translate_text(char *x_text, uint32_t p_length)
+{
+	if (!s_is_other_charset)
+		return;
+
+#ifdef __MACROMAN__
+	const uint1 *t_translations = MCisotranslations;
+#else
+	const uint1 *t_translations = MCmactranslations;
+#endif
+	uint1 *t_text = (uint1 *)x_text;
+	for (uint32_t i = 0; i < p_length; i++)
+		t_text[i] = t_translations[t_text[i]];
 }
 
 MCStringEncoding MCS_file_to_string_encoding(MCFileEncodingType p_encoding)
@@ -415,15 +422,8 @@ IO_stat IO_read_string_legacy_full(char *&r_string, uint32_t &r_length, IO_handl
 		if (p_includes_null)
 			(*t_string)[t_length] = '\0';
 
-		if (MCtranslatechars && p_translate)
-		{
-#ifdef __MACROMAN__
-			IO_iso_to_mac(*t_string, t_length);
-#else
-			IO_mac_to_iso(*t_string, t_length);
-#endif
-			
-		}
+		if (p_translate)
+			IO_translate_text(*t_string, t_length);
 	}
 	
 	r_string = t_string.Release();

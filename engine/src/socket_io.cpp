@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "variable.h"
 #include "globals.h"
+#include "startup.h"
 #include "osspec.h"
 
 #include "socket.h"
@@ -88,7 +89,7 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 		if (mptr != NULL)
 		{
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-			if (MCnoui)
+			if (!MCStartupHasUI())
 			{
 				s->doread = True;
 				SetEvent(g_socket_wakeup);

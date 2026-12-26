@@ -1,0 +1,1 @@
+- 29 more of the engine's 306 global variables have an owner: 41 are left. Nothing changes for scripts by it (oxt-beyond/beyond-experimental-dev#NNN)

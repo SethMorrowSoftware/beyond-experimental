@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "toolstate.h"
@@ -490,8 +491,7 @@ static MCStringRef MCstatusicontooltip;
 // that runs scripts is the only one that uses them.
 struct MCInterfaceSettings
 {
-	// The names that scripts gave the colors. The colors themselves are in
-	// globals.h, for the code that draws with them
+	// The names that scripts gave the colors
 	MCStringRef pen_color_name = nil;
 	MCStringRef brush_color_name = nil;
 	MCStringRef accent_color_name = nil;
@@ -529,6 +529,8 @@ static MCRateSettings s_rates;
 static MCWindowSettings s_windows;
 static MCControlSettings s_controls;
 static MCFormatSettings s_formats;
+static MCSystemColorSettings s_system_colors;
+static Linkatts s_links;
 
 static_assert(MCPaintToolSettings() . round_radius == DEFAULT_RADIUS,
               "the roundRadius begins as the radius of a round rect graphic");
@@ -563,6 +565,36 @@ const MCFormatSettings& MCInterfaceFormatSettings(void)
 	return s_formats;
 }
 
+const MCSystemColorSettings& MCInterfaceSystemColorSettings(void)
+{
+	return s_system_colors;
+}
+
+const Linkatts& MCInterfaceLinkSettings(void)
+{
+	return s_links;
+}
+
+void MCInterfaceChangeSystemColors(const MCSystemColorSettings& p_colors)
+{
+	s_system_colors = p_colors;
+}
+
+// Blue, red when it is clicked and purple once it has been, underlined; the colors have
+// no names
+static Linkatts default_links(void)
+{
+	Linkatts t_links;
+	t_links . color = MCColor{0, 0, 0xEFBE};
+	t_links . colorname = nil;
+	t_links . hilitecolor = MCColor{0xFFFF, 0, 0};
+	t_links . hilitecolorname = nil;
+	t_links . visitedcolor = MCColor{0x5144, 0x1861, 0x8038};
+	t_links . visitedcolorname = nil;
+	t_links . underline = True;
+	return t_links;
+}
+
 // X_clear_globals calls this, long before MCInterfaceInitialize: the screen and
 // the template objects are made between the two, and may read a setting
 void MCInterfaceInitializeSettings(void)
@@ -573,6 +605,8 @@ void MCInterfaceInitializeSettings(void)
 	s_windows = MCWindowSettings();
 	s_controls = MCControlSettings();
 	s_formats = MCFormatSettings();
+	s_system_colors = MCSystemColorSettings();
+	s_links = default_links();
 }
 
 void MCInterfaceResetPaintToolSettings(void)
@@ -597,13 +631,13 @@ void MCInterfaceChangePaintColors(const MCColor& p_pen, const MCColor& p_brush)
 
 void MCInterfacePickPenColor(const MCColor& p_color)
 {
-	MCpatternlist -> freepat(s_paint_tools . pen_pattern);
+	MCPatternFree(s_paint_tools . pen_pattern);
 	s_paint_tools . pen_color = p_color;
 }
 
 void MCInterfacePickBrushColor(const MCColor& p_color)
 {
-	MCpatternlist -> freepat(s_paint_tools . brush_pattern);
+	MCPatternFree(s_paint_tools . brush_pattern);
 	s_paint_tools . brush_color = p_color;
 }
 
@@ -619,12 +653,12 @@ static void set_dashes(const uint1 *p_dashes, uint2 p_count)
 static MCStringRef default_stack_file_type(void)
 {
 	uindex_t t_name;
-	if (!MCStringLastIndexOfChar(MCcmd, PATH_SEPARATOR, MCStringGetLength(MCcmd), kMCStringOptionCompareExact, t_name))
+	if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), PATH_SEPARATOR, MCStringGetLength(MCStartupGetEnginePath()), kMCStringOptionCompareExact, t_name))
 		t_name = 0;
 	else
 		t_name++;
 	
-	if (MCStringFind(MCcmd, MCRangeMake(t_name, 3), MCSTR("rev"), kMCStringOptionCompareExact, nil))
+	if (MCStringFind(MCStartupGetEnginePath(), MCRangeMake(t_name, 3), MCSTR("rev"), kMCStringOptionCompareExact, nil))
 		return MCSTR("MCRDMSTK");
 	return MCSTR("RevoRSTK");
 }
@@ -656,6 +690,10 @@ void MCInterfaceFinalize(MCExecContext& ctxt)
 	s_settings = MCInterfaceSettings();
 	MCValueRelease(s_formats . stack_file_type);
 	s_formats . stack_file_type = nil;
+	MCValueRelease(s_links . colorname);
+	MCValueRelease(s_links . hilitecolorname);
+	MCValueRelease(s_links . visitedcolorname);
+	s_links = default_links();
 	set_dashes(nil, 0);
 	MCInterfaceBackdropFree(ctxt, MCbackdrop);
 	MCValueRelease(MCiconmenu);
@@ -687,10 +725,10 @@ void MCInterfaceSetDialogData(MCExecContext& ctxt, MCValueRef p_value)
 
 void MCInterfaceGetLookAndFeel(MCExecContext& ctxt, intenum_t& r_value)
 {
-	if (MCcurtheme != nil)
+	if (MCThemeGetCurrent() != nil)
 		r_value = LF_AM;
 	else
-		r_value = MClook;
+		r_value = MCThemeGetLook();
 }
 
 void MCInterfaceSetLookAndFeel(MCExecContext& ctxt, intenum_t p_value)
@@ -699,54 +737,14 @@ void MCInterfaceSetLookAndFeel(MCExecContext& ctxt, intenum_t p_value)
 	MCFieldHandle oldactive(MCField::getactive());
 	if (oldactive)
 		oldactive->kunfocus();
-	uint2 oldlook = MClook;
-	MCTheme *oldtheme = MCcurtheme;
-	MCcurtheme = NULL;
-	MClook = p_value;
-	
-	if (p_value == LF_AM)
-	{
-		if (!oldtheme || 
-			(oldtheme->getthemeid() != LF_NATIVEWIN && 
-			 oldtheme->getthemeid() != LF_NATIVEMAC &&
-			 oldtheme->getthemeid() != LF_NATIVEGTK))
-		{
-			// The web engine has no native theme (nil)
-			MCcurtheme = MCThemeCreateNative();
-			if (MCcurtheme != NULL && MCcurtheme->load())
-			{
-				if (oldtheme != NULL)
-					oldtheme -> unload();
-				delete oldtheme;
-				oldtheme = NULL;
-				MClook = MCcurtheme->getthemefamilyid();
-			}
-			else
-			{
-				delete MCcurtheme;
-				MCcurtheme = oldtheme;
-				MClook = oldlook;
-			}
-		}
-		else
-		{
-			MCcurtheme = oldtheme;
-			MClook = oldlook;
-		}
-	}
-	if (MClook != oldlook || MCcurtheme != oldtheme)
+	if (MCThemeSetLook(p_value))
 	{
 		if (IsMacEmulatedLF())
 		{
 			MCTemplatesGetScrollbar()->alloccolors();
 			MCTemplatesGetButton()->allocicons();
 		}
-		if (oldtheme)
-		{
-			oldtheme->unload();
-			delete oldtheme;
-		}
-		
+
 		// MW-2011-08-17: [[ Redraw ]] Changing theme means we must dirty
 		//   everything.
 		MCRedrawDirtyScreen();
@@ -787,7 +785,7 @@ void MCInterfaceSetBackdrop(MCExecContext& ctxt, const MCInterfaceBackdrop& p_ba
 
 	if (MCbackdroppattern != nil)
 	{
-		MCpatternlist -> freepat(MCbackdroppattern);
+		MCPatternFree(MCbackdroppattern);
 		MCbackdroppattern = nil;
 	}
 
@@ -802,7 +800,7 @@ void MCInterfaceSetBackdrop(MCExecContext& ctxt, const MCInterfaceBackdrop& p_ba
 		MCscreen -> enablebackdrop();
 		break;
 	case kMCInterfaceBackdropTypePattern:
-		MCbackdroppattern = MCpatternlist->allocpat(p_backdrop . pattern, ctxt . GetObject());
+		MCbackdroppattern = MCPatternAllocate(p_backdrop . pattern, ctxt . GetObject());
 		MCscreen -> configurebackdrop(MCbackdrop . named_color . color, MCbackdroppattern, nil);
 		MCscreen -> enablebackdrop();
 		break;
@@ -811,12 +809,23 @@ void MCInterfaceSetBackdrop(MCExecContext& ctxt, const MCInterfaceBackdrop& p_ba
 
 void MCInterfaceGetBufferImages(MCExecContext& ctxt, bool &r_value)
 {
-	r_value = MCbufferimages == True;
+	r_value = s_controls . buffer_hidden_images;
 }
 
 void MCInterfaceSetBufferImages(MCExecContext& ctxt, bool p_value)
 {
-	MCbufferimages = p_value ? True : False;
+	s_controls . buffer_hidden_images = p_value;
+}
+
+MCHiddenImagesAreOpened::MCHiddenImagesAreOpened(void)
+	: m_before(s_controls . buffer_hidden_images)
+{
+	s_controls . buffer_hidden_images = true;
+}
+
+MCHiddenImagesAreOpened::~MCHiddenImagesAreOpened(void)
+{
+	s_controls . buffer_hidden_images = m_before;
 }
 
 void MCInterfaceGetSystemFileSelector(MCExecContext& ctxt, bool &r_value)
@@ -907,7 +916,7 @@ void MCInterfaceGetBrushColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_colo
 void MCInterfaceSetBrushColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
 	MCImage::forgetedited();
-	MCpatternlist->freepat(s_paint_tools . brush_pattern);
+	MCPatternFree(s_paint_tools . brush_pattern);
 	set_interface_color(s_paint_tools . brush_color, s_settings . brush_color_name, p_color);
 }
 
@@ -919,7 +928,7 @@ void MCInterfaceGetPenColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 void MCInterfaceSetPenColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
 	MCImage::forgetedited();
-	MCpatternlist->freepat(s_paint_tools . pen_pattern);
+	MCPatternFree(s_paint_tools . pen_pattern);
 	set_interface_color(s_paint_tools . pen_color, s_settings . pen_color_name, p_color);
 }
 
@@ -945,7 +954,7 @@ void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
         if (*pattern <= PI_END - PI_PATTERNS)
             *pattern += PI_PATTERNS;
         
-        newpm = MCpatternlist->allocpat(*pattern, ctxt . GetObject());
+        newpm = MCPatternAllocate(*pattern, ctxt . GetObject());
         if (newpm == None)
         {
             ctxt . LegacyThrow(EE_PROPERTY_BRUSHPATNOIMAGE);
@@ -957,7 +966,7 @@ void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
         s_settings . brush_pattern = PI_PATTERNS;
     
 	MCImage::forgetedited();
-	MCpatternlist->freepat(s_paint_tools . brush_pattern);
+	MCPatternFree(s_paint_tools . brush_pattern);
 	s_paint_tools . brush_pattern = newpm;
 }
 
@@ -983,7 +992,7 @@ void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern)
         if (*pattern <= PI_END - PI_PATTERNS)
             *pattern += PI_PATTERNS;
         
-        newpm = MCpatternlist->allocpat(*pattern, ctxt . GetObject());
+        newpm = MCPatternAllocate(*pattern, ctxt . GetObject());
         if (newpm == nil)
         {
             ctxt . LegacyThrow(EE_PROPERTY_PENPATNOIMAGE);
@@ -995,7 +1004,7 @@ void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern)
         s_settings . pen_pattern = PI_PATTERNS;
     
 	MCImage::forgetedited();
-	MCpatternlist->freepat(s_paint_tools . pen_pattern);
+	MCPatternFree(s_paint_tools . pen_pattern);
 	s_paint_tools . pen_pattern = newpm;
 }
 
@@ -1161,32 +1170,32 @@ void MCInterfaceSetLockScreen(MCExecContext& ctxt, bool p_new_lock)
 
 void MCInterfaceGetAccentColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCaccentcolor, s_settings . accent_color_name, r_color);
+	get_interface_color(s_system_colors . accent_color, s_settings . accent_color_name, r_color);
 }
 
 void MCInterfaceSetAccentColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MCaccentcolor, s_settings . accent_color_name, p_color);
+	set_interface_color(s_system_colors . accent_color, s_settings . accent_color_name, p_color);
 }
 
 void MCInterfaceGetHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MChilitecolor, s_settings . hilite_color_name, r_color);
+	get_interface_color(s_system_colors . hilite_color, s_settings . hilite_color_name, r_color);
 }
 
 void MCInterfaceSetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MChilitecolor, s_settings . hilite_color_name, p_color);
+	set_interface_color(s_system_colors . hilite_color, s_settings . hilite_color_name, p_color);
 }
 
 void MCInterfaceGetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MClinkatts . color, MClinkatts . colorname, r_color);
+	get_interface_color(s_links . color, s_links . colorname, r_color);
 }
 
 void MCInterfaceSetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MClinkatts . color, MClinkatts . colorname, p_color);
+	set_interface_color(s_links . color, s_links . colorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1195,12 +1204,12 @@ void MCInterfaceSetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p
 void MCInterfaceGetLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
 	// PM-2015-10-26: [[ Bug 16280 ]] Make sure the correct color is returned
-	get_interface_color(MClinkatts . hilitecolor, MClinkatts . hilitecolorname, r_color);
+	get_interface_color(s_links . hilitecolor, s_links . hilitecolorname, r_color);
 }
 
 void MCInterfaceSetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MClinkatts . hilitecolor, MClinkatts . hilitecolorname, p_color);
+	set_interface_color(s_links . hilitecolor, s_links . hilitecolorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1208,12 +1217,12 @@ void MCInterfaceSetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedCo
 
 void MCInterfaceGetLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MClinkatts . visitedcolor, MClinkatts . visitedcolorname, r_color);
+	get_interface_color(s_links . visitedcolor, s_links . visitedcolorname, r_color);
 }
 
 void MCInterfaceSetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MClinkatts . visitedcolor, MClinkatts . visitedcolorname, p_color);
+	set_interface_color(s_links . visitedcolor, s_links . visitedcolorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1221,12 +1230,12 @@ void MCInterfaceSetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedC
 
 void MCInterfaceGetUnderlineLinks(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClinkatts . underline == True;
+	r_value = s_links . underline == True;
 }
 
 void MCInterfaceSetUnderlineLinks(MCExecContext& ctxt, bool p_value)
 {
-	MClinkatts . underline = p_value;
+	MCInterfaceChangeUnderlineLinks(p_value);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
 	MCRedrawDirtyScreen();
@@ -1998,23 +2007,28 @@ void MCInterfaceSetUseDesktopAppearance(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetSelectionHandleColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCselectioncolor, s_settings . selection_handle_color_name, r_color);
+	get_interface_color(s_system_colors . selection_handle_color, s_settings . selection_handle_color_name, r_color);
 }
 
 void MCInterfaceSetSelectionHandleColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
-	set_interface_color(MCselectioncolor, s_settings . selection_handle_color_name, p_color);
+	set_interface_color(s_system_colors . selection_handle_color, s_settings . selection_handle_color_name, p_color);
 	MCselected->redraw();
 }
 
 void MCInterfaceGetWindowBoundingRect(MCExecContext& ctxt, MCRectangle& r_value)
 {
-	r_value = MCwbr;
+	r_value = s_windows . bounding_rect;
 }
 
 void MCInterfaceSetWindowBoundingRect(MCExecContext& ctxt, MCRectangle p_value)
 {
-	MCwbr = p_value;
+	s_windows . bounding_rect = p_value;
+}
+
+void MCInterfaceChangeWindowBoundingRect(const MCRectangle& p_rect)
+{
+	s_windows . bounding_rect = p_rect;
 }
 
 void MCInterfaceGetJpegQuality(MCExecContext& ctxt, uinteger_t& r_value)
@@ -2045,6 +2059,11 @@ void MCInterfaceChangeRelayerGroupedControls(bool p_value)
 void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value)
 {
 	s_controls . underline_hypertalk_groups = p_value;
+}
+
+void MCInterfaceChangeUnderlineLinks(bool p_value)
+{
+	s_links . underline = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2636,9 +2655,11 @@ void MCInterfaceEvalAudioClipOfStackByName(MCExecContext& ctxt, MCObjectPtr p_st
     MCObject *t_clip;
     t_clip = nil;
     
+    MCAudioClip *t_playing;
+    t_playing = MCAudioClip::getplaying();
     if (!static_cast<MCStack *>(p_stack . object) -> getAVname(CT_AUDIO_CLIP, p_name, t_clip) &&
-        (MCacptr && MCacptr -> hasname(p_name)))
-            t_clip = MCacptr;
+        (t_playing != nil && t_playing -> hasname(p_name)))
+            t_clip = t_playing;
     
     if (t_clip != nil)
     {
@@ -3635,11 +3656,47 @@ void MCInterfaceExecUnmarkFind(MCExecContext& ctxt, Find_mode p_mode, MCStringRe
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The card of what a chunk has found. While a group is edited, the card that shows what
+// is in it has the id of the card that was there before
+static MCCard *MCInterfaceGetCardOf(const MCObjectPtr& p_object)
+{
+	MCStack *t_stack;
+	t_stack = p_object . object -> getstack();
+	MCCard *t_card;
+	t_card = t_stack -> getcard(p_object . part_id);
+	if (t_stack -> isediting() && t_card == t_stack -> getcurcard())
+	{
+		MCObject *t_owner;
+		t_owner = p_object . object;
+		while (t_owner != nil && t_owner -> gettype() >= CT_GROUP)
+			t_owner = t_owner -> getparent();
+		if (t_owner != nil && t_owner -> gettype() == CT_CARD && t_owner -> getid() == t_card -> getid())
+			return static_cast<MCCard *>(t_owner);
+	}
+	return t_card;
+}
+
+// What a control is in, on a card. A group that several cards share has the card that
+// shows it for its parent, or the stack, also when it is in another group
+static MCObject *MCInterfaceGetOwnerOnCard(MCObject *p_control, MCCard *p_card)
+{
+	if (p_card -> getobjptrforcontrol(static_cast<MCControl *>(p_control)) != nil)
+		return p_card;
+	if (p_control -> gettype() == CT_GROUP && static_cast<MCGroup *>(p_control) -> isshared())
+	{
+		MCGroup *t_group;
+		t_group = p_control -> getstack() -> getgroupwith(static_cast<MCControl *>(p_control));
+		if (t_group != nil)
+			return t_group;
+	}
+	return p_control -> getparent();
+}
+
 void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source, MCObjectPtr p_target)
 {
     // Fetch the card of the source.
 	MCCard *t_card;
-	t_card = p_source . object -> getstack() -> getcard(p_source . part_id);
+	t_card = MCInterfaceGetCardOf(p_source);
     
     
 	// Ensure the source object is a control (group etc.). It has to be on
@@ -3670,7 +3727,7 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
     
 	// Make sure source and target objects are on the same card.
 	if (p_source . object -> getstack() != p_target . object -> getstack() ||
-		t_card != p_target . object -> getstack() -> getcard(p_target . part_id))
+		t_card != MCInterfaceGetCardOf(p_target))
 	{
 		ctxt . LegacyThrow(EE_RELAYER_CARDNOTSAME);
 		return;
@@ -3706,7 +3763,7 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 	else
 	{
 		// The new owner is the owner of the target.
-		t_new_owner = p_target . object -> getparent();
+		t_new_owner = MCInterfaceGetOwnerOnCard(p_target . object, t_card);
         
 		if (t_new_owner -> gettype() == CT_CARD)
 		{
@@ -3734,26 +3791,19 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 	// At this point the operation is couched entirely in terms of new owner and
 	// object that should follow this one - or nil if it should go at end of the
 	// owner. We must now check that we aren't trying to put a control into a
-	// descendent - i.e. that source is not an ancestor of new target.
-	if (t_new_owner -> gettype() == CT_GROUP)
+	// descendent - i.e. that source is not the new owner, or an ancestor of it.
+	if (t_new_owner -> getstack() -> isingroup(t_new_owner, p_source . object))
 	{
-		MCObject *t_ancestor;
-		t_ancestor = t_new_owner -> getparent();
-		while(t_ancestor -> gettype() != CT_CARD)
-		{
-			if (t_ancestor == p_source . object)
-			{
-				ctxt . LegacyThrow(EE_RELAYER_ILLEGALMOVE);
-				return;
-			}
-			t_ancestor = t_ancestor -> getparent();
-		}
+		ctxt . LegacyThrow(EE_RELAYER_ILLEGALMOVE);
+		return;
 	}
     
 	// Perform the relayering.
 	bool t_success;
 	t_success = true;
-	if (t_new_owner == p_source . object -> getparent())
+	MCObject *t_owner;
+	t_owner = MCInterfaceGetOwnerOnCard(p_source . object, t_card);
+	if (t_new_owner == t_owner)
 	{
 		t_new_owner -> relayercontrol(static_cast<MCControl *>(p_source . object), t_new_target);
         
@@ -3797,10 +3847,19 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 			t_new_owner_handle.IsValid() &&
 		    (t_new_target == nil ||
 		     (t_new_target_handle.IsValid() &&
-		      t_new_target -> getparent() == t_new_owner)))
+		      MCInterfaceGetOwnerOnCard(t_new_target, t_card) == t_new_owner)))
 		{
-			p_source . object -> getparent() -> relayercontrol_remove(static_cast<MCControl *>(p_source . object));
+			t_owner = MCInterfaceGetOwnerOnCard(p_source . object, t_card);
+			t_owner -> relayercontrol_remove(static_cast<MCControl *>(p_source . object));
 			t_new_owner -> relayercontrol_insert(static_cast<MCControl *>(p_source . object), t_new_target);
+
+			// (On a card that is not open, one of the two can be a group that the
+			// open card shows as well)
+			uint2 t_opened;
+			for (t_opened = t_owner -> getopened(); t_opened < t_new_owner -> getopened(); t_opened++)
+				p_source . object -> open();
+			for (; t_opened > t_new_owner -> getopened(); t_opened--)
+				p_source . object -> close();
 			
 			// MW-2013-04-29: [[ Bug 10861 ]] Make sure we trigger a property update as 'layer'
 			//   is changing.

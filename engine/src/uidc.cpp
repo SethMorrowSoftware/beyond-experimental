@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "param.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "interface-settings.h"
@@ -348,6 +349,8 @@ void MCPendingMessagesList::ShiftMessageTo(size_t p_to, size_t p_from, real64_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
+bool MCUIDC::s_application_is_active = false;
+
 MCUIDC::MCUIDC()
 {
 #if defined(FEATURE_NOTIFY)
@@ -355,6 +358,7 @@ MCUIDC::MCUIDC()
 #endif
     
 	m_clock = &m_system_clock;
+	m_wait_depth = MCSemaphore("wait-depth");
 	messageid = 0;
 	moving = NULL;
 	lockmoves = False;
@@ -373,16 +377,12 @@ MCUIDC::MCUIDC()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0;
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF;
 	
-	MCselectioncolor = black_pixel;
-	
-	MConecolor = white_pixel;
-	
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	
-	MChilitecolor.red = MChilitecolor.green = 0x0000;
-	MChilitecolor.blue = 0x8080;
-	
-	MCaccentcolor = MChilitecolor;
+	MCSystemColorSettings t_colors;
+	t_colors . accent_color = t_colors . hilite_color;
+	t_colors . selection_handle_color = black_pixel;
+	MCInterfaceChangeSystemColors(t_colors);
 	
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xC0C0;
 
@@ -976,7 +976,7 @@ Boolean MCUIDC::getmouseclick(uint2 button, Boolean& r_abort)
 
 Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
-	MCwaitdepth++;
+	m_wait_depth++;
     MCDeletedObjectsEnterWait(dispatch);
     
 	real8 curtime = clocktime();
@@ -1023,7 +1023,7 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 #endif
 		if (abort)
 			break;
-		if (MCquit)
+		if (MCEngineIsQuitting())
             break;
         
 		if (curtime < eventtime)
@@ -1055,11 +1055,11 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	}
 	while (curtime < exittime  && !(anyevent && (done || donepending)));
     
-    if (MCquit)
+    if (MCEngineIsQuitting())
         abort = True;
     
     MCDeletedObjectsLeaveWait(dispatch);
-    MCwaitdepth--;
+    m_wait_depth--;
     
 	return abort;
 }

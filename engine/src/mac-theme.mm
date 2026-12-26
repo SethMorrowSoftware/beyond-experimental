@@ -49,9 +49,9 @@
 // Returns the name of the legacy font
 static NSString* get_legacy_font_name()
 {
-    if (MCmajorosversion < MCOSVersionMake(10,10,0))
+    if (MCOSVersionGetCurrent() < MCOSVersionMake(10,10,0))
         return @"Lucida Grande";
-    if (MCmajorosversion > MCOSVersionMake(10,11,0))
+    if (MCOSVersionGetCurrent() > MCOSVersionMake(10,11,0))
         return @"San Francisco";
     else
         return @"Helvetica Neue";
@@ -279,7 +279,7 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
                     case kMCPlatformControlTypeTabPane:
                     case kMCPlatformControlTypeTabButton:
                     {
-						if (MCmajorosversion < MCOSVersionMake(10,16,0))
+						if (MCOSVersionGetCurrent() < MCOSVersionMake(10,16,0))
 						{
 							// These really should update like the other menu types
 							// do when the window isn't active but we don't have

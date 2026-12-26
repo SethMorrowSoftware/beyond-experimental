@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef	BLOCK_H
 #define	BLOCK_H
 
@@ -425,8 +429,8 @@ public:
 
     // FG-2014-11-11: [[ Better theming ]]
     // Sets up the colours on the DC for the given type of drawing
-    void setcolorfornormaltext(MCDC*, MCColor*);
+    void setcolorfornormaltext(MCDC*, const MCColor*);
     void setcolorforhilite(MCDC*);
-    void setcolorforselectedtext(MCDC*, MCColor*);
+    void setcolorforselectedtext(MCDC*, const MCColor*);
 };
 #endif

@@ -1,4 +1,9 @@
 /********************************************************************/
+
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 /*    Copyright 2000 MetaCard Corporation.  All Rights Reserved.    */
 /*    The software contained in this listing is proprietary to      */
 /*    MetaCard Corporation, Boulder, Colorado and is covered by     */
@@ -118,4 +123,15 @@ public:
 	MCPatternRef allocpat(uint4 id, MCObject *optr);
 	void freepat(MCPatternRef &pat);
 };
+
+// What the images that are used for patterns look like, in one list for all of the engine,
+// so that each image is there once. MCPatternAllocate finds the image from an object, and
+// is nil when there is none; MCPatternFree clears what it is given
+MCPatternRef MCPatternAllocate(uint4 p_image_id, MCObject *p_object);
+void MCPatternFree(MCPatternRef& x_pattern);
+
+// As the engine starts and ends
+void MCPatternsClear(void);
+void MCPatternsInitialize(void);
+void MCPatternsFinalize(void);
 #endif

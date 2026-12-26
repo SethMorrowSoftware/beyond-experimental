@@ -59,6 +59,17 @@ private command __Visit pCards
    end repeat
 end __Visit
 
+-- The stack and the card that start goes to: a card from before these tests, such as the
+-- one that they are run from. Where there is none (in a web page, once other tests have
+-- run), it is the first of this stack
+private function __First
+   local tFirst
+   go start
+   put the short name of this stack & comma & the short name of this card into tFirst
+   go finish
+   return tFirst
+end __First
+
 on TestTheNewestIsFirst
    local tCards
    set the defaultStack to kStack
@@ -83,20 +94,25 @@ on TestTheNewestIsFirst
 end TestTheNewestIsFirst
 
 on TestGoBackAndForth
+   local tFirst
    set the defaultStack to kStack
+   put __First() into tFirst
    __Visit "one,two,three"
-   -- (visits: one two three one two three, after the card that these tests are in)
+   -- (visits: one two three one two three, after what was there before)
    TestAssertIs "back", __Go("back"), "two"
    TestAssertIs "back again", __Go("back"), "one"
    TestAssertIs "forth", __Go("forth"), "two"
    TestAssertIs "back by two", __Go("back 2"), "three"
    TestAssertIs "forth by three", __Go("forth 3"), "three"
    go forth
-   TestAssertIs "forth from the last is the first", the short name of this stack, "TestRunner"
+   TestAssertIs "forth from the last is the first", \
+         the short name of this stack & comma & the short name of this card, tFirst
    TestAssertIs "back from the first is the last", __Go("back"), "three"
    go start
-   TestAssertIs "start", the short name of this stack, "TestRunner"
-   TestAssertIs "forth from there", __Go("forth"), "one"
+   TestAssertIs "start", the short name of this stack & comma & the short name of this card, tFirst
+   if tFirst is not (kStack & ",one") then go forth
+   TestAssertIs "the first one of these tests", the short name of this card, "one"
+   TestAssertIs "forth from there", __Go("forth"), "two"
    TestAssertIs "finish", __Go("finish"), "three"
    TestAssertIs "back by none", __Go("back 0"), "three"
 end TestGoBackAndForth
@@ -160,8 +176,9 @@ on TestLockRecent
 end TestLockRecent
 
 on TestTheLast32
-   local i
+   local i, tBefore
    set the defaultStack to kStack
+   put the number of lines of the recentNames into tBefore
    repeat with i = 1 to 40
       create card ("c" & i)
    end repeat
@@ -170,7 +187,7 @@ on TestTheLast32
    TestAssertIs "the oldest", line -1 of the recentNames of stack kStack, "c9"
    -- (Not to the oldest one: when the list is cut, start becomes the card that was
    -- the newest then, until that is cut in turn)
-   TestAssertIs "where start goes", __Go("start"), "c29"
+   TestAssertIs "where start goes", __Go("start"), "c" & (33 - tBefore)
 end TestTheLast32
 
 on TestDeletedCards
@@ -229,15 +246,18 @@ private command __DeletedAndThen pHow, pWhere
 end __DeletedAndThen
 
 on TestInAStackThatDeletesItself
+   local tFirst
+   set the defaultStack to kStack
+   put __First() into tFirst
    __DeletedAndThen "go back", kStack & ",one"
    __DeletedAndThen "go recent card", kStack & ",one"
    __DeletedAndThen "go finish", kStack & ",two"
    __DeletedAndThen "pop card", kStack & ",two"
    __DeletedAndThen "push recent card;pop card", kStack & ",one"
    __DeletedAndThen "get the recentCards", kStack & ",two"
-   -- (After the newest comes the first one, which is the card that these tests are in)
-   __DeletedAndThen "go forth", "TestRunner,card id 1002"
-   __DeletedAndThen "go start", "TestRunner,card id 1002"
+   -- (After the newest comes the first one)
+   __DeletedAndThen "go forth", tFirst
+   __DeletedAndThen "go start", tFirst
 end TestInAStackThatDeletesItself
 
 -- In a handler that runs while another one waits (wait with messages, an answer dialog), a
@@ -267,11 +287,14 @@ private command __DeletedInAWait pHow, pWhere
 end __DeletedInAWait
 
 on TestAStackThatIsDeletedInAWait
+   local tFirst
+   set the defaultStack to kStack
+   put __First() into tFirst
    __DeletedInAWait "go back", kStack & ",two"
    __DeletedInAWait "go recent card", kStack & ",two"
    __DeletedInAWait "push recent card;pop card", kStack & ",two"
-   __DeletedInAWait "go forth", "TestRunner,card id 1002"
-   __DeletedInAWait "go start", "TestRunner,card id 1002"
+   __DeletedInAWait "go forth", tFirst
+   __DeletedInAWait "go start", tFirst
 end TestAStackThatIsDeletedInAWait
 
 -- (The engine crashed at the first, and the second was an error)

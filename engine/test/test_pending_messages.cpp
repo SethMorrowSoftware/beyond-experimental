@@ -29,6 +29,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 #include "interface-settings.h"
 #include "param.h"
+#include "startup.h"
 #include "system.h"
 #include "undolst.h"
 #include "util.h"
@@ -324,8 +325,8 @@ TEST_F(pending_messages, a_wait_for_messages_ends_after_one)
 TEST_F(pending_messages, a_message_from_a_notification_comes_at_once)
 {
 	// With windows a Mac wakes the application, and there is none here
-	Boolean t_no_ui = MCnoui;
-	MCnoui = True;
+	bool t_has_ui = MCStartupHasUI();
+	MCStartupSetHasUI(false);
 	m_clock.wake_at(0.5, [this]
 	{
 		MCNotifyPush([](void *p_object)
@@ -335,7 +336,7 @@ TEST_F(pending_messages, a_message_from_a_notification_comes_at_once)
 	});
 	ASSERT_TRUE(send("other", 2));
 	m_dc->wait(3, True, False);
-	MCnoui = t_no_ui;
+	MCStartupSetHasUI(t_has_ui);
 
 	EXPECT_EQ(m_log, Log({"opened at 0.5", "other at 2"}));
 	EXPECT_EQ(m_clock.now, kStart + 3);

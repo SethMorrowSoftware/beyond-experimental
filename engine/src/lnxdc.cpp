@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "cursors.h"
 
 #include "printer.h"
@@ -55,6 +56,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 #include "resolution.h"
 #include "stacklst.h"
+#include "interface-settings.h"
 #include <fontconfig/fontconfig.h>
 #include <pango/pangofc-fontmap.h>
 #include "font.h"
@@ -488,7 +490,7 @@ void MCResPlatformInitPixelScaling(void)
 
 static int s_linux_desktop_scale = 1;
 
-// The logical-to-screen scale the open windows and MCwbr were last set up at
+// The logical-to-screen scale the open windows and the windowBoundingRect were last set up at
 static MCGFloat s_linux_applied_scale = 1.0;
 
 // The desktop scales above this are not believed (GTK 3 has no limit; a scale
@@ -786,14 +788,14 @@ extern "C" double MCLinuxGetBrowserDeviceScale(void)
 // on a desktop at 1 it is unsupported, as it always was on Linux.
 bool MCResPlatformSupportsPixelScaling(void)
 {
-	return !MCnoui && s_linux_desktop_scale != 1;
+	return MCStartupHasUI() && s_linux_desktop_scale != 1;
 }
 
 // OXT-Beyond: [[ HiDPI ]] Where the desktop scales, usePixelScaling can be set
 // to false (and back), as on macOS, to draw at the screen's pixels.
 bool MCResPlatformCanChangePixelScaling(void)
 {
-	return !MCnoui && s_linux_desktop_scale != 1;
+	return MCStartupHasUI() && s_linux_desktop_scale != 1;
 }
 
 // IM-2014-01-30: [[ HiDPI ]] Pixel scale cannot be set on Linux (as on Windows
@@ -820,7 +822,7 @@ MCGFloat MCResPlatformGetUIDeviceScale(void)
 // realize() makes at the new backing scale.
 void MCResPlatformHandleScaleChange(void)
 {
-	if (MCnoui)
+	if (!MCStartupHasUI())
 		return;
 
 	MCGFloat t_scale;
@@ -828,7 +830,7 @@ void MCResPlatformHandleScaleChange(void)
 	if (t_scale == s_linux_applied_scale)
 		return;
 
-	MCwbr = MCRectangleGetScaledFloorRect(MCwbr, s_linux_applied_scale / t_scale);
+	MCInterfaceChangeWindowBoundingRect(MCRectangleGetScaledFloorRect(MCInterfaceWindowSettings() . bounding_rect, s_linux_applied_scale / t_scale));
 	s_linux_applied_scale = t_scale;
 
 	if (MCstacks != nil)

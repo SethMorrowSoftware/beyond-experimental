@@ -30,19 +30,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 
-#define needfocus() (MClook == LF_MOTIF && state & CS_KFOCUSED \
+#define needfocus() (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED \
 		     && (flags & F_SHOW_BORDER || !(flags & F_AUTO_ARM)) \
 		     && !(extraflags & EF_NO_FOCUS_BORDER) \
                      && (getstyleint(flags) != F_MENU \
 			 || menumode != WM_TOP_LEVEL))
 
 
-#define standardbtn() ((IsMacEmulatedLF() || MCcurtheme!=NULL) && flags & F_3D \
+#define standardbtn() ((IsMacEmulatedLF() || MCThemeGetCurrent()!=NULL) && flags & F_3D \
 		  && !(flags & F_AUTO_ARM) && flags & F_SHOW_BORDER \
 		  && ((IsMacEmulatedLF() && getstyleint(flags) == F_STANDARD) || \
-			  (MCcurtheme && MCcurtheme->iswidgetsupported(WTHEME_TYPE_PUSHBUTTON) && \
+			  (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_PUSHBUTTON) && \
 			   getstyleint(flags) == F_STANDARD) || \
-			  (MCcurtheme && MCcurtheme->iswidgetsupported(WTHEME_TYPE_BEVELBUTTON) && \
+			  (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_BEVELBUTTON) && \
 			   getstyleint(flags) == F_RECTANGLE)) \
 		   && !(flags & F_SHADOW) && flags & F_OPAQUE)
 

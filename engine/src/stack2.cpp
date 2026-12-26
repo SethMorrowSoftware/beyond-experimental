@@ -865,6 +865,12 @@ void MCStack::ungroup(MCGroup *source)
 	source->getcontrols();
 	if (!curcard->removecontrol(source, False, True))
 		return;
+	// (A shared group that relayer has put into a group of another card comes out of it)
+	if (source->isshared() && getgroupwith(source) != nullptr)
+	{
+		removecontrol(source);
+		appendcontrol(source);
+	}
 
 	// The controls that wait for their turn stay with the group
 	MCCardHandle t_card = curcard->GetHandle();
@@ -896,9 +902,8 @@ void MCStack::ungroup(MCGroup *source)
 
 	if (!source->isdeleted())
 	{
-		MCControl *cptr = source;
-		cptr->remove(controls);
-		source->insertto(MCsavegroupptr);
+		removecontrol(source);
+		source->keepasungrouped();
 		source->setparent(this);
 	}
 
@@ -948,6 +953,7 @@ void MCStack::startedit(MCGroup *group)
 	while (curcard != t_card);
 
 	MCscreen->cancelmessageobject(curcard, NULL);
+	group->rejoinstack();
 	editing = group;
 
 	// Save the current list of object references and cards
@@ -993,6 +999,22 @@ void MCStack::startedit(MCGroup *group)
 	dirtywindowname();
 }
 
+// Whether a control is one of a list of a stack or a group
+static bool isinlist(MCControl *p_control, MCControl *p_list)
+{
+	if (p_list == NULL)
+		return false;
+	MCControl *t_control = p_list;
+	do
+	{
+		if (t_control == p_control)
+			return true;
+		t_control = t_control->next();
+	}
+	while (t_control != p_list);
+	return false;
+}
+
 void MCStack::stopedit()
 {
 	if (editing == NULL)
@@ -1008,15 +1030,29 @@ void MCStack::stopedit()
 	if (editing == NULL)
 		return;
 
-	MCObjptr *clist = curcard->getrefs();
-	MCControl *oldcontrols = controls;
-	controls = NULL;
-	while (oldcontrols != NULL)
+	// The group takes back what is on its card, in the order that it has there. What
+	// is not on it any more, as a group that was removed from the card, stays with the
+	// stack, as it does when it is removed from any other card.
+	MCControl *t_controls = NULL;
+	MCObjptr *t_refs = curcard->getobjptrs();
+	if (t_refs != NULL)
 	{
-		clist->getref()->remove(oldcontrols);
-		clist->getref()->appendto(controls);
-		clist = clist->next();
+		MCObjptr *t_ref = t_refs;
+		do
+		{
+			MCControl *t_control = t_ref->getref();
+			// (A shared group can be on it, and in a group or with the other cards)
+			if (t_control != NULL && (t_control->gettype() != CT_GROUP || !static_cast<MCGroup *>(t_control)->isshared() || isinlist(t_control, controls)))
+			{
+				t_control->remove(controls);
+				t_control->appendto(t_controls);
+			}
+			t_ref = t_ref->next();
+		}
+		while (t_ref != t_refs);
 	}
+	MCControl *t_others = controls;
+	controls = t_controls;
 	
 	// MW-2007-05-07: [[ Bug 4866 ]] It seems computeminrect can cause the parents of controls to be reset
 	//   Swapping these two calls around fixes this crash - although I'm not 100% happy with this.
@@ -1024,6 +1060,12 @@ void MCStack::stopedit()
 	editing->computeminrect(False);
 	editing->setcontrols(controls);
 	controls = savecontrols;
+	while (t_others != NULL)
+	{
+		MCControl *t_control = t_others->remove(t_others);
+		t_control->setparent(this);
+		t_control->appendto(controls);
+	}
 	cards = savecards;
 	MCObject *oldcard = curcard;
 	curcard = savecard;
@@ -1156,12 +1198,12 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 				// Blank out the entry bit
 				MCRectangle dirty;
 					MCU_set_rect(dirty, 0, 0, rect.width, MENU_ARROW_SIZE);
-				if (MCcurtheme == nil ||
-					MCcurtheme -> drawmenubackground(context, dirty, curcard -> getrect(), false))
+				if (MCThemeGetCurrent() == nil ||
+					MCThemeGetCurrent() -> drawmenubackground(context, dirty, curcard -> getrect(), false))
 				{
 					// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 
-					//if ( MClook == LF_WIN95 && MCcurtheme != NULL )
+					//if ( MCThemeGetLook() == LF_WIN95 && MCThemeGetCurrent() != NULL )
 					if ( IsNativeWin() )
 						MCU_set_rect(dirty, DEFAULT_BORDER - 1, DEFAULT_BORDER - 1,
 									 rect.width - DEFAULT_BORDER,
@@ -1200,8 +1242,8 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 			{
 				MCRectangle dirty;
 					MCU_set_rect(dirty, 0, rect.height - MENU_ARROW_SIZE, rect.width, MENU_ARROW_SIZE);
-				if (MCcurtheme == nil ||
-					!MCcurtheme -> drawmenubackground(context, dirty, curcard -> getrect(), false))
+				if (MCThemeGetCurrent() == nil ||
+					!MCThemeGetCurrent() -> drawmenubackground(context, dirty, curcard -> getrect(), false))
 				{
 					// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 					if (IsNativeWin() )
@@ -2324,7 +2366,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		{
 			Object_pos wpx = OP_CENTER;
 			Object_pos wpy = OP_MIDDLE;
-			if (!MCaqua)
+			if (!kMCThemeIsAqua)
 			{
 				if (parentptr)
 				{
@@ -2359,7 +2401,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			break;
 		}
 	case WM_OPTION:
-		if (MClook != LF_WIN95)
+		if (MCThemeGetLook() != LF_WIN95)
 		{
 			trect = rel;
 			trect.y -= lasty - (trect.height >> 1);
@@ -2533,7 +2575,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
     // PM-2014-10-13: [[ Bug 13569 ]] after any messages are sent, attach all players previously detached
     MCPlayer::AttachPlayers(curcard -> getstack());
 #endif
-	if (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || (mode == WM_OPTION && MClook != LF_WIN95))
+	if (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || (mode == WM_OPTION && MCThemeGetLook() != LF_WIN95))
 	{
 		// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such
 		//   if this is an engine menu.
@@ -2742,7 +2784,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			{
 				while (opened &&
                        (mode == WM_MODAL || mode == WM_SHEET) &&
-                       !MCquit &&
+                       !MCEngineIsQuitting() &&
                        !MCEngineAreScriptsAborted())
 				{
 					MCU_resetprops(True);
@@ -2757,7 +2799,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
                     }
 				}
 				mode_closeasdialog();
-				if (MCquit)
+				if (MCEngineIsQuitting())
 					MCEngineEndAbort();
 			}
 
@@ -3188,7 +3230,7 @@ void MCStack::view_surface_redrawwindow(MCStackSurface *p_surface, MCGRegionRef 
 	MCTileCacheRef t_tilecache;
 	t_tilecache = view_gettilecache();
 	
-    // SN-2014-08-25: [[ Bug 13187 ]] MCplayers's syncbuffering relocated
+    // SN-2014-08-25: [[ Bug 13187 ]] The players' syncbuffering relocated
     MCPlayer::SyncPlayers(this, nil);
 	if (t_tilecache == nil || !MCTileCacheIsValid(t_tilecache))
 	{

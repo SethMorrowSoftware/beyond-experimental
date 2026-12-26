@@ -399,7 +399,7 @@ void MCMutableImageRep::drawselrect(MCDC *dc)
 	trect.y += rect.y;
 	dc->drawrect(trect);
 	dc->setlineatts(0, LineSolid, CapButt, JoinBevel);
-	dc->setbackground(MCzerocolor);
+	dc->setbackground(MCscreen->zero_pixel);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -949,7 +949,7 @@ void MCMutableImageRep::endsel()
 void MCMutableImageRep::battson(MCContext *p_context, uint2 depth)
 {
 	if (erasing)
-		p_context->setforeground(fixmaskcolor(MCzerocolor));
+		p_context->setforeground(fixmaskcolor(MCscreen->zero_pixel));
 	else if (depth != 1)
 	{
 			if (MCInterfacePaintToolSettings() . brush_pattern == nil)

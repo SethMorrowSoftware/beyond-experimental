@@ -206,8 +206,8 @@ void MCTooltip::opentip()
     
 	rect.width = 0;
 
-	if (MCcurtheme != NULL)
-		rect . height = MCcurtheme -> fetchtooltipstartingheight();
+	if (MCThemeGetCurrent() != NULL)
+		rect . height = MCThemeGetCurrent() -> fetchtooltipstartingheight();
 	else
 		rect . height = 0;
 
@@ -232,8 +232,8 @@ void MCTooltip::opentip()
 	openrect(trect, WM_TOOLTIP, NULL, WP_DEFAULT,OP_NONE);
 	state |= CS_NO_FOCUS;
 
-	if (MCcurtheme != NULL && window != NULL)
-		MCcurtheme -> applythemetotooltipwindow(window, rect);
+	if (MCThemeGetCurrent() != NULL && window != NULL)
+		MCThemeGetCurrent() -> applythemetotooltipwindow(window, rect);
 }
 
 void MCTooltip::closetip()
@@ -267,10 +267,10 @@ void MCTooltip::render(MCContext *dc, const MCRectangle &dirty)
 	bool t_themed;
 	t_themed = false;
 
-	if (MCcurtheme != NULL &&
-		MCcurtheme -> drawtooltipbackground(dc, trect))
+	if (MCThemeGetCurrent() != NULL &&
+		MCThemeGetCurrent() -> drawtooltipbackground(dc, trect))
 	{
-		MCcurtheme -> settooltiptextcolor(dc);
+		MCThemeGetCurrent() -> settooltiptextcolor(dc);
 		t_themed = true;
 	}
 	else
@@ -309,7 +309,7 @@ void MCTooltip::render(MCContext *dc, const MCRectangle &dirty)
 		t_y += t_fheight + 3;
 	}
 
-	if (!MCaqua && !t_themed)
+	if (!kMCThemeIsAqua && !t_themed)
 		drawborder(dc, trect, 1);
 }
 
