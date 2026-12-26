@@ -3040,6 +3040,9 @@ void MCPasteboardExecCut(MCExecContext& ctxt);
 void MCPasteboardExecCutTextToClipboard(MCExecContext& ctxt, MCObjectChunkPtr p_target);
 void MCPasteboardExecCutObjectsToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets, uindex_t p_target_count);
 
+void MCPasteboardInitialize(void);
+// Ends all the locks that scripts have made
+void MCPasteboardUnlockClipboardFully(void);
 void MCPasteboardExecLockClipboard(MCExecContext& ctxt);
 void MCPasteboardExecUnlockClipboard(MCExecContext& ctxt);
 

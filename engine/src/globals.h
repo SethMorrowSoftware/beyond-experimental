@@ -238,7 +238,6 @@ extern MCPoint MCdragimageoffset;
 extern MCClipboard* MCclipboard;
 extern MCClipboard* MCselection;
 extern MCClipboard* MCdragboard;
-extern uindex_t MCclipboardlockcount;
 
 extern uint4 MCsecuremode;
 

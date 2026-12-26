@@ -1913,11 +1913,28 @@ void MCPasteboardEvalDropChunkAsObject(MCExecContext& ctxt, MCObjectPtr& r_objec
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// How many of the scripts' locks of the clipboard are still to be unlocked
+static uindex_t s_clipboard_locks;
+
+void MCPasteboardInitialize(void)
+{
+	s_clipboard_locks = 0;
+}
+
+void MCPasteboardUnlockClipboardFully(void)
+{
+	while (s_clipboard_locks > 0)
+	{
+		s_clipboard_locks--;
+		MCclipboard->Unlock();
+	}
+}
+
 void MCPasteboardExecLockClipboard(MCExecContext& ctxt)
 {
     // Lock the main clipboard. This has the side-effect of pulling updates.
     MCclipboard->Lock();
-    MCclipboardlockcount++;
+    s_clipboard_locks++;
     
     // The script finds these contents until it unlocks the clipboard
     MCclipboard->GetRawClipboard()->KeepContents();
@@ -1926,9 +1943,9 @@ void MCPasteboardExecLockClipboard(MCExecContext& ctxt)
 void MCPasteboardExecUnlockClipboard(MCExecContext& ctxt)
 {
     // Unlock the main clipboard. This will push any changes to the system.
-    if (MCclipboardlockcount > 0)
+    if (s_clipboard_locks > 0)
     {
-        MCclipboardlockcount--;
+        s_clipboard_locks--;
         MCclipboard->Unlock();
     }
 }

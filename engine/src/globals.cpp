@@ -173,7 +173,6 @@ MCSemaphore MCwaitdepth;
 MCClipboard* MCclipboard;
 MCClipboard* MCselection;
 MCClipboard* MCdragboard;
-uindex_t MCclipboardlockcount;
 
 MCDragAction MCdragaction;
 MCDragActionSet MCallowabledragactions;
@@ -391,7 +390,6 @@ void X_clear_globals(void)
 	MCclipboard = NULL;
 	MCselection = NULL;
     MCdragboard = NULL;
-    MCclipboardlockcount = 0;
 	MCdragaction = 0;
 	MCallowabledragactions = 0;
 	MCdragimageid = 0;
@@ -543,6 +541,7 @@ void X_clear_globals(void)
 	MCLegacyInitialize();
 	MCMultimediaInitialize();
 	MCNetworkInitialize();
+	MCPasteboardInitialize();
 	MCSecurityInitialize();
     
     MClogmessage = MCNAME("log");
@@ -798,7 +797,6 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     MCclipboard = MCClipboard::CreateSystemClipboard();
     MCdragboard = MCClipboard::CreateSystemDragboard();
     MCselection = MCClipboard::CreateSystemSelectionClipboard();
-    MCclipboardlockcount = 0;
 	
 	MCundos = new (nothrow) MCUndolist;
 	MCselected = new (nothrow) MCSellist;

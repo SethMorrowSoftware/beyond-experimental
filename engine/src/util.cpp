@@ -187,11 +187,7 @@ void MCU_resetprops(Boolean update)
 	MCexitall = False;
     
     // The clipboard lock is counted and needs to be balanced
-    while (MCclipboardlockcount)
-    {
-        MCclipboardlockcount--;
-        MCclipboard->Unlock();
-    }
+    MCPasteboardUnlockClipboardFully();
 }
 
 void MCU_saveprops(MCSaveprops &sp)
