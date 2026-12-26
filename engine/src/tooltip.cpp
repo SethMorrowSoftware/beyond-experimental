@@ -109,8 +109,13 @@ void MCTooltip::mousemove(int2 x, int2 y, MCCard *c)
 
 void MCTooltip::clearmatch(MCCard *c)
 {
-	if (card == c)
-		card = NULL;
+	if (card != c)
+		return;
+
+	// The card closes, or its stack closes or is hidden, and what the tip tells about goes
+	// with it. No movement of the mouse says so: the window that it was over may be gone
+	card = NULL;
+	cleartip();
 }
 
 

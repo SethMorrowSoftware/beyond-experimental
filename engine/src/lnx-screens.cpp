@@ -46,6 +46,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <vector>
 
+// (In GTK since 2.20, which is newer than the headers that the engine is built with)
+extern "C" gint gdk_screen_get_primary_monitor(GdkScreen *screen);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // The values of a property of an X window that is a list of numbers (of windows, even): up to
@@ -202,10 +205,22 @@ bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_display
 
 	// OXT-Beyond: [[ HiDPI ]] The displays in logical coords, each with the
 	// desktop's scale, on a desktop that scales; unchanged where it does not.
+	const size_t t_primary = gdk_screen_get_primary_monitor(t_screen);
 	for (size_t i = 0; i < t_viewports . size(); i++)
-		x_displays . add(screentologicalrect(t_viewports[i]), screentologicalrect(t_workareas[i]), MCLinuxGetLogicalToScreenScale());
+		x_displays . add(screentologicalrect(t_viewports[i]), screentologicalrect(t_workareas[i]), MCLinuxGetLogicalToScreenScale(), i == t_primary);
 
 	return true;
+}
+
+static void monitors_changed(GdkScreen *p_screen, gpointer p_context)
+{
+	if (MCdefaultstackptr)
+		MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_desktop_changed);
+}
+
+void MCScreenDC::watchdisplays(void)
+{
+	g_signal_connect(gdk_display_get_default_screen(dpy), "monitors-changed", G_CALLBACK(&monitors_changed), nil);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

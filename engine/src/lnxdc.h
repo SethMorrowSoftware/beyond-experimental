@@ -308,6 +308,8 @@ public:
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
 	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
+	// Has desktopChanged sent when the list of the displays changes
+	void watchdisplays(void);
 	virtual bool platform_getwindowgeometry(Window w, MCRectangle &drect);
 	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);

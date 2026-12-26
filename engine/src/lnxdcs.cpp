@@ -617,6 +617,7 @@ Boolean MCScreenDC::open()
 	querymouse(x, y);
 
 	MCInterfaceChangeWindowBoundingRect(MCRectangleMake(0, 0, getwidth(), getheight()));
+	watchdisplays();
 	
 	m_has_native_theme = m_has_gtk = initialise_weak_link_gtk() != 0;
 	

@@ -54,6 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stackfileformat.h"
 #include "mcerror.h"
 #include "interface-settings.h"
+#include "tooltip.h"
 
 //////////
 
@@ -480,6 +481,7 @@ void MCStack::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
 		}
 		else
 		{
+			MCtooltip -> clearmatch(curcard);
 			MCscreen->closewindow(window);
 		}
 		MCscreen->sync(getw());

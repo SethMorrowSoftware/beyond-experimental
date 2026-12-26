@@ -2213,6 +2213,20 @@ void MCStack::remakewindow()
 	}
 }
 
+// Brings what comes up at p_place (a menu, a popup, a tooltip) to the screen of that place,
+// where the most of it would be on another
+static void bring_to_display_of(const MCRectangle& p_place, MCRectangle& x_rect)
+{
+	MCDisplay t_display, t_other;
+	if (!MCscreen -> getnearestdisplay(p_place, t_display) ||
+		!MCscreen -> getnearestdisplay(x_rect, t_other) || t_other . index == t_display . index)
+		return;
+
+	const MCRectangle& t_room = t_display . workarea;
+	x_rect . x = MCU_max(t_room . x, MCU_min(x_rect . x, t_room . x + t_room . width - x_rect . width));
+	x_rect . y = MCU_max(t_room . y, MCU_min(x_rect . y, t_room . y + t_room . height - x_rect . height));
+}
+
 Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *parentptr, Window_position wpos,  Object_pos walign)
 {
 	if (state & (CS_IGNORE_CLOSE | CS_NO_FOCUS | CS_DELETE_STACK))
@@ -2350,6 +2364,9 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
     }
     
 	MCRectangle trect;
+	// Where a menu, a popup or a tooltip is asked for
+	MCRectangle t_place;
+	MCU_set_rect(t_place, rel . x + rel . width / 2, rel . y + rel . height / 2, 1, 1);
 	switch (mode)
 	{
 	case WM_TOP_LEVEL:
@@ -2415,13 +2432,11 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	{
 		// MW-2010-09-28: [[ Bug 8585 ]] Make sure we use the 'workarea' of the display. This ensures
 		//   tooltips place nice with the taskbar and other furniture.
-		MCRectangle t_rect;
-		MCU_set_rect(t_rect, rel . x + rel . width / 2, rel . y + rel . height / 2, 1, 1);
 		// OXT-Beyond: an engine without windows (-ui, the server) has no screen
 		//   to keep a menu on, and it ended here and below. There is room then.
 		MCDisplay t_display;
 		MCRectangle t_workarea;
-		t_workarea = MCscreen -> getnearestdisplay(t_rect, t_display) ? t_display . workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
+		t_workarea = MCscreen -> getnearestdisplay(t_place, t_display) ? t_display . workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
 		if (rel.y + rel.height + rect.height > t_workarea . y + t_workarea . height - MENU_SPACE
 		        && rel.y - rect.height > t_workarea . y + MENU_SPACE)
 			positionrel(rel, OP_ALIGN_LEFT, OP_TOP);
@@ -2433,6 +2448,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
         if (wpos == WP_ASRECT)
         {
             rect = rel;
+            MCU_set_rect(t_place, rel.x, rel.y, 1, 1);
         }
         else
         {
@@ -2450,6 +2466,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
             }
             trect.width = trect.height = 1;
             positionrel(trect, OP_ALIGN_LEFT, OP_ALIGN_TOP);
+            t_place = trect;
         }
 		break;
 	case WM_CASCADE:
@@ -2512,7 +2529,12 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	// "bind" the stack's rect... Or in other words, make sure its within the 
 	// screens (well viewports) working area.
 	if (!(flags & F_FORMAT_FOR_PRINTING) && !(state & CS_BEEN_MOVED))
+	{
+		if ((mode >= WM_PULLDOWN && mode <= WM_COMBO) || mode == WM_TOOLTIP)
+			bring_to_display_of(t_place, rect);
 		MCscreen->boundrect(rect, (!(flags & F_DECORATIONS) || decorations & WD_TITLE), mode, getflag(F_RESIZABLE));
+	}
+	const MCRectangle t_as_placed = rect;
 	
 	state |= CS_NO_FOCUS;
 	if (flags & F_DYNAMIC_PATHS)
@@ -2588,8 +2610,10 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		bool t_fullscreen_menu ;
 		t_fullscreen_menu = false ;
 
-		MCRectangle t_nearest;
-		MCU_set_rect(t_nearest, rect . x + rect . width / 2, rect . y + rect . height / 2, 1, 1);
+		// (A handler of the messages above may have taken it to another screen)
+		MCRectangle t_nearest = t_place;
+		if (!MCU_equal_rect(rect, t_as_placed))
+			MCU_set_rect(t_nearest, rect . x + rect . width / 2, rect . y + rect . height / 2, 1, 1);
 
 		MCDisplay t_display;
 		MCRectangle t_workarea;

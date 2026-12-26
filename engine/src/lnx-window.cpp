@@ -1041,7 +1041,14 @@ void MCScreenDC::device_boundrect(MCRectangle &rect, Boolean title, Window_mode 
 {
 	MCRectangle srect;
 	if (m >= WM_MODAL)
-		MCU_set_rect(srect, 0, 0, device_getwidth(), device_getheight());
+	{
+		// (On the screen that most of it is on, not across two, as on Windows and the Mac)
+		MCDisplay t_display;
+		if (getnearestdisplay(screentologicalrect(rect), t_display))
+			srect = logicaltoscreenrect(t_display . viewport);
+		else
+			MCU_set_rect(srect, 0, 0, device_getwidth(), device_getheight());
+	}
 	else
 	{
 		// IM-2014-01-29: [[ HiDPI ]] Convert logical to screen coords
