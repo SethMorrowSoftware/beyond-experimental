@@ -54,6 +54,10 @@ protected:
 		ASSERT_TRUE(m_pipe.Open());
 		m_shell = MCshellfd;
 		MCshellfd = -1;
+
+		// (An earlier test can have woken an engine that did not wait)
+		bool t_came;
+		wait(0, t_came);
 	}
 
 	void TearDown() override
