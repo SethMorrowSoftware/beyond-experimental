@@ -425,6 +425,10 @@ class TheChecks(unittest.TestCase):
         tour = read('tools', 'ci', 'ui-tour.livecodescript')
         steps = re.search(r'^constant kSteps = "([^"]+)"', tour, re.M).group(1).split(',')
         self.assertIn('window-colours', steps)
+        # the newest macOS too, whose buttons look different, in its own job
+        only = re.search(r'--appearance light --timeout 900 --only (\S+)',
+                         read('.github', 'workflows', 'build-macos.yml')).group(1).split(',')
+        self.assertIn('window-colours', only)
         step = handler(tour, 'on', 'tour_window_colours')
         self.assertIn('set the mainStack of stack tSub to tMain', step)
         # its substack is given none
