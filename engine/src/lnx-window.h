@@ -42,12 +42,22 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //   window into its frame some time after it was shown, and gives it the size again that it
 //   had when the frame was begun.
 //
-// All rects and sizes are in the screen's pixels, and times are those of MCS_time().
+// - A stack moved or sized in steps went back to an earlier step when the window manager had
+//   come to that one only. A script that made a stack wider by one, a hundred times with a
+//   millisecond between them, ended at any width.
+//
+// - A stack that opened was at the top left of the screen for a moment, in what its script
+//   saw and was sent (moveStack), as its window can be until its frame has its place. With
+//   openbox a stack that was restored was at the bottom of the screen for the time that
+//   openbox shows its window coming up from there.
+//
+// All rects and sizes are in the screen's pixels, and times are those of
+// MCUIDC::clocktime().
 class MCLinuxWindowRequests
 {
 public:
 	// The window has been made with this rect
-	void made(const MCRectangle& p_rect) { m_asked = p_rect; }
+	void made(const MCRectangle& p_rect) { m_asked = m_rect = p_rect; }
 
 	// It is to have p_wanted, and has p_has now. r_move and r_resize say what the window
 	// manager is to be asked for. It is not asked for a place unless p_place is set.
@@ -58,44 +68,71 @@ public:
 	bool returns_to_screen();
 	void opens(real8 p_now);
 
-	// The window manager says that the window has this size. True when that is one it had
-	// before the one it was asked for, while it was being opened: it is to be asked for that
-	// one again, and the stack keeps its own
-	bool configured(int p_width, int p_height, real8 p_now);
+	// The window manager says that the window has the rect p_said, and it has p_has at this
+	// moment. True when the stack is to have that too. False when the stack keeps its own rect:
+	//
+	// - The window had this place or size before the last request, or had been asked for it.
+	//   r_move and r_resize say whether the window manager is to be asked for the stack's rect
+	//   again.
+	// - It is said to be where the stack is, and is elsewhere for now.
+	// - It has just come up on the screen, and is still at the top left of that, where it was
+	//   never asked to be.
+	bool configured(const MCRectangle& p_said, const MCRectangle& p_has, real8 p_now, bool& r_move, bool& r_resize);
 
-	// The rect it will have, while the window manager has not said anything
+	// When nothing else has come some time after that, the window stays as it is: the window
+	// manager has not done what it was asked for. This is that time (0 if there is none), and
+	// believe() makes that the stack gets what the window has then. (But not the top left of
+	// the screen while the window has just come up: it is looked at again)
+	real8 get_believed_at() const { return m_believed_at; }
+	void believe();
+
+	// The rect that the stack has. The window will have it, while that is waited for
 	bool is_waiting() const { return m_is_waiting; }
-	const MCRectangle& get_asked() const { return m_asked; }
+	const MCRectangle& get_rect() const { return m_rect; }
 
 private:
-	enum { kOldSizes = 4 };
+	enum { kOldRects = 64 };
+
+	void doubt(real8 p_now);
+	void remember(const MCRectangle& p_rect);
+	void forget();
+	// Is this place, or this size, an old one?
+	bool is_old(const MCRectangle& p_rect, bool p_size) const;
+
+	MCRectangle m_rect = {0, 0, 0, 0};
+	bool m_is_waiting = false;
 
 	// The rect that was asked for last, and until when the window may still be on its way
 	// there. After that it has the place and the size it seems to have, also when a person
 	// gave it those
 	MCRectangle m_asked = {0, 0, 0, 0};
 	real8 m_asked_until = 0;
-	bool m_is_waiting = false;
+	bool m_is_placed = true;
 
 	// The window has been on the screen before, and is asked for its rect the next time
 	// whatever it has
 	bool m_was_shown = false;
 	bool m_ask_always = false;
 
-	// Until when a window that was shown may still be put into its frame, and the sizes since
-	// then that were asked for before the last one
+	// Until when a window that was shown may still be put into its frame, and be at the top
+	// left of the screen for that, and how often it has been asked for its rect again since
 	real8 m_opening_until = 0;
-	int m_old_widths[kOldSizes], m_old_heights[kOldSizes];
-	uindex_t m_old_count = 0;
-	// How often the last one has been asked for again
+	real8 m_placing_until = 0;
 	uindex_t m_asked_again = 0;
+
+	// What it had, and was asked for, before the last request. A script that doesn't wait can
+	// ask for more than are kept, and then anything the window manager says can be one of them
+	MCRectangle m_old[kOldRects];
+	uindex_t m_old_count = 0;
+	bool m_is_old_full = false;
+	real8 m_believed_at = 0;
 };
 
-// When it was asked for a rect, those of a window: the window manager has said that it has
-// this size (true if the stack is to keep its own), and the rect it will have (false if it has
+// The same for a window. Its window manager says that it has the rect p_said: true if the stack
+// is to have another one now, r_rect. And the rect that the window will have (false if it has
 // that already)
-bool MCLinuxWindowConfigured(GdkWindow *window, gint width, gint height);
-bool MCLinuxWindowGetAskedRect(GdkWindow *window, MCRectangle& r_rect);
+bool MCLinuxWindowConfigured(GdkWindow *window, const MCRectangle& p_said, MCRectangle& r_rect);
+bool MCLinuxWindowGetExpectedRect(GdkWindow *window, MCRectangle& r_rect);
 
 ////////////////////////////////////////////////////////////////////////////////
 

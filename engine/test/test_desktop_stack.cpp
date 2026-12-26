@@ -371,25 +371,42 @@ namespace
 class LinuxWindowRequests : public ::testing::Test
 {
 protected:
+	static std::string what(bool p_move, bool p_resize)
+	{
+		return p_move && p_resize ? "both" : p_move ? "move" : p_resize ? "resize" : "";
+	}
+
 	// The stack is to have this rect. What the window manager is asked for: "", "move",
 	// "resize" or "both"
 	std::string ask(int p_x, int p_y, int p_width, int p_height, bool p_place = true)
 	{
 		bool t_move, t_resize;
 		requests.ask(rect_of(p_x, p_y, p_width, p_height), has, p_place, now, t_move, t_resize);
-		return t_move && t_resize ? "both" : t_move ? "move" : t_resize ? "resize" : "";
+		return what(t_move, t_resize);
 	}
 
-	// The window manager gives it this size, and says so
-	bool gets(int p_width, int p_height)
+	// The window manager gives it this rect, and says so. Whether the stack gets that too,
+	// and in "again" what the window manager is asked for then
+	bool is_news(int p_x, int p_y, int p_width, int p_height)
 	{
-		has.width = p_width;
-		has.height = p_height;
-		return requests.configured(p_width, p_height, now);
+		has = rect_of(p_x, p_y, p_width, p_height);
+		return is_news_that(p_x, p_y, p_width, p_height);
 	}
+	// It says that the window has this rect. The window has another one at this moment
+	bool is_news_that(int p_x, int p_y, int p_width, int p_height)
+	{
+		bool t_move, t_resize;
+		const bool t_is_news = requests.configured(rect_of(p_x, p_y, p_width, p_height), has, now, t_move, t_resize);
+		again = what(t_move, t_resize);
+		if (t_is_news)
+			expect_rect(requests.get_rect(), has.x, has.y, has.width, has.height);
+		return t_is_news;
+	}
+	bool is_news(int p_width, int p_height) { return is_news(has.x, has.y, p_width, p_height); }
 
 	MCLinuxWindowRequests requests;
 	MCRectangle has = rect_of(200, 150, 300, 200);
+	std::string again;
 	real8 now = 1000;
 };
 
@@ -402,9 +419,8 @@ TEST_F(LinuxWindowRequests, OnlyWhatIsDifferent)
 	EXPECT_FALSE(requests.is_waiting());
 	EXPECT_EQ(ask(210, 150, 300, 200), "move");
 	EXPECT_TRUE(requests.is_waiting());
-	expect_rect(requests.get_asked(), 210, 150, 300, 200);
-	has.x = 210;
-	EXPECT_FALSE(gets(300, 200));
+	expect_rect(requests.get_rect(), 210, 150, 300, 200);
+	EXPECT_TRUE(is_news(210, 150, 300, 200));
 	EXPECT_FALSE(requests.is_waiting());
 	EXPECT_EQ(ask(210, 150, 300, 250), "resize");
 	EXPECT_EQ(ask(0, 0, 100, 100), "both");
@@ -419,7 +435,7 @@ TEST_F(LinuxWindowRequests, WiderAndNarrowerInOneGo)
 
 	// Much later, a size that it has is one that a person gave it, and needs no request
 	now += 10;
-	gets(400, 200);
+	EXPECT_TRUE(is_news(400, 200));
 	EXPECT_EQ(ask(200, 150, 400, 200), "");
 }
 
@@ -429,7 +445,9 @@ TEST_F(LinuxWindowRequests, PlaceThatTheWindowManagerChooses)
 	EXPECT_EQ(ask(0, 0, 300, 200, false), "");
 	EXPECT_EQ(ask(0, 0, 400, 200, false), "resize");
 	// The place it will have is still the one it has
-	expect_rect(requests.get_asked(), 200, 150, 400, 200);
+	expect_rect(requests.get_rect(), 200, 150, 400, 200);
+	EXPECT_TRUE(is_news(20, 40, 400, 200));
+	EXPECT_FALSE(requests.is_waiting());
 }
 
 TEST_F(LinuxWindowRequests, ShownAgain)
@@ -454,17 +472,123 @@ TEST_F(LinuxWindowRequests, OldSizeWhileItOpens)
 	requests.made(has);
 	requests.opens(now);
 	EXPECT_EQ(ask(200, 150, 500, 400), "resize");
-	EXPECT_TRUE(gets(300, 200));
+	EXPECT_FALSE(is_news(300, 200));
+	EXPECT_EQ(again, "resize");
 	EXPECT_TRUE(requests.is_waiting());
-	expect_rect(requests.get_asked(), 200, 150, 500, 400);
-	EXPECT_FALSE(gets(500, 400));
+	expect_rect(requests.get_rect(), 200, 150, 500, 400);
+	EXPECT_TRUE(is_news(500, 400));
 	EXPECT_FALSE(requests.is_waiting());
 
-	// One that doesn't give in is asked three times
-	EXPECT_TRUE(gets(300, 200));
-	EXPECT_TRUE(gets(300, 200));
-	EXPECT_FALSE(gets(300, 200));
-	EXPECT_FALSE(gets(300, 200));
+	// One that doesn't give in is asked three times, and believed when it says no more
+	EXPECT_FALSE(is_news(300, 200));
+	EXPECT_EQ(again, "resize");
+	EXPECT_FALSE(is_news(300, 200));
+	EXPECT_EQ(again, "resize");
+	EXPECT_FALSE(is_news(300, 200));
+	EXPECT_EQ(again, "");
+	requests.believe();
+	EXPECT_TRUE(is_news(300, 200));
+}
+
+TEST_F(LinuxWindowRequests, OldPlaceWhileItOpens)
+{
+	requests.made(has);
+	requests.opens(now);
+	EXPECT_EQ(ask(400, 300, 300, 200), "move");
+	EXPECT_FALSE(is_news(200, 150, 300, 200));
+	EXPECT_EQ(again, "move");
+	EXPECT_EQ(ask(400, 300, 500, 400), "both");
+	EXPECT_FALSE(is_news(200, 150, 300, 200));
+	EXPECT_EQ(again, "both");
+	EXPECT_TRUE(is_news(400, 300, 500, 400));
+}
+
+TEST_F(LinuxWindowRequests, ElsewhereWhileItOpens)
+{
+	// It is at the top left of the screen until its frame has its place
+	requests.made(has);
+	requests.opens(now);
+	EXPECT_FALSE(is_news(0, 0, 300, 200));
+	EXPECT_EQ(again, "");
+	EXPECT_TRUE(requests.is_waiting());
+	EXPECT_GT(requests.get_believed_at(), now);
+	expect_rect(requests.get_rect(), 200, 150, 300, 200);
+	EXPECT_TRUE(is_news(200, 150, 300, 200));
+	EXPECT_FALSE(requests.is_waiting());
+	EXPECT_EQ(requests.get_believed_at(), 0);
+
+	// Where a person moves it to is news at once
+	EXPECT_TRUE(is_news(210, 155, 300, 200));
+
+	// One that stays there for a second is there
+	for (int i = 0; i < 3; i++)
+	{
+		EXPECT_FALSE(is_news(0, 0, 300, 200));
+		now += 0.3;
+		EXPECT_LT(requests.get_believed_at(), now);
+		requests.believe();
+	}
+	now += 0.3;
+	EXPECT_TRUE(is_news(0, 0, 300, 200));
+
+	// So is one that comes there later, or whose place is left to the window manager
+	requests.opens(now);
+	EXPECT_TRUE(is_news(210, 155, 300, 200));
+	now += 1.5;
+	EXPECT_TRUE(is_news(0, 0, 300, 200));
+	EXPECT_EQ(ask(210, 155, 300, 200, false), "");
+	requests.opens(now);
+	EXPECT_TRUE(is_news(0, 0, 300, 200));
+}
+
+TEST_F(LinuxWindowRequests, OpensWithoutAWord)
+{
+	// It has its rect from the start, so that nothing has to be asked for. The window can be
+	// elsewhere at this moment, and what it has is only asked for when nothing is said
+	requests.made(has);
+	EXPECT_EQ(ask(200, 150, 300, 200), "");
+	requests.opens(now);
+	EXPECT_TRUE(requests.is_waiting());
+	expect_rect(requests.get_rect(), 200, 150, 300, 200);
+	EXPECT_GT(requests.get_believed_at(), now);
+	EXPECT_LT(requests.get_believed_at(), now + 0.5);
+
+	now += 0.5;
+	requests.believe();
+	EXPECT_TRUE(is_news(200, 150, 300, 200));
+	EXPECT_FALSE(requests.is_waiting());
+	EXPECT_EQ(requests.get_believed_at(), 0);
+
+	// The window manager has put it elsewhere
+	requests.opens(now);
+	requests.believe();
+	EXPECT_TRUE(is_news(230, 170, 300, 200));
+}
+
+TEST_F(LinuxWindowRequests, ElsewhereForNow)
+{
+	// openbox shows how a window that is restored comes up from the bottom of the screen, and
+	// says from the start that it is where it ends: where a person had moved it, for example
+	requests.made(has);
+	EXPECT_TRUE(is_news(210, 155, 300, 200));
+	has = rect_of(383, 1044, 300, 200);
+	EXPECT_FALSE(is_news_that(210, 155, 300, 200));
+	EXPECT_EQ(again, "");
+	EXPECT_TRUE(requests.is_waiting());
+	EXPECT_GT(requests.get_believed_at(), now + 0.15);
+	expect_rect(requests.get_rect(), 210, 155, 300, 200);
+	EXPECT_TRUE(is_news(210, 155, 300, 200));
+	EXPECT_FALSE(requests.is_waiting());
+	EXPECT_EQ(requests.get_believed_at(), 0);
+
+	// A person moves it faster than the stack hears of it, which gets the newest place each
+	// time
+	has = rect_of(230, 175, 300, 200);
+	EXPECT_TRUE(is_news_that(220, 165, 300, 200));
+	has = rect_of(240, 185, 300, 200);
+	EXPECT_FALSE(is_news_that(230, 175, 300, 200));
+	EXPECT_TRUE(is_news_that(235, 180, 300, 200));
+	expect_rect(requests.get_rect(), 240, 185, 300, 200);
 }
 
 TEST_F(LinuxWindowRequests, OldSizeLater)
@@ -472,9 +596,9 @@ TEST_F(LinuxWindowRequests, OldSizeLater)
 	requests.made(has);
 	requests.opens(now);
 	EXPECT_EQ(ask(200, 150, 500, 400), "resize");
-	gets(500, 400);
+	EXPECT_TRUE(is_news(500, 400));
 	now += 10;
-	EXPECT_FALSE(gets(300, 200));
+	EXPECT_TRUE(is_news(300, 200));
 }
 
 TEST_F(LinuxWindowRequests, MaximizedAndRestoredWhileItOpens)
@@ -483,11 +607,118 @@ TEST_F(LinuxWindowRequests, MaximizedAndRestoredWhileItOpens)
 	// does not do, and the person restores it
 	requests.made(has);
 	requests.opens(now);
-	EXPECT_FALSE(gets(1024, 749));
-	EXPECT_EQ(ask(0, 19, 300, 749), "both");
-	EXPECT_FALSE(gets(1024, 749));
-	EXPECT_FALSE(gets(300, 200));
+	EXPECT_TRUE(is_news(0, 19, 1024, 749));
+	EXPECT_EQ(ask(0, 19, 300, 749), "resize");
+	EXPECT_FALSE(is_news(0, 19, 1024, 749));
+	EXPECT_EQ(again, "");
+	requests.believe();
+	EXPECT_TRUE(is_news(0, 19, 1024, 749));
+	EXPECT_TRUE(is_news(200, 150, 300, 200));
 	EXPECT_FALSE(requests.is_waiting());
+}
+
+TEST_F(LinuxWindowRequests, InSteps)
+{
+	// The window manager is some steps behind. (The stack went back to where that was, and
+	// the script went on from there)
+	requests.made(has);
+	for (int i = 1; i <= 100; i++)
+	{
+		EXPECT_EQ(ask(200 + i, 150, 300, 200), "move") << i;
+		if (i > 5)
+			EXPECT_FALSE(is_news(200 + i - 5, 150, 300, 200)) << i;
+		EXPECT_EQ(again, "") << i;
+		EXPECT_TRUE(requests.is_waiting()) << i;
+		now += 0.001;
+	}
+	for (int i = 96; i <= 99; i++)
+		EXPECT_FALSE(is_news(200 + i, 150, 300, 200)) << i;
+	EXPECT_TRUE(is_news(300, 150, 300, 200));
+	EXPECT_FALSE(requests.is_waiting());
+
+	// The same with its size, and it hears of all steps at the end
+	for (int i = 1; i <= 100; i++)
+		EXPECT_EQ(ask(300, 150, 300 + i, 200 + i), "resize") << i;
+	for (int i = 0; i <= 99; i++)
+		EXPECT_FALSE(is_news(300, 150, 300 + i, 200 + i)) << i;
+	EXPECT_TRUE(is_news(300, 150, 400, 300));
+}
+
+TEST_F(LinuxWindowRequests, ThereAndBack)
+{
+	requests.made(has);
+	EXPECT_EQ(ask(200, 150, 400, 200), "resize");
+	EXPECT_EQ(ask(200, 150, 300, 200), "resize");
+	EXPECT_EQ(ask(200, 150, 400, 200), "resize");
+	EXPECT_TRUE(is_news(400, 200));
+	EXPECT_FALSE(is_news(300, 200));
+	EXPECT_TRUE(is_news(400, 200));
+}
+
+TEST_F(LinuxWindowRequests, SaidTwice)
+{
+	// A person makes it narrower, and a script sets its width as soon as it hears that. Some
+	// window managers say everything twice (xfwm4)
+	requests.made(has);
+	EXPECT_TRUE(is_news(240, 200));
+	EXPECT_EQ(ask(200, 150, 250, 200), "resize");
+	EXPECT_FALSE(is_news(240, 200));
+	EXPECT_NE(requests.get_believed_at(), 0);
+	EXPECT_TRUE(is_news(250, 200));
+	EXPECT_EQ(requests.get_believed_at(), 0);
+	EXPECT_TRUE(is_news(250, 200));
+
+	// The person goes on
+	EXPECT_TRUE(is_news(245, 200));
+	EXPECT_TRUE(is_news(230, 200));
+}
+
+TEST_F(LinuxWindowRequests, NotDone)
+{
+	// When nothing more comes, the old size is the one the window has
+	requests.made(has);
+	EXPECT_EQ(ask(200, 150, 400, 200), "resize");
+	EXPECT_EQ(requests.get_believed_at(), 0);
+	EXPECT_FALSE(is_news(300, 200));
+	const real8 t_first = requests.get_believed_at();
+	EXPECT_GT(t_first, now);
+
+	// (Another request takes time, too)
+	now += 0.1;
+	EXPECT_EQ(ask(200, 150, 410, 200), "resize");
+	EXPECT_GT(requests.get_believed_at(), t_first);
+	EXPECT_FALSE(is_news(300, 200));
+
+	requests.believe();
+	EXPECT_EQ(requests.get_believed_at(), 0);
+	EXPECT_TRUE(is_news(300, 200));
+	EXPECT_FALSE(requests.is_waiting());
+}
+
+TEST_F(LinuxWindowRequests, WhatAPersonDoesIsNews)
+{
+	requests.made(has);
+	EXPECT_EQ(ask(200, 150, 400, 200), "resize");
+	EXPECT_EQ(ask(200, 150, 500, 200), "resize");
+	EXPECT_FALSE(is_news(400, 200));
+	EXPECT_TRUE(is_news(450, 200));
+	EXPECT_TRUE(is_news(400, 200));
+
+	// Also when it is moved while a script is changing its size
+	EXPECT_EQ(ask(200, 150, 300, 200), "resize");
+	EXPECT_TRUE(is_news(210, 155, 300, 200));
+
+	// Or when it is maximized where it was, while a script is moving it
+	EXPECT_EQ(ask(250, 150, 300, 200), "move");
+	EXPECT_TRUE(is_news(210, 155, 800, 600));
+	EXPECT_TRUE(is_news(210, 155, 300, 200));
+
+	// And soon after a script did
+	EXPECT_EQ(ask(200, 150, 300, 200), "move");
+	EXPECT_EQ(ask(100, 150, 300, 200), "move");
+	EXPECT_TRUE(is_news(100, 150, 300, 200));
+	now += 0.5;
+	EXPECT_TRUE(is_news(200, 150, 300, 200));
 }
 
 #endif  // _LINUX_DESKTOP

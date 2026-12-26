@@ -51,9 +51,28 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // or to put a window that was shown into its frame
 #define WINDOW_ANSWER_LIMIT 2.0
 
+// How long, in seconds, a window that was shown can be at the top left of the screen before
+// it is in its place. One that stays there is believed to be there
+#define WINDOW_PLACING_LIMIT 1.0
+
+// How long, in seconds, a window manager has said nothing when it has done all it was asked
+// for. The three that this was measured with answer within 5 milliseconds, and openbox shows
+// for 150 how a window that is restored comes to its place
+#define WINDOW_SILENCE 0.25
+
 // A window manager that has reasons of its own for the size (one that tiles its
 // windows) is not asked for ever
 #define WINDOW_ASK_AGAIN_LIMIT 3
+
+static bool is_same_place(const MCRectangle& p_a, const MCRectangle& p_b)
+{
+	return p_a.x == p_b.x && p_a.y == p_b.y;
+}
+
+static bool is_same_size(const MCRectangle& p_a, const MCRectangle& p_b)
+{
+	return p_a.width == p_b.width && p_a.height == p_b.height;
+}
 
 void MCLinuxWindowRequests::ask(const MCRectangle& p_wanted, const MCRectangle& p_has, bool p_place, real8 p_now, bool& r_move, bool& r_resize)
 {
@@ -62,32 +81,29 @@ void MCLinuxWindowRequests::ask(const MCRectangle& p_wanted, const MCRectangle& 
 	MCRectangle t_last;
 	t_last = p_now < m_asked_until ? m_asked : p_has;
 
-	r_move = p_place &&
-		(m_ask_always ||
-		 p_has.x != p_wanted.x || p_has.y != p_wanted.y ||
-		 t_last.x != p_wanted.x || t_last.y != p_wanted.y);
-	r_resize = m_ask_always ||
-		p_has.width != p_wanted.width || p_has.height != p_wanted.height ||
-		t_last.width != p_wanted.width || t_last.height != p_wanted.height;
+	r_move = p_place && (m_ask_always || !is_same_place(p_has, p_wanted) || !is_same_place(t_last, p_wanted));
+	r_resize = m_ask_always || !is_same_size(p_has, p_wanted) || !is_same_size(t_last, p_wanted);
 	m_ask_always = false;
+	m_is_placed = p_place;
+	m_rect = p_wanted;
+	if (!r_move)
+	{
+		m_rect.x = t_last.x;
+		m_rect.y = t_last.y;
+	}
+	if (!r_move && !r_resize)
+		return;
 
-	if (r_move || r_resize)
-	{
-		m_asked = p_wanted;
-		if (!r_move)
-		{
-			m_asked.x = t_last.x;
-			m_asked.y = t_last.y;
-		}
-		m_asked_until = p_now + WINDOW_ANSWER_LIMIT;
-		m_is_waiting = true;
-	}
-	if (r_resize && m_old_count < kOldSizes && p_now < m_opening_until)
-	{
-		m_old_widths[m_old_count] = t_last.width;
-		m_old_heights[m_old_count] = t_last.height;
-		m_old_count++;
-	}
+	if (p_now >= MCMax(m_asked_until, m_opening_until))
+		forget();
+	remember(t_last);
+	remember(p_has);
+
+	m_asked = m_rect;
+	m_asked_until = p_now + WINDOW_ANSWER_LIMIT;
+	m_is_waiting = true;
+	if (m_believed_at != 0)
+		m_believed_at = p_now + WINDOW_SILENCE;
 }
 
 bool MCLinuxWindowRequests::returns_to_screen()
@@ -98,37 +114,122 @@ bool MCLinuxWindowRequests::returns_to_screen()
 
 void MCLinuxWindowRequests::opens(real8 p_now)
 {
+	if (p_now >= m_asked_until)
+		forget();
 	m_was_shown = true;
 	m_opening_until = p_now + WINDOW_ANSWER_LIMIT;
-	m_old_count = 0;
+	m_placing_until = m_is_placed ? p_now + WINDOW_PLACING_LIMIT : 0;
 	m_asked_again = 0;
+	// The stack has its rect until the window manager says something about the window, or has
+	// said nothing for some time. (openbox puts one that gets no decorations into its place
+	// without a word. When the engine asked for that place too early, the stack was at the
+	// top left of the screen from then on)
+	doubt(p_now);
 }
 
-bool MCLinuxWindowRequests::configured(int p_width, int p_height, real8 p_now)
+bool MCLinuxWindowRequests::configured(const MCRectangle& p_said, const MCRectangle& p_has, real8 p_now, bool& r_move, bool& r_resize)
 {
-	m_is_waiting = false;
-
-	if (p_width == m_asked.width && p_height == m_asked.height)
-		return false;
-
-	bool t_is_old;
-	t_is_old = false;
-	for (uindex_t i = 0; i < m_old_count && !t_is_old; i++)
-		t_is_old = p_width == m_old_widths[i] && p_height == m_old_heights[i];
-
-	// A size that it was never asked for is a person's, who has maximized it for
-	// example, or the window manager's own. The window is open then, and an old
-	// size that comes after that is one it has been restored to
-	if (!t_is_old || m_asked_again == WINDOW_ASK_AGAIN_LIMIT || p_now > m_opening_until)
+	r_move = r_resize = false;
+	if (MCU_equal_rect(p_said, m_rect) && !MCU_equal_rect(p_has, m_rect))
 	{
-		m_old_count = 0;
-		m_opening_until = 0;
+		doubt(p_now);
 		return false;
 	}
 
-	m_asked_again++;
-	m_is_waiting = true;
+	const bool t_is_opening = p_now < m_opening_until;
+	const bool t_is_place = is_same_place(p_has, m_asked);
+	const bool t_is_size = is_same_size(p_has, m_asked);
+	bool t_is_old_place = false, t_is_old_size = false;
+	if (t_is_opening || p_now < m_asked_until)
+	{
+		t_is_old_place = !t_is_place && is_old(p_has, false);
+		t_is_old_size = !t_is_size && is_old(p_has, true);
+	}
+
+	if (t_is_old_size || (t_is_size && t_is_old_place))
+	{
+		doubt(p_now);
+		if (t_is_opening && m_asked_again < WINDOW_ASK_AGAIN_LIMIT)
+		{
+			m_asked_again++;
+			r_move = t_is_old_place;
+			r_resize = t_is_old_size;
+		}
+		return false;
+	}
+
+	if (!t_is_size)
+	{
+		// A size that it was never asked for is a person's, who has maximized it for
+		// example, or the window manager's own. The window is open then, and an old
+		// size that comes after that is one it has been restored to
+		forget();
+		m_opening_until = m_placing_until = 0;
+	}
+	else if (t_is_place)
+		// What else it said before that comes at once, if it is not here yet
+		m_asked_until = MCMin(m_asked_until, p_now + WINDOW_SILENCE);
+	else if (p_now < m_placing_until && p_has.x == 0 && p_has.y == 0)
+	{
+		doubt(p_now);
+		return false;
+	}
+
+	m_rect = p_has;
+	m_is_waiting = false;
+	m_believed_at = 0;
 	return true;
+}
+
+void MCLinuxWindowRequests::doubt(real8 p_now)
+{
+	m_is_waiting = true;
+	m_believed_at = p_now + WINDOW_SILENCE;
+}
+
+void MCLinuxWindowRequests::believe()
+{
+	m_believed_at = 0;
+	forget();
+}
+
+void MCLinuxWindowRequests::remember(const MCRectangle& p_rect)
+{
+	uindex_t i = 0;
+	while (i < m_old_count && !MCU_equal_rect(p_rect, m_old[i]))
+		i++;
+	if (i == kOldRects)
+	{
+		m_is_old_full = true;
+		return;
+	}
+	m_old[i] = p_rect;
+	if (i == m_old_count)
+		m_old_count++;
+}
+
+void MCLinuxWindowRequests::forget()
+{
+	m_old_count = 0;
+	m_is_old_full = false;
+}
+
+bool MCLinuxWindowRequests::is_old(const MCRectangle& p_rect, bool p_size) const
+{
+	for (uindex_t i = 0; i < m_old_count; i++)
+		if (p_size ? is_same_size(p_rect, m_old[i]) : is_same_place(p_rect, m_old[i]))
+			return true;
+	return m_is_old_full;
+}
+
+static void ask_window_manager(GdkWindow *p_window, const MCRectangle& p_rect, bool p_move, bool p_resize)
+{
+	if (p_move && p_resize)
+		gdk_window_move_resize(p_window, p_rect.x, p_rect.y, p_rect.width, p_rect.height);
+	else if (p_move)
+		gdk_window_move(p_window, p_rect.x, p_rect.y);
+	else if (p_resize)
+		gdk_window_resize(p_window, p_rect.width, p_rect.height);
 }
 
 // They are kept with the window
@@ -146,23 +247,77 @@ static MCLinuxWindowRequests& window_requests(GdkWindow *p_window)
 	return *t_requests;
 }
 
-bool MCLinuxWindowConfigured(GdkWindow *p_window, gint p_width, gint p_height)
+bool MCLinuxWindowConfigured(GdkWindow *p_window, const MCRectangle& p_said, MCRectangle& r_rect)
 {
-	MCLinuxWindowRequests& t_requests = window_requests(p_window);
-	if (!t_requests.configured(p_width, p_height, MCS_time()))
+	MCScreenDC *t_screen = static_cast<MCScreenDC *>(MCscreen);
+	if (!t_screen->device_getwindowgeometry(p_window, r_rect))
 		return false;
-	gdk_window_resize(p_window, t_requests.get_asked().width, t_requests.get_asked().height);
-	return true;
+
+	MCLinuxWindowRequests& t_requests = window_requests(p_window);
+	bool t_move, t_resize;
+	if (t_requests.configured(p_said, r_rect, MCscreen->clocktime(), t_move, t_resize))
+		return true;
+	ask_window_manager(p_window, t_requests.get_rect(), t_move, t_resize);
+	t_screen->LookAtWindowsLater();
+	return false;
 }
 
-bool MCLinuxWindowGetAskedRect(GdkWindow *p_window, MCRectangle& r_rect)
+// Of some windows the window manager has said only what was before the last request, and then
+// nothing more: they have stayed there, and their stacks learn it now, as if it said so
+// again. x_next becomes the time of the next look, when that is earlier
+void MCScreenDC::LookAtWindows(real8 p_now, real8& x_next)
+{
+	if (!m_looks_at_windows)
+		return;
+	m_looks_at_windows = false;
+
+	MCStacknode *t_node = MCstacks != nullptr ? MCstacks->topnode() : nullptr;
+	if (t_node == nullptr)
+		return;
+	do
+	{
+		GdkWindow *t_window = t_node->getstack()->getwindow();
+		if (t_window != nullptr)
+			LookAtWindow(t_window, p_now, x_next);
+		t_node = t_node->next();
+	}
+	while (t_node != MCstacks->topnode());
+}
+
+void MCScreenDC::LookAtWindow(GdkWindow *p_window, real8 p_now, real8& x_next)
+{
+	MCLinuxWindowRequests& t_requests = window_requests(p_window);
+	if (t_requests.get_believed_at() == 0)
+		return;
+	if (p_now < t_requests.get_believed_at())
+	{
+		m_looks_at_windows = true;
+		x_next = MCMin(x_next, t_requests.get_believed_at());
+		return;
+	}
+
+	t_requests.believe();
+	MCRectangle t_rect;
+	if (!device_getwindowgeometry(p_window, t_rect))
+		return;
+	GdkEvent *t_event = gdk_event_new(GDK_CONFIGURE);
+	t_event->configure.window = static_cast<GdkWindow *>(g_object_ref(p_window));
+	t_event->configure.send_event = TRUE;
+	t_event->configure.x = t_rect.x;
+	t_event->configure.y = t_rect.y;
+	t_event->configure.width = t_rect.width;
+	t_event->configure.height = t_rect.height;
+	EnqueueEvent(t_event);
+}
+
+bool MCLinuxWindowGetExpectedRect(GdkWindow *p_window, MCRectangle& r_rect)
 {
 	if (p_window == nullptr)
 		return false;
 	const MCLinuxWindowRequests& t_requests = window_requests(p_window);
 	if (!t_requests.is_waiting())
 		return false;
-	r_rect = t_requests.get_asked();
+	r_rect = t_requests.get_rect();
 	return true;
 }
 
@@ -687,14 +842,9 @@ void MCStack::view_device_setgeom(const MCRectangle &p_rect,
     }
     
     bool t_move, t_resize;
-    window_requests(window).ask(p_rect, t_old_rect, t_place, MCS_time(), t_move, t_resize);
+    window_requests(window).ask(p_rect, t_old_rect, t_place, MCscreen->clocktime(), t_move, t_resize);
 
-    if (t_move && t_resize)
-        gdk_window_move_resize(window, p_rect.x, p_rect.y, p_rect.width, p_rect.height);
-    else if (t_move)
-        gdk_window_move(window, p_rect.x, p_rect.y);
-    else if (t_resize)
-        gdk_window_resize(window, p_rect.width, p_rect.height);
+    ask_window_manager(window, p_rect, t_move, t_resize);
 
     // Set the fullscreen-ness of the window appropriately
     // Use the window manager to set to full screen.
@@ -724,7 +874,8 @@ void MCStack::platform_openwindow(Boolean override)
 			MCLinuxWindowRequests& t_requests = window_requests(window);
 			if (t_requests.returns_to_screen())
 				view_platform_setgeom(m_view_rect);
-			t_requests.opens(MCS_time());
+			t_requests.opens(MCscreen->clocktime());
+			static_cast<MCScreenDC *>(MCscreen)->LookAtWindowsLater();
 		}
 		MCscreen -> openwindow(window, override);
 		setmodalhints();
@@ -837,7 +988,7 @@ bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &r_rect)
 	// OXT-Beyond: the rect it will have, if the window manager has not come yet to
 	// what it was asked for. A stack that a script closed, moved and opened at
 	// once had its old rect back in its openStack handler
-	if (!MCLinuxWindowGetAskedRect(w, r_rect) &&
+	if (!MCLinuxWindowGetExpectedRect(w, r_rect) &&
 		!device_getwindowgeometry(w, r_rect))
 		return false;
 	r_rect = screentologicalrect(r_rect);

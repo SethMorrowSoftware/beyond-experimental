@@ -696,10 +696,12 @@ void MCScreenDC::HandleConfigure(const GdkEventConfigure& p_event)
     if (t_stack == nil)
         return;
     
-    // OXT-Beyond: a window that is being opened can get an old size
-    // back. It is asked for its own again, and the stack keeps that
-    if (MCLinuxWindowConfigured(p_event.window, p_event.width, p_event.height))
+    // OXT-Beyond: what the window manager says can be older than what it
+    // was asked for last. The stack keeps its rect then
+    MCRectangle t_screen_rect, t_rect;
+    if (!MCLinuxWindowConfigured(p_event.window, MCRectangleMake(p_event.x, p_event.y, p_event.width, p_event.height), t_screen_rect))
         return;
+    t_rect = screentologicalrect(t_screen_rect);
     
     // OXT-Beyond: only a resizable stack is held to its minimum
     // and maximum size here. A stack that is not resizable asks
@@ -718,7 +720,7 @@ void MCScreenDC::HandleConfigure(const GdkEventConfigure& p_event)
     // window was open. The window keeps the size the stack has.
     if (!t_stack->getflag(F_RESIZABLE))
     {
-        MCdispatcher->wreshape(p_event.window);
+        MCdispatcher->wreshape(p_event.window, &t_rect);
         return;
     }
     
@@ -732,7 +734,7 @@ void MCScreenDC::HandleConfigure(const GdkEventConfigure& p_event)
     t_geom.max_height = t_stack->getmaxheight();
     
     // OXT-Beyond: [[ HiDPI ]] The limits are in logical coords, the
-    // event's size in the screen's pixels.
+    // window's size in the screen's pixels.
     MCGFloat t_scale;
     t_scale = MCLinuxGetLogicalToScreenScale();
     if (t_scale != 1.0)
@@ -746,16 +748,16 @@ void MCScreenDC::HandleConfigure(const GdkEventConfigure& p_event)
         t_geom.max_height = t_maxrect.height;
     }
     
-    gdk_window_constrain_size(&t_geom, GdkWindowHints(t_flags), p_event.width, p_event.height,
+    gdk_window_constrain_size(&t_geom, GdkWindowHints(t_flags), t_screen_rect.width, t_screen_rect.height,
                               &t_new_width, &t_new_height);
     
-    if (t_new_width != p_event.width || t_new_height != p_event.height)
+    if (t_new_width != t_screen_rect.width || t_new_height != t_screen_rect.height)
     {
         gdk_window_unmaximize(p_event.window);
         gdk_window_resize(p_event.window, t_new_width, t_new_height);
     }
     
-    MCdispatcher->wreshape(p_event.window);
+    MCdispatcher->wreshape(p_event.window, &t_rect);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

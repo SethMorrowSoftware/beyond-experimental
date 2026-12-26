@@ -524,17 +524,21 @@ void MCStack::view_configure(bool p_user)
 {
 	MCRectangle t_view_rect;
 	mode_getrealrect(t_view_rect);
+	view_configure_with_rect(p_user, t_view_rect);
+}
 
+void MCStack::view_configure_with_rect(bool p_user, const MCRectangle& p_view_rect)
+{
 	// IM-2014-10-29: [[ Bug 13812 ]] Remove need resize check and unset flag
 	m_view_need_resize = false;
 
-	if (!MCU_equal_rect(t_view_rect, m_view_rect))
+	if (!MCU_equal_rect(p_view_rect, m_view_rect))
 	{
 		// IM-2014-02-13: [[ StackScale ]] Test if the view size has changed
 		bool t_resize;
-		t_resize = t_view_rect.width != m_view_rect.width || t_view_rect.height != m_view_rect.height;
+		t_resize = p_view_rect.width != m_view_rect.width || p_view_rect.height != m_view_rect.height;
 		
-		m_view_rect = t_view_rect;
+		m_view_rect = p_view_rect;
 		
 		view_on_rect_changed();
 		

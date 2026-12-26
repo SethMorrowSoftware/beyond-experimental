@@ -114,7 +114,8 @@ public:
 	IO_stat savestack(MCStack *sptr, const MCStringRef, uint32_t p_version = UINT32_MAX);
 	IO_stat startup(void);
 	
-	void wreshape(Window w);
+	// The window has another rect: p_rect, if that is known already
+	void wreshape(Window w, const MCRectangle *p_rect = nil);
 	void wredraw(Window w, MCPlatformSurfaceRef surface, MCGRegionRef region);
 	void wiconify(Window w);
 	void wuniconify(Window w);

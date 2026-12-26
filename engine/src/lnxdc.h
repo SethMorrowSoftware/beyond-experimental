@@ -173,6 +173,9 @@ class MCScreenDC : public MCUIDC
 	MCString selectiontext;
 	MCClickCounter m_clicks;
 
+	// Whether there are windows to look at again after some time (LookAtWindows)
+	bool m_looks_at_windows = false;
+
 #ifndef _LINUX_GTK3
 	GdkColormap *cmap = nullptr;			// Native colourmap
 	GdkColormap *cmap32 = nullptr;		// 32-bit colourmap
@@ -404,6 +407,12 @@ public:
     
     // Queues an event as a pending event
     void EnqueueEvent(GdkEvent *);
+    
+    // What a window manager has said of a window can turn out to be true
+    // after all when it says nothing more (lnx-window.cpp)
+    void LookAtWindowsLater() { m_looks_at_windows = true; }
+    void LookAtWindows(real8 p_now, real8& x_next);
+    void LookAtWindow(GdkWindow *p_window, real8 p_now, real8& x_next);
     Boolean takeabortkey(void);
     
     // Answers a request for one of the selections (PRIMARY, CLIPBOARD and

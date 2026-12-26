@@ -1887,14 +1887,17 @@ void MCDispatch::property(Window w, Atom atom)
 {
 }
 
-void MCDispatch::wreshape(Window p_window)
+void MCDispatch::wreshape(Window p_window, const MCRectangle *p_rect)
 {
 	MCStack *t_stack;
 	t_stack = findstackd(p_window);
 	if (t_stack == nil)
 		return;
 	
-	t_stack -> view_configure(true);
+	if (p_rect != nil)
+		t_stack -> view_configure_with_rect(true, *p_rect);
+	else
+		t_stack -> view_configure(true);
 	
 	// The wreshape() invocation occurs as a direct result of a system resize window
 	// request. These can occur whilst nested inside a system modal loop thus the normal

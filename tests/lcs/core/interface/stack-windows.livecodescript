@@ -112,6 +112,37 @@ on TestDecorationsOfAClosedStack
    TestAssert "and with them", _Frame() is not the rect of stack "StackWindow"
 end TestDecorationsOfAClosedStack
 
+-- (its places on the way came back from the window manager as if a user had moved it)
+on TestManySmallSteps
+   local tWait, tScript
+   _OpenWindow
+   put "on moveStack" & return & "set the uMoves of me to the uMoves of me + 1" & return & \
+         "end moveStack" & return into tScript
+   put "on resizeStack" & return & "set the uSizes of me to the uSizes of me + 1" & return & \
+         "end resizeStack" & return after tScript
+   set the script of stack "StackWindow" to tScript
+   repeat for each item tWait in "0,1"
+      set the rect of stack "StackWindow" to kRect
+      wait kMoment milliseconds with messages
+      set the uMoves of stack "StackWindow" to 0
+      set the uSizes of stack "StackWindow" to 0
+      repeat 100
+         set the left of stack "StackWindow" to the left of stack "StackWindow" + 1
+         wait tWait milliseconds with messages
+      end repeat
+      wait kMoment milliseconds with messages
+      TestAssertIs "moved in 100 steps, waiting" && tWait && "ms", the rect of stack "StackWindow", "300,150,600,350"
+      TestAssertIs "without a resizeStack", the uSizes of stack "StackWindow", 0
+      repeat 100
+         set the width of stack "StackWindow" to the width of stack "StackWindow" + 1
+         wait tWait milliseconds with messages
+      end repeat
+      wait kMoment milliseconds with messages
+      TestAssertIs "widened in 100 steps, waiting" && tWait && "ms", the width of stack "StackWindow", 400
+      TestAssertIs "each with one resizeStack", the uSizes of stack "StackWindow", 100
+   end repeat
+end TestManySmallSteps
+
 -- (it came where the mouse was, though the script gave it a place. In an engine of its
 -- own, as the menu stays attached to the object that opens it until the mouse is clicked)
 on TestPopupStackAtAPlace

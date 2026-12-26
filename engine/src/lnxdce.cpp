@@ -157,6 +157,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 
 		real8 eventtime = exittime;
 		donepending = handlepending(curtime, eventtime, dispatch);
+		LookAtWindows(curtime, eventtime);
 		bool t_signalled = siguser();
 		
 		// MM-2012-09-04: Make sure MCModeQueueEvents is called.  This is used by the property listener feature.

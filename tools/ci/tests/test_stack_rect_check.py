@@ -146,8 +146,8 @@ class EngineFix(unittest.TestCase):
         start = text.index('void MCLinuxWindowRequests::ask(')
         body = text[start:text.index('\n}\n', start)]
         self.assertIn('t_last = p_now < m_asked_until ? m_asked : p_has;', body)
-        for part in ('t_last.x != p_wanted.x', 't_last.y != p_wanted.y',
-                     't_last.width != p_wanted.width', 't_last.height != p_wanted.height'):
+        for part in ('!is_same_place(p_has, p_wanted) || !is_same_place(t_last, p_wanted)',
+                     '!is_same_size(p_has, p_wanted) || !is_same_size(t_last, p_wanted)'):
             self.assertIn(part, body)
 
     def test_a_window_shown_again_is_asked_before_it_is_mapped(self):
