@@ -689,7 +689,7 @@ void MCStack::kfocusset(MCControl *target)
 
 	// A handler of the messages about the focus may delete the target or the stack
 	MCObjectKeeper t_keeper(this);
-	MCObjectKeeper t_target_keeper(target);
+	t_keeper.keep(target);
 	if (MCactivefield && target != NULL && MCactivefield != target)
 	{
 		MCactivefield->unselect(False, True);
@@ -866,7 +866,7 @@ void MCStack::ungroup(MCGroup *source)
 	// A handler of the messages about the selection may go to another card, or
 	// delete the controls, the group, the card or the stack
 	MCObjectKeeper t_keeper(this);
-	MCObjectKeeper t_source_keeper(source);
+	t_keeper.keep(source);
 
 	MCselected->clear(True);
 	if (isdeleted() || source->isdeleted())
@@ -928,7 +928,7 @@ void MCStack::startedit(MCGroup *group)
 	// A handler of these messages may delete the group or the stack, close the
 	// stack, or start to edit a group itself
 	MCObjectKeeper t_keeper(this);
-	MCObjectKeeper t_group_keeper(group);
+	t_keeper.keep(group);
 	if (editing != NULL)
 		stopedit();
 	else

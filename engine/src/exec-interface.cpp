@@ -4456,8 +4456,8 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
     t_stack = p_card -> getstack();
     
 	// A handler of the messages of all this may delete the card, or a stack
-	MCObjectKeeper t_card_keeper(p_card);
-	MCObjectKeeper t_stack_keeper(t_stack);
+	MCObjectKeeper t_keeper(p_card);
+	t_keeper.keep(t_stack);
     
 	MCRectangle rel;
 	MCStack *parentptr = nullptr;
@@ -4529,7 +4529,7 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 		MCRedrawForceUnlockScreen();
 	}
     
-	MCObjectKeeper t_oldstack_keeper(oldstack);
+	t_keeper.keep(oldstack);
 	if (oldstack != NULL)
 	{
 		// MW-2011-10-01: [[ Effects ]] Snapshot the old stack window.
@@ -4696,7 +4696,7 @@ void MCInterfaceExecGoCardEnd(MCExecContext& ctxt, bool p_is_start)
 
 void MCInterfaceExecGoHome(MCExecContext& ctxt, MCCard *p_card)
 {
-	MCObjectKeeper t_card_keeper(p_card);
+	MCObjectKeeper t_keeper(p_card);
 	MCStack *t_stack = MCdefaultstackptr;
 	if (p_card -> getstack() != t_stack)
 	{

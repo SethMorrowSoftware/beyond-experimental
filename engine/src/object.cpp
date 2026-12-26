@@ -6588,41 +6588,46 @@ void MCObjectDeletion::message(MCNameRef p_message)
 		m_object->message(p_message);
 }
 
+void MCObjectKeeper::keep(MCObject *p_object)
+{
+	if (p_object == nullptr || p_object->isdeleted())
+		return;
+
+	void *t_cookie;
+	MCDeletedObjectsOnObjectSuspendDeletion(p_object, t_cookie);
+	if (t_cookie == nullptr)
+		return;
+
+	Kept *t_kept = new (nothrow) Kept;
+	if (t_kept == nullptr)
+	{
+		MCDeletedObjectsOnObjectResumeDeletion(p_object, t_cookie);
+		return;
+	}
+	t_kept->object = p_object;
+	t_kept->cookie = t_cookie;
+	t_kept->next = m_kept;
+	m_kept = t_kept;
+}
+
+MCObjectKeeper::~MCObjectKeeper(void)
+{
+	while (m_kept != nullptr)
+	{
+		Kept *t_kept = m_kept;
+		m_kept = t_kept->next;
+		MCDeletedObjectsOnObjectResumeDeletion(t_kept->object, t_kept->cookie);
+		delete t_kept;
+	}
+}
+
 MCOwnersKeeper::MCOwnersKeeper(MCObject *p_object)
-	: m_owners(nullptr)
+	: MCObjectKeeper(nullptr)
 {
 	MCObject *t_object = p_object;
 	while (t_object->gettype() != CT_STACK
 	        && (t_object = t_object->getparent()) != nullptr)
-	{
-		void *t_cookie = nullptr;
-		if (!t_object->isdeleted())
-			MCDeletedObjectsOnObjectSuspendDeletion(t_object, t_cookie);
-		if (t_cookie == nullptr)
-			continue;
-
-		Owner *t_owner = new (nothrow) Owner;
-		if (t_owner == nullptr)
-		{
-			MCDeletedObjectsOnObjectResumeDeletion(t_object, t_cookie);
-			return;
-		}
-		t_owner->object = t_object;
-		t_owner->cookie = t_cookie;
-		t_owner->next = m_owners;
-		m_owners = t_owner;
-	}
-}
-
-MCOwnersKeeper::~MCOwnersKeeper(void)
-{
-	while (m_owners != nullptr)
-	{
-		Owner *t_owner = m_owners;
-		m_owners = t_owner->next;
-		MCDeletedObjectsOnObjectResumeDeletion(t_owner->object, t_owner->cookie);
-		delete t_owner;
-	}
+		keep(t_object);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

@@ -1117,8 +1117,8 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 
 	// A handler of the messages below may delete the stack or one of the cards
 	MCObjectKeeper t_keeper(this);
-	MCObjectKeeper t_old_card_keeper(oldcard);
-	MCObjectKeeper t_card_keeper(card);
+	t_keeper.keep(oldcard);
+	t_keeper.keep(card);
 	if (card != oldcard)
 	{
 		if (MCfoundfield)

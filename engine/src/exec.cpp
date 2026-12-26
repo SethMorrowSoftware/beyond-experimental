@@ -993,10 +993,23 @@ bool MCExecContext::TryToEvaluateExpressionAsNonStrictBool(MCExpression * p_expr
 {
     MCAssert(p_expr != nil);
 
-    return TryUntilItWorks(*this, line, pos, p_error, [&]()
+    // As TryUntilItWorks does it, but written out. The condition of an if is on
+    // the stack while the handlers run that it calls, and in 32-bit engines
+    // Visual C++ makes such a lambda a function of its own.
+    for (;;)
     {
-        return EvalExprAsNonStrictBool(p_expr, p_error, r_value);
-    });
+        bool t_worked;
+        MC_PART_OF_CALLS
+        t_worked = EvalExprAsNonStrictBool(p_expr, p_error, r_value);
+        if (t_worked)
+            return true;
+
+        if (!MCB_retry(*this, line, pos, p_error))
+        {
+            LegacyThrow(p_error);
+            return false;
+        }
+    }
 }
 
 bool MCExecContext::TryToSetVariable(MCVarref *p_var, uint2 line, uint2 pos, Exec_errors p_error, MCExecValue p_value)

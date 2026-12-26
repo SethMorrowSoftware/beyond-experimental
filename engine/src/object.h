@@ -1845,30 +1845,39 @@ public:
 ////////////////////////////////////////////////////////////////////////////////
 
 // While there is one, its object stays in memory although a script may delete it
-// (then isdeleted()). For what goes on with an object after it has sent a
-// message to another one: a message itself keeps its own object.
+// (then isdeleted()), and so do the others that it is given to keep. For what
+// goes on with an object after it has sent a message to another one: a message
+// itself keeps its own object.
+//
+// An object that something keeps already is not kept twice, and the others are
+// noted outside the stack of the engine: a handler that sends a message to
+// itself takes no more of the recursionLimit for this than a pointer each time.
 class MCObjectKeeper
 {
 public:
 	explicit MCObjectKeeper(MCObject *p_object)
-		: m_object(p_object), m_cookie(nullptr)
+		: m_kept(nullptr)
 	{
-		if (m_object != nullptr && !m_object->isdeleted())
-			MCDeletedObjectsOnObjectSuspendDeletion(m_object, m_cookie);
+		keep(p_object);
 	}
 
-	~MCObjectKeeper(void)
-	{
-		if (m_cookie != nullptr)
-			MCDeletedObjectsOnObjectResumeDeletion(m_object, m_cookie);
-	}
+	~MCObjectKeeper(void);
+
+	// One more object, until this keeper goes. (nullptr is none)
+	void keep(MCObject *p_object);
 
 private:
 	MCObjectKeeper(const MCObjectKeeper&);
 	MCObjectKeeper& operator=(const MCObjectKeeper&);
 
-	MCObject *m_object;
-	void *m_cookie;
+	struct Kept
+	{
+		MCObject *object;
+		void *cookie;
+		Kept *next;
+	};
+
+	Kept *m_kept;
 };
 
 // While there is one, its object is being deleted. A handler of a message about
@@ -1908,28 +1917,10 @@ private:
 // The same for what an object is on: its groups, its card and its stack. A
 // message keeps these as well, as it was one of them that sent it, often, and
 // that goes on after it.
-//
-// An owner that something keeps already is not kept twice, and the others are
-// noted outside the stack of the engine: a handler that sends a message to
-// itself takes no more of the recursionLimit for this than a pointer each time.
-class MCOwnersKeeper
+class MCOwnersKeeper : public MCObjectKeeper
 {
 public:
 	explicit MCOwnersKeeper(MCObject *p_object);
-	~MCOwnersKeeper(void);
-
-private:
-	MCOwnersKeeper(const MCOwnersKeeper&);
-	MCOwnersKeeper& operator=(const MCOwnersKeeper&);
-
-	struct Owner
-	{
-		MCObject *object;
-		void *cookie;
-		Owner *next;
-	};
-
-	Owner *m_owners;
 };
 
 #endif
