@@ -78,7 +78,7 @@ class TheCommit(unittest.TestCase):
         self.assertLess(guard.start(), min(reads),
                         "the handler reads a character before it looks for a commit with none")
         # It comes after the check for a focused field, which it needs.
-        self.assertLess(text.index("if (t_field == nil)"), guard.start())
+        self.assertLess(text.index("if (!t_field)"), guard.start())
 
     def test_a_commit_keeps_the_text(self):
         # stopcomposition(True, ...) would delete the marked text; a

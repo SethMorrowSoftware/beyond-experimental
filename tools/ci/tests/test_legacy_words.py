@@ -322,7 +322,7 @@ class TheEngine(unittest.TestCase):
         self.assertIn('\telse\n\t\treturn;', self.legacy)
         # (which is a Mac's look only)
         self.assertRegex(read('engine', 'src', 'mctheme.h'),
-                         r'#define IsMacLFAM\(\) \([^\n]*LF_NATIVEMAC[^\n]*\)')
+                         r'inline bool IsMacLFAM\(void\) \{ return [^\n]* == LF_NATIVEMAC; \}')
 
     def test_a_name_on_a_macs_face(self):
         # a push button or a menu whose face the Mac draws, and a pulldown
