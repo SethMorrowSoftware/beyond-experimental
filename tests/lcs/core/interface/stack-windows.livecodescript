@@ -172,6 +172,31 @@ on TestDecorationsOfAClosedStack
    TestAssert "and with them", _Frame() is not the rect of stack "StackWindow"
 end TestDecorationsOfAClosedStack
 
+-- (Windows: the app ended with one that is minimized)
+on TestIgnoreMouseEventsOfAStackWithoutAWindowToSee
+   local tHow
+   repeat for each item tHow in "closed,minimized"
+      _OpenWindow
+      if tHow is "closed" then
+         close stack "StackWindow"
+      else
+         set the iconic of stack "StackWindow" to true
+      end if
+      wait kMoment milliseconds with messages
+      set the ignoreMouseEvents of stack "StackWindow" to true
+      TestAssertIs tHow, the ignoreMouseEvents of stack "StackWindow", true
+      if tHow is "closed" then
+         go stack "StackWindow"
+      else
+         set the iconic of stack "StackWindow" to false
+      end if
+      wait kMoment milliseconds with messages
+      TestAssertIs tHow & ", and on the screen again", the rect of stack "StackWindow", kRect
+      set the ignoreMouseEvents of stack "StackWindow" to false
+      delete stack "StackWindow"
+   end repeat
+end TestIgnoreMouseEventsOfAStackWithoutAWindowToSee
+
 -- (its places on the way came back from the window manager as if a user had moved it)
 on TestManySmallSteps
    local tWait, tScript

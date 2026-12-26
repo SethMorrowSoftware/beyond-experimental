@@ -622,7 +622,7 @@ void MCStack::constrain(intptr_t lp)
 
 void MCStack::enablewindow(bool p_enable)
 {
-	EnableWindow((HWND)getw() -> handle . window, p_enable);
+	EnableWindow((HWND)window -> handle . window, p_enable);
 }
 
 // MERG-2014-06-02: [[ IgnoreMouseEvents ]] Stub for ignoreMouseEvents.
@@ -639,12 +639,13 @@ void MCStack::updateignoremouseevents(void)
 	
 	getstyle(t_window_style, t_window_style_ex);
 	
-	SetWindowLongA((HWND)getw() -> handle . window, GWL_EXSTYLE, t_window_style_ex);
+	// (getw() has none for a stack that is closed or minimized, though it keeps its window)
+	SetWindowLongA((HWND)window -> handle . window, GWL_EXSTYLE, t_window_style_ex);
 
 	// (A window that is layered isn't seen before it is given its opacity. What
 	// is composited has that in its picture)
 	if ((t_window_style_ex & WS_EX_LAYERED) != 0 && isopaque() && (m_window_shape == NULL || m_window_shape -> is_sharp))
-		SetLayeredWindowAttributes((HWND)getw() -> handle . window, 0, blendlevel * 255 / 100, LWA_ALPHA);
+		SetLayeredWindowAttributes((HWND)window -> handle . window, 0, blendlevel * 255 / 100, LWA_ALPHA);
 }
 
 void MCStack::updatemodifiedmark(void)

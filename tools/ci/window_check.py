@@ -307,6 +307,9 @@ def scenarios(kind):
         ('palettes are hidden when another program is in front', opened('Main') + make('Palette') +
          ['do set the hidePalettes to true'] + after(['palette ' + PALETTE]) +
          ['leave', 'wait 200', 'look', 'come back', 'wait 200', 'look', 'do set the hidePalettes to false']),
+        ('palettes are hidden, and one is minimized', opened('Main') + make('Palette') +
+         ['do set the hidePalettes to true'] + after(['palette ' + PALETTE, 'set the iconic of %s to true' % PALETTE]) +
+         ['leave', 'wait 200', 'look', 'come back', 'wait 200', 'look', 'do set the hidePalettes to false']),
         ('a stack is opened while another program is in front', opened('Main') + make('Other') +
          ['leave', 'wait 200', 'look'] + after(['go ' + OTHER]) + ['come back', 'wait 200', 'look']),
     ]

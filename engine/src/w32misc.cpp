@@ -66,7 +66,8 @@ void MCStacklist::hidepalettes(Boolean hide)
 	do
 	{
 		MCStack *sptr = tptr->getstack();
-		if (sptr->getrealmode() == WM_PALETTE && sptr->getflag(F_VISIBLE))
+		// (one that is minimized has none here: that ended the app)
+		if (sptr->getrealmode() == WM_PALETTE && sptr->getflag(F_VISIBLE) && sptr->getw() != NULL)
 			if (MCInterfaceWindowSettings() . hide_palettes)
 			{
 				// Show the window non-active (to avoid messing with the focus),
@@ -82,12 +83,8 @@ void MCStacklist::hidepalettes(Boolean hide)
 				}
 
 			}
-			else if (sptr->getw() != NULL)
-			{
-				// OK-2007-04-19: Bug 4728, When hiding a palette with a windowShape
-				// sptr->getw() can return null, causing crash here.
+			else
 				PostMessageA((HWND)sptr->getw()->handle.window, WM_NCACTIVATE, !hide, 0);
-			}
 				
 		tptr = tptr->next();
 	}
