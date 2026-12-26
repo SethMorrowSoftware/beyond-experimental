@@ -67,6 +67,7 @@ FAT_MAGIC, FAT_MAGIC_64 = 0xcafebabe, 0xcafebabf
 LC_SEGMENT, LC_SEGMENT_64, LC_SYMTAB = 0x1, 0x19, 0x2
 LC_DYLD_INFO, LC_DYLD_INFO_ONLY, LC_DYLD_EXPORTS_TRIE = 0x22, 0x80000022, 0x80000033
 LC_ID_DYLIB = 0xd
+LC_CODE_SIGNATURE = 0x1d
 LC_DYLIB_LOADS = {0xc: 'load', 0x80000018: 'weak', 0x8000001f: 'reexport', 0x20: 'lazy', 0x80000023: 'upward'}
 LC_RPATH = 0x8000001c
 LC_VERSION_MIN_MACOSX = 0x24
@@ -362,20 +363,81 @@ def parse_macho(data, names=False):
         raise FormatError('truncated or malformed Mach-O file: %s' % e)
 
 
+def _fat_slices(data):
+    """[(cputype, offset, size, alignment)] of a universal Mach-O file, or
+    None for a thin one."""
+    be = struct.unpack_from('>I', data, 0)[0]
+    if be not in (FAT_MAGIC, FAT_MAGIC_64):
+        return None
+    slices = []
+    for i in range(struct.unpack_from('>I', data, 4)[0]):
+        if be == FAT_MAGIC:
+            cpu, _, off, size, align = struct.unpack_from('>iiIII', data, 8 + 20 * i)
+        else:
+            cpu, _, off, size, align, _ = struct.unpack_from('>iiQQII', data, 8 + 32 * i)
+        slices.append((cpu & 0xffffffff, off, size, 1 << align))
+    return slices
+
+
 def macho_slices(data):
     """[(cputype, offset, size)] of a thin or universal Mach-O file."""
-    be = struct.unpack_from('>I', data, 0)[0]
-    if be in (FAT_MAGIC, FAT_MAGIC_64):
-        n = struct.unpack_from('>I', data, 4)[0]
-        out = []
-        for i in range(n):
-            if be == FAT_MAGIC:
-                cpu, _, off, size, _ = struct.unpack_from('>iiIII', data, 8 + 20 * i)
-            else:
-                cpu, _, off, size, _, _ = struct.unpack_from('>iiQQII', data, 8 + 32 * i)
-            out.append((cpu & 0xffffffff, off, size))
-        return out
-    return [(None, 0, len(data))]
+    slices = _fat_slices(data)
+    if slices is None:
+        return [(None, 0, len(data))]
+    return [one[:3] for one in slices]
+
+
+def universal_problems(data):
+    """What macOS does not accept in how a universal Mach-O program is put
+    together, as lines; none for one that it takes, and for a thin one.
+    codesign says of such a program only that the "main executable failed
+    strict validation", and does not sign it. The rules are those of Apple's
+    Security framework (Universal and MachO::validateStructure in its
+    macho++.cpp): between two slices there is less empty space than the
+    alignment of the second, all of it zeros; nothing follows the last
+    slice; and each slice ends where its __LINKEDIT does. That a slice
+    begins at a multiple of its alignment is what the kernel wants."""
+    problems, end = [], None
+    for cpu, offset, size, alignment in sorted(_fat_slices(data) or [], key=lambda one: one[1]):
+        name = MACHO_CPUS.get(cpu, 'cpu-0x%x' % cpu)
+        if offset % alignment:
+            problems.append('%s begins at %d, which is no multiple of %d' % (name, offset, alignment))
+        if end is not None:
+            if not 0 <= offset - end < alignment:
+                problems.append('%s has %d bytes of empty space before it, and %d are too many'
+                                % (name, offset - end, alignment))
+            if data[end:offset].strip(b'\0'):
+                problems.append('the space before %s is not empty' % name)
+        end = offset + size
+        linkedit = _segment_end(data[offset:end], '__LINKEDIT')
+        if linkedit != size:
+            problems.append('%s is %d bytes long, and its __LINKEDIT ends at %s' % (name, size, linkedit))
+    if end is not None and end != len(data):
+        problems.append('%d bytes follow the last slice' % (len(data) - end))
+    return problems
+
+
+def _segment_end(s, segment):
+    """Where the segment of that name of a thin Mach-O image ends in the
+    file, or None when it has none."""
+    for order, cmd, o in load_commands(s):
+        if cmd in (LC_SEGMENT, LC_SEGMENT_64) and s[o + 8:o + 24].rstrip(b'\0') == segment.encode('ascii'):
+            return sum(struct.unpack_from(order + 'QQ', s, o + 40) if cmd == LC_SEGMENT_64
+                       else struct.unpack_from(order + 'II', s, o + 32))
+    return None
+
+
+def load_commands(s):
+    """(byte order, command, its offset) for each load command of a thin
+    Mach-O image."""
+    order = '<' if struct.unpack_from('<I', s, 0)[0] in (MH_MAGIC, MH_MAGIC_64) else '>'
+    o = 32 if struct.unpack_from(order + 'I', s, 0)[0] == MH_MAGIC_64 else 28
+    for _ in range(struct.unpack_from(order + 'I', s, 16)[0]):
+        cmd, size = struct.unpack_from(order + 'II', s, o)
+        if size < 8:
+            raise FormatError('load command of size %d' % size)
+        yield order, cmd, o
+        o += size
 
 
 def _parse_macho(data, names):
