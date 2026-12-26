@@ -189,9 +189,9 @@ void MCPrinter::SetDeviceName(MCStringRef p_name)
 		MCresult -> sets("unknown printer");
 }
 
-const char *MCPrinter::GetDeviceName(void)
+bool MCPrinter::CopyDeviceName(MCStringRef& r_name)
 {
-	return DoFetchName();
+	return DoFetchName(r_name);
 }
 
 void MCPrinter::SetDeviceSettings(MCDataRef p_settings)

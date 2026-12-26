@@ -1324,7 +1324,7 @@ protected:
 	virtual void DoFinalize(void);
 	virtual bool DoReset(MCStringRef p_name);
 	virtual bool DoResetSettings(MCDataRef p_settings);
-	virtual const char *DoFetchName(void);
+	virtual bool DoFetchName(MCStringRef& r_name);
 	virtual void DoFetchSettings(void *&r_buffer, uint4 &r_length);
 	virtual void DoResync(void);
 	virtual MCPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner);
@@ -1335,14 +1335,13 @@ protected:
 private:
 	void ResetPaper(void);
 
-	char *m_name;
+	MCStringRef m_name;
 	MCArrayRef m_pdf_info;
 };
 
 MCEmscriptenPrinter::MCEmscriptenPrinter(MCStringRef p_name, MCArrayRef p_pdf_info)
-	: m_name(nullptr), m_pdf_info(nil)
+	: m_name(MCValueRetain(p_name)), m_pdf_info(nil)
 {
-	/* UNCHECKED */ MCStringConvertToCString(p_name, m_name);
 	if (p_pdf_info != nil)
 	{
 		m_pdf_info = MCValueRetain(p_pdf_info);
@@ -1355,7 +1354,7 @@ MCEmscriptenPrinter::~MCEmscriptenPrinter(void)
 	 * (exec-printing.cpp); finalizing twice does no harm */
 	Finalize();
 	MCValueRelease(m_pdf_info);
-	MCMemoryDeleteArray(m_name);
+	MCValueRelease(m_name);
 }
 
 /* The paper is the browser's language's country's, as on the desktop it
@@ -1377,7 +1376,7 @@ MCEmscriptenPrinter::ResetPaper(void)
 void
 MCEmscriptenPrinter::DoInitialize(void)
 {
-	if (m_pdf_info == nil && (m_name == nullptr || *m_name == '\0'))
+	if (m_pdf_info == nil && MCStringIsEmpty(m_name))
 	{
 		ResetPaper();
 	}
@@ -1395,7 +1394,7 @@ MCEmscriptenPrinter::DoReset(MCStringRef p_name)
 {
 	if (p_name != nil && !MCStringIsEmpty(p_name))
 	{
-		return m_name != nullptr && MCStringIsEqualToCString(p_name, m_name, kMCCompareCaseless);
+		return MCStringIsEqualTo(p_name, m_name, kMCCompareCaseless);
 	}
 	ResetPaper();
 	return true;
@@ -1408,10 +1407,10 @@ MCEmscriptenPrinter::DoResetSettings(MCDataRef p_settings)
 	return MCDataIsEmpty(p_settings);
 }
 
-const char *
-MCEmscriptenPrinter::DoFetchName(void)
+bool
+MCEmscriptenPrinter::DoFetchName(MCStringRef& r_name)
 {
-	return m_name != nullptr ? m_name : "";
+	return MCStringCopy(m_name, r_name);
 }
 
 void

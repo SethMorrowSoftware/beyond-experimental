@@ -1005,7 +1005,7 @@ void MCPrintingSetPrintDeviceSettings(MCExecContext& ctxt, MCDataRef p_settings)
 
 void MCPrintingGetPrintDeviceName(MCExecContext& ctxt, MCStringRef &r_name)
 {
-	if (MCStringCreateWithCString(MCprinter -> GetDeviceName(), r_name))
+	if (MCprinter -> CopyDeviceName(r_name))
 		return;
 
 	ctxt . Throw();

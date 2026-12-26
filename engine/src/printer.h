@@ -232,7 +232,7 @@ public:
 	// Device configuration properties
 	//
 	void SetDeviceName(MCStringRef p_name);
-	const char *GetDeviceName(void);
+	bool CopyDeviceName(MCStringRef& r_name);
 
 	void SetDeviceSettings(MCDataRef p_settings);
 	bool CopyDeviceSettings(MCDataRef &r_settings);
@@ -341,7 +341,7 @@ protected:
 	// Return the name of the currently selected printer - this should
 	// be stored from a previous call to DoReset/DoResetSettings.
 	//
-	virtual const char *DoFetchName(void) = 0;
+	virtual bool DoFetchName(MCStringRef& r_name) = 0;
 
 	// Return the printer settings string - this should be computed on
 	// demand.
@@ -606,7 +606,7 @@ protected:
 	bool DoReset(MCStringRef p_name);
 	bool DoResetSettings(MCDataRef p_settings);
     
-	const char *DoFetchName(void);
+	bool DoFetchName(MCStringRef& r_name);
 	void DoFetchSettings(void*& r_bufer, uint4& r_length);
     
 	void DoResync(void);
