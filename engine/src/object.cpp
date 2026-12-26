@@ -3498,6 +3498,9 @@ void MCObject::drawdirectionaltext(MCDC *dc, int2 sx, int2 sy, MCStringRef p_str
 
 Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_errors, MCStringRef *r_parse_errors)
 {
+	// What runs may delete the object
+	MCObjectKeeper t_keeper(this);
+
 	MCAutoStringRef t_temp_script;
 	/* UNCHECKED */ MCStringFormat(&t_temp_script, "on message\n%@\nend message\n", sptr);
 	

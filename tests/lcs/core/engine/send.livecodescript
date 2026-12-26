@@ -97,6 +97,29 @@ on TestSendDeleteMe
 	TestAssert "execute 'delete me' using send", there is not a stack it
 end TestSendDeleteMe
 
+-- What follows in the same script still has the object as me. (It crashed)
+on TestSendDeleteMeAndGoOn
+	local tStack
+	global gSendGoesOn
+	create stack
+	put it into tStack
+	set the defaultStack to the short name of tStack
+
+	put empty into gSendGoesOn
+	create button "goes"
+	send "delete me;global gSendGoesOn;put the short name of me into gSendGoesOn;" & \
+		"create button;put comma & word 1 of it after gSendGoesOn" to button "goes"
+	TestAssertIs "after the button is deleted", gSendGoesOn, "goes,button"
+	TestAssert "it is deleted", there is not a button "goes"
+
+	-- with the stack that it is on
+	put empty into gSendGoesOn
+	create button "goes"
+	send "delete" && tStack & ";global gSendGoesOn;put the short name of me into gSendGoesOn" to button "goes"
+	TestAssertIs "after the stack is deleted", gSendGoesOn, "goes"
+	TestAssert "that is deleted", there is not a tStack
+end TestSendDeleteMeAndGoOn
+
 on TestSendScript
 	local tStack
 	create stack
