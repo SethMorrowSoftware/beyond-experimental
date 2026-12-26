@@ -384,6 +384,9 @@ void MCScreenDC::HandleKey(GdkEventKey& p_event, Boolean& x_abort)
     
     // Convert the key event into a Unicode character
     codepoint_t t_codepoint = gdk_keyval_to_unicode(p_event.keyval);
+    // (GDK 3 has one for Tab, Return, Escape and the like too: as with GDK 2, none)
+    if (t_codepoint < 0x20 || t_codepoint == 0x7F)
+        t_codepoint = 0;
     MCAutoStringRef t_text;
     if (t_codepoint != 0)
         /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)&t_codepoint, sizeof(t_codepoint), kMCStringEncodingUTF32, false, &t_text);
