@@ -114,8 +114,6 @@ extern Boolean MChypertalkshowgroups;
 extern MCRectangle MCwbr;
 
 extern real8 MCinfinity;
-extern char* MCstackbottom;
-extern Boolean MCcheckstack;
 extern Boolean MCswapbytes;
 extern Boolean MCtranslatechars;
 extern Boolean MCdragging;
@@ -126,26 +124,6 @@ extern MCStack **MCusing;
 extern uint2 MCnusing;
 extern uint2 MCiconicstacks;
 extern MCSemaphore MCwaitdepth;
-extern uint4 MCrecursionlimit;
-
-// OXT-Beyond: whether handlers call each other as deep as they may already.
-// p_here is the address of a local variable: where the C stack is now.
-#if defined(__EMSCRIPTEN__)
-// (in a page, the browser's stack can be full before that: em-callstack.cpp)
-extern bool MCEmscriptenIsCallStackFull(uint32_t p_held);
-#endif
-inline bool MCHandlersAreTooDeep(char *p_here)
-{
-	if (!MCcheckstack)
-		return false;
-	if (MCU_abs(MCstackbottom - p_here) > MCrecursionlimit)
-		return true;
-#if defined(__EMSCRIPTEN__)
-	return MCEmscriptenIsCallStackFull(MCU_abs(MCstackbottom - p_here));
-#else
-	return false;
-#endif
-}
 
 
 extern MCUndolist *MCundos;
@@ -292,11 +270,6 @@ extern Boolean MCcursorcanbealpha;
 extern Boolean MCcursorcanbecolor;
 extern Boolean MCcursorbwonly;
 extern int32_t MCcursormaxsize;
-
-// MW-2010-10-01: Stack limits - MCpendingstacklimit is the uncommitted
-//   limit. MCstacklimit is the current limit.
-extern uint32_t MCpendingstacklimit;
-extern uint32_t MCstacklimit;
 
 extern Boolean MCappisactive;
 

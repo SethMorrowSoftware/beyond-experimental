@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "flst.h"
 #include "globals.h"
+#include "callstack.h"
 #include "license.h"
 #include "mode.h"
 #include "redraw.h"

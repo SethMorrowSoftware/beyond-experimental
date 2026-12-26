@@ -151,6 +151,7 @@
 			'src/mode.h',
 			'src/async.h',
 			'src/async-core.h',
+			'src/callstack.h',
 			'src/notify.h',
 			'src/osspec.h',
 			'src/parsedef.h',
@@ -186,6 +187,7 @@
 			'src/md5.cpp',
 			'src/async.cpp',
 			'src/async-core.cpp',
+			'src/callstack.cpp',
 			'src/notify.cpp',
 			'src/opensslsocket.cpp',
 			'src/ports.cpp',
@@ -1064,6 +1066,7 @@
 			'test/test_socket_watcher.cpp',
 			'test/test_windows_program.cpp',
 			'test/test_settings_at_start.cpp',
+			'test/test_callstack.cpp',
 		],
 	},
 	

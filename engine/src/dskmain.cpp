@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "globals.h"
 #include "diagnostics.h"
+#include "callstack.h"
 #include "exec.h"
 #include "variable.h"
 #include "util.h"
@@ -150,7 +151,7 @@ bool X_init(const X_init_options& p_options)
     MCStringRef *envp = p_options.envp;
 
     void *t_bottom;
-    MCstackbottom = (char *)&t_bottom;
+    MCCallStackBegin(&t_bottom);
 
     MCmainwindowcallback = p_options.main_window_callback;
 	
@@ -391,7 +392,7 @@ Boolean MCRespringInProgress = False;
 bool X_main_loop_iteration()
 {
     void *t_bottom;
-    MCstackbottom = (char *)&t_bottom;
+    MCCallStackBegin(&t_bottom);
 
 	////
 

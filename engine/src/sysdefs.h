@@ -320,10 +320,6 @@ extern void _dbg_MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize,
 // VS before 2013 doesn't provide this function
 inline float roundf(float f) { return f >= 0.0f ? floorf(f + 0.5f) : ceilf(f - 0.5f); }
 
-// MW-2010-10-14: This constant is the amount of 'extra' stack space ensured to be present
-//   after a recursionlimit check has failed.
-#define MC_UNCHECKED_STACKSIZE 65536U
-
 struct MCFontStruct
 {
 	MCSysFontHandle fid;

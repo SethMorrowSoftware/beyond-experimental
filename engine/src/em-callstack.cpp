@@ -39,7 +39,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "em-async.h"
 #include "globdefs.h"
-#include "globals.h"
+#include "callstack.h"
 
 /* ================================================================
  * How much of the browser's stack is left
@@ -127,19 +127,19 @@ static const uint32_t kMostForAByte = 16;
 /* The least that the C stack has held at a handler since it was last tried
  * how much is left, and how much more than that it can hold before it has to
  * be tried again. */
-static uint32_t s_least_held = 0;
+static uint32_t s_least_taken = 0;
 static uint32_t s_can_grow = 0;
 
 bool
-MCEmscriptenIsCallStackFull(uint32_t p_held)
+MCEmscriptenIsCallStackFull(uint32_t p_taken)
 {
-	if (p_held < s_least_held)
-		s_least_held = p_held;
-	if (p_held - s_least_held < s_can_grow)
+	if (p_taken < s_least_taken)
+		s_least_taken = p_taken;
+	if (p_taken - s_least_taken < s_can_grow)
 		return false;
 
 	uint32_t t_left = bytes_left(kBytesEnough);
-	s_least_held = p_held;
+	s_least_taken = p_taken;
 	s_can_grow = t_left > kBytesNeeded ? (t_left - kBytesNeeded) / kMostForAByte : 0;
 	return t_left < kBytesNeeded;
 }
@@ -152,8 +152,8 @@ MCEmscriptenIsCallStackFull(uint32_t p_held)
 void
 MCEmscriptenAsyncYielded(void)
 {
-	static const int kFewFunctions = 16 * 1024;
+	static const uint32_t kFewFunctions = 16 * 1024;
 	char t_here;
-	if (MCU_abs(MCstackbottom - &t_here) > kFewFunctions)
+	if (MCCallStackGetTaken(&t_here) > kFewFunctions)
 		s_can_grow = 0;
 }

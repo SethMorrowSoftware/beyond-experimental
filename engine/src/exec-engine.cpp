@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "callstack.h"
 #include "scriptpt.h"
 #include "mode.h"
 #include "handler.h"
@@ -1634,17 +1635,17 @@ void MCEngineSetPreserveVariables(MCExecContext& ctxt, bool p_value)
 
 void MCEngineGetStackLimit(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCpendingstacklimit;
+	r_value = MCCallStackGetNextSize();
 }
 
 void MCEngineGetEffectiveStackLimit(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCstacklimit;
+	r_value = MCCallStackGetSize();
 }
 
 void MCEngineSetStackLimit(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCpendingstacklimit = p_value;
+	MCCallStackSetNextSize(p_value);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1680,19 +1681,13 @@ void MCEngineSetSecurityPermissions(MCExecContext& ctxt, intset_t p_value)
 
 void MCEngineGetRecursionLimit(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCrecursionlimit;
+	r_value = MCCallStackGetRecursionLimit();
 }
 
 void MCEngineSetRecursionLimit(MCExecContext& ctxt, uinteger_t p_value)
 {
-	Exec_stat t_stat;
-
-	MCrecursionlimit = p_value;
-#ifdef _WINDOWS
-	MCrecursionlimit = MCU_min(MCstacklimit - MC_UNCHECKED_STACKSIZE, MCU_max(MCrecursionlimit, MCU_max(MC_UNCHECKED_STACKSIZE, MCU_abs(MCstackbottom - (char *)&t_stat) * 3)));
-#else
-	MCrecursionlimit = MCU_max(MCrecursionlimit, MCU_abs(MCstackbottom - (char *)&t_stat) * 3); // fudge to 3x current stack depth
-#endif
+	char t_here;
+	MCCallStackSetRecursionLimit(p_value, &t_here);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

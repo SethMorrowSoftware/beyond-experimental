@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "printer.h"
 #include "globals.h"
+#include "callstack.h"
 #include "dispatch.h"
 #include "stack.h"
 #include "card.h"
@@ -1341,9 +1342,9 @@ static void *mobile_main(void *arg)
         return (void *)1;
     }
     
-	// MW-2011-08-11: [[ Bug 9671 ]] Make sure we initialize MCstackbottom.
+	// MW-2011-08-11: [[ Bug 9671 ]] Make sure we say where the stack begins.
 	int i;
-	MCstackbottom = (char *)&i;
+	MCCallStackBegin(&i);
 
 	// IM-2014-06-11: [[ GraphicsPerformance ]] Create initially empty redraw region
 	s_android_bitmap_dirty_region = nil;

@@ -63,6 +63,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 
 #include "globals.h"
+#include "callstack.h"
 #include "interface-settings.h"
 #include "mctheme.h"
 

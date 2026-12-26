@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "callstack.h"
 #include "srvscript.h"
 #include "variable.h"
 #include "osspec.h"
@@ -375,7 +376,7 @@ bool X_init(const X_init_options& p_options)
     MCStringRef *envp = p_options.envp;
     
 	int t_bottom;
-	MCstackbottom = (char *)&t_bottom;
+	MCCallStackBegin(&t_bottom);
 
     ////
 
@@ -548,7 +549,7 @@ static void X_load_extensions(MCServerScript *p_script)
 void X_main_loop(void)
 {
 	int i;
-	MCstackbottom = (char *)&i;
+	MCCallStackBegin(&i);
 	
 
 	if (MCserverinitialscript == nil)

@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 
 #include "globals.h"
+#include "callstack.h"
 #include "processtable.h"
 #include "license.h"
 #include "mode.h"
@@ -162,8 +163,6 @@ Boolean MChypertalkshowgroups;
 MCRectangle MCwbr;
 
 real8 MCinfinity = 0.0;
-char *MCstackbottom;
-Boolean MCcheckstack = True;
 Boolean MCswapbytes;
 Boolean MCtranslatechars;
 Boolean MCdragging;
@@ -174,7 +173,6 @@ MCStack **MCusing;
 uint2 MCnusing;
 uint2 MCiconicstacks;
 MCSemaphore MCwaitdepth;
-uint4 MCrecursionlimit = 400000; // actual max is about 480K on OSX
 
 MCClipboard* MCclipboard;
 MCClipboard* MCselection;
@@ -307,10 +305,6 @@ Boolean MCcursorcanbecolor = False;
 Boolean MCcursorbwonly = True;
 int32_t MCcursormaxsize = 32;
 
-#define kMCStackLimit 8 * 1024 * 1024
-uint32_t MCstacklimit = kMCStackLimit;
-uint32_t MCpendingstacklimit = kMCStackLimit;
-
 Boolean MCappisactive = False;
 
 // MW-2012-02-22: [[ NoScrollSave ]] The point containing the offset to apply
@@ -399,7 +393,6 @@ void X_clear_globals(void)
 	MChypertalkshowgroups = False;
 	memset(&MCwbr, 0, sizeof(MCRectangle));
 	MCinfinity = 0.0;
-	MCcheckstack = True;
 	MCswapbytes = False;
 	MCtranslatechars = False;
 	MCdragging = False;
@@ -413,7 +406,7 @@ void X_clear_globals(void)
 	MCnusing = 0;
 	MCiconicstacks = 0;
 	MCwaitdepth = MCSemaphore("wait-depth");
-	MCrecursionlimit = 400000;
+	MCCallStackInitialize();
 	MCclipboard = NULL;
 	MCselection = NULL;
     MCdragboard = NULL;
