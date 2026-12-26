@@ -24,6 +24,7 @@ build-windows.yml and build-macos.yml.
 
 import os
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -307,6 +308,15 @@ class Files(unittest.TestCase):
         self.assertTrue(asked)
         for name in asked:
             self.assertIn('Listen(%s,' % name, read(ic.INSERT))
+
+    def test_only_the_engine_has_that_part(self):
+        with mock.patch('mac_exchange_check.build_peer', return_value='/built/mac_insert') as built:
+            test, words = ic.make_test('mac', 'an engine', 'the other program')
+        self.addCleanup(shutil.rmtree, test.work)
+        self.assertEqual(built.call_args.args[:2], (test.work, ic.INSERT))
+        self.assertEqual(test.engine_env()['DYLD_INSERT_LIBRARIES'], '/built/mac_insert')
+        self.assertNotIn('DYLD_INSERT_LIBRARIES', test.env)
+        self.assertEqual((test.other_command(), words(test)), (['the other program'], []))
 
     def test_the_script_has_what_the_scenarios_call(self):
         script = read(ic.SCRIPT)

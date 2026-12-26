@@ -159,7 +159,7 @@ class Engine:
             self.steps = 0
             self.folder = tempfile.mkdtemp(prefix='engine', dir=self.test.work)
             self.proc = subprocess.Popen(self.test.engine_command(), cwd=self.test.work,
-                                         env=dict(self.test.env, OXT_EXCHANGE=self.test.named(self.folder)),
+                                         env=dict(self.test.engine_env(), OXT_EXCHANGE=self.test.named(self.folder)),
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.steps += 1
         step = os.path.join(self.folder, 'step%d' % self.steps)
@@ -232,6 +232,10 @@ class Test:
 
     def engine_command(self):
         return [self.engine_path, self.named(SCRIPT)]
+
+    def engine_env(self):
+        """The environment of the engine (that of the other program is "env")"""
+        return self.env
 
     def path(self, name):
         return os.path.join(self.work, name)

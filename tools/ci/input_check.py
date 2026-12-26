@@ -543,8 +543,11 @@ def make_test(platform, engine, peer, server=None):
         class MacInputTest(MacTest):
             def __init__(self, engine, peer):
                 super().__init__(engine, peer)
-                self.env['DYLD_INSERT_LIBRARIES'] = build_peer(self.work, INSERT, (
-                    '-dynamiclib', '-arch', 'arm64', '-arch', 'x86_64'))
+                self.insert = build_peer(self.work, INSERT, ('-dynamiclib', '-arch', 'arm64', '-arch', 'x86_64'))
+
+            # (not for the other program too, which would answer its own questions with it)
+            def engine_env(self):
+                return dict(super().engine_env(), DYLD_INSERT_LIBRARIES=self.insert)
 
             # (else a key that is held shows the accents of its letter, when macOS has got
             # round to starting the program that does)
