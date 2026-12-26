@@ -2675,8 +2675,8 @@ void MCDispatch::dodrop(bool p_source)
 			
 			// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 			//   was called as a result of a user action (result of drop in field).
-			if (MCField *t_field = MCField::getactive())
-				t_field -> textchanged();
+			if (MCField *t_active_field = MCField::getactive())
+				t_active_field -> textchanged();
 		}
 
 		finish_drop_on_field();

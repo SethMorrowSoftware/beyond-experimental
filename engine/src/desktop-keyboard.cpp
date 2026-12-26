@@ -315,8 +315,10 @@ void MCPlatformHandleTextInputQueryText(MCPlatformWindowRef p_window, MCRange p_
 
 void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t *p_chars, uindex_t p_char_count, MCRange p_replace_range, MCRange p_selection_range, bool p_mark)
 {
-	MCField *t_field = MCField::getactive();
-	if (t_field == nil)
+	// (a handler can close it, or give the keys to something else)
+	MCFieldHandle t_field;
+	t_field = MCField::getactive();
+	if (!t_field)
 		return;
 	
 	// OXT-Beyond: the Mac's unmarkText (mac-keyboard.mm) commits the marked
@@ -339,10 +341,6 @@ void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef p_window, unichar_t
     // SN-2014-12-04: [[ Bug 14152 ]] Locking the screen here doesn't allow the screen to refresh after
     //  text input, inside an MCWait loop
 //	MCRedrawLockScreen();
-	
-	// (a handler can close it, or give the keys to something else)
-	MCFieldHandle t_field;
-	t_field = MCField::getactive();
 	
 	int32_t t_r_si, t_r_ei;
 	t_r_si = 0;
