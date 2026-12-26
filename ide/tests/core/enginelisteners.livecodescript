@@ -33,6 +33,8 @@ on TestSetup
    create button "one" in card 1 of stack kStack
    create button "two" in card 1 of stack kStack
    put false into sMakesStack
+   -- (the IDE's own front script keeps every propertyChanged)
+   insert the script of me into front
    _LetItTell
    put empty into sTold
 end TestSetup
@@ -62,6 +64,8 @@ private command _LetItTell
 end _LetItTell
 
 on propertyChanged pObject
+   -- (what is open in the IDE listens to stacks)
+   if word 1 of pObject is not "button" then pass propertyChanged
    put "changed" && the short name of pObject & return after sTold
 end propertyChanged
 
@@ -135,7 +139,6 @@ on TestPropertyChangedIsThrottled
 end TestPropertyChangedIsThrottled
 
 on TestMainStacksChanged
-   insert the script of me into front
    create invisible stack kOther
    TestAssertIs "nothing is told while a handler makes a stack", _Told(), empty
    _LetItTell
