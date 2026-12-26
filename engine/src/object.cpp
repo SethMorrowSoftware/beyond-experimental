@@ -89,6 +89,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphicscontext.h"
 
 #include "resolution.h"
+#include "scrollmessages.h"
 
 // PM-2014-11-11: [[ Bug 13970 ]] Added for the players' syncbuffering call
 #ifdef FEATURE_PLATFORM_PLAYER
@@ -3056,6 +3057,15 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	// The one before may have deleted the object
 	if (isdeleted())
 		return ES_NOT_HANDLED;
+
+	// What has scrolled meanwhile says so before, and that can delete it too
+	if (MCScrollMessagesAreWaiting() && !MClockmessages)
+	{
+		MCObjectKeeper t_keeper(this);
+		MCScrollMessagesSend();
+		return message(mess, paramptr, changedefault, send, p_is_debug_message);
+	}
+	MCScrollMessagesDoNotWait t_do_not_wait;
 
 	MCStackHandle t_stack = getstack();
 	if (MClockmessages || MCexitall || state & CS_NO_MESSAGES || !parent || (flags & F_DISABLED && t_stack->gettool(this) == T_BROWSE && !send && !p_is_debug_message))

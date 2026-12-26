@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "styledtext.h"
 #include "cmds.h"
 #include "redraw.h"
+#include "scrollmessages.h"
 
 #include "globals.h"
 #include "scriptresult.h"
@@ -71,6 +72,8 @@ const char * const MCliststylestrings[] =
 Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
                         Sort_type dir, Sort_type form, MCExpression *by)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_SHARED_TEXT)
         parid = 0;
     else if (parid == 0)
@@ -418,6 +421,8 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, bool p_preserve_
 // SN-2014-06-23: [[ Bug 12303 ]] Refactoring of the bugfix: new param added
 void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start, findex_t p_end, bool p_preserve_zero_length_styles)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_SHARED_TEXT)
 		parid = 0;
 	else if (parid == 0)
@@ -715,6 +720,8 @@ MCParagraph *MCField::verifyindices(MCParagraph *p_top, findex_t& si, findex_t& 
 
 Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringRef p_text, Boolean undoing, MCFieldStylingMode p_styling_mode)
 {
+	MCScrollMessagesWait t_wait;
+
 	state &= ~CS_CHANGED;
 	if (!undoing)
 		MCUndoForget();
@@ -980,6 +987,8 @@ void MCField::getlinkdata(MCRectangle &lrect, MCBlock *&sb, MCBlock *&eb)
 //   rendered selected.
 Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean update)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!opened || !(flags & F_TRAVERSAL_ON))
 		return ES_NORMAL;
 
@@ -1100,6 +1109,8 @@ void MCField::hilitedlines(MCAutoArray<uint32_t>& r_lines)
 
 Exec_stat MCField::sethilitedlines(const uint32_t *p_lines, uint32_t p_line_count, Boolean forcescroll)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_LIST_BEHAVIOR)
 	{
 		uint4 line = 0;
@@ -1744,6 +1755,8 @@ bool MCField::pickleselection(MCDataRef& r_string)
 // Will reflow
 void MCField::cuttext()
 {
+	MCScrollMessagesWait t_wait;
+
 	// OXT-Beyond: what is cut has to be on the clipboard before it goes. It was
 	// lost if another program kept the clipboard to itself.
 	if (!copytext())
@@ -1829,6 +1842,8 @@ void MCField::copytextindex(uint4 parid, findex_t si, findex_t ei)
 //   regardless.
 void MCField::pastetext(MCParagraph *newtext, Boolean dodel)
 {
+	MCScrollMessagesWait t_wait;
+
 	// A handler of undoChanged may delete the field, or close it
 	MCObjectKeeper t_keeper(this);
 	if ((flags & F_LOCK_TEXT) == 0 && !getstack()->islocked() && newtext != NULL && opened)
@@ -1876,6 +1891,8 @@ void MCField::pastetext(MCParagraph *newtext, Boolean dodel)
 
 void MCField::movetext(MCParagraph *newtext, findex_t p_to_index)
 {
+	MCScrollMessagesWait t_wait;
+
 	// A handler of undoChanged may delete the field, or close it
 	MCObjectKeeper t_keeper(this);
 	if ((flags & F_LOCK_TEXT) == 0 && !getstack()->islocked() && opened)
@@ -1911,6 +1928,8 @@ void MCField::movetext(MCParagraph *newtext, findex_t p_to_index)
 
 void MCField::deletetext(findex_t si, findex_t ei)
 {
+	MCScrollMessagesWait t_wait;
+
 	MCParagraph *t_deleted_text;
 	t_deleted_text = clonetext(si, ei);
 	if (t_deleted_text == NULL)
@@ -1958,6 +1977,8 @@ MCParagraph *MCField::clonetext(findex_t si, findex_t ei)
 
 findex_t MCField::insertparagraph(MCParagraph *newtext)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!stillopen())
 		return -1;
 

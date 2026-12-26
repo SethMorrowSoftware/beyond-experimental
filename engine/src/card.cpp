@@ -59,6 +59,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "cpalette.h"
 #include "vclip.h"
 #include "redraw.h"
+#include "scrollmessages.h"
 #include "widget.h"
 #include "graphics_util.h"
 
@@ -194,6 +195,8 @@ bool MCCard::visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, M
 
 void MCCard::open()
 {
+	MCScrollMessagesWait t_wait;
+
 	clean();
 	MCObject::open();
 	if (objptrs != NULL)
@@ -1326,6 +1329,8 @@ Exec_stat MCCard::handledynamic(Handler_type htype, MCNameRef mess, MCParameter 
 
 void MCCard::recompute()
 {
+	MCScrollMessagesWait t_wait;
+
 	if (objptrs != NULL)
 	{
 		MCObjptr *optr = objptrs;
@@ -1580,6 +1585,8 @@ void MCCard::clonedata(MCCard *source)
 
 void MCCard::replacedata(MCStack *source)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (objptrs != NULL)
 	{
 		MCObjptr *optr = objptrs;
@@ -1722,6 +1729,9 @@ void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 {
 	if (!opened || (!MCInterfaceControlSettings() . relayer_grouped_controls && optr->getparent()->gettype() == CT_GROUP) || (optr -> getparent() -> gettype() == CT_CARD && optr -> getparent() != this))
+		return ES_ERROR;
+	// (A group that a handler ungrouped meanwhile belongs to its stack, and is on no card)
+	if (optr->getparent()->gettype() == CT_STACK)
 		return ES_ERROR;
 	// (While a group is edited, this is the card with what is in it. Neither the group
 	// itself can go there nor one that it is in)

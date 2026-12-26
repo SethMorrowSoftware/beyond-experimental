@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "scrolbar.h"
+#include "scrollmessages.h"
 #include "field.h"
 #include "paragraf.h"
 #include "line.h"
@@ -52,6 +53,8 @@ void MCField::recompute()
 
 void MCField::do_recompute(bool p_force_layout)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!opened)
 		return;
 
@@ -413,6 +416,8 @@ MCRectangle MCField::getshownrect() const
 
 void MCField::updateparagraph(Boolean flow, Boolean all, Boolean dodraw)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flow)
 	{
 		// MW-2012-02-27: [[ Bug ]] If the paragraph has no lines, then don't

@@ -59,6 +59,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dragdrop.h"
 #include "templateobjects.h"
 #include "interface-settings.h"
+#include "scrollmessages.h"
 
 #include "context.h"
 #include "exec.h"
@@ -309,6 +310,8 @@ void MCGroup::viewportgeometrychanged(const MCRectangle &p_rect)
 
 void MCGroup::open()
 {
+	MCScrollMessagesWait t_wait;
+
 	MCControl::open();
 	if (controls != NULL)
 	{
@@ -931,6 +934,8 @@ uint2 MCGroup::gettransient(void) const
 
 void MCGroup::applyrect(const MCRectangle &nrect)
 {
+	MCScrollMessagesWait t_wait;
+
 	bool t_size_changed;
 	t_size_changed = nrect . width != rect . width || nrect . height != rect . height;
 
@@ -1087,6 +1092,8 @@ Boolean MCGroup::del(bool p_check_flag)
 
 void MCGroup::recompute()
 {
+	MCScrollMessagesWait t_wait;
+
 	if (controls != NULL)
 	{
 		MCControl *cptr = controls;
@@ -1404,6 +1411,8 @@ void MCGroup::compactdata()
 
 void MCGroup::resetfontindex(MCStack *oldstack)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (controls != NULL)
 	{
 		MCControl *cptr = controls;
@@ -1455,7 +1464,7 @@ Exec_stat MCGroup::hscroll(int4 offset, Boolean doredraw)
 		layer_scrolled();
 	}
 	if (opened)
-		return message_with_args(MCM_scrollbar_drag, scrollx);
+		return MCScrollMessagesScrolled(this, scrollx);
 	return ES_NORMAL;
 }
 
@@ -1497,7 +1506,7 @@ Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
 		layer_scrolled();
 	}
 	if (opened)
-		return message_with_args(MCM_scrollbar_drag, scrolly);
+		return MCScrollMessagesScrolled(this, scrolly);
 	return ES_NORMAL;
 }
 
@@ -1505,6 +1514,8 @@ void MCGroup::readscrollbars()
 {
 	// OXT-Beyond: a handler of scrollbarDrag can delete the group
 	MCObjectKeeper t_keeper(this);
+
+	MCScrollMessagesWait t_wait;
 
 	real8 pos;
 	if (flags & F_HSCROLLBAR)
@@ -2101,6 +2112,8 @@ void MCGroup::computecrect()
 
 bool MCGroup::computeminrect(Boolean scrolling)
 {
+	MCScrollMessagesWait t_wait;
+
 	MCRectangle oldrect = rect;
 	MCRectangle oldmin = minrect;
 	if (!(flags & F_BOUNDING_RECT))

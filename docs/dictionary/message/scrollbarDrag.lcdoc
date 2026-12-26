@@ -23,8 +23,9 @@ end scrollbarDrag
 
 Parameters:
 pNewPosition:
-The new position of the scrollbar thumb. This parameter is passed only
-if the object is a scrollbar.
+The new position of the scrollbar thumb. For a <field> or a <group>, it is
+the new value of its <vScroll> or, when it scrolls sideways, of its
+<hScroll>.
 
 Description:
 Handle the <scrollbarDrag> <message> if you want to respond to the user
@@ -41,11 +42,17 @@ If the select <command> is used to <select> text within a scrolling
 <field>, and this causes the <field> to scroll to bring the <selected>
 text into view, a <scrollbarDrag> <message> is sent to the <field>.
 
+A <field> or a <group> also gets it when a change of its text, its size or
+another of its properties makes it scroll. The change is complete when the
+<message> is sent, so its <handler> can change the <object(glossary)>
+again, or delete it.
+
 References: select (command), group (command), scrollbar thumb (glossary),
 handle (glossary), handler (glossary), message (glossary),
 card (glossary), field (glossary), command (glossary), field (keyword),
 scrollbar (keyword), selection (keyword), scrollbarBeginning (message),
-selected (property)
+selected (property), object (glossary), vScroll (property),
+hScroll (property)
 
 Tags: ui
 

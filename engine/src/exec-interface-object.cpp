@@ -3603,8 +3603,9 @@ void MCObject::SetProperties(MCExecContext& ctxt, uint32_t part, MCArrayRef p_pr
     uindex_t j;
     // MERG-2013-05-07: [[ RevisedPropsProp ]] pre-process to ensure properties
 	//   that impact others are set first.
+    // (A handler of a message about one of them may delete the object)
     uindex_t t_preprocess_size = sizeof(s_preprocess_props) / sizeof(s_preprocess_props[0]);
-    for (j=0; j<t_preprocess_size; j++)
+    for (j=0; j<t_preprocess_size && !isdeleted(); j++)
     {
 		// MERG-2013-06-24: [[ RevisedPropsProp ]] Make sure we do a case-insensitive search
 		//   for the property name.
@@ -3627,7 +3628,7 @@ void MCObject::SetProperties(MCExecContext& ctxt, uint32_t part, MCArrayRef p_pr
 	uintptr_t t_iterator;
 	t_iterator = 0;
     MCNameRef t_key;
-	while(MCArrayIterate(p_props, t_iterator, t_key, t_value))
+	while(!isdeleted() && MCArrayIterate(p_props, t_iterator, t_key, t_value))
 	{
 		MCScriptPoint sp(MCNameGetString(t_key));
 		Symbol_type type;

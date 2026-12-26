@@ -1783,6 +1783,8 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 				if (newfound != nil)
 					MCField::givebackfound(newfound);
 			}
+			// (A handler of scrollbarDrag may go to another card, and the stack stays there)
+			t_walk.Finish();
 			if (newfound != nil && opened)
 				newfound->centerfound();
 			MCScriptResultClear();

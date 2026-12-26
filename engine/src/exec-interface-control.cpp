@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "tilecache.h"
 #include "scrolbar.h"
+#include "scrollmessages.h"
 
 #include "tooltip.h"
 #include "bitmapeffect.h"
@@ -182,6 +183,8 @@ void MCControl::DoSetVScroll(MCExecContext& ctxt, int4 ty, integer_t scroll)
 
 void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& sbw)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_HSCROLLBAR)
 	{
 		hsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
@@ -217,6 +220,8 @@ void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& s
 }
 void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& sbw)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_VSCROLLBAR)
 	{
 		vsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
@@ -250,6 +255,8 @@ void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& s
 
 void MCControl::DoSetScrollbarWidth(MCExecContext& ctxt, uint2& sbw, uinteger_t p_width)
 {
+	MCScrollMessagesWait t_wait;
+
 	sbw = p_width;
 	setsbrects();
 }

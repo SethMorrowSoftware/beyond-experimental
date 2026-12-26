@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "paragraf.h"
 #include "MCBlock.h"
 #include "variable.h"
+#include "scrollmessages.h"
 
 #include <stddef.h> // offsetof
 
@@ -979,6 +980,7 @@ template<typename T> void SetParagraphPropOfCharChunk(MCExecContext& ctxt, MCFie
 {
     // AL-2014-09-01: [[ Bug 13316 ]] Setting of line chunk props should cycle through paragraphs
     // SN-2014-11-04: [[ Bug 13934 ]] Laying out a field refactored.
+    MCScrollMessagesWait t_wait;
     MCFieldLayoutSettings t_layout_settings;
     MCParagraph *sptr;
 
@@ -1093,6 +1095,7 @@ template<typename T> void SetCharPropOfCharChunk(MCExecContext& ctxt, MCField *p
         p_part_id = 0;
 
     // SN-2014-11-04: [[ Bug 13934 ]] Laying out a field refactored.
+    MCScrollMessagesWait t_wait;
     MCFieldLayoutSettings t_layout_settings;
     MCParagraph *pgptr;
 
@@ -1204,6 +1207,7 @@ template<typename T> void SetArrayCharPropOfCharChunk(MCExecContext& ctxt, MCFie
         p_part_id = 0;
 
     // SN-2014-11-04: [[ Bug 13934 ]] Laying out a field refactored.
+    MCScrollMessagesWait t_wait;
     MCFieldLayoutSettings t_layout_settings;
     MCParagraph *pgptr;
 

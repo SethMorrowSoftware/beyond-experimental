@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "scrolbar.h"
+#include "scrollmessages.h"
 #include "field.h"
 #include "paragraf.h"
 #include "line.h"
@@ -318,6 +319,8 @@ void MCField::drawcursor(MCContext *p_context, const MCRectangle &dirty)
 
 void MCField::replacecursor(Boolean force, Boolean goal)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!opened)
 		return;
 

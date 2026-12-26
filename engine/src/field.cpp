@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "interface-settings.h"
 #include "context.h"
 #include "redraw.h"
+#include "scrollmessages.h"
 
 #include "exec.h"
 #include "exec-interface.h"
@@ -359,6 +360,8 @@ bool MCField::visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, 
 
 void MCField::open()
 {
+	MCScrollMessagesWait t_wait;
+
 	// MW-2008-03-14: [[ Bug 5750 ]] Fix to focus border problem in fields used as menu lists in
 	//   (for example) option menus. Make sure the CS_MENUFIELD state persists.
 	bool t_is_menu_field;
@@ -482,6 +485,8 @@ void MCField::close()
 
 void MCField::kfocus()
 {
+	MCScrollMessagesWait t_wait;
+
 	if (opened && !(state & CS_KFOCUSED) && flags & F_TRAVERSAL_ON)
 	{
 		uint2 t_old_trans;
@@ -539,6 +544,8 @@ void MCField::kfocus()
 
 void MCField::kunfocus()
 {
+	MCScrollMessagesWait t_wait;
+
 	if (state & CS_KFOCUSED)
 	{
 		getstack() -> resetcursor(True);
@@ -593,6 +600,8 @@ void MCField::kunfocus()
 
 Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (state & CS_NO_FILE)
 		return False;
 	if (key == XK_Return || key == XK_KP_Enter || key == XK_Tab)
@@ -770,6 +779,8 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 
 Boolean MCField::mfocus(int2 x, int2 y)
 {
+	MCScrollMessagesWait t_wait;
+
 	Tool tool = getstack()->gettool(this);
 	if (!(flags & F_VISIBLE || showinvisible())
 	    || (flags & F_DISABLED && tool == T_BROWSE) || state & CS_NO_FILE)
@@ -929,6 +940,8 @@ void MCField::mdrag(void)
 
 Boolean MCField::mdown(uint2 which)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (state & CS_MFOCUSED)
 		return False;
 	if (state & CS_MENU_ATTACHED)
@@ -1072,6 +1085,8 @@ Boolean MCField::mdown(uint2 which)
 
 Boolean MCField::mup(uint2 which, bool p_release)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!(state & (CS_MFOCUSED | CS_DRAG_TEXT)))
 		return False;
 	if (state & CS_MENU_ATTACHED)
@@ -1238,6 +1253,8 @@ Boolean MCField::mup(uint2 which, bool p_release)
 //   fixing.
 Boolean MCField::doubledown(uint2 which)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (which == Button1 && getstack()->gettool(this) == T_BROWSE)
 	{
 		if (sbdoubledown(which, hscrollbar, vscrollbar))
@@ -1262,6 +1279,8 @@ Boolean MCField::doubledown(uint2 which)
 
 Boolean MCField::doubleup(uint2 which)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (which == Button1 && getstack()->gettool(this) == T_BROWSE)
 	{
 		if (state & CS_SELECTING)
@@ -1289,6 +1308,8 @@ Boolean MCField::doubleup(uint2 which)
 
 void MCField::timer(MCNameRef mptr, MCParameter *params)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (MCNameIsEqualToCaseless(mptr, MCM_internal))
 	{
 		if (opened && (state & CS_KFOCUSED)
@@ -1344,6 +1365,8 @@ uint2 MCField::gettransient() const
 
 void MCField::applyrect(const MCRectangle &nrect)
 {
+	MCScrollMessagesWait t_wait;
+
 	// The contents only need to be laid out if the size changes. In particular,
     // it is the width that is important; the height does not affect layout.
     bool t_resized = false;
@@ -1548,6 +1571,8 @@ void MCFieldFreeParagraphs(MCParagraph *&x_paragraphs)
 // has to be left alone, for what comes in would take its place.
 void MCField::undotext(Ustruct *us)
 {
+	MCScrollMessagesWait t_wait;
+
 	DTstruct& t_text = us->ud.text;
 	// (A handler of textChanged may have made the text shorter since)
 	findex_t t_size = getpgsize(paragraphs) - 1;
@@ -1768,6 +1793,8 @@ MCCdata *MCField::getdata(uint4 cardid, Boolean clone)
 
 void MCField::replacedata(MCCdata *&data, uint4 newid)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (data == NULL)
 		return;
 	if (flags & F_SHARED_TEXT)
@@ -1837,6 +1864,8 @@ void MCField::compactdata()
 
 void MCField::resetfontindex(MCStack *oldstack)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (fdata != NULL)
 	{
 		MCCdata *fptr = fdata;
@@ -1923,7 +1952,7 @@ Exec_stat MCField::hscroll(int4 offset, Boolean doredraw)
 
 	signallisteners(P_HSCROLL);
 	
-	return message_with_args(MCM_scrollbar_drag, textx);
+	return MCScrollMessagesScrolled(this, textx);
 }
 
 Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)
@@ -2001,13 +2030,15 @@ Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)
 	
 	signallisteners(P_VSCROLL);
 	
-	return message_with_args(MCM_scrollbar_drag, texty);
+	return MCScrollMessagesScrolled(this, texty);
 }
 
 void MCField::readscrollbars()
 {
 	// OXT-Beyond: a handler of scrollbarDrag can delete the field
 	MCObjectKeeper t_keeper(this);
+
+	MCScrollMessagesWait t_wait;
 
 	real8 pos;
 	removecursor();
@@ -2026,6 +2057,8 @@ void MCField::readscrollbars()
 
 void MCField::resetscrollbars(Boolean move)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!(flags & F_SCROLLBAR) && !getstate(CS_FOREIGN_SCROLLBAR))
 		return;
 	real8 pos, size;
@@ -2100,6 +2133,8 @@ void MCField::setsbrects()
 {
 	uint2 t_old_scrollbarwidth;
 	t_old_scrollbarwidth = scrollbarwidth;
+
+	MCScrollMessagesWait t_wait;
 
 	// OXT-Beyond: with GTK's own look both scrollbars have GTK's width, and it is
 	//   found before one of them gets its place. A field that got its second one
@@ -2394,6 +2429,8 @@ void MCField::unlink(MCControl *p_control)
 
 bool MCField::imagechanged(MCImage *p_image, bool p_deleting)
 {
+	MCScrollMessagesWait t_wait;
+
 	bool t_used = false;
 	MCParagraph *t_para = paragraphs;
 

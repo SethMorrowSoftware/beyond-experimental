@@ -49,6 +49,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "interface-settings.h"
 #include "mctheme.h"
 #include "redraw.h"
+#include "scrollmessages.h"
 #include "line.h"
 
 #include "context.h"
@@ -726,6 +727,8 @@ void MCField::readylineextend(LineExtend p_how)
 
 void MCField::startselection(int2 x, int2 y, Boolean words)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_NO_AUTO_HILITE)
 		return;
 	removecursor();
@@ -833,11 +836,20 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 
 void MCField::extendselection(int2 x, int2 y)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (flags & F_NO_AUTO_HILITE)
 		return;
 	removecursor();
 	if (!(flags & F_LIST_BEHAVIOR) || flags & F_MULTIPLE_HILITES)
 		extend = True;
+	// (A handler of a message has set the text since the last time: the selection goes on
+	// from where that begins)
+	if (!(flags & F_LIST_BEHAVIOR) && (firstparagraph == NULL || lastparagraph == NULL))
+	{
+		firstparagraph = lastparagraph = focusedparagraph;
+		firsty = focusedy;
+	}
 	setfocus(x, y);
 	replacecursor(True, True);
 }
@@ -909,6 +921,8 @@ void MCField::endselection()
 
 void MCField::unselect(Boolean clear, Boolean internal)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (state & CS_SELECTING)
 		endselection();
 	if (activefield == this && internal)
@@ -968,6 +982,8 @@ void MCField::unselect(Boolean clear, Boolean internal)
 // MCField::deleteselection == TRUE => reflow
 Boolean MCField::deleteselection(Boolean force)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (focusedparagraph == NULL)
 		return False;
 	if (!force && !focusedparagraph->isselection()
@@ -1049,6 +1065,8 @@ Boolean MCField::deleteselection(Boolean force)
 
 void MCField::centerfound()
 {
+	MCScrollMessagesWait t_wait;
+
 	removecursor();
 	findex_t fstart = foundoffset;
 	findex_t fend = foundoffset + foundlength;
@@ -1103,6 +1121,8 @@ void MCField::clearfound()
 
 void MCField::joinparagraphs()
 {
+	MCScrollMessagesWait t_wait;
+
 	textheight -= focusedparagraph->getheight(fixedheight);
 	textheight -= ((focusedparagraph->next()))->getheight(fixedheight);
 	focusedparagraph->join();
@@ -1155,6 +1175,8 @@ void MCField::recordtyping(findex_t p_index, findex_t p_length)
 
 void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeySym p_key)
 {
+	MCScrollMessagesWait t_wait;
+
 	// If there is nothing to insert, do nothing.
 	if (MCStringIsEmpty(p_string))
 		return;
@@ -1228,6 +1250,8 @@ void MCField::finsertnew(Field_translations function, MCStringRef p_string, KeyS
 
 void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key)
 {
+	MCScrollMessagesWait t_wait;
+
 	// (A handler of undoChanged may delete the field)
 	MCObjectKeeper t_keeper(this);
 
@@ -1459,6 +1483,8 @@ void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondar
 
 void MCField::freturn(Field_translations function, MCStringRef p_string, KeySym key)
 {
+	MCScrollMessagesWait t_wait;
+
 	// (A handler of undoChanged may delete the field)
 	MCObjectKeeper t_keeper(this);
 
@@ -1523,6 +1549,8 @@ void MCField::freturn(Field_translations function, MCStringRef p_string, KeySym 
 
 void MCField::fcenter(Field_translations function, MCStringRef p_string, KeySym key)
 {
+	MCScrollMessagesWait t_wait;
+
 	// MW-2012-01-25: [[ ParaStyles ]] Fetch the cursor rect, including any space
 	//   above and below.
 	MCRectangle drect = focusedparagraph->getcursorrect(-1, fixedheight, true);
@@ -1533,6 +1561,8 @@ void MCField::fcenter(Field_translations function, MCStringRef p_string, KeySym 
 
 void MCField::fscroll(Field_translations function, MCStringRef p_string, KeySym key)
 {
+	MCScrollMessagesWait t_wait;
+
 	// OK-2009-03-19: [[Bug 7667]] - If we are scrolling horizontally and have no horizontal scrollbar, do nothing
 	if (!(flags & F_HSCROLLBAR) && (function == FT_SCROLLLEFT || function == FT_SCROLLRIGHT))
 		return;
@@ -1593,11 +1623,13 @@ void MCField::fscroll(Field_translations function, MCStringRef p_string, KeySym 
         return;
 	}
 	resetscrollbars(True);
-	message_with_args(MCM_scrollbar_drag, newval);
+	MCScrollMessagesScrolled(this, newval);
 }
 
 void MCField::fmove(Field_translations function, MCStringRef p_string, KeySym key)
 {
+	MCScrollMessagesWait t_wait;
+
 	removecursor();
 
 	uint2 fheight;
@@ -1845,6 +1877,8 @@ void MCField::setupentry(MCButton *bptr, MCStringRef p_string)
 //   owns it.
 void MCField::typetext(MCStringRef newtext)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (MCStringIsEmpty(newtext))
 		return;
     
@@ -1937,6 +1971,8 @@ void MCField::setcompositionconvertingrange(findex_t si, findex_t ei)
 
 void MCField::stopcomposition(Boolean del,Boolean force)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!composing)
 		return;
 	if (force)

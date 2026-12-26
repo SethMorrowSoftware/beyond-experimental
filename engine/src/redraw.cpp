@@ -49,6 +49,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphicscontext.h"
 
 #include "resolution.h"
+#include "scrollmessages.h"
 
 #include <time.h>
 
@@ -447,6 +448,8 @@ void MCControl::layer_transientchangedandredrawall(int32_t p_old_transient)
 
 void MCControl::layer_setrect(const MCRectangle& p_new_rect, bool p_redraw_all)
 {
+	MCScrollMessagesWait t_wait;
+
 	if (!opened)
 	{
 		setrect(p_new_rect);

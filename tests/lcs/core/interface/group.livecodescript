@@ -209,3 +209,41 @@ on TestGroupOfCard
    TestAssert "a group that is not in it", there is not a group "both" of group "both" of card 1
    delete stack "Test"
 end TestGroupOfCard
+-- A group scrolls as its properties are set, and a handler of scrollbarDrag can
+-- delete it or ungroup it. (The engine went on with the next property of it)
+on TestGroupGoesAsItsPropertiesAreSet
+   TestSkipIfNot "wait"
+   local tHandler, tProperties
+   repeat for each item tHandler in "delete,ungroup"
+      create stack "Test"
+      set the defaultStack to "Test"
+      go stack "Test"
+      create button "A"
+      set the rect of button "A" to 10,10,50,50
+      create button "B"
+      set the rect of button "B" to 210,210,250,250
+      group button "A" and button "B"
+      set the name of the last group to "Scrolled"
+      set the lockLocation of group "Scrolled" to true
+      set the rect of group "Scrolled" to 10,10,110,110
+      set the vScrollbar of group "Scrolled" to true
+      set the hScrollbar of group "Scrolled" to true
+      put the properties of group "Scrolled" into tProperties
+      put 20 into tProperties["scroll"]
+      put 30 into tProperties["hScroll"]
+      set the script of stack "Test" to "on scrollbarDrag" & return & \
+            "   if there is a group" && quote & "Scrolled" & quote && "then" && tHandler && "group" && quote & "Scrolled" & quote & return & \
+            "end scrollbarDrag"
+
+      set the properties of group "Scrolled" to tProperties
+      TestAssert "a group can go as its properties are set:" && tHandler, there is no group "Scrolled"
+      if tHandler is "ungroup" then
+         TestAssertIs "   and what it had is on the card", the number of buttons, 2
+      else
+         TestAssertIs "   and what it had went with it", the number of buttons, 0
+      end if
+      create button "After"
+      TestAssert "   and the card goes on", there is a button "After"
+      delete stack "Test"
+   end repeat
+end TestGroupGoesAsItsPropertiesAreSet

@@ -71,6 +71,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "undolst.h"
 
 #include "redraw.h"
+#include "scrollmessages.h"
 #include "visual.h"
 
 #include "scriptpt.h"
@@ -2191,6 +2192,8 @@ void MCInterfaceExecDeleteObjects(MCExecContext& ctxt, MCObjectPtr *p_objects, u
 
 void MCInterfaceExecDeleteObjectChunks(MCExecContext& ctxt, MCObjectChunkPtr *p_chunks, uindex_t p_chunk_count)
 {
+	MCScrollMessagesWait t_wait;
+
 	for(uindex_t i = 0; i < p_chunk_count; i++)
 	{
 		if (p_chunks[i] . object -> gettype() == CT_BUTTON)
