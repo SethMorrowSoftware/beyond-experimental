@@ -3369,6 +3369,8 @@ void MCFilesExecKillProcess(MCExecContext& ctxt, MCStringRef p_process, MCString
 
 void MCFilesInitialize(void);
 void MCFilesFinalize(void);
+// Closes the files that scripts left open
+void MCFilesCloseAll(void);
 
 void MCFilesGetUMask(MCExecContext& ctxt, uinteger_t& r_value);
 void MCFilesSetUMask(MCExecContext& ctxt, uinteger_t p_value);

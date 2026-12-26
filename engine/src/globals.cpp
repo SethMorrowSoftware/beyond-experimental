@@ -165,9 +165,7 @@ real8 MCinfinity = 0.0;
 Boolean MCswapbytes;
 Boolean MCtranslatechars;
 Boolean MCdragging;
-Streamnode *MCfiles;
 real8 MCmaxwait = 60.0;
-uint2 MCnfiles;
 MCStack **MCusing;
 uint2 MCnusing;
 uint2 MCiconicstacks;
@@ -384,11 +382,9 @@ void X_clear_globals(void)
 	MCswapbytes = False;
 	MCtranslatechars = False;
 	MCdragging = False;
-	MCfiles = nil;
 	MCprocesses.Clear();
 	MCsockets.Clear();
 	MCmaxwait = 60.0;
-	MCnfiles = 0;
 	s_closing = false;
 	MCusing = nil;
 	MCnusing = 0;
@@ -950,10 +946,7 @@ int X_close(void)
 	MCExecContext ctxt(nil, nil, nil);
 	MCInterfaceFinalize(ctxt);
 
-	while (MCnfiles)
-		IO_closefile(MCfiles[0].name);
-	if (MCfiles != NULL)
-		delete[] MCfiles; /* Allocated with new[] */
+	MCFilesCloseAll();
 	MCprocesses.Clear();
 	MCSocketsDeleteAll();
 

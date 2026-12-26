@@ -57,6 +57,12 @@ static MCProcessSettings s_processes;
 // The textLineEndings (see MCFilesGetTextLineEndings)
 static intenum_t s_text_line_endings = 0;
 
+// The files that scripts have open, in the order of the openFiles. A new one is
+// the last, those after one that closes move up, and a name is here only once.
+// The thread that runs scripts is the only one that uses them.
+static Streamnode *s_open_files;
+static uindex_t s_open_file_count;
+
 const MCFileSettings& MCFilesFileSettings(void)
 {
 	return s_files;
@@ -75,6 +81,8 @@ void MCFilesInitialize(void)
 	s_processes = MCProcessSettings();
 	s_processes . shell_command = MCValueRetain(kMCEmptyString);
 	s_text_line_endings = 0;
+	s_open_files = nil;
+	s_open_file_count = 0;
 }
 
 void MCFilesFinalize(void)
@@ -84,6 +92,71 @@ void MCFilesFinalize(void)
 	s_files = MCFileSettings();
 	MCValueRelease(s_processes . shell_command);
 	s_processes = MCProcessSettings();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static bool find_open_file(MCNameRef p_name, uindex_t& r_index)
+{
+	for (uindex_t i = s_open_file_count; i > 0; i--)
+		if (MCNameIsEqualTo(p_name, s_open_files[i - 1] . name, kMCStringOptionCompareExact))
+		{
+			r_index = i - 1;
+			return true;
+		}
+	return false;
+}
+
+// The streams are the caller's still when there is no memory left
+static bool add_open_file(MCNameRef p_name, Open_mode p_mode, Encoding_type p_encoding, IO_handle p_ihandle, IO_handle p_ohandle)
+{
+	Streamnode *t_files = new (nothrow) Streamnode[s_open_file_count + 1];
+	if (t_files == nil)
+		return false;
+
+	for (uindex_t i = 0; i < s_open_file_count; i++)
+		t_files[i] = s_open_files[i];
+	delete[] s_open_files;
+	s_open_files = t_files;
+
+	Streamnode& t_file = s_open_files[s_open_file_count++];
+	t_file = Streamnode();
+	t_file . name = MCValueRetain(p_name);
+	t_file . mode = p_mode;
+	t_file . encoding = p_encoding;
+	t_file . ihandle = p_ihandle;
+	t_file . ohandle = p_ohandle;
+	return true;
+}
+
+// False when no file of that name is open. r_all_written is false when the last
+// of what was written to it could not be (MCS_endwriting)
+static bool close_open_file(MCNameRef p_name, bool *r_all_written = nil)
+{
+	uindex_t t_index;
+	if (!find_open_file(p_name, t_index))
+		return false;
+
+	Streamnode t_file = s_open_files[t_index];
+	if (r_all_written != nil)
+		*r_all_written = t_file . ohandle == NULL ||
+			MCS_endwriting(t_file . ohandle) == IO_NORMAL;
+	// (a file that is open for both has one stream for them)
+	MCS_close(t_file . ihandle != NULL ? t_file . ihandle : t_file . ohandle);
+	MCValueRelease(t_file . name);
+
+	s_open_file_count--;
+	for (uindex_t i = t_index; i < s_open_file_count; i++)
+		s_open_files[i] = s_open_files[i + 1];
+	return true;
+}
+
+void MCFilesCloseAll(void)
+{
+	while (s_open_file_count > 0)
+		close_open_file(s_open_files[0] . name);
+	delete[] s_open_files;
+	s_open_files = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -178,8 +251,8 @@ bool MCFilesOpenFilesList(MCListRef& r_list)
 	if (!MCListCreateMutable('\n', &t_list))
 		return false;
 
-	for (uinteger_t i = 0; i < MCnfiles; i++)
-		if (!MCListAppend(*t_list, MCfiles[i].name))
+	for (uindex_t i = 0; i < s_open_file_count; i++)
+		if (!MCListAppend(*t_list, s_open_files[i] . name))
 			return false;
 	return MCListCopy(*t_list, r_list);
 }
@@ -873,7 +946,7 @@ void MCFilesExecDeleteFile(MCExecContext& ctxt, MCStringRef p_target)
 				ctxt . Throw();
 				return;
 			}
-			IO_closefile(*t_target_name);
+			close_open_file(*t_target_name);
 		}
 
 		done = MCS_unlink(p_target);
@@ -918,7 +991,7 @@ void MCFilesExecMoveToTrash(MCExecContext& ctxt, MCStringRef p_target)
 			ctxt . Throw();
 			return;
 		}
-		IO_closefile(*t_target_name);
+		close_open_file(*t_target_name);
 	}
 
 	if (MCS_movetotrash(p_target))
@@ -962,7 +1035,7 @@ void MCFilesExecPerformOpen(MCExecContext& ctxt, MCNameRef p_name, int p_mode, i
 
 	// REVIEW AND CHANGE : open file should probably not close the file
 	//   first - this should be down to user script.
-	IO_closefile(p_name);
+	close_open_file(p_name);
 
 	IO_handle istream = NULL;
 	IO_handle ostream = NULL;
@@ -1015,13 +1088,11 @@ void MCFilesExecPerformOpen(MCExecContext& ctxt, MCNameRef p_name, int p_mode, i
 		return;
     }
 
-	MCU_realloc((char **)&MCfiles, MCnfiles, MCnfiles + 1, sizeof(Streamnode));
-	MCfiles[MCnfiles].name = (MCNameRef)MCValueRetain(p_name);
-    MCfiles[MCnfiles].mode = (Open_mode)p_mode;
-	MCfiles[MCnfiles].encoding = t_encoding;
-
-	MCfiles[MCnfiles].ihandle = istream;
-    MCfiles[MCnfiles++].ohandle = ostream;
+	if (!add_open_file(p_name, (Open_mode)p_mode, t_encoding, istream, ostream))
+	{
+		MCS_close(istream != NULL ? istream : ostream);
+		ctxt . Throw();
+	}
 }
 
 void MCFilesExecOpenFile(MCExecContext& ctxt, MCNameRef p_filename, int p_mode, intenum_t p_encoding)
@@ -1070,7 +1141,7 @@ void MCFilesExecOpenElevatedProcess(MCExecContext& ctxt, MCNameRef p_process, in
 
 void MCFilesExecPerformClose(MCExecContext& ctxt, MCNameRef p_name)
 {
-	if (IO_closefile(p_name))	
+	if (close_open_file(p_name))
 		ctxt . SetTheResultToEmpty();
 	else		
 		ctxt . SetTheResultToStaticCString("file is not open");
@@ -1081,7 +1152,7 @@ void MCFilesExecCloseFile(MCExecContext& ctxt, MCNameRef p_filename)
 	// OXT-Beyond: the last of what was written may go to the disk only now,
 	// after the write said that it had worked
 	bool t_all_written;
-	if (!IO_closefile(p_filename, &t_all_written))
+	if (!close_open_file(p_filename, &t_all_written))
 		ctxt . SetTheResultToStaticCString("file is not open");
 	else if (!t_all_written)
 		ctxt . SetTheResultToStaticCString("error writing file");
@@ -2133,14 +2204,14 @@ void MCFilesExecReadFromStdinUntil(MCExecContext& ctxt, MCStringRef p_sentinel, 
 void MCFilesExecReadGetStream(MCExecContext& ctxt, MCNameRef p_name, bool p_is_end, int64_t p_at, bool p_has_at, IO_handle &r_stream, intenum_t &r_encoding, IO_stat &r_stat)
 {
 	uindex_t t_index;
-	if (!IO_findfile(p_name, t_index) || MCfiles[t_index].mode == OM_APPEND
-	        || MCfiles[t_index].mode == OM_WRITE)
+	if (!find_open_file(p_name, t_index) || s_open_files[t_index] . mode == OM_APPEND
+	        || s_open_files[t_index] . mode == OM_WRITE)
 	{
 		ctxt . SetTheResultToStaticCString("file is not open for read");
 		return;
 	}
-	r_stream = MCfiles[t_index].ihandle;
-    r_encoding = MCfiles[t_index].encoding;
+	r_stream = s_open_files[t_index] . ihandle;
+    r_encoding = s_open_files[t_index] . encoding;
 
 	if (p_has_at)
     {
@@ -2475,14 +2546,14 @@ void MCFilesExecWriteToStream(MCExecContext& ctxt, IO_handle p_stream, MCStringR
 void MCFilesExecWriteGetStream(MCExecContext& ctxt, MCNameRef p_name, bool p_is_end, int64_t p_at, bool p_has_at, IO_handle &r_stream, intenum_t &r_encoding, IO_stat &r_stat)
 {
 	uindex_t t_index;
-	if (!IO_findfile(p_name, t_index) || MCfiles[t_index].mode == OM_NEITHER || 
-		MCfiles[t_index].mode == OM_READ)
+	if (!find_open_file(p_name, t_index) || s_open_files[t_index] . mode == OM_NEITHER ||
+		s_open_files[t_index] . mode == OM_READ)
 	{
 		ctxt . SetTheResultToStaticCString("file is not open for write");
 		return;
 	}
-    r_stream = MCfiles[t_index].ohandle;
-    r_encoding = MCfiles[t_index].encoding;
+    r_stream = s_open_files[t_index] . ohandle;
+    r_encoding = s_open_files[t_index] . encoding;
 
 	if (p_has_at)
 		if (p_at < 0)
@@ -2687,16 +2758,16 @@ void MCFilesExecWriteToProcess(MCExecContext& ctxt, MCNameRef p_process, MCStrin
 void MCFilesExecSeekInFile(MCExecContext& ctxt, MCNameRef p_file, bool is_end, bool is_by, int64_t p_at)
 {
 	uindex_t t_index;
-	if (!IO_findfile(p_file, t_index)
-        || (MCfiles[t_index].ihandle == NULL && MCfiles[t_index].ohandle == NULL))
+	if (!find_open_file(p_file, t_index)
+        || (s_open_files[t_index] . ihandle == NULL && s_open_files[t_index] . ohandle == NULL))
 	{
 		ctxt . LegacyThrow(EE_SEEK_NOFILE);
 		return;
 	}
 
-	IO_handle t_stream = MCfiles[t_index].ihandle;
+	IO_handle t_stream = s_open_files[t_index] . ihandle;
 	if (t_stream == NULL)
-		t_stream = MCfiles[t_index].ohandle;
+		t_stream = s_open_files[t_index] . ohandle;
 	IO_stat t_stat = IO_ERROR;
 	
 	if (is_end)

@@ -158,6 +158,46 @@ on TestOpenManyFiles
    TestAssertIs "files with something else in them", tWrong, empty
 end TestOpenManyFiles
 
+-- Each keeps its own place when one that was opened before it closes
+on TestCloseAFileAmongOthers
+   local tFirst, tSecond, tThird
+   put sFolder & slash & "first" into tFirst
+   put sFolder & slash & "second" into tSecond
+   put sFolder & slash & "third" into tThird
+   put "abc" into url ("binfile:" & tFirst)
+   put "def" into url ("binfile:" & tThird)
+
+   open file tFirst for binary read
+   open file tSecond for binary write
+   open file tThird for binary read
+   TestAssertIs "the openFiles, in the order in which they were opened", the openFiles, \
+         tFirst & return & tSecond & return & tThird
+   read from file tThird for 1
+   TestAssertIs "a character of the third", it, "d"
+
+   close file tFirst
+   TestAssertIs "the first is no more in the openFiles", the openFiles, tSecond & return & tThird
+   write "x" to file tSecond
+   TestAssertIs "a write to the second", the result, empty
+   read from file tThird for 1
+   TestAssertIs "and the next character of the third", it, "e"
+   write "x" to file tThird
+   TestAssertIs "which is still for reading", the result, "file is not open for write"
+
+   open file tFirst for binary read
+   TestAssertIs "the first is the last when it is opened again", the openFiles, \
+         tSecond & return & tThird & return & tFirst
+   open file tSecond for binary append
+   TestAssertIs "and so is one that was open still", the openFiles, \
+         tThird & return & tFirst & return & tSecond
+   write "y" to file tSecond
+   close file tSecond
+   TestAssertIs "both that was written is in it", __Bytes(tSecond), "xy"
+   close file tThird
+   close file tFirst
+   TestAssertIs "with all of them closed", the openFiles, empty
+end TestCloseAFileAmongOthers
+
 on TestFileThatIsNotOpen
    local tPath
    put __File("abc") into tPath

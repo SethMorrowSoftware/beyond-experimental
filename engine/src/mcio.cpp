@@ -42,49 +42,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "stacksecurity.h"
 
-bool IO_findstream(Streamnode *p_nodes, uindex_t p_node_count, MCNameRef p_name, uindex_t& r_index)
-{
-	while (p_node_count-- > 0)
-	{
-		if (MCNameIsEqualTo(p_name, p_nodes[p_node_count].name, kMCStringOptionCompareExact))
-		{
-			r_index = p_node_count;
-			return true;
-		}
-	}
-	return false;
-}
-
-bool IO_findfile(MCNameRef p_name, uindex_t& r_index)
-{
-	return IO_findstream(MCfiles, MCnfiles, p_name, r_index);
-}
-
-// OXT-Beyond: r_all_written is false when the last of what was written to the
-// file could not be (MCS_endwriting)
-Boolean IO_closefile(MCNameRef name, bool *r_all_written)
-{
-	uindex_t index;
-	if (IO_findfile(name, index))
-	{
-		if (r_all_written != NULL)
-			*r_all_written = MCfiles[index].ohandle == NULL ||
-				MCS_endwriting(MCfiles[index].ohandle) == IO_NORMAL;
-		if (MCfiles[index].ihandle != NULL)
-			MCS_close(MCfiles[index].ihandle);
-		else
-		{
-			MCS_close(MCfiles[index].ohandle);
-		}
-		MCValueRelease(MCfiles[index].name);
-		while (++index < MCnfiles)
-			MCfiles[index - 1] = MCfiles[index];
-		MCnfiles--;
-		return True;
-	}
-	return False;
-}
-
 bool IO_findprocess(MCNameRef p_name, uindex_t& r_index)
 {
 	/* TODO - update processes to use MCNameRef */
