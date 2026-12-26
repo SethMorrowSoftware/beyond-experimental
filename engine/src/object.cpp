@@ -4291,6 +4291,12 @@ static uint2 MCObjectFlagsOfWhatIsThere(uint2 p_flags, uint2 p_first, uint2 p_co
 	return p_flags;
 }
 
+void MCObject::dropmissingcolors(void)
+{
+	dflags = MCObjectFlagsOfWhatIsThere(dflags, DF_FORE_COLOR, ncolors);
+	dflags = MCObjectFlagsOfWhatIsThere(dflags, DF_FORE_PATTERN, npatterns);
+}
+
 IO_stat MCObject::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
@@ -4411,8 +4417,7 @@ IO_stat MCObject::load(IO_handle stream, uint32_t version)
 			if ((stat = IO_read_uint4(&patterns[i].id, stream)) != IO_NORMAL)
 				return checkloadstat(stat);
 	}
-	dflags = MCObjectFlagsOfWhatIsThere(dflags, DF_FORE_COLOR, ncolors);
-	dflags = MCObjectFlagsOfWhatIsThere(dflags, DF_FORE_PATTERN, npatterns);
+	dropmissingcolors();
 	if ((stat = IO_read_int2(&rect.x, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
 	if ((stat = IO_read_int2(&rect.y, stream)) != IO_NORMAL)

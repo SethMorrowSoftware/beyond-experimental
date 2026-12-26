@@ -289,6 +289,8 @@ lcs: core/field/undo-typed-return: TestUndoTextThenReturn
 ? lcs: core/files/damaged-stacks: TestColorsAndPatternsThatAreNotThere  # 9.6.3 takes a color that is not there from past the end of the others, which can crash it; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/files/damaged-stacks: TestEPSOf4GiBIsRefused  # 9.6.3 reads the rest of the file past an empty block, which can crash it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestEffectsOnAStackAreRefused  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/files/damaged-stacks: TestImageAfterADamagedOne  # 9.6.3 gives the colors of a damaged image back twice, which can crash it; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/files/damaged-stacks: TestImageColorsAndPatternsThatAreNotThere  # 9.6.3 takes a color that is not there from past the end of the others, which can crash it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestNamedSetFirstOpens  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestNoCardOpens  # 9.6.3 crashes counting the controls of a stack with no card; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/damaged-stacks: TestPatternThatIsNotThere  # 9.6.3 crashes on this stack; fixed in OXT-Beyond's engine (December 2026)

@@ -1154,8 +1154,12 @@ IO_stat MCImage::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 
 	if (t_stat != IO_NORMAL)
 	{
+		// OXT-Beyond: (they stayed the colours of the next image, of any stack,
+		//   whose load gave them back a second time: signal 11 or 6)
 		delete[] s_control_colors;
+		s_control_colors = nil;
 		delete[] s_control_color_names;
+		s_control_color_names = nil;
 	}
 
 	return t_stat;
@@ -1373,9 +1377,10 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 	resizequality = INTERPOLATION_BOX;
 	
 	// MW-2013-09-05: [[ Bug 11127 ]] Make sure the control color statics are reset.
-	MCMemoryDeleteArray(s_control_colors);
+	// OXT-Beyond: (with delete[], as extendedload made them with new[])
+	delete[] s_control_colors;
 	s_control_colors = nil;
-	MCMemoryDeleteArray(s_control_color_names);
+	delete[] s_control_color_names;
 	s_control_color_names = nil;
 	s_control_color_count = 0;
 	s_control_pixmap_count = 0;
@@ -1571,6 +1576,7 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 		patterns = s_control_pixmapids;
 		npatterns = s_control_pixmap_count;
 		dflags = s_control_color_flags;
+		dropmissingcolors();
 
 		s_control_colors = nil;
 		s_control_color_names = nil;
