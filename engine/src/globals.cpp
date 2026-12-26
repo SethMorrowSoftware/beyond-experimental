@@ -118,15 +118,6 @@ MCStringRef MCappcodepath = nullptr;
 MCStringRef MCcmd = nullptr;
 
 
-#ifdef TARGET_PLATFORM_LINUX
-MCXImageCache *MCimagecache ;
-
-Window MClastvideowindow = DNULL ;
-#endif
-
-Boolean MCuselibgnome = False ;
-Boolean MCuseESD = False ;
-
 MCStringRef *MCstacknames = NULL;
 int2 MCnstacks = 0;
 

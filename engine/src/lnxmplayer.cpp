@@ -102,11 +102,18 @@ bool FileExists(char * p_filename)
 }
 
 
+static Window s_last_window = DNULL ;
+
+Window MPlayer::getlastwindow(void)
+{
+	return s_last_window ;
+}
+
 MPlayer::MPlayer(void)
 {
 	m_playing = false ;
 	m_window = DNULL ;
-	MClastvideowindow = DNULL ;
+	s_last_window = DNULL ;
 	m_osd_level = 0 ;
 	m_filename = NULL ;
 	m_playing = true ;
@@ -151,7 +158,7 @@ bool MPlayer::shutdown(void)
 	{
 		gdk_window_destroy(m_window);
 		m_window = DNULL;
-		MClastvideowindow = DNULL ;
+		s_last_window = DNULL ;
 	}
 	
 	if ( m_pfd_write[WRITE] != -1 )
@@ -331,7 +338,7 @@ bool MPlayer::init(const char * p_filename, MCStack *p_stack, MCRectangle p_rect
     gdk_window_show_unraised(w);
 	
 	m_window = w ;
-	MClastvideowindow = w ;
+	s_last_window = w ;
 	
 	// The file to play: play() restarts an mplayer that has ended with
 	// m_filename itself, a new file replaces the one it played before.
@@ -359,7 +366,7 @@ bool MPlayer::init(const char * p_filename, MCStack *p_stack, MCRectangle p_rect
 		gdk_window_hide(m_window);
         gdk_window_destroy(m_window);
 		m_window = DNULL;
-		MClastvideowindow = DNULL ;
+		s_last_window = DNULL ;
 		return false;
 	}
 
@@ -586,7 +593,7 @@ void MPlayer::quit(void)
 		waitpid(m_cpid, &t_status, 0) ;
 		shutdown();
 		m_window = DNULL ; 
-		MClastvideowindow = DNULL ;
+		s_last_window = DNULL ;
 		if ( m_filename != NULL)
 		{
 			free(m_filename) ;

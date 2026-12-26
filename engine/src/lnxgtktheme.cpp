@@ -391,16 +391,16 @@ static void desktop_color_scheme_changed(GSettings *p_settings, gchar *p_key, gp
 		send_system_appearance_changed();
 }
 
+// The pictures of what the theme has drawn, for when the same is wanted again.
+// They last until the theme is unloaded
+static MCXImageCache *s_image_cache;
+
 static gboolean reload_theme(void)
 {
 	Boolean reload = True;
 	if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK)
 	{
-		// We have changed themes, so remove the image cache and replace with new one
-		if ( MCimagecache != NULL)
-			delete MCimagecache ;
-		MCimagecache = new (nothrow) MCXImageCache ;
-
+		// (which removes the pictures of the theme before)
 		MCcurtheme->unload();
 		MCcurtheme->load();
 
@@ -510,6 +510,9 @@ void MCNativeTheme::unload()
 	//make sure that we call moz_gtk_shutdown first in case it uses gtk
 	moz_gtk_shutdown();
 	mNeedNewGC = true;
+
+	delete s_image_cache;
+	s_image_cache = NULL;
 }
 
 uint2 MCNativeTheme::getthemeid()
@@ -1925,16 +1928,19 @@ static GdkPixbuf* drawtheme_calc_alpha (MCThemeDrawInfo &p_info)
 
 bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInfo *p_info)
 {
+	if (s_image_cache == NULL)
+		s_image_cache = new (nothrow) MCXImageCache;
+
 	MCXImageCacheNode *cache_node = NULL ;
 	GdkPixbuf* t_argb_image ;
 	bool t_cached ;
     
 	if ( ( p_info -> moztype != MOZ_GTK_CHECKBUTTON ) && ( p_info -> moztype != MOZ_GTK_RADIOBUTTON ) )
-		cache_node = MCimagecache -> find_cached_image ( p_info -> drect.width, p_info -> drect.height, p_info -> moztype, &p_info -> state, p_info -> flags ) ;
+		cache_node = s_image_cache -> find_cached_image ( p_info -> drect.width, p_info -> drect.height, p_info -> moztype, &p_info -> state, p_info -> flags ) ;
 	
 	if ( cache_node != NULL ) 
 	{
-		t_argb_image = MCimagecache -> get_from_cache( cache_node ) ;
+		t_argb_image = s_image_cache -> get_from_cache( cache_node ) ;
 		t_cached = true ;
     }
 	else
@@ -1943,7 +1949,7 @@ bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInf
 		t_argb_image = drawtheme_calc_alpha (*p_info) ;
         if (t_argb_image == NULL)
             return false;
-        t_cached = MCimagecache -> add_to_cache (t_argb_image, *p_info) ;
+        t_cached = s_image_cache -> add_to_cache (t_argb_image, *p_info) ;
     }
 
     MCGRaster t_raster;

@@ -66,16 +66,6 @@ extern MCStringRef MCcmd;
  * its code resources */
 extern MCStringRef MCappcodepath;
 
-extern Boolean MCuselibgnome ;
-extern Boolean MCuseESD ;
-
-#ifdef TARGET_PLATFORM_LINUX
-class MCXImageCache;
-extern MCXImageCache *MCimagecache ;
-
-extern Window MClastvideowindow ;
-#endif
-
 extern MCStringRef *MCstacknames;
 
 extern int2 MCnstacks;

@@ -434,4 +434,9 @@ private:
     
     void DnDClientEvent(GdkEvent*);
 };
+
+// Whether libgnome is there to open a document or a URL with (LaunchUrl in
+// dsklnx.cpp). An engine without windows does not look for it
+bool MCLinuxHasLibGnome(void);
+
 #endif

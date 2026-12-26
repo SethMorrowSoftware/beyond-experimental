@@ -48,7 +48,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "lnxdc.h"
 #include "diagnostics.h"
-#include "lnximagecache.h"
 #include "graphics_util.h"
 
 #include "license.h"
@@ -233,6 +232,13 @@ void MCLinuxInitGDK(void)
 #endif
 }
 
+static bool s_has_libgnome = false;
+
+bool MCLinuxHasLibGnome(void)
+{
+	return s_has_libgnome;
+}
+
 Boolean MCScreenDC::open()
 {
 	// We require GDK in order to do any windowing at all
@@ -245,8 +251,6 @@ Boolean MCScreenDC::open()
     MCLinuxInitGDK();
     //gdk_threads_init();
     
-	MCimagecache = new (nothrow) MCXImageCache ;
-	
     const char *t_display_name = X_get_screen_options() . display_name;
     if (t_display_name == NULL)
         t_display_name = gdk_get_display();
@@ -614,7 +618,7 @@ Boolean MCScreenDC::open()
 		
 	if ( initialise_weak_link_gnome_vfs() != 0 )
 	{
-		MCuselibgnome = initialise_weak_link_libgnome();
+		s_has_libgnome = initialise_weak_link_libgnome() != 0;
 		gnome_vfs_init();
 	}
     
@@ -663,9 +667,6 @@ Boolean MCScreenDC::close(Boolean force)
 	
 	gtk_file_tidy_up () ;
 
-	
-	delete MCimagecache ;
-	
 	return True;
 }
 

@@ -973,7 +973,7 @@ Boolean MCAudioClip::play()
 
 			int4 nsamples = size - curindex;
 			
-			if ( MCuseESD)
+			if (X11Audio::hasesd())
 			{
 				if ( x11audio != NULL)
 					count = x11audio -> play(&samples[curindex], nsamples, rate);

@@ -52,6 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "player.h"
 #include "lnxgstplayer.h"
+#include "lnxmplayer.h"
 #if defined(_LINUX_DESKTOP)
 #include "lnxdc.h"
 #endif
@@ -615,7 +616,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
             // engine does nothing here, as before: its shell waits for its
             // own child, which a check from here could reap first.)
             s_child_exited = 1;
-            if (!MCplayers.IsValid() && MClastvideowindow == DNULL)
+            if (!MCplayers.IsValid() && MPlayer::getlastwindow() == DNULL)
                 MCS_checkprocesses();
 #endif /* LINUX_DESKTOP */
             errno = t_saved_errno;
@@ -1204,7 +1205,7 @@ public:
         GList * p_args = NULL;
         GnomeVFSMimeApplication * p_gvfs ;
 
-        if (MCuselibgnome)
+        if (MCLinuxHasLibGnome())
         {
             if (gnome_vfs_initialized())
             {
@@ -1237,7 +1238,7 @@ public:
         return;
 #else
         GError *err = NULL;
-        if (MCuselibgnome)
+        if (MCLinuxHasLibGnome())
         {
             MCAutoStringRefAsSysString t_document_sys;
             /* UNCHECKED */ t_document_sys.Lock(p_document);

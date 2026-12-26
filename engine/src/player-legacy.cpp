@@ -720,11 +720,11 @@ Boolean MCPlayer::prepare(MCStringRef options)
 		state |= CS_PREPARED | CS_PAUSED;
         
 #ifdef X11
-		// If we get here and MClastvideowindow == DNULL it means that MClastvideowindow
+		// If we get here and the last window is DNULL it means that it
 		// was set to DNULL and the video window destroyed in the SIGCHLD handler -- this
 		// means that the child process has terminated, which is most likly caused by
 		// mplayer not being available.
-		if (MClastvideowindow == DNULL)
+		if (MPlayer::getlastwindow() == DNULL)
 		{
 		}
 		else

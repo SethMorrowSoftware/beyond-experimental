@@ -66,6 +66,11 @@ class MPlayer
 		bool isrunning(void) { return (m_window != DNULL); }; 
 		bool ispaused (void) { return !m_playing; };
 		Window getwindow (void) { return m_window ; } ;
+
+		// The window of the player that has made one last, or DNULL when
+		// that has ended. The handler of a signal reads it (dsklnx.cpp)
+		static Window getlastwindow(void) ;
+
 		MCRectangle getrect (void) { return m_player_rect; };
 		pid_t getpid(void) { return m_cpid; } ;
 		uint4 getduration(void);
