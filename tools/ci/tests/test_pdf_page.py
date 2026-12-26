@@ -418,6 +418,22 @@ class Differences(unittest.TestCase):
         for changes in (dict(letters='AB'), dict(text_at=(31, 120)), dict(font='Bold'), dict(box_of_b=(0, 0, 9, 9))):
             self.assertIsNotNone(pdf_page.compare(old(), new(**changes), text_only=True), changes)
 
+    def test_what_is_said_of_all_the_letters(self):
+        """There may be nobody who can look at the files: in what the marks differ,
+        the text when it is another one, and how far the letters are from where
+        they were."""
+        found = pdf_page.compare(new(), new(text_at=(33, 119.5)))
+        self.assertIn('its place is (12, 0, 0, 12, 33, 80.5) and was (12, 0, 0, 12, 30, 80) (and 2 more). In all: its place 3', found)
+        self.assertTrue(found.endswith('. Its letters are between 0 and 3 further right. Its letters are between 0 and 0.5 higher'), found)
+        # (as in the file, also where a place is compared without the widths before it)
+        found = pdf_page.compare(old(), new(text_at=(33, 120)))
+        self.assertIn('. In all: its place in its line 3. Its letters are between 0 and 3.014 further right', found)
+        found = pdf_page.compare(new(), new(letters='CBA'))
+        self.assertIn('the characters behind it 2', found)
+        self.assertIn(". Its text was 'ABC\U0001f600' and is 'CBA\U0001f600'.", found)
+        # nothing more for one mark, or where the letters are as they were
+        self.assertTrue(pdf_page.compare(new(), new(box_colour=(0, 0, 0))).endswith('its colour is (0, 0, 0) and was (1, 0.5, 0)'))
+
     def test_a_page_more_or_less(self):
         one = new().replace(b'/Kids [', b'/Kidz [')
         self.assertIn('there were 2 pages and are 0', pdf_page.compare(old(), one))

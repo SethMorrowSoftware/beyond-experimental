@@ -394,6 +394,7 @@ _cairo_quartz_init_glyph_metrics (cairo_quartz_scaled_font_t *font,
     CGSize advance;
     CGRect bbox;
     double xmin, ymin, xmax, ymax;
+    int units;
 
     if (unlikely (glyph == CGGLYPH_INVALID))
 	goto FAIL;
@@ -428,8 +429,18 @@ _cairo_quartz_init_glyph_metrics (cairo_quartz_scaled_font_t *font,
  * advance that causes overlaps when scaled up. We can avoid that by
  * using the width instead if it's wider. Since cairo doesn't support
  * vertical font layout we don't do the same for y_advance.
+ *
+ * OXT-Beyond: only where the font itself does not say how wide the glyph
+ * is. That width is the one that a PDF has, from which each letter's place
+ * is worked out: with another one, all that follow in the line are out of
+ * place. Core Text's has the space in it that its own size of 1.0pt gets
+ * between letters (in the system's font, a twenty-fifth of the size), and
+ * the ink of many letters is wider than their place in the line.
  */
-    extents.x_advance = MAX(extents.width, advance.width);
+    if (CGFontGetGlyphAdvances (_cairo_quartz_scaled_to_face (font)->cgFont, &glyph, 1, &units))
+	extents.x_advance = (double) units / CGFontGetUnitsPerEm (_cairo_quartz_scaled_to_face (font)->cgFont);
+    else
+	extents.x_advance = MAX(extents.width, advance.width);
     extents.y_advance = advance.height;
 
 #ifdef DEBUG
@@ -814,6 +825,39 @@ _cairo_quartz_load_truetype_table (void	            *abstract_font,
     return CAIRO_STATUS_SUCCESS;
 }
 
+/* OXT-Beyond: a font of macOS is often many in one file, thin and bold, for
+ * small and for large text. The tables of the file hold one of them, and what
+ * the others change of it. A PDF gets the tables only when the font is that
+ * one, and otherwise the outlines that Core Text draws, as with FreeType
+ * (_cairo_ft_is_synthetic). */
+static cairo_int_status_t
+_cairo_quartz_is_synthetic (void	 *abstract_font,
+			    cairo_bool_t *is_synthetic)
+{
+    CGFontRef cgFont = _cairo_quartz_scaled_to_face (abstract_font)->cgFont;
+    CFDictionaryRef variations = CGFontCopyVariations (cgFont);
+    CFArrayRef axes = CGFontCopyVariationAxes (cgFont);
+    CFIndex i;
+
+    *is_synthetic = FALSE;
+    for (i = 0; variations && axes && i < CFArrayGetCount (axes); i++) {
+	CFDictionaryRef axis = CFArrayGetValueAtIndex (axes, i);
+	CFStringRef name = CFDictionaryGetValue (axis, kCGFontVariationAxisName);
+	CFNumberRef usual = CFDictionaryGetValue (axis, kCGFontVariationAxisDefaultValue);
+	CFNumberRef value = name ? CFDictionaryGetValue (variations, name) : NULL;
+
+	if (value && usual && CFNumberCompare (value, usual, NULL) != kCFCompareEqualTo)
+	    *is_synthetic = TRUE;
+    }
+
+    if (axes)
+	CFRelease (axes);
+    if (variations)
+	CFRelease (variations);
+
+    return CAIRO_STATUS_SUCCESS;
+}
+
 static const cairo_scaled_font_backend_t _cairo_quartz_scaled_font_backend = {
     CAIRO_FONT_TYPE_QUARTZ,
     _cairo_quartz_scaled_font_fini,
@@ -822,7 +866,7 @@ static const cairo_scaled_font_backend_t _cairo_quartz_scaled_font_backend = {
     _cairo_quartz_ucs4_to_index,
     _cairo_quartz_load_truetype_table,
     NULL, /*index_to_ucs4*/
-    NULL, /* is_synthetic */
+    _cairo_quartz_is_synthetic,
     NULL, /* index_to_glyph_name */
     NULL, /* load_type1_data */
     _cairo_quartz_font_has_color_glyphs

@@ -864,9 +864,11 @@ jobs:
       # build (tools/ci/drawing_diff.py; see the Linux package check's step
       # of that name, and there why the release is OXT-Beyond's own):
       # nothing a script can measure, no pixel and nothing that a printed
-      # PDF shows may differ. CoreText lays out the text here and macOS
-      # draws the controls, so no other system's check says anything about
-      # this one. The pictures and PDFs of a difference are uploaded below
+      # PDF shows may differ, but for the PDFs that
+      # tools/ci/drawing-changed-macos.txt names, with the reason. CoreText
+      # lays out the text here and macOS draws the controls, so no other
+      # system's check says anything about this one. The pictures and PDFs
+      # of a difference are uploaded below
       - name: Drawing diff with the newest release
         if: ${{ !cancelled() }}
         timeout-minutes: 15
@@ -887,7 +889,8 @@ jobs:
           echo "The release compared with: $tag of $DRAWING_BASE_REPO"
           tar -xJf "$base"/*-mac-universal-binaries.tar.xz -C "$base"
           engine=Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
-          python3 tools/ci/drawing_diff.py check --old "$base/$engine" --new "_build/mac/$engine" --out drawing-diff
+          python3 tools/ci/drawing_diff.py check --old "$base/$engine" --new "_build/mac/$engine" --out drawing-diff \
+            --changed tools/ci/drawing-changed-macos.txt
 
       # The engine test suites of tests/ (tools/ci/run_engine_tests.py): the
       # LiveCode Script tests of tests/lcs, each run on its own by the

@@ -732,7 +732,7 @@ def compare_runs(old, new, report=None, other_theme=False, changed=()):
         else:
             why = why_changed(case, changed)
             if differs and differs[0] == 'pdf' and why:
-                differs = 'changed pdf', why
+                differs = 'changed pdf', '%s (%s)' % (why, differs[1])
         if not differs:
             continue
         found.append((differs[0], case, differs[1]))

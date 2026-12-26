@@ -505,6 +505,15 @@
      font->data = _cairo_malloc (data_length);
      if (unlikely (font->data == NULL))
          return _cairo_error (CAIRO_STATUS_NO_MEMORY);
+@@ -3478,7 +3610,7 @@
+     }
+ 
+     for (i = 0; i < font->scaled_font_subset->num_glyphs; i++)
+-        cff_subset->widths[i] = (double)type2_subset.widths[i]/1000;
++        cff_subset->widths[i] = type2_subset.widths[i]/1000;
+ 
+     cff_subset->x_min = (double)type2_subset.x_min/1000;
+     cff_subset->y_min = (double)type2_subset.y_min/1000;
 --- src/cairo-ft-font.c
 +++ src/cairo-ft-font.c
 @@ -62,6 +62,7 @@
@@ -1140,7 +1149,35 @@
      return status;
 --- src/cairo-quartz-font.c
 +++ src/cairo-quartz-font.c
-@@ -548,6 +548,87 @@
+@@ -394,6 +394,7 @@
+     CGSize advance;
+     CGRect bbox;
+     double xmin, ymin, xmax, ymax;
++    int units;
+ 
+     if (unlikely (glyph == CGGLYPH_INVALID))
+ 	goto FAIL;
+@@ -428,8 +429,18 @@
+  * advance that causes overlaps when scaled up. We can avoid that by
+  * using the width instead if it's wider. Since cairo doesn't support
+  * vertical font layout we don't do the same for y_advance.
++ *
++ * OXT-Beyond: only where the font itself does not say how wide the glyph
++ * is. That width is the one that a PDF has, from which each letter's place
++ * is worked out: with another one, all that follow in the line are out of
++ * place. Core Text's has the space in it that its own size of 1.0pt gets
++ * between letters (in the system's font, a twenty-fifth of the size), and
++ * the ink of many letters is wider than their place in the line.
+  */
+-    extents.x_advance = MAX(extents.width, advance.width);
++    if (CGFontGetGlyphAdvances (_cairo_quartz_scaled_to_face (font)->cgFont, &glyph, 1, &units))
++	extents.x_advance = (double) units / CGFontGetUnitsPerEm (_cairo_quartz_scaled_to_face (font)->cgFont);
++    else
++	extents.x_advance = MAX(extents.width, advance.width);
+     extents.y_advance = advance.height;
+ 
+ #ifdef DEBUG
+@@ -548,6 +559,87 @@
      return traits & FONT_COLOR_GLYPHS;
  }
  
@@ -1228,7 +1265,7 @@
  static cairo_int_status_t
  _cairo_quartz_init_glyph_surface (cairo_quartz_scaled_font_t *font,
  				  cairo_scaled_glyph_t *scaled_glyph,
-@@ -561,11 +642,8 @@
+@@ -561,11 +653,8 @@
      cairo_text_extents_t metrics = scaled_glyph->fs_metrics;
      CGRect bbox = CGRectMake (metrics.x_bearing, -(metrics.y_bearing + metrics.height),
  			      metrics.width, metrics.height);
@@ -1240,7 +1277,7 @@
      cairo_bool_t is_color = info & CAIRO_SCALED_GLYPH_INFO_COLOR_SURFACE;
      cairo_format_t format =  is_color ? CAIRO_FORMAT_ARGB32 : CAIRO_FORMAT_A8;
  
-@@ -625,47 +703,42 @@
+@@ -625,47 +714,42 @@
  	     glyphRectInt.origin.x, glyphRectInt.origin.y, glyphRectInt.size.width, glyphRectInt.size.height);
  #endif
  
@@ -1323,6 +1360,66 @@
  
      if (is_color)
  	_cairo_scaled_glyph_set_color_surface (scaled_glyph, &font->base, surface, fg_color);
+@@ -737,6 +821,39 @@
+ 
+     CFDataGetBytes (data, CFRangeMake (offset, *length), buffer);
+     CFRelease (data);
++
++    return CAIRO_STATUS_SUCCESS;
++}
++
++/* OXT-Beyond: a font of macOS is often many in one file, thin and bold, for
++ * small and for large text. The tables of the file hold one of them, and what
++ * the others change of it. A PDF gets the tables only when the font is that
++ * one, and otherwise the outlines that Core Text draws, as with FreeType
++ * (_cairo_ft_is_synthetic). */
++static cairo_int_status_t
++_cairo_quartz_is_synthetic (void	 *abstract_font,
++			    cairo_bool_t *is_synthetic)
++{
++    CGFontRef cgFont = _cairo_quartz_scaled_to_face (abstract_font)->cgFont;
++    CFDictionaryRef variations = CGFontCopyVariations (cgFont);
++    CFArrayRef axes = CGFontCopyVariationAxes (cgFont);
++    CFIndex i;
++
++    *is_synthetic = FALSE;
++    for (i = 0; variations && axes && i < CFArrayGetCount (axes); i++) {
++	CFDictionaryRef axis = CFArrayGetValueAtIndex (axes, i);
++	CFStringRef name = CFDictionaryGetValue (axis, kCGFontVariationAxisName);
++	CFNumberRef usual = CFDictionaryGetValue (axis, kCGFontVariationAxisDefaultValue);
++	CFNumberRef value = name ? CFDictionaryGetValue (variations, name) : NULL;
++
++	if (value && usual && CFNumberCompare (value, usual, NULL) != kCFCompareEqualTo)
++	    *is_synthetic = TRUE;
++    }
++
++    if (axes)
++	CFRelease (axes);
++    if (variations)
++	CFRelease (variations);
+ 
+     return CAIRO_STATUS_SUCCESS;
+ }
+@@ -749,7 +866,7 @@
+     _cairo_quartz_ucs4_to_index,
+     _cairo_quartz_load_truetype_table,
+     NULL, /*index_to_ucs4*/
+-    NULL, /* is_synthetic */
++    _cairo_quartz_is_synthetic,
+     NULL, /* index_to_glyph_name */
+     NULL, /* load_type1_data */
+     _cairo_quartz_font_has_color_glyphs
+--- src/cairo-scaled-font-subsets-private.h
++++ src/cairo-scaled-font-subsets-private.h
+@@ -575,7 +575,7 @@
+ _cairo_type1_fallback_fini (cairo_type1_subset_t *subset);
+ 
+ typedef struct _cairo_type2_charstrings {
+-    int *widths;
++    double *widths; /* OXT-Beyond: with their fractions (cairo-type1-fallback.c) */
+     long x_min, y_min, x_max, y_max;
+     long ascent, descent;
+     cairo_array_t charstrings;
 --- src/cairo-scaled-font-subsets.c
 +++ src/cairo-scaled-font-subsets.c
 @@ -900,11 +900,19 @@
@@ -1428,6 +1525,55 @@
      name = _cairo_malloc (size);
      if (name == NULL)
          return _cairo_error (CAIRO_STATUS_NO_MEMORY);
+--- src/cairo-type1-fallback.c
++++ src/cairo-type1-fallback.c
+@@ -53,7 +53,7 @@
+ } cairo_charstring_type_t;
+ 
+ typedef struct _cairo_type1_font {
+-    int *widths;
++    double *widths; /* OXT-Beyond: with their fractions (see below) */
+ 
+     cairo_scaled_font_subset_t *scaled_font_subset;
+     cairo_scaled_font_t        *type1_scaled_font;
+@@ -92,7 +92,7 @@
+     if (unlikely (font == NULL))
+ 	return _cairo_error (CAIRO_STATUS_NO_MEMORY);
+ 
+-    font->widths = _cairo_calloc_ab (scaled_font_subset->num_glyphs, sizeof (int));
++    font->widths = _cairo_calloc_ab (scaled_font_subset->num_glyphs, sizeof (double));
+     if (unlikely (font->widths == NULL)) {
+ 	free (font);
+ 	return _cairo_error (CAIRO_STATUS_NO_MEMORY);
+@@ -388,6 +388,10 @@
+         if (metrics->y_bearing + metrics->height > font->y_max)
+             font->y_max = metrics->y_bearing + metrics->height;
+     }
++    /* OXT-Beyond: with its fraction, as cairo takes each letter's place in a
++     * line of a PDF to be where the whole widths of those before it put it.
++     * Without the fractions they stand further left, the more, the longer the
++     * line is. */
+     font->widths[subset_index] = metrics->x_advance;
+ 
+     status = _cairo_array_grow_by (data, 30);
+@@ -754,7 +758,7 @@
+         goto fail2;
+     }
+     for (i = 0; i < font->scaled_font_subset->num_glyphs; i++)
+-	type1_subset->widths[i] = (double)font->widths[i]/1000;
++	type1_subset->widths[i] = font->widths[i]/1000;
+ 
+     type1_subset->x_min   = (double)font->x_min/1000;
+     type1_subset->y_min   = (double)font->y_min/1000;
+@@ -842,7 +846,7 @@
+ 
+     _cairo_array_init (&type2_subset->charstrings, sizeof (cairo_array_t));
+ 
+-    type2_subset->widths = _cairo_calloc_ab (font->scaled_font_subset->num_glyphs, sizeof (int));
++    type2_subset->widths = _cairo_calloc_ab (font->scaled_font_subset->num_glyphs, sizeof (double));
+     if (unlikely (type2_subset->widths == NULL)) {
+         status = _cairo_error (CAIRO_STATUS_NO_MEMORY);
+         goto fail1;
 --- src/cairo-type1-private.h
 +++ src/cairo-type1-private.h
 @@ -41,7 +41,9 @@
