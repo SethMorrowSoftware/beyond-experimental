@@ -28,6 +28,11 @@ an engine as old stacks know it, one file for each platform: a line that is
 different, missing or new is something that a script gets differently. "--record"
 writes the file anew, for a change that is meant.
 
+For accents and for characters by their number GTK's own input method decides, and
+newer versions of GTK 3 have another one than GTK 2 (ALSO). input-check/linux-gtk3.txt
+has what comes then, and with an engine of the GTK 3 build (BUILDING.md) a scenario may
+be as in either file: which one comes is up to the GTK of the computer.
+
 It moves the mouse and types, so nobody can use the computer meanwhile. On Linux
 it has a screen of its own (Xvfb), and "--platform windows" there runs a Windows
 engine with Wine. Exit status 0 when every scenario is as it was, 1 otherwise.
@@ -265,6 +270,11 @@ MAYBE = {
                         'mouseMove(250,205) card at 250,205, clicked at 250,175'],
 }
 
+# The file with what may come instead, with an engine that uses GTK 3. Its input method
+# shows an accent until the next key since 3.24.25, gives it with a key that it does not
+# go with since 3.24.28, and keeps what the keys do meanwhile to itself since 3.24.29.
+ALSO = 'linux-gtk3'
+
 
 def steps(actions):
     """What the other program does and what the script says, in turns"""
@@ -300,14 +310,21 @@ def folded(lines):
     return out
 
 
-def expected_file(platform):
-    return os.path.join(HERE, 'input-check', platform + '.txt')
+def uses_gtk3(engine):
+    """Whether this engine for Linux is of the GTK 3 build, which has the library's name in
+    it"""
+    with open(engine, 'rb') as f:
+        return b'libgtk-3.so' in f.read()
 
 
-def read_expected(platform):
-    """What came for each scenario: {name: [line]}"""
+def expected_file(kind):
+    return os.path.join(HERE, 'input-check', kind + '.txt')
+
+
+def read_expected(kind):
+    """What came for each scenario: {name: [line]}. "kind" is a platform or ALSO."""
     out = {}
-    with open(expected_file(platform), encoding='utf-8') as f:
+    with open(expected_file(kind), encoding='utf-8') as f:
         for line in f.read().splitlines():
             if line.startswith('  '):
                 out[name].append(line[2:])
@@ -317,10 +334,15 @@ def read_expected(platform):
     return out
 
 
-def write_expected(platform, got):
-    with open(expected_file(platform), 'w', encoding='utf-8', newline='\n') as f:
+def write_expected(kind, got):
+    if kind == ALSO:
+        known = read_expected('linux')
+        got = {name: lines for name, lines in got.items() if lines != known.get(name)}
+    with open(expected_file(kind), 'w', encoding='utf-8', newline='\n') as f:
         f.write('# What scripts get for keys and the mouse (tools/ci/input_check.py, which also\n'
                 '# writes this file: "--record")\n')
+        if kind == ALSO:
+            f.write('# With a newer GTK 3, where that is something else than linux.txt has\n')
         for name, lines in got.items():
             f.write('\n%s\n' % name + ''.join('  %s\n' % line for line in lines))
 
@@ -425,13 +447,13 @@ def difference(one, other):
 
 
 def compared(wanted, once):
-    """Whether what comes is as it was, at the first time or a later one: "once" does it
+    """Whether what comes is one of these, at the first time or a later one: "once" does it
     once. A note when it was a later one."""
     for count in range(1, TRIES + 1):
         got = once()
-        if got == wanted:
+        if got in wanted:
             return 'after %d tries' % count if count > 1 else None
-    raise Wrong(difference(wanted, got))
+    raise Wrong(min((difference(one, got) for one in wanted), key=len))
 
 
 def settled(once):
@@ -444,10 +466,11 @@ def settled(once):
     raise Wrong('something else comes each time:' + difference(before, got))
 
 
-def checks(platform, words, record=None, part=0, parts=1):
+def checks(platform, words, record=None, part=0, parts=1, also=None):
     """A check for each scenario of this part, as clipboard_exchange's run() wants
-    them"""
+    them. "also" is the kind of the file with what may come instead."""
     expected = {} if record is not None else read_expected(platform)
+    instead = {} if record is not None or also is None else read_expected(also)
     state = {}
 
     def check(name, start, actions):
@@ -458,7 +481,7 @@ def checks(platform, words, record=None, part=0, parts=1):
                 state['input'] = Input(test, platform, words(test))
             maybe = MAYBE.get((platform, name), ())
             got = [line for line in state['input'].scenario(start, actions) if line not in maybe]
-            if got != expected.get(name):
+            if got not in (expected.get(name), instead.get(name)):
                 # (what macOS says about a program that has crashed can have the keyboard:
                 # the click before the next try gives it back)
                 state['input'].clicked_at = None
@@ -470,7 +493,7 @@ def checks(platform, words, record=None, part=0, parts=1):
                 return None
             if name not in expected:
                 raise Wrong('%s has nothing about it' % os.path.basename(expected_file(platform)))
-            return compared(expected[name], lambda: once(test))
+            return compared([some[name] for some in (expected, instead) if name in some], lambda: once(test))
         return compare
     out = [(name, check(name, start, actions)) for name, start, actions in scenarios(platform)[part::parts]]
     # (its input ends before the engine is told to quit)
@@ -525,17 +548,19 @@ def main(argv=None):
     ap.add_argument('--record', action='store_true', help='write down what comes instead of comparing it')
     args = ap.parse_args(argv)
     record = {} if args.record else None
+    also = ALSO if args.platform == 'linux' and uses_gtk3(args.engine) else None
     # (only an engine for Linux has a screen of its own)
     parts = 3 if args.platform == 'linux' and not args.only else 1
     runs = []
     for part in range(parts):
         test, words = make_test(args.platform, os.path.abspath(args.engine), args.peer)
-        runs.append(run(test, checks(args.platform, words, record, part, parts), args.only))
+        runs.append(run(test, checks(args.platform, words, record, part, parts, also), args.only))
     status = report(together(runs), args.log)
     if record:
-        known = {} if args.only is None else read_expected(args.platform)
+        known = {} if args.only is None else read_expected(also or args.platform)
         known.update(record)
-        write_expected(args.platform, {name: known[name] for name, _, _ in scenarios(args.platform) if name in known})
+        write_expected(also or args.platform, {name: known[name] for name, _, _ in scenarios(args.platform)
+                                               if name in known})
     return status
 
 

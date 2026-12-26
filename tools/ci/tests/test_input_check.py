@@ -76,8 +76,12 @@ class WhatCame(unittest.TestCase):
     def test_what_is_written_is_read(self):
         got = {'a key': ['rawKeyDown(97) one', '  two spaces'], 'another': []}
         with tempfile.TemporaryDirectory() as folder, \
-                mock.patch.object(ic, 'expected_file', lambda platform: os.path.join(folder, platform + '.txt')):
+                mock.patch.object(ic, 'expected_file', lambda kind: os.path.join(folder, kind + '.txt')):
             ic.write_expected('linux', got)
+            self.assertEqual(ic.read_expected('linux'), got)
+            # with GTK 3 only what is something else
+            ic.write_expected(ic.ALSO, dict(got, another=['keyUp(a)']))
+            self.assertEqual(ic.read_expected(ic.ALSO), {'another': ['keyUp(a)']})
             self.assertEqual(ic.read_expected('linux'), got)
 
 
@@ -107,13 +111,14 @@ class StandIn(ic.Input):
 
 
 class Compared(unittest.TestCase):
-    def check(self, stand_in, wanted, record=None):
+    def check(self, stand_in, wanted, record=None, instead=None):
         scenarios = [('a click', ic.CARD, ['click 1', 'click 1'])]
+        files = {'linux': wanted, ic.ALSO: instead}
         with mock.patch.object(ic, 'scenarios', lambda platform: scenarios), \
-                mock.patch.object(ic, 'read_expected', lambda platform: wanted), \
+                mock.patch.object(ic, 'read_expected', files.get), \
                 mock.patch.object(ic, 'Input', lambda *args: stand_in), \
                 mock.patch.object(ic.time, 'sleep'):
-            return ic.checks('linux', lambda test: [], record)[0][1](None)
+            return ic.checks('linux', lambda test: [], record, also=None if instead is None else ic.ALSO)[0][1](None)
 
     def test_the_same(self):
         stand_in = StandIn('mouseDown(1)\nmouseUp(1)')
@@ -131,6 +136,35 @@ class Compared(unittest.TestCase):
         # It is said that it was so
         stand_in = StandIn('mouseDown(1), down', 'mouseDown(1)')
         self.assertEqual(self.check(stand_in, {'a click': ['mouseDown(1)']}), 'after 2 tries')
+
+    def test_either_with_gtk3(self):
+        # GTK's input method decides, and which one it has is up to the computer
+        wanted, instead = {'a click': ['keyUp(e)', 'keyDown(x)', 'text:x']}, {'a click': ['keyDown(x)', 'text:x']}
+        for came in (wanted, instead):
+            stand_in = StandIn('\n'.join(came['a click']))
+            self.assertIsNone(self.check(stand_in, wanted, instead=instead))
+            self.assertEqual(stand_in.tries, 1)
+        # what is as in neither is compared with the one that it is more like
+        with self.assertRaises(Wrong) as raised:
+            self.check(StandIn('keyDown(x)\ntext:y'), wanted, instead=instead)
+        self.assertNotIn('keyUp(e)', str(raised.exception))
+        self.assertIn('    -text:x\n    +text:y', str(raised.exception))
+        # and what the second file does not have is as in the first
+        self.assertIsNone(self.check(StandIn('\n'.join(wanted['a click'])), wanted, instead={}))
+        with self.assertRaises(Wrong):
+            self.check(StandIn('\n'.join(instead['a click'])), wanted, instead={})
+
+    def test_not_with_gtk2(self):
+        with self.assertRaises(Wrong):
+            self.check(StandIn('keyDown(x)'), {'a click': ['keyUp(e)', 'keyDown(x)']})
+
+    def test_an_engine_of_the_gtk3_build(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for has, name in ((True, b'libgtk-3.so.0'), (False, b'libgtk-x11-2.0.so.0')):
+                engine = os.path.join(folder, 'engine')
+                with open(engine, 'wb') as f:
+                    f.write(b'\x7fELF\0' + name + b'\0')
+                self.assertEqual(ic.uses_gtk3(engine), has)
 
     def test_a_click_before_the_next_try(self):
         # Another program may have the keyboard
@@ -227,6 +261,15 @@ class Files(unittest.TestCase):
             self.assertGreater(len(names), 40)
             self.assertEqual(len(set(names)), len(names))
             self.assertEqual(list(ic.read_expected(platform)), names)
+
+    def test_what_may_come_with_gtk3(self):
+        known, instead = ic.read_expected('linux'), ic.read_expected(ic.ALSO)
+        self.assertTrue(instead)
+        self.assertEqual(list(instead), [name for name in known if name in instead])
+        for name, lines in instead.items():
+            self.assertNotEqual(lines, known[name])
+            # only where GTK's input method decides
+            self.assertRegex(name, 'accent|by its number|takes the focus away')
 
     def test_the_keys_are_there(self):
         for platform in PLATFORMS:
