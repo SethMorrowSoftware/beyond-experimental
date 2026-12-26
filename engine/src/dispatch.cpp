@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "flst.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "clipboard.h"
 #include "templateobjects.h"
 #include "dragdrop.h"
@@ -1563,7 +1564,7 @@ void MCDispatch::wkunfocus(Window w)
 Boolean MCDispatch::wkdown(Window w, MCStringRef p_string, KeySym key)
 {
     // Trigger a redraw as mnemonic underlines will need to be drawn
-    if ((MCmodifierstate & MS_ALT) && !m_showing_mnemonic_underline)
+    if ((MCInputGetModifiers() & MS_ALT) && !m_showing_mnemonic_underline)
     {
         m_showing_mnemonic_underline = true;
         MCRedrawDirtyScreen();
@@ -1575,7 +1576,7 @@ Boolean MCDispatch::wkdown(Window w, MCStringRef p_string, KeySym key)
 	MCStack *target = findstackd(w);
 	if (target == NULL || !target->kdown(p_string, key))
 	{
-		if (MCmodifierstate & MS_MOD1)
+		if (MCInputGetModifiers() & MS_MOD1)
 		{
             MCButton *bptr = MCstacks->findmnemonic(key);
 			if (bptr != NULL)
@@ -1594,7 +1595,7 @@ Boolean MCDispatch::wkdown(Window w, MCStringRef p_string, KeySym key)
 void MCDispatch::wkup(Window w, MCStringRef p_string, KeySym key)
 {
     // Trigger a redraw as mnemonic underlines will need to be cleared
-    if (!(MCmodifierstate & MS_ALT) && m_showing_mnemonic_underline)
+    if (!(MCInputGetModifiers() & MS_ALT) && m_showing_mnemonic_underline)
     {
         m_showing_mnemonic_underline = false;
         MCRedrawDirtyScreen();
@@ -1813,10 +1814,10 @@ void MCDispatch::wmdragenter(Window w)
     MCClipboard::GetSystemDragboard()->PullUpdates();
 
     // Change the mouse focus to the stack that has had the drag enter it
-	if (MCmousestackptr && !MCmousestackptr.IsBoundTo(target))
-		MCmousestackptr -> munfocus();
+	if (MCInputGetMouseStack() != nil && MCInputGetMouseStack() != target)
+		MCInputGetMouseStack() -> munfocus();
 
-	MCmousestackptr = target;
+	MCInputSetMouseStack(target);
 }
 
 MCDragAction MCDispatch::wmdragmove(Window w, int2 x, int2 y)
@@ -1833,11 +1834,10 @@ MCDragAction MCDispatch::wmdragmove(Window w, int2 x, int2 y)
 	MCPoint t_mouseloc;
 	t_mouseloc = target->windowtostackloc(MCPointMake(x, y));
 	
-	if (MCmousex != t_mouseloc.x || MCmousey != t_mouseloc.y || MCmodifierstate != s_old_modifiers)
+	if (MCInputGetMouseX() != t_mouseloc.x || MCInputGetMouseY() != t_mouseloc.y || MCInputGetModifiers() != s_old_modifiers)
 	{
-		MCmousex = t_mouseloc.x;
-		MCmousey = t_mouseloc.y;
-		s_old_modifiers = MCmodifierstate;
+		MCInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
+		s_old_modifiers = MCInputGetModifiers();
 		target -> mfocus(t_mouseloc.x, t_mouseloc.y);
 	}
 	return MCDragDropGetAction();
@@ -1847,10 +1847,10 @@ void MCDispatch::wmdragleave(Window w)
 {
     // No stacks have mouse focus now
     MCStack *target = findstackd(w);
-	if (target != nullptr && MCmousestackptr.IsBoundTo(target))
+	if (target != nullptr && MCInputGetMouseStack() == target)
 	{
-		MCmousestackptr -> munfocus();
-		MCmousestackptr = nil;
+		target -> munfocus();
+		MCInputSetMouseStack(nil);
 	}
     
     // We are no longer the drop target and no longer care about the drag data.
@@ -1871,7 +1871,7 @@ MCDragAction MCDispatch::wmdragdrop(Window w)
 		dodrop(false);
 
     // The drag operation has ended. Remove the drag board contents.
-    MCmousestackptr = findstackd(w);
+    MCInputSetMouseStack(findstackd(w));
     MCClipboard::GetSystemDragboard()->Clear();
 	m_drag_target = false;
 
@@ -2281,7 +2281,7 @@ void MCDispatch::addmenu(MCObject *target)
 
 void MCDispatch::removemenu()
 {
-	//  menu->getstack()->mfocus(MCmousex, MCmousey); //disrupts card kfocus
+	//  menu->getstack()->mfocus(MCInputGetMouseX(), MCInputGetMouseY()); //disrupts card kfocus
 	menu = NULL;
 }
 

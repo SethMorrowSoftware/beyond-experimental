@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "clipboard.h"
 #include "dragdrop.h"
 #include "interface-settings.h"
@@ -800,9 +801,9 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 	//windows likes to echo keydowns
 
 #ifdef _MACOSX
-	/*uint2 mods = (MCmodifierstate & MS_CONTROL) >> 1 & 0x3;
+	/*uint2 mods = (MCInputGetModifiers() & MS_CONTROL) >> 1 & 0x3;
 	Field_translations function;
-	if (MCmodifierstate & MS_MAC_CONTROL)
+	if (MCInputGetModifiers() & MS_MAC_CONTROL)
 	{
 		mods |= MS_CONTROL >> 1;
 		function = trans_lookup(emacs_keys, key, mods);
@@ -810,19 +811,19 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 	else
 		function = trans_lookup(std_keys, key, mods);*/
 	Field_translations function;
-	function = lookup_mac_keybinding(key, MCmodifierstate);
-	if (function == FT_UNDEFINED && MCmodifierstate & (MS_CONTROL | MS_MAC_CONTROL))
+	function = lookup_mac_keybinding(key, MCInputGetModifiers());
+	if (function == FT_UNDEFINED && MCInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL))
 		return False;
 #else
 
-	uint2 mods = (MCmodifierstate >> 1) & 0x3;
+	uint2 mods = (MCInputGetModifiers() >> 1) & 0x3;
 
 	Field_translations function;
-	if (key == XK_Insert && (MCmodifierstate & MS_SHIFT) != 0)
+	if (key == XK_Insert && (MCInputGetModifiers() & MS_SHIFT) != 0)
 		function = FT_PASTE;
 	else
 		function = trans_lookup(MCInterfaceControlSettings() . emacs_key_bindings ? emacs_keys : std_keys, key, mods);
-	if (function == FT_UNDEFINED && MCmodifierstate & (MS_CONTROL | MS_MOD1))
+	if (function == FT_UNDEFINED && MCInputGetModifiers() & (MS_CONTROL | MS_MOD1))
 		return False;
 	if (function != FT_UNDEFINED || !MCStringIsEmpty(p_string))
 		stopcomposition(False, True);
@@ -1113,7 +1114,7 @@ Boolean MCField::mdown(uint2 which)
 			clicky = my;
 			// MW-2011-02-26: [[ Bug 9417 ]] We now get a single char click loc
 			//   which then gets extended to the full link in 'getlinkdata()'.
-			if ((flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL)
+			if ((flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL)
 			        && locmark(False, False, False, True, True, linksi, linkei))
 			{
 				getlinkdata(linkrect, linkstart, linkend);
@@ -1138,7 +1139,7 @@ Boolean MCField::mdown(uint2 which)
 				}
 			}
 			if (flags & F_TRAVERSAL_ON ||
-			    ((flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL) && flags & F_LIST_BEHAVIOR))
+			    ((flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL) && flags & F_LIST_BEHAVIOR))
 			{
 				if (flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED)
 				        && !(flags & F_NO_AUTO_HILITE))
@@ -1168,7 +1169,7 @@ Boolean MCField::mdown(uint2 which)
 						endselection();
 				}
 				else
-					if (flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL)
+					if (flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL)
 						message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 			}
 			else
@@ -1262,7 +1263,7 @@ Boolean MCField::mup(uint2 which, bool p_release)
 				message(MCM_selection_changed);
 			}
 			if (!(state & CS_DRAG_TEXT))
-				if ((flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL))
+				if ((flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL))
                 {
 					if (!p_release && MCU_point_in_rect(rect, mx, my))
                     {
@@ -1387,7 +1388,7 @@ Boolean MCField::doubledown(uint2 which)
 		//   with tab.
 		if (flags & F_LIST_BEHAVIOR && (flags & F_TOGGLE_HILITE))
 			mdown(which);
-		else if (!(flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL) &&
+		else if (!(flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL) &&
 				 (!getflag(F_TRAVERSAL_ON) || activefield == this))
 		{
 			state |= CS_MFOCUSED;

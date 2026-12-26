@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "text.h"
 
 #include "globals.h"
+#include "inputstate.h"
 
 #include "mctheme.h"
 
@@ -2958,7 +2959,7 @@ int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 				else
 				{
 					startindex = focusedindex;
-					if (originalindex > endindex || !(MCmodifierstate & MS_SHIFT))
+					if (originalindex > endindex || !(MCInputGetModifiers() & MS_SHIFT))
 						endindex = originalindex;
 				}
 				if (endindex != gettextlength() || direction < 0)
@@ -2990,7 +2991,7 @@ int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 				}
 				else
 				{
-					if (originalindex < startindex || !(MCmodifierstate & MS_SHIFT))
+					if (originalindex < startindex || !(MCInputGetModifiers() & MS_SHIFT))
 					{
 						startindex = originalindex;
 						if (extendwords && state & PS_BACK)

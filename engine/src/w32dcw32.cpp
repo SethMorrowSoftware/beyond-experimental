@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
 
@@ -173,7 +174,7 @@ void MCScreenDC::setmods()
 {
 	if (!curinfo->live)
 		return;
-	MCmodifierstate = querymods();
+	MCInputSetModifiers(querymods());
 }
 
 enum ks {
@@ -216,7 +217,7 @@ KeySym MCScreenDC::getkeysym(WPARAM wParam, LPARAM lParam)
 	KeySym keysym;
 
 	// We need to update the modifier state here. If the current event being
-	// processed is not live then we must rely on the state of MCmodifierstate
+	// processed is not live then we must rely on the state of the modifiers
 	// as it is. Otherwise, we must fetch the synchronous key state.
 	if (curinfo -> live)
 	{
@@ -229,16 +230,16 @@ KeySym MCScreenDC::getkeysym(WPARAM wParam, LPARAM lParam)
 			t_state |= MS_SHIFT;
 		if (GetKeyState(VK_CAPITAL) & 0x0001)
 			t_state |= MS_CAPS_LOCK;
-		MCmodifierstate = t_state;
+		MCInputSetModifiers(t_state);
 	}
 
 	if (curks == KS_ALTGR)
-		if (MCmodifierstate & MS_CONTROL && MCmodifierstate & MS_MOD1)
-			MCmodifierstate &= ~(MS_CONTROL| MS_MOD1);
+		if (MCInputGetModifiers() & MS_CONTROL && MCInputGetModifiers() & MS_MOD1)
+			MCInputSetModifiers(MCInputGetModifiers() & ~(MS_CONTROL| MS_MOD1));
 		else
 			curks = KS_UNDEFINED;
 	if (wParam <= VK_LAST)
-		if (MCmodifierstate & MS_SHIFT || GetKeyState(VK_CAPITAL) & 0x1)
+		if (MCInputGetModifiers() & MS_SHIFT || GetKeyState(VK_CAPITAL) & 0x1)
 			keysym = shift_keysyms[wParam];
 		else
 			keysym = keysyms[wParam];
@@ -262,7 +263,7 @@ bool MCScreenDC::getkeysdown(MCListRef& r_list)
 		return true;
 	}
 
-	MCmodifierstate = querymods();
+	MCInputSetModifiers(querymods());
 	KeySym ksym;
 	uint2 i;
 	for (i = 0; i < 256; i++)
@@ -272,7 +273,7 @@ bool MCScreenDC::getkeysdown(MCListRef& r_list)
 			ksym = i;
 			if (i <= VK_LAST)
 			{
-				if (MCmodifierstate & MS_SHIFT || GetKeyState(VK_CAPITAL) & 0x1)
+				if (MCInputGetModifiers() & MS_SHIFT || GetKeyState(VK_CAPITAL) & 0x1)
 					ksym = shift_keysyms[i];
 				else
 					ksym = keysyms[i];
@@ -311,7 +312,7 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 		{
 			MCEventnode *tptr = pendingevents->remove(pendingevents);;
 			curinfo->live = False;
-			MCmodifierstate = tptr->modifier;
+			MCInputSetModifiers(tptr->modifier);
 			msg.hwnd = tptr->hwnd;
 			msg.message = tptr->msg;
 			msg.wParam = tptr->wParam;
@@ -325,7 +326,7 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 		t_keymessage = msg.message == WM_KEYDOWN || msg.message == WM_KEYUP;
 		t_syskeymessage = msg.message == WM_SYSKEYDOWN || msg.message == WM_SYSKEYUP;
 
-		MCeventtime = msg.time;
+		MCInputSetEventTime(msg.time);
 		if (t_keymessage || t_syskeymessage)
 			curinfo->keysym = getkeysym(msg.wParam, msg.lParam);
 				
@@ -590,7 +591,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 	dw->type = DC_WINDOW;
 	dw->handle.window = (MCSysWindowHandle)hwnd;
 	MCScreenDC *pms = (MCScreenDC *)MCscreen;
-	MCStack *omousestack = MCmousestackptr;
+	MCStack *omousestack = MCInputGetMouseStack();
 	uint2 button;
 	Boolean down;
 	char buffer[XLOOKUPSTRING_SIZE];
@@ -793,7 +794,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		else
 		{
 			MCEventnode *tptr = new (nothrow) MCEventnode(hwnd, msg, wParam, lParam, 0,
-			                                    MCmodifierstate, MCeventtime);
+			                                    MCInputGetModifiers(), MCInputGetEventTime());
 			pms->appendevent(tptr);
 		}
 		break;
@@ -807,7 +808,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		else
 		{
 			MCEventnode *tptr = new (nothrow) MCEventnode(hwnd, msg, wParam, lParam, 0,
-			                                    MCmodifierstate, MCeventtime);
+			                                    MCInputGetModifiers(), MCInputGetEventTime());
 			pms->appendevent(tptr);
 		}
 		break;
@@ -826,7 +827,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		if (!curinfo->dispatch)
 		{
 			MCEventnode *tptr = new (nothrow) MCEventnode(hwnd, msg, wParam, lParam, 0,
-			                                    MCmodifierstate, MCeventtime);
+			                                    MCInputGetModifiers(), MCInputGetEventTime());
 			pms->appendevent(tptr);
 			break;
 		}
@@ -836,7 +837,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		// 'flushEvents' can purge any repeated key messages.
 		if (LOWORD(lParam) > 1)
 		{
-			MCEventnode *tptr = new (nothrow) MCEventnode(hwnd, msg, wParam, MAKELPARAM(LOWORD(lParam) - 1, HIWORD(lParam)), 0, MCmodifierstate, MCeventtime);
+			MCEventnode *tptr = new (nothrow) MCEventnode(hwnd, msg, wParam, MAKELPARAM(LOWORD(lParam) - 1, HIWORD(lParam)), 0, MCInputGetModifiers(), MCInputGetEventTime());
 			pms->appendevent(tptr);
 			lParam = MAKELPARAM(1, HIWORD(lParam));
 		}
@@ -863,8 +864,8 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 
 		// MW-2010-11-17: [[ Bug 3892 ]] Ctrl+Alt can be the same as AltGr.
 		//   If we have Ctrl+Alt set, we discard the modifiers
-		if ((MCmodifierstate & (MS_CONTROL | MS_ALT)) == (MS_CONTROL | MS_ALT))
-			MCmodifierstate = 0;
+		if ((MCInputGetModifiers() & (MS_CONTROL | MS_ALT)) == (MS_CONTROL | MS_ALT))
+			MCInputSetModifiers(0);
 
 		if (IsWindowUnicode(hwnd))
 		{
@@ -934,7 +935,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 				// Pressing Alt starts a number-typing sequence.
 				//  Otherwise, we are not in such a sequence - be it because a normal
 				//  char has been typed, or because the sequence is terminated.
-				isInAltPlusSequence = (MCmodifierstate == MS_ALT);
+				isInAltPlusSequence = (MCInputGetModifiers() == MS_ALT);
 
 				// We don't want to send any Key message for the "+" pressed
 				//  to start the Alt+<number> sequence
@@ -974,7 +975,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		lastkeysym = keysym;
 		lastcodepoint = 0;
 
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 			if (wParam == VK_CANCEL || keysym == '.')
 			{
 				if (MCEngineInterruptScript())
@@ -1017,7 +1018,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		{
 			// Dispatch isn't currently enabled; accumulate to the event queue.
 			MCEventnode *tptr = new (nothrow) MCEventnode(hwnd, msg, wParam, lParam, keysym,
-			                                    MCmodifierstate, MCeventtime);
+			                                    MCInputGetModifiers(), MCInputGetEventTime());
 			pms->appendevent(tptr);
 		}
 	}
@@ -1061,12 +1062,12 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 			if (MCtracewindow == DNULL || hwnd != (HWND)MCtracewindow->handle.window)
 			{
 				// Character messages handle the text keyup themselves
-				MCeventtime = GetMessageTime(); //krevent->time;
+				MCInputSetEventTime(GetMessageTime()); //krevent->time;
 				// SN-2014-09-10: [[ Bug 13348 ]] Send the string we could build from the last
 				// codepoint.
 				// SN-2015-05-18: [[ Bug 15040 ]] We don't send any key message
 				//  if we are in an Alt+<number> sequence.
-                isInAltPlusSequence = (MCmodifierstate == MS_ALT);
+                isInAltPlusSequence = (MCInputGetModifiers() == MS_ALT);
 				if (!isInAltPlusSequence)
 					MCdispatcher->wkup(dw, *t_string, keysym);
 				curinfo->handled = curinfo->reset = True;
@@ -1076,7 +1077,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		{
 			// Add to the event queue
 			MCEventnode *tptr = new (nothrow) MCEventnode(hwnd, msg, wParam, lParam, 0,
-			                                    MCmodifierstate, MCeventtime);
+			                                    MCInputGetModifiers(), MCInputGetEventTime());
 			pms->appendevent(tptr);
 		}
 	}	
@@ -1214,20 +1215,20 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 	case WM_SETCURSOR:
 		if (curinfo->live && !pms->isgrabbed() && LOWORD(lParam) != HTCLIENT)
 			return IsWindowUnicode(hwnd) ? DefWindowProcW(hwnd, msg, wParam, lParam) : DefWindowProcA(hwnd, msg, wParam, lParam);
-		MCmousestackptr = MCdispatcher->findstackd(dw);
-		if (MCmousestackptr)
+		MCInputSetMouseStack(MCdispatcher->findstackd(dw));
+		if (MCInputGetMouseStack() != nil)
 		{
-			MCmousestackptr->resetcursor(True);
+			MCInputGetMouseStack()->resetcursor(True);
 			if (pms->getmousetimer() == 0)
 				pms->setmousetimer(timeSetEvent(LEAVE_CHECK_INTERVAL, 100,
 				                                mouseproc, 0, TIME_ONESHOT));
 		}
-		if (!MCmousestackptr.IsBoundTo(omousestack))
+		if (MCInputGetMouseStack() != omousestack)
 		{
 			if (omousestack != NULL && omousestack != MCtracestackptr)
 				omousestack->munfocus();
-			if (MCmousestackptr && MCmousestackptr != MCtracestackptr)
-				MCmousestackptr->enter();
+			if (MCInputGetMouseStack() != nil && !MCtracestackptr.IsBoundTo(MCInputGetMouseStack()))
+				MCInputGetMouseStack()->enter();
 		}
 		break;
 	case WM_CAPTURECHANGED:
@@ -1270,7 +1271,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 					MCscreen->setmouseloc(MCdispatcher->findstackd(dw), t_mouseloc);
 				if (MCtracewindow == DNULL || hwnd != (HWND)MCtracewindow->handle.window)
 				{
-					if (t_old_mousestack != NULL && !MCmousestackptr.IsBoundTo(t_old_mousestack))
+					if (t_old_mousestack != NULL && MCInputGetMouseStack() != t_old_mousestack)
 						t_old_mousestack->munfocus();
 					if (msg == WM_MOUSEMOVE)
 					{
@@ -1279,22 +1280,22 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 						MCscreen->getclickloc(t_stackptr, t_clickloc);
 
 						MCdispatcher->wmfocus(dw, t_mouseloc.x, t_mouseloc.y);
-						if (capturehwnd != NULL && MCbuttonstate != 0 && !dragclick && (MCU_abs(t_mouseloc.x - t_clickloc.x) >= MCInterfacePointerSettings() . drag_delta || MCU_abs(t_mouseloc.y - t_clickloc.y) >= MCInterfacePointerSettings() . drag_delta))
+						if (capturehwnd != NULL && MCInputGetButtons() != 0 && !dragclick && (MCU_abs(t_mouseloc.x - t_clickloc.x) >= MCInterfacePointerSettings() . drag_delta || MCU_abs(t_mouseloc.y - t_clickloc.y) >= MCInterfacePointerSettings() . drag_delta))
 						{
 							dragclick = True;
 							MCdispatcher -> wmdrag(dw);
 						}
 					}
 					else
-						if (MCmousestackptr)
-							MCmousestackptr->munfocus();
+						if (MCInputGetMouseStack() != nil)
+							MCInputGetMouseStack()->munfocus();
 					curinfo->handled = True;
 				}
 			}
 			else
 			{
 				MCEventnode *tptr = new (nothrow) MCEventnode(hwnd, msg, wParam, lParam, 0,
-				                                    MCmodifierstate, MCeventtime);
+				                                    MCInputGetModifiers(), MCInputGetEventTime());
 				pms->appendevent(tptr);
 			}
 		}
@@ -1302,20 +1303,20 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 			return IsWindowUnicode(hwnd) ? DefWindowProcW(hwnd, msg, wParam, lParam) : DefWindowProcA(hwnd, msg, wParam, lParam);
 		break;
 	case WM_APP:
-		if (MCmousestackptr && MCdispatcher->getmenu() == NULL)
+		if (MCInputGetMouseStack() != nil && MCdispatcher->getmenu() == NULL)
 		{
 			// IM-2014-04-17: [[ Bug 12227 ]] Convert logical stack rect to screen coords when testing for mouse intersection
 			// IM-2014-08-01: [[ Bug 13058 ]] Use stack view rect to get logical window rect
 			MCRectangle t_rect;
-			t_rect = pms->logicaltoscreenrect(MCmousestackptr->view_getrect());
+			t_rect = pms->logicaltoscreenrect(MCInputGetMouseStack()->view_getrect());
 
 			POINT p;
 			if (!GetCursorPos(&p)
 			        || !MCU_point_in_rect(t_rect,
 			                              (int2)p.x, (int2)p.y))
 			{
-				if (MCmousestackptr != MCtracestackptr)
-					MCmousestackptr->munfocus();
+				if (!MCtracestackptr.IsBoundTo(MCInputGetMouseStack()))
+					MCInputGetMouseStack()->munfocus();
 			}
 			else
 				pms->setmousetimer(timeSetEvent(LEAVE_CHECK_INTERVAL, 100,
@@ -1348,7 +1349,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 				ReleaseCapture();
 				capturehwnd = NULL;
 			}
-			MCbuttonstate &= ~(1L << (button - 1));
+			MCInputRemoveButtons(1L << (button - 1));
 			down = False;
 			lastdown = 0;
 		}
@@ -1360,7 +1361,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 				capturehwnd = hwnd;
 				lastdown = button;
 			}
-			MCbuttonstate |= 1L << (button - 1);
+			MCInputAddButtons(1L << (button - 1));
 			down = True;
 			if (msg == WM_LBUTTONDBLCLK || msg == WM_MBUTTONDBLCLK
 			        || msg == WM_RBUTTONDBLCLK)
@@ -1374,15 +1375,15 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 						MCdispatcher->wdoubledown(dw, button);
 					else
 					{
-						if (doubleclick && MCeventtime - clicktime < MCInterfacePointerSettings() . double_time
-						        && MCU_abs(MCclicklocx - t_mouseloc.x) < MCInterfacePointerSettings() . double_delta
-						        && MCU_abs(MCclicklocy - t_mouseloc.y) < MCInterfacePointerSettings() . double_delta)
+						if (doubleclick && MCInputGetEventTime() - clicktime < MCInterfacePointerSettings() . double_time
+						        && MCU_abs(MCInputGetClickX() - t_mouseloc.x) < MCInterfacePointerSettings() . double_delta
+						        && MCU_abs(MCInputGetClickY() - t_mouseloc.y) < MCInterfacePointerSettings() . double_delta)
 							tripleclick = True;
 						else
 							tripleclick = False;
 						doubleclick = False;
 						// IM-2013-09-23: [[ FullscreenMode ]] Update clickloc with MCscreen getters & setters
-						MCscreen->setclickloc(MCmousestackptr, t_mouseloc);
+						MCscreen->setclickloc(MCInputGetMouseStack(), t_mouseloc);
 						dragclick = False;
 						MCdispatcher->wmfocus(dw, t_mouseloc.x, t_mouseloc.y);
 						MCdispatcher->wmdown(dw, button);
@@ -1393,7 +1394,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 					{
 						doubledown = False;
 						doubleclick = True;
-						clicktime = MCeventtime;
+						clicktime = MCInputGetEventTime();
 						MCdispatcher->wdoubleup(dw, button);
 					}
 					else
@@ -1404,7 +1405,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		else
 		{
 			MCEventnode *tptr = new (nothrow) MCEventnode(hwnd, msg, wParam, lParam, 0,
-			                                    MCmodifierstate, MCeventtime);
+			                                    MCInputGetModifiers(), MCInputGetEventTime());
 			pms->appendevent(tptr);
 		}
 		break;
@@ -1457,17 +1458,17 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		break;
 	case WM_TIMER:
 		curinfo->handled = True;
-		if (MCmousestackptr && MCdispatcher->getmenu() == NULL)
+		if (MCInputGetMouseStack() != nil && MCdispatcher->getmenu() == NULL)
 		{
 			int2 x, y;
 			pms->querymouse(x, y);
 			MCRectangle rect;
-			if (pms->getwindowgeometry(MCmousestackptr->getw(), rect)
+			if (pms->getwindowgeometry(MCInputGetMouseStack()->getw(), rect)
 			        && capturehwnd == NULL && !pms->getgrabbed()
 			        && !MCU_point_in_rect(rect, x, y))
 			{
-				MCmousestackptr->munfocus();
-				MCmousestackptr = nil;
+				MCInputGetMouseStack()->munfocus();
+				MCInputSetMouseStack(nil);
 			}
 		}
 		break;
@@ -1481,8 +1482,8 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 			MClockmessages = oldlock;
 			curinfo->handled = True;
 			pms->setgrabbed(False);
-			MCmousex = MCmousey = -1; // prevent button msg from reopening menu
-			MCdispatcher->wmfocus(dw, MCmousex, MCmousey);
+			MCInputSetMouseLoc(-1, -1); // prevent button msg from reopening menu
+			MCdispatcher->wmfocus(dw, MCInputGetMouseX(), MCInputGetMouseY());
 		}
 		break;
 	case WM_USER:
@@ -1633,11 +1634,11 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		return IsWindowUnicode(hwnd) ? DefWindowProcW(hwnd, msg, wParam, lParam) : DefWindowProcA(hwnd, msg, wParam, lParam);
 	case WM_MOUSEWHEEL:
 	case WM_MOUSEHWHEEL:
-		if (MCmousestackptr)
+		if (MCInputGetMouseStack() != nil)
 		{
-			MCObject *mfocused = MCmousestackptr->getcard()->getmfocused();
+			MCObject *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
 			if (mfocused == NULL)
-				mfocused = MCmousestackptr -> getcard();
+				mfocused = MCInputGetMouseStack() -> getcard();
 
 			if (mfocused != NULL)
 			{

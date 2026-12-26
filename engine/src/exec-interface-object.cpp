@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "messagepath.h"
 #include "engine-settings.h"
 #include "object.h"
@@ -3892,14 +3893,14 @@ void MCObject::SetRectProp(MCExecContext& ctxt, bool p_effective, MCRectangle p_
 	if (!MCU_equal_rect(t_rect, rect))
 	{
 		bool t_sync_mouse = false;
-		if (MCU_point_in_rect(rect, MCmousex, MCmousey))
+		if (MCU_point_in_rect(rect, MCInputGetMouseX(), MCInputGetMouseY()))
 		{
-			if (!MCU_point_in_rect(t_rect, MCmousex, MCmousey))
+			if (!MCU_point_in_rect(t_rect, MCInputGetMouseX(), MCInputGetMouseY()))
 				t_sync_mouse = true;
 		}
 		else
 		{
-			if (MCU_point_in_rect(t_rect, MCmousex, MCmousey))
+			if (MCU_point_in_rect(t_rect, MCInputGetMouseX(), MCInputGetMouseY()))
 				t_sync_mouse = true;
 		}
 

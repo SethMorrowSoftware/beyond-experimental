@@ -57,6 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "flst.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "messagepath.h"
 #include "mctheme.h"
 #include "redraw.h"
@@ -817,10 +818,10 @@ MCPlatformControlState MCObject::getcontrolstate()
     if (flags & F_DISABLED)
         t_state |= kMCPlatformControlStateDisabled;
     
-    if (getstack() && MCmousestackptr == getstack() && getstack()->getcurcard() == getcard())
+    if (getstack() && MCInputGetMouseStack() == getstack() && getstack()->getcurcard() == getcard())
     {
-        if (MCmousex <= rect.x && rect.x+rect.width < MCmousex
-            && MCmousey <= rect.y && rect.y+rect.height < MCmousey)
+        if (MCInputGetMouseX() <= rect.x && rect.x+rect.width < MCInputGetMouseX()
+            && MCInputGetMouseY() <= rect.y && rect.y+rect.height < MCInputGetMouseY())
             t_state |= kMCPlatformControlStateMouseOver;
         
         if (getstack()->getcurcard()->getmousecontrol() == this)

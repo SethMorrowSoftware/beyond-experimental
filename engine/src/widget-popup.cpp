@@ -43,6 +43,7 @@
 #include "mcio.h"
 #include "system.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "templateobjects.h"
 #include "context.h"
 
@@ -125,7 +126,7 @@ public:
 	
 	Boolean mdown(uint2 which)
 	{
-		if (MCU_point_in_rect(m_widget->getrect(), MCmousex, MCmousey))
+		if (MCU_point_in_rect(m_widget->getrect(), MCInputGetMouseX(), MCInputGetMouseY()))
 			return MCStack::mdown(which);
         
 		close();

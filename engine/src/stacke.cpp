@@ -39,6 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "region.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "interface-settings.h"
 #include "context.h"
 
@@ -1082,8 +1083,8 @@ Boolean zoomeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGI
 		                   0, 0, GXcopy);
 		delta = 1;
 		trect = MCU_reduce_rect(drect, Zoomsize >> 1);
-		startx = MCmousex - trect.x;
-		starty = MCmousey - trect.y;
+		startx = MCInputGetMouseX() - trect.x;
+		starty = MCInputGetMouseY() - trect.y;
 	}
 	uint2 newwidth;
 	uint2 newheight;

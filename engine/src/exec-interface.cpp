@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "templateobjects.h"
 #include "cursors.h"
 #include "engine-settings.h"
@@ -356,17 +357,17 @@ void MCInterfaceEvalScreenLoc(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalClickH(MCExecContext& ctxt, integer_t& r_value)
 {
-	r_value = MCclicklocx;
+	r_value = MCInputGetClickX();
 }
 
 void MCInterfaceEvalClickV(MCExecContext& ctxt, integer_t& r_value)
 {
-	r_value = MCclicklocy;
+	r_value = MCInputGetClickY();
 }
 
 void MCInterfaceEvalClickLoc(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (MCStringFormat(r_string, "%d,%d", MCclicklocx, MCclicklocy))
+	if (MCStringFormat(r_string, "%d,%d", MCInputGetClickX(), MCInputGetClickY()))
 		return;
 	ctxt . Throw();
 }
@@ -478,7 +479,7 @@ void MCInterfaceEvalClickField(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalClickStack(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCclickstackptr)
+	if (MCInputGetClickStack() == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
@@ -486,7 +487,7 @@ void MCInterfaceEvalClickStack(MCExecContext& ctxt, MCStringRef& r_string)
 
 	// No need to check for errors since getstringprop() will Throw() if an
 	// error occurs.
-	MCclickstackptr -> getstringprop(ctxt, 0, P_LONG_NAME, False, r_string);
+	MCInputGetClickStack() -> getstringprop(ctxt, 0, P_LONG_NAME, False, r_string);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -528,9 +529,9 @@ void MCInterfaceEvalMouseLoc(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalMouseChar(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (MCmousestackptr)
+	if (MCInputGetMouseStack() != nil)
 	{
-		MCControl *mfocused = MCmousestackptr->getcard()->getmfocused();
+		MCControl *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
 		if (mfocused != NULL && mfocused->gettype() == CT_FIELD)
 		{
 			MCField *fptr = (MCField *)mfocused;
@@ -547,9 +548,9 @@ void MCInterfaceEvalMouseChar(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalMouseText(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (MCmousestackptr)
+	if (MCInputGetMouseStack() != nil)
 	{
-		MCControl *mfocused = MCmousestackptr->getcard()->getmfocused();
+		MCControl *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
 		if (mfocused != NULL && mfocused->gettype() == CT_FIELD)
 		{
 			MCField *fptr = (MCField *)mfocused;
@@ -568,9 +569,9 @@ void MCInterfaceEvalMouseText(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalMouseCharChunk(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (MCmousestackptr)
+	if (MCInputGetMouseStack() != nil)
 	{
-		MCControl *mfocused = MCmousestackptr->getcard()->getmfocused();
+		MCControl *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
 		if (mfocused != NULL && mfocused->gettype() == CT_FIELD)
 		{
 			MCField *fptr = (MCField *)mfocused;
@@ -589,9 +590,9 @@ void MCInterfaceEvalMouseCharChunk(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalMouseChunk(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (MCmousestackptr)
+	if (MCInputGetMouseStack() != nil)
 	{
-		MCControl *mfocused = MCmousestackptr->getcard()->getmfocused();
+		MCControl *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
 		if (mfocused != NULL && mfocused->gettype() == CT_FIELD)
 		{
 			MCField *fptr = (MCField *)mfocused;
@@ -610,9 +611,9 @@ void MCInterfaceEvalMouseChunk(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalMouseLine(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (MCmousestackptr)
+	if (MCInputGetMouseStack() != nil)
 	{
-		MCControl *mfocused = MCmousestackptr->getcard()->getmfocused();
+		MCControl *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
 		if (mfocused != NULL && mfocused->gettype() == CT_FIELD)
 		{
 			MCField *fptr = (MCField *)mfocused;
@@ -632,8 +633,8 @@ void MCInterfaceEvalMouseLine(MCExecContext& ctxt, MCStringRef& r_string)
 void MCInterfaceEvalMouseControl(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCControl *t_focused = nil;
-	if (MCmousestackptr)
-		t_focused = MCmousestackptr->getcard()->getmousecontrol();
+	if (MCInputGetMouseStack() != nil)
+		t_focused = MCInputGetMouseStack()->getcard()->getmousecontrol();
 
 	if (t_focused == nil)
 	{
@@ -654,13 +655,13 @@ void MCInterfaceEvalMouseControl(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCInterfaceEvalMouseStack(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCmousestackptr)
+	if (MCInputGetMouseStack() == nil)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	MCmousestackptr -> getstringprop(ctxt, 0, P_SHORT_NAME, False, r_string);
+	MCInputGetMouseStack() -> getstringprop(ctxt, 0, P_SHORT_NAME, False, r_string);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1029,31 +1030,31 @@ void MCInterfaceEvalShiftKey(MCExecContext& ctxt, MCNameRef& r_result)
 
 void MCInterfaceEvalEventCapsLockKey(MCExecContext& ctxt, MCNameRef& r_result)
 {
-    r_result = MCInterfaceKeyConditionToName((MCmodifierstate & MS_CAPS_LOCK) != 0);
+    r_result = MCInterfaceKeyConditionToName((MCInputGetModifiers() & MS_CAPS_LOCK) != 0);
     MCValueRetain(r_result);
 }
 
 void MCInterfaceEvalEventCommandKey(MCExecContext& ctxt, MCNameRef& r_result)
 {
-    r_result = MCInterfaceKeyConditionToName((MCmodifierstate & MS_CONTROL) != 0);
+    r_result = MCInterfaceKeyConditionToName((MCInputGetModifiers() & MS_CONTROL) != 0);
     MCValueRetain(r_result);
 }
 
 void MCInterfaceEvalEventControlKey(MCExecContext& ctxt, MCNameRef& r_result)
 {
-    r_result = MCInterfaceKeyConditionToName((MCmodifierstate & MS_MAC_CONTROL) != 0);
+    r_result = MCInterfaceKeyConditionToName((MCInputGetModifiers() & MS_MAC_CONTROL) != 0);
     MCValueRetain(r_result);
 }
 
 void MCInterfaceEvalEventOptionKey(MCExecContext& ctxt, MCNameRef& r_result)
 {
-    r_result = MCInterfaceKeyConditionToName((MCmodifierstate & MS_ALT) != 0);
+    r_result = MCInterfaceKeyConditionToName((MCInputGetModifiers() & MS_ALT) != 0);
     MCValueRetain(r_result);
 }
 
 void MCInterfaceEvalEventShiftKey(MCExecContext& ctxt, MCNameRef& r_result)
 {
-    r_result = MCInterfaceKeyConditionToName((MCmodifierstate & MS_SHIFT) != 0);
+    r_result = MCInterfaceKeyConditionToName((MCInputGetModifiers() & MS_SHIFT) != 0);
     MCValueRetain(r_result);
 }
 
@@ -1422,29 +1423,26 @@ void MCInterfaceEvalControlAtScreenLoc(MCExecContext& ctxt, MCPoint p_location, 
 
 void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MCPoint p_end, uint2 p_modifiers)
 {
-	uint2 oldmstate = MCmodifierstate;
-	uint2 oldbstate = MCbuttonstate;
-	int2 oldx = MCmousex;
-	int2 oldy = MCmousey;
-	MCmodifierstate = p_modifiers;
-	MCbuttonstate = 0x1 << (p_which - 1);
-	MCmousex = p_start . x;
-	MCmousey = p_start . y;
+	uint2 oldmstate = MCInputGetModifiers();
+	uint2 oldbstate = MCInputGetButtons();
+	int2 oldx = MCInputGetMouseX();
+	int2 oldy = MCInputGetMouseY();
+	MCInputSetModifiers(p_modifiers);
+	MCInputSetButtons(0x1 << (p_which - 1));
+	MCInputSetMouseLoc(p_start . x, p_start . y);
 	//MCdragging = True;
 	MCscreen->setlockmods(True);
 	MCdefaultstackptr->mfocus(p_start . x, p_start . y);
 	MCdefaultstackptr->mdown(p_which);
 	if (MCInterfaceRateSettings() . drag_speed == 0)
 	{
-		MCmousex = p_end . x;
-		MCmousey = p_end . y;
+		MCInputSetMouseLoc(p_end . x, p_end . y);
 		MCdefaultstackptr->mfocus(p_end . x, p_end . y);
 		MCdefaultstackptr->mup(p_which, false);
 		MCscreen->setlockmods(False);
-		MCmodifierstate = oldmstate;
-		MCbuttonstate = oldbstate;
-		MCmousex = oldx;
-		MCmousey = oldy;
+		MCInputSetModifiers(oldmstate);
+		MCInputSetButtons(oldbstate);
+		MCInputSetMouseLoc(oldx, oldy);
 		return;
 	}
 	MCscreen->sync(MCdefaultstackptr->getw());
@@ -1488,10 +1486,9 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 			MCdefaultstackptr->mfocus(x, y);
 	}
 	MCdefaultstackptr->mup(p_which, false);
-	MCmodifierstate = oldmstate;
-	MCbuttonstate = oldbstate;
-	MCmousex = oldx;
-	MCmousey = oldy;
+	MCInputSetModifiers(oldmstate);
+	MCInputSetButtons(oldbstate);
+	MCInputSetMouseLoc(oldx, oldy);
 	MCscreen->setlockmods(False);
 	MCdragging = False;
 	if (abort)
@@ -1505,9 +1502,9 @@ void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MC
 
 void MCInterfaceExecType(MCExecContext& ctxt, MCStringRef p_typing, uint2 p_modifiers)
 {
-	uint2 oldstate = MCmodifierstate;
-	MCmodifierstate = p_modifiers;
-    // AL-2014-01-07 need to lock mods here to ensure MCmodifierstate determines the modifiers
+	uint2 oldstate = MCInputGetModifiers();
+	MCInputSetModifiers(p_modifiers);
+    // AL-2014-01-07 need to lock mods here to ensure these are the modifiers
     MCscreen -> setlockmods(True);
     
 	MCdefaultstackptr->kfocus();
@@ -1576,7 +1573,7 @@ void MCInterfaceExecType(MCExecContext& ctxt, MCStringRef p_typing, uint2 p_modi
     
     // AL-2014-01-07 return lock mods to false
     MCscreen -> setlockmods(False);
-	MCmodifierstate = oldstate;
+	MCInputSetModifiers(oldstate);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1654,8 +1651,8 @@ void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_loca
     // IM-2014-01-06: [[ Bug 11624 ]] Use MCStack::stacktowindowloc to account for stack scroll
 	t_view_clickloc = MCdefaultstackptr->stacktowindowloc(p_location);
     
-	uint2 oldmstate = MCmodifierstate;
-	uint2 oldbstate = MCbuttonstate;
+	uint2 oldmstate = MCInputGetModifiers();
+	uint2 oldbstate = MCInputGetButtons();
     
     MCStack *t_old_mousestack;
 	MCPoint t_old_mouseloc;
@@ -1663,29 +1660,29 @@ void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_loca
 	MCscreen->getmouseloc(t_old_mousestack, t_old_mouseloc);
 	MCscreen->setmouseloc(MCdefaultstackptr, t_view_clickloc);
     
-    // AL-2014-01-07 need to lock mods here to ensure MCmodifierstate determines the modifiers
+    // AL-2014-01-07 need to lock mods here to ensure these are the modifiers
     MCscreen -> setlockmods(True);
     
-	MCmodifierstate = p_modifiers;
-	MCbuttonstate |= 0x1L << (p_button - 1);
+	MCInputSetModifiers(p_modifiers);
+	MCInputAddButtons(0x1L << (p_button - 1));
     
 	MCdispatcher->wmfocus_stack(MCdefaultstackptr, t_view_clickloc.x, t_view_clickloc.y);
-	MCmodifierstate = p_modifiers;
-	MCbuttonstate |= 0x1L << (p_button - 1);
+	MCInputSetModifiers(p_modifiers);
+	MCInputAddButtons(0x1L << (p_button - 1));
 	MCdispatcher->wmdown_stack(MCdefaultstackptr, p_button);
 
-	if (MCmousestackptr)
-		MCscreen->sync(MCmousestackptr->getw());
+	if (MCInputGetMouseStack() != nil)
+		MCscreen->sync(MCInputGetMouseStack()->getw());
     
 	Boolean abort = MCscreen->wait(CLICK_INTERVAL, False, False);
     
 	MCscreen->setclickloc(MCdefaultstackptr, t_view_clickloc);
     
-	MCmodifierstate = p_modifiers;
-	MCbuttonstate &= ~(0x1L << (p_button - 1));
+	MCInputSetModifiers(p_modifiers);
+	MCInputRemoveButtons(0x1L << (p_button - 1));
 	MCdispatcher->wmup_stack(MCdefaultstackptr, p_button);
-	MCmodifierstate = oldmstate;
-	MCbuttonstate = oldbstate;
+	MCInputSetModifiers(oldmstate);
+	MCInputSetButtons(oldbstate);
 	MCControl *mfocused = MCdefaultstackptr->getcard()->getmfocused();
 	if (mfocused != NULL
 	    && ((mfocused->gettype() == CT_GRAPHIC
@@ -2758,13 +2755,13 @@ void MCInterfaceExecPopupWidget(MCExecContext &ctxt, MCNameRef p_kind, MCPoint *
     }
 	else
     {
-        if (!MCmousestackptr)
+        if (MCInputGetMouseStack() == nil)
         {
             ctxt . LegacyThrow(EE_SUBWINDOW_NOSTACK);
             return;
         }
         
-		t_at = MCmousestackptr->stacktogloballoc(MCPointMake(MCmousex, MCmousey));
+		t_at = MCInputGetMouseStack()->stacktogloballoc(MCPointMake(MCInputGetMouseX(), MCInputGetMouseY()));
     }
 	
 	MCAutoValueRef t_result;
@@ -2793,7 +2790,7 @@ void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint
 	// opens from the button's own stack: at the mouse, or at the point
 	// given, which is then in that stack. With a mouse stack nothing
 	// changes.
-	if (!MCmousestackptr)
+	if (MCInputGetMouseStack() == nil)
 	{
 		MCStack *t_stack;
 		t_stack = p_target -> getstack();
@@ -2809,16 +2806,14 @@ void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint
 			MCscreen -> querymouse(t_x, t_y);
 			MCPoint t_loc;
 			t_loc = t_stack -> globaltostackloc(MCPointMake(t_x, t_y));
-			MCmousex = t_loc . x;
-			MCmousey = t_loc . y;
+			MCInputSetMouseLoc(t_loc . x, t_loc . y);
 		}
-		MCmousestackptr = t_stack;
+		MCInputSetMouseStack(t_stack);
 	}
     
 	if (p_at != nil)
 	{
-		MCmousex = p_at -> x;
-		MCmousey = p_at -> y;
+		MCInputSetMouseLoc(p_at -> x, p_at -> y);
 	}
 
 	p_target->setmenumode(WM_POPUP);
@@ -2826,7 +2821,7 @@ void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint
 	{
 		// IM-2015-03-10: [[ Bug 14851 ]] Send mouseup release for each depressed button.
 		uint16_t t_state;
-		t_state = MCbuttonstate;
+		t_state = MCInputGetButtons();
 		
 		uint16_t t_which;
 		t_which = 1;
@@ -2872,8 +2867,8 @@ void MCInterfaceExecSubwindow(MCExecContext& ctxt, MCStack *p_target, MCStack *p
 	{
 		MCCursorsSetWatch(false);
 		p_target->resetcursor(True);
-		if (MCmousestackptr && !MCmousestackptr.IsBoundTo(p_target))
-			MCmousestackptr->resetcursor(True);
+		if (MCInputGetMouseStack() != nil && MCInputGetMouseStack() != p_target)
+			MCInputGetMouseStack()->resetcursor(True);
 	}
     
 	if (added)
@@ -3016,8 +3011,7 @@ void MCInterfaceExecPopupStack(MCExecContext& ctxt, MCStack *p_target, MCPoint *
 	{
 		if (p_mode == WM_POPUP && p_at != nil)
 		{
-			MCmousex = p_at -> x;
-			MCmousey = p_at -> y;
+			MCInputSetMouseLoc(p_at -> x, p_at -> y);
 		}
 		MCRectangle t_rect;
 		t_rect = MCU_recttoroot(MCtargetptr -> getstack(), MCtargetptr -> getrect());
@@ -4662,8 +4656,8 @@ void MCInterfaceExecGo(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window
 	if (!t_stack->isdeleted() &&
 	        (t_stack->getmode() == WM_TOP_LEVEL || t_stack->getmode() == WM_TOP_LEVEL_LOCKED))
 		MCdefaultstackptr = t_stack;
-	if (MCmousestackptr)
-		MCmousestackptr->resetcursor(True);
+	if (MCInputGetMouseStack() != nil)
+		MCInputGetMouseStack()->resetcursor(True);
 	if (MCEngineAreScriptsAborted())
 		stat = ES_ERROR;
 	if (stat == ES_ERROR)

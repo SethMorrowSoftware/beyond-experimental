@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "interface-settings.h"
 
 #include "resolution.h"
@@ -427,7 +428,7 @@ Boolean MCImage::mdown(uint2 which)
 				start(True);
 				if (state & CS_SIZE)
 				{
-					if (MCmodifierstate & MS_CONTROL)
+					if (MCInputGetModifiers() & MS_CONTROL)
 					{ //cropping
 						state |= CS_EDITED;
 						m_current_width = rect.width;
@@ -473,7 +474,7 @@ Boolean MCImage::mdown(uint2 which)
 					case T_SPRAY:
 					case T_ERASER:
 					case T_PENCIL:
-						if (MCmodifierstate & MS_CONTROL)
+						if (MCInputGetModifiers() & MS_CONTROL)
 						{
 							if (state & CS_MAGNIFY)
 								endmag(True);

@@ -48,6 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parentscript.h"
 #include "mode.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "templateobjects.h"
 #include "interface-settings.h"
 #include "mctheme.h"
@@ -777,7 +778,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			}
 			else
 			{
-				if (MCmodifierstate & MS_MOD1)
+				if (MCInputGetModifiers() & MS_MOD1)
 				{
 					mbptr = MCstacks->findmnemonic(t_char);
 					if (mbptr != NULL && mbptr->isvisible() && !mbptr->isdisabled())
@@ -812,7 +813,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 		}
 		if ((key == XK_space || ((state & CS_SHOW_DEFAULT || state & CS_ARMED)
 								 && (key == XK_Return || key == XK_KP_Enter)))
-		        && !(MCmodifierstate & MS_MOD1))
+		        && !(MCInputGetModifiers() & MS_MOD1))
 		{
 			activate(False, t_char);
 			return True;
@@ -844,10 +845,10 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 		my = y;
 		int2 tx = x;
 		int2 ty = y;
-		MCStack *sptr = menumode == WM_CASCADE ? getstack() : MCmousestackptr;
+		MCStack *sptr = menumode == WM_CASCADE ? getstack() : MCInputGetMouseStack();
 		
 		//TS-2007-13-11 - [[Bug 5507]] - on linux it is possible to have sptr == NULL which causes a crash.
-		// This is only when you drag a menu really quickly so the MCmousestackptr == NULL.
+		// This is only when you drag a menu really quickly so that the mouse is in no stack.
 		if ( sptr == NULL)
 			return False;
 
@@ -1008,7 +1009,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 					return False;
 				}
 			}
-			if (MCbuttonstate & Button1 && flags & F_AUTO_HILITE
+			if (MCInputGetButtons() & Button1 && flags & F_AUTO_HILITE
 			        && (menumode != WM_TOP_LEVEL || getstyleint(flags) != F_MENU)
 			        && state & CS_MFOCUSED && !(state & CS_SELECTED))
 			{
@@ -1164,7 +1165,7 @@ Boolean MCButton::mdown(uint2 which)
         // window, so mx is in the menu's coordinates, as on Mac (its left
         // is the button's left). Compared with the button's rectangle, a
         // click on the menu's scroll bar missed it and picked an item.
-        if (MCmousestackptr.IsValid() && MCmousestackptr == menu)
+        if (MCInputGetMouseStack() != nil && menu.IsBoundTo(MCInputGetMouseStack()))
         {
             t_left_limit = rect.width - MCscrollbarwidth;
             t_right_limit = rect.width;
@@ -1230,7 +1231,7 @@ Boolean MCButton::mdown(uint2 which)
 			if (findmenu())
 			{
 				openmenu(True);
-				clicktime = MCeventtime;
+				clicktime = MCInputGetEventTime();
 			}
 		}
 		return True;
@@ -1342,12 +1343,12 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		}
 		else
 			if ((menumode == WM_OPTION || menumode == WM_COMBO)
-			        && MCeventtime - clicktime < OPTION_TIME)
+			        && MCInputGetEventTime() - clicktime < OPTION_TIME)
 				return True;
 			else
                 // SN-2014-10-02: [[ Bug 13539 ]] Only consider the mouse location if we are
                 //   sure that the coordinates are related to the stack, not the pulldown menu
-				if (menumode == WM_PULLDOWN && MCmousestackptr == getstack() && MCU_point_in_rect(rect, mx, my))
+				if (menumode == WM_PULLDOWN && MCInputGetMouseStack() == getstack() && MCU_point_in_rect(rect, mx, my))
 				{
 					if (state & CS_MOUSE_UP_MENU)
 					{
@@ -1364,8 +1365,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 				}
 				else
 					if (menumode == WM_POPUP
-					        && MCU_abs(MCmousex - startx) < MCInterfacePointerSettings() . double_delta
-					        && MCU_abs(MCmousey - starty) < MCInterfacePointerSettings() . double_delta)
+					        && MCU_abs(MCInputGetMouseX() - startx) < MCInterfacePointerSettings() . double_delta
+					        && MCU_abs(MCInputGetMouseY() - starty) < MCInterfacePointerSettings() . double_delta)
 						return True;
 
 		// MW-2005-03-07: With this ordering, the menumup goes into an infinite
@@ -1421,11 +1422,11 @@ Boolean MCButton::mup(uint2 which, bool p_release)
                 // with a submenu could not be tapped open). The mouse's
                 // place on the screen is where its window is plus where it
                 // is in it.
-                if (MCmousestackptr.IsValid())
+                if (MCInputGetMouseStack() != nil)
                 {
-                    MCRectangle t_mouse_rect = MCmousestackptr->getrect();
-                    t_up_x = MCmousex + t_mouse_rect.x;
-                    t_up_y = MCmousey + t_mouse_rect.y;
+                    MCRectangle t_mouse_rect = MCInputGetMouseStack()->getrect();
+                    t_up_x = MCInputGetMouseX() + t_mouse_rect.x;
+                    t_up_y = MCInputGetMouseY() + t_mouse_rect.y;
                 }
 #endif
                 while (t_outside && t_menu != NULL)
@@ -1495,7 +1496,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		message_with_args(MCM_mouse_up, which);
 		return False;
 	}
-	if (MCbuttonstate == 0 || which == 0) // synthetic mup from popup
+	if (MCInputGetButtons() == 0 || which == 0) // synthetic mup from popup
 	{
 		state &= ~CS_MFOCUSED;
 		// IM-2008-07-02 [[ Bug 5901 ]] MCPopup calls mup(0) on the target object, use this to
@@ -1673,7 +1674,7 @@ Boolean MCButton::doubledown(uint2 which)
 	int2 ty = my;
 	if (menu.IsValid())
 	{
-		MCStack *sptr = MCmousestackptr;
+		MCStack *sptr = MCInputGetMouseStack();
 		MCRectangle trect = sptr->getrect();
 		tx = mx + trect.x;
 		ty = my + trect.y;
@@ -2019,11 +2020,11 @@ void MCButton::activate(Boolean notify, KeySym p_key)
 			menu->findaccel(p_key, &t_pick, t_disabled);
 #ifdef _MAC_DESKTOP
 		else if (m_system_menu != nil)
-			getmacmenuitemtextfromaccelerator(m_system_menu, p_key, MCmodifierstate, &t_pick, false);
+			getmacmenuitemtextfromaccelerator(m_system_menu, p_key, MCInputGetModifiers(), &t_pick, false);
 #endif
 		if (MCStringIsEmpty(*t_pick))
 		{
-			if (MCmodifierstate & MS_MOD1)
+			if (MCInputGetModifiers() & MS_MOD1)
 			{
 				message_with_args(MCM_mouse_down, menubutton);
 				if (findmenu())
@@ -2055,12 +2056,12 @@ void MCButton::activate(Boolean notify, KeySym p_key)
 			else if (getstyleint(flags) != F_RADIO || !(state & CS_HILITED))
 			{
 				state ^= CS_HILITED;
-				uint2 oldstate = MCbuttonstate;
-				MCbuttonstate = Button1;
+				uint2 oldstate = MCInputGetButtons();
+				MCInputSetButtons(Button1);
 				reseticon();
 				// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 				layer_redrawall();
-				MCbuttonstate = oldstate;
+				MCInputSetButtons(oldstate);
 				if (getstyleint(flags) != F_CHECK)
 				{
 					state ^= CS_HILITED;
@@ -2813,7 +2814,7 @@ bool MCSystemPick(MCStringRef p_options, bool p_use_checkmark, uint32_t p_initia
 
 void MCButton::openmenu(Boolean grab)
 {
-	if (!opened || !MCmousestackptr)
+	if (!opened || MCInputGetMouseStack() == nil)
 		return;
 	if (!MCNameIsEmpty(menuname) && !MCModeMakeLocalWindows())
 		return;
@@ -2862,11 +2863,11 @@ void MCButton::openmenu(Boolean grab)
 		return;
 	}
 #endif
-	MCStack *cascade_sptr = menumode == WM_CASCADE ? getstack() : MCmousestackptr;
+	MCStack *cascade_sptr = menumode == WM_CASCADE ? getstack() : MCInputGetMouseStack();
 	if (flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED)
 	        && cascade_sptr->getmode() < WM_PULLDOWN)
 	{
-		MCmousestackptr->kfocusset(this);
+		MCInputGetMouseStack()->kfocusset(this);
 		if (!(menu.IsValid()) && !findmenu())
 			return;
 	}
@@ -2885,7 +2886,7 @@ void MCButton::openmenu(Boolean grab)
 		if (!MCmenuobjectptr)
 			MCmenuobjectptr = this;
 		mymenudepth = ++menudepth;
-		MCStack *sptr = menumode == WM_POPUP ? MCmousestackptr : getstack();
+		MCStack *sptr = menumode == WM_POPUP ? MCInputGetMouseStack() : getstack();
 
 		bool t_did_grab;
 		t_did_grab = false;
@@ -2956,8 +2957,8 @@ void MCButton::openmenu(Boolean grab)
 			menu->kfocusnext(True);
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
-		startx = MCmousex;
-		starty = MCmousey;
+		startx = MCInputGetMouseX();
+		starty = MCInputGetMouseY();
 	}
 }
 
@@ -3184,7 +3185,7 @@ void MCButton::reseticon()
 		i = CI_DISABLED;
 	else if (state & CS_ARMED)
 	{
-		if (MCbuttonstate)
+		if (MCInputGetButtons())
 			i = CI_HILITED;
 		else if (t_is_hovering && icons -> iconids[CI_HOVER] != 0)
 			i = CI_HOVER;
@@ -4076,7 +4077,7 @@ MCPlatformControlState MCButton::getcontrolstate()
         t_state |= kMCPlatformControlStateDefault;
     
     if (t_state & kMCPlatformControlStateMouseFocus
-        && MCbuttonstate & 1)
+        && MCInputGetButtons() & 1)
         t_state |= kMCPlatformControlStatePressed;
     
     return MCPlatformControlState(t_state);

@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "interface-settings.h"
 
 #include "context.h"
@@ -678,7 +679,7 @@ Boolean MCImage::magmdown(uint2 which)
 		getcard()->message(MCM_color_changed);
 		return True;
 	}
-	if (MCmodifierstate & MS_CONTROL)
+	if (MCInputGetModifiers() & MS_CONTROL)
 	{
 		endmag(True);
 		return False;

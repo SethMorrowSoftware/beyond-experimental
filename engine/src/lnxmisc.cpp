@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "interface-settings.h"
 #include "stacklst.h"
 #include "dispatch.h"
@@ -282,7 +283,7 @@ static void MCLinuxActivateWindow(x11::Window p_window)
 	t_event.xclient.message_type = MCLinuxAtom("_NET_ACTIVE_WINDOW");
 	t_event.xclient.format = 32;
 	t_event.xclient.data.l[0] = 1; // asked for by an application
-	t_event.xclient.data.l[1] = MCeventtime;
+	t_event.xclient.data.l[1] = MCInputGetEventTime();
 	x11::XSendEvent(t_display, x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot()),
 	                False, SubstructureRedirectMask | SubstructureNotifyMask, &t_event);
 }

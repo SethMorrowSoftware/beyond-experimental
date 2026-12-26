@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mctheme.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "dragdrop.h"
 #include "interface-settings.h"
 
@@ -565,7 +566,7 @@ Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
 		switch (key)
 		{
 		case XK_Tab:
-			if (MCmodifierstate & MS_SHIFT)
+			if (MCInputGetModifiers() & MS_SHIFT)
 				getcard()->kfocusprev(False);
 			else
 				getcard()->kfocusnext(False);

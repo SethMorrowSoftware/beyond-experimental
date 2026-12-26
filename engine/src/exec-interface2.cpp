@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "templateobjects.h"
 #include "dragdrop.h"
 #include "cursors.h"
@@ -1438,8 +1439,8 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t* p_value)
 	if (t_cursor != nil && !ctxt.HasError())
 	{
 		MCCursorsSetForScript(t_cursor, t_cursor_id);
-		if (MCmousestackptr)
-			MCmousestackptr->resetcursor(True);
+		if (MCInputGetMouseStack() != nil)
+			MCInputGetMouseStack()->resetcursor(True);
 		else
 			MCdefaultstackptr->resetcursor(True);
 	}
@@ -1457,8 +1458,8 @@ void MCInterfaceSetDefaultCursor(MCExecContext& ctxt, uinteger_t p_value)
 	
     // PM-2015-06-17: [[ Bug 15200 ]] Default cursor should reset when set to empty, thus t_cursor *can* be nil
     MCCursorsSetDefault(t_cursor, p_value);
-    if (MCmousestackptr)
-        MCmousestackptr->resetcursor(True);
+    if (MCInputGetMouseStack() != nil)
+        MCInputGetMouseStack()->resetcursor(True);
     else
         MCdefaultstackptr->resetcursor(True);
 
@@ -2316,9 +2317,9 @@ void MCInterfaceEvalTopStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 
 void MCInterfaceEvalClickStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCclickstackptr)
+    if (MCInputGetClickStack() != nil)
     {
-        r_object . object = MCclickstackptr;
+        r_object . object = MCInputGetClickStack();
         r_object . part_id = 0;
         return;
     }
@@ -2328,9 +2329,9 @@ void MCInterfaceEvalClickStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_objec
 
 void MCInterfaceEvalMouseStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCmousestackptr)
+    if (MCInputGetMouseStack() != nil)
     {
-        r_object . object = MCmousestackptr;
+        r_object . object = MCInputGetMouseStack();
         r_object . part_id = 0;
         return;
     }
@@ -2387,9 +2388,9 @@ void MCInterfaceEvalFoundFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_objec
 void MCInterfaceEvalMouseControlAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
     // OK-2009-01-19: Refactored to ensure behaviour is the same as the mouseControl.
-    if (MCmousestackptr)
+    if (MCInputGetMouseStack() != nil)
     {
-        r_object . object = MCmousestackptr->getcard()->getmousecontrol();
+        r_object . object = MCInputGetMouseStack()->getcard()->getmousecontrol();
         r_object . part_id = 0;
         return;
     }
@@ -3761,8 +3762,8 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 		//   is changing.
 		p_source . object -> signallisteners(P_LAYER);
         
-		if (t_card -> getstack() == MCmousestackptr && MCU_point_in_rect(p_source . object->getrect(), MCmousex, MCmousey))
-			t_card -> mfocus(MCmousex, MCmousey);
+		if (t_card -> getstack() == MCInputGetMouseStack() && MCU_point_in_rect(p_source . object->getrect(), MCInputGetMouseX(), MCInputGetMouseY()))
+			t_card -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 	}
 	else
 	{
@@ -3815,7 +3816,7 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 		if (t_was_kfocused && t_kfocused_handle.IsValid())
 			t_card->kfocusset(static_cast<MCControl*>(t_kfocused_handle.Get()));
 		if (t_was_mfocused)
-			t_card -> mfocus(MCmousex, MCmousey);
+			t_card -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 	}
     
 	if (t_success)

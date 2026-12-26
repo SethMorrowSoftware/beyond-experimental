@@ -154,6 +154,7 @@
 			'src/callstack.h',
 			'src/cursors.h',
 			'src/dragdrop.h',
+			'src/inputstate.h',
 			'src/messagepath.h',
 			'src/notify.h',
 			'src/osspec.h',
@@ -193,6 +194,7 @@
 			'src/callstack.cpp',
 			'src/cursors.cpp',
 			'src/dragdrop.cpp',
+			'src/inputstate.cpp',
 			'src/messagepath.cpp',
 			'src/notify.cpp',
 			'src/opensslsocket.cpp',
@@ -1083,6 +1085,7 @@
 			'test/test_dragdrop.cpp',
 			'test/test_effects.cpp',
 			'test/test_field_in_use.cpp',
+			'test/test_inputstate.cpp',
 		],
 	},
 	

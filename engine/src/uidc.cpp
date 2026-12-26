@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "param.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "interface-settings.h"
 
 #include "object.h"
@@ -503,22 +504,17 @@ void MCUIDC::setmouseloc(MCStack *p_target, MCPoint p_loc)
 	if (p_target != nil)
 		t_mouseloc = p_target->windowtostackloc(t_mouseloc);
 
-	MCmousestackptr = p_target;
-	MCmousex = t_mouseloc.x;
-	MCmousey = t_mouseloc.y;
+	MCInputSetMouseStack(p_target);
+	MCInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
 }
 
 void MCUIDC::getmouseloc(MCStack *&r_target, MCPoint &r_loc)
 {
-    r_loc = MCPointMake(MCmousex, MCmousey);
+    r_loc = MCPointMake(MCInputGetMouseX(), MCInputGetMouseY());
+    r_target = MCInputGetMouseStack();
     
-    if (MCmousestackptr)
-    {
-        r_target = MCmousestackptr;
-        r_loc = MCmousestackptr->stacktowindowloc(r_loc);
-    }
-    else
-        r_target = nil;
+    if (r_target != nil)
+        r_loc = r_target->stacktowindowloc(r_loc);
 }
 
 void MCUIDC::setclickloc(MCStack *p_target, MCPoint p_loc)
@@ -529,22 +525,17 @@ void MCUIDC::setclickloc(MCStack *p_target, MCPoint p_loc)
 	if (p_target != nil)
 		t_clickloc = p_target->windowtostackloc(t_clickloc);
 
-	MCclickstackptr = p_target;
-	MCclicklocx = t_clickloc.x;
-	MCclicklocy = t_clickloc.y;
+	MCInputSetClickStack(p_target);
+	MCInputSetClickLoc(t_clickloc.x, t_clickloc.y);
 }
 
 void MCUIDC::getclickloc(MCStack *&r_target, MCPoint &r_loc)
 {
-    r_loc = MCPointMake(MCclicklocx, MCclicklocy);
+    r_loc = MCPointMake(MCInputGetClickX(), MCInputGetClickY());
+    r_target = MCInputGetClickStack();
     
-    if (MCclickstackptr)
-    {
-        r_target = MCclickstackptr;
-        r_loc = MCclickstackptr->stacktowindowloc(r_loc);
-    }
-    else
-        r_target = nil;
+    if (r_target != nil)
+        r_loc = r_target->stacktowindowloc(r_loc);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1909,7 +1900,7 @@ void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
 		*cptr = newcolor;
 	else
 	{
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 		{
 			MCInterfacePickBrushColor(newcolor);
 		}

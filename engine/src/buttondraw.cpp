@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "mctheme.h"
 
 #include "context.h"
@@ -2355,17 +2356,17 @@ void MCButton::drawstandardbutton(MCDC *dc, MCRectangle &srect)
 				winfo.state |= WTHEME_STATE_HASDEFAULT;
 			}
 			
-			if (MCmousestackptr && MCmousestackptr == this->getstack())
+			if (MCInputGetMouseStack() != nil && MCInputGetMouseStack() == this->getstack())
 			{
 				// if the mouse button is down after clicking on a button, don't draw the default button animation
-				MCControl *t_control = MCmousestackptr->getcard()->getmfocused();
-				if (MCbuttonstate && t_control && t_control->gettype() == CT_BUTTON)
+				MCControl *t_control = MCInputGetMouseStack()->getcard()->getmfocused();
+				if (MCInputGetButtons() && t_control && t_control->gettype() == CT_BUTTON)
                 {
                     // FG-2014-11-05: [[ Bugfix 13909 ]]
                     // Don't suppress the default on OSX Yosemite if it is this
                     // button being pressed but the mouse is outside the button.
-                    if (rect.x > MCmousex && MCmousex >= rect.x+rect.width
-                              && rect.y > MCmousey && MCmousey >= rect.y+rect.height)
+                    if (rect.x > MCInputGetMouseX() && MCInputGetMouseX() >= rect.x+rect.width
+                              && rect.y > MCInputGetMouseY() && MCInputGetMouseY() >= rect.y+rect.height)
                         winfo.state |= WTHEME_STATE_SUPPRESSDEFAULT;
                 }
 			}

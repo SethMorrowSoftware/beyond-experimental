@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 
 #include "globals.h"
+#include "inputstate.h"
 
 #include "path.h"
 #include "context.h"
@@ -139,7 +140,7 @@ bool MCGradientEditTool::mfocus(int2 x, int2 y)
 			int4 dy = y - yoffset - gradient->origin.y;
 			gradient->origin.x += dx;
 			gradient->origin.y += dy;
-			if ((MCmodifierstate & MS_SHIFT) == 0)
+			if ((MCInputGetModifiers() & MS_SHIFT) == 0)
 			{
 				gradient->primary.x += dx;
 				gradient->primary.y += dy;
@@ -157,7 +158,7 @@ bool MCGradientEditTool::mfocus(int2 x, int2 y)
 			gradient->primary.y = y - yoffset;
 			x1 = gradient->primary.x - gradient->origin.x;
 			y1 = gradient->primary.y - gradient->origin.y;
-			if ((MCmodifierstate & MS_SHIFT) == 0)
+			if ((MCInputGetModifiers() & MS_SHIFT) == 0)
 			{
 				int4 x2, y2, d0sqr;
 				int4 a, b;

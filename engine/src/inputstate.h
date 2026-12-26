@@ -1,0 +1,76 @@
+/* Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+#ifndef __MC_INPUT_STATE__
+#define __MC_INPUT_STATE__
+
+// The mouse and the modifier keys as the objects are told of them (inputstate.cpp): which
+// stack the mouse is in and where, what was clicked last, the buttons and the keys that are
+// down, and when the last event was.
+//
+// The events of each system say so. The commands click, drag and type do too: they tell the
+// objects of a mouse and of keys that are not there, and put back afterwards what was there.
+// What the mouse and the keys do at this moment, the screen knows (querymouse, querymods and
+// getmouse of MCUIDC).
+//
+// All of it is on the thread that scripts run on. A script can close or delete any stack in
+// each message that it gets: the stack of the mouse and that of the last click can be nil at
+// any time.
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCInputInitialize(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The stack that the mouse is in, nil when it is in none, and the place in that stack, in
+// the coordinates of its card. The place stays when the mouse leaves the stack.
+MCStack *MCInputGetMouseStack(void);
+void MCInputSetMouseStack(MCStack *p_stack);
+int2 MCInputGetMouseX(void);
+int2 MCInputGetMouseY(void);
+void MCInputSetMouseLoc(int2 p_x, int2 p_y);
+
+// The stack that was clicked last, nil when none was or when it is closed since, and the
+// place in it (the clickStack and the clickLoc)
+MCStack *MCInputGetClickStack(void);
+void MCInputSetClickStack(MCStack *p_stack);
+int2 MCInputGetClickX(void);
+int2 MCInputGetClickY(void);
+void MCInputSetClickLoc(int2 p_x, int2 p_y);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The buttons of the mouse that are down: 1 for the first, 2 for the second, 4 for the third
+// and so on
+uint2 MCInputGetButtons(void);
+void MCInputSetButtons(uint2 p_buttons);
+void MCInputAddButtons(uint2 p_buttons);
+void MCInputRemoveButtons(uint2 p_buttons);
+
+// The modifier keys that are down (MS_SHIFT and those that follow it)
+uint2 MCInputGetModifiers(void);
+void MCInputSetModifiers(uint2 p_modifiers);
+
+////////////////////////////////////////////////////////////////////////////////
+
+// When the last event was, in milliseconds by the clock of the system's events
+uint4 MCInputGetEventTime(void);
+void MCInputSetEventTime(uint4 p_time);
+
+////////////////////////////////////////////////////////////////////////////////
+
+#endif

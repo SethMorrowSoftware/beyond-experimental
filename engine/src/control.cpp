@@ -44,6 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parentscript.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "clipboard.h"
 #include "templateobjects.h"
 #include "dragdrop.h"
@@ -1207,7 +1208,7 @@ void MCControl::continuesize(int2 x, int2 y)
 			else
 				newrect.height = ly - newrect.y;
 		}
-	if (MCmodifierstate & MS_SHIFT)
+	if (MCInputGetModifiers() & MS_SHIFT)
 	{
 		double newaspect, newwidth;
         newwidth = newrect.width != 0 ? (double)newrect.width : 1;
@@ -1230,7 +1231,7 @@ void MCControl::continuesize(int2 x, int2 y)
 			newrect.width = t_newwidth;
 		}
 	}
-	else if (MCmodifierstate & MS_MOD1)
+	else if (MCInputGetModifiers() & MS_MOD1)
 	{
 		if (newrect.height > newrect.width)
 		{
@@ -1371,14 +1372,14 @@ void MCControl::start(Boolean canclone)
 	state |= sizehandles(mx, my);
 	if (!(state & CS_SELECTED))
 	{
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 			MCselected->add(this);
 		else
 			MCselected->replace(this);
 	}
 	else
 	{
-		if (MCmodifierstate & MS_SHIFT && sizehandles(mx, my) == 0)
+		if (MCInputGetModifiers() & MS_SHIFT && sizehandles(mx, my) == 0)
 		{
 			MCselected->remove(this);
 			return;
@@ -1388,7 +1389,7 @@ void MCControl::start(Boolean canclone)
 			MCselected->top(this);
 		}
 	}
-	if (MCbuttonstate == 0)
+	if (MCInputGetButtons() == 0)
 	{
 		state &= ~(CS_MOVE | CS_SIZE | CS_CREATE);
 	}
@@ -1400,11 +1401,11 @@ void MCControl::start(Boolean canclone)
 			{
 				state |= CS_MOVE;
 				Boolean hascontrol = IsMacLF()
-				                     ? (MCmodifierstate & MS_MOD1) != 0
-				                     : (MCmodifierstate & MS_CONTROL) != 0;
+				                     ? (MCInputGetModifiers() & MS_MOD1) != 0
+				                     : (MCInputGetModifiers() & MS_CONTROL) != 0;
 				Boolean noshift = IsMacLF()
-				                  ? !(MCmodifierstate & (MS_SHIFT | MS_CONTROL))
-				                  : !(MCmodifierstate & (MS_SHIFT | MS_MOD1));
+				                  ? !(MCInputGetModifiers() & (MS_SHIFT | MS_CONTROL))
+				                  : !(MCInputGetModifiers() & (MS_SHIFT | MS_MOD1));
 				MCselected->startmove(mx, my, canclone && hascontrol
 				                      && noshift && !(state & CS_SIZE));
 			}

@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "interface-settings.h"
 
 #include "path.h"
@@ -296,7 +297,7 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 			my = y;
 			MCU_snap(mx);
 			MCU_snap(my);
-			if (MCmodifierstate & MS_SHIFT)
+			if (MCInputGetModifiers() & MS_SHIFT)
 			{
 				real8 dx = (real8)(mx - startx);
 				real8 dy = (real8)(my - starty);

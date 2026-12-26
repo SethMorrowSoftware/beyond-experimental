@@ -1,0 +1,148 @@
+/* Copyright (C) 2026 OXT-Beyond contributors.
+
+This file is part of OXT-Beyond.
+
+OXT-Beyond is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
+
+#include "prefix.h"
+
+#include "globdefs.h"
+#include "filedefs.h"
+#include "objdefs.h"
+#include "parsedef.h"
+
+#include "inputstate.h"
+#include "stack.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+struct MCInputState
+{
+	MCStackHandle mouse_stack;
+	int2 mouse_x = 0;
+	int2 mouse_y = 0;
+
+	MCStackHandle click_stack;
+	int2 click_x = 0;
+	int2 click_y = 0;
+
+	uint2 buttons = 0;
+	uint2 modifiers = 0;
+
+	uint4 event_time = 0;
+};
+
+static MCInputState s_input;
+
+void MCInputInitialize(void)
+{
+	s_input = MCInputState();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+MCStack *MCInputGetMouseStack(void)
+{
+	return s_input . mouse_stack . IsValid() ? s_input . mouse_stack . Get() : nil;
+}
+
+void MCInputSetMouseStack(MCStack *p_stack)
+{
+	s_input . mouse_stack = p_stack;
+}
+
+int2 MCInputGetMouseX(void)
+{
+	return s_input . mouse_x;
+}
+
+int2 MCInputGetMouseY(void)
+{
+	return s_input . mouse_y;
+}
+
+void MCInputSetMouseLoc(int2 p_x, int2 p_y)
+{
+	s_input . mouse_x = p_x;
+	s_input . mouse_y = p_y;
+}
+
+MCStack *MCInputGetClickStack(void)
+{
+	return s_input . click_stack . IsValid() ? s_input . click_stack . Get() : nil;
+}
+
+void MCInputSetClickStack(MCStack *p_stack)
+{
+	s_input . click_stack = p_stack;
+}
+
+int2 MCInputGetClickX(void)
+{
+	return s_input . click_x;
+}
+
+int2 MCInputGetClickY(void)
+{
+	return s_input . click_y;
+}
+
+void MCInputSetClickLoc(int2 p_x, int2 p_y)
+{
+	s_input . click_x = p_x;
+	s_input . click_y = p_y;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+uint2 MCInputGetButtons(void)
+{
+	return s_input . buttons;
+}
+
+void MCInputSetButtons(uint2 p_buttons)
+{
+	s_input . buttons = p_buttons;
+}
+
+void MCInputAddButtons(uint2 p_buttons)
+{
+	s_input . buttons |= p_buttons;
+}
+
+void MCInputRemoveButtons(uint2 p_buttons)
+{
+	s_input . buttons &= ~p_buttons;
+}
+
+uint2 MCInputGetModifiers(void)
+{
+	return s_input . modifiers;
+}
+
+void MCInputSetModifiers(uint2 p_modifiers)
+{
+	s_input . modifiers = p_modifiers;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+uint4 MCInputGetEventTime(void)
+{
+	return s_input . event_time;
+}
+
+void MCInputSetEventTime(uint4 p_time)
+{
+	s_input . event_time = p_time;
+}

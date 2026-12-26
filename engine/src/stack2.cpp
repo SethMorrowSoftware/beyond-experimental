@@ -50,6 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "license.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "templateobjects.h"
 #include "cursors.h"
 #include "engine-settings.h"
@@ -366,7 +367,7 @@ Tool MCStack::gettool(MCObject *optr) const
 
 void MCStack::hidecursor()
 {
-	if (MCmousestackptr.IsBoundTo(this))
+	if (MCInputGetMouseStack() == this)
 	{
 		cursor = MCCursorsGetStandard(PI_NONE);
 		MCscreen->setcursor(window, cursor);
@@ -633,8 +634,8 @@ Boolean MCStack::takewindow(MCStack *sptr)
     
 	mode_takewindow(sptr);
 	
-	if (MCmousestackptr.IsBoundTo(sptr))
-		MCmousestackptr = this;
+	if (MCInputGetMouseStack() == sptr)
+		MCInputSetMouseStack(this);
 	start_externals();
     
 #ifdef _MOBILE
@@ -2380,14 +2381,14 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
         }
         else
         {
-            if (!MCmousestackptr)
+            if (MCInputGetMouseStack() == nil)
                 MCscreen->querymouse(trect.x, trect.y);
             else
             {
                 //WEBREV
                 // IM-2013-10-09: [[ FullscreenMode ]] Reimplement using MCStack::stacktogloballoc
                 MCPoint t_globalloc;
-                t_globalloc = MCmousestackptr->stacktogloballoc(MCPointMake(MCmousex, MCmousey));
+                t_globalloc = MCInputGetMouseStack()->stacktogloballoc(MCPointMake(MCInputGetMouseX(), MCInputGetMouseY()));
 
                 trect.x = t_globalloc.x;
                 trect.y = t_globalloc.y;

@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "clipboard.h"
 #include "dragdrop.h"
 
@@ -1192,8 +1193,8 @@ Boolean MCField::locmark(Boolean wholeline, Boolean wholeword,
 	}
 	else
 	{
-		cx = MCmousex;
-		cy = MCmousey;
+		cx = MCInputGetMouseX();
+		cy = MCInputGetMouseY();
 	}
 
 	MCPoint p;

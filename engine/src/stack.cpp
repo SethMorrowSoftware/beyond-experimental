@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "region.h"
 #include "redraw.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "templateobjects.h"
 #include "messagepath.h"
 #include "interface-settings.h"
@@ -825,9 +826,9 @@ void MCStack::finishclosing(void)
 	{
 		seticonic(false);
 	}
-	if (MCmousestackptr.IsBoundTo(this))
+	if (MCInputGetMouseStack() == this)
 	{
-		MCmousestackptr = nil;
+		MCInputSetMouseStack(nil);
 		int2 x, y;
 		MCscreen->querymouse(x, y);
 		if (MCU_point_in_rect(curcard->getrect(), x, y))
@@ -835,8 +836,8 @@ void MCStack::finishclosing(void)
 			ibeam = 0;
 		}
 	}
-	if (MCclickstackptr == this)
-		MCclickstackptr = nil;
+	if (MCInputGetClickStack() == this)
+		MCInputSetClickStack(nil);
 	if (MCfocusedstackptr == this)
 		MCfocusedstackptr = nil;
 	if (!(state & CS_ICONIC))
@@ -971,9 +972,9 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	switch (key)
 	{
 	case XK_Delete:
-		if (MCmodifierstate & MS_MOD1)
+		if (MCInputGetModifiers() & MS_MOD1)
 			return MCundos->undo();
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
         {
 			if (MCactiveimage)
 			{
@@ -991,7 +992,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 		}
 		return MCselected->userdel();
 	case XK_BackSpace:
-		if (MCmodifierstate & MS_MOD1)
+		if (MCInputGetModifiers() & MS_MOD1)
 			return MCundos->undo();
 		if (MCactiveimage)
 		{
@@ -1021,12 +1022,12 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 		MCdefaultstackptr = MCtopstackptr;
 		return MCdispatcher -> dopaste(optr);
 	case XK_Insert:
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 		{
 			MCdefaultstackptr = MCtopstackptr;
 			return MCdispatcher -> dopaste(optr);
 		}
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 			if (MCactiveimage)
 			{
 				MCactiveimage->copyimage();
@@ -1036,7 +1037,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	case XK_Left:
 		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 			setcard(getstack()->getchild(CT_FIRST, kMCEmptyString, CT_CARD), True, False);
 		else
 			setcard(getstack()->getchild(CT_PREV, kMCEmptyString, CT_CARD), True, False);
@@ -1044,7 +1045,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	case XK_Right:
 		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 			setcard(getstack()->getchild(CT_LAST, kMCEmptyString, CT_CARD), True, False);
 		else
 			setcard(getstack()->getchild(CT_NEXT, kMCEmptyString, CT_CARD), True, False);
@@ -1052,7 +1053,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	case XK_Up:
 		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 			MCRecentCardsGoToEnd(true);
 		else
 			MCRecentCardsGo(-1);
@@ -1060,14 +1061,14 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	case XK_Down:
 		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 			MCRecentCardsGoToEnd(false);
 		else
 			MCRecentCardsGo(1);
 		return True;
 	case XK_Return:
 	case XK_KP_Enter:
-		if (!(MCmodifierstate & (MS_MOD1 | MS_CONTROL)))
+		if (!(MCInputGetModifiers() & (MS_MOD1 | MS_CONTROL)))
 		{
 			MCButton *bptr = curcard->getdefbutton();
 
@@ -1081,7 +1082,7 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	default:
 		break;
 	}
-	if (MClook != LF_MOTIF && MCmodifierstate & MS_CONTROL)
+	if (MClook != LF_MOTIF && MCInputGetModifiers() & MS_CONTROL)
 		switch (key)
 		{
 		case XK_C:
@@ -1203,8 +1204,8 @@ void MCStack::mfocustake(MCControl *target)
 
 void MCStack::munfocus(void)
 {
-	if (MCmousestackptr.IsBoundTo(this))
-		MCmousestackptr = nil;
+	if (MCInputGetMouseStack() == this)
+		MCInputSetMouseStack(nil);
 	if (curcard != 0)
 	{
 		if (gettool(this) != T_SELECT)
@@ -1235,8 +1236,8 @@ Boolean MCStack::mup(uint2 which, bool p_release)
 	Boolean handled = curcard->mup(which, p_release);
 	// MW-2010-07-06: [[ Bug ]] We should probably only mfocus the card if this
 	//   stack is still the mouse stack.
-	if (opened && mode < WM_PULLDOWN && MCmousestackptr.IsBoundTo(this))
-		curcard->mfocus(MCmousex, MCmousey);
+	if (opened && mode < WM_PULLDOWN && MCInputGetMouseStack() == this)
+		curcard->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 	return handled;
 }
 

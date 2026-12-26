@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "vclip.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "engine-settings.h"
 #include "notify.h"
 #include "osspec.h"
@@ -299,7 +300,7 @@ void MCScreenDC::platform_querymouse(int2 &x, int2 &y)
 uint2 MCScreenDC::querymods()
 {
 	if (lockmods)
-		return MCmodifierstate;
+		return MCInputGetModifiers();
 	uint2 state = 0;
 	if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
 		state |= MS_CONTROL;
@@ -419,7 +420,7 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 					break;
 				}
 				pressptr = tptr;
-				MCbuttonstate |= 1L << (b - 1);
+				MCInputAddButtons(1L << (b - 1));
 				tptr = (MCEventnode *)tptr->next();
 				break;
 			}
@@ -449,7 +450,7 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 					b = 1;
 					break;
 				}
-				MCbuttonstate &= ~(1L << (b - 1));
+				MCInputRemoveButtons(1L << (b - 1));
 
 				MCPoint t_clickloc;
 				t_clickloc = MCPointMake(LOWORD(tptr->lParam), HIWORD(tptr->lParam));
@@ -457,7 +458,7 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 				// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
 				t_clickloc = MCscreen->screentologicalpoint(t_clickloc);
 
-				MCscreen->setclickloc(MCmousestackptr, t_clickloc);
+				MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
 				releaseptr = tptr;
 				break;
 			}

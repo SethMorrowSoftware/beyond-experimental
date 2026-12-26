@@ -53,6 +53,7 @@ Software Foundation. */
 #include "cmds.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "messagepath.h"
 #include "engine-settings.h"
 #include "express.h"
@@ -223,8 +224,8 @@ Boolean MCRespringDoRespring(void)
     MCtopstackptr = nil;
     MCdefaultstackptr = nil;
     MCstaticdefaultstackptr = nil;
-    MCmousestackptr = nil;
-    MCclickstackptr = nil;
+    MCInputSetMouseStack(nil);
+    MCInputSetClickStack(nil);
     MCfocusedstackptr = nil;
 
     // Clear the message stack reference on the audio clip pointer

@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "image.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "clipboard.h"
 #include "resolution.h"
 #include "redraw.h"
@@ -143,7 +144,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
     t_source = last_window;
     
     // Preserve the modifier state
-    uint16_t t_old_modstate = MCmodifierstate;
+    uint16_t t_old_modstate = MCInputGetModifiers();
     
     // Translate the allowed actions into a set of GDK actions
     gint t_possible_actions = 0;
@@ -193,7 +194,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
     // Take ownership of the mouse so that nothing interferes with the drag
     GdkGrabStatus t_grab = gdk_pointer_grab(w, FALSE,
                                             GdkEventMask(GDK_POINTER_MOTION_MASK|GDK_BUTTON_PRESS_MASK|GDK_BUTTON_RELEASE_MASK),
-                                            NULL, NULL, MCeventtime);
+                                            NULL, NULL, MCInputGetEventTime());
     
     // We need to know what action was selected so we know whether to delete
     // the data afterwards (as done for move actions)
@@ -273,7 +274,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
             {
                 //fprintf(stderr, "DND: key event\n");
                 // Update the modifier state with the asynchronous state
-                MCmodifierstate = MCscreen->querymods();
+                MCInputSetModifiers(MCscreen->querymods());
                 break;
             }
                 
@@ -448,7 +449,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
     g_object_unref(w);
     
     // Restore the original modifier key state
-    MCmodifierstate = t_old_modstate;
+    MCInputSetModifiers(t_old_modstate);
     
     return t_action;
 }

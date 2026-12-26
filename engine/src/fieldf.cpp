@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "clipboard.h"
 #include "dragdrop.h"
 #include "cursors.h"
@@ -917,9 +918,9 @@ void MCField::dragtext()
 	if (MCdispatcher -> isdragsource())
 	{
 #ifdef _MACOSX
-		if ((MCmodifierstate & MS_MOD1) != 0)
+		if ((MCInputGetModifiers() & MS_MOD1) != 0)
 #else
-		if ((MCmodifierstate & MS_CONTROL) != 0)
+		if ((MCInputGetModifiers() & MS_CONTROL) != 0)
 #endif
 			MCDragDropSetAction(DRAG_ACTION_COPY);
 		else
@@ -928,7 +929,7 @@ void MCField::dragtext()
 	else
 	{
 #ifndef _MACOSX
-		if ((MCmodifierstate & MS_MOD1) != 0)
+		if ((MCInputGetModifiers() & MS_MOD1) != 0)
 			MCDragDropSetAction((MCDragDropGetOptions() . allowed_actions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE);
 		else
 #endif
@@ -1546,7 +1547,7 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 	extendlines = MCscreen->istripleclick();
 	if (activefield && activefield != this)
 		activefield->unselect(True, True);
-	if (MCmodifierstate & MS_SHIFT
+	if (MCInputGetModifiers() & MS_SHIFT
 	        && (!(flags & F_LIST_BEHAVIOR) || flags & F_MULTIPLE_HILITES))
 	{
 		// OXT-Beyond: a click outside selected lines extends them. One in them
@@ -1591,7 +1592,7 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 	else
 	{
 		if (flags & F_LIST_BEHAVIOR)
-			if ((MCmodifierstate & MS_CONTROL && flags & F_NONCONTIGUOUS_HILITES)
+			if ((MCInputGetModifiers() & MS_CONTROL && flags & F_NONCONTIGUOUS_HILITES)
 			        || flags & F_TOGGLE_HILITE)
 				contiguous = False;
 			else
@@ -2191,7 +2192,7 @@ void MCField::ftab(Field_translations function, MCStringRef p_string, KeySym key
 	if (ntabs != 0 && !(flags & F_LOCK_TEXT))
 		finsertnew(FT_UNDEFINED, MCSTR("\t"), key);
 	else
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 			getcard()->kfocusprev(False);
 		else
 			getcard()->kfocusnext(False);
@@ -2376,7 +2377,7 @@ void MCField::fscroll(Field_translations function, MCStringRef p_string, KeySym 
 		bool t_horiz;
 		t_horiz = (function == FT_SCROLLLEFT || function == FT_SCROLLRIGHT);
 
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 			t_horiz = !t_horiz;
 
 		int2 direction = function == FT_SCROLLUP || function == FT_SCROLLLEFT ? 1 : -1;
@@ -2464,7 +2465,7 @@ void MCField::fmove(Field_translations function, MCStringRef p_string, KeySym ke
 		return;
 	}
 	
-	if (MCmodifierstate & MS_SHIFT)
+	if (MCInputGetModifiers() & MS_SHIFT)
 	{
 		// OXT-Beyond: a selection of whole lines already reaches the end of the
 		//   last one, so the key for that leaves it as it is.

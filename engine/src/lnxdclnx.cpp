@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "clipboard.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
@@ -157,24 +158,24 @@ bool MCScreenDC::getkeysdown(MCListRef& r_list)
     // GDK does not provide a wrapper for XQueryKeymap so we have to use it
     // directly if we want to get the key state from X11.
 	char km[32];
-	MCmodifierstate = querymods();
+	MCInputSetModifiers(querymods());
     x11::XQueryKeymap(x11::gdk_x11_display_get_xdisplay(dpy), km);
     
     // Translate the engine modifiers to GDK modifiers
     gint t_mods = 0;
-    if (MCmodifierstate & (MS_SHIFT|MS_CAPS_LOCK))
+    if (MCInputGetModifiers() & (MS_SHIFT|MS_CAPS_LOCK))
         t_mods |= GDK_SHIFT_MASK;
-    if (MCmodifierstate & MS_CONTROL)
+    if (MCInputGetModifiers() & MS_CONTROL)
         t_mods |= GDK_CONTROL_MASK;
-    if (MCmodifierstate & MS_MOD1)
+    if (MCInputGetModifiers() & MS_MOD1)
         t_mods |= GDK_MOD1_MASK;
-    if (MCmodifierstate & MS_MOD2)
+    if (MCInputGetModifiers() & MS_MOD2)
         t_mods |= GDK_MOD2_MASK;
-    if (MCmodifierstate & MS_MOD3)
+    if (MCInputGetModifiers() & MS_MOD3)
         t_mods |= GDK_MOD3_MASK;
-    if (MCmodifierstate & MS_MOD4)
+    if (MCInputGetModifiers() & MS_MOD4)
         t_mods |= GDK_MOD4_MASK;
-    if (MCmodifierstate & MS_MOD5)
+    if (MCInputGetModifiers() & MS_MOD5)
         t_mods |= GDK_MOD5_MASK;
     
     // Loop through the list of hardware keys
@@ -221,39 +222,40 @@ void MCScreenDC::setmods(guint state, KeySym sym,
     {
         // Update the particular button
         if (release)
-			MCbuttonstate = t_buttons & ~(1 << (button-1));
+			MCInputSetButtons(t_buttons & ~(1 << (button-1)));
 		else
-			MCbuttonstate = t_buttons |  (1 << (button-1));
+			MCInputSetButtons(t_buttons |  (1 << (button-1)));
     }
 	else
     {
 		// Update all the buttons
-        MCbuttonstate = t_buttons;
+        MCInputSetButtons(t_buttons);
     }
     
     // Assumption: GDK keysyms and X11 keysyms have the same values
 	if (sym >= XK_Shift_L && sym <= XK_Hyper_R)
-		MCmodifierstate = querymods();
+		MCInputSetModifiers(querymods());
 	else
 	{
 		// Convert the GDK modifier flags
-        MCmodifierstate = 0;
+        uint2 t_modifiers = 0;
         if (state & GDK_SHIFT_MASK)
-            MCmodifierstate |= MS_SHIFT;
+            t_modifiers |= MS_SHIFT;
         if (state & GDK_LOCK_MASK)
-            MCmodifierstate |= MS_CAPS_LOCK;
+            t_modifiers |= MS_CAPS_LOCK;
         if (state & GDK_CONTROL_MASK)
-            MCmodifierstate |= MS_CONTROL;
+            t_modifiers |= MS_CONTROL;
         if (state & GDK_MOD1_MASK)
-            MCmodifierstate |= MS_MOD1;
+            t_modifiers |= MS_MOD1;
         if (state & GDK_MOD2_MASK)
-            MCmodifierstate |= MS_MOD2;
+            t_modifiers |= MS_MOD2;
         if (state & GDK_MOD3_MASK)
-            MCmodifierstate |= MS_MOD3;
+            t_modifiers |= MS_MOD3;
         if (state & GDK_MOD4_MASK)
-            MCmodifierstate |= MS_MOD4;
+            t_modifiers |= MS_MOD4;
         if (state & GDK_MOD5_MASK)
-            MCmodifierstate |= MS_MOD5;
+            t_modifiers |= MS_MOD5;
+        MCInputSetModifiers(t_modifiers);
 	}
 }
 
@@ -552,7 +554,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 setmods(t_event->key.state, t_keysym, 0, False);
                 
                 // Check for the interrupt command
-                if (t_event->type == GDK_KEY_PRESS && MCmodifierstate & MS_CONTROL)
+                if (t_event->type == GDK_KEY_PRESS && MCInputGetModifiers() & MS_CONTROL)
                 {
                     if (t_keysym == XK_Break || t_keysym == '.')
                     {
@@ -600,7 +602,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                                 t_key_window = t_target;
                         }
 
-                        MCeventtime = t_event->key.time;
+                        MCInputSetEventTime(t_event->key.time);
                         if (t_event->type == GDK_KEY_PRESS)
                             MCdispatcher->wkdown(t_key_window, *t_text, t_keysym);
                         else
@@ -622,14 +624,14 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 if (t_event->type == GDK_ENTER_NOTIFY)
                 {
                     // Update which stack currently contains the mouse
-                    MCmousestackptr = MCdispatcher->findstackd(t_event->crossing.window);
-                    if (MCmousestackptr)
-                        MCmousestackptr->resetcursor(True);
+                    MCInputSetMouseStack(MCdispatcher->findstackd(t_event->crossing.window));
+                    if (MCInputGetMouseStack() != nil)
+                        MCInputGetMouseStack()->resetcursor(True);
                 }
                 else
                 {
                     // The mouse is not within any of our stacks
-                    MCmousestackptr = nil;
+                    MCInputSetMouseStack(nil);
                 }
                 if (dispatch)
                 {
@@ -637,7 +639,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                     {
                         if (t_event->type == GDK_ENTER_NOTIFY)
                         {
-                            if (MCmousestackptr)
+                            if (MCInputGetMouseStack() != nil)
                             {
                                 // Send a window focus event
                                 MCdispatcher->enter(t_event->crossing.window);
@@ -690,13 +692,13 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 // In certain types of modal loops (e.g. drag-and-drop) we may
                 // be receiving events from other windows - in that case, the
                 // window won't be found and some massaging is required
-                if (t_mousestack == NULL && MCmousestackptr)
+                if (t_mousestack == NULL && MCInputGetMouseStack() != nil)
                 {
                     // Retain the current mouse stack and adjust the coordinates
                     // to be relative to it
-                    t_mousestack = MCmousestackptr;
+                    t_mousestack = MCInputGetMouseStack();
                     gint ox, oy;
-                    gdk_window_get_origin(MCmousestackptr->getwindow(), &ox, &oy);
+                    gdk_window_get_origin(MCInputGetMouseStack()->getwindow(), &ox, &oy);
                     t_mouseloc = MCPointMake((t_event->motion.x_root - ox) / t_scale, (t_event->motion.y_root - oy) / t_scale);
                 }
                 
@@ -708,7 +710,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                     gdk_event_request_motions(&t_event->motion);
                 
                 // Detect if we should start a drag
-                if (!dragclick && (MCU_abs(MCmousex - MCclicklocx) > 4 || MCU_abs(MCmousey - MCclicklocy) > 4) && MCbuttonstate != 0)
+                if (!dragclick && (MCU_abs(MCInputGetMouseX() - MCInputGetClickX()) > 4 || MCU_abs(MCInputGetMouseY() - MCInputGetClickY()) > 4) && MCInputGetButtons() != 0)
                 {
                     last_window = t_event->motion.window;
                     dragclick = true;
@@ -730,7 +732,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 {
                     if (t_event->motion.window != MCtracewindow)
                     {
-                        MCeventtime = t_event->motion.time;
+                        MCInputSetEventTime(t_event->motion.time);
                         MCdispatcher->wmfocus(t_event->motion.window, t_mouseloc.x, t_mouseloc.y);
                     }
                 }
@@ -776,7 +778,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 MCscreen->getclickloc(t_old_clickstack, t_old_clickloc);
                 
                 // IM-2013-10-09: [[ FullscreenMode ]] Update clicklock with MCscreen getters & setters
-                MCscreen->setclickloc(MCmousestackptr, t_clickloc);
+                MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
                 
                 // Used for measuring double clicks
                 static guint32 clicktime = -1;
@@ -785,15 +787,15 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 {
                     if (t_event->button.window != MCtracewindow)
                     {
-                        MCeventtime = t_event->button.time;
+                        MCInputSetEventTime(t_event->button.time);
                         
                         // Is this a mouse scroll event?
-                        if (MCmousestackptr && t_event->type == GDK_SCROLL)
+                        if (MCInputGetMouseStack() != nil && t_event->type == GDK_SCROLL)
                         {
                             // Find the object that should receive the scroll
-                            MCObject *mfocused = MCmousestackptr->getcard()->getmfocused();
+                            MCObject *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
                             if (mfocused == NULL)
-                                mfocused = MCmousestackptr->getcard();
+                                mfocused = MCInputGetMouseStack()->getcard();
                             
                             if (mfocused != NULL)
                             {
@@ -918,7 +920,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                     {
                         if (t_event->button.window != MCtracewindow)
                         {
-                            MCeventtime = t_event->button.time;
+                            MCInputSetEventTime(t_event->button.time);
                             if (doubleclick)
                                 MCdispatcher->wdoubleup(t_event->button.window, t_event->button.button);
                             else
@@ -941,7 +943,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
             case GDK_WINDOW_STATE:
             {
                 // Which window underwent a state change?
-                MCeventtime = gdk_event_get_time(t_event);
+                MCInputSetEventTime(gdk_event_get_time(t_event));
                 MCStack *t_target = MCdispatcher->findstackd(t_event->window_state.window);
                 if (t_target != NULL)
                 {
@@ -1057,7 +1059,7 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 if (t_clipboard)
                     t_clipboard->LostSelection();
                 
-                if (t_event->selection.time != MCeventtime)
+                if (t_event->selection.time != MCInputGetEventTime())
                 {
                     // Clear the active selection
                     if (MCField *t_field = MCField::getactive())
@@ -1537,8 +1539,8 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
         {
             //fprintf(stderr, "DND: drag enter\n");
             // Temporarily set the modifier state to the asynchronous state
-            uint16_t t_old_modstate = MCmodifierstate;
-            MCmodifierstate = MCscreen->querymods();
+            uint16_t t_old_modstate = MCInputGetModifiers();
+            MCInputSetModifiers(MCscreen->querymods());
             
             // Ensure our dragboard ownership info is up-to-date
             MCLinuxRawClipboard* t_dragboard = static_cast<MCLinuxRawClipboard*>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
@@ -1582,15 +1584,15 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
             }
             
             // Temporarily adopt the asynchronous modifier state
-            uint16_t t_old_modstate = MCmodifierstate;
-            MCmodifierstate = MCscreen->querymods();
+            uint16_t t_old_modstate = MCInputGetModifiers();
+            MCInputSetModifiers(MCscreen->querymods());
             
             // Handle the event
             MCDragActionSet t_action;
             t_action = MCdispatcher->wmdragmove(p_event->dnd.window, wx, wy);
             
             // Restore modifier state
-            MCmodifierstate = t_old_modstate;
+            MCInputSetModifiers(t_old_modstate);
             
             // Convert the selected drag action to the corresponding GDK value
             GdkDragAction t_gdk_action = GdkDragAction(0);
@@ -1624,14 +1626,14 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
         {
             //fprintf(stderr, "DND: drop start\n");
             // Temporarily adopt the asynchronous modifier state
-            uint16_t t_old_modstate = MCmodifierstate;
-            MCmodifierstate = MCscreen->querymods();
+            uint16_t t_old_modstate = MCInputGetModifiers();
+            MCInputSetModifiers(MCscreen->querymods());
             
             // Something was dropped on us
             MCdispatcher->wmdragdrop(p_event->dnd.window);
             
             // Restore the modifier state
-            MCmodifierstate = t_old_modstate;
+            MCInputSetModifiers(t_old_modstate);
             
             // Tell the source that we are now finished with it
             gdk_drop_finish(p_event->dnd.context, TRUE, p_event->dnd.time);

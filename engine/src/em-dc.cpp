@@ -35,6 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "cursors.h"
 #include "graphics_util.h"
 #include "image.h"
@@ -1218,7 +1219,7 @@ MCScreenDC::querymods()
 {
 	if (lockmods)
 	{
-		return MCmodifierstate;
+		return MCInputGetModifiers();
 	}
 
 	uint32_t t_keys = MCEmscriptenGetModifierKeys();
@@ -1449,10 +1450,10 @@ MCScreenDC::dodragdrop(Window w,
 	/* The drag has the mouse now: the press that started it is over for
 	 * the stacks, as on a Mac (MCMacPlatformSyncMouseBeforeDragging(),
 	 * mac-core.mm), and its button going up drops what the drag carries */
-	MCbuttonstate = 0;
+	MCInputSetButtons(0);
 	m_drag_state = kMCEmscriptenDragStateDragging;
 
-	uint16_t t_old_modifiers = MCmodifierstate;
+	uint16_t t_old_modifiers = MCInputGetModifiers();
 
 	Window t_over = nil;
 	MCDragAction t_action = DRAG_ACTION_NONE;
@@ -1482,7 +1483,7 @@ MCScreenDC::dodragdrop(Window w,
 		 * the pointer now, which says what a drop there would do (as the
 		 * modifier keys can change it, they are the keys down now, as in
 		 * a desktop's drag loop) */
-		MCmodifierstate = querymods();
+		MCInputSetModifiers(querymods());
 
 		MCPoint t_location;
 		Window t_window = MCEmscriptenDragTarget(t_location);
@@ -1526,7 +1527,7 @@ MCScreenDC::dodragdrop(Window w,
 	}
 
 	MCEmscriptenDragEnd();
-	MCmodifierstate = t_old_modifiers;
+	MCInputSetModifiers(t_old_modifiers);
 
 	/* After Escape, the drag has the mouse until its button goes up
 	 * (drag_mouse_press()) */
@@ -1540,8 +1541,8 @@ MCScreenDC::dodragdrop(Window w,
 	if (t_window != nil)
 	{
 		MCStack *t_stack = MCdispatcher->findstackd(t_window);
-		MCEventQueuePostMouseFocus(t_stack, MCeventtime, true);
-		MCEventQueuePostMousePosition(t_stack, MCeventtime, MCmodifierstate,
+		MCEventQueuePostMouseFocus(t_stack, MCInputGetEventTime(), true);
+		MCEventQueuePostMousePosition(t_stack, MCInputGetEventTime(), MCInputGetModifiers(),
 		                              t_location.x, t_location.y);
 	}
 
@@ -1683,15 +1684,15 @@ public:
 			return;
 		}
 
-		uint16_t t_old_modifiers = MCmodifierstate;
-		MCmodifierstate = m_modifiers;
+		uint16_t t_old_modifiers = MCInputGetModifiers();
+		MCInputSetModifiers(m_modifiers);
 
 		/* The pointer comes from outside the window, so the stack works
 		 * out what is under it afresh (wmdragmove() does only when the
 		 * mouse has moved) */
-		if (MCmousestackptr)
-			MCmousestackptr->munfocus();
-		MCmousex = MCmousey = -MAXINT2;
+		if (MCInputGetMouseStack() != nil)
+			MCInputGetMouseStack()->munfocus();
+		MCInputSetMouseLoc(-MAXINT2, -MAXINT2);
 
 		MCdispatcher->wmdragenter(m_window);
 		if (MCdispatcher->wmdragmove(m_window, m_x, m_y) != DRAG_ACTION_NONE)
@@ -1699,7 +1700,7 @@ public:
 		else
 			MCdispatcher->wmdragleave(m_window);
 
-		MCmodifierstate = t_old_modifiers;
+		MCInputSetModifiers(t_old_modifiers);
 
 		/* The mouse's events are the stack's again, from where the drop
 		 * was, as when a drag is over (dodragdrop()) */

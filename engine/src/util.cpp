@@ -46,6 +46,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "randomnumbers.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "cursors.h"
 #include "engine-settings.h"
 #include "interface-settings.h"
@@ -134,7 +135,7 @@ void MCU_watchcursor(MCStack *sptr, Boolean force)
 	{
 		MCCursorsSetWatch(true);
 		if (sptr == NULL)
-			sptr = MCmousestackptr ? MCmousestackptr : MCdefaultstackptr;
+			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCdefaultstackptr;
 		sptr->resetcursor(force);
 	}
 }
@@ -145,7 +146,7 @@ void MCU_unwatchcursor(MCStack *sptr, Boolean force)
 	{
 		MCCursorsSetWatch(false);
 		if (sptr == NULL)
-			sptr = MCmousestackptr ? MCmousestackptr : MCdefaultstackptr;
+			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCdefaultstackptr;
 		sptr -> resetcursor(force);
 	}
 }
@@ -156,8 +157,8 @@ void MCU_resetprops(Boolean update)
 	{
 		if (MCCursorsEndScript())
 		{
-			if (MCmousestackptr)
-				MCmousestackptr->resetcursor(True);
+			if (MCInputGetMouseStack() != nil)
+				MCInputGetMouseStack()->resetcursor(True);
 			else
 				MCdefaultstackptr->resetcursor(True);
 		}

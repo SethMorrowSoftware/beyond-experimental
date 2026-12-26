@@ -40,6 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "exec.h"
 #include "interface-settings.h"
 
@@ -692,12 +693,12 @@ void MCScreenDC::grabpointer(Window w)
 {
     gdk_pointer_grab(w, False,
                      GdkEventMask(GDK_POINTER_MOTION_MASK|GDK_BUTTON_PRESS_MASK|GDK_BUTTON_RELEASE_MASK),
-                     NULL, NULL, MCeventtime);
+                     NULL, NULL, MCInputGetEventTime());
 }
 
 void MCScreenDC::ungrabpointer()
 {
-	gdk_display_pointer_ungrab(dpy, MCeventtime);
+	gdk_display_pointer_ungrab(dpy, MCInputGetEventTime());
 }
 
 // OXT-Beyond: [[ HiDPI ]] The screen's width in logical coords (as on Windows)
@@ -853,7 +854,7 @@ void MCScreenDC::beep()
 
 void MCScreenDC::setinputfocus(Window window)
 {
-	gdk_window_focus(window, MCeventtime);
+	gdk_window_focus(window, MCInputGetEventTime());
 }
 
 void MCScreenDC::freepixmap(Pixmap &pixmap)
@@ -1354,7 +1355,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
                     break;
                     
                 case GDK_KEY_PRESS:
-                    MCeventtime = gdk_event_get_time(t_event);
+                    MCInputSetEventTime(gdk_event_get_time(t_event));
                     if (t_event_key->keyval == GDK_KEY_Escape)
                     {
                         if (t_drawing)
@@ -1374,7 +1375,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
                     break;
                     
                 case GDK_MOTION_NOTIFY:
-                    MCeventtime = gdk_event_get_time(t_event);
+                    MCInputSetEventTime(gdk_event_get_time(t_event));
                     if (t_drawing)
                     {
                         // Update the selection rectangle
@@ -1387,7 +1388,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
                 case GDK_BUTTON_PRESS:
 					// MDW bugfix_17257
 					// x11::gdk_x11_grab_server();
-                    MCeventtime = gdk_event_get_time(t_event);
+                    MCInputSetEventTime(gdk_event_get_time(t_event));
                     t_start_x = t_event_button->x;
                     t_start_y = t_event_button->y;
                     t_rect = MCU_compute_rect(t_start_x, t_start_y, t_start_x, t_start_y);
@@ -1396,7 +1397,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
                     break;
                     
                 case GDK_BUTTON_RELEASE:
-                    MCeventtime = gdk_event_get_time(t_event);
+                    MCInputSetEventTime(gdk_event_get_time(t_event));
 					// MDW bugfix_17257
                     // setmods(t_event_button->state, 0, t_event_button->button, True);
                     t_selection.Draw(t_rect);
@@ -1468,7 +1469,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
             // ??? Why is this here? I can see it being necessary in the case
             // that root and troot are not on the same screen but why does it
             // depend on whether the control key is held down...?
-			if (!(MCmodifierstate & MS_CONTROL))
+			if (!(MCInputGetModifiers() & MS_CONTROL))
 			{
                 x11::Window oldchild = child;
                 x11::XQueryPointer(dpy, child, &troot, &child, &rx, &ry, &wx, &wy, &kb);

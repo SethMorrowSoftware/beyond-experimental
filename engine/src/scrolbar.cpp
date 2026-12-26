@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "interface-settings.h"
 #include "dispatch.h"
 #include "mctheme.h"
@@ -358,13 +359,13 @@ Boolean MCScrollbar::mdown(uint2 which)
 				switch (wpart)
 				{
 				case WTHEME_PART_ARROW_DEC:
-					if (MCmodifierstate & MS_SHIFT)
+					if (MCInputGetModifiers() & MS_SHIFT)
 						mode = SM_BEGINNING;
 					else
 						mode = SM_LINEDEC;
 					break;
 				case WTHEME_PART_ARROW_INC:
-					if (MCmodifierstate & MS_SHIFT)
+					if (MCInputGetModifiers() & MS_SHIFT)
 						mode = SM_END;
 					else
 						mode = SM_LINEINC;
@@ -391,13 +392,13 @@ Boolean MCScrollbar::mdown(uint2 which)
 					markpos = (my - (brect.y + margin))
 					          * fabs(endvalue - startvalue) / height;
 					if (my < brect.y + margin)
-						if (MCmodifierstate & MS_SHIFT)
+						if (MCInputGetModifiers() & MS_SHIFT)
 							mode = SM_BEGINNING;
 						else
 							mode = SM_LINEDEC;
 					else
 						if (my > brect.y + brect.height - margin)
-							if (MCmodifierstate & MS_SHIFT)
+							if (MCInputGetModifiers() & MS_SHIFT)
 								mode = SM_END;
 							else
 								mode = SM_LINEINC;
@@ -421,13 +422,13 @@ Boolean MCScrollbar::mdown(uint2 which)
 					markpos = (mx - (brect.x + margin))
 					          * fabs(endvalue - startvalue) / width;
 					if (mx < brect.x + margin)
-						if (MCmodifierstate & MS_SHIFT)
+						if (MCInputGetModifiers() & MS_SHIFT)
 							mode = SM_BEGINNING;
 						else
 							mode = SM_LINEDEC;
 					else
 						if (mx > brect.x + brect.width - margin)
-							if (MCmodifierstate & MS_SHIFT)
+							if (MCInputGetModifiers() & MS_SHIFT)
 								mode = SM_END;
 							else
 								mode = SM_LINEINC;
@@ -639,7 +640,7 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
         //   stops the scrollbar from moving. This isn't how things should be I
         //   don't think - so commenting it out for now.
         // MCscreen->wait(MCInterfaceRateSettings() . sync_rate / 1000.0, True, False); // dispatch mup
-		if (state & CS_MFOCUSED && !MCbuttonstate)
+		if (state & CS_MFOCUSED && !MCInputGetButtons())
 		{
 			mup(Button1, false);
 			return;

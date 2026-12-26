@@ -507,7 +507,7 @@ class ReleaseHandledBeforeTheTaskGoesOn(unittest.TestCase):
         for name in ('MCPlatformHandleMouseUp', 'MCPlatformHandleMouseRelease'):
             m = re.search(r'^void %s\(.*?^}' % name, source, re.M | re.S)
             self.assertTrue(m, 'no %s in desktop.cpp' % name)
-            self.assertIn('if (MCmousestackptr.IsBoundTo(t_stack) || t_menu != nil)', m.group(0), name)
+            self.assertIn('if (MCInputGetMouseStack() == t_stack || t_menu != nil)', m.group(0), name)
         source = read(os.path.join(ROOT, 'engine', 'src', 'mac-core.mm'))
         m = re.search(r'^bool MCPlatformGetMouseButtonState\(.*?^}', source, re.M | re.S)
         self.assertTrue(m, 'no MCPlatformGetMouseButtonState in mac-core.mm')
@@ -627,7 +627,7 @@ class TheTaskGoesOnWhenTheEngineHasLetGo(unittest.TestCase):
         m = re.search(r'^Boolean MCStack::mup\(.*?^}', source, re.M | re.S)
         self.assertTrue(m, 'no MCStack::mup in stack.cpp')
         mup = m.group(0)
-        self.assertLess(mup.index('curcard->mup(which, p_release)'), mup.index('curcard->mfocus(MCmousex, MCmousey)'))
+        self.assertLess(mup.index('curcard->mup(which, p_release)'), mup.index('curcard->mfocus(MCInputGetMouseX(), MCInputGetMouseY())'))
         source = read(os.path.join(ROOT, 'engine', 'src', 'card.cpp'))
         m = re.search(r'^Boolean MCCard::mfocus\(.*?^}', source, re.M | re.S)
         self.assertTrue(m, 'no MCCard::mfocus in card.cpp')

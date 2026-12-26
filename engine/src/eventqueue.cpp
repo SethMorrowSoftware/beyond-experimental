@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "interface-settings.h"
 #include "stack.h"
 #include "card.h"
@@ -268,6 +269,20 @@ void MCEventQueueFinalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The stack that a mouse event is for, nil when it has been deleted since
+static MCStack *MCEventQueueGetMouseEventStack(MCEvent *p_event)
+{
+	MCStackHandle t_stack = p_event -> mouse . stack;
+	return t_stack . IsValid() ? t_stack . Get() : nil;
+}
+
+// Whether a mouse event is for the stack that the mouse is in
+static bool MCEventQueueIsForMouseStack(MCEvent *p_event)
+{
+	MCStack *t_stack = MCEventQueueGetMouseEventStack(p_event);
+	return t_stack != nil && t_stack == MCInputGetMouseStack();
+}
+
 static void MCEventQueueDispatchEvent(MCEvent *p_event)
 {
 	MCEvent *t_event;
@@ -340,43 +355,45 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 	case kMCEventTypeMouseFocus:
 		if (t_event -> mouse . focus . inside)
 		{
-			if (MCmousestackptr != t_event -> mouse . stack)
+			MCStack *t_stack = MCEventQueueGetMouseEventStack(t_event);
+			if (MCInputGetMouseStack() != t_stack)
 			{
-				MCmousestackptr = t_event -> mouse . stack;
-				MCmousestackptr -> enter();
+				MCInputSetMouseStack(t_stack);
+				if (t_stack != nil)
+					t_stack -> enter();
 			}
 
-			if (t_menu == nil)
-				MCmousestackptr -> mfocus(MCmousex, MCmousey);
-			else
-				t_menu -> mfocus(MCmousex, MCmousey);
+			// (a handler of mouseEnter can close the stack)
+			if (t_menu != nil)
+				t_menu -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+			else if (MCInputGetMouseStack() != nil)
+				MCInputGetMouseStack() -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 		}
-		else if (MCmousestackptr == t_event -> mouse . stack)
+		else if (MCEventQueueIsForMouseStack(t_event))
 		{
-			MCmousestackptr -> munfocus();
-			MCmousestackptr = nil;
+			MCInputGetMouseStack() -> munfocus();
+			MCInputSetMouseStack(nil);
 		}
 		break;
 
 	case kMCEventTypeMousePress:
-		if (MCmousestackptr == t_event -> mouse . stack || t_menu != nil)
+		if (MCEventQueueIsForMouseStack(t_event) || t_menu != nil)
 		{
 			if (t_event -> mouse . press . state == kMCMousePressStateDown)
-				MCbuttonstate |= (1 << t_event -> mouse . press . button);
+				MCInputAddButtons(1 << t_event -> mouse . press . button);
 			else
-				MCbuttonstate &= ~(1 << t_event -> mouse . press . button);
+				MCInputRemoveButtons(1 << t_event -> mouse . press . button);
 
 			if (t_event -> mouse . press . state == kMCMousePressStateDown)
 			{
 				if (t_event -> mouse . time - s_click_time < MCInterfacePointerSettings() . double_time &&
-					MCU_abs(MCclicklocx - MCmousex) < MCInterfacePointerSettings() . double_delta &&
-					MCU_abs(MCclicklocy - MCmousey) < MCInterfacePointerSettings() . double_delta)
+					MCU_abs(MCInputGetClickX() - MCInputGetMouseX()) < MCInterfacePointerSettings() . double_delta &&
+					MCU_abs(MCInputGetClickY() - MCInputGetMouseY()) < MCInterfacePointerSettings() . double_delta)
 					s_click_count += 1;
 				else
 					s_click_count = 0;
                 
-                MCclicklocx = MCmousex;
-                MCclicklocy = MCmousey;
+                MCInputSetClickLoc(MCInputGetMouseX(), MCInputGetMouseY());
 
 #if defined(__EMSCRIPTEN__)
 				s_drag_click = false;
@@ -385,12 +402,12 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			else
 				s_click_time = t_event -> mouse . time;
 
-			MCeventtime = t_event -> mouse . time;
-			MCmodifierstate = t_event -> mouse . press . modifiers;
-			MCclickstackptr = MCmousestackptr;
+			MCInputSetEventTime(t_event -> mouse . time);
+			MCInputSetModifiers(t_event -> mouse . press . modifiers);
+			MCInputSetClickStack(MCInputGetMouseStack());
 
 			MCObject *t_target;
-			t_target = t_menu != nil ? t_menu : MCclickstackptr;
+			t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
 
 			if (t_event -> mouse . press . state == kMCMousePressStateDown)
 			{
@@ -438,26 +455,30 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 	case kMCEventTypeMouseWheel:
 		// Notice that we recompute mfocused twice - this is because calling the key handler
 		// could invalidate mfocused in between.
-		if (MCmousestackptr == t_event -> mouse . stack)
+		if (MCEventQueueIsForMouseStack(t_event))
 		{
 			MCObject *mfocused;
 			
-			mfocused = MCmousestackptr->getcard()->getmfocused();
+			mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
 			if (mfocused == NULL)
-				mfocused = MCmousestackptr -> getcard();
+				mfocused = MCInputGetMouseStack() -> getcard();
 			if (mfocused == NULL)
-				mfocused = MCmousestackptr;
+				mfocused = MCInputGetMouseStack();
 			
-			MCeventtime = t_event -> mouse . time;
-			MCmodifierstate = t_event -> mouse . wheel . modifiers;
+			MCInputSetEventTime(t_event -> mouse . time);
+			MCInputSetModifiers(t_event -> mouse . wheel . modifiers);
 			if (t_event -> mouse . wheel . dv != 0)
 				mfocused -> kdown(kMCEmptyString, t_event -> mouse . wheel . dv < 0 ? XK_WheelUp : XK_WheelDown);
 			
-			mfocused = MCmousestackptr->getcard()->getmfocused();
+			// (and the stack may be closed since, too)
+			if (MCInputGetMouseStack() == nil)
+				break;
+			
+			mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
 			if (mfocused == NULL)
-				mfocused = MCmousestackptr -> getcard();
+				mfocused = MCInputGetMouseStack() -> getcard();
 			if (mfocused == NULL)
-				mfocused = MCmousestackptr;
+				mfocused = MCInputGetMouseStack();
 			
 			if (t_event -> mouse . wheel . dh != 0)
 				mfocused -> kdown(kMCEmptyString, t_event -> mouse . wheel . dh < 0 ? XK_WheelLeft : XK_WheelRight);
@@ -465,23 +486,24 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		break;
 
 	case kMCEventTypeMousePosition:
-		if (MCmousestackptr == t_event -> mouse . stack || t_menu != nil)
+		if (MCEventQueueIsForMouseStack(t_event) || t_menu != nil)
 		{
-			MCeventtime = t_event -> mouse . time;
-			MCmodifierstate = t_event -> mouse . position . modifiers;
+			MCInputSetEventTime(t_event -> mouse . time);
+			MCInputSetModifiers(t_event -> mouse . position . modifiers);
 
 			MCObject *t_target;
-			t_target = t_menu != nil ? t_menu : MCmousestackptr;
+			t_target = t_menu != nil ? t_menu : MCInputGetMouseStack();
 			
 			// IM-2013-09-30: [[ FullscreenMode ]] Translate mouse location to stack coords
 			MCPoint t_mouseloc;
 			t_mouseloc = MCPointMake(t_event->mouse.position.x, t_event->mouse.position.y);
 			
 			// IM-2013-10-03: [[ FullscreenMode ]] Transform mouseloc based on the mousestack
-			t_mouseloc = MCmousestackptr->windowtostackloc(t_mouseloc);
+			// (while a menu is open, the mouse can be in no stack)
+			if (MCInputGetMouseStack() != nil)
+				t_mouseloc = MCInputGetMouseStack()->windowtostackloc(t_mouseloc);
 			
-			MCmousex = t_mouseloc.x;
-			MCmousey = t_mouseloc.y;
+			MCInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
 
 			t_target -> mfocus(t_mouseloc . x, t_mouseloc . y);
 
@@ -492,13 +514,13 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			// it is still down. The page then follows the drag
 			// (MCScreenDC::dodragdrop(), em-dc.cpp). Mobile engines have
 			// no drag and drop.
-			if (t_menu == nil && MCbuttonstate != 0 && !s_drag_click &&
-				MCmousestackptr && MCclickstackptr == MCmousestackptr &&
-				(MCU_abs(MCmousex - MCclicklocx) >= MCInterfacePointerSettings() . drag_delta ||
-				 MCU_abs(MCmousey - MCclicklocy) >= MCInterfacePointerSettings() . drag_delta))
+			if (t_menu == nil && MCInputGetButtons() != 0 && !s_drag_click &&
+				MCInputGetMouseStack() != nil && MCInputGetClickStack() == MCInputGetMouseStack() &&
+				(MCU_abs(MCInputGetMouseX() - MCInputGetClickX()) >= MCInterfacePointerSettings() . drag_delta ||
+				 MCU_abs(MCInputGetMouseY() - MCInputGetClickY()) >= MCInterfacePointerSettings() . drag_delta))
 			{
 				s_drag_click = true;
-				MCdispatcher -> wmdrag(MCmousestackptr -> getwindow());
+				MCdispatcher -> wmdrag(MCInputGetMouseStack() -> getwindow());
 			}
 #endif
 		}
@@ -524,7 +546,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 
 			MCObject *t_target = t_menu != nil ? t_menu : t_stack;
 
-			MCmodifierstate = t_event -> key . press . modifiers;
+			MCInputSetModifiers(t_event -> key . press . modifiers);
 
 			MCAutoStringRef t_char;
 
@@ -858,26 +880,30 @@ bool MCEventQueueGetMouseClick(uint32_t p_button)
 	if (t_mouse_up == nil)
 		return false;
 	
-	MCmodifierstate = t_mouse_up -> mouse . press . modifiers;
-	MCclickstackptr = MCmousestackptr;
+	// The mouse can have come into the stack with the click: then the event
+	// that says so is still in the queue.
+	MCStack *t_stack;
+	t_stack = MCInputGetMouseStack();
+	if (t_stack == nil)
+		t_stack = MCEventQueueGetMouseEventStack(t_mouse_up);
+	
+	MCInputSetModifiers(t_mouse_up -> mouse . press . modifiers);
+	MCInputSetClickStack(t_stack);
     
     // If there is a mouse-move event then update the clickloc with that position
-    // otherwise use MCmousex/y.
+    // otherwise use the mouse's place.
     if (t_mouse_move != nil)
     {
         // Take into account fullscreenmode.
         MCPoint t_mouseloc;
         t_mouseloc = MCPointMake(t_mouse_move->mouse.position.x, t_mouse_move->mouse.position.y);
-        t_mouseloc = MCmousestackptr->windowtostackloc(t_mouseloc);
+        if (t_stack != nil)
+            t_mouseloc = t_stack->windowtostackloc(t_mouseloc);
         
-        MCclicklocx = t_mouseloc . x;
-        MCclicklocy = t_mouseloc . y;
+        MCInputSetClickLoc(t_mouseloc . x, t_mouseloc . y);
 	}
     else
-    {
-        MCclicklocx = MCmousex;
-        MCclicklocy = MCmousey;
-    }
+        MCInputSetClickLoc(MCInputGetMouseX(), MCInputGetMouseY());
     
 	// Now remove *all* mouse events from the queue up to and including the
 	// mouse up.

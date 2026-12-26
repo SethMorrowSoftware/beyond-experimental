@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "templateobjects.h"
 #include "cursors.h"
 #include "engine-settings.h"
@@ -725,7 +726,7 @@ Boolean MCScreenDC::abortkey()
 uint2 MCScreenDC::querymods()
 {
 	if (lockmods)
-		return MCmodifierstate;
+		return MCInputGetModifiers();
 
 	MCPlatformModifiers t_state;
 	t_state = MCPlatformGetModifiersState();
@@ -789,7 +790,7 @@ Boolean MCScreenDC::getmouseclick(uint2 p_button, Boolean& r_abort)
 	MCPoint t_clickloc;
 	t_clickloc.x = t_location . x;
 	t_clickloc.y = t_location . y;
-	MCscreen->setclickloc(MCmousestackptr, t_clickloc);
+	MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
 	
 	return t_clicked;
 }

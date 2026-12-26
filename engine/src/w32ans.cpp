@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "util.h"
 #include "mode.h"
 #include "osspec.h"
@@ -101,7 +102,7 @@ static void waitonbutton()
 			;
 	}
 	// SMR 1880 clear shift/control state
-	MCmodifierstate = MCscreen->querymods();
+	MCInputSetModifiers(MCscreen->querymods());
 }
 
 static MCAutoArray<unichar_t> s_chosen_folder;

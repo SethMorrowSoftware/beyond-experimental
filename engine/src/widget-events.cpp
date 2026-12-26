@@ -47,6 +47,7 @@
 #include "tooltip.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "dragdrop.h"
 #include "interface-settings.h"
 #include "context.h"
@@ -749,14 +750,14 @@ void MCWidgetEventManager::GetSynchronousClickCount(unsigned int& r_count) const
 
 void MCWidgetEventManager::GetAsynchronousMousePosition(coord_t& r_x, coord_t& r_y) const
 {
-    r_x = MCmousex;
-    r_y = MCmousey;
+    r_x = MCInputGetMouseX();
+    r_y = MCInputGetMouseY();
 }
 
 void MCWidgetEventManager::GetAsynchronousClickPosition(coord_t& r_x, coord_t& r_y) const
 {
-    r_x = MCclicklocx;
-    r_y = MCclicklocy;
+    r_x = MCInputGetClickX();
+    r_y = MCInputGetClickY();
 }
 
 uindex_t MCWidgetEventManager::GetTouchCount(void)
@@ -956,7 +957,7 @@ bool MCWidgetEventManager::mouseDown(MCWidgetRef p_widget, uinteger_t p_which)
     
     // Do the position change and time since the last click make this a double
     // (or triple or more...) click?
-    if ((MCeventtime <= m_click_time + m_doubleclick_time) &&
+    if ((MCInputGetEventTime() <= m_click_time + m_doubleclick_time) &&
         (fabsf(m_mouse_x - m_click_x) <= m_doubleclick_distance) &&
         (fabsf(m_mouse_y - m_click_y) <= m_doubleclick_distance))
     {
@@ -972,7 +973,7 @@ bool MCWidgetEventManager::mouseDown(MCWidgetRef p_widget, uinteger_t p_which)
     // The click position is updated regardless of what happens.
     m_click_x = m_mouse_x;
     m_click_y = m_mouse_y;
-    m_click_time = MCeventtime;
+    m_click_time = MCInputGetEventTime();
     m_click_button = p_which;
     
     bubbleEvent(p_widget, MCWidgetOnMouseDown);
@@ -1074,9 +1075,9 @@ bool MCWidgetEventManager::keyDown(MCWidgetRef p_widget, MCStringRef p_string, K
     // Todo: key gesture (shortcuts, accelerators, etc) processing
 
     // Has there been a change of modifiers?
-    if (MCmodifierstate != m_modifiers)
+    if (MCInputGetModifiers() != m_modifiers)
     {
-        m_modifiers = MCmodifierstate;
+        m_modifiers = MCInputGetModifiers();
         p_widget->OnModifiersChanged(m_modifiers);
     }
     
@@ -1108,9 +1109,9 @@ bool MCWidgetEventManager::keyUp(MCWidgetRef p_widget, MCStringRef p_string, Key
     // Todo: key gesture (shortcuts, accelerators, etc) processing
     
     // Has there been a change of modifiers?
-    if (MCmodifierstate != m_modifiers)
+    if (MCInputGetModifiers() != m_modifiers)
     {
-        m_modifiers = MCmodifierstate;
+        m_modifiers = MCInputGetModifiers();
         p_widget->OnModifiersChanged(m_modifiers);
     }
     

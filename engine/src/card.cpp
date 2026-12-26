@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "templateobjects.h"
 #include "dragdrop.h"
 #include "interface-settings.h"
@@ -736,7 +737,7 @@ void MCCard::mfocustake(MCControl *target)
 				munfocus();
 				mfocused = newmfocused;
 			}
-			mfocused->getref()->mfocus(MCmousex, MCmousey);
+			mfocused->getref()->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 			return;
 		}
 		newmfocused = newmfocused->next();
@@ -789,7 +790,7 @@ Boolean MCCard::mdown(uint2 which)
 		{
             message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 		}
-		if (!(MCbuttonstate & (0x1L << (which - 1))))
+		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 		{
 			Boolean oldstate = MClockmessages;
 			MClockmessages = True;
@@ -822,7 +823,7 @@ Boolean MCCard::mdown(uint2 which)
 				MCscreen -> closeIME();
 #endif
 				message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
-				if (!(MCbuttonstate & (0x1L << (which - 1))))
+				if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 				{
 					Boolean oldstate = MClockmessages;
 					MClockmessages = True;
@@ -839,11 +840,11 @@ Boolean MCCard::mdown(uint2 which)
 				//   won't be sent.
 				MCexitall = False;
 
-				if (!(MCmodifierstate & MS_SHIFT))
+				if (!(MCInputGetModifiers() & MS_SHIFT))
 					MCselected->clear(True);
 				state |= CS_SIZE;
-				startx = MCmousex;
-				starty = MCmousey;
+				startx = MCInputGetMouseX();
+				starty = MCInputGetMouseY();
 				MCU_set_rect(selrect, startx, starty, 1, 1);
 				break;
 			case T_HELP:
@@ -899,7 +900,7 @@ Boolean MCCard::mdown(uint2 which)
 						while (optr != objptrs);
 					}
 					MCImage *iptr = createimage();
-					iptr->mfocus(MCmousex, MCmousey);
+					iptr->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 					iptr->mdown(which);
 				}
 				break;
@@ -924,7 +925,7 @@ Boolean MCCard::mdown(uint2 which)
         
 		getstack()->appendcontrol(cptr);
 		mfocused = newcontrol(cptr, False);
-		cptr->create(MCmousex, MCmousey);
+		cptr->create(MCInputGetMouseX(), MCInputGetMouseY());
 	}
 	return True;
 }
@@ -1003,7 +1004,7 @@ Boolean MCCard::doubledown(uint2 which)
 		if (!mfocused->getref()->doubledown(which)
 		        && getstack()->gettool(this) == T_BROWSE)
 			message_with_valueref_args(MCM_mouse_double_down, MCSTR("1"));
-		if (!(MCbuttonstate & (0x1L << (which - 1))))
+		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 		{
 			Boolean oldstate = MClockmessages;
 			MClockmessages = True;
@@ -1057,7 +1058,7 @@ Boolean MCCard::doubleup(uint2 which)
 				break;
 			case T_POINTER:
 				getstack()->kfocusset(NULL);
-				if (MCmodifierstate & MS_MOD1)
+				if (MCInputGetModifiers() & MS_MOD1)
 					editscript();
 				else
 				{
@@ -1086,7 +1087,7 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 		{
 			Boolean again = False;
 			Tool tool =  getstack()->gettool(this);
-			if (mfocused == NULL && MCbuttonstate)
+			if (mfocused == NULL && MCInputGetButtons())
 			{
 				if (tool == T_BROWSE)
 				{
@@ -1945,9 +1946,9 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 
     optr->layerchanged();
     
-	if (getstack() == MCmousestackptr
-	        && MCU_point_in_rect(optr->getrect(), MCmousex, MCmousey))
-		mfocus(MCmousex, MCmousey);
+	if (getstack() == MCInputGetMouseStack()
+	        && MCU_point_in_rect(optr->getrect(), MCInputGetMouseX(), MCInputGetMouseY()))
+		mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 
 	return ES_NORMAL;
 }
@@ -3453,11 +3454,11 @@ IO_stat MCCard::saveobjects(IO_handle p_stream, uint4 p_part, uint32_t p_version
 // is a property of the mouseControl. Will return NULL if no mouseControl exists.
 MCControl *MCCard::getmousecontrol(void)
 {
-	if (!MCmousestackptr)
+	if (MCInputGetMouseStack() == nil)
 		return nil;
 
 	MCControl *t_focused;
-	t_focused = MCmousestackptr -> getcard() -> getmfocused();
+	t_focused = MCInputGetMouseStack() -> getcard() -> getmfocused();
 
 	if (t_focused != NULL)
 		return t_focused;
@@ -3467,7 +3468,7 @@ MCControl *MCCard::getmousecontrol(void)
 	// to update its mfocused member. This means that MCCard::getmfocused() will return null
 	// even though the mouse is over the grouped control.
 	t_focused = MCControl::getfocused();
-	if (t_focused != NULL && t_focused -> getcard() == MCmousestackptr -> getcard())
+	if (t_focused != NULL && t_focused -> getcard() == MCInputGetMouseStack() -> getcard())
 		return t_focused;
 
 	return NULL;

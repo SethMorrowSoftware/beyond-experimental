@@ -23,6 +23,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "image.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "dispatch.h"
 #include "stack.h"
 
@@ -297,14 +298,14 @@ STDMETHODIMP CDropTarget::DragEnter(LPDATAOBJECT pDataObj, DWORD grfKeyState,
 	t_raw_clipboard->SetToIDataObject(pDataObj);
 
 	uint4 t_old_modifierstate;
-	t_old_modifierstate = MCmodifierstate;
+	t_old_modifierstate = MCInputGetModifiers();
 
-	MCmodifierstate = keystate_to_modifierstate(grfKeyState);
+	MCInputSetModifiers(keystate_to_modifierstate(grfKeyState));
 
 	MCdispatcher -> wmdragenter(dropstack -> getw());
 	*pdwEffect = 0;
 
-	MCmodifierstate = t_old_modifierstate;
+	MCInputSetModifiers(t_old_modifierstate);
 
 	return S_OK;
 }
@@ -318,9 +319,9 @@ STDMETHODIMP CDropTarget::DragOver(DWORD grfKeyState, POINTL pt,
 	ScreenToClient((HWND)dropstack -> getw() -> handle . window, (POINT *)&pt);
 
 	uint4 t_old_modifierstate;
-	t_old_modifierstate = MCmodifierstate;
+	t_old_modifierstate = MCInputGetModifiers();
 
-	MCmodifierstate = keystate_to_modifierstate(grfKeyState);
+	MCInputSetModifiers(keystate_to_modifierstate(grfKeyState));
 
 	// IM-2014-05-06: [[ Bug 12319 ]] Convert screen to logical coords
 	MCPoint t_mouseloc;
@@ -350,7 +351,7 @@ STDMETHODIMP CDropTarget::DragOver(DWORD grfKeyState, POINTL pt,
 	break;
 	}
 
-	MCmodifierstate = t_old_modifierstate;
+	MCInputSetModifiers(t_old_modifierstate);
 
 	return S_OK;
 }
@@ -382,9 +383,9 @@ STDMETHODIMP CDropTarget::Drop(LPDATAOBJECT pDataObj, DWORD grfKeyState,
 	t_mouseloc = MCscreen->screentologicalpoint(MCPointFromWin32POINT(pt));
 
 	uint4 t_old_modifierstate;
-	t_old_modifierstate = MCmodifierstate;
+	t_old_modifierstate = MCInputGetModifiers();
 
-	MCmodifierstate = keystate_to_modifierstate(grfKeyState);
+	MCInputSetModifiers(keystate_to_modifierstate(grfKeyState));
 
 	MCdispatcher -> wmdragmove(dropstack -> getw(), t_mouseloc . x, t_mouseloc . y);
 	
@@ -407,7 +408,7 @@ STDMETHODIMP CDropTarget::Drop(LPDATAOBJECT pDataObj, DWORD grfKeyState,
 	break;
 	}
 
-	MCmodifierstate = t_old_modifierstate;
+	MCInputSetModifiers(t_old_modifierstate);
 
 	return S_OK;
 }

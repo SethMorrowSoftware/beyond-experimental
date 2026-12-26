@@ -41,6 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "interface-settings.h"
 
 #include "graphics_util.h"
@@ -640,7 +641,7 @@ void MCMutableImageRep::continuedraw()
 		{
 			int2 oldx = startx;
 			int2 oldy = starty;
-			if (MCmodifierstate & MS_SHIFT)
+			if (MCInputGetModifiers() & MS_SHIFT)
 			{
 				if (MCU_abs(oldx - mx) > MCU_abs(oldy - my))
 				{
@@ -805,7 +806,7 @@ MCRectangle MCMutableImageRep::continuerub(Boolean line)
 	MCU_snap(mx);
 	MCU_snap(my);
 	MCRectangle brect = newrect;
-	if (MCmodifierstate & MS_SHIFT)
+	if (MCInputGetModifiers() & MS_SHIFT)
 	{
 		if (line)
 		{
@@ -874,11 +875,11 @@ void MCMutableImageRep::startseldrag()
 	state |= CS_DRAG;
 	if (state & CS_BEEN_MOVED)
 	{
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 			stampsel();
 	}
 	else
-		getsel(!(MCmodifierstate & MS_CONTROL));
+		getsel(!(MCInputGetModifiers() & MS_CONTROL));
 }
 
 void MCMutableImageRep::endsel()
@@ -1330,7 +1331,7 @@ void MCMutableImageRep::stroke_path(MCGPathRef p_path)
 
 	//MCGContextSetShouldAntialias(t_context, true);
 	apply_stroke_style(t_context, true);
-	if ((MCmodifierstate & MS_MOD1) == 0)
+	if ((MCInputGetModifiers() & MS_MOD1) == 0)
 		apply_stroke_paint(t_context, MCInterfacePaintToolSettings() . pen_pattern, MCInterfacePaintToolSettings() . pen_color);
 	else
 		apply_stroke_paint(t_context, MCInterfacePaintToolSettings() . brush_pattern, MCInterfacePaintToolSettings() . brush_color);
@@ -1393,7 +1394,7 @@ MCRectangle MCMutableImageRep::drawreg()
 		angle = 0;
 	else
 		angle = atan2(dy, dx);
-	if (MCmodifierstate & MS_SHIFT)
+	if (MCInputGetModifiers() & MS_SHIFT)
 	{
 		real8 quanta = M_PI * 2.0 / (real8)MCInterfacePaintToolSettings() . slices;
 		angle = floor((angle + quanta / 2.0) / quanta) * quanta;

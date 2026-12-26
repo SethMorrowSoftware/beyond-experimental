@@ -33,6 +33,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "dragdrop.h"
 #include "util.h"
 #include "stack.h"
@@ -343,10 +344,10 @@ void MCPlatformHandleMouseEnter(MCPlatformWindowRef p_window)
 	if (t_stack == nil)
 		return;
 	
-	if (!MCmousestackptr.IsBoundTo(t_stack))
+	if (MCInputGetMouseStack() != t_stack)
 	{
-		MCmousestackptr = t_stack;
-		MCmousestackptr -> enter();
+		MCInputSetMouseStack(t_stack);
+		t_stack -> enter();
 	}
 	
 	// MW-2014-06-23: [[ Bug 12670 ]] This shouldn't be necessary as mouseEnter
@@ -355,9 +356,9 @@ void MCPlatformHandleMouseEnter(MCPlatformWindowRef p_window)
 	/*MCObject *t_menu;
 	t_menu = MCdispatcher -> getmenu();
 	if (t_menu == nil)
-		MCmousestackptr -> mfocus(MCmousex, MCmousey);
+		MCInputGetMouseStack() -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 	else
-		t_menu -> mfocus(MCmousex, MCmousey);*/
+		t_menu -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());*/
 }
 
 void MCPlatformHandleMouseLeave(MCPlatformWindowRef p_window)
@@ -367,10 +368,10 @@ void MCPlatformHandleMouseLeave(MCPlatformWindowRef p_window)
 	if (t_stack == nil)
 		return;
 	
-	if (MCmousestackptr.IsBoundTo(t_stack))
+	if (MCInputGetMouseStack() == t_stack)
 	{
-		MCmousestackptr -> munfocus();
-		MCmousestackptr = nil;
+		t_stack -> munfocus();
+		MCInputSetMouseStack(nil);
 	}
 }
 
@@ -384,12 +385,12 @@ void MCPlatformHandleMouseMove(MCPlatformWindowRef p_window, MCPoint p_location)
 	MCObject *t_menu;
 	t_menu = MCdispatcher -> getmenu();
 	
-	if (MCmousestackptr.IsBoundTo(t_stack) || t_menu != nil)
+	if (MCInputGetMouseStack() == t_stack || t_menu != nil)
 	{
-		MCeventtime = MCPlatformGetEventTime();
+		MCInputSetEventTime(MCPlatformGetEventTime());
 		
 		MCObject *t_target;
-		t_target = t_menu != nil ? t_menu : MCmousestackptr;
+		t_target = t_menu != nil ? t_menu : MCInputGetMouseStack();
 		
 		// IM-2014-02-12: [[ StackScale ]] mfocus will translate target stack to menu stack coords
 		//   so in both cases we pass target stack coords.
@@ -398,8 +399,7 @@ void MCPlatformHandleMouseMove(MCPlatformWindowRef p_window, MCPoint p_location)
 		if (t_stack != nil)
 			t_mouseloc = t_stack->windowtostackloc(p_location);
 		
-		MCmousex = t_mouseloc.x;
-		MCmousey = t_mouseloc.y;
+		MCInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
 		
         //MCLog("MouseMove(%p, %d, %d)", t_target, t_mouseloc . x, t_mouseloc . y);
 		
@@ -423,17 +423,16 @@ void MCPlatformHandleMouseDown(MCPlatformWindowRef p_window, uint32_t p_button, 
 	MCObject *t_menu;
 	t_menu = MCdispatcher -> getmenu();
 	
-	if (MCmousestackptr.IsBoundTo(t_stack) || t_menu != nil)
+	if (MCInputGetMouseStack() == t_stack || t_menu != nil)
 	{
-		MCbuttonstate |= (1 << p_button);
+		MCInputAddButtons(1 << p_button);
 		
-		MCeventtime = MCPlatformGetEventTime();
-		MCclicklocx = MCmousex;
-		MCclicklocy = MCmousey;
-		MCclickstackptr = MCmousestackptr;
+		MCInputSetEventTime(MCPlatformGetEventTime());
+		MCInputSetClickLoc(MCInputGetMouseX(), MCInputGetMouseY());
+		MCInputSetClickStack(MCInputGetMouseStack());
 		
 		MCObject *t_target;
-		t_target = t_menu != nil ? t_menu : MCclickstackptr;
+		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
 		
 		tripleclick = p_count == 2;
 		
@@ -472,18 +471,18 @@ void MCPlatformHandleMouseUp(MCPlatformWindowRef p_window, uint32_t p_button, ui
 	MCObject *t_menu;
 	t_menu = MCdispatcher -> getmenu();
 	
-	if (MCmousestackptr.IsBoundTo(t_stack) || t_menu != nil)
+	if (MCInputGetMouseStack() == t_stack || t_menu != nil)
 	{
-		MCbuttonstate &= ~(1 << p_button);
+		MCInputRemoveButtons(1 << p_button);
 		
-		MCeventtime = MCPlatformGetEventTime();
+		MCInputSetEventTime(MCPlatformGetEventTime());
     
-        // PM-2015-03-30: [[ Bug 15091 ]] When we "go to card X" on mouseDown, MCclickstackptr becomes nil because of MCStack::close().  
-        if (!MCclickstackptr)
-            MCclickstackptr = MCmousestackptr;
+        // PM-2015-03-30: [[ Bug 15091 ]] When we "go to card X" on mouseDown, the click stack becomes nil because of MCStack::close().  
+        if (MCInputGetClickStack() == nil)
+            MCInputSetClickStack(MCInputGetMouseStack());
         
 		MCObject *t_target;
-		t_target = t_menu != nil ? t_menu : MCclickstackptr;
+		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
 		
         //MCLog("MouseUp(%p, %d, %d)", t_target, p_button, p_count);
 		
@@ -515,11 +514,11 @@ void MCPlatformHandleMouseRelease(MCPlatformWindowRef p_window, uint32_t p_butto
 	MCObject *t_menu;
 	t_menu = MCdispatcher -> getmenu();
 	
-	if (MCmousestackptr.IsBoundTo(t_stack) || t_menu != nil)
+	if (MCInputGetMouseStack() == t_stack || t_menu != nil)
 	{
 		tripleclick = False;
 		
-		MCbuttonstate &= ~(1 << p_button);
+		MCInputRemoveButtons(1 << p_button);
 		
 		// If the press was 'released' i.e. cancelled then we stop messages, mup then
 		// dispatch a mouseRelease message ourselves.
@@ -535,8 +534,12 @@ void MCPlatformHandleMouseRelease(MCPlatformWindowRef p_window, uint32_t p_butto
         // focus. Instead, the mup handler has been changed to accept a second
         // parameter that, when true, indicates that this is a release event.
 		
+		// (as when the button goes up, the click stack can be closed since)
+		if (MCInputGetClickStack() == nil)
+			MCInputSetClickStack(MCInputGetMouseStack());
+		
 		MCObject *t_target;
-		t_target = t_menu != nil ? t_menu : MCclickstackptr;
+		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
 		
         // MW-2014-06-11: [[ Bug 12339 ]] Only send a mouseRelease message if this wasn't the result of a popup menu.
         if (!p_was_menu)
@@ -560,25 +563,29 @@ void MCPlatformHandleMouseScroll(MCPlatformWindowRef p_window, int p_dx, int p_d
 	if (t_stack == nil)
 		return;
 	
-	if (!MCmousestackptr.IsBoundTo(t_stack))
+	if (MCInputGetMouseStack() != t_stack)
 		return;
 	
 	MCObject *mfocused;
 	
-	mfocused = MCmousestackptr->getcard()->getmfocused();
+	mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
 	if (mfocused == NULL)
-		mfocused = MCmousestackptr -> getcard();
+		mfocused = MCInputGetMouseStack() -> getcard();
 	if (mfocused == NULL)
-		mfocused = MCmousestackptr;
+		mfocused = MCInputGetMouseStack();
 	
 	if (p_dy != 0)
 		mfocused -> kdown(kMCEmptyString, p_dy < 0 ? XK_WheelUp : XK_WheelDown);
 	
-	mfocused = MCmousestackptr->getcard()->getmfocused();
+	// (the handlers of the wheel can close the stack)
+	if (MCInputGetMouseStack() == nil)
+		return;
+	
+	mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
 	if (mfocused == NULL)
-		mfocused = MCmousestackptr -> getcard();
+		mfocused = MCInputGetMouseStack() -> getcard();
 	if (mfocused == NULL)
-		mfocused = MCmousestackptr;
+		mfocused = MCInputGetMouseStack();
 	
 	if (p_dx != 0)
 		mfocused -> kdown(kMCEmptyString, p_dx < 0 ? XK_WheelLeft : XK_WheelRight);
@@ -772,17 +779,19 @@ static void map_key_to_engine(MCPlatformKeyCode p_key_code, codepoint_t p_mapped
 
 void MCPlatformHandleModifiersChanged(MCPlatformModifiers p_modifiers)
 {
-	MCmodifierstate = 0;
+	uint2 t_modifiers;
+	t_modifiers = 0;
 	if ((p_modifiers & kMCPlatformModifierShift) != 0)
-		MCmodifierstate |= MS_SHIFT;
+		t_modifiers |= MS_SHIFT;
 	if ((p_modifiers & kMCPlatformModifierControl) != 0)
-		MCmodifierstate |= MS_CONTROL;
+		t_modifiers |= MS_CONTROL;
 	if ((p_modifiers & kMCPlatformModifierAlt) != 0)
-		MCmodifierstate |= MS_MOD1;
+		t_modifiers |= MS_MOD1;
 	if ((p_modifiers & kMCPlatformModifierMeta) != 0)
-		MCmodifierstate |= MS_MOD2;
+		t_modifiers |= MS_MOD2;
 	if ((p_modifiers & kMCPlatformModifierCapsLock) != 0)
-		MCmodifierstate |= MS_CAPS_LOCK;
+		t_modifiers |= MS_CAPS_LOCK;
+	MCInputSetModifiers(t_modifiers);
 }
 
 // MW-2014-04-15: [[ Bug 12086 ]] This method is invoked to give us the last key
@@ -1183,10 +1192,10 @@ static void synthesize_key_press(MCPlatformWindowRef p_window, char p_char, KeyS
 static void synthesize_move_with_shift(MCField *p_field, Field_translations p_action)
 {
 	uint2 t_modifier_state;
-	t_modifier_state = MCmodifierstate;
-	MCmodifierstate = MS_SHIFT;
+	t_modifier_state = MCInputGetModifiers();
+	MCInputSetModifiers(MS_SHIFT);
 	p_field -> fmove(p_action, nil, 0);
-	MCmodifierstate = t_modifier_state;
+	MCInputSetModifiers(t_modifier_state);
 }
 
 // This is probably never called now as we catch keyDown's for IME input

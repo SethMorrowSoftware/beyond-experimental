@@ -38,6 +38,7 @@
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "templateobjects.h"
 #include "interface-settings.h"
 #include "multimedia-settings.h"
@@ -340,7 +341,7 @@ public:
     Boolean mdown(uint2 which)
     {
         int t_part;
-        t_part = getvolumerectpart(MCmousex, MCmousey);
+        t_part = getvolumerectpart(MCInputGetMouseX(), MCInputGetMouseY());
         
         switch(t_part)
         {
@@ -358,7 +359,7 @@ public:
                 int32_t t_new_volume, t_height;
                 
                 t_height = t_volume_well . height;
-                t_new_volume = (t_volume_well . y + t_volume_well . height - MCmousey) * 100 / (t_height);
+                t_new_volume = (t_volume_well . y + t_volume_well . height - MCInputGetMouseY()) * 100 / (t_height);
                 
                 if (t_new_volume < 0)
                     t_new_volume = 0;
@@ -389,8 +390,7 @@ public:
     
     Boolean mfocus(int2 x, int2 y)
     {
-        MCmousex = x;
-        MCmousey = y;
+        MCInputSetMouseLoc(x, y);
         switch(m_grabbed_part)
         {
             case kMCPlayerControllerPartVolumeSelector:
@@ -400,7 +400,7 @@ public:
                 
                 int32_t t_new_volume;
                 
-                t_new_volume = (t_volume_well. y + t_volume_well . height - MCmousey ) * 100 / (t_volume_well . height);
+                t_new_volume = (t_volume_well. y + t_volume_well . height - MCInputGetMouseY() ) * 100 / (t_volume_well . height);
                 
                 if (t_new_volume < 0)
                     t_new_volume = 0;
@@ -656,7 +656,7 @@ public:
     Boolean mdown(uint2 which)
     {
         int t_part;
-        t_part = getraterectpart(MCmousex, MCmousey);
+        t_part = getraterectpart(MCInputGetMouseX(), MCInputGetMouseY());
         
         switch(t_part)
         {
@@ -676,7 +676,7 @@ public:
                 
                 t_width = t_part_rate_well_rect . width;
         
-                t_new_rate = MAX_RATE * float((MCmousex - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
+                t_new_rate = MAX_RATE * float((MCInputGetMouseX() - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
                 
                 m_player -> updateplayrate(t_new_rate);
                 m_player -> setplayrate();
@@ -702,8 +702,7 @@ public:
     
     Boolean mfocus(int2 x, int2 y)
     {
-        MCmousex = x;
-        MCmousey = y;
+        MCInputSetMouseLoc(x, y);
         switch(m_grabbed_part)
         {
             case kMCPlayerControllerPartRateSelector:
@@ -714,7 +713,7 @@ public:
                 
                 t_width = t_part_rate_well_rect . width;
                 
-                t_new_rate = MAX_RATE * float((MCmousex - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
+                t_new_rate = MAX_RATE * float((MCInputGetMouseX() - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
                 
                 m_player -> updateplayrate(t_new_rate);
                 m_player -> setplayrate();
@@ -925,7 +924,7 @@ void MCPlayer::close()
 
 Boolean MCPlayer::kdown(MCStringRef p_string, KeySym key)
 {
-    if ((MCmodifierstate & MS_SHIFT) != 0)
+    if ((MCInputGetModifiers() & MS_SHIFT) != 0)
         handle_shift_kdown(p_string, key);
     else
         handle_kdown(p_string, key);
@@ -974,7 +973,7 @@ Boolean MCPlayer::mdown(uint2 which)
 		{
             case T_BROWSE:
                 // PM-2014-07-16: [[ Bug 12817 ]] Create selection when click and drag on the well while shift key is pressed
-                if ((MCmodifierstate & MS_SHIFT) != 0)
+                if ((MCInputGetModifiers() & MS_SHIFT) != 0)
                     handle_shift_mdown(which);
                 else
                     handle_mdown(which);
@@ -1059,7 +1058,7 @@ Boolean MCPlayer::doubledown(uint2 which)
         return MCControl::doubledown(which);
     if (which == Button1 && getstack() -> gettool(this) == T_BROWSE)
     {
-        if ((MCmodifierstate & MS_SHIFT) != 0)
+        if ((MCInputGetModifiers() & MS_SHIFT) != 0)
             handle_shift_mdown(which);
         else
             handle_mdown(which);
@@ -2172,7 +2171,7 @@ void MCPlayer::currenttimechanged(void)
 {
     if (m_modify_selection_while_playing)
     {
-        if ((MCmodifierstate & MS_SHIFT) == 0)
+        if ((MCInputGetModifiers() & MS_SHIFT) == 0)
             playpause(True);
         
         MCPlayerDuration t_current_time;
@@ -3347,7 +3346,7 @@ void MCPlayer::handle_mdown(int p_which)
             push_current_rate();
 
             // PM-2014-08-12: [[ Bug 13120 ]] Cmd + click on scrub buttons starts playing in the appropriate direction
-            if (hasfilename() && (MCmodifierstate & MS_CONTROL) != 0)
+            if (hasfilename() && (MCInputGetModifiers() & MS_CONTROL) != 0)
             {
                 double t_rate;
                 t_rate = -1.0;
@@ -3356,7 +3355,7 @@ void MCPlayer::handle_mdown(int p_which)
             }
             
             // PM-2014-08-12: [[ Bug 13120 ]] Option (alt) + click on the scrub buttons takes to beginning / end
-            if (hasfilename() && (MCmodifierstate & MS_ALT) != 0)
+            if (hasfilename() && (MCInputGetModifiers() & MS_ALT) != 0)
             {
                 uint32_t t_zero_time;
                 t_zero_time = 0;
@@ -3384,7 +3383,7 @@ void MCPlayer::handle_mdown(int p_which)
             push_current_rate();
 
             // PM-2014-08-12: [[ Bug 13120 ]] Cmd + click on scrub buttons starts playing in the appropriate direction
-            if (hasfilename() && (MCmodifierstate & MS_CONTROL) != 0)
+            if (hasfilename() && (MCInputGetModifiers() & MS_CONTROL) != 0)
             {
                 double t_rate;
                 t_rate = 1.0;
@@ -3393,7 +3392,7 @@ void MCPlayer::handle_mdown(int p_which)
             }
             
             // PM-2014-08-12: [[ Bug 13120 ]] Option (alt) + click on the scrub buttons takes to beginning / end
-            if (hasfilename() && (MCmodifierstate & MS_ALT) != 0)
+            if (hasfilename() && (MCInputGetModifiers() & MS_ALT) != 0)
             {
                 MCPlayerDuration t_duration;
                 t_duration = getduration();

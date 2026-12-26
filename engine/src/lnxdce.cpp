@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "mode.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "engine-settings.h"
 #include "notify.h"
 #include "redraw.h"
@@ -244,7 +245,7 @@ void MCScreenDC::device_querymouse(int2 &x, int2 &y)
 uint2 MCScreenDC::querymods()
 {
 	if (lockmods)
-		return MCmodifierstate;
+		return MCInputGetModifiers();
     
     GdkModifierType state;
     gdk_display_get_pointer(dpy, NULL, NULL, NULL, &state);
@@ -353,7 +354,7 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 					t_clickloc = screentologicalpoint(t_clickloc);
 					
 					// IM-2013-10-09: [[ FullscreenMode ]] Update clickloc with MCscreen getters & setters
-					MCscreen->setclickloc(MCmousestackptr, t_clickloc);
+					MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
 					
 					pressptr = tptr;
 					tptr = (MCEventnode *)tptr->next();

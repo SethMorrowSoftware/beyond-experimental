@@ -28,6 +28,7 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "util.h"
 #include "button.h"
 #include "menuparse.h"
@@ -394,9 +395,9 @@ void MCButton::macopenmenu(void)
 			break;
 		case WM_POPUP:
 		default:
-			trect.x = MCmousex + 1;
-			trect.y = MCmousey + 1;
-			trect = MCU_recttoroot(MCmousestackptr, trect);
+			trect.x = MCInputGetMouseX() + 1;
+			trect.y = MCInputGetMouseY() + 1;
+			trect = MCU_recttoroot(MCInputGetMouseStack(), trect);
 			tmenux = trect.x;
 			tmenuy = trect.y;
 			break;
@@ -408,7 +409,7 @@ void MCButton::macopenmenu(void)
 		case WM_OPTION:
             // MW-2014-07-29: [[ Bug 12990 ]] If menuhistory is not set, then make sure we don't highlight
             //   an item (Platform layer indices start at 0, so map no item to UINDEX_MAX).
-			if (MCPlatformPopUpMenu(m_system_menu, MCmousestackptr -> getwindow(), MCPointMake(tmenux, tmenuy), menuhistory == 0 ? UINDEX_MAX : menuhistory - 1))
+			if (MCPlatformPopUpMenu(m_system_menu, MCInputGetMouseStack() -> getwindow(), MCPointMake(tmenux, tmenuy), menuhistory == 0 ? UINDEX_MAX : menuhistory - 1))
 			{
 				setmenuhistoryprop(s_popup_menuitem + 1);
 				
@@ -449,7 +450,7 @@ void MCButton::macopenmenu(void)
 		case WM_CASCADE:
 		case WM_POPUP:
             // MW-2014-07-29: [[ Bug 12990 ]] Popups always popup without an item selected.
-			if (MCPlatformPopUpMenu(m_system_menu, MCmousestackptr -> getwindow(), MCPointMake(tmenux, tmenuy), UINDEX_MAX))
+			if (MCPlatformPopUpMenu(m_system_menu, MCInputGetMouseStack() -> getwindow(), MCPointMake(tmenux, tmenuy), UINDEX_MAX))
 			{
 				setmenuhistoryprop(s_popup_menuitem + 1);
 

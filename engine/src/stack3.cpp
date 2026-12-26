@@ -62,6 +62,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "widget.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "templateobjects.h"
 #include "mctheme.h"
 #include "license.h"
@@ -1124,7 +1125,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	{
 		MCField::forgetfound();
 		
-		if (MCmousestackptr.IsBoundTo(this))
+		if (MCInputGetMouseStack() == this)
 			curcard->munfocus();
 		if (state & CS_KFOCUSED)
 		{
@@ -1286,7 +1287,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
  
             if (wasfocused)
 				curcard->kfocus();
-			if (MCmousestackptr.IsBoundTo(this) && !mfocus(MCmousex, MCmousey))
+			if (MCInputGetMouseStack() == this && !mfocus(MCInputGetMouseX(), MCInputGetMouseY()))
 				curcard->message(MCM_mouse_enter);
 		}
 		return ES_NORMAL;
@@ -1314,7 +1315,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
    		
 		if (wasfocused)
 			kfocus();
-		if (MCmousestackptr.IsBoundTo(this) && !mfocus(MCmousex, MCmousey))
+		if (MCInputGetMouseStack() == this && !mfocus(MCInputGetMouseX(), MCInputGetMouseY()))
 			curcard->message(MCM_mouse_enter);
 	}
     
@@ -1898,7 +1899,7 @@ void MCStack::findaccel(uint2 key, MCStringRef &r_pick, bool &r_disabled)
 		bool t_menuhastags = bptr->getmenuhastags();
 		do
 		{
-			if (bptr->getaccelkey() == key && bptr->getaccelmods() == MCmodifierstate)
+			if (bptr->getaccelkey() == key && bptr->getaccelmods() == MCInputGetModifiers())
 			{
 				if (t_menuhastags)
 					r_pick = MCValueRetain(MCNameGetString(bptr->getname()));

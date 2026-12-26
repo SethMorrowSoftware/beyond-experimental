@@ -68,6 +68,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "templateobjects.h"
 #include "cursors.h"
 #include "dragdrop.h"
+#include "inputstate.h"
 #include "messagepath.h"
 #include "callstack.h"
 #include "processtable.h"
@@ -129,13 +130,6 @@ int2 MCnstacks = 0;
 Boolean MCnofiles = False;
 uint4 MCsecuremode = 0;
 
-uint4 MCeventtime;
-uint2 MCbuttonstate;
-uint2 MCmodifierstate;
-int2 MCclicklocx;
-int2 MCclicklocy;
-int2 MCmousex;
-int2 MCmousey;
 uint2 MCsiguser1;
 uint2 MCsiguser2;
 int4 MCshellfd = -1;
@@ -168,8 +162,6 @@ MCDispatch *MCdispatcher;
 MCStackHandle MCtopstackptr;
 MCStackHandle MCdefaultstackptr;
 MCStackHandle MCstaticdefaultstackptr;
-MCStackHandle MCmousestackptr;
-MCStackHandle MCclickstackptr;
 MCStackHandle MCfocusedstackptr;
 MCCardHandle MCdynamiccard;
 Boolean MCdynamicpath;
@@ -276,13 +268,6 @@ void X_clear_globals(void)
 	MCnstacks = 0;
 	MCnofiles = False;
 	MCsecuremode = 0;
-	MCeventtime = 0;
-	MCbuttonstate = 0;
-	MCmodifierstate = 0;
-	MCclicklocx = 0;
-	MCclicklocy = 0;
-	MCmousex = 0;
-	MCmousey = 0;
 	MCsiguser1 = 0;
 	MCsiguser2 = 0;
 	MCshellfd = -1;
@@ -319,8 +304,6 @@ void X_clear_globals(void)
 	MCtopstackptr = nil;
 	MCdefaultstackptr = nil;
 	MCstaticdefaultstackptr = nil;
-	MCmousestackptr = nil;
-	MCclickstackptr = nil;
 	MCfocusedstackptr = nil;
 	MCdynamiccard = nil;
 	MCdynamicpath = False;
@@ -416,6 +399,7 @@ void X_clear_globals(void)
 	MCEngineInitializeSettings();
 	MCFilesInitialize();
 	MCHyperCardInitialize();
+	MCInputInitialize();
 	MCInterfaceInitializeSettings();
 	MCLegacyInitialize();
 	MCMessagePathInitialize();

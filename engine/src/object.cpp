@@ -63,6 +63,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 
 #include "globals.h"
+#include "inputstate.h"
 #include "dragdrop.h"
 #include "messagepath.h"
 #include "callstack.h"
@@ -488,7 +489,7 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 	case XK_Tab:
 		if (message(MCM_tab_key) == ES_NORMAL)
 			return True;
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 			getcard()->kfocusprev(False);
 		else
 			getcard()->kfocusnext(False);
@@ -506,7 +507,7 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		break;
 	case XK_Delete:
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 		{
 			if (message(MCM_cut_key) == ES_NORMAL)
 				return True;
@@ -516,7 +517,7 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 				return True;
 		break;
 	case XK_BackSpace:
-		if (MCmodifierstate & MS_MOD1)
+		if (MCInputGetModifiers() & MS_MOD1)
 		{
 			if (message(MCM_undo_key) == ES_NORMAL)
 				return True;
@@ -542,13 +543,13 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		break;
 	case XK_Insert:
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 		{
 			if (message(MCM_copy_key) == ES_NORMAL)
 				return True;
 		}
 		else
-			if (MCmodifierstate & MS_SHIFT)
+			if (MCInputGetModifiers() & MS_SHIFT)
 			{
 				if (message(MCM_paste_key) == ES_NORMAL)
 					return True;
@@ -580,23 +581,23 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
         //  their numeric value, if not wanted.
         if (key > 0xFF && (key & XK_Class_mask) == XK_Class_compat && (key < XK_KP_Space || key > XK_KP_Equal))
             /* UNCHECKED */ MCStringFormat(&t_key_string, "%ld", key);
-        else if (MCmodifierstate & MS_CONTROL)
+        else if (MCInputGetModifiers() & MS_CONTROL)
             /* UNCHECKED */ MCStringFormat(&t_key_string, "%c", (char)key);
 		else
 			t_key_string = p_string;
 			
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
         {
 			if (message_with_valueref_args(MCM_command_key_down, *t_key_string) == ES_NORMAL)
 				return True;
 		}
-		else if (MCmodifierstate & MS_MOD1)
+		else if (MCInputGetModifiers() & MS_MOD1)
         {
 				if (message_with_valueref_args(MCM_option_key_down, *t_key_string) == ES_NORMAL)
 				return True;
         }
 #ifdef _MACOSX
-		else if (MCmodifierstate & MS_MAC_CONTROL)
+		else if (MCInputGetModifiers() & MS_MAC_CONTROL)
         {
 			if (message_with_valueref_args(MCM_control_key_down, *t_key_string) == ES_NORMAL)
 				return True;
@@ -610,10 +611,10 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 		break;
 	}
 
-	if ((key > 0xFF || (MCmodifierstate & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && MCstacks->doaccelerator(key))
+	if ((key > 0xFF || (MCInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && MCstacks->doaccelerator(key))
 		return true;
 
-	if (!MCInterfaceControlSettings() . emacs_key_bindings && MCmodifierstate & MS_CONTROL)
+	if (!MCInterfaceControlSettings() . emacs_key_bindings && MCInputGetModifiers() & MS_CONTROL)
 	{
 		switch (key)
 		{
@@ -725,8 +726,8 @@ Boolean MCObject::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
 	{
-		int2 tx = MCmousex;
-		int2 ty = MCmousey;
+		int2 tx = MCInputGetMouseX();
+		int2 ty = MCInputGetMouseY();
 		getstack()->translatecoords(attachedmenu, tx, ty);
 		if (!MCU_point_in_rect(attachedmenu->getcard()->getrect(),
 		                       tx - 1, ty - 1))
@@ -736,8 +737,8 @@ Boolean MCObject::mdown(uint2 which)
 			while (focused != NULL && focused->gettype() == CT_BUTTON
 			        && focused->getmenumode() == WM_CASCADE)
 			{
-				tx = MCmousex;
-				ty = MCmousey;
+				tx = MCInputGetMouseX();
+				ty = MCInputGetMouseY();
 				getstack()->translatecoords(focused->getmenu(), tx, ty);
 				if (MCU_point_in_rect(focused->getmenu()->getcurcard()->getrect(),
 				                      tx - 1, ty - 1))
@@ -767,8 +768,8 @@ Boolean MCObject::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
 	{
-		if (MCU_abs(MCmousex - startx) < MCInterfacePointerSettings() . double_delta
-		        && MCU_abs(MCmousey - starty) < MCInterfacePointerSettings() . double_delta)
+		if (MCU_abs(MCInputGetMouseX() - startx) < MCInterfacePointerSettings() . double_delta
+		        && MCU_abs(MCInputGetMouseY() - starty) < MCInterfacePointerSettings() . double_delta)
 			return True;
 		state &= ~CS_MFOCUSED;
 		MCButton *focused = (MCButton *)attachedmenu->getcurcard()->getmfocused();
@@ -3616,8 +3617,8 @@ Boolean MCObject::attachmenu(MCStack *sptr)
 	state |= CS_MENU_ATTACHED;
 	menudepth++;
 	MCmenuobjectptr = this;
-	startx = MCmousex;
-	starty = MCmousey;
+	startx = MCInputGetMouseX();
+	starty = MCInputGetMouseY();
 	return True;
 }
 
@@ -5866,18 +5867,18 @@ void MCObject::sync_mfocus(bool p_visiblility_changed, bool p_resize_parent)
     bool needmfocus;
     needmfocus = false;
     
-    if (opened && getstack() == MCmousestackptr)
+    if (opened && getstack() == MCInputGetMouseStack())
     {
         if (!(flags & F_VISIBLE))
         {
-            MCObject *mfocused = MCmousestackptr->getcard()->getmfocused();
+            MCObject *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
             // MW-2012-02-22: [[ Bug 10018 ]] If the target is a group then check
             //   to see if it is the ancestor of the mfocused control; otherwise
             //   just compare directly.
             if (isancestorof(mfocused))
                 needmfocus = true;
         }
-        else if (MCU_point_in_rect(rect, MCmousex, MCmousey))
+        else if (MCU_point_in_rect(rect, MCInputGetMouseX(), MCInputGetMouseY()))
             needmfocus = true;
     }
 	
@@ -5897,7 +5898,7 @@ void MCObject::sync_mfocus(bool p_visiblility_changed, bool p_resize_parent)
 		resizeparent();
     
     if (needmfocus)
-        MCmousestackptr->getcard()->mfocus(MCmousex, MCmousey);
+        MCInputGetMouseStack()->getcard()->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 }
 
 bool MCObject::isancestorof(MCObject *p_object)
