@@ -232,6 +232,16 @@ class Runs(Folders):
         self.assertNotIn('PDF', drawing_diff.describe([])[0])
         self.assertIn('every printed PDF', drawing_diff.describe([], printed=True)[0])
 
+    def test_the_report_has_every_letter(self):
+        # What a program prints on Windows is in the code page of that computer,
+        # which seldom has a "\u0159": the check ended there, in the middle of its report
+        old, new = [self.make(name, metrics={('case-007', 'lines'): text}) for name, text in (('old', 'p\u0159'), ('new', 'x'))]
+        env = {key: value for key, value in os.environ.items() if not key.startswith('GITHUB_')}
+        done = subprocess.run([sys.executable, os.path.join(CI, 'drawing_diff.py'), 'compare', old, new], stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, env=dict(env, PYTHONIOENCODING='cp1252'), timeout=60)
+        self.assertIn('  case-007: lines was p\u0159 and is x', done.stdout.decode('utf-8'))
+        self.assertEqual(done.returncode, drawing_diff.DIFFERENT)
+
     # ---------------------------------------------------- not a whole run
 
     def refused(self, folder):
@@ -876,7 +886,7 @@ class ChangedOnPurpose(Folders):
         super().setUp()
         self.changed = os.path.join(self.work, 'changed.txt')
         self.write('# A comment\n\ncase-00[45]   its letters were one behind the other   # and one here\n'
-                   'case-09*      a second reason\n')
+                   'case-09*      a second reason\nprinted/*   not of this check\n')
 
     def write(self, text):
         with open(self.changed, 'w', encoding='utf-8') as f:
@@ -982,6 +992,15 @@ class Files(unittest.TestCase):
     def setUp(self):
         with open(drawing_diff.SCRIPT, encoding='utf-8') as f:
             self.script = f.read()
+
+    def cases(self):
+        """The names of the script's cases: those that it makes of a sample and a
+        font, and those that it has as they are."""
+        fonts = re.findall(r'"(\w+):[^"]*" (?:& return|into tFonts)', self.script)
+        self.assertEqual(len(fonts), 5)
+        samples = re.search(r'function sampleNames\s+return "([^"]+)"', self.script).group(1).split(',')
+        return (['text-%s-%s-12' % (sample, font) for sample in samples for font in fonts] +
+                re.findall(r'(?:textCase|openPDF|snapshotCase|put) "(\w+(?:-\w+)+)"', self.script))
 
     def test_the_fonts_are_in_the_repository(self):
         for name in drawing_diff.FONTS:
@@ -1105,6 +1124,21 @@ class Files(unittest.TestCase):
         self.assertIn('--out "$RUNNER_TEMP/logs/drawing-diff"', step)
         # and nothing was changed there on purpose
         self.assertNotIn('--changed', step)
+
+    def test_the_entries_of_the_changed_file_stand_for_cases(self):
+        cases = self.cases()
+        changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-windows.txt'))
+        every = cases + [before + case for before in (drawing_diff.ON_SCREEN,) + drawing_diff.ON_PAPER for case in cases]
+        for entry in changed:
+            self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
+        for case in cases:
+            # not one PDF or picture of a plain text
+            if not re.search('arabic|hebrew|mixed|thai|emoji|accents-droid-12', case):
+                self.assertIsNone(drawing_diff.why_changed(case, changed), case)
+                self.assertIsNone(drawing_diff.why_changed('screen/' + case, changed), case)
+            # and with the formatForPrinting no page without Hebrew, Arabic or a list
+            if not re.search('arabic|hebrew|mixed|styled', case):
+                self.assertIsNone(drawing_diff.why_changed('printed-ideal/' + case, changed), case)
 
     def test_the_mac_builds_run_it_against_the_newest_release(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-macos.yml'), encoding='utf-8') as f:

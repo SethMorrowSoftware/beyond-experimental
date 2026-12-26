@@ -103,10 +103,11 @@ What is compared:
 The web engine has the same check in tools/ci/drawing_diff_web.py and
 OXT-Beyond's own Android engine in tools/ci/drawing_diff_android.py, which
 run the same script there and use this file's comparison; they print no
-PDF. The fonts are the repository's (FONTS), loaded by the script, so the
-outlines are the same on every machine; the cases in the engine's default
-font use the machine's, which is why both engines must run on the same
-machine.
+PDF. tools/ci/drawing_diff_printer.py compares what a printer of Windows
+makes of the same cards. The fonts are the repository's (FONTS), loaded by
+the script, so the outlines are the same on every machine; the cases in the
+engine's default font use the machine's, which is why both engines must run
+on the same machine.
 
 Only the Python 3 standard library is used.
 """
@@ -555,8 +556,9 @@ def one_colour(picture, area):
 
 # ------------------------------------------------------ changed on purpose
 
-# How an entry of a --changed file begins that stands for the picture of a case
-ON_SCREEN = 'screen/'
+# How an entry of a --changed file begins that stands for the picture of a case,
+# and how those do that stand for the page that a printer makes of its card
+ON_SCREEN, ON_PAPER = 'screen/', ('printed/', 'printed-ideal/')
 
 
 def read_changed(path):
@@ -897,10 +899,10 @@ def pdf_library(engine):
     raise RuntimeError('%s cannot print a PDF: there is no %s' % (engine, ' and no '.join(paths)))
 
 
-def run_engine(engine, out, timeout=600):
+def run_engine(engine, out, timeout=600, more=None):
     """Runs the script in the engine, its results into the folder out
     (emptied first). Returns the engine's exit status, None when it had to
-    be stopped."""
+    be stopped. more: other environment variables for the script."""
     engine = os.path.abspath(engine)
     if not os.path.isfile(engine):
         raise RuntimeError('no engine at %s' % engine)
@@ -911,14 +913,14 @@ def run_engine(engine, out, timeout=600):
         with tempfile.TemporaryDirectory() as folder:
             for path in (engine, library):
                 shutil.copy2(path, folder)
-            return run_engine(os.path.join(folder, os.path.basename(engine)), out, timeout)
+            return run_engine(os.path.join(folder, os.path.basename(engine)), out, timeout, more)
     out = os.path.abspath(out)
     if os.path.isdir(out):
         shutil.rmtree(out)
     os.makedirs(out)
     env = dict(os.environ)
     env.update({'OXT_DRAWING_OUT': lc_path(out), 'OXT_DRAWING_FONTS': font_list(),
-                'OXT_DRAWING_PICTURES': file_list(PICTURES)})
+                'OXT_DRAWING_PICTURES': file_list(PICTURES)}, **(more or {}))
     if sys.platform == 'darwin':
         # (an app is signed, so nothing is put into it: the script says where
         # the library is)
@@ -965,7 +967,8 @@ def summary(title, lines):
 def finish(found, report, old_name, new_name, title='Drawing diff', printed=False, changed=()):
     lines = describe(found, old_name, new_name, printed)
     lines += not_needed([x[1] for x in found if x[0] in ('printed now', 'changed pdf')] +
-                        [ON_SCREEN + x[1] for x in found if x[0] == 'changed picture'], changed)
+                        [ON_SCREEN + x[1] for x in found if x[0] == 'changed picture'],
+                        [x for x in changed if not x[0].startswith(ON_PAPER)])
     log('\n'.join(lines))
     found = failing(found)
     kinds = {x[0] for x in found}
@@ -1091,4 +1094,6 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
+    # (its report can have the text of a card, in letters that Windows' code page has not)
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     sys.exit(main())

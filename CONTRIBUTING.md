@@ -96,6 +96,14 @@ format.
   differs stops the work; a pixel or a PDF that differs is shown to the
   owner as before-and-after pictures (the check writes them, and the two
   PDFs) and is never accepted silently.
+  A printer of Windows is another way through the engine:
+  `python tools/ci/drawing_diff_printer.py check --old <release's
+  standalone> --new <yours> --out <folder>` prints the same cards with
+  "Microsoft Print to PDF" into files, and compares the pages.
+  "Build win-x86_64" runs that too. What is meant to differ on Windows
+  is in `tools/ci/drawing-changed-windows.txt`, with the reason, until
+  the newest release does it so too. A card that could not be printed
+  before and can now is no difference, only named.
   The web engine has its own copies of the drawing libraries, so it has
   the same check: `python3
   tools/ci/drawing_diff_web.py check --old <the release's

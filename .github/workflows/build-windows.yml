@@ -1265,8 +1265,10 @@ jobs:
       # build (tools/ci/drawing_diff.py; see the Linux package check's step
       # of that name, and there why the release is OXT-Beyond's own):
       # nothing a script can measure, no pixel and nothing in a printed PDF
-      # may differ. The pictures and PDFs of a difference are in the logs
+      # may differ, but for what drawing-changed-windows.txt says was
+      # changed. The pictures and PDFs of a difference are in the logs
       - name: Drawing diff with the newest release
+        id: drawing
         if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
         timeout-minutes: 15
         env:
@@ -1286,8 +1288,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "7z exited with code $LASTEXITCODE" }
           $old = Get-ChildItem -LiteralPath $base -Recurse -File -Filter standalone-community.exe | Select-Object -First 1
           if (-not $old) { throw "$tag's binaries hold no standalone-community.exe" }
-          python tools/ci/drawing_diff.py check --old $old.FullName --new win-x86_64-bin\standalone-community.exe --out "$env:RUNNER_TEMP\build-logs\drawing-diff"
+          "release=$($old.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          python tools/ci/drawing_diff.py check --old $old.FullName --new win-x86_64-bin\standalone-community.exe --changed tools/ci/drawing-changed-windows.txt --out "$env:RUNNER_TEMP\build-logs\drawing-diff"
           exit $LASTEXITCODE
+
+      # The same cards on paper, a page each: printed by that release and by
+      # this build with Windows' own printer, which prints into files
+      # (tools/ci/drawing_diff_printer.py). Less than a minute
+      - name: Printed cards, the newest release and this build
+        if: ${{ !cancelled() && steps.drawing.outputs.release != '' }}
+        timeout-minutes: 15
+        env:
+          RELEASE: ${{ steps.drawing.outputs.release }}
+        run: python tools/ci/drawing_diff_printer.py check --old "$env:RELEASE" --new win-x86_64-bin\standalone-community.exe --changed tools/ci/drawing-changed-windows.txt --out "$env:RUNNER_TEMP\build-logs\printed-cards"
 
       # Externals that were made before this build, loaded into it and used
       # (tools/ci/old_externals_check.py): revXML, revZip, revSpeech, revDB
