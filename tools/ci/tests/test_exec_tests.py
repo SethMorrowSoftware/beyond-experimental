@@ -243,3 +243,15 @@ class Serial(unittest.TestCase):
 
     def test_the_other_legacy_tests_still_run_beside_each_other(self):
         self.assertFalse('math/EvalAbs'.startswith(run_engine_tests.SERIAL_FILES))
+
+    def test_the_script_tests_that_act_on_the_desktop_do_too(self):
+        """One that sets the clipboard, or ends every Notepad, would do so
+        under the others."""
+        tests = run_engine_tests.lcs_tests(os.path.join(REPO, 'tests', 'lcs'), None)
+        entries = [x for x in run_engine_tests.INTRUSIVE if x.startswith('^lcs: ')]
+        self.assertTrue(entries)
+        for entry in entries:
+            named = [ident for path, name, ident in tests if re.search(entry, 'lcs: ' + ident)]
+            self.assertTrue(named, 'no script test is ' + entry)
+            for ident in named:
+                self.assertTrue(ident.startswith(run_engine_tests.SERIAL_FILES), ident)

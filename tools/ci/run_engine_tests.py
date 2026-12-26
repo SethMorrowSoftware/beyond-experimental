@@ -170,6 +170,7 @@ SERIAL_FILES = (
     'liburl/',              # outside hosts, and their time limits
     'core/engine/clipboard',
     'core/chunks/cut',      # the clipboard
+    'core/execution/deletion-in-messages',  # the clipboard, in TestCutTheSelection
     'core/files/files',     # Notepad or TextEdit, Test.txt on the Desktop, the registry
     'core/files/process-list',  # programs it starts and the list of them
     # exec: the legacy file tests make, rename and delete the same test.tmp
@@ -187,6 +188,8 @@ INTRUSIVE = (
     # set the clipboardData and the fullClipboardData
     r'^lcs: core/engine/clipboard: ',
     r'^lcs: core/chunks/cut: TestCutVar$',
+    # cuts and copies a button
+    r'^lcs: core/execution/deletion-in-messages: TestCutTheSelection$',
     # the legacy engine tests (engine/exec-tests): taskkill /IM notepad.exe
     # and cmd.exe, the registry under HKEY_CURRENT_USER, the clipboard
     r'^exec: files/(ExecLaunch|ExecCloseProcess|ExecOpenProcess|Eval\w*Registry)',
