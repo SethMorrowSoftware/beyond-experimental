@@ -166,6 +166,10 @@ public:
 
 	// MCGroup functions
 	MCControl *doclone(Boolean attach, Object_pos p, bool p_copy_ids, bool invisible);
+
+	// attach() for a group that was just made: the card that is open is told of it, too.
+	// (A handler of these messages may delete it, what it was made from, or the card)
+	void attachnew(Object_pos p, bool invisible);
 	void drawthemegroup(MCDC *dc, const MCRectangle &dirty, Boolean drawframe);
 	void drawbord(MCDC *dc, const MCRectangle &dirty);
 	MCControl *getchild(Chunk_term etype, MCStringRef p_expression,Chunk_term otype, Chunk_term ptype);

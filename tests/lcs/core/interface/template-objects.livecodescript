@@ -218,6 +218,36 @@ on TestResetWhenItsScriptIsInserted
    end repeat
 end TestResetWhenItsScriptIsInserted
 
+-- A handler of the message about what is just being made can reset the one that it is
+-- made from
+on TestResetWhileOneIsMade
+   local tKind, tType, tMessage, tMade
+   global gTemplateBack
+   create invisible stack "TemplateObjectsMore"
+   set the defaultStack to "TemplateObjectsTest"
+   -- (the last word is what the message is about)
+   repeat for each item tKind in kMade & ",group background,card,stack"
+      put word 1 of tKind into tType
+      put "new" & last word of tKind into tMessage
+      set the script of stack "TemplateObjectsMore" to \
+            "on" && tMessage & return & \
+            "global gTemplateBack" & return & \
+            "add 1 to gTemplateBack" & return & \
+            "reset the template" & tType & return & \
+            "end" && tMessage
+      put 0 into gTemplateBack
+      __Mark tType, "before"
+      insert the script of stack "TemplateObjectsMore" into back
+      do "create invisible" && tType && quote & "TemplateObjectsChild" & quote
+      put it into tMade
+      remove the script of stack "TemplateObjectsMore" from back
+      TestAssert tMessage && "came", gTemplateBack > 0
+      TestAssertIs tMessage & ": what is made is a copy of the one before", the uMark of tMade, "before"
+      TestAssertIs tMessage & ": the template is new", __MarkOf(tType), empty
+      delete tMade
+   end repeat
+end TestResetWhileOneIsMade
+
 on TestResetWithAMessageOnItsWay
    global gTemplateBack
    set the defaultStack to "TemplateObjectsTest"

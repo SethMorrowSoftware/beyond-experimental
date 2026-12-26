@@ -1183,13 +1183,18 @@ MCControl *MCGroup::doclone(Boolean attach, Object_pos p, bool p_copy_ids, bool 
 	newgroup = new (nothrow) MCGroup(*this, p_copy_ids);
 
 	if (attach)
-	{
-		newgroup->attach(p, invisible);
-		MCObjectKeeper t_keeper(newgroup);
-		getcard()->message(MCM_new_background);
-	}
+		newgroup->attachnew(p, invisible);
 	
 	return newgroup;
+}
+
+void MCGroup::attachnew(Object_pos p, bool invisible)
+{
+	MCObjectKeeper t_keeper(this);
+	MCStackHandle t_stack = getstack();
+	attach(p, invisible);
+	if (t_stack.IsValid())
+		t_stack->getcard()->message(MCM_new_background);
 }
 
 // MW-2011-08-09: This is called by MCControl::attach to ensure that all the
