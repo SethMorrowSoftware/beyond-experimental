@@ -117,6 +117,14 @@ on TestStartAndQuit
    TestAssertIs "nothing on stderr", tRan["errors"], empty
 end TestStartAndQuit
 
+-- What a stack that quits while it opens gets as it closes: nothing. On a Mac it
+-- gets what every stack does: the engine goes through its main loop once there,
+-- also when it is to quit already, and messages are sent again after that
+private function _ClosingUnopened
+   if the platform is "MacOS" then return space & kClosing
+   return empty
+end _ClosingUnopened
+
 on TestQuitWhileOpening
    local tRan
    put _Run("quit in startUp") into tRan
@@ -125,18 +133,18 @@ on TestQuitWhileOpening
 
    put _Run("quit in preOpenStack") into tRan
    TestAssertIs "quit in preOpenStack: nothing opens", tRan["messages"], \
-         "startUp /startUp preOpenStack" && kQuitting
+         "startUp /startUp preOpenStack" && kQuitting & _ClosingUnopened()
    TestAssertIs "quit in preOpenStack: the status", tRan["status"], 6
 
-   -- A stack that has not finished opening gets no messages as it closes
    put _Run("quit in openStack") into tRan
-   TestAssertIs "quit in openStack: no openCard, and nothing closes", tRan["messages"], \
-         "startUp /startUp preOpenStack /preOpenStack preOpenCard /preOpenCard openStack" && kQuitting
+   TestAssertIs "quit in openStack: no openCard", tRan["messages"], \
+         "startUp /startUp preOpenStack /preOpenStack preOpenCard /preOpenCard openStack" && kQuitting & \
+         _ClosingUnopened()
    TestAssertIs "quit in openStack: the status", tRan["status"], 7
 
    put _Run("quit in openCard") into tRan
-   TestAssertIs "quit in openCard: nothing closes", tRan["messages"], \
-         word 1 to -2 of kOpening && kQuitting
+   TestAssertIs "quit in openCard", tRan["messages"], \
+         word 1 to -2 of kOpening && kQuitting & _ClosingUnopened()
    TestAssertIs "quit in openCard: the status", tRan["status"], 7
 end TestQuitWhileOpening
 
@@ -194,11 +202,14 @@ on TestQuitInTry
 end TestQuitInTry
 
 on TestErrorWhileOpening
-   local tRan
+   local tRan, tMessages
    -- An engine with no window would run the rest of its scripts half started
    put _Run("error in startUp") into tRan
-   TestAssertIs "error in startUp: the engine ends, and sends nothing more", \
-         tRan["messages"], "startUp"
+   put "startUp" into tMessages
+   -- (Once through the main loop: with no stack open it sends shutDown)
+   if the platform is "MacOS" then put " shutDown /shutDown" after tMessages
+   TestAssertIs "error in startUp: the engine ends, and opens nothing", \
+         tRan["messages"], tMessages
    TestAssertIs "error in startUp: the status", tRan["status"], 1
    _AssertReported "error in startUp", tRan, "error in startUp"
 
