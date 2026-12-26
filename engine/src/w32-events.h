@@ -71,12 +71,20 @@ struct MCWindowsMouseState
 	HWND capturehwnd = NULL;
 	// The button that went down last, or 0 when one has gone up since
 	uint2 lastdown = 0;
-	// Whether the button that is down is so for the second time of a double click
-	Boolean doubledown = False;
-	// Whether the last click was a double click, and when that was: the next one can be
-	// the third
-	Boolean doubleclick = False;
+	// The buttons that are down so for the second time of a double click (the first
+	// button is the first bit, as in MCbuttonstate)
+	uint2 doubledown = 0;
+	// The button whose last click was a double click, or 0, and when that was: its next
+	// one can be the third
+	uint2 doubleclick = 0;
 	uint4 clicktime = 0;
+	// The buttons that are down as far as their messages have come. MCbuttonstate has
+	// those that are down as far as scripts have been told: what comes while a script
+	// runs waits for its turn.
+	uint2 down = 0;
+	// The buttons that a script has looked at itself since it was told of them, and has
+	// seen that they are up
+	uint2 seenup = 0;
 	// Whether a drag has begun since the button went down
 	Boolean dragclick = False;
 };
@@ -90,6 +98,10 @@ struct MCWindowsDrawable: public _Drawable
 		handle.window = (MCSysWindowHandle)p_window;
 	}
 };
+
+// Which button the message is about, and whether it went down (for the second time of a
+// double click?) or up. False if it is about something else.
+bool MCWindowsGetButton(UINT p_message, uint2& r_button, bool& r_down, bool& r_twice);
 
 // Whether it is the window whose messages are not for scripts (a debugger's)
 bool MCWindowsIsTraceWindow(HWND p_window);

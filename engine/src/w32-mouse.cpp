@@ -90,24 +90,21 @@ Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
 	else
 		r_abort = False;
 	lasttime = newtime;
-	switch (button)
-	{
-	case 1:
-		if (GetSystemMetrics(SM_SWAPBUTTON))
-			return (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
-		else
-			return (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
-	case 2:
-		return (GetAsyncKeyState(VK_MBUTTON) & 0x8000) != 0;
-	case 3:
-		if (GetSystemMetrics(SM_SWAPBUTTON))
-			return (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
-		else
-			return (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
-	default:
-		return ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_MBUTTON)
-		         | GetAsyncKeyState(VK_RBUTTON)) & 0x8000) != 0;
-	}
+
+	// (what Windows calls the right button is the first one when they are swapped)
+	bool t_swapped = GetSystemMetrics(SM_SWAPBUTTON) != 0;
+	const int t_keys[] = {t_swapped ? VK_RBUTTON : VK_LBUTTON, VK_MBUTTON, t_swapped ? VK_LBUTTON : VK_RBUTTON};
+	uint2 t_buttons = button >= 1 && button <= 3 ? 1 << (button - 1) : 7;
+	for (int i = 0; i < 3; i++)
+		if ((t_buttons & (1 << i)) != 0 && (GetAsyncKeyState(t_keys[i]) & 0x8000) != 0)
+			return True;
+
+	// A script that has seen for itself that the button is up is not told of it once more.
+	// It never was: old scripts have a handler of mouseDown that looks until then, and one
+	// of mouseUp for other cases.
+	m_mouse.seenup |= t_buttons;
+	MCbuttonstate &= ~(t_buttons & ~m_mouse.down);
+	return False;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -294,86 +291,118 @@ void MCScreenDC::HandleTimer(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+bool MCWindowsGetButton(UINT p_message, uint2& r_button, bool& r_down, bool& r_twice)
+{
+	static const struct
+	{
+		UINT message;
+		uint2 button;
+		bool down;
+		bool twice;
+	}
+	s_messages[] =
+	{
+		{WM_LBUTTONDOWN, 1, true, false},
+		{WM_LBUTTONDBLCLK, 1, true, true},
+		{WM_LBUTTONUP, 1, false, false},
+		{WM_MBUTTONDOWN, 2, true, false},
+		{WM_MBUTTONDBLCLK, 2, true, true},
+		{WM_MBUTTONUP, 2, false, false},
+		{WM_RBUTTONDOWN, 3, true, false},
+		{WM_RBUTTONDBLCLK, 3, true, true},
+		{WM_RBUTTONUP, 3, false, false},
+	};
+
+	for (const auto& t_message : s_messages)
+		if (t_message.message == p_message)
+		{
+			r_button = t_message.button;
+			r_down = t_message.down;
+			r_twice = t_message.twice;
+			return true;
+		}
+	return false;
+}
+
+static void set_bits(uint2& x_state, uint2 p_bits, bool p_on)
+{
+	if (p_on)
+		x_state |= p_bits;
+	else
+		x_state &= ~p_bits;
+}
+
+void MCScreenDC::tellbutton(UINT p_message)
+{
+	uint2 t_button;
+	bool t_down, t_twice;
+	if (!MCWindowsGetButton(p_message, t_button, t_down, t_twice))
+		return;
+	set_bits(MCbuttonstate, 1 << (t_button - 1), t_down);
+	set_bits(m_mouse.doubledown, 1 << (t_button - 1), t_twice);
+}
+
 void MCScreenDC::HandleButton(const MSG& p_message)
 {
 	uint2 button;
-	bool down;
-	switch (p_message.message)
-	{
-	case WM_LBUTTONDOWN:
-	case WM_LBUTTONDBLCLK:
-	case WM_LBUTTONUP:
-		button = 1;
-		down = p_message.message != WM_LBUTTONUP;
-		break;
-	case WM_MBUTTONDOWN:
-	case WM_MBUTTONDBLCLK:
-	case WM_MBUTTONUP:
-		button = 2;
-		down = p_message.message != WM_MBUTTONUP;
-		break;
-	default:
-		button = 3;
-		down = p_message.message != WM_RBUTTONUP;
-		break;
-	}
+	bool down, twice;
+	if (!MCWindowsGetButton(p_message.message, button, down, twice))
+		return;
+	uint2 t_bit = 1 << (button - 1);
 
-	if (!down)
+	// While a button is down, the window gets what the mouse does outside of it, too
+	if (m_event.live && !isgrabbed())
 	{
-		if (m_event.live && !isgrabbed())
-		{
-			ReleaseCapture();
-			m_mouse.capturehwnd = NULL;
-		}
-		MCbuttonstate &= ~(1L << (button - 1));
-		m_mouse.lastdown = 0;
-	}
-	else
-	{
-		if (m_event.live && !isgrabbed())
+		if (down)
 		{
 			SetCapture(p_message.hwnd);
 			m_mouse.capturehwnd = p_message.hwnd;
 			m_mouse.lastdown = button;
 		}
-		MCbuttonstate |= 1L << (button - 1);
-		if (p_message.message == WM_LBUTTONDBLCLK || p_message.message == WM_MBUTTONDBLCLK
-		        || p_message.message == WM_RBUTTONDBLCLK)
-			m_mouse.doubledown = True;
+		else if ((p_message.wParam & (MK_LBUTTON | MK_MBUTTON | MK_RBUTTON)) == 0)
+		{
+			ReleaseCapture();
+			m_mouse.capturehwnd = NULL;
+		}
 	}
+	if (m_event.live && !down)
+		m_mouse.lastdown = 0;
 
+	set_bits(m_mouse.down, t_bit, down);
 	if (!m_event.dispatch)
 	{
+		if ((m_mouse.seenup & t_bit) != 0)
+			set_bits(MCbuttonstate, t_bit, down);
 		queueevent(p_message);
 		return;
 	}
 
+	m_mouse.seenup &= ~t_bit;
+	bool t_was_twice = (m_mouse.doubledown & t_bit) != 0;
+	tellbutton(p_message.message);
+
 	if (!MCWindowsIsTraceWindow(p_message.hwnd))
 	{
 		MCWindowsDrawable t_window(p_message.hwnd);
-		if (down && m_mouse.doubledown)
+		if (twice)
 			MCdispatcher->wdoubledown(&t_window, button);
 		else if (down)
 		{
 			MCPoint t_mouseloc;
 			t_mouseloc = mouse_loc(p_message);
-			if (m_mouse.doubleclick && MCeventtime - m_mouse.clicktime < MCdoubletime
+			tripleclick = m_mouse.doubleclick == button && MCeventtime - m_mouse.clicktime < MCdoubletime
 			        && MCU_abs(MCclicklocx - t_mouseloc.x) < MCdoubledelta
-			        && MCU_abs(MCclicklocy - t_mouseloc.y) < MCdoubledelta)
-				tripleclick = True;
-			else
-				tripleclick = False;
-			m_mouse.doubleclick = False;
+			        && MCU_abs(MCclicklocy - t_mouseloc.y) < MCdoubledelta;
+			m_mouse.doubleclick = 0;
 			// IM-2013-09-23: [[ FullscreenMode ]] Update clickloc with MCscreen getters & setters
 			MCscreen->setclickloc(MCmousestackptr, t_mouseloc);
 			m_mouse.dragclick = False;
 			MCdispatcher->wmfocus(&t_window, t_mouseloc.x, t_mouseloc.y);
 			MCdispatcher->wmdown(&t_window, button);
 		}
-		else if (m_mouse.doubledown)
+		else if (t_was_twice)
 		{
-			m_mouse.doubledown = False;
-			m_mouse.doubleclick = True;
+			m_mouse.doubleclick = button;
 			m_mouse.clicktime = MCeventtime;
 			MCdispatcher->wdoubleup(&t_window, button);
 		}

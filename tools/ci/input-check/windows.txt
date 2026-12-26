@@ -756,8 +756,10 @@ a double click that overlaps another button
   mouseUp(1) push at 250,25
   mouseMove(250,25) push at 250,25
   mouseDoubleDown(1) push at 250,25, down
-  mouseDoubleDown(3) push at 250,25, down
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(3) push at 250,25, down
   mouseDoubleUp(1) push at 250,25, down
+  mouseUp(3) push at 250,25
   mouseMove(250,25) push at 250,25
 
 two buttons that overlap, the second let go outside
@@ -769,8 +771,11 @@ two buttons that overlap, the second let go outside
   mouseUp(1) push at 250,25, down
   mouseMove(250,25) push at 250,25, down
   mouseLeave() push at 700,250, clicked at 250,25, down
+  mouseMove(700,250) card at 700,250, clicked at 250,25, down
+  mouseLeave() card at 700,250, clicked at 250,25, down
   mouseEnter() card at 250,25
-  mouseEnter() push at 250,25, down
+  mouseEnter() push at 250,25
+  mouseMove(250,25) push at 250,25
   mouseMove(250,25) push at 250,25, down
   mouseDown(1) push at 250,25, down
   mouseUp(1) push at 250,25
@@ -816,6 +821,7 @@ a mouseDown handler that is slow
   mouseMove(250,25) push at 250,25, down
   focusIn() push
   mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
   mouseMove(250,25) push at 250,25
 
 a mouseDown handler that looks until the mouse is up
@@ -1048,10 +1054,13 @@ a script waits meanwhile
 a double click while a script waits
   waits
   waits no longer
-  mouseDoubleDown(1) push at 250,25, clicked at 300,250
-  mouseDoubleUp(1) push at 250,25, clicked at 300,250
-  mouseDoubleDown(1) push at 250,25, clicked at 300,250
-  mouseDoubleUp(1) push at 250,25, clicked at 300,250
+  mouseMove(250,25) push at 250,25
+  focusIn() push
+  mouseDown(1) push at 250,25
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseDoubleDown(1) push at 250,25
+  mouseDoubleUp(1) push at 250,25
 
 keys while a script waits
   waits

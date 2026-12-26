@@ -383,6 +383,9 @@ public:
 	void HandleLeaveCheck(void);
 	void HandleTimer(void);
 	void HandleButton(const MSG& p_message);
+	// From now on scripts know what the message says of a button: it is their turn to get
+	// it, or they have thrown it away
+	void tellbutton(UINT p_message);
 	void HandleWheel(const MSG& p_message);
 
 	Boolean getgrabbed();

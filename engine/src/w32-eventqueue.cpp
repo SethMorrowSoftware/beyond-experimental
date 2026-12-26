@@ -130,102 +130,45 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 			return False;
 		}
 	}
-	MCEventnode *tptr = pendingevents;
+	// The first press that waits, and the first release after it
 	MCEventnode *pressptr = NULL;
 	MCEventnode *releaseptr = NULL;
-	uint2 b;
-	if (pendingevents != NULL)
+	uint2 t_released = 0;
+	MCEventnode *tptr = pendingevents;
+	if (tptr != NULL)
 		do
 		{
-			if (button == 0
-			        && (tptr->msg == WM_LBUTTONDOWN || tptr->msg == WM_MBUTTONDOWN
-			            || tptr->msg == WM_RBUTTONDOWN || tptr->msg == WM_LBUTTONDBLCLK
-			            || tptr->msg == WM_MBUTTONDBLCLK
-			            || tptr->msg == WM_RBUTTONDBLCLK)
-			        || (button == 1
-			            && (tptr->msg == WM_LBUTTONDOWN||tptr->msg == WM_LBUTTONDBLCLK))
-			        || (button == 2 && (tptr->msg == WM_MBUTTONDOWN
-			                            || tptr->msg == WM_MBUTTONDBLCLK))
-			        || (button == 3 && (tptr->msg == WM_RBUTTONDOWN
-			                            || tptr->msg == WM_RBUTTONDBLCLK)))
+			uint2 t_which;
+			bool t_down, t_twice;
+			if (MCWindowsGetButton(tptr->msg, t_which, t_down, t_twice) && (button == 0 || t_which == button))
 			{
-				switch (tptr->msg)
+				if (pressptr == NULL && t_down)
+					pressptr = tptr;
+				else if (pressptr != NULL && !t_down)
 				{
-				case WM_MBUTTONDOWN:
-				case WM_MBUTTONDBLCLK:
-					b = 2;
-					break;
-				case WM_RBUTTONDOWN:
-				case WM_RBUTTONDBLCLK:
-					b = 3;
-					break;
-				default:
-					b = 1;
-					break;
+					releaseptr = tptr;
+					t_released = 1 << (t_which - 1);
 				}
-				pressptr = tptr;
-				MCbuttonstate |= 1L << (b - 1);
-				tptr = (MCEventnode *)tptr->next();
-				break;
 			}
-			tptr = (MCEventnode *)tptr->next();
+			tptr = tptr->next();
 		}
-		while (tptr != pendingevents);
-	Boolean value = False;
-	if (tptr != pendingevents)
-		do
-		{
-			if (button == 0
-			        && (tptr->msg == WM_LBUTTONUP || tptr->msg == WM_MBUTTONUP
-			            || tptr->msg == WM_RBUTTONUP)
-			        || button == 1 && tptr->msg == WM_LBUTTONUP
-			        || button == 2 && tptr->msg == WM_MBUTTONUP
-			        || button == 3 && tptr->msg == WM_RBUTTONUP)
-			{
-				switch (tptr->msg)
-				{
-				case WM_MBUTTONUP:
-					b = 2;
-					break;
-				case WM_RBUTTONUP:
-					b = 3;
-					break;
-				default:
-					b = 1;
-					break;
-				}
-				MCbuttonstate &= ~(1L << (b - 1));
+		while (releaseptr == NULL && tptr != pendingevents);
+	if (releaseptr == NULL)
+		return False;
 
-				MCPoint t_clickloc;
-				t_clickloc = MCPointMake(LOWORD(tptr->lParam), HIWORD(tptr->lParam));
+	// The script that takes the click knows that it is over
+	MCbuttonstate &= ~t_released;
+	m_mouse.seenup |= t_released;
 
-				// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
-				t_clickloc = MCscreen->screentologicalpoint(t_clickloc);
+	// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
+	MCPoint t_clickloc;
+	t_clickloc = MCPointMake(LOWORD(releaseptr->lParam), HIWORD(releaseptr->lParam));
+	t_clickloc = MCscreen->screentologicalpoint(t_clickloc);
+	MCscreen->setclickloc(MCmousestackptr, t_clickloc);
 
-				MCscreen->setclickloc(MCmousestackptr, t_clickloc);
-				releaseptr = tptr;
-				break;
-			}
-			tptr = (MCEventnode *)tptr->next();
-		}
-		while (tptr != pendingevents);
-	if (pressptr != NULL && releaseptr != NULL)
-		value = True;
-	else
-		pressptr = releaseptr = NULL;
-	if (pressptr != NULL)
-	{
-		tptr = (MCEventnode *)pressptr->remove
-		       (pendingevents);
-		delete tptr;
-	}
-	if (releaseptr != NULL)
-	{
-		tptr = (MCEventnode *)releaseptr->remove
-		       (pendingevents);
-		delete tptr;
-	}
-	return value;
+	delete pressptr->remove(pendingevents);
+	delete releaseptr->remove(pendingevents);
+	return True;
 }
 
 void MCScreenDC::flushevents(uint2 e)
@@ -254,6 +197,7 @@ void MCScreenDC::flushevents(uint2 e)
 			        || e == FE_MOUSEUP && (tptr->msg == WM_MBUTTONUP
 			                               || tptr->msg == WM_RBUTTONUP))
 			{
+				tellbutton(tptr->msg);
 				tptr->remove
 				(pendingevents);
 				delete tptr;
