@@ -185,7 +185,8 @@ TEST_F(wake_up, a_ping_ends_a_wait_after_a_ping)
 // 65,536 of them, and the other thread stood still in the next.
 TEST_F(wake_up, an_engine_that_does_not_sleep_does_not_stop_the_other_thread)
 {
-	const int kMany = 70000;
+	// (static, or Visual C++ wants the thread to capture it)
+	static const int kMany = 70000;
 	std::atomic<bool> t_stop(false);
 	std::thread t_thread([this, &t_stop]
 	{
