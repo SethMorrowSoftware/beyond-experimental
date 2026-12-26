@@ -142,10 +142,6 @@ MCUIDC *MCscreen;
 
 Boolean MCalarm;
 
-#ifdef FEATURE_PLATFORM_RECORDER
-MCPlatformSoundRecorderRef MCrecorder;
-#endif
-
 Boolean MClockmessages;
 MCString MCtruemcstring;
 MCString MCfalsemcstring;
@@ -212,9 +208,6 @@ void X_clear_globals(void)
 	MCalarm = False;
 	
 	MCexitall = False;
-#ifdef FEATURE_PLATFORM_RECORDER
-    MCrecorder = nil;
-#endif
     
 
     MCtrylock.Reset();
@@ -603,13 +596,6 @@ int X_close(void)
     MCundos->freestate();
     
 	MCU_play_stop();
-#ifdef FEATURE_PLATFORM_RECORDER
-    if (MCrecorder != nil)
-    {
-        MCPlatformSoundRecorderStop(MCrecorder);
-        MCPlatformSoundRecorderRelease(MCrecorder);
-    }
-#endif
 	MClockmessages = True;
 
 	// OXT-Beyond: the background jobs (async.cpp) stop here: before the

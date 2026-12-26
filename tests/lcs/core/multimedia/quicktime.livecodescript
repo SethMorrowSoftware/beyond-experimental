@@ -109,3 +109,88 @@ on TestQuickTimeRecording
    TestAssert "the recordCompressionTypes is empty", the recordCompressionTypes is empty
    TestAssert "the recordLoudness is 0", the recordLoudness is 0
 end TestQuickTimeRecording
+
+private command LeaveResult
+   return "of before"
+end LeaveResult
+
+-- A Mac's desktop engine says that it has no recorder where it would need one, and the
+-- others where a script asks what can be recorded
+on TestQuickTimeRecordingResult
+   if the platform is not among the items of "MacOS,Win32,Linux" then
+      TestSkip "the result of recording without QuickTime", "phones and the web record in their own way"
+      exit TestQuickTimeRecordingResult
+   end if
+   
+   local tIsMac, tNone, tFormat, tResult
+   put the platform is "MacOS" and the environment is not "server" into tIsMac
+   if tIsMac then
+      put "could not initialize quicktime" into tNone
+   else
+      put "not supported" into tNone
+   end if
+   
+   LeaveResult
+   get the recordFormats
+   put the result into tResult
+   TestAssertIs "the result after the recordFormats", tResult, tNone
+   
+   LeaveResult
+   get the recordCompressionTypes
+   put the result into tResult
+   TestAssertIs "the result after the recordCompressionTypes", tResult, tNone
+   
+   LeaveResult
+   get the recordLoudness
+   put the result into tResult
+   if tIsMac then
+      TestAssertIs "the result after the recordLoudness", tResult, "of before"
+   else
+      TestAssertIs "the result after the recordLoudness", tResult, tNone
+      put "of before" into tNone
+   end if
+   
+   LeaveResult
+   put the recordFormat into tFormat
+   put the result into tResult
+   TestAssertIs "the result after the recordFormat", tResult, tNone
+   TestAssertIs "the recordFormat", tFormat, empty
+   
+   -- ("set" empties the result before it does anything)
+   if not tIsMac then
+      put empty into tNone
+   end if
+   LeaveResult
+   set the recordFormat to "aiff"
+   put the result into tResult
+   TestAssertIs "the result after the recordFormat is set", tResult, tNone
+   TestAssertIs "the recordFormat once it is set", the recordFormat, empty
+   
+   LeaveResult
+   stop recording
+   put the result into tResult
+   TestAssertIs "the result after stop recording", tResult, "of before"
+   
+   LeaveResult
+   set the recording to false
+   put the result into tResult
+   TestAssertIs "the result after the recording is set to false", tResult, empty
+   TestAssertIs "the recording", the recording, false
+end TestQuickTimeRecordingResult
+
+on TestQuickTimeRecordingDialog
+   if the platform is not among the items of "MacOS,Win32,Linux" then
+      TestSkip "answer record without QuickTime", "phones and the web record in their own way"
+      exit TestQuickTimeRecordingDialog
+   end if
+   
+   local tResult
+   LeaveResult
+   answer record
+   put the result into tResult
+   if the platform is "MacOS" and the environment is not "server" then
+      TestAssertIs "the result after answer record", tResult, "could not initialize quicktime"
+   else
+      TestAssertIs "the result after answer record", tResult, empty
+   end if
+end TestQuickTimeRecordingDialog
