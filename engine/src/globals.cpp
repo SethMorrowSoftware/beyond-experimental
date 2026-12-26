@@ -158,7 +158,6 @@ MCColor MCselectioncolor;
 Linkatts MClinkatts = { { 0, 0, 0xEFBE }, NULL,
                         { 0xFFFF, 0, 0 }, NULL,
                         { 0x5144, 0x1861, 0x8038 }, NULL, True };
-Boolean MChypertalkshowgroups;
 MCRectangle MCwbr;
 
 real8 MCinfinity = 0.0;
@@ -376,7 +375,6 @@ void X_clear_globals(void)
 	MClinkatts . visitedcolor . green = 0x1861;
 	MClinkatts . visitedcolor . blue = 0x8038;
 	MClinkatts . underline = True;
-	MChypertalkshowgroups = False;
 	memset(&MCwbr, 0, sizeof(MCRectangle));
 	MCinfinity = 0.0;
 	MCswapbytes = False;

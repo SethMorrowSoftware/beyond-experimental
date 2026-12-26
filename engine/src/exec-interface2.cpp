@@ -2025,6 +2025,11 @@ void MCInterfaceChangeRelayerGroupedControls(bool p_value)
 	s_controls . relayer_grouped_controls = p_value;
 }
 
+void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value)
+{
+	s_controls . underline_hypertalk_groups = p_value;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCInterfaceSetBrush(MCExecContext& ctxt, Properties p_which, uinteger_t p_value)

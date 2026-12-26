@@ -106,10 +106,6 @@ extern MCColor MCaccentcolor;
 extern MCColor MChilitecolor;
 extern MCColor MCselectioncolor;
 extern Linkatts MClinkatts;
-// OXT-Beyond: whether HyperCard's grouped text, the link text of a stack
-//   whose hyperTalkCompatible is true, is underlined (show groups, hide
-//   groups); false, as HyperCard started
-extern Boolean MChypertalkshowgroups;
 extern MCRectangle MCwbr;
 
 extern real8 MCinfinity;

@@ -2569,7 +2569,7 @@ void MCInterfaceExecHideGroups(MCExecContext& ctxt)
 {
 	MClinkatts.underline = False;
 	// OXT-Beyond: and HyperCard's grouped text (MCBlock::draw)
-	MChypertalkshowgroups = False;
+	MCInterfaceChangeUnderlineHyperTalkGroups(false);
 	
 	// MW-2011-08-17: [[ Redraw ]] We've changed a global property that could
 	//   affect the display of all stacks.
@@ -2642,7 +2642,7 @@ void MCInterfaceExecShowGroups(MCExecContext& ctxt)
 {
 	MClinkatts.underline = True;
 	// OXT-Beyond: and HyperCard's grouped text (MCBlock::draw)
-	MChypertalkshowgroups = True;
+	MCInterfaceChangeUnderlineHyperTalkGroups(true);
 
 	// MW-2011-08-17: [[ Redraw ]] We've changed a global property that could
 	//   affect the display of all stacks.

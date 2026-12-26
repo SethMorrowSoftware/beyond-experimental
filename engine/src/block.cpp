@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "mcio.h"
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "stack.h"
 #include "field.h"
@@ -1278,7 +1279,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		//   only after "show groups"; unless the stack has link colours or
 		//   an underlineLinks of its own
 		if (a == &MClinkatts && f->getstack()->ishypertalkcompatible())
-			ull = MChypertalkshowgroups;
+			ull = MCInterfaceControlSettings() . underline_hypertalk_groups;
 		else
 		{
 			if (flags & F_HILITED)

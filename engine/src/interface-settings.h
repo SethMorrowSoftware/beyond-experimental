@@ -121,6 +121,10 @@ struct MCControlSettings
 	bool select_intersecting = true;
 	bool proportional_thumbs = true;
 	bool show_invisibles = false;
+	// Whether HyperCard's grouped text, the link text of a stack whose
+	// hyperTalkCompatible is true, is underlined (show groups, hide groups);
+	// HyperCard began without
+	bool underline_hypertalk_groups = false;
 	// The id of the defaultCursor, or 0. The cursor itself is MCdefaultcursor
 	uint4 default_cursor = 0;
 };
@@ -150,6 +154,7 @@ const MCFormatSettings& MCInterfaceFormatSettings(void);
 void MCInterfaceChangeIdleRate(int4 p_rate);
 void MCInterfaceChangeDragSpeed(uint2 p_speed);
 void MCInterfaceChangeRelayerGroupedControls(bool p_value);
+void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value);
 
 // Without what a script's change of these does besides: the names of the colors stay
 // as they are, and so do the patterns

@@ -566,6 +566,18 @@ TEST_F(settings_at_start, what_the_keys_and_the_pointer_tool_do)
 	EXPECT_EQ(0u, t_cursor);
 }
 
+// (show groups and hide groups draw the open stacks anew, which needs a screen)
+TEST_F(settings_at_start, the_underline_of_HyperCards_grouped_text)
+{
+	EXPECT_FALSE(MCInterfaceControlSettings() . underline_hypertalk_groups);
+	MCInterfaceChangeUnderlineHyperTalkGroups(true);
+	EXPECT_TRUE(MCInterfaceControlSettings() . underline_hypertalk_groups);
+
+	end();
+	start();
+	EXPECT_FALSE(MCInterfaceControlSettings() . underline_hypertalk_groups);
+}
+
 TEST_F(settings_at_start, what_pictures_and_stacks_are_saved_as)
 {
 	begins_again<double>(MCInterfaceGetScreenGamma, MCInterfaceSetScreenGamma, 2.2, 1.5);
