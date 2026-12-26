@@ -1218,6 +1218,162 @@ command _TestOpenPrintingBadDest
    open printing to baddest tFile
 end _TestOpenPrintingBadDest
 
+-- The settings that a job can have of its own, in the order of _PDFPrinterSettings
+constant kPrinterSettings = "printPaperSize,printPaperOrientation,printPaperScale,printMargins,printCardBorders,printGutters,printRowsFirst,printScale"
+
+private function _PDFPrinterSettings
+   local tSettings, tName
+   repeat for each item tName in kPrinterSettings
+      put value("the" && tName) & slash after tSettings
+   end repeat
+   return char 1 to -2 of tSettings
+end _PDFPrinterSettings
+
+private command _SetPDFPrinterSettings pSettings
+   local tName
+   set the itemDelimiter to slash
+   repeat for each word tName in replaceText(kPrinterSettings, comma, space)
+      do "set the" && tName && "to" && quote & item 1 of pSettings & quote
+      delete item 1 of pSettings
+   end repeat
+end _SetPDFPrinterSettings
+
+-- "open printing to pdf" begins with the settings that the printer has at the time. What a
+-- script sets during the job is for the job only, however it ends.
+on TestPDFPrinterHasItsOwnSettings
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tBefore, tPrinters, tJobs, tEnd
+   put TestGetTestBuildFolder() & slash & "test-settings.pdf" into tFile
+   put "400,500/landscape/0.5/10,11,12,13/true/5,6/false/0.25" into tPrinters
+   put "300,350/portrait/0.75/1,2,3,4/false/7,8/true/0.5" into tJobs
+   create stack "PDFPrinterSettings"
+   set the defaultStack to "PDFPrinterSettings"
+
+   put _PDFPrinterSettings() into tBefore
+   repeat for each item tEnd in "close,cancel,reset"
+      _SetPDFPrinterSettings tPrinters
+      open printing to pdf tFile
+      TestAssertIs "the settings as the job begins," && tEnd, _PDFPrinterSettings(), tPrinters
+      _SetPDFPrinterSettings tJobs
+      print this card
+      open printing
+      TestAssertIs "the settings during the job," && tEnd, _PDFPrinterSettings(), tJobs
+      close printing
+      do tEnd && "printing"
+      TestAssertIs "the settings after" && tEnd && "printing", _PDFPrinterSettings(), tPrinters
+   end repeat
+   _SetPDFPrinterSettings tBefore
+   TestAssertIs "the settings as they were", _PDFPrinterSettings(), tBefore
+   delete stack "PDFPrinterSettings"
+end TestPDFPrinterHasItsOwnSettings
+
+private function _PDFPages pFile
+   local tData
+   put URL ("binfile:" & pFile) into tData
+   if not (tData begins with "%PDF-") or not (tData contains "%%EOF") then
+      return "no PDF," && the number of bytes of tData && "bytes"
+   end if
+   return _TestCountOf("/Type /Page" & lf, tData)
+end _PDFPages
+
+-- A job that is still open when the next one begins ends then. Its file stayed empty, as
+-- no "close printing" could reach it any more.
+on TestPDFPrinterSecondJob
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFirst, tSecond
+   put TestGetTestBuildFolder() & "test-first-job.pdf" into tFirst
+   put TestGetTestBuildFolder() & "test-second-job.pdf" into tSecond
+   create stack "PDFPrinterJobs"
+   set the defaultStack to "PDFPrinterJobs"
+
+   open printing to pdf tFirst
+   print this card
+   print break
+   print this card
+   open printing to pdf tSecond
+   TestAssertIs "the printerOutput is the second job's", the printerOutput, "file:" & tSecond
+   TestAssertIs "the first job has its pages", _PDFPages(tFirst), 2
+   print this card
+   close printing
+   TestAssertIs "the second job has its page", _PDFPages(tSecond), 1
+   TestAssert "and no job is open", the printerName is not "pdf"
+
+   -- The same file, with "open printing" once more inside
+   open printing to pdf tFirst
+   open printing
+   print this card
+   open printing to pdf tFirst
+   print this card
+   print break
+   print this card
+   print break
+   print this card
+   close printing
+   TestAssertIs "the second job writes over the first one's file", _PDFPages(tFirst), 3
+   TestAssert "and no job is open after that either", the printerName is not "pdf"
+   delete stack "PDFPrinterJobs"
+end TestPDFPrinterSecondJob
+
+-- "print -1 cards" never ended, and filled the disk.
+on TestPrintFewerThanNoCards
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tHowMany
+   put TestGetTestBuildFolder() & slash & "test-no-cards.pdf" into tFile
+   create stack "PDFPrinterNoCards"
+   set the defaultStack to "PDFPrinterNoCards"
+   repeat for each item tHowMany in "0,-1,-32768"
+      open printing to pdf tFile
+      print this card
+      print break
+      print tHowMany cards
+      TestAssertIs "the result of printing" && tHowMany && "cards", the result, empty
+      print tHowMany cards from 0,0 to 20,20
+      TestAssertIs "the result of printing a part of" && tHowMany && "cards", the result, empty
+      print break
+      print this card
+      close printing
+      TestAssertIs "the pages with" && tHowMany && "cards", _PDFPages(tFile), 3
+   end repeat
+   delete stack "PDFPrinterNoCards"
+end TestPrintFewerThanNoCards
+
+-- A card that is printed opens its widgets first. One of them can run a script then, which
+-- ends the job that the card is printed for.
+on TestPDFPrinterJobEndsAsAWidgetOpens
+   TestSkipIfNot "external", "revpdfprinter"
+   TestSkipIfNot "lcb"
+   TestLoadAuxiliaryExtension "_widget_opens"
+
+   local tFile, tOther, tEnds, tEnd, tPrint, tWhat
+   put TestGetTestBuildFolder() & slash & "test-widget.pdf" into tFile
+   put TestGetTestBuildFolder() & slash & "test-widget-other.pdf" into tOther
+   create stack "PDFPrinterWidget"
+   set the defaultStack to "PDFPrinterWidget"
+   create card
+   create widget "W" as "com.livecode.lcs_tests.core.printing.widget_opens"
+   go card 1
+
+   put "close printing" & return & "cancel printing" & return & "reset printing" & return & \
+         "open printing to pdf" && quote & tOther & quote into tEnds
+   repeat for each line tEnd in tEnds
+      repeat for each line tPrint in "print 2 cards" & return & "print card 2" & return & "print card 2 into 0,0,100,100"
+         put tPrint & ", and" && word 1 to 2 of tEnd && "as the widget opens" into tWhat
+         open printing to pdf tFile
+         set the scriptToRun of widget "W" of card 2 to tEnd
+         do tPrint
+         TestAssertIs tWhat & ": it has", the scriptToRun of widget "W" of card 2, empty
+         TestAssertIs tWhat & ": the printer", (the printerName is "pdf"), (word 1 of tEnd is "open")
+         close printing
+         TestAssert tWhat & ": no job is open", the printerName is not "pdf"
+         TestAssertIs tWhat & ": the card", the number of this card, 1
+      end repeat
+   end repeat
+   delete stack "PDFPrinterWidget"
+end TestPDFPrinterJobEndsAsAWidgetOpens
+
 on TestOpenPrintingBadDest
    TestAssertThrow "open printing to bad dest throws", \
       _TestOpenPrintingBadDest, the long id of me, \

@@ -713,7 +713,7 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 {
 	if (m_loop_nesting > 0 && m_loop_status == STATUS_READY && (m_job_range_count <= 0 || MCU_disjointrangecontains(m_job_ranges, m_job_range_count, m_loop_page)))
 	{
-		MCContext *t_context;
+		MCContext *t_context = nil;
 
 		// MW-2010-10-04: [[ Bug 9031 ]] Make sure we set the card appropriately if required.
 		MCCard *t_old_card;
@@ -740,7 +740,11 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 		t_dst_printer_rect . right = p_dst . x + p_dst . width;
 		t_dst_printer_rect . bottom = p_dst . y + p_dst . height;
 
-		SetStatusFromResult(m_device -> Begin(t_src_printer_rect, t_dst_printer_rect, t_context));
+		// (Nothing is drawn when a handler of a widget that the card has just opened
+		// has ended the job)
+		if (m_loop_nesting > 0 && m_loop_status == STATUS_READY)
+			SetStatusFromResult(m_device -> Begin(t_src_printer_rect, t_dst_printer_rect, t_context));
+		bool t_begun = m_loop_nesting > 0 && m_loop_status == STATUS_READY;
         
         // SN-2014-08-25: [[ Bug 13187 ]] The players' syncbuffering relocated
         MCPlayer::SyncPlayers(p_card->getstack(), t_context);
@@ -749,7 +753,7 @@ void MCPrinter::DoPrint(MCCard *p_card, const MCRectangle& p_src, const MCRectan
 #endif
         
 		// Draw the card into the context.
-		if (m_loop_status == STATUS_READY)
+		if (t_begun)
 		{
 			// OXT-Beyond: a page is drawn in the light appearance, whatever
 			// the system's is, as LiveCode's are on Windows (it has no dark

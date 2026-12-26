@@ -42,6 +42,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 
+#include <vector>
+
 #if defined(__EMSCRIPTEN__)
 #include "em-printer.h"
 #endif
@@ -420,6 +422,12 @@ MCExecCustomTypeInfo *kMCPrintingPrinterPageRangeTypeInfo = &_kMCPrintingPrinter
 static MCPrinter *s_system_printer = nil;
 static MCPrinter *s_job_printer = nil;
 
+// How many statements lay out cards at the moment, and the printers of the jobs that
+// ended meanwhile (a widget that the card opens can run a handler): they are deleted
+// when the last of these statements is done with them.
+static uindex_t s_layouts = 0;
+static std::vector<MCPrinter *> s_ended;
+
 // The system's printer is made when a script first needs it. It then asks the
 // default printer for its paper and what it can do, and Windows keeps a program
 // waiting for a printer of the network that is asleep. (The engine did this as it
@@ -447,25 +455,43 @@ static bool MCPrintingHasPrinter(void)
 	return s_job_printer != nil || s_system_printer != nil;
 }
 
+static void MCPrintingDeletePrinter(MCPrinter *p_printer)
+{
+	p_printer -> Finalize();
+	delete p_printer;
+}
+
+// If there is a job with a printer of its own, scripts print with the system's again
 static void MCPrintingDropJobPrinter(void)
 {
-	delete s_job_printer;
+	if (s_job_printer == nil)
+		return;
+
+	if (s_layouts > 0)
+		s_ended . push_back(s_job_printer);
+	else
+		MCPrintingDeletePrinter(s_job_printer);
 	s_job_printer = nil;
+}
+
+static void MCPrintingDeleteEnded(void)
+{
+	for (MCPrinter *t_printer : s_ended)
+		MCPrintingDeletePrinter(t_printer);
+	s_ended . clear();
 }
 
 void MCPrintingFinalize(void)
 {
-	// A job is still open when a script quits before it closes the printing
-	if (s_job_printer != nil)
-	{
-		s_job_printer -> Finalize();
-		MCPrintingDropJobPrinter();
-	}
+	// A job is still open when a script quits before it closes the printing, also as a
+	// card is printed
+	s_layouts = 0;
+	MCPrintingDropJobPrinter();
+	MCPrintingDeleteEnded();
 
 	if (s_system_printer != nil)
 	{
-		s_system_printer -> Finalize();
-		delete s_system_printer;
+		MCPrintingDeletePrinter(s_system_printer);
 		s_system_printer = nil;
 	}
 }
@@ -551,11 +577,21 @@ static bool MCPrintingBeginLayout(MCExecContext& ctxt, MCStack *p_stack)
 
 	MCU_watchcursor(ctxt . GetObject() -> getstack(), True);
 
+	s_layouts++;
 	return true;
 }
 
 static void MCPrintingEndLayout(MCExecContext& ctxt)
 {
+	s_layouts--;
+	if (s_layouts == 0)
+	{
+		// (As when "close printing" was one of the things that happened meanwhile)
+		if (s_job_printer != nil && s_job_printer -> GetJobPageNumber() == -1)
+			MCPrintingDropJobPrinter();
+		MCPrintingDeleteEnded();
+	}
+
 	// MW-2007-12-17: [[ Bug 266 ]] The watch cursor must be reset before we
 	//   return back to the caller.
 	MCU_unwatchcursor(ctxt . GetObject() -> getstack(), True);
@@ -644,7 +680,8 @@ void MCPrintingExecPrintSomeCards(MCExecContext& ctxt, integer_t p_count)
 	if (!MCPrintingBeginLayout(ctxt, MCdefaultstackptr))
 		return;
 
-	MCPrintingGetPrinter() -> LayoutCardSequence(MCdefaultstackptr, p_count, nil);
+	// (Fewer than none are none)
+	MCPrintingGetPrinter() -> LayoutCardSequence(MCdefaultstackptr, MCMax(p_count, 0), nil);
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -662,7 +699,7 @@ void MCPrintingExecPrintRectOfSomeCards(MCExecContext& ctxt, integer_t p_count, 
 	t_src_rect . width = p_to . x - p_from . x;
 	t_src_rect . height = p_to . y - p_from . y;
 	
-	MCPrintingGetPrinter() -> LayoutCardSequence(MCdefaultstackptr, p_count, &t_src_rect);
+	MCPrintingGetPrinter() -> LayoutCardSequence(MCdefaultstackptr, MCMax(p_count, 0), &t_src_rect);
 
 	MCPrintingEndLayout(ctxt);
 }
@@ -743,26 +780,33 @@ void MCPrintingExecOpenPrintingToDestination(MCExecContext& ctxt, MCStringRef p_
 		}
 	}
 
+	MCPrinter *t_printer = nil;
 #if defined(__EMSCRIPTEN__)
 	// OXT-Beyond: a web standalone has no revpdfprinter library to load: its
 	// own printer writes the PDF (em-printer.cpp)
-	if (MCStringIsEqualToCString(p_destination, "pdf", kMCCompareCaseless) &&
-		MCEmscriptenPDFPrinterCreate(p_filename, *t_options, s_job_printer))
-	{
-		MCPrintingExecOpenPrinting(ctxt);
-		return;
-	}
+	if (MCStringIsEqualToCString(p_destination, "pdf", kMCCompareCaseless))
+		/* UNCHECKED */ MCEmscriptenPDFPrinterCreate(p_filename, *t_options, t_printer);
 #endif
 
-	MCCustomPrinter *t_printer;
-	if (MCCustomPrinterCreate(p_destination, p_filename, *t_options, t_printer))
-    {
-		s_job_printer = t_printer;
-		MCPrintingExecOpenPrinting(ctxt);
-        return;
-    }
-    
-    ctxt . LegacyThrow(EE_PRINT_UNKNOWNDST);
+	MCCustomPrinter *t_custom_printer = nil;
+	if (t_printer == nil &&
+		MCCustomPrinterCreate(p_destination, p_filename, *t_options, t_custom_printer))
+		t_printer = t_custom_printer;
+
+	if (t_printer == nil)
+	{
+		ctxt . LegacyThrow(EE_PRINT_UNKNOWNDST);
+		return;
+	}
+
+	// The job before it that is still open ends here, and its file has its pages. (The file
+	// stayed empty, as nothing could close that job any more)
+	while (s_job_printer != nil && s_job_printer -> GetJobPageNumber() != -1)
+		s_job_printer -> Close();
+	MCPrintingDropJobPrinter();
+
+	s_job_printer = t_printer;
+	MCPrintingExecOpenPrinting(ctxt);
 }
 
 void MCPrintingExecOpenPrinting(MCExecContext& ctxt)
