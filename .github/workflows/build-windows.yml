@@ -170,6 +170,8 @@ on:
       - 'tools/ci/x11_peer.py'
       - 'tools/ci/mac_exchange_check.py'
       - 'tools/ci/mac_peer.mm'
+      - 'tools/ci/input-check/linux.txt'
+      - 'tools/ci/input-check/mac.txt'
       - 'tools/ci/wait-check.livecodescript'
       - 'tools/ci/wait_check.py'
       - 'tools/ci/check_elf_floor.py'
@@ -1244,6 +1246,17 @@ jobs:
           VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
         run: python tools/ci/windows_exchange_check.py --engine win-x86_64-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\clipboard-exchange-check.log"
 
+      # What scripts get for the keys and the mouse, when another program types
+      # and clicks as a user does: each message, its parameters and who gets it,
+      # compared with what an engine as old stacks know it gave
+      # (tools/ci/input_check.py, tools/ci/input-check)
+      - name: Keys and mouse check
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: python tools/ci/input_check.py --engine win-x86_64-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\input-check.log"
+
       # The IDE's own windows, as a user sees them with Windows light and
       # dark: tools/ci/ui_tour.py starts the staged IDE with
       # tools/ci/ui-tour.livecodescript, which opens the palettes, the
@@ -1913,6 +1926,14 @@ jobs:
         env:
           VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
         run: python tools/ci/windows_exchange_check.py --engine win-x86-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\clipboard-exchange-check.log"
+
+      # What scripts get for the keys and the mouse, as in the win-x86_64 job
+      - name: Keys and mouse check
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          VSINSTALLDIR: ${{ steps.vs.outputs.install-path }}
+        run: python tools/ci/input_check.py --engine win-x86-bin\standalone-community.exe --log "$env:RUNNER_TEMP\build-logs\input-check.log"
 
       # What this build's programs export, as the win-x86_64 job compares
       # it: here with the runtime for standalones that the newest release

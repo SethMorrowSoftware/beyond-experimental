@@ -15,8 +15,9 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""Another program on an X server, for the checks of the clipboard and of
-drag and drop: what an engine gives to it, and what it takes from it.
+"""Another program on an X server, for the checks of the clipboard, of drag and
+drop and of the keys and the mouse: what an engine gives to it, and what it takes
+from it.
 
   x11_peer.py offer DISPLAY SELECTION FORM=FILE[:HOW]...
       owns SELECTION (CLIPBOARD, PRIMARY) and offers these forms, in this
@@ -31,6 +32,14 @@ drag and drop: what an engine gives to it, and what it takes from it.
       drags them over that place, and away again
   x11_peer.py target DISPLAY WIDTHxHEIGHT+X+Y FORM FILE
       opens a window that takes this form from what is dropped on it
+  x11_peer.py input DISPLAY
+      types and clicks, as the lines of its input say: "down KEY", "up KEY", "hold
+      KEY" (one that is down, for a while), "type NUMBER" (a character, for which
+      the keyboard gets a key), "move X Y" (on the screen), "press N", "release N",
+      "wheel DIRECTION", "wait MILLISECONDS", "focus TITLE" for the window that gets
+      the keys, "leave" (this program has them) and "come back". input_check.py has
+      the names of the keys. At "end" it writes "DONE" and the longest time, in
+      milliseconds, from one "press" to the next with no "wait" between them
 
 HOW is "incr" (sends it in parts, however small it is), "stops" (sends the
 first part and no other), "silent" (never answers) or "refuse". Data over 256 KB
@@ -48,11 +57,23 @@ import select
 import sys
 import time
 
-from Xlib import X, Xatom, display, error
+from Xlib import X, XK, Xatom, display, error
+from Xlib.ext import xtest
 from Xlib.protocol import event
 
 PART = 200000
 LARGE = 262144
+
+# The keys of input_check.py whose names X has in another way
+KEYSYMS = {'shift': 'Shift_L', 'control': 'Control_L', 'alt': 'Alt_L', 'command': 'Super_L',
+           'return': 'Return', 'enter': 'KP_Enter', 'tab': 'Tab', 'backspace': 'BackSpace', 'delete': 'Delete',
+           'escape': 'Escape', 'insert': 'Insert', 'home': 'Home', 'end': 'End', 'pageUp': 'Prior',
+           'pageDown': 'Next', 'menu': 'Menu', 'left': 'Left', 'right': 'Right', 'up': 'Up', 'down': 'Down',
+           'capsLock': 'Caps_Lock', 'numLock': 'Num_Lock', 'keypadPlus': 'KP_Add', 'keypadMinus': 'KP_Subtract',
+           'keypadTimes': 'KP_Multiply', 'keypadDivide': 'KP_Divide', 'keypadPoint': 'KP_Decimal',
+           'equals': 'equal', 'deadAcute': 0xfe51, 'meaningless': 0}
+# X counts the wheel among the buttons
+BUTTONS = {'1': 1, '2': 2, '3': 3, '4': 8, '5': 9, 'up': 4, 'down': 5, 'left': 6, 'right': 7}
 
 
 def say(*words):
@@ -313,11 +334,107 @@ class Peer:
                                           data=(32, longs)))
 
 
+    # The keys and the mouse (XTEST, as a keyboard and a mouse of the server's)
+
+    def unused(self):
+        """The keys that mean nothing on this keyboard"""
+        first = self.d.display.info.min_keycode
+        keys = self.d.get_keyboard_mapping(first, self.d.display.info.max_keycode - first + 1)
+        return [first + i for i, key in enumerate(keys) if not any(key)]
+
+    def key(self, name):
+        if name[0] == 'f' and name[1:].isdigit():
+            name = name.upper()
+        sym = KEYSYMS.get(name, name.replace('keypad', 'KP_'))
+        if sym == 0:
+            return self.unused()[0]
+        if isinstance(sym, str):
+            sym = XK.string_to_keysym(sym)
+        return self.d.keysym_to_keycode(sym) or self.new_key(sym)
+
+    def new_key(self, sym):
+        """A key that this keyboard does not have"""
+        if not sym:
+            raise ValueError('there is no such key')
+        if sym not in self.new_keys:
+            code = self.unused()[-1]
+            self.d.change_keyboard_mapping(code, [(sym, sym)])
+            self.d.sync()
+            # (every program has to hear of it before the key comes)
+            time.sleep(0.2)
+            self.new_keys[sym] = code
+        return self.new_keys[sym]
+
+    def press(self, kind, detail):
+        xtest.fake_input(self.d, kind, detail)
+
+    def act(self, word, rest):
+        """One line of what "input" is told"""
+        if word == 'down':
+            self.press(X.KeyPress, self.key(rest))
+        elif word == 'up':
+            self.press(X.KeyRelease, self.key(rest))
+        elif word == 'hold':
+            # (the server repeats a key that is down)
+            time.sleep(1.2)
+        elif word == 'type':
+            number = int(rest, 16)
+            code = self.new_key(number if number < 0x100 else 0x1000000 + number)
+            self.press(X.KeyPress, code)
+            self.press(X.KeyRelease, code)
+        elif word == 'move':
+            x, y = rest.split()
+            xtest.fake_input(self.d, X.MotionNotify, x=int(x), y=int(y))
+        elif word == 'press':
+            self.press(X.ButtonPress, BUTTONS[rest])
+        elif word == 'release':
+            self.press(X.ButtonRelease, BUTTONS[rest])
+        elif word == 'wheel':
+            self.press(X.ButtonPress, BUTTONS[rest])
+            self.press(X.ButtonRelease, BUTTONS[rest])
+        elif word == 'focus':
+            self.find(rest).set_input_focus(X.RevertToParent, X.CurrentTime)
+        elif word == 'leave':
+            self.before = self.d.get_input_focus().focus
+            self.away = self.root.create_window(0, 0, 40, 40, 0, X.CopyFromParent, override_redirect=True)
+            self.away.map()
+            self.d.sync()
+            self.away.set_input_focus(X.RevertToParent, X.CurrentTime)
+        elif word == 'come':
+            self.before.set_input_focus(X.RevertToParent, X.CurrentTime)
+            self.away.destroy()
+        else:
+            raise ValueError('it does not know how to ' + word)
+
+    def input(self, lines):
+        self.new_keys = {}
+        pressed, longest = None, 0
+        for line in lines:
+            word, _, rest = line.strip().partition(' ')
+            if word == 'end':
+                say('DONE', round(longest * 1000))
+                pressed, longest = None, 0
+                continue
+            if word == 'wait':
+                time.sleep(int(rest) / 1000)
+                pressed = None
+                continue
+            self.act(word, rest)
+            if word == 'press':
+                longest = max(longest, time.time() - (pressed or time.time()))
+                pressed = time.time()
+            self.d.sync()
+            # (as long as a finger is on it, or a script finds that it is up again already)
+            time.sleep(0.08 if word in ('press', 'down') else 0.025)
+
+
 def main(argv):
-    if len(argv) < 4:
+    if len(argv) < 4 and argv[:1] != ['input']:
         sys.exit(__doc__)
     what, peer = argv[0], Peer(argv[1])
-    if what == 'offer':
+    if what == 'input':
+        peer.input(iter(sys.stdin.readline, ''))
+    elif what == 'offer':
         peer.offer(argv[3:])
         peer.win.set_selection_owner(peer.atom(argv[2]), X.CurrentTime)
         peer.d.sync()

@@ -14,8 +14,9 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-// Another program on Windows, for the checks of the clipboard and of drag and drop
-// (windows_exchange_check.py): what an engine gives to it, and what it takes from it.
+// Another program on Windows, for the checks of the clipboard, of drag and drop
+// (windows_exchange_check.py) and of the keys and the mouse (input_check.py): what an
+// engine gives to it, and what it takes from it.
 //
 //   windows_peer offer FORM=FILE[:HOW]...
 //       copies these forms, until its input ends. Each is made when somebody asks
@@ -41,6 +42,15 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //   windows_peer mouse WINDOW X,Y[:down|:up]...
 //       moves the mouse there; places are in the window with that title, or on the
 //       screen if it is "-"
+//   windows_peer input
+//       types and clicks, as the lines of its input say: "down KEY", "up KEY", "hold
+//       KEY" (one that is down comes again and again), "type NUMBER" (a character),
+//       "move X Y" (on the screen), "press N", "release N", "wheel DIRECTION", "wait
+//       MILLISECONDS", "layout NAME" (of the keyboard, for the program in front),
+//       "focus TITLE" (that window lies over all others), "leave" (a window of this
+//       program is in front) and "come back". input_check.py has the names of the
+//       keys. At "end" it writes "DONE" and the longest time, in milliseconds, from
+//       one "press" to the next with no "wait" between them
 //
 // HOW is "now", "refuse", "stream" (gives a stream, 1000 bytes at a time) or "older"
 // (says 0 for the index in the list and wants -1, as engines up to 0.2.9 do).
@@ -719,6 +729,201 @@ static void OpenTarget(const std::vector<std::wstring>& p_args)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// What a keyboard sends for a key of input_check.py, 0xE000 more when 0xE0 comes
+// before it. Windows makes the key and its character of it, as the layout of the
+// keyboard says: these are the places on an American one.
+static WORD ScanCodeOf(const std::string& p_key)
+{
+	static const struct { const char *name; WORD code; } kKeys[] =
+	{
+		{ "shift", 0x2A }, { "control", 0x1D }, { "alt", 0x38 }, { "altGr", 0xE038 }, { "command", 0xE05B },
+		{ "space", 0x39 }, { "return", 0x1C }, { "enter", 0xE01C }, { "tab", 0x0F }, { "backspace", 0x0E },
+		{ "delete", 0xE053 }, { "menu", 0xE05D }, { "escape", 0x01 }, { "insert", 0xE052 }, { "home", 0xE047 }, { "end", 0xE04F },
+		{ "pageUp", 0xE049 }, { "pageDown", 0xE051 }, { "left", 0xE04B }, { "right", 0xE04D }, { "up", 0xE048 },
+		{ "down", 0xE050 }, { "capsLock", 0x3A }, { "numLock", 0x45 }, { "minus", 0x0C }, { "equals", 0x0D },
+		{ "comma", 0x33 }, { "period", 0x34 }, { "keypadPlus", 0x4E }, { "keypadMinus", 0x4A },
+		{ "keypadTimes", 0x37 }, { "keypadDivide", 0xE035 }, { "keypadPoint", 0x53 }, { "f10", 0x44 },
+		{ "f11", 0x57 }, { "f12", 0x58 },
+	};
+	static const struct { const char *before; const char *keys; WORD first; } kRows[] =
+	{
+		{ "", "1234567890", 0x02 }, { "", "qwertyuiop", 0x10 }, { "", "asdfghjkl", 0x1E }, { "", "zxcvbnm", 0x2C },
+		{ "keypad", "789", 0x47 }, { "keypad", "456", 0x4B }, { "keypad", "1230", 0x4F }, { "f", "123456789", 0x3B },
+	};
+	for (const auto& t_key : kKeys)
+		if (p_key == t_key.name)
+			return t_key.code;
+	for (const auto& t_row : kRows)
+		for (WORD i = 0; t_row.keys[i] != '\0'; i++)
+			if (p_key == std::string(t_row.before) + t_row.keys[i])
+				return WORD(t_row.first + i);
+	Fail("finding the key " + p_key);
+}
+
+static void Send(INPUT p_input)
+{
+	if (SendInput(1, &p_input, sizeof(p_input)) != 1)
+		Fail("typing or clicking");
+}
+
+static void SendKey(WORD p_code, DWORD p_flags)
+{
+	INPUT t_input = { 0 };
+	t_input.type = INPUT_KEYBOARD;
+	t_input.ki.wScan = p_code;
+	t_input.ki.dwFlags = p_flags;
+	if ((p_flags & KEYEVENTF_SCANCODE) != 0)
+	{
+		// (Wine wants the key as well)
+		t_input.ki.wVk = WORD(MapVirtualKeyW(p_code, MAPVK_VSC_TO_VK_EX));
+		if (p_code > 0xFF)
+		{
+			t_input.ki.wScan = p_code & 0xFF;
+			t_input.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+		}
+	}
+	Send(t_input);
+}
+
+static void SendMouse(DWORD p_flags, DWORD p_data = 0)
+{
+	INPUT t_input = { 0 };
+	t_input.type = INPUT_MOUSE;
+	t_input.mi.dwFlags = p_flags;
+	t_input.mi.mouseData = p_data;
+	Send(t_input);
+}
+
+// A window of this program has messages too
+static void Pump(DWORD p_milliseconds)
+{
+	ULONGLONG t_end = GetTickCount64() + p_milliseconds;
+	do
+	{
+		MSG t_message;
+		while (PeekMessageW(&t_message, NULL, 0, 0, PM_REMOVE))
+			DispatchMessageW(&t_message);
+		Sleep(5);
+	}
+	while (GetTickCount64() < t_end);
+}
+
+static void InputLine(const std::string& p_word, const std::string& p_rest)
+{
+	static HWND s_before = NULL, s_away = NULL;
+	if (p_word == "down" || p_word == "up")
+		SendKey(ScanCodeOf(p_rest), KEYEVENTF_SCANCODE | (p_word == "up" ? KEYEVENTF_KEYUP : 0));
+	else if (p_word == "hold")
+	{
+		// (what the keyboard itself does)
+		for (int i = 0; i < 10; i++)
+		{
+			SendKey(ScanCodeOf(p_rest), KEYEVENTF_SCANCODE);
+			Sleep(40);
+		}
+	}
+	else if (p_word == "type")
+	{
+		DWORD t_number = strtoul(p_rest.c_str(), NULL, 16);
+		std::vector<WORD> t_units;
+		if (t_number > 0xFFFF)
+			t_units.push_back(WORD(0xD800 + ((t_number - 0x10000) >> 10)));
+		t_units.push_back(WORD(t_number > 0xFFFF ? 0xDC00 + ((t_number - 0x10000) & 0x3FF) : t_number));
+		for (WORD t_unit : t_units)
+		{
+			SendKey(t_unit, KEYEVENTF_UNICODE);
+			Sleep(10);
+			SendKey(t_unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP);
+			Sleep(10);
+		}
+	}
+	else if (p_word == "move")
+	{
+		POINT t_place;
+		if (sscanf(p_rest.c_str(), "%ld %ld", &t_place.x, &t_place.y) != 2)
+			Fail("reading the place");
+		MoveTo(t_place);
+	}
+	else if (p_word == "press" || p_word == "release")
+	{
+		static const DWORD kDown[] = { MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XDOWN };
+		static const DWORD kUp[] = { MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_XUP, MOUSEEVENTF_XUP };
+		int t_button = atoi(p_rest.c_str()) - 1;
+		if (t_button < 0 || t_button > 4)
+			Fail("finding the button");
+		SendMouse((p_word == "press" ? kDown : kUp)[t_button], t_button == 3 ? XBUTTON1 : t_button == 4 ? XBUTTON2 : 0);
+	}
+	else if (p_word == "wheel")
+		SendMouse(p_rest == "up" || p_rest == "down" ? MOUSEEVENTF_WHEEL : MOUSEEVENTF_HWHEEL,
+				  DWORD(p_rest == "up" || p_rest == "right" ? WHEEL_DELTA : -WHEEL_DELTA));
+	else if (p_word == "layout")
+	{
+		HKL t_layout = LoadKeyboardLayoutA(p_rest.c_str(), 0);
+		if (t_layout == NULL)
+			Fail("loading the layout of a keyboard");
+		PostMessageW(GetForegroundWindow(), WM_INPUTLANGCHANGEREQUEST, 0, LPARAM(t_layout));
+		Sleep(300);
+	}
+	else if (p_word == "focus")
+		FindWindowOf(std::wstring(p_rest.begin(), p_rest.end()));
+	else if (p_word == "leave")
+	{
+		s_before = GetForegroundWindow();
+		s_away = OpenWindow(SourceProc, WS_POPUP | WS_VISIBLE, 0, 0, 60, 60);
+		MoveTo({ 30, 30 });
+		// (an engine looks ten times a second whether the mouse has left its window)
+		Pump(300);
+		MoveTo({ 30, 30 }, MOUSEEVENTF_LEFTDOWN);
+		MoveTo({ 30, 30 }, MOUSEEVENTF_LEFTUP);
+		Pump(200);
+	}
+	else if (p_word == "come")
+	{
+		SetForegroundWindow(s_before);
+		DestroyWindow(s_away);
+		Pump(200);
+	}
+	else
+		Fail("knowing how to " + p_word);
+}
+
+static void Input()
+{
+	ULONGLONG t_pressed = 0, t_longest = 0;
+	char t_buffer[200];
+	while (fgets(t_buffer, sizeof(t_buffer), stdin) != NULL)
+	{
+		std::string t_line(t_buffer, strcspn(t_buffer, "\r\n"));
+		size_t t_space = t_line.find(' ');
+		std::string t_word = t_line.substr(0, t_space);
+		std::string t_rest = t_space == std::string::npos ? "" : t_line.substr(t_space + 1);
+		if (t_word == "end")
+		{
+			Say("DONE " + std::to_string(t_longest));
+			t_pressed = t_longest = 0;
+			continue;
+		}
+		if (t_word == "wait")
+		{
+			Sleep(atoi(t_rest.c_str()));
+			t_pressed = 0;
+			continue;
+		}
+		InputLine(t_word, t_rest);
+		if (t_word == "press")
+		{
+			ULONGLONG t_now = GetTickCount64();
+			if (t_pressed != 0)
+				t_longest = std::max(t_longest, t_now - t_pressed);
+			t_pressed = t_now;
+		}
+		// (as long as a finger is on it, or a script finds that it is up again already)
+		Sleep(t_word == "press" || t_word == "down" ? 80 : 25);
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 int main()
 {
 	int t_count = 0;
@@ -744,6 +949,8 @@ int main()
 		OpenTarget(t_all);
 	else if (t_command == L"mouse")
 		Mouse(t_all);
+	else if (t_command == L"input")
+		Input();
 	else
 		Fail("understanding what to do");
 	OleUninitialize();

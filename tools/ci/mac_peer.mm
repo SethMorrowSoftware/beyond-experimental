@@ -14,8 +14,9 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-// Another program on a Mac, for the checks of the clipboard and of drag and drop
-// (mac_exchange_check.py): what an engine gives to it, and what it takes from it.
+// Another program on a Mac, for the checks of the clipboard, of drag and drop
+// (mac_exchange_check.py) and of the keys and the mouse (input_check.py): what an
+// engine gives to it, and what it takes from it.
 //
 //   mac_peer offer FORM=FILE[:HOW]... [+ FORM=FILE[:HOW]...]...
 //       copies an item with these forms, and another one after each "+", until its
@@ -37,6 +38,15 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //       that it did ACTION with it (copy, move, link, none)
 //   mac_peer mouse X,Y[:down|:up]...
 //       moves the mouse there
+//   mac_peer input
+//       types and clicks, as the lines of its input say: "down KEY", "up KEY", "hold
+//       KEY" (one that is down comes again and again), "type NUMBER" (a character),
+//       "insert NUMBER" (one without a key: mac_insert.mm puts it into the text), "move X
+//       Y", "press N", "release N", "wheel DIRECTION" (or two: "down+left"), "wait MILLISECONDS",
+//       "leave" (a window of this program is clicked) and "come back" (to where the
+//       mouse was, with a click). input_check.py has the names of the keys. At "end" it
+//       writes "DONE" and the longest time, in milliseconds, from one "press" to the
+//       next with no "wait" between them
 //
 // Places are on the screen, from its top left.
 //
@@ -481,6 +491,259 @@ static void OpenTarget(NSArray<NSString *> *p_args)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The numbers of the keys of input_check.py, which are places on an American keyboard
+// (HIToolbox/Events.h)
+static const struct { const char *name; CGKeyCode code; CGEventFlags modifier; } kKeys[] =
+{
+	{ "a", 0 }, { "s", 1 }, { "d", 2 }, { "f", 3 }, { "h", 4 }, { "g", 5 }, { "z", 6 }, { "x", 7 }, { "c", 8 },
+	{ "v", 9 }, { "b", 11 }, { "q", 12 }, { "w", 13 }, { "e", 14 }, { "r", 15 }, { "y", 16 }, { "t", 17 },
+	{ "1", 18 }, { "2", 19 }, { "3", 20 }, { "4", 21 }, { "6", 22 }, { "5", 23 }, { "equals", 24 }, { "9", 25 },
+	{ "7", 26 }, { "minus", 27 }, { "8", 28 }, { "0", 29 }, { "o", 31 }, { "u", 32 }, { "i", 34 }, { "p", 35 },
+	{ "return", 36 }, { "l", 37 }, { "j", 38 }, { "k", 40 }, { "comma", 43 }, { "n", 45 }, { "m", 46 },
+	{ "period", 47 }, { "tab", 48 }, { "space", 49 }, { "backspace", 51 }, { "escape", 53 },
+	{ "command", 55, kCGEventFlagMaskCommand }, { "shift", 56, kCGEventFlagMaskShift },
+	{ "capsLock", 57, kCGEventFlagMaskAlphaShift }, { "alt", 58, kCGEventFlagMaskAlternate },
+	{ "control", 59, kCGEventFlagMaskControl }, { "keypadPoint", 65 }, { "keypadTimes", 67 }, { "keypadPlus", 69 },
+	{ "keypadDivide", 75 }, { "enter", 76 }, { "keypadMinus", 78 }, { "keypad0", 82 }, { "keypad1", 83 },
+	{ "keypad2", 84 }, { "keypad3", 85 }, { "keypad4", 86 }, { "keypad5", 87 }, { "keypad6", 88 }, { "keypad7", 89 },
+	{ "keypad8", 91 }, { "keypad9", 92 }, { "f5", 96 }, { "f6", 97 }, { "f7", 98 }, { "f3", 99 }, { "f8", 100 },
+	{ "f9", 101 }, { "f11", 103 }, { "f10", 109 }, { "menu", 110 }, { "f12", 111 }, { "insert", 114 }, { "home", 115 },
+	{ "pageUp", 116 }, { "delete", 117 }, { "f4", 118 }, { "end", 119 }, { "f2", 120 }, { "pageDown", 121 },
+	{ "f1", 122 }, { "left", 123 }, { "right", 124 }, { "down", 125 }, { "up", 126 },
+};
+// (a new event also has those of the keys before it, and so could each of these be left over)
+static const CGEventFlags kAllFlags = kCGEventFlagMaskCommand | kCGEventFlagMaskShift | kCGEventFlagMaskAlphaShift |
+	kCGEventFlagMaskAlternate | kCGEventFlagMaskControl | kCGEventFlagMaskNumericPad | kCGEventFlagMaskSecondaryFn;
+
+// What a keyboard says of a key beside the modifiers: that it is on the keypad, or one that
+// a small keyboard has only with Fn. An arrow is both
+static CGEventFlags FlagsOf(CGKeyCode p_code)
+{
+	if (p_code >= 123 && p_code <= 126)
+		return kCGEventFlagMaskNumericPad | kCGEventFlagMaskSecondaryFn;
+	if (p_code >= 65 && p_code <= 92)
+		return kCGEventFlagMaskNumericPad;
+	return p_code >= 96 ? kCGEventFlagMaskSecondaryFn : 0;
+}
+
+// What is down, and where the mouse is
+static CGEventFlags s_flags = 0;
+static int s_button = 0;
+static CGPoint s_place;
+
+static void PostEvent(CGEventRef p_event, CGEventFlags p_flags = 0)
+{
+	if (p_event == NULL)
+		Fail(@"making an event");
+	CGEventSetFlags(p_event, (CGEventGetFlags(p_event) & ~kAllFlags) | s_flags | p_flags);
+	CGEventPost(kCGHIDEventTap, p_event);
+	CFRelease(p_event);
+}
+
+static void PostKey(NSString *p_key, bool p_is_down, bool p_is_again)
+{
+	for (const auto& t_key : kKeys)
+	{
+		if (![p_key isEqualToString:@(t_key.name)])
+			continue;
+		// (it locks when it is pressed, and nothing comes when it is let go)
+		bool t_locks = t_key.modifier == kCGEventFlagMaskAlphaShift;
+		if (t_locks && !p_is_down)
+			return;
+		if (t_locks)
+			s_flags ^= t_key.modifier;
+		else if (p_is_down)
+			s_flags |= t_key.modifier;
+		else
+			s_flags &= ~t_key.modifier;
+		CGEventRef t_event = CGEventCreateKeyboardEvent(NULL, t_key.code, p_is_down);
+		if (t_event != NULL && t_key.modifier != 0)
+			CGEventSetType(t_event, kCGEventFlagsChanged);
+		if (t_event != NULL && p_is_again)
+			CGEventSetIntegerValueField(t_event, kCGKeyboardEventAutorepeat, 1);
+		PostEvent(t_event, FlagsOf(t_key.code));
+		return;
+	}
+	Fail([@"finding the key " stringByAppendingString:p_key]);
+}
+
+// The mouse moves (0), or a button is pressed (1) or let go (-1)
+static void PostMouse(int p_what, int p_button)
+{
+	static const CGEventType kTypes[3][3] =
+	{
+		{ kCGEventLeftMouseUp, kCGEventOtherMouseUp, kCGEventRightMouseUp },
+		{ kCGEventLeftMouseDragged, kCGEventOtherMouseDragged, kCGEventRightMouseDragged },
+		{ kCGEventLeftMouseDown, kCGEventOtherMouseDown, kCGEventRightMouseDown },
+	};
+	// (macOS counts from 0, and the right one before the middle one)
+	static const int kButtons[] = { kCGMouseButtonLeft, kCGMouseButtonCenter, kCGMouseButtonRight, 3, 4 };
+	static int s_clicks = 0, s_last_button = 0;
+	static CGPoint s_last_place;
+	static NSTimeInterval s_last_time = 0;
+
+	if (p_button == 0)
+		PostEvent(CGEventCreateMouseEvent(NULL, kCGEventMouseMoved, s_place, kCGMouseButtonLeft));
+	if (p_button == 0)
+		return;
+	if (p_what == 1)
+	{
+		// (a mouse's driver counts the clicks)
+		NSTimeInterval t_now = NSProcessInfo.processInfo.systemUptime;
+		bool t_is_next = p_button == s_last_button && t_now - s_last_time < NSEvent.doubleClickInterval &&
+			fabs(s_place.x - s_last_place.x) < 5 && fabs(s_place.y - s_last_place.y) < 5;
+		s_clicks = t_is_next ? s_clicks + 1 : 1;
+		s_last_button = p_button;
+		s_last_place = s_place;
+		s_last_time = t_now;
+	}
+	int t_column = p_button == 1 ? 0 : p_button == 3 ? 2 : 1;
+	CGEventRef t_event = CGEventCreateMouseEvent(NULL, kTypes[p_what + 1][t_column], s_place, CGMouseButton(kButtons[p_button - 1]));
+	if (t_event != NULL && p_what != 0)
+		CGEventSetIntegerValueField(t_event, kCGMouseEventClickState, s_clicks);
+	PostEvent(t_event);
+}
+
+// The character with this number, as input_check.py writes it
+static NSString *CharacterFrom(NSString *p_number)
+{
+	UTF32Char t_number = NSSwapHostIntToLittle(uint32_t(strtoul(p_number.UTF8String, NULL, 16)));
+	return [[NSString alloc] initWithBytes:&t_number length:sizeof(t_number) encoding:NSUTF32LittleEndianStringEncoding];
+}
+
+static void InputLine(NSString *p_word, NSString *p_rest)
+{
+	static CGPoint s_before;
+	if ([p_word isEqualToString:@"down"] || [p_word isEqualToString:@"up"])
+		PostKey(p_rest, [p_word isEqualToString:@"down"], false);
+	else if ([p_word isEqualToString:@"hold"])
+	{
+		// (what the keyboard itself does)
+		for (int i = 0; i < 10; i++)
+		{
+			PostKey(p_rest, true, true);
+			usleep(40000);
+		}
+	}
+	else if ([p_word isEqualToString:@"type"])
+	{
+		// (one beyond 16 bits is two for macOS)
+		NSString *t_character = CharacterFrom(p_rest);
+		UniChar t_units[2];
+		[t_character getCharacters:t_units range:NSMakeRange(0, t_character.length)];
+		for (bool t_is_down : { true, false })
+		{
+			CGEventRef t_event = CGEventCreateKeyboardEvent(NULL, 0, t_is_down);
+			if (t_event != NULL)
+				CGEventKeyboardSetUnicodeString(t_event, t_character.length, t_units);
+			PostEvent(t_event);
+		}
+	}
+	else if ([p_word isEqualToString:@"insert"])
+		[[NSDistributedNotificationCenter defaultCenter] postNotificationName:@"OXTInputCheckInsert"
+																	   object:CharacterFrom(p_rest)
+																	 userInfo:nil
+														   deliverImmediately:YES];
+	else if ([p_word isEqualToString:@"move"])
+	{
+		s_place = PlaceFrom([p_rest stringByReplacingOccurrencesOfString:@" " withString:@","]);
+		PostMouse(0, s_button);
+	}
+	else if ([p_word isEqualToString:@"press"] || [p_word isEqualToString:@"release"])
+	{
+		int t_button = p_rest.intValue;
+		if (t_button < 1 || t_button > 5)
+			Fail([@"finding the button " stringByAppendingString:p_rest]);
+		bool t_is_down = [p_word isEqualToString:@"press"];
+		PostMouse(t_is_down ? 1 : -1, t_button);
+		s_button = t_is_down ? t_button : 0;
+	}
+	else if ([p_word isEqualToString:@"wheel"])
+	{
+		NSArray<NSString *> *t_ways = [p_rest componentsSeparatedByString:@"+"];
+		int t_vertical = [t_ways containsObject:@"up"] ? 1 : [t_ways containsObject:@"down"] ? -1 : 0;
+		int t_horizontal = [t_ways containsObject:@"left"] ? 1 : [t_ways containsObject:@"right"] ? -1 : 0;
+		PostEvent(CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitLine, 2, t_vertical, t_horizontal));
+	}
+	else if ([p_word isEqualToString:@"leave"] || [p_word isEqualToString:@"come"])
+	{
+		if ([p_word isEqualToString:@"leave"])
+		{
+			s_before = s_place;
+			s_place = CGPointMake(30, 60);
+			dispatch_sync(dispatch_get_main_queue(), ^{ OpenWindow(CGRectMake(0, 30, 60, 60), [[NSView alloc] init]); });
+			usleep(200000);
+		}
+		else
+			s_place = s_before;
+		PostMouse(0, 0);
+		usleep(50000);
+		PostMouse(1, 1);
+		usleep(50000);
+		PostMouse(-1, 1);
+		usleep(50000);
+		dispatch_sync(dispatch_get_main_queue(), ^{
+			if ([p_word isEqualToString:@"leave"])
+				[NSApp activateIgnoringOtherApps:YES];
+			else
+				[NSApp.windows makeObjectsPerformSelector:@selector(orderOut:) withObject:nil];
+		});
+		usleep(200000);
+	}
+	else
+		Fail([@"knowing how to " stringByAppendingString:p_word]);
+}
+
+static void InputLines()
+{
+	NSTimeInterval t_pressed = 0, t_longest = 0;
+	char t_buffer[200];
+	while (fgets(t_buffer, sizeof(t_buffer), stdin) != NULL)
+	{
+		@autoreleasepool
+		{
+			t_buffer[strcspn(t_buffer, "\r\n")] = '\0';
+			NSString *t_line = @(t_buffer);
+			NSRange t_space = [t_line rangeOfString:@" "];
+			NSString *t_word = t_space.length == 0 ? t_line : [t_line substringToIndex:t_space.location];
+			NSString *t_rest = t_space.length == 0 ? @"" : [t_line substringFromIndex:NSMaxRange(t_space)];
+			if ([t_word isEqualToString:@"end"])
+			{
+				Say([NSString stringWithFormat:@"DONE %d", int(t_longest * 1000)]);
+				t_pressed = t_longest = 0;
+				continue;
+			}
+			if ([t_word isEqualToString:@"wait"])
+			{
+				usleep(useconds_t(t_rest.intValue * 1000));
+				t_pressed = 0;
+				continue;
+			}
+			InputLine(t_word, t_rest);
+			if ([t_word isEqualToString:@"press"])
+			{
+				NSTimeInterval t_now = NSProcessInfo.processInfo.systemUptime;
+				if (t_pressed != 0)
+					t_longest = fmax(t_longest, t_now - t_pressed);
+				t_pressed = t_now;
+			}
+			// (as long as a finger is on it, or a script finds that it is up again already)
+			bool t_is_down = [t_word isEqualToString:@"press"] || [t_word isEqualToString:@"down"];
+			usleep(t_is_down ? 80000 : 25000);
+		}
+	}
+	exit(0);
+}
+
+// (the main thread has the messages of this program's own window)
+static void Input()
+{
+	dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{ InputLines(); });
+	[NSApp run];
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 int main(int argc, const char *argv[])
 {
 	@autoreleasepool
@@ -507,6 +770,8 @@ int main(int argc, const char *argv[])
 			OpenTarget(t_args);
 		else if ([t_command isEqualToString:@"mouse"])
 			Mouse(t_args);
+		else if ([t_command isEqualToString:@"input"])
+			Input();
 		else
 			Fail(@"understanding what to do");
 	}

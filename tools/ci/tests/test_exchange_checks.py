@@ -142,9 +142,10 @@ class Runs(unittest.TestCase):
         self.assertRaises(PermissionError, ce.once_it_may, read, seconds=-1)
 
     def test_only_some(self):
-        test = StandIn()
-        checks = [('one', lambda t: None), ('another', lambda t: None)]
-        self.assertEqual([line for _, line in ce.run(test, checks, 'other')], ['PASS another', 'PASS the engine quits'])
+        checks = [(name, lambda t: None) for name in ('one', 'another', 'a third')]
+        for only, names in ((['other'], ['another']), (['other', 'third'], ['another', 'a third'])):
+            self.assertEqual([line for _, line in ce.run(StandIn(), checks, only)],
+                             ['PASS ' + name for name in names + ['the engine quits']])
 
     def test_what_is_said_at_the_end(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:

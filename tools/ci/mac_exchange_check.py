@@ -81,13 +81,14 @@ DATA = {
 }
 
 
-def build_peer(folder):
-    """mac_peer.mm, built in this folder"""
-    out = os.path.join(folder, 'mac_peer')
-    built = subprocess.run(['clang++', '-std=c++17', '-fobjc-arc', '-Wall', '-Wno-deprecated-declarations', PEER,
-                            '-o', out, '-framework', 'Cocoa'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+def build_peer(folder, source=PEER, options=()):
+    """mac_peer.mm (or another source file beside it), built in this folder"""
+    out = os.path.join(folder, os.path.basename(source).partition('.')[0])
+    built = subprocess.run(['clang++', '-std=c++17', '-fobjc-arc', '-Wall', '-Wno-deprecated-declarations', *options,
+                            source, '-o', out, '-framework', 'Cocoa'], stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT)
     if built.returncode != 0:
-        raise RuntimeError('%s cannot be built:\n%s' % (PEER, built.stdout.decode(errors='replace')))
+        raise RuntimeError('%s cannot be built:\n%s' % (source, built.stdout.decode(errors='replace')))
     return out
 
 
