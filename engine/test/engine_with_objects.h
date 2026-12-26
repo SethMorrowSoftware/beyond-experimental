@@ -50,9 +50,9 @@ protected:
 		MCUndoInitialize();
 		MCeerror = new MCError;
 		MCperror = new MCError;
-		MCscreen = new MCUIDC;
+		MCScreenReplace(new MCUIDC);
 		MCDeletedObjectsSetup();
-		MCdispatcher = new MCDispatch;
+		MCDispatcherOpen();
 		MCTemplatesOpen();
 	}
 
@@ -60,11 +60,11 @@ protected:
 	{
 		MCTemplatesClose();
 		delete MCdispatcher;
-		MCdispatcher = nil;
+		MCDispatcherInitialize();
 		MCDeletedObjectsTeardown();
 		MCRecentCardsFinalize();
 		delete MCscreen;
-		MCscreen = nil;
+		MCScreenReplace(nil);
 		delete MCperror;
 		MCperror = nil;
 		delete MCeerror;

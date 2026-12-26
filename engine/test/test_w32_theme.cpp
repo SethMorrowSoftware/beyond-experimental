@@ -302,7 +302,7 @@ protected:
 		EngineWithObjects::SetUp();
 		delete MCscreen;
 		m_screen = new ScreenWithAppearance;
-		MCscreen = m_screen;
+		MCScreenReplace(m_screen);
 		MCscreen -> background_pixel . red = MCscreen -> background_pixel . green = MCscreen -> background_pixel . blue = 0x2020;
 		MCscreen -> gray_pixel . red = MCscreen -> gray_pixel . green = MCscreen -> gray_pixel . blue = 0x8989;
 		m_dc = new MCGraphicsContext(kWidth, kHeight, kWidth * sizeof(uint32_t), m_pixels, true);

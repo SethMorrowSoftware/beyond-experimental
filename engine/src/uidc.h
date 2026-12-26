@@ -805,6 +805,25 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The screen: the windows, the pointer, the messages that wait and what else the system
+// gives. It is the MCScreenDC of the platform, or an MCUIDC in an engine without windows.
+// All of the engine reads MCscreen. Only the functions here say which one it is.
+extern MCUIDC *const& MCscreen;
+
+void MCScreenInitialize(void);
+
+// Makes that of the platform and opens it, or one without windows. False if there is none
+bool MCScreenOpen(bool p_has_windows);
+
+// This one takes its place, and that is not closed
+void MCScreenReplace(MCUIDC *p_screen);
+
+// (The cursors go in between)
+void MCScreenClose(void);
+void MCScreenDelete(void);
+
+////////////////////////////////////////////////////////////////////////////////
+
 // MCColor Utility functions
 static inline uint32_t MCColorGetPixel(const MCColor &p_color, MCGPixelFormat p_format = kMCGPixelFormatNative)
 {

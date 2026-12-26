@@ -131,10 +131,7 @@ int4 MCshellfd = -1;
 
 Boolean MCswapbytes;
 
-MCDispatch *MCdispatcher;
 MCObjectPartHandle MCtargetptr;
-
-MCUIDC *MCscreen;
 
 Boolean MCalarm;
 
@@ -157,7 +154,6 @@ static bool s_closing = false;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCUIDC *MCCreateScreenDC(void);
 extern void MCU_finalize_names();
 
 
@@ -189,12 +185,12 @@ void X_clear_globals(void)
 	MCOpenStacksInitialize();
 	MCClosedStacksInitialize();
 	MCMenuKeysInitialize();
-	MCdispatcher = nil;
+	MCDispatcherInitialize();
 	MCCurrentStacksForgetAll();
 	MCerrorlockptr = nil;
 	MCtargetptr = nullptr;
 	MCTemplatesInitialize();
-	MCscreen = nil;
+	MCScreenInitialize();
 	MCalarm = False;
 	
 	MCexitall = False;
@@ -501,7 +497,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     MCClipboard::OpenSystemClipboards();
 	
 
-	MCdispatcher = new (nothrow) MCDispatch;
+	MCDispatcherOpen();
 	MCTooltipInitialize();
 
 	// IM-2014-08-14: [[ Bug 12372 ]] Pixel scale setup needs to happen before the
@@ -509,15 +505,8 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	// IM-2014-01-27: [[ HiDPI ]] Initialize pixel scale settings
 	MCResInitPixelScaling();
 	
-	if (!MCStartupHasUI())
-		MCscreen = new (nothrow) MCUIDC;
-	else
-	{
-		MCscreen = MCCreateScreenDC();
-				
-		if (!MCscreen->open())
-			return false;
-	}
+	if (!MCScreenOpen(MCStartupHasUI()))
+		return false;
 
     MCExecContext ctxt(nil, nil, nil);
 	MCInterfaceInitialize(ctxt);
@@ -608,16 +597,14 @@ int X_close(void)
 
 	MCGroup::deleteungrouped();
 
-	// MW-2012-02-14: [[ FontRefs ]] Close the dispatcher before deleting it.
-	MCdispatcher -> close();
-	delete MCdispatcher;
+	MCDispatcherClose();
 
 	MCTemplatesClose();
 
 	MCImage::shutdown();
 
 #ifndef _LINUX_DESKTOP
-	MCscreen->close(True);
+	MCScreenClose();
 #endif
 
 	MCClosedStacksFinalize();
@@ -695,10 +682,10 @@ int X_close(void)
 
 #ifdef _LINUX_DESKTOP
 	// VALGRIND: Still causing a single invalid memory
-	MCscreen->close(True);
+	MCScreenClose();
 #endif
 
-	delete MCscreen;
+	MCScreenDelete();
 
 	MCExternal::Cleanup();
 

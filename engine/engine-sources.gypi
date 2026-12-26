@@ -1266,6 +1266,7 @@
 			'test/test_lockmessages.cpp',
 			'test/test_menukeys.cpp',
 			'test/test_menustate.cpp',
+			'test/test_screen.cpp',
 			'test/test_scrollmessages.cpp',
 			'test/test_selectedobjects.cpp',
 			'test/test_toolstate.cpp',

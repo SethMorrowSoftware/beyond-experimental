@@ -57,9 +57,9 @@ protected:
 		X_clear_globals();
 		MCUndoInitialize();
 		ASSERT_TRUE(MCErrorsInitialize());
-		MCscreen = new MCUIDC;
+		MCScreenReplace(new MCUIDC);
 		MCDeletedObjectsSetup();
-		MCdispatcher = new MCDispatch;
+		MCDispatcherOpen();
 		MCTemplatesOpen();
 
 		m_stack = new MCStack;
@@ -73,11 +73,11 @@ protected:
 		delete m_stack;
 		MCTemplatesClose();
 		delete MCdispatcher;
-		MCdispatcher = nil;
+		MCDispatcherInitialize();
 		MCDeletedObjectsTeardown();
 		MCMessagePathFinalize();
 		delete MCscreen;
-		MCscreen = nil;
+		MCScreenReplace(nil);
 		MCErrorsFinalize();
 		MCUndoFinalize();
 		MCFinalize();

@@ -153,7 +153,7 @@ protected:
 		MCM_socket_error = MCNAME("socketError");
 		MCDeletedObjectsSetup();
 		m_screen = new Screen;
-		MCscreen = m_screen;
+		MCScreenReplace(m_screen);
 		m_owner = new Owner;
 
 		int t_ends[2];
@@ -175,7 +175,7 @@ protected:
 		delete m_screen;
 		MCScriptResultFinalize();
 		MCUndoFinalize();
-		MCscreen = m_old_screen;
+		MCScreenReplace(m_old_screen);
 		MCM_idle = m_old_idle;
 		MCM_socket_closed = m_old_closed;
 		MCM_socket_error = m_old_error;

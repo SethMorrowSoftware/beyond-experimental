@@ -59,10 +59,7 @@ extern int4 MCshellfd;
 
 extern Boolean MCswapbytes;
 
-extern MCDispatch *MCdispatcher;
 extern MCObjectPartHandle MCtargetptr;
-
-extern MCUIDC *MCscreen;
 
 extern Boolean MCalarm;
 

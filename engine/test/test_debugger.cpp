@@ -88,9 +88,10 @@ protected:
 		ASSERT_TRUE(MCGlobalVariablesOpen());
 		char t_here;
 		MCCallStackBegin(&t_here);
-		MCscreen = m_screen = new DebuggerScreen;
+		m_screen = new DebuggerScreen;
+		MCScreenReplace(m_screen);
 		MCDeletedObjectsSetup();
-		MCdispatcher = new MCDispatch;
+		MCDispatcherOpen();
 		MCTemplatesOpen();
 		MCDebugger::Initialize();
 
@@ -110,10 +111,10 @@ protected:
 		delete m_stack;
 		MCTemplatesClose();
 		delete MCdispatcher;
-		MCdispatcher = nil;
+		MCDispatcherInitialize();
 		MCDeletedObjectsTeardown();
 		delete MCscreen;
-		MCscreen = nil;
+		MCScreenReplace(nil);
 		MCGlobalVariablesFinalize();
 		MCScriptResultFinalize();
 		MCErrorsFinalize();

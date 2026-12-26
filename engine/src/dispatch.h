@@ -326,4 +326,16 @@ private:
     // MW-2014-09-30: [[ ScriptOnlyStack ]] Save a stack if it is marked as script-only.
     IO_stat dosavescriptonlystack(MCStack *sptr, const MCStringRef);
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The object that is above all stacks: it has the main stacks that are in memory, and
+// passes on what the system tells their windows. All of the engine reads MCdispatcher.
+// Only the functions here say which one it is.
+extern MCDispatch *const& MCdispatcher;
+
+void MCDispatcherInitialize(void);
+void MCDispatcherOpen(void);
+void MCDispatcherClose(void);
+
 #endif

@@ -178,7 +178,7 @@ protected:
 
 		m_dc = new MCUIDC;
 		m_dc->setclock(&m_clock);
-		MCscreen = m_dc;
+		MCScreenReplace(m_dc);
 		m_object = new Listener(m_clock, m_log);
 	}
 
@@ -189,7 +189,7 @@ protected:
 		delete m_dc;
 		MCScriptResultFinalize();
 		MCUndoFinalize();
-		MCscreen = m_screen;
+		MCScreenReplace(m_screen);
 		MCM_idle = m_idle;
 		MCInterfaceChangeIdleRate(m_idle_rate);
 		MCFinalize();

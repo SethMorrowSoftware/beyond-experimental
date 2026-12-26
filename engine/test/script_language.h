@@ -125,7 +125,8 @@ protected:
 		MCGlobalVariablesInitialize();
 		ASSERT_TRUE(MCGlobalVariablesOpen());
 		MCCallStackInitialize();
-		MCscreen = m_screen = new TestScreen;
+		m_screen = new TestScreen;
+		MCScreenReplace(m_screen);
 
 		// (an object takes itself out of these when it is deleted)
 		MCUndoInitialize();
@@ -142,7 +143,7 @@ protected:
 		MCGlobalVariablesFinalize();
 		MCScriptResultFinalize();
 		MCErrorsFinalize();
-		MCscreen = m_old_screen;
+		MCScreenReplace(m_old_screen);
 		MCFinalize();
 	}
 

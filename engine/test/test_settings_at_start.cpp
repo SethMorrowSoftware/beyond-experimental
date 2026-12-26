@@ -86,7 +86,7 @@ protected:
 		MCPatternsInitialize();
 		MCOpenStacksInitialize();
 		// (that of an engine without windows)
-		MCscreen = new MCUIDC;
+		MCScreenReplace(new MCUIDC);
 		MCInterfaceInitialize(*m_ctxt);
 	}
 
@@ -95,7 +95,7 @@ protected:
 	void end(void)
 	{
 		delete MCscreen;
-		MCscreen = nil;
+		MCScreenReplace(nil);
 		MCOpenStacksFinalize();
 		MCPatternsFinalize();
 		MCStartupFinalize();

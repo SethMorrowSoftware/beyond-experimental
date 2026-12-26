@@ -652,7 +652,7 @@ IO_stat MCDispatch::doreadfile(MCStringRef p_openpath, MCStringRef p_name, IO_ha
     if (stacks == NULL)
     {
         MCStartupSetHasUI(false);
-        MCscreen = new (nothrow) MCUIDC;
+        MCScreenReplace(new (nothrow) MCUIDC);
         /* UNCHECKED */ MCStackSecurityCreateStack(stacks);
         MCDefaultStackSetForGood(stacks);
         stacks->setparent(this);

@@ -126,7 +126,7 @@ protected:
 		MCStartupSetHasUI(true);
 		MCM_error_dialog = MCNAME("errorDialog");
 		MCDeletedObjectsSetup();
-		MCscreen = new MCUIDC;
+		MCScreenReplace(new MCUIDC);
 		m_a = new Listener(MCNAME("a"), m_log);
 		m_b = new Listener(MCNAME("b"), m_log);
 	}
@@ -143,7 +143,7 @@ protected:
 		delete MCperror;
 		MCScriptResultFinalize();
 		MCUndoFinalize();
-		MCscreen = m_screen;
+		MCScreenReplace(m_screen);
 		MCeerror = m_execution;
 		MCperror = m_parsing;
 		MCStartupFinalize();

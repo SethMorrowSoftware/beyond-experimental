@@ -57,7 +57,7 @@ protected:
 			MCS_preinit();
 		MCUndoInitialize();
 		m_screen = MCscreen;
-		MCscreen = new MCUIDC;
+		MCScreenReplace(new MCUIDC);
 		MCDeletedObjectsSetup();
 		MCDragDropInitialize();
 		m_one = new Thing;
@@ -71,7 +71,7 @@ protected:
 		MCDragDropInitialize();
 		MCDeletedObjectsTeardown();
 		delete MCscreen;
-		MCscreen = m_screen;
+		MCScreenReplace(m_screen);
 		MCUndoFinalize();
 		MCFinalize();
 	}

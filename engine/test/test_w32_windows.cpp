@@ -110,7 +110,7 @@ protected:
 	{
 		EngineWithObjects::SetUp();
 		delete MCscreen;
-		MCscreen = new ScreenAt150Percent;
+		MCScreenReplace(new ScreenAt150Percent);
 		m_bounding_rect = MCInterfaceWindowSettings() . bounding_rect;
 		MCInterfaceChangeWindowBoundingRect(MCU_make_rect(0, 0, 1280, 720));
 	}
