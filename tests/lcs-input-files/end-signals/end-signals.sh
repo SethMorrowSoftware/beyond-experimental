@@ -32,6 +32,14 @@
 # It writes "answered N" for the first, and for each engine how it ended:
 # "status N", or "hung" when it was still there after a while.
 
+# An engine built with ASan (.github/workflows/asan.yml) keeps much of what it has
+# freed, to see whether it is used again: 1.5 GB in the statement that a dozen of
+# these engines are in at once, and the system then kills some of them
+if [ -n "$ASAN_OPTIONS" ]; then
+    ASAN_OPTIONS=$ASAN_OPTIONS:quarantine_size_mb=8:thread_local_quarantine_size_kb=64
+    export ASAN_OPTIONS
+fi
+
 what=$1 log=$2 times=$3
 shift 3
 if [ "$what" = end ]; then

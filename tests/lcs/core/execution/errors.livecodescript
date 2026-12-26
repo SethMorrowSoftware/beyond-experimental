@@ -197,7 +197,11 @@ end TestTheWordAboutAnError
 
 on TestALongWayOut
    -- 1,025 lines at most
-   local tError
+   local tError, tLimit
+   -- (an engine built with ASan needs more than twice as much of the stack for
+   -- a call, and would reach its limit before the 400th)
+   put the recursionLimit into tLimit
+   set the recursionLimit to 2000000
    _Button "a", "on x pTimes|   if pTimes is 0 then get 1 / 0|   x pTimes - 1|end x"
    try
       send "x 400" to button "a" of stack "Errors"
@@ -210,6 +214,7 @@ on TestALongWayOut
       send "x 100" to button "a" of stack "Errors"
    catch tError
    end try
+   set the recursionLimit to tLimit
    TestAssertIs "the number of lines of a shorter one", the number of lines of tError, 306
 end TestALongWayOut
 
