@@ -90,11 +90,12 @@ format.
   prints the same cards to. (Another version of cairo writes the same page
   in other words. Its PDFs are compared by what their pages show:
   `python3 tools/ci/pdf_page.py <old.pdf> <new.pdf>` does the same for
-  two files.) "Package checks linux-x86_64 (system)" and
-  "Build win-x86_64" run it against the newest release on every pull
-  request. A measurement that differs stops the work; a pixel or a PDF
-  that differs is shown to the owner as before-and-after pictures (the
-  check writes them, and the two PDFs) and is never accepted silently.
+  two files.) "Package checks linux-x86_64 (system)",
+  "Build win-x86_64" and the two "Engine tests mac-..." jobs run it
+  against the newest release on every pull request. A measurement that
+  differs stops the work; a pixel or a PDF that differs is shown to the
+  owner as before-and-after pictures (the check writes them, and the two
+  PDFs) and is never accepted silently.
   The web engine has its own copies of the drawing libraries, so it has
   the same check: `python3
   tools/ci/drawing_diff_web.py check --old <the release's
@@ -103,8 +104,8 @@ format.
   "Package checks linux-x86_64 (web)" runs. OXT-Beyond's own Android engine has its copies too,
   and `tools/ci/drawing_diff_android.py` makes the same check on the
   emulator of "Script tests on the emulator", between the newest
-  release's engine and the build's. The desktop check runs on Linux and
-  Windows; the web's and Android's print no PDFs.
+  release's engine and the build's. The desktop check runs on Linux,
+  Windows and macOS; the web's and Android's print no PDFs.
 - Old stack files are read by the newest release and by every Linux
   x86_64 and Windows x86_64 build in CI, and compared object by object
   (`tools/ci/stack_compat.py`; the job's summary lists what differs).
