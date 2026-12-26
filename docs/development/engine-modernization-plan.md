@@ -936,8 +936,8 @@ they are signals, not quality judgements.
 * `exec.h` is 4,582 lines. Execution is spread across `exec.cpp`, `exec-*.cpp`,
   commands, functions, expressions, dispatch and object code. File names do not
   make a reliable boundary.
-* The largest files are `module-canvas.cpp` (7,196 lines), `object.cpp` (6,600)
-  and `dskmac.cpp` (5,068).
+* The largest files are `module-canvas.cpp` (7,196 lines), `object.cpp` (6,038)
+  and `dskmac.cpp` (5,040).
 * About 2,000 `UNCHECKED` comments mark calls whose failure is not looked at. They
   do not say which cannot fail and which are ignored.
 * One build graph makes four products (IDE, standalone, server, installer) for
@@ -1079,13 +1079,21 @@ shows no language file that includes one platform's header.
 After the earlier seams are proven, as several programmes:
 
 * Object identity, saving, properties, scripts, layout and painting are interwoven
-  in the object classes. Separate saving first; it has the best tests.
+  in the object classes. Saving was the first to be separated; it has the best tests.
   * **Done:** tests of everything that a stack file holds (section 5, "Stacks"), in
     every format that is read or written. They found thirteen old faults, in LiveCode
     9.6.3 too, of which twelve are fixed (oxt-beyond/beyond-experimental-dev#28). The other
     one stays, because scripts can depend on it: a scrollbar with a `numberFormat` or a
     `startValue` and no `endValue` goes to 0 when it comes from a file. Two ways in which
     a damaged stack crashed the engine came up with them, and are gone too.
+  * **Done:** what saves and loads objects and stacks has files of its own, and is no
+    longer in those of the object classes (oxt-beyond/beyond-experimental-dev#NNN).
+    `stackfile.cpp` opens and saves the file; `stackfile-stack.cpp`,
+    `stackfile-object.cpp`, `stackfile-cards.cpp`, `stackfile-controls.cpp`,
+    `stackfile-field.cpp` and `stackfile-media.cpp` have what is in it. The code moved
+    as it was: each function is the same machine code as before. The functions are
+    still members of the classes, because a file has what is private to them.
+    `test_stackfile_sources.py` refuses such a function anywhere else.
   * **Done:** tests of how a field lays out and draws its text
     (`tests/lcs/core/field/layout-after-edits`). After edits by chance, of 52 kinds,
     every line and letter is where a field that is laid out from nothing has it, and

@@ -31,7 +31,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <string>
 
 // The readers of stack files (mcio.cpp, objectstream.cpp,
-// objectpropsets.cpp), given damaged ones: those that a mutation fuzzer
+// stackfile-object.cpp), given damaged ones: those that a mutation fuzzer
 // made of small stacks crashed the engine (tests/lcs-input-files/
 // damaged-stacks, whose test, tests/lcs/core/files/damaged-stacks, opens
 // them). Here the readers are given the damage itself, from memory. Each
