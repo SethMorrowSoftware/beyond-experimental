@@ -66,7 +66,7 @@ class ProportionalThumbsDoc(unittest.TestCase):
                 self.assertNotIn('proportional_thumbs', read(path), name)
         self.assertIn('viewsize', read(os.path.join(SRC, 'osxtheme.mm')))
         self.assertIn('has no effect there', self.text)
-        # only the native look: an emulated lookAndFeel clears MCcurtheme
+        # only the native look: an emulated lookAndFeel takes the theme away
         # (exec-interface2.cpp) and scrolbar.cpp reads the property
         self.assertIn('With the native <lookAndFeel> of <Mac OS|macOS>', self.text)
         self.assertIn('on macOS when the <lookAndFeel> is an emulated one', self.text)

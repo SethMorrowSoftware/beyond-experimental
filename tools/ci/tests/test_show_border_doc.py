@@ -58,7 +58,7 @@ class ShowBorderDoc(unittest.TestCase):
         self.assertIn('setforeground(dc, DI_BACK, False, flags & F_SHOW_BORDER && ',
                       read(os.path.join(SRC, 'fieldf.cpp')))
         drawing = read(os.path.join(SRC, 'object.cpp')).split('\nBoolean MCObject::getforecolor(', 1)[1]
-        rule = re.search(r'if \(MClook != LF_MOTIF && hilite && flags & F_OPAQUE\s*'
+        rule = re.search(r'if \(MCThemeGetLook\(\) != LF_MOTIF && hilite && flags & F_OPAQUE\s*'
                          r'&& !\(flags & F_DISABLED\)\)', drawing)
         self.assertIsNotNone(rule)
         self.assertLess(rule.start(), drawing.index('return parent->getforecolor('))
@@ -77,7 +77,8 @@ class ShowBorderDoc(unittest.TestCase):
                       "owner's color with a border too.", entry)
         self.assertRegex(read(os.path.join(SRC, 'mblmain.cpp')),
                          r'MCTheme \*MCThemeCreateNative\(void\)\s*\{\s*return nil;\s*\}')
-        self.assertIn('\n    MClook = LF_MOTIF;\n', read(os.path.join(SRC, 'globals.cpp')))
+        self.assertIn('void MCThemeClear(void)\n{\n\ts_current . look = LF_MOTIF;\n', read(os.path.join(SRC, 'mctheme.cpp')))
+        self.assertIn('\tMCThemeClear();\n', read(os.path.join(SRC, 'globals.cpp')))
 
     def test_the_inspector_s_words(self):
         rows = [line.split('\t') for line in read(INSPECTOR).splitlines()]

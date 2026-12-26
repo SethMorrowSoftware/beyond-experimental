@@ -381,7 +381,7 @@ class TheSharedDrawing(unittest.TestCase):
     def test_only_gtk_fills_a_field_up_to_its_frame(self):
         # The themes of Windows and macOS say that they have this type of
         # widget too, and would draw it: a field with its frame
-        asked = 'MCcurtheme->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL)'
+        asked = 'MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL)'
         found = []
         for name in sorted(os.listdir(os.path.join(REPO, 'engine', 'src'))):
             if not name.endswith(('.cpp', '.mm')):

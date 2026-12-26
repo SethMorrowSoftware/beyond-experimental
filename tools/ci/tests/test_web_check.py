@@ -551,7 +551,7 @@ class TheCardColours(unittest.TestCase):
         self.assertEqual(other.strip().splitlines()[0].strip(), 'return false;')
         # only with no theme, no colour or pattern of its own, words that
         # read on the face; a push button or a tab panel
-        self.assertIn('if (MCcurtheme != NULL || MClook == LF_MOTIF || !(flags & F_OPAQUE))', web)
+        self.assertIn('if (MCThemeGetCurrent() != NULL || MCThemeGetLook() == LF_MOTIF || !(flags & F_OPAQUE))', web)
         self.assertIn('if (getcindex(DI_BACK, i) || getpindex(DI_BACK, i))', web)
         self.assertIn('if (MCObjectColorContrast(t_words, t_face) < 4.5)', web)
         # the words read are the enabled ones: getforecolor gives a disabled
