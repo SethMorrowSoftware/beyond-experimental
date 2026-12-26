@@ -553,6 +553,13 @@ void MCScreenDC::HandleScroll(const GdkEventScroll& p_event)
     }
 }
 
+// On Linux each second press is one of a double click, and those between them are
+// clicks: the third and the fifth as well.
+static bool is_double_click(uint32_t p_count)
+{
+    return p_count != 0 && p_count % 2 == 0;
+}
+
 void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
 {
     // We're not dragging
@@ -571,9 +578,6 @@ void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
     MCscreen->setmouseloc(t_mousestack, t_clickloc);
     
     // IM-2013-10-09: [[ FullscreenMode ]] Update clicklock with MCscreen getters & setters
-    MCStack *t_old_clickstack;
-    MCPoint t_old_clickloc;
-    MCscreen->getclickloc(t_old_clickstack, t_old_clickloc);
     MCscreen->setclickloc(MCmousestackptr, t_clickloc);
     
     if (p_event.window == MCtracewindow)
@@ -581,14 +585,11 @@ void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
     
     MCeventtime = p_event.time;
     
-    // Used for measuring double clicks
-    static guint32 clicktime = -1;
-    uint16_t t_delay;
-    if (p_event.time < clicktime) /* 32-bit wrap */
-        t_delay = (p_event.time + 10000) - (clicktime + 10000);
-    else
-        t_delay = p_event.time - clicktime;
-    clicktime = p_event.time;
+    // Whether it is one of a double click. (The place is in the window: a second click
+    // into another window there, which the first one opened, belongs to the first.)
+    uint32_t t_count;
+    t_count = m_clicks.Press(p_event.button, t_clickloc, p_event.time, MCdoubletime, MCdoubledelta);
+    tripleclick = t_count > 2;
     
     // A click into a stack while the keyboard focus is in a window a native layer
     // embeds in a stack (the browser widget's CEF window, which takes the focus when
@@ -614,29 +615,12 @@ void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
     // Was the click on the background window?
     if (backdrop != DNULL && p_event.window == backdrop)
         MCdefaultstackptr->getcard()->message_with_args(MCM_mouse_down_in_backdrop, p_event.button);
-    // MM-2013-09-16: [[ Bugfix 11176 ]] Make sure we calculate the y delta correctly.
-    else if (t_delay < MCdoubletime &&
-             MCU_abs(t_old_clickloc.x - t_clickloc.x) < MCdoubledelta &&
-             MCU_abs(t_old_clickloc.y - t_clickloc.y) < MCdoubledelta)
-    {
-        // If we've already detected a double-click, this must be a treble-click event.
-        if (doubleclick)
-        {
-            doubleclick = False;
-            tripleclick = True;
-            MCdispatcher->wmdown(p_event.window, p_event.button);
-        }
-        else
-        {
-            // This is a double-click event
-            doubleclick = True;
-            MCdispatcher->wdoubledown(p_event.window, p_event.button);
-        }
-    }
+    else if (is_double_click(t_count))
+        MCdispatcher->wdoubledown(p_event.window, p_event.button);
     else
     {
-        doubleclick = tripleclick = false;
-        MCdispatcher->wmfocus(p_event.window, t_clickloc.x, t_clickloc.y);
+        if (t_count == 1)
+            MCdispatcher->wmfocus(p_event.window, t_clickloc.x, t_clickloc.y);
         MCdispatcher->wmdown(p_event.window, p_event.button);
     }
 }
@@ -657,7 +641,7 @@ void MCScreenDC::HandleButtonRelease(const GdkEventButton& p_event)
     else if (p_event.window != MCtracewindow)
     {
         MCeventtime = p_event.time;
-        if (doubleclick)
+        if (is_double_click(m_clicks.GetCountOf(p_event.button)))
             MCdispatcher->wdoubleup(p_event.window, p_event.button);
         else
             MCdispatcher->wmup(p_event.window, p_event.button);

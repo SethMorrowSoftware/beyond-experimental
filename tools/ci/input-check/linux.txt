@@ -721,8 +721,10 @@ a click with each of two buttons
   mouseDown(1) push at 250,25, down
   mouseUp(1) push at 250,25
   mouseMove(250,25) push at 250,25
-  mouseDoubleDown(3) push at 250,25
-  mouseDoubleUp(3) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseDown(3) push at 250,25
+  mouseUp(3) push at 250,25
+  mouseMove(250,25) push at 250,25
 
 a double click and one with another button
   mouseMove(250,25) push at 250,25, down
@@ -732,6 +734,7 @@ a double click and one with another button
   mouseMove(250,25) push at 250,25
   mouseDoubleDown(1) push at 250,25, down
   mouseDoubleUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
   mouseDown(3) push at 250,25
   mouseUp(3) push at 250,25
   mouseMove(250,25) push at 250,25
@@ -766,11 +769,13 @@ two buttons that overlap
   mouseMove(250,25) push at 250,25, down
   focusIn() push
   mouseDown(1) push at 250,25, down
-  mouseDoubleDown(3) push at 250,25, down
-  mouseDoubleUp(1) push at 250,25
-  mouseDoubleUp(3) push at 250,25
   mouseMove(250,25) push at 250,25, down
   mouseDown(1) card at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(1) push at 250,25, down
   mouseUp(1) push at 250,25
   mouseMove(250,25) push at 250,25
 
@@ -781,24 +786,25 @@ a double click that overlaps another button
   mouseUp(1) push at 250,25
   mouseMove(250,25) push at 250,25
   mouseDoubleDown(1) push at 250,25, down
+  mouseMove(250,25) push at 250,25, down
   mouseDown(3) push at 250,25, down
-  mouseUp(1) push at 250,25
-  mouseMove(250,25) push at 250,25
+  mouseDoubleUp(1) push at 250,25
+  mouseUp(3) push at 250,25
   mouseMove(250,25) push at 250,25
 
 two buttons that overlap, the second let go outside
   mouseMove(250,25) push at 250,25, down
   focusIn() push
   mouseDown(1) push at 250,25, down
-  mouseDoubleDown(3) push at 250,25, down
-  mouseDoubleUp(1) push at 250,25
-  mouseMove(250,25) push at 700,250, clicked at 250,25
-  mouseRelease() push at 700,250, clicked at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(1) card at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseLeave() push at 700,250, clicked at 250,25
   mouseMove(700,250) card at 700,250, clicked at 250,25
-  mouseDoubleUp(3) card at 700,250, clicked at 250,25
+  mouseMove(700,250) card at 700,250, clicked at 250,25
   mouseLeave() card at 700,250, clicked at 250,25
   mouseEnter() card at 250,25
-  mouseMove(250,25) push at 250,25
   mouseEnter() push at 250,25
   mouseMove(250,25) push at 250,25
   mouseMove(250,25) push at 250,25

@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "lnxflst.h"
 #include "lnx-clipboard.h"
 #include "lnx-selection.h"
+#include "clickcounter.h"
 
 #define XLOOKUPSTRING_SIZE 32
 #define CONFIGURE_WAIT 0.5
@@ -170,7 +171,7 @@ class MCScreenDC : public MCUIDC
 	
 	Boolean ownselection = False;
 	MCString selectiontext;
-	Boolean doubleclick = False;
+	MCClickCounter m_clicks;
 
 #ifndef _LINUX_GTK3
 	GdkColormap *cmap = nullptr;			// Native colourmap
