@@ -3,6 +3,7 @@
 - `save` in the formats from 2.4 to 5.5: the labels of buttons and groups and the items of menus keep such letters, which became question marks (oxt-beyond/beyond-experimental-dev#28)
 - An image's own patterns, such as its `borderPattern`, are still there when its stack is opened again (oxt-beyond/beyond-experimental-dev#28)
 - A scrollbar or slider stays where it is when its stack is saved again and again. In many ranges its `thumbPosition`, `thumbSize`, `lineInc` and `pageInc` became a little less with each save, up to about half a percent of the range: a slider from 0 to 30,000 that was at 15,000 was at 14,999 after the second save and at 14,998 after the fourth (oxt-beyond/beyond-experimental-dev#28)
+- 32-bit Linux: the scale of an EPS object no longer becomes a little less with each save (oxt-beyond/beyond-experimental-dev#28)
 - A damaged stack in which an object has fewer colors or patterns than it says no longer crashes OXT-Beyond when a script or the IDE asks for them (oxt-beyond/beyond-experimental-dev#28)
 - `save` in the format 2.4 no longer sets the ink of the cards of the open stack to srcCopy (oxt-beyond/beyond-experimental-dev#28)
 - Stacks of MetaCard 1.0 to 1.3: the text of their fields has the fonts, sizes and styles that it has in the file (oxt-beyond/beyond-experimental-dev#28)
