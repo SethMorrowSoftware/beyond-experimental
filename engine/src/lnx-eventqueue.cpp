@@ -177,21 +177,13 @@ Boolean MCScreenDC::abortkey()
 	MCU_play();
 	MCalarm = False;
 	flush(DNULL);
-	Boolean abort, reset;
-	handle(False, False, abort, reset);
+	EnqueueGdkEvents();
 	return takeabortkey();
 }
 
 Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 {
-	Boolean abort, reset;
-	handle(False, False, abort, reset);
-	if (abort)
-	{
-		r_abort = True;
-		return False;
-	}
-	
+	EnqueueGdkEvents();
 	r_abort = False;
 	
 	MCEventnode *tptr = pendingevents;
@@ -267,8 +259,7 @@ void MCScreenDC::flushevents(uint2 e)
 	static int event_types[FE_LAST] = { 0, GDK_BUTTON_PRESS, GDK_BUTTON_RELEASE,
 	                                    GDK_KEY_PRESS, GDK_KEY_RELEASE, 1, 1,
 	                                    GDK_FOCUS_CHANGE, 1, 1 };
-	Boolean abort, reset;
-	handle(False, False, abort, reset);
+	EnqueueGdkEvents();
 	if (pendingevents != NULL)
 	{
 		MCEventnode *tptr = pendingevents;

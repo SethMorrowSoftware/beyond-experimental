@@ -964,10 +964,6 @@ Boolean MCUIDC::abortkey()
 	return False;
 }
 
-void MCUIDC::waitconfigure(Window w)
-{ }
-void MCUIDC::waitreparent(Window w)
-{ }
 void MCUIDC::waitfocus()
 { }
 uint2 MCUIDC::querymods()

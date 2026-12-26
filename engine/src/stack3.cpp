@@ -1952,7 +1952,6 @@ void MCStack::findaccel(uint2 key, MCStringRef &r_pick, bool &r_disabled)
 void MCStack::raise()
 {
 	MCscreen->raisewindow(window);
-	MCscreen->waitconfigure(window);
 }
 
 void MCStack::enter()

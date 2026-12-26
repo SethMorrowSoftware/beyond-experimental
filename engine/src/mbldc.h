@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_MOBILE_DC__
 #define __MC_MOBILE_DC__
 
@@ -149,8 +153,6 @@ public:
 
 	void expose();
 	Boolean abortkey();
-	void waitconfigure(Window w);
-	void waitreparent(Window w);
 	void waitfocus();
 	uint2 querymods();
 	Boolean getmouse(uint2 button, Boolean& r_abort);

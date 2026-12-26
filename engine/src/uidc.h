@@ -567,8 +567,6 @@ public:
 
 	virtual void expose();
 	virtual Boolean abortkey();
-	virtual void waitconfigure(Window w);
-	virtual void waitreparent(Window w);
 	virtual void waitfocus();
 	virtual uint2 querymods();
 	virtual Boolean getmouse(uint2 button, Boolean& r_abort);

@@ -2700,9 +2700,6 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		state &= ~CS_ISOPENING;
 		if (mode <= WM_SHEET)
 		{
-			MCscreen->waitconfigure(window);
-			MCscreen->waitreparent(window);
-
 			// MW-2009-09-09: If this is a plugin window, then we need to send a resizeStack
 			//   as we have no control over the size of the window...
 			view_configure(window != NULL ? False : True);

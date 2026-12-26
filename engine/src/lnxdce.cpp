@@ -189,7 +189,6 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		duration = 0.0;
 	real8 exittime = curtime + duration;
 	Boolean abort = False;
-	Boolean reset = False;
 	modalclosed = False;
 	Boolean done = False;
 	Boolean donepending = False;
@@ -223,15 +222,18 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		// come, and the next pass sends the message.
 		bool t_dispatched;
 		t_dispatched = MCNotifyDispatch(dispatch == True) ||
-		               (dispatch && MCEventQueueDispatch()) ||
-		               handle(dispatch, anyevent, abort, reset);
+		               (dispatch && (MCEventQueueDispatch() || handle(abort)));
 
 		// OXT-Beyond: Control-period stops a script while it waits, as on Windows
 		// and macOS. The events of a "wait" without messages only wait for their
 		// turn here, and abortkey(), which looks for the key among them, does so
 		// twice a second at most, and never as long as the script waits.
-		if (!dispatch && takeabortkey())
-			abort = True;
+		if (!dispatch)
+		{
+			EnqueueGdkEvents();
+			if (takeabortkey())
+				abort = True;
+		}
 
 		if (((t_dispatched || donepending) && anyevent) || abort)
 			break;

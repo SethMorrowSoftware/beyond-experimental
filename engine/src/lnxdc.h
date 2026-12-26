@@ -336,8 +336,6 @@ public:
 	
 	virtual void expose();
 	virtual Boolean abortkey();
-	virtual void waitconfigure(Window w);
-	virtual void waitreparent(Window w);
 	virtual void waitfocus();
 	virtual uint2 querymods();
 	virtual Boolean getmouse(uint2 button, Boolean& r_abort);
@@ -357,9 +355,7 @@ public:
 	KeySym translatekeysym(KeySym sym, uint4 keycode);
 	virtual bool getkeysdown(MCListRef& r_list);
 	void setmods(guint state, KeySym sym, uint2 button, Boolean release);
-	Boolean handle(Boolean dispatch, Boolean anyevent,
-	               Boolean &abort, Boolean &reset);
-	void waitmessage(Window w, int event_type);
+	Boolean handle(Boolean& r_abort);
 	
 	// IM-2014-01-29: [[ HiDPI ]] Apply screen workarea to given MCDisplay array
 	bool apply_workarea(MCDisplay *p_displays, uint32_t p_display_count);
@@ -436,6 +432,20 @@ public:
 
 private:
     
+    // What is done with an event (lnx-events.cpp), and whether it is one that a wait
+    // for messages ends with. It can be replaced by a newer one of its kind
+    bool HandleEvent(GdkEvent*& x_event, Boolean& x_abort);
+    void HandleFocusIn(const GdkEventFocus&);
+    void HandleFocusOut(const GdkEventFocus&);
+    void HandleKey(GdkEventKey&, Boolean& x_abort);
+    void HandleCrossing(const GdkEventCrossing&);
+    void HandleMotion(GdkEvent*& x_event);
+    void HandleScroll(const GdkEventScroll&);
+    void HandleButtonPress(const GdkEventButton&);
+    void HandleButtonRelease(const GdkEventButton&);
+    void HandleWindowState(const GdkEventWindowState&);
+    void HandleConfigure(const GdkEventConfigure&);
+    void HandleSelectionClear(const GdkEventSelection&);
     void DnDClientEvent(GdkEvent*);
 };
 #endif
