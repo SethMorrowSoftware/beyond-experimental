@@ -79,14 +79,19 @@ public:
 	LPARAM lParam;
 	uint2 modifier;
 	uint4 time;
+	// What the engine found out about it when it came (MCWindowsEventState)
 	KeySym keysym;
-	MCEventnode(HWND h, UINT m, WPARAM w, LPARAM l, KeySym k, uint2 mod, uint4 t)
+	UINT key;
+	KeyMove keymove;
+	MCEventnode(const MSG& p_message, const MCWindowsEventState& p_event, uint2 mod, uint4 t)
 	{
-		hwnd = h;
-		msg = m;
-		wParam = w;
-		lParam = l;
-		keysym = k;
+		hwnd = p_message.hwnd;
+		msg = p_message.message;
+		wParam = p_message.wParam;
+		lParam = p_message.lParam;
+		keysym = p_event.keysym;
+		key = p_event.key;
+		keymove = p_event.keymove;
 		modifier = mod;
 		time = t;
 	}
@@ -354,7 +359,7 @@ public:
 
 	void appendevent(MCEventnode *tptr);
 	// Lets a message wait for its turn, with the modifier keys and the time as they are
-	void queueevent(const MSG& p_message, KeySym p_keysym = 0);
+	void queueevent(const MSG& p_message);
 	void setmods();
 
 	KeySym getkeysym(WPARAM wParam, LPARAM lParam);
@@ -368,10 +373,12 @@ public:
 
 	// (w32-keyboard.cpp)
 	void HandleFocus(const MSG& p_message);
-	void HandleDeadChar(void);
+	void HandleDeadChar(const MSG& p_message);
 	bool HandleChar(MSG& x_message);
 	bool HandleKeyDown(const MSG& p_message);
 	void HandleKeyUp(const MSG& p_message);
+	// What a key has typed, for its keyUp
+	void settyped(UINT p_key, uint32_t p_typed);
 	bool HandleComposition(const MSG& p_message);
 	void HandleInputMethodWindow(const MSG& p_message);
 

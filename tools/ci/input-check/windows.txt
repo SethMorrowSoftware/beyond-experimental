@@ -89,16 +89,11 @@ letters of other languages, without a field
   keyUp(<8364>) card
 
 a character beyond 16 bits
-  rawKeyDown(16832573) one
-  keyDown(<55357>) one
+  rawKeyDown(16905728) one
+  keyDown(<55357><56832>) one
   textChanged() one
   rawKeyUp(231) one
-  keyUp(<55357>) one
-  rawKeyDown(16834048) one
-  keyDown(<56832>) one
-  textChanged() one
-  rawKeyUp(231) one
-  keyUp(<56832>) one
+  keyUp(<55357><56832>) one
   text:<55357><56832>
   rawKeyDown(65288) one
   backspaceKey() one
@@ -107,14 +102,10 @@ a character beyond 16 bits
   text:
 
 a character beyond 16 bits, without a field
-  rawKeyDown(16832573) card
-  keyDown(<55357>) card
+  rawKeyDown(16905728) card
+  keyDown(<55357><56832>) card
   rawKeyUp(231) card
-  keyUp(<55357>) card
-  rawKeyDown(16834048) card
-  keyDown(<56832>) card
-  rawKeyUp(231) card
-  keyUp(<56832>) card
+  keyUp(<55357><56832>) card
 
 an accent and a letter
   rawKeyDown(233) one
@@ -138,6 +129,7 @@ an accent and a letter
   rawKeyUp(120) one
   keyUp(x) one
   text:<233><180><180>x
+  rawKeyUp(65507) one
 
 an accent and a capital letter
   rawKeyDown(65505) one [shift]
@@ -151,10 +143,15 @@ an accent and a capital letter
   rawKeyDown(180) one [shift]
   keyDown(<180>) one [shift]
   textChanged() one [shift]
+  rawKeyDown(88) one [shift]
+  keyDown(X) one [shift]
+  textChanged() one [shift]
   rawKeyUp(88) one [shift]
   keyUp(X) one [shift]
+  rawKeyUp(88) one [shift]
+  keyUp(<180>) one [shift]
   rawKeyUp(65505) one
-  text:<201><180>
+  text:<201><180>X
   rawKeyUp(65507) one
 
 an accent and Return
@@ -163,11 +160,12 @@ an accent and Return
   textChanged() one
   rawKeyUp(180) one
   keyUp(<180>) one
-  rawKeyDown(13) one
-  keyDown(<13>) one
+  rawKeyDown(65293) one
+  returnInField() one
   textChanged() one
-  rawKeyUp(13) one
-  text:<180><13>
+  rawKeyUp(65293) one
+  text:<180><10>
+  rawKeyUp(65507) one
 
 a letter that is held after an accent
   rawKeyDown(233) one
@@ -178,10 +176,11 @@ a letter that is held after an accent
   rawKeyDown(97) one
   keyDown(a) one
   textChanged() one
+  1
   rawKeyUp(97) one
   keyUp(a) one
-  1
   text:<233>a
+  rawKeyUp(65507) one
 
 an accent and a key of the keypad
   rawKeyDown(65360) one
@@ -513,7 +512,9 @@ two keys that overlap
   keyDown(b) one
   textChanged() one
   rawKeyUp(97) one
+  keyUp(a) one
   rawKeyUp(98) one
+  keyUp(b) one
   text:ab
 
 Shift goes up before the letter
@@ -523,6 +524,7 @@ Shift goes up before the letter
   textChanged() one [shift]
   rawKeyUp(65505) one
   rawKeyUp(97) one
+  keyUp(A) one
   text:A
 
 the keysDown
@@ -532,6 +534,7 @@ the keysDown
   rawKeyDown(65505) one [shift]
   65505,65
   rawKeyUp(65) one [shift]
+  keyUp(a) one [shift]
   rawKeyUp(65505) one
   (nothing)
 
@@ -599,7 +602,7 @@ a keyDown handler that takes the focus away
   rawKeyDown(16778319) one
   keyDown(<1103>) one
   exitField() one
-  rawKeyUp(16778319) card
+  rawKeyUp(231) card
   keyUp(<1103>) card
   openField() one
   rawKeyDown(233) one
@@ -614,6 +617,7 @@ a keyDown handler that takes the focus away
   rawKeyUp(97) card
   keyUp(a) card
   text:
+  rawKeyUp(65507) card
 
 the key for the menu of a control
   rawKeyDown(65383) one
@@ -1037,6 +1041,7 @@ a script is busy meanwhile
   rawKeyDown(97) push
   keyDown(a) push
   rawKeyUp(97) push
+  keyUp(a) push
 
 a script waits meanwhile
   waits
@@ -1050,6 +1055,7 @@ a script waits meanwhile
   rawKeyDown(97) push
   keyDown(a) push
   rawKeyUp(97) push
+  keyUp(a) push
 
 a double click while a script waits
   waits
@@ -1069,14 +1075,14 @@ keys while a script waits
   keyDown(b) one
   textChanged() one
   rawKeyUp(98) one
-  rawKeyDown(0) one
-  commandKeyDown(<0>) one
+  keyUp(b) one
+  rawKeyDown(98) one
+  commandKeyDown(b) one
   rawKeyUp(98) one
   rawKeyUp(65507) one
   rawKeyDown(49) one
   commandKeyDown(1) one
   rawKeyUp(49) one
-  keyUp(1) one
   rawKeyUp(65507) one
   text:b
 
@@ -1103,6 +1109,7 @@ a script looks at the mouse and the keys itself
   rawKeyDown(97) push
   keyDown(a) push
   rawKeyUp(97) push
+  keyUp(a) push
   rawKeyDown(65505) push
   rawKeyUp(65505) push
   mouseMove(350,25) other at 350,25
@@ -1189,8 +1196,14 @@ a key that makes two characters
   rawKeyDown(16778820) one
   keyDown(<1604>) one
   textChanged() one
+  rawKeyDown(16778791) one
+  keyDown(<1575>) one
+  textChanged() one
+  rawKeyUp(16778791) one
+  keyUp(<1575>) one
   rawKeyUp(98) one
-  text:<1604>
+  keyUp(<1604>) one
+  text:<1604><1575>
 
 AltGr on a German keyboard
   rawKeyDown(65513) one [control alt command]

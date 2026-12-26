@@ -44,10 +44,9 @@ void MCScreenDC::appendevent(MCEventnode *tptr)
 	tptr->appendto(pendingevents);
 }
 
-void MCScreenDC::queueevent(const MSG& p_message, KeySym p_keysym)
+void MCScreenDC::queueevent(const MSG& p_message)
 {
-	appendevent(new (nothrow) MCEventnode(p_message.hwnd, p_message.message, p_message.wParam, p_message.lParam,
-	                                      p_keysym, MCmodifierstate, MCeventtime));
+	appendevent(new (nothrow) MCEventnode(p_message, m_event, MCmodifierstate, MCeventtime));
 }
 
 Boolean MCScreenDC::abortkey()
@@ -188,7 +187,7 @@ void MCScreenDC::flushevents(uint2 e)
 		{
 			done = True;
 			if (e == FE_ALL || event_types[e] == tptr->msg
-			        || e == FE_KEYDOWN && tptr->msg == WM_CHAR
+			        || e == FE_KEYDOWN && (tptr->msg == WM_CHAR || tptr->msg == WM_DEADCHAR)
 			        || e == FE_MOUSEDOWN && (tptr->msg == WM_MBUTTONDOWN
 			                                 || tptr->msg == WM_RBUTTONDOWN
 			                                 || tptr->msg == WM_LBUTTONDBLCLK

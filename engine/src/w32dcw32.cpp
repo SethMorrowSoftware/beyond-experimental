@@ -60,6 +60,7 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 	m_event.dispatch = dispatch;
 	m_event.handled = False;
 	m_event.keysym = 0;
+	m_event.key = 0;
 	m_event.live = True;
 	// SN-2014-09-10: [[ Bug 13348 ]] No key move by default
 	m_event.keymove = KM_NO_KEY_MOVE;
@@ -82,6 +83,9 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 			msg.lParam = tptr->lParam;
 			msg.pt.x = msg.pt.y = 0;
             msg.time = tptr->time;
+			m_event.keysym = tptr->keysym;
+			m_event.key = tptr->key;
+			m_event.keymove = tptr->keymove;
 			delete tptr;
 		}
 
@@ -91,7 +95,11 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 
 		MCeventtime = msg.time;
 		if (t_keymessage || t_syskeymessage)
-			m_event.keysym = getkeysym(msg.wParam, msg.lParam);
+		{
+			if (m_event.keysym == 0)
+				m_event.keysym = getkeysym(msg.wParam, msg.lParam);
+			m_event.key = msg.wParam;
+		}
 				
 		// SN-2014-09-10: [[ Bug 13348 ]] Set the key move appropriately
 		if (msg.message == WM_KEYUP || msg.message == WM_SYSKEYUP)
@@ -105,7 +113,9 @@ Boolean MCScreenDC::handle(real8 sleep, Boolean dispatch, Boolean anyevent,
 		bool t_os_dispatch;
 		t_os_dispatch = !dispatch || t_foreign_window;
 
-		if (t_keymessage || t_syskeymessage)
+		// (One that has waited was translated when it came. The keyboard is not as it was
+		// then: Control and a digit would type the digit.)
+		if (m_event.live && (t_keymessage || t_syskeymessage))
 		{
 			// IM-2016-01-11: [[ Bug 16415 ]] Call TranslateMessage for any hwnd.
 			//    Only remove WM_(SYS)KEYDOWN for stack windows.
@@ -512,7 +522,7 @@ LRESULT CALLBACK MCWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		break;
 	case WM_DEADCHAR:
 	case WM_SYSDEADCHAR:
-		pms->HandleDeadChar();
+		pms->HandleDeadChar(t_message);
 		break;
 	case WM_CHAR:
 	case WM_SYSCHAR:

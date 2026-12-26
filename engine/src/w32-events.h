@@ -50,14 +50,24 @@ struct MCWindowsEventState
 	// SN-2014-09-10: [[ Bug 13348 ]] KeyMove added to the stateinfo of the event
 	KeyMove keymove = KM_KEY_DOWN;
 	KeySym keysym = 0;
+	// The key that goes down or up (VK_...), also when the message is about the character
+	// that it makes. 0 for a character that comes without a key.
+	UINT key = 0;
 };
+
+const uint32_t KEY_UP_SENT = 0xFFFFFFFF;
 
 struct MCWindowsKeyboardState
 {
-	// SN-2014-09-10: [[ Bug 13348 ]] We want to keep the last codepoint now, 
-	// not the last char
-	uint32_t lastcodepoint = 0;
-	KeySym lastkeysym = 0;
+	// What each key typed when it went down, which its keyUp says again: a character, 0
+	// for none, or KEY_UP_SENT when it has had its keyUp at once
+	uint32_t typed[256] = {0};
+	// The key that the last character came from. A second one that comes without a key is
+	// from it as well: an accent and a letter that it does not go with, or a key that has
+	// two characters, as some of an Arabic keyboard do.
+	UINT charkey = 0;
+	// The first half of a character that takes two (one beyond 16 bits)
+	WCHAR half = 0;
 	// SN-2014-09-12: [[ Bug 13423 ]] Keeps whether a the next char follows a dead char
 	Boolean deadcharfollower = False;
 	// SN-2015-05-18: [[ Bug 15040 ]] Keep an indication if we are in an Alt+<number>

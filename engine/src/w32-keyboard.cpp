@@ -228,10 +228,25 @@ void MCScreenDC::HandleFocus(const MSG& p_message)
 	m_event.handled = True;
 }
 
-// SN-2014-09-12: [[ Bug 13423 ]] The next character typed will follow a dead char. Sets the flag.
-void MCScreenDC::HandleDeadChar(void)
+void MCScreenDC::settyped(UINT p_key, uint32_t p_typed)
 {
+	if (p_key < 256)
+		m_keyboard.typed[p_key] = p_typed;
+}
+
+// SN-2014-09-12: [[ Bug 13423 ]] The next character typed will follow a dead char. Sets the flag.
+void MCScreenDC::HandleDeadChar(const MSG& p_message)
+{
+	if (!m_event.dispatch)
+	{
+		queueevent(p_message);
+		return;
+	}
+
 	m_keyboard.deadcharfollower = True;
+	m_keyboard.charkey = 0;
+	// Scripts are not told of the key itself, neither now nor when it is let go
+	settyped(m_event.key, KEY_UP_SENT);
 }
 
 // UTF-16 or ANSI character has been received
@@ -293,38 +308,74 @@ bool MCScreenDC::HandleChar(MSG& x_message)
 	// SN-2014-09-10: [[ Bug 13348 ]] The keysym is got as for the WM_KEYDOWN case
 	if (m_event.keysym != 0)
 		keysym = m_event.keysym;
-	// event came from some other dispatch
-	// SN-2014-09-12: [[ Bug 13423 ]] If we are following a dead char, no conversion needed:
-	// the message is fired without passing by MCScreenDC::handle, that's why
-	// m_event.keysym hasn't been set, and the typed char is in wParam
-	else if (m_keyboard.deadcharfollower)
-		keysym = x_message.wParam;
+	// It came without its key. (Return, Tab, Escape and Backspace have the same number as
+	// characters and as keys, and only of those is the keysym used below.)
 	else
 		keysym = getkeysym(x_message.wParam, x_message.lParam);
 
-	m_keyboard.lastkeysym = keysym;
-	
 	// MW-2010-11-17: [[ Bug 3892 ]] Ctrl+Alt can be the same as AltGr.
 	//   If we have Ctrl+Alt set, we discard the modifiers
 	if ((MCmodifierstate & (MS_CONTROL | MS_ALT)) == (MS_CONTROL | MS_ALT))
 		MCmodifierstate = 0;
 
+	// A character that takes two halves comes as two characters. Scripts get it as one.
+	WCHAR t_first_half, t_half;
+	t_first_half = m_keyboard.half;
+	t_half = IsWindowUnicode(x_message.hwnd) ? LOWORD(x_message.wParam) : 0;
+	m_keyboard.half = 0;
+	if (IS_HIGH_SURROGATE(t_half))
+	{
+		m_keyboard.half = t_half;
+		m_keyboard.charkey = m_event.key;
+		settyped(m_event.key, KEY_UP_SENT);
+		return true;
+	}
+
 	MCAutoStringRef t_input;
-	copy_input(x_message, input_codepage, &t_input);
+	bool t_is_pair;
+	t_is_pair = t_first_half != 0 && IS_LOW_SURROGATE(t_half);
+	if (t_is_pair)
+	{
+		const unichar_t t_pair[2] = {t_first_half, t_half};
+		/* UNCHECKED */ MCStringCreateWithChars(t_pair, 2, &t_input);
+	}
+	else
+		copy_input(x_message, input_codepage, &t_input);
+
+	// The key that it is from, and whether it is the second one that this key makes
+	UINT t_key;
+	t_key = m_event.key != 0 ? m_event.key : m_keyboard.charkey;
+	bool t_is_second;
+	t_is_second = m_event.key == 0 && t_key != 0 && !t_is_pair;
+	m_keyboard.charkey = t_key;
+
+	// What comes of an accent, and the second character of a key, have their keyUp at once
+	bool t_up_at_once;
+	t_up_at_once = m_keyboard.deadcharfollower || t_is_second;
+	m_keyboard.deadcharfollower = False;
 
 	// Translate the input character into its corresponding keysym
-	// TODO: surrogate pairs?
 	codepoint_t t_codepoint = MCStringGetCodepointAtIndex(*t_input, 0);
+	bool t_is_control;
+	t_is_control = !t_is_pair && iswcntrl(LOWORD(x_message.wParam));
+
+	// What the keyUp of the key is to say. (Alt and a number make a character when Alt goes
+	// up, so that is the end of it.)
 	// SN-2014-09-10: [[ Bug 13348 ]] Only add the codepoint if it is not a control char
-	if (iswcntrl(t_codepoint))
-		m_keyboard.lastcodepoint = 0;
-	else	
-		m_keyboard.lastcodepoint = t_codepoint;
+	if (!t_is_second)
+	{
+		if (t_up_at_once)
+			settyped(t_key, KEY_UP_SENT);
+		else if (m_event.keymove == KM_KEY_UP || (!t_is_pair && iswcntrl(t_codepoint)))
+			settyped(t_key, 0);
+		else
+			settyped(t_key, t_codepoint);
+	}
 
 	KeySym t_keysym;
 
 	// No need to send control characters as text
-	if (iswcntrl(LOWORD(x_message.wParam)))
+	if (t_is_control)
 		t_keysym = keysym;
 	// SN-2014-09-18: [[ MERGE-6_7_RC_2 ]] We accept the whole extended ASCII table
 	else if (t_codepoint > 0xFF)
@@ -347,9 +398,7 @@ bool MCScreenDC::HandleChar(MSG& x_message)
 		//   a dead-key started sequence
 		// SN-2015-05-18: [[ Bug 15040 ]] We must send the char resulting
 		//  from an Alt+<number> sequence.
-		// If the current event isn't live, then we cannot trust the keymove
-		// field, so we assume that we must process it.
-		if (!m_event.live || m_event.keymove == KM_KEY_DOWN || m_keyboard.deadcharfollower || m_keyboard.isInAltPlusSequence)
+		if (!m_event.live || m_event.keymove == KM_KEY_DOWN || t_up_at_once || t_is_pair || m_keyboard.isInAltPlusSequence)
 		{
 			// Pressing Alt starts a number-typing sequence.
 			//  Otherwise, we are not in such a sequence - be it because a normal
@@ -364,7 +413,7 @@ bool MCScreenDC::HandleChar(MSG& x_message)
 				return false;
 		}
 			
-		if (m_event.keymove == KM_KEY_UP || m_keyboard.deadcharfollower)
+		if (m_event.keymove == KM_KEY_UP || t_up_at_once)
 			MCdispatcher->wkup(&t_window, *t_input, t_keysym);
 
 		m_event.handled = m_event.reset = True;
@@ -387,12 +436,6 @@ bool MCScreenDC::HandleKeyDown(const MSG& p_message)
 	else
 		keysym = m_event.keysym;
 
-	// SN-2014-09-18: [[ MERGE-6_7_RC_2 ]] Reaching here means that any
-	// dead-key sequence is aborted. Reset the flag and the codepoint
-	m_keyboard.deadcharfollower = False;
-	m_keyboard.lastkeysym = keysym;
-	m_keyboard.lastcodepoint = 0;
-
 	if (MCmodifierstate & MS_CONTROL)
 		if (p_message.wParam == VK_CANCEL || keysym == '.')
 		{
@@ -405,9 +448,15 @@ bool MCScreenDC::HandleKeyDown(const MSG& p_message)
 	if (!m_event.dispatch)
 	{
 		// Dispatch isn't currently enabled; accumulate to the event queue.
-		queueevent(p_message, keysym);
+		queueevent(p_message);
 		return true;
 	}
+
+	// SN-2014-09-18: [[ MERGE-6_7_RC_2 ]] Reaching here means that any
+	// dead-key sequence is aborted. Reset the flag and the codepoint
+	m_keyboard.deadcharfollower = False;
+	m_keyboard.charkey = 0;
+	settyped(p_message.wParam, 0);
 
 	// SN-2015-05-18: [[ Bug 15040 ]] We do not want to send any key
 	//  message if we are in an Alt+<number> sequence.
@@ -434,8 +483,7 @@ bool MCScreenDC::HandleKeyDown(const MSG& p_message)
 			return false;
 		
 		// If the repeat count was >1, simulate the corresponding key up messages
-		// SN-2014-09-15: [[ Bug 13423 ]] We want to send a KEYUP for the dead char, if it failed to combine
-		if (count || p_message.lParam & 0x40000000 || m_keyboard.deadcharfollower)
+		if (count || p_message.lParam & 0x40000000)
 			MCdispatcher->wkup(&t_window, kMCEmptyString, keysym);
 	}
 	m_event.handled = m_event.reset = True;
@@ -443,38 +491,7 @@ bool MCScreenDC::HandleKeyDown(const MSG& p_message)
 }
 
 void MCScreenDC::HandleKeyUp(const MSG& p_message)
-{	
-	KeySym keysym;
-	if (m_event.keysym == 0) // event came from some other dispatch
-		keysym = getkeysym(p_message.wParam, p_message.lParam);
-	// SN-2014-09-15: [[ Bug 13423 ]] We don't regard the event if we are following a dead char WITH a
-	// keysym: that's the dead char itself.
-	// SN-2014-09-18: [[ MERGE-6_7_RC_2 ]] SYSKEYUP shall pass
-	else if (!m_keyboard.deadcharfollower || p_message.message == WM_SYSKEYUP)
-		keysym = m_event.keysym;
-	else
-		return;
-
-	// SN-2014-09-10: [[ Bug 13348 ]] We want to get the last codepoint translated, if any,
-	// since the KEYUP events are not translated (but when keeping pressed a key)
-	MCAutoStringRef t_string;
-
-	// SN-2014-09-18: [[ MERGE-6_7_RC_2 ]] Only build a string if there is a codepoint
-	if (m_keyboard.lastkeysym == keysym && m_keyboard.lastcodepoint)
-	{
-		unichar_t t_pair[2];
-		uindex_t t_char_count;
-		
-		t_char_count = MCStringCodepointToSurrogates(m_keyboard.lastcodepoint, t_pair);
-		/* UNCHECKED */ MCStringCreateWithChars(t_pair, t_char_count, &t_string);
-	}
-	else
-	{
-		m_keyboard.lastkeysym = keysym;
-		m_keyboard.lastcodepoint = 0;
-		t_string = kMCEmptyString;
-	}
-
+{
 	if (!m_event.dispatch)
 	{
 		// Add to the event queue
@@ -482,13 +499,39 @@ void MCScreenDC::HandleKeyUp(const MSG& p_message)
 		return;
 	}
 
+	KeySym keysym = m_event.keysym;
+	if (keysym == 0) // event came from some other dispatch
+	{
+		keysym = getkeysym(p_message.wParam, p_message.lParam);
+		MCeventtime = GetMessageTime();
+	}
+
+	// What the key typed when it went down: Windows does not say it again
+	uint32_t t_typed = p_message.wParam < 256 ? m_keyboard.typed[p_message.wParam] : 0;
+	settyped(p_message.wParam, 0);
+	m_keyboard.charkey = 0;
+	if (t_typed == KEY_UP_SENT)
+	{
+		// SN-2014-09-18: [[ MERGE-6_7_RC_2 ]] SYSKEYUP shall pass
+		if (p_message.message != WM_SYSKEYUP)
+			return;
+		t_typed = 0;
+	}
+
 	if (MCWindowsIsTraceWindow(p_message.hwnd))
 		return;
 
-	// Character messages handle the text keyup themselves
-	MCeventtime = GetMessageTime(); //krevent->time;
-	// SN-2014-09-10: [[ Bug 13348 ]] Send the string we could build from the last
-	// codepoint.
+	MCAutoStringRef t_string;
+	if (t_typed != 0)
+	{
+		unichar_t t_pair[2];
+		uindex_t t_char_count;
+		t_char_count = MCStringCodepointToSurrogates(t_typed, t_pair);
+		/* UNCHECKED */ MCStringCreateWithChars(t_pair, t_char_count, &t_string);
+	}
+	else
+		t_string = kMCEmptyString;
+
 	// SN-2015-05-18: [[ Bug 15040 ]] We don't send any key message
 	//  if we are in an Alt+<number> sequence.
 	m_keyboard.isInAltPlusSequence = (MCmodifierstate == MS_ALT);
