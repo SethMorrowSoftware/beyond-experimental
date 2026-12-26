@@ -249,12 +249,12 @@ Work left for later. 408 notes, by part of the repository:
 - [engine/src/desktop-dc.cpp:285](engine/src/desktop-dc.cpp#L285) `COCOA-TODO: These values should be queryable (once we figure out what`
 - [engine/src/desktop-menu.cpp:130](engine/src/desktop-menu.cpp#L130) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
 - [engine/src/desktop-stack.cpp:95](engine/src/desktop-stack.cpp#L95) `case WM_DRAWER: // COCOA-TODO: Implement drawers`
-- [engine/src/desktop-stack.cpp:254](engine/src/desktop-stack.cpp#L254) `COCOA-TODO: Make sure contained views also scroll (?)`
+- [engine/src/desktop-stack.cpp:244](engine/src/desktop-stack.cpp#L244) `COCOA-TODO: Make sure contained views also scroll (?)`
 - [engine/src/desktop.cpp:653](engine/src/desktop.cpp#L653) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:240](engine/src/dispatch.cpp#L240) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:279](engine/src/dispatch.cpp#L279) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:1678](engine/src/dispatch.cpp#L1678) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
-- [engine/src/dispatch.cpp:2015](engine/src/dispatch.cpp#L2015) `TODO: what about other 'special' chars added by unicode?`
+- [engine/src/dispatch.cpp:2018](engine/src/dispatch.cpp#L2018) `TODO: what about other 'special' chars added by unicode?`
 - [engine/src/dskmac.cpp:1179](engine/src/dskmac.cpp#L1179) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1204](engine/src/dskmac.cpp#L1204) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1606](engine/src/dskmac.cpp#L1606) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
@@ -303,8 +303,8 @@ Work left for later. 408 notes, by part of the repository:
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1150](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1150) `TODO 삭제 대상`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
 - [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
-- [engine/src/lnx-window.cpp:513](engine/src/lnx-window.cpp#L513) `TODO: initial input focus`
-- [engine/src/lnx-window.cpp:521](engine/src/lnx-window.cpp#L521) `TODO: is this just another way of ensuring on-top-ness?`
+- [engine/src/lnx-window.cpp:669](engine/src/lnx-window.cpp#L669) `TODO: initial input focus`
+- [engine/src/lnx-window.cpp:677](engine/src/lnx-window.cpp#L677) `TODO: is this just another way of ensuring on-top-ness?`
 - [engine/src/lnxans.cpp:387](engine/src/lnxans.cpp#L387) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:129](engine/src/lnxcursor.cpp#L129) `TODO: do we need to do this?`
 - [engine/src/lnxdcs.cpp:363](engine/src/lnxdcs.cpp#L363) `TODO: equivalent in GDK?`
@@ -416,11 +416,12 @@ Work left for later. 408 notes, by part of the repository:
 - [engine/src/segment.cpp:386](engine/src/segment.cpp#L386) `TODO: vertical alignment`
 - [engine/src/segment.cpp:556](engine/src/segment.cpp#L556) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
 - [engine/src/sha1.cpp:24](engine/src/sha1.cpp#L24) `TODO: can we do this in an endian-proof way?`
+- [engine/src/socket_events.cpp:273](engine/src/socket_events.cpp#L273) `TODO - look in to this further:`
 - [engine/src/srvcgi.cpp:1122](engine/src/srvcgi.cpp#L1122) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:130](engine/src/srvscript.cpp#L130) `TODO[2017-02-06] This is fragile; FindFile() should be`
 - [engine/src/stack.cpp:679](engine/src/stack.cpp#L679) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1628](engine/src/stack.cpp#L1628) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1766](engine/src/stack.cpp#L1766) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stack.cpp:1631](engine/src/stack.cpp#L1631) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1769](engine/src/stack.cpp#L1769) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/stackcache.cpp:217](engine/src/stackcache.cpp#L217) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:279](engine/src/stackcache.cpp#L279) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`
@@ -439,11 +440,10 @@ Work left for later. 408 notes, by part of the repository:
 - [engine/src/w32-ds-player.cpp:2085](engine/src/w32-ds-player.cpp#L2085) `TODO implement offscreen rendering`
 - [engine/src/w32-ds-player.cpp:2091](engine/src/w32-ds-player.cpp#L2091) `TODO implement offscreen rendering`
 - [engine/src/w32-keyboard.cpp:592](engine/src/w32-keyboard.cpp#L592) `TODO: pay attention to the CS_INSERTCHAR and CS_NOMOVECARET flags`
-- [engine/src/w32-window.cpp:510](engine/src/w32-window.cpp#L510) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
-- [engine/src/w32-window.cpp:977](engine/src/w32-window.cpp#L977) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
+- [engine/src/w32-window.cpp:511](engine/src/w32-window.cpp#L511) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
+- [engine/src/w32-window.cpp:954](engine/src/w32-window.cpp#L954) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32dc.cpp:345](engine/src/w32dc.cpp#L345) `TODO - determine the correct value on Win8.1 - this may depend on the display in question`
-- [engine/src/w32dcw32.cpp:369](engine/src/w32dcw32.cpp#L369) `TODO - look in to this further:`
 - [engine/src/w32printer.cpp:543](engine/src/w32printer.cpp#L543) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/w32stack.cpp:584](engine/src/w32stack.cpp#L584) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`
 - [engine/src/widget-events.cpp:198](engine/src/widget-events.cpp#L198) `WIDGET-TODO: Reinstate FocusEnter`

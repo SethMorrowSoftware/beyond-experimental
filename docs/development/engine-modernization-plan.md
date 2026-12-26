@@ -31,6 +31,9 @@ describes the steps; it does not start them.
 | Sockets | 41 script tests and 26 C++ tests; one file of 2,676 lines is now one for each job, the list of sockets has one owner, the thread that watches them on Linux, macOS and Android is new and uses nothing of the engine, and the old faults that the tests showed are fixed: section 2.5 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository) |
 | Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository) |
 | Errors, and what the engine itself has to say | 98 script tests and 25 C++ tests of how the engine starts and ends, of the way of a message, of errors, of handlers that delete something, of the debugger and of what stands on the terminal; one place for an error that no script caught and one for the engine's own words, and the old faults that the tests showed fixed: section 2.5 | Done ([#22](https://github.com/oxt-beyond/beyond-experimental-dev/pull/22) of the development repository) |
+| The clipboard, and drag and drop | A second program on each desktop that copies, pastes and drags; one owner for the clipboard while it is changed, and about 40 old faults fixed: section 2.5 | Done ([#27](https://github.com/oxt-beyond/beyond-experimental-dev/pull/27) of the development repository) |
+| Events and input | A second program that types and clicks, some 80 things that a user does; the keyboard, the mouse and what waits for its turn in files of their own on each desktop, and 27 old faults fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| The windows of stacks | A second program that looks at the windows and moves, sizes and closes them, 114 things that a user or a script does; one function for what a window looks like on each desktop, and the old faults that the check showed fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
@@ -423,6 +426,48 @@ no harm:
 * A key that types a sign on Linux's keypad has another number in `rawKeyUp` than in
   `rawKeyDown`.
 
+**The windows of stacks** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): how a window is made, what it looks like, where it is, and what is left when it closes.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What the three desktops share | `dskstack.cpp` | What a script's place and size do to a window, and the rect of a window with its frame, are written once. The stack says in one piece what a window is made from (`MCWindowTraits`). |
+| Linux | `lnx-window.cpp` | Moved out of `lnxstack.cpp`, `lnxdcs.cpp` and `lnxdce.cpp`. What the window manager was asked for, and what it can still say about the time before, is kept by an object that a test can ask (`MCLinuxWindowRequests`). |
+| Windows | `w32-window.cpp` | Moved out of `w32stack.cpp`, `w32dcs.cpp` and `w32dce.cpp`. |
+| macOS | `desktop-stack.cpp` | It stays where it was. |
+
+On each of the three, one function makes the style of a window from what the stack says
+and from nothing else. It gives what the old code gave for all of the 13 million kinds
+of stack that they can tell apart.
+
+**The tests** have a second program again, which looks at the windows from outside and
+moves, sizes, minimizes and closes them as a person does (`tools/ci/window_check.py`,
+114 things that a person or a script does, on Linux with each of three window managers
+and with none). What a script and a person get is in `tools/ci/window-check`, and the
+released 0.2.9 wrote it first. C++ tests have the styles and the requests
+(`test_desktop_stack.cpp`), and `tests/lcs/core/interface/stack-windows` has what a
+script sees. Fixed are:
+
+* Windows and Linux: an app whose window a script had minimized never ended; a stack
+  that got a rect in full screen stayed as large as the screen; the effective rect was
+  wrong while the screen was locked; a stack that was changed while it was closed opened
+  with its old window; and `popup stack ... at` left the place out while the mouse was
+  over no stack.
+* Linux: the engine took each answer of the window manager for where the window is, and
+  that is some milliseconds old. A stack that was moved or sized in small steps ended at
+  an earlier one, and one that opened was at 0,0 for a moment, or for good when it had no
+  title bar.
+* Windows: a stack that a script made translucent jumped to another place and size on a
+  screen that scales, and did not stay one that the mouse goes through; and a stack could
+  not be given its own effective rect.
+
+**Left as they were**, because scripts may count on them, or because they do no harm:
+
+* `set the iconic` sends no `iconifyStack` or `unIconifyStack`.
+* A script can make a stack smaller than its `minWidth`, and a person cannot.
+* With a `fullscreenMode` a script can change the rect of a stack in full screen, and it
+  has the new one afterwards.
+* `ignoreMouseEvents` does nothing on Linux.
+
 **Randomness, the environment and the locale** are done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository), and Windows' registry with them.
 
 | Part | Where | What was done |
@@ -614,14 +659,15 @@ controls, and no platform header shows through the new interfaces.
 
 `dskw32.cpp`, `dskmac.cpp` and `dsklnx.cpp` do the same job three times, in one
 file each. Paths, files and folders are out of `dskw32.cpp` and `dsklnx.cpp`, the
-calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1), and processes,
-shell commands and the environment are out of all three, and the registry out of
-`dskw32.cpp` (section 2.5). Sockets were in a file of their
-own, which is taken apart, and what wakes the engine up has files of its own
-(section 2.5). So has what the clipboard and drag and drop make of files, pages and
-pictures, and so have events and input. Windows are next. In every platform, in this
-order: paths; files and folders; processes, environment and shell (and Windows' registry); sockets and
-wake-up; events, input and clipboard; windows, scaling, theme, graphics and printing.
+calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1), and
+processes, shell commands and the environment are out of all three, and the
+registry out of `dskw32.cpp` (section 2.5). Sockets were in a file of their own,
+which is taken apart, and what wakes the engine up has files of its own (section
+2.5). So has what the clipboard and drag and drop make of files, pages and
+pictures, and so have events and input, and the windows of stacks. The screens and
+their scales are next. In every platform, in this order: paths; files and folders;
+processes, environment and shell (and Windows' registry); sockets and wake-up;
+events, input and clipboard; windows, scaling, theme, graphics and printing.
 
 * An extraction moves code before it changes it. The old entry points stay and
   call the new ones.
