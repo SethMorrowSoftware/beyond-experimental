@@ -6,3 +6,4 @@
 - Stacks of MetaCard 1.0 to 1.3: the text of their fields has the fonts, sizes and styles that it has in the file (oxt-beyond/beyond-experimental-dev#32)
 - Stacks that are only a script: a file that ends with its first line has no script, where it had the first line without its first letter; and what a comment or a `\` puts on more lines is all of the first line, where the script began with the rest of it (oxt-beyond/beyond-experimental-dev#32)
 - Tests: every property of every kind of object in each format of stack files, copied and pasted, and in stacks as MetaCard wrote them. CI: the older engine makes such stacks too, and what this build reads in them and saves of them must be the same (oxt-beyond/beyond-experimental-dev#32)
+- CI: a change to what only the Android script tests read, such as the list of what LiveCode 9.6.3's engine fails, no longer builds Windows, macOS and Linux again (oxt-beyond/beyond-experimental-dev#32)
