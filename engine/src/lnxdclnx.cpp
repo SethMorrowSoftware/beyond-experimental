@@ -954,6 +954,12 @@ Boolean MCScreenDC::handle(Boolean dispatch, Boolean anyevent, Boolean& abort, B
                 if (t_stack == nil)
                     break;
 
+                // OXT-Beyond: a window that is being opened can get an old size
+                // back. It is asked for its own again, and the stack keeps that
+                if (MCLinuxWindowConfigured(t_event->configure.window,
+                                            t_event->configure.width, t_event->configure.height))
+                    break;
+
                 // OXT-Beyond: only a resizable stack is held to its minimum
                 // and maximum size here. A stack that is not resizable asks
                 // the window manager for exactly its own size (setsizehints

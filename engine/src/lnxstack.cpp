@@ -58,6 +58,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 #include "license.h"
+#include "osspec.h"
 #include "revbuild.h"
 
 static uint2 calldepth;
@@ -94,6 +95,118 @@ MCStack *MCStack::findstackd(Window w)
 	}
 	return NULL;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: the window manager is a program of its own. It does what it is
+// asked for a window when it comes to it, and until then the window's place and
+// size are the old ones. Taking those for what the window will have went wrong:
+//
+// - A stack made wider and narrower again in one go stayed wide. For the second
+//   change the window seemed to have the size already, and the window manager,
+//   which had not even begun with the first, was not asked for it.
+//
+// - A stack hidden and shown, or closed and opened, in one go moved up by the
+//   height of its title bar. The window manager takes a window that is hidden
+//   out of its frame, and mutter, metacity and marco leave it where the frame
+//   was. The engine did not know that yet and did not ask for the stack's place.
+//
+// - A stack made, given its size and gone to in one go could lose that size.
+//   mutter puts a window into its frame some time after it was shown, and gives
+//   it the size again that it had when the frame was begun.
+//
+// So this keeps, with each stack's window, what was asked for it.
+
+// How long, in seconds, a window manager is given to do what it was asked for,
+// or to put a window that was shown into its frame
+#define WINDOW_ANSWER_LIMIT 2.0
+
+// A window manager that has reasons of its own for the size (one that tiles its
+// windows) is not asked for ever
+#define WINDOW_ASK_AGAIN_LIMIT 3
+
+#define WINDOW_OLD_SIZES 4
+
+struct MCLinuxWindowRequests
+{
+	// The rect that was asked for last, in the screen's pixels, and until when
+	// the window may still be on its way there. After that it has the place and
+	// the size it seems to have, also when a person gave it those
+	MCRectangle asked = {0, 0, 0, 0};
+	real8 asked_until = 0;
+	// The window manager has not said anything since
+	bool is_waiting = false;
+
+	// The window has been on the screen before, and is asked for its rect the
+	// next time whatever it has
+	bool was_shown = false;
+	bool ask_always = false;
+
+	// Until when a window that was shown may still be put into its frame, and
+	// the sizes since then that were asked for before the last one
+	real8 opening_until = 0;
+	uint2 old_widths[WINDOW_OLD_SIZES], old_heights[WINDOW_OLD_SIZES];
+	uindex_t old_count = 0;
+	// How often the last one has been asked for again
+	uint2 asked_again = 0;
+};
+
+static MCLinuxWindowRequests& window_requests(GdkWindow *p_window)
+{
+	static const char s_key[] = "oxt-window-requests";
+	MCLinuxWindowRequests *t_requests;
+	t_requests = static_cast<MCLinuxWindowRequests *>(g_object_get_data(G_OBJECT(p_window), s_key));
+	if (t_requests == nullptr)
+	{
+		t_requests = new MCLinuxWindowRequests;
+		g_object_set_data_full(G_OBJECT(p_window), s_key, t_requests,
+							   [](gpointer p_requests) { delete static_cast<MCLinuxWindowRequests *>(p_requests); });
+	}
+	return *t_requests;
+}
+
+// The window has been given a place or a size, the window manager says. True
+// when that is a size it had before the one it was asked for, while it was being
+// opened: it has been asked for again, and the stack keeps its own.
+bool MCLinuxWindowConfigured(GdkWindow *p_window, gint p_width, gint p_height)
+{
+	MCLinuxWindowRequests& t_requests = window_requests(p_window);
+	t_requests.is_waiting = false;
+
+	if (t_requests.old_count == 0)
+		return false;
+	if (t_requests.asked_again == WINDOW_ASK_AGAIN_LIMIT || MCS_time() > t_requests.opening_until)
+	{
+		t_requests.old_count = 0;
+		return false;
+	}
+	if (p_width == t_requests.asked.width && p_height == t_requests.asked.height)
+		return false;
+
+	for (uindex_t i = 0; i < t_requests.old_count; i++)
+		if (p_width == t_requests.old_widths[i] && p_height == t_requests.old_heights[i])
+		{
+			t_requests.asked_again++;
+			t_requests.is_waiting = true;
+			gdk_window_resize(p_window, t_requests.asked.width, t_requests.asked.height);
+			return true;
+		}
+	return false;
+}
+
+// The rect that a window will have, while the window manager has not answered
+bool MCLinuxWindowGetAskedRect(GdkWindow *p_window, MCRectangle& r_rect)
+{
+	if (p_window == nullptr)
+		return false;
+	const MCLinuxWindowRequests& t_requests = window_requests(p_window);
+	if (!t_requests.is_waiting)
+		return false;
+	r_rect = t_requests.asked;
+	return true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 void MCStack::realize()
 {
@@ -140,6 +253,7 @@ void MCStack::realize()
         gdkwa.event_mask = GDK_ALL_EVENTS_MASK & ~GDK_POINTER_MOTION_HINT_MASK;
         
         window = gdk_window_new(screen->getroot(), &gdkwa, gdk_valid_wa);
+        window_requests(window).asked = t_rect;
         // OXT-Beyond: a new window is opaque, and applyupdates gives it the
         // stack's blendLevel when that differs (MCStack::SetBlendLevel)
         old_blendlevel = 100;
@@ -543,7 +657,8 @@ MCRectangle MCStack::view_platform_getwindowrect(void) const
 	if (MClockscreen != 0)
 	{
 		MCRectangle t_content_rect, t_diff_rect;
-		MCscreen->platform_getwindowgeometry(window, t_content_rect);
+		((MCScreenDC *)MCscreen)->device_getwindowgeometry(window, t_content_rect);
+		t_content_rect = MCscreen->screentologicalrect(t_content_rect);
 		t_diff_rect.x = rect.x - (t_content_rect.x - t_frame_rect.x);
 		t_diff_rect.y = rect.y - (t_content_rect.y - t_frame_rect.y);
 		t_diff_rect.width = rect.width + (t_frame_rect.width - t_content_rect.width);
@@ -564,7 +679,7 @@ MCRectangle MCStack::view_device_getwindowrect(void) const
     if (MClockscreen != 0)
     {
         MCRectangle t_content_rect, t_diff_rect;
-        MCscreen->platform_getwindowgeometry(window, t_content_rect);
+        ((MCScreenDC *)MCscreen)->device_getwindowgeometry(window, t_content_rect);
         // the content rect of a window should always be contained (or equal) to the frame rect
         // so compute these 4 margins and then apply them to the rect of the stack
         t_diff_rect.x = rect.x - (t_content_rect.x - t_frame_rect.x);
@@ -648,17 +763,46 @@ MCRectangle MCStack::view_device_setgeom(const MCRectangle &p_rect,
         //gdk_window_move_resize(window, p_rect.x, p_rect.y, p_rect.width, p_rect.height);
     }
     
-    if ((!(flags & F_WM_PLACE) || state & CS_BEEN_MOVED) && (t_root_x != p_rect.x || t_root_y != p_rect.y))
+    // OXT-Beyond: the window can seem to have this place or size only because the
+    // window manager has not come yet to what it was asked for last, which was
+    // another one (MCLinuxWindowRequests)
+    MCLinuxWindowRequests& t_requests = window_requests(window);
+    real8 t_now;
+    t_now = MCS_time();
+    MCRectangle t_last;
+    t_last = t_now < t_requests.asked_until ? t_requests.asked : t_old_rect;
+    bool t_move, t_resize;
+    t_move = (!(flags & F_WM_PLACE) || state & CS_BEEN_MOVED) &&
+        (t_requests.ask_always ||
+         t_root_x != p_rect.x || t_root_y != p_rect.y ||
+         t_last.x != p_rect.x || t_last.y != p_rect.y);
+    t_resize = t_requests.ask_always ||
+        t_width != p_rect.width || t_height != p_rect.height ||
+        t_last.width != p_rect.width || t_last.height != p_rect.height;
+
+    if (t_move && t_resize)
+        gdk_window_move_resize(window, p_rect.x, p_rect.y, p_rect.width, p_rect.height);
+    else if (t_move)
+        gdk_window_move(window, p_rect.x, p_rect.y);
+    else if (t_resize)
+        gdk_window_resize(window, p_rect.width, p_rect.height);
+
+    if (t_move || t_resize)
     {
-        if (t_width != p_rect.width || t_height != p_rect.height)
-            gdk_window_move_resize(window, p_rect.x, p_rect.y, p_rect.width, p_rect.height);
-        else
-            gdk_window_move(window, p_rect.x, p_rect.y);
+        t_requests.asked = p_rect;
+        if (!t_move)
+        {
+            t_requests.asked.x = t_last.x;
+            t_requests.asked.y = t_last.y;
+        }
+        t_requests.asked_until = t_now + WINDOW_ANSWER_LIMIT;
+        t_requests.is_waiting = true;
     }
-    else
+    if (t_resize && t_requests.old_count < WINDOW_OLD_SIZES && t_now < t_requests.opening_until)
     {
-        if (t_width != p_rect.width || t_height != p_rect.height)
-            gdk_window_resize(window, p_rect.width, p_rect.height);
+        t_requests.old_widths[t_requests.old_count] = t_last.width;
+        t_requests.old_heights[t_requests.old_count] = t_last.height;
+        t_requests.old_count++;
     }
     
     // Set the fullscreen-ness of the window appropriately
@@ -726,6 +870,23 @@ void MCStack::platform_openwindow(Boolean override)
 		// mapped yet, GDK makes this its initial state when it is shown.
 		if (getflag(F_START_UP_ICONIC) && !gdk_window_is_visible(window))
 			MCscreen -> iconifywindow(window);
+		// OXT-Beyond: a window that was on the screen before is asked for its
+		// rect again, also when nothing has changed: the window manager moves it
+		// as it takes it out of its frame (MCLinuxWindowRequests)
+		if (!gdk_window_is_visible(window))
+		{
+			MCLinuxWindowRequests& t_requests = window_requests(window);
+			if (t_requests.was_shown)
+			{
+				t_requests.ask_always = true;
+				view_platform_setgeom(m_view_rect);
+				t_requests.ask_always = false;
+			}
+			t_requests.was_shown = true;
+			t_requests.opening_until = MCS_time() + WINDOW_ANSWER_LIMIT;
+			t_requests.old_count = 0;
+			t_requests.asked_again = 0;
+		}
 		MCscreen -> openwindow(window, override);
 		setmodalhints();
 	}

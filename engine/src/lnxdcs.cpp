@@ -904,7 +904,11 @@ Pixmap MCScreenDC::createpixmap(uint2 width, uint2 height,
 // OXT-Beyond: [[ HiDPI ]] The window's geometry in logical coords
 bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &r_rect)
 {
-	if (!device_getwindowgeometry(w, r_rect))
+	// OXT-Beyond: the rect it will have, if the window manager has not come yet to
+	// what it was asked for. A stack that a script closed, moved and opened at
+	// once had its old rect back in its openStack handler
+	if (!MCLinuxWindowGetAskedRect(w, r_rect) &&
+		!device_getwindowgeometry(w, r_rect))
 		return false;
 	r_rect = screentologicalrect(r_rect);
 	return true;

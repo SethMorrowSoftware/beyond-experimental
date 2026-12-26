@@ -1696,7 +1696,7 @@ jobs:
                 weston xwayland squashfs-tools gpgv fuse3
                 libwebkit2gtk-4.1-0 libx11-dev
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
-                xfwm4 openbox mutter xdotool x11-utils imagemagick
+                xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
                 gnome-themes-extra gtk2-engines-pixbuf python3-xlib
                 mate-themes ubuntu-mate-themes yaru-theme-gtk gtk2-engines-murrine
                 xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
@@ -2056,7 +2056,7 @@ jobs:
                 weston xwayland squashfs-tools gpgv fuse3
                 libwebkit2gtk-4.1-0 libx11-dev
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
-                xfwm4 openbox mutter xdotool x11-utils imagemagick
+                xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
                 gnome-themes-extra gtk2-engines-pixbuf python3-xlib
                 mate-themes ubuntu-mate-themes yaru-theme-gtk gtk2-engines-murrine
                 xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
@@ -2825,6 +2825,19 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           python3 tools/ci/window_size_limits_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/window-size-limits-check.log"
+
+      # A stack has the place and the size a script gave it, also when the
+      # script makes and opens it, or changes, hides and shows it, all in one
+      # go: under mutter, metacity, xfwm4 and openbox, side by side, and
+      # without a window manager. The engine took the window's rect of the
+      # moment for the one it would have (tools/ci/stack_rect_check.py)
+      - name: Stack rect check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/stack_rect_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/stack-rect-check.log"
 
       # A palette asks the window manager for its border: a resizable one
       # with the engine's decorations (the Property Inspector) asked for its

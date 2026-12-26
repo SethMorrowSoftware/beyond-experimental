@@ -881,7 +881,8 @@ jobs:
           pkgs=(desktop-file-utils shared-mime-info xz-utils mplayer xvfb xauth
                 weston xwayland fuse3 libwebkit2gtk-4.1-0 libx11-dev
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
-                xfwm4 openbox mutter xdotool x11-utils imagemagick python3-xlib
+                xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
+                python3-xlib
                 xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
           if [ "$PART" = ide ]; then
             pkgs+=(mate-themes ubuntu-mate-themes yaru-theme-gtk)
@@ -1181,6 +1182,14 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           python3 tools/ci/window_size_limits_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/window-size-limits-check.log"
+
+      - name: Stack rect check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/stack_rect_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/stack-rect-check.log"
 
       - name: Palette border check
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
