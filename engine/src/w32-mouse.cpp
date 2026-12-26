@@ -337,13 +337,22 @@ static void set_bits(uint2& x_state, uint2 p_bits, bool p_on)
 		x_state &= ~p_bits;
 }
 
+// What scripts are told of the buttons that are down
+static void tell_bits(uint2 p_bits, bool p_on)
+{
+	if (p_on)
+		MCInputAddButtons(p_bits);
+	else
+		MCInputRemoveButtons(p_bits);
+}
+
 void MCScreenDC::tellbutton(UINT p_message)
 {
 	uint2 t_button;
 	bool t_down, t_twice;
 	if (!MCWindowsGetButton(p_message, t_button, t_down, t_twice))
 		return;
-	set_bits(MCInputGetButtons(), 1 << (t_button - 1), t_down);
+	tell_bits(1 << (t_button - 1), t_down);
 	set_bits(m_mouse.doubledown, 1 << (t_button - 1), t_twice);
 }
 
@@ -377,7 +386,7 @@ void MCScreenDC::HandleButton(const MSG& p_message)
 	if (!m_event.dispatch)
 	{
 		if ((m_mouse.seenup & t_bit) != 0)
-			set_bits(MCInputGetButtons(), t_bit, down);
+			tell_bits(t_bit, down);
 		queueevent(p_message);
 		return;
 	}
