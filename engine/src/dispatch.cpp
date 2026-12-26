@@ -53,6 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "flst.h"
 #include "globals.h"
+#include "messagepath.h"
 #include "callstack.h"
 #include "license.h"
 #include "mode.h"
@@ -213,9 +214,6 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
 {
 	Exec_stat stat = ES_NOT_HANDLED;
 
-	bool t_has_passed;
-	t_has_passed = false;
-	
 	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
@@ -224,42 +222,12 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
 	}
 
 	// MW-2011-06-30: Move handling of library stacks from MCStack::handle.
-	if (MCnusing > 0)
-	{
-		for (uint32_t i = MCnusing; i > 0 && (stat == ES_PASS || stat == ES_NOT_HANDLED); i -= 1)
-		{
-			stat = MCusing[i - 1]->handle(htype, mess, params, nil);
+	stat = MCMessagePathHandleInBack(htype, mess, params);
+	if (stat != ES_NOT_HANDLED && stat != ES_PASS)
+		return stat;
 
-			// MW-2011-08-22: [[ Bug 9686 ]] Make sure we exit as soon as the
-			//   message is handled.
-			if (stat != ES_NOT_HANDLED && stat != ES_PASS)
-				return stat;
-
-			if (stat == ES_PASS)
-				t_has_passed = true;
-		}
-
-		if (t_has_passed && stat == ES_NOT_HANDLED)
-			stat = ES_PASS;
-	}
-
-	if ((stat == ES_NOT_HANDLED || stat == ES_PASS) && MCbackscripts != NULL)
-	{
-		MCObjectList *optr = MCbackscripts;
-		do
-		{
-			if (!optr->getremoved())
-			{
-				stat = optr->getobject()->handle(htype, mess, params, nil);
-				if (stat != ES_NOT_HANDLED && stat != ES_PASS)
-					return stat;
-				if (stat == ES_PASS)
-					t_has_passed = true;
-			}
-			optr = optr->next();
-		}
-		while (optr != MCbackscripts);
-	}
+	bool t_has_passed;
+	t_has_passed = stat == ES_PASS;
 
 	if ((stat == ES_NOT_HANDLED || stat == ES_PASS) && m_externals != nil)
 	{

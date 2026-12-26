@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "messagepath.h"
 #include "engine-settings.h"
 #include "object.h"
 #include "stack.h"
@@ -4671,7 +4672,7 @@ static bool get_message_path_object_list_for_object(MCObject* p_object, MCObject
     MCObjectList *t_object_list;
     t_object_list = nil;
     
-    t_success = MCObjectListAppendObjectList(t_object_list, MCfrontscripts);
+    t_success = MCObjectListAppendObjectList(t_object_list, MCMessagePathGetScripts(true));
     
     for (MCObject *t_object = p_object; t_success && t_object != NULL; t_object = t_object -> getparent())
     {
@@ -4679,13 +4680,14 @@ static bool get_message_path_object_list_for_object(MCObject* p_object, MCObject
     }
     
     if (t_success)
-        t_success = MCObjectListAppendObjectList(t_object_list, MCbackscripts);
+        t_success = MCObjectListAppendObjectList(t_object_list, MCMessagePathGetScripts(false));
     
-    for (uint32_t i = 0; t_success && i < MCnusing; i++)
+    for (uindex_t i = 0; t_success && i < MCMessagePathCountStacksInUse(); i++)
     {
-        if (MCusing[i] == p_object)
+        MCStack *t_stack = MCMessagePathGetStackInUse(i);
+        if (t_stack == p_object)
             continue;
-        t_success = MCObjectListAppendObjectAndBehaviors(t_object_list, MCusing[i]);
+        t_success = MCObjectListAppendObjectAndBehaviors(t_object_list, t_stack);
     }
     
     if (!t_success && t_object_list)

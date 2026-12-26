@@ -41,6 +41,7 @@
 #include "uidc.h"
 
 #include "globals.h"
+#include "messagepath.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -249,7 +250,7 @@ void MCKeywordsExecCommandOrFunction(MCExecContext& ctxt, MCHandler *handler, MC
 	}
 	else
 	{
-		stat = MCU_dofrontscripts(is_function ? HT_FUNCTION : HT_MESSAGE, name, params);
+		stat = MCMessagePathHandleInFront(is_function ? HT_FUNCTION : HT_MESSAGE, name, params);
 		Boolean olddynamic = MCdynamicpath;
 		MCdynamicpath = MCdynamiccard.IsValid();
 		if (stat == ES_PASS || stat == ES_NOT_HANDLED)

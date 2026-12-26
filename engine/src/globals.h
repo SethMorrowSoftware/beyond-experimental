@@ -99,8 +99,6 @@ extern MCRectangle MCwbr;
 extern Boolean MCswapbytes;
 extern Boolean MCtranslatechars;
 extern Boolean MCdragging;
-extern MCStack **MCusing;
-extern uint2 MCnusing;
 extern MCSemaphore MCwaitdepth;
 
 
@@ -158,8 +156,6 @@ extern MCPrinter *MCprinter;
 
 extern Boolean MCalarm;
 extern Boolean MCbufferimages;
-extern MCObjectList *MCbackscripts;
-extern MCObjectList *MCfrontscripts;
 
 extern MCError *MCperror;
 extern MCError *MCeerror;

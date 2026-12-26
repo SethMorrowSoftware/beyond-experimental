@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "messagepath.h"
 #include "engine-settings.h"
 #include "callstack.h"
 #include "scriptpt.h"
@@ -512,7 +513,7 @@ bool MCEngineListObjectIds(MCExecContext& ctxt, MCObjectList *p_objects, MCListR
 void MCEngineEvalBackScripts(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (MCEngineListObjectIds(ctxt, MCbackscripts, &t_list) &&
+	if (MCEngineListObjectIds(ctxt, MCMessagePathGetScripts(false), &t_list) &&
 		MCListCopyAsString(*t_list, r_string))
 		return;
 
@@ -522,7 +523,7 @@ void MCEngineEvalBackScripts(MCExecContext& ctxt, MCStringRef& r_string)
 void MCEngineEvalFrontScripts(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (MCEngineListObjectIds(ctxt, MCfrontscripts, &t_list) &&
+	if (MCEngineListObjectIds(ctxt, MCMessagePathGetScripts(true), &t_list) &&
 		MCListCopyAsString(*t_list, r_string))
 		return;
 
@@ -904,34 +905,19 @@ void MCEngineExecInsertScriptOfObjectInto(MCExecContext& ctxt, MCObject *p_scrip
 		ctxt . LegacyThrow(EE_INSERT_BADTARGET);
 		return;
 	}
-	MCObjectList *&listptr = p_in_front ? MCfrontscripts : MCbackscripts;
-	p_script->removefrom(listptr);
-	MCObjectList *olptr = new (nothrow) MCObjectList(p_script);
-	olptr->insertto(listptr);
+	MCMessagePathInsertScript(p_script, p_in_front);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCEngineExecRemoveAllScriptsFrom(MCExecContext& ctxt, bool p_in_front)
 {
-	MCObjectList *listptr = p_in_front ? MCfrontscripts : MCbackscripts;
-
-	// There is a list only once a script has been inserted.
-	if (listptr == nullptr)
-		return;
-
-	MCObjectList *lptr = listptr;
-	do
-	{
-		lptr->setremoved(True);
-		lptr = lptr->next();
-	}
-	while (lptr != listptr);
+	MCMessagePathRemoveAllScripts(p_in_front);
 }
 
 void MCEngineExecRemoveScriptOfObjectFrom(MCExecContext& ctxt, MCObject *p_script, bool p_in_front)
 {
-	p_script->removefrom(p_in_front ? MCfrontscripts : MCbackscripts);
+	MCMessagePathRemoveScript(p_script, p_in_front);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1040,21 +1026,7 @@ void MCEngineExecDeleteVariableChunks(MCExecContext& ctxt, MCVariableChunkPtr *p
 
 void MCEngineExecStartUsingStack(MCExecContext& ctxt, MCStack *p_stack)
 {
-	uint2 i = MCnusing;
-	while (i--)
-		if (MCusing[i] == p_stack)
-		{
-			MCnusing--;
-			while (i < MCnusing)
-			{
-				MCusing[i] = MCusing[i + 1];
-				i++;
-			}
-			break;
-		}
-
-	MCU_realloc((char **)&MCusing, MCnusing, MCnusing + 1, sizeof(MCStack *));
-	MCusing[MCnusing++] = p_stack;
+	MCMessagePathStartUsing(p_stack);
 	if (p_stack->message(MCM_library_stack) != ES_ERROR)
 		return;
 
@@ -1084,18 +1056,7 @@ void MCEngineExecStartUsingStackByName(MCExecContext& ctxt, MCStringRef p_name)
 
 void MCEngineExecStopUsingStack(MCExecContext& ctxt, MCStack *p_stack)
 {
-	uint2 i = MCnusing;
-	while (i--)
-		if (MCusing[i] == p_stack)
-		{
-			MCnusing--;
-			while (i < MCnusing)
-			{
-				MCusing[i] = MCusing[i + 1];
-				i++;
-			}
-			break;
-		}
+	MCMessagePathStopUsing(p_stack);
 	p_stack->message(MCM_release_stack);
 }
 
@@ -1158,7 +1119,7 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 	}
 
 	// Dispatch the message
-	t_stat = MCU_dofrontscripts((Handler_type)p_handler_type, p_message, p_parameters);
+	t_stat = MCMessagePathHandleInFront((Handler_type)p_handler_type, p_message, p_parameters);
 	Boolean olddynamic = MCdynamicpath;
 	MCdynamicpath = MCdynamiccard.IsValid();
 	if (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED)
@@ -1772,14 +1733,14 @@ void MCEngineGetStacksInUse(MCExecContext& ctxt, MCStringRef &r_value)
 	MCAutoListRef t_list;
 	t_success = MCListCreateMutable('\n', &t_list);
 
-	int2 i;
-	i = MCnusing;
+	uindex_t i;
+	i = MCMessagePathCountStacksInUse();
 	while (i--)
 	{
 		if (t_success)
 		{
 			MCAutoValueRef t_stack_name;
-			MCusing[i] -> names(P_SHORT_NAME, &t_stack_name);
+			MCMessagePathGetStackInUse(i) -> names(P_SHORT_NAME, &t_stack_name);
 			t_success = MCListAppend(*t_list, *t_stack_name);
 		}
 	}

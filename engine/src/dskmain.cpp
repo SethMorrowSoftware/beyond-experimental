@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "globals.h"
+#include "messagepath.h"
 #include "engine-settings.h"
 #include "diagnostics.h"
 #include "callstack.h"
@@ -431,7 +432,7 @@ bool X_main_loop_iteration()
         MCtooltip -> cleartip();
         MCtodestroy -> destroy();
     }
-	MCU_cleaninserted();
+	MCMessagePathClean();
 	MCscreen->siguser();
 	MCdefaultstackptr = MCstaticdefaultstackptr;
 	MCS_alarm(0.0);

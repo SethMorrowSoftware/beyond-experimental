@@ -53,6 +53,7 @@ Software Foundation. */
 #include "cmds.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "messagepath.h"
 #include "engine-settings.h"
 #include "express.h"
 #include "internal.h"
@@ -225,21 +226,7 @@ Boolean MCRespringDoRespring(void)
     }
 
     // Clear front/backscript lists (these are object reference chains)
-    while (MCfrontscripts != nil)
-    {
-        MCObjectList *t_next = MCfrontscripts->next();
-        delete MCfrontscripts;
-        MCfrontscripts = (t_next == MCfrontscripts) ? nil : t_next;
-    }
-    MCfrontscripts = nil;
-
-    while (MCbackscripts != nil)
-    {
-        MCObjectList *t_next = MCbackscripts->next();
-        delete MCbackscripts;
-        MCbackscripts = (t_next == MCbackscripts) ? nil : t_next;
-    }
-    MCbackscripts = nil;
+    MCMessagePathForgetScripts();
 
     // Null out all global stack handle pointers
     MCtopstackptr = nil;

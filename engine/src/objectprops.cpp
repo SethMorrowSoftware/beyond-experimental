@@ -57,6 +57,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "flst.h"
 
 #include "globals.h"
+#include "messagepath.h"
 #include "mctheme.h"
 #include "redraw.h"
 
@@ -299,7 +300,7 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 			MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
 			added = True;
 		}
-		t_stat = MCU_dofrontscripts(HT_GETPROP, t_getprop_name, &p1);
+		t_stat = MCMessagePathHandleInFront(HT_GETPROP, t_getprop_name, &p1);
 		if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
         {
             /* If the target object was deleted in the frontscript, prevent
@@ -404,7 +405,7 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 			added = True;
 		}
 
-		t_stat = MCU_dofrontscripts(HT_SETPROP, t_setprop_name, &p1);
+		t_stat = MCMessagePathHandleInFront(HT_SETPROP, t_setprop_name, &p1);
 		if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
         {
             /* If the target object was deleted in the frontscript, prevent

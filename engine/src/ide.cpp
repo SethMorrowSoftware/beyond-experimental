@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 
 #include "globals.h"
+#include "messagepath.h"
 
 // script flush <field chunk>
 // script configure classes tExpr
@@ -2277,9 +2278,9 @@ static bool searchforhandlerinobject(MCObject *p_object, MCNameRef p_handler, Ha
 
 static bool searchforhandlerinlibrarystacks(MCNameRef p_handler, Handler_type& r_type)
 {
-	for (uint32_t i = 0; i < MCnusing; i++)
+	for (uindex_t i = 0; i < MCMessagePathCountStacksInUse(); i++)
 	{
-		if (searchforhandlerinobject(MCusing[i], p_handler, r_type))
+		if (searchforhandlerinobject(MCMessagePathGetStackInUse(i), p_handler, r_type))
 			return true;
 	}
 	
@@ -2324,7 +2325,7 @@ static bool searchforhandlerinobjectlist(MCObjectList *p_list, MCNameRef p_name,
 //      Externals of stack
 static bool searchforhandler(MCObject *p_object, MCNameRef p_handler, Handler_type& r_type)
 {
-	if (searchforhandlerinobjectlist(MCfrontscripts, p_handler, r_type))
+	if (searchforhandlerinobjectlist(MCMessagePathGetScripts(true), p_handler, r_type))
 		return true;
 	
 	for (MCObject *t_object = p_object; t_object != nil; t_object = t_object -> getparent())
@@ -2334,7 +2335,7 @@ static bool searchforhandler(MCObject *p_object, MCNameRef p_handler, Handler_ty
 			return true;	
 	}
 	
-	if (searchforhandlerinobjectlist(MCbackscripts, p_handler, r_type))
+	if (searchforhandlerinobjectlist(MCMessagePathGetScripts(false), p_handler, r_type))
 		return true;
 	
 	if (searchforhandlerinlibrarystacks(p_handler, r_type))

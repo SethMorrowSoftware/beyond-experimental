@@ -25,6 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "em-util.h"
 
 #include "globals.h"
+#include "messagepath.h"
 #include "engine-settings.h"
 #include "variable.h"
 #include "osspec.h"
@@ -274,7 +275,7 @@ X_main_loop_iteration()
 		MCtracedobject = nil;
 	}
 
-	MCU_cleaninserted();
+	MCMessagePathClean();
 
 	MCscreen->siguser();
 

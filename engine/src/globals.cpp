@@ -64,6 +64,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 
 #include "globals.h"
+#include "messagepath.h"
 #include "callstack.h"
 #include "processtable.h"
 #include "license.h"
@@ -152,8 +153,6 @@ MCRectangle MCwbr;
 Boolean MCswapbytes;
 Boolean MCtranslatechars;
 Boolean MCdragging;
-MCStack **MCusing;
-uint2 MCnusing;
 MCSemaphore MCwaitdepth;
 
 MCClipboard* MCclipboard;
@@ -220,8 +219,6 @@ MCPrinter *MCprinter;
 
 Boolean MCalarm;
 Boolean MCbufferimages;
-MCObjectList *MCbackscripts;
-MCObjectList *MCfrontscripts;
 
 MCError *MCperror;
 MCError *MCeerror;
@@ -348,8 +345,6 @@ void X_clear_globals(void)
 	MCprocesses.Clear();
 	MCsockets.Clear();
 	s_closing = false;
-	MCusing = nil;
-	MCnusing = 0;
 	MCwaitdepth = MCSemaphore("wait-depth");
 	MCCallStackInitialize();
 	MCclipboard = NULL;
@@ -410,8 +405,6 @@ void X_clear_globals(void)
 	MCprinter = nil;
 	MCalarm = False;
 	MCbufferimages = False;
-	MCbackscripts = nil;
-	MCfrontscripts = nil;
 	MCperror = nil;
 	MCeerror = nil;
 	MCglobals = nil;
@@ -493,6 +486,7 @@ void X_clear_globals(void)
 	MCHyperCardInitialize();
 	MCInterfaceInitializeSettings();
 	MCLegacyInitialize();
+	MCMessagePathInitialize();
 	MCMultimediaInitialize();
 	MCNetworkInitialize();
 	MCPasteboardInitialize();
@@ -951,13 +945,12 @@ int X_close(void)
 	delete MCurlresult;
 	MCHyperCardFinalize();
 
-	delete[] MCusing; /* Allocated with new[] */
+	MCMessagePathFinalize();
 	MCValueRelease(MClinkatts . colorname);
 	MCValueRelease(MClinkatts . hilitecolorname);
 	MCValueRelease(MClinkatts . visitedcolorname);
 	MCB_clearwatches();
 	MCB_clearbreaks(nil);
-	MCU_cleaninserted();
 	while (MCglobals != NULL)
 	{
 		MCVariable *tvar = MCglobals;

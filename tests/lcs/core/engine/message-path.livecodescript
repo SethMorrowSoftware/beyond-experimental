@@ -443,6 +443,44 @@ on TestOnToTheWay
    _AssertWalk "the object starts to use one", "Button", "start using stack 'Library3'", tWay
 end TestOnToTheWay
 
+on DeleteLibrary1
+   delete stack "Library1"
+end DeleteLibrary1
+
+-- Fills the place in memory that the stack has left
+on CreateButtons
+   set the defaultStack to "Scripts"
+   repeat 50 times
+      create button
+   end repeat
+end CreateButtons
+
+on TestAStackInUseThatIsDeleted
+   _PutOnTheWay
+
+   -- Both stacks in use leave while the message is at the first of them. The other
+   -- one still gets it...
+   local tScript
+   put "stop using stack 'Library2'" & return & "stop using stack 'Library1'" into tScript
+   _AssertWalk "both end their use", "Library2", tScript, kWay
+   TestAssertIs "and are not in use", _Walk(), \
+         "Front2 Front1 Button Group Card Background Path PathMain Back2 Back1"
+
+   -- ...but not when it is deleted. (Once a handler had waited, the engine
+   -- crashed: the stack was gone, and got the message.)
+   start using stack "Library1"
+   start using stack "Library2"
+   put "stop using stack 'Library2'" & return & \
+         "send 'DeleteLibrary1' to" && the long id of me && "in 0 seconds" & return & \
+         "wait 20 milliseconds with messages" & return & \
+         "dispatch 'CreateButtons' to" && the long id of me into tScript
+   _AssertWalk "the first ends its use, and the other is deleted", "Library2", tScript, \
+         "Front2 Front1 Button Group Card Background Path PathMain Library2 Back2 Back1"
+   TestAssert "it is deleted", there is not a stack "Library1"
+   TestAssertIs "none is in use", _Walk(), \
+         "Front2 Front1 Button Group Card Background Path PathMain Back2 Back1"
+end TestAStackInUseThatIsDeleted
+
 on TestAScriptThatDoesNotCompile
    _PutOnTheWay
 

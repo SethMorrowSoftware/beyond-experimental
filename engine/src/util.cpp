@@ -1955,40 +1955,6 @@ void MCU_choose_tool(MCExecContext& ctxt, MCStringRef p_input, Tool p_tool)
 	ctxt . GetObject()->message_with_valueref_args(MCM_new_tool, *t_tool_name);
 }
 
-Exec_stat MCU_dofrontscripts(Handler_type htype, MCNameRef mess, MCParameter *params)
-{
-	Exec_stat stat = ES_NOT_HANDLED;
-
-	if (MCfrontscripts != NULL)
-	{
-		MCObjectList *optr = MCfrontscripts;
-		do
-		{
-			if (!optr->getremoved())
-			{
-				// MW-2011-01-05: Make sure dynamicpath global is sensible.
-				Boolean olddynamic = MCdynamicpath;
-				MCdynamicpath = MCdynamiccard.IsValid();
-
-				// PASS STATE FIX
-				Exec_stat oldstat = stat;
-				stat = optr->getobject()->handle(htype, mess, params, nil);
-				
-				MCdynamicpath = olddynamic;
-				
-				if (stat != ES_NOT_HANDLED && stat != ES_PASS)
-					break;
-
-				if (oldstat == ES_PASS && stat == ES_NOT_HANDLED)
-					stat = ES_PASS;
-			}
-			optr = optr->next();
-		}
-		while (optr != MCfrontscripts);
-	}
-
-	return stat;
-}
 //
 //bool MCU_path2std(MCStringRef p_path, MCStringRef& r_stdpath)
 //{
@@ -2216,35 +2182,6 @@ bool MCFiltersUrlDecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_re
 void MCU_urldecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result)
 {
 	/* UNCHECKED */ MCFiltersUrlDecode(p_source, p_use_utf8, r_result);
-}
-
-Boolean MCU_freeinserted(MCObjectList *&l)
-{
-	if (l != NULL)
-	{
-		MCObjectList *optr = l;
-		do
-		{
-			if (optr->getremoved())
-			{
-				optr->remove
-				(l);
-				delete optr;
-				return True;
-			}
-			optr = optr->next();
-		}
-		while (optr != l);
-	}
-	return False;
-}
-
-void MCU_cleaninserted()
-{
-	while (MCU_freeinserted(MCbackscripts))
-		;
-	while (MCU_freeinserted(MCfrontscripts))
-		;
 }
 
 // MW-2013-06-25: [[ Bug 10983 ]] This function returns true if the given string

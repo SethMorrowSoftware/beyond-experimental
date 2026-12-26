@@ -63,6 +63,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 
 #include "globals.h"
+#include "messagepath.h"
 #include "callstack.h"
 #include "interface-settings.h"
 #include "mctheme.h"
@@ -887,8 +888,7 @@ void MCObject::removereferences()
         getstack()->uncacheobjectbyid(this);
     
     MCscreen->cancelmessageobject(this, NULL);
-    removefrom(MCfrontscripts);
-    removefrom(MCbackscripts);
+    MCMessagePathForgetObject(this);
     
     // MW-2009-11-03: Clear all current breakpoints for this object
     MCB_clearbreaks(this);
@@ -2675,7 +2675,7 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 
 	// Dispatch the message
 	Exec_stat t_stat;
-	t_stat = MCU_dofrontscripts(p_type, p_message, p_params);
+	t_stat = MCMessagePathHandleInFront(p_type, p_message, p_params);
 	Boolean olddynamic = MCdynamicpath;
 	MCdynamicpath = MCdynamiccard.IsValid();
 	if (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED)
@@ -2758,7 +2758,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 
 		MCS_alarm(CHECK_INTERVAL);
 		MCdebugcontext = MAXUINT2;
-		stat = MCU_dofrontscripts(HT_MESSAGE, mess, paramptr);
+		stat = MCMessagePathHandleInFront(HT_MESSAGE, mess, paramptr);
 		
 		if (t_stack.IsValid())
 		{
@@ -3603,25 +3603,6 @@ void MCObject::editscript(MCStringRef p_at)
         getcard()->message_with_valueref_args(MCM_edit_script, *t_name, p_at);
     else
         getcard()->message_with_valueref_args(MCM_edit_script, *t_name);
-}
-
-void MCObject::removefrom(MCObjectList *l)
-
-{
-	if (l != NULL)
-	{
-		MCObjectList *optr = l;
-		do
-		{
-			if (optr->getobject() == this)
-			{
-				optr->setremoved(True);
-				return;
-			}
-			optr = optr->next();
-		}
-		while (optr != l);
-	}
 }
 
 Boolean MCObject::attachmenu(MCStack *sptr)

@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "region.h"
 #include "redraw.h"
 #include "globals.h"
+#include "messagepath.h"
 #include "interface-settings.h"
 #include "license.h"
 #include "mode.h"
@@ -1616,17 +1617,7 @@ void MCStack::removereferences()
         needs = NULL;
     }
 
-    uint2 i = 0;
-    while (i < MCnusing)
-        if (MCusing[i] == this)
-        {
-            MCnusing--;
-            uint2 j;
-            for (j = i ; j < MCnusing ; j++)
-                MCusing[j] = MCusing[j + 1];
-        }
-        else
-            i++;
+    MCMessagePathStopUsing(this);
     
     // COCOA-TODO: Remove dependence on ifdef
 #if !defined(_MAC_DESKTOP)
