@@ -643,6 +643,10 @@ FONTS = 40
 # What says of a window that it is one of them
 TEXT_WINDOWS = {'dropdown_menu', 'popup_menu', 'combo', 'tooltip'}
 PLACE = re.compile(r'(?:(?<= at )|(?<=^moveStack\())-?\d+,-?\d+')
+# Through a translucent window the desktop shows, and each computer rounds the two colours in its
+# own way
+MIDDLE = re.compile(r'(?<=, its middle is )\d+,\d+,\d+')
+MIXED = 2
 NUMBER = re.compile(r'-?\d+')
 
 
@@ -657,6 +661,9 @@ def nears(line, dragged):
     if dragged:
         places = ','.join(PLACE.findall(line))
         return PLACE.sub('#', line), [int(n) for n in NUMBER.findall(places)], 1
+    if ', opacity ' in line:
+        colours = ','.join(MIDDLE.findall(line))
+        return MIDDLE.sub('#', line), [int(n) for n in NUMBER.findall(colours)], MIXED
     return line, [], 0
 
 

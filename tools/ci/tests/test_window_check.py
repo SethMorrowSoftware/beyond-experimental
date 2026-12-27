@@ -146,6 +146,16 @@ class Compared(unittest.TestCase):
                      wanted[1].replace('mode 4', 'mode 5')):
             self.assertEqual(wc.as_wanted(wanted, [line], dragged=True), [line])
 
+    def test_what_is_seen_through_a_window_may_be_rounded_in_another_way(self):
+        line = 'the window of Main: 450x300 at 300,225, frame 8,31,8,8, title, opacity 50%, active, its middle is 111,106,152'
+        self.assertEqual(wc.as_wanted([line], [line.replace('106,152', '107,153')]), [line])
+        for other in (line.replace('106', '109'), line.replace('450x300', '451x300'), line.replace('50%', '49%')):
+            self.assertEqual(wc.as_wanted([line], [other]), [other])
+        # nothing shows through this one
+        line = line.replace('opacity 50%, ', '')
+        other = line.replace('152', '153')
+        self.assertEqual(wc.as_wanted([line], [other]), [other])
+
     def test_only_what_a_user_moves(self):
         given = []
         with mock.patch.object(wc, 'compared', lambda wanted, once, dragged: given.append(dragged)), \
