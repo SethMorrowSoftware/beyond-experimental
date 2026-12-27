@@ -25,6 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
+#include "clock.h"
 #include "mcio.h"
 #include "mcstring.h"
 #include "network-settings.h"
