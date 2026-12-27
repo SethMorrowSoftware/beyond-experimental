@@ -691,7 +691,7 @@ After the earlier seams are proven, as several programmes:
     the window shows what it shows when all of it is drawn again. A check of the Linux
     builds does the same with the system's keys (`tools/ci/field_keys_check.py`). They
     found 25 old faults, nearly all in LiveCode 9.6.3 too, and all are fixed
-    (oxt-beyond/beyond-experimental-dev#NN): a field took too little of its text to be
+    (oxt-beyond/beyond-experimental-dev#NNN): a field took too little of its text to be
     changed, or a crash or a hang came of it. Left as they are: the dots of
     `showLines` start anew where a part of a line is drawn again, and the box around
     found text stays at its place in the text when what is before it changes.
