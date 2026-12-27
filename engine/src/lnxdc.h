@@ -53,8 +53,18 @@ public:
 	}
     ~MCEventnode()
     {
-        gdk_event_free(event);
+        if (event != nil)
+            gdk_event_free(event);
     }
+
+    // The event, which is the caller's then
+    GdkEvent *takeevent(void)
+    {
+        GdkEvent *t_event = event;
+        event = nil;
+        return t_event;
+    }
+
 	MCEventnode *next()
 	{
 		return (MCEventnode *)MCDLlist::next();

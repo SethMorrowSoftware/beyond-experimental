@@ -90,7 +90,8 @@ bool MCScreenDC::TakeFilteredEvent(bool (*p_filterfn)(GdkEvent*, void*), GdkEven
     {
         if (p_filterfn(t_eventnode->event, p_context))
         {
-            r_event = gdk_event_copy(t_eventnode->event);
+            // (Not a copy of it: GTK 3 makes none before there is a display)
+            r_event = t_eventnode->takeevent();
             t_eventnode = t_eventnode->remove(pendingevents);
             delete t_eventnode;
             return true;
