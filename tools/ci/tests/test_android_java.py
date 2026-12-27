@@ -2390,7 +2390,8 @@ class OneSystem(unittest.TestCase):
         # every window's insets say whether the keyboard shows where they can
         # (Android 11), whichever way the stack is laid out; before, it is
         # measured
-        self.assertIn('boolean t_insets_say = Build.VERSION.SDK_INT >= 30; boolean t_keyboard; if (t_insets_say) { '
+        self.assertIn('boolean t_insets_say = Build.VERSION.SDK_INT >= 30; boolean t_keyboard; '
+                      'if (Build.VERSION.SDK_INT >= 30) { '
                       'WindowInsets t_insets = getRootWindowInsets(); '
                       't_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime()); } '
                       'else t_keyboard = keyboardIsVisible();', code)
