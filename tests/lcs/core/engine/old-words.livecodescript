@@ -33,25 +33,27 @@ private command __AssertRefused pLine, pName, pWhat
 end __AssertRefused
 
 -- Each line: the word, its value, what it is set to, and its value then
-constant kWords = \
-      "multiEffect,false,true,false;" & \
-      "bufferMode,millions,2,millions;" & \
-      "colorMap,fixed,x,fixed;" & \
-      "editMenus,true,false,true;" & \
-      "stackFiles,,a,;" & \
-      "printTextFont,,Courier,;" & \
-      "printTextSize,,20,;" & \
-      "printTextStyle,,bold,;" & \
-      "printTextHeight,,30,;" & \
-      "printTextAlign,,center,;" & \
-      "textFont,,Courier,;" & \
-      "textSize,,20,;" & \
-      "textHeight,,30,"
+private function __Words
+   return \
+         "multiEffect,false,true,false;" & \
+         "bufferMode,millions,2,millions;" & \
+         "colorMap,fixed,x,fixed;" & \
+         "editMenus,true,false,true;" & \
+         "stackFiles,,a,;" & \
+         "printTextFont,,Courier,;" & \
+         "printTextSize,,20,;" & \
+         "printTextStyle,,bold,;" & \
+         "printTextHeight,,30,;" & \
+         "printTextAlign,,center,;" & \
+         "textFont,,Courier,;" & \
+         "textSize,,20,;" & \
+         "textHeight,,30,"
+end __Words
 
 on TestWordsWithoutAnEffect
    local tWord
    set the lineDelimiter to ";"
-   repeat for each line tLine in kWords
+   repeat for each line tLine in __Words()
       put item 1 of tLine into tWord
       TestAssertIs tWord, value("the" && tWord), item 2 of tLine
       do "set the" && tWord && "to" && quote & item 3 of tLine & quote
