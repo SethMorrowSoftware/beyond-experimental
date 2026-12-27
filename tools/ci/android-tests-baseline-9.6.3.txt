@@ -181,6 +181,7 @@ lcs: core/engine/kept-settings: TestColorTableSettings  # 9.6.3 has these proper
 lcs: core/engine/kept-settings: TestSuperCardSettings  # 9.6.3 has these properties in its dictionary only: an error since LiveCode 7; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/message-path: TestAStackInUseThatIsDeleted  # 9.6.3 goes on to a stack in use that was deleted; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/message-path: TestRemoveAllScripts  # 9.6.3 stops at "remove all scripts from front" or "back" when there are none; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/engine/other-programs: TestRequest  # 9.6.3 sets "it" to nothing at all for a request that is not supported, and crashes; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/properties-prop: TestEffectivePropertiesOfTemplateEPS  # 9.6.3 quits on these properties (issue 518)
 lcs: core/engine/properties-prop: TestPropertiesOfCreatedEPS  # 9.6.3 quits on these properties (issue 518)
 lcs: core/engine/properties-prop: TestPropertiesOfTemplateEPS  # 9.6.3 quits on these properties (issue 518)
@@ -285,6 +286,7 @@ lcs: core/field/markdownText: TestQuoteAndCode  # the markdownText of a field, n
 lcs: core/field/markdownText: TestSetextHeadings  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestUnicode  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/measured-widths: TestWidthOfTextThatHasNone  # 9.6.3 gives a text that has no width another one's, once its table of widths is full; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/properties-of-chunks: TestEffectiveBackgroundsThatDiffer  # 9.6.3 frees a color that it never set, which can crash it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/return-before-image: TestReturnBeforeFirstCharImage
 lcs: core/field/return-before-image: TestReturnBeforeImageInParagraph
 lcs: core/field/return-before-image: TestReturnBeforeImageKeepsStyles
@@ -360,6 +362,11 @@ lcs: core/files/stack-objects: TestMetadata  # 9.6.3 saves a stack it cannot ope
 lcs: core/files/stack-objects: TestScrollbarWidthOfAGroup  # 9.6.3 has the default width for a group with only a horizontal scrollbar until its card is opened; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/stack-objects: TestScrollbarsAfterManySaves  # 9.6.3 makes the numbers of a scrollbar less each time that its stack is saved; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/stack-objects: TestScrollbarsAtTheirEnd  # 9.6.3 saves some scrollbars that are at their end as a little before it; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/text-in-an-encoding: TestCodepointsInEachEncoding  # 9.6.3 gives half an emoji in UTF-16, and none in UTF-8 and UTF-32; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/files/text-in-an-encoding: TestEmojiBetween  # 9.6.3 reads a word with an emoji for ever; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/files/text-in-an-encoding: TestEmojiFirst  # 9.6.3 crashes on a line that begins with an emoji; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/text-in-an-encoding: TestLineEndsAtTheEnd  # 9.6.3 reads one byte of the LF of a CR LF in UTF-16 and UTF-32; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/files/text-in-an-encoding: TestLinesInEachEncoding  # 9.6.3 reads one byte of the LF of a CR LF in UTF-16 and UTF-32; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/text-line-endings: TestBinaryAndReadingAsBefore  # 9.6.3 cannot compile the script: the textLineEndings, new after 0.2.8 (#714)
 lcs: core/files/text-line-endings: TestCRLFWritesCRLF  # 9.6.3 cannot compile the script: the textLineEndings, new after 0.2.8 (#714)
 lcs: core/files/text-line-endings: TestCRWritesCR  # 9.6.3 cannot compile the script: the textLineEndings, new after 0.2.8 (#714)
@@ -549,6 +556,7 @@ lcs: core/interface/modifier-raw-keys: TestModifierRawKeysNameAsBefore  # 9.6.3 
 lcs: core/interface/modifier-raw-keys: TestModifierRawKeysProperty  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
 lcs: core/interface/number-properties: TestObjectPropertiesThatAreNoNumber  # 9.6.3's first error for a property that is a number, set to none (453), is there or not by what was in memory; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/number-properties: TestTextPropertiesThatAreNoNumber  # 9.6.3's first error for a property that is a number, set to none (453), is there or not by what was in memory; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/interface/objects-by-place: TestUnicodePutIntoAField  # 9.6.3 frees the text twice, and crashes; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/paint-tools: TestPaintDrawsPolySides  # 9.6.3's polySides is always 3 where there are no windows; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/paint-tools: TestPaintPolySides  # 9.6.3's polySides is always 3 where there are no windows; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/recent-cards: TestTheLastOneIsDeletedInAWait  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
@@ -688,6 +696,7 @@ lcs: core/strings/multiline-text: TestUnreadableText  # 9.6.3 cannot compile the
 lcs: core/strings/multiline-text: TestWhereAnExpressionGoes  # 9.6.3 cannot compile the script: multi-line text, new in beyond-experimental (#11)
 lcs: core/strings/nativize: TestNativeTextOfComposedCharacters  # 9.6.3 corrupts text that composes to native characters, fixed in #694
 lcs: core/strings/nativize: TestNativeTextWithUnmappableCharacter  # 9.6.3 corrupts text that composes to native characters, fixed in #694
+lcs: core/strings/natural-text: TestOffsetsAfterParagraphsLeftOut  # 9.6.3 counts from the wrong place in a text that is not native; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/strings/regex-patterns: TestRegexMistakes  # 9.6.3 takes a mistake far into a pattern for "no match"; an error again in OXT-Beyond's engine (December 2026)
 lcs: core/strings/regex-patterns: TestRegexNoLongerMistakes  # 9.6.3's older PCRE cannot read these patterns; OXT-Beyond's engine has PCRE2 (December 2026)
 lcs: core/strings/regex-patterns: TestRegexPatterns  # 9.6.3's PCRE 8.39 leaves the first letter of "aca" out of a match of (?1)?c(a|b); PCRE 8.45 (OXT-Beyond 0.2.9) and PCRE2 do not
