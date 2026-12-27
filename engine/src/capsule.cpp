@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -774,6 +778,12 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 		// At this point there are two possibilities - we have all the data of
 		// the section buffered, or it is available in the buckets. (Only the
 		// header has been buffered).
+		// OXT-Beyond: the custom stream below reads through these functions for as
+		//   long as it is used, so they are declared here, beside it. They were
+		//   gone before the first byte was read: that went well only where the
+		//   compiler put nothing else in their place, and every standalone reads
+		//   its stack this way.
+		MCFakeOpenCallbacks t_callbacks;
 		IO_handle t_stream;
 		t_stream = nil;
 		if (t_success)
@@ -788,7 +798,6 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 			{
 				// If we have got all data at our finger tips we use a custom
 				// stream that directly reads from the decompressed data stream.
-				MCFakeOpenCallbacks t_callbacks;
 				t_callbacks . read = MCCapsuleStreamRead;
 				t_callbacks . tell = MCCapsuleStreamTell;
 				t_callbacks . seek_set = MCCapsuleStreamSeekSet;
