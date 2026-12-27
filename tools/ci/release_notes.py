@@ -38,13 +38,15 @@ open with INTRO: what the release is, which file to download for each
 platform and its minimum system, the Gatekeeper step of the macOS app,
 the extensions' higher minimums, and a pointer to the rest; no Markdown
 links or code spans there, which the dialog would show as they are.
-Then one section per platform with its files and what it needs, the
-files of all platforms and how to check them against SHA256SUMS, and
-where the parts come from. --changes FILE puts GitHub's generated list of
-changes since the previous release after them (release.yml fetches it when
-it creates the release), without the author GitHub names on each line:
-OXT-Beyond is a community effort, and its release notes name no authors
-(without_authors, which the nightly's notes use too).
+Then what the release changes, in words, when docs/releases/<version>.md
+has it (whats_new); one section per platform with its files and what it
+needs; the files of all platforms and how to check them against
+SHA256SUMS; and where the parts come from. --changes FILE puts GitHub's
+generated list of changes since the previous release after them
+(release.yml fetches it when it creates the release), without the author
+GitHub names on each line: OXT-Beyond is a community effort, and its
+release notes name no authors (without_authors, which the nightly's notes
+use too).
 
 --excerpt prints what the update check shows of these notes (see
 updater_excerpt) instead of the notes. The script checks that the
@@ -70,6 +72,9 @@ import components  # noqa: E402  (tools/oxt, which release_assets puts on the pa
 # The pinned runtimes asset, which every package carries: its record says
 # which parts of the Android runtime were built from this repository
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'tools', 'oxt', 'external-assets.json')
+
+# What a release changes, written by hand for its page: <version>.md here
+WHATS_NEW = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'docs', 'releases')
 
 # oxtbeyondupdater.livecodescript kExcerptLines and kExcerptChars
 EXCERPT_LINES = 12
@@ -166,7 +171,7 @@ For 64-bit ARM Linux with glibc 2.31 or later: a Raspberry Pi 3, 4 or 5 running 
 
 ## Linux with GTK 3
 
-A second Linux download, for x86-64 and for 64-bit ARM: the same program, with an engine that uses GTK 3 in place of GTK 2. The downloads above are the ones to take first. Take this one where the system has no GTK 2 any more, as on Red Hat Enterprise Linux 10 and Arch Linux, or to try what may become the default later. New in 0.2.9 and experimental.
+A second Linux download, for x86-64 and for 64-bit ARM: the same program, with an engine that uses GTK 3 in place of GTK 2. The downloads above are the ones to take first. Take this one where the system has no GTK 2 any more, as on Red Hat Enterprise Linux 10 and Arch Linux, or to try what may become the default later. New in 0.2.10-experimental.1 and experimental.
 
 It needs what the downloads above need, but GTK 3 in place of GTK 2: on Debian and Ubuntu the package `libgtk-3-0` (`libgtk-3-0t64` on Ubuntu 24.04 and Debian 13), on Fedora `gtk3`. Stacks and scripts work in it as in the other. What to know before you take it:
 
@@ -325,7 +330,24 @@ def check_files(version, names):
         raise NotesError('the files are not the release\'s (tools/ci/release_assets.py): ' + '; '.join(problems))
 
 
-def notes(version, names, commit=None, assets_file=ASSETS):
+def whats_new(version, folder=WHATS_NEW):
+    """What the release changes, in words: the text of <version>.md in
+    folder (docs/releases), or '' for a version without one, whose page has
+    GitHub's list of the pull requests alone. A release that GitHub can
+    make no list for (the first of a repository) or whose changes came in
+    a few big pull requests needs it. The names of the release's files can
+    be written with {root}, as in BODY; any other brace is itself."""
+    path = os.path.join(folder, version + '.md')
+    if not os.path.isfile(path):
+        return ''
+    with open(path, encoding='utf-8') as f:
+        text = f.read().replace('{root}', release_assets.package_root(version)).strip('\n')
+    if not text.startswith('## '):
+        raise NotesError('%s does not start with a heading (##)' % path)
+    return text + '\n'
+
+
+def notes(version, names, commit=None, assets_file=ASSETS, whats_new_folder=WHATS_NEW):
     if not release_assets.VERSION_RE.match(version):
         raise NotesError('%r is not a version such as 0.1.0 or 0.1.0-beta.1' % version)
     check_files(version, names)
@@ -334,7 +356,8 @@ def notes(version, names, commit=None, assets_file=ASSETS):
         # Every file is described (the table and the text must agree)
         if '`%s`' % name not in body:
             raise NotesError('the notes do not describe %s' % name)
-    return fill(INTRO, version, commit) + '\n' + body
+    changed = whats_new(version, whats_new_folder)
+    return fill(INTRO, version, commit) + '\n' + (changed + '\n' if changed else '') + body
 
 
 # A line of GitHub's generated list of changes:

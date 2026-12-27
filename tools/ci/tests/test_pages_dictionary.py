@@ -45,6 +45,7 @@ sys.path.insert(0, PAGES)
 
 import build_dictionary  # noqa: E402
 import build_pages  # noqa: E402
+import check_dictionary  # noqa: E402
 
 SCRIPT = [
     {'id': 'livecode_script-1', 'name': 'answer', 'display name': 'answer', 'library': 'livecode_script',
@@ -365,6 +366,47 @@ class FollowsTheSystem(unittest.TestCase):
         self.assertIn("color_scheme='dark'", check)
         self.assertIn("emulate_media(color_scheme='light')", check)
         self.assertIn('dictionary-dark.png', check)
+
+
+class WhatASearchLists(unittest.TestCase):
+    """The browser check holds a search's rows to the entries that have the
+    word where the page looks for it, not only in their names: a trial run
+    of 0.2.10-experimental.1's release stopped at the row of the function
+    remoteFileData(pAnswer) in a search for "answer"."""
+
+    MORE = [
+        {'id': 'x-1', 'name': 'remoteFileData', 'display name': 'remoteFileData', 'library': 'x', 'type': 'function',
+         'display syntax': ['remoteFileData(<i>pAnswer</i>)']},
+        {'id': 'x-2', 'name': 'askfolder', 'display name': 'ask folder', 'library': 'x', 'type': 'command',
+         'display syntax': {'1': 'ask folder <i>prompt</i>'}, 'synonyms': ['Answer directory']},
+        {'id': 'x-3', 'name': 'beep', 'display name': 'beep', 'library': 'x', 'type': 'command',
+         'display syntax': ['beep'], 'summary': 'No answer comes'},
+    ]
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix='test-dictionary-')
+        viewer = os.path.join(self.work, 'viewer')
+        os.makedirs(viewer)
+        self.out = os.path.join(self.work, 'out')
+        make_viewer(viewer, script=SCRIPT + self.MORE)
+        build_dictionary.build(viewer, self.out, '1.0')
+
+    def tearDown(self):
+        shutil.rmtree(self.work, ignore_errors=True)
+
+    def test_name_syntax_and_synonym(self):
+        self.assertEqual(check_dictionary.listed(self.out, 'xTalk Script', 'answer'),
+                         ['answer', 'ask folder', 'remoteFileData'])
+        self.assertEqual(check_dictionary.listed(self.out, 'xTalk Script', 'BEEP'), ['beep'])
+
+    def test_only_that_api(self):
+        self.assertEqual(check_dictionary.listed(self.out, 'xTalk Script', 'abs'), [])
+        self.assertEqual(check_dictionary.listed(self.out, 'xTalk Builder', 'abs'), ['AbsOperator'])
+
+    def test_the_page_looks_in_the_same_places(self):
+        script = read('ide', 'Documentation', 'html_viewer', 'js', 'dictionary_functions.js')
+        body = script[script.index('function collectSyntax(pEntry)'):script.index('function removeHtmlEntityEscapes')]
+        self.assertEqual(set(re.findall(r'pEntry\["([^"]+)"\]', body)), {'display name', 'display syntax', 'synonyms'})
 
 
 class FromTheWebIde(unittest.TestCase):

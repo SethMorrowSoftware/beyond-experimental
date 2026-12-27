@@ -3411,6 +3411,12 @@ it.
    section the version's, at the top of CHANGELOG.md: one line per
    change, each ending with the number of the pull request that made it,
    in the order the pull requests were merged.
+   To say on the release's page what it changes, in words, write
+   `docs/releases/<version>.md`: it starts with a heading
+   (`## What changed`), names no authors, and goes between the notes'
+   opening lines and the downloads. Without the file the page has only
+   GitHub's list of the pull requests, which the first release of a
+   repository has not.
    Run `python3 tools/oxt/legacy_todo.py` so that
    [LEGACY-TODO.md](LEGACY-TODO.md) lists the notes, and their lines, of
    the code being released.
@@ -3521,8 +3527,9 @@ it.
    | Components | `components.txt`, `runtime-<id>.zip` and `extension-<member>.zip`: what the Core downloads leave out (`tools/oxt/components.py`) |
    | All | `xtalk-sources.zip`, and `SHA256SUMS` |
 
-   Edit the notes afterwards if needed: say what changed and repeat the
-   known limitations from the README, below the opening lines. Keep the
+   Edit the notes afterwards if needed, below the opening lines: what
+   `docs/releases/<version>.md` did not say (step 2), or a known
+   limitation from the README. Keep the
    first twelve lines as they are, or as short and platform-neutral:
    the IDE's update check shows every user those lines (at most 700
    characters, as plain text).
