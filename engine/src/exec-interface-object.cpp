@@ -1630,7 +1630,10 @@ void MCObject::SetLayer(MCExecContext& ctxt, uint32_t part, const MCInterfaceLay
 {
 	// OXT-Beyond: an audio or video clip belongs to a stack and is on no card,
 	//   and to put it into the order of a card's controls ended the engine
-	if (!parent || !MCChunkTermIsControl(gettype()) || getcard(part)->relayer((MCControl *)this, p_layer . layer) != ES_NORMAL)
+	// (Nor is there a card when a function in the name of the object has deleted it, and
+	// another card shares the object)
+	MCCard *t_card = parent ? getcard(part) : nil;
+	if (t_card == nil || !MCChunkTermIsControl(gettype()) || t_card->relayer((MCControl *)this, p_layer . layer) != ES_NORMAL)
 		ctxt . LegacyThrow(EE_OBJECT_BADRELAYER);
 }
 
@@ -1920,15 +1923,22 @@ void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_scrip
 void MCObject::GetNumber(MCExecContext& ctxt, uint32_t part, uinteger_t& r_number)
 {
 	uint2 num;
+	MCCard *t_card = getcard(part);
+	if (t_card == nil)
+	{
+		// (As in GetLayer)
+		ctxt . LegacyThrow(EE_CHUNK_NOCARD);
+		return;
+	}
 	if (getstack() -> hcaddress())
 	{
 		if (parent -> gettype() == CT_CARD)
-			getcard(part) -> count(gettype(), CT_CARD, this, num, True);
+			t_card -> count(gettype(), CT_CARD, this, num, True);
 		else
-			getcard(part) -> count(gettype(), CT_BACKGROUND, this, num, True);
+			t_card -> count(gettype(), CT_BACKGROUND, this, num, True);
 	}
 	else
-		getcard(part) -> count(gettype(), CT_UNDEFINED, this, num, True);
+		t_card -> count(gettype(), CT_UNDEFINED, this, num, True);
 
 	r_number = num;
 }
@@ -3366,7 +3376,12 @@ void MCObject::SetDisabled(MCExecContext& ctxt, uint32_t part, bool setting)
 	t_dirty = changeflag(setting, F_DISABLED);
 		
 	if (flags & F_DISABLED && state & CS_KFOCUSED)
-		getcard(part)->kunfocus();
+	{
+		MCCard *t_card = getcard(part);
+		if (t_card == nil)
+			t_card = getcard();
+		t_card->kunfocus();
+	}
 
 	if (t_dirty)
 		Redraw();

@@ -3490,8 +3490,10 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
     
     
 	// Ensure the source object is a control (group etc.). It has to be on
-	// something, as a target that is a control has: a template object is not
-	if (p_source . object -> gettype() < CT_GROUP || p_source . object -> getparent() == nil)
+	// something, as a target that is a control has: a template object is not, nor
+	// is a group that a function in the statement has ungrouped
+	if (p_source . object -> gettype() < CT_GROUP || p_source . object -> getparent() == nil ||
+		(p_source . object -> gettype() == CT_GROUP && static_cast<MCGroup *>(p_source . object) -> isungrouped()))
 	{
 		ctxt . LegacyThrow(EE_RELAYER_SOURCENOTCONTROL);
 		return;
@@ -3515,9 +3517,9 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 		return;
 	}
     
-	// Make sure source and target objects are on the same card.
+	// Make sure source and target objects are on the same card, and it is there.
 	if (p_source . object -> getstack() != p_target . object -> getstack() ||
-		t_card != MCInterfaceGetCardOf(p_target))
+		t_card == nil || t_card != MCInterfaceGetCardOf(p_target))
 	{
 		ctxt . LegacyThrow(EE_RELAYER_CARDNOTSAME);
 		return;
@@ -3676,7 +3678,9 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 void MCInterfaceExecRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source, uinteger_t p_layer)
 {
     MCObjectPtr t_target;
-    t_target . object = p_source . object -> getstack() -> getcard(p_source . part_id) -> getobjbylayer(p_layer);
+    MCCard *t_card = p_source . object -> getstack() -> getcard(p_source . part_id);
+    if (t_card != nil)
+        t_target . object = t_card -> getobjbylayer(p_layer);
     if (t_target . object == nil)
     {
         ctxt . LegacyThrow(EE_RELAYER_NOTARGET);
