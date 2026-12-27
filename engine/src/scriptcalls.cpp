@@ -29,7 +29,6 @@
 #include "param.h"
 #include "mcerror.h"
 #include "object.h"
-#include "uidc.h"
 #include "globals.h"
 
 #include "scriptcontexts.h"
@@ -95,7 +94,7 @@ static bool MCKeywordsIsHyperCardMessage(MCNameRef p_name)
 
 void MCKeywordsExecCommandOrFunction(MCExecContext& ctxt, MCHandler *handler, MCParameter *params, MCNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function)
 {
-	if (MCscreen->abortkey())
+	if (MCScriptsAreStoppedByUser())
 	{
 		ctxt . LegacyThrow(EE_HANDLER_ABORT);
 		return;

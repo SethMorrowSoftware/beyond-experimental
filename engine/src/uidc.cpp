@@ -38,6 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "currentstacks.h"
 #include "lockmessages.h"
 #include "engine-settings.h"
+#include "scriptflow.h"
 #include "inputstate.h"
 #include "menustate.h"
 #include "interface-settings.h"
@@ -843,6 +844,12 @@ void MCUIDC::expose()
 Boolean MCUIDC::abortkey()
 {
 	return False;
+}
+
+// (scriptflow.h)
+bool MCScriptsAreStoppedByUser(void)
+{
+	return MCscreen != nil && MCscreen->abortkey();
 }
 
 void MCUIDC::waitfocus()

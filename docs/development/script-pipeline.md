@@ -184,8 +184,8 @@ call: `MCKeywordsExecCommandOrFunction` (`scriptcalls.cpp`).
   message path, from the object whose script calls.
 - A parameter with an `@` is given as the variable itself, or as an element of an
   array. All others are given as values.
-- The user can stop scripts at each call and in each turn of a loop: the screen's
-  `abortkey` (`uidc.h`).
+- The user can stop scripts at each call and in each turn of a loop:
+  `MCScriptsAreStoppedByUser` (`scriptflow.h`).
 - `MCScriptContexts` (`scriptcontexts.h`) lists the handlers that wait for one that they
   have called, for `the executionContexts`, `do ... in caller` and the debugger.
 - `MCScriptCaller` (`scriptcontexts.h`) says whose script has called, for what is not told

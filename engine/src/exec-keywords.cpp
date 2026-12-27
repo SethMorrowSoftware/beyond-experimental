@@ -40,9 +40,7 @@
 #include "scriptobject.h"
 #include "exec-strings.h"
 #include "util.h"
-#include "uidc.h"
-
-#include "globals.h"
+#include "actions.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -246,7 +244,7 @@ void MCKeywordsExecuteRepeatStatements(MCExecContext& ctxt, MCStatement *stateme
             ctxt . SetExecStat(stat);
         return;
     }
-    if (MCscreen->abortkey())
+    if (MCScriptsAreStoppedByUser())
     {
         r_done = true;
         ctxt . LegacyThrow(EE_REPEAT_ABORT);

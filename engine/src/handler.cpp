@@ -41,7 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptobject.h"
 #include "util.h"
 #include "scriptflow.h"
-#include "globals.h"
+#include "actions.h"
 #include "keywords.h"
 
 

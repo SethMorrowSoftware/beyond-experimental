@@ -31,11 +31,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptcontexts.h"
 #include "scriptflow.h"
 #include "scriptobject.h"
-#include "globals.h"
 #include "colornames.h"
 #include "engine-settings.h"
 #include "util.h"
-#include "uidc.h"
 #include "securemode.h"
 #include "exec-context.h"
 #include "exec-traits.h"
@@ -1610,7 +1608,7 @@ void MCExecContext::doscript(MCExecContext &ctxt, MCStringRef p_script, uinteger
             delete tsptr;
         }
     }
-    if (MCscreen->abortkey())
+    if (MCScriptsAreStoppedByUser())
     {
         MCeerror->add(EE_DO_ABORT, p_line, p_pos);
         ctxt.Throw();
