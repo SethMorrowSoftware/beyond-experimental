@@ -706,11 +706,26 @@ def recorded(once):
     return out
 
 
-def checks(platform, kind, words, record=None, part=0, parts=1, *, windows=Windows, what=scenarios, folder=FOLDER):
+def also(kind, engine):
+    """What the file is named after that has what comes otherwise in this engine, if it is one
+    that uses GTK 3: another number of steps while a user resizes a window"""
+    return kind.replace('linux-', 'linux-gtk3-') if kind.startswith('linux-') and input_check.uses_gtk3(engine) else None
+
+
+def known_of(kind, folder):
+    """What the file has, or nothing where there is none"""
+    return input_check.read_expected(kind, folder) if os.path.exists(input_check.expected_file(kind, folder)) else {}
+
+
+def checks(platform, kind, words, record=None, part=0, parts=1, *, windows=Windows, what=scenarios, folder=FOLDER,
+           other=None):
     """A check for each scenario of this part, as clipboard_exchange's run() wants them.
-    "kind" is what the file with what came is named after, which is in "folder"; "what"
-    gives the scenarios, and "windows" goes through them."""
+    "kind" is what the file with what came is named after, which is in "folder", and "other"
+    is that of one that goes before it; "what" gives the scenarios, and "windows" goes
+    through them."""
     expected = {} if record is not None else input_check.read_expected(kind, folder)
+    if other and record is None:
+        expected.update(known_of(other, folder))
     state = {}
 
     def check(name, actions):
@@ -847,21 +862,22 @@ def main(argv=None, doc=__doc__, *, windows=Windows, what=scenarios, folder=FOLD
         if linux and MANAGERS[manager] is not None and shutil.which(MANAGERS[manager][0]) is None:
             raise SystemExit('%s is not installed' % manager)
         record = {} if args.record else None
+        other = also(kind, args.engine)
         # (only an engine for Linux has a screen of its own)
         parts = PARTS if linux and not args.only else 1
         runs = []
         for part in range(parts):
             test, words = make_test(args.platform, os.path.abspath(args.engine), args.peer, manager, server)
             runs.append(run(test, checks(args.platform, kind, words, record, part, parts, windows=windows, what=what,
-                                         folder=args.folder), args.only))
+                                         folder=args.folder, other=other), args.only))
         print('With %s:' % kind, flush=True)
         status |= report(together(runs), args.log and args.log.replace('.log', '-%s.log' % kind))
         if record:
-            known = {}
-            if args.only is not None and os.path.exists(input_check.expected_file(kind, args.folder)):
-                known = input_check.read_expected(kind, args.folder)
-            known.update(record)
-            input_check.write_expected(kind, {name: known[name] for name, _ in what(kind) if name in known},
+            # (with GTK 3, only what was asked for: the file has what is not the same)
+            known = known_of(other or kind, args.folder) if args.only is not None or other else {}
+            known.update({name: lines for name, lines in record.items()
+                          if not other or lines != known_of(kind, args.folder).get(name)})
+            input_check.write_expected(other or kind, {name: known[name] for name, _ in what(kind) if name in known},
                                        args.folder, folder)
     return status
 

@@ -471,6 +471,32 @@ class Files(unittest.TestCase):
             self.assertEqual(len(set(names)), len(names))
             self.assertEqual(list(ic.read_expected(kind, wc.FOLDER)), names)
 
+    def test_what_comes_otherwise_with_gtk_3(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, words, other in (('two', b'libgtk-x11-2.0.so.0', None), ('three', b'libgtk-3.so.0', 'linux-gtk3-xfwm4')):
+                engine = os.path.join(folder, name)
+                with open(engine, 'wb') as f:
+                    f.write(b'\0' + words + b'\0')
+                self.assertEqual(wc.also('linux-xfwm4', engine), other)
+                self.assertIsNone(wc.also('windows', engine))
+        self.assertEqual(wc.known_of('linux-gtk3-none', wc.FOLDER), {})
+        for kind in ('linux-openbox', 'linux-xfwm4'):
+            usual, other = ic.read_expected(kind, wc.FOLDER), wc.known_of(kind.replace('-', '-gtk3-'), wc.FOLDER)
+            self.assertIn('a user resizes it', other)
+            self.assertLessEqual(set(other), set(usual))
+            for name in other:
+                # (the same at the end)
+                self.assertNotEqual(other[name], usual[name])
+                self.assertEqual([line for line in other[name] if line.startswith('a script sees')],
+                                 [line for line in usual[name] if line.startswith('a script sees')])
+            given = []
+            what = [(name, ['do beep']) for name in ('a user resizes it', 'a user maximizes it')]
+            with mock.patch.object(wc, 'compared', lambda wanted, once, dragged: given.append(wanted)):
+                for _, check in wc.checks('linux', kind, None, what=lambda _: what,
+                                          other=kind.replace('-', '-gtk3-'))[:2]:
+                    check(None)
+            self.assertEqual(given, [other['a user resizes it'], usual['a user maximizes it']])
+
     def test_the_stacks_of_the_scenarios(self):
         for platform in PLATFORMS:
             for name, actions in wc.scenarios(platform):
