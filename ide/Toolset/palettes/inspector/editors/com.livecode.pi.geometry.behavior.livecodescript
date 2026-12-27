@@ -40,7 +40,24 @@ on editorInitialize
       set the top of btn "Window" to 102
       set the textSize of me to 12
    end if
+   geometryColorDiagram
 end editorInitialize
+
+-- OXT-Beyond: in the dark appearance the window in the diagram is dark too
+-- (revIDEIconsForAppearance, which every editor's buttons get, gives it its
+-- picture), so the names of the four sides, a dark grey of their own, are
+-- light. On a dark Mac the button for the selected object and the four
+-- menus were drawn as white as the window was, with the words "Selected
+-- object" white on them: there they have a grey of their own.
+private command geometryColorDiagram
+   local tSide
+   if not revIDEAppearanceIsDark() then exit geometryColorDiagram
+   repeat for each item tSide in "Top object,Left object,Right object,Bottom object"
+      set the foregroundColor of field tSide of group "Diagram" of me to "190,190,190"
+      set the backgroundColor of button tSide of group "Diagram" of me to "85,85,85"
+   end repeat
+   set the backgroundColor of button "New Button" of group "Diagram" of me to "85,85,85"
+end geometryColorDiagram
 
 local sMode
 setProp cMode pValue

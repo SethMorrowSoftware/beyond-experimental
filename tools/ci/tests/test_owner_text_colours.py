@@ -153,8 +153,11 @@ class TestOwnersLeft(unittest.TestCase):
 
     def test_the_splash_sets_its_cards_colour_as_it_opens(self):
         script = code(read('ide', 'Toolset', 'palettes', 'splash', 'revsplashstackbehavior.livecodescript'))
-        self.assertIn('if the systemappearance is "dark" then set the foregroundColor of this card to "white"', script)
-        self.assertIn('if the systemappearance is "light" then set the foregroundColor of this card to "black"', script)
+        opens = handler(script, 'preOpenStack')
+        self.assertIn('put splashIsDark() into tDark', opens)
+        dark, light = opens.split('if tDark then', 1)[1].split('end if', 1)[0].split('else')
+        self.assertIn('set the foregroundColor of this card to "white"', dark)
+        self.assertIn('set the foregroundColor of this card to "black"', light)
 
 
 class TestTour(unittest.TestCase):

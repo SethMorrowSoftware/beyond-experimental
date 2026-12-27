@@ -120,15 +120,18 @@ command revSEGetPreference pPreference
    
    local tValue
    put revIDEGetPreference(tPropname) into tValue
-   if tValue is not empty then
-      return tValue
+   if tValue is empty then
+      revSEGetDefaultPreference pPreference
+      put the result into tValue
    end if
    
-   local tDefaultValue
-   revSEGetDefaultPreference pPreference
-   put the result into tDefaultValue
+   -- OXT-Beyond: as sePrefGet does it (seHiliteColorFor), for the Message
+   -- Box, whose fields have the editor's background
+   if pPreference is "editor,hilitecolor" then
+      return seHiliteColorFor(tValue, revIDEGetPreference("cScriptEditor,editor,backgroundcolor"))
+   end if
    
-   return tDefaultValue
+   return tValue
 end revSEGetPreference
 
 # Description
@@ -373,6 +376,11 @@ end revSEUpdateEditors
 
 local sPrefs
 
+-- OXT-Beyond: selected code's default colour, and what that default is
+-- drawn as on a dark background (seHiliteColorFor)
+constant kHiliteColor = "178,180,191"
+constant kHiliteColorOnDark = "52,62,86"
+
 # Description
 #   Deletes any stored script editor preferences, and reloads from the Revolution preferences stack.
 #   This is called when the Revolution preferences are reset.
@@ -441,6 +449,9 @@ function sePrefGet pTag
          end if
       end if
       return "0,0,0"
+   end if
+   if pTag is "editor,hilitecolor" then
+      return seHiliteColorFor(sPrefs[pTag], sPrefs["editor,backgroundcolor"])
    end if
    if pTag is "editor,font" and \
          sPrefs[pTag] is empty and \
@@ -758,7 +769,7 @@ command sePrefGetDefaults
          put return & "command y" after tPrefs["shortcuts,DebugStop"]
          put return & "command \" after tPrefs["shortcuts,ToggleBreakpoint"]
       end if
-      put "178,180,191" into tPrefs["editor,hilitecolor"]
+      put kHiliteColor into tPrefs["editor,hilitecolor"]
    end if
    
    # Action contexts. These define which actions are associated with which script editor components.
@@ -861,6 +872,126 @@ private function seBackgroundIsLight pBackground
    end if
    return false
 end seBackgroundIsLight
+
+-- OXT-Beyond: the default colour of selected code is a light grey, made
+-- for dark words on a light background. On a dark one the words are light,
+-- and the code a person selected, the line the debugger stands on and the
+-- row chosen in the panes below were light words on light grey. There the
+-- default is a dark grey-blue instead, on which the words of the scheme
+-- "dark mode" keep most of the contrast they have beside it.
+
+# Parameters
+#   pColor : the editor,hilitecolor preference (its default is empty on macOS)
+#   pBackground : the editor,backgroundcolor preference ("default" follows the appearance)
+# Returns
+#   The colour to draw selected code on: pColor, except that the default
+#   on a dark background is the dark one. A colour the person picked is
+#   kept, and so is empty, the system's own. The preference is not changed.
+private function seHiliteColorFor pColor, pBackground
+   if pColor is kHiliteColor and seBackgroundIsDark(pBackground) then
+      return kHiliteColorOnDark
+   end if
+   return pColor
+end seHiliteColorFor
+
+-- OXT-Beyond: a person's own scheme, Custom, started with colours for a
+-- dark background: yellow, pale green and light grey, which could hardly be
+-- read on a light one.
+
+# Parameters
+#   pForDark : those colours, which the window "Custom Script Colors" of the Preferences has
+# Returns
+#   The colours for Custom to start with when the person has no file of
+#   their own yet: on a light background those of the scheme "default",
+#   whose lines are the same ones in the same order, and else pForDark.
+function revSECustomSchemeStart pForDark
+   local tStart
+   if not seBackgroundIsLight(revIDEGetPreference("cScriptEditor,editor,backgroundcolor")) then return pForDark
+   seColorizationLoadScheme "default", tStart
+   return tStart["colorization,config"]
+end revSECustomSchemeStart
+
+-- OXT-Beyond: that window lists the names of the scheme's parts, each in
+-- its own colour. A file of colours is for one kind of background: the ones
+-- that it starts with on a light editor were lost on a dark one when the
+-- desktop was dark the next time, and the other way round.
+
+# Parameters
+#   pBackground : the editor,backgroundcolor preference
+#   pColors : the names' colours, one to a line
+# Returns
+#   The colour for the names to be on: the editor's background, unless
+#   fewer than half of them can be read on it, and then white or near
+#   black. A background given by name is kept.
+function revSENamesBackground pBackground, pColors
+   local tDark, tBehind, tColor, tCount, tRead
+   put seBackgroundIsDark(pBackground) into tDark
+   if not tDark and not seBackgroundIsLight(pBackground) then return pBackground
+   put pBackground into tBehind
+   if the number of items of tBehind is not 3 then
+      put "255,255,255" into tBehind
+      if tDark then put "30,30,30" into tBehind
+   end if
+   put 0 into tCount
+   put 0 into tRead
+   repeat for each line tColor in pColors
+      if the number of items of tColor is not 3 or tColor is not a color then next repeat
+      add 1 to tCount
+      if seContrast(tColor, tBehind) >= 3 then add 1 to tRead
+   end repeat
+   if tRead * 2 >= tCount then return pBackground
+   if tDark then return "255,255,255"
+   return "30,30,30"
+end revSENamesBackground
+
+# Returns
+#   The contrast of two colours as the WCAG measures it, from 1 (the same)
+#   to 21 (black and white). Large or bold words can be read from 3 on.
+private function seContrast pColor, pOther
+   local tOne, tOther
+   put seLuminance(pColor) into tOne
+   put seLuminance(pOther) into tOther
+   return (max(tOne, tOther) + 0.05) / (min(tOne, tOther) + 0.05)
+end seContrast
+
+private function seLuminance pColor
+   local tChannel, tValue, tSum
+   put 0 into tSum
+   repeat with tChannel = 1 to 3
+      put item tChannel of pColor / 255 into tValue
+      if tValue <= 0.03928 then
+         put tValue / 12.92 into tValue
+      else
+         put ((tValue + 0.055) / 1.055) ^ 2.4 into tValue
+      end if
+      add tValue * item tChannel of "0.2126,0.7152,0.0722" to tSum
+   end repeat
+   return tSum
+end seLuminance
+
+-- OXT-Beyond: and a blue one was lost on the desktop's blue when it was
+-- chosen.
+
+# Parameters
+#   pBackground : the colour that the names are on (revSENamesBackground)
+# Returns
+#   A colour for the chosen row that is near the background, so that each
+#   colour can be read on it nearly as well as beside it; empty, the
+#   system's own, when the background is given by name.
+function revSEChosenNameColor pBackground
+   local tStep, tChannel, tColor
+   if pBackground is empty or pBackground is "default" then
+      if revIDEAppearanceIsDark() then return "58,64,70"
+      return "222,226,232"
+   end if
+   if the number of items of pBackground is not 3 or pBackground is not a color then return empty
+   put -30 into tStep
+   if seBackgroundIsDark(pBackground) then put 30 into tStep
+   repeat with tChannel = 1 to 3
+      put max(0, min(255, item tChannel of pBackground + tStep)) into item tChannel of tColor
+   end repeat
+   return tColor
+end revSEChosenNameColor
 
 # Parameters
 #   pScheme : the name of the colorization scheme to load

@@ -455,9 +455,9 @@ on lkAppearanceChanged
    set the vScroll of field "ed" of me to tEdScroll
    set the htmlText of field "out" of me to tOut
    put tStatus into field "outStatus" of me
-   -- (a run's colours are the same in both; the rest is the muted grey)
+   -- (a run's colours are the same in both; the rest is the playground's grey)
    if tStatusColor is not "52,211,153" and tStatusColor is not "251,113,133" and tStatusColor is not "251,191,36" then
-      put lkColor("muted") into tStatusColor
+      put lkColor("sideMuted") into tStatusColor
    end if
    set the textColor of field "outStatus" of me to tStatusColor
    set the vScroll of field "out" of me to max(0, the formattedHeight of field "out" of me - the height of field "out" of me)
@@ -1283,7 +1283,7 @@ private command acBuildPlayground
    get lkIcon("playMarkIcon", "square-terminal", "45,212,191", lkR(tX + 28, 30, tX + 44, 46), "play")
    put lkLabel("playTitle", lkR(tX + 64, 20, kWidth - 20, 40), "Playground", 16, "255,255,255", "play") into tObj
    set the textStyle of tObj to "bold"
-   put lkLabel("playWhat", lkR(tX + 64, 40, kWidth - 20, 56), empty, 12, lkColor("muted"), "play") into tObj
+   put lkLabel("playWhat", lkR(tX + 64, 40, kWidth - 20, 56), empty, 12, lkColor("sideMuted"), "play") into tObj
    set the dontWrap of tObj to true
 
    -- The editor: line numbers, and the code
@@ -1291,7 +1291,8 @@ private command acBuildPlayground
    lkBorder tObj, lkColor("sideLine")
    put lkCodeField("edNums", lkR(tX + 22, 82, tX + 58, 392), 13, 20, "play") into tObj
    set the textAlign of tObj to "right"
-   set the textColor of tObj to "71,85,105"
+   -- (OXT-Beyond: as the code's comments; at 71,85,105 they were lost)
+   set the textColor of tObj to "100,116,139"
    set the dontWrap of tObj to true
    put lkCodeField("ed", lkR(tX + 66, 82, kWidth - 26, 392), 13, 20, "play") into tObj
    set the lockText of tObj to false
@@ -1315,9 +1316,9 @@ private command acBuildPlayground
    -- The output
    put lkBox("outBg", lkR(tX + 18, 460, kWidth - 18, kHeight - 18), "8,13,28", 14, "play") into tObj
    lkBorder tObj, lkColor("sideLine")
-   put lkLabel("outWord", lkR(tX + 34, 472, tX + 160, 488), "OUTPUT", 10, lkColor("muted"), "play") into tObj
+   put lkLabel("outWord", lkR(tX + 34, 472, tX + 160, 488), "OUTPUT", 10, lkColor("sideMuted"), "play") into tObj
    set the textStyle of tObj to "bold"
-   put lkLabel("outStatus", lkR(tX + 100, 471, kWidth - 70, 488), empty, 12, lkColor("muted"), "play", "right") into tObj
+   put lkLabel("outStatus", lkR(tX + 100, 471, kWidth - 70, 488), empty, 12, lkColor("sideMuted"), "play", "right") into tObj
    set the dontWrap of tObj to true
    get lkGroup("outClear", lkR(kWidth - 60, 466, kWidth - 30, 494), "play")
    get lkBox("outClear_bg", lkR(kWidth - 60, 466, kWidth - 30, 494), lkColor("sideLine"), 12, "outClear")
@@ -3624,7 +3625,7 @@ command acShowOutput pStatus, pKind, pExtra
          put "251,191,36" into tColor
          break
       default
-         put lkColor("muted") into tColor
+         put lkColor("sideMuted") into tColor
    end switch
    put pStatus into field "outStatus"
    set the textColor of field "outStatus" to tColor

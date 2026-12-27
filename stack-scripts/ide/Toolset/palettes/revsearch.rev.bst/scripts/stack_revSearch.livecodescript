@@ -42,6 +42,10 @@ on preOpenStack
   set the cDirectory of stack "revSearch" to it
   set the itemDel to "/"
   put the last item of it into field "folder" of stack "revSearch"
+  
+  -- OXT-Beyond: the arrow beside a stack's name was nearly black on a dark
+  -- window
+  revIDEIconsForAppearance the long id of card 1 of stack "revSearch"
 end preOpenStack
 
 on revFeedBack

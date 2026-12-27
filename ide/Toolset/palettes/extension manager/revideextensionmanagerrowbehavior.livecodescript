@@ -204,6 +204,8 @@ on LayoutControl pControlRect
    -- all on the dark selected row (bwmilby, forum, 2026-11-09, on the
    -- Mac); in the light appearance it is the template's, as before
    -- (extensionsIconColor, in the list behavior)
+   -- OXT-Beyond: and the arrow at the end of the row, which opens its menu,
+   -- the light grey of the second line there: it was black on the dark row
    local tIconColor
    put the foregroundColor of widget "svgicon" of group "extensionRow" of card "templates" of this stack into tIconColor
    if revIDEAppearanceIsDark() then
@@ -211,12 +213,15 @@ on LayoutControl pControlRect
       set the textColor of line 2 of field "description" of me to "201,201,201"
       set the foregroundColor of graphic "border" of me to "58,58,58"
       set the foregroundColor of widget "svgicon" of me to extensionsIconColor(tIconColor, true)
+      set the foregroundColor of widget "ActionIcon" of me to "201,201,201"
    else
       set the textColor of line 1 of field "description" of me to "0,0,0"
       set the textColor of line 2 of field "description" of me to "125,125,125"
       set the foregroundColor of graphic "border" of me to \
             the foregroundColor of graphic "border" of group "extensionRow" of card "templates" of this stack
       set the foregroundColor of widget "svgicon" of me to tIconColor
+      set the foregroundColor of widget "ActionIcon" of me to \
+            the foregroundColor of widget "ActionIcon" of group "extensionRow" of card "templates" of this stack
    end if
 
    ## Action Icon

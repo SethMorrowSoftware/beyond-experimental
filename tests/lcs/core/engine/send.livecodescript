@@ -1,4 +1,8 @@
 ﻿script "CoreEngineSend"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2016 LiveCode Ltd.
 
@@ -130,3 +134,45 @@ on TestSendScriptEvaluation
 	TestAssert "send param evaluated in current context", \
 		the cVar of tStack is "Something"
 end TestSendScriptEvaluation
+
+-- OXT-Beyond: the test library's own command. It lets through what is due and
+-- what that sends in turn, and leaves what is for later
+local sCame, sAgain
+
+on __WaitingMessage pNumber
+	put pNumber & comma after sCame
+	if pNumber < 3 then send "__WaitingMessage" && (pNumber + 1) to me in 0 milliseconds
+end __WaitingMessage
+
+on __AgainAndAgain
+	add 1 to sAgain
+	send "__AgainAndAgain" to me in 0 milliseconds
+end __AgainAndAgain
+
+on __CancelMine
+	local tLine
+	repeat for each line tLine in the pendingMessages
+		if item 3 of tLine is among the items of "__WaitingMessage,__AgainAndAgain" then cancel item 1 of tLine
+	end repeat
+end __CancelMine
+
+on TestSendWaitingMessagesUntilNoneIsDue
+	local tStart, tLater
+	put empty into sCame
+	send "__WaitingMessage 1" to me in 0 milliseconds
+	send "__WaitingMessage 9" to me in 60 seconds
+	put the result into tLater
+	TestSendWaitingMessages
+	TestAssert "what was due has come, and what it sent", sCame is "1,2,3,"
+	TestAssert "what is for later waits still", MessageExists(tLater)
+	__CancelMine
+
+	-- one that sends itself again each time does not hold it for ever
+	put 0 into sAgain
+	send "__AgainAndAgain" to me in 0 milliseconds
+	put the milliseconds into tStart
+	TestSendWaitingMessages 200
+	__CancelMine
+	TestAssert "it gives up when its time is over", the milliseconds - tStart < 10000
+	TestAssert "after it has let the message through", sAgain > 0
+end TestSendWaitingMessagesUntilNoneIsDue

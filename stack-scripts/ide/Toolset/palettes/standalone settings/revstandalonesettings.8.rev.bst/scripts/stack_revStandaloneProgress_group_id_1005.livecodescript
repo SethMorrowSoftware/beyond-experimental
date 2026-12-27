@@ -65,6 +65,19 @@ end stopLoading
 -- Fixes different gray backgrounds, making sure differences are visible..
 on calculateColormap
   local tCount
+  -- OXT-Beyond: in a dark window every line was darker than the window,
+  -- and so nearly black. There they are lighter than it, and the line
+  -- that goes round is the lightest
+  if revIDEAppearanceIsDark() then
+    put 1 into tCount
+    repeat for each line tColor in the cColorMap of me
+      if tColor is empty then next repeat
+      put 295 - item 1 of tColor into tColor
+      set the textColor of graphic tCount of me to tColor,tColor,tColor
+      add 1 to tCount
+    end repeat
+    exit calculateColormap
+  end if
   if the platform is "macos" then -- we can just set the default
     put 1 into tCount
     repeat for each line tColor in the cColormap of me

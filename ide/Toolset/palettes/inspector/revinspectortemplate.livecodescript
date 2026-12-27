@@ -23,6 +23,8 @@ on openStack
    
    # Register of IDE messages
    revIDESubscribe "idePreferenceChanged:idePropertyInspector_labels"
+   -- OXT-Beyond: a switch between light and dark (revInspectorBehavior)
+   revIDESubscribe "ideSystemAppearanceChanged"
    
    # Get a list of the properties and groups we'll be displaying
    set the inspectorData of me to revIDEPropertiesInfo(sSelectedObjects)
@@ -35,6 +37,7 @@ end openStack
 on closeStack
    ## Unsubscribe from all messages
    revIDEUnsubscribe "idePreferenceChanged:idePropertyInspector_labels"
+   revIDEUnsubscribe "ideSystemAppearanceChanged"
    
    inspectorClosePopups
    

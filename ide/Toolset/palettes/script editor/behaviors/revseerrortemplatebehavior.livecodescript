@@ -72,6 +72,13 @@ on itemInit pInfo
       put  "No errors occurred" into field 1 of me
    end if
    
+   -- OXT-Beyond: a row's own space is the list's (revIDEListGround)
+   set the backgroundColor of me to revIDEListGround(the long id of stack (revTargetStack(the long id of me)))
+   
+   -- OXT-Beyond: "No errors occurred" is said on the pane itself; before,
+   -- it stood on a strip of the fields' colour, as an error's row does
+   set the opaque of field 1 of me to (tType is not "noerror")
+   
    local tIconId
    put getIconId(tType) into tIconId
    set the icon of button 1 of me to tIconId
@@ -101,12 +108,18 @@ command itemHilite
    end if
    
    if seGetPlatform() is not "MacOS" then
-      set the textColor of field 1 of me to "255,255,255"
+      -- OXT-Beyond: black or white, whichever is read better on that colour
+      -- (in the light appearance it is a light grey, and the words were
+      -- white on it)
+      set the textColor of field 1 of me to revIDEHilitedTextColor(tHiliteColor, false, "Linux")
    end if
+   set the opaque of field 1 of me to true
    set the backgroundColor of field 1 of me to tHiliteColor
 end itemHilite
 
 command itemUnhilite
+   set the opaque of field 1 of me to (the cType of me is not "noerror")
+   
    -- OXT-Beyond: in the dark appearance (revIDEAppearanceIsDark) the
    -- pane's own dark colour under white text; before, a white row whose
    -- text on macOS, left to the appearance, was white too

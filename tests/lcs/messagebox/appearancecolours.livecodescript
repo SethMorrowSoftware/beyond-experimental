@@ -26,14 +26,16 @@ script "TestMessageBoxAppearanceColours"
 -- It also tests that the selection in both fields is drawn in the Script
 -- Editor's highlight colour (__UpdateMessageHilite, from openStack and
 -- from a change to the "editor,hilitecolor" preference), which the
--- stand-in's revSEGetPreference answers from gTestMessageBoxHilite.
+-- stand-in's revSEGetPreference answers from gTestMessageBoxHilite. The
+-- Script Editor's default is another one on a dark background, so the box
+-- asks again when the appearance or the background changes.
 -- Before, both kept a hiliteColor saved in the stack, much too light in
 -- the dark appearance (bwmilby, the forum, 2026-11-09).
 -- In kStubs "|" stands for a return and "~" for a quote.
 constant kStack = "TestMessageBoxAppearanceColoursStack"
 
 constant kBoxHandlers = "ideSystemAppearanceChanged,__RecolorizeMessages,idePreferenceChanged,__UpdateMessageHilite"
-constant kBoxStubs = "local lSelectedCard|command setUpDataView|end setUpDataView|command testUpdateHilite|__UpdateMessageHilite|end testUpdateHilite"
+constant kBoxStubs = "local lSelectedCard|command setUpDataView|end setUpDataView|command testUpdateHilite|__UpdateMessageHilite|end testUpdateHilite|command __UpdateMessageColors|end __UpdateMessageColors"
 
 constant kLineHandlers = "revNextLine,revPrevLine"
 constant kLineStubs = "local lHistory, lHistoryIndex, lNumInHistory, lMatchingHistory, lNumMatching, lMatchingIndex|command testSetHistory pHistory|put pHistory into lHistory|put the number of lines of pHistory into lNumInHistory|put 0 into lHistoryIndex|end testSetHistory"
@@ -187,6 +189,24 @@ on TestHilitePreferenceChange
    send "idePreferenceChanged" && quote & "cScriptEditor,editor,tabdepth" & quote & ", 3" to stack kStack
    TestAssert "not for another preference", the hiliteColor of sSingle is "10,20,30"
 end TestHilitePreferenceChange
+
+-- The Script Editor's answer is another one on a dark background: the
+-- selection follows a switch of the appearance, and a background that the
+-- person picks
+on TestHiliteFollowsAppearanceAndBackground
+   put "178,180,191" into gTestMessageBoxHilite
+   send "ideSystemAppearanceChanged" to stack kStack
+   TestAssert "light: the Single Line message's", the hiliteColor of sSingle is "178,180,191"
+   put "52,62,86" into gTestMessageBoxHilite
+   send "ideSystemAppearanceChanged" to stack kStack
+   TestAssert "dark: the Single Line message's follows", the hiliteColor of sSingle is "52,62,86"
+   TestAssert "dark: the Multiple Lines script's follows", the hiliteColor of sMultiple is "52,62,86"
+
+   put "178,180,191" into gTestMessageBoxHilite
+   send "idePreferenceChanged" && quote & "cScriptEditor,editor,backgroundcolor" & quote & ", 1" to stack kStack
+   TestAssert "another background: the Single Line message's follows", the hiliteColor of sSingle is "178,180,191"
+   TestAssert "another background: the Multiple Lines script's follows", the hiliteColor of sMultiple is "178,180,191"
+end TestHiliteFollowsAppearanceAndBackground
 
 -- With no Script Editor library the selection is the engine's (empty),
 -- not the colour the stack saved

@@ -526,7 +526,7 @@ private command cpBuildSide
    lkGlow tObj, "139,92,246", 16, 110
    get lkIcon("sideMarkIcon", "package", "255,255,255", "28,30,48,50", empty)
    get lkLabel("sideTitle", lkR(66, 21, kSide - 8, 45), "Components", 18, "255,255,255", empty)
-   put lkLabel("sideSub", lkR(66, 45, kSide - 8, 61), "What this install can add", 11, lkColor("muted"), empty) into tObj
+   put lkLabel("sideSub", lkR(66, 45, kSide - 8, 61), "What this install can add", 11, lkColor("sideMuted"), empty) into tObj
    set the dontWrap of tObj to true
    repeat while the formattedWidth of tObj > the width of tObj and the textSize of tObj > 9
       set the textSize of tObj to the textSize of tObj - 1
@@ -555,7 +555,7 @@ private command cpBuildSide
    get lkButton("selNone", kSide - 14 - (kSide - 36) div 2, kHeight - 88, 30, "Clear", "x", "dark", \
          lkColor("violet"), empty, "select-none", (kSide - 36) div 2)
 
-   get lkLabel("navCount", lkR(0, kHeight - 42, kSide, kHeight - 26), empty, 12, lkColor("muted"), empty, "center")
+   get lkLabel("navCount", lkR(0, kHeight - 42, kSide, kHeight - 26), empty, 12, lkColor("sideMuted"), empty, "center")
 end cpBuildSide
 
 -- The boxes the list shows (cpTickHtml), hidden images it shows inline:

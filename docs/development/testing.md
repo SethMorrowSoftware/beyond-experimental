@@ -120,6 +120,7 @@ requirements are not met. Requirements and options are the same as for
 	- `pTarget` is the object to which `pHandlerName` should be dispatched.
 	- `pTimeOut` is the amount of milliseconds to continue testing the result of the handler.
 	- `pParamsArray` is an array of parameters, keyed by the 1-based index of the required parameter to be passed to the handler.
+* `TestSendWaitingMessages pTimeOut`: Let every pending message through that is due, and those that they send in turn. Use it where a test needs what a message does: a `wait` lets messages through for its own length only, which can be too short on a busy machine. It gives up after *pTimeOut* milliseconds (30000 if it is empty).
 * `TestAssertErrorDialog pDescription, pErrorCode`: Assert that this test triggers an errorDialog message with the given error.
 * `TestIsInStandalone()`: Checks if the test is being run by the
 standalone test runner.

@@ -1622,6 +1622,13 @@ end xtcwCodeSpan
 # The welcome
 #
 
+-- Puts the soft light that fills pObj (lkGlowFill) round a place in it
+private command xtcwGlowAt pObj, pX, pY, pRadius
+   set the fillGradient["from"] of pObj to pX & "," & pY
+   set the fillGradient["to"] of pObj to (pX + pRadius) & "," & pY
+   set the fillGradient["via"] of pObj to pX & "," & (pY + pRadius)
+end xtcwGlowAt
+
 -- Before going online: what the chat is, what others see, and a name
 private command xtcwRenderWelcome
    local tX, tY, tW, tObj, tCol, tName, tCardW, tIndex, tIcon, tTitle, tText, tTop, tBottom
@@ -1638,10 +1645,11 @@ private command xtcwRenderWelcome
    put lkBox("w_hero", lkR(tX, tY, tX + tCol, tY + 210), lkColor("teal"), 22, "welcome") into tObj
    lkGradient tObj, "13,148,136|2,132,199|79,70,229", tX & "," & tY, (tX + tCol) & "," & (tY + 210)
    lkShadow tObj, 24, 8, 30
+   -- (three soft lights, each as large as the banner, so that none of them
+   -- shows outside it; they get their places with the banner's height)
    repeat with tIndex = 1 to 3
-      put lkOval("w_glow" & tIndex, lkR(0, 0, item tIndex of "240,180,140", item tIndex of "240,180,140"), "255,255,255", "welcome") into tObj
+      put lkBox("w_glow" & tIndex, lkR(tX, tY, tX + tCol, tY + 210), "255,255,255", 22, "welcome") into tObj
       lkGlowFill tObj, "255,255,255", item tIndex of "60,50,45"
-      set the loc of tObj to tX + tCol * item tIndex of "0.82,0.95,0.62", tY + 210 * item tIndex of "0.3,0.9,0.95"
       set the blendLevel of tObj to 45
    end repeat
    put lkLabel("w_eyebrow", lkR(tX + 36, tY + 30, tX + tCol - 36, tY + 46), "XTALK CHAT", 12, "255,255,255", "welcome") into tObj
@@ -1658,6 +1666,11 @@ private command xtcwRenderWelcome
    put max(tY + 170, the bottom of tObj + 34) into tBottom
    set the rect of graphic "w_hero" to tX, tY, tX + tCol, tBottom
    lkGradientPoints the long id of graphic "w_hero", tX & "," & tY, (tX + tCol) & "," & tBottom
+   repeat with tIndex = 1 to 3
+      set the rect of graphic ("w_glow" & tIndex) to tX, tY, tX + tCol, tBottom
+      xtcwGlowAt the long id of graphic ("w_glow" & tIndex), round(tX + tCol * item tIndex of "0.82,0.95,0.62"), \
+            round(tY + (tBottom - tY) * item tIndex of "0.3,0.9,0.95"), item tIndex of "120,90,70"
+   end repeat
    put tBottom + 26 into tY
 
    -- What others see, in three cards

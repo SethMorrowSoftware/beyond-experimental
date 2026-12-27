@@ -2626,6 +2626,8 @@ command revSEInitialize pDontCheckTarget
    
    # Update the toolbar
    call "update" to group "Toolbar" of me
+   -- OXT-Beyond: with the pictures of the appearance
+   revIDEIconsForAppearance the long id of group "Toolbar" of me
    
    # Make sure the handler list is not showing
    seHideHandlerList

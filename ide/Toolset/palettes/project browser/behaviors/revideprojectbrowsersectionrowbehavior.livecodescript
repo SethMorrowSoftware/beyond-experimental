@@ -89,13 +89,15 @@ setProp dvHilite[pHiliteColor] pBoolean
    # Override basic hilite feature...
    if pBoolean then
       set the foregroundColor of field "type" of me to revIDEHilitedTextColor(pHiliteColor)
-      set the colorOverlay["color"] of button "typeIcon" of me to revIDEHilitedTextColor(pHiliteColor)
       set the foregroundColor of me to revIDEColor("dataView_disclosureIconHiliteColor")
    else
       set the foregroundColor of field "type" of me to revIDEColor("text_1")
-      set the colorOverlay of button "typeIcon" of me to empty
       set the foregroundColor of me to revIDEColor("dataView_disclosureIconColor")
    end if
+
+   -- OXT-Beyond: the row's small pictures and the line under it, for light
+   -- and dark rows and for the chosen one (the Project Browser's pbColorRow)
+   pbColorRow the long id of me, pBoolean, pHiliteColor
 end dvHilite
 
 on mouseUp

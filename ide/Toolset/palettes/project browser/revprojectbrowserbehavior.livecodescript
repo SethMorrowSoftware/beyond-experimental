@@ -568,7 +568,7 @@ command setUpProjectView
    set the viewProp["fixed row height"] of group "objectList" of me to "true"
    set the viewProp["row height"] of group "objectList" of me to the effective textSize of me + 14
    set the viewProp["cache"] of group "objectList" of me to "none"
-   set the viewProp["background color"] of group "objectList" of me to empty
+   set the viewProp["background color"] of group "objectList" of me to revIDEListGround(the long id of me)
    set the viewProp["drop indicator template"] of group "objectList" of me to the long id of group "pbDragIndicator" of card "templates" of this stack
    set the foregroundColor of graphic "indicator" of group "pbDragIndicator" of card "templates" of this stack to revIDEColor("edition_color")
 end setUpProjectView
@@ -618,6 +618,142 @@ function pbRefreshIconName pDark
    if pDark is true then return "white-refresh"
    return "dark-refresh"
 end pbRefreshIconName
+
+-- OXT-Beyond: the pictures of the rows that are dark lines on white
+-- (loadImages puts them on card "templates"). Those of the libraries and of
+-- the headings have colours, which can be seen on any row.
+constant kLinePictures = "stack.png,substack.png,card.png,group.png,button.png,field.png,scrollbar.png,graphic.png,image.png,player.png,widget.png,audioclip.png,videoclip.png,visible_on,visible_off,cantSelect_on,cantSelect_off"
+
+-- OXT-Beyond: colours the line under pRow (the long id of a row, of any
+-- kind) and its small pictures, for the rows' behaviors: when a row is
+-- drawn or chosen (dvHilite), and when its eye or its lock is switched
+-- (__SetBoolProp). The pictures are drawn for light rows, and there they
+-- are as they were. On the dark ones those of stacks, cards, groups, fields
+-- and graphics could hardly be seen, a lock that is off was brighter than
+-- an eye that is on, and the lines between the rows stood out nearly white.
+-- On a chosen row, which is blue in both appearances, the eye was grey on
+-- blue and a button's letter dark on dark; there they have the colour of
+-- the row's words now, and an eye or a lock that is off is halfway to the
+-- blue. pHiliteColor is the colour of the chosen row; pDark, true or false,
+-- answers for that appearance, and empty is the desktop's.
+command pbColorRow pRow, pHilited, pHiliteColor, pDark
+   local tOn, tOff, tPicture
+   if pDark is empty then put revIDEAppearanceIsDark() into pDark
+   if there is a graphic "bottom_border" of pRow then
+      if pDark then
+         set the foregroundColor of graphic "bottom_border" of pRow to "56,56,56"
+      else
+         set the foregroundColor of graphic "bottom_border" of pRow to "234,234,234"
+      end if
+   end if
+   if pHilited is true then
+      put revIDEHilitedTextColor(pHiliteColor) into tOn
+      put pbHalfway(tOn, pHiliteColor) into tOff
+   else if pDark then
+      put "175,175,175" into tOn
+      put "115,115,115" into tOff
+   end if
+   repeat for each item tPicture in "typeIcon,controlIcon,visible,cantSelect"
+      if there is a button tPicture of pRow then
+         pbColorPicture the long id of button tPicture of pRow, tOn, tOff, pHilited
+      end if
+   end repeat
+   -- (a group's picture is dots alone, with nothing between them)
+   if there is an image "groupIcon" of pRow then
+      pbOverlay the long id of image "groupIcon" of pRow, tOn, 255
+   end if
+end pbColorRow
+
+-- the picture of the button pButton of a row in the colour pOn, or pOff for
+-- one that says that something is off; with neither, as it is
+private command pbColorPicture pButton, pOn, pOff, pHilited
+   local tName, tLines
+   put pbPictureName(pButton) into tName
+   if tName is empty then exit pbColorPicture
+   if pOn is not empty and tName is among the items of kLinePictures then
+      put pbLinesOf(tName) into tLines
+   end if
+   if tLines is empty then
+      set the icon of pButton to the id of image tName of card "templates" of me
+      if pHilited is not true then put empty into pOn
+      pbOverlay pButton, pOn, 191
+   else
+      set the icon of pButton to tLines
+      if tName ends with "_off" then put pOff into pOn
+      pbOverlay pButton, pOn, 255
+   end if
+end pbColorPicture
+
+-- OXT-Beyond: the name of the picture on card "templates" that the button
+-- pButton of a row shows, whatever its colour (toggleVisible and
+-- toggleCantSelect of the rows' behaviors ask for it)
+function pbPictureName pButton
+   local tName
+   if there is not an image id (the icon of pButton) of card "templates" of me then return empty
+   put the short name of image id (the icon of pButton) of card "templates" of me into tName
+   if tName ends with " lines" then delete char -6 to -1 of tName
+   return tName
+end pbPictureName
+
+-- the id of a copy of the picture pName of card "templates" that has its
+-- lines alone: black, and as strong as the picture is dark there, so what
+-- was white lets the row through and pbOverlay can give it any colour. It
+-- is made when it is first asked for; empty when there is no such picture
+private function pbLinesOf pName
+   local tFrom, tCopy, tPixels, tAlphas, tStrength, tMost, tMade, tBlack, tLocked, i
+   if there is an image (pName && "lines") of card "templates" of me then
+      return the id of image (pName && "lines") of card "templates" of me
+   end if
+   if there is not an image pName of card "templates" of me then return empty
+   put the long id of image pName of card "templates" of me into tFrom
+   put the imageData of tFrom into tPixels
+   put the alphaData of tFrom into tAlphas
+   put 0 into tMost
+   -- (a pixel is four bytes: nothing, red, green and blue)
+   repeat with i = 1 to the number of bytes of tAlphas
+      put (255 - (byteToNum(byte 4 * i - 2 of tPixels) * 299 + byteToNum(byte 4 * i - 1 of tPixels) * 587 \
+            + byteToNum(byte 4 * i of tPixels) * 114) / 1000) * byteToNum(byte i of tAlphas) / 255 into tStrength[i]
+      put max(tMost, tStrength[i]) into tMost
+   end repeat
+   if tMost < 1 then return empty
+   repeat with i = 1 to the number of bytes of tAlphas
+      put numToByte(round(tStrength[i] * 255 / tMost)) after tMade
+      put numToByte(0) & numToByte(0) & numToByte(0) & numToByte(0) after tBlack
+   end repeat
+   -- (nobody is told of the new image)
+   put the lockMessages into tLocked
+   lock messages
+   create invisible image (pName && "lines") in card "templates" of me
+   put it into tCopy
+   set the rect of tCopy to the rect of tFrom
+   set the imageData of tCopy to tBlack
+   set the alphaData of tCopy to tMade
+   set the lockMessages to tLocked
+   return the short id of tCopy
+end pbLinesOf
+
+-- the picture pObject drawn in pColor, as far as pOpacity (0 to 255) says;
+-- with no colour, as it is
+private command pbOverlay pObject, pColor, pOpacity
+   if pColor is empty then
+      set the colorOverlay of pObject to empty
+   else
+      set the colorOverlay["color"] of pObject to pColor
+      set the colorOverlay["opacity"] of pObject to pOpacity
+   end if
+end pbOverlay
+
+-- the colour halfway between two; the first when either is not given as
+-- red, green and blue
+private function pbHalfway pColor, pOther
+   local tChannel, tMixed
+   if the number of items of pColor is not 3 or the number of items of pOther is not 3 then return pColor
+   repeat with tChannel = 1 to 3
+      if item tChannel of pColor is not a number or item tChannel of pOther is not a number then return pColor
+      put round((item tChannel of pColor + item tChannel of pOther) / 2) into item tChannel of tMixed
+   end repeat
+   return tMixed
+end pbHalfway
 
 command buildProjectView pRememberExpansion
    local tStacks, tFrontScripts, tBackScripts,tRow, tVisibleROws, tChildren

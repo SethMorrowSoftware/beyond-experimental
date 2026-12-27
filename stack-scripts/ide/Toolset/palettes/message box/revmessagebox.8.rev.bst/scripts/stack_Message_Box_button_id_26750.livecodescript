@@ -78,7 +78,8 @@ setProp dvHilite[pHiliteColor] pBoolean
       set the backgroundColor of field "scriptLines" of me to  revIDEColor("dataView_TextHiliteColor")
       set the backgroundColor of field "behaviorScriptLines" of me to  revIDEColor("dataView_TextHiliteColor")
       
-      set the colorOverlay["color"] of image lIcon of me to revIDEColor("dataView_TextHiliteColor")
+      -- OXT-Beyond: a colour that can be seen on the chosen row
+      set the colorOverlay["color"] of image lIcon of me to revIDEHilitedTextColor(pHiliteColor)
    else
       set the foregroundColor of field "control name" of me to revIDEColor("text_1")
       set the foregroundColor of field "scriptLines" of me to  revIDEColor("text_3")
@@ -87,7 +88,8 @@ setProp dvHilite[pHiliteColor] pBoolean
       set the backgroundColor of field "scriptLines" of me to revIDEColor("dataView_hiliteColor")
       set the backgroundColor of field "behaviorScriptLines" of me to revIDEColor("dataView_hiliteColor")
       
-      set the colorOverlay of image lIcon of me to empty
+      -- OXT-Beyond: light on a dark row
+      revIDELightenPicture the long id of image lIcon of me
    end if
 end dvHilite
 

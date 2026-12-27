@@ -171,7 +171,9 @@ on redrawMainGroup
    set the vScroll of group "thumbgroup" to 0
    
    -- the refresh icon
-   if the systemAppearance is "dark" then
+   -- OXT-Beyond: revIDEAppearanceIsDark, not the systemAppearance, which
+   -- is always light on Linux: the icon was black on a dark theme's black
+   if revIDEAppearanceIsDark() then
       set the icon of button "Refresh" of this card to 225202
    else
       set the icon of button "Refresh" of this card to 225203

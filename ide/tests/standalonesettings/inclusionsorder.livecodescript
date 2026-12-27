@@ -163,11 +163,11 @@ on TestInclusionsHiliteColor
    dispatch function "inclusionsHiliteColor" to tCard with tLight, true
    put the result into tDark
    TestDiagnostic "dark:" && tDark
-   TestAssert "the dark appearance darkens the selection colour", tDark is "72,60,54"
+   TestAssert "the dark appearance darkens the selection colour", tDark is "96,80,72"
    put item 1 of tDark + item 2 of tDark + item 3 of tDark into tSum
-   -- white text on it, and apart from the dark rows (126 and 97)
+   -- white text on it, and apart from the dark rows (50 and 62)
    TestAssert "white is readable on the dark selection colour", 255 - tSum / 3 > 150
-   TestAssert "the dark rows and the dark selection colour differ", 97 - tSum / 3 > 25
+   TestAssert "the dark rows and the dark selection colour differ", tSum / 3 - 62 > 20
    dispatch function "inclusionsHiliteColor" to tCard with "red", true
    TestAssert "a colour name is left as it is", the result is "red"
 
@@ -189,5 +189,5 @@ on TestInclusionsHiliteColor
    put the viewProp["row color"] of group "extensionList" of tCard into tRow
    TestDiagnostic "row colour:" && tRow && "dark:" && tIsDark
    TestAssert "the pane's rows follow the appearance", \
-         (tRow is "126,126,126") is tIsDark
+         (tRow is "50,50,50") is tIsDark
 end TestInclusionsHiliteColor

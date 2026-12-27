@@ -503,6 +503,11 @@ on systemAppearanceChanged
       revIDEAppBrowserAppearance
    catch tError
    end try
+   -- and the windows whose buttons have pictures for each appearance theirs
+   try
+      revIDEIconsAppearanceChanged
+   catch tError
+   end try
    pass systemAppearanceChanged
 end systemAppearanceChanged
 
