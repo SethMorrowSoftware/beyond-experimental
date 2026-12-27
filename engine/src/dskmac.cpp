@@ -1649,10 +1649,9 @@ public:
         if (m_stream == NULL)
             return Seek(-1, 0);
         
-        if (ungetc(p_char, m_stream) != p_char)
-            return false;
-        
-        return true;
+        // OXT-Beyond: ungetc gives back an unsigned char, so for one that is not
+        //   ASCII this said that nothing had been put back, though it had been.
+        return ungetc((unsigned char)p_char, m_stream) != EOF;
 	}
 	
 	virtual int64_t Tell(void)

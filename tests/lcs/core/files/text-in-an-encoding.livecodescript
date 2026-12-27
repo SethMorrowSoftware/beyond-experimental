@@ -116,6 +116,27 @@ on TestLineEndsAtTheEnd
    end repeat
 end TestLineEndsAtTheEnd
 
+-- What follows a CR is given back, whatever its bytes are
+private function __Accented
+   return numToChar(233)
+end __Accented
+
+on TestLinesThatBeginWithOtherLetters
+   local tEncoding
+   repeat for each item tEncoding in "native," & kEncodings
+      TestAssertIs tEncoding & ", an accented letter after a CR", \
+            __Read("one" & __CR() & __Accented() & "t" & __CR() & "z", tEncoding, "for 1 line", 4), \
+            "[one/][<E9>t/][z]eof[]eof"
+      TestAssertIs tEncoding & ", the last letter of all", \
+            __Read("one" & __CR() & __Accented(), tEncoding, "for 1 line", 3), "[one/][<E9>]eof[]eof"
+      if tEncoding is not "native" then
+         TestAssertIs tEncoding & ", an emoji after a CR", \
+               __Read("one" & __CR() & __Emoji() & "t" & __CR() & "z", tEncoding, "for 1 line", 4), \
+               "[one/][<1F600>t/][z]eof[]eof"
+      end if
+   end repeat
+end TestLinesThatBeginWithOtherLetters
+
 -- Where a line ends in CR, what follows it has been read as well, and is given back: it is
 -- not in what is read at another place, and what is written goes to where the next line
 -- starts
@@ -263,7 +284,7 @@ on TestLinesOfAProgram
    put sFolder & "/sent.txt" into tFile
    put "/bin/cat" && tFile into tProgram
    repeat for each item tEncoding in kEncodings
-      put textEncode("one" & __CR() & "two" & crlf & __Emoji() & "three", tEncoding) \
+      put textEncode("one" & __CR() & __Accented() & "two" & crlf & __Emoji() & "three", tEncoding) \
             into url ("binfile:" & tFile)
       put empty into tSaid
       open process tProgram for tEncoding text read
@@ -273,6 +294,6 @@ on TestLinesOfAProgram
          put "[" & __Spelled(it) & "]" & tResult after tSaid
       end repeat
       close process tProgram
-      TestAssertIs tEncoding, tSaid, "[one/][two/][<1F600>three]eof"
+      TestAssertIs tEncoding, tSaid, "[one/][<E9>two/][<1F600>three]eof"
    end repeat
 end TestLinesOfAProgram

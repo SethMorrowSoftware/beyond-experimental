@@ -367,6 +367,7 @@ lcs: core/files/text-in-an-encoding: TestCodepointsInEachEncoding  # 9.6.3 gives
 - lcs: core/files/text-in-an-encoding: TestEmojiFirst  # 9.6.3 crashes on a line that begins with an emoji; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/text-in-an-encoding: TestLineEndsAtTheEnd  # 9.6.3 reads one byte of the LF of a CR LF in UTF-16 and UTF-32; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/text-in-an-encoding: TestLinesInEachEncoding  # 9.6.3 reads one byte of the LF of a CR LF in UTF-16 and UTF-32; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/files/text-in-an-encoding: TestLinesThatBeginWithOtherLetters  # 9.6.3 crashes on a line that begins with an emoji; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/files/text-line-endings: TestBinaryAndReadingAsBefore  # 9.6.3 cannot compile the script: the textLineEndings, new after 0.2.8 (#714)
 lcs: core/files/text-line-endings: TestCRLFWritesCRLF  # 9.6.3 cannot compile the script: the textLineEndings, new after 0.2.8 (#714)
 lcs: core/files/text-line-endings: TestCRWritesCR  # 9.6.3 cannot compile the script: the textLineEndings, new after 0.2.8 (#714)
