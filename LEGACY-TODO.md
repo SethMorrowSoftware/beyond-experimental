@@ -394,10 +394,10 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/object.h:1851](engine/src/object.h#L1851) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:175](engine/src/paragraf.cpp#L175) `TODO: trunctation`
 - [engine/src/paragraf.cpp:2338](engine/src/paragraf.cpp#L2338) `TODO: truncation if the paragraph would be too long`
-- [engine/src/paragraf.cpp:2501](engine/src/paragraf.cpp#L2501) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:2517](engine/src/paragraf.cpp#L2517) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:2694](engine/src/paragraf.cpp#L2694) `TODO: is this necessary with the ICU break iterator?`
-- [engine/src/paragraf.cpp:2712](engine/src/paragraf.cpp#L2712) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.cpp:2504](engine/src/paragraf.cpp#L2504) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:2520](engine/src/paragraf.cpp#L2520) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:2697](engine/src/paragraf.cpp#L2697) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.cpp:2715](engine/src/paragraf.cpp#L2715) `TODO: is this necessary with the ICU break iterator?`
 - [engine/src/paragraf.h:919](engine/src/paragraf.h#L919) `TODO: this should probably return a StringRef or a codepoint...`
 - [engine/src/platform-recorder.cpp:55](engine/src/platform-recorder.cpp#L55) `TODO - compression`
 - [engine/src/platform.h:35](engine/src/platform.h#L35) `COCOA-TODO: Remove external declaration.`

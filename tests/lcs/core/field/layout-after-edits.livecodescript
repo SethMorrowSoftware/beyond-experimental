@@ -425,6 +425,25 @@ on TestStyleWithNothingToDelete
    TestAssertIs "in an empty field", the text of field "Text", "a"
 end TestStyleWithNothingToDelete
 
+-- Text put in the place of several runs, in the field that has the focus: the lines
+-- still have the runs that are gone, until they are laid out again. The engine looked
+-- at those (only an engine with AddressSanitizer always notices).
+on TestTextPutIntoSeveralRuns
+   _MakeField
+   select after field "Text"
+   repeat with tWord = 1 to 8 step 2
+      set the textStyle of word tWord of line 1 of field "Text" to "bold"
+   end repeat
+   put "new" into word 2 to 7 of line 1 of field "Text"
+   TestAssertIs "the text", word 1 to 3 of field "Text", "The new lazy"
+   TestAssert "all is where a new field has it", _IsAsFresh()
+
+   -- and with a line that goes, too
+   set the textStyle of word 2 of line 2 of field "Text" to "italic"
+   put "one" into char 5 to the number of chars of line 1 of field "Text" + 5 of field "Text"
+   TestAssert "over the end of a line", _IsAsFresh()
+end TestTextPutIntoSeveralRuns
+
 -- A line that has nothing but white space: a soft break right after another one, or
 -- a tab that did not fit into the line before it. The engine ended.
 on TestRectOfALineOfSpaces

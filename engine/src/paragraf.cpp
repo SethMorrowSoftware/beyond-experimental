@@ -2434,7 +2434,10 @@ Boolean MCParagraph::finsertnew(MCStringRef p_string)
 		focusedindex = 0;
 	}
 
-	state &= PS_HILITED;
+	// OXT-Beyond: whether the lines have blocks that a deletion before this freed is
+	//   still so. That was forgotten here, and setselectionindex then asked those
+	//   blocks for their ranges.
+	state &= PS_HILITED | PS_LINES_NOT_SYNCHED;
 
 	return t_need_recompute;
 }
