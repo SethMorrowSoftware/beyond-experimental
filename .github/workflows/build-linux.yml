@@ -3284,6 +3284,19 @@ jobs:
           python3 tools/ci/graphic_mouse_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/graphic-mouse-check.log"
 
+      # What the pointer tool moves, sizes, copies or makes with the
+      # system's mouse, while a handler waits, opens a dialog or does
+      # something else in the middle: up to 0.2.10 an object could go on
+      # with the pointer after the button had come up
+      # (tools/ci/pointer_tool_mouse_check.py)
+      - name: Pointer tool mouse check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/pointer_tool_mouse_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/pointer-tool-mouse-check.log"
+
       # A message that comes up while a script waits "with messages" (a
       # socket's, or one that a click's handler sends) comes at once: up to
       # 0.2.9 it came when something else woke the engine, or at the end of
