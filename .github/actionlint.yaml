@@ -1,0 +1,7 @@
+# actionlint checks the workflows (ci-checks.yml). These are the runners that
+# its list does not have yet.
+self-hosted-runner:
+  labels:
+    # GitHub's own image with macOS 27, on Apple silicon: it has the name of
+    # its Xcode, and there is no "macos-27"
+    - xcode-27

@@ -63,7 +63,6 @@
 
 #include "native-layer.h"
 
-#include "stackfileformat.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -458,95 +457,6 @@ void MCWidget::OnClose()
 Exec_stat MCWidget::handle(Handler_type p_type, MCNameRef p_method, MCParameter *p_parameters, MCObject *p_passing_object)
 {
 	return MCControl::handle(p_type, p_method, p_parameters, p_passing_object);
-}
-
-uint32_t MCWidget::getminimumstackfileversion(void)
-{
-	return kMCStackFileFormatVersion_8_0;
-}
-
-IO_stat MCWidget::load(IO_handle p_stream, uint32_t p_version)
-{
-	IO_stat t_stat;
-    
-	if ((t_stat = MCObject::load(p_stream, p_version)) != IO_NORMAL)
-		return checkloadstat(t_stat);
-    
-    MCNewAutoNameRef t_kind;
-    if ((t_stat = IO_read_nameref_new(&t_kind, p_stream, true)) != IO_NORMAL)
-        return checkloadstat(t_stat);
-    
-    MCAutoValueRef t_rep;
-    if ((t_stat = IO_read_valueref_new(&t_rep, p_stream)) != IO_NORMAL)
-        return checkloadstat(t_stat);
-    
-    if (t_stat == IO_NORMAL)
-    {
-        MCValueRef t_actual_rep;
-        if (*t_rep != kMCNull)
-            t_actual_rep = *t_rep;
-        else
-            t_actual_rep = nil;
-        
-        bind(*t_kind, t_actual_rep);
-    }
-    
-	if ((t_stat = loadpropsets(p_stream, p_version)) != IO_NORMAL)
-		return checkloadstat(t_stat);
-    
-    return checkloadstat(t_stat);
-}
-
-IO_stat MCWidget::save(IO_handle p_stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	/* If the file format doesn't support widgets, skip the widget */
-	if (p_version < kMCStackFileFormatVersion_8_0)
-	{
-		return IO_NORMAL;
-	}
-
-    // Make the widget generate a rep.
-	MCAutoValueRef t_rep;
-	if (m_widget != nil)
-    {
-		MCWidgetOnSave(m_widget, &t_rep);
-        // A widget might not have an OnSave handler (e.g. colorswatch widget)
-        if (*t_rep == nil)
-            t_rep = kMCNull;
-    }
-	else if (m_rep != nil)
-		t_rep = m_rep;
-	else
-	{
-		// If the rep is nil, then an error must have been thrown, so we still
-		// save, but without any state for this widget.
-		t_rep = kMCNull;
-	}
-	
-    // The state of the IO.
-    IO_stat t_stat;
-    
-    // First the widget code.
-    if ((t_stat = IO_write_uint1(OT_WIDGET, p_stream)) != IO_NORMAL)
-        return t_stat;
-    
-    // Save the object state.
-    if ((t_stat = MCObject::save(p_stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-		return t_stat;
-    
-    // Now the widget kind.
-    if ((t_stat = IO_write_nameref_new(m_kind, p_stream, true)) != IO_NORMAL)
-        return t_stat;
-    
-    // Now the widget's rep.
-    if ((t_stat = IO_write_valueref_new(*t_rep, p_stream)) != IO_NORMAL)
-        return t_stat;
-    
-    if ((t_stat = savepropsets(p_stream, p_version)) != IO_NORMAL)
-        return t_stat;
-    
-    // We are done.
-    return t_stat;
 }
 
 MCControl *MCWidget::clone(Boolean p_attach, Object_pos p_position, bool invisible)

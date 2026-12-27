@@ -64,6 +64,10 @@ to 'dynamic'.
 adorned group - effective layerMode is set to 'dynamic'.
 4. You have a container <layerMode> on a non-group or an
 adorned or opaque group - effective layerMode is set to 'static'.
+5. You have a container <layerMode> on a group with a <blendLevel> other
+than 0, or on any object with a non-copy/blendSrcOver ink - effective
+layerMode is set to 'dynamic', as the engine has to put the object
+together before it can blend it with what is below.
 
 **Scrolling**
 
@@ -109,7 +113,7 @@ can be returned to 'static'
 > of the stack is not empty.
 
 References: compositorTileSize (property), compositorType (property),
-compositorCacheLimit (property)
+compositorCacheLimit (property), blendLevel (property), ink (property)
 
 Tags: windowing
 

@@ -27,14 +27,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define	W32DC_H
 
 #include "uidc.h"
-#include "w32flst.h"
 #include "w32-events.h"
 
 #define CWM_TASKBAR_NOTIFICATION (WM_USER + 1)
 #define CWM_RELAUNCH (WM_USER + 3)
 // OXT-Beyond: posted to the invisible window when the engine finds that
 // Windows' appearance (light or dark) is not the one its colours and windows
-// were last set for (MCWin32FollowSystemAppearance, w32dcs.cpp)
+// were last set for (MCWin32FollowSystemAppearance, w32-appearance.cpp)
 #define CWM_APPEARANCE_CHANGED (WM_USER + 7)
 
 #define MC_WIN_CLASS_NAME		"MCWinClass"
@@ -150,10 +149,7 @@ class MCScreenDC : public MCUIDC
 	uint2 beeppitch;
 	uint2 beepduration;
 	Boolean grabbed;
-	Boolean grabbingclipboard;
-	Boolean exposures;
 	HANDLE mutex;
-	Boolean owndnd;
 	HWND invisiblehwnd;
 	UINT mousetimer;
 
@@ -162,22 +158,18 @@ class MCScreenDC : public MCUIDC
 	MCWindowsMouseState m_mouse;
 
 	bool backdrop_active;
-	bool backdrop_hard;
 	HWND backdrop_window;
 	MCColor backdrop_colour;
 
 	// IM-2014-04-17: [[ Bug 12223 ]] Size and scale of backdrop window
 	MCRectangle m_backdrop_rect;
 	MCGFloat m_backdrop_scale;
+	bool m_backdrop_over_taskbar = false;
 
 	// MM-2014-04-08: [[ Bug 12058 ]] Update back_pattern to be a MCPatternRef.
 	MCPatternRef backdrop_pattern;
-	
-	MCImage *backdrop_badge;
 
 	HDC m_printer_dc;
-	bool m_printer_dc_locked;
-	bool m_printer_dc_changed;
 
 	HANDLE m_srgb_profile;
 
@@ -189,9 +181,6 @@ class MCScreenDC : public MCUIDC
 	NONCLIENTMETRICSW m_metrics_non_client;
 
 protected:
-	static uint4 pen_inks[];
-	static uint4 image_inks[];
-
 	uint2 opened;
 public:
 
@@ -200,9 +189,7 @@ public:
 	HMENU f_icon_menu;
 #endif
 
-	int4 system_codepage;
 	int4 input_codepage;
-	HKL input_default_keyboard;
 
 	// in w32dc.cc
 	MCScreenDC();
@@ -211,8 +198,6 @@ public:
 	virtual bool hasfeature(MCPlatformFeature p_feature);
 
 	// in w32dcs.cc
-	virtual void setstatus(MCStringRef status);
-
 	virtual Boolean open();
 	virtual Boolean close(Boolean force);
 	
@@ -259,7 +244,6 @@ public:
 	virtual void uniconifywindow(Window window);
 	
 	virtual void setname(Window window, MCStringRef newname);
-	virtual void setcmap(MCStack *sptr);
 	virtual void sync(Window w);
 	virtual void beep();
 	virtual void showtaskbar();
@@ -269,14 +253,9 @@ public:
 	// --tperry 11th October 2025: Dark mode detection
 	virtual void getsystemappearance(MCSystemAppearance &r_appearance);
 
-	// OXT-Beyond: the light appearance for a page that is printed (w32dcs.cpp)
+	// OXT-Beyond: the light appearance for a page that is printed (w32-appearance.cpp)
 	virtual bool forcelightappearance(bool p_force);
 
-	virtual void setgraphicsexposures(Boolean on, MCStack *sptr);
-	virtual void copyarea(Drawable source, Drawable dest, int2 depth,
-	                      int2 sx, int2 sy, uint2 sw, uint2 sh,
-                          int2 dx, int2 dy, uint4 rop);
-																	
 	virtual MCColorTransformRef createcolortransform(const MCColorSpaceInfo& info);
 	virtual void destroycolortransform(MCColorTransformRef transform);
 	virtual bool transformimagecolors(MCColorTransformRef transform, MCImageBitmap *image);
@@ -309,17 +288,20 @@ public:
 	virtual Boolean istripleclick();
 	virtual uint1 fontnametocharset(MCStringRef p_fontname);
 	virtual void clearIME(Window w);
-	virtual void openIME();
 	virtual void activateIME(Boolean activate);
 	virtual void closeIME();
 
-	virtual void enablebackdrop(bool p_hard);
-	virtual void disablebackdrop(bool p_hard);
+	virtual void enablebackdrop(void);
+	virtual void disablebackdrop(void);
 
 	// MM-2014-04-08: [[ Bug 12058 ]] Update prototype to take a MCPatternRef.
-	virtual void configurebackdrop(const MCColor& p_color, MCPatternRef p_pattern, MCImage *p_badge);
+	virtual void configurebackdrop(const MCColor& p_color, MCPatternRef p_pattern);
 
 	virtual void assignbackdrop(enum Window_mode p_mode, Window p_window);
+	virtual void hidebackdrop(bool p_hide);
+	virtual void placebackdrop(void);
+
+	virtual void bringprogramtofront(void);
 
 	virtual void seticon(uint4 p_icon);
 	virtual void seticonmenu(MCStringRef p_menu);
@@ -329,13 +311,6 @@ public:
 	
 	virtual MCPrinter *createprinter(void);
 	virtual bool listprinters(MCStringRef& r_printers);
-
-	//
-
-	virtual int4 getsoundvolume(void);
-	virtual void setsoundvolume(int4 p_volume);
-	virtual void startplayingsound(IO_handle p_stream, MCObject *p_callback, bool p_next, int p_volume);
-	virtual void stopplayingsound(void);
 
 	//
 
@@ -356,8 +331,6 @@ public:
 
 	Boolean isgrabbed();
 	void setgrabbed(Boolean newgrab);
-
-	uint2 getncolors();
 
 	void appendevent(MCEventnode *tptr);
 	// Lets a message wait for its turn, with the modifier keys and the time as they are
@@ -408,7 +381,6 @@ public:
 	HDC getdsthdc(void) const;
 
 	void restackwindows(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
-	void hidebackdrop(Boolean p_hide);
 
 	void redrawbackdrop(void);
 
@@ -420,12 +392,6 @@ public:
 	uint32_t getscreenydpi(void) const { return m_metrics_y_dpi; }
 	const NONCLIENTMETRICSW& getnonclientmetrics(void) const { return m_metrics_non_client; }
 
-	// These rountines convert a UTF-8 string into with a 'WIDE' or 'ANSI'
-	// string suitable for passing to a windows API W or A function. The
-	// caller is reponsible for freeing the returned string.
-	static LPWSTR convertutf8towide(const char *p_utf8_string);
-	static LPCSTR convertutf8toansi(const char *p_utf8_string);
-
 private:
 	void startleavecheck(void);
 
@@ -433,7 +399,7 @@ private:
 	 * WM_SETTINGCHANGE or WM_DISPALYCHANGE message. */
 	void updatemetrics(void);
 
-	bool initialisebackdrop(void);
+	void initialisebackdrop(void);
 	void finalisebackdrop(void);
 };
 
@@ -445,11 +411,6 @@ inline Boolean MCScreenDC::isgrabbed()
 inline void MCScreenDC::setgrabbed(Boolean newgrab)
 {
 	grabbed = newgrab;
-}
-
-inline uint2 MCScreenDC::getncolors()
-{
-	return ncolors;
 }
 
 inline HWND MCScreenDC::getinvisiblewindow(void)
@@ -490,5 +451,13 @@ inline HDC MCScreenDC::getdsthdc(void) const
 // DCs made the same way, once. (Defined in w32flst.cpp.)
 HDC MCWin32GetScreenSourceDC(void);
 HDC MCWin32GetScreenDestinationDC(void);
+
+// A bitmap of 32 bits a pixel, its first row at the top, whose bits the engine can read and
+// write too (w32misc.cpp)
+bool create_temporary_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bitmap, void*& r_bits);
+
+// What the backdrop covers: the main screen but for the taskbar, or with it when a script has
+// hidden the taskbar before (w32-backdrop.cpp)
+MCRectangle MCWindowsGetRectOfBackdrop(const MCDisplay& p_main, bool p_over_taskbar);
 
 #endif

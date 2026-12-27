@@ -329,6 +329,55 @@ on TestNumberOfAScale
    TestAssert "the scale looks the same when it is opened again", _IsOpenedAgain()
 end TestNumberOfAScale
 
+-- The card draws the handles of a selected object, and of a polygon whose points are edited,
+-- above all objects. They come, change and go with it.
+on TestHandles
+   local tColor, tWhat
+   put the selectionHandleColor into tColor
+   set the selectGroupedControls to true
+   repeat for each item tHandles in "selected,edited"
+      put tHandles && "polygon:" into tWhat
+      _ShowStack
+      _MakePolygon tHandles
+      TestAssert tWhat && "its handles", _IsDrawn()
+      set the selectionHandleColor to "red"
+      TestAssert tWhat && "another selectionHandleColor", _IsDrawn()
+      set the lockLoc of graphic "Thing" to true
+      TestAssert tWhat && "lockLoc", _IsDrawn()
+      set the visible of graphic "Thing" to false
+      TestAssert tWhat && "hidden", _IsDrawn()
+      set the visible of graphic "Thing" to true
+      TestAssert tWhat && "shown again", _IsDrawn()
+      delete graphic "Thing"
+      TestAssert tWhat && "deleted", _IsDrawn()
+      _MakePolygon tHandles
+      group graphic "Thing"
+      set the name of last group to "Around"
+      if tHandles is "selected" then set the selected of graphic "Thing" to true
+      set the lockLoc of group "Around" to true
+      set the rect of group "Around" to 70, 60, 130, 90
+      TestAssert tWhat && "in a group", _IsDrawn()
+      set the hScroll of group "Around" to 20
+      TestAssert tWhat && "in a group with another hScroll", _IsDrawn()
+      set the vScroll of group "Around" to 10
+      TestAssert tWhat && "in a group with another vScroll", _IsDrawn()
+      set the left of group "Around" to 20
+      TestAssert tWhat && "in a group that moves", _IsDrawn()
+      delete group "Around"
+      TestAssert tWhat && "deleted with its group", _IsDrawn()
+      set the selectionHandleColor to tColor
+   end repeat
+   set the selectGroupedControls to false
+end TestHandles
+
+private command _MakePolygon pHandles
+   create graphic "Thing"
+   set the style of graphic "Thing" to "polygon"
+   set the points of graphic "Thing" to "60,50" & return & "120,60" & return & "90,100"
+   if pHandles is "edited" then set the editMode of graphic "Thing" to "polygon"
+   else set the selected of graphic "Thing" to true
+end _MakePolygon
+
 -- An image that is given another picture, or another mask, shows it
 on TestAnotherPicture
    local tFile, tPNG, tMask, tObject, tShown
@@ -627,14 +676,22 @@ end TestSettingsOfGroupScrolled
 constant kLooks = "button rectangle,button checkbox,button option,button comboBox,button tabbed,button icon,graphic rectangle,image plain,scrollbar scale,scrollbar scrollbar,scrollbar progress,field text,field list,field table,group named,group scrolled"
 constant kNotByChance = "selected,style,angle,startAngle,arcAngle,roundRadius"
 
-private command _SetByChance pSeed
-   local tSettings, tObjects, tObject, tKind, tLine, tText, tValue, tWrong
+-- In a stack with acceleratedRendering they are also in layers of their own, and what is kept
+-- of them is looked at only now and then. (On Linux the pattern of letters begins where they
+-- do, and in such a layer that is another place of the window.)
+private command _SetByChance pSeed, pAccelerated
+   local tSettings, tObjects, tObject, tKind, tLine, tText, tValue, tDone, tWrong
    _ShowStack
    _MakeImage
    set the visible of image "Picture" to false
    put _Settings() into tSettings
    filter tSettings without "[#~-]*"
    filter tSettings without empty
+   if pAccelerated then
+      filter tSettings without "*Pattern*"
+      filter tSettings without ("*" & tab & "patterns*")
+      set the acceleratedRendering of this stack to true
+   end if
    set the randomSeed to pSeed
    repeat with tRound = 1 to 12
       put empty into tObjects
@@ -646,8 +703,11 @@ private command _SetByChance pSeed
          set the name of tObject to the short id of tObject
          set the itemDelimiter to comma
          set the loc of tObject to random(kWidth), random(kHeight)
+         if pAccelerated then set the layerMode of tObject to any item of "static,dynamic,dynamic"
+         if pAccelerated and tKind is "graphic" then set the antialiased of tObject to false
          put tObject & return after tObjects
       end repeat
+      put 0 into tDone
       repeat 40 times
          put any line of tObjects into tObject
          repeat forever
@@ -658,6 +718,7 @@ private command _SetByChance pSeed
             put item 3 to -1 of tLine into tText
             put any item of tText into tText
             set the itemDelimiter to comma
+            if pAccelerated and tValue is "antialiased" then next repeat
             if tValue is not among the items of kNotByChance then exit repeat
          end repeat
          put tValue && "of" && tObject && "=" && tText into tLine
@@ -666,6 +727,11 @@ private command _SetByChance pSeed
          catch tError
             next repeat
          end try
+         if pAccelerated then
+            add 1 to tDone
+            get _Screen()
+            if tDone mod 5 is not 0 then next repeat
+         end if
          if not _IsDrawn() then
             put "seed" && pSeed & ", round" && tRound & "," && tLine & ":" && sDifference & return after tWrong
          end if
@@ -678,12 +744,20 @@ private command _SetByChance pSeed
    repeat for each line tLine in tWrong
       TestDiagnostic tLine
    end repeat
+   if pAccelerated then set the acceleratedRendering of this stack to false
    TestAssertIs "settings by chance" && pSeed && "that the window did not show", the number of lines of tWrong, 0
 end _SetByChance
 
 on TestSettingsByChance
    put 64 into sFar
-   _SetByChance 1
-   _SetByChance 2
-   _SetByChance 3
+   _SetByChance 1, false
+   _SetByChance 2, false
+   _SetByChance 3, false
 end TestSettingsByChance
+
+on TestSettingsByChanceAccelerated
+   put 64 into sFar
+   _SetByChance 1, true
+   _SetByChance 13, true
+   _SetByChance 28, true
+end TestSettingsByChanceAccelerated

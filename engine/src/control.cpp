@@ -91,6 +91,9 @@ MCControl::MCControl()
 	m_layer_mode_hint = kMCLayerModeHintStatic;
     m_layer_has_clip_rect = false;
     m_layer_clip_rect = kMCEmptyRectangle;
+#ifdef _MAC_DESKTOP
+	m_tick_posted = false;
+#endif
 }
 
 MCControl::MCControl(const MCControl &cref) : MCObject(cref)
@@ -115,6 +118,9 @@ MCControl::MCControl(const MCControl &cref) : MCObject(cref)
 	m_layer_mode_hint = cref . m_layer_mode_hint;
     m_layer_has_clip_rect = cref.m_layer_has_clip_rect;
     m_layer_clip_rect = cref.m_layer_clip_rect;
+#ifdef _MAC_DESKTOP
+	m_tick_posted = false;
+#endif
 }
 
 MCControl::~MCControl()
@@ -408,12 +414,44 @@ void MCControl::timer(MCNameRef mptr, MCParameter *params)
 		MCObject::timer(mptr, params);
 }
 
+#ifdef _MAC_DESKTOP
+// Before OS X 10.10 a default button pulsed and a progress bar moved. For that they were
+// drawn again at every tick of a timer, which is not done any more. The ticks are still
+// there for as long as the control can be seen: each one ends a "wait for messages", and a
+// script may need that without knowing it
+void MCControl::posttick(MCNameRef p_message, uint4 p_delay)
+{
+	if (m_tick_posted)
+		return;
+	m_tick_posted = true;
+	MCscreen -> addtimer(this, p_message, p_delay);
+}
+
+void MCControl::tick(MCNameRef p_message, uint4 p_delay, bool p_again)
+{
+	m_tick_posted = false;
+	if (opened == 0 || !p_again || !isvisible())
+		return;
+	if (getstack() -> isvisible() && !getstack() -> isiconic())
+		posttick(p_message, p_delay);
+	else
+		// (the ticks go on when the control is drawn again)
+		layer_redrawall();
+}
+#endif
+
 uint2 MCControl::gettransient() const
 {
 	if (state & CS_KFOCUSED && MCThemeGetLook() == LF_MOTIF
 	        && !(extraflags & EF_NO_FOCUS_BORDER))
 		return MCfocuswidth;
 	return 0;
+}
+
+void MCControl::dirtyhandles(void)
+{
+	if (getselected())
+		getcard()->dirtyselection(rect);
 }
 
 void MCControl::select()
@@ -497,8 +535,9 @@ Boolean MCControl::del(bool p_check_flag)
 	}
 
 	// IM-2016-10-05: [[ Bug 17008 ]] Dirty selection handles when object deleted
-	if (getselected())
-		getcard()->dirtyselection(rect);
+	// OXT-Beyond: (also those of an editMode, and of what is in a group)
+	if (opened)
+		dirtyhandles();
 
     // IM-2012-05-16 [[ BZ 10212 ]] deleting the dragtarget control in response
     // to a 'dragdrop' message would leave the drag pointing to the deleted
@@ -661,11 +700,6 @@ void MCControl::undo(Ustruct *us)
 void MCControl::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite)
 {
 	fprintf(stderr, "Control: ERROR tried to draw control id %d\n", obj_id);
-}
-
-IO_stat MCControl::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	return MCObject::save(stream, p_part, p_force_ext, p_version);
 }
 
 Boolean MCControl::kfocusset(MCControl *target)
@@ -1597,6 +1631,8 @@ Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
 {
 	if (state & (CS_HSCROLL | CS_VSCROLL))
 	{
+		// OXT-Beyond: a handler of scrollbarDrag can delete it
+		MCObjectKeeper t_keeper(this);
 		if (state & CS_HSCROLL && hsb != nil)
 			hsb->mfocus(x, y);
 		else if (vsb != nil)
@@ -1649,6 +1685,7 @@ Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
 
 Boolean MCControl::sbdown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (flags & F_HSCROLLBAR && MCU_point_in_rect(hsb->getrect(), mx, my))
 	{
 		state |= CS_HSCROLL;
@@ -1672,6 +1709,7 @@ Boolean MCControl::sbdown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 //   a crash.
 Boolean MCControl::sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (state & CS_HSCROLL)
 	{
 		state &= ~CS_HSCROLL;
@@ -1694,6 +1732,7 @@ Boolean MCControl::sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 Boolean MCControl::sbdoubledown(uint2 which, MCScrollbar *hsb,
                                 MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (flags & F_HSCROLLBAR
 	        && MCU_point_in_rect(hsb->getrect(), mx, my))
 	{
@@ -1715,6 +1754,7 @@ Boolean MCControl::sbdoubledown(uint2 which, MCScrollbar *hsb,
 
 Boolean MCControl::sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (state & CS_HSCROLL)
 	{
 		state &= ~CS_HSCROLL;
@@ -1732,6 +1772,22 @@ Boolean MCControl::sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 		return True;
 	}
 	return False;
+}
+
+// OXT-Beyond: takes away the scrollbar of a field or a group. A script can do that in a
+//   handler of the message that this very scrollbar sends when the mouse moves it. It was
+//   freed at once then, which ended the engine. Now that is as with any other object that a
+//   script deletes, and who still needs it can keep it (MCObjectKeeper)
+void MCControl::discardscrollbar(MCScrollbar *&x_scrollbar)
+{
+	if (x_scrollbar == nullptr)
+		return;
+
+	while (x_scrollbar->getopened() != 0)
+		x_scrollbar->close();
+	x_scrollbar->removereferences();
+	x_scrollbar->scheduledelete();
+	x_scrollbar = nullptr;
 }
 
 Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
@@ -1778,8 +1834,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 			{
 				// PM-2015-07-16: [[ Bug 11569 ]] Unset CS_HSCROLL when the hscrollBar of a control is set to false
 			    state &= ~CS_HSCROLL;
-				delete hsb;
-				hsb = NULL;
+				discardscrollbar(hsb);
 				if (opened)
 					setsbrects();
 			}
@@ -1821,8 +1876,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 			{
 				// PM-2015-07-16: [[ Bug 11569 ]] Unset CS_VSCROLL when the vscrollBar of a control is set to false
 				state &= ~CS_VSCROLL;
-				delete vsb;
-				vsb = NULL;
+				discardscrollbar(vsb);
 				if (opened)
 					setsbrects();
 			}
@@ -1865,8 +1919,10 @@ void MCControl::drawfocus(MCDC *dc, const MCRectangle &dirty)
 		return;
 	MCRectangle trect;
 	trect = MCU_reduce_rect(rect, -MCfocuswidth);
+	// (A theme draws it inside of a control that has nothing beyond its rect drawn again, as
+	// an image: around it, it would stay on the screen when the focus has gone)
 	if (MCThemeGetCurrent() == NULL ||
-		!MCThemeGetCurrent() -> drawfocusborder(dc, dirty, trect))
+		!MCThemeGetCurrent() -> drawfocusborder(dc, dirty, gettransient() == 0 ? rect : trect))
 	{
 		setforeground(dc, DI_FOCUS, False, True);
 		if (IsMacEmulatedLF())

@@ -89,6 +89,28 @@ struct MCTileCacheSprite
 	// The 2d array of tiles currently cached for this sprite. An index of 0
 	// means an uncached location.
 	uint16_t *tiles;
+	// OXT-Beyond: whether it is in the frame that is put together.
+	bool in_frame;
+};
+
+// OXT-Beyond: a layer of the frame that is put together, or a scenery layer of the last one.
+struct MCTileCacheFrameLayer
+{
+	// The layer as it was handed in, but for its id, which is the one of this frame.
+	MCTileCacheLayer layer;
+	// The part of its region that is seen.
+	MCRectangle32 visible_region;
+	// Its id in the last frame, or 0 if it was not in it.
+	uint32_t old_id;
+	// Whether it is a sprite.
+	bool is_sprite;
+};
+
+struct MCTileCacheFrameLayerList
+{
+	MCTileCacheFrameLayer *contents;
+	uint32_t length;
+	uint32_t capacity;
 };
 
 struct MCTileCacheTileList
@@ -212,6 +234,11 @@ struct MCTileCache
 	// The list of sprite tiles to render for the current frame.
 	MCTileCacheRenderList sprite_render_list;
 	
+	// OXT-Beyond: the layers of the current frame, from the top to the bottom.
+	MCTileCacheFrameLayerList frame_layers;
+	// OXT-Beyond: the scenery layers of the last frame, the one with id 1 first.
+	MCTileCacheFrameLayerList last_scenery;
+	
 	// The 2d array of tile frontiers, used to calculate which tiles to render.
 	MCTileCacheFrontier *frontiers;
 	
@@ -246,6 +273,13 @@ static void MCTileCacheEmptyTile(MCTileCacheRef self, uint32_t index);
 static void MCTileCacheRenderListReset(MCTileCacheRef self, MCTileCacheRenderList& x_list);
 static void MCTileCacheRenderListDestroy(MCTileCacheRef self, MCTileCacheRenderList& x_list);
 static void MCTileCacheRenderListPush(MCTileCacheRef self, MCTileCacheRenderList& x_list, uint32_t tile);
+
+static void MCTileCacheFrameLayerListDestroy(MCTileCacheRef self, MCTileCacheFrameLayerList& x_list);
+static MCTileCacheFrameLayer *MCTileCacheFrameLayerListPush(MCTileCacheRef self, MCTileCacheFrameLayerList& x_list);
+
+static void MCTileCacheSyncLayers(MCTileCacheRef self);
+static void MCTileCacheTileScenery(MCTileCacheRef self, const MCTileCacheFrameLayer& layer);
+static void MCTileCacheTileSprite(MCTileCacheRef self, const MCTileCacheFrameLayer& layer);
 
 static void MCTileCacheRenderSpriteTiles(MCTileCacheRef self);
 static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self);
@@ -408,6 +442,8 @@ void MCTileCacheDestroy(MCTileCacheRef self)
 	MCMemoryDeleteArray(self -> display_list);
 	MCTileCacheRenderListDestroy(self, self -> scenery_render_list);
 	MCTileCacheRenderListDestroy(self, self -> sprite_render_list);
+	MCTileCacheFrameLayerListDestroy(self, self -> frame_layers);
+	MCTileCacheFrameLayerListDestroy(self, self -> last_scenery);
 	
 	// Finally the state structure.
 	MCMemoryDelete(self);
@@ -670,6 +706,9 @@ void MCTileCacheFlush(MCTileCacheRef self)
 	
 	// Reset the display list frontier.
 	self -> display_list_frontier = 0;
+	
+	// There is no last frame any more.
+	self -> last_scenery . length = 0;
 	
 	// The tile count always starts off at 1 since 0 is the unused tile index.
 	if (self -> tile_capacity > 0)
@@ -1018,8 +1057,8 @@ static MCTileCacheRectangle MCTileCacheComputeOccludedTiles(MCTileCacheRef self,
 
 static void MCTileCacheFlushCellsContainingLayers(MCTileCacheRef self, uint32_t p_first_layer, uint32_t p_last_layer, const MCRectangle32& p_region)
 {
-	// Do nothing if the tilecache is invalid.
-	if (!self -> valid)
+	// Do nothing if the tilecache is invalid, or there is no region.
+	if (!self -> valid || p_region . width <= 0 || p_region . height <= 0)
 		return;
 
 	// Compute the cells touched.
@@ -1072,34 +1111,36 @@ static void MCTileCacheFlushCellsContainingLayers(MCTileCacheRef self, uint32_t 
 		}
 }
 
-void MCTileCacheInsertScenery(MCTileCacheRef self, uint32_t p_before_layer, const MCRectangle32& p_region)
+// Throw away the tiles in the region that have the layer in them.
+static void MCTileCacheRemoveScenery(MCTileCacheRef self, uint32_t p_layer, const MCRectangle32& p_region)
 {
-	// If we are inserting at the start, there is nothing to do.
-	if (p_before_layer == 1)
-		return;
-
-	// When we insert a scenery layer, we need to flush any tiles that contain layers before and after.
-	MCTileCacheFlushCellsContainingLayers(self, p_before_layer - 1, p_before_layer, p_region);
-}
-
-void MCTileCacheRemoveScenery(MCTileCacheRef self, uint32_t p_layer, const MCRectangle32& p_region)
-{
-	// When removing a scenery layer, we need only flush any tiles containing it.
 	MCTileCacheFlushCellsContainingLayers(self, p_layer, p_layer, p_region);
 }
 
-void MCTileCacheReshapeScenery(MCTileCacheRef self, uint32_t p_layer, const MCRectangle32& p_old_region, const MCRectangle32& p_new_region)
+// Throw away the tiles in the region that have both layers above and layers below the place
+// right under the given layer in them: they were drawn without what is there now.
+static void MCTileCacheInsertScenery(MCTileCacheRef self, uint32_t p_after_layer, const MCRectangle32& p_region)
 {
-	// Remove the layer for the old region.
-	MCTileCacheRemoveScenery(self, p_layer, p_old_region);
-	// Add the layer for the new region.
-	MCTileCacheInsertScenery(self, p_layer + 1, p_new_region);
+	// Nothing is cached for layers above the first.
+	if (p_after_layer == 0)
+		return;
+
+	MCTileCacheFlushCellsContainingLayers(self, p_after_layer, p_after_layer + 1, p_region);
+}
+
+void MCTileCacheForgetScenery(MCTileCacheRef self, uint32_t p_layer)
+{
+	// If the tilecache is invalid or clean, or it is a new layer, there is nothing to do.
+	if (!self -> valid || self -> clean || p_layer == 0 || p_layer > self -> last_scenery . length)
+		return;
+
+	MCTileCacheRemoveScenery(self, p_layer, self -> last_scenery . contents[p_layer - 1] . visible_region);
 }
 
 void MCTileCacheUpdateScenery(MCTileCacheRef self, uint32_t p_layer, const MCRectangle32& p_region)
 {
 	// When updating a scenery layer, we need only flush any tiles touching it and the update region.
-	MCTileCacheFlushCellsContainingLayers(self, p_layer, p_layer, p_region);
+	MCTileCacheRemoveScenery(self, p_layer, p_region);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1329,6 +1370,18 @@ void MCTileCacheRemoveSprite(MCTileCacheRef self, uint32_t p_id)
 	if (p_id == 0)
 		return;
 
+	MCTileCacheForgetSprite(self, p_id);
+
+	// OXT-Beyond: make room for another sprite.
+	memset(MCTileCacheGetSprite(self, p_id), 0, sizeof(MCTileCacheSprite));
+}
+
+void MCTileCacheForgetSprite(MCTileCacheRef self, uint32_t p_id)
+{
+	// If the tilecache is invalid or clean, or there is no sprite yet, there is nothing to do.
+	if (!self -> valid || self -> clean || p_id == 0)
+		return;
+
 	// Get the sprite ptr
 	MCTileCacheSprite *t_sprite;
 	t_sprite = MCTileCacheGetSprite(self, p_id);
@@ -1338,6 +1391,11 @@ void MCTileCacheRemoveSprite(MCTileCacheRef self, uint32_t p_id)
 	for(int32_t y = t_sprite -> top; y < t_sprite -> bottom; y++)
 		for(int32_t x = t_sprite -> left; x < t_sprite -> right; x++)
 			MCTileCacheDirtyTile(self, *MCTileCacheGetSpriteCell(self, p_id, x, y));
+
+	MCMemoryDeleteArray(t_sprite -> tiles);
+	t_sprite -> tiles = nil;
+	t_sprite -> left = t_sprite -> right = 0;
+	t_sprite -> top = t_sprite -> bottom = 0;
 }
 
 void MCTileCacheScrollSprite(MCTileCacheRef self, uint32_t p_id, int32_t p_dx, int32_t p_dy)
@@ -1411,6 +1469,17 @@ void MCTileCacheUpdateSprite(MCTileCacheRef self, uint32_t p_id, const MCRectang
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static void MCTileCacheDestroyDirtyTiles(MCTileCacheRef self)
+{
+	while(self -> dirty_tiles . first != 0)
+	{
+		uint32_t t_tile;
+		t_tile = MCTileCacheTileListPop(self, self -> dirty_tiles);
+		MCTileCacheTileListPush(self, self -> empty_tiles, t_tile);
+		MCTileCacheDestroyTile(self, t_tile, false);
+	}
+}
+
 void MCTileCacheBeginFrame(MCTileCacheRef self)
 {
 	// If the tilecache is invalid, do nothing.
@@ -1433,13 +1502,7 @@ void MCTileCacheBeginFrame(MCTileCacheRef self)
 	}
 	
 	// Flush all the dirty tiles.
-	while(self -> dirty_tiles . first != 0)
-	{
-		uint32_t t_tile;
-		t_tile = MCTileCacheTileListPop(self, self -> dirty_tiles);
-		MCTileCacheTileListPush(self, self -> empty_tiles, t_tile);
-		MCTileCacheDestroyTile(self, t_tile, false);
-	}
+	MCTileCacheDestroyDirtyTiles(self);
 
 	// Reset the display list.
 	self -> display_list_frontier = 0;
@@ -1451,6 +1514,11 @@ void MCTileCacheBeginFrame(MCTileCacheRef self)
 	// Reset the scenery control list.
 	self -> scenery_renderers_frontier = 0;
 	
+	// There are no layers yet.
+	self -> frame_layers . length = 0;
+	for(uint32_t i = 0; i < self -> sprite_count; i++)
+		self -> sprites[i] . in_frame = false;
+	
 	// Move the start of the inactive tile list to the start of the used tiles.
 	self -> inactive_tile_index = self -> used_tiles . first;
 	
@@ -1460,6 +1528,21 @@ void MCTileCacheBeginFrame(MCTileCacheRef self)
 
 void MCTileCacheEndFrame(MCTileCacheRef self)
 {
+	// OXT-Beyond: now that all the layers are known, throw away what does not fit them any
+	// more, and then work out which tiles they need.
+	if (self -> valid)
+	{
+		MCTileCacheSyncLayers(self);
+		MCTileCacheDestroyDirtyTiles(self);
+	}
+	for(uint32_t i = 0; self -> valid && i < self -> frame_layers . length; i++)
+	{
+		if (self -> frame_layers . contents[i] . is_sprite)
+			MCTileCacheTileSprite(self, self -> frame_layers . contents[i]);
+		else
+			MCTileCacheTileScenery(self, self -> frame_layers . contents[i]);
+	}
+	
 	// Destroy the frontiers array.
 	MCMemoryDeleteArray(self -> frontiers);
 	self -> frontiers = nil;
@@ -1485,6 +1568,20 @@ void MCTileCacheEndFrame(MCTileCacheRef self)
 	// Free the temporary tile (if there).
 	MCMemoryDeallocate(self -> temporary_tile);
 	self -> temporary_tile = nil;
+
+	// OXT-Beyond: keep the scenery layers for the next frame.
+	uint32_t t_scenery_count;
+	t_scenery_count = 0;
+	for(uint32_t i = 0; i < self -> frame_layers . length; i++)
+		if (!self -> frame_layers . contents[i] . is_sprite)
+			self -> frame_layers . contents[t_scenery_count++] = self -> frame_layers . contents[i];
+	self -> frame_layers . length = t_scenery_count;
+	
+	MCTileCacheFrameLayerList t_last_scenery;
+	t_last_scenery = self -> last_scenery;
+	self -> last_scenery = self -> frame_layers;
+	self -> frame_layers = t_last_scenery;
+	self -> frame_layers . length = 0;
 
 	// The tilecache is no longer clean.
 	self -> clean = false;
@@ -1972,6 +2069,102 @@ static void MCTileCacheRenderListPush(MCTileCacheRef self, MCTileCacheRenderList
 
 ////////////////////////////////////////////////////////////////////////////////
 //
+//  LAYERS OF A FRAME
+//
+//  OXT-Beyond: The layers of a frame are only collected while the card hands them in, and
+//  turned into tiles at its end. A tile of scenery is kept with the range of layers that is
+//  drawn in it, and is used again where a frame needs that range. So before any is looked
+//  up, those must go which were drawn without a layer that is in their range now, or with
+//  one that is not.
+//
+
+static void MCTileCacheFrameLayerListDestroy(MCTileCacheRef self, MCTileCacheFrameLayerList& x_list)
+{
+	MCMemoryDeleteArray(x_list . contents);
+	x_list . contents = nil;
+	x_list . capacity = 0;
+	x_list . length = 0;
+}
+
+static MCTileCacheFrameLayer *MCTileCacheFrameLayerListPush(MCTileCacheRef self, MCTileCacheFrameLayerList& x_list)
+{
+	if (x_list . length == x_list . capacity &&
+		!MCMemoryResizeArray(x_list . capacity != 0 ? x_list . capacity * 2 : 16, x_list . contents, x_list . capacity))
+	{
+		MCTileCacheInvalidate(self);
+		return nil;
+	}
+
+	return &x_list . contents[x_list . length++];
+}
+
+static inline bool MCTileCacheIsSameRegion(const MCRectangle32& p_left, const MCRectangle32& p_right)
+{
+	return p_left . x == p_right . x && p_left . y == p_right . y &&
+			p_left . width == p_right . width && p_left . height == p_right . height;
+}
+
+// Compare the layers with those of the last frame, and throw away what does not fit them:
+// the sprites that are gone, and the tiles of scenery with a layer in their range that is
+// new, gone or at another place. (That a layer shows something else cannot be seen here.
+// MCTileCacheUpdateSprite and MCTileCacheUpdateScenery are told so.)
+static void MCTileCacheSyncLayers(MCTileCacheRef self)
+{
+	for(uint32_t i = 0; i < self -> sprite_count; i++)
+		if (self -> sprites[i] . renderer . callback != nil && !self -> sprites[i] . in_frame)
+			MCTileCacheRemoveSprite(self, i + 1);
+	
+	// If the tilecache is clean, there was no last frame.
+	if (self -> clean)
+		return;
+	
+	// The scenery layers of the last frame had the ids 1, 2, 3 and so on from the top to
+	// the bottom, so those that are still there come in increasing order. A layer that has
+	// changed places is taken as one that is gone and one that is new.
+	uint32_t t_last_id;
+	t_last_id = 0;
+	for(uint32_t i = 0; i < self -> frame_layers . length; i++)
+	{
+		MCTileCacheFrameLayer& t_layer = self -> frame_layers . contents[i];
+		if (t_layer . is_sprite)
+			continue;
+		
+		if (t_layer . old_id <= t_last_id || t_layer . old_id > self -> last_scenery . length)
+		{
+			t_layer . old_id = 0;
+			MCTileCacheInsertScenery(self, t_last_id, t_layer . visible_region);
+			continue;
+		}
+		
+		// The layers that were between this one and the one before are gone.
+		while(++t_last_id < t_layer . old_id)
+		{
+			MCTileCacheForgetScenery(self, t_last_id);
+			self -> scenery_map[t_last_id] = 0;
+		}
+		
+		// What a layer shows moves with its region, also where the part of it that is seen
+		// is the same as before.
+		const MCTileCacheFrameLayer& t_last_layer = self -> last_scenery . contents[t_last_id - 1];
+		if (!MCTileCacheIsSameRegion(t_layer . visible_region, t_last_layer . visible_region) ||
+			!MCTileCacheIsSameRegion(t_layer . layer . region, t_last_layer . layer . region))
+		{
+			MCTileCacheForgetScenery(self, t_last_id);
+			MCTileCacheInsertScenery(self, t_last_id, t_layer . visible_region);
+		}
+		
+		self -> scenery_map[t_last_id] = t_layer . layer . id;
+	}
+	
+	while(++t_last_id <= self -> last_scenery . length)
+	{
+		MCTileCacheForgetScenery(self, t_last_id);
+		self -> scenery_map[t_last_id] = 0;
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//
 //  DISPLAY LIST MANAGEMENT
 //
 
@@ -2171,10 +2364,6 @@ void MCTileCacheRenderScenery(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 	if (!self -> valid)
 		return;
 		
-	// If the tilecache is clean, reset the id.
-	if (self -> clean)
-		x_layer . id = 0;
-		
 	// Allocate a new layer id.
 	uint32_t t_layer_id;
 	t_layer_id = ++self -> scenery_renderers_frontier;
@@ -2191,14 +2380,31 @@ void MCTileCacheRenderScenery(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 	self -> scenery_renderers[self -> scenery_renderers_frontier] . callback = x_layer . callback;
 	self -> scenery_renderers[self -> scenery_renderers_frontier] . context = x_layer . context;
 	
-	// Update the scenery mapping.
-	if (x_layer . id != 0)
-		self -> scenery_map[x_layer . id] = t_layer_id;
+	// Keep the layer until all of them are known.
+	MCTileCacheFrameLayer *t_layer;
+	t_layer = MCTileCacheFrameLayerListPush(self, self -> frame_layers);
+	if (t_layer == nil)
+		return;
+	t_layer -> layer = x_layer;
+	t_layer -> layer . id = t_layer_id;
+	t_layer -> visible_region = MCRectangle32Intersect(x_layer . region, x_layer . clip);
+	t_layer -> old_id = self -> clean ? 0 : x_layer . id;
+	t_layer -> is_sprite = false;
+	
+	// Update the layer id to return.
+	x_layer . id = t_layer_id;
+}
+
+static void MCTileCacheTileScenery(MCTileCacheRef self, const MCTileCacheFrameLayer& p_layer)
+{
+	// Nothing of it is seen.
+	if (p_layer . visible_region . width <= 0 || p_layer . visible_region . height <= 0)
+		return;
 	
 	// Compute the affected and occluded tiles.
 	MCTileCacheRectangle t_affected_cells, t_inside_cells;
-	t_affected_cells = MCTileCacheComputeTouchedTiles(self, x_layer . region);
-	t_inside_cells = MCTileCacheComputeOccludedTiles(self, x_layer . region);
+	t_affected_cells = MCTileCacheComputeTouchedTiles(self, p_layer . visible_region);
+	t_inside_cells = MCTileCacheComputeOccludedTiles(self, p_layer . visible_region);
 
 	// Iterate over the affected frontiers from top to bottom.
 	for(int32_t y = t_affected_cells . top; y < t_affected_cells . bottom; y++)
@@ -2216,7 +2422,7 @@ void MCTileCacheRenderScenery(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 				
 			// Check to see if the tile occludes or not.
 			bool t_occludes;
-			if (x_layer . is_opaque && x_layer . opacity == 255)
+			if (p_layer . layer . is_opaque && p_layer . layer . opacity == 255)
 				t_occludes = y >= t_inside_cells . top && y < t_inside_cells . bottom &&
 								x >= t_inside_cells . left && x < t_inside_cells . right;
 			else
@@ -2225,13 +2431,13 @@ void MCTileCacheRenderScenery(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 			// If the frontier is empty, then update the first layer.
 			if (MCTileCacheFrontierIsEmpty(t_frontier))
 			{
-				t_frontier -> first_layer = t_layer_id;
-				t_frontier -> old_first_layer = x_layer . id;
+				t_frontier -> first_layer = p_layer . layer . id;
+				t_frontier -> old_first_layer = p_layer . old_id;
 			}
 			
 			// Always update the last layer.
-			t_frontier -> last_layer = t_layer_id;
-			t_frontier -> old_last_layer = x_layer . id;
+			t_frontier -> last_layer = p_layer . layer . id;
+			t_frontier -> old_last_layer = p_layer . old_id;
 			
 			// If the cell needs flushing, then flush it (which also marks the
 			// frontier as occluded).
@@ -2239,9 +2445,6 @@ void MCTileCacheRenderScenery(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 				MCTileCacheRenderSceneryTile(self, x, y, t_frontier, true);
 		}
 	}
-	
-	// Update the layer id to return.
-	x_layer . id = t_layer_id;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2304,8 +2507,10 @@ void MCTileCacheRenderSprite(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 	if (!self -> valid)
 		return;
 	
-	// If the tilecache is clean, then reset the id.
-	if (self -> clean)
+	// If the tilecache is clean, then reset the id. OXT-Beyond: The same if it is not (any
+	// more) the id of a sprite of this layer.
+	if (self -> clean || x_layer . id > self -> sprite_count ||
+		(x_layer . id != 0 && MCTileCacheGetSprite(self, x_layer . id) -> renderer . context != x_layer . context))
 		x_layer . id = 0;
 	
 	// If the layer id is 0, then we must create the sprite.
@@ -2313,9 +2518,30 @@ void MCTileCacheRenderSprite(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 		!MCTileCacheInsertSprite(self, x_layer . callback, x_layer . context, x_layer . id))
 		return;
 	
+	MCTileCacheGetSprite(self, x_layer . id) -> in_frame = true;
+	
+	// Keep the layer until all of them are known.
+	MCTileCacheFrameLayer *t_layer;
+	t_layer = MCTileCacheFrameLayerListPush(self, self -> frame_layers);
+	if (t_layer == nil)
+		return;
+	t_layer -> layer = x_layer;
+	t_layer -> visible_region = MCRectangle32Intersect(x_layer . region, x_layer . clip);
+	t_layer -> old_id = 0;
+	t_layer -> is_sprite = true;
+}
+
+static void MCTileCacheTileSprite(MCTileCacheRef self, const MCTileCacheFrameLayer& p_frame_layer)
+{
+	const MCTileCacheLayer& t_layer = p_frame_layer . layer;
+	
 	// Compute the visible region of the sprite in global co-ords.
 	MCRectangle32 t_visible;
-	t_visible = MCRectangle32Intersect(MCRectangle32FromMCRectangle(self -> viewport), MCRectangle32Intersect(x_layer . region, x_layer . clip));
+	t_visible = MCRectangle32Intersect(MCRectangle32FromMCRectangle(self -> viewport), p_frame_layer . visible_region);
+	
+	// Nothing of it is seen.
+	if (t_visible . width <= 0 || t_visible . height <= 0)
+		return;
 
 	// Compute the region of the canvas touched by the sprite (in tiles).
 	MCTileCacheRectangle t_affected_cells;
@@ -2348,11 +2574,11 @@ void MCTileCacheRenderSprite(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 	
 	// Get the sprite pointer.
 	MCTileCacheSprite *t_sprite;
-	t_sprite = MCTileCacheGetSprite(self, x_layer . id);
+	t_sprite = MCTileCacheGetSprite(self, t_layer . id);
 
 	// Compute the visible rect in tile co-ords.
 	MCRectangle32 t_visible_tile_rect;
-	t_visible_tile_rect = MCRectangle32Offset(t_visible, t_sprite->xorg - x_layer.region.x, t_sprite->yorg - x_layer.region.y);
+	t_visible_tile_rect = MCRectangle32Offset(t_visible, t_sprite->xorg - t_layer.origin_x, t_sprite->yorg - t_layer.origin_y);
 
 	// Compute the visible tiles of the sprite.
 	MCTileCacheRectangle t_visible_tiles;
@@ -2364,7 +2590,7 @@ void MCTileCacheRenderSprite(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 	// Make sure the entire visible tiles rect fits in the sprites 'window'.
 	// This might alter one or other of the visible tiles array and sprite
 	// origin.
-	if (!MCTileCacheExpandSprite(self, x_layer . id, t_visible_tiles))
+	if (!MCTileCacheExpandSprite(self, t_layer . id, t_visible_tiles))
 		return;
 
 	// This is true if we've already output the layer marker into the display
@@ -2379,15 +2605,15 @@ void MCTileCacheRenderSprite(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 		// Compute the top and bottom canvas cell the current row of sprite tiles
 		// covers - these can be between 0 and self -> tiles_down.
 		int32_t t_canvas_top, t_canvas_bottom;
-		t_canvas_top = MCMax(0, MCTileCacheTileFloor(self, x_layer . region . y + y * self -> tile_size - t_sprite -> yorg));
-		t_canvas_bottom = MCMin(self -> tiles_down - 1, MCTileCacheTileCeiling(self, x_layer . region . y + y * self -> tile_size - t_sprite -> yorg));
+		t_canvas_top = MCMax(0, MCTileCacheTileFloor(self, t_layer . origin_y + y * self -> tile_size - t_sprite -> yorg));
+		t_canvas_bottom = MCMin(self -> tiles_down - 1, MCTileCacheTileCeiling(self, t_layer . origin_y + y * self -> tile_size - t_sprite -> yorg));
 		for(int32_t x = t_visible_tiles . left; x < t_visible_tiles . right; x++)
 		{
 			// Compute the left and right canvas cell the current row of sprite
 			// tiles covers - these can be between 0 and self -> tiles_across.
 			int32_t t_canvas_left, t_canvas_right;
-			t_canvas_left = MCMax(0, MCTileCacheTileFloor(self, x_layer . region . x + x * self -> tile_size - t_sprite -> xorg));
-			t_canvas_right = MCMin(self -> tiles_across - 1, MCTileCacheTileCeiling(self, x_layer . region . x + x * self -> tile_size - t_sprite -> xorg));
+			t_canvas_left = MCMax(0, MCTileCacheTileFloor(self, t_layer . origin_x + x * self -> tile_size - t_sprite -> xorg));
+			t_canvas_right = MCMin(self -> tiles_across - 1, MCTileCacheTileCeiling(self, t_layer . origin_x + x * self -> tile_size - t_sprite -> xorg));
 
 			// Check to see if the sprite's tile is occluded
 			if (MCTileCacheFrontierIsOccluded(&self -> frontiers[t_canvas_top * self -> tiles_across + t_canvas_left]) &&
@@ -2405,7 +2631,7 @@ void MCTileCacheRenderSprite(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 				t_layer_begun = true;
 			}
 
-			MCTileCacheRenderSpriteTile(self, x, y, x_layer . id, x_layer . is_opaque);
+			MCTileCacheRenderSpriteTile(self, x, y, t_layer . id, t_layer . is_opaque);
 		}
 	}
 	
@@ -2413,14 +2639,14 @@ void MCTileCacheRenderSprite(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 	// tiles.
 	if (t_layer_begun)
 		MCTileCachePushBeginLayerOntoDisplayList(self,
-					-t_sprite -> xorg + x_layer . region . x - self -> viewport . x, -t_sprite -> yorg + x_layer . region . y - self -> viewport . y,
-					x_layer . clip,
-					x_layer . opacity,
-					x_layer . ink);
+					-t_sprite -> xorg + t_layer . origin_x - self -> viewport . x, -t_sprite -> yorg + t_layer . origin_y - self -> viewport . y,
+					t_layer . clip,
+					t_layer . opacity,
+					t_layer . ink);
 					
 	// Finally, if the sprite is opaque, then occlude any frontiers that the
 	// sprite covers. (Note only do this if we are rendering with full opacity).
-	if (x_layer . is_opaque && x_layer . opacity == 255)
+	if (t_layer . is_opaque && t_layer . opacity == 255)
 	{
 		// Compute the region of the canvas touched by the sprite.
 		MCTileCacheRectangle t_inside_cells;

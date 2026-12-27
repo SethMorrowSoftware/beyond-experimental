@@ -256,6 +256,8 @@ on:
       - 'tools/ci/window-check/mac.txt'
       - 'tools/ci/screen-check/windows.txt'
       - 'tools/ci/screen-check/mac.txt'
+      - 'tools/ci/snapshot-check/windows.txt'
+      - 'tools/ci/snapshot-check/mac*.txt'
       - 'tools/ci/window-frame-check.livecodescript'
       - 'tools/ci/window_frame_check.py'
       - 'tools/ci/dark-switch-check.livecodescript'
@@ -1813,7 +1815,8 @@ jobs:
           # Yaru's GTK 2 themes, Ubuntu MATE's own among them (and the
           # murrine engine some draw with): the menus' marks under a
           # desktop's own dark themes; python3-xlib:
-          # the clipboard check's clipboard manager; xsettingsd and the
+          # the clipboard check's clipboard manager; python3-gi: the
+          # snapshot check's stand-in for a desktop's portal; xsettingsd and the
           # DejaVu fonts: the HiDPI check's settings manager and its text;
           # gsettings-desktop-schemas (GNOME's color-scheme key): the
           # desktop appearance check; GStreamer's base, good and libav
@@ -1835,9 +1838,10 @@ jobs:
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
                 xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
                 xserver-xorg-core xserver-xorg-video-dummy x11-xserver-utils
-                gnome-themes-extra gtk2-engines-pixbuf python3-xlib
+                gnome-themes-extra gtk2-engines-pixbuf python3-xlib python3-gi
                 mate-themes ubuntu-mate-themes yaru-theme-gtk gtk2-engines-murrine
-                xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
+                xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb
+                pulseaudio pulseaudio-utils)
           while read -r soname use deb rpm rest; do
             case $soname in ''|'#'*) continue ;; esac
             if apt-cache show --no-all-versions "${deb}t64" > /dev/null 2>&1; then
@@ -2175,7 +2179,8 @@ jobs:
           # Yaru's GTK 2 themes, Ubuntu MATE's own among them (and the
           # murrine engine some draw with): the menus' marks under a
           # desktop's own dark themes; python3-xlib:
-          # the clipboard check's clipboard manager; xsettingsd and the
+          # the clipboard check's clipboard manager; python3-gi: the
+          # snapshot check's stand-in for a desktop's portal; xsettingsd and the
           # DejaVu fonts: the HiDPI check's settings manager and its text;
           # gsettings-desktop-schemas (GNOME's color-scheme key): the
           # desktop appearance check; GStreamer's base, good and libav
@@ -2197,9 +2202,10 @@ jobs:
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
                 xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
                 xserver-xorg-core xserver-xorg-video-dummy x11-xserver-utils
-                gnome-themes-extra gtk2-engines-pixbuf python3-xlib
+                gnome-themes-extra gtk2-engines-pixbuf python3-xlib python3-gi
                 mate-themes ubuntu-mate-themes yaru-theme-gtk gtk2-engines-murrine
-                xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
+                xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb
+                pulseaudio pulseaudio-utils)
           while read -r soname use deb rpm rest; do
             case $soname in ''|'#'*) continue ;; esac
             if apt-cache show --no-all-versions "${deb}t64" > /dev/null 2>&1; then
@@ -2825,6 +2831,18 @@ jobs:
           /usr/bin/python3 tools/ci/screen_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/screen-check.log"
 
+      # The pictures that scripts take of the screen, also those where the user
+      # draws the area: which part of which stack each shows, and that nothing
+      # stays behind on the screen (tools/ci/snapshot_check.py,
+      # tools/ci/snapshot-check)
+      - name: Snapshot check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/snapshot_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/snapshot-check.log"
+
       # The systemAppearance follows the desktop's light or dark setting
       # (GNOME's color-scheme) only while a script has set the
       # useDesktopAppearance, and systemAppearanceChanged comes once for
@@ -2912,6 +2930,24 @@ jobs:
           /usr/bin/python3 tools/ci/drawing_diff.py check --old "$old" \
             --new "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --out "$RUNNER_TEMP/logs/drawing-diff" \
             --changed tools/ci/drawing-changed-linux.txt
+
+      # The controls that the desktop's theme draws, and the engine's own in
+      # each lookAndFeel: that release and this build show the same cards with
+      # all of them, in every state that a script and the mouse can put them
+      # in, with each theme of GTK that is installed. No pixel, no click and
+      # nothing that a script reads of them may differ, but for what
+      # tools/ci/theme-changed-linux.txt names, with the reason
+      # (tools/ci/theme_check.py). The pictures of a difference are in the
+      # logs. About three minutes
+      - name: Theme check with the newest release
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 15
+        run: |
+          old=$(find "$RUNNER_TEMP/drawing-base" -type f -name standalone-community | head -n 1)
+          [ -n "$old" ] || { echo "::error::no release to compare the controls with (see the drawing diff)"; exit 1; }
+          /usr/bin/python3 tools/ci/theme_check.py check --old "$old" \
+            --new "$OXT_ROOT/Runtime/Linux/x86-64/Standalone" --out "$RUNNER_TEMP/logs/theme-check" \
+            --changed tools/ci/theme-changed-linux.txt
 
       # A write to a secure socket goes while a read on it waits for the
       # rest of a TLS record: up to 0.2.7 the engine held the write back
@@ -3210,6 +3246,31 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           python3 tools/ci/field_keys_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/field-keys-check.log"
+
+      # What is heard when a script plays an audioClip, of each kind of
+      # file, on a PulseAudio server of the check's own: how long, how high
+      # and how loud. Then the script tests of clips once more with that
+      # server: those that need something to play on skip themselves without
+      # it (tools/ci/sound_check.py)
+      - name: Sound check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/sound_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/sound-check.log"
+
+      # A shape that is drawn or whose points are dragged with the system's
+      # mouse, while a script changes or deletes it: up to 0.2.10 the engine
+      # could end, or no other window got a click any more
+      # (tools/ci/graphic_mouse_check.py)
+      - name: Graphic mouse check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/graphic_mouse_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/graphic-mouse-check.log"
 
       # A message that comes up while a script waits "with messages" (a
       # socket's, or one that a click's handler sends) comes at once: up to

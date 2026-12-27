@@ -253,7 +253,7 @@ his code or his fix from its engine source; the commit of each names it:
 | In OXT-Beyond | From OXTL7 |
 |---|---|
 | Measuring text with no transform (`libgraphics/src/lnxtext.cpp`), OXT-Beyond commit be963d6b0 | Tom Perry's engine source, as the comment in the file says |
-| The result of `MCS_writeat` returned when saving or copying objects (`engine/src/object.cpp`; the same pattern in `pickle.cpp`), OXT-Beyond commit 95be3ca52 | Tom Perry's fix in `object.cpp` |
+| The result of `MCS_writeat` returned when saving or copying objects (`engine/src/stackfile-object.cpp`; the same pattern in `pickle.cpp`), OXT-Beyond commit 95be3ca52 | Tom Perry's fix in `object.cpp` |
 | `LONG_PTR` for the login dialog's pointer in revBrowser's CEF code on Windows, OXT-Beyond commit 11c32b854 | Tom Perry changed the same line for 64-bit builds |
 
 OXT-Beyond's engine also carries Tom Perry's 9.7.1-OXT engine work for

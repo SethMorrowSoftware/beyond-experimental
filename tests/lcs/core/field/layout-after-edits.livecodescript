@@ -18,8 +18,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
 After an edit a field lays out again only what the edit has changed, and draws only
-those lines again (engine/src/paragraf.cpp, fieldf.cpp, field.cpp). Whatever was done
-to it, every line and every letter must be where they are in a field that got the
+those lines again (engine/src/fieldtext-layout.cpp, fieldtext-painting.cpp). Whatever
+was done to it, every line and every letter must be where they are in a field that got the
 same text at once, and the screen must show what it shows when all of the window is
 drawn again.
 

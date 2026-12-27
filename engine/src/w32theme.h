@@ -14,12 +14,23 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026) and Emily-Elizabeth Howard (2026); its Git history and
+   CHANGELOG.md say what changed. */
+
 #ifndef __MC_WINDOWS_THEME__
 #define __MC_WINDOWS_THEME__
 
 #ifndef __MC_THEME__
 #include "mctheme.h"
 #endif
+
+#include "theme-geometry.h"
+#include "w32-theme-classes.h"
+
+// How much of an option menu its arrow has
+const int4 kMCWin32ThemeOptionMenuArrowWidth = 20;
 
 struct MCThemeDrawInfo
 {
@@ -35,24 +46,16 @@ struct MCThemeDrawInfo
 class MCNativeTheme: public MCTheme
 {
 public:
-	MCNativeTheme()
+	MCNativeTheme(void)
+		: m_library(MCWin32ThemeGetLibrary()), m_classes(m_library)
 	{
-		mThemeDLL = NULL;
 	}
-
-	MCWinSysHandle getmenutheme(void)
-	{
-		return mMenuTheme;
-	}
-
-	/////////
 
 	Boolean load();
 	uint2 getthemeid();
 	uint2 getthemefamilyid();
 	Boolean iswidgetsupported(Widget_Type wtype);
 	virtual int4 getmetric(Widget_Metric wmetric);
-	int4 getwidgetmetric(const MCWidgetInfo &winfo,Widget_Metric wmetric);
 	virtual void getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetric, const MCRectangle &srect,
 	                           MCRectangle &drect);
 	Boolean getthemepropbool(Widget_ThemeProps themeprop);
@@ -72,42 +75,25 @@ public:
 	virtual bool drawmenubarbackground(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect, bool is_active);
 	virtual bool drawmenuheaderbackground(MCContext *context, const MCRectangle& dirty, MCButton *button);
 	virtual bool drawmenuitembackground(MCContext *context, const MCRectangle& dirty, MCButton *button);
+	virtual void getmenucolor(Widget_Color p_which, MCStringRef& r_color);
 
 protected:
-	virtual void getthemecolor(const MCWidgetInfo &winfo, Widget_Color ctype, MCStringRef &r_colorbuf);
-	MCWinSysHandle GetTheme(Widget_Type wtype);
-	void CloseData();
-	Boolean GetThemePartAndState(const MCWidgetInfo &winfo, int4& aPart, int4& aState);
+	void loadmenucolors(void);
+	HTHEME getclassof(Widget_Type p_type);
 	Boolean drawscrollcontrols(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect);
 	Boolean drawprogressbar(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect);
 
 	Boolean drawslider(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect);
-	void getsliderrects(const MCWidgetInfo &winfo, const MCRectangle &srect,
-	                    MCRectangle &sbincarrowrect,MCRectangle &sbdecarrowrect, MCRectangle &sbthumbrect,
-	                    MCRectangle &sbinctrackrect,MCRectangle &sbdectrackrect);
-	void getscrollbarrects(const MCWidgetInfo &winfo, const MCRectangle &srect,
-	                       MCRectangle &sbincarrowrect,MCRectangle &sbdecarrowrect, MCRectangle &sbthumbrect,
-	                       MCRectangle &sbinctrackrect,MCRectangle &sbdectrackrect);
+	MCRectangle getoptimumsize(const MCWidgetInfo& winfo, const MCRectangle& srect);
+	MCThemeScrollbarParts getscrollbarparts(const MCWidgetInfo& winfo, const MCRectangle& srect);
 	Widget_Part hittestscrollcontrols(const MCWidgetInfo &winfo, int2 mx,int2 my, const MCRectangle &drect);
-	void dodrawtheme(MCSysContextHandle p_dc, MCSysContextHandle p_mask_dc, MCThemeDrawType p_type, MCThemeDrawInfo& p_info);
-	
-	MCSysModuleHandle mThemeDLL;
-	MCWinSysHandle mButtonTheme;
-	MCWinSysHandle mTextFieldTheme;
-	MCWinSysHandle mTooltipTheme;
-	MCWinSysHandle mToolbarTheme;
-	MCWinSysHandle mRebarTheme;
-	MCWinSysHandle mProgressTheme;
-	MCWinSysHandle mScrollbarTheme;
-	MCWinSysHandle mSmallScrollbarTheme;
-	MCWinSysHandle mStatusbarTheme;
-	MCWinSysHandle mTabTheme;
-	MCWinSysHandle mTreeViewTheme;
-	MCWinSysHandle mComboBoxTheme;
-	MCWinSysHandle mHeaderTheme;
-	MCWinSysHandle mSliderTheme;
-	MCWinSysHandle mMenuTheme;
-	MCWinSysHandle mSpinTheme;
+
+	const MCWin32ThemeLibrary *m_library;
+	MCWin32ThemeClasses m_classes;
+
+	// Those that the user has chosen, or nil. (By Widget_Color)
+	static const uindex_t kMenuColorCount = 4;
+	MCAutoStringRef m_menu_colors[kMenuColorCount];
 };
 
 #endif

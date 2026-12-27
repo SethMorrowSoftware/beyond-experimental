@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -233,38 +237,4 @@ void MCColors::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_
 		else
 			drawborder(dc, rect, borderwidth);
 	}
-}
-
-///////////////////////////////////////////////////////////////////////////////
-//
-//  SAVING AND LOADING
-//
-
-IO_stat MCColors::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	return MCObject::defaultextendedsave(p_stream, p_part, p_version);
-}
-
-IO_stat MCColors::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
-{
-	return MCObject::defaultextendedload(p_stream, p_version, p_length);
-}
-
-IO_stat MCColors::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-
-	if ((stat = IO_write_uint1(OT_COLORS, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-	return savepropsets(stream, p_version);
-}
-
-IO_stat MCColors::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	return loadpropsets(stream, version);
 }

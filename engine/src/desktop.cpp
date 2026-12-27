@@ -56,6 +56,31 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// Draws all of the open stacks again: controls have other colours in the dark appearance,
+// with another accent colour, and on a Mac when the application is not the one in front
+static void MCPlatformRedrawStacks(void)
+{
+	// (The system can tell of these before the engine has its list of stacks)
+	if (MCstacks == nil)
+		return;
+
+	MCStacknode *t_first;
+	t_first = MCstacks -> topnode();
+	if (t_first == nil)
+		return;
+
+	MCStacknode *t_node;
+	t_node = t_first;
+	do
+	{
+		t_node -> getstack() -> dirtyall();
+		t_node = t_node -> next();
+	}
+	while (t_node != t_first);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 #if defined(FEATURE_PLATFORM_APPLICATION)
 
 // Respring support: defined in dskmain.cpp and set by respring.cpp in
@@ -141,16 +166,25 @@ void MCPlatformHandleApplicationShutdownRequest(bool& r_terminate)
 
 void MCPlatformHandleApplicationSuspend(void)
 {
+	// (The system can tell of these before there is a screen)
+	if (MCscreen != nil)
+		MCscreen -> hidebackdrop(true);
+
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
     if (MCdefaultstackptr)
         MCdefaultstackptr -> getcard() -> message(MCM_suspend);
 	MCUIDC::setapplicationisactive(false);
+	MCPlatformRedrawStacks();
 }
 
 void MCPlatformHandleApplicationResume(void)
 {
+	if (MCscreen != nil)
+		MCscreen -> hidebackdrop(false);
+
 	// FG-2014-09-22: [[ Bugfix 13480 ]] May have no default stack on startup
     MCUIDC::setapplicationisactive(true);
+	MCPlatformRedrawStacks();
     if (MCdefaultstackptr)
         MCdefaultstackptr -> getcard() -> message(MCM_resume);
 }
@@ -179,19 +213,7 @@ void MCPlatformHandleSystemAppearanceChanged(void)
 	//-- tperry 11th October 2025
 	// Redraw all stacks to reflect new appearance colors
 	// (Colors are now applied at render time in MCObject::getforecolor)
-	MCStacknode *t_node = MCstacks->topnode();
-	if (t_node != nil)
-	{
-		MCStacknode *t_start = t_node;
-		do
-		{
-			MCStack *t_stack = t_node->getstack();
-			if (t_stack != NULL)
-				t_stack->dirtyall();
-			
-			t_node = t_node->next();
-		} while (t_node != nil && t_node != t_start);
-	}
+	MCPlatformRedrawStacks();
 	
 	// Also send the message so scripts can handle it if needed
 	MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_system_appearance_changed);
@@ -712,22 +734,5 @@ void MCPlatformHandlePlayerBufferUpdated(MCPlatformPlayerRef p_player)
 #endif // FEATURE_PLATFORM_PLAYER
 
 ////////////////////////////////////////////////////////////////////////////////
-
-#if defined(FEATURE_PLATFORM_AUDIO)
-
-void MCPlatformHandleSoundFinished(MCPlatformSoundRef p_sound)
-{
-    MCAudioClip *t_clip = MCAudioClip::getplaying();
-    if (t_clip != nil)
-    {
-        MCscreen -> addtimer(t_clip, MCM_internal, 0);
-        // PM-2014-12-09: [[ Bug 14176 ]] Release and nullify the sound once it is done
-        t_clip->stop(True);
-        // PM-2014-12-22: [[ Bug 14269 ]] It plays no more, to prevent looping when play audioclip is followed by wait until the sound is done
-        MCAudioClip::setplaying(nil);
-    }
-}
-
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////

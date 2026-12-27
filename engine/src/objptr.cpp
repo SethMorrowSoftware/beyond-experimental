@@ -53,19 +53,6 @@ bool MCObjptr::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObject
     return Get()->visit(p_options, p_part, p_visitor);
 }
 
-IO_stat MCObjptr::load(IO_handle stream)
-{
-	return checkloadstat(IO_read_uint4(&m_id, stream));
-}
-
-IO_stat MCObjptr::save(IO_handle stream, uint4 p_part)
-{
-	IO_stat stat;
-	if ((stat = IO_write_uint1(OT_PTR, stream)) != IO_NORMAL)
-		return stat;
-	return IO_write_uint4(m_id, stream);
-}
-
 void MCObjptr::setparent(MCObject *newparent)
 {
     // Assumption: the new parent is a valid object pointer

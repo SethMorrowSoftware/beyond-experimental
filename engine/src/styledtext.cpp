@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -95,67 +99,4 @@ bool MCStyledText::visit_children(MCObjectVisitorOptions p_options, uint32_t p_p
 	}
 
 	return t_continue;
-}
-
-// MW-2011-01-13: As styledtext is an internal (not published in anyway) format
-//   we can change it to include the paragraph style for now.
-IO_stat MCStyledText::save(IO_handle p_stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-
-	if ((stat = IO_write_uint1(OT_STYLED_TEXT, p_stream)) != IO_NORMAL)
-		return stat;
-
-	MCParagraph *tptr = m_paragraphs;
-	if (tptr != NULL)
-		do
-		{
-			if ((stat = tptr->save(p_stream, p_part, p_version)) != IO_NORMAL)
-				return stat;
-
-			tptr = (MCParagraph *)tptr->next();
-		}
-		while (tptr != m_paragraphs);
-
-	return IO_NORMAL;
-}
-
-IO_stat MCStyledText::load(IO_handle p_stream, uint32_t p_version)
-{
-	IO_stat stat;
-	MCParagraph *paragraphs = NULL;
-	while (True)
-	{
-		uint1 type;
-		if ((stat = IO_read_uint1(&type, p_stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		switch (type)
-		{
-		// MW-2012-03-04: [[ StackFile5500 ]] Handle both the paragraph and extended
-		//   paragraph record.
-		case OT_PARAGRAPH:
-		case OT_PARAGRAPH_EXT:
-			{
-				MCParagraph *newpar = new (nothrow) MCParagraph;
-                if (parent)
-                    newpar->setparent(parent.GetAs<MCField>());
-				
-				// MW-2012-03-04: [[ StackFile5500 ]] If the record is extended then
-				//   pass in 'true' for 'is_ext'.
-				if ((stat = newpar->load(p_stream, p_version, type == OT_PARAGRAPH_EXT)) != IO_NORMAL)
-				{
-					delete newpar;
-					return checkloadstat(stat);
-				}
-
-				newpar->appendto(paragraphs);
-			}
-			break;
-		default:
-			m_paragraphs = paragraphs;
-			MCS_seek_cur(p_stream, -1);
-			return IO_NORMAL;
-		}
-	}
-	return IO_NORMAL;
 }

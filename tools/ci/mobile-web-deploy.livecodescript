@@ -82,7 +82,8 @@ on startup
             "& return &" && quote & "mwcStopAndKeep" & quote && \
             "& return &" && quote & "mwcFitAlone" & quote && \
             "& return &" && quote & "mwcStarterScript" & quote && \
-            "& return &" && quote & "mwcNotFromATap" & quote into tStartup
+            "& return &" && quote & "mwcNotFromATap" & quote && \
+            "& return &" && quote & "mwcCalls" & quote into tStartup
       if $OXT_MW_HANDLERS is not empty then
          repeat for each item tHandler in $OXT_MW_HANDLERS
             if tHandlers is not empty then

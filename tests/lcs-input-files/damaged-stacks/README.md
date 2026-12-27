@@ -22,19 +22,18 @@ LiveCode Community's IDE and tools), they are under the GPL
 | `text-past-its-paragraph.livecode` | `ide/Toolset/palettes/inspector/editors/com.livecode.pi.svgiconfilter.livecode` (8.1 format) | 39 bytes taken out at offset 751, the end of the text style of the field `filterText` and the start of the next control | the style's run was read with a length of 524,294 characters (from what followed), in a paragraph of 6, and the `htmlText` read on past the end of its text (signal 11) |
 | `no-card.livecode` | `ide/Toolset/palettes/inspector/editors/com.livecode.pi.svgiconfilter.livecode` (8.1 format) | the length of the key `scripteditorvscroll` in the stack's custom property set `cREVGeneral`, at offset 252, made 230 from 19 | the key ran on over the stack's card and its graphic `searchBorder`, and the loading went on from the field `filterText`: a stack with controls and no card. Counting its controls (the number of images of the stack), this background of it and saving it went to its current card, which it did not have (signal 11). Found by the nightly fuzzing of 17 December 2026 (and, from another stack, of 18 December in OXT-Beyond Experimental) |
 
-Since the fixes (`engine/src/objectpropsets.cpp`, `object.cpp`, `mcio.cpp`,
-`cdata.cpp`, `paragraf.cpp` and `eps.cpp`), five of them are refused, as a
-stack the engine cannot read always was: the custom property set index, the
-set that is not an array, the key that cannot be read and the EPS object
-longer than the file are errors, the stack's
-bitmap effects and `layerMode` are read and left out, and the rest of the
-damage stops the load. The stack whose card has the compact bit and the one
-whose style runs past its paragraph open, with the text their fields had
-before the change (an empty field, and `Search`, the style's run cut at the
-end of the text); so does the stack whose card's sets came without the set
-with no name, which is now made first, as it is when there is one, and
-whose card has no `focusPattern`, as there is none in the file. The
-stack with no card opens with one from the template card (`stack3.cpp`), as
-the engine gives a stack one where it first needs it, with none of its
-controls on it. A stack the engine wrote opens as it did, in every format
+Since the fixes (`engine/src/stackfile-*.cpp` and `mcio.cpp`), five of them
+are refused, as a stack the engine cannot read always was: the custom
+property set index, the set that is not an array, the key that cannot be
+read and the EPS object longer than the file are errors, the stack's bitmap
+effects and `layerMode` are read and left out, and the rest of the damage
+stops the load. The stack whose card has the compact bit and the one whose
+style runs past its paragraph open, with the text their fields had before
+the change (an empty field, and `Search`, the style's run cut at the end of
+the text); so does the stack whose card's sets came without the set with no
+name, which is now made first, as it is when there is one, and whose card
+has no `focusPattern`, as there is none in the file. The stack with no card
+opens with one from the template card (`stackfile-stack.cpp`), as the engine
+gives a stack one where it first needs it, with none of its controls on it.
+A stack the engine wrote opens as it did, in every format
 (`tests/lcs/core/files/stack-formats.livecodescript`).

@@ -406,14 +406,11 @@ void MCMultimediaEvalSound(MCExecContext& ctxt, MCStringRef& r_sound)
 	r_sound = t_sound;
 	return;
 #else
-    //SN-2014-12-11: [[ Merge-6.7.1-rc-4 ]]
-    // Keep old behaviour if FEATURE_PLATFORM_AUDIO is not defined
-#ifndef FEATURE_PLATFORM_AUDIO
-    MCU_play();
-#endif
+	// (One that has ended is stopped then)
+	MCU_play();
     MCAudioClip *t_playing;
     t_playing = MCAudioClip::getplaying();
-    if (t_playing != nil && t_playing -> isPlaying())
+    if (t_playing != nil)
 	{
 		t_playing -> getstringprop(ctxt, 0, P_NAME, False, r_sound);
 		return;
@@ -749,12 +746,13 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 	if (t_clip == nil)
 	{
 		IO_handle stream;
+		// (What comes from a URL is read where it is, so it stays until then)
+		MCAutoDataRef t_data;
 		
 		if (!MCS_exists(p_clip, True)
 		        || (stream = MCS_open(p_clip, kMCOpenFileModeRead, True, False, 0)) == NULL)
 		{
 			MCAutoValueRef t_url;
-            MCAutoDataRef t_data;
 			MCU_geturl(ctxt, p_clip, &t_url);
 			if (MCValueIsEmpty(*t_url))
 			{
@@ -809,7 +807,7 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 	MCU_play();
 	// (It has gone already if there is nothing to play it on)
 	if (MCAudioClip::getplaying() != nil)
-		MCscreen->addtimer(MCAudioClip::getplaying(), MCM_internal, p_looping ? LOOP_RATE : PLAY_RATE);
+		MCscreen->addtimer(MCAudioClip::getplaying(), MCM_internal, PLAY_RATE);
 }
 
 void MCMultimediaExecPlayStopAudio(MCExecContext& ctxt)

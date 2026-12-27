@@ -38,7 +38,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "context.h"
 
-#include "stackfileformat.h"
 
 real8 MCEPS::xf;
 real8 MCEPS::yf;
@@ -203,60 +202,6 @@ void MCEPS::applyrect(const MCRectangle &nrect)
 		rect = nrect;
 }
 
-IO_stat MCEPS::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	return defaultextendedsave(p_stream, p_part, p_version);
-}
-
-IO_stat MCEPS::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
-{
-	return defaultextendedload(p_stream, p_version, p_length);
-}
-
-IO_stat MCEPS::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-
-	if ((stat = IO_write_uint1(OT_MCEPS, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint4(size, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write(postscript, sizeof(char), size, stream)) != IO_NORMAL)
-		return stat;
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] EPS is always ASCII so legacy.
-	if ((stat = IO_write_cstring_legacy(prolog, stream, 2)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_int4(MCU_r8toi4(xscale), stream)) != IO_NORMAL)
-		return stat;
-	if (flags & F_SCALE_INDEPENDENTLY)
-		if ((stat = IO_write_int4(MCU_r8toi4(yscale), stream)) != IO_NORMAL)
-			return stat;
-	if ((stat = IO_write_int2(angle, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_int2(tx, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_int2(ty, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint2(ex, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint2(ey, stream)) != IO_NORMAL)
-		return stat;
-	if (flags & F_RETAIN_IMAGE)
-		if ((stat = image->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-			return stat;
-	if ((stat = IO_write_uint2(curpage, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint2(pagecount, stream)) != IO_NORMAL)
-		return stat;
-	uint2 i;
-	for (i = 0 ; i < pagecount ; i++)
-		if ((stat = IO_write_uint4(pageIndex[i], stream)) != IO_NORMAL)
-			return stat;
-	return savepropsets(stream, p_version);
-}
-
 MCControl *MCEPS::clone(Boolean attach, Object_pos p, bool invisible)
 {
 	MCEPS *neweps = new (nothrow) MCEPS(*this);
@@ -337,88 +282,6 @@ void MCEPS::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_spr
     }
 	if (getstate(CS_KFOCUSED))
 		drawfocus(dc, dirty);
-}
-
-IO_stat MCEPS::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	// OXT-Beyond: both are made with new[], and were freed with delete;
-	//   and left as they were, so that a read that failed below left them
-	//   to be freed again when the object was deleted
-	delete[] postscript;
-	postscript = nil;
-	delete[] prolog;
-	prolog = nil;
-	if ((stat = IO_read_uint4(&size, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	// OXT-Beyond: Damage, if it is longer than what is left of the file
-	//   (IO_too_long_to_read): refused before it is made. The greatest
-	//   length made size + 1 nothing, and the rest of the file was then
-	//   read past the end of an empty block.
-	if (size == MAXUINT4 || IO_too_long_to_read(size, stream))
-	{
-		size = 0;
-		return checkloadstat(IO_ERROR);
-	}
-	postscript = new (nothrow) char[size + 1];
-	if ((stat = IO_read(postscript, size, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	postscript[size] = '\0';
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] EPS is always ASCII so legacy.
-	// OXT-Beyond: IO_read_cstring_legacy's string is from malloc, and the
-	//   prolog is made with new[] everywhere else and freed with delete[]
-	char *t_prolog = nil;
-	if ((stat = IO_read_cstring_legacy(t_prolog, stream, 2)) != IO_NORMAL)
-		return checkloadstat(stat);
-	prolog = strclone(t_prolog);
-	MCMemoryDeallocate(t_prolog);
-	int4 i;
-	if ((stat = IO_read_int4(&i, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	xscale = MCU_i4tor8(i);
-	if (flags & F_SCALE_INDEPENDENTLY)
-	{
-		if ((stat = IO_read_int4(&i, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		yscale = MCU_i4tor8(i);
-	}
-	else
-		yscale = xscale;
-	if ((stat = IO_read_int2(&angle, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_int2(&tx, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_int2(&ty, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_uint2(&ex, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_uint2(&ey, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if (flags & F_RETAIN_IMAGE)
-	{
-		image = new (nothrow) MCImage;
-		image->setparent(this);
-		if ((stat = image->load(stream, version)) != IO_NORMAL)
-			return checkloadstat(stat);
-	}
-	if (version > kMCStackFileFormatVersion_1_3)
-	{
-		if ((stat = IO_read_uint2(&curpage, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&pagecount, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (pagecount > 0)
-		{
-			pageIndex = new (nothrow) uint4[pagecount];
-			for (i = 0 ; i < pagecount ; i++)
-				if ((stat = IO_read_uint4(&pageIndex[i], stream)) != IO_NORMAL)
-					return checkloadstat(stat);
-		}
-	}
-	return loadpropsets(stream, version);
 }
 
 void MCEPS::setextents()

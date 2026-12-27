@@ -45,20 +45,23 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //   windows_peer input
 //       types and clicks, as the lines of its input say: "down KEY", "up KEY", "hold
 //       KEY" (one that is down comes again and again), "type NUMBER" (a character),
-//       "move X Y" (on the screen), "press N", "release N", "wheel DIRECTION", "wait
-//       MILLISECONDS", "layout NAME" (of the keyboard, for the program in front),
-//       "focus TITLE" (that window lies over all others), "leave" (a window of this
-//       program is in front) and "come back". input_check.py has the names of the
-//       keys. At "end" it writes "DONE" and the longest time, in milliseconds, from
-//       one "press" to the next with no "wait" between them.
+//       "move X Y" (on the screen), "press N", "release N", "tap X Y" (all three in one
+//       go, for many clicks: theme_check.py), "wheel DIRECTION", "wait MILLISECONDS",
+//       "layout NAME" (of the keyboard, for the program in front), "focus TITLE" (that
+//       window lies over all others), "leave" (a window of this program is in front)
+//       and "come back". input_check.py has the names of the keys. At "end" it writes
+//       "DONE" and the longest time, in milliseconds, from one "press" to the next with
+//       no "wait" between them.
 //       "program TITLE" is about the program that has a window with this title:
 //       "windows" says which of its windows are on the screen, and "taskbar WHAT
 //       TITLE" does what a taskbar does with one ("show", "minimize", "maximize",
 //       "restore", "close"; window_check.py). Until this program ends the windows of
 //       all others are put away. "screen WIDTH HEIGHT" gives the screen that
 //       size until this program ends, and "screens" tells every window that the
-//       screens are others, which Windows does itself, but Wine does not
-//       (screen_check.py)
+//       screens are others, which Windows does itself, but Wine does not. "panel EDGE X
+//       Y WIDTH HEIGHT" is a bar at the left, right, top or bottom of the main screen
+//       that keeps its place free, as the taskbar does, until "no panel" (Wine opens it
+//       and leaves nothing free; screen_check.py)
 //
 // HOW is "now", "refuse", "stream" (gives a stream, 1000 bytes at a time) or "older"
 // (says 0 for the index in the list and wants -1, as engines up to 0.2.9 do).
@@ -571,7 +574,7 @@ static void Hold(int p_milliseconds, const std::vector<std::wstring>& p_args)
 
 // The mouse goes to a place of the screen. (As the real one: SetCursorPos sends no
 // movement of its own to a program that has captured it.)
-static void MoveTo(POINT p_place, DWORD p_button = 0)
+static void MoveTo(POINT p_place, DWORD p_button = 0, DWORD p_wait = 40)
 {
 	INPUT t_input = { 0 };
 	t_input.type = INPUT_MOUSE;
@@ -580,7 +583,7 @@ static void MoveTo(POINT p_place, DWORD p_button = 0)
 	t_input.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | p_button;
 	if (SendInput(1, &t_input, sizeof(t_input)) != 1)
 		Fail("moving the mouse");
-	Sleep(40);
+	Sleep(p_wait);
 }
 
 static HWND FindWindowOf(const std::wstring& p_title)
@@ -1053,9 +1056,37 @@ static void SizeScreen(const std::string& p_size)
 	Fail("making the screen " + p_size + ": it can be " + t_sizes);
 }
 
+// A bar at an edge of the main screen
+static HWND OpenPanel(const std::string& p_edge, RECT p_rect)
+{
+	APPBARDATA t_bar = {};
+	t_bar.cbSize = sizeof(t_bar);
+	t_bar.hWnd = OpenWindow(DefWindowProcW, WS_POPUP, 0, 0, 0, 0);
+	t_bar.uCallbackMessage = WM_APP;
+	if (!SHAppBarMessage(ABM_NEW, &t_bar))
+		Fail("making a panel");
+	t_bar.uEdge = p_edge == "left" ? ABE_LEFT : p_edge == "right" ? ABE_RIGHT : p_edge == "top" ? ABE_TOP : ABE_BOTTOM;
+	t_bar.rc = p_rect;
+	SHAppBarMessage(ABM_SETPOS, &t_bar);
+	SetWindowPos(t_bar.hWnd, HWND_TOPMOST, t_bar.rc.left, t_bar.rc.top, t_bar.rc.right - t_bar.rc.left,
+				 t_bar.rc.bottom - t_bar.rc.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+	Pump(200);
+	return t_bar.hWnd;
+}
+
+static void ClosePanel(HWND p_panel)
+{
+	APPBARDATA t_bar = {};
+	t_bar.cbSize = sizeof(t_bar);
+	t_bar.hWnd = p_panel;
+	SHAppBarMessage(ABM_REMOVE, &t_bar);
+	DestroyWindow(p_panel);
+	Pump(200);
+}
+
 static void InputLine(const std::string& p_word, const std::string& p_rest)
 {
-	static HWND s_before = NULL, s_away = NULL;
+	static HWND s_before = NULL, s_away = NULL, s_panel = NULL;
 	if (p_word == "down" || p_word == "up")
 		SendKey(ScanCodeOf(p_rest), KEYEVENTF_SCANCODE | (p_word == "up" ? KEYEVENTF_KEYUP : 0));
 	else if (p_word == "hold")
@@ -1097,6 +1128,17 @@ static void InputLine(const std::string& p_word, const std::string& p_rest)
 		if (t_button < 0 || t_button > 4)
 			Fail("finding the button");
 		SendMouse((p_word == "press" ? kDown : kUp)[t_button], t_button == 3 ? XBUTTON1 : t_button == 4 ? XBUTTON2 : 0);
+	}
+	else if (p_word == "tap")
+	{
+		POINT t_place;
+		if (sscanf(p_rest.c_str(), "%ld %ld", &t_place.x, &t_place.y) != 2)
+			Fail("reading the place");
+		// (each says where it is: Wine tells the window of a move once more, a little
+		// later, and a click after that would be where the mouse was before)
+		MoveTo(t_place, 0, 1);
+		MoveTo(t_place, MOUSEEVENTF_LEFTDOWN, 0);
+		MoveTo(t_place, MOUSEEVENTF_LEFTUP, 0);
 	}
 	else if (p_word == "wheel")
 		SendMouse(p_rest == "up" || p_rest == "down" ? MOUSEEVENTF_WHEEL : MOUSEEVENTF_HWHEEL,
@@ -1149,6 +1191,18 @@ static void InputLine(const std::string& p_word, const std::string& p_rest)
 		SendMessageTimeoutW(HWND_BROADCAST, WM_DISPLAYCHANGE, 32,
 							MAKELPARAM(GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)),
 							SMTO_ABORTIFHUNG, 2000, NULL);
+	else if (p_word == "panel")
+	{
+		char t_edge[8];
+		RECT t_rect;
+		if (sscanf(p_rest.c_str(), "%7s %ld %ld %ld %ld", t_edge, &t_rect.left, &t_rect.top, &t_rect.right, &t_rect.bottom) != 5)
+			Fail("reading where the panel is");
+		t_rect.right += t_rect.left;
+		t_rect.bottom += t_rect.top;
+		s_panel = OpenPanel(t_edge, t_rect);
+	}
+	else if (p_word == "no" && p_rest == "panel")
+		ClosePanel(s_panel);
 	else
 		Fail("knowing how to " + p_word);
 }
@@ -1184,7 +1238,7 @@ static void Input()
 			t_pressed = t_now;
 		}
 		// (as long as a finger is on it, or a script finds that it is up again already)
-		Sleep(t_word == "press" || t_word == "down" ? 80 : 25);
+		Sleep(t_word == "press" || t_word == "down" ? 80 : t_word == "tap" ? 12 : 25);
 	}
 	BringOthersBack();
 }

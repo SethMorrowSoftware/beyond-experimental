@@ -25,7 +25,7 @@ and the IDE tour's checks that hold it (tools/ci/ui-tour.livecodescript):
   step script-editor-search measures the first result's contrast on the
   pane.
 - On Linux and Windows the engine draws a field's selected text in the
-  field's background colour (engine/src/block.cpp), and the index lists of
+  field's background colour (engine/src/fieldtext-painting.cpp), and the index lists of
   Release Notes, the How-to and the Academy (the kit's fields, with none
   set) took the dark window's in the dark appearance: the selected line
   read dark on violet. The kit gives them, its inputs and its code panels

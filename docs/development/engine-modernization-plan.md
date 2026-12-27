@@ -511,6 +511,208 @@ are:
 as the dictionary says, and so does a stack on a screen that is taken away, where the
 system does not move it.
 
+**The controls that the system draws** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the themes, which have GTK, Windows' visual style and AppKit draw buttons, fields, scrollbars, tabs and menus.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What all looks share | `theme-geometry.cpp` | Where the arrows, the track and the thumb of a scrollbar or a slider are, and how much of a progress bar is done, is written once, for both directions. GTK's theme, that of Windows and the looks that the engine draws itself each had it twice. |
+| Linux | `lnx-theme-widgets.cpp`, `lnx-theme-draw.cpp`, `lnx-theme-pictures.h`, `lnx-appearance.cpp` | Moved out of `lnxgtktheme.cpp`: what GTK is asked for, the drawing, the pictures that are kept, and whether the desktop is light or dark. |
+| Windows | `w32-theme-classes.cpp`, `w32-theme-parts.cpp`, `w32-theme-dark.cpp`, `w32-theme-menus.cpp` | Moved out of `w32theme.cpp`: the classes of the visual style, their parts and states, the dark appearance, and menus. The names of the parts are those of Windows' own header. |
+| macOS | `mac-theme-draw.mm` | Moved out of `osxtheme.mm`. All that AppKit draws goes through one function, and what is drawn is one plain record in place of HITheme's own for each kind of control. |
+
+`w32theme.cpp`, `lnxgtktheme.cpp` and `osxtheme.mm` still say which controls the theme has
+and how large their parts are.
+
+**The tests** compare two engines (`tools/ci/theme_check.py`), because what a system draws
+is another thing on each computer. It shows twelve cards with every kind of control in
+every state, in each `lookAndFeel` and with several themes of GTK, moves the mouse over
+them, presses them and gives them the keyboard. It compares the pictures pixel by pixel,
+what is printed, the sizes and colors that a script reads, and what a click does at each
+place of a scrollbar. C++ tests have the geometry (`test_theme_geometry.cpp`), the parts
+and states (`test_linux_theme.cpp`, `test_w32_theme.cpp`), and what the Mac draws
+(`test_mac_theme.cpp`). Fixed are:
+
+* All: a progress bar that does not begin at 0, or goes from high to low, was full too
+  early or never; the thumb of a scrollbar from high to low was past its end, too short
+  or missing; and the part of a scrollbar that was lit was not always the one under the
+  mouse.
+* Linux: the thumb of a slider with a small range was as long as the slider; that of a
+  standing scrollbar was gone while `the proportionalThumbs` was false; and the gap below
+  the chosen tab could stay below another one.
+* macOS: one wrong line made a zero of each length that AppKit was given. So every thumb
+  was as short as can be, groups had no frame, and the field with the focus had no ring.
+  LiveCode 9.6.3 had all three, drawn by HITheme.
+* The engine's own looks: a standing progress bar was full as soon as there was anything
+  to show.
+
+**Left as they were**, because scripts may count on them, or because they do no harm:
+
+* On macOS each progress bar and each default button has a timer that ends a `wait for
+  messages`, 30 and 12 times a second. It was for controls that moved before OS X 10.10.
+  Nothing is drawn for it any more.
+* A tabbed button without a chosen tab has no box in a system's look.
+* A tab on Linux is drawn one pixel lower than its picture.
+
+**The pictures that scripts take of the screen** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): `import snapshot` and `export snapshot` of an area, of a window, and of what a user draws. (Those of a control or a stack are drawn by the engine itself, and are another matter.)
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| Drawing an area | `areachoice.cpp` | What the button, the mouse and Escape do to the area is written once for Linux and Windows, and knows nothing of either. |
+| Linux | `lnx-snapshot.cpp` | Moved out of `lnxdcs.cpp`, and taken apart: the user's area, a window's, the image of either. The X server of a Wayland session has no picture of its screen: there it is put together from those of the windows. |
+| Windows | `w32-snapshot.cpp` | Moved out of `w32dcs.cpp`, and taken apart in the same way. The six variables of the file are gone. |
+| macOS | `mac-snapshot.mm` | It had a file of its own. The window in which the user draws knows itself what has been drawn, in place of variables of the file. |
+
+**The tests** (`tools/ci/snapshot_check.py`, 40 kinds of pictures) paint two stacks so
+that every pixel tells which one it is, and look for each pixel of the picture. The
+second program of the windows draws the areas, presses Escape, and closes a stack
+meanwhile. What comes is in `tools/ci/snapshot-check`, and the released 0.2.10 wrote it
+first. On Linux it is done without a window manager, with openbox, and in a Wayland
+session as GNOME has it (mutter without a screen, and Xwayland). C++ tests have the drawing (`test_area_choice.cpp`). Every picture that a script
+takes without asking the user is what it was. Fixed are:
+
+* Linux: Escape gave a picture of the whole screen; so did a button that was still down;
+  and what came for the stacks while the user drew was thrown away. In a Wayland session
+  every picture was black, and so was `the mouseColor`.
+* Windows: each picture took the keyboard from the stack for a moment; a button that was
+  still down could keep the program waiting for good; and a window that is not there gave
+  a picture of another part of the screen.
+* macOS: Escape did nothing; the area was another one when a screen lay left of the main
+  one or below it; and a window that is not there left the picture undefined.
+
+**Left as they were**, because scripts may count on them: a click without a drag gives a
+picture of the whole main screen on macOS and of the window there on Linux, and an error
+on Windows; and the picture of a hidden window is of what is to be seen in its place.
+What other programs show in a Wayland session, and the desktop, came out black then: the
+next part is about that.
+
+**What the systems leave to the user to show** is done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository). In a Wayland session, and on macOS, a program has a picture of its own windows, and of what others show only when the user agrees.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What a script hears | `exec-interface.cpp`, `uidc.h` | `the result` is "screen not allowed" or "screen not available" when something is missing in a snapshot, and stays what it was when nothing is. There is always a picture, and never an error for this. |
+| Linux | `lnx-portal.cpp` | The desktop's portal (`org.freedesktop.portal.Screenshot`, over GDBus) gives the picture and asks the user. It is asked only when a pixel of the area is not of a stack. |
+| Linux | `lnx-snapshot.cpp` | The user draws the area in a window that covers the screen and can be seen through: X11 hears of the mouse only over windows of X11 programs there. |
+| macOS | `mac-snapshot.mm` | macOS asked for leave at the first picture of the screen, even when nothing but stacks was in it. Now it does not ask for an area of stacks alone: that picture is made of the windows that a program sees anyway, by their numbers, and is the same, pixel for pixel. |
+| macOS 27 | `mac-snapshot.mm` | Without the user's leave the desktop is gray there. So that is where a script is told. |
+
+ScreenCaptureKit, Apple's new way to a picture of the screen, is not used. On macOS 15, 26
+and 27 `CGWindowListCreateImage` gives the same picture, with the user's leave and without,
+and does not need macOS 15.2. That was measured on 27 December 2026, with macOS 27.0.1.
+
+In a Wayland session `the mouseColor` and the dropper never ask. The tests have a stand-in
+for a desktop and its user (`tools/ci/desktop_stand_in.py`): it allows, refuses, does not
+answer, or goes away while the user is asked. What it stands for was tried on real desktops:
+GNOME 46, KDE Plasma 5.27 and Sway 1.9. On a Mac the check starts the engine once more as if
+the user had allowed it nothing (`mac_peer.mm`).
+
+**The backdrop** is done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the colour or the picture that `the backdrop` puts behind all stacks.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| Linux | `lnx-backdrop.cpp` | Moved out of `lnxdcs.cpp`. |
+| Windows | `w32-backdrop.cpp` | Moved out of `w32dcs.cpp` and `w32dcw32.cpp`. |
+| macOS | `desktop-backdrop.cpp`, `mac-backdrop.mm` | Moved out of `desktop-dc.cpp`; what AppKit is asked for was moved out of `mac-core.mm`. |
+| What nothing used | | A second kind of backdrop that hid the desktop for good, and its badge, are gone. Nothing asked for them. |
+
+**The tests** came first: 23 scenarios of `tools/ci/window_check.py` have what a user and
+a script do with it (clicks, keys, dialogs, palettes, other programs, full screen), and
+seven of `tools/ci/screen_check.py` have a screen that gets another size, a second one
+that comes or goes, and a panel that keeps an edge of the screen free. The released
+0.2.10 wrote down what came before the repairs. Fixed are:
+
+* Windows: the backdrop took the keyboard when it came, and what the user typed was lost;
+  the right button was told as the middle one; a click on it took the keyboard from a
+  dialog; and it was in the wrong place with a taskbar at the left or at the top.
+* Linux: a picture or a pattern was see-through where the desktop has a compositor; with
+  `the hideBackdrop` it never came back; it kept the size that the screens had when the
+  app began; and Openbox put it in front of the stacks where there is a panel.
+* macOS: `the hideBackdrop` did nothing, and the backdrop kept the size that the screen
+  had when it came.
+
+**Left as they were**: on Linux it covers all screens, and on Windows and macOS only the
+main one; and with GNOME and Xfce a stack hears for a moment that it has lost the
+keyboard when the backdrop comes.
+
+**How windows are painted** is done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository), and Windows' light and dark appearance with it.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What a window is painted on | `stack-surface.cpp` | Windows, Linux and web pages each had a copy of the code that locks the pixels of a window, draws on a part of them and shows an image there. It is written once. What sets the pixels and shows them stays in `w32stack.cpp`, `lnxstack.cpp` and `em-surface.cpp`. macOS has surfaces of its own. |
+| Who paints | `MCStackPaintedBy` in `stack-surface.h` | While a visual effect runs, its pictures are painted in place of the card. Each platform kept that in two variables of its own, for whatever stack was painted. It goes by the stack now. |
+| Windows' appearance | `w32-appearance.cpp` | Moved out of `w32dcs.cpp`, `w32dc.cpp` and `w32dcw32.cpp`: the colours for light and dark, the title bars, and the user's change from one to the other. |
+| What nothing used | | 30 functions of the screen's classes that nothing called, or that did nothing on any platform, are gone, with 26 variables that nothing read, and a visual effect that no engine had. |
+
+**The tests**: `test_stack_surface.cpp` draws on a small surface and looks at its pixels.
+The checks of the windows, the themes, the pictures of the screen and the backdrop, and
+the drawing diff, give what they gave. Nothing changed for scripts.
+
+**The sound of an audioClip** is done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the files that a clip comes from, and what plays it.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| Reading sound files | `aclipimport.cpp` | Written anew: WAV, AIFF and AU. It knows nothing of a clip, and reads no byte that is not there, whatever the file says. |
+| What plays a clip | `clipsound.h`, and `lnx-`, `w32-`, `mac-` and `em-clipsound` | A sound is an object that plays until it is deleted. Each system's way to do it was in between the lines of `aclip.cpp`, with its variables in the clip. |
+| The form in which it is played | `MCClipFile` in `clipsound.cpp` | Each system changed the samples in the clip to what it wanted. They are copied, by the code that writes sound files. |
+| EsounD | | Gone, with its header. It ended in 2009. Linux has PulseAudio, or PipeWire, which answers for it. |
+
+**The tests** hear what is played (`tools/ci/sound_check.py`): 30 things that a script
+does with tones, on a PulseAudio server whose sound goes nowhere, and how long, how high
+and how loud each side is. The script tests of clips run once more with that server;
+most of them had skipped themselves on every computer of the project. C++ tests
+(`test_sound_files.cpp`) damage each kind of file at every length and in every number.
+Fixed are:
+
+* All systems: a damaged file, or one that was cut off, crashed the engine, and so did a
+  long sound from a URL; AIFF sounds began four bytes early, so those of 24 bits were
+  noise; a WAV file with an odd number of bytes before its sound was refused; the sound
+  of a visual effect went on for ever after a `play` with `looping`; and a clip that had
+  been played was saved in another form.
+* Linux: `the playLoudness` did nothing, and sounds of 24 bits were silent.
+* Windows: `the playLoudness` was 0 while a clip played.
+* The Mac: `playStopped` never came for a clip. The engine asked for the message when
+  the sound had finished, and then stopped the clip, which took back what was asked.
+
+**Left as they were**: a clip has 16 bits for how many samples it has each second, so a
+WAV file of 88,200 or more plays too slowly; and `the playLoudness` is the computer's own
+on a Mac, one that Windows keeps for the program there, and the clips' alone on Linux and
+in a web page.
+
+**What a platform does of its own in files that all of them share** is done for the start of
+an engine, for certificates and for the players of Linux ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository).
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| The start of an engine on Windows | `mode_development_w32.cpp`, `mode_standalone_w32.cpp`, `mode_installer_w32.cpp` | Moved out of `mode_development.cpp`, `mode_standalone.cpp` and `mode_installer.cpp`. What was in all three is there once: `dskw32main.cpp` takes the console that a program was started from, and `w32-window.cpp` finds the window of a stack. |
+| The program comes to the front | `MCUIDC::bringprogramtofront` | Asked of the class of the screen, by the IDE when it starts and when it starts again after an update. |
+| The certificates that a system trusts | `w32-certificates.cpp`, `mac-certificates.cpp`, `mblandroidcertificates.cpp` | Moved out of `mcssl.cpp`. |
+| Movies on Linux | `lnx-player.cpp` | Moved out of `player-legacy.cpp`: the player that has mplayer or GStreamer play, and the controller that the engine draws. |
+| What nothing used | | Three hooks of the modes, and conversions of text for macOS and Windows. |
+
+Of the 32 places where a shared file includes a platform's header, 20 are left. Those of the
+fonts are gone since (below), and those of printing and of the sockets go with their own
+sections; `prefix.h` holds what every file of a platform needs. Nothing changed for scripts.
+
+**The list of fonts** is done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository). Each of the five systems had a class `MCFontlist` of its own, which kept the
+fonts that were asked for and made them too, and four had the same chain of nodes for it.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| Which fonts there are | `flst.cpp` | One list, for every system: a font is made once, and says what it was asked for with. |
+| What a system does with fonts | `systemfonts.h`; `w32flst.cpp`, `osxflst.cpp`, `lnxflst.cpp`, `mblflst.cpp`, `em-fontlist.cpp` | A class each, which makes a font, unmakes it, and lists the names, sizes, styles and faces. The size 0, which only a widget can ask for, still finds what it did on each. |
+| A font that was made | `MCFontStruct` in `sysdefs.h` | One structure instead of five. What libgraphics draws with it no longer depends on the system either (`graphics_util.h`). |
+| The layout of text on Linux | `lnxtextlayout.cpp` | Moved out of `lnxflst.cpp`. |
+
+**The tests** (`test_fontlist.cpp`, `tests/lcs/core/interface/font-lists`) ask the list with
+fonts that only count, and the fonts of the system. Fixed are, with Android and in a web
+page: a font with an encoding behind its name, as "Arial,Unicode" in a stack from before
+LiveCode 7, lost the last letter of its name. In a web page the `fontSizes` were an error.
+
+**No header includes itself through another one** any more. The last four did in pairs:
+`edittool.h` and `graphic.h`, and `globdefs.h` and `sysdefs.h`, which both take the names of
+the platforms from `platformdefs.h` now. And `sysdefs.h`, which every file has, no longer
+includes GDK's headers on Linux: 11 of the 32 places where a shared file includes a platform's
+header are left.
+
 **Randomness, the environment and the locale** are done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository), and Windows' registry with them.
 
 | Part | Where | What was done |
@@ -918,8 +1120,10 @@ processes, shell commands and the environment are out of all three, and the
 registry out of `dskw32.cpp` (section 2.5). Sockets were in a file of their own,
 which is taken apart, and what wakes the engine up has files of its own (section
 2.5). So has what the clipboard and drag and drop make of files, pages and
-pictures, and so have events and input, the windows of stacks and the computer's
-screens. The themes are next. In every platform, in this order: paths; files and folders;
+pictures, and so have events and input, the windows of stacks, the computer's
+screens, the controls that the system draws, the pictures that scripts take of the
+screen, the backdrop, what a window is painted on, and what plays an audioClip.
+Printing is next. In every platform, in this order: paths; files and folders;
 processes, environment and shell (and Windows' registry); sockets and wake-up;
 events, input and clipboard; windows, scaling, theme, graphics and printing.
 
@@ -964,13 +1168,21 @@ shows no language file that includes one platform's header.
 After the earlier seams are proven, as several programmes:
 
 * Object identity, saving, properties, scripts, layout and painting are interwoven
-  in the object classes. Separate saving first; it has the best tests.
+  in the object classes. Saving was the first to be separated; it has the best tests.
   * **Done:** tests of everything that a stack file holds (section 5, "Stacks"), in
     every format that is read or written. They found thirteen old faults, in LiveCode
     9.6.3 too, of which twelve are fixed (oxt-beyond/beyond-experimental-dev#28). The other
     one stays, because scripts can depend on it: a scrollbar with a `numberFormat` or a
     `startValue` and no `endValue` goes to 0 when it comes from a file. Two ways in which
     a damaged stack crashed the engine came up with them, and are gone too.
+  * **Done:** what saves and loads objects and stacks has files of its own, and is no
+    longer in those of the object classes (oxt-beyond/beyond-experimental-dev#NNN).
+    `stackfile.cpp` opens and saves the file; `stackfile-stack.cpp`,
+    `stackfile-object.cpp`, `stackfile-cards.cpp`, `stackfile-controls.cpp`,
+    `stackfile-field.cpp` and `stackfile-media.cpp` have what is in it. The code moved
+    as it was: each function is the same machine code as before. The functions are
+    still members of the classes, because a file has what is private to them.
+    `test_stackfile_sources.py` refuses such a function anywhere else.
   * **Done:** each object holds its script, the handlers compiled from it and its
     behavior in an object of its own, `MCObjectScript` (`objectscript.h`). Every other part,
     loading and saving too, asks the object (oxt-beyond/beyond-experimental-dev#NNN).
@@ -993,6 +1205,12 @@ After the earlier seams are proven, as several programmes:
     changed, or a crash or a hang came of it. Left as they are: the dots of
     `showLines` start anew where a part of a line is drawn again, and the box around
     found text stays at its place in the text when what is before it changes.
+  * **Done:** the layout, the drawing and the places of the text of a field have source
+    files of their own (oxt-beyond/beyond-experimental-dev#NNN): `fieldtext-layout.cpp`,
+    `fieldtext-painting.cpp` and `fieldtext-places.cpp`. The code moved as it was: each
+    function is the same machine code as before. What the text is, how it is edited and
+    what its properties are stays in the files of fields, paragraphs and blocks, which
+    neither draw it nor measure it now (`test_fieldtext_sources.py`).
   * **Done:** tests of how objects are painted when a script sets their properties
     (`tests/lcs/core/interface/shown-at-once`). Every property that can be set, of 23
     kinds of objects, is given its values from a list
@@ -1002,7 +1220,42 @@ After the earlier seams are proven, as several programmes:
     LiveCode 9.6.3 too, and all are fixed (oxt-beyond/beyond-experimental-dev#36). Left as
     it is: a group without `lockLoc` takes the size of what is in it only when it is opened
     again, as scripts would get another `rect` otherwise. The screen is read on Linux only
-    so far. **Next:** the same with `acceleratedRendering`, where moved objects leave traces.
+    so far.
+  * **Done:** the same for stacks with `acceleratedRendering`
+    (`tests/lcs/core/interface/accelerated-rendering`), whose windows are put together
+    from kept pictures of the objects (`tilecache.cpp`, the layers in `redraw.cpp`, the
+    inks in `combiners.cpp`). After every change such a window must show what it shows
+    when nothing is kept, and what it shows without `acceleratedRendering`. It did not in
+    many cases, in LiveCode 9.6.3 too, and all but these are fixed
+    (oxt-beyond/beyond-experimental-dev#NNN): the inks from before LiveCode 2.7 mix colours
+    only in such a stack, and on Linux a pattern in letters begins where the object does.
+    What a layer keeps is now thrown away in one place (`MCControl::layer_dirtyall`,
+    `layer_forget`), and the layers of a frame are collected before any of them is drawn.
+  * **Done:** tests of what scrollbars and sliders do with the mouse and the keys
+    (`tests/lcs/core/interface/scrollbar-mouse`, and the keys in
+    `tools/ci/field_keys_check.py`): each part of them, lying and standing, with ranges
+    that begin at 0, begin below it and run backwards, a button that is held down, and
+    handlers that delete what is scrolled. They found four old faults, in LiveCode 9.6.3
+    too, and all are fixed (oxt-beyond/beyond-experimental-dev#NNN). Which part is pressed
+    is now found in one function for both directions (`MCScrollbar::getpressmode`). A
+    scrollbar that a field or a group no longer has is let go as any other object that a
+    script deletes (`MCControl::discardscrollbar`). Left as it is: the orientation follows
+    the size only once the scrollbar has been drawn.
+  * **Done:** tests of graphics that are drawn and edited with the mouse while a script
+    changes them (`tests/lcs/core/graphics/drawn-and-edited`, and with the system's mouse
+    `tools/ci/graphic_mouse_check.py`). They found seven old faults, in LiveCode 9.6.3 too,
+    and all are fixed (oxt-beyond/beyond-experimental-dev#NNN). A graphic that is drawn has
+    room for the points it has, not for 65,535 of them, and gets more with each one
+    (`MCGraphic::setnumpoints`). The handles of a gradient ask the graphic for it each time
+    (`MCGraphic::geteditedgradient`).
+  * **Done:** tests of the pointer tool: what a click, a drag and the handles do to
+    objects, and what undo takes back (`tests/lcs/core/interface/pointer-tool`). They
+    hold what LiveCode 9.6.3 does. **Next:** copies made with the Control key (Option on
+    a Mac), and handlers of `mouseDown`, `moveControl` and `resizeControl` that delete,
+    cut or ungroup what is dragged.
+  * **Next:** all script tests under valgrind. About 420 of 4,165 have run, those of fields,
+    graphics and the interface first. They found two values that were read before they
+    were set, and both are set now.
 * Drawing goes through libgraphics already. The Skia under it is of December 2016
   (about milestone 57), and **stays**. Milestone 147, of early 2026, was tried on
   Linux with a port of libgraphics:
@@ -1069,7 +1322,7 @@ foundation adapters (strings, values, memory, errors, clocks, files)
 platform adapters (Windows, macOS, Linux, Android, web)
 ```
 
-* Domain code includes no `w32*`, `dsk*`, Cocoa, Android or Emscripten header (28
+* Domain code includes no `w32*`, `dsk*`, Cocoa, Android or Emscripten header (11
   shared files still do).
 * Platform code may implement an interface that domain code owns, not the other way
   round.

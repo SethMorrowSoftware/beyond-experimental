@@ -94,6 +94,11 @@ public:
 	coord_t GetCursorXPrimary(findex_t i, bool forward);
     coord_t GetCursorXSecondary(findex_t i, bool forward);
     coord_t GetCursorXHelper(findex_t i, bool moving_forward);
+    // The x of the left and the right side of a part of the line that has text from
+    // right to left, whatever order its letters stand in. Returns false, and sets
+    // neither, if the line has no such text: there the part begins and ends at the
+    // cursor's place before its first and after its last letter.
+    bool GetRightToLeftExtents(findex_t si, findex_t ei, coord_t& r_left, coord_t& r_right);
 	
     ////////// Layout
     

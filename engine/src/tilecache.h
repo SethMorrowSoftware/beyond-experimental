@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_TILE_CACHE__
 #define __MC_TILE_CACHE__
 
@@ -91,6 +95,9 @@ struct MCTileCacheLayer
 	uint32_t id;
 	// The region the layer touches.
 	MCRectangle32 region;
+	// OXT-Beyond: The point of a sprite that its content is kept and rendered relative to.
+	// (Scenery does not use it.)
+	int32_t origin_x, origin_y;
 	// This should be true if the layer is completely opaque in region.
 	bool is_opaque;
 	// The clipping rectangle to apply to the layer.
@@ -152,17 +159,19 @@ void MCTileCacheFlush(MCTileCacheRef self);
 // Minimize the amount of memory used by the tilecache.
 void MCTileCacheCompact(MCTileCacheRef self);
 
-// A scenery layer has been inserted before the given layer touching the given region.
-void MCTileCacheInsertScenery(MCTileCacheRef self, uint32_t before_layer, const MCRectangle32& region);
-// The given scenery layer touching the given region has been removed.
-void MCTileCacheRemoveScenery(MCTileCacheRef self, uint32_t layer, const MCRectangle32& region);
-// The given scenery layer has been reshaped from the old region to the new region.
-void MCTileCacheReshapeScenery(MCTileCacheRef self, uint32_t layer, const MCRectangle32& old_region, const MCRectangle32& new_region);
+// OXT-Beyond: Which layers are new, gone or somewhere else is found out when a frame is put
+// together (see MCTileCacheEndFrame). What must be told is that a layer shows something else.
+
+// OXT-Beyond: The given scenery layer has moved, or shows something else everywhere: what is
+// cached of it goes.
+void MCTileCacheForgetScenery(MCTileCacheRef self, uint32_t layer);
 // The given scenery layer has changed within the given region.
 void MCTileCacheUpdateScenery(MCTileCacheRef self, uint32_t layer, const MCRectangle32& region);
 
 // The given sprite has been removed.
 void MCTileCacheRemoveSprite(MCTileCacheRef self, uint32_t id);
+// OXT-Beyond: The given sprite shows something else everywhere: what is cached of it goes.
+void MCTileCacheForgetSprite(MCTileCacheRef self, uint32_t id);
 // The given sprite has changed within the given region.
 void MCTileCacheUpdateSprite(MCTileCacheRef self, uint32_t id, const MCRectangle32& region);
 // The given sprite's cached tiles are scrolled by the given amount.

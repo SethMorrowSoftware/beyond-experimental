@@ -36,9 +36,10 @@ what it takes from it.
       types and clicks, as the lines of its input say: "down KEY", "up KEY", "hold
       KEY" (one that is down, for a while), "type NUMBER" (a character, for which
       the keyboard gets a key), "move X Y" (on the screen), "press N", "release N",
-      "wheel DIRECTION", "wait MILLISECONDS", "focus TITLE" for the window that gets
-      the keys, "leave" (this program has them) and "come back". input_check.py has
-      the names of the keys. At "end" it writes "DONE" and the longest time, in
+      "tap X Y" (all three in one go, for many clicks: theme_check.py), "wheel
+      DIRECTION", "wait MILLISECONDS", "focus TITLE" for the window that gets the
+      keys, "leave" (this program has them) and "come back". input_check.py has the
+      names of the keys. At "end" it writes "DONE" and the longest time, in
       milliseconds, from one "press" to the next with no "wait" between them.
       "program TITLE" is about the program that has a window with this title: "windows"
       says which of its windows are on the screen, and "taskbar WHAT TITLE" does what a
@@ -48,7 +49,8 @@ what it takes from it.
       the groups of its program go by, which it waits for. "manage" lets this program be
       a slow window manager meanwhile, where there is none. "panel EDGE X Y WIDTH HEIGHT"
       is a panel of the desktop at the left, right, top or bottom of a screen, until "no
-      panel" (screen_check.py)
+      panel" (screen_check.py), or at none of them: then nothing has to leave it free
+      (snapshot_check.py)
 
 HOW is "incr" (sends it in parts, however small it is), "stops" (sends the
 first part and no other), "silent" (never answers) or "refuse". Data over 256 KB
@@ -300,7 +302,7 @@ class Peer:
         width, height = size.split('x')
         window = self.root.create_window(int(x), int(y), int(width), int(height), 0,
                                          X.CopyFromParent, override_redirect=1,
-                                         background_pixel=self.d.screen().white_pixel)
+                                         background_pixel=self.d.screen().black_pixel)
         window.change_property(self.atom('XdndAware'), Xatom.ATOM, 32, [5])
         window.map()
         self.d.sync()
@@ -540,19 +542,23 @@ class Peer:
             self.ask(window, '_NET_WM_STATE', int(what == 'maximize'), *sides, 2)
 
     def panel(self, edge, x, y, width, height):
-        """A panel of the desktop at this edge of a screen, which windows leave free"""
+        """A panel of the desktop at this edge of a screen, which windows leave free. At "none"
+        it is over what is there."""
         screen = self.root.get_geometry()
-        window = self.root.create_window(x, y, width, height, 0, X.CopyFromParent)
+        window = self.root.create_window(x, y, width, height, 0, X.CopyFromParent,
+                                         background_pixel=self.d.screen().black_pixel)
         numbers = {'left': [x + width, 0, 0, 0, y, y + height - 1] + [0] * 6,
                    'right': [0, screen.width - x, 0, 0, 0, 0, y, y + height - 1] + [0] * 4,
                    'top': [0, 0, y + height, 0] + [0] * 4 + [x, x + width - 1, 0, 0],
-                   'bottom': [0, 0, 0, screen.height - y] + [0] * 6 + [x, x + width - 1]}[edge]
+                   'bottom': [0, 0, 0, screen.height - y] + [0] * 6 + [x, x + width - 1],
+                   'none': None}[edge]
         window.set_wm_name('Panel')
         window.set_wm_normal_hints(flags=3, x=x, y=y)
         window.change_property(self.atom('_NET_WM_WINDOW_TYPE'), self.atom('ATOM'), 32,
                                [self.atom('_NET_WM_WINDOW_TYPE_DOCK')])
-        window.change_property(self.atom('_NET_WM_STRUT'), self.atom('CARDINAL'), 32, numbers[:4])
-        window.change_property(self.atom('_NET_WM_STRUT_PARTIAL'), self.atom('CARDINAL'), 32, numbers)
+        if numbers is not None:
+            window.change_property(self.atom('_NET_WM_STRUT'), self.atom('CARDINAL'), 32, numbers[:4])
+            window.change_property(self.atom('_NET_WM_STRUT_PARTIAL'), self.atom('CARDINAL'), 32, numbers)
         window.map()
         self.panels.append(window)
 
@@ -638,6 +644,10 @@ class Peer:
             self.press(X.ButtonPress, BUTTONS[rest])
         elif word == 'release':
             self.press(X.ButtonRelease, BUTTONS[rest])
+        elif word == 'tap':
+            self.act('move', rest)
+            self.press(X.ButtonPress, 1)
+            self.press(X.ButtonRelease, 1)
         elif word == 'wheel':
             self.press(X.ButtonPress, BUTTONS[rest])
             self.press(X.ButtonRelease, BUTTONS[rest])
@@ -687,7 +697,7 @@ class Peer:
                 pressed = time.time()
             self.d.sync()
             # (as long as a finger is on it, or a script finds that it is up again already)
-            time.sleep(0.08 if word in ('press', 'down') else 0.025)
+            time.sleep(0.08 if word in ('press', 'down') else 0.003 if word == 'tap' else 0.025)
 
 
 def main(argv):

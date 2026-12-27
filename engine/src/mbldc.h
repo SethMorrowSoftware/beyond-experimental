@@ -26,7 +26,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 
 #ifndef __MC_MOBILE_FONTLIST__
-#include "mblflst.h"
 #endif
 
 #ifndef __MC_EVENT_QUEUE__
@@ -70,7 +69,6 @@ public:
 	uint2 getmaxpoints();
 	uint2 getvclass();
 	uint2 getdepth();
-	uint2 getrealdepth(void);
 	uint2 getpad();
 	Window getroot();
 	
@@ -119,11 +117,6 @@ public:
 	void sync(Window w);
 	void setinputfocus(Window window);
 
-	void setcmap(MCStack *sptr);
-	void setgraphicsexposures(Boolean on, MCStack *sptr);
-
-	void copyarea(Drawable source, Drawable dest, int2 depth, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy, uint4 rop);
-
 	MCCursorRef createcursor(MCImageBitmap *p_image, int2 p_hotspot_x, int2 p_hotspot_y);
 	void freecursor(MCCursorRef c);
 
@@ -138,9 +131,9 @@ public:
 
 	MCImageBitmap *snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size);
 
-	void enablebackdrop(bool p_hard = false);
-	void disablebackdrop(bool p_hard = false);
-	void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern, MCImage *p_badge);
+	void enablebackdrop(void);
+	void disablebackdrop(void);
+	void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern);
 	void assignbackdrop(Window_mode p_mode, Window p_window);
 
 	void hidemenu();
@@ -170,7 +163,6 @@ public:
 //	char *charsettofontname(uint1 charset, const char *oldfontname);
 	
 	void clearIME(Window w);
-	void openIME();
 	void activateIME(Boolean activate);
 	void closeIME();
 

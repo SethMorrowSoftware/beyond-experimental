@@ -47,17 +47,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 static const uint4 kInvalidEditPoint = MAXUINT4;
 
 MCGradientEditTool::MCGradientEditTool(MCGraphic *p_graphic,
-                                       MCGradientFill *p_gradient,
                                        MCEditMode p_mode) :
     mode(p_mode),
     graphic(p_graphic),
-    gradient(p_gradient),
     m_gradient_edit_point(kInvalidEditPoint),
     xoffset(0),
-    yoffset(0)
+    yoffset(0),
+    m_old_primary(),
+    m_old_secondary()
 
 {
     ;
+}
+
+MCGradientFill *MCGradientEditTool::getgradient()
+{
+	return graphic->geteditedgradient(mode);
+}
+
+// OXT-Beyond: a coordinate of a gradient, where a handle dragged far from the
+// two others would put one of them
+static int2 MCGradientEditToolGetCoord(int64_t p_value)
+{
+	return int2(p_value < -MAXINT2 ? -MAXINT2 : p_value > MAXINT2 ? MAXINT2 : p_value);
 }
 
 MCEditMode MCGradientEditTool::type()
@@ -67,11 +79,12 @@ MCEditMode MCGradientEditTool::type()
 
 uint4 MCGradientEditTool::handle_under_point(int2 x, int2 y)
 {
+	MCGradientFill *gradient = getgradient();
 	if (gradient == NULL)
 		return -1;
 
 	MCRectangle rects[3];
-	gradient_rects(rects);
+	gradient_rects(gradient, rects);
 
 	for (int i=2; i>=0; i--)
 		if (MCU_point_in_rect(rects[i], x, y))
@@ -83,7 +96,7 @@ uint4 MCGradientEditTool::handle_under_point(int2 x, int2 y)
 
 bool MCGradientEditTool::mdown(int2 x, int2 y, uint2 which)
 {
-
+	MCGradientFill *gradient = getgradient();
 	if (gradient == NULL)
 	{
 		return false;
@@ -94,17 +107,14 @@ bool MCGradientEditTool::mdown(int2 x, int2 y, uint2 which)
 	
 	m_gradient_edit_point = handle_under_point(x, y);
 	MCRectangle rects[3];
-	gradient_rects(rects);
+	gradient_rects(gradient, rects);
 
 	switch(m_gradient_edit_point)
 	{
 	case 1:
-		gradient->old_origin.x = MININT2;
-		gradient->old_origin.y = MININT2;
-		gradient->old_primary.x = gradient->primary.x;
-		gradient->old_primary.y = gradient->primary.y;
-		gradient->old_secondary.x = gradient->secondary.x;
-		gradient->old_secondary.y = gradient->secondary.y;
+		m_old_primary = gradient->primary;
+		m_old_secondary = gradient->secondary;
+		// (the rest is as for the two other handles)
 	case 0:
 	case 2:
 		xoffset = x - (rects[m_gradient_edit_point].x + MCsizewidth / 2);
@@ -119,12 +129,15 @@ bool MCGradientEditTool::mdown(int2 x, int2 y, uint2 which)
 
 bool MCGradientEditTool::mfocus(int2 x, int2 y)
 {
+	MCGradientFill *gradient = getgradient();
+	if (gradient == NULL)
+		m_gradient_edit_point = kInvalidEditPoint;
 	if (m_gradient_edit_point == kInvalidEditPoint)
 	{
 		if (gradient != NULL)
 		{
 			MCRectangle t_rects[3];
-			gradient_rects(t_rects);
+			gradient_rects(gradient, t_rects);
 			for (int i=0; i<3; i++)
 			{
 				if (MCU_point_in_rect(t_rects[i], x, y))
@@ -156,35 +169,35 @@ bool MCGradientEditTool::mfocus(int2 x, int2 y)
 	break;
 	case 1:
 		{
-			int4 x0, y0, x1, y1;
-			x0 = gradient->old_primary.x - gradient->origin.x;
-			y0 = gradient->old_primary.y - gradient->origin.y;
+			// OXT-Beyond: with room for the products. (In a gradient longer than
+			//   about 1,300 pixels, "via" jumped to another place)
+			int64_t x0, y0, x1, y1;
+			x0 = m_old_primary.x - gradient->origin.x;
+			y0 = m_old_primary.y - gradient->origin.y;
 			gradient->primary.x = x - xoffset;
 			gradient->primary.y = y - yoffset;
 			x1 = gradient->primary.x - gradient->origin.x;
 			y1 = gradient->primary.y - gradient->origin.y;
 			if ((MCInputGetModifiers() & MS_SHIFT) == 0)
 			{
-				int4 x2, y2, d0sqr;
-				int4 a, b;
+				int64_t x2, y2, d0sqr;
+				int64_t a, b;
 				d0sqr = x0*x0 + y0*y0;
 				if (d0sqr > 0)
 				{
-					x2 = gradient->old_secondary.x - gradient->origin.x;
-					y2 = gradient->old_secondary.y - gradient->origin.y;
+					x2 = m_old_secondary.x - gradient->origin.x;
+					y2 = m_old_secondary.y - gradient->origin.y;
 					a = x1 * x0 + y1 * y0;
 					b = y1 * x0 - x1 * y0;
 
-					gradient->secondary.x = gradient->origin.x + (x2 * a - y2 * b) / d0sqr;
-					gradient->secondary.y = gradient->origin.y + (y2 * a + x2 * b) / d0sqr;
+					gradient->secondary.x = MCGradientEditToolGetCoord(gradient->origin.x + (x2 * a - y2 * b) / d0sqr);
+					gradient->secondary.y = MCGradientEditToolGetCoord(gradient->origin.y + (y2 * a + x2 * b) / d0sqr);
 				}
 			}
 			else
 			{
-				gradient->old_primary.x = gradient->primary.x;
-				gradient->old_primary.y = gradient->primary.y;
-				gradient->old_secondary.x = gradient->secondary.x;
-				gradient->old_secondary.y = gradient->secondary.y;
+				m_old_primary = gradient->primary;
+				m_old_secondary = gradient->secondary;
 			}
 		}
 	break;
@@ -227,6 +240,7 @@ void MCGradientEditTool::drawhandles(MCDC *dc)
 	if (MCInputIsDragging())
 		return;
 
+	MCGradientFill *gradient = getgradient();
 	if (gradient == NULL)
 		return;
 
@@ -235,7 +249,7 @@ void MCGradientEditTool::drawhandles(MCDC *dc)
 
 	MCRectangle rects[3];
 
-	gradient_rects(rects);
+	gradient_rects(gradient, rects);
 
 	dc->setfillstyle(FillSolid, nil, 0, 0);
 	dc->setlineatts(1, LineSolid, CapButt, JoinBevel);
@@ -253,7 +267,7 @@ void MCGradientEditTool::drawhandles(MCDC *dc)
 	dc->setquality(QUALITY_DEFAULT);
 }
 
-void MCGradientEditTool::gradient_rects(MCRectangle *rects)
+void MCGradientEditTool::gradient_rects(const MCGradientFill *gradient, MCRectangle *rects)
 {
 	rects[0].width = rects[0].height = MCsizewidth;
 	rects[0].x = gradient->origin.x - MCsizewidth / 2;
@@ -269,13 +283,14 @@ void MCGradientEditTool::gradient_rects(MCRectangle *rects)
 MCRectangle MCGradientEditTool::drawrect()
 {
     MCRectangle drect = {0,0,0,0};
+	MCGradientFill *gradient = getgradient();
 	if (gradient == NULL)
     {
         return drect;
 	}
 
 	MCRectangle rects[3];
-	gradient_rects(rects);
+	gradient_rects(gradient, rects);
 	drect = MCU_union_rect(rects[0], rects[1]);
 	return MCU_union_rect(drect, rects[2]);
 }
@@ -381,6 +396,19 @@ bool MCPolygonEditTool::mfocus(int2 x, int2 y)
 	}
 
 	bool closed = (m_path_start_point != kInvalidEditPoint);
+
+	// OXT-Beyond: a script can give the graphic other points meanwhile. When
+	//   there is none any more in the place of the one that is dragged, that is
+	//   the end of it.
+	uint4 npts = graphic->getnumpoints();
+	MCPoint *pts = graphic->getpoints();
+	if (m_polygon_edit_point >= npts || pts[m_polygon_edit_point].x == MININT2 ||
+	    (closed && (m_path_start_point >= npts || pts[m_path_start_point].x == MININT2)))
+	{
+		m_polygon_edit_point = kInvalidEditPoint;
+		return false;
+	}
+
 	graphic->setpoint(m_polygon_edit_point, x - xoffset, y - yoffset, !closed);
 	if (closed)
 		graphic->setpoint(m_path_start_point, x - xoffset, y - yoffset, true);

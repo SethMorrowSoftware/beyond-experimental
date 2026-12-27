@@ -24,10 +24,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- (mwcFit), fit it again with mwFitStack alone (mwcFitAlone), and stop
 -- the library and fill again in a page that keeps its own layout
 -- (mwcStopAndKeep), and ask for the camera, the share sheet and the
--- whole screen other than from a tap (mwcNotFromATap). It changes nothing
--- in the Phone Starter.
+-- whole screen other than from a tap (mwcNotFromATap), and handlers that
+-- call each other (mwcCalls). It changes nothing in the Phone Starter.
 
 constant kStack = "Phone Starter"
+
+-- how many handlers mwcCalls has inside each other
+local sCalls
 
 -- What the Phone Starter shows, a line "name=value" each (returns in a
 -- value become |)
@@ -191,6 +194,57 @@ function mwcNotFromATap
    put the result into tFull
    return tPhoto & comma & tShare & comma & tFull
 end mwcNotFromATap
+
+-- Handlers that call each other, in as little of the browser's stack as a
+-- phone gives a page: 20 deep, as a script may go anywhere, and then
+-- without end, in three ways. The engine stops those with the
+-- recursionLimit's error (number 2) before the stack is full, which would
+-- end the page (engine/src/em-callstack.cpp). An item each, "name=how
+-- deep/the error's number".
+function mwcCalls
+   local tHow, tError, tSaid
+   repeat for each item tHow in "20,mwcCallsCommand,mwcCallsFunction,mwcCallsDo"
+      put 0 into sCalls
+      put "none" into tError
+      try
+         if tHow is 20 then
+            get mwcCallsSome(20)
+         else
+            dispatch tHow to me
+         end if
+      catch tError
+      end try
+      put tHow & "=" & sCalls & "/" & item 1 of line 1 of tError & comma after tSaid
+   end repeat
+   return char 1 to -2 of tSaid
+end mwcCalls
+
+private function mwcCallsSome pMore
+   add 1 to sCalls
+   if pMore > 1 then
+      return mwcCallsSome(pMore - 1)
+   end if
+   return the number of cards of stack kStack
+end mwcCallsSome
+
+command mwcCallsCommand
+   add 1 to sCalls
+   mwcCallsCommand
+end mwcCallsCommand
+
+command mwcCallsFunction
+   get mwcCallsItself(1)
+end mwcCallsFunction
+
+function mwcCallsItself pNumber
+   add 1 to sCalls
+   return 1 + (2 * mwcCallsItself(pNumber + 1))
+end mwcCallsItself
+
+command mwcCallsDo
+   add 1 to sCalls
+   do "mwcCallsDo"
+end mwcCallsDo
 
 -- The Phone Starter's own script, to compare with the file it is built
 -- from (tools/web-player/phone-starter-stack.livecodescript)

@@ -310,11 +310,11 @@ void MCGraphic::SetEditMode(MCExecContext& ctxt, intenum_t mode)
 		{
 		case kMCEditModeFillGradient:
 			if (m_fill_gradient != NULL)
-				t_new_tool = new (nothrow) MCGradientEditTool(this, m_fill_gradient, t_new_mode);
+				t_new_tool = new (nothrow) MCGradientEditTool(this, t_new_mode);
 			break;
 		case kMCEditModeStrokeGradient:
 			if (m_stroke_gradient != NULL)
-				t_new_tool = new (nothrow) MCGradientEditTool(this, m_stroke_gradient, t_new_mode);
+				t_new_tool = new (nothrow) MCGradientEditTool(this, t_new_mode);
 			break;
 		case kMCEditModePolygon:
 			t_new_tool = new (nothrow) MCPolygonEditTool(this);
@@ -1221,14 +1221,23 @@ MCExecEnumTypeInfo *kMCInterfaceGradientFillQualityTypeInfo = &_kMCInterfaceGrad
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: a graphic that is given a color or a pattern has no gradient any
+// more, so its handles are not drawn any more either (editMode)
+void MCGraphic::deletegradient(MCEditMode p_mode)
+{
+    MCGradientFill *&t_gradient = p_mode == kMCEditModeStrokeGradient ? m_stroke_gradient : m_fill_gradient;
+    if (t_gradient == nil)
+        return;
+    if (opened && m_edit_tool != nullptr && m_edit_tool->type() == p_mode)
+        getcard()->dirtyselection(m_edit_tool->drawrect());
+    MCGradientFillFree(t_gradient);
+    t_gradient = nil;
+}
+
 void MCGraphic::SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color)
 {
     // PM-2015-21-01: When the graphic has a strokegradient, make sure we can set a fore color of the form "rrr,ggg,bbb" (where color.name == nil)
-    if (m_stroke_gradient != nil)
-    {
-        MCGradientFillFree(m_stroke_gradient);
-        m_stroke_gradient = nil;
-    }
+    deletegradient(kMCEditModeStrokeGradient);
     MCObject::SetForeColor(ctxt, color);
 }
 
@@ -1236,32 +1245,20 @@ void MCGraphic::SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor& c
 {
     // PM-2015-21-01: [[ Bug 14399 ]] Remove fillgradient when setting the bg color of a graphic
     // Also make sure we can set a bg color of the form "rrr,ggg,bbb" (where color.name == nil)
-    if (m_fill_gradient != nil)
-    {
-        MCGradientFillFree(m_fill_gradient);
-        m_fill_gradient = nil;
-    }
+    deletegradient(kMCEditModeFillGradient);
     MCObject::SetBackColor(ctxt, color);
 }
 
 void MCGraphic::SetForePattern(MCExecContext& ctxt, uinteger_t* pattern)
 {
-    if (m_stroke_gradient != nil)
-    {
-        MCGradientFillFree(m_stroke_gradient);
-        m_stroke_gradient = nil;
-    }
+    deletegradient(kMCEditModeStrokeGradient);
     MCObject::SetForePattern(ctxt, pattern);
 }
 
 void MCGraphic::SetBackPattern(MCExecContext& ctxt, uinteger_t* pattern)
 {
     // PM-2015-21-01: [[ Bug 14399 ]] Remove fillgradient when setting the bg pattern of a graphic
-    if (m_fill_gradient != nil)
-    {
-        MCGradientFillFree(m_fill_gradient);
-        m_fill_gradient = nil;
-    }
+    deletegradient(kMCEditModeFillGradient);
     MCObject::SetBackPattern(ctxt, pattern);
 }
 

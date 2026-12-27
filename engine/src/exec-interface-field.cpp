@@ -738,14 +738,12 @@ void MCField::SetStyle(MCExecContext& ctxt, intenum_t p_style)
 	{
 		if (flags & F_HSCROLLBAR)
 		{
-			delete hscrollbar;
-			hscrollbar = NULL;
+			discardscrollbar(hscrollbar);
 			flags &= ~F_HSCROLLBAR;
 		}
 		if (flags & F_VSCROLLBAR)
 		{
-			delete vscrollbar;
-			vscrollbar = NULL;
+			discardscrollbar(vscrollbar);
 			flags &= ~F_VSCROLLBAR;
 		}
 		switch (p_style)

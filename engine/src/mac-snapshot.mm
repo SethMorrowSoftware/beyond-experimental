@@ -21,6 +21,8 @@
 #include <Cocoa/Cocoa.h>
 #include <CoreVideo/CVDisplayLink.h>
 
+#include <unistd.h>
+
 #include "globdefs.h"
 #include "parsedef.h"
 #include "globals.h"
@@ -41,8 +43,8 @@ extern bool MCOSXCreateCGContextForBitmap(MCImageBitmap *p_bitmap, CGContextRef 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static CGPoint s_snapshot_start_point, s_snapshot_end_point;
-static bool s_snapshot_done = false;
+// What Carbon calls kVK_Escape
+static const unsigned short kEscapeKey = 0x35;
 
 static float menu_screen_height(void)
 {
@@ -60,24 +62,6 @@ static float menu_screen_height(void)
 	return NSMaxY([t_screen frame]);
 }
 
-static NSPoint cocoa_point_from_carbon(CGFloat x, CGFloat y)
-{
-	return NSMakePoint(x, menu_screen_height() - y);
-}
-
-static NSRect cocoa_rect_from_carbon(CGRect p_rect)
-{
-	NSPoint t_top_left;
-	t_top_left = cocoa_point_from_carbon(p_rect . origin . x, p_rect . origin . y + p_rect . size . height);
-	return NSMakeRect(t_top_left . x, t_top_left . y, p_rect . size . width, p_rect . size . height);
-}
-
-static CGRect carbon_rect_from_cocoa(NSRect p_rect)
-{
-	return CGRectMake(p_rect.origin.x, menu_screen_height() - (p_rect.origin.y + p_rect.size.height),
-					  p_rect.size.width, p_rect.size.height);
-}
-
 static CGRect carbon_rect_from_mcrect(MCRectangle p_rect)
 {
 	return CGRectMake(p_rect.x, p_rect.y, p_rect.width, p_rect.height);
@@ -89,38 +73,30 @@ static MCRectangle mcrect_from_cocoa(NSRect p_rect)
 						   p_rect.size.width, p_rect.size.height);
 }
 
-static CGPoint carbon_point_from_cocoa(NSPoint p_point)
-{
-	return CGPointMake(p_point . x, menu_screen_height() - p_point . y);
-}
-
-static CGRect cgrect_from_points(CGPoint x, CGPoint y)
-{
-	CGFloat l, t, r, b;
-	l = MCMin(x . x, y . x);
-	r = MCMax(x . x, y . x);
-	t = MCMin(x . y, y . y);
-	b = MCMax(x . y, y . y);
-	return CGRectMake(l, t, r - l, b - t);
-}
-
-static MCRectangle mcrect_from_points(CGPoint x, CGPoint y)
-{
-	CGFloat l, t, r, b;
-	l = MCMin(x . x, y . x);
-	r = MCMax(x . x, y . x);
-	t = MCMin(x . y, y . y);
-	b = MCMax(x . y, y . y);
-	return MCRectangleMake(l, t, r - l, b - t);
-}
-
+// The window over all the screens in which the user draws the area
 @interface MCSnapshotWindow : NSWindow
 {
 	NSBox *m_region;
+
+	// Where the button went down, and where the mouse is now (on the screen, from its bottom)
+	NSPoint m_start;
+	NSPoint m_end;
+
+	bool m_pressed;
+	bool m_done;
+	bool m_cancelled;
 }
 
 - (id)init;
 - (void)dealloc;
+
+- (bool)isDone;
+- (bool)isCancelled;
+// (without its last row and column: a click is an area without a size)
+- (NSRect)area;
+
+- (void)finish;
+- (void)cancel;
 
 - (void)mouseDown: (NSEvent *)event;
 - (void)mouseUp: (NSEvent *)event;
@@ -174,43 +150,78 @@ static MCRectangle mcrect_from_points(CGPoint x, CGPoint y)
 	[super dealloc];
 }
 
-- (void)mouseDown: (NSEvent *)event
+- (bool)isDone
 {
-	// Start the snapshot region.
-	s_snapshot_start_point = carbon_point_from_cocoa([event locationInWindow]); //CGEventGetLocation([event CGEvent]);
-	s_snapshot_end_point = s_snapshot_start_point;
+	return m_done;
 }
 
-- (void)mouseUp: (NSEvent *)event
+- (bool)isCancelled
 {
-	// Finish the snapshot region.
-	s_snapshot_end_point = carbon_point_from_cocoa([event locationInWindow]); //CGEventGetLocation([event CGEvent]);
-	s_snapshot_done = true;
-	
+	return m_cancelled;
+}
+
+- (NSRect)area
+{
+	return NSMakeRect(MCMin(m_start . x, m_end . x), MCMin(m_start . y, m_end . y),
+					  fabs(m_end . x - m_start . x), fabs(m_end . y - m_start . y));
+}
+
+- (void)finish
+{
+	m_done = true;
+
 	// Remove the region from display and force an update to ensure in QD mode, we don't get
 	// partial grayness over the selected area.
 	[m_region setHidden: YES];
 	[[self contentView] setNeedsDisplayInRect: [m_region frame]];
 	[self displayIfNeeded];
-    
+
 	// MW-2014-03-11: [[ Bug 11654 ]] Make sure we force the wait to finish.
 	MCPlatformBreakWait();
 }
 
+- (void)cancel
+{
+	m_cancelled = true;
+	[self finish];
+}
+
+- (void)mouseDown: (NSEvent *)event
+{
+	// Start the snapshot region.
+	m_start = [self convertPointToScreen: [event locationInWindow]];
+	m_end = m_start;
+	m_pressed = true;
+}
+
+- (void)mouseUp: (NSEvent *)event
+{
+	// (one that was down before the window came belongs to a stack)
+	if (!m_pressed)
+		return;
+
+	// Finish the snapshot region.
+	m_end = [self convertPointToScreen: [event locationInWindow]];
+	[self finish];
+}
+
 - (void)mouseDragged: (NSEvent *)event
 {
+	if (!m_pressed)
+		return;
+
 	// Update the snapshot end point
-	s_snapshot_end_point = carbon_point_from_cocoa([event locationInWindow]); //CGEventGetLocation([event CGEvent]);
-	
+	m_end = [self convertPointToScreen: [event locationInWindow]];
+
 	// Get the old and new frames.
 	NSRect t_old_frame, t_new_frame;
 	t_old_frame = [m_region frame];
-	t_new_frame = cocoa_rect_from_carbon(cgrect_from_points(s_snapshot_start_point, s_snapshot_end_point));
-	
+	t_new_frame = [self convertRectFromScreen: [self area]];
+
 	// Update the frames
 	[m_region setFrame: t_new_frame];
 	[m_region setNeedsDisplay: YES];
-	
+
 	// Make sure the contentview is redrawn in the appropriate places.
 	[[self contentView] setNeedsDisplayInRect: t_old_frame];
 	[[self contentView] setNeedsDisplayInRect: t_new_frame];
@@ -299,11 +310,94 @@ static void wait_for_refresh(void)
 
 //////////
 
-void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCImageBitmap*& r_bitmap)
-{
-	// Compute the rectangle to grab in screen co-ords.
-	MCRectangle t_screen_rect;
+// macOS leaves it to the user whether a program sees what others show. Without their leave
+// CGWindowListCreateImage gives the windows of this program, the menu bar and the desktop, which is
+// gray since macOS 27. The first time that it is called for the screen macOS asks the user, even if
+// nothing but windows of this program is there
 
+// Whether an area of the screen has only windows of this program in it, as far as these windows
+// of the screen tell, from that one on. (They are in order, from the one in front)
+static bool MCMacPlatformIsOwnArea(CGRect p_area, NSArray *p_windows, NSUInteger p_first)
+{
+	if (CGRectIsEmpty(p_area))
+		return true;
+
+	for(NSUInteger i = p_first; i < [p_windows count]; i++)
+	{
+		NSDictionary *t_window;
+		t_window = (NSDictionary *)[p_windows objectAtIndex: i];
+
+		CGRect t_part;
+		if (!CGRectMakeWithDictionaryRepresentation((CFDictionaryRef)[t_window objectForKey: (id)kCGWindowBounds], &t_part))
+			continue;
+		t_part = CGRectIntersection(t_part, p_area);
+		if (CGRectIsEmpty(t_part))
+			continue;
+
+		if ([[t_window objectForKey: (id)kCGWindowOwnerPID] intValue] != getpid())
+		{
+			// (The Dock, say, has a window over all of the screen, of which most can't be seen. So
+			// what is above the windows of programs, as that is, doesn't count)
+			int32_t t_level;
+			t_level = [[t_window objectForKey: (id)kCGWindowLayer] intValue];
+			if (t_level >= CGWindowLevelForKey(kCGNormalWindowLevelKey) && t_level < CGWindowLevelForKey(kCGDockWindowLevelKey))
+				return false;
+			continue;
+		}
+
+		// (What is behind one that can be seen through counts, too)
+		NSWindow *t_own;
+		t_own = [NSApp windowWithWindowNumber: [[t_window objectForKey: (id)kCGWindowNumber] integerValue]];
+		if (t_own == nil || ![t_own isOpaque] || [t_own alphaValue] < 1.0)
+			continue;
+
+		// What is left of the area is above the window, below it, and on both sides
+		return MCMacPlatformIsOwnArea(CGRectMake(CGRectGetMinX(p_area), CGRectGetMinY(p_area),
+												 CGRectGetWidth(p_area), CGRectGetMinY(t_part) - CGRectGetMinY(p_area)), p_windows, i + 1) &&
+			   MCMacPlatformIsOwnArea(CGRectMake(CGRectGetMinX(p_area), CGRectGetMaxY(t_part),
+												 CGRectGetWidth(p_area), CGRectGetMaxY(p_area) - CGRectGetMaxY(t_part)), p_windows, i + 1) &&
+			   MCMacPlatformIsOwnArea(CGRectMake(CGRectGetMinX(p_area), CGRectGetMinY(t_part),
+												 CGRectGetMinX(t_part) - CGRectGetMinX(p_area), CGRectGetHeight(t_part)), p_windows, i + 1) &&
+			   MCMacPlatformIsOwnArea(CGRectMake(CGRectGetMaxX(t_part), CGRectGetMinY(t_part),
+												 CGRectGetMaxX(p_area) - CGRectGetMaxX(t_part), CGRectGetHeight(t_part)), p_windows, i + 1);
+	}
+	return false;
+}
+
+// The same for all that an area has on the screens. (Beside them there is nothing to see for anybody)
+static bool MCMacPlatformIsOwnAreaOfScreens(CGRect p_area, NSArray *p_windows)
+{
+	CGDirectDisplayID t_screens[32];
+	uint32_t t_count;
+	if (CGGetActiveDisplayList(32, t_screens, &t_count) != kCGErrorSuccess)
+		return false;
+
+	for(uint32_t i = 0; i < t_count; i++)
+		if (!MCMacPlatformIsOwnArea(CGRectIntersection(p_area, CGDisplayBounds(t_screens[i])), p_windows, 0))
+			return false;
+	return true;
+}
+
+// The picture that CGWindowListCreateImage gives without the user's leave, of these windows of the
+// screen. As they are named here, macOS doesn't ask for it
+static CGImageRef MCMacPlatformCreateImageOfSharedWindows(CGRect p_area, NSArray *p_windows)
+{
+	CFMutableArrayRef t_shared;
+	t_shared = CFArrayCreateMutable(kCFAllocatorDefault, 0, NULL);
+	for(NSDictionary *t_window in p_windows)
+		if ([[t_window objectForKey: (id)kCGWindowSharingState] unsignedIntValue] != kCGWindowSharingNone)
+			CFArrayAppendValue(t_shared, (const void *)(uintptr_t)[[t_window objectForKey: (id)kCGWindowNumber] unsignedIntValue]);
+
+	CGImageRef t_image;
+	t_image = CGWindowListCreateImageFromArray(p_area, t_shared, kCGWindowImageDefault);
+	CFRelease(t_shared);
+	return t_image;
+}
+
+//////////
+
+void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCSnapshotOutcome& r_outcome, MCImageBitmap*& r_bitmap)
+{
 	// Create a window that covers the whole screen.
 	MCSnapshotWindow *t_window;
 	t_window = [[MCSnapshotWindow alloc] init];
@@ -314,10 +408,28 @@ void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCImageBitmap*& r_bitma
 	// Set the cursor to cross.
 	[[NSCursor crosshairCursor] push];
 	
+	// The stack keeps the keyboard, so its Escape key is looked at before it gets there
+	id t_monitor;
+	t_monitor = [NSEvent addLocalMonitorForEventsMatchingMask: NSKeyDownMask
+													  handler: ^NSEvent *(NSEvent *event)
+													  {
+														  if ([event keyCode] != kEscapeKey)
+															  return event;
+														  [t_window cancel];
+														  return nil;
+													  }];
+
 	// Wait until the mouse has been released.
-	s_snapshot_done = false;
-	while(!s_snapshot_done)
+	while(![t_window isDone])
 		MCPlatformWaitForEvent(60.0, false);
+
+	[NSEvent removeMonitor: t_monitor];
+
+	// The rectangle to grab, in screen co-ords.
+	bool t_cancelled;
+	t_cancelled = [t_window isCancelled];
+	MCRectangle t_screen_rect;
+	t_screen_rect = mcrect_from_cocoa([t_window area]);
 
 	// Remove the window from display.
 	[t_window orderOut: nil];
@@ -328,9 +440,13 @@ void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCImageBitmap*& r_bitma
     
     MCMacPlatformUnlockCursor();
     
-	// Compute the selected rectangle.
-	t_screen_rect = mcrect_from_points(s_snapshot_start_point, s_snapshot_end_point);
-	
+	if (t_cancelled)
+	{
+		r_outcome = kMCSnapshotOutcomeComplete;
+		r_bitmap = nil;
+		return;
+	}
+
 	// AL-2014-05-23: [[ Bug 12443 ]] Import snapshot crashes when no rect is selected.
 	//  6.1 behaviour was to default to snapshot of the whole screen.
 	if (t_screen_rect . width == 0 || t_screen_rect . height == 0)
@@ -338,7 +454,7 @@ void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCImageBitmap*& r_bitma
 		t_screen_rect = MCscreen -> getdisplays() . get_main() . viewport;
 	}
     
-	MCPlatformScreenSnapshot(t_screen_rect, p_size, r_bitmap);
+	MCPlatformScreenSnapshot(t_screen_rect, p_size, r_outcome, r_bitmap);
 }
 
 void MCMacPlatformScreenSnapshotOfWindowWithinBounds(uint32_t p_window_id, MCRectangle p_bounds, MCPoint *p_size, MCImageBitmap *&r_bitmap)
@@ -366,7 +482,10 @@ void MCPlatformScreenSnapshotOfWindow(uint32_t p_window_id, MCPoint *p_size, MCI
 	t_window = [NSApp windowWithWindowNumber: p_window_id];
 	
 	if (t_window == nil)
+	{
+		r_bitmap = nil;
 		return;
+	}
 	
 	NSRect t_frame_rect = [t_window frame];
 	NSRect t_content_rect = [[t_window contentView] frame];
@@ -383,7 +502,10 @@ void MCPlatformScreenSnapshotOfWindowArea(uint32_t p_window_id, MCRectangle p_ar
 	t_window = [NSApp windowWithWindowNumber: p_window_id];
 	
 	if (t_window == nil)
+	{
+		r_bitmap = nil;
 		return;
+	}
 	
 	NSRect t_frame_rect = [t_window frame];
 	NSRect t_content_rect = [[t_window contentView] frame];
@@ -398,7 +520,7 @@ void MCPlatformScreenSnapshotOfWindowArea(uint32_t p_window_id, MCRectangle p_ar
 	MCMacPlatformScreenSnapshotOfWindowWithinBounds(p_window_id, t_rect, p_size, r_bitmap);
 }
 
-void MCPlatformScreenSnapshot(MCRectangle p_screen_rect, MCPoint *p_size, MCImageBitmap*& r_bitmap)
+void MCPlatformScreenSnapshot(MCRectangle p_screen_rect, MCPoint *p_size, MCSnapshotOutcome& r_outcome, MCImageBitmap*& r_bitmap)
 {
     // MW-2014-06-11: [[ Bug 12436 ]] Wait for the screen to be up to date.
     wait_for_refresh();
@@ -412,7 +534,20 @@ void MCPlatformScreenSnapshot(MCRectangle p_screen_rect, MCPoint *p_size, MCImag
 	t_area = CGRectMake(p_screen_rect.x - t_origin.x, p_screen_rect.y - t_origin.y, p_screen_rect.width, p_screen_rect.height);
 	
 	CGImageRef t_image;
-	t_image = CGWindowListCreateImage(t_area, kCGWindowListOptionOnScreenOnly, kCGNullWindowID, kCGWindowImageDefault);
+	t_image = nil;
+	r_outcome = kMCSnapshotOutcomeComplete;
+	if (!CGPreflightScreenCaptureAccess())
+	{
+		NSArray *t_windows;
+		t_windows = (NSArray *)CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID);
+		if (MCMacPlatformIsOwnAreaOfScreens(t_area, t_windows))
+			t_image = MCMacPlatformCreateImageOfSharedWindows(t_area, t_windows);
+		else if (@available(macOS 27.0, *))
+			r_outcome = kMCSnapshotOutcomeNotAllowed;
+		[t_windows release];
+	}
+	if (t_image == nil)
+		t_image = CGWindowListCreateImage(t_area, kCGWindowListOptionOnScreenOnly, kCGNullWindowID, kCGWindowImageDefault);
 	
 	MCPoint t_size;
 	if (p_size == nil)

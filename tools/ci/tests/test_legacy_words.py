@@ -405,7 +405,7 @@ class TheEngine(unittest.TestCase):
         # MCParagraph::draw, after it fills its own colour and until its
         # lines are drawn; MCBlock::draw, from its own colour until it is
         # drawn; each puts back what was there, and nothing returns between
-        paragraph = c_function(read('engine', 'src', 'paragraf.cpp'), 'MCParagraph::draw')
+        paragraph = c_function(read('engine', 'src', 'fieldtext-painting.cpp'), 'MCParagraph::draw')
         fill = paragraph.index('dc -> fillrect(t_inner_border_rect);')
         set_ = paragraph.index('t_old_words_back = parent -> setwordsback(&t_words_back);')
         lines = paragraph.index('lptr->draw(dc, t_current_x,')
@@ -415,7 +415,7 @@ class TheEngine(unittest.TestCase):
         self.assertLess(set_, lines)
         self.assertLess(loop_end, put_back)
         self.assertNotIn('return', paragraph[set_:put_back])
-        block = c_function(read('engine', 'src', 'block.cpp'), 'MCBlock::draw')
+        block = c_function(read('engine', 'src', 'fieldtext-painting.cpp'), 'MCBlock::draw')
         set_ = block.index('t_old_words_back = f -> setwordsback(atts -> backcolor);')
         normal = block.index('setcolorfornormaltext(dc, t_foreground_color);')
         put_back = block.index('f -> setwordsback(t_old_words_back);\n\t\tdc->setbackground(MCscreen->zero_pixel);')
@@ -445,12 +445,12 @@ class TheEngine(unittest.TestCase):
         self.assertLess(set_, asked)
         self.assertLess(asked, put_back)
         # the line's colour as MCParagraph::draw fills it
-        paragraf = read('engine', 'src', 'paragraf.cpp')
+        painting = read('engine', 'src', 'fieldtext-painting.cpp')
         self.assertIn('if (attrs == nil || (attrs -> flags & PA_HAS_BACKGROUND_COLOR) == 0)\n\t\treturn false;\n'
                       '\tMCColorSetPixel(r_color, attrs -> background_color);',
-                      c_function(paragraf, 'MCParagraph::getownbackcolor'))
+                      c_function(painting, 'MCParagraph::getownbackcolor'))
         self.assertIn('MCColorSetPixel(t_color, attrs -> background_color);',
-                      c_function(paragraf, 'MCParagraph::draw'))
+                      c_function(painting, 'MCParagraph::draw'))
 
     def test_getforecolor_asks_after_every_colour_of_the_users_own(self):
         # its own colour or pattern, the disabled grey, and every colour or
@@ -481,10 +481,10 @@ class TheEngine(unittest.TestCase):
                         get.index(call))
 
     def test_a_fields_fill_as_the_field_draws_it(self):
-        fieldf = read('engine', 'src', 'fieldf.cpp')
-        draw = c_function(fieldf, 'MCField::drawrect')
+        painting = read('engine', 'src', 'fieldtext-painting.cpp')
+        draw = c_function(painting, 'MCField::drawrect')
         self.assertRegex(draw, r'\n\t+setfillforeground\(dc\);\n\t+dc->fillrect\(t_fill_rect\);')
-        colour = c_function(fieldf, 'MCField::setfillforeground')
+        colour = c_function(painting, 'MCField::setfillforeground')
         fill = c_expression(re.search(r'setforeground\(dc, DI_BACK, False, ([^;]*)\);', colour).group(1))
         mine = c_expression(the_expression(self.back, 'Boolean t_hilite'))
         for env in every_state():
