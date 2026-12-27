@@ -37,6 +37,8 @@ end TestSetup
 
 on TestTeardown
    local tName
+   -- (a menu that a failed test left open would be in the way of all that come after it)
+   if the menuObject is not empty then type numToChar(27)
    lock messages
    choose browse tool
    set the lockMenus to false
@@ -263,13 +265,14 @@ on TestMenuKeys
    _GoAndWait kTwo, _Bar(kTwo)
    type "1" with commandKey
    TestAssertIs "the second stack's", _Logged(), "mouseDown barTwo, -; menuPick Shapes,First -"
-   -- (A phone shows no menu bar, so none has become the default one)
-   if the platform is among the items of "android,iphone" then
-      TestSkip "the default one's", "a phone has no menu bar"
-      exit TestMenuKeys
-   end if
    _GoAndWait kNone, empty
    type "1" with commandKey
+   -- (A phone shows no menu bar, so none has become the default one. The menus of all stacks are
+   -- asked then)
+   if the platform is among the items of "android,iphone" then
+      TestAssertIs "without a default one, the first stack's", _Logged(), "menuPick File,First -"
+      exit TestMenuKeys
+   end if
    TestAssertIs "the default one's", _Logged(), "mouseDown barOne, -; menuPick File,First -"
 end TestMenuKeys
 
@@ -474,11 +477,10 @@ private function _Menus
 end _Menus
 
 -- A menu opens beside another only while the mouse is in a stack. (A script cannot move the
--- mouse of a web page, and a phone has none)
+-- mouse of a web page)
 private command _PointerIn pStack
    local tEnd
    TestSkipIf "platform", "HTML5"
-   TestSkipIf "mobile"
    set the screenMouseLoc to globalLoc("290,180")
    put the milliseconds + 5000 into tEnd
    repeat until the mouseStack is pStack or the milliseconds > tEnd

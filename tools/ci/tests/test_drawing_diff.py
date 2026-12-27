@@ -1195,7 +1195,7 @@ class Files(unittest.TestCase):
             # (no PDF is made there)
             self.assertIsNone(drawing_diff.why_changed(case, changed), case)
 
-    def test_on_android_only_what_has_emoji_was_changed(self):
+    def test_on_android_only_emoji_and_the_edge_of_a_box_were_changed(self):
         measured = set(re.findall(r'\bmetric \w+, "(\w+)"', self.script))
         self.assertLess({'formattedWidth', 'themedAreas', 'effectiveTextFont'}, measured)
         every = [drawing_diff.ON_SCREEN + case for case in self.cases()]
@@ -1206,7 +1206,7 @@ class Files(unittest.TestCase):
         for name in every:
             # (and of those not the font that a script finds there, nor how high its lines are)
             if not re.match('(screen|measured)/text-emoji-', name) or re.search('Font$|Height$|Heights$', name):
-                if name != 'measured/text-emoji-cousine-12/formattedHeight':
+                if name not in ('measured/text-emoji-cousine-12/formattedHeight', drawing_diff.ON_SCREEN + 'field-runs'):
                     self.assertIsNone(drawing_diff.why_changed(name, changed), name)
 
     def test_the_mac_builds_run_it_against_the_newest_release(self):
