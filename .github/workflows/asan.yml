@@ -28,6 +28,17 @@
 # (Linux) checks a list of tests; this checks them all, those that need a
 # screen too.
 #
+# The IDE's own tests come next, in a development engine that is built the
+# same way: they load the whole IDE, and reach what the engine does for the
+# script editor and the standalone builder. In December 2026 such a run found
+# three faults in what it does for the script editor (paragraphs that were
+# used after they were deleted, a look in front of a list, and a list that
+# was freed with the wrong function).
+#
+# The C++ tests (engine/test), linked with the standalone engine, take a
+# minute or two. Build (Linux) runs them as well, but there a test passes
+# that reads outside its memory. In December 2026 one of them did.
+#
 # Then the script compiler of that engine gets scripts that are damaged at
 # random, made of all the scripts of this repository
 # (tools/ci/fuzz_script.py): a script that is half written, or that comes
@@ -44,16 +55,17 @@
 # that ends the engine, or does not end itself, is made as short as it can be
 # and kept in the artifact random-programs-findings.
 #
-# It builds the standalone engine, the server engine that some of the tests
-# start (with the prebuilt libraries built here, not the Linux builds', which
-# are built in Ubuntu 20.04), the externals whose tests free what the engine
-# or libexternal made, or the other way round (revdb, dbsqlite, revxml and
-# revzip), and the one that prints to a PDF (revpdfprinter), which reads the
-# engine's text, fonts and pictures. It takes the other externals and the
-# extensions beside them from the newest Build (Linux) run on main, as the
-# fuzzing does (fuzz.yml), and the browser's (CEF) files its build links
-# against and copies from that run too. ASan checks that memory is freed with
-# the function that made it, and main's externals would not have a pull
+# It builds the standalone engine, the development engine for the IDE's
+# tests, the server engine that some of the tests start (with the prebuilt
+# libraries built here, not the Linux builds', which are built in Ubuntu
+# 20.04), the externals whose tests free what the engine or libexternal
+# made, or the other way round (revdb, dbsqlite, revxml and revzip), and the
+# one that prints to a PDF (revpdfprinter), which reads the engine's text,
+# fonts and pictures. It takes the other externals and the extensions beside
+# them from the newest Build (Linux) run on main, as the fuzzing does
+# (fuzz.yml), and the browser's (CEF) files its build links against and
+# copies from that run too. ASan checks that memory is freed with the
+# function that made it, and main's externals would not have a pull
 # request's fixes. The engines and the externals are copied into that bin
 # folder, not linked: an engine looks for its extensions beside its own file.
 #
@@ -262,21 +274,24 @@ jobs:
       - name: Configure
         run: make config-linux-"$ARCH"
 
-      # The server engine too: the tests come with this commit's, and the one
-      # in the build may be older. The build runs tools it has just built with
-      # ASan (lc-compile among them), hence ASAN_OPTIONS here too
+      # The server and the development engine too: the tests come with this
+      # commit's, and those in the build may be older. The build runs what it
+      # has just built with ASan, hence ASAN_OPTIONS here too: lc-compile, and
+      # the server engine, which makes the stack that the development engine
+      # starts with (and which ends every handler with a recursion error where
+      # ASan moves its locals off the stack: docs/development/testing.md)
       - name: Build the engines with ASan
         id: build
         env:
-          ASAN_OPTIONS: detect_leaks=0
+          ASAN_OPTIONS: detect_leaks=0:detect_stack_use_after_return=0
         run: |
-          make -C build-linux-"$ARCH"/livecode standalone server $ASAN_EXTERNALS test-kernel-standalone \
+          make -C build-linux-"$ARCH"/livecode standalone server $ASAN_EXTERNALS test-kernel-standalone development \
             BUILDTYPE=Release -j"$(nproc)" \
             CFLAGS="$SANITIZE" CXXFLAGS="$SANITIZE" \
             LDFLAGS=-fsanitize=address LDFLAGS.host=-fsanitize=address
           # (grep -c, which reads all of nm's output: grep -q would close the
           # pipe early, and pipefail would fail the step on nm's SIGPIPE)
-          for engine in standalone-community server-community test-kernel-standalone; do
+          for engine in standalone-community server-community LiveCode-Community test-kernel-standalone; do
             if [ "$(nm build-linux-"$ARCH"/livecode/out/Release/"$engine" | grep -c __asan_init)" = 0 ]; then
               echo "::error::$engine has no AddressSanitizer in it"
               exit 1
@@ -286,7 +301,7 @@ jobs:
       - name: Put the ASan engines in the build's bin folder
         run: |
           out=build-linux-"$ARCH"/livecode/out/Release
-          cp "$out"/standalone-community "$out"/server-community linux-"$ARCH"-bin/
+          cp "$out"/standalone-community "$out"/server-community "$out"/LiveCode-Community linux-"$ARCH"-bin/
           for external in $ASAN_EXTERNALS; do
             file="${external#external-}.so"
             if [ ! -f "$out/$file" ]; then
@@ -310,6 +325,28 @@ jobs:
         run: |
           python3 tools/ci/run_engine_tests.py --bin linux-"$ARCH"-bin --suite lcs --suite ext \
             --jobs 4 --timeout 900 --xvfb --log asan-engine-tests.log
+
+      # The IDE's tests, as Build (Linux) runs them (one development engine
+      # with -ui loads the IDE from this checkout and runs them all, so a
+      # report ends the tests after it as well)
+      - name: IDE tests under ASan
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 45
+        env:
+          ASAN_OPTIONS: detect_leaks=0:detect_stack_use_after_return=0:allocator_may_return_null=1:verify_asan_link_order=0:exitcode=86:log_path=${{ runner.temp }}/asan/asan
+        run: |
+          python3 tools/ci/run_engine_tests.py --bin linux-"$ARCH"-bin --suite ide \
+            --baseline tools/ci/ide-tests-baseline.txt --timeout 2400 --log asan-ide-tests.log
+
+      # (from its own folder, as the build's target "check" runs it)
+      - name: C++ tests under ASan
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          ASAN_OPTIONS: detect_leaks=0:detect_stack_use_after_return=0:allocator_may_return_null=1:verify_asan_link_order=0:exitcode=86:log_path=${{ runner.temp }}/asan/asan
+        run: |
+          cd build-linux-"$ARCH"/livecode/out/Release
+          ./test-kernel-standalone
 
       - name: Damaged scripts for the script compiler
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -369,5 +406,6 @@ jobs:
           path: |
             ${{ runner.temp }}/asan
             asan-engine-tests.log
+            asan-ide-tests.log
           if-no-files-found: ignore
           retention-days: 30

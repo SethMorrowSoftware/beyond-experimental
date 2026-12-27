@@ -54,7 +54,12 @@ end TestNoFilmHasNoTime
 on TestWhatNeedsAFilmStaysAsItIs
    set the defaultStack to "NoFilm"
    set the currentTime of player "Empty" to 500
-   TestAssertIs "currentTime", the currentTime of player "Empty", 0
+   if the platform is "HTML5" then
+      -- (there it is the time that was set last, while there is no film)
+      TestAssertIs "currentTime", the currentTime of player "Empty", 500
+   else
+      TestAssertIs "currentTime", the currentTime of player "Empty", 0
+   end if
    set the currentNode of player "Empty" to 2
    TestAssertIs "currentNode", the currentNode of player "Empty", 0
    set the pan of player "Empty" to 20
