@@ -125,8 +125,8 @@ def log(msg=''):
 class Conversation:
     """The server's end of a TLS connection, with its bytes at hand."""
 
-    def __init__(self, conn, ctx):
-        self.conn = conn
+    def __init__(self, conn, ctx, receive):
+        self.conn, self.receive = conn, receive
         self.incoming, self.outgoing = ssl.MemoryBIO(), ssl.MemoryBIO()
         self.tls = ctx.wrap_bio(self.incoming, self.outgoing, server_side=True)
         self.received = b''
@@ -143,7 +143,7 @@ class Conversation:
                 self.take()
 
     def take(self):
-        data = self.conn.recv(65536)
+        data = self.receive(self.conn)
         if not data:
             raise EOFError('the client has gone')
         self.incoming.write(data)
@@ -266,19 +266,30 @@ class Server:
             self.connections.append(conn)
             self.start(self.serve, conn)
 
+    def receive(self, conn):
+        """What the client says next, or nothing when it or this server has ended. On
+        Windows a shutdown() in another thread leaves a recv() waiting, so this looks
+        up from time to time."""
+        for _ in range(200):  # 20 seconds
+            if select.select([conn], [], [], 0.1)[0]:
+                return conn.recv(65536)
+            if self.closing:
+                return b''
+        raise socket.timeout('the client says nothing')
+
     def serve(self, conn):
         try:
             conn.settimeout(20)
             if self.name == 'slow':
                 time.sleep(0.5)
             if self.ctx is not None:
-                self.after(Conversation(conn, self.ctx))
-            elif conn.recv(65536) and self.name == 'silent':
+                self.after(Conversation(conn, self.ctx, self.receive))
+            elif self.receive(conn) and self.name == 'silent':
                 before, start = processor_time(self.engine), time.time()
                 time.sleep(1)
                 self.used = (processor_time(self.engine) - before) / (time.time() - start)
                 self.events.append('silent: the engine kept %.2f of a processor busy' % self.used)
-                conn.recv(65536)  # until the client closes
+                self.receive(conn)  # until the client closes
             else:
                 conn.sendall(b'HTTP/1.0 400 Bad Request\r\n\r\n')
             self.events.append('%s: done' % self.name)

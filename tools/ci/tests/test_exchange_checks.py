@@ -144,7 +144,10 @@ class Runs(unittest.TestCase):
 
         def says_it(t):
             ce.same(t.do('say this'), b'this')
-        self.assertEqual(self.results(waits)[0], (False, 'FAIL waits: the script did not end'))
+        passed, said = self.results(waits)[0]
+        self.assertFalse(passed)
+        self.assertEqual(said.partition('. What it is doing:\n')[0], 'FAIL waits: the script did not end')
+        self.assertEqual('. What it is doing:' in said, sys.platform == 'darwin', said)
         # The one that comes after it quits as it should
         self.assertEqual(self.results(waits, says_it)[1:], [(True, 'PASS says_it'), (True, 'PASS the engine quits')])
 

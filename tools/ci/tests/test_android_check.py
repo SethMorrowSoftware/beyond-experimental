@@ -1596,7 +1596,7 @@ class DeviceEdgeToEdge(unittest.TestCase):
         with open(os.path.join(d, 'whole.txt'), 'w') as f:
             f.write(Device.LOG.split('I/lowmemorykiller')[0] +
                     ''.join('I/LiveCode( 3475): OXT-Beyond probe: %s\n' % x for x in early + self.SAID))
-        reads = ('D="$(dirname "$0")/.."; echo >> "$D/reads"; case $(wc -l < "$D/reads") in 1) cat "$D/logcat.txt" ;; '
+        reads = ('D="$(dirname "$0")/.."; echo >> "$D/reads"; case $(($(wc -l < "$D/reads"))) in 1) cat "$D/logcat.txt" ;; '
                  '2) ;; *) cat "$D/whole.txt" ;; esac')
         status, out = self.run_edge((self.G,) * 4, early, log=reads)
         self.assertEqual(status, 0, out)

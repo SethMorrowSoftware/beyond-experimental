@@ -246,6 +246,8 @@ on:
       - 'tools/ci/screen-check/linux-*.txt'
       - 'tools/ci/screen-check/windows.txt'
       - 'tools/ci/wait-check.livecodescript'
+      - 'tools/ci/tls-errors-check.livecodescript'
+      - 'tools/ci/tls_errors_check.py'
       - 'tools/ci/wait_check.py'
       - 'tools/ci/check_elf_floor.py'
       - 'tools/ci/check_linux_libraries.py'
