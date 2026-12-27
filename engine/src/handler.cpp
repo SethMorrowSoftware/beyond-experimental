@@ -36,13 +36,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "statemnt.h"
 #include "literal.h"
 #include "mcerror.h"
+#include "mcstring.h"
 #include "newobj.h"
-#include "object.h"
-#include "stack.h"
+#include "scriptobject.h"
 #include "util.h"
 #include "scriptflow.h"
-#include "globals.h"
-#include "cmds.h"
+#include "actions.h"
 #include "keywords.h"
 
 
@@ -154,17 +153,6 @@ Parse_stat MCHandler::newparam(MCScriptPoint& sp)
 	return PS_NORMAL;
 }
 
-// OXT-Beyond: whether the script being compiled belongs to a stack whose
-// hyperTalkCompatible is true
-static bool MCHandlerIsHyperTalkName(MCScriptPoint &sp)
-{
-	MCObject *t_object = sp . getobj();
-	if (t_object == nil)
-		return false;
-	MCStackHandle t_stack = t_object -> getstack();
-	return t_stack . IsValid() && t_stack -> ishypertalkcompatible();
-}
-
 Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
 {
 	Parse_stat stat;
@@ -189,7 +177,7 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
     //   where doMenu is sent as a message before it runs (MCLegacyExecDoMenu)
 	if (t_type != ST_ID ||
 			(sp.lookup(SP_COMMAND, te) != PS_NO_MATCH && te -> which != S_LOG &&
-			 !(te -> which == S_DOMENU && MCHandlerIsHyperTalkName(sp))) ||
+			 !(te -> which == S_DOMENU && MCScriptObjectIsHyperTalkCompatible(sp.getobj()))) ||
 			(sp.lookup(SP_FACTOR, te) != PS_NO_MATCH &&
 			te -> type == TT_FUNCTION))
 	{
@@ -290,7 +278,7 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
 			}
 		}
 		if (t_type == ST_DATA)
-			newstatement = new (nothrow) MCEcho;
+			newstatement = MCN_new_statement(S_ECHO);
 		else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 		{
 			if (t_type != ST_ID)

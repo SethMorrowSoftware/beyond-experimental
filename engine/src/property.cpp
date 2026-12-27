@@ -461,45 +461,6 @@ static bool MCPropertyInfoTableLookup(Properties p_which, Boolean p_effective, c
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct Property_Override
-{
-	LT lt;
-	Properties property;
-};
-
-// List of syntax marks that should be interpreted as properties (if preceded by "the")
-Property_Override property_overrides[] =
-{
-	{{"url", TT_CHUNK, CT_URL}, P_URL},
-};
-extern const uint32_t property_overrides_size = ELEMENTS(property_overrides);
-
-bool lookup_property_override(const LT&p_lt, Properties &r_property)
-{
-	for (uint32_t i = 0; i < property_overrides_size; i++)
-		if (p_lt.type == property_overrides[i].lt.type && p_lt.which == property_overrides[i].lt.which)
-		{
-			r_property = property_overrides[i].property;
-			return true;
-		}
-	
-	return false;
-}
-
-bool lookup_property_override_name(uint16_t p_property, MCNameRef &r_name)
-{
-	for (uint32_t i = 0; i < property_overrides_size; i++)
-		if (property_overrides[i].property == p_property)
-        {
-            r_name = MCNAME(property_overrides[i].lt.token);
-            return true;
-        }
-	
-	return false;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 MCProperty::MCProperty()
 {
 	tocount = CT_UNDEFINED;
@@ -781,13 +742,13 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 		{
 			// OXT-Beyond: HyperXTalk's "the long microseconds", and every
 			// other form "the milliseconds" takes. Its names are no keywords
-			// (MCMicrosecs::isname), so they were an error here. Only after
+			// (token_is_microseconds), so they were an error here. Only after
 			// "the": without it the parse failed more gently ("long" became
 			// a literal), and "create button long microseconds" made a
 			// button named long, then ran a handler named microseconds. And
 			// only where what holds it did not compile without it, as with
 			// "the microseconds" (MCNewSyntax)
-			if (the && type == ST_ID && MCMicrosecs::isname(sp) &&
+			if (the && type == ST_ID && sp.token_is_microseconds() &&
 				MCNewSyntax::Read())
 			{
 				function = F_MICROSECS;

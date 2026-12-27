@@ -166,6 +166,8 @@ for one in open(path, encoding='utf-8').read().split('\\n@@@ ')[1:]:
             print('error: s 1,2')
         if line == 'forms':
             print('forms: ' + os.environ.get('RANDOM_PROGRAMS_FORMS', 'no'))
+        if line == 'folder':
+            print('folder: ' + os.getcwd())
         if line == 'where':
             print('where: %%s %%s' %% (os.path.basename(sys.argv[2]), 'DISPLAY' in os.environ))
     print('lines: %%d' %% len(lines))
@@ -265,6 +267,12 @@ class Findings(unittest.TestCase):
                          'the other engine: something else\n\nProgram s:12, of the kind "language" (how):\n\n'
                          'differs\n\nWhat it gave:\n\ndiffers: engine\nlines: 1\n\n'
                          'What it gave in the other engine:\n\ndiffers: old\nlines: 1\n')
+
+    def test_the_name_of_the_folder_is_no_difference(self):
+        """Each start of an engine has one of its own, and a program can write it"""
+        status, printed = self.run_with({12: 'a folder b'}, against='old')
+        self.assertEqual(status, 0, printed)
+        self.assertRegex(self.run_with({5: 'folder'}, '--only', 's:5')[1], r'\nfolder: \S+/random-programs\n')
 
     def test_an_engine_that_ends_where_the_other_one_does_not(self):
         for new, old in ((None, None), ('x', None), (None, 'x'), ('x', 'x'), ('x', 'y')):

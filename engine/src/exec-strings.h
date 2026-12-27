@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // Text, and its characters, words, items and lines.
 
 #include "exec-context.h"
+#include "foundation-chunk.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -153,7 +154,8 @@ void MCStringsMarkBytesOfTextByOrdinal(MCExecContext& ctxt, Chunk_term p_ordinal
 
 void MCStringsSkipWord(MCExecContext& ctxt, MCStringRef p_string, bool p_skip_spaces, uindex_t& x_offset);
 
-class MCTextChunkIterator;
+// What libfoundation calls a chunk of text: a word, a line
+MCChunkType MCChunkTypeFromChunkTerm(Chunk_term p_chunk_term);
 
 MCTextChunkIterator *MCStringsTextChunkIteratorCreate(MCExecContext& ctxt, MCStringRef p_text, Chunk_term p_chunk_type);
 MCTextChunkIterator *MCStringsTextChunkIteratorCreateWithRange(MCExecContext& ctxt, MCStringRef p_text, MCRange p_range, Chunk_term p_chunk_type);

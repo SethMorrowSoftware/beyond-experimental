@@ -26,7 +26,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#include "globals.h"
 #include "scriptresult.h"
 #include "engine-settings.h"
 #include "mcerror.h"
@@ -38,7 +37,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec-strings.h"
 
-#include "chunk.h"
 #include "date.h"
 
 #include "foundation-chunk.h"

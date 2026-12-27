@@ -134,6 +134,9 @@ def run(engine, kind, programs, args):
                 os.unlink(os.path.join(folder, name))
             os.rmdir(folder)
         output = output.decode('utf-8', 'backslashreplace').replace('\r\n', '\n')
+        # (The folder has another name each time, and a program can write it: it is in the long id of
+        # an object. That is no difference between two engines)
+        output = output.replace(os.path.basename(folder), 'random-programs')
         said = said.decode('utf-8', 'backslashreplace')
         parts = re.split(r'(?m)^### (\S+)\n', output)
         if status != 0:

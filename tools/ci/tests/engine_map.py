@@ -107,16 +107,20 @@ SYSTEM_HEADERS = (
 
 # The script language: what makes a result of the text of a script
 # (docs/development/script-pipeline.md). exec.h only includes the headers of
-# all commands and functions, so it is not one of them. newobj.cpp has the
-# classes of them all, and newobj.h how the compiler asks for one
+# all commands and functions, so it is not one of them. What the language asks
+# the rest of the engine has a header here, and the file that answers is not
+# here. The last line has the headers that are only that; exec-engine.cpp,
+# exec-pasteboard.cpp, debug.cpp and uidc.cpp answer for the others
 LANGUAGE = re.compile(
-    r'^(scriptpt|hndlrlst|handler|statemnt|keywords|express|operator'
+    r'^(scriptpt|lextable|hndlrlst|handler|statemnt|keywords|express|operator'
     r'|operatorchain|literal'
-    r'|variable|param|mcerror|uncaughterror|callstack|engine-settings'
+    r'|variable|param|mcerror|callstack|engine-settings|clipboard-keys'
     r'|scriptresult|scriptcontexts|scriptflow|scriptdebugger|executionerrors|parseerrors'
+    r'|randomnumbers|regex|patternmatcher|date|dateformat|calendardays'
+    r'|colornames|rgb'
     r'|exec-(value|types|context|traits|keywords|logic|math'
     r'|strings|strings-chunk|array|filters|datetime))\.(cpp|h)$|^exec\.cpp$'
-    r'|^newobj\.h$')
+    r'|^(actions|newobj|scriptcalls|scriptobject)\.h$')
 # and what every part of the engine may include
 SHARED = re.compile(r'^(prefix|globdefs|filedefs|objdefs|parsedef|typedefs'
                     r'|sysdefs|util|mcutility|osspec|mcio|mcstring|mcsemaphore'
