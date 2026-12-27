@@ -491,6 +491,9 @@ end TestTextAfterTheSelection
 on TestSizeOfTheTextAfterAStyle
    local tHeight, tWrong, tOther
    _MakeField
+   -- (A web page finds the bold letters of Arimo only under this name. The others are as wide
+   -- as the plain ones there)
+   set the textFont of field "Text" to "Arial"
    put 0 into tWrong
    put 0 into tOther
    repeat with tWidth = 120 to 210 step 6
