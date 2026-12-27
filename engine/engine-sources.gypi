@@ -1208,6 +1208,7 @@
 			'test/test_lextable.cpp',
 			'test/test_new.cpp',
 			'test/test_rgb.cpp',
+			'test/test_colornames.cpp',
             'test/test_path.cpp',
 			'test/test_numbertext.cpp',
 			'test/test_ctype.cpp',

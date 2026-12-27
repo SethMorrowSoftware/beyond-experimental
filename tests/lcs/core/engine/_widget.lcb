@@ -1,8 +1,10 @@
 widget com.livecode.lcs_tests.core.widget
 
 private variable mTestMode
+private variable mUrl
 
 property testMode get mTestMode set mTestMode
+property url get mUrl set mUrl
 
 public handler OnSave(out rProperties as Array)
    if mTestMode is "resolve" then
