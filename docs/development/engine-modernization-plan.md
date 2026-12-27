@@ -32,9 +32,9 @@ describes the steps; it does not start them.
 | Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository) |
 | Errors, and what the engine itself has to say | 98 script tests and 25 C++ tests of how the engine starts and ends, of the way of a message, of errors, of handlers that delete something, of the debugger and of what stands on the terminal; one place for an error that no script caught and one for the engine's own words, and the old faults that the tests showed fixed: section 2.5 | Done ([#22](https://github.com/oxt-beyond/beyond-experimental-dev/pull/22) of the development repository) |
 | The clipboard, and drag and drop | A second program on each desktop that copies, pastes and drags; one owner for the clipboard while it is changed, and about 40 old faults fixed: section 2.5 | Done ([#27](https://github.com/oxt-beyond/beyond-experimental-dev/pull/27) of the development repository) |
-| Events and input | A second program that types and clicks, some 80 things that a user does; the keyboard, the mouse and what waits for its turn in files of their own on each desktop, and 27 old faults fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
-| The windows of stacks | A second program that looks at the windows and moves, sizes and closes them, 115 things that a user or a script does; one function for what a window looks like on each desktop, and the old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
-| The computer's screens | A second program that adds screens and takes them away, 55 things that stacks, menus and tooltips do on one, two and three of them; one list of the screens for all systems, and six old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| Events and input | A second program that types and clicks, some 80 things that a user does; the keyboard, the mouse and what waits for its turn in files of their own on each desktop, and 27 old faults fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
+| The windows of stacks | A second program that looks at the windows and moves, sizes and closes them, 115 things that a user or a script does; one function for what a window looks like on each desktop, and the old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
+| The computer's screens | A second program that adds screens and takes them away, 55 things that stacks, menus and tooltips do on one, two and three of them; one list of the screens for all systems, and six old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
@@ -296,7 +296,7 @@ Fixed are:
 * Windows, in an engine with windows: when the other end closed a connection and nothing
   was left for a `read from socket ... with message` that waited, that was often answered
   with nothing, and `socketClosed` came a second time
-  ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN)). The Windows
+  ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36)). The Windows
   builds run these script tests with windows too since then.
 
 **Left as they were**, because scripts may count on them: a connection that is refused
@@ -385,7 +385,7 @@ has what a script sees. Fixed are:
 macOS; `the htmlText` takes a `<meta>` tag at its word; and on Android the clipboard is
 always empty, as the engine has no part for it there.
 
-**Events and input** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the keys, the mouse, and what waits for its turn while a script runs.
+**Events and input** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository): the keys, the mouse, and what waits for its turn while a script runs.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -436,7 +436,7 @@ no harm:
 * A key that types a sign on Linux's keypad has another number in `rawKeyUp` than in
   `rawKeyDown`.
 
-**The windows of stacks** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): how a window is made, what it looks like, where it is, and what is left when it closes.
+**The windows of stacks** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository): how a window is made, what it looks like, where it is, and what is left when it closes.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -484,7 +484,7 @@ script sees. Fixed are:
   has the new one afterwards.
 * `ignoreMouseEvents` does nothing on Linux.
 
-**The computer's screens** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): which there are and where, how much of each the desktop leaves free, their scales, and what happens when one is added or taken away.
+**The computer's screens** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository): which there are and where, how much of each the desktop leaves free, their scales, and what happens when one is added or taken away.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -641,7 +641,7 @@ builds.
 
 `globals.h` declared 306 variables that any part of the engine could change. They get
 owners by what they are for, those that the fewest files use first. 269 are done, in
-[#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development
+[#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development
 repository:
 
 | Part | Where | What was done |
