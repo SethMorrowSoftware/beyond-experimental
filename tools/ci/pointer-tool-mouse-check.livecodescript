@@ -204,6 +204,10 @@ private command _Come
          send "closeDialog" to me in 200 milliseconds
          modal stack kDialog
          break
+      case "right-click"
+         -- As a hand can do at any time. It is told when the handler is through
+         get shell("xdotool click 3")
+         break
       case "menu"
          -- The menu gets the button's release, when the handler is through
          popup button "Menu" of stack kMenu
