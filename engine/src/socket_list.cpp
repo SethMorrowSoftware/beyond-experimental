@@ -26,13 +26,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "clock.h"
+#include "command-host.h"
 #include "mcio.h"
 #include "mcstring.h"
 #include "network-settings.h"
 #include "osspec.h"
 #include "socket.h"
 #include "socket_list.h"
-#include "uidc.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -120,7 +120,7 @@ real8 IO_cleansockets(real8 ctime)
 					s->wevents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
                 
                 if (s->object.IsValid())
-                    MCscreen->delaymessage(s->object, MCM_socket_timeout, MCNameGetString(s->name));
+                    MCsockets.GetScriptHost()->Send(s->object, MCM_socket_timeout, MCNameGetString(s->name));
 			}
 			if (s->wevents != NULL && s->wevents->timeout < etime)
 				etime = s->wevents->timeout;

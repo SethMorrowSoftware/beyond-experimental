@@ -17,10 +17,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_ENGINE_HOST__
 #define __MC_ENGINE_HOST__
 
-class MCCommandHost;
+#include "command-host.h"
 
-// The engine itself, for the programs that scripts start: it waits with the screen
-// that it has, and the result is that of scripts
-MCCommandHost *MCEngineGetHost(void);
+// The engine itself, for the programs and the sockets of scripts: it waits with the
+// screen that it has, and the messages and the result are those of scripts
+MCScriptHost *MCEngineGetHost(void);
 
 #endif

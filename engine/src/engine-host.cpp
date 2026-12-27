@@ -21,9 +21,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#include "command-host.h"
 #include "engine-host.h"
 #include "globals.h"
+#include "osspec.h"
+#include "param.h"
 #include "scriptresult.h"
 #include "uidc.h"
 #include "util.h"
@@ -33,7 +34,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class EngineHost : public MCCommandHost
+class EngineHost : public MCScriptHost
 {
 public:
 	bool Wait(double p_seconds, bool p_until_something) override
@@ -55,11 +56,38 @@ public:
 	{
 		MCScriptResultClear();
 	}
+
+	bool IsResultClear(void) override
+	{
+		return MCScriptResultIsClear();
+	}
+
+	void Send(MCObject *p_object, MCNameRef p_message, MCStringRef p_first, MCStringRef p_second) override
+	{
+		MCscreen->delaymessage(p_object, p_message, p_first, p_second);
+	}
+
+	void SendData(MCObject *p_object, MCNameRef p_message, MCNameRef p_from, MCDataRef p_data, MCNameRef p_to) override
+	{
+		MCParameter *t_from = new (nothrow) MCParameter;
+		t_from->setvalueref_argument(p_from);
+		MCParameter *t_data = new (nothrow) MCParameter;
+		t_data->setvalueref_argument(p_data);
+		t_from->setnext(t_data);
+		if (p_to != nullptr)
+		{
+			MCParameter *t_to = new (nothrow) MCParameter;
+			t_to->setvalueref_argument(p_to);
+			t_data->setnext(t_to);
+		}
+		// (They came before now: they count from the time that was read last)
+		MCscreen->addmessage(p_object, p_message, MCS_lasttime(), t_from);
+	}
 };
 
 } // namespace
 
-MCCommandHost *MCEngineGetHost(void)
+MCScriptHost *MCEngineGetHost(void)
 {
 	static EngineHost s_engine_host;
 	return &s_engine_host;

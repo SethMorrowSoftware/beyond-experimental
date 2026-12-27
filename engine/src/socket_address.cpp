@@ -28,21 +28,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
-#include "mcio.h"
 
+#include "command-host.h"
 #include "object.h"
-#include "stack.h"
-#include "card.h"
-#include "mcerror.h"
-#include "exec.h"
-
-#include "util.h"
-#include "variable.h"
-#include "globals.h"
-#include "scriptresult.h"
 #include "osspec.h"
 
 #include "socket.h"
+#include "socket_list.h"
 #include "socket_system.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -162,11 +154,11 @@ bool MCS_aton(MCStringRef p_address, MCStringRef& r_name)
 	}
 	if (t_success)
 	{
-		MCScriptResultSet("");
+		MCsockets.GetScriptHost()->SetResult("");
 	}
 	else
 	{
-		MCScriptResultSet("invalid host address");
+		MCsockets.GetScriptHost()->SetResult("invalid host address");
 		r_name = MCValueRetain(kMCEmptyString);
 		t_success = true;
 	}
@@ -238,7 +230,7 @@ bool ntoa_message_callback(void *p_context, bool p_resolved, bool p_final, struc
         {
             MCAutoStringRef t_string;
             /* UNCHECKED */ MCListCopyAsString(t_info->list, &t_string);
-            MCscreen->delaymessage(t_info->target, t_info->message, t_info->name, *t_string);
+            MCsockets.GetScriptHost()->Send(t_info->target, t_info->message, t_info->name, *t_string);
         }
 		free_ntoa_message_callback_info(t_info);
 	}
@@ -294,11 +286,11 @@ bool MCS_ntoa(MCStringRef p_hostname, MCObject *p_target, MCNameRef p_message, M
 	if (!t_success)
 	{
 		/* RESULT - !t_success doesn't necessarily mean an invalid address here */
-		MCScriptResultSet("invalid host address");
+		MCsockets.GetScriptHost()->SetResult("invalid host address");
 	}
 	else
 	{
-		MCScriptResultSet("");
+		MCsockets.GetScriptHost()->SetResult("");
 	}
 
 	if (t_success)

@@ -17,10 +17,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_COMMAND_HOST__
 #define __MC_COMMAND_HOST__
 
-// The engine as the programs that scripts start see it: what does the work of a
-// command, and knows nothing else of the engine, waits and answers the script through
-// this. The table of the programs holds the one that they use (processtable.h), so
-// that a test can give them another. The engine's own is in engine-host.cpp.
+class MCObject;
+
+// The engine as the programs and the sockets of scripts see it: what does the work of
+// a command, and knows nothing else of the engine, waits and answers the script
+// through this. The table of the programs holds the one that they use
+// (processtable.h), as the list of the sockets does for them (socket_list.h), so that
+// a test can give them another. The engine's own is in engine-host.cpp.
 class MCCommandHost
 {
 public:
@@ -39,6 +42,23 @@ public:
 	// What the command has to say to the script: the result
 	virtual void SetResult(const char *p_text) = 0;
 	virtual void ClearResult(void) = 0;
+};
+
+// Sockets also have something to say when no command waits. Then a message for the
+// script of an object goes to the others that are pending.
+class MCScriptHost : public MCCommandHost
+{
+public:
+	// Whether nobody has set the result since it was cleared
+	virtual bool IsResultClear(void) = 0;
+
+	// A message with one or two parameters
+	virtual void Send(MCObject *p_object, MCNameRef p_message, MCStringRef p_first, MCStringRef p_second = nullptr) = 0;
+
+	// The message that a script has asked for, now that there are data for it. Its
+	// parameters are whom they are from, the data and, of a datagram, the socket that
+	// it came to.
+	virtual void SendData(MCObject *p_object, MCNameRef p_message, MCNameRef p_from, MCDataRef p_data, MCNameRef p_to = nullptr) = 0;
 };
 
 #endif

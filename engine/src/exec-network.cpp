@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 
 #include "exec.h"
+#include "engine-host.h"
 #include "network-settings.h"
 #include "urlresult.h"
 #include "regex.h"
@@ -112,6 +113,7 @@ void MCNetworkInitialize(void)
 	s_ftp_proxy . host = MCValueRetain(kMCEmptyString);
 	s_http_proxy = MCValueRetain(kMCEmptyString);
 	MCNetworkInitializeSettings();
+	MCsockets.SetScriptHost(MCEngineGetHost());
 }
 
 void MCNetworkFinalize(void)

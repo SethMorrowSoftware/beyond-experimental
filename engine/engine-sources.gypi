@@ -1269,6 +1269,7 @@
 			'test/test_socket_io.cpp',
 			'test/test_server_output.cpp',
 			'test/test_socket_list.cpp',
+			'test/test_sockets.cpp',
 			'test/test_socket_watcher.cpp',
 			'test/test_windows_program.cpp',
 			'test/test_settings_at_start.cpp',
