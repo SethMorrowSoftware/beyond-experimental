@@ -1581,6 +1581,66 @@ supplements of their own: `tools/ci/engine-tests-baseline-linux-x86.txt`
 `tools/ci/engine-tests-baseline-windows-x86.txt` (the 32-bit
 `naturalfloat`).
 
+### What the tests run
+
+Before a part of the engine is changed, it helps to know how much of it the
+tests see. On Linux an engine can be built to count which of its lines it
+runs, and [`tools/ci/engine_coverage.py`](tools/ci/engine_coverage.py)
+(Python 3) makes a report of the counts: how much of each part of the engine
+was run, and which functions no test ran, those that a script's words come to
+first.
+
+Configure as for a normal build ([Building on Linux](#12-building-on-linux)),
+in a checkout of its own, and build the engines with these flags for the
+compiler and the linker:
+
+```bash
+FLAGS="--coverage -fprofile-update=prefer-atomic -O1"
+make -C build-linux-x86_64/livecode standalone server development \
+  external-revdb dbsqlite external-revxml external-revzip external-revpdfprinter \
+  BUILDTYPE=Release -j"$(nproc)" CFLAGS="$FLAGS" CXXFLAGS="$FLAGS" \
+  LDFLAGS=--coverage LDFLAGS.host=--coverage
+```
+
+Unpack the `-binaries.tar.xz` of a nightly build or a release into the
+checkout, so that it has a `linux-x86_64-bin`, and copy the engines and
+externals from `build-linux-x86_64/livecode/out/Release` over those in it (the
+externals also as `server-<name>.so`). The folder has to be inside the
+checkout: the IDE looks for its own files from there. Then run the tests as
+the sections around this one say, each kind with a folder of its own in
+`GCOV_PREFIX`, which is where an engine adds its counts when it ends:
+
+```bash
+GCOV_PREFIX=/tmp/counts/scripts python3 tools/ci/run_engine_tests.py \
+  --bin linux-x86_64-bin --suite lcs --suite ext --jobs 4 --xvfb --timeout 600 \
+  --filter '^(?!.*(FailsPartWay|TooBigForMemory|long-append|TestRecursionDepth))'
+GCOV_PREFIX=/tmp/counts/ide python3 tools/ci/run_engine_tests.py \
+  --bin linux-x86_64-bin --suite ide --baseline tools/ci/ide-tests-baseline.txt
+python3 tools/ci/engine_coverage.py report --build build-linux-x86_64/livecode \
+  --data scripts=/tmp/counts/scripts --data ide=/tmp/counts/ide --out what-the-tests-run.md
+```
+
+(The tests that the filter leaves out fill the memory or the stack, which
+takes such an engine very long.) An engine that is stopped in the middle, by a
+crash or a time limit, writes nothing. A line that was run has not been
+checked by anyone, so the report says where tests are missing, not where there
+are enough.
+
+[`tools/ci/engine_links.py`](tools/ci/engine_links.py) answers another
+question, from any Linux build: which source files of the engine need which
+others. Most of them need each other, some way round. The rest need nothing of
+that knot, so each of them can be built, tested and changed without it.
+
+```bash
+python3 tools/ci/engine_links.py report --build build-linux-x86_64/livecode
+python3 tools/ci/engine_links.py check --build build-linux-x86_64/livecode
+```
+
+`report` lists both kinds, and the files that are closest to getting free with
+the links that hold them. `check` fails when a file that
+[`engine-links-baseline.json`](tools/ci/engine-links-baseline.json) has as
+free needs something of the knot again.
+
 ### Standalone check
 
 [`tools/ci/standalone_check.py`](tools/ci/standalone_check.py) builds a
