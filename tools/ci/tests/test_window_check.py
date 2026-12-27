@@ -62,6 +62,15 @@ class Lines(unittest.TestCase):
                          '300x200 at 200,150, frame 1,20,1,5, normal, from 32x32 to 400x300, belongs to Other')
         self.assertIn('belongs to another', wc.about(window(owner='')))
 
+    def test_the_engine_of_a_package_has_another_name(self):
+        path = os.path.join('Runtime', 'Linux', 'x86-64', 'Standalone')
+        self.assertEqual(wc.called(window('Standalone', owner='Main'), path),
+                         window('standalone-community', owner='Main'))
+        self.assertEqual(wc.called(window(owner='Standalone'), path), window(owner='standalone-community'))
+        self.assertEqual(wc.called(window(owner=''), path), window(owner=''))
+        for name in ('Main', 'standalone-community'):
+            self.assertEqual(wc.called(window(name), os.path.join('bin', 'standalone-community')), window(name))
+
     def test_what_its_middle_looks_like(self):
         red = wc.STACKS['Main'][1]
         self.assertEqual(wc.about(window(looks=[red[0] - 20, red[1] + 20, red[2]])), '300x200 at 200,150, normal')

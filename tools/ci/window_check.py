@@ -422,6 +422,17 @@ def colour_of(name, seen):
 TOLERANCE = 40
 
 
+# A window without a name of its own, as that of a menu, has the engine's on Linux
+ENGINE = 'standalone-community'
+
+
+def called(window, engine):
+    """The window with the name that an engine just built has, also where the engine is that of a
+    package, which is called "Standalone" """
+    return {key: ENGINE if key in ('name', 'owner') and value == os.path.basename(engine) else value
+            for key, value in window.items()}
+
+
 def about(window):
     """A line for a window that the other program has seen"""
     place = 'at %d,%d' % tuple(window['at'])
@@ -468,7 +479,8 @@ class Windows(Input):
 
     def windows(self):
         """Those on the screen, the one in front first"""
-        return [json.loads(line[7:]) for line in self.tell(['windows']) if line.startswith('WINDOW ')]
+        return [called(json.loads(line[7:]), self.test.engine_path)
+                for line in self.tell(['windows']) if line.startswith('WINDOW ')]
 
     def still(self):
         """The windows once nothing moves any more"""
