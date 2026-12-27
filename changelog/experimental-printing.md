@@ -1,3 +1,3 @@
-- `print -1 cards` prints nothing. It never ended, and a PDF filled the disk (oxt-beyond/beyond-experimental-dev#NNN)
-- `open printing to pdf` while another PDF is still being printed ends that one, whose file has its pages: it was left empty (oxt-beyond/beyond-experimental-dev#NNN)
-- A widget may end the printing job as the card that is printed opens it: the engine crashed (oxt-beyond/beyond-experimental-dev#NNN)
+- `print -1 cards` prints nothing. It never ended, and a PDF filled the disk (oxt-beyond/beyond-experimental-dev#39)
+- `open printing to pdf` while another PDF is still being printed ends that one, whose file has its pages: it was left empty (oxt-beyond/beyond-experimental-dev#39)
+- A widget may end the printing job as the card that is printed opens it: the engine crashed (oxt-beyond/beyond-experimental-dev#39)

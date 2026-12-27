@@ -41,9 +41,9 @@ describes the steps; it does not start them.
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
-| What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 20 old faults that this showed are fixed: section 6, Phase 1 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
-| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse: section 7 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
-| The state that all of the engine shares | All 306 global variables of `globals.h` have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, what is selected and undone, the template objects, the way of every message, the stacks, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) and [#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository; the script language had 16 of them, section 2.8) |
+| What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 20 old faults that this showed are fixed: section 6, Phase 1 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository) |
+| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository) |
+| The state that all of the engine shares | All 306 global variables of `globals.h` have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, what is selected and undone, the template objects, the way of every message, the stacks, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) and [#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository; the script language had 16 of them, section 2.8) |
 
 Section 2.10 has the steps that come next. Sections 2.2 to 2.4 and 2.6 are steps of their
 own beside these. Of the work programme (section 6), Phases 0 to 2, 4 and 5 are done,
@@ -516,7 +516,7 @@ are:
 as the dictionary says, and so does a stack on a screen that is taken away, where the
 system does not move it.
 
-**The controls that the system draws** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the themes, which have GTK, Windows' visual style and AppKit draw buttons, fields, scrollbars, tabs and menus.
+**The controls that the system draws** are done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository): the themes, which have GTK, Windows' visual style and AppKit draw buttons, fields, scrollbars, tabs and menus.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -558,7 +558,7 @@ and states (`test_linux_theme.cpp`, `test_w32_theme.cpp`), and what the Mac draw
 * A tabbed button without a chosen tab has no box in a system's look.
 * A tab on Linux is drawn one pixel lower than its picture.
 
-**The pictures that scripts take of the screen** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): `import snapshot` and `export snapshot` of an area, of a window, and of what a user draws. (Those of a control or a stack are drawn by the engine itself, and are another matter.)
+**The pictures that scripts take of the screen** are done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository): `import snapshot` and `export snapshot` of an area, of a window, and of what a user draws. (Those of a control or a stack are drawn by the engine itself, and are another matter.)
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -590,7 +590,7 @@ on Windows; and the picture of a hidden window is of what is to be seen in its p
 What other programs show in a Wayland session, and the desktop, came out black then: the
 next part is about that.
 
-**What the systems leave to the user to show** is done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository). In a Wayland session, and on macOS, a program has a picture of its own windows, and of what others show only when the user agrees.
+**What the systems leave to the user to show** is done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository). In a Wayland session, and on macOS, a program has a picture of its own windows, and of what others show only when the user agrees.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -610,7 +610,7 @@ answer, or goes away while the user is asked. What it stands for was tried on re
 GNOME 46, KDE Plasma 5.27 and Sway 1.9. On a Mac the check starts the engine once more as if
 the user had allowed it nothing (`mac_peer.mm`).
 
-**The backdrop** is done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the colour or the picture that `the backdrop` puts behind all stacks.
+**The backdrop** is done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository): the colour or the picture that `the backdrop` puts behind all stacks.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -638,7 +638,7 @@ that comes or goes, and a panel that keeps an edge of the screen free. The relea
 main one; and with GNOME and Xfce a stack hears for a moment that it has lost the
 keyboard when the backdrop comes.
 
-**How windows are painted** is done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository), and Windows' light and dark appearance with it.
+**How windows are painted** is done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository), and Windows' light and dark appearance with it.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -651,7 +651,7 @@ keyboard when the backdrop comes.
 The checks of the windows, the themes, the pictures of the screen and the backdrop, and
 the drawing diff, give what they gave. Nothing changed for scripts.
 
-**The sound of an audioClip** is done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the files that a clip comes from, and what plays it.
+**The sound of an audioClip** is done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository): the files that a clip comes from, and what plays it.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -683,7 +683,7 @@ on a Mac, one that Windows keeps for the program there, and the clips' alone on 
 in a web page.
 
 **What a platform does of its own in files that all of them share** is done for the start of
-an engine, for certificates and for the players of Linux ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository).
+an engine, for certificates and for the players of Linux ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository).
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -697,7 +697,7 @@ Of the 32 places where a shared file includes a platform's header, 20 are left. 
 fonts are gone since (below), and those of printing and of the sockets go with their own
 sections; `prefix.h` holds what every file of a platform needs. Nothing changed for scripts.
 
-**The list of fonts** is done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository). Each of the five systems had a class `MCFontlist` of its own, which kept the
+**The list of fonts** is done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository). Each of the five systems had a class `MCFontlist` of its own, which kept the
 fonts that were asked for and made them too, and four had the same chain of nodes for it.
 
 | Part | Where | What was done |
@@ -924,7 +924,7 @@ that had played for it ended the engine as the next clip began.
 
 Of the 37 that were left, the script language had 16 (section 2.8), and the printer got
 its owner when printing was repaired. The last 20 are done too, in
-[#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development
+[#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development
 repository. `globals.h` has no variable any more:
 
 | Part | Where | What was done |
@@ -964,7 +964,7 @@ before the change as well.
 
 **Other headers and files** had about seventy more variables that any file could change. More
 than fifty of them have an owner now or are gone
-(oxt-beyond/beyond-experimental-dev#NNN):
+(oxt-beyond/beyond-experimental-dev#39):
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -985,7 +985,7 @@ than fifty of them have an owner now or are gone
 and after it, `test_server_output.cpp` holds the headers and cookies, and `test_mainloop.cpp`
 the IDE's start in the same process.
 
-And then what the script language shares (oxt-beyond/beyond-experimental-dev#NNN):
+And then what the script language shares (oxt-beyond/beyond-experimental-dev#39):
 
 | What | Where | What was done |
 | --- | --- | --- |
@@ -1198,7 +1198,7 @@ Know what ships, and stop the debt from growing.
   all three platforms' tests.
 * **Done last** (section 2.5): tests of how an engine starts and ends, and of the
   message path when scripts fail.
-* **Done:** what the tests do not run (oxt-beyond/beyond-experimental-dev#NNN).
+* **Done:** what the tests do not run (oxt-beyond/beyond-experimental-dev#39).
   `engine_coverage.py` puts together what all suites run of an engine that counts
   (BUILDING.md, "What the tests run"). Of the 5,390 functions that a script can reach
   and that are in use, no test ran 667; now it is about 130, nearly all of them for
@@ -1296,7 +1296,7 @@ After the earlier seams are proven, as several programmes:
     `startValue` and no `endValue` goes to 0 when it comes from a file. Two ways in which
     a damaged stack crashed the engine came up with them, and are gone too.
   * **Done:** what saves and loads objects and stacks has files of its own, and is no
-    longer in those of the object classes (oxt-beyond/beyond-experimental-dev#NNN).
+    longer in those of the object classes (oxt-beyond/beyond-experimental-dev#39).
     `stackfile.cpp` opens and saves the file; `stackfile-stack.cpp`,
     `stackfile-object.cpp`, `stackfile-cards.cpp`, `stackfile-controls.cpp`,
     `stackfile-field.cpp` and `stackfile-media.cpp` have what is in it. The code moved
@@ -1326,7 +1326,7 @@ After the earlier seams are proven, as several programmes:
     `showLines` start anew where a part of a line is drawn again, and the box around
     found text stays at its place in the text when what is before it changes.
   * **Done:** the layout, the drawing and the places of the text of a field have source
-    files of their own (oxt-beyond/beyond-experimental-dev#NNN): `fieldtext-layout.cpp`,
+    files of their own (oxt-beyond/beyond-experimental-dev#39): `fieldtext-layout.cpp`,
     `fieldtext-painting.cpp` and `fieldtext-places.cpp`. The code moved as it was: each
     function is the same machine code as before. What the text is, how it is edited and
     what its properties are stays in the files of fields, paragraphs and blocks, which
@@ -1347,7 +1347,7 @@ After the earlier seams are proven, as several programmes:
     inks in `combiners.cpp`). After every change such a window must show what it shows
     when nothing is kept, and what it shows without `acceleratedRendering`. It did not in
     many cases, in LiveCode 9.6.3 too, and all but these are fixed
-    (oxt-beyond/beyond-experimental-dev#NNN): the inks from before LiveCode 2.7 mix colours
+    (oxt-beyond/beyond-experimental-dev#39): the inks from before LiveCode 2.7 mix colours
     only in such a stack, and on Linux a pattern in letters begins where the object does.
     What a layer keeps is now thrown away in one place (`MCControl::layer_dirtyall`,
     `layer_forget`), and the layers of a frame are collected before any of them is drawn.
@@ -1356,7 +1356,7 @@ After the earlier seams are proven, as several programmes:
     `tools/ci/field_keys_check.py`): each part of them, lying and standing, with ranges
     that begin at 0, begin below it and run backwards, a button that is held down, and
     handlers that delete what is scrolled. They found four old faults, in LiveCode 9.6.3
-    too, and all are fixed (oxt-beyond/beyond-experimental-dev#NNN). Which part is pressed
+    too, and all are fixed (oxt-beyond/beyond-experimental-dev#39). Which part is pressed
     is now found in one function for both directions (`MCScrollbar::getpressmode`). A
     scrollbar that a field or a group no longer has is let go as any other object that a
     script deletes (`MCControl::discardscrollbar`). Left as it is: the orientation follows
@@ -1364,7 +1364,7 @@ After the earlier seams are proven, as several programmes:
   * **Done:** tests of graphics that are drawn and edited with the mouse while a script
     changes them (`tests/lcs/core/graphics/drawn-and-edited`, and with the system's mouse
     `tools/ci/graphic_mouse_check.py`). They found seven old faults, in LiveCode 9.6.3 too,
-    and all are fixed (oxt-beyond/beyond-experimental-dev#NNN). A graphic that is drawn has
+    and all are fixed (oxt-beyond/beyond-experimental-dev#39). A graphic that is drawn has
     room for the points it has, not for 65,535 of them, and gets more with each one
     (`MCGraphic::setnumpoints`). The handles of a gradient ask the graphic for it each time
     (`MCGraphic::geteditedgradient`).
