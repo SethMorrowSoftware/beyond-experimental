@@ -292,12 +292,25 @@ For more information on writing C++ tests with Google Test, please consult the [
 
 ## Memory errors
 
-A use of freed memory, or a read or write past a buffer, need not crash, so the test that reaches it can pass while the engine is wrong. Three checks look for such errors:
+A use of freed memory, or a read or write past a buffer, need not crash, so the test that reaches it can pass while the engine is wrong. These checks look for such errors:
 
-- **valgrind's memcheck** runs a list of tests in the Linux build (`tools/ci/memcheck_tests.py`, the "Memory check (valgrind)" step of `.github/workflows/build-linux.yml`).
+- **valgrind's memcheck** runs part of the script tests in the Linux build (`tools/ci/memcheck_tests.py`, the "Memory check (valgrind)" step of `.github/workflows/build-linux.yml`). It is the only one of these that sees the use of a value that was never set. See [memcheck](#memcheck).
 - **AddressSanitizer**: every night, `.github/workflows/asan.yml` builds the standalone engine and the revdb, dbsqlite, revxml, revzip and revpdfprinter externals with ASan and runs the LiveCode Script and extension tests on them, those that need a screen too. A report ends the engine, so its test fails, and `tools/ci/asan_reports.py` lists the reports by kind. ASan also checks that memory is freed with the function that made it (`free` for `malloc`, `delete[]` for `new[]`).
 - **Fuzzing**: every night, `tools/ci/fuzz_import.py` opens damaged HyperCard stacks and pictures (`.github/workflows/fuzz.yml`), and `tools/ci/fuzz_script.py` gives the script compiler damaged scripts, in the engine with ASan (`.github/workflows/asan.yml`).
 - **Random programs**: the same run gives the ASan engine programs that `tools/ci/random_programs.py` makes at random: what no test has thought of. See [Random programs](#random-programs).
+
+### memcheck
+
+On Linux, with valgrind and Xvfb installed, `tools/ci/memcheck_tests.py` runs tests under memcheck on any build. It takes a file of `tests/lcs`, one test of it, or a folder:
+
+    python3 tools/ci/memcheck_tests.py --bin linux-x86_64-bin core/interface/delete.livecodescript:TestDeleteGroupOfTarget
+    python3 tools/ci/memcheck_tests.py --bin linux-x86_64-bin --jobs 4 --together 25 --xvfb core/field/ core/graphics/
+
+The parser's tests are files there too (`parser/define.parsertest`), and the names of the extensions' own begin with `ext:` (`ext:script-libraries/worker/tests/worker.livecodescript`). `./` is all of `tests/lcs`, and `ext:./` all of the extensions'. All of them take about two hours with four processors. `--together 25` runs up to 25 tests of a file in one engine, which saves most of the time, as an engine takes about five seconds to start. `--xvfb` runs the tests that need windows too.
+
+A test fails when memcheck reports anything at all, even when the test itself passes. The report says where the memory was used, and where it was freed or left without a value.
+
+### AddressSanitizer
 
 To run the tests on an ASan engine on Linux, configure as for any build, then build the standalone engine and those externals with ASan, from the checkout:
 

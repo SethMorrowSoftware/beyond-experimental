@@ -1,0 +1,3 @@
+- Installers: a patch that cannot be made or applied, as a file cannot be read or the patch is cut off, gives an error again. The engine ended there (oxt-beyond/beyond-experimental-dev#NNN)
+- With `acceleratedRendering`, the opaque parts of a layer are copied, not mixed with what they cover, which takes half the time. The pixels are the same (oxt-beyond/beyond-experimental-dev#NNN)
+- Tests: `tools/ci/memcheck_tests.py` takes whole folders, the parser's tests and the extensions' own, runs the tests of a file in one engine and those that need windows on a screen, and fails on anything that memcheck reports (oxt-beyond/beyond-experimental-dev#NNN)

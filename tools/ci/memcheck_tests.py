@@ -30,21 +30,39 @@ count that is no number took such a value: none in one build, a loop without
 end in the next.
 
   python3 tools/ci/memcheck_tests.py --bin DIR [--log FILE] [--timeout S]
-      [--jobs N] FILE[:HANDLER]...
+      [--jobs N] [--xvfb] [--together N] FILE[:HANDLER]... FOLDER/...
 
 FILE is a test file under tests/lcs (core/interface/delete.livecodescript)
 and HANDLER one of its tests (TestDeleteGroupOfTarget); a file alone is
-every test in it. With --jobs the tests of N files run at a time, those of
-one file one after the other. Each runs as
+every test in it, and a folder with a / at its end (core/interface/, or ./
+for all of tests/lcs) every test of every file in it. The parser's tests are
+files there too (parser/define.parsertest, parser/). With ext: before it,
+FILE or FOLDER is one of the extensions' own, in extensions/
+(ext:script-libraries/worker/tests/worker.livecodescript, or ext:./ for all
+of those). With --jobs the tests of N files run at a time, those of one file
+one after the other, and so do those of the files that run_engine_tests.py
+runs beside no others (SERIAL_FILES). Each runs as
 tools/ci/run_engine_tests.py runs it (the build's standalone engine, -ui,
-tests/_testrunner.livecodescript invoke), under valgrind --tool=memcheck.
+tests/_testrunner.livecodescript invoke, or for the parser's
+tests/_parsertestrunner.livecodescript run), under valgrind --tool=memcheck.
+The modules that some of them load are the ones that run_engine_tests.py
+made in _tests/_build; without that folder they are made first.
+A test that needs windows skips itself with -ui: with --xvfb it runs again
+with windows, on a screen of its own.
+
+An engine takes about five seconds to start under memcheck, and most tests
+a fraction of one. With --together the tests of a file run in one engine,
+at most N of them, as they do on Android and in the web engine. Those that
+pass there without a report are clean. The others run as they do without
+--together, each in an engine of its own, which says which test it is.
+
 A test fails when it fails as a test (a "not ok" line, no "ok" line, or
-an exit status other than 0) or when memcheck reports a use of memory that
-is freed or was never the program's (an invalid read, write or free), or a
-decision that a value that was never set made (a jump, or an address). Its
-other reports (the engine's own mismatched new and free, which predate
-this) are listed and not counted. Exit status 0 when every test is clean,
-1 when one is not, 2 when the check cannot run (no valgrind, no engine).
+an exit status other than 0) or when memcheck reports anything: a use of
+memory that is freed or was never the program's, a decision that a value
+that was never set made (a jump, or an address), such a value given to the
+system, memory freed with the wrong function. A test that skips itself says
+so, and is counted apart. Exit status 0 when every test is clean, 1 when
+one is not, 2 when the check cannot run (no valgrind, no engine).
 Only the Python 3 standard library is used.
 """
 
@@ -61,16 +79,6 @@ REPO = os.path.dirname(os.path.dirname(CI))
 sys.path.insert(0, CI)
 
 import run_engine_tests  # noqa: E402
-
-# The reports that are a use of freed or foreign memory or of a value that was
-# never set, as memcheck words their first line (after the ==pid== prefix)
-COUNTED = re.compile(r'^(Invalid (read|write) of size \d+'
-                     r'|Invalid free\(\) / delete / delete\[\] / realloc\(\)'
-                     r'|Conditional jump or move depends on uninitialised value\(s\)'
-                     r'|Use of uninitialised value of size \d+)')
-
-# The first line of any report, which ends the one before
-REPORT = re.compile(r'^==\d+== (\S.*)$')
 
 
 def memcheck_reports(text):
@@ -92,12 +100,6 @@ def memcheck_reports(text):
         elif current is not None:
             current.append(body)
     return [(lines[0], '\n'.join(lines)) for lines in reports]
-
-
-def counted(reports):
-    """The reports that are a use of freed or foreign memory, or of a value
-    that was never set."""
-    return [r for r in reports if COUNTED.match(r[0])]
 
 
 def test_failed(status, out):
@@ -124,69 +126,247 @@ class Unknown(Exception):
     """A test on the command line that there is not."""
 
 
-def tests_named(names, root):
+PARSER_TESTS = '.parsertest'
+
+
+def parser_tests(path):
+    """The names of the tests in a file of the parser's."""
+    with open(path, encoding='utf-8') as f:
+        return re.findall(r'(?m)^%TEST\s+(\S+)', f.read())
+
+
+def parser_files(root, start):
+    """The files of the parser's tests whose paths in root begin with
+    start."""
+    found = []
+    for at, dirs, files in os.walk(root):
+        dirs.sort()
+        found += [os.path.relpath(os.path.join(at, f), root) for f in sorted(files) if f.endswith(PARSER_TESTS)]
+    return [path for path in found if path.startswith(start)]
+
+
+def tests_named(names, repo):
     """The tests that the command line names, by file: a list of (path in
-    root, file, handlers), each file once, in the order in which they are
-    named. A file without a handler is every test in it."""
+    tests/lcs, or ext: and the path in extensions, file, handlers), each
+    file once, in the order in which they are named. A file without a
+    handler is every test in it, and a folder every test of every file in
+    it."""
     files = {}
+
+    def add(path, full, handlers):
+        kept = files.setdefault(path, (path, full, []))[2]
+        kept += [h for h in handlers if h not in kept]
+
     for name in names:
+        if name.startswith('ext:'):
+            suite, mark, root = 'ext', 'ext:', os.path.join(repo, 'extensions')
+            name = name[len(mark):]
+        else:
+            suite, mark, root = 'lcs', '', os.path.join(repo, 'tests', 'lcs')
+
+        def those_in(start):
+            pattern = '^' + re.escape('%s: %s' % (suite, start))
+            if suite == 'ext':
+                return run_engine_tests.ext_tests(repo, pattern)
+            return run_engine_tests.lcs_tests(root, pattern)
+
+        if name.endswith('/'):
+            folder = '' if name == './' else name
+            tests = those_in(folder)
+            parser = parser_files(root, folder) if suite == 'lcs' else []
+            if not tests and not parser:
+                raise Unknown('no tests in %s' % os.path.join(root, folder))
+            for full, handler, ident in tests:
+                add(mark + ident.split(': ', 1)[0] + '.livecodescript', full, [handler])
+            for path in parser:
+                add(path, os.path.join(root, path), parser_tests(os.path.join(root, path)))
+            continue
         path, sep, handler = name.rpartition(':')
         if not sep:
             path = name
         full = os.path.join(root, path)
-        if not path or (sep and not handler) or not path.endswith('.livecodescript'):
-            raise Unknown('%s is not FILE or FILE:HANDLER' % name)
+        if not path or (sep and not handler) or not path.endswith(('.livecodescript', PARSER_TESTS)):
+            raise Unknown('%s%s is not FILE, FILE:HANDLER or FOLDER/' % (mark, name))
         if not os.path.isfile(full):
             raise Unknown('no test file %s' % full)
         if sep:
             handlers = [handler]
+        elif path.endswith(PARSER_TESTS):
+            handlers = parser_tests(full)
         else:
-            ident = 'lcs: ' + path[:-len('.livecodescript')] + ': '
-            handlers = [t[1] for t in run_engine_tests.lcs_tests(root, '^' + re.escape(ident))]
-        kept = files.setdefault(path, (path, full, []))[2]
-        kept += [h for h in handlers if h not in kept]
+            handlers = [t[1] for t in those_in(path[:-len('.livecodescript')] + ': ')]
+        add(mark + path, full, handlers)
     return list(files.values())
 
 
-def run_one(valgrind, engine, runner, tests_dir, env, timeout, path, full, name):
-    """One test under memcheck: (whether it is clean, the lines about it,
-    its part of the log)."""
-    lines = []
-    with tempfile.NamedTemporaryFile(prefix='memcheck-', suffix='.txt', delete=False) as f:
-        vg_log = f.name
-    cmd = [valgrind, '--tool=memcheck', '-q', '--error-limit=no', '--track-origins=yes',
-           '--log-file=' + vg_log,
-           engine, '-ui', runner, 'invoke', run_engine_tests.lc_path(full), name]
-    status, out, err = run_engine_tests.run_process(cmd, tests_dir, env, timeout)
-    with open(vg_log, encoding='utf-8', errors='replace') as f:
-        vg_text = f.read()
-    os.unlink(vg_log)
-    reports = memcheck_reports(vg_text)
-    uses = counted(reports)
-    failed = test_failed(status, out)
-    others = [r[0] for r in reports if r not in uses]
-    clean = not failed and not uses
-    lines.append('%s  %s:%s  (%s; %d use(s) of memory that is freed, foreign or not set%s)' % (
-        'PASS' if clean else 'FAIL', path, name,
-        'timed out' if status is None else
-        ('test failed' if failed else 'test passed'),
-        len(uses),
-        '; also: ' + ', '.join(sorted(set(others))) if others else ''))
-    # (the first lines of each: where it was used, and where freed or
-    # left without a value)
-    for first, whole in uses[:4]:
-        lines.append('      ' + '\n      '.join(whole.split('\n')[:16]))
+def prepare(tools, repo):
+    """Makes the modules that some tests load, as run_engine_tests.py does
+    before it runs them, unless it has."""
+    if os.path.isdir(os.path.join(repo, '_tests', '_build')):
+        return
+    log = []
+    failed = run_engine_tests.compile_test_modules(tools, repo, log)
     if failed:
-        for line in out.splitlines():
-            if line.startswith('not ok') or line.startswith('#'):
-                lines.append('      ' + line)
-        if not any(l.startswith('ok') or l.startswith('not ok') for l in out.splitlines()):
-            # the test never ran: why, from valgrind and the engine
-            lines.append('      no test output; exit status %s' % status)
-            for line in why_not_run(vg_text, err):
-                lines.append('      ' + line)
-    return clean, lines, ['== %s:%s (exit status %s)' % (path, name, status), out, err,
-                          '-- memcheck', vg_text]
+        print('memcheck: not made, for the tests that load them: %s\n%s' % (', '.join(failed), '\n'.join(log)))
+
+
+def output_by_test(out):
+    """What each test printed of those that one engine ran, by its name:
+    _testrunner.livecodescript prints a line "### NAME" before each and
+    "###" after the last. One in which the engine ended is left out."""
+    parts = re.split(r'(?m)^###(?: (\S+))?$', out)
+    return dict((parts[i], parts[i + 1]) for i in range(1, len(parts) - 2, 2))
+
+
+def as_tests_print(out):
+    """What the parser's test runner printed, as the tests of a script would
+    have printed it: "### NAME" before each, its line of TAP, and "###" after
+    the last."""
+    lines = []
+    ran = False
+    for line in run_engine_tests.ANSI.sub('', out).splitlines():
+        m = run_engine_tests.RUNNER_LINE.match(line)
+        if m:
+            name = m.group(2).rpartition(': ')[2]
+            lines += ['### ' + name, ('ok - ' if m.group(1) == 'PASS' else 'not ok - ') + name]
+            ran = True
+        elif ran and run_engine_tests.SUMMARY_LINE.match(line):
+            lines.append('###')
+        else:
+            lines.append(line)
+    return '\n'.join(lines) + '\n'
+
+
+class Checker:
+    """Runs tests under memcheck. What it says of a test is (its outcome,
+    'PASS', 'FAIL' or 'SKIP', the lines about it, its part of the log)."""
+
+    # valgrind has the C and C++ libraries free what they keep to the end of
+    # a program, so as not to report it. In the processes that the engine
+    # forks to run a shell command, that wrote out once more what the engine
+    # had yet to write (TestShellCommandProperty).
+    MEMCHECK = ('--tool=memcheck', '-q', '--error-limit=no', '--run-libc-freeres=no', '--run-cxx-freeres=no')
+
+    def __init__(self, valgrind, engine, tests_dir, env, timeout, together=1, xvfb=False):
+        self.valgrind = valgrind
+        self.engine = engine
+        self.tests_dir = tests_dir
+        self.runner = run_engine_tests.lc_path(os.path.join(tests_dir, '_testrunner.livecodescript'))
+        self.parser_runner = run_engine_tests.lc_path(os.path.join(tests_dir, '_parsertestrunner.livecodescript'))
+        self.env = env
+        self.timeout = timeout
+        self.together = together
+        self.xvfb = xvfb
+
+    def run(self, options, full, names, display=None):
+        """Tests of a file in one engine under memcheck, with windows on
+        display when that is given: (its exit status, what it printed, its
+        stderr, memcheck's log)."""
+        with tempfile.NamedTemporaryFile(prefix='memcheck-', suffix='.txt', delete=False) as f:
+            vg_log = f.name
+        cmd = [self.valgrind] + list(self.MEMCHECK) + options + ['--log-file=' + vg_log, self.engine]
+        env = self.env
+        if display is None:
+            cmd.append('-ui')
+        else:
+            env = dict(env, DISPLAY=display)
+        parser = full.endswith(PARSER_TESTS)
+        if parser:
+            # (it runs one test of a file, or all of them)
+            cmd += [self.parser_runner, 'run', run_engine_tests.lc_path(full)] + (names if len(names) == 1 else [])
+        else:
+            cmd += [self.runner, 'invoke', run_engine_tests.lc_path(full)] + names
+        status, out, err = run_engine_tests.run_process(cmd, self.tests_dir, env, self.timeout)
+        if parser:
+            out = as_tests_print(out)
+        with open(vg_log, encoding='utf-8', errors='replace') as f:
+            vg_text = f.read()
+        os.unlink(vg_log)
+        return status, out, err, vg_text
+
+    def needs_windows(self, out):
+        return self.xvfb and run_engine_tests.NEEDS_WINDOWS.search(out)
+
+    def one(self, path, full, name):
+        """A test in an engine of its own."""
+        options = ['--track-origins=yes']
+        ran = self.run(options, full, [name])
+        if self.needs_windows(ran[1]):
+            with run_engine_tests.Screen() as display:
+                ran = self.run(options, full, [name], display)
+        return self.judge('%s:%s' % (path, name), *ran)
+
+    def several(self, path, full, names, display=None):
+        """Tests of a file in one engine, by name. One that does not pass
+        there runs again alone, and so does each of them when memcheck
+        reports something, or when the engine does not come to its end. What
+        none of them shows alone is a failure of its own."""
+        status, out, err, vg_text = self.run(['--read-inline-info=no'], full, names, display)
+        printed = output_by_test(out)
+        reports = memcheck_reports(vg_text)
+        clean = status == 0 and not reports
+        results = {}
+        windows = []
+        for name in names:
+            if not clean or name not in printed or test_failed(0, printed[name]):
+                results[name] = self.one(path, full, name)
+            elif display is None and self.needs_windows(printed[name]):
+                windows.append(name)
+            else:
+                results[name] = self.judge('%s:%s' % (path, name), 0, printed[name], '', '')
+        if windows:
+            with run_engine_tests.Screen() as display:
+                results.update(self.several(path, full, windows, display))
+        if (status or reports) and all(r[0] != 'FAIL' for r in results.values()):
+            results[' '.join(names)] = self.judge('%s:%s (only together)' % (path, ' '.join(names)),
+                                                  status, out, err, vg_text)
+        return results
+
+    def file(self, path, full, names):
+        """Tests of a file, one after the other or --together."""
+        results = []
+        together = self.together
+        if together > 1 and full.endswith(PARSER_TESTS):
+            # (its runner runs one test of a file, or all of them)
+            together = len(names) if names == parser_tests(full) else 1
+        for at in range(0, len(names), together):
+            some = names[at:at + together]
+            if len(some) == 1:
+                results.append(self.one(path, full, some[0]))
+            else:
+                results += self.several(path, full, some).values()
+        return results
+
+    def judge(self, what, status, out, err, vg_text):
+        """What an engine did that ran one test (or several, "only
+        together")."""
+        reports = memcheck_reports(vg_text)
+        failed = test_failed(status, out)
+        log = ['== %s (exit status %s)' % (what, status), out, err, '-- memcheck', vg_text]
+        if not failed and not reports and \
+                run_engine_tests.outcome_of(run_engine_tests.analyse_tap(out)[0], out) == 'skip':
+            why = re.findall(r'(?m)^ok\b.*# SKIP\s*(.*?)\s*$', out)
+            return 'SKIP', ['SKIP  %s  (%s)' % (what, why[0] if why else 'nothing to test')], log
+        outcome = 'FAIL' if failed or reports else 'PASS'
+        lines = ['%s  %s  (%s; %d report(s) by memcheck)' % (
+            outcome, what,
+            'timed out' if status is None else
+            ('test failed' if failed else 'test passed'),
+            len(reports))]
+        # (the first lines of each: where it was used, and where freed or
+        # left without a value)
+        for first, whole in reports[:4]:
+            lines.append('      ' + '\n      '.join(whole.split('\n')[:16]))
+        if failed:
+            for line in out.splitlines():
+                if line.startswith('not ok') or re.match(r'#(?!##)', line):
+                    lines.append('      ' + line)
+            if not any(l.startswith('ok') or l.startswith('not ok') for l in out.splitlines()):
+                # the test never ran: why, from valgrind and the engine
+                lines.append('      no test output; exit status %s' % status)
+                for line in why_not_run(vg_text, err):
+                    lines.append('      ' + line)
+        return outcome, lines, log
 
 
 def main(argv=None):
@@ -194,9 +374,14 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--bin', required=True, help='the build output (linux-<arch>-bin)')
     parser.add_argument('--log', help='write every test\'s output and memcheck\'s log here')
-    parser.add_argument('--timeout', type=int, default=900, help='seconds for each test (default: 900)')
+    parser.add_argument('--timeout', type=int, default=900, help='seconds for each engine (default: 900)')
     parser.add_argument('--jobs', type=int, default=1, help='how many files\' tests run at a time (default: 1)')
-    parser.add_argument('tests', nargs='+', metavar='FILE[:HANDLER]')
+    parser.add_argument('--together', type=int, default=1, metavar='N',
+                        help='how many tests of a file run in one engine (default: 1)')
+    parser.add_argument('--xvfb', action='store_true',
+                        help='run the tests that need windows, each engine on a screen of its own')
+    parser.add_argument('tests', nargs='+', metavar='TEST',
+                        help='FILE, FILE:HANDLER or FOLDER/, in tests/lcs, or with ext: before it in extensions')
     args = parser.parse_args(argv)
 
     valgrind = shutil.which('valgrind')
@@ -209,32 +394,51 @@ def main(argv=None):
         # tests/, where a relative path such as CI's linux-x86_64-bin
         # names nothing, and valgrind stopped at once)
         tools = run_engine_tests.tools_in(os.path.abspath(args.bin), 'linux')
-        files = tests_named(args.tests, os.path.join(tests_dir, 'lcs'))
+        files = tests_named(args.tests, REPO)
     except (run_engine_tests.SuiteError, Unknown) as e:
         print('memcheck: %s' % e)
         return 2
+    # (without the internet, the tests that need it skip themselves)
+    run_engine_tests.decide_internet(os.environ)
+    prepare(tools, REPO)
 
-    runner = run_engine_tests.lc_path(os.path.join(tests_dir, '_testrunner.livecodescript'))
     env = run_engine_tests.child_env()
     env['HOME'] = tempfile.mkdtemp(prefix='memcheck-home-')
+    checker = Checker(valgrind, tools['engine'], tests_dir, env, args.timeout,
+                      max(1, args.together), args.xvfb)
 
-    def run_file(path, full, handlers):
-        return [run_one(valgrind, tools['engine'], runner, tests_dir, env, args.timeout, path, full, name)
-                for name in handlers]
+    # The files of SERIAL_FILES run one after the other in one of the workers.
+    # The files with the most tests start first, so that none of them is left
+    # to run by itself at the end.
+    serial = [f for f in files if f[0].startswith(run_engine_tests.SERIAL_FILES)]
+    batches = [[f] for f in files if f not in serial] + ([serial] if serial else [])
+    batches.sort(key=lambda batch: -sum(len(f[2]) for f in batch))
+    done = dict((f[0], concurrent.futures.Future()) for f in files)
+
+    def run_batch(batch):
+        for f in batch:
+            try:
+                done[f[0]].set_result(checker.file(*f))
+            except Exception as e:
+                done[f[0]].set_exception(e)
 
     log_lines = []
-    count = bad = 0
+    outcomes = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        for done in [pool.submit(run_file, *f) for f in files]:
-            for clean, lines, log in done.result():
-                count += 1
-                bad += not clean
+        for batch in batches:
+            pool.submit(run_batch, batch)
+        for f in files:
+            for outcome, lines, log in done[f[0]].result():
+                outcomes.append(outcome)
                 print('\n'.join(lines), flush=True)
                 log_lines += log
     if args.log:
         with open(args.log, 'w', encoding='utf-8') as f:
             f.write('\n'.join(log_lines))
-    print('%d test(s) under memcheck, %d with a failure' % (count, bad))
+    bad = outcomes.count('FAIL')
+    skipped = outcomes.count('SKIP')
+    print('%d test(s) under memcheck, %d with a failure%s' % (
+        sum(len(f[2]) for f in files), bad, ', %d skipped' % skipped if skipped else ''))
     return 1 if bad else 0
 
 
