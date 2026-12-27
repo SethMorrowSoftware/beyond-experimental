@@ -1285,6 +1285,35 @@ TEST_F(printed_drawing, what_draws_on_a_picture_itself)
 	EXPECT_EQ(paper . pictures[0] . Cover(9, 7), 127);
 }
 
+// Pictures for screens with more pixels ("name@2x.png") are as large as the plain ones, and one
+// with a centre grows in its centre only
+TEST_F(printed_drawing, pictures_with_a_density_or_a_centre)
+{
+	MCGImageRef t_image = image_of(12, 9);
+	MCImageDescriptor t_dense = descriptor_of(t_image);
+	t_dense . x_scale = 2;
+	t_dense . y_scale = 3;
+	MCImageDescriptor t_turned = t_dense;
+	t_turned . has_transform = true;
+	t_turned . transform = MCGAffineTransformMake(0, 2, -2, 0, 10, 0);
+	MCImageDescriptor t_centred = descriptor_of(t_image);
+	t_centred . has_transform = true;
+	t_centred . transform = MCGAffineTransformMake(2, 0, 0, 2, 0, 0);
+	t_centred . has_center = true;
+	t_centred . center = MCGRectangleMake(4, 3, 4, 3);
+	EXPECT_EQ(printed([&](MCContext& p_card)
+	{
+		p_card . drawimage(t_dense, 0, 0, 6, 3, 3, 4);
+		p_card . drawimage(t_turned, 0, 0, 20, 20, 3, 4);
+		p_card . drawimage(t_centred, 0, 0, 24, 18, 3, 4);
+	}), Lines({
+		"picture 12,9 by 0.5,0,0,0.333333 at 3,4 in 3,4,9,7",
+		"picture 12,9 by 0,-0.666667,1,0 at 13,4 in 3,4,23,24",
+		"picture 96,72 with holes by 0.25,0,0,0.25 at 3,4 in 3,4,27,22",
+	}));
+	MCGImageRelease(t_image);
+}
+
 // (where there is nothing to draw on, the widget is passed over)
 TEST_F(printed_drawing, a_widget_beside_the_page)
 {
@@ -1494,6 +1523,21 @@ TEST_F(printed_drawing, a_page_is_as_the_printer_is_set)
 		"shown",
 		"finished",
 	}));
+}
+
+// An object whose pattern is missing is drawn in dots of its two colours, which is for the
+// screen's code to do
+TEST_F(printed_drawing, a_pattern_that_is_missing)
+{
+	Drawing t_draw = [](MCContext& p_card)
+	{
+		p_card . setforeground(k_red);
+		p_card . setfillstyle(FillStippled, nil, 0, 0);
+		p_card . fillrect(MCRectangleMake(0, 0, 40, 30), false);
+	};
+	EXPECT_EQ(printed(t_draw), Lines({"picture 160,120 with holes by 0.25,0,0,0.25"}));
+	ASSERT_EQ(paper . pictures . size(), 1u);
+	EXPECT_EQ(difference(paper . pictures[0], shown(t_draw)), "");
 }
 
 TEST_F(printed_drawing, a_job_has_a_file_and_options)

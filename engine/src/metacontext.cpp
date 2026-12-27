@@ -982,12 +982,26 @@ static bool can_be_alone(const MCMark *p_mark)
 	return true;
 }
 
+// Whether a mark needs something that only the screen's way of drawing has: a picture that
+// is stretched around its centre, whose edges stay as they are, or the dots that stand for a
+// pattern that is missing.
+static bool needs_mixing(const MCMark *p_mark)
+{
+	if (p_mark -> type == MARK_TYPE_IMAGE)
+		return p_mark -> image . descriptor . has_center &&
+			p_mark -> image . descriptor . transform . b == 0 && p_mark -> image . descriptor . transform . c == 0;
+
+	// (text stays text, in its colour)
+	return p_mark -> fill != NULL && p_mark -> type != MARK_TYPE_TEXT &&
+		(p_mark -> fill -> style == FillStippled || p_mark -> fill -> style == FillOpaqueStippled);
+}
+
 // Whether the printer can draw a mark. A group that it draws as a whole must not have a
 // mark in it that needs to be mixed with what is under it: what is under the group would
 // come into it.
 bool MCMetaContext::canexecute(MCMark *p_mark)
 {
-	return candomark(p_mark) &&
+	return !needs_mixing(p_mark) && candomark(p_mark) &&
 		(p_mark -> type != MARK_TYPE_GROUP || !is_layer(p_mark) || canexecutelayer(p_mark));
 }
 

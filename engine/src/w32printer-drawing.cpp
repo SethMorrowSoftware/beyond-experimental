@@ -147,8 +147,9 @@ bool MCGDIMetaContext::candomark(MCMark *mark)
 	{
 		// we can handle scaled images through StretchBlt, only return false here
 		// if the transform includes rotation
+		// OXT-Beyond: by half a turn as well, which came out beside its place
 		MCGAffineTransform t_transform = mark -> image . descriptor . transform;
-		if (t_transform.b != 0 || t_transform.c != 0)
+		if (t_transform.b != 0 || t_transform.c != 0 || t_transform.a < 0 || t_transform.d < 0)
 			return false;
 	}
 	// Group marks are only generated precisely when the (most feable)
@@ -376,33 +377,12 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 				t_style |= PS_INSIDEFRAME;
 		}
 
-		if (p_mark -> fill -> style == FillSolid || !t_is_geometric_mark)
-		{
-			t_brush . lbStyle = BS_SOLID;
-			t_brush . lbHatch = 0;
-		}
-		else if (p_mark -> fill -> style == FillTiled)
+		t_brush . lbStyle = BS_SOLID;
+		t_brush . lbHatch = 0;
+		if (p_mark -> fill -> style == FillTiled && t_is_geometric_mark)
 		{
 			t_is_pattern_fill = true;
 			t_is_stroke = true;
-
-			t_brush . lbStyle = BS_SOLID;
-			t_brush . lbHatch = 0;
-		}
-		else
-		{
-			static HBITMAP s_stipple = NULL;
-			static uint4 s_stipple_data[8] =
-			{
-			   0xAAAAAAAA, 0x55555555, 0xAAAAAAAA,
-			   0x55555555, 0xAAAAAAAA, 0x55555555,
-			   0xAAAAAAAA, 0x55555555
-			};
-			if (s_stipple == NULL)
-				s_stipple = CreateBitmap(32, 8, 1, 1, s_stipple_data);
-
-			t_brush . lbStyle = BS_PATTERN;
-			t_brush . lbHatch = (LONG)s_stipple;
 		}
 
 		DWORD *t_dashes;
@@ -431,44 +411,10 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 	else if (p_mark -> fill != NULL)
 	{
 		LOGBRUSH t_brush;
-		if (p_mark -> fill -> style == FillSolid || !t_is_geometric_mark)
-		{
-			t_brush . lbStyle = BS_SOLID;
-			t_brush . lbHatch = 0;
-		}
-		else if (p_mark -> fill -> style == FillTiled)
-		{
+		t_brush . lbStyle = BS_SOLID;
+		t_brush . lbHatch = 0;
+		if (p_mark -> fill -> style == FillTiled && t_is_geometric_mark)
 			t_is_pattern_fill = true;
-
-			t_brush . lbStyle = BS_SOLID;
-			t_brush . lbHatch = 0;
-		}
-		else
-		{
-			static HBITMAP s_stipple = NULL;
-			static uint4 s_stipple_data[8] =
-			{
-			   0xAAAAAAAA, 0x55555555, 0xAAAAAAAA,
-			   0x55555555, 0xAAAAAAAA, 0x55555555,
-			   0xAAAAAAAA, 0x55555555
-			};
-			if (s_stipple == NULL)
-				s_stipple = CreateBitmap(32, 8, 1, 1, s_stipple_data);
-
-			t_brush . lbStyle = BS_PATTERN;
-			t_brush . lbHatch = (LONG)s_stipple;
-
-			if (p_mark -> fill -> style == FillStippled)
-			{
-				SetTextColor(t_dc, colour_to_pixel(p_mark -> fill -> colour));
-				SetBkColor(t_dc, 0x808080);
-			}
-			else if (p_mark -> fill -> style == FillOpaqueStippled)
-			{
-				SetTextColor(t_dc, colour_to_pixel(p_mark -> fill -> colour));
-				SetBkColor(t_dc, 0x000000);
-			}
-		}
 
 		t_brush . lbColor = colour_to_pixel(p_mark -> fill -> colour);
 		t_old_brush = SelectObject(t_dc, CreateBrushIndirect(&t_brush));
@@ -611,22 +557,19 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 				t_src_height = MCGImageGetHeight(p_mark->image.descriptor.image);
 			}
 
-			if (!p_mark->image.descriptor.has_transform)
-			{
-				t_dst_width = t_src_width;
-				t_dst_height = t_src_height;
-			}
-			else
+			// OXT-Beyond: an image with two pixels to a point was printed twice as large, and
+			//   one that is resized could be a point too small.
+			MCGFloat t_across, t_down;
+			t_across = t_src_width / p_mark -> image . xscale();
+			t_down = t_src_height / p_mark -> image . yscale();
+			if (p_mark->image.descriptor.has_transform)
 			{
 				// here, we only handle scaling transforms
-				MCGAffineTransform t_transform = p_mark->image.descriptor.transform;
-
-				MCGPoint t_topleft = MCGPointApplyAffineTransform(MCGPointMake(t_src_x, t_src_y), t_transform);
-				MCGPoint t_bottomright = MCGPointApplyAffineTransform(MCGPointMake(t_src_x + t_src_width, t_src_y + t_src_height), t_transform);
-
-				t_dst_width = t_bottomright.x - t_topleft.x;
-				t_dst_height = t_bottomright.y - t_topleft.y;
+				t_across *= p_mark -> image . descriptor . transform . a;
+				t_down *= p_mark -> image . descriptor . transform . d;
 			}
+			t_dst_width = (uint32_t)(t_across + 0.5f);
+			t_dst_height = (uint32_t)(t_down + 0.5f);
 
 			// Pass JPEG data straight through to the printer, if it supports such data.
 			bool t_handled;

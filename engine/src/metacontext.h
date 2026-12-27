@@ -360,7 +360,12 @@ struct MCMarkImage
 
 	// The place to render the top-left of the src rect
 	int2 dx, dy;
-    
+
+	// OXT-Beyond: how many pixels of the image there are for a point, across and down. (Where
+	// nothing has set it, that is 0.)
+	MCGFloat xscale(void) const { return descriptor . x_scale == 0 ? 1 : descriptor . x_scale; }
+	MCGFloat yscale(void) const { return descriptor . y_scale == 0 ? 1 : descriptor . y_scale; }
+
     // SN-2014-08-25: [[ Bug 13187 ]] Added to allow listing of MarkImages
     MCMarkImage *previous;
 };

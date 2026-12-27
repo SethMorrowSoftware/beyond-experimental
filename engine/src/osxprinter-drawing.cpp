@@ -736,8 +736,9 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 				CGContextTranslateCTM(m_context, -t_dst_x, -t_dst_y);
 			}
 
+			// OXT-Beyond: an image with two pixels to a point was printed twice as large
 			CGRect t_dst_rect;
-			t_dst_rect = CGRectMake(t_dst_x, t_dst_y, t_dst_width, t_dst_height);
+			t_dst_rect = CGRectMake(t_dst_x, t_dst_y, t_dst_width / p_mark -> image . xscale(), t_dst_height / p_mark -> image . yscale());
 			
 			CGContextScaleCTM(m_context, 1.0f, -1.0f);
 			t_dst_rect . origin . y = -(t_dst_rect . origin . y + t_dst_rect . size . height);

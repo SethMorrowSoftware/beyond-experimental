@@ -231,10 +231,6 @@ bool MCCustomMetaContext::candomark(MCMark *p_mark)
 				return m_device -> CanRenderPaint(t_paint);
 			}
 
-			// If its a solid color we are done
-			if (p_mark -> fill -> style == FillSolid)
-				return true;
-
 			// Check to see if its a pattern
 			if (p_mark -> fill -> style == FillTiled)
 			{
@@ -243,8 +239,8 @@ bool MCCustomMetaContext::candomark(MCMark *p_mark)
 				return m_device -> CanRenderPaint(t_paint);
 			}
 
-			// Otherwise it is FillStippled or FillOpaqueStippled - neither of which
-			// we support for this kind of printing (yet?)
+			// It is a solid color. (OXT-Beyond: the dots of FillStippled and
+			// FillOpaqueStippled do not come here. They were printed black.)
 			return true;
 		}
 	case MARK_TYPE_IMAGE:
@@ -501,6 +497,9 @@ void MCCustomMetaContext::doimagemark(MCMark *p_mark)
 		t_transform = MCGAffineTransformConcat(t_transform, MCGAffineTransformMakeTranslation(p_mark -> image . dx - p_mark -> image . sx, p_mark -> image . dy - p_mark -> image . sy));
 		if (p_mark -> image . descriptor . has_transform)
 			t_transform = MCGAffineTransformConcat(t_transform, p_mark -> image . descriptor . transform);
+
+		// OXT-Beyond: an image with two pixels to a point was printed twice as large
+		t_transform = MCGAffineTransformConcat(t_transform, MCGAffineTransformMakeScale(1 / p_mark -> image . xscale(), 1 / p_mark -> image . yscale()));
 
 		// Compute the clip that is needed - the mark alreay has the appropriate clip set.
 		MCCustomPrinterRectangle t_clip;
