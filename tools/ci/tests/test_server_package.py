@@ -577,7 +577,7 @@ class ServerCheckTest(unittest.TestCase):
         self.assertEqual(seen['argv'][-1], '/srv/livecode-community-server')
         asked = seen['requests']
         self.assertEqual(len(asked), len(server_check.MEMCHECK_COOKIES) + len(server_check.MEMCHECK_QUERIES)
-                         + len(server_check.MEMCHECK_FORMS))
+                         + len(server_check.MEMCHECK_FORMS) + len(server_check.MEMCHECK_PAGES))
         self.assertEqual(len(results.rows), len(asked))
         self.assertEqual(results.failed, len(asked))
         self.assertIn('MCDataGetByteAtIndex', results.rows[0][3])
@@ -595,6 +595,15 @@ class ServerCheckTest(unittest.TestCase):
         self.assertIn('a=ab%zzz', server_check.MEMCHECK_QUERIES)
         # and a form, whose bytes were not given back as they were got
         self.assertIn(('decode.lc', None, '', b'p=ab%zzz'), asked)
+        # and the page of files that end where a tag may begin
+        self.assertIn(('ends.lc', None, '', b''), asked)
+
+    def test_the_files_that_end_early_are_all_asked_for(self):
+        ends = [n for n in server_check.PAGES if n.startswith('ends-')]
+        self.assertGreaterEqual(len(ends), 6)
+        for name in ends:
+            self.assertIn(name[len('ends-'):-len('.lc')], server_check.PAGES['ends.lc'])
+            self.assertFalse(server_check.PAGES[name].endswith('\n'))
 
     def _fake_engine(self, body):
         path = os.path.join(self.tmp, 'fake-server')

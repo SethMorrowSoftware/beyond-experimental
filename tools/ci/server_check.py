@@ -150,6 +150,22 @@ PAGES = collections.OrderedDict([
     ('inc.lc', '<?lc\nfunction oxtGreet pWho\n  return "hello" && pWho\nend oxtGreet\n?>'),
     ('include.lc', '<?lc\ninclude "inc.lc"\nput oxtGreet("include") & ";" & return\n?>'),
     ('lib.lc', '<?lc\nfunction oxtLib pWho\n  return "from the library to" && pWho\nend oxtLib\n?>'),
+    # Files that end where the start of a comment or of a tag may have been
+    # met: nothing behind a file's last character is read for the rest of it
+    # (scriptpt.cpp, MCScriptPoint::next)
+    ('ends-text.lc', '<?lc put 1 ?>ab'),
+    ('ends-comment.lc', 'a <!-'),
+    ('ends-tag.lc', 'b <?'),
+    ('ends-lc.lc', 'c <?l'),
+    ('ends-rev.lc', 'd <?re'),
+    ('ends-livecode.lc', 'e <?livecod'),
+    ('ends.lc', '<?lc\n'
+                'repeat for each item tEnd in "text,comment,tag,lc,rev,livecode"\n'
+                '  put "["\n'
+                '  include "ends-" & tEnd & ".lc"\n'
+                '  put "]"\n'
+                'end repeat\n'
+                '?>'),
     # require loads a file once however often it is asked: the second
     # require of lib.lc used to crash the engine (srvscript.cpp, Include)
     ('require.lc', '<?lc\nrequire "lib.lc"\nput oxtLib("one") & ";" & return\n'
@@ -502,6 +518,8 @@ CASES = [
         ('body', lambda r: r.body_text().strip(), 'gone')]),
     ('include', request('include.lc'), [
         ('a handler of the included file', lambda r: r.body_text().strip(), 'hello include;')]),
+    ('files that end in a comment\'s or a tag\'s first characters', request('ends.lc'), [
+        ('each as it is', lambda r: r.body_text().strip(), '[1ab][a <!-][b <?][c <?l][d <?re][e <?livecod]')]),
     ('require twice', request('require.lc'), [
         ('the page ran to its end', lambda r: r.body_text().split(), ['from', 'the', 'library', 'to', 'one;',
                                                                    'from', 'the', 'library', 'to', 'two;'])]),
@@ -1157,6 +1175,9 @@ MEMCHECK_QUERIES = ('a=' + '%0D%0A' * 200, 'a=ab%zzz', 'a=%0Aab%zzz&b=x%0D%0Ay')
 # and a form (srvcgi.cpp, cgi_compute_post_raw_var), whose bytes were not
 # given back as they were got
 MEMCHECK_FORMS = (b'p=ab%zzz',)
+# and the end of a page, behind which its reader looked for the rest of a
+# comment's or a tag's first characters
+MEMCHECK_PAGES = ('ends.lc',)
 
 
 def run_direct(transport, results, guarded=True):
@@ -1210,16 +1231,17 @@ def memcheck_errors(stderr):
 
 
 def run_memcheck(engine, www, valgrind, results):
-    """The engine's cookie parsing and URL decoding, and a form, under
-    memcheck: no request may give a report. The engine read one byte past the
-    cookie header, and the session id of a request came one character short
-    whenever that byte was a space (Windows, 8 Nov 2026); on Linux the byte is
-    rarely one, so the read itself is what is checked."""
+    """The engine's cookie parsing and URL decoding, a form and the end of a
+    page under memcheck: no request may give a report. The engine read one
+    byte past the cookie header, and the session id of a request came one
+    character short whenever that byte was a space (Windows, 8 Nov 2026); on
+    Linux the byte is rarely one, so the read itself is what is checked."""
     requests = [('cookie %r' % cookie, request('cookies.lc', cookie=cookie), None) for cookie in MEMCHECK_COOKIES]
     requests += [('query %.40r' % query, request('decode.lc', query=query), 'a') for query in MEMCHECK_QUERIES]
     requests += [('form %.40r' % body, request('decode.lc', method='POST', body=body,
                                                content_type='application/x-www-form-urlencoded'), 'p')
                  for body in MEMCHECK_FORMS]
+    requests += [('page %s' % page, request(page), None) for page in MEMCHECK_PAGES]
     transport = CgiTransport(engine, www, [valgrind, '-q'])
     for name, req, field in requests:
         try:
