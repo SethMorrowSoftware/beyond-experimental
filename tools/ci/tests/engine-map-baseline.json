@@ -1,27 +1,6 @@
 {
  "cycles": [],
- "globals": [
-  "MCalarm",
-  "MCdefaultstackptr",
-  "MCdispatcher",
-  "MCfocusedstackptr",
-  "MClockmessages",
-  "MCscreen",
-  "MCselected",
-  "MCshellfd",
-  "MCsiguser1",
-  "MCsiguser2",
-  "MCstacks",
-  "MCstaticdefaultstackptr",
-  "MCswapbytes",
-  "MCtargetptr",
-  "MCtodestroy",
-  "MCtooltip",
-  "MCtopstackptr",
-  "MCundos",
-  "kMCBasicLocale",
-  "kMCSystemLocale"
- ],
+ "globals": [],
  "language": [
   "src/exec-array.cpp: exec-interface.h",
   "src/exec-array.cpp: objectstream.h",

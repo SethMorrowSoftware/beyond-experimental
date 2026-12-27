@@ -79,15 +79,17 @@ class TheEngine(unittest.TestCase):
         self.assertEqual(files['src/dskmain.cpp']['platforms']['linux'],
                          ['kernel'])
 
-    def test_globals_know_who_uses_them(self):
-        self.assertGreater(len(self.map['globals']['MCscreen']['files']), 50)
+    def test_nothing_is_shared_by_all(self):
+        # each variable that was has an owner: a file that keeps it, with
+        # functions that say what may be asked and done
+        self.assertEqual(self.map['globals'], {})
 
     def test_it_leaves_the_tree_as_it_was(self):
         self.assertFalse(self.changed)
 
     def test_the_report_names_every_part(self):
         text = engine_map.markdown(self.map)
-        for part in ('Core - Language', 'Desktop - Windows', 'MCscreen'):
+        for part in ('Core - Language', 'Desktop - Windows', '0 variables in globals.h'):
             self.assertIn(part, text)
 
 

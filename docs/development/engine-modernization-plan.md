@@ -41,11 +41,11 @@ describes the steps; it does not start them.
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
-| The state that all of the engine shares | 269 of 306 global variables have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, the template objects, the way of every message, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository), but for 37, of which the script language had 16 (section 2.8) |
+| The state that all of the engine shares | All 306 global variables of `globals.h` have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, what is selected and undone, the template objects, the way of every message, the stacks, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) and [#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository; the script language had 16 of them, section 2.8) |
 
 Sections 2.2 to 2.4 and 2.6 are steps of their own beside these. Of the
-work programme (section 6), Phases 0 to 2 and 5 are done, Phase 3 has its first three
-pieces, Phase 4 is under way, and Phase 6 has its libraries.
+work programme (section 6), Phases 0 to 2, 4 and 5 are done, Phase 3 has its first three
+pieces, and Phase 6 has its libraries.
 
 ## 2. What comes next, in order
 
@@ -845,7 +845,7 @@ builds.
 ### 2.7 The state that all of the engine shares
 
 `globals.h` declared 306 variables that any part of the engine could change. They get
-owners by what they are for, those that the fewest files use first. 269 are done, in
+owners by what they are for, those that the fewest files use first. The first 269, in
 [#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development
 repository:
 
@@ -920,10 +920,49 @@ The rest changed nothing that a script gets. Its tests (`look-and-feel`,
 pass on the engine before it as well, but for one: a stack that was deleted after the clip
 that had played for it ended the engine as the next clip began.
 
-Of the 37 that were left, the script language had 16, which have owners too now
-(section 2.8), and the printer has one since printing was repaired. **Next** are the
-other 20: what is selected and undone; then the stacks; and at the end the dispatcher
-and the screen, which 74 and 162 files use.
+Of the 37 that were left, the script language had 16 (section 2.8), and the printer got
+its owner when printing was repaired. The last 20 are done too, in
+[#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development
+repository. `globals.h` has no variable any more:
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What is selected | `sellst.cpp` | One list with weak references. It says what is selected and changes it; before, eight files did that by hand. |
+| What can be undone | `undolst.cpp` | One record of what was done, which knows how to take each kind back. What it names can go meanwhile. |
+| Whether messages are locked, and which stack a statement works on | `lockmessages.cpp`, `currentstacks.cpp` | Four variables. An object that stands for the time of a change gives back what was there before, also when a handler deletes the stack. |
+| The open stacks, and those that are closed and wait to be deleted | `stacklst.cpp`, `closedstacks.cpp` | Two variables. The list of the open stacks is in one place with what looks through it, and that goes on when a handler closes some. |
+| The screen, and the list of the stacks in memory | `uidc.cpp`, `dispatch.cpp` | `MCscreen` and `MCdispatcher`, which 162 and 74 files use, keep their names. They cannot be changed any more but by their owners. |
+| The object that a message was sent to | `messagepath.cpp` | Kept with the path that the message takes. |
+| The tooltip | `tooltip.cpp` | It knows its object by a weak reference, and forgets it when its card closes. |
+| Which order the bytes of numbers have in files | `mcutility.h`, `foundation-inline.h` | Gone: a constant of each platform. |
+| Languages for comparing and sorting | `exec-strings.cpp` | Two variables. One was a second copy of what libfoundation has; the computer's own language is kept where the only functions are that go by it. |
+| Signals, the timer that looks for Control-period, and what `shell()` waits for | `usersignals.cpp`, `alarm.cpp`, `dskunxwait.cpp` | Four variables that the handlers of signals and other threads changed, as plain numbers. |
+
+**The tests** did to each of them what a script can do to it, mostly with handlers and
+functions that delete, close, ungroup or leave something in the middle of what the engine
+does: about 90,000 combinations, with the memory checker too. More than a thousand of
+them ended the engine or hung it, as they do in LiveCode 9.6.3:
+
+* What the mouse, the Tab key or the keyboard comes to is deleted or ungrouped by the
+  handler of a message about it; so is what is selected, pasted, dragged or scrolled.
+* `undo` with a handler that deletes or goes elsewhere, and after a field was deleted or
+  two lines were joined.
+* Statements with a group that several cards share, while a function deletes the card.
+* Sound files that are cut off or damaged.
+* `delete line 1 of field 1 and line 2 of field 1` where the second is beyond the end.
+
+A script test holds each of them (`mouse-messages`, `field-clicks`, `tab-key`,
+`selected-objects`, `undo-text`, `undo-changed`, `undo-controls`, `scrollbar-drag`,
+`scrollbar-messages`, `open-stacks`, `default-stack`, `closed-stacks`, `shared-groups`,
+`shared-group-in-a-statement`, `cards-of-a-background`, `menu-keys`, `sound-files` and
+others). The other tests of these files say what stays as it was, and pass on the engine
+before the change as well.
+
+**Next:** `globals.h` is how the engine starts and ends now, and 319 files include it for
+the eighteen headers that it includes. They can include what they use. About fifty
+variables that any file could change are left in other headers: the server's settings, the
+atoms of X11, the lists of errors, processes and sockets, `MCexitall` and a few more.
+They are where they belong already.
 
 ### 2.8 The script language, apart from the rest of the engine
 
@@ -1018,8 +1057,7 @@ they are signals, not quality judgements.
 * `engine/src` has about 524,000 lines of C++, headers and Objective-C++ (504,000
   in September): 520 `.cpp`, 29 `.mm` and 344 `.h` files, nearly all in one
   folder.
-* `globals.h` declares 20 variables, 306 before section 2.7. `MCscreen` is used by
-  162 files, `MCdefaultstackptr` by 83, `MCdispatcher` by 74. `test_engine_map.py`
+* `globals.h` declares no variable, 306 before section 2.7. `test_engine_map.py`
   refuses a new one.
 * 11 files that every platform shares include a header of one platform. New ones
   are refused, and so is what a file of the script language newly includes of the
@@ -1143,11 +1181,10 @@ user interface, and the old entry points only forward.
 
 ### Phase 4: partition runtime state
 
-Under way: 286 of the 306 variables are done (sections 2.7 and 2.8). They are sorted
-into constants, services of the process, state of the engine, of an execution, of the user
-interface, caches, and what is not needed, and done one group at a time from those
-the fewest files use. Each group gets an owner object, a start, an end, and the thread
-it belongs to. Old names may forward to it while callers move.
+**Done** (sections 2.7 and 2.8). They were sorted into constants, services of the
+process, state of the engine, of an execution, of the user interface, caches, and what is
+not needed, and done one group at a time from those the fewest files used. Each group has
+an owner, a start, an end, and the thread it belongs to.
 
 *Finished when* start, stop and one run without a window go through owned state,
 and the number in `engine-map-baseline.json` only goes down.
