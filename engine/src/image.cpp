@@ -157,6 +157,7 @@ MCImage::MCImage()
 	xhot = yhot = 1;
 	currentframe = 0;
 	repeatcount = 0;
+	irepeatcount = 0;
 	resizequality = INTERPOLATION_BOX;
     
     m_center_rect = MCRectangleMake(INT16_MIN, INT16_MIN, UINT16_MAX, UINT16_MAX);
@@ -214,6 +215,7 @@ MCImage::MCImage(const MCImage &iref) : MCControl(iref)
 
 	angle = iref.angle;
 	repeatcount = iref.repeatcount;
+	irepeatcount = 0;
 	resizequality = iref.resizequality;
     
     m_center_rect = iref.m_center_rect;
