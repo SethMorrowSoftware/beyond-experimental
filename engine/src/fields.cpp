@@ -319,46 +319,6 @@ MCParagraph *MCField::indextoparagraph(MCParagraph *top, findex_t &si, findex_t 
 	return pgptr;
 }
 
-findex_t MCField::ytooffset(int4 y)
-{
-	findex_t si = 0;
-	MCParagraph *tptr = paragraphs;
-	while (True)
-	{
-		y -= tptr->getheight(fixedheight);
-		if (y <= 0)
-			break;
-		si += tptr->gettextlengthcr();
-		tptr = tptr->next();
-	}
-	return si;
-}
-
-int4 MCField::paragraphtoy(MCParagraph *target)
-{
-	int4 y = cury;
-	MCParagraph *tptr = curparagraph;
-	
-	while (tptr != target)
-	{
-		y += tptr->getheight(fixedheight);
-		tptr = tptr->next();
-		if (tptr == paragraphs)
-			break;
-	}
-	if (tptr != target)
-	{
-		y = cury;
-		tptr = curparagraph;
-		while (tptr != target && tptr != paragraphs)
-		{
-			tptr = tptr->prev();
-			y -= tptr->getheight(fixedheight);
-		}
-	}
-	return y;
-}
-
 #if TO_REMOVE
 int32_t MCField::mapnativeindex(uint4 parid, int32_t p_native_index, bool p_is_end)
 {
@@ -1264,55 +1224,6 @@ Boolean MCField::locmark(Boolean wholeline, Boolean wholeword,
 	return locmarkpoint(p, wholeline, wholeword, chunk, inc_cr, si, ei);
 }
 
-Boolean MCField::locmarkpoint(MCPoint p, Boolean wholeline, Boolean wholeword, Boolean chunk, Boolean inc_cr, int4 &si, int4 &ei)
-{
-	int4 cx, cy;
-	
-	cx = p . x;
-	cy = p . y;
-	
-	// MW-2012-01-25: [[ FieldMetrics ]] Convert them to field coords.
-	cx -= getcontentx();
-	cy -= getcontenty() + cury;
-	
-	MCParagraph *pgptr = paragraphs;
-	si = 0;
-	while (pgptr != curparagraph)
-	{
-		si += pgptr->gettextlengthcr();
-		pgptr = pgptr->next();
-	}
-	int4 y = 0;
-	uint2 pgheight = pgptr->getheight(fixedheight);
-	while (pgptr->next() != paragraphs && y + pgheight <= cy)
-	{
-		y += pgheight;
-		si += pgptr->gettextlengthcr();
-		pgptr = pgptr->next();
-		pgheight = pgptr->getheight(fixedheight);
-	}
-	cy -= y;
-	if (chunk && cy > pgptr->getheight(fixedheight))
-		return False;
-	if (wholeline || (wholeword && flags & F_LIST_BEHAVIOR))
-	{
-		ei = si + pgptr->gettextlengthcr();
-		if (!inc_cr || flags & F_LIST_BEHAVIOR || pgptr->next() == paragraphs)
-			ei--;
-	}
-	else
-	{
-		findex_t ssi, sei;
-		ei = si;
-		pgptr->getclickindex(cx, cy, fixedheight, ssi, sei, wholeword, chunk);
-		si += ssi;
-		ei += sei;
-	}
-	if (ei <= si && !wholeline)
-		return False;
-	return True;
-}
-
 bool MCField::foundchunk(MCStringRef& r_string)
 {
 	findex_t si, ei;
@@ -2069,47 +1980,3 @@ void MCField::insertparagraph(MCParagraph *newtext)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-MCRectangle MCField::firstRectForCharacterRange(int32_t& si, int32_t& ei)
-{
-	MCParagraph *pgptr = resolveparagraphs(0);
-	
-	// These will be paragraph relative (after indextoparagraph).
-	int32_t t_si, t_ei;
-	t_si = si;
-	t_ei = ei;
-	
-	// Fetch the paragraph and indicies within it.
-	int4 t_line_index;
-	MCParagraph *sptr;
-	sptr = indextoparagraph(pgptr, t_si, t_ei, &t_line_index);
-	
-	// Restrict the range to the line t_si starts on.
-	sptr -> restricttoline(t_si, t_ei);
-	
-	// Now update the output range (the indices get munged in what follows)
-	si = si + t_si;
-	ei = si + t_ei;
-	
-	// Get the x, y of the initial index.
-	coord_t x, y;
-	sptr->indextoloc(t_si, fixedheight, x, y);
-	
-	// Get the offset for computing card coords.
-	int4 yoffset = getcontenty() + paragraphtoy(sptr);
-	
-	// Get the extent of the range.
-	coord_t minx, maxx;
-	sptr -> getxextents(t_si, t_ei, minx, maxx);
-	
-	MCRectangle t_rect;
-	t_rect . x = minx + getcontentx();
-	t_rect . y = y + yoffset;
-	t_rect . width = maxx - minx;
-	t_rect . height = sptr -> heightoflinewithindex(t_si, fixedheight);
-	
-	return t_rect;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
