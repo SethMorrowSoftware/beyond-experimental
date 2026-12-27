@@ -132,7 +132,12 @@ end _LooksAsFresh
 -- What the screen shows of the window, around the field
 private function _Screen
    local tImage, tPicture
-   wait 0 milliseconds with messages
+   -- (Windows puts the windows together for the screen a frame later)
+   if the platform is "Win32" then
+      wait 50 milliseconds with messages
+   else
+      wait 0 milliseconds with messages
+   end if
    import snapshot from rect (globalLoc("0,0"), globalLoc("250,230"))
    put it into tImage
    put the imageData of tImage into tPicture
