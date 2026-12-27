@@ -4302,6 +4302,11 @@ class McpBridgeServerReadsBeforeItSendsTest(McpBridgeServerUnreadBase):
         # 200 lists of the tools are about 6 MB
         self.write({'jsonrpc': '2.0', 'id': 12, 'method': 'tools/call', 'params': {'name': 'run_code', 'arguments': {'code': 'put 1'}}},
                    *({'jsonrpc': '2.0', 'id': 100 + index, 'method': 'tools/list'} for index in range(200)))
+        # Only once they wait in the server: a client that reads while they
+        # are written takes them as fast, and nothing is held up. A busy Mac
+        # gave the server its requests in pieces, and later than that.
+        self.assertTrue(self.wait_for(lambda: bytes_waiting(self.proc.stdout) > 8000, 60), 'the lists did not come')
+        time.sleep(1)
         read_on()
         self.assertIn('serverInfo', self.receive()['result'])
         self.assertEqual([self.receive()['id'] for _ in range(200)], list(range(100, 300)))

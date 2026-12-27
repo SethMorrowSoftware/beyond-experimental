@@ -303,7 +303,8 @@ WINDOW_SIZES = {
         'beside it, a window dragged larger, and a turn that the engine had not asked for, all of which left it as '
         'it was before, partly out of sight or in a corner of its window. Its first size and those of a turn that '
         'the engine asked for are found as before, bar in another window than the last, whose space is measured '
-        'anew. What only the keyboard makes of the view is still not given to it',
+        'anew. What only the keyboard makes of the view is still not given to it: whether it shows, the window\'s '
+        'insets say on Android 11 and newer, and it is measured before that',
 }
 WINDOW_SIZES_PADDING = (
     'it notes how much of the view the keyboard takes (LiveCodeActivity.keyboardHeight), which the engine\'s view '

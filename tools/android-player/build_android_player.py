@@ -372,6 +372,13 @@ def card_problem(raw, spot):
 # device check: an image whose system never answers is a failed run, not
 # an endless one
 ANR_TAPS_IN_ALL = 9
+# ... and how many of those taps are Wait for one app. After that it is
+# closed, and Android starts the system's apps again by itself: in runs
+# 52156045631 and 52177455204 the Android 13 image's system UI answered
+# nothing from its start on. Its dialog came back after each Wait, was in
+# front of the files Android shows, and the step failed
+ANR_WAITS = 2
+CLOSE_BUTTON = 'android:id/aerr_close'
 
 
 def other_anr(window):
@@ -388,6 +395,7 @@ class Device:
             raise CheckError('no adb')
         self.serial = serial
         self.anr_taps = 0
+        self.anr_waits = {}
 
     def __call__(self, *cmd, timeout=180):
         return ac.run([self.adb, '-s', self.serial] + list(cmd), timeout=timeout)
@@ -414,9 +422,10 @@ class Device:
 
     def clear(self):
         """Taps Wait on another app's "isn't responding" dialog while one
-        has the focus (run 51067383940's Android 13 image: the system UI's
-        was in front of the player from its start, so its card was seen
-        dimmed, Back went to the dialog and no later step met the player).
+        has the focus, and Close app when Wait did not help twice (run
+        51067383940's Android 13 image: the system UI's was in front of the
+        player from its start, so its card was seen dimmed, Back went to the
+        dialog and no later step met the player).
         The player's own is never answered: that is a failure. At most
         ANR_TAPS_IN_ALL taps in a run. Returns the packages answered."""
         answered = []
@@ -424,16 +433,18 @@ class Device:
             package = other_anr(self('shell', 'dumpsys', 'window')[1])
             if not package or self.anr_taps >= ANR_TAPS_IN_ALL:
                 break
-            where = ac.button_centre(self.ui(), ac.WAIT_BUTTON)
+            closes = self.anr_waits.get(package, 0) >= ANR_WAITS
+            where = ac.button_centre(self.ui(), CLOSE_BUTTON if closes else ac.WAIT_BUTTON)
             if where:
                 self('shell', 'input', 'tap', str(where[0]), str(where[1]))
                 self.anr_taps += 1
+                self.anr_waits[package] = self.anr_waits.get(package, 0) + 1
                 answered.append(package)
-                log('  %s isn\'t responding, its dialog in front of the player: tapped Wait at %d,%d'
-                    % ((package,) + where))
+                log('  %s isn\'t responding, its dialog in front of the player: tapped %s at %d,%d'
+                    % ((package, 'Close app' if closes else 'Wait') + where))
             else:
-                log('  %s isn\'t responding, its dialog in front of the player, which has no Wait button yet'
-                    % package)
+                log('  %s isn\'t responding, its dialog in front of the player, which has no %s button yet'
+                    % (package, 'Close app' if closes else 'Wait'))
             time.sleep(3)
         return answered
 

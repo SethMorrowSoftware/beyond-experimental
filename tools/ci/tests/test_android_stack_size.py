@@ -166,6 +166,17 @@ class StackSizes(unittest.TestCase):
         self.assertEqual(self.sizes(True, ('turn', self.PHONE), low, high),
                          [view(self.PHONE), view(self.PHONE, 0, 100), view(self.PHONE)])
 
+    def test_the_bars_come_after_the_window(self):
+        # Android gives the view the size of a new window first and puts the
+        # bars in it a moment later (seen on Android 13, as a foldable was
+        # opened and closed): no keyboard shows, so the lower size is the
+        # stack's
+        steps = (('turn', self.PHONE), ('size', self.OPENED, 0, 0), ('size', self.OPENED), ('size', self.PHONE, 0, 63),
+                 ('size', self.PHONE))
+        self.assertEqual(self.sizes(True, *steps),
+                         [view(self.PHONE), view(self.OPENED, 0, 0), view(self.OPENED), view(self.PHONE, 0, 63),
+                          view(self.PHONE)])
+
     def test_a_keyboard_that_is_told_of_too_late(self):
         # a window that is measured can get lower before the keyboard is known
         steps = 'turn 1080 2140 1080 2340 false false -1\nsize 1080 1240 1080 2340 false false -1\n' \
@@ -187,8 +198,8 @@ class StackSizeInTheEngine(unittest.TestCase):
         code = ' '.join(re.sub(r'//[^\n]*', '', changed).split())
         # the first size and a turn as before, then every other
         self.assertIn('if ((oldw == 0 && oldh == 0) || m_orientation_sizechange) {', code)
-        self.assertIn('else if (m_stack_size.changes(w, h, t_window_width, t_window_height, keyboardIsVisible(), '
-                      'LiveCodeActivity.laysOutByInsets()))', code)
+        self.assertIn('else if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_keyboard, t_insets_say))',
+                      code)
         # and what the stack got is what the next size is compared with
         self.assertLess(code.index('if (t_rect == null) return; m_stack_size.set(t_rect.width(), t_rect.height(), '
                                    't_window_width, t_window_height, t_guessed);'), code.index('doReconfigure('))

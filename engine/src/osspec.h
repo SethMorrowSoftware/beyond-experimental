@@ -53,7 +53,7 @@ extern void MCS_init();
 extern void MCS_shutdown();
 extern void MCS_seterrno(int value);
 extern int MCS_geterrno(void);
-#ifdef _WINDOWS
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 // MCS_geterrno and MCS_seterrno go to the errno of one thread or fiber directly, as looking for
 // the right one each time would make arithmetic slow. So this has to be called whenever scripts
 // begin to run on another one.
