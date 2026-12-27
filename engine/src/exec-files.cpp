@@ -1602,7 +1602,10 @@ uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_
 					// Read all the expected bytes from the lead one
 					for (uint4 i = 1; i < t_to_read + 1 && t_sequence_correct; )
 					{
-						t_bytes . Extend(1);
+						// OXT-Beyond: Extend is given the new size, which was
+						//   the old one, so all but the first byte of a letter
+						//   were written behind the end of the buffer.
+						/* UNCHECKED */ t_bytes . Extend(i + 1);
 						r_stat = MCS_readall(t_bytes . Bytes() + i, 1, p_stream, t_rsize);
 						if (t_rsize != 1)
 						{
@@ -1689,18 +1692,22 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
         }
         if (MCUnicodeCodepointIsHighSurrogate(MCStringGetCharAtIndex(x_buffer, p_last_boundary)))
         {
+            // Having a lead surrogate in the end, we need to read the next codeunit of the codepoint
+            // (UTF-8 and UTF-32 give both at once.)
             if (MCStringGetLength(x_buffer) - p_last_boundary == 1)
-            {
-                // Having a lead surrogate in the end, we need to read the next codeunit of the codepoint
-                if (MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, r_stat))
-                    // We failed at reading, so we just add a single codeunit codepoint.
-                    r_new_boundary = p_last_boundary + 1;
-                else
-                    // We have successfully got the trail surrogate
-                    r_new_boundary = p_last_boundary + 2;
+                MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, r_stat);
 
-                break;
-            }
+            // OXT-Beyond: the two cases were the wrong way round, and there was
+            //   none for a codepoint whose two codeunits came at once. Its end
+            //   was then the start of the text, so reading a line that begins
+            //   with an emoji crashed, and reading a word with one never ended.
+            if (MCStringGetLength(x_buffer) - p_last_boundary > 1
+                    && MCUnicodeCodepointIsLowSurrogate(MCStringGetCharAtIndex(x_buffer, p_last_boundary + 1)))
+                // We have successfully got the trail surrogate
+                r_new_boundary = p_last_boundary + 2;
+            else
+                // We failed at reading, so we just add a single codeunit codepoint.
+                r_new_boundary = p_last_boundary + 1;
         }
         else
             // No lead/trail surrogate pair loaded - but up to 2 codeunit from UTF-8
@@ -1827,6 +1834,58 @@ void MCFilesExecPerformReadUnicodeFor(MCExecContext& ctxt, IO_handle p_stream, i
         r_stat = t_stat;
 }
 
+// Gives the bytes that were read last back to the stream, so that they are read
+// again. (One at a time, the last one first: a pipe cannot go back by itself.) A
+// file that takes nothing back goes to where they are.
+static void MCFilesPutBack(IO_handle p_stream, const byte_t *p_bytes, uint4 p_count)
+{
+    uint4 t_left;
+    t_left = p_count;
+    while (t_left > 0 && MCS_putback((char)p_bytes[t_left - 1], p_stream) == IO_NORMAL)
+        t_left--;
+
+    if (t_left == p_count && p_count > 0)
+        MCS_seek_cur(p_stream, -(int64_t)p_count);
+}
+
+// Reads the LF of a CR LF, if there is one: anything else stays in the stream.
+// OXT-Beyond: with all of its bytes. One was read in every encoding, so after a
+//   CR LF in UTF-16 or UTF-32 all of the text that followed was read a byte off,
+//   and came out as other letters (a line at a time, a text file of Windows).
+static bool MCFilesReadLineFeed(IO_handle p_stream, intenum_t p_encoding)
+{
+    uint4 t_size;
+    switch (p_encoding)
+    {
+    case kMCFileEncodingUTF16:
+    case kMCFileEncodingUTF16LE:
+    case kMCFileEncodingUTF16BE:
+        t_size = 2;
+        break;
+    case kMCFileEncodingUTF32:
+    case kMCFileEncodingUTF32LE:
+    case kMCFileEncodingUTF32BE:
+        t_size = 4;
+        break;
+    default:
+        t_size = 1;
+        break;
+    }
+
+    byte_t t_bytes[4];
+    uint4 t_read = 0;
+    MCS_readall(t_bytes, t_size, p_stream, t_read);
+
+    MCAutoStringRef t_char;
+    if (t_read == t_size
+            && MCStringCreateWithBytes(t_bytes, t_size, MCS_file_to_string_encoding((MCFileEncodingType)p_encoding), false, &t_char)
+            && MCStringIsEqualToCString(*t_char, "\n", kMCStringOptionCompareExact))
+        return true;
+
+    MCFilesPutBack(p_stream, t_bytes, t_read);
+    return false;
+}
+
 void MCFilesExecPerformReadTextUntil(MCExecContext& ctxt, IO_handle p_stream, int4 p_index, uint4 p_count, const MCStringRef p_sentinel, Boolean words, double p_max_wait, int p_time_units, intenum_t p_encoding, MCStringRef &r_output, IO_stat &r_stat)
 {
 	real8 t_duration = p_max_wait;
@@ -1926,19 +1985,10 @@ void MCFilesExecPerformReadTextUntil(MCExecContext& ctxt, IO_handle p_stream, in
                         if (MCStringGetCharAtIndex(*t_output, t_new_char_boundary) == '\n')
                             /* UNCHECKED */ MCStringRemove(*t_output, MCRangeMake(t_new_char_boundary, 1));
                     }
-                    else
+                    else if (MCFilesReadLineFeed(p_stream, p_encoding))
                     {
-                        // We need to read the next char
-                        uint1 term;
-                        uint4 nread = 1;
-                        if (MCS_readall(&term, nread, p_stream, nread) == IO_NORMAL)
-                        {
-                            if (term != '\n')
-                                MCS_putback(term, p_stream);
-                            else
-                                // Reaching that point, we want to change the last char of the buffer (being a lone, byte-wide <CR>) to an LF
-                                /* UNCHECKED */ MCStringReplace(*t_output, MCRangeMake(t_last_char_boundary, 1), MCSTR("\n"));
-                        }
+                        // Reaching that point, we want to change the last char of the buffer (being a lone <CR>) to an LF
+                        /* UNCHECKED */ MCStringReplace(*t_output, MCRangeMake(t_last_char_boundary, 1), MCSTR("\n"));
                     }
                 }
                 --p_count;
