@@ -22,7 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // stack that is only a script, and a save that keeps the file it replaces until
 // the new one is written. What is in the stack is read and written by the other
 // stackfile-*.cpp, and some of its values where they are defined: arrays of the
-// older formats in foundation-legacy.cpp, gradients in gradient.cpp, shadows and
+// older formats in array-legacy.cpp, gradients in gradient.cpp, shadows and
 // glows in bitmapeffect.cpp and the table of fonts in fonttable.cpp.
 
 #include "prefix.h"

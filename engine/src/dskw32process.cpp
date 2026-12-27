@@ -31,10 +31,10 @@
 #include "mcio.h"
 #include "system.h"
 
+#include "command-host.h"
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
-#include "scriptresult.h"
 #include "currentstacks.h"
 #include "startup.h"
 #include "processtable.h"
@@ -156,7 +156,7 @@ bool MCWindowsProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_
 
     bool t_aborted = false;
     while (!t_aborted && !t_reader.IsDone())
-        t_aborted = MCscreen->wait(READ_INTERVAL, False, True);
+        t_aborted = MCprocesses.GetHost()->Wait(READ_INTERVAL, true);
     t_reader.Stop();
 
     // (the thread needed the handle until now)
@@ -264,11 +264,11 @@ bool MCWindowsProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, inten
     uindex_t index;
     if (!t_started || !MCprocesses.Add(p_name, (Open_mode)p_mode, index))
     {
-        MCScriptResultSet(t_access_denied ? "access denied" : "not opened");
+        MCprocesses.GetHost()->SetResult(t_access_denied ? "access denied" : "not opened");
         return false;
     }
 
-    MCScriptResultClear();
+    MCprocesses.GetHost()->ClearResult();
     MCprocesses[index].pid = t_program.id;
     MCprocesses[index].phandle = (MCWinSysHandle)t_program.process.Take();
     if (p_mode == OM_APPEND || p_mode == OM_WRITE || p_mode == OM_UPDATE)

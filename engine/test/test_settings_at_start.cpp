@@ -219,7 +219,7 @@ protected:
 
 } // namespace
 
-// What text written to a file ends its lines with (exec-files.cpp)
+// What text written to a file ends its lines with (files-settings.cpp)
 
 TEST_F(settings_at_start, the_textLineEndings)
 {
@@ -228,7 +228,7 @@ TEST_F(settings_at_start, the_textLineEndings)
 	EXPECT_EQ(kMCStringLineEndingStyleLegacyNative, MCFilesTextLineEndingStyle());
 }
 
-// Those of files, and of the programs that scripts start (exec-files.cpp)
+// Those of files, and of the programs that scripts start (files-settings.cpp)
 
 TEST_F(settings_at_start, the_fileType)
 {
@@ -887,8 +887,8 @@ TEST_F(settings_at_start, the_recordInput)
 	begins_again(MCMultimediaGetRecordInput, MCMultimediaSetRecordInput, "imic");
 }
 
-// Those of sockets and URLs (exec-network.cpp), and of the certificates that a
-// secure one trusts (exec-security.cpp)
+// Those of sockets and URLs, and of the certificates that a secure one trusts
+// (network-settings.cpp)
 
 TEST_F(settings_at_start, how_sockets_are_opened)
 {

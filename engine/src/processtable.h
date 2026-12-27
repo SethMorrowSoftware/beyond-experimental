@@ -21,6 +21,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "filedefs.h"
 
+class MCCommandHost;
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // The programs that the engine has started: those of "open process" and shell(),
@@ -30,9 +32,14 @@ class MCProcessTable
 {
 public:
 	constexpr MCProcessTable(void)
-		: m_processes(nullptr), m_count(0), m_changing(false), m_check_put_off(false)
+		: m_processes(nullptr), m_count(0), m_host(nullptr), m_changing(false), m_check_put_off(false)
 	{
 	}
+
+	// The engine, as far as the commands that start programs need it. It is the
+	// caller's
+	void SetHost(MCCommandHost *p_host) { m_host = p_host; }
+	MCCommandHost *GetHost(void) const { return m_host; }
 
 	uindex_t GetCount(void) const { return m_count; }
 	Streamnode& operator [] (uindex_t p_index) { return m_processes[p_index]; }
@@ -66,6 +73,7 @@ private:
 
 	Streamnode *m_processes;
 	uindex_t m_count;
+	MCCommandHost *m_host;
 	std::atomic<bool> m_changing;
 	std::atomic<bool> m_check_put_off;
 };

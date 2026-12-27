@@ -33,10 +33,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "system.h"
 #include "foundation.h"
 
+#include "command-host.h"
 #include "mcerror.h"
-#include "util.h"
-#include "globals.h"
-#include "engine-settings.h"
+#include "mcstring.h"
+#include "engine-stop.h"
 #include "dskunxwait.h"
 #include "files-settings.h"
 #include "processtable.h"
@@ -74,7 +74,7 @@ static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped
             return IO_ERROR;
         if (t_read == MCUnixOutput::kNothingYet)
         {
-            MCU_play();
+            MCprocesses.GetHost()->KeepPlaying();
 
             // SN-2014-12-17: [[ Bug 14220 ]] The server wasn't waiting pre-7.0
 #ifdef _SERVER
@@ -105,7 +105,7 @@ static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped
             if (t_result == -1)
                 return IO_ERROR;
 #else
-            if (MCscreen->wait(READ_INTERVAL, False, True))
+            if (MCprocesses.GetHost()->Wait(READ_INTERVAL, true))
             {
                 // (every wait ends so in an engine that quits)
                 r_stopped = !MCEngineIsQuitting();
@@ -261,7 +261,7 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
         uint2 count = SHELL_COUNT;
         while (count--)
         {
-            if (MCscreen->wait(SHELL_INTERVAL, False, False))
+            if (MCprocesses.GetHost()->Wait(SHELL_INTERVAL, false))
             {
                 if (MCprocesses[index].pid != 0)
                     Kill(MCprocesses[index].pid, SIGKILL);

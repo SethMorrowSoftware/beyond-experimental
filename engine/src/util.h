@@ -29,6 +29,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 #include "typedefs.h"
 #include "objecthandle.h"
+#include "filepath.h"
+#include "numbertext.h"
 
 typedef struct
 {
@@ -103,9 +105,6 @@ extern int4 MCU_strtol(const char *&, uint4 &, int1, Boolean &done,
 	                       Boolean reals = False, Boolean octals = False);
 extern real8 MCU_strtor8(const char *&, uint4 &, int1, Boolean &r_done,
 						Boolean convertoctals = False);
-extern void MCU_strip(char *sptr, uint2 trailing, uint2 force);
-extern uint4 MCU_r8tos(char *&sptr, uint4 &s, real8 n,uint2 fw, uint2 trailing, uint2 force);
-extern bool MCU_r8tos(real8 n, uint2 fw, uint2 trailing, uint2 force, MCStringRef &r_string);
 extern bool MCU_stor8(MCStringRef, real8& r_d, bool co = false);
 extern Boolean MCU_stor8(const MCString&, real8& d, Boolean co = False);
 extern bool MCU_stoi2(MCStringRef, int2 &r_d);
@@ -133,12 +132,6 @@ extern Boolean MCU_offset(const MCString &p, const MCString &w,
 	                          uint4 &offset, Boolean casesensitive = False);
 extern void MCU_additem(char *&dptr, const char *sptr, Boolean first);
 extern void MCU_addline(char *&dptr, const char *sptr, Boolean first);
-extern void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs,
-	                             Boolean isunicode = False);
-
-#ifndef _DEBUG_MEMORY
-extern void MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize);
-#endif
 extern bool MCU_matchname(MCNameRef p_name, Chunk_term type, MCNameRef name);
 extern void MCU_snap(int2 &p);
 
@@ -178,7 +171,6 @@ extern void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask);
 //extern void MCU_path2std(char *dptr);
 //extern bool MCU_path2native(MCStringRef p_path, MCStringRef& r_native_path);
 //extern void MCU_path2native(char *dptr);
-extern void MCU_fix_path(MCStringRef in, MCStringRef& r_out);
 extern void MCU_base64encode(MCDataRef in, MCStringRef &out);
 extern void MCU_base64decode(MCStringRef in, MCDataRef &out);
 extern void MCU_urldecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);

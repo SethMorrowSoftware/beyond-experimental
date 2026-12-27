@@ -142,7 +142,6 @@ void MCFilesSetCloseEndedProcesses(MCExecContext& ctxt, bool p_value);
 extern MCExecEnumTypeInfo *kMCFilesTextLineEndingsTypeInfo;
 void MCFilesGetTextLineEndings(MCExecContext& ctxt, intenum_t& r_value);
 void MCFilesSetTextLineEndings(MCExecContext& ctxt, intenum_t p_value);
-MCStringLineEndingStyle MCFilesTextLineEndingStyle(void);
 
 void MCFilesGetShellCommand(MCExecContext& ctxt, MCStringRef& r_value);
 void MCFilesSetShellCommand(MCExecContext& ctxt, MCStringRef p_value);

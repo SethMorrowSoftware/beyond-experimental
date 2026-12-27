@@ -1629,7 +1629,9 @@ are enough.
 [`tools/ci/engine_links.py`](tools/ci/engine_links.py) answers another
 question, from any Linux build: which source files of the engine need which
 others. Most of them need each other, some way round. The rest need nothing of
-that knot, so each of them can be built, tested and changed without it.
+that knot, so each of them can be built, tested and changed without it. Files
+and folders, the programs that scripts start, sockets, sound and the clock are
+among these.
 
 ```bash
 python3 tools/ci/engine_links.py report --build build-linux-x86_64/livecode
@@ -1639,7 +1641,14 @@ python3 tools/ci/engine_links.py check --build build-linux-x86_64/livecode
 `report` lists both kinds, and the files that are closest to getting free with
 the links that hold them. `check` fails when a file that
 [`engine-links-baseline.json`](tools/ci/engine-links-baseline.json) has as
-free needs something of the knot again.
+free needs something of the knot again, and names what it uses there. The
+Linux builds run it (on x86-64), so such a pull request does not pass. Often
+the file can be given what it needs instead of asking for it: the sockets are
+given an `MCScriptHost`, which waits, sends messages to scripts and holds the
+result of a command, and a test gives them one of its own. `update` writes the
+list again when a file has come free, or when one has to need more. That is a
+decision, so explain it in the pull request. The list is written from the GTK 2
+build, as above: two files that draw are free in the GTK 3 build only.
 
 ### Standalone check
 

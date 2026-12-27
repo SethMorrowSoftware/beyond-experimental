@@ -34,6 +34,41 @@ private function _MayReadAFile
    return "yes"
 end _MayReadAFile
 
+-- What comes of the URLs of a file: what is read, and the results
+private function _Urls pPath
+   local tScheme, tList
+   repeat for each item tScheme in "file:,binfile:,resfile:"
+      get url (tScheme & pPath)
+      put tScheme && "read [" & it & "]" && the result & return after tList
+      put "new" into url (tScheme & pPath)
+      put tScheme && "write" && the result & return after tList
+   end repeat
+   delete last char of tList
+   return tList
+end _Urls
+
+-- What comes of the commands that change what is on the disk
+private function _Changes pFolder
+   local tCommand, tName, tError, tList
+   repeat for each line tCommand in "rename file (pFolder & `/file`) to (pFolder & `/file 2`)" & return & \
+         "rename folder (pFolder & `/folder`) to (pFolder & `/folder 2`)" & return & \
+         "rename (pFolder & `/file 2`) to (pFolder & `/file 3`)" & return & \
+         "create folder (pFolder & `/folder 3`)" & return & \
+         "delete folder (pFolder & `/folder 2`)" & return & \
+         "delete file (pFolder & `/file 3`)"
+      replace "`" with quote in tCommand
+      put char 1 to (offset(" (", tCommand) - 1) of tCommand into tName
+      try
+         do tCommand
+         put tName & ":" && the result & return after tList
+      catch tError
+         put tName & ": not allowed" & return after tList
+      end try
+   end repeat
+   delete last char of tList
+   return tList
+end _Changes
+
 private function _MayStartAProgram
    if shell("echo hello") begins with "hello" then
       return "yes"
@@ -62,6 +97,9 @@ on startup
          case "some"
             set the securityPermissions to "disk,network,extension"
             break
+         case "network"
+            set the securityPermissions to "network"
+            break
          case "none"
             set the securityPermissions to empty
             break
@@ -84,6 +122,14 @@ on startup
             catch tError
                _Say "a program: not allowed"
             end try
+            break
+         case "urls"
+            add 1 to tNumber
+            _Say _Urls(value("$" & tNumber))
+            break
+         case "changes"
+            add 1 to tNumber
+            _Say _Changes(value("$" & tNumber))
             break
          case "read"
             add 1 to tNumber

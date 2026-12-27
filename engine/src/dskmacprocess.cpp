@@ -29,10 +29,10 @@
 #include "globdefs.h"
 #include "objdefs.h"
 
+#include "command-host.h"
 #include "exec.h"
 #include "files-settings.h"
 #include "globals.h"
-#include "scriptresult.h"
 #include "startup.h"
 #include "dskunxwait.h"
 #include "processtable.h"
@@ -170,7 +170,7 @@ static IO_stat MCS_mac_shellread(int fd, MCUnixOutput& x_output)
 		if (t_read == MCUnixOutput::kNothingYet)
 		{
 			if (!MCS_poll(SHELL_INTERVAL, -1))
-				if (MCStartupHasUI() && MCscreen->wait(SHELL_INTERVAL, False, True))
+				if (MCStartupHasUI() && MCprocesses.GetHost()->Wait(SHELL_INTERVAL, true))
 					return IO_ERROR;
 		}
 	}
@@ -250,7 +250,7 @@ bool MCMacProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retc
         uint2 count = SHELL_COUNT;
         while (count--)
         {
-            if (MCscreen->wait(SHELL_INTERVAL, False, False))
+            if (MCprocesses.GetHost()->Wait(SHELL_INTERVAL, false))
             {
                 if (MCprocesses[index].pid != 0)
                     Kill(MCprocesses[index].pid, SIGKILL);
@@ -419,7 +419,7 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	{
 		if (errno != noErr)
 		{
-			MCScriptResultSet("no such program");
+			MCprocesses.GetHost()->SetResult("no such program");
 			return;
 		}
         
@@ -433,7 +433,7 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		{
 			if (MCS_mac_pathtoref(docname, t_doc_fsref) != noErr)
 			{
-				MCScriptResultSet("no such document");
+				MCprocesses.GetHost()->SetResult("no such document");
 				return;
 			}
 			inLaunchSpec.numDocs = 1;
@@ -460,7 +460,7 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
             FSCatalogInfo t_catalog_info;
             if ((errno = FSGetCatalogInfo(&t_app_fsref, kFSCatInfoFinderInfo, &t_catalog_info, NULL, NULL, NULL)) != noErr)
             {
-                MCScriptResultSet("no such program");
+                MCprocesses.GetHost()->SetResult("no such program");
                 return;
             }
             
@@ -513,11 +513,11 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		{
 			char buffer[7 + I2L];
 			sprintf(buffer, "error %d", errno);
-			MCScriptResultSet(buffer);
+			MCprocesses.GetHost()->SetResult(buffer);
 		}
 		else
 		{
-			MCScriptResultClear();
+			MCprocesses.GetHost()->ClearResult();
 			for (i = 0 ; i < MCprocesses.GetCount() ; i++)
 			{
 				Boolean result;
@@ -665,7 +665,7 @@ static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevat
 	uindex_t index;
 	if (!t_started || !MCprocesses.Add(name, mode, index))
 	{
-		MCScriptResultSet("not opened");
+		MCprocesses.GetHost()->SetResult("not opened");
 		return;
 	}
 	
@@ -688,9 +688,9 @@ static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevat
 
 	// (A program that has ended by now was opened all the same)
 	if (t_pid == -1 || t_pid == 0)
-		MCScriptResultSet("not opened");
+		MCprocesses.GetHost()->SetResult("not opened");
 	else
-		MCScriptResultClear();
+		MCprocesses.GetHost()->ClearResult();
 }
 
 ///////////////////////////////////////////////////////////////////////////////

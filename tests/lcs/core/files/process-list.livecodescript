@@ -22,7 +22,7 @@ stays in the openProcesses and the openProcessIDs (its ID 0) until "close proces
 even once its output has been read to the end. It has since LiveCode 7:
 the engine asks whether the stream is at its end by comparing its
 position with its size, and a pipe has neither (IO_cleanprocesses in
-engine/src/mcio.cpp). Scripts may rely on that, so it stays the default,
+engine/src/processtable.cpp). Scripts may rely on that, so it stays the default,
 and these tests pin it. The closeEndedProcesses, false by default, lets
 such a process go once a read has taken its output to the end ("eof").
 On Windows such a process has always left by itself once it ended and

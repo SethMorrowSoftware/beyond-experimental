@@ -29,18 +29,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "mcio.h"
 
+#include "command-host.h"
 #include "object.h"
-#include "stack.h"
-#include "card.h"
-#include "mcerror.h"
 #include "exec.h"
+#include "mcstring.h"
+#include "mcutility.h"
 #include "network-settings.h"
 
-#include "param.h"
-#include "util.h"
-#include "variable.h"
-#include "globals.h"
-#include "scriptresult.h"
 #include "startup.h"
 #include "osspec.h"
 
@@ -48,8 +43,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "socket_events.h"
 #include "socket_list.h"
 #include "socket_system.h"
-
-extern real8 curtime;
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 extern "C" char *strdup(const char *);
@@ -71,7 +64,7 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 		s->object = ctxt . GetObject();
 	}
 	else if (s->accepting)
-		MCScriptResultSet("can't read from this socket");
+		MCsockets.GetScriptHost()->SetResult("can't read from this socket");
 	else
 	{
 		MCSocketread *eptr = new (nothrow) MCSocketread(length, until != nil ? strdup(until) : nil, ctxt . GetObject(), mptr);
@@ -100,7 +93,7 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 			s->doread = True;
 #endif
 			s->processreadqueue();
-			ctxt . SetTheResultToEmpty();
+			MCsockets.GetScriptHost()->ClearResult();
 			
 		}
 		else
@@ -128,9 +121,9 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 			bool t_continue;
 			t_continue = true;
 			MCSocketsUpdateWatch();
-			if (MCscreen->wait(0.0, False, True))
+			if (MCsockets.GetScriptHost()->Wait(0.0, true))
 			{
-				MCScriptResultSet("interrupted");
+				MCsockets.GetScriptHost()->SetResult("interrupted");
 				t_continue = false;
 			}
 
@@ -150,23 +143,23 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 				}
 				if (s->error != NULL)
 				{
-					MCScriptResultSet(s->error);
+					MCsockets.GetScriptHost()->SetResult(s->error);
 					break;
 				}
 				if (s->fd == 0)
 				{
-					MCScriptResultSet("eof");
+					MCsockets.GetScriptHost()->SetResult("eof");
 					break;
 				}
-				if (curtime > eptr->timeout)
+				if (MCS_lasttime() > eptr->timeout)
 				{
-					MCScriptResultSet("timeout");
+					MCsockets.GetScriptHost()->SetResult("timeout");
 					break;
 				}
-				MCU_play();
-				if (MCscreen->wait(READ_INTERVAL, False, True))
+				MCsockets.GetScriptHost()->KeepPlaying();
+				if (MCsockets.GetScriptHost()->Wait(READ_INTERVAL, true))
 				{
-					MCScriptResultSet("interrupted");
+					MCsockets.GetScriptHost()->SetResult("interrupted");
 					break;
 				}
 			}
@@ -195,7 +188,7 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
         if (s->shared && s->orphaned)
         {
             mptr = NULL;
-            MCScriptResultSet("error sending datagram");
+            MCsockets.GetScriptHost()->SetResult("error sending datagram");
         }
         else if (s->shared)
 		{
@@ -215,17 +208,17 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 						  (sockaddr *)&to, sizeof(to)) < 0)
 			{
 				mptr = NULL;
-				MCScriptResultSet("error sending datagram");
+				MCsockets.GetScriptHost()->SetResult("error sending datagram");
 			}
 		}
 		else if (send(s->fd, *temp_d, MCStringGetLength(d), 0) < 0)
 		{
 			mptr = NULL;
-			MCScriptResultSet("error sending datagram");
+			MCsockets.GetScriptHost()->SetResult("error sending datagram");
 		}
 		if (mptr != NULL)
 		{
-			MCscreen->delaymessage(optr, mptr, MCNameGetString(s->name));
+			MCsockets.GetScriptHost()->Send(optr, mptr, MCNameGetString(s->name));
 			s->added = True;
 		}
 	}
@@ -245,28 +238,28 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 			{
 				if (s->error != NULL)
 				{
-					MCScriptResultSet(s->error);
+					MCsockets.GetScriptHost()->SetResult(s->error);
 					break;
 				}
 				if (s->fd == 0)
 				{
-					MCScriptResultSet("socket closed");
+					MCsockets.GetScriptHost()->SetResult("socket closed");
 					break;
 				}
-				if (curtime > eptr->timeout)
+				if (MCS_lasttime() > eptr->timeout)
 				{
-					MCScriptResultSet("timeout");
+					MCsockets.GetScriptHost()->SetResult("timeout");
 					break;
 				}
 				if (s->wevents != NULL && eptr == s->wevents
 				        && eptr->done == eptr->size)
 					break;
-				MCU_play();
+				MCsockets.GetScriptHost()->KeepPlaying();
 				// (it can be the first that has to wait to be written)
 				MCSocketsUpdateWatch();
-				if (MCscreen->wait(READ_INTERVAL, False, True))
+				if (MCsockets.GetScriptHost()->Wait(READ_INTERVAL, true))
 				{
-					MCScriptResultSet("interrupted");
+					MCsockets.GetScriptHost()->SetResult("interrupted");
 					break;
 				}
 			}
@@ -292,7 +285,7 @@ MCSocketread::MCSocketread(uint4 s, char *u, MCObject *o, MCNameRef m)
 {
 	size = s;
 	until = u;
-	timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
+	timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
 	optr = o;
 	if (m != nil)
         message = MCValueRetain(m);
@@ -314,7 +307,7 @@ MCSocketwrite::MCSocketwrite(MCStringRef d, MCObject *o, MCNameRef m, Boolean se
 	
     buffer = temp_d;
 	size = MCStringGetLength(d);
-	timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
+	timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
 	secure = securewrite;
 	optr = o;
 	done = 0;
@@ -358,7 +351,7 @@ MCSocket::MCSocket(MCNameRef n, MCNameRef f, MCObject *o, MCNameRef m, Boolean d
 	rbuffer = NULL;
 	error = NULL;
 	rsize = nread = 0;
-	timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
+	timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
 	_ssl_context = NULL;
 	_ssl_conn = NULL;
 	sslstate = SSTATE_NONE; // Not on Mac?
@@ -439,7 +432,7 @@ Boolean MCSocket::read_done()
 		{
 			revents->size = nread;
 			if (fd == 0)
-				MCScriptResultSet("eof");
+				MCsockets.GetScriptHost()->SetResult("eof");
 			return True;
 		}
 		if (*revents->until != '\004')
@@ -479,7 +472,7 @@ Boolean MCSocket::read_done()
 				{
 					revents->size = nread;
 					if (fd == 0)
-						MCScriptResultSet("eof");
+						MCsockets.GetScriptHost()->SetResult("eof");
 				}
 			}
 			return True;
@@ -488,7 +481,7 @@ Boolean MCSocket::read_done()
 	if (fd == 0 && error == NULL)
 	{
 		revents->size = nread;
-		MCScriptResultSet("eof");
+		MCsockets.GetScriptHost()->SetResult("eof");
 		return True;
 	}
 	return False;
@@ -539,7 +532,7 @@ void MCSocket::acceptone()
 			t_socket -> sslaccept();
 		t_socket -> setselect();
 	}
-	MCscreen->delaymessage(object, message, MCNameGetString(*t_name), MCNameGetString(name));
+	MCsockets.GetScriptHost()->Send(object, message, MCNameGetString(*t_name), MCNameGetString(name));
 	added = True;
 }
 
@@ -613,15 +606,7 @@ void MCSocket::readsome()
 				
 				MCAutoDataRef t_data;
 				if (MCDataCreateWithBytes((const byte_t *)dbuffer, l, &t_data))
-				{
-					MCParameter *params = new (nothrow) MCParameter;
-					params->setvalueref_argument(*t_name);
-					params->setnext(new (nothrow) MCParameter);
-					params->getnext()->setvalueref_argument(*t_data);
-					params->getnext()->setnext(new (nothrow) MCParameter);
-					params->getnext()->getnext()->setvalueref_argument(name);
-					MCscreen->addmessage(object, message, curtime, params);
-				}
+					MCsockets.GetScriptHost()->SendData(object, message, *t_name, *t_data, name);
 			}
 			delete[] dbuffer;
 		}
@@ -709,7 +694,7 @@ void MCSocket::readsome()
 				{
 					nread += l;
 					if (revents != NULL)
-						revents->timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
+						revents->timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
 				}
 			}
 			doread = False;
@@ -742,13 +727,7 @@ void MCSocket::processreadqueue()
 			MCSocketread *e = revents->remove
 			                  (revents);
 			if (e -> optr . IsValid())
-			{
-				MCParameter *params = new (nothrow) MCParameter;
-				params->setvalueref_argument(name);
-				params->setnext(new MCParameter);
-				params->getnext()->setvalueref_argument(*t_data);
-				MCscreen->addmessage(e->optr, e->message, curtime, params);
-			}
+				MCsockets.GetScriptHost()->SendData(e->optr, e->message, name, *t_data);
 			delete e;
 			if (nread == 0 && fd == 0)
 			{
@@ -757,7 +736,7 @@ void MCSocket::processreadqueue()
 				while (revents != NULL && revents->message != NULL)
 					delete revents->remove(revents);
 				if (object . IsValid())
-					MCscreen->delaymessage(object, MCM_socket_closed, MCNameGetString(name));
+					MCsockets.GetScriptHost()->Send(object, MCM_socket_closed, MCNameGetString(name));
 			}
 			added = True;
 		}
@@ -775,7 +754,7 @@ void MCSocket::writesome()
 	if (!accepting && !connected && message != NULL && object . IsValid())
 	{
 #endif
-		MCscreen->delaymessage(object, message, MCNameGetString(name));
+		MCsockets.GetScriptHost()->Send(object, message, MCNameGetString(name));
 		added = True;
 		MCValueRelease(message);
 		message = NULL;
@@ -815,13 +794,13 @@ void MCSocket::writesome()
 		else
 		{
 			wevents->done += nwritten;
-			wevents->timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
+			wevents->timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
 			if (wevents->done == wevents->size && wevents->message != NULL)
 			{
 				MCSocketwrite *e = wevents->remove
 				                   (wevents);
                 if (e -> optr . IsValid())
-                    MCscreen->delaymessage(e->optr, e->message, MCNameGetString(name));
+                    MCsockets.GetScriptHost()->Send(e->optr, e->message, MCNameGetString(name));
 				
                 added = True;
 				delete e;
@@ -854,7 +833,7 @@ void MCSocket::doclose()
             {
                 MCAutoStringRef t_error;
                 /* UNCHECKED */ MCStringCreateWithCString(error, &t_error);
-                MCscreen->delaymessage(object, MCM_socket_error, MCNameGetString(name), *t_error);
+                MCsockets.GetScriptHost()->Send(object, MCM_socket_error, MCNameGetString(name), *t_error);
             }
 			added = True;
 		}
@@ -862,7 +841,7 @@ void MCSocket::doclose()
 			if (nread == 0)
 			{
 				if (object . IsValid())
-                    MCscreen->delaymessage(object, MCM_socket_closed, MCNameGetString(name));
+                    MCsockets.GetScriptHost()->Send(object, MCM_socket_closed, MCNameGetString(name));
 				added = True;
 			}
 	}

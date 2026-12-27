@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "globals.h"
 #include "startup.h"
-#include "engine-settings.h"
+#include "engine-stop.h"
 #include "files-settings.h"
 #include "variable.h"
 
