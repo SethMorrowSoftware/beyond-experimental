@@ -2384,8 +2384,11 @@ class OneSystem(unittest.TestCase):
         code = ' '.join(x.strip() for x in body.splitlines() if x.strip() and not x.strip().startswith('//'))
         self.assertIn('if ((oldw == 0 && oldh == 0) || m_orientation_sizechange) { '
                       'if (m_stack_size.isOtherWindow(t_window_width, t_window_height)) forgetWorkareas(); '
-                      't_rect = getWorkarea(true, w, h); } '
-                      'else if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_keyboard, t_insets_say)) {',
+                      't_rect = getWorkarea(true, w, h); } else { '
+                      'int t_keyboard_height = t_keyboard ? LiveCodeActivity.keyboardHeight() : 0; '
+                      'boolean t_covered = t_keyboard_height < 0; '
+                      'if (!t_covered) h += t_keyboard_height; '
+                      'if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_covered, t_insets_say)) {',
                       code)
         # every window's insets say whether the keyboard shows where they can
         # (Android 11), whichever way the stack is laid out; before, it is
@@ -2393,7 +2396,8 @@ class OneSystem(unittest.TestCase):
         self.assertIn('boolean t_insets_say = Build.VERSION.SDK_INT >= 30; boolean t_keyboard; '
                       'if (Build.VERSION.SDK_INT >= 30) { '
                       'WindowInsets t_insets = getRootWindowInsets(); '
-                      't_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime()); } '
+                      't_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime()) && '
+                      't_insets.getInsets(WindowInsets.Type.ime()).bottom > 0; } '
                       'else t_keyboard = keyboardIsVisible();', code)
         # the window's size, not the view's, which the keyboard changes too
         self.assertIn('int t_window_width = getRootView().getWidth(); '

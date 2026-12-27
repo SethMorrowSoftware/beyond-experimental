@@ -551,11 +551,6 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 		{
 			MCStackHandle t_stack = t_event->key.stack;
 
-			// (a key for a stack that is gone is for nobody, also not for an open menu: on a
-			// Mac the events of the stack stay in the queue)
-			if (t_stack . IsBound() && !t_stack . IsValid())
-				break;
-
 			MCObject *t_target = t_menu != nil ? t_menu : t_stack;
 			MCObjectKeeper t_keeper(t_target);
 
@@ -790,7 +785,11 @@ bool MCEventQueueDispatch(void)
 	else
 		s_first_event = s_first_event -> next;
 
-	MCEventQueueDispatchEvent(t_event);
+	// (what is for a stack that is gone is for nobody, also not for an open menu. On a Mac
+	// the events of a stack that is deleted stay in the queue)
+	MCStackHandle t_stack = MCEventQueueGetEventStack(t_event);
+	if (!t_stack . IsBound() || t_stack . IsValid())
+		MCEventQueueDispatchEvent(t_event);
 	
 	MCEventQueueDestroyEvent(t_event);
 	

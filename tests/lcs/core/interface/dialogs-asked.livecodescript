@@ -81,8 +81,11 @@ end __Given
 
 on TestAnswerFiles
    TestSkipIfNot "desktop"
-   local tName, tResult
+   local tName, tResult, tSomewhere
    put "File Selector" into tName
+   -- (on Windows a path without a drive is on the drive of the current folder)
+   put "/somewhere" into tSomewhere
+   if the platform is "Win32" then put char 1 to 2 of the folder before tSomewhere
    __MakeDialog tName, "/somewhere/a.txt"
    if not the result then
       exit TestAnswerFiles
@@ -94,10 +97,10 @@ on TestAnswerFiles
    TestAssertIs "its answer", it & "," & tResult, "/somewhere/a.txt,"
 
    answer file "Which one?" with "/somewhere" titled "Open it"
-   TestAssertIs "with a folder and a title", __Given(tName), "answer file|Open it|Which one?||/somewhere|"
+   TestAssertIs "with a folder and a title", __Given(tName), "answer file|Open it|Which one?||" & tSomewhere & "|"
 
    answer file "Which one?" with "/somewhere" with filter "Text files,*.txt"
-   TestAssertIs "with a filter", __Given(tName), "answer file||Which one?|Text files,*.txt|/somewhere|"
+   TestAssertIs "with a filter", __Given(tName), "answer file||Which one?|Text files,*.txt|" & tSomewhere & "|"
 
    answer file "Which one?" with type "Text|txt|TEXT" or type "All|*|"
    TestAssertIs "with types", __Given(tName), "answer file||Which one?|||Text|txt|TEXT/All|*|"
@@ -110,7 +113,7 @@ on TestAnswerFiles
    answer folder "Where?"
    TestAssertIs "answer folder", __Given(tName), "answer folder||Where?||"
    answer folder "Where?" with "/somewhere" titled "Choose"
-   TestAssertIs "with a folder and a title of its own", __Given(tName), "answer folder|Choose|Where?||/somewhere"
+   TestAssertIs "with a folder and a title of its own", __Given(tName), "answer folder|Choose|Where?||" & tSomewhere
    TestAssertIs "how it is shown", the cMode of stack tName, 5
 
    -- nothing chosen

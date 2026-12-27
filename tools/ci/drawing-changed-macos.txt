@@ -9,6 +9,10 @@ text-arabic-*      marks stand where the screen has them, and joined letters hav
 text-thai-*        marks stand where the screen has them
 text-*-default-*   the system's own font is printed in the cut and weight that the screen has
 
+# The same on the screen and on paper: the scrollbar of the card and that of the list
+screen/controls-buttons   the thumb of a scrollbar is as long as the part that is seen of the whole, not as short as can be
+controls-buttons          the thumb of a scrollbar is as long as the part that is seen of the whole, not as short as can be
+
 # tests/lcs/core/field/listStyle.livecodescript
 measured/field-lists/formattedText   the labels of a list in the text are the ones that the field shows
 

@@ -1282,7 +1282,7 @@ end _PDFPages
 on TestPDFPrinterSecondJob
    TestSkipIfNot "external", "revpdfprinter"
 
-   local tFirst, tSecond
+   local tFirst, tSecond, tOutput
    put TestGetTestBuildFolder() & "test-first-job.pdf" into tFirst
    put TestGetTestBuildFolder() & "test-second-job.pdf" into tSecond
    create stack "PDFPrinterJobs"
@@ -1293,7 +1293,9 @@ on TestPDFPrinterSecondJob
    print break
    print this card
    open printing to pdf tSecond
-   TestAssertIs "the printerOutput is the second job's", the printerOutput, "file:" & tSecond
+   put the printerOutput into tOutput
+   if the platform is "Win32" then replace "\" with "/" in tOutput
+   TestAssertIs "the printerOutput is the second job's", tOutput, "file:" & tSecond
    TestAssertIs "the first job has its pages", _PDFPages(tFirst), 2
    print this card
    close printing
