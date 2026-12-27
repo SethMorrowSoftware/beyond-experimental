@@ -238,7 +238,8 @@ on TestFilterWildcardAccentedLetter
 			TestAssertIs "after other characters" && tCase && tHow, _Filtered(tLines, "c*" & tLetter, tHow, tCase), "caf" & tLetter
 			if tCase then
 				TestAssertIs "not the capital" && tHow, _Filtered(tLines, "*" & tCapital & "*", tHow, tCase), empty
-			else
+			else if tHow is not "native" or the platform is not among the items of "android,iphone" then
+				-- (on a phone a plain text has the capitals A to Z only, see TestBug15443)
 				TestAssertIs "the capital too" && tHow, _Filtered(tLines, "*" & tCapital & "*", tHow, tCase), "caf" & tLetter & return & tLetter & "t" & tLetter
 			end if
 			
