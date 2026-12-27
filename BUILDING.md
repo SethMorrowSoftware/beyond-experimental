@@ -1747,7 +1747,9 @@ name and target API (`--target`, 33 unless given, or with
 IDE installed there: 36 when its Java layer has the classes the builder
 looks for, which one built from this repository's sources has, and 33
 for LiveCode 9.6.3's; at 36 the manifest must keep the stack's
-orientation on large screens, below it must not say so), and the
+orientation on large screens, below it, and with `--fills-large-screens`
+for the size probe, it must not say so, and the size probe must go on
+through a change of the density), and the
 builder's warnings (the `legacy` build must be told that it
 has no arm64 build). For the `bundle` build it also checks `bundle.aab`:
 it holds the package's files with the same bytes, in the base module
@@ -1814,6 +1816,12 @@ the manifest names is `drawable/icon` in both the default configuration
 foreground and monochrome layers each name a resource, and its pictures
 are in `res/drawable-nodpi-v4` (the builder's `res/drawable-nodpi`, which
 aapt packages under that name).
+`ide --probe size` builds the size probe (`AndroidSizeProbe`): the app
+probe whose stack has no `fullscreenMode`, so that it has the size of its
+window, and which may be turned (`kTurns`). It says its size in the log as
+it opens and with each `resizeStack`, and a tap on it puts the insertion
+point into its field or takes it out again, for which Android shows the
+keyboard and hides it.
 `device` installs a package with adb (an App Bundle as Google Play
 installs it: `bundletool build-apks --connected-device`, signed with a
 key made for it, then `install-apks`, and the app must be installed as
@@ -1852,7 +1860,20 @@ opposite (`device` refuses the two together), the edge probe must be
 drawn under the see-through status bar (the screen's first row mostly its
 green), and the last `effective working screenRect` it said must lie
 inside its `screenRect` and leave the status bar out; `device` prints
-both rects and how much of the first and last rows is its green. With `--back` `device`
+both rects and how much of the first and last rows is its green. With
+`--sizes`, for the size probe, `device` gives its window other sizes:
+twice as wide and 0.8 times as high, as a foldable that is opened, whose
+screen has another density too (`wm density`) and which Android 16 must
+give it as it is, and 0.6 times as high, as a
+part of a shared screen (`wm size`, reset after each), the first again
+while the keyboard shows, and turned on its side (the emulator's
+accelerometer). Each time, within 30 seconds, the stack's green must fill
+the window but for the bars and have the shape of the size that the stack
+says it has, in points of the screen's density, a window it has been in
+before must give it the size it had
+there, the keyboard alone must give it none, and all of it must be in the
+process it started in (`-size-1.png` and on beside `--out` keep the
+screens). With `--back` `device`
 then presses the back key,
 and the probe's `backKey` must turn the screen blue (`-back.png` beside
 `--out` keeps that screen). Three more check that the engine runs once in
@@ -1957,8 +1978,10 @@ the back key quit it. Three things keep the engine to one start:
   change nothing the engine has read: `fontScale`,
   `fontWeightAdjustment`, `locale`, `layoutDirection`, `keyboard`,
   `navigation`, `touchscreen`, `colorMode`, `mcc` and `mnc`. Not
-  `density`, which the engine reads as it starts. This holds with any
-  Java layer.
+  `density`, which the engine reads as it starts, unless the stack fills
+  large screens (its `"android,fill large screens"` setting): its script
+  then sets the `pixelScale` to `mobilePixelDensity()`, with either engine.
+  This holds with any Java layer.
 - With a Java layer that has `com.runrev.android.RelaunchActivity` (this
   checkout's), the builder declares it in a process of its own
   (`android:process=":relaunch"`, translucent, not in the recents list,
@@ -2080,7 +2103,14 @@ in `Runtime/Android/Classes`). Google Play asks for 36 of a new app or
 an update. At 36 the manifest also says
 `android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`, so that
 Android 16 keeps the stack's orientation and size on a large screen as
-before. A stack can pin the API with
+before. A stack with
+`set the cRevStandaloneSettings["android,fill large screens"] of stack "<name>" to true`
+(the Android card's **Fill large screens** box, beside the title of its
+User Interface Options, made by the `android-card-large-screens-*.txt`
+IDE stack patches as the Edge to edge box below is; the UI tour clicks it,
+`tourAndroidLargeScreens`) has no such property and fills such a screen in
+every position, and its manifest lists `density` among the changes that the
+app goes on through (`androidConfigChanges`). A stack can pin the API with
 `set the cRevStandaloneSettings["android,target sdk"] of stack "<name>" to 33`
 (any of 33 to 36; the build stops with an error for anything else), and
 an empty one leaves it to the runtime. The builder compiles against
@@ -2101,7 +2131,7 @@ script stores, true when ticked and false when not, and the card's
 behaviour shows; the UI tour clicks it, and `tourAndroidEngine` checks
 that the group, grown down to hold it, takes no click from the controls
 under it; `android-card-targets-group.txt` declares the group's growth
-for its three boxes)
+for its boxes there)
 asks to be drawn under the bars instead: the builder writes the
 meta-data `com.runrev.android.EDGE_TO_EDGE` into the manifest's
 application (`androidAskForEdgeToEdge`), and stops with an error when the

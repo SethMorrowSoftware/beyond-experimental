@@ -709,7 +709,7 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
       // OXT-Beyond: and the other changes the app goes on through
       //  (androidConfigChanges)
       local tConfigChangesProp
-      put androidConfigChanges() into tConfigChangesProp
+      put androidConfigChanges(pSettings) into tConfigChangesProp
       replace "${CONFIG_CHANGES}" with tConfigChangesProp in tManifest
       
       // SN-2015-09-30: [[ Bug 10267 ]] Hardware Acceleration option added
@@ -733,7 +733,7 @@ private command revSaveAsMobileStandaloneMain pStack, pApkFile, pTarget, pSettin
       end if
       replace "${ALLOW_HTTP_CONNECTIONS}" with tAllowHttpConnections in tManifest
       
-      put androidKeepLargeScreenLayout(tManifest, tTargetAPI) into tManifest
+      put androidKeepLargeScreenLayout(tManifest, tTargetAPI, pSettings) into tManifest
       put androidDeclareRelaunch(tManifest, tRuntime) into tManifest
       put androidAskForEdgeToEdge(tManifest, pSettings, tRuntime) into tManifest
       
@@ -2173,12 +2173,18 @@ end androidJavaLayerIsReady
 -- OXT-Beyond: Android 16 and newer ignore an app's orientation and its
 -- resizability on large screens (600 dp wide and more) once it targets
 -- API 36. This property keeps them, as the stack's settings give them,
--- until an app targets 37 (the engine does not yet lay a stack out again
--- for every size and rotation a tablet may give it). Below 36 the manifest
--- is left as it was
+-- until an app targets 37: a stack is given every size its window has
+-- (StackSize in the Java layer), but one that is made for one orientation
+-- need not be ready for the other. Below 36 the manifest is left as it was.
+--
+-- A stack whose "android,fill large screens" standalone setting is true
+-- says that it is ready: it has no such property, so Android 16 and newer
+-- turn it with the device on a large screen, and it fills the screen in
+-- every position, which Google Play asks of apps from April 2027. On
+-- smaller screens, and on older Android, its orientation is as before
 constant kRestrictedResizability = "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
-function androidKeepLargeScreenLayout pManifest, pTargetAPI
-   if pTargetAPI < 36 then
+function androidKeepLargeScreenLayout pManifest, pTargetAPI, pSettings
+   if pTargetAPI < 36 or pSettings["android,fill large screens"] is true then
       return pManifest
    end if
    local tProperty
@@ -2214,9 +2220,18 @@ end androidKeepLargeScreenLayout
 -- as it starts, so the app starts again for it (RelaunchActivity), in a
 -- new process, as for a change no value can name (the theme overlays that
 -- Android 12 and newer make of the wallpaper). Every value is one that
--- Android 12L's attributes know (API 32), below the oldest target (33)
+-- Android 12L's attributes know (API 32), below the oldest target (33).
+--
+-- A stack that fills large screens ("android,fill large screens") goes on
+-- through the density too: a foldable whose two screens have another
+-- density, or a window that is moved to another display, would start it
+-- again, and what the user was doing would be lost. It keeps the pixelScale
+-- that it started with, until its script sets it to mobilePixelDensity()
 constant kConfigChanges = "keyboardHidden|orientation|uiMode|screenSize|smallestScreenSize|screenLayout|fontScale|fontWeightAdjustment|locale|layoutDirection|keyboard|navigation|touchscreen|colorMode|mcc|mnc"
-function androidConfigChanges
+function androidConfigChanges pSettings
+   if pSettings["android,fill large screens"] is true then
+      return kConfigChanges & "|density"
+   end if
    return kConfigChanges
 end androidConfigChanges
 

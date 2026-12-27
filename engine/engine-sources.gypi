@@ -1107,6 +1107,7 @@
 			'src/java/com/runrev/android/SensorModule.java',
 			'src/java/com/runrev/android/ShakeEventListener.java',
 			'src/java/com/runrev/android/SoundModule.java',
+			'src/java/com/runrev/android/StackSize.java',
 			'src/java/com/runrev/android/TextMessaging.java',
 			'src/java/com/runrev/android/URLLoader.java',
 			'src/java/com/runrev/android/Utils.java',

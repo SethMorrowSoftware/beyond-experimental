@@ -264,11 +264,41 @@ FONT_SETTLE = 5
 END_WAIT = 20
 FONT_SCALE = '1.3'
 DENSITY_SHARE = 0.85
+# device --sizes: the windows the size probe (kTurns in
+# android-check.livecodescript) is given, each as shares of the screen's own
+# width and height ("wm size", for which Android gives an app what it gives it
+# for a foldable that is opened or for its half of a shared screen: another
+# size, in the same activity), the first one again while the keyboard shows.
+# SIZE_WAIT: how long the stack has to take a size and show it. SIZE_FILLED:
+# the share of the window's width and height that the stack's green must
+# have, the rest being the bars and the cutout. SIZE_SHAPE: how far the shape
+# of the size it says may be from its green's (whole points, and every
+# SIZE_STEP-th pixel looked at). KEYBOARD_WAIT: how long the keyboard has to
+# show or go, and KEYBOARD_STILL: how long the stack is then watched, which
+# must not take a size of what the keyboard leaves. TURNS: what the emulator's
+# accelerometer says of a phone on its side, and upright again. The foldable's
+# window is wider than high, as theirs are, and a large screen (600 dp and
+# more), where Android 16 and newer (TURNED_API) give the probe, which fills
+# large screens (its "android,fill large screens"), that window as it is, and
+# older Android gives it one upright, as its stack starts. The last of each is
+# its screen's density as a share of the device's own ("wm density"): a
+# foldable's two screens may have another each, through which such a stack
+# goes on, and it says its size in points of that density
+SIZES = (('opened as a foldable', 2.0, 0.8, 0.8), ('a part of the screen', 1.0, 0.6, 1.0))
+TURNED_API = 36
+SIZE_WAIT = 30
+SIZE_FILLED = (0.85, 0.75)
+SIZE_SHAPE = 0.03
+SIZE_STEP = 4
+KEYBOARD_WAIT = 20
+KEYBOARD_STILL = 4
+TURNS = ('9.81:0:0', '0:9.81:0')
 # The probes (--probe): the stack file each is saved as. tests is the
 # standalone of the script tests, which tools/ci/android_tests.py prepares
 # and runs (kTestsScript in android-check.livecodescript)
 PROBES = {'app': 'AndroidProbe.livecode', 'java': 'AndroidJavaProbe.livecode', 'busy': 'AndroidBusyProbe.livecode',
-          'edge': 'AndroidEdgeProbe.livecode', 'tests': 'StandaloneTestRunnerMainstack.livecode',
+          'edge': 'AndroidEdgeProbe.livecode', 'size': 'AndroidSizeProbe.livecode',
+          'tests': 'StandaloneTestRunnerMainstack.livecode',
           'xtalk': 'AndroidXtalkProbe.livecode'}
 # The xTalk Suite's probe (--probe xtalk; kXtalkSays in
 # android-check.livecodescript): the manifest its extensions come from, the
@@ -402,6 +432,11 @@ EXPECTED_MANIFEST = {
 # Android 11 and newer stop (RelaunchActivity in the Java layer says why)
 EXPECTED_VALUES = {
     'configChanges': '0x50006fff',
+}
+# and of a stack that fills large screens, which goes on through a change of
+# the density (0x1000) too
+FILLS_VALUES = {
+    'configChanges': '0x50007fff',
 }
 
 
@@ -865,6 +900,68 @@ def edge_problems(screen, effective, top):
     elif et <= st:
         problems.append('its effective working screenRect (%s) does not leave the status bar out of its '
                         'screenRect (%s)' % (','.join(map(str, effective)), ','.join(map(str, screen))))
+    return problems
+
+
+def sizes_said(said):
+    """The sizes the size probe said (probe_said), in order, as (width,
+    height) in the stack's points."""
+    sizes = [re.match(r'size (\d+),(\d+)$', line) for line in said]
+    return [(int(m.group(1)), int(m.group(2))) for m in sizes if m]
+
+
+def green_box(rgba, width, height, colour=RUN_COLOR, tolerance=24):
+    """Where the stack is on the screen: (left, top, right, bottom) of the
+    rows and columns, every SIZE_STEP-th looked at, that have its colour in a
+    fifth of them or more (its field is over some of it), or None."""
+    step = SIZE_STEP
+    columns, rows = [0] * (width // step + 1), [0] * (height // step + 1)
+    r0, g0, b0 = colour
+    for y in range(0, height, step):
+        row = rgba[y * width * 4:(y + 1) * width * 4]
+        for x in range(0, width, step):
+            i = x * 4
+            if abs(row[i] - r0) <= tolerance and abs(row[i + 1] - g0) <= tolerance and \
+                    abs(row[i + 2] - b0) <= tolerance:
+                columns[x // step] += 1
+                rows[y // step] += 1
+    across = [i for i, n in enumerate(columns) if n and n * step >= height * 0.2]
+    down = [i for i, n in enumerate(rows) if n and n * step >= width * 0.2]
+    if not across or not down:
+        return None
+    return (across[0] * step, down[0] * step, min(width, (across[-1] + 1) * step),
+            min(height, (down[-1] + 1) * step))
+
+
+def size_problems(size, shot, window, density=None):
+    """device --sizes: what is wrong with the size probe in a window of
+    `window` (width, height) pixels, given the size it said last (sizes_said)
+    and the screen (screen_now): its green must fill the window but for the
+    bars, and have the shape of the size the stack says it has, which is in
+    points of the screen's density (dots per inch, 160 to a point). A screen
+    that is not the window's size shows it fitted into the middle; one that is
+    turned (older Android's, for a stack that is upright) has it turned too."""
+    if size is None:
+        return ['the stack said no size']
+    if not shot:
+        return ['there is no screen of it']
+    width, height, rgba = shot
+    box = green_box(rgba, width, height)
+    if box is None:
+        return ['the screen does not show the stack\'s green']
+    if (width - height) * (window[0] - window[1]) < 0:
+        window = window[::-1]
+    scale = min(width / window[0], height / window[1])
+    across, down = box[2] - box[0], box[3] - box[1]
+    problems = []
+    if across < window[0] * scale * SIZE_FILLED[0] or down < window[1] * scale * SIZE_FILLED[1]:
+        problems.append('the stack fills %dx%d of the window\'s %dx%d' % (across, down, window[0] * scale,
+                                                                          window[1] * scale))
+    if not size[1] or abs(across / down / (size[0] / size[1]) - 1) > SIZE_SHAPE:
+        problems.append('the stack says that it is %d by %d, and %dx%d of it is on the screen' % (size + (across, down)))
+    elif density and abs(size[0] * density / 160 / (across / scale) - 1) > SIZE_SHAPE:
+        problems.append('the stack says that it is %d by %d, and is %.0f pixels wide on a screen of %d dpi' % (
+            size + (across / scale, density)))
     return problems
 
 
@@ -1816,16 +1913,17 @@ RELAUNCH_ACTIVITY = 'com.runrev.android.RelaunchActivity'
 RELAUNCH_DEX = b'Lcom/runrev/android/RelaunchActivity;'
 
 
-def relaunch_problems(name, tree, dexes):
+def relaunch_problems(name, tree, dexes, expected=None):
     """The problems of a package's manifest (aapt's xmltree) about the
     engine's one start in a process: the configuration changes the app
-    goes on through are the builder's (EXPECTED_VALUES); and the activity
+    goes on through are the builder's (expected: EXPECTED_VALUES, or
+    FILLS_VALUES for a stack that fills large screens); and the activity
     that starts it again in a new process is declared, in a process of its
     own and not exported, where the package's Java layer (its dex files)
     has it, and only there."""
     problems = []
     values = dict(v for v in map(manifest_value, tree.splitlines()) if v)
-    for attr, want in sorted(EXPECTED_VALUES.items()):
+    for attr, want in sorted((expected or EXPECTED_VALUES).items()):
         if values.get(attr, '').lower() != want:
             problems.append('%s: android:%s is %s, not %s' % (name, attr, values.get(attr) or 'not set', want))
     has = any(RELAUNCH_DEX in d for d in dexes)
@@ -1947,18 +2045,25 @@ def verify_apk(name, apk, spec, tools, warnings, target=TARGET_SDK):
                 problems.append('%s has a push receiver' % name)
             notes.append('%d components, every one with an intent-filter says android:exported' % len(comps))
             # the stack's orientation kept on large screens at 36, and only there
+            # (nor for a stack that fills large screens)
             large = manifest_properties(tree).get(LARGE_SCREEN_PROPERTY)
-            if int(target) >= 36 and large not in ('0xffffffff', 'true'):
+            if spec.get('fills'):
+                if large is not None:
+                    problems.append('%s is to fill large screens, and its manifest keeps the stack\'s orientation '
+                                    'there (%s)' % (name, LARGE_SCREEN_PROPERTY))
+            elif int(target) >= 36 and large not in ('0xffffffff', 'true'):
                 problems.append('%s targets API %s, and its manifest does not keep the stack\'s orientation on large '
                                 'screens (%s is %s)' % (name, target, LARGE_SCREEN_PROPERTY, large or 'not there'))
             elif int(target) < 36 and large is not None:
                 problems.append('%s: the manifest has %s, which is for a package that targets API 36 or newer '
                                 '(this one must target %s)' % (name, LARGE_SCREEN_PROPERTY, target))
-            said = relaunch_problems(name, tree, [z.read(n) for n in infos if re.match(r'^classes\d*\.dex$', n)])
+            expected = FILLS_VALUES if spec.get('fills') else EXPECTED_VALUES
+            said = relaunch_problems(name, tree, [z.read(n) for n in infos if re.match(r'^classes\d*\.dex$', n)],
+                                     expected)
             problems += said
             if not said:
                 notes.append('the configuration changes it goes on through (android:configChanges %s), and %s'
-                             % (EXPECTED_VALUES['configChanges'],
+                             % (expected['configChanges'],
                                 'the activity that starts it again in a new process' if
                                 manifest_element(tree, 'activity', RELAUNCH_ACTIVITY) else
                                 'no activity to start it again (its Java layer has none)'))
@@ -2446,7 +2551,8 @@ def verify(args):
         if not os.path.isfile(apk):
             problems.append('there is no %s' % apk)
             continue
-        p, notes = verify_apk(name, apk, BUILDS[name], tools, r['warnings'], args.target)
+        p, notes = verify_apk(name, apk, dict(BUILDS[name], fills=args.fills_large_screens), tools, r['warnings'],
+                              args.target)
         if args.engine:
             more, said = verify_engine(name, apk, os.path.abspath(args.engine))
             p, notes = p + more, notes + said
@@ -2924,6 +3030,180 @@ def stays_through_font_scale(args, adb, a, pid, names):
     if crash:
         problems.append('the device\'s log across the font size change: %s' % ' | '.join(crash[:6]))
     return problems
+
+
+def keyboard_comes(a, shown):
+    """Waits at most KEYBOARD_WAIT s until the soft keyboard is up (shown) or
+    down: whether it is."""
+    asked = time.time()
+    while keyboard_shown(a) is not shown:
+        if time.time() - asked > KEYBOARD_WAIT:
+            return False
+        time.sleep(1)
+    return True
+
+
+def takes_every_size(args, adb, a, pid, names):
+    """--sizes: the size probe's stack is given every size of its window
+    (StackSize in the Java layer), and not what the keyboard leaves of it.
+    Before, it kept the size it had as the app started unless the engine
+    itself had turned it: opened as a foldable it stood in a corner of its
+    window, and in a part of the screen its lower part was out of sight.
+
+    Its window is made each of SIZES and its own again (wm density for the
+    density of its screen, then wm size); then it is
+    made the first of them while the keyboard shows; then the emulator is
+    turned on its side and back (its accelerometer), which the engine asks
+    Android for. Each time the size it says must have the shape of its green
+    on the screen, which must fill the window but for the bars, and back in a
+    window it has been in it must have the size it had there. All of it in
+    the process it started in."""
+    _, out = a('shell', 'wm', 'size')
+    m = re.search(r'Physical size:\s*(\d+)x(\d+)', out)
+    if not m:
+        return ['wm size gave no physical size: %s' % (out.strip()[-200:] or 'no answer')]
+    own = int(m.group(1)), int(m.group(2))
+    _, out = a('shell', 'wm', 'density')
+    m = re.search(r'Physical density:\s*(\d+)', out)
+    if not m:
+        return ['wm density gave no physical density: %s' % (out.strip()[-200:] or 'no answer')]
+    own_density = int(m.group(1))
+    problems, crashes = [], []
+    pids = set(pid.split())
+    api = a('shell', 'getprop', 'ro.build.version.sdk')[1].strip()
+    turned = api.isdigit() and int(api) >= TURNED_API
+
+    def change(*command):
+        """Clears the log, once what it has of a crash is kept, and does
+        what changes the window"""
+        crashes.extend(new_crashes(a, names, pid)[0])
+        a('logcat', '-c')
+        return a(*command)
+
+    def resize(across, down, share):
+        """Gives the app a window of these shares of its own, and gives what
+        look asks for: the window and the density of its screen. The density
+        first: the stack hears of its size, not of the density alone"""
+        window, density = (int(own[0] * across), int(own[1] * down)), int(own_density * share)
+        if density != own_density:
+            change('shell', 'wm', 'density', str(density))
+            a('shell', 'wm', 'size', '%dx%d' % window)
+        else:
+            change('shell', 'wm', 'size', '%dx%d' % window)
+        return window, density
+
+    def back(share):
+        """Gives the app its own window again"""
+        if share != 1.0:
+            change('shell', 'wm', 'density', 'reset')
+            a('shell', 'wm', 'size', 'reset')
+        else:
+            change('shell', 'wm', 'size', 'reset')
+
+    def said():
+        return sizes_said(probe_said(a('logcat', '-d', '-v', 'brief')[1], pids))
+
+    def look(what, window, known=None, covered=False, density=own_density):
+        """Waits at most SIZE_WAIT s until the stack has the size of its
+        window: the last that it said. known: the size it had in this window
+        before. covered: the keyboard is over it, so only its width can be
+        known for sure, and how much of the screen is its green says
+        nothing"""
+        started = time.time()
+        while True:
+            size = (said() or [None])[-1]
+            shot = screen_now(adb, args.serial)
+            if not covered:
+                wrong = size_problems(size, shot, window, density)
+            elif size is None:
+                wrong = ['the stack said no size']
+            else:
+                wrong = []
+            if turned and shot and window[0] > window[1] and shot[0] < shot[1]:
+                wrong = ['Android %s kept the stack upright on a screen that is wider than high' % api]
+            if not wrong and known:
+                near = size[0] == known[0] and known[1] * SIZE_FILLED[1] <= size[1] <= known[1]
+                if size != known and not (covered and near):
+                    wrong = ['the stack is %d by %d, and was %d by %d in this window before' % (size + known)]
+            if not wrong or time.time() - started > SIZE_WAIT:
+                break
+            time.sleep(1)
+        box = shot and green_box(shot[2], shot[0], shot[1])
+        log('The window %s, %dx%d: after %.0f s the stack says that it is %s; its green is at %s of a screen of %s' % (
+            what, window[0], window[1], time.time() - started, '%d by %d' % size if size else 'nothing',
+            ','.join(map(str, box)) if box else 'nowhere', '%dx%d' % shot[:2] if shot else 'nothing'))
+        save_screen(args.out and '%s-size-%d.png' % (os.path.splitext(args.out)[0], len(shots) + 1), shot,
+                    'with the window ' + what)
+        shots.append(what)
+        after = pid_now(a)
+        if after != pid:
+            wrong = ['the app did not go on in its process (%s before it, %s after)' % (pid, after or 'none')]
+        problems.extend('the window %s: %s' % (what, x) for x in wrong)
+        return size
+
+    shots = []
+    keys = a('shell', 'settings', 'get', 'secure', 'show_ime_with_hard_keyboard')[1].strip()
+    try:
+        first = look('as the app started', own)
+        sizes = {}
+        for what, across, down, share in SIZES:
+            window, density = resize(across, down, share)
+            sizes[window] = look(what, window, density=density)
+            back(share)
+            look('its own again after ' + what, own, first)
+            if problems:
+                return problems + crashes_named(crashes)
+        # the keyboard: the emulator has a keyboard of its own, with which
+        # Android shows none on the screen unless it is told to
+        a('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1')
+        tap = ('shell', 'input', 'tap', str(own[0] // 2), str(own[1] * 2 // 5))
+        change(*tap)
+        if not keyboard_comes(a, True):
+            problems.append('a tap on the probe did not bring the keyboard in %d s' % KEYBOARD_WAIT)
+        else:
+            time.sleep(KEYBOARD_STILL)
+            given = said()
+            log('The keyboard shows: the stack was given %s' % (
+                'no size' if not given else ', '.join('%d by %d' % x for x in given)))
+            if given:
+                problems.append('the keyboard alone gave the stack another size (%d by %d)' % given[-1])
+            what, across, down, share = SIZES[0]
+            window, density = resize(across, down, share)
+            look(what + ' while the keyboard shows', window, sizes[window], covered=True, density=density)
+            if keyboard_shown(a):
+                a('shell', 'input', 'tap', str(window[0] // 2), str(window[1] * 2 // 5))
+            if not keyboard_comes(a, False):
+                problems.append('the keyboard did not go in %d s' % KEYBOARD_WAIT)
+            else:
+                look(what + ' once the keyboard has gone', window, sizes[window], density=density)
+            back(share)
+            look('its own again after the keyboard', own, first)
+        # a turn that the engine asks Android for, as it did before
+        if args.serial.startswith('emulator-'):
+            change('emu', 'sensor', 'set', 'acceleration', TURNS[0])
+            look('on its side', own[::-1])
+            change('emu', 'sensor', 'set', 'acceleration', TURNS[1])
+            look('upright again', own, first)
+        else:
+            log('NOTE: %s is no emulator, whose accelerometer could be told that it is turned' % args.serial)
+        crashes.extend(new_crashes(a, names, pid)[0])
+    finally:
+        a('shell', 'wm', 'density', 'reset')
+        a('shell', 'wm', 'size', 'reset')
+        if keys in ('0', '1'):
+            a('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', keys)
+        else:
+            a('shell', 'settings', 'delete', 'secure', 'show_ime_with_hard_keyboard')
+        if args.serial.startswith('emulator-'):
+            a('emu', 'sensor', 'set', 'acceleration', TURNS[1])
+    return problems + crashes_named(crashes)
+
+
+def crashes_named(crashes):
+    """The problem that the device's log named a crash as the window changed
+    its size, once however often a line came; none without one"""
+    lines = list(collections.OrderedDict.fromkeys(crashes))
+    return ['the device\'s log as the window changed its size: %s' % ' | '.join(lines[:6])] if lines else []
 
 
 def starts_again_for_density(args, adb, a, pid, names, what='density change', suffix='density'):
@@ -3551,11 +3831,13 @@ def device_once(args):
             problems.append('the back key did not reach the stack\'s backKey (%.0f%% of the screen its back colour; '
                             'the app is %s)%s' % (back * 100, 'running' if after.strip() else 'gone',
                                                   '; %s' % '; '.join(why) if why and after.strip() else ''))
-    # The engine runs once in a process: the app goes on through a change
+    # The stack takes every size of its window. And the engine runs once in
+    # a process: the app goes on through a change
     # the manifest lists, starts again in a new process for one it does
     # not (also while its script waits), and opened again after its stack
     # quit starts in a new process
-    for wanted, check in ((args.font_scale, stays_through_font_scale), (args.density, starts_again_for_densities),
+    for wanted, check in ((args.sizes, takes_every_size), (args.font_scale, stays_through_font_scale),
+                          (args.density, starts_again_for_densities),
                           (args.density_in_wait, starts_again_for_density_in_wait),
                           (args.relaunch, opens_again_after_quit)):
         if wanted and green and pid.strip():
@@ -4014,7 +4296,8 @@ def main(argv=None):
     i.add_argument('--probe', choices=sorted(PROBES), default='app',
                    help='java: the Java layer\'s probe (AndroidJavaProbe); busy: the app probe drawing all the '
                         'time it runs (AndroidBusyProbe); edge: the app probe drawn edge to edge, which says its '
-                        'screen\'s rects (AndroidEdgeProbe); tests: the script tests\' standalone, from the files '
+                        'screen\'s rects (AndroidEdgeProbe); size: the app probe that takes the size of its '
+                        'window and says it (AndroidSizeProbe); tests: the script tests\' standalone, from the files '
                         'android_tests.py prepare puts in --work; xtalk: the xTalk Suite\'s probe, built with '
                         'the IDE\'s xTalk Suite extensions that have Android code and the script libraries over '
                         'them, which calls each one\'s smoke test and then runs the functional tests of %s (its '
@@ -4042,6 +4325,9 @@ def main(argv=None):
     v.add_argument('--aar', action='store_true',
                    help='each package must carry the library that ide --aar builds it with: its class, its R '
                         'class, and its string at the id that R class gives')
+    v.add_argument('--fills-large-screens', action='store_true',
+                   help='each package is of a stack that fills large screens in every position (the size probe): '
+                        'its manifest must not keep the orientation there')
     v.add_argument('--adaptive-icon', action='store_true',
                    help='each package must have the adaptive icon (a themed one) that the edge probe asks for')
     c = sub.add_parser('compare')
@@ -4068,6 +4354,10 @@ def main(argv=None):
     d.add_argument('--edge-to-edge', action='store_true',
                    help='once green, the edge probe must be drawn under the status bar, and its effective working '
                         'screenRect leave the bars out')
+    d.add_argument('--sizes', action='store_true',
+                   help='once green, give the size probe\'s window other sizes, as a foldable opened, a part of the '
+                        'screen and a turn give it, and show the keyboard: the stack must take each size, and none '
+                        'of what the keyboard leaves')
     d.add_argument('--font-scale', action='store_true',
                    help='once green, change the font size: the app must go on in its process, still green')
     d.add_argument('--density', action='store_true',

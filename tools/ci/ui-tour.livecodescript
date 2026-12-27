@@ -9359,12 +9359,14 @@ on tour_standalone_settings
          get tourInclusionOrder(tStack)
          if it is not empty then put it & return after tFails
       end if
-      -- the Android card's App Bundle, engine and edge to edge boxes:
-      -- where each is, what it shows and what a click on it stores
+      -- the Android card's App Bundle, engine, edge to edge and large
+      -- screens boxes: where each is, what it shows and what a click on it
+      -- stores
       if tCard is "Android" then
          put tourAndroidAppBundle(tStack) after tFails
          put tourAndroidEngine(tStack) after tFails
          put tourAndroidEdgeToEdge(tStack) after tFails
+         put tourAndroidLargeScreens(tStack) after tFails
          put tourAndroidTargetAPI(tStack) after tFails
       end if
       -- the Web card makes its page's settings when it first opens: the
@@ -9484,7 +9486,7 @@ on tour_standalone_settings
    tourRecord "INFO standalone settings: Mac targets (x86-32, x86-64, ARM64) after the cards:" && tMacNow
    tourSetMacTargets tMacWas
    if "Android" is not among the lines of tCards then
-      throw "the Android card is not shown, so its App Bundle, engine and edge to edge boxes were not checked"
+      throw "the Android card is not shown, so its App Bundle, engine, edge to edge and large screens boxes were not checked"
    end if
    if the platform is not "MacOS" then
       if "OS X" is not among the lines of tCards then
@@ -9896,6 +9898,90 @@ private function tourAndroidEdgeToEdge pStack
    dispatch "updateSettings" to tCard
    return tFails
 end tourAndroidEdgeToEdge
+
+-- The Android card's "Fill large screens" box ("Fill Large Screens",
+-- tools/oxt/ide-stack-patches/android-card-large-screens-1.txt), with which
+-- an app fills tablets and open foldables in every position: in the build
+-- targets' group, as the boxes above are, but right of the words "User
+-- Interface Options", in their middle, above the line below them and not
+-- past its end;
+-- enabled exactly when the card's settings are; ticked exactly when the
+-- stack's "android,fill large screens" setting is true, so not for a stack
+-- without it; and a click on it, as the box's group gets one, stores the
+-- setting, true or false, and no other. Its words show whole, which
+-- tourButtonsWhole looks at. The sample's settings are put back as they
+-- were. Empty, or what is not so
+private function tourAndroidLargeScreens pStack
+   local tCard, tBox, tTargets, tSettings, tTitle, tLine, tOver, tMiddle, tWas, tNow, tKey, tTick, tFails
+   put the long id of card "Android" of stack pStack into tCard
+   if there is not a button "Fill Large Screens" of group "Android Targets" of tCard then
+      return "the Android card has no Fill large screens box" & return
+   end if
+   put the long id of group "Android Targets" of tCard into tTargets
+   put the long id of button "Fill Large Screens" of tTargets into tBox
+   put the long id of group "Android Settings" of tCard into tSettings
+   put the long id of field "Icon Label" of group "User Interface Options" of tSettings into tTitle
+   put the long id of graphic "New Graphic 1" of group "User Interface Options" of tSettings into tLine
+   tourRecord "INFO standalone settings: the Fill large screens box" && the rect of tBox && "enabled" && the enabled of tBox && \
+         "ticked" && the hilited of tBox && "label" && the label of tBox && "needs" && the formattedWidth of tBox
+   if the style of tBox is not "checkbox" or not the visible of tBox or the label of tBox is not "Fill large screens" then
+      put "the Fill large screens box is not a check box labelled Fill large screens that shows:" && the style of tBox && \
+            the visible of tBox && the label of tBox & return after tFails
+   end if
+   -- right of the title's words, in their middle
+   put item 1 of the rect of tTitle + the formattedWidth of tTitle into tOver
+   put (item 2 of the rect of tBox + item 4 of the rect of tBox) / 2 into tMiddle
+   if item 1 of the rect of tBox < tOver or \
+         tMiddle < item 2 of the rect of tTitle or tMiddle > item 4 of the rect of tTitle then
+      put "the Fill large screens box is not right of the words User Interface Options, which end at" && tOver & ":" && \
+            the rect of tBox && "beside" && the rect of tTitle & return after tFails
+   end if
+   -- above the title's line, and its words (which may be narrower than the
+   -- box) not past the line's end
+   if item 4 of the rect of tBox > item 2 of the rect of tLine or \
+         item 1 of the rect of tBox + the formattedWidth of tBox > item 3 of the rect of tLine then
+      put "the Fill large screens box is not above the line of its title:" && the rect of tBox && "which needs" && \
+            the formattedWidth of tBox && "and" && the rect of tLine & return after tFails
+   end if
+   if the enabled of tBox is not the enabled of tSettings then
+      put "the Fill large screens box is" && tourEnabledWord(the enabled of tBox) && "while the Android settings are" && \
+            tourEnabledWord(the enabled of tSettings) & return after tFails
+   end if
+   put the customProperties["cRevStandaloneSettings"] of stack kSample into tWas
+   -- the card shows the setting: true, false and none
+   repeat for each item tTick in "true,false,"
+      set the cRevStandaloneSettings["android,fill large screens"] of stack kSample to tTick
+      dispatch "updateSettings" to tCard
+      if the hilited of tBox is not (tTick is true) then
+         put "the Fill large screens box is" && the hilited of tBox && "for a stack whose setting is" && \
+               quote & tTick & quote & return after tFails
+      end if
+   end repeat
+   set the cRevStandaloneSettings["android,fill large screens"] of stack kSample to empty
+   dispatch "updateSettings" to tCard
+   if the hilited of tBox then put "the Fill large screens box is ticked for a stack without the setting" & return after tFails
+   -- a click stores it (sent, since a disabled box gets no click: the
+   -- sample is not built for Android), and nothing else: each other
+   -- setting is the stack's as before
+   repeat for each item tTick in "true,false"
+      set the hilited of tBox to tTick
+      dispatch "mouseUp" to tBox with 1
+      put the customProperties["cRevStandaloneSettings"] of stack kSample into tNow
+      if tNow["android,fill large screens"] is not tTick then
+         put "setting the Fill large screens box to" && tTick && "stored" && \
+               quote & tNow["android,fill large screens"] & quote & return after tFails
+      end if
+      repeat for each key tKey in tNow
+         if tKey is not "android,fill large screens" and tNow[tKey] is not tWas[tKey] then
+            put "a click on the Fill large screens box changed" && quote & tKey & quote && "from" && \
+                  quote & tWas[tKey] & quote && "to" && quote & tNow[tKey] & quote & return after tFails
+         end if
+      end repeat
+   end repeat
+   set the customProperties["cRevStandaloneSettings"] of stack kSample to tWas
+   dispatch "updateSettings" to tCard
+   return tFails
+end tourAndroidLargeScreens
 
 -- The Android card's "Target" menu ("Target Android Version",
 -- tools/oxt/ide-stack-patches/android-card-target-api-1.txt): where it is

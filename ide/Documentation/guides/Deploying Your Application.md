@@ -278,6 +278,7 @@ Figure 8 – Standalone Settings – Android
 | **Push Sender ID**              | The project number from Google's Cloud Messaging API. See the [How do I use Push Notifications with Android?](http://lessons.livecode.com/m/4069/l/59312-how-do-i-use-push-notifications-with-android) lesson.                        |
 | **Status Bar Icon**             | The icon shown in the status bar for a notification                                                                                                                                                                                   |
 | **Hardware Accelerated**        | Enable hardware acceleration of the application                                                                                                                                                                                       |
+| **Fill large screens**          | Fill tablets and open foldables in every position, on Android 16 and newer (see below)                                                                                                                                                |
 | **Initial Orientation**         | The orientation on the device when the application initially launches                                                                                                                                                                 |
 | **Status Bar**                  | Set the visibility of the status bar                                                                                                                                                                                                  |
 | **Edge to edge**                | Draw the application under the see-through status and navigation bars, on Android 11 and newer (see below)                                                                                                                            |
@@ -328,6 +329,34 @@ stack before you build, which is what the menu does:
 
 **Default**, or empty, leaves it to the runtime; any other value stops the
 build with an error.
+
+On a tablet, or a foldable that is open, an application that is made for
+one orientation stands in the middle of a screen that has the other, with
+the rest of the screen empty. An application whose stack is laid out for
+every size (`resizeStack`) can fill such a screen in every position, which
+Google Play asks of applications from April 2027. Tick **Fill large
+screens** beside User Interface Options on the Android card (it can be
+ticked once an architecture is), or set this on the stack before you
+build, which is what the box does:
+
+    set the cRevStandaloneSettings["android,fill large screens"] of stack "My App" to true
+
+Android 16 and newer then turn the application with the device on screens
+that are 600 dp wide or more, whatever its orientation, when it targets
+API 36. On phones, and on older Android, its orientation is as before:
+there `mobileSetAllowedOrientations` says how the stack may be turned. A
+stack without the setting keeps its orientation everywhere, as before.
+
+An application with the setting also goes on when the density of its
+screen changes, as it does on a foldable whose two screens differ and when
+its window is moved to another display; any other application starts again
+then, and what its user was doing is lost. The stack keeps the scale it had
+until its script gives it the new screen's:
+
+    on resizeStack pWidth, pHeight
+       set the pixelScale to mobilePixelDensity()
+       -- then lay out the controls for pWidth by pHeight
+    end resizeStack
 
 An application can also be drawn edge to edge, as current Android
 applications are: on Android 11 and newer, the stack fills the whole

@@ -36,6 +36,7 @@ import time
 import unittest
 import zipfile
 import zlib
+from unittest import mock
 
 CI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(os.path.dirname(CI))
@@ -1630,6 +1631,263 @@ class DeviceEdgeToEdge(unittest.TestCase):
                 ac.main(['device', '--apk', self.apk, '--serial', 'emulator-5554', '--sdk', self.tmp.name,
                          '--within-bars', '--edge-to-edge'])
         self.assertIn('--within-bars and --edge-to-edge ask for opposite screens: one or the other', err.getvalue())
+
+
+class Phone(object):
+    """A device for device --sizes: its window, the size probe's stack in it
+    as the Java layer sizes it, and its keyboard, in pixels of a tenth of a
+    phone's. The stack says its size in points of the screen's density, which
+    it hears of with its next size (its own: two pixels to a point). does:
+    what is wrong with it:
+    - keeps: no size but its first and the engine's own turn, as LiveCode's
+    - keyboard: it takes what the keyboard leaves of its window
+    - says: it says every size, and shows its first
+    - restarts: another process has it after the first change
+    - starts for a density: another process has it after a change of that
+    - keeps its scale: it says its size in points of its first density
+    - crashes: a line of a crash in the log at each change
+    - guesses: a new window while the keyboard shows gives it a size too low,
+      and the right one once the keyboard has gone, which is allowed
+    - no keyboard, stays: the keyboard never comes, or never goes
+    - upright: Android gives it no window that is wider than high, but turns it
+      upright in one, as before API 36"""
+
+    OWN, DENSITY = (108, 234), 320
+    TOP, BOTTOM, KEYS = 6, 12, 90
+
+    def __init__(self, does='', serial='emulator-5554', keys_setting='null', api='36'):
+        self.does, self.serial, self.keys_setting, self.api = does, serial, keys_setting, api
+        self.window, self.density, self.turned, self.keyboard = self.OWN, self.DENSITY, False, False
+        self.log, self.calls, self.pid = [], [], '3475'
+        self.stack = None
+        self.shown = None
+        self.take(self.room())
+
+    def room(self):
+        return self.window[0], self.window[1] - self.TOP - self.BOTTOM
+
+    def take(self, size):
+        if size == self.stack:
+            return
+        self.stack = size
+        if self.does != 'says' or self.shown is None:
+            self.shown = size
+        points = [x * 160 // (self.DENSITY if self.does == 'keeps its scale' else self.density) for x in size]
+        self.log.append('I/LiveCode( %s): OXT-Beyond probe: size %d,%d' % (self.pid, points[0], points[1]))
+
+    def resize(self, window, turn=False):
+        if window == self.window:
+            return
+        if self.does == 'upright' and window[0] > window[1] and not turn:
+            window = window[::-1]
+        self.window = window
+        if self.does == 'restarts':
+            self.pid = '4000'
+        if self.does == 'crashes':
+            self.log.append('E/AndroidRuntime( %s): FATAL EXCEPTION: main' % self.pid)
+        if self.does == 'keeps' and not turn:
+            return
+        width, height = self.room()
+        if self.does == 'guesses' and self.keyboard:
+            height -= 10
+        self.take((width, height))
+
+    def keys(self, shown):
+        if self.does == 'no keyboard' or (self.does == 'stays' and not shown):
+            return
+        self.keyboard = shown
+        width, height = self.room()
+        self.take((width, height - self.KEYS) if shown and self.does == 'keyboard' else self.stack
+                  if self.does == 'keeps' else (width, height))
+
+    def adb(self, *command, **_):
+        self.calls.append(command)
+        said = ' '.join(command)
+        m = re.match(r'shell wm size (\d+)x(\d+)$', said)
+        if said == 'shell wm density':
+            return 0, 'Physical density: %d\nOverride density: 1\n' % self.DENSITY
+        if said.startswith('shell wm density '):
+            before, self.density = self.density, self.DENSITY if command[-1] == 'reset' else int(command[-1])
+            if self.does == 'starts for a density' and self.density != before:
+                self.pid = '4000'
+            return 0, ''
+        if said == 'shell wm size':
+            return 0, 'Physical size: %dx%d\nOverride size: 1x1\n' % self.OWN
+        if m:
+            self.resize((int(m.group(1)), int(m.group(2))))
+        elif said == 'shell wm size reset':
+            self.resize(self.OWN)
+        elif said.startswith('shell input tap '):
+            self.keys(not self.keyboard)
+        elif said.startswith('emu sensor set acceleration '):
+            self.resize(self.OWN[::-1] if command[-1] == ac.TURNS[0] else self.OWN, turn=True)
+        elif said == 'logcat -c':
+            self.log = []
+        elif said.startswith('logcat -d'):
+            return 0, '\n'.join(self.log) + '\n'
+        elif said == 'shell dumpsys input_method':
+            return 0, '  mInputShown=%s\n' % str(self.keyboard).lower()
+        elif said == 'shell pidof ' + ac.IDENTIFIER:
+            return 0, self.pid + '\n'
+        elif said == 'shell getprop ro.build.version.sdk':
+            return 0, self.api + '\n'
+        elif said == 'shell settings get secure show_ime_with_hard_keyboard':
+            return 0, self.keys_setting + '\n'
+        return 0, ''
+
+    def screen(self, *_):
+        width, height = self.window
+        green, black, white, grey = (bytes(list(c) + [255]) for c in (ac.RUN_COLOR, (0, 0, 0), (255, 255, 255),
+                                                                      (90, 90, 90)))
+        across, down = min(self.shown[0], width), min(self.shown[1], height - self.TOP)
+        rows = []
+        for y in range(height):
+            if self.keyboard and y >= height - self.KEYS:
+                rows.append(grey * width)
+            elif not self.TOP <= y < self.TOP + down:
+                rows.append(black * width)
+            elif 10 <= y < 16:
+                # its field
+                rows.append(green * 5 + white * (across - 10) + green * 5 + black * (width - across))
+            else:
+                rows.append(green * across + black * (width - across))
+        return width, height, b''.join(rows)
+
+
+class DeviceSizes(unittest.TestCase):
+    """device --sizes: the size probe's stack must take every size of its
+    window, a foldable's, a part of the screen's and a turn's, and none that
+    only the keyboard makes, in the process it started in"""
+
+    def run_sizes(self, phone):
+        args = argparse.Namespace(serial=phone.serial, out=None)
+        out = io.StringIO()
+        with mock.patch.multiple(ac, SIZE_WAIT=0, KEYBOARD_WAIT=0, KEYBOARD_STILL=0, SIZE_STEP=1,
+                                 screen_now=phone.screen), contextlib.redirect_stdout(out):
+            problems = ac.takes_every_size(args, 'adb', phone.adb, '3475', ['lib/x86_64/librevandroid.so'])
+        return problems, out.getvalue()
+
+    def test_a_stack_that_takes_every_size_passes(self):
+        phone = Phone()
+        problems, out = self.run_sizes(phone)
+        self.assertEqual(problems, [], out)
+        for line in ('The window as the app started, 108x234: after 0 s the stack says that it is 54 by 108; its '
+                     'green is at 0,6,108,222 of a screen of 108x234',
+                     # a screen of another density, 1.6 pixels to a point
+                     'The window opened as a foldable, 216x187: after 0 s the stack says that it is 135 by 105',
+                     'The window its own again after opened as a foldable, 108x234: after 0 s the stack says that it '
+                     'is 54 by 108',
+                     'The window a part of the screen, 108x140: after 0 s the stack says that it is 54 by 61',
+                     'The keyboard shows: the stack was given no size',
+                     'The window opened as a foldable once the keyboard has gone, 216x187',
+                     'The window on its side, 234x108: after 0 s the stack says that it is 117 by 45',
+                     'The window upright again, 108x234'):
+            self.assertIn(line, out)
+        # the device is left as it was
+        self.assertEqual((phone.window, phone.density), (phone.OWN, phone.DENSITY))
+        self.assertEqual(phone.calls[-4:], [
+            ('shell', 'wm', 'density', 'reset'),
+            ('shell', 'wm', 'size', 'reset'),
+            ('shell', 'settings', 'delete', 'secure', 'show_ime_with_hard_keyboard'),
+            ('emu', 'sensor', 'set', 'acceleration', ac.TURNS[1])])
+
+    def test_the_keyboard_setting_is_put_back(self):
+        phone = Phone(keys_setting='0')
+        self.assertEqual(self.run_sizes(phone)[0], [])
+        self.assertIn(('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '0'), phone.calls[-3:])
+
+    def test_livecodes_stack_fails(self):
+        # it stays as the app started: a corner of a larger window
+        problems, out = self.run_sizes(Phone('keeps'))
+        self.assertIn('the window opened as a foldable: the stack said no size', problems, out)
+        # no more is asked of it
+        self.assertNotIn('The keyboard shows', out)
+
+    def test_a_size_that_is_said_and_not_shown_fails(self):
+        problems, out = self.run_sizes(Phone('says'))
+        self.assertIn("the window opened as a foldable: the stack fills 108x181 of the window's 216x187", problems, out)
+        self.assertIn('the window opened as a foldable: the stack says that it is 135 by 105, and 108x181 of it is on '
+                      'the screen', problems, out)
+
+    def test_what_the_keyboard_leaves_is_no_size(self):
+        problems, out = self.run_sizes(Phone('keyboard'))
+        self.assertIn('the keyboard alone gave the stack another size (54 by 63)', problems, out)
+
+    def test_a_height_put_right_once_the_keyboard_has_gone_passes(self):
+        problems, out = self.run_sizes(Phone('guesses'))
+        self.assertEqual(problems, [], out)
+        self.assertIn('opened as a foldable while the keyboard shows, 216x187: after 0 s the stack says that it is '
+                      '135 by 99', out)
+
+    def test_android_16_gives_the_screen_as_it_is(self):
+        # a stack that fills large screens is not kept upright there; older
+        # Android keeps it so, as its manifest starts it
+        problems, out = self.run_sizes(Phone('upright'))
+        self.assertIn('the window opened as a foldable: Android 36 kept the stack upright on a screen that is wider '
+                      'than high', problems, out)
+        problems, out = self.run_sizes(Phone('upright', api='33'))
+        self.assertEqual(problems, [], out)
+
+    def test_another_process_fails(self):
+        problems, out = self.run_sizes(Phone('restarts'))
+        self.assertIn('the window opened as a foldable: the app did not go on in its process (3475 before it, 4000 '
+                      'after)', problems, out)
+
+    def test_a_density_that_starts_it_again_fails(self):
+        problems, out = self.run_sizes(Phone('starts for a density'))
+        self.assertIn('the window opened as a foldable: the app did not go on in its process (3475 before it, 4000 '
+                      'after)', problems, out)
+
+    def test_a_scale_of_the_other_screen_fails(self):
+        problems, out = self.run_sizes(Phone('keeps its scale'))
+        self.assertIn('the window opened as a foldable: the stack says that it is 108 by 84, and is 216 pixels wide on '
+                      'a screen of 256 dpi', problems, out)
+
+    def test_a_crash_fails(self):
+        with mock.patch.object(ac, 'crash_lines', lambda log, names, pids: (
+                [x for x in log.splitlines() if 'FATAL' in x], [], 0)):
+            problems, out = self.run_sizes(Phone('crashes'))
+        self.assertEqual(problems, ["the device's log as the window changed its size: E/AndroidRuntime( 3475): FATAL "
+                                    'EXCEPTION: main'], out)
+
+    def test_a_keyboard_that_does_not_come_or_go_fails(self):
+        problems, _ = self.run_sizes(Phone('no keyboard'))
+        self.assertEqual(problems, ['a tap on the probe did not bring the keyboard in 0 s'])
+        problems, _ = self.run_sizes(Phone('stays'))
+        self.assertIn('the keyboard did not go in 0 s', problems)
+
+    def test_a_device_that_is_no_emulator_is_not_turned(self):
+        phone = Phone(serial='R3CT20')
+        problems, out = self.run_sizes(phone)
+        self.assertEqual(problems, [], out)
+        self.assertIn('NOTE: R3CT20 is no emulator', out)
+        self.assertFalse([x for x in phone.calls if x[0] == 'emu'])
+
+    def test_no_size_of_the_screen_fails(self):
+        phone = Phone()
+        phone.adb = lambda *command, **_: (0, 'cmd: no service')
+        self.assertEqual(self.run_sizes(phone)[0], ['wm size gave no physical size: cmd: no service'])
+        phone.adb = lambda *command, **_: (0, 'Physical size: 1x2' if command[-1] == 'size' else 'cmd: no service')
+        self.assertEqual(self.run_sizes(phone)[0], ['wm density gave no physical density: cmd: no service'])
+
+    def test_sizes_said(self):
+        self.assertEqual(ac.sizes_said(['size 411,803', 'screenRect 0,0,1,2', 'size 628,803', 'size of it']),
+                         [(411, 803), (628, 803)])
+
+    def test_a_screen_of_another_size_shows_the_window_fitted(self):
+        # a screencap of the display's own pixels, a larger window fitted
+        # into its middle: a 200 by 100 window in 100 by 100
+        green, black = bytes(list(ac.RUN_COLOR) + [255]), b'\0\0\0\xff'
+        rows = [green * 100 if 27 <= y < 73 else black * 100 for y in range(100)]
+        shot = 100, 100, b''.join(rows)
+        with mock.patch.object(ac, 'SIZE_STEP', 1):
+            self.assertEqual(ac.size_problems((200, 92), shot, (200, 100)), [])
+            self.assertEqual(ac.size_problems((100, 92), shot, (200, 100)),
+                             ['the stack says that it is 100 by 92, and 100x46 of it is on the screen'])
+        self.assertEqual(ac.size_problems(None, shot, (1, 1)), ['the stack said no size'])
+        self.assertEqual(ac.size_problems((1, 1), None, (1, 1)), ['there is no screen of it'])
+        self.assertEqual(ac.size_problems((1, 1), (2, 2, black * 4), (2, 2)),
+                         ["the screen does not show the stack's green"])
 
 
 class EdgeRects(unittest.TestCase):
@@ -4265,6 +4523,22 @@ class VerifyTarget(unittest.TestCase):
             "unsigned targets API 36, and its manifest does not keep the stack's orientation on large screens "
             "(%s is 0x0)" % ac.LARGE_SCREEN_PROPERTY])
 
+    def test_36_that_fills_large_screens(self):
+        # verify --fills-large-screens (the size probe): no such property
+        saved, tree = self.SPEC, self.TREE
+        try:
+            self.SPEC = dict(saved, fills=True)
+            # and it goes on through a change of the density (0x1000)
+            self.assertEqual(self.check('36', None, '36'), [
+                'unsigned: android:configChanges is 0x50006fff, not 0x50007fff'])
+            self.TREE = tree.replace('(type 0x11)0x50006fff', '(type 0x11)0x50007fff')
+            self.assertEqual(self.check('36', None, '36'), [])
+            self.assertEqual(self.check('36', '0xffffffff', '36'), [
+                "unsigned is to fill large screens, and its manifest keeps the stack's orientation there (%s)"
+                % ac.LARGE_SCREEN_PROPERTY])
+        finally:
+            self.SPEC, self.TREE = saved, tree
+
     def test_the_relaunch_activity(self):
         # verify_apk asks relaunch_problems, with the package's dex: this
         # one's Java layer has no RelaunchActivity, so none may be declared
@@ -5159,12 +5433,14 @@ class OneSystem(unittest.TestCase):
         script = read('tools', 'ci', 'android-check.livecodescript')
         self.assertEqual(ac.PROBES, {'app': 'AndroidProbe.livecode', 'java': 'AndroidJavaProbe.livecode',
                                      'busy': 'AndroidBusyProbe.livecode', 'edge': 'AndroidEdgeProbe.livecode',
+                                     'size': 'AndroidSizeProbe.livecode',
                                      'tests': 'StandaloneTestRunnerMainstack.livecode',
                                      'xtalk': 'AndroidXtalkProbe.livecode'})
         name = re.search(r'(?s)private function probeName\n(.*?)\nend probeName', script).group(1)
         self.assertIn('if $OXT_ANDROID_PROBE is "java" then\n      return "AndroidJavaProbe"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "busy" then\n      return "AndroidBusyProbe"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "edge" then\n      return "AndroidEdgeProbe"', name)
+        self.assertIn('if $OXT_ANDROID_PROBE is "size" then\n      return "AndroidSizeProbe"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "tests" then\n      return "StandaloneTestRunnerMainstack"', name)
         self.assertIn('if $OXT_ANDROID_PROBE is "xtalk" then\n      return "AndroidXtalkProbe"', name)
         self.assertIn('return "AndroidProbe"', name)
@@ -5184,6 +5460,11 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(script.count('if probeName() is "AndroidBusyProbe" then'), 2)
         self.assertEqual(script.count('"AndroidEdgeProbe"'), 4)
         self.assertEqual(script.count('if probeName() is "AndroidEdgeProbe" then'), 3)
+        # the size probe: its openStack's size, its resizeStack and its tap,
+        # and the stack makeProbeStack makes (no fullscreenMode, its field)
+        # and its build's setting
+        self.assertEqual(script.count('"AndroidSizeProbe"'), 6)
+        self.assertEqual(script.count('if probeName() is "AndroidSizeProbe" then'), 3)
         self.assertEqual(script.count('"StandaloneTestRunnerMainstack"'), 3)
         self.assertEqual(script.count('if tProbe is "StandaloneTestRunnerMainstack" then'), 1)
         self.assertEqual(script.count('if probeName() is "StandaloneTestRunnerMainstack" then'), 1)
@@ -5194,7 +5475,7 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(script.count('if probeName() is "AndroidXtalkProbe" then'), 3)
         self.assertEqual(script.count('if tProbe is "AndroidXtalkProbe" and the result is not empty then'), 1)
         with tempfile.TemporaryDirectory() as work:
-            for name in ('Busy', 'AndroidBusyProbe', 'Edge', 'AndroidEdgeProbe', 'Tests',
+            for name in ('Busy', 'AndroidBusyProbe', 'Edge', 'AndroidEdgeProbe', 'Size', 'AndroidSizeProbe', 'Tests',
                          'StandaloneTestRunnerMainstack', 'Xtalk', 'AndroidXtalkProbe', ''):
                 with contextlib.redirect_stderr(io.StringIO()):
                     with self.assertRaises(SystemExit):
@@ -5210,6 +5491,7 @@ class OneSystem(unittest.TestCase):
         self.assertIn('constant kEdgeWait = 1000\n', script)
         self.assertIn('--                          "busy" for the busy probe (see kBusyTick),\n'
                       '--                          "edge" for the edge probe (see kEdgeWait),\n'
+                      '--                          "size" for the size probe (see kTurns),\n'
                       '--                          "tests" for the script tests (see kTestsScript)\n', script)
         body = re.search(r'(?s)private function probeScript\n(.*?)\nend probeScript', script).group(1)
         # green first, then the rects, now and kEdgeWait later
@@ -5255,6 +5537,42 @@ class OneSystem(unittest.TestCase):
         self.assertEqual(settings.count('"android,adaptive icon"'), 1)
         # its wait (s) is less than device's for what it says
         self.assertLess(1000 / 1000, ac.EDGE_WAIT)
+
+    def test_size_probe(self):
+        # the size probe is the app probe whose stack has the size of its
+        # window (no fullscreenMode), and says it before its green and each
+        # time it is given another, for device --sizes; a tap puts the
+        # insertion point into its field and out of it, for the keyboard
+        script = read('tools', 'ci', 'android-check.livecodescript')
+        body = re.search(r'(?s)private function probeScript\n(.*?)\nend probeScript', script).group(1)
+        said = body.index('"OXT-Beyond probe: size" & quote && \\\n            '
+                          '"&& the width of me & comma & the height of me"')
+        self.assertLess(said, body.index('quote & kRunColor & quote & return after tScript\n'))
+        self.assertIn('      put "   mobileSetAllowedOrientations" && quote & kTurns & quote & return & \\\n', body)
+        self.assertIn('constant kTurns = "portrait,landscape left,landscape right"\n', script)
+        # its own handlers after that, and none of what follows: its tap is
+        # not the one that waits (kWaitColor)
+        self.assertLess(body.index('      return tScript & return & sizeHandlers()\n'), body.index('kWaitColor'))
+        own = re.search(r'(?s)private function sizeHandlers\n(.*?)\nend sizeHandlers', script).group(1)
+        self.assertIn('"on resizeStack pWidth, pHeight" & return & \\\n'
+                      '         "   set the pixelScale to mobilePixelDensity()" & return & \\\n'
+                      '         "   put" && quote & "OXT-Beyond probe: size" & quote && "&& pWidth & comma & pHeight" & '
+                      'return & \\\n'
+                      '         "end resizeStack" & return & return & \\\n'
+                      '         "on mouseUp" & return & \\\n', own)
+        self.assertIn('"      focus on field" && quote & "Probe" & quote & return', own)
+        made = re.search(r'(?s)private command makeProbeStack\n(.*?)\nend makeProbeStack', script).group(1)
+        self.assertIn('   if tProbe is not "AndroidSizeProbe" then\n'
+                      '      set the fullscreenMode of stack tProbe to "exactFit"\n', made)
+        self.assertIn('   if tProbe is "AndroidSizeProbe" then\n'
+                      '      set the traversalOn of field "Probe" of stack tProbe to false\n', made)
+        # its build asks for every position of a large screen
+        settings = re.search(r'(?s)private function buildSettings pName\n(.*?)\nend buildSettings', script).group(1)
+        self.assertIn('   if probeName() is "AndroidSizeProbe" then\n'
+                      '      put true into tSettings["android,fill large screens"]\n   end if\n', settings)
+        self.assertEqual(settings.count('fill large screens'), 1)
+        # what it says is what device --sizes reads
+        self.assertEqual(ac.sizes_said(['size 412,803']), [(412, 803)])
 
     def test_busy_probe(self):
         # the busy probe is the app probe that, once green, every kBusyTick
@@ -5409,7 +5727,11 @@ class OneSystem(unittest.TestCase):
         xtalk = ('\n   if probeName() is "AndroidXtalkProbe" then\n      put return & xtalkHandlers() after tScript\n'
                  '      -- and its functional tests, their text as it is: its constants are\n'
                  '      -- declared where it begins, above every handler that reads them\n'
-                 '      put return & xtalkTests() after tScript\n   end if')
+                 '      put return & xtalkTests() after tScript\n   end if'
+                 # (and the size probe's, which has its own tap)
+                 '\n   if probeName() is "AndroidSizeProbe" then\n'
+                 '      -- each other size it is given, and its own tap\n'
+                 '      return tScript & return & sizeHandlers()\n   end if')
         self.assertTrue(tail.startswith(xtalk), tail)
         tail = tail[len(xtalk):]
         self.assertTrue(tail.startswith(
@@ -5647,6 +5969,32 @@ class OneSystem(unittest.TestCase):
         self.assertLess(workflow.index('- name: The edge probe, with this Java layer'),
                         workflow.index('- name: Run the edge probe on Android 13'))
 
+    def test_sizes_runs(self):
+        # the size probe, built with this Java layer, and with the engine
+        # built here (android-engine.yml), on Android 13 and on the image with
+        # 16 KB pages: inside the bars, and every size of its window
+        workflow = read('.github', 'workflows', 'android.yml')
+        runs = [(name, pkgs, cmd) for name, work, pkgs, cmd in self.device_runs(workflow) if work == 'java-size']
+        self.assertEqual([name for name, _, _ in runs], ['Run the size probe on Android 13',
+                                                         'Run the package with 16 KB pages'])
+        for _, pkgs, cmd in runs:
+            self.assertEqual(pkgs, ['debug.apk'], cmd)
+            self.assertTrue(cmd.endswith('--within-bars --sizes'), cmd)
+        step = re.search(r'(?s)- name: The size probe, with this Java layer\n(.*?)\n\n', workflow).group(1)
+        self.assertIn("if: runner.os == 'Linux'", step)
+        self.assertIn('ide --install "$JAVA_IDE"', step)
+        self.assertIn('--work "$WORK/java-size" --sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe size', step)
+        self.assertLess(workflow.index('- name: The size probe, with this Java layer'),
+                        workflow.index('- name: Run the size probe on Android 13'))
+        engine = read('.github', 'workflows', 'android-engine.yml')
+        self.assertIn('--no-units --builds debug --probe size \\\n            --android-engine beyond\n'
+                      '          for probe in app java size; do\n', engine)
+        self.assertIn('$([ "$probe" = size ] && echo --fills-large-screens)\n', engine)
+        self.assertEqual(engine.count('--apk "$WORK/size/out/debug.apk" --serial emulator-5554'), 2)
+        self.assertEqual(engine.count('--within-bars --sizes\n'), 2)
+        # and no other probe, which says no size
+        self.assertEqual(workflow.count('--sizes'), 2)
+
     def test_once_in_a_process_runs(self):
         # the engine runs once in a process: the app probe with this Java
         # layer (which has RelaunchActivity) through a font size change, a
@@ -5723,9 +6071,11 @@ class OneSystem(unittest.TestCase):
         workflow = read('.github', 'workflows', 'android.yml')
         verifies = [re.sub(r'\\\n\s*', '', v) for v in
                     re.findall(r'android_check\.py verify(?:[^\n]*\\\n)*[^\n]*', workflow)]
-        self.assertEqual(len(verifies), 5, verifies)
+        self.assertEqual(len(verifies), 6, verifies)
         for v in verifies:
-            if '/java-new"' in v or '/java-app"' in v or '/java-xtalk"' in v:
+            if '/java-size"' in v:
+                self.assertTrue(v.endswith('--target %s --fills-large-screens' % ac.NEWEST_TARGET_SDK), v)
+            elif any('/java-%s"' % x in v for x in ('new', 'app', 'xtalk')):
                 self.assertTrue(v.endswith('--target %s' % ac.NEWEST_TARGET_SDK), v)
             elif '/java-edge"' in v:
                 self.assertTrue(v.endswith('--target %s --adaptive-icon' % ac.NEWEST_TARGET_SDK), v)

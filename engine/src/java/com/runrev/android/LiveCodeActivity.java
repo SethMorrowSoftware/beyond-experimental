@@ -179,6 +179,16 @@ public class LiveCodeActivity extends Activity
         return s_lays_out_by_insets;
     }
     
+    // OXT-Beyond: how much of the engine's view the keyboard takes, where the
+    // stack is laid out by the window's insets (its padding by them), else -1:
+    // the size of a new window is the stack's without it (Engine.onSizeChanged)
+    protected static int s_keyboard_height;
+    
+    public static int keyboardHeight()
+    {
+        return s_lays_out_by_insets ? s_keyboard_height : -1;
+    }
+    
     protected static class SystemBarsPadding implements View.OnApplyWindowInsetsListener
     {
         protected Activity m_activity;
@@ -196,6 +206,7 @@ public class LiveCodeActivity extends Activity
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
                 t_types |= WindowInsets.Type.ime();
             Insets t_bars = p_insets.getInsets(t_types);
+            s_keyboard_height = t_bars.bottom - p_insets.getInsets(t_types & ~WindowInsets.Type.ime()).bottom;
             p_view.setPadding(t_bars.left, t_bars.top, t_bars.right, t_bars.bottom);
             return WindowInsets.CONSUMED;
         }
@@ -285,6 +296,7 @@ public class LiveCodeActivity extends Activity
             if ((m_activity.getWindow().getAttributes().softInputMode & WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST) ==
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
                 t_bottom = t_keyboard.bottom;
+            s_keyboard_height = t_bottom;
             p_view.setPadding(0, 0, 0, t_bottom);
             return WindowInsets.CONSUMED;
         }

@@ -29,7 +29,7 @@
 #
 # Then the engine runs (the device job): the IDE's builder of this checkout,
 # in the latest release's IDE with this runtime beside its own (as
-# Runtime/Android/Beyond), builds both probes with that engine (their
+# Runtime/Android/Beyond), builds the probes with that engine (their
 # "android,engine" setting "beyond"), and they run on an Android 13
 # emulator and on the first image with 16 KB pages, with the checks
 # android.yml makes of them with the released engine; the app probe also
@@ -544,9 +544,13 @@ jobs:
           python3 tools/ci/android_check.py ide --install "$IDE" --platform "$PLATFORM" \
             --work "$WORK/java" --sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe java \
             --android-engine beyond
-          for probe in app java; do
+          python3 tools/ci/android_check.py ide --install "$IDE" --platform "$PLATFORM" \
+            --work "$WORK/size" --sdk "$SDK" --jdk "$JDK" --no-units --builds debug --probe size \
+            --android-engine beyond
+          for probe in app java size; do
             python3 tools/ci/android_check.py verify --work "$WORK/$probe" --sdk "$SDK" --jdk "$JDK" \
-              --builds debug --target 36 --engine "$WORK/engine"
+              --builds debug --target 36 --engine "$WORK/engine" \
+              $([ "$probe" = size ] && echo --fills-large-screens)
           done
 
       - name: Wait for the emulator
@@ -563,7 +567,8 @@ jobs:
       # once in a process: the app probe goes on in its process through a
       # font size change (--font-scale), starts again in a new one for a
       # density change (--density), and once the back key quits its stack
-      # its process ends and it opens again in a new one (--relaunch).
+      # its process ends and it opens again in a new one (--relaunch); and
+      # the size probe's stack takes every size of its window (--sizes).
       # Here only, as 9.6.3's engine hangs there: the density changed while
       # the probe's script waits (--density-in-wait, a tap's mouseUp), where
       # the engine, let go on as the activity is destroyed, yields to
@@ -578,6 +583,9 @@ jobs:
           python3 tools/ci/android_check.py device --apk "$WORK/java/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-api33-java.png" --log-out "$WORK/logcat-api33-java.txt" \
             --allow android.permission.POST_NOTIFICATIONS --picture oxt-beyond-probe.png --back --within-bars
+          python3 tools/ci/android_check.py device --apk "$WORK/size/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-api33-size.png" --log-out "$WORK/logcat-api33-size.txt" \
+            --within-bars --sizes
 
       # As android.yml's 16 KB step (3 GB of memory, --awake and --settle:
       # see there why)
@@ -606,6 +614,9 @@ jobs:
           python3 tools/ci/android_check.py device --apk "$WORK/java/out/debug.apk" --serial emulator-5554 \
             --sdk "$SDK" --out "$WORK/screen-16k-java.png" --log-out "$WORK/logcat-16k-java.txt" \
             --allow android.permission.POST_NOTIFICATIONS --picture oxt-beyond-probe.png --back --within-bars
+          python3 tools/ci/android_check.py device --apk "$WORK/size/out/debug.apk" --serial emulator-5554 \
+            --sdk "$SDK" --out "$WORK/screen-16k-size.png" --log-out "$WORK/logcat-16k-size.txt" \
+            --within-bars --sizes
 
       # The oldest Android a standalone can be built for: 5.0 (API 21), the
       # Android card's first "Minimum Android Version". The Java layer is

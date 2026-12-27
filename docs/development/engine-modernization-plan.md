@@ -1084,11 +1084,16 @@ on with what is open; `filter` with letters in brackets, `toUpper` of ß and ÿ,
 
 First what has a date (section 2.9), then the inside of the engine.
 
-1. **Android follows every size of its window.** The engine hears of a turn of the
-   screen, but not of a phone that is unfolded, of two apps side by side or of a
-   window that is dragged larger. First comes a check on the emulator that folds,
-   splits and turns the screen; then the stack is told of each size, as it is told of
-   a turn today.
+1. **Android follows every size of its window.** The engine heard of a turn of the
+   screen that it had asked for, but not of a phone that is unfolded, of two apps
+   side by side or of a window that is dragged larger. The stack is now told of each
+   size, as it is told of a turn, and not of what the keyboard leaves
+   (`StackSize.java`). A check on the emulator folds, splits and turns the screen
+   and shows the keyboard (`android_check.py device --sizes`). An app that is ready
+   for every position says so with **Fill large screens** on the Android card; without
+   it a stack keeps its orientation, as before. Such an app also goes on when a
+   foldable whose two screens have another density is folded, where any other
+   starts again.
 2. **Pictures of the screen** on macOS 27 and in Wayland sessions, through what each
    system gives for it now. Where a system asks the user first, a script gets that
    answer, and not a black picture.

@@ -1429,6 +1429,48 @@ public class Engine extends View implements EngineApi
 	private Rect m_landscape_rect;
 	private int m_statusbar_size;
 	
+	// OXT-Beyond: the size that the stack has, and in which window
+	private final StackSize m_stack_size = new StackSize();
+	
+	// OXT-Beyond: what is known of the space in the window is no longer true: it
+	// is another window, or the bars around the stack are others
+	private void forgetWorkareas()
+	{
+		m_know_portrait_size = false;
+		m_know_landscape_size = false;
+		m_know_statusbar_size = false;
+	}
+	
+	// OXT-Beyond: the work area of a window that has a new size, which a stack
+	// of p_width by p_height fills while no keyboard shows
+	private Rect setWorkarea(int p_width, int p_height)
+	{
+		Rect t_viewport;
+		t_viewport = getViewport();
+		
+		int[] t_origin = new int[2];
+		getLocationOnScreen(t_origin);
+		
+		Rect t_working_rect;
+		t_working_rect = new Rect(t_origin[0], t_origin[1], t_origin[0] + p_width, t_origin[1] + p_height);
+		
+		if (t_viewport.height() > t_viewport.width())
+		{
+			m_portrait_rect = t_working_rect;
+			m_know_portrait_size = true;
+		}
+		else
+		{
+			m_landscape_rect = t_working_rect;
+			m_know_landscape_size = true;
+		}
+		
+		m_statusbar_size = t_viewport.height() - p_height;
+		m_know_statusbar_size = true;
+		
+		return t_working_rect;
+	}
+	
 	// IM-2013-11-15: [[ Bug 10485 ]] Return the known work area, updating with new values
 	// if requested.
 	private Rect getWorkarea(boolean p_update, int p_new_width, int p_new_height)
@@ -1678,13 +1720,38 @@ public class Engine extends View implements EngineApi
 		Rect t_rect;
 		t_rect = null;
 		
+		// OXT-Beyond: the size of the window that the view is in, which another
+		// app beside it, a fold or a drag changes, and the keyboard does not
+		int t_window_width = getRootView().getWidth();
+		int t_window_height = getRootView().getHeight();
+		boolean t_guessed = false;
+		
 		if ((oldw == 0 && oldh == 0) || m_orientation_sizechange)
+		{
+			if (m_stack_size.isOtherWindow(t_window_width, t_window_height))
+				forgetWorkareas();
 			t_rect = getWorkarea(true, w, h);
+		}
+		else if (m_stack_size.changes(w, h, t_window_width, t_window_height,
+									  keyboardIsVisible(), LiveCodeActivity.laysOutByInsets()))
+		{
+			// OXT-Beyond: every other size of the window (StackSize)
+			forgetWorkareas();
+			if (keyboardIsVisible())
+			{
+				int t_keyboard_height = LiveCodeActivity.keyboardHeight();
+				t_guessed = t_keyboard_height < 0;
+				h = m_stack_size.heightWithoutKeyboard(h, t_window_height, t_keyboard_height);
+			}
+			t_rect = setWorkarea(w, h);
+		}
 		
 		m_keyboard_sizechange = m_orientation_sizechange = false;
 		
 		if (t_rect == null)
 			return;
+		
+		m_stack_size.set(t_rect.width(), t_rect.height(), t_window_width, t_window_height, t_guessed);
 		
 		m_bitmap_view . resizeBitmap(t_rect.width(), t_rect.height());
 		

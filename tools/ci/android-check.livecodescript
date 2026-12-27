@@ -75,6 +75,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --    OXT_ANDROID_PROBE     "java" for the Java layer's probe (see below),
 --                          "busy" for the busy probe (see kBusyTick),
 --                          "edge" for the edge probe (see kEdgeWait),
+--                          "size" for the size probe (see kTurns),
 --                          "tests" for the script tests (see kTestsScript)
 --                          or "xtalk" for the xTalk Suite's probe (see
 --                          kXtalkSays)
@@ -168,6 +169,21 @@ constant kBusyColor = "31,150,90"
 constant kEdgeWait = 1000
 constant kProbeIconForeground = "oxt-icon-foreground.png"
 constant kProbeIconMonochrome = "oxt-icon-monochrome.png"
+-- kTurns: the size probe (OXT_ANDROID_PROBE "size") is the app probe with no
+-- fullscreenMode, so the stack is as large as the part of its window that is
+-- its own, and it may be turned (kTurns, mobileSetAllowedOrientations). It
+-- says its size as it opens and each time that it is given another
+-- (resizeStack). A tap on it puts the insertion point into its field, for
+-- which Android shows the keyboard, and the next tap takes it out again: the
+-- field takes it no other way (its traversalOn), so the keyboard does not
+-- show as the stack opens. It fills a large screen in every position (its
+-- "android,fill large screens" setting), so Android 16 turns it there though
+-- it starts upright, and it goes on when the screen's density changes, to
+-- which it sets its pixelScale. android_check.py device --sizes opens and
+-- closes it as a foldable, whose screen inside has another density, gives it
+-- a part of the screen, turns it and shows the keyboard, and compares what it
+-- says with its green on the screen
+constant kTurns = "portrait,landscape left,landscape right"
 constant kIdentifier = "org.openxtalk.check.androidprobe"
 -- kTestsScript: the script tests (OXT_ANDROID_PROBE "tests") are the
 -- standalone that tools/ci/android_tests.py runs the LiveCode Script
@@ -391,6 +407,13 @@ private command unitTargetAPI pWork
    androidUnit "large-screen-below-36", builderCall("androidKeepLargeScreenLayout", tManifest, 35) is tManifest, \
          builderCall("androidKeepLargeScreenLayout", tManifest, 35)
    put builderCall("androidKeepLargeScreenLayout", tManifest, 36) into tAnswer
+   -- nor at 36 for a stack that fills large screens in every position
+   put true into tSettings["android,fill large screens"]
+   androidUnit "large-screen-filled", builderCall("androidKeepLargeScreenLayout", tManifest, 36, tSettings) is tManifest, \
+         builderCall("androidKeepLargeScreenLayout", tManifest, 36, tSettings)
+   put false into tSettings["android,fill large screens"]
+   androidUnit "large-screen-not-filled", builderCall("androidKeepLargeScreenLayout", tManifest, 36, tSettings) is tAnswer, \
+         builderCall("androidKeepLargeScreenLayout", tManifest, 36, tSettings)
    androidUnit "large-screen-36", tAnswer is "<manifest>" & return & "  <application>" & return & \
          "    <property android:name=" & quote & "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" & quote && \
          "android:value=" & quote & "true" & quote && "/>" & return & "  </application>" & return & "</manifest>", tAnswer
@@ -496,7 +519,8 @@ end unitFirstTargetEngine
 
 -- The engine runs once in a process: the configuration changes the app
 -- goes on through (LiveCode's four first, as before, and not the density,
--- for which it starts again), and the activity that starts it again in a
+-- for which it starts again, unless its stack fills large screens), and the
+-- activity that starts it again in a
 -- new process, declared once in the application where the runtime's Java
 -- layer has it and not otherwise (9.6.3's has not), on made-up runtimes
 private command unitRelaunch pWork
@@ -507,6 +531,14 @@ private command unitRelaunch pWork
          "fontScale" is among the items of tAnswer and "locale" is among the items of tAnswer and \
          "smallestScreenSize" is among the items of tAnswer and "density" is not among the items of tAnswer, tAnswer
    set the itemDelimiter to comma
+   -- a stack that fills large screens goes on through the density too
+   local tSettings
+   put false into tSettings["android,fill large screens"]
+   androidUnit "config-changes-not-filled", builderCall("androidConfigChanges", tSettings) is tAnswer, \
+         builderCall("androidConfigChanges", tSettings)
+   put true into tSettings["android,fill large screens"]
+   androidUnit "config-changes-filled", builderCall("androidConfigChanges", tSettings) is tAnswer & "|density", \
+         builderCall("androidConfigChanges", tSettings)
    put "<manifest>" & return & "  <application>" & return & "  </application>" & return & "</manifest>" into tManifest
    put pWork & "/relaunch-runtime" into tRuntime
    removeTree tRuntime
@@ -1151,6 +1183,9 @@ private function probeName
    if $OXT_ANDROID_PROBE is "edge" then
       return "AndroidEdgeProbe"
    end if
+   if $OXT_ANDROID_PROBE is "size" then
+      return "AndroidSizeProbe"
+   end if
    if $OXT_ANDROID_PROBE is "tests" then
       return "StandaloneTestRunnerMainstack"
    end if
@@ -1219,6 +1254,12 @@ private function probeScript
             "      exit openStack" & return & \
             "   end if" & return after tScript
    end if
+   if probeName() is "AndroidSizeProbe" then
+      -- before its green, which android_check.py waits for (see kTurns)
+      put "   mobileSetAllowedOrientations" && quote & kTurns & quote & return & \
+            "   put" && quote & "OXT-Beyond probe: size" & quote && \
+            "&& the width of me & comma & the height of me" & return after tScript
+   end if
    if probeName() is "AndroidXtalkProbe" then
       -- each extension's smoke test (see kXtalkSays)
       put xtalkCalls() after tScript
@@ -1260,6 +1301,10 @@ private function probeScript
       -- declared where it begins, above every handler that reads them
       put return & xtalkTests() after tScript
    end if
+   if probeName() is "AndroidSizeProbe" then
+      -- each other size it is given, and its own tap
+      return tScript & return & sizeHandlers()
+   end if
    -- a tap: a script waiting (kWaitColor), then green again
    put return & "on mouseUp" & return & \
          "   set the backgroundColor of me to" && quote & kWaitColor & quote & return & \
@@ -1274,6 +1319,24 @@ private function probeScript
    end if
    return tScript
 end probeScript
+
+-- The size probe's handlers (see kTurns): the size it is given, said, and
+-- a tap, for the keyboard
+private function sizeHandlers
+   return "on resizeStack pWidth, pHeight" & return & \
+         "   set the pixelScale to mobilePixelDensity()" & return & \
+         "   put" && quote & "OXT-Beyond probe: size" & quote && "&& pWidth & comma & pHeight" & return & \
+         "end resizeStack" & return & return & \
+         "on mouseUp" & return & \
+         "   if the traversalOn of field" && quote & "Probe" & quote && "then" & return & \
+         "      focus on nothing" & return & \
+         "      set the traversalOn of field" && quote & "Probe" & quote && "to false" & return & \
+         "   else" & return & \
+         "      set the traversalOn of field" && quote & "Probe" & quote && "to true" & return & \
+         "      focus on field" && quote & "Probe" & quote & return & \
+         "   end if" & return & \
+         "end mouseUp"
+end sizeHandlers
 
 -- The xTalk Suite's probe's list (see kXtalkSays): its records, each a
 -- line of tab-separated items, from the file OXT_ANDROID_XTALK names. No
@@ -1404,7 +1467,10 @@ private command makeProbeStack
       end if
       exit makeProbeStack
    end if
-   set the fullscreenMode of stack tProbe to "exactFit"
+   -- (the size probe takes the size of its window: see kTurns)
+   if tProbe is not "AndroidSizeProbe" then
+      set the fullscreenMode of stack tProbe to "exactFit"
+   end if
    set the script of stack tProbe to probeScript()
    -- the xTalk Suite's probe carries a file's worth of script: one that
    -- does not compile would be a stack that says nothing on the device
@@ -1417,6 +1483,9 @@ private command makeProbeStack
    create field "Probe"
    set the rect of field "Probe" of stack tProbe to 20,20,300,60
    set the text of field "Probe" of stack tProbe to "OXT-Beyond Android check"
+   if tProbe is "AndroidSizeProbe" then
+      set the traversalOn of field "Probe" of stack tProbe to false
+   end if
    set the defaultStack to tDefault
    save stack tProbe as $OXT_ANDROID_STACK
    if the result is not empty then
@@ -1510,6 +1579,10 @@ private function buildSettings pName
       put kProbeIconForeground into tSettings["android,adaptive icon"]
       put kProbeIconMonochrome into tSettings["android,themed icon"]
       put kRunColor into tSettings["android,adaptive icon background"]
+   end if
+   -- the size probe is ready for every position of a large screen
+   if probeName() is "AndroidSizeProbe" then
+      put true into tSettings["android,fill large screens"]
    end if
    -- the Java layer's probe asks to post notifications, and declares
    -- WRITE_EXTERNAL_STORAGE (see the header)

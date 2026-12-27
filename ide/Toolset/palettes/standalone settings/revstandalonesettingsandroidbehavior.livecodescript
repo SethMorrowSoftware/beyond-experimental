@@ -141,6 +141,17 @@ on updateSettings
             (tSettings["android,edge to edge"] is true)
    end if
    
+   -- OXT-Beyond: the "Fill large screens" box beside the title of the User
+   -- Interface Options ("Fill Large Screens", tools/oxt/ide-stack-patches/
+   -- android-card-large-screens-1.txt): the "android,fill large screens"
+   -- setting, with which an app fills tablets and open foldables in every
+   -- position. A stack without it keeps its orientation there, as before,
+   -- and the box is not ticked.
+   if there is a button "Fill Large Screens" of group "Android targets" of me then
+      set the hilited of button "Fill Large Screens" of group "Android targets" of me to \
+            (tSettings["android,fill large screens"] is true)
+   end if
+   
    -- OXT-Beyond: the Android card of this IDE has no such button (and its
    -- Android build no such setting): setting it stopped the card's update
    -- with an error
@@ -236,6 +247,10 @@ on updateAndroidSettingState
    -- and so is whether the app is drawn edge to edge
    if there is a button "Edge To Edge" of group "Android targets" of me then
       set the enabled of button "Edge To Edge" of group "Android targets" of me to tEnabled
+   end if
+   -- and so is whether it fills large screens in every position
+   if there is a button "Fill Large Screens" of group "Android targets" of me then
+      set the enabled of button "Fill Large Screens" of group "Android targets" of me to tEnabled
    end if
    set the visible of button "Androidchecked" to tEnabled
    set the opaque of button "Androidchecked" to false
