@@ -35,19 +35,20 @@ describes the steps; it does not start them.
 | Events and input | A second program that types and clicks, some 80 things that a user does; the keyboard, the mouse and what waits for its turn in files of their own on each desktop, and 27 old faults fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
 | The windows of stacks | A second program that looks at the windows and moves, sizes and closes them, 115 things that a user or a script does; one function for what a window looks like on each desktop, and the old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
 | The computer's screens | A second program that adds screens and takes them away, 55 things that stacks, menus and tooltips do on one, two and three of them; one list of the screens for all systems, and six old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
-| The script language, apart from the rest of the engine | How a line of script becomes a result is written down, and a C++ test compiles and runs scripts with nothing around it; `exec.h` (4,600 lines) is one header for each thing that it declared; what a script's run leaves behind (its result, its errors, who waits, who has called) and the debugger's variables have owners; a check counts what the language still includes of the rest; and the old faults that the tests showed are fixed: section 2.8 | Done (oxt-beyond/beyond-experimental-dev#38) |
+| The script language, apart from the rest of the engine | How a line of script becomes a result is written down, and a C++ test compiles and runs scripts with nothing around it; `exec.h` (4,600 lines) is one header for each thing that it declared; what a script's run leaves behind (its result, its errors, who waits, who has called) and the debugger's variables have owners; the language's files include nothing else of the engine, and ask what they have to know of it through eight small headers; and the old faults that the tests showed are fixed: section 2.8 | Done (oxt-beyond/beyond-experimental-dev#38, oxt-beyond/beyond-experimental-dev#NNN) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
 | What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 20 old faults that this showed are fixed: section 6, Phase 1 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository) |
-| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository) |
+| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse; files, sockets, sound, the clock and the programs that scripts start need nothing of the rest on Linux: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#NNN) |
+| OXT-Beyond's changes | What OXT-Beyond's main got after #844, up to 21549c0bcc: #842 and #846 to #852. Half of it was in Experimental already, under other numbers | Done (oxt-beyond/beyond-experimental-dev#NNN) |
 | The state that all of the engine shares | All 306 global variables of `globals.h` have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, what is selected and undone, the template objects, the way of every message, the stacks, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) and [#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository; the script language had 16 of them, section 2.8) |
 
 Section 2.10 has the steps that come next. Sections 2.2 to 2.4 and 2.6 are steps of their
 own beside these. Of the work programme (section 6), Phases 0 to 2, 4 and 5 are done,
-Phase 3 has its first three pieces, and Phase 6 has its libraries.
+Phase 3 is done but for printing, and Phase 6 has its libraries.
 
 ## 2. What comes next, in order
 
@@ -1021,13 +1022,26 @@ check holds that each name in it is still where it says.
 | Behaviors | `parentscript.cpp` | A message locks each behavior that it comes to, so that a handler may change or delete what it runs in. |
 | Text functions | `foundation-text.cpp`, `foundation-string.cpp` | A text is held as native characters or as Unicode, and what a function gave depended on it. Comparing and searching read both in the same way now, in one pass. A text remembers how many of its chars have one place each, so that a char is found by its number at once. |
 
-**What the language may include** is on a list in `engine-map-baseline.json`: 49 times
-a file of the language still includes something else of the engine, such as `stack.h`.
-A pull request may make it shorter, and not longer. No file of the language includes a
-platform's header.
+**The language includes nothing of the rest of the engine** (oxt-beyond/beyond-experimental-dev#NNN),
+but for what every part may include, such as `util.h`. In 49 places one of its files
+included more, such as `stack.h` or the whole of the screen (`uidc.h`). None does now,
+and a pull request that adds one does not pass.
 
-**The tests.** `test_script_language.cpp` runs scripts with no window, no stack and no
-event loop, in an engine that has not started. `test_damaged_scripts.cpp` gives the
+* What is the language's own came to it: random numbers, patterns, dates, colors
+  (`colornames.cpp`), and what a value is (`exec-logic.cpp`).
+* What is not has left it: `there is a ...` (`thereis.cpp`), the getters and setters of
+  properties (`exec-property.cpp`), how an array is written into a file
+  (`exec-array-encode.cpp`), the lists of objects of `delete` and the like (`cmdsc.cpp`),
+  where a call goes (`scriptcalls.cpp`), and what becomes of an error that no script
+  caught.
+* What it has to know of the engine it asks through eight headers, each with one
+  question, that files outside of the language answer.
+  [script-pipeline.md](script-pipeline.md) has the table, and says what to look at when a
+  question is added.
+
+**The tests.** `test_script_language.cpp` runs scripts with no window, no stack, no
+screen and no event loop, and with nobody to ask for a file, a process or the time, in an
+engine that has not started. `test_damaged_scripts.cpp` gives the
 compiler scripts that are damaged at random, some in each build and millions every
 night. `test_string_forms.cpp` and `test_text_reader.cpp` give the same text to every
 text function in each way that it can be held. `random_programs.py` makes programs at
@@ -1099,9 +1113,9 @@ First what has a date (section 2.9), then the inside of the engine.
    answer, and not a black picture.
 3. **GTK 3 as Linux's default**, once a release has offered both (section 2.4).
 4. **Android 17**: what an app made for it is no longer allowed.
-5. **The knot, one part at a time** (section 7). Files, sockets, sound and times come
-   first, as they need only 22 things of the rest. From then on the check of what
-   needs what is part of every build.
+5. **The knot, one part at a time** (section 7). Files, sockets, sound and times came
+   first, and need nothing of the rest any more on Linux (oxt-beyond/beyond-experimental-dev#NNN).
+   The check of what needs what is part of every Linux build.
 6. **All along:** a part gets its tests before it is changed; functions that nothing
    calls go; and the compilers' warnings get fewer.
 
@@ -1206,9 +1220,11 @@ Know what ships, and stop the debt from growing.
   as well, but for the faults that they found. Those were 20, all of them inherited:
   crashes, letters written past the end of memory, and lines of UTF-16 and UTF-32
   files that came out as other letters.
-* **Done:** the IDE's own tests in an engine built with AddressSanitizer: three faults
-  in the script editor's own functions. **Next:** the same every night, as for the
-  standalone and server engines.
+* **Done:** the IDE's own tests in an engine built with AddressSanitizer, every night
+  (`asan.yml`), and the engine's C++ tests as well. The first runs found three faults in
+  the script editor's own functions, a C++ test that read outside its memory, and a
+  slider that drew 65,500 marks in place of eight. All script tests also ran in the web
+  engine and with GTK 3.
 
 ### Phase 2: seams, without changing behavior
 
@@ -1257,7 +1273,11 @@ events, input and clipboard; windows, scaling, theme, graphics and printing.
   Carbon on macOS (its file calls are done), GTK 2 on Linux (section 2.4).
 
 *Finished when* files, processes and sockets can be built and tested without the
-user interface, and the old entry points only forward.
+user interface, and the old entry points only forward. On Linux they can: what they
+needed of the engine is given to them through `command-host.h`. On Windows, macOS and the
+web a few places are left that set the result or wait with the screen by themselves
+(`dskw32files.cpp`, `dskw32registry.cpp`, `dskw32process.cpp`, `dskmac.cpp`,
+`em-osspec-network.cpp`).
 
 ### Phase 4: partition runtime state
 
@@ -1276,12 +1296,15 @@ and the number in `engine-map-baseline.json` only goes down.
   old header including the new ones; the result, the lists of errors, the handlers
   that wait and the debugger have owners, and `MCExecContext` is how the language gets
   to them. Old and new gave the same on the whole test corpus.
-* **Next:** the 49 places where a file of the language includes something else of the
-  engine. Each one is a question that the language asks the host, and should ask by a
-  narrow header, as it does with the debugger now.
+* **Done** (section 2.8): the 49 places where a file of the language included something
+  else of the engine are gone.
+* **Next, if it is wanted:** the language as a library of its own, with a test program
+  that links nothing else. Its object files use 114 functions and variables of 19 other
+  files of the engine (166 of 34 before). 44 of them are the questions of the eight
+  headers. The other 70 are small helpers for names, numbers, files and the clock.
 
 *Finished when* pure language features run without starting a desktop, and the map
-shows no language file that includes one platform's header.
+shows no language file that includes one platform's header. Both are so.
 
 ### Phase 6: objects, drawing and libraries
 
@@ -1454,12 +1477,16 @@ platform adapters (Windows, macOS, Linux, Android, web)
 * Generated files are build outputs, and are not edited.
 
 **How far it is from there.** `engine_links.py` reads the object files of a build and
-says which file uses which function or variable of which other. Of the 351 source files
-of the Linux engine, 266 are one knot: each needs all the others, by way of others. 64
-need nothing of it. Some 90 functions and variables, each taken out of the knot, would
-free about 65 files more. The most frequent are the screen (`MCscreen`) and the result
-of a command. `engine-links-baseline.json` holds the files that need nothing of the
-knot, and the check refuses it when one of them does again.
+says which file uses which function or variable of which other. Of the 367 source files
+of the Linux engine, 243 are one knot: each needs all the others, by way of others. 104
+need nothing of it (64 before). Files and folders, the programs that scripts start,
+sockets, sound and the clock are among these. What they needed of the engine is given to
+them now: `MCCommandHost` (`command-host.h`) waits, goes on with the sound and holds the
+result of a command, `MCScriptHost` also sends messages to scripts, and a test gives them
+one of its own. `engine-links-baseline.json` holds the files that need nothing of the
+knot. Both Linux builds run the check, so a file that is free stays free, or its pull
+request says why not. The links that are left most often lead to the screen (`MCscreen`),
+the execution context and the class of the objects.
 
 **Code that is there twice.** Eighteen files have a function once for macOS and once
 for the other systems, in `#if defined(_MACOSX) ... #else`, though both do the same but
