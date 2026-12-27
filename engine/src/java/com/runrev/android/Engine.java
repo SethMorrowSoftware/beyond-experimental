@@ -1731,7 +1731,7 @@ public class Engine extends View implements EngineApi
 		// later than its size, which looks like a keyboard to who measures it.
 		boolean t_insets_say = Build.VERSION.SDK_INT >= 30;
 		boolean t_keyboard;
-		if (t_insets_say)
+		if (Build.VERSION.SDK_INT >= 30)
 		{
 			WindowInsets t_insets = getRootWindowInsets();
 			t_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime());
