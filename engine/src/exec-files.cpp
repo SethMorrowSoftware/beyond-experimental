@@ -802,6 +802,12 @@ void MCFilesEvalShell(MCExecContext& ctxt, MCStringRef p_command, MCStringRef& r
 
 void MCFilesExecRename(MCExecContext& ctxt, MCStringRef p_from, MCStringRef p_to)
 {
+	// OXT-Beyond: as the other commands that change what is on the disk do. It
+	// was left out here, so that a stack that had given up its right to files
+	// could still move and overwrite them.
+	if (!ctxt . EnsureDiskAccessIsAllowed())
+		return;
+
 	if (!MCS_rename(p_from, p_to))
 		ctxt . SetTheResultToStaticCString("can't rename file");
 	else

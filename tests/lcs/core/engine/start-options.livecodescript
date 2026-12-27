@@ -95,6 +95,38 @@ on TestFilesAndProgramsOfAScript
    TestAssertIs "with none of the securityPermissions", _Started("", "none permissions"), _Nothing()
 end TestFilesAndProgramsOfAScript
 
+-- A folder with a file and a folder in it
+private function _FolderToChange
+   local tFolder
+   put the tempName into tFolder
+   create folder tFolder
+   create folder tFolder & "/folder"
+   put "old" into url ("binfile:" & tFolder & "/file")
+   return tFolder
+end _FolderToChange
+
+private function _HasWhatItHad pFolder
+   return files(pFolder) is "file" and folders(pFolder) is ".." & return & "folder"
+end _HasWhatItHad
+
+on TestFilesThatAScriptMayNotChange
+   _StartsStacks
+   local tFolder, tCommand, tNothing, tRights
+   put _FolderToChange() into tFolder
+   repeat for each item tCommand in "rename file,rename folder,rename,create folder,delete folder,delete file"
+      put tCommand & ": not allowed" & return after tNothing
+   end repeat
+   repeat for each item tRights in "secure,none,network"
+      TestAssertIs "with" && tRights, _Started("", tRights && "changes" && quote & tFolder & quote), tNothing
+      TestAssert "nothing was changed with" && tRights, _HasWhatItHad(tFolder)
+   end repeat
+   replace " not allowed" with " " in tNothing
+   TestAssertIs "with all rights", _Started("", "changes" && quote & tFolder & quote), tNothing
+   TestAssert "all was changed", files(tFolder) is empty and folders(tFolder) is ".." & return & "folder 3"
+   delete folder tFolder & "/folder 3"
+   delete folder tFolder
+end TestFilesThatAScriptMayNotChange
+
 -- The URLs of files tell it in the result, where other commands throw an error
 on TestUrlsOfFilesOfAScript
    _StartsStacks
