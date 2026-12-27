@@ -475,6 +475,7 @@
 			# Group "Exec"
 			'src/exec.h',
 			'src/exec-array.h',
+			'src/exec-array-encode.h',
 			'src/exec-context.h',
 			'src/exec-datetime.h',
 			'src/exec-debugging.h',
@@ -519,6 +520,7 @@
 			'src/exec.cpp',
 			'src/exec-ad.cpp',
 			'src/exec-array.cpp',
+			'src/exec-array-encode.cpp',
 			'src/exec-addressbook.cpp',
 			'src/exec-busyindicator.cpp',
 			'src/exec-calendar.cpp',
