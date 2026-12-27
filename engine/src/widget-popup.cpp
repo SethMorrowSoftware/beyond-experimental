@@ -338,7 +338,7 @@ extern "C" MC_DLLEXPORT_DEF MCStringRef MCWidgetExecPopupMenuAtLocation(MCString
 		MCGPoint t_point;
 		MCCanvasPointGetMCGPoint(p_at, t_point);
 		
-		t_at = MCGPointToMCPoint(MCWidgetMapPointToGlobal(MCcurrentwidget, t_point));
+		t_at = MCGPointToMCPoint(MCWidgetMapPointToGlobal(MCWidgetGetCurrent(), t_point));
 		t_at_ptr = &t_at;
 	}
 	
@@ -431,7 +431,7 @@ extern "C" MC_DLLEXPORT_DEF MCValueRef MCWidgetExecPopupAtLocationWithProperties
 	MCCanvasPointGetMCGPoint(p_at, t_point);
 	
     MCWidget *t_host;
-    t_host = MCWidgetGetHost(MCcurrentwidget);
+    t_host = MCWidgetGetHost(MCWidgetGetCurrent());
     
     if (!t_host->getstack()->getopened() || !t_host->getstack()->isvisible())
     {
@@ -439,7 +439,7 @@ extern "C" MC_DLLEXPORT_DEF MCValueRef MCWidgetExecPopupAtLocationWithProperties
     }
     
     MCPoint t_at;
-	t_at = t_host->getstack()->stacktogloballoc(MCGPointToMCPoint(MCWidgetMapPointToGlobal(MCcurrentwidget, t_point)));
+	t_at = t_host->getstack()->stacktogloballoc(MCGPointToMCPoint(MCWidgetMapPointToGlobal(MCWidgetGetCurrent(), t_point)));
     
 	MCNewAutoNameRef t_kind;
 	/* UNCHECKED */ MCNameCreate(p_kind, &t_kind);
@@ -461,7 +461,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalIsPopup(bool &r_popup)
     if (!MCWidgetEnsureCurrentWidget())
         return;
 	
-	r_popup = s_widget_popup != nil && MCWidgetGetHost(MCcurrentwidget) == s_widget_popup->getpopupwidget();
+	r_popup = s_widget_popup != nil && MCWidgetGetHost(MCWidgetGetCurrent()) == s_widget_popup->getpopupwidget();
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetExecClosePopupWithResult(MCValueRef p_result)

@@ -497,7 +497,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 
 	MCThemeOpen();
 
-    MCwidgeteventmanager = new (nothrow) MCWidgetEventManager;
+    MCWidgetEventsInitialize();
     
     /* Now that the script engine state has been initialized, we can load all
      * builtin extensions. */
@@ -630,7 +630,7 @@ int X_close(void)
 	
 	MCPrintingFinalize();
 	
-    delete MCwidgeteventmanager;
+    MCWidgetEventsFinalize();
     
 #if defined(MCSSL) && !defined(_MOBILE)
 	ShutdownSSL();

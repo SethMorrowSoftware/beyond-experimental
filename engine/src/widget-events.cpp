@@ -99,7 +99,23 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetEventManager* MCwidgeteventmanager = nil;
+static MCWidgetEventManager *s_event_manager = nil;
+
+MCWidgetEventManager *MCWidgetGetEventManager(void)
+{
+    return s_event_manager;
+}
+
+void MCWidgetEventsInitialize(void)
+{
+    s_event_manager = new (nothrow) MCWidgetEventManager;
+}
+
+void MCWidgetEventsFinalize(void)
+{
+    delete s_event_manager;
+    s_event_manager = nil;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 

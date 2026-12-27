@@ -791,7 +791,7 @@ void MCWidgetBase::PlaceWidget(MCWidgetRef p_child, MCWidgetRef p_other_widget, 
         t_child -> OnOpen();
     
     // Tell the eventmanager that the child widget has been placed.
-    MCwidgeteventmanager -> widget_appearing(p_child);
+    MCWidgetGetEventManager() -> widget_appearing(p_child);
     
     // Force a redraw.
     MCWidgetRedrawAll(p_child);
@@ -821,7 +821,7 @@ void MCWidgetBase::UnplaceWidget(MCWidgetRef p_child)
         return;
     
     // Tell the eventmanager that the child widget has been unplaced.
-    MCwidgeteventmanager -> widget_disappearing(p_child);
+    MCWidgetGetEventManager() -> widget_disappearing(p_child);
     
     // Reparent the widget.
     MCWidgetRedrawAll(p_child);
@@ -1545,9 +1545,16 @@ MCWidgetRoot *MCWidgetAsRoot(MCWidgetRef self)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static MCWidgetRef s_current_widget = nil;
+
+MCWidgetRef MCWidgetGetCurrent(void)
+{
+    return s_current_widget;
+}
+
 void *MCWidgetEnter(MCScriptInstanceRef p_instance, void *p_host_ptr)
 {
-    void *t_cookie = MCcurrentwidget;
+    void *t_cookie = s_current_widget;
     
     auto t_widget = static_cast<MCWidgetRef>(p_host_ptr);
     
@@ -1560,7 +1567,7 @@ void *MCWidgetEnter(MCScriptInstanceRef p_instance, void *p_host_ptr)
         t_host->lockforexecution();
     
     // Update the current widget context
-    MCcurrentwidget = t_widget;
+    s_current_widget = t_widget;
     
     return t_cookie;
 }
@@ -1568,7 +1575,7 @@ void *MCWidgetEnter(MCScriptInstanceRef p_instance, void *p_host_ptr)
 void MCWidgetLeave(MCScriptInstanceRef p_instance, void *p_host_ptr, void *p_cookie)
 {
     auto t_old_widget = static_cast<MCWidgetRef>(p_cookie);
-    MCcurrentwidget = t_old_widget;
+    s_current_widget = t_old_widget;
 
     auto t_widget = static_cast<MCWidgetRef>(p_host_ptr);
     

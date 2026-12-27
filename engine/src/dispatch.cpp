@@ -607,7 +607,7 @@ void MCDispatch::wmdrag(Window w)
 			}
 			else
 			{
-				MCwidgeteventmanager->event_munfocus(t_candidate.GetAs<MCWidget>());
+				MCWidgetGetEventManager()->event_munfocus(t_candidate.GetAs<MCWidget>());
 			}
 
 			// (A handler of mouseRelease may delete it. What it had to drag still is)
@@ -1485,7 +1485,7 @@ void MCDispatch::dodrop(bool p_source)
         
 #ifdef WIDGETS_HANDLE_DND
         if (t_source->gettype() == CT_WIDGET)
-            MCwidgeteventmanager->event_dnd_end(t_source.GetAs<MCWidget>());
+            MCWidgetGetEventManager()->event_dnd_end(t_source.GetAs<MCWidget>());
         else
 #endif
             t_source -> message(MCM_drag_end);
@@ -1613,7 +1613,7 @@ void MCDispatch::dodrop(bool p_source)
 #ifdef WIDGETS_HANDLE_DND
         if (t_destination->gettype() == CT_WIDGET)
         {
-            MCwidgeteventmanager->event_dnd_drop(t_destination.GetAs<MCWidget>());
+            MCWidgetGetEventManager()->event_dnd_drop(t_destination.GetAs<MCWidget>());
             t_auto_drop = false;
         }
         else
@@ -1666,7 +1666,7 @@ void MCDispatch::dodrop(bool p_source)
 #ifdef WIDGETS_HANDLE_DND
         if (t_source->gettype() == CT_WIDGET)
         {
-            MCwidgeteventmanager->event_dnd_end(t_source.GetAs<MCWidget>());
+            MCWidgetGetEventManager()->event_dnd_end(t_source.GetAs<MCWidget>());
             t_auto_end = false;
         }
         else

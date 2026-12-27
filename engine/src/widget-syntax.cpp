@@ -79,7 +79,7 @@ bool MCWidgetThrowNotAChildOfThisWidgetError(void)
 
 bool MCWidgetEnsureCurrentWidget(void)
 {
-    if (MCcurrentwidget == nil)
+    if (MCWidgetGetCurrent() == nil)
         return MCWidgetThrowNoCurrentWidgetError();
     
     return true;
@@ -90,7 +90,7 @@ bool MCWidgetEnsureCurrentWidgetIsRoot(void)
     if (!MCWidgetEnsureCurrentWidget())
         return false;
     
-    if (!MCWidgetIsRoot(MCcurrentwidget))
+    if (!MCWidgetIsRoot(MCWidgetGetCurrent()))
         return MCWidgetThrowNotSupportedInChildWidgetError();
     
     return true;
@@ -102,7 +102,7 @@ bool MCWidgetEnsureCanManipulateWidget(MCWidgetRef p_other_widget)
     t_owner = MCWidgetGetOwner(p_other_widget);
     
     if (t_owner != nil &&
-        t_owner != MCcurrentwidget)
+        t_owner != MCWidgetGetCurrent())
         return MCWidgetThrowNotAChildOfThisWidgetError();
     
     return true;
@@ -115,7 +115,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetExecRedrawAll(void)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetRedrawAll(MCcurrentwidget);
+    MCWidgetRedrawAll(MCWidgetGetCurrent());
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetExecScheduleTimerIn(double p_after)
@@ -123,7 +123,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetExecScheduleTimerIn(double p_after)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetScheduleTimerIn(MCcurrentwidget, p_after);
+    MCWidgetScheduleTimerIn(MCWidgetGetCurrent(), p_after);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetExecCancelTimer(void)
@@ -131,7 +131,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetExecCancelTimer(void)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetCancelTimer(MCcurrentwidget);
+    MCWidgetCancelTimer(MCWidgetGetCurrent());
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalInEditMode(bool& r_in_edit_mode)
@@ -144,7 +144,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetExecTriggerAll(void)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetTriggerAll(MCcurrentwidget);
+    MCWidgetTriggerAll(MCWidgetGetCurrent());
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetExecTriggerAllInWidget(MCWidgetRef p_widget)
@@ -159,18 +159,18 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyScriptObject(MCScriptObjectRef& r_
     if (!MCWidgetEnsureCurrentWidgetIsRoot())
         return;
     
-    if (!MCEngineScriptObjectCreate(MCWidgetGetHost(MCcurrentwidget), 0, r_script_object))
+    if (!MCEngineScriptObjectCreate(MCWidgetGetHost(MCWidgetGetCurrent()), 0, r_script_object))
         return;
 }
 
-// This should only be called internally when MCcurrentwidget is known
+// This should only be called internally when MCWidgetGetCurrent() is known
 // to be a non-root widget.
 void MCWidgetExecPostToParentWithArguments(MCStringRef p_message, MCProperListRef p_arguments)
 {
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCAssert(!MCWidgetIsRoot(MCcurrentwidget));
+    MCAssert(!MCWidgetIsRoot(MCWidgetGetCurrent()));
     
     MCAutoStringRef t_modified_name;
     if (!MCStringFormat(&t_modified_name, "On%@", p_message))
@@ -183,9 +183,9 @@ void MCWidgetExecPostToParentWithArguments(MCStringRef p_message, MCProperListRe
     // Note: At the moment 'post' isn't really a post in this case - it calls
     //   the handler immediately.
     MCWidgetRef t_old_target;
-    t_old_target = MCwidgeteventmanager -> SetTargetWidget(MCcurrentwidget);
-    MCWidgetPost(MCWidgetGetOwner(MCcurrentwidget), *t_message, p_arguments);
-    MCwidgeteventmanager -> SetTargetWidget(t_old_target);
+    t_old_target = MCWidgetGetEventManager() -> SetTargetWidget(MCWidgetGetCurrent());
+    MCWidgetPost(MCWidgetGetOwner(MCWidgetGetCurrent()), *t_message, p_arguments);
+    MCWidgetGetEventManager() -> SetTargetWidget(t_old_target);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -195,7 +195,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyName(MCStringRef& r_name)
 	if (!MCWidgetEnsureCurrentWidget())
 		return;
 	
-	r_name = MCValueRetain(MCNameGetString(MCWidgetGetHost(MCcurrentwidget) -> getname()));
+	r_name = MCValueRetain(MCNameGetString(MCWidgetGetHost(MCWidgetGetCurrent()) -> getname()));
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyBounds(MCCanvasRectangleRef& r_rect)
@@ -204,7 +204,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyBounds(MCCanvasRectangleRef& r_rec
         return;
     
     MCGRectangle t_frame;
-    t_frame = MCWidgetGetFrame(MCcurrentwidget);
+    t_frame = MCWidgetGetFrame(MCWidgetGetCurrent());
     MCCanvasRectangleCreateWithMCGRectangle(MCGRectangleMake(0.0f, 0.0f, t_frame . size . width, t_frame . size . height), r_rect);
 }
 
@@ -213,7 +213,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyWidth(MCNumberRef& r_width)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCNumberCreateWithReal(MCWidgetGetFrame(MCcurrentwidget) . size . width, r_width);
+    MCNumberCreateWithReal(MCWidgetGetFrame(MCWidgetGetCurrent()) . size . width, r_width);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyHeight(MCNumberRef& r_height)
@@ -221,7 +221,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyHeight(MCNumberRef& r_height)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCNumberCreateWithReal(MCWidgetGetFrame(MCcurrentwidget) . size . height, r_height);
+    MCNumberCreateWithReal(MCWidgetGetFrame(MCWidgetGetCurrent()) . size . height, r_height);
 }
 
 // AL-2015-08-27: [[ Bug 15773 ]] Reinstate MCWidgetGetMyRectangle
@@ -230,7 +230,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyRectangle(MCCanvasRectangleRef& r_
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCCanvasRectangleCreateWithMCGRectangle(MCWidgetGetFrame(MCcurrentwidget), r_rect);
+    MCCanvasRectangleCreateWithMCGRectangle(MCWidgetGetFrame(MCWidgetGetCurrent()), r_rect);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyFont(MCCanvasFontRef& r_canvas_font)
@@ -239,7 +239,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyFont(MCCanvasFontRef& r_canvas_fon
         return;
     
     MCAutoCustomPointer<struct MCFont, MCFontRelease> t_font;
-    if (!MCWidgetCopyFont(MCcurrentwidget, &t_font))
+    if (!MCWidgetCopyFont(MCWidgetGetCurrent(), &t_font))
         return;
     
     if (!MCCanvasFontCreateWithMCFont(*t_font, r_canvas_font))
@@ -251,7 +251,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyEnabled(bool& r_enabled)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    r_enabled = !MCWidgetGetDisabled(MCcurrentwidget);
+    r_enabled = !MCWidgetGetDisabled(MCWidgetGetCurrent());
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyDisabled(bool& r_disabled)
@@ -259,7 +259,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyDisabled(bool& r_disabled)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    r_disabled = MCWidgetGetDisabled(MCcurrentwidget);
+    r_disabled = MCWidgetGetDisabled(MCWidgetGetCurrent());
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPaint(uinteger_t p_type, MCCanvasPaintRef& r_paint)
@@ -268,7 +268,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPaint(uinteger_t p_type, MCCanvasP
         return;
     
     MCWidget *t_host;
-    t_host = MCWidgetGetHost(MCcurrentwidget);
+    t_host = MCWidgetGetHost(MCWidgetGetCurrent());
     
     // If getforecolor() returns true then we have a solid color.
     MCColor t_color;
@@ -389,7 +389,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPaintForAppearance(uinteger_t p_ty
         return;
     
     MCWidget *t_host;
-    t_host = MCWidgetGetHost(MCcurrentwidget);
+    t_host = MCWidgetGetHost(MCWidgetGetCurrent());
     
     uint2 t_index;
     if (t_host != nil && t_host -> getcindex((uint2)p_type, t_index) && MCWidgetIsInDarkAppearance(t_host))
@@ -421,7 +421,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyAppearanceIsDark(bool& r_dark)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    r_dark = MCWidgetIsInDarkAppearance(MCWidgetGetHost(MCcurrentwidget));
+    r_dark = MCWidgetIsInDarkAppearance(MCWidgetGetHost(MCWidgetGetCurrent()));
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPixelScale(MCCanvasFloat& r_pixel_scale)
@@ -429,7 +429,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPixelScale(MCCanvasFloat& r_pixel_
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    r_pixel_scale = MCWidgetGetHost(MCcurrentwidget)->getstack()->view_getbackingscale();
+    r_pixel_scale = MCWidgetGetHost(MCWidgetGetCurrent())->getstack()->view_getbackingscale();
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMousePosition(bool p_current, MCCanvasPointRef& r_point)
@@ -441,13 +441,13 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMousePosition(bool p_current, MCCanv
     
     coord_t t_x, t_y;
     if (p_current)
-        MCwidgeteventmanager->GetAsynchronousMousePosition(t_x, t_y);
+        MCWidgetGetEventManager()->GetAsynchronousMousePosition(t_x, t_y);
     else
-        MCwidgeteventmanager->GetSynchronousMousePosition(t_x, t_y);
+        MCWidgetGetEventManager()->GetSynchronousMousePosition(t_x, t_y);
     
     MCGPoint t_gpoint;
     t_gpoint = MCGPointMake(t_x, t_y);
-    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCcurrentwidget, t_gpoint), r_point);
+    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCWidgetGetCurrent(), t_gpoint), r_point);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -461,13 +461,13 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetClickPosition(bool p_current, MCCanv
     
     coord_t t_x, t_y;
     if (p_current)
-        MCwidgeteventmanager->GetAsynchronousClickPosition(t_x, t_y);
+        MCWidgetGetEventManager()->GetAsynchronousClickPosition(t_x, t_y);
     else
-        MCwidgeteventmanager->GetSynchronousClickPosition(t_x, t_y);
+        MCWidgetGetEventManager()->GetSynchronousClickPosition(t_x, t_y);
     
     MCGPoint t_gpoint;
     t_gpoint = MCGPointMake(t_x, t_y);
-    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCcurrentwidget, t_gpoint), r_point);
+    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCWidgetGetCurrent(), t_gpoint), r_point);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetClickButton(bool p_current, unsigned int& r_button)
@@ -477,7 +477,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetClickButton(bool p_current, unsigned
     
     // TODO: Implement asynchronous version.
     if (!p_current)
-        MCwidgeteventmanager -> GetSynchronousClickButton(r_button);
+        MCWidgetGetEventManager() -> GetSynchronousClickButton(r_button);
     else
         MCErrorThrowGeneric(MCSTR("'the current click button' is not implemented yet"));
 }
@@ -489,7 +489,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetClickCount(bool p_current, unsigned 
     
     // TODO: Implement asynchronous version.
     if (!p_current)
-        MCwidgeteventmanager -> GetSynchronousClickCount(r_count);
+        MCWidgetGetEventManager() -> GetSynchronousClickCount(r_count);
     else
         MCErrorThrowGeneric(MCSTR("'the current click count' is not implemented yet"));
 }
@@ -502,7 +502,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetTouchId(MCValueRef& r_id)
         return;
     
     integer_t t_id;
-    if (!MCwidgeteventmanager->GetActiveTouch(t_id))
+    if (!MCWidgetGetEventManager()->GetActiveTouch(t_id))
     {
         r_id = MCValueRetain(kMCNull);
         return;
@@ -518,14 +518,14 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetTouchPosition(MCValueRef& r_point)
     
     integer_t t_id;
     MCPoint t_position;
-    if (!MCwidgeteventmanager->GetActiveTouch(t_id) ||
-        !MCwidgeteventmanager->GetTouchPosition(t_id, t_position))
+    if (!MCWidgetGetEventManager()->GetActiveTouch(t_id) ||
+        !MCWidgetGetEventManager()->GetTouchPosition(t_id, t_position))
     {
         r_point = MCValueRetain(kMCNull);
         return;
     }
 
-    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCcurrentwidget, MCPointToMCGPoint(t_position)), (MCCanvasPointRef&)r_point);
+    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCWidgetGetCurrent(), MCPointToMCGPoint(t_position)), (MCCanvasPointRef&)r_point);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetNumberOfTouches(uinteger_t& r_count)
@@ -533,7 +533,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetNumberOfTouches(uinteger_t& r_count)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    r_count = MCwidgeteventmanager->GetTouchCount();
+    r_count = MCWidgetGetEventManager()->GetTouchCount();
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetPositionOfTouch(integer_t p_id, MCValueRef& r_point)
@@ -542,13 +542,13 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetPositionOfTouch(integer_t p_id, MCVa
         return;
     
     MCPoint t_position;
-    if (!MCwidgeteventmanager->GetTouchPosition(p_id, t_position))
+    if (!MCWidgetGetEventManager()->GetTouchPosition(p_id, t_position))
     {
         r_point = MCValueRetain(kMCNull);
         return;
     }
     
-    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCcurrentwidget, MCPointToMCGPoint(t_position)), (MCCanvasPointRef&)r_point);
+    /* UNCHECKED */ MCCanvasPointCreateWithMCGPoint(MCWidgetMapPointFromGlobal(MCWidgetGetCurrent(), MCPointToMCGPoint(t_position)), (MCCanvasPointRef&)r_point);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetTouchIDs(MCValueRef& r_touch_ids)
@@ -557,7 +557,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetTouchIDs(MCValueRef& r_touch_ids)
         return;
     
     MCAutoProperListRef t_touch_ids;
-    if (!MCwidgeteventmanager->GetTouchIDs(&t_touch_ids) ||
+    if (!MCWidgetGetEventManager()->GetTouchIDs(&t_touch_ids) ||
         MCProperListIsEmpty(*t_touch_ids))
     {
         r_touch_ids = MCValueRetain(kMCNull);
@@ -588,7 +588,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalThisWidget(MCWidgetRef& r_widget)
 	if (!MCWidgetEnsureCurrentWidget())
 		return;
 	
-	r_widget = MCValueRetain(MCcurrentwidget);
+	r_widget = MCValueRetain(MCWidgetGetCurrent());
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalTheTarget(MCWidgetRef& r_widget)
@@ -597,7 +597,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalTheTarget(MCWidgetRef& r_widget)
         return;
     
     MCWidgetRef t_target;
-    t_target = MCwidgeteventmanager -> GetTargetWidget();
+    t_target = MCWidgetGetEventManager() -> GetTargetWidget();
     if (t_target != nil)
         MCValueRetain(t_target);
     r_widget = t_target;
@@ -608,7 +608,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalMyChildren(MCProperListRef& r_child
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetCopyChildren(MCcurrentwidget, r_children);
+    MCWidgetCopyChildren(MCWidgetGetCurrent(), r_children);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalANewWidget(MCStringRef p_kind, MCWidgetRef& r_widget)
@@ -624,7 +624,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetExecPlaceWidget(MCWidgetRef p_widget)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetPlaceWidget(MCcurrentwidget, p_widget, nil, false);
+    MCWidgetPlaceWidget(MCWidgetGetCurrent(), p_widget, nil, false);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetExecPlaceWidgetAt(MCWidgetRef p_widget, bool p_at_bottom)
@@ -632,7 +632,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetExecPlaceWidgetAt(MCWidgetRef p_widget,
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetPlaceWidget(MCcurrentwidget, p_widget, nil, p_at_bottom);
+    MCWidgetPlaceWidget(MCWidgetGetCurrent(), p_widget, nil, p_at_bottom);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetExecPlaceWidgetRelative(MCWidgetRef p_widget, bool p_is_below, MCWidgetRef p_other_widget)
@@ -640,7 +640,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetExecPlaceWidgetRelative(MCWidgetRef p_w
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetPlaceWidget(MCcurrentwidget, p_widget, p_other_widget, p_is_below);
+    MCWidgetPlaceWidget(MCWidgetGetCurrent(), p_widget, p_other_widget, p_is_below);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetExecUnplaceWidget(MCWidgetRef p_widget)
@@ -648,7 +648,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetExecUnplaceWidget(MCWidgetRef p_widget)
     if (!MCWidgetEnsureCurrentWidget())
         return;
     
-    MCWidgetUnplaceWidget(MCcurrentwidget, p_widget);
+    MCWidgetUnplaceWidget(MCWidgetGetCurrent(), p_widget);
 }
 
 //////////
@@ -966,7 +966,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyNativeLayer(void *&r_native_layer)
 	if (!MCWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetGetNativeLayerOfWidget(MCcurrentwidget, r_native_layer);
+	MCWidgetGetNativeLayerOfWidget(MCWidgetGetCurrent(), r_native_layer);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetSetMyNativeLayer(void *p_native_layer)
@@ -974,7 +974,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetSetMyNativeLayer(void *p_native_layer)
 	if (!MCWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetSetNativeLayerOfWidget(p_native_layer, MCcurrentwidget);
+	MCWidgetSetNativeLayerOfWidget(p_native_layer, MCWidgetGetCurrent());
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyNativeLayerCanRenderToContext(bool &r_can_render)
@@ -982,7 +982,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyNativeLayerCanRenderToContext(bool
 	if (!MCWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetGetNativeLayerCanRenderToContext(MCcurrentwidget, r_can_render);
+	MCWidgetGetNativeLayerCanRenderToContext(MCWidgetGetCurrent(), r_can_render);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetSetMyNativeLayerCanRenderToContext(bool p_can_render)
@@ -990,7 +990,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetSetMyNativeLayerCanRenderToContext(bool
 	if (!MCWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetSetNativeLayerCanRenderToContext(p_can_render, MCcurrentwidget);
+	MCWidgetSetNativeLayerCanRenderToContext(p_can_render, MCWidgetGetCurrent());
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyStackNativeView(void *&r_view)
@@ -998,7 +998,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyStackNativeView(void *&r_view)
 	if (!MCWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetGetStackNativeViewOfWidget(MCcurrentwidget, r_view);
+	MCWidgetGetStackNativeViewOfWidget(MCWidgetGetCurrent(), r_view);
 }
 
 extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyStackNativeDisplay(void *&r_display)
@@ -1006,7 +1006,7 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyStackNativeDisplay(void *&r_displa
 	if (!MCWidgetEnsureCurrentWidget())
 		return;
 	
-	MCWidgetGetStackNativeDisplayOfWidget(MCcurrentwidget, r_display);
+	MCWidgetGetStackNativeDisplayOfWidget(MCWidgetGetCurrent(), r_display);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -71,10 +71,6 @@ void MCCanvasPop(uintptr_t p_cookie);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidgetRef MCcurrentwidget;
-
-////////////////////////////////////////////////////////////////////////////////
-
 MCWidget::MCWidget(void)
 {
     m_kind = nil;
@@ -116,7 +112,7 @@ void MCWidget::bind(MCNameRef p_kind, MCValueRef p_rep)
     
     // Make sure it is in sync with the current state of this object.
     if (t_success && opened != 0)
-        MCwidgeteventmanager -> event_open(this);
+        MCWidgetGetEventManager() -> event_open(this);
     
     // We always record the kind.
     m_kind = MCValueRetain(p_kind);
@@ -157,14 +153,14 @@ void MCWidget::kfocus(void)
 	MCControl::kfocus();
 	if (getstate(CS_KFOCUSED))
         if (m_widget != nil)
-            MCwidgeteventmanager->event_kfocus(this);
+            MCWidgetGetEventManager()->event_kfocus(this);
 }
 
 void MCWidget::kunfocus(void)
 {
 	if (getstate(CS_KFOCUSED))
         if (m_widget != nil)
-            MCwidgeteventmanager->event_kunfocus(this);
+            MCWidgetGetEventManager()->event_kunfocus(this);
 	MCControl::kunfocus();
 }
 
@@ -172,7 +168,7 @@ Boolean MCWidget::kdown(MCStringRef p_key_string, KeySym p_key)
 {
     // Only send the key down event to the widget if in browse mode
     if (m_widget != nil && getstack() -> gettool(this) == T_BROWSE)
-        if (MCwidgeteventmanager->event_kdown(this, p_key_string, p_key))
+        if (MCWidgetGetEventManager()->event_kdown(this, p_key_string, p_key))
             return True;
 
 	return MCControl::kdown(p_key_string, p_key);
@@ -182,7 +178,7 @@ Boolean MCWidget::kup(MCStringRef p_key_string, KeySym p_key)
 {
     // Only send the key up event to the widget if in browse mode
     if (m_widget != nil && getstack() -> gettool(this) == T_BROWSE)
-        if (MCwidgeteventmanager->event_kup(this, p_key_string, p_key))
+        if (MCWidgetGetEventManager()->event_kup(this, p_key_string, p_key))
             return True;
     
     return MCControl::kup(p_key_string, p_key);
@@ -197,7 +193,7 @@ Boolean MCWidget::mdown(uint2 p_which)
 	{
 	case T_BROWSE:
         if (m_widget != nil)
-            MCwidgeteventmanager->event_mdown(this, p_which);
+            MCWidgetGetEventManager()->event_mdown(this, p_which);
 		break;
 
 	case T_POINTER:
@@ -227,7 +223,7 @@ Boolean MCWidget::mup(uint2 p_which, bool p_release)
 	{
 	case T_BROWSE:
         if (m_widget != nil)
-            MCwidgeteventmanager->event_mup(this, p_which, p_release);
+            MCWidgetGetEventManager()->event_mup(this, p_which, p_release);
 		break;
 
 	case T_POINTER:
@@ -265,7 +261,7 @@ Boolean MCWidget::mfocus(int2 p_x, int2 p_y)
 	my = p_y;
     
     if (m_widget != nil)
-        return MCwidgeteventmanager->event_mfocus(this, p_x, p_y);
+        return MCWidgetGetEventManager()->event_mfocus(this, p_x, p_y);
     
     return False;
 }
@@ -284,14 +280,14 @@ void MCWidget::munfocus(void)
 	}
 	
     if (m_widget != nil)
-        MCwidgeteventmanager->event_munfocus(this);
+        MCWidgetGetEventManager()->event_munfocus(this);
 }
 
 void MCWidget::mdrag(void)
 {
 #ifdef WIDGETS_HANDLE_DND
     if (m_widget != nil)
-        MCwidgeteventmanager->event_mdrag(this);
+        MCWidgetGetEventManager()->event_mdrag(this);
 #else
 	MCControl::mdrag();
 #endif
@@ -300,14 +296,14 @@ void MCWidget::mdrag(void)
 Boolean MCWidget::doubledown(uint2 p_which)
 {
     if (m_widget != nil)
-        return MCwidgeteventmanager->event_doubledown(this, p_which);
+        return MCWidgetGetEventManager()->event_doubledown(this, p_which);
     return False;
 }
 
 Boolean MCWidget::doubleup(uint2 p_which)
 {
     if (m_widget != nil)
-        return MCwidgeteventmanager->event_doubleup(this, p_which);
+        return MCWidgetGetEventManager()->event_doubleup(this, p_which);
     return False;
 }
 
@@ -318,7 +314,7 @@ MCObject* MCWidget::hittest(int32_t x, int32_t y)
         return nil;
     
     if (m_widget != nil)
-        return MCwidgeteventmanager->event_hittest(this, x, y);
+        return MCWidgetGetEventManager()->event_hittest(this, x, y);
     return nil;
 }
 
@@ -327,7 +323,7 @@ void MCWidget::timer(MCNameRef p_message, MCParameter *p_parameters)
     if (p_message == MCM_internal)
     {
         if (m_widget != nil)
-            MCwidgeteventmanager->event_timer(this, p_message, p_parameters);
+            MCWidgetGetEventManager()->event_timer(this, p_message, p_parameters);
     }
     else
     {
@@ -338,7 +334,7 @@ void MCWidget::timer(MCNameRef p_message, MCParameter *p_parameters)
 void MCWidget::recompute(void)
 {
     if (m_widget != nil)
-        MCwidgeteventmanager->event_recompute(this);
+        MCWidgetGetEventManager()->event_recompute(this);
 }
 
 void MCWidget::toolchanged(Tool p_new_tool)
@@ -346,7 +342,7 @@ void MCWidget::toolchanged(Tool p_new_tool)
 	MCControl::toolchanged(p_new_tool);
 
 	if (m_widget != nil)
-		MCwidgeteventmanager -> event_toolchanged(this, p_new_tool);
+		MCWidgetGetEventManager() -> event_toolchanged(this, p_new_tool);
 }
 
 void MCWidget::layerchanged()
@@ -354,7 +350,7 @@ void MCWidget::layerchanged()
 	MCControl::layerchanged();
 
 	if (m_widget != nil)
-		MCwidgeteventmanager -> event_layerchanged(this);
+		MCWidgetGetEventManager() -> event_layerchanged(this);
 }
 
 void MCWidget::visibilitychanged(bool p_visible)
@@ -362,7 +358,7 @@ void MCWidget::visibilitychanged(bool p_visible)
 	MCControl::visibilitychanged(p_visible);
 	
 	if (m_widget != nil)
-		MCwidgeteventmanager -> event_visibilitychanged(this, p_visible);
+		MCWidgetGetEventManager() -> event_visibilitychanged(this, p_visible);
 }
 
 void MCWidget::geometrychanged(const MCRectangle &p_rect)
@@ -370,7 +366,7 @@ void MCWidget::geometrychanged(const MCRectangle &p_rect)
 	MCControl::geometrychanged(p_rect);
 
 	if (m_widget != nil)
-		MCwidgeteventmanager -> event_setrect(this, p_rect);
+		MCWidgetGetEventManager() -> event_setrect(this, p_rect);
 }
 
 Boolean MCWidget::del(bool p_check_flag)
@@ -441,7 +437,7 @@ Boolean MCWidget::delforundo(bool p_check_flag)
 void MCWidget::OnOpen()
 {
 	if (m_widget != nil)
-		MCwidgeteventmanager -> event_open(this);
+		MCWidgetGetEventManager() -> event_open(this);
 	
 	MCControl::OnOpen();
 }
@@ -451,7 +447,7 @@ void MCWidget::OnClose()
 	MCControl::OnClose();
 	
 	if (m_widget != nil)
-		MCwidgeteventmanager -> event_close(this);
+		MCWidgetGetEventManager() -> event_close(this);
 }
 
 Exec_stat MCWidget::handle(Handler_type p_type, MCNameRef p_method, MCParameter *p_parameters, MCObject *p_passing_object)
@@ -510,7 +506,7 @@ void MCWidget::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
         {
             MCGContextRef t_gcontext;
             t_gcontext = ((MCGraphicsContext *)dc) -> getgcontextref();
-            MCwidgeteventmanager->event_paint(this, t_gcontext);
+            MCWidgetGetEventManager()->event_paint(this, t_gcontext);
         }
         else
         {
@@ -541,7 +537,7 @@ void MCWidget::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
                 MCGContextTranslateCTM(t_gcontext, -dirty . x, -dirty . y);
                 
                 MCGContextSave(t_gcontext);
-                MCwidgeteventmanager->event_paint(this, t_gcontext);
+                MCWidgetGetEventManager()->event_paint(this, t_gcontext);
                 MCGContextRestore(t_gcontext);
                 
                 t_success = MCGImageCreateWithRasterAndRelease(t_raster, t_image);

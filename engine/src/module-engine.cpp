@@ -50,6 +50,7 @@
 #include "module-engine.h"
 #include "widget.h"
 #include "libscript/script.h"
+#include "widget-ref.h"
 #include "filepath.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -637,15 +638,14 @@ extern "C" MC_DLLEXPORT_DEF MCValueRef MCEngineExecSendToScriptObject(bool p_is_
     return MCEngineExecSendToScriptObjectWithArguments(p_is_function, p_message, p_object, kMCEmptyProperList);
 }
 
-extern MCWidgetRef MCcurrentwidget;
 extern void MCWidgetExecPostToParentWithArguments(MCStringRef p_message, MCProperListRef p_arguments);
 
 MCObject* MCEngineCurrentContextObject(void)
 {
     MCObject *t_object = nullptr;
-    if (MCcurrentwidget)
+    if (MCWidgetGetCurrent())
     {
-        t_object = MCWidgetGetHost(MCcurrentwidget);
+        t_object = MCWidgetGetHost(MCWidgetGetCurrent());
     }
     else if (MCDefaultStackGet() != nil)
     {
@@ -718,7 +718,7 @@ extern "C" MC_DLLEXPORT_DEF void MCEngineExecPostToScriptObject(MCStringRef p_me
 
 extern "C" MC_DLLEXPORT_DEF void MCEngineExecPostWithArguments(MCStringRef p_message, MCProperListRef p_arguments)
 {
-    if (MCcurrentwidget && !MCWidgetIsRoot(MCcurrentwidget))
+    if (MCWidgetGetCurrent() && !MCWidgetIsRoot(MCWidgetGetCurrent()))
     {
         MCWidgetExecPostToParentWithArguments(p_message, p_arguments);
         return;

@@ -1398,7 +1398,7 @@ static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p
              * touches in a sequence (s_touches_for_widget == true), then
              * make sure all future touches are handled by the widget em and
              * don't fall through to the engine. */
-            if (MCwidgeteventmanager->event_touch(MCObjectCast<MCWidget>(t_target),
+            if (MCWidgetGetEventManager()->event_touch(MCObjectCast<MCWidget>(t_target),
                                                   p_id, p_phase, t_touch_loc.x, t_touch_loc.y) ||
                 s_touches_for_widget)
             {
