@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "debug.h"
 #include "scriptcontexts.h"
 #include "mcerror.h"
@@ -189,7 +189,7 @@ void MCServerDebugTrace(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 	if (!s_debugging)
 	{
 		s_action = kMCDebugActionNone;
-		MCexitall = True;
+		MCExitToTop::SetAsked(true);
 		MCDebugger::SetIsStepping(false);
 		return;
 	}
@@ -287,7 +287,7 @@ void MCServerDebugTrace(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 	{
 		s_action = kMCDebugActionNone;
 		MCDebugger::SetIsStepping(false);
-		MCexitall = True;
+		MCExitToTop::SetAsked(true);
 	}
 #endif
 }
@@ -320,7 +320,7 @@ void MCServerDebugBreak(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 	{
 		s_action = kMCDebugActionNone;
 		MCDebugger::SetIsStepping(false);
-		MCexitall = True;
+		MCExitToTop::SetAsked(true);
 	}
 #endif
 }
@@ -347,7 +347,7 @@ void MCServerDebugError(MCExecContext& ctxt, uint2 p_row, uint2 p_col, uint2 p_i
 	// Exit all
 	s_action = kMCDebugActionNone;
 	MCDebugger::SetIsStepping(false);
-	MCexitall = True;
+	MCExitToTop::SetAsked(true);
 #endif
 }
 

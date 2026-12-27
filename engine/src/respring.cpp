@@ -52,7 +52,7 @@ Software Foundation. */
 #include "newobj.h"
 #include "cmds.h"
 #include "mcerror.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
@@ -179,7 +179,7 @@ Boolean MCRespringDoRespring(void)
 
     // Closing the home stack quits — the engine goes on
     MCEngineCancelQuit();
-    MCexitall = False;
+    MCExitToTop::SetAsked(false);
 
 #endif /* OXT-TOM */
     // The closed stacks that wait to be destroyed
@@ -227,7 +227,7 @@ Boolean MCRespringDoRespring(void)
 
     // Reset quit/exit flags so the engine doesn't shut down
     MCEngineCancelQuit();
-    MCexitall = False;
+    MCExitToTop::SetAsked(false);
     MCDebugger::SetTraceAbort(false);
     MCDebugger::SetTraceReturn(false);
 

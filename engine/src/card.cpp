@@ -62,7 +62,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "widget.h"
 #include "graphics_util.h"
 
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "lockmessages.h"
@@ -826,12 +826,12 @@ Boolean MCCard::mdown(uint2 which)
 				break;
 			case T_POINTER:
 				// MW-2010-10-15: [[ Bug 9055 ]] Make sure the card script gets a chance to cancel selection handling
-				if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCexitall)
+				if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCExitToTop::IsAsked())
 					return True;
 
 				// MW-2010-11-24: [[ Bug 9194 ]] Make sure we reset exitall, otherwise the selectedObjectChanged message
 				//   won't be sent.
-				MCexitall = False;
+				MCExitToTop::SetAsked(false);
 
 				if (!(MCInputGetModifiers() & MS_SHIFT))
 					MCSelectedObjectsClear(true);

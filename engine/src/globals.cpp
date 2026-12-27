@@ -65,7 +65,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 
 #include "uncaughterror.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
@@ -173,10 +173,7 @@ void X_clear_globals(void)
 	MCTemplatesInitialize();
 	MCScreenInitialize();
 	
-	MCexitall = False;
-    
-
-    MCtrylock.Reset();
+	MCExitToTop::SetAsked(false);
 	MClockerrors = False;
 	MCFastPathsInitialize();
 	MCMessagesSetLocked(false);

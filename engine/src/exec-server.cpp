@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "filedefs.h"
 #include "osspec.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "exec.h"
 
 #include "srvsession.h"
@@ -182,7 +182,7 @@ void MCServerExecInclude(MCExecContext& ctxt, MCStringRef p_filename, bool p_is_
 void MCServerExecEcho(MCExecContext& ctxt, MCStringRef p_data)
 {
     if (!MCS_put(ctxt, kMCSPutOutput, p_data))
-		MCexitall = True;
+		MCExitToTop::SetAsked(true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

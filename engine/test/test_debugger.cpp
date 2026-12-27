@@ -22,10 +22,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "debug.h"
 #include "dispatch.h"
-#include "exec-keywords.h"
 #include "handler.h"
 #include "messagepath.h"
 #include "scriptcontexts.h"
+#include "scriptflow.h"
 #include "stack.h"
 #include "templateobjects.h"
 
@@ -277,9 +277,9 @@ TEST_F(standing_still, ends_with_the_engine)
 	};
 	run_test();
 	EXPECT_EQ(1, m_screen->waits);
-	EXPECT_TRUE(MCexitall);
+	EXPECT_TRUE(MCExitToTop::IsAsked());
 	EXPECT_EQ("1", done());
-	MCexitall = False;
+	MCExitToTop::SetAsked(false);
 }
 
 TEST_F(standing_still, its_window_can_be_closed)

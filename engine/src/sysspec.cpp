@@ -36,7 +36,7 @@
 #include "socket.h"
 #include "osspec.h"
 
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
@@ -149,7 +149,7 @@ static void handle_signal(int p_signal)
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");
 			MCEngineQuit();
-			MCexitall = True;
+			MCExitToTop::SetAsked(true);
 			break;
 		case SIGILL:
 		case SIGSEGV:
@@ -184,7 +184,7 @@ static void handle_signal(int p_signal)
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");
 			MCEngineQuit();
-			MCexitall = True;
+			MCExitToTop::SetAsked(true);
 			break;
 		case SIGILL:
 		case SIGSEGV:

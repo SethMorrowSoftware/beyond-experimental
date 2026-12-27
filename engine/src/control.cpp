@@ -43,7 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "parentscript.h"
 
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "inputstate.h"
@@ -1399,9 +1399,9 @@ void MCControl::start(Boolean canclone)
 {
 	// A handler of the messages may delete the control
 	MCObjectKeeper t_keeper(this);
-	if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCexitall)
+	if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCExitToTop::IsAsked())
 		return;
-	MCexitall = False;
+	MCExitToTop::SetAsked(false);
 	getstack()->kfocusset(NULL);
 	kunfocus();
 	

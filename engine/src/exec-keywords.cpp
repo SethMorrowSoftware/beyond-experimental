@@ -38,6 +38,7 @@
 #include "scriptdebugger.h"
 #include "exec-keywords.h"
 #include "keywords.h"
+#include "scriptflow.h"
 #include "exec-strings.h"
 #include "util.h"
 #include "parentscript.h"
@@ -49,8 +50,8 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCexitall;
-MCSemaphore MCtrylock("try");
+bool MCExitToTop::s_asked;
+int MCOpenTry::s_count;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -63,7 +64,7 @@ static Exec_stat MCKeywordsExecuteStatements(MCExecContext& ctxt, MCStatement *p
         if (MCScriptDebugger::IsFollowing())
         {
             MCB_trace(ctxt, tspr->getline(), tspr->getpos());
-            if (MCexitall)
+            if (MCExitToTop::IsAsked())
                 break;
         }
         ctxt . SetLineAndPos(tspr->getline(), tspr->getpos());
@@ -81,7 +82,7 @@ static Exec_stat MCKeywordsExecuteStatements(MCExecContext& ctxt, MCStatement *p
         switch(stat)
         {
             case ES_NORMAL:
-                if (MCexitall)
+                if (MCExitToTop::IsAsked())
                     return ES_NORMAL;
                 tspr = tspr->getnext();
                 break;
@@ -94,7 +95,7 @@ static Exec_stat MCKeywordsExecuteStatements(MCExecContext& ctxt, MCStatement *p
             case ES_EXIT_SWITCH:
                 return stat;
             case ES_ERROR:
-                if (MCexitall)
+                if (MCExitToTop::IsAsked())
                     return ES_NORMAL;
                 
                 ctxt . LegacyThrow(p_error);
@@ -212,7 +213,7 @@ void MCKeywordsExecCommandOrFunction(MCExecContext& ctxt, MCHandler *handler, MC
 	}
         
     if (is_function)
-        MCexitall = False;
+        MCExitToTop::SetAsked(false);
 
     Exec_stat stat;
     stat = ES_NOT_HANDLED;
@@ -420,7 +421,7 @@ void MCKeywordsExecuteRepeatStatements(MCExecContext& ctxt, MCStatement *stateme
         MCKeywordsExecuteNoStatements();
 
     r_done = false;
-    if ((stat == ES_NORMAL && MCexitall) || (stat != ES_NEXT_REPEAT && stat != ES_NORMAL))
+    if ((stat == ES_NORMAL && MCExitToTop::IsAsked()) || (stat != ES_NEXT_REPEAT && stat != ES_NORMAL))
     {
         r_done = true;
         if (stat != ES_EXIT_REPEAT)
@@ -436,7 +437,7 @@ void MCKeywordsExecuteRepeatStatements(MCExecContext& ctxt, MCStatement *stateme
     if (MCScriptDebugger::IsFollowing())
     {
         MCB_trace(ctxt, line, pos);
-        if (MCexitall)
+        if (MCExitToTop::IsAsked())
             r_done = true;
     }
 }
@@ -924,7 +925,7 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
 	// engine sent, whose error was written to the terminal (MCObject::message)
 	if (!MCeerror->isclear())
 		MCeerror->clear();
-	MCtrylock++;
+	MCOpenTry t_open;
 
 	// A try part with no statements (all commented out, say) still runs the
 	// finally part (Bug 19811).
@@ -938,7 +939,7 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
 		if (MCScriptDebugger::IsFollowing())
 		{
 			MCB_trace(ctxt, tspr->getline(), tspr->getpos());
-			if (MCexitall)
+			if (MCExitToTop::IsAsked())
 			{
 				retcode = ES_NORMAL;
 				break;
@@ -962,7 +963,7 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
 		{
             case ES_NORMAL:
                 tspr = tspr->getnext();
-                if (MCexitall)
+                if (MCExitToTop::IsAsked())
                 {
                     retcode = ES_NORMAL;
                     tspr = NULL;
@@ -981,7 +982,7 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
                 }
                 break;
             case ES_ERROR:
-                if (MCexitall)
+                if (MCExitToTop::IsAsked())
                 {
                     retcode = ES_NORMAL;
                     tspr = NULL;
@@ -1001,7 +1002,6 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
                     {
                         // An error in the catch or finally part is
                         // thrown, not dropped (Bug 19812).
-                        MCtrylock--;
                         ctxt . SetExecStat(ES_ERROR);
                         return;
                     }
@@ -1079,7 +1079,6 @@ void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatem
 	// ended the handler or the loop another way.
 	if (retcode == ES_ERROR)
 		t_pending_error . Restore();
-	MCtrylock--;
 	ctxt . SetExecStat(retcode);
 }
 
@@ -1087,7 +1086,7 @@ void MCKeywordsExecExit(MCExecContext& ctxt, Exec_stat stat)
 {
     if (stat == ES_EXIT_ALL)
 	{
-		MCexitall = True;
+		MCExitToTop::SetAsked(true);
 		ctxt . SetExecStat(ES_NORMAL);
         // SN-2014-09-17: [[ Bug 13430 ]] Missing return.
         return;

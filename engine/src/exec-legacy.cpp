@@ -28,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "scriptcontexts.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "util.h"
@@ -384,7 +384,7 @@ void MCLegacyExecDoMenu(MCExecContext& ctxt, MCStringRef p_option)
 			MCerrorptr = t_object;
 			t_stat = ES_ERROR;
 		}
-		else if (!MCexitall)
+		else if (!MCExitToTop::IsAsked())
 			t_stat = t_object -> dispatch(HT_MESSAGE, MCNAME("doMenu"), &t_item, false);
 
 		if (t_stat == ES_ERROR)

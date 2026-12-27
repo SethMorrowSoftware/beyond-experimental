@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "newobj.h"
 #include "mcerror.h"
 #include "mcstring.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "hndlrlst.h"
 #include "handler.h"
 #include "keywords.h"
@@ -656,12 +656,12 @@ bool MCServerScript::Include(MCExecContext& ctxt, MCStringRef p_filename, bool p
 	{
 		MCStatement *t_statement;
 		t_statement = t_statements;
-		while(t_stat == PS_NORMAL && !MCexitall && t_statement != nil)
+		while(t_stat == PS_NORMAL && !MCExitToTop::IsAsked() && t_statement != nil)
 		{
 			if (MCScriptDebugger::IsFollowing())
 				MCB_trace(*m_ctxt, t_statement -> getline(), t_statement -> getpos());
 			
-			if (!MCexitall)
+			if (!MCExitToTop::IsAsked())
 			{
 				m_ctxt -> SetLineAndPos(t_statement -> getline(), t_statement -> getpos());
 				

@@ -35,7 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "scriptcontexts.h"
 #include "osspec.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "messagepath.h"
 #include "scriptresult.h"
@@ -2498,7 +2498,7 @@ static MCExternalError MCExternalObjectDispatch(MCExternalObjectRef p_object, MC
 			switch(t_stat)
 			{
 			case ES_NORMAL:
-				*r_status = MCexitall == False ? kMCExternalDispatchStatusHandled : kMCExternalDispatchStatusExit;
+				*r_status = MCExitToTop::IsAsked() ? kMCExternalDispatchStatusExit : kMCExternalDispatchStatusHandled;
 				break;
 			case ES_NOT_HANDLED:
 				*r_status = kMCExternalDispatchStatusNotHandled;

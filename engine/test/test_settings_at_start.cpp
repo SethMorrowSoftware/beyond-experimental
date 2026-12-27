@@ -32,6 +32,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "imagelist.h"
 #include "interface-settings.h"
 #include "redraw.h"
+#include "scriptflow.h"
 #include "securemode.h"
 #include "sellst.h"
 #include "stack.h"
@@ -679,7 +680,7 @@ TEST_F(settings_at_start, the_end_of_the_engine)
 	// (The handlers that run go on)
 	MCEngineQuit();
 	EXPECT_TRUE(MCEngineIsQuitting());
-	EXPECT_FALSE(MCexitall);
+	EXPECT_FALSE(MCExitToTop::IsAsked());
 
 	MCEngineCancelQuit();
 	EXPECT_FALSE(MCEngineIsQuitting());
@@ -687,7 +688,7 @@ TEST_F(settings_at_start, the_end_of_the_engine)
 
 	MCEngineQuitAndExitHandlers();
 	EXPECT_TRUE(MCEngineIsQuitting());
-	EXPECT_TRUE(MCexitall);
+	EXPECT_TRUE(MCExitToTop::IsAsked());
 
 	end();
 	start();

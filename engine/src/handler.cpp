@@ -40,7 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "object.h"
 #include "stack.h"
 #include "util.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "cmds.h"
 #include "keywords.h"
@@ -470,7 +470,7 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 		MCB_trace(ctxt, firstline, 0);
         
 		// OK-2008-09-05: [[Bug 7115]] - Debugger doesn't stop if traceAbort is set following a breakpoint on the first line of a handler.
-		if (MCexitall)
+		if (MCExitToTop::IsAsked())
 			tspr = NULL;
 	}
 	while (tspr != NULL)
@@ -478,7 +478,7 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 		if (MCScriptDebugger::IsFollowing())
 		{
 			MCB_trace(ctxt, tspr->getline(), tspr->getpos());
-			if (MCexitall)
+			if (MCExitToTop::IsAsked())
 				break;
 		}
 		ctxt.SetLineAndPos(tspr->getline(), tspr->getpos());
@@ -495,7 +495,7 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 		switch(stat)
 		{
             case ES_NORMAL:
-                if (MCexitall)
+                if (MCExitToTop::IsAsked())
                     tspr = NULL;
                 else
                     tspr = tspr->getnext();
@@ -504,7 +504,7 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
             case ES_NEXT_REPEAT:
             case ES_ERROR:
                 MCeerror->add(EE_HANDLER_BADSTATEMENT, tspr->getline(), tspr->getpos(), name);
-                if (MCexitall)
+                if (MCExitToTop::IsAsked())
                     stat = ES_NORMAL;
                 else
                     stat = ES_ERROR;
@@ -531,7 +531,7 @@ Exec_stat MCHandler::exec(MCExecContext& ctxt, MCParameter *plist)
 	if (stat == ES_RETURN_HANDLER)
 		stat = ES_NORMAL;
     
-	if (!MCexitall && MCScriptDebugger::IsFollowing())
+	if (!MCExitToTop::IsAsked() && MCScriptDebugger::IsFollowing())
 		MCB_trace(ctxt, lastline, 0);
     
 	executing--;

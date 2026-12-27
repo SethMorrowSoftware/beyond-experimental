@@ -25,8 +25,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "engine-settings.h"
-#include "exec-keywords.h"
 #include "mainloop.h"
+#include "scriptflow.h"
 
 static bool s_asked = false;
 static int s_runs = 0;
@@ -61,7 +61,7 @@ struct mainloop : public ::testing::Test
 	{
 		MCMainLoopSetRespring(nullptr, nullptr);
 		MCEngineCancelQuit();
-		MCexitall = False;
+		MCExitToTop::SetAsked(false);
 	}
 };
 
@@ -85,7 +85,7 @@ TEST_F(mainloop, engine_goes_on_after_a_respring)
 	s_asked = true;
 	EXPECT_TRUE(MCMainLoopRunRespring());
 	EXPECT_FALSE(MCEngineIsQuitting());
-	EXPECT_FALSE(MCexitall);
+	EXPECT_FALSE(MCExitToTop::IsAsked());
 }
 
 // The standalone and installer engines, and the server's

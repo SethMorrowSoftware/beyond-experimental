@@ -486,6 +486,7 @@
 			'src/exec-interface.h',
 			'src/engine-settings.h',
 			'src/exec-keywords.h',
+			'src/scriptflow.h',
 			'src/exec-legacy.h',
 			'src/exec-logic.h',
 			'src/exec-math.h',

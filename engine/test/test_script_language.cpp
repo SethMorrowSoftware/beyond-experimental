@@ -21,10 +21,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "script_language.h"
 
 #include "exec-engine.h"
-#include "exec-keywords.h"
 #include "handler.h"
 #include "param.h"
 #include "scriptcontexts.h"
+#include "scriptflow.h"
 #include "scriptpt.h"
 
 #include <algorithm>
@@ -561,14 +561,14 @@ TEST_F(script_language, stops_at_an_exit_to_top)
 		"end inner\n"));
 	EXPECT_EQ(value("outer(false)"), "");
 	// It is no error, and whoever has started it has to see to it
-	EXPECT_TRUE(bool(MCexitall));
-	MCexitall = False;
+	EXPECT_TRUE(MCExitToTop::IsAsked());
+	MCExitToTop::SetAsked(false);
 	// The finally part starts, but goes no further than its first statement
 	EXPECT_EQ(value("steps()"), "ab");
 
 	// The call of a function there ends it, and all goes on
 	EXPECT_EQ(value("outer(true)"), "");
-	EXPECT_FALSE(bool(MCexitall));
+	EXPECT_FALSE(MCExitToTop::IsAsked());
 	EXPECT_EQ(value("steps()"), "abfc");
 }
 

@@ -29,7 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "scriptcontexts.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "engine-settings.h"
 #include "util.h"
@@ -1609,7 +1609,7 @@ void MCExecContext::doscript(MCExecContext &ctxt, MCStringRef p_script, uinteger
             ctxt.Throw();
             return;
         }
-        if (MCexitall || stat != ES_NORMAL)
+        if (MCExitToTop::IsAsked() || stat != ES_NORMAL)
         {
             deletestatements(statements);
             if (stat == ES_ERROR)

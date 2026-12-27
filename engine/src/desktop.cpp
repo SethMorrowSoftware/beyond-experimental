@@ -32,7 +32,6 @@
 #include "exec.h"
 #include "scriptpt.h"
 #include "mcerror.h"
-#include "exec-keywords.h"
 #include "globals.h"
 #include "currentstacks.h"
 #include "lockmessages.h"

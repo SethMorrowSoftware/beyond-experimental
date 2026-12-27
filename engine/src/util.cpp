@@ -46,7 +46,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "randomnumbers.h"
 
 #include "uncaughterror.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "messagepath.h"
 #include "scriptresult.h"
@@ -204,7 +204,7 @@ void MCU_resetprops(Boolean update)
 	MCInterfaceChangeDragSpeed(0);
 	MCMessagePathSetDynamicCard(nil);
 	MCMessagePathEndDynamic();
-	MCexitall = False;
+	MCExitToTop::SetAsked(false);
     
     // The clipboard lock is counted and needs to be balanced
     MCPasteboardUnlockClipboardFully();
@@ -226,7 +226,7 @@ void MCU_saveprops(MCSaveprops &sp)
 	sp.dragspeed = MCInterfaceRateSettings() . drag_speed;
 	sp.dynamiccard = MCMessagePathGetDynamicCard();
 	sp.errorptr = MCerrorptr;
-	sp.exitall = MCexitall;
+	sp.exitall = MCExitToTop::IsAsked();
 }
 
 void MCU_restoreprops(MCSaveprops &sp)
@@ -244,7 +244,7 @@ void MCU_restoreprops(MCSaveprops &sp)
 	MCInterfaceChangeDragSpeed(sp.dragspeed);
 	MCMessagePathSetDynamicCard(sp.dynamiccard.IsValid() ? sp.dynamiccard.Get() : nil);
 	MCerrorptr = sp.errorptr;
-	MCexitall = sp.exitall;
+	MCExitToTop::SetAsked(sp.exitall);
 }
 
 int4 MCU_any(int4 max)

@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "printer.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
@@ -1357,7 +1357,7 @@ static void *mobile_main(void *arg)
 
 	// Make sure that nothing says quit before we start running things
 	MCEngineCancelQuit();
-	MCexitall = False;
+	MCExitToTop::SetAsked(false);
 
 	// Initialize and the run the main loop
 

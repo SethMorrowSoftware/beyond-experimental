@@ -23,7 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "engine-settings.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "mainloop.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -49,7 +49,7 @@ bool MCMainLoopRunRespring(void)
 	s_in_respring = false;
 
 	MCEngineCancelQuit();
-	MCexitall = False;
+	MCExitToTop::SetAsked(false);
 	return true;
 }
 

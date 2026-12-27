@@ -56,7 +56,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objptr.h"
 #include "osspec.h"
 
-#include "exec-keywords.h"
 #include "globals.h"
 #include "scriptresult.h"
 #include "currentstacks.h"

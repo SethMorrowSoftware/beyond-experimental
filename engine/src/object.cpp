@@ -62,7 +62,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "eps.h"
 #include "graphic.h"
 
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
@@ -3093,7 +3093,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	MCScrollMessagesDoNotWait t_do_not_wait;
 
 	MCStackHandle t_stack = getstack();
-	if (MCMessagesAreLocked() || MCexitall || state & CS_NO_MESSAGES || !parent || (flags & F_DISABLED && t_stack->gettool(this) == T_BROWSE && !send && !p_is_debug_message))
+	if (MCMessagesAreLocked() || MCExitToTop::IsAsked() || state & CS_NO_MESSAGES || !parent || (flags & F_DISABLED && t_stack->gettool(this) == T_BROWSE && !send && !p_is_debug_message))
 			return ES_NOT_HANDLED;
 
 	MCscreen->flush(t_stack->getw());
@@ -3165,7 +3165,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	
 	MCDeletedObjectsOnObjectResumeDeletion(this, t_deletion_cookie);
 	
-	if (stat == ES_ERROR && !MCerrorlock && !MCtrylock)
+	if (stat == ES_ERROR && !MCerrorlock && MCOpenTry::Count() == 0)
 	{
 		MCUncaughtErrorOfMessage(this, send);
 		return ES_ERROR;

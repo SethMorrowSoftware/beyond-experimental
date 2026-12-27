@@ -44,7 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "statemnt.h"
 
 #include "uncaughterror.h"
-#include "exec-keywords.h"
+#include "scriptflow.h"
 #include "globals.h"
 #include "scriptresult.h"
 #include "scriptcontexts.h"
@@ -288,7 +288,7 @@ Exec_stat MCB_message(MCExecContext &ctxt, MCNameRef mess, MCParameter *p)
 {
 	Exec_stat t_stat = ES_NOT_HANDLED;
 
-	Boolean exitall = MCexitall;
+	bool exitall = MCExitToTop::IsAsked();
 	MCSaveprops sp;
 	MCU_saveprops(sp);
 	MCU_resetprops(True);
@@ -335,7 +335,7 @@ Exec_stat MCB_message(MCExecContext &ctxt, MCNameRef mess, MCParameter *p)
 	}
 	MCDebugger::s_window = nil;
 	MCU_restoreprops(sp);
-	MCexitall = exitall;
+	MCExitToTop::SetAsked(exitall);
 
 	return t_stat;
 }
@@ -465,7 +465,7 @@ static void MCB_setvalue(MCExecContext &ctxt, const MCExecValue& p_value, MCName
 bool MCB_wantserror(uint2 p_own_try)
 {
 	return MCScriptDebugger::IsFollowing() &&
-		int(MCtrylock) == p_own_try && !MClockerrors && !MCexitall;
+		MCOpenTry::Count() == p_own_try && !MClockerrors && !MCExitToTop::IsAsked();
 }
 
 bool MCB_retry(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id, uint2 p_own_try)
@@ -785,14 +785,13 @@ static bool MCB_conditionistrue(MCExecContext& ctxt, MCStringRef p_condition)
 	MCScriptResultKeeper t_result;
 	MCObjectHandle t_error_object = MCerrorptr;
 	MCerrorlock++;
-	MCtrylock++;
+	MCOpenTry t_try;
 
 	MCAutoValueRef t_value;
 	MCAutoBooleanRef t_is_true;
 	t_ctxt.eval(t_ctxt, p_condition, &t_value);
 	bool t_success = !t_ctxt.HasError() && t_ctxt.ConvertToBoolean(*t_value, &t_is_true);
 
-	MCtrylock--;
 	MCerrorlock--;
 	MCerrorptr = t_error_object;
 	return t_success && *t_is_true == kMCTrue;
