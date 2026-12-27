@@ -353,7 +353,9 @@ static bool __MCSetClone(MCSetRef self, bool p_as_mutable, MCSetRef& r_new_self)
 		return false;
 	}
 
-	MCMemoryCopy(t_new_set -> limbs, self -> limbs, sizeof(uindex_t) * self -> limb_count);
+	// (an empty set has no limbs, and nothing may not be copied)
+	if (self -> limb_count != 0)
+		MCMemoryCopy(t_new_set -> limbs, self -> limbs, sizeof(uindex_t) * self -> limb_count);
 
 	if (p_as_mutable)
 		t_new_set -> flags |= kMCSetFlagIsMutable;
