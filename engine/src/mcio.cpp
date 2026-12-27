@@ -31,7 +31,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "files-settings.h"
 #include "network-settings.h"
-#include "player.h"
 #include "osspec.h"
 #include "globals.h"
 #include "processtable.h"
@@ -68,23 +67,6 @@ void IO_cleanprocesses()
 		            || MCS_eof(MCprocesses[i].ihandle)
 		            || (MCFilesProcessSettings() . close_ended_processes && MCprocesses[i].read_to_end)))
 		{
-#ifdef X11
-			if (MCprocesses[i].mode == OM_VCLIP)
-			{
-				MCPlayerHandle t_player(MCPlayer::getplayers());
-				while (t_player.IsValid())
-				{
-					if (MCStringIsEqualToCString(MCNameGetString(MCprocesses[i].name),
-                                                 t_player->getcommand(),
-                                                 kMCCompareExact))
-					{
-						t_player->playstop(); // removes from linked list
-						break;
-					}
-					t_player = t_player->getnextplayer();
-				}
-			}
-#endif
 			if (MCprocesses[i].ihandle != NULL)
 				MCS_close(MCprocesses[i].ihandle);
 			if (MCprocesses[i].ohandle != NULL)

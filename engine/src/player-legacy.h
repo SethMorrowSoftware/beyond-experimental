@@ -134,10 +134,6 @@ public:
     // End MCObjet functions
 	
 #ifdef _LINUX_DESKTOP
-	const char *getcommand()
-	{
-		return command;
-	}
 	Boolean syncxanim();
 #endif
     
