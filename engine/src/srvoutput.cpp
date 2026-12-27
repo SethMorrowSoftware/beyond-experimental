@@ -26,20 +26,53 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "mcio.h"
 
-
+#include "osspec.h"
 #include "util.h"
 
-#include "srvmain.h"
+#include "srvoutput.h"
+#include "srvsession.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
 #define kMCServerOutputBufferSize 64
 
+// The outputTextEncoding and the outputLineEndings.
+static MCSOutputTextEncoding s_text_encoding = kMCSOutputTextEncodingNative;
+static MCSOutputLineEndings s_line_endings = kMCSOutputLineEndingsNative;
+
+// The headers that a script put, in the order in which they are sent.
+static char **s_headers = nullptr;
+static uint32_t s_header_count = 0;
+
+// The cookies that a script put, and the session's.
+static MCServerCookie *s_cookies = nullptr;
+static uint32_t s_cookie_count = 0;
+
+void MCS_set_outputtextencoding(MCSOutputTextEncoding encoding)
+{
+	s_text_encoding = encoding;
+}
+
+MCSOutputTextEncoding MCS_get_outputtextencoding(void)
+{
+	return s_text_encoding;
+}
+
+void MCS_set_outputlineendings(MCSOutputLineEndings ending)
+{
+	s_line_endings = ending;
+}
+
+MCSOutputLineEndings MCS_get_outputlineendings(void)
+{
+	return s_line_endings;
+}
+
 // Do EOL conversion on the given char, placing the result in the output
 // buffer.
 static inline void MCServerOutputLineEnding(char *p_output, uint32_t& x_output_count)
 {
-	switch(MCserveroutputlineendings)
+	switch(s_line_endings)
 	{
 		case kMCSOutputLineEndingsLF:
 			p_output[x_output_count++] = 10;
@@ -100,7 +133,7 @@ static inline void MCServerOutputUnicodeCharAsUTF8(uint32_t p_codepoint, char *p
 // false if this can't be done.
 static inline bool MCServerOutputMapUnicodeCluster(const unichar_t *p_chars, uint32_t p_char_count, uint8_t& r_char)
 {
-	switch(MCserveroutputtextencoding)
+	switch(s_text_encoding)
 	{
 		case kMCSOutputTextEncodingWindows1252:
 			if (MCUnicodeMapToNative_Windows1252(p_chars, p_char_count, r_char))
@@ -202,14 +235,14 @@ static void MCServerOutputNativeChars(const char *p_chars, uint32_t p_char_count
 		p_chars += 1;
 		p_char_count -= 1;
 		
-		if (t_char < 128 || MCserveroutputtextencoding == kMCSOutputTextEncodingNative)
+		if (t_char < 128 || s_text_encoding == kMCSOutputTextEncodingNative)
 		{
 			if (t_char != 10)
 				t_output[t_output_count++] = t_char;
 			else
 				MCServerOutputLineEnding(t_output, t_output_count);
 		}
-		else if (MCserveroutputtextencoding == kMCSOutputTextEncodingUTF8)
+		else if (s_text_encoding == kMCSOutputTextEncodingUTF8)
 			MCServerOutputNativeCharAsUTF8(t_char, t_output, t_output_count);
 		else
 		{
@@ -249,9 +282,9 @@ static void MCServerOutputNativeMarkup(const char *p_chars, uint32_t p_char_coun
 		p_chars += 1;
 		p_char_count -= 1;
 		
-		if (t_char < 128 || MCserveroutputtextencoding == kMCSOutputTextEncodingNative)
+		if (t_char < 128 || s_text_encoding == kMCSOutputTextEncodingNative)
 			MCServerOutputMarkupChar(t_char, p_is_content, t_output, t_output_count);
-		else if (MCserveroutputtextencoding == kMCSOutputTextEncodingUTF8)
+		else if (s_text_encoding == kMCSOutputTextEncodingUTF8)
 			MCServerOutputNativeCharAsUTF8(t_char, t_output, t_output_count);
 		else
 		{
@@ -317,7 +350,7 @@ static void MCServerOutputUnicodeChars(const unichar_t *p_chars, uint32_t p_char
 			
 			t_index += 1;
 		}
-		else if (MCserveroutputtextencoding == kMCSOutputTextEncodingUTF8)
+		else if (s_text_encoding == kMCSOutputTextEncodingUTF8)
 		{
 			uint32_t t_codepoint;
 			t_codepoint = MCUnicodeCodepointAdvance(p_chars, p_char_count, t_index);
@@ -367,7 +400,7 @@ static void MCServerOutputUnicodeMarkup(const unichar_t *p_chars, uint32_t p_cha
 			MCServerOutputMarkupChar((char)p_chars[t_index], p_is_content, t_output, t_output_count);
 			t_index += 1;
 		}
-		else if (MCserveroutputtextencoding == kMCSOutputTextEncodingUTF8)
+		else if (s_text_encoding == kMCSOutputTextEncodingUTF8)
 		{
 			uint32_t t_codepoint;
 			t_codepoint = MCUnicodeCodepointAdvance(p_chars, p_char_count, t_index);
@@ -416,7 +449,7 @@ void MCServerPutOutput(MCStringRef s)
         uindex_t t_length;
         t_chars = (const char *)MCStringGetNativeCharPtr(s);
         t_length = MCStringGetLength(s);
-        if (MCserveroutputtextencoding == kMCSOutputTextEncodingNative && MCserveroutputlineendings == kMCSOutputLineEndingsLF)
+        if (s_text_encoding == kMCSOutputTextEncodingNative && s_line_endings == kMCSOutputLineEndingsLF)
         {
             MCS_write(t_chars, 1, t_length, IO_stdout);
             return;
@@ -449,22 +482,32 @@ void MCServerPutHeader(MCStringRef s, bool p_new)
 	if (p_new)
 		i = 0;
 	else
-		for(i = MCservercgiheadercount; i > 0; i--)
+		for(i = s_header_count; i > 0; i--)
 		{
-			if (MCU_strncasecmp(MCStringGetCString(s), MCservercgiheaders[i - 1], t_loc - MCStringGetCString(s)) == 0)
+			if (MCU_strncasecmp(MCStringGetCString(s), s_headers[i - 1], t_loc - MCStringGetCString(s)) == 0)
 				break;
 		}
 	
 	if (i == 0)
 	{
-		MCservercgiheaders = (char **)realloc(MCservercgiheaders, sizeof(char *) * (MCservercgiheadercount + 1));
-		MCservercgiheadercount += 1;
-		i = MCservercgiheadercount;
+		s_headers = (char **)realloc(s_headers, sizeof(char *) * (s_header_count + 1));
+		s_header_count += 1;
+		i = s_header_count;
 	}
 	else
-		free(MCservercgiheaders[i - 1]);
+		free(s_headers[i - 1]);
 	
-	MCservercgiheaders[i - 1] = strdup(MCStringGetCString(s));
+	s_headers[i - 1] = strdup(MCStringGetCString(s));
+}
+
+uint32_t MCServerGetHeaderCount(void)
+{
+	return s_header_count;
+}
+
+const char *MCServerGetHeader(uint32_t p_index)
+{
+	return s_headers[p_index];
 }
 
 void MCServerPutContent(MCStringRef s)
@@ -500,28 +543,28 @@ bool MCServerSetCookie(MCStringRef p_name, MCStringRef p_value, uint32_t p_expir
 	if (t_success)
 	{
 		// try to find matching cookie (name, path, domain)
-		for (; t_index < MCservercgicookiecount; t_index++)
+		for (; t_index < s_cookie_count; t_index++)
 		{
-			if (MCStringIsEqualToCString(p_name, MCservercgicookies[t_index].name, kMCCompareExact) &&
-                (!MCStringIsEmpty(p_path) && MCStringIsEqualToCString(p_path, MCservercgicookies[t_index].path, kMCCompareExact)) &&
-                !(MCStringIsEmpty(p_domain) && MCStringIsEqualToCString(p_domain, MCservercgicookies[t_index].domain, kMCCompareExact)))
+			if (MCStringIsEqualToCString(p_name, s_cookies[t_index].name, kMCCompareExact) &&
+                (!MCStringIsEmpty(p_path) && MCStringIsEqualToCString(p_path, s_cookies[t_index].path, kMCCompareExact)) &&
+                !(MCStringIsEmpty(p_domain) && MCStringIsEqualToCString(p_domain, s_cookies[t_index].domain, kMCCompareExact)))
 				break;
 		}
-		if (t_index == MCservercgicookiecount)
-			t_success = MCMemoryResizeArray(MCservercgicookiecount + 1, MCservercgicookies, MCservercgicookiecount);
+		if (t_index == s_cookie_count)
+			t_success = MCMemoryResizeArray(s_cookie_count + 1, s_cookies, s_cookie_count);
 	}
 	
 	if (t_success)
 	{
-        MCservercgicookies[t_index].name = MCStringIsEmpty(p_name) ? strdup("") : strdup(MCStringGetCString(p_name));
-		MCservercgicookies[t_index].value = MCStringIsEmpty(p_value) ? strdup("") :strdup(MCStringGetCString(*t_encoded));
-        MCservercgicookies[t_index].path = MCStringIsEmpty(p_path) ? strdup("") : strdup(MCStringGetCString(p_path));
-        MCservercgicookies[t_index].domain = MCStringIsEmpty(p_domain) ? strdup("") : strdup(MCStringGetCString(p_domain));
+        s_cookies[t_index].name = MCStringIsEmpty(p_name) ? strdup("") : strdup(MCStringGetCString(p_name));
+		s_cookies[t_index].value = MCStringIsEmpty(p_value) ? strdup("") :strdup(MCStringGetCString(*t_encoded));
+        s_cookies[t_index].path = MCStringIsEmpty(p_path) ? strdup("") : strdup(MCStringGetCString(p_path));
+        s_cookies[t_index].domain = MCStringIsEmpty(p_domain) ? strdup("") : strdup(MCStringGetCString(p_domain));
 
-		MCservercgicookies[t_index].expires = p_expires;
-		MCservercgicookies[t_index].secure = p_secure;
-		MCservercgicookies[t_index].http_only = p_http_only;
-		MCservercgicookies[t_index].same_site = kMCServerCookieSameSiteNone;
+		s_cookies[t_index].expires = p_expires;
+		s_cookies[t_index].secure = p_secure;
+		s_cookies[t_index].http_only = p_http_only;
+		s_cookies[t_index].same_site = kMCServerCookieSameSiteNone;
 	}
 	
 	return t_success;
@@ -534,15 +577,25 @@ bool MCServerSetCookie(MCStringRef p_name, MCStringRef p_value, uint32_t p_expir
 // set (or replaced) is the last one whose name matches.
 bool MCServerSetSessionCookie(MCStringRef p_name, MCStringRef p_value, uint32_t p_expires)
 {
-	if (!MCServerSetCookie(p_name, p_value, p_expires, nil, nil, MCsessioncookiesecure, true))
+	if (!MCServerSetCookie(p_name, p_value, p_expires, nil, nil, MCServerGetSessionSettings() . cookie_secure, true))
 		return false;
 	
-	for (uint32_t i = MCservercgicookiecount; i > 0; i--)
-		if (MCStringIsEqualToCString(p_name, MCservercgicookies[i - 1].name, kMCCompareExact))
+	for (uint32_t i = s_cookie_count; i > 0; i--)
+		if (MCStringIsEqualToCString(p_name, s_cookies[i - 1].name, kMCCompareExact))
 		{
-			MCservercgicookies[i - 1].same_site = MCsessioncookiesamesite;
+			s_cookies[i - 1].same_site = MCServerGetSessionSettings() . cookie_same_site;
 			break;
 		}
 	
 	return true;
+}
+
+uint32_t MCServerGetCookieCount(void)
+{
+	return s_cookie_count;
+}
+
+const MCServerCookie &MCServerGetCookie(uint32_t p_index)
+{
+	return s_cookies[p_index];
 }

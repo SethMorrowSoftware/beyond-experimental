@@ -41,7 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "system.h"
 #include "srvdebug.h"
-#include "srvmain.h"
+#include "srvoutput.h"
 #include "urlresult.h"
 
 #include "mcssl.h"
@@ -464,15 +464,6 @@ void MCS_loadurl(MCObject *p_object, MCStringRef p_url, MCNameRef p_message)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern void MCServerPutOutput(MCStringRef data);
-extern void MCServerPutUnicodeOutput(MCDataRef data);
-extern void MCServerPutBinaryOutput(MCDataRef data);
-extern void MCServerPutHeader(MCStringRef data, bool add);
-extern void MCServerPutContent(MCStringRef data);
-extern void MCServerPutUnicodeContent(MCDataRef data);
-extern void MCServerPutMarkup(MCStringRef data);
-extern void MCServerPutUnicodeMarkup(MCDataRef data);
-
 bool MCS_put(MCExecContext &ctxt, MCSPutKind p_kind, MCStringRef p_data_ref)
 {
     switch(p_kind)
@@ -525,39 +516,21 @@ bool MCS_put_binary(MCExecContext& ctxt, MCSPutKind p_kind, MCDataRef p_data)
 }
 ////////////////////////////////////////////////////////////////////////////////
 
+// The errorMode: where the errors of a page go.
+static MCSErrorMode s_error_mode = kMCSErrorModeStderr;
+
 void MCS_set_errormode(MCSErrorMode p_mode)
 {
-	MCservererrormode = p_mode;
+	s_error_mode = p_mode;
 }
 
 MCSErrorMode MCS_get_errormode(void)
 {
-	return MCservererrormode;
+	return s_error_mode;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCS_set_outputtextencoding(MCSOutputTextEncoding encoding)
-{
-	MCserveroutputtextencoding = encoding;
-}
-
-MCSOutputTextEncoding MCS_get_outputtextencoding(void)
-{
-	return MCserveroutputtextencoding;
-}
-
-void MCS_set_outputlineendings(MCSOutputLineEndings ending)
-{
-	MCserveroutputlineendings = ending;
-}
-
-MCSOutputLineEndings MCS_get_outputlineendings(void)
-{
-	return MCserveroutputlineendings;
-}
-
-////////////////////////////////////////////////////////////////////////////////
 
 bool MCSystemLaunchUrl(MCStringRef p_url)
 {

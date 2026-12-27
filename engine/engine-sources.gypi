@@ -1053,6 +1053,7 @@
 			'src/srvdebug.h',
 			'src/srvmain.h',
 			'src/srvmultipart.h',
+			'src/srvoutput.h',
 			'src/srvscript.h',
 			'src/srvsession.h',
 			'src/mode_server.cpp',

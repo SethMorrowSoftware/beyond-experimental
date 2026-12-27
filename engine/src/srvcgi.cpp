@@ -37,7 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "date.h"
 
 #include "system.h"
-#include "srvmain.h"
+#include "srvoutput.h"
 #include "srvdebug.h"
 #include "srvscript.h"
 #include "srvcgi.h"
@@ -56,7 +56,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCservercgiheaders_sent = false;
+static bool s_cgi_headers_sent = false;
+
+// The folder of the web server's site.
+static MCStringRef s_cgi_document_root = nil;
+
+MCStringRef cgi_get_document_root(void)
+{
+	return s_cgi_document_root;
+}
 
 // The CGI related synthetic environment variables.
 static MCVariable *s_cgi_server;
@@ -843,7 +851,7 @@ static void cgi_store_data_urlencoded(MCVariable *p_variable, MCDataRef p_data, 
 
 		// MM-2011-07-13: Added p_native_encoding flag that specifies if the text should 
 		//   be converted from the outputTextEncoding to the native character set.
-        // IM-2011-07-13 convert from MCserveroutputtextencoding to native
+        // IM-2011-07-13 convert from the outputTextEncoding to native
 
         if (!p_native_encoding)
         {
@@ -853,7 +861,7 @@ static void cgi_store_data_urlencoded(MCVariable *p_variable, MCDataRef p_data, 
 		else
         {
             MCAutoStringRef t_native_text;
-            if (cgi_native_from_encoding(MCserveroutputtextencoding, *t_value, &t_native_text))
+            if (cgi_native_from_encoding(MCS_get_outputtextencoding(), *t_value, &t_native_text))
                 cgi_store_control_value(p_variable, *t_key_as_name, (MCValueRef)*t_native_text);
         }
 
@@ -1416,7 +1424,7 @@ static bool cgi_multipart_body_callback(void *p_context, const char *p_data, uin
 				
 				// Convert the binary data to a string
 				MCAutoStringRef t_native_string;
-				t_success = cgi_native_from_encoding(MCserveroutputtextencoding, t_context->data, &t_native_string);
+				t_success = cgi_native_from_encoding(MCS_get_outputtextencoding(), t_context->data, &t_native_string);
 				
 				// Store the string into its output variable
 				if (t_success)
@@ -1577,7 +1585,7 @@ extern char **environ;
 #define environ_var environ
 #endif
 
-bool cgi_initialize()
+bool cgi_initialize(MCStringRef &r_script)
 {
 	bool t_success;
 	t_success = true;
@@ -1593,7 +1601,7 @@ bool cgi_initialize()
 	if (t_success)
 		t_success = MCS_getenv(MCSTR("PATH_TRANSLATED"), &t_env);
 	if (t_success)
-		t_success = MCsystem -> ResolvePath(*t_env, MCserverinitialscript);
+		t_success = MCsystem -> ResolvePath(*t_env, r_script);
 
 	
 	// Set the current folder to be that containing the CGI file.
@@ -1602,16 +1610,12 @@ bool cgi_initialize()
 	// Windows paths have been fixed - no backslashes in the environment variables
 	uindex_t t_last_separator = 0;
 	if (t_success)
-		t_success = MCStringLastIndexOfChar(MCserverinitialscript, '/', MCStringGetLength(MCserverinitialscript), kMCStringOptionCompareExact, t_last_separator);
+		t_success = MCStringLastIndexOfChar(r_script, '/', MCStringGetLength(r_script), kMCStringOptionCompareExact, t_last_separator);
 	if (t_success)
-		t_success = MCStringCopySubstring(MCserverinitialscript, MCRangeMake(0, t_last_separator), &t_server_script_folder_string);
+		t_success = MCStringCopySubstring(r_script, MCRangeMake(0, t_last_separator), &t_server_script_folder_string);
 
 	if (t_success)
 		MCsystem -> SetCurrentFolder(*t_server_script_folder_string);
-	
-	// Initialize the headers.
-	MCservercgiheaders = NULL;
-	MCservercgiheaders_sent = false;
 	
     // Get the document root
 	// OXT-Beyond: a web server that sets no DOCUMENT_ROOT (IIS sets none
@@ -1621,7 +1625,7 @@ bool cgi_initialize()
 	// empty when it does not; $_SERVER["DOCUMENT_ROOT"] is set to it below.
 	// A request that has DOCUMENT_ROOT sees what it saw before.
 	bool t_root_made = false;
-	if (t_success && !MCS_getenv(MCSTR("DOCUMENT_ROOT"), MCservercgidocumentroot))
+	if (t_success && !MCS_getenv(MCSTR("DOCUMENT_ROOT"), s_cgi_document_root))
 	{
 		MCAutoStringRef t_script_name;
 		uindex_t t_match = 0;
@@ -1630,17 +1634,17 @@ bool cgi_initialize()
 #else
 		MCStringOptions t_compare = kMCStringOptionCompareExact;
 #endif
-		MCservercgidocumentroot = nil;
+		s_cgi_document_root = nil;
 		if (MCS_getenv(MCSTR("SCRIPT_NAME"), &t_script_name) &&
 				MCStringBeginsWithCString(*t_script_name, (const char_t *)"/", kMCStringOptionCompareExact) &&
 				MCStringEndsWith(*t_env, *t_script_name, t_compare, &t_match) &&
 				t_match <= MCStringGetLength(*t_env))
 		{
-			if (!MCStringCopySubstring(*t_env, MCRangeMake(0, MCStringGetLength(*t_env) - t_match), MCservercgidocumentroot))
-				MCservercgidocumentroot = nil;
+			if (!MCStringCopySubstring(*t_env, MCRangeMake(0, MCStringGetLength(*t_env) - t_match), s_cgi_document_root))
+				s_cgi_document_root = nil;
 		}
-		if (MCservercgidocumentroot == nil)
-			MCservercgidocumentroot = MCValueRetain(kMCEmptyString);
+		if (s_cgi_document_root == nil)
+			s_cgi_document_root = MCValueRetain(kMCEmptyString);
 		t_root_made = true;
 	}
 
@@ -1765,10 +1769,10 @@ bool cgi_initialize()
 	}
 	
 	// OXT-Beyond: the root made above, where the web server gave none.
-	if (t_success && t_root_made && !MCStringIsEmpty(MCservercgidocumentroot))
+	if (t_success && t_root_made && !MCStringIsEmpty(s_cgi_document_root))
 	{
 		MCNameRef t_root_key = MCNAME("DOCUMENT_ROOT");
-		t_success = s_cgi_server->setvalueref({&t_root_key, 1}, false, MCservercgidocumentroot);
+		t_success = s_cgi_server->setvalueref({&t_root_key, 1}, false, s_cgi_document_root);
 	}
 
 	if (t_success)
@@ -1868,15 +1872,16 @@ static bool cgi_send_cookies(void)
     char *t_cookie_header = NULL;
     MCExecContext ctxt;
 	
-	for (uint32_t i = 0; t_success && i < MCservercgicookiecount; i++)
+	for (uint32_t i = 0; t_success && i < MCServerGetCookieCount(); i++)
 	{
-		t_success = MCCStringFormat(t_cookie_header, "Set-Cookie: %s=%s", MCservercgicookies[i].name, MCservercgicookies[i].value);
+		const MCServerCookie& t_cookie = MCServerGetCookie(i);
+		t_success = MCCStringFormat(t_cookie_header, "Set-Cookie: %s=%s", t_cookie.name, t_cookie.value);
 		
-		if (t_success && MCservercgicookies[i].expires != 0)
+		if (t_success && t_cookie.expires != 0)
 		{
 			MCAutoNumberRef t_num;
 			MCAutoStringRef t_string;
-			/* UNCHECKED */ MCNumberCreateWithInteger(MCservercgicookies[i].expires, &t_num);
+			/* UNCHECKED */ MCNumberCreateWithInteger(t_cookie.expires, &t_num);
 			t_success = MCD_convert(ctxt, *t_num, CF_SECONDS, CF_UNDEFINED, CF_INTERNET_DATE, CF_UNDEFINED, &t_string);
 			if (t_success)
 			{
@@ -1889,22 +1894,22 @@ static bool cgi_send_cookies(void)
 		// Domain=": a browser ignores an empty one (RFC 6265, 5.2.3 and
 		// 5.2.4), but Python's http.cookiejar, and so the requests module,
 		// dropped the whole cookie for it.
-		if (t_success && MCservercgicookies[i].path != NULL && MCservercgicookies[i].path[0] != '\0')
-			t_success = MCCStringAppendFormat(t_cookie_header, "; Path=%s", MCservercgicookies[i].path);
+		if (t_success && t_cookie.path != NULL && t_cookie.path[0] != '\0')
+			t_success = MCCStringAppendFormat(t_cookie_header, "; Path=%s", t_cookie.path);
 		
-		if (t_success && MCservercgicookies[i].domain != NULL && MCservercgicookies[i].domain[0] != '\0')
-			t_success = MCCStringAppendFormat(t_cookie_header, "; Domain=%s", MCservercgicookies[i].domain);
+		if (t_success && t_cookie.domain != NULL && t_cookie.domain[0] != '\0')
+			t_success = MCCStringAppendFormat(t_cookie_header, "; Domain=%s", t_cookie.domain);
 
-		if (t_success && MCservercgicookies[i].secure)
+		if (t_success && t_cookie.secure)
 			t_success = MCCStringAppend(t_cookie_header, "; Secure");
 		
-		if (t_success && MCservercgicookies[i].http_only)
+		if (t_success && t_cookie.http_only)
 			t_success = MCCStringAppend(t_cookie_header, "; HttpOnly");
 		
 		// OXT-Beyond: the session cookie's SameSite attribute, when a script
 		// set the sessionCookieSameSite
 		if (t_success)
-			switch (MCservercgicookies[i].same_site)
+			switch (t_cookie.same_site)
 			{
 				case kMCServerCookieSameSiteLax:
 					t_success = MCCStringAppend(t_cookie_header, "; SameSite=Lax");
@@ -1936,11 +1941,12 @@ static bool cgi_send_headers(void)
 	bool t_sent_content;
 	t_sent_content = false;
 	
-	for(uint32_t i = 0; i < MCservercgiheadercount; i++)
+	for(uint32_t i = 0; i < MCServerGetHeaderCount(); i++)
 	{
-		if (strncasecmp("Content-Type:", MCservercgiheaders[i], 13) == 0)
+		const char *t_header = MCServerGetHeader(i);
+		if (strncasecmp("Content-Type:", t_header, 13) == 0)
 			t_sent_content = true;
-		if (MCS_write(MCservercgiheaders[i], 1, strlen(MCservercgiheaders[i]), IO_stdout) != IO_NORMAL)
+		if (MCS_write(t_header, 1, strlen(t_header), IO_stdout) != IO_NORMAL)
 			return false;
 		if (MCS_write("\n", 1, 1, IO_stdout) != IO_NORMAL)
 			return false;
@@ -1949,7 +1955,7 @@ static bool cgi_send_headers(void)
 	if (!t_sent_content)
 	{
 		char t_content_header[128];
-		switch(MCserveroutputtextencoding)
+		switch(MCS_get_outputtextencoding())
 		{
 			case kMCSOutputTextEncodingWindows1252:
 				sprintf(t_content_header, "Content-Type: text/html; charset=windows-1252\n");
@@ -1979,13 +1985,16 @@ static bool cgi_send_headers(void)
 
 bool MCServerGetSessionIdFromCookie(MCExecContext &ctxt, MCStringRef &r_id);
 
-MCSession *s_current_session = NULL;
+static MCSession *s_current_session = NULL;
+
+// The sessionId that a script set for the next session, nil if it has set none.
+static MCStringRef s_next_session_id = nil;
 
 bool MCServerStartSession(MCExecContext &ctxt)
 {
 	// start session:
-	// if MCsessionid is empty - get id from cookie
-	// if MCsessionid not empty - use MCsessionid - clear MCsessionid once opened
+	// if s_next_session_id is empty - get id from cookie
+	// if s_next_session_id not empty - use s_next_session_id - clear s_next_session_id once opened
 	bool t_success = true;
 	
 	if (s_current_session != NULL)
@@ -1998,14 +2007,14 @@ bool MCServerStartSession(MCExecContext &ctxt)
 	// the script set (the sessionID) is the script's, and is taken as before
 	bool t_known_only = false;
 
-	if (MCsessionid == nil)
+	if (s_next_session_id == nil)
 	{
         t_success = MCServerGetSessionIdFromCookie(ctxt, &t_cookie_id);
 		t_session_id = *t_cookie_id;
-		t_known_only = MCsessionstrictmode;
+		t_known_only = MCServerGetSessionSettings() . strict_mode;
 	}
 	else
-        /* UNCHECKED */ MCStringCopy(MCsessionid, &t_session_id);
+        /* UNCHECKED */ MCStringCopy(s_next_session_id, &t_session_id);
 	
 	if (t_success)
 	{
@@ -2037,9 +2046,9 @@ bool MCServerStartSession(MCExecContext &ctxt)
 	
 	if (t_success)
 	{
-		// clear MCsessionid - now associated with open session
-        MCValueRelease(MCsessionid);
-		MCsessionid = NULL;
+		// clear s_next_session_id - now associated with open session
+        MCValueRelease(s_next_session_id);
+		s_next_session_id = NULL;
 	}
 	else
 	{
@@ -2115,19 +2124,29 @@ void cgi_finalize_session()
 
 // Session properties
 
+// The sessionSavePath: the folder of the sessions' files, or nil or empty for the system's
+// folder for temporary ones.
+static MCStringRef s_session_save_path = nil;
+
+// The sessionCookieName, or nil or empty for "LCSESSION".
+static MCStringRef s_session_name = nil;
+
+// The sessionLifetime, in seconds: 24 minutes.
+static uint32_t s_session_lifetime = 60 * 24;
+
 static MCStringRef s_session_temp_dir = NULL;
 bool MCS_get_temporary_folder(MCStringRef &r_folder);
 
 bool MCS_set_session_save_path(MCStringRef p_path)
 {
-    MCValueAssign(MCsessionsavepath, p_path);
+    MCValueAssign(s_session_save_path, p_path);
 	return true;
 }
 
 bool MCS_get_session_save_path(MCStringRef& r_path)
 {
-    if (!MCStringIsEmpty(MCsessionsavepath))
-        return MCStringCopy(MCsessionsavepath, r_path);
+    if (!MCStringIsEmpty(s_session_save_path))
+        return MCStringCopy(s_session_save_path, r_path);
 	
 	if (s_session_temp_dir != NULL)
 	{
@@ -2144,25 +2163,25 @@ bool MCS_get_session_save_path(MCStringRef& r_path)
 
 bool MCS_set_session_lifetime(uint32_t p_lifetime)
 {
-	MCsessionlifetime = p_lifetime;
+	s_session_lifetime = p_lifetime;
 	return true;
 }
 
 uint32_t MCS_get_session_lifetime(void)
 {
-	return MCsessionlifetime;
+	return s_session_lifetime;
 }
 
 bool MCS_set_session_name(MCStringRef p_name)
 {
-    MCValueAssign(MCsessionname, p_name);
+    MCValueAssign(s_session_name, p_name);
 	return true;
 }
 
 bool MCS_get_session_name(MCStringRef &r_name)
 {
-    if (!MCStringIsEmpty(MCsessionname))
-        return MCStringCopy(MCsessionname, r_name);
+    if (!MCStringIsEmpty(s_session_name))
+        return MCStringCopy(s_session_name, r_name);
 	
 	return MCStringCreateWithCString("LCSESSION", r_name);
 }
@@ -2172,7 +2191,7 @@ bool MCS_set_session_id(MCStringRef p_id)
 	if (s_current_session != NULL)
         return false;
 
-    MCValueAssign(MCsessionid, p_id);
+    MCValueAssign(s_next_session_id, p_id);
 	return true;
 }
 
@@ -2183,8 +2202,8 @@ bool MCS_get_session_id(MCStringRef& r_id)
     // SN-2014-06-13 [[ RefactorServer ]]
     // Having a nil pointer causes a silent crash on the server prior to 7.0
     // but a more violent one with the StringRefs. Fixed
-    else if (MCsessionid != NULL)
-        return MCStringCopy(MCsessionid, r_id);
+    else if (s_next_session_id != NULL)
+        return MCStringCopy(s_next_session_id, r_id);
     else
         return MCStringCopy(kMCEmptyString, r_id);
 }

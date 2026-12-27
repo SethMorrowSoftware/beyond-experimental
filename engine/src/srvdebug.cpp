@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "osspec.h"
 
+#include "srvcgi.h"
 #include "srvscript.h"
 #include "srvdebug.h"
 #include "srvmain.h"
@@ -70,9 +71,6 @@ static uint32_t s_interrupts = 0;
 static MCDebugActionTag s_action = kMCDebugActionNone;
 static uint32_t s_current_context = 0;
 
-extern MCSErrorMode g_server_error_mode;
-extern MCServerScript *MCserverscript;
-extern MCStringRef MCservercgidocumentroot;
 
 ////////////////////////////////////////////////////////////////////////
 //
@@ -127,12 +125,12 @@ static uint4 BreakpointsSearch(uint4 p_file, uint4 p_row)
 static bool GetFileForContext(MCExecContext &ctxt, MCStringRef &r_file)
 {
     MCAutoStringRef t_file;
-    if (MCserverscript -> GetFileForContext(ctxt, &t_file))
+    if (MCServerGetScript() -> GetFileForContext(ctxt, &t_file))
     {
-        if (!MCStringBeginsWith(*t_file, MCservercgidocumentroot, kMCStringOptionCompareExact))
+        if (!MCStringBeginsWith(*t_file, cgi_get_document_root(), kMCStringOptionCompareExact))
             return MCStringCopy(*t_file, r_file);
 	
-        return MCStringCopySubstring(*t_file, MCRangeMake(MCStringGetLength(MCservercgidocumentroot), UINDEX_MAX), r_file);
+        return MCStringCopySubstring(*t_file, MCRangeMake(MCStringGetLength(cgi_get_document_root()), UINDEX_MAX), r_file);
     }
 
     return false;
@@ -149,7 +147,7 @@ bool MCServerDebugConnect(MCStringRef p_site, MCStringRef p_url)
 	s_debugging = IreviamDebuggerConnect(MCStringGetCString(p_site), MCStringGetCString(p_url));
 	if (s_debugging)
 	{
-		MCservererrormode = kMCSErrorModeDebugger;
+		MCS_set_errormode(kMCSErrorModeDebugger);
 		MCDebugger::SetIsStepping(true);
 	}
 #endif
@@ -198,7 +196,7 @@ void MCServerDebugTrace(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 		
 	// Check that we are in something we can debug
 	uint4 t_file_index;
-	t_file_index = MCserverscript -> GetFileIndexForContext(ep);
+	t_file_index = MCServerGetScript() -> GetFileIndexForContext(ep);
 	if (t_file_index == 0)
 		return;
 	
@@ -396,13 +394,13 @@ void MCServerDebugBreakpoint(MCStringRef p_action, MCStringRef p_file, uint32_t 
 	MCAutoStringRef t_filename;
     
 	if (MCStringGetNativeCharAtIndex(p_file, 0) != '/')
-        /* UNCHECKED */ MCStringFormat(&t_filename, "%@/%@", MCservercgidocumentroot, p_file);
+        /* UNCHECKED */ MCStringFormat(&t_filename, "%@/%@", cgi_get_document_root(), p_file);
     else
         /* UNCHECKED */ t_filename = p_file;
 		
 	// Lookup the file's index - creating an entry if we are 'adding' a breakpoint.
 	uint4 t_file;
-	t_file = MCserverscript -> FindFileIndex(*t_filename, t_add);
+	t_file = MCServerGetScript() -> FindFileIndex(*t_filename, t_add);
 	
 	// If we didn't find an entry there can't be a breakpoint on it so exit.
 	if (t_file == 0)

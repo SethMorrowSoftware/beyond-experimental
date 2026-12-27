@@ -29,6 +29,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "startup.h"
 #include "callstack.h"
+#include "srvcgi.h"
+#include "srvmain.h"
 #include "srvscript.h"
 #include "variable.h"
 #include "osspec.h"
@@ -71,55 +73,16 @@ static MCStringRef s_server_home = NULL;
 // If true, the server engine is running in CGI mode
 static bool s_server_cgi = false;
 
-// The main script the server engine will run.
-
-MCStringRef MCserverinitialscript = nil;
+// The path of the main script the server engine will run, nil if it was given none.
+static MCStringRef s_server_script_path = nil;
 
 // The root server script object.
-MCServerScript *MCserverscript = NULL;
+static MCServerScript *s_server_script = NULL;
 
-// The current error mode.
-MCSErrorMode MCservererrormode = kMCSErrorModeStderr;
-
-// The current output encoding.
-MCSOutputTextEncoding MCserveroutputtextencoding = kMCSOutputTextEncodingNative;
-
-// The current output line ending
-MCSOutputLineEndings MCserveroutputlineendings = kMCSOutputLineEndingsNative;
-
-// The array of current CGI headers (if any).
-char **MCservercgiheaders = NULL;
-uint32_t MCservercgiheadercount = 0;
-
-// The array of set cookies
-struct mcservercookie_t *MCservercgicookies = NULL;
-uint32_t MCservercgicookiecount = 0;
-
-// The current document root of the CGI execution.
-MCStringRef MCservercgidocumentroot = NULL;
-
-// The session data save path
-MCStringRef MCsessionsavepath = NULL;
-
-// The session cookie name
-MCStringRef MCsessionname = NULL;
-
-// The session ID of the current session
-MCStringRef MCsessionid = NULL;
-
-// The lifetime of session data in seconds.  default = 24mins
-uint32_t MCsessionlifetime = 60 * 24;
-
-// OXT-Beyond: whether the session cookie is sent with the Secure attribute,
-// and its SameSite attribute. Both are off unless a script sets them, so the
-// cookie is LiveCode's until then.
-bool MCsessioncookiesecure = false;
-intenum_t MCsessioncookiesamesite = 0; // kMCServerCookieSameSiteNone (srvmain.h)
-
-// OXT-Beyond: whether start session takes the id a request's cookie names
-// only for a session there is for it (MCSessionStart). Off unless a script
-// sets it, so that sessions are LiveCode's until then.
-bool MCsessionstrictmode = false;
+MCServerScript *MCServerGetScript(void)
+{
+	return s_server_script;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -336,9 +299,6 @@ static void create_var(uint4 p_v)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool cgi_initialize();
-extern void cgi_finalize(void);
-
 static void
 X_initialize_mccmd(const X_init_options& p_options)
 {
@@ -471,7 +431,7 @@ bool X_init(const X_init_options& p_options)
     {
         MCS_set_errormode(kMCSErrorModeInline);
 
-        if (!cgi_initialize())
+        if (!cgi_initialize(s_server_script_path))
             return False;
 
         // MW-2011-08-02: If we initialize as cgi we *don't* want env vars to
@@ -484,9 +444,9 @@ bool X_init(const X_init_options& p_options)
 		
 		// If there isn't at least one argument, we haven't got anything to run.
 		if (argc > 1)
-			MCsystem -> ResolvePath(argv[1], MCserverinitialscript);
+			MCsystem -> ResolvePath(argv[1], s_server_script_path);
 		else
-			MCserverinitialscript = nil;
+			s_server_script_path = nil;
 		
 		// Create the $<n> variables.
 		for(int i = 2; i < argc; ++i)
@@ -544,15 +504,15 @@ void X_main_loop(void)
 	MCCallStackBegin(&i);
 	
 
-	if (MCserverinitialscript == nil)
+	if (s_server_script_path == nil)
 		return;
 	
 	MCperror -> clear();
 	MCeerror -> clear();
 	
-	MCserverscript = static_cast<MCServerScript *>(MCdispatcher -> gethome());
+	s_server_script = static_cast<MCServerScript *>(MCdispatcher -> gethome());
 	
-	X_load_extensions(MCserverscript);
+	X_load_extensions(s_server_script);
 
 #ifdef _IREVIAM
 	rlim_t t_cpu_time_limit, t_data_limit;
@@ -594,12 +554,12 @@ void X_main_loop(void)
 #endif
 	
 	MCExecContext ctxt;
-	if (!MCserverscript -> Include(ctxt, MCserverinitialscript, false) &&
+	if (!s_server_script -> Include(ctxt, s_server_script_path, false) &&
 		MCS_get_errormode() != kMCSErrorModeDebugger)
 	{
 		MCAutoStringRef t_eerror, t_efiles;
 		/* UNCHECKED */ MCeerror->copyasstringref(&t_eerror);
-		MCserverscript -> ListFiles(&t_efiles);
+		s_server_script -> ListFiles(&t_efiles);
 		MCeerror -> clear();
 		
 		MCParameter t_exec_stack, t_files;
@@ -608,7 +568,7 @@ void X_main_loop(void)
 		t_files . setvalueref_argument(*t_efiles);
 		
 		Exec_stat t_stat;
-		t_stat = MCserverscript -> message(MCM_script_execution_error, &t_exec_stack);
+		t_stat = s_server_script -> message(MCM_script_execution_error, &t_exec_stack);
 		if (t_stat == ES_NOT_HANDLED && MCS_get_errormode() != kMCSErrorModeQuiet)
 		{
 			MCHandlerlist *t_handlerlist;
@@ -617,7 +577,7 @@ void X_main_loop(void)
 			MCHandler *t_handler;
 			t_handler = new (nothrow) MCHandler(HT_MESSAGE, true);
 			
-			MCScriptPoint sp(MCserverscript, t_handlerlist, MCSTR(s_default_error_handler));
+			MCScriptPoint sp(s_server_script, t_handlerlist, MCSTR(s_default_error_handler));
 			
 			Parse_stat t_parse_stat;
 			t_parse_stat = t_handler -> parse(sp, false);
@@ -627,7 +587,7 @@ void X_main_loop(void)
 			}
 				else
 			{
-				t_stat = MCserverscript -> exechandler(t_handler, &t_exec_stack);
+				t_stat = s_server_script -> exechandler(t_handler, &t_exec_stack);
 			}
 			
 			delete t_handler;
