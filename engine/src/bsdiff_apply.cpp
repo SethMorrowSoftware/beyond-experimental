@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 #include "bsdiff.h"
 
@@ -77,9 +81,15 @@ static bool bspatchmain(MCBsDiffInputStream *p_patch_stream, MCBsDiffInputStream
 
 	// Allocate the data arrays
 
+	// OXT-Beyond: all of them are freed at the end, also when a size could not
+	// be read and none was allocated
 	uint8_t *t_old_data, *t_new_data, *t_diff_data, *t_extra_data;
 	int32_t *t_control_data;
 	t_old_data = nil;
+	t_new_data = nil;
+	t_diff_data = nil;
+	t_extra_data = nil;
+	t_control_data = nil;
 	if (t_success)
 		t_success =
 			MCMemoryNewArray(t_old_size, t_old_data) &&

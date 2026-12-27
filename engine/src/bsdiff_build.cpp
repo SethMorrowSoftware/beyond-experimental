@@ -235,7 +235,14 @@ static bool bsdiffmain(MCBsDiffInputStream *p_old_file, MCBsDiffInputStream *p_n
 	bool t_success;
 	t_success = true;
     
+    // OXT-Beyond: all of them are freed at the end, also when a file could not
+    // be read and what comes after it was never allocated
     V = NULL;
+    I = NULL;
+    old = NULL;
+    newp = NULL;
+    db = NULL;
+    eb = NULL;
 
 	/* Allocate oldsize+1 bytes instead of oldsize bytes to ensure
 		that we never try to malloc(0) and get a NULL pointer */
