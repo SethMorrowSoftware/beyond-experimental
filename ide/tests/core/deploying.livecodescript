@@ -204,6 +204,20 @@ on TestAnAppForWindowsGetsItsResources
    TestAssert "   and what is said about the app", tResources["16/1/1033"] contains textEncode("What the app is", "UTF-16LE")
 end TestAnAppForWindowsGetsItsResources
 
+on TestAnIconForAnEngineThatHasNone
+   local tParameters, tResources
+   _Write "engine.exe", _WindowsEngine()
+   _Write "app.ico", _Icon("40,1000")
+   put "engine.exe" into tParameters["engine"]
+   put "app.exe" into tParameters["output"]
+   put "app.ico" into tParameters["appicon"]
+   TestAssertIs "the app is made", _Deploy("windows", tParameters), empty
+   put _ResourcesOf(_Read("app.exe")) into tResources
+   TestAssertIs "what the engine had", tResources["10/1/1033"], "what was there"
+   TestAssert "the icon", tResources["3/1/1033"] is _Bytes(1, 40) and tResources["3/2/1033"] is _Bytes(2, 1000)
+   TestAssert "   which sizes it has", _NumberAt(tResources["14/111/1033"], 4, 2) is 2
+end TestAnIconForAnEngineThatHasNone
+
 ----------------------------------------------------------------
 -- What is open when all is done
 

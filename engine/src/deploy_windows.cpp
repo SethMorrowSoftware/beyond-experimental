@@ -953,10 +953,12 @@ static bool MCWindowsResourcesAddIcon(MCWindowsResources& self, MCStringRef p_ic
 		for(uint32_t i = 0; i < t_icon_dir -> table . entry_count; i++)
 			t_last_icon_id = MCU_max(t_icon_dir -> table . entries[i] . id, t_last_icon_id);
 
-	// And now get the grpicon dir
+	// And now get the grpicon dir. If the engine has none it is added, which
+	// can move the icon dir.
 	MCWindowsResources *t_grpicon_dir;
 	if (t_success)
-		t_success = MCWindowsResourcesFind(self, 14, t_grpicon_dir);
+		t_success = MCWindowsResourcesFind(self, 14, t_grpicon_dir) &&
+			MCWindowsResourcesFind(self, 3, t_icon_dir);
 
 	// First lets add in the group icon resource - we will overwrite one if already
 	// present with the same id.
