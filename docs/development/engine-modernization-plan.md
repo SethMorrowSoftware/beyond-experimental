@@ -449,7 +449,7 @@ of stack that they can tell apart.
 
 **The tests** have a second program again, which looks at the windows from outside and
 moves, sizes, minimizes and closes them as a person does (`tools/ci/window_check.py`,
-116 things that a person or a script does, on Linux with each of three window managers,
+119 things that a person or a script does, on Linux with each of three window managers,
 with none, and in a Wayland session as GNOME has it). What a script and a person get is
 in `tools/ci/window-check`, and the released 0.2.9 wrote it first. C++ tests have the
 styles and the requests
@@ -466,6 +466,10 @@ script sees. Fixed are:
   an earlier one, and one that opened was at 0,0 for a moment, or for good when it had no
   title bar. In a Wayland session none to four of 20 new stacks had the rect that a
   script gave them, and all of them have it now.
+* Linux: an app with a backdrop crashed GNOME's window manager about one time in 20 when
+  it quit, and in a Wayland session all that the user had open went with it. The app took
+  its last windows away while the window manager was still busy with them. It waits for
+  that now, a few milliseconds as a rule and a quarter of a second at most.
 * Windows: a stack that a script made translucent jumped to another place and size on a
   screen that scales, and did not stay one that the mouse goes through; and a stack could
   not be given its own effective rect.

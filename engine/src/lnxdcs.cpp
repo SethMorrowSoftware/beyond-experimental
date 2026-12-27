@@ -672,6 +672,17 @@ Boolean MCScreenDC::close(Boolean force)
 {
 	// TODO - We may need to do clipboard persistance here
 	
+	// OXT-Beyond: the stacks have just stopped being the backdrop's
+	// (assignbackdrop). Mutter, GNOME's window manager, then looks for the
+	// window that the group of each goes by, and crashed when the app had
+	// taken that one away by the time it did. In a Wayland session all that
+	// the user has open goes with it.
+	if (backdrop != DNULL)
+	{
+		extern void MCLinuxWaitForWindowManager(GdkWindow *p_window);
+		MCLinuxWaitForWindowManager(NULLWindow);
+	}
+	
 	destroybackdrop();
     gdk_window_destroy(NULLWindow);
     

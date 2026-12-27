@@ -2508,6 +2508,8 @@ the app quits with the backdrop, and the window manager is slow
   the app ends with 0
   the window of Main belongs to no other any more
   the window of Main is gone
+  the window manager is asked if it is done
+  the app waits until it is
   all of the app is gone
 
 the app takes the backdrop away and quits, and the window manager is slow
@@ -2524,6 +2526,8 @@ the app takes the backdrop away and quits, and the window manager is slow
   the app ends with 0
   the window of Main belongs to no other any more
   the window of Main is gone
+  the window manager is asked if it is done
+  the app waits until it is
   all of the app is gone
 
 the app quits without the backdrop, and the window manager is slow
