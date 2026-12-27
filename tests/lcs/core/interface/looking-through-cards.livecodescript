@@ -390,3 +390,24 @@ on TestOneInTheOther
    TestAssertIs "the stack is at its own card", _Cards(), "abcde b"
    TestAssertIs "which is open", _Open(), "b"
 end TestOneInTheOther
+
+-- What is found is on the card that is looked at, and that is not open
+on TestFindOnTheCardThatIsLookedAt
+   local tWhat
+   repeat for each item tWhat in "mark,sort"
+      _MakeStack "b"
+      put "d" into sWhen
+      put "find" && quote & "some d" & quote && "in field" && quote & "f" & quote into sDo
+      if tWhat is "mark" then
+         mark cards where does(true)
+         TestAssertIs "all are marked", _Marked(), "abcde"
+         TestAssertIs "the stack is at its own card", _Cards(), "abcde b"
+         TestAssertIs "each card had its turn", sTurns, "a b c d e "
+      else
+         sort cards of stack "test" descending by does(the short name of this card)
+         TestAssertIs "all are sorted", char 1 to 5 of _Cards(), "edcba"
+         TestAssertIs "each card had its turn, from the open one on", sTurns, "b c d e a "
+      end if
+      TestAssertIs tWhat & ": one card is open", the number of chars of _Open(), 1
+   end repeat
+end TestFindOnTheCardThatIsLookedAt

@@ -1,0 +1,1 @@
+- `find` in a function that `mark cards` or `sort cards` asks no longer crashes the engine when what it finds is on the card that is being looked at (oxt-beyond/beyond-experimental-dev#NNN)

@@ -1793,9 +1793,10 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 				if (newfound != nil)
 					MCField::givebackfound(newfound);
 			}
-			// (A handler of scrollbarDrag may go to another card, and the stack stays there)
+			// (A handler of scrollbarDrag may go to another card, and the stack stays there.
+			// The card is not open when a function that "sort" or "mark" asks finds this.)
 			t_walk.Finish();
-			if (newfound != nil && opened)
+			if (newfound != nil && newfound->getopened())
 				newfound->centerfound();
 			MCScriptResultClear();
 			return;
