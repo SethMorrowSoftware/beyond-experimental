@@ -976,6 +976,23 @@ void MCScrollbar::drawvalue(MCDC *dc, MCRectangle &thumb)
 	}
 }
 
+// Into how many parts the marks of a scale divide its length: there is one for each page
+// less a line. OXT-Beyond: either can be less than 0 in a scale that goes down. The number
+// was about 65,500 then, and where a page is less than a line: a black bar in place of the
+// marks, which took longer to draw than all the rest
+uint2 MCScrollbar::countmarkparts(uint2 p_length) const
+{
+	real8 t_step;
+	t_step = fabs(pageinc) - fabs(lineinc);
+	if (t_step <= 0.0)
+		return 1;
+
+	// (More marks than pixels look the same)
+	real8 t_parts;
+	t_parts = floor(fabs(endvalue - startvalue) / t_step) + 1.0;
+	return t_parts < p_length ? (uint2)t_parts : p_length;
+}
+
 void MCScrollbar::drawticks(MCDC *dc, MCRectangle &thumb)
 {
 	MCPoint p;
@@ -994,8 +1011,8 @@ void MCScrollbar::drawticks(MCDC *dc, MCRectangle &thumb)
 	//a space between tip of thumb and the top of tick mark
 	
 	// MW-2007-08-30: [[ Bug 4155 ]] Ensure the case of endvalue < startvalue is handled correctly.
-	uint2 nticks = (uint2)(fabs(endvalue - startvalue) / (pageinc - lineinc)) + 1;
 	uint2 sw = rect.width - thumb.width + 1;
+	uint2 nticks = countmarkparts(sw);
 	p.y = thumb.y + thumb.height + 2;
 	uint2 i;
 	for (i = 1 ; i < nticks ; i++)
@@ -1022,8 +1039,8 @@ void MCScrollbar::drawverticalticks(MCDC *dc, MCRectangle &thumb)
 	uint2 halfThumbHeight = thumb.height >> 1;
 	//draw scale marks in the middle
 	//a space between tip of thumb and the left of tick mark
-	uint2 nticks = (uint2)(fabs(endvalue - startvalue) / (pageinc - lineinc)) + 1;
 	uint2 sh = rect.height - thumb.height + 1;
+	uint2 nticks = countmarkparts(sh);
 	p.x = thumb.x + thumb.width + 2;
 	uint2 i;
 	for (i = 1 ; i < nticks ; i++)
