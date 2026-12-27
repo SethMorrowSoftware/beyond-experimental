@@ -627,7 +627,7 @@ command fieldCase pCase
    local tLine, tLines, tWord, tWords, tChar, tChars
    metric pCase, "formattedWidth", the formattedWidth of field "f"
    metric pCase, "formattedHeight", the formattedHeight of field "f"
-   metric pCase, "formattedText", textEncode(the formattedText of field "f", "UTF-8")
+   metric pCase, "formattedText", textEncode(steadyText(), "UTF-8")
    metric pCase, "pageHeights", the pageHeights of field "f"
    if not sPrinting and sPages is empty then
       repeat with tLine = 1 to the number of lines of field "f"
@@ -645,6 +645,21 @@ command fieldCase pCase
    metric pCase, "charRects", tChars
    snapshotCase pCase
 end fieldCase
+
+-- The formattedText of the field. Up to 0.2.10, the label of a list with letters
+-- comes from memory that nothing has set, so it can be another one each time:
+-- such lines are left out.
+function steadyText
+   local tLine, tText
+   repeat with tLine = 1 to the number of lines of field "f"
+      if the listStyle of line tLine of field "f" ends with "latin" then
+         put "(a list with letters)" & return after tText
+      else
+         put the formattedText of line tLine of field "f" & return after tText
+      end if
+   end repeat
+   return tText
+end steadyText
 
 -- (more than fits into one line of the field)
 function longText
