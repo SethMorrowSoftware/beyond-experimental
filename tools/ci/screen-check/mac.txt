@@ -4,12 +4,6 @@
 the screens: one
   ? the screens are 0,0,1024,768
   ? desktopChanged of another stack
-  ? the screens are 0,0,1024,768
-  ? desktopChanged of another stack
-  ? the screens are 0,0,1280,960
-  desktopChanged of another stack
-  the screens are 0,0,1280,960
-  desktopChanged of another stack
   the screens are 0,0,1280,960
   desktopChanged of another stack
   open are none; the topStack is Messages, the defaultStack Exchange
@@ -19,8 +13,6 @@ the screens: one
 the screens: one, smaller
   the screens are 0,0,1024,768
   desktopChanged of another stack
-  the screens are 0,0,1024,768
-  desktopChanged of another stack
   open are none; the topStack is Messages, the defaultStack Exchange
   on the screen, from the front: nothing
   a script sees the screens 0,0,1024,768, with room at 0,25,1024,768; the main one is 0,0,1024,768, its middle 512,384; the windowBoundingRect is 0,25,1024,768; the scale is 1, at most 1, and 1 (used)
@@ -28,10 +20,6 @@ the screens: one, smaller
 the main one becomes smaller
   ? the screens are 0,0,1024,768
   ? desktopChanged of another stack
-  the screens are 0,0,1024,768
-  desktopChanged of another stack
-  the screens are 0,0,1280,960
-  desktopChanged of another stack
   the screens are 0,0,1280,960
   desktopChanged of another stack
   preOpenStack of Main
@@ -48,8 +36,6 @@ the main one becomes smaller
   moveStack(200,53) of Main
   the screens are 0,0,1024,768
   desktopChanged of Main
-  the screens are 0,0,1024,768
-  desktopChanged of Main
   a script sees Main: 300x200 at 200,53, frame 0,28,0,0, mode 1
   the window of Main: 300x200 at 200,53, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
   a script sees the screens 0,0,1024,768, with room at 0,25,1024,768; the main one is 0,0,1024,768, its middle 512,384; the windowBoundingRect is 0,25,1024,768; the scale is 1, at most 1, and 1 (used)
@@ -57,20 +43,13 @@ the main one becomes smaller
   moveStack(200,150) of Main
   the screens are 0,0,1280,960
   desktopChanged of Main
-  the screens are 0,0,1280,960
-  desktopChanged of Main
   a script sees Main: 300x200 at 200,150, frame 0,28,0,0, mode 1
   the window of Main: 300x200 at 200,150, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
   a script sees the screens 0,0,1280,960, with room at 0,25,1280,960; the main one is 0,0,1280,960, its middle 640,480; the windowBoundingRect is 0,25,1024,768; the scale is 1, at most 1, and 1 (used)
 
 one is full screen, and the screen becomes smaller
-  the screens are 0,0,1024,768
-  desktopChanged of another stack
   ? the screens are 0,0,1024,768
-  ? the screens are 0,0,1280,960
-  desktopChanged of another stack
-  the screens are 0,0,1280,960
-  desktopChanged of another stack
+  ? desktopChanged of another stack
   the screens are 0,0,1280,960
   desktopChanged of another stack
   preOpenStack of Main
@@ -91,8 +70,6 @@ one is full screen, and the screen becomes smaller
   moveStack(0,0) of Main
   the screens are 0,0,1024,768
   desktopChanged of Main
-  the screens are 0,0,1024,768
-  desktopChanged of Main
   a script sees Main: 1280x960 at 0,0, frame 0,28,0,0, mode 1, full screen
   the window of Main: 1024x715 at 0,53, frame 0,28,0,0, maximized, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
   a script sees the screens 0,0,1024,768, with room at 0,25,1024,768; the main one is 0,0,1024,768, its middle 512,384; the windowBoundingRect is 0,25,1024,768; the scale is 1, at most 1, and 1 (used)
@@ -104,13 +81,8 @@ one is full screen, and the screen becomes smaller
   the window of Main: 300x200 at 200,150, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
 
 a user has maximized it, and the screen becomes smaller
-  the screens are 0,0,1024,768
-  desktopChanged of another stack
   ? the screens are 0,0,1024,768
-  ? the screens are 0,0,1280,960
-  desktopChanged of another stack
-  the screens are 0,0,1280,960
-  desktopChanged of another stack
+  ? desktopChanged of another stack
   the screens are 0,0,1280,960
   desktopChanged of another stack
   preOpenStack of Main
@@ -129,8 +101,6 @@ a user has maximized it, and the screen becomes smaller
   moveStack(-256,28) of Main
   resizeStack(1024,715,1280,907) of Main
   moveStack(0,53) of Main
-  the screens are 0,0,1024,768
-  desktopChanged of Main
   the screens are 0,0,1024,768
   desktopChanged of Main
   a script sees Main: 1024x715 at 0,53, frame 0,28,0,0, mode 1
@@ -377,15 +347,11 @@ the screens: right
 the screens: right, lower
   the screens are 0,0,1280,960 and 1280,256,2304,1024
   desktopChanged of another stack
-  the screens are 0,0,1280,960 and 1280,256,2304,1024
-  desktopChanged of another stack
   open are none; the topStack is Messages, the defaultStack Exchange
   on the screen, from the front: nothing
   a script sees the screens 0,0,1280,960 and 1280,256,2304,1024, with room at 0,25,1280,960 and 1280,281,2304,1024; the main one is 0,0,1280,960, its middle 640,480; the windowBoundingRect is 0,25,1024,768; the scale is 1 and 1, at most 1, and 1 (used)
 
 the screens: left
-  the screens are 0,0,1280,960 and -1024,0,0,768
-  desktopChanged of another stack
   the screens are 0,0,1280,960 and -1024,0,0,768
   desktopChanged of another stack
   open are none; the topStack is Messages, the defaultStack Exchange
@@ -395,17 +361,11 @@ the screens: left
 the screens: below
   the screens are 0,0,1280,960 and 0,960,1024,1728
   desktopChanged of another stack
-  the screens are 0,0,1280,960 and 0,960,1024,1728
-  desktopChanged of another stack
-  the screens are 0,0,1280,960 and 0,960,1024,1728
-  desktopChanged of another stack
   open are none; the topStack is Messages, the defaultStack Exchange
   on the screen, from the front: nothing
   a script sees the screens 0,0,1280,960 and 0,960,1024,1728, with room at 0,25,1280,960 and 0,985,1024,1728; the main one is 0,0,1280,960, its middle 640,480; the windowBoundingRect is 0,25,1024,768; the scale is 1 and 1, at most 1, and 1 (used)
 
 the screens: above
-  the screens are 0,768,1280,1728 and 0,0,1024,768
-  desktopChanged of another stack
   the screens are 0,768,1280,1728 and 0,0,1024,768
   desktopChanged of another stack
   open are none; the topStack is Messages, the defaultStack Exchange
@@ -415,12 +375,6 @@ the screens: above
 the screens: three
   ? the screens are 0,0,1280,960 and 1280,0,2304,768 and -1024,0,0,768
   ? desktopChanged of another stack
-  ? the screens are 0,0,1280,960 and 1280,0,2304,768 and -1024,0,0,768
-  ? desktopChanged of another stack
-  ? the screens are 0,0,1280,960 and -1024,0,0,768 and 1280,0,2080,600
-  ? desktopChanged of another stack
-  the screens are 0,0,1280,960 and -1024,0,0,768 and 1280,0,2080,600
-  desktopChanged of another stack
   the screens are 0,0,1280,960 and -1024,0,0,768 and 1280,0,2080,600
   desktopChanged of another stack
   open are none; the topStack is Messages, the defaultStack Exchange
@@ -454,10 +408,6 @@ a stack opens between the two
 a stack opens where a screen was
   ? the screens are 0,0,1024,768
   ? desktopChanged of another stack
-  the screens are 0,0,1024,768
-  desktopChanged of another stack
-  the screens are 0,0,1280,960
-  desktopChanged of another stack
   the screens are 0,0,1280,960
   desktopChanged of another stack
   preOpenStack of Main
@@ -472,8 +422,6 @@ a stack opens where a screen was
   Main is on screen 1
 
 a stack goes to the middle of the main one, which is at the right
-  the screens are 0,0,1280,960 and -1024,0,0,768
-  desktopChanged of another stack
   the screens are 0,0,1280,960 and -1024,0,0,768
   desktopChanged of another stack
   preOpenStack of Main
@@ -542,12 +490,8 @@ a modal stack from disk opens mostly on the second
   on the screen, from the front: nothing
 
 one is added
-  the screens are 0,0,1024,768
-  desktopChanged of another stack
-  the screens are 0,0,1024,768
-  desktopChanged of another stack
-  the screens are 0,0,1280,960
-  desktopChanged of another stack
+  ? the screens are 0,0,1024,768
+  ? desktopChanged of another stack
   the screens are 0,0,1280,960
   desktopChanged of another stack
   preOpenStack of Main
@@ -564,11 +508,7 @@ one is added
   moveStack(200,270) of Main
   the screens are 0,0,1920,1080 and -1024,0,0,768
   desktopChanged of Main
-  ? the screens are 0,0,1920,1080 and -1024,0,0,768
-  ? desktopChanged of Main
   moveStack(200,150) of Main
-  the screens are 0,0,1280,960 and 1280,0,2304,768
-  desktopChanged of Main
   the screens are 0,0,1280,960 and 1280,0,2304,768
   desktopChanged of Main
   a script sees the screens 0,0,1280,960 and 1280,0,2304,768, with room at 0,25,1280,960 and 1280,25,2304,768; the main one is 0,0,1280,960, its middle 640,480; the windowBoundingRect is 0,25,1024,768; the scale is 1 and 1, at most 1, and 1 (used)
@@ -592,15 +532,9 @@ one is taken away
   moveStack(200,53) of Main
   the screens are 0,0,1024,768
   desktopChanged of Main
-  ? the screens are 0,0,1024,768
-  ? desktopChanged of Main
   moveStack(200,150) of Main
   the screens are 0,0,1280,960
   desktopChanged of Main
-  ? the screens are 0,0,1280,960
-  ? desktopChanged of Main
-  ? the screens are 0,0,1280,960
-  ? desktopChanged of Main
   a script sees Main: 300x200 at 200,150, frame 0,28,0,0, mode 1
   the window of Main: 300x200 at 200,150, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, from 0x0 to 99999x99999
   a script sees the screens 0,0,1280,960, with room at 0,25,1280,960; the main one is 0,0,1280,960, its middle 640,480; the windowBoundingRect is 0,25,1024,768; the scale is 1, at most 1, and 1 (used)
@@ -640,11 +574,7 @@ one is full screen on the second, which is taken away
   moveStack(1280,0) of Main
   the screens are 0,0,1024,768
   desktopChanged of Main
-  ? the screens are 0,0,1024,768
-  ? desktopChanged of Main
   moveStack(0,0) of Main
-  the screens are 0,0,1280,960
-  desktopChanged of Main
   the screens are 0,0,1280,960
   desktopChanged of Main
   a script sees Main: 1024x768 at 0,0, frame 0,28,0,0, mode 1, full screen

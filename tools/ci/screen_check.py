@@ -278,6 +278,22 @@ def has_one(kind):
     return kind == PLATFORM == 'windows'
 
 
+# What a stack says when it is told that the screens are others now
+SCREENS = 'the screens are '
+TOLD = 'desktopChanged of '
+
+
+def told_once(lines):
+    """The lines without those that say again how the screens are now, right after they have
+    said so: a Mac tells a program that once or a few times, as it likes"""
+    out = []
+    for line in lines:
+        out.append(line)
+        if line.startswith(TOLD) and out[-2:] == out[-4:-2] and out[-2].startswith(SCREENS):
+            del out[-2:]
+    return out
+
+
 class Screens(Windows):
     """The engine with its stacks on these screens, and the other program that handles its
     windows"""
@@ -298,6 +314,10 @@ class Screens(Windows):
         super().clear()
         if self.has_begun:
             self.do('screenCheckEnd')
+
+    def scenario(self, actions):
+        lines = super().scenario(actions)
+        return told_once(lines) if self.platform == 'mac' else lines
 
     def stand(self, layout):
         """The screens are these now"""
