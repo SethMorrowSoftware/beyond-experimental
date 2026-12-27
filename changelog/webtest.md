@@ -1,1 +1,2 @@
 - Web: a script that reads a UTF-8 text file (`open file ... for "UTF-8" text read`) gets the é in it, or another letter that is not ASCII, also when a damaged one is right before it. That letter was left out (oxt-beyond/beyond-experimental-dev#NNN)
+- `read ... until` the first half of an emoji (`numToCodepoint(0xD83D)`) from a file or a process that is opened with an encoding leaves the character behind that half for the next read. It was lost (oxt-beyond/beyond-experimental-dev#NNN)
