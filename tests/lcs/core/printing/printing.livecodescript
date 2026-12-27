@@ -1340,6 +1340,55 @@ on TestPrintFewerThanNoCards
    delete stack "PDFPrinterNoCards"
 end TestPrintFewerThanNoCards
 
+-- Nothing of a card, a line of it, and a card made as small as nothing leave the page as it
+-- is. There is no scale for them: the job failed, and there was no file.
+on TestPDFPrinterNothingOfACard
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tHow, tResults, tScale
+   put TestGetTestBuildFolder() & slash & "test-nothing-of-a-card.pdf" into tFile
+   put the printScale into tScale
+   create stack "PDFPrinterNothing"
+   set the defaultStack to "PDFPrinterNothing"
+   create field "Text"
+   set the text of field "Text" to "Before and after"
+   repeat for each line tHow in \
+         "this card from 10,10 to 10,10" & return & \
+         "this card from 10,10 to 100,10" & return & \
+         "this card from 10,10 to 10,100" & return & \
+         "this card from 10,10 to 100,10 into 20,20,120,120"
+      if there is a file tFile then
+         delete file tFile
+      end if
+      open printing to pdf tFile
+      print this card
+      print break
+      do "print" && tHow
+      put the result into tResults
+      print break
+      print this card
+      close printing
+      TestAssertIs "the results of printing" && tHow, tResults & the result, empty
+      TestAssertIs "the pages with" && tHow, _PDFPages(tFile), 3
+      TestAssertIs "the texts with" && tHow, _TestCountOf("TJ" & lf & "ET" & lf, _TestPDFDrawing(URL ("binfile:" & tFile))), 2
+   end repeat
+
+   delete file tFile
+   open printing to pdf tFile
+   set the printScale to 0
+   print this card
+   put the result into tResults
+   set the printScale to 1
+   print this card
+   close printing
+   TestAssertIs "the results with a printScale of 0", tResults & the result, empty
+   TestAssertIs "the pages with a printScale of 0", _PDFPages(tFile), 1
+   TestAssertIs "the texts with a printScale of 0", _TestCountOf("TJ" & lf & "ET" & lf, _TestPDFDrawing(URL ("binfile:" & tFile))), 1
+   set the printScale to tScale
+   delete file tFile
+   delete stack "PDFPrinterNothing"
+end TestPDFPrinterNothingOfACard
+
 -- A card that is printed opens its widgets first. One of them can run a script then, which
 -- ends the job that the card is printed for.
 on TestPDFPrinterJobEndsAsAWidgetOpens

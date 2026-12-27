@@ -313,6 +313,11 @@ MCQuartzMetaContext::~MCQuartzMetaContext(void)
 
 void MCQuartzMetaContext::render(PMPrintSession p_session, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color)
 {
+	// OXT-Beyond: nothing of a card, or a card made as small as nothing, leaves the page as it
+	//   is. (There is no scale for that.)
+	if (MCPrinterRectangleIsEmpty(p_src_rect) || MCPrinterRectangleIsEmpty(p_dst_rect))
+		return;
+
 	m_color = p_color;
 	
 	if (OSX_PMSessionGetCGGraphicsContext(p_session, &m_context) == noErr)

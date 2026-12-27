@@ -184,6 +184,11 @@ MCCustomMetaContext::~MCCustomMetaContext(void)
 
 bool MCCustomMetaContext::render(MCCustomPrintingDevice *p_device, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, const MCPrinterRectangle& p_page_rect)
 {
+	// OXT-Beyond: nothing of a card, or a card made as small as nothing, leaves the page as it
+	//   is. (There is no scale for that. The job failed, with all its pages.)
+	if (MCPrinterRectangleIsEmpty(p_src_rect) || MCPrinterRectangleIsEmpty(p_dst_rect))
+		return true;
+
 	m_execute_error = false;
 	m_device = p_device;
 	m_scale_x = (p_dst_rect . right - p_dst_rect . left) / (p_src_rect . right - p_src_rect . left);

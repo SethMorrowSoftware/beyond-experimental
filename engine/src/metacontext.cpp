@@ -44,6 +44,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 #include "graphicscontext.h"
 
+#include <algorithm>
+
 // How long the corner of a line can be, times the width of the line, unless a script says
 // how long
 #define MITER_LIMIT 10.0
@@ -305,8 +307,12 @@ void MCMetaContext::setbackground(const MCColor& c)
 
 // OXT-Beyond: as on the screen, the dashes are there for the lines that have some
 //   (setlineatts): a solid line stays solid, and nothing else about a line changes.
+//   (Dashes and gaps that all have no length, which only a damaged stack has, are none.)
 void MCMetaContext::setdashes(uint2 offset, const uint1 *dashes, uint2 ndashes)
 {
+	if (std::all_of(dashes, dashes + ndashes, [](uint1 p_length) { return p_length == 0; }))
+		ndashes = 0;
+
 	f_dashes . offset = offset;
 	f_dashes . data = new_array<uint1>(ndashes);
 	f_dashes . length = f_dashes . data != NULL ? ndashes : 0;

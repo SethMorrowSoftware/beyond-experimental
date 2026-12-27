@@ -54,6 +54,11 @@ MCGDIMetaContext::~MCGDIMetaContext(void)
 
 void MCGDIMetaContext::render(HDC p_dc, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect)
 {
+	// OXT-Beyond: nothing of a card, or a card made as small as nothing, leaves the page as it
+	//   is. (GDI takes no such scale, and keeps the one of the card before.)
+	if (MCPrinterRectangleIsEmpty(p_src_rect) || MCPrinterRectangleIsEmpty(p_dst_rect))
+		return;
+
 	m_dc = p_dc;
 
 	int32_t t_dpi_x, t_dpi_y;

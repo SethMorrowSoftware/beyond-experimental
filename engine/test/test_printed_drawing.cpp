@@ -1472,6 +1472,31 @@ TEST_F(printed_text, a_picture_of_what_the_screen_shows)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// Nothing of a card, a line of it, and a card made as small as nothing: there is no scale
+// for them
+TEST_F(printed_drawing, nothing_of_a_card)
+{
+	Drawing t_draw = [](MCContext& p_card) { p_card . fillrect(MCRectangleMake(0, 0, 40, 30), false); p_card . drawline(1, 2, 30, 20); };
+	for(MCPrinterRectangle t_rect : {MCPrinterRectangle{10, 10, 10, 10}, {10, 10, 30, 10}, {10, 10, 10, 30}})
+	{
+		EXPECT_EQ(printed(t_draw, t_rect, t_rect), Lines());
+		EXPECT_EQ(printed(t_draw, t_rect), Lines());
+		EXPECT_EQ(printed(t_draw, {0, 0, 40, 30}, t_rect), Lines());
+	}
+}
+
+// (Only a damaged stack has such dashes. cairo takes none of them)
+TEST_F(printed_drawing, dashes_without_a_length)
+{
+	EXPECT_EQ(printed([](MCContext& p_card)
+	{
+		uint1 t_dashes[2] = {0, 0};
+		p_card . setlineatts(2, LineOnOffDash, CapRound, JoinMiter);
+		p_card . setdashes(0, t_dashes, 2);
+		p_card . drawline(1, 2, 3, 4);
+	}), Lines({"stroke from 1.5,2.5 to 3.5,4.5; #000000; 2 round miter 10"}));
+}
+
 // The pages of a job: one is begun by the first thing that is on it
 
 TEST_F(printed_drawing, pages)

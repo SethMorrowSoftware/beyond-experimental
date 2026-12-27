@@ -924,10 +924,8 @@ void MCPrinter::SetStatusFromResult(MCPrinterResult p_result)
 		case PRINTER_RESULT_SUCCESS:
 		break;
 	
+		// OXT-Beyond: (after a failure there is no device either)
 		case PRINTER_RESULT_FAILURE:
-			assert(false);
-		break;
-		
 		case PRINTER_RESULT_ERROR:
 			SetStatus(STATUS_ERROR, MCSTR("printing failed"));
 		break;
