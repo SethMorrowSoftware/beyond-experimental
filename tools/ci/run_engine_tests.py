@@ -188,6 +188,9 @@ SERIAL_FILES = (
     'core/engine/clipboard',
     'core/chunks/cut',      # the clipboard
     'core/execution/deletion-in-messages',  # the clipboard, in TestCutTheSelection
+    'core/execution/deletion-in-functions',  # the clipboard, in TestSeveral
+    'core/interface/hypercard-scripts',  # the clipboard, in two of them
+    'xtalkassistant/plugin',  # the clipboard, in four of them
     'core/files/files',     # Notepad or TextEdit, Test.txt on the Desktop, the registry
     'core/files/process-list',  # programs it starts and the list of them
     # exec: the legacy file tests make, rename and delete the same test.tmp
