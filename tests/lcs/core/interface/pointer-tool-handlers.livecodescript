@@ -600,6 +600,10 @@ on TestSomethingElseIsSelected
    _Check "size group", "resizeControl", "select graphic 'Graphic'", \
          "Group is 196,196,326,316; Graphic selected", \
          "Graphic selected"
+
+   -- What is selected in the middle of a drag has not come with the pointer from its start
+   _Check "move", "selectedObjectChanged", "select empty; put 'mouseMove' into gPointerMessage; put 'select graphic 1' into gPointerAct; put 0 into gPointerDone", \
+         "Graphic selected"
 end TestSomethingElseIsSelected
 
 -- Neither is dragged, and nothing else is then: LiveCode 9.6.3 ended when it had to move

@@ -604,6 +604,12 @@ void MCSelectedObjectsContinueMove(int2 p_x, int2 p_y)
 {
 	// (What a widget does as it moves may delete another)
 	Objects t_objects = controls();
+	if (t_objects . empty())
+	{
+		// What a handler selects from here on begins to move here
+		s_move_start = s_move_last = MCPointMake(p_x, p_y);
+		return;
+	}
 
 	int2 t_moved_x = s_move_last . x - s_move_start . x;
 	int2 t_moved_y = s_move_last . y - s_move_start . y;
