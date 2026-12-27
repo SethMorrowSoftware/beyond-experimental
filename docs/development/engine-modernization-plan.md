@@ -41,14 +41,15 @@ describes the steps; it does not start them.
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
+| Printing | 39 C++ tests of what a printer is told, and one that has Windows and macOS draw it and compares that with the screen; what a card draws on a page in files of its own for each system, and 18 old faults fixed, so that a page looks as the screen does: section 2.5 | Done (oxt-beyond/beyond-experimental-dev#NNN) |
 | What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 20 old faults that this showed are fixed: section 6, Phase 1 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository) |
 | What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse; files, sockets, sound, the clock and the programs that scripts start need nothing of the rest on Linux: section 7 | Done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository, oxt-beyond/beyond-experimental-dev#39) |
 | OXT-Beyond's changes | What OXT-Beyond's main got after #844, up to 21549c0bcc: #842 and #846 to #852. Half of it was in Experimental already, under other numbers | Done (oxt-beyond/beyond-experimental-dev#39) |
 | The state that all of the engine shares | All 306 global variables of `globals.h` have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, what is selected and undone, the template objects, the way of every message, the stacks, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) and [#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository; the script language had 16 of them, section 2.8) |
 
 Section 2.10 has the steps that come next. Sections 2.2 to 2.4 and 2.6 are steps of their
-own beside these. Of the work programme (section 6), Phases 0 to 2, 4 and 5 are done,
-Phase 3 is done but for printing, and Phase 6 has its libraries.
+own beside these. Of the work programme (section 6), Phases 0 to 5 are done, and
+Phase 6 has its libraries.
 
 ## 2. What comes next, in order
 
@@ -695,8 +696,7 @@ an engine, for certificates and for the players of Linux ([#39](https://github.c
 | What nothing used | | Three hooks of the modes, and conversions of text for macOS and Windows. |
 
 Of the 32 places where a shared file includes a platform's header, 20 are left. Those of the
-fonts are gone since (below), and those of printing and of the sockets go with their own
-sections; `prefix.h` holds what every file of a platform needs. Nothing changed for scripts.
+fonts are gone since (below), and those of the sockets go with their own section; `prefix.h` holds what every file of a platform needs. Nothing changed for scripts.
 
 **The list of fonts** is done ([#39](https://github.com/oxt-beyond/beyond-experimental-dev/pull/39) of the development repository). Each of the five systems had a class `MCFontlist` of its own, which kept the
 fonts that were asked for and made them too, and four had the same chain of nodes for it.
@@ -718,6 +718,40 @@ LiveCode 7, lost the last letter of its name. In a web page the `fontSizes` were
 the platforms from `platformdefs.h` now. And `sysdefs.h`, which every file has, no longer
 includes GDK's headers on Linux: 11 of the 32 places where a shared file includes a platform's
 header are left.
+
+**Printing** is done (oxt-beyond/beyond-experimental-dev#NNN): what a card draws on a page, on
+paper and in a PDF. A card is printed in two steps. Its objects draw as they do on the screen,
+which is written down (`metacontext.cpp`), and then each thing goes to the printer, or a picture
+of it where the printer can't do it.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What a page is drawn with | `w32printer-drawing.cpp`, `osxprinter-drawing.cpp`, `customprinter-context.cpp`, `customprinter-text.cpp` | Moved out of `w32printer.cpp`, `osxprinter.cpp` and `customprinter.cpp`, which keep the printer, its dialogs and the job. The machine code of what was moved is the same. `customprinter.cpp` is the printer of Linux and the one that writes a PDF. |
+| What Windows says of a printer | `w32printer-info.cpp` | Moved out of `w32printer.cpp`. |
+| A web page | `em-printer.cpp`, `em-printer-pdf.cpp` | The printer, and the file that it writes. |
+| The dialogs | | They had a second way, through another process, for LiveCode's browser plugin. Nothing could take it any more, and it is gone, with the printers for debugging and the default printer of Windows NT 4. |
+
+**The tests** came first. `test_printed_drawing.cpp` has a printer that writes down what it is
+told and can do as much as a test lets it; where it gets a picture, that has to be what the
+screen's code makes of the same objects. `test_printer_drawing.cpp` has Windows and macOS draw
+about 50 drawings into a picture, through the code that draws on their printers, and compares it with
+the screen. They found 18 old faults, most of them in LiveCode 9.6.3 too:
+
+* Lines beside an arrow, or after a line with other dashes or corners, had the wrong
+  thickness, ends or dashes; a line of one point was not printed.
+* A shape with holes was the outline of half of its points, or nothing.
+* What came after an object with a pattern had the pattern, and a missing pattern was black.
+* Some inks took away the whole page, and what is in a group with a `blendLevel` had it twice.
+* In what the printer can't draw, text from right to left was back to front and links were lost.
+* Pictures for screens with more pixels were twice as large, and those with a
+  `centerRectangle` were stretched as a whole.
+* Text began at a whole point, up to a point too far to the left.
+* A `print` of nothing ended a PDF without its pages.
+
+So pages change: 42 of the 213 that the drawing diff prints differ from version 0.2.10's.
+**Left as it is:** a line is half a point further down and to the right on paper than on the
+screen, and an ink that makes the screen black where nothing is left (`blendDstOut`) leaves the
+paper as it is.
 
 **Randomness, the environment and the locale** are done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository), and Windows' registry with them.
 
@@ -1259,8 +1293,8 @@ which is taken apart, and what wakes the engine up has files of its own (section
 2.5). So has what the clipboard and drag and drop make of files, pages and
 pictures, and so have events and input, the windows of stacks, the computer's
 screens, the controls that the system draws, the pictures that scripts take of the
-screen, the backdrop, what a window is painted on, and what plays an audioClip.
-Printing is next. In every platform, in this order: paths; files and folders;
+screen, the backdrop, what a window is painted on, what plays an audioClip, and what
+a card draws on a page. In every platform, in this order: paths; files and folders;
 processes, environment and shell (and Windows' registry); sockets and wake-up;
 events, input and clipboard; windows, scaling, theme, graphics and printing.
 
@@ -1392,10 +1426,20 @@ After the earlier seams are proven, as several programmes:
     (`MCGraphic::setnumpoints`). The handles of a gradient ask the graphic for it each time
     (`MCGraphic::geteditedgradient`).
   * **Done:** tests of the pointer tool: what a click, a drag and the handles do to
-    objects, and what undo takes back (`tests/lcs/core/interface/pointer-tool`). They
-    hold what LiveCode 9.6.3 does. **Next:** copies made with the Control key (Option on
-    a Mac), and handlers of `mouseDown`, `moveControl` and `resizeControl` that delete,
-    cut or ungroup what is dragged.
+    objects, and what undo takes back (`tests/lcs/core/interface/pointer-tool`), copies made
+    with the Control key (Option in the look of a Mac, `pointer-tool-copies`), and handlers
+    that delete, cut, group or ungroup what is dragged, select something else, choose another
+    tool, or leave or delete the card (`pointer-tool-handlers`, and with the system's mouse
+    `tools/ci/pointer_tool_mouse_check.py`). They hold what LiveCode 9.6.3 does: 13,612 drags
+    with a handler in the middle were compared with it and with the released engine. They and
+    the drags with the system's mouse found six old faults, in LiveCode 9.6.3 too, and all are
+    fixed (oxt-beyond/beyond-experimental-dev#NNN): two ended the engine, a copy in a group
+    stopped after its first step, many objects went on with the pointer after the button had
+    come up (after a click with the right button, a menu, a dialog or another tool in the
+    middle), a group that a handler had ungrouped stayed selected, and undo took some objects
+    back too far. What the pointer does to an object has a file of its own (`controldrag.cpp`),
+    which keeps a note of what the pointer has hold of until the button comes up. Left as it
+    is: an object that is selected twice, or with its group, moves twice as far as the pointer.
   * **Next:** all script tests under valgrind. About 420 of 4,165 have run, those of fields,
     graphics and the interface first. They found two values that were read before they
     were set, and both are set now.
