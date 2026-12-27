@@ -1280,14 +1280,16 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
 
     if (card != nil)
     {
-        MCInterfaceEvalStackWithOptionalBackground(ctxt, t_object, t_object);
+        // OXT-Beyond: the stack, and in its part_id the background that the card is of
+        if (background == nil)
+            MCInterfaceEvalStackWithOptionalBackground(ctxt, t_object, t_object);
         switch (ct_class(card->etype))
         {
             case CT_DIRECT:
                 // recent
                 break;
             case CT_ORDINAL:
-                if (background != nil)
+                if (t_object . part_id != 0)
                     MCInterfaceEvalCardOfBackgroundByOrdinal(ctxt, t_object, marked, card -> etype, t_object);
                 else
                     MCInterfaceEvalCardOfStackByOrdinal(ctxt, t_object, marked, card -> etype, t_object);
@@ -1300,7 +1302,7 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                     !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                     return;
 
-                if (background != nil)
+                if (t_object . part_id != 0)
                     MCInterfaceEvalCardOfBackgroundById(ctxt, t_object, marked, t_id, t_object);
                 else
                     MCInterfaceEvalCardOfStackById(ctxt, t_object, marked, t_id, t_object);
@@ -1314,7 +1316,7 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                     !ctxt . EnsureObjectIsThere(t_place, EE_CHUNK_NOTARGET))
                     return;
 
-                if (background != nil)
+                if (t_object . part_id != 0)
                     MCInterfaceEvalCardOfBackgroundByName(ctxt, t_object, marked, *t_expression, t_object);
                 else
                     MCInterfaceEvalCardOfStackByName(ctxt, t_object, marked, *t_expression, t_object);

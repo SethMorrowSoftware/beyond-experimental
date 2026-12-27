@@ -506,7 +506,9 @@ static bool MCGoEnsureIsThere(MCExecContext& ctxt, const MCObjectHandle& p_place
 MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_card, bool &r_is_home, bool &r_is_recent, real8 &r_count, MCStringRef &r_window)
 {
 	MCStack *sptr = MCDefaultStackGet();
-	MCControl *bptr = NULL;
+	// OXT-Beyond: the background whose cards are meant, or 0. The stack is told only
+	// when it looks for the card, as a function in the card's name counts cards too
+	uint4 t_background_id = 0;
 	MCCard *&cptr = r_card;
 	cptr = NULL;
 
@@ -617,6 +619,7 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 	MCObjectHandle t_there(sptr);
 	if (background != NULL && sptr != nil)
 	{
+		MCControl *bptr = NULL;
 		switch (ct_class(background->etype))
 		{
 		case CT_ORDINAL:
@@ -636,10 +639,9 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		default:
 			break;
 		}
+		if (bptr != nil)
+			t_background_id = bptr -> getid();
 	}
-
-    if (bptr != nil)
-        sptr -> setbackground(bptr);
     
 	r_count = 0.0;
 	r_is_recent = false;
@@ -648,7 +650,6 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		switch (ct_class(card->etype))
 		{
 		case CT_DIRECT:
-            sptr -> clearbackground();
 			r_is_recent = true;
 			switch (card->etype)
 			{
@@ -672,7 +673,10 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
                 // AL-2014-09-10: [[ Bug 13394 ]] Go marked card missing in refactor
                 else if (marked)
                     sptr -> setmark();
+				sptr -> setbackground(t_background_id);
 				cptr = sptr->getchild(card->etype, kMCEmptyString, card->otype);
+				sptr -> clearbackground();
+				sptr -> clearmark();
 			break;
 		case CT_ID:
 		case CT_EXPRESSION:
@@ -682,29 +686,24 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
             if (!MCGoEnsureIsThere(ctxt, t_there))
                 return false;
             if (!t_has_exp)
-            {
-                sptr -> clearbackground();
                 return false;
-            }
 
             // AL-2014-09-10: [[ Bug 13394 ]] Go marked card missing in refactor
             if (marked)
                 sptr -> setmark();
             
+			sptr -> setbackground(t_background_id);
 			cptr = sptr->getchild(card->etype, *t_exp, card->otype);
+			// (Left set, a "go to card 3 of bkgnd 1" that found no card left the
+			// stack counting the cards of that background alone, and every "go"
+			// to a card of it by number or name after that failed)
+			sptr -> clearbackground();
+			sptr -> clearmark();
 
             // SN-2014-06-03 [[ Bug 12552]] go to url "internet stack path" does not work
             // If getchild() failed, we try to find a stack from the expression
             if (cptr == NULL)
             {
-				// The background and the marked cards this go looked in are
-				// this stack's, and not the stack it looks for now: they end
-				// here, as they do when a card is found. Left set, a "go to
-				// card 3 of bkgnd 1" that found no card left the stack
-				// counting the cards of that background alone, and every
-				// "go" to a card of it by number or name after that failed.
-				sptr -> clearbackground();
-				sptr -> clearmark();
 				sptr = findstack(ctxt, *t_exp, CT_STACK, cptr);
 				if (sptr == nullptr)
 				{
@@ -718,27 +717,20 @@ MC_NOT_DURING_CALLS bool MCGo::finddestination(MCExecContext &ctxt, MCCard *&r_c
 		}
 			break;
 		default:
-            sptr -> clearbackground();
 			fprintf(stderr, "Go: ERROR no card type %d\n", card->etype);
             ctxt . Throw();
             return false;
 		}
-        // (Going back or forward by as many cards as a function says does not
-        // need the stack that it may have deleted)
-        if (t_there . IsValid())
-        {
-            sptr -> clearbackground();
-            sptr -> clearmark();
-        }
 	}
 	else
         if (cptr == nil && sptr != nil)
         {
-            cptr = (MCCard *)sptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
             // A background with no card ("go to bkgnd 2") chooses the card
             // and no more, as the background of "go to card 1 of bkgnd 2"
             // does: left set, the stack counted that background's cards
             // alone ("the number of cards") until a later go cleared it.
+            sptr -> setbackground(t_background_id);
+            cptr = (MCCard *)sptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
             sptr -> clearbackground();
         }
 

@@ -1342,7 +1342,7 @@ Boolean MCGroup::count(Chunk_term type, MCObject *stop, uint2 &num)
 {
 	if (type == CT_CARD)
 	{
-		getstack()->setbackground(this);
+		getstack()->setbackground(getid());
 		getstack()->count(CT_CARD, CT_UNDEFINED, stop, num);
 		getstack()->clearbackground();
 		return True;

@@ -761,7 +761,7 @@ public:
 	MCStack *findid(Chunk_term type, uint4 inid, Boolean alt);
 	void setmark();
 	void clearmark();
-	void setbackground(MCControl *bptr);
+	void setbackground(uint4 p_id);
 	void clearbackground();
 	void ungroup(MCGroup *source);
 	void startedit(MCGroup *group);

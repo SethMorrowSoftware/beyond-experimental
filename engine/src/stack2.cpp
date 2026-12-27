@@ -793,9 +793,10 @@ void MCStack::clearmark()
 	state &= ~CS_MARKED;
 }
 
-void MCStack::setbackground(MCControl *bptr)
+// OXT-Beyond: only while cards are looked for (MCInterfaceEvalCardOfBackground...)
+void MCStack::setbackground(uint4 p_id)
 {
-	backgroundid = bptr->getid();
+	backgroundid = p_id;
 }
 
 void MCStack::clearbackground()

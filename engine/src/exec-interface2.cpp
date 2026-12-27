@@ -2753,6 +2753,11 @@ void MCInterfaceEvalBackgroundOfStackByName(MCExecContext& ctxt, MCObjectPtr p_s
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
+// OXT-Beyond: the stack of "card ... of background ...", with the id of the
+// background as its part_id (0, for all cards, when it has no such background).
+// The stack itself is told only while it looks for the card, in
+// MCInterfaceEvalCardOfBackground...: a function in the rest of the chunk counts
+// cards too, and when it ends in an error nobody looks for the card any more.
 void MCInterfaceEvalStackWithBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, Chunk_term p_ordinal_type, MCObjectPtr& r_stack)
 {
     MCGroup *t_background;
@@ -2760,12 +2765,8 @@ void MCInterfaceEvalStackWithBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPt
     t_stack =  static_cast<MCStack *>(p_stack . object);
     t_background = t_stack -> getbackgroundbyordinal(p_ordinal_type);
     
-    if (t_background != nil)
-    {
-        t_stack -> setbackground(t_background);
-        r_stack . object = t_stack;
-        r_stack . part_id = p_stack . part_id;
-    }
+    r_stack . object = t_stack;
+    r_stack . part_id = t_background != nil ? t_background -> getid() : 0;
 }
 
 void MCInterfaceEvalStackWithBackgroundById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_stack)
@@ -2775,12 +2776,8 @@ void MCInterfaceEvalStackWithBackgroundById(MCExecContext& ctxt, MCObjectPtr p_s
     t_stack =  static_cast<MCStack *>(p_stack . object);
     t_background = t_stack -> getbackgroundbyid(p_id);
     
-    if (t_background != nil)
-    {
-        t_stack -> setbackground(t_background);
-        r_stack . object = t_stack;
-        r_stack . part_id = p_stack . part_id;
-    }
+    r_stack . object = t_stack;
+    r_stack . part_id = t_background != nil ? t_background -> getid() : 0;
 }
 
 void MCInterfaceEvalStackWithBackgroundByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_stack)
@@ -2790,12 +2787,8 @@ void MCInterfaceEvalStackWithBackgroundByName(MCExecContext& ctxt, MCObjectPtr p
     t_stack =  static_cast<MCStack *>(p_stack . object);
     t_background = t_stack -> getbackgroundbyname(p_name);
     
-    if (t_background != nil)
-    {
-        t_stack -> setbackground(t_background);
-        r_stack . object = t_stack;
-        r_stack . part_id = p_stack . part_id;
-    }
+    r_stack . object = t_stack;
+    r_stack . part_id = t_background != nil ? t_background -> getid() : 0;
 }
 
 void MCInterfaceEvalCardOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, Chunk_term p_ordinal_type, MCObjectPtr& r_card)
@@ -2904,6 +2897,7 @@ void MCInterfaceEvalCardOfBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p
             MCObjectPtr t_objptr;
             t_objptr . object = t_stack;
             t_objptr . part_id = 0;
+            t_stack -> setbackground(p_stack_with_background . part_id);
             MCInterfaceEvalCardOfStackByOrdinal(ctxt, t_objptr, p_marked, p_ordinal_type, r_card);
             t_stack -> clearbackground();
             return;
@@ -2930,6 +2924,7 @@ void MCInterfaceEvalCardOfBackgroundById(MCExecContext& ctxt, MCObjectPtr p_stac
         MCObjectPtr t_objptr;
         t_objptr . object = t_stack;
         t_objptr . part_id = 0;
+        t_stack -> setbackground(p_stack_with_background . part_id);
         MCInterfaceEvalCardOfStackById(ctxt, t_objptr, p_marked, p_id, r_card);
         t_stack -> clearbackground();
         return;
@@ -2948,6 +2943,7 @@ void MCInterfaceEvalCardOfBackgroundByName(MCExecContext& ctxt, MCObjectPtr p_st
         MCObjectPtr t_objptr;
         t_objptr . object = t_stack;
         t_objptr . part_id = 0;
+        t_stack -> setbackground(p_stack_with_background . part_id);
         MCInterfaceEvalCardOfStackByName(ctxt, t_objptr, p_marked, p_name, r_card);
         t_stack -> clearbackground();
         return;
@@ -3251,6 +3247,7 @@ void MCInterfaceEvalStackOfObject(MCExecContext& ctxt, MCObjectPtr p_object, MCO
     r_object . part_id = p_object . part_id;
 }
 
+// OXT-Beyond: the same for an object that a chunk starts with ("card 1 of tGroup")
 void MCInterfaceEvalStackWithOptionalBackground(MCExecContext& ctxt, MCObjectPtr p_object, MCObjectPtr& r_object)
 {
     if (p_object . object -> gettype() == CT_GROUP)
@@ -3259,9 +3256,8 @@ void MCInterfaceEvalStackWithOptionalBackground(MCExecContext& ctxt, MCObjectPtr
         MCGroup *bptr;
         bptr = static_cast<MCGroup *>(p_object . object);
         sptr = bptr -> getcard() -> getstack();
-        sptr -> setbackground(bptr);
         r_object . object = sptr;
-        r_object . part_id = p_object . part_id;
+        r_object . part_id = bptr -> getid();
         return;
     }
     else if (p_object . object -> gettype() == CT_CARD)
@@ -3272,7 +3268,7 @@ void MCInterfaceEvalStackWithOptionalBackground(MCExecContext& ctxt, MCObjectPtr
     }
 
     r_object . object = p_object . object;
-    r_object . part_id = p_object . part_id;
+    r_object . part_id = 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
