@@ -113,8 +113,10 @@ on TestMarkWhereACardHasNoSuchField
    set the defaultStack to kStack
    delete field "Intro" of card "two"
    mark cards where field "Intro" contains "apple"
-   TestAssertBroken "the cards after one without the field", __Marked() is "one three", \
-         "an error for one card ends the marking for all the cards after it"
+   TestAssertIs "the cards after one without the field", __Marked(), "one three"
+   mark all cards
+   unmark cards where field "Intro" contains "apple"
+   TestAssertIs "unmark, the same", __Marked(), "two"
    unmark all cards
    mark cards where there is a field "Intro" and field "Intro" contains "apple"
    TestAssertIs "when the condition asks for the field first", __Marked(), "one three"
@@ -183,7 +185,6 @@ on TestSortCardsWhenOneHasNoSuchField
    -- (It looks at the card that is shown first, and then at those after it)
    go to card "one"
    sort cards by field "Intro"
-   TestAssertBroken "a card without the field comes first, the others in their order", \
-         __Order() is "one three two", \
-         "after an error for one card, all cards that come after it are taken for empty"
+   TestAssertIs "a card without the field comes first, the others in their order", \
+         __Order(), "one three two"
 end TestSortCardsWhenOneHasNoSuchField

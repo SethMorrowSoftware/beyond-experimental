@@ -1122,16 +1122,14 @@ Still open:
 
 1. What happens to the Intel Mac tests after autumn 2027 (section 2.8).
 2. Whether more than one engine in a process is a goal. Phase 4 does not need it.
-3. Nine old faults, in LiveCode 9.6.3 too, whose repair gives scripts another answer.
-   Each has a test that says so (`TestAssertBroken`):
-   * `read ... for N chars` from a file that was opened with an encoding loses the letter
-     after them; `sort cards by ...` and `mark cards where ...` stop looking at the first
-     card for which the expression fails, as one without the field;
-   * `the numberFormat` reads back one place short when it has no dot;
-     `measureUnicodeText` measures each byte as a letter; `the xHot` and `the yHot` of an
-     image cannot be set; `answer color` says "Cancel" when a stack stands in for the
-     dialog; `the orientation` of a scrollbar follows its size only once it is drawn; and
-     `export ... with standard palette` uses the picture's own colors.
+3. Six old faults, in LiveCode 9.6.3 too, whose repair gives scripts another answer.
+   Each has a test that says so (`TestAssertBroken`). `the numberFormat` reads back one
+   place short when it has no dot; `measureUnicodeText` measures each byte as a letter;
+   `the xHot` and `the yHot` of an image cannot be set; `answer color` says "Cancel" when
+   a stack stands in for the dialog; `the orientation` of a scrollbar follows its size
+   only once it is drawn; and `export ... with standard palette` uses the picture's own
+   colors. Three more lost data, and are repaired: `read ... for N chars` from a file that
+   is opened with an encoding, `sort cards by ...` and `mark cards where ...`.
 
 ## Appendix: the numbers again
 

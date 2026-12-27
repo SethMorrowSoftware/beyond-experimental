@@ -1736,6 +1736,13 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
 
             if (!t_codeunit_read)
             {
+                // OXT-Beyond: the text ended with this char, which only the small
+                //   buffer has. When it was the first that was asked for, it was lost.
+                MCAutoStringRef t_last_codeunits;
+                if (!MCStringCopySubstring(*t_read_buffer, MCRangeMake(t_initial_length, UINDEX_MAX), &t_last_codeunits)
+                        || !MCStringAppend(x_buffer, *t_last_codeunits))
+                    return false;
+
                 r_new_boundary = MCStringGetLength(x_buffer);
 
                 // In case we came across EOF before the char is finished, we want to had the codepoints that have been read
@@ -1749,6 +1756,13 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
                 else
                     return false;
             }
+
+            // OXT-Beyond: both halves of a codepoint of UTF-16, as the other encodings
+            //   give it. A half was taken for the start of a new char, so an emoji
+            //   and its skin colour came apart.
+            if (t_codeunit_read == 1
+                    && MCUnicodeCodepointIsHighSurrogate(MCStringGetCharAtIndex(*t_read_buffer, MCStringGetLength(*t_read_buffer) - 1)))
+                t_codeunit_read += MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, *t_read_buffer, r_stat);
 
             MCRange t_cu_range, t_char_range;
             t_cu_range = MCRangeMake(0, MCStringGetLength(*t_read_buffer));
@@ -1777,6 +1791,32 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
     }
 
     return true;
+}
+
+// Gives the bytes that were read last back to the stream, so that they are read
+// again. (One at a time, the last one first: a pipe cannot go back by itself.) A
+// file that takes nothing back goes to where they are.
+static void MCFilesPutBack(IO_handle p_stream, const byte_t *p_bytes, uint4 p_count)
+{
+    uint4 t_left;
+    t_left = p_count;
+    while (t_left > 0 && MCS_putback((char)p_bytes[t_left - 1], p_stream) == IO_NORMAL)
+        t_left--;
+
+    if (t_left == p_count && p_count > 0)
+        MCS_seek_cur(p_stream, -(int64_t)p_count);
+}
+
+// The same for units of text that were read in an encoding. (What was no UTF-8 goes
+// back as the letter that it was read as.)
+static void MCFilesPutBackText(IO_handle p_stream, intenum_t p_encoding, MCStringRef p_text, uindex_t p_from)
+{
+    MCAutoStringRef t_text;
+    MCAutoDataRef t_bytes;
+    if (p_from < MCStringGetLength(p_text)
+            && MCStringCopySubstring(p_text, MCRangeMake(p_from, UINDEX_MAX), &t_text)
+            && MCStringEncode(*t_text, MCS_file_to_string_encoding((MCFileEncodingType)p_encoding), false, &t_bytes))
+        MCFilesPutBack(p_stream, MCDataGetBytePtr(*t_bytes), MCDataGetLength(*t_bytes));
 }
 
 /*
@@ -1828,24 +1868,14 @@ void MCFilesExecPerformReadUnicodeFor(MCExecContext& ctxt, IO_handle p_stream, i
         ++t_progress;
     }
 
+    // OXT-Beyond: where a char ends is seen when the next one has begun. That one
+    //   was dropped, so each read left out a letter of the text.
+    MCFilesPutBackText(p_stream, p_encoding, *t_output, t_last_char_boundary);
+
     if (!MCStringCopySubstring(*t_output, MCRangeMake(0, t_last_char_boundary), r_output))
         r_stat = IO_ERROR;
     else
         r_stat = t_stat;
-}
-
-// Gives the bytes that were read last back to the stream, so that they are read
-// again. (One at a time, the last one first: a pipe cannot go back by itself.) A
-// file that takes nothing back goes to where they are.
-static void MCFilesPutBack(IO_handle p_stream, const byte_t *p_bytes, uint4 p_count)
-{
-    uint4 t_left;
-    t_left = p_count;
-    while (t_left > 0 && MCS_putback((char)p_bytes[t_left - 1], p_stream) == IO_NORMAL)
-        t_left--;
-
-    if (t_left == p_count && p_count > 0)
-        MCS_seek_cur(p_stream, -(int64_t)p_count);
 }
 
 // Reads the LF of a CR LF, if there is one: anything else stays in the stream.

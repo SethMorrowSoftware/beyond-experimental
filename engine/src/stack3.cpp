@@ -2146,7 +2146,13 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 		items[nitems].data = (void *)curcard;
         
         if (!marked || curcard->getmark())
+        {
             MCStringsSortAddItem(ctxt, items . Ptr(), nitems, form, nil, by, nil);
+
+            // OXT-Beyond: an error for this card (it has no such field) is not one
+            //   for the next. It stayed, so all cards after it counted as empty.
+            ctxt . IgnoreLastError();
+        }
         else
         {
             if (form == ST_DATETIME || form == ST_NUMERIC)
@@ -2409,6 +2415,12 @@ void MCStack::mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark)
                 if (*t_condition == kMCTrue)
 					curcard->setmark(p_mark);
 			}
+            else
+            {
+                // OXT-Beyond: an error for this card (it has no such field) is not
+                //   one for the next. It stayed, so no card after it was marked.
+                ctxt . IgnoreLastError();
+            }
 			curcard = (MCCard *)curcard->next();
 		}
 		while (curcard != cards);

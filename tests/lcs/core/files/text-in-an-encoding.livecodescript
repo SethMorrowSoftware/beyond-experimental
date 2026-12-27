@@ -214,19 +214,84 @@ on TestEmojiLast
 end TestEmojiLast
 
 -- A char can be more than one codepoint, so the one after it is read to see where the char
--- ends
+-- ends. It is given back: each read lost it.
 on TestCharsInEachEncoding
-   local tEncoding, tText, tWhy
+   local tEncoding, tText
    put "abcde" & numToCodepoint(0x301) & "f" into tText
-   put "the letter after the last one is read to see where that ends, and is lost" into tWhy
    repeat for each item tEncoding in kEncodings
       TestAssertIs tEncoding & ", the first three", __Read(tText, tEncoding, "for 3 chars", 1), "[abc]"
-      TestAssertBroken tEncoding & ", one at a time", \
-            __Read(tText, tEncoding, "for 1 char", 7) is "[a][b][c][d][e<301>][f][]eof", tWhy
-      TestAssertBroken tEncoding & ", two at a time", \
-            __Read(tText, tEncoding, "for 2 chars", 4) is "[ab][cd][e<301>f][]eof", tWhy
+      TestAssertIs tEncoding & ", one at a time", \
+            __Read(tText, tEncoding, "for 1 char", 7), "[a][b][c][d][e<301>][f][]eof"
+      TestAssertIs tEncoding & ", two at a time", \
+            __Read(tText, tEncoding, "for 2 chars", 4), "[ab][cd][e<301>f][]eof"
+      TestAssertIs tEncoding & ", more than there are", \
+            __Read(tText, tEncoding, "for 9 chars", 2), "[abcde<301>f]eof[]eof"
+      TestAssertIs tEncoding & ", the only one", __Read("x", tEncoding, "for 1 char", 2), "[x][]eof"
    end repeat
 end TestCharsInEachEncoding
+
+-- (In UTF-16 the colour of the skin was a char of its own, of which a half was lost)
+on TestCharsOfSeveralCodepoints
+   local tEncoding, tText
+   put "a" & __Emoji() & numToCodepoint(0x1F44D) & numToCodepoint(0x1F3FD) & \
+         numToCodepoint(0x4E2D) & "z" into tText
+   repeat for each item tEncoding in kEncodings
+      TestAssertIs tEncoding & ", one at a time", __Read(tText, tEncoding, "for 1 char", 7), \
+            "[a][<1F600>][<1F44D><1F3FD>][<4E2D>][z][]eof[]eof"
+      TestAssertIs tEncoding & ", two at a time", __Read(tText, tEncoding, "for 2 chars", 4), \
+            "[a<1F600>][<1F44D><1F3FD><4E2D>][z]eof[]eof"
+   end repeat
+end TestCharsOfSeveralCodepoints
+
+-- Some letters, and then the rest of the line: the letter between them was missing
+on TestOtherReadsAfterChars
+   local tFile, tEncoding, tSaid, tHow
+   put sFolder & "/letters.txt" into tFile
+   repeat for each item tEncoding in kEncodings
+      put textEncode("id" & __Emoji() & "name one" & lf & "two", tEncoding) into url ("binfile:" & tFile)
+      repeat for each item tHow in "for 1 line,for 1 word,until return,for 1 codepoint,until eof"
+         open file tFile for tEncoding text read
+         read from file tFile for 2 chars
+         put "[" & __Spelled(it) & "]" into tSaid
+         do "read from file tFile" && tHow
+         put "[" & __Spelled(it) & "]" after tSaid
+         close file tFile
+         switch tHow
+            case "for 1 word"
+               TestAssertIs tEncoding & "," && tHow, tSaid, "[id][<1F600>name ]"
+               break
+            case "for 1 codepoint"
+               TestAssertIs tEncoding & "," && tHow, tSaid, "[id][<1F600>]"
+               break
+            case "until eof"
+               TestAssertIs tEncoding & "," && tHow, tSaid, "[id][<1F600>name one/two]"
+               break
+            default
+               TestAssertIs tEncoding & "," && tHow, tSaid, "[id][<1F600>name one/]"
+         end switch
+      end repeat
+   end repeat
+end TestOtherReadsAfterChars
+
+on TestAnotherPlaceAfterChars
+   local tFile, tEncoding, tSaid
+   put sFolder & "/letters.txt" into tFile
+   repeat for each item tEncoding in kEncodings
+      put textEncode("abcdef", tEncoding) into url ("binfile:" & tFile)
+      open file tFile for tEncoding text update
+      read from file tFile for 2 chars
+      put "[" & __Spelled(it) & "]" into tSaid
+      read from file tFile at 1 for 3 chars
+      put "[" & __Spelled(it) & "]" after tSaid
+      write "X" to file tFile
+      read from file tFile for 2 chars
+      put "[" & __Spelled(it) & "]" after tSaid
+      close file tFile
+      TestAssertIs tEncoding & ", what is read", tSaid, "[ab][abc][ef]"
+      TestAssertIs tEncoding & ", what is written", url ("binfile:" & tFile), \
+            textEncode("abcXef", tEncoding)
+   end repeat
+end TestAnotherPlaceAfterChars
 
 --------------------------------------------------------------------------------
 -- Bytes that are no UTF-8. (What the engine makes of them is written down here, and not
@@ -297,3 +362,21 @@ on TestLinesOfAProgram
       TestAssertIs tEncoding, tSaid, "[one/][<E9>two/][<1F600>three]eof"
    end repeat
 end TestLinesOfAProgram
+
+on TestCharsOfAProgram
+   TestSkipIfNot "platform", "MacOS,Linux"
+   local tFile, tProgram, tEncoding, tSaid
+   put sFolder & "/sent.txt" into tFile
+   put "/bin/cat" && tFile into tProgram
+   repeat for each item tEncoding in kEncodings
+      put textEncode("a" & __Emoji() & "bc", tEncoding) into url ("binfile:" & tFile)
+      put empty into tSaid
+      open process tProgram for tEncoding text read
+      repeat 4 times
+         read from process tProgram for 1 char in 20 seconds
+         put "[" & __Spelled(it) & "]" after tSaid
+      end repeat
+      close process tProgram
+      TestAssertIs tEncoding, tSaid, "[a][<1F600>][b][c]"
+   end repeat
+end TestCharsOfAProgram
