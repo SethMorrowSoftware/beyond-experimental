@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "currentstacks.h"
-#include "exec-files.h"
+#include "files-settings.h"
 #include "mcstring.h"
 #include "osspec.h"
 #include "scriptresult.h"

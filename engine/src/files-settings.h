@@ -18,12 +18,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #define __MC_FILES_SETTINGS__
 
 // What scripts set for files, and for the programs that they start. The
-// functions of these global properties, in exec-files.cpp, keep it: the rest of
-// the engine can only read it, here. All of it is on the thread that scripts run
-// on.
+// functions of these global properties, in exec-files.cpp, change it: the rest of
+// the engine only reads it. All of it is on the thread that scripts run on.
 //
-// A setting begins as MCFilesInitialize says, in a new process and in one that
-// had an engine before.
+// A setting begins as MCFilesInitializeSettings says, in a new process and in one
+// that had an engine before.
+
+void MCFilesInitializeSettings(void);
+void MCFilesFinalizeSettings(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -34,9 +36,19 @@ struct MCFileSettings
 	MCStringRef file_type = nil;
 	// The serialControlString: "baud=9600 parity=N ..."
 	MCStringRef serial_control = nil;
+	// The textLineEndings: 0 is "default", 1 "lf", 2 "cr" and 3 "crlf" (see
+	// MCFilesGetTextLineEndings)
+	intenum_t text_line_endings = 0;
 };
 
 const MCFileSettings& MCFilesFileSettings(void);
+
+void MCFilesChangeFileType(MCStringRef p_value);
+void MCFilesChangeSerialControl(MCStringRef p_value);
+void MCFilesChangeTextLineEndings(intenum_t p_value);
+
+// The line ending that the textLineEndings give text which is written
+MCStringLineEndingStyle MCFilesTextLineEndingStyle(void);
 
 struct MCProcessSettings
 {
@@ -52,6 +64,10 @@ struct MCProcessSettings
 };
 
 const MCProcessSettings& MCFilesProcessSettings(void);
+
+void MCFilesChangeShellCommand(MCStringRef p_value);
+void MCFilesChangeHideConsoleWindows(bool p_value);
+void MCFilesChangeCloseEndedProcesses(bool p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 

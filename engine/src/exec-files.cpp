@@ -45,49 +45,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: what scripts set for the rest of the engine to read
-// (files-settings.h)
-static MCFileSettings s_files;
-static MCProcessSettings s_processes;
-
-// The textLineEndings (see MCFilesGetTextLineEndings)
-static intenum_t s_text_line_endings = 0;
-
 // The files that scripts have open, in the order of the openFiles. A new one is
 // the last, those after one that closes move up, and a name is here only once.
 // The thread that runs scripts is the only one that uses them.
 static Streamnode *s_open_files;
 static uindex_t s_open_file_count;
 
-const MCFileSettings& MCFilesFileSettings(void)
-{
-	return s_files;
-}
-
-const MCProcessSettings& MCFilesProcessSettings(void)
-{
-	return s_processes;
-}
-
 void MCFilesInitialize(void)
 {
-	s_files = MCFileSettings();
-	s_files . file_type = MCValueRetain(MCSTR("ttxtTEXT"));
-	s_files . serial_control = MCValueRetain(MCSTR("baud=9600 parity=N data=8 stop=1"));
-	s_processes = MCProcessSettings();
-	s_processes . shell_command = MCValueRetain(kMCEmptyString);
-	s_text_line_endings = 0;
+	MCFilesInitializeSettings();
 	s_open_files = nil;
 	s_open_file_count = 0;
 }
 
 void MCFilesFinalize(void)
 {
-	MCValueRelease(s_files . file_type);
-	MCValueRelease(s_files . serial_control);
-	s_files = MCFileSettings();
-	MCValueRelease(s_processes . shell_command);
-	s_processes = MCProcessSettings();
+	MCFilesFinalizeSettings();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -808,7 +781,7 @@ void MCFilesEvalShell(MCExecContext& ctxt, MCStringRef p_command, MCStringRef& r
 		return;
 	}
 
-	if (MCStringIsEmpty(s_processes . shell_command))
+	if (MCStringIsEmpty(MCFilesProcessSettings() . shell_command))
 	{
 		MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, "no shell");
 		ctxt . Throw();
@@ -3000,52 +2973,33 @@ void MCFilesSetUMask(MCExecContext& ctxt, uinteger_t p_value)
 }
 void MCFilesGetFileType(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(s_files . file_type);
+	r_value = MCValueRetain(MCFilesFileSettings() . file_type);
 }
 void MCFilesSetFileType(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(s_files . file_type, p_value);
-}
-
-MCFilesFileTypeOverride::MCFilesFileTypeOverride(MCStringRef p_type)
-	: m_file_type(s_files . file_type)
-{
-	MCValueAssign(s_files . file_type, p_type);
-}
-
-MCFilesFileTypeOverride::~MCFilesFileTypeOverride(void)
-{
-	Restore();
-}
-
-void MCFilesFileTypeOverride::Restore(void)
-{
-	if (*m_file_type == nil)
-		return;
-	MCValueAssign(s_files . file_type, *m_file_type);
-	m_file_type . Reset();
+	MCFilesChangeFileType(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCFilesGetSerialControlString(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(s_files . serial_control);
+	r_value = MCValueRetain(MCFilesFileSettings() . serial_control);
 }
 
 void MCFilesSetSerialControlString(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(s_files . serial_control, p_value);
+	MCFilesChangeSerialControl(p_value);
 }
 
 void MCFilesGetHideConsoleWindows(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_processes . hide_console_windows;
+	r_value = MCFilesProcessSettings() . hide_console_windows;
 }
 
 void MCFilesSetHideConsoleWindows(MCExecContext& ctxt, bool p_value)
 {
-	s_processes . hide_console_windows = p_value;
+	MCFilesChangeHideConsoleWindows(p_value);
 }
 
 // OXT-Beyond: the closeEndedProcesses, false by default. When it is true, a
@@ -3055,12 +3009,12 @@ void MCFilesSetHideConsoleWindows(MCExecContext& ctxt, bool p_value)
 // (IO_cleanprocesses).
 void MCFilesGetCloseEndedProcesses(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = s_processes . close_ended_processes;
+	r_value = MCFilesProcessSettings() . close_ended_processes;
 }
 
 void MCFilesSetCloseEndedProcesses(MCExecContext& ctxt, bool p_value)
 {
-	s_processes . close_ended_processes = p_value;
+	MCFilesChangeCloseEndedProcesses(p_value);
 }
 
 // OXT-Beyond: the textLineEndings, "default" unless a script sets it. It
@@ -3069,8 +3023,7 @@ void MCFilesSetCloseEndedProcesses(MCExecContext& ctxt, bool p_value)
 // text ends each line with. "default" is the platform's legacy one, as it
 // always was: CR on macOS, CR LF on Windows, LF on Linux and elsewhere. "lf",
 // "cr" and "crlf" are that line ending on every platform. Reading text is
-// unchanged: it takes any of the three. MCFilesInitialize sets it as the
-// engine starts, and the thread that runs scripts is the only one that uses it.
+// unchanged: it takes any of the three.
 
 static MCExecEnumTypeElementInfo _kMCFilesTextLineEndingsElementInfo[] =
 {
@@ -3091,39 +3044,24 @@ MCExecEnumTypeInfo *kMCFilesTextLineEndingsTypeInfo = &_kMCFilesTextLineEndingsT
 
 void MCFilesGetTextLineEndings(MCExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = s_text_line_endings;
+	r_value = MCFilesFileSettings() . text_line_endings;
 }
 
 void MCFilesSetTextLineEndings(MCExecContext& ctxt, intenum_t p_value)
 {
-	s_text_line_endings = p_value;
-}
-
-MCStringLineEndingStyle MCFilesTextLineEndingStyle(void)
-{
-	switch (s_text_line_endings)
-	{
-		case 1:
-			return kMCStringLineEndingStyleLF;
-		case 2:
-			return kMCStringLineEndingStyleCR;
-		case 3:
-			return kMCStringLineEndingStyleCRLF;
-		default:
-			return kMCStringLineEndingStyleLegacyNative;
-	}
+	MCFilesChangeTextLineEndings(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCFilesGetShellCommand(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(s_processes . shell_command);
+	r_value = MCValueRetain(MCFilesProcessSettings() . shell_command);
 }
 
 void MCFilesSetShellCommand(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(s_processes . shell_command, p_value);
+	MCFilesChangeShellCommand(p_value);
 }
 
 void MCFilesGetCurrentFolder(MCExecContext& ctxt, MCStringRef& r_value)

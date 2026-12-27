@@ -27,6 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "system_in_memory.h"
 
 #include "engine-settings.h"
+#include "files-settings.h"
 #include "scriptresult.h"
 #include "securemode.h"
 #include "startup.h"
@@ -288,6 +289,21 @@ TEST_F(system_files, without_the_right_to_the_disk)
 	EXPECT_EQ("(no) can't open file", SaveBinary("C:/a.txt", "new"));
 	EXPECT_EQ("old", m_system->files["C:\\a.txt"]);
 	EXPECT_TRUE(m_system->opened.empty());
+}
+
+TEST_F(system_files, lines_that_end_as_a_script_has_set)
+{
+	static const char *s_written[] = { nullptr, "one\ntwo", "one\rtwo", "one\r\ntwo" };
+	for (intenum_t i = 1; i < 4; i++)
+	{
+		MCFilesChangeTextLineEndings(i);
+		EXPECT_EQ(kClear, SaveText("C:/a.txt", "one\ntwo"));
+		EXPECT_EQ(s_written[i], m_system->files["C:\\a.txt"]);
+	}
+	// (not those of a "binfile:")
+	EXPECT_EQ("(yes) (clear)", SaveBinary("C:/a.txt", "one\ntwo"));
+	EXPECT_EQ("one\ntwo", m_system->files["C:\\a.txt"]);
+	MCFilesChangeTextLineEndings(0);
 }
 
 // Nobody says why, and the result stays as it was
