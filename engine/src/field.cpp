@@ -1680,6 +1680,7 @@ void MCField::undo(Ustruct *us)
 			seltext(ei, ei + us->ud.text.newchars, False);
 		}
 		us->ud.text.data = pgptr;
+		us->ud.text.undone = !us->ud.text.undone;
 		updateparagraph(True, True);
 		break;
 	case UT_MOVE_TEXT:

@@ -1805,6 +1805,11 @@ Boolean MCField::deleteselection(Boolean force)
 		us->ud.text.index = si;
 		us->ud.text.data = cloneselection();
 		us->ud.text.newline = False;
+		// OXT-Beyond: nothing is typed in its place yet. This was not said, and
+		//   recordtyping went by what the memory had held before: mostly, what
+		//   was typed over a selection got a record of its own, and Undo took it
+		//   out but did not bring the selected text back.
+		us->ud.text.newchars = 0;
 		MCundos->freestate();
 		MCundos->savestate(this, us);
 		MCString s;
@@ -1965,8 +1970,12 @@ void MCField::recordtyping(findex_t p_index, findex_t p_length)
 	
 	// MW-UNDO-FIX: Make sure we only append to a previous record if it
 	//   is immediately after the last one.
+	// OXT-Beyond: and not to one that Undo took out. Its text is what was there
+	//   before: Undo took that away, with what was typed at its end, and put the
+	//   first typing back.
 	if (us != NULL &&
-	    (us->type == UT_DELETE_TEXT || us->type == UT_TYPE_TEXT) &&
+	    (us->type == UT_DELETE_TEXT ||
+	     (us->type == UT_TYPE_TEXT && !us->ud.text.undone)) &&
 	    MCundos->getobject() == this &&
 	    (findex_t) (us->ud.text.index+us->ud.text.newchars) == p_index)
 	{
@@ -1974,6 +1983,7 @@ void MCField::recordtyping(findex_t p_index, findex_t p_length)
 		{
 			us->type = UT_TYPE_TEXT;
 			us->ud.text.newchars = p_length;
+			us->ud.text.undone = false;
 		}
 		else
 			us->ud.text.newchars += p_length;
@@ -1990,6 +2000,7 @@ void MCField::recordtyping(findex_t p_index, findex_t p_length)
 		us->ud.text.newchars = p_length;
 		us->ud.text.data = NULL;
 		us->ud.text.newline = False;
+		us->ud.text.undone = false;
 		MCundos->savestate(this, us);
 	}
 }
@@ -2123,6 +2134,7 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 		us->type = UT_DELETE_TEXT;
 		selectedmark(False, si, ei, False);
 		us->ud.text.index = si;
+		us->ud.text.newchars = 0;
 		MCundos->freestate();
 		MCundos->savestate(this, us);
 	}
