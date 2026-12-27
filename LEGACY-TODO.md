@@ -125,7 +125,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 ### FIXME: ide (1)
 
-- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14603](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14603) `FIXME There is some inconsistency in the guide's files that we`
+- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14917](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14917) `FIXME There is some inconsistency in the guide's files that we`
 
 <a id="fixme-ide-support"></a>
 
@@ -160,10 +160,10 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 - [ide/Toolset/libraries/revdebuggerlibrary.livecodescript:2316](ide/Toolset/libraries/revdebuggerlibrary.livecodescript#L2316) `calls IDE code, e.g get url. For now we hack around this.`
 - [ide/Toolset/palettes/behaviors/revinspectorbehavior.livecodescript:47](ide/Toolset/palettes/behaviors/revinspectorbehavior.livecodescript#L47) `HACK for stopping the gradient and effects palette getting stuck behind the inspector!!`
 - [ide/Toolset/palettes/extension manager/revideextensionmanagerstorebehavior.livecodescript:29](ide/Toolset/palettes/extension%20manager/revideextensionmanagerstorebehavior.livecodescript#L29) `Hack to get round bug 18946`
-- [ide/Toolset/palettes/reverrordisplay.livecodescript:576](ide/Toolset/palettes/reverrordisplay.livecodescript#L576) `attempting to highlight the appropriate line number. This is a total hack, but there doensn't seem`
+- [ide/Toolset/palettes/reverrordisplay.livecodescript:577](ide/Toolset/palettes/reverrordisplay.livecodescript#L577) `attempting to highlight the appropriate line number. This is a total hack, but there doensn't seem`
 - [ide/Toolset/palettes/script editor/behaviors/revsecommoneditorbehavior.livecodescript:3940](ide/Toolset/palettes/script%20editor/behaviors/revsecommoneditorbehavior.livecodescript#L3940) `First wrap the script to the required width, this is a total hack as doing it properly would take quite a while.`
 - [ide/Toolset/palettes/script editor/behaviors/revseeditorbehavior.livecodescript:2282](ide/Toolset/palettes/script%20editor/behaviors/revseeditorbehavior.livecodescript#L2282) `this is clearly a bit of a hack, but hopefully doing is this way will minimize the risk.`
-- [ide/Toolset/palettes/script editor/behaviors/revsevariablespanebehavior.livecodescript:116](ide/Toolset/palettes/script%20editor/behaviors/revsevariablespanebehavior.livecodescript#L116) `If the user chooses a large font, we need to increase the size of the template, for now we just hack this as`
+- [ide/Toolset/palettes/script editor/behaviors/revsevariablespanebehavior.livecodescript:122](ide/Toolset/palettes/script%20editor/behaviors/revsevariablespanebehavior.livecodescript#L122) `If the user chooses a large font, we need to increase the size of the template, for now we just hack this as`
 
 <a id="hack-libfoundation"></a>
 
@@ -584,7 +584,7 @@ Work left for later. 412 notes, by part of the repository:
 - [ide/Toolset/palettes/revdatagridlibrary/behaviorsdatagridbuttonbehavior.livecodescript:2569](ide/Toolset/palettes/revdatagridlibrary/behaviorsdatagridbuttonbehavior.livecodescript#L2569) `todo: can we only perform actions if visible of scrollbar is different than pBoolean?`
 - [ide/Toolset/palettes/revdatagridlibrary/behaviorsdatagridbuttonbehavior.livecodescript:6642](ide/Toolset/palettes/revdatagridlibrary/behaviorsdatagridbuttonbehavior.livecodescript#L6642) `todo: optimize so we don't toggle unless we need to`
 - [ide/Toolset/palettes/script editor/behaviors/revseeditorbehavior.livecodescript:728](ide/Toolset/palettes/script%20editor/behaviors/revseeditorbehavior.livecodescript#L728) `TODO remove use of revAvailableHandlers here (quite invasive)`
-- [ide/tests/_testrunner.livecodescript:307](ide/tests/_testrunner.livecodescript#L307) `TODO Can't get exit status from open process`
+- [ide/tests/_testrunner.livecodescript:319](ide/tests/_testrunner.livecodescript#L319) `TODO Can't get exit status from open process`
 
 <a id="todo-libgraphics"></a>
 
@@ -623,7 +623,7 @@ Work left for later. 412 notes, by part of the repository:
 ### TODO: tests (10)
 
 - [tests/_compilertestrunner.livecodescript:183](tests/_compilertestrunner.livecodescript#L183) `TODO the marker position should come from the position`
-- [tests/_testlib.livecodescript:854](tests/_testlib.livecodescript#L854) `TODO: make externals tests work in standalone test builder`
+- [tests/_testlib.livecodescript:871](tests/_testlib.livecodescript#L871) `TODO: make externals tests work in standalone test builder`
 - [tests/lcb/stdlib/char.lcb:281](tests/lcb/stdlib/char.lcb#L281) `test diagnostic "TODO 'y' is not in 'xyz'"`
 - [tests/lcb/stdlib/sort.lcb:42](tests/lcb/stdlib/sort.lcb#L42) `TODO allow generation of *any* codepoint`
 - [tests/lcb/stdlib/string.lcb:96](tests/lcb/stdlib/string.lcb#L96) `test diagnostic "TODO case sensitivity options"`
@@ -657,7 +657,7 @@ Work left for later. 412 notes, by part of the repository:
 - [stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript:2670](stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript#L2670) `TODO: [Optimization] When resizing for the first time we should look for auto hide scrollbars.`
 - [stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript:3015](stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript#L3015) `TODO: Should this value be the average of the current content height?`
 - [stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript:3773](stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript#L3773) `TODO: is this reliable? What if user renders view again? Will the cache update?`
-- [stack-scripts/ide/Toolset/palettes/revpreferencesgui.rev.bst/scripts/stack_revPreferencesGUI.livecodescript:22](stack-scripts/ide/Toolset/palettes/revpreferencesgui.rev.bst/scripts/stack_revPreferencesGUI.livecodescript#L22) `TODO we need the screen the user has used the menubar on on mac not the screen the menubar is on`
+- [stack-scripts/ide/Toolset/palettes/revpreferencesgui.rev.bst/scripts/stack_revPreferencesGUI.livecodescript:26](stack-scripts/ide/Toolset/palettes/revpreferencesgui.rev.bst/scripts/stack_revPreferencesGUI.livecodescript#L26) `TODO we need the screen the user has used the menubar on on mac not the screen the menubar is on`
 
 <a id="todo-builder"></a>
 
