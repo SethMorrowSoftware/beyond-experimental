@@ -82,12 +82,6 @@ static void create_var(uint4 p_v)
 	tvar->setnvalue(p_v);
 }
 
-static Boolean byte_swapped()
-{
-	uint2 test = 1;
-	return *((uint1 *)&test);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static void
@@ -205,7 +199,6 @@ bool X_init(const X_init_options& p_options)
 	
 	////
 
-	MCswapbytes = byte_swapped();
 	MCtruemcstring = MCtruestring;
 	MCfalsemcstring = MCfalsestring;
 	MCnullmcstring = MCnullmcstring;

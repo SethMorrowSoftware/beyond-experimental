@@ -42,7 +42,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "eventqueue.h"
 #include "debug.h"
 
-#include <arpa/inet.h>
 #include <emscripten.h>
 
 /* ================================================================ */
@@ -57,13 +56,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* FIXME these functions are pretty much the same for every X_init()
  * implementation. */
-
-/* Returns 0 on big-endian platforms, 1 on little-endian */
-static Boolean
-/*byte_swapped*/MCEmscriptenIsLittleEndian(void)
-{
-	return (1 != htons(1)) ? 1 : 0;
-}
 
 /* Create a $<N> variable for a numbered command-line argument
  * string */
@@ -161,7 +153,6 @@ X_init(const X_init_options& p_options)
 		        self instanceof WorkerGlobalScope) ? 1 : 0;
 	}) == 0);
 
-	MCswapbytes = MCEmscriptenIsLittleEndian();
 	MCtruemcstring = MCtruestring;
 	MCfalsemcstring = MCfalsestring;
 

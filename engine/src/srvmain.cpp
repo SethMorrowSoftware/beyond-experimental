@@ -334,12 +334,6 @@ static void create_var(uint4 p_v)
 	tvar->setnvalue(p_v);
 }
 
-static Boolean byte_swapped()
-{
-	uint2 test = 1;
-	return *((uint1 *)&test);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 extern bool cgi_initialize();
@@ -384,12 +378,10 @@ bool X_init(const X_init_options& p_options)
 
     ////
 
-    // SN-2014-08-14: [[ Bug 13177 ]] X_clear_globals sets MCswapbytes to False
     X_clear_globals();
 
 	////
 	
-	MCswapbytes = byte_swapped();
 	MCtruemcstring = MCtruestring;
 	MCfalsemcstring = MCfalsestring;
 	MCnullmcstring = MCnullmcstring;

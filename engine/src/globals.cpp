@@ -129,7 +129,6 @@ uint2 MCsiguser1;
 uint2 MCsiguser2;
 int4 MCshellfd = -1;
 
-Boolean MCswapbytes;
 
 MCObjectPartHandle MCtargetptr;
 
@@ -174,7 +173,6 @@ void X_clear_globals(void)
 	MCsiguser2 = 0;
 	MCshellfd = -1;
 	MCPatternsClear();
-	MCswapbytes = False;
 	IO_set_charset(CHARSET);
 	MCprocesses.Clear();
 	MCsockets.Clear();

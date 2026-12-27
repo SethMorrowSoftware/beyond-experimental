@@ -295,11 +295,9 @@ void MCEPS::setextents()
 	uint1 *bptr = (uint1 *)postscript;
 	if (*bptr == 0xC5)
 	{
-		MCswapbytes = !MCswapbytes;
 		uint4 *uint4ptr = (uint4 *)postscript;
-		uint4 t_offset = swap_uint4(&uint4ptr[1]);
-		size = swap_uint4(&uint4ptr[2]);
-		MCswapbytes = !MCswapbytes;
+		uint4 t_offset = MCSwapIntLittleToHost(uint4ptr[1]);
+		size = MCSwapIntLittleToHost(uint4ptr[2]);
 		char *newps = new (nothrow) char[size];
 		memcpy(newps, &postscript[t_offset], size);
 		delete[] postscript;

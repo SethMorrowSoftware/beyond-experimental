@@ -49,29 +49,19 @@ enum
 };
 
 // libFoundation started and stopped around each test, as the number tests
-// do: strings, names and arrays need it. The readers turn the file's
-// big-endian numbers round when the engine has said that it runs on a
-// little-endian processor, as it does when it starts (dskmain.cpp)
-extern Boolean MCswapbytes;
-
+// do: strings, names and arrays need it.
 class stackfile : public ::testing::Test
 {
 protected:
 	void SetUp() override
 	{
 		ASSERT_TRUE(MCInitialize());
-		m_swapbytes = MCswapbytes;
-		MCswapbytes = MCSwapInt32HostToNetwork(1) != 1;
 	}
 
 	void TearDown() override
 	{
-		MCswapbytes = m_swapbytes;
 		MCFinalize();
 	}
-
-private:
-	Boolean m_swapbytes;
 };
 
 // The bytes of a stack file, as the engine writes them: big-endian

@@ -57,7 +57,6 @@ extern uint2 MCsiguser1;
 extern uint2 MCsiguser2;
 extern int4 MCshellfd;
 
-extern Boolean MCswapbytes;
 
 extern MCObjectPartHandle MCtargetptr;
 
