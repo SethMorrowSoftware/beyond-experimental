@@ -32,15 +32,15 @@ describes the steps; it does not start them.
 | Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository) |
 | Errors, and what the engine itself has to say | 98 script tests and 25 C++ tests of how the engine starts and ends, of the way of a message, of errors, of handlers that delete something, of the debugger and of what stands on the terminal; one place for an error that no script caught and one for the engine's own words, and the old faults that the tests showed fixed: section 2.5 | Done ([#22](https://github.com/oxt-beyond/beyond-experimental-dev/pull/22) of the development repository) |
 | The clipboard, and drag and drop | A second program on each desktop that copies, pastes and drags; one owner for the clipboard while it is changed, and about 40 old faults fixed: section 2.5 | Done ([#27](https://github.com/oxt-beyond/beyond-experimental-dev/pull/27) of the development repository) |
-| Events and input | A second program that types and clicks, some 80 things that a user does; the keyboard, the mouse and what waits for its turn in files of their own on each desktop, and 27 old faults fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
-| The windows of stacks | A second program that looks at the windows and moves, sizes and closes them, 115 things that a user or a script does; one function for what a window looks like on each desktop, and the old faults that the check showed fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
-| The computer's screens | A second program that adds screens and takes them away, 55 things that stacks, menus and tooltips do on one, two and three of them; one list of the screens for all systems, and six old faults that the check showed fixed: section 2.5 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| Events and input | A second program that types and clicks, some 80 things that a user does; the keyboard, the mouse and what waits for its turn in files of their own on each desktop, and 27 old faults fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| The windows of stacks | A second program that looks at the windows and moves, sizes and closes them, 115 things that a user or a script does; one function for what a window looks like on each desktop, and the old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| The computer's screens | A second program that adds screens and takes them away, 55 things that stacks, menus and tooltips do on one, two and three of them; one list of the screens for all systems, and six old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
-| The state that all of the engine shares | 269 of 306 global variables have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, the template objects, the way of every message, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository), but for 37 |
+| The state that all of the engine shares | 269 of 306 global variables have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, the template objects, the way of every message, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository), but for 37 |
 
 Sections 2.2 to 2.4 and 2.6 are steps of their own beside these. Phases 0 to 2 of the
 work programme (section 6) are done, Phase 3 has its first three pieces, Phase 4 is
@@ -294,7 +294,7 @@ Fixed are:
 * Windows, in an engine with windows: when the other end closed a connection and nothing
   was left for a `read from socket ... with message` that waited, that was often answered
   with nothing, and `socketClosed` came a second time
-  ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN)). The Windows
+  ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN)). The Windows
   builds run these script tests with windows too since then.
 
 **Left as they were**, because scripts may count on them: a connection that is refused
@@ -383,7 +383,7 @@ has what a script sees. Fixed are:
 macOS; `the htmlText` takes a `<meta>` tag at its word; and on Android the clipboard is
 always empty, as the engine has no part for it there.
 
-**Events and input** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the keys, the mouse, and what waits for its turn while a script runs.
+**Events and input** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): the keys, the mouse, and what waits for its turn while a script runs.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -434,7 +434,7 @@ no harm:
 * A key that types a sign on Linux's keypad has another number in `rawKeyUp` than in
   `rawKeyDown`.
 
-**The windows of stacks** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): how a window is made, what it looks like, where it is, and what is left when it closes.
+**The windows of stacks** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): how a window is made, what it looks like, where it is, and what is left when it closes.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -482,7 +482,7 @@ script sees. Fixed are:
   has the new one afterwards.
 * `ignoreMouseEvents` does nothing on Linux.
 
-**The computer's screens** are done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): which there are and where, how much of each the desktop leaves free, their scales, and what happens when one is added or taken away.
+**The computer's screens** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository): which there are and where, how much of each the desktop leaves free, their scales, and what happens when one is added or taken away.
 
 | Part | Where | What was done |
 | --- | --- | --- |
@@ -639,7 +639,7 @@ builds.
 
 `globals.h` declared 306 variables that any part of the engine could change. They get
 owners by what they are for, those that the fewest files use first. 269 are done, in
-[#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development
+[#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development
 repository:
 
 | Part | Where | What was done |
@@ -908,7 +908,7 @@ After the earlier seams are proven, as several programmes:
     the window shows what it shows when all of it is drawn again. A check of the Linux
     builds does the same with the system's keys (`tools/ci/field_keys_check.py`). They
     found 27 old faults, nearly all in LiveCode 9.6.3 too, and all are fixed
-    (oxt-beyond/beyond-experimental-dev#NNN): a field took too little of its text to be
+    (oxt-beyond/beyond-experimental-dev#36): a field took too little of its text to be
     changed, or a crash or a hang came of it. Left as they are: the dots of
     `showLines` start anew where a part of a line is drawn again, and the box around
     found text stays at its place in the text when what is before it changes.
@@ -918,7 +918,7 @@ After the earlier seams are proven, as several programmes:
     (`tests/lcs-input-files/object-settings.txt`), and a check keeps that list whole
     (`test_object_settings.py`). The window must show what it shows when all of it is
     drawn again, and when the card is opened again. They found twelve old faults, all in
-    LiveCode 9.6.3 too, and all are fixed (oxt-beyond/beyond-experimental-dev#NNN). Left as
+    LiveCode 9.6.3 too, and all are fixed (oxt-beyond/beyond-experimental-dev#36). Left as
     it is: a group without `lockLoc` takes the size of what is in it only when it is opened
     again, as scripts would get another `rect` otherwise. The screen is read on Linux only
     so far. **Next:** the same with `acceleratedRendering`, where moved objects leave traces.
