@@ -110,20 +110,39 @@ bytes_left(uint32_t p_most_bytes)
  * Whether that is enough
  * ================================================================ */
 
-/* What has to be left for a handler to run, for all that the engine does
- * between two handlers. (Of 30 commands and functions in the last handler that
- * could run in Chrome, opening a stack took the most: three quarters.) */
-static const uint32_t kBytesNeeded = 64 * 1024;
-
-/* What has to be left to go on to one more thing in a thing (an expression in
- * an expression, a "try" in a "try"). It is less, so that a handler which calls
- * itself in a value() stops as others do, at the handler that is one too many,
- * and not because its value() cannot be read. */
-static const uint32_t kBytesNeededInAHandler = 56 * 1024;
-
 /* The most that is looked for. (More would take longer, and in Chrome the
  * error would be thrown sooner, which takes the longest.) */
 static const uint32_t kBytesEnough = 512 * 1024;
+
+/* What has to be left for a handler to run, for all that the engine does
+ * between two handlers: 64 KB, an eighth of what is looked for. (Of 30 commands
+ * and functions in the last handler that could run in Chrome, opening a stack
+ * took the most: three quarters.)
+ *
+ * An iPhone gives a page so little that this would be half of it, and scripts
+ * that ran there to their end would be stopped, so where less was ever found it
+ * is an eighth of that, but no less than what one handler takes to call the
+ * next. */
+static const uint32_t kLeastNeeded = 16 * 1024;
+
+/* The most that was found to be left */
+static uint32_t s_most_left = 0;
+
+static uint32_t
+bytes_needed(void)
+{
+	return MCMax(s_most_left / 8, kLeastNeeded);
+}
+
+/* What has to be left to go on to one more thing in a thing (an expression in
+ * an expression, a "try" in a "try"): seven eighths of that. It is less, so that
+ * a handler which calls itself in a value() stops as others do, at the handler
+ * that is one too many, and not because its value() cannot be read. */
+static uint32_t
+bytes_needed_in_a_handler(void)
+{
+	return bytes_needed() / 8 * 7;
+}
 
 /* The most that the engine's functions take of the browser's stack for each
  * byte that they take of the C stack. (Chrome came to 3 to 6 for most scripts,
@@ -146,9 +165,11 @@ MCEmscriptenIsCallStackFull(uint32_t p_taken, bool p_in_a_handler)
 		return false;
 
 	uint32_t t_left = bytes_left(kBytesEnough);
+	s_most_left = MCMax(s_most_left, t_left);
+	uint32_t t_needed = bytes_needed();
 	s_least_taken = p_taken;
-	s_can_grow = t_left > kBytesNeeded ? (t_left - kBytesNeeded) / kMostForAByte : 0;
-	return t_left < (p_in_a_handler ? kBytesNeededInAHandler : kBytesNeeded);
+	s_can_grow = t_left > t_needed ? (t_left - t_needed) / kMostForAByte : 0;
+	return t_left < (p_in_a_handler ? bytes_needed_in_a_handler() : t_needed);
 }
 
 /* While the engine waits, its functions are off the browser's stack, and those

@@ -285,6 +285,11 @@ protected:
 	
 	// IM-2014-09-23: [[ Bug 13349 ]] Indicates whether the view window needs to be resized
 	bool m_view_need_resize;
+
+	// OXT-Beyond: Whether a script has set the stack's rect while it filled the screen
+	bool m_view_rect_was_set;
+	// OXT-Beyond: Whether the stack leaves full screen in the window that it has
+	bool m_view_keeps_window;
 	
 	MCGAffineTransform m_view_transform;
 

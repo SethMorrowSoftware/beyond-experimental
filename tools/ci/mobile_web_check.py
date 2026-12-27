@@ -71,6 +71,9 @@ emulate) opens the page with a touch screen and a phone's window, and:
   10. mwStop takes away the style that filling gave the page, and in a
      page that keeps its own layout (data-mobile-web-fill="no", as the
      Stack Player's page has) mwFillScreen fills nothing
+  11. handlers go 20 deep into each other, and those that call each other
+     without end get the recursionLimit's error, which a script can catch,
+     and the page goes on
 
 Playwright's WebKit on Linux makes no touch events (no Touch
 constructor, no touch points), so there the taps and drags are the
@@ -321,6 +324,20 @@ def not_from_a_tap_expected(whole_screen):
     it first (mobileweb's fullScreen asks that before the tap)."""
     return ','.join(['not from a tap', 'not from a tap',
                      'not from a tap' if whole_screen else 'not supported'])
+
+
+def calls_are_stopped(text):
+    """Whether handlers went 20 deep with no error, and those that call each
+    other without end deeper than that, to error 2 (mwcCalls)."""
+    said = {}
+    for item in text.split(','):
+        m = re.match(r'^(\w+)=(\d+)/(\w+)$', item)
+        if not m:
+            return False
+        said[m.group(1)] = (int(m.group(2)), m.group(3))
+    some = said.pop('20', None)
+    return (some == (20, 'none') and len(said) == 3
+            and all(deep > 20 and error == '2' for deep, error in said.values()))
 
 
 def notes_middle(s, width):
@@ -796,6 +813,14 @@ def check_device(playwright, browser_name, device, url, timeout, shots, touch='a
         expect('mwStop takes the fill style away', items[1:2] == ['false'], seen)
         expect('a page that keeps its own layout is not filled',
                items[2:4] == ['the page keeps its own layout', 'false'], seen)
+
+        # 11. handlers that call each other, in this browser's stack (the
+        # last step: a stack that is full ends the page)
+        got = str(page.evaluate("() => document.liveCode.findStackWithName('MobileWebCheck').mwcCalls()"))
+        log('  (%s)' % got)
+        expect('handlers that call each other without end are stopped, and 20 are not', calls_are_stopped(got),
+               {'calls': got})
+        expect('and the page goes on', state(page).get('card') == 'Home', {'card': state(page).get('card')})
     finally:
         browser.close()
     return problems

@@ -419,8 +419,8 @@ Work left for later. 406 notes, by part of the repository:
 - [engine/src/srvcgi.cpp:1123](engine/src/srvcgi.cpp#L1123) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:131](engine/src/srvscript.cpp#L131) `TODO[2017-02-06] This is fragile; FindFile() should be`
 - [engine/src/stack.cpp:532](engine/src/stack.cpp#L532) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1492](engine/src/stack.cpp#L1492) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1630](engine/src/stack.cpp#L1630) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stack.cpp:1495](engine/src/stack.cpp#L1495) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1633](engine/src/stack.cpp#L1633) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/stackcache.cpp:217](engine/src/stackcache.cpp#L217) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:279](engine/src/stackcache.cpp#L279) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`

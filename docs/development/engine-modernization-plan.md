@@ -481,6 +481,9 @@ script sees. Fixed are:
 * A script can make a stack smaller than its `minWidth`, and a person cannot.
 * With a `fullscreenMode` a script can change the rect of a stack in full screen, and it
   has the new one afterwards.
+* On a Mac, a stack that is full screen when it opens keeps a window as large as the
+  screen when a script takes it out of full screen, until a script gives it a rect or it
+  opens again.
 * `ignoreMouseEvents` does nothing on Linux.
 
 **The computer's screens** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository): which there are and where, how much of each the desktop leaves free, their scales, and what happens when one is added or taken away.

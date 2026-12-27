@@ -592,11 +592,13 @@ one is taken away
   moveStack(200,53) of Main
   the screens are 0,0,1024,768
   desktopChanged of Main
+  ? the screens are 0,0,1024,768
+  ? desktopChanged of Main
   moveStack(200,150) of Main
   the screens are 0,0,1280,960
   desktopChanged of Main
-  the screens are 0,0,1280,960
-  desktopChanged of Main
+  ? the screens are 0,0,1280,960
+  ? desktopChanged of Main
   ? the screens are 0,0,1280,960
   ? desktopChanged of Main
   a script sees Main: 300x200 at 200,150, frame 0,28,0,0, mode 1

@@ -89,6 +89,7 @@ void MCStack::view_init(void)
 {
 	m_view_fullscreen = false;
 	m_view_fullscreenmode = kMCStackFullscreenModeDefault;
+	m_view_rect_was_set = m_view_keeps_window = false;
 
 	m_view_adjusted_stack_rect = m_view_requested_stack_rect = m_view_rect = MCRectangleMake(0, 0, 0, 0);
 	m_view_stack_visible_rect = MCRectangleMake(0, 0, 0, 0);
@@ -112,6 +113,7 @@ void MCStack::view_copy(const MCStack &p_view)
 {
 	m_view_fullscreen = p_view.m_view_fullscreen;
 	m_view_fullscreenmode = p_view.m_view_fullscreenmode;
+	m_view_rect_was_set = m_view_keeps_window = false;
 
 	m_view_requested_stack_rect = p_view.m_view_requested_stack_rect;
 	m_view_adjusted_stack_rect = p_view.m_view_adjusted_stack_rect;
@@ -164,8 +166,25 @@ void MCStack::view_setfullscreen(bool p_fullscreen)
 	// OXT-Beyond: a stack that leaves full screen has the rect again that it
 	// had before. (The view was last asked for the screen's when a script had
 	// set the stack's rect meanwhile, and the new window was as large as that)
-	if (!p_fullscreen)
+#ifdef _MAC_DESKTOP
+	// On a Mac, one that was full screen when it opened stays as large as the
+	// screen, until a script gives it a rect or it opens again. Stacks from
+	// before can count on that
+	bool t_as_before = opened && !m_view_rect_was_set;
+#else
+	bool t_as_before = false;
+#endif
+	if (!p_fullscreen && !t_as_before)
 		m_view_requested_stack_rect = rect;
+	m_view_rect_was_set = false;
+
+	// (And one that a script has made full screen while it was closed has kept
+	// its window then, so it was not told that it loses the keyboard and has it
+	// again, as with another window)
+	bool t_keep_window = m_view_keeps_window && !p_fullscreen && opened && window != NULL;
+#ifdef _MAC_DESKTOP
+	m_view_keeps_window = p_fullscreen && !opened && window != NULL && getflag(F_VISIBLE);
+#endif
 	
 	// IM-2014-01-16: [[ StackScale ]] Reopen the window after changing fullscreen
 	if (t_fullscreen != view_getfullscreen())
@@ -174,7 +193,19 @@ void MCStack::view_setfullscreen(bool p_fullscreen)
 		if ((t_ideal_layout != getuseideallayout()) && opened)
 			m_purge_fonts = true;
 
-		remakewindow();
+		if (t_keep_window)
+		{
+			if (m_purge_fonts)
+			{
+				purgefonts();
+				m_purge_fonts = false;
+			}
+			view_update_transform();
+			sethints();
+			dirtyall();
+		}
+		else
+			remakewindow();
 		
 		// IM-2014-05-27: [[ Bug 12321 ]] Move view transform update to reopenwindow() to allow stack rect to be reset correctly before reopening
 	}

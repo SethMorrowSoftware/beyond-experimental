@@ -802,6 +802,7 @@ void MCStack::kunfocus()
 	if (MCfocusedstackptr == this)
 		MCfocusedstackptr = nil;
 	state &= ~CS_KFOCUSED;
+	m_view_keeps_window = false;
 	if (!opened)
 		return;
 	curcard->message(MCM_suspend_stack);
@@ -1187,6 +1188,8 @@ void MCStack::applyrect(const MCRectangle &nrect)
 	// stayed as large as the screen when a script had set its rect meanwhile
 	if (!view_getfullscreen() || view_getfullscreenmode() != kMCStackFullscreenResize)
 		old_rect = rect;
+	else
+		m_view_rect_was_set = true;
 	
 	menuy = menuheight = 0;
 	if (opened && haswindow())

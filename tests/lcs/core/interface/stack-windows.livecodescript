@@ -47,6 +47,12 @@ private function _Frame
    return the effective rect of stack "StackWindow"
 end _Frame
 
+private function _FrameWidth
+   local tFrame
+   put _Frame() into tFrame
+   return item 3 of tFrame - item 1 of tFrame
+end _FrameWidth
+
 -- (it was that of the size the stack had before, or that of its card without the
 -- scale, until the screen was unlocked)
 on TestEffectiveRectWhileTheScreenIsLocked
@@ -154,6 +160,59 @@ on TestRectOfAStackClosedInFullScreen
    TestAssertIs "and open again", the rect of stack "StackWindow", kRect
    TestAssert "in a window", the effective rect of stack "StackWindow" is not the screenRect
 end TestRectOfAStackClosedInFullScreen
+
+-- (on a Mac, a stack that was full screen when it opened stays in a window as large as
+-- the screen when it leaves full screen, until a script gives it a rect or it opens
+-- again. Elsewhere it has the window for its rect at once)
+on TestWindowOfAStackThatOpenedInFullScreen
+   local tHow, tWidth
+   repeat for each item tHow in "closed,preOpenStack"
+      _OpenWindow
+      close stack "StackWindow"
+      if tHow is "preOpenStack" then
+         set the script of stack "StackWindow" to "on preOpenStack" & return & \
+               "set the fullscreen of me to true" & return & "end preOpenStack"
+      else
+         set the fullscreen of stack "StackWindow" to true
+      end if
+      open stack "StackWindow"
+      wait kMoment milliseconds with messages
+      TestAssert "as large as the screen," && tHow, _FrameWidth() >= item 3 of the screenRect
+
+      set the fullscreen of stack "StackWindow" to false
+      wait kMoment milliseconds with messages
+      TestAssertIs "its rect after full screen," && tHow, the rect of stack "StackWindow", kRect
+      put _FrameWidth() into tWidth
+      if the platform is "MacOS" then
+         TestAssert "its window is as large as the screen," && tHow, tWidth >= item 3 of the screenRect
+      else
+         TestAssert "its window has the rect," && tHow, tWidth < 400
+      end if
+
+      set the script of stack "StackWindow" to empty
+      close stack "StackWindow"
+      open stack "StackWindow"
+      wait kMoment milliseconds with messages
+      TestAssert "in a window for its rect when it opens again," && tHow, _FrameWidth() < 400
+      delete stack "StackWindow"
+   end repeat
+end TestWindowOfAStackThatOpenedInFullScreen
+
+-- (one that a script gives a rect while it is full screen has a window for its own rect
+-- afterwards, on a Mac too)
+on TestRectGivenToAStackThatOpenedInFullScreen
+   _OpenWindow
+   close stack "StackWindow"
+   set the fullscreen of stack "StackWindow" to true
+   open stack "StackWindow"
+   wait kMoment milliseconds with messages
+   set the rect of stack "StackWindow" to 100,100,300,250
+   wait kMoment milliseconds with messages
+   set the fullscreen of stack "StackWindow" to false
+   wait kMoment milliseconds with messages
+   TestAssertIs "its rect", the rect of stack "StackWindow", kRect
+   TestAssert "its window", _FrameWidth() < 400
+end TestRectGivenToAStackThatOpenedInFullScreen
 
 -- (a closed stack keeps its window, which had the old frame when the stack opened again)
 on TestDecorationsOfAClosedStack

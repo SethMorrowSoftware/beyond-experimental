@@ -2369,6 +2369,10 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	}
 #endif
 
+	// (A stack that opens in another way gets another window)
+	if (wm != mode || parentptr != NULL)
+		m_view_keeps_window = false;
+
 	if (state & CS_FOREIGN_WINDOW)
 		mode = wm;
 	if ((wm != mode || parentptr != NULL) && window != NULL)
