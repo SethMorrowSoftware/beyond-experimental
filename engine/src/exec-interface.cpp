@@ -2158,6 +2158,13 @@ void MCInterfaceExecDeleteObjectChunks(MCExecContext& ctxt, MCObjectChunkPtr *p_
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The char of a menu's text at an index, or NUL when the text ends before it: the
+// chunk of a line that the menu does not have starts after its end.
+static char_t MCInterfaceMenuCharAtIndex(MCStringRef p_text, uindex_t p_index)
+{
+	return p_index < MCStringGetLength(p_text) ? MCStringGetNativeCharAtIndex(p_text, p_index) : '\0';
+}
+
 static void MCInterfaceExecChangeChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target, Properties p_prop, bool p_value)
 {
 	MCStringRef t_value;
@@ -2173,32 +2180,32 @@ static void MCInterfaceExecChangeChunkOfButton(MCExecContext& ctxt, MCObjectChun
 	if (p_prop == P_DISABLED)
 		if (p_value)
 		{
-			if (MCStringGetNativeCharAtIndex(t_value, start) != '(')
+			if (MCInterfaceMenuCharAtIndex(t_value, start) != '(')
 		        /* UNCHECKED */ MCStringInsert(t_value, start, MCSTR("(")), t_changed = true;
 		}
 		else
 		{
-			 if (MCStringGetNativeCharAtIndex(t_value, start) == '(')
+			 if (MCInterfaceMenuCharAtIndex(t_value, start) == '(')
 		        /* UNCHECKED */ MCStringRemove(t_value, MCRangeMake(start, 1)), t_changed = true;
 		}
 	else
 	{
-		if (MCStringGetNativeCharAtIndex(t_value, start) == '(')
+		if (MCInterfaceMenuCharAtIndex(t_value, start) == '(')
 			start++;
 		if (p_value)
 		{
-			if (MCStringGetNativeCharAtIndex(t_value, start + 1) == 'n')
+			if (MCInterfaceMenuCharAtIndex(t_value, start + 1) == 'n')
 		        /* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("c")), t_changed = true;
 			else
-				if (MCStringGetNativeCharAtIndex(t_value, start + 1) == 'u')
+				if (MCInterfaceMenuCharAtIndex(t_value, start + 1) == 'u')
 					/* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("r")), t_changed = true;
 		}
 		else
 		{
-			if (MCStringGetNativeCharAtIndex(t_value, start + 1) == 'c')
+			if (MCInterfaceMenuCharAtIndex(t_value, start + 1) == 'c')
 		        /* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("n")), t_changed = true;
 			else
-				if (MCStringGetNativeCharAtIndex(t_value, start + 1) == 'r')
+				if (MCInterfaceMenuCharAtIndex(t_value, start + 1) == 'r')
 					/* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("u")), t_changed = true;
 		}
 	}
