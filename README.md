@@ -800,7 +800,7 @@ many desktops.
 
 #### GTK 2 or GTK 3
 
-After 0.2.9-experimental.1 there are two downloads for Linux, for x86-64
+From 0.2.10-experimental.1 on there are two downloads for Linux, for x86-64
 and for 64-bit ARM. The one above uses GTK 2, as every version before did,
 and is the one to take first. Some systems no longer have GTK 2, such as Red Hat
 Enterprise Linux 10 and Arch Linux, and Debian plans to leave it out of its

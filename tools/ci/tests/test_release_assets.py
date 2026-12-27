@@ -24,6 +24,7 @@ them or took them from main's builds), on made-up artifacts.
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -153,6 +154,61 @@ class ReleaseNotesTest(unittest.TestCase):
         names = release_assets.release_files(VERSION)[1:]
         with self.assertRaises(release_notes.NotesError):
             release_notes.notes(VERSION, names)
+
+    WRITTEN = ('## What changed\n\n- `{root}-win-x86_64-setup.exe` is still the installer.\n'
+               '- An array `{"a": 1}` stays as it is.\n')
+
+    def written(self, version, text):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        with open(os.path.join(folder, version + '.md'), 'w', encoding='utf-8') as f:
+            f.write(text)
+        return folder
+
+    def test_what_the_release_changes_goes_before_the_downloads(self):
+        names = release_assets.release_files(VERSION)
+        folder = self.written(VERSION, '\n' + self.WRITTEN + '\n\n')
+        text = release_notes.notes(VERSION, names, whats_new_folder=folder)
+        said = self.WRITTEN.replace('{root}', 'OXT-Beyond-' + VERSION)
+        self.assertEqual(text.count(said), 1)
+        opening, rest = text.split(said)
+        self.assertEqual(release_notes.whats_new(VERSION, folder), said)
+        self.assertTrue(rest.startswith('\n## Windows (x64)\n'), rest[:60])
+        # the rest of the page, and what the update check shows, are as in a
+        # release that has no such text
+        without = release_notes.notes(VERSION, names, whats_new_folder=os.path.dirname(folder))
+        self.assertEqual(opening + rest.lstrip('\n'), without)
+        self.assertIsNone(release_notes.check_intro(VERSION, text))
+        self.assertEqual(release_notes.updater_excerpt(text), release_notes.updater_excerpt(without))
+
+    def test_a_release_has_only_its_own_text(self):
+        folder = self.written('1.2.3-beta.4', self.WRITTEN)
+        for version in ('1.2.3', '1.2.3-beta.40', '1.2.3-beta'):
+            self.assertEqual(release_notes.whats_new(version, folder), '')
+
+    def test_a_text_without_a_heading_is_refused(self):
+        folder = self.written(VERSION, 'Some words.\n')
+        with self.assertRaises(release_notes.NotesError):
+            release_notes.notes(VERSION, release_assets.release_files(VERSION), whats_new_folder=folder)
+
+    def test_the_texts_there_are(self):
+        # GitHub takes 125,000 characters for a release's page, and says no
+        # to more only once everything is built; its own list of the changes
+        # needs some of them
+        for name in sorted(os.listdir(release_notes.WHATS_NEW)):
+            version, ext = os.path.splitext(name)
+            self.assertEqual(ext, '.md', name)
+            self.assertTrue(release_assets.VERSION_RE.match(version), name)
+            text = release_notes.notes(version, release_assets.release_files(version), commit='0' * 40)
+            self.assertLess(len(text), 90000, name)
+            self.assertIsNone(release_notes.check_intro(version, text), name)
+            said = release_notes.whats_new(version)
+            self.assertIn(said, text)
+            # a community effort: no author's name or account
+            self.assertNotRegex(said, r'(?i)(^|[\s(])@\w|\bby seth\b|seth morrow', name)
+            # no heading twice: a link to one of them would find the other
+            headings = re.findall(r'^#+ +(.*?) *$', text, re.M)
+            self.assertEqual(len(set(headings)), len(headings), name)
 
     # GitHub's generated list, as it came for 0.2.10 (with other authors)
     CHANGES = ("## What's Changed\n"
