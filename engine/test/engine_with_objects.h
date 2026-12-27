@@ -58,6 +58,9 @@ protected:
 
 	void TearDown() override
 	{
+		// (a message starts the engine's timer, whose signal ends a program that
+		// does not wait for it)
+		MCS_alarm(0.0);
 		MCTemplatesClose();
 		delete MCdispatcher;
 		MCDispatcherInitialize();
