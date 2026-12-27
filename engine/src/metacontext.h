@@ -83,7 +83,8 @@ public:
 	
 	template<typename T> T *allocate(uint4 size)
 	{
-		size = (size + 3) & ~3;
+		// (what is here has pointers and real8s in it, whose place is a multiple of eight)
+		size = (size + 7) & ~7;
 		
 		if (f_chunks == NULL || f_chunks -> remaining < size)
 			if (!extend(size))
@@ -131,6 +132,14 @@ private:
 };
 
 struct MCMarkImage;
+
+// The dashes of a line: how long each is, and where in them it begins
+struct MCMarkDashes
+{
+	uint1 *data;
+	uint2 length;
+	uint2 offset;
+};
 
 class MCMetaContext: public MCContext
 {
@@ -244,6 +253,8 @@ private:
 	uint1 f_opacity;
 	MCRectangle f_clip;
 	MCMarkStroke *f_stroke;
+	// What setdashes was given, for the lines that have dashes (setlineatts)
+	MCMarkDashes f_dashes;
 	MCMarkFill *f_fill_foreground;
 	MCMarkFill *f_fill_background;
     // SN-2014-08-25: [[ Bug 13187 ]] MarkImage added to save the image to be drawn
@@ -266,10 +277,12 @@ private:
 	void new_fill_foreground(void);
 	void new_fill_background(void);
 	void new_stroke(void);
+	void set_fill_foreground_style(uint2 style, MCPatternRef pattern, int2 x, int2 y);
 	
 	void rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle& rect, bool inside);
 	void round_rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle& rect, uint2 radius, bool inside);
 	void polygon_mark(bool p_stroke, bool p_fill, MCPoint *p_vertices, uint2 p_arity, bool p_closed);
+	void dot_mark(const MCPoint& p_point);
 	void arc_mark(bool p_stroke, bool p_fill, const MCRectangle& p_bounds, uint2 p_start, uint2 p_angle, bool p_complete, bool inside);
 	void path_mark(bool stroke, bool fill, MCPath *path, bool evenodd);
 };
@@ -353,8 +366,9 @@ struct MCMarkText
 	void *data;
 	uint2 length;
 	bool unicode_override;
-	// OXT-Beyond: the direction that drawtext was given, which was dropped
+	// OXT-Beyond: how drawtext was asked to draw it, which was dropped
 	bool right_to_left;
+	bool can_break;
 };
 
 struct MCMarkTheme
@@ -381,12 +395,8 @@ struct MCMarkStroke
 	uint2 width;
 	uint2 cap;
 	uint2 join;
-	struct
-	{
-		uint1 *data;
-		uint2 length;
-		uint2 offset;
-	} dash;
+	// (without any, the line is a solid one)
+	MCMarkDashes dash;
 	real8 miter_limit;
 };
 
@@ -412,7 +422,8 @@ struct MCMarkPath
 {
 	uint32_t command_count;
 	uint1 *commands;
-	uint32_t ordinate_count;
+	// (two ordinates each)
+	uint32_t point_count;
 	int4 *ordinates;
 	bool evenodd;
 };

@@ -404,7 +404,7 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 		}
 		break;
 	case MARK_TYPE_PATH:
-		dorawpathmark(p_mark, p_mark -> path . commands, p_mark -> path . command_count, p_mark -> path . ordinates, p_mark -> path . ordinate_count, p_mark -> path . evenodd);
+		dorawpathmark(p_mark, p_mark -> path . commands, p_mark -> path . command_count, p_mark -> path . ordinates, p_mark -> path . point_count, p_mark -> path . evenodd);
 		break;
 
 	case MARK_TYPE_IMAGE:
@@ -616,18 +616,18 @@ void MCCustomMetaContext::endcomposite(MCRegionRef p_clip_region)
 
 void MCCustomMetaContext::dopathmark(MCMark *p_mark, MCPath *p_path)
 {
-	uint32_t t_command_count, t_ordinate_count;
-	p_path -> get_lengths(t_command_count, t_ordinate_count);
-	dorawpathmark(p_mark, p_path -> get_commands(), t_command_count, p_path -> get_ordinates(), t_ordinate_count, false);
+	uint32_t t_command_count, t_point_count;
+	p_path -> get_lengths(t_command_count, t_point_count);
+	dorawpathmark(p_mark, p_path -> get_commands(), t_command_count, p_path -> get_ordinates(), t_point_count, false);
 }
 
-void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint32_t p_command_count, int4 *p_ordinates, uint32_t p_ordinate_count, bool p_evenodd)
+void MCCustomMetaContext::dorawpathmark(MCMark *p_mark, uint1 *p_commands, uint32_t p_command_count, int4 *p_ordinates, uint32_t p_point_count, bool p_evenodd)
 {
 	MCCustomPrinterPathCommand *t_out_commands;
 	t_out_commands = new (nothrow) MCCustomPrinterPathCommand[p_command_count];
 
 	MCCustomPrinterPoint *t_out_coords;
-	t_out_coords = new (nothrow) MCCustomPrinterPoint[p_ordinate_count];
+	t_out_coords = new (nothrow) MCCustomPrinterPoint[p_point_count];
 
 	if (t_out_commands != nil && t_out_coords != nil)
 	{

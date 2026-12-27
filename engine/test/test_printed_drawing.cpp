@@ -20,6 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "engine_with_objects.h"
 
+#include "bitmapeffect.h"
 #include "exec-printing.h"
 #include "font.h"
 #include "gradient.h"
@@ -557,6 +558,45 @@ TEST_F(printed_drawing, dashes)
 	}), Lines({"stroke from 0.5,0.5 to 20.5,0.5; #000000; 2 butt miter 4 dashes 4,2,1 from 3"}));
 }
 
+// Each of the things that can be set for a line stays as it is when another one changes
+TEST_F(printed_drawing, lines_stay_as_they_were_set)
+{
+	const uint8_t k_dashes[] = {4, 2};
+	EXPECT_EQ(printed([&k_dashes](MCContext& p_card)
+	{
+		p_card . setlineatts(8, LineSolid, CapRound, JoinMiter);
+		p_card . drawline(0, 0, 20, 0);
+		p_card . setmiterlimit(3);
+		p_card . drawline(0, 5, 20, 5);
+		p_card . setdashes(0, k_dashes, 2);
+		p_card . drawline(0, 10, 20, 10);
+		p_card . setlineatts(8, LineOnOffDash, CapRound, JoinMiter);
+		p_card . drawline(0, 15, 20, 15);
+	}), Lines({
+		"stroke from 0.5,0.5 to 20.5,0.5; #000000; 8 round miter 10",
+		"stroke from 0.5,5.5 to 20.5,5.5; #000000; 8 round miter 3",
+		// (these are there for lines that have dashes)
+		"stroke from 0.5,10.5 to 20.5,10.5; #000000; 8 round miter 3",
+		"stroke from 0.5,15.5 to 20.5,15.5; #000000; 8 round miter 3 dashes 4,2 from 0",
+	}));
+}
+
+// A line that has an arrow at an end says so with its line ends (graphic.cpp), which only the
+// drawing of long ago asked for
+TEST_F(printed_drawing, line_ends_beside_an_arrow)
+{
+	EXPECT_EQ(printed([](MCContext& p_card)
+	{
+		p_card . setlineatts(4, LineSolid, CapRound | NoEndCap, JoinRound);
+		p_card . drawline(2, 2, 20, 2);
+		p_card . setlineatts(4, LineSolid, CapButt | NoStartCap | NoEndCap, JoinRound);
+		p_card . drawline(2, 9, 20, 9);
+	}), Lines({
+		"stroke from 2.5,2.5 to 20.5,2.5; #000000; 4 round round",
+		"stroke from 2.5,9.5 to 20.5,9.5; #000000; 4 butt round",
+	}));
+}
+
 TEST_F(printed_drawing, rectangles)
 {
 	EXPECT_EQ(printed([](MCContext& p_card)
@@ -635,6 +675,26 @@ TEST_F(printed_drawing, round_shapes)
 		"fill from 12,2 curve 6.5,1.5 2,4 2,6.5 to 12,7 close; #000000",
 		"stroke from 12.5,2.5 curve 7,2.5 2.5,4.5 2.5,7; #000000; 4 butt bevel",
 		"stroke from 12.5,2.5 curve 7,2.5 2.5,4.5 2.5,7 to 12.5,7.5 close; #000000; 4 butt bevel",
+	}));
+}
+
+TEST_F(printed_drawing, paths)
+{
+	EXPECT_EQ(printed([](MCContext& p_card)
+	{
+		p_card . setforeground(k_red);
+		// A star, whose middle belongs to it or not as its fill rule says
+		MCPoint t_points[] = {{20, 2}, {28, 28}, {4, 12}, {36, 12}, {12, 28}};
+		MCPath *t_star = MCPath::create_polypolygon(t_points, 5, true);
+		p_card . fillpath(t_star, true);
+		p_card . fillpath(t_star, false);
+		p_card . setlineatts(3, LineSolid, CapButt, JoinRound);
+		p_card . drawpath(t_star);
+		t_star -> release();
+	}), Lines({
+		"fill evenodd from 20.5,2.5 to 28.5,28.5 to 4.5,12.5 to 36.5,12.5 to 12.5,28.5 close; #ff0000",
+		"fill from 20.5,2.5 to 28.5,28.5 to 4.5,12.5 to 36.5,12.5 to 12.5,28.5 close; #ff0000",
+		"stroke from 20.5,2.5 to 28.5,28.5 to 4.5,12.5 to 36.5,12.5 to 12.5,28.5 close; #ff0000; 3 butt round",
 	}));
 }
 
@@ -793,6 +853,36 @@ TEST_F(printed_drawing, patterns)
 	MCGImageRelease(t_tile);
 }
 
+// An object that has a pattern for its background can have a colour for what comes after that
+TEST_F(printed_drawing, a_colour_after_a_pattern)
+{
+	paper . patterns = true;
+	MCGImageRef t_tile = image_of(8, 6);
+	MCGRaster t_raster;
+	ASSERT_TRUE(MCGImageGetRaster(t_tile, t_raster));
+	MCPatternRef t_pattern = nil;
+	ASSERT_TRUE(MCPatternCreate(t_raster, 1, kMCGImageFilterNone, t_pattern));
+	EXPECT_EQ(printed([&](MCContext& p_card)
+	{
+		p_card . setforeground(k_red);
+		p_card . setfillstyle(FillTiled, t_pattern, 3, 2);
+		p_card . fillrect(MCRectangleMake(4, 5, 20, 10), false);
+		p_card . setfillstyle(FillSolid, nil, 0, 0);
+		p_card . fillrect(MCRectangleMake(4, 5, 1, 1), false);
+		p_card . setfillstyle(FillTiled, t_pattern, 3, 2);
+		p_card . fillrect(MCRectangleMake(4, 5, 20, 10), false);
+		p_card . setforeground(k_red);
+		p_card . fillrect(MCRectangleMake(4, 5, 1, 1), false);
+	}), Lines({
+		"fill from 4,5 to 24,5 to 24,15 to 4,15 close; pattern 8,6 at 3,2",
+		"fill from 4,5 to 5,5 to 5,6 to 4,6 close; #ff0000",
+		"fill from 4,5 to 24,5 to 24,15 to 4,15 close; pattern 8,6 at 3,2",
+		"fill from 4,5 to 5,5 to 5,6 to 4,6 close; #ff0000",
+	}));
+	MCPatternRelease(t_pattern);
+	MCGImageRelease(t_tile);
+}
+
 // Where the printer can't do a thing, the picture that it gets instead is what the screen shows
 TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 {
@@ -800,8 +890,15 @@ TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 
 	const uint8_t k_dashes[] = {5, 3, 1};
 	MCPoint k_corner[] = {{3, 4}, {30, 6}, {4, 10}};
+	MCPoint k_star[] = {{20, 2}, {28, 28}, {4, 12}, {36, 12}, {12, 28}};
 
 	MCGImageRef t_opaque = image_of(12, 9);
+	MCGImageRef t_with_holes = image_of(12, 9, [](uint32_t x, uint32_t y) { return (x + y) % 3 == 0 ? 0 : 255; });
+	MCGImageRef t_clear = image_of(12, 9, [](uint32_t x, uint32_t y) { return (uint8_t)(x * y * 2); });
+	MCImageDescriptor t_plain = descriptor_of(t_opaque);
+	MCImageDescriptor t_turned = descriptor_of(t_clear);
+	t_turned . has_transform = true;
+	t_turned . transform = MCGAffineTransformMake(1.5f, 0.5f, -0.5f, 1.5f, 6, 1);
 	MCImageDescriptor t_small = descriptor_of(t_opaque);
 	t_small . x_scale = 2;
 	t_small . y_scale = 3;
@@ -818,6 +915,18 @@ TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 	};
 	for(Gradient& t_gradient : t_gradients)
 		t_gradient . fill . ramp = t_gradient . stops;
+
+	MCBitmapEffects t_shadow;
+	memset(&t_shadow, 0, sizeof(t_shadow));
+	t_shadow . mask = kMCBitmapEffectTypeDropShadowBit;
+	MCShadowEffect& t_drop = t_shadow . effects[kMCBitmapEffectTypeDropShadow] . shadow;
+	t_drop . color = 0xC0000000;
+	t_drop . blend_mode = kMCBitmapEffectBlendModeNormal;
+	t_drop . size = 3;
+	t_drop . spread = 0;
+	t_drop . angle = 60;
+	t_drop . distance = 4;
+	t_drop . knockout = true;
 
 	struct
 	{
@@ -844,12 +953,49 @@ TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 			c . setlineatts(3, LineSolid, CapButt, JoinRound); c . drawline(2, 15, 36, 15);
 		}},
 		{"round corners", [&](MCContext& c) { c . setlineatts(6, LineSolid, CapButt, JoinRound); c . drawlines(k_corner, 3, false); }},
+		{"a corner that is as long as it can be", [&](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(20); c . drawlines(k_corner, 3, false); }},
 		{"a corner that is too long", [&](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(2); c . drawlines(k_corner, 3, false); }},
+		{"a closed polygon", [&](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinRound); c . drawlines(k_corner, 3, true); }},
 		{"a filled polygon", [&](MCContext& c) { c . setforeground(k_green); c . fillpolygon(k_corner, 3); }},
-		{"a dot", [&](MCContext& c) { c . setlineatts(5, LineSolid, CapRound, JoinRound); c . drawlines(k_corner, 1, false); }},
+		{"rectangles", [&](MCContext& c)
+		{
+			c . setlineatts(4, LineSolid, CapButt, JoinMiter);
+			c . setmiterlimit(10);
+			c . setforeground(k_green); c . fillrect(MCRectangleMake(3, 3, 15, 20), false);
+			c . setforeground(k_red); c . drawrect(MCRectangleMake(3, 3, 15, 20), false);
+			c . setforeground(k_green); c . fillrect(MCRectangleMake(21, 3, 15, 20), true);
+			c . setforeground(k_red); c . drawrect(MCRectangleMake(21, 3, 15, 20), true);
+		}},
+		{"what is inside of a border", [&](MCContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillrect(MCRectangleMake(3, 3, 30, 20), true); }},
 		{"several rectangles", [&](MCContext& c) { MCRectangle t[] = {MCRectangleMake(1, 2, 3, 4), MCRectangleMake(10, 12, 13, 4)}; c . fillrects(t, 2); }},
+		{"round rectangles", [&](MCContext& c)
+		{
+			c . setlineatts(4, LineSolid, CapButt, JoinBevel);
+			c . setforeground(k_green); c . fillroundrect(MCRectangleMake(3, 3, 15, 20), 9, false);
+			c . setforeground(k_red); c . drawroundrect(MCRectangleMake(3, 3, 15, 20), 9, false);
+			c . setforeground(k_green); c . fillroundrect(MCRectangleMake(21, 3, 15, 20), 9, true);
+			c . setforeground(k_red); c . drawroundrect(MCRectangleMake(21, 3, 15, 20), 9, true);
+		}},
+		{"what is inside of a round border", [&](MCContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillroundrect(MCRectangleMake(3, 3, 30, 20), 12, true); }},
+		{"arcs", [&](MCContext& c)
+		{
+			c . setlineatts(4, LineSolid, CapButt, JoinBevel);
+			c . setforeground(k_green); c . fillarc(MCRectangleMake(3, 3, 15, 20), 30, 200, false);
+			c . setforeground(k_red); c . drawarc(MCRectangleMake(3, 3, 15, 20), 30, 200, false);
+			c . setforeground(k_green); c . fillarc(MCRectangleMake(21, 3, 15, 20), 30, 200, true);
+			c . setforeground(k_red); c . drawsegment(MCRectangleMake(21, 3, 15, 20), 30, 200, true);
+		}},
+		{"what is inside of an oval's border", [&](MCContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillarc(MCRectangleMake(3, 3, 30, 20), 0, 360, true); }},
+		{"a star with a hole", [&](MCContext& c) { MCPath *t = MCPath::create_polypolygon(k_star, 5, true); c . setforeground(k_red); c . fillpath(t, true); t -> release(); }},
+		{"a star without one", [&](MCContext& c) { MCPath *t = MCPath::create_polypolygon(k_star, 5, true); c . setforeground(k_red); c . fillpath(t, false); t -> release(); }},
+		{"the line of a star", [&](MCContext& c) { MCPath *t = MCPath::create_polypolygon(k_star, 5, true); c . setlineatts(2, LineSolid, CapButt, JoinMiter); c . setmiterlimit(10); c . drawpath(t); t -> release(); }},
 		{"a picture with more pixels than it is large", [&](MCContext& c) { c . drawimage(t_small, 0, 0, 6, 3, 5, 6); }},
 		{"a pattern", [&](MCContext& c) { c . setforeground(k_red); c . setfillstyle(FillTiled, t_pattern, 3, 2); c . fillrect(MCRectangleMake(4, 5, 30, 20), false); }},
+		{"a pattern, and then a colour", [&](MCContext& c)
+		{
+			c . setforeground(k_red); c . setfillstyle(FillTiled, t_pattern, 3, 2); c . fillrect(MCRectangleMake(4, 5, 30, 10), false);
+			c . setforeground(k_red); c . setfillstyle(FillSolid, nil, 0, 0); c . fillrect(MCRectangleMake(4, 18, 30, 10), false);
+		}},
 		{"a pattern that is missing", [&](MCContext& c) { c . setforeground(k_red); c . setfillstyle(FillStippled, nil, 0, 0); c . fillrect(MCRectangleMake(4, 5, 30, 20), false); }},
 		{"gradients", [&](MCContext& c)
 		{
@@ -881,6 +1027,34 @@ TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 
 	MCPatternRelease(t_pattern);
 	MCGImageRelease(t_opaque);
+	MCGImageRelease(t_with_holes);
+	MCGImageRelease(t_clear);
+}
+
+// A line of one point is a dot with corners, as large as the line is wide (MM-2013-11-21:
+// [[ Bug 11395 ]])
+TEST_F(printed_drawing, a_dot)
+{
+	MCPoint t_point = {10, 12};
+	EXPECT_EQ(printed([&t_point](MCContext& p_card)
+	{
+		p_card . setforeground(k_red);
+		p_card . drawlines(&t_point, 1, false);
+		p_card . setlineatts(5, LineSolid, CapRound, JoinRound);
+		p_card . drawlines(&t_point, 1, true);
+		p_card . setlineatts(4, LineSolid, CapRound, JoinRound);
+		p_card . drawlines(&t_point, 1, false);
+	}), Lines({
+		"fill from 10,12 to 11,12 to 11,13 to 10,13 close; #ff0000",
+		"fill from 8,10 to 13,10 to 13,15 to 8,15 close; #ff0000",
+		"fill from 8.5,10.5 to 12.5,10.5 to 12.5,14.5 to 8.5,14.5 close; #ff0000",
+	}));
+
+	// (the screen makes it a quarter of a pixel larger)
+	paper . clear_pictures = true;
+	Drawing t_dot = [&t_point](MCContext& c) { c . setlineatts(5, LineSolid, CapRound, JoinRound); c . drawlines(&t_point, 1, false); };
+	Drawing t_square = [](MCContext& c) { c . fillrect(MCRectangleMake(8, 10, 5, 5), false); };
+	EXPECT_EQ(difference(mixed(seen_through(t_dot)), shown(seen_through(t_square))), "");
 }
 
 TEST_F(printed_drawing, pictures)
@@ -1055,6 +1229,8 @@ TEST_F(printed_text, text)
 TEST_F(printed_text, a_picture_of_what_the_screen_shows)
 {
 	paper . clear_pictures = true;
+	MCAutoStringRef t_hebrew;
+	t_hebrew . Give(string({0x5E9, 0x5DC, 0x5D5, 0x5DD, ' ', '1', '2'}));
 	struct
 	{
 		const char *name;

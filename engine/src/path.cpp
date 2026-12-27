@@ -184,15 +184,16 @@ inline void MCPath::cache(MCPath*& pr_cache, uint4 p_command_count, uint4 p_poin
 	pr_cache -> retain();
 }
 
-MCPath *MCPath::create_path(uint1 *p_commands, uint32_t p_command_count, int4 *p_ordinates, uint32_t p_ordinate_count)
+MCPath *MCPath::create_path(uint1 *p_commands, uint32_t p_command_count, int4 *p_ordinates, uint32_t p_point_count)
 {
 	MCPath *t_path;
-	t_path = allocate(p_command_count, p_ordinate_count);
+	t_path = allocate(p_command_count, p_point_count);
 	if (t_path == NULL)
 		return NULL;
 
 	memcpy(t_path -> f_commands, p_commands, p_command_count);
-	memcpy(t_path -> f_data, p_ordinates, p_ordinate_count * sizeof(int4));
+	// OXT-Beyond: (both ordinates of each point; the second half of them was left out)
+	memcpy(t_path -> f_data, p_ordinates, p_point_count * 2 * sizeof(int4));
 
 	return t_path;
 }

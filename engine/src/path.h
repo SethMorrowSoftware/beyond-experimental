@@ -27,7 +27,8 @@ public:
 	void retain(void);
 	void release(void);
 
-	static MCPath *create_path(uint1 *commands, uint32_t command_count, int4 *ordinates, uint32_t ordinate_count);
+	// (a point has two ordinates)
+	static MCPath *create_path(uint1 *commands, uint32_t command_count, int4 *ordinates, uint32_t point_count);
 	static MCPath *create_line(int2 fx, int2 fy, int2 tx, int2 ty, bool adjust);
 	static MCPath *create_polyline(MCPoint *points, uint2 count, bool adjust);
 	static MCPath *create_rectangle(const MCRectangle& rect, bool adjust);

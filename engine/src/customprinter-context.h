@@ -44,7 +44,7 @@ protected:
 	void endcomposite(MCRegionRef clip_region);
 
 	void dopathmark(MCMark *mark, MCPath *path);
-	void dorawpathmark(MCMark *mark, uint1 *commands, uint32_t command_count, int4 *ordinates, uint32_t ordinate_count, bool p_evenodd);
+	void dorawpathmark(MCMark *mark, uint1 *commands, uint32_t command_count, int4 *ordinates, uint32_t point_count, bool p_evenodd);
 	void dotextmark(MCMark *mark);
 	void doimagemark(MCMark *mark);
 	void dolinkmark(MCMark *mark);
