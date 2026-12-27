@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "sellst.h"
 #include "stack.h"
+#include "group.h"
 #include "mccontrol.h"
 #include "graphic.h"
 #include "undolst.h"
@@ -248,6 +249,10 @@ void MCControl::start(Boolean canclone)
 	getstack()->kfocusset(NULL);
 	kunfocus();
 	
+	// (A handler has ungrouped it, and what was in it is selected now)
+	if (gettype() == CT_GROUP && static_cast<MCGroup *>(this)->isungrouped())
+		return;
+
 	state |= sizehandles(mx, my);
 	if (!(state & CS_SELECTED))
 	{

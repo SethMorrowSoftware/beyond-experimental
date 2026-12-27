@@ -566,6 +566,9 @@ on TestUngrouped
    _Check "size in group", "mouseMove", "ungroup group 'Group'", \
          "Group ungrouped; One is 200,200,252,242; One,Two selected", \
          "Group ungrouped; One,Two selected"
+   _Check "move group", "mouseDown", "ungroup group 'Group'", "Group ungrouped; One,Two selected"
+   _Check "size group", "mouseDown", "ungroup group 'Group'", "Group ungrouped; One,Two selected"
+   _Check "copy group", "mouseDown", "ungroup group 'Group'", "Group ungrouped; One,Two selected"
 end TestUngrouped
 
 on TestSomethingElseIsSelected
