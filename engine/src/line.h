@@ -55,7 +55,7 @@ public:
 	MCBlock *fitblocks(MCBlock *p_first, MCBlock *p_sentinal, uint2 maxwidth);
 	void appendall(MCBlock *bptr, bool p_flow);
     void appendsegments(MCSegment *first, MCSegment *last);
-	void draw(MCDC *dc, int2 x, int2 y, findex_t si, findex_t ei, MCStringRef p_text, uint2 pstyle);
+	void draw(MCDC *dc, int2 x, int2 y, findex_t si, findex_t ei, MCStringRef p_text, uint2 pstyle, bool p_links);
 	void setscents(MCBlock *bptr);
 	uint2 getdirtywidth();
 	void makedirty();

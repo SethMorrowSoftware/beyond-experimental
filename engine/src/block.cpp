@@ -1240,7 +1240,7 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
 
 
 // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
-void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle, uint32_t p_border_flags)
+void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle, uint32_t p_border_flags, bool p_links)
 {
 	if (flags & F_HAS_SHIFT)
 		y += atts->shift;
@@ -1543,17 +1543,11 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		f->setforeground(dc, DI_FORE, False, True);
 
 	// MW-2010-01-06: If there is link text, then draw a link
-	if ((fontstyle & FA_LINK) != 0 && getlinktext() != nil)
+	if (p_links && (fontstyle & FA_LINK) != 0 && getlinktext() != nil)
 	{
-		MCRectangle t_box, t_shown;
+		MCRectangle t_box;
 		MCU_set_rect(t_box, x - 1, y - t_ascent, getwidth(dc, cx) + 3, t_ascent + t_descent);
-		
-		// OXT-Beyond: a line above or below the part that is printed is drawn for
-		//   the ends of its letters that reach into it (MCParagraph::draw). Its
-		//   links are not on the page: nobody sees what there is to click.
-		t_shown = dc -> getclip();
-		if (t_box . y < t_shown . y + t_shown . height && t_box . y + t_box . height > t_shown . y)
-			dc -> drawlink(getlinktext(), t_box);
+		dc -> drawlink(getlinktext(), t_box);
 	}
 }
 

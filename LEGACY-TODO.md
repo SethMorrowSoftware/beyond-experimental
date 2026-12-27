@@ -232,7 +232,7 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/exec-tests/text/EvalFontNames.test:11](engine/exec-tests/text/EvalFontNames.test#L11) `TODO - check for standard fonts on other platforms`
 - [engine/exec-tests/text/EvalFontSizes.test:10](engine/exec-tests/text/EvalFontSizes.test#L10) `TODO - test font sizes on other platforms`
 - [engine/exec-tests/text/EvalFontStyles.test:8](engine/exec-tests/text/EvalFontStyles.test#L8) `TODO - test font sizes on other platforms`
-- [engine/src/block.cpp:2446](engine/src/block.cpp#L2446) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
+- [engine/src/block.cpp:2440](engine/src/block.cpp#L2440) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/browser.lcb:221](engine/src/browser.lcb#L221) `TODO - replace literal values with constants when possible`
 - [engine/src/browser.lcb:240](engine/src/browser.lcb#L240) `TODO - replace literal values with constants when possible`
 - [engine/src/browser.lcb:244](engine/src/browser.lcb#L244) `TODO - replace literal values with constants when possible`
@@ -393,11 +393,11 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/object.h:1844](engine/src/object.h#L1844) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
 - [engine/src/object.h:1851](engine/src/object.h#L1851) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:175](engine/src/paragraf.cpp#L175) `TODO: trunctation`
-- [engine/src/paragraf.cpp:2332](engine/src/paragraf.cpp#L2332) `TODO: truncation if the paragraph would be too long`
-- [engine/src/paragraf.cpp:2495](engine/src/paragraf.cpp#L2495) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:2511](engine/src/paragraf.cpp#L2511) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:2688](engine/src/paragraf.cpp#L2688) `TODO: is this necessary with the ICU break iterator?`
-- [engine/src/paragraf.cpp:2706](engine/src/paragraf.cpp#L2706) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.cpp:2338](engine/src/paragraf.cpp#L2338) `TODO: truncation if the paragraph would be too long`
+- [engine/src/paragraf.cpp:2501](engine/src/paragraf.cpp#L2501) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:2517](engine/src/paragraf.cpp#L2517) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:2694](engine/src/paragraf.cpp#L2694) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.cpp:2712](engine/src/paragraf.cpp#L2712) `TODO: is this necessary with the ICU break iterator?`
 - [engine/src/paragraf.h:919](engine/src/paragraf.h#L919) `TODO: this should probably return a StringRef or a codepoint...`
 - [engine/src/platform-recorder.cpp:55](engine/src/platform-recorder.cpp#L55) `TODO - compression`
 - [engine/src/platform.h:35](engine/src/platform.h#L35) `COCOA-TODO: Remove external declaration.`

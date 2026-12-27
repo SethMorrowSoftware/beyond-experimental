@@ -205,7 +205,7 @@ on TestPDFPrinterFieldLinksOfAPart
    put "the second line:" & tTop && tBottom & ":2" & return & \
          "the first two lines:20 " & tBottom & ":1,2" & return & \
          "the last two lines:" & tTop & " 180:2,3" & return & \
-         "some rows of each line:" & tTop - 4 && tBottom + 4 & ":1,2,3" & return & \
+         "a row of each line:" & tTop - 1 && tBottom + 1 & ":1,2,3" & return & \
          "all of the field:20 180:1,2,3" into tParts
    set the itemDelimiter to ":"
    repeat for each line tPart in tParts

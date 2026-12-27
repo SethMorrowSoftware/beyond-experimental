@@ -346,7 +346,7 @@ MCLine *MCSegment::Fit(coord_t p_max_width)
     return t_newline;
 }
 
-void MCSegment::Draw(MCDC *dc, coord_t p_line_origin_x, int16_t p_line_origin_y, findex_t si, findex_t ei, MCStringRef p_text, uint16_t p_style)
+void MCSegment::Draw(MCDC *dc, coord_t p_line_origin_x, int16_t p_line_origin_y, findex_t si, findex_t ei, MCStringRef p_text, uint16_t p_style, bool p_links)
 {
     MCBlock *bptr = m_FirstBlock;
     
@@ -436,7 +436,7 @@ void MCSegment::Draw(MCDC *dc, coord_t p_line_origin_x, int16_t p_line_origin_y,
         
 		// Pass the computed flags to the block to draw.
         // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
-		bptr->draw(dc, x + bptr->getorigin(), p_line_origin_x + m_LeftEdge, p_line_origin_x + m_RightEdge, y, si, ei, p_text, p_style, t_flags);
+		bptr->draw(dc, x + bptr->getorigin(), p_line_origin_x + m_LeftEdge, p_line_origin_x + m_RightEdge, y, si, ei, p_text, p_style, t_flags, p_links);
 
 		coord_t twidth;
 		twidth = bptr->getwidth(dc);

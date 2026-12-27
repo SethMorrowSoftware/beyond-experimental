@@ -185,7 +185,7 @@ public:
     }
     
     // Draws the contents of the segment
-    void Draw(MCDC *dc, coord_t line_origin_x, int16_t line_origin_y, findex_t si, findex_t ei, MCStringRef p_text, uint16_t p_style);
+    void Draw(MCDC *dc, coord_t line_origin_x, int16_t line_origin_y, findex_t si, findex_t ei, MCStringRef p_text, uint16_t p_style, bool p_links);
     
     // Arranges the blocks of this segment into visual order for display
     void ResolveDisplayOrder();

@@ -311,12 +311,12 @@ void MCLine::appendsegments(MCSegment *first, MCSegment *last)
     while (sgptr->prev() != lastsegment);
 }
 
-void MCLine::draw(MCDC *dc, int2 x, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle)
+void MCLine::draw(MCDC *dc, int2 x, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle, bool p_links)
 {
 	MCSegment *sgptr = firstsegment;
     do
     {
-        sgptr->Draw(dc, x, y, si, ei, p_string, pstyle);
+        sgptr->Draw(dc, x, y, si, ei, p_string, pstyle, p_links);
         sgptr = sgptr->next();
     }
     while (sgptr->prev() != lastsegment);

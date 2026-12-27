@@ -1656,7 +1656,13 @@ void MCParagraph::draw(MCDC *dc, int2 x, int2 y, uint2 fixeda,
 					parent -> setforeground(dc, DI_FORE, False, True);
 			}
 
-			lptr->draw(dc, t_current_x, ceilf(t_current_y + ascent - 1), si, ei, *m_text, pstyle);
+			// OXT-Beyond: a line above or below the part that is drawn is drawn for
+			//   the ends of its letters. On a page, its links would be places to
+			//   click where nobody sees them.
+			bool t_links;
+			t_links = t_current_y < t_clip . y + t_clip . height && t_current_y + ascent + descent > t_clip . y;
+
+			lptr->draw(dc, t_current_x, ceilf(t_current_y + ascent - 1), si, ei, *m_text, pstyle, t_links);
 			if (fstart != fend)
 				drawfound(dc, lptr, t_current_x, t_current_y, ceilf(linespace), fstart, fend);
 			if (compstart != compend)
