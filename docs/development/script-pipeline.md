@@ -18,7 +18,7 @@ cannot go on naming what has moved.
 | 3 | Compile | an object's script, when its first message comes | a list of handlers, each a tree of statements and expressions | `hndlrlst.cpp`, `handler.cpp`, `scriptpt.cpp` |
 | 4 | Run | a handler and its parameters | how it ended | `handler.cpp`, `exec-keywords.cpp` |
 | 5 | Work out | an expression | a value | `express.h`, `operator.cpp`, `exec.cpp` |
-| 6 | Call | the name of a handler and parameters | station 2 again, one level deeper | `keywords.cpp`, `exec-keywords.cpp` |
+| 6 | Call | the name of a handler and parameters | station 2 again, one level deeper | `keywords.cpp`, `exec-keywords.cpp`, `scriptcalls.cpp` |
 | 7 | Result | `return`, or an error | `the result`, `it`, or a list of errors | `exec.cpp`, `mcerror.cpp`, `uncaughterror.cpp` |
 
 One thread runs all scripts. A script that waits (`wait`, `answer`, `go` with a
@@ -178,7 +178,7 @@ script is read, `MCScriptPoint::istoodeep` (`scriptpt.h`), and it is an error if
 
 `MCComref` and `MCFuncref` (`keywords.h`), for a command and for a function, work out
 the parameters, `MCKeywordsExecSetupCommandOrFunction` (`exec-keywords.cpp`), and
-call: `MCKeywordsExecCommandOrFunction` (`exec-keywords.cpp`).
+call: `MCKeywordsExecCommandOrFunction` (`scriptcalls.cpp`).
 
 - A private handler of the same script is called at once. Everything else goes the
   message path, from the object whose script calls.
