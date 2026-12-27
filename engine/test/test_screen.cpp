@@ -93,6 +93,8 @@ TEST_F(Screen, the_dispatcher_goes_after_what_was_deleted)
 	bool t_has_gone = false;
 	MCStack *t_stack = new NotingStack(&t_has_gone);
 	t_stack->setparent(MCdispatcher);
+	// (A stack that is not in this list is taken for another one's substack)
+	MCdispatcher->appendstack(t_stack);
 	MCDeletedObjectsEnterWait(true);
 	remove(t_stack);
 	MCDeletedObjectsDoDrain();

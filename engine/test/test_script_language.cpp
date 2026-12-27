@@ -631,6 +631,12 @@ TEST_F(script_language, tells_of_errors_after_what_is_only_tried)
 
 TEST_F(script_language, stops_a_handler_that_calls_itself_without_end)
 {
+#if defined(__SANITIZE_ADDRESS__)
+	// (Each call takes more of the stack then, and it would stop at fewer lines)
+	char t_here;
+	MCCallStackBegin(&t_here);
+	MCCallStackSetRecursionLimit(3 * MCCallStackGetRecursionLimit(), &t_here);
+#endif
 	std::string t_error = run("return test()");
 	EXPECT_EQ(t_error.substr(0, 12), "error 2,0,0\n");
 	// There are no more lines than these, however deep it was
