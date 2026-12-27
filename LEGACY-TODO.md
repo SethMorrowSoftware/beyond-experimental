@@ -279,8 +279,8 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/fieldh.cpp:522](engine/src/fieldh.cpp#L522) `TODO: the kMCFieldExportEvent{Unicode,Native}Run constants should be merged`
 - [engine/src/fieldrtf.cpp:570](engine/src/fieldrtf.cpp#L570) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
 - [engine/src/fields.cpp:332](engine/src/fields.cpp#L332) `TODO: this will become useful again for surrogate pairs`
-- [engine/src/fieldtext-painting.cpp:1446](engine/src/fieldtext-painting.cpp#L1446) `TODO: vertical alignment`
-- [engine/src/fieldtext-painting.cpp:2081](engine/src/fieldtext-painting.cpp#L2081) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
+- [engine/src/fieldtext-painting.cpp:1447](engine/src/fieldtext-painting.cpp#L1447) `TODO: vertical alignment`
+- [engine/src/fieldtext-painting.cpp:2082](engine/src/fieldtext-painting.cpp#L2082) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/fieldtext-places.cpp:878](engine/src/fieldtext-places.cpp#L878) `into its middle (inherited from LiveCode, whose TODO this was).`
 - [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
 - [engine/src/ibmp.cpp:2298](engine/src/ibmp.cpp#L2298) `TODO - color parsing code is incomplete - ignores the key type`
