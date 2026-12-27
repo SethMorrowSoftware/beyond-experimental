@@ -303,8 +303,8 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1150](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1150) `TODO 삭제 대상`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
 - [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
-- [engine/src/lnx-window.cpp:675](engine/src/lnx-window.cpp#L675) `TODO: initial input focus`
-- [engine/src/lnx-window.cpp:683](engine/src/lnx-window.cpp#L683) `TODO: is this just another way of ensuring on-top-ness?`
+- [engine/src/lnx-window.cpp:708](engine/src/lnx-window.cpp#L708) `TODO: initial input focus`
+- [engine/src/lnx-window.cpp:716](engine/src/lnx-window.cpp#L716) `TODO: is this just another way of ensuring on-top-ness?`
 - [engine/src/lnxans.cpp:415](engine/src/lnxans.cpp#L415) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:129](engine/src/lnxcursor.cpp#L129) `TODO: do we need to do this?`
 - [engine/src/lnxdcs.cpp:360](engine/src/lnxdcs.cpp#L360) `TODO: equivalent in GDK?`

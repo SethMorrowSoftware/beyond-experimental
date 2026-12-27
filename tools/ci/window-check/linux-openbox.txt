@@ -2833,3 +2833,8 @@ the app takes the backdrop away and quits
   the window of Main belongs to no other any more
   the window of Main is gone
   all of the app is gone
+
+many stacks are made, and the window manager is slow
+  20 of 20 new stacks have the rect that a script gave them
+  open are none; the topStack is Messages, the defaultStack Messages
+  on the screen, from the front: nothing

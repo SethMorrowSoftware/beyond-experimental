@@ -40,7 +40,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // - A stack made, given its size and gone to in one go could lose that size. mutter puts a
 //   window into its frame some time after it was shown, and gives it the size again that it
-//   had when the frame was begun.
+//   had when the frame was begun. When the computer has much to do that can be seconds later,
+//   and after the window has had the right size already.
 //
 // - A stack moved or sized in steps went back to an earlier step when the window manager had
 //   come to that one only. A script that made a stack wider by one, a hundred times with a
@@ -83,8 +84,12 @@ public:
 	// manager has not done what it was asked for. This is that time (0 if there is none), and
 	// believe() makes that the stack gets what the window has then. (But not the top left of
 	// the screen while the window has just come up: it is looked at again)
+	//
+	// False when it is too early, and there is a new time: the window has just come up, does
+	// not have its size, and the window manager has not said a word about it since it was
+	// asked. It is busy with something else.
 	real8 get_believed_at() const { return m_believed_at; }
-	void believe();
+	bool believe(const MCRectangle& p_has, real8 p_now);
 
 	// The rect that the stack has. The window will have it, while that is waited for
 	bool is_waiting() const { return m_is_waiting; }
@@ -115,10 +120,12 @@ private:
 	bool m_ask_always = false;
 
 	// Until when a window that was shown may still be put into its frame, and be at the top
-	// left of the screen for that, and how often it has been asked for its rect again since
+	// left of the screen for that, how often it has been asked for its rect again since, and
+	// whether the window manager has said anything about the window after the last request
 	real8 m_opening_until = 0;
 	real8 m_placing_until = 0;
 	uindex_t m_asked_again = 0;
+	bool m_is_answered = false;
 
 	// What it had, and was asked for, before the last request. A script that doesn't wait can
 	// ask for more than are kept, and then anything the window manager says can be one of them
@@ -126,6 +133,8 @@ private:
 	uindex_t m_old_count = 0;
 	bool m_is_old_full = false;
 	real8 m_believed_at = 0;
+	// The stack gets what the window has, though that is an old rect
+	bool m_is_believed = false;
 };
 
 // The same for a window. Its window manager says that it has the rect p_said: true if the stack

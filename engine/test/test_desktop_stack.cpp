@@ -404,6 +404,9 @@ protected:
 	}
 	bool is_news(int p_width, int p_height) { return is_news(has.x, has.y, p_width, p_height); }
 
+	// Nothing has come for some time. Whether the stack is to have what the window has
+	bool believe() { return requests.believe(has, now); }
+
 	MCLinuxWindowRequests requests;
 	MCRectangle has = rect_of(200, 150, 300, 200);
 	std::string again;
@@ -486,8 +489,100 @@ TEST_F(LinuxWindowRequests, OldSizeWhileItOpens)
 	EXPECT_EQ(again, "resize");
 	EXPECT_FALSE(is_news(300, 200));
 	EXPECT_EQ(again, "");
-	requests.believe();
+	EXPECT_TRUE(believe());
 	EXPECT_TRUE(is_news(300, 200));
+	EXPECT_FALSE(requests.is_waiting());
+	expect_rect(requests.get_rect(), 200, 150, 300, 200);
+
+	// And when it does after all, the stack has the size it was given
+	EXPECT_TRUE(is_news(500, 400));
+	expect_rect(requests.get_rect(), 200, 150, 500, 400);
+}
+
+TEST_F(LinuxWindowRequests, OldSizeWhenTheComputerIsBusy)
+{
+	// For seconds the window manager doesn't come to the window. The stack has the size it was
+	// given all the time
+	requests.made(has);
+	requests.opens(now);
+	EXPECT_EQ(ask(200, 150, 500, 400), "resize");
+	for (int i = 0; i < 12; i++)
+	{
+		now += 0.3;
+		EXPECT_LT(requests.get_believed_at(), now) << i;
+		EXPECT_FALSE(believe()) << i;
+		EXPECT_GT(requests.get_believed_at(), now) << i;
+		EXPECT_TRUE(requests.is_waiting()) << i;
+	}
+	expect_rect(requests.get_rect(), 200, 150, 500, 400);
+
+	// It does one thing after the other then. The size that the window had when its frame was
+	// begun comes last
+	EXPECT_TRUE(is_news(500, 400));
+	now += 1.8;
+	EXPECT_FALSE(is_news(300, 200));
+	EXPECT_EQ(again, "resize");
+	now += 0.3;
+	EXPECT_FALSE(believe());
+	now += 0.8;
+	EXPECT_FALSE(believe());
+	EXPECT_TRUE(is_news(500, 400));
+	EXPECT_FALSE(requests.is_waiting());
+
+	// A person who gives it that size later has it
+	now += 2.5;
+	EXPECT_TRUE(is_news(300, 200));
+}
+
+TEST_F(LinuxWindowRequests, NeverAWordAboutItsSize)
+{
+	// It isn't waited for without end
+	requests.made(has);
+	requests.opens(now);
+	EXPECT_EQ(ask(200, 150, 500, 400), "resize");
+	now += 5;
+	EXPECT_FALSE(believe());
+	now += 5.5;
+	EXPECT_TRUE(believe());
+	EXPECT_TRUE(is_news(300, 200));
+	EXPECT_FALSE(requests.is_waiting());
+}
+
+TEST_F(LinuxWindowRequests, BelievedTooEarly)
+{
+	// It is said to have the old size, is asked again as often as can be, and nothing comes.
+	// The window manager has only been slow: the old size is still an old one after that
+	requests.made(has);
+	requests.opens(now);
+	EXPECT_EQ(ask(200, 150, 500, 400), "resize");
+	for (int i = 0; i < 2; i++)
+		EXPECT_FALSE(is_news(300, 200)) << i;
+	EXPECT_EQ(again, "resize");
+	EXPECT_TRUE(is_news(500, 400));
+	EXPECT_TRUE(believe());
+	EXPECT_TRUE(is_news(500, 400));
+	EXPECT_FALSE(is_news(300, 200));
+	EXPECT_EQ(again, "resize");
+}
+
+TEST_F(LinuxWindowRequests, ElsewhereWhenTheComputerIsBusy)
+{
+	// The first word about it comes late, and is that it is at the top left of the screen
+	requests.made(has);
+	requests.opens(now);
+	now += 3;
+	EXPECT_FALSE(is_news(0, 0, 300, 200));
+	expect_rect(requests.get_rect(), 200, 150, 300, 200);
+	now += 0.8;
+	EXPECT_FALSE(is_news(0, 0, 300, 200));
+	EXPECT_TRUE(is_news(200, 150, 300, 200));
+
+	// One that stays there for a second after that is there
+	requests.opens(now);
+	now += 3;
+	EXPECT_FALSE(is_news(0, 0, 300, 200));
+	now += 1.1;
+	EXPECT_TRUE(is_news(0, 0, 300, 200));
 }
 
 TEST_F(LinuxWindowRequests, OldPlaceWhileItOpens)
@@ -526,7 +621,7 @@ TEST_F(LinuxWindowRequests, ElsewhereWhileItOpens)
 		EXPECT_FALSE(is_news(0, 0, 300, 200));
 		now += 0.3;
 		EXPECT_LT(requests.get_believed_at(), now);
-		requests.believe();
+		EXPECT_TRUE(believe());
 	}
 	now += 0.3;
 	EXPECT_TRUE(is_news(0, 0, 300, 200));
@@ -554,14 +649,15 @@ TEST_F(LinuxWindowRequests, OpensWithoutAWord)
 	EXPECT_LT(requests.get_believed_at(), now + 0.5);
 
 	now += 0.5;
-	requests.believe();
+	EXPECT_TRUE(believe());
 	EXPECT_TRUE(is_news(200, 150, 300, 200));
 	EXPECT_FALSE(requests.is_waiting());
 	EXPECT_EQ(requests.get_believed_at(), 0);
 
 	// The window manager has put it elsewhere
 	requests.opens(now);
-	requests.believe();
+	has = rect_of(230, 170, 300, 200);
+	EXPECT_TRUE(believe());
 	EXPECT_TRUE(is_news(230, 170, 300, 200));
 }
 
@@ -611,7 +707,7 @@ TEST_F(LinuxWindowRequests, MaximizedAndRestoredWhileItOpens)
 	EXPECT_EQ(ask(0, 19, 300, 749), "resize");
 	EXPECT_FALSE(is_news(0, 19, 1024, 749));
 	EXPECT_EQ(again, "");
-	requests.believe();
+	EXPECT_TRUE(believe());
 	EXPECT_TRUE(is_news(0, 19, 1024, 749));
 	EXPECT_TRUE(is_news(200, 150, 300, 200));
 	EXPECT_FALSE(requests.is_waiting());
@@ -689,7 +785,7 @@ TEST_F(LinuxWindowRequests, NotDone)
 	EXPECT_GT(requests.get_believed_at(), t_first);
 	EXPECT_FALSE(is_news(300, 200));
 
-	requests.believe();
+	EXPECT_TRUE(believe());
 	EXPECT_EQ(requests.get_believed_at(), 0);
 	EXPECT_TRUE(is_news(300, 200));
 	EXPECT_FALSE(requests.is_waiting());

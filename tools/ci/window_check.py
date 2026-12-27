@@ -36,6 +36,7 @@ server), and "--platform windows" there runs a Windows engine with Wine. Exit st
 when every scenario is as it was, 1 otherwise.
 """
 
+import contextlib
 import difflib
 import json
 import os
@@ -44,6 +45,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 import input_check
@@ -91,7 +93,8 @@ NOWHERE = '10,700'
 # come. "drag NAME X,Y" moves a window by its title bar and "size NAME X,Y" by its
 # corner, so far; "click NAME X,Y" is a click there in it, and "outside X,Y" one on the
 # screen. "show", "minimize", "maximize", "restore" and "close" with a name are what a
-# taskbar does. "quit" is the last one, and "quit LINE" does this line of script first.
+# taskbar does. "busy LINE" is a line of script while the window manager comes to nothing
+# most of the time. "quit" is the last one, and "quit LINE" does this line of script first.
 # The others are those of input_check.py.
 TASKBAR = ('show', 'minimize', 'maximize', 'restore', 'close')
 
@@ -379,9 +382,12 @@ def scenarios(kind):
         quits = opened('Main') + ['do set the backdrop to "blue"', 'look']
         out += [('the app quits with the backdrop', quits + ['quit']),
                 ('the app takes the backdrop away and quits', quits + ['quit set the backdrop to "none"'])]
+    slow = ', and the window manager is slow'
+    if kind in ('linux-mutter', 'linux-openbox', 'linux-xfwm4'):
+        # (as on a computer that has much to do. The one of a Wayland session is its X server, too)
+        out.append(('many stacks are made' + slow, ['busy windowCheckMany 20', 'look']))
     if kind == 'linux-none':
         # (the other program is one, that takes its time)
-        slow = ', and the window manager is slow'
         out += [('the app quits with the backdrop' + slow, quits + ['manage', 'quit']),
                 ('the app takes the backdrop away and quits' + slow, quits + [
                     'manage', 'quit set the backdrop to "none"']),
@@ -555,6 +561,27 @@ class Windows(Input):
             return ['wait 600', 'move %d %d' % (x, y), 'press 1', 'release 1', 'move ' + NOWHERE.replace(',', ' ')]
         return events(action)
 
+    @contextlib.contextmanager
+    def busy(self, stopped=0.35, runs=0.05):
+        """The window manager is one of a computer that has much to do: it runs for a moment
+        now and then only"""
+        over = threading.Event()
+        manager = self.test.manager
+
+        def stops():
+            while not over.is_set():
+                manager.send_signal(signal.SIGSTOP)
+                over.wait(stopped)
+                manager.send_signal(signal.SIGCONT)
+                over.wait(runs)
+        thread = threading.Thread(target=stops)
+        thread.start()
+        try:
+            yield
+        finally:
+            over.set()
+            thread.join()
+
     def act(self, action):
         """The other program does it"""
         self.tell(self.lines_of(action))
@@ -589,6 +616,9 @@ class Windows(Input):
                 out.append([line for line in self.look() if not line.startswith(luck)])
             elif word == 'do':
                 self.do(rest)
+            elif word == 'busy':
+                with self.busy():
+                    self.do(rest)
             elif word == 'say':
                 self.do('windowCheckSay ' + rest)
             elif word == 'later':

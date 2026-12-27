@@ -50,8 +50,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // How long, in seconds, a window manager is given to do what it was asked for,
-// or to put a window that was shown into its frame
+// or to put a window that was shown into its frame after its last word about it
 #define WINDOW_ANSWER_LIMIT 2.0
+
+// And how long it can take until its first word about a window that was shown. (Until then
+// the window is not on the screen: it is the window manager that puts it there)
+#define WINDOW_OPENING_LIMIT 10.0
 
 // How long, in seconds, a window that was shown can be at the top left of the screen before
 // it is in its place. One that stays there is believed to be there
@@ -103,6 +107,7 @@ void MCLinuxWindowRequests::ask(const MCRectangle& p_wanted, const MCRectangle& 
 
 	m_asked = m_rect;
 	m_asked_until = p_now + WINDOW_ANSWER_LIMIT;
+	m_is_answered = false;
 	m_is_waiting = true;
 	if (m_believed_at != 0)
 		m_believed_at = p_now + WINDOW_SILENCE;
@@ -119,9 +124,10 @@ void MCLinuxWindowRequests::opens(real8 p_now)
 	if (p_now >= m_asked_until)
 		forget();
 	m_was_shown = true;
-	m_opening_until = p_now + WINDOW_ANSWER_LIMIT;
+	m_opening_until = p_now + WINDOW_OPENING_LIMIT;
 	m_placing_until = m_is_placed ? p_now + WINDOW_PLACING_LIMIT : 0;
 	m_asked_again = 0;
+	m_is_answered = false;
 	// The stack has its rect until the window manager says something about the window, or has
 	// said nothing for some time. (openbox puts one that gets no decorations into its place
 	// without a word. When the engine asked for that place too early, the stack was at the
@@ -138,11 +144,23 @@ bool MCLinuxWindowRequests::configured(const MCRectangle& p_said, const MCRectan
 		return false;
 	}
 
+	const bool t_is_believed = m_is_believed;
+	m_is_believed = false;
 	const bool t_is_opening = p_now < m_opening_until;
+	if (t_is_opening && !t_is_believed)
+	{
+		// The rest of its answers can take as long as the first one
+		if (!m_is_answered && m_placing_until != 0)
+			m_placing_until = p_now + WINDOW_PLACING_LIMIT;
+		if (!m_is_old_full)
+			m_opening_until = p_now + WINDOW_ANSWER_LIMIT;
+		m_is_answered = true;
+	}
+
 	const bool t_is_place = is_same_place(p_has, m_asked);
 	const bool t_is_size = is_same_size(p_has, m_asked);
 	bool t_is_old_place = false, t_is_old_size = false;
-	if (t_is_opening || p_now < m_asked_until)
+	if (!t_is_believed && (t_is_opening || p_now < m_asked_until))
 	{
 		t_is_old_place = !t_is_place && is_old(p_has, false);
 		t_is_old_size = !t_is_size && is_old(p_has, true);
@@ -154,6 +172,7 @@ bool MCLinuxWindowRequests::configured(const MCRectangle& p_said, const MCRectan
 		if (t_is_opening && m_asked_again < WINDOW_ASK_AGAIN_LIMIT)
 		{
 			m_asked_again++;
+			m_is_answered = false;
 			r_move = t_is_old_place;
 			r_resize = t_is_old_size;
 		}
@@ -165,8 +184,11 @@ bool MCLinuxWindowRequests::configured(const MCRectangle& p_said, const MCRectan
 		// A size that it was never asked for is a person's, who has maximized it for
 		// example, or the window manager's own. The window is open then, and an old
 		// size that comes after that is one it has been restored to
-		forget();
-		m_opening_until = m_placing_until = 0;
+		if (!t_is_believed)
+		{
+			forget();
+			m_opening_until = m_placing_until = 0;
+		}
 	}
 	else if (t_is_place)
 		// What else it said before that comes at once, if it is not here yet
@@ -189,10 +211,22 @@ void MCLinuxWindowRequests::doubt(real8 p_now)
 	m_believed_at = p_now + WINDOW_SILENCE;
 }
 
-void MCLinuxWindowRequests::believe()
+bool MCLinuxWindowRequests::believe(const MCRectangle& p_has, real8 p_now)
 {
+	const bool t_is_opening = p_now < m_opening_until;
+	if (t_is_opening && !m_is_answered && !is_same_size(p_has, m_asked))
+	{
+		doubt(p_now);
+		return false;
+	}
+
 	m_believed_at = 0;
-	forget();
+	// While it opens it can still get an old size after it has had the right one
+	if (t_is_opening && !m_is_old_full)
+		m_is_believed = true;
+	else
+		forget();
+	return true;
 }
 
 void MCLinuxWindowRequests::remember(const MCRectangle& p_rect)
@@ -291,17 +325,16 @@ void MCScreenDC::LookAtWindow(GdkWindow *p_window, real8 p_now, real8& x_next)
 	MCLinuxWindowRequests& t_requests = window_requests(p_window);
 	if (t_requests.get_believed_at() == 0)
 		return;
-	if (p_now < t_requests.get_believed_at())
+	MCRectangle t_rect;
+	if (p_now >= t_requests.get_believed_at() && !device_getwindowgeometry(p_window, t_rect))
+		return;
+	if (p_now < t_requests.get_believed_at() || !t_requests.believe(t_rect, p_now))
 	{
 		m_looks_at_windows = true;
 		x_next = MCMin(x_next, t_requests.get_believed_at());
 		return;
 	}
 
-	t_requests.believe();
-	MCRectangle t_rect;
-	if (!device_getwindowgeometry(p_window, t_rect))
-		return;
 	GdkEvent *t_event = gdk_event_new(GDK_CONFIGURE);
 	t_event->configure.window = static_cast<GdkWindow *>(g_object_ref(p_window));
 	t_event->configure.send_event = TRUE;
