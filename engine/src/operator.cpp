@@ -32,9 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec-array.h"
 #include "exec-datetime.h"
-#include "exec-engine.h"
 #include "exec-files.h"
-#include "exec-graphics.h"
 #include "exec-interface-functions.h"
 #include "exec-logic.h"
 #include "exec-math.h"
