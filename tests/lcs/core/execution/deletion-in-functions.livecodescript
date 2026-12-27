@@ -106,7 +106,10 @@ on TestCommands
    _Check "EE_CLONE_NOTARGET", "stack 'other'", "clone stack 'other' as gone('test copy'); delete it"
    _Check "EE_PLACE_NOBACKGROUND", "group 'g'", "place group 'g' onto card gone(2)"
    _Check "EE_REMOVE_NOOBJECT", "group 'shared'", "remove group 'shared' from card gone(2)"
-   _Check "EE_ROTATE_NOTIMAGE", "image 'i'", "rotate image 'i' by gone(90)"
+   -- (on a phone "rotate" does nothing, and asks no function)
+   if the platform is not among the items of "android,iphone" then
+      _Check "EE_ROTATE_NOTIMAGE", "image 'i'", "rotate image 'i' by gone(90)"
+   end if
    _Check "EE_CROP_NOTIMAGE", "image 'i'", "crop image 'i' to gone('0,0,1,1')"
    _Check "EE_RELAYER_NOSOURCE", "button 'b'", "relayer button 'b' before layer gone(1)"
    _Check "EE_RELAYER_NOSOURCE", "button 'b'", "relayer button 'b' before button gone('c')"

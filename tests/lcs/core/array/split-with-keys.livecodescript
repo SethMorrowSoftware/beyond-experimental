@@ -80,15 +80,15 @@ end TestOtherElementDelimiters
 -- The same with a text that has a character which is not a native one, and with
 -- one that had it
 on TestTextWithASpecialCharacter
-   local tPi, tText
-   put numToCodepoint(0x3C0) into tPi
-   TestAssertIs "empty line", _Split("a: " & tPi & "//b: 2", return, ": "), "[]=[],[a]=[" & tPi & "],[b]=[2]"
-   TestAssertIs "a part of the delimiter", _Split(tPi & ":/b: 2", return, ": "), "[b]=[2],[" & tPi & ":]=[]"
-   TestAssertIs "a special delimiter", _Split("a" & tPi & "1//b" & tPi & "2", return, tPi), "[]=[],[a]=[1],[b]=[2]"
-   TestAssertIs "the second contains the first", _Split(tPi & ":/b: 2", return, ":" & return), "[b: 2]=[],[" & tPi & "]=[:]"
-   TestAssertIs "two of them", _Split("a" & tPi & tPi & "1//b" & tPi, return, tPi & tPi), "[]=[],[a]=[1],[b" & tPi & "]=[]"
+   local tAlpha, tText
+   put numToCodepoint(0x3B1) into tAlpha
+   TestAssertIs "empty line", _Split("a: " & tAlpha & "//b: 2", return, ": "), "[]=[],[a]=[" & tAlpha & "],[b]=[2]"
+   TestAssertIs "a part of the delimiter", _Split(tAlpha & ":/b: 2", return, ": "), "[b]=[2],[" & tAlpha & ":]=[]"
+   TestAssertIs "a special delimiter", _Split("a" & tAlpha & "1//b" & tAlpha & "2", return, tAlpha), "[]=[],[a]=[1],[b]=[2]"
+   TestAssertIs "the second contains the first", _Split(tAlpha & ":/b: 2", return, ":" & return), "[b: 2]=[],[" & tAlpha & "]=[:]"
+   TestAssertIs "two of them", _Split("a" & tAlpha & tAlpha & "1//b" & tAlpha, return, tAlpha & tAlpha), "[]=[],[a]=[1],[b" & tAlpha & "]=[]"
 
-   put "a: 1//b: 2" & tPi into tText
+   put "a: 1//b: 2" & tAlpha into tText
    delete the last char of tText
    TestAssertIs "taken out again", _Split(tText, return, ": "), "[]=[],[a]=[1],[b]=[2]"
 end TestTextWithASpecialCharacter
@@ -124,13 +124,13 @@ on TestDelimiterThatIsFarAway
       end repeat
       put tText into tPlain
       split tPlain by return and tab
-      put tText & numToCodepoint(0x3C0) into tArray
+      put tText & numToCodepoint(0x3B1) into tArray
       put the milliseconds into tTime
       split tArray by return and tab
       put the milliseconds - tTime into tTime
       TestAssert "it takes no minutes," && tWhere, tTime < 10000
-      TestAssert "the special line is there," && tWhere, numToCodepoint(0x3C0) is among the keys of tArray
-      delete variable tArray[numToCodepoint(0x3C0)]
+      TestAssert "the special line is there," && tWhere, numToCodepoint(0x3B1) is among the keys of tArray
+      delete variable tArray[numToCodepoint(0x3B1)]
       TestAssert "the other lines are those of a plain text," && tWhere, tArray is tPlain
    end repeat
 end TestDelimiterThatIsFarAway

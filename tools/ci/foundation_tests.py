@@ -45,7 +45,9 @@ JDK's headers too, and which no test reaches).
 A run fails when a test fails, when the test program ends with a status
 other than 0, or when a sanitizer reports anything, even in a test that
 passed (UBSan goes on after a report, so that one run shows them all).
-Leaks are not counted: the tests do not free what they make. --sources
+Leaks are not counted: the tests do not free what they make. On arm64 a use of
+a function's variables after its return is not looked for (asan_options says
+why); x86-64 looks for it. --sources
 prints the files that would be compiled and builds nothing. The build
 folder (build-foundation-tests in the checkout unless --build says
 otherwise) keeps the objects, the test program and its output
@@ -126,6 +128,19 @@ def read_gyp(path):
     """A .gyp or .gypi file, which is a Python literal (as gyp reads it)."""
     with open(path, encoding='utf-8') as f:
         return ast.literal_eval(f.read())
+
+
+def asan_options(machine=None):
+    """What AddressSanitizer is told when the tests run on such a processor."""
+    options = ['detect_leaks=0']
+    # A function's variables are on a frame of their own, so that a use after
+    # its return is seen. The code that GCC 13 makes for arm64 never gives such
+    # a frame back: after some thousand calls there is none left, nothing is
+    # seen any more, and each call still looks at all of them for a free one,
+    # which made the tests take a hundred times as long.
+    if (machine or platform.machine()) in ('aarch64', 'arm64'):
+        options.append('detect_stack_use_after_return=0')
+    return ':'.join(options)
 
 
 def linux_variables(machine=None):
@@ -438,7 +453,7 @@ def main(argv=None):
         return 1
 
     env = dict(os.environ)
-    env['ASAN_OPTIONS'] = 'detect_leaks=0'
+    env['ASAN_OPTIONS'] = asan_options()
     env['UBSAN_OPTIONS'] = 'print_stacktrace=1'
     log = os.path.join(args.build, 'test-libFoundation.log')
     try:

@@ -371,7 +371,7 @@ on TestOrderOfAMicroSign
    local tMicro, tHeld, tSharp
    put numToCodepoint(0xB5) into tMicro
    put numToCodepoint(0xDF) into tSharp
-   put tMicro & numToCodepoint(0x3C0) into tHeld
+   put tMicro & numToCodepoint(0x3B1) into tHeld
    delete the last char of tHeld
    TestAssert "micro sign < sharp s", tMicro < tSharp and not (tMicro > tSharp)
    TestAssert "micro sign < sharp s, after a special character", tHeld < tSharp and not (tHeld > tSharp)
