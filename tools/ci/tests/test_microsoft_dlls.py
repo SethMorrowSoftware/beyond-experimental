@@ -103,7 +103,8 @@ class ThePackages(unittest.TestCase):
             targets, problems = self.plan(platform, names)
             self.assertEqual(len(targets), 3, platform)
             self.assertEqual(len(problems), 1, problems)
-            self.assertRegex(problems[0], r'^\S*%sd3dcompiler_47\.dll is a DLL of Microsoft\'s, .*\(asset, asset part: '
+            # (the Mac application's name has a space in it)
+            self.assertRegex(problems[0], r'^(?:.*/)?%sd3dcompiler_47\.dll is a DLL of Microsoft\'s, .*\(asset, asset part: '
                              % re.escape(cef))
 
     def test_a_downloaded_part_can_leave_it_out(self):
