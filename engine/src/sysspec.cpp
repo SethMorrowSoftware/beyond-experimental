@@ -63,9 +63,17 @@ IO_handle IO_stderr;
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static real8 s_last_time;
+
 real8 MCS_time(void)
 {
-	return MCsystem -> GetCurrentTime();
+	s_last_time = MCsystem -> GetCurrentTime();
+	return s_last_time;
+}
+
+real8 MCS_lasttime(void)
+{
+	return s_last_time;
 }
 
 void MCS_setenv(MCStringRef p_name_string, MCStringRef p_value_string)

@@ -762,3 +762,16 @@ TEST_F(system_files, what_is_written_into_a_file)
 	MCS_close(t_file);
 	EXPECT_EQ("012ab567", m_system->files["C:\\here\\a"]);
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+// (sockets go by it)
+TEST_F(system_files, the_time_that_was_given_last)
+{
+	m_system->now = 5;
+	EXPECT_EQ(5, MCS_time());
+	m_system->now = 7.5;
+	EXPECT_EQ(5, MCS_lasttime());
+	EXPECT_EQ(7.5, MCS_time());
+	EXPECT_EQ(7.5, MCS_lasttime());
+}

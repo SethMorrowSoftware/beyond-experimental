@@ -49,8 +49,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "socket_list.h"
 #include "socket_system.h"
 
-extern real8 curtime;
-
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 extern "C" char *strdup(const char *);
 #endif
@@ -158,7 +156,7 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 					MCScriptResultSet("eof");
 					break;
 				}
-				if (curtime > eptr->timeout)
+				if (MCS_lasttime() > eptr->timeout)
 				{
 					MCScriptResultSet("timeout");
 					break;
@@ -253,7 +251,7 @@ void MCS_write_socket(const MCStringRef d, MCSocket *s, MCObject *optr, MCNameRe
 					MCScriptResultSet("socket closed");
 					break;
 				}
-				if (curtime > eptr->timeout)
+				if (MCS_lasttime() > eptr->timeout)
 				{
 					MCScriptResultSet("timeout");
 					break;
@@ -292,7 +290,7 @@ MCSocketread::MCSocketread(uint4 s, char *u, MCObject *o, MCNameRef m)
 {
 	size = s;
 	until = u;
-	timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
+	timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
 	optr = o;
 	if (m != nil)
         message = MCValueRetain(m);
@@ -314,7 +312,7 @@ MCSocketwrite::MCSocketwrite(MCStringRef d, MCObject *o, MCNameRef m, Boolean se
 	
     buffer = temp_d;
 	size = MCStringGetLength(d);
-	timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
+	timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
 	secure = securewrite;
 	optr = o;
 	done = 0;
@@ -358,7 +356,7 @@ MCSocket::MCSocket(MCNameRef n, MCNameRef f, MCObject *o, MCNameRef m, Boolean d
 	rbuffer = NULL;
 	error = NULL;
 	rsize = nread = 0;
-	timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
+	timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
 	_ssl_context = NULL;
 	_ssl_conn = NULL;
 	sslstate = SSTATE_NONE; // Not on Mac?
@@ -620,7 +618,7 @@ void MCSocket::readsome()
 					params->getnext()->setvalueref_argument(*t_data);
 					params->getnext()->setnext(new (nothrow) MCParameter);
 					params->getnext()->getnext()->setvalueref_argument(name);
-					MCscreen->addmessage(object, message, curtime, params);
+					MCscreen->addmessage(object, message, MCS_lasttime(), params);
 				}
 			}
 			delete[] dbuffer;
@@ -709,7 +707,7 @@ void MCSocket::readsome()
 				{
 					nread += l;
 					if (revents != NULL)
-						revents->timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
+						revents->timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
 				}
 			}
 			doread = False;
@@ -747,7 +745,7 @@ void MCSocket::processreadqueue()
 				params->setvalueref_argument(name);
 				params->setnext(new MCParameter);
 				params->getnext()->setvalueref_argument(*t_data);
-				MCscreen->addmessage(e->optr, e->message, curtime, params);
+				MCscreen->addmessage(e->optr, e->message, MCS_lasttime(), params);
 			}
 			delete e;
 			if (nread == 0 && fd == 0)
@@ -815,7 +813,7 @@ void MCSocket::writesome()
 		else
 		{
 			wevents->done += nwritten;
-			wevents->timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
+			wevents->timeout = MCS_lasttime() + MCNetworkConnectionSettings() . socket_timeout;
 			if (wevents->done == wevents->size && wevents->message != NULL)
 			{
 				MCSocketwrite *e = wevents->remove

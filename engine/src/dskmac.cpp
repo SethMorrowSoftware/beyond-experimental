@@ -1160,12 +1160,6 @@ static void handle_signal(int sig)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-// MW-2005-02-22: Make this global scope for now to enable socket_io.cpp
-//   to access it.
-real8 curtime;
-
-///////////////////////////////////////////////////////////////////////////////
-
 bool MCS_mac_is_link(MCStringRef p_path)
 {
 	struct stat buf;
@@ -2360,7 +2354,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         { /* wait for a reply in a loop.  The reply comes in
            from regular event handling loop
            and is handled by an Apple event handler*/
-            real8 endtime = curtime + AETIMEOUT;
+            real8 endtime = MCS_lasttime() + AETIMEOUT;
             while (True)
             {
                 if (MCscreen->wait(READ_INTERVAL, False, True))
@@ -2368,7 +2362,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
                     MCScriptResultSet("user interrupt");
                     return;
                 }
-                if (curtime > endtime)
+                if (MCS_lasttime() > endtime)
                 {
                     MCScriptResultSet("timeout");
                     return;
@@ -2568,7 +2562,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             r_value = MCValueRetain(kMCEmptyString);
             return false;
         }
-        real8 endtime = curtime + AETIMEOUT;
+        real8 endtime = MCS_lasttime() + AETIMEOUT;
         while (True)
         {
             if (MCscreen->wait(READ_INTERVAL, False, True))
@@ -2577,7 +2571,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
                 r_value = MCValueRetain(kMCEmptyString);
                 return false;
             }
-            if (curtime > endtime)
+            if (MCS_lasttime() > endtime)
             {
                 MCScriptResultSet("timeout");
                 r_value = MCValueRetain(kMCEmptyString);
@@ -3008,9 +3002,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         struct timeval tv;
         
         gettimeofday(&tv, &tz);
-        curtime = tv.tv_sec + (real8)tv.tv_usec / 1000000.0;
-        
-        return curtime;
+        return tv.tv_sec + (real8)tv.tv_usec / 1000000.0;
     }
     
     virtual void ResetTime(void)

@@ -71,6 +71,9 @@ extern void MCS_closeprocess(uint2 index);
 extern void MCS_kill(int4 pid, int4 sig);
 extern void MCS_killall();
 extern real8 MCS_time();
+// What MCS_time gave last, without another look at the clock. What comes for a
+// socket counts from it
+extern real8 MCS_lasttime();
 extern void MCS_reset_time();
 extern void MCS_sleep(real8);
 extern bool MCS_getenv(MCStringRef name, MCStringRef& r_result);

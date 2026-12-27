@@ -78,9 +78,8 @@ enum MCEmscriptenSocketEvent
 	kMCEmscriptenSocketEventClose = 4,
 };
 
-/* The desktop engines' sockets read the time from curtime, which their
- * event loops keep (dsklnx.cpp, dskmac.cpp, dskw32.cpp): the web engine
- * has none, and these read MCS_time() */
+/* The desktop engines' sockets go by the time that was read last
+ * (MCS_lasttime). These read it (MCS_time) */
 
 /* The URL of the socket named p_name: the name without any "|<id>",
  * if it is a ws:// or wss:// URL (wss:// for a secure socket) */
