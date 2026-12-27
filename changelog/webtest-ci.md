@@ -1,0 +1,1 @@
+- CI: the IDE's own tests run every night in an engine built with AddressSanitizer too, which finds a use of freed memory that a test passes over (oxt-beyond/beyond-experimental-dev#NNN)
