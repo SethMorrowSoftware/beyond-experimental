@@ -1585,13 +1585,13 @@ void MCInterfaceSetLockCursor(MCExecContext& ctxt, bool p_value)
 
 void MCInterfaceGetLockErrors(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClockerrors == True;
+	r_value = MCErrorDialogsAreLocked();
 }
 
 void MCInterfaceSetLockErrors(MCExecContext& ctxt, bool p_value)
 {			
-	MCerrorlockptr = ctxt . GetObject();
-	MClockerrors = p_value ? True : False;
+	MCErrorDialogsSetReceiver(MCObjectHandle(ctxt . GetObject()));
+	MCErrorDialogsSetLocked(p_value);
 }
 
 void MCInterfaceGetLockMenus(MCExecContext& ctxt, bool& r_value)

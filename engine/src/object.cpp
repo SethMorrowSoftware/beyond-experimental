@@ -288,8 +288,8 @@ MCObject::~MCObject()
 
 	m_script . SetBehavior(nil);
 
-	if (!MCerrorptr.IsValid() || MCerrorptr == this)
-		MCerrorptr = nil;
+	if (MCErrorsGetObject() == this)
+		MCErrorsSetObject(nil);
 	if (state & CS_SELECTED)
 		MCSelectedObjectsRemove(this);
 	IO_freeobject(this);
@@ -976,7 +976,7 @@ MC_NOT_DURING_CALLS Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter
 	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
-		MCerrorptr = this;
+		MCErrorsSetObject(GetHandle());
 		return ES_ERROR;
 	}
 
@@ -1010,7 +1010,7 @@ Exec_stat MCObject::execparenthandler(MCHandler *hptr, MCParameter *params, MCPa
 	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
-		MCerrorptr = this;
+		MCErrorsSetObject(GetHandle());
 		return ES_ERROR;
 	}
 
@@ -3118,7 +3118,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	Exec_stat stat = ES_NOT_HANDLED;
 	if (MCscreen->abortkey())
 	{
-		MCerrorptr = this;
+		MCErrorsSetObject(GetHandle());
 		stat = ES_ERROR;
 	}
 	else
@@ -3741,12 +3741,11 @@ Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_
     handlist->findhandler(HT_MESSAGE, MCM_message, hptr);
 
     MCExecContext ctxt(this, handlist, hptr);
-	Boolean oldlock = MClockerrors;
-	MClockerrors = True;
-
-	Exec_stat stat = hptr->exec(ctxt, p_args);
-
-	MClockerrors = oldlock;
+	Exec_stat stat;
+	{
+		MCErrorDialogsLocked t_locked;
+		stat = hptr->exec(ctxt, p_args);
+	}
 	delete handlist;
 	if (stat == ES_NORMAL)
 		return ES_NORMAL;
@@ -3778,20 +3777,20 @@ void MCObject::eval(MCExecContext &ctxt, MCStringRef p_script, MCValueRef &r_val
 	handlist->findhandler(HT_MESSAGE, MCM_eval, hptr);
 	ctxt.SetHandlerList(handlist);
 	ctxt.SetHandler(hptr);
-	Boolean oldlock = MClockerrors;
-	MClockerrors = True;
 	
     MCObjectExecutionLock t_self_lock(this);
-	if (hptr->exec(ctxt, NULL) != ES_NORMAL)
 	{
-		r_value = MCSTR("Error parsing expression\n");
-		ctxt.Throw();
+		MCErrorDialogsLocked t_locked;
+		if (hptr->exec(ctxt, NULL) != ES_NORMAL)
+		{
+			r_value = MCSTR("Error parsing expression\n");
+			ctxt.Throw();
+		}
+		else
+		{
+			MCScriptResultCopy(r_value);
+		}
 	}
-	else
-	{
-		MCScriptResultCopy(r_value);
-	}
-	MClockerrors = oldlock;
 	ctxt.SetHandlerList(oldhlist);
 	ctxt.SetHandler(oldhandler);
 	delete handlist;

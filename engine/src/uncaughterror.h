@@ -24,8 +24,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // What becomes of an error that no script caught.
 //
 // The engine writes down what is wrong in two lists: MCeerror, what failed while
-// a script ran, and MCperror, what does not compile (mcerror.h). MCerrorptr is
-// the object that has the script. When a message is over, and its error is still
+// a script ran, and MCperror, what does not compile (mcerror.h). MCErrorsGetObject
+// is the object that has the script. When a message is over, and its error is still
 // there, somebody is told of it:
 //
 // - with windows a script is, with errorDialog. That is a message of its own,
@@ -64,14 +64,43 @@ void MCUncaughtErrorSendDialog(MCObject *p_object);
 void MCUncaughtErrorForget(void);
 
 // The error leaves p_object, because no handler there has caught it. The first object
-// that it leaves is the one that has the script (MCerrorptr)
+// that it leaves is the one that has the script (MCErrorsGetObject)
 void MCUncaughtErrorLeaves(MCObject *p_object);
 
-// The lockErrorDialogs
-extern Boolean MClockerrors;
-// and the object whose script has locked or unlocked them last, which gets errorDialog
-// in place of the one with the error
-extern MCObjectHandle MCerrorlockptr;
+////////////////////////////////////////////////////////////////////////////////
+
+// "lock error dialogs" and the lockErrorDialogs of a script. While they are locked the
+// debugger does not stop at an error. It ends when no script runs any more
+// (MCU_resetprops).
+bool MCErrorDialogsAreLocked(void);
+void MCErrorDialogsSetLocked(bool p_locked);
+
+// The object whose script has locked them, or has set the lockErrorDialogs: it gets
+// errorDialog in place of the one with the error. nil if there is none, or no more
+MCObject *MCErrorDialogsGetReceiver(void);
+void MCErrorDialogsSetReceiver(const MCObjectHandle &p_object);
+
+// While there is one of these, they are locked. Then it is as it was before
+class MCErrorDialogsLocked
+{
+public:
+	MCErrorDialogsLocked(void)
+		: m_before(MCErrorDialogsAreLocked())
+	{
+		MCErrorDialogsSetLocked(true);
+	}
+
+	~MCErrorDialogsLocked(void)
+	{
+		MCErrorDialogsSetLocked(m_before);
+	}
+
+private:
+	MCErrorDialogsLocked(const MCErrorDialogsLocked&);
+	MCErrorDialogsLocked& operator=(const MCErrorDialogsLocked&);
+
+	bool m_before;
+};
 
 ////////////////////////////////////////////////////////////////////////////////
 

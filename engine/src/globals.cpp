@@ -169,12 +169,12 @@ void X_clear_globals(void)
 	MCMenuKeysInitialize();
 	MCDispatcherInitialize();
 	MCCurrentStacksForgetAll();
-	MCerrorlockptr = nil;
+	MCErrorDialogsSetReceiver(nil);
 	MCTemplatesInitialize();
 	MCScreenInitialize();
 	
 	MCExitToTop::SetAsked(false);
-	MClockerrors = False;
+	MCErrorDialogsSetLocked(false);
 	MCFastPathsInitialize();
 	MCMessagesSetLocked(false);
 	MCThemeClear();

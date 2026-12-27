@@ -195,11 +195,11 @@ void MCU_resetprops(Boolean update)
 		}
 	}
 	MCerrorlock.Reset();
-	MClockerrors = False;
+	MCErrorDialogsSetLocked(false);
 	MCMessagesSetLocked(false);
 	MCRecentCardsSetLocked(false);
 	MCscreen->setlockmoves(False);
-	MCerrorlockptr = nil;
+	MCErrorDialogsSetReceiver(nil);
 	MCEngineSetIsInterrupted(false);
 	MCInterfaceChangeDragSpeed(0);
 	MCMessagePathSetDynamicCard(nil);
@@ -217,15 +217,15 @@ void MCU_saveprops(MCSaveprops &sp)
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawSaveLockScreen(sp.lockscreen);
 	sp.errorlock = MCerrorlock;
-	sp.errorlockptr = MCerrorlockptr;
-	sp.lockerrors = MClockerrors;
+	sp.errorlockptr = MCErrorDialogsGetReceiver();
+	sp.lockerrors = MCErrorDialogsAreLocked();
 	sp.lockmessages = MCMessagesAreLocked();
 	sp.lockmoves = MCscreen->getlockmoves();
 	sp.lockrecent = MCRecentCardsIsLocked();
 	sp.interrupt = MCEngineIsInterrupted();
 	sp.dragspeed = MCInterfaceRateSettings() . drag_speed;
 	sp.dynamiccard = MCMessagePathGetDynamicCard();
-	sp.errorptr = MCerrorptr;
+	sp.errorptr = MCErrorsGetObject();
 	sp.exitall = MCExitToTop::IsAsked();
 }
 
@@ -235,15 +235,15 @@ void MCU_restoreprops(MCSaveprops &sp)
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawRestoreLockScreen(sp.lockscreen);
 	MCerrorlock = sp.errorlock;
-	MCerrorlockptr = sp.errorlockptr;
-	MClockerrors = sp.lockerrors;
+	MCErrorDialogsSetReceiver(sp.errorlockptr);
+	MCErrorDialogsSetLocked(sp.lockerrors);
 	MCMessagesSetLocked(sp.lockmessages);
 	MCscreen->setlockmoves(sp.lockmoves);
 	MCRecentCardsSetLocked(sp.lockrecent);
 	MCEngineSetIsInterrupted(sp.interrupt);
 	MCInterfaceChangeDragSpeed(sp.dragspeed);
 	MCMessagePathSetDynamicCard(sp.dynamiccard.IsValid() ? sp.dynamiccard.Get() : nil);
-	MCerrorptr = sp.errorptr;
+	MCErrorsSetObject(sp.errorptr);
 	MCExitToTop::SetAsked(sp.exitall);
 }
 

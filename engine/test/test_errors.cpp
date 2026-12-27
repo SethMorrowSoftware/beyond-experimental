@@ -135,8 +135,8 @@ protected:
 	{
 		delete m_a;
 		delete m_b;
-		MCerrorptr = nil;
-		MCerrorlockptr = nil;
+		MCErrorsSetObject(nil);
+		MCErrorDialogsSetReceiver(nil);
 		MCDeletedObjectsTeardown();
 		delete MCscreen;
 		delete MCeerror;
@@ -329,28 +329,28 @@ TEST_F(errors, a_copy_is_the_same_and_its_own)
 TEST_F(errors, the_object_goes_with_the_error)
 {
 	MCError t_other;
-	MCerrorptr = m_a;
+	MCErrorsSetObject(m_a->GetHandle());
 	t_other.clear();
 	MCperror->clear();
-	EXPECT_TRUE(MCerrorptr == m_a);
+	EXPECT_TRUE(MCErrorsGetObject() == m_a);
 	MCeerror->clear();
-	EXPECT_FALSE(MCerrorptr.IsValid());
+	EXPECT_TRUE(MCErrorsGetObject() == nil);
 }
 
 // While the debugger has a script, and while a message that waited is handled, these are
 // put aside. (An object that was deleted meanwhile was put back all the same)
 TEST_F(errors, an_object_that_is_gone_does_not_come_back)
 {
-	MCerrorptr = m_a;
-	MCerrorlockptr = m_b;
+	MCErrorsSetObject(m_a->GetHandle());
+	MCErrorDialogsSetReceiver(m_b->GetHandle());
 	{
 		MCSaveprops t_props;
 		MCU_saveprops(t_props);
 		MCU_resetprops(False);
-		EXPECT_FALSE(MCerrorlockptr.IsValid());
+		EXPECT_TRUE(MCErrorDialogsGetReceiver() == nil);
 		MCU_restoreprops(t_props);
-		EXPECT_TRUE(MCerrorptr == m_a);
-		EXPECT_TRUE(MCerrorlockptr == m_b);
+		EXPECT_TRUE(MCErrorsGetObject() == m_a);
+		EXPECT_TRUE(MCErrorDialogsGetReceiver() == m_b);
 	}
 
 	MCSaveprops t_props;
@@ -360,17 +360,17 @@ TEST_F(errors, an_object_that_is_gone_does_not_come_back)
 	delete m_b;
 	m_b = nullptr;
 	MCU_restoreprops(t_props);
-	EXPECT_FALSE(MCerrorptr.IsValid());
-	EXPECT_FALSE(MCerrorlockptr.IsValid());
+	EXPECT_TRUE(MCErrorsGetObject() == nil);
+	EXPECT_TRUE(MCErrorDialogsGetReceiver() == nil);
 }
 
 TEST_F(errors, are_told_to_the_object_that_has_the_script)
 {
 	MCeerror->add(153, 2, 1);
-	MCerrorptr = m_a;
+	MCErrorsSetObject(m_a->GetHandle());
 	MCUncaughtErrorSendDialog(m_b);
 	EXPECT_TRUE(MCeerror->isclear());
-	EXPECT_FALSE(MCerrorptr.IsValid());
+	EXPECT_TRUE(MCErrorsGetObject() == nil);
 	EXPECT_EQ(told(), Log({"a: errorDialog [153,2,1]"}));
 
 	// ...or to the one whose message it was
@@ -383,7 +383,7 @@ TEST_F(errors, of_a_text_that_does_not_compile_come_with_what_is_wrong_with_it)
 {
 	MCeerror->add(161, 2, 1, "put (");
 	MCperror->add(114, 1, 5);
-	MCerrorptr = m_a;
+	MCErrorsSetObject(m_a->GetHandle());
 	MCUncaughtErrorSendDialog(m_b);
 	EXPECT_TRUE(MCperror->isclear());
 	EXPECT_EQ(told(), Log({"a: errorDialog [161,2,1,put (] [114,1,5\n1,0,0,the templateControl]"}));
@@ -397,8 +397,8 @@ TEST_F(errors, of_a_text_that_does_not_compile_come_with_what_is_wrong_with_it)
 TEST_F(errors, are_told_to_who_locked_the_error_dialogs)
 {
 	MCeerror->add(153, 2, 1);
-	MCerrorptr = m_a;
-	MCerrorlockptr = m_b;
+	MCErrorsSetObject(m_a->GetHandle());
+	MCErrorDialogsSetReceiver(m_b->GetHandle());
 	MCUncaughtErrorSendDialog(m_a);
 	EXPECT_EQ(told(), Log({"b: errorDialog [153,2,1]"}));
 }
@@ -499,13 +499,13 @@ TEST_F(errors, of_errorDialog_are_told_to_nobody)
 	// That would never end
 	MCeerror->add(153, 2, 1);
 	MCperror->add(114, 1, 5);
-	MCerrorptr = m_a;
+	MCErrorsSetObject(m_a->GetHandle());
 	MCUncaughtErrorOfPendingMessage(m_a, MCNAME("ERRORDIALOG"));
 	EXPECT_EQ(told(), Log());
 	// ...and nothing of it is in the next
 	EXPECT_TRUE(MCeerror->isclear());
 	EXPECT_TRUE(MCperror->isclear());
-	EXPECT_FALSE(MCerrorptr.IsValid());
+	EXPECT_TRUE(MCErrorsGetObject() == nil);
 }
 
 TEST_F(errors, of_idle_are_told_once)

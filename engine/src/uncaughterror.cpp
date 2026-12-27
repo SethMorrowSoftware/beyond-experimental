@@ -36,8 +36,28 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MClockerrors;
-MCObjectHandle MCerrorlockptr;
+static bool s_dialogs_are_locked;
+static MCObjectHandle s_dialogs_receiver;
+
+bool MCErrorDialogsAreLocked(void)
+{
+	return s_dialogs_are_locked;
+}
+
+void MCErrorDialogsSetLocked(bool p_locked)
+{
+	s_dialogs_are_locked = p_locked;
+}
+
+MCObject *MCErrorDialogsGetReceiver(void)
+{
+	return s_dialogs_receiver.IsValid() ? s_dialogs_receiver.Get() : nil;
+}
+
+void MCErrorDialogsSetReceiver(const MCObjectHandle &p_object)
+{
+	s_dialogs_receiver = p_object;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -112,7 +132,7 @@ void MCUncaughtErrorSendDialog(MCObject *p_object)
 	{
 		MCExecContext ctxt(p_object, nil, nil);
 		MCAutoStringRef t_id;
-		MCerrorptr->getstringprop(ctxt, 0, P_LONG_ID, False, &t_id);
+		MCErrorsGetObject()->getstringprop(ctxt, 0, P_LONG_ID, False, &t_id);
 		MCperror->add(PE_OBJECT_NAME, 0, 0, *t_id);
 		/* UNCHECKED */ MCperror->copyasstringref(&t_perror);
 		MCperror->clear();
@@ -120,9 +140,12 @@ void MCUncaughtErrorSendDialog(MCObject *p_object)
 
 	MCAutoStringRef t_eerror;
 	/* UNCHECKED */ MCeerror->copyasstringref(&t_eerror);
-	MCscreen->delaymessage(MCerrorlockptr ? MCerrorlockptr : MCerrorptr, MCM_error_dialog, *t_eerror, *t_perror);
+	MCObject *t_receiver = MCErrorDialogsGetReceiver();
+	if (t_receiver == nil)
+		t_receiver = MCErrorsGetObject();
+	MCscreen->delaymessage(t_receiver, MCM_error_dialog, *t_eerror, *t_perror);
 	MCeerror->clear();
-	MCerrorptr = nil;
+	MCErrorsSetObject(nil);
 }
 
 void MCUncaughtErrorForget(void)
@@ -133,8 +156,8 @@ void MCUncaughtErrorForget(void)
 
 void MCUncaughtErrorLeaves(MCObject *p_object)
 {
-	if (!MCerrorptr)
-		MCerrorptr = p_object;
+	if (MCErrorsGetObject() == nil)
+		MCErrorsSetObject(MCObjectHandle(p_object));
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -35,15 +35,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 MCError *MCeerror;
 MCError *MCperror;
-MCObjectHandle MCerrorptr;
+static MCObjectHandle s_object;
 MCSemaphore MCerrorlock("error");
+
+MCObject *MCErrorsGetObject(void)
+{
+	return s_object.IsValid() ? s_object.Get() : nil;
+}
+
+void MCErrorsSetObject(const MCObjectHandle &p_object)
+{
+	s_object = p_object;
+}
 
 bool MCErrorsInitialize(void)
 {
 	MCErrorsFinalize();
 	MCeerror = new (nothrow) MCError;
 	MCperror = new (nothrow) MCError;
-	MCerrorptr = nil;
+	s_object = nil;
 	MCerrorlock.Reset();
 	return MCeerror != nil && MCperror != nil;
 }
@@ -187,7 +197,7 @@ void MCError::clear()
     /* UNCHECKED */ MCStringCreateMutable(0, &buffer);
 	thrown = False;
 	if (this == MCeerror)
-		MCerrorptr = nil;
+		s_object = nil;
 }
 
 void MCError::geterrorloc(uint2 &line, uint2 &pos)

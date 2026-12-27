@@ -465,7 +465,7 @@ static void MCB_setvalue(MCExecContext &ctxt, const MCExecValue& p_value, MCName
 bool MCB_wantserror(uint2 p_own_try)
 {
 	return MCScriptDebugger::IsFollowing() &&
-		MCOpenTry::Count() == p_own_try && !MClockerrors && !MCExitToTop::IsAsked();
+		MCOpenTry::Count() == p_own_try && !MCErrorDialogsAreLocked() && !MCExitToTop::IsAsked();
 }
 
 bool MCB_retry(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id, uint2 p_own_try)
@@ -783,7 +783,7 @@ static bool MCB_conditionistrue(MCExecContext& ctxt, MCStringRef p_condition)
 {
 	MCExecContext t_ctxt(ctxt);
 	MCScriptResultKeeper t_result;
-	MCObjectHandle t_error_object = MCerrorptr;
+	MCObjectHandle t_error_object(MCErrorsGetObject());
 	MCerrorlock++;
 	MCOpenTry t_try;
 
@@ -793,7 +793,7 @@ static bool MCB_conditionistrue(MCExecContext& ctxt, MCStringRef p_condition)
 	bool t_success = !t_ctxt.HasError() && t_ctxt.ConvertToBoolean(*t_value, &t_is_true);
 
 	MCerrorlock--;
-	MCerrorptr = t_error_object;
+	MCErrorsSetObject(t_error_object);
 	return t_success && *t_is_true == kMCTrue;
 }
 

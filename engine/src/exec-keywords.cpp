@@ -893,7 +893,7 @@ struct MCKeywordsTryPendingError
 		m_thrown = MCeerror -> isthrown();
 		MCeerror -> geterrorloc(m_line, m_pos);
 		m_owner = MCeerror -> geterrorowner();
-		m_object = MCerrorptr;
+		m_object = MCErrorsGetObject();
 		MCeerror -> clear();
 	}
 
@@ -905,7 +905,7 @@ struct MCKeywordsTryPendingError
 		MCeerror -> seterrorloc(m_line, m_pos);
 		if (m_owner.IsValid())
 			MCeerror -> adderrorowner(m_owner);
-		MCerrorptr = m_object;
+		MCErrorsSetObject(m_object);
 	}
 };
 

@@ -1441,8 +1441,8 @@ void MCEngineExecSendInTime(MCExecContext& ctxt, MCStringRef p_script, MCObjectP
 
 void MCEngineExecLockErrors(MCExecContext& ctxt)
 {
-	MClockerrors = True;
-	MCerrorlockptr = ctxt . GetObject();
+	MCErrorDialogsSetLocked(true);
+	MCErrorDialogsSetReceiver(MCObjectHandle(ctxt . GetObject()));
 }
 
 void MCEngineExecLockMessages(MCExecContext& ctxt)
@@ -1452,7 +1452,7 @@ void MCEngineExecLockMessages(MCExecContext& ctxt)
 
 void MCEngineExecUnlockErrors(MCExecContext& ctxt)
 {
-	MClockerrors = False;
+	MCErrorDialogsSetLocked(false);
 }
 
 void MCEngineExecUnlockMessages(MCExecContext& ctxt)
@@ -1903,9 +1903,10 @@ void MCEngineEvalTargetAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 
 void MCEngineEvalErrorObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCerrorptr)
+    MCObject *t_object = MCErrorsGetObject();
+    if (t_object != nil)
     {
-        r_object . object = MCerrorptr;
+        r_object . object = t_object;
         r_object . part_id = 0;
         return;
     }

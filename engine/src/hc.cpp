@@ -4320,7 +4320,7 @@ IO_stat hc_import(MCStringRef name, IO_handle stream, MCStack *&sptr)
 	delete hcstak;
 	// Show the import log, if it says anything, only for a stack that was
 	// read: on an error sptr was never set.
-	if (stat == IO_NORMAL && !MClockerrors && MCStringGetLength(s_import_status) != startlen)
+	if (stat == IO_NORMAL && !MCErrorDialogsAreLocked() && MCStringGetLength(s_import_status) != startlen)
 	{
 		MCStack *tptr = MCDefaultStackGet()->findstackname(MCN_hcstat);
 		if (tptr != NULL)

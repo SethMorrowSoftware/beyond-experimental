@@ -109,7 +109,9 @@ extern MCError *MCperror;
 
 // The object whose script has the error of MCeerror, as far as the way of the message
 // tells: the first one that was left because of it. errorDialog is sent to it
-extern MCObjectHandle MCerrorptr;
+// (nil if that is not known, or if it is no more)
+MCObject *MCErrorsGetObject(void);
+void MCErrorsSetObject(const MCObjectHandle &p_object);
 
 // While this is locked nothing is added to the lists: something is only tried, and all
 // that matters is whether it fails

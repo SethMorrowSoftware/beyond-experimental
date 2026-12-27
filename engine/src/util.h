@@ -36,7 +36,7 @@ typedef struct
 	uint2 lockscreen;
 	MCSemaphore errorlock;
 	bool watchcursor;
-	Boolean lockerrors;
+	bool lockerrors;
 	bool lockmessages;
 	Boolean lockmoves;
 	Boolean lockrecent;
@@ -47,7 +47,7 @@ typedef struct
 	MCObjectProxy<MCCard>::Handle dynamiccard;
 	MCObjectHandle errorptr;
 	MCObjectHandle errorlockptr;
-	Boolean exitall;
+	bool exitall;
 }
 MCSaveprops;
 

@@ -2425,7 +2425,7 @@ static void MCNewSyntaxPutBackError(MCError &p_error, MCError *p_kept)
 		p_error . copyfrom(*p_kept);
 	else
 	{
-		// (Not clear(), which on MCeerror forgets MCerrorptr too)
+		// (Not clear(), which on MCeerror forgets the object too)
 		MCError t_clear;
 		p_error . copyfrom(t_clear);
 	}

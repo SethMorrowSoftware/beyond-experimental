@@ -381,7 +381,7 @@ void MCLegacyExecDoMenu(MCExecContext& ctxt, MCStringRef p_option)
 		Exec_stat t_stat = ES_NOT_HANDLED;
 		if (MCscreen -> abortkey())
 		{
-			MCerrorptr = t_object;
+			MCErrorsSetObject(MCObjectHandle(t_object));
 			t_stat = ES_ERROR;
 		}
 		else if (!MCExitToTop::IsAsked())

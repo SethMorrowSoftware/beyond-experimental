@@ -217,7 +217,7 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
 	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
-		MCerrorptr = stacks;
+		MCErrorsSetObject(MCObjectHandle(stacks));
 		return ES_ERROR;
 	}
 
