@@ -185,6 +185,19 @@ class StackSizes(unittest.TestCase):
                              stdout=subprocess.PIPE, universal_newlines=True, check=True).stdout
         self.assertEqual(out.split(), ['1080x2140'] * 4)
 
+    def test_a_keyboard_that_takes_nothing(self):
+        # a foldable is opened while the keyboard shows (seen on Android 13):
+        # the bars of the other screen are lower, and the view has all of its
+        # height while the insets still say that the keyboard shows. No other
+        # size comes when it has gone
+        steps = 'turn 1080 2140 1080 2340 false {0} -1\nsize 1080 1240 1080 2340 true {0} -1\n' \
+                'size 1764 1300 1872 2160 true {0} -1\nsize 1764 1975 1872 2160 true {0} -1'
+        for by_insets in 'true', 'false':
+            out = subprocess.run(['java', '-cp', self.folder, 'com.runrev.android.StackSizeDriver'],
+                                 input=steps.format(by_insets), stdout=subprocess.PIPE, universal_newlines=True,
+                                 check=True).stdout
+            self.assertEqual(out.split(), ['1080x2140'] * 2 + ['1764x1960', '1764x1975'])
+
     def test_a_window_that_is_put_away(self):
         self.assertEqual(self.both(('turn', self.PHONE), ('size', (0, 0)), ('size', self.PHONE)),
                          [view(self.PHONE)] * 3)
@@ -200,6 +213,9 @@ class StackSizeInTheEngine(unittest.TestCase):
         self.assertIn('if ((oldw == 0 && oldh == 0) || m_orientation_sizechange) {', code)
         self.assertIn('else if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_keyboard, t_insets_say))',
                       code)
+        # a keyboard is what takes something of the window
+        self.assertIn('t_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime()) && '
+                      't_insets.getInsets(WindowInsets.Type.ime()).bottom > 0;', code)
         # and what the stack got is what the next size is compared with
         self.assertLess(code.index('if (t_rect == null) return; m_stack_size.set(t_rect.width(), t_rect.height(), '
                                    't_window_width, t_window_height, t_guessed);'), code.index('doReconfigure('))
