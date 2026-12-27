@@ -1104,6 +1104,12 @@ After the earlier seams are proven, as several programmes:
     changed, or a crash or a hang came of it. Left as they are: the dots of
     `showLines` start anew where a part of a line is drawn again, and the box around
     found text stays at its place in the text when what is before it changes.
+  * **Done:** the layout, the drawing and the places of the text of a field have source
+    files of their own (oxt-beyond/beyond-experimental-dev#NNN): `fieldtext-layout.cpp`,
+    `fieldtext-painting.cpp` and `fieldtext-places.cpp`. The code moved as it was: each
+    function is the same machine code as before. What the text is, how it is edited and
+    what its properties are stays in the files of fields, paragraphs and blocks, which
+    neither draw it nor measure it now (`test_fieldtext_sources.py`).
   * **Done:** tests of how objects are painted when a script sets their properties
     (`tests/lcs/core/interface/shown-at-once`). Every property that can be set, of 23
     kinds of objects, is given its values from a list

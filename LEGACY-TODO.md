@@ -232,7 +232,6 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/exec-tests/text/EvalFontNames.test:11](engine/exec-tests/text/EvalFontNames.test#L11) `TODO - check for standard fonts on other platforms`
 - [engine/exec-tests/text/EvalFontSizes.test:10](engine/exec-tests/text/EvalFontSizes.test#L10) `TODO - test font sizes on other platforms`
 - [engine/exec-tests/text/EvalFontStyles.test:8](engine/exec-tests/text/EvalFontStyles.test#L8) `TODO - test font sizes on other platforms`
-- [engine/src/block.cpp:1963](engine/src/block.cpp#L1963) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/browser.lcb:221](engine/src/browser.lcb#L221) `TODO - replace literal values with constants when possible`
 - [engine/src/browser.lcb:240](engine/src/browser.lcb#L240) `TODO - replace literal values with constants when possible`
 - [engine/src/browser.lcb:244](engine/src/browser.lcb#L244) `TODO - replace literal values with constants when possible`
@@ -280,6 +279,9 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/fieldh.cpp:514](engine/src/fieldh.cpp#L514) `TODO: the kMCFieldExportEvent{Unicode,Native}Run constants should be merged`
 - [engine/src/fieldrtf.cpp:570](engine/src/fieldrtf.cpp#L570) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
 - [engine/src/fields.cpp:292](engine/src/fields.cpp#L292) `TODO: this will become useful again for surrogate pairs`
+- [engine/src/fieldtext-painting.cpp:1415](engine/src/fieldtext-painting.cpp#L1415) `TODO: vertical alignment`
+- [engine/src/fieldtext-painting.cpp:2050](engine/src/fieldtext-painting.cpp#L2050) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
+- [engine/src/fieldtext-places.cpp:713](engine/src/fieldtext-places.cpp#L713) `TODO: when cx > line width, return the last block in visual order`
 - [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
 - [engine/src/ibmp.cpp:2276](engine/src/ibmp.cpp#L2276) `TODO - color parsing code is incomplete - ignores the key type`
 - [engine/src/ibmp.cpp:3100](engine/src/ibmp.cpp#L3100) `TODO`
@@ -302,7 +304,6 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/java/com/runrev/android/nativecontrol/NativeControl.java:84](engine/src/java/com/runrev/android/nativecontrol/NativeControl.java#L84) `TODO - rework and implement`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1150](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1150) `TODO 삭제 대상`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
-- [engine/src/line.cpp:406](engine/src/line.cpp#L406) `TODO: when cx > line width, return the last block in visual order`
 - [engine/src/lnx-window.cpp:708](engine/src/lnx-window.cpp#L708) `TODO: initial input focus`
 - [engine/src/lnx-window.cpp:716](engine/src/lnx-window.cpp#L716) `TODO: is this just another way of ensuring on-top-ness?`
 - [engine/src/lnxans.cpp:415](engine/src/lnxans.cpp#L415) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
@@ -393,11 +394,11 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/object.h:1844](engine/src/object.h#L1844) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
 - [engine/src/object.h:1851](engine/src/object.h#L1851) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
-- [engine/src/paragraf.cpp:1984](engine/src/paragraf.cpp#L1984) `TODO: truncation if the paragraph would be too long`
-- [engine/src/paragraf.cpp:2150](engine/src/paragraf.cpp#L2150) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:2166](engine/src/paragraf.cpp#L2166) `TODO: find out if ICU break iterator makes this redundant`
-- [engine/src/paragraf.cpp:2343](engine/src/paragraf.cpp#L2343) `TODO: is this necessary with the ICU break iterator?`
-- [engine/src/paragraf.cpp:2361](engine/src/paragraf.cpp#L2361) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.cpp:1130](engine/src/paragraf.cpp#L1130) `TODO: truncation if the paragraph would be too long`
+- [engine/src/paragraf.cpp:1296](engine/src/paragraf.cpp#L1296) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:1312](engine/src/paragraf.cpp#L1312) `TODO: find out if ICU break iterator makes this redundant`
+- [engine/src/paragraf.cpp:1489](engine/src/paragraf.cpp#L1489) `TODO: is this necessary with the ICU break iterator?`
+- [engine/src/paragraf.cpp:1507](engine/src/paragraf.cpp#L1507) `TODO: is this necessary with the ICU break iterator?`
 - [engine/src/paragraf.h:919](engine/src/paragraf.h#L919) `TODO: this should probably return a StringRef or a codepoint...`
 - [engine/src/platform-recorder.cpp:53](engine/src/platform-recorder.cpp#L53) `TODO - compression`
 - [engine/src/platform.h:35](engine/src/platform.h#L35) `COCOA-TODO: Remove external declaration.`
@@ -412,8 +413,7 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/player-platform.cpp:2019](engine/src/player-platform.cpp#L2019) `COCOA-TODO: MCPlayer::gethotspots();`
 - [engine/src/player-platform.cpp:2553](engine/src/player-platform.cpp#L2553) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/segment.cpp:112](engine/src/segment.cpp#L112) `TODO: implement`
-- [engine/src/segment.cpp:390](engine/src/segment.cpp#L390) `TODO: vertical alignment`
-- [engine/src/segment.cpp:560](engine/src/segment.cpp#L560) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
+- [engine/src/segment.cpp:431](engine/src/segment.cpp#L431) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
 - [engine/src/sha1.cpp:24](engine/src/sha1.cpp#L24) `TODO: can we do this in an endian-proof way?`
 - [engine/src/socket_events.cpp:273](engine/src/socket_events.cpp#L273) `TODO - look in to this further:`
 - [engine/src/srvcgi.cpp:1122](engine/src/srvcgi.cpp#L1122) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`

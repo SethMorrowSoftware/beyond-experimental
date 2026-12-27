@@ -230,7 +230,7 @@ class TheWordsOnAMac(unittest.TestCase):
         self.assertIn('return MCObjectColorContrast(r_words, t_selection) > MCObjectColorContrast(t_words, t_selection);',
                       self.readable[selected:])
         # as a field asks for them, and for the colour under them
-        blocks = read('engine', 'src', 'block.cpp')
+        blocks = read('engine', 'src', 'fieldtext-painting.cpp')
         self.assertIn('f->setforeground(dc, DI_PSEUDO_TEXT_COLOR_SEL_FORE, False, True, true);',
                       function(blocks, 'void MCBlock::setcolorforselectedtext'))
         self.assertIn('f->setforeground(dc, DI_PSEUDO_TEXT_BACKGROUND_SEL, False, True);',

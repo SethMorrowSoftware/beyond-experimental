@@ -56,7 +56,7 @@ class ShowBorderDoc(unittest.TestCase):
         # with its border (and enabled) a field asks the theme before its
         # owners; without, its owners are asked first
         self.assertIn('setforeground(dc, DI_BACK, False, flags & F_SHOW_BORDER && ',
-                      read(os.path.join(SRC, 'fieldf.cpp')))
+                      read(os.path.join(SRC, 'fieldtext-painting.cpp')))
         drawing = read(os.path.join(SRC, 'object.cpp')).split('\nBoolean MCObject::getforecolor(', 1)[1]
         rule = re.search(r'if \(MCThemeGetLook\(\) != LF_MOTIF && hilite && flags & F_OPAQUE\s*'
                          r'&& !\(flags & F_DISABLED\)\)', drawing)
