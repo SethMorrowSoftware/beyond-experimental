@@ -906,8 +906,8 @@ end TestPDFPrinterGroupsInGroups
 -- in the PDF, so that it can be selected and searched for. PDF has no words
 -- for some of the inks: a page with one of these can only go into the file as
 -- a picture, with all its text, unless the PDF printer says it otherwise.
--- (An opaque graphic of the ink blendSrc takes away what is below it on the
--- whole page, as it always did in a PDF.)
+-- And an ink changes what is below its object, as on the screen, and not the
+-- rest of the page.
 on TestPDFPrinterTextBesideInks
    TestSkipIfNot "external", "revpdfprinter"
 
@@ -931,7 +931,7 @@ on TestPDFPrinterTextBesideInks
       end if
    end repeat
 
-   repeat for each item tInk in "srcCopy,blendClear,blendSrc,blendDst,blendSrcOver,blendDstOut,blendMultiply,blendDodge"
+   repeat for each item tInk in "srcCopy,blendClear,blendSrc,blendDst,blendSrcOver,blendSrcIn,blendDstIn,blendSrcOut,blendDstOut,blendDstAtop,blendMultiply,blendDodge"
       set the ink of graphic "Ink" to tInk
       if there is a file tFile then
          delete file tFile
@@ -949,7 +949,7 @@ on TestPDFPrinterTextBesideInks
    TestAssert "a page with a graphic of any ink prints", tResult is empty
    TestDiagnostic "texts in the pdf:" && tPrinted
    TestAssert "the text on it is text in the pdf", tPrinted is \
-         "srcCopy 2,blendClear 2,blendSrc 1,blendDst 2,blendSrcOver 2,blendDstOut 2,blendMultiply 2,blendDodge 2,"
+         "srcCopy 2,blendClear 2,blendSrc 2,blendDst 2,blendSrcOver 2,blendSrcIn 2,blendDstIn 2,blendSrcOut 2,blendDstOut 2,blendDstAtop 2,blendMultiply 2,blendDodge 2,"
    delete file tFile
    delete stack tStack
 end TestPDFPrinterTextBesideInks

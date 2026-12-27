@@ -442,6 +442,10 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 	if (t_is_pattern_fill)
 		BeginPath(t_dc);
 
+	// OXT-Beyond: where a shape is drawn. The mark stays as it is, for the picture of
+	//   something above it that this printer can't draw.
+	MCRectangle t_bounds;
+
 	switch(p_mark -> type)
 	{
 		case MARK_TYPE_LINE:
@@ -485,41 +489,44 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 
 		case MARK_TYPE_RECTANGLE:
 		{
+			t_bounds = p_mark->rectangle.bounds;
 			if (t_should_inset)
-				p_mark->rectangle.bounds = MCGDIInsetRectangle(p_mark->rectangle.bounds, p_mark->rectangle.inset);
+				t_bounds = MCGDIInsetRectangle(t_bounds, p_mark->rectangle.inset);
 			
-			Rectangle(t_dc, p_mark -> rectangle . bounds . x, p_mark -> rectangle . bounds . y,
-											p_mark -> rectangle . bounds . x + p_mark -> rectangle . bounds . width,
-											p_mark -> rectangle . bounds . y + p_mark -> rectangle . bounds . height);
+			Rectangle(t_dc, t_bounds . x, t_bounds . y,
+											t_bounds . x + t_bounds . width,
+											t_bounds . y + t_bounds . height);
 		}
 		break;
 
 		case MARK_TYPE_ROUND_RECTANGLE:
 		{
+			t_bounds = p_mark->round_rectangle.bounds;
 			if (t_should_inset)
-				p_mark->round_rectangle.bounds = MCGDIInsetRectangle(p_mark->round_rectangle.bounds, p_mark->round_rectangle.inset);
+				t_bounds = MCGDIInsetRectangle(t_bounds, p_mark->round_rectangle.inset);
 			
-			RoundRect(t_dc, p_mark -> round_rectangle . bounds . x, p_mark -> round_rectangle . bounds . y,
-											p_mark -> round_rectangle . bounds . x + p_mark -> round_rectangle . bounds . width,
-											p_mark -> round_rectangle . bounds . y + p_mark -> round_rectangle . bounds . height, p_mark -> round_rectangle . radius,
+			RoundRect(t_dc, t_bounds . x, t_bounds . y,
+											t_bounds . x + t_bounds . width,
+											t_bounds . y + t_bounds . height, p_mark -> round_rectangle . radius,
 											p_mark -> round_rectangle . radius);
 		}
 		break;
 
 		case MARK_TYPE_ARC:
+			t_bounds = p_mark->arc.bounds;
 			if (t_should_inset)
-				p_mark->arc.bounds = MCGDIInsetRectangle(p_mark->arc.bounds, p_mark->arc.inset);
+				t_bounds = MCGDIInsetRectangle(t_bounds, p_mark->arc.inset);
 			
-			gdi_do_arc(t_dc, NULL, p_mark -> stroke == NULL, p_mark -> arc . bounds . x, p_mark -> arc . bounds . y, p_mark -> arc . bounds . x + p_mark -> arc . bounds . width, p_mark -> arc . bounds . y + p_mark -> arc . bounds . height, p_mark -> arc . start, p_mark -> arc . start + p_mark -> arc . angle);
+			gdi_do_arc(t_dc, NULL, p_mark -> stroke == NULL, t_bounds . x, t_bounds . y, t_bounds . x + t_bounds . width, t_bounds . y + t_bounds . height, p_mark -> arc . start, p_mark -> arc . start + p_mark -> arc . angle);
 			if (p_mark -> stroke != NULL)
 			{
 				if (p_mark -> arc . complete)
 				{
-					int2 cx = p_mark -> arc . bounds . x + (p_mark -> arc . bounds . width >> 1);
-					int2 cy = p_mark -> arc . bounds . y + (p_mark -> arc . bounds . height >> 1);
+					int2 cx = t_bounds . x + (t_bounds . width >> 1);
+					int2 cy = t_bounds . y + (t_bounds . height >> 1);
 					real8 torad = M_PI * 2.0 / 360.0;
-					real8 tw = (real8)p_mark -> arc . bounds . width;
-					real8 th = (real8)p_mark -> arc . bounds . height;
+					real8 tw = (real8)t_bounds . width;
+					real8 th = (real8)t_bounds . height;
 					real8 sa = (real8)p_mark -> arc . start * torad;
 					
 					int2 dx = cx + (int2)(cos(sa) * tw / 2.0);

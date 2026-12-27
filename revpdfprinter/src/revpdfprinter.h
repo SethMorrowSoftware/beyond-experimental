@@ -74,6 +74,7 @@ private:
 	bool apply_paint(const MCCustomPrinterPaint &p_paint);
 	bool apply_stroke(const MCCustomPrinterStroke &p_stroke);
 	bool draw_path(const MCCustomPrinterPath &p_path);
+	void clip_to(const MCCustomPrinterRectangle &p_clip);
 	bool create_surface_from_image(const MCCustomPrinterImage &p_image, cairo_surface_t* &r_surface, bool p_exclude_alpha = true, bool p_premultiply = true);
 	bool create_cairo_font_from_custom_printer_font(const MCCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font);
 	bool add_tag(const char *p_tag, const class MCPDFTagAttributes &p_attributes);
@@ -93,6 +94,7 @@ private:
 		GroupState *next;
 		cairo_operator_t operation;
 		double opacity;
+		MCCustomPrinterRectangle region;
 	};
 
 	// The names of the anchors that the document has or links to

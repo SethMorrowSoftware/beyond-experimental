@@ -347,15 +347,16 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 		break;
 	case MARK_TYPE_RECTANGLE:
 		{
-			p_mark -> rectangle . bounds = MCCustomPrinterInsetRectangle(p_mark -> rectangle . bounds, p_mark -> rectangle . inset);
+			MCRectangle t_bounds;
+			t_bounds = MCCustomPrinterInsetRectangle(p_mark -> rectangle . bounds, p_mark -> rectangle . inset);
 			
 			MCPath *t_path;
-			if (p_mark -> stroke != nil && p_mark -> rectangle . bounds . height == 1)
-				t_path = MCPath::create_line(p_mark -> rectangle . bounds . x, p_mark -> rectangle . bounds . y, p_mark -> rectangle . bounds . x + p_mark -> rectangle . bounds . width - 1, p_mark -> rectangle . bounds . y, true);
-			else if (p_mark -> stroke != nil && p_mark -> rectangle . bounds . width == 1)
-				t_path = MCPath::create_line(p_mark -> rectangle . bounds . x, p_mark -> rectangle . bounds . y, p_mark -> rectangle . bounds . x, p_mark -> rectangle . bounds . y + p_mark -> rectangle . bounds . height - 1, true);
+			if (p_mark -> stroke != nil && t_bounds . height == 1)
+				t_path = MCPath::create_line(t_bounds . x, t_bounds . y, t_bounds . x + t_bounds . width - 1, t_bounds . y, true);
+			else if (p_mark -> stroke != nil && t_bounds . width == 1)
+				t_path = MCPath::create_line(t_bounds . x, t_bounds . y, t_bounds . x, t_bounds . y + t_bounds . height - 1, true);
 			else
-				t_path = MCPath::create_rectangle(p_mark -> rectangle . bounds, p_mark -> stroke != nil);
+				t_path = MCPath::create_rectangle(t_bounds, p_mark -> stroke != nil);
 			if (t_path != nil)
 			{
 				dopathmark(p_mark, t_path);
@@ -367,10 +368,11 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 		break;
 	case MARK_TYPE_ROUND_RECTANGLE:
 		{
-			p_mark -> round_rectangle . bounds = MCCustomPrinterInsetRectangle(p_mark -> round_rectangle . bounds, p_mark -> round_rectangle . inset);
+			MCRectangle t_bounds;
+			t_bounds = MCCustomPrinterInsetRectangle(p_mark -> round_rectangle . bounds, p_mark -> round_rectangle . inset);
 			
 			MCPath *t_path;
-			t_path = MCPath::create_rounded_rectangle(p_mark -> round_rectangle . bounds, p_mark -> round_rectangle . radius / 2, p_mark -> stroke != nil);
+			t_path = MCPath::create_rounded_rectangle(t_bounds, p_mark -> round_rectangle . radius / 2, p_mark -> stroke != nil);
 			if (t_path != nil)
 			{
 				dopathmark(p_mark, t_path);
@@ -382,13 +384,14 @@ void MCCustomMetaContext::domark(MCMark *p_mark)
 		break;
 	case MARK_TYPE_ARC:
 		{
-			p_mark -> arc . bounds = MCCustomPrinterInsetRectangle(p_mark -> arc . bounds, p_mark -> arc . inset);
+			MCRectangle t_bounds;
+			t_bounds = MCCustomPrinterInsetRectangle(p_mark -> arc . bounds, p_mark -> arc . inset);
 			
 			MCPath *t_path;
 			if (p_mark -> arc . complete)
-				t_path = MCPath::create_segment(p_mark -> arc . bounds, p_mark -> arc . start, p_mark -> arc . angle, p_mark -> stroke != nil);
+				t_path = MCPath::create_segment(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, p_mark -> stroke != nil);
 			else
-				t_path = MCPath::create_arc(p_mark -> arc . bounds, p_mark -> arc . start, p_mark -> arc . angle, p_mark -> stroke != nil);
+				t_path = MCPath::create_arc(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, p_mark -> stroke != nil);
 			if (t_path != nil)
 			{
 				dopathmark(p_mark, t_path);

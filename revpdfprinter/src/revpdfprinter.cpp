@@ -543,6 +543,12 @@ void deallocation_callback(void *p_data)
 	MCMemoryDeallocate(p_data);
 }
 
+void MCPDFPrintingDevice::clip_to(const MCCustomPrinterRectangle& p_clip)
+{
+	cairo_rectangle(m_context, p_clip.left, p_clip.top, p_clip.right - p_clip.left, p_clip.bottom - p_clip.top);
+	cairo_clip(m_context);
+}
+
 bool MCPDFPrintingDevice::BeginGroup(const MCCustomPrinterGroup& p_group)
 {
 	bool t_success = true;
@@ -555,13 +561,11 @@ bool MCPDFPrintingDevice::BeginGroup(const MCCustomPrinterGroup& p_group)
 
 	custom_printer_blend_to_cairo_operator(p_group.blend_mode, t_group -> operation);
 	t_group -> opacity = p_group.opacity;
+	t_group -> region = p_group.region;
 	MCListPushFront(m_groups, t_group);
 
 	cairo_push_group(m_context);
-
-	cairo_rectangle(m_context, p_group.region.left, p_group.region.top,
-		p_group.region.right - p_group.region.left, p_group.region.bottom - p_group.region.top);
-	cairo_clip(m_context);
+	clip_to(p_group.region);
 
 	t_success = (m_status = cairo_status(m_context)) == CAIRO_STATUS_SUCCESS;
 
@@ -578,12 +582,14 @@ bool MCPDFPrintingDevice::EndGroup(void)
 
 	cairo_pop_group_to_source(m_context);
 
+	// (some inks change what is under the group also where the group has nothing)
 	cairo_save(m_context);
+	clip_to(t_group -> region);
 	if (t_group -> operation == CAIRO_OPERATOR_SOURCE && t_group -> opacity == 1.0 && m_groups == nil)
 	{
-		// (what this does is to take away all that is on the page and to draw the group. Told so in
-		// two steps cairo writes what the group and the rest of the page have as it is, as it did up
-		// to 1.15.2; in one step it makes a picture of the whole page, with its text)
+		// (what this does is to take away all that is under the group and to draw the group. Told so
+		// in two steps cairo writes what the group and the rest of the page have as it is, as it did
+		// up to 1.15.2; in one step it makes a picture of the whole page, with its text)
 		cairo_set_operator(m_context, CAIRO_OPERATOR_CLEAR);
 		cairo_paint(m_context);
 		t_group -> operation = CAIRO_OPERATOR_OVER;
@@ -608,8 +614,7 @@ bool MCPDFPrintingDevice::FillPath(const MCCustomPrinterPath& path, MCCustomPrin
 	cairo_matrix_t t_transform;
 	init_matrix(t_transform, transform);
 
-	cairo_rectangle(m_context, clip.left, clip.top, clip.right - clip.left, clip.bottom - clip.top);
-	cairo_clip(m_context);
+	clip_to(clip);
 
 	cairo_transform(m_context, &t_transform);
 
@@ -637,8 +642,7 @@ bool MCPDFPrintingDevice::StrokePath(const MCCustomPrinterPath& path, const MCCu
 	cairo_matrix_t t_transform;
 	init_matrix(t_transform, transform);
 
-	cairo_rectangle(m_context, clip.left, clip.top, clip.right - clip.left, clip.bottom - clip.top);
-	cairo_clip(m_context);
+	clip_to(clip);
 
 	cairo_transform(m_context, &t_transform);
 
@@ -664,8 +668,7 @@ bool MCPDFPrintingDevice::DrawImage(const MCCustomPrinterImage& image, const MCC
 	bool t_success;
 
 	cairo_save(m_context);
-	cairo_rectangle(m_context, clip.left, clip.top, clip.right - clip.left, clip.bottom - clip.top);
-	cairo_clip(m_context);
+	clip_to(clip);
 
 	cairo_matrix_t t_matrix;
 	init_matrix(t_matrix, transform);
@@ -697,8 +700,7 @@ bool MCPDFPrintingDevice::DrawText(const MCCustomPrinterGlyph *glyphs, uint32_t 
 {
 	bool t_success = true;
 	cairo_save(m_context);
-	cairo_rectangle(m_context, clip.left, clip.top, clip.right - clip.left, clip.bottom - clip.top);
-	cairo_clip(m_context);
+	clip_to(clip);
 
 	cairo_matrix_t t_matrix;
 	init_matrix(t_matrix, transform);

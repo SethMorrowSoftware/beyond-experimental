@@ -1063,6 +1063,38 @@ TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 	MCGImageRelease(t_clear);
 }
 
+// What the printer has drawn itself is in the picture of a thing above it too
+TEST_F(printed_drawing, a_picture_has_what_lies_under_it)
+{
+	paper . clear_pictures = true;
+	Gradient t_gradient(kMCGradientKindDiamond, 100);
+	Drawing t_draw = [&](MCContext& p_card)
+	{
+		draw_object(p_card, 255, GXcopy, [](MCContext& c)
+		{
+			c . setlineatts(4, LineSolid, CapButt, JoinMiter);
+			c . setmiterlimit(10);
+			c . setforeground(k_green);
+			c . fillrect(MCRectangleMake(1, 1, 18, 28), true);
+			c . fillroundrect(MCRectangleMake(20, 1, 18, 13), 8, true);
+			c . fillarc(MCRectangleMake(20, 15, 18, 13), 0, 360, true);
+			c . setforeground(k_red);
+			c . drawrect(MCRectangleMake(1, 1, 18, 28), true);
+			c . drawroundrect(MCRectangleMake(20, 1, 18, 13), 8, true);
+			c . drawarc(MCRectangleMake(20, 15, 18, 13), 0, 360, true);
+		});
+		draw_object(p_card, 255, GXcopy, [&](MCContext& c)
+		{
+			c . setgradient(&t_gradient . fill);
+			c . setquality(QUALITY_SMOOTH);
+			c . fillrect(MCRectangleMake(5, 5, 30, 20), false);
+			c . setgradient(nullptr);
+		});
+	};
+	EXPECT_EQ(difference(mixed(t_draw), shown(t_draw)), "");
+	EXPECT_EQ(paper . pictures . size(), 1u);
+}
+
 // Something that the printer can't do is in an object that is seen through, which the printer can
 TEST_F(printed_drawing, a_picture_in_a_group)
 {
