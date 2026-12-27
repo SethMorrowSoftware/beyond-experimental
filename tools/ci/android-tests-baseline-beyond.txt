@@ -10,6 +10,7 @@
 
 lcs: core/chunks/cut: TestCutVar
 lcs: core/engine/engine: TestEffectiveRectIsUpdatedWhileScreenIsLocked
+? lcs: core/field/layout-after-edits: TestBaselineOfAllLines  # not drawn as from anew once, at the scale of this screen (2.75); it had passed in the round before
 ? lcs: core/field/layout-after-edits: TestEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
 lcs: core/field/layout-after-edits: TestLinesBesideAnEdit  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
 ? lcs: core/field/layout-after-edits: TestMoreEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
@@ -30,11 +31,11 @@ lcs: core/interface/image-undo: TestRotateImageGetDataWorks
 lcs: core/interface/image-undo: TestRotateImageWorks
 lcs: core/interface/interfaceui: TestBug11799Part1  # a new stack does not get the focus on Android (bug 11799)
 lcs: core/interface/interfaceui: TestBug11799Part2  # a new stack does not get the focus on Android (bug 11799)
-? lcs: core/interface/menus: TestAMenuBesideItIsDeleted  # failed when the menu of the test before it was still open; can go once it has passed
-? lcs: core/interface/menus: TestAMenuBesideItWithoutItems  # failed when the menu of the test before it was still open; can go once it has passed
-? lcs: core/interface/menus: TestAMenuButtonGoesInItsMouseDown  # failed when the menu of the test before it was still open; can go once it has passed
-? lcs: core/interface/menus: TestTheMenuObjectAfterAClickOnADisabledItem  # the items of a menu are of another height; can go once it has passed
-? lcs: core/interface/menus: TestTheMenuObjectOfTheMenuBesideIt  # failed when the menu of the test before it was still open; can go once it has passed
+? lcs: core/interface/menus: TestAMenuBesideItIsDeleted  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with 9.6.3
+? lcs: core/interface/menus: TestAMenuBesideItWithoutItems  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with 9.6.3
+? lcs: core/interface/menus: TestAMenuButtonGoesInItsMouseDown  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with 9.6.3
+? lcs: core/interface/menus: TestTheMenuObjectAfterAClickOnADisabledItem  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with 9.6.3
+? lcs: core/interface/menus: TestTheMenuObjectOfTheMenuBesideIt  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with 9.6.3
 lcs: core/interface/recent-cards: TestTheLastOneIsDeletedInAWait  # the app's first stack comes to the front when the one over it is deleted, which counts as a visit
 ? lcs: core/interface/visual-effects: TestVisualEffectWaitsForTheNextCard  # the emulator can take as long over three effects as others over four
 lcs: core/strings/filter: TestBug15443
