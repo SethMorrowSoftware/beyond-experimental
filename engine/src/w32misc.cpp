@@ -173,53 +173,6 @@ bool create_temporary_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bi
 	return true;
 }
 
-static int CALLBACK RenderEnhMetaFileMask(HDC p_dc, HANDLETABLE *p_handles, const ENHMETARECORD *p_record, int p_handle_count, LPARAM p_data)
-{
-	SetROP2(p_dc, R2_WHITE);
-	PlayEnhMetaFileRecord(p_dc, p_handles, p_record, p_handle_count);
-	return 1;
-}
-
-void Windows_RenderMetaFile(HDC p_color_dc, HDC p_mask_dc, uint1 *p_data, uint4 p_length, const MCRectangle& p_dst_rect)
-{
-	HENHMETAFILE t_metafile;
-	if (memcmp(p_data, "\xD7\xCD\xC6\x9A", 4) == 0)
-	{
-		int2 *t_bounds;
-		t_bounds = (int2 *)&p_data[6];
-
-		METAFILEPICT t_pict;
-		t_pict . hMF = NULL;
-		t_pict . mm = MM_ANISOTROPIC;
-		//t_pict . xExt = (t_bounds[2] - t_bounds[0]) * 1440 / t_bounds[4];
-		//t_pict . yExt = (t_bounds[3] - t_bounds[1]) * 1440 / t_bounds[4];
-		t_pict . xExt = (((t_bounds[2] - t_bounds[0]) * 72 + t_bounds[4] - 1) / t_bounds[4]) * 2540 / 96;
-		t_pict . yExt = (((t_bounds[3] - t_bounds[1]) * 72 + t_bounds[4] - 1) / t_bounds[4]) * 2540 / 96;
-		t_metafile = SetWinMetaFileBits(p_length, p_data + 22, NULL, &t_pict);
-	}
-	else if (memcmp(&p_data[40], "\x20\x45\x4D\x46", 4) == 0)
-		t_metafile = SetEnhMetaFileBits(p_length, p_data);
-
-	if (t_metafile != NULL)
-	{
-		RECT t_dst_rect;
-		t_dst_rect . left = p_dst_rect . x;
-		t_dst_rect . top = p_dst_rect . y;
-		t_dst_rect . right = p_dst_rect . x + p_dst_rect . width;
-		t_dst_rect . bottom = p_dst_rect . y + p_dst_rect . height;
-
-		PlayEnhMetaFile(p_color_dc, t_metafile, &t_dst_rect);
-		if (p_mask_dc != NULL)
-		{
-			SaveDC(p_mask_dc);
-			EnumEnhMetaFile(p_mask_dc, t_metafile, RenderEnhMetaFileMask, NULL, &t_dst_rect);
-			RestoreDC(p_mask_dc, 1);
-		}
-
-		DeleteEnhMetaFile(t_metafile);
-	}
-}
-
 void gdi_do_arc(HDC p_dc, HDC p_mask_dc, bool p_fill, int4 p_left, int4 p_top, int4 p_right, int4 p_bottom, int4 p_start, int4 p_end)
 {
 	if (p_start == p_end)

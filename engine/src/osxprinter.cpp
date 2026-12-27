@@ -42,7 +42,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "graphicscontext.h"
 #include "debug.h"
-#include "region.h"
 
 #include "platform.h"
 
@@ -57,7 +56,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // SN-2014-12-22: [[ Bug 14278 ]] Parameter added to choose a UTF-8 string.
 extern char *osx_cfstring_to_cstring(CFStringRef p_string, bool p_release = true, bool p_utf8_string = false);
-extern bool MCImageBitmapToCGImage(MCImageBitmap *p_bitmap, bool p_copy, bool p_invert, CGImageRef &r_image);
 extern bool MCGImageToCGImage(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect, CGColorSpaceRef p_colorspace, bool p_invert, CGImageRef &r_image);
 extern bool MCGImageToCGImage(MCGImageRef p_src, const MCGIntegerRectangle &p_src_rect, bool p_invert, CGImageRef &r_image);
 
@@ -1084,32 +1082,11 @@ private:
 
 //
 
-static void MCPrinterRectangleToCGRect(const MCPrinterRectangle& mc, CGRect& cg, int h)
-{
-	cg . origin . x = mc . left;
-	cg . origin . y = h - mc . bottom;
-	cg . size . width = mc . right - mc . left;
-	cg . size . height = mc . bottom - mc . top;
-}
-
-static void MCRectangleToCGRect(const MCRectangle& mc, CGRect& cg, int h)
-{
-	cg . origin . x = mc . x;
-	cg . origin . y = h - (mc . y + mc . height);
-	cg . size . width = mc . width;
-	cg . size . height = mc . height;
-}
-
 static void CGImagePatternDrawCallback(void *p_info, CGContextRef p_context)
 {
 	CGImageRef t_image;
 	t_image = (CGImageRef)p_info;
 	CGContextDrawImage(p_context, CGRectMake(0, 0, CGImageGetWidth(t_image), CGImageGetHeight(t_image)), t_image);
-}
-
-static void FreeData(void *info, const void *data, size_t size)
-{
-	free(info);
 }
 
 static CGColorSpaceRef OSX_CGColorSpaceCreateWithProfile(CFStringRef p_name)
@@ -1127,21 +1104,6 @@ static CGColorSpaceRef OSX_CGColorSpaceCreateWithProfile(CFStringRef p_name)
 	}
 	
 	return NULL;
-}
-
-static CGColorSpaceRef OSX_CGColorSpaceCreateGenericGray(void)
-{
-	static CGColorSpaceRef s_colorspace = NULL;
-	if (s_colorspace == NULL)
-	{
-		s_colorspace = OSX_CGColorSpaceCreateWithProfile(kColorSyncGenericGrayProfile);
-		if (s_colorspace == NULL)
-			s_colorspace = CGColorSpaceCreateDeviceGray();
-	}
-	
-	CGColorSpaceRetain(s_colorspace);
-	
-	return s_colorspace;
 }
 
 CGColorSpaceRef OSX_CGColorSpaceCreateGenericRGB(void)

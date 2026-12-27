@@ -675,28 +675,20 @@ bool MCPDFPrintingDevice::DrawImage(const MCCustomPrinterImage& image, const MCC
 	t_success = (m_status = cairo_status(m_context)) == CAIRO_STATUS_SUCCESS;
 
 	cairo_surface_t *t_img_surface = nil;
-	cairo_surface_t *t_mask_surface = nil;
 	if (t_success)
 		t_success = create_surface_from_image(image, t_img_surface, false, true);
-
-	//if (t_success && image.type == kMCCustomPrinterImageRawMRGB)
-	//	t_success = create_mask_surface_from_image(image, t_mask_surface);
 
 	if (t_success)
 	{
 		cairo_set_source_surface(m_context, t_img_surface, 0, 0);
 
-		if (t_mask_surface != nil)
-			cairo_mask_surface(m_context, t_mask_surface, 0, 0);
-		else
-			cairo_paint(m_context);
+		cairo_paint(m_context);
 
 		cairo_restore(m_context);
 		t_success = (m_status = cairo_status(m_context)) == CAIRO_STATUS_SUCCESS;
 	}
 
 	cairo_surface_destroy(t_img_surface);
-	cairo_surface_destroy(t_mask_surface);
 
 	return t_success;
 }
@@ -1379,111 +1371,6 @@ bool MCPDFPrintingDevice::create_surface_from_image(const MCCustomPrinterImage &
 		if (m_status != CAIRO_STATUS_SUCCESS)
 			t_success = false;
 	}
-
-	if (t_success)
-		r_surface = t_image_surface;
-	else
-		cairo_surface_destroy(t_image_surface);
-
-	return t_success;
-}
-
-bool MCPDFPrintingDevice::create_mask_surface_from_image(const MCCustomPrinterImage &p_image, cairo_surface_t* &r_surface)
-{
-	bool t_success = true;
-	cairo_surface_t *t_image_surface = nil;
-	switch (p_image.type)
-	{
-	// Raw 32-bit RGB image data, sharp mask
-	case kMCCustomPrinterImageRawMRGB:
-		{
-			uint32_t t_stride, t_data_size;
-			t_stride = cairo_format_stride_for_width(CAIRO_FORMAT_A1, p_image.width);
-			t_data_size = p_image.height * t_stride;
-
-			unsigned char *t_data;
-			t_success = MCMemoryAllocate<unsigned char>(t_data_size, t_data);
-			if (t_success)
-			{
-				for (uint32_t y = 0; y < p_image.height; y++)
-				{
-					uint32_t *t_in_ptr;
-					uint8_t *t_out_ptr;
-					t_in_ptr = (uint32_t*) p_image.data + y * (p_image.data_size / p_image . height) / 4;
-					t_out_ptr = (uint8_t*) (t_data + y * t_stride);
-
-					uint32_t t_bit = 0x01;
-					uint32_t t_width;
-					t_width = p_image.width;
-
-					while (t_width--)
-					{
-						uint32_t t_alpha;
-						t_alpha = *t_in_ptr++ >> 24;
-						*t_out_ptr = t_alpha ? (*t_out_ptr | t_bit) : (*t_out_ptr & ~t_bit);
-						t_bit <<=  1;
-						if ((t_bit & 0xFF) == 0)
-						{
-							t_bit = 0x01;
-							t_out_ptr++;
-						}
-
-					}
-				}
-				t_image_surface = cairo_image_surface_create_for_data(t_data, CAIRO_FORMAT_A1, p_image.width, p_image.height, t_stride);
-				cairo_surface_set_user_data(t_image_surface, &s_image_data_key, t_data, deallocation_callback);
-				t_success = (m_status = cairo_surface_status(t_image_surface)) == CAIRO_STATUS_SUCCESS;
-				if (!t_success)
-					MCMemoryDeallocate(t_data);
-			}
-		}
-		break;
-#if 1
-	// Raw 32-bit RGB image data, soft mask (unpremultiplied) 
-	case kMCCustomPrinterImageRawARGB:
-		{
-			uint32_t t_stride, t_data_size;
-			t_stride = cairo_format_stride_for_width(CAIRO_FORMAT_A8, p_image.width);
-			t_data_size = p_image.height * t_stride;
-
-			unsigned char *t_data;
-			t_success = MCMemoryAllocate<unsigned char>(t_data_size, t_data);
-			if (t_success)
-			{
-				for (uint32_t y = 0; y < p_image.height; y++)
-				{
-					uint32_t *t_in_ptr;
-					uint8_t *t_out_ptr;
-					t_in_ptr = (uint32_t*) p_image.data + y * (p_image.data_size / p_image . height) / 4;
-					t_out_ptr = (uint8_t*) (t_data + y * t_stride);
-
-					uint32_t t_width;
-					t_width = p_image.width;
-
-					while (t_width--)
-					{
-						uint32_t t_alpha;
-						t_alpha = *t_in_ptr++ >> 24;
-						*t_out_ptr++ = t_alpha;
-					}
-				}
-				t_image_surface = cairo_image_surface_create_for_data(t_data, CAIRO_FORMAT_A8, p_image.width, p_image.height, t_stride);
-				cairo_surface_set_user_data(t_image_surface, &s_image_data_key, t_data, deallocation_callback);
-				t_success = (m_status = cairo_surface_status(t_image_surface)) == CAIRO_STATUS_SUCCESS;
-				if (!t_success)
-					MCMemoryDeallocate(t_data);
-			}
-		}
-		break;
-#endif
-	default:
-		r_surface = nil;
-		break;
-
-	}
-
-	if (t_success && t_image_surface != nil)
-		t_success = (m_status = cairo_surface_status(t_image_surface)) == CAIRO_STATUS_SUCCESS;
 
 	if (t_success)
 		r_surface = t_image_surface;

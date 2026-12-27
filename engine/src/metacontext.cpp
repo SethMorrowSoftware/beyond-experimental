@@ -50,11 +50,9 @@ inline bool operator != (const MCColor& a, const MCColor& b)
 
 MCMetaContext::MCMetaContext(const MCRectangle& p_page)
 {
-	f_quality = QUALITY_DEFAULT;
 	f_function = GXcopy;
 	f_opacity = 255;
 	f_clip = p_page;
-	f_font = NULL;
 	f_stroke = NULL;
 	f_fill_foreground = NULL;
 	f_fill_background = NULL;
@@ -552,33 +550,6 @@ void MCMetaContext::draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 
 {
 }
 
-void MCMetaContext::drawpict(uint1 *data, uint4 length, bool embed, const MCRectangle& drect, const MCRectangle& crect)
-{
-	MCMark *t_mark;
-	t_mark = new_mark(MARK_TYPE_METAFILE, false, false);
-	if (t_mark != NULL)
-	{
-		if (embed)
-		{
-			uint1 *t_new_data;
-			t_new_data = new_array<uint1>(length);
-			memcpy(t_new_data, data, length);
-
-			t_mark -> metafile . data = t_new_data;
-			t_mark -> metafile . data_length = length;
-			t_mark -> metafile . embedded = true;
-		}
-		else
-		{
-			t_mark -> metafile . data = data;
-			t_mark -> metafile . data_length = length;
-			t_mark -> metafile . embedded = false;
-		}
-		t_mark -> metafile . src_area = crect;
-		t_mark -> metafile . dst_area = drect;
-	}
-}
-
 void MCMetaContext::drawimage(const MCImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy)
 {
 	MCMark *t_mark;
@@ -879,10 +850,6 @@ static bool mark_indirect(MCContext *p_context, MCMark *p_mark, MCMark *p_upto_m
 				p_context -> drawimage(p_mark -> image . descriptor, p_mark -> image . sx, p_mark -> image . sy, p_mark -> image . sw, p_mark -> image . sh, p_mark -> image . dx, p_mark -> image . dy);
 			break;
 			
-			case MARK_TYPE_METAFILE:
-				p_context -> drawpict((uint1 *)p_mark -> metafile . data, p_mark -> metafile . data_length, false, p_mark -> metafile . dst_area, p_mark -> metafile . src_area);
-			break;
-			
 			case MARK_TYPE_THEME:
 				p_context -> drawtheme(p_mark -> theme . type, (MCThemeDrawInfo*)&p_mark -> theme . info);
 			break;
@@ -900,7 +867,6 @@ static bool mark_indirect(MCContext *p_context, MCMark *p_mark, MCMark *p_upto_m
 			break;
 				
 			case MARK_TYPE_END:
-			case MARK_TYPE_EPS:
 			case MARK_TYPE_LINK:
 			case MARK_TYPE_GROUP:
 				break;
@@ -1069,8 +1035,6 @@ MCMark *MCMetaContext::new_mark(uint4 p_type, bool p_stroke, bool p_fill)
 		sizeof(MCMarkRoundRectangle),
 		sizeof(MCMarkArc),
 		sizeof(MCMarkImage),
-		sizeof(MCMarkMetafile),
-		0,
 		sizeof(MCMarkTheme),
 		sizeof(MCMarkGroup),
 		sizeof(MCMarkLink),

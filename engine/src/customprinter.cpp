@@ -46,9 +46,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "graphics_util.h"
 
-#ifdef _LINUX_DESKTOP
-#endif
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool MCCustomPrinterBlendModeFromInk(uint1 p_function, MCCustomPrinterBlendMode& r_mode)
@@ -192,7 +189,6 @@ protected:
 	bool candomark(MCMark *mark);
 	void domark(MCMark *mark);
 	bool begincomposite(const MCRectangle &region, MCGContextRef &r_context);
-	MCContext *begincomposite(const MCRectangle& region);
 	void endcomposite(MCRegionRef clip_region);
 
 	void dopathmark(MCMark *mark, MCPath *path);
@@ -202,7 +198,6 @@ protected:
 	void dolinkmark(MCMark *mark);
 
 private:
-	void transform_point(const MCPoint& in_point, MCCustomPrinterPoint& r_out_point);
 	void transform_rect(const MCRectangle& in_rect, MCCustomPrinterRectangle& r_out_rect);
 
 	void compute_clip(const MCRectangle& clip_rect, MCCustomPrinterRectangle& r_out_rect);
@@ -326,10 +321,8 @@ bool MCCustomMetaContext::candomark(MCMark *p_mark)
 
 			return m_device -> CanRenderImage(t_image);
 		}
-	case MARK_TYPE_METAFILE:
-	case MARK_TYPE_EPS:
 	case MARK_TYPE_THEME:
-		// These all have to be rasterized!
+		// These have to be rasterized!
 		return false;
 	case MARK_TYPE_GROUP:
 		{
@@ -621,42 +614,6 @@ bool MCCustomMetaContext::begincomposite(const MCRectangle &p_mark_clip, MCGCont
 	return t_success;
 }
 
-static void surface_merge_with_mask_preserve(void *p_pixels, uint4 p_pixel_stride, void *p_mask, uint4 p_mask_stride, uint4 p_offset, uint4 p_width, uint4 p_height)
-{
-	uint4 *t_pixel_ptr;
-	uint4 t_pixel_stride;
-
-	uint1 *t_mask_ptr;
-	uint4 t_mask_stride;
-
-	t_pixel_ptr = (uint4 *)p_pixels;
-	t_pixel_stride = p_pixel_stride >> 2;
-
-	t_mask_ptr = (uint1 *)p_mask;
-	t_mask_stride = p_mask_stride;
-	
-	for(uint4 y = p_height; y > 0; --y, t_pixel_ptr += t_pixel_stride, t_mask_ptr += t_mask_stride)
-	{
-		uint4 t_byte, t_bit;
-		uint1 *t_bytes;
-
-		t_bytes = t_mask_ptr;
-		t_bit = 0x80 >> p_offset;
-		t_byte = *t_bytes++;
-
-		for(uint4 x = 0; x < p_width; ++x)
-		{
-			t_pixel_ptr[x] = t_pixel_ptr[x] & 0xFFFFFF;
-			if ((t_byte & t_bit) != 0)
-				t_pixel_ptr[x] |= 0xFF000000;
-
-			t_bit >>= 1;
-			if (!t_bit && x < p_width - 1)
-				t_bit = 0x80, t_byte = *t_bytes++;
-		}
-	}
-}
-
 void MCCustomMetaContext::endcomposite(MCRegionRef p_clip_region)
 {
 	bool t_success = true;
@@ -677,24 +634,8 @@ void MCCustomMetaContext::endcomposite(MCRegionRef p_clip_region)
 	
 	if (t_success)
 	{
-		/* OVERHAUL - REVISIT: Disabling the mask stuff for now, just treat the composite image as ARGB */
-		
-		// Make sure the region is in logical coords.
-		//MCRegionOffset(p_clip_region, -(signed)m_composite_rect . x * m_composite_scale, -(signed)m_composite_rect . y * m_composite_scale);
-		
-		// We now need to merge the region into the surface as a 1-bit mask... So first
-		// get the region as such a mask
-		//MCBitmap *t_mask;
-		//if (MCRegionCalculateMask(p_clip_region, t_image -> width, t_image -> height, t_mask))
-		//{
-		//	// And then merge in the mask - note we preserve the pixel data of the pixels
-		//	// behind the mask... This is to eliminate rendering artifacts when the image
-		//	// is resampled for display... Hmm - although the artifacts may be a cairo
-		//	// problem - doing this doesn't seem to solve the issue!
-		//	surface_merge_with_mask_preserve(t_image -> data, t_image -> bytes_per_line, t_mask -> data, t_mask -> bytes_per_line, 0, t_image -> width, t_image -> height);
-		
-		// Now we have a masked image, issue an appropriate image rendering call to the
-		// device
+		// The picture hides only what is behind the things that are in it, which how clear
+		// each pixel is says
 		MCCustomPrinterImage t_img_data;
 		
 		t_success = MCCustomPrinterImageFromMCGImage(t_image, t_img_data, t_pixel_cache);
@@ -711,12 +652,6 @@ void MCCustomMetaContext::endcomposite(MCRegionRef p_clip_region)
 		compute_clip(m_composite_rect, t_img_clip);
 		
 		t_success = m_device -> DrawImage(t_img_data, t_img_transform, t_img_clip);
-		
-		// Destroy our mask image
-		//	MCscreen -> destroyimage(t_mask);
-		//}
-		//else
-		//	m_execute_error = true;
 	}
 
 	if (t_image != nil)
@@ -1181,12 +1116,6 @@ void MCCustomMetaContext::dotextmark(MCMark *p_mark)
 }
 
 //////////
-
-void MCCustomMetaContext::transform_point(const MCPoint& p_point, MCCustomPrinterPoint& r_out_point)
-{
-	r_out_point . x = p_point . x * m_scale_x + m_translate_x;
-	r_out_point . y = p_point . y * m_scale_y + m_translate_y;
-}
 
 void MCCustomMetaContext::transform_rect(const MCRectangle& p_rect, MCCustomPrinterRectangle& r_out_rect)
 {
@@ -1727,420 +1656,6 @@ MCPrinterResult MCCustomPrinter::DoEndPrint(MCPrinterDevice* p_device)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifdef _DEBUG
-
-class MCLoggingPrintingDevice: public MCCustomPrintingDevice
-{
-public:
-	MCLoggingPrintingDevice(MCCustomPrintingDevice *p_target)
-	{
-		m_target = p_target;
-	}
-
-	virtual ~MCLoggingPrintingDevice(void) {}
-
-	////////
-
-	void Destroy(void)
-	{
-		m_target -> Destroy();
-		delete this;
-	}
-
-	const char *GetError(void)
-	{
-		return m_target -> GetError();
-	}
-
-	bool CanRenderPaint(const MCCustomPrinterPaint& p_paint)
-	{
-		return m_target -> CanRenderPaint(p_paint);
-	}
-
-	bool CanRenderImage(const MCCustomPrinterImage& p_image)
-	{
-		return m_target -> CanRenderImage(p_image);
-	}
-
-	bool CanRenderGroup(const MCCustomPrinterGroup& p_group)
-	{
-		return m_target -> CanRenderGroup(p_group);
-	}
-
-	bool BeginDocument(const MCCustomPrinterDocument& p_document)
-	{
-		if (!m_target -> BeginDocument(p_document))
-			return Failed("BeginDocument");
-		return true;
-	}
-
-	void AbortDocument(void)
-	{
-	}
-
-	bool EndDocument(void)
-	{
-		if (!m_target -> EndDocument())
-			return Failed("EndDocument");
-		return true;
-	}
-
-	bool BeginPage(const MCCustomPrinterPage& p_page)
-	{
-		if (!m_target -> BeginPage(p_page))
-			return Failed("BeginPage");
-		return true;
-	}
-
-	bool EndPage(void)
-	{
-		if (!m_target -> EndPage())
-			return Failed("EndPage");
-		return true;
-	}
-
-	bool BeginGroup(const MCCustomPrinterGroup& p_group)
-	{
-		if (!m_target -> BeginGroup(p_group))
-			return Failed("BeginPage");
-		return true;
-	}
-
-	bool EndGroup(void)
-	{
-		if (!m_target -> EndGroup())
-			return Failed("EndGroup");
-		return true;
-	}
-
-	bool FillPath(const MCCustomPrinterPath& p_path, MCCustomPrinterFillRule p_rule, const MCCustomPrinterPaint& p_paint, const MCCustomPrinterTransform& p_transform, const MCCustomPrinterRectangle& p_clip)
-	{
-		if (!m_target -> FillPath(p_path, p_rule, p_paint, p_transform, p_clip))
-			return Failed("FillPath");
-		return true;
-	}
-
-	bool StrokePath(const MCCustomPrinterPath& p_path, const MCCustomPrinterStroke& p_stroke, const MCCustomPrinterPaint& p_paint, const MCCustomPrinterTransform& p_transform, const MCCustomPrinterRectangle& p_clip)
-	{
-		if (!m_target -> StrokePath(p_path, p_stroke, p_paint, p_transform, p_clip))
-			return Failed("StrokePath");
-		return true;
-	}
-
-	bool DrawImage(const MCCustomPrinterImage& p_image, const MCCustomPrinterTransform& p_transform, const MCCustomPrinterRectangle& p_clip)
-	{
-		if (!m_target -> DrawImage(p_image, p_transform, p_clip))
-			return Failed("DrawImage");
-		return true;
-	}
-
-	bool DrawText(const MCCustomPrinterGlyph *glyphs, uint32_t glyph_count, const char *text_bytes, uint32_t text_byte_count, const uint32_t *clusters, const MCCustomPrinterFont& font, const MCCustomPrinterPaint& paint, const MCCustomPrinterTransform& transform, const MCCustomPrinterRectangle& p_clip)
-	{
-		if (!m_target -> DrawText(glyphs, glyph_count, text_bytes, text_byte_count, clusters, font, paint, transform, p_clip))
-			return Failed("DrawText");
-		return true;
-	}
-
-	bool MakeAnchor(const MCCustomPrinterPoint& p_position, const char *p_name)
-	{
-		if (!m_target -> MakeAnchor(p_position, p_name))
-			return Failed("MakeAnchor");
-		return true;
-	}
-
-	bool MakeLink(const MCCustomPrinterRectangle& p_area, const char *p_link, MCCustomPrinterLinkType p_type)
-	{
-		if (!m_target -> MakeLink(p_area, p_link, p_type))
-			return Failed("MakeLink");
-		return true;
-	}
-
-	bool MakeBookmark(const MCCustomPrinterPoint& p_position, const char *p_title, uint32_t p_depth, bool p_closed)
-	{
-		if (!m_target -> MakeBookmark(p_position, p_title, p_depth, p_closed))
-			return Failed("MakeBookmark");
-		return true;
-	}
-	
-private:
-
-	bool Failed(const char *p_proc)
-	{
-		fprintf(stderr, "Call to %s failed!\n", p_proc);
-		return false;
-	}
-
-	MCCustomPrintingDevice *m_target;
-};
-
-class MCDebugPrintingDevice: public MCCustomPrintingDevice
-{
-public:
-	MCDebugPrintingDevice(void)
-	{
-		m_error = nil;
-		m_indent = 0;
-		m_stream = nil;
-	}
-
-	virtual ~MCDebugPrintingDevice(void) {}
-
-	void Destroy(void)
-	{
-		delete this;
-	}
-
-	const char *GetError(void)
-	{
-		return m_error;
-	}
-
-	bool CanRenderPaint(const MCCustomPrinterPaint& p_paint)
-	{
-		return true;
-	}
-
-	bool CanRenderImage(const MCCustomPrinterImage& p_image)
-	{
-		return true;
-	}
-
-	bool CanRenderGroup(const MCCustomPrinterGroup& p_group)
-	{
-		return true;
-	}
-
-	bool BeginDocument(const MCCustomPrinterDocument& p_document)
-	{
-		m_stream = fopen(p_document . filename, "w");
-		if (m_stream == nil)
-		{
-			m_error = "could not open output file";
-			return false;
-		}
-
-		Enter("begin document '%s'", p_document . title);
-		return true;
-	}
-
-	void AbortDocument(void)
-	{
-		Print("**** ABORTED ****");
-	}
-
-	bool EndDocument(void)
-	{
-		Leave("end document");
-		fclose(m_stream);
-		m_stream = nil;
-		return true;
-	}
-
-	bool BeginPage(const MCCustomPrinterPage& p_page)
-	{
-		Enter("begin page (%lf, %lf)", p_page . width, p_page . height);
-		return true;
-	}
-
-	bool EndPage(void)
-	{
-		Leave("end page");
-		return true;
-	}
-
-	bool BeginGroup(const MCCustomPrinterGroup& p_group)
-	{
-		static const char *s_blend_mode_names[] =
-		{
-			"blendSrc",
-			"blendDst",
-			"blendSrcOver",
-			"blendDstOver",
-			"blendSrcIn",
-			"blendDstIn",
-			"blendSrcOut",
-			"blendDstOut",
-			"blendSrcAtop",
-			"blendDstAtop",
-			"blendXor",
-			"blendPlus",
-			"blendMultiply",
-			"blendScreen",
-			"blendOverlay",
-			"blendDarken",
-			"blendLighten",
-			"blendDodge",
-			"blendBurn",
-			"blendHardLight",
-			"blendSoftLight",
-			"blendDifference",
-			"blendExclusion"
-		};
-		Enter("begin group with clip (%f, %f)-(%f, %f) and opacity %f and mode %s",
-				p_group . region . left, p_group . region . top, p_group . region . right, p_group . region . bottom,
-				p_group . opacity, s_blend_mode_names[p_group . blend_mode]);
-		return true;
-	}
-
-	bool EndGroup(void)
-	{
-		Leave("end group");
-		return true;
-	}
-
-	bool FillPath(const MCCustomPrinterPath& p_path, MCCustomPrinterFillRule p_rule, const MCCustomPrinterPaint& p_paint, const MCCustomPrinterTransform& p_transform, const MCCustomPrinterRectangle& p_clip)
-	{
-		Enter("begin fill path with clip (%f, %f)-(%f, %f) and rule %s", 
-				p_clip . left, p_clip . top, p_clip . right, p_clip . bottom,
-				p_rule == kMCCustomPrinterFillEvenOdd ? "even-odd" : "non-zero");
-		PrintPath(p_path);
-		Leave("end fill path");
-		return true;
-	}
-
-	bool StrokePath(const MCCustomPrinterPath& p_path, const MCCustomPrinterStroke& p_stroke, const MCCustomPrinterPaint& p_paint, const MCCustomPrinterTransform& p_transform, const MCCustomPrinterRectangle& p_clip)
-	{
-		Enter("begin stroke path with clip (%f, %f)-(%f, %f)", 
-				p_clip . left, p_clip . top, p_clip . right, p_clip . bottom);
-		PrintPath(p_path);
-		Leave("end stroke path");
-		return true;
-	}
-
-	bool DrawImage(const MCCustomPrinterImage& p_image, const MCCustomPrinterTransform& p_transform, const MCCustomPrinterRectangle& p_clip)
-	{
-		static const char *s_image_types[] =
-		{
-			"none",
-			"unmasked",
-			"sharp masked",
-			"soft masked",
-			"gif",
-			"jpeg",
-			"png"
-		};
-		Enter("begin image with clip (%f, %f)-(%f, %f) of type %s", 
-				p_clip . left, p_clip . top, p_clip . right, p_clip . bottom, s_image_types[p_image . type]);
-		Leave("end image");
-		return true;
-	}
-
-	bool DrawText(const MCCustomPrinterGlyph *glyphs, uint32_t glyph_count, const char *text_bytes, uint32_t text_byte_count, const uint32_t *clusters, const MCCustomPrinterFont& font, const MCCustomPrinterPaint& paint, const MCCustomPrinterTransform& transform, const MCCustomPrinterRectangle& p_clip)
-	{
-		Enter("begin text '%s' with clip (%f, %f)-(%f, %f)", text_bytes, 
-				p_clip . left, p_clip . top, p_clip . right, p_clip . bottom);
-		for(uint32_t i = 0; i < glyph_count; i++)
-			Print("glyph %d at (%f, %f)", glyphs[i] . id, glyphs[i] . x, glyphs[i] . y);
-		Leave("end text");
-		return true;
-	}
-
-	bool MakeAnchor(const MCCustomPrinterPoint& p_position, const char *p_name)
-	{
-		Print("anchor '%s' at (%f, %f)", p_name, p_position . x, p_position . y);
-		return true;
-	}
-
-	bool MakeLink(const MCCustomPrinterRectangle& p_area, const char *p_link, MCCustomPrinterLinkType p_type)
-	{
-		Print("%s link to '%s' at (%f, %f, %f, %f)",
-			p_type == kMCCustomPrinterLinkUnspecified ? "unspecified" :
-			p_type == kMCCustomPrinterLinkAnchor ? "anchor" :
-			p_type == kMCCustomPrinterLinkURI ? "uri" : "invalid",
-			p_link, p_area . left, p_area . top, p_area . right, p_area . bottom);
-		return true;
-	}
-
-	bool MakeBookmark(const MCCustomPrinterPoint& p_position, const char *p_title, uint32_t p_depth, bool p_closed)
-	{
-		Print("bookmark '%s' at (%f, %f) with depth (%d) %s", p_title, p_position.x, p_position.y, p_depth, p_closed ? "closed" : "");
-		return true;
-	}
-
-private:
-	void PrintPath(const MCCustomPrinterPath& p_path)
-	{
-		uint32_t i, j;
-		i = j = 0;
-		while(p_path . commands[i] != kMCCustomPrinterPathEnd)
-		{
-			switch(p_path . commands[i++])
-			{
-			case kMCCustomPrinterPathMoveTo:
-				Print("move to (%f, %f)", p_path . coords[j] . x, p_path . coords[j] . y);
-				j++;
-				break;
-			case kMCCustomPrinterPathLineTo:
-				Print("line to (%f, %f)", p_path . coords[j] . x, p_path . coords[j] . y);
-				j++;
-				break;
-			case kMCCustomPrinterPathQuadraticTo:
-				Print("quadratic via (%f, %f) to (%f, %f)",
-							p_path . coords[j] . x, p_path . coords[j] . y,
-							p_path . coords[j + 1] . x, p_path . coords[j + 1] . y);
-				j += 2;
-				break;
-			case kMCCustomPrinterPathCubicTo:
-				Print("quadratic via (%f, %f) and (%f, %f) to (%f, %f)",
-							p_path . coords[j] . x, p_path . coords[j] . y,
-							p_path . coords[j + 1] . x, p_path . coords[j + 1] . y,
-							p_path . coords[j + 2] . x, p_path . coords[j + 2] . y);
-				j += 3;
-				break;
-			case kMCCustomPrinterPathClose:
-				Print("close");
-				break;
-			case kMCCustomPrinterPathEnd:
-				MCUnreachable();
-			}
-		}
-	}
-
-	void Enter(const char *p_format, ...)
-	{
-		va_list args;
-		va_start(args, p_format);
-		PrintWithArgs(p_format, args);
-		va_end(args);
-
-		m_indent += 1;
-	}
-
-	void Print(const char *p_format, ...)
-	{
-		va_list args;
-		va_start(args, p_format);
-		PrintWithArgs(p_format, args);
-		va_end(args);
-	}
-
-	void Leave(const char *p_format, ...)
-	{
-		m_indent -= 1;
-
-		va_list args;
-		va_start(args, p_format);
-		PrintWithArgs(p_format, args);
-		va_end(args);
-	}
-
-	void PrintWithArgs(const char *p_format, va_list args)
-	{
-		static const char *s_spaces = "                                                                            ";
-		fprintf(m_stream, "%.*s", m_indent * 2, s_spaces);
-		vfprintf(m_stream, p_format, args);
-		fprintf(m_stream, "\n");
-	}
-
-	FILE *m_stream;
-	const char *m_error;
-	uint32_t m_indent;
-};
-
-#endif
-
-////////////////////////////////////////////////////////////////////////////////
-
 typedef MCCustomPrintingDevice *(*MCCustomPrinterCreateProc)(void);
 
 bool MCCustomPrinterCreate(MCStringRef p_destination, MCStringRef p_filename, MCArrayRef p_options, MCCustomPrinter*& r_printer)
@@ -2170,16 +1685,7 @@ bool MCCustomPrinterCreate(MCStringRef p_destination, MCStringRef p_filename, MC
 		else
 			t_device = nil;
 	}
-#ifdef _DEBUG
-	else if (MCStringIsEqualToCString(p_destination, "debug", kMCCompareCaseless))
-		t_device = new (nothrow) MCDebugPrintingDevice;
-#endif
 
-#ifdef _DEBUG
-	if (t_device != nil)
-		t_device = new (nothrow) MCLoggingPrintingDevice(t_device);
-#endif
-	
 	if (t_device == nil)
     {
         return false;

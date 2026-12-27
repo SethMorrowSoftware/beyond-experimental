@@ -195,7 +195,6 @@ public:
 	void fillpath(MCPath *path, bool p_evenodd = true);
 
 	void draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty, const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length, const char *fontname, uint2 fontsize, uint2 fontstyle, MCFontStruct *font, const MCRectangle& trect);
-	void drawpict(uint1 *data, uint4 length, bool embed, const MCRectangle& drect, const MCRectangle& crect);
 	void drawimage(const MCImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy);
 
 	void drawlink(MCStringRef link, const MCRectangle& region);
@@ -241,11 +240,9 @@ protected:
 	virtual void endcomposite(MCRegionRef p_clip_region) = 0;
 
 private:
-	uint1 f_quality;
 	uint1 f_function;
 	uint1 f_opacity;
 	MCRectangle f_clip;
-	MCFontStruct *f_font;
 	MCMarkStroke *f_stroke;
 	MCMarkFill *f_fill_foreground;
 	MCMarkFill *f_fill_background;
@@ -288,8 +285,6 @@ enum MCMarkType
 	MARK_TYPE_ROUND_RECTANGLE,
 	MARK_TYPE_ARC,
 	MARK_TYPE_IMAGE,
-	MARK_TYPE_METAFILE,
-	MARK_TYPE_EPS,
 	MARK_TYPE_THEME,
 	MARK_TYPE_GROUP,
 	MARK_TYPE_LINK,
@@ -348,15 +343,6 @@ struct MCMarkImage
     
     // SN-2014-08-25: [[ Bug 13187 ]] Added to allow listing of MarkImages
     MCMarkImage *previous;
-};
-
-struct MCMarkMetafile
-{
-	bool embedded;
-	void *data;
-	uint4 data_length;
-	MCRectangle src_area;
-	MCRectangle dst_area;
 };
 
 struct MCMarkText
@@ -457,7 +443,6 @@ struct MCMark
 		MCMarkRoundRectangle round_rectangle;
 		MCMarkArc arc;
 		MCMarkImage image;
-		MCMarkMetafile metafile;
 		MCMarkText text;
 		MCMarkTheme theme;
 		MCMarkGroup group;

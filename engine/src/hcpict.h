@@ -15,9 +15,8 @@ You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // A decoder for QuickDraw pictures (PICT resources and files), for the
-// HyperCard importer: the engine has no PICT support of its own
-// (MCGraphicsContext::drawpict is a stub on every platform). It depends on
-// nothing in the engine, so that it can be tested alone.
+// HyperCard importer: the engine has no PICT support of its own.
+// It depends on nothing in the engine, so that it can be tested alone.
 
 #ifndef __HCPICT_H
 #define __HCPICT_H

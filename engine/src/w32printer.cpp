@@ -46,25 +46,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ///////////////////////////////////////////////////////////////////////////////
 
-extern void Windows_RenderMetaFile(HDC p_color_dc, HDC p_mask_dc, uint1 *p_data, uint4 p_length, const MCRectangle& p_dst_rect);
-
 extern bool MCGImageSplitHBITMAPWithMask(HDC p_dc, MCGImageRef p_image, HBITMAP &r_bitmap, HBITMAP &r_mask);
 extern bool create_temporary_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bitmap, void*& r_bits);
-
-///////////////////////////////////////////////////////////////////////////////
-
-inline XFORM MCGAffineTransformToXFORM(const MCGAffineTransform &p_transform)
-{
-	XFORM t_xform;
-	t_xform.eM11 = p_transform.a;
-	t_xform.eM12 = p_transform.b;
-	t_xform.eM21 = p_transform.c;
-	t_xform.eM22 = p_transform.d;
-	t_xform.eDx = p_transform.tx;
-	t_xform.eDy = p_transform.ty;
-
-	return t_xform;
-}
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -90,7 +73,7 @@ inline int32_t PointsToThousandthsInch(int32_t p_value)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-static void Win32GetDefaultPrinter(MCStringRef &r_printer)
+static void WindowsGetDefaultPrinter(MCStringRef &r_printer)
 {
 	DWORD t_size;
 	t_size = 0;
@@ -104,17 +87,6 @@ static void Win32GetDefaultPrinter(MCStringRef &r_printer)
 	else
 		// (the size counts the null character at its end)
 		/* UNCHECKED */ MCStringCreateWithChars(t_buffer.Ptr(), t_size - 1, r_printer);
-}
-
-static void Win32GetProfileString(const wchar_t *p_app, const wchar_t *p_key, const wchar_t *p_default, MCStringRef &r_string)
-{
-	MCAutoArray<unichar_t> t_buffer;
-	/* UNCHECKED */ t_buffer.New(256);
-
-	DWORD t_size;
-	t_size = GetProfileStringW(p_app, p_key, p_default, t_buffer.Ptr(), t_buffer.Size());
-	
-	/* UNCHECKED */ MCStringCreateWithChars(t_buffer.Ptr(), t_size, r_string);
 }
 
 static HANDLE Win32OpenPrinter(MCStringRef p_name)
@@ -132,26 +104,6 @@ static HANDLE Win32OpenPrinter(MCStringRef p_name)
 		return NULL;
 
 	return t_printer;
-}
-
-static void WindowsGetDefaultPrinter(MCStringRef &r_printer)
-{
-	if (MCOSVersionGetCurrent() >= MCOSVersionMake(5,0,0))
-		Win32GetDefaultPrinter(r_printer);
-	else
-	{
-		MCAutoStringRef t_string;
-		Win32GetProfileString(L"windows", L"device", L",,,", &t_string);
-
-		if (!MCStringIsEmpty(*t_string))
-		{
-			uindex_t t_comma;
-			if (MCStringFirstIndexOfChar(*t_string, ',', 0, kMCStringOptionCompareExact, t_comma))
-				/* UNCHECKED */ MCStringCopySubstring(*t_string, MCRangeMake(0, t_comma), r_printer);
-			else
-				r_printer = MCValueRetain(kMCEmptyString);
-		}
-	}
 }
 
 static DEVMODEW *WindowsGetPrinterInfo(MCStringRef p_printer_name, DEVMODEW *p_indevmode = NULL)
@@ -1056,12 +1008,6 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 				DeleteObject(t_src_mask);
 			RestoreDC(t_dc, -1);
 			SetGraphicsMode(t_dc, GM_COMPATIBLE);
-		}
-		break;
-
-		case MARK_TYPE_METAFILE:
-		{
-			Windows_RenderMetaFile(t_dc, NULL, (uint1 *)p_mark -> metafile . data, p_mark -> metafile . data_length, p_mark -> metafile . dst_area);
 		}
 		break;
 	}
