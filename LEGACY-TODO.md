@@ -146,7 +146,7 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 - [engine/engine.gyp:146](engine/engine.gyp#L146) `Really nasty hack to prevent this from being treated as a path`
 - [engine/src/font.cpp:431](engine/src/font.cpp#L431) `This is a really ugly hack to get LTR/RTL overrides working correctly -`
 - [engine/src/font.cpp:448](engine/src/font.cpp#L448) `Another ugly hack - this time, to avoid incoming strings being coerced`
-- [engine/src/line.h:46](engine/src/line.h#L46) `Dirty hack`
+- [engine/src/line.h:50](engine/src/line.h#L50) `Dirty hack`
 - [engine/src/mac-dialog.mm:437](engine/src/mac-dialog.mm#L437) `MW-2014-07-25: [[ Bug 12250 ]] Hack to find tableview inside the savepanel so we can force`
 - [engine/src/mac-dialog.mm:458](engine/src/mac-dialog.mm#L458) `MW-2014-07-25: [[ Bug 12250 ]] Use the hack from:`
 - [engine/src/mcutility.h:300](engine/src/mcutility.h#L300) `inline char *MC_strchr(const char *s, int c) // HACK for bug in GCC 2.5.x`
@@ -302,7 +302,7 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/java/com/runrev/android/nativecontrol/NativeControl.java:84](engine/src/java/com/runrev/android/nativecontrol/NativeControl.java#L84) `TODO - rework and implement`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1150](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1150) `TODO 삭제 대상`
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
-- [engine/src/line.cpp:402](engine/src/line.cpp#L402) `TODO: when cx > line width, return the last block in visual order`
+- [engine/src/line.cpp:406](engine/src/line.cpp#L406) `TODO: when cx > line width, return the last block in visual order`
 - [engine/src/lnx-window.cpp:708](engine/src/lnx-window.cpp#L708) `TODO: initial input focus`
 - [engine/src/lnx-window.cpp:716](engine/src/lnx-window.cpp#L716) `TODO: is this just another way of ensuring on-top-ness?`
 - [engine/src/lnxans.cpp:415](engine/src/lnxans.cpp#L415) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
@@ -411,9 +411,9 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/player-platform.cpp:2083](engine/src/player-platform.cpp#L2083) `COCOA-TODO: MCPlayer::getnodes();`
 - [engine/src/player-platform.cpp:2089](engine/src/player-platform.cpp#L2089) `COCOA-TODO: MCPlayer::gethotspots();`
 - [engine/src/player-platform.cpp:2623](engine/src/player-platform.cpp#L2623) `TODO: Update this ugly way of adding the inner shadow 'manually'`
-- [engine/src/segment.cpp:108](engine/src/segment.cpp#L108) `TODO: implement`
-- [engine/src/segment.cpp:386](engine/src/segment.cpp#L386) `TODO: vertical alignment`
-- [engine/src/segment.cpp:556](engine/src/segment.cpp#L556) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
+- [engine/src/segment.cpp:112](engine/src/segment.cpp#L112) `TODO: implement`
+- [engine/src/segment.cpp:390](engine/src/segment.cpp#L390) `TODO: vertical alignment`
+- [engine/src/segment.cpp:560](engine/src/segment.cpp#L560) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
 - [engine/src/sha1.cpp:24](engine/src/sha1.cpp#L24) `TODO: can we do this in an endian-proof way?`
 - [engine/src/socket_events.cpp:273](engine/src/socket_events.cpp#L273) `TODO - look in to this further:`
 - [engine/src/srvcgi.cpp:1122](engine/src/srvcgi.cpp#L1122) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
