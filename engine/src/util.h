@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 #include "typedefs.h"
 #include "objecthandle.h"
+#include "filepath.h"
 #include "numbertext.h"
 
 typedef struct
@@ -170,7 +171,6 @@ extern void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask);
 //extern void MCU_path2std(char *dptr);
 //extern bool MCU_path2native(MCStringRef p_path, MCStringRef& r_native_path);
 //extern void MCU_path2native(char *dptr);
-extern void MCU_fix_path(MCStringRef in, MCStringRef& r_out);
 extern void MCU_base64encode(MCDataRef in, MCStringRef &out);
 extern void MCU_base64decode(MCStringRef in, MCDataRef &out);
 extern void MCU_urldecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
