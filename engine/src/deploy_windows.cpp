@@ -818,7 +818,7 @@ static void MCWindowsResourcesFinalizeData(MCWindowsResources& self)
 	{
 		for(uint32_t i = 0; i < self . table . entry_count; i++)
 			MCWindowsResourcesFinalize(self . table . entries[i]);
-		delete[] self . table . entries;
+		free(self . table . entries);
 
 		self . is_table = false;
 	}
@@ -974,7 +974,7 @@ static bool MCWindowsResourcesAddIcon(MCWindowsResources& self, MCStringRef p_ic
 	t_grpicon_data = NULL;
 	if (t_success)
 	{
-		t_grpicon_data = new (nothrow) uint8_t[sizeof_GRPICONDIR + sizeof_GRPICONDIRENTRY * t_dir . idCount];
+		t_grpicon_data = (uint8_t *)malloc(sizeof_GRPICONDIR + sizeof_GRPICONDIRENTRY * t_dir . idCount);
 		if (t_grpicon_data == NULL)
 			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
 	}
@@ -1020,8 +1020,10 @@ static bool MCWindowsResourcesAddIcon(MCWindowsResources& self, MCStringRef p_ic
 		{
 			// First allocate memory and load the image data
 			uint8_t *t_image;
-			t_image = new (nothrow) uint8_t[t_entries[i] . dwBytesInRes];
-			if (t_image != NULL)
+			t_image = (uint8_t *)malloc(t_entries[i] . dwBytesInRes);
+			if (t_image == NULL && t_entries[i] . dwBytesInRes != 0)
+				t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			if (t_success)
 				t_success = MCDeployFileReadAt(t_icon, t_image, t_entries[i] . dwBytesInRes, t_entries[i] . dwImageOffset);
 
 			// Now try to create a new resource
@@ -1036,10 +1038,10 @@ static bool MCWindowsResourcesAddIcon(MCWindowsResources& self, MCStringRef p_ic
 				t_image = NULL;
 			}
 
-			delete[] t_image;
+			free(t_image);
 		}
 
-	delete[] t_grpicon_data;
+	free(t_grpicon_data);
 	delete[] t_entries;
 
 	MCDeployFileClose(t_icon);
@@ -1469,9 +1471,12 @@ static bool MCWindowsReadResourceDir(MCDeployFileRef p_file, uint32_t p_address,
 	// Make sure we have enough room in the table.
 	r_resources . is_table = true;
 	r_resources . table . entry_count = t_dir . NumberOfIdEntries + t_dir . NumberOfNamedEntries;
-	r_resources . table . entries = new (nothrow) MCWindowsResources[r_resources . table . entry_count];
-	if (r_resources . table . entries == NULL)
+	r_resources . table . entries = (MCWindowsResources *)malloc(sizeof(MCWindowsResources) * r_resources . table . entry_count);
+	if (r_resources . table . entries == NULL && r_resources . table . entry_count != 0)
+	{
+		r_resources . table . entry_count = 0;
 		return MCDeployThrow(kMCDeployErrorNoMemory);
+	}
 
 	for(uint32_t i = 0; i < r_resources . table . entry_count; i++)
 		MCWindowsResourcesInitialize(r_resources . table . entries[i]);

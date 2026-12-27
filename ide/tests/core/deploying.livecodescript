@@ -101,6 +101,8 @@ private function _Deploy pPlatform, pParameters
    end repeat
    if pPlatform is "windows" then
       _internal deploy windows pParameters
+   else if pPlatform is "macosx" then
+      _internal deploy macosx pParameters
    else
       _internal deploy linux pParameters
    end if
@@ -218,6 +220,72 @@ on TestAnIconForAnEngineThatHasNone
    TestAssert "   which sizes it has", _NumberAt(tResources["14/111/1033"], 4, 2) is 2
 end TestAnIconForAnEngineThatHasNone
 
+on TestAnIconThatIsCutShortIsAnError
+   local tParameters, tIcon
+   put _Icon("40,1000") into tIcon
+   _Write "engine.exe", _WindowsEngine()
+   _Write "short.ico", byte 1 to 500 of tIcon
+   _Write "huge.ico", byte 1 to 30 of tIcon & _Number(4294967280, 4) & byte 35 to -1 of tIcon
+   put "engine.exe" into tParameters["engine"]
+   put "app.exe" into tParameters["output"]
+   put "short.ico" into tParameters["appicon"]
+   TestAssertIs "one that ends early", _Deploy("windows", tParameters), "could not load app icon"
+   put "huge.ico" into tParameters["appicon"]
+   TestAssertIs "one that says it is of 4 GB", _Deploy("windows", tParameters), "could not load app icon"
+end TestAnIconThatIsCutShortIsAnError
+
+----------------------------------------------------------------
+-- An app for the Mac
+
+private function _Segment pName, pSectionName, pAt, pSize
+   local tSection, tHasSection
+   put 0 into tHasSection
+   if pSectionName is not empty then
+      put _Padded(pSectionName, 16) & _Padded(pName, 16) & _Number(pAt, 8) & _Number(pSize, 8) & _Number(pAt, 4) & _Bytes(0, 28) into tSection
+      put 1 into tHasSection
+   end if
+   return _Command(25, _Padded(pName, 16) & _Number(pAt, 8) & _Number(pSize, 8) & _Number(pAt, 8) & _Number(pSize, 8) \
+         & _Bytes(0, 8) & _Number(tHasSection, 4) & _Bytes(0, 4) & tSection)
+end _Segment
+
+private function _Command pKind, pBytes
+   return _Number(pKind, 4) & _Number(the number of bytes of pBytes + 8, 4) & pBytes
+end _Command
+
+-- For a 64-bit Intel Mac: that it uses Cocoa, where the stack goes, what
+-- follows it, and a number for the app
+private function _MacEngine
+   local tCommands
+   put _Command(12, _Number(24, 4) & _Bytes(0, 12) & _Padded("/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa", 64)) \
+         & _Segment("__PROJECT", "__project", 4096, 4096) & _Segment("__LINKEDIT", empty, 8192, 16) & _Command(27, _Bytes(7, 16)) into tCommands
+   return _Padded(_Number(4277009103, 4) & _Number(16777223, 4) & _Number(3, 4) & _Number(2, 4) & _Number(4, 4) \
+         & _Number(the number of bytes of tCommands, 4) & _Bytes(0, 8) & tCommands, 4096) \
+         & _Padded("the project" & numToByte(255), 4096) & "what follows it."
+end _MacEngine
+
+private function _Project pFile
+   _internal extract "__PROJECT" "__project" from (sFolder & "/" & pFile)
+   return it
+end _Project
+
+on TestAnAppForTheMacGetsAStack
+   local tParameters, tApp, tProject
+   _Write "engine", _MacEngine()
+   _Write "stack.livecodescript", "script `TheStackOfTheApp`"
+   put "engine" into tParameters["engine"]
+   put "stack.livecodescript" into tParameters["stackfile"]
+   put "app" into tParameters["output"]
+   put "61626364-6566-6768-696a-6b6c6d6e6f70" into tParameters["uuid"]
+   TestAssertIs "the app is made", _Deploy("macosx", tParameters), empty
+
+   put _Read("app") into tApp
+   put _Project("app") into tProject
+   TestAssert "with a stack", the number of bytes of tProject > 0 and tProject is not _Project("engine")
+   TestAssert "   where the engine's was", byte 4097 to 4096 + the number of bytes of tProject of tApp is tProject
+   TestAssertIs "what follows it", byte 4097 + the number of bytes of tProject to -1 of tApp, "what follows it."
+   TestAssert "a number of its own", byte 1 to 4096 of tApp contains "abcdefghijklmnop"
+end TestAnAppForTheMacGetsAStack
+
 ----------------------------------------------------------------
 -- What is open when all is done
 
@@ -252,19 +320,12 @@ on TestTheEngineOfAnAppForLinuxIsClosed
    end repeat
 end TestTheEngineOfAnAppForLinuxIsClosed
 
--- The start of an app for a 64-bit Intel Mac: one segment, with one section
 on TestWhatAPartIsReadFromIsClosed
-   local tApp
-   put _Number(4277009103, 4) & _Number(16777223, 4) & _Number(3, 4) & _Number(2, 4) & _Number(1, 4) & _Number(152, 4) & _Bytes(0, 8) into tApp
-   put _Number(25, 4) & _Number(152, 4) & _Padded("__PROJECT", 16) & _Bytes(0, 40) & _Number(1, 4) & _Bytes(0, 4) after tApp
-   put _Padded("__project", 16) & _Padded("__PROJECT", 16) & _Bytes(0, 8) & _Number(12, 8) & _Number(200, 4) & _Bytes(0, 28) after tApp
-   _Write "app", _Padded(tApp, 200) & "the project" & numToByte(255) & "and more"
-   _internal extract "__PROJECT" "__project" from (sFolder & "/app")
-   TestAssertIs "a part of an app", it, "the project" & numToByte(255)
+   _Write "app", _MacEngine()
+   TestAssertIs "a part of an app", byte 1 to 13 of _Project("app"), "the project" & numToByte(255) & numToByte(0)
    _TestIsClosed "app"
-   
+
    _Write "app", "this is no app, and has no parts"
-   _internal extract "__PROJECT" "__project" from (sFolder & "/app")
-   TestAssertIs "what is no app has none", it, empty
+   TestAssertIs "what is no app has none", _Project("app"), empty
    _TestIsClosed "app"
 end TestWhatAPartIsReadFromIsClosed

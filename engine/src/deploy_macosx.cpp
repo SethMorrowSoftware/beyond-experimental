@@ -1505,7 +1505,7 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
 	{
 		for(uint32_t i = 0; i < t_command_count; i++)
 			free(t_commands[i]);
-		delete[] t_commands;
+		MCMemoryDeleteArray(t_commands);
 	}
     
 	return t_success;
@@ -1873,7 +1873,7 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 	{
 		for(uint32_t i = 0; i < t_command_count; i++)
 			free(t_commands[i]);
-		delete[] t_commands;
+		MCMemoryDeleteArray(t_commands);
 	}
 	
 	return t_success;
@@ -2683,7 +2683,7 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 	{
 		for(uint32_t i = 0; i < t_command_count; i++)
 			free(t_commands[i]);
-		delete[] t_commands;
+		MCMemoryDeleteArray(t_commands);
 	}
 
 	return t_success;
@@ -2848,7 +2848,7 @@ template<typename T> static bool MCDeployExtractArchCallbackBody(MCDeployExtract
 	{
 		for(uint32_t i = 0; i < t_command_count; i++)
 			free(t_commands[i]);
-		delete[] t_commands;
+		MCMemoryDeleteArray(t_commands);
 	}
 	
 	return context -> offset == 0;

@@ -1324,6 +1324,7 @@ void MCIdeExtract::exec_ctxt(MCExecContext& ctxt)
     {
         MCAutoStringRef t_string;
         /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t*)t_data, t_data_size, &t_string);
+        MCMemoryDeallocate(t_data);
         ctxt . SetItToValue(*t_string);
     }
     else
