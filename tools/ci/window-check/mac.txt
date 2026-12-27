@@ -1353,11 +1353,7 @@ it is full screen when it opens
   the window of Main: 1024x768 at 0,0, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
   on the screen, from the front: Main
   --
-  suspendStack of Main
-  focusOut of Main
-  resumeStack of Main
-  a script sees Main: 300x200 at 200,150, frame 0,28,0,0, mode 1
-  the window of Main: 300x200 at 200,150, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
+  a script sees Main: 300x200 at 200,150, frame 200,178,524,418, mode 1
   --
   closeCard of Main
   closeStack of Main
@@ -1477,6 +1473,71 @@ it is resized while it is full screen
   resumeStack of Main
   a script sees Main: 300x200 at 200,150, frame 0,28,0,0, mode 1
   the window of Main: 300x200 at 200,150, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
+
+it is full screen when it opens, and then again
+  preOpenStack of Main
+  preOpenCard of Main
+  openStack of Main
+  openCard of Main
+  a script sees Main: 1024x768 at 0,0, frame 0,28,0,0, mode 1, full screen
+  open are Main; the topStack is Main, the defaultStack Main
+  the window of Main: 1024x768 at 0,0, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
+  on the screen, from the front: Main
+  --
+  a script sees Main: 300x200 at 200,150, frame 200,178,524,418, mode 1
+  --
+  suspendStack of Main
+  focusOut of Main
+  resumeStack of Main
+  a script sees Main: 300x200 at 200,150, frame 200,178,524,418, mode 1, full screen
+  --
+  suspendStack of Main
+  focusOut of Main
+  resumeStack of Main
+  a script sees Main: 300x200 at 200,150, frame 200,178,524,418, mode 1
+  --
+  a script sees Main: 300x200 at 100,100, frame 0,28,0,0, mode 1
+  the window of Main: 300x200 at 100,100, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
+
+it makes itself full screen as it opens
+  preOpenStack of Main
+  preOpenCard of Main
+  openStack of Main
+  openCard of Main
+  a script sees Main: 1024x768 at 0,0, frame 0,28,0,0, mode 1, full screen
+  open are Main; the topStack is Main, the defaultStack Main
+  the window of Main: 1024x768 at 0,0, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
+  on the screen, from the front: Main
+  --
+  suspendStack of Main
+  focusOut of Main
+  resumeStack of Main
+  a script sees Main: 300x200 at 200,150, frame 200,178,524,418, mode 1
+  --
+  focusOut of Main
+  suspendStack of Main
+  focusOut of Main
+  a script sees Main: 300x200 at 200,150, frame 200,178,524,418, mode 1, not visible
+  the window of Main: is gone
+  on the screen, from the front: nothing
+  --
+  resumeStack of Main
+  a script sees Main: 300x200 at 200,150, frame 200,178,524,418, mode 1
+  the window of Main: 1024x768 at 0,0, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
+  on the screen, from the front: Main
+
+it is full screen when it opens, and the card is not scaled
+  preOpenStack of Main
+  preOpenCard of Main
+  openStack of Main
+  openCard of Main
+  a script sees Main: 300x200 at 362,284, frame 724,596,0,0, mode 1, full screen
+  open are Main; the topStack is Main, the defaultStack Main
+  the window of Main: 1024x768 at 0,0, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
+  on the screen, from the front: Main
+  --
+  a script sees Main: 300x200 at 200,150, frame 162,106,162,134, mode 1
+  the window of Main: 300x200 at 362,284, frame 0,28,0,0, title, close box, minimize box, can be sized, maximize box, active, has the keyboard, from 0x0 to 99999x99999
 
 full screen, exactFit
   preOpenStack of Main

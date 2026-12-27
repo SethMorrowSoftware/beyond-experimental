@@ -255,6 +255,19 @@ def scenarios(kind):
          after(['set the fullscreen of %s to true' % MAIN, 'set the rect of %s to 100,100,300,300' % MAIN,
                 'set the fullscreen of %s to false' % MAIN])),
     ]
+    if kind == 'mac':
+        # (Its window stays as large as the screen there, until a script gives it a rect)
+        script = 'set the script of %s to "on preOpenStack" & return & "set the fullscreen of me to true" & return & "end preOpenStack"'
+        out += [
+            ('it is full screen when it opens, and then again', make('Main') + ['do set the fullscreen of %s to true' % MAIN] +
+             after(['go ' + MAIN, 'set the fullscreen of %s to false' % MAIN, 'set the fullscreen of %s to true' % MAIN,
+                    'set the fullscreen of %s to false' % MAIN, 'set the rect of %s to 100,100,400,300' % MAIN])),
+            ('it makes itself full screen as it opens', make('Main') + ['do ' + script % MAIN] +
+             after(['go ' + MAIN, 'set the fullscreen of %s to false' % MAIN, 'hide ' + MAIN, 'show ' + MAIN])),
+            ('it is full screen when it opens, and the card is not scaled', make('Main') + [
+                'do set the fullscreenMode of %s to "noScale"' % MAIN, 'do set the fullscreen of %s to true' % MAIN] +
+             after(['go ' + MAIN, 'set the fullscreen of %s to false' % MAIN])),
+        ]
     for how in ('exactFit', 'letterbox', 'noBorder', 'noScale', 'showAll'):
         out.append(('full screen, ' + how, opened('Main') + ['do set the fullscreenMode of %s to "%s"' % (MAIN, how)] +
                     after(['set the fullscreen of %s to true' % MAIN, 'set the fullscreen of %s to false' % MAIN])))
