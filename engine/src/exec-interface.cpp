@@ -3724,7 +3724,7 @@ static void MCInterfaceTellOfSnapshot(MCExecContext& ctxt, MCSnapshotOutcome p_o
 	if (p_outcome == kMCSnapshotOutcomeComplete)
 	{
 		MCAutoValueRef t_result;
-		if (MCresult -> copyasvalueref(&t_result) && MCValueGetTypeCode(*t_result) == kMCValueTypeCodeString &&
+		if (MCScriptResultCopy(&t_result) && MCValueGetTypeCode(*t_result) == kMCValueTypeCodeString &&
 			(MCStringIsEqualToCString((MCStringRef)*t_result, kMCScreenNotAllowed, kMCStringOptionCompareExact) ||
 			 MCStringIsEqualToCString((MCStringRef)*t_result, kMCScreenNotAvailable, kMCStringOptionCompareExact)))
 			ctxt . SetTheResultToEmpty();

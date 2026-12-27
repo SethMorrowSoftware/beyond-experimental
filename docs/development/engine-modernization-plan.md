@@ -1018,13 +1018,13 @@ they are signals, not quality judgements.
 * `globals.h` declares 20 variables, 306 before section 2.7. `MCscreen` is used by
   162 files, `MCdefaultstackptr` by 83, `MCdispatcher` by 74. `test_engine_map.py`
   refuses a new one.
-* 26 files that every platform shares include a header of one platform, and four
-  headers include themselves through others. New ones are refused too, and so is
-  what a file of the script language newly includes of the rest of the engine.
+* 11 files that every platform shares include a header of one platform. New ones
+  are refused, and so is what a file of the script language newly includes of the
+  rest of the engine.
 * Execution has one header for each thing that it declares, but is still spread
   across `exec.cpp`, `exec-*.cpp`, commands, functions, expressions, dispatch and
   object code. File names do not make a reliable boundary.
-* The largest files are `module-canvas.cpp` (7,196 lines), `object.cpp` (7,106)
+* The largest files are `module-canvas.cpp` (7,196 lines), `object.cpp` (5,716)
   and `dskmac.cpp` (5,041).
 * About 2,000 `UNCHECKED` comments mark calls whose failure is not looked at. They
   do not say which cannot fail and which are ignored.
