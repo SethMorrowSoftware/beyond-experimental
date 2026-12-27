@@ -1545,9 +1545,15 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 	// MW-2010-01-06: If there is link text, then draw a link
 	if ((fontstyle & FA_LINK) != 0 && getlinktext() != nil)
 	{
-		MCRectangle t_box;
+		MCRectangle t_box, t_shown;
 		MCU_set_rect(t_box, x - 1, y - t_ascent, getwidth(dc, cx) + 3, t_ascent + t_descent);
-		dc -> drawlink(getlinktext(), t_box);
+		
+		// OXT-Beyond: a line above or below the part that is printed is drawn for
+		//   the ends of its letters that reach into it (MCParagraph::draw). Its
+		//   links are not on the page: nobody sees what there is to click.
+		t_shown = dc -> getclip();
+		if (t_box . y < t_shown . y + t_shown . height && t_box . y + t_box . height > t_shown . y)
+			dc -> drawlink(getlinktext(), t_box);
 	}
 }
 

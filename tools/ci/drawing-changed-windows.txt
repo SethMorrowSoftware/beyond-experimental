@@ -33,6 +33,7 @@ screen/text-hebrew-*    a number in a label from right to left is not back to fr
 screen/text-mixed-*     a Hebrew word in a label from left to right is not back to front
 screen/text-nofont-*    a Hebrew word in a label from left to right is not back to front
 screen/text-thai-*      the marks above and below letters are not moved the wrong way
+screen/field-bidi       a letter that its font moves closer to the next one, from right to left, is moved towards that one
 
 # engine/src/w32printer.cpp; tools/ci/windows_print_check.py compares the text of a
 # page with the field's
