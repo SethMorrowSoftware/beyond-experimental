@@ -717,7 +717,7 @@
 			'src/mblandroid-theme.cpp',
 			'src/windows-theme.cpp',
 			
-			# Other files
+			# Group "Sockets"
 			'src/socket_address.cpp',
 			'src/socket_events.cpp',
 			'src/socket_io.cpp',
@@ -725,6 +725,7 @@
 			'src/socket_open.cpp',
 			'src/socket_resolve.cpp',
 
+			# Group "Other files"
 			'src/areachoice.h',
 			'src/clickcounter.h',
 			'src/clipboard.h',
