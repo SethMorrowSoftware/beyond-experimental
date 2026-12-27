@@ -839,6 +839,24 @@ void MCGroup::clearmfocus(void)
 	state &= ~(CS_MFOCUSED | CS_HSCROLL | CS_VSCROLL);
 }
 
+void MCGroup::dropmfocus(void)
+{
+	if (mfocused.IsValid() && mfocused->gettype() == CT_GROUP)
+		mfocused.GetAs<MCGroup>()->dropmfocus();
+	clearmfocus();
+}
+
+void MCGroup::holdmfocus(MCControl *p_control)
+{
+	if (!mfocused.IsBoundTo(p_control))
+	{
+		if (mfocused.IsValid() && mfocused->gettype() == CT_GROUP)
+			mfocused.GetAs<MCGroup>()->dropmfocus();
+		mfocused = p_control;
+	}
+	mgrabbed = True;
+}
+
 Boolean MCGroup::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)

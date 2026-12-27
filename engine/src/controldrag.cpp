@@ -32,16 +32,110 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "sellst.h"
 #include "stack.h"
+#include "card.h"
 #include "group.h"
 #include "mccontrol.h"
+#include "controldrag.h"
 #include "graphic.h"
 #include "undolst.h"
+#include "graphics_util.h"
 
 #include "scriptflow.h"
 #include "globals.h"
 #include "inputstate.h"
 #include "mctheme.h"
 #include "interface-settings.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+// What the pointer has hold of. This stays bound to a control that a handler deletes, until the
+// button comes up
+static MCControlHandle s_held;
+
+// Where the pointer is on the card of that, or was as the button came up
+static MCPoint s_pointer;
+
+void MCControlDragStart(MCControl *p_control)
+{
+	s_held = p_control;
+	p_control->getcard()->holdmfocus(p_control);
+	p_control->setstate(True, CS_MFOCUSED);
+}
+
+bool MCControlDragIsOn(void)
+{
+	return s_held.IsBound();
+}
+
+void MCControlDragSetPointer(MCCard *p_card, int2 p_x, int2 p_y)
+{
+	if (s_held.IsValid() && s_held->getcard() == p_card)
+		s_pointer = MCPointMake(p_x, p_y);
+}
+
+MCPoint MCControlDragGetPointer(void)
+{
+	return s_pointer;
+}
+
+void MCControlDragPause(int2 p_x, int2 p_y)
+{
+	s_pointer = MCPointMake(p_x, p_y);
+	if (s_held.IsValid())
+		s_held->setstate(False, CS_MOVE);
+}
+
+void MCControlDragCopy(const MCControlHandle& p_copy)
+{
+	// (A handler of what this sends may delete any of them, or wait until the button is up)
+	if (p_copy.IsValid() && MCControlDragIsOn())
+		p_copy->mfocustake(p_copy);
+
+	bool t_is_on = MCControlDragIsOn();
+	if (s_held.IsValid())
+		s_held->setstate(False, CS_MFOCUSED);
+	s_held = nullptr;
+	if (!p_copy.IsValid())
+		return;
+
+	p_copy->setstate(True, CS_MOVE);
+	if (t_is_on)
+	{
+		p_copy->setstate(True, CS_MFOCUSED);
+		s_held = p_copy;
+	}
+}
+
+MCControlHandle MCControlDragEnd(void)
+{
+	MCControlHandle t_held = s_held;
+	s_held = nullptr;
+	return t_held;
+}
+
+void MCControlDragFinish(const MCControlHandle& p_control, bool p_send_mouse_up, bool p_release)
+{
+	// (A handler may have closed it, or the pointer has taken hold of it again)
+	if (!p_control.IsValid() || !p_control->getopened() || s_held.IsBoundTo(p_control))
+		return;
+	// (It does not move while copies are made of it, but gets the mouseUp then)
+	if (p_control->getstate(CS_MOVE | CS_SIZE | CS_CREATE) ||
+	        (p_send_mouse_up && p_control->getstate(CS_MFOCUSED)))
+		MCKeptControl(p_control)->letgo(p_send_mouse_up, p_release);
+}
+
+MCControlDragByScript::MCControlDragByScript(void)
+{
+	m_held = s_held;
+	m_pointer = s_pointer;
+	s_held = nullptr;
+}
+
+MCControlDragByScript::~MCControlDragByScript(void)
+{
+	s_held = m_held;
+	s_pointer = m_pointer;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -302,6 +396,11 @@ void MCControl::start(Boolean canclone)
 				aspect = rect . height / (double)rect . width;
 			}
 		}
+
+		// A handler of what this has sent may have taken the pointer away from the control: it has
+		// clicked it, or put it into a group. (Or it has left the card, or ended this already)
+		if (opened && state & (CS_MOVE | CS_SIZE | CS_CREATE) && MCInputGetButtons() != 0)
+			MCControlDragStart(this);
 	}
 	
 	// MM-2012-11-06: [[ Property Listener ]]
@@ -374,6 +473,14 @@ void MCControl::end(bool p_send_mouse_up, bool p_release)
 	// MM-2012-11-06: [[ Property Listener ]]
 	if (oldstate & CS_SIZE)
 		signallistenerswithmessage(kMCPropertyChangedMessageTypeResizeControlEnded);
+}
+
+// The release has gone to something else: a handler has chosen another tool, or taken the
+// pointer away from the control
+void MCControl::letgo(bool p_send_mouse_up, bool p_release)
+{
+	state &= ~CS_MFOCUSED;
+	end(p_send_mouse_up, p_release);
 }
 
 void MCControl::create(int2 x, int2 y)

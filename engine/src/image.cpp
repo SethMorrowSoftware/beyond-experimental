@@ -517,17 +517,7 @@ Boolean MCImage::mup(uint2 which, bool p_release)
                     message_with_args(MCM_mouse_up, which);
 				break;
 			}
-			uint32_t t_pixwidth, t_pixheight;
-			getgeometry(t_pixwidth, t_pixheight);
-
-			if ((t_pixwidth != rect.width || t_pixheight != rect.height)
-					&& state & CS_SIZE && state & CS_EDITED)
-			{
-				crop(NULL);
-			}
-			// MM-2014-04-09: [[ Bug 11689 ]] Let end take care of unsetting the CS_SIZE flag.
-			//  Doing so here prevents resize control being sent.
-			state &= ~CS_EDITED;
+			finishcropping();
 			end(false, p_release);
 			if (state & CS_MAGNIFY)
 				magredrawdest(rect);
@@ -544,6 +534,28 @@ Boolean MCImage::mup(uint2 which, bool p_release)
 		break;
 	}
 	return True;
+}
+
+// The image has the size that a handle was dragged to with the Control key
+void MCImage::finishcropping(void)
+{
+	uint32_t t_pixwidth, t_pixheight;
+	getgeometry(t_pixwidth, t_pixheight);
+
+	if ((t_pixwidth != rect.width || t_pixheight != rect.height)
+			&& state & CS_SIZE && state & CS_EDITED)
+	{
+		crop(NULL);
+	}
+	// MM-2014-04-09: [[ Bug 11689 ]] Let end take care of unsetting the CS_SIZE flag.
+	//  Doing so here prevents resize control being sent.
+	state &= ~CS_EDITED;
+}
+
+void MCImage::letgo(bool p_send_mouse_up, bool p_release)
+{
+	finishcropping();
+	MCControl::letgo(p_send_mouse_up, p_release);
 }
 
 Boolean MCImage::doubledown(uint2 which)

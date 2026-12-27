@@ -61,6 +61,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scrollmessages.h"
 #include "widget.h"
 #include "graphics_util.h"
+#include "controldrag.h"
 
 #include "scriptflow.h"
 #include "globals.h"
@@ -645,6 +646,7 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 	// (A handler of what this sends may delete the card)
 	MCObjectKeeper t_keeper(this);
 
+	MCControlDragSetPointer(this, x, y);
 	if (!mgrabbed)
 		MCTooltipPointerMoved(x, y, this);
 	if (mgrabbed || MCU_point_in_rect(rect, x, y))
@@ -725,7 +727,7 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 
 void MCCard::mfocustake(MCControl *target)
 {
-	// (A handler of mouseLeave may delete the control, or the card)
+	// (A handler of mouseLeave may delete the control, or the card, or wait until the button is up)
 	MCObjectKeeper t_keeper(this);
 	MCControlHandle t_target = target->GetHandle();
 
@@ -733,14 +735,33 @@ void MCCard::mfocustake(MCControl *target)
 	if (newmfocused == nil || newmfocused != mfocused)
 	{
 		munfocus();
-		if (isdeleted() || !t_target.IsValid())
+		if (isdeleted() || !t_target.IsValid() || !MCControlDragIsOn())
 			return;
-		newmfocused = getobjptrforcontrol(target);
-		if (newmfocused == nil)
-			return;
-		mfocused = newmfocused;
 	}
-	MCKeptControl(mfocused->getref())->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+	holdmfocus(target);
+	MCKeptControl(target)->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+}
+
+void MCCard::holdmfocus(MCControl *p_control)
+{
+	MCControl *t_control = p_control;
+	MCObjptr *t_place;
+	while ((t_place = getobjptrforcontrol(t_control)) == nil)
+	{
+		MCObject *t_parent = t_control->getparent();
+		if (t_parent == nil || t_parent->gettype() != CT_GROUP)
+			return;
+		MCGroup *t_group = static_cast<MCGroup *>(t_parent);
+		t_group->holdmfocus(t_control);
+		t_control = t_group;
+	}
+	if (t_place != mfocused)
+	{
+		if (mfocused != NULL && mfocused->getrefasgroup() != nil)
+			mfocused->getrefasgroup()->dropmfocus();
+		mfocused = t_place;
+	}
+	mgrabbed = True;
 }
 
 void MCCard::munfocus()
@@ -929,6 +950,17 @@ Boolean MCCard::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mup(which, p_release);
+
+	MCControlHandle t_dragged;
+	if (which == Button1)
+		t_dragged = MCControlDragEnd();
+	Boolean t_handled = mup_control(which, p_release);
+	MCControlDragFinish(t_dragged, !t_handled, p_release);
+	return t_handled;
+}
+
+Boolean MCCard::mup_control(uint2 which, bool p_release)
+{
 	if (mfocused != NULL)
 	{
 		mgrabbed = False;

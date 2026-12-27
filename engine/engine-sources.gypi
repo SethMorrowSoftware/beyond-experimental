@@ -283,6 +283,7 @@
 			'src/card.h',
 			'src/cardlst.h',
 			'src/cdata.h',
+			'src/controldrag.h',
 			'src/mccontrol.h',
 			'src/cpalette.h',
 			'src/dispatch.h',

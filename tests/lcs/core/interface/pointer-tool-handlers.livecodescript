@@ -231,6 +231,26 @@ private command _Drag pWay, pMessage, pAct
    set the selectGroupedControls to false
 end _Drag
 
+private function _Rects
+   local tRects, i
+   repeat with i = 1 to the number of controls of card 1
+      put the rect of control i of card 1 & ";" after tRects
+   end repeat
+   return tRects
+end _Rects
+
+-- What goes with the pointer after the button came up. It comes over each object
+private function _Follows
+   local tRects, tLoc, i
+   put _Rects() into tRects
+   repeat with i = 1 to the number of controls of this card
+      put the loc of control i of this card into tLoc
+      drag from tLoc to tLoc
+      if _Rects() is not tRects then return "something comes to" && the short name of control i of this card
+   end repeat
+   return "nothing"
+end _Follows
+
 -- Drags pWay while a handler of pMessage does pAct (with ' for quotes). pChanges is what has
 -- changed then; pAfterUndo is what is left of that after an undo, when it takes something back
 private command _Check pWay, pMessage, pAct, pChanges, pAfterUndo
@@ -243,6 +263,7 @@ private command _Check pWay, pMessage, pAct, pChanges, pAfterUndo
    TestAssertIs tName & ", how often", gPointerDone, 1
    undo
    TestAssertIs tName & ", undone", _Changes(), pAfterUndo
+   TestAssertIs tName & ", what follows the pointer then", _Follows(), "nothing"
 end _Check
 
 -- The changes that a drag makes by itself
@@ -489,7 +510,9 @@ end TestDeletedWhenItCanBeUndone
 
 on TestGrouped
    _Check "move", "mouseDown", "group", "Button by 36,40; Button selected", "Button selected"
-   _Check "move", "selectedObjectChanged", "group", "new group at 36,36,124,84; new group selected"
+   _Check "move", "selectedObjectChanged", "group", \
+         "Button by 36,40; new group at 72,76,160,124; new group selected", \
+         "new group at 36,36,124,84; new group selected"
    _Check "move", "mouseMove", "group", "Button by 36,40; new group at 72,76,160,124; new group selected"
    _Check "move", "moveControl", "group", \
          "Button by 36,40; new group at 72,76,160,124; new group selected", \
@@ -502,7 +525,9 @@ on TestGrouped
    _Check "move both", "moveControl", "group", \
          "Button by 36,40; Field by 36,40; new group at 72,76,300,164; new group selected", \
          "new group at 36,36,264,124; new group selected"
-   _Check "copy", "selectedObjectChanged", "group", "new group at 36,36,124,84; new group selected"
+   _Check "copy", "selectedObjectChanged", "group", \
+         "new group at 36,36,124,84; new group at 72,76,160,124; copy of Button by 36,40; new group selected", \
+         "new group at 36,36,124,84; new group at 36,36,124,84; copy of Button by 0,0; new group selected"
    _Check "copy", "newButton", "group", \
          "copy of Button by 36,40; copy of Button selected", \
          "copy of Button by 0,0; copy of Button selected"
@@ -529,6 +554,21 @@ on TestGrouped
          "Button is 40,40,152,112; new group at 36,36,156,116; new group selected", \
          "new group at 36,36,124,84; new group selected"
    _Check "size group", "mouseMove", "group", "new group at 192,192,308,298; new group selected"
+   _Check "move", "mouseDown", "select the target; group", \
+         "Button by 36,40; new group at 72,76,160,124; Button selected", \
+         "new group at 36,36,124,84; Button selected"
+   _Check "move both", "mouseDown", "group", \
+         "Button by 36,40; new group at 72,36,264,124; Button selected", \
+         "new group at 36,36,264,124; Button selected"
+   _Check "size", "mouseDown", "group", \
+         "Button is 40,40,152,112; new group at 36,36,156,116; Button selected", \
+         "new group at 36,36,124,84; Button selected"
+   _Check "size", "undoChanged", "group", "new group at 36,36,124,84; new group selected"
+   _Check "new", "selectedObjectChanged", "group", \
+         "new group at 346,196,362,212; new button at 350,200,358,208; new group selected"
+   _Check "move in group", "selectedObjectChanged", "group", \
+         "Group is 202,202,304,294; One by 10,10; new group at 206,206,254,244; new group selected", \
+         "Group is 192,192,304,294; new group at 196,196,244,234; new group selected"
 end TestGrouped
 
 on TestUngrouped
@@ -553,7 +593,8 @@ on TestUngrouped
    _Check "copy group", "mouseUp", "ungroup", \
          "copy of One by -20,20; copy of Two by -20,20; copy of One,copy of Two selected"
    _Check "move in group", "selectedObjectChanged", "ungroup group 'Group'", \
-         "Group ungrouped; One by 10,10; Two by 10,10; One,Two selected"
+         "Group ungrouped; One by 10,10; Two by 10,10; One,Two selected", \
+         "Group ungrouped; One,Two selected"
    _Check "move in group", "mouseMove", "ungroup group 'Group'", "Group ungrouped; One by 10,10; One,Two selected"
    _Check "move in group", "moveControl", "ungroup group 'Group'", \
          "Group ungrouped; One by 10,10; One,Two selected", \
@@ -569,6 +610,12 @@ on TestUngrouped
    _Check "move group", "mouseDown", "ungroup group 'Group'", "Group ungrouped; One,Two selected"
    _Check "size group", "mouseDown", "ungroup group 'Group'", "Group ungrouped; One,Two selected"
    _Check "copy group", "mouseDown", "ungroup group 'Group'", "Group ungrouped; One,Two selected"
+   _Check "move in group", "mouseDown", "ungroup group 'Group'", \
+         "Group ungrouped; One by 10,10; Two by 10,10; One,Two selected", \
+         "Group ungrouped; One,Two selected"
+   _Check "size in group", "mouseDown", "ungroup group 'Group'", \
+         "Group ungrouped; One is 200,200,252,242; One,Two selected", \
+         "Group ungrouped; One,Two selected"
 end TestUngrouped
 
 on TestSomethingElseIsSelected
@@ -666,6 +713,238 @@ on TestTheCardIsLeft
    _Check "size", "resizeControl", "go card 2; go card 1", "Button is 40,40,152,112; none selected", "none selected"
    _Check "new", "newButton", "go card 2", "card 2; new button at 350,200,421,241; none selected"
 end TestTheCardIsLeft
+
+-- Copies of an object in a group are made in the group, and dragged there
+on TestCopiesInAGroup
+   _Check "copy in group", "mouseDown", "get 1", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "copy in group", "newButton", "get 1", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "copy in group", "mouseMove", "get 1", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "copy in group", "undoChanged", "get 1", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "copy in group", "moveControl", "get 1", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "copy in group", "mouseUp", "get 1", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "copy in group", "newButton", "delete the target", "none selected"
+   _Check "copy in group", "mouseMove", "delete the target", "none selected"
+   _Check "copy in group", "moveControl", "delete the target", "none selected"
+   _Check "copy in group", "mouseUp", "delete the target", "none selected"
+   _Check "copy in group", "newButton", "delete group 'Group'", "Group gone; none selected"
+   _Check "copy in group", "moveControl", "delete group 'Group'", "Group gone; none selected"
+   _Check "copy in group", "selectedObjectChanged", "group", \
+         "Group is 192,192,304,294; new group at 196,196,244,234; new group at 206,206,254,244; copy of One by 10,10; new group selected", \
+         "Group is 192,192,304,294; new group at 196,196,244,234; new group at 196,196,244,234; copy of One by 0,0; new group selected"
+   _Check "copy in group", "newButton", "group", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "copy in group", "moveControl", "group", \
+         "new group at 206,206,254,244; copy of One by 10,10; new group selected", \
+         "Group is 192,192,304,294; new group at 196,196,244,234; copy of One by 0,0; new group selected"
+   _Check "copy in group", "mouseDown", "ungroup group 'Group'", \
+         "Group ungrouped; copy of One by 10,10; copy of Two by 10,10; copy of One,copy of Two selected", \
+         "Group ungrouped; copy of One by 0,0; copy of Two by 0,0; copy of One,copy of Two selected"
+   _Check "copy in group", "newButton", "ungroup group 'Group'", \
+         "Group ungrouped; One by 10,10; Two by 10,10; copy of One by 20,20; One,Two,copy of One,copy of One selected", \
+         "Group ungrouped; copy of One by 0,0; One,Two,copy of One,copy of One selected"
+   _Check "copy in group", "moveControl", "ungroup group 'Group'", \
+         "Group ungrouped; copy of One by 10,10; One,Two,copy of One selected", \
+         "Group ungrouped; copy of One by 0,0; One,Two,copy of One selected"
+   _Check "copy in group", "newButton", "select empty", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "copy in group", "newButton", "select button 'Button'", \
+         "Button by 10,10; copy of One by 10,10; Button,copy of One selected", \
+         "Button,copy of One selected"
+   _Check "copy in group", "newButton", "go card 2; go card 1", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+end TestCopiesInAGroup
+
+-- An object that is put into a group goes on with the pointer there
+on TestPutIntoAGroup
+   local tAct
+   put "relayer the target to front of group 'Group'" into tAct
+   _Check "move", "mouseDown", tAct, \
+         "Button by 36,40; Group is 72,76,304,294; Button selected", \
+         "Group is 36,36,304,294; Button selected"
+   _Check "move", "mouseMove", tAct, \
+         "Button by 36,40; Group is 72,76,304,294; Button selected", \
+         "Group is 36,36,304,294; Button selected"
+   _Check "size", "mouseDown", tAct, \
+         "Button is 40,40,152,112; Group is 36,36,304,294; Button selected", \
+         "Group is 36,36,304,294; Button selected"
+   _Check "size", "mouseMove", tAct, \
+         "Button is 40,40,152,112; Group is 36,36,304,294; Button selected", \
+         "Group is 36,36,304,294; Button selected"
+   _Check "copy", "newButton", tAct, \
+         "Group is 72,76,304,294; copy of Button by 36,40; copy of Button selected", \
+         "Group is 36,36,304,294; copy of Button by 0,0; copy of Button selected"
+   _Check "copy", "mouseMove", tAct, \
+         "Group is 36,36,304,294; copy of Button by 36,40; copy of Button selected", \
+         "Group is 36,36,304,294; copy of Button by 0,0; copy of Button selected"
+end TestPutIntoAGroup
+
+-- The tool that a handler chooses is for the next press. This drag goes on, and ends with
+-- the button
+on TestTheToolIsChanged
+   _Check "move", "mouseDown", "choose browse tool", "Button by 36,40; Button selected"
+   _Check "size", "mouseDown", "choose browse tool", "Button is 40,40,152,112; Button selected"
+   _Check "copy", "mouseDown", "choose browse tool", "copy of Button by 36,40; copy of Button selected"
+   _Check "move group", "mouseDown", "choose browse tool", "Group by -20,20; Group selected"
+   _Check "size group", "mouseDown", "choose browse tool", "Group is 196,196,326,316; Group selected"
+   _Check "copy group", "mouseDown", "choose browse tool", "copy of Group by -20,20; copy of Group selected"
+   _Check "move in group", "mouseDown", "choose browse tool", \
+         "Group is 206,206,304,294; One by 10,10; One selected"
+   _Check "size in group", "mouseDown", "choose browse tool", "One is 200,200,252,242; One selected"
+   _Check "copy in group", "mouseDown", "choose browse tool", "copy of One by 10,10; copy of One selected"
+   _Check "new", "mouseDown", "choose browse tool", "new button at 350,200,421,241; new button selected"
+   _Check "copy", "newButton", "choose browse tool", "copy of Button by 36,40; copy of Button selected"
+   _Check "move", "mouseDown", "choose button tool", "Button by 36,40; Button selected"
+   _Check "size group", "mouseDown", "choose button tool", "Group is 196,196,326,316; Group selected"
+   _Check "copy", "mouseDown", "choose button tool", "copy of Button by 36,40; copy of Button selected"
+   _Check "copy", "newButton", "choose button tool", "copy of Button by 36,40; copy of Button selected"
+   _Check "new", "mouseDown", "choose pointer tool", "new button at 350,200,421,241; new button selected"
+   _Check "new", "mouseDown", "choose graphic tool", "new button at 350,200,421,241; new button selected"
+end TestTheToolIsChanged
+
+-- It goes on after a visit to another card too
+on TestTheCardIsVisitedAgain
+   _Check "move", "mouseDown", "go card 2; go card 1", "Button by 36,40; Button selected", "Button selected"
+   _Check "move both", "mouseDown", "go card 2; go card 1", \
+         "Button by 36,40; Button selected", \
+         "Button selected"
+   _Check "size", "mouseDown", "go card 2; go card 1", \
+         "Button is 40,40,152,112; Button selected", \
+         "Button selected"
+   _Check "copy", "mouseDown", "go card 2; go card 1", \
+         "copy of Button by 36,40; copy of Button selected", \
+         "copy of Button by 0,0; copy of Button selected"
+   _Check "move group", "mouseDown", "go card 2; go card 1", "Group by -20,20; Group selected", "Group selected"
+   _Check "size group", "mouseDown", "go card 2; go card 1", \
+         "Group is 196,196,326,316; Group selected", \
+         "Group selected"
+   _Check "copy group", "mouseDown", "go card 2; go card 1", \
+         "copy of Group by -20,20; copy of Group selected", \
+         "copy of Group by 0,0; copy of Group selected"
+   _Check "move in group", "mouseDown", "go card 2; go card 1", \
+         "Group is 206,206,304,294; One by 10,10; One selected", \
+         "One selected"
+   _Check "size in group", "mouseDown", "go card 2; go card 1", \
+         "One is 200,200,252,242; One selected", \
+         "One selected"
+   _Check "copy in group", "mouseDown", "go card 2; go card 1", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "new", "mouseDown", "go card 2; go card 1", "new button at 350,200,421,241; new button selected"
+   _Check "copy", "newButton", "go card 2; go card 1", \
+         "copy of Button by 36,40; copy of Button selected", \
+         "copy of Button by 0,0; copy of Button selected"
+   _Check "move", "selectedObjectChanged", "go card 2; go card 1", "none selected"
+end TestTheCardIsVisitedAgain
+
+-- Or after a click on something else
+on TestSomethingIsClicked
+   _Check "move", "selectedObjectChanged", "click at the loc of field 'Field'", \
+         "Button by 51,55; Button selected", \
+         "Button selected"
+   _Check "copy", "selectedObjectChanged", "click at the loc of field 'Field'", \
+         "copy of Button by 51,55; copy of Button selected", \
+         "copy of Button by 0,0; copy of Button selected"
+   _Check "copy", "newButton", "click at the loc of field 'Field'", \
+         "copy of Button by 36,40; copy of Button selected", \
+         "copy of Button by 0,0; copy of Button selected"
+   _Check "copy in group", "newButton", "click at the loc of field 'Field'", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "move", "mouseMove", "click at the loc of field 'Field'", \
+         "Button by 156,26; Button selected", \
+         "Button selected"
+   _Check "size", "undoChanged", "click at the loc of field 'Field'", \
+         "Button is 40,40,212,82; Button selected", \
+         "Button selected"
+   _Check "copy group", "newGroup", "click at the loc of field 'Field'", \
+         "Field by -10,155; copy of Group by -10,155; Field,copy of Group selected", \
+         "copy of Group by 0,0; Field,copy of Group selected"
+   _Check "copy group", "newGroup", "drag from 30,130 to 60,150", \
+         "copy of Group by -20,20; copy of Group selected", \
+         "copy of Group by 0,0; copy of Group selected"
+   _Check "copy", "newButton", "drag from 30,130 to 60,150", \
+         "copy of Button by 36,40; copy of Button selected", \
+         "copy of Button by 0,0; copy of Button selected"
+   _Check "copy in group", "newButton", "drag from 30,130 to 60,150", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+end TestSomethingIsClicked
+
+-- An object in a group stays in hand when groups are selected whole from the middle of
+-- its drag on
+on TestTheGroupsAreSelectedWhole
+   _Check "move in group", "mouseDown", "set the selectGroupedControls to false", \
+         "Group is 206,206,304,294; One by 10,10; One selected", \
+         "One selected"
+   _Check "size in group", "mouseDown", "set the selectGroupedControls to false", \
+         "One is 200,200,252,242; One selected", \
+         "One selected"
+   _Check "copy in group", "mouseDown", "set the selectGroupedControls to false", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "copy in group", "newButton", "set the selectGroupedControls to false", \
+         "copy of One by 10,10; copy of One selected", \
+         "copy of One selected"
+   _Check "move in group", "moveControl", "set the selectGroupedControls to false", \
+         "Group is 206,206,304,294; One by 10,10; One selected", \
+         "One selected"
+   _Check "move group", "mouseDown", "set the selectGroupedControls to true", \
+         "Group by -20,20; Group selected", \
+         "Group selected"
+   _Check "copy group", "mouseDown", "set the selectGroupedControls to true", \
+         "copy of Group by -20,20; copy of Group selected", \
+         "copy of Group by 0,0; copy of Group selected"
+end TestTheGroupsAreSelectedWhole
+
+-- A handler of mouseDown does pAct, and pMessage still comes when the button comes up
+private command _CheckEnd pWay, pAct, pMessage
+   local tAct
+   put pAct & "; put 'get 1' into gPointerAct; put '" & pMessage & "' into gPointerMessage" into tAct
+   replace "'" with quote in tAct
+   _Drag pWay, "mouseDown", tAct
+   TestAssertIs pWay & "," && pAct & ", then" && pMessage, gPointerDone, 2
+end _CheckEnd
+
+on TestTheEndIsTold
+   local tAct
+   repeat for each item tAct in "get 1,go card 2; go card 1,select the target; group"
+      _CheckEnd "move", tAct, "moveControl"
+      _CheckEnd "move", tAct, "mouseUp"
+      _CheckEnd "size", tAct, "resizeControl"
+      _CheckEnd "size", tAct, "mouseUp"
+      _CheckEnd "move in group", tAct, "moveControl"
+      _CheckEnd "move in group", tAct, "mouseUp"
+      _CheckEnd "copy", tAct, "moveControl"
+      _CheckEnd "copy", tAct, "mouseUp"
+      _CheckEnd "copy in group", tAct, "moveControl"
+      _CheckEnd "copy in group", tAct, "mouseUp"
+   end repeat
+   _CheckEnd "move", "relayer the target to front of group 'Group'", "moveControl"
+   _CheckEnd "size", "relayer the target to front of group 'Group'", "resizeControl"
+   _CheckEnd "size", "hide the target", "resizeControl"
+   _CheckEnd "new", "hide the target", "newButton"
+   _CheckEnd "move", "choose browse tool", "moveControl"
+   _CheckEnd "size", "choose browse tool", "resizeControl"
+   _CheckEnd "copy", "choose browse tool", "moveControl"
+   _CheckEnd "new", "choose browse tool", "newButton"
+   _CheckEnd "move in group", "ungroup group 'Group'", "moveControl"
+   _CheckEnd "move in group", "ungroup group 'Group'", "mouseUp"
+end TestTheEndIsTold
 
 -- And the stack shows the other one
 on TestTheCardIsDeleted

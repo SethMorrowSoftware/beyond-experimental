@@ -230,6 +230,65 @@ on TestCopiesOfSeveral
    TestAssertIs "undo again", the rect of (line 3 of tCopies), _Moved(tBefore["Group"], -20, 12)
 end TestCopiesOfSeveral
 
+-- They are made in the group, and are dragged there as copies on the card are
+on TestCopiesInAGroup
+   local tOne, tTwo, tBefore, tCopies, tMessages
+   set the defaultStack to kStack
+   set the selectGroupedControls to true
+   put _Rects() into tBefore
+   put the rect of button "One" into tOne
+   put the rect of button "Two" into tTwo
+   _Drag "One", 24, 36, _CopyKey()
+   put the selectedObjects into tCopies
+   TestAssertIs "the copy is selected", _Selected(), "copies of One"
+   TestAssertIs "it is in the group", the short name of the owner of tCopies, "Group"
+   TestAssertIs "it is where the pointer went", the rect of tCopies, _Moved(tOne, 24, 36)
+   TestAssertIs "the other stays", the rect of button "One" of group "Group", tOne
+   _CheckRects "the others stay", tBefore
+   put "mouseDown One,selectedObjectChanged One,newButton copy of One,selectedObjectChanged copy of One," & \
+         "moveControl copy of One,mouseUp copy of One," into tMessages
+   TestAssertIs "the messages are those of a copy on the card", gCopiesLog, tMessages
+   undo
+   TestAssertIs "undo moves it to the other", the rect of tCopies, tOne
+
+   -- (In more than one step)
+   set the dragSpeed to 400
+   _Drag "Two", 20, -30, _CopyKey()
+   set the dragSpeed to 0
+   put the selectedObjects into tCopies
+   TestAssertIs "another is selected", _Selected(), "copies of Two"
+   TestAssertIs "it follows the pointer to the end", the rect of tCopies, _Moved(tTwo, 20, -30)
+   replace "One" with "Two" in tMessages
+   TestAssertIs "with the same messages", gCopiesLog, tMessages
+
+   select button "One" and button "Two"
+   _Drag "Two", 10, 20, _CopyKey()
+   put the selectedObjects into tCopies
+   TestAssertIs "copies of both", _Selected(), "copies of One,Two"
+   TestAssertIs "the first one's", the rect of (line 1 of tCopies), _Moved(tOne, 10, 20)
+   TestAssertIs "the second one's", the rect of (line 2 of tCopies), _Moved(tTwo, 10, 20)
+   TestAssertIs "both in the group", the short name of the owner of (line 2 of tCopies), "Group"
+end TestCopiesInAGroup
+
+on TestCopiesInAGroupOfAGroup
+   local tOne, tCopy
+   set the defaultStack to kStack
+   group button "Button" and group "Group"
+   set the name of last group to "Outer"
+   select empty
+   set the selectGroupedControls to true
+   put the rect of button "One" into tOne
+   _Drag "One", 30, 20, _CopyKey()
+   put the selectedObject into tCopy
+   TestAssertIs "the copy is selected", _Selected(), "copies of One"
+   TestAssertIs "it is in the outer group", the short name of the owner of tCopy, "Outer"
+   TestAssertIs "it is where the pointer went", the rect of tCopy, _Moved(tOne, 30, 20)
+   TestAssertIs "the messages", gCopiesLog, "mouseDown One,selectedObjectChanged One,newButton copy of One," & \
+         "selectedObjectChanged copy of One,moveControl copy of One,mouseUp copy of One,"
+   undo
+   TestAssertIs "undo moves it to the other", the rect of tCopy, tOne
+end TestCopiesInAGroupOfAGroup
+
 on TestACopyOfACopy
    local tBefore
    set the defaultStack to kStack

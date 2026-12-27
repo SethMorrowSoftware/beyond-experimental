@@ -45,6 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "scriptresult.h"
 #include "clipboard.h"
+#include "controldrag.h"
 
 #include <algorithm>
 #include <vector>
@@ -594,6 +595,24 @@ bool MCSelectedObjectsDeleteByKey(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// Makes a copy of each, and the pointer drags the copies from here on
+static void dragcopies(MCControl *p_first, int2 p_x, int2 p_y)
+{
+	// A handler of what the copies send may wait. The pointer goes on then, or the button comes up
+	MCControlDragPause(p_x, p_y);
+	MCControlHandle t_copy(copyall(p_first));
+	if (t_copy . IsValid())
+		t_copy -> setflag(False, F_LOCK_LOCATION);
+	MCControlDragCopy(t_copy);
+	if (!t_copy . IsValid())
+		return;
+
+	MCPoint t_pointer = MCControlDragGetPointer();
+	MCSelectedObjectsContinueMove(t_pointer . x, t_pointer . y);
+	if (!MCControlDragIsOn())
+		MCControlDragFinish(t_copy, false, false);
+}
+
 void MCSelectedObjectsStartMove(int2 p_x, int2 p_y, bool p_with_copies)
 {
 	s_move_with_copies = p_with_copies;
@@ -635,24 +654,7 @@ void MCSelectedObjectsContinueMove(int2 p_x, int2 p_y)
 				(t_rect . x != t_control -> getrect() . x || t_rect . y != t_control -> getrect() . y))
 			{
 				s_move_with_copies = false;
-				MCControlHandle t_copy;
-				if (MCControl *t_new = copyall(t_control))
-				{
-					t_copy = t_new -> GetHandle();
-					t_copy -> setflag(False, F_LOCK_LOCATION);
-					t_copy -> mfocustake(t_copy);
-				}
-				// The pointer drags the copy from here on, or nothing when that is gone
-				if (t_objects[i] . IsValid())
-				{
-					t_control -> setstate(False, CS_MOVE);
-					t_control -> setstate(False, CS_MFOCUSED);
-				}
-				if (!t_copy . IsValid())
-					return;
-				t_copy -> setstate(True, CS_MFOCUSED);
-				t_copy -> setstate(True, CS_MOVE);
-				MCSelectedObjectsContinueMove(p_x, p_y);
+				dragcopies(t_control, p_x, p_y);
 				return;
 			}
 			p_x = s_move_start . x + (t_rect . x - t_start_rect . x);
