@@ -1140,6 +1140,13 @@ After the earlier seams are proven, as several programmes:
     scrollbar that a field or a group no longer has is let go as any other object that a
     script deletes (`MCControl::discardscrollbar`). Left as it is: the orientation follows
     the size only once the scrollbar has been drawn.
+  * **Done:** tests of graphics that are drawn and edited with the mouse while a script
+    changes them (`tests/lcs/core/graphics/drawn-and-edited`, and with the system's mouse
+    `tools/ci/graphic_mouse_check.py`). They found seven old faults, in LiveCode 9.6.3 too,
+    and all are fixed (oxt-beyond/beyond-experimental-dev#NNN). A graphic that is drawn has
+    room for the points it has, not for 65,535 of them, and gets more with each one
+    (`MCGraphic::setnumpoints`). The handles of a gradient ask the graphic for it each time
+    (`MCGraphic::geteditedgradient`).
 * Drawing goes through libgraphics already. The Skia under it is of December 2016
   (about milestone 57), and **stays**. Milestone 147, of early 2026, was tried on
   Linux with a port of libgraphics:

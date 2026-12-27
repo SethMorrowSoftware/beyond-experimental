@@ -203,6 +203,8 @@ on:
       - 'tools/ci/field_keys_check.py'
       - 'tools/ci/grab-menu-check.livecodescript'
       - 'tools/ci/grab_menu_check.py'
+      - 'tools/ci/graphic-mouse-check.livecodescript'
+      - 'tools/ci/graphic_mouse_check.py'
       - 'tools/ci/linux-print-check.livecodescript'
       - 'tools/ci/linux_print_check.py'
       - 'tools/ci/line-selection-check.livecodescript'

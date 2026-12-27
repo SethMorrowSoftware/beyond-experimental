@@ -1351,6 +1351,14 @@ jobs:
           python3 tools/ci/sound_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/sound-check.log"
 
+      - name: Graphic mouse check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/graphic_mouse_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/graphic-mouse-check.log"
+
       - name: Wait check
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
         timeout-minutes: 5

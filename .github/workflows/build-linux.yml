@@ -3258,6 +3258,18 @@ jobs:
           python3 tools/ci/sound_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/sound-check.log"
 
+      # A shape that is drawn or whose points are dragged with the system's
+      # mouse, while a script changes or deletes it: up to 0.2.10 the engine
+      # could end, or no other window got a click any more
+      # (tools/ci/graphic_mouse_check.py)
+      - name: Graphic mouse check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/graphic_mouse_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/graphic-mouse-check.log"
+
       # A message that comes up while a script waits "with messages" (a
       # socket's, or one that a click's handler sends) comes at once: up to
       # 0.2.9 it came when something else woke the engine, or at the end of

@@ -160,6 +160,7 @@ MCGraphic::MCGraphic(const MCGraphic &gref) : MCControl(gref)
 	m_stroke_gradient = MCGradientFillCopy(gref.m_stroke_gradient);
 
 	m_edit_tool = NULL;
+	m_holds_pointer = false;
 	minrect.x = MININT2;
 	minrect.y = MININT2;
 	minrect.width = 0;
@@ -195,6 +196,7 @@ void MCGraphic::initialise(void)
 	m_fill_gradient = NULL;
 	m_stroke_gradient = NULL;
 	m_edit_tool = NULL;
+	m_holds_pointer = false;
 
 	minrect.x = MININT2;
 	minrect.y = MININT2;
@@ -219,6 +221,10 @@ void MCGraphic::finalise(void)
 
 	if (m_stroke_gradient != NULL)
 		MCGradientFillFree(m_stroke_gradient);
+
+	// OXT-Beyond: it was left in memory when a graphic went while it had an
+	//   editMode.
+	delete m_edit_tool;
 }
 
 MCGraphic::~MCGraphic()
@@ -246,6 +252,11 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 	if (!(flags & F_VISIBLE || showinvisible())
 	    || (flags & F_DISABLED && (getstack()->gettool(this) == T_BROWSE)))
 		return False;
+
+	// OXT-Beyond: a script that gets a message from here can delete the
+	//   graphic and then wait.
+	MCObjectKeeper t_keeper(this);
+
 	if ((state & CS_SIZE || state & CS_MOVE) && points != NULL
 	        && getstyleint(flags) != F_G_RECTANGLE)
 	{
@@ -258,21 +269,21 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 	        && (getstyleint(flags) == F_CURVE || getstyleint(flags) == F_POLYGON
 	            || getstyleint(flags) == F_LINE))
 	{
-		// OXT-Beyond: C heap memory, as the copy constructor says.
-		/* UNCHECKED */ MCMemoryNewArray(MCscreen->getmaxpoints(), realpoints);
 		MCU_snap(rect.x);
 		MCU_snap(rect.y);
 		startx = rect.x;
 		starty = rect.y;
-		if (getstyleint(flags) == F_CURVE)
-			nrealpoints = 0;
-		else
+		if (getstyleint(flags) != F_CURVE)
 		{
+			if (!setnumpoints(2))
+				return False;
 			realpoints[0].x = rect.x;
 			realpoints[0].y = rect.y;
-			nrealpoints = 2;
 			if (getstyleint(flags) == F_POLYGON)
+			{
 				MCscreen->grabpointer(getw());
+				m_holds_pointer = true;
+			}
 		}
 		state |= CS_CREATE_POINTS;
 	}
@@ -280,10 +291,10 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 	{
 		if (getstyleint(flags) == F_CURVE)
 		{
-			if (nrealpoints < MCscreen->getmaxpoints())
+			if (nrealpoints < MCscreen->getmaxpoints() && setnumpoints(nrealpoints + 1))
 			{
-				realpoints[nrealpoints].x = x;
-				realpoints[nrealpoints++].y = y;
+				realpoints[nrealpoints - 1].x = x;
+				realpoints[nrealpoints - 1].y = y;
 			}
 		}
 		else
@@ -303,8 +314,13 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
                 mx = startx + (int2)(cos(t_angle) * length);
 				my = starty + (int2)(sin(t_angle) * length);
 			}
-			realpoints[nrealpoints - 1].x = mx;
-			realpoints[nrealpoints - 1].y = my;
+			// OXT-Beyond: (a script can take all the points away meanwhile)
+			if (nrealpoints != 0)
+			{
+				realpoints[nrealpoints - 1].x = mx;
+				realpoints[nrealpoints - 1].y = my;
+				deleteoldpoints();
+			}
 		}
 		MCRectangle drect = rect;
 		compute_minrect();
@@ -327,17 +343,24 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 
 Boolean MCGraphic::mdown(uint2 which)
 {
+	MCObjectKeeper t_keeper(this);
+
 	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
 	{
-		if (realpoints[nrealpoints - 1].x == realpoints[0].x
+		if (nrealpoints == 0)
+		{
+			// OXT-Beyond: a script took all the points away: the next move of
+			//   the mouse starts anew.
+		}
+		else if (realpoints[nrealpoints - 1].x == realpoints[0].x
 		        && realpoints[nrealpoints - 1].y == realpoints[0].y)
 		{
-			MCscreen->ungrabpointer();
+			releasepointer();
 			state &= ~CS_CREATE_POINTS;
 			end(true, false);
 		}
 		else if (nrealpoints < MCscreen->getmaxpoints())
-			nrealpoints++;
+			/* UNCHECKED */ setnumpoints(nrealpoints + 1);
 		startx = mx;
 		starty = my;
         
@@ -378,6 +401,8 @@ Boolean MCGraphic::mdown(uint2 which)
 
 Boolean MCGraphic::mup(uint2 which, bool p_release)
 {
+	MCObjectKeeper t_keeper(this);
+
 	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
 		return True;
 	if (!(state & CS_MFOCUSED))
@@ -385,6 +410,8 @@ Boolean MCGraphic::mup(uint2 which, bool p_release)
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mup(which, p_release);
 	state &= ~(CS_MFOCUSED | CS_CREATE_POINTS);
+	// OXT-Beyond: (a polygon that a script made another shape while it was drawn)
+	releasepointer();
 	if (state & CS_GRAB)
 	{
 		ungrab(which);
@@ -428,15 +455,60 @@ Boolean MCGraphic::doubledown(uint2 which)
 
 Boolean MCGraphic::doubleup(uint2 which)
 {
+	MCObjectKeeper t_keeper(this);
+
 	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
 	{
-		MCscreen->ungrabpointer();
-		nrealpoints--;
+		releasepointer();
+		if (nrealpoints != 0)
+		{
+			nrealpoints--;
+			deleteoldpoints();
+		}
 		state &= ~(CS_CREATE_POINTS | CS_MFOCUSED);
 		end(false, false);
 		return True;
 	}
 	return MCControl::doubleup(which);
+}
+
+// OXT-Beyond: a graphic that goes while it is drawn lets the mouse go. (On Linux
+// no other window got a click any more, until the application quit)
+void MCGraphic::close()
+{
+	if (opened == 1)
+		releasepointer();
+	MCControl::close();
+}
+
+void MCGraphic::releasepointer()
+{
+	if (!m_holds_pointer)
+		return;
+	m_holds_pointer = false;
+	MCscreen->ungrabpointer();
+}
+
+// OXT-Beyond: gives the graphic p_count points: those that it has, and new ones
+// at 0,0. (A drawing had room for as many points as there can be, made at its
+// first one. When a script gave the graphic other points meanwhile, those had
+// room for themselves only, and the next one was written behind them)
+bool MCGraphic::setnumpoints(uint2 p_count)
+{
+	uindex_t t_count = nrealpoints;
+	if (!MCMemoryResizeArray(p_count, realpoints, t_count))
+		return false;
+	nrealpoints = p_count;
+	deleteoldpoints();
+	return true;
+}
+
+// OXT-Beyond: the points as they were when the graphic was last given another
+// size (applyrect) are of no use once a point is not where it was
+void MCGraphic::deleteoldpoints()
+{
+	MCMemoryDeleteArray(oldpoints);
+	oldpoints = NULL;
 }
 
 void MCGraphic::applyrect(const MCRectangle &nrect)
@@ -1480,6 +1552,11 @@ MCGradientFill *MCGraphic::getgradient()
 	return m_fill_gradient;
 }
 
+MCGradientFill *MCGraphic::geteditedgradient(MCEditMode p_mode)
+{
+	return p_mode == kMCEditModeStrokeGradient ? m_stroke_gradient : m_fill_gradient;
+}
+
 // OXT-Beyond: where the middle of p_part, half as wide and half as high, is in
 // a rectangle with round corners (add_legacy_rounded_rectangle in
 // graphicscontext.cpp): 1 when it is all on its fill; 2, 4, 8 or 16 when one
@@ -1547,19 +1624,13 @@ MCPoint *MCGraphic::getpoints()
 
 void MCGraphic::setpoint(uint4 i, int2 x, int2 y, bool redraw)
 {
-	if (realpoints[i].x != x || realpoints[i].y != y)
+	if (i < nrealpoints && (realpoints[i].x != x || realpoints[i].y != y))
 	{
 		MCRectangle drect = rect;
 
 		realpoints[i].x = x;
 		realpoints[i].y = y;
-
-		if (oldpoints != NULL)
-		{
-			// OXT-Beyond: C heap memory, as the copy constructor says.
-			MCMemoryDeleteArray(oldpoints);
-			oldpoints = NULL;
-		}
+		deleteoldpoints();
 
 		if (redraw)
 		{
