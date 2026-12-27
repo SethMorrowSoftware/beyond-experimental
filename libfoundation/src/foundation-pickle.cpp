@@ -739,7 +739,7 @@ static bool MCPickleWriteValueRef(MCStreamRef stream, MCValueRef p_value)
                     if (t_success)
                         t_success = MCStreamWriteUInt8(stream, t_integer > 0 ? kMCEncodedValueKindIntegerPositive : kMCEncodedValueKindIntegerNegative);
                     if (t_success)
-                        t_success = MCPickleWriteCompactUInt(stream, t_integer > 0 ? t_integer : -t_integer);
+                        t_success = MCPickleWriteCompactUInt(stream, MCAbs(t_integer));
                 }
             }
             else
