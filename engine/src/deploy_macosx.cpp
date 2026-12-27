@@ -2919,6 +2919,8 @@ Exec_stat MCDeployExtractMacOSX(MCStringRef p_filename, MCStringRef p_segment, M
 	if (t_success)
 		t_success = MCDeployFileReadAt(t_input, t_data, t_context . size, t_context . offset);
 	
+	MCDeployFileClose(t_input);
+	
 	if (t_success)
 	{
 		r_data = t_data;

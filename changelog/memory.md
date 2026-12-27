@@ -1,5 +1,6 @@
 - Installers: a patch that cannot be made or applied, as a file cannot be read or the patch is cut off, gives an error again. The engine ended there (oxt-beyond/beyond-experimental-dev#NNN)
 - Signing a Windows app from a script (`_internal sign windows`) with a wrong password, or with a key that cannot be read, gives an error. The IDE ended there (oxt-beyond/beyond-experimental-dev#NNN)
+- Standalones: what one was built from is closed again: the engine of one for Linux, the icons of one for Windows, and a Mac app that a part is read from. They stayed open until the IDE was closed, and Windows deletes or moves no file that is open (oxt-beyond/beyond-experimental-dev#NNN)
 - Server engine: the end of a page is read as it is written. The engine looked behind a page's last character for the rest of a tag or a comment (oxt-beyond/beyond-experimental-dev#NNN)
 - Scripts: a `define` with nothing after it always gives the error that a name is missing. Which error it gave was left to chance (oxt-beyond/beyond-experimental-dev#NNN)
 - Extensions: a C function that takes a structure which ends in a short number gets its numbers. They came to other places than it looks in (oxt-beyond/beyond-experimental-dev#NNN)

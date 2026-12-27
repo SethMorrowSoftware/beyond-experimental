@@ -952,6 +952,9 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
     if (t_success && !MCDeployFileRead(t_engine, t_ident, EI_NIDENT))
         t_success = MCDeployThrow(kMCDeployErrorLinuxNoHeader);
     
+    // What follows opens it again
+    MCDeployFileClose(t_engine);
+    
     if (t_success)
     {
         if (t_ident[EI_CLASS] == ELFCLASS32)
