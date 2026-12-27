@@ -2081,7 +2081,7 @@ void MCGContextAddPath(MCGContextRef self, MCGPathRef p_path)
 // Paint setup
 
 static bool
-MCGContextSetupCommon(MCGContextRef self, MCGFloat p_opacity, MCGPaintRef p_paint, MCGPaintStyle p_paint_style, SkPaint &r_paint)
+MCGContextSetupCommon(MCGContextRef self, MCGFloat p_opacity, MCGPaintRef p_paint, MCGPaintStyle p_paint_style, bool p_is_path, SkPaint &r_paint)
 {
     if (!p_paint->Apply(r_paint))
     {
@@ -2093,7 +2093,7 @@ MCGContextSetupCommon(MCGContextRef self, MCGFloat p_opacity, MCGPaintRef p_pain
     case kMCGPaintStyleOpaque:
         break;
     case kMCGPaintStyleStippled:
-        sk_sp<SkMaskFilter> t_stipple(new (nothrow) SkStippleMaskFilter());
+        sk_sp<SkMaskFilter> t_stipple(new (nothrow) SkStippleMaskFilter(p_is_path));
         if (t_stipple == nullptr)
         {
             return false;
@@ -2110,9 +2110,9 @@ MCGContextSetupCommon(MCGContextRef self, MCGFloat p_opacity, MCGPaintRef p_pain
 }
     
 
-bool MCGContextSetupFill(MCGContextRef self, SkPaint &r_paint)
+bool MCGContextSetupFill(MCGContextRef self, SkPaint &r_paint, bool p_is_path)
 {
-    if (!MCGContextSetupCommon(self, self->state->fill_opacity, self->state->fill_paint, self->state->fill_style, r_paint))
+    if (!MCGContextSetupCommon(self, self->state->fill_opacity, self->state->fill_paint, self->state->fill_style, p_is_path, r_paint))
     {
         return false;
     }
@@ -2124,7 +2124,7 @@ bool MCGContextSetupFill(MCGContextRef self, SkPaint &r_paint)
 
 bool MCGContextSetupStroke(MCGContextRef self, SkPaint &r_paint)
 {
-    if (!MCGContextSetupCommon(self, self->state->stroke_opacity, self->state->stroke_paint, self->state->stroke_style, r_paint))
+    if (!MCGContextSetupCommon(self, self->state->stroke_opacity, self->state->stroke_paint, self->state->stroke_style, true, r_paint))
     {
         return false;
     }
@@ -2160,7 +2160,7 @@ static bool MCGContextFillPath(MCGContextRef self, MCGPathRef p_path)
     }
     
 	SkPaint t_paint;
-	if (!MCGContextSetupFill(self, t_paint))
+	if (!MCGContextSetupFill(self, t_paint, true))
     {
         return false;
     }
