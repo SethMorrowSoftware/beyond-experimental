@@ -1729,12 +1729,15 @@ public class Engine extends View implements EngineApi
 		// OXT-Beyond: whether the keyboard shows. From Android 11 on the insets of
 		// every window say so. There a window that is new has its bars a moment
 		// later than its size, which looks like a keyboard to who measures it.
+		// One that takes nothing of the window is none here: it floats, or its own
+		// window is not there yet.
 		boolean t_insets_say = Build.VERSION.SDK_INT >= 30;
 		boolean t_keyboard;
 		if (Build.VERSION.SDK_INT >= 30)
 		{
 			WindowInsets t_insets = getRootWindowInsets();
-			t_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime());
+			t_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime()) &&
+				t_insets.getInsets(WindowInsets.Type.ime()).bottom > 0;
 		}
 		else
 			t_keyboard = keyboardIsVisible();

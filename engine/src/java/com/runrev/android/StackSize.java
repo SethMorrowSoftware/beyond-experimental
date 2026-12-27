@@ -73,13 +73,20 @@ class StackSize
             (!p_keyboard || p_by_insets || p_window_height > m_window_height))
             return true;
         
+        // The view is never higher than the stack because of a keyboard, so what was
+        // taken for the height without it was too low. (A keyboard can be said to
+        // show when its window is made anew for another screen and takes nothing: no
+        // other size of the view comes when it has gone.)
+        if (p_height > m_height)
+            return true;
+        
         if (p_keyboard || p_height == m_height)
             return false;
         
         // The bars of the system came, went or changed their size, as they also
         // do a moment after a foldable is opened or closed. (A lower
         // stack may again be the work of a keyboard that is on its way.)
-        return p_by_insets || p_height > m_height || m_guessed;
+        return p_by_insets || m_guessed;
     }
     
     // The height that the stack has without the keyboard, which shows.
