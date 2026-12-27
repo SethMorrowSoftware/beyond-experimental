@@ -53,7 +53,8 @@ writes their names to android-tests.json in --work for run. With --engine,
 the engine the package will be built with, those that its baseline marks
 "- " are left out: tests that make that engine write past its memory and go
 on, after which the app can stop in any later test (LiveCode 9.6.3's did in
-run 51870063763, in a test that it passes otherwise).
+run 51870063763, in a test that it passes otherwise), and tests that it never
+ends, each of which would be waited for until --timeout.
 
 run installs the package that ide built (--apk, default
 <work>/out/debug.apk) on the device, starts it, and reads its lines in the
@@ -168,7 +169,8 @@ BASELINE_HEADER = (
     '# to fail in an Android standalone built with the %s engine, run on an\n'
     '# Android emulator. One "lcs: <test>" per line; "? " before it: fails only\n'
     '# sometimes; "- " before it: not run with this engine (it writes past its\n'
-    '# memory in that test and can go on, and the app then stops in a later one);\n'
+    '# memory in that test and can go on, and the app then stops in a later one,\n'
+    '# or it never ends that test, which costs a minute each time);\n'
     '# text after " #" is a comment. A test that needs what a standalone cannot\n'
     '# have (the IDE, the documentation, the LiveCode Builder compiler) skips\n'
     '# there, through the test library\'s requirements\n'

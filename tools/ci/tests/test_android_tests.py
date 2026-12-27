@@ -604,6 +604,12 @@ class Results(unittest.TestCase):
             self.assertEqual(at.read_baseline(path), {'lcs: a: TestA': False, 'lcs: m: TestM': True,
                                                       'lcs: o: TestO': True, 'lcs: z: TestZ': False})
 
+    def test_each_list_begins_with_what_a_new_one_would(self):
+        # so that a list says what its marks mean as android_tests.py does
+        for engine in ('9.6.3', 'beyond'):
+            with open(at.baseline_path(engine), encoding='utf-8') as f:
+                self.assertTrue(f.read().startswith(at.BASELINE_HEADER % engine), engine)
+
     def test_differences(self):
         old = {'lcs: a: A': 'pass', 'lcs: b: B': 'fail', 'lcs: c: C': 'skip', 'lcs: d: D': 'fail',
                'lcs: e: E': 'pass'}

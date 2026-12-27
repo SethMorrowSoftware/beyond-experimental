@@ -2441,9 +2441,10 @@ the file. A line that starts with `- ` names a test that is not run with
 that engine: `prepare --engine <name>` leaves it out of the package. It is
 for a test of a fault in LiveCode 9.6.3's engine that writes past its
 memory and lets the app go on, which can then stop in a later test that
-the engine passes otherwise (as in run 51870063763). A test that always
-stops the app itself needs no such mark, as the app is started again
-after it. `--check-engine <runtime>` first checks that the package's
+the engine passes otherwise (as in run 51870063763), and for a test
+that it never ends, which would be waited for until `--timeout`. A test
+that always stops the app itself needs no such mark, as the app is
+started again after it. `--check-engine <runtime>` first checks that the package's
 engine is the one built here (as `android_check.py verify --engine`
 does). `compare` says which tests fail with the second engine and pass
 with the first, and which the other way round; it decides nothing

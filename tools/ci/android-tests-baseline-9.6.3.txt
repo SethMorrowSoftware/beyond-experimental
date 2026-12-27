@@ -2,7 +2,8 @@
 # to fail in an Android standalone built with the 9.6.3 engine, run on an
 # Android emulator. One "lcs: <test>" per line; "? " before it: fails only
 # sometimes; "- " before it: not run with this engine (it writes past its
-# memory in that test and can go on, and the app then stops in a later one);
+# memory in that test and can go on, and the app then stops in a later one,
+# or it never ends that test, which costs a minute each time);
 # text after " #" is a comment. A test that needs what a standalone cannot
 # have (the IDE, the documentation, the LiveCode Builder compiler) skips
 # there, through the test library's requirements
@@ -178,6 +179,8 @@ lcs: core/engine-lcb/callbacks: TestHandlerReturnsAComparison  # 9.6.3 gives C c
 lcs: core/engine/android-permissions: TestAPermissionInNoGroupExists  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
 lcs: core/engine/android-permissions: TestAPermissionInNoGroupIsHeld  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
 lcs: core/engine/android-permissions: TestAskingForAPermissionInNoGroup  # the runtimes asset's Java layer (0.2.8-dp.2's, which a 9.6.3 build uses) finds a permission only in a permission group, and Android 10 and newer list INTERNET in none
+lcs: core/engine/default-stack: TestAHandlerDeletesAStackThatCannotBeMade  # 9.6.3 stops when a closeCard or closeStack handler deletes the stack that create stack cannot make
+lcs: core/engine/default-stack: TestAStackThatCannotBeMade  # 9.6.3 leaves another defaultStack behind when create stack cannot make a stack
 lcs: core/engine/dynamic-path: TestTheCardIsDeletedOnTheWay  # 9.6.3 stops when the card that a handler with the dynamicPaths went to is deleted; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/dynamic-path: TestTheCardIsDeletedOnTheWayInHyperTalk  # 9.6.3 stops when the card that a handler with the dynamicPaths went to is deleted; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/element-append: TestBuildingALongElement  # 9.6.3 copies the whole element for each put after or before it, so a long one takes the square of its length to build; fixed in OXT-Beyond's engine (#749)
@@ -210,6 +213,7 @@ lcs: core/engine/hypertalk-compatible: TestHyperTalkCompatibleTextStyleNames
 lcs: core/engine/hypertalk-compatible: TestHyperTalkCompatibleUserLevel
 lcs: core/engine/kept-settings: TestColorTableSettings  # 9.6.3 has these properties in its dictionary only: an error since LiveCode 7; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/kept-settings: TestSuperCardSettings  # 9.6.3 has these properties in its dictionary only: an error since LiveCode 7; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/engine/lock-messages: TestAPropertyThatTheEngineKeeps  # 9.6.3 has no hyperTalkCompatible, which OXT-Beyond added
 lcs: core/engine/message-path: TestAStackInUseThatIsDeleted  # 9.6.3 goes on to a stack in use that was deleted; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/message-path: TestRemoveAllScripts  # 9.6.3 stops at "remove all scripts from front" or "back" when there are none; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/engine/properties-prop: TestEffectivePropertiesOfTemplateEPS  # 9.6.3 quits on these properties (issue 518)
@@ -248,7 +252,9 @@ lcs: core/execution/deletion-in-functions: TestSeveral  # 9.6.3 stops when a fun
 - lcs: core/execution/deletion-in-functions: TestSortAFieldThatChanges  # 9.6.3 writes to memory that it has given back when the function of a sort changes the field, and can go on; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-functions: TestWhatNeedsNoMore  # 9.6.3 stops when a function deletes what the statement is at work on; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestACardDeletesItselfWhenItCloses  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/execution/deletion-in-messages: TestCopyTheCardOfTheEditing  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestCutTwoThings  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/execution/deletion-in-messages: TestDeleteACopyOrItsCardOrStack  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteAGroupOfSeveralCards  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteAGroupThatIsEdited  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteAGroupThatItsHandlerUngroups  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
@@ -260,10 +266,12 @@ lcs: core/execution/deletion-in-messages: TestDeleteMoreInADeleteMessage  # 9.6.
 lcs: core/execution/deletion-in-messages: TestDeleteMoreOfWhatIsCopied  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteMoreWhenTheFocusChanges  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteStacksWhenOneTakesTheWindowOfTheOther  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/execution/deletion-in-messages: TestDeleteTheCardOfAClonedGroup  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteTheGroupOfANewStack  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteTheNextCardWhenOneCloses  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/execution/deletion-in-messages: TestDeleteTheNextToSelect  # 9.6.3 reads what it has given back when a handler deletes the object that is selected next, which can crash it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteTheSameAgain  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/execution/deletion-in-messages: TestDeleteTheStackWhenADeletedGroupIsDeselected  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteTheStackWhenItCloses  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteTheStackWhenItGoesToACard  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestDeleteTheStackWhenItOpens  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
@@ -276,10 +284,14 @@ lcs: core/execution/deletion-in-messages: TestDeleteWhatWasSelected  # 9.6.3 sto
 lcs: core/execution/deletion-in-messages: TestDeleteWhenTheSelectionChanges  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestEachCardDeletesItselfWhenItOpens  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestEditAGroup  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/execution/deletion-in-messages: TestEditAGroupAgainWhenTheEditingStops  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/execution/deletion-in-messages: TestEditAGroupOfACardThatIsLeft  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/execution/deletion-in-messages: TestEditAGroupThatGoes  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestEditAGroupWhenTheCardLosesTheFocus  # 9.6.3 does not get to the end of it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestGroupWhenTheStackOfTheLastGroupIsGone  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestUndoWhenWhatItWasOnIsGone  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestUngroup  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/execution/deletion-in-messages: TestUngroupAGroupOfACardThatIsLeft  # 9.6.3 stops when a handler deletes what the engine is still busy with; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/deletion-in-messages: TestWhereTheOriginalOfACopyIs  # 9.6.3 leaves the original of a copy on no card when the copy's handler asks; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/errors: TestAnErrorAfterAScriptThatDoesNotCompile  # 9.6.3 tells what is wrong with a script that does not compile with the error of another object too; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/execution/errors: TestAnErrorInAMessageOfTheEngine  # 9.6.3 tells an error in a message of the engine once more with the next one; fixed in OXT-Beyond's engine (December 2026)
@@ -315,6 +327,9 @@ lcs: core/field/bidi-order: TestTerminatorBeforeANumberAndAWord
 lcs: core/field/bidi-order: TestTextAfterAClosedEmbedding
 lcs: core/field/bidi-order: TestTextAfterAClosedIsolate
 lcs: core/field/bidi-order: TestZWNJInAWord
+lcs: core/field/delete-several-chunks: TestAFieldOfOneLineHasNoMore  # 9.6.3 stops when one statement deletes two parts of a field's text and the second is not there any more; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/delete-several-chunks: TestAFunctionEmptiesTheField  # 9.6.3 stops when one statement deletes two parts of a field's text and the second is not there any more; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/delete-several-chunks: TestTheSecondIsBeyondTheEnd  # 9.6.3 stops when one statement deletes two parts of a field's text and the second is not there any more; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/effective-textFont-of-chunk: TestEffectiveTextFontOfChunkOwnFont  # 9.6.3 answers the field's font for every chunk (LiveCode bug 22103); fixed in OXT-Beyond's engine (#740)
 lcs: core/field/field-in-use: TestFindWhoseHandlersDeleteTheField  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/field-in-use: TestFindWhoseHandlersGoElsewhere  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
@@ -414,13 +429,40 @@ lcs: core/field/right-to-left-places: TestRectOfAListLine  # in text from right 
 lcs: core/field/right-to-left-places: TestRectOfAPicture  # in text from right to left, the formattedRect of 9.6.3 has no width, and that of a picture is as far off as it is wide; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/right-to-left-places: TestRectOfEachLetter  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/rtfText: TestRtfDataOfAnyLength  # 9.6.3's engine hangs on an RTF text with \bin0; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/scrollbar-drag: TestScrollbarDragChangesTheText  # 9.6.3 stops when a scrollbarDrag handler deletes, closes or leaves what scrolls; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/scrollbar-drag: TestScrollbarDragClosesTheStack  # 9.6.3 stops when a scrollbarDrag handler deletes, closes or leaves what scrolls; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/scrollbar-drag: TestScrollbarDragDeletesTheCard  # 9.6.3 stops when a scrollbarDrag handler deletes, closes or leaves what scrolls; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/scrollbar-drag: TestScrollbarDragDeletesTheField  # 9.6.3 stops when a scrollbarDrag handler deletes, closes or leaves what scrolls; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/scrollbar-drag: TestScrollbarDragGoesToAnotherCard  # 9.6.3 stops when a scrollbarDrag handler deletes, closes or leaves what scrolls; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/scrollbar-drag: TestScrollbarDragIsSentAsBefore  # 9.6.3 sends the first scrollbarDrag of a change of the text before the last scroll is known; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/scrollbar-drag: TestScrollbarDragOfUndoDeletesTheField  # 9.6.3 stops when a scrollbarDrag handler deletes, closes or leaves what scrolls; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/scrollbar-drag: TestScrollbarDragTakesTheScrollbarsAway  # 9.6.3 stops when a scrollbarDrag handler deletes, closes or leaves what scrolls; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/field/styledText-blocks: TestStyledTextListsInLists  # 9.6.3 ends when there is no room on the stack for arrays that are in each other; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/styledText-blocks: TestStyledTextParagraphsWithoutText  # 9.6.3's engine stops the app: a styledText with a paragraph or a run that has no text; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/styledText-blocks: TestStyledTextRunsWithoutText  # 9.6.3's engine stops the app: a styledText with a paragraph or a run that has no text; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/styledText: TestStyleValuesThatAreNone  # 9.6.3 takes what was in memory for a colour, an alignment or a list style of a styled text that is none; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-changed: TestUndoChangedClosesTheStack  # 9.6.3 stops when an undoChanged handler deletes, closes or leaves the field; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-changed: TestUndoChangedDeletesTheCard  # 9.6.3 stops when an undoChanged handler deletes, closes or leaves the field; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-changed: TestUndoChangedDeletesTheField  # 9.6.3 stops when an undoChanged handler deletes, closes or leaves the field; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-changed: TestUndoChangedGoesToAnotherCard  # 9.6.3 stops when an undoChanged handler deletes, closes or leaves the field; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-changed: TestUndoChangedIsSentOnce  # 9.6.3 sends undoChanged twice when text is typed over lines; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-changed: TestUndoChangedSelectsSomethingElse  # 9.6.3 undoes the wrong text when an undoChanged handler selects something else; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/undo-changed: TestUndoChangedUndoes  # 9.6.3 goes on for ever when an undoChanged handler says undo; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-changed: TestUndoTextThatHasBecomeShorter  # 9.6.3 stops when text is undone in a field whose text has become shorter; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/undo-records: TestUndoInAFieldWithoutTheFocus
 lcs: core/field/undo-records: TestUndoTwiceInAFieldWithoutTheFocus
 lcs: core/field/undo-records: TestUndoWithLinesSelected
+lcs: core/field/undo-text: TestUndoLeavesAHiddenFieldHidden  # 9.6.3 shows a hidden field when its text is undone; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-text: TestUndoLinesJoined  # 9.6.3 does not part two joined lines again when that is undone; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/undo-text: TestUndoSelectsTheText  # 9.6.3 goes on for ever when text is undone while lines are selected or the field has autoTab; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/undo-text: TestUndoTextCut  # 9.6.3 goes on for ever when text is undone while lines are selected or the field has autoTab; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/undo-text: TestUndoTextDeleted  # 9.6.3 goes on for ever when text is undone while lines are selected or the field has autoTab; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/undo-text: TestUndoTextOfAFieldWithAutoTab  # 9.6.3 goes on for ever when text is undone while lines are selected or the field has autoTab; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-text: TestUndoTextOfAFieldWithoutTheFocus  # 9.6.3 undoes less when something else is selected; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-text: TestUndoTextTyped  # 9.6.3 selects what an undo brings back in some cases only; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/undo-text: TestUndoTextTypedOver  # 9.6.3 goes on for ever when text is undone while lines are selected or the field has autoTab; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-text: TestUndoTypingAfterAnUndo  # 9.6.3 undoes typing after an undo together with the typing before it; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/undo-text: TestUndoTypingWhereTextWent  # 9.6.3 undoes typing where text was deleted together with the deletion; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/field/undo-typed-over: TestUndoTypedAfterARedo  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/field/undo-typed-over: TestUndoTypedAfterAnUndo  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/field/undo-typed-over: TestUndoTypedAfterBackspace  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
@@ -583,12 +625,27 @@ lcs: core/interface/animated-gif: TestRestoreToPreviousOnATallCanvas
 lcs: core/interface/animated-gif: TestSetFrameDurations
 lcs: core/interface/animated-gif: TestTheCanvasStartsClear
 lcs: core/interface/animated-gif: TestTransparentPixelsKeepWhatIsUnder
+lcs: core/interface/cards-of-a-background: TestAnotherBackgroundInAFunction  # 9.6.3 goes on counting only the cards of a background after card x of background y; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/cards-of-a-background: TestCountingAfterAGroupInAVariable  # 9.6.3 goes on counting only the cards of a background after card x of background y; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/cards-of-a-background: TestCountingAfterAnError  # 9.6.3 goes on counting only the cards of a background after card x of background y; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/cards-of-a-background: TestCountingInAFunction  # 9.6.3 goes on counting only the cards of a background after card x of background y; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/cards-of-a-background: TestGoToACardOfABackground  # 9.6.3 goes on counting only the cards of a background after card x of background y; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/choose-tool: TestChosenToolEndsTheInsertionPoint  # a field keeps its insertion point when a tool is chosen; the same with OXT-Beyond's engine
 lcs: core/interface/clone-stack: TestCloneStackLinkColors  # 9.6.3's engine stops the app: a clone of a stack with a linkHiliteColor and no linkVisitedColor; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/cursor: TestCursorOfImageWithNoPicture  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/delete: TestDeletePastedCard  # 9.6.3 cannot delete a card that was pasted into a stack that is not open when its last object is a group; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/drag-settings: TestThePlaceInTheImage  # 9.6.3's dragImageOffset is what is in memory; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/export-snapshot-jpg: TestExportSnapshotAsJpg  # 9.6.3 cannot compile the script: "as JPG" after export, new after 0.2.8-dp.4 (#698)
 lcs: core/interface/export-snapshot-jpg: TestExportSnapshotSyntax  # 9.6.3 cannot compile the script: "as JPG" after export, new after 0.2.8-dp.4 (#698)
+- lcs: core/interface/field-clicks: TestALinkIsParted  # 9.6.3 goes on for ever when a return is put into a link that is being clicked; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/field-clicks: TestHandlersOfAClickIntoAComboBox  # 9.6.3 stops when a handler deletes, closes or leaves the field that is clicked or typed into; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/field-clicks: TestHandlersOfAClickIntoAField  # 9.6.3 stops when a handler deletes, closes or leaves the field that is clicked or typed into; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/field-clicks: TestHandlersOfTypingIntoAComboBox  # 9.6.3 stops when a handler deletes, closes or leaves the field that is clicked or typed into; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/field-clicks: TestHandlersOfTypingIntoAField  # 9.6.3 stops when a handler deletes, closes or leaves the field that is clicked or typed into; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/field-clicks: TestHandlersWhenAComboBoxIsLeft  # 9.6.3 stops when a handler deletes, closes or leaves the field that is clicked or typed into; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/field-clicks: TestTheCardIsLeftWhileALinkIsClicked  # 9.6.3 leaves a link marked as clicked when a handler leaves the card; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/field-clicks: TestTheMarkOfALink  # 9.6.3 stops when a handler deletes, closes or leaves the field that is clicked or typed into; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/field-clicks: TestTheTextChangesWhileALinkIsClicked  # 9.6.3 stops when a handler changes the text while a link is being clicked; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/font-faces: TestCondensedFacesDrawCondensed  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
 lcs: core/interface/font-faces: TestFontNamesFacesForm  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
 lcs: core/interface/font-faces: TestFontStylesFacesForm  # 9.6.3 cannot compile the script: fontStyles with a third parameter, new in #665
@@ -599,6 +656,7 @@ lcs: core/interface/go: TestGoBackground
 lcs: core/interface/go: TestGoCardOfBackgroundNotFound
 lcs: core/interface/go: TestGoNextBackgroundFromCardWithNone
 lcs: core/interface/group: TestCopyGroupIntoItself  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/group: TestGroupGoesAsItsPropertiesAreSet  # 9.6.3 stops when a handler deletes the group whose properties are being set; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/hypercard-import: TestHyperCardImportAddColor
 lcs: core/interface/hypercard-import: TestHyperCardImportAppleDouble
 lcs: core/interface/hypercard-import: TestHyperCardImportAppleSingle
@@ -646,6 +704,7 @@ lcs: core/interface/image-editing: TestImageEditingChangedByUndoChangedOfAPolygo
 lcs: core/interface/image-editing: TestImageEditingCopyAndPaste  # Android's clipboard has no pictures in a standalone; the same with OXT-Beyond's engine
 lcs: core/interface/image-editing: TestImageEditingCopyAndPasteWithKeys  # Android's clipboard has no pictures in a standalone; the same with OXT-Beyond's engine
 lcs: core/interface/image-editing: TestImageEditingDeletedByUndoChanged  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/image-editing: TestImageEditingDropper  # 9.6.3 stops when the dropper is clicked where it cannot see the screen; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingLeftByUndoChanged  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingLeftPolygon  # 9.6.3 does not draw the first stroke after a polygon that was left; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/image-editing: TestImageEditingMovedPartStays  # 9.6.3 loses a part of a picture that was moved; fixed in OXT-Beyond's engine (December 2026)
@@ -688,6 +747,7 @@ lcs: core/interface/look-and-feel: TestLookIsRefused  # 9.6.3 takes the look "Ap
 lcs: core/interface/look-and-feel: TestLookIsSet  # 9.6.3 takes the look "Appearance Manager" without controls to draw, and stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/looking-through-cards: TestDeleteACard  # 9.6.3 stops, or goes on for ever, when a function changes the cards that a statement goes through; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/looking-through-cards: TestEditAGroup  # 9.6.3 stops, or goes on for ever, when a function changes the cards that a statement goes through; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/looking-through-cards: TestFindOnTheCardThatIsLookedAt  # 9.6.3 stops when a function that mark cards or sort cards asks finds text on the card that is looked at; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/looking-through-cards: TestGoToAnotherCard  # 9.6.3 stops, or goes on for ever, when a function changes the cards that a statement goes through; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/looking-through-cards: TestMakeACard  # 9.6.3 stops, or goes on for ever, when a function changes the cards that a statement goes through; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/looking-through-cards: TestMessagesOfTheCards  # 9.6.3 stops, or goes on for ever, when a function changes the cards that a statement goes through; fixed in OXT-Beyond's engine (December 2026)
@@ -695,6 +755,8 @@ lcs: core/interface/looking-through-cards: TestOneInTheOther  # 9.6.3 stops, or 
 lcs: core/interface/looking-through-cards: TestTheStackGoes  # 9.6.3 stops, or goes on for ever, when a function changes the cards that a statement goes through; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/magnify: TestMagnifyPaints  # 9.6.3 begins the first stroke in the Magnify palette at the top left; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/magnify: TestMagnifyWithoutItsStack  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/menu-keys: TestAButtonThatHadAKey  # 9.6.3 keeps the accelKey of a button that was deleted, and the key then does nothing; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/interface/menu-keys: TestDeleteWhatHasTheKeyboard  # 9.6.3 writes to memory that it has given back when the handler of a button's accelKey deletes the field that has the keyboard, and can go on; fixed in OXT-Beyond's engine (December 2026)
 ? lcs: core/interface/menus: TestAMenuBesideItIsDeleted  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with OXT-Beyond's engine
 ? lcs: core/interface/menus: TestAMenuBesideItWithoutItems  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with OXT-Beyond's engine
 ? lcs: core/interface/menus: TestAMenuButtonGoesInItsMouseDown  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with OXT-Beyond's engine
@@ -705,6 +767,12 @@ lcs: core/interface/menus: TestTheMenuObjectOfAStackOpenedAsAMenu  # 9.6.3 still
 ? lcs: core/interface/menus: TestTheMenuObjectOfTheMenuBesideIt  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with OXT-Beyond's engine
 lcs: core/interface/modifier-raw-keys: TestModifierRawKeysNameAsBefore  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
 lcs: core/interface/modifier-raw-keys: TestModifierRawKeysProperty  # 9.6.3 cannot compile the script: the modifierRawKeys, new in 0.2.9
+lcs: core/interface/mouse-messages: TestHandlersOfMouseDown  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/mouse-messages: TestHandlersOfMouseEnter  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/mouse-messages: TestHandlersOfMouseLeave  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/mouse-messages: TestHandlersOfMouseMove  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/interface/mouse-messages: TestHandlersOfMouseMoveWithThePointerTool  # 9.6.3 goes on for ever when a mouseMove handler ungroups what the pointer tool is over; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/mouse-messages: TestHandlersOfMouseUp  # 9.6.3 stops when the handler of a mouse message deletes, groups or leaves what the mouse is over; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/number-properties: TestObjectPropertiesThatAreNoNumber  # 9.6.3's first error for a property that is a number, set to none (453), is there or not by what was in memory; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/number-properties: TestTextPropertiesThatAreNoNumber  # 9.6.3's first error for a property that is a number, set to none (453), is there or not by what was in memory; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/paint-tools: TestPaintDrawsPolySides  # 9.6.3's polySides is always 3 where there are no windows; fixed in OXT-Beyond's engine (December 2026)
@@ -713,7 +781,23 @@ lcs: core/interface/property-tables: TestPropertiesOfObjects  # 9.6.3 stops when
 lcs: core/interface/recent-cards: TestTheLastOneIsDeletedInAWait  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/relayer-groups: TestNoKindOfGroupGoesIntoItself  # 9.6.3 crashes when a group is put into itself; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/relayer: TestRelayerIntoItself  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/scrollbar-messages: TestHandlersOfAClickBesideTheThumb  # 9.6.3 stops when the handler of a scrollbar deletes, closes or leaves it; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/scrollbar-messages: TestHandlersOfAClickOnAnArrow  # 9.6.3 stops when the handler of a scrollbar deletes, closes or leaves it; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/interface/scrollbar-messages: TestHandlersWhenTheThumbIsDragged  # 9.6.3 goes on for ever when the handler of a scrollbar changes it while its thumb is dragged; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/selected-objects: TestAHandlerDeletesWhatIsPasted  # 9.6.3 puts the name of an object that is gone into it when a handler deletes what is pasted; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/selected-objects: TestHandlersWhenAFrameIsDragged  # 9.6.3 stops when a handler deletes, groups or leaves what is being selected; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/selected-objects: TestHandlersWhenAGroupIsEdited  # 9.6.3 stops when a handler deletes, groups or leaves what is being selected; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/selected-objects: TestHandlersWhenCopiesAreDragged  # 9.6.3 stops when a handler deletes, groups or leaves what is being selected; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/interface/selected-objects: TestHandlersWhenSeveralAreSelected  # 9.6.3 reads what it has given back when a handler deletes one of several objects that are being selected, which can crash it; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/selected-objects: TestHandlersWhenTheStackCloses  # 9.6.3 stops when a handler deletes, groups or leaves what is being selected; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/selected-objects: TestHandlersWhenTheyAreGrouped  # 9.6.3 stops when a handler deletes, groups or leaves what is being selected; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/selected-objects: TestHandlersWhenTheyArePasted  # 9.6.3 stops when a handler deletes, groups or leaves what is being selected; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/selected-objects: TestHandlersWhenWhatHasTheFocusIsSelected  # 9.6.3 stops when a handler deletes, groups or leaves what is being selected; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/selected-objects: TestSelectAgainWhileTold  # 9.6.3 says that an object is not selected which a selectedObjectChanged handler selected again; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/shared-group-in-a-statement: TestAFunctionDeletesTheCardOfASharedGroup  # 9.6.3 stops when a function in the statement deletes the card of a shared group or ungroups it; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/shared-group-in-a-statement: TestAFunctionUngroupsWhatIsRelayered  # 9.6.3 stops when a function in the statement deletes the card of a shared group or ungroups it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/shared-groups: TestCardIsDeletedAfterItsGroupWasRemoved  # 9.6.3 can not delete the stack afterwards; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/interface/shared-groups: TestCardIsPastedWhileAGroupIsEdited  # 9.6.3 goes on for ever when a card is pasted while a group is being edited; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/shared-groups: TestCardOfAGroupAndOfOneThatIsInItGoes  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/shared-groups: TestControlGoesIntoASharedGroupOfAnotherCard  # 9.6.3 does not show it on the open card, nor lets it out again; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/shared-groups: TestEditedGroupDoesNotGoIntoItself  # 9.6.3 puts the group into itself; fixed in OXT-Beyond's engine (December 2026)
@@ -732,6 +816,7 @@ lcs: core/interface/shared-groups: TestUngroupedGroupGetsAnotherControl  # 9.6.3
 lcs: core/interface/shared-groups: TestUngroupedGroupGoesToAnotherStack  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/shared-groups: TestUngroupedGroupIsDeletedFromAnotherCard  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/shared-groups: TestUngroupedGroupIsMadeNotShared  # 9.6.3 takes the group for one that is not shared; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/shared-groups: TestUngroupedGroupIsNotInACopyOfTheStack  # 9.6.3 stops when a stack is cloned after a group of several cards was ungrouped; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/show-cards: TestShowCardsCountOf65536
 lcs: core/interface/show-cards: TestShowEmptyCards
 lcs: core/interface/show-cards: TestShowMarkedCardsNoneMarked
@@ -740,6 +825,14 @@ lcs: core/interface/show-cards: TestShowZeroCards
 lcs: core/interface/snapshot: TestExportGroupWithoutSnapshot
 lcs: core/interface/snapshot: TestSnapshotOfHugeGroup
 lcs: core/interface/subwindow: TestSubwindowPopupField # 9.6.3's engine stops the app: popup of a field used the field as a stack (fixed in OXT-Beyond's, #502)
+lcs: core/interface/tab-key: TestHandlerDeletesTheCard  # 9.6.3 stops when a handler deletes or ungroups what the Tab key goes to; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/tab-key: TestHandlerDeletesTheGroup  # 9.6.3 stops when a handler deletes or ungroups what the Tab key goes to; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/tab-key: TestHandlerDeletesTheNextOne  # 9.6.3 stops when a handler deletes or ungroups what the Tab key goes to; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/tab-key: TestHandlerDeletesTheStack  # 9.6.3 stops when a handler deletes or ungroups what the Tab key goes to; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/tab-key: TestHandlerEditsTheGroup  # 9.6.3 stops when a handler deletes or ungroups what the Tab key goes to; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/tab-key: TestHandlerOfTheNextOneDeletesIt  # 9.6.3 stops when a handler deletes or ungroups what the Tab key goes to; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/tab-key: TestHandlerTakesTheGroupOffTheCard  # 9.6.3 stops when a handler deletes or ungroups what the Tab key goes to; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/tab-key: TestHandlerUngroupsTheGroup  # 9.6.3 stops when a handler deletes or ungroups what the Tab key goes to; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/template-objects: TestAStackThatCannotBeCreated  # 9.6.3 leaves the templateStack invisible; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/template-objects: TestCommandsThatNeedAPlace  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/template-objects: TestControlsInTheTemplates  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
@@ -753,6 +846,13 @@ lcs: core/interface/template-objects: TestTheirPixelsAreCompared  # 9.6.3 stops 
 lcs: core/interface/template-stack: TestTemplateStackHasNoBackground  # 9.6.3 crashes on this background of the templateStack, which has no card; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/template-stack: TestTemplateStackIsNotRevertedOrSorted  # 9.6.3 stops when the templateStack is reverted or sorted; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/template-stack: TestTemplateStackIsNotSaved  # 9.6.3 crashes saving the templateStack, which has no card; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/undo-controls: TestUndoControlsBesideGroupsDeleted  # 9.6.3 brings deleted controls back in another order or another group; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/undo-controls: TestUndoControlsDeleted  # 9.6.3 brings deleted controls back in another order or another group; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/undo-controls: TestUndoControlsDeletedFromWhatIsGone  # 9.6.3 stops when controls are undone whose card or group is gone; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/undo-controls: TestUndoControlsDeletedMessages  # 9.6.3 does not tell every control when their deletion is done again; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/undo-controls: TestUndoControlsDeletedWhileOneIsUndone  # 9.6.3 stops when a handler deletes something while controls are undone; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/undo-controls: TestUndoControlsOfAGroupDeleted  # 9.6.3 brings deleted controls back in another order or another group; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/undo-controls: TestUndoFieldsDeleted  # 9.6.3 does not bring back deleted fields; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/usedesktopappearance: TestUseDesktopAppearanceDefault
 lcs: core/interface/usedesktopappearance: TestUseDesktopAppearanceNotABoolean
 lcs: core/interface/usedesktopappearance: TestUseDesktopAppearanceSet
@@ -782,6 +882,20 @@ lcs: core/multimedia/clip-text: TestAudioClipHasNoText  # 9.6.3's engine stops t
 lcs: core/multimedia/clip-text: TestClipsHoldNoControls  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/multimedia/quicktime: TestQuickTimeConstraints  # 9.6.3 gives what was in memory for the constraints of a player; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/multimedia/recordconfig: TestRecordCodes  # 9.6.3 adds what is in memory behind a code of fewer than four characters; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestAiffFileThatEndsEarly  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestAiffFileThatIsCutOff  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestAiffFileWithAChunkThatGoesBack  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestAiffFileWithTooShortSamples  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestAiffFiles  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestAnyOtherFile  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestAuFileThatEndsEarly  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestAuFiles  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestWaveFileOfAnyLength  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestWaveFileThatEndsEarly  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestWaveFileThatIsCutOff  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestWaveFileWithAChunkOfAnOddLength  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestWaveFileWithAChunkThatGoesBack  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/multimedia/sound-file-kinds: TestWaveFiles  # 9.6.3 reads sound files that are cut off or damaged wrongly, and the sound of AIFF files 4 bytes too early; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/multimedia/sound-files: TestFileThatWasCutOff  # 9.6.3 believes the lengths in the file and moves the sound from and to memory outside it; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/multimedia/sound-files: TestSoundThatBeginsBehindTheEnd  # 9.6.3 believes the lengths in the file and moves the sound from and to memory outside it; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/multimedia/sound-files: TestSoundThatIsSaidToBeLonger  # 9.6.3 believes the lengths in the file and moves the sound from and to memory outside it; fixed in OXT-Beyond's engine (December 2026)
