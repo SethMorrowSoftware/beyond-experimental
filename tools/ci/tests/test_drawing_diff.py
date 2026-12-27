@@ -1243,6 +1243,17 @@ class Files(unittest.TestCase):
                 if name not in ('measured/text-emoji-cousine-12/formattedHeight', drawing_diff.ON_SCREEN + 'field-runs'):
                     self.assertIsNone(drawing_diff.why_changed(name, changed), name)
 
+    def test_on_the_mac_only_the_thumbs_of_scrollbars_were_changed_on_the_screen(self):
+        # (the thumb is a picture on paper too)
+        cases = self.cases()
+        changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-macos.txt'))
+        every = cases + [drawing_diff.ON_SCREEN + case for case in cases] + self.measurements()
+        for entry in changed:
+            self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
+        self.assertEqual([case for case in cases if drawing_diff.why_changed(drawing_diff.ON_SCREEN + case, changed)],
+                         ['controls-buttons'])
+        self.assertTrue(drawing_diff.why_changed('controls-buttons', changed))
+
     def test_the_mac_builds_run_it_against_the_newest_release(self):
         with open(os.path.join(REPO, '.github', 'workflows', 'build-macos.yml'), encoding='utf-8') as f:
             jobs = yaml.safe_load(f)['jobs']
