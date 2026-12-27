@@ -142,27 +142,27 @@ end TestThePaletteStaysWhereTheUserPutIt
 
 -- Where the palette would end below the screen it is made less tall, as the
 -- modern look can be. The classic look, which cannot, stays where it is, as
--- does a palette for which there is no room at all.
+-- does a palette for which there is no room at all. The screen ends at 900
+-- here: a test has none of its own.
 on TestAPaletteThatWouldEndBelowTheScreen
-   local tBottom, tRect
-   put item 4 of line (the screen of stack sTools) of the working screenRects into tBottom
-   put "13,100,109" & comma & tBottom - 10 into tRect
    lock messages
    set the resizable of stack sTools to true
    unlock messages
-   __Place tRect, "0,42,926,117"
-   revIDEKeepToolsBelowMenubar "0,0,926,75"
-   TestAssert "one that can be sized ends with the screen", \
-         the rect of stack sTools is "13,117,109" & comma & tBottom
-   __Place tRect, "0," & tBottom - 85 & ",926," & tBottom - 10
-   revIDEKeepToolsBelowMenubar "0,0,926,75"
-   TestAssert "one that has no room stays", the rect of stack sTools is tRect
+   __Place "13,100,109,890", "0,42,926,117"
+   revIDEKeepToolsBelowMenubar "0,0,926,75", 900
+   TestAssert "one that can be sized ends with the screen", the rect of stack sTools is "13,117,109,900"
+   __Place "13,100,109,883", "0,42,926,117"
+   revIDEKeepToolsBelowMenubar "0,0,926,75", 900
+   TestAssert "one that ends there anyway stays as high", the rect of stack sTools is "13,117,109,900"
+   __Place "13,100,109,890", "0,815,926,890"
+   revIDEKeepToolsBelowMenubar "0,0,926,75", 900
+   TestAssert "one that has no room stays", the rect of stack sTools is "13,100,109,890"
    lock messages
    set the resizable of stack sTools to false
    unlock messages
-   __Place tRect, "0,42,926,117"
-   revIDEKeepToolsBelowMenubar "0,0,926,75"
-   TestAssert "one that cannot be sized stays", the rect of stack sTools is tRect
+   __Place "13,100,109,890", "0,42,926,117"
+   revIDEKeepToolsBelowMenubar "0,0,926,75", 900
+   TestAssert "one that cannot be sized stays", the rect of stack sTools is "13,100,109,890"
 end TestAPaletteThatWouldEndBelowTheScreen
 
 -- "Show the menu bar in a window" itself. No window has a title bar in the

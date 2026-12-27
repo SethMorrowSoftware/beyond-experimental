@@ -11249,6 +11249,8 @@ Parameters:
 pBarBefore: The menu bar's rect before it was moved, or empty when it was
 not. While the palette is not shown it is remembered for the call that is
 made when it is
+pScreenBottom: The lower end of the screen, for a test, which has no screen.
+Empty for that of the screen the palette is on
 
 Description:
 The Tools palette stands below the menu bar, with room for a title bar 25
@@ -11263,7 +11265,7 @@ stays where it is, as does one that the user put on the bar, beside it or
 above it. When it was the bar that moved, <revIDEGiveToolsTheirPlaceBack>
 can undo it.
 **/
-command revIDEKeepToolsBelowMenubar pBarBefore
+command revIDEKeepToolsBelowMenubar pBarBefore, pScreenBottom
    local tTools, tBar, tTop, tRect, tFrame, tBottom, tBarMoved
    -- (the web IDE keeps its windows below its menu bar itself)
    if revEnvironmentIsWeb() then exit revIDEKeepToolsBelowMenubar
@@ -11286,7 +11288,8 @@ command revIDEKeepToolsBelowMenubar pBarBefore
    add tTop - item 2 of tRect to item 4 of tRect
    put tTop into item 2 of tRect
    -- the lower end of the screen, less the window's lower border
-   put item 4 of line (the screen of stack tTools) of the working screenRects into tBottom
+   put pScreenBottom into tBottom
+   if tBottom is empty then put item 4 of line (the screen of stack tTools) of the working screenRects into tBottom
    if tBottom is a number then
       subtract max(0, item 4 of tFrame - the bottom of stack tTools) from tBottom
       if item 4 of tRect > tBottom then
