@@ -71,6 +71,10 @@ extern uint32_t MCSystemPerformTextConversion(const char *string, uint32_t strin
 
 MCSystemInterface *MCsystem;
 
+IO_handle IO_stdin;
+IO_handle IO_stdout;
+IO_handle IO_stderr;
+
 ////////////////////////////////////////////////////////////////////////////////
 
 extern MCSystemInterface *MCDesktopCreateMacSystem(void);
@@ -1425,6 +1429,36 @@ MCFileEncodingType MCS_resolve_BOM(IO_handle &x_stream, uint32_t &r_size)
     
     r_size = t_bom_size;
     return t_encoding;
+}
+
+MCStringEncoding MCS_file_to_string_encoding(MCFileEncodingType p_encoding)
+{
+    switch(p_encoding)
+    {
+    case kMCFileEncodingUTF8:
+        return kMCStringEncodingUTF8;
+
+    case kMCFileEncodingUTF16:
+        return kMCStringEncodingUTF16;
+
+    case kMCFileEncodingUTF16LE:
+        return kMCStringEncodingUTF16LE;
+
+    case kMCFileEncodingUTF16BE:
+        return kMCStringEncodingUTF16BE;
+            
+    case kMCFileEncodingUTF32:
+        return kMCStringEncodingUTF32;
+            
+    case kMCFileEncodingUTF32BE:
+        return kMCStringEncodingUTF32BE;
+            
+    case kMCFileEncodingUTF32LE:
+        return kMCStringEncodingUTF32LE;
+
+    default:
+        return kMCStringEncodingNative;
+    }
 }
 
 IO_stat MCS_putback(char p_char, IO_handle p_stream)

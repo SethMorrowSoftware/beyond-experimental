@@ -124,11 +124,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-
-IO_handle IO_stdin;
-IO_handle IO_stdout;
-IO_handle IO_stderr;
-
 static MCArrayRef MCenvironmentvariables;
 
 static MCHook *MChooks = nil;

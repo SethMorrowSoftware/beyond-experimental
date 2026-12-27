@@ -328,36 +328,6 @@ void IO_translate_text(char *x_text, uint32_t p_length)
 		t_text[i] = t_translations[t_text[i]];
 }
 
-MCStringEncoding MCS_file_to_string_encoding(MCFileEncodingType p_encoding)
-{
-    switch(p_encoding)
-    {
-    case kMCFileEncodingUTF8:
-        return kMCStringEncodingUTF8;
-
-    case kMCFileEncodingUTF16:
-        return kMCStringEncodingUTF16;
-
-    case kMCFileEncodingUTF16LE:
-        return kMCStringEncodingUTF16LE;
-
-    case kMCFileEncodingUTF16BE:
-        return kMCStringEncodingUTF16BE;
-            
-    case kMCFileEncodingUTF32:
-        return kMCStringEncodingUTF32;
-            
-    case kMCFileEncodingUTF32BE:
-        return kMCStringEncodingUTF32BE;
-            
-    case kMCFileEncodingUTF32LE:
-        return kMCStringEncodingUTF32LE;
-
-    default:
-        return kMCStringEncodingNative;
-    }
-}
-
 IO_stat IO_read_string_no_translate(char*& string, IO_handle stream, uint1 size)
 {
 	uint32_t t_length;
