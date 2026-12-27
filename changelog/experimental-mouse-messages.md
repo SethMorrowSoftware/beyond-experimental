@@ -1,4 +1,4 @@
-- A handler of `mouseEnter`, `mouseMove`, `mouseLeave`, `mouseDown` or `mouseUp` can delete, group or relayer what the mouse is over, delete its group or its card, or go to another card: the engine often crashed or hung (oxt-beyond/beyond-experimental-dev#NNN)
-- A handler that is sent as a field, a combo box, a scrollbar or a slider is clicked, or as somebody types into it, can delete it, leave its card, close the stack or change its style: the engine crashed (oxt-beyond/beyond-experimental-dev#NNN)
-- A handler that changes the text of a field while the mouse button is down on a link no longer hangs the engine or leaves the link in its `linkHiliteColor` (oxt-beyond/beyond-experimental-dev#NNN)
-- When a handler deletes an object as it is pasted, the variable `it` is the last pasted object that is still there. It was the one that was gone (oxt-beyond/beyond-experimental-dev#NNN)
+- A handler of `mouseEnter`, `mouseMove`, `mouseLeave`, `mouseDown` or `mouseUp` can delete, group or relayer what the mouse is over, delete its group or its card, or go to another card: the engine often crashed or hung (oxt-beyond/beyond-experimental-dev#39)
+- A handler that is sent as a field, a combo box, a scrollbar or a slider is clicked, or as somebody types into it, can delete it, leave its card, close the stack or change its style: the engine crashed (oxt-beyond/beyond-experimental-dev#39)
+- A handler that changes the text of a field while the mouse button is down on a link no longer hangs the engine or leaves the link in its `linkHiliteColor` (oxt-beyond/beyond-experimental-dev#39)
+- When a handler deletes an object as it is pasted, the variable `it` is the last pasted object that is still there. It was the one that was gone (oxt-beyond/beyond-experimental-dev#39)
