@@ -1726,18 +1726,30 @@ public class Engine extends View implements EngineApi
 		int t_window_height = getRootView().getHeight();
 		boolean t_guessed = false;
 		
+		// OXT-Beyond: whether the keyboard shows. From Android 11 on the insets of
+		// every window say so. There a window that is new has its bars a moment
+		// later than its size, which looks like a keyboard to who measures it.
+		boolean t_insets_say = Build.VERSION.SDK_INT >= 30;
+		boolean t_keyboard;
+		if (t_insets_say)
+		{
+			WindowInsets t_insets = getRootWindowInsets();
+			t_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime());
+		}
+		else
+			t_keyboard = keyboardIsVisible();
+		
 		if ((oldw == 0 && oldh == 0) || m_orientation_sizechange)
 		{
 			if (m_stack_size.isOtherWindow(t_window_width, t_window_height))
 				forgetWorkareas();
 			t_rect = getWorkarea(true, w, h);
 		}
-		else if (m_stack_size.changes(w, h, t_window_width, t_window_height,
-									  keyboardIsVisible(), LiveCodeActivity.laysOutByInsets()))
+		else if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_keyboard, t_insets_say))
 		{
 			// OXT-Beyond: every other size of the window (StackSize)
 			forgetWorkareas();
-			if (keyboardIsVisible())
+			if (t_keyboard)
 			{
 				int t_keyboard_height = LiveCodeActivity.keyboardHeight();
 				t_guessed = t_keyboard_height < 0;

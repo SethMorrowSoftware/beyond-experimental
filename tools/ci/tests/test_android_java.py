@@ -2385,8 +2385,15 @@ class OneSystem(unittest.TestCase):
         self.assertIn('if ((oldw == 0 && oldh == 0) || m_orientation_sizechange) { '
                       'if (m_stack_size.isOtherWindow(t_window_width, t_window_height)) forgetWorkareas(); '
                       't_rect = getWorkarea(true, w, h); } '
-                      'else if (m_stack_size.changes(w, h, t_window_width, t_window_height, keyboardIsVisible(), '
-                      'LiveCodeActivity.laysOutByInsets())) {', code)
+                      'else if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_keyboard, t_insets_say)) {',
+                      code)
+        # every window's insets say whether the keyboard shows where they can
+        # (Android 11), whichever way the stack is laid out; before, it is
+        # measured
+        self.assertIn('boolean t_insets_say = Build.VERSION.SDK_INT >= 30; boolean t_keyboard; if (t_insets_say) { '
+                      'WindowInsets t_insets = getRootWindowInsets(); '
+                      't_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime()); } '
+                      'else t_keyboard = keyboardIsVisible();', code)
         # the window's size, not the view's, which the keyboard changes too
         self.assertIn('int t_window_width = getRootView().getWidth(); '
                       'int t_window_height = getRootView().getHeight();', code)
@@ -2460,8 +2467,9 @@ class OneSystem(unittest.TestCase):
             'int t_keyboard_height = t_screen_height - (t_app_rect.height() + t_status_bar_height) - '
             'getSoftbuttonsbarHeight(); '
             'return t_keyboard_height > 0;').split())
-        # (and once more in onSizeChanged, test_every_size_of_the_window_is_the_stacks)
-        self.assertEqual(engine.count('laysOutByInsets()'), 2)
+        # (onSizeChanged asks the insets of every window,
+        # test_every_size_of_the_window_is_the_stacks)
+        self.assertEqual(engine.count('laysOutByInsets()'), 1)
         # named, with its reason, against every released jar before 0.2.9's
         for sha, entries in aj.EXPECTED.items():
             if sha in (RUNTIMES_029_CLASSES, RUNTIMES_0210_E1_CLASSES):
