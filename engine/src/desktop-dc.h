@@ -108,7 +108,6 @@ public:
 	virtual void platform_setmouse(int16_t p_x, int16_t p_y);
 	virtual void grabpointer(Window w);
 	virtual void ungrabpointer();
-	virtual Boolean istripleclick();
 	virtual Boolean abortkey();
 	virtual uint2 querymods();
 	virtual bool getkeysdown(MCListRef& r_list);

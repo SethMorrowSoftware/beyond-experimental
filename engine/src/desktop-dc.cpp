@@ -604,11 +604,6 @@ bool MCScreenDC::getkeysdown(MCListRef &r_list)
     return t_success;
 }
 
-Boolean MCScreenDC::istripleclick()
-{
-	return MCInputIsTripleClick();
-}
-
 Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
 {
 	r_abort = False;

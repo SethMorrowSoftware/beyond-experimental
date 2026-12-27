@@ -1140,7 +1140,7 @@ void MCUIDC::flushevents(uint2 e)
 
 Boolean MCUIDC::istripleclick()
 {
-	return False;
+	return MCInputIsTripleClick();
 }
 
 bool MCUIDC::getkeysdown(MCListRef& r_list)

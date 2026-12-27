@@ -797,8 +797,3 @@ void MCScreenDC::waitfocus()
         gdk_event_free(e);
     }
 }
-
-Boolean MCScreenDC::istripleclick()
-{
-	return MCInputIsTripleClick();
-}

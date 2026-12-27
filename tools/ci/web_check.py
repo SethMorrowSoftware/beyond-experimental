@@ -2617,6 +2617,20 @@ def run_browser(url, version, work, timeout, url_path=None, browser_widget=None,
                                     'Shift, expected no key down: \'up|\'' % (keys,))
                 else:
                     lines.append('the keysDown let go of w with Shift held')
+                # quick clicks into a field: two select the word there, three its line
+                word = at(page.evaluate("document.liveCode.findStackWithName('%s').probeReport('clicks')" % STACK_NAME))
+                for count, wanted in ((1, ''), (2, 'two'), (3, 'one two three')):
+                    page.wait_for_timeout(700)      # (longer than the doubleClickInterval)
+                    page.mouse.click(*word, click_count=count, delay=20)
+                    page.wait_for_timeout(100)
+                    selected = page.evaluate("document.liveCode.findStackWithName('%s')"
+                                             ".probeReport('clicks-selected')" % STACK_NAME)
+                    if selected != wanted:
+                        problems.append('%d quick clicks on the word "two" of "one two three" selected %r, '
+                                        'expected %r' % (count, selected, wanted))
+                    elif count == 3:
+                        lines.append('two quick clicks in a field selected the word, and three the line')
+                page.evaluate("document.liveCode.findStackWithName('%s').probeReport('clicks-done')" % STACK_NAME)
                 # a touch: a tap on the button is one click (the browser makes up no mouse
                 # events of its own after the touch's), and a finger dragged across the
                 # graphic is the mouse with its button down

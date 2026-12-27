@@ -285,7 +285,6 @@ public:
 	virtual void addmessage(MCObject *optr, MCNameRef name, real8 time, MCParameter *params);
 	virtual Boolean wait(real8 duration, Boolean dispatch, Boolean anyevent);
 	virtual void flushevents(uint2 e);
-	virtual Boolean istripleclick();
 	virtual uint1 fontnametocharset(MCStringRef p_fontname);
 	virtual void clearIME(Window w);
 	virtual void activateIME(Boolean activate);

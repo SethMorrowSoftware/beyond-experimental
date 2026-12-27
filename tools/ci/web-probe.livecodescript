@@ -45,6 +45,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- stack while it builds the standalone, openStack does nothing more.
 
 local sClicks, sKeys, sLoaded, sLoadedData, sInner, sOrder, sPlayStopped
+local sTextBeforeClicks
 local sBrowserCalls, sBrowserEvents, sDrag, sDnd, sDrop, sMouseLoop
 -- how often a handler of probeRecursion was called
 local sCalls
@@ -1662,6 +1663,23 @@ function probeReport pWhat
       -- the w that was pressed and let go of is not one of the keys typed
       if sKeys ends with "w" then delete char -1 of sKeys
       return the shiftKey & "|" & the keysDown
+   end if
+   -- a line of words in the field, for the page to click two and three
+   -- times quickly: "clicks" gives where its second word is, and
+   -- "clicks-selected" what is selected. "clicks-done" puts the field's own
+   -- text back
+   if pWhat is "clicks" then
+      put the text of field "Probe Field" into sTextBeforeClicks
+      put "one two three" into field "Probe Field"
+      return the formattedRect of word 2 of field "Probe Field"
+   end if
+   if pWhat is "clicks-selected" then
+      return the selectedText
+   end if
+   if pWhat is "clicks-done" then
+      put sTextBeforeClicks into field "Probe Field"
+      select after text of field "Probe Field"
+      return "done"
    end if
    if pWhat is "drag" then
       return word 1 to -1 of sDrag

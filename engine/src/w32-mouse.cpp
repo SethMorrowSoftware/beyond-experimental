@@ -45,11 +45,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define LEAVE_CHECK_INTERVAL 500
 
-Boolean MCScreenDC::istripleclick()
-{
-	return MCInputIsTripleClick();
-}
-
 void MCScreenDC::platform_querymouse(int2 &x, int2 &y)
 {
 	POINT p;
