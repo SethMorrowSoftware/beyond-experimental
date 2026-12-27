@@ -687,6 +687,10 @@ end xtaTestAccept
 
 on xtaTestHead pSocket, pData
    local tLine, tLength
+   -- (a connection that ended before its request did asked nothing. Its read is
+   -- given what came: in a Windows app always, and everywhere since
+   -- 0.2.10-experimental.1)
+   if not (pData ends with crlf & crlf) then exit xtaTestHead
    add 1 to sCount
    put pData into sHeads[sCount]
    put 0 into tLength
