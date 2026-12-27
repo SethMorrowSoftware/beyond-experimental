@@ -146,7 +146,10 @@ static inline bool MCServerOutputMapUnicodeCluster(const unichar_t *p_chars, uin
 			break;
 			
 		case kMCSOutputTextEncodingISO8859_1:
-			if (!MCUnicodeMapToNative_ISO8859_1(p_chars, p_char_count, r_char))
+			// OXT-Beyond: (this was the other way round: each character that
+			// ISO 8859-1 has was a "?" or an entity, and in place of one that
+			// it has not came whatever byte was here)
+			if (MCUnicodeMapToNative_ISO8859_1(p_chars, p_char_count, r_char))
 				return true;
 			break;
 		default:

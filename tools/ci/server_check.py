@@ -236,6 +236,16 @@ PAGES = collections.OrderedDict([
     ('utf8.lc', '<?lc\nput header "Content-Type: text/plain; charset=utf-8"\n'
                 'set the outputTextEncoding to "utf-8"\n'
                 'put "caf" & numToCodepoint(233) & " " & numToCodepoint(0x263A)\n?>'),
+    # Text with a character that the output's encoding has (an e acute) and
+    # two that it has not (a euro in ISO 8859-1, a Chinese one in all)
+    ('encodings.lc', '<?lc\nlocal tText, tEncoding\n'
+                     'put "caf" & numToCodepoint(233) & "-" & numToCodepoint(8364) & "-" & numToCodepoint(0x4E2D) & "!" into tText\n'
+                     'repeat for each item tEncoding in "iso-8859-1,windows-1252,macroman,utf-8,native"\n'
+                     'set the outputTextEncoding to tEncoding\n'
+                     'put tEncoding & "=" & tText & ";" & return\n'
+                     'put tEncoding & "-markup="\nput markup "<b>" & tText & "</b>"\nput ";" & return\n'
+                     'put tEncoding & "-content="\nput content "<b>" & tText & "</b>"\nput ";" & return\n'
+                     'end repeat\n?>'),
     # What the debugger looks at can be the page, which is no handler. The
     # engine crashed when a script asked for the debugContext then, or when
     # another script was compiled
@@ -399,6 +409,18 @@ CASES = [
                                                                    'from', 'the', 'library', 'to', 'two;'])]),
     ('outputTextEncoding', request('utf8.lc'), [
         ('bytes', lambda r: r.body.strip(), 'café ☺'.encode('utf-8'))]),
+    ('what an encoding has not', request('encodings.lc'), [
+        (encoding + kind, lambda r, name=encoding + kind: r.field_bytes(name), wanted)
+        for encoding, e_acute, euro in (('iso-8859-1', b'\xe9', None), ('windows-1252', b'\xe9', b'\x80'),
+                                        ('macroman', b'\x8e', b'\xdb'),
+                                        ('utf-8', b'\xc3\xa9', b'\xe2\x82\xac'))
+        for kind, wanted in (
+            ('', b'caf' + e_acute + b'-' + (euro or b'?') + b'-' +
+             (b'\xe4\xb8\xad' if encoding == 'utf-8' else b'?') + b'!'),
+            ('-markup', b'<b>caf' + e_acute + b'-' + (euro or b'&#8364;') + b'-' +
+             (b'\xe4\xb8\xad' if encoding == 'utf-8' else b'&#20013;') + b'!</b>'),
+            ('-content', b'&lt;b&gt;caf' + e_acute + b'-' + (euro or b'&#8364;') + b'-' +
+             (b'\xe4\xb8\xad' if encoding == 'utf-8' else b'&#20013;') + b'!&lt;/b&gt;'))]),
     ('script error shown', request('error.lc'), [
         ('status', lambda r: r.status, 200),
         ('output before the error', lambda r: r.body_text().startswith('before;'), True),
