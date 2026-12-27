@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 constant kStack = "OXT Appearance Pictures"
 constant kDarkOffset = 1000000
 -- (all of them dark lines on nothing)
-constant kLines = "200888,202662,202663,202667,202668,202669,202670,202672,202706,202707,202708,202709,202710,202711"
+constant kLines = "200888,202662,202663,202667,202668,202669,202670,202672,202706,202707,202708,202709,202710,202711,203281,203282,203283,203284,203285,203286,203287,203288,203289,203290"
 -- (the two warning signs and the cross that empties a field, on white)
 constant kSigns = "202696,202697,205493"
 
@@ -187,6 +187,43 @@ on TestLinuxWindowKeepsItsTitleBar
    put byte 40 * tWidth + 41 to 40 * tWidth + 44 of tDark into tRow
    TestAssert "dark: the window is dark", byteToNum(byte 2 of tRow) < 80
 end TestLinuxWindowKeepsItsTitleBar
+
+-- The turned square beside Replicate's "Rotate": the arrow at its right was
+-- black on a dark window. It is light, and the squares, their black lines and
+-- their shadow are as they were, pixel for pixel.
+on TestReplicatesArrowIsLightInTheDark
+   local tButton, tPixels, tDark, tAlphas, tWidth, tColumn, tArrow, tDim, tWrong, i
+   put newButton(200721) into tButton
+   revIDEIconsForAppearance tButton, true
+   TestAssert "dark: it has its copy", the icon of tButton is kDarkOffset + 200721
+   put the imageData of pictureOf(200721) into tPixels
+   put the alphaData of pictureOf(200721) into tAlphas
+   put the imageData of pictureOf(kDarkOffset + 200721) into tDark
+   put the width of pictureOf(200721) into tWidth
+   put 0 into tArrow
+   put 0 into tDim
+   put 0 into tWrong
+   set the caseSensitive to true
+   repeat with i = 1 to the number of bytes of tAlphas
+      if byteToNum(byte i of tAlphas) < 128 then next repeat
+      put (i - 1) mod tWidth into tColumn
+      if tColumn > 24 or (tColumn > 21 and i <= 7 * tWidth) then
+         add 1 to tArrow
+         -- (its shadow is a grey of 172)
+         if byteToNum(byte 4 * i - 1 of tDark) < 172 then
+            add 1 to tDim
+         end if
+      else if byte 4 * i - 2 to 4 * i of tPixels is not byte 4 * i - 2 to 4 * i of tDark then
+         add 1 to tWrong
+      end if
+   end repeat
+   TestDiagnostic "pixels of the arrow" && tArrow & ", not light" && tDim & ", changed beside it" && tWrong
+   TestAssert "dark: the arrow is light", tArrow > 15 and tDim is 0
+   TestAssert "dark: the squares are as they were", tWrong is 0
+   TestAssert "dark: nothing is added", tAlphas is the alphaData of pictureOf(kDarkOffset + 200721)
+   revIDEIconsForAppearance tButton, false
+   TestAssert "light: the picture itself", the icon of tButton is 200721
+end TestReplicatesArrowIsLightInTheDark
 
 on TestOtherPicturesAreLeft
    local tButton

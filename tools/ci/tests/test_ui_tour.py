@@ -1478,6 +1478,34 @@ class ClosedWindowOffTheScreen(unittest.TestCase):
         self.assertLess(int(consts['kStillFor']), int(consts['kStillMax']))
 
 
+class TheErrorWindowOverTheWideSearch(unittest.TestCase):
+    """20b-search-wide showed Find and Replace with the error window over
+    half of it, on every system: the library that the step
+    extension-builder-errors leaves in memory does not compile, which the
+    IDE tells of once, when the Project Browser first asks for its script,
+    several steps later. The step closes that window before the picture,
+    and says so; an error in anything else fails it."""
+
+    def setUp(self):
+        with open(TOUR, encoding='utf-8') as f:
+            self.tour = f.read()
+
+    def test_it_is_closed_before_the_picture(self):
+        step = handler(self.tour, 'on', 'tour_search_wide')
+        closed = step.index('put tourErrorClosed() into tSaid')
+        # (at its width, once the search and the new stack are there)
+        self.assertLess(step.index('set the width of stack tStack to i'), closed)
+        self.assertLess(closed, step.index('tourShotStack tStack, "20b-search-wide"'))
+
+    def test_it_is_told_and_no_other_error_is_passed_over(self):
+        step = handler(self.tour, 'on', 'tour_search_wide')
+        self.assertRegex(step, r'tourRecord "INFO search-wide: the error window [^"]*" && tSaid\n')
+        self.assertIn('if "org.openxtalk.tour.brokenlib" is not in tSaid then put "an error was shown:" && tSaid & return after tFails', step)
+        self.assertIn('put "org.openxtalk.tour.brokenlib" into tName', handler(self.tour, 'on', 'tour_extension_builder_errors'))
+        closes = handler(self.tour, 'function', 'tourErrorClosed')
+        self.assertLess(closes.index('into tSaid'), closes.index('close stack "revErrorDisplay"'))
+
+
 class MenuCheckWaitsForTheMenuBarsOwnBuild(unittest.TestCase):
     """revMenubarBuildMenus does nothing while a build of it waits, and on a
     Mac a selection sends one (ideSelectedObjectChanged, then a build in

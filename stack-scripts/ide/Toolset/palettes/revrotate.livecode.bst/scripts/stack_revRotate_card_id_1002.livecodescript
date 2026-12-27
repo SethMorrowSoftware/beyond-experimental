@@ -12,7 +12,13 @@ on preOpenStack
   set the cRotateImage of this stack to empty
   pass preOpenStack
 end preOpenStack
-  
+
+-- OXT-Beyond: a frame for its group that can be seen on macOS too
+on preOpenCard
+  revIDEPlainGroupFrames the long id of this stack
+  pass preOpenCard
+end preOpenCard
+
 on enterKey
   click at the loc of btn "OK"
 end enterKey

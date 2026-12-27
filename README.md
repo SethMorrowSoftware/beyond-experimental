@@ -898,6 +898,11 @@ On Linux:
 - Your own extensions and plugins: `~/OXT-Beyond_Experimental_extensions`,
   unless you choose another folder in Preferences
 
+When it starts, the IDE makes `Extensions`, `Plugins` and `Externals`
+folders in the folder for your own additions, if they are not there yet.
+A stack put in `Plugins` is in the *Development > Plugins* menu, and an
+external put in `Externals` is loaded the next time the IDE starts.
+
 The xTalk Assistant keeps the notes you ask it to remember in
 `xTalk Assistant Memory.txt`, in the preferences folder.
 

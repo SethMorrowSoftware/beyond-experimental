@@ -1,0 +1,107 @@
+# Message Box, the lists of front scripts, back scripts, stacks in use and
+# pending messages: the words at the start of a row were as wide as they
+# are, and a long name ran into the number of lines beside it, on a Mac
+# most of all, where the letters are wider. A pending message was cut off in
+# the middle of a letter. Both end in an ellipsis where there is no room for
+# all of them now (fitRowText in revmessageboxbehavior.livecodescript), so
+# what a click on the row needs is no longer read out of the field.
+file: Toolset/palettes/message box/revmessagebox.8.rev
+object: button "frontScriptsRow Behavior" of card "templates"
+replace:
+|local lIcon,lRow|
+with:
+|local lIcon, lRow|
+|-- OXT-Beyond: the whole name; the field may have room for its start only|
+|local lName|
+replace:
+|   put item 1 of pDataA into field "control name" of me|
+with:
+|   put item 1 of pDataA into lName|
+replace:
+|   set the width of field "control name" of me to the formattedWidth of field "control name" of me|
+with:
+|   -- OXT-Beyond: (the name's width: below, when the numbers have their places)|
+replace:
+|   set the left of field "control name" of me to item 1 of tLoc + tMargin|
+|   set the right of button "remove selected" of me to item 3 of pControlRect - tMargin|
+|   set the right of field "scriptLines" of me to the left of button "remove selected" - the tPadding of me|
+|   set the right of field "behaviorScriptLines" of me to the left of field "scriptLines" of me - 2|
+with:
+|   set the right of button "remove selected" of me to item 3 of pControlRect - tMargin|
+|   set the right of field "scriptLines" of me to the left of button "remove selected" of me - tPadding|
+|   set the right of field "behaviorScriptLines" of me to the left of field "scriptLines" of me - 2|
+|   -- OXT-Beyond: the name ends before the first of the two numbers|
+|   local tNumber|
+|   put "scriptLines" into tNumber|
+|   if the visible of field "behaviorScriptLines" of me then put "behaviorScriptLines" into tNumber|
+|   fitRowText the long id of field "control name" of me, lName, item 1 of tLoc + tMargin, the left of field tNumber of me|
+replace:
+|   scriptAction (the text of field "long id" of me), (the text of field "control name" of me)|
+with:
+|   scriptAction (the text of field "long id" of me), lName|
+object: button "stacksRow Behavior Script" of card "templates"
+replace:
+|on FillInData pDataA, pRow|
+|   local tScriptLines|
+|   |
+|   put pDataA["library stack"] into field "stack name" of me|
+with:
+|-- OXT-Beyond: the whole name; the field may have room for its start only|
+|local lName|
+||
+|on FillInData pDataA, pRow|
+|   local tScriptLines|
+|   |
+|   put pDataA["library stack"] into lName|
+replace:
+|   set the width of field "stack name" of me to the formattedWidth of field "stack name" of me|
+with:
+|   -- OXT-Beyond: (the name's width: below, when the numbers have their places)|
+replace:
+|   set the left of field "stack name" of me to item 1 of tLoc + tMargin|
+|   set the right of button "remove selected" of me to item 3 of pControlRect - tMargin|
+|   set the right of field "scriptLines" of me to the left of button "remove selected" - the tPadding of me|
+|   set the right of field "behaviorScriptLines" of me to the left of field "scriptLines" of me - 2|
+with:
+|   set the right of button "remove selected" of me to item 3 of pControlRect - tMargin|
+|   set the right of field "scriptLines" of me to the left of button "remove selected" of me - tPadding|
+|   set the right of field "behaviorScriptLines" of me to the left of field "scriptLines" of me - 2|
+|   -- OXT-Beyond: the name ends before the first of the two numbers|
+|   local tNumber|
+|   put "scriptLines" into tNumber|
+|   if the visible of field "behaviorScriptLines" of me then put "behaviorScriptLines" into tNumber|
+|   fitRowText the long id of field "stack name" of me, lName, item 1 of tLoc + tMargin, the left of field tNumber of me|
+replace:
+|         edit the script of stack (the text of field "stack name" of me)|
+with:
+|         edit the script of stack lName|
+replace:
+|         edit the script of the behavior of stack (the text of field "stack name" of me)|
+with:
+|         edit the script of the behavior of stack lName|
+replace:
+|         stop using stack (the text of field "stack name" of me)|
+with:
+|         stop using stack lName|
+object: button "pendingMessagesRow Behavior" of card "templates"
+replace:
+|on FillInData pDataA, pRow|
+|   local tScriptLines, tObject|
+|   |
+|   put pDataA into field "message" of me|
+with:
+|-- OXT-Beyond: the whole message; the field may have room for its start only|
+|local lMessage|
+||
+|on FillInData pDataA, pRow|
+|   local tScriptLines, tObject|
+|   |
+|   put pDataA into lMessage|
+replace:
+|   set the right of field "behaviorScriptLines" of me to the left of field "scriptLines" of me - tPadding|
+|end LayoutControl|
+with:
+|   set the right of field "behaviorScriptLines" of me to the left of field "scriptLines" of me - tPadding|
+|   -- OXT-Beyond: a message ends in an ellipsis where the row has no room for all of it|
+|   fitRowText the long id of field "message" of me, lMessage, the left of field "message" of me, the right of field "message" of me|
+|end LayoutControl|

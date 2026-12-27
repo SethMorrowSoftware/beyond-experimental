@@ -135,6 +135,55 @@ on TestPlainFieldFrames
          contrast("128,128,128", "255,255,255") > 3 and contrast("128,128,128", "37,37,37") > 3
 end TestPlainFieldFrames
 
+private command newGroup pName, p3D, pBorder, pWidth, pShowName
+   set the defaultStack to kStack
+   create group pName
+   create button (pName && "button") in group pName
+   set the threeD of group pName to p3D
+   set the showBorder of group pName to pBorder
+   set the borderWidth of group pName to pWidth
+   set the showName of group pName to pShowName
+end newGroup
+
+private function groupFrames
+   local tGroup, tFrames, i
+   repeat with i = 1 to the number of groups of card 1 of stack kStack
+      put the long id of group i of card 1 of stack kStack into tGroup
+      put the short name of tGroup && the threeD of tGroup && the showBorder of tGroup && \
+            the borderWidth of tGroup && quote & the borderColor of tGroup & quote && \
+            the rect of button 1 of tGroup & return after tFrames
+   end repeat
+   return tFrames
+end groupFrames
+
+-- The system's frame of a group: macOS draws none any more, and Linux half
+-- of one where the group does not show its name. Those get a plain grey one
+on TestPlainGroupFrames
+   local tBefore, tAfter
+   newGroup "Named", true, true, 2, true
+   newGroup "Unnamed", true, true, 2, false
+   newGroup "Flat", false, true, 2, false
+   newGroup "Thin", true, true, 1, false
+   newGroup "None", true, false, 2, true
+   put groupFrames() into tBefore
+   TestAssert "there are five groups", the number of lines of tBefore is 5
+   revIDEPlainGroupFrames the long id of stack kStack, "Win32"
+   revIDEPlainGroupFrames the long id of stack kStack, "web"
+   TestAssert "Windows and the web: as they were", groupFrames() is tBefore
+   revIDEPlainGroupFrames the long id of stack kStack, "Linux"
+   put groupFrames() into tAfter
+   TestDiagnostic tAfter
+   TestAssert "Linux: the one without a name is flat and grey, its button where it was", \
+         line 2 of tAfter is "Unnamed false true 1" && quote & "128,128,128" & quote && the last word of line 2 of tBefore
+   TestAssert "Linux: the others are as they were", \
+         line 1 of tAfter is line 1 of tBefore and line 3 to 5 of tAfter is line 3 to 5 of tBefore
+   revIDEPlainGroupFrames the long id of stack kStack, "MacOS"
+   put groupFrames() into tAfter
+   TestAssert "macOS: so is the one with a name", \
+         line 1 of tAfter is "Named false true 1" && quote & "128,128,128" & quote && the last word of line 1 of tBefore
+   TestAssert "macOS: the others are as they were", line 3 to 5 of tAfter is line 3 to 5 of tBefore
+end TestPlainGroupFrames
+
 on TestRulers
    local tRuler, tPaper
    repeat for each item tRuler in "revRulersH,revRulersV"

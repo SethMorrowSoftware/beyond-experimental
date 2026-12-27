@@ -10718,13 +10718,26 @@ on tour_search
    if tFails is not empty then throw line 1 to -1 of tFails
 end tour_search
 
+-- What the window that shows an error (revErrorDisplay) says, and closes it;
+-- empty when it is not open. The IDE tells of a script that does not compile
+-- once, when it is first asked for: that of the library which the step
+-- extension-builder-errors leaves in memory, when the Project Browser is open
+-- and a stack is made, several steps later
+function tourErrorClosed
+   local tSaid
+   if there is not a stack "revErrorDisplay" or the mode of stack "revErrorDisplay" is 0 then return empty
+   put field "Error" of group "errorDisplay" of stack "revErrorDisplay" into tSaid
+   close stack "revErrorDisplay"
+   return tourJoin(tSaid)
+end tourErrorClosed
+
 -- Find and Replace made wider (#793; tools/oxt/ide-stack-patches/
 -- revsearch-wider-window-scripts.txt): what it finds in a stack with long
 -- names, which its 450 pixels cut off, is whole at 900, as are its buttons'
 -- words and its labels, and as narrow again as it was it looks as it did
 -- (ide/tests/search/widerwindow.livecodescript compares every control)
 on tour_search_wide
-   local tStack, tCard, tFound, tFails, tDefault, tColumn, tNeed, i
+   local tStack, tCard, tFound, tFails, tDefault, tColumn, tNeed, tSaid, i
    put revIDEPaletteToStackName("search") into tStack
    revIDEOpenPalette "search"
    tourWait 1000
@@ -10760,6 +10773,12 @@ on tour_search_wide
          set the width of stack tStack to i
          tourWait 500
          if i is 900 then
+            put tourErrorClosed() into tSaid
+            if tSaid is not empty then
+               tourRecord "INFO search-wide: the error window was in front of it, and was closed:" && tSaid
+               if "org.openxtalk.tour.brokenlib" is not in tSaid then put "an error was shown:" && tSaid & return after tFails
+               tourWait 300
+            end if
             tourShotStack tStack, "20b-search-wide"
             put tourButtonsWhole(tStack) after tFails
             put tourFieldsWhole(tStack) after tFails
@@ -13880,12 +13899,33 @@ on tourShotXta
       if it is not empty then tourXtaProblem it
       tourShotStack kXtaSettings, "24f-xtalk-assistant-settings"
       put true into sXta["settings"]
+      if the platform is not "MacOS" then tourXtaEscape
    catch tError
       tourXtaProblem tourJoin(tError)
    end try
    -- (closed, as its close box does, it saves nothing: xtaSettingsDone)
    if there is a stack kXtaSettings and the mode of stack kXtaSettings is not 0 then close stack kXtaSettings
 end tourShotXta
+
+-- Escape with one of the Settings' menus open closes that menu, and not the
+-- dialog with what was typed into it: the dialog's own handler for the key
+-- took it first. The click and the key are a script's, which the engine
+-- takes as it takes a person's. (Not on the Mac, whose menus are its own)
+command tourXtaEscape
+   local tDefault, tOpened
+   put the defaultStack into tDefault
+   set the defaultStack to kXtaSettings
+   focus on button "Services"
+   click at the loc of button "Services"
+   put the menuButton is the name of button "Services" into tOpened
+   type numToChar(27)
+   set the defaultStack to tDefault
+   if not tOpened then throw "a click on Services in the Settings opened no menu"
+   if there is not a stack kXtaSettings or the mode of stack kXtaSettings is 0 then
+      throw "Escape, with the menu Services open, closed the Settings"
+   end if
+   tourRecord "INFO xtalk-assistant: Escape closed the menu Services and left the Settings open"
+end tourXtaEscape
 
 on tourShotXtaMemory
    local tError

@@ -1,0 +1,44 @@
+# OXT-Beyond: the Menu Builder's buttons were 20 points high and its menus
+# 17, lower than a Mac's, which were cut off there. The buttons
+# are 24 points high now, as other windows' are, and the menus 22, each
+# with its middle where it was or a point beside it. (Six of them are in
+# revmenumanager-fit-linux.txt, which made them wider.) The check box
+# "Preview in Menu Bar", which only a Mac shows, has room for its words in
+# a wide font too.
+file: Toolset/palettes/revmenumanager.rev
+object: button id 4857 of card id 1002 of stack "revMenuManager"
+property: rect
+from: 38,77,118,97
+to: 38,75,118,99
+object: button id 4858 of card id 1002 of stack "revMenuManager"
+property: rect
+from: 218,77,298,97
+to: 218,75,298,99
+object: button id 4898 of card id 1002 of stack "revMenuManager"
+property: rect
+from: 128,77,208,97
+to: 128,75,208,99
+object: button id 4874 of card id 1002 of stack "revMenuManager"
+property: rect
+from: 15,134,95,154
+to: 15,131,95,155
+object: button id 4850 of card id 1002 of stack "revMenuManager"
+property: rect
+from: 263,134,343,154
+to: 263,131,343,155
+object: button id 4882 of card id 1002 of stack "revMenuManager"
+property: rect
+from: 85,380,165,400
+to: 85,378,165,402
+object: button id 4881 of card id 1002 of stack "revMenuManager"
+property: rect
+from: 85,404,165,424
+to: 85,404,165,428
+object: button id 4852 of card id 1002 of stack "revMenuManager"
+property: rect
+from: 347,375,465,392
+to: 347,370,465,392
+object: button id 5319 of card id 1002 of stack "revMenuManager"
+property: rect
+from: 308,-120,455,-100
+to: 308,-120,466,-100

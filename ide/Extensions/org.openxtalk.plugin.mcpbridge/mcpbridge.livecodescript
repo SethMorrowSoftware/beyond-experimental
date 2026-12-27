@@ -244,6 +244,7 @@ private command mcbStopAsking
    end if
    put "Claude's code will run, and its saves will be made, without a window asking you first." & return & return & \
          "Code Claude runs can do anything " & mcbHostName() & " can: read, change and delete your files, run programs, and reach the internet. " & \
+         "So can the code of a stack file that Claude opens. " & \
          "You will not see it before it runs. Claude can be misled by what it reads (a stack, a web page, a file someone gave you) into running code you would not want." & return & return & \
          "Claude's app still asks before each tool unless you told it not to. Changes to stacks can still be undone from this menu, and undoing what you changed yourself is still asked about. " & \
          "Each run and save is written down, with its code, in:" & return & mcbUnaskedLogPathText() & return & return & \
@@ -590,6 +591,10 @@ private function mcbToolSays pTool
          return "turns the sounds off or on"
       case "restart_ide"
          return "restarts the IDE"
+      case "open_stack"
+         return "opens a stack file"
+      case "show_in_ide"
+         return "shows you a card or a script"
    end switch
    return empty
 end mcbToolSays
@@ -2141,7 +2146,8 @@ function mcbEditorStack
       end if
       dispatch "revSEGetCurrentObject" to tEditor
       put the result into tObject
-      if tObject is empty or there is not a tObject then
+      -- (the name of its stack may be one that the engine would run)
+      if tObject is empty or not xtaIsPlainId(tObject) or there is not a tObject then
          return empty
       end if
       return revIDEStackOfObject(tObject)
@@ -2163,7 +2169,7 @@ function mcbEditorContext
       end if
       dispatch "revSEGetCurrentObject" to tEditor
       put the result into tObject
-      if tObject is empty or there is not a tObject then
+      if tObject is empty or not xtaIsPlainId(tObject) or there is not a tObject then
          return empty
       end if
       put the long id of tObject into tContext["object"]
@@ -2173,7 +2179,7 @@ function mcbEditorContext
       put false into tContext["unapplied"]
       dispatch "revSEGetModifiedObjects" to tEditor
       repeat for each line tLine in the result
-         if there is a tLine then
+         if xtaIsPlainId(tLine) and there is a tLine then
             if the long id of tLine is tContext["object"] then
                put true into tContext["unapplied"]
             end if

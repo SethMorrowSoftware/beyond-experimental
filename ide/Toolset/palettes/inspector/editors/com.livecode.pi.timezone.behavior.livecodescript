@@ -86,12 +86,17 @@ end valueToLabel
 
 on editorUpdate
    lock screen
-   local tValue, tEffective, tEnabled
+   local tValue, tEffective, tEnabled, tConflicted
    put the editorValue of me into tValue
    put the editorEnabled of me into tEnabled
    put the editorEffective of me into tEffective
+   put the editorConflicted of me into tConflicted
    lock messages
-   if tValue is empty then
+   -- OXT-Beyond: a clock with no time zone of its own shows the local
+   -- time, and the menu says so; it was empty, and drawn flat, so that
+   -- nobody could tell that there was one. Clocks with different zones
+   -- show nothing, as before.
+   if tValue is empty and tConflicted then
       set the label of button "pulldown" of me to " "
    else
       set the label of button "pulldown" of me to valueToLabel(tValue)
@@ -101,7 +106,6 @@ on editorUpdate
       set the textcolor of button "pulldown" of me to "150,150,150"
    else
       set the textcolor of button "pulldown" of me to empty
-      if the platform contains "mac" then set the textcolor of button "pulldown" of me to "black"
    end if
    unlock messages
    unlock screen

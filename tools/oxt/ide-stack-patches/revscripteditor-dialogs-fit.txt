@@ -1,0 +1,107 @@
+# OXT-Beyond: words of the Script Editor's dialogs that were cut off or out
+# of line. "Save changes to the following objects?" lost its end, and the
+# note under "The following objects were modified outside the script editor"
+# showed only the tops of its letters: the first field is as wide as the
+# window now, and the second as wide and as high as its words need, with
+# the window that much higher. In New Breakpoint and New Watch, "Line",
+# "Handler" and "Variable" were in a smaller, bold font while "Condition"
+# was not: all are in the window's now. The labels are wide
+# enough in Ubuntu's font too, and for a script of any length, so what is
+# beside them starts further right; "Condition" stands in line with its
+# field, and the field of a watch's condition is as wide as a breakpoint's.
+file: Toolset/palettes/script editor/revscripteditor.8.rev
+object: field id 1012 of card id 1002 of stack "revSEUnappliedDialog"
+property: rect
+from: 6,2,234,23
+to: 6,2,312,23
+object: stack "revSEModifiedExternallyDialog"
+property: rect
+from: 481,251,799,469
+to: 481,251,799,495
+object: field id 1012 of card id 1002 of stack "revSEModifiedExternallyDialog"
+property: rect
+from: 6,2,304,78
+to: 6,2,312,108
+object: field id 1014 of card id 1002 of stack "revSEModifiedExternallyDialog"
+property: rect
+from: 8,86,312,186
+to: 8,112,312,212
+object: button id 1005 of card id 1002 of stack "revSEModifiedExternallyDialog"
+property: rect
+from: 144,191,226,214
+to: 144,217,226,240
+object: button id 1010 of card id 1002 of stack "revSEModifiedExternallyDialog"
+property: rect
+from: 231,191,313,214
+to: 231,217,313,240
+object: field id 1012 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: -837,38,-744,59
+to: -837,38,-715,59
+property: textFont
+from: Tahoma
+to: 
+property: textSize
+from: 11
+to: 
+property: textStyle
+from: bold
+to: 
+object: field id 1025 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: -835,60,-744,81
+to: -835,63,-715,84
+object: field id 1014 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: -738,39,-655,60
+to: -709,39,-626,60
+object: field id 1018 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: -738,64,-506,85
+to: -709,64,-506,85
+object: field id 1027 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: 14,63,86,84
+to: 14,63,90,84
+property: textFont
+from: Tahoma
+to: 
+property: textSize
+from: 11
+to: 
+property: textStyle
+from: bold
+to: 
+object: field id 1031 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: 14,38,86,59
+to: 14,38,90,59
+property: textFont
+from: Tahoma
+to: 
+property: textSize
+from: 11
+to: 
+property: textStyle
+from: bold
+to: 
+object: group id 1026 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: 10,32,332,116
+to: 10,32,353,116
+object: field id 1030 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: 14,88,86,109
+to: 14,88,90,109
+object: button id 1033 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: 90,38,246,60
+to: 94,38,250,60
+object: button id 1036 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: 90,64,246,86
+to: 94,64,250,86
+object: field id 1029 of card id 1002 of stack "revSEEditBreakpoint"
+property: rect
+from: 90,89,322,110
+to: 94,89,345,110

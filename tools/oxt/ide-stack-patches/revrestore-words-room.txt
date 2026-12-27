@@ -1,0 +1,12 @@
+# OXT-Beyond: Restore Development Tools, the window that stays while the
+# development tools are suspended: its words touched both edges of its
+# button on Linux and on a Mac. Window and button are wider.
+file: Toolset/palettes/revrestore.livecode
+object: stack "revRestore"
+property: rect
+from: 597,186,784,227
+to: 597,186,807,227
+object: button id 1003 of card id 1002 of stack "revRestore"
+property: rect
+from: 9,8,179,32
+to: 9,8,201,32

@@ -963,50 +963,24 @@ static void cgi_fix_path_variables()
 	free(t_path);
 }
 
-// OXT-Beyond: a variable of the request, whatever bytes it holds. The
-// system's encoding is tried first, as before. On Linux, where bytes are
-// not text in it (UTF-8 under the C locale that Apache and systemd start
-// programs with, or a byte that is no UTF-8 at all), they are read as
-// UTF-8, as the Mac server always reads them. Before, such a variable
-// was missing here, and in cgi_initialize it ended the request before
-// the page ran, with no answer at all: a header with an accented letter
-// was enough. Requests that ran before see the same values.
-#if defined(_LINUX_SERVER)
-static bool cgi_string_from_env(const char *p_env, MCStringRef& r_string)
+// OXT-Beyond: the bytes of a query or of cookies, which are then taken apart.
+// A character that is not native and was not escaped (a Polish or Chinese one,
+// from a program that does not do that) is its bytes in UTF-8, as the escaped
+// one is. The whole text was in UTF-16 then, which garbled every name and
+// value: a page lost its session to such a cookie.
+static bool cgi_copy_bytes(MCStringRef p_text, MCDataRef& r_bytes)
 {
-    if (MCStringCreateWithSysString(p_env, r_string))
-        return true;
-    return MCStringCreateWithBytes((const byte_t *)p_env, strlen(p_env), kMCStringEncodingUTF8, false, r_string);
-}
-#endif
-
-static bool cgi_getenv(const char *p_name, MCStringRef& r_value)
-{
-    MCAutoStringRef t_name;
-    if (!MCStringCreateWithCString(p_name, &t_name))
-        return false;
-    if (MCS_getenv(*t_name, r_value))
-        return true;
-#if defined(_LINUX_SERVER)
-    const char *t_env = getenv(p_name);
-    if (t_env != nil)
-        return cgi_string_from_env(t_env, r_value);
-#endif
-    return false;
+    return MCStringEncode(p_text, MCStringIsNative(p_text) ? kMCStringEncodingNative : kMCStringEncodingUTF8, false, r_bytes);
 }
 
 static bool cgi_compute_get_var(void *p_context, MCVariable *p_var)
 {
 	MCAutoStringRef t_query_string;
 
-	if (cgi_getenv("QUERY_STRING", &t_query_string))
+	if (MCS_getenv(MCSTR("QUERY_STRING"), &t_query_string))
     {
-        // Need to get the appropriate character pointer from the stringref
         MCAutoDataRef t_query_data;
-        if (MCStringIsNative(*t_query_string))
-            /* UNCHECKED */ MCDataCreateWithBytes((byte_t*)MCStringGetNativeCharPtr(*t_query_string), MCStringGetLength(*t_query_string), &t_query_data);
-        else
-            /* UNCHECKED */ MCDataCreateWithBytes((byte_t*)MCStringGetCharPtr(*t_query_string), 2 * MCStringGetLength(*t_query_string), &t_query_data);
+        /* UNCHECKED */ cgi_copy_bytes(*t_query_string, &t_query_data);
 
         cgi_store_form_urlencoded(s_cgi_get, *t_query_data, true);
 	}
@@ -1025,7 +999,7 @@ static bool cgi_compute_get_raw_var(void *p_context, MCVariable *p_var)
 {
 	MCAutoStringRef t_query_string;
 	
-	if (cgi_getenv("QUERY_STRING", &t_query_string))
+	if (MCS_getenv(MCSTR("QUERY_STRING"), &t_query_string))
 	{
         s_cgi_get_raw -> setvalueref(*t_query_string);
     }
@@ -1038,14 +1012,10 @@ static bool cgi_compute_get_binary_var(void *p_context, MCVariable *p_var)
 {
 	MCAutoStringRef t_query_string;	
 	
-	if (cgi_getenv("QUERY_STRING", &t_query_string))
+	if (MCS_getenv(MCSTR("QUERY_STRING"), &t_query_string))
     {
-        // Need to get the appropriate character pointer from the stringref
         MCAutoDataRef t_query_data;
-        if (MCStringIsNative(*t_query_string))
-            /* UNCHECKED */ MCDataCreateWithBytes((byte_t*)MCStringGetNativeCharPtr(*t_query_string), MCStringGetLength(*t_query_string), &t_query_data);
-        else
-            /* UNCHECKED */ MCDataCreateWithBytes((byte_t*)MCStringGetCharPtr(*t_query_string), 2 * MCStringGetLength(*t_query_string), &t_query_data);
+        /* UNCHECKED */ cgi_copy_bytes(*t_query_string, &t_query_data);
 
         cgi_store_form_urlencoded(s_cgi_get_binary, *t_query_data, true);
 	}
@@ -1123,7 +1093,7 @@ static bool cgi_compute_post_variables()
 	
 	MCAutoStringRef t_content_type;
 
-	bool gotenv = cgi_getenv("CONTENT_TYPE", &t_content_type);
+	bool gotenv = MCS_getenv(MCSTR("CONTENT_TYPE"), &t_content_type);
     if (gotenv
             && (MCStringIsEqualToCString(*t_content_type, "application/x-www-form-urlencoded", kMCCompareCaseless)
                 || MCStringBeginsWithCString(*t_content_type, (const char_t*)"application/x-www-form-urlencoded;", kMCCompareCaseless)))
@@ -1203,7 +1173,7 @@ static bool cgi_multipart_get_boundary(char *&r_boundary)
 
 	MCAutoStringRef t_content_type;
 	
-	cgi_getenv("CONTENT_TYPE", &t_content_type);
+	MCS_getenv(MCSTR("CONTENT_TYPE"), &t_content_type);
 	
 	uint32_t t_index = 0;
 	
@@ -1552,14 +1522,10 @@ static bool cgi_compute_cookie_var(void *p_context, MCVariable *p_var)
     bool t_success = true;
 	MCAutoStringRef t_cookie;
 	
-    if (cgi_getenv("HTTP_COOKIE", &t_cookie) && !MCStringIsEmpty(*t_cookie))
+    if (MCS_getenv(MCSTR("HTTP_COOKIE"), &t_cookie) && !MCStringIsEmpty(*t_cookie))
     {
-        // Need to get the appropriate character pointer from the stringref
         MCAutoDataRef t_query_data;
-        if (MCStringIsNative(*t_cookie))
-            t_success = MCDataCreateWithBytes((byte_t*)MCStringGetNativeCharPtr(*t_cookie), MCStringGetLength(*t_cookie), &t_query_data);
-        else
-            t_success = MCDataCreateWithBytes((byte_t*)MCStringGetCharPtr(*t_cookie), 2 * MCStringGetLength(*t_cookie), &t_query_data);
+        t_success = cgi_copy_bytes(*t_cookie, &t_query_data);
 
         if (t_success)
             cgi_store_cookie_urlencoded(s_cgi_cookie, *t_query_data, true);
@@ -1686,8 +1652,10 @@ bool cgi_initialize(MCStringRef &r_script)
 	{
         MCAutoStringRef t_environ;
 #ifdef _LINUX_SERVER
-        // OXT-Beyond: as cgi_getenv, so that no variable ends the request
-        t_success = cgi_string_from_env(environ_var[i], &t_environ);
+        // OXT-Beyond: a visitor can write any bytes in the address of a page.
+        // Where they were no text in the system's encoding, the engine ended
+        // before the page began.
+        t_success = MCStringCreateWithSysStringLossy(environ_var[i], &t_environ);
 #elif defined (_DARWIN_SERVER) || defined(_MAC_SERVER)
         t_success = MCStringCreateWithBytes((byte_t*)environ_var[i], strlen(environ_var[i]), kMCStringEncodingUTF8, false, &t_environ);
 #elif defined (_WINDOWS_SERVER)

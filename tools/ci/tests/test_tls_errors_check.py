@@ -191,6 +191,23 @@ class ServersTest(unittest.TestCase):
         with self.assertRaises(ssl.SSLEOFError):
             client.recv(100)
 
+    def test_a_connection_ends_with_the_clients_goodbye(self):
+        """It read nothing over and over instead, until the check was over"""
+        for words in (b'', b'GO ON\r\n'):
+            with self.subTest(words):
+                client = self.connect('good')
+                self.assertEqual(client.recv(100), b'ONE\r\n')
+                client.sendall(words)
+                client.settimeout(0.2)
+                try:
+                    client.unwrap()  # says it, and waits for the server's
+                except OSError:
+                    pass
+                talk = self.server.threads[1]  # (the first takes the connections)
+                talk.join(10)
+                self.assertFalse(talk.is_alive())
+                self.assertEqual(self.server.events, ['good: EOFError'])
+
     def test_one_speaks_no_tls(self):
         with self.assertRaises(ssl.SSLError):
             self.connect('speaks-no-tls')

@@ -221,6 +221,8 @@ on:
       - 'tools/ci/*.ps1'
       - 'tools/ci/backdrop-focus-check.livecodescript'
       - 'tools/ci/backdrop_focus_check.py'
+      - 'tools/ci/backdrop-quit-check.livecodescript'
+      - 'tools/ci/backdrop_quit_check.py'
       - 'tools/ci/browser-calls-check.livecodescript'
       - 'tools/ci/browser_calls_check.py'
       - 'tools/ci/browser-wm-check.livecodescript'
@@ -1802,6 +1804,10 @@ jobs:
             fail "the IDE wrote no tools log in Library/Logs/OXT-Beyond Experimental"
           grep -q "Documents/OXT-Beyond Experimental" "$HOME/Library/Logs/OXT-Beyond Experimental/OXT-BeyondToolsLog.txt" ||
             fail "the tools log names no Documents/OXT-Beyond Experimental"
+          for folder in Plugins Externals; do
+            [ -d "$docs/OXT-Beyond Experimental/$folder" ] ||
+              fail "the IDE made no $folder folder in Documents/OXT-Beyond Experimental"
+          done
           echo "OXT-Beyond's folders are as they were; the IDE's own are OXT-Beyond Experimental's:"
           ls -la "$docs"
           rm -rf "$docs/OXT-Beyond extensions"

@@ -666,7 +666,7 @@ class Results(unittest.TestCase):
         self.assertEqual(results['results'], {'lcs: x: TestOne': 'fail', 'lcs: x: TestTwo': 'fail',
                                               'lcs: x: TestThree': 'pass'})
         text = out.getvalue()
-        self.assertIn('NEW   lcs: x: TestOne', text)
+        self.assertIn('  NEW   lcs: x: TestOne\n        not ok - test 1\n          | not ok - test 1\n', text)
         self.assertIn('FIXED lcs: x: TestThree', text)
         # a failure in the baseline says why in a line; a new one has its
         # lines under NEW, and is not said twice
@@ -675,6 +675,17 @@ class Results(unittest.TestCase):
         self.assertEqual(text.count('KNOWN '), 1)
         self.assertIn('### FAIL lcs: x: TestOne\n', log)
         self.assertIn('### FAIL lcs: x: TestTwo (in the baseline)', log)
+
+    def test_what_a_new_failure_said_is_in_the_log(self):
+        def said(text, **kw):
+            return at.what_it_said(('x: TestOne', 'fail', text, [], []), **kw)
+        self.assertEqual(said('ok - a\nok - b\n# 3 requests\nnot ok - c\n\nok - d\n'),
+                         ['# 3 requests', 'not ok - c', 'ok - d'])
+        self.assertEqual(said(''), [])
+        self.assertEqual(said('ok - a\n'), [])
+        self.assertEqual(said('\n'.join('# %d' % n for n in range(10)), lines=4),
+                         ['# 0', '# 1', '... 6 lines ...', '# 8', '# 9'])
+        self.assertEqual(said('# ' + 'x' * 20, limit=10), ['# xxxxx...'])
 
     def test_run_command_says_which_tests_are_not_run(self):
         # TestLeft is not in the package; TestRan is, though the baseline

@@ -1,0 +1,29 @@
+# OXT-Beyond: the words of Add Stack (Message Box, stacks in use) were in a
+# small font of their own, "MS Sans Serif" at 10 points. They are in the
+# window's font now, and the window as much wider as they need; its menu
+# and its two buttons, 18 and 20 points high, are as high as other
+# windows'.
+file: Toolset/palettes/revaddlibrarystack.livecode
+object: stack "revAddLibraryStack"
+property: rect
+from: 837,236,1213,326
+to: 837,236,1333,326
+object: field id 1004 of card id 1002 of stack "revAddLibraryStack"
+property: rect
+from: 0,10,226,30
+to: 8,10,310,30
+property: htmlText
+from: <p><font face="ms sans serif" size="10">Select a stack to place in the message path:</font></p>
+to: <p>Select a stack to place in the message path:</p>
+object: button id 1005 of card id 1002 of stack "revAddLibraryStack"
+property: rect
+from: 224,10,368,30
+to: 312,9,488,32
+object: button id 1008 of card id 1002 of stack "revAddLibraryStack"
+property: rect
+from: 305,60,367,78
+to: 418,56,488,80
+object: button id 1009 of card id 1002 of stack "revAddLibraryStack"
+property: rect
+from: 227,59,291,79
+to: 341,56,411,80

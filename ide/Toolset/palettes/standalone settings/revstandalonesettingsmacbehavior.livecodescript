@@ -43,6 +43,10 @@ on preOpenCard
          set the hilite of btn "MacOSX x86-32" to false
          send "mouseup" to group "Flavors" of card "OS X" of this stack
          set the tooltip of btn "MacOSX x86-32" to "Disabled, as OXT-Beyond has no 32-bit Mac engine to build with."
+         -- OXT-Beyond: the note beside it says why, as the tooltip does. It
+         -- said "Disabled, as lipo and other tools are not available on this
+         -- OS", which is the reason on Windows and Linux; a Mac has them
+         set the label of btn "compatnote" to macNoteOf32Bit(the label of btn "compatnote")
          show btn "compatnote"
          hide btn "compat2"
          
@@ -89,6 +93,11 @@ on preOpenCard
          set the hilite of btn "MacOSX x86-64" to (tStandaloneSettingsA["MacOSX x86-64"] is true)
          set the hilite of btn "MacOSX x86-32" to (tStandaloneSettingsA["MacOSX x86-32"] is true)
       end if
+      -- OXT-Beyond: its other settings are shown too, though they cannot be
+      -- changed here. They were not, so the fields held what was in them when
+      -- the window was made: the name, versions and identifier of a stack
+      -- "Stack_lin5", for every stack
+      showSettings tStandaloneSettingsA
       set the enabled of group "OSX" to false
       
       -- OXT-Beyond: on to the stack's preOpenCard, which names this card in
@@ -124,36 +133,7 @@ on preOpenCard
       end if
    end repeat
    
-   put tStandaloneSettingsA["OSX,appicon"] into fld "appicon"
-   put tStandaloneSettingsA["OSX,smallappicon"] into fld "smallappicon"
-   put tStandaloneSettingsA["OSX,signature"] into fld "signature"
-   put tStandaloneSettingsA["OSX,identifier"] into fld "identifier"
-   put tStandaloneSettingsA["OSX,documentType"] into fld "documentType"
-   put tStandaloneSettingsA["OSX,iconFile"] into fld "iconFile"
-   put tStandaloneSettingsA["OSX,documenticonFile"] into fld "documenticonFile"
-   put tStandaloneSettingsA["OSX,name"] into fld "name"
-   put tStandaloneSettingsA["OSX,documentExtension"] into fld "documentExtension"
-   put tStandaloneSettingsA["OSX,shortVersion"] into fld "shortVersion"
-   put tStandaloneSettingsA["OSX,info"] into fld "info"
-   put tStandaloneSettingsA["OSX,longVersion"] into fld "longVersion"
-   put tStandaloneSettingsA["OSX,copyright"] into fld "copyright"
-   put tStandaloneSettingsA["OSX,plist"] into fld "plist"
-   
-   local tSize
-   put the cSize of this cd into tSize
-   if tStandaloneSettingsA["OSX,plist"] = "" then
-      hide group "choose"
-      show group "enter"
-      set the hilitedButtonName of group "plist" to "enter"
-      #MJVH ~ 1208/22/05/2006
-      put the cSize of group "enter" into item 2 of tSize
-   else
-      show group "choose"
-      hide group "enter"
-      set the hilitedButtonName of group "plist" to "choose"
-      put the cSize of group "enter" into item 2 of tSize
-   end if
-   --set the cSize of this cd to tSize
+   showSettings tStandaloneSettingsA
    
    if the cRevStandaloneSettings["MacOSX x64-ARM64"] of stack (the cRevTargetStack of this stack) is true then
       -- we had selected arm build
@@ -169,6 +149,43 @@ on preOpenCard
    pass preOpenCard
 end preOpenCard
 
+
+-- OXT-Beyond: puts the stack's settings into the fields of this card, on
+-- every system (it was a part of preOpenCard that only a Mac came to)
+private command showSettings pStandaloneSettingsA
+   put pStandaloneSettingsA["OSX,appicon"] into fld "appicon"
+   put pStandaloneSettingsA["OSX,smallappicon"] into fld "smallappicon"
+   put pStandaloneSettingsA["OSX,signature"] into fld "signature"
+   put pStandaloneSettingsA["OSX,identifier"] into fld "identifier"
+   put pStandaloneSettingsA["OSX,documentType"] into fld "documentType"
+   put pStandaloneSettingsA["OSX,iconFile"] into fld "iconFile"
+   put pStandaloneSettingsA["OSX,documenticonFile"] into fld "documenticonFile"
+   put pStandaloneSettingsA["OSX,name"] into fld "name"
+   put pStandaloneSettingsA["OSX,documentExtension"] into fld "documentExtension"
+   put pStandaloneSettingsA["OSX,shortVersion"] into fld "shortVersion"
+   put pStandaloneSettingsA["OSX,info"] into fld "info"
+   put pStandaloneSettingsA["OSX,longVersion"] into fld "longVersion"
+   put pStandaloneSettingsA["OSX,copyright"] into fld "copyright"
+   put pStandaloneSettingsA["OSX,plist"] into fld "plist"
+   
+   if pStandaloneSettingsA["OSX,plist"] = "" then
+      hide group "choose"
+      show group "enter"
+      set the hilitedButtonName of group "plist" to "enter"
+   else
+      show group "choose"
+      hide group "enter"
+      set the hilitedButtonName of group "plist" to "choose"
+   end if
+end showSettings
+
+-- OXT-Beyond: the note's words for a Mac. Its picture stands in the spaces
+-- that begin each of its two lines, which are kept
+private function macNoteOf32Bit pLabel
+   local tSpaces
+   put char 1 to (offset(word 1 of pLabel, pLabel) - 1) of pLabel into tSpaces
+   return tSpaces & "Disabled, as OXT-Beyond has no" & return & tSpaces & "32-bit Mac engine to build with."
+end macNoteOf32Bit
 
 on fixUItheme
    -- appearance correction due to engine shortcomings

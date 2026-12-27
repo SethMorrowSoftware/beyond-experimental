@@ -33,6 +33,11 @@ end updateStoredRect
 on preOpenStack
    revIDESubscribe "ideDesktopChanged"
    
+   -- OXT-Beyond: a title. A script-only stack keeps none in its file, so the
+   -- title bar showed the name the window has inside the IDE,
+   -- "revErrorDisplay"
+   set the title of this stack to "Script Error"
+   
    local tStoredRect
    put revIDEGetPreference("cErrorDisplayRect") into tStoredRect
    

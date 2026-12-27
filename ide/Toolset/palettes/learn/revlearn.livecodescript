@@ -598,9 +598,9 @@ private command leBuildSide
    put lkBox("searchBg", lkR(14, 204 + tY, kSide - 14, 238 + tY), lkColor("side2"), 17, empty) into tObj
    lkBorder tObj, lkColor("sideLine")
    get lkIcon("searchIcon", "search", lkColor("sideMuted"), lkR(27, 213 + tY, 43, 229 + tY), empty)
-   get lkLabel("searchHint", lkR(52, 212 + tY, kSide - 44, 230 + tY), "Search", 13, lkColor("sideMuted"), empty)
+   get lkLabel("searchHint", lkSearchLine(the rect of tObj), "Search", 13, lkColor("sideMuted"), empty)
    set the dontWrap of field "searchHint" to true
-   put lkInput("search", lkR(52, 212 + tY, kSide - 44, 230 + tY), empty, 13, empty) into tObj
+   put lkInput("search", lkSearchLine(the rect of tObj), empty, 13, empty) into tObj
    set the textColor of tObj to "255,255,255"
    set the hiliteColor of tObj to lkColor("sideLine")
    get lkGroup("searchClear", lkR(kSide - 42, 209 + tY, kSide - 18, 233 + tY), empty)
@@ -653,8 +653,7 @@ end leBuildHeader
 private command leBuildToast
    local tObj
    get lkGroup("toast", lkR(0, 0, 400, 40), empty)
-   put lkBox("toast_bg", lkR(0, 0, 400, 40), lkColor("side"), 20, "toast") into tObj
-   lkShadow tObj, 18, 6, 40
+   get lkToastBox("toast_bg", "toast")
    get lkIcon("toast_icon", "check", lkColor("emerald"), "16,12,32,28", "toast")
    put lkLabel("toast_label", "42,11,390,29", empty, 13, "255,255,255", "toast") into tObj
    set the dontWrap of tObj to true
@@ -1182,7 +1181,7 @@ private command leToast pText, pKind
    set the rect of group "toast" to tLeft, tTop, tLeft + tWidth, tTop + 40
    set the rect of graphic "toast_bg" to tLeft, tTop, tLeft + tWidth, tTop + 40
    set the topLeft of image "toast_icon" to tLeft + 16, tTop + 12
-   set the rect of field "toast_label" to tLeft + 42, tTop + 11 - kTextInset, tLeft + tWidth - 10, tTop + 31
+   set the rect of field "toast_label" to lkToastLine(tLeft, tTop, tWidth)
    show group "toast"
    unlock screen
    put lkNow() + 2600 into sToastUntil

@@ -216,7 +216,11 @@ private command buildDebugMenu pContext
    else
       put "/F11" into tStepIntoShortcut
       put "/F10" into tStepOverShortcut
-      put "/@F11" into tStepOutShortcut
+      -- OXT-Beyond: written as "/@F11" it showed F11, which is Step Into's:
+      -- a menu keeps the Shift of the letters and of some keys, such as F5,
+      -- and leaves it out with F11. So the key is in the item's words, and
+      -- what is after the bar is what menuPick gets, as before.
+      put " (Shift+F11)/|Step Out" into tStepOutShortcut
       put "/@F5" into tStopShortcut
       put "/F5" into tRunShortcut
       put "/F9" into tBreakpointShortcut

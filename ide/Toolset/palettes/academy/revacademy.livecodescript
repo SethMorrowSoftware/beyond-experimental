@@ -1344,8 +1344,7 @@ end acLiveFade
 private command acBuildToast
    local tObj
    get lkGroup("toast", lkR(0, 0, 400, 40), empty)
-   put lkBox("toast_bg", lkR(0, 0, 400, 40), lkColor("side"), 20, "toast") into tObj
-   lkShadow tObj, 18, 6, 40
+   get lkToastBox("toast_bg", "toast")
    get lkIcon("toast_icon", "check", lkColor("emerald"), "16,12,32,28", "toast")
    put lkLabel("toast_label", "42,11,390,29", empty, 13, "255,255,255", "toast") into tObj
    set the dontWrap of tObj to true
@@ -1899,7 +1898,7 @@ private command acToast pText, pKind
    set the rect of group "toast" to tLeft, tTop, tLeft + tWidth, tTop + 40
    set the rect of graphic "toast_bg" to tLeft, tTop, tLeft + tWidth, tTop + 40
    set the topLeft of image "toast_icon" to tLeft + 16, tTop + 12
-   set the rect of field "toast_label" to tLeft + 42, tTop + 11 - kTextInset, tLeft + tWidth - 10, tTop + 31
+   set the rect of field "toast_label" to lkToastLine(tLeft, tTop, tWidth)
    show group "toast"
    unlock screen
    put lkNow() + 2800 into sToastUntil
@@ -3183,9 +3182,8 @@ private command acSetupPlayground pMode
       default
          put "free" into pMode
          put sDrafts["~free"] into tCode
-         if tCode is empty then
-            put "-- The playground: type xTalk here and press Run." & return & \
-                  "put" && quote & "Hello from the xTalk Academy!" & quote into tCode
+         if tCode is empty or acIsOldScratchPad(tCode) then
+            put acScratchPad() into tCode
          end if
          put "Your scratch pad: try anything" into tWhat
    end switch
@@ -3201,6 +3199,21 @@ private command acSetupPlayground pMode
    acShowOutput empty, empty, empty
    unlock screen
 end acSetupPlayground
+
+-- The scratch pad before anything is typed in it. Each line fits the editor
+-- of a window as narrow as kMinWidth, 36 characters; the first was "-- The
+-- playground: type xTalk here and press Run.", which was cut there.
+private function acScratchPad
+   return "-- The playground: type xTalk here" & return & "-- and press Run." & return & \
+         "put" && quote & "Hello from the xTalk Academy!" & quote
+end acScratchPad
+
+-- Whether pCode is that older scratch pad, as OXT-Beyond 0.2.10 and before
+-- kept it for a learner who had not typed anything
+private function acIsOldScratchPad pCode
+   return pCode is "-- The playground: type xTalk here and press Run." & return & \
+         "put" && quote & "Hello from the xTalk Academy!" & quote
+end acIsOldScratchPad
 
 -- Keeps what the learner typed for the challenge, or in the scratch pad
 private command acKeepDraft
@@ -3486,8 +3499,7 @@ private command acResetEditor
          put sCode[sExample]["code"] into tCode
          break
       default
-         put "-- The playground: type xTalk here and press Run." & return & \
-               "put" && quote & "Hello from the xTalk Academy!" & quote into tCode
+         put acScratchPad() into tCode
    end switch
    if the text of field "ed" is tCode then
       exit acResetEditor

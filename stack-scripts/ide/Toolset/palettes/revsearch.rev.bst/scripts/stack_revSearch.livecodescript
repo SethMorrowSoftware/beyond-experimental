@@ -29,6 +29,7 @@ on preOpenStack
   put empty into field "replace" of stack "revSearch"
   disable field "replace" of stack "revSearch"
   disable button "replace" of stack "revSearch"
+  send "markSortedColumn" to group "tabs" of stack "revSearch"
   focus field "search term" of stack "revSearch"
   
   set the cName of stack "revSearch" to the hilite of button "name" of group "properties" of stack "revSearch"
@@ -47,6 +48,25 @@ on preOpenStack
   -- window
   revIDEIconsForAppearance the long id of card 1 of stack "revSearch"
 end preOpenStack
+
+-- OXT-Beyond: the words "cards only" right behind their menu, in the font
+-- that the window has on this system
+on openStack
+  local tBox, tLabel, tFrom
+  put the long id of button "Search Marked Cards Only" of stack "revSearch" into tBox
+  put the right of button "Marked or Unmarked" of stack "revSearch" + 6 into tFrom
+  put "Search" into tLabel
+  lock screen
+  set the label of tBox to tLabel
+  -- (up to its words it has the check mark's box and its left margin)
+  repeat while the left of tBox + the formattedWidth of tBox - 4 < tFrom and the number of chars of tLabel < 100
+    put space after tLabel
+    set the label of tBox to tLabel
+  end repeat
+  set the label of tBox to tLabel & "cards only"
+  unlock screen
+  pass openStack
+end openStack
 
 on revFeedBack
   

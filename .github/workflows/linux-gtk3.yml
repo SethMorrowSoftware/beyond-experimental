@@ -448,7 +448,8 @@ jobs:
               tools/ci/tests/test_home_dictionary_startup.py \
               tools/ci/tests/test_server_shell_exit.py \
               tools/ci/tests/test_server_wait.py \
-              tools/ci/tests/test_libraries_unload.py
+              tools/ci/tests/test_libraries_unload.py \
+              tools/ci/tests/test_linux_system_text.py
 
       - name: Package the bin folder and the debug symbols
         env:
@@ -1224,6 +1225,14 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           python3 tools/ci/backdrop_focus_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/backdrop-focus-check.log" --shots "$RUNNER_TEMP/logs/backdrop-focus-shots"
+
+      - name: Backdrop quit check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/backdrop_quit_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/backdrop-quit-check.log"
 
       - name: Window opacity check
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}

@@ -446,6 +446,36 @@ command scriptAction pID, pName
    end switch
 end scriptAction
 
+-- OXT-Beyond: the words pText at the start of a row, in its field pField
+-- between pLeft and pRight. Where there is no room for all of them they end
+-- in an ellipsis, and all of them are the field's tooltip. A long name ran
+-- into the number of lines beside it, on a Mac most of all, where the
+-- letters are wider.
+command fitRowText pField, pText, pLeft, pRight
+   local tRoom, tFits, tTooMany, tCount
+   
+   put max(0, pRight - pLeft) into tRoom
+   set the text of pField to pText
+   set the tooltip of pField to empty
+   if the formattedWidth of pField > tRoom then
+      put 0 into tFits
+      put the number of chars of pText into tTooMany
+      repeat while tTooMany - tFits > 1
+         put (tFits + tTooMany) div 2 into tCount
+         set the text of pField to char 1 to tCount of pText & numToCodepoint(8230)
+         if the formattedWidth of pField > tRoom then
+            put tCount into tTooMany
+         else
+            put tCount into tFits
+         end if
+      end repeat
+      set the text of pField to char 1 to tFits of pText & numToCodepoint(8230)
+      set the tooltip of pField to pText
+   end if
+   set the width of pField to min(tRoom, the formattedWidth of pField)
+   set the left of pField to pLeft
+end fitRowText
+
 command addGlobalVariable
    local tNewVariable
    if lSelectedCard is not "Global Variables" then exit addGlobalVariable
@@ -661,7 +691,12 @@ command positionOpenStacksButton
       set the opaque of button "Open Stacks" of group "Stacks" of me to false
       set the textsize of button "Open Stacks" of group "Stacks" of me to tTextSize
       set the icon of button "Open Stacks" of group "Stacks" of me to tIcon
+      -- OXT-Beyond: in the dark appearance a light one
+      revIDEIconsForAppearance the long id of button "Open Stacks" of group "Stacks" of me
       set the height of button "Open Stacks" to barHeight(tSize)
+      if there is an image id tIcon of group "Stacks" of me then
+         __LevelStackName the long id of button "Open Stacks" of group "Stacks" of me, the long id of image id tIcon of group "Stacks" of me
+      end if
       set the width of button "Open Stacks" of group "Stacks" of me to (the formattedWidth of button "Open Stacks" of group "Stacks" of me) + tPadding
       put the formattedWidth of button "Open Stacks" of group "Stacks" of me into tWidth
       set the left of button "Open Stacks" to barRight(tSize) + 5
@@ -678,6 +713,21 @@ command positionOpenStacksButton
    
    unlock screen
 end positionOpenStacksButton
+
+-- OXT-Beyond: on a Mac the engine draws the words of a button 2 points above
+-- its middle, where those of a push button have to be. In this strip the name
+-- of the stack stood that much too high beside its picture, pPicture. There
+-- the picture hangs from the top margin, at the height it has elsewhere, and
+-- the margins put the middle that the words go by 2 points lower. (A border
+-- of 1 and a margin of 3 leave both where they are from left to right.)
+private command __LevelStackName pButton, pPicture
+   local tTop
+   if the platform is not "MacOS" then exit __LevelStackName
+   put (the height of pButton - the height of pPicture) div 2 - 1 into tTop
+   set the borderWidth of pButton to 1
+   set the iconGravity of pButton to "topLeft"
+   set the margins of pButton to 3, tTop, 4, tTop - 4
+end __LevelStackName
 
 function revIDEAutoComplete pSearchTerm
    local tMessageHistory, tNumChars, tLine, tMatchesList

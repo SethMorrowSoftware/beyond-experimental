@@ -226,11 +226,9 @@ end pbToolset
 
 -- In the middle of the screen, a little above it
 private command pbPlace
-   local tScreen, tHeight
+   local tScreen
    put the screenRect into tScreen
-   put the height of me into tHeight
-   set the loc of me to (item 1 of tScreen + item 3 of tScreen) div 2, \
-         max(item 2 of tScreen + tHeight div 2 + 30, (item 2 of tScreen + item 4 of tScreen) div 2 - 60)
+   set the topLeft of me to (item 1 of tScreen + item 3 of tScreen - the width of me) div 2, lkMiddleTop(the height of me, 60)
 end pbPlace
 
 ################################################################################

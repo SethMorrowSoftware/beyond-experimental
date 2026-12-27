@@ -80,6 +80,11 @@ it whenever you write xTalk Script.
   the Script Editor and the line its caret is on, and the last error the
   IDE showed them. When the user says "this button" or "the error",
   that is where to look.
+- `open_stack` opens a stack file to be edited. The user is asked once for
+  each file, and its opening handlers do not run (with `run_handlers` they
+  do, and native code that it brings, and the user is asked every time).
+  The tools then work on it when no stack is named. `show_in_ide` shows the user a stack, a card,
+  controls or a script: use it instead of describing the way there.
 - `read_stack` gives an outline of a stack (its substacks, cards and
   controls, with their ids, and the sounds and videos it keeps), then a card or control by its stack and id,
   or several at once by `ids`: the properties a new object of its kind

@@ -1,0 +1,7 @@
+# OXT-Beyond: the tab stop of the window that shows while a stack is
+# saved, behind the widest label (revsaving-columns.txt).
+file: Toolset/palettes/revsaving.livecode
+object: field id 1005 of card id 1001 of stack "revSaving"
+property: tabStops
+from: 31
+to: 93

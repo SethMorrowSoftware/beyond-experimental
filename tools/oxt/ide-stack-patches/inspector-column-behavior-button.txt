@@ -1,0 +1,17 @@
+# Property Inspector, the behavior of a data grid's column: the button
+# "Column Behavior..." was 22 points high. A Mac's is 24, and lost its upper
+# edge. (The group round it grows first. The button beside it keeps to its
+# middle.)
+file: Toolset/palettes/inspector/editors/com.livecode.pi.dgcolumnbehavior.livecode
+object: group id 1005 of card id 1002 of stack "com.livecode.pi.dgcolumnbehavior"
+property: rect
+from: 94,141,277,171
+to: 94,141,277,173
+object: button id 1004 of card id 1002 of stack "com.livecode.pi.dgcolumnbehavior"
+property: rect
+from: 98,145,248,167
+to: 98,145,248,169
+object: button id 1003 of card id 1002 of stack "com.livecode.pi.dgcolumnbehavior"
+property: rect
+from: 252,146,273,165
+to: 252,147,273,166

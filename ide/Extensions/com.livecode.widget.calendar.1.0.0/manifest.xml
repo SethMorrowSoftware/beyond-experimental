@@ -22,6 +22,7 @@
   <requires name="com.livecode.char"/>
   <requires name="com.livecode.engine"/>
   <metadata key="preferredSize">150,150</metadata>
+  <metadata key="svgicon">M4,4H10V0H14V4H34V0H38V4H44A4,4,0,0,1,48,8V42A4,4,0,0,1,44,46H4A4,4,0,0,1,0,42V8A4,4,0,0,1,4,4ZM5,18V24H11V18ZM13,18V24H19V18ZM21,18V24H27V18ZM29,18V24H35V18ZM37,18V24H43V18ZM5,26V32H11V26ZM13,26V32H19V26ZM21,26V32H27V26ZM29,26V32H35V26ZM37,26V32H43V26ZM5,34V40H11V34ZM13,34V40H19V34ZM21,34V40H27V34ZM29,34V40H35V34ZM37,34V40H43V34Z</metadata>
   <property name="selectedDate" get="string" set="string"/>
   <metadata key="selectedDate.label">Selected date</metadata>
   <property name="dayNames" get="string" set="string"/>

@@ -60,6 +60,9 @@ on preOpenStack
    
    # OK-2007-09-17: Bug 5400, refresh button is not visible on application browser init.
    revUpdateGeometry
+   -- OXT-Beyond: the card changed above, before the window was there, and
+   -- the engine leaves the title out of such a window until it is set
+   set the title of this stack to the title of this stack
    unlock screen
    pass preOpenStack
 end preOpenStack

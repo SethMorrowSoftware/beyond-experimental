@@ -15,6 +15,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /**
 This widget displays an SVG path as an icon.  It has a default state and a
 "highlighted" state.
@@ -193,6 +197,7 @@ Otherwise, it will return the width of the widget.
 Related: scaledHeight(property), maintainAspectRatio(property)
 */
 property "scaledWidth" get mScaledWidth
+metadata scaledWidth.label is "Scaled width"
 
 /**
 Syntax:
@@ -208,6 +213,7 @@ Otherwise, it will return the height of the widget.
 Related: scaledWidth(property), maintainAspectRatio(property)
 */
 property "scaledHeight" get mScaledHeight
+metadata scaledHeight.label is "Scaled height"
 
 /**
 Syntax:

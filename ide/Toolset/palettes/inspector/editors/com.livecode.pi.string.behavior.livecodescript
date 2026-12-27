@@ -7,6 +7,7 @@
 constant kEffectiveTextColor = "100,100,100"
 constant kEffectiveTextColorDark = "170,170,170"
 constant kConflictedFieldColor = "193,201,215"
+constant kKindMaxWidth = 260
 
 on editorInitialize
    set the editorMinWidth of me to 25
@@ -48,6 +49,14 @@ on editorUpdate
    end if
    
    unlock messages
+   
+   -- OXT-Beyond: a widget's kind (com.livecode.widget.calendar) can only
+   -- be read here, and its end, which tells the kinds apart, was cut off:
+   -- the row asks for as much room as it needs, up to kKindMaxWidth
+   if editorPropertyGet("property_name") is "kind" then
+      set the editorMinWidth of me to \
+            max(25, min(kKindMaxWidth, the formattedWidth of field 1 of me))
+   end if
    
    unlock screen
 end editorUpdate

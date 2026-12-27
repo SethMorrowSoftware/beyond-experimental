@@ -102,6 +102,13 @@ on enterInField
    returnInField
 end enterInField
 
+-- Escape closes the dialog, as Cancel does. With one of its menus open it
+-- closes that menu alone: the engine does it, but it asks the scripts first,
+-- and the dialog went, with what had been typed into it. (While a menu is
+-- open the engine sends every key to the button whose menu it is)
 on escapeKey
+   if word 1 of the target is "button" and the menuButton is not empty then
+      pass escapeKey to top
+   end if
    close me
 end escapeKey

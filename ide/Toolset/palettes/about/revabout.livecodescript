@@ -146,8 +146,7 @@ private command abPlace
    local tScreen, tError
    put the screenRect into tScreen
    set the rect of me to 0, 0, kWidth, kHeight
-   set the loc of me to (item 1 of tScreen + item 3 of tScreen) div 2, \
-         max(item 2 of tScreen + kHeight div 2 + 30, (item 2 of tScreen + item 4 of tScreen) div 2 - 20)
+   set the topLeft of me to (item 1 of tScreen + item 3 of tScreen - the width of me) div 2, lkMiddleTop(the height of me, 20)
    if there is a stack "revWebIDELibrary" then
       try
          revWebIDEKeepOnPage the long id of me, empty, true
