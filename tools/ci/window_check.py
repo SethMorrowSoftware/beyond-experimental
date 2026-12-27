@@ -396,10 +396,16 @@ def middle(window):
     return '%d,%d' % (window['size'][0] // 2, window['size'][1] // 2)
 
 
+# A window that was given no colour has the theme's: GTK 3's own theme has another one than GTK 2
+# has without a theme, which is the one in the files
+OF_THE_THEME = {(246, 245, 244): (220, 218, 213)}
+
+
 def colour_of(name, seen):
     """What the middle of its window looks like"""
     if not seen:
         return 'its middle is not on the screen'
+    seen = OF_THE_THEME.get(tuple(seen), seen)
     for other, (_, colour) in STACKS.items():
         if all(abs(a - b) <= TOLERANCE for a, b in zip(colour, seen)):
             return None if other == name else 'its middle is that of ' + other

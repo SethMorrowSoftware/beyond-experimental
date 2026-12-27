@@ -165,6 +165,11 @@ class Compared(unittest.TestCase):
         comes = [[line.replace('252', shade)] for shade in ('252', '249', '251', '252')]
         self.assertEqual(wc.recorded(lambda: comes.pop(0)), [line])
 
+    def test_a_window_without_a_colour_is_as_the_theme_of_gtk_2_or_3(self):
+        self.assertEqual(wc.colour_of('Main', [246, 245, 244]), 'its middle is 220,218,213')
+        self.assertEqual(wc.colour_of('Main', [220, 218, 213]), 'its middle is 220,218,213')
+        self.assertEqual(wc.colour_of('Main', [246, 245, 243]), 'its middle is 246,245,243')
+
     def test_only_what_a_user_moves(self):
         given = []
         with mock.patch.object(wc, 'compared', lambda wanted, once, dragged: given.append(dragged)), \
