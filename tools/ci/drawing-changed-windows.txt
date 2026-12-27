@@ -50,3 +50,11 @@ printed-ideal/field-bidi      words that run from right to left stand as on the 
 
 # tests/lcs/core/field/listStyle.livecodescript
 measured/field-lists/formattedText   the labels of a list in the text are the ones that the field shows
+
+# tests/lcs/core/field/right-to-left-places.livecodescript compares them with
+# where the field draws the text
+measured/text-arabic-*/*Rects   text from right to left is measured where it is drawn
+measured/text-hebrew-*/*Rects   text from right to left is measured where it is drawn
+measured/text-mixed-*/*Rects    text from right to left is measured where it is drawn
+measured/text-nofont-*/*Rects   text from right to left is measured where it is drawn
+measured/field-bidi/*Rects      text from right to left is measured where it is drawn

@@ -279,9 +279,9 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/fieldh.cpp:517](engine/src/fieldh.cpp#L517) `TODO: the kMCFieldExportEvent{Unicode,Native}Run constants should be merged`
 - [engine/src/fieldrtf.cpp:570](engine/src/fieldrtf.cpp#L570) `TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(`
 - [engine/src/fields.cpp:292](engine/src/fields.cpp#L292) `TODO: this will become useful again for surrogate pairs`
-- [engine/src/fieldtext-painting.cpp:1415](engine/src/fieldtext-painting.cpp#L1415) `TODO: vertical alignment`
-- [engine/src/fieldtext-painting.cpp:2050](engine/src/fieldtext-painting.cpp#L2050) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
-- [engine/src/fieldtext-places.cpp:713](engine/src/fieldtext-places.cpp#L713) `TODO: when cx > line width, return the last block in visual order`
+- [engine/src/fieldtext-painting.cpp:1444](engine/src/fieldtext-painting.cpp#L1444) `TODO: vertical alignment`
+- [engine/src/fieldtext-painting.cpp:2079](engine/src/fieldtext-painting.cpp#L2079) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
+- [engine/src/fieldtext-places.cpp:878](engine/src/fieldtext-places.cpp#L878) `into its middle (inherited from LiveCode, whose TODO this was).`
 - [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
 - [engine/src/ibmp.cpp:2276](engine/src/ibmp.cpp#L2276) `TODO - color parsing code is incomplete - ignores the key type`
 - [engine/src/ibmp.cpp:3100](engine/src/ibmp.cpp#L3100) `TODO`

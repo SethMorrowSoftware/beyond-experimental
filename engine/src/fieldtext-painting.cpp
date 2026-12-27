@@ -43,6 +43,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "interface-settings.h"
 #include "globals.h"
 
+#include <utility>
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
@@ -943,6 +945,14 @@ void MCParagraph::drawcomposition(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 
 			srect.width = lptr->getwidth() - (srect.x - x);
 		else
 			srect.width = x + lptr->GetCursorXPrimary(compend, moving_forward) - srect.x;
+
+		// OXT-Beyond: the same for text that goes from right to left as in drawfound.
+		coord_t t_left, t_right;
+		if (lptr->GetRightToLeftExtents(compstart, compend, t_left, t_right))
+		{
+			srect.x = x + t_left;
+			srect.width = t_right - t_left;
+		}
 		dc->setforeground(dc->getgray());
 		dc->drawline(srect.x, srect.y + srect.height - 1, srect.x + srect.width,
 		             srect.y + srect.height - 1);
@@ -961,6 +971,11 @@ void MCParagraph::drawcomposition(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 
 				srect.width = lptr->getwidth() - (srect.x - x);
 			else
 				srect.width = x + lptr->GetCursorXPrimary(compconvend, moving_forward) - srect.x;
+			if (lptr->GetRightToLeftExtents(compconvstart, compconvend, t_left, t_right))
+			{
+				srect.x = x + t_left;
+				srect.width = t_right - t_left;
+			}
 
 			dc->drawline(srect.x, srect.y + srect.height - 1, srect.x + srect.width,
 			             srect.y + srect.height - 1);
@@ -997,6 +1012,20 @@ void MCParagraph::drawfound(MCDC *dc, MCLine *lptr, int2 x, int2 y, uint2 height
 			srect.width = lptr->getwidth() - (srect.x - x);
 		else
 			srect.width = x + lptr->GetCursorXPrimary(fend, moving_forward) - srect.x;
+
+		// OXT-Beyond: where the letters go from right to left, the end is to the left of
+		//   the start. The box went from there to the right edge of the field (inherited
+		//   from LiveCode).
+		coord_t t_left, t_right;
+		if (lptr->GetRightToLeftExtents(fstart, fend, t_left, t_right))
+		{
+			srect.x = x + t_left;
+			srect.width = t_right - t_left;
+
+			// Where the text goes on in another line, the box is open on that side.
+			if (getbasetextdirection() == kMCTextDirectionRTL)
+				std::swap(t_has_start, t_has_end);
+		}
 
 		parent->setforeground(dc, DI_FORE, False, True);
 		if (t_has_start && t_has_end)

@@ -310,6 +310,11 @@ lcs: core/field/return-before-image: TestReturnBetweenImages
 lcs: core/field/return-before-image: TestTypeReturnBeforeImage
 lcs: core/field/return-before-image: TestUndoDeletionBringsImageBack
 lcs: core/field/return-before-image: TestUndoJoinKeepsImage
+lcs: core/field/right-to-left-places: TestRectInAlignedText  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/right-to-left-places: TestRectInMixedText  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/right-to-left-places: TestRectIsWhereItIsDrawn  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/right-to-left-places: TestRectOfAListLine  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/right-to-left-places: TestRectOfEachLetter  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/rtfText: TestRtfDataOfAnyLength  # 9.6.3's engine hangs on an RTF text with \bin0; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/styledText-blocks: TestStyledTextParagraphsWithoutText  # 9.6.3's engine stops the app: a styledText with a paragraph or a run that has no text; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/styledText-blocks: TestStyledTextRunsWithoutText  # 9.6.3's engine stops the app: a styledText with a paragraph or a run that has no text; fixed in OXT-Beyond's engine (December 2026)

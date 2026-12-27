@@ -523,29 +523,17 @@ void MCParagraph::getxextents(findex_t &si, findex_t &ei, coord_t &minx, coord_t
 	findex_t i, l;
 	do
 	{
-		coord_t newx;
 		lptr->GetRange(i, l);
 		if (i + l > si)
 		{
-			if (si >= i)
-			{
-				minx = maxx = getx(si, lptr);
-				if (si == 0 && t_is_list)
-					minx -= getlistlabelwidth();
-			}
-			else
-			{
-				newx = getx(i, lptr);
-				if (i == 0 && t_is_list)
-					newx -= getlistlabelwidth();
-				if (newx < minx)
-					minx = newx;
-			}
+			// The part of the line that is in the range.
+			findex_t t_start, t_end;
+			t_start = MCMax(si, i);
 			if (ei <= i + l)
-				newx = getx(ei, lptr);
+				t_end = ei;
 			else
 			{
-				findex_t end = i + l;
+				t_end = i + l;
 				findex_t bindex, blength;
 
 				// OXT-Beyond: the spaces that a line ends with are left out, but no
@@ -554,21 +542,54 @@ void MCParagraph::getxextents(findex_t &si, findex_t &ei, coord_t &minx, coord_t
 				//   after another, went on into the line above, and a place that is
 				//   not in the line was asked for: "the formattedRect of line 1"
 				//   ended the engine (inherited from LiveCode).
-				MCBlock *bptr = indextoblock(end, False);
+				MCBlock *bptr = indextoblock(t_end, False);
 				bptr->GetRange(bindex, blength);
-				while (end > i && TextIsWordBreak(GetCodepointAtIndex(DecrementIndex(end))))
+				while (t_end > i && TextIsWordBreak(GetCodepointAtIndex(DecrementIndex(t_end))))
 				{
-					end = DecrementIndex(end);
-					if (end < bindex)
+					t_end = DecrementIndex(t_end);
+					if (t_end < bindex)
 					{
 						bptr = bptr->prev();
 						bptr->GetRange(bindex, blength);
 					}
 				}
-				newx = getx(end, lptr);
 			}
-			if (newx > maxx)
-				maxx = newx;
+
+			// OXT-Beyond: where the letters go from right to left, the end of the range
+			//   is to the left of its start. Such a range had no width, or that of
+			//   the text beside it (inherited from LiveCode).
+			coord_t t_left, t_right;
+			bool t_has_label;
+			t_has_label = t_is_list && t_start == 0;
+			if (lptr->GetRightToLeftExtents(t_start, t_end, t_left, t_right))
+			{
+				// The label of a list is left of the line, so the range has it only if
+				//   it begins with the first letter and has the leftmost one too.
+				coord_t t_line_left, t_line_right;
+				if (t_has_label && lptr->GetRightToLeftExtents(i, i + l, t_line_left, t_line_right))
+					t_has_label = t_left <= t_line_left;
+
+				if (!getvgrid())
+				{
+					t_left += computelineoffset(lptr);
+					t_right += computelineoffset(lptr);
+				}
+			}
+			else
+			{
+				t_left = getx(t_start, lptr);
+				t_right = getx(t_end, lptr);
+			}
+
+			// The first line of the range sets the extents, the others widen them.
+			if (si >= i)
+				minx = maxx = t_left;
+			if (t_has_label)
+				t_left -= getlistlabelwidth();
+			if (t_left < minx)
+				minx = t_left;
+			if (t_right > maxx)
+				maxx = t_right;
 		}
 		lptr = lptr->next();
 	}
@@ -705,12 +726,57 @@ coord_t MCLine::GetCursorXSecondary(findex_t fi, bool moving_forward)
     return GetCursorXHelper(fi, moving_forward);
 }
 
+bool MCLine::GetRightToLeftExtents(findex_t si, findex_t ei, coord_t& r_left, coord_t& r_right)
+{
+    bool t_right_to_left = false;
+    bool t_found = false;
+    coord_t t_left = 0, t_right = 0;
+    
+    MCSegment *sgptr = firstsegment;
+    MCBlock *bptr = firstblock;
+    while (true)
+    {
+        if (bptr->is_rtl())
+            t_right_to_left = true;
+        
+        findex_t i, l;
+        bptr->GetRange(i, l);
+        
+        findex_t t_start, t_end;
+        t_start = MCMax(i, si);
+        t_end = MCMin(i + l, ei);
+        if (t_start < t_end)
+        {
+            coord_t t_from, t_to;
+            t_from = bptr->GetCursorX(t_start) + sgptr->GetLeftEdge();
+            t_to = bptr->GetCursorX(t_end) + sgptr->GetLeftEdge();
+            if (!t_found || MCMin(t_from, t_to) < t_left)
+                t_left = MCMin(t_from, t_to);
+            if (!t_found || MCMax(t_from, t_to) > t_right)
+                t_right = MCMax(t_from, t_to);
+            t_found = true;
+        }
+        
+        if (bptr == lastblock)
+            break;
+        
+        bptr = bptr->next();
+        if (sgptr != lastsegment && sgptr->next()->GetFirstBlock() == bptr)
+            sgptr = sgptr->next();
+    }
+    
+    if (!t_right_to_left || !t_found)
+        return false;
+    
+    r_left = t_left;
+    r_right = t_right;
+    return true;
+}
+
 findex_t MCLine::GetCursorIndex(coord_t cx, Boolean chunk, bool moving_forward)
 {    
     // BIDIRECTIONAL SUPPORT -
     //  Blocks cannot be assumed to be in visual order
-    
-    // TODO: when cx > line width, return the last block in visual order
     
     MCBlock *bptr = firstblock;
     MCSegment *sgptr = firstsegment;
@@ -805,6 +871,24 @@ findex_t MCLine::GetCursorIndex(coord_t cx, Boolean chunk, bool moving_forward)
         sgptr = sgptr -> next();
     }
     while (sgptr->prev() != lastsegment);
+    
+    // OXT-Beyond: beside the line is the block that is seen at that end of it. The
+    //   last one in the order of the text was taken: a click to the right of a line
+    //   of Hebrew or Arabic, or the arrow keys from a longer line, put the cursor
+    //   into its middle (inherited from LiveCode, whose TODO this was).
+    if (!done)
+    {
+        if (cx <= firstsegment->GetLeft())
+        {
+            sgptr = firstsegment;
+            bptr = sgptr->GetFirstVisualBlock();
+        }
+        else
+        {
+            sgptr = lastsegment;
+            bptr = sgptr->GetLastVisualBlock();
+        }
+    }
     
     return bptr->GetCursorIndex(cx - sgptr->GetLeftEdge(), chunk, bptr == lastblock, moving_forward);
 }

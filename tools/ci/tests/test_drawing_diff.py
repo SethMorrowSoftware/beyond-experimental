@@ -1173,6 +1173,8 @@ class Files(unittest.TestCase):
     MEASURED_OTHERWISE = (
         # the labels of a list in the text of a field
         'measured/field-lists/formattedText$',
+        # where text from right to left is
+        r'measured/(text-(arabic|hebrew|mixed|nofont)-.*|field-bidi)/\w*Rects$',
     )
 
     def measurements(self):
