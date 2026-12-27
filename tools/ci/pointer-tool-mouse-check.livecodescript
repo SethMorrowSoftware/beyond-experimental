@@ -26,6 +26,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 constant kStack = "Pointer tool mouse check"
 constant kDialog = "Pointer tool mouse check dialog"
+constant kMenu = "Pointer tool mouse check menu"
 
 -- The message whose handler comes between, and what that does; whether the drag has begun; and
 -- the messages that came
@@ -63,6 +64,15 @@ private command _MakeObjects
    set the destroyStack of stack kDialog to false
    set the rect of stack kDialog to 600,500,700,600
    close stack kDialog
+   create invisible stack kMenu
+   set the rect of stack kMenu to 0,0,120,90
+   set the defaultStack to kMenu
+   set the name of this card to "Menu card"
+   create button "Menu"
+   set the style of button "Menu" to "menu"
+   set the menuMode of button "Menu" to "popup"
+   put "Red" & return & "Green" & return & "Blue" into button "Menu"
+   set the visible of button "Menu" to false
    create invisible stack kStack
    set the defaultStack to kStack
    set the rect of stack kStack to 100,100,500,500
@@ -163,6 +173,8 @@ private command _Drag pHow
    _Mouse word 3 of tPlaces
    _Mouse "mouseup"
    if pHow begins with "copy" then get shell("xdotool keyup Control_L")
+   -- (Closes a menu that is still open)
+   get shell("xdotool key Escape")
    wait 60 milliseconds with messages
 end _Drag
 
@@ -191,6 +203,13 @@ private command _Come
          -- The button comes up while a dialog is open
          send "closeDialog" to me in 200 milliseconds
          modal stack kDialog
+         break
+      case "menu"
+         -- The menu gets the button's release, when the handler is through
+         popup button "Menu" of stack kMenu
+         break
+      case "stack-menu"
+         popup stack kMenu
          break
       case "visits"
          go card 2

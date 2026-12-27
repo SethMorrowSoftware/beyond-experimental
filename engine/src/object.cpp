@@ -72,6 +72,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "menustate.h"
 #include "toolstate.h"
 #include "dragdrop.h"
+#include "controldrag.h"
 #include "messagepath.h"
 #include "callstack.h"
 #include "cardlst.h"
@@ -741,6 +742,7 @@ Boolean MCObject::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
 	{
+		MCControlDragLetGo(which, p_release);
 		if (MCU_abs(MCInputGetMouseX() - startx) < MCInterfacePointerSettings() . double_delta
 		        && MCU_abs(MCInputGetMouseY() - starty) < MCInterfacePointerSettings() . double_delta)
 			return True;

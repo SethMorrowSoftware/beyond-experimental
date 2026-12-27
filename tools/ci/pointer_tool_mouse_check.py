@@ -32,7 +32,7 @@ or a dialog is open, or the button comes up, and the engine has to know of it
 when the handler is through. It did not for copies, which went on with the
 pointer then without a button, nor for a copy in a group, which stopped after
 its first step, nor for an object that a handler had taken out of the pointer's
-hand.
+hand, nor when a menu that a handler had opened got the release.
 
 What scripts can do in the middle of a drag by the drag command is in
 tests/lcs/core/interface/pointer-tool-handlers.livecodescript, for all systems.
@@ -108,6 +108,17 @@ CASES = {
     'copy-in-group newButton dialog': ('One', COPIED_TOO_LATE, 'One 205,205,245,235'),
     'new mouseMove dialog': ('New', MADE, 'New 340,60,341,61'),
     'frame mouseMove dialog': ('Button', DRAWN, ''),
+
+    # A handler opens a menu, which gets the pointer and the release from there on
+    'move mouseDown menu': (
+        'Button', 'mouseDown {0},selectedObjectChanged {0},mouseUp {0},mouseUp Menu', ''),
+    'size mouseDown menu': ('Button', SIZED + ',mouseUp Menu', ''),
+    'copy newButton menu': ('Button', COPIED + ',mouseUp Menu', 'Button 50,50,130,90'),
+    'copy-in-group newButton menu': ('One', COPIED + ',mouseUp Menu', 'One 205,205,245,235'),
+    'move mouseMove stack-menu': ('Button', MOVED + ',mouseUp Menu card', 'Button 50,50,130,90'),
+    'size mouseMove stack-menu': ('Button', SIZED + ',mouseUp Menu card', 'Button 40,40,130,90'),
+    'copy mouseMove stack-menu': ('Button', COPIED + ',mouseUp Menu card', 'Button 50,50,130,90'),
+    'new mouseMove stack-menu': ('New', MADE + ',mouseUp Menu card', 'New 340,60,341,61'),
 
     # A handler takes the object out of the pointer's hand
     'move mouseDown visits': ('Button', MOVED, 'Button 70,70,150,110'),

@@ -124,6 +124,12 @@ void MCControlDragFinish(const MCControlHandle& p_control, bool p_send_mouse_up,
 		MCKeptControl(p_control)->letgo(p_send_mouse_up, p_release);
 }
 
+void MCControlDragLetGo(uint2 p_which, bool p_release)
+{
+	if (p_which == Button1)
+		MCControlDragFinish(MCControlDragEnd(), true, p_release);
+}
+
 MCControlDragByScript::MCControlDragByScript(void)
 {
 	m_held = s_held;

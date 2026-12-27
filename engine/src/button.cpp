@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "field.h"
 #include "stacklst.h"
 #include "undolst.h"
+#include "controldrag.h"
 #include "mcerror.h"
 #include "param.h"
 #include "parentscript.h"
@@ -1353,6 +1354,11 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 	{
 		MenuObjectKeeper t_keeper(this);
 		
+		// (A handler of what this sends may close the menu, or delete the button)
+		MCControlDragLetGo(which, p_release);
+		if (isdeleted() || !(state & CS_SUBMENU))
+			return True;
+
 		// MW-2012-09-04: [[ Bug 10363 ]] Make sure we munfocus from all parent
 		//   groups if we munfocus ourselves. We need this because menus cause
 		//   mouse events to be funneled in a different way.

@@ -44,6 +44,8 @@ void MCControlDragCopy(const MCControlHandle& p_copy);
 MCControlHandle MCControlDragEnd(void);
 // Ends what the pointer did to a control if that has not been told that the button is up
 void MCControlDragFinish(const MCControlHandle& p_control, bool p_send_mouse_up, bool p_release);
+// The button comes up, and a menu gets that. This ends what the pointer did when the menu opened
+void MCControlDragLetGo(uint2 p_which, bool p_release);
 
 // A script presses the button and lets it go (click, drag), perhaps in the middle of a drag.
 // The pointer has hold of the same as before then
