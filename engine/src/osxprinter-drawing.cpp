@@ -602,10 +602,10 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 		
 		case MARK_TYPE_TEXT:
 		{
-			int2 x;
+			CGFloat x;
 			x = p_mark -> text . position . x;
 			
-			int2 y;
+			CGFloat y;
 			y = p_mark -> text . position . y;
 		
 			MCFontStruct *f;

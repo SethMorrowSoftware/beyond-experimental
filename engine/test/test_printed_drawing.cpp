@@ -1110,7 +1110,7 @@ TEST_F(printed_text, text)
 		p_card . drawtext(3, 14, kMCEmptyString, m_font, false);
 	}), Lines({
 		"text Office; #ff0000; 9 at 3,14",
-		"text ffi; #0000ff; 9 at 3,24",
+		"text ffi; #0000ff; 9 at 3.5,24",
 		"text 12; #0000ff; 9 at 3,28",
 		"text \xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D ; #0000ff; 9 at 3,28",
 	}));
@@ -1129,6 +1129,7 @@ TEST_F(printed_text, a_picture_of_what_the_screen_shows)
 	k_drawings[] =
 	{
 		{"a word", [&](MCContext& c) { c . setforeground(k_red); c . drawtext(3, 14, MCSTR("Office"), m_font, false, kMCDrawTextNoBreak); }},
+		{"a word that begins between two points", [&](MCContext& c) { c . drawtext(3.5, 14, MCSTR("Office"), m_font, false, kMCDrawTextNoBreak); }},
 		{"a word that is written from right to left", [&](MCContext& c) { c . drawtext(3, 14, *t_hebrew, m_font, false, kMCDrawTextNoBreak, kMCDrawTextDirectionRTL); }},
 		{"a word on a colour of its own", [&](MCContext& c) { c . setforeground(k_red); c . setbackground(k_green); c . drawtext(3, 14, MCSTR("Office"), m_font, true, kMCDrawTextNoBreak); }},
 	};

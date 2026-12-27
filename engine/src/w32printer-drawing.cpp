@@ -296,8 +296,8 @@ static void MCGDIDrawText(HDC p_dc, MCMark *p_mark)
 		SelectObject(p_dc, t_width_font);
 
 	int t_x, t_y;
-	t_x = p_mark -> text . position . x * t_scale;
-	t_y = p_mark -> text . position . y * t_scale;
+	t_x = (int)floor(p_mark -> text . position . x * t_scale + 0.5);
+	t_y = (int)floor(p_mark -> text . position . y * t_scale + 0.5);
 
 	// The characters of a font of symbols go by their numbers in the font, and
 	// GDI gets there from the bytes only.

@@ -374,7 +374,12 @@ struct MCMarkText
 {
 	MCMarkFill *background;
     MCFontRef font;
-	MCPoint position;
+	// OXT-Beyond: a text can begin between two points, as on the screen
+	struct
+	{
+		coord_t x;
+		coord_t y;
+	} position;
 	void *data;
 	uint2 length;
 	bool unicode_override;
