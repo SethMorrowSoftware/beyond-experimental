@@ -16,7 +16,7 @@ git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetche
 | --- | --- |
 | [FIXME](#fixme) | 64 |
 | [HACK](#hack) | 30 |
-| [TODO](#todo) | 407 |
+| [TODO](#todo) | 406 |
 
 ## FIXME
 
@@ -67,7 +67,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 ### FIXME: libfoundation (10)
 
 - [libfoundation/include/system-commandline.h:81](libfoundation/include/system-commandline.h#L81) `FIXME support for getting the command filename isn't implemented`
-- [libfoundation/src/foundation-handler.cpp:687](libfoundation/src/foundation-handler.cpp#L687) `FIXME Should include information about arguments and return`
+- [libfoundation/src/foundation-handler.cpp:694](libfoundation/src/foundation-handler.cpp#L694) `FIXME Should include information about arguments and return`
 - [libfoundation/src/foundation-private.h:910](libfoundation/src/foundation-private.h#L910) `define __MCAssertIsLocale(x)   MCAssert(nil != (x)) /* FIXME`
 - [libfoundation/src/system-commandline.cpp:290](libfoundation/src/system-commandline.cpp#L290) `return false; /* FIXME proper error`
 - [libfoundation/src/system-file-w32.cpp:295](libfoundation/src/system-file-w32.cpp#L295) `FIXME Remaining weaknesses:`
@@ -216,9 +216,9 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 
 ## TODO
 
-Work left for later. 407 notes, by part of the repository:
+Work left for later. 406 notes, by part of the repository:
 
-[engine](#todo-engine) (244), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [libscript](#todo-libscript) (8), [stack-scripts](#todo-stack-scripts) (8), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
+[engine](#todo-engine) (244), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [stack-scripts](#todo-stack-scripts) (8), [libscript](#todo-libscript) (7), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
 
 <a id="todo-engine"></a>
 
@@ -266,7 +266,7 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/em-event.js:1119](engine/src/em-event.js#L1119) `TODO - reenable alt key detection`
 - [engine/src/em-util.js:308](engine/src/em-util.js#L308) `TODO - support more value types`
 - [engine/src/em-util.js:336](engine/src/em-util.js#L336) `TODO - for now, treat functions as objects but we may wish to differentiate them later`
-- [engine/src/exec-extension.cpp:801](engine/src/exec-extension.cpp#L801) `TODO: Augment error`
+- [engine/src/exec-extension.cpp:806](engine/src/exec-extension.cpp#L806) `TODO: Augment error`
 - [engine/src/exec-interface-stack.cpp:278](engine/src/exec-interface-stack.cpp#L278) `TODO`
 - [engine/src/exec-network.cpp:268](engine/src/exec-network.cpp#L268) `TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've`
 - [engine/src/exec-pasteboard.cpp:563](engine/src/exec-pasteboard.cpp#L563) `TODO: support multiple items`
@@ -486,8 +486,8 @@ Work left for later. 407 notes, by part of the repository:
 - [libfoundation/src/foundation-array.cpp:1118](libfoundation/src/foundation-array.cpp#L1118) `if defined(__ARM__) && 0 // TODO`
 - [libfoundation/src/foundation-bidi.cpp:401](libfoundation/src/foundation-bidi.cpp#L401) `TODO`
 - [libfoundation/src/foundation-data.cpp:882](libfoundation/src/foundation-data.cpp#L882) `TODO: Shrink the buffer if its too big.`
-- [libfoundation/src/foundation-foreign.cpp:967](libfoundation/src/foundation-foreign.cpp#L967) `TODO[C++17] Some of the fields in here are left empty, and`
-- [libfoundation/src/foundation-foreign.cpp:1010](libfoundation/src/foundation-foreign.cpp#L1010) `TODO[C++17] We need to use the setup_optional() and`
+- [libfoundation/src/foundation-foreign.cpp:971](libfoundation/src/foundation-foreign.cpp#L971) `TODO[C++17] Some of the fields in here are left empty, and`
+- [libfoundation/src/foundation-foreign.cpp:1014](libfoundation/src/foundation-foreign.cpp#L1014) `TODO[C++17] We need to use the setup_optional() and`
 - [libfoundation/src/foundation-hash.h:162](libfoundation/src/foundation-hash.h#L162) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
 - [libfoundation/src/foundation-hash.h:173](libfoundation/src/foundation-hash.h#L173) `TODO[C++11] Enable this assertion once all our C++ compilers support it.`
 - [libfoundation/src/foundation-locale.cpp:118](libfoundation/src/foundation-locale.cpp#L118) `TODO: ability to cache multiple if it turns out these change frequently`
@@ -518,7 +518,7 @@ Work left for later. 407 notes, by part of the repository:
 - [libfoundation/src/system-library-w32.hpp:104](libfoundation/src/system-library-w32.hpp#L104) `TODO: Use GetLastError()`
 - [libfoundation/src/system-library-w32.hpp:149](libfoundation/src/system-library-w32.hpp#L149) `TODO[2017-02-21]: Use last error`
 - [libfoundation/src/system-library-w32.hpp:163](libfoundation/src/system-library-w32.hpp#L163) `TODO[20170221] Oh dear, the path is too long to fit into a UINDEX_MAX!?!`
-- [libfoundation/test/test_system-library.cpp:144](libfoundation/test/test_system-library.cpp#L144) `TODO: Test error`
+- [libfoundation/test/test_system-library.cpp:160](libfoundation/test/test_system-library.cpp#L160) `TODO: Test error`
 
 <a id="todo-revbrowser"></a>
 
@@ -554,8 +554,8 @@ Work left for later. 407 notes, by part of the repository:
 - [toolchain/lc-compile-ffi-java/src/generate.g:621](toolchain/lc-compile-ffi-java/src/generate.g#L621) `TODO: Deal with variadic args`
 - [toolchain/lc-compile-ffi-java/src/generate.g:716](toolchain/lc-compile-ffi-java/src/generate.g#L716) `TODO: Deal with variadic args`
 - [toolchain/lc-compile-ffi-java/src/generate.g:1023](toolchain/lc-compile-ffi-java/src/generate.g#L1023) `TODO: use appropriate modifiers`
-- [toolchain/lc-compile/src/check.g:182](toolchain/lc-compile/src/check.g#L182) `TODO`
-- [toolchain/lc-compile/src/check.g:1652](toolchain/lc-compile/src/check.g#L1652) `TODO: Remove - we don't restrict types anymore - caveat coder!`
+- [toolchain/lc-compile/src/check.g:225](toolchain/lc-compile/src/check.g#L225) `TODO`
+- [toolchain/lc-compile/src/check.g:1695](toolchain/lc-compile/src/check.g#L1695) `TODO: Remove - we don't restrict types anymore - caveat coder!`
 - [toolchain/lc-compile/src/emit.cpp:1313](toolchain/lc-compile/src/emit.cpp#L1313) `TODO: Sort out context`
 - [toolchain/lc-compile/src/emit.cpp:1321](toolchain/lc-compile/src/emit.cpp#L1321) `TODO: Sort out iterate`
 - [toolchain/lc-compile/src/emit.cpp:1329](toolchain/lc-compile/src/emit.cpp#L1329) `TODO: Sort out iterate`
@@ -628,19 +628,6 @@ Work left for later. 407 notes, by part of the repository:
 - [tests/lcs/docs/validate-dictionary.livecodescript:373](tests/lcs/docs/validate-dictionary.livecodescript#L373) `!TODO parse all summaries and descriptions etc`
 - [tests/lcs/extensions/libraries/resourcestest/resourcestest.lcb:27](tests/lcs/extensions/libraries/resourcestest/resourcestest.lcb#L27) `TODO: once we have 'the contents of resource file' or similar,`
 
-<a id="todo-libscript"></a>
-
-### TODO: libscript (8)
-
-- [libscript/src/module-encoding.cpp:73](libscript/src/module-encoding.cpp#L73) `TODO: Move binary encode/decode to foundation`
-- [libscript/src/module-encoding.cpp:80](libscript/src/module-encoding.cpp#L80) `TODO: Move binary encode/decode to foundation`
-- [libscript/src/script-error.cpp:87](libscript/src/script-error.cpp#L87) `TODO: Add expected / provided argument counts.`
-- [libscript/src/script-execute.cpp:293](libscript/src/script-execute.cpp#L293) `_Complex long double (TODO)`
-- [libscript/src/script-execute.cpp:311](libscript/src/script-execute.cpp#L311) `TODO: Investigate structs containing long doubles`
-- [libscript/src/script-execute.cpp:550](libscript/src/script-execute.cpp#L550) `TODO: Split UnboxingConvert so that we don't resolve types twice.`
-- [libscript/src/script-private.h:834](libscript/src/script-private.h#L834) `TODO: Make this better for negative numbers.`
-- [libscript/src/script-validate.hpp:243](libscript/src/script-validate.hpp#L243) `TODO: Validate that p_address is the start of an opcode.`
-
 <a id="todo-stack-scripts"></a>
 
 ### TODO: stack-scripts (8)
@@ -653,6 +640,18 @@ Work left for later. 407 notes, by part of the repository:
 - [stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript:3015](stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript#L3015) `TODO: Should this value be the average of the current content height?`
 - [stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript:3773](stack-scripts/ide/Toolset/palettes/revCore.8.livecode.bst/scripts/stack_revDataViewControl_button_id_1003.livecodescript#L3773) `TODO: is this reliable? What if user renders view again? Will the cache update?`
 - [stack-scripts/ide/Toolset/palettes/revpreferencesgui.rev.bst/scripts/stack_revPreferencesGUI.livecodescript:26](stack-scripts/ide/Toolset/palettes/revpreferencesgui.rev.bst/scripts/stack_revPreferencesGUI.livecodescript#L26) `TODO we need the screen the user has used the menubar on on mac not the screen the menubar is on`
+
+<a id="todo-libscript"></a>
+
+### TODO: libscript (7)
+
+- [libscript/src/module-encoding.cpp:73](libscript/src/module-encoding.cpp#L73) `TODO: Move binary encode/decode to foundation`
+- [libscript/src/module-encoding.cpp:80](libscript/src/module-encoding.cpp#L80) `TODO: Move binary encode/decode to foundation`
+- [libscript/src/script-error.cpp:87](libscript/src/script-error.cpp#L87) `TODO: Add expected / provided argument counts.`
+- [libscript/src/script-execute.cpp:299](libscript/src/script-execute.cpp#L299) `_Complex long double (TODO)`
+- [libscript/src/script-execute.cpp:317](libscript/src/script-execute.cpp#L317) `TODO: Investigate structs containing long doubles`
+- [libscript/src/script-execute.cpp:556](libscript/src/script-execute.cpp#L556) `TODO: Split UnboxingConvert so that we don't resolve types twice.`
+- [libscript/src/script-private.h:855](libscript/src/script-private.h#L855) `TODO: Make this better for negative numbers.`
 
 <a id="todo-builder"></a>
 
