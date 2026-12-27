@@ -77,7 +77,7 @@ class PageHandlers(unittest.TestCase):
         self.assertIn('$OXT_MW_CHECK_NAME', deploy)
         # without them, the Phone Starter's check's handlers, as before
         self.assertIn('if $OXT_MW_HANDLERS is not empty then', deploy)
-        for name in ('mwcState', 'mwcStarterScript', 'mwcNotFromATap'):
+        for name in ('mwcState', 'mwcStarterScript', 'mwcNotFromATap', 'mwcCalls'):
             self.assertIn('quote & "%s" & quote' % name, deploy)
 
     def test_the_check_finds_its_files(self):
