@@ -139,18 +139,6 @@ Boolean MCMagnify::doubleup(uint2 which)
 	return False;
 }
 
-IO_stat MCMagnify::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-
-	if ((stat = IO_write_uint1(OT_MAGNIFY, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-
-	return IO_NORMAL;
-}
-
 MCControl *MCMagnify::clone(Boolean attach, Object_pos p, bool invisible)
 {
 	MCMagnify *newmagnify = new (nothrow) MCMagnify(*this);
@@ -165,19 +153,4 @@ void MCMagnify::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p
 	MCImage *t_image = MCImage::getmagnified();
 	if (t_image != nil)
 		t_image->magredrawrect(dc, dirty);
-}
-
-IO_stat MCMagnify::load(IO_handle stream, uint32_t version)
-{
-	return MCObject::load(stream, version);
-}
-
-IO_stat MCMagnify::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
-{
-	return defaultextendedload(p_stream, p_version, p_length);
-}
-
-IO_stat MCMagnify::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	return defaultextendedsave(p_stream, p_part, p_version);
 }

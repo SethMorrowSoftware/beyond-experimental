@@ -49,7 +49,6 @@
 #include "redraw.h"
 #include "gradient.h"
 #include "dispatch.h"
-#include "objectstream.h"
 
 #include "graphics_util.h"
 
@@ -57,7 +56,6 @@
 
 #include "exec-interface.h"
 
-#include "stackfileformat.h"
 
 //////////////////////////////////////////////////////////////////////
 
@@ -1158,74 +1156,6 @@ MCControl *MCPlayer::clone(Boolean attach, Object_pos p, bool invisible)
 	if (attach)
 		newplayer->attach(p, invisible);
 	return newplayer;
-}
-
-IO_stat MCPlayer::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	return defaultextendedsave(p_stream, p_part, p_version);
-}
-
-IO_stat MCPlayer::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
-{
-	return defaultextendedload(p_stream, p_version, p_remaining);
-}
-
-IO_stat MCPlayer::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-	if (!disposable)
-	{
-		if ((stat = IO_write_uint1(OT_PLAYER, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = MCControl::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-			return stat;
-        
-        // MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-        if ((stat = IO_write_stringref_new(filename, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint4(starttime, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint4(endtime, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int4((int4)(rate / 10.0 * MAXINT4),
-		                          stream)) != IO_NORMAL)
-			return stat;
-        
-        // MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-        if ((stat = IO_write_stringref_new(userCallbackStr, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-			return stat;
-	}
-	return savepropsets(stream, p_version);
-}
-
-IO_stat MCPlayer::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-    
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_stringref_new(filename, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-        
-        // MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		return checkloadstat(stat);
-
-	uint32_t t_starttime, t_endtime;
-	if ((stat = IO_read_uint4(&t_starttime, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_uint4(&t_endtime, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	starttime = t_starttime;
-	endtime = t_endtime;
-
-	int4 trate;
-	if ((stat = IO_read_int4(&trate, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	rate = (real8)trate * 10.0 / MAXINT4;
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_read_stringref_new(userCallbackStr, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
-		return checkloadstat(stat);
-	return loadpropsets(stream, version);
 }
 
 // MW-2011-09-23: Ensures the buffering state is consistent with current flags
@@ -3879,4 +3809,3 @@ void MCPlayer::setmirrored(bool p_mirrored)
         MCPlatformSetPlayerProperty(m_platform_player, kMCPlatformPlayerPropertyMirrored, kMCPlatformPropertyTypeBool, &t_mirrored);
     }
 }
-

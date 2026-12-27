@@ -287,32 +287,6 @@ bool MCStack::ishypertalkcompatible(void)
 	return false;
 }
 
-/* OXT-Beyond: the stack keeps its hyperTalkCompatible as a custom
- * property of that name in its unnamed set, so the file format does not
- * change and an engine without the property keeps the stack's other
- * behaviour. Read with messages locked, as no script of the stack may run
- * while it loads. */
-void MCStack::loadhypertalkcompatible(void)
-{
-	m_hypertalk_compatible = false;
-	if (props == nil)
-		return;
-
-	bool t_old_lock = MClockmessages;
-	MClockmessages = true;
-	MCExecValue t_value;
-	MCExecContext ctxt(nil, nil, nil);
-	bool t_got = getcustomprop(ctxt, kMCEmptyName, MCNAME("hyperTalkCompatible"), nil, t_value);
-	MClockmessages = t_old_lock;
-	if (!t_got)
-		return;
-
-	bool t_compatible = false;
-	MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeBool, &t_compatible);
-	if (!ctxt . HasError())
-		m_hypertalk_compatible = t_compatible;
-}
-
 Boolean MCStack::islocked()
 {
 	return (flags & F_CANT_MODIFY) != 0;
@@ -777,30 +751,6 @@ Boolean MCStack::checkid(uint4 cardid, uint4 controlid)
 	if (curcard != NULL && curcard->getid() == cardid)
 		return curcard->checkid(controlid);
 	return False;
-}
-
-IO_stat MCStack::saveas(const MCStringRef p_fname, uint32_t p_version)
-{
-	// OXT-Beyond: a stack with no card is not saved: the templateStack is
-	//   the only one (a stack file's stacks are given one when they are
-	//   read, and a new stack when it is made), and it is no stack file's
-	//   stack. This sent saveStackRequest to no card, and the engine
-	//   crashed ("save the templateStack as ...").
-	if (curcard == nil)
-	{
-		MCresult->sets("stack does not have a card");
-		return IO_ERROR;
-	}
-
-	Exec_stat stat = curcard->message(MCM_save_stack_request);
-	if (stat == ES_NOT_HANDLED || stat == ES_PASS)
-	{
-		MCStack *sptr = this;
-		if (!MCdispatcher->ismainstack(sptr))
-			sptr = sptr->parent.GetAs<MCStack>();
-		return MCdispatcher->savestack(sptr, p_fname, p_version);
-	}
-	return IO_NORMAL;
 }
 
 MCStack *MCStack::findname(Chunk_term type, MCNameRef p_name)
@@ -3588,4 +3538,3 @@ bool MCStack::foreachchildstack(MCStackForEachCallback p_callback, void *p_conte
 	
 	return t_continue;
 }
-

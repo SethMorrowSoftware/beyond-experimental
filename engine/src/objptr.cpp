@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -47,19 +51,6 @@ bool MCObjptr::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObject
         return true;
     
     return Get()->visit(p_options, p_part, p_visitor);
-}
-
-IO_stat MCObjptr::load(IO_handle stream)
-{
-	return checkloadstat(IO_read_uint4(&m_id, stream));
-}
-
-IO_stat MCObjptr::save(IO_handle stream, uint4 p_part)
-{
-	IO_stat stat;
-	if ((stat = IO_write_uint1(OT_PTR, stream)) != IO_NORMAL)
-		return stat;
-	return IO_write_uint4(m_id, stream);
 }
 
 void MCObjptr::setparent(MCObject *newparent)
