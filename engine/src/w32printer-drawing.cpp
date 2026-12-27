@@ -32,6 +32,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "graphics_util.h"
 #include "font.h"
+#include "path.h"
+#include "pathprivate.h"
 
 #include "w32dc.h"
 #include "w32printer-drawing.h"
@@ -102,47 +104,72 @@ static inline DWORD colour_to_pixel(const MCColor& p_colour)
 
 extern void gdi_do_arc(HDC p_dc, HDC p_mask_dc, bool p_fill, int4 p_left, int4 p_top, int4 p_right, int4 p_bottom, int4 p_start, int4 p_end);
 
-static void resolve_dashes(int2 p_offset, uint1* p_data, uint4 p_length, DWORD*& r_out_data, uint4& r_out_length)
+// OXT-Beyond: how many dashes and gaps a pen has for a line, and how many it can have. An odd
+//   number of them goes round twice: after a gap comes a dash.
+#define MAX_DASHES 16
+
+static uint32_t count_dashes(const MCMarkStroke *p_stroke)
 {
-	bool t_on;
-	t_on = true;
+	uint32_t t_count;
+	t_count = p_stroke -> dash . length;
+	return t_count % 2 == 0 ? t_count : 2 * t_count;
+}
 
-	uint2 t_start;
-	t_start = 0;
-	
-	r_out_data = new (nothrow) DWORD[p_length + 2];
+// OXT-Beyond: adds what a path has to the one that the device has begun. (Its points are in
+//   256ths of the units that everything else is in, and in the middle of one. Lines and
+//   polygons are drawn at its corner here.)
+static void MCGDIAddPath(HDC p_dc, const MCMarkPath& p_path)
+{
+	POINT t_points[3], t_first, t_last;
+	t_first . x = t_first . y = 0;
+	t_last = t_first;
 
-	while(p_offset >= p_data[t_start])
+	const int4 *t_next;
+	t_next = p_path . ordinates;
+	auto t_fetch = [&](int p_count)
 	{
-		p_offset -= p_data[t_start++];
-		t_start %= p_length;
-		t_on = !t_on;
-	}
+		for(int i = 0; i < p_count; i++, t_next += 2)
+		{
+			t_points[i] . x = t_next[0] >> 8;
+			t_points[i] . y = t_next[1] >> 8;
+		}
+	};
 
-	uint2 t_current;
-	t_current = 0;
-
-	r_out_length = p_length;
-
-	if (!t_on)
-	{
-		r_out_data[t_current++] = 0;
-		r_out_length += 1;
-	}
-
-	r_out_data[t_current++] = p_data[t_start++] - p_offset;
-
-	for(uint4 t_index = 1; t_index < p_length; ++t_index)
-	{
-		r_out_data[t_current++] = p_data[t_start++];
-		t_start %= p_length;
-	}
-
-	if (p_offset != 0)
-	{
-		r_out_data[t_current++] = p_offset;
-		r_out_length++;
-	}
+	for(uint32_t i = 0; i < p_path . command_count; i++)
+		switch(p_path . commands[i])
+		{
+		case PATH_COMMAND_MOVE_TO:
+			t_fetch(1);
+			MoveToEx(p_dc, t_points[0] . x, t_points[0] . y, NULL);
+			t_first = t_last = t_points[0];
+			break;
+		case PATH_COMMAND_LINE_TO:
+			t_fetch(1);
+			LineTo(p_dc, t_points[0] . x, t_points[0] . y);
+			t_last = t_points[0];
+			break;
+		case PATH_COMMAND_CUBIC_TO:
+			t_fetch(3);
+			PolyBezierTo(p_dc, t_points, 3);
+			t_last = t_points[2];
+			break;
+		case PATH_COMMAND_QUADRATIC_TO:
+			t_fetch(2);
+			t_points[2] = t_points[1];
+			t_points[1] . x = t_points[2] . x + 2 * (t_points[0] . x - t_points[2] . x) / 3;
+			t_points[1] . y = t_points[2] . y + 2 * (t_points[0] . y - t_points[2] . y) / 3;
+			t_points[0] . x = t_last . x + 2 * (t_points[0] . x - t_last . x) / 3;
+			t_points[0] . y = t_last . y + 2 * (t_points[0] . y - t_last . y) / 3;
+			PolyBezierTo(p_dc, t_points, 3);
+			t_last = t_points[2];
+			break;
+		case PATH_COMMAND_CLOSE:
+			CloseFigure(p_dc);
+			t_last = t_first;
+			break;
+		default:
+			break;
+		}
 }
 
 bool MCGDIMetaContext::candomark(MCMark *mark)
@@ -157,6 +184,9 @@ bool MCGDIMetaContext::candomark(MCMark *mark)
 		if (t_transform.b != 0 || t_transform.c != 0 || t_transform.a < 0 || t_transform.d < 0)
 			return false;
 	}
+	// OXT-Beyond: a pen starts with a dash, and has no more than a few of them
+	if (mark -> stroke != NULL && (count_dashes(mark -> stroke) > MAX_DASHES || (mark -> stroke -> dash . length != 0 && mark -> stroke -> dash . offset != 0)))
+		return false;
 	// Group marks are only generated precisely when the (most feable)
 	// system context cannot render it.
 	return mark -> type != MARK_TYPE_GROUP;
@@ -390,28 +420,27 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 			t_is_stroke = true;
 		}
 
-		DWORD *t_dashes;
-		t_dashes = NULL;
-
-		uint4 t_dash_length;
-		t_dash_length = 0;
-
-		if (p_mark -> stroke -> dash . length != 0)
+		// OXT-Beyond: (candomark has seen that there is room for them)
+		DWORD t_dashes[MAX_DASHES];
+		uint32_t t_dash_count;
+		t_dash_count = count_dashes(p_mark -> stroke);
+		if (t_dash_count != 0)
 		{
 			t_style |= PS_USERSTYLE;
 			
-			resolve_dashes(p_mark -> stroke -> dash . offset, p_mark -> stroke -> dash . data, p_mark -> stroke -> dash . length, t_dashes, t_dash_length);
+			for(uint32_t i = 0; i < t_dash_count; i++)
+				t_dashes[i] = p_mark -> stroke -> dash . data[i % p_mark -> stroke -> dash . length];
 
             // MM-2014-04-23: [[ Bug 11884 ]] For dashed lines, we can't use the PS_INSIDEFRAME, so we must inset ourselves.
 			t_should_inset = true;
 		}
 
 		t_brush . lbColor = colour_to_pixel(p_mark -> fill -> colour);
-		t_old_pen = SelectObject(t_dc, ExtCreatePen(t_style, t_width, &t_brush, t_dash_length, t_dashes));
+		t_old_pen = SelectObject(t_dc, ExtCreatePen(t_style, t_width, &t_brush, t_dash_count, t_dash_count != 0 ? t_dashes : NULL));
 		SelectObject(t_dc, GetStockObject(NULL_BRUSH));
 
-		if (t_dashes != NULL)
-			delete t_dashes;
+		// OXT-Beyond: how long a corner can be is for the graphic to say
+		SetMiterLimit(t_dc, p_mark -> stroke -> width == 0 ? 10.0f : MCMax((FLOAT)p_mark -> stroke -> miter_limit, 1.0f), NULL);
 	}
 	else if (p_mark -> fill != NULL)
 	{
@@ -471,13 +500,31 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 				t_points[t_vertex] . y = p_mark -> polygon . vertices[t_vertex] . y;
 			}
 					
-			if (p_mark -> stroke != NULL)
+			// OXT-Beyond: the line around a closed polygon is closed as well
+			if (p_mark -> stroke != NULL && !p_mark -> polygon . closed)
 				Polyline(t_dc, t_points, p_mark -> polygon . count);
 			else
 				Polygon(t_dc, t_points, p_mark -> polygon . count);
 
-			delete t_points;
+			delete[] t_points;
 		}
+		break;
+
+		// OXT-Beyond: a shape with a fillRule, which can have holes. It was not printed. (For
+		//   a pattern a path has begun already.)
+		case MARK_TYPE_PATH:
+			SetPolyFillMode(t_dc, p_mark -> path . evenodd ? ALTERNATE : WINDING);
+			if (!t_is_pattern_fill)
+				BeginPath(t_dc);
+			MCGDIAddPath(t_dc, p_mark -> path);
+			if (!t_is_pattern_fill)
+			{
+				EndPath(t_dc);
+				if (p_mark -> stroke != NULL)
+					StrokePath(t_dc);
+				else
+					FillPath(t_dc);
+			}
 		break;
 
 		case MARK_TYPE_TEXT:
@@ -629,8 +676,6 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 				DeleteObject(t_src_bitmap);
 			if (t_src_mask != nil)
 				DeleteObject(t_src_mask);
-			RestoreDC(t_dc, -1);
-			SetGraphicsMode(t_dc, GM_COMPATIBLE);
 		}
 		break;
 	}
@@ -640,7 +685,11 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 		// Set the clip path to the area we want to fill
 		EndPath(t_dc);
 		if (t_is_stroke)
+		{
+			// OXT-Beyond: (where a line crosses itself there is no hole)
 			WidenPath(t_dc);
+			SetPolyFillMode(t_dc, WINDING);
+		}
 		SelectClipPath(t_dc, RGN_AND);
 
 		// Compute the region we need to tile
@@ -710,12 +759,15 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 				for(int32_t tx = x; tx < t_clip . right; tx += t_width)
 					BitBlt(m_dc, tx, y, t_width, t_height, t_src_dc, 0, 0, SRCCOPY);
 
-			if (t_pattern != nil)
-				DeleteObject(t_pattern);
+			// OXT-Beyond: (a bitmap can't be deleted while a DC has it)
 			if (t_src_dc != nil)
 				DeleteDC(t_src_dc);
+			if (t_pattern != nil)
+				DeleteObject(t_pattern);
 		}
 	}
+
+	SetPolyFillMode(t_dc, ALTERNATE);
 
 	if (t_old_pen != NULL)
 		DeleteObject(SelectObject(t_dc, t_old_pen));

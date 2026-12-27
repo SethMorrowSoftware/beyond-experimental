@@ -32,6 +32,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 #include "globals.h"
 #include "graphicscontext.h"
+#include "path.h"
+#include "pathprivate.h"
 
 #include "osxprinter-drawing.h"
 
@@ -145,7 +147,7 @@ static void OSX_CGContextAddRoundedRect(CGContextRef p_context, CGRect p_rect, f
 	hk = hr * 36195.0 / 65536.0;
 	
 	CGFloat vk;
-	vk = hr * 36195.0 / 65536.0;
+	vk = vr * 36195.0 / 65536.0;
 	
 	CGContextMoveToPoint(p_context, r, t - vr);
 	CGContextAddCurveToPoint(p_context, r + hk, t - vr, r + hr, t - vk, r + hr, t);
@@ -267,6 +269,55 @@ static void OSX_CGContextAddSegment(CGContextRef p_context, CGRect p_rect, float
 	CGContextClosePath(p_context);
 }
 
+// OXT-Beyond: adds what a path has. (Its points are in 256ths of the units that everything
+//   else is in.)
+static void OSX_CGContextAddPath(CGContextRef p_context, const MCMarkPath& p_path)
+{
+	const int4 *t_next;
+	t_next = p_path . ordinates;
+	auto t_fetch = [&](void)
+	{
+		CGPoint t_point;
+		t_point = CGPointMake(t_next[0] / 256.0, t_next[1] / 256.0);
+		t_next += 2;
+		return t_point;
+	};
+
+	for(uint32_t i = 0; i < p_path . command_count; i++)
+		switch(p_path . commands[i])
+		{
+		case PATH_COMMAND_MOVE_TO:
+		{
+			CGPoint t_to = t_fetch();
+			CGContextMoveToPoint(p_context, t_to . x, t_to . y);
+			break;
+		}
+		case PATH_COMMAND_LINE_TO:
+		{
+			CGPoint t_to = t_fetch();
+			CGContextAddLineToPoint(p_context, t_to . x, t_to . y);
+			break;
+		}
+		case PATH_COMMAND_CUBIC_TO:
+		{
+			CGPoint t_a = t_fetch(), t_b = t_fetch(), t_to = t_fetch();
+			CGContextAddCurveToPoint(p_context, t_a . x, t_a . y, t_b . x, t_b . y, t_to . x, t_to . y);
+			break;
+		}
+		case PATH_COMMAND_QUADRATIC_TO:
+		{
+			CGPoint t_a = t_fetch(), t_to = t_fetch();
+			CGContextAddQuadCurveToPoint(p_context, t_a . x, t_a . y, t_to . x, t_to . y);
+			break;
+		}
+		case PATH_COMMAND_CLOSE:
+			CGContextClosePath(p_context);
+			break;
+		default:
+			break;
+		}
+}
+
 // MW-2013-10-01: [[ ImprovedPrint ]] Create a CGImageRef from encoded image data. If
 //   the image data type isn't supported false is returned.
 static bool MCImageDataToCGImage(MCImageDataType p_type, void *p_data_bits, uint32_t p_data_size, CGImageRef& r_image)
@@ -313,29 +364,34 @@ MCQuartzMetaContext::~MCQuartzMetaContext(void)
 
 void MCQuartzMetaContext::render(PMPrintSession p_session, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color)
 {
+	CGContextRef t_context;
+	if (OSX_PMSessionGetCGGraphicsContext(p_session, &t_context) == noErr)
+		render(t_context, p_src_rect, p_dst_rect, p_color);
+}
+
+void MCQuartzMetaContext::render(CGContextRef p_context, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color)
+{
 	// OXT-Beyond: nothing of a card, or a card made as small as nothing, leaves the page as it
 	//   is. (There is no scale for that.)
 	if (MCPrinterRectangleIsEmpty(p_src_rect) || MCPrinterRectangleIsEmpty(p_dst_rect))
 		return;
 
 	m_color = p_color;
-	
-	if (OSX_PMSessionGetCGGraphicsContext(p_session, &m_context) == noErr)
-	{
-		CGContextSaveGState(m_context);
+	m_context = p_context;
 
-		CGContextTranslateCTM(m_context, 0.0f, m_page_height);
-		CGContextScaleCTM(m_context, 1.0f, -1.0f);
-		CGContextTranslateCTM(m_context, p_dst_rect . left, p_dst_rect . top);
-		CGContextScaleCTM(m_context,
-			(p_dst_rect . right - p_dst_rect . left) / (p_src_rect . right - p_src_rect . left),
-			(p_dst_rect . bottom - p_dst_rect . top) / (p_src_rect . bottom - p_src_rect . top));
-		CGContextTranslateCTM(m_context, -p_src_rect . left, -p_src_rect . top);
-		
-		execute();
-		
-		CGContextRestoreGState(m_context);
-	}
+	CGContextSaveGState(m_context);
+
+	CGContextTranslateCTM(m_context, 0.0f, m_page_height);
+	CGContextScaleCTM(m_context, 1.0f, -1.0f);
+	CGContextTranslateCTM(m_context, p_dst_rect . left, p_dst_rect . top);
+	CGContextScaleCTM(m_context,
+		(p_dst_rect . right - p_dst_rect . left) / (p_src_rect . right - p_src_rect . left),
+		(p_dst_rect . bottom - p_dst_rect . top) / (p_src_rect . bottom - p_src_rect . top));
+	CGContextTranslateCTM(m_context, -p_src_rect . left, -p_src_rect . top);
+
+	execute();
+
+	CGContextRestoreGState(m_context);
 }
 
 // MW-2013-10-01: [[ ImprovedPrint ]] As Quartz supports printing transparency, only refuse
@@ -410,8 +466,11 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 		CGContextSetLineWidth(m_context, t_line_width);
 		CGContextSetLineCap(m_context, t_line_cap);
 		CGContextSetLineJoin(m_context, t_line_join);
+		// OXT-Beyond: how long a corner can be is for the graphic to say
+		CGContextSetMiterLimit(m_context, p_mark -> stroke -> width == 0 ? 10.0f : p_mark -> stroke -> miter_limit);
 		
-		if (p_mark -> stroke -> dash . length > 1)
+		// OXT-Beyond: (one length is that of the dashes and of the gaps)
+		if (p_mark -> stroke -> dash . length != 0)
 		{
 			CGFloat *t_lengths = new (nothrow) CGFloat[p_mark -> stroke -> dash . length];
 			for(uint4 i = 0; i < p_mark -> stroke -> dash . length; i++)
@@ -529,9 +588,16 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
 			CGContextMoveToPoint(m_context, p_mark -> polygon . vertices[0] . x + 0.5f, p_mark -> polygon . vertices[0] . y + 0.5f);
 			for(uint2 i = 1; i < p_mark -> polygon . count; ++i)
 				CGContextAddLineToPoint(m_context, p_mark -> polygon . vertices[i] . x + 0.5f, p_mark -> polygon . vertices[i] . y + 0.5f);
-			if (!t_is_stroke)
+			// OXT-Beyond: the line around a closed polygon is closed as well
+			if (!t_is_stroke || p_mark -> polygon . closed)
 				CGContextClosePath(m_context);
 			CGContextDrawPath(m_context, t_is_stroke ? kCGPathStroke : kCGPathFill);	
+		break;
+		
+		// OXT-Beyond: a shape with a fillRule, which can have holes. It was not printed.
+		case MARK_TYPE_PATH:
+			OSX_CGContextAddPath(m_context, p_mark -> path);
+			CGContextDrawPath(m_context, t_is_stroke ? kCGPathStroke : p_mark -> path . evenodd ? kCGPathEOFill : kCGPathFill);
 		break;
 		
 		case MARK_TYPE_TEXT:

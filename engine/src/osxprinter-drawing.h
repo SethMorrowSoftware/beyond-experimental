@@ -35,6 +35,9 @@ public:
 	
 	void render(PMPrintSession p_session, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color);
 
+	// The page can be any that Quartz draws on, whose first point is at the bottom left
+	void render(CGContextRef p_context, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, bool p_color);
+
 protected:
 	void domark(MCMark *p_mark);
 	bool candomark(MCMark *p_mark);

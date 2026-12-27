@@ -46,6 +46,7 @@ void MCGraphicsInitialize(void)
 void MCGraphicsFinalize(void)
 {
     MCGRelease(kMCGBlackSolidColor);
+    kMCGBlackSolidColor = nullptr;
     
 	MCGPlatformFinalize();
 	MCGTextMeasureCacheFinalize();

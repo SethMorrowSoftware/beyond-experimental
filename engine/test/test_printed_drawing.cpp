@@ -19,6 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "prefix.h"
 
 #include "engine_with_objects.h"
+#include "printed_card.h"
 
 #include "bitmapeffect.h"
 #include "exec-printing.h"
@@ -49,12 +50,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // The printer here writes down what it is told. It can do as much as a test lets it.
 
+using namespace printed_card;
+
 namespace
 {
 
 typedef std::vector<std::string> Lines;
-
-typedef std::function<void(MCContext&)> Drawing;
 
 std::string number(double p_number)
 {
@@ -76,46 +77,6 @@ std::string colour(double p_red, double p_green, double p_blue)
 	char t_text[16];
 	snprintf(t_text, sizeof(t_text), "#%02x%02x%02x", (int)(p_red * 255 + 0.5), (int)(p_green * 255 + 0.5), (int)(p_blue * 255 + 0.5));
 	return t_text;
-}
-
-// The pixels of a picture, a word for each
-struct Picture
-{
-	uint32_t width = 0;
-	uint32_t height = 0;
-	std::vector<uint32_t> pixels;
-
-	// How clear a pixel is not: 0 where there is nothing, and 255 where nothing shows through.
-	// (It is the last byte of a pixel on every system.)
-	int Cover(uint32_t x, uint32_t y) const { return pixels[y * width + x] >> 24; }
-};
-
-Picture picture(uint32_t p_width, uint32_t p_height, const void *p_data)
-{
-	Picture t_picture;
-	t_picture . width = p_width;
-	t_picture . height = p_height;
-	t_picture . pixels . assign((const uint32_t *)p_data, (const uint32_t *)p_data + p_width * p_height);
-	return t_picture;
-}
-
-// Empty if the two are the same picture
-std::string difference(const Picture& p_paper, const Picture& p_screen)
-{
-	if (p_paper . width != p_screen . width || p_paper . height != p_screen . height)
-		return numbers({(double)p_paper . width, (double)p_paper . height}) + " pixels on paper, " +
-			numbers({(double)p_screen . width, (double)p_screen . height}) + " on the screen";
-
-	int t_count = 0;
-	std::string t_first;
-	for(uint32_t i = 0; i < p_paper . pixels . size(); i++)
-		if (p_paper . pixels[i] != p_screen . pixels[i] && t_count++ == 0)
-		{
-			char t_text[96];
-			snprintf(t_text, sizeof(t_text), "%08x on paper and %08x on the screen at %u,%u", p_paper . pixels[i], p_screen . pixels[i], i % p_paper . width, i / p_paper . width);
-			t_first = t_text;
-		}
-	return t_count == 0 ? "" : std::to_string(t_count) + " pixels differ: " + t_first;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -335,75 +296,6 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCColor colour_of(uint8_t p_red, uint8_t p_green, uint8_t p_blue)
-{
-	MCColor t_color;
-	t_color . red = (uint16_t)(p_red * 257);
-	t_color . green = (uint16_t)(p_green * 257);
-	t_color . blue = (uint16_t)(p_blue * 257);
-	return t_color;
-}
-
-const MCColor k_red = colour_of(255, 0, 0);
-const MCColor k_green = colour_of(0, 128, 0);
-const MCColor k_blue = colour_of(0, 0, 255);
-
-// A picture in which every pixel is of another colour. p_cover says how clear each is not
-MCGImageRef image_of(uint32_t p_width, uint32_t p_height, std::function<uint8_t(uint32_t x, uint32_t y)> p_cover = nullptr)
-{
-	MCGRaster t_raster;
-	t_raster . format = p_cover ? kMCGRasterFormat_ARGB : kMCGRasterFormat_xRGB;
-	t_raster . width = p_width;
-	t_raster . height = p_height;
-	t_raster . stride = p_width * 4;
-	std::vector<uint32_t> t_pixels;
-	for(uint32_t y = 0; y < p_height; y++)
-		for(uint32_t x = 0; x < p_width; x++)
-			t_pixels . push_back(MCGPixelPackNative((uint8_t)(x * 20), (uint8_t)(y * 25), (uint8_t)(x * y), p_cover ? p_cover(x, y) : 255));
-	if (p_cover)
-		for(uint32_t& t_pixel : t_pixels)
-			t_pixel = MCGPixelPreMultiplyNative(t_pixel);
-	t_raster . pixels = &t_pixels[0];
-
-	MCGImageRef t_image = nil;
-	EXPECT_TRUE(MCGImageCreateWithRaster(t_raster, t_image));
-	return t_image;
-}
-
-MCImageDescriptor descriptor_of(MCGImageRef p_image)
-{
-	MCImageDescriptor t_descriptor = MCImageDescriptor();
-	t_descriptor . filter = kMCGImageFilterNone;
-	t_descriptor . x_scale = t_descriptor . y_scale = 1;
-	t_descriptor . image = p_image;
-	t_descriptor . data_type = kMCImageDataNone;
-	return t_descriptor;
-}
-
-// A gradient from red to blue, that is as clear as p_alpha says at its end
-struct Gradient
-{
-	explicit Gradient(MCGradientFillKind p_kind, uint8_t p_alpha = 255)
-	{
-		memset(&fill, 0, sizeof(fill));
-		stops[0] . offset = 0;
-		stops[0] . color = 0xFFFF0000;
-		stops[1] . offset = STOP_INT_MAX;
-		stops[1] . color = p_alpha << 24 | 0x0000FF;
-		fill . kind = p_kind;
-		fill . quality = kMCGradientQualityNormal;
-		fill . repeat = 1;
-		fill . ramp = stops;
-		fill . ramp_length = 2;
-		fill . origin . x = 5, fill . origin . y = 6;
-		fill . primary . x = 25, fill . primary . y = 6;
-		fill . secondary . x = 5, fill . secondary . y = 26;
-	}
-
-	MCGradientFill fill;
-	MCGradientFillStop stops[2];
-};
-
 class printed_drawing: public EngineWithObjects
 {
 protected:
@@ -458,58 +350,12 @@ protected:
 		return Lines(t_lines . begin() + 2, t_lines . end() - 2);
 	}
 
-	// Draws an object with an opacity and an ink of its own
-	static void draw_object(MCContext& x_card, uint8_t p_opacity, uint8_t p_ink, const Drawing& p_draw)
-	{
-		x_card . setopacity(p_opacity);
-		x_card . setfunction(p_ink);
-		x_card . begin(true);
-		x_card . setopacity(255);
-		x_card . setfunction(GXcopy);
-		x_card . setforeground(colour_of(0, 0, 0));
-		x_card . setfillstyle(FillSolid, nil, 0, 0);
-		x_card . setlineatts(0, LineSolid, CapButt, JoinBevel);
-		x_card . setquality(QUALITY_DEFAULT);
-		p_draw(x_card);
-		x_card . end();
-	}
-
-	// The same as one that is seen through a little, so that this is no printer for it
-	static Drawing seen_through(const Drawing& p_draw)
-	{
-		return [p_draw](MCContext& x_card) { draw_object(x_card, 254, GXcopy, p_draw); };
-	}
-
 	// The picture that all of the card is on paper, which is the last one that the printer gets
 	Picture mixed(const Drawing& p_draw)
 	{
 		Lines t_lines = printed(p_draw);
 		EXPECT_EQ(t_lines . empty() ? "" : t_lines . back(), "picture 160,120 clear by 0.25,0,0,0.25");
 		return paper . pictures . empty() ? Picture() : paper . pictures . back();
-	}
-
-	// The picture that the screen's code makes of the card
-	static Picture shown(const Drawing& p_draw)
-	{
-		Picture t_picture;
-		MCGContextRef t_pixels = nil;
-		EXPECT_TRUE(MCGContextCreate(160, 120, true, t_pixels));
-		MCGContextScaleCTM(t_pixels, 4, 4);
-		{
-			MCGraphicsContext t_screen(t_pixels);
-			t_screen . setclip(MCRectangleMake(0, 0, 40, 30));
-			p_draw(t_screen);
-		}
-		MCGImageRef t_image = nil;
-		MCGRaster t_raster;
-		EXPECT_TRUE(MCGContextCopyImage(t_pixels, t_image));
-		EXPECT_TRUE(MCGImageGetRaster(t_image, t_raster));
-		t_picture = picture(t_raster . width, t_raster . height, t_raster . pixels);
-		for(uint32_t& t_pixel : t_picture . pixels)
-			t_pixel = MCGPixelFromNative(kMCCustomPrinterImagePixelFormat, t_pixel);
-		MCGImageRelease(t_image);
-		MCGContextRelease(t_pixels);
-		return t_picture;
 	}
 
 	Paper paper;
@@ -887,180 +733,9 @@ TEST_F(printed_drawing, a_colour_after_a_pattern)
 TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 {
 	paper . clear_pictures = true;
-
-	const uint8_t k_dashes[] = {5, 3, 1};
-	MCPoint k_corner[] = {{3, 4}, {30, 6}, {4, 10}};
-	MCPoint k_star[] = {{20, 2}, {28, 28}, {4, 12}, {36, 12}, {12, 28}};
-
-	MCGImageRef t_opaque = image_of(12, 9);
-	MCGImageRef t_with_holes = image_of(12, 9, [](uint32_t x, uint32_t y) { return (x + y) % 3 == 0 ? 0 : 255; });
-	MCGImageRef t_clear = image_of(12, 9, [](uint32_t x, uint32_t y) { return (uint8_t)(x * y * 2); });
-	MCImageDescriptor t_plain = descriptor_of(t_opaque);
-	MCImageDescriptor t_turned = descriptor_of(t_clear);
-	t_turned . has_transform = true;
-	t_turned . transform = MCGAffineTransformMake(1.5f, 0.5f, -0.5f, 1.5f, 6, 1);
-	MCImageDescriptor t_small = descriptor_of(t_opaque);
-	t_small . x_scale = 2;
-	t_small . y_scale = 3;
-
-	MCGRaster t_raster;
-	ASSERT_TRUE(MCGImageGetRaster(t_opaque, t_raster));
-	MCPatternRef t_pattern = nil;
-	ASSERT_TRUE(MCPatternCreate(t_raster, 1, kMCGImageFilterNone, t_pattern));
-
-	Gradient t_gradients[] =
-	{
-		Gradient(kMCGradientKindLinear, 100), Gradient(kMCGradientKindRadial), Gradient(kMCGradientKindConical), Gradient(kMCGradientKindDiamond),
-		Gradient(kMCGradientKindSpiral), Gradient(kMCGradientKindXY), Gradient(kMCGradientKindSqrtXY),
-	};
-	for(Gradient& t_gradient : t_gradients)
-		t_gradient . fill . ramp = t_gradient . stops;
-
-	MCBitmapEffects t_shadow;
-	memset(&t_shadow, 0, sizeof(t_shadow));
-	t_shadow . mask = kMCBitmapEffectTypeDropShadowBit;
-	MCShadowEffect& t_drop = t_shadow . effects[kMCBitmapEffectTypeDropShadow] . shadow;
-	t_drop . color = 0xC0000000;
-	t_drop . blend_mode = kMCBitmapEffectBlendModeNormal;
-	t_drop . size = 3;
-	t_drop . spread = 0;
-	t_drop . angle = 60;
-	t_drop . distance = 4;
-	t_drop . knockout = true;
-
-	struct
-	{
-		const char *name;
-		Drawing draw;
-	}
-	k_drawings[] =
-	{
-		{"thin lines", [&](MCContext& c) { c . setforeground(k_red); c . drawline(2, 3, 30, 20); c . setforeground(k_blue); c . drawlines(k_corner, 3, false); }},
-		{"line ends", [&](MCContext& c)
-		{
-			c . setlineatts(6, LineSolid, CapRound, JoinBevel); c . drawline(8, 6, 30, 6);
-			c . setlineatts(6, LineSolid, CapProjecting, JoinBevel); c . drawline(8, 14, 30, 14);
-			c . setlineatts(6, LineSolid, CapButt, JoinBevel); c . drawline(8, 22, 30, 22);
-		}},
-		{"line ends beside arrows", [&](MCContext& c)
-		{
-			c . setlineatts(6, LineSolid, CapRound | NoEndCap, JoinBevel); c . drawline(8, 6, 30, 6);
-			c . setlineatts(6, LineSolid, CapButt | NoStartCap, JoinBevel); c . drawline(8, 14, 30, 14);
-		}},
-		{"dashes, and then none", [&](MCContext& c)
-		{
-			c . setdashes(2, k_dashes, 3); c . setlineatts(3, LineOnOffDash, CapButt, JoinRound); c . drawline(2, 5, 36, 5);
-			c . setlineatts(3, LineSolid, CapButt, JoinRound); c . drawline(2, 15, 36, 15);
-		}},
-		{"round corners", [&](MCContext& c) { c . setlineatts(6, LineSolid, CapButt, JoinRound); c . drawlines(k_corner, 3, false); }},
-		{"a corner that is as long as it can be", [&](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(20); c . drawlines(k_corner, 3, false); }},
-		{"a corner that is too long", [&](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(2); c . drawlines(k_corner, 3, false); }},
-		{"a closed polygon", [&](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinRound); c . drawlines(k_corner, 3, true); }},
-		{"a filled polygon", [&](MCContext& c) { c . setforeground(k_green); c . fillpolygon(k_corner, 3); }},
-		{"rectangles", [&](MCContext& c)
-		{
-			c . setlineatts(4, LineSolid, CapButt, JoinMiter);
-			c . setmiterlimit(10);
-			c . setforeground(k_green); c . fillrect(MCRectangleMake(3, 3, 15, 20), false);
-			c . setforeground(k_red); c . drawrect(MCRectangleMake(3, 3, 15, 20), false);
-			c . setforeground(k_green); c . fillrect(MCRectangleMake(21, 3, 15, 20), true);
-			c . setforeground(k_red); c . drawrect(MCRectangleMake(21, 3, 15, 20), true);
-		}},
-		{"what is inside of a border", [&](MCContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillrect(MCRectangleMake(3, 3, 30, 20), true); }},
-		{"several rectangles", [&](MCContext& c) { MCRectangle t[] = {MCRectangleMake(1, 2, 3, 4), MCRectangleMake(10, 12, 13, 4)}; c . fillrects(t, 2); }},
-		{"round rectangles", [&](MCContext& c)
-		{
-			c . setlineatts(4, LineSolid, CapButt, JoinBevel);
-			c . setforeground(k_green); c . fillroundrect(MCRectangleMake(3, 3, 15, 20), 9, false);
-			c . setforeground(k_red); c . drawroundrect(MCRectangleMake(3, 3, 15, 20), 9, false);
-			c . setforeground(k_green); c . fillroundrect(MCRectangleMake(21, 3, 15, 20), 9, true);
-			c . setforeground(k_red); c . drawroundrect(MCRectangleMake(21, 3, 15, 20), 9, true);
-		}},
-		{"what is inside of a round border", [&](MCContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillroundrect(MCRectangleMake(3, 3, 30, 20), 12, true); }},
-		{"arcs", [&](MCContext& c)
-		{
-			c . setlineatts(4, LineSolid, CapButt, JoinBevel);
-			c . setforeground(k_green); c . fillarc(MCRectangleMake(3, 3, 15, 20), 30, 200, false);
-			c . setforeground(k_red); c . drawarc(MCRectangleMake(3, 3, 15, 20), 30, 200, false);
-			c . setforeground(k_green); c . fillarc(MCRectangleMake(21, 3, 15, 20), 30, 200, true);
-			c . setforeground(k_red); c . drawsegment(MCRectangleMake(21, 3, 15, 20), 30, 200, true);
-		}},
-		{"what is inside of an oval's border", [&](MCContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillarc(MCRectangleMake(3, 3, 30, 20), 0, 360, true); }},
-		{"a star with a hole", [&](MCContext& c) { MCPath *t = MCPath::create_polypolygon(k_star, 5, true); c . setforeground(k_red); c . fillpath(t, true); t -> release(); }},
-		{"a star without one", [&](MCContext& c) { MCPath *t = MCPath::create_polypolygon(k_star, 5, true); c . setforeground(k_red); c . fillpath(t, false); t -> release(); }},
-		{"the line of a star", [&](MCContext& c) { MCPath *t = MCPath::create_polypolygon(k_star, 5, true); c . setlineatts(2, LineSolid, CapButt, JoinMiter); c . setmiterlimit(10); c . drawpath(t); t -> release(); }},
-		{"pictures", [&](MCContext& c)
-		{
-			c . drawimage(t_plain, 0, 0, 12, 9, 2, 3);
-			c . drawimage(descriptor_of(t_with_holes), 0, 0, 12, 9, 6, 8);
-			c . drawimage(descriptor_of(t_clear), 0, 0, 12, 9, 20, 3);
-			c . drawimage(t_plain, 3, 2, 5, 4, 20, 20);
-		}},
-		{"a picture that is turned", [&](MCContext& c) { c . drawimage(t_turned, 0, 0, 40, 30, 0, 0); }},
-		{"a picture with more pixels than it is large", [&](MCContext& c) { c . drawimage(t_small, 0, 0, 6, 3, 5, 6); }},
-		{"a pattern", [&](MCContext& c) { c . setforeground(k_red); c . setfillstyle(FillTiled, t_pattern, 3, 2); c . fillrect(MCRectangleMake(4, 5, 30, 20), false); }},
-		{"a pattern, and then a colour", [&](MCContext& c)
-		{
-			c . setforeground(k_red); c . setfillstyle(FillTiled, t_pattern, 3, 2); c . fillrect(MCRectangleMake(4, 5, 30, 10), false);
-			c . setforeground(k_red); c . setfillstyle(FillSolid, nil, 0, 0); c . fillrect(MCRectangleMake(4, 18, 30, 10), false);
-		}},
-		{"a pattern that is missing", [&](MCContext& c) { c . setforeground(k_red); c . setfillstyle(FillStippled, nil, 0, 0); c . fillrect(MCRectangleMake(4, 5, 30, 20), false); }},
-		{"gradients", [&](MCContext& c)
-		{
-			c . setquality(QUALITY_SMOOTH);
-			for(Gradient& t_gradient : t_gradients)
-			{
-				int i = (int)(&t_gradient - t_gradients);
-				c . setforeground(k_red);
-				c . setgradient(&t_gradient . fill);
-				c . fillrect(MCRectangleMake((int16_t)(i * 5), 5, 5, 20), false);
-				c . setgradient(nullptr);
-			}
-		}},
-		{"what is seen through", [&](MCContext& c)
-		{
-			c . setforeground(k_red); c . fillrect(MCRectangleMake(4, 5, 20, 20), false);
-			c . setopacity(100); c . begin(true); c . setopacity(255);
-			c . setforeground(k_blue); c . fillrect(MCRectangleMake(14, 8, 20, 10), false);
-			c . end();
-		}},
-		{"what comes after that", [&](MCContext& c)
-		{
-			c . setopacity(100); c . setfunction(GXblendDifference); c . begin(true); c . setopacity(255); c . setfunction(GXcopy);
-			c . setforeground(k_blue); c . fillrect(MCRectangleMake(4, 5, 20, 10), false);
-			c . end();
-			c . setopacity(255); c . setfunction(GXcopy);
-			c . setforeground(k_red); c . fillrect(MCRectangleMake(14, 8, 20, 10), false);
-		}},
-		{"inks", [&](MCContext& c)
-		{
-			c . setforeground(k_red); c . fillrect(MCRectangleMake(4, 5, 20, 20), false);
-			c . setfunction(GXblendDifference); c . begin(true); c . setfunction(GXblendSrcOver);
-			c . setforeground(colour_of(200, 90, 40)); c . fillrect(MCRectangleMake(14, 8, 20, 10), false);
-			c . end();
-		}},
-		{"a shadow", [&](MCContext& c)
-		{
-			c . setforeground(k_green); c . fillrect(MCRectangleMake(0, 0, 20, 30), false);
-			if (c . begin_with_effects(&t_shadow, MCRectangleMake(8, 8, 16, 12)))
-			{
-				c . setforeground(k_red); c . fillrect(MCRectangleMake(8, 8, 16, 12), false);
-				c . end();
-			}
-		}},
-		{"a part of the card", [&](MCContext& c)
-		{
-			c . save(); c . cliprect(MCRectangleMake(5, 6, 10, 10)); c . fillrect(MCRectangleMake(0, 0, 40, 30), false); c . restore();
-			c . setforeground(k_red); c . fillrect(MCRectangleMake(20, 20, 40, 30), false);
-		}},
-	};
-	for(auto& t_drawing : k_drawings)
+	CardDrawings t_card;
+	for(auto& t_drawing : t_card . drawings)
 		EXPECT_EQ(difference(mixed(seen_through(t_drawing . draw)), shown(seen_through(t_drawing . draw))), "") << t_drawing . name;
-
-	MCPatternRelease(t_pattern);
-	MCGImageRelease(t_opaque);
-	MCGImageRelease(t_with_holes);
-	MCGImageRelease(t_clear);
 }
 
 // What the printer has drawn itself is in the picture of a thing above it too
