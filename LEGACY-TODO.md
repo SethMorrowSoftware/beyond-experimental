@@ -52,10 +52,10 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/em-system.cpp:977](engine/src/em-system.cpp#L977) `FIXME Implement ResolvePath()`
 - [engine/src/em-url.js:63](engine/src/em-url.js#L63) `FIXME maybe this needs a helper function in LiveCodeUtil`
 - [engine/src/em-url.js:307](engine/src/em-url.js#L307) `FIXME this isn't quite correct; we don't correctly`
-- [engine/src/funcs.h:1187](engine/src/funcs.h#L1187) `class MCNativeCharToNum : public MCUnaryFunctionCtxt<MCStringRef, uinteger_t, MCStringsEvalNativeCharToNum, EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> //...`
-- [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
-- [engine/src/funcs.h:1213](engine/src/funcs.h#L1213) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
-- [engine/src/funcs.h:1661](engine/src/funcs.h#L1661) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
+- [engine/src/funcs.h:1180](engine/src/funcs.h#L1180) `class MCNativeCharToNum : public MCUnaryFunctionCtxt<MCStringRef, uinteger_t, MCStringsEvalNativeCharToNum, EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> //...`
+- [engine/src/funcs.h:1197](engine/src/funcs.h#L1197) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
+- [engine/src/funcs.h:1206](engine/src/funcs.h#L1206) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
+- [engine/src/funcs.h:1654](engine/src/funcs.h#L1654) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
 - [engine/src/globals.cpp:334](engine/src/globals.cpp#L334) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:347](engine/src/sysspec-url.cpp#L347) `FIXME if wait() returns non-zero, cancel the URL`
