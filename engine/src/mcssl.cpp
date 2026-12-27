@@ -58,7 +58,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 
 #include "mcssl.h"
-#if defined(MCSSL) && (defined(TARGET_PLATFORM_MACOS_X) || defined(TARGET_PLATFORM_WINDOWS))
+#if defined(MCSSL) && (defined(TARGET_PLATFORM_MACOS_X) || defined(_WIN32))
 #include "systemcertificates.h"
 #endif
 
