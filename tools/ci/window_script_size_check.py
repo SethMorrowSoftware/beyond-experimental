@@ -15,8 +15,8 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""Check on Linux that a window has the place and size that a script gave
-it last.
+"""Check on Linux that a window is on the screen, with the place and size that
+a script gave it last.
 
   python tools/ci/window_script_size_check.py --engine FILE
       [--wm xfwm4,openbox,mutter] [--log FILE] [--report-only]
@@ -25,9 +25,10 @@ The standalone engine runs tools/ci/window-script-size-check.livecodescript
 on an Xvfb screen of its own under each window manager in turn. The script
 opens the stacks of CASES below. A while after each change the stack says
 its rect, and this script reads the window's size from outside (xdotool):
-both have to be what the script asked for last.
+both have to be what the script asked for last. The window has to be on the
+screen too (xwininfo).
 
-Up to 0.2.10 (and in LiveCode) two things went wrong there:
+Up to 0.2.10 (and in LiveCode) these things went wrong there:
 
   - Under GNOME's window manager (mutter, since its version 44) a stack
     that a script made, sized and went to had a window of 256 by 256, the
@@ -38,16 +39,25 @@ Up to 0.2.10 (and in LiveCode) two things went wrong there:
     back at once kept the first change: the engine compared the second
     with the numbers from before both, as the window manager had not
     answered yet, and sent nothing.
+  - A stack that a script opened and closed at once, and opened again later,
+    was open and had no window on the screen: always under mutter, which had
+    asked for the window's frame and never took that back, and now and then
+    under others when it was opened again within some milliseconds.
+  - Under mutter a stack that was closed while its window was put into the
+    frame, some milliseconds after it was opened, stayed on the screen.
 
-(engine/src/lnx-window.cpp, MCLinuxWindowRequests)
+(engine/src/lnx-window.cpp, MCLinuxWindowRequests; engine/src/lnxmisc.cpp,
+MCLinuxWindowOpensAgain and MCLinuxWindowHasCome)
 
-Needs Xvfb, xdotool, xprop and the window managers. Exit status 0 when every
-check passed, 1 otherwise (0 with --report-only, which reports what
-failed: a release's run). Only the Python 3 standard library is used.
+Needs Xvfb, xdotool, xprop, xwininfo and the window managers. Exit status
+0 when every check passed, 1 otherwise (0 with --report-only, which
+reports what failed: a release's run). Only the Python 3 standard library
+is used.
 """
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -71,20 +81,40 @@ CASES = (
     ('WSSBack', 'made wider and as wide as before at once'),
     ('WSSPixel', 'made a pixel higher and as high as before at once'),
     ('WSSMoved', 'moved and moved back at once'),
+    ('WSSAgain', 'made and closed at once, and opened later'),
+)
+# After them, some stacks at a time: with which size their windows are on the
+# screen, or None where they must not be there. What the window manager is doing
+# at that moment differs from one to the next
+GROUPS = (
+    ('WSSSoon', 'made and closed at once, and opened 1 to 6 milliseconds later', (320, 200)),
+    ('WSSBusy', 'closed 2 to 12 milliseconds after they were made, and opened at once', (320, 200)),
+    ('WSSShort', 'closed 2 to 12 milliseconds after they were made', None),
 )
 
 
 def parse(lines):
     """The script's READY lines by stack (window id, rect, the rect it was
-    given), and its ERROR lines."""
-    ready, errors = {}, []
+    given), its WINDOWS lines by group (window ids), and its ERROR lines."""
+    ready, windows, errors = {}, {}, []
     for line in lines:
         parts = line.split(' ')
         if parts[0] == 'READY' and len(parts) == 5:
             ready[parts[1]] = tuple(parts[2:])
+        elif parts[0] == 'WINDOWS' and len(parts) == 3:
+            windows[parts[1]] = parts[2].split(',')
         elif parts[0] == 'ERROR':
             errors.append(line[len('ERROR '):])
-    return ready, errors
+    return ready, windows, errors
+
+
+def on_screen(text):
+    """The size of a window that is on the screen, by what xwininfo says; None
+    when it is not there."""
+    found = dict(re.findall(r'^\s*(Map State|Width|Height):\s*(\w+)', text or '', re.M))
+    if found.get('Map State') != 'IsViewable':
+        return None
+    return int(found['Width']), int(found['Height'])
 
 
 class Run:
@@ -125,6 +155,22 @@ class Run:
         seen = parse_size(x(['xdotool', 'getwindowgeometry', window], self.env))
         self.check('%s: the window' % what, seen is not None and seen == rect_size(wanted),
                    'it is %s, the script gave it %s' % (seen, rect_size(wanted)))
+        self.check('%s: on the screen' % what, self.size_on_screen(window) is not None, 'its window is not there')
+        with open(os.path.join(self.dir, 'go-' + name), 'w'):
+            pass
+        return True
+
+    def size_on_screen(self, window):
+        return on_screen(x(['xwininfo', '-id', window], self.env))
+
+    def look_at_group(self, name, what, wanted):
+        """Some stacks at once: are their windows there, or gone?"""
+        if not self.wait_line('WINDOWS %s ' % name):
+            self.check(what, False, 'the script said: %r' % self.lines())
+            return False
+        seen = [self.size_on_screen(window) for window in parse(self.lines())[1][name]]
+        self.check('%s: %s' % (what, 'on the screen' if wanted else 'gone'),
+                   len(seen) == 6 and all(size == wanted for size in seen), 'the windows are %s' % seen)
         with open(os.path.join(self.dir, 'go-' + name), 'w'):
             pass
         return True
@@ -139,7 +185,8 @@ class Run:
             with open(os.path.join(self.dir, 'engine-output.txt'), 'w') as output:
                 self.procs.append(subprocess.Popen([self.engine, SCRIPT], cwd=self.dir, env=self.env,
                                                    stdout=output, stderr=subprocess.STDOUT))
-            if all(self.look(name, what) for name, what in CASES):
+            if (all(self.look(name, what) for name, what in CASES) and
+                    all(self.look_at_group(*group) for group in GROUPS)):
                 self.wait_line('DONE')
         finally:
             for p in reversed(self.procs):
@@ -150,7 +197,7 @@ class Run:
                     except subprocess.TimeoutExpired:
                         p.kill()
 
-        errors = parse(self.lines())[1]
+        errors = parse(self.lines())[2]
         self.check('the script ran to its end', 'DONE' in self.lines() and not errors,
                    'errors %r, lines %r' % (errors, self.lines()))
 
@@ -171,7 +218,7 @@ def main(argv=None):
         log('The window script size check is for Linux only')
         return 0
     engine = os.path.abspath(args.engine)
-    missing = [t for t in ('Xvfb', 'xdotool', 'xprop') if shutil.which(t) is None]
+    missing = [t for t in ('Xvfb', 'xdotool', 'xprop', 'xwininfo') if shutil.which(t) is None]
     wms = [w.strip() for w in args.wm.split(',') if w.strip()]
     missing += [w for w in wms if w not in WMS or shutil.which(WMS[w][0]) is None]
     if missing:

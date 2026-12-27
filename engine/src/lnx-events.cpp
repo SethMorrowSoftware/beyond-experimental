@@ -273,6 +273,14 @@ bool MCScreenDC::HandleEvent(GdkEvent *&x_event, Boolean& x_abort)
             HandleWindowState(x_event->window_state);
             return true;
         
+        case GDK_MAP:
+            if (MCdispatcher->findstackd(x_event->any.window) != NULL)
+            {
+                extern void MCLinuxWindowHasCome(GdkWindow *p_window);
+                MCLinuxWindowHasCome(x_event->any.window);
+            }
+            return false;
+
         case GDK_PROPERTY_NOTIFY:
         case GDK_DESTROY:
             // Not required for the engine's own windows: GDK has more

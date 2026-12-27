@@ -25,8 +25,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- outside. Environment:
 --    OXT_WSS_DIR   a folder: the script appends its lines (READY name
 --                  windowId rect wanted, where wanted is the rect that
---                  the script gave the stack; ERROR ..., DONE) to
---                  log.txt and goes on from a case once go-<name> exists
+--                  the script gave the stack; WINDOWS name windowId,...
+--                  for some stacks at once; ERROR ..., DONE) to log.txt
+--                  and goes on from a case once go-<name> exists
 
 command logLine pText
    put pText & return after URL ("binfile:" & $OXT_WSS_DIR & "/log.txt")
@@ -68,7 +69,7 @@ command endCase pName
 end endCase
 
 command runCheck
-   local tRect, tFile
+   local tRect, tFile, tCount
    logLine "INFO platform=" & the platform & " version=" & the version
 
    -- a new stack is 256 by 256 until a script says something else
@@ -95,7 +96,7 @@ command runCheck
 
    -- a stack from a file, which its own openStack sizes and raises
    put $OXT_WSS_DIR & "/opens.livecode" into tFile
-   create invisible stack "WSSOpens"
+   create stack "WSSOpens"
    set the rect of stack "WSSOpens" to 100,100,500,400
    set the script of stack "WSSOpens" to "on openStack" & return & \
          "set the rect of me to 260,150,600,370" & return & "go me" & return & "end openStack"
@@ -148,4 +149,60 @@ command runCheck
    put the rect of stack "WSSMoved" into tRect
    showCase "WSSMoved", tRect
    endCase "WSSMoved"
+
+   -- opened and closed before the window manager gets to it, and opened again a
+   -- good while later
+   create stack "WSSAgain"
+   set the rect of stack "WSSAgain" to 360,150,680,350
+   close stack "WSSAgain"
+   settle
+   go stack "WSSAgain"
+   showCase "WSSAgain", "360,150,680,350"
+   endCase "WSSAgain"
+
+   -- the same, and opened again while the window manager is at it
+   repeat with tCount = 1 to 6
+      makeStack "WSSSoon" & tCount
+      close stack ("WSSSoon" & tCount)
+      wait tCount milliseconds
+      go stack ("WSSSoon" & tCount)
+   end repeat
+   showGroup "WSSSoon"
+
+   -- closed while the window manager is at it, and opened again at once
+   repeat with tCount = 1 to 6
+      makeStack "WSSBusy" & tCount
+      wait 2 * tCount milliseconds
+      close stack ("WSSBusy" & tCount)
+      go stack ("WSSBusy" & tCount)
+   end repeat
+   showGroup "WSSBusy"
+
+   -- the same, and not opened again. (The next one is made when nothing is left
+   -- to do for this one)
+   repeat with tCount = 1 to 6
+      makeStack "WSSShort" & tCount
+      wait 2 * tCount milliseconds
+      close stack ("WSSShort" & tCount)
+      wait 200 milliseconds with messages
+   end repeat
+   showGroup "WSSShort"
 end runCheck
+
+command makeStack pName
+   create stack pName
+   set the rect of stack pName to 380,150,700,350
+end makeStack
+
+command showGroup pName
+   local tCount, tWindows
+   settle
+   repeat with tCount = 1 to 6
+      put the windowId of stack (pName & tCount) into item tCount of tWindows
+   end repeat
+   logLine "WINDOWS" && pName && tWindows
+   waitGo pName
+   repeat with tCount = 1 to 6
+      endCase pName & tCount
+   end repeat
+end showGroup
