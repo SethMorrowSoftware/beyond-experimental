@@ -242,7 +242,7 @@ TEST_F(system_files, a_file_is_written)
 	EXPECT_EQ(kClear, SaveText("C:/a.txt", "one\ntwo\xc3\xa4"));
 	// (the system's lines and characters)
 #ifdef __MACROMAN__
-	EXPECT_EQ("one\ntwo\x8a", m_system->files["C:\\a.txt"]);
+	EXPECT_EQ("one\rtwo\x8a", m_system->files["C:\\a.txt"]);
 #elif defined(__CRLF__)
 	EXPECT_EQ("one\r\ntwo\xe4", m_system->files["C:\\a.txt"]);
 #else
