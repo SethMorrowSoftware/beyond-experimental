@@ -58,8 +58,6 @@ extern uint2 MCsiguser2;
 extern int4 MCshellfd;
 
 
-extern MCObjectPartHandle MCtargetptr;
-
 extern Boolean MCalarm;
 
 

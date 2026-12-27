@@ -17,6 +17,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MC_MESSAGE_PATH__
 #define __MC_MESSAGE_PATH__
 
+#include "object.h"
+
 // A message goes to the scripts that were inserted into the front, then to the object
 // that it is for and to those that this one is in, then to the stacks in use and at
 // last to the scripts that were inserted into the back. What is in this path besides
@@ -92,6 +94,31 @@ private:
 
 	MCMessagePathStart(const MCMessagePathStart&) = delete;
 	MCMessagePathStart& operator = (const MCMessagePathStart&) = delete;
+};
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The target: the object that the message was sent to, which a script gets as "the target".
+// It stays that one while the message goes on to other objects. Nil when no message is on
+// its way, and when the object has been deleted.
+const MCObjectPartHandle& MCMessagePathGetTarget(void);
+
+// For as long as one of these is there, or until it gives back the one from before,
+// another object is the target.
+class MCMessageTarget
+{
+public:
+	explicit MCMessageTarget(const MCObjectPartHandle& p_target);
+	~MCMessageTarget(void);
+
+	void giveback(void);
+
+private:
+	MCObjectPartHandle m_before;
+	bool m_is_back;
+
+	MCMessageTarget(const MCMessageTarget&) = delete;
+	MCMessageTarget& operator = (const MCMessageTarget&) = delete;
 };
 
 ////////////////////////////////////////////////////////////////////////////////

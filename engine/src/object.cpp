@@ -1068,7 +1068,7 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
 
     // TODO[19681]: This can be removed when all engine messages are sent with
     // target.
-    bool t_target_was_valid = MCtargetptr.IsValid();
+    bool t_target_was_valid = MCMessagePathGetTarget().IsValid();
     
 	MCObjectExecutionLock self_lock(this);
 
@@ -1133,7 +1133,7 @@ Exec_stat MCObject::handleself(Handler_type p_handler_type, MCNameRef p_message,
     
     if (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED)
     {
-        if (t_target_was_valid && !MCtargetptr.IsValid())
+        if (t_target_was_valid && !MCMessagePathGetTarget().IsValid())
         {
             t_main_stat = ES_NORMAL;
         }
@@ -3002,7 +3002,6 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 {
 	// Fetch current default stack and target settings
 	MCDefaultStackBefore t_default_before;
-    MCObjectPartHandle t_old_target = MCtargetptr;
 	
 	// Cache the current 'this stack' (used to see if we should switch back
 	// the default stack).
@@ -3015,8 +3014,7 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 	//   the stack its script went to ("go home", then "doMenu "Paste Button"")
 	if (p_change_default)
 		MCDefaultStackSet(t_this_stack);
-    MCtargetptr = MCObjectPartHandle(this);
-
+	MCMessageTarget t_target(MCObjectPartHandle(this));
 
 	// Dispatch the message
 	Exec_stat t_stat;
@@ -3027,11 +3025,10 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
         /* If the target object was deleted in the frontscript, prevent
          * normal message dispatch as if the frontscript did not pass the
          * message. */
-        MCAssert(!MCtargetptr || MCtargetptr.IsBoundTo(this));
-        if (MCtargetptr)
+        if (MCMessagePathGetTarget().IsValid())
         {
-            // MAY-DELETE: Handle the message - this (MCtargetptr) might be unbound
-            // after this call if it is deleted.
+            // MAY-DELETE: Handle the message - this might be unbound after this call
+            // if it is deleted.
             t_stat = handle(p_type, p_message, p_params, this);
         }
         else
@@ -3046,10 +3043,7 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 	//   change of it sticks whatever it is)
 	if (p_change_default)
 		t_default_before.givebackfrom(t_this_stack);
-	
-	// Reset target pointer
-    swap(MCtargetptr, t_old_target);
-	
+
 	return t_stat;
 }
 
@@ -3087,12 +3081,9 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	MCOwnersKeeper t_owners_keeper(this);
 	
 	MCDefaultStackBefore t_default_before;
-    MCObjectPartHandle oldtargetptr = MCtargetptr;
 	if (changedefault)
-	{
 		MCDefaultStackSet(t_stack);
-        MCtargetptr = MCObjectPartHandle(this);
-	}
+	MCMessageTarget t_target(changedefault ? MCObjectPartHandle(this) : MCMessagePathGetTarget());
 	MCMessagePathStart t_start(false);
 	Exec_stat stat = ES_NOT_HANDLED;
 	if (MCscreen->abortkey())
@@ -3140,7 +3131,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	else if (t_stack.IsValid())
 		t_default_before.givebackfrom(t_stack);
 
-    swap(MCtargetptr, oldtargetptr);
+	t_target.giveback();
 	
 	MCDeletedObjectsOnObjectResumeDeletion(this, t_deletion_cookie);
 	
@@ -3715,8 +3706,7 @@ Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_
 		delete handlist;
 		return ES_ERROR;
 	}
-    MCObjectPartHandle oldtargetptr(this);
-    swap(oldtargetptr, MCtargetptr);
+	MCMessageTarget t_target(MCObjectPartHandle(this));
 	MCHandler *hptr;
     handlist->findhandler(HT_MESSAGE, MCM_message, hptr);
 
@@ -3728,7 +3718,6 @@ Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_
 
 	MClockerrors = oldlock;
 	delete handlist;
-    swap(MCtargetptr, oldtargetptr);
 	if (stat == ES_NORMAL)
 		return ES_NORMAL;
     else
@@ -3752,8 +3741,7 @@ void MCObject::eval(MCExecContext &ctxt, MCStringRef p_script, MCValueRef &r_val
 		ctxt.Throw();
 		return;
 	}
-    MCObjectPartHandle oldtargetptr(this);
-    swap(MCtargetptr, oldtargetptr);
+	MCMessageTarget t_target(MCObjectPartHandle(this));
 	MCHandler *hptr;
 	MCHandler *oldhandler = ctxt.GetHandler();
 	MCHandlerlist *oldhlist = ctxt.GetHandlerList();
@@ -3774,7 +3762,6 @@ void MCObject::eval(MCExecContext &ctxt, MCStringRef p_script, MCValueRef &r_val
 		MCScriptResultCopy(r_value);
 	}
 	MClockerrors = oldlock;
-    swap(MCtargetptr, oldtargetptr);
 	ctxt.SetHandlerList(oldhlist);
 	ctxt.SetHandler(oldhandler);
 	delete handlist;

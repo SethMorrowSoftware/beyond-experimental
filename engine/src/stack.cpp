@@ -1615,7 +1615,7 @@ Exec_stat MCStack::handle(Handler_type htype, MCNameRef message, MCParameter *pa
 	{
         // TODO[19681]: This can be removed when all engine messages are sent with
         // target.
-        bool t_target_was_valid = MCtargetptr.IsValid();
+        bool t_target_was_valid = MCMessagePathGetTarget().IsValid();
         
 		Exec_stat oldstat = stat;
 		stat = m_externals -> Handle(this, htype, message, params);
@@ -1623,7 +1623,7 @@ Exec_stat MCStack::handle(Handler_type htype, MCNameRef message, MCParameter *pa
 			stat = ES_PASS;
         if (stat == ES_PASS || stat == ES_NOT_HANDLED)
         {
-            if (t_target_was_valid && !MCtargetptr.IsValid())
+            if (t_target_was_valid && !MCMessagePathGetTarget().IsValid())
             {
                 stat = ES_NORMAL;
             }

@@ -42,6 +42,8 @@ static uindex_t s_used;
 static MCCardHandle s_dynamic_card;
 static bool s_is_dynamic;
 
+static MCObjectPartHandle s_target;
+
 bool MCMessageWatcher::s_is_told = false;
 
 void MCMessagePathInitialize(void)
@@ -52,6 +54,7 @@ void MCMessagePathInitialize(void)
 	s_used = 0;
 	s_dynamic_card = nil;
 	s_is_dynamic = false;
+	s_target = nullptr;
 	MCMessageWatcher::SetIsTold(false);
 }
 
@@ -62,6 +65,7 @@ void MCMessagePathFinalize(void)
 	s_used = 0;
 	s_dynamic_card = nil;
 	s_is_dynamic = false;
+	s_target = nullptr;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -234,6 +238,32 @@ MCMessagePathStart::MCMessagePathStart(bool p_to_dynamic_card)
 MCMessagePathStart::~MCMessagePathStart(void)
 {
 	s_is_dynamic = m_before;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+const MCObjectPartHandle& MCMessagePathGetTarget(void)
+{
+	return s_target;
+}
+
+MCMessageTarget::MCMessageTarget(const MCObjectPartHandle& p_target)
+	: m_before(p_target), m_is_back(false)
+{
+	swap(m_before, s_target);
+}
+
+MCMessageTarget::~MCMessageTarget(void)
+{
+	giveback();
+}
+
+void MCMessageTarget::giveback(void)
+{
+	if (m_is_back)
+		return;
+	m_is_back = true;
+	swap(m_before, s_target);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -608,18 +608,18 @@ void MCEngineEvalMe(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCEngineEvalTarget(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCtargetptr)
+	if (!MCMessagePathGetTarget())
 		r_string = MCValueRetain(kMCEmptyString);
 	else
-		MCtargetptr -> getstringprop(ctxt, MCtargetptr.getPart(), P_NAME, False, r_string);
+		MCMessagePathGetTarget() -> getstringprop(ctxt, MCMessagePathGetTarget().getPart(), P_NAME, False, r_string);
 }
 
 void MCEngineEvalTargetContents(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCtargetptr)
+	if (!MCMessagePathGetTarget())
 		r_string = MCValueRetain(kMCEmptyString);
 	else
-		MCtargetptr -> getstringprop(ctxt, MCtargetptr.getPart(), MCtargetptr -> gettype() == CT_FIELD ? P_TEXT : P_NAME, False, r_string);
+		MCMessagePathGetTarget() -> getstringprop(ctxt, MCMessagePathGetTarget().getPart(), MCMessagePathGetTarget() -> gettype() == CT_FIELD ? P_TEXT : P_NAME, False, r_string);
 }
 
 //////////
@@ -1127,9 +1127,8 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 	
 	// Retarget this stack and the target to be relative to the target object
 	MCDefaultStackSet(t_this_stack);
-    MCObjectPartHandle t_old_target(t_object);
-    swap(t_old_target, MCtargetptr);
-    
+	MCMessageTarget t_target(t_object);
+
 	// MW-2012-10-30: [[ Bug 10478 ]] Turn off lockMessages before dispatch. It is
 	//   as before when this is done.
 	MCMessagesUnlocked t_unlocked;
@@ -1159,9 +1158,6 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 	// semantics here. i.e. If the default stack has been changed, the change sticks.
 	t_default_before.givebackfrom(t_this_stack);
 
-	// Reset target pointer
-    swap(MCtargetptr, t_old_target);
-	
 	return t_stat;
 }
 
@@ -1896,9 +1892,9 @@ void MCEngineEvalMenuObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 
 void MCEngineEvalTargetAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCtargetptr)
+    if (MCMessagePathGetTarget())
     {
-        r_object = MCtargetptr.getObjectPtr();
+        r_object = MCMessagePathGetTarget().getObjectPtr();
         return;
     }
     

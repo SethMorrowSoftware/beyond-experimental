@@ -234,7 +234,7 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
 	{
         // TODO[19681]: This can be removed when all engine messages are sent with
         // target.
-        bool t_target_was_valid = MCtargetptr.IsValid();
+        bool t_target_was_valid = MCMessagePathGetTarget().IsValid();
     
 		Exec_stat oldstat = stat;
 		stat = m_externals -> Handle(this, htype, mess, params);
@@ -249,7 +249,7 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
         
         if (stat == ES_PASS || stat == ES_NOT_HANDLED)
         {
-            if (t_target_was_valid && !MCtargetptr.IsValid())
+            if (t_target_was_valid && !MCMessagePathGetTarget().IsValid())
             {
                 stat = ES_NORMAL;
                 t_has_passed = false;
@@ -273,14 +273,14 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
     {
         // TODO[19681]: This can be removed when all engine messages are sent with
         // target.
-        bool t_target_was_valid = MCtargetptr.IsValid();
+        bool t_target_was_valid = MCMessagePathGetTarget().IsValid();
         
         extern Exec_stat MCEngineHandleLibraryMessage(MCNameRef name, MCParameter *params);
         stat = MCEngineHandleLibraryMessage(mess, params);
         
         if (stat == ES_PASS || stat == ES_NOT_HANDLED)
         {
-            if (t_target_was_valid && !MCtargetptr.IsValid())
+            if (t_target_was_valid && !MCMessagePathGetTarget().IsValid())
             {
                 stat = ES_NORMAL;
                 t_has_passed = false;
@@ -288,8 +288,8 @@ Exec_stat MCDispatch::handle(Handler_type htype, MCNameRef mess, MCParameter *pa
         }
     }
     
-	if (MCMessageWatcher::IsTold() && stat != ES_PASS && MCtargetptr)
-		MCtargetptr -> sendmessage(htype, mess, False);
+	if (MCMessageWatcher::IsTold() && stat != ES_PASS && MCMessagePathGetTarget())
+		MCMessagePathGetTarget() -> sendmessage(htype, mess, False);
 		
 	if (t_has_passed)
 		return ES_PASS;

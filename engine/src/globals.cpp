@@ -130,7 +130,6 @@ uint2 MCsiguser2;
 int4 MCshellfd = -1;
 
 
-MCObjectPartHandle MCtargetptr;
 
 Boolean MCalarm;
 
@@ -186,7 +185,6 @@ void X_clear_globals(void)
 	MCDispatcherInitialize();
 	MCCurrentStacksForgetAll();
 	MCerrorlockptr = nil;
-	MCtargetptr = nullptr;
 	MCTemplatesInitialize();
 	MCScreenInitialize();
 	MCalarm = False;

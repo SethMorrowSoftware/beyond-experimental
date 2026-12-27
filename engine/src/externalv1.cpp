@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "exec-keywords.h"
 #include "globals.h"
+#include "messagepath.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
 #include "object.h"
@@ -961,7 +962,7 @@ Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_
 {
 	// OXT-Beyond: also for a message that no script has sent, for which the
 	// engine crashed
-	MCMessageCaller t_caller(MCtargetptr ? static_cast<MCObject *>(MCtargetptr) : p_context);
+	MCMessageCaller t_caller(MCMessagePathGetTarget() ? static_cast<MCObject *>(MCMessagePathGetTarget()) : p_context);
 	
 	MCExternalHandlerType t_type;
 	if (p_type == HT_FUNCTION)
@@ -1243,10 +1244,11 @@ static MCExternalError MCExternalContextQuery(MCExternalContextQueryTag op, MCEx
             break;
         case kMCExternalContextQueryTarget:
         {
-            if (!MCtargetptr)
+            if (!MCMessagePathGetTarget())
                 return kMCExternalErrorNoObject;
             
-            *(static_cast<MCExternalObjectRef*>(result)) = MCtargetptr.ExternalRetain();
+            MCObjectHandle t_handle = MCMessagePathGetTarget();
+            *(static_cast<MCExternalObjectRef*>(result)) = t_handle.ExternalRetain();
         }
             break;
         case kMCExternalContextQueryResult:

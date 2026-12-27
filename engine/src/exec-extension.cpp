@@ -27,6 +27,7 @@
 #include "mcio.h"
 
 #include "globals.h"
+#include "messagepath.h"
 #include "currentstacks.h"
 #include "scriptresult.h"
 #include "scriptcontexts.h"
@@ -458,8 +459,8 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
     MCScriptModuleRef t_module = MCScriptGetModuleOfInstance(*t_instance);
     
     MCObject *t_target = nil;
-    if (MCtargetptr)
-        t_target = MCtargetptr;
+    if (MCMessagePathGetTarget())
+        t_target = MCMessagePathGetTarget();
     else if (MCDefaultStackGet() != nil)
         t_target = MCDefaultStackGet();
     MCMessageCaller t_caller(t_target);

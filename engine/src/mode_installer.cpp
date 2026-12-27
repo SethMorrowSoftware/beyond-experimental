@@ -51,6 +51,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "property.h"
 #include "internal.h"
 #include "globals.h"
+#include "messagepath.h"
 #include "scriptresult.h"
 #include "currentstacks.h"
 #include "engine-settings.h"
@@ -621,7 +622,7 @@ public:
 		if (s_payload_minizip != nil)
 		{
 			ExtractContext t_context;
-			t_context . target = MCtargetptr;
+			t_context . target = MCMessagePathGetTarget();
 			t_context . name = *t_item;
             if (!ctxt.GetIt()->evalcontainer(ctxt, t_context.var))
                 return;

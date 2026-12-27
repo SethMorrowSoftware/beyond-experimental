@@ -250,7 +250,7 @@ the same ones, so whoever starts one saves some of them, and puts them back.
 | `MCScriptContexts` (`scriptcontexts.h`) | the handlers that wait, and the one that the debugger looks at |
 | `MCScriptCaller` (`scriptcontexts.h`) | whose script has called what runs now |
 | `MCScriptDebugger` (`scriptdebugger.h`) | whether a debugger follows the scripts, and what they tell it. The rest of the engine uses `MCDebugger` (`debug.h`), which has the breakpoints and the stack that is stepped through |
-| `MCtargetptr`, `MCdefaultstackptr` (`globals.h`) | `the target`, `the defaultStack` |
+| `MCMessagePathGetTarget` (`messagepath.h`), `MCDefaultStackGet` (`currentstacks.h`) | `the target`, `the defaultStack` |
 | `MCMessagePathGetDynamicCard`, `MCMessagePathIsDynamic` (`messagepath.h`) | a handler that has gone to another card sends its messages there |
 
 ## Old habits that stay

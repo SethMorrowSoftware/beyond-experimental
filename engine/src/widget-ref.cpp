@@ -46,6 +46,7 @@
 #include "mcio.h"
 #include "system.h"
 #include "globals.h"
+#include "messagepath.h"
 #include "currentstacks.h"
 #include "context.h"
 
@@ -899,13 +900,10 @@ bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_ar
 	MCWidget *t_host;
 	t_host = GetHost();
 	
-    MCObjectPartHandle t_old_target;
+    MCMessageTarget t_target(t_host != nil ? MCObjectPartHandle(t_host) : MCMessagePathGetTarget());
     if (t_host)
     {
-        swap(t_old_target, MCtargetptr);
-        MCtargetptr = MCObjectPartHandle(t_host);
-
-        t_this_stack = MCtargetptr -> getstack();
+        t_this_stack = t_host -> getstack();
         MCDefaultStackSet(t_this_stack);
     }
     else
@@ -917,7 +915,7 @@ bool MCWidgetBase::Dispatch(MCNameRef p_event, MCValueRef *x_args, uindex_t p_ar
 	
 	if (t_host != nil)
 	{
-        swap(MCtargetptr, t_old_target);
+        t_target.giveback();
         t_default_before.givebackfrom(t_this_stack);
 	}
 	else

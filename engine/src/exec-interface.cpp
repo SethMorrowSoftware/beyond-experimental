@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "messagepath.h"
 #include "scriptresult.h"
 #include "scriptcontexts.h"
 #include "currentstacks.h"
@@ -2835,13 +2836,13 @@ void MCInterfaceExecPopupWidget(MCExecContext &ctxt, MCNameRef p_kind, MCPoint *
 	MCPoint t_at;
 	if (p_at != nil)
     {
-        if (!MCtargetptr)
+        if (!MCMessagePathGetTarget())
         {
             ctxt . LegacyThrow(EE_SUBWINDOW_NOSTACK);
             return;
         }
         
-		t_at = MCtargetptr->getstack()->stacktogloballoc(*p_at);
+		t_at = MCMessagePathGetTarget()->getstack()->stacktogloballoc(*p_at);
     }
 	else
     {
@@ -2918,8 +2919,8 @@ void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint
 		
 		while (t_state)
 		{
-			if ((t_state & 0x1) && MCtargetptr)
-				MCtargetptr -> mup(t_which, true);
+			if ((t_state & 0x1) && MCMessagePathGetTarget())
+				MCMessagePathGetTarget() -> mup(t_which, true);
 			t_state >>= 1;
 			t_which += 1;
 		}
@@ -3075,32 +3076,32 @@ void MCInterfaceExecOpenStackByName(MCExecContext& ctxt, MCNameRef p_name, int p
 
 void MCInterfaceExecPopupStack(MCExecContext& ctxt, MCStack *p_target, MCPoint *p_at, int p_mode)
 {
-    if (!MCtargetptr)
+    if (!MCMessagePathGetTarget())
     {
         ctxt . LegacyThrow(EE_NOTARGET);
         return;
     }
 
 	// MW-2007-04-10: [[ Bug 4260 ]] We shouldn't attempt to attach a menu to a control that is descendent of itself
-	if (MCtargetptr -> getstack() == p_target)
+	if (MCMessagePathGetTarget() -> getstack() == p_target)
 	{
 		ctxt . LegacyThrow(EE_SUBWINDOW_BADEXP);
 		return;
 	}
 
-	if (MCtargetptr -> attachmenu(p_target))
+	if (MCMessagePathGetTarget() -> attachmenu(p_target))
 	{
 		if (p_mode == WM_POPUP && p_at != nil)
 		{
 			// OXT-Beyond: with the mouse over none of the program's stacks
 			// the point is one of the stack whose object opens the menu, as
 			// it is for "popup button". The menu came at the mouse
-			if (MCInputGetMouseStack() == nil && MCtargetptr -> getstack() -> getw() != nil)
-				MCInputSetMouseStack(MCtargetptr -> getstack());
+			if (MCInputGetMouseStack() == nil && MCMessagePathGetTarget() -> getstack() -> getw() != nil)
+				MCInputSetMouseStack(MCMessagePathGetTarget() -> getstack());
 			MCInputSetMouseLoc(p_at -> x, p_at -> y);
 		}
 		MCRectangle t_rect;
-		t_rect = MCU_recttoroot(MCtargetptr -> getstack(), MCtargetptr -> getrect());
+		t_rect = MCU_recttoroot(MCMessagePathGetTarget() -> getstack(), MCMessagePathGetTarget() -> getrect());
 		MCInterfaceExecSubwindow(ctxt, p_target, nil, t_rect, WP_DEFAULT, OP_NONE, p_mode);
 		if (!MCEngineAreScriptsAborted())
 			return;

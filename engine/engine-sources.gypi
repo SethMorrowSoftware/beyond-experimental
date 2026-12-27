@@ -1264,6 +1264,7 @@
 			'test/test_imagebitmap.cpp',
 			'test/test_inputstate.cpp',
 			'test/test_lockmessages.cpp',
+			'test/test_message_target.cpp',
 			'test/test_menukeys.cpp',
 			'test/test_menustate.cpp',
 			'test/test_screen.cpp',

@@ -295,8 +295,8 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
         
         MCDefaultStackBefore t_default_before;
         MCDefaultStackSet(getstack());
-        MCObjectPartHandle oldtargetptr(this);
-        swap(MCtargetptr, oldtargetptr);
+        MCObjectHandle t_self(this);
+        MCMessageTarget t_target((MCObjectPartHandle(this)));
 		MCScriptContextsEntry t_entry(ctxt);
 		t_stat = MCMessagePathHandleInFront(HT_GETPROP, t_getprop_name, &p1);
 		if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
@@ -304,11 +304,10 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
             /* If the target object was deleted in the frontscript, prevent
              * normal message dispatch as if the frontscript did not pass the
              * message. */
-            MCAssert(!MCtargetptr || MCtargetptr.IsBoundTo(this));
-            if (MCtargetptr)
+            if (t_self.IsValid())
             {
-                // MAY-DELETE: Handle the message - this/MCtargetptr might be unbound after
-                // this call if it is deleted.
+                // MAY-DELETE: Handle the message - this might be unbound after this call
+                // if it is deleted.
                 t_stat = handle(HT_GETPROP, t_getprop_name, &p1, this);
             }
             else
@@ -318,12 +317,11 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
         }
         
         t_default_before.giveback();
-
-        swap(MCtargetptr, oldtargetptr);
+        t_target.giveback();
 
         // OXT-Beyond: a handler can delete the object and pass the message on:
         //   then there is no property of it to go on with
-        if (!oldtargetptr && (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED))
+        if (!t_self.IsValid() && (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED))
             t_stat = ES_NOT_FOUND;
 	}
     
@@ -402,8 +400,8 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 		
 		MCDefaultStackBefore t_default_before;
 		MCDefaultStackSet(getstack());
-        MCObjectPartHandle oldtargetptr(this);
-        swap(MCtargetptr, oldtargetptr);
+        MCObjectHandle t_self(this);
+        MCMessageTarget t_target((MCObjectPartHandle(this)));
 		MCScriptContextsEntry t_entry(ctxt);
 
 		t_stat = MCMessagePathHandleInFront(HT_SETPROP, t_setprop_name, &p1);
@@ -412,11 +410,10 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
             /* If the target object was deleted in the frontscript, prevent
              * normal message dispatch as if the frontscript did not pass the
              * message. */
-            MCAssert(!MCtargetptr || MCtargetptr.IsBoundTo(this));
-            if (MCtargetptr)
+            if (t_self.IsValid())
             {
-                // MAY-DELETE: Handle the message - this/MCtargetptr might be unbound after
-                // this call if it is deleted.
+                // MAY-DELETE: Handle the message - this might be unbound after this call
+                // if it is deleted.
                 t_stat = handle(HT_SETPROP, t_setprop_name, &p1, this);
             }
             else
@@ -426,12 +423,11 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
         }
         
         t_default_before.giveback();
-
-        swap(MCtargetptr, oldtargetptr);
+        t_target.giveback();
 
         // OXT-Beyond: a handler can delete the object and pass the message on:
         //   then there is no property of it to go on with
-        if (!oldtargetptr && (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED))
+        if (!t_self.IsValid() && (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED))
             t_stat = ES_NOT_FOUND;
 	}
     
