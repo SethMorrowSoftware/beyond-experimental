@@ -40,7 +40,7 @@ describes the steps; it does not start them.
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
-| What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 16 old faults that this showed are fixed: section 6, Phase 1 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 20 old faults that this showed are fixed: section 6, Phase 1 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse: section 7 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
 | The state that all of the engine shares | 269 of 306 global variables have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, the template objects, the way of every message, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository), but for 37 |
 
@@ -851,7 +851,7 @@ Know what ships, and stop the debt from growing.
   (BUILDING.md, "What the tests run"). Of the 5,390 functions that a script can reach
   and that are in use, no test ran 667; now it is about 130, nearly all of them for
   phones, QuickTime or the debugger. The new tests pass in LiveCode 9.6.3's own engine
-  as well, but for the faults that they found. Those were 16, all of LiveCode's own:
+  as well, but for the faults that they found. Those were 20, all of them inherited:
   crashes, letters written past the end of memory, and lines of UTF-16 and UTF-32
   files that came out as other letters.
 * **Done:** the IDE's own tests in an engine built with AddressSanitizer: three faults
