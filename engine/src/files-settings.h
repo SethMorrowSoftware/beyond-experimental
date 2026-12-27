@@ -59,7 +59,7 @@ struct MCProcessSettings
 	// For Windows: whether a program starts without its console window
 	bool hide_console_windows = false;
 	// Whether a process whose output was read to its end is taken off the
-	// openProcesses (see IO_cleanprocesses in mcio.cpp)
+	// openProcesses (see IO_cleanprocesses in processtable.cpp)
 	bool close_ended_processes = false;
 };
 

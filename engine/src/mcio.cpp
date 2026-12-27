@@ -29,11 +29,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 
 #include "exec.h"
-#include "files-settings.h"
 #include "network-settings.h"
 #include "osspec.h"
 #include "globals.h"
-#include "processtable.h"
 #include "util.h"
 #include "socket.h"
 #include "socket_list.h"
@@ -41,41 +39,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "stacksecurity.h"
 #include "callstack.h"
-
-bool IO_findprocess(MCNameRef p_name, uindex_t& r_index)
-{
-	/* TODO - update processes to use MCNameRef */
-	IO_cleanprocesses();
-	return MCprocesses.Find(p_name, r_index);
-}
-
-void IO_cleanprocesses()
-{
-	MCS_checkprocesses();
-	uindex_t i = 0;
-	while (i < MCprocesses.GetCount())
-		// OXT-Beyond: MCS_eof compares a stream's position with its size,
-		// and a pipe has neither (on Linux and macOS ftell gives -1), so a
-		// process with a stream to read from stayed here after it ended
-		// until "close process", as it has since LiveCode 7 (LiveCode 6
-		// asked feof). On Windows the two come out equal, so such a process
-		// already went once it ended with its output read. Scripts may rely on that (a process ID of 0 says it
-		// ended), so it is kept by default; with the closeEndedProcesses
-		// set, a process goes once a read has taken its output to the end.
-		if (MCprocesses[i].pid == 0
-		        && (MCprocesses[i].ihandle == NULL
-		            || MCS_eof(MCprocesses[i].ihandle)
-		            || (MCFilesProcessSettings() . close_ended_processes && MCprocesses[i].read_to_end)))
-		{
-			if (MCprocesses[i].ihandle != NULL)
-				MCS_close(MCprocesses[i].ihandle);
-			if (MCprocesses[i].ohandle != NULL)
-				MCS_close(MCprocesses[i].ohandle);
-			MCprocesses.Remove(i);
-		}
-		else
-			i++;
-}
 
 real8 IO_cleansockets(real8 ctime)
 {
