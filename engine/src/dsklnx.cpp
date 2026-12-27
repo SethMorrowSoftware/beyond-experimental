@@ -47,6 +47,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptresult.h"
 #include "currentstacks.h"
 #include "startup.h"
+#include "alarm.h"
+#include "usersignals.h"
 #include "engine-settings.h"
 #include "exec.h"
 //#include "ports.cpp"
@@ -556,10 +558,10 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
     switch (sig)
     {
     case SIGUSR1:
-        MCsiguser1++;
+        MCUserSignalCame(1);
         break;
     case SIGUSR2:
-        MCsiguser2++;
+        MCUserSignalCame(2);
         break;
     case SIGTERM:
         note_end_signal(sig);
@@ -619,7 +621,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
         }
         break;
     case SIGALRM:
-        MCalarm = True;
+        MCAlarmGoesOff();
         check_end_signal(p_context);
 #ifdef NOITIMERS
 

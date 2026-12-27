@@ -41,6 +41,7 @@
 #include "scriptresult.h"
 #include "currentstacks.h"
 #include "startup.h"
+#include "usersignals.h"
 #include "engine-settings.h"
 #include "text.h"
 #include "stacksecurity.h"
@@ -175,10 +176,10 @@ static void handle_signal(int p_signal)
 	switch(p_signal)
 	{
 		case SIGUSR1:
-			MCsiguser1++;
+			MCUserSignalCame(1);
 			break;
 		case SIGUSR2:
-			MCsiguser2++;
+			MCUserSignalCame(2);
 			break;
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");

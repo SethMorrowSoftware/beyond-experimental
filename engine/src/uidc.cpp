@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "notify.h"
 #include "dispatch.h"
 #include "notify.h"
+#include "usersignals.h"
 #include "wakeup.h"
 #include "mode.h"
 #include "eventqueue.h"
@@ -1706,19 +1707,7 @@ void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
 
 bool MCUIDC::siguser()
 {
-	bool t_sent = false;
-	while (MCsiguser1)
-	{
-		MCsiguser1--;
-		t_sent = true;
-		MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_signal, MCSTR("1"));
-	}
-	while (MCsiguser2)
-	{
-		MCsiguser2--;
-		t_sent = true;
-		MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_signal, MCSTR("2"));
-	}
+	bool t_sent = MCUserSignalsAnswer();
 #if defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
 	if (MCS_answerendsignal())
 		t_sent = true;

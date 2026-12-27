@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "inputstate.h"
 #include "engine-settings.h"
+#include "alarm.h"
 
 #include "w32dc.h"
 #include "eventqueue.h"
@@ -55,9 +56,8 @@ Boolean MCScreenDC::abortkey()
 {
 	if (MCEngineAreScriptsAborted())
 		return True;
-	if (!MCalarm)
+	if (!MCAlarmHasGoneOff())
 		return False;
-	MCalarm = False;
 	MSG msg;
 	Boolean abort = False;
 	Boolean reset;

@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "globals.h"
 #include "engine-settings.h"
+#include "dskunxwait.h"
 #include "files-settings.h"
 #include "processtable.h"
 
@@ -63,17 +64,14 @@ Boolean MCS_lnx_nodelay(int4 fd)
 static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped)
 {
     r_stopped = false;
-    MCshellfd = fd;
+    MCUnixWaitAlsoFor t_wait_for_it(fd);
     while (True)
     {
         MCUnixOutput::Result t_read = x_output.Read(fd);
         if (t_read == MCUnixOutput::kEnd)
             break;
         if (t_read == MCUnixOutput::kTooMuch)
-        {
-            MCshellfd = -1;
             return IO_ERROR;
-        }
         if (t_read == MCUnixOutput::kNothingYet)
         {
             MCU_play();
@@ -105,22 +103,17 @@ static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped
             while (t_result == -1 && (errno == EINTR || errno == EAGAIN));
 
             if (t_result == -1)
-            {
-                MCshellfd = -1;
                 return IO_ERROR;
-            }
 #else
             if (MCscreen->wait(READ_INTERVAL, False, True))
             {
                 // (every wait ends so in an engine that quits)
                 r_stopped = !MCEngineIsQuitting();
-                MCshellfd = -1;
                 return IO_ERROR;
             }
 #endif
         }
     }
-    MCshellfd = -1;
     return IO_NORMAL;
 }
 

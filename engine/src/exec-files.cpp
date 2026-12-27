@@ -2062,7 +2062,6 @@ void MCFilesExecPerformReadBinaryUntil(MCExecContext& ctxt, IO_handle stream, in
 
 static void MCFilesReadComplete(MCExecContext& ctxt, MCValueRef p_output, IO_stat p_stat, Boolean t_textmode)
 {
-	MCshellfd = -1;
 	switch (p_stat)
 	{
 	case IO_ERROR:

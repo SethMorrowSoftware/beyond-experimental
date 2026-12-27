@@ -125,14 +125,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 
-uint2 MCsiguser1;
-uint2 MCsiguser2;
-int4 MCshellfd = -1;
-
-
-
-Boolean MCalarm;
-
 MCString MCtruemcstring;
 MCString MCfalsemcstring;
 MCString MCnullmcstring;
@@ -168,9 +160,6 @@ void X_clear_globals(void)
 {
 	MCStartupInitialize();
 	MCSecureModeInitialize();
-	MCsiguser1 = 0;
-	MCsiguser2 = 0;
-	MCshellfd = -1;
 	MCPatternsClear();
 	IO_set_charset(CHARSET);
 	MCprocesses.Clear();
@@ -187,7 +176,6 @@ void X_clear_globals(void)
 	MCerrorlockptr = nil;
 	MCTemplatesInitialize();
 	MCScreenInitialize();
-	MCalarm = False;
 	
 	MCexitall = False;
     

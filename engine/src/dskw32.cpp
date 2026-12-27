@@ -44,6 +44,7 @@
 #include "globals.h"
 #include "scriptresult.h"
 #include "startup.h"
+#include "alarm.h"
 #include "system.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -177,7 +178,7 @@ static MMRESULT tid;
 
 void CALLBACK MCS_tp(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR dw1, DWORD_PTR dw2)
 {
-	MCalarm = True;
+	MCAlarmGoesOff();
 }
 
 ///////////////////////////////////////////////////////////////////////////////

@@ -34,6 +34,7 @@
 #include "globals.h"
 #include "scriptresult.h"
 #include "startup.h"
+#include "dskunxwait.h"
 #include "processtable.h"
 #include "system.h"
 #include "osspec.h"
@@ -158,28 +159,21 @@ Boolean MCS_mac_nodelay(int4 p_fd)
 // Reads what a shell command still has to write
 static IO_stat MCS_mac_shellread(int fd, MCUnixOutput& x_output)
 {
-	MCshellfd = fd;
+	MCUnixWaitAlsoFor t_wait_for_it(fd);
 	while (True)
 	{
 		MCUnixOutput::Result t_read = x_output.Read(fd);
 		if (t_read == MCUnixOutput::kEnd)
 			break;
 		if (t_read == MCUnixOutput::kTooMuch)
-		{
-			MCshellfd = -1;
 			return IO_ERROR;
-		}
 		if (t_read == MCUnixOutput::kNothingYet)
 		{
 			if (!MCS_poll(SHELL_INTERVAL, -1))
 				if (MCStartupHasUI() && MCscreen->wait(SHELL_INTERVAL, False, True))
-				{
-					MCshellfd = -1;
 					return IO_ERROR;
-				}
 		}
 	}
-	MCshellfd = -1;
 	return IO_NORMAL;
 }
 

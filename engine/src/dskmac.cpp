@@ -49,6 +49,7 @@
 #include "param.h"
 #include "mode.h"
 #include "securemode.h"
+#include "usersignals.h"
 #include "text.h"
 #include "socket.h"
 #include "notify.h"
@@ -1090,10 +1091,10 @@ static void handle_signal(int sig)
 	switch (sig)
 	{
         case SIGUSR1:
-            MCsiguser1++;
+            MCUserSignalCame(1);
             break;
         case SIGUSR2:
-            MCsiguser2++;
+            MCUserSignalCame(2);
             break;
         case SIGTERM:
 #ifndef _MAC_SERVER
@@ -1150,8 +1151,6 @@ static void handle_signal(int sig)
             MCS_checkprocesses();
             break;
         case SIGALRM:
-            MCalarm = True;
-            break;
         case SIGPIPE:
         default:
             break;

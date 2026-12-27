@@ -18,9 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-//
-// globals for MetaCard
-//
+// How the engine starts and ends, and what is hooked into it. (Its shared variables,
+// 306 of them, were here once. Each has an owner now.)
 #ifndef __MC_GLOBALS__
 #define __MC_GLOBALS__
 
@@ -45,34 +44,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "foundation-locale.h"
 
-typedef struct _Streamnode Streamnode;
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  GLOBAL VARIABLES
-//
-
-
-extern uint2 MCsiguser1;
-extern uint2 MCsiguser2;
-extern int4 MCshellfd;
-
-
-extern Boolean MCalarm;
-
-
-// global properties
-
-
-
-// A callback to invoke to fetch the current mainwindow to use for modal dialog
-// parenting.
-typedef void *(*MCMainWindowCallback)(void);
-
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  LIFECYCLE
 //
+
+// A callback to invoke to fetch the current mainwindow to use for modal dialog
+// parenting.
+typedef void *(*MCMainWindowCallback)(void);
 
 struct X_init_options
 {

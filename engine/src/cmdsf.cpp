@@ -2123,10 +2123,7 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
         {
             uint4 size;
             if (!ctxt . EvalExprAsUInt(stop, EE_READ_NONUMBER, size))
-            {
-                MCshellfd = -1;
                 return;
-            }
             
             switch (arg)
             {
@@ -2161,10 +2158,7 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
         {
             MCAutoStringRef t_sentinel;
             if (!ctxt . EvalOptionalExprAsNullableStringRef(stop, EE_READ_NOCHARACTER, &t_sentinel))
-            {
-                MCshellfd = -1;
                 return;
-            }
         
             switch (arg)
             {
@@ -2196,7 +2190,6 @@ void MCRead::exec_ctxt(MCExecContext& ctxt)
             break;
 		default:
         ctxt . LegacyThrow(EE_READ_BADCOND);
-		MCshellfd = -1;
 		return;
 	}
 }

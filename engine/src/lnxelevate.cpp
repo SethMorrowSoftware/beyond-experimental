@@ -100,9 +100,6 @@ static int32_t open_to_slave(const char *p_name, int p_flags, pid_t p_slave)
 		if (errno != EINTR)
 			break;
 
-		// Reset the alarm global.
-		MCalarm = False;
-
 		// If the open failed due to a SIGCHLD, and our slave is still there just
 		// try again.
 		if (waitpid(p_slave, nil, WNOHANG) == 0)
