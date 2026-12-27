@@ -29,76 +29,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 
 #include "exec.h"
-#include "network-settings.h"
 #include "osspec.h"
 #include "globals.h"
 #include "util.h"
-#include "socket.h"
-#include "socket_list.h"
-#include "uidc.h"
 
 #include "stacksecurity.h"
 #include "callstack.h"
-
-real8 IO_cleansockets(real8 ctime)
-{
-	real8 etime = ctime + kMCMaxWait;
-	uindex_t i = 0;
-	while (i < MCsockets.GetCount())
-		if (!MCsockets[i]->waiting && MCsockets[i]->fd == 0
-			&& MCsockets[i]->nread == 0 && MCsockets[i]->resolve_state != kMCSocketStateResolving)
-            MCSocketsRemoveFromSocketList(i);
-		else
-		{
-			MCSocket *s = MCsockets[i++];
-			if (!s->waiting && !s->accepting
-			    && ((!s->connected && ctime > s->timeout)
-			        || (s->wevents != NULL && ctime > s->wevents->timeout)
-			        || (s->revents != NULL && ctime > s->revents->timeout)))
-			{
-				if (!s->connected)
-					s->timeout = ctime  + MCNetworkConnectionSettings() . socket_timeout;
-				if (s->revents != NULL)
-					s->revents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
-				if (s->wevents != NULL)
-					s->wevents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
-                
-                if (s->object.IsValid())
-                    MCscreen->delaymessage(s->object, MCM_socket_timeout, MCNameGetString(s->name));
-			}
-			if (s->wevents != NULL && s->wevents->timeout < etime)
-				etime = s->wevents->timeout;
-			if (s->revents != NULL && s->revents->timeout < etime)
-				etime = s->revents->timeout;
-		}
-	return etime;
-}
-
-bool IO_findsocket(MCNameRef p_name, uindex_t& r_index)
-{
-	IO_cleansockets(MCS_time());
-	return MCsockets.Find(p_name, r_index);
-}
-
-void IO_freeobject(MCObject *o)
-{
-	IO_cleansockets(MCS_time());
-	uindex_t i = 0;
-	while (i < MCsockets.GetCount())
-#if 1
-	{
-		if (!MCsockets[i]->object.IsValid() ||
-            MCsockets[i]->object == o)
-			MCsockets[i]->doclose();
-		i++;
-	}
-#else
-		if (MCsockets[i]->object == o)
-            MCSocketsRemoveFromSocketList(i);
-		else
-			i++;
-#endif
-}
 
 IO_stat IO_read(void *ptr, uint4 byte_size, IO_handle stream)
 {
