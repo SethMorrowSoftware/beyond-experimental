@@ -122,6 +122,9 @@ a picture of the main one
   on the screen, from the front: Main
   a script sees the screens 0,0,1280,1024, with room at 0,0,1280,984; the main one is 0,0,1280,1024, its middle 640,512; the windowBoundingRect is 0,0,1024,728; the scale is 1, at most 1, and 1
   Main is on screen 1
+  --
+  a picture of 20x10, in the middle 220,60,60
+  open are Main; the topStack is Main, the defaultStack Exchange
 
 a tooltip, and its stack closes
   preOpenStack of Main

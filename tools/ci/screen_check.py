@@ -173,7 +173,7 @@ def on_one(kind):
             'maximize Main', 'wait 300', 'look', 'screens one, smaller', 'wait 300', 'look', 'restore Main', 'wait 300',
             'look']),
         ('the backdrop', opened('Main') + ['look'] + after(['set the backdrop to "blue"', 'set the backdrop to "none"'])),
-        ('a picture of the main one', opened('Main') + ['look', 'do screenCheckPicture "300,240,320,250"']),
+        ('a picture of the main one', opened('Main') + ['look', 'do screenCheckPicture "300,240,320,250"', 'look']),
     ]
     return out + with_a_tooltip() + at_the_corner(kind, 'the main one', width, height) + \
         with_panels(kind, 1, 'left', 'top', 'bottom')
