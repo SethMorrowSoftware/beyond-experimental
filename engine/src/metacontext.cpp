@@ -735,6 +735,9 @@ bool MCMetaContext::lockgcontext(MCGContextRef& r_ctxt)
         MCGContextTranslateCTM(t_context, -1.0 * f_clip.x, -1.0*f_clip.y);
         r_ctxt = t_context;
     }
+    else
+        // OXT-Beyond: nobody calls unlockgcontext then
+        restore();
     
     return t_success;
 }
@@ -748,8 +751,10 @@ void MCMetaContext::unlockgcontext(MCGContextRef ctxt)
     restore();
     
     // Get the image we want to get drawn
-    MCGContextCopyImage(ctxt, t_image);
+    bool t_success = MCGContextCopyImage(ctxt, t_image);
     MCGContextRelease(ctxt);
+    if (!t_success)
+        return;
     
     MCImageDescriptor t_desc;
     t_desc . has_transform = false;

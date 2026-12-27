@@ -1198,8 +1198,14 @@ MCPrinterResult MCMacOSXPrinterDevice::Begin(const MCPrinterRectangle& p_src_rec
 	// Create a QD-based meta context targetting the previously computed
 	// rectangle
 	//
+	// (OXT-Beyond: a job can begin without a page format, and then has the system's own)
 	PMRect t_paper_rect;
-	PMGetAdjustedPaperRect(m_page_format, &t_paper_rect);
+	if (m_page_format == nullptr || PMGetAdjustedPaperRect(m_page_format, &t_paper_rect) != noErr)
+	{
+		t_paper_rect . left = t_paper_rect . top = 0;
+		t_paper_rect . right = PRINTER_DEFAULT_PAGE_WIDTH;
+		t_paper_rect . bottom = PRINTER_DEFAULT_PAGE_HEIGHT;
+	}
 	
 	int t_page_width, t_page_height;
 	t_page_width = ceil(t_paper_rect . right - t_paper_rect . left);

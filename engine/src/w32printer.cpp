@@ -69,12 +69,12 @@ MCWindowsPrinterDevice::MCWindowsPrinterDevice(void)
 
 MCWindowsPrinterDevice::~MCWindowsPrinterDevice(void)
 {
-	delete m_error;
+	free(m_error);
 }
 
 void MCWindowsPrinterDevice::SetError(const char *p_message)
 {
-	delete m_error;
+	free(m_error);
 	m_error = strdup(p_message);
 }
 
@@ -320,10 +320,15 @@ void MCWindowsPrinter::DoFetchSettings(void*& r_buffer, uint4& r_length)
 	EncodeSettings(m_name, m_devmode, &t_data);
 
 	// This is ugly. Hopefully printing will get sorted out soon...
-	void *t_buffer = new (nothrow) byte_t[MCDataGetLength(*t_data)];
-	memcpy(t_buffer, MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data));
-	r_buffer = t_buffer;
-	r_length = MCDataGetLength(*t_data);
+	// OXT-Beyond: free takes the buffer away (MCDataCreateWithBytesAndRelease)
+	void *t_buffer;
+	r_buffer = nil;
+	r_length = 0;
+	if (*t_data != nil && MCMemoryAllocateCopy(MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data), t_buffer))
+	{
+		r_buffer = t_buffer;
+		r_length = MCDataGetLength(*t_data);
+	}
 }
 
 void MCWindowsPrinter::DoResync(void)

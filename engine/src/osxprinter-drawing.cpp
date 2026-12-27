@@ -713,13 +713,18 @@ void MCQuartzMetaContext::domark(MCMark *p_mark)
             
             // Draw the line at the correct coordinates. Because we are drawing
             // with a reversed y-axis, we need to apply a scale, too.
-            CGContextConcatCTM(m_context, CGAffineTransformMake(1, 0, 0, -1, 0, m_page_height));
-            CGContextSetTextPosition(m_context, x, m_page_height - y);
-			CGContextSetTextDrawingMode(m_context, kCGTextFill);
-            CTLineDraw(t_line, m_context);
+            if (t_success)
+            {
+                CGContextConcatCTM(m_context, CGAffineTransformMake(1, 0, 0, -1, 0, m_page_height));
+                CGContextSetTextPosition(m_context, x, m_page_height - y);
+                CGContextSetTextDrawingMode(m_context, kCGTextFill);
+                CTLineDraw(t_line, m_context);
+            }
             
-            CFRelease(t_line);
-            CFRelease(t_typesetter);
+            if (t_line != nil)
+                CFRelease(t_line);
+            if (t_typesetter != nil)
+                CFRelease(t_typesetter);
 		}
 		break;
 		

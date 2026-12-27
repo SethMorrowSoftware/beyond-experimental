@@ -131,7 +131,7 @@ bool WindowsGetPrinterPaperSize(MCStringRef p_name, DEVMODEW *p_devmode, POINT& 
 	t_papers_size = DeviceCapabilitiesW(*t_name_wstr, L"", DC_PAPERS, NULL, p_devmode);
 
 	int t_papersizes_size;
-	t_papersizes_size = DeviceCapabilitiesW(*t_name_wstr, NULL, DC_PAPERNAMES, NULL, p_devmode);
+	t_papersizes_size = DeviceCapabilitiesW(*t_name_wstr, NULL, DC_PAPERSIZE, NULL, p_devmode);
 
 	if (t_papers_size <= 0 || t_papersizes_size <= 0)
 		return false;
@@ -176,7 +176,7 @@ bool WindowsGetPrinterPaperIndex(MCStringRef p_name, DEVMODEW *p_devmode, uint32
 	t_papers_size = DeviceCapabilitiesW(*t_name_wstr, NULL, DC_PAPERS, NULL, p_devmode);
 
 	int t_papersizes_size;
-	t_papersizes_size = DeviceCapabilitiesW(*t_name_wstr, NULL, DC_PAPERNAMES, NULL, p_devmode);
+	t_papersizes_size = DeviceCapabilitiesW(*t_name_wstr, NULL, DC_PAPERSIZE, NULL, p_devmode);
 
 	if (t_papers_size <= 0 || t_papersizes_size <= 0)
 		return false;

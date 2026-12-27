@@ -209,8 +209,8 @@ void MCCustomMetaContext::dotextmark(MCMark *p_mark)
     else
         /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t*)p_mark -> text . data, p_mark -> text . length, &t_text_str);
 
-	unichar_t *t_chars;
-	uindex_t t_char_count;
+	unichar_t *t_chars = nil;
+	uindex_t t_char_count = 0;
 	/* UNCHECKED */ MCStringConvertToUnicode(*t_text_str, t_chars, t_char_count);
 	
 	dotextmark_callback_state t_state;
@@ -234,4 +234,6 @@ void MCCustomMetaContext::dotextmark(MCMark *p_mark)
 
 	if (!MCTextLayout(t_chars, t_char_count, f, p_mark -> text . right_to_left, dotextmark_callback, &t_state))
 		m_execute_error = true;
+
+	MCMemoryDeleteArray(t_chars);
 }
