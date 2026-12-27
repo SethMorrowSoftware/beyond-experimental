@@ -91,7 +91,8 @@ end TestEffectiveLayerMode
 on TestPlayerWithoutAFilm
    set the defaultStack to "StatesOfObjects"
    create player "P"
-   TestAssertIs "paused", the paused of player "P", false
+   -- (in a browser a player that has no film is paused)
+   TestAssertIs "paused", the paused of player "P", the platform is "HTML5"
    TestAssertIs "traversalOn", the traversalOn of player "P", true
    set the traversalOn of player "P" to false
    TestAssertIs "traversalOn, set", the traversalOn of player "P", false

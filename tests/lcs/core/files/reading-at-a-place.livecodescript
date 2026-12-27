@@ -67,7 +67,13 @@ on TestReadAtUntil
    TestAssertIs "at the end there is nothing", it, empty
    TestAssertIs "and it says so", tSaid, "eof"
    read from file tFile at 100 until return
-   TestAssertIs "behind the end", the result, "error seeking in file"
+   put the result into tSaid
+   if the platform is "HTML5" then
+      -- (there a file goes to a place behind its end, and finds nothing)
+      TestAssertIs "behind the end", tSaid, "eof"
+   else
+      TestAssertIs "behind the end", tSaid, "error seeking in file"
+   end if
    close file tFile
 end TestReadAtUntil
 
