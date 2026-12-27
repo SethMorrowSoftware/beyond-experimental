@@ -165,9 +165,6 @@ a picture of the main one
   Main is on screen 1
   --
   a picture of 20x10, in the middle 220,60,60
-  ? suspendStack of Main
-  ? focusOut of Main
-  ? resumeStack of Main
   open are Main; the topStack is Main, the defaultStack Exchange
 
 the backdrop beside a panel at the left
