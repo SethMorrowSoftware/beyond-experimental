@@ -16,17 +16,36 @@
 
 # Screenshots of the IDE's own windows (palettes, inspector, editors,
 # dialogs, a tooltip) in a published release, with the system light and
-# dark, on Windows, Linux and both kinds of Mac (and macOS 26): tools/ci/ui_tour.py starts
-# the release's IDE with tools/ci/ui-tour.livecodescript, which opens the
-# windows one by one and snapshots the screen around each. The snapshots
-# are printed into the log (tools/ci/print_images.py puts them back
-# together from a saved log) and uploaded with a page that shows each
-# window light and dark side by side (tools/ci/ui_tour_page.py; the job
-# summary links the download). Run it by hand on a release; it
-# also runs on a pull request that changes the tour itself, where what the
-# release gets wrong (perhaps what the pull request fixes) shows as a
-# warning instead of failing: the pull request's own builds run the tour on
-# their IDE.
+# dark, on Windows, both kinds of Linux and both kinds of Mac (and
+# macOS 26): tools/ci/ui_tour.py starts the release's IDE with
+# tools/ci/ui-tour.livecodescript, which opens the windows one by one and
+# snapshots the screen around each. The snapshots are printed into the log
+# (tools/ci/print_images.py puts them back together from a saved log) and
+# uploaded with a page that shows each window light and dark side by side
+# (tools/ci/ui_tour_page.py; the job summary links the download). Run it by
+# hand on a release, on all the machines or on one ("runner"). With
+# "pictures" at "added" it takes those no build takes instead: the menus,
+# open, the small dialogs, the Script Editor's panes, every section of the
+# Inspector for each kind of object and the system's own dialogs
+# (tools/ci/ui_tour_more.py), and at "all" the tour's windows with them; the
+# log then also says which words of the windows do not fit, lie over others
+# or can hardly be read. With "scale" these are of a screen on which
+# everything is larger, as it is on many laptops: Windows at 125, 150 or
+# 200 percent, Linux at 200. "runner" has the machines, and three more: with
+# "-gtk3" at its end a Linux machine takes the second download for Linux,
+# the one with GTK 3, and "web" is the web IDE, in Chromium
+# (tools/ci/ui_tour_more_web.py): the release's, or of a nightly or another
+# commit of main the one that main's Web IDE run has kept, for as long as
+# GitHub keeps it. In place of a release "tag" can also be the number of a
+# build's run, of main or of a pull request: then it is the package that the
+# run has kept (Build (Windows), (macOS) and (Linux), GTK 3 build (Linux),
+# Web IDE screenshots). With "ide", a branch or a commit of OXT-Beyond, the
+# release has the IDE of that: a change to the IDE's own scripts and stacks
+# can be seen on a Mac and on Windows with no build (tools/ci/lay_ide.py).
+# It also runs on a pull request that changes the tour
+# itself, where what the release gets wrong (perhaps what the pull request
+# fixes) shows as a warning instead of failing: the pull request's own
+# builds run the tour on their IDE.
 name: IDE screenshots (release)
 
 on:
@@ -41,86 +60,172 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: The release to look at (for example v0.2.4-rc.1); empty for the latest one
+        description: The release to look at, OXT-Beyond's or Experimental's (for example v0.2.10); empty for Experimental's latest one. Also the number of a build's run, for the package it made, and for the web IDE a commit of main, or main
+        type: string
+        default: ''
+      runner:
+        description: "The machine to run on (all: every one, with the first download for Linux); gtk3: the second download, with GTK 3; web: the web IDE in a browser, with \"added\" or \"all\""
+        type: choice
+        options: [all, windows-2022, ubuntu-24.04, ubuntu-24.04-gtk3, ubuntu-24.04-arm, ubuntu-24.04-arm-gtk3, macos-15, macos-15-intel, macos-26, web]
+        default: all
+      pictures:
+        description: "tour: as the builds take, with the everyday tasks; added: the menus, small dialogs and panes that no build photographs; all: the tour's windows and the added ones"
+        type: choice
+        options: [tour, added, all]
+        default: tour
+      only:
+        description: With "added" or "all", some of the steps, commas between them (kMoreSteps in tools/ci/ui-tour-more.livecodescript); empty for all
+        type: string
+        default: ''
+      scale:
+        description: With "added" or "all", how large the system shows everything, in percent (Linux takes 200 only, the Macs none)
+        type: choice
+        options: ['100', '125', '150', '200']
+        default: '100'
+      ide:
+        description: A branch, tag or commit of OpenXTalk-Beyond whose IDE is laid over the release's, to see a change to the IDE's own files with no build; empty for the release as it is
         type: string
         default: ''
 
 permissions:
   contents: read
+  # (what a build made is a file of its run's)
+  actions: read
 
 concurrency:
-  group: ui-tour-${{ github.ref }}
+  # (the tour and the added pictures, two machines, two IDEs or two scales
+  # are runs of their own)
+  group: ui-tour-${{ github.ref }}-${{ inputs.runner || 'all' }}-${{ inputs.ide }}-${{ inputs.pictures || 'tour' }}-${{ inputs.scale || '100' }}
   cancel-in-progress: true
 
 jobs:
   tour:
-    name: ${{ matrix.platform }} (${{ matrix.runner }})
+    name: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: win-x86_64
-            runner: windows-2022
-            asset: win-x86_64-portable.zip
-          - platform: linux-x86_64
-            runner: ubuntu-24.04
-            asset: linux-x86_64.tar.xz
-          - platform: mac-universal
-            runner: macos-15
-            asset: mac-universal.zip
-          - platform: mac-universal
-            runner: macos-15-intel
-            asset: mac-universal.zip
-          - platform: mac-universal
-            runner: macos-26
-            asset: mac-universal.zip
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 75
+        runner: ${{ fromJSON((inputs.runner || 'all') == 'all' && '["windows-2022", "ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "macos-15-intel", "macos-26"]' || format('["{0}"]', inputs.runner)) }}
+    runs-on: ${{ fromJSON('{"web":"ubuntu-24.04","ubuntu-24.04-gtk3":"ubuntu-24.04","ubuntu-24.04-arm-gtk3":"ubuntu-24.04-arm"}')[matrix.runner] || matrix.runner }}
+    # (the tour and the everyday tasks take an hour at most; all the
+    # pictures of an Intel Mac, light and dark, one and a half)
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
+    env:
+      PLATFORM: ${{ matrix.runner == 'web' && 'web' || startsWith(matrix.runner, 'windows') && 'win-x86_64' || startsWith(matrix.runner, 'macos') && 'mac-universal' || contains(matrix.runner, '-arm') && 'linux-arm64' || 'linux-x86_64' }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
+      # (a build keeps the packages of a platform together, under a name that
+      # has the platform's in it, and "-gtk3" as theirs do)
       - name: Download the release
+        if: matrix.runner != 'web'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: SethMorrowSoftware/beyond-experimental
           TAG: ${{ inputs.tag }}
-          ASSET: ${{ matrix.asset }}
+          GTK3: ${{ endsWith(matrix.runner, '-gtk3') && '-gtk3' || '' }}
         run: |
+          case $PLATFORM in
+            win-*) ASSET=$PLATFORM-portable.zip ;;
+            mac-*) ASSET=$PLATFORM.zip ;;
+            *) ASSET=$PLATFORM$GTK3.tar.xz ;;
+          esac
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release list --repo "$REPO" --limit 30 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]' | head -n 1)
+          fi
+          mkdir -p "$RUNNER_TEMP/dist"
+          if [[ $TAG =~ ^[0-9]{11,20}$ ]]; then
+            echo "The build of run $TAG"
+            echo "RELEASE_TAG=run $TAG" >> "$GITHUB_ENV"
+            gh run download "$TAG" --repo "$GITHUB_REPOSITORY" --name "OXT-Beyond-$PLATFORM$GTK3" --dir "$RUNNER_TEMP/dist"
+          else
+            echo "Release: $TAG"
+            echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+            # (OXT-Beyond's own, v0.2.10 say, are in the other repository)
+            gh release download "$TAG" --repo "$REPO" --pattern "*-$ASSET" --dir "$RUNNER_TEMP/dist" ||
+              gh release download "$TAG" --repo SethMorrowSoftware/OpenXTalk-Beyond --pattern "*-$ASSET" --dir "$RUNNER_TEMP/dist"
+          fi
+          ls -l "$RUNNER_TEMP/dist"
+          cd "$RUNNER_TEMP/dist"
+          echo "PACKAGE=$(pwd -W 2>/dev/null || pwd)/$(ls *-"$ASSET")" >> "$GITHUB_ENV"
+
+      # A release has the web IDE among its files. Of a nightly, or of a
+      # commit, it is what the newest Web IDE run of main kept that was of
+      # the commit or of one before it (web-ide.yml runs on main in a night
+      # when what the web IDE is made of has changed), in the repository that
+      # builds main or, for older ones, the public one. (The number of a run
+      # has eleven digits: a commit's first few could be digits only as well)
+      - name: Download the web IDE
+        if: matrix.runner == 'web'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: SethMorrowSoftware/beyond-experimental
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/dist"
           if [ -z "$TAG" ]; then
             TAG=$(gh release list --repo "$REPO" --limit 30 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]' | head -n 1)
           fi
           echo "Release: $TAG"
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/dist"
-          gh release download "$TAG" --repo "$REPO" --pattern "*-$ASSET" --dir "$RUNNER_TEMP/dist"
+          if [[ $TAG =~ ^[0-9]{11,20}$ ]]; then
+            gh run download "$TAG" --repo "$GITHUB_REPOSITORY" --name OXT-Beyond-web-ide --dir "$RUNNER_TEMP/dist"
+          elif ! gh release download "$TAG" --repo "$REPO" --pattern '*-web-ide.zip' --dir "$RUNNER_TEMP/dist"; then
+            for repo in "$(python3 tools/ci/publish_public.py --source-of "$REPO")" "$REPO"; do
+              commits=$(gh api "repos/$repo/commits?sha=$TAG&per_page=100" --jq '.[].sha') || continue
+              runs=$(gh api "repos/$repo/actions/workflows/web-ide.yml/runs?branch=main&status=success&per_page=100" \
+                       --jq '.workflow_runs[] | "\(.head_sha) \(.id)"') || continue
+              # (the newest first, both of them)
+              run=$(awk 'NR == FNR {if (!($1 in run)) run[$1] = $2; next} $1 in run {print run[$1], $1; exit}' \
+                      <(echo "$runs") <(echo "$commits"))
+              echo "$repo: Web IDE run ${run:-none}"
+              if [ -n "$run" ] && gh run download "${run% *}" --repo "$repo" --name OXT-Beyond-web-ide --dir "$RUNNER_TEMP/dist"; then
+                (cd "$RUNNER_TEMP/dist" && sha256sum -c SHA256SUMS)
+                break
+              fi
+            done
+          fi
           ls -l "$RUNNER_TEMP/dist"
-          cd "$RUNNER_TEMP/dist"
-          echo "PACKAGE=$(pwd -W 2>/dev/null || pwd)/$(ls *-"$ASSET")" >> "$GITHUB_ENV"
+          package=$(ls "$RUNNER_TEMP"/dist/*-web-ide.zip)
+          echo "PACKAGE=$package" >> "$GITHUB_ENV"
+
+      - name: Install Playwright and Chromium
+        if: matrix.runner == 'web'
+        env:
+          PLAYWRIGHT_VERSION: 1.56.0
+        run: |
+          python3 -m venv "$RUNNER_TEMP/playwright"
+          "$RUNNER_TEMP/playwright/bin/python" -m pip install --quiet "playwright==$PLAYWRIGHT_VERSION"
+          bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" --playwright "$RUNNER_TEMP/playwright/bin/python" chromium
 
       # The runtime libraries, Xvfb, and the Adwaita GTK 2 themes, light and
-      # dark, as a desktop Linux has them; xdotool closes the menu of the
-      # tour's menu-marks step
+      # dark, as a desktop Linux has them (GTK 3 has its own); xdotool closes
+      # the menu of the tour's menu-marks step, and opens and closes those of
+      # the added steps, which ImageMagick's import photographs
       - name: Install Xvfb, the GTK themes and the runtime libraries
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.runner != 'web'
         run: |
           # (apt's lists, tried again if a package server is out for a while,
           # and public name servers too if the runner's own give no answer
           # for the package servers: tools/ci/apt-install.sh)
           bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" --update
-          pkgs=(xvfb xauth gnome-themes-extra gtk2-engines-pixbuf fonts-dejavu-core xdotool)
+          pkgs=(xvfb xauth gnome-themes-extra gtk2-engines-pixbuf fonts-dejavu-core xdotool imagemagick)
+          # (the package's own list, which has GTK 2 or GTK 3 as its engine
+          # does; an old release has none)
+          tar -xJOf "$PACKAGE" --wildcards --occurrence=1 '*/linux/libraries.txt' > "$RUNNER_TEMP/libraries.txt" ||
+            cp Installer/linux/libraries.txt "$RUNNER_TEMP/libraries.txt"
           while read -r soname use deb rpm rest; do
             case $soname in ''|'#'*) continue ;; esac
             if apt-cache show --no-all-versions "${deb}t64" > /dev/null 2>&1; then
               deb="${deb}t64"
             fi
             case " ${pkgs[*]} " in *" $deb "*) ;; *) pkgs+=("$deb") ;; esac
-          done < Installer/linux/libraries.txt
+          done < "$RUNNER_TEMP/libraries.txt"
           bash "$GITHUB_WORKSPACE/tools/ci/apt-install.sh" "${pkgs[@]}"
 
       - name: Extract the app
@@ -130,10 +235,34 @@ jobs:
           ditto -x -k "$PACKAGE" "$RUNNER_TEMP/oxt-test"
           echo "LAYOUT=--install=$RUNNER_TEMP/oxt-test" >> "$GITHUB_ENV"
 
-      - name: IDE screenshots, light
-        continue-on-error: ${{ github.event_name == 'pull_request' }}
+      # (nothing of the other IDE is run here but in the release's own
+      # engine, as the release's would be: the tools are this checkout's.
+      # Only its two folders: Windows refuses the long names of others)
+      - name: Check out the other IDE
+        if: ${{ inputs.ide != '' && matrix.runner != 'web' }}
+        uses: actions/checkout@v7
+        with:
+          repository: SethMorrowSoftware/OpenXTalk-Beyond
+          ref: ${{ inputs.ide }}
+          path: other-ide
+          persist-credentials: false
+          sparse-checkout: |
+            ide
+            ide-support
+
+      - name: Lay it over the release's
+        if: ${{ inputs.ide != '' && matrix.runner != 'web' }}
         env:
-          PLATFORM: ${{ matrix.platform }}
+          IDE: ${{ inputs.ide }}
+        run: |
+          py=python3
+          [ "$RUNNER_OS" = Windows ] && py=python
+          "$py" tools/ci/lay_ide.py ${LAYOUT:---package=$PACKAGE} --platform "$PLATFORM" --ide other-ide --github-env "$GITHUB_ENV"
+          echo "RELEASE_TAG=$RELEASE_TAG with the IDE of $IDE" >> "$GITHUB_ENV"
+
+      - name: IDE screenshots, light
+        if: ${{ matrix.runner != 'web' && (inputs.pictures || 'tour') == 'tour' }}
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: |
           py=python3
           [ "$RUNNER_OS" = Windows ] && py=python
@@ -141,10 +270,8 @@ jobs:
             --appearance light --out "$RUNNER_TEMP/ui-tour/light"
 
       - name: IDE screenshots, dark
-        if: always()
+        if: ${{ always() && matrix.runner != 'web' && (inputs.pictures || 'tour') == 'tour' }}
         continue-on-error: ${{ github.event_name == 'pull_request' }}
-        env:
-          PLATFORM: ${{ matrix.platform }}
         run: |
           py=python3
           [ "$RUNNER_OS" = Windows ] && py=python
@@ -155,10 +282,8 @@ jobs:
       # with the system's mouse and keyboard, each asserted and snapshot
       # (tools/ci/everyday-tasks.livecodescript), light then dark
       - name: Everyday IDE tasks
-        if: always()
+        if: ${{ always() && matrix.runner != 'web' && (inputs.pictures || 'tour') == 'tour' }}
         continue-on-error: ${{ github.event_name == 'pull_request' }}
-        env:
-          PLATFORM: ${{ matrix.platform }}
         run: |
           py=python3
           [ "$RUNNER_OS" = Windows ] && py=python
@@ -173,13 +298,53 @@ jobs:
             exit 1
           fi
 
+      # What neither of them photographs, light then dark, where the page
+      # below looks for the tour's (tools/ci/ui_tour_more.py); with "all"
+      # the tour's own windows before them
+      - name: The added IDE screenshots
+        if: ${{ matrix.runner != 'web' && (inputs.pictures == 'added' || inputs.pictures == 'all') }}
+        env:
+          ONLY: ${{ inputs.only }}
+          SCALE: ${{ inputs.scale }}
+          WITH_TOUR: ${{ inputs.pictures == 'all' && '--with-tour' || '' }}
+        run: |
+          py=python3
+          [ "$RUNNER_OS" = Windows ] && py=python
+          failed=()
+          for appearance in light dark; do
+            "$py" tools/ci/ui_tour_more.py ${LAYOUT:---package=$PACKAGE} --platform "$PLATFORM" $WITH_TOUR \
+              --appearance "$appearance" --only "$ONLY" --scale "$SCALE" --out "$RUNNER_TEMP/ui-tour/$appearance" || failed+=("$appearance")
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "::error::a step of the added IDE screenshots failed, or a window of the IDE's had a script error, in ${failed[*]}"
+            exit 1
+          fi
+
+      # The same of the web IDE. (web-ide.yml has a tour of its own for each
+      # build: "tour" is not for it, and takes what "all" does)
+      - name: The added IDE screenshots in the web IDE
+        if: matrix.runner == 'web'
+        env:
+          ONLY: ${{ inputs.only }}
+          WITH_TOUR: ${{ inputs.pictures != 'added' && '--with-tour' || '' }}
+        run: |
+          failed=()
+          for appearance in light dark; do
+            "$RUNNER_TEMP/playwright/bin/python" tools/ci/ui_tour_more_web.py --site "$PACKAGE" $WITH_TOUR \
+              --appearance "$appearance" --only "$ONLY" --out "$RUNNER_TEMP/ui-tour/$appearance" || failed+=("$appearance")
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "::error::not every step of the added screenshots of the web IDE was run to its end, in ${failed[*]}"
+            exit 1
+          fi
+
       # For a person to look through: a page with each window light and
       # dark side by side (tools/ci/ui_tour_page.py), uploaded with the
       # snapshots and linked from the job summary
       - name: Review page
         if: always()
         env:
-          TITLE: ${{ matrix.platform }} (${{ matrix.runner }})
+          TITLE: ${{ env.PLATFORM }} (${{ matrix.runner }})
         run: |
           py=python3
           [ "$RUNNER_OS" = Windows ] && py=python
@@ -190,7 +355,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ui-tour-${{ matrix.platform }}-${{ matrix.runner }}
+          name: ui-tour-${{ env.PLATFORM }}-${{ matrix.runner }}
           path: ${{ runner.temp }}/ui-tour
           if-no-files-found: ignore
           retention-days: 14
@@ -198,7 +363,7 @@ jobs:
       - name: Link in the summary
         if: always()
         env:
-          TITLE: ${{ matrix.platform }} (${{ matrix.runner }})
+          TITLE: ${{ env.PLATFORM }} (${{ matrix.runner }})
           URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
           py=python3
