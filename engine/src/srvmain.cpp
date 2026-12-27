@@ -347,9 +347,8 @@ bool X_init(const X_init_options& p_options)
 #ifdef _WINDOWS_SERVER
 	// MW-2011-07-26: Make sure errno pointer is initialized - this won't be
 	//   if the engine is running through the plugin.
-	extern int *g_mainthread_errno;
-	if (g_mainthread_errno == nil)
-		g_mainthread_errno = _errno();
+	if (!MCWindowsHasErrno())
+		MCWindowsUseErrnoOfThisThread();
 
 	// Call to _wgetenv needed to initialise the WCHAR environment variables
 	wchar_t *t_dummy;

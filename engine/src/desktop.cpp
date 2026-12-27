@@ -36,6 +36,7 @@
 #include "globals.h"
 #include "currentstacks.h"
 #include "lockmessages.h"
+#include "mainloop.h"
 #include "engine-settings.h"
 #include "inputstate.h"
 #include "dragdrop.h"
@@ -59,35 +60,15 @@
 
 #if defined(FEATURE_PLATFORM_APPLICATION)
 
-// Respring support: defined in dskmain.cpp and set by respring.cpp in
-// development builds. The Windows and Linux main loops check it the same way.
-extern Boolean (*MCRespringIsPendingPtr)(void);
-extern Boolean (*MCRespringDoRespringPtr)(void);
-extern Boolean MCRespringInProgress;
-
-// Runs a pending respring; returns true if one ran
-static bool MCPlatformRunPendingRespring(void)
-{
-	if (MCRespringIsPendingPtr == nil || !MCRespringIsPendingPtr())
-		return false;
-
-	MCRespringInProgress = True;
-	MCRespringDoRespringPtr();
-	MCRespringInProgress = False;
-	MCEngineCancelQuit();
-	MCexitall = False;
-	return true;
-}
-
 void X_main_loop(void)
 {
 	// A pending respring runs first: OpenXTalk Lite's macOS respring quits, to
 	// unwind the handlers before it runs
 	for (;;)
 	{
-		if (MCPlatformRunPendingRespring())
+		if (MCMainLoopRunRespring())
 			continue;
-		if (MCEngineIsQuitting() && !MCRespringInProgress)
+		if (MCEngineIsQuitting() && !MCMainLoopIsInRespring())
 			break;
 		X_main_loop_iteration();
 	}
@@ -168,12 +149,12 @@ void MCPlatformHandleApplicationResume(void)
 
 void MCPlatformHandleApplicationRun(bool& r_continue)
 {
-	if (!MCPlatformRunPendingRespring())
+	if (!MCMainLoopRunRespring())
 	{
 		X_main_loop_iteration();
 		// OpenXTalk Lite's macOS respring quits to unwind the handlers: run it
 		// now rather than end
-		MCPlatformRunPendingRespring();
+		MCMainLoopRunRespring();
 	}
     r_continue = !MCEngineIsQuitting();
 }

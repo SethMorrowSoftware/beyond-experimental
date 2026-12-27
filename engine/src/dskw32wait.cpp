@@ -23,6 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "dskw32wait.h"
 #include "socket.h"
+#include "socket_events.h"
 #include "wakeup.h"
 
 #include <math.h>
@@ -51,17 +52,14 @@ HANDLE MCWindowsGetWakeUpEvent(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// What the sockets of an engine without windows set (dskw32.cpp)
-extern HANDLE g_socket_wakeup;
-
 static void sleep_until_woken(double p_seconds)
 {
 	HANDLE t_handles[2];
 	DWORD t_count = 0;
 	if (s_wake_up != nullptr)
 		t_handles[t_count++] = s_wake_up;
-	if (g_socket_wakeup != nullptr)
-		t_handles[t_count++] = g_socket_wakeup;
+	if (MCWindowsGetSocketEvent() != nullptr)
+		t_handles[t_count++] = MCWindowsGetSocketEvent();
 
 	// Whole milliseconds, rounded up so that a short wait still waits; a wait of
 	// INFINITE would never end.

@@ -64,6 +64,7 @@
 
 #include "w32dc.h"
 #include "w32dsk-legacy.h"
+#include "socket_events.h"
 #include "dskw32files.h"
 #include "dskw32path.h"
 #include "dskw32process.h"
@@ -87,7 +88,18 @@
 
 //////////////////////////////////////////////////////////////////////////////////
 
-int *g_mainthread_errno;
+// That of the thread or fiber that scripts run on
+static int *s_errno = nullptr;
+
+void MCWindowsUseErrnoOfThisThread(void)
+{
+	s_errno = _errno();
+}
+
+bool MCWindowsHasErrno(void)
+{
+	return s_errno != nullptr;
+}
 
 //////////////////////////////////////////////////////////////////////////////////
 
@@ -116,10 +128,19 @@ uint32_t MCOSVersionGetCurrent(void)
 }
 
 
-// MW-2005-02-22: Make these global for the code of the sockets (socket_*.cpp)
 static Boolean wsainited = False;
-HWND sockethwnd;
-HANDLE g_socket_wakeup;
+static HWND s_socket_window = NULL;
+static HANDLE s_socket_event = NULL;
+
+HWND MCWindowsGetSocketWindow(void)
+{
+	return s_socket_window;
+}
+
+HANDLE MCWindowsGetSocketEvent(void)
+{
+	return s_socket_event;
+}
 
 Boolean wsainit()
 {
@@ -139,16 +160,16 @@ Boolean wsainit()
 			MCScriptResultClear();
 #ifdef _WINDOWS_DESKTOP
 			if (MCStartupHasUI())
-				sockethwnd = CreateWindowA(MC_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,
+				s_socket_window = CreateWindowA(MC_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,
 										   8, 8, NULL, NULL, MChInst, NULL);
 #endif
 			// Without a user interface (-ui, and the server engine) the sockets
 			// signal this event (WSAEventSelect) instead of sending messages
-			// to sockethwnd, and Poll waits for it. Creating it was lost when
+			// to that window, and Poll waits for it. Creating it was lost when
 			// w32spec.cpp was removed in 2016: since then WSAEventSelect failed
 			// on its NULL handle, so accept connections never listened.
-			if (!MCStartupHasUI() && g_socket_wakeup == NULL)
-				g_socket_wakeup = CreateEvent(NULL, FALSE, FALSE, NULL);
+			if (!MCStartupHasUI() && s_socket_event == NULL)
+				s_socket_event = CreateEvent(NULL, FALSE, FALSE, NULL);
 		}
 	}
 	MCS_seterrno(0);
@@ -654,14 +675,14 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     
     virtual int GetErrno(void)
     {
-        return *g_mainthread_errno;
+        return *s_errno;
     }
     
     // MW-2007-12-14: [[ Bug 5113 ]] Slow-down on mathematical operations - make sure
     //   we access errno directly to stop us having to do a thread-local-data lookup.
     virtual void SetErrno(int p_errno)
     {
-        *g_mainthread_errno = p_errno;
+        *s_errno = p_errno;
     }
     
     virtual void LaunchDocument(MCStringRef p_document)

@@ -43,8 +43,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mblandroidutil.h"
 #include "mblsyntax.h"
 
-extern MCAndroidDeviceConfiguration s_device_configuration;
-
 ////////////////////////////////////////////////////////////////////////////////
 
 typedef enum
@@ -156,10 +154,11 @@ static MCAndroidDisplayOrientation s_landscape_display_map[] = {
 
 static MCAndroidDisplayOrientation android_display_orientation_from_rotation(MCAndroidDisplayFormat p_format, int p_rotation)
 {
-	if (s_device_configuration.have_orientation_map)
+	const int *t_map = MCAndroidGetOrientationMap();
+	if (t_map != nullptr)
 	{
 		for (uint32_t i = 0; i < 4; i++)
-			if (s_device_configuration.orientation_map[i] == p_rotation)
+			if (t_map[i] == p_rotation)
 				return (MCAndroidDisplayOrientation) i;
 	}
     
@@ -180,10 +179,11 @@ static MCAndroidDisplayOrientation android_device_orientation_from_rotation(MCAn
 	if (p_rotation == -1)
 		return kMCDisplayOrientationFaceUp;
 
-	if (s_device_configuration.have_orientation_map)
+	const int *t_map = MCAndroidGetOrientationMap();
+	if (t_map != nullptr)
 	{
 		for (uint32_t i = 0; i < 4; i++)
-			if (s_device_configuration.orientation_map[i] == p_rotation)
+			if (t_map[i] == p_rotation)
 				return (MCAndroidDisplayOrientation) i;
 	}
 

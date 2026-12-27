@@ -57,6 +57,7 @@ Software Foundation. */
 #include "scriptresult.h"
 #include "currentstacks.h"
 #include "lockmessages.h"
+#include "mainloop.h"
 #include "startup.h"
 #include "inputstate.h"
 #include "messagepath.h"
@@ -96,26 +97,12 @@ Boolean MCRespringIsPending(void)
     return s_respring_pending;
 }
 
-// OXT-Beyond: every platform's main loop calls the respring through these
-// pointers (desktop.cpp on macOS), so that the standalone and installer
-// engines, which do not link this file, need no respring code
-// Function pointers in dskmain.cpp — register ourselves at startup
-#if defined(__EMSCRIPTEN__)
-// OXT-Beyond: the web IDE's engine has no dskmain.cpp, and its main loop
-// (em-dc-mainloop.cpp) never respins, so the pointers are defined here
-// and nothing calls them: _internal respring does nothing on the web
-Boolean (*MCRespringIsPendingPtr)(void) = nil;
-Boolean (*MCRespringDoRespringPtr)(void) = nil;
-#else
-extern Boolean (*MCRespringIsPendingPtr)(void);
-extern Boolean (*MCRespringDoRespringPtr)(void);
-#endif
-
-// Auto-register via static initializer
+// The standalone and installer engines do not link this file: the main loop is told of it here
+// (mainloop.h). The web IDE's engine has a main loop of its own (em-dc-mainloop.cpp) that never
+// asks: _internal respring does nothing on the web.
 static struct MCRespringRegistrar {
     MCRespringRegistrar() {
-        MCRespringIsPendingPtr = MCRespringIsPending;
-        MCRespringDoRespringPtr = MCRespringDoRespring;
+        MCMainLoopSetRespring(MCRespringIsPending, MCRespringDoRespring);
     }
 } s_respring_registrar;
 

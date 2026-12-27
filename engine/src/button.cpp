@@ -74,8 +74,6 @@ MCImage *MCButton::macrbhilite = NULL;
 MCImage *MCButton::macrbhilitetrack = NULL;
 uint2 MCButton::focusedtab = MAXUINT2;
 
-bool MCmenupoppedup = false;
-
 const Keynames MCButton::button_keys[] =
     {
         {XK_F1, "f1"},
@@ -1424,9 +1422,9 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		//   loop, so lets try it the other way round.
 		// MW-2008-03-27; [[ Bug 6225 ]] Make sure we send a mouseUp in this case
 		//   by setting the menupoppedup global.
-		MCmenupoppedup = true;
+		MCMenusSetInMouseUp(true);
 		menu->menumup(which, &t_pick, menuhistory);
-		MCmenupoppedup = false;
+		MCMenusSetInMouseUp(false);
 		if (isdeleted())
 			return True;
 		if (state & CS_IGNORE_MENU)
@@ -1525,7 +1523,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 	//   finishes however it might not so watch out for more bugs...
 	// MW-2008-03-19: [[ Bug 6164 ]] Make sure that it this mup was a result of closing a
 	//   popup, we send a mouseUp message.
-	if (!MCmenupoppedup && !(state & CS_MFOCUSED))
+	if (!MCMenusAreInMouseUp() && !(state & CS_MFOCUSED))
 	{
 		// MW-2008-02-26: [[ Bug 5901 ]] If we auto-hilite then reset the hilite failure
 		//   to do this causes hilite to stick when popup is called from within a mouseDown

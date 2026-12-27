@@ -45,15 +45,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "socket.h"
+#include "socket_events.h"
 #include "socket_list.h"
 #include "socket_system.h"
 
 extern real8 curtime;
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-extern HWND sockethwnd;
 extern "C" char *strdup(const char *);
-extern HANDLE g_socket_wakeup;
 #endif
 
 #define READ_SOCKET_SIZE  4096
@@ -93,10 +92,10 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 			if (!MCStartupHasUI())
 			{
 				s->doread = True;
-				SetEvent(g_socket_wakeup);
+				SetEvent(MCWindowsGetSocketEvent());
 			}
 			else
-				PostMessageA(sockethwnd, s->windowmessage(), s->fd, FD_OOB);
+				PostMessageA(MCWindowsGetSocketWindow(), s->windowmessage(), s->fd, FD_OOB);
 #else
 			s->doread = True;
 #endif

@@ -249,7 +249,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/desktop-menu.cpp:136](engine/src/desktop-menu.cpp#L136) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
 - [engine/src/desktop-stack.cpp:88](engine/src/desktop-stack.cpp#L88) `case WM_DRAWER: // COCOA-TODO: Implement drawers`
 - [engine/src/desktop-stack.cpp:237](engine/src/desktop-stack.cpp#L237) `COCOA-TODO: Make sure contained views also scroll (?)`
-- [engine/src/desktop.cpp:631](engine/src/desktop.cpp#L631) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
+- [engine/src/desktop.cpp:612](engine/src/desktop.cpp#L612) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:234](engine/src/dispatch.cpp#L234) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:273](engine/src/dispatch.cpp#L273) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:597](engine/src/dispatch.cpp#L597) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
@@ -345,7 +345,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/mblandroidjava.cpp:1343](engine/src/mblandroidjava.cpp#L1343) `TODO`
 - [engine/src/mblandroidjava.cpp:1348](engine/src/mblandroidjava.cpp#L1348) `TODO`
 - [engine/src/mblandroidjava.cpp:1353](engine/src/mblandroidjava.cpp#L1353) `TODO`
-- [engine/src/mblandroidmisc.cpp:1408](engine/src/mblandroidmisc.cpp#L1408) `TODO: doing this properly requires a JNI call`
+- [engine/src/mblandroidmisc.cpp:1402](engine/src/mblandroidmisc.cpp#L1402) `TODO: doing this properly requires a JNI call`
 - [engine/src/mblandroidstore.cpp:474](engine/src/mblandroidstore.cpp#L474) `TODO - handle errors`
 - [engine/src/mblandroidstore.cpp:586](engine/src/mblandroidstore.cpp#L586) `TODO - handle errors`
 - [engine/src/mcio.cpp:48](engine/src/mcio.cpp#L48) `TODO - update processes to use MCNameRef`
@@ -354,38 +354,38 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/mixin-refcounted.h:62](engine/src/mixin-refcounted.h#L62) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:70](engine/src/mixin-refcounted.h#L70) `TODO: atomic ops`
 - [engine/src/mode_development.cpp:430](engine/src/mode_development.cpp#L430) `TODO: Script Wiping`
-- [engine/src/module-canvas.cpp:157](engine/src/module-canvas.cpp#L157) `TODO - throw error on failure`
-- [engine/src/module-canvas.cpp:1282](engine/src/module-canvas.cpp#L1282) `TODO - implement describe`
-- [engine/src/module-canvas.cpp:2007](engine/src/module-canvas.cpp#L2007) `TODO - handle case of missing normal density image`
-- [engine/src/module-canvas.cpp:2179](engine/src/module-canvas.cpp#L2179) `TODO - ask Mark how to combine hash values`
-- [engine/src/module-canvas.cpp:2424](engine/src/module-canvas.cpp#L2424) `TODO - implement describe`
-- [engine/src/module-canvas.cpp:2550](engine/src/module-canvas.cpp#L2550) `TODO - ask Mark how to combine hash values`
-- [engine/src/module-canvas.cpp:2911](engine/src/module-canvas.cpp#L2911) `TODO - replace this with a binary search :)`
-- [engine/src/module-canvas.cpp:3096](engine/src/module-canvas.cpp#L3096) `TODO - implement describe`
-- [engine/src/module-canvas.cpp:3350](engine/src/module-canvas.cpp#L3350) `TODO - investigate error handling in libgraphics, libskia - don't think skia mem errors are tested for`
-- [engine/src/module-canvas.cpp:4112](engine/src/module-canvas.cpp#L4112) `TODO - implement describe`
-- [engine/src/module-canvas.cpp:4623](engine/src/module-canvas.cpp#L4623) `TODO - compare fonts`
-- [engine/src/module-canvas.cpp:4629](engine/src/module-canvas.cpp#L4629) `TODO - compute font hash`
-- [engine/src/module-canvas.cpp:4673](engine/src/module-canvas.cpp#L4673) `TODO - throw font creation error`
-- [engine/src/module-canvas.cpp:4740](engine/src/module-canvas.cpp#L4740) `TODO - confirm default font size - make configurable?`
-- [engine/src/module-canvas.cpp:4889](engine/src/module-canvas.cpp#L4889) `TODO - throw text measure error`
-- [engine/src/module-canvas.cpp:4960](engine/src/module-canvas.cpp#L4960) `TODO - check this cast to supertype?`
-- [engine/src/module-canvas.cpp:4965](engine/src/module-canvas.cpp#L4965) `TODO - throw error`
-- [engine/src/module-canvas.cpp:5025](engine/src/module-canvas.cpp#L5025) `TODO - throw canvas pop error`
-- [engine/src/module-canvas.cpp:5125](engine/src/module-canvas.cpp#L5125) `TODO - provide canvas description?`
-- [engine/src/module-canvas.cpp:5156](engine/src/module-canvas.cpp#L5156) `TODO - throw error`
-- [engine/src/module-canvas.cpp:5168](engine/src/module-canvas.cpp#L5168) `TODO - throw error`
-- [engine/src/module-canvas.cpp:5237](engine/src/module-canvas.cpp#L5237) `TODO - make stippled a property of solid paint instead of canvas`
-- [engine/src/module-canvas.cpp:5299](engine/src/module-canvas.cpp#L5299) `TODO - throw join style error`
-- [engine/src/module-canvas.cpp:5317](engine/src/module-canvas.cpp#L5317) `TODO - throw cap style error`
-- [engine/src/module-canvas.cpp:5362](engine/src/module-canvas.cpp#L5362) `TODO - throw dashes list type error`
+- [engine/src/module-canvas.cpp:155](engine/src/module-canvas.cpp#L155) `TODO - throw error on failure`
+- [engine/src/module-canvas.cpp:1280](engine/src/module-canvas.cpp#L1280) `TODO - implement describe`
+- [engine/src/module-canvas.cpp:2005](engine/src/module-canvas.cpp#L2005) `TODO - handle case of missing normal density image`
+- [engine/src/module-canvas.cpp:2177](engine/src/module-canvas.cpp#L2177) `TODO - ask Mark how to combine hash values`
+- [engine/src/module-canvas.cpp:2422](engine/src/module-canvas.cpp#L2422) `TODO - implement describe`
+- [engine/src/module-canvas.cpp:2548](engine/src/module-canvas.cpp#L2548) `TODO - ask Mark how to combine hash values`
+- [engine/src/module-canvas.cpp:2909](engine/src/module-canvas.cpp#L2909) `TODO - replace this with a binary search :)`
+- [engine/src/module-canvas.cpp:3094](engine/src/module-canvas.cpp#L3094) `TODO - implement describe`
+- [engine/src/module-canvas.cpp:3348](engine/src/module-canvas.cpp#L3348) `TODO - investigate error handling in libgraphics, libskia - don't think skia mem errors are tested for`
+- [engine/src/module-canvas.cpp:4110](engine/src/module-canvas.cpp#L4110) `TODO - implement describe`
+- [engine/src/module-canvas.cpp:4621](engine/src/module-canvas.cpp#L4621) `TODO - compare fonts`
+- [engine/src/module-canvas.cpp:4627](engine/src/module-canvas.cpp#L4627) `TODO - compute font hash`
+- [engine/src/module-canvas.cpp:4671](engine/src/module-canvas.cpp#L4671) `TODO - throw font creation error`
+- [engine/src/module-canvas.cpp:4738](engine/src/module-canvas.cpp#L4738) `TODO - confirm default font size - make configurable?`
+- [engine/src/module-canvas.cpp:4887](engine/src/module-canvas.cpp#L4887) `TODO - throw text measure error`
+- [engine/src/module-canvas.cpp:4958](engine/src/module-canvas.cpp#L4958) `TODO - check this cast to supertype?`
+- [engine/src/module-canvas.cpp:4963](engine/src/module-canvas.cpp#L4963) `TODO - throw error`
+- [engine/src/module-canvas.cpp:5023](engine/src/module-canvas.cpp#L5023) `TODO - throw canvas pop error`
+- [engine/src/module-canvas.cpp:5123](engine/src/module-canvas.cpp#L5123) `TODO - provide canvas description?`
+- [engine/src/module-canvas.cpp:5154](engine/src/module-canvas.cpp#L5154) `TODO - throw error`
+- [engine/src/module-canvas.cpp:5166](engine/src/module-canvas.cpp#L5166) `TODO - throw error`
+- [engine/src/module-canvas.cpp:5235](engine/src/module-canvas.cpp#L5235) `TODO - make stippled a property of solid paint instead of canvas`
+- [engine/src/module-canvas.cpp:5297](engine/src/module-canvas.cpp#L5297) `TODO - throw join style error`
+- [engine/src/module-canvas.cpp:5315](engine/src/module-canvas.cpp#L5315) `TODO - throw cap style error`
+- [engine/src/module-canvas.cpp:5360](engine/src/module-canvas.cpp#L5360) `TODO - throw dashes list type error`
 - [engine/src/module-canvas.h:26](engine/src/module-canvas.h#L26) `TODO - move to MCImageRep wrapper library`
 - [engine/src/module-canvas.h:78](engine/src/module-canvas.h#L78) `TODO - move to foundation library ?`
 - [engine/src/module-canvas.h:320](engine/src/module-canvas.h#L320) `TODO - Implement image operations`
 - [engine/src/module-canvas.h:363](engine/src/module-canvas.h#L363) `TODO - add skew?"`
-- [engine/src/module-engine.cpp:540](engine/src/module-engine.cpp#L540) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
+- [engine/src/module-engine.cpp:541](engine/src/module-engine.cpp#L541) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
 - [engine/src/object.cpp:646](engine/src/object.cpp#L646) `TODO: filter out the C1 control codes too`
-- [engine/src/object.cpp:1094](engine/src/object.cpp#L1094) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/object.cpp:1093](engine/src/object.cpp#L1093) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/object.h:1550](engine/src/object.h#L1550) `TODO[C++11] uint32_t m_part_id = 0;`
 - [engine/src/object.h:1553](engine/src/object.h#L1553) `TODO[2017-04-27] These constructors should be constexpr`
 - [engine/src/object.h:1554](engine/src/object.h#L1554) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
@@ -414,7 +414,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/segment.cpp:112](engine/src/segment.cpp#L112) `TODO: implement`
 - [engine/src/segment.cpp:431](engine/src/segment.cpp#L431) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
 - [engine/src/sha1.cpp:24](engine/src/sha1.cpp#L24) `TODO: can we do this in an endian-proof way?`
-- [engine/src/socket_events.cpp:273](engine/src/socket_events.cpp#L273) `TODO - look in to this further:`
+- [engine/src/socket_events.cpp:268](engine/src/socket_events.cpp#L268) `TODO - look in to this further:`
 - [engine/src/srvcgi.cpp:1131](engine/src/srvcgi.cpp#L1131) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:131](engine/src/srvscript.cpp#L131) `TODO[2017-02-06] This is fragile; FindFile() should be`
 - [engine/src/stack.cpp:510](engine/src/stack.cpp#L510) `COCOA-TODO: Remove dependence on ifdef`
@@ -444,19 +444,19 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
 - [engine/src/w32printer.cpp:559](engine/src/w32printer.cpp#L559) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/w32stack.cpp:273](engine/src/w32stack.cpp#L273) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`
-- [engine/src/widget-events.cpp:197](engine/src/widget-events.cpp#L197) `WIDGET-TODO: Reinstate FocusEnter`
-- [engine/src/widget-events.cpp:209](engine/src/widget-events.cpp#L209) `WIDGET-TODO: Reinstate FocusLeave`
-- [engine/src/widget-events.cpp:213](engine/src/widget-events.cpp#L213) `TODO: does the unfocus *always* happen before the next focus?`
-- [engine/src/widget-events.cpp:250](engine/src/widget-events.cpp#L250) `WIDGET-TODO: Reinstate keyDown`
-- [engine/src/widget-events.cpp:260](engine/src/widget-events.cpp#L260) `WIDGET-TODO: Reinstate keyUp`
-- [engine/src/widget-events.cpp:422](engine/src/widget-events.cpp#L422) `WIDGET-TODO: Reinstate DragStart`
-- [engine/src/widget-events.cpp:861](engine/src/widget-events.cpp#L861) `WIDGET-TODO: Reinstate DragMove`
-- [engine/src/widget-events.cpp:879](engine/src/widget-events.cpp#L879) `WIDGET-TODO: Reinstate DragEnter`
-- [engine/src/widget-events.cpp:909](engine/src/widget-events.cpp#L909) `WIDGET-TODO: Reinstate DragLeave`
-- [engine/src/widget-events.cpp:1073](engine/src/widget-events.cpp#L1073) `WIDGET-TODO: Reinstate keyDown`
-- [engine/src/widget-events.cpp:1075](engine/src/widget-events.cpp#L1075) `Todo: key gesture (shortcuts, accelerators, etc) processing`
-- [engine/src/widget-events.cpp:1107](engine/src/widget-events.cpp#L1107) `WIDGET-TODO: Reinstate keyUp`
-- [engine/src/widget-events.cpp:1109](engine/src/widget-events.cpp#L1109) `Todo: key gesture (shortcuts, accelerators, etc) processing`
+- [engine/src/widget-events.cpp:213](engine/src/widget-events.cpp#L213) `WIDGET-TODO: Reinstate FocusEnter`
+- [engine/src/widget-events.cpp:225](engine/src/widget-events.cpp#L225) `WIDGET-TODO: Reinstate FocusLeave`
+- [engine/src/widget-events.cpp:229](engine/src/widget-events.cpp#L229) `TODO: does the unfocus *always* happen before the next focus?`
+- [engine/src/widget-events.cpp:266](engine/src/widget-events.cpp#L266) `WIDGET-TODO: Reinstate keyDown`
+- [engine/src/widget-events.cpp:276](engine/src/widget-events.cpp#L276) `WIDGET-TODO: Reinstate keyUp`
+- [engine/src/widget-events.cpp:438](engine/src/widget-events.cpp#L438) `WIDGET-TODO: Reinstate DragStart`
+- [engine/src/widget-events.cpp:877](engine/src/widget-events.cpp#L877) `WIDGET-TODO: Reinstate DragMove`
+- [engine/src/widget-events.cpp:895](engine/src/widget-events.cpp#L895) `WIDGET-TODO: Reinstate DragEnter`
+- [engine/src/widget-events.cpp:925](engine/src/widget-events.cpp#L925) `WIDGET-TODO: Reinstate DragLeave`
+- [engine/src/widget-events.cpp:1089](engine/src/widget-events.cpp#L1089) `WIDGET-TODO: Reinstate keyDown`
+- [engine/src/widget-events.cpp:1091](engine/src/widget-events.cpp#L1091) `Todo: key gesture (shortcuts, accelerators, etc) processing`
+- [engine/src/widget-events.cpp:1123](engine/src/widget-events.cpp#L1123) `WIDGET-TODO: Reinstate keyUp`
+- [engine/src/widget-events.cpp:1125](engine/src/widget-events.cpp#L1125) `Todo: key gesture (shortcuts, accelerators, etc) processing`
 - [engine/src/widget-popup.cpp:382](engine/src/widget-popup.cpp#L382) `TODO - throw memory error`
 - [engine/src/widget-popup.cpp:477](engine/src/widget-popup.cpp#L477) `TODO - throw error`
 - [engine/src/widget-syntax.cpp:440](engine/src/widget-syntax.cpp#L440) `TODO - coordinate transform`

@@ -38,11 +38,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <string>
 
-#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-// Where the main thread has its error number (the engine's main sets this)
-extern int *g_mainthread_errno;
-#endif
-
 namespace
 {
 
@@ -58,7 +53,7 @@ protected:
 		if (MCsystem == nil)
 			MCS_preinit();
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-		g_mainthread_errno = _errno();
+		MCWindowsUseErrnoOfThisThread();
 #endif
 		ASSERT_TRUE(MCScriptResultInitialize());
 		m_a = Name("localhost:80");

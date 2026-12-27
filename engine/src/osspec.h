@@ -53,6 +53,14 @@ extern void MCS_init();
 extern void MCS_shutdown();
 extern void MCS_seterrno(int value);
 extern int MCS_geterrno(void);
+#ifdef _WINDOWS
+// MCS_geterrno and MCS_seterrno go to the errno of one thread or fiber directly, as looking for
+// the right one each time would make arithmetic slow. So this has to be called whenever scripts
+// begin to run on another one.
+extern void MCWindowsUseErrnoOfThisThread(void);
+// Whether that was done
+extern bool MCWindowsHasErrno(void);
+#endif
 extern uint32_t MCS_getsyserror(void);
 extern void MCS_alarm(real8 secs);
 extern void MCS_launch_document(MCStringRef docname);

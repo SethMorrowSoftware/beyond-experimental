@@ -82,10 +82,6 @@ int2 MCCard::startx;
 int2 MCCard::starty;
 MCObjptr *MCCard::removedcontrol;
 
-#ifdef _MAC_DESKTOP
-extern bool MCosxmenupoppedup;
-#endif
-
 ////////////////////////////////////////////////////////////////////////////////
 
 MCCard::MCCard()

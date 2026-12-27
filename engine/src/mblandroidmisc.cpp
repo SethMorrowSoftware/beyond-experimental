@@ -60,10 +60,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern int32_t g_android_keyboard_type;
-
-////////////////////////////////////////////////////////////////////////////////
-
 void MCQuit(void)
 {
 	// IM-2013-05-01: [[ BZ 10586 ]] send shutdown message when closing due
@@ -587,9 +583,7 @@ bool MCSystemSetKeyboardType(intenum_t p_type)
 {
     int32_t t_type = MCInterfaceAndroidKeyboardEnumFromMCExecEnum((MCInterfaceKeyboardType)p_type);
     
-    g_android_keyboard_type = t_type;
-    
-	MCAndroidEngineRemoteCall("setTextInputMode", "vi", nil, g_android_keyboard_type);
+	MCAndroidEngineRemoteCall("setTextInputMode", "vi", nil, t_type);
     
     return true;
 }

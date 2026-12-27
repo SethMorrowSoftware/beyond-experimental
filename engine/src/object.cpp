@@ -737,7 +737,6 @@ Boolean MCObject::mdown(uint2 which)
 		return False;
 }
 
-extern bool MCmenupoppedup;
 Boolean MCObject::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
@@ -759,10 +758,10 @@ Boolean MCObject::mup(uint2 which, bool p_release)
 		{
 			MCAutoStringRef t_pick;
 			uint2 menuhistory;
-			MCmenupoppedup = true;
+			MCMenusSetInMouseUp(true);
 			if (s_attached_menu.IsValid())
 				s_attached_menu->menumup(which, &t_pick, menuhistory);
-			MCmenupoppedup = false;
+			MCMenusSetInMouseUp(false);
 			closemenu(True, True);
 		}
 		return True;

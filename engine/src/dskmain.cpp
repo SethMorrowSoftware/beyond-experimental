@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "currentstacks.h"
 #include "messagepath.h"
 #include "engine-settings.h"
+#include "mainloop.h"
 #include "diagnostics.h"
 #include "callstack.h"
 #include "exec.h"
@@ -168,9 +169,8 @@ bool X_init(const X_init_options& p_options)
 #ifdef _WINDOWS_DESKTOP
 	// MW-2011-07-26: Make sure errno pointer is initialized - this won't be
 	//   if the engine is running through the plugin.
-	extern int *g_mainthread_errno;
-	if (g_mainthread_errno == nil)
-		g_mainthread_errno = _errno();
+	if (!MCWindowsHasErrno())
+		MCWindowsUseErrnoOfThisThread();
 #endif
 
 	////
@@ -378,12 +378,6 @@ bool X_init(const X_init_options& p_options)
 	return true;
 }
 
-// Respring support — function pointers set by respring.cpp in development
-// builds; shared by every desktop platform's X_main_loop.
-Boolean (*MCRespringIsPendingPtr)(void) = nil;
-Boolean (*MCRespringDoRespringPtr)(void) = nil;
-Boolean MCRespringInProgress = False;
-
 bool X_main_loop_iteration()
 {
     void *t_bottom;
@@ -395,7 +389,7 @@ bool X_main_loop_iteration()
 	// (A stack that is minimized is in the list of the open stacks like any other that is open.
 	// They were counted once more, and the count was wrong after a script had
 	// minimized or restored one: such an app never quit)
-	if (!MCscreen->hasmessages() && MCOpenStacksGetCount() == 0 && MCsockets.GetCount() == 0 && !MCRespringInProgress)
+	if (!MCscreen->hasmessages() && MCOpenStacksGetCount() == 0 && MCsockets.GetCount() == 0 && !MCMainLoopIsInRespring())
 	{
 		// MW-2005-11-01: We want to keep the result here so we call with send=True
 		//   (the result is used by the development environment bootstrap code)

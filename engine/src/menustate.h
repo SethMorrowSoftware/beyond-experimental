@@ -68,6 +68,11 @@ void MCMenusSetMenuObject(MCObject *p_object);
 // The menu of the object is closed: does nothing where another object is the one
 void MCMenusForgetMenuObject(MCObject *p_object);
 
+// Whether an open menu is being told that the mouse went up. A button in it hears of it then
+// (its mouseUp), though the mouse was not pressed on it but on what opened the menu.
+bool MCMenusAreInMouseUp(void);
+void MCMenusSetInMouseUp(bool p_in_mouse_up);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 #endif

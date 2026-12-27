@@ -33,6 +33,7 @@ struct MCMenuState
 	bool locked = false;
 
 	MCObjectHandle menu_object;
+	bool in_mouse_up = false;
 };
 
 static MCMenuState s_menus;
@@ -113,3 +114,13 @@ void MCMenusForgetMenuObject(MCObject *p_object)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+bool MCMenusAreInMouseUp(void)
+{
+	return s_menus . in_mouse_up;
+}
+
+void MCMenusSetInMouseUp(bool p_in_mouse_up)
+{
+	s_menus . in_mouse_up = p_in_mouse_up;
+}

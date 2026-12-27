@@ -960,8 +960,8 @@ A script test holds each of them (`mouse-messages`, `field-clicks`, `tab-key`,
 system's mouse and keyboard. The other tests of these files say what stays as it was, and pass on the engine
 before the change as well.
 
-**Other headers** had about sixty more variables that any file could change. About forty
-of them have an owner now or are gone
+**Other headers and files** had about seventy more variables that any file could change. More
+than fifty of them have an owner now or are gone
 (oxt-beyond/beyond-experimental-dev#NNN):
 
 | Part | Where | What was done |
@@ -969,12 +969,19 @@ of them have an owner now or are gone
 | What the server engine sends: the encoding and line endings of text, the headers and the cookies | `srvoutput.cpp` | Six variables that five files used. `srvcgi.cpp` asks for them when it sends. |
 | The request that the server engine answers, and its session | `srvcgi.cpp`, `exec-server.cpp`, `srvspec.cpp`, `srvmain.cpp` | Eleven variables: the document root, the folder, name and life of the session, what its cookie is sent with, the `errorMode` and the page. |
 | Whether a click was the third of three | `inputstate.cpp` | One variable that each platform defined. A web page asked another one that was never set, so that three quick clicks selected no line there. |
-| The Linux display, and what is dragged | `lnxdcs.cpp` | Asked of the screen. The names of the atoms of the code before GDK, which nothing defined, and `MCEPptr` are gone. |
+| The Linux display, and what is dragged | `lnxdcs.cpp` | Asked of the screen. `MCEPptr` is gone. |
 | Whether the IDE's first stack runs | `license.h` | One variable that seven files read. |
 | The widget whose code runs, and what tells widgets of events | `widget-ref.cpp`, `widget-events.cpp` | Two variables. |
+| The IDE that starts again in the same process | `mainloop.cpp` | Each platform had its own copy of two pointers and a mark in its main loop. Now they ask one function. |
+| Windows' error number, window for sockets and command line | `dskw32.cpp`, `dskw32main.cpp` | Four variables that files of the sockets, the server and the tests declared for themselves. |
+| Whether the mouse goes up in a menu | `menustate.cpp` | One variable of buttons that `object.cpp` declared for itself. |
+| How an Android device is held | `mblandroidorientation.cpp` | A table that another file declared for itself. The kind of keyboard, which nothing read, is gone. |
+| The English names of days and months | `date.cpp` | A Mac's file and Linux's declared it for themselves. |
+| What plays a sound on Windows | `aclip.cpp` | Two variables that no other file needs. |
 
 `server_check.py` asks the server engine for pages as a web server does, before the change
-and after it, and `test_server_output.cpp` holds the headers and cookies.
+and after it, `test_server_output.cpp` holds the headers and cookies, and `test_mainloop.cpp`
+the IDE's start in the same process.
 
 **Next:** `globals.h` is how the engine starts and ends now, and 319 files include it for
 the eighteen headers that it includes. They can include what they use. What is left in

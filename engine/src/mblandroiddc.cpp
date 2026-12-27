@@ -166,8 +166,6 @@ static bool s_engine_running = false;
 // which doDestroy waits for
 static bool s_engine_left = false;
 
-int32_t g_android_keyboard_type = 1;
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-01-31: [[ HiDPI ]] Refactor view_platform_updatewindowwithcallback to use
@@ -2627,10 +2625,14 @@ static const char *s_build_keys[] = {
 
 static MCStringRef *s_build_info = NULL;
 
-MCAndroidDeviceConfiguration s_device_configuration = {
-	false,
-	{0,0,0,0}
-};
+// The rotations of the screen for the four orientations, on a device whose own are others
+static int s_orientation_map[4] = {0, 0, 0, 0};
+static bool s_have_orientation_map = false;
+
+const int *MCAndroidGetOrientationMap(void)
+{
+	return s_have_orientation_map ? s_orientation_map : nullptr;
+}
 
 bool MCAndroidInitBuildInfo()
 {
@@ -2743,7 +2745,6 @@ bool MCAndroidLoadDeviceConfiguration()
 	bool t_success = true;
 	bool t_this_device = false;
 
-	MCAndroidDeviceConfiguration *t_configuration = NULL;
 
 	MCAutoStringRef t_config_file_path;
 
@@ -2802,8 +2803,8 @@ bool MCAndroidLoadDeviceConfiguration()
 			{
 				if (MCCStringBeginsWith(t_lines[i], "orientation_map="))
 				{
-					if (MCAndroidSetOrientationMap(s_device_configuration.orientation_map, t_lines[i] + 16))
-						s_device_configuration.have_orientation_map = true;
+					if (MCAndroidSetOrientationMap(s_orientation_map, t_lines[i] + 16))
+						s_have_orientation_map = true;
 				}
 			}
 		}
