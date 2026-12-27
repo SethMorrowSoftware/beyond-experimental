@@ -45,8 +45,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "socket.h"
 #include "socket_system.h"
 
-extern bool MCNetworkGetHostFromSocketId(MCStringRef p_socket, MCStringRef& r_host);
-
 ////////////////////////////////////////////////////////////////////////////////
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
@@ -59,6 +57,43 @@ int inet_aton(const char *cp, struct in_addr *inp)
 	return True;
 }
 #endif
+
+// The parts of "host:port|id": where there is none it is empty
+static bool MCNetworkSplitSocketId(MCStringRef p_sock, MCStringRef& r_host, MCStringRef& r_port, MCStringRef& r_id)
+{
+	uindex_t t_len;
+	uindex_t t_port_index, t_id_index;
+	uindex_t t_port_len, t_id_len;
+	t_len = MCStringGetLength(p_sock);
+	if (MCStringFirstIndexOfChar(p_sock, '|', 0, kMCStringOptionCompareExact, t_id_index))
+	{
+		t_id_index += 1;
+		t_id_len = t_len - t_id_index;
+		t_len -= t_id_len + 1;
+	}
+	else
+		t_id_index = t_id_len = 0;
+
+	if (MCStringFirstIndexOfChar(p_sock, ':', 0, kMCStringOptionCompareExact, t_port_index) &&
+		t_port_index < t_len)
+	{
+		t_port_index += 1;
+		t_port_len = t_len - t_port_index;
+		t_len -= t_port_len + 1;
+	}
+	else
+		t_port_index = t_port_len = 0;
+
+	return MCStringCopySubstring(p_sock, MCRangeMake(0, t_len), r_host) &&
+		MCStringCopySubstring(p_sock, MCRangeMake(t_port_index, t_port_len), r_port) &&
+		MCStringCopySubstring(p_sock, MCRangeMake(t_id_index, t_id_len), r_id);
+}
+
+static bool MCNetworkGetHostFromSocketId(MCStringRef p_socket, MCStringRef& r_host)
+{
+	MCAutoStringRef t_port, t_id;
+	return MCNetworkSplitSocketId(p_socket, r_host, &t_port, &t_id);
+}
 
 bool MCS_compare_host_domain(MCStringRef p_host_a, MCStringRef p_host_b)
 {
