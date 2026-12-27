@@ -57,6 +57,9 @@ protected:
 	// this sends has deleted the control that had it, or the card
 	bool findfocus(MCObjptr *p_place, bool p_forward, Boolean p_from_end, Boolean& r_done);
 
+	// The button has come up: tells the control that has the pointer, or the card itself
+	Boolean mup_control(uint2 which, bool p_release);
+
 	// Takes a control's place out of the card. It is gone then, also for what had
 	// the focus there
 	void deleteplace(MCObjptr *p_place);
@@ -111,6 +114,8 @@ public:
 	virtual Boolean kup(MCStringRef p_string, KeySym key);
 	virtual Boolean mfocus(int2 x, int2 y);
 	virtual void mfocustake(MCControl *target);
+	// The pointer has hold of the groups that a control is in, and so of the control
+	void holdmfocus(MCControl *p_control);
 	virtual void munfocus();
 	virtual void mdrag(void);
 	virtual Boolean mdown(uint2 which);

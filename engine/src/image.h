@@ -475,6 +475,7 @@ public:
 	virtual Boolean mup(uint2 which, bool p_release);
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
+	virtual void letgo(bool p_send_mouse_up, bool p_release);
 	virtual void timer(MCNameRef mptr, MCParameter *params);
 	virtual void applyrect(const MCRectangle &nrect);
 
@@ -636,6 +637,7 @@ public:
 
 	void compute_gravity(MCRectangle &trect, int2 &xorigin, int2 &yorigin);
 	void compute_offset(MCRectangle &p_rect, int16_t &r_xoffset, int16_t &r_yoffset);
+	void finishcropping(void);
 	void crop(MCRectangle *newrect);
 	void createbrush(Properties which);
 

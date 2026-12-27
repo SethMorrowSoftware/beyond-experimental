@@ -242,6 +242,8 @@ on:
       - 'tools/ci/grab_menu_check.py'
       - 'tools/ci/graphic-mouse-check.livecodescript'
       - 'tools/ci/graphic_mouse_check.py'
+      - 'tools/ci/pointer-tool-mouse-check.livecodescript'
+      - 'tools/ci/pointer_tool_mouse_check.py'
       - 'tools/ci/menu-handlers-check.livecodescript'
       - 'tools/ci/menu_handlers_check.py'
       - 'tools/ci/linux-print-check.livecodescript'

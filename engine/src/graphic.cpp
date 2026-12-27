@@ -412,6 +412,16 @@ Boolean MCGraphic::doubleup(uint2 which)
 	return MCControl::doubleup(which);
 }
 
+void MCGraphic::letgo(bool p_send_mouse_up, bool p_release)
+{
+	// (A polygon is drawn on while the button is up)
+	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
+		return;
+	state &= ~CS_CREATE_POINTS;
+	releasepointer();
+	MCControl::letgo(p_send_mouse_up, p_release);
+}
+
 // OXT-Beyond: a graphic that goes while it is drawn lets the mouse go. (On Linux
 // no other window got a click any more, until the application quit)
 void MCGraphic::close()

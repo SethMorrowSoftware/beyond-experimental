@@ -75,6 +75,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "redraw.h"
 #include "scrollmessages.h"
+#include "controldrag.h"
 #include "visual.h"
 
 #include "scriptpt.h"
@@ -1418,6 +1419,7 @@ void MCInterfaceEvalControlAtScreenLoc(MCExecContext& ctxt, MCPoint p_location, 
 
 void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MCPoint p_end, uint2 p_modifiers)
 {
+	MCControlDragByScript t_by_script;
 	uint2 oldmstate = MCInputGetModifiers();
 	uint2 oldbstate = MCInputGetButtons();
 	int2 oldx = MCInputGetMouseX();
@@ -1640,6 +1642,7 @@ void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_loca
     // IM-2014-01-06: [[ Bug 11624 ]] Use MCStack::stacktowindowloc to account for stack scroll
 	t_view_clickloc = MCDefaultStackGet()->stacktowindowloc(p_location);
     
+	MCControlDragByScript t_by_script;
 	uint2 oldmstate = MCInputGetModifiers();
 	uint2 oldbstate = MCInputGetButtons();
     

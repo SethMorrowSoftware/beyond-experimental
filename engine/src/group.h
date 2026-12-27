@@ -261,6 +261,10 @@ public:
 	// MW-2012-03-01: [[ Bug 10045 ]] Clear the mfocus setting of the group without
 	//   dispatching any messages.
 	void clearmfocus(void);
+	// The pointer has hold of a control in the group, and so of the group
+	void holdmfocus(MCControl *p_control);
+	// The same as clearmfocus(), for the groups in this one that have the pointer too
+	void dropmfocus(void);
 	
 	// MERG-2013-06-02: [[ GrpLckUpdates ]] Returns the update locking state of the
 	//   group.
