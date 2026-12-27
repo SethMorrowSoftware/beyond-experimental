@@ -57,6 +57,7 @@ ABOUT = {
     FOLDER: '# What scripts get for keys and the mouse (tools/ci/input_check.py, which also\n',
     'window-check': '# What is seen of the windows of stacks (tools/ci/window_check.py, which also\n',
     'screen-check': '# What is seen of the screens, and on them (tools/ci/screen_check.py, which also\n',
+    'snapshot-check': '# What the pictures of the screen show (tools/ci/snapshot_check.py, which also\n',
 }
 
 # Actions: "key K" (or "key MODIFIER+K"), "down K", "up K", "hold K" (one that is down
@@ -392,15 +393,15 @@ class Input:
         for action in actions:
             for event in events(action):
                 word, _, rest = event.partition(' ')
-                if word == 'move':
+                if word in ('move', 'tap'):
                     self.place = rest
                     x, y = rest.split(',')
-                    event = 'move %d %d' % (self.corner[0] + int(x), self.corner[1] + int(y))
-                elif word in ('press', 'wheel'):
+                    event = '%s %d %d' % (word, self.corner[0] + int(x), self.corner[1] + int(y))
+                if word in ('press', 'wheel', 'tap'):
                     self.clicked_at = self.place
                 lines.append(event)
         said = self.tell(lines)
-        if any(action.startswith(('click', 'press', 'release')) for action in actions):
+        if any(action.startswith(('click', 'press', 'release', 'tap')) for action in actions):
             self.clicked = time.time()
         return int(said[-1].split()[1])
 
@@ -536,9 +537,10 @@ def together(runs):
         yield from iter(results.get, None)
 
 
-def make_test(platform, engine, peer, server=None):
+def make_test(platform, engine, peer, server=None, alone=False):
     """The engine and the other program of this platform, and what that is given. "server" starts
-    an X server for it that is no Xvfb."""
+    an X server for it that is no Xvfb. "alone" is for a Mac: the engine may do there what a
+    user has allowed it, which is nothing, and not what the program may that runs this."""
     if platform == 'windows':
         from windows_exchange_check import WindowsTest
         if server is not None:
@@ -559,7 +561,8 @@ def make_test(platform, engine, peer, server=None):
             # (else a key that is held shows the accents of its letter, when macOS has got
             # round to starting the program that does)
             def engine_command(self):
-                return super().engine_command() + ['-ApplePressAndHoldEnabled', 'NO']
+                return (self.other_command() + ['alone'] if alone else []) + super().engine_command() + [
+                    '-ApplePressAndHoldEnabled', 'NO']
         return MacInputTest(engine, peer), lambda test: []
     from clipboard_exchange_check import X11Test
     return X11Test(engine), lambda test: [test.display]

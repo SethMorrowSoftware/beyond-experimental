@@ -9,7 +9,18 @@
 screen/text-arabic-*    a number in a label from right to left is not back to front
 screen/text-hebrew-*    a number in a label from right to left is not back to front
 
-# engine/src/paragraf.cpp (MCParagraph::draw);
+# engine/src/fieldtext-painting.cpp (MCParagraph::draw);
 # tests/lcs/core/field/list-bullets.livecodescript
 screen/styled-html      a list in Arimo has no replacement sign behind its bullet
 screen/field-lists      a list in Arimo has no replacement sign behind its bullet
+
+# tests/lcs/core/field/listStyle.livecodescript
+measured/field-lists/formattedText   the labels of a list in the text are the ones that the field shows
+
+# tests/lcs/core/field/right-to-left-places.livecodescript compares them with
+# where the field draws the text
+measured/text-arabic-*/*Rects   text from right to left is measured where it is drawn
+measured/text-hebrew-*/*Rects   text from right to left is measured where it is drawn
+measured/text-mixed-*/*Rects    text from right to left is measured where it is drawn
+measured/text-nofont-*/*Rects   text from right to left is measured where it is drawn
+measured/field-bidi/*Rects      text from right to left is measured where it is drawn

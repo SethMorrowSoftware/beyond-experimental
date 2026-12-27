@@ -22,10 +22,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	STACK_H
 #define	STACK_H
 
-#ifdef _LINUX_DESKTOP
-#include <gdk/gdk.h>
-#endif
-
 #ifndef __MC_OBJECT__
 #include "object.h"
 #endif
@@ -455,6 +451,10 @@ public:
 	// MW-2011-09-10: [[ Redraw ]] Perform a redraw of the window's content to the given surface.
 	// IM-2014-01-24: [[ HiDPI ]] Update region is given in surface coordinates.
 	void view_surface_redrawwindow(MCStackSurface *surface, MCGRegionRef region);
+
+	// The platform's window asks for this: it is view_surface_redrawwindow, but for a
+	// picture of a visual effect (MCStackPaintedBy, stack-surface.h)
+	void view_surface_paint(MCStackSurface *surface, MCGRegionRef region);
 	
 	//////////
 
@@ -1069,8 +1069,6 @@ public:
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	MCSysWindowHandle getrealwindow();
 #ifdef _WINDOWS_DESKTOP
-	MCSysWindowHandle getqtwindow(void);
-
 	// MW-2011-09-14: [[ Redraw ]] The 'onpaint()' method is called when a WM_PAINT
 	//   event is called.
 	void onpaint(void);

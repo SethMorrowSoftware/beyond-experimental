@@ -109,7 +109,7 @@ object	bottomLeft	30,140	50,120
 object	bottomRight	160,140	150,120
 object	layer	1	2	1
 object	layerMode	dynamic	scrolling	container	static
-object	layerClipRect	60,50,90,80	empty
+object	layerClipRect	60,50,90,80	40,60,120,90	empty
 object	selected	true	false
 object	cantSelect	true	false
 object	traversalOn	true	false	true

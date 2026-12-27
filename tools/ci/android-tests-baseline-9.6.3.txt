@@ -369,6 +369,9 @@ lcs: core/field/layout-after-edits: TestSizeOfTheTextAfterAStyle  # 9.6.3 keeps 
 lcs: core/field/layout-after-edits: TestTextAfterTheSelection  # 9.6.3 draws the text after the selection in the color of selected text; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/layout-after-edits: TestThumbAfterAnEdit  # 9.6.3 draws the thumb of a scrollbar as it was before an edit; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/layout-after-edits: TestWiderShadow  # 9.6.3 does not make room for a wider shadow at once; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/listStyle: TestLettersOfAListInItsText  # 9.6.3 takes the label of a list with letters from memory that nothing has set; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/listStyle: TestLettersOfALongList  # 9.6.3 takes the label of a list with letters from memory that nothing has set, and has "az." after "y."; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/listStyle: TestNumbersOfAListInItsText  # 9.6.3 counts on after a bullet, and begins to count a line too late for a part of a field; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/markdownText: TestChunks  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestCodeAsItIs  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestCodeBlock  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
@@ -404,6 +407,12 @@ lcs: core/field/return-before-image: TestReturnBetweenImages
 lcs: core/field/return-before-image: TestTypeReturnBeforeImage
 lcs: core/field/return-before-image: TestUndoDeletionBringsImageBack
 lcs: core/field/return-before-image: TestUndoJoinKeepsImage
+lcs: core/field/right-to-left-places: TestRectInAlignedText  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/right-to-left-places: TestRectInMixedText  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/right-to-left-places: TestRectIsWhereItIsDrawn  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/right-to-left-places: TestRectOfAListLine  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/right-to-left-places: TestRectOfAPicture  # in text from right to left, the formattedRect of 9.6.3 has no width, and that of a picture is as far off as it is wide; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/right-to-left-places: TestRectOfEachLetter  # in text from right to left, the formattedRect of 9.6.3 has no width; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/rtfText: TestRtfDataOfAnyLength  # 9.6.3's engine hangs on an RTF text with \bin0; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/field/styledText-blocks: TestStyledTextListsInLists  # 9.6.3 ends when there is no room on the stack for arrays that are in each other; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/styledText-blocks: TestStyledTextParagraphsWithoutText  # 9.6.3's engine stops the app: a styledText with a paragraph or a run that has no text; fixed in OXT-Beyond's engine (December 2026)
@@ -773,6 +782,9 @@ lcs: core/multimedia/clip-text: TestAudioClipHasNoText  # 9.6.3's engine stops t
 lcs: core/multimedia/clip-text: TestClipsHoldNoControls  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/multimedia/quicktime: TestQuickTimeConstraints  # 9.6.3 gives what was in memory for the constraints of a player; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/multimedia/recordconfig: TestRecordCodes  # 9.6.3 adds what is in memory behind a code of fewer than four characters; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/multimedia/sound-files: TestFileThatWasCutOff  # 9.6.3 believes the lengths in the file and moves the sound from and to memory outside it; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/multimedia/sound-files: TestSoundThatBeginsBehindTheEnd  # 9.6.3 believes the lengths in the file and moves the sound from and to memory outside it; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/multimedia/sound-files: TestSoundThatIsSaidToBeLonger  # 9.6.3 believes the lengths in the file and moves the sound from and to memory outside it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/network/datagram: TestDatagramReopenedListenerAnswersTheSenderAgain # 9.6.3's engine stops reading its sockets once a datagram listener that heard a sender closes (fixed in OXT-Beyond's, #628)
 ? lcs: core/network/datagram: TestDatagramSenderIsListedAndAnswered # 9.6.3's engine: a sender's name an earlier datagram test left can stop it reading its sockets (fixed in OXT-Beyond's, #628)
 ? lcs: core/network/datagram: TestDatagramSenderNameOutlivesItsListener # 9.6.3's engine: a sender's name an earlier datagram test left can stop it reading its sockets (fixed in OXT-Beyond's, #628)

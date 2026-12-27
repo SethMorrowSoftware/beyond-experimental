@@ -35,6 +35,7 @@
 // COCOA-TODO: Remove external declaration.
 struct MCImageBitmap;
 struct MCColorSpaceInfo;
+enum MCSnapshotOutcome : uint32_t;
 
 template<typename T> struct array_t
 {
@@ -523,6 +524,9 @@ void MCPlatformSetWaitForEventCallbacks(MCPlatformPreWaitForEventCallback p_pre,
 // Break the current WaitForEvent which is progress.
 void MCPlatformBreakWait(void);
 
+// Put the program's windows in front of those of the other programs.
+void MCPlatformBringProgramToFront(void);
+
 // Wait for any event for at most duration seconds. If blocking is true then
 // no events which cause a dispatch should be processed. If an event is processed
 // during duration, true is returned; otherwise false is.
@@ -582,8 +586,8 @@ void MCPlatformGetScreenPixelScale(uindex_t index, float& r_scale);
 void MCPlatformGetScreenViewport(uindex_t index, MCRectangle& r_viewport);
 void MCPlatformGetScreenWorkarea(uindex_t index, MCRectangle& r_workarea);
 
-void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCImageBitmap*& r_bitmap);
-void MCPlatformScreenSnapshot(MCRectangle area, MCPoint *p_size, MCImageBitmap*& r_bitmap);
+void MCPlatformScreenSnapshotOfUserArea(MCPoint *p_size, MCSnapshotOutcome& r_outcome, MCImageBitmap*& r_bitmap);
+void MCPlatformScreenSnapshot(MCRectangle area, MCPoint *p_size, MCSnapshotOutcome& r_outcome, MCImageBitmap*& r_bitmap);
 void MCPlatformScreenSnapshotOfWindow(uint32_t window_id, MCPoint *p_size, MCImageBitmap*& r_bitmap);
 void MCPlatformScreenSnapshotOfWindowArea(uint32_t window_id, MCRectangle p_area, MCPoint *p_size, MCImageBitmap*& r_bitmap);
 
@@ -924,6 +928,8 @@ void MCPlatformResetTextInputInWindow(MCPlatformWindowRef window);
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCPlatformConfigureBackdrop(MCPlatformWindowRef backdrop_window);
+// All windows of the program come to the front, the backdrop behind them
+void MCPlatformRaiseWindowsWithBackdrop(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1134,32 +1140,6 @@ void MCPlatformScriptEnvironmentRelease(MCPlatformScriptEnvironmentRef env);
 bool MCPlatformScriptEnvironmentDefine(MCPlatformScriptEnvironmentRef env, const char *function, MCPlatformScriptEnvironmentCallback callback);
 void MCPlatformScriptEnvironmentRun(MCPlatformScriptEnvironmentRef env, MCStringRef script, MCStringRef& r_result);
 void MCPlatformScriptEnvironmentCall(MCPlatformScriptEnvironmentRef env, const char *method, const char **arguments, uindex_t argument_count, char*& r_result);
-
-////////////////////////////////////////////////////////////////////////////////
-
-typedef struct MCPlatformSound *MCPlatformSoundRef;
-
-enum MCPlatformSoundProperty
-{
-    kMCPlatformSoundPropertyVolume,
-    kMCPlatformSoundPropertyLooping,
-    kMCPlatformSoundPropertyDuration,
-};
-
-void MCPlatformSoundCreateWithData(const void *data, size_t data_size, MCPlatformSoundRef& r_sound);
-
-void MCPlatformSoundRetain(MCPlatformSoundRef sound);
-void MCPlatformSoundRelease(MCPlatformSoundRef sound);
-
-bool MCPlatformSoundIsPlaying(MCPlatformSoundRef sound);
-
-void MCPlatformSoundPlay(MCPlatformSoundRef sound);
-void MCPlatformSoundPause(MCPlatformSoundRef sound);
-void MCPlatformSoundResume(MCPlatformSoundRef sound);
-void MCPlatformSoundStop(MCPlatformSoundRef sound);
-
-void MCPlatformSoundSetProperty(MCPlatformSoundRef sound, MCPlatformSoundProperty property, MCPlatformPropertyType type, void *value);
-void MCPlatformSoundGetProperty(MCPlatformSoundRef sound, MCPlatformSoundProperty property, MCPlatformPropertyType type, void *value);
 
 ////////////////////////////////////////////////////////////////////////////////
 

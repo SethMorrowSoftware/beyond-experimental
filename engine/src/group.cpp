@@ -49,7 +49,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "font.h"
 #include "redraw.h"
-#include "objectstream.h"
 #include "widget.h"
 #include "dispatch.h"
 
@@ -64,7 +63,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 #include "exec.h"
 
-#include "stackfileformat.h"
 
 uint2 MCGroup::labeloffset = 6;
 
@@ -985,6 +983,11 @@ void MCGroup::applyrect(const MCRectangle &nrect)
 			vscroll(oldy, False);
 			resetscrollbars(False);
 			opened = oldopen;
+
+			// OXT-Beyond: The scroll is kept within its limits there. Where that changes it,
+			// the content has moved in the group too, and what is kept of it does not fit.
+			if (scrollx != oldx || scrolly != oldy)
+				layer_redrawall();
 		}
 	else
 	{
@@ -1437,7 +1440,11 @@ Exec_stat MCGroup::hscroll(int4 offset, Boolean doredraw)
 	{
 		MCRectangle crect = cptr->getrect();
 		crect.x -= offset;
+		if (opened)
+			cptr->dirtyhandles();
 		cptr->setrect(crect);
+		if (opened)
+			cptr->dirtyhandles();
 		cptr = cptr->next();
 	}
 	while (cptr != controls);
@@ -1475,7 +1482,11 @@ Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
 	{
 		MCRectangle crect = cptr->getrect();
 		crect.y -= offset;
+		if (opened)
+			cptr->dirtyhandles();
 		cptr->setrect(crect);
+		if (opened)
+			cptr->dirtyhandles();
 		cptr = cptr->next();
 	}
 	while (cptr != controls);
@@ -1492,6 +1503,9 @@ Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
 
 void MCGroup::readscrollbars()
 {
+	// OXT-Beyond: a handler of scrollbarDrag can delete the group
+	MCObjectKeeper t_keeper(this);
+
 	real8 pos;
 	if (flags & F_HSCROLLBAR)
 	{
@@ -1870,8 +1884,13 @@ void MCGroup::rejoinstack(void)
 
 MCControl *MCGroup::getcontrols()
 {
-	getcard()->count(CT_LAYER, CT_UNDEFINED, this, number, True); // save number
+	savenumber();
 	return controls;
+}
+
+void MCGroup::savenumber(void)
+{
+	getcard()->count(CT_LAYER, CT_UNDEFINED, this, number, True);
 }
 
 void MCGroup::setcontrols(MCControl *newcontrols)
@@ -1928,6 +1947,9 @@ void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
 			clearfocus(cptr);
 	}
 	cptr->setparent(getstack());
+
+	// OXT-Beyond: in a container, it was a layer of its own
+	cptr->layer_resetattrs();
 
 	// MW-2011-08-18: [[ Layers ]] Make sure the area where the control used to be is invalidated.
 	if (!computeminrect(False))
@@ -2091,6 +2113,16 @@ bool MCGroup::computeminrect(Boolean scrolling)
 		if (flags & F_SHOW_BORDER)
 			minrect = MCU_reduce_rect(minrect, -borderwidth);
 	}
+
+	// MW-2011-10-03: [[ Layers ]] If the distance between the old content
+	//   origin and new content origin has changed, notify the layer.
+	// OXT-Beyond: Before the content is moved: it then takes its origin with it.
+	if (layer_isscrolling())
+	{
+		if (oldmin . x != minrect . x || oldmin . y != minrect . y)
+			layer_contentoriginchanged(oldmin . x - minrect . x, oldmin . y - minrect . y);
+	}
+
 	// MERG-2013-08-12: [[ ClipsToRect ]] If true group clips to the set rect rather than the rect of children
     if (getflag(F_LOCK_LOCATION) || m_clips_to_rect)
 	{
@@ -2135,14 +2167,6 @@ bool MCGroup::computeminrect(Boolean scrolling)
 		setsbrects();
 	}
 
-	// MW-2011-10-03: [[ Layers ]] If the distance between the old content
-	//   origin and new content origin has changed, notify the layer.
-	if (layer_isscrolling())
-	{
-		if (oldmin . x != minrect . x || oldmin . y != minrect . y)
-			layer_contentoriginchanged(oldmin . x - minrect . x, oldmin . y - minrect . y);
-	}
-
 	if (oldrect.x != rect.x || oldrect.y != rect.y
 	        || oldrect.width != rect.width || oldrect.height != rect.height)
 	{
@@ -2161,23 +2185,6 @@ bool MCGroup::computeminrect(Boolean scrolling)
 			}
 			else
 			{
-				MCRectangle t_outer_rect;
-				MCRectangle t_inner_rect;
-				t_outer_rect = MCU_union_rect(rect, oldrect);
-				t_inner_rect = MCU_intersect_rect(rect, oldrect);
-				
-				// MW-2011-10-04: Make sure we clean out the content of the scrolling group that
-				//   has 'appeared. The 'layer_rectchanged' will cause the card to be updated if
-				//   necessary.
-				if (t_outer_rect . x < t_inner_rect . x)
-					layer_dirtycontentrect(MCU_make_rect(t_outer_rect . x, t_outer_rect . y, t_inner_rect . x - t_outer_rect . x, t_outer_rect . height), false);
-				if (t_outer_rect . x + t_outer_rect . width > t_inner_rect . x + t_inner_rect . width)
-					layer_dirtycontentrect(MCU_make_rect(t_inner_rect . x + t_inner_rect . width, rect . y, (t_outer_rect . x + t_outer_rect . width) - (t_inner_rect . x + t_inner_rect . width), t_outer_rect . height), false);
-				if (t_outer_rect . y < t_inner_rect . y)
-					layer_dirtycontentrect(MCU_make_rect(t_outer_rect . x, t_outer_rect . y, t_outer_rect . width, t_inner_rect . y - t_outer_rect . y), false);
-				if (t_outer_rect . x + t_outer_rect . width > t_inner_rect . x + t_inner_rect . width)
-					layer_dirtycontentrect(MCU_make_rect(t_outer_rect . x, t_inner_rect . y + t_inner_rect . height, t_outer_rect . width, (t_outer_rect . y + t_outer_rect . height) - (t_inner_rect . y + t_inner_rect . height)), false);
-				
 				layer_rectchanged(oldrect, false);
 				t_all = false;
 			}
@@ -2266,6 +2273,22 @@ void MCGroup::drawselection(MCDC *p_context, const MCRectangle& p_dirty)
     }
 }
 
+void MCGroup::dirtyhandles(void)
+{
+	// An object in the group can have handles of its own.
+	MCControl *t_control;
+	t_control = controls;
+	if (t_control != nil)
+		do
+		{
+			t_control -> dirtyhandles();
+			t_control = t_control -> next();
+		}
+		while(t_control != controls);
+
+	MCControl::dirtyhandles();
+}
+
 //-----------------------------------------------------------------------------
 //  Redraw Management
 
@@ -2303,6 +2326,11 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 		}
 	}
 
+	// OXT-Beyond: Only a scrolling layer is rendered beyond the rect of the group. (All
+	// sprites were: what is outside the group was to be seen where its effects are.)
+	bool t_is_content;
+	t_is_content = p_sprite && layer_isscrolling();
+
 	// MW-2009-06-14: This flag will be set to true if when the group
 	//   renders an opaque background.
 	bool t_is_opaque;
@@ -2334,7 +2362,7 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 			{
 				setforeground(dc, DI_BACK, False);
 				// IM-2014-04-16: [[ Bug 12044 ]] The sprite background should fill the whole redraw area. 
-				if (!p_sprite)
+				if (!t_is_content)
 					dc->fillrect(rect);
 				else
 					dc->fillrect(p_dirty);
@@ -2350,11 +2378,11 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	if (t_is_opaque)
 		t_was_opaque = dc -> changeopaque(t_is_opaque);
 
-	// MW-2011-10-03: If we are rendering in sprite mode, we don't clip further. (Previously
+	// MW-2011-10-03: If we are rendering a scrolling layer, we don't clip further. (Previously
 	//   we would clip to the 'minrect' in this case, but sometimes that isn't in sync with
 	//   what we want to draw).
 	MCRectangle drect;
-	if (!p_sprite)
+	if (!t_is_content)
 		drect = MCU_intersect_rect(dirty, getgrect());
 	else
 		drect = dirty;
@@ -2583,453 +2611,6 @@ void MCGroup::drawbord(MCDC *dc, const MCRectangle &dirty)
 //  Redraw Management
 //-----------------------------------------------------------------------------
 
-///////////////////////////////////////////////////////////////////////////////
-//
-//  SAVING AND LOADING
-//
-
-#define GROUP_EXTRA_CLIPSTORECT (1 << 0UL)
-
-IO_stat MCGroup::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	uint32_t t_size, t_flags;
-	t_size = 0;
-	t_flags = 0;
-    
-    // MW-2014-06-20: [[ ClipsToRect ]] ClipsToRect doesn't require any storage
-    //   as if the flag is present its true, otherwise false.
-    if (m_clips_to_rect)
-        t_flags |= GROUP_EXTRA_CLIPSTORECT;
-    
-	IO_stat t_stat;
-	t_stat = p_stream . WriteTag(t_flags, t_size);
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
-    
-	return t_stat;
-}
-
-IO_stat MCGroup::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
-{
-	IO_stat t_stat;
-	t_stat = IO_NORMAL;
-
-	if (p_remaining > 0)
-	{
-		uint4 t_flags, t_length, t_header_length;
-		t_stat = checkloadstat(p_stream . ReadTag(t_flags, t_length, t_header_length));
-        
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Mark());
-        
-        // MW-2014-06-20: [[ ClipsToRect ]] ClipsToRect doesn't require any storage
-        //   as if the flag is present its true, otherwise false.
-		if (t_stat == IO_NORMAL && (t_flags & GROUP_EXTRA_CLIPSTORECT))
-            m_clips_to_rect = true;
-        
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Skip(t_length));
-        
-		if (t_stat == IO_NORMAL)
-			p_remaining -= t_length + t_header_length;
-	}
-    
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
-    
-	return t_stat;
-}
-
-MCPoint MCGroupSaveOffset::s_offset = {0, 0};
-
-MCGroupSaveOffset::MCGroupSaveOffset(void)
-	: m_before(s_offset)
-{
-	s_offset . x = 0;
-	s_offset . y = 0;
-}
-
-MCGroupSaveOffset::MCGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y)
-	: m_before(s_offset)
-{
-	s_offset . x += p_scroll_x;
-	s_offset . y += p_scroll_y;
-}
-
-MCGroupSaveOffset::~MCGroupSaveOffset(void)
-{
-	s_offset = m_before;
-}
-
-// OXT-Beyond: Before 7.0 the label of a group is a native one or UTF-16.
-//   Nothing marked a group that needs UTF-16, so the letters of its label that
-//   are not native became '?'.
-bool MCGroup::savesasunicode(uint32_t p_version)
-{
-	if (hasunicode() || p_version >= kMCStackFileFormatVersion_7_0)
-		return hasunicode();
-
-	return IO_needs_unicode_legacy(&label, 1);
-}
-
-IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-	
-	if ((stat = IO_write_uint1(OT_GROUP, stream)) != IO_NORMAL)
-		return stat;
-    
-    // MW-2014-06-20: [[ ClipsToRect ]] If clipsToRect is set, then force extensions so the
-    //   flag can be written.
-    bool t_has_extensions;
-    t_has_extensions = false;
-    if (m_clips_to_rect)
-        t_has_extensions = true;
-
-    if ((stat = MCObject::save(stream, p_part, t_has_extensions || p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-    if (flags & F_LABEL)
-	{
-		if (p_version < kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_write_stringref_legacy(label, stream, savesasunicode(p_version))) != IO_NORMAL)
-				return stat;
-		}
-		else
-		{
-			if ((stat = IO_write_stringref_new(label, stream, true)) != IO_NORMAL)
-				return stat;
-		}
-	}
-
-	if (flags & F_MARGINS)
-	{
-		if ((stat = IO_write_int2(leftmargin, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(rightmargin, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(topmargin, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(bottommargin, stream)) != IO_NORMAL)
-			return stat;
-	}
-	
-	// MW-2012-02-22: [[ NoScrollSave ]] Apply the delta required by this group.
-	MCGroupSaveOffset t_offset(scrollx, scrolly);
-	if (flags & F_BOUNDING_RECT)
-	{
-		// MW-2012-02-22: [[ NoScrollSave ]] Adjust the minrect by the group offset.
-		if ((stat = IO_write_int2(minrect.x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_int2(minrect.y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(minrect.width, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(minrect.height, stream)) != IO_NORMAL)
-			return stat;
-	}
-	if ((stat = savepropsets(stream, p_version)) != IO_NORMAL)
-		return stat;
-	if (vscrollbar != NULL)
-	{
-		if ((stat = vscrollbar->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-			return stat;
-	}
-	if (hscrollbar != NULL)
-	{
-		if ((stat = hscrollbar->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-			return stat;
-	}
-	if (controls != NULL)
-	{
-		MCControl *cptr = controls;
-		do
-		{
-			if ((stat = cptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-				return stat;
-			cptr = cptr->next();
-		}
-		while (cptr != controls);
-	}
-	if ((stat = IO_write_uint1(OT_GROUPEND, stream)) != IO_NORMAL)
-		return stat;
-	return IO_NORMAL;
-}
-
-IO_stat MCGroup::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-
-	// MW-2011-08-10: [[ Groups ]] Make sure the group has F_GROUP_SHARED set
-	//   if it is a background.
-	if (isbackground())
-		setflag(True, F_GROUP_SHARED);
-	
-	// MW-2012-02-17: [[ IntrinsicUnicode ]] If the unicode tag is set, then we are unicode.
-	if ((m_font_flags & FF_HAS_UNICODE_TAG) != 0)
-		m_font_flags |= FF_HAS_UNICODE;
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-	if (flags & F_LABEL)
-	{
-		if (version < kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_read_stringref_legacy(label, stream, hasunicode())) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-		else
-		{
-			if ((stat = IO_read_stringref_new(label, stream, true)) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-	}
-	
-	if (flags & F_MARGINS)
-	{
-		if ((stat = IO_read_int2(&leftmargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&rightmargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&topmargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&bottommargin, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (leftmargin == defaultmargin
-		        && leftmargin == rightmargin
-		        && leftmargin == topmargin
-		        && leftmargin == bottommargin)
-			flags &= ~F_MARGINS;
-	}
-	if (flags & F_BOUNDING_RECT)
-	{
-		if ((stat = IO_read_int2(&minrect.x, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_int2(&minrect.y, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&minrect.width, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&minrect.height, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-	}
-	if ((stat = loadpropsets(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	while (True)
-	{
-		uint1 type;
-		if ((stat = IO_read_uint1(&type, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		switch (type)
-		{
-		case OT_GROUP:
-			{
-				MCGroup *newgroup = new (nothrow) MCGroup;
-				newgroup->setparent(this);
-				if ((stat = newgroup->load(stream, version)) != IO_NORMAL)
-				{
-					delete newgroup;
-					return checkloadstat(stat);
-				}
-				MCControl *newcontrol = newgroup;
-				
-				// MW-2011-08-09: [[ Groups ]] Nested groups are not allowed to be shared.
-				newcontrol -> setflag(False, F_GROUP_SHARED);
-				// MW-2011-08-09: [[ Groups ]] Nested groups are not allowed to be backgrounds.
-				newcontrol -> setflag(True, F_GROUP_ONLY);
-				
-				newcontrol->appendto(controls);
-			}
-			break;
-		case OT_BUTTON:
-			{
-				MCButton *newbutton = new (nothrow) MCButton;
-				newbutton->setparent(this);
-				if ((stat = newbutton->load(stream, version)) != IO_NORMAL)
-				{
-					delete newbutton;
-					return checkloadstat(stat);
-				}
-				MCControl *cptr = (MCControl *)newbutton;
-				cptr->appendto(controls);
-			}
-			break;
-		case OT_FIELD:
-			{
-				MCField *newfield = new (nothrow) MCField;
-				newfield->setparent(this);
-				if ((stat = newfield->load(stream, version)) != IO_NORMAL)
-				{
-					delete newfield;
-					return checkloadstat(stat);
-				}
-				newfield->appendto(controls);
-			}
-			break;
-		case OT_IMAGE:
-			{
-				MCImage *newimage = new (nothrow) MCImage;
-				newimage->setparent(this);
-				if ((stat = newimage->load(stream, version)) != IO_NORMAL)
-				{
-					delete newimage;
-					return checkloadstat(stat);
-				}
-				MCControl *cptr = (MCControl *)newimage;
-				cptr->appendto(controls);
-			}
-			break;
-		case OT_SCROLLBAR:
-			{
-				MCScrollbar *newscrollbar = new (nothrow) MCScrollbar;
-				newscrollbar->setparent(this);
-				if ((stat = newscrollbar->load(stream, version)) != IO_NORMAL)
-				{
-					delete newscrollbar;
-					return checkloadstat(stat);
-				}
-				if (flags & F_VSCROLLBAR && vscrollbar == NULL)
-				{
-					vscrollbar = newscrollbar;
-					vscrollbar->allowmessages(False);
-					scrollbarwidth = vscrollbar->getrect().width;
-					vscrollbar->setflag(flags & F_DISABLED, F_DISABLED);
-				}
-				else if (flags & F_HSCROLLBAR && hscrollbar == NULL)
-				{
-					hscrollbar = newscrollbar;
-					hscrollbar->allowmessages(False);
-					// OXT-Beyond: as MCField::load does. A group with no vertical
-					//   scroll bar had the default width, 20, until its card was
-					//   opened, and gave the bar that when a script set its rect.
-					if (!(flags & F_VSCROLLBAR))
-						scrollbarwidth = hscrollbar->getrect().height;
-					hscrollbar->setflag(flags & F_DISABLED, F_DISABLED);
-				}
-				else
-					newscrollbar->appendto(controls);
-			}
-			break;
-		case OT_GRAPHIC:
-			{
-				MCGraphic *newgraphic = new (nothrow) MCGraphic;
-				newgraphic->setparent(this);
-				if ((stat = newgraphic->load(stream, version)) != IO_NORMAL)
-				{
-					delete newgraphic;
-					return checkloadstat(stat);
-				}
-				newgraphic->appendto(controls);
-			}
-			break;
-		case OT_MCEPS:
-			{
-				MCEPS *neweps = new (nothrow) MCEPS;
-				neweps->setparent(this);
-				if ((stat = neweps->load(stream, version)) != IO_NORMAL)
-				{
-					delete neweps;
-					return checkloadstat(stat);
-				}
-				neweps->appendto(controls);
-			}
-        break;
-        case OT_WIDGET:
-        {
-            MCWidget *neweps = new (nothrow) MCWidget;
-            neweps->setparent(this);
-            if ((stat = neweps->load(stream, version)) != IO_NORMAL)
-            {
-                delete neweps;
-                return checkloadstat(stat);
-            }
-            neweps->appendto(controls);
-        }
-        break;
-		case OT_MAGNIFY:
-			{
-				MCMagnify *newmag = new (nothrow) MCMagnify;
-				newmag->setparent(this);
-				if ((stat = newmag->load(stream, version)) != IO_NORMAL)
-				{
-					delete newmag;
-					return checkloadstat(stat);
-				}
-				newmag->appendto(controls);
-			}
-			break;
-		case OT_COLORS:
-			{
-				MCColors *newcolors = new (nothrow) MCColors;
-				newcolors->setparent(this);
-				if ((stat = newcolors->load(stream, version)) != IO_NORMAL)
-				{
-					delete newcolors;
-					return checkloadstat(stat);
-				}
-				newcolors->appendto(controls);
-			}
-			break;
-		case OT_PLAYER:
-			{
-				MCPlayer *newplayer = new (nothrow) MCPlayer;
-				newplayer->setparent(this);
-				if ((stat = newplayer->load(stream, version)) != IO_NORMAL)
-				{
-					delete newplayer;
-					return checkloadstat(stat);
-				}
-				newplayer->appendto(controls);
-			}
-			break;
-		case OT_GROUPEND:
-			if (version == kMCStackFileFormatVersion_1_0)
-			{
-				computecrect();
-				if (rect.x == minrect.x && rect.y == minrect.y
-				        && rect.width == minrect.width && rect.height == minrect.height)
-					flags &= ~(F_SHOW_BORDER | F_OPAQUE);
-			}
-			return IO_NORMAL;
-		default:
-			MCS_seek_cur(stream, -1);
-			return IO_NORMAL;
-		}
-	}
-	return IO_NORMAL;
-}
-
-// MW-2009-01-28: [[ Inherited parentScripts ]]
-// This method will return 'false' if there is not enough memory to complete
-// the resolution.
-bool MCGroup::resolveparentscript(void)
-{
-	// Resolve the parentScript of the group itself
-	if (!MCObject::resolveparentscript())
-		return false;
-
-	// Now resolve the parentScript of all its children
-	if (controls != NULL)
-	{
-		MCControl *t_control;
-		t_control = controls;
-		do
-		{
-			if (!t_control -> resolveparentscript())
-				return false;
-
-			t_control = t_control -> next();
-		}
-		while(t_control != controls);
-	}
-
-	return true;
-}
-
 MCObject *MCGroup::hittest(int32_t x, int32_t y)
 {
 	if (!(flags & F_VISIBLE || showinvisible())
@@ -3140,6 +2721,7 @@ void MCGroup::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 {
 	rejoinstack();
 	p_control -> setparent(this);
+	p_control -> layer_resetattrs();
 
 	if (p_target == nil)
 		p_control -> appendto(controls);

@@ -14,11 +14,14 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef EDITTOOL_H
 #define EDITTOOL_H
 
 #include "typedefs.h"
-#include "graphic.h"
 
 enum MCEditMode
 {
@@ -54,15 +57,22 @@ public:
 	MCRectangle drawrect();
 	MCEditMode type();
 
-	MCGradientEditTool(MCGraphic *p_graphic, MCGradientFill *p_gradient, MCEditMode p_mode);
+	MCGradientEditTool(MCGraphic *p_graphic, MCEditMode p_mode);
 private:
 	MCEditMode mode;
 	MCGraphic *graphic;
-	MCGradientFill *gradient;
 	uint4 m_gradient_edit_point;
 	int4 xoffset, yoffset;
 
-	void gradient_rects(MCRectangle *rects);
+	// OXT-Beyond: where the gradient's "to" and "via" were when the mouse went
+	// down on "to", or when the shift key was last held
+	MCPoint m_old_primary, m_old_secondary;
+
+	// OXT-Beyond: asked of the graphic each time, as a script can give it
+	// another gradient, or none, while its handles are shown and dragged
+	MCGradientFill *getgradient();
+
+	void gradient_rects(const MCGradientFill *gradient, MCRectangle *rects);
 };
 
 class MCPolygonEditTool : public MCEditTool

@@ -230,15 +230,15 @@ class TheWordsOnAMac(unittest.TestCase):
         self.assertIn('return MCObjectColorContrast(r_words, t_selection) > MCObjectColorContrast(t_words, t_selection);',
                       self.readable[selected:])
         # as a field asks for them, and for the colour under them
-        blocks = read('engine', 'src', 'block.cpp')
+        blocks = read('engine', 'src', 'fieldtext-painting.cpp')
         self.assertIn('f->setforeground(dc, DI_PSEUDO_TEXT_COLOR_SEL_FORE, False, True, true);',
                       function(blocks, 'void MCBlock::setcolorforselectedtext'))
         self.assertIn('f->setforeground(dc, DI_PSEUDO_TEXT_BACKGROUND_SEL, False, True);',
                       function(blocks, 'void MCBlock::setcolorforhilite'))
 
     def test_the_faces_are_the_ones_the_mac_draws(self):
-        # a tab that is not selected, in either appearance (osxtheme.mm)
-        tab = function(read('engine', 'src', 'osxtheme.mm'), 'static void MCMacThemeDrawTab')
+        # a tab that is not selected, in either appearance (mac-theme-draw.mm)
+        tab = function(read('engine', 'src', 'mac-theme-draw.mm'), 'static void MCMacThemeDrawTab')
         dark, light = re.findall(r't_fill = t_selected \? [\d.]+ : \(t_pressed \? [\d.]+ : ([\d.]+)\);', tab)
         self.assertIn('t_dark ? 0x%s : 0x%s;' % (('%02X' % round(float(dark) * 255)) * 2,
                                                  ('%02X' % round(float(light) * 255)) * 2), self.face)

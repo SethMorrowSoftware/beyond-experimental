@@ -432,8 +432,6 @@ bool MCUIDC::hasfeature(MCPlatformFeature p_feature)
 	return false;
 }
 
-void MCUIDC::setstatus(MCStringRef status)
-{ }
 Boolean MCUIDC::open()
 {
 	return True;
@@ -720,8 +718,6 @@ void MCUIDC::uniconifywindow(Window window)
 { }
 void MCUIDC::setname(Window window, MCStringRef newname)
 { }
-void MCUIDC::setcmap(MCStack *sptr)
-{ }
 void MCUIDC::sync(Window w)
 { }
 
@@ -733,22 +729,10 @@ void MCUIDC::beep()
 void MCUIDC::setinputfocus(Window window)
 { }
 
-uint2 MCUIDC::getrealdepth(void)
-{
-	//fprintf(stderr,"UIDC::getrealdepth() called\n");
-	return 0;
-}
 uint2 MCUIDC::getdepth(void)
 {
 	return 0;
 }
-
-void MCUIDC::setgraphicsexposures(Boolean on, MCStack *sptr)
-{ }
-void MCUIDC::copyarea(Drawable source, Drawable dest, int2 depth,
-                      int2 sx, int2 sy, uint2 sw, uint2 sh,
-                      int2 dx, int2 dy, uint4 rop)
-{ }
 
 MCColorTransformRef MCUIDC::createcolortransform(const MCColorSpaceInfo& info)
 {
@@ -819,19 +803,38 @@ MCImageBitmap *MCUIDC::snapshot(MCRectangle &r, uint4 window,
 	return NULL;
 }
 
-void MCUIDC::enablebackdrop(bool p_hard)
+MCImageBitmap *MCUIDC::snapshotforscript(MCRectangle &r, uint4 window,
+                           MCStringRef displayname, MCPoint *size, MCSnapshotOutcome& r_outcome)
+{
+	r_outcome = kMCSnapshotOutcomeComplete;
+	return snapshot(r, window, displayname, size);
+}
+
+void MCUIDC::enablebackdrop(void)
 {
 }
 
-void MCUIDC::disablebackdrop(bool p_hard)
+void MCUIDC::disablebackdrop(void)
 {
 }
 
-void MCUIDC::configurebackdrop(const MCColor&, MCPatternRef p_pattern, MCImage *)
+void MCUIDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern)
 {
 }
 
 void MCUIDC::assignbackdrop(Window_mode p_mode, Window p_window)
+{
+}
+
+void MCUIDC::hidebackdrop(bool p_hide)
+{
+}
+
+void MCUIDC::placebackdrop(void)
+{
+}
+
+void MCUIDC::bringprogramtofront(void)
 {
 }
 
@@ -1109,8 +1112,6 @@ uint1 MCUIDC::fontnametocharset(MCStringRef p_fontname)
 	return 0;
 }
 
-void MCUIDC::openIME()
-{}
 void MCUIDC::activateIME(Boolean activate)
 {}
 void MCUIDC::clearIME(Window w)
@@ -1937,25 +1938,6 @@ bool MCUIDC::listprinters(MCStringRef& r_printers)
 
 //
 
-int4 MCUIDC::getsoundvolume(void)
-{
-	return 0;
-}
-
-void MCUIDC::setsoundvolume(int4 p_volume)
-{
-}
-
-void MCUIDC::startplayingsound(IO_handle p_stream, MCObject *p_callback, bool p_next, int p_volume)
-{
-}
-
-void MCUIDC::stopplayingsound(void)
-{
-}
-
-//
-
 // TD-2013-07-01: [[ DynamicFonts ]]
 bool MCUIDC::loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
 {
@@ -2058,12 +2040,6 @@ void MCUIDC::modalLoopEnd()
 void MCUIDC::getsystemappearance(MCSystemAppearance &r_appearance)
 {
 	r_appearance = kMCSystemAppearanceLight;
-}
-
-void MCUIDC::updatesystemappearance(void)
-{
-	// Default implementation does nothing
-	// Subclasses should override to update colors and redraw
 }
 
 bool MCUIDC::forcelightappearance(bool p_force)

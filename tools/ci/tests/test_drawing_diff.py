@@ -1169,11 +1169,35 @@ class Files(unittest.TestCase):
         self.assertIsInstance(drawing_diff.read_changed(
             os.path.join(REPO, 'tools', 'ci', 'drawing-changed-linux.txt')), list)
 
+    # What a script measures differently, on every system, of what it draws alike
+    MEASURED_OTHERWISE = (
+        # the labels of a list in the text of a field
+        'measured/field-lists/formattedText$',
+        # where text from right to left is
+        r'measured/(text-(arabic|hebrew|mixed|nofont)-.*|field-bidi)/\w*Rects$',
+    )
+
+    def measurements(self):
+        names = set(re.findall(r'\bmetric \w+, "(\w+)"', self.script))
+        self.assertLess({'formattedWidth', 'themedAreas', 'effectiveTextFont'}, names)
+        return [drawing_diff.MEASURED + case + '/' + name for case in self.cases() for name in sorted(names)]
+
+    def measured_otherwise(self, name):
+        return bool(re.match('|'.join(self.MEASURED_OTHERWISE), name))
+
+    def test_the_same_measurements_were_changed_on_every_system(self):
+        for system in ('windows', 'macos', 'linux', 'android', 'web'):
+            changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-%s.txt' % system))
+            for name in self.measurements():
+                if self.measured_otherwise(name):
+                    self.assertTrue(drawing_diff.why_changed(name, changed), (system, name))
+
     def test_the_entries_of_the_changed_file_stand_for_cases(self):
         cases = self.cases()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-windows.txt'))
         every = cases + [before + case for before in (drawing_diff.ON_SCREEN,) + drawing_diff.ON_PAPER for case in cases]
         every += [drawing_diff.BEHIND_TEXT + 'printed/' + case for case in cases]
+        every += self.measurements()
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
         for case in cases:
@@ -1188,8 +1212,11 @@ class Files(unittest.TestCase):
     def test_in_a_browser_only_labels_in_two_directions_and_lists_were_changed(self):
         cases = self.cases()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-web.txt'))
+        every = [drawing_diff.ON_SCREEN + case for case in cases] + self.measurements()
         for entry in changed:
-            self.assertTrue([x for x in cases if drawing_diff.why_changed(drawing_diff.ON_SCREEN + x, [entry])], entry)
+            self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
+        for name in self.measurements():
+            self.assertEqual(bool(drawing_diff.why_changed(name, changed)), self.measured_otherwise(name), name)
         for case in cases:
             self.assertEqual(bool(drawing_diff.why_changed(drawing_diff.ON_SCREEN + case, changed)),
                              bool(re.match('text-(arabic|hebrew)-|styled-html$|field-lists$', case)), case)
@@ -1197,14 +1224,13 @@ class Files(unittest.TestCase):
             self.assertIsNone(drawing_diff.why_changed(case, changed), case)
 
     def test_on_android_only_emoji_and_the_edge_of_a_box_were_changed(self):
-        measured = set(re.findall(r'\bmetric \w+, "(\w+)"', self.script))
-        self.assertLess({'formattedWidth', 'themedAreas', 'effectiveTextFont'}, measured)
-        every = [drawing_diff.ON_SCREEN + case for case in self.cases()]
-        every += [drawing_diff.MEASURED + case + '/' + name for case in self.cases() for name in measured]
+        every = [drawing_diff.ON_SCREEN + case for case in self.cases()] + self.measurements()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-android.txt'))
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
         for name in every:
+            if self.measured_otherwise(name):
+                continue
             # (and of those not the font that a script finds there, nor how high its lines are)
             if not re.match('(screen|measured)/text-emoji-', name) or re.search('Font$|Height$|Heights$', name):
                 if name not in ('measured/text-emoji-cousine-12/formattedHeight', drawing_diff.ON_SCREEN + 'field-runs'):

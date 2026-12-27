@@ -37,7 +37,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  computed in compute_thumb() */
 #define MOTIF_SCALE_THUMB_SIZE 30 //fixed thumb width for Motif's Scale
 #define MAC_SCALE_THUMB_SIZE 15 //fixed thumb width for Mac's Scale
-#define FIXED_THUMB_SIZE 17
 
 typedef MCObjectProxy<MCScrollbar>::Handle MCScrollbarHandle;
 
@@ -74,9 +73,11 @@ private:
 	static real8 markpos;
 	static uint2 mode;
     
-    // MM-2014-07-31: [[ ThreadedRendering ]] Used to ensure the progress bar animate message is only posted from a single thread.
-    bool m_animate_posted : 1;
-	
+#ifdef _MAC_DESKTOP
+	// How often a progress bar ticks, in milliseconds (MCControl::tick)
+	enum { kProgressTickRate = 1000 / 30 };
+#endif
+
 	static MCPropertyInfo kProperties[];
 	static MCObjectPropertyTable kPropertyTable;
 public:
@@ -115,7 +116,7 @@ public:
 	virtual void getwidgetthemeinfo(MCWidgetInfo &widgetinfo);
 	// MCScrollbar functions
 	void DrawMacProgressBar(MCDC *dc, MCRectangle &rect, int2 endpos);
-	void DrawWinProgressBar(MCDC *dc, MCRectangle &rect, int2 endpos);
+	void DrawWinProgressBar(MCDC *dc, const MCRectangle &rect, const MCRectangle &p_done);
 	void DrawMacScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb);
 	void DrawWinScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb);
 	void DrawWinVerticalScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb);
@@ -126,6 +127,10 @@ public:
 	MCRectangle compute_bar();
 	MCRectangle compute_thumb(real8 pos);
 	void update(real8 newpos, MCNameRef mess);
+	uint2 getpressmode(int2 p_x, int2 p_y);
+	real8 getpresspage(void) const;
+	uint2 barthickness(const MCRectangle& p_bar) const;
+	bool isgone(void) const;
 	void getthumb(real8 &pos);
 	void setthumb(real8 pos, real8 size, real8 linc, real8 ev);
 	void movethumb(real8 pos);

@@ -1135,6 +1135,7 @@ public:
 	{
 		object = NULL;
 		startloc = endloc = durationexp = NULL;
+		units = F_UNDEFINED;
 		relative = False;
 		messages = waiting = True;
 		trash_path = NULL;

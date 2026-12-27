@@ -162,6 +162,9 @@ public:
     /* The drawselection method of the group recurses to draw all child control
      * selection decorations. */
     virtual void drawselection(MCDC *dc, const MCRectangle& p_dirty);
+	virtual void dirtyhandles(void);
+    
+	virtual void layer_resetattrs(void);
     
 	MCControl *findchildwithid(Chunk_term type, uint4 p_id);
 
@@ -181,6 +184,8 @@ public:
 	void makegroup(MCControl *newcontrols, MCObject *newparent);
 	// (Finds the layer of the group on its card first)
 	MCControl *getcontrols();
+	// OXT-Beyond: Keeps the layer that the group has on its card, for 'makegroup'
+	void savenumber(void);
 	// (Does not)
 	MCControl *getfirstcontrol(void) const { return controls; }
 	// (Neither does this: it only takes the control off the list)

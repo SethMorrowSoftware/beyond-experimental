@@ -77,9 +77,6 @@ Software Foundation. */
 #else /* OXT-TOM: Windows */
 #include "respring.h"
 #include "license.h"
-#if defined(_WINDOWS)
-#include "w32dc.h"
-#endif
 
 extern uint4 MCstartupstack_length;
 extern uint1 MCstartupstack[];
@@ -310,9 +307,7 @@ Boolean MCRespringDoRespring(void)
             return False;
     }
 
-#if defined(_WINDOWS)
-    SetForegroundWindow(((MCScreenDC *)MCscreen) -> getinvisiblewindow());
-#endif
+    MCscreen -> bringprogramtofront();
 
     // Step 2: Send startup message to the environment stack
     MCenvironmentactive = True;

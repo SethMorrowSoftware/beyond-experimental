@@ -42,19 +42,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "path.h"
 #include "context.h"
 #include "gradient.h"
-#include "objectstream.h"
 #include "font.h"
 
 #include "exec.h"
 #include "exec-interface.h"
 
-#include "stackfileformat.h"
 
-
-#define GRAPHIC_EXTRA_MITERLIMIT		(1UL << 0)
-#define GRAPHIC_EXTRA_FILLGRADIENT		(1UL << 1)
-#define GRAPHIC_EXTRA_STROKEGRADIENT	(1UL << 2)
-#define GRAPHIC_EXTRA_MARGINS			(1UL << 3)
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -107,6 +100,7 @@ MCGraphic::MCGraphic(const MCGraphic &gref) : MCControl(gref)
 	m_stroke_gradient = MCGradientFillCopy(gref.m_stroke_gradient);
 
 	m_edit_tool = NULL;
+	m_holds_pointer = false;
 	minrect.x = MININT2;
 	minrect.y = MININT2;
 	minrect.width = 0;
@@ -142,6 +136,7 @@ void MCGraphic::initialise(void)
 	m_fill_gradient = NULL;
 	m_stroke_gradient = NULL;
 	m_edit_tool = NULL;
+	m_holds_pointer = false;
 
 	minrect.x = MININT2;
 	minrect.y = MININT2;
@@ -166,6 +161,10 @@ void MCGraphic::finalise(void)
 
 	if (m_stroke_gradient != NULL)
 		MCGradientFillFree(m_stroke_gradient);
+
+	// OXT-Beyond: it was left in memory when a graphic went while it had an
+	//   editMode.
+	delete m_edit_tool;
 }
 
 MCGraphic::~MCGraphic()
@@ -193,6 +192,11 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 	if (!(flags & F_VISIBLE || showinvisible())
 	    || (flags & F_DISABLED && (getstack()->gettool(this) == T_BROWSE)))
 		return False;
+
+	// OXT-Beyond: a script that gets a message from here can delete the
+	//   graphic and then wait.
+	MCObjectKeeper t_keeper(this);
+
 	if ((state & CS_SIZE || state & CS_MOVE) && points != NULL
 	        && getstyleint(flags) != F_G_RECTANGLE)
 	{
@@ -205,21 +209,21 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 	        && (getstyleint(flags) == F_CURVE || getstyleint(flags) == F_POLYGON
 	            || getstyleint(flags) == F_LINE))
 	{
-		// OXT-Beyond: C heap memory, as the copy constructor says.
-		/* UNCHECKED */ MCMemoryNewArray(MCscreen->getmaxpoints(), realpoints);
 		MCU_snap(rect.x);
 		MCU_snap(rect.y);
 		startx = rect.x;
 		starty = rect.y;
-		if (getstyleint(flags) == F_CURVE)
-			nrealpoints = 0;
-		else
+		if (getstyleint(flags) != F_CURVE)
 		{
+			if (!setnumpoints(2))
+				return False;
 			realpoints[0].x = rect.x;
 			realpoints[0].y = rect.y;
-			nrealpoints = 2;
 			if (getstyleint(flags) == F_POLYGON)
+			{
 				MCscreen->grabpointer(getw());
+				m_holds_pointer = true;
+			}
 		}
 		state |= CS_CREATE_POINTS;
 	}
@@ -227,10 +231,10 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 	{
 		if (getstyleint(flags) == F_CURVE)
 		{
-			if (nrealpoints < MCscreen->getmaxpoints())
+			if (nrealpoints < MCscreen->getmaxpoints() && setnumpoints(nrealpoints + 1))
 			{
-				realpoints[nrealpoints].x = x;
-				realpoints[nrealpoints++].y = y;
+				realpoints[nrealpoints - 1].x = x;
+				realpoints[nrealpoints - 1].y = y;
 			}
 		}
 		else
@@ -250,8 +254,13 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
                 mx = startx + (int2)(cos(t_angle) * length);
 				my = starty + (int2)(sin(t_angle) * length);
 			}
-			realpoints[nrealpoints - 1].x = mx;
-			realpoints[nrealpoints - 1].y = my;
+			// OXT-Beyond: (a script can take all the points away meanwhile)
+			if (nrealpoints != 0)
+			{
+				realpoints[nrealpoints - 1].x = mx;
+				realpoints[nrealpoints - 1].y = my;
+				deleteoldpoints();
+			}
 		}
 		MCRectangle drect = rect;
 		compute_minrect();
@@ -274,17 +283,24 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 
 Boolean MCGraphic::mdown(uint2 which)
 {
+	MCObjectKeeper t_keeper(this);
+
 	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
 	{
-		if (realpoints[nrealpoints - 1].x == realpoints[0].x
+		if (nrealpoints == 0)
+		{
+			// OXT-Beyond: a script took all the points away: the next move of
+			//   the mouse starts anew.
+		}
+		else if (realpoints[nrealpoints - 1].x == realpoints[0].x
 		        && realpoints[nrealpoints - 1].y == realpoints[0].y)
 		{
-			MCscreen->ungrabpointer();
+			releasepointer();
 			state &= ~CS_CREATE_POINTS;
 			end(true, false);
 		}
 		else if (nrealpoints < MCscreen->getmaxpoints())
-			nrealpoints++;
+			/* UNCHECKED */ setnumpoints(nrealpoints + 1);
 		startx = mx;
 		starty = my;
         
@@ -325,6 +341,8 @@ Boolean MCGraphic::mdown(uint2 which)
 
 Boolean MCGraphic::mup(uint2 which, bool p_release)
 {
+	MCObjectKeeper t_keeper(this);
+
 	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
 		return True;
 	if (!(state & CS_MFOCUSED))
@@ -332,6 +350,8 @@ Boolean MCGraphic::mup(uint2 which, bool p_release)
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mup(which, p_release);
 	state &= ~(CS_MFOCUSED | CS_CREATE_POINTS);
+	// OXT-Beyond: (a polygon that a script made another shape while it was drawn)
+	releasepointer();
 	if (state & CS_GRAB)
 	{
 		ungrab(which);
@@ -375,15 +395,60 @@ Boolean MCGraphic::doubledown(uint2 which)
 
 Boolean MCGraphic::doubleup(uint2 which)
 {
+	MCObjectKeeper t_keeper(this);
+
 	if (state & CS_CREATE_POINTS && getstyleint(flags) == F_POLYGON)
 	{
-		MCscreen->ungrabpointer();
-		nrealpoints--;
+		releasepointer();
+		if (nrealpoints != 0)
+		{
+			nrealpoints--;
+			deleteoldpoints();
+		}
 		state &= ~(CS_CREATE_POINTS | CS_MFOCUSED);
 		end(false, false);
 		return True;
 	}
 	return MCControl::doubleup(which);
+}
+
+// OXT-Beyond: a graphic that goes while it is drawn lets the mouse go. (On Linux
+// no other window got a click any more, until the application quit)
+void MCGraphic::close()
+{
+	if (opened == 1)
+		releasepointer();
+	MCControl::close();
+}
+
+void MCGraphic::releasepointer()
+{
+	if (!m_holds_pointer)
+		return;
+	m_holds_pointer = false;
+	MCscreen->ungrabpointer();
+}
+
+// OXT-Beyond: gives the graphic p_count points: those that it has, and new ones
+// at 0,0. (A drawing had room for as many points as there can be, made at its
+// first one. When a script gave the graphic other points meanwhile, those had
+// room for themselves only, and the next one was written behind them)
+bool MCGraphic::setnumpoints(uint2 p_count)
+{
+	uindex_t t_count = nrealpoints;
+	if (!MCMemoryResizeArray(p_count, realpoints, t_count))
+		return false;
+	nrealpoints = p_count;
+	deleteoldpoints();
+	return true;
+}
+
+// OXT-Beyond: the points as they were when the graphic was last given another
+// size (applyrect) are of no use once a point is not where it was
+void MCGraphic::deleteoldpoints()
+{
+	MCMemoryDeleteArray(oldpoints);
+	oldpoints = NULL;
 }
 
 void MCGraphic::applyrect(const MCRectangle &nrect)
@@ -1327,9 +1392,10 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
         coord_t sx, sy, theight;
         if (nlines == 1)
         {
-            // Centre things on the middle of the ascent
+            // Centre things on the middle of the ascent. OXT-Beyond: Half a pixel is rounded
+            // down the page beside the window's edges too, where 'roundf' goes up.
             sx = trect.x + leftmargin + borderwidth - DEFAULT_BORDER;
-            sy = roundf(centery + (fascent-fdescent)/2);
+            sy = floorf(centery + (fascent-fdescent)/2 + 0.5f);
             theight = fascent;
         }
         else
@@ -1365,10 +1431,10 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 			}
 			if (flags & F_DISABLED && MCThemeGetLook() != LF_MOTIF)
 			{
-				drawlabel(dc, sx + 1, sy + 1, twidth, trect, line, fontstyle);
+				drawlabel(dc, floorf(sx + 1), floorf(sy + 1), twidth, trect, line, fontstyle);
 				setforeground(dc, DI_BOTTOM, False);
 			}
-			drawlabel(dc, sx, sy, twidth, trect, line, fontstyle);
+			drawlabel(dc, floorf(sx), floorf(sy), twidth, trect, line, fontstyle);
 			sy += fheight;
 		}
 		if (state & CS_KFOCUSED)
@@ -1413,9 +1479,22 @@ void MCGraphic::drawselection(MCDC *p_dc, const MCRectangle& p_dirty)
     }
 }
 
+void MCGraphic::dirtyhandles(void)
+{
+	MCControl::dirtyhandles();
+
+	if (m_edit_tool != nullptr)
+		getcard()->dirtyselection(m_edit_tool->drawrect());
+}
+
 MCGradientFill *MCGraphic::getgradient()
 {
 	return m_fill_gradient;
+}
+
+MCGradientFill *MCGraphic::geteditedgradient(MCEditMode p_mode)
+{
+	return p_mode == kMCEditModeStrokeGradient ? m_stroke_gradient : m_fill_gradient;
 }
 
 // OXT-Beyond: where the middle of p_part, half as wide and half as high, is in
@@ -1485,19 +1564,13 @@ MCPoint *MCGraphic::getpoints()
 
 void MCGraphic::setpoint(uint4 i, int2 x, int2 y, bool redraw)
 {
-	if (realpoints[i].x != x || realpoints[i].y != y)
+	if (i < nrealpoints && (realpoints[i].x != x || realpoints[i].y != y))
 	{
 		MCRectangle drect = rect;
 
 		realpoints[i].x = x;
 		realpoints[i].y = y;
-
-		if (oldpoints != NULL)
-		{
-			// OXT-Beyond: C heap memory, as the copy constructor says.
-			MCMemoryDeleteArray(oldpoints);
-			oldpoints = NULL;
-		}
+		deleteoldpoints();
 
 		if (redraw)
 		{
@@ -1621,433 +1694,4 @@ void MCGraphic::setfillrule(uint2 p_rule)
 		flags = (flags & ~F_FILLRULE) | F_FILLRULEEVENODD;
 		break;
 	}
-}
-
-///////////////////////////////////////////////////////////////////////////////
-//
-//  SAVING AND LOADING
-//
-
-IO_stat MCGraphic::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	// Extended data area for a graphic consists of:
-	//   tag graphic_extensions
-	//   if (tag & GRAPHIC_EXTRA_MITERLIMIT)
-	//	   float miter_limit	
-	//   if (tag & GRAPHIC_EXTRA_STROKEGRADIENT)
-	//     gradient stroke_gradient
-	//   if (tag & GRAPHIC_EXTRA_FILLGRADIENT)
-	//     gradient fill_gradient
-	//	 if (tag & GRAPHIC_EXTRA_MARGINS)
-	//	   int16 leftmargin
-	//     int16 topmargin
-	//     int16 rightmargin
-	//     int16 bottommargin
-	//
-	//   MCObject::extensions
-
-	uint4 t_flags;
-	t_flags = 0;
-
-	uint4 t_length;
-	t_length = 0;
-
-	if (m_stroke_miter_limit != 10.0)
-	{
-		t_flags |= GRAPHIC_EXTRA_MITERLIMIT;
-		t_length += sizeof(float);
-	}
-
-	if (m_fill_gradient != NULL)
-	{
-		t_flags |= GRAPHIC_EXTRA_FILLGRADIENT;
-		t_length += MCGradientFillMeasure(m_fill_gradient);
-	}
-
-	if (m_stroke_gradient != NULL)
-	{
-		t_flags |= GRAPHIC_EXTRA_STROKEGRADIENT;
-		t_length += MCGradientFillMeasure(m_stroke_gradient);
-	}
-	
-	// MW-2008-08-12: [[ Bug 2849 ]] Margins should be saved in the stackfile
-	if (leftmargin != defaultmargin || topmargin != defaultmargin ||
-		rightmargin != defaultmargin || bottommargin != defaultmargin)
-	{
-		t_flags |= GRAPHIC_EXTRA_MARGINS;
-		t_length += 8;
-	}
-
-	IO_stat t_stat;
-	t_stat = p_stream . WriteTag(t_flags, t_length);
-	
-	if (t_stat == IO_NORMAL && m_stroke_miter_limit != 10.0)
-		t_stat = p_stream . WriteFloat32(m_stroke_miter_limit);
-		
-	if (t_stat == IO_NORMAL && m_fill_gradient != NULL)
-		t_stat = MCGradientFillSerialize(m_fill_gradient, p_stream);
-		
-	if (t_stat == IO_NORMAL && m_stroke_gradient != NULL)
-		t_stat = MCGradientFillSerialize(m_stroke_gradient, p_stream);
-		
-	// MW-2008-08-12: [[ Bug 2849 ]] Margins should be saved in the stackfile
-	if (t_stat == IO_NORMAL && (t_flags & GRAPHIC_EXTRA_MARGINS) != 0)
-	{
-		t_stat = p_stream . WriteS16(leftmargin);
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . WriteS16(topmargin);
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . WriteS16(rightmargin);
-		if (t_stat == IO_NORMAL)
-			t_stat = p_stream . WriteS16(bottommargin);
-	}
-
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
-
-	return t_stat;
-}
-
-IO_stat MCGraphic::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
-{
-	IO_stat t_stat;
-	t_stat = IO_NORMAL;
-
-	if (p_remaining > 0)
-	{
-		uint4 t_flags, t_length, t_header_size;
-		t_stat = checkloadstat(p_stream . ReadTag(t_flags, t_length, t_header_size));
-		if (t_stat == IO_NORMAL)
-			t_stat = checkloadstat(p_stream . Mark());
-
-		uint4 t_corrected_length;
-		t_corrected_length = 0;
-
-		if (t_stat == IO_NORMAL && (t_flags & GRAPHIC_EXTRA_MITERLIMIT) != 0)
-		{
-			t_stat = checkloadstat(p_stream . ReadFloat32(m_stroke_miter_limit));
-			if (t_length == 0)
-				t_corrected_length += 4;
-		}
-
-		if (t_stat == IO_NORMAL && (t_flags & GRAPHIC_EXTRA_FILLGRADIENT) != 0)
-		{
-			MCGradientFillInit(m_fill_gradient, rect);
-			t_stat = checkloadstat(MCGradientFillUnserialize(m_fill_gradient, p_stream));
-			if (t_length == 0)
-				t_corrected_length += MCGradientFillMeasure(m_fill_gradient);
-		}
-
-		if (t_stat == IO_NORMAL && (t_flags & GRAPHIC_EXTRA_STROKEGRADIENT) != 0)
-		{
-			MCGradientFillInit(m_stroke_gradient, rect);
-			t_stat = checkloadstat(MCGradientFillUnserialize(m_stroke_gradient, p_stream));
-			if (t_length == 0)
-				t_corrected_length += MCGradientFillMeasure(m_stroke_gradient);
-		}
-
-		// MW-2008-08-12: [[ Bug 2849 ]] Make sure margins are saved with the graphic object
-		if (t_stat == IO_NORMAL && (t_flags & GRAPHIC_EXTRA_MARGINS) != 0)
-		{
-			t_stat = checkloadstat(p_stream . ReadS16(leftmargin));
-			if (t_stat == IO_NORMAL)
-				t_stat = checkloadstat(p_stream . ReadS16(topmargin));
-			if (t_stat == IO_NORMAL)
-				t_stat = checkloadstat(p_stream . ReadS16(rightmargin));
-			if (t_stat == IO_NORMAL)
-				t_stat = checkloadstat(p_stream . ReadS16(bottommargin));
-		}
-
-		// During the 3.0.0 development cycle, the graphic extended data area was different since it
-		// was done before extendedload/save was added. This means that it is possible for flags to
-		// be non-zero, and length to be zero. In this case, we rely on the file pointer not needing
-		// updating so we only do the following for non-zero length.
-		if (t_stat == IO_NORMAL && t_length != 0)
-			t_stat = checkloadstat(p_stream . Skip(t_length));
-
-		if (t_stat == IO_NORMAL)
-		{
-			if (t_length != 0)
-				p_remaining -= t_length;
-			else
-				p_remaining -= t_corrected_length;
-
-			p_remaining -= t_header_size;
-		}
-	}
-
-	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
-
-	return t_stat;
-}
-
-// OXT-Beyond: What the flag becomes when the graphic is written. The table of
-//   fonts is made before that. With the flag as it was before, the font of a
-//   graphic whose label is new was not in the table, and the graphic got the
-//   last one there: the font of another object.
-//   A graphic without a label has the empty text that all that is empty shares,
-//   which is Unicode in memory for good once its characters were asked for so
-//   (sorting lines "international" does it when one is empty). It was then saved
-//   with a font record and its extended part in the formats before 7.0.
-bool MCGraphic::savesasunicode(uint32_t p_version)
-{
-	return !MCStringIsEmpty(label) && !MCStringIsNative(label);
-}
-
-IO_stat MCGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	uint2 i;
-	IO_stat stat;
-
-	// Ensure that the F_G_LABEL and FF_HAS_UNICODE flags is set correctly
-	if (MCStringIsEmpty(label))
-		flags &= ~F_G_LABEL;
-	else 
-		flags |= F_G_LABEL;
-		
-	if (savesasunicode(p_version))
-		m_font_flags |= FF_HAS_UNICODE;
-	else
-		m_font_flags &= ~FF_HAS_UNICODE;
-
-	
-	if ((stat = IO_write_uint1(OT_GRAPHIC, stream)) != IO_NORMAL)
-		return stat;
-
-//---- 2.7+:
-//  . F_G_ANTI_ALIASED now defined, default false
-	uint4 t_old_flags;
-	if (p_version < kMCStackFileFormatVersion_2_7)
-	{
-		t_old_flags = flags;
-		flags &= ~F_G_ANTI_ALIASED;
-	}
-//----
-
-	bool t_has_extensions;
-	t_has_extensions = m_stroke_gradient != NULL || m_fill_gradient != NULL || m_stroke_miter_limit != 10.0 ||
-		leftmargin != defaultmargin || topmargin != defaultmargin || rightmargin != defaultmargin || bottommargin != defaultmargin;
-	if ((stat = MCControl::save(stream, p_part, t_has_extensions || p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-
-//---- 2.7+:
-	if (p_version < kMCStackFileFormatVersion_2_7)
-		flags = t_old_flags;
-//----
-
-	if ((stat = IO_write_uint2(angle, stream)) != IO_NORMAL)
-		return stat;
-	if ((stat = IO_write_uint2(linesize, stream)) != IO_NORMAL)
-		return stat;
-	switch (flags & F_STYLE)
-	{
-	case F_G_RECTANGLE:
-		break;
-	case F_ROUNDRECT:
-		if ((stat = IO_write_uint2(roundradius, stream)) != IO_NORMAL)
-			return stat;
-		break;
-	case F_REGULAR:
-		if ((stat = IO_write_uint2(nsides, stream)) != IO_NORMAL)
-			return stat;
-		break;
-	case F_OVAL:
-		if ((stat = IO_write_uint2(startangle, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(arcangle, stream)) != IO_NORMAL)
-			return stat;
-		break;
-	case F_POLYGON:
-		if ((stat = IO_write_uint2(markerlsize, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(nmarkerpoints, stream)) != IO_NORMAL)
-			return stat;
-		for (i = 0 ; i < nmarkerpoints ; i++)
-		{
-			if ((stat = IO_write_int2(markerpoints[i].x, stream)) != IO_NORMAL)
-				return stat;
-			if ((stat = IO_write_int2(markerpoints[i].y, stream)) != IO_NORMAL)
-				return stat;
-		}
-	case F_LINE:
-	case F_CURVE:
-		if ((stat = IO_write_uint2(arrowsize, stream)) != IO_NORMAL)
-			return stat;
-		if ((stat = IO_write_uint2(nrealpoints, stream)) != IO_NORMAL)
-			return stat;
-		// MW-2012-02-22: [[ NoScrollSave ]] Adjust the real points by the current group offset.
-		for (i = 0 ; i < nrealpoints ; i++)
-		{
-			if ((stat = IO_write_int2(realpoints[i].x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
-				return stat;
-			if ((stat = IO_write_int2(realpoints[i].y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
-				return stat;
-		}
-	}
-	if (flags & F_DASHES)
-	{
-		if ((stat = IO_write_uint2(ndashes, stream)) != IO_NORMAL)
-			return stat;
-		for (i = 0 ; i < ndashes ; i++)
-			if ((stat = IO_write_int1(dashes[i], stream)) != IO_NORMAL)
-				return stat;
-	}
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-    if (flags & F_G_LABEL)
-	{
-		if (p_version < kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_write_stringref_legacy(label, stream, hasunicode())) != IO_NORMAL)
-				return stat;
-		}
-		else
-		{
-			if ((stat = IO_write_stringref_new(label, stream, true)) != IO_NORMAL)
-				return stat;
-		}
-	}
-
-    return savepropsets(stream, p_version);
-}
-
-IO_stat MCGraphic::load(IO_handle stream, uint32_t version)
-{
-	uint2 i;
-	IO_stat stat;
-	Boolean loaddashes = False;
-
-	if ((stat = MCControl::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-
-//---- 2.7+:
-//  . F_G_ANTI_ALIASED now defined
-	if (version < kMCStackFileFormatVersion_2_7)
-		flags &= ~F_G_ANTI_ALIASED;
-//----
-
-	// MW-2012-02-17: [[ IntrinsicUnicode ]] If the unicode tag is set, then we are unicode.
-	if ((m_font_flags & FF_HAS_UNICODE_TAG) != 0)
-		m_font_flags |= FF_HAS_UNICODE;
-
-	if ((stat = IO_read_uint2(&angle, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	if ((stat = IO_read_uint2(&linesize, stream)) != IO_NORMAL)
-		return checkloadstat(stat);
-	switch (flags & F_STYLE)
-	{
-	case F_G_RECTANGLE:
-		break;
-	case F_ROUNDRECT:
-		if ((stat = IO_read_uint2(&roundradius, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		break;
-	case F_REGULAR:
-		if ((stat = IO_read_uint2(&nsides, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		break;
-	case F_OVAL:
-		if ((stat = IO_read_uint2(&startangle, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&arcangle, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		break;
-	case F_POLYGON:
-		if ((stat = IO_read_uint2(&markerlsize, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&nmarkerpoints, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (nmarkerpoints != 0)
-		{
-			// OXT-Beyond: C heap memory, as the copy constructor says.
-			if (!MCMemoryNewArray(nmarkerpoints, markerpoints))
-			{
-				nmarkerpoints = 0;
-				return checkloadstat(IO_ERROR);
-			}
-			for (i = 0 ; i < nmarkerpoints ; i++)
-			{
-				if ((stat = IO_read_int2(&markerpoints[i].x, stream)) != IO_NORMAL)
-					return checkloadstat(stat);
-				if ((stat = IO_read_int2(&markerpoints[i].y, stream)) != IO_NORMAL)
-					return checkloadstat(stat);
-			}
-		}
-	case F_LINE:
-	case F_CURVE:
-		if ((stat = IO_read_uint2(&arrowsize, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if ((stat = IO_read_uint2(&nrealpoints, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (nrealpoints != 0)
-		{
-			// OXT-Beyond: C heap memory, as the copy constructor says.
-			if (!MCMemoryNewArray(nrealpoints, realpoints))
-			{
-				nrealpoints = 0;
-				return checkloadstat(IO_ERROR);
-			}
-			for (i = 0 ; i < nrealpoints ; i++)
-			{
-				if ((stat = IO_read_int2(&realpoints[i].x, stream)) != IO_NORMAL)
-					return checkloadstat(stat);
-				if ((stat = IO_read_int2(&realpoints[i].y, stream)) != IO_NORMAL)
-					return checkloadstat(stat);
-			}
-		}
-		if (version < kMCStackFileFormatVersion_1_4)
-			loaddashes = True;
-		if (version <= kMCStackFileFormatVersion_1_4)
-			arrowsize = DEFAULT_ARROW_SIZE;
-		break;
-	}
-	if (loaddashes || flags & F_DASHES)
-	{
-		if ((stat = IO_read_uint2(&ndashes, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (ndashes != 0)
-		{
-			flags |= F_DASHES;
-			// OXT-Beyond: C heap memory, as the copy constructor says.
-			if (!MCMemoryNewArray(ndashes, dashes))
-			{
-				ndashes = 0;
-				return checkloadstat(IO_ERROR);
-			}
-			for (i = 0 ; i < ndashes ; i++)
-				if ((stat = IO_read_uint1(&dashes[i], stream)) != IO_NORMAL)
-					return checkloadstat(stat);
-			// sanity check: ensure dashes are not all 0
-			bool t_allzero = true;
-			for (i=0; i<ndashes && t_allzero; i++)
-				if (dashes[i] > 0)
-					t_allzero = false;
-			if (t_allzero)
-			{
-				MCMemoryDeleteArray(dashes);
-				dashes = NULL;
-				ndashes = 0;
-			}
-		}
-	}
-	
-	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
-	//   legacy unicode output.
-	if (flags & F_G_LABEL)
-	{
-		if (version < kMCStackFileFormatVersion_7_0)
-		{
-			if ((stat = IO_read_stringref_legacy(label, stream, hasunicode())) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-		else
-		{
-			if ((stat = IO_read_stringref_new(label, stream, true)) != IO_NORMAL)
-				return checkloadstat(stat);
-		}
-    }
-	
-    return loadpropsets(stream, version);
 }

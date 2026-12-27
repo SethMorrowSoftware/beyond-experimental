@@ -41,6 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "region.h"
 #include "redraw.h"
 
+#include "w32-appearance.h"
 #include "w32dc.h"
 #include "dskstack.h"
 #include "w32dnd.h"
@@ -335,7 +336,6 @@ void MCStack::setopacity(uint1 p_level)
 			
 			//-- tperry 11th October 2025
 			// Apply dark mode to window title bar based on systemAppearance
-			extern void MCWin32SetWindowDarkMode(HWND hwnd, bool dark_mode);
 			MCSystemAppearance t_appearance;
 			MCscreen->getsystemappearance(t_appearance);
 			MCWin32SetWindowDarkMode((HWND)window->handle.window, t_appearance == kMCSystemAppearanceDark);
@@ -479,7 +479,6 @@ void MCStack::realize()
 		
 		//-- tperry 11th October 2025
 		// Apply dark mode to window title bar based on systemAppearance
-		extern void MCWin32SetWindowDarkMode(HWND hwnd, bool dark_mode);
 		MCSystemAppearance t_appearance2;
 		MCscreen->getsystemappearance(t_appearance2);
 		MCWin32SetWindowDarkMode((HWND)window->handle.window, t_appearance2 == kMCSystemAppearanceDark);
@@ -618,6 +617,16 @@ void MCStack::constrain(intptr_t lp)
 		mmptr -> ptMaxPosition . x = t_workarea . x - t_viewport . x;
 		mmptr -> ptMaxPosition . y = t_workarea . y - t_viewport . y;
 	}
+}
+
+// A stack that has never been opened has no window, and without a user
+// interface (-ui) no stack has one; callers (players, native layers, launch)
+// get nil instead of a crash.
+MCSysWindowHandle MCStack::getrealwindow(void)
+{
+	if (window == nil)
+		return nil;
+	return window->handle.window;
 }
 
 void MCStack::enablewindow(bool p_enable)
@@ -934,6 +943,11 @@ Boolean MCScreenDC::uinttowindow(uintptr_t id, Window &w)
 	w->type = DC_WINDOW;
 	w->handle.window = (MCSysWindowHandle)id;
 	return True;
+}
+
+void MCScreenDC::bringprogramtofront(void)
+{
+	SetForegroundWindow(getinvisiblewindow());
 }
 
 // How much room the title bar of a window needs, for what brings one back to the screen

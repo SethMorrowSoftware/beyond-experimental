@@ -74,7 +74,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 #include "uncaughterror.h"
 
-#include "stackfileformat.h"
 
 MCRectangle MCCard::selrect;
 int2 MCCard::startx;
@@ -1638,18 +1637,17 @@ void MCCard::relayercontrol(MCControl *p_source, MCControl *p_target)
 	else
 		t_target_ptr = nil;
 
-	// Get the previous / next ptrs.
-	MCControl *t_previous, *t_next;
-	t_previous = MCControlPreviousByLayer(p_source);
-	t_next = MCControlNextByLayer(p_source);
-
 	// If the source control already precedes the target then we are done.
-	if (t_next == p_target)
+	MCObjptr *t_next_ptr;
+	t_next_ptr = t_source_ptr -> next();
+	if (t_next_ptr == objptrs)
+		t_next_ptr = nil;
+	if (t_next_ptr == t_target_ptr)
 		return;
 
 	// Otherwise, remove the layer.
 	t_source_ptr -> remove(objptrs);
-	layer_removed(p_source, t_previous, t_next);
+	layer_removed(p_source);
 
 	// Now, replace the layer.
 	if (t_target_ptr != nil)
@@ -1661,7 +1659,7 @@ void MCCard::relayercontrol(MCControl *p_source, MCControl *p_target)
 	}
 	else
 		t_source_ptr -> appendto(objptrs);
-	layer_added(p_source, MCControlPreviousByLayer(p_source), MCControlNextByLayer(p_source));
+	layer_added(p_source);
 
 	p_source->layerchanged();
 }
@@ -1670,10 +1668,6 @@ void MCCard::relayercontrol_remove(MCControl *p_control)
 {
 	MCObjptr *t_control_ptr;
 	t_control_ptr = getobjptrforcontrol(p_control);
-	
-	MCControl *t_previous, *t_next;
-	t_previous = MCControlPreviousByLayer(p_control);
-	t_next = MCControlNextByLayer(p_control);
 	
 	// Remove the control from the card's objptr list.
 	t_control_ptr -> remove(objptrs);
@@ -1686,7 +1680,7 @@ void MCCard::relayercontrol_remove(MCControl *p_control)
 	getstack() -> removecontrol(p_control);
 
 	// Mark the layer as being removed.
-	layer_removed(p_control, t_previous, t_next);
+	layer_removed(p_control);
 }
 
 void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
@@ -1720,7 +1714,7 @@ void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 	}
 	else
 		t_control_ptr -> appendto(objptrs);
-	layer_added(p_control, MCControlPreviousByLayer(p_control), MCControlNextByLayer(p_control));
+	layer_added(p_control);
 
 	p_control->layerchanged();
 }
@@ -1788,6 +1782,10 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 		}
 		optr->setparent(gptr);
 		gptr->computeminrect(False);
+
+		// OXT-Beyond: it is a layer no more, and seen in that of the group
+		optr->layer_resetattrs();
+		optr->layer_redrawall();
 	}
 	else
 	{
@@ -1860,7 +1858,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
                 t_insert_iter->append(newptr);
         }
 
-		layer_added(optr, MCControlPreviousByLayer(optr), MCControlNextByLayer(optr));
+		layer_added(optr);
 	}
 
 	if (oldparent == this)
@@ -2563,17 +2561,12 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 			else
 				removedcontrol = optr;
 
-			// MW-2011-08-19: [[ Layers ]] Compute the next objptr, or nil if we are at the end.
-			MCControl *t_previous, *t_next;
-			t_previous = MCControlPreviousByLayer(optr->getref());
-			t_next = MCControlNextByLayer(optr->getref());
-
 			// Remove the control from the card and close it.
 			optr->remove(objptrs);
 			delete optr;
             
             // MW-2011-08-19: [[ Layers ]] Notify the stack that a layer has been removed.
-            layer_removed(cptr, t_previous, t_next);
+            layer_removed(cptr);
             
 			if (opened)
 			{
@@ -2638,8 +2631,12 @@ MCObjptr *MCCard::newcontrol(MCControl *cptr, Boolean needredraw)
 	newptr->setref(cptr);
 	newptr->appendto(objptrs);
 
+	// OXT-Beyond: 'makegroup' puts a group back to the layer that it has here
+	if (cptr->gettype() == CT_GROUP)
+		static_cast<MCGroup *>(cptr)->savenumber();
+
 	// MW-2011-08-19: [[ Layers ]] Notify the stack that a layer may have ben inserted.
-	layer_added(cptr, MCControlPreviousByLayer(cptr), MCControlNextByLayer(cptr));
+	layer_added(cptr);
 
 	if (opened)
 		cptr->open();
@@ -3202,201 +3199,6 @@ void MCCard::draw(MCDC *dc, const MCRectangle& dirty, bool p_isolated)
     drawselection(dc, dirty);
 }
 
-///////////////////////////////////////////////////////////////////////////////
-//
-//  SAVING AND LOADING
-//
-
-IO_stat MCCard::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
-{
-	return defaultextendedload(p_stream, p_version, p_length);
-}
-
-IO_stat MCCard::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
-{
-	return defaultextendedsave(p_stream, p_part, p_version);
-}
-
-IO_stat MCCard::load(IO_handle stream, uint32_t version)
-{
-	IO_stat stat;
-
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-
-//---- 2.7+:
-//  . F_OPAQUE is now valid - default true
-//  . ink is now valid - default GXcopy
-	if (version < kMCStackFileFormatVersion_2_7)
-	{
-		flags |= F_OPAQUE;
-		ink = GXcopy;
-	}
-//---- 2.7+
-
-	rect.y = 0; // in case saved on mac with editMenus false
-	if ((stat = loadpropsets(stream, version)) != IO_NORMAL)
-		return checkloadstat(stat);
-	while (True)
-	{
-		uint1 type;
-		if ((stat = IO_read_uint1(&type, stream)) != IO_NORMAL)
-			return checkloadstat(stat);
-		if (type == OT_PTR)
-		{
-			MCObjptr *newptr = new (nothrow) MCObjptr;
-			if ((stat = newptr->load(stream)) != IO_NORMAL)
-			{
-				delete newptr;
-				return checkloadstat(stat);
-			}
-			newptr->setparent(this);
-			newptr->appendto(objptrs);
-		}
-		else
-		{
-			MCS_seek_cur(stream, -1);
-			break;
-		}
-	}
-	return IO_NORMAL;
-}
-
-IO_stat MCCard::loadobjects(IO_handle stream, uint32_t version)
-{
-	IO_stat stat = IO_NORMAL;
-	
-	if (objptrs != NULL)
-	{
-		MCObjptr *t_objptr;
-		t_objptr = objptrs;
-		do
-		{
-			uint1 t_object_type;
-			if ((stat = IO_read_uint1(&t_object_type, stream)) != IO_NORMAL)
-				return checkloadstat(stat);
-
-			MCControl *t_control;
-			switch(t_object_type)
-			{
-			case OT_GROUP:
-				t_control = new (nothrow) MCGroup;
-			break;
-			case OT_BUTTON:
-				t_control = new (nothrow) MCButton;
-			break;
-			case OT_FIELD:
-				t_control = new (nothrow) MCField;
-			break;
-			case OT_IMAGE:
-				t_control = new (nothrow) MCImage;
-			break;
-			case OT_SCROLLBAR:
-				t_control = new (nothrow) MCScrollbar;
-			break;
-			case OT_GRAPHIC:
-				t_control = new (nothrow) MCGraphic;
-			break;
-			case OT_PLAYER:
-				t_control = new (nothrow) MCPlayer;
-			break;
-			case OT_MCEPS:
-				t_control = new (nothrow) MCEPS;
-			break;
-            case OT_WIDGET:
-                t_control = new (nothrow) MCWidget;
-                break;
-			case OT_MAGNIFY:
-				t_control = new (nothrow) MCMagnify;
-			break;
-			case OT_COLORS:
-				t_control = new (nothrow) MCColors;
-			break;
-			default:
-				return checkloadstat(IO_ERROR);
-			break;
-			}
-
-			if ((stat = t_control -> load(stream, version)) != IO_NORMAL)
-			{
-				delete t_control;
-				return checkloadstat(stat);
-			}
-
-			t_objptr -> setref(t_control);
-
-			t_objptr = t_objptr -> next();
-		}
-		while(t_objptr != objptrs);
-	}
-
-	return checkloadstat(stat);
-}
-
-IO_stat MCCard::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
-{
-	IO_stat stat;
-
-	if ((stat = IO_write_uint1(OT_CARD, stream)) != IO_NORMAL)
-		return stat;
-
-	uint4 t_old_flags;
-//---- 2.7+: 
-//  . F_OPAQUE valid - must be true in older versions
-//  . ink valid - must be GXcopy in older versions
-// OXT-Beyond: the ink is in the file as it is, as it always was. What became
-//   GXcopy was the ink of the card itself, after it had been saved.
-	if (p_version < kMCStackFileFormatVersion_2_7)
-	{
-		t_old_flags = flags;
-		flags |= F_OPAQUE;
-	}
-//---- 2.7+
-
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
-		return stat;
-
-//---- 2.7+
-	if (p_version < kMCStackFileFormatVersion_2_7)
-		flags = t_old_flags;
-//---- 2.7+
-
-	if ((stat = savepropsets(stream, p_version)) != IO_NORMAL)
-		return stat;
-	if (objptrs != NULL)
-	{
-		MCObjptr *tptr = objptrs;
-		do
-		{
-			if ((stat = tptr->save(stream, p_part)) != IO_NORMAL)
-				return stat;
-			tptr = tptr->next();
-		}
-		while (tptr != objptrs);
-	}
-	return IO_NORMAL;
-}
-
-IO_stat MCCard::saveobjects(IO_handle p_stream, uint4 p_part, uint32_t p_version)
-{
-	IO_stat t_stat;
-
-	if (objptrs != NULL)
-	{
-		MCObjptr *t_objptr;
-		t_objptr = objptrs;
-		do
-		{
-			if ((t_stat = t_objptr -> getref() -> save(p_stream, p_part, false, p_version)) != IO_NORMAL)
-				return t_stat;
-			t_objptr = t_objptr -> next();
-		}
-		while(t_objptr != objptrs);
-	}
-
-	return IO_NORMAL;
-}
-
 // OK-2009-01-19: Created to ensure MCMouseControl::eval behaves the same as MCProperty::eval where the property
 // is a property of the mouseControl. Will return NULL if no mouseControl exists.
 MCControl *MCCard::getmousecontrol(void)
@@ -3512,4 +3314,3 @@ MCPlatformControlPart MCCard::getcontrolsubpart()
 {
     return kMCPlatformControlPartNone;
 }
-

@@ -232,12 +232,15 @@ on:
       - 'tools/ci/field_keys_check.py'
       - 'tools/ci/grab-menu-check.livecodescript'
       - 'tools/ci/grab_menu_check.py'
+      - 'tools/ci/graphic-mouse-check.livecodescript'
+      - 'tools/ci/graphic_mouse_check.py'
       - 'tools/ci/linux-print-check.livecodescript'
       - 'tools/ci/linux_print_check.py'
       - 'tools/ci/line-selection-check.livecodescript'
       - 'tools/ci/line_selection_check.py'
       - 'tools/ci/clipboard_exchange_check.py'
       - 'tools/ci/x11_peer.py'
+      - 'tools/ci/desktop_stand_in.py'
       - 'tools/ci/windows_exchange_check.py'
       - 'tools/ci/windows_peer.cpp'
       - 'tools/ci/windows_print_check.py'
@@ -247,6 +250,8 @@ on:
       - 'tools/ci/window-check/windows.txt'
       - 'tools/ci/screen-check/linux-*.txt'
       - 'tools/ci/screen-check/windows.txt'
+      - 'tools/ci/snapshot-check/linux-*.txt'
+      - 'tools/ci/snapshot-check/windows.txt'
       - 'tools/ci/wait-check.livecodescript'
       - 'tools/ci/tls-errors-check.livecodescript'
       - 'tools/ci/tls_errors_check.py'
@@ -964,6 +969,14 @@ jobs:
         run: python3 tools/ci/screen_check.py --engine
           _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
 
+      # The pictures that scripts take of the screen, also those where the user
+      # draws the area (tools/ci/snapshot_check.py)
+      - name: Snapshot check
+        if: ${{ !cancelled() && matrix.arch == 'arm64' }}
+        timeout-minutes: 10
+        run: python3 tools/ci/snapshot_check.py --engine
+          _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
+
       # The engine test suites of tests/ (tools/ci/run_engine_tests.py): the
       # LiveCode Script tests of tests/lcs, each run on its own by the
       # standalone engine of the build (Standalone-Community.app), with -ui
@@ -1039,6 +1052,48 @@ jobs:
             old-externals/
           if-no-files-found: ignore
           retention-days: 14
+
+  # The pictures that scripts take of the screen, once more on macOS 27: there
+  # the desktop is gray for a program that the user does not let record the
+  # screen, and a script is told (tools/ci/snapshot_check.py). About ten minutes
+  snapshots-macos-27:
+    name: Snapshots on macOS 27 (arm64)
+    needs: [gate, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.gate.outputs.build != 'false' }}
+    # (GitHub's image with macOS 27: it has the name of its Xcode)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools
+
+      - name: Download the build products
+        uses: actions/download-artifact@v8
+        with:
+          name: OXT-Beyond-mac-arm64-bin
+          path: ${{ runner.temp }}/ci-build
+
+      - name: Extract the build products
+        run: |
+          mkdir -p _build/mac
+          tar -C _build/mac -xJf "$RUNNER_TEMP/ci-build/OXT-Beyond-mac-arm64-bin.tar.xz"
+          echo "Machine: $(uname -m), macOS $(sw_vers -productVersion)"
+
+      # (as before the checks of the job above)
+      - name: A desktop that stays as it is
+        run: |
+          defaults write com.apple.dock autohide -bool true
+          defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false
+          killall Dock WindowManager || true
+          sleep 5
+
+      - name: Snapshot check
+        timeout-minutes: 15
+        run: python3 tools/ci/snapshot_check.py --engine
+          _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
 
   # "Build mac-<arch>", the check pull requests need: the build and its
   # engine tests both passed. It runs whatever happened before it (a
@@ -1765,7 +1820,7 @@ jobs:
             --limit try-digit-unlocked=25
 
       # The same with the Mac dark, which the engine follows and draws with
-      # AppKit (engine/src/osxtheme.mm)
+      # AppKit (engine/src/mac-theme-draw.mm)
       - name: Field speed check, the Mac dark
         timeout-minutes: 10
         run: |

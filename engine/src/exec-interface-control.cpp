@@ -206,8 +206,7 @@ void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& s
 	}
 	else
 	{
-		delete hsb;
-		hsb = NULL;
+		discardscrollbar(hsb);
 		if (opened)
 			setsbrects();
 	}
@@ -239,8 +238,7 @@ void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& s
 	}
 	else
 	{
-		delete vsb;
-		vsb = NULL;
+		discardscrollbar(vsb);
 		if (opened)
 			setsbrects();
 	}
@@ -396,7 +394,7 @@ void MCControl::SetLayerClipRect(MCExecContext& ctxt, MCRectangle* p_layer_clip_
         m_layer_has_clip_rect = true;
         
         if (!t_old_has_layer_clip_rect ||
-                MCU_equal_rect(m_layer_clip_rect, t_old_layer_clip_rect))
+                !MCU_equal_rect(m_layer_clip_rect, t_old_layer_clip_rect))
         {
             t_redraw = true;
         }

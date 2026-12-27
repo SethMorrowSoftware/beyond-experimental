@@ -51,7 +51,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptenvironment.h"
 #include "securemode.h"
 #include "osspec.h"
-#include "flst.h"
 
 #include "socket.h"
 #include "mcssl.h"

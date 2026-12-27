@@ -72,21 +72,15 @@ MCScreenDC::MCScreenDC()
 	pendingevents = NULL;
 	beeppitch = 440L;                    //440 Hz
 	beepduration = 100;                 // 1/100 second
-	grabbingclipboard = False;
-	exposures = False;
 	opened = 0;
 	taskbarhidden = False;
 
 	backdrop_active = false;
-	backdrop_hard = false;
 	backdrop_window = NULL;
 	memset(&backdrop_colour, 0, sizeof(MCColor));
 	backdrop_pattern = NULL;
-	backdrop_badge = NULL;
 
 	m_printer_dc = NULL;
-	m_printer_dc_locked = false;
-	m_printer_dc_changed = false;
 
 	/* Initialize metrics with sensible defaults. */
 	m_metrics_x_dpi = 96;
@@ -197,37 +191,6 @@ bool MCScreenDC::unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-
-LPWSTR MCScreenDC::convertutf8towide(const char *p_utf8_string)
-{
-	int t_new_length;
-	t_new_length = UTF8ToUnicode(p_utf8_string, strlen(p_utf8_string), NULL, 0);
-
-	LPWSTR t_result;
-	t_result = new (nothrow) WCHAR[t_new_length + 2];
-
-	t_new_length = UTF8ToUnicode(p_utf8_string, strlen(p_utf8_string), (uint2*)t_result, t_new_length);
-	t_result[t_new_length / 2] = 0;
-
-	return t_result;
-}
-
-LPCSTR MCScreenDC::convertutf8toansi(const char *p_utf8_string)
-{
-	LPWSTR t_wide;
-	t_wide = convertutf8towide(p_utf8_string);
-
-	int t_length;
-	t_length = WideCharToMultiByte(CP_ACP, 0, t_wide, -1, NULL, 0, NULL, NULL);
-
-	LPSTR t_result;
-	t_result = new (nothrow) CHAR[t_length];
-	WideCharToMultiByte(CP_ACP, 0, t_wide, -1, t_result, t_length, NULL, NULL);
-
-	delete t_wide;
-
-	return t_result;
-}
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -463,51 +426,3 @@ int32_t MCScreenDC::getcursorextentbelowhotspot(void)
 
 	return t_extent;
 }
-
-///////////////////////////////////////////////////////////////////////////////
-
-//-- tperry 11th October 2025
-// Windows implementation of getsystemappearance - detect dark mode from registry
-void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
-{
-	// OXT-Beyond: light while a page is printed (forcelightappearance,
-	// w32dcs.cpp)
-	extern bool MCWin32LightAppearanceIsForced(void);
-	if (MCWin32LightAppearanceIsForced())
-	{
-		r_appearance = kMCSystemAppearanceLight;
-		return;
-	}
-
-	// Check Windows registry for dark mode setting. Only AppsUseLightTheme is
-	// read: it is the "app mode" setting that applications follow;
-	// SystemUsesLightTheme is the one for the taskbar and the Start menu.
-	bool t_is_dark = false;
-	HKEY hKey;
-	
-	if (RegOpenKeyExW(HKEY_CURRENT_USER, 
-		L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
-		0, KEY_READ, &hKey) == ERROR_SUCCESS)
-	{
-		DWORD value = 1; // Default to light mode
-		DWORD size = sizeof(DWORD);
-		
-		// Check AppsUseLightTheme (0 = dark, 1 = light)
-		if (RegQueryValueExW(hKey, L"AppsUseLightTheme", NULL, NULL, (LPBYTE)&value, &size) == ERROR_SUCCESS)
-		{
-			t_is_dark = (value == 0);
-		}
-		
-		RegCloseKey(hKey);
-	}
-	
-	// OXT-Beyond: the colours the engine keeps for the appearance follow
-	// what is read here, so that they cannot be for the other one while
-	// something is drawn (MCWin32FollowSystemAppearance, w32dcs.cpp)
-	extern void MCWin32FollowSystemAppearance(bool p_is_dark);
-	MCWin32FollowSystemAppearance(t_is_dark);
-	
-	r_appearance = t_is_dark ? kMCSystemAppearanceDark : kMCSystemAppearanceLight;
-}
-
-///////////////////////////////////////////////////////////////////////////////

@@ -61,14 +61,9 @@
 
 #include "platform.h"
 
-#include <Carbon/Carbon.h>
-
 ////////////////////////////////////////////////////////////////////////////////
 
 Boolean tripleclick = False;
-
-static CFAbsoluteTime s_animation_start_time = 0;
-static CFAbsoluteTime s_animation_current_time = 0;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -141,8 +136,6 @@ Boolean MCScreenDC::open()
 	
 	MCPlatformCreateMenu(icon_menu);
 	MCPlatformSetIconMenu(icon_menu);
-
-	s_animation_start_time = CFAbsoluteTimeGetCurrent();
 	
 	return True;
 }
@@ -205,6 +198,11 @@ uint2 MCScreenDC::getpad()
 MCColor *MCScreenDC::getaccentcolors()
 {
 	return nil;
+}
+
+void MCScreenDC::bringprogramtofront(void)
+{
+	MCPlatformBringProgramToFront();
 }
 
 void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mode mode, Boolean resizable)
@@ -463,109 +461,6 @@ void MCScreenDC::configurestatusicon(uint32_t icon_id, MCStringRef menu, MCStrin
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::enactraisewindows(void)
-{
-	// If the backdrop is already enabled, there is nothing to do.
-	if (backdrop_enabled)
-		return;
-	
-	// If raiseWindows mode is active and there is no backdrop then resize the
-	// backdrop window and set it.
-	if (MCInterfaceWindowSettings() . raise_windows)
-	{
-		MCRectangle t_rect;
-		t_rect = MCRectangleMake(0, 0, 0, 0);
-		MCPlatformSetWindowProperty(backdrop_window, kMCPlatformWindowPropertyFrameRect, kMCPlatformPropertyTypeRectangle, &t_rect);
-        MCPlatformConfigureBackdrop(backdrop_window);
-		MCPlatformShowWindow(backdrop_window);
-	}
-	else
-	{
-		MCPlatformHideWindow(backdrop_window);
-        MCPlatformConfigureBackdrop(nil);
-	}
-}
-
-void MCScreenDC::enablebackdrop(bool p_hard)
-{
-	if (backdrop_enabled)
-		return;
-	
-	backdrop_enabled = true;
-	
-	MCRectangle t_rect;
-	MCPlatformGetScreenViewport(0, t_rect);
-	MCPlatformSetWindowProperty(backdrop_window, kMCPlatformWindowPropertyContentRect, kMCPlatformPropertyTypeRectangle, &t_rect);
-	MCPlatformConfigureBackdrop(backdrop_window);
-	MCPlatformShowWindow(backdrop_window);
-}
-
-void MCScreenDC::disablebackdrop(bool p_hard)
-{
-	if (!backdrop_enabled)
-		return;
-	
-	backdrop_enabled = false;
-	
-	enactraisewindows();
-}
-
-void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern, MCImage *p_badge)
-{
-	backdrop_pattern = p_pattern;
-	backdrop_colour = p_colour;
-	
-	MCPlatformInvalidateWindow(backdrop_window, nil);
-    MCPlatformUpdateWindow(backdrop_window);
-}
-
-void MCScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
-{
-}
-
-//////////
-
-bool MCScreenDC::isbackdrop(MCPlatformWindowRef p_window)
-{
-	return backdrop_window == p_window;
-}
-
-void MCScreenDC::redrawbackdrop(MCPlatformSurfaceRef p_surface, MCGRegionRef p_region)
-{
-    // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use new platform surface API.
-	MCGContextRef t_context;
-    MCGRaster t_raster;
-    MCGIntegerRectangle t_bounds;
-    t_bounds = MCGRegionGetBounds(p_region);
-	if (MCPlatformSurfaceLockGraphics(p_surface, t_bounds, t_context, t_raster))
-	{
-		MCGraphicsContext *t_gfxcontext;
-		/* UNCHECKED */ t_gfxcontext = new (nothrow) MCGraphicsContext(t_context);
-		t_gfxcontext -> setforeground(backdrop_colour);
-		if (backdrop_pattern != NULL)
-			t_gfxcontext -> setfillstyle(FillTiled, backdrop_pattern, 0, 0);
-		else
-			t_gfxcontext -> setfillstyle(FillSolid, NULL, 0, 0);
-		t_gfxcontext -> fillrect(MCRectangleFromMCGIntegerRectangle(MCGRegionGetBounds(p_region)), false);
-		delete t_gfxcontext;
-		
-		MCPlatformSurfaceUnlockGraphics(p_surface, t_bounds, t_context, t_raster);
-	}
-}
-
-void MCScreenDC::mousedowninbackdrop(uint32_t p_button, uint32_t p_count)
-{
-	MCdefaultstackptr -> getcard() -> message_with_args(MCM_mouse_down_in_backdrop, p_button + 1);
-}
-
-void MCScreenDC::mouseupinbackdrop(uint32_t p_button, uint32_t p_count)
-{
-	MCdefaultstackptr -> getcard() -> message_with_args(MCM_mouse_up_in_backdrop, p_button + 1);
-}
-
-void MCScreenDC::mousereleaseinbackdrop(uint32_t p_button)
-{
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -838,8 +733,6 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
                 done = True;
         }
 		
-		s_animation_current_time = CFAbsoluteTimeGetCurrent();
-		
 		// If 'quit' has been set then we must have got a finalization request
 		if (MCEngineIsQuitting())
 		{
@@ -889,10 +782,6 @@ void MCScreenDC::clearIME(Window w)
 		return;
 	
 	MCPlatformResetTextInputInWindow(t_field -> getstack() -> getwindow());
-}
-
-void MCScreenDC::openIME()
-{
 }
 
 void MCScreenDC::activateIME(Boolean activate)
@@ -1063,17 +952,26 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
 //  Mismatching types - thus the 'unimplemented' MCUICDC::snapshot was called instead of the MCScreenDC one
 MCImageBitmap *MCScreenDC::snapshot(MCRectangle &p_rect, uint4 p_window, MCStringRef p_display_name, MCPoint *p_size)
 {
+	MCSnapshotOutcome t_outcome;
+	return snapshotforscript(p_rect, p_window, p_display_name, p_size, t_outcome);
+}
+
+MCImageBitmap *MCScreenDC::snapshotforscript(MCRectangle &p_rect, uint4 p_window, MCStringRef p_display_name, MCPoint *p_size, MCSnapshotOutcome& r_outcome)
+{
+	r_outcome = kMCSnapshotOutcomeComplete;
+
 	// The screen as the script has left it: the update for its last
 	// statements may not have been due yet (MCRedrawIsScreenUpdateDue)
 	MCRedrawCatchUpScreen();
 
 	MCImageBitmap *t_bitmap;
+	t_bitmap = nil;
 	if (p_window == 0)
 	{
 		if (p_rect . width == 0 || p_rect . height == 0)
-			MCPlatformScreenSnapshotOfUserArea(p_size, t_bitmap);
+			MCPlatformScreenSnapshotOfUserArea(p_size, r_outcome, t_bitmap);
 		else
-			MCPlatformScreenSnapshot(p_rect, p_size, t_bitmap);
+			MCPlatformScreenSnapshot(p_rect, p_size, r_outcome, t_bitmap);
 	}
 	else
 	{
@@ -1137,16 +1035,6 @@ void MCStacklist::hidepaletteschanged(void)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-double MCMacGetAnimationStartTime(void)
-{
-	return s_animation_start_time;
-}
-
-double MCMacGetAnimationCurrentTime(void)
-{
-	return s_animation_current_time;
-}
 
 void MCMacBreakWait(void)
 {

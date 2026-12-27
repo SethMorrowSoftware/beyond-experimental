@@ -622,12 +622,22 @@ void MCStack::SetId(MCExecContext& ctxt, uinteger_t p_new_id)
 
 void MCStack::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
 {
+	bool t_was_visible;
+	t_was_visible = getflag(F_VISIBLE);
+
 	MCObject::SetVisible(ctxt, part, setting);
 	if (opened && (!(state & CS_IGNORE_CLOSE)) )
 	{
 		if (flags & F_VISIBLE)
 		{
 			dirtywindowname();
+
+			// OXT-Beyond: While a stack is hidden, nothing marks it to be drawn. The tiles
+			// that a stack with acceleratedRendering keeps are those from before it was
+			// hidden, or there are none yet, and the window would show these.
+			if (!t_was_visible && view_getacceleratedrendering())
+				dirtyall();
+
 			openwindow(mode >= WM_PULLDOWN);
 		}
 		else

@@ -32,10 +32,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 void MCLegacyInitialize(void);
 void MCLegacyFinalize(void);
 
-// The textArrows, the lowResolutionTimers and the privateColors
+// The textArrows and the lowResolutionTimers
 bool MCLegacyUsesTextArrows(void);
 bool MCLegacyUsesLowResolutionTimers(void);
-bool MCLegacyUsesPrivateColors(void);
 
 void MCLegacyEvalHasMemory(MCExecContext& ctxt, uinteger_t p_bytes, bool& r_bool);
 void MCLegacyEvalHeapSpace(MCExecContext& ctxt, integer_t& r_bytes);

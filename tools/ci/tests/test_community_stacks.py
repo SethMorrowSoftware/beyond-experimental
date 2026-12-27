@@ -337,14 +337,13 @@ class TheIndex(unittest.TestCase):
         # A fixed line's baseline is the line's height less the deepest
         # descent of the field's text; text shifted up by its descent or
         # more has none, and is drawn its shift above the baseline
-        field = read(os.path.join(ENGINE, 'field.cpp'))
-        recompute = field[field.index('void MCField::do_recompute(bool p_force_layout)'):]
+        layout = read(os.path.join(ENGINE, 'fieldtext-layout.cpp'))
+        recompute = layout[layout.index('void MCField::do_recompute(bool p_force_layout)'):]
         recompute = recompute[:recompute.index('\n}\n')]
         self.assertIn('if (descent > fixedd)\n\t\t\tfixedd = descent;', recompute)
         self.assertIn('fixedheight = fheight;\n\t\tfixeda = fixedheight - fixedd;', recompute)
-        block = read(os.path.join(ENGINE, 'block.cpp'))
-        self.assertIn('return MCU_max(0.0f, MCFontGetDescent(m_font) + shift);', block)
-        self.assertIn('\t\ty += atts->shift;', block)
+        self.assertIn('return MCU_max(0.0f, MCFontGetDescent(m_font) + shift);', layout)
+        self.assertIn('\t\ty += atts->shift;', read(os.path.join(ENGINE, 'fieldtext-painting.cpp')))
 
     def test_the_tour_measures_both_in_the_ide(self):
         step = handler(self.tour, 'tour_community_stacks')
