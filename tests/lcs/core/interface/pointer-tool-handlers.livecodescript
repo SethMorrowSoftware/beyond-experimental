@@ -134,7 +134,8 @@ private function _Changes
    put the selectedObjects into tSelected
    if tSelected is empty then return tChanges & "none selected"
    repeat for each line tLine in tSelected
-      if there is a tLine then put _Name(the short id of tLine, the short name of tLine) & comma after tChanges
+      if word 1 of tLine is among the items of "card,stack" then put "the" && word 1 of tLine & comma after tChanges
+      else if there is a tLine then put _Name(the short id of tLine, the short name of tLine) & comma after tChanges
       else put "something that is gone," after tChanges
    end repeat
    return char 1 to -2 of tChanges && "selected"
@@ -599,6 +600,42 @@ on TestSomethingElseIsSelected
          "Group is 196,196,326,316; Graphic selected", \
          "Graphic selected"
 end TestSomethingElseIsSelected
+
+-- Neither is dragged, and nothing else is then: LiveCode 9.6.3 ended when it had to move
+-- them
+on TestTheCardOrTheStackIsSelected
+   _Check "move", "selectedObjectChanged", "select this card", "the card selected"
+   _Check "move", "selectedObjectChanged", "select this stack", "the stack selected"
+   _Check "move", "mouseMove", "select this card", "Button by 36,40; the card selected"
+   _Check "move", "moveControl", "select this card", "Button by 36,40; the card selected", "the card selected"
+   _Check "move", "selectedObjectChanged", "select graphic 'Graphic' and this card", \
+         "Graphic by 36,40; Graphic,the card selected", \
+         "Graphic,the card selected"
+   _Check "move", "mouseMove", "select graphic 'Graphic' and this card", \
+         "Button by 36,40; Graphic,the card selected"
+   _Check "move both", "mouseMove", "select this stack", "Button by 36,40; Field by 36,40; the stack selected"
+   _Check "copy", "selectedObjectChanged", "select this card", "the card selected"
+   _Check "copy", "newButton", "select this card", \
+         "copy of Button by 36,40; copy of Button selected", \
+         "copy of Button by 0,0; copy of Button selected"
+   _Check "copy", "mouseMove", "select this stack", "copy of Button by 36,40; the stack selected"
+   _Check "copy", "selectedObjectChanged", "select graphic 'Graphic' and this stack", \
+         "copy of Graphic by 36,40; copy of Graphic selected", \
+         "copy of Graphic by 0,0; copy of Graphic selected"
+   _Check "copy both", "selectedObjectChanged", "select this card", \
+         "copy of Button by 0,0; copy of Field by 0,0; the card selected"
+   _Check "move group", "selectedObjectChanged", "select this stack", "the stack selected"
+   _Check "copy group", "selectedObjectChanged", "select this card", "the card selected"
+   _Check "move in group", "selectedObjectChanged", "select this card", "the card selected"
+   _Check "copy in group", "selectedObjectChanged", "select this card", "the card selected"
+   _Check "size", "mouseMove", "select this stack", \
+         "Button is 40,40,152,112; the stack selected", \
+         "the stack selected"
+   _Check "size group", "mouseMove", "select this card", \
+         "Group is 196,196,326,316; the card selected", \
+         "the card selected"
+   _Check "new", "mouseMove", "select this card", "new button at 350,200,351,201; the card selected"
+end TestTheCardOrTheStackIsSelected
 
 on TestTheCardIsLeft
    _Check "move", "mouseDown", "go card 2", "card 2; Button selected"

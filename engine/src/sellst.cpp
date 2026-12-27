@@ -105,6 +105,18 @@ static size_t count(MCObject *p_object)
 	                     [=](const MCObjectHandle& p_other) { return p_other . IsBoundTo(p_object); });
 }
 
+// The controls among them: not a card or a stack, which are not dragged when a handler selects
+// them meanwhile
+static Objects controls(void)
+{
+	forgetdeleted();
+	Objects t_controls;
+	for (size_t i = 0; i < s_objects . size(); i++)
+		if (s_objects[i] -> gettype() >= CT_GROUP)
+			t_controls . push_back(s_objects[i]);
+	return t_controls;
+}
+
 // Takes the first one out and gives it to the caller
 static MCObjectHandle takefirst(void)
 {
@@ -301,7 +313,7 @@ static void sortbylayer(void)
 static MCControl *copyall(MCControl *p_object)
 {
 	sortbylayer();
-	Objects t_objects = s_objects;
+	Objects t_objects = controls();
 	MCSelectedObjectsClear(false);
 
 	MCControlHandle t_copy_of_object;
@@ -584,17 +596,14 @@ bool MCSelectedObjectsDeleteByKey(void)
 
 void MCSelectedObjectsStartMove(int2 p_x, int2 p_y, bool p_with_copies)
 {
-	if (s_objects . empty())
-		return;
 	s_move_with_copies = p_with_copies;
 	s_move_start = s_move_last = MCPointMake(p_x, p_y);
 }
 
 void MCSelectedObjectsContinueMove(int2 p_x, int2 p_y)
 {
-	forgetdeleted();
 	// (What a widget does as it moves may delete another)
-	Objects t_objects = s_objects;
+	Objects t_objects = controls();
 
 	int2 t_moved_x = s_move_last . x - s_move_start . x;
 	int2 t_moved_y = s_move_last . y - s_move_start . y;
@@ -658,11 +667,11 @@ bool MCSelectedObjectsEndMove(void)
 {
 	int2 t_moved_x = s_move_last . x - s_move_start . x;
 	int2 t_moved_y = s_move_last . y - s_move_start . y;
-	if (s_objects . empty() || (t_moved_x == 0 && t_moved_y == 0))
-		return false;
 
 	// (A handler of undoChanged may select something else)
-	Objects t_moved = s_objects;
+	Objects t_moved = controls();
+	if (t_moved . empty() || (t_moved_x == 0 && t_moved_y == 0))
+		return false;
 
 	MCUndoForget();
 	for (size_t i = 0; i < t_moved . size(); i++)
