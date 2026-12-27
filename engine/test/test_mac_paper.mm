@@ -40,6 +40,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // looks as a whole is for tools/ci/theme_check.py.
 
 extern bool MCPlatformGetSystemAppearanceIsDark(void);
+extern void MCMacReadOSVersion(void);
 
 namespace
 {
@@ -66,6 +67,8 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
+		// (the chosen tab was blue, with white words, before macOS 11)
+		MCMacReadOSVersion();
 		m_appearance = [[[NSApplication sharedApplication] appearance] retain];
 		if (@available(macOS 10.14, *))
 			[NSApp setAppearance: [NSAppearance appearanceNamed: NSAppearanceNameDarkAqua]];

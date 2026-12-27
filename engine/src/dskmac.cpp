@@ -124,6 +124,20 @@ static bool MCMacGetProductVersion(char *r_buffer, size_t p_size)
     return t_success;
 }
 
+// What MCOSVersionGetCurrent gives from now on
+void MCMacReadOSVersion(void)
+{
+    // Fix for systemversion bug: Gestalt is deprecated
+    char t_version_str[256];
+    if (MCMacGetProductVersion(t_version_str, sizeof(t_version_str)))
+    {
+        // Parse a version string like "11.7.10"
+        int t_major = 0, t_minor = 0, t_bugfix = 0;
+        sscanf(t_version_str, "%d.%d.%d", &t_major, &t_minor, &t_bugfix);
+        s_os_version = MCOSVersionMake(t_major, t_minor, t_bugfix);
+    }
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 
 #define keyReplyErr 'errn'
@@ -2848,15 +2862,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         _CurrentRuneLocale->__runetype[202] = _CurrentRuneLocale->__runetype[201];
         
-        // Fix for systemversion bug: Gestalt is deprecated
-        char t_version_str[256];
-        if (MCMacGetProductVersion(t_version_str, sizeof(t_version_str)))
-        {
-            // Parse a version string like "11.7.10"
-            int t_major = 0, t_minor = 0, t_bugfix = 0;
-            sscanf(t_version_str, "%d.%d.%d", &t_major, &t_minor, &t_bugfix);
-            s_os_version = MCOSVersionMake(t_major, t_minor, t_bugfix);
-        }
+        MCMacReadOSVersion();
 		
         init_utf8_converters();
         //

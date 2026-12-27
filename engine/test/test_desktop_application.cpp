@@ -30,6 +30,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "actions.h"
 #include "button.h"
 #include "mcstring.h"
+#include "scriptresult.h"
 #include "scrolbar.h"
 #include "stacklst.h"
 #include "util.h"
@@ -102,6 +103,8 @@ protected:
 		EngineWithObjects::SetUp();
 		m_message = MCM_system_appearance_changed;
 		MCM_system_appearance_changed = MCNAME("systemAppearanceChanged");
+		// (a Mac sets a script's result aside while it draws)
+		ASSERT_TRUE(MCScriptResultInitialize());
 		MCstacks = new MCStacklist(true);
 		for (OpenStack *&t_stack : m_stacks)
 		{
@@ -125,6 +128,7 @@ protected:
 		delete MCstacks;
 		MCstacks = nil;
 		MCM_system_appearance_changed = m_message;
+		MCScriptResultFinalize();
 		EngineWithObjects::TearDown();
 	}
 
