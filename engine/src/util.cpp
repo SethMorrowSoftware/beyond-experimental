@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "param.h"
 #include "util.h"
+#include "urlencoding.h"
 #include "stack.h"
 #include "card.h"
 #include "cardlst.h"
@@ -1731,14 +1732,10 @@ void MCU_base64decode(MCStringRef in, MCDataRef &out)
 }
 
 // SN-2014-12-02": [[ Bug 14015 ]] The fix should only affect the URLs explicitely encoded as UTF-8
-bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
-
 bool MCU_urlencode(MCStringRef p_url, bool p_use_utf8, MCStringRef &r_encoded)
 {
 	return MCFiltersUrlEncode(p_url, p_use_utf8, r_encoded);
 }
-
-bool MCFiltersUrlDecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
 
 void MCU_urldecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result)
 {

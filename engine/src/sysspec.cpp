@@ -32,6 +32,7 @@
 #include "mcerror.h"
 
 #include "util.h"
+#include "urlencoding.h"
 #include "object.h"
 #include "socket.h"
 #include "osspec.h"
@@ -994,8 +995,6 @@ struct MCS_getentries_state
 	MCListRef list;
 };
 
-bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
-
 static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *p_entry)
 {
 	MCS_getentries_state *t_state;
@@ -1026,7 +1025,7 @@ static bool MCS_getentries_callback(void *p_context, const MCSystemFolderEntry *
         // SN-2015-01-22: [[ Bug 14412 ]] the detailed files should return
         //   URL-encoded filenames
         MCAutoStringRef t_url_encoded;
-        if (!MCU_urlencode(*t_normalized, t_state -> utf8, &t_url_encoded))
+        if (!MCFiltersUrlEncode(*t_normalized, t_state -> utf8, &t_url_encoded))
 			return false;
         
 		// The times are 64-bit (Year 2038): format them as unsigned long long,
