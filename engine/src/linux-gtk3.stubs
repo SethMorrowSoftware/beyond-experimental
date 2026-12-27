@@ -78,6 +78,7 @@ gdk libgdk-3.so.0
 	gdk_screen_get_height_mm: (pointer) -> (integer)
 	gdk_screen_get_monitor_geometry: (pointer, integer, pointer) -> ()
 	gdk_screen_get_n_monitors: (pointer) -> (integer)
+	gdk_screen_get_primary_monitor: (pointer) -> (integer)
 	gdk_screen_get_number: (pointer) -> (integer)
 	gdk_screen_get_rgba_visual: (pointer) -> (pointer)
 	gdk_screen_get_root_window: (pointer) -> (pointer)

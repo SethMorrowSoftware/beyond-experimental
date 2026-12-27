@@ -57,6 +57,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "flst.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "messagepath.h"
 #include "mctheme.h"
 #include "redraw.h"
 
@@ -299,7 +301,7 @@ Exec_stat MCObject::sendgetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 			MCexecutioncontexts[MCnexecutioncontexts++] = &ctxt;
 			added = True;
 		}
-		t_stat = MCU_dofrontscripts(HT_GETPROP, t_getprop_name, &p1);
+		t_stat = MCMessagePathHandleInFront(HT_GETPROP, t_getprop_name, &p1);
 		if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
         {
             /* If the target object was deleted in the frontscript, prevent
@@ -404,7 +406,7 @@ Exec_stat MCObject::sendsetprop(MCExecContext& ctxt, MCNameRef p_set_name, MCNam
 			added = True;
 		}
 
-		t_stat = MCU_dofrontscripts(HT_SETPROP, t_setprop_name, &p1);
+		t_stat = MCMessagePathHandleInFront(HT_SETPROP, t_setprop_name, &p1);
 		if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
         {
             /* If the target object was deleted in the frontscript, prevent
@@ -715,6 +717,10 @@ void MCObject::getstringprop(MCExecContext& ctxt, uint32_t p_part_id, Properties
     MCExecValue t_value;
 	if (getprop(ctxt, p_part_id, p_which, nil, p_effective, t_value))
         MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , kMCExecValueTypeStringRef, &r_value);
+	else
+		// (it can be a property that the object does not have: getprop says so
+		// in the error, but not to the context)
+		ctxt . Throw();
 }
 
 void MCObject::setstringprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, Boolean p_effective, MCStringRef p_value)
@@ -812,10 +818,10 @@ MCPlatformControlState MCObject::getcontrolstate()
     if (flags & F_DISABLED)
         t_state |= kMCPlatformControlStateDisabled;
     
-    if (getstack() && MCmousestackptr == getstack() && getstack()->getcurcard() == getcard())
+    if (getstack() && MCInputGetMouseStack() == getstack() && getstack()->getcurcard() == getcard())
     {
-        if (MCmousex <= rect.x && rect.x+rect.width < MCmousex
-            && MCmousey <= rect.y && rect.y+rect.height < MCmousey)
+        if (MCInputGetMouseX() <= rect.x && rect.x+rect.width < MCInputGetMouseX()
+            && MCInputGetMouseY() <= rect.y && rect.y+rect.height < MCInputGetMouseY())
             t_state |= kMCPlatformControlStateMouseOver;
         
         if (getstack()->getcurcard()->getmousecontrol() == this)

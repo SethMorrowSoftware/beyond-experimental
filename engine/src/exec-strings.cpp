@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "mcerror.h"
 #include "handler.h"
 #include "variable.h"
@@ -1569,7 +1570,7 @@ void MCStringsEvalConcatenate(MCExecContext& ctxt, MCStringRef p_left, MCStringR
     // SN-2015-01-13: [[ Bug 14354 ]] To reproduce the previous behaviour, we want to abort
     // any loop if in case of a memory error.
     ctxt . LegacyThrow(EE_NO_MEMORY);
-    MCabortscript = True;
+    MCEngineAbortScripts();
 }
 
 bool MCDataConcatenate(MCDataRef p_left, MCDataRef p_right, MCDataRef& r_result)
@@ -1585,7 +1586,7 @@ void MCStringsEvalConcatenate(MCExecContext& ctxt, MCDataRef p_left, MCDataRef p
     // SN-2015-01-13: [[ Bug 14354 ]] To reproduce the previous behaviour, we want to abort
     // any loop if in case of a memory error.
     ctxt . LegacyThrow(EE_NO_MEMORY);
-    MCabortscript = True;
+    MCEngineAbortScripts();
 }
 
 void MCStringsEvalConcatenateWithSpace(MCExecContext& ctxt, MCStringRef p_left, MCStringRef p_right, MCStringRef& r_result)
@@ -1596,7 +1597,7 @@ void MCStringsEvalConcatenateWithSpace(MCExecContext& ctxt, MCStringRef p_left, 
     // SN-2015-01-13: [[ Bug 14354 ]] To reproduce the previous behaviour, we want to abort
     // any loop if in case of a memory error.
     ctxt . LegacyThrow(EE_NO_MEMORY);
-    MCabortscript = True;
+    MCEngineAbortScripts();
 }
 
 void MCStringsEvalConcatenateWithComma(MCExecContext& ctxt, MCStringRef p_left, MCStringRef p_right, MCStringRef& r_result)
@@ -1607,7 +1608,7 @@ void MCStringsEvalConcatenateWithComma(MCExecContext& ctxt, MCStringRef p_left, 
     // SN-2015-01-13: [[ Bug 14354 ]] To reproduce the previous behaviour, we want to abort
     // any loop if in case of a memory error.
     ctxt . LegacyThrow(EE_NO_MEMORY);
-    MCabortscript = True;
+    MCEngineAbortScripts();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

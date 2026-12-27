@@ -114,7 +114,6 @@ setProp dvHilite[pHiliteColor] pBoolean
       set the foregroundColor of field "name" of me to  revIDEHilitedTextColor(pHiliteColor)
       set the foregroundColor of field "scriptLines" of me to  revIDEColor("dataView_scriptBadgeTextColor")
       set the backgroundColor of field "scriptLines" of me to  revIDEColor("dataView_scriptBadgeBackgroundColor")
-      set the colorOverlay["color"] of button "typeIcon" of me to revIDEHilitedTextColor(pHiliteColor)
       set the foregroundColor of me to revIDEColor("dataView_disclosureIconHiliteColor")
    else
       set the foregroundColor of field "type" of me to revIDEColor("text_2")
@@ -122,8 +121,11 @@ setProp dvHilite[pHiliteColor] pBoolean
       set the foregroundColor of field "scriptLines" of me to  revIDEColor("dataView_scriptBadgeTextColor")
       set the backgroundColor of field "scriptLines" of me to revIDEColor("dataView_scriptBadgeBackgroundColor")
       set the foregroundColor of me to revIDEColor("dataView_disclosureIconColor")
-      set the colorOverlay of button "typeIcon" of me to empty
    end if
+
+   -- OXT-Beyond: the row's small pictures and the line under it, for light
+   -- and dark rows and for the chosen one (the Project Browser's pbColorRow)
+   pbColorRow the long id of me, pBoolean, pHiliteColor
 end dvHilite
 
 on mouseUp

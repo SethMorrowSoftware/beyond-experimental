@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 #include "osspec.h"
 #include "globals.h"
+#include "network-settings.h"
 #include "util.h"
 #include "variable.h"
 #include "socket.h"
@@ -247,7 +248,7 @@ MCEmscriptenSocketHandleEvent(uint32_t p_id, int32_t p_event, byte_t *p_bytes, u
 			memcpy(s->rbuffer + s->nread, p_bytes, p_length);
 			s->nread += p_length;
 			if (s->revents != nil)
-				s->revents->timeout = MCS_time() + MCsockettimeout;
+				s->revents->timeout = MCS_time() + MCNetworkConnectionSettings() . socket_timeout;
 			s->processreadqueue();
 		}
 		break;
@@ -578,7 +579,7 @@ MCSocketread::MCSocketread(uint4 s, char *u, MCObject *o, MCNameRef m)
 {
 	size = s;
 	until = u;
-	timeout = MCS_time() + MCsockettimeout;
+	timeout = MCS_time() + MCNetworkConnectionSettings() . socket_timeout;
 	optr = o;
 	message = m != nil ? MCValueRetain(m) : nil;
 }
@@ -596,7 +597,7 @@ MCSocketwrite::MCSocketwrite(MCStringRef d, MCObject *o, MCNameRef m, Boolean se
 	/* UNCHECKED */ MCStringConvertToCString(d, t_bytes);
 	buffer = t_bytes;
 	size = MCStringGetLength(d);
-	timeout = MCS_time() + MCsockettimeout;
+	timeout = MCS_time() + MCNetworkConnectionSettings() . socket_timeout;
 	secure = securewrite;
 	optr = o;
 	done = 0;
@@ -622,13 +623,14 @@ MCSocket::MCSocket(MCNameRef n, MCNameRef f, MCObject *o, MCNameRef m, Boolean d
 	shared = s;
 	orphaned = False;
 	fd = sock;
+	number = MCsockets.NewNumber();
 	closing = doread = added = waiting = False;
 	revents = nil;
 	wevents = nil;
 	rbuffer = nil;
 	error = nil;
 	rsize = nread = 0;
-	timeout = MCS_time() + MCsockettimeout;
+	timeout = MCS_time() + MCNetworkConnectionSettings() . socket_timeout;
 	sslstate = 0;
 	sslverify = False;
 	secure = issecure;

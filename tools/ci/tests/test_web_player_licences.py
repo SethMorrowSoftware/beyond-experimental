@@ -85,7 +85,6 @@ class TheFolder(unittest.TestCase):
         write('RHash\n', sodium, 'RHash-SHA3-NOTICE.txt')
         for ext in ('org.openxtalk.box2dxt', 'box2dxt-kit'):
             write('Box2Dxt\n', extensions, ext, 'licenses', 'LICENSE')
-        write('Microsoft\n', extensions, 'org.openxtalk.box2dxt', 'licenses', 'Microsoft-Visual-C++-Runtime.txt')
         write('Torrent\n', extensions, 'org.openxtalk.library.torrent', 'licenses', 'LICENSE')
         write('Coin <&>\n', extensions, 'org.openxtalk.library.coin', 'licenses', 'THIRD-PARTY-LICENSES.md')
         os.makedirs(os.path.join(extensions, 'com.livecode.widget.clock'))

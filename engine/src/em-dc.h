@@ -204,7 +204,7 @@ public:
 
 	/* ---------- Display management */
 
-	virtual bool platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
+	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
 
 	/* ---------- Event loop */
 	virtual Boolean wait(real64_t p_duration,
@@ -239,6 +239,9 @@ public:
     /* OXT-Beyond: the systemAppearance: the browser's colour scheme on a
      * page that asks for it, and else light, as before (em-dc.js) */
     virtual void getsystemappearance(MCSystemAppearance &r_appearance);
+
+    /* OXT-Beyond: light while a page is printed (MCPrinter::DoPrint) */
+    virtual bool forcelightappearance(bool p_force);
 
     /* OXT-Beyond: "start using font file" and "stop using font file"
      * (em-font.cpp) */

@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-interface.h"
 
 #include "globals.h"
+#include "messagepath.h"
 
 // script flush <field chunk>
 // script configure classes tExpr
@@ -1728,19 +1729,17 @@ static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_ty
 	// MW-2013-10-24: [[ FasterField ]] If the final height has changed, then recompute and
 	//   redraw everything from initial paragraph down. Otherwise, just redraw the affected
 	//   paragraphs.
-	MCRectangle drect;
-	drect = t_target -> getfrect();
+	int32_t t_redraw_height;
 	if (t_initial_height != t_final_height)
 	{
 		t_target -> do_recompute(false);
-		drect . height -= t_paragraph_y - drect . y;
+		t_redraw_height = t_target -> getfrect() . y + t_target -> getfrect() . height - t_paragraph_y;
 	}
 	else
-		drect . height = t_initial_height;
-	drect . y = t_paragraph_y;
+		t_redraw_height = t_initial_height;
 		
 	t_target -> removecursor();
-	t_target -> layer_redrawrect(drect);
+	t_target -> layer_redrawlines(t_paragraph_y, t_redraw_height);
 	t_target -> replacecursor(False, True);
 }
 
@@ -2277,9 +2276,9 @@ static bool searchforhandlerinobject(MCObject *p_object, MCNameRef p_handler, Ha
 
 static bool searchforhandlerinlibrarystacks(MCNameRef p_handler, Handler_type& r_type)
 {
-	for (uint32_t i = 0; i < MCnusing; i++)
+	for (uindex_t i = 0; i < MCMessagePathCountStacksInUse(); i++)
 	{
-		if (searchforhandlerinobject(MCusing[i], p_handler, r_type))
+		if (searchforhandlerinobject(MCMessagePathGetStackInUse(i), p_handler, r_type))
 			return true;
 	}
 	
@@ -2324,7 +2323,7 @@ static bool searchforhandlerinobjectlist(MCObjectList *p_list, MCNameRef p_name,
 //      Externals of stack
 static bool searchforhandler(MCObject *p_object, MCNameRef p_handler, Handler_type& r_type)
 {
-	if (searchforhandlerinobjectlist(MCfrontscripts, p_handler, r_type))
+	if (searchforhandlerinobjectlist(MCMessagePathGetScripts(true), p_handler, r_type))
 		return true;
 	
 	for (MCObject *t_object = p_object; t_object != nil; t_object = t_object -> getparent())
@@ -2334,7 +2333,7 @@ static bool searchforhandler(MCObject *p_object, MCNameRef p_handler, Handler_ty
 			return true;	
 	}
 	
-	if (searchforhandlerinobjectlist(MCbackscripts, p_handler, r_type))
+	if (searchforhandlerinobjectlist(MCMessagePathGetScripts(false), p_handler, r_type))
 		return true;
 	
 	if (searchforhandlerinlibrarystacks(p_handler, r_type))

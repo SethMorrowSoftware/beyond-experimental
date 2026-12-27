@@ -45,6 +45,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "inputstate.h"
+#include "clipboard.h"
+#include "dragdrop.h"
+#include "interface-settings.h"
 #include "context.h"
 #include "redraw.h"
 #include "objectstream.h"
@@ -80,6 +84,10 @@ findex_t MCField::composeconvertingsi = 0;
 findex_t MCField::composeconvertingei = 0;
 Boolean MCField::composing = False;
 findex_t MCField::composecursorindex = 0;
+
+MCFieldHandle MCField::activefield;
+MCFieldHandle MCField::clickedfield;
+MCFieldHandle MCField::foundfield;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -240,6 +248,56 @@ MCObjectPropertyTable MCField::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
+MCField *MCField::getactive(void)
+{
+	return activefield . IsValid() ? activefield . Get() : nil;
+}
+
+MCField *MCField::getclicked(void)
+{
+	return clickedfield . IsValid() ? clickedfield . Get() : nil;
+}
+
+MCField *MCField::getfound(void)
+{
+	return foundfield . IsValid() ? foundfield . Get() : nil;
+}
+
+void MCField::initializeinuse(void)
+{
+	activefield = nil;
+	clickedfield = nil;
+	foundfield = nil;
+}
+
+void MCField::forgetclicked(void)
+{
+	clickedfield = nil;
+}
+
+void MCField::forgetfound(void)
+{
+	if (foundfield . IsValid())
+		foundfield -> clearfound();
+}
+
+MCFieldHandle MCField::takefound(void)
+{
+	MCFieldHandle t_field = foundfield;
+	foundfield = nil;
+	return t_field;
+}
+
+void MCField::givebackfound(MCField *p_field)
+{
+	// (A handler may have found something else in the meantime)
+	if (foundfield != p_field)
+		forgetfound();
+	foundfield = p_field;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 MCField::MCField()
 {
 	flags |= F_FIXED_HEIGHT | F_TRAVERSAL_ON;
@@ -249,6 +307,7 @@ MCField::MCField()
 	textx = texty = 0;
 	textheight = textwidth = 0;
 	fixeda = fixedd = fixedheight = 0;
+	m_text_ascent = m_text_descent = m_label_overhang = 0;
 	leftmargin = rightmargin = topmargin = bottommargin = narrowmargin;
 	indent = 0;
 	cury = focusedy = firsty = topmargin;
@@ -280,6 +339,7 @@ MCField::MCField(const MCField &fref) : MCControl(fref)
 	textx = texty = 0;
 	textheight = textwidth = 0;
 	fixeda = fixedd = fixedheight = 0;
+	m_text_ascent = m_text_descent = m_label_overhang = 0;
 	indent = fref.indent;
 	cury = focusedy = firsty = topmargin;
 	firstparagraph = lastparagraph = NULL;
@@ -484,11 +544,11 @@ void MCField::open()
 				if (texty != 0)
 					getcarddata(scrolls, fdata->getid(), True)->setdata(texty);
 		}
-		if (this == MCfoundfield)
+		if (this == foundfield)
 		{
 			foundoffset = 0;
 			foundlength = 0;
-			MCfoundfield = nil;
+			foundfield = nil;
 		}
 	}
 	else
@@ -548,15 +608,15 @@ void MCField::close()
 		
 		if ((state & CS_IBEAM) != 0)
 			getstack() -> clearibeam();
-		if (MCclickfield == this)
-			MCclickfield = nil;
-		if (MCactivefield == this)
-			MCactivefield = nil;
-		if (MCfoundfield == this)
+		if (clickedfield == this)
+			clickedfield = nil;
+		if (activefield == this)
+			activefield = nil;
+		if (foundfield == this)
 		{
 			foundoffset = 0;
 			foundlength = 0;
-			MCfoundfield = nil;
+			foundfield = nil;
 		}
 		if (paragraphs != NULL)
 		{
@@ -588,9 +648,9 @@ void MCField::kfocus()
 		t_old_trans = gettransient();
 		state |= CS_KFOCUSED;
         
-        if (MCactivefield && MCactivefield != this)
-            MCactivefield->unselect(True, True);
-        MCactivefield = this;
+        if (activefield && activefield != this)
+            activefield->unselect(True, True);
+        activefield = this;
         clearfound();
         
 		if (flags & F_LIST_BEHAVIOR)
@@ -617,7 +677,7 @@ void MCField::kfocus()
 			//   possible change in transient.
 			layer_transientchangedandredrawall(t_old_trans);
 			
-			MCscreen->addtimer(this, MCM_internal, MCblinkrate);
+			MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
 			if (!(state & CS_MFOCUSED) && flags & F_AUTO_TAB)
 				seltext(0, getpgsize(paragraphs), True);
 			if (flags & F_TRAVERSAL_ON && !(flags & F_LOCK_TEXT))
@@ -653,7 +713,7 @@ void MCField::kunfocus()
 
 		if (flags & F_LIST_BEHAVIOR)
 		{
-			if (MCactivefield == this)
+			if (activefield == this)
 				unselect(True, True);
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object, noting
 			//   possible change in transient.
@@ -679,10 +739,10 @@ void MCField::kunfocus()
 				}
 				else
 					message(MCM_exit_field);
-			if (!(state & CS_KFOCUSED) && MCactivefield == this
+			if (!(state & CS_KFOCUSED) && activefield == this
 			        && !focusedparagraph->isselection()
 			        && firstparagraph == lastparagraph)
-				MCactivefield = nil;
+				activefield = nil;
 		}
 	}
     
@@ -721,7 +781,7 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 	case XK_Down:
 	case XK_Left:
 	case XK_Right:
-		if (!MCtextarrows)
+		if (!MCLegacyUsesTextArrows())
 			return MCObject::kdown(p_string, key);
 		// Fall through...
 	default:
@@ -737,15 +797,15 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 	//   non-active field can scroll
 	// MW-2008-03-14: [[ Bug 5750 ]] ... or we are a menufield
 	// MW-2008-03-18: [[ Bug 6156 ]] ... or a field with list behaviour set
-	if (key != XK_WheelDown && key != XK_WheelUp && key != XK_WheelLeft && key != XK_WheelRight && (focusedparagraph == NULL || MCactivefield != this) && !getstate(CS_MENUFIELD) && !getflag(F_LIST_BEHAVIOR))
+	if (key != XK_WheelDown && key != XK_WheelUp && key != XK_WheelLeft && key != XK_WheelRight && (focusedparagraph == NULL || activefield != this) && !getstate(CS_MENUFIELD) && !getflag(F_LIST_BEHAVIOR))
 		return False;
 
 	//windows likes to echo keydowns
 
 #ifdef _MACOSX
-	/*uint2 mods = (MCmodifierstate & MS_CONTROL) >> 1 & 0x3;
+	/*uint2 mods = (MCInputGetModifiers() & MS_CONTROL) >> 1 & 0x3;
 	Field_translations function;
-	if (MCmodifierstate & MS_MAC_CONTROL)
+	if (MCInputGetModifiers() & MS_MAC_CONTROL)
 	{
 		mods |= MS_CONTROL >> 1;
 		function = trans_lookup(emacs_keys, key, mods);
@@ -753,19 +813,19 @@ Boolean MCField::kdown(MCStringRef p_string, KeySym key)
 	else
 		function = trans_lookup(std_keys, key, mods);*/
 	Field_translations function;
-	function = lookup_mac_keybinding(key, MCmodifierstate);
-	if (function == FT_UNDEFINED && MCmodifierstate & (MS_CONTROL | MS_MAC_CONTROL))
+	function = lookup_mac_keybinding(key, MCInputGetModifiers());
+	if (function == FT_UNDEFINED && MCInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL))
 		return False;
 #else
 
-	uint2 mods = (MCmodifierstate >> 1) & 0x3;
+	uint2 mods = (MCInputGetModifiers() >> 1) & 0x3;
 
 	Field_translations function;
-	if (key == XK_Insert && (MCmodifierstate & MS_SHIFT) != 0)
+	if (key == XK_Insert && (MCInputGetModifiers() & MS_SHIFT) != 0)
 		function = FT_PASTE;
 	else
-		function = trans_lookup(MCemacskeys ? emacs_keys : std_keys, key, mods);
-	if (function == FT_UNDEFINED && MCmodifierstate & (MS_CONTROL | MS_MOD1))
+		function = trans_lookup(MCInterfaceControlSettings() . emacs_key_bindings ? emacs_keys : std_keys, key, mods);
+	if (function == FT_UNDEFINED && MCInputGetModifiers() & (MS_CONTROL | MS_MOD1))
 		return False;
 	if (function != FT_UNDEFINED || !MCStringIsEmpty(p_string))
 		stopcomposition(False, True);
@@ -943,7 +1003,7 @@ Boolean MCField::mfocus(int2 x, int2 y)
 		
 		if (state & CS_DRAG_TEXT)
 			dragtext();
-		else if (getfocus && MCactivefield == this && (focusedparagraph->isselection() || firstparagraph != lastparagraph))
+		else if (getfocus && activefield == this && (focusedparagraph->isselection() || firstparagraph != lastparagraph))
 		{
 			computedrag();
 			t_cursor_set = true;
@@ -966,7 +1026,7 @@ Boolean MCField::mfocus(int2 x, int2 y)
 				}
 				while (bptr != linkend->next());
 				// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-				layer_redrawrect(linkrect);
+				layer_redrawlines(linkrect.y, linkrect.height);
 			}
 		}
 	return getfocus;
@@ -1001,7 +1061,7 @@ void MCField::mdrag(void)
 		t_auto_start = false;
 
     // This field is the object being dragged
-	MCdragtargetptr = this;
+	MCDragDropSetCandidate(this);
 
     // If we're not using engine-based dragging, there isn't anything more to
     // do for the moment.
@@ -1018,11 +1078,11 @@ void MCField::mdrag(void)
 	pickleselection(&t_data);
 	if (*t_data != nil)
 	{
-		MCallowabledragactions = DRAG_ACTION_MOVE | DRAG_ACTION_COPY;
-		if (!MCdragboard->AddLiveCodeStyledText(*t_data))
+		MCDragDropSetAllowedActions(DRAG_ACTION_MOVE | DRAG_ACTION_COPY);
+		if (!MCClipboard::GetSystemDragboard()->AddLiveCodeStyledText(*t_data))
         {
             // If we failed to put the data on the drag board, prohibit the drag
-            MCallowabledragactions = 0;
+            MCDragDropSetAllowedActions(0);
         }
 	}
 }
@@ -1051,12 +1111,12 @@ Boolean MCField::mdown(uint2 which)
 			bool t_is_link_in_list;
 			t_is_link_in_list = false;
 			
-			MCclickfield = this;
+			clickedfield = this;
 			clickx = mx;
 			clicky = my;
 			// MW-2011-02-26: [[ Bug 9417 ]] We now get a single char click loc
 			//   which then gets extended to the full link in 'getlinkdata()'.
-			if ((flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL)
+			if ((flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL)
 			        && locmark(False, False, False, True, True, linksi, linkei))
 			{
 				getlinkdata(linkrect, linkstart, linkend);
@@ -1070,7 +1130,7 @@ Boolean MCField::mdown(uint2 which)
 					}
 					while (bptr != linkend->next());
 					// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-					layer_redrawrect(linkrect);
+					layer_redrawlines(linkrect.y, linkrect.height);
 					if (!getflag(F_LIST_BEHAVIOR))
 					{
 						message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
@@ -1081,7 +1141,7 @@ Boolean MCField::mdown(uint2 which)
 				}
 			}
 			if (flags & F_TRAVERSAL_ON ||
-			    ((flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL) && flags & F_LIST_BEHAVIOR))
+			    ((flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL) && flags & F_LIST_BEHAVIOR))
 			{
 				if (flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED)
 				        && !(flags & F_NO_AUTO_HILITE))
@@ -1120,15 +1180,15 @@ Boolean MCField::mdown(uint2 which)
 					// (startselection). An empty field has no text to press
 					// on, and took no keys until it had lost the focus and
 					// got it back
-					if (state & CS_KFOCUSED && MCactivefield != this
+					if (state & CS_KFOCUSED && activefield != this
 					        && !(flags & (F_LOCK_TEXT | F_LIST_BEHAVIOR | F_NO_AUTO_HILITE)))
 					{
-						if (MCactivefield)
-							MCactivefield->unselect(True, True);
-						MCactivefield = this;
+						if (activefield)
+							activefield->unselect(True, True);
+						activefield = this;
 						replacecursor(True, True);
 					}
-					if (flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL)
+					if (flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL)
 						message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 				}
 			}
@@ -1138,7 +1198,7 @@ Boolean MCField::mdown(uint2 which)
 		break;
 		case T_FIELD:
 		case T_POINTER:
-			if (MCactivefield == this)
+			if (activefield == this)
 				unselect(True, True);
 			else
 				if (flags & F_LIST_BEHAVIOR)
@@ -1154,14 +1214,14 @@ Boolean MCField::mdown(uint2 which)
 	case Button2:
 		if (flags & F_LOCK_TEXT || getstack()->gettool(this) != T_BROWSE)
 		{
-			MCclickfield = this;
+			clickedfield = this;
 			clickx = mx;
 			clicky = my;
 			message_with_valueref_args(MCM_mouse_down, MCSTR("2"));
 		}
 		break;
 	case Button3:
-		MCclickfield = this;
+		clickedfield = this;
 		clickx = mx;
 		clicky = my;
 		message_with_valueref_args(MCM_mouse_down, MCSTR("3"));
@@ -1223,7 +1283,7 @@ Boolean MCField::mup(uint2 which, bool p_release)
 				message(MCM_selection_changed);
 			}
 			if (!(state & CS_DRAG_TEXT))
-				if ((flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL))
+				if ((flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL))
                 {
 					if (!p_release && MCU_point_in_rect(rect, mx, my))
                     {
@@ -1247,7 +1307,7 @@ Boolean MCField::mup(uint2 which, bool p_release)
 									}
 									while (bptr != linkend->next());
 									// MW-2011-08-18: [[ Layers ]] Invalidate the links part of the field.
-									layer_redrawrect(linkrect);
+									layer_redrawlines(linkrect.y, linkrect.height);
                             
                                     MCAutoStringRef t_string;
 									if (linkstart->getlinktext() == NULL)
@@ -1293,7 +1353,7 @@ Boolean MCField::mup(uint2 which, bool p_release)
 		else if (MCscreen -> hasfeature(PLATFORM_FEATURE_TRANSIENT_SELECTION))
 		{
             // Lock the selection
-            MCselection->Lock();
+            MCClipboard::GetSystemSelectionClipboard()->Lock();
             
             // Pasting styled text with middle-click isn't currently supported.
             // On the only platform where we support selection pasting (Linux),
@@ -1304,10 +1364,10 @@ Boolean MCField::mup(uint2 which, bool p_release)
             // Strangely, this doesn't seem to affect normal pasting as the
             // affected apps also supply RTF there, which we can parse fairly
             // well.
-            if (MCselection->HasText())
+            if (MCClipboard::GetSystemSelectionClipboard()->HasText())
             {
                 MCAutoStringRef t_text;
-                if (MCselection->CopyAsText(&t_text))
+                if (MCClipboard::GetSystemSelectionClipboard()->CopyAsText(&t_text))
                 {
                     // Set the focus position based on the current mouse
                     // position and enter the text as if it came from the
@@ -1319,7 +1379,7 @@ Boolean MCField::mup(uint2 which, bool p_release)
             }
             
             // Unlock the selection
-            MCselection->Unlock();
+            MCClipboard::GetSystemSelectionClipboard()->Unlock();
 		}
 		break;
 	case Button3:
@@ -1342,14 +1402,14 @@ Boolean MCField::doubledown(uint2 which)
 	{
 		if (sbdoubledown(which, hscrollbar, vscrollbar))
 			return True;
-		MCclickfield = this;
+		clickedfield = this;
 		// MW-2012-10-02: [[ Bug 10290 ]] Only start a selection in a traversalOn field
 		//   if it is the active field. This stops oddness when double-click gets interleaved
 		//   with tab.
 		if (flags & F_LIST_BEHAVIOR && (flags & F_TOGGLE_HILITE))
 			mdown(which);
-		else if (!(flags & F_LOCK_TEXT || MCmodifierstate & MS_CONTROL) &&
-				 (!getflag(F_TRAVERSAL_ON) || MCactivefield == this))
+		else if (!(flags & F_LOCK_TEXT || MCInputGetModifiers() & MS_CONTROL) &&
+				 (!getflag(F_TRAVERSAL_ON) || activefield == this))
 		{
 			state |= CS_MFOCUSED;
 			// MW-2012-01-25: [[ FieldMetrics ]] Co-ordinates are now card-based.
@@ -1398,7 +1458,7 @@ void MCField::timer(MCNameRef mptr, MCParameter *params)
 				removecursor();
 			else
 				replacecursor(False, False);
-			MCscreen->addtimer(this, MCM_internal, MCblinkrate);
+			MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
 		}
 	}
 	else if (MCNameIsEqualToCaseless(mptr, MCM_internal2))
@@ -1410,7 +1470,7 @@ void MCField::timer(MCNameRef mptr, MCParameter *params)
 					// MW-2012-01-25: [[ FieldMetrics ]] Co-ordinates are now card-based.
 					if (!MCU_point_in_rect(getfrect(), mx, my))
 						extendselection(mx, my);
-					MCscreen->addtimer(this, MCM_internal2, MCsyncrate);
+					MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
 				}
 				else
 				{
@@ -1418,7 +1478,7 @@ void MCField::timer(MCNameRef mptr, MCParameter *params)
 					{
 						if (!MCU_point_in_rect(getfrect(), mx, my))
 							dragtext();
-						MCscreen->addtimer(this, MCM_internal2, MCsyncrate);
+						MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
 					}
 				}
 			}
@@ -1429,14 +1489,14 @@ void MCField::timer(MCNameRef mptr, MCParameter *params)
 
 void MCField::select()
 {
-	if (MCactivefield == this)
+	if (activefield == this)
 		unselect(True, True);
 	MCControl::select();
 }
 
 uint2 MCField::gettransient() const
 {
-	if (state & CS_KFOCUSED && MClook != LF_WIN95
+	if (state & CS_KFOCUSED && MCThemeGetLook() != LF_WIN95
 	        && borderwidth != 0 && !(extraflags & EF_NO_FOCUS_BORDER))
 		return MCfocuswidth;
 	return 0;
@@ -2042,11 +2102,11 @@ Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)
 			drect.y -= DEFAULT_BORDER;
 			drect.height += flags & F_HSCROLLBAR ? DEFAULT_BORDER : DEFAULT_BORDER * 2;
 			if (state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER)
-			    && (IsMacEmulatedLF() || (IsMacLFAM() && !MCaqua)))
+			    && IsMacEmulatedLF())
 				drect = MCU_reduce_rect(drect, 1);
 		}
 	//to-do change for drawing xp text fields
-	if (IsMacLFAM() && MCaqua && borderwidth == DEFAULT_BORDER)
+	if (IsMacLFAM() && borderwidth == DEFAULT_BORDER)
 	{
 		drect.y++;
 		drect.height--;
@@ -2066,7 +2126,7 @@ Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)
 		t_redraw.width++;
 		t_redraw.height++;
 	}
-	if (IsMacLFAM() && MCaqua && borderwidth == DEFAULT_BORDER)
+	if (IsMacLFAM() && borderwidth == DEFAULT_BORDER)
 	{
 		t_redraw.y--;
 		t_redraw.height++;
@@ -2193,15 +2253,29 @@ void MCField::resetscrollbars(Boolean move)
 // MW-2011-02-28: [[ Bug 9395 ]] Make sure scrollbars don't get large widths instead of 0.
 void MCField::setsbrects()
 {
+	// OXT-Beyond: with GTK's own look both scrollbars have GTK's width, and it is
+	//   found before one of them gets its place. A field that got its second one
+	//   kept the first at the width that other looks have, until it was resized.
+	if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK
+	        && (scrollbarwidth == DEFAULT_SB_WIDTH || scrollbarwidth == MAC_SB_WIDTH))
+	{
+		uint2 t_height, t_width;
+		t_height = flags & F_HSCROLLBAR ? hscrollbar->getrect().height : 0;
+		t_width = flags & F_VSCROLLBAR ? vscrollbar->getrect().width : 0;
+		if (t_height == DEFAULT_SB_WIDTH || t_height == MAC_SB_WIDTH
+		        || t_width == DEFAULT_SB_WIDTH || t_width == MAC_SB_WIDTH)
+			scrollbarwidth = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TRACKSIZE);
+	}
+
 	if (flags & F_HSCROLLBAR)
 	{
-		hscrollbar->setborderwidth(MClook == LF_WIN95 ? 0 : DEFAULT_BORDER);
+		hscrollbar->setborderwidth(MCThemeGetLook() == LF_WIN95 ? 0 : DEFAULT_BORDER);
 		if ((scrollbarwidth == DEFAULT_SB_WIDTH || scrollbarwidth == MAC_SB_WIDTH)
 		        && (hscrollbar->getrect().height == DEFAULT_SB_WIDTH
 		            || hscrollbar->getrect().height == MAC_SB_WIDTH))
 		{
-			if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK)
-				scrollbarwidth = MCcurtheme->getmetric(WTHEME_METRIC_TRACKSIZE);
+			if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
+				scrollbarwidth = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TRACKSIZE);
 			else
 				scrollbarwidth = hscrollbar->getrect().height;
 		}
@@ -2222,13 +2296,13 @@ void MCField::setsbrects()
 	}
 	if (flags & F_VSCROLLBAR)
 	{
-		vscrollbar->setborderwidth(MClook == LF_WIN95 ? 0 : DEFAULT_BORDER);
+		vscrollbar->setborderwidth(MCThemeGetLook() == LF_WIN95 ? 0 : DEFAULT_BORDER);
 		if ((scrollbarwidth == DEFAULT_SB_WIDTH || scrollbarwidth == MAC_SB_WIDTH)
 		        && (vscrollbar->getrect().width == DEFAULT_SB_WIDTH
 		            || vscrollbar->getrect().width == MAC_SB_WIDTH))
 		{
-			if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK)
-				scrollbarwidth = MCcurtheme->getmetric(WTHEME_METRIC_TRACKSIZE);
+			if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
+				scrollbarwidth = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TRACKSIZE);
 			else
 				scrollbarwidth = vscrollbar->getrect().width;
 		}
@@ -2263,9 +2337,16 @@ void MCField::do_recompute(bool p_force_layout)
 	uint2 fheight;
 	fheight = gettextheight();
 
+	uint2 t_old_fixeda;
+	t_old_fixeda = fixeda;
+
+	bool t_old_leaves_room;
+	t_old_leaves_room = textleavesroom();
+
 	MCParagraph *pgptr = paragraphs;
 	fixeda = fixedd = 0;
 	textwidth = 0;
+	m_label_overhang = 0;
 	do
 	{
 		// MW-2012-01-25: [[ ParaStyles ]] Whether to flow or noflow is decided on a
@@ -2283,10 +2364,17 @@ void MCField::do_recompute(bool p_force_layout)
 		pgptr = pgptr->next();
 	}
 	while (pgptr != paragraphs);
+	m_text_ascent = fixeda;
+	m_text_descent = fixedd;
 	if (flags & F_FIXED_HEIGHT)
 	{
 		fixedheight = fheight;
 		fixeda = fixedheight - fixedd;
+
+		// OXT-Beyond: all lines have one baseline then, which is right for the
+		//   deepest of them. When that is another now, all of them have moved.
+		if (fixeda != t_old_fixeda)
+			layer_redrawrect(getshownrect());
 	}
 	else
 		fixedheight = 0;
@@ -2297,9 +2385,14 @@ void MCField::do_recompute(bool p_force_layout)
 		pgptr = pgptr->next();
 	}
 	while (pgptr != paragraphs);
+
+	// OXT-Beyond: the lines of vGrid come and go in all of the field (drawrect).
+	if (getflag(F_VGRID) && textleavesroom() != t_old_leaves_room)
+		layer_redrawrect(getshownrect());
+
 	resetscrollbars(False);
-	if (MCclickfield == this)
-		MCclickfield = nil;
+	if (clickedfield == this)
+		clickedfield = nil;
 
 	// MW-2006-03-21: Bug 3344/3377 - Fix the focus border lingering
 	if (cursorfield == this)
@@ -2575,7 +2668,7 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	if (flags & F_SHOW_BORDER && borderwidth)
 	{
 		trect = MCU_reduce_rect(trect, -borderwidth);
-		int2 offset = MClook == LF_MOTIF ? 0 : -1;
+		int2 offset = MCThemeGetLook() == LF_MOTIF ? 0 : -1;
 		if (flags & F_HSCROLLBAR && trect.height > scrollbarwidth)
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 			trect.height += scrollbarwidth + offset;
@@ -2588,7 +2681,7 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 			trect.width += scrollbarwidth + offset;
 		if (flags & F_3D)
 		{
-			if (MCcurtheme  && borderwidth == DEFAULT_BORDER && MCcurtheme->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FRAME))
+			if (MCThemeGetCurrent()  && borderwidth == DEFAULT_BORDER && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FRAME))
 			{
 				MCWidgetInfo winfo;
 				// OXT-Beyond: a frame that is a line with round corners, as
@@ -2596,19 +2689,19 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 				// 3 pixels in: the card showed through between them. So all
 				// that is inside the line is filled here first. (The themes
 				// of Windows and macOS have this type too, and no such gap.)
-				if (flags & F_OPAQUE && IsNativeGTK() && MCcurtheme->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL))
+				if (flags & F_OPAQUE && IsNativeGTK() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL))
 				{
 					winfo.type = WTHEME_TYPE_TEXTFIELD_FILL;
 					getwidgetthemeinfo(winfo);
 					setfillforeground(dc);
-					MCcurtheme->drawwidget(dc, winfo, trect);
+					MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
 				}
 				winfo.type = WTHEME_TYPE_TEXTFIELD_FRAME;
-				if (MCcurtheme->iswidgetsupported(WTHEME_TYPE_LISTBOX_FRAME)
+				if (MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_LISTBOX_FRAME)
 				        && flags & F_LIST_BEHAVIOR)
 					winfo.type = WTHEME_TYPE_LISTBOX_FRAME;
 				getwidgetthemeinfo(winfo);
-				MCcurtheme->drawwidget(dc, winfo, trect);
+				MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
 			}
 			else
 				draw3d(dc, trect, ETCH_SUNKEN, borderwidth);
@@ -2636,7 +2729,7 @@ void MCField::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 
 	if (state & CS_KFOCUSED && borderwidth != 0
 	        && !(extraflags & EF_NO_FOCUS_BORDER) &&
-	        !(MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK) )
+	        !(MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK) )
 		drawfocus(dc, p_dirty);
 
 	if (!p_isolated)
@@ -3112,4 +3205,67 @@ void MCField::layer_redrawrect(const MCRectangle& m_dirty_rect)
         MCControl::layer_redrawrect(m_dirty_rect);
     else
         MCControl::layer_redrawrect(rect);
+}
+
+// OXT-Beyond: what lines show can be a little above or below their place, and
+//   what the lines beside them show can be in it. Only the place itself was
+//   drawn anew, so after an edit a line could be cut off, or the edge of a box
+//   style could be missing, until the field was drawn whole (inherited from
+//   LiveCode). In a long text the place was also put into an MCRectangle,
+//   which it does not fit when it begins or ends far out of view.
+void MCField::layer_redrawlines(int32_t p_top, int32_t p_height)
+{
+    MCRectangle t_rect;
+    t_rect = getshownrect();
+
+    // (The text of a combo box is not where its lines are, see above.)
+    if (getparent()->gettype() != CT_BUTTON)
+    {
+        int32_t t_above, t_below;
+        gettextoverhang(t_above, t_below);
+
+        int32_t t_top, t_bottom;
+        t_top = MCMax(p_top - t_above, (int32_t)t_rect . y);
+        t_bottom = MCMin(p_top + p_height + t_below, t_rect . y + t_rect . height);
+        if (t_top >= t_bottom)
+            return;
+
+        t_rect . y = t_top;
+        t_rect . height = t_bottom - t_top;
+    }
+
+    layer_redrawrect(t_rect);
+}
+
+// OXT-Beyond: whether the text ends above the bottom of the field, as it is
+//   scrolled. Then the field itself draws the lines of vGrid, from its top
+//   (drawrect).
+bool MCField::textleavesroom(void) const
+{
+    MCRectangle t_rect;
+    t_rect = getfrect();
+    return getcontenty() + topmargin - texty + (int32_t)textheight < t_rect . y + t_rect . height;
+}
+
+void MCField::growtextheights(uint2 p_ascent, uint2 p_descent, uint2 p_label_overhang)
+{
+    m_text_ascent = MCMax(m_text_ascent, p_ascent);
+    m_text_descent = MCMax(m_text_descent, p_descent);
+    m_label_overhang = MCMax(m_label_overhang, p_label_overhang);
+}
+
+void MCField::gettextoverhang(int32_t& r_above, int32_t& r_below)
+{
+    // (The edge of a box style is a pixel outside of its text, and the place
+    // of a baseline is rounded.)
+    r_above = r_below = 2 + m_label_overhang;
+
+    // With a fixed height all lines have the baseline that is right for the
+    // highest of them when the text was laid out. (fixeda is less than nothing
+    // when even its descent is higher than the line.)
+    if (fixedheight != 0)
+    {
+        r_above += MCMax(m_text_ascent - (int2)fixeda, 0);
+        r_below += MCMax(m_text_descent - fixedd, 0);
+    }
 }

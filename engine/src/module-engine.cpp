@@ -38,6 +38,7 @@
 #include "redraw.h"
 #include "eventqueue.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "hndlrlst.h"
 
 #include "dispatch.h"
@@ -1434,7 +1435,7 @@ MCEngineEvalKeyIsDown(uint8_t p_key, bool p_event, bool& r_down)
     
     if (p_event)
     {
-        r_down = (MCmodifierstate & t_modifier) != 0;
+        r_down = (MCInputGetModifiers() & t_modifier) != 0;
     }
     else
     {

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -77,6 +81,17 @@ void MCGroup::SetChildDisabled(MCExecContext& ctxt, uint32_t part, bool setting)
 	}
 
 	MCRedrawUnlockScreen();
+}
+
+void MCGroup::UpdateBorder(void)
+{
+    if (computeminrect(False))
+        Redraw();
+
+    // OXT-Beyond: the scrollbars lie inside the border. Those of a group with
+    //   lockLoc on stayed where they were until the group was opened again.
+    if (opened && flags & F_SCROLLBAR)
+        setsbrects();
 }
 
 void MCGroup::UpdateMargins()
@@ -282,8 +297,12 @@ void MCGroup::SetShowName(MCExecContext& ctxt, bool setting)
 		//   affects the layer attrs.
 		m_layer_attr_changed = true;
 
-		if (computeminrect(False))
-			Redraw();
+		// OXT-Beyond: a group with lockLoc on, or with its size unchanged for
+		//   another reason, went on showing its name, or none.
+		computeminrect(False);
+		if (opened)
+			setsbrects();
+		Redraw();
 	}
 }
 
@@ -498,6 +517,8 @@ void MCGroup::SetSharedBehavior(MCExecContext& ctxt, bool setting)
 	// MW-2011-08-09: [[ Groups ]] sharedBehavior maps to F_GROUP_SHARED.
 	//   We can only set the flag to true on non-nested groups.
 	//   We can only set the flag to false on groups that are placed on a single card.
+	bool t_was_shared;
+	t_was_shared = isshared();
 	changeflag(setting, F_GROUP_SHARED);
 
 	// Compute whether the parent is a group
@@ -511,7 +532,8 @@ void MCGroup::SetSharedBehavior(MCExecContext& ctxt, bool setting)
 	// MW-2011-08-09: [[ Groups ]] If setting a group to shared, make sure it is not nested.
 	if (isshared() && t_parent_is_group)
 	{
-		setflag(False, F_GROUP_SHARED);
+		// (One that relayer has put into a group may be on other cards still)
+		setflag(t_was_shared, F_GROUP_SHARED);
 		ctxt . LegacyThrow(EE_GROUP_CANNOTBEBGORSHARED);
 		return;
 	}
@@ -539,7 +561,8 @@ void MCGroup::SetSharedBehavior(MCExecContext& ctxt, bool setting)
 			while(t_card != t_cards);
 
 		// MW-2011-08-09: If the found count is 0 or more than 1, we cannot turn the shared flag off.
-		if (t_found != 1)
+		// (Nor when it is in a group and on a card besides)
+		if (t_found != 1 || getstack() -> getgroupwith(this) != nil)
 		{
 			setflag(True, F_GROUP_SHARED);
 			ctxt . LegacyThrow(EE_GROUP_CANNOTBENONSHARED);
@@ -594,6 +617,12 @@ void MCGroup::SetBackSize(MCExecContext& ctxt, MCPoint p_size)
 	t_old_rect = rect;
 	rect.width = p_size . x;
 	rect.height = p_size . y;
+
+	// OXT-Beyond: the scrollbars stayed where they were until the group was
+	//   opened again.
+	if (opened && flags & F_SCROLLBAR)
+		setsbrects();
+
 	layer_rectchanged(t_old_rect, true);
 }
 
@@ -625,8 +654,7 @@ void MCGroup::SetDisabled(MCExecContext& ctxt, uint32_t part, bool setting)
 void MCGroup::SetShowBorder(MCExecContext& ctxt, bool setting)
 {
     MCControl::SetShowBorder(ctxt, setting);
-    if (computeminrect(False))
-        Redraw();
+    UpdateBorder();
 }
 
 void MCGroup::SetTextHeight(MCExecContext& ctxt, uinteger_t* height)
@@ -645,8 +673,7 @@ void MCGroup::SetTextSize(MCExecContext& ctxt, uinteger_t* size)
 void MCGroup::SetBorderWidth(MCExecContext& ctxt, uinteger_t width)
 {
     MCObject::SetBorderWidth(ctxt, width);
-    if (computeminrect(False))
-        Redraw();
+    UpdateBorder();
 }
 
 void MCGroup::SetLeftMargin(MCExecContext& ctxt, integer_t p_margin)

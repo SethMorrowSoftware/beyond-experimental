@@ -35,6 +35,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "interface-settings.h"
 
 #include "context.h"
 #include "graphicscontext.h"
@@ -109,10 +111,7 @@ void MCImage::drawme(MCDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, in
         bool t_printer = dc->gettype() == CONTEXT_TYPE_PRINTER;
         
         /* Update the transform - as necessary */
-        bool t_update = !((state & CS_SIZE) && (state & CS_EDITED));
-
-        if (t_update)
-            apply_transform();
+        updaterect();
     
 		if (m_rep->GetType() == kMCImageRepVector)
 		{
@@ -327,7 +326,7 @@ void MCImage::drawnodata(MCDC *dc, uint2 sw, uint2 sh, int2 dx, int2 dy, uint2 d
     dc->setbackground(MCscreen->getwhite());
     dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
     dc->fillrect(drect);
-    dc->setbackground(MCzerocolor);
+    dc->setbackground(MCscreen->zero_pixel);
     dc->setfillstyle(FillSolid, nil, 0, 0);
 }
 
@@ -462,41 +461,51 @@ void MCImage::canceldraw(void)
 		static_cast<MCMutableImageRep*>(m_rep)->canceldraw();
 }
 
+// How many times as large the Magnify stack shows a picture
+static const uint2 kMagnification = 8;
+
+static MCImageHandle s_magnified;
+
+MCImage *MCImage::getmagnified(void)
+{
+	return s_magnified;
+}
+
 void MCImage::startmag(int2 x, int2 y)
 {
 	MCStack *sptr = getstack()->findstackname(MCNAME("Magnify"));
 	if (sptr == NULL)
 		return;
-	if (MCmagimage)
-		MCmagimage->endmag(False);
-	MCmagimage = this;
+	if (s_magnified)
+		s_magnified->endmag(False);
+	s_magnified = this;
 	state |= CS_MAGNIFY;
 
     MCExecContext ctxt(this, nil, nil);
     
-    sptr->SetMaxWidth(ctxt, rect.width * MCmagnification);
+    sptr->SetMaxWidth(ctxt, rect.width * kMagnification);
 
-    sptr->SetMaxHeight(ctxt, rect.height * MCmagnification);
+    sptr->SetMaxHeight(ctxt, rect.height * kMagnification);
 
 	uint2 ssize = MCU_min(32, rect.width);
 	
-    sptr->SetWidth(ctxt, ssize * MCmagnification);
+    sptr->SetWidth(ctxt, ssize * kMagnification);
 
 	ssize = MCU_min(32, rect.height);
 
-    sptr->SetHeight(ctxt, ssize * MCmagnification);
+    sptr->SetHeight(ctxt, ssize * kMagnification);
 
 
 	MCRectangle drect = sptr->getrect();
-	magrect.width = drect.width / MCmagnification;
-	magrect.height = drect.height / MCmagnification;
+	magrect.width = drect.width / kMagnification;
+	magrect.height = drect.height / kMagnification;
 	magrect.x = x - (magrect.width >> 1);
 	magrect.y = y - (magrect.height >> 1);
 	MCRectangle trect = MCU_intersect_rect(rect, getcard()->getrect());
 	magrect = MCU_bound_rect(magrect, trect.x - rect.x, trect.y - rect.y,
 	                         trect.width, trect.height);
 	sptr->openrect(getstack()->getrect(), WM_PALETTE, NULL, WP_DEFAULT, OP_NONE);
-	MCscreen->addtimer(this, MCM_internal2, MCmovespeed);
+	MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . move_speed);
 }
 
 void MCImage::endmag(Boolean close)
@@ -507,7 +516,7 @@ void MCImage::endmag(Boolean close)
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 	}
-	MCmagimage = nil;
+	s_magnified = nil;
 	if (close)
 	{
 		MCStack *sptr = getstack()->findstackname(MCNAME("Magnify"));
@@ -541,15 +550,18 @@ void MCImage::magredrawdest(const MCRectangle &brect)
 	mrect.x -= rect.x + magrect.x;
 	mrect.y -= rect.y + magrect.y;
 	mrect = MCU_clip_rect(mrect, 0, 0, magrect.width, magrect.height);
-	mrect = MCU_scale_rect(mrect, MCmagnification);
+	mrect = MCU_scale_rect(mrect, kMagnification);
 	
 	// MW-2011-01-05: [[ Bug 9895 ]] Trigger a redraw of the magnifier object.
-	MCmagnifier -> layer_redrawrect(mrect);
+	// There is none when no stack called Magnify could be opened.
+	MCMagnify *t_magnifier = MCMagnify::getopen();
+	if (t_magnifier != nil)
+		t_magnifier -> layer_redrawrect(mrect);
 }
 
 void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 {
-	if (!MCmagnifier)
+	if (MCMagnify::getopen() == nil)
 		endmag(False);
 
 	MCRectangle t_mr;
@@ -573,13 +585,13 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 	delete t_gfxcontext;
 	MCGContextRelease(t_context);
 
-	uint2 linewidth = magrect.width * MCmagnification;
+	uint2 linewidth = magrect.width * kMagnification;
 	MCImageBitmap *t_line = nil;
-	/* UNCHECKED */ MCImageBitmapCreate(linewidth, MCmagnification, t_line);
+	/* UNCHECKED */ MCImageBitmapCreate(linewidth, kMagnification, t_line);
 	
-	uint2 dy = drect.y / MCmagnification * MCmagnification;
+	uint2 dy = drect.y / kMagnification * kMagnification;
 	uint2 sbytes = t_magimage->stride;
-	uint4 yoffset = dy / MCmagnification * sbytes;
+	uint4 yoffset = dy / kMagnification * sbytes;
 	while (dy < drect.y + drect.height)
 	{
 		// IM-2014-04-22: [[ Bug 12239 ]] Add brackets to ensure pointer arithmetic is
@@ -589,10 +601,10 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 		for (uindex_t x = 0 ; x < magrect.width ; x++)
 		{
 			uint4 color = *t_src_row++;
-			for (uint32_t i = 0; i < MCmagnification; i++)
+			for (uint32_t i = 0; i < kMagnification; i++)
 				*t_dst_row++ = color;
 		}
-		for (uint32_t i = 1; i < MCmagnification; i++)
+		for (uint32_t i = 1; i < kMagnification; i++)
 			memcpy((uint8_t*)t_line->data + i * t_line->stride, t_line->data, t_line->stride);
 		
 		// OVERHAUL - REVISIT: may be able to use scaling transform with nearest filter
@@ -608,9 +620,9 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 		memset(&t_image, 0, sizeof(MCImageDescriptor));
 		t_image . image = t_line_img;
 
-		dest_context -> drawimage(t_image, 0, 0, linewidth, MCmagnification, 0, dy);
+		dest_context -> drawimage(t_image, 0, 0, linewidth, kMagnification, 0, dy);
 		
-		dy += MCmagnification;
+		dy += kMagnification;
 		yoffset += t_magimage->stride;
 		
 		MCGImageRelease(t_line_img);
@@ -622,8 +634,8 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 
 Boolean MCImage::magmfocus(int2 x, int2 y)
 {
-	mx = x / MCmagnification + magrect.x + rect.x;
-	my = y / MCmagnification + magrect.y + rect.y;
+	mx = x / kMagnification + magrect.x + rect.x;
+	my = y / kMagnification + magrect.y + rect.y;
 
 	// IM-2014-09-15: [[ Bug 13429 ]] Make sure we're editing before calling mfocus on the
 	// mutable image
@@ -658,13 +670,13 @@ Boolean MCImage::magmdown(uint2 which)
     
 	if (getstack()->gettool(this) == T_DROPPER)
 	{
-		MCscreen->dropper(MCmagnifier->getw(),
-		                  (mx - magrect.x - rect.x) * MCmagnification,
-		                  (my - magrect.y - rect.y) * MCmagnification, NULL);
+		MCscreen->dropper(MCMagnify::getopen()->getw(),
+		                  (mx - magrect.x - rect.x) * kMagnification,
+		                  (my - magrect.y - rect.y) * kMagnification, NULL);
 		getcard()->message(MCM_color_changed);
 		return True;
 	}
-	if (MCmodifierstate & MS_CONTROL)
+	if (MCInputGetModifiers() & MS_CONTROL)
 	{
 		endmag(True);
 		return False;
@@ -673,10 +685,16 @@ Boolean MCImage::magmdown(uint2 which)
     // PM-2014-04-01: [[Bug 11072]] Convert image to mutable if an editing tool is selected, to prevent LC crashing
     if (isEditingTool(getstack()->gettool(this)))
     {
-        convert_to_mutable();
-    
-        if (static_cast<MCMutableImageRep *>(m_rep)->image_mdown(which) == True)
-            return True;
+        // (An image with a filename can't be painted in. A picture that was made just now
+        // doesn't know where the mouse is)
+        bool t_editing = canedit();
+        if (convert_to_mutable())
+        {
+            if (!t_editing)
+                static_cast<MCMutableImageRep *>(m_rep)->image_mfocus(mx, my);
+            if (static_cast<MCMutableImageRep *>(m_rep)->image_mdown(which) == True)
+                return True;
+        }
     }
 
 	state |= CS_MFOCUSED;
@@ -684,7 +702,7 @@ Boolean MCImage::magmdown(uint2 which)
 	if (which != Button2)
 	{
 		if (getstack()->gettool(this) == T_POLYGON)
-			MCscreen->grabpointer(MCmagnifier->getw());
+			MCscreen->grabpointer(MCMagnify::getopen()->getw());
 		return True;
 	}
 	return False;

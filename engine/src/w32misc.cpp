@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -22,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "stacklst.h"
 #include "stack.h"
 #include "text.h"
@@ -61,8 +66,9 @@ void MCStacklist::hidepalettes(Boolean hide)
 	do
 	{
 		MCStack *sptr = tptr->getstack();
-		if (sptr->getrealmode() == WM_PALETTE && sptr->getflag(F_VISIBLE))
-			if (MChidepalettes)
+		// (one that is minimized has none here: that ended the app)
+		if (sptr->getrealmode() == WM_PALETTE && sptr->getflag(F_VISIBLE) && sptr->getw() != NULL)
+			if (MCInterfaceWindowSettings() . hide_palettes)
 			{
 				// Show the window non-active (to avoid messing with the focus),
 				// then send a synthetic activate event to force a title-bar redraw
@@ -77,12 +83,8 @@ void MCStacklist::hidepalettes(Boolean hide)
 				}
 
 			}
-			else if (sptr->getw() != NULL)
-			{
-				// OK-2007-04-19: Bug 4728, When hiding a palette with a windowShape
-				// sptr->getw() can return null, causing crash here.
+			else
 				PostMessageA((HWND)sptr->getw()->handle.window, WM_NCACTIVATE, !hide, 0);
-			}
 				
 		tptr = tptr->next();
 	}

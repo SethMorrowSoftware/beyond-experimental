@@ -35,6 +35,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "util.h"
 #include "globals.h"
+#include "startup.h"
+#include "engine-settings.h"
+#include "files-settings.h"
 #include "variable.h"
 
 #include "dsklnxfiles.h"
@@ -195,7 +198,7 @@ static bool configureSerialPort(int sRefNum)
     cfsetospeed(&theTermios,  B9600);
 
     MCAutoStringRefAsSysString t_serial_settings;
-    /* UNCHECKED */ t_serial_settings.Lock(MCserialcontrolsettings);
+    /* UNCHECKED */ t_serial_settings.Lock(MCFilesFileSettings() . serial_control);
     char *controlptr = strclone(*t_serial_settings);
     char *str = controlptr;
     char *each = NULL;
@@ -274,7 +277,7 @@ public:
     
     virtual bool Read(void *p_buffer, uint32_t p_length, uint32_t& r_read)
     {
-        if (MCabortscript || p_buffer == NULL)
+        if (MCEngineAreScriptsAborted() || p_buffer == NULL)
             return false;
         
         char *sptr = (char *)p_buffer;
@@ -900,10 +903,10 @@ Boolean MCLinuxFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folder)
     {
         uindex_t t_last_slash;
         
-        if (!MCStringLastIndexOfChar(MCcmd, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
-            t_last_slash = MCStringGetLength(MCcmd);
+        if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
+            t_last_slash = MCStringGetLength(MCStartupGetEnginePath());
         
-        return MCStringCopySubstring(MCcmd, MCRangeMake(0, t_last_slash), r_folder) ? True : False;
+        return MCStringCopySubstring(MCStartupGetEnginePath(), MCRangeMake(0, t_last_slash), r_folder) ? True : False;
     }
 
     r_folder = MCValueRetain(kMCEmptyString);
@@ -1045,7 +1048,7 @@ IO_handle MCLinuxFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean p
     MCAutoStringRefAsSysString t_path_sys;
     /* UNCHECKED */ t_path_sys.Lock(p_path);
 
-    if (p_map && MCmmap && p_mode == kMCOpenFileModeRead)
+    if (p_map && MCStartupMapsFiles() && p_mode == kMCOpenFileModeRead)
     {
         int t_fd = open(*t_path_sys, O_RDONLY);
         struct stat64 t_buf;
@@ -1333,7 +1336,7 @@ bool MCLinuxFiles::ResolvePath(MCStringRef p_path, MCStringRef& r_resolved_path)
         t_tilde_path = p_path;
 
     // SN-2014-12-18: [[ Bug 14001 ]] Update the server file resolution to use realpath
-    //  so that we get the absolute path (needed for MCcmd for instance).
+    //  so that we get the absolute path (needed for the path of the engine for instance).
     // SN-2015-06-08: Use realpath on desktop as well.
 #ifndef _SERVER
     // IM-2012-07-23

@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "util.h"
 #include "uidc.h"
 #include "securemode.h"
@@ -1616,13 +1617,13 @@ void MCExecContext::doscript(MCExecContext &ctxt, MCStringRef p_script, uinteger
     sp.setliteralarrays(!p_text);
     MCStatement *statements = NULL;
     Exec_stat stat;
-    Boolean oldexplicit = MCexplicitvariables;
-    MCexplicitvariables = False;
+    bool oldexplicit = MCEngineScriptSettings() . explicit_variables;
+    MCEngineChangeExplicitVariables(false);
     uint4 count = 0;
     sp.setline(p_line - 1);
 
     stat = MCExecContextReadDo(ctxt, sp, p_script, p_line, p_pos, statements, count);
-    MCexplicitvariables = oldexplicit;
+    MCEngineChangeExplicitVariables(oldexplicit);
 
     if (stat == ES_ERROR)
     {

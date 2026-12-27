@@ -1,7 +1,7 @@
 # Engine stabilization and modernization plan
 
 Status: **in progress**, in OXT-Beyond Experimental first  
-Written: 27 September 2026. Brought up to date: 25 December 2026  
+Written: 27 September 2026. Brought up to date: 26 December 2026  
 Scope: the engine (`engine/`) and the libraries right under it, on every
 platform OXT-Beyond is built for  
 First rule: **old stacks keep working, and scripts keep getting the results
@@ -31,16 +31,20 @@ describes the steps; it does not start them.
 | Sockets | 41 script tests and 26 C++ tests; one file of 2,676 lines is now one for each job, the list of sockets has one owner, the thread that watches them on Linux, macOS and Android is new and uses nothing of the engine, and the old faults that the tests showed are fixed: section 2.5 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository) |
 | Randomness, the environment, dates and times, and Windows' registry | 43 script tests and 11 C++ tests; the random numbers have an owner, the rest is in files of its own, and the old faults that the tests showed are fixed: section 2.5 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository) |
 | Errors, and what the engine itself has to say | 98 script tests and 25 C++ tests of how the engine starts and ends, of the way of a message, of errors, of handlers that delete something, of the debugger and of what stands on the terminal; one place for an error that no script caught and one for the engine's own words, and the old faults that the tests showed fixed: section 2.5 | Done ([#22](https://github.com/oxt-beyond/beyond-experimental-dev/pull/22) of the development repository) |
+| The clipboard, and drag and drop | A second program on each desktop that copies, pastes and drags; one owner for the clipboard while it is changed, and about 40 old faults fixed: section 2.5 | Done ([#27](https://github.com/oxt-beyond/beyond-experimental-dev/pull/27) of the development repository) |
+| Events and input | A second program that types and clicks, some 80 things that a user does; the keyboard, the mouse and what waits for its turn in files of their own on each desktop, and 27 old faults fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
+| The windows of stacks | A second program that looks at the windows and moves, sizes and closes them, 115 things that a user or a script does; one function for what a window looks like on each desktop, and the old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
+| The computer's screens | A second program that adds screens and takes them away, 55 things that stacks, menus and tooltips do on one, two and three of them; one list of the screens for all systems, and six old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
-| **Global variables that one file uses** | **The next step: they move into that file, and Phase 4 begins: section 2.2** | Not started |
+| The state that all of the engine shares | 269 of 306 global variables have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, the template objects, the way of every message, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository), but for 37 |
 
 Sections 2.2 to 2.4 and 2.6 are steps of their own beside these. Phases 0 to 2 of the
-work programme (section 6) are done, Phase 3 has its first three pieces and Phase 6
-its old libraries, and nothing of Phases 4 and 5 has begun.
+work programme (section 6) are done, Phase 3 has its first three pieces, Phase 4 is
+under way and Phase 6 has its old libraries, and nothing of Phase 5 has begun.
 
 ## 2. What comes next, in order
 
@@ -102,10 +106,9 @@ script sees changed:
   the build: the server uses the desktop's;
 * 14 variables of `globals.h` that were set at most, and never read. The map named
   17: two of the others are used in `globals.cpp` alone and are its own now, and
-  one, `MCactionsrequired`, is used by functions in `globals.h` itself.
+  one, `MCactionsrequired`, was used by functions in `globals.h` itself.
 
-54 more variables are used by one file each, and can move into it: that is where
-Phase 4 begins.
+54 more variables were used by one file each. Phase 4 began with them (section 2.7).
 
 ### 2.3 The Windows compiler
 
@@ -288,6 +291,11 @@ Fixed are:
   `write to socket` without a message was not given to a `read from socket ... with
   message` of the same socket. That got it late, or never when the other end had closed
   the connection too.
+* Windows, in an engine with windows: when the other end closed a connection and nothing
+  was left for a `read from socket ... with message` that waited, that was often answered
+  with nothing, and `socketClosed` came a second time
+  ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36)). The Windows
+  builds run these script tests with windows too since then.
 
 **Left as they were**, because scripts may count on them: a connection that is refused
 sends the open message before its `socketError` on macOS and Linux, and only the
@@ -374,6 +382,136 @@ has what a script sees. Fixed are:
 "styledText" among its keys; the `rawClipboardData["public.file-url"]` is a path on
 macOS; `the htmlText` takes a `<meta>` tag at its word; and on Android the clipboard is
 always empty, as the engine has no part for it there.
+
+**Events and input** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository): the keys, the mouse, and what waits for its turn while a script runs.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| Which clicks make a double click, on Linux and macOS | `clickcounter.cpp` | Written anew, once for both: each button has clicks of its own. It knows nothing of a platform. |
+| Linux | `lnx-events.cpp`, `lnx-eventqueue.cpp`, `lnx-keyboard.cpp` | Moved out of `lnxdclnx.cpp`, where one function of 717 lines did all of it, and `lnxkeymapping.cpp`. Each kind of event has a function. |
+| Windows | `w32-keyboard.cpp`, `w32-mouse.cpp`, `w32-eventqueue.cpp` | Moved out of `w32dcw32.cpp`. Its function of 1,100 lines hands each kind of message on to one of its own now. |
+| macOS | `mac-keyboard.mm`, `mac-mouse.mm`, and `desktop-keyboard.cpp` for what the engine makes of the keys | Moved out of `mac-core.mm`, `mac-window.mm` and `desktop.cpp`. What the engine remembers of the mouse is one object. |
+
+**The tests** have a second program, as those of the clipboard do: it types and
+clicks as a keyboard and a mouse do (`tools/ci/input_check.py`, some 80 things that a
+user does). The messages that come for them are in `tools/ci/input-check`, one file for
+each platform. The released 0.2.9 wrote them first, so the history of these files says
+what each fix changed for a script. C++ tests have the click counter
+(`test_click_counter.cpp`), Linux's queue of events (`test_linux_events.cpp`) and the
+keys of macOS (`test_mac_keyboard.mm`). Fixed are:
+
+* Every platform: of two buttons that were down together, one lost its `mouseUp` or its
+  double click. On Linux a click with one button soon after one with another was taken
+  for a double click, too.
+* Every platform: an emoji, or another character beyond 16 bits, had no `keyDown`, half
+  a character in it, or a wrong one.
+* Windows and macOS: what the engine got wrong while a handler of the keys or the mouse
+  waited for messages. A click lost its `mouseUp`, a `keyUp` came twice or a key too
+  late, and a drag began by itself.
+* Linux: `mouse(1)` was the middle button; `flushEvents("all")` threw away that a
+  window had to be drawn; and an input method that answered late ended the engine.
+* Windows: of two keys that overlap, and of one that was typed while a script was busy,
+  the `keyUp` was lost or came with another letter. So was what some keys type after an
+  accent that does not go with them.
+* macOS: a character from the palette was lost; Command and a letter had no `keyUp`
+  until the next key; and a handler that took the focus away, showed another stack or
+  closed its window could end the engine.
+
+**Left as they were**, because scripts may count on them, or because the messages are of
+no harm:
+
+* A fourth click in a row is the second of a new double click on Linux and Windows, and
+  a click of its own on macOS.
+* `the mouse` is any button on Windows and macOS, and the left one on Linux.
+* `the keysDown` has a letter as Shift makes it on Linux and Windows, and the small one
+  on macOS. The order of the keys is not the same either.
+* A letter that is held down sends as many `keyUp`s as `keyDown`s on macOS, all of them
+  when it is let go, and one elsewhere.
+* The wheel runs handlers on Windows even while a script waits without messages, and the
+  small steps of a touchpad count as whole ones on Windows and macOS.
+* The two buttons at the side of a mouse send nothing on Windows.
+* A press of another button while a control has the mouse sends `mouseDown 1` to the card.
+* A key that types a sign on Linux's keypad has another number in `rawKeyUp` than in
+  `rawKeyDown`.
+
+**The windows of stacks** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository): how a window is made, what it looks like, where it is, and what is left when it closes.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What the three desktops share | `dskstack.cpp` | What a script's place and size do to a window, and the rect of a window with its frame, are written once. The stack says in one piece what a window is made from (`MCWindowTraits`). |
+| Linux | `lnx-window.cpp` | Moved out of `lnxstack.cpp`, `lnxdcs.cpp` and `lnxdce.cpp`. What the window manager was asked for, and what it can still say about the time before, is kept by an object that a test can ask (`MCLinuxWindowRequests`). |
+| Windows | `w32-window.cpp` | Moved out of `w32stack.cpp`, `w32dcs.cpp` and `w32dce.cpp`. |
+| macOS | `desktop-stack.cpp` | It stays where it was. |
+
+On each of the three, one function makes the style of a window from what the stack says
+and from nothing else. It gives what the old code gave for all of the 13 million kinds
+of stack that they can tell apart.
+
+**The tests** have a second program again, which looks at the windows from outside and
+moves, sizes, minimizes and closes them as a person does (`tools/ci/window_check.py`,
+119 things that a person or a script does, on Linux with each of three window managers,
+with none, and in a Wayland session as GNOME has it). What a script and a person get is
+in `tools/ci/window-check`, and the released 0.2.9 wrote it first. C++ tests have the
+styles and the requests
+(`test_desktop_stack.cpp`), and `tests/lcs/core/interface/stack-windows` has what a
+script sees. Fixed are:
+
+* Windows and Linux: an app whose window a script had minimized never ended; a stack
+  that got a rect in full screen stayed as large as the screen; the effective rect was
+  wrong while the screen was locked; a stack that was changed while it was closed opened
+  with its old window; and `popup stack ... at` left the place out while the mouse was
+  over no stack.
+* Linux: the engine took each answer of the window manager for where the window is, and
+  that is some milliseconds old. A stack that was moved or sized in small steps ended at
+  an earlier one, and one that opened was at 0,0 for a moment, or for good when it had no
+  title bar. In a Wayland session none to four of 20 new stacks had the rect that a
+  script gave them, and all of them have it now.
+* Linux: an app with a backdrop crashed GNOME's window manager about one time in 20 when
+  it quit, and in a Wayland session all that the user had open went with it. The app took
+  its last windows away while the window manager was still busy with them. It waits for
+  that now, a few milliseconds as a rule and a quarter of a second at most.
+* Windows: a stack that a script made translucent jumped to another place and size on a
+  screen that scales, and did not stay one that the mouse goes through; and a stack could
+  not be given its own effective rect.
+
+**Left as they were**, because scripts may count on them, or because they do no harm:
+
+* `set the iconic` sends no `iconifyStack` or `unIconifyStack`.
+* A script can make a stack smaller than its `minWidth`, and a person cannot.
+* With a `fullscreenMode` a script can change the rect of a stack in full screen, and it
+  has the new one afterwards.
+* On a Mac, a stack that is full screen when it opens keeps a window as large as the
+  screen when a script takes it out of full screen, until a script gives it a rect or it
+  opens again.
+* `ignoreMouseEvents` does nothing on Linux.
+
+**The computer's screens** are done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository): which there are and where, how much of each the desktop leaves free, their scales, and what happens when one is added or taken away.
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What all systems share | `screens.cpp` | The list of the screens is made in one place, with the main one first, and the screen that a window is on is looked up there. |
+| Linux | `lnx-screens.cpp` | Moved out of `lnxdc.cpp`. What panels keep for themselves at the edges is taken off by a function that a test can ask. |
+| Windows | `w32-screens.cpp` | Moved out of `w32dc.cpp`, `w32dce.cpp` and `w32dcs.cpp`. |
+| macOS | `mac-screens.mm`, `desktop-screens.cpp` | Moved out of `mac-core.mm`, `desktop-dc.cpp` and `desktop.cpp`. |
+
+**The tests** (`tools/ci/screen_check.py`, 55 things that stacks, menus and tooltips do)
+have the second program of the windows once more. On Linux it has an X server of its own,
+whose screens it adds, moves and takes away; elsewhere it uses the ones that are there.
+What comes is in `tools/ci/screen-check`, and the released 0.2.9 wrote it first. C++
+tests have the list and the panels (`test_screens.cpp`, `test_linux_screens.cpp`). Fixed
+are:
+
+* All: a menu, a popup or a tooltip near the edge of a screen came up on the one beside
+  it, away from the mouse; and a tooltip could stay when its stack had gone.
+* Linux: the main screen was the leftmost one, whatever the user had chosen;
+  `desktopChanged` never came; and a modal stack could open half on one screen and half
+  on another.
+* Windows: a stack with a `maxWidth` became smaller than that when a person maximized it
+  on a screen that scales.
+
+**Left as they were:** `the windowBoundingRect` stays what it is when the screens change,
+as the dictionary says, and so does a stack on a screen that is taken away, where the
+system does not move it.
 
 **Randomness, the environment and the locale** are done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository), and Windows' registry with them.
 
@@ -500,7 +638,88 @@ standard, on Windows in 64-bit and in 32-bit:
 A dozen of the wrong values get another answer from one run to the next, in both
 builds.
 
-### 2.7 Dates outside the project
+### 2.7 The state that all of the engine shares
+
+`globals.h` declared 306 variables that any part of the engine could change. They get
+owners by what they are for, those that the fewest files use first. 269 are done, in
+[#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development
+repository:
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What one file used | 53 variables, in that file | Moved into it. What nothing changes is a constant, and what nothing reads is gone. |
+| What scripts set | 80 variables, in `exec-interface2.cpp`, `exec-files.cpp`, `exec-multimedia.cpp`, `exec-network.cpp`, `exec-datetime.cpp` and `exec-legacy.cpp` | The functions of a property keep its setting, in small structures that say what each of them begins as (`interface-settings.h`, `pointer-settings.h`, `files-settings.h`, `multimedia-settings.h`, `network-settings.h`). The rest of the engine can only read them. |
+| How deep handlers can call each other | `callstack.cpp`; `em-callstack.cpp` in a web page | Five variables, and the arithmetic that three files did with them. |
+| The visual effects that wait for the screen | `visual.cpp` | A change of the card and `unlock screen` ask for them. |
+| What the IDE listens to | `object.cpp`, `internal_development.cpp`, `dispatch.cpp` | Kept where it is told from. |
+| Others that two files shared | the files that scripts have open in `exec-files.cpp`, the locks of the clipboard, the magnified image, what is asked of the screen at the start, and what Linux finds in its libraries | Kept where they are made, and asked for there. |
+| How scripts are read, and what stops one | `exec-engine.cpp`, `engine-settings.h` | Five variables. The keys that stop a script had a copy of the rule in five places, which is one function. |
+| The scripts in front and at the back, and the stacks in use | `messagepath.cpp` | Four variables, with what puts a message through them, which was in eight files. The lists hold weak references. |
+| The cursors | `cursors.cpp` | Nine variables. One function picks between the watch, a script's cursor and the stack's own. |
+| The mouse, the last click and the modifier keys | `inputstate.cpp` | Nine variables. Each platform's events write them, and everything else asks. |
+| The menu bars, their lock and the `menuObject` | `menustate.cpp` | Four variables. |
+| A drag and drop | `dragdrop.cpp` | Nine variables. |
+| The clipboards | `clipboard.cpp` | Three variables: what is copied, selected and dragged. |
+| The chosen tool, and the image that is painted in | `toolstate.cpp`, `image.cpp` | Five variables. What an unfinished drawing keeps belongs to the picture now, which had been one set for all of them. |
+| The field that is selected, clicked and found | `field.cpp` | Three variables that only the fields set. |
+| The template objects | `templateobjects.cpp` | Twelve variables that 27 files read. |
+| The recent cards, and those that `push card` puts aside | `cardlst.cpp` | Three variables. |
+| The look, the system's colors and the patterns | `mctheme.cpp`, `interface-settings.h`, `imagelist.cpp` | Ten variables. The screens and the themes say what the system's colors are. |
+| What the engine is told as it starts, and what is taken from scripts | `startup.cpp`, `securemode.cpp` | Eight variables: the engine's path, the stacks on the command line, whether there are windows, and the `secureMode`. |
+| Links, the `windowBoundingRect` and hidden images | `exec-interface2.cpp`, `interface-settings.h` | Three settings of scripts. |
+| The locks of the screen, and how many waits go on | `redraw.cpp`, `uidc.cpp` | Three variables, with whether the application is in front. |
+| What is known while a stack is saved or read | `mcio.cpp`, `group.cpp` | Three variables: whose characters a file has, how far its groups are scrolled, and the ungrouped groups. |
+| What the last URL gave, and what is to be done after a statement | `exec-network.cpp`, `actions.h` | Two variables. |
+| How the engine ends | `exec-engine.cpp`, `engine-settings.h` | Two variables: that it is to end, and with which status. One function ends what runs, which six places wrote out. |
+| The clip that plays, and the players | `aclip.cpp`, `player.cpp` | Two variables, and the stack that hears of a clip's end. Three files had a copy of the list of the players. |
+
+**The tests** came first: for each setting what it is at the start, what a script reads
+back after it set it, and what is refused (`kept-settings`, `interface-settings`,
+`tool-settings`, `paint-tools`, `pointer-settings`, `file-settings`,
+`record-settings`, `network-settings`, `stack-limits`, `visual-effects`, `magnify` and
+others in `tests/lcs/core`). A C++ test (`test_settings_at_start.cpp`) starts the
+engine twice in one process, as Android does with an app that is opened again: each
+setting begins as it did the first time. The faults that the tests showed are fixed:
+
+* All: the `editScripts`, the `colorWorld`, the `allowKeyInField`, the
+  `allowFieldRedraw`, the `remapColor`, the `lockColorMap` and the `privateColors` were
+  an error since LiveCode 7; the cursor set to an image without a picture, and drawing
+  in an image that is magnified without the IDE's Magnify palette, ended the engine;
+  and a `closeStack` handler that asked for the `iconMenu` while an engine without
+  windows quit read memory that had been freed.
+* In a web page, handlers that call each other without end closed the page. They get
+  the error that they get everywhere.
+* Linux: a stack that a script made, sized and opened in one go often had another size
+  or place, as window managers do what they are asked some time later
+  (`tools/ci/stack_rect_check.py`).
+* Windows and macOS: many pieces put after a long text took seconds, as the whole text
+  was copied for nearly every one. On all, a piece that there was no memory for was left
+  out without a word.
+
+What the engine does with its mouse, menus, drags, clipboards, tools, fields and
+template objects had tests of its own first (`script-settings`, `message-path`, `cursor`,
+`mouse-and-keys`, `menus`, `drag-settings`, `clipboards`, `choose-tool`,
+`image-editing`, `field-in-use`, `template-objects`, `recent-cards`, `shared-groups` and
+others), about 1,900 pictures that the paint tools make, compared point by point, and
+thousands of random runs that make, move, group, share, edit and delete. What they showed ended the engine
+or lost something, each time because the variable outlived what it named:
+
+* Painting: `undo`, polygons, and what is pasted or cropped, after the image was saved,
+  copied, changed or left.
+* A drag, a `find`, a menu or a `send` whose handler deletes what it is about.
+* Groups that several cards have, when one of the cards ungroups, deletes or edits them.
+* Template objects and audio clips where an object on a card is needed.
+
+The rest changed nothing that a script gets. Its tests (`look-and-feel`,
+`start-options`, `link-settings`, `window-bounds`, `buffer-hidden-images`, `lock-screen`,
+`url-response`, `quit`, `playing-clips`, and more in `stack-formats` and `clipboards`)
+pass on the engine before it as well, but for one: a stack that was deleted after the clip
+that had played for it ended the engine as the next clip began.
+
+**Next** are the 37 that are left: what is selected and undone; then the stacks and the
+last errors; and at the end the dispatcher and the screen, which 70 and 156 files use.
+
+### 2.8 Dates outside the project
 
 | What | When | What it means here |
 | --- | --- | --- |
@@ -530,9 +749,9 @@ they are signals, not quality judgements.
 * `engine/src` has about 512,000 lines of C++, headers and Objective-C++ (504,000
   in September): 487 `.cpp`, 26 `.mm` and 276 `.h` files, nearly all in one
   folder.
-* `globals.h` declares 306 variables. `MCscreen` is used by 152 files,
-  `MCdefaultstackptr` by 81, `MCdispatcher` by 67. `test_engine_map.py` refuses a
-  new one.
+* `globals.h` declares 37 variables, 306 before section 2.7. `MCscreen` is used by
+  156 files, `MCdefaultstackptr` by 79, `MCdispatcher` by 70. `test_engine_map.py`
+  refuses a new one.
 * 27 files that every platform shares include a header of one platform, and four
   headers include themselves through others. New ones are refused too.
 * `exec.h` is 4,582 lines. Execution is spread across `exec.cpp`, `exec-*.cpp`,
@@ -629,14 +848,15 @@ controls, and no platform header shows through the new interfaces.
 
 `dskw32.cpp`, `dskmac.cpp` and `dsklnx.cpp` do the same job three times, in one
 file each. Paths, files and folders are out of `dskw32.cpp` and `dsklnx.cpp`, the
-calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1), and processes,
-shell commands and the environment are out of all three, and the registry out of
-`dskw32.cpp` (section 2.5). Sockets were in a file of their
-own, which is taken apart, and what wakes the engine up has files of its own
-(section 2.5). So has what the clipboard and drag and drop make of files, pages and
-pictures. Events and input are next. In every platform, in this order: paths; files
-and folders; processes, environment and shell (and Windows' registry); sockets and
-wake-up; events, input and clipboard; windows, scaling, theme, graphics and printing.
+calls that took Carbon's place are in `dskmacfiles.cpp` (section 2.1), and
+processes, shell commands and the environment are out of all three, and the
+registry out of `dskw32.cpp` (section 2.5). Sockets were in a file of their own,
+which is taken apart, and what wakes the engine up has files of its own (section
+2.5). So has what the clipboard and drag and drop make of files, pages and
+pictures, and so have events and input, the windows of stacks and the computer's
+screens. The themes are next. In every platform, in this order: paths; files and folders;
+processes, environment and shell (and Windows' registry); sockets and wake-up;
+events, input and clipboard; windows, scaling, theme, graphics and printing.
 
 * An extraction moves code before it changes it. The old entry points stay and
   call the new ones.
@@ -651,11 +871,11 @@ user interface, and the old entry points only forward.
 
 ### Phase 4: partition runtime state
 
-Sort the 306 variables: constants, services of the process, state of the engine,
-of an execution, of the user interface, caches, and what is not needed. Begin with
-what section 2.2 lists, then one group at a time from those the fewest files use.
-Each group gets an owner object, a start, an end, and the thread it belongs to.
-Old names may forward to it while callers move.
+Under way: 269 of the 306 variables are done (section 2.7). They are sorted into
+constants, services of the process, state of the engine, of an execution, of the user
+interface, caches, and what is not needed, and done one group at a time from those
+the fewest files use. Each group gets an owner object, a start, an end, and the thread
+it belongs to. Old names may forward to it while callers move.
 
 *Finished when* start, stop and one run without a window go through owned state,
 and the number in `engine-map-baseline.json` only goes down.
@@ -685,6 +905,26 @@ After the earlier seams are proven, as several programmes:
     one stays, because scripts can depend on it: a scrollbar with a `numberFormat` or a
     `startValue` and no `endValue` goes to 0 when it comes from a file. Two ways in which
     a damaged stack crashed the engine came up with them, and are gone too.
+  * **Done:** tests of how a field lays out and draws its text
+    (`tests/lcs/core/field/layout-after-edits`). After edits by chance, of 52 kinds,
+    every line and letter is where a field that is laid out from nothing has it, and
+    the window shows what it shows when all of it is drawn again. A check of the Linux
+    builds does the same with the system's keys (`tools/ci/field_keys_check.py`). They
+    found 27 old faults, nearly all in LiveCode 9.6.3 too, and all are fixed
+    (oxt-beyond/beyond-experimental-dev#36): a field took too little of its text to be
+    changed, or a crash or a hang came of it. Left as they are: the dots of
+    `showLines` start anew where a part of a line is drawn again, and the box around
+    found text stays at its place in the text when what is before it changes.
+  * **Done:** tests of how objects are painted when a script sets their properties
+    (`tests/lcs/core/interface/shown-at-once`). Every property that can be set, of 23
+    kinds of objects, is given its values from a list
+    (`tests/lcs-input-files/object-settings.txt`), and a check keeps that list whole
+    (`test_object_settings.py`). The window must show what it shows when all of it is
+    drawn again, and when the card is opened again. They found twelve old faults, all in
+    LiveCode 9.6.3 too, and all are fixed (oxt-beyond/beyond-experimental-dev#36). Left as
+    it is: a group without `lockLoc` takes the size of what is in it only when it is opened
+    again, as scripts would get another `rect` otherwise. The screen is read on Linux only
+    so far. **Next:** the same with `acceleratedRendering`, where moved objects leave traces.
 * Drawing goes through libgraphics already. The Skia under it is of December 2016
   (about milestone 57), and **stays**. Milestone 147, of early 2026, was tried on
   Linux with a port of libgraphics:
@@ -831,7 +1071,7 @@ Answered since the plan was written:
 
 Still open:
 
-1. What happens to the Intel Mac tests after autumn 2027 (section 2.7).
+1. What happens to the Intel Mac tests after autumn 2027 (section 2.8).
 2. Whether more than one engine in a process is a goal. Phase 4 does not need it.
 
 ## Appendix: the numbers again

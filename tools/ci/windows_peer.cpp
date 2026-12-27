@@ -14,8 +14,9 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-// Another program on Windows, for the checks of the clipboard and of drag and drop
-// (windows_exchange_check.py): what an engine gives to it, and what it takes from it.
+// Another program on Windows, for the checks of the clipboard, of drag and drop
+// (windows_exchange_check.py), of the keys and the mouse (input_check.py) and of the
+// windows (window_check.py): what an engine gives to it, and what it takes from it.
 //
 //   windows_peer offer FORM=FILE[:HOW]...
 //       copies these forms, until its input ends. Each is made when somebody asks
@@ -41,13 +42,31 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //   windows_peer mouse WINDOW X,Y[:down|:up]...
 //       moves the mouse there; places are in the window with that title, or on the
 //       screen if it is "-"
+//   windows_peer input
+//       types and clicks, as the lines of its input say: "down KEY", "up KEY", "hold
+//       KEY" (one that is down comes again and again), "type NUMBER" (a character),
+//       "move X Y" (on the screen), "press N", "release N", "wheel DIRECTION", "wait
+//       MILLISECONDS", "layout NAME" (of the keyboard, for the program in front),
+//       "focus TITLE" (that window lies over all others), "leave" (a window of this
+//       program is in front) and "come back". input_check.py has the names of the
+//       keys. At "end" it writes "DONE" and the longest time, in milliseconds, from
+//       one "press" to the next with no "wait" between them.
+//       "program TITLE" is about the program that has a window with this title:
+//       "windows" says which of its windows are on the screen, and "taskbar WHAT
+//       TITLE" does what a taskbar does with one ("show", "minimize", "maximize",
+//       "restore", "close"; window_check.py). Until this program ends the windows of
+//       all others are put away. "screen WIDTH HEIGHT" gives the screen that
+//       size until this program ends, and "screens" tells every window that the
+//       screens are others, which Windows does itself, but Wine does not
+//       (screen_check.py)
 //
 // HOW is "now", "refuse", "stream" (gives a stream, 1000 bytes at a time) or "older"
 // (says 0 for the index in the list and wants -1, as engines up to 0.2.9 do).
 //
 // What happens is written to the output, one line each: "READY", "ASKED form",
 // "LOST" (another program copied something), "GOT bytes", "NOTHING", "ENTER actions
-// forms", "LEAVE", "DROPPED action", "FINISHED action", "CANCELLED".
+// forms", "LEAVE", "DROPPED action", "FINISHED action", "CANCELLED", "WINDOW" and what
+// is known of it (JSON).
 //
 // windows_exchange_check.py builds it, with Visual Studio or with MinGW.
 
@@ -63,6 +82,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <string.h>
 
 #include <algorithm>
+#include <initializer_list>
 #include <string>
 #include <thread>
 #include <vector>
@@ -719,6 +739,458 @@ static void OpenTarget(const std::vector<std::wstring>& p_args)
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// What a keyboard sends for a key of input_check.py, 0xE000 more when 0xE0 comes
+// before it. Windows makes the key and its character of it, as the layout of the
+// keyboard says: these are the places on an American one.
+static WORD ScanCodeOf(const std::string& p_key)
+{
+	static const struct { const char *name; WORD code; } kKeys[] =
+	{
+		{ "shift", 0x2A }, { "control", 0x1D }, { "alt", 0x38 }, { "altGr", 0xE038 }, { "command", 0xE05B },
+		{ "space", 0x39 }, { "return", 0x1C }, { "enter", 0xE01C }, { "tab", 0x0F }, { "backspace", 0x0E },
+		{ "delete", 0xE053 }, { "menu", 0xE05D }, { "escape", 0x01 }, { "insert", 0xE052 }, { "home", 0xE047 }, { "end", 0xE04F },
+		{ "pageUp", 0xE049 }, { "pageDown", 0xE051 }, { "left", 0xE04B }, { "right", 0xE04D }, { "up", 0xE048 },
+		{ "down", 0xE050 }, { "capsLock", 0x3A }, { "numLock", 0x45 }, { "minus", 0x0C }, { "equals", 0x0D },
+		{ "comma", 0x33 }, { "period", 0x34 }, { "keypadPlus", 0x4E }, { "keypadMinus", 0x4A },
+		{ "keypadTimes", 0x37 }, { "keypadDivide", 0xE035 }, { "keypadPoint", 0x53 }, { "f10", 0x44 },
+		{ "f11", 0x57 }, { "f12", 0x58 },
+	};
+	static const struct { const char *before; const char *keys; WORD first; } kRows[] =
+	{
+		{ "", "1234567890", 0x02 }, { "", "qwertyuiop", 0x10 }, { "", "asdfghjkl", 0x1E }, { "", "zxcvbnm", 0x2C },
+		{ "keypad", "789", 0x47 }, { "keypad", "456", 0x4B }, { "keypad", "1230", 0x4F }, { "f", "123456789", 0x3B },
+	};
+	for (const auto& t_key : kKeys)
+		if (p_key == t_key.name)
+			return t_key.code;
+	for (const auto& t_row : kRows)
+		for (WORD i = 0; t_row.keys[i] != '\0'; i++)
+			if (p_key == std::string(t_row.before) + t_row.keys[i])
+				return WORD(t_row.first + i);
+	Fail("finding the key " + p_key);
+}
+
+static void Send(INPUT p_input)
+{
+	if (SendInput(1, &p_input, sizeof(p_input)) != 1)
+		Fail("typing or clicking");
+}
+
+static void SendKey(WORD p_code, DWORD p_flags)
+{
+	INPUT t_input = { 0 };
+	t_input.type = INPUT_KEYBOARD;
+	t_input.ki.wScan = p_code;
+	t_input.ki.dwFlags = p_flags;
+	if ((p_flags & KEYEVENTF_SCANCODE) != 0)
+	{
+		// (Wine wants the key as well)
+		t_input.ki.wVk = WORD(MapVirtualKeyW(p_code, MAPVK_VSC_TO_VK_EX));
+		if (p_code > 0xFF)
+		{
+			t_input.ki.wScan = p_code & 0xFF;
+			t_input.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+		}
+	}
+	Send(t_input);
+}
+
+static void SendMouse(DWORD p_flags, DWORD p_data = 0)
+{
+	INPUT t_input = { 0 };
+	t_input.type = INPUT_MOUSE;
+	t_input.mi.dwFlags = p_flags;
+	t_input.mi.mouseData = p_data;
+	Send(t_input);
+}
+
+// A window of this program has messages too
+static void Pump(DWORD p_milliseconds)
+{
+	ULONGLONG t_end = GetTickCount64() + p_milliseconds;
+	do
+	{
+		MSG t_message;
+		while (PeekMessageW(&t_message, NULL, 0, 0, PM_REMOVE))
+			DispatchMessageW(&t_message);
+		Sleep(5);
+	}
+	while (GetTickCount64() < t_end);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The windows of a program, and what a taskbar does with them
+
+static DWORD s_program = 0;
+
+static std::string Quoted(const std::wstring& p_text)
+{
+	std::string t_out = "\"";
+	for (char t_char : UTF8(p_text))
+	{
+		if (t_char == '"' || t_char == '\\')
+			t_out += '\\';
+		t_out += t_char;
+	}
+	return t_out + "\"";
+}
+
+static std::string Numbers(std::initializer_list<long> p_numbers)
+{
+	std::string t_out = "[";
+	for (long t_number : p_numbers)
+		t_out += (t_out.size() > 1 ? ", " : "") + std::to_string(t_number);
+	return t_out + "]";
+}
+
+static std::wstring TitleOf(HWND p_window)
+{
+	wchar_t t_text[200] = L"";
+	GetWindowTextW(p_window, t_text, 200);
+	return t_text;
+}
+
+static DWORD ProgramOf(HWND p_window)
+{
+	DWORD t_program = 0;
+	GetWindowThreadProcessId(p_window, &t_program);
+	return t_program;
+}
+
+// Those of the program that a user can see, the one in front first
+static std::vector<HWND> AllWindows()
+{
+	std::vector<HWND> t_all;
+	EnumWindows([](HWND p_window, LPARAM p_all)
+	{
+		if (ProgramOf(p_window) == s_program && IsWindowVisible(p_window))
+			reinterpret_cast<std::vector<HWND> *>(p_all)->push_back(p_window);
+		return TRUE;
+	}, LPARAM(&t_all));
+	return t_all;
+}
+
+static HWND WindowOfProgram(const std::string& p_title)
+{
+	for (HWND t_window : AllWindows())
+		if (UTF8(TitleOf(t_window)) == p_title)
+			return t_window;
+	Fail("finding the window " + p_title);
+}
+
+static std::string AboutWindow(HWND p_window)
+{
+	static const struct { DWORD style; const char *name; } kStyles[] =
+	{
+		{ WS_POPUP, "popup" }, { WS_CAPTION, "title" }, { WS_SYSMENU, "menu" }, { WS_MINIMIZEBOX, "minimize box" },
+		{ WS_MAXIMIZEBOX, "maximize box" }, { WS_THICKFRAME, "can be sized" }, { WS_DISABLED, "disabled" },
+	};
+	static const struct { DWORD style; const char *name; } kExStyles[] =
+	{
+		{ WS_EX_TOPMOST, "always in front" }, { WS_EX_TOOLWINDOW, "tool window" }, { WS_EX_DLGMODALFRAME, "frame of a dialog" },
+		{ WS_EX_APPWINDOW, "asks for the taskbar" }, { WS_EX_TRANSPARENT, "the mouse goes through" },
+	};
+	std::vector<std::string> t_words;
+	DWORD t_style = DWORD(GetWindowLongW(p_window, GWL_STYLE)), t_ex_style = DWORD(GetWindowLongW(p_window, GWL_EXSTYLE));
+	if (IsIconic(p_window))
+		t_words.push_back("minimized");
+	if (IsZoomed(p_window))
+		t_words.push_back("maximized");
+	for (const auto& t_kind : kStyles)
+		if ((t_style & t_kind.style) == t_kind.style)
+			t_words.push_back(t_kind.name);
+	if ((t_style & WS_CAPTION) == WS_BORDER || (t_style & WS_CAPTION) == WS_DLGFRAME)
+		t_words.push_back((t_style & WS_BORDER) != 0 ? "border" : "thick border");
+	if ((t_style & WS_SYSMENU) != 0 && (GetMenuState(GetSystemMenu(p_window, FALSE), SC_CLOSE, MF_BYCOMMAND) & MF_GRAYED) != 0)
+		t_words.push_back("cannot be closed");
+	for (const auto& t_kind : kExStyles)
+		if ((t_ex_style & t_kind.style) == t_kind.style)
+			t_words.push_back(t_kind.name);
+	HWND t_owner = GetWindow(p_window, GW_OWNER);
+	if ((t_ex_style & WS_EX_APPWINDOW) != 0 || (t_owner == NULL && (t_ex_style & WS_EX_TOOLWINDOW) == 0))
+		t_words.push_back("is in the taskbar");
+	if ((t_ex_style & WS_EX_LAYERED) != 0)
+	{
+		COLORREF t_key;
+		BYTE t_alpha;
+		DWORD t_flags;
+		if (!GetLayeredWindowAttributes(p_window, &t_key, &t_alpha, &t_flags))
+			t_words.push_back("opacity of its own");
+		else
+			t_words.push_back("opacity " + std::to_string(MulDiv(t_alpha, 100, 255)) + "%");
+	}
+
+	RECT t_outer = { 0 }, t_inner = { 0 }, t_cut = { 0 };
+	POINT t_at = { 0, 0 };
+	GetWindowRect(p_window, &t_outer);
+	GetClientRect(p_window, &t_inner);
+	ClientToScreen(p_window, &t_at);
+	long t_left = t_at.x - t_outer.left, t_top = t_at.y - t_outer.top;
+	long t_right = t_outer.right - t_at.x - t_inner.right, t_bottom = t_outer.bottom - t_at.y - t_inner.bottom;
+	HRGN t_region = CreateRectRgn(0, 0, 0, 0);
+	if (GetWindowRgn(p_window, t_region) != ERROR && GetRgnBox(t_region, &t_cut) != ERROR)
+		t_words.push_back("cut to " + std::to_string(t_cut.right - t_cut.left) + "x" + std::to_string(t_cut.bottom - t_cut.top) +
+						  " at " + std::to_string(t_cut.left - t_left) + "," + std::to_string(t_cut.top - t_top));
+	DeleteObject(t_region);
+	if (GetForegroundWindow() == p_window)
+		t_words.push_back("active");
+	GUITHREADINFO t_info = { sizeof(t_info) };
+	if (GetGUIThreadInfo(GetWindowThreadProcessId(p_window, NULL), &t_info) && t_info.hwndFocus == p_window)
+		t_words.push_back("has the keyboard");
+
+	std::string t_out = "{\"name\": " + Quoted(TitleOf(p_window)) + ", \"at\": " + Numbers({ t_at.x, t_at.y }) +
+		", \"size\": " + Numbers({ t_inner.right, t_inner.bottom });
+	if (!IsIconic(p_window))
+	{
+		if (t_left != 0 || t_top != 0 || t_right != 0 || t_bottom != 0)
+			t_out += ", \"frame\": " + Numbers({ t_left, t_top, t_right, t_bottom });
+		// (what Windows itself asks the window as somebody begins to size it)
+		MINMAXINFO t_limits = { 0 };
+		DWORD_PTR t_result;
+		if (SendMessageTimeoutW(p_window, WM_GETMINMAXINFO, 0, LPARAM(&t_limits), SMTO_ABORTIFHUNG, 2000, &t_result))
+		{
+			long t_across = t_left + t_right, t_down = t_top + t_bottom;
+			t_out += ", \"limits\": " + Numbers({ t_limits.ptMinTrackSize.x - t_across, t_limits.ptMinTrackSize.y - t_down,
+												  t_limits.ptMaxTrackSize.x - t_across, t_limits.ptMaxTrackSize.y - t_down });
+		}
+	}
+	if (t_owner != NULL)
+		t_out += ", \"owner\": " + Quoted(TitleOf(t_owner));
+	t_out += ", \"is\": [";
+	for (size_t i = 0; i < t_words.size(); i++)
+		t_out += (i > 0 ? ", \"" : "\"") + t_words[i] + "\"";
+
+	HDC t_screen = GetDC(NULL);
+	COLORREF t_colour = GetPixel(t_screen, t_at.x + t_inner.right / 2, t_at.y + t_inner.bottom / 2);
+	ReleaseDC(NULL, t_screen);
+	return t_out + "], \"looks\": " + (t_colour == CLR_INVALID ? "[]" :
+										Numbers({ GetRValue(t_colour), GetGValue(t_colour), GetBValue(t_colour) })) + "}";
+}
+
+// The windows of all other programs that can be put away (a console, say), and how long
+// after a click or a key only the program that it was for may come to the front
+static std::vector<HWND> s_put_away;
+static DWORD s_lock = 0;
+
+// None of them is in front of the windows that are looked at then, or gets a click for
+// those. And whether a stack that opens is active is no longer up to what was clicked last,
+// and when: 200 seconds later any program may come to the front.
+static void PutOthersAway()
+{
+	EnumWindows([](HWND p_window, LPARAM)
+	{
+		// (what has a title bar, so not the desktop and the taskbar)
+		if (ProgramOf(p_window) != s_program && ProgramOf(p_window) != GetCurrentProcessId() && IsWindowVisible(p_window) &&
+			!IsIconic(p_window) && (GetWindowLongW(p_window, GWL_STYLE) & WS_CAPTION) == WS_CAPTION)
+		{
+			s_put_away.push_back(p_window);
+			ShowWindowAsync(p_window, SW_SHOWMINNOACTIVE);
+		}
+		return TRUE;
+	}, 0);
+
+	// (Windows lets only the program that is in front change that)
+	HWND t_window = OpenWindow(SourceProc, WS_POPUP | WS_VISIBLE, 0, 0, 60, 60);
+	Pump(100);
+	MoveTo({ 30, 30 });
+	MoveTo({ 30, 30 }, MOUSEEVENTF_LEFTDOWN);
+	MoveTo({ 30, 30 }, MOUSEEVENTF_LEFTUP);
+	Pump(200);
+	if (SystemParametersInfoW(SPI_GETFOREGROUNDLOCKTIMEOUT, 0, &s_lock, 0) && s_lock != 0 &&
+		!SystemParametersInfoW(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, NULL, 0))
+	{
+		Say("NOTE a program may not always come to the front");
+		s_lock = 0;
+	}
+	DestroyWindow(t_window);
+}
+
+static void BringOthersBack()
+{
+	for (HWND t_window : s_put_away)
+		if (IsWindow(t_window))
+			ShowWindowAsync(t_window, SW_SHOWNOACTIVATE);
+	if (s_lock != 0)
+		SystemParametersInfoW(SPI_SETFOREGROUNDLOCKTIMEOUT, 0, reinterpret_cast<void *>(uintptr_t(s_lock)), 0);
+}
+
+static void Taskbar(const std::string& p_what, HWND p_window)
+{
+	if (p_what != "show" || IsIconic(p_window))
+	{
+		PostMessageW(p_window, WM_SYSCOMMAND, p_what == "minimize" ? SC_MINIMIZE : p_what == "maximize" ? SC_MAXIMIZE :
+					 p_what == "close" ? SC_CLOSE : SC_RESTORE, 0);
+		return;
+	}
+	// (Windows lets only the program in front put another one there)
+	DWORD t_thread = GetWindowThreadProcessId(GetForegroundWindow(), NULL);
+	AttachThreadInput(GetCurrentThreadId(), t_thread, TRUE);
+	SetForegroundWindow(p_window);
+	AttachThreadInput(GetCurrentThreadId(), t_thread, FALSE);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The main screen has this size as long as this program runs
+static void SizeScreen(const std::string& p_size)
+{
+	std::string t_sizes;
+	DEVMODEW t_mode = {};
+	t_mode.dmSize = sizeof(t_mode);
+	for (DWORD i = 0; EnumDisplaySettingsW(NULL, i, &t_mode); i++)
+	{
+		std::string t_size = std::to_string(t_mode.dmPelsWidth) + " " + std::to_string(t_mode.dmPelsHeight);
+		if (t_size == p_size)
+		{
+			if (ChangeDisplaySettingsExW(NULL, &t_mode, NULL, CDS_FULLSCREEN, NULL) != DISP_CHANGE_SUCCESSFUL)
+				Fail("making the screen " + p_size);
+			return;
+		}
+		if (t_sizes.find(t_size) == std::string::npos)
+			t_sizes += (t_sizes.empty() ? "" : ", ") + t_size;
+	}
+	Fail("making the screen " + p_size + ": it can be " + t_sizes);
+}
+
+static void InputLine(const std::string& p_word, const std::string& p_rest)
+{
+	static HWND s_before = NULL, s_away = NULL;
+	if (p_word == "down" || p_word == "up")
+		SendKey(ScanCodeOf(p_rest), KEYEVENTF_SCANCODE | (p_word == "up" ? KEYEVENTF_KEYUP : 0));
+	else if (p_word == "hold")
+	{
+		// (what the keyboard itself does)
+		for (int i = 0; i < 10; i++)
+		{
+			SendKey(ScanCodeOf(p_rest), KEYEVENTF_SCANCODE);
+			Sleep(40);
+		}
+	}
+	else if (p_word == "type")
+	{
+		DWORD t_number = strtoul(p_rest.c_str(), NULL, 16);
+		std::vector<WORD> t_units;
+		if (t_number > 0xFFFF)
+			t_units.push_back(WORD(0xD800 + ((t_number - 0x10000) >> 10)));
+		t_units.push_back(WORD(t_number > 0xFFFF ? 0xDC00 + ((t_number - 0x10000) & 0x3FF) : t_number));
+		for (WORD t_unit : t_units)
+		{
+			SendKey(t_unit, KEYEVENTF_UNICODE);
+			Sleep(10);
+			SendKey(t_unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP);
+			Sleep(10);
+		}
+	}
+	else if (p_word == "move")
+	{
+		POINT t_place;
+		if (sscanf(p_rest.c_str(), "%ld %ld", &t_place.x, &t_place.y) != 2)
+			Fail("reading the place");
+		MoveTo(t_place);
+	}
+	else if (p_word == "press" || p_word == "release")
+	{
+		static const DWORD kDown[] = { MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XDOWN };
+		static const DWORD kUp[] = { MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_XUP, MOUSEEVENTF_XUP };
+		int t_button = atoi(p_rest.c_str()) - 1;
+		if (t_button < 0 || t_button > 4)
+			Fail("finding the button");
+		SendMouse((p_word == "press" ? kDown : kUp)[t_button], t_button == 3 ? XBUTTON1 : t_button == 4 ? XBUTTON2 : 0);
+	}
+	else if (p_word == "wheel")
+		SendMouse(p_rest == "up" || p_rest == "down" ? MOUSEEVENTF_WHEEL : MOUSEEVENTF_HWHEEL,
+				  DWORD(p_rest == "up" || p_rest == "right" ? WHEEL_DELTA : -WHEEL_DELTA));
+	else if (p_word == "layout")
+	{
+		HKL t_layout = LoadKeyboardLayoutA(p_rest.c_str(), 0);
+		if (t_layout == NULL)
+			Fail("loading the layout of a keyboard");
+		PostMessageW(GetForegroundWindow(), WM_INPUTLANGCHANGEREQUEST, 0, LPARAM(t_layout));
+		Sleep(300);
+	}
+	else if (p_word == "focus")
+		FindWindowOf(std::wstring(p_rest.begin(), p_rest.end()));
+	else if (p_word == "leave")
+	{
+		s_before = GetForegroundWindow();
+		s_away = OpenWindow(SourceProc, WS_POPUP | WS_VISIBLE, 0, 0, 60, 60);
+		MoveTo({ 30, 30 });
+		// (an engine looks ten times a second whether the mouse has left its window)
+		Pump(300);
+		MoveTo({ 30, 30 }, MOUSEEVENTF_LEFTDOWN);
+		MoveTo({ 30, 30 }, MOUSEEVENTF_LEFTUP);
+		Pump(200);
+	}
+	else if (p_word == "come")
+	{
+		SetForegroundWindow(s_before);
+		DestroyWindow(s_away);
+		Pump(200);
+	}
+	else if (p_word == "program")
+	{
+		s_program = ProgramOf(FindWindowW(NULL, std::wstring(p_rest.begin(), p_rest.end()).c_str()));
+		PutOthersAway();
+	}
+	else if (p_word == "windows")
+	{
+		for (HWND t_window : AllWindows())
+			Say("WINDOW " + AboutWindow(t_window));
+	}
+	else if (p_word == "taskbar")
+	{
+		size_t t_space = p_rest.find(' ');
+		Taskbar(p_rest.substr(0, t_space), WindowOfProgram(p_rest.substr(t_space + 1)));
+	}
+	else if (p_word == "screen")
+		SizeScreen(p_rest);
+	else if (p_word == "screens")
+		SendMessageTimeoutW(HWND_BROADCAST, WM_DISPLAYCHANGE, 32,
+							MAKELPARAM(GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)),
+							SMTO_ABORTIFHUNG, 2000, NULL);
+	else
+		Fail("knowing how to " + p_word);
+}
+
+static void Input()
+{
+	ULONGLONG t_pressed = 0, t_longest = 0;
+	char t_buffer[200];
+	while (fgets(t_buffer, sizeof(t_buffer), stdin) != NULL)
+	{
+		std::string t_line(t_buffer, strcspn(t_buffer, "\r\n"));
+		size_t t_space = t_line.find(' ');
+		std::string t_word = t_line.substr(0, t_space);
+		std::string t_rest = t_space == std::string::npos ? "" : t_line.substr(t_space + 1);
+		if (t_word == "end")
+		{
+			Say("DONE " + std::to_string(t_longest));
+			t_pressed = t_longest = 0;
+			continue;
+		}
+		if (t_word == "wait")
+		{
+			Sleep(atoi(t_rest.c_str()));
+			t_pressed = 0;
+			continue;
+		}
+		InputLine(t_word, t_rest);
+		if (t_word == "press")
+		{
+			ULONGLONG t_now = GetTickCount64();
+			if (t_pressed != 0)
+				t_longest = std::max(t_longest, t_now - t_pressed);
+			t_pressed = t_now;
+		}
+		// (as long as a finger is on it, or a script finds that it is up again already)
+		Sleep(t_word == "press" || t_word == "down" ? 80 : 25);
+	}
+	BringOthersBack();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 int main()
 {
 	int t_count = 0;
@@ -744,6 +1216,8 @@ int main()
 		OpenTarget(t_all);
 	else if (t_command == L"mouse")
 		Mouse(t_all);
+	else if (t_command == L"input")
+		Input();
 	else
 		Fail("understanding what to do");
 	OleUninitialize();

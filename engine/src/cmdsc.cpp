@@ -287,8 +287,8 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
 //  Semantics:
 //    Copies the current selection to the clipboard. The current selection is
 //    determined by the current active object. The currently active object is
-//      a) MCactivefield (the field with insertion point) if not NULL
-//      b) MCactiveimage (the image being edited) if not NULL
+//      a) MCField::getactive() (the field with insertion point) if not NULL
+//      b) MCImage::getactive() (the image being edited) if not NULL
 //      c) MCselected (the list of currently selected objects)
 //
 //  Result:
@@ -665,8 +665,8 @@ void MCCustomProp::exec_ctxt(MCExecContext &ctxt)
 //  Semantics:
 //    Cuts the current selection to the clipboard. The current selection is
 //    determined by the current active object. The currently active object is
-//      a) MCactivefield (the field with insertion point) if not NULL
-//      b) MCactiveimage (the image being edited) if not NULL
+//      a) MCField::getactive() (the field with insertion point) if not NULL
+//      b) MCImage::getactive() (the image being edited) if not NULL
 //      c) MCselected (the list of currently selected objects)
 //
 //  Result:
@@ -1052,7 +1052,7 @@ void MCFlip::exec_ctxt(MCExecContext& ctxt)
         MCGraphicsExecFlipImage(ctxt, iptr, direction == FL_HORIZONTAL);
     }
 
-    if (MCactiveimage)
+    if (MCImage::getactive() != nil)
         MCGraphicsExecFlipSelection(ctxt, direction == FL_HORIZONTAL);
 }
 

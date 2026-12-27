@@ -46,6 +46,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "uidc.h"
 #include "context.h"
 #include "graphicscontext.h"
@@ -997,7 +998,7 @@ MCEmscriptenPrinterDevice::Finish(void)
 		 * engine's pages (a handler that the page calls cannot wait: the
 		 * pages print when they can). */
 		MCEmscriptenPrintJobEnd(m_job);
-		while (!MCquit && MCEmscriptenPrintJobIsPrinting(m_job))
+		while (!MCEngineIsQuitting() && MCEmscriptenPrintJobIsPrinting(m_job))
 		{
 			if (MCscreen->wait(60.0, False, True))
 			{

@@ -38,6 +38,11 @@
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "mctheme.h"
+#include "inputstate.h"
+#include "templateobjects.h"
+#include "interface-settings.h"
+#include "multimedia-settings.h"
 #include "mode.h"
 #include "context.h"
 #include "osspec.h"
@@ -132,7 +137,7 @@ public:
         state |= CS_NO_MESSAGES;
         
         cards = NULL;
-        cards = MCtemplatecard->clone(False, False);
+        cards = MCTemplatesGetCard()->clone(False, False);
         cards->setparent(this);
         cards->setstate(True, CS_NO_MESSAGES);
         
@@ -337,7 +342,7 @@ public:
     Boolean mdown(uint2 which)
     {
         int t_part;
-        t_part = getvolumerectpart(MCmousex, MCmousey);
+        t_part = getvolumerectpart(MCInputGetMouseX(), MCInputGetMouseY());
         
         switch(t_part)
         {
@@ -355,7 +360,7 @@ public:
                 int32_t t_new_volume, t_height;
                 
                 t_height = t_volume_well . height;
-                t_new_volume = (t_volume_well . y + t_volume_well . height - MCmousey) * 100 / (t_height);
+                t_new_volume = (t_volume_well . y + t_volume_well . height - MCInputGetMouseY()) * 100 / (t_height);
                 
                 if (t_new_volume < 0)
                     t_new_volume = 0;
@@ -386,8 +391,7 @@ public:
     
     Boolean mfocus(int2 x, int2 y)
     {
-        MCmousex = x;
-        MCmousey = y;
+        MCInputSetMouseLoc(x, y);
         switch(m_grabbed_part)
         {
             case kMCPlayerControllerPartVolumeSelector:
@@ -397,7 +401,7 @@ public:
                 
                 int32_t t_new_volume;
                 
-                t_new_volume = (t_volume_well. y + t_volume_well . height - MCmousey ) * 100 / (t_volume_well . height);
+                t_new_volume = (t_volume_well. y + t_volume_well . height - MCInputGetMouseY() ) * 100 / (t_volume_well . height);
                 
                 if (t_new_volume < 0)
                     t_new_volume = 0;
@@ -473,7 +477,7 @@ public:
         state |= CS_NO_MESSAGES;
         
         cards = NULL;
-        cards = MCtemplatecard->clone(False, False);
+        cards = MCTemplatesGetCard()->clone(False, False);
         cards->setparent(this);
         cards->setstate(True, CS_NO_MESSAGES);
         
@@ -653,7 +657,7 @@ public:
     Boolean mdown(uint2 which)
     {
         int t_part;
-        t_part = getraterectpart(MCmousex, MCmousey);
+        t_part = getraterectpart(MCInputGetMouseX(), MCInputGetMouseY());
         
         switch(t_part)
         {
@@ -673,7 +677,7 @@ public:
                 
                 t_width = t_part_rate_well_rect . width;
         
-                t_new_rate = MAX_RATE * float((MCmousex - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
+                t_new_rate = MAX_RATE * float((MCInputGetMouseX() - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
                 
                 m_player -> updateplayrate(t_new_rate);
                 m_player -> setplayrate();
@@ -699,8 +703,7 @@ public:
     
     Boolean mfocus(int2 x, int2 y)
     {
-        MCmousex = x;
-        MCmousey = y;
+        MCInputSetMouseLoc(x, y);
         switch(m_grabbed_part)
         {
             case kMCPlayerControllerPartRateSelector:
@@ -711,7 +714,7 @@ public:
                 
                 t_width = t_part_rate_well_rect . width;
                 
-                t_new_rate = MAX_RATE * float((MCmousex - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
+                t_new_rate = MAX_RATE * float((MCInputGetMouseX() - (t_part_rate_well_rect . x + t_part_rate_well_rect . width / 2 ) ) )/ (t_width / 2);
                 
                 m_player -> updateplayrate(t_new_rate);
                 m_player -> setplayrate();
@@ -795,7 +798,7 @@ MCPlayer::MCPlayer()
 	userCallbackStr = MCValueRetain(kMCEmptyString);
 	formattedwidth = formattedheight = 0;
 	loudness = 100;
-    dontuseqt = MCdontuseQT;
+    dontuseqt = MCMultimediaDontUseQT();
     usingqt = False;
     
     // PM-2014-05-29: [[ Bugfix 12501 ]] Initialize m_callbacks/m_callback_count to prevent a crash when setting callbacks
@@ -817,8 +820,7 @@ MCPlayer::MCPlayer()
 	m_audio_pan = 0.0;
 	
     // MW-2014-07-16: [[ Bug ]] Put the player in the list.
-    nextplayer = MCplayers;
-    MCplayers = this;
+    addtoplayers();
 }
 
 MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
@@ -859,8 +861,7 @@ MCPlayer::MCPlayer(const MCPlayer &sref) : MCControl(sref)
 	m_audio_pan = sref.m_audio_pan;
 	
     // MW-2014-07-16: [[ Bug ]] Put the player in the list.
-    nextplayer = MCplayers;
-    MCplayers = this;
+    addtoplayers();
 }
 
 MCPlayer::~MCPlayer()
@@ -922,7 +923,7 @@ void MCPlayer::close()
 
 Boolean MCPlayer::kdown(MCStringRef p_string, KeySym key)
 {
-    if ((MCmodifierstate & MS_SHIFT) != 0)
+    if ((MCInputGetModifiers() & MS_SHIFT) != 0)
         handle_shift_kdown(p_string, key);
     else
         handle_kdown(p_string, key);
@@ -971,13 +972,13 @@ Boolean MCPlayer::mdown(uint2 which)
 		{
             case T_BROWSE:
                 // PM-2014-07-16: [[ Bug 12817 ]] Create selection when click and drag on the well while shift key is pressed
-                if ((MCmodifierstate & MS_SHIFT) != 0)
+                if ((MCInputGetModifiers() & MS_SHIFT) != 0)
                     handle_shift_mdown(which);
                 else
                     handle_mdown(which);
                 // Send mouseDown msg after mdown is passed to the controller, to prevent blocking if the mouseDown handler has an 'answer' command
                 message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
-                MCscreen -> addtimer(this, MCM_internal, MCblinkrate);
+                MCscreen -> addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
                 break;
             case T_POINTER:
             case T_PLAYER:  //when the movie object is in editing mode
@@ -1056,7 +1057,7 @@ Boolean MCPlayer::doubledown(uint2 which)
         return MCControl::doubledown(which);
     if (which == Button1 && getstack() -> gettool(this) == T_BROWSE)
     {
-        if ((MCmodifierstate & MS_SHIFT) != 0)
+        if ((MCInputGetModifiers() & MS_SHIFT) != 0)
             handle_shift_mdown(which);
         else
             handle_mdown(which);
@@ -1122,7 +1123,7 @@ void MCPlayer::timer(MCNameRef mptr, MCParameter *params)
     else if (MCNameIsEqualToCaseless(mptr, MCM_internal))
     {
         handle_mstilldown(Button1);
-        MCscreen -> addtimer(this, MCM_internal, MCblinkrate);
+        MCscreen -> addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
     }
     MCControl::timer(mptr, params);
 }
@@ -1787,7 +1788,7 @@ MCColor MCPlayer::getcontrollermaincolor()
         return colors[i];
     
     // Default controller played area color (platform default - light blue)
-    return MChilitecolor;
+    return MCInterfaceSystemColorSettings() . hilite_color;
 }
 
 // PM-2014-09-16: [[ Bug 13391 ]] Changed default forecolor
@@ -1798,7 +1799,7 @@ MCColor MCPlayer::getcontrollerselectedareacolor()
         return colors[i];
     
     // Default controller selected area color (platform default - light gray)
-    return MCselectioncolor;
+    return MCInterfaceSystemColorSettings() . selection_handle_color;
 }
 
 void MCPlayer::updateloudness(int2 newloudness)
@@ -2169,7 +2170,7 @@ void MCPlayer::currenttimechanged(void)
 {
     if (m_modify_selection_while_playing)
     {
-        if ((MCmodifierstate & MS_SHIFT) == 0)
+        if ((MCInputGetModifiers() & MS_SHIFT) == 0)
             playpause(True);
         
         MCPlayerDuration t_current_time;
@@ -2353,7 +2354,7 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 		}
 	}
     
-	if (MClook == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
+	if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
 		drawfocus(dc, p_dirty);
     
     //if (!(state & CS_CLOSING))
@@ -2406,7 +2407,7 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			}
 			else
 			{
-				dc->setbackground(MCzerocolor);
+				dc->setbackground(MCscreen->zero_pixel);
 				dc->fillrect(trect);
 			}
 		}
@@ -3344,7 +3345,7 @@ void MCPlayer::handle_mdown(int p_which)
             push_current_rate();
 
             // PM-2014-08-12: [[ Bug 13120 ]] Cmd + click on scrub buttons starts playing in the appropriate direction
-            if (hasfilename() && (MCmodifierstate & MS_CONTROL) != 0)
+            if (hasfilename() && (MCInputGetModifiers() & MS_CONTROL) != 0)
             {
                 double t_rate;
                 t_rate = -1.0;
@@ -3353,7 +3354,7 @@ void MCPlayer::handle_mdown(int p_which)
             }
             
             // PM-2014-08-12: [[ Bug 13120 ]] Option (alt) + click on the scrub buttons takes to beginning / end
-            if (hasfilename() && (MCmodifierstate & MS_ALT) != 0)
+            if (hasfilename() && (MCInputGetModifiers() & MS_ALT) != 0)
             {
                 uint32_t t_zero_time;
                 t_zero_time = 0;
@@ -3381,7 +3382,7 @@ void MCPlayer::handle_mdown(int p_which)
             push_current_rate();
 
             // PM-2014-08-12: [[ Bug 13120 ]] Cmd + click on scrub buttons starts playing in the appropriate direction
-            if (hasfilename() && (MCmodifierstate & MS_CONTROL) != 0)
+            if (hasfilename() && (MCInputGetModifiers() & MS_CONTROL) != 0)
             {
                 double t_rate;
                 t_rate = 1.0;
@@ -3390,7 +3391,7 @@ void MCPlayer::handle_mdown(int p_which)
             }
             
             // PM-2014-08-12: [[ Bug 13120 ]] Option (alt) + click on the scrub buttons takes to beginning / end
-            if (hasfilename() && (MCmodifierstate & MS_ALT) != 0)
+            if (hasfilename() && (MCInputGetModifiers() & MS_ALT) != 0)
             {
                 MCPlayerDuration t_duration;
                 t_duration = getduration();

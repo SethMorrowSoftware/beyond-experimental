@@ -38,6 +38,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "menustate.h"
+#include "interface-settings.h"
 #include "exec.h"
 
 MCStacknode::~MCStacknode()
@@ -175,7 +178,7 @@ void MCStacklist::top(MCStack *sptr)
 		// MW-2007-04-02: Bug 3916 - having an invisible palette causes things to become out of order
 		do
 		{
-			if (tptr -> getstack() -> getmode() >= (MCraisepalettes ? WM_PALETTE : WM_MODAL) && stack_is_above(tptr -> getstack(), sptr))
+			if (tptr -> getstack() -> getmode() >= (MCInterfaceWindowSettings() . raise_palettes ? WM_PALETTE : WM_MODAL) && stack_is_above(tptr -> getstack(), sptr))
 				t_above = tptr;
 			else if (tptr -> getstack() == sptr)
 				t_current = tptr;
@@ -364,10 +367,7 @@ Boolean MCStacklist::doaccelerator(KeySym p_key)
 	// We fix these issues here...
 
 	MCGroup *t_menubar;
-	if (MCmenubar)
-		t_menubar = MCmenubar;
-	else
-		t_menubar = MCdefaultmenubar;
+	t_menubar = MCMenusGetMenubarInUse();
 
 	if (t_menubar != NULL)
 	{
@@ -381,7 +381,7 @@ Boolean MCStacklist::doaccelerator(KeySym p_key)
 		//   first.
 		for(uint2 i = 0; i < naccelerators; i++)
 		{
-			if (t_lowersym == accelerators[i] . key && (MCmodifierstate & t_mod_mask) == (accelerators[i].mods & t_mod_mask) && accelerators[i] . button -> getparent() == t_menubar)
+			if (t_lowersym == accelerators[i] . key && (MCInputGetModifiers() & t_mod_mask) == (accelerators[i].mods & t_mod_mask) && accelerators[i] . button -> getparent() == t_menubar)
 			{
                 // SN-2014-11-06: [[ Bug 13836 ]] mouseDown must be sent to the menubar group.
                 // MW-2014-10-22: [[ Bug 13510 ]] Make sure we send the update message to the menu of menubar - not
@@ -391,9 +391,9 @@ Boolean MCStacklist::doaccelerator(KeySym p_key)
 				// We now need to re-search for the accelerator, since it could have gone/been deleted in the mouseDown
 				for(uint2 t_accelerator = 0; t_accelerator < naccelerators; t_accelerator++)
 				{
-					if (t_lowersym == accelerators[t_accelerator] . key && (MCmodifierstate & t_mod_mask) == (accelerators[t_accelerator].mods & t_mod_mask) && accelerators[t_accelerator] . button -> getparent() == t_menubar)
+					if (t_lowersym == accelerators[t_accelerator] . key && (MCInputGetModifiers() & t_mod_mask) == (accelerators[t_accelerator].mods & t_mod_mask) && accelerators[t_accelerator] . button -> getparent() == t_menubar)
 					{
-                        MCmodifierstate &= t_mod_mask;
+                        MCInputSetModifiers(MCInputGetModifiers() & t_mod_mask);
                         // TKD-2014-09-26: [[ Bug 13560 ]] Unlock the screen prior to triggering menu item. If code outside of
                         //   the engine updates the window size the window isn't redrawn (e.g. [NSWindow toggleFullScreen:nil]).
                         MCRedrawUnlockScreen();
@@ -416,7 +416,7 @@ Boolean MCStacklist::doaccelerator(KeySym p_key)
 	for (uint2 i = 0 ; i < naccelerators ; i++)
 	{
 		if (t_lowersym == accelerators[i].key
-				&& (MCmodifierstate & t_mod_mask) == (accelerators[i].mods & t_mod_mask))
+				&& (MCInputGetModifiers() & t_mod_mask) == (accelerators[i].mods & t_mod_mask))
 		{
 			MCStacknode *tptr = stacks;
 			do
@@ -427,7 +427,7 @@ Boolean MCStacklist::doaccelerator(KeySym p_key)
 #endif
 					)
 				{
-					MCmodifierstate &= t_mod_mask;
+					MCInputSetModifiers(MCInputGetModifiers() & t_mod_mask);
                         accelerators[i].button->activate(True, t_lowersym);
 					return True;
 				}
@@ -524,7 +524,7 @@ void MCStacklist::deletemenu(MCButton *button)
 Window MCStacklist::restack(MCStack *sptr)
 {
 	Window_mode m = sptr == NULL ? WM_TOP_LEVEL : sptr->getrealmode();
-	if (stacks != NULL && MCraisepalettes && m < WM_PALETTE)
+	if (stacks != NULL && MCInterfaceWindowSettings() . raise_palettes && m < WM_PALETTE)
 	{
 		MCStacknode *tptr = stacks->prev();
 		MCStacknode *startptr = stacks;
@@ -593,9 +593,9 @@ void MCStacklist::restartidle()
 	{
 		MCStack *sptr = tptr->getstack();
 		MCscreen->cancelmessageobject(sptr, MCM_idle);
-		MCscreen->addtimer(sptr, MCM_idle, MCidleRate);
+		MCscreen->addtimer(sptr, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		MCscreen->cancelmessageobject(sptr->getcurcard(), MCM_idle);
-		MCscreen->addtimer(sptr->getcurcard(), MCM_idle, MCidleRate);
+		MCscreen->addtimer(sptr->getcurcard(), MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		tptr = tptr->next();
 	}
 	while (tptr != stacks);

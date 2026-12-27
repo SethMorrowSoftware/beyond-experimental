@@ -26,11 +26,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define	UIDC_H
 
 #include "clock.h"
+#include "mcsemaphore.h"
 #include "dllst.h"
 #include "filedefs.h"
 #include "graphics.h"
 #include "imagebitmap.h"
 #include "object.h"
+#include "screens.h"
+
+// OXT-Beyond: how many seconds the engine waits at a time for whatever comes next
+// (MCUIDC::wait). In a page nothing has to be done in between.
+#if defined(__EMSCRIPTEN__)
+const real8 kMCMaxWait = HUGE_VAL;
+#else
+const real8 kMCMaxWait = 60.0;
+#endif
 
 enum
 {
@@ -200,20 +210,6 @@ private:
     size_t m_count;
 };
 
-// IM-2014-01-23: [[ HiDPI ]] Add screen pixelScale field to display info
-// IM-2014-01-23: [[ HiDPI ]] Remove device-coordinate versions of viewport & workarea rects
-struct MCDisplay
-{
-	uint4 index;
-//	MCRectangle device_viewport;
-//	MCRectangle device_workarea;
-	
-	MCRectangle viewport;
-	MCRectangle workarea;
-	
-	MCGFloat pixel_scale;
-};
-
 enum MCColorSpaceType
 {
 	kMCColorSpaceNone,
@@ -353,6 +349,11 @@ enum MCSystemAppearance
 class MCUIDC
 {
 public:
+	// OXT-Beyond: whether this application is the one in front. Only macOS says so, from
+	// before there is a screen, and its buttons and progress bars look otherwise when it
+	// is not
+	static bool isapplicationactive(void) { return s_application_is_active; }
+	static void setapplicationisactive(bool p_active) { s_application_is_active = p_active; }
     
     typedef void (*modal_break_callback_fn)(void *);
     struct modal_loop
@@ -375,6 +376,11 @@ protected:
 	MCSystemClock m_system_clock;
 	MCClock *m_clock;
 
+	// OXT-Beyond: how many waits go on, each within the one before (waitDepth)
+	MCSemaphore m_wait_depth;
+
+	static bool s_application_is_active;
+
 	MCColor *colors;
 	MCStringRef *colornames;
 	int2 *allocs;
@@ -391,10 +397,10 @@ protected:
 	
     modal_loop* m_modal_loops;
     
-	// IM-2014-01-24: [[ HiDPI ]] Cache displays array returned from platform-specific methods
-	static MCDisplay *s_displays;
-	static uint4 s_display_count;
-	static bool s_display_info_effective;
+	// The computer's screens as the system said them last, and whether they were asked for as
+	// "effective" (Android: without what the keyboard covers)
+	MCDisplayList m_displays;
+	bool m_displays_effective = false;
 
 	// IM-2014-03-06: [[ revBrowserCEF ]] List of actions to run during the runloop
 	MCRunloopAction *m_runloop_actions;
@@ -404,6 +410,8 @@ public:
 	MCColor black_pixel;
 	MCColor gray_pixel;
 	MCColor background_pixel;
+	// What is set as the color behind what is drawn, where that color is not to be seen
+	MCColor zero_pixel = {0, 0, 0};
 
 	MCUIDC();
 	virtual ~MCUIDC();
@@ -457,7 +465,9 @@ public:
 	uint2 getwidth();
 	uint2 getheight();
 	
-	uint4 getdisplays(MCDisplay const *& p_displays, bool effective);
+	// The computer's screens. Where the system doesn't say when they change
+	// (platform_displayinfocacheable) they are asked for anew each time.
+	const MCDisplayList& getdisplays(bool p_effective = false);
 	
 	// IM-2014-01-28: [[ HiDPI ]] Update the currently held display info, returning whether or not an changes have occurred
 	void updatedisplayinfo(bool &r_changed);
@@ -471,10 +481,8 @@ public:
 	//   desktop changes and will clear the cache when changes occur.
 	virtual bool platform_displayinfocacheable(void);
 	
-	// IM-2014-01-24: [[ HiDPI ]] Return the maximum pixel scale of all displays in use
-	bool getmaxdisplayscale(MCGFloat &r_scale);
-	
-	const MCDisplay *getnearestdisplay(const MCRectangle& p_rectangle);
+	// The screen that p_rect is on (MCDisplayList::get_nearest)
+	bool getnearestdisplay(const MCRectangle& p_rect, MCDisplay& r_display);
 	Boolean getwindowgeometry(Window w, MCRectangle &drect);
 	void boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	void querymouse(int2 &x, int2 &y);
@@ -489,7 +497,8 @@ public:
 	
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
-	virtual bool platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
+	// Adds the screens, the main one first, to an empty list
+	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
 	virtual bool platform_getwindowgeometry(Window w, MCRectangle &drect);
 	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);
@@ -507,7 +516,7 @@ public:
 
 	// IM-2013-09-30: [[ FullscreenMode ]] Return the rect that will be occupied by
 	// fullscreen windows on the given display
-	virtual MCRectangle fullscreenrect(const MCDisplay *p_display);
+	virtual MCRectangle fullscreenrect(const MCDisplay& p_display);
 
 	virtual void openwindow(Window w, Boolean override);
 	virtual void closewindow(Window window);
@@ -567,8 +576,6 @@ public:
 
 	virtual void expose();
 	virtual Boolean abortkey();
-	virtual void waitconfigure(Window w);
-	virtual void waitreparent(Window w);
 	virtual void waitfocus();
 	virtual uint2 querymods();
 	virtual Boolean getmouse(uint2 button, Boolean& r_abort);
@@ -594,6 +601,7 @@ public:
 	// as soon as something notable happens. If an abort/quit occurs while the
 	// wait is occuring, True will be returned.
 	virtual Boolean wait(real8 duration, Boolean dispatch, Boolean anyevent);
+	integer_t getwaitdepth(void) const { return integer_t(int(m_wait_depth)); }
 	// Notify any current wait loop that something has occurred that it might
 	// not be aware of. This will cause any OS loop to be exited and events
 	// and such to be processed. If the wait was called with 'anyevent' True
@@ -696,6 +704,15 @@ public:
 	
 	virtual void getsystemappearance(MCSystemAppearance &r_appearance);
 	virtual void updatesystemappearance(void);
+
+	// OXT-Beyond: while p_force is true the appearance is light, whatever
+	// the system's is: getsystemappearance says so, and what is drawn takes
+	// the light colours, those the theme gives and those kept here. For a
+	// page that is printed (MCPrinter::DoPrint). Returns whether it was
+	// forced before, to put it back. Windows, macOS and the web have it;
+	// elsewhere it does nothing (on Linux a dark desktop's colours are its
+	// GTK theme's, which has no light ones to give).
+	virtual bool forcelightappearance(bool p_force);
     
     //
 

@@ -111,12 +111,20 @@ script "org.openxtalk.plugin.mcpbridge-tools"
 --    mcbLinkLost                         the link's connection closed or changed
 --    mcbLinkStop                         ends the link
 --    mcbLinkIsOn()                       true while the link is on
+--    mcbLinkServerVersion()              the version the link's server said
+--                                        it is, when it said one
 --    mcbCallTool(pTool, pArguments)      one tool, as an array ("text",
 --                                        "error", "image", "imageType")
 --    mcbToolNames()                      the tools, one per line
+--    mcbSetReadOnly pOn, mcbIsReadOnly() the tools that change things refused
+--    mcbChangingTools()                  those tools, one per line
+--    mcbSetToolsOff pNames, mcbToolsOff()   the tools the user turned off
+--    mcbInfoText(pFacts, pAllFonts)      ide_info's report, from what was found
 --    mcbUndoLast()                       the newest change still applied, undone
 --    mcbDesktopConfigText(pOld, pName, pServerPath)  Claude desktop's
 --                                        config with the bridge's entry added
+--    mcbDesktopConfigTextWith(pOld, pName, pServerPath, pBridgeFile, pNode)
+--                                        the same, with node named as pNode
 --    mcbSetUnasked pOn, mcbIsUnasked()   runs and saves without asking
 --    mcbUnaskedLogPath()                 where those are noted
 --    mcbRelaunchScript(pPlatform, pStart, pPid, pWait)   the script that
@@ -133,6 +141,21 @@ constant kGuideFile = "xtalk-guide.md"
 -- The longest request line read, in bytes: a batch of 100 changes with
 -- their scripts fits many times over
 constant kMaxRequestBytes = 8000000
+-- The most a connection may send without the token, in bytes, before it is
+-- closed (mcbEarlyRead). The MCP server's first line on each connection
+-- begins with the token, however long the rest of it is.
+constant kMaxHelloBytes = 8192
+-- How long a connection may go without a line that carries the token, in
+-- seconds, before it is closed (mcbDropSilent). The MCP server says hello
+-- with the token as soon as it connects.
+constant kSilentSeconds = 5
+-- It is closed at a second look, kSilentLastLook milliseconds after those
+-- seconds, and only when that look comes no later than kSilentLate
+-- milliseconds after its time: a late look is followed by another, but
+-- by no more than kSilentLooks of them
+constant kSilentLastLook = 300
+constant kSilentLate = 50
+constant kSilentLooks = 5
 -- The longest side of a picture of a card, in pixels (as the assistant's)
 constant kPictureSide = 1024
 -- The most text of a detail the user is asked about (the code of a run)
@@ -147,12 +170,47 @@ constant kMaxUnaskedLogChars = 2000000
 constant kMaxAskLongChars = 20000
 -- The tools, in the order the MCP server lists them (mcp/server.js has
 -- their descriptions and schemas)
-constant kTools = "xtalk_guide,list_stacks,ide_context,read_stack,read_script,search_scripts,look_at_card,lookup_dictionary,check_code,make_changes,edit_script,run_code,save_stack,list_changes,undo_changes,debug_state,stop_paused_script,answer_dialog,import_hypercard,set_asking,close_stack,set_script_from_file,wait_until,set_quiet,restart_ide"
+constant kTools = "xtalk_guide,list_stacks,ide_context,ide_info,read_stack,read_script,search_scripts,look_at_card,lookup_dictionary,check_code,make_changes,edit_script,run_code,save_stack,list_changes,undo_changes,debug_state,stop_paused_script,answer_dialog,import_hypercard,set_asking,close_stack,set_script_from_file,wait_until,set_quiet,restart_ide"
 -- The tools that answer while another call is still being carried out
 -- (sBusy): they are for what holds that call up, a script paused in the
 -- debugger or a dialog a stack opened, so they never wait for it. They
 -- start nothing that another call could be in the middle of.
 constant kUnblockingTools = "stop_paused_script,answer_dialog"
+-- Read Only (mcbSetReadOnly): while the user has it on, only the tools
+-- named here are carried out, the ones that read. Every other tool can
+-- change a stack, a file or the IDE's state, and is refused. A tool added
+-- to kTools later is refused too until it is named here, so that none
+-- gets past the switch by being forgotten.
+-- Why each of the others is refused:
+--    make_changes           creates, changes and deletes cards, controls
+--                           and scripts
+--    edit_script            changes a script
+--    set_script_from_file   replaces a script
+--    run_code               runs code: in the sandbox too it has the whole
+--                           engine's reach, and no reading of its text
+--                           proves a run harmless
+--    save_stack             writes a stack's file
+--    undo_changes           takes changes back, which changes the stack
+--                           again (the menu's own Undo Last Change is the
+--                           user's, and stays)
+--    close_stack            takes a stack out of memory, with what was not
+--                           saved
+--    import_hypercard       brings a new stack into the IDE (its listing
+--                           of a disk image goes with it: one tool, one
+--                           switch)
+--    stop_paused_script     ends the script the user is debugging
+--    answer_dialog          presses a button for the user, and their
+--                           script goes on with that answer
+--    set_asking             changes whether the user is asked, which the
+--                           IDE keeps as a preference
+--    set_quiet              sets the loudness, on a Mac and on Linux the
+--                           computer's own
+--    restart_ide            quits the IDE
+-- And why these only read: look_at_card draws its picture with ids in a
+-- hidden stack of the bridge's own; check_code compiles and never runs;
+-- wait_until reads one property with the messages locked; the others
+-- give back what is already there.
+constant kReadingTools = "xtalk_guide,list_stacks,ide_context,ide_info,read_stack,read_script,search_scripts,look_at_card,lookup_dictionary,check_code,list_changes,debug_state,wait_until"
 -- The dialogs answer_dialog answers that are the IDE's own stacks: those
 -- answer and ask open for a script of the user's
 constant kAnswerDialogs = "Answer Dialog,Ask Dialog"
@@ -177,8 +235,6 @@ constant kMaxReadIds = 20
 constant kMaxSearchMatches = 100
 -- The most characters of a line search_scripts shows
 constant kSearchLineChars = 160
--- The most names lookup_dictionary suggests for a term with no entry
-constant kNearestEntries = 8
 -- set_script_from_file: the most bytes of a file (as a request's), and
 -- how much of its text the question shows where the question is answer's
 -- (OXT-Beyond's panel shows kMaxAskLongChars)
@@ -209,31 +265,42 @@ local sToken
 -- the port and token are written to, the folder of the assistant's files,
 -- and the object that asks the user (its mcbConfirm)
 local sPort, sClients, sInfoFile, sAssistantFolder, sAsker
+-- Of sClients, which is every connection that is open, the ones that have
+-- sent a line with the token: the clients (mcbServerClients). And each
+-- connection's number, counted up as they are made, which tells a
+-- connection from an earlier one of the same name (mcbDropSilent).
+local sKnown, sSerials, sSerial
+-- By connection: what it has sent that no handler has had yet, and how
+-- many bytes it sent in all before it gave the token (mcbEarlyRead)
+local sEarly, sEarlyBytes
 -- True when this loaded the assistant's libraries (and so unloads them)
 local sLoadedCore, sLoadedBuild
 -- True while a tool runs; the tool, and when it began (the seconds)
 local sBusy, sBusyTool, sBusySince
--- The id of the call that set sBusy, and the socket it came on (empty
--- for one from the web IDE's link): a call whose code left every handler
--- with exit to top never comes back to clear sBusy, and is answered for
--- (mcbEndAbandonedCall)
-local sBusyId, sBusySocket
+-- The id of the call that set sBusy, and the socket it came on, with that
+-- connection's number (both empty for one from the web IDE's link): a call
+-- that a script it set off left with exit to top never comes back to clear
+-- sBusy, and is answered for (mcbEndAbandonedCall)
+local sBusyId, sBusySocket, sBusySerial
 -- What the user is being asked now (the title of the question), and since
 -- when, empty while nothing is asked: what a status, and a call refused
 -- as busy, are told the bridge waits for
 local sWaiting, sWaitingSince
 -- The socket of the request being answered: a question to the user is
 -- answered after the server gave up waiting (and closed it) only with
--- nothing done (mcbAsk)
-local sRequestSocket
--- The Dictionary's entry names, read once (lookup_dictionary's suggestions)
-local sDictionaryNames
+-- nothing done (mcbAsk). And that connection's number, since a later
+-- connection can have its name (mcbSameConnection)
+local sRequestSocket, sRequestSerial
 -- True while the web IDE's link is on (mcbLinkStart); the count of its
 -- connections closed or made again (mcbLinkLost); and that count when the
 -- request being answered came, empty while none from the link is: a
 -- question to the user answered after the connection it came on has gone
 -- is answered only with nothing done (mcbAsk)
 local sLink, sLinkGeneration, sLinkRequest
+-- What the MCP server at the other end of the web IDE's link said of its
+-- own version when it said hello (mcbLinkNoteServer): empty before its
+-- hello, and for a server that says none
+local sLinkServer
 -- True while the user lets runs and saves go ahead without asking
 -- (mcbSetUnasked); off until set, and again when the bridge stops
 local sUnasked
@@ -244,6 +311,11 @@ local sMadeStacks
 -- What the loudness was before set_quiet put it to 0 ("play", "beep");
 -- empty while the bridge has not quieted the engine
 local sQuiet
+-- True while the user has Read Only on (mcbSetReadOnly), and the tools
+-- the user turned off, a comma list (mcbSetToolsOff). Both are the
+-- user's own switches, in the plugin's menu: no tool sets either, and
+-- stopping the bridge leaves them as they are
+local sReadOnly, sToolsOff
 
 --------------------------------------------------------------------------------
 -- The server
@@ -265,7 +337,6 @@ function mcbServerStart pAssistantFolder, pAsker, pInfoFile
    put pAsker into sAsker
    put false into sBusy
    mcbEnsureParts
-   mcbDeleteOldCheckpoints
    mcbStartErrorHook
    get binaryDecode("H*", randomBytes(16), tHex)
    put tHex into sToken
@@ -288,6 +359,10 @@ function mcbServerStart pAssistantFolder, pAsker, pInfoFile
    end if
    put tPort into sPort
    put empty into sClients
+   put empty into sKnown
+   put empty into sSerials
+   put empty into sEarly
+   put empty into sEarlyBytes
    if pInfoFile is empty then
       put mcbInfoFilePath() into sInfoFile
    else
@@ -316,6 +391,10 @@ command mcbServerStop
       end try
    end repeat
    put empty into sClients
+   put empty into sKnown
+   put empty into sSerials
+   put empty into sEarly
+   put empty into sEarlyBytes
    if sPort is not empty then
       try
          close socket sPort
@@ -380,7 +459,7 @@ end mcbStopParts
 -- mcbServerStart does, with no socket, file or token. Returns true; throws
 -- when the assistant's files cannot be loaded or the server is on.
 function mcbLinkStart pAssistantFolder, pAsker
-   local tError
+   local tError, tFailed
    if sLink is true then
       return true
    end if
@@ -393,16 +472,19 @@ function mcbLinkStart pAssistantFolder, pAsker
    try
       mcbEnsureParts
    catch tError
+      put true into tFailed
+   end try
+   if tFailed is true then
       put empty into sAsker
       throw tError
-   end try
-   mcbDeleteOldCheckpoints
+   end if
    mcbStartErrorHook
    put true into sLink
    if sLinkGeneration is not an integer then
       put 0 into sLinkGeneration
    end if
    put empty into sLinkRequest
+   put empty into sLinkServer
    return true
 end mcbLinkStart
 
@@ -430,7 +512,30 @@ command mcbLinkLost
       put 0 into sLinkGeneration
    end if
    add 1 to sLinkGeneration
+   -- (the next connection may be another server's)
+   put empty into sLinkServer
 end mcbLinkLost
+
+-- The version the MCP server at the other end of the link said it is
+-- ("0.4.0+1a2b3c4d": server.js's SERVER_VERSION), for the web IDE's menu,
+-- which says when that server is older than the one the page gives for
+-- download (the plugin's mcbWebOlderServerText). Empty until that server
+-- has said hello, which it does with Claude's first call after the page
+-- connects, and for a server from before 0.4.0, which says none.
+function mcbLinkServerVersion
+   return sLinkServer
+end mcbLinkServerVersion
+
+-- Keeps what a hello from the link says of the server's version (pNode,
+-- its "server" as parsed JSON): a short text of what a version is written
+-- with, and nothing else, since the menu shows it to the user
+private command mcbLinkNoteServer pNode
+   local tVersion
+   put empty into sLinkServer
+   if xtaJsonType(pNode) is "string" and matchText(xtaJsonText(pNode), "^([0-9A-Za-z.+-]{1,40})$", tVersion) then
+      put tVersion into sLinkServer
+   end if
+end mcbLinkNoteServer
 
 -- One request line from the link, answered as mcbHandleLine answers one
 -- from a socket, without the token. The plugin keeps taking requests from
@@ -443,7 +548,7 @@ function mcbLinkHandle pLine
       return mcbRefusal("null", "The bridge is turned off in " & mcbHostName() & ".")
    end if
    if the number of bytes of textEncode(pLine, "UTF-8") > kMaxRequestBytes then
-      return mcbRefusal("null", "The request is too long.")
+      return mcbRefusal("null", mcbTooLongText())
    end if
    put sLinkRequest into tOuter
    put sLinkGeneration into sLinkRequest
@@ -457,7 +562,8 @@ function mcbLinkHandle pLine
 end mcbLinkHandle
 
 -- Puts the error hook in the front of the message path, where it notes
--- each error the IDE shows the user (for ide_context) and passes it on
+-- each error the IDE shows the user, and what scripts put into the Message
+-- Box (for ide_context), and passes each on
 private command mcbStartErrorHook
    local tFile, tError
    try
@@ -503,9 +609,12 @@ function mcbServerPort
    return sPort
 end mcbServerPort
 
--- How many clients (MCP servers) are connected
+-- How many clients (MCP servers) are connected: the connections that have
+-- sent a line with the token. One that has sent none is some other
+-- program's, or not yet Claude's, and the menu said "Claude is connected"
+-- of it.
 function mcbServerClients
-   return the number of lines of sClients
+   return the number of lines of sKnown
 end mcbServerClients
 
 -- The file the MCP server reads the port and token from:
@@ -606,33 +715,6 @@ private command mcbOwnerOnly pPath, pMode
    end if
 end mcbOwnerOnly
 
--- The xTalk Assistant's checkpoints (copies of the user's stacks, taken
--- before a run on one) are deleted when it, or this bridge, is turned off;
--- an IDE that quit without that, or crashed, leaves them in the temporary
--- folder. Those more than a day old are deleted here.
-private command mcbDeleteOldCheckpoints
-   local tTemp, tFolder, tMade, tFile, tError
-   put specialFolderPath("temporary") into tTemp
-   if tTemp is empty or there is not a folder tTemp then
-      exit mcbDeleteOldCheckpoints
-   end if
-   repeat for each line tFolder in folders(tTemp)
-      if not matchText(tFolder, "^xtalkassistant-([0-9]+)-[0-9]+$", tMade) then
-         next repeat
-      end if
-      if the seconds - tMade < 86400 then
-         next repeat
-      end if
-      try
-         repeat for each line tFile in files(tTemp & "/" & tFolder)
-            delete file (tTemp & "/" & tFolder & "/" & tFile)
-         end repeat
-         delete folder (tTemp & "/" & tFolder)
-      catch tError
-      end try
-   end repeat
-end mcbDeleteOldCheckpoints
-
 on mcbConnection pSocket
    local tHost
    set the itemDelimiter to ":"
@@ -647,43 +729,200 @@ on mcbConnection pSocket
    if pSocket is not among the lines of sClients then
       put pSocket & return after sClients
    end if
-   read from socket pSocket until numToChar(10) with message "mcbLineRead"
+   -- Not yet a client: it is one from its first line with the token, and
+   -- is closed if none comes within a few seconds
+   filter sKnown without pSocket
+   add 1 to sSerial
+   put sSerial into sSerials[pSocket]
+   put empty into sEarly[pSocket]
+   put 0 into sEarlyBytes[pSocket]
+   mcbWatchSilent pSocket
+   mcbReadOn pSocket
 end mcbConnection
 
-on mcbLineRead pSocket, pData
-   local tReply, tError, tOuter
+-- Goes on reading the connection pSocket: the next line, when it came
+-- together with the one before it (sEarly), or what comes next. A client,
+-- which has given the token, is waited for until its line ends, however
+-- long the line is. Any other is read as it sends, line end or not: until
+-- then the engine would hold all it sends, for as long as it ends no line.
+private command mcbReadOn pSocket
+   if byteOffset(numToByte(10), sEarly[pSocket]) > 0 then
+      send "mcbEarlyNext" && quote & pSocket & quote & comma & sSerials[pSocket] to me in 0 milliseconds
+   else if pSocket is among the lines of sKnown then
+      read from socket pSocket until numToChar(10) with message "mcbLineRead"
+   else
+      read from socket pSocket with message "mcbEarlyRead"
+   end if
+end mcbReadOn
+
+-- What the connection pSocket sent before it gave the token, as it came.
+-- With the token near its start it is a client's, and its first line is
+-- read as every later one. Without it, a connection that has sent more
+-- than a hello can be is another program's, and is told so and closed at
+-- once, also while a tool waits. (Three that sent data with no line end
+-- took 1.8 GB of memory in half a minute, and a client's calls waited for
+-- seconds.)
+on mcbEarlyRead pSocket, pData
+   local tError
+   if pSocket is not among the lines of sClients then
+      exit mcbEarlyRead
+   end if
+   if sEarly[pSocket] is empty then
+      put pData into sEarly[pSocket]
+   else
+      put sEarly[pSocket] & pData into sEarly[pSocket]
+   end if
+   add the number of bytes of pData to sEarlyBytes[pSocket]
+   if pSocket is not among the lines of sKnown then
+      if mcbLineHasToken(byte 1 to kMaxHelloBytes of sEarly[pSocket]) then
+         put pSocket & return after sKnown
+      else if sEarlyBytes[pSocket] > kMaxHelloBytes then
+         -- (its start is enough for the refusal: what has no token is
+         -- refused unread)
+         try
+            write textEncode(mcbHandleLine(textDecode(byte 1 to 400 of sEarly[pSocket], "UTF-8")) & numToChar(10), "UTF-8") to socket pSocket
+         catch tError
+         end try
+         mcbDropClient pSocket
+         exit mcbEarlyRead
+      end if
+   end if
+   mcbReadOn pSocket
+end mcbEarlyRead
+
+-- The first of the lines that the connection pSocket (numbered pSerial)
+-- sent together
+on mcbEarlyNext pSocket, pSerial
+   local tEnd, tLine
+   if not mcbSameConnection(pSocket, pSerial) then
+      exit mcbEarlyNext
+   end if
+   put byteOffset(numToByte(10), sEarly[pSocket]) into tEnd
+   if tEnd > 0 then
+      put byte 1 to tEnd of sEarly[pSocket] into tLine
+      delete byte 1 to tEnd of sEarly[pSocket]
+      mcbLineRead pSocket, tLine, true
+   end if
+end mcbEarlyNext
+
+-- Looks at the connection pSocket again (mcbDropSilent): in a few
+-- seconds, or, when pLast is true, in a moment and for the last time.
+-- pLooks is how many last looks have come late so far.
+private command mcbWatchSilent pSocket, pLast, pLooks
+   local tWait
+   if pLast is true then
+      put kSilentLastLook into tWait
+   else
+      put kSilentSeconds * 1000 into tWait
+   end if
+   send "mcbDropSilent" && quote & pSocket & quote & comma & sSerials[pSocket] & comma & (the milliseconds + tWait) & comma & (pLast is true) & comma & (pLooks + 0) \
+         to me in tWait milliseconds
+end mcbWatchSilent
+
+-- Closes the connection pSocket when it has not sent the token since it
+-- was made, a few seconds ago: the bridge's own server says hello at once,
+-- so this is another program's. (One that sends more than a hello is
+-- closed sooner: mcbEarlyRead.) pSerial is the connection's number, so
+-- that a later connection of the same name is left alone; pDue when this
+-- was to be sent.
+-- It is closed at a second look only, a moment after the first and on
+-- time. The engine handles a message that is due before it reads its
+-- sockets: when a script kept it busy for those seconds, the first look
+-- comes before the hello that was waiting to be read, and the client
+-- would be closed unheard. Between the two looks the sockets are read,
+-- unless a script kept the engine busy again, and then the second look
+-- comes late and is followed by another. While a tool is at work the
+-- seconds are counted again.
+-- No more than kSilentLooks looks are late in a row, pLooks counting
+-- them: after each one the engine reads its sockets before it handles
+-- the next, so a hello that was waiting has been heard by then. What
+-- keeps the engine busy can make every look late, and the connection was
+-- then never closed.
+on mcbDropSilent pSocket, pSerial, pDue, pLast, pLooks
+   if pSocket is not among the lines of sClients or pSocket is among the lines of sKnown or sSerials[pSocket] is not pSerial then
+      exit mcbDropSilent
+   end if
+   if sBusy is true then
+      mcbWatchSilent pSocket
+   else if pLast is not true then
+      mcbWatchSilent pSocket, true, 0
+   else if the milliseconds - pDue > kSilentLate and pLooks < kSilentLooks then
+      mcbWatchSilent pSocket, true, pLooks + 1
+   else
+      mcbDropClient pSocket
+   end if
+end mcbDropSilent
+
+-- A line the connection pSocket sent. pEarly is true when it came with
+-- others and was kept (mcbEarlyNext); else it may be the end of one whose
+-- start was read before its sender was known for a client (mcbEarlyRead).
+on mcbLineRead pSocket, pData, pEarly
+   local tReply, tError, tOuter, tOuterSerial, tSerial
    if pSocket is not among the lines of sClients then
       exit mcbLineRead
    end if
+   if pEarly is not true and sEarly[pSocket] is not empty then
+      put sEarly[pSocket] & pData into pData
+      put empty into sEarly[pSocket]
+   end if
    if the number of bytes of pData > kMaxRequestBytes then
+      -- Said before the connection is closed, to the request's id where
+      -- one is found at its start, so that Claude learns why and what to
+      -- do in its place (the client was dropped without a word)
+      try
+         write textEncode(mcbRefusal(mcbLineId(textDecode(byte 1 to 400 of pData, "UTF-8")), mcbTooLongText()) & numToChar(10), "UTF-8") to socket pSocket
+      catch tError
+      end try
       mcbDropClient pSocket
       exit mcbLineRead
+   end if
+   -- A client from its first line that carries the token
+   if pSocket is not among the lines of sKnown and mcbLineHasToken(pData) then
+      put pSocket & return after sKnown
    end if
    -- A request read while an earlier one waits (a status, a call refused
    -- as busy) is answered inside that wait: the earlier one's socket is
    -- put back after, so that its question still knows when the server
    -- gave up on it (mcbAsk)
    put sRequestSocket into tOuter
+   put sRequestSerial into tOuterSerial
+   put sSerials[pSocket] into tSerial
    put pSocket into sRequestSocket
+   put tSerial into sRequestSerial
    try
       put mcbHandleLine(textDecode(pData, "UTF-8")) into tReply
    catch tError
       put mcbRefusal("null", "The bridge failed:" && line 1 of tError) into tReply
    end try
    put tOuter into sRequestSocket
-   -- The server may have been stopped while the tool ran (or asked)
-   if pSocket is not among the lines of sClients then
+   put tOuterSerial into sRequestSerial
+   -- The server may have been stopped while the tool ran (or asked), or
+   -- this connection closed and another, made since, been given its
+   -- name: the answer is for the connection that asked, and no other
+   if not mcbSameConnection(pSocket, tSerial) then
       exit mcbLineRead
    end if
    write textEncode(tReply & numToChar(10), "UTF-8") to socket pSocket
    if pSocket is among the lines of sClients then
-      read from socket pSocket until numToChar(10) with message "mcbLineRead"
+      mcbReadOn pSocket
    end if
 end mcbLineRead
+
+-- True while the connection named pSocket is still the one numbered
+-- pSerial. The engine names a connection by the port it comes from (on
+-- Windows by a number the system gives again), so one made after another
+-- has closed can have its name, and is not the one that asked
+private function mcbSameConnection pSocket, pSerial
+   return pSocket is among the lines of sClients and sSerials[pSocket] is pSerial
+end mcbSameConnection
 
 private command mcbDropClient pSocket
    local tError
    filter sClients without pSocket
+   filter sKnown without pSocket
+   delete variable sSerials[pSocket]
+   delete variable sEarly[pSocket]
+   delete variable sEarlyBytes[pSocket]
    try
       close socket pSocket
    catch tError
@@ -709,6 +948,10 @@ end shutdown
 on socketClosed pSocket
    if pSocket is among the lines of sClients then
       filter sClients without pSocket
+      filter sKnown without pSocket
+      delete variable sSerials[pSocket]
+      delete variable sEarly[pSocket]
+      delete variable sEarlyBytes[pSocket]
    else
       pass socketClosed
    end if
@@ -746,7 +989,7 @@ end mcbHandleLine
 -- IDE's link (mcbLinkHandle), which carries no token; false for one from
 -- a socket, which must carry the server's.
 private function mcbAnswerLine pLine, pFromLink
-   local tRequest, tError, tId, tMethod, tArguments, tResult, tReply, tTool, tUntil
+   local tRequest, tError, tFailed, tId, tMethod, tArguments, tResult, tReply, tTool, tUntil
    -- Stopped: nothing is read, and the assistant's libraries, which read
    -- JSON, may be gone
    if pFromLink is true then
@@ -755,6 +998,12 @@ private function mcbAnswerLine pLine, pFromLink
       end if
    else if sToken is empty then
       return mcbRefusal("null", "The bridge is turned off in " & mcbHostName() & ".")
+   end if
+   -- The token before anything is parsed: a line from a socket that does
+   -- not hold it is another program's, and is refused unread (to its id,
+   -- found without parsing, so that a server with an old token is told)
+   if pFromLink is not true and not mcbLineHasToken(pLine) then
+      return mcbRefusal(mcbLineId(pLine), "The token is not the bridge's. Turn the bridge off and on again in " & mcbHostName() & ", then try again.")
    end if
    try
       put xtaJsonParse(pLine) into tRequest
@@ -776,6 +1025,8 @@ private function mcbAnswerLine pLine, pFromLink
    mcbEndAbandonedCall
    put xtaJsonText(xtaJsonMember(tRequest, "method")) into tMethod
    if tMethod is "hello" then
+      -- (the web IDE's server says which version it is: mcbLinkServerVersion)
+      if pFromLink is true then mcbLinkNoteServer xtaJsonMember(tRequest, "server")
       return "{" & mcbJsonString("id") & ":" & tId & "," & mcbJsonString("ok") & ":true," & \
             mcbJsonString("protocol") & ":" & kProtocol & "," & \
             mcbJsonString("engine") & ":" & mcbJsonString(the version) & "," & \
@@ -828,18 +1079,23 @@ private function mcbAnswerLine pLine, pFromLink
       put tId into sBusyId
       if pFromLink is true then
          put empty into sBusySocket
+         put empty into sBusySerial
       else
          put sRequestSocket into sBusySocket
+         put sRequestSerial into sBusySerial
       end if
       try
          put mcbCallTool(tTool, tArguments) into tResult
       catch tError
-         put false into sBusy
-         put empty into sBusyTool
-         throw tError
+         put true into tFailed
       end try
       put false into sBusy
       put empty into sBusyTool
+      -- (after the try: LiveCode 9.6.3 and HyperXTalk lose an error that
+      -- is thrown inside a catch, and Claude was told the call had worked)
+      if tFailed is true then
+         throw tError
+      end if
    end if
    put "{" & mcbJsonString("id") & ":" & tId & "," & mcbJsonString("ok") & ":true," & \
          mcbJsonString("isError") & ":" & (tResult["error"] is true) & "," & \
@@ -851,23 +1107,18 @@ private function mcbAnswerLine pLine, pFromLink
    return tReply & "}"
 end mcbAnswerLine
 
--- True when pText is the token. "is" compares two numbers as numbers
--- ("2e999" is "2E999", and two long runs of digits can be equal as
--- numbers) and text without regard to case: a letter before each makes
--- both text, and the caseSensitive, which is this handler's own, makes the
--- case count.
--- A call that set sBusy and is no longer being carried out: code it ran
--- (a run's, or a handler the run called, such as the IDE's arrow keys
--- in the Edit tool) left every handler with exit to top, its own and
--- the bridge's that waited for it too, so it never came back to clear
--- sBusy, and every later call was refused as busy until the bridge was
--- turned off. While a call is carried out (or waits for the user, or
--- for a run), mcbCallTool is in the executionContexts, under the handler
--- that answers this request; where it is not, the call has ended. It is
--- answered for, on its socket, as having ended without a word back, and
--- the bridge goes on.
+-- A call that set sBusy and is no longer being carried out: a script that
+-- it set off (one that hears of a new object, say) left every handler that
+-- was running with exit to top, the bridge's too, so it never came back to
+-- clear sBusy, and every later call was refused as busy until the bridge
+-- was turned off. (The code of a run leaves its run alone: xtaRunCode.)
+-- While a call is carried out (or waits for the user, or for a run),
+-- mcbCallTool is in the executionContexts, under the handler that answers
+-- this request; where it is not, the call has ended. It is answered for,
+-- on its socket, as having ended without a word back, and the bridge goes
+-- on.
 private command mcbEndAbandonedCall
-   local tContexts, tLine, tReply, tSocket, tError
+   local tContexts, tLine, tReply, tSocket, tSerial, tError
    if sBusy is not true then
       exit mcbEndAbandonedCall
    end if
@@ -878,27 +1129,66 @@ private command mcbEndAbandonedCall
          exit mcbEndAbandonedCall
       end if
    end repeat
-   put "{" & mcbJsonString("id") & ":" & sBusyId & "," & mcbJsonString("ok") & ":true," &          mcbJsonString("isError") & ":true," &          mcbJsonString("text") & ":" & mcbJsonString(sBusyTool && "ended without a word back to the bridge: its code, or a handler it called, " &          "left every handler with exit to top. What it did before that is done; there is no result to give.") & "}" into tReply
+   put "{" & mcbJsonString("id") & ":" & sBusyId & "," & mcbJsonString("ok") & ":true," & \
+         mcbJsonString("isError") & ":true," & \
+         mcbJsonString("text") & ":" & mcbJsonString(sBusyTool && "ended without a word back to the bridge: a script that it set off " & \
+         "left every handler that was running with exit to top. What it did before that is done (list_changes says what can be undone); " & \
+         "there is no result to give.") & "}" into tReply
    put sBusySocket into tSocket
+   put sBusySerial into tSerial
    put false into sBusy
    put empty into sBusyTool
    put empty into sBusyId
    put empty into sBusySocket
+   put empty into sBusySerial
    -- (its socket's answer, and its socket read again, as mcbLineRead
-   -- would have done)
-   if tSocket is not empty and tSocket is among the lines of sClients then
+   -- would have done: when it is still that connection, and not one made
+   -- since that was given its name)
+   if tSocket is not empty and mcbSameConnection(tSocket, tSerial) then
       try
          write textEncode(tReply & numToChar(10), "UTF-8") to socket tSocket
-         read from socket tSocket until numToChar(10) with message "mcbLineRead"
+         mcbReadOn tSocket
       catch tError
       end try
    end if
 end mcbEndAbandonedCall
 
+-- True when pText is the token. "is" compares two numbers as numbers
+-- ("2e999" is "2E999", and two long runs of digits can be equal as
+-- numbers) and text without regard to case: a letter before each makes
+-- both text, and the caseSensitive, which is this handler's own, makes the
+-- case count.
 private function mcbIsToken pText
    set the caseSensitive to true
    return ("t" & pText) is ("t" & sToken)
 end mcbIsToken
+
+-- True when the line pLine holds the token between quotes, as every
+-- request of the bridge's own server does. Asked before a line is parsed,
+-- and to count a connection as a client; the token's own member is still
+-- compared after the parse (mcbIsToken), as it was.
+private function mcbLineHasToken pLine
+   set the caseSensitive to true
+   return sToken is not empty and pLine contains (quote & sToken & quote)
+end mcbLineHasToken
+
+-- The id of a request line that is not parsed (it holds no token, or is
+-- too long), as JSON: the first "id" near its start when that is a number
+-- or a short string of letters, digits and - _ . : (the server's are),
+-- else null. The sender pairs answers with requests by it.
+private function mcbLineId pLine
+   local tId
+   if matchText(char 1 to 400 of pLine, quote & "id" & quote & "\s*:\s*(" & quote & "[A-Za-z0-9_.:-]{1,80}" & quote & "|-?[0-9]{1,15})\s*[,}]", tId) then
+      return tId
+   end if
+   return "null"
+end mcbLineId
+
+-- What a request longer than kMaxRequestBytes is told
+private function mcbTooLongText
+   return "The request is too long for the bridge to read (more than" && kMaxRequestBytes div 1000000 && "MB), so nothing was done. " & \
+         "For a long script, write it to a file on this computer and call set_script_from_file with the file's path."
+end mcbTooLongText
 
 private function mcbRefusal pId, pText
    return "{" & mcbJsonString("id") & ":" & pId & "," & mcbJsonString("ok") & ":false," & \
@@ -937,17 +1227,89 @@ function mcbToolNames
    return tNames
 end mcbToolNames
 
+-- Read Only (the plugin's menu): while pOn is true, the tools that read
+-- go on working (kReadingTools), and every other tool, which can change a
+-- stack, a file or the IDE's state, is refused. The plugin keeps the
+-- choice as a preference and gives it before it starts the bridge;
+-- nothing here turns it off again, and no tool can.
+command mcbSetReadOnly pOn
+   put (pOn is true) into sReadOnly
+end mcbSetReadOnly
+
+function mcbIsReadOnly
+   return sReadOnly is true
+end mcbIsReadOnly
+
+-- The tools Read Only refuses, one per line
+function mcbChangingTools
+   local tName, tNames
+   repeat for each item tName in kTools
+      if tName is not among the items of kReadingTools then
+         put tName & return after tNames
+      end if
+   end repeat
+   delete the last char of tNames
+   return tNames
+end mcbChangingTools
+
+-- The tools the user turned off (the plugin's Tools window): pNames is
+-- their names, with commas or one a line; a name that is no tool's is
+-- left out. Empty turns every tool on, which is how the bridge starts.
+command mcbSetToolsOff pNames
+   local tName, tOff
+   replace return with comma in pNames
+   repeat for each item tName in pNames
+      put word 1 to -1 of tName into tName
+      if tName is among the items of kTools and tName is not among the items of tOff then
+         put tName & comma after tOff
+      end if
+   end repeat
+   delete the last char of tOff
+   put tOff into sToolsOff
+end mcbSetToolsOff
+
+-- The tools the user turned off, a comma list
+function mcbToolsOff
+   return sToolsOff
+end mcbToolsOff
+
+-- Why the tool pTool is not carried out, in one sentence for Claude, or
+-- empty when it may be: the user turned that tool off, or turned changes
+-- off (Read Only) and the tool can make one. The MCP server goes on
+-- listing every tool, so that its list is the same whatever the user
+-- chose; the refusal is given here, where the switches are.
+private function mcbSwitchedOff pTool
+   if pTool is not among the items of kTools then
+      return empty
+   end if
+   if pTool is among the items of sToolsOff then
+      return "Nothing was done: the user turned the tool" && pTool && "off in " & mcbHostName() & \
+            " (Tools, in the bridge's menu: Development > Plugins > xTalk MCP Bridge), so it is refused until they turn it on again."
+   end if
+   if sReadOnly is true and pTool is not among the items of kReadingTools then
+      return "Nothing was done: the user turned changes off in " & mcbHostName() & \
+            " (Read Only, in the bridge's menu: Development > Plugins > xTalk MCP Bridge), so" && pTool && "is refused until they allow changes again."
+   end if
+   return empty
+end mcbSwitchedOff
+
 -- Carries out one tool. pArguments is a parsed JSON object (xtaJsonParse).
 -- Returns an array with "text" and "error" (true when the tool could not
 -- do it), and for a picture "image" (base64) and "imageType".
 function mcbCallTool pTool, pArguments
    local tResult, tError, tBefore
+   -- A tool the user turned off, or one that changes things while Read
+   -- Only is on, is refused before anything of it is done
+   if mcbSwitchedOff(pTool) is not empty then
+      return mcbResult(mcbSwitchedOff(pTool), true)
+   end if
    try
       mcbEnsureParts
    catch tError
       return mcbFailed(tError)
    end try
    try
+      if mcbStackFileRefused(pTool, pArguments, tResult) then return tResult
       switch pTool
          case "xtalk_guide"
             return mcbToolGuide()
@@ -955,6 +1317,8 @@ function mcbCallTool pTool, pArguments
             return mcbToolListStacks()
          case "ide_context"
             return mcbToolContext()
+         case "ide_info"
+            return mcbToolInfo(pArguments)
          case "read_stack"
             return mcbToolReadStack(pArguments)
          case "read_script"
@@ -966,7 +1330,7 @@ function mcbCallTool pTool, pArguments
          case "look_at_card"
             return mcbToolLookAtCard(pArguments)
          case "lookup_dictionary"
-            return mcbToolDictionary(mcbArg(pArguments, "term"))
+            return mcbToolDictionary(pArguments)
          case "check_code"
             return mcbToolCheck(mcbArg(pArguments, "code"))
          case "make_changes"
@@ -1048,10 +1412,21 @@ end mcbResult
 -- An array with "text", or "problem" when pOld is not a JSON object (the
 -- file is then left to the user).
 function mcbDesktopConfigText pOld, pName, pServerPath, pBridgeFile
+   return mcbDesktopConfigTextWith(pOld, pName, pServerPath, pBridgeFile, "node")
+end mcbDesktopConfigText
+
+-- The same, with the node program named as pNode: "node" for the one the
+-- system finds by that name (empty is the same), or the full path of one
+-- it does not find, which Claude's app would not find either (the
+-- plugin's mcbNodePath)
+function mcbDesktopConfigTextWith pOld, pName, pServerPath, pBridgeFile, pNode
    local tResult, tEntry, tRoot, tServers, tIndex, tName, tText, tError, tParts
    mcbEnsureParts
+   if pNode is empty then
+      put "node" into pNode
+   end if
    put mcbJsonString(pName) & ": {" & return & \
-         "      " & mcbJsonString("command") & ": " & mcbJsonString("node") & "," & return & \
+         "      " & mcbJsonString("command") & ": " & mcbJsonString(pNode) & "," & return & \
          "      " & mcbJsonString("args") & ": [" & mcbJsonString(pServerPath) & "]" into tEntry
    if pBridgeFile is not empty then
       put "," & return & "      " & mcbJsonString("env") & ": {" & mcbJsonString("OXT_MCP_BRIDGE_FILE") & ": " & \
@@ -1075,6 +1450,13 @@ function mcbDesktopConfigText pOld, pName, pServerPath, pBridgeFile
    put xtaJsonMember(tRoot, "mcpServers") into tServers
    if xtaJsonType(tServers) is not "missing" and xtaJsonType(tServers) is not "object" then
       put "its mcpServers is not an object" into tResult["problem"]
+      return tResult
+   end if
+   -- JSON's names count the case of their letters, and an array's keys
+   -- here do not: of two settings or two servers named alike but for
+   -- that, the later one's value would be written for both
+   if mcbNamedAlike(tRoot) or (xtaJsonType(tServers) is "object" and mcbNamedAlike(tServers)) then
+      put "two of its names differ only in capital letters" into tResult["problem"]
       return tResult
    end if
    -- The servers already there, bar an older entry of this name
@@ -1106,7 +1488,21 @@ function mcbDesktopConfigText pOld, pName, pServerPath, pBridgeFile
    put "}" & return after tText
    put tText into tResult["text"]
    return tResult
-end mcbDesktopConfigText
+end mcbDesktopConfigTextWith
+
+-- True when two of the names of the JSON object pNode differ only in
+-- the case of their letters
+private function mcbNamedAlike pNode
+   local tIndex, tName, tSeen
+   repeat with tIndex = 1 to xtaJsonCount(pNode)
+      put pNode["names"][tIndex] into tName
+      if tSeen[tName] is not empty and not mcbSameName(tSeen[tName], tName) then
+         return true
+      end if
+      put tName into tSeen[tName]
+   end repeat
+   return false
+end mcbNamedAlike
 
 -- Two JSON member names compared as text whose case counts
 private function mcbSameName pA, pB
@@ -1338,7 +1734,7 @@ private function mcbAsk pTitle, pDetail, pYes, pParts
    -- The user is told once this call is over: told while it went on, the
    -- notice held the bridge busy until they closed it, and every call
    -- after it was refused
-   if tAnswer is true and ((sRequestSocket is not empty and sRequestSocket is not among the lines of sClients) \
+   if tAnswer is true and ((sRequestSocket is not empty and not mcbSameConnection(sRequestSocket, sRequestSerial)) \
          or (sLinkRequest is not empty and sLinkRequest is not sLinkGeneration)) then
       try
          send "mcbTooLate" to sAsker in 0 milliseconds
@@ -1394,12 +1790,24 @@ end mcbEditorStack
 
 -- The main stack the user is working on, a long id, or empty: that of the
 -- script open in the Script Editor, else the frontmost open stack that is
--- the user's, as the assistant finds it
+-- the user's, as the assistant finds it. A script of the IDE's own in the
+-- Script Editor says nothing of the user's stack, so the stack in front is
+-- looked for then too (it was not, and the user's stack, in front of them,
+-- read as "no stack of their own open"). And a stack with no window on
+-- the screen is not the one in front, though it may be the topStack.
 private function mcbWorkStack
    local tStack, tName
    put mcbEditorStack() into tStack
+   if tStack is not empty and mcbIsIDEStack(tStack) then
+      put empty into tStack
+   end if
    if tStack is empty then
       put the topStack into tStack
+      if tStack is not empty and there is a tStack then
+         if the visible of tStack is not true then
+            put empty into tStack
+         end if
+      end if
       if tStack is empty or there is not a tStack or mcbIsIDEStack(tStack) then
          put empty into tStack
          repeat for each line tName in the openStacks
@@ -1418,10 +1826,31 @@ private function mcbWorkStack
    return mcbMainStackOf(the long id of tStack)
 end mcbWorkStack
 
--- As the assistant's build library has it: the IDE's stacks, the plugins'
--- (and so this bridge's), the dialogs, and their substacks
+-- As the assistant's build library has it (its xtaBuildIsIDEStack, the one
+-- rule, which also knows the IDE's stacks by the folders their files are
+-- in): the IDE's stacks, the plugins' (and so this bridge's), the dialogs,
+-- and their substacks. The names below are what is left without that
+-- library (a status asked for before it is loaded).
 private function mcbIsIDEStack pStack
-   local tName
+   local tName, tAnswer, tError
+   put empty into tAnswer
+   try
+      put xtaBuildIsIDEStack(pStack) into tAnswer
+   catch tError
+      put empty into tAnswer
+   end try
+   if tAnswer is true then
+      return true
+   end if
+   -- In the web IDE, the IDE's files are under /boot (its bundle, which
+   -- the engine unpacks there) and the user's never are: a plugin there
+   -- that does not set _ideoverride is the IDE's too
+   if the platform is "HTML5" and the owner of pStack is empty and the effective filename of pStack begins with "/boot/" then
+      return true
+   end if
+   if tAnswer is false then
+      return false
+   end if
    put the short name of pStack into tName
    if tName begins with "rev" or tName begins with "com.livecode." or tName begins with "org.openxtalk." then
       return true
@@ -1430,12 +1859,6 @@ private function mcbIsIDEStack pStack
       return true
    end if
    if the _ideoverride of pStack is true then
-      return true
-   end if
-   -- In the web IDE, the IDE's files are under /boot (its bundle, which
-   -- the engine unpacks there) and the user's never are: a plugin there
-   -- that does not set _ideoverride is the IDE's too
-   if the platform is "HTML5" and the owner of pStack is empty and the effective filename of pStack begins with "/boot/" then
       return true
    end if
    if the owner of pStack is not empty then
@@ -1458,8 +1881,44 @@ private function mcbTarget pName
    return xtaTargetStack(pName, mcbWorkStack())
 end mcbTarget
 
+-- A tool's stack may be the path of a stack file that is not in memory,
+-- and naming it loads it: the user is asked first, once for each file
+-- (the build library's kStackFileRule, "ask"), as before a run, so that
+-- Stop Asking covers it and notes it in its log. True when the tool pTool
+-- must not go on, because the user did not let the file be opened; xResult
+-- is then its answer. The file is not read to find this out.
+private function mcbStackFileRefused pTool, pArguments, @xResult
+   local tName, tTarget, tFile, tDetail
+   put mcbArg(pArguments, "stack") into tName
+   if word 1 to -1 of tName is empty then
+      return false
+   end if
+   -- (a run names a stack only when it runs on one)
+   if pTool is "run_code" and toLower(word 1 to -1 of mcbArg(pArguments, "where")) is not "stack" then
+      return false
+   end if
+   put xtaTargetStack(tName, mcbWorkStack()) into tTarget
+   put tTarget["file"] into tFile
+   if tFile is empty then
+      return false
+   end if
+   put "The file is not open in " & mcbHostName() & ":" & return & tFile & return & return & \
+         "Opening it loads the stack, so that Claude's tools can read it and work on it. Claude asks once for each file." into tDetail
+   if mcbAllow("Claude asks to open a stack file.", tDetail, "Open") then
+      xtaBuildAllowStackFile tFile
+      return false
+   end if
+   put mcbResult("The stack file" && tFile && "was not opened: the user did not allow it. Do not ask again unless they ask you to.", true) into xResult
+   return true
+end mcbStackFileRefused
+
 --------------------------------------------------------------------------------
 -- The tools that read
+
+-- The two lines of a guide file around what holds only in OXT-Beyond, as
+-- the assistant's core library has them (kGuideBeyondFrom, kGuideBeyondTo)
+constant kGuideBeyondFrom = "<!-- OXT-Beyond only: from here -->"
+constant kGuideBeyondTo = "<!-- OXT-Beyond only: to here -->"
 
 private function mcbToolGuide
    local tBridge, tGuide, tAt, tEnd, tText
@@ -1475,7 +1934,7 @@ private function mcbToolGuide
             "through this bridge some of it reads differently: there is no assistant window, Insert button or memory here; " & \
             "make_changes and edit_script change the stack as soon as the user allows the tool in this app; run_code asks the " & \
             "user in " & mcbHostName() & " before every run." & return & return & tGuide into tText
-      return mcbResult(tText, false)
+      return mcbResult(mcbGuideForHost(tText), false)
    end if
    -- Sections 2 to 5 of the assistant's guide (the language, objects,
    -- this engine, house style) go where the bridge's guide says
@@ -1487,11 +1946,75 @@ private function mcbToolGuide
       put "## 2. The language" & return & return & xtaSystemPrompt() into tText
    end if
    replace kGuideSections with word 1 to -1 of tText in tBridge
-   return mcbResult(tBridge, false)
+   return mcbResult(mcbGuideForHost(tBridge), false)
 end mcbToolGuide
 
+-- The guide as Claude is to read it in this IDE. The bridge also runs in
+-- other IDEs than OXT-Beyond, so the guide's files do not say which one
+-- they are in: the lines between the two marker lines (what OXT-Beyond
+-- adds) are kept in OXT-Beyond alone, the marker lines are left out
+-- everywhere, and the last line names the IDE, its engine and the
+-- platform, once. The assistant's core library does the same to what it
+-- reads (xtaReadGuide); this does it again, to the same result, because
+-- the core in use may be an older one that does not. It is not private so
+-- that a test can give it a text the core has not read.
+function mcbGuideForHost pText
+   local tFrom, tTo, tKeep, tSkipping, tLine, tOut, tHostLine
+   put mcbHostLine() into tHostLine
+   put offset(kGuideBeyondFrom, pText) into tFrom
+   put offset(kGuideBeyondTo, pText) into tTo
+   put (mcbHostName() is "OXT-Beyond") or tFrom is 0 or tTo < tFrom into tKeep
+   put false into tSkipping
+   repeat for each line tLine in pText
+      if word 1 to -1 of tLine is kGuideBeyondFrom then
+         put not tKeep into tSkipping
+         next repeat
+      end if
+      if word 1 to -1 of tLine is kGuideBeyondTo then
+         put false into tSkipping
+         next repeat
+      end if
+      if tSkipping then
+         next repeat
+      end if
+      -- The core's own last line, wherever a part it read has ended up,
+      -- goes with the empty line before it
+      if tLine is tHostLine then
+         if char -2 to -1 of tOut is (return & return) then
+            delete char -1 of tOut
+         end if
+         next repeat
+      end if
+      put tLine & return after tOut
+   end repeat
+   put word 1 to -1 of tOut into tOut
+   if tOut is empty then
+      return tHostLine
+   end if
+   return tOut & return & return & tHostLine
+end mcbGuideForHost
+
+-- The sentence that names the IDE, its engine's version and the platform:
+-- the same every time it is asked for (no time and no date)
+private function mcbHostLine
+   local tPlatform
+   put the platform into tPlatform
+   switch tPlatform
+      case "MacOS"
+         put "macOS" into tPlatform
+         break
+      case "Win32"
+         put "Windows" into tPlatform
+         break
+      case "HTML5"
+         put "the web (HTML5, in a browser)" into tPlatform
+         break
+   end switch
+   return "This IDE is " & mcbHostName() & ", with engine " & the version & ", on " & tPlatform & "."
+end mcbHostLine
+
 private function mcbToolListStacks
-   local tWork, tName, tStack, tText, tCount, tFile, tSub, tSubs, tLine, tPassword, tError
+   local tWork, tName, tStack, tText, tCount, tFile, tSub, tSubs, tLine, tPassword, tError, tSeenSubs, tSameName
    put mcbWorkStack() into tWork
    put 0 into tCount
    repeat for each line tName in the mainStacks
@@ -1509,10 +2032,19 @@ private function mcbToolListStacks
          put ", never saved" after tLine
       else
          put ", file" && tFile after tLine
+         -- What a save would add to its file, where the IDE knows of it
+         -- (a list must not call every stack changed where it does not)
+         if mcbUnsavedState(tStack) is "changed" then
+            put ", with changes not saved" after tLine
+         end if
       end if
       put "," && the number of cards of tStack && "card(s)" after tLine
+      -- In memory is not open: a stack the user closed stays loaded, and
+      -- so does one that was only read from its file
       if not the visible of tStack or tStack is not among the lines of mcbOpenLongIds() then
-         put ", not open in a window" after tLine
+         put ", loaded, no window" after tLine
+      else
+         put ", open in a window" after tLine
       end if
       put "protected" into tPassword
       try
@@ -1525,9 +2057,17 @@ private function mcbToolListStacks
       if tStack is tWork then
          put ", the one the user is working on" after tLine
       end if
+      -- The user's own, by where its file is; the IDE goes by the name
+      if the short name of tStack begins with "rev" then
+         put ", left out of some of the IDE's own lists because its name begins with" && quote & "rev" & quote after tLine
+      end if
       put empty into tSubs
       repeat for each line tSub in the substacks of tStack
          put quote & tSub & quote & ", " after tSubs
+         if tSub is among the lines of tSeenSubs then
+            put true into tSameName
+         end if
+         put tSub & return after tSeenSubs
       end repeat
       if tSubs is not empty then
          delete char -2 to -1 of tSubs
@@ -1538,26 +2078,52 @@ private function mcbToolListStacks
    if tCount is 0 then
       return mcbResult("The user has no stack of their own open in " & mcbHostName() & ". make_changes can create one (a batch that begins with a change of kind stack).", false)
    end if
-   put "The user's stacks open in " & mcbHostName() & ":" & return before tText
+   put "The user's stacks in memory in " & mcbHostName() & " (open in a window, or only loaded):" & return before tText
    delete the last char of tText
+   -- A name alone reaches only one of two substacks that share it
+   if tSameName is true then
+      put return & "Two of these stacks have a substack of the same name: name such a substack with its main stack, as" && \
+            quote & "Sub of Main" & quote & "." after tText
+   end if
    return mcbResult(tText, false)
 end mcbToolListStacks
+
+-- The names of the user's main stacks in memory, each in quotes, with
+-- commas between: for when none of them is open in a window
+private function mcbLoadedStackNames
+   local tName, tNames
+   repeat for each line tName in the mainStacks
+      if there is a stack tName then
+         if not mcbIsIDEStack(the long id of stack tName) then
+            put quote & tName & quote & ", " after tNames
+         end if
+      end if
+   end repeat
+   delete char -2 to -1 of tNames
+   return tNames
+end mcbLoadedStackNames
 
 -- What the user has in front of them in the IDE: the stack they work on
 -- and its card, what is selected, the script open in the Script Editor
 -- (and the caret's line, and whether it holds changes not yet applied),
 -- the last error the IDE showed them, and a script paused in the debugger
 private function mcbToolContext
-   local tWork, tText, tTop, tLine, tObject, tList, tEditor, tError, tState, tLast, tDialog
+   local tWork, tText, tTop, tLine, tObject, tList, tEditor, tError, tState, tLast, tDialog, tLoaded
    put mcbWorkStack() into tWork
    if tWork is empty then
       put "The user has no stack of their own open in " & mcbHostName() & "." into tText
+      -- None in a window, and yet some in memory (closed, or only read)
+      put mcbLoadedStackNames() into tLoaded
+      if tLoaded is not empty then
+         put " Loaded, with no window:" && tLoaded & ". A tool reaches one of them when its stack parameter names it." after tText
+      end if
    else
       put "The user is working on the stack" && quote & the short name of tWork & quote & "." into tText
       put the topStack into tTop
       if tTop is not empty and there is a tTop then
          put the long id of tTop into tTop
-         if not mcbIsIDEStack(tTop) then
+         -- (a stack with no window on the screen is in front of nothing)
+         if not mcbIsIDEStack(tTop) and the visible of tTop is true then
             put return & "In front:" && mcbObjectLabel(tTop) & ", on" && mcbObjectLabel(the long id of this card of tTop) & "." after tText
          end if
       end if
@@ -1631,8 +2197,201 @@ private function mcbToolContext
    if sQuiet is an array then
       put return & "The engine's sounds are off (set_quiet): set_quiet with quiet false puts them back." after tText
    end if
+   -- What scripts last put into the Message Box, when anything
+   put mcbMessageBoxText() after tText
    return mcbResult(tText, false)
 end mcbToolContext
+
+-- ide_info: which IDE, engine and platform this is, and what is installed
+-- in it, so that Claude writes for what is here: the IDE's name and
+-- version, the engine's, the platform and the screens, the extensions
+-- installed (widget kinds, libraries and the rest) and the fonts (how
+-- many; every name with fonts true, since the list is long). It reads and
+-- changes nothing.
+private function mcbToolInfo pArguments
+   return mcbResult(mcbInfoText(mcbInfoFacts(), mcbArg(pArguments, "fonts") is "true"), false)
+end mcbToolInfo
+
+-- What ide_info reports, as found: an array with "ide" and "ideVersion",
+-- "engine" and "build", "platform", "processor" and "system", "screens"
+-- and "working" (a rect a line), "extensions" (the IDE's records, by
+-- name; "extensionsRead" is true when the IDE gave them) and "fonts" (a
+-- name a line). The engine is asked for its own; the IDE is asked inside
+-- try, and what an IDE does not have (another xTalk's, or no IDE at all,
+-- as in the tests) stays empty: mcbInfoText then says nothing of it.
+private function mcbInfoFacts
+   local tFacts, tError
+   put mcbHostName() into tFacts["ide"]
+   try
+      -- OXT-Beyond's own version, from the file its tools folder holds
+      put oxtComponentsVersion() into tFacts["ideVersion"]
+   catch tError
+      put empty into tFacts["ideVersion"]
+   end try
+   put the version into tFacts["engine"]
+   put the buildNumber into tFacts["build"]
+   put the platform into tFacts["platform"]
+   put the processor into tFacts["processor"]
+   put the systemVersion into tFacts["system"]
+   try
+      put the screenRects into tFacts["screens"]
+      put the working screenRects into tFacts["working"]
+   catch tError
+   end try
+   try
+      put revIDEExtensions(empty, "installed") into tFacts["extensions"]
+      put true into tFacts["extensionsRead"]
+   catch tError
+      put empty into tFacts["extensions"]
+      put false into tFacts["extensionsRead"]
+   end try
+   try
+      put the fontNames into tFacts["fonts"]
+   catch tError
+      put empty into tFacts["fonts"]
+   end try
+   put (sReadOnly is true) into tFacts["readOnly"]
+   put sToolsOff into tFacts["toolsOff"]
+   return tFacts
+end mcbInfoFacts
+
+-- ide_info's report from pFacts (as mcbInfoFacts gives them), in short
+-- parts: the IDE and engine, the platform, the screens, the extensions
+-- and the fonts. A part with nothing found is left out, never guessed.
+-- With pAllFonts every font is named; else only how many there are.
+-- And, when the user has turned changes or tools off in the bridge's menu
+-- ("readOnly", "toolsOff"), which tools are refused.
+function mcbInfoText pFacts, pAllFonts
+   local tText, tLine, tIndex, tRect, tWorking, tNames, tName, tRecord, tWidgets, tLibraries, tOthers, tFonts
+   put "IDE and engine" & return & "- IDE:" && pFacts["ide"] into tText
+   if pFacts["ideVersion"] is not empty then
+      put ", version" && pFacts["ideVersion"] after tText
+   end if
+   put return & "- Engine: version" && pFacts["engine"] after tText
+   if pFacts["build"] is not empty then
+      put ", build" && pFacts["build"] after tText
+   end if
+
+   -- The platform, by the name people use and by the engine's own word,
+   -- which is what a script compares the platform with
+   put return & return & "Platform" & return & "- Platform:" after tText
+   switch pFacts["platform"]
+      case "Win32"
+         put " Windows (the platform is Win32)" after tText
+         break
+      case "MacOS"
+         put " macOS (the platform is MacOS)" after tText
+         break
+      case "HTML5"
+         put " a web browser (the platform is HTML5)" after tText
+         break
+      default
+         put space & pFacts["platform"] after tText
+   end switch
+   if pFacts["processor"] is not empty then
+      put return & "- Processor:" && pFacts["processor"] after tText
+   end if
+   if pFacts["system"] is not empty then
+      put return & "- System version:" && pFacts["system"] after tText
+   end if
+
+   -- The screens: each one's size and where it is, and what the system's
+   -- own bars leave of it for windows when that is less
+   put 0 into tIndex
+   put empty into tLine
+   repeat for each line tRect in pFacts["screens"]
+      add 1 to tIndex
+      if the number of items of tRect is not 4 then
+         next repeat
+      end if
+      put return & "- Screen" && tIndex & ":" && item 3 of tRect - item 1 of tRect && "by" && item 4 of tRect - item 2 of tRect && \
+            "pixels (rect" && tRect after tLine
+      put line tIndex of pFacts["working"] into tWorking
+      if the number of items of tWorking is 4 and tWorking is not tRect then
+         put "; without the system's bars" && tWorking after tLine
+      end if
+      put ")" after tLine
+   end repeat
+   if tLine is not empty then
+      put return & return & "Screens" & tLine after tText
+   end if
+
+   -- The extensions, by name: a widget's name is the kind make_changes
+   -- makes one by
+   if pFacts["extensionsRead"] is true then
+      if pFacts["extensions"] is an array then
+         put the keys of pFacts["extensions"] into tNames
+         sort lines of tNames
+      end if
+      repeat for each line tName in tNames
+         put pFacts["extensions"][tName] into tRecord
+         put "- " & tName into tLine
+         if tRecord["type"] is not "widget" and tRecord["type"] is not "library" and tRecord["type"] is not empty then
+            put " (" & tRecord["type"] & ")" after tLine
+         end if
+         if tRecord["title"] is not empty and tRecord["title"] is not tName then
+            put ":" && tRecord["title"] after tLine
+         end if
+         if tRecord["version"] is not empty then
+            put ", version" && tRecord["version"] after tLine
+         end if
+         switch tRecord["type"]
+            case "widget"
+               put tLine & return after tWidgets
+               break
+            case "library"
+               put tLine & return after tLibraries
+               break
+            default
+               put tLine & return after tOthers
+         end switch
+      end repeat
+      put return & return & "Extensions installed (" & the number of lines of tNames & ")" after tText
+      if tWidgets is not empty then
+         put return & "Widgets (a widget's widget_kind in make_changes):" & return & char 1 to -2 of tWidgets after tText
+      end if
+      if tLibraries is not empty then
+         put return & "Libraries:" & return & char 1 to -2 of tLibraries after tText
+      end if
+      if tOthers is not empty then
+         put return & "Other extensions:" & return & char 1 to -2 of tOthers after tText
+      end if
+   end if
+
+   -- The fonts: the engine also lists names of its own that stand for the
+   -- system's fonts, such as (Default), which are not fonts
+   repeat for each line tName in pFacts["fonts"]
+      if tName is not empty and char 1 of tName is not "(" then
+         put tName & return after tFonts
+      end if
+   end repeat
+   if tFonts is not empty then
+      delete the last char of tFonts
+      put return & return & "Fonts" & return & "-" && the number of lines of tFonts && "fonts are installed" after tText
+      if pAllFonts is true then
+         put ":" & return & tFonts after tText
+      else
+         put ". Call ide_info with fonts true for their names." after tText
+      end if
+   end if
+
+   -- What the user switched off in the bridge's menu
+   put empty into tLine
+   if pFacts["readOnly"] is true then
+      put mcbChangingTools() into tNames
+      replace return with ", " in tNames
+      put return & "- Read Only is on: the user turned changes off, and these tools are refused:" && tNames after tLine
+   end if
+   if pFacts["toolsOff"] is not empty then
+      put pFacts["toolsOff"] into tNames
+      replace comma with ", " in tNames
+      put return & "- Tools the user turned off, which are refused:" && tNames after tLine
+   end if
+   if tLine is not empty then
+      put return & return & "The bridge" & tLine after tText
+   end if
+   return tText
+end mcbInfoText
 
 -- The script open in the Script Editor, from the asker (the IDE's): an
 -- array with "object", "line" and "unapplied", or empty
@@ -1654,6 +2413,54 @@ private function mcbEditorNow
    end if
    return tContext
 end mcbEditorNow
+
+-- What scripts last put into the Message Box, which the error hook notes
+-- while the bridge is on (its msgChanged), as text for Claude that begins
+-- with a line end: the end of the last few texts, the newest last, each
+-- with how long ago and the object, handler and line that put it. Empty
+-- when nothing was put.
+private function mcbMessageBoxText
+   local tOutputs, tCount, tIndex, tObject, tFrom, tShown, tText, tError
+   if there is not a stack kErrorHook then
+      return empty
+   end if
+   try
+      dispatch function "mcbErrorHookOutputs" to stack kErrorHook
+      put the result into tOutputs
+   catch tError
+      return empty
+   end try
+   if tOutputs is not an array then
+      return empty
+   end if
+   put the number of elements of tOutputs into tCount
+   put return & "What scripts last put into the Message Box, the newest last (kept since the bridge was turned on):" into tText
+   repeat with tIndex = 1 to tCount
+      put tOutputs[tIndex]["target"] into tObject
+      put tObject into tFrom
+      try
+         if tObject is not empty and there is a tObject then
+            put mcbObjectLabel(tObject) into tFrom
+            if word 1 of tObject is not "stack" then
+               put " of stack" && quote & the short name of mcbStackOfObject(tObject) & quote after tFrom
+            end if
+         end if
+      catch tError
+         put tObject into tFrom
+      end try
+      put tOutputs[tIndex]["text"] into tShown
+      replace return with return & "  " in tShown
+      put return & "- " & the seconds - tOutputs[tIndex]["seconds"] && "seconds ago, from" && tFrom after tText
+      if tOutputs[tIndex]["handler"] is not empty then
+         put " (" & tOutputs[tIndex]["handler"] & ", line" && tOutputs[tIndex]["line"] & ")" after tText
+      end if
+      if tOutputs[tIndex]["cut"] is true then
+         put ", the end of a longer text" after tText
+      end if
+      put ":" & return & "  " & tShown after tText
+   end repeat
+   return tText
+end mcbMessageBoxText
 
 -- The newest error the error hook noted in a script of the user's (not
 -- one of the IDE's), as text for Claude: the engine's messages, then the
@@ -1725,7 +2532,7 @@ end mcbLastError
 -- stack of the IDE's: by the names mcbIsIDEStack knows them by, or by a
 -- file in the IDE's folders
 private function mcbNamesIDEStack pObject
-   local tName
+   local tName, tAt, tRest, tFile, tInFolder, tError
    repeat for each item tName in "rev,com.livecode.,org.openxtalk.,Message Box,Answer Dialog,Ask Dialog,Home"
       if pObject contains ("stack" && quote & tName) then
          return true
@@ -1734,6 +2541,26 @@ private function mcbNamesIDEStack pObject
    -- A main stack of the IDE's is named by its file, in the IDE's folders
    repeat for each item tName in "/Toolset/,/Plugins/,/Extensions/org.openxtalk.,/Extensions/com.livecode."
       if pObject contains tName then
+         return true
+      end if
+   end repeat
+   -- and wherever this IDE keeps them: each file the reference names, by
+   -- the folders the build library knows the IDE's stacks by
+   put pObject into tRest
+   repeat
+      put offset("stack" && quote, tRest) into tAt
+      if tAt is 0 then
+         exit repeat
+      end if
+      delete char 1 to tAt + 6 of tRest
+      put char 1 to offset(quote, tRest) - 1 of tRest into tFile
+      put false into tInFolder
+      try
+         put xtaBuildIsIDEFile(tFile) into tInFolder
+      catch tError
+         put false into tInFolder
+      end try
+      if tInFolder is true then
          return true
       end if
    end repeat
@@ -1796,8 +2623,8 @@ private function mcbToolReadStack pArguments
    end if
    put 0 into tCount
    repeat for each line tId in tIds
-      if tId is not an integer then
-         return mcbResult("An id is a whole number, as the outline gives it.", true)
+      if not mcbIsAnId(tId) then
+         return mcbResult("An id is a whole number from 1, as the outline gives it.", true)
       end if
       put empty into tObject
       if there is a card id tId of tStack then
@@ -1901,9 +2728,9 @@ private function mcbWithScriptHint pText
    return pText
 end mcbWithScriptHint
 
--- A picture of a card as it looks now, as the assistant takes it
 -- A picture of a card as it looks now, as the assistant takes it, or of
--- one control of it (id); with labels, each control's id drawn on it
+-- one control of it (id); with labels, each control's id drawn on it. A
+-- card's own id given as id is that card.
 private function mcbToolLookAtCard pArguments
    local tTarget, tStack, tCard, tCardId, tId, tObject, tLabel, tWidth, tHeight, tScale, tSize, tData, tError, tResult, tLabels
    put mcbTarget(mcbArg(pArguments, "stack")) into tTarget
@@ -1914,15 +2741,19 @@ private function mcbToolLookAtCard pArguments
    put word 1 to -1 of mcbArg(pArguments, "card") into tCardId
    put word 1 to -1 of mcbArg(pArguments, "id") into tId
    put mcbArg(pArguments, "labels") is "true" into tLabels
+   if mcbIsAnId(tId) and (tCardId is empty or tCardId is tId) and there is a card id tId of tStack then
+      put tId into tCardId
+      put empty into tId
+   end if
    if tCardId is empty then
       put the long id of this card of tStack into tCard
-   else if tCardId is an integer and there is a card id tCardId of tStack then
+   else if mcbIsAnId(tCardId) and there is a card id tCardId of tStack then
       put the long id of card id tCardId of tStack into tCard
    else
       return mcbResult("The stack" && quote & the short name of tStack & quote && "has no card with the id" && tCardId & ".", true)
    end if
    if tId is not empty then
-      if tId is not an integer or there is not a control id tId of tStack then
+      if not mcbIsAnId(tId) or there is not a control id tId of tStack then
          return mcbResult("The stack" && quote & the short name of tStack & quote && "has no control with the id" && tId & ".", true)
       end if
       put the long id of control id tId of tStack into tObject
@@ -1993,7 +2824,9 @@ private function mcbWithIds pData, pCard, pScale, pSize
       set the rect of image "Card" of tStack to 0, 0, item 1 of pSize, item 2 of pSize
       repeat with tIndex = 1 to the number of controls of pCard
          put the long id of control tIndex of pCard into tControl
-         if not the visible of tControl then
+         -- (a control in a hidden group is visible by its own property,
+         -- and its outline was drawn over nothing)
+         if not the effective visible of tControl then
             next repeat
          end if
          put the rect of tControl into tRect
@@ -2036,66 +2869,19 @@ private function mcbWithIds pData, pCard, pScale, pSize
    return tData
 end mcbWithIds
 
-private function mcbToolDictionary pTerm
-   local tTerm, tEntries, tError, tNear, tText
-   put word 1 to -1 of pTerm into tTerm
-   if tTerm is empty then
-      return mcbResult("Give the term to look up.", true)
-   end if
-   try
-      put ideDocsFetchLCSData(tTerm) into tEntries
-      if the number of elements of tEntries is 0 and word 1 of tTerm is "the" and the number of words of tTerm > 1 then
-         put word 2 to -1 of tTerm into tTerm
-         put ideDocsFetchLCSData(tTerm) into tEntries
-      end if
-   catch tError
-      return mcbResult("The Dictionary cannot be read here.", true)
-   end try
-   put xtaDictionaryText(tTerm, tEntries) into tText
-   if the number of elements of tEntries is 0 then
-      put xtaNearest(tTerm, mcbDictionaryNames(), kNearestEntries) into tNear
-      if tNear is not empty then
-         replace return with ", " in tNear
-         put return & "The entries with the nearest names:" && tNear & "." after tText
-      end if
-   end if
-   return mcbResult(tText, false)
+-- The Dictionary: the entry named by term, of xTalk Script or of any
+-- library the IDE's Dictionary holds (the data grid's, an installed
+-- extension's or widget's), or with search a short list of the entries
+-- that have its words, which type, library and new_only narrow. The
+-- assistant's core does it (xtaDictionaryLookup), as for the assistant's
+-- own tool: every library is read there, and a term with no entry is
+-- answered with where it was looked for and the entries nearest it.
+private function mcbToolDictionary pArguments
+   local tAnswer
+   put xtaDictionaryLookup(mcbArg(pArguments, "term"), mcbArg(pArguments, "search"), mcbArg(pArguments, "type"), \
+         mcbArg(pArguments, "library"), mcbArg(pArguments, "new_only")) into tAnswer
+   return mcbResult(tAnswer["text"], tAnswer["error"])
 end mcbToolDictionary
-
--- The names of the xTalk Script entries of the Dictionary, one per line,
--- read once from the IDE's documentation database (empty when it cannot
--- be read)
-private function mcbDictionaryNames
-   local tConnection, tNames, tEntries, tIndex, tError
-   if sDictionaryNames is not empty then
-      return sDictionaryNames
-   end if
-   try
-      ideDocsInitialize
-      put the result into tConnection
-      if tConnection is an integer then
-         put revDataFromQuery(tab, return, tConnection, \
-               "SELECT DISTINCT entry_name FROM dictionary_data WHERE library_name = 'LiveCode Script'") into tNames
-         if tNames begins with "revdberr" then
-            put empty into tNames
-         end if
-      end if
-   catch tError
-      put empty into tNames
-   end try
-   if tNames is empty then
-      try
-         put ideDocsFetchLCSEntries() into tEntries
-         repeat with tIndex = 1 to the number of elements of tEntries
-            put tEntries[tIndex]["display name"] & return after tNames
-         end repeat
-      catch tError
-         put empty into tNames
-      end try
-   end if
-   put tNames into sDictionaryNames
-   return tNames
-end mcbDictionaryNames
 
 private function mcbToolCheck pCode
    local tCheck, tText, tLine
@@ -2148,8 +2934,8 @@ private function mcbScriptObject pStackName, pId
    put word 1 to -1 of pId into pId
    if pId is empty or pId is "stack" then
       put tStack into tResult["object"]
-   else if pId is not an integer then
-      put "An id is a whole number, as read_stack gives it (or stack, for the stack's own script)." into tResult["problem"]
+   else if not mcbIsAnId(pId) then
+      put "An id is a whole number from 1, as read_stack gives it (or stack, for the stack's own script)." into tResult["problem"]
       return tResult
    else if there is a card id pId of tStack then
       put the long id of card id pId of tStack into tResult["object"]
@@ -2163,6 +2949,14 @@ private function mcbScriptObject pStackName, pId
    put mcbObjectLabel(tResult["object"]) into tResult["label"]
    return tResult
 end mcbScriptObject
+
+-- True when pValue can be an object's id: a whole number from 1 to the
+-- largest id there is. The engine takes 0, and a number past the largest,
+-- for the current card or the first control: as an id, 0 read, or changed,
+-- an object that Claude had not named.
+private function mcbIsAnId pValue
+   return pValue is an integer and pValue >= 1 and pValue <= 4294967295
+end mcbIsAnId
 
 -- An object as the user would name it: its type, name and id. A stack
 -- whose hcAddressing is true (every stack imported from HyperCard) names
@@ -2201,12 +2995,20 @@ end mcbScriptOf
 -- getprop, setprop, before, after; "private" before it), tab, name, tab,
 -- first line, tab, last line. Read from the text, so that a script that
 -- does not compile has them too: a handler begins at a line whose first
--- word is its kind and ends at "end" and its name.
+-- word is its kind and ends at "end" and its name. What is inside a block
+-- comment (/* to */, over as many lines as it likes) is not code: a line
+-- of a header that begins "on Windows" is no handler, and neither is one
+-- that was commented out.
 private function mcbHandlers pScript
-   local tLineNo, tLine, tKind, tName, tStart, tList, tWords
+   local tLineNo, tLine, tKind, tName, tStart, tList, tWords, tInComment
    put 0 into tLineNo
+   put false into tInComment
    repeat for each line tLine in pScript
       add 1 to tLineNo
+      -- Only a line that a block comment touches is read sign by sign
+      if tInComment or tLine contains "/*" then
+         put mcbLineCode(tLine, tInComment) into tLine
+      end if
       put word 1 to -1 of tLine into tWords
       if tName is empty then
          if matchText(tWords, "(?i)^((?:private\s+)?(?:on|command|function|getprop|setprop|before|after))\s+([^\s(]+)", tKind, tName) then
@@ -2228,6 +3030,57 @@ private function mcbHandlers pScript
    end if
    return tList
 end mcbHandlers
+
+-- The code of one line of a script: the line without its block comments,
+-- a space where each was. xInComment says whether the line begins inside
+-- one, and comes back saying whether it ends inside one. As the engine
+-- reads a script: a /* inside a quoted literal opens nothing, and neither
+-- does one after --, # or //, where the rest of the line is a comment
+-- already, or after the backslash that carries a statement on to the next
+-- line; the comment ends at the first */ after its opening slash (so /*/
+-- is a whole comment), and can end on the line it began on.
+private function mcbLineCode pLine, @xInComment
+   local tOut, tAt, tLength, tChar, tPair, tEnd
+   put the number of chars of pLine into tLength
+   put 1 into tAt
+   repeat while tAt <= tLength
+      if xInComment then
+         put offset("*/", pLine, tAt - 1) into tEnd
+         if tEnd is 0 then
+            -- The rest of the line is comment
+            return tOut
+         end if
+         put false into xInComment
+         put space after tOut
+         add tEnd + 1 to tAt
+         next repeat
+      end if
+      put char tAt of pLine into tChar
+      if tChar is quote then
+         -- A literal, to its closing quote or the end of the line
+         put offset(quote, pLine, tAt) into tEnd
+         if tEnd is 0 then
+            return tOut & char tAt to -1 of pLine
+         end if
+         put char tAt to tAt + tEnd of pLine after tOut
+         add tEnd + 1 to tAt
+         next repeat
+      end if
+      put char tAt to tAt + 1 of pLine into tPair
+      if tChar is "#" or tChar is backslash or tPair is "--" or tPair is "//" then
+         return tOut
+      end if
+      if tPair is "/*" then
+         -- (its star may be the one that closes it)
+         put true into xInComment
+         add 1 to tAt
+         next repeat
+      end if
+      put tChar after tOut
+      add 1 to tAt
+   end repeat
+   return tOut
+end mcbLineCode
 
 -- The lines of pHandlers named pName (any kind), one per line
 private function mcbHandlersNamed pHandlers, pName
@@ -2348,13 +3201,18 @@ private function mcbToolSearchScripts pArguments
    end if
    put mcbArg(pArguments, "regex") is "true" into tRegex
    if tRegex then
-      if char 1 to 2 of tText is not "(?" then
+      -- Case is ignored, as the tool says, unless the pattern begins by
+      -- setting flags of its own ((?i), (?-i), (?s), (?m-i:...)). Any
+      -- other pattern that begins "(?", such as (?:a|b), was left as it
+      -- was, and so took the case into account without a word.
+      if not matchText(tText, "^\(\?[imsxUXJ-]+[):]") then
          put "(?i)" & tText into tText
       end if
       try
          get matchText("", tText)
       catch tError
-         return mcbResult("The regular expression cannot be read:" && line 1 of tError, true)
+         return mcbResult("The text is not a regular expression that can be read: look for a bracket that is not closed, or a sign such as ( [ * + ? that needs a backslash before it. " & \
+               "To find the text just as it is written, leave regex out.", true)
       end try
    end if
    if word 1 to -1 of mcbArg(pArguments, "stack") is empty then
@@ -2616,7 +3474,7 @@ private function mcbToolEditScript pArguments
       return mcbResult(tApplied["error"], true)
    end if
    return mcbResult(tWhat & ". The script now has" && the number of lines of tNew && "lines (line numbers after the edit have moved: read again before another edit by lines)." & \
-         return & "This is change" && tApplied["entry"] & "; undo_changes takes it back.", false)
+         return & mcbHowToUndo(tApplied["entry"], "it back"), false)
 end mcbToolEditScript
 
 -- pScript without lines pFrom to pTo
@@ -2674,10 +3532,16 @@ end mcbTrimEnd
 --------------------------------------------------------------------------------
 -- The tools that change, run and save
 
+-- What the scripts that make_changes installed seem to use that cannot be
+-- undone (xtaRiskScan's words, one per line): a change is made at once,
+-- with no question, so the question before a run that may run them says
+-- it (mcbToolRunCode)
+local sScriptRisks
+
 -- A batch of changes, checked (a mistake goes back with nothing changed),
 -- then made whole or not at all, and journaled for undo_changes
 private function mcbToolMakeChanges pArguments
-   local tPlan, tApplied, tText, tChange, tMoved
+   local tPlan, tApplied, tText, tChange, tMoved, tRisk
    -- A script copied from a cut read would put the cut one in place of the
    -- whole
    repeat for each element tChange in mcbChangesOf(pArguments)
@@ -2695,16 +3559,26 @@ private function mcbToolMakeChanges pArguments
       return mcbResult(tApplied["error"], true)
    end if
    put tApplied["text"] into tText
+   -- What the batch held that nothing reads (a misspelt member)
+   if tPlan["notes"] is not empty then
+      put return & "Note:" && tPlan["notes"] after tText
+   end if
+   repeat for each line tRisk in tPlan["risks"]
+      if tRisk is not among the lines of sScriptRisks then
+         put tRisk & return after sScriptRisks
+      end if
+   end repeat
    -- A new stack whose rect put part of its window off the screen (0,0,...
-   -- hides its title bar above it) is moved whole onto the screen
+   -- hides its title bar above it) or under the IDE's menu bar and Tools
+   -- palette (100,100,... does) is moved to where all of it can be seen
    if tPlan["newStack"] is true and there is a stack tPlan["name"] then
-      xtaKeepOnScreen the long id of stack tPlan["name"], false
+      xtaKeepClear the long id of stack tPlan["name"]
       put the result into tMoved
       if tMoved is not empty then
-         put return & "Its window was moved to" && tMoved & ", so that all of it, its title bar too, is on the screen." after tText
+         put return & "Its window was moved to" && tMoved & ", so that all of it, its title bar too, is on the screen and clear of the IDE's menu bar and Tools palette." after tText
       end if
    end if
-   put return & "This is change" && tApplied["entry"] & "; undo_changes takes it back." after tText
+   put return & mcbHowToUndo(tApplied["entry"], "it back") after tText
    return mcbResult(tText, false)
 end mcbToolMakeChanges
 
@@ -2726,13 +3600,16 @@ end mcbChangesOf
 -- undo_changes goes back to), after the user says yes in OXT-Beyond, every
 -- time (unless they chose not to be asked: mcbAllow). The sandbox is a hidden stack in this same engine, so its code can
 -- do whatever the IDE can; and xtaRiskScan reads the code's text, which
--- code can always word so that it is not seen ("the shell of", a "do" of
--- text it builds, a handler the code calls), so it only says what the
--- code seems to use. In the xTalk Assistant the user reads the code in
+-- code can always word so that it is not seen (text that it builds and
+-- runs, a handler the code calls), so it only says what the code seems
+-- to use, and the question says what keeps the scan from seeing more (a
+-- stack named, a message sent, a handler that is not in the code, and
+-- what the scripts that make_changes installed seem to use). In the
+-- xTalk Assistant the user reads the code in
 -- its window before Run; through the bridge, Claude's app may have been
 -- told to allow every call, so this question is the user's only look.
 private function mcbToolRunCode pArguments
-   local tRun, tRisks, tTitle, tDetail, tRan, tText, tParts, tLong, tMax, tPaused
+   local tRun, tRisks, tTitle, tDetail, tRan, tText, tParts, tLong, tMax, tPaused, tUnseen
    put xtaRunPlan(pArguments, mcbWorkStack()) into tRun
    if tRun["ok"] is not true then
       return mcbResult("Nothing ran:" && tRun["problems"], true)
@@ -2740,8 +3617,20 @@ private function mcbToolRunCode pArguments
    put "Claude asks to run code." into tTitle
    if tRun["risks"] is not empty then
       put tRun["risks"] into tRisks
+      replace "the user's stacks" with "your open stacks" in tRisks
       replace return with ", " in tRisks
       put "It seems to use" && tRisks & ", and what it does there cannot be undone." & return into tDetail
+      mcbSandboxStacksNote tRun, tDetail
+   end if
+   if tRun["unseen"] is not empty then
+      put tRun["unseen"] into tUnseen
+      replace return with ", " in tUnseen
+      put "The check cannot see all that it does: it" && tUnseen & "." & return after tDetail
+      if sScriptRisks is not empty then
+         put word 1 to -1 of sScriptRisks into tRisks
+         replace return with ", " in tRisks
+         put "Scripts that Claude put into your stacks earlier seem to use" && tRisks & ", and this code may run them." & return after tDetail
+      end if
    end if
    put tRun["label"] & "." && "It can do anything " & mcbHostName() & " can: run it only if you know what it does." after tDetail
    put tDetail into tParts["prose"]
@@ -2794,10 +3683,59 @@ private function mcbToolRunCode pArguments
       put return & tPaused && "(It was paused before this run.)" after tText
    end if
    if tRan["entry"] is not empty then
-      put return & "This is change" && tRan["entry"] & "; undo_changes takes the stack back to before the run." after tText
+      put return & mcbHowToUndo(tRan["entry"], "the stack back to before the run") after tText
    end if
+   put mcbRunsOtherChanges(tRan) after tText
    return mcbResult(tText, tRan["ok"] is not true)
 end mcbToolRunCode
+
+-- The first line of the question before a run that uses the user's stacks,
+-- those other than the one it runs on (pRun, xtaRunPlan's): the stacks it
+-- can change are saved first (by a run on a stack when "savesOthers" says
+-- so) and the change can be undone (xtaRunCode), so xDetail says
+-- that of them, and "cannot be undone" only of what else the run uses
+private command mcbSandboxStacksNote pRun, @xDetail
+   local tLimit, tRisk, tOthers, tError
+   if (pRun["where"] is not "sandbox" and pRun["savesOthers"] is not true) or "the user's stacks" is not among the lines of pRun["risks"] then
+      exit mcbSandboxStacksNote
+   end if
+   try
+      put xtaRunCheckpointLimit() into tLimit
+   catch tError
+      -- (a build library from before these checkpoints: as it was)
+      exit mcbSandboxStacksNote
+   end try
+   repeat for each line tRisk in pRun["risks"]
+      if tRisk is not "the user's stacks" then
+         put tRisk & ", " after tOthers
+      end if
+   end repeat
+   put "It seems to use your open stacks. A copy of each one it can change is saved first (" & tLimit && "at most), and what it changes there can be undone." & \
+         return into xDetail
+   if tOthers is not empty then
+      delete char -2 to -1 of tOthers
+      put "It also seems to use" && tOthers & ", and what it does there cannot be undone." & return after xDetail
+   end if
+end mcbSandboxStacksNote
+
+-- A run that changed more than one of the user's stacks has
+-- a change for each stack (the run's "entries"), and the line that names
+-- its change names the first alone: this says which the others are
+private function mcbRunsOtherChanges pRan
+   local tOthers
+   put line 2 to -1 of pRan["entries"] into tOthers
+   if tOthers is empty then
+      return empty
+   end if
+   if the number of lines of tOthers is 1 then
+      put "is change" && tOthers into tOthers
+   else
+      replace return with ", " in tOthers
+      put "are changes" && tOthers into tOthers
+   end if
+   return return & "That change is the first of these stacks alone. The next, in the order they are named," && tOthers & \
+         ": undo_changes takes each stack back by its own number, given as entry."
+end mcbRunsOtherChanges
 
 -- Saves a stack (its main stack, with its substacks) to its file, after
 -- the user says yes in OXT-Beyond, every time (unless they chose not to be
@@ -2805,7 +3743,7 @@ end mcbToolRunCode
 -- stack never saved otherwise waited on a file dialog of the system's,
 -- which Claude cannot answer and during which the engine reads no socket)
 private function mcbToolSaveStack pStackName, pFile, pNewName
-   local tTarget, tMain, tName, tFile, tDetail, tDone, tError, tAs, tTitle, tProblem, tOldName
+   local tTarget, tMain, tName, tFile, tDetail, tDone, tError, tFailed, tAs, tTitle, tProblem, tOldName
    put mcbTarget(pStackName) into tTarget
    if tTarget["problem"] is not empty then
       return mcbResult("Nothing was saved:" && tTarget["problem"], true)
@@ -2867,6 +3805,9 @@ private function mcbToolSaveStack pStackName, pFile, pNewName
       end if
       put the result into tDone
    catch tError
+      put true into tFailed
+   end try
+   if tFailed is true then
       -- Without the IDE (the tests): the engine's own save, which needs a
       -- file
       put empty into tDone
@@ -2879,7 +3820,7 @@ private function mcbToolSaveStack pStackName, pFile, pNewName
          save tMain
          put the result into tDone
       end if
-   end try
+   end if
    put the effective filename of tMain into tFile
    if tDone is "Cancelled" or tDone is not empty or tFile is empty or there is not a file tFile or (tAs is not empty and not mcbSamePath(tFile, tAs)) then
       if tOldName is not empty and there is a tMain then
@@ -2907,7 +3848,9 @@ private function mcbNewNameProblem pName, pFile
    if pName contains quote or pName contains return or the number of chars of word 1 to -1 of pName is 0 then
       return "a stack's name has no quotes or line breaks, and is not empty."
    end if
-   if there is a stack pName then
+   -- (among the stacks in memory: "there is a stack" goes on to look for
+   -- a file of that name, and loads the one it finds)
+   if xtaBuildStackInMemory(pName) is not empty then
       return "a stack named" && quote & pName & quote && "is open already."
    end if
    if pName begins with "rev" or pName begins with "com.livecode." or pName begins with "org.openxtalk." \
@@ -2920,37 +3863,148 @@ end mcbNewNameProblem
 --------------------------------------------------------------------------------
 -- The stacks Claude made, and closing a stack
 
+-- A stack that Claude's calls made is remembered by its name, and a name
+-- does not tell it from another stack: the user may delete it and make
+-- one of their own under that name, which close_stack then closed without
+-- a question. So with the name goes a mark of what the stack held when
+-- the call that made or changed it was over (mcbMadeMark); and the names
+-- of the made stacks that held nothing else before the call going on
+local sMadeMarks, sMadeMatched
+
+-- The most cards and controls of a stack that its mark tells of
+constant kMaxMarkCards = 50
+constant kMaxMarkControls = 200
+
 -- The names of the main stacks in memory, one per line
 private function mcbMainStackNames
+   local tName
+   -- Asked before a tool that may make stacks or change them: which of
+   -- the stacks Claude's calls made still hold only what its calls left
+   -- in them. Only those are marked again after this call
+   -- (mcbNoteMadeStacks)
+   put empty into sMadeMatched
+   repeat for each key tName in sMadeStacks
+      if mcbIsMade(tName) then
+         put tName & return after sMadeMatched
+      end if
+   end repeat
    return the mainStacks
 end mcbMainStackNames
 
 -- Notes the user's main stacks in memory now that were not before (one
--- name per line in pBefore) as Claude's (close_stack)
+-- name per line in pBefore) as Claude's (close_stack), each with its mark;
+-- and marks again the ones made before that this call may have changed
 private command mcbNoteMadeStacks pBefore
    local tName
    repeat for each line tName in the mainStacks
-      if tName is not among the lines of pBefore and there is a stack tName then
+      if there is not a stack tName then
+         next repeat
+      end if
+      if tName is not among the lines of pBefore then
          if not mcbIsIDEStack(the long id of stack tName) then
             put true into sMadeStacks[tName]
+            put mcbMadeMark(the long id of stack tName) into sMadeMarks[tName]
          end if
+      else if sMadeStacks[tName] is true and tName is among the lines of sMadeMatched then
+         put mcbMadeMark(the long id of stack tName) into sMadeMarks[tName]
       end if
    end repeat
+   put empty into sMadeMatched
 end mcbNoteMadeStacks
 
 private command mcbRenameMade pOld, pNew
    if sMadeStacks[pOld] is true then
       delete variable sMadeStacks[pOld]
+      delete variable sMadeMarks[pOld]
       put true into sMadeStacks[pNew]
+      if there is a stack pNew then
+         put mcbMadeMark(the long id of stack pNew) into sMadeMarks[pNew]
+      end if
    end if
 end mcbRenameMade
+
+-- True when the main stack named pName is one that Claude's calls made and
+-- holds nothing that they did not leave in it: every card and control it
+-- has now is in its mark, by id and name (it may have fewer: an undo takes
+-- some away). One that is gone, or that holds something else (another
+-- stack of that name, or this one with the user's work in it), is
+-- forgotten: it is the user's, and close_stack asks about it.
+private function mcbIsMade pName
+   local tLine, tMark
+   if sMadeStacks[pName] is not true then
+      return false
+   end if
+   put sMadeMarks[pName] into tMark
+   if tMark is not empty and pName is among the lines of the mainStacks then
+      repeat for each line tLine in mcbMadeMark(the long id of stack pName)
+         if tLine is not among the lines of tMark then
+            put empty into tMark
+            exit repeat
+         end if
+      end repeat
+      if tMark is not empty then
+         return true
+      end if
+   end if
+   delete variable sMadeStacks[pName]
+   delete variable sMadeMarks[pName]
+   return false
+end mcbIsMade
+
+-- What a main stack holds, one thing per line: itself and each of its
+-- substacks, their cards by id, and their controls by id and name (of the
+-- first kMaxMarkCards cards and kMaxMarkControls controls: a stack of
+-- thousands of cards is not walked whole). Scripts and other properties
+-- are no part of it, so that what Claude's other tools do to a stack it
+-- made (a script edited, a picture taken) leaves the mark as it is.
+private function mcbMadeMark pStack
+   local tMark, tStacks, tStack, tSub, tName, tCardId, tCardCount, tControlCount, tIndex, tControl, tError
+   put the long id of pStack into tStacks
+   repeat for each line tSub in the substacks of pStack
+      put return & the long id of stack tSub of pStack after tStacks
+   end repeat
+   put 0 into tCardCount
+   put 0 into tControlCount
+   repeat for each line tStack in tStacks
+      try
+         put the short name of tStack into tName
+         put "stack" && tName & return after tMark
+         repeat for each line tCardId in the cardIds of tStack
+            add 1 to tCardCount
+            if tCardCount > kMaxMarkCards or tControlCount >= kMaxMarkControls then
+               exit repeat
+            end if
+            put tName & ": card" && tCardId & return after tMark
+            repeat with tIndex = 1 to the number of controls of card id tCardId of tStack
+               add 1 to tControlCount
+               if tControlCount > kMaxMarkControls then
+                  exit repeat
+               end if
+               put the long id of control tIndex of card id tCardId of tStack into tControl
+               put tName & ":" && the id of tControl && the short name of tControl & return after tMark
+            end repeat
+         end repeat
+      catch tError
+         put "?" && the milliseconds & return after tMark
+      end try
+   end repeat
+   return tMark
+end mcbMadeMark
 
 -- True when the IDE has the stack as changed since it was last saved; a
 -- stack never saved counts as changed
 private function mcbHasUnsavedChanges pStack
+   -- Not known (no IDE to ask, as in the tests) is taken as changed
+   return mcbUnsavedState(pStack) is not "saved"
+end mcbHasUnsavedChanges
+
+-- Whether pStack, a main stack, holds changes that its file does not:
+-- "changed" (it was never saved, or the IDE marked it or one of its
+-- substacks as edited), "saved", or "unknown" where there is no IDE to ask
+private function mcbUnsavedState pStack
    local tEdited, tError, tName, tNames
    if the effective filename of pStack is empty then
-      return true
+      return "changed"
    end if
    -- The IDE marks the stack an object is in, so a substack's changes are
    -- its own: the main stack and each substack are asked about
@@ -2962,15 +4016,14 @@ private function mcbHasUnsavedChanges pStack
       try
          put revIDEStackIsEdited(tName) into tEdited
       catch tError
-         -- Without the IDE (the tests): not known, so taken as changed
-         return true
+         return "unknown"
       end try
       if tEdited is true then
-         return true
+         return "changed"
       end if
    end repeat
-   return false
-end mcbHasUnsavedChanges
+   return "saved"
+end mcbUnsavedState
 
 -- Closes a main stack of the user's (with its substacks) and takes it out
 -- of memory, with messages locked so that none of its handlers runs (a
@@ -2979,7 +4032,7 @@ end mcbHasUnsavedChanges
 -- the temporary folder; any other is asked about (and, when it has changes
 -- not saved, always, even with asking off: they are lost)
 private function mcbToolCloseStack pStackName
-   local tTarget, tMain, tName, tFile, tMade, tDetail, tLoses, tCopy, tError, tAllowed
+   local tTarget, tMain, tName, tFile, tMade, tDetail, tLoses, tCopy, tError, tAllowed, tStacks
    if pStackName is empty then
       return mcbResult("Nothing was closed: name the stack to close (list_stacks names them).", true)
    end if
@@ -2989,8 +4042,13 @@ private function mcbToolCloseStack pStackName
    end if
    put mcbMainStackOf(tTarget["stack"]) into tMain
    put the short name of tMain into tName
+   if the cantDelete of tMain is true then
+      -- (the engine refused it once the user had been asked)
+      return mcbResult("Nothing was closed: the stack" && quote & tName & quote && "is set not to be deleted (its cantDelete is true), and" && \
+            "the engine does not close such a stack. If the user wants it closed, set that to false first (make_changes).", true)
+   end if
    put the effective filename of tMain into tFile
-   put (sMadeStacks[tName] is true and tFile is empty) into tMade
+   put (mcbIsMade(tName) and tFile is empty) into tMade
    if not tMade then
       put mcbHasUnsavedChanges(tMain) into tLoses
       if tFile is empty then
@@ -3021,14 +4079,25 @@ private function mcbToolCloseStack pStackName
          put empty into tCopy
       end try
    end if
+   -- The stack and its substacks, by name: they are named to the IDE once
+   -- they are gone, when nothing can be asked of them any more
+   put tName into tStacks
+   if the substacks of tMain is not empty then
+      put return & the substacks of tMain after tStacks
+   end if
+   mcbTellIDEOfClose true, tMain, tStacks
    try
       lock messages
       delete tMain
       unlock messages
    catch tError
       unlock messages
-      return mcbResult("The stack" && quote & tName & quote && "was not closed:" && line 1 of tError, true)
+      return mcbResult("The stack" && quote & tName & quote && "was not closed:" && xtaThrownText(tError), true)
    end try
+   mcbTellIDEOfClose false, tMain, tStacks
+   -- What was changed in it can no longer be undone, and must not be
+   -- undone into another stack that is given its name later
+   xtaBuildStackGone tName
    if sMadeStacks[tName] is true then
       delete variable sMadeStacks[tName]
    end if
@@ -3042,12 +4111,49 @@ private function mcbToolCloseStack pStackName
    return mcbResult("Closed the stack" && quote & tName & quote & ".", false)
 end mcbToolCloseStack
 
+-- Tells the IDE what its own "close and remove from memory" tells it
+-- (revIDERemoveFromMemory), which close_stack left out: the stack was
+-- deleted with messages locked, so the IDE's windows heard nothing and
+-- went on showing it. With pBefore, while the main stack pMain (a long id)
+-- is still there: the Script Editor and the Inspector let go of it. After
+-- it has gone: those who asked to hear of ideDestroyStack are told, the
+-- Application Browser takes pStacks (the main stack's name, then its
+-- substacks', a line each) off its list, and the IDE forgets that they
+-- had changes not saved, so that a new stack of the same name does not
+-- start as changed. Each call is in "try": where there is no IDE (the
+-- tests) nothing answers, and one window that fails does not keep the
+-- others from hearing.
+private command mcbTellIDEOfClose pBefore, pMain, pStacks
+   local tError, tName
+   if pBefore then
+      try
+         revIDEHandleObjectDeleted pMain
+      catch tError
+      end try
+      exit mcbTellIDEOfClose
+   end if
+   try
+      ideMessageSend "ideDestroyStack", pMain
+   catch tError
+   end try
+   try
+      revIDEAppBrowserStacksRemoved pStacks
+   catch tError
+   end try
+   repeat for each line tName in pStacks
+      try
+         revIDESetUnedited tName
+      catch tError
+      end try
+   end repeat
+end mcbTellIDEOfClose
+
 -- The file save_stack saves pStack as, from the path Claude gave: an array
 -- with "file" (a full path with slashes, and a stack file's extension), or
 -- "problem". It replaces no file but the stack's own: a path Claude was
 -- misled into giving, or got wrong, takes nothing the user has.
 private function mcbSaveAsFile pPath, pStack
-   local tResult, tPath, tFolder, tLower, tExtension, tFound
+   local tResult, tPath, tFolder, tLower, tExtension, tFound, tError
    put pPath into tPath
    replace backslash with slash in tPath
    if not (char 1 of tPath is slash or matchText(tPath, "^[A-Za-z]:/")) then
@@ -3061,7 +4167,8 @@ private function mcbSaveAsFile pPath, pStack
    end if
    put toLower(tPath) into tLower
    put false into tFound
-   repeat for each item tExtension in ".oxtstack,.livecode,.rev,.livecodescript"
+   -- (the extensions the IDE's own Save As takes: revIDESaveAsFilePath)
+   repeat for each item tExtension in ".oxtstack,.livecode,.rev,.livecodescript,.oxtscript"
       if tLower ends with tExtension then
          put true into tFound
       end if
@@ -3084,6 +4191,20 @@ private function mcbSaveAsFile pPath, pStack
    end if
    if there is a folder tPath then
       put quote & tPath & quote && "is a folder." into tResult["problem"]
+      return tResult
+   end if
+   -- A stack whose file is in one of the IDE's own folders counts as the
+   -- IDE's (mcbIsIDEStack): saved there, the user's stack would be out
+   -- of reach of every tool from then on, this one too
+   put false into tFound
+   try
+      put xtaBuildIsIDEFile(tPath) into tFound
+   catch tError
+      put false into tFound
+   end try
+   if tFound is true then
+      put "the folder" && quote & tFolder & quote && "is one of the IDE's own, and a stack saved there would count as the IDE's: " & \
+            "these tools could not read, change or save it again. Save it in another folder, or ask the user to save it there themselves." into tResult["problem"]
       return tResult
    end if
    if there is a file tPath and not mcbSamePath(tPath, the effective filename of pStack) then
@@ -3111,6 +4232,16 @@ private function mcbToolListChanges
    local tEntries, tIndex, tText
    put xtaBuildEntries() into tEntries
    repeat with tIndex = 1 to the number of elements of tEntries
+      if tEntries[tIndex]["state"] is "closed" then
+         -- (its stack was closed since: xtaBuildStackGone)
+         put tEntries[tIndex]["number"] & ":" && tEntries[tIndex]["summary"] && "(its stack was closed since, so it cannot be undone)" & return after tText
+         next repeat
+      end if
+      if tEntries[tIndex]["state"] is "lost" then
+         -- (a run whose checkpoint was gone when it was to be undone)
+         put tEntries[tIndex]["number"] & ":" && tEntries[tIndex]["summary"] && "(its saved copy is gone, so it cannot be undone)" & return after tText
+         next repeat
+      end if
       put tEntries[tIndex]["number"] & ":" && tEntries[tIndex]["summary"] && "(" & tEntries[tIndex]["state"] & ")" & return after tText
    end repeat
    if tText is empty then
@@ -3130,8 +4261,9 @@ private function mcbToolUndo pEntry
 end mcbToolUndo
 
 -- The newest change still applied, undone (the plugin's menu); the
--- user is asked only when they changed something since. Its text is for
--- the user, not the model.
+-- user is asked only when they changed something since, or when the newest
+-- cannot be undone, its stack not being open, and an earlier one would be.
+-- Its text is for the user, not the model.
 function mcbUndoLast
    local tUndone
    put mcbUndo(empty, true, true) into tUndone
@@ -3140,12 +4272,20 @@ end mcbUndoLast
 
 -- pForUser: the text is for the user (the plugin's menu), not the model
 private function mcbUndo pEntry, pAsk, pForUser
-   local tEntries, tIndex, tUndone, tResult
+   local tEntries, tIndex, tUndone, tResult, tTitle, tWhat, tLater, tNext, tInstead
    put xtaBuildEntries() into tEntries
    if pEntry is empty then
+      -- The newest, and the newest whose stack is open: they are not the
+      -- same when a stack was closed or renamed and nobody told the journal
       repeat with tIndex = the number of elements of tEntries down to 1
-         if tEntries[tIndex]["state"] is "applied" then
+         if tEntries[tIndex]["state"] is not "applied" then
+            next repeat
+         end if
+         if pEntry is empty then
             put tEntries[tIndex]["number"] into pEntry
+         end if
+         if tEntries[tIndex]["main"] is among the lines of the mainStacks then
+            put tEntries[tIndex]["number"] into tNext
             exit repeat
          end if
       end repeat
@@ -3153,6 +4293,24 @@ private function mcbUndo pEntry, pAsk, pForUser
          put false into tResult["ok"]
          put "There is nothing to undo." into tResult["text"]
          return tResult
+      end if
+      -- The menu stayed on such a change, and those before it could not be
+      -- reached from there. It goes on to the one that can be undone, but
+      -- that is not the last change, and an undo cannot be taken back: the
+      -- user says yes to it first. Claude, which can name a change, is told
+      -- which one it is (below)
+      if tNext is not empty and tNext is not pEntry and pForUser then
+         if not pAsk or not mcbAsk("Undo Claude's change " & tNext & " instead?", \
+               "The newest change is to the stack" && quote & tEntries[pEntry]["main"] & quote & ", which is not open now, so it cannot be undone." & return & return & \
+               "The newest one that can be is change " & tNext & ":" && tEntries[tNext]["summary"] & "." & return & return & \
+               "Undo: put that stack back as it was before change " & tNext & "." & return & \
+               "Cancel: nothing is undone.", "Undo") then
+            put false into tResult["ok"]
+            put "Nothing was undone. The newest change is to the stack" && quote & tEntries[pEntry]["main"] & quote & ", which is not open now." into tResult["text"]
+            return tResult
+         end if
+         put tNext into pEntry
+         put " It was change " & pEntry & ":" && tEntries[pEntry]["summary"] & "." into tInstead
       end if
    end if
    if pEntry is not an integer then
@@ -3169,12 +4327,24 @@ private function mcbUndo pEntry, pAsk, pForUser
    end if
    put xtaBuildUndo(pEntry, false) into tUndone
    if tUndone["ok"] is not true and tUndone["changed"] is not empty then
-      -- (the question says which change, that the later ones go with it,
-      -- what else would be lost, and what each button does: "this was
-      -- changed" with Cancel and Undo left the user to guess)
-      if not pAsk or not mcbAsk("Undo Claude's change " & pEntry & " and those after it?", \
-            "Claude asks to take back its change " & pEntry & " to this stack, and every change after it there, " & \
-            "so that the stack is as it was before them." & return & return & \
+      -- (the question says which change, that the later ones go with it and
+      -- how many that is, what else would be lost, and what each button
+      -- does: "this was changed" with Cancel and Undo left the user to
+      -- guess)
+      if tUndone["count"] > 1 then
+         put tUndone["count"] - 1 into tLater
+         if tLater is 1 then
+            put "one" into tLater
+         end if
+         put "Undo Claude's change " & pEntry & " and the" && tLater && "after it?" into tTitle
+         put "Claude asks to take back its change " & pEntry & " to this stack, and every change after it there: " & \
+               tUndone["count"] & " changes in all, so that the stack is as it was before them." into tWhat
+      else
+         put "Undo Claude's change " & pEntry & "?" into tTitle
+         put "Claude asks to take back its change " & pEntry & " to this stack, and no other, " & \
+               "so that the stack is as it was before it." into tWhat
+      end if
+      if not pAsk or not mcbAsk(tTitle, tWhat & return & return & \
             "Something there was changed since then, and undoing takes that back too:" & return & tUndone["changed"] & return & return & \
             "Undo: put it all back as it was before change " & pEntry & "." & return & \
             "Cancel: keep the stack as it is now. Nothing is undone.", "Undo") then
@@ -3189,15 +4359,43 @@ private function mcbUndo pEntry, pAsk, pForUser
       end if
       put xtaBuildUndo(pEntry, true) into tUndone
    end if
+   -- Left for later: the stack is not open under its name, or a script
+   -- that undoing would replace is running. What was left is still
+   -- applied, so it is not said to be undone, nor that it cannot be
+   if tUndone["ok"] is not true and tUndone["left"] is not empty then
+      put false into tResult["ok"]
+      -- (what could not be undone may end with empty lines)
+      put word 1 to -1 of tUndone["error"] into tUndone["error"]
+      if tUndone["undone"] is empty then
+         if pForUser then
+            put "It could not be undone:" && tUndone["error"] into tResult["text"]
+         else
+            put "Not undone:" && tUndone["error"] & return & "The change is still listed (list_changes), and can be undone later." \
+                  into tResult["text"]
+            if tNext is not empty and tNext is not pEntry then
+               put " The newest change that can be undone now is number" && tNext && "(" & tEntries[tNext]["summary"] & "): " & \
+                     "give undo_changes that number as entry to take it back." after tResult["text"]
+            end if
+         end if
+      else if pForUser then
+         put tUndone["summary"] & ", but not all of it:" & return & tUndone["error"] into tResult["text"]
+      else
+         put tUndone["summary"] & ", but not all that was asked for:" && tUndone["error"] & return & \
+               mcbUndoneNumbers(tUndone) && "Read the stack again. What was not undone is still listed (list_changes), and can be undone later." into tResult["text"]
+      end if
+      return tResult
+   end if
    -- Undone, but some of it could not be put back: the entries are undone
    -- (a second try is refused), so this is not "Nothing was undone"
    if tUndone["ok"] is not true and tUndone["undone"] is not empty then
       put false into tResult["ok"]
+      -- (as above, what it was may end with an empty line)
+      put word 1 to -1 of tUndone["error"] into tUndone["error"]
       if pForUser then
          put tUndone["summary"] & ", but some of it could not be put back:" & return & tUndone["error"] into tResult["text"]
       else
-         put tUndone["summary"] & ", but some of it could not be put back:" && tUndone["error"] & \
-               " Read the stack again: it may be only partly as it was before. The change cannot be undone again." into tResult["text"]
+         put tUndone["summary"] & ", but some of it could not be put back:" && tUndone["error"] & return & \
+               mcbUndoneNumbers(tUndone) && "Read the stack again: it may be only partly as it was before. The change cannot be undone again." into tResult["text"]
       end if
       return tResult
    end if
@@ -3212,12 +4410,51 @@ private function mcbUndo pEntry, pAsk, pForUser
    end if
    put true into tResult["ok"]
    if pForUser then
-      put tUndone["summary"] & ": the stack is as it was before Claude changed it." into tResult["text"]
+      put tUndone["summary"] & ": the stack is as it was before Claude changed it." & tInstead into tResult["text"]
+      if tUndone["note"] is not empty then
+         put " Its window keeps the place or the size that you gave it since." after tResult["text"]
+      end if
    else
-      put tUndone["summary"] & ". The stack is as it was before: read it again before changing it." into tResult["text"]
+      put tUndone["summary"] & ":" && mcbChangeNumbers(tUndone["undone"]) & \
+            ". The stack is as it was before: read it again before changing it." into tResult["text"]
+      if tUndone["note"] is not empty then
+         put space & tUndone["note"] after tResult["text"]
+      end if
    end if
    return tResult
 end mcbUndo
+
+-- Which changes were undone, and which could not be though others were, by
+-- their numbers, for Claude (pUndone, xtaBuildUndo's)
+private function mcbUndoneNumbers pUndone
+   local tText
+   put "Undone:" && mcbChangeNumbers(pUndone["undone"]) & "." into tText
+   if pUndone["lost"] is not empty then
+      put " Not undone:" && mcbChangeNumbers(pUndone["lost"]) & "." after tText
+   end if
+   return tText
+end mcbUndoneNumbers
+
+-- What an answer says of the change it made, pEntry: how to undo it, with
+-- pWhat, what that takes back. The parameter is named: a call that gave
+-- the number as "change", the word used here, undid nothing.
+private function mcbHowToUndo pEntry, pWhat
+   return "This is change" && pEntry & "; undo_changes with entry" && pEntry && "takes" && pWhat & "."
+end mcbHowToUndo
+
+-- The numbers of changes (one per line) in a sentence: "number 3",
+-- "numbers 5, 4 and 3"
+private function mcbChangeNumbers pNumbers
+   local tIndex, tCount, tText
+   put the number of lines of pNumbers into tCount
+   if tCount is 1 then
+      return "number" && line 1 of pNumbers
+   end if
+   repeat with tIndex = 1 to tCount - 2
+      put line tIndex of pNumbers & ", " after tText
+   end repeat
+   return "numbers" && tText & line tCount - 1 of pNumbers && "and" && line tCount of pNumbers
+end mcbChangeNumbers
 
 --------------------------------------------------------------------------------
 -- A script from a file, waiting, quiet, and a restart
@@ -3354,7 +4591,7 @@ private function mcbToolSetScriptFromFile pArguments
       put return & "Its first line (" & tNamed & ") names a script-only stack and is not code: it was left empty, so the lines keep the file's numbers." after tText
    end if
    put return & "Nothing ran. A handler such as openStack runs when the stack is next opened, or when you call it with run_code." after tText
-   put return & "This is change" && tApplied["entry"] & "; undo_changes takes it back." after tText
+   put return & mcbHowToUndo(tApplied["entry"], "it back") after tText
    return mcbResult(tText, false)
 end mcbToolSetScriptFromFile
 
@@ -3455,8 +4692,8 @@ private function mcbWaitLook pStackName, pId, pMode, pNeedle, pProperty
    if pId is "stack" then
       put empty into pId
    end if
-   if pId is not empty and pId is not an integer then
-      put "An id is a whole number, as read_stack gives it (none for the stack itself)." into tLook["problem"]
+   if pId is not empty and not mcbIsAnId(pId) then
+      put "An id is a whole number from 1, as read_stack gives it (none for the stack itself)." into tLook["problem"]
       return tLook
    end if
    put mcbTarget(pStackName) into tTarget
@@ -3597,10 +4834,17 @@ private function mcbToolSetQuiet pQuiet
       return mcbResult("quiet is true (the engine's sounds off) or false (back to what they were).", true)
    end if
    if sQuiet is not an array then
-      return mcbResult("The bridge had not turned the engine's sounds off: the playLoudness is" && the playLoudness & ".", false)
+      put "The bridge had not turned the engine's sounds off: the playLoudness is" && the playLoudness & "." into tText
+   else
+      mcbQuietOff
+      put "The engine's sounds are as they were: the playLoudness is" && the playLoudness & "." into tText
    end if
-   mcbQuietOff
-   return mcbResult("The engine's sounds are back: the playLoudness is" && the playLoudness & ".", false)
+   -- Up to 0.2.10 they stayed off on Windows (mcbIsSilent), which Windows
+   -- remembers: the way back is said to whoever asks for it here
+   if the platform is "Win32" and the playLoudness is 1 then
+      put " That is silent, and Windows keeps it from one launch to the next. If the user misses OXT-Beyond's sounds, set the playLoudness to 100 (run_code)." after tText
+   end if
+   return mcbResult(tText, false)
 end mcbToolSetQuiet
 
 private command mcbQuietOn
@@ -3623,7 +4867,8 @@ private command mcbQuietOn
 end mcbQuietOn
 
 -- Puts the loudness back to what it was before set_quiet, where it is
--- still 0: the user may have set it since, and that stays
+-- still as mcbQuietOn left it: the user may have set it since, and that
+-- stays
 private command mcbQuietOff
    local tWas
    if sQuiet is not an array then
@@ -3635,10 +4880,18 @@ private command mcbQuietOff
    mcbQuietNote empty
 end mcbQuietOff
 
+-- Whether a playLoudness of pLevel is what 0 gives. Windows' engine rounds
+-- the level down as it is set and up as it is asked for
+-- (MCS_getplayloudness), so that 0 reads as 1 there (and as 0 on a
+-- computer with no sound device, which keeps none)
+function mcbIsSilent pLevel, pPlatform
+   return pLevel is 0 or (pLevel is 1 and pPlatform is "Win32")
+end mcbIsSilent
+
 private command mcbQuietRestore pWas
    local tError
    try
-      if pWas["play"] is an integer and pWas["play"] > 0 and the playLoudness is 0 then
+      if pWas["play"] is an integer and pWas["play"] > 0 and mcbIsSilent(the playLoudness, the platform) then
          set the playLoudness to pWas["play"]
       end if
       if pWas["beep"] is an integer and pWas["beep"] > 0 and the beepLoudness is 0 then

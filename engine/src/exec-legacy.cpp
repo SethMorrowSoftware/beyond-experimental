@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "util.h"
+#include "menustate.h"
 #include "mode.h"
 #include "uidc.h"
 #include "stack.h"
@@ -46,6 +47,80 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define HEAP_SPACE  1000000
 #define STACK_SPACE  1000000
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: the settings of old stacks. Most of them the engine only keeps: a
+// script sets one and reads it back, and nothing else comes of it. They are made
+// as the engine starts and last until it ends, and the thread that runs scripts is
+// the only one that uses them.
+struct MCLegacySettings
+{
+	// Three that the engine reads (MCLegacyUses..., below)
+	bool text_arrows = true;
+	bool low_resolution_timers = false;
+	bool private_colors = false;
+
+	// The revRuntimeBehaviour, whose bits asked for accurate conversions of
+	// Unicode (1), accurate input of it (2) and windows without it (4),
+	// before the engine used Unicode everywhere
+	uint4 runtime_behaviour = 0;
+
+	// HyperCard's
+	uint2 user_level = 8;
+	bool blind_typing = true;
+	bool power_keys = true;
+	bool long_window_titles = false;
+	MCStringRef script_text_font = nil;
+	uint2 script_text_size = 0;
+
+	// Those of MetaCard's engine for X11, for its screens of 256 colors and
+	// its players of sounds and video clips
+	bool colormap_locked = false;
+	bool no_pixmaps = false;
+	uint2 sound_channel = 0;
+	bool vc_shared_memory = false;
+	MCStringRef vc_player = nil;
+
+	// Those of a paint tool that drew many shapes with one drag
+	bool multiple = false;
+	uint2 multi_space = 1;
+};
+
+static MCLegacySettings s_settings;
+
+void MCLegacyInitialize(void)
+{
+	s_settings = MCLegacySettings();
+	s_settings . script_text_font = MCValueRetain(kMCEmptyString);
+#ifdef _LINUX_DESKTOP
+	s_settings . vc_player = MCValueRetain(MCSTR("xanim"));
+#else
+	s_settings . vc_player = MCValueRetain(kMCEmptyString);
+#endif
+}
+
+void MCLegacyFinalize(void)
+{
+	MCValueRelease(s_settings . script_text_font);
+	MCValueRelease(s_settings . vc_player);
+	s_settings = MCLegacySettings();
+}
+
+bool MCLegacyUsesTextArrows(void)
+{
+	return s_settings . text_arrows;
+}
+
+bool MCLegacyUsesLowResolutionTimers(void)
+{
+	return s_settings . low_resolution_timers;
+}
+
+bool MCLegacyUsesPrivateColors(void)
+{
+	return s_settings . private_colors;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -179,13 +254,15 @@ void MCLegacyEvalTextHeightSum(MCExecContext& ctxt, MCObjectPtr p_object, intege
 
 void MCLegacyEvalMenuObject(MCExecContext& ctxt, MCStringRef& r_object)
 {
-	if (!MCmenuobjectptr)
+	MCObject *t_object;
+	t_object = MCMenusGetMenuObject();
+	if (t_object == nil)
 	{
 		r_object = (MCStringRef)MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	MCmenuobjectptr -> getstringprop(ctxt, 0, P_NAME, False, r_object);
+	t_object -> getstringprop(ctxt, 0, P_NAME, False, r_object);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -356,12 +433,12 @@ void MCLegacyExecDoMenu(MCExecContext& ctxt, MCStringRef p_option)
 
 void MCLegacyExecLockColormap(MCExecContext& ctxt)
 {
-	MClockcolormap = True;
+	s_settings . colormap_locked = true;
 }
 
 void MCLegacyExecUnlockColormap(MCExecContext& ctxt)
 {
-	MClockcolormap = False;
+	s_settings . colormap_locked = false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -433,41 +510,41 @@ void MCLegacyExecImportHypercardStack(MCExecContext& ctxt, MCStringRef p_filenam
 
 void MCLegacyGetRevRuntimeBehaviour(MCExecContext& ctxt, uinteger_t &r_value)
 {
-	r_value = MCruntimebehaviour;
+	r_value = s_settings . runtime_behaviour;
 }
 void MCLegacySetRevRuntimeBehaviour(MCExecContext& ctxt, uint4 p_value)
 {
-	MCruntimebehaviour = p_value;		
+	s_settings . runtime_behaviour = p_value;
 }
 
 void MCLegacyGetHcImportStat(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(MChcstat != nil ? MChcstat : kMCEmptyString);
+	r_value = MCValueRetain(MCHyperCardGetImportStatus());
 }
 
 void MCLegacySetHcImportStat(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MChcstat, p_value);
+	MCHyperCardSetImportStatus(p_value);
 }
 
 void MCLegacyGetScriptTextFont(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(MCscriptfont != nil ? MCscriptfont : kMCEmptyString);
+	r_value = MCValueRetain(s_settings . script_text_font);
 }
 
 void MCLegacySetScriptTextFont(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MCscriptfont, p_value);
+	MCValueAssign(s_settings . script_text_font, p_value);
 }
 
 void MCLegacyGetScriptTextSize(MCExecContext& ctxt, uinteger_t &r_value)
 {
-	r_value = MCscriptsize;
+	r_value = s_settings . script_text_size;
 }
 
 void MCLegacySetScriptTextSize(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCscriptsize = p_value;
+	s_settings . script_text_size = p_value;
 }
 
 void MCLegacyGetStackFiles(MCExecContext& ctxt, MCStringRef& r_value)
@@ -481,10 +558,12 @@ void MCLegacySetStackFiles(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCLegacyGetMenuBar(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (!MCmenubar)
+	MCGroup *t_menubar;
+	t_menubar = MCMenusGetMenubar();
+	if (t_menubar == nil)
 		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
 	else
-		MCmenubar -> getstringprop(ctxt, 0, P_LONG_NAME, False, r_value);
+		t_menubar -> getstringprop(ctxt, 0, P_LONG_NAME, False, r_value);
 }
 
 // SN-2014-09-01: [[ Bug 13300 ]] Updated 'set the menubar' to have a (useless) setter at the global scope
@@ -614,48 +693,50 @@ void MCLegacySetPrintTextStyle(MCExecContext& ctxt, MCValueRef value)
 {
 }
 
-void MCLegacyGetEditScripts(MCExecContext& ctxt, bool& r_value)
+// OXT-Beyond: these five, kept for the scripts of SuperCard, take any value,
+// true or false or not, and each keeps its own
+void MCLegacyGetEditScripts(MCExecContext& ctxt, MCValueRef& r_value)
 {
-	r_value = true;
+	r_value = MCValueRetain(kMCTrue);
 }
 
-void MCLegacySetEditScripts(MCExecContext& ctxt, bool p_value)
-{
-}
-
-void MCLegacyGetColorWorld(MCExecContext& ctxt, bool& r_value)
-{
-	r_value = MCscreen->getdepth() > 1;
-}
-
-void MCLegacySetColorWorld(MCExecContext& ctxt, bool p_value)
+void MCLegacySetEditScripts(MCExecContext& ctxt, MCValueRef p_value)
 {
 }
 
-void MCLegacyGetAllowKeyInField(MCExecContext& ctxt, bool& r_value)
+void MCLegacyGetColorWorld(MCExecContext& ctxt, MCValueRef& r_value)
 {
-	r_value = true;
+	r_value = MCValueRetain(MCscreen->getdepth() > 1 ? kMCTrue : kMCFalse);
 }
 
-void MCLegacySetAllowKeyInField(MCExecContext& ctxt, bool p_value)
-{
-}
-
-void MCLegacyGetAllowFieldRedraw(MCExecContext& ctxt, bool& r_value)
-{
-	r_value = false;
-}
-
-void MCLegacySetAllowFieldRedraw(MCExecContext& ctxt, bool p_value)
+void MCLegacySetColorWorld(MCExecContext& ctxt, MCValueRef p_value)
 {
 }
 
-void MCLegacyGetRemapColor(MCExecContext& ctxt, bool& r_value)
+void MCLegacyGetAllowKeyInField(MCExecContext& ctxt, MCValueRef& r_value)
 {
-	r_value = true;
+	r_value = MCValueRetain(kMCTrue);
 }
 
-void MCLegacySetRemapColor(MCExecContext& ctxt, bool p_value)
+void MCLegacySetAllowKeyInField(MCExecContext& ctxt, MCValueRef p_value)
+{
+}
+
+void MCLegacyGetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef& r_value)
+{
+	r_value = MCValueRetain(kMCFalse);
+}
+
+void MCLegacySetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef p_value)
+{
+}
+
+void MCLegacyGetRemapColor(MCExecContext& ctxt, MCValueRef& r_value)
+{
+	r_value = MCValueRetain(kMCTrue);
+}
+
+void MCLegacySetRemapColor(MCExecContext& ctxt, MCValueRef p_value)
 {
 }
 
@@ -670,86 +751,86 @@ void MCLegacySetRemapColor(MCExecContext& ctxt, bool p_value)
 //   was set, which every other stack reads
 void MCLegacyGetUserLevel(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCuserlevel;
+	r_value = s_settings . user_level;
 	if (r_value > 5 && ctxt . IsHyperTalkCompatible())
 		r_value = 5;
 }
 
 void MCLegacySetUserLevel(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCuserlevel = p_value;
+	s_settings . user_level = p_value;
 }
 
+// The userModify is always true, whatever a script sets it to
 void MCLegacyGetUserModify(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCusermodify == True;
+	r_value = true;
 }
 
 void MCLegacySetUserModify(MCExecContext& ctxt, bool p_value)
 {
-	MCusermodify = True;
 }
 
 void MCLegacyGetLockColormap(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClockcolormap == True;
+	r_value = s_settings . colormap_locked;
 }
 
 void MCLegacySetLockColormap(MCExecContext& ctxt, bool p_value)
 {
-	MClockcolormap = p_value ? True : False;
+	s_settings . colormap_locked = p_value;
 }
 
 void MCLegacyGetPrivateColors(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCuseprivatecmap == True;
+	r_value = s_settings . private_colors;
 }
 
 void MCLegacySetPrivateColors(MCExecContext& ctxt, bool p_value)
 {
-	MCuseprivatecmap = p_value ? True : False;
+	s_settings . private_colors = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCLegacyGetLongWindowTitles(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClongwindowtitles == True;
+	r_value = s_settings . long_window_titles;
 }
 
 void MCLegacySetLongWindowTitles(MCExecContext& ctxt, bool p_value)
 {
-	MClongwindowtitles = p_value ? True : False;
+	s_settings . long_window_titles = p_value;
 }
 
 void MCLegacyGetBlindTyping(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCblindtyping == True;
+	r_value = s_settings . blind_typing;
 }
 
 void MCLegacySetBlindTyping(MCExecContext& ctxt, bool p_value)
 {
-	MCblindtyping = p_value ? True : False;
+	s_settings . blind_typing = p_value;
 }
 
 void MCLegacyGetPowerKeys(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCpowerkeys == True;
+	r_value = s_settings . power_keys;
 }
 
 void MCLegacySetPowerKeys(MCExecContext& ctxt, bool p_value)
 {
-	MCpowerkeys = p_value ? True : False;
+	s_settings . power_keys = p_value;
 }
 
 void MCLegacyGetTextArrows(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCtextarrows == True;
+	r_value = s_settings . text_arrows;
 }
 
 void MCLegacySetTextArrows(MCExecContext& ctxt, bool p_value)
 {
-	MCtextarrows = p_value ? True : False;
+	s_settings . text_arrows = p_value;
 }
 
 void MCLegacyGetColormap(MCExecContext& ctxt, MCStringRef& r_value)
@@ -766,58 +847,60 @@ void MCLegacySetColormap(MCExecContext& ctxt, MCStringRef p_value)
 
 void MCLegacyGetNoPixmaps(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCnopixmaps == True;
+	r_value = s_settings . no_pixmaps;
 }
 
 void MCLegacySetNoPixmaps(MCExecContext& ctxt, bool p_value)
 {
-	MCnopixmaps = p_value ? True : False;
+	s_settings . no_pixmaps = p_value;
 }
 
 void MCLegacyGetLowResolutionTimers(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MClowrestimers == True;
+	r_value = s_settings . low_resolution_timers;
 }
 
 void MCLegacySetLowResolutionTimers(MCExecContext& ctxt, bool p_value)
 {
-	MClowrestimers = p_value ? True : False;
+	s_settings . low_resolution_timers = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCLegacyGetVcSharedMemory(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCvcshm == True;
+	r_value = s_settings . vc_shared_memory;
 }
 
 void MCLegacySetVcSharedMemory(MCExecContext& ctxt, bool p_value)
 {
-	MCvcshm = p_value ? True : False;
+	s_settings . vc_shared_memory = p_value;
 }
 
 void MCLegacyGetVcPlayer(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(MCvcplayer);
+	r_value = MCValueRetain(s_settings . vc_player);
 }
 
 void MCLegacySetVcPlayer(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MCvcplayer, p_value);
+	MCValueAssign(s_settings . vc_player, p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCLegacyGetSoundChannel(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCsoundchannel;
+	r_value = s_settings . sound_channel;
 }
 
 void MCLegacySetSoundChannel(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCsoundchannel = p_value;
+	s_settings . sound_channel = p_value;
 }
 
+// OXT-Beyond: the lzwKey took a key that let MetaCard pack GIF files by LZW,
+// whose patents have ended. It takes any text still, and is always empty
 void MCLegacyGetLzwKey(MCExecContext& ctxt, MCStringRef& r_value)
 {
 	r_value = MCValueRetain(kMCEmptyString);
@@ -825,32 +908,24 @@ void MCLegacyGetLzwKey(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCLegacySetLzwKey(MCExecContext& ctxt, MCStringRef p_value)
 {
-	if (MCStringGetLength(p_value) == 8)
-	{
-		uint32_t p_count = 0;
-		for (int i = 0; i < 8; i++)
-			p_count += MCStringGetNativeCharAtIndex(p_value, i);
-		if (p_count == 800)
-			MCuselzw = True;
-	}
 }
 
 void MCLegacyGetMultiple(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCmultiple == True;
+	r_value = s_settings . multiple;
 }
 
 void MCLegacySetMultiple(MCExecContext& ctxt, bool p_value)
 {
-	MCmultiple = p_value ? True : False;
+	s_settings . multiple = p_value;
 }
 
 void MCLegacyGetMultiSpace(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCmultispace;
+	r_value = s_settings . multi_space;
 }
 
 void MCLegacySetMultiSpace(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCmultispace = p_value;
+	s_settings . multi_space = p_value;
 }

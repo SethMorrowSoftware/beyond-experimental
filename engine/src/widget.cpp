@@ -1090,7 +1090,7 @@ void MCWidget::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
         dc->setbackground(MCscreen->getwhite());
         dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
         dc->fillrect(dirty);
-        dc->setbackground(MCzerocolor);
+        dc->setbackground(MCscreen->zero_pixel);
         dc->setfillstyle(FillSolid, nil, 0, 0);
     }
     

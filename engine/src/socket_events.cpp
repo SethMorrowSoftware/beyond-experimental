@@ -23,6 +23,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "prefix.h"
 
 #include "globdefs.h"
+#include "startup.h"
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
@@ -41,7 +42,6 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-extern Boolean MCnoui;
 extern HWND sockethwnd;
 extern HANDLE g_socket_wakeup;
 #endif
@@ -146,16 +146,34 @@ void MCSocket::setselect(uint2 sflags)
 	if (sflags & BIONB_TESTREAD)
 		event |= FD_READ;
 
-	if (!MCnoui)
-	{
-		WSAAsyncSelect(fd, sockethwnd, WM_USER, event);
-	}
-	else
-	{
-		WSAEventSelect(fd, g_socket_wakeup, event);
-	}
+	askfor(event);
 #endif
 }
+
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+
+// A window has the messages from WM_USER to WM_APP for itself. The first few are those that
+// any window of the engine can get (w32dc.h).
+static const UINT kFirstSocketMessage = WM_USER + 0x100;
+
+UINT MCSocket::windowmessage() const
+{
+	return kFirstSocketMessage + UINT(number % (WM_APP - kFirstSocketMessage));
+}
+
+bool MCSocket::askfor(long p_events)
+{
+	if (!MCStartupHasUI())
+		return WSAEventSelect(fd, g_socket_wakeup, p_events) == 0;
+
+	// What Windows has posted stays in the queue when the socket is closed, and the next
+	// socket gets its descriptor. (All of them had one message in LiveCode. So a socket that
+	// was opened in the handler that had closed another could end at once, with the other's
+	// error or without one.)
+	return WSAAsyncSelect(fd, sockethwnd, windowmessage(), p_events) == 0;
+}
+
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -216,6 +234,101 @@ bool MCSocketsUpdateWatch(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+
+#if defined(_WINDOWS_DESKTOP)
+
+void MCSocketsReadWhatIsLeft(void)
+{
+	// (With nothing left, a read was answered in LiveCode too, and socketClosed came a
+	// second time with that, if a message was there before the engine had let go of the
+	// socket.)
+	for (uindex_t i = 0; i < MCsockets.GetCount(); i++)
+		if (MCsockets[i]->fd == 0 && MCsockets[i]->nread != 0)
+			MCsockets[i]->readsome();
+}
+
+bool MCSocketsHandleWindowMessage(HWND p_window, UINT p_message, WPARAM wParam, LPARAM lParam)
+{
+	if (p_window != sockethwnd || p_message < kFirstSocketMessage || p_message >= WM_APP)
+		return false;
+
+	MCSocketsReadWhatIsLeft();
+
+	uindex_t i;
+	for (i = 0 ; i < MCsockets.GetCount() ; i++)
+		if (wParam == MCsockets[i]->fd && p_message == MCsockets[i]->windowmessage())
+			break;
+	if (i < MCsockets.GetCount())
+	{
+		if (WSAGETSELECTERROR(lParam))
+		{
+			MCsockets[i]->error = new (nothrow) char[16 + I4L];
+			sprintf(MCsockets[i]->error, "Error %d on socket",
+			        WSAGETSELECTERROR(lParam));
+			MCsockets[i]->doclose();
+		}
+		else
+		{
+			/* I.M
+			 * TODO - look in to this further:
+			 * we sometimes get FD_READ, but there's no data ready to read
+			 * so trying to read when using SSL results in us getting stuck
+			 * in SSTATE_RETRYREAD, which won't be cleared until data is
+			 * available to read.  As a quick fix, we can check the socket with select()
+			 */
+			int t_events = 0;
+			TIMEVAL t_time = {0,0};
+			fd_set rmaskfd, wmaskfd, emaskfd;
+			FD_ZERO(&rmaskfd);
+			FD_ZERO(&wmaskfd);
+			FD_ZERO(&emaskfd);
+			FD_SET(wParam, &rmaskfd);
+			FD_SET(wParam, &emaskfd);
+			select(0, &rmaskfd, &wmaskfd, &emaskfd, &t_time);
+			if (FD_ISSET(wParam, &emaskfd))
+				t_events = t_events;
+			if (FD_ISSET(wParam, &rmaskfd))
+				t_events |= FD_READ;
+			if (FD_ISSET(wParam, &wmaskfd))
+				t_events |= FD_WRITE;
+			switch (WSAGETSELECTEVENT(lParam))
+			{
+			case FD_OOB: // bogus, from MCS_read_socket
+			case FD_READ:
+				if (t_events & FD_READ)
+					MCsockets[i]->readsome();
+				break;
+			case FD_WRITE:
+				MCsockets[i]->writesome();
+				MCsockets[i]->setselect();
+				break;
+			case FD_CONNECT:
+				MCsockets[i]->writesome();
+				MCsockets[i]->readsome();
+				MCsockets[i]->setselect();
+				break;
+			case FD_ACCEPT:
+				MCsockets[i]->acceptone();
+				break;
+			case FD_CLOSE:
+				MCsockets[i]->readsome();
+#ifdef MCSSL
+
+				if (MCsockets[i]->fd != 0 && !MCsockets[i]->secure)
+#else
+
+				if (MCsockets[i]->fd != 0)
+#endif
+
+					MCsockets[i]->doend();
+				break;
+			}
+		}
+	}
+	return true;
+}
+
+#endif
 
 struct ReadySocket
 {

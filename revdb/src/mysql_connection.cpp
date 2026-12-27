@@ -141,7 +141,7 @@ Bool DBConnection_MYSQL::connect(char **args, int numargs)
 		t_total_timeout = t_read_write_timeout * k_tries;
 	if (mysql_options(getMySQL(), MYSQL_OPT_READ_TIMEOUT, &t_total_timeout) ||
 		mysql_options(getMySQL(), MYSQL_OPT_WRITE_TIMEOUT, &t_total_timeout))
-		return false;
+		return connectFailed();
 	
 	// MM-2011-09-09: Allow the user to specify the auto-reconnect option.  If connection to the server has been lost,
 	//	the driver will automatically try to reconnect.  To prevent the reconnect hanging, set the reconnect timeout also.
@@ -153,7 +153,7 @@ Bool DBConnection_MYSQL::connect(char **args, int numargs)
 		t_connect_timeout = t_read_write_timeout > k_max_seconds ? k_max_seconds : t_read_write_timeout;
 		if (mysql_options(getMySQL(), MYSQL_OPT_RECONNECT, &t_auto_reconnect) ||
 			mysql_options(getMySQL(), MYSQL_OPT_CONNECT_TIMEOUT, &t_connect_timeout))
-			return false;	
+			return connectFailed();
 	}
 	
 	// LOAD DATA LOCAL INFILE, which sends a file of this computer to the
@@ -163,7 +163,7 @@ Bool DBConnection_MYSQL::connect(char **args, int numargs)
 	unsigned int t_local_infile;
 	t_local_infile = 0;
 	if (mysql_options(getMySQL(), MYSQL_OPT_LOCAL_INFILE, &t_local_infile))
-		return false;
+		return connectFailed();
 #endif
 
 	// TLS when the script asks for it, without checking the server's
@@ -178,16 +178,27 @@ Bool DBConnection_MYSQL::connect(char **args, int numargs)
 	t_ssl_verify = 0;
 	if (mysql_optionsv(getMySQL(), MYSQL_OPT_SSL_VERIFY_SERVER_CERT, &t_ssl_verify) ||
 		mysql_optionsv(getMySQL(), MYSQL_OPT_SSL_ENFORCE, &t_ssl_enforce))
-		return False;
+		return connectFailed();
 
 	//connect to mysql database.
 	if (!mysql_real_connect(getMySQL(), t_host, t_user, t_password, t_dbname, t_port, t_socket, 0))
-		return False;
+		return connectFailed();
 
 	connectionType = CT_MYSQL,
 	isConnected = True;
 	
 	return True;
+}
+
+/* Closes a handle that mysql_init set up and that got no connection, and keeps
+   the reason for getErrorMessage. MariaDB Connector/C holds memory with every
+   handle until mysql_close, also when connecting failed, which MySQL
+   Connector/C 6.0 did not. */
+Bool DBConnection_MYSQL::connectFailed()
+{
+	errorMessageSet(mysql_error(getMySQL()));
+	mysql_close(getMySQL());
+	return False;
 }
 
 const char *DBConnection_MYSQL::getconnectionstring()

@@ -33,13 +33,18 @@
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "inputstate.h"
+#include "templateobjects.h"
+#include "cursors.h"
+#include "engine-settings.h"
+#include "interface-settings.h"
 #include "util.h"
 #include "stack.h"
 #include "card.h"
 #include "debug.h"
 #include "scrolbar.h"
 #include "button.h"
-#include "resolution.h"
+#include "graphics_util.h"
 #include "redraw.h"
 #include "notify.h"
 #include "dispatch.h"
@@ -104,26 +109,32 @@ Boolean MCScreenDC::open()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0; //black pixel
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF; //white pixel
 	
-	MCzerocolor = MCbrushcolor = white_pixel;
-	MCselectioncolor = MCpencolor = black_pixel;
+	zero_pixel = white_pixel;
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8888;
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xffff;
 
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyHiliteColor, kMCPlatformPropertyTypeColor, &MChilitecolor);
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyAccentColor, kMCPlatformPropertyTypeColor, &MCaccentcolor);
+	MCSystemColorSettings t_colors;
+	t_colors = MCInterfaceSystemColorSettings();
+	t_colors . selection_handle_color = black_pixel;
+	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyHiliteColor, kMCPlatformPropertyTypeColor, &t_colors . hilite_color);
+	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyAccentColor, kMCPlatformPropertyTypeColor, &t_colors . accent_color);
+	MCInterfaceChangeSystemColors(t_colors);
 	
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyDoubleClickInterval, kMCPlatformPropertyTypeUInt16, &MCdoubletime);
+	MCExecContext ctxt(nil, nil, nil);
+	uint16_t t_double_time;
+	t_double_time = MCInterfacePointerSettings() . double_time;
+	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyDoubleClickInterval, kMCPlatformPropertyTypeUInt16, &t_double_time);
+	MCInterfaceSetDoubleTime(ctxt, t_double_time);
 	
-	MCtemplatescrollbar->alloccolors();
-	MCtemplatebutton->allocicons();
+	MCTemplatesGetScrollbar()->alloccolors();
+	MCTemplatesGetButton()->allocicons();
 	
-	MCcursors[PI_NONE] = nil;
-	
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyCaretBlinkInterval, kMCPlatformPropertyTypeDouble, &MCblinkrate);
+	uint16_t t_blink_rate;
+	t_blink_rate = MCInterfaceRateSettings() . blink_rate;
+	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyCaretBlinkInterval, kMCPlatformPropertyTypeUInt16, &t_blink_rate);
+	MCInterfaceSetBlinkRate(ctxt, t_blink_rate);
 			
-	MCDisplay const *t_displays;
-	getdisplays(t_displays, false);
-	MCwbr = t_displays[0] . workarea;
+	MCInterfaceChangeWindowBoundingRect(getdisplays() . get_main() . workarea);
 	
 	backdrop_enabled = false;
 	backdrop_pattern = nil;
@@ -197,74 +208,18 @@ MCColor *MCScreenDC::getaccentcolors()
 	return nil;
 }
 
-bool MCScreenDC::platform_displayinfocacheable(void)
-{
-	return true;
-}
-
-// IM-2013-08-01: [[ ResIndependence ]] refactored methods that return device coordinates
-uint16_t MCScreenDC::platform_getwidth(void)
-{
-	MCRectangle t_viewport;
-	MCPlatformGetScreenViewport(0, t_viewport);
-	return t_viewport . width;
-}
-
-uint16_t MCScreenDC::platform_getheight(void)
-{
-	MCRectangle t_viewport;
-	MCPlatformGetScreenViewport(0, t_viewport);
-	return t_viewport . height;
-}
-
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplay *& r_displays, uint32_t &r_count)
-{
-	bool t_success;
-	t_success = true;
-	
-	MCDisplay *t_displays;
-	t_displays = nil;
-	
-	uint32_t t_display_count;
-	t_display_count = 0;
-	
-	MCPlatformGetScreenCount(t_display_count);
-	
-	if (t_success)
-		t_success = MCMemoryNewArray(t_display_count, t_displays);
-	
-	if (t_success)
-	{
-		for(uindex_t i = 0; i < t_display_count; i++)
-		{
-			t_displays[i] . index = i;
-			MCPlatformGetScreenViewport(i, t_displays[i] . viewport);
-			MCPlatformGetScreenWorkarea(i, t_displays[i] . workarea);
-			MCPlatformGetScreenPixelScale(i, t_displays[i] . pixel_scale);
-		}
-	}
-	
-	if (!t_success)
-		MCMemoryDeleteArray(t_displays);
-
-	r_displays = t_displays;
-	r_count = t_display_count;
-	
-	return true;
-}
-
 void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mode mode, Boolean resizable)
 {
 	MCRectangle srect;
 	
 	if (mode >= WM_MODAL)
 	{
-		const MCDisplay *t_display;
-		t_display = getnearestdisplay(rect);
-		srect = t_display -> workarea;
+		MCDisplay t_display;
+		/* UNCHECKED */ getnearestdisplay(rect, t_display);
+		srect = t_display . workarea;
 	}
 	else
-		srect = MCwbr;
+		srect = MCInterfaceWindowSettings() . bounding_rect;
 	
 	uint2 sr, sw, sb, sh;
 	
@@ -331,39 +286,42 @@ void MCScreenDC::resetcursors()
 
 	int32_t t_cursor_size;
 	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyMaximumCursorSize, kMCPlatformPropertyTypeInt32, &t_cursor_size);
-	MCcursormaxsize = t_cursor_size;
+	MCCursorSupport t_support;
+	t_support . largest = t_cursor_size;
 	
 	MCPlatformCursorImageSupport t_image_support;
 	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyCursorImageSupport, kMCPlatformPropertyTypeCursorImageSupport, &t_image_support);
-	MCcursorcanbealpha = MCcursorcanbecolor = MCcursorbwonly = False;
+	t_support . black_and_white = false;
 	switch(t_image_support)
 	{
 	case kMCPlatformCursorImageSupportAlpha:
-		MCcursorcanbealpha = True;
+		t_support . alpha = true;
 	case kMCPlatformCursorImageSupportColor:
-		MCcursorcanbecolor = True;
+		t_support . color = true;
 		break;
 	case kMCPlatformCursorImageSupportBilevel:
-		MCcursorbwonly = False;
+		t_support . black_and_white = false;
 		break;
 	case kMCPlatformCursorImageSupportMonochrome:
-		MCcursorbwonly = True;
+		t_support . black_and_white = true;
 		break;
 	};
+	MCCursorsSetSupport(t_support);
 	
 	for(uindex_t i = 0; i < PI_NCURSORS; i++)
 	{
-		freecursor(MCcursors[i]);
-		MCcursors[i] = nil;
+		MCCursorsSetStandard(i, nil);
 		
         // SN-2015-06-16: [[ Bug 14056 ]] PI_NONE should be a valid cursor type
 		MCImage *im;
+		MCCursorRef t_cursor = nil;
 		if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, i)) != NULL)
-			MCcursors[i] = im -> createcursor();
+			t_cursor = im -> createcursor();
 		else if (i < PI_BUSY1)
-			MCPlatformCreateStandardCursor(theme_cursorlist[i], MCcursors[i]);
+			MCPlatformCreateStandardCursor(theme_cursorlist[i], t_cursor);
 		else
-			MCPlatformCreateStandardCursor(kMCPlatformStandardCursorWatch, MCcursors[i]);
+			MCPlatformCreateStandardCursor(kMCPlatformStandardCursorWatch, t_cursor);
+		MCCursorsSetStandard(i, t_cursor);
 	}
 }
 
@@ -514,7 +472,7 @@ void MCScreenDC::enactraisewindows(void)
 	
 	// If raiseWindows mode is active and there is no backdrop then resize the
 	// backdrop window and set it.
-	if (MCraisewindows)
+	if (MCInterfaceWindowSettings() . raise_windows)
 	{
 		MCRectangle t_rect;
 		t_rect = MCRectangleMake(0, 0, 0, 0);
@@ -698,18 +656,13 @@ void MCScreenDC::setbeep(uint4 which, int4 beep)
 
 Boolean MCScreenDC::abortkey()
 {
-	if (MCabortscript)
+	if (MCEngineAreScriptsAborted())
 		return True;
 	
 	if (MCPlatformGetAbortKeyPressed())
 	{
-		if (MCallowinterrupts && !MCdefaultstackptr -> cantabort())
-			return True;
-		
-		MCinterrupt = True;
-		
 		// OK-2010-04-29: [[Bug]] - cantAbort / allowInterrupts not working on OS X
-		return False;
+		return MCEngineInterruptScript();
 	}
 	
 	return False;
@@ -718,7 +671,7 @@ Boolean MCScreenDC::abortkey()
 uint2 MCScreenDC::querymods()
 {
 	if (lockmods)
-		return MCmodifierstate;
+		return MCInputGetModifiers();
 
 	MCPlatformModifiers t_state;
 	t_state = MCPlatformGetModifiersState();
@@ -782,7 +735,7 @@ Boolean MCScreenDC::getmouseclick(uint2 p_button, Boolean& r_abort)
 	MCPoint t_clickloc;
 	t_clickloc.x = t_location . x;
 	t_clickloc.y = t_location . y;
-	MCscreen->setclickloc(MCmousestackptr, t_clickloc);
+	MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
 	
 	return t_clicked;
 }
@@ -817,7 +770,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	Boolean abort = False;
 	Boolean done = False;
 	
-	MCwaitdepth++;
+	m_wait_depth++;
 	
 	do
 	{
@@ -849,7 +802,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 			if (anyevent)
 				done = True;
 			
-			if (MCquit)
+			if (MCEngineIsQuitting())
 			{
 				abort = True;
 				break;
@@ -871,7 +824,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		t_sleep = 0.0;
 		if (curtime >= exittime)
 			done = True;
-		else if (!done && !MCquit && eventtime > curtime)
+		else if (!done && !MCEngineIsQuitting() && eventtime > curtime)
 			t_sleep = MCMin(eventtime - curtime, exittime - curtime);
 		
 		// IM-2014-06-25: [[ Bug 12671 ]] If there are runloop actions then set a timeout instead of waiting for the next event
@@ -889,7 +842,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		s_animation_current_time = CFAbsoluteTimeGetCurrent();
 		
 		// If 'quit' has been set then we must have got a finalization request
-		if (MCquit)
+		if (MCEngineIsQuitting())
 		{
 			abort = True;
 			break;
@@ -897,7 +850,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	}
 	while(!done);
 	
-	MCwaitdepth--;
+	m_wait_depth--;
 	
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.
@@ -932,10 +885,11 @@ void MCScreenDC::flushevents(uint2 e)
 
 void MCScreenDC::clearIME(Window w)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 		return;
 	
-	MCPlatformResetTextInputInWindow(MCactivefield -> getstack() -> getwindow());
+	MCPlatformResetTextInputInWindow(t_field -> getstack() -> getwindow());
 }
 
 void MCScreenDC::openIME()
@@ -944,10 +898,11 @@ void MCScreenDC::openIME()
 
 void MCScreenDC::activateIME(Boolean activate)
 {
-	if (!MCactivefield)
+	MCField *t_field = MCField::getactive();
+	if (t_field == nil)
 		return;
 	
-	MCPlatformConfigureTextInputInWindow(MCactivefield -> getstack() -> getwindow(), activate);
+	MCPlatformConfigureTextInputInWindow(t_field -> getstack() -> getwindow(), activate);
 }
 
 void MCScreenDC::closeIME()
@@ -959,6 +914,12 @@ void MCScreenDC::closeIME()
 void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
 {
 	MCPlatformGetSystemProperty(kMCPlatformSystemPropertySystemAppearance, kMCPlatformPropertyTypeInt32, &r_appearance);
+}
+
+// OXT-Beyond: the light appearance for a page that is printed (mac-core.mm)
+bool MCScreenDC::forcelightappearance(bool p_force)
+{
+	return MCPlatformForceLightAppearance(p_force);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1168,7 +1129,7 @@ void MCStacklist::hidepaletteschanged(void)
             t_stack = tptr -> getstack();
 			
             if (t_stack->getwindow() != nil)
-                MCPlatformSetWindowBoolProperty(t_stack -> getwindow(), kMCPlatformWindowPropertyHideOnSuspend, MChidepalettes && t_stack -> getrealmode() == WM_PALETTE);
+                MCPlatformSetWindowBoolProperty(t_stack -> getwindow(), kMCPlatformWindowPropertyHideOnSuspend, MCInterfaceWindowSettings() . hide_palettes && t_stack -> getrealmode() == WM_PALETTE);
             
             tptr = tptr->next();
 		}
@@ -1191,45 +1152,6 @@ double MCMacGetAnimationCurrentTime(void)
 void MCMacBreakWait(void)
 {
 	MCPlatformBreakWait();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCResPlatformInitPixelScaling(void)
-{
-}
-
-bool MCResPlatformSupportsPixelScaling(void)
-{
-	return true;
-}
-
-bool MCResPlatformCanChangePixelScaling(void)
-{
-	return true;
-}
-
-bool MCResPlatformCanSetPixelScale(void)
-{
-	return false;
-}
-
-MCGFloat MCResPlatformGetDefaultPixelScale(void)
-{
-	return 1.0f;
-}
-
-// IM-2014-03-14: [[ HiDPI ]] UI scale is 1.0 on OSX
-MCGFloat MCResPlatformGetUIDeviceScale(void)
-{
-	return 1.0;
-}
-
-// IM-2014-01-30: [[ HiDPI ]] Reopen windows when usePixelScale is changed
-void MCResPlatformHandleScaleChange(void)
-{
-	// Global use-pixel-scaling value has been updated, so now we just need to reopen any open stack windows
-	MCstacks->reopenallstackwindows();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

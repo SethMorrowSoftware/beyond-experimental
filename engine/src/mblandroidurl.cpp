@@ -14,12 +14,17 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "system.h"
 #include "mblandroid.h"
 #include "mblandroidutil.h"
 #include "mblandroidjava.h"
+#include "network-settings.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -133,9 +138,6 @@ bool removeURLInfo(MCUrlInfo *p_info)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCStringRef MChttpheaders;
-extern real8 MCsockettimeout;
-
 bool MCSystemLoadUrl(MCStringRef p_url, MCSystemUrlCallback p_callback, void *p_context)
 {
 	bool t_success = true;
@@ -145,8 +147,8 @@ bool MCSystemLoadUrl(MCStringRef p_url, MCSystemUrlCallback p_callback, void *p_
 
 	if (t_success)
 	{
-		MCAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)MCsockettimeout);
-		MCAndroidEngineCall("loadURL", "bixx", &t_success, t_info->id, p_url, MChttpheaders);
+		MCAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)MCNetworkConnectionSettings() . socket_timeout);
+		MCAndroidEngineCall("loadURL", "bixx", &t_success, t_info->id, p_url, MCNetworkConnectionSettings() . http_headers);
 	}
 
 	return t_success;
@@ -161,8 +163,8 @@ bool MCSystemPostUrl(MCStringRef p_url, MCDataRef p_data, uint32_t p_length, MCS
 
 	if (t_success)
 	{
-		MCAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)MCsockettimeout);
-		MCAndroidEngineCall("postURL", "bixxd", &t_success, t_info->id, p_url, MChttpheaders, p_data);
+		MCAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)MCNetworkConnectionSettings() . socket_timeout);
+		MCAndroidEngineCall("postURL", "bixxd", &t_success, t_info->id, p_url, MCNetworkConnectionSettings() . http_headers, p_data);
 	}
 
 	return t_success;
@@ -179,8 +181,8 @@ bool MCSystemPutUrl(MCStringRef p_url, MCDataRef p_data, uint32_t p_length, MCSy
     {
         t_info->upload_byte_count = p_length;
         
-        MCAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)MCsockettimeout);
-        MCAndroidEngineCall("putURL", "bixxd", &t_success, t_info->id, p_url, MChttpheaders, p_data);
+        MCAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)MCNetworkConnectionSettings() . socket_timeout);
+        MCAndroidEngineCall("putURL", "bixxd", &t_success, t_info->id, p_url, MCNetworkConnectionSettings() . http_headers, p_data);
     }
     
     return t_success;

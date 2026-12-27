@@ -704,7 +704,7 @@ static int verify_callback(int ok, X509_STORE_CTX *store)
 		/* UNCHECKED */ MCStringAppendFormat(*t_message, "  err %i:%s\n", err, X509_verify_cert_error_string(err));
 		
 		/* UNCHECKED */ t_message.MakeImmutable();
-		t_socket->sslerror = *t_message;
+		t_socket->sslerror.Reset(*t_message);
 	}
 
 	return ok;

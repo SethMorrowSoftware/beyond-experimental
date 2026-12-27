@@ -34,6 +34,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "tooltip-placement.h"
 #include "util.h"
 #include "globals.h"
+#include "templateobjects.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "mode.h"
 #include "font.h"
@@ -41,13 +43,28 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "context.h"
 
+// The tooltip's color, where the system's theme gives none
+#define TOOLTIP_BACKGROUND_COLOR MCSTR("255,255,207")
+
+// Its font, where the theme has none for it
+#ifdef _WINDOWS
+#define TOOLTIP_TEXT_FONT "Tahoma"
+#define TOOLTIP_TEXT_SIZE 11
+#else
+#define TOOLTIP_TEXT_FONT DEFAULT_TEXT_FONT
+#define TOOLTIP_TEXT_SIZE 12
+#endif
+
+// How long it shows, in milliseconds
+#define TOOLTIP_DURATION 5000
+
 MCTooltip::MCTooltip()
 {
 	setname_cstring("Tool Tip");
 	tip = MCValueRetain(kMCEmptyString);
 	state |= CS_NO_MESSAGES;
 	card = NULL;
-	cards = MCtemplatecard->clone(False, False);
+	cards = MCTemplatesGetCard()->clone(False, False);
 	cards->setparent(this);
 	cards->setstate(True, CS_NO_MESSAGES);
 
@@ -83,17 +100,22 @@ void MCTooltip::mousemove(int2 x, int2 y, MCCard *c)
 	if (!MCStringIsEmpty(tip))
     {
 		if (opened)
-			MCscreen->addtimer(this, MCM_internal2, MCtooltime);
+			MCscreen->addtimer(this, MCM_internal2, TOOLTIP_DURATION);
 		else
-			if (!(state & CS_NO_FOCUS) && MCtooltipdelay != 0)
-				MCscreen->addtimer(this, MCM_internal, MCtooltipdelay);
+			if (!(state & CS_NO_FOCUS) && MCInterfaceRateSettings() . tool_tip_delay != 0)
+				MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . tool_tip_delay);
     }
 }
 
 void MCTooltip::clearmatch(MCCard *c)
 {
-	if (card == c)
-		card = NULL;
+	if (card != c)
+		return;
+
+	// The card closes, or its stack closes or is hidden, and what the tip tells about goes
+	// with it. No movement of the mouse says so: the window that it was over may be gone
+	card = NULL;
+	cleartip();
 }
 
 
@@ -127,8 +149,8 @@ void MCTooltip::settip(MCStringRef p_tip)
 		close();
 		opentip();
 	}
-	else if (MCtooltipdelay != 0)
-		MCscreen->addtimer(this, MCM_internal, MCtooltipdelay);
+	else if (MCInterfaceRateSettings() . tool_tip_delay != 0)
+		MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . tool_tip_delay);
 }
 
 void MCTooltip::opentip()
@@ -158,11 +180,11 @@ void MCTooltip::opentip()
 	if (!MCModeMakeLocalWindows())
 	{
 		MCColor t_color;
-		MCscreen -> parsecolor(MCttbgcolor, t_color, nil);
+		MCscreen -> parsecolor(TOOLTIP_BACKGROUND_COLOR, t_color, nil);
 		MCModeShowToolTip(trect . x, trect . y + trect . height,
-				MCttsize, (t_color . red >> 8) | (t_color . green & 0xFF00) | ((t_color . blue & 0xFF00) << 8), MCttfont,
+				TOOLTIP_TEXT_SIZE, (t_color . red >> 8) | (t_color . green & 0xFF00) | ((t_color . blue & 0xFF00) << 8), MCSTR(TOOLTIP_TEXT_FONT),
 				tip);
-		MCscreen->addtimer(this, MCM_internal2, MCtooltime);
+		MCscreen->addtimer(this, MCM_internal2, TOOLTIP_DURATION);
 		openrect(trect, WM_TOOLTIP, NULL, WP_DEFAULT,OP_NONE);
 		state |= CS_NO_FOCUS;
 		return;
@@ -179,22 +201,18 @@ void MCTooltip::opentip()
         SetBackPixel(ctxt, &t_pixel);
     }
     else
-        setsprop(P_BACK_COLOR, MCttbgcolor);
+        setsprop(P_BACK_COLOR, TOOLTIP_BACKGROUND_COLOR);
 
     // Get the font for the tooltip
     if (!MCPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kMCPlatformThemePropertyTextFont, m_font))
     {
-        // MW-2012-02-17: [[ LogFonts ]] Convert the tooltip font string to
-        //   a name and create the font.
-        MCNewAutoNameRef t_tt_font;
-        /* UNCHECKED */ MCNameCreate(MCttfont, &t_tt_font);
-        /* UNCHECKED */ MCFontCreate(*t_tt_font, MCFontStyleFromTextStyle(FA_DEFAULT_STYLE), MCttsize, m_font);
+        /* UNCHECKED */ MCFontCreate(MCNAME(TOOLTIP_TEXT_FONT), MCFontStyleFromTextStyle(FA_DEFAULT_STYLE), TOOLTIP_TEXT_SIZE, m_font);
     }
     
 	rect.width = 0;
 
-	if (MCcurtheme != NULL)
-		rect . height = MCcurtheme -> fetchtooltipstartingheight();
+	if (MCThemeGetCurrent() != NULL)
+		rect . height = MCThemeGetCurrent() -> fetchtooltipstartingheight();
 	else
 		rect . height = 0;
 
@@ -219,8 +237,8 @@ void MCTooltip::opentip()
 	openrect(trect, WM_TOOLTIP, NULL, WP_DEFAULT,OP_NONE);
 	state |= CS_NO_FOCUS;
 
-	if (MCcurtheme != NULL && window != NULL)
-		MCcurtheme -> applythemetotooltipwindow(window, rect);
+	if (MCThemeGetCurrent() != NULL && window != NULL)
+		MCThemeGetCurrent() -> applythemetotooltipwindow(window, rect);
 }
 
 void MCTooltip::closetip()
@@ -254,10 +272,10 @@ void MCTooltip::render(MCContext *dc, const MCRectangle &dirty)
 	bool t_themed;
 	t_themed = false;
 
-	if (MCcurtheme != NULL &&
-		MCcurtheme -> drawtooltipbackground(dc, trect))
+	if (MCThemeGetCurrent() != NULL &&
+		MCThemeGetCurrent() -> drawtooltipbackground(dc, trect))
 	{
-		MCcurtheme -> settooltiptextcolor(dc);
+		MCThemeGetCurrent() -> settooltiptextcolor(dc);
 		t_themed = true;
 	}
 	else
@@ -296,7 +314,7 @@ void MCTooltip::render(MCContext *dc, const MCRectangle &dirty)
 		t_y += t_fheight + 3;
 	}
 
-	if (!MCaqua && !t_themed)
+	if (!kMCThemeIsAqua && !t_themed)
 		drawborder(dc, trect, 1);
 }
 

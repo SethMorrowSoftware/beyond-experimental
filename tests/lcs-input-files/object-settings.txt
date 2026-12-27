@@ -1,0 +1,336 @@
+# Every property of an object that can be set, and what it is set to, one value after the
+# other. tests/lcs/core/interface/shown-at-once.livecodescript sets them all and looks
+# whether the window shows each of them at once, and whether it shows the same after the
+# card was left and opened again.
+#
+# A line has the kind of object ("object" is every kind), a property, and its values, with
+# tabs between them. In a value, "empty" is no value, "picture" the id of an image and "|" a
+# new line. A line that starts with "- " has a property that is not set there, and why. One
+# that starts with "~ " has a property with which the object may look different when its card
+# is opened again, and why.
+#
+# tools/ci/tests/test_object_settings.py fails when the engine has a property that is not in
+# here.
+
+# Colours and patterns
+object	foregroundColor	red	empty	blue
+object	backgroundColor	red	empty	blue
+object	hiliteColor	red	empty	blue
+object	borderColor	red	empty	blue
+object	topColor	red	empty	blue
+object	bottomColor	red	empty	blue
+object	shadowColor	red	empty	blue
+object	focusColor	red	empty	blue
+object	colors	red|yellow|green|blue|brown|gray|orange|purple	empty
+object	foregroundPixel	16711680	255
+object	backgroundPixel	16711680	255
+object	hilitePixel	16711680	255
+object	fourthPixel	16711680	255
+object	topPixel	16711680	255
+object	bottomPixel	16711680	255
+object	shadowPixel	16711680	255
+object	focusPixel	16711680	255
+object	penColor	red	empty	blue
+object	brushColor	red	empty	blue
+object	penBack	red	empty	blue
+object	fillBack	red	empty	blue
+object	foregroundPattern	picture	empty
+object	backgroundPattern	picture	empty
+object	hilitePattern	picture	empty
+object	borderPattern	picture	empty
+object	topPattern	picture	empty
+object	bottomPattern	picture	empty
+object	shadowPattern	picture	empty
+object	focusPattern	picture	empty
+object	patterns	picture|picture|picture	empty
+object	penPattern	picture	empty
+object	brushPattern	picture	empty
+
+# The border, the shadow and how it is all put on the window
+object	showBorder	true	false	true
+object	borderWidth	0	1	7	20	2
+object	lineSize	0	1	7	2
+object	penWidth	0	1	7	2
+object	penHeight	0	1	7	2
+object	showFocusBorder	true	false	true
+object	threeD	true	false	true
+object	opaque	true	false	true
+object	filled	true	false	true
+object	shadow	true	false	12	3
+object	shadowOffset	0	9	-5	4
+object	ink	srcXor	notSrcCopy	blendMultiply	srcCopy	noop	transparent	clear	blendDifference
+object	blendLevel	40	100	0
+object	dropShadow["color"]	red	blue
+object	dropShadow["distance"]	12	2
+object	dropShadow["size"]	0	9
+object	dropShadow["angle"]	200	45
+object	dropShadow["opacity"]	255	60
+object	dropShadow["spread"]	200	0
+object	innerShadow["color"]	red	blue
+object	innerShadow["distance"]	12	2
+object	outerGlow["color"]	red	blue
+object	outerGlow["size"]	12	2
+object	innerGlow["color"]	red	blue
+object	innerGlow["size"]	12	2
+object	colorOverlay["color"]	red	blue
+object	colorOverlay["opacity"]	255	60
+object	theme	legacy	native	empty
+object	themeClass	list	button	scrollbar	menu	empty
+
+# Text and what is written on the object
+object	textFont	Courier	empty
+object	textSize	7	24	empty
+object	textStyle	underline	bold	strikeout,italic	box	plain	empty
+object	textAlign	right	center	left	empty
+object	textHeight	7	40	empty
+object	margins	3	2,9,14,20	8
+object	leftMargin	0	20	6
+object	rightMargin	0	20	6
+object	topMargin	0	20	6
+object	bottomMargin	0	20	6
+
+# Where it is and whether it is there
+object	visible	false	true
+object	hidden	true	false
+object	enabled	false	true
+object	disabled	true	false
+object	lockLocation	true	false	true	false
+object	location	100,70	90,80
+object	rectangle	40,20,150,120	50,30,120,90
+object	width	0	1	31	90
+object	height	0	1	31	70
+object	left	20	50
+object	right	160	120
+object	top	10	40
+object	bottom	140	100
+object	topLeft	30,20	50,40
+object	topRight	160,20	150,40
+object	bottomLeft	30,140	50,120
+object	bottomRight	160,140	150,120
+object	layer	1	2	1
+object	layerMode	dynamic	scrolling	container	static
+object	layerClipRect	60,50,90,80	empty
+object	selected	true	false
+object	cantSelect	true	false
+object	traversalOn	true	false	true
+object	name	Another	Thing
+object	toolTip	Some words	empty
+- object	ID	an object is found by it here
+- object	altID	it is only another name for the object
+- object	script	it runs
+- object	behavior	it runs
+- object	properties	it is a set of the others
+- object	customPropertySet	nothing shows custom properties
+- object	customPropertySets	nothing shows custom properties
+- object	customKeys	nothing shows custom properties
+- object	customProperties	nothing shows custom properties
+- object	unicodeTooltip	as toolTip, in another form
+
+button	style	menu	checkbox	radioButton	transparent	opaque	roundRect	shadow	oval	rectangle	standard
+button	menuMode	tabbed	comboBox	option	pulldown	popup	cascade	empty
+button	text	One|Two	A|B|C|D	empty	One|(Two|-|Three
+button	label	Other text	A	Some text|on two lines	empty
+button	showName	false	true
+button	titleWidth	10	40	0
+button	hilite	true	false
+button	armed	true	false
+button	visited	true	false
+button	showHilite	true	false	true
+button	hiliteFill	true	false	true
+button	hiliteBorder	true	false	true
+button	armFill	true	false	true
+button	armBorder	true	false	true
+button	autoHilite	true	false
+button	autoArm	true	false
+button	sharedHilite	false	true
+button	default	true	false
+button	showIcon	true	false	true
+button	icon	picture	0	picture
+button	hilitedIcon	picture	0
+button	armedIcon	picture	0
+button	disabledIcon	picture	0
+button	visitedIcon	picture	0
+button	hoverIcon	picture	0
+button	iconGravity	left	topRight	resize	resizeAspect	bottom	center	empty
+button	menuHistory	1	2	3
+button	menuLines	1	9	empty
+button	menuName	empty
+button	mnemonic	1	3	0
+button	acceleratorText	Ctrl+A	empty
+button	acceleratorKey	a	empty
+button	acceleratorModifiers	control	empty
+button	menuMouseButton	1	0
+button	family	3	0
+- button	unicodeLabel	as label, in another form
+- button	unicodeText	as text, in another form
+
+graphic	style	oval	polygon	curve	line	regular	roundRect	rectangle
+graphic	points	60,50|120,60|90,100	70,90|140,50	60,50|120,60|90,100|60,50
+graphic	relativePoints	0,0|60,10|30,50	0,40|70,0
+graphic	fillRule	nonZero	evenOdd	none
+graphic	filled	true	false	true
+graphic	antialiased	false	true
+graphic	capStyle	round	square	butt
+graphic	joinStyle	bevel	miter	round
+graphic	miterLimit	1	8
+graphic	dashes	5,10	1	20,3	empty
+graphic	roundEnds	true	false
+graphic	startArrow	true	false	true
+graphic	endArrow	false	true
+graphic	arrowSize	1	7	30
+graphic	markerDrawn	true	false	true
+graphic	markerPoints	0,0|9,0|9,9|0,9|0,0	0,0|20,20	empty
+graphic	markerFilled	true	false	true
+graphic	markerLineSize	0	1	5
+graphic	polySides	3	8	5
+graphic	angle	15	200	0
+graphic	startAngle	0	90	200
+graphic	arcAngle	90	270	360	200
+graphic	roundRadius	0	9	40
+graphic	showName	false	true
+graphic	label	Other text	A	Some text|on two lines	empty
+graphic	text	Other text	empty
+graphic	fillGradient["type"]	linear	radial	conical	none
+graphic	fillGradient["ramp"]	0.0,255,0,0|1.0,0,0,255	0.0,0,128,0|0.5,255,255,0|1.0,0,0,0
+graphic	fillGradient["from"]	60,50	90,60
+graphic	strokeGradient["type"]	linear	sweep	none
+graphic	editMode	polygon	fillGradient	strokeGradient	none
+graphic	dontResize	true	false
+- graphic	unicodeLabel	as label, in another form
+- graphic	unicodeText	as text, in another form
+
+image	angle	30	45	200	0
+image	resizeQuality	good	best	normal
+image	centerRectangle	4,4,20,12	empty
+image	constantMask	true	false
+image	alwaysBuffer	true	false
+image	dontDither	true	false
+image	currentFrame	1	2
+image	repeatCount	0	-1	3
+image	palindromeFrames	true	false
+image	frameDurations	100	empty
+image	playRate	0	2	1
+image	hotSpot	3,4	1,1
+image	xHot	3	1
+image	yHot	3	1
+- image	filename	the picture is another one then: TestAnotherPicture does it
+- image	text	the picture is another one then: TestAnotherPicture does it
+- image	imageData	the picture is another one then: TestAnotherPicture does it
+- image	maskData	the picture is another one then: TestAnotherPicture does it
+- image	alphaData	the picture is another one then: TestAnotherPicture does it
+- image	magnify	it opens a window of its own
+- image	imagePixmapID	it takes a picture of the X server's
+- image	maskPixmapID	it takes a picture of the X server's
+
+scrollbar	style	scale	progress	scrollbar
+scrollbar	thumbPosition	0	40000	65535	20000
+scrollbar	thumbSize	0	30000	65535	8000
+scrollbar	startValue	10000	0
+scrollbar	endValue	50000	100	65535
+scrollbar	lineIncrement	1	900
+scrollbar	pageIncrement	1	20000
+scrollbar	numberFormat	0.00	000000	empty
+scrollbar	showValue	false	true
+
+field	style	transparent	opaque	rectangle	shadow	scrolling
+field	text	Other text	A|b|c|d|e|f|g|h	empty	Some text
+field	htmlText	<p>Some <b>text</b></p>	<p></p>
+field	rtfText	{\\rtf1 Some {\\b text}}	empty
+field	label	Other text	A
+field	formattedText	Other text	A|b
+field	dontWrap	true	false
+field	fixedLineHeight	false	true
+field	wideMargins	true	false
+field	firstIndent	9	-9	0
+field	showLines	true	false
+field	hGrid	true	false	true
+field	vGrid	true	false	true
+field	tabStops	30,50	90	empty
+field	tabWidths	30,20	90	empty
+field	tabAlign	right,center,left	empty
+field	hScrollbar	true	false	true
+field	vScrollbar	false	true	false	true
+field	scrollbarWidth	9	24	16
+field	hScroll	4	0
+field	vScroll	9	0
+field	listBehavior	true	false	true
+field	hilitedLine	2	1,3	empty
+field	threeDHilite	true	false
+field	multipleHilites	true	false
+field	noncontiguousHilites	true	false
+field	toggleHilites	true	false
+field	textDirection	rtl	ltr	auto
+field	lockText	true	false
+field	sharedText	true	false
+field	autoTab	true	false
+field	autoHilite	false	true
+field	autoArm	true	false
+field	dontSearch	true	false
+field	keyboardType	numeric	default
+field	returnKeyType	go	default
+- field	unicodeText	as text, in another form
+- field	unicodeFormattedText	as formattedText, in another form
+- field	styledText	as htmlText, in another form
+- field	flaggedRanges	of a part of the text: core/field/layout-after-edits
+- field	flagged	of a part of the text: core/field/layout-after-edits
+- field	imageSource	of a part of the text: core/field/layout-after-edits
+- field	leftIndent	of a part of the text: core/field/layout-after-edits
+- field	linkText	of a part of the text: core/field/layout-after-edits
+- field	listDepth	of a part of the text: core/field/layout-after-edits
+- field	listIndent	of a part of the text: core/field/layout-after-edits
+- field	listIndex	of a part of the text: core/field/layout-after-edits
+- field	listStyle	of a part of the text: core/field/layout-after-edits
+- field	metadata	of a part of the text: core/field/layout-after-edits
+- field	padding	of a part of the text: core/field/layout-after-edits
+- field	rightIndent	of a part of the text: core/field/layout-after-edits
+- field	spaceAbove	of a part of the text: core/field/layout-after-edits
+- field	spaceBelow	of a part of the text: core/field/layout-after-edits
+- field	textShift	of a part of the text: core/field/layout-after-edits
+- field	visited	of a part of the text: core/field/layout-after-edits
+
+group	showName	true	false	true
+group	label	Other text	empty
+group	hScrollbar	true	false	true
+group	vScrollbar	true	false	true
+group	scrollbarWidth	9	24	16
+group	hScroll	7	0
+group	vScroll	7	0
+group	unboundedHScroll	true	false
+group	unboundedVScroll	true	false
+group	boundingRect	60,50,190,150	empty
+group	clipsToRect	true	false
+group	backSize	100,80	80,70
+group	radioBehavior	true	false
+group	tabGroupBehavior	true	false
+group	hilitedButton	1	0
+group	hilitedButtonName	Inside	empty
+group	hilitedButtonID	0
+group	showPict	true	false
+group	sharedBehavior	true	false
+group	backgroundBehavior	true	false
+group	cantDelete	true	false
+group	dontSearch	true	false
+group	selectGroupedControls	true	false
+group	lockUpdates	true	false
+- group	unicodeLabel	as label, in another form
+
+# What looks different when the card is opened again
+~ object	selected	the handles go when the card is left
+~ button	menuMode	a button of another style has the text of a combo box until then
+~ field	hilitedLine	it is not kept
+~ field	hScroll	it is not kept
+~ field	scrollbarWidth	the scrollbars are as wide as those of the theme then
+~ field	layer	the first field of a card gets the focus, and a list shows a line hilited then
+~ group	scrollbarWidth	the scrollbars are as wide as those of the theme then
+~ group	lockLocation	a group that is not locked takes the size of what is in it then
+~ named group	backSize	a group that is not locked takes the size of what is in it then
+~ named group	boundingRect	a group that is not locked takes the size of what is in it then
+~ named group	height	a group that is not locked takes the size of what is in it then
+~ named group	hScroll	a group that is not locked takes the size of what is in it then
+~ named group	hScrollbar	a group that is not locked takes the size of what is in it then
+~ named group	rectangle	a group that is not locked takes the size of what is in it then
+~ named group	textFont	a group that is not locked takes the size of what is in it then
+~ named group	theme	a group that is not locked takes the size of what is in it then
+~ named group	vScroll	a group that is not locked takes the size of what is in it then
+~ named group	vScrollbar	a group that is not locked takes the size of what is in it then
+~ named group	width	a group that is not locked takes the size of what is in it then

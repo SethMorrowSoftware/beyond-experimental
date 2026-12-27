@@ -23,6 +23,7 @@
 #include "objdefs.h"
 #include "parsedef.h"
 #include "globals.h"
+#include "multimedia-settings.h"
 
 #include "player.h"
 #include "util.h"
@@ -48,9 +49,9 @@ MCPlatformSoundRecorder::MCPlatformSoundRecorder(void)
     m_filename = nil;
     
     m_configuration . input = 0;
-    m_configuration . sample_rate = MCrecordrate;
-    m_configuration . sample_bit_count = MCrecordsamplesize;
-    m_configuration . channel_count = MCrecordchannels;
+    m_configuration . sample_rate = MCMultimediaRecordSettings() . rate;
+    m_configuration . sample_bit_count = MCMultimediaRecordSettings() . sample_size;
+    m_configuration . channel_count = MCMultimediaRecordSettings() . channels;
     // TODO - compression
     // m_configuration . compression_type = MCrecordcompression;
     m_configuration . extra_info = nil;

@@ -147,39 +147,101 @@ on TestRecursionLimit
          abs(tNow["command, again"]["depth"] - tDepth) <= 1
 end TestRecursionLimit
 
--- The same in the engine that runs the tests, for the web engine, which
--- cannot start another. A browser gives a page a stack of its own size, and
--- there most of the cases above need more of it than the recursionLimit lets
--- through, which ends the engine; "do" is one that does not.
-on TestDoWithoutEnd
+-- The same cases in the engine that runs the tests. This is how the web
+-- engine, which cannot start another, runs them. A browser has a stack of its
+-- own, and most of the cases fill that before the engine's comes to the
+-- recursionLimit. A page whose stack is full loses the engine, so handlers
+-- are stopped before that, with the same error (engine/src/em-callstack.cpp).
+-- How deep they go then depends on the browser: in Chrome, more than twice as
+-- deep as this asks.
+on TestRecursionInThisEngine
+   local tRow, tCase, tNow, tLimit, tDepth
+   if $ASAN_OPTIONS is not empty then
+      throw "SKIP an engine built with AddressSanitizer takes more of the stack for every function"
+   end if
+
+   useCases
+   set the itemDelimiter to comma
+   repeat for each line tRow in depthsBefore()
+      put item 1 of tRow into tCase
+      put depthOf(tCase) into tNow
+      if tCase is among the items of "merge,custom sort,filter where,menuPick,go card" then
+         TestAssert tCase & ": calls without end come back in this engine", \
+               word 1 of tNow > 0
+      else
+         TestAssertIs tCase & ": calls without end stop with the recursionLimit's error in this engine", \
+               word -1 of tNow, 2
+      end if
+      TestAssert tCase & ": calls go 75 deep or deeper in this engine", word 1 of tNow >= 75
+      put comma && tCase && word 1 of tNow after tDepth
+   end repeat
+   TestDiagnostic "deep in this engine, on" && the platform & ":" && char 3 to -1 of tDepth
+
+   put the recursionLimit into tLimit
+   put word 1 of depthOf("command") into tDepth
+   set the recursionLimit to tLimit div 4
+   put depthOf("command") into tNow
+   set the recursionLimit to tLimit
+   TestAssert "a lower recursionLimit stops them sooner in this engine", \
+         word 1 of tNow < tDepth and word -1 of tNow is 2
+   doNotUseCases
+end TestRecursionInThisEngine
+
+local sWaitDepth
+
+-- The web engine gives the browser its turn when a handler waits: the engine's
+-- functions are off the browser's stack then, and can take more of it when
+-- they are back
+on TestRecursionWithWaits
    local tError
    put "none" into tError
+   put 0 into sWaitDepth
    try
-      doWithoutEnd
+      waitsNowAndThen
    catch tError
    end try
-   TestAssert "a handler that calls itself with do is stopped with the recursionLimit's error", \
-         item 1 of line 1 of tError is 2
-end TestDoWithoutEnd
+   TestAssertIs "handlers that wait and call each other without end stop with the recursionLimit's error", \
+         item 1 of line 1 of tError, 2
+   TestDiagnostic "deep with waits:" && sWaitDepth
+end TestRecursionWithWaits
 
-command doWithoutEnd
-   do "doWithoutEnd"
-end doWithoutEnd
+command waitsNowAndThen
+   add 1 to sWaitDepth
+   if sWaitDepth mod 50 is 0 then
+      wait 1 millisecond with messages
+   end if
+   waitsNowAndThen
+end waitsNowAndThen
+
+private command useCases
+   start using stack casesFile()
+   prepareCases
+end useCases
+
+private command doNotUseCases
+   removeCases
+   stop using stack casesFile()
+end doNotUseCases
+
+private function casesFile
+   local tStack
+   put the effective filename of me into tStack
+   set the itemDelimiter to slash
+   put "_recursion-depth.livecodescript" into item -1 of tStack
+   return tStack
+end casesFile
 
 -- What the cases give in an engine of their own: for each, how deep it
 -- went ("depth") and the number of the error that stopped it ("error")
 private function depthsNow
-   local tStack, tOptions, tLine, tDepths
+   local tOptions, tLine, tDepths
    if the environment is "server" then
       throw "SKIP the server engine runs no stack of its own as a test"
    end if
-   put the effective filename of me into tStack
-   set the itemDelimiter to slash
-   put "_recursion-depth.livecodescript" into item -1 of tStack
    if the environment contains "command line" then
       put "-ui" into tOptions
    end if
-   TestRunStack tOptions, tStack, empty
+   TestRunStack tOptions, casesFile(), empty
    if the result is not empty then
       throw "the engine of the cases failed:" && the result
    end if

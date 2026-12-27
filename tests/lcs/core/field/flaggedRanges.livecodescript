@@ -41,6 +41,19 @@ on TestFlaggedRanges
    TestAssertIs "none again", the flaggedRanges of field "text", empty
 end TestFlaggedRanges
 
+-- (a range that ends two characters or more before it starts crashed the engine)
+on TestARangeThatEndsBeforeItStarts
+   local tRange
+   __MakeField
+   repeat for each item tRange in "5 2,6 4,2 -1,8 7,18 1"
+      replace space with comma in tRange
+      set the flaggedRanges of field "text" to tRange
+      TestAssertIs "from" && tRange, the flaggedRanges of field "text", empty
+      set the flaggedRanges of field "text" to tRange & return & "9,13" & return & tRange
+      TestAssertIs "from" && tRange && "beside another", the flaggedRanges of field "text", "9,13"
+   end repeat
+end TestARangeThatEndsBeforeItStarts
+
 -- (64-bit Windows versions crashed here, and so did LiveCode's: the first of
 -- the ranges was read before it was known that there was one)
 on TestNoFlaggedRangesForChars

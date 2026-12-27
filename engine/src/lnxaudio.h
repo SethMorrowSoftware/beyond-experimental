@@ -44,6 +44,10 @@ public:
 	int getloudness(void) { return 0; } ;
 	void setloudness(int t_loudness) {} ;
 	bool geterror(void) { return m_error ; } ; 
+
+	// Whether there is EsounD on this computer, as the last init found
+	static bool hasesd(void) ;
+
 	int getfd (void) { return m_esd_connection; } ;
 
 	// The PulseAudio stream. openstream answers false when there is no

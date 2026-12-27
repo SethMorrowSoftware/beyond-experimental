@@ -170,6 +170,27 @@ class TheSplash(unittest.TestCase):
         self.assertIn('hide field "Info" of me', open_stack)
         self.assertLess(open_stack.index('put 0 into sSplashSteps'), open_stack.index('splashProgressBar'))
 
+    def test_a_dark_desktop_has_the_dark_splash_on_linux_too(self):
+        # There the systemAppearance is always "light": the behavior reads
+        # how dark the GTK theme's window colour is, as the IDE's library
+        # does (revIDEAppearanceIsDark), which is not loaded yet.
+        # ide/tests/core/startup/splashappearance.livecodescript opens it
+        script = self.script()
+        open_stack = handler(script, 'on', 'preOpenStack')
+        self.assertIn('put splashIsDark() into tDark', open_stack)
+        self.assertNotIn('systemappearance', re.sub(r'--.*', '', open_stack).lower())
+        dark, light = open_stack.split('if tDark then', 1)[1].split('end if', 1)[0].split('else')
+        self.assertIn('& "/splash.png" into tSplashPath', dark)
+        self.assertIn('& "/splash-light.png" into tSplashPath', light)
+        library = read('ide', 'Toolset', 'libraries', 'revidelibrary.8.livecodescript')
+        for text in (handler(script, 'private function', 'splashIsDark'),
+                     handler(library, 'function', 'revIDEAppearanceIsDark')):
+            self.assertIn('if the platform contains "linux" then', text)
+            self.assertIn('set the backgroundColor of me to empty', text)
+            self.assertIn('the effective backgroundColor of me into', text)
+            self.assertIn('< 234', text)
+            self.assertIn('return the systemAppearance is "dark"', text)
+
     def test_the_bar_fills_the_track(self):
         script = self.script()
         x1, y1, x2, y2 = draw_branding.SPLASH_TRACK

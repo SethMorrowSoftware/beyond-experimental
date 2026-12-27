@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -36,7 +40,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "group.h"
 #include "image.h"
+#include "mctheme.h"
 #include "menuparse.h"
+#include "menustate.h"
 #include "stacklst.h"
 #include "font.h"
 
@@ -52,7 +58,7 @@ void MCButton::UpdateIconAndMenus(void)
 	if (parent && parent->gettype() == CT_GROUP)
 	{
 		parent->setstate(True, CS_NEED_UPDATE);
-		if ((parent.GetAs<MCGroup>() == MCmenubar || parent.GetAs<MCGroup>() == MCdefaultmenubar) && !MClockmenus)
+		if (MCMenusIsMenubar(parent.GetAs<MCGroup>()) && !MCMenusAreLocked())
 			MCscreen->updatemenubar(True);
 	}
 	Redraw();
@@ -815,7 +821,7 @@ void MCButton::SetMenuName(MCExecContext& ctxt, MCNameRef p_name)
 void MCButton::SetShowBorder(MCExecContext& ctxt, bool setting)
 {
 	MCControl::SetShowBorder(ctxt, setting);
-	if (MCaqua && menumode == WM_PULLDOWN)
+	if (kMCThemeIsAqua && menumode == WM_PULLDOWN)
 	{
 		freemenu(False);
 		findmenu(true);
@@ -1150,7 +1156,7 @@ void MCButton::SetText(MCExecContext& ctxt, MCStringRef p_text)
 	if (parent && parent->gettype() == CT_GROUP)
 	{
 		parent->setstate(True, CS_NEED_UPDATE);
-		if ((parent.GetAs<MCGroup>() == MCmenubar || parent.GetAs<MCGroup>() == MCdefaultmenubar) && !MClockmenus)
+		if (MCMenusIsMenubar(parent.GetAs<MCGroup>()) && !MCMenusAreLocked())
 			MCscreen->updatemenubar(True);
 	}
 	if (t_dirty)

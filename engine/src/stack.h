@@ -59,6 +59,7 @@ MCStackfile;
 typedef struct _Mnemonic Mnemonic;
 
 struct MCStackModeData;
+struct MCWindowTraits;
 
 class MCStackIdCache;
 
@@ -280,6 +281,11 @@ protected:
 	
 	// IM-2014-09-23: [[ Bug 13349 ]] Indicates whether the view window needs to be resized
 	bool m_view_need_resize;
+
+	// OXT-Beyond: Whether a script has set the stack's rect while it filled the screen
+	bool m_view_rect_was_set;
+	// OXT-Beyond: Whether the stack leaves full screen in the window that it has
+	bool m_view_keeps_window;
 	
 	MCGAffineTransform m_view_transform;
 
@@ -393,6 +399,9 @@ public:
 	// By default, stacks are opaque.
 	virtual bool isopaque(void) { return true; }
 	
+	// What decides the style of its window, on a desktop (dskstack.h)
+	MCWindowTraits getwindowtraits();
+	
 	// MW-2011-08-17: [[ Redraw ]] Render the stack into the given context 'dirty' is the
 	//   hull of the clipping region.
     virtual void render(MCContext *dc, const MCRectangle& dirty);
@@ -401,7 +410,7 @@ public:
 	// MW-2012-02-14: [[ FontRefs ]] Recompute the font inheritence hierarchy.
 	virtual bool recomputefonts(MCFontRef parent_font, bool force);
 	
-	// IM-2016-02-26: [[ Bug 16244 ]] Return visibility of hidden objects - show, hide, or inherited from MCshowinvisibles.
+	// IM-2016-02-26: [[ Bug 16244 ]] Return visibility of hidden objects - show, hide, or inherited from the showInvisibles that belongs to no stack.
 	MCStackObjectVisibility gethiddenobjectvisibility();
 	void sethiddenobjectvisibility(MCStackObjectVisibility p_visibility);
 
@@ -416,8 +425,12 @@ public:
 	//////////
 	// platform-specific view methods
 	
-	MCRectangle view_platform_getwindowrect() const;
-	MCRectangle view_platform_setgeom(const MCRectangle &p_rect);
+	MCRectangle view_platform_getwindowrect(MCGAffineTransform& x_transform) const;
+	void view_platform_setgeom(const MCRectangle &p_rect);
+#if defined(_DESKTOP)
+	// The rects of the window as the system has it now, without and with its frame
+	void view_platform_getframe(MCRectangle& r_content, MCRectangle& r_frame) const;
+#endif
 
 	// Request an immediate update of the given region of the window.
 	// IM-2014-01-24: [[ HiDPI ]] The request region is specified in logical coordinates.
@@ -455,14 +468,14 @@ public:
 
 	// Return the visible stack region constrained by the fullscreen settings
 	// IM-2014-02-13: [[ StackScale ]] Update to work with MCGRectangles
-	MCGRectangle view_constrainstackviewport(const MCGRectangle &p_viewport);
+	MCGRectangle view_constrainstackviewport(const MCGRectangle &p_viewport) const;
 	
 	// IM-2014-01-16: [[ StackScale ]] Ensure the view rect & transform are in sync with the configured view properties
 	// (stack viewport, fullscreen mode, fullscreen, scale factor)
 	void view_update_transform(bool p_ensure_onscreen = false);
 	
 	// IM-2014-01-16: [[ StackScale ]] Calculate the new view rect, transform, and adjusted stack rect for the given stack rect
-	void view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectangle &r_adjusted_stack_rect, MCRectangle &r_view_rect, MCGAffineTransform &r_transform);
+	void view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectangle &r_adjusted_stack_rect, MCRectangle &r_view_rect, MCGAffineTransform &r_transform) const;
 	
 	// Return the rect of the view in logical screen coords.
 	MCRectangle view_getrect(void) const;
@@ -531,7 +544,7 @@ public:
 	
 	// IM-2013-10-10: [[ FullscreenMode ]] Reconfigure view after window rect changes
 	void view_configure(bool p_user);
-	void view_configure_with_rect(bool p_user, MCRectangle rect);
+	void view_configure_with_rect(bool p_user, const MCRectangle& p_view_rect);
 	
 	// IM-2013-10-10: [[ FullscreenMode ]] Update the on-screen bounds of the view
 	void view_setrect(const MCRectangle &p_new_rect);
@@ -558,10 +571,12 @@ public:
 	void view_set_content_scale(MCGFloat p_scale);
 
 	// IM_2014-01-24: [[ HiDPI ]] Return the view window rect in logical coords
-	MCRectangle view_getwindowrect() const;
+	// OXT-Beyond: with the transform of the stack that belongs to it, which is
+	// another one than the view's while a locked screen holds back a change
+	MCRectangle view_getwindowrect(MCGAffineTransform& r_transform) const;
 
 	// IM-2014-01-24: [[ HiDPI ]] Set the view window rect in logical coords
-	MCRectangle view_setgeom(const MCRectangle &p_rect);
+	void view_setgeom(const MCRectangle &p_rect);
 	
 	// IM-2014-09-23: [[ Bug 13349 ]] Perform any deferred view window resizing needed
 	void view_update_geometry(void);
@@ -593,7 +608,7 @@ public:
 	//////////
 	
 	// IM-2013-10-08: [[ FullscreenMode ]] Ensure rect of resizable stacks is within min/max width & height
-	MCRectangle constrainstackrect(const MCRectangle &p_rect);
+	MCRectangle constrainstackrect(const MCRectangle &p_rect) const;
 	
     // IM-2012-05-15: [[ Effective Rect ]] get the rect of the window (including decorations)
     MCRectangle getwindowrect() const;
@@ -631,8 +646,6 @@ public:
 	              const MCRectangle *srect, const MCRectangle *drect);
 	void resize(uint2 oldw, uint2 oldh);
 	void configure(Boolean user);
-	// CW-2015-09-28: [[ Bug 15873 ]] Separate the application of stack iconic properties from the (un)iconify actions.
-	void seticonic(Boolean on);
 	void iconify();
 	void uniconify();
 	Window_mode getmode();
@@ -791,6 +804,7 @@ public:
 	void platform_openwindow(Boolean override);
 	
 	void reopenwindow();
+	void remakewindow();
 	Exec_stat openrect(const MCRectangle &rel, Window_mode wm, MCStack *parentwindow,
 	                   Window_position wpos,  Object_pos walign);
 
@@ -833,8 +847,19 @@ public:
 	void removevclip(MCVideoClip *vptr);
 	void appendcontrol(MCControl *cptr);
 	void removecontrol(MCControl *cptr);
-	// Takes a shared group off all the cards but its parent
-	void removefromcards(MCGroup *p_group);
+	// The group that a control is in, if it is in one. The parent of a shared group
+	// does not tell: it is the card that shows it, also when relayer has put it into
+	// another group
+	MCGroup *getgroupwith(MCControl *p_control);
+	// Whether one of the cards names a group
+	bool isoncards(MCGroup *p_group);
+	// Whether an object is this group, or in it at any depth
+	bool isingroup(MCObject *p_object, MCObject *p_group);
+	// Takes a shared group off all the cards, but for one that takes it off itself
+	void removefromcards(MCGroup *p_group, MCCard *p_except = nullptr);
+	// Does so with the shared groups that are in a group, also on a card that is not one
+	// of the stack's any more
+	void removecontentsfromcards(MCGroup *p_group, MCCard *p_other = nullptr);
 	void appendcard(MCCard *cptr);
 	void removecard(MCCard *cptr);
 	MCObject *getsubstackobjid(Chunk_term type, uint4 inid);
@@ -859,7 +884,8 @@ public:
 	void markfind(MCExecContext &ctxt, Find_mode mode, MCStringRef,
 	              MCChunk *, Boolean mark);
     void mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark);
-	Linkatts *getlinkatts();
+	// Its own, or those that all stacks have (MCInterfaceLinkSettings)
+	const Linkatts *getlinkatts();
 	Boolean cantabort()
 	{
 		return (flags & F_CANT_ABORT) != 0;
@@ -899,6 +925,11 @@ public:
 	MCGroup *getediting(void)
 	{
 		return editing;
+	}
+	// (when the group that it edits is the templateGroup, and that is made new)
+	void setediting(MCGroup *p_group)
+	{
+		editing = p_group;
 	}
 
 	MCStack *getsubstacks(void)
@@ -1049,8 +1080,7 @@ public:
 
 	// IM-2014-01-29: [[ HiDPI ]] platform-specific view device methods
 
-	MCRectangle view_device_getwindowrect() const;
-	MCRectangle view_device_setgeom(const MCRectangle &p_rect,
+	void view_device_setgeom(const MCRectangle &p_rect,
 		uint32_t p_minwidth, uint32_t p_minheight,
 		uint32_t p_maxwidth, uint32_t p_maxheight);
 	void view_device_updatewindow(MCRegionRef p_region);

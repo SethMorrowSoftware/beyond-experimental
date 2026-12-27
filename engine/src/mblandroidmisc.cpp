@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "system.h"
@@ -26,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "printer.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "dispatch.h"
 #include "stack.h"
 #include "card.h"
@@ -63,11 +68,7 @@ void MCQuit(void)
 	// to unhandled backKey message
 	if (MCdefaultstackptr)
 		MCdefaultstackptr->getcard()->message(MCM_shut_down);
-	MCquit = True;
-	MCexitall = True;
-	MCtracestackptr = nil;
-	MCtraceabort = True;
-	MCtracereturn = True;
+	MCEngineQuitAndExitHandlers();
 	// IM-2013-05-01: [[ BZ 10586 ]] No longer call finishActivity from here,
 	// instead wait for main loop to terminate in mobile_main()
 }

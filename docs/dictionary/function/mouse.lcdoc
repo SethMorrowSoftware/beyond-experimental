@@ -30,19 +30,18 @@ Parameters:
 buttonNumber (enum):
 The buttonNumber specifies which mouse button to check:
 
--  1 is the mouse button on Mac OS systems and the left button on
-   Windows and Unix systems.
--  2 is the middle button on Unix systems.
--  3 is the right button on Windows and Unix systems and Control-click
-   on Mac OS systems.
+-  1 is the left button.
+-  2 is the middle button.
+-  3 is the right button.
 
 
 Description:
 Use the <mouse> function to check whether the user is pressing a mouse
 button. 
 
-If you don't specify a <buttonNumber>, the <mouse> function returns the
-state of mouse button 1.
+If you don't specify a <buttonNumber>, the <mouse> function returns "down"
+while any of these buttons is down on Windows and macOS, and while button 1
+is down on Linux.
 
 References: left (constant), mouseClick (function),
 mouse button (glossary), return (glossary), mouseDoubleUp (message),

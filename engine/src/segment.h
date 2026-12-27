@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef SEGMENT_H
 #define SEGMENT_H
 
@@ -185,7 +189,7 @@ public:
     }
     
     // Draws the contents of the segment
-    void Draw(MCDC *dc, coord_t line_origin_x, int16_t line_origin_y, findex_t si, findex_t ei, MCStringRef p_text, uint16_t p_style);
+    void Draw(MCDC *dc, coord_t line_origin_x, int16_t line_origin_y, findex_t si, findex_t ei, MCStringRef p_text, uint16_t p_style, bool p_links);
     
     // Arranges the blocks of this segment into visual order for display
     void ResolveDisplayOrder();

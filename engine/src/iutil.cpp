@@ -36,7 +36,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "clipboard.h"
 #include "variable.h"
+#include "templateobjects.h"
+#include "cursors.h"
+#include "interface-settings.h"
 
 #include "context.h"
 #include "packed.h"
@@ -51,17 +55,15 @@ void MCImage::init()
 	if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, 108)) != NULL)
 		im->createbrush(P_BRUSH);
 	else
-		MCtemplateimage->createbrush(P_BRUSH);
+		MCTemplatesGetImage()->createbrush(P_BRUSH);
 	if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, 102)) != NULL)
 		im->createbrush(P_ERASER);
 	else
-		MCtemplateimage->createbrush(P_ERASER);
+		MCTemplatesGetImage()->createbrush(P_ERASER);
 	if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, 134)) != NULL)
 		im->createbrush(P_SPRAY);
 	else
-		MCtemplateimage->createbrush(P_SPRAY);
-
-	MCMutableImageRep::init();
+		MCTemplatesGetImage()->createbrush(P_SPRAY);
 }
 
 void MCImage::shutdown()
@@ -69,8 +71,6 @@ void MCImage::shutdown()
 	MCGImageRelease(brush.image);
 	MCGImageRelease(spray.image);
 	MCGImageRelease(eraser.image);
-
-	MCMutableImageRep::shutdown();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -305,7 +305,7 @@ void MCImage::cutimage()
 		return;
 	}
 	
-	if (isediting() || convert_to_mutable())
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->cutoutsel();
 	}
@@ -335,15 +335,15 @@ bool MCImage::copyimage()
 	
     // Clear the clipboard and add the image to it, as one change: other
     // programs can put something else on a clipboard that is empty.
-    MCClipboard::AutoLock t_lock(MCclipboard, true);
-    MCclipboard->Clear();
-    MCclipboard->AddImage(*t_image_data);
+    MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard(), true);
+    MCClipboard::GetSystemClipboard()->Clear();
+    MCClipboard::GetSystemClipboard()->AddImage(*t_image_data);
     return t_lock.Unlock();
 }
 
 void MCImage::delimage()
 {
-	if (isediting() || convert_to_mutable())
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->cutoutsel();
 	}
@@ -353,7 +353,15 @@ void MCImage::delimage()
 
 void MCImage::selimage()
 {
-	if (isediting() || convert_to_mutable())
+	// (The whole picture is selected, at the size that the image has now: what is being
+	// drawn or selected in one of another size ends)
+	if (isediting() && !iseditingtosize())
+	{
+		canceldraw();
+		endsel();
+	}
+
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->selimage();
 	}
@@ -361,7 +369,7 @@ void MCImage::selimage()
 
 void MCImage::flipsel(Boolean p_horizontal)
 {
-	if (isediting() || convert_to_mutable())
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->flipsel(p_horizontal);
 	}
@@ -369,7 +377,11 @@ void MCImage::flipsel(Boolean p_horizontal)
 
 void MCImage::rotatesel(int16_t p_angle)
 {
-	if (isediting() || convert_to_mutable())
+	// (Without a selection it is the whole picture too)
+	if (isediting() && !iseditingtosize())
+		canceldraw();
+
+	if (convert_to_mutable())
 	{
 		static_cast<MCMutableImageRep*>(m_rep)->rotatesel(p_angle);
 	}
@@ -377,7 +389,7 @@ void MCImage::rotatesel(int16_t p_angle)
 
 void MCImage::pasteimage(MCImage *clipimage)
 {
-	if (isediting() || convert_to_mutable())
+	if (convert_to_mutable())
 	{
 		MCImageBitmap *t_bitmap = nil;
 		if (clipimage->lockbitmap(t_bitmap, false))
@@ -528,6 +540,34 @@ void MCCalculateRotatedGeometry(uint32_t p_width, uint32_t p_height, int32_t p_a
 	r_height = (uint32_t)ceil(p_width * fabs(t_sin) + p_height * fabs(t_cos));
 }
 
+// OXT-Beyond: A turned image that has the size of its turned picture goes where
+//   rotate_transform brings it back from. It went to the same middle, rounded in
+//   another way, so when one of the two sizes was odd and the other even the image
+//   ended a pixel beside: one with alwaysBuffer on moved each time its card was
+//   opened, and every one each time that its filename or its text was set.
+void MCImage::takepicturesize(uint32_t p_width, uint32_t p_height)
+{
+	uint32_t t_turned_width, t_turned_height;
+	MCCalculateRotatedGeometry(p_width, p_height, angle, t_turned_width, t_turned_height);
+
+	if (angle != 0 && t_turned_width == rect.width && t_turned_height == rect.height)
+	{
+		int2 t_diff;
+		t_diff = p_width - rect.width;
+		rect.x -= (t_diff >> 1) + (t_diff & 0x1 ? p_width & 1 : 0);
+		t_diff = p_height - rect.height;
+		rect.y -= (t_diff >> 1) + (t_diff & 0x1 ? p_height & 1 : 0);
+	}
+	else
+	{
+		rect.x += (rect.width - p_width) >> 1;
+		rect.y += (rect.height - p_height) >> 1;
+	}
+
+	rect.width = p_width;
+	rect.height = p_height;
+}
+
 void MCImage::rotate_transform(int32_t p_angle)
 {
 	uint32_t t_src_width = rect.width, t_src_height = rect.height;
@@ -660,8 +700,8 @@ void MCImage::createbrush(Properties which)
 
 	if (t_image)
 	{
-		MCscreen->freecursor(MCcursors[index]);
-		MCcursors[index] = createcursor();
+		MCCursorsSetStandard(index, nil);
+		MCCursorsSetStandard(index, createcursor());
 	}
 }
 
@@ -698,8 +738,7 @@ MCBrush *MCImage::getbrush(Tool p_which)
 extern bool MCImageDitherAlphaInPlace(MCImageBitmap *p_bitmap);
 MCCursorRef MCImage::createcursor()
 {
-	Boolean ob = MCbufferimages;
-	MCbufferimages = True;
+	MCHiddenImagesAreOpened t_opened;
 	MCCursorRef t_cursor;
 	int32_t t_xhot, t_yhot;
 	
@@ -711,7 +750,8 @@ MCCursorRef MCImage::createcursor()
 
 	// if the cursor cannot have color or it cannot have alpha then we need to transform
 	// the original color image
-	bool t_premultiply = MCcursorcanbealpha && MCcursorcanbecolor;
+	const MCCursorSupport& t_support = MCCursorsGetSupport();
+	bool t_premultiply = t_support . alpha && t_support . color;
 
 	MCImageBitmap *t_bitmap = nil;
 	MCImageBitmap *t_cursor_bitmap = nil;
@@ -721,17 +761,21 @@ MCCursorRef MCImage::createcursor()
 
 	closeimage();
 
-	MCbufferimages = ob;
+	// OXT-Beyond: an image with no picture makes no cursor. Scaling it down to
+	// the largest size of a cursor, or taking its colors away where cursors
+	// have none, crashed the engine.
+	if (t_cursor_bitmap == nil)
+		return nil;
 	
 	int32_t t_largest_side;
 	t_largest_side = MCMax(t_width, t_height);
 
-	if (t_largest_side > MCcursormaxsize)
+	if (t_largest_side > t_support . largest)
 	{
-		t_width = MCcursormaxsize * t_width / t_largest_side;
-		t_height = MCcursormaxsize * t_height / t_largest_side;
-		t_xhot = MCcursormaxsize * xhot / t_largest_side;
-		t_yhot = MCcursormaxsize * yhot / t_largest_side;
+		t_width = t_support . largest * t_width / t_largest_side;
+		t_height = t_support . largest * t_height / t_largest_side;
+		t_xhot = t_support . largest * xhot / t_largest_side;
+		t_yhot = t_support . largest * yhot / t_largest_side;
 
 		MCImageBitmap *t_scaled = nil;
 		/* UNCHECKED */ MCImageScaleBitmap(t_cursor_bitmap, t_width, t_height, INTERPOLATION_NEAREST, t_scaled);
@@ -750,20 +794,20 @@ MCCursorRef MCImage::createcursor()
 
 	// If the alpha mask is present, and cursors cannot have alpha then dither
 	// the mask down.
-	if (t_has_alpha && !MCcursorcanbealpha)
+	if (t_has_alpha && !t_support . alpha)
 		// IM-2013-11-11: [[ RefactorGraphics ]] Replace copy operation with in-place version
 		// as the bitmap has already been copied from the source image.
 		/* UNCHECKED */ MCImageDitherAlphaInPlace(t_cursor_bitmap);
 
 	// If the cursor cannot be color, then we must reduce the colors of the image.
-	if (!MCcursorcanbecolor)
+	if (!t_support . color)
 	{
 		MCColor t_palette[2];
 		MCColor *t_colors;
         // SN-2015-06-02: [[ CID 90611 ]] Initialise t_colors
         t_colors = NULL;
         
-		if (!MCcursorbwonly)
+		if (!t_support . black_and_white)
 			MCImageGenerateOptimalPaletteWithWeightedPixels(t_cursor_bitmap, 2, t_colors);
 		else
 		{
@@ -796,8 +840,7 @@ MCCursorRef MCImage::getcursor(bool p_is_default)
 {
 	if (p_is_default)
 	{
-		if (defaultcursor == MCdefaultcursor)
-			MCdefaultcursor = nil;
+		MCCursorsForget(defaultcursor);
 
 		if (defaultcursor != nil)
 			MCscreen -> freecursor(defaultcursor);
@@ -807,8 +850,7 @@ MCCursorRef MCImage::getcursor(bool p_is_default)
 		return defaultcursor;
 	}
 
-	if (cursor == MCcursor)
-		MCcursor = nil;
+	MCCursorsForget(cursor);
 
 	if (cursor != nil)
 		MCscreen -> freecursor(cursor);
@@ -1103,12 +1145,7 @@ void MCImage::resetimage()
 		if (t_width != rect.width || t_height != rect.height)
 		{
 			if ((flags & F_LOCK_LOCATION) == 0)
-			{
-				rect.x += (rect.width - t_width) >> 1;
-				rect.width = t_width;
-				rect.y += (rect.height - t_height) >> 1;
-				rect.height = t_height;
-			}
+				takepicturesize(t_width, t_height);
 		}
 
 		// MW-2011-09-12: [[ Redraw ]] If the rect has changed then notify the layer.

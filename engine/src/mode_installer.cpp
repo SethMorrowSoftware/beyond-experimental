@@ -52,6 +52,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "property.h"
 #include "internal.h"
 #include "globals.h"
+#include "engine-settings.h"
+#include "startup.h"
+#include "templateobjects.h"
 #include "license.h"
 #include "mode.h"
 #include "revbuild.h"
@@ -249,10 +252,10 @@ public:
 			// MM-2011-03-23: Refactored code to use method call.
 			MCAutoStringRef t_payload_file;
             uindex_t t_last_slash;
-            if (!MCStringLastIndexOfChar(MCcmd, '/', UINDEX_MAX, kMCCompareExact, t_last_slash))
+            if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCCompareExact, t_last_slash))
                 t_last_slash = UINDEX_MAX;
             MCRange t_range = MCRangeMake(0, t_last_slash);
-            /* FRAGILE */ if (MCStringFormat(&t_payload_file, "%*@/payload", &t_range, MCcmd))
+            /* FRAGILE */ if (MCStringFormat(&t_payload_file, "%*@/payload", &t_range, MCStartupGetEnginePath()))
 			{
                 MCAutoStringRefAsUTF8String t_utf8_payload_file;
                 /* UNCHECKED */ t_utf8_payload_file . Lock(*t_payload_file);
@@ -1297,7 +1300,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
 IO_stat MCDispatch::startup(void)
 {
     char *t_mccmd;
-    /* UNCHECKED */ MCStringConvertToCString(MCcmd, t_mccmd);
+    /* UNCHECKED */ MCStringConvertToCString(MCStartupGetEnginePath(), t_mccmd);
 	startdir = MCS_getcurdir();
 	enginedir = t_mccmd;
 	char *eptr = strrchr(enginedir, PATH_SEPARATOR);
@@ -1330,7 +1333,7 @@ IO_stat MCDispatch::startup(void)
 	if (t_project_info == nil || t_project_info -> size <= sizeof(MCCapsuleInfo))
 	{
 #if DEBUG_INSTALLER_STARTUP
-        char *openpath = t_mccmd; //point to MCcmd string
+        char *openpath = t_mccmd; //point to the path of the engine
         MCStack *t_stack;
 		IO_handle t_stream;
 		t_stream = MCS_open(getenv("TEST_STACK"), IO_READ_MODE, False, False, 0);
@@ -1341,7 +1344,9 @@ IO_stat MCDispatch::startup(void)
 		}
 		MCS_close(t_stream);
 		
-		/* UNCHECKED */ MCStringCreateWithCString(openpath, MCcmd);
+		MCAutoStringRef t_path;
+		/* UNCHECKED */ MCStringCreateWithCString(openpath, &t_path);
+		MCStartupSetEnginePath(*t_path);
 		MCdefaultstackptr = MCstaticdefaultstackptr = t_stack;
 		
 		t_stack -> extraopen(false);
@@ -1351,7 +1356,7 @@ IO_stat MCDispatch::startup(void)
 		MCscreen->resetcursors();
 		MCImage::init();
 		send_startup_message();
-		if (!MCquit)
+		if (!MCEngineIsQuitting())
 			t_stack -> open();
 
 		return IO_NORMAL;
@@ -1389,7 +1394,7 @@ IO_stat MCDispatch::startup(void)
         //   spill file
         //   rest from project section
         MCAutoStringRef t_spill;
-        /* UNCHECKED */ MCStringFormat(&t_spill, "%@.dat", MCcmd);
+        /* UNCHECKED */ MCStringFormat(&t_spill, "%@.dat", MCStartupGetEnginePath());
         if (!MCCapsuleFillFromFile(t_capsule, *t_spill, 0, true))
         {
             MCCapsuleClose(t_capsule);
@@ -1412,9 +1417,9 @@ IO_stat MCDispatch::startup(void)
     MCdispatcher->resolveparentscripts();
     
 	MCscreen->resetcursors();
-	MCtemplateimage->init();
+	MCTemplatesGetImage()->init();
 	send_startup_message();
-	if (!MCquit)
+	if (!MCEngineIsQuitting())
 		t_info . stack -> open();
 
 	return IO_NORMAL;
@@ -1518,7 +1523,7 @@ IO_stat MCModeCheckSaveStack(MCStack *sptr, const MCStringRef filename)
 // In installer mode, the environment depends on the command line args
 MCNameRef MCModeGetEnvironment(void)
 {
-    if (MCnoui)
+    if (!MCStartupHasUI())
         return MCN_installer_cmdline;
     
 	return MCN_installer;
@@ -1910,7 +1915,7 @@ static void *MCExecutableFindSection(const char *p_name)
 	if (t_success)
 	{
         MCAutoStringRefAsUTF8String t_mccmd_utf8;
-        t_mccmd_utf8 . Lock(MCcmd);
+        t_mccmd_utf8 . Lock(MCStartupGetEnginePath());
 		t_exe = fopen(*t_mccmd_utf8, "rb");
 		if (t_exe == NULL)
 			t_success = false;

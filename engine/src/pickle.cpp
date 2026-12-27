@@ -231,8 +231,7 @@ void MCObject::continuepickling(MCPickleContext *p_context, MCObject *p_object, 
 	
 	// MW-2012-02-22; [[ NoScrollSave ]] Initialize the grouped object offset
 	//   to zero.
-	MCgroupedobjectoffset . x = 0;
-	MCgroupedobjectoffset . y = 0;
+	MCGroupSaveOffset t_offset;
 	
     // MW-2014-12-17: [[ Widgets ]] If the object is or contains widgets, we can
     //   only produce 8.0 version data.
@@ -378,7 +377,7 @@ static bool unpickle_object_from_stream(IO_handle p_stream, uint32_t p_version, 
 		if (IO_read_uint1(&t_charset, p_stream) != IO_NORMAL)
 			t_success = false;
 		else
-			MCtranslatechars = CHARSET != t_charset;
+			IO_set_charset(t_charset);
 	}
 
 	// MW-2012-02-17: [[ LogFonts ]] Load the font table for the object.

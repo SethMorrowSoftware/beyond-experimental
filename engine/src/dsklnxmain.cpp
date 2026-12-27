@@ -31,13 +31,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "diagnostics.h"
 #include "util.h"
 #include "variable.h"
 #include "libscript/script.h"
 
 #include <locale.h>
-#include <langinfo.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -49,7 +49,7 @@ extern Boolean MCRespringInProgress;
 
 void X_main_loop(void)
 {
-	while (!MCquit || MCRespringInProgress)
+	while (!MCEngineIsQuitting() || MCRespringInProgress)
 	{
 		// Same respring hook as dskw32main.cpp (development builds only)
 		if (MCRespringIsPendingPtr != nil && MCRespringIsPendingPtr())
@@ -57,11 +57,11 @@ void X_main_loop(void)
 			MCRespringInProgress = True;
 			MCRespringDoRespringPtr();
 			MCRespringInProgress = False;
-			MCquit = False;
+			MCEngineCancelQuit();
 			MCexitall = False;
 			continue;
 		}
-		if (MCquit)
+		if (MCEngineIsQuitting())
 			break;
 		X_main_loop_iteration();
 	}
@@ -73,7 +73,6 @@ int platform_main(int argc, char *argv[], char *envp[])
 	// safest thing to do is let the C library's iconv convert to a known
 	// format. To do this, the system locale needs to be retrieved.
 	setlocale(LC_ALL, "");
-	MCsysencoding = strclone(nl_langinfo(CODESET));
 		
 	if (!MCInitialize())
 	{

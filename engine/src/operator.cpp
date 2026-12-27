@@ -1779,6 +1779,17 @@ static inline bool MCCompiledExpressionRun(MCExecContext& ctxt, const MCCompiled
 
 //////////
 
+bool MCcompiledexpressions = false;
+
+// The environment is read once, as the engine starts, so that every script of
+// a run is compiled alike, as the fast paths are (globals.cpp)
+void MCCompiledExpressionsInitialize(void)
+{
+    const char *t_compile = getenv("OXT_COMPILE");
+    MCcompiledexpressions = MCfastpaths && t_compile != nullptr &&
+            *t_compile != '\0' && strcmp(t_compile, "0") != 0;
+}
+
 // Marks an operator the tier does not compile, or no longer runs
 // (MCCompiledExpressionMayRun, operator.h)
 MCCompiledExpression MCcompiledexpressionnever;

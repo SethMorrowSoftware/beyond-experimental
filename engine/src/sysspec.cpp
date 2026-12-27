@@ -36,6 +36,8 @@
 #include "osspec.h"
 
 #include "globals.h"
+#include "startup.h"
+#include "engine-settings.h"
 #include "text.h"
 #include "stacksecurity.h"
 #include "securemode.h"
@@ -141,7 +143,7 @@ static void handle_signal(int p_signal)
 	{
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");
-			MCquit = True;
+			MCEngineQuit();
 			MCexitall = True;
 			break;
 		case SIGILL:
@@ -176,7 +178,7 @@ static void handle_signal(int p_signal)
 			break;
 		case SIGTERM:
 			fprintf(stderr, "livecode-server exited by request\n");
-			MCquit = True;
+			MCEngineQuit();
 			MCexitall = True;
 			break;
 		case SIGILL:
@@ -236,8 +238,6 @@ void MCS_common_init(void)
 {
 	MCsystem -> Initialize();    
     MCsystem -> SetErrno(errno);
-	
-	MCinfinity = HUGE_VAL;
     
 #if defined(_ANDROID_MOBILE)
     MCHookRegister(kMCHookGlobalHandlers, &s_global_handlers_desc);
@@ -1325,7 +1325,7 @@ IO_handle MCS_open(MCStringRef path, intenum_t p_mode, Boolean p_map, Boolean p_
 	IO_handle t_handle;
 	if (!p_driver)
     {
-		t_handle = MCsystem -> OpenFile(*t_native, p_mode, p_map && MCmmap);
+		t_handle = MCsystem -> OpenFile(*t_native, p_mode, p_map && MCStartupMapsFiles());
     }
 	else
 	{
@@ -1695,7 +1695,7 @@ int64_t MCS_fsize(IO_handle p_stream)
 
 IO_stat MCS_readfixed(void *p_ptr, uint32_t p_byte_size, IO_handle p_stream)
 {
-	if (MCabortscript || p_ptr == NULL || p_stream == NULL)
+	if (MCEngineAreScriptsAborted() || p_ptr == NULL || p_stream == NULL)
 		return IO_ERROR;
     
     uint32_t t_read;
@@ -1709,7 +1709,7 @@ IO_stat MCS_readfixed(void *p_ptr, uint32_t p_byte_size, IO_handle p_stream)
 
 IO_stat MCS_readall(void *p_ptr, uint32_t p_byte_count, IO_handle p_stream, uint32_t& r_bytes_read)
 {
-	if (MCabortscript || p_ptr == NULL || p_stream == NULL)
+	if (MCEngineAreScriptsAborted() || p_ptr == NULL || p_stream == NULL)
 		return IO_ERROR;
     
     // SN-2015-07-07: [[ Bug 15569 ]] Reading referenced images on Linux was

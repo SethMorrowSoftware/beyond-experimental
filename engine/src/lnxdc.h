@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "lnxflst.h"
 #include "lnx-clipboard.h"
 #include "lnx-selection.h"
+#include "clickcounter.h"
 
 #define XLOOKUPSTRING_SIZE 32
 #define CONFIGURE_WAIT 0.5
@@ -52,8 +53,18 @@ public:
 	}
     ~MCEventnode()
     {
-        gdk_event_free(event);
+        if (event != nil)
+            gdk_event_free(event);
     }
+
+    // The event, which is the caller's then
+    GdkEvent *takeevent(void)
+    {
+        GdkEvent *t_event = event;
+        event = nil;
+        return t_event;
+    }
+
 	MCEventnode *next()
 	{
 		return (MCEventnode *)MCDLlist::next();
@@ -107,9 +118,6 @@ extern Atom MColcloseatom;
 extern Atom MClayeratom;
 extern Atom MCclipboardatom;*/
 
-extern Atom MCclientlistatom;
-extern Atom MCstrutpartialatom;
-extern Atom MCworkareaatom;
 extern Atom MCdndselectionatom;
 
 extern Boolean tripleclick;
@@ -170,7 +178,10 @@ class MCScreenDC : public MCUIDC
 	
 	Boolean ownselection = False;
 	MCString selectiontext;
-	Boolean doubleclick = False;
+	MCClickCounter m_clicks;
+
+	// Whether there are windows to look at again after some time (LookAtWindows)
+	bool m_looks_at_windows = false;
 
 #ifndef _LINUX_GTK3
 	GdkColormap *cmap = nullptr;			// Native colourmap
@@ -306,7 +317,9 @@ public:
 	// IM-2014-01-29: [[ HiDPI ]] Update device_* methods to platform-specific logical coord based methods
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
-	virtual bool platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
+	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
+	// Has desktopChanged sent when the list of the displays changes
+	void watchdisplays(void);
 	virtual bool platform_getwindowgeometry(Window w, MCRectangle &drect);
 	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);
@@ -328,7 +341,6 @@ public:
 	// IM-2013-08-12: [[ ResIndependence ]] refactored methods that return device coordinates
 	virtual uint16_t device_getwidth(void);
 	virtual uint16_t device_getheight(void);
-	virtual bool device_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
 	virtual bool device_getwindowgeometry(Window w, MCRectangle &drect);
 	virtual void device_boundrect(MCRectangle &rect, Boolean title, Window_mode m);
 	virtual void device_querymouse(int16_t &r_x, int16_t &r_y);
@@ -336,8 +348,6 @@ public:
 	
 	virtual void expose();
 	virtual Boolean abortkey();
-	virtual void waitconfigure(Window w);
-	virtual void waitreparent(Window w);
 	virtual void waitfocus();
 	virtual uint2 querymods();
 	virtual Boolean getmouse(uint2 button, Boolean& r_abort);
@@ -357,16 +367,8 @@ public:
 	KeySym translatekeysym(KeySym sym, uint4 keycode);
 	virtual bool getkeysdown(MCListRef& r_list);
 	void setmods(guint state, KeySym sym, uint2 button, Boolean release);
-	Boolean handle(Boolean dispatch, Boolean anyevent,
-	               Boolean &abort, Boolean &reset);
-	void waitmessage(Window w, int event_type);
+	Boolean handle(Boolean& r_abort);
 	
-	// IM-2014-01-29: [[ HiDPI ]] Apply screen workarea to given MCDisplay array
-	bool apply_workarea(MCDisplay *p_displays, uint32_t p_display_count);
-
-	// IM-2014-01-29: [[ HiDPI ]] Apply screen struts to given MCDisplay array
-	bool apply_partial_struts(MCDisplay *p_displays, uint32_t p_display_count);
-		
 	GdkDisplay *getDisplay() { return dpy; };
 	
 	Window  GetNullWindow (void ) { return NULLWindow ; } ;
@@ -407,6 +409,12 @@ public:
     
     // Queues an event as a pending event
     void EnqueueEvent(GdkEvent *);
+    
+    // What a window manager has said of a window can turn out to be true
+    // after all when it says nothing more (lnx-window.cpp)
+    void LookAtWindowsLater() { m_looks_at_windows = true; }
+    void LookAtWindows(real8 p_now, real8& x_next);
+    void LookAtWindow(GdkWindow *p_window, real8 p_now, real8& x_next);
     Boolean takeabortkey(void);
     
     // Answers a request for one of the selections (PRIMARY, CLIPBOARD and
@@ -436,6 +444,25 @@ public:
 
 private:
     
+    // What is done with an event (lnx-events.cpp), and whether it is one that a wait
+    // for messages ends with. It can be replaced by a newer one of its kind
+    bool HandleEvent(GdkEvent*& x_event, Boolean& x_abort);
+    void HandleFocusIn(const GdkEventFocus&);
+    void HandleFocusOut(const GdkEventFocus&);
+    void HandleKey(GdkEventKey&, Boolean& x_abort);
+    void HandleCrossing(const GdkEventCrossing&);
+    void HandleMotion(GdkEvent*& x_event);
+    void HandleScroll(const GdkEventScroll&);
+    void HandleButtonPress(const GdkEventButton&);
+    void HandleButtonRelease(const GdkEventButton&);
+    void HandleWindowState(const GdkEventWindowState&);
+    void HandleConfigure(const GdkEventConfigure&);
+    void HandleSelectionClear(const GdkEventSelection&);
     void DnDClientEvent(GdkEvent*);
 };
+
+// Whether libgnome is there to open a document or a URL with (LaunchUrl in
+// dsklnx.cpp). An engine without windows does not look for it
+bool MCLinuxHasLibGnome(void);
+
 #endif

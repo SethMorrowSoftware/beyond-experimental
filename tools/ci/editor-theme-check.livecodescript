@@ -142,6 +142,66 @@ on startup
    sePrefInit
    check sePrefGet("colorization,config"), tDarkMode["colorization,config"], "a named background keeps dark mode"
 
+   -- Selected code, the line the debugger stands on and the row chosen in
+   -- a pane have one colour, by default a light grey, for dark words. On a
+   -- dark background the words are light, and were lost on it: there the
+   -- default is a dark colour. (On macOS it is empty, the system's own, and
+   -- stays so.) The Message Box asks through revSEGetPreference.
+   local tHilite, tHiliteDark
+   if the platform is not "MacOS" then
+      put "178,180,191" into tHilite
+      put "52,62,86" into tHiliteDark
+   end if
+   put "default" into sPrefs["cScriptEditor,colorization,scheme"]
+   put empty into sPrefs["cScriptEditor,editor,backgroundcolor"]
+   put empty into sPrefs["cScriptEditor,editor,hilitecolor"]
+   put false into sDark
+   sePrefInit
+   check sePrefGet("editor,hilitecolor"), tHilite, "light: the selection is light"
+   revSEGetPreference "editor,hilitecolor"
+   check the result, tHilite, "light: and in the Message Box"
+   put true into sDark
+   sePrefInit
+   check sePrefGet("editor,hilitecolor"), tHiliteDark, "dark: the selection is dark"
+   revSEGetPreference "editor,hilitecolor"
+   check the result, tHiliteDark, "dark: and in the Message Box"
+   -- What is saved is the default itself, which other builds know.
+   sePrefSave
+   check sPrefs["cScriptEditor,editor,hilitecolor"], tHilite, "dark: the default is saved as it was"
+   sePrefInit
+   check sePrefGet("editor,hilitecolor"), tHiliteDark, "dark: a saved default is dark too"
+   put false into sDark
+   put "30,30,30" into sPrefs["cScriptEditor,editor,backgroundcolor"]
+   sePrefInit
+   check sePrefGet("editor,hilitecolor"), tHiliteDark, "a dark background of the person's own: the selection is dark"
+   put "255,255,255" into sPrefs["cScriptEditor,editor,backgroundcolor"]
+   put true into sDark
+   sePrefInit
+   check sePrefGet("editor,hilitecolor"), tHilite, "a light background of the person's own: the selection is light"
+   -- A colour the person picked is kept on every background.
+   put "250,240,90" into sPrefs["cScriptEditor,editor,hilitecolor"]
+   put empty into sPrefs["cScriptEditor,editor,backgroundcolor"]
+   sePrefInit
+   check sePrefGet("editor,hilitecolor"), "250,240,90", "dark: a selection colour of the person's own is kept"
+   revSEGetPreference "editor,hilitecolor"
+   check the result, "250,240,90", "dark: and in the Message Box too"
+   put empty into sPrefs["cScriptEditor,editor,hilitecolor"]
+
+   -- The colours that Custom starts with, and the row that is chosen in its
+   -- window: on a light background those of the light scheme, and a row near
+   -- the background, so that every colour can be read on it.
+   check revSECustomSchemeStart("the window's own"), "the window's own", "dark: Custom starts with the window's colours"
+   check revSEChosenNameColor(empty), "58,64,70", "dark: the chosen name's row is dark"
+   put false into sDark
+   check revSECustomSchemeStart("the window's own"), tDefault["colorization,config"], "light: Custom starts with the light scheme's"
+   check revSEChosenNameColor(empty), "222,226,232", "light: the chosen name's row is light"
+   check revSEChosenNameColor("default"), "222,226,232", "light: and for the background" && quote & "default" & quote
+   put "12,34,56" into sPrefs["cScriptEditor,editor,backgroundcolor"]
+   check revSECustomSchemeStart("the window's own"), "the window's own", "a dark background: Custom starts with the window's colours"
+   check revSEChosenNameColor("12,34,56"), "42,64,86", "a dark background: the row is a little lighter"
+   check revSEChosenNameColor("250,240,10"), "220,210,0", "a light background: the row is a little darker"
+   check revSEChosenNameColor("black"), empty, "a background by name: the system's row"
+
    put "default" into sPrefs["cScriptEditor,colorization,scheme"]
    put "12,34,56" into sPrefs["cScriptEditor,editor,backgroundcolor"]
    put false into sDark

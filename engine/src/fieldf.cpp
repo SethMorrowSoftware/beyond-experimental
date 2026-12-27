@@ -42,6 +42,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "mode.h"
 #include "globals.h"
+#include "inputstate.h"
+#include "clipboard.h"
+#include "dragdrop.h"
+#include "cursors.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "redraw.h"
 #include "line.h"
@@ -349,7 +354,7 @@ void MCField::resetparagraphs()
 	if (flags & F_LIST_BEHAVIOR)
 		hilitedlines(t_lines);
 
-	if (MCactivefield == this && focusedparagraph != NULL)
+	if (activefield == this && focusedparagraph != NULL)
 	{
 		selectedmark(False, si, ei, True);
 		if (flags & F_LIST_BEHAVIOR)
@@ -626,6 +631,15 @@ MCRectangle MCField::getfrect() const
 	return trect;
 }
 
+MCRectangle MCField::getshownrect() const
+{
+	MCRectangle t_rect;
+	t_rect = getfrect();
+	if ((flags & F_SHOW_BORDER) == 0)
+		t_rect = MCU_reduce_rect(t_rect, -DEFAULT_BORDER);
+	return t_rect;
+}
+
 void MCField::removecursor()
 {
 	// MW-2006-07-05: [[ Bug 4840 ]] Previous this wouldn't do anything if 'locktext' were true
@@ -656,7 +670,7 @@ void MCField::drawcursor(MCContext *p_context, const MCRectangle &dirty)
 		//   at that place in its own window (in Preferences' list of panes).
 		if (!focusedparagraph->IsEmpty() && !IsMacLF() && !IsNativeGTK() && !getstate(CS_MENUFIELD))
 		{
-			if (MClook == LF_WIN95)
+			if (MCThemeGetLook() == LF_WIN95)
 			{
 				p_context->setforeground(p_context->getwhite());
 				p_context->setbackground(p_context->getblack());
@@ -704,7 +718,9 @@ void MCField::drawcursor(MCContext *p_context, const MCRectangle &dirty)
         //   to ensure caret is not too thin on retina displays.
         p_context->setlineatts(1, LineSolid, CapButt, JoinBevel);
 		p_context->drawline(cursorrectp.x, cursorrectp.y, cursorrectp.x, cursorrectp.y + cursorrectp.height - 1);
-        p_context->drawline(cursorrects.x, cursorrects.y, cursorrects.x, cursorrects.y + cursorrects.height - 1);
+		// OXT-Beyond: (the lower half can be out of view, positioncursor)
+		if (cursorrects.width != 0)
+			p_context->drawline(cursorrects.x, cursorrects.y, cursorrects.x, cursorrects.y + cursorrects.height - 1);
         p_context->setlineatts(0, LineSolid, CapButt, JoinBevel);
 		
 		if (t_is_opaque)
@@ -755,7 +771,7 @@ void MCField::replacecursor(Boolean force, Boolean goal)
 
 void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, int4 yoffset, bool primary)
 {
-	if (flags & F_LIST_BEHAVIOR && MClook != LF_WIN95)
+	if (flags & F_LIST_BEHAVIOR && MCThemeGetLook() != LF_WIN95)
 	{
 		drect.y -= 2;
 		drect.height += 4;
@@ -862,7 +878,7 @@ void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, in
 		{
 			drect.x = mrect.x + 2;
 			drect.width = mrect.width - 4;
-			if (MClook != LF_WIN95)
+			if (MCThemeGetLook() != LF_WIN95)
 			{
 				drect.x--;
 				drect.width += 2;
@@ -878,7 +894,16 @@ void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, in
 		layer_redrawrect(drect);
 	}
 	else
+	{
 		cursoron = False;
+
+		// OXT-Beyond: when only the lower half of the caret is out of view, the
+		//   upper half is still shown. The lower half's place stayed where the
+		//   last caret of any field had its own, and a stray line was drawn
+		//   there. (Its height stays: freturn decides autoTab by it.)
+		if (!primary)
+			cursorrects.width = 0;
+	}
 }
 
 void MCField::dragtext()
@@ -913,33 +938,37 @@ void MCField::dragtext()
 	if (MCdispatcher -> isdragsource())
 	{
 #ifdef _MACOSX
-		if ((MCmodifierstate & MS_MOD1) != 0)
+		if ((MCInputGetModifiers() & MS_MOD1) != 0)
 #else
-		if ((MCmodifierstate & MS_CONTROL) != 0)
+		if ((MCInputGetModifiers() & MS_CONTROL) != 0)
 #endif
-			MCdragaction = DRAG_ACTION_COPY;
+			MCDragDropSetAction(DRAG_ACTION_COPY);
 		else
-			MCdragaction = (MCallowabledragactions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE;
+			MCDragDropSetAction((MCDragDropGetOptions() . allowed_actions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE);
 	}
 	else
 	{
 #ifndef _MACOSX
-		if ((MCmodifierstate & MS_MOD1) != 0)
-			MCdragaction = (MCallowabledragactions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE;
+		if ((MCInputGetModifiers() & MS_MOD1) != 0)
+			MCDragDropSetAction((MCDragDropGetOptions() . allowed_actions & DRAG_ACTION_MOVE) == 0 ? DRAG_ACTION_COPY : DRAG_ACTION_MOVE);
 		else
 #endif
-			MCdragaction = DRAG_ACTION_COPY;
+			MCDragDropSetAction(DRAG_ACTION_COPY);
 	}
 }
 
 void MCField::computedrag()
 {
+	// (nothing of a field that is closed is laid out)
+	if (opened == 0)
+		return;
+
 	findex_t ti, si, ei;
 	locmark(False, False, False, False, True, ti, ei);
 	selectedmark(False, si, ei, False);
 	uint2 c = ti >= si && ti < ei ? PI_ARROW : PI_IBEAM;
 
-	getstack()->setcursor(MCcursors[c], False);
+	getstack()->setcursor(MCCursorsGetStandard(c), False);
 	//XCURSORS
 	getstack()->cursoroverride = ( c==PI_ARROW) ;
 }
@@ -974,7 +1003,7 @@ void MCField::adjustpixmapoffset(MCContext *dc, uint2 index, int4 dy)
 
 void MCField::setfillforeground(MCDC *dc)
 {
-	setforeground(dc, DI_BACK, False, flags & F_SHOW_BORDER && (!(flags & F_F_AUTO_ARM) || MClook == LF_WIN95));
+	setforeground(dc, DI_BACK, False, flags & F_SHOW_BORDER && (!(flags & F_F_AUTO_ARM) || MCThemeGetLook() == LF_WIN95));
 
 	// MW-2012-09-04: [[ Bug 9759 ]] Make sure any pattern is offset correctly.
 	adjustpixmapoffset(dc, DI_BACK);
@@ -983,12 +1012,9 @@ void MCField::setfillforeground(MCDC *dc)
 void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 {
 	MCRectangle frect = getfrect();
-	MCRectangle trect = frect;
+	MCRectangle trect = MCU_intersect_rect(getshownrect(), dirty);
 	MCRectangle grect = frect;
 	MCRectangle textrect = frect;
-	if (!(flags & F_SHOW_BORDER))
-		trect = MCU_reduce_rect(trect, -DEFAULT_BORDER);
-	trect = MCU_intersect_rect(trect, dirty);
 	if (trect.width != 0 && trect.height != 0)
 	{
 		dc->save();
@@ -1005,7 +1031,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			// theirs with GTK 2, whose look is as it was.)
 			MCRectangle t_fill_rect;
 			if (getflag(F_SHOW_BORDER) && borderwidth == DEFAULT_BORDER && IsNativeGTK() &&
-			    (getflag(F_3D) || !MCcurtheme->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL)))
+			    (getflag(F_3D) || !MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL)))
 				t_fill_rect = MCU_intersect_rect(MCU_reduce_rect(frect, 1), dirty);
 			else
 				t_fill_rect = trect;
@@ -1132,6 +1158,19 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
             }
         }
         
+		// OXT-Beyond: what a line shows can be a little above or below its place
+		//   (gettextoverhang). When only a part of the field is drawn anew, that
+		//   part gets the same as when all of it is: from every paragraph that
+		//   has its place in the field, also what is there of those beside it.
+		//   And the grids below the text begin where it ends, not where the
+		//   part does. The lines of vGrid are from the top of the field when
+		//   the text leaves some of it free, so they were drawn across the
+		//   paragraphs that have tabs of their own, wherever text was edited.
+		int32_t t_above, t_below;
+		gettextoverhang(t_above, t_below);
+		int32_t t_field_bottom;
+		t_field_bottom = textrect.y + textrect.height;
+
 		int32_t pgheight;
 		do
 		{
@@ -1139,7 +1178,8 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			
 			// MW-2012-03-15: [[ Bug 10069 ]] A paragraph might render a grid line above or below
 			//   so make sure we render paragraphs above and below the apparant limits.
-			if (y + pgheight >= trect.y  && y <= trect.y + trect.height)
+			if (y + pgheight >= textrect.y && y <= t_field_bottom &&
+			    y + pgheight + t_below >= trect.y && y - t_above <= trect.y + trect.height)
 			{
 				pgptr->draw(dc, x, y, a, d,
 				            pgptr == foundpgptr ? fstart : 0,
@@ -1154,7 +1194,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			y += pgheight;
 			pgptr = pgptr->next();
 		}
-		while (y < trect.y + trect.height && pgptr != paragraphs);
+		while (y < t_field_bottom && pgptr != paragraphs);
 
 		// MW-2012-03-15: [[ Bug 10069 ]] If we have hGrid set on the field, then render grid lines
 		//   to fill the rest of the field using the last pgheight we had.
@@ -1163,8 +1203,10 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			setforeground(dc, DI_BORDER, False);
 			
             // SN-2014-09-10: [[ Bug 13374 ]] If the last line is hidden, the we take the field's lineheight.
+            // OXT-Beyond: (that is 0 when the lines have no fixed height, and then this went on
+            //   for ever: the height that they have by the field's font, in its place)
             if (pgheight == 0)
-                pgheight = fixedheight;
+                pgheight = fixedheight != 0 ? fixedheight : MCU_max(gettextheight(), 1);
             
             int32_t cy;
             cy = y + pgheight;
@@ -1412,39 +1454,42 @@ void MCField::setfocus(int2 x, int2 y)
 	}
 	if (needredraw)
 	{
-		MCRectangle drect;
-		if (focusedy > sy)
-		{
-			drect.y = sy;
-			drect.height = focusedy + focusedparagraph->getheight(fixedheight) - sy;
-		}
-		else
-		{
-			drect.y = focusedy;
-			drect.height = sy + spg->getheight(fixedheight) - focusedy;
-		}
+		// OXT-Beyond: from the upper one of the two lines to the lower one. A line
+		//   that is hidden has no height, so the next one is at the same y: the
+		//   selection was not drawn there when it went on into it.
+		int32_t t_redraw_y, t_redraw_height;
+		t_redraw_y = MCMin(sy, focusedy);
+		t_redraw_height = MCMax(sy + spg->getheight(fixedheight), focusedy + focusedparagraph->getheight(fixedheight)) - t_redraw_y;
 		// MW-2012-01-25: [[ FieldMetrics ]] Compute the dirty-rect (in card coords).
 		//   Note that we redraw the entire width of the field rect.
-		drect.x = rect.x;
-		drect . width = rect . width;
-		drect.y += getcontenty();
-		drect = MCU_intersect_rect(drect, rect);
 		// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
-		layer_redrawrect(drect);
+		layer_redrawlines(getcontenty() + t_redraw_y, t_redraw_height);
 	}
 }
 
-uint2 MCField::clearhilites()
+// OXT-Beyond: every line that loses its hilite is drawn anew. One that was the
+//   only one was left to setfocus, which draws only from the line that has the
+//   focus to the one that gets it: a line that a script had hilited, or that had
+//   its hilite when an edit took the selection, stayed on the screen as it was
+//   when a key or a click moved the hilite.
+uint4 MCField::clearhilites()
 {
 	MCParagraph *pgptr = paragraphs;
-	uint2 done = 0;
+	uint4 done = 0;
+	int32_t t_y;
+	t_y = opened ? getcontenty() + paragraphtoy(paragraphs) : 0;
 	do
 	{
+		int32_t t_height;
+		t_height = opened ? pgptr->getheight(fixedheight) : 0;
 		if (pgptr->gethilite())
 		{
 			done++;
 			pgptr->sethilite(False);
+			if (opened)
+				layer_redrawlines(t_y, t_height);
 		}
+		t_y += t_height;
 		pgptr = pgptr->next();
 	}
 	while (pgptr != paragraphs);
@@ -1536,9 +1581,9 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 	removecursor();
 	extendwords = words;
 	extendlines = MCscreen->istripleclick();
-	if (MCactivefield && MCactivefield != this)
-		MCactivefield->unselect(True, True);
-	if (MCmodifierstate & MS_SHIFT
+	if (activefield && activefield != this)
+		activefield->unselect(True, True);
+	if (MCInputGetModifiers() & MS_SHIFT
 	        && (!(flags & F_LIST_BEHAVIOR) || flags & F_MULTIPLE_HILITES))
 	{
 		// OXT-Beyond: a click outside selected lines extends them. One in them
@@ -1583,21 +1628,15 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 	else
 	{
 		if (flags & F_LIST_BEHAVIOR)
-			if ((MCmodifierstate & MS_CONTROL && flags & F_NONCONTIGUOUS_HILITES)
+			if ((MCInputGetModifiers() & MS_CONTROL && flags & F_NONCONTIGUOUS_HILITES)
 			        || flags & F_TOGGLE_HILITE)
 				contiguous = False;
 			else
-			{
-				if (clearhilites() > 1)
-				{
-					// MW-2011-08-18: [[ Layers ]] Invalidate the content rect.
-					layer_redrawrect(getfrect());
-				}
-			}
+				clearhilites();
 		else
 			if (!extendlines)
 			{
-				if (MCactivefield == this && !(flags & F_LOCK_TEXT)
+				if (activefield == this && !(flags & F_LOCK_TEXT)
 				        && (focusedparagraph->isselection()
 				            || firstparagraph != lastparagraph))
 				{
@@ -1628,17 +1667,17 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
     // SN-2014-12-08: [[ Bug 12784 ]] Only make this field the selectedfield
     //  if it is Focusable
     if (flags & F_TRAVERSAL_ON)
-        MCactivefield = this;
+        activefield = this;
 	if (!(flags & F_LOCK_TEXT))
 	{
 		replacecursor(True, True);
-		MCscreen->addtimer(this, MCM_internal2, MCsyncrate);
+		MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
 	}
 	else
 		if (flags & F_LIST_BEHAVIOR)
 		{
 			replacecursor(True, False);
-			MCscreen->addtimer(this, MCM_internal2, MCsyncrate);
+			MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
 		}
 }
 
@@ -1673,8 +1712,8 @@ void MCField::endselection()
         // the owner as that means the last selection was made in another
         // program and the user might be focusing in the field to paste that
         // selection).
-        if (MCselection->IsOwned())
-            MCselection->Clear();
+        if (MCClipboard::GetSystemSelectionClipboard()->IsOwned())
+            MCClipboard::GetSystemSelectionClipboard()->Clear();
 	}
 	else
 	{
@@ -1698,12 +1737,12 @@ void MCField::endselection()
             if (*t_string != nil)
             {
                 // Place the data on the selection clipboard
-                bool t_success = MCselection->AddText(*t_string);
+                bool t_success = MCClipboard::GetSystemSelectionClipboard()->AddText(*t_string);
                 
                 // If successful and this field is focusable, make it the currently
                 // focused field.
                 if (t_success && (flags & F_TRAVERSAL_ON))
-                    MCactivefield = this;
+                    activefield = this;
             }
         }
 
@@ -1713,7 +1752,7 @@ void MCField::endselection()
 			locmark(False, False, False, False, True, ti, ei);
 			selectedmark(False, si, ei, False);
 			uint2 c = ti >= si && ti <= ei ? PI_ARROW : PI_IBEAM;
-			getstack()->setcursor(MCcursors[c], False);
+			getstack()->setcursor(MCCursorsGetStandard(c), False);
 		}
 	}
 }
@@ -1722,17 +1761,17 @@ void MCField::unselect(Boolean clear, Boolean internal)
 {
 	if (state & CS_SELECTING)
 		endselection();
-	if (MCactivefield == this && internal)
+	if (activefield == this && internal)
     {
         // Clear the selection, if we're the owner (we don't clear if we're not
         // the owner as that means the last selection was made in another
         // program and the user might be focusing in the field to paste that
         // selection).
-        if (MCselection->IsOwned())
-            MCselection->Clear();
+        if (MCClipboard::GetSystemSelectionClipboard()->IsOwned())
+            MCClipboard::GetSystemSelectionClipboard()->Clear();
     }
-	if (clear || (MCactivefield == this && !(state & CS_KFOCUSED)))
-		MCactivefield = nil;
+	if (clear || (activefield == this && !(state & CS_KFOCUSED)))
+		activefield = nil;
 	if (!opened || focusedparagraph == NULL)
 		return;
 	if (!focusedparagraph->isselection() && firstparagraph == lastparagraph)
@@ -1885,7 +1924,8 @@ void MCField::clearfound()
 	{
 		foundoffset = 0;
 		foundlength = 0;
-		MCfoundfield = nil;
+		if (foundfield == this)
+			foundfield = nil;
 		if (opened)
 		{
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
@@ -1923,27 +1963,17 @@ void MCField::updateparagraph(Boolean flow, Boolean all, Boolean dodraw)
 			textwidth = newwidth;
 		}
 	}
-	MCRectangle drect;
+	// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
 	if (all)
 	{
-		drect = rect;
 		resetscrollbars(False);
+		if (dodraw)
+			layer_redrawrect(rect);
 	}
-	else
-	{
-		drect = focusedparagraph->getdirty(fixedheight);
+	else if (dodraw)
 		// MW-2012-01-25: [[ FieldMetrics ]] Convert the dirty y coord to card.
-		drect.y += getcontenty() + focusedy;
-		MCRectangle frect = getfrect();
-		drect.x = frect.x;
-		drect.width = frect.width;
-	}
+		layer_redrawlines(getcontenty() + focusedy, focusedparagraph->getdirtyheight(fixedheight));
 	focusedparagraph->clean();
-	if (drect.height != 0 && dodraw)
-	{
-		// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
-		layer_redrawrect(drect);
-	}
 }
 
 void MCField::joinparagraphs()
@@ -2080,7 +2110,13 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 	uint2 oldwidth = focusedparagraph->getwidth();
 	if (!deleteselection(False))
 	{
-		focusedparagraph->clearzeros();
+		// OXT-Beyond: a style that was chosen for what will be typed is an empty
+		//   block of the text, and it is taken out here. The lines had that block
+		//   for ever when there was nothing to delete then (at the start of the
+		//   text, or at its end), and the engine crashed when it drew them. And the
+		//   caret is back at once, which was gone until it blinked.
+		bool t_cleared;
+		t_cleared = focusedparagraph->clearzeros() == True;
 		Ustruct *us = NULL;
 		MCParagraph *undopgptr;
 		int2 deleted = focusedparagraph->fdelete(function, undopgptr);
@@ -2088,6 +2124,10 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 		{
 			if (focusedparagraph == paragraphs)
 			{
+				if (t_cleared)
+					updateparagraph(True, False);
+				replacecursor(False, False);
+
 				// MW-2012-09-21: [[ Bug 10401 ]] Make sure we unlock the screen!.
 				MCRedrawUnlockScreen();
 				return;
@@ -2109,6 +2149,10 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 			{
 				if (focusedparagraph == paragraphs->prev())
 				{
+					if (t_cleared)
+						updateparagraph(True, False);
+					replacecursor(False, False);
+
 					// MW-2012-09-21: [[ Bug 10401 ]] Make sure we unlock the screen!.
 					MCRedrawUnlockScreen();
 					return;
@@ -2173,33 +2217,6 @@ void MCField::fcut(Field_translations function, MCStringRef p_string, KeySym key
 
 void MCField::fcutline(Field_translations function, MCStringRef p_string, KeySym key)
 {
-#ifdef FIELD_CUTLINE_ACTION
-	if (!(state & CS_DELETING))
-		MCclipboard->clear();
-	unselect(False, True);
-	uint2 oldheight = focusedparagraph->getheight(fixedheight);
-	MCParagraph *cutptr = focusedparagraph->cutline();
-	if (cutptr == NULL)
-	{
-		if (focusedparagraph->next() == paragraphs)
-			return;
-		joinparagraphs();
-		if (focusedparagraph->gettextsize())
-			state &= ~CS_PARTIAL;
-		cutptr = new (nothrow) MCParagraph;
-		cutptr->setparent(this);
-	}
-	else
-	{
-		if (!(state & CS_PARTIAL))
-			MCclipboard->clearlast();
-		state |= CS_PARTIAL;
-		textheight -= oldheight;
-		updateparagraph(True, True);
-	}
-	MCclipboard->savetext(cutptr, getw());
-	state |= CS_DELETING;
-#endif
 }
 
 void MCField::fcopy(Field_translations function, MCStringRef p_string, KeySym key)
@@ -2221,7 +2238,7 @@ void MCField::ftab(Field_translations function, MCStringRef p_string, KeySym key
 	if (ntabs != 0 && !(flags & F_LOCK_TEXT))
 		finsertnew(FT_UNDEFINED, MCSTR("\t"), key);
 	else
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 			getcard()->kfocusprev(False);
 		else
 			getcard()->kfocusnext(False);
@@ -2284,7 +2301,7 @@ void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondar
 			drect = focusedparagraph->getcursorrect(-1, fixedheight, false, t_primary ? kMCParagraphCursorTypePrimary : kMCParagraphCursorTypeSecondary);
 
 		// positioncursor's rect, in card coords
-		if (flags & F_LIST_BEHAVIOR && MClook != LF_WIN95)
+		if (flags & F_LIST_BEHAVIOR && MCThemeGetLook() != LF_WIN95)
 		{
 			drect.y -= 2;
 			drect.height += 4;
@@ -2303,7 +2320,7 @@ void MCField::autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondar
 		{
 			drect.x = mrect.x + 2;
 			drect.width = mrect.width - 4;
-			if (MClook != LF_WIN95)
+			if (MCThemeGetLook() != LF_WIN95)
 			{
 				drect.x--;
 				drect.width += 2;
@@ -2406,7 +2423,7 @@ void MCField::fscroll(Field_translations function, MCStringRef p_string, KeySym 
 		bool t_horiz;
 		t_horiz = (function == FT_SCROLLLEFT || function == FT_SCROLLRIGHT);
 
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 			t_horiz = !t_horiz;
 
 		int2 direction = function == FT_SCROLLUP || function == FT_SCROLLLEFT ? 1 : -1;
@@ -2494,7 +2511,7 @@ void MCField::fmove(Field_translations function, MCStringRef p_string, KeySym ke
 		return;
 	}
 	
-	if (MCmodifierstate & MS_SHIFT)
+	if (MCInputGetModifiers() & MS_SHIFT)
 	{
 		// OXT-Beyond: a selection of whole lines already reaches the end of the
 		//   last one, so the key for that leaves it as it is.
@@ -2677,7 +2694,7 @@ void MCField::setupentry(MCButton *bptr, MCStringRef p_string)
 	obj_id = bptr->getid();
 	setname(bptr -> getname());
 	borderwidth = 0;
-	if (MClook == LF_WIN95)
+	if (MCThemeGetLook() == LF_WIN95)
 	{
 		if (MCFontGetAscent(bptr->getfontref()) < 11)
 			topmargin = 9;
@@ -2699,7 +2716,7 @@ void MCField::typetext(MCStringRef newtext)
 	if (MCStringIsEmpty(newtext))
 		return;
     
-	if (MCactivefield == this)
+	if (activefield == this)
 		unselect(False, True);
 	
 	MCAutoStringRef t_remaining;

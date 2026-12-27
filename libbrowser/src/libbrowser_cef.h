@@ -40,6 +40,23 @@ enum MCCefAuthScheme
 	kMCCefAuthSPDYProxy,
 };
 
+// OXT-Beyond: a page, or something on it, needs a name and a password
+struct MCCefAuthRequest
+{
+	// What asks for them, a server or a proxy, and its name for what they open
+	bool is_proxy;
+	CefString host;
+	int port;
+	CefString realm;
+	MCCefAuthScheme scheme;
+	
+	// What was to be loaded
+	CefString url;
+	
+	// Takes the answer, on any thread and at any time
+	CefRefPtr<CefAuthCallback> callback;
+};
+
 enum MCCefScrollbarDirection
 {
 	kMCCefScrollbarVertical = 1<<0,
@@ -158,7 +175,14 @@ public:
 	
 	virtual bool PlatformGetNativeLayer(void *&r_layer) = 0;
 	
-	virtual bool PlatformGetWindowID(int32_t &r_id) = 0;
+	// OXT-Beyond: asks the user for a name and a password, and gives them to the
+	// request's callback once they are typed. Called on a thread of CEF's, so it
+	// does not wait for them. False if the platform has no way to ask.
+	virtual bool PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request) = 0;
+	// The user goes to another page, which may ask again for what was cancelled
+	// on this one. If p_page_left, this one needs none any more; else it is only
+	// a frame that gets another page. Called on a thread of CEF's too.
+	virtual void PlatformResetAuthRequests(bool p_page_left) = 0;
 
 	virtual bool PlatformGetAllowUserInteraction(bool &r_allow_interaction) = 0;
 	virtual bool PlatformSetAllowUserInteraction(bool p_allow_interaction) = 0;
@@ -192,14 +216,8 @@ bool MCCefBrowserFactoryCreate(MCBrowserFactoryRef &r_factory);
 
 bool MCCefPlatformCreateBrowser(void *p_display, void *p_parent_window, MCCefBrowserBase *&r_browser);
 
-// OXT-Beyond: asks for a name and a password. No method of the browser: a
-// script can close that before the user has answered. p_window_id is its
-// PlatformGetWindowID.
-bool MCCefPlatformGetAuthCredentials(int32_t p_window_id, bool p_is_proxy, const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password);
-
 bool MCCefStringToUtf8String(const CefString &p_cef_string, char *&r_u8_string);
 bool MCCefStringFromUtf8String(const char *p_u8_string, CefString &r_cef_string);
-bool MCCefStringToUInt(const CefString &p_string, uint32_t &r_int);
 
 bool MCCefAuthSchemeFromCefString(const CefString &p_string, MCCefAuthScheme &r_scheme);
 

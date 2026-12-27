@@ -32,8 +32,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stack.h"
 #include "card.h"
 #include "graphic.h"
+#include "group.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "mctheme.h"
+#include "inputstate.h"
+#include "interface-settings.h"
 
 #include "path.h"
 #include "context.h"
@@ -295,13 +299,13 @@ Boolean MCGraphic::mfocus(int2 x, int2 y)
 			my = y;
 			MCU_snap(mx);
 			MCU_snap(my);
-			if (MCmodifierstate & MS_SHIFT)
+			if (MCInputGetModifiers() & MS_SHIFT)
 			{
 				real8 dx = (real8)(mx - startx);
 				real8 dy = (real8)(my - starty);
 				real8 length = sqrt(dx * dx + dy * dy);
 				real8 t_angle = atan2(dy, dx);
-				real8 quanta = M_PI * 2.0 / (real8)MCslices;
+				real8 quanta = M_PI * 2.0 / (real8)MCInterfacePaintToolSettings() . slices;
 				t_angle = floor((t_angle + quanta / 2.0) / quanta) * quanta;
                 mx = startx + (int2)(cos(t_angle) * length);
 				my = starty + (int2)(sin(t_angle) * length);
@@ -1174,7 +1178,7 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 	}
 
 	MCRectangle trect = rect;
-	if (MClook == LF_MOTIF && state & CS_KFOCUSED
+	if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED
 	        && !(extraflags & EF_NO_FOCUS_BORDER))
 		drawfocus(dc, p_dirty);
 	if (flags & F_SHOW_BORDER)
@@ -1419,7 +1423,7 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 				sx = trect.x + trect.width - rightmargin - twidth - (borderwidth - DEFAULT_BORDER);
 				break;
 			}
-			if (flags & F_DISABLED && MClook != LF_MOTIF)
+			if (flags & F_DISABLED && MCThemeGetLook() != LF_MOTIF)
 			{
 				drawlabel(dc, sx + 1, sy + 1, twidth, trect, line, fontstyle);
 				setforeground(dc, DI_BOTTOM, False);
@@ -1935,9 +1939,9 @@ IO_stat MCGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32
 		// MW-2012-02-22: [[ NoScrollSave ]] Adjust the real points by the current group offset.
 		for (i = 0 ; i < nrealpoints ; i++)
 		{
-			if ((stat = IO_write_int2(realpoints[i].x + MCgroupedobjectoffset . x, stream)) != IO_NORMAL)
+			if ((stat = IO_write_int2(realpoints[i].x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
 				return stat;
-			if ((stat = IO_write_int2(realpoints[i].y + MCgroupedobjectoffset . y, stream)) != IO_NORMAL)
+			if ((stat = IO_write_int2(realpoints[i].y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
 				return stat;
 		}
 	}

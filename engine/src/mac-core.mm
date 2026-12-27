@@ -33,15 +33,13 @@
 bool MCMacPlatformSystemStyleIsDark(void);
 
 #include "graphics_util.h"
+#include "pointer-settings.h"
 
 #include "libscript/script.h"
 
 #include <objc/objc-runtime.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-
-static bool s_have_desktop_height = false;
-static CGFloat s_desktop_height = 0.0f;
 
 static NSLock *s_callback_lock = nil;
 
@@ -50,16 +48,6 @@ static NSLock *s_callback_lock = nil;
 static MCPlatformWindowRef s_moving_window = nil;
 
 static NSWindow *s_pseudo_modal_for = nil;
-
-////////////////////////////////////////////////////////////////////////////////
-
-enum
-{
-	kMCMacPlatformBreakEvent = 0,
-	kMCMacPlatformMouseSyncEvent = 1,
-	kMCMacPlatformDrawSyncEvent = 2,
-	kMCMacPlatformMouseResyncEvent = 3,
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -110,6 +98,19 @@ bool MCMacPlatformApplicationSendEvent(NSEvent *p_event)
 			MCMacPlatformWindowWindowMoved(t_window, s_moving_window);
 		else if ([p_event type] == NSLeftMouseUp)
 			MCMacPlatformApplicationWindowStoppedMoving(s_moving_window);
+	}
+	
+	// No window hears from AppKit that a key has been let go while Command is down: a
+	// view of ours does from here.
+	if ([p_event type] == NSKeyUp && ([p_event modifierFlags] & NSCommandKeyMask) != 0)
+	{
+		NSResponder *t_view;
+		t_view = [[NSApp keyWindow] firstResponder];
+		if ([t_view isKindOfClass: [com_runrev_livecode_MCWindowView class]])
+		{
+			[t_view keyUp: p_event];
+			return true;
+		}
 	}
 	
 	return false;
@@ -589,8 +590,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 
 - (void)applicationDidChangeScreenParameters:(NSNotification *)notification
 {
-	// Make sure we refetch the primary screen height.
-	s_have_desktop_height = false;
+	MCMacPlatformHandleScreensChanged();
 	
 	// Dispatch the notification.
 	MCPlatformCallbackSendScreenParametersChanged();
@@ -727,7 +727,8 @@ void MCPlatformGetSystemProperty(MCPlatformSystemProperty p_property, MCPlatform
 			// so the systemAppearance could come back empty, and the
 			// Tools palette's modern look took its light colours in the
 			// dark appearance (CI's IDE tour on Apple silicon)
-			if (!MCMacPlatformSystemStyleIsDark())
+			// (light while a page is printed: MCPlatformForceLightAppearance)
+			if (MCPlatformLightAppearanceIsForced() || !MCMacPlatformSystemStyleIsDark())
 			{
 				*(int32_t *)r_value = kMCPlatformSystemAppearanceLight;
 			}
@@ -757,11 +758,14 @@ void MCPlatformSetSystemProperty(MCPlatformSystemProperty p_property, MCPlatform
     }
 }
 
+// OXT-Beyond: true while a page is printed (MCPrinter::DoPrint)
+static bool s_light_appearance_forced = false;
+
 //-- tperry 11th October 2025
 // Helper function to check if system is in dark mode
 // tperry 7-12-2025 -- Fixed to use effectiveAppearance instead of NSUserDefaults
 // NSUserDefaults is cached and doesn't update when appearance changes at runtime
-bool MCPlatformGetSystemAppearanceIsDark(void)
+static bool MCMacPlatformAppAppearanceIsDark(void)
 {
 	if (@available(macOS 10.14, *))
 	{
@@ -772,6 +776,30 @@ bool MCPlatformGetSystemAppearanceIsDark(void)
 	
 	// Fallback for older macOS versions
 	return MCMacPlatformSystemStyleIsDark();
+}
+
+// OXT-Beyond: a page that is printed is drawn in the light appearance. All
+// that asks whether the appearance is dark is told it is not, and the system's
+// colours are resolved in the light one (MCPlatformGetControlThemePropColor,
+// mac-theme.mm). Before, each part of a card that was drawn light on a page
+// said so itself: the card and the bezels of buttons did, words and fields
+// did not, so that a page printed in the dark appearance had the dark one's
+// white words on its white card
+bool MCPlatformForceLightAppearance(bool p_force)
+{
+	bool t_was_forced = s_light_appearance_forced;
+	s_light_appearance_forced = p_force;
+	return t_was_forced;
+}
+
+bool MCPlatformLightAppearanceIsForced(void)
+{
+	return s_light_appearance_forced && MCMacPlatformAppAppearanceIsDark();
+}
+
+bool MCPlatformGetSystemAppearanceIsDark(void)
+{
+	return !s_light_appearance_forced && MCMacPlatformAppAppearanceIsDark();
 }
 
 // OXT-Beyond: whether the system is set to Dark (System Settings >
@@ -806,8 +834,6 @@ bool MCMacPlatformSystemStyleIsDark(void)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-static NSEvent *s_last_mouse_event = nil;
 
 static CFRunLoopObserverRef s_observer = nil;
 static bool s_in_blocking_wait = false;
@@ -1148,188 +1174,6 @@ void MCPlatformWindowDeathGrip(MCPlatformWindowRef p_window)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPlatformGetMouseButtonState(uindex_t p_button)
-{
-	NSUInteger t_buttons;
-	t_buttons = [NSEvent pressedMouseButtons];
-	if (p_button == 0)
-		return t_buttons != 0;
-	if (p_button == 1)
-		return (t_buttons & (1 << 0)) != 0;
-	if (p_button == 2)
-		return (t_buttons & (1 << 2)) != 0;
-	if (p_button == 3)
-		return (t_buttons & (1 << 1)) != 0;
-	return (t_buttons & (1 << (p_button - 1))) != 0;
-}
-
-MCPlatformModifiers MCPlatformGetModifiersState(void)
-{
-	return MCMacPlatformMapNSModifiersToModifiers([NSEvent modifierFlags]);
-}
-
-bool MCPlatformGetKeyState(MCPlatformKeyCode*& r_codes, uindex_t& r_code_count)
-{
-	MCPlatformKeyCode *t_codes;
-	if (!MCMemoryNewArray(128, t_codes))
-		return false;
-	
-	bool t_flags;
-	t_flags = [NSEvent modifierFlags];
-    
-	uindex_t t_code_count;
-	t_code_count = 0;
-	for(uindex_t i = 0; i < 127; i++)
-	{
-		if (!CGEventSourceKeyState(kCGEventSourceStateCombinedSessionState, i))
-			continue;
-		
-		MCPlatformKeyCode t_code;
-        if (MCMacPlatformMapKeyCode(i, t_flags, t_code))
-			t_codes[t_code_count++] = t_code;
-	}
-	
-	r_codes = t_codes;
-	r_code_count = t_code_count;
-	
-	return true;
-}
-
-bool MCPlatformGetMouseClick(uindex_t p_button, MCPoint& r_location)
-{
-	// We want to try and remove a whole click from the queue. Which button
-	// is determined by p_button and if zero means any button. So, first
-	// we search for a mouseDown.
-	
-	NSAutoreleasePool *t_pool;
-	t_pool = [[NSAutoreleasePool alloc] init];
-	
-	NSUInteger t_down_mask;
-	t_down_mask = 0;
-	if (p_button == 0 || p_button == 1) 
-		t_down_mask |= NSLeftMouseDownMask;
-	if (p_button == 0 || p_button == 3) 
-		t_down_mask |= NSRightMouseDownMask;
-	if (p_button == 0 || p_button == 2) 
-		t_down_mask |= NSOtherMouseDownMask;
-	
-	NSEvent *t_down_event;
-	t_down_event = [NSApp nextEventMatchingMask: t_down_mask untilDate: nil inMode: NSEventTrackingRunLoopMode dequeue: NO];
-	
-	// If there is no mouse down event then there is no click.
-	if (t_down_event == nil)
-	{
-		[t_pool release];
-		return false;
-	}
-	
-	// Now search for a matching mouse up event.
-	NSUInteger t_up_mask;
-	if ([t_down_event buttonNumber] == 0)
-	{
-		t_down_mask = NSLeftMouseDownMask;
-		t_up_mask = NSLeftMouseUpMask;
-	}
-	else if ([t_down_event buttonNumber] == 1)
-	{
-		t_down_mask = NSRightMouseDownMask;
-		t_up_mask = NSRightMouseUpMask;
-	}
-	else
-	{
-		t_down_mask = NSOtherMouseDownMask;
-		t_up_mask = NSOtherMouseUpMask;
-	}
-	
-	NSEvent *t_up_event;
-	t_up_event = [NSApp nextEventMatchingMask: t_up_mask untilDate: nil inMode: NSEventTrackingRunLoopMode dequeue: NO];
-	
-	// If there is no mouse up event then there is no click.
-	if (t_up_event == nil)
-	{
-		[t_pool release];
-		return false;
-	}
-	
-	// If the up event preceeds the down event, there is no click.
-	if ([t_down_event timestamp] > [t_up_event timestamp])
-	{
-		[t_pool release];
-		return false;
-	}
-	
-	// Otherwise, clear out all dragged / move etc. messages up to the mouse up event.
-	[NSApp discardEventsMatchingMask: NSLeftMouseDraggedMask |
-										NSRightMouseDraggedMask |
-											NSOtherMouseDraggedMask |
-												NSMouseMovedMask |
-													NSMouseEnteredMask |
-														NSMouseExitedMask
-						 beforeEvent: t_up_event];
-	
-	// And finally deque the up event and down event.
-	t_down_event = [NSApp nextEventMatchingMask: t_down_mask untilDate: nil inMode: NSEventTrackingRunLoopMode dequeue: YES];
-	t_up_event = [NSApp nextEventMatchingMask: t_up_mask untilDate: nil inMode: NSEventTrackingRunLoopMode dequeue: YES];
-	
-	// Fetch its location.
-	NSPoint t_screen_loc;
-	if ([t_up_event window] != nil)
-		t_screen_loc = [[t_up_event window] convertBaseToScreen: [t_up_event locationInWindow]];
-	else
-		t_screen_loc = [t_up_event locationInWindow];
-	
-	MCMacPlatformMapScreenNSPointToMCPoint(t_screen_loc, r_location);
-	
-	[t_pool release];
-	
-	return true;
-}
-
-void MCPlatformGetMousePosition(MCPoint& r_location)
-{
-	MCMacPlatformMapScreenNSPointToMCPoint([NSEvent mouseLocation], r_location);
-}
-
-void MCPlatformSetMousePosition(MCPoint p_location)
-{
-	CGPoint t_point;
-	t_point . x = p_location . x;
-	t_point . y = p_location . y;
-	CGWarpMouseCursorPosition(t_point);
-}
-
-void MCPlatformGetWindowAtPoint(MCPoint p_loc, MCPlatformWindowRef& r_window)
-{
-	NSPoint t_loc_cocoa;
-	MCMacPlatformMapScreenMCPointToNSPoint(p_loc, t_loc_cocoa);
-	
-	NSInteger t_number;
-	t_number = [NSWindow windowNumberAtPoint: t_loc_cocoa belowWindowWithWindowNumber: 0];
-	
-	NSWindow *t_window;
-	t_window = [NSApp windowWithWindowNumber: t_number];
-	NSRect t_content_rect;
-    if (t_window != nil && [t_window conformsToProtocol:NSProtocolFromString(@"com_runrev_livecode_MCMovingFrame")])
-        t_content_rect = [(NSWindow <com_runrev_livecode_MCMovingFrame>*)t_window movingFrame];
-    else
-        t_content_rect = [t_window frame];
-    
-    // MW-2014-05-28: [[ Bug 12437 ]] Seems the window at point uses inclusive co-ords
-    //   in the in-rect calculation - so adjust the rect appropriately.
-    t_content_rect = [t_window contentRectForFrameRect: t_content_rect];
-    
-    bool t_is_in_frame;
-    t_content_rect . size . width += 1, t_content_rect . size . height += 1;
-    t_is_in_frame = NSPointInRect(t_loc_cocoa, t_content_rect);
-    
-	if (t_window != nil &&
-		[[t_window delegate] isKindOfClass: [MCWindowDelegate class]] &&
-		t_is_in_frame)
-		r_window = [(MCWindowDelegate *)[t_window delegate] platformWindow];
-	else
-		r_window = nil;
-}
-
 // MW-2014-07-15: [[ Bug 12800 ]] Map a window number to a platform window - if there is one.
 bool MCPlatformGetWindowWithId(uint32_t p_id, MCPlatformWindowRef& r_window)
 {
@@ -1354,25 +1198,6 @@ bool MCPlatformGetWindowWithId(uint32_t p_id, MCPlatformWindowRef& r_window)
 uint32_t MCPlatformGetEventTime(void)
 {
 	return [[NSApp currentEvent] timestamp] * 1000.0;
-}
-
-void MCMacPlatformSetLastMouseEvent(NSEvent *p_event)
-{
-	if (p_event)
-		[p_event retain];
-	if (s_last_mouse_event)
-		[s_last_mouse_event release];
-	s_last_mouse_event = p_event;
-}
-
-NSEvent *MCMacPlatformGetLastMouseEvent(void)
-{
-	return s_last_mouse_event;
-}
-
-void MCMacPlatformClearLastMouseEvent(void)
-{
-	MCMacPlatformSetLastMouseEvent(nil);
 }
 
 void MCPlatformFlushEvents(MCPlatformEventMask p_mask)
@@ -1404,35 +1229,6 @@ void MCPlatformFlushEvents(MCPlatformEventMask p_mask)
 void MCPlatformBeep(void)
 {
     NSBeep();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCPlatformGetScreenCount(uindex_t& r_count)
-{
-	r_count = [[NSScreen screens] count];
-}
-
-void MCPlatformGetScreenViewport(uindex_t p_index, MCRectangle& r_viewport)
-{
-	NSRect t_viewport;
-	t_viewport = [[[NSScreen screens] objectAtIndex: p_index] frame];
-	MCMacPlatformMapScreenNSRectToMCRectangle(t_viewport, r_viewport);
-}
-
-void MCPlatformGetScreenWorkarea(uindex_t p_index, MCRectangle& r_workarea)
-{
-	MCMacPlatformMapScreenNSRectToMCRectangle([[[NSScreen screens] objectAtIndex: p_index] visibleFrame], r_workarea);
-}
-
-void MCPlatformGetScreenPixelScale(uindex_t p_index, MCGFloat& r_scale)
-{
-	NSScreen *t_screen;
-	t_screen = [[NSScreen screens] objectAtIndex: p_index];
-	if ([t_screen respondsToSelector: @selector(backingScaleFactor)])
-		r_scale = static_cast<MCGFloat>([t_screen backingScaleFactor]);
-	else
-		r_scale = 1.0f;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1632,639 +1428,6 @@ void MCPlatformConfigureBackdrop(MCPlatformWindowRef p_backdrop_window)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// These tables are taken from the Carbon implementation - as keysDown takes into
-// account shift states. I'm not sure this is entirely correct, but we must keep
-// backwards compat.
-
-static uint4 keysyms[] = {
-	0x61, 0x73, 0x64, 0x66, 0x68, 0x67, 0x7A, 0x78, 0x63, 0x76, 0, 0x62,
-	0x71, 0x77, 0x65, 0x72, 0x79, 0x74, 0x31, 0x32, 0x33, 0x34, 0x36,
-	0x35, 0x3D, 0x39, 0x37, 0x2D, 0x38, 0x30, 0x5D, 0x6F, 0x75, 0x5B,
-	0x69, 0x70, 0xFF0D, 0x6C, 0x6A, 0x27, 0x6B, 0x3B, 0x5C, 0x2C, 0x2F,
-	0x6E, 0x6D, 0x2E, 0xFF09, 0x20, 0x60, 0xFF08, 0xFF8D, 0xFF1B, 0, 0,
-	0xFFE1, 0xFFE5, 0, 0xFFE3, 0, 0, 0, 0, 0, 0xFF9F, 0, 0xFFAA, 0,
-	0xFFAB, 0, 0xFF7F, 0, 0, 0, 0xFFAF, 0xFF8D, 0, 0xFFAD, 0, 0, 0xFFBD,
-	0xFF9E, 0xFF9C, 0xFF99, 0xFF9B, 0xFF96, 0xFF9D, 0xFF98, 0xFF95, 0,
-	0xFF97, 0xFF9A, 0, 0, 0, 0xFFC2, 0xFFC3, 0xFFC4, 0xFFC0, 0xFFC5,
-	0xFFC6, 0, 0xFFC8, 0, 0xFFCA, 0xFFCD, 0xFF14, 0, 0xFFC7, 0, 0xFFC9, 0,
-	0xFF13, 0xFF6A, 0xFF50, 0xFF55, 0xFFFF, 0xFFC1, 0xFF57, 0xFFBF,
-	0xFF56, 0xFFBE, 0xFF51, 0xFF53, 0xFF54, 0xFF52, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-};
-
-static uint4 shift_keysyms[] = {
-	0x41, 0x53, 0x44, 0x46, 0x48, 0x47, 0x5A, 0x58, 0x43, 0x56, 0, 0x42,
-	0x51, 0x57, 0x45, 0x52, 0x59, 0x54, 0x21, 0x40, 0x23, 0x24, 0x5E,
-	0x25, 0x2B, 0x28, 0x26, 0x5F, 0x2A, 0x29, 0x7D, 0x4F, 0x55, 0x7B,
-	0x49, 0x50, 0xFF0D, 0x4C, 0x4A, 0x22, 0x4B, 0x3A, 0x7C, 0x3C, 0x3F,
-	0x4E, 0x4D, 0x3E, 0xFF09, 0x20, 0x7E, 0xFF08, 0xFF8D, 0xFF1B, 0, 0,
-	0xFFE1, 0xFFE5, 0, 0xFFE3, 0, 0, 0, 0, 0, 0xFFAE, 0, 0xFFAA, 0,
-	0xFFAB, 0, 0xFF7F, 0, 0, 0, 0xFFAF, 0xFF8D, 0, 0xFFAD, 0, 0, 0xFFBD,
-	0xFFB0, 0xFFB1, 0xFFB2, 0xFFB3, 0xFFB4, 0xFFB5, 0xFFB6, 0xFFB7, 0,
-	0xFFB8, 0xFFB9, 0, 0, 0, 0xFFC2, 0xFFC3, 0xFFC4, 0xFFC0, 0xFFC5,
-	0xFFC6, 0, 0xFFC8, 0, 0xFF62, 0, 0xFF20, 0, 0xFFC7, 0, 0xFFC9, 0,
-	0xFF6B, 0xFF6A, 0xFF50, 0xFF55, 0xFFFF, 0xFFC1, 0xFF57, 0xFFBF,
-	0xFF56, 0xFFBE, 0xFF51, 0xFF53, 0xFF54, 0xFF52, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-};
-
-static MCPlatformKeyCode s_mac_keycode_map[] =
-{
-	/* 0x00 */ kMCPlatformKeyCodeA,
-	/* 0x01 */ kMCPlatformKeyCodeS,
-	/* 0x02 */ kMCPlatformKeyCodeD,
-	/* 0x03 */ kMCPlatformKeyCodeF,
-	/* 0x04 */ kMCPlatformKeyCodeH,
-	/* 0x05 */ kMCPlatformKeyCodeG,
-	/* 0x06 */ kMCPlatformKeyCodeZ,
-	/* 0x07 */ kMCPlatformKeyCodeX,
-	/* 0x08 */ kMCPlatformKeyCodeC,
-	/* 0x09 */ kMCPlatformKeyCodeV,
-	/* 0x0A */ kMCPlatformKeyCodeISOSection,
-	/* 0x0B */ kMCPlatformKeyCodeB,
-	/* 0x0C */ kMCPlatformKeyCodeQ,
-	/* 0x0D */ kMCPlatformKeyCodeW,
-	/* 0x0E */ kMCPlatformKeyCodeE,
-	/* 0x0F */ kMCPlatformKeyCodeR,
-	/* 0x10 */ kMCPlatformKeyCodeY,
-	/* 0x11 */ kMCPlatformKeyCodeT,
-	/* 0x12 */ kMCPlatformKeyCode1,
-	/* 0x13 */ kMCPlatformKeyCode2,
-	/* 0x14 */ kMCPlatformKeyCode3,
-	/* 0x15 */ kMCPlatformKeyCode4,
-	/* 0x16 */ kMCPlatformKeyCode6,
-	/* 0x17 */ kMCPlatformKeyCode5,
-	/* 0x18 */ kMCPlatformKeyCodeEqual,
-	/* 0x19 */ kMCPlatformKeyCode9,
-	/* 0x1A */ kMCPlatformKeyCode7,
-	/* 0x1B */ kMCPlatformKeyCodeMinus,
-	/* 0x1C */ kMCPlatformKeyCode8,
-	/* 0x1D */ kMCPlatformKeyCode0,
-	/* 0x1E */ kMCPlatformKeyCodeRightBracket,
-	/* 0x1F */ kMCPlatformKeyCodeO,
-	/* 0x20 */ kMCPlatformKeyCodeU,
-	/* 0x21 */ kMCPlatformKeyCodeLeftBracket,
-	/* 0x22 */ kMCPlatformKeyCodeI,
-	/* 0x23 */ kMCPlatformKeyCodeP,
-	/* 0x24 */ kMCPlatformKeyCodeReturn,
-	/* 0x25 */ kMCPlatformKeyCodeL,
-	/* 0x26 */ kMCPlatformKeyCodeJ,
-	/* 0x27 */ kMCPlatformKeyCodeQuote,
-	/* 0x28 */ kMCPlatformKeyCodeK,
-	/* 0x29 */ kMCPlatformKeyCodeSemicolon,
-	/* 0x2A */ kMCPlatformKeyCodeBackslash,
-	/* 0x2B */ kMCPlatformKeyCodeComma,
-	/* 0x2C */ kMCPlatformKeyCodeSlash,
-	/* 0x2D */ kMCPlatformKeyCodeN,
-	/* 0x2E */ kMCPlatformKeyCodeM,
-	/* 0x2F */ kMCPlatformKeyCodePeriod,
-	/* 0x30 */ kMCPlatformKeyCodeTab,
-	/* 0x31 */ kMCPlatformKeyCodeSpace,
-	/* 0x32 */ kMCPlatformKeyCodeGrave,
-	/* 0x33 */ kMCPlatformKeyCodeBackspace,
-	/* 0x34 */ kMCPlatformKeyCodeUndefined,
-	/* 0x35 */ kMCPlatformKeyCodeEscape,
-	/* 0x36 */ kMCPlatformKeyCodeRightCommand,
-	/* 0x37 */ kMCPlatformKeyCodeLeftCommand,
-	/* 0x38 */ kMCPlatformKeyCodeLeftShift,
-	/* 0x39 */ kMCPlatformKeyCodeCapsLock,
-	/* 0x3A */ kMCPlatformKeyCodeLeftOption,
-	/* 0x3B */ kMCPlatformKeyCodeLeftControl,
-	/* 0x3C */ kMCPlatformKeyCodeRightShift,
-	/* 0x3D */ kMCPlatformKeyCodeRightOption,
-	/* 0x3E */ kMCPlatformKeyCodeRightControl,
-	/* 0x3F */ kMCPlatformKeyCodeFunction,
-	/* 0x40 */ kMCPlatformKeyCodeF17,
-	/* 0x41 */ kMCPlatformKeyCodeKeypadDecimal,
-	/* 0x42 */ kMCPlatformKeyCodeUndefined,
-	/* 0x43 */ kMCPlatformKeyCodeKeypadMultiply,
-	/* 0x44 */ kMCPlatformKeyCodeUndefined,
-	/* 0x45 */ kMCPlatformKeyCodeKeypadAdd,
-	/* 0x46 */ kMCPlatformKeyCodeUndefined,
-	/* 0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!
-	/* 0x48 */ kMCPlatformKeyCodeVolumeUp,
-	/* 0x49 */ kMCPlatformKeyCodeVolumeDown,
-	/* 0x4A */ kMCPlatformKeyCodeMute,
-	/* 0x4B */ kMCPlatformKeyCodeKeypadDivide,
-	/* 0x4C */ kMCPlatformKeyCodeKeypadEnter,
-	/* 0x4D */ kMCPlatformKeyCodeUndefined,
-	/* 0x4E */ kMCPlatformKeyCodeKeypadSubtract,
-	/* 0x4F */ kMCPlatformKeyCodeF18,
-	/* 0x50 */ kMCPlatformKeyCodeF19,
-	/* 0x51 */ kMCPlatformKeyCodeKeypadEqual,
-	/* 0x52 */ kMCPlatformKeyCodeKeypad0,
-	/* 0x53 */ kMCPlatformKeyCodeKeypad1,
-	/* 0x54 */ kMCPlatformKeyCodeKeypad2,
-	/* 0x55 */ kMCPlatformKeyCodeKeypad3,
-	/* 0x56 */ kMCPlatformKeyCodeKeypad4,
-	/* 0x57 */ kMCPlatformKeyCodeKeypad5,
-	/* 0x58 */ kMCPlatformKeyCodeKeypad6,
-	/* 0x59 */ kMCPlatformKeyCodeKeypad7,
-	/* 0x5A */ kMCPlatformKeyCodeF20,
-	/* 0x5B */ kMCPlatformKeyCodeKeypad8,
-	/* 0x5C */ kMCPlatformKeyCodeKeypad9,
-	/* 0x5D */ kMCPlatformKeyCodeJISYen,
-	/* 0x5E */ kMCPlatformKeyCodeJISUnderscore,
-	/* 0x5F */ kMCPlatformKeyCodeJISKeypadComma,
-	/* 0x60 */ kMCPlatformKeyCodeF5,
-	/* 0x61 */ kMCPlatformKeyCodeF6,
-	/* 0x62 */ kMCPlatformKeyCodeF7,
-	/* 0x63 */ kMCPlatformKeyCodeF3,
-	/* 0x64 */ kMCPlatformKeyCodeF8,
-	/* 0x65 */ kMCPlatformKeyCodeF9,
-	/* 0x66 */ kMCPlatformKeyCodeJISEisu,
-	/* 0x67 */ kMCPlatformKeyCodeF11,
-	/* 0x68 */ kMCPlatformKeyCodeJISKana,
-	/* 0x69 */ kMCPlatformKeyCodeF13,
-	/* 0x6A */ kMCPlatformKeyCodeF16,
-	/* 0x6B */ kMCPlatformKeyCodeF14,
-	/* 0x6C */ kMCPlatformKeyCodeUndefined,
-	/* 0x6D */ kMCPlatformKeyCodeF10,
-	/* 0x6E */ kMCPlatformKeyCodeUndefined,
-	/* 0x6F */ kMCPlatformKeyCodeF12,
-	/* 0x70 */ kMCPlatformKeyCodeUndefined,
-	/* 0x71 */ kMCPlatformKeyCodeF15,
-	/* 0x72 */ kMCPlatformKeyCodeHelp,
-	/* 0x73 */ kMCPlatformKeyCodeBegin,
-	/* 0x74 */ kMCPlatformKeyCodePrevious,
-	/* 0x75 */ kMCPlatformKeyCodeDelete,
-	/* 0x76 */ kMCPlatformKeyCodeF4,
-	/* 0x77 */ kMCPlatformKeyCodeEnd,
-	/* 0x78 */ kMCPlatformKeyCodeF2,
-	/* 0x79 */ kMCPlatformKeyCodeNext,
-	/* 0x7A */ kMCPlatformKeyCodeF1,
-	/* 0x7B */ kMCPlatformKeyCodeLeft,
-	/* 0x7C */ kMCPlatformKeyCodeRight,
-	/* 0x7D */ kMCPlatformKeyCodeDown,
-	/* 0x7E */ kMCPlatformKeyCodeUp,
-	/* 0x7F */ kMCPlatformKeyCodeUndefined,
-};
-
-bool MCMacPlatformMapKeyCode(uint32_t p_mac_keycode, uint32_t p_modifier_flags, MCPlatformKeyCode& r_keycode)
-{
-	if (p_mac_keycode > 0x7f)
-		return false;
-    
-	if (s_mac_keycode_map[p_mac_keycode] == kMCPlatformKeyCodeUndefined)
-		return false;
-    
-    // PLATFORM-TODO: Shifted keysym handling should be in the engine rather than
-    //   here.
-    bool t_is_shift;
-    t_is_shift = (p_modifier_flags & (NSShiftKeyMask | NSAlphaShiftKeyMask)) != 0;
-    if (t_is_shift)
-        r_keycode = shift_keysyms[p_mac_keycode];
-    else
-        r_keycode = keysyms[p_mac_keycode];
-    
-    /* The keysyms and shift_keysyms arrays don't have entries for everything. If
-     * we get 0 here we fall back to the underlying list's entries. This means
-     * that modifier keys are correctly handled */
-    if (r_keycode == 0)
-        r_keycode = s_mac_keycode_map[p_mac_keycode];
-    
-	return true;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-// Our mouse handling code relies on getting a stream of mouse move messages
-// with screen co-ordinates, and mouse press messages indicating button state
-// changes. As we need to handle things like mouse grabbing, and windows popping
-// up and moving under the mouse we don't rely on enter/leave from the OS,
-// instead we do it ourselves to ensure we never get into unpleasant situations.
-
-// For this to work, we just need the OS to provide us with:
-//   - mouse press messages within our own windows
-//   - mouse move messages when the mouse moves over our windows *and* when
-//     the mouse is down and the mouse is outside our windows.
-
-// If this is true, then the mouse is currently grabbed so we should defer
-// switching active window until ungrabbed.
-static bool s_mouse_grabbed = false;
-
-// If this is true there was an explicit request for grabbing.
-static bool s_mouse_grabbed_explicit = false;
-
-// This is the currently active window (the one receiving mouse events).
-static MCPlatformWindowRef s_mouse_window = nil;
-
-// This is the current mask of buttons that are pressed.
-static uint32_t s_mouse_buttons = 0;
-
-// This is the button that is being dragged (if not 0xffffffff).
-static uint32_t s_mouse_drag_button = 0xffffffff;
-
-// This is the number of successive clicks detected on the primary button.
-static uint32_t s_mouse_click_count = 0;
-
-// This is the button of the last click (mouseDown then mouseUp) that was
-// detected.
-static uint32_t s_mouse_last_click_button = 0;
-
-// This is the time of the last mouseUp, used to detect multiple clicks.
-static uint32_t s_mouse_last_click_time = 0;
-
-// This is the screen position of the last click, used to detect multiple
-// clicks.
-static MCPoint s_mouse_last_click_screen_position = { 0, 0 };
-
-// This is the window location in the mouse window that we last posted
-// a position event for.
-static MCPoint s_mouse_position = { INT16_MIN, INT16_MAX };
-
-// This is the last screen location we received a mouse move message for.
-static MCPoint s_mouse_screen_position;
-
-// This is the current modifier state, and whether the control key was down
-// for a button 0 press.
-static MCPlatformModifiers s_mouse_modifiers = 0;
-static bool s_mouse_was_control_click = false;
-
-// COCOA-TODO: Clean up this external dependency.
-extern uint2 MCdoubledelta;
-extern uint2 MCdoubletime;
-extern uint2 MCdragdelta;
-
-// MW-2014-06-11: [[ Bug 12436 ]] This is used to temporarily turn off cursor setting
-//   when doing an user-import snapshot.
-static bool s_mouse_cursor_locked = false;
-
-void MCMacPlatformLockCursor(void)
-{
-    s_mouse_cursor_locked = true;
-}
-
-void MCMacPlatformUnlockCursor(void)
-{
-    s_mouse_cursor_locked = false;
-    
-    if (s_mouse_window == nil)
-        MCMacPlatformResetCursor();
-    else
-        MCMacPlatformHandleMouseCursorChange(s_mouse_window);
-}
-
-void MCPlatformGrabPointer(MCPlatformWindowRef p_window)
-{
-	// If we are grabbing for the given window already, do nothing.
-	if (s_mouse_grabbed && p_window == s_mouse_window)
-	{
-		s_mouse_grabbed_explicit = true;
-		return;
-	}
-	
-	// If the mouse window is already w, then just grab.
-	if (p_window == s_mouse_window)
-	{
-		s_mouse_grabbed = true;
-		s_mouse_grabbed_explicit = true;
-		return;
-	}
-	
-	// Otherwise do nothing - the mouse window must be w for us to grab.
-	// (If we don't have this rule, then strange things could happen with
-	//  mouse presses in different windows!).
-}
-
-void MCPlatformUngrabPointer(void)
-{
-	// If buttons are down, then ungrab will happen when they are released.
-	if (s_mouse_buttons != 0)
-		return;
-	
-	// Otherwise just turn off the grabbed flag.
-	s_mouse_grabbed = false;
-	s_mouse_grabbed_explicit = false;
-}
-
-void MCMacPlatformHandleMousePress(uint32_t p_button, bool p_new_state)
-{
-	bool t_state;
-	t_state = (s_mouse_buttons & (1 << p_button)) != 0;
-	
-	// If the state is not different from the new state, do nothing.
-	if (p_new_state == t_state)
-		return;
-	
-	// If we are mouse downing with no window, then do nothing.
-	if (p_new_state && s_mouse_window == nil)
-		return;
-	
-	// Update the state.
-	if (p_new_state)
-		s_mouse_buttons |= (1 << p_button);
-	else
-		s_mouse_buttons &= ~(1 << p_button);
-	
-	// Record whether it was an explicit grab.
-	bool t_grabbed_explicit;
-	t_grabbed_explicit = s_mouse_grabbed_explicit;
-	
-	// If we are grabbed, and mouse buttons are zero, then ungrab.
-	// If mouse buttons are zero, then reset the drag button.
-	if (s_mouse_buttons == 0)
-	{
-		s_mouse_grabbed = false;
-		s_mouse_grabbed_explicit = false;
-		s_mouse_drag_button = 0xffffffff;
-	}
-		
-	// If mouse buttons are non-zero, then grab.
-	if (s_mouse_buttons != 0)
-		s_mouse_grabbed = true;
-	
-	// If the control key is down (which we will see as the command key) and if
-	// the button is 0, then we actually want to dispatch a button 2.
-	if (p_button == 0 &&
-		(s_mouse_modifiers & kMCPlatformModifierCommand) != 0 &&
-		p_new_state)
-	{
-		p_button = 2;
-		s_mouse_was_control_click = true;
-	}
-	
-	if (!p_new_state &&
-		s_mouse_was_control_click && p_button == 0)
-		p_button = 2;
-		
-	// Determine the press state - this can be down, up or release. If
-	// the new state is 'up', then we must dispatch a release message
-	// if the mouse location is not within the window.
-	if (p_new_state)
-	{
-		// Get the time of the mouse press event.
-		uint32_t t_event_time;
-		t_event_time = MCPlatformGetEventTime();
-		
-		// If the click occurred within the double click time and double click
-		// radius *and* if the button is the same as the last clicked button
-		// then increment the click count.
-		if (t_event_time - s_mouse_last_click_time < MCdoubletime &&
-			MCU_abs(s_mouse_last_click_screen_position . x - s_mouse_screen_position . x) < MCdoubledelta &&
-			MCU_abs(s_mouse_last_click_screen_position . y - s_mouse_screen_position . y) < MCdoubledelta &&
-			s_mouse_last_click_button == p_button)
-			s_mouse_click_count += 1;
-		else
-			s_mouse_click_count = 0;
-		
-		// Update the last click position / button.
-		s_mouse_last_click_button = p_button;
-		s_mouse_last_click_screen_position = s_mouse_screen_position;
-		
-		MCPlatformCallbackSendMouseDown(s_mouse_window, p_button, s_mouse_click_count);
-	}
-	else
-	{
-		MCPoint t_global_pos;
-		MCPlatformMapPointFromWindowToScreen(s_mouse_window, s_mouse_position, t_global_pos);
-		
-		Window t_new_mouse_window;
-		MCPlatformGetWindowAtPoint(t_global_pos, t_new_mouse_window);
-		
-		s_mouse_was_control_click = false;
-		
-		// If the mouse was grabbed explicitly, we send mouseUp not mouseRelease.
-		if (t_new_mouse_window == s_mouse_window || t_grabbed_explicit)
-		{
-			// If this is the same button as the last mouseDown, then
-			// update the click time.
-			if (p_button == s_mouse_last_click_button)
-				s_mouse_last_click_time = MCPlatformGetEventTime();
-			
-			MCPlatformCallbackSendMouseUp(s_mouse_window, p_button, s_mouse_click_count);
-		}
-		else
-		{
-			// Any release causes us to cancel multi-click tracking.
-			s_mouse_click_count = 0;
-			s_mouse_last_click_time = 0;
-			
-            // MW-2014-06-11: [[ Bug 12339 ]] Only send a mouseRelease message if this wasn't the result of a popup menu.
-			MCPlatformCallbackSendMouseRelease(s_mouse_window, p_button, false);
-		}
-	}
-}
-
-void MCMacPlatformHandleMouseCursorChange(MCPlatformWindowRef p_window)
-{
-    // If the mouse is not currently over the window whose cursor has
-    // changed - do nothing.
-    if (s_mouse_window != p_window)
-        return;
-    
-    // MW-2014-06-11: [[ Bug 12436 ]] If the cursor is locked, do nothing.
-    if (s_mouse_cursor_locked)
-        return;
-    
-    MCMacPlatformWindow *t_window;
-    t_window = (MCMacPlatformWindow *)p_window;
-    
-    // MW-2014-06-25: [[ Bug 12634 ]] Make sure we only change the cursor if we are not
-    //   within a native view.
-    // Note: a Lion-era block that checked the superview's tracking areas to avoid
-    // overriding the system resize cursors was removed here.  On modern macOS the
-    // superview's tracking areas cover the entire content area (not just resize
-    // handles), so that check unconditionally suppressed cursor changes on any
-    // resizable stack.  The hitTest below is the correct gate: when the mouse is
-    // over a resize handle it sits in the window chrome (outside our view
-    // hierarchy), hitTest does not return our view, and we leave the cursor alone.
-    if ([t_window -> GetContainerView() hitTest: [t_window -> GetView() mapMCPointToNSPoint: s_mouse_position]] == t_window -> GetView())
-    {
-        // Show the cursor attached to the window.
-        MCPlatformCursorRef t_cursor;
-        MCPlatformGetWindowProperty(p_window, kMCPlatformWindowPropertyCursor, kMCPlatformPropertyTypeCursorRef, &t_cursor);
-        
-        // PM-2014-04-02: [[ Bug 12082 ]] IDE no longer crashes when changing an applied pattern
-        if (t_cursor != nil)
-            MCPlatformSetCursor(t_cursor);
-        // SN-2014-10-01: [[ Bug 13516 ]] Hiding a cursor here is not what we want to happen if a cursor hasn't been found
-        else
-            MCMacPlatformResetCursor();
-    }
-}
-
-void MCMacPlatformHandleMouseAfterWindowHidden(void)
-{
-	MCMacPlatformHandleMouseMove(s_mouse_screen_position);
-}
-
-// MW-2014-06-27: [[ Bug 13284 ]] When live resizing starts, leave the window, and enter it again when it finishes.
-void MCMacPlatformHandleMouseForResizeStart(void)
-{
-    if (s_mouse_window != nil)
-        MCPlatformCallbackSendMouseLeave(s_mouse_window);
-}
-
-void MCMacPlatformHandleMouseForResizeEnd(void)
-{
-    if (s_mouse_window != nil)
-        MCPlatformCallbackSendMouseEnter(s_mouse_window);
-}
-
-void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
-{
-	// First compute the window that should be active now.
-	MCPlatformWindowRef t_new_mouse_window;
-	if (s_mouse_grabbed)
-	{
-		// If the mouse is grabbed, the mouse window does not change.
-		t_new_mouse_window = s_mouse_window;
-	}
-	else
-	{
-		// If the mouse is not grabbed, then we must determine which of our
-		// window views we are now over.
-		MCPlatformGetWindowAtPoint(p_screen_loc, t_new_mouse_window);
-	}
-	
-	// If the mouse window has changed, then we must exit/enter.
-	bool t_window_changed;
-	t_window_changed = false;
-	if (t_new_mouse_window != s_mouse_window)
-	{
-		if (s_mouse_window != nil)
-			MCPlatformCallbackSendMouseLeave(s_mouse_window);
-		
-		if (t_new_mouse_window != nil)
-			MCPlatformCallbackSendMouseEnter(t_new_mouse_window);
-		
-		// If there is no mouse window, reset the cursor to default.
-		if (t_new_mouse_window == nil)
-        {
-            // MW-2014-06-11: [[ Bug 12436 ]] If the cursor is locked, do nothing.
-            if (!s_mouse_cursor_locked)
-                MCMacPlatformResetCursor();
-        }
-			
-		if (s_mouse_window != nil)
-			MCPlatformReleaseWindow(s_mouse_window);
-		
-		s_mouse_window = t_new_mouse_window;
-		
-		if (s_mouse_window != nil)
-			MCPlatformRetainWindow(s_mouse_window);
-			
-		t_window_changed = true;
-	}
-	
-	// Regardless of whether we post a mouse move, update the screen mouse position.
-	s_mouse_screen_position = p_screen_loc;
-	
-	// If we have a new mouse window, then translate screen loc and update.
-	if (s_mouse_window != nil)
-	{
-		MCPoint t_window_loc;
-		MCPlatformMapPointFromScreenToWindow(s_mouse_window, p_screen_loc, t_window_loc);
-		
-		if (t_window_changed ||
-			t_window_loc . x != s_mouse_position . x ||
-			t_window_loc . y != s_mouse_position . y)
-		{
-			s_mouse_position = t_window_loc;
-			
-			// Send the mouse move.
-			MCPlatformCallbackSendMouseMove(s_mouse_window, t_window_loc);
-			
-			// If this is the start of a drag, then send a mouse drag.
-			if (s_mouse_buttons != 0 && s_mouse_drag_button == 0xffffffff &&
-				(MCU_abs(p_screen_loc . x - s_mouse_last_click_screen_position . x) >= MCdragdelta ||
-				 MCU_abs(p_screen_loc . y - s_mouse_last_click_screen_position . y) >= MCdragdelta))
-			{
-				s_mouse_drag_button = s_mouse_last_click_button;
-				MCPlatformCallbackSendMouseDrag(s_mouse_window, s_mouse_drag_button);
-			}
-		}
-        
-        // MW-2014-04-22: [[ Bug 12253 ]] Ending a drag-drop can cause the mouse window to go.
-        // Update the mouse cursor for the mouse window.
-        if (s_mouse_window != nil)
-            MCMacPlatformHandleMouseCursorChange(s_mouse_window);
-	}
-}
-
-void MCMacPlatformHandleMouseScroll(CGFloat dx, CGFloat dy)
-{
-	if (s_mouse_window == nil)
-		return;
-	
-	if (dx != 0.0 || dy != 0.0)
-		MCPlatformCallbackSendMouseScroll(s_mouse_window, dx < 0.0 ? -1 : (dx > 0.0 ? 1 : 0), dy < 0.0 ? -1 : (dy > 0.0 ? 1 : 0));
-}
-
-void MCMacPlatformHandleMouseSync(void)
-{
-	if (s_mouse_window != nil)
-	{
-		for(uindex_t i = 0; i < 3; i++)
-			if ((s_mouse_buttons & (1 << i)) != 0)
-			{
-				s_mouse_buttons &= ~(1 << i);
-				
-                // MW-2014-06-11: [[ Bug 12339 ]] Don't send a mouseRelease message in this case.
-				if (s_mouse_was_control_click &&
-					i == 0)
-					MCPlatformCallbackSendMouseRelease(s_mouse_window, 2, true);
-				else
-					MCPlatformCallbackSendMouseRelease(s_mouse_window, i, true);
-			}
-	}
-	
-	s_mouse_grabbed = false;
-	s_mouse_drag_button = 0xffffffff;
-	s_mouse_click_count = 0;
-	s_mouse_last_click_time = 0;
-	s_mouse_was_control_click = false;
-
-	MCPoint t_location;
-	MCMacPlatformMapScreenNSPointToMCPoint([NSEvent mouseLocation], t_location);
-	
-	MCMacPlatformHandleMouseMove(t_location);
-}
-
-void MCMacPlatformSyncMouseBeforeDragging(void)
-{
-	// Release the mouse.
-	uindex_t t_button_to_release;
-	if (s_mouse_buttons != 0)
-	{
-		t_button_to_release = s_mouse_drag_button;
-		if (t_button_to_release == 0xffffffffU)
-			t_button_to_release = s_mouse_last_click_button;
-		
-		s_mouse_buttons = 0;
-		s_mouse_grabbed = false;
-		s_mouse_click_count = 0;
-		s_mouse_last_click_time = 0;
-		s_mouse_drag_button = 0xffffffff;
-		s_mouse_was_control_click = false;
-	}
-	else
-		t_button_to_release = 0xffffffff;
-	
-	if (s_mouse_window != nil)
-	{
-        // MW-2014-06-11: [[ Bug 12339 ]] Ensure mouseRelease is sent if drag is starting.
-		if (t_button_to_release != 0xffffffff)
-			MCPlatformCallbackSendMouseRelease(s_mouse_window, t_button_to_release, false);
-		MCPlatformCallbackSendMouseLeave(s_mouse_window);
-		
-        // SN-2015-01-13: [[ Bug 14350 ]] The user can close the stack in
-        //  a mouseLeave handler
-        if (s_mouse_window != nil)
-        {
-            MCPlatformReleaseWindow(s_mouse_window);
-            s_mouse_window = nil;
-        }
-	}
-}
-
 void MCMacPlatformSyncUpdateAfterDraw(NSInteger windowNumber)
 {
 	NSEvent *t_event;
@@ -2283,184 +1446,6 @@ void MCMacPlatformSyncUpdateAfterDraw(NSInteger windowNumber)
 bool MCMacPlatformIsDrawSyncEvent(NSEvent *event)
 {
 	return [event type] == NSApplicationDefined && [event subtype] == kMCMacPlatformDrawSyncEvent;
-}
-
-void MCMacPlatformSyncMouseAfterTracking(void)
-{
-	NSEvent *t_event;
-	t_event = [NSEvent otherEventWithType:NSApplicationDefined
-								 location:NSMakePoint(0, 0)
-							modifierFlags:0
-								timestamp:0
-							 windowNumber:0
-								  context:NULL
-								  subtype:kMCMacPlatformMouseSyncEvent
-									data1:0
-									data2:0];
-	[NSApp postEvent: t_event atStart: YES];
-}
-
-// [[ Bug 525 ]] Native modal panels (NSOpenPanel/NSSavePanel, NSAlert, print
-//   panels) keep their window on screen for a short while after runModal
-//   returns - the close animation is still running. A single mouse sync
-//   posted at that point asks the window server what is under the pointer,
-//   gets the still-fading panel back and so leaves s_mouse_window nil until
-//   the user physically moves the mouse. How long the panel lingers depends
-//   on how it was dismissed and on how quickly the engine gets back to the
-//   event loop, so we retry for a short period until the mouse window is
-//   re-established.
-static NSTimer *s_mouse_resync_timer = nil;
-static uint32_t s_mouse_resync_attempts = 0;
-
-static const NSTimeInterval kMCMacPlatformMouseResyncInterval = 0.05;
-static const uint32_t kMCMacPlatformMouseResyncMaxAttempts = 20; // ~1s
-
-static void MCMacPlatformStopMouseResync(void)
-{
-    if (s_mouse_resync_timer != nil)
-    {
-        [s_mouse_resync_timer invalidate];
-        [s_mouse_resync_timer release];
-        s_mouse_resync_timer = nil;
-    }
-    s_mouse_resync_attempts = 0;
-}
-
-static void MCMacPlatformPostMouseResyncEvent(void)
-{
-	NSEvent *t_event;
-	t_event = [NSEvent otherEventWithType:NSApplicationDefined
-								 location:NSMakePoint(0, 0)
-							modifierFlags:0
-								timestamp:0
-							 windowNumber:0
-								  context:NULL
-								  subtype:kMCMacPlatformMouseResyncEvent
-									data1:0
-									data2:0];
-	[NSApp postEvent: t_event atStart: NO];
-}
-
-void MCMacPlatformHandleMouseResync(void)
-{
-    // Only step in while no mouse window has been established and the user
-    // isn't in the middle of a press - a real mouse event has already done
-    // the job (or is about to), and we must never disturb button state.
-    if (s_mouse_window != nil || s_mouse_buttons != 0 || s_mouse_grabbed)
-    {
-        MCMacPlatformStopMouseResync();
-        return;
-    }
-
-	MCPoint t_location;
-	MCMacPlatformMapScreenNSPointToMCPoint([NSEvent mouseLocation], t_location);
-
-    // Force the move to be processed even if the pointer hasn't moved.
-	MCMacPlatformHandleMouseMove(t_location);
-
-    if (s_mouse_window != nil)
-        MCMacPlatformStopMouseResync();
-}
-
-void MCMacPlatformSyncMouseAfterModal(void)
-{
-    // Do the normal (destructive) sync first - this releases any button that
-    // was down when the modal started, exactly as after menu tracking.
-    MCMacPlatformSyncMouseAfterTracking();
-
-    // Then keep checking until the panel's window has actually gone.
-    MCMacPlatformStopMouseResync();
-    s_mouse_resync_timer = [[NSTimer timerWithTimeInterval: kMCMacPlatformMouseResyncInterval
-                                                   repeats: YES
-                                                     block: ^(NSTimer *p_timer) {
-        s_mouse_resync_attempts += 1;
-        if (s_mouse_resync_attempts > kMCMacPlatformMouseResyncMaxAttempts)
-        {
-            MCMacPlatformStopMouseResync();
-            return;
-        }
-        // Post rather than handle directly so the resulting mouseEnter /
-        // mouseMove messages are dispatched from the normal event path.
-        MCMacPlatformPostMouseResyncEvent();
-    }] retain];
-    [[NSRunLoop currentRunLoop] addTimer: s_mouse_resync_timer forMode: NSRunLoopCommonModes];
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCMacPlatformHandleModifiersChanged(MCPlatformModifiers p_modifiers)
-{
-	if (s_mouse_modifiers != p_modifiers)
-	{
-		s_mouse_modifiers = p_modifiers;
-		MCPlatformCallbackSendModifiersChanged(p_modifiers);
-	}
-}
-	
-////////////////////////////////////////////////////////////////////////////////
-
-MCPlatformModifiers MCMacPlatformMapNSModifiersToModifiers(NSUInteger p_modifiers)
-{
-	MCPlatformModifiers t_modifiers;
-	t_modifiers = 0;
-	
-	if ((p_modifiers & NSShiftKeyMask) != 0)
-		t_modifiers |= kMCPlatformModifierShift;
-	if ((p_modifiers & NSAlternateKeyMask) != 0)
-		t_modifiers |= kMCPlatformModifierOption;
-	
-	// COCOA-TODO: Abstract Command/Control switching.
-	if ((p_modifiers & NSControlKeyMask) != 0)
-		t_modifiers |= kMCPlatformModifierCommand;
-	if ((p_modifiers & NSCommandKeyMask) != 0)
-		t_modifiers |= kMCPlatformModifierControl;
-	
-	if ((p_modifiers & NSAlphaShiftKeyMask) != 0)
-		t_modifiers |= kMCPlatformModifierCapsLock;
-
-	return t_modifiers;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-CGFloat get_desktop_height()
-{
-	if (!s_have_desktop_height)
-	{
-		s_desktop_height = 0.0f;
-		
-		for (NSScreen * t_screen in [NSScreen screens])
-		{
-			NSRect t_rect = [t_screen frame];
-			if (t_rect.origin.y + t_rect.size.height > s_desktop_height)
-				s_desktop_height = t_rect.origin.y + t_rect.size.height;
-		}
-		
-		s_have_desktop_height = true;
-	}
-	
-	return s_desktop_height;
-}
-
-void MCMacPlatformMapScreenMCPointToNSPoint(MCPoint p, NSPoint& r_point)
-{
-	r_point = NSMakePoint(p . x, get_desktop_height() - p . y);
-}
-
-void MCMacPlatformMapScreenNSPointToMCPoint(NSPoint p, MCPoint& r_point)
-{
-	r_point . x = int16_t(p . x);
-	r_point . y = int16_t(get_desktop_height() - p . y);
-}
-
-void MCMacPlatformMapScreenMCRectangleToNSRect(MCRectangle r, NSRect& r_rect)
-{
-	r_rect = NSMakeRect(CGFloat(r . x), get_desktop_height() - CGFloat(r . y + r . height), CGFloat(r . width), CGFloat(r . height));
-}
-
-void MCMacPlatformMapScreenNSRectToMCRectangle(NSRect r, MCRectangle& r_rect)
-{
-	r_rect = MCRectangleMake(int16_t(r . origin . x), int16_t(get_desktop_height() - (r . origin . y + r . size . height)), int16_t(r . size . width), int16_t(r . size . height));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2517,9 +1502,7 @@ bool MCMacPlatformRevealInFinder(MCStringRef p_path)
 
 static void display_reconfiguration_callback(CGDirectDisplayID display, CGDisplayChangeSummaryFlags flags, void *userInfo)
 {
-	// COCOA-TODO: Make this is a little more discerning (only need to reset if
-	//   primary geometry changes).
-	s_have_desktop_height = false;
+	MCMacPlatformHandleScreensChanged();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

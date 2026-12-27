@@ -30,10 +30,11 @@ MCSocketList MCsockets;
 
 bool MCSocketList::Add(MCSocket *p_socket)
 {
+	// (FindNumber relies on it)
+	MCAssert(m_count == 0 || m_sockets[m_count - 1]->number < p_socket->number);
 	if (!MCMemoryResizeArray(m_count + 1, m_sockets, m_count))
 		return false;
 	m_sockets[m_count - 1] = p_socket;
-	p_socket->number = ++m_last_number;
 	return true;
 }
 

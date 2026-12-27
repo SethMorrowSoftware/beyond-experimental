@@ -102,11 +102,18 @@ bool FileExists(char * p_filename)
 }
 
 
+static Window s_last_window = DNULL ;
+
+Window MPlayer::getlastwindow(void)
+{
+	return s_last_window ;
+}
+
 MPlayer::MPlayer(void)
 {
 	m_playing = false ;
 	m_window = DNULL ;
-	MClastvideowindow = DNULL ;
+	s_last_window = DNULL ;
 	m_osd_level = 0 ;
 	m_filename = NULL ;
 	m_playing = true ;
@@ -151,7 +158,7 @@ bool MPlayer::shutdown(void)
 	{
 		gdk_window_destroy(m_window);
 		m_window = DNULL;
-		MClastvideowindow = DNULL ;
+		s_last_window = DNULL ;
 	}
 	
 	if ( m_pfd_write[WRITE] != -1 )
@@ -236,12 +243,10 @@ bool MPlayer::launch_player(void)
 		char t_widbuf[20];
 		sprintf(t_widbuf, "%lu", t_xid);
 		
-		// TS-2007-12-17 : Added in the ability to drop down to use the native X11 video driver if Xv is not present (i.e. no hardware
-		// 					video support.
-		if ( !MCXVideo )
-			execl(C_PLAYER_CMD, C_PLAYER_CMD, "-vo", "x11","-sws","3","-zoom", "-nokeepaspect", "-osdlevel","0","-noconsolecontrols", "-msglevel", "all=4", "-nomouseinput", "-quiet", "-slave", "-wid", t_widbuf, (char*)m_filename, (char*)NULL);
-		else 
-			execl(C_PLAYER_CMD, C_PLAYER_CMD, "-osdlevel","0","-noconsolecontrols", "-msglevel", "all=4", "-nomouseinput", "-quiet", "-slave", "-wid", t_widbuf, (char*)m_filename, (char*)NULL);
+		// OXT-Beyond: the video goes through plain X11. (With XVideo mplayer
+		// used an output of its own, but no engine since LiveCode 7 looks for
+		// that extension.)
+		execl(C_PLAYER_CMD, C_PLAYER_CMD, "-vo", "x11","-sws","3","-zoom", "-nokeepaspect", "-osdlevel","0","-noconsolecontrols", "-msglevel", "all=4", "-nomouseinput", "-quiet", "-slave", "-wid", t_widbuf, (char*)m_filename, (char*)NULL);
 		_exit(-1);
 	}
 	else 
@@ -268,7 +273,8 @@ bool MPlayer::launch_gstreamer(void)
 	gdk_flush();
 
 	x11::Window t_xid = x11::gdk_x11_drawable_get_xid(m_window);
-	m_gst = MCGstPlayer::Create(m_filename, (unsigned long)t_xid, MCXVideo == True);
+	// (through plain X11, not XVideo, as for mplayer above)
+	m_gst = MCGstPlayer::Create(m_filename, (unsigned long)t_xid, false);
 	return m_gst != NULL;
 }
 
@@ -332,7 +338,7 @@ bool MPlayer::init(const char * p_filename, MCStack *p_stack, MCRectangle p_rect
     gdk_window_show_unraised(w);
 	
 	m_window = w ;
-	MClastvideowindow = w ;
+	s_last_window = w ;
 	
 	// The file to play: play() restarts an mplayer that has ended with
 	// m_filename itself, a new file replaces the one it played before.
@@ -360,7 +366,7 @@ bool MPlayer::init(const char * p_filename, MCStack *p_stack, MCRectangle p_rect
 		gdk_window_hide(m_window);
         gdk_window_destroy(m_window);
 		m_window = DNULL;
-		MClastvideowindow = DNULL ;
+		s_last_window = DNULL ;
 		return false;
 	}
 
@@ -587,7 +593,7 @@ void MPlayer::quit(void)
 		waitpid(m_cpid, &t_status, 0) ;
 		shutdown();
 		m_window = DNULL ; 
-		MClastvideowindow = DNULL ;
+		s_last_window = DNULL ;
 		if ( m_filename != NULL)
 		{
 			free(m_filename) ;

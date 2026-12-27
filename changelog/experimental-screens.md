@@ -1,0 +1,6 @@
+- Linux: `the screenRect`, `the screenLoc` and the first line of `the screenRects` are those of the screen that the user has chosen as the main one, as the dictionary says and as on Windows and macOS. They were those of the leftmost screen (oxt-beyond/beyond-experimental-dev#36)
+- Linux: `desktopChanged` comes when a screen is added, is taken away or changes its size, as on Windows and macOS (oxt-beyond/beyond-experimental-dev#36)
+- A menu, a popup or a tooltip near the edge of a screen stays on that screen when there is another one beside it. It came up on the other one, away from the mouse (oxt-beyond/beyond-experimental-dev#36)
+- Linux: a modal stack that was saved where two screens meet opens on one of them. It opened half on each (oxt-beyond/beyond-experimental-dev#36)
+- A tooltip goes away when the stack or the card that it is about closes or is hidden. It could stay on the screen until the mouse moved (oxt-beyond/beyond-experimental-dev#36)
+- Windows: a stack with a `maxWidth` or `maxHeight` becomes as large as that when the user maximizes it on a screen that is set to 125% or 150%. It became smaller (oxt-beyond/beyond-experimental-dev#36)

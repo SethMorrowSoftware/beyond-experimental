@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 
 #include "exec.h"
 
@@ -257,7 +258,7 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 						//   execution outwith a handler.
 						if (doingthe
 						    || (sp.findvar(sp.gettoken_nameref(), &destvar) != PS_NORMAL
-						        && (MCexplicitvariables
+						        && (MCEngineScriptSettings() . explicit_variables
 						            || sp.lookupconstant(&newfact) == PS_NORMAL
 						            || sp.findnewvar(sp.gettoken_nameref(), kMCEmptyName, &destvar) != PS_NORMAL)))
 						{
@@ -1244,6 +1245,14 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                 ctxt . LegacyThrow(EE_CHUNK_BADBACKGROUNDEXP);
                 return;
         }
+    }
+
+    // An audio or video clip holds no cards and no controls
+    if ((card != nil || group != nil || object != nil) &&
+        (t_object . object -> gettype() == CT_AUDIO_CLIP || t_object . object -> gettype() == CT_VIDEO_CLIP))
+    {
+        ctxt . LegacyThrow(EE_CHUNK_OBJECTNOTCONTAINER);
+        return;
     }
 
     if (card != nil)

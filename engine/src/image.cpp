@@ -42,6 +42,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "interface-settings.h"
 
 #include "resolution.h"
 
@@ -56,6 +58,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define IMAGE_EXTRA_CENTERRECT (1 << 3)
 
 ////////////////////////////////////////////////////////////////////////////////
+
+MCImageHandle MCImage::activeimage;
+MCImageHandle MCImage::editedimage;
 
 int2 MCImage::magmx;
 int2 MCImage::magmy;
@@ -124,6 +129,29 @@ MCObjectPropertyTable MCImage::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
+MCImage *MCImage::getactive(void)
+{
+	return activeimage . IsValid() ? activeimage . Get() : nil;
+}
+
+MCImage *MCImage::getedited(void)
+{
+	return editedimage . IsValid() ? editedimage . Get() : nil;
+}
+
+void MCImage::initializeinuse(void)
+{
+	activeimage = nil;
+	editedimage = nil;
+}
+
+void MCImage::forgetedited(void)
+{
+	editedimage = nil;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 MCImage::MCImage()
 {
 	angle = 0;
@@ -178,6 +206,10 @@ MCImage::MCImage(const MCImage &iref) : MCControl(iref)
 	m_locked_bitmap = nil;
 	m_needs = nil;
     
+	// OXT-Beyond: (before setbitmap looks at it: it asked for whatever frame the
+	//   memory had held before)
+	currentframe = 0;
+    
     filename = MCValueRetain(iref.filename);
 	
     if (iref.isediting())
@@ -201,7 +233,6 @@ MCImage::MCImage(const MCImage &iref) : MCControl(iref)
 	}
 
 	angle = iref.angle;
-	currentframe = 0;
 	repeatcount = iref.repeatcount;
 	resizequality = iref.resizequality;
     
@@ -302,7 +333,7 @@ void MCImage::open()
 	
 	// MW-2012-08-27: [[ Bug ]] Force image opening when there is no drawdata
 	//   and buffer image is set.
-	if ((opened == 1) && (MCbufferimages || flags & F_I_ALWAYS_BUFFER))
+	if ((opened == 1) && (MCInterfaceControlSettings() . buffer_hidden_images || flags & F_I_ALWAYS_BUFFER))
 		openimage();
 }
 
@@ -426,7 +457,7 @@ Boolean MCImage::mdown(uint2 which)
 				start(True);
 				if (state & CS_SIZE)
 				{
-					if (MCmodifierstate & MS_CONTROL)
+					if (MCInputGetModifiers() & MS_CONTROL)
 					{ //cropping
 						state |= CS_EDITED;
 						m_current_width = rect.width;
@@ -472,7 +503,7 @@ Boolean MCImage::mdown(uint2 which)
 					case T_SPRAY:
 					case T_ERASER:
 					case T_PENCIL:
-						if (MCmodifierstate & MS_CONTROL)
+						if (MCInputGetModifiers() & MS_CONTROL)
 						{
 							if (state & CS_MAGNIFY)
 								endmag(True);
@@ -485,7 +516,7 @@ Boolean MCImage::mdown(uint2 which)
 						break;
 					}
 
-					if (isediting() &&
+					if (canedit() &&
 						static_cast<MCMutableImageRep *>(m_rep) -> image_mdown(which))
 						return True;
 
@@ -606,7 +637,7 @@ void MCImage::timer(MCNameRef mptr, MCParameter *params)
 			layer_redrawrect(trect);
 			if (state & CS_MAGNIFY)
 				magredrawdest(trect);
-			MCscreen->addtimer(this, MCM_internal, MCmovespeed);
+			MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . move_speed);
 		}
 		else
 			if ((isvisible() || m_needs) && irepeatcount && m_rep != nil && m_rep->GetFrameCount() > 1)
@@ -661,7 +692,7 @@ void MCImage::timer(MCNameRef mptr, MCParameter *params)
 						trect.y += rect.y;
 						// MW-2011-08-18: [[ Layers ]] Redraw the affected rect.
 						layer_redrawrect(trect);
-						MCscreen->addtimer(this, MCM_internal2, MCmovespeed);
+						MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . move_speed);
 					}
 					break;
 				default:
@@ -747,7 +778,15 @@ void MCImage::undo(Ustruct *us)
 	switch (us->type)
 	{
 	case UT_PAINT:
-		static_cast<MCMutableImageRep*>(m_rep)->image_undo(us);
+		{
+			// The image has another picture than the one that was painted in when it was
+			// saved or copied, say, or got new data. The painting can be taken back in it
+			// if it has the same size.
+			if (!isediting() && !reopenediting(us->ud.picture))
+				break;
+
+			static_cast<MCMutableImageRep*>(m_rep)->image_undo(us);
+		}
 		break;
 	default:
 		MCControl::undo(us);
@@ -759,8 +798,8 @@ void MCImage::freeundo(Ustruct *us)
 	switch (us->type)
 	{
 	case UT_PAINT:
-		if (m_rep != nil && m_rep->GetType() == kMCImageRepMutable)
-			static_cast<MCMutableImageRep*>(m_rep)->image_freeundo(us);
+		MCImageFreeBitmap(us->ud.picture);
+		us->ud.picture = nil;
 		break;
 	default:
 		MCControl::freeundo(us);
@@ -1678,6 +1717,20 @@ void MCImage::apply_transform()
 	}
 }
 
+// OXT-Beyond: (from drawme, so that MCControl::redraw can ask for it before it
+//   decides what is drawn)
+bool MCImage::updaterect(void)
+{
+	if (m_rep == nil || ((state & CS_SIZE) && (state & CS_EDITED)))
+		return false;
+
+	MCRectangle t_old_rect;
+	t_old_rect = rect;
+	apply_transform();
+
+	return !MCU_equal_rect(rect, t_old_rect);
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 
 void MCImage::sourcerectchanged(MCRectangle p_new_rect)
@@ -1700,13 +1753,26 @@ bool MCImage::isediting() const
 	return m_rep != nil && m_rep->GetType() == kMCImageRepMutable;
 }
 
+bool MCImage::iseditingtosize() const
+{
+	uindex_t t_width, t_height;
+	return isediting() && angle == 0 && m_rep->GetGeometry(t_width, t_height)
+	        && t_width == rect.width && t_height == rect.height;
+}
+
+bool MCImage::canedit() const
+{
+	return isediting()
+	        && (static_cast<MCMutableImageRep *>(m_rep)->isbusy() || iseditingtosize());
+}
+
 bool MCImage::convert_to_mutable()
 {
 	// referenced images cannot be edited
 	if (getflag(F_HAS_FILENAME))
 		return false;
 
-	if (m_rep != nil && m_rep->GetType() == kMCImageRepMutable)
+	if (canedit())
 		return true;
 
 	bool t_success = true;
@@ -1742,6 +1808,33 @@ bool MCImage::convert_to_mutable()
 	return t_success;
 }
 
+// Makes the picture that the image has one to edit, as it is: the image goes on to show it at
+// the size and the angle that it has. It must have the size of another picture.
+bool MCImage::reopenediting(const MCImageBitmap *p_like)
+{
+	uindex_t t_width, t_height;
+	if (p_like == nil || m_rep == nil || getflag(F_HAS_FILENAME)
+	    || m_rep->GetType() == kMCImageRepVector
+	    || !m_rep->GetGeometry(t_width, t_height)
+	    || t_width != p_like->width || t_height != p_like->height)
+		return false;
+
+	MCMutableImageRep *t_rep = nil;
+	MCImageBitmap *t_bitmap = nil;
+	MCImageRep *t_old_rep = m_rep;
+	if (t_old_rep->LockBitmap(0, 1.0, t_bitmap))
+	{
+		t_rep = new (nothrow) MCMutableImageRep(this, t_bitmap);
+		t_old_rep->UnlockBitmap(0, t_bitmap);
+	}
+	if (t_rep == nil)
+		return false;
+
+	setrep(t_rep);
+
+	return true;
+}
+
 void MCImage::startediting(uint16_t p_which)
 {
 	bool t_success = convert_to_mutable();
@@ -1760,16 +1853,25 @@ void MCImage::finishediting()
 	if (!isediting())
 		return;
 
-	if (MCeditingimage == this)
-		MCeditingimage = nil;
+	if (getedited() == this)
+		editedimage = nil;
 
-	if (MCactiveimage == this)
-		MCactiveimage = nil;
+	if (getactive() == this)
+		activeimage = nil;
+
+	// (What was moved with the select tool, or pasted, is where it is seen. The dashes
+	// around it go)
+	if (static_cast<MCMutableImageRep *>(m_rep)->has_selection())
+		layer_redrawall();
+	static_cast<MCMutableImageRep *>(m_rep)->putdownsel();
 
 	bool t_success = true;
 
 	MCImageRep *t_rep = m_rep;
 	MCImageBitmap *t_bitmap = nil;
+
+	// (An angle that was set since the editing began turns this picture, so it stays)
+	uint2 t_angle = angle;
 
 	t_success = t_rep->LockBitmap(0, 1.0, t_bitmap);
 	if (t_success)
@@ -1778,6 +1880,8 @@ void MCImage::finishediting()
 		//   image was saved without it.
 		t_success = setbitmap(t_bitmap, 1.0) || setrlebitmap(t_bitmap);
 	t_rep->UnlockBitmap(0, t_bitmap);
+
+	angle = t_angle;
 
 	/* UNCHECKED */ MCAssert(t_success);
 }
@@ -1888,7 +1992,7 @@ bool MCImage::setbitmap(MCImageBitmap *p_bitmap, MCGFloat p_scale, bool p_update
 	//   held as they are, and compressed only when their data is needed
 	//   (ensurecompressed), so a script that sets the imageData many times a
 	//   second no longer compresses every frame, nor decompresses it to draw.
-	if (MCpaintcompression == EX_RAW)
+	if (MCInterfaceFormatSettings() . paint_compression == EX_RAW)
 		t_success = setuncompressedbitmap(p_bitmap);
 	else
 	{

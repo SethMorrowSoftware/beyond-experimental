@@ -256,10 +256,18 @@ on:
       - 'tools/ci/mac_print_check.py'
       - 'tools/ci/print_check.py'
       - 'tools/ci/print-check.livecodescript'
+      - 'tools/ci/input-check/windows.txt'
+      - 'tools/ci/input-check/mac.txt'
+      - 'tools/ci/window-check/windows.txt'
+      - 'tools/ci/window-check/mac.txt'
+      - 'tools/ci/screen-check/windows.txt'
+      - 'tools/ci/screen-check/mac.txt'
       - 'tools/ci/window-frame-check.livecodescript'
       - 'tools/ci/window_frame_check.py'
       - 'tools/ci/dark-switch-check.livecodescript'
       - 'tools/ci/dark_switch_check.py'
+      - 'tools/ci/print-appearance-check.livecodescript'
+      - 'tools/ci/print_appearance_check.py'
   workflow_dispatch:
     inputs:
       no_external_assets:
@@ -1825,12 +1833,14 @@ jobs:
           # and Xwayland: the Wayland session of the browser check;
           # squashfs-tools, gpgv and fuse3 (fusermount3): the AppImage, made
           # (tools/oxt/package_appimage.py) and run mounted as a user runs
-          # it (tools/ci/appimage_check.py)
+          # it (tools/ci/appimage_check.py); Xorg with its driver for no
+          # screen, and xrandr: the screens of the screens check
           pkgs=(desktop-file-utils shared-mime-info xz-utils mplayer xvfb xauth
                 weston xwayland squashfs-tools gpgv fuse3
                 libwebkit2gtk-4.1-0 libx11-dev
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
-                xfwm4 openbox mutter xdotool x11-utils imagemagick
+                xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
+                xserver-xorg-core xserver-xorg-video-dummy x11-xserver-utils
                 gnome-themes-extra gtk2-engines-pixbuf python3-xlib
                 mate-themes ubuntu-mate-themes yaru-theme-gtk gtk2-engines-murrine
                 xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
@@ -2185,12 +2195,14 @@ jobs:
           # and Xwayland: the Wayland session of the browser check;
           # squashfs-tools, gpgv and fuse3 (fusermount3): the AppImage, made
           # (tools/oxt/package_appimage.py) and run mounted as a user runs
-          # it (tools/ci/appimage_check.py)
+          # it (tools/ci/appimage_check.py); Xorg with its driver for no
+          # screen, and xrandr: the screens of the screens check
           pkgs=(desktop-file-utils shared-mime-info xz-utils mplayer xvfb xauth
                 weston xwayland squashfs-tools gpgv fuse3
                 libwebkit2gtk-4.1-0 libx11-dev
                 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-x
-                xfwm4 openbox mutter xdotool x11-utils imagemagick
+                xfwm4 openbox mutter metacity xdotool x11-utils imagemagick
+                xserver-xorg-core xserver-xorg-video-dummy x11-xserver-utils
                 gnome-themes-extra gtk2-engines-pixbuf python3-xlib
                 mate-themes ubuntu-mate-themes yaru-theme-gtk gtk2-engines-murrine
                 xsettingsd fonts-dejavu-core gsettings-desktop-schemas gdb)
@@ -2649,6 +2661,21 @@ jobs:
           python3 tools/ci/media_check.py --install "$OXT_ROOT" --platform "linux-$ARCH" --what widget,revbrowser \
             --browser-backend cef --desktop xfce --log "$RUNNER_TEMP/logs/media-check-desktop-xfce.log"
 
+      # Whom the browser widget and revBrowser ask for something while they
+      # show a page of this machine: nobody, and the spelling dictionary's
+      # server once someone writes into a page. CEF 156 is a whole Chrome
+      # and called Google's servers on its own account. Three programs run
+      # side by side for it, since revBrowser made no browser in a second
+      # one, and they must leave no files behind
+      # (tools/ci/browser_calls_check.py). x86_64 only: the only Linux
+      # build with CEF.
+      - name: Browser calls check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          python3 tools/ci/browser_calls_check.py --install "$OXT_ROOT" --platform "linux-$ARCH" \
+            --log "$RUNNER_TEMP/logs/browser-calls-check.log" --shots "$RUNNER_TEMP/logs/browser-calls-shots"
+
       # What a script sees of the browser's htmlText and url (the url and
       # htmlText properties, the messages, and where the page's JavaScript
       # says it is) is what it saw in the release before, line by line
@@ -2765,6 +2792,44 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           /usr/bin/python3 tools/ci/clipboard_exchange_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/clipboard-exchange-check.log"
+
+      # What scripts get for the keys and the mouse, when another program types
+      # and clicks as a user does: each message, its parameters and who gets it,
+      # compared with what an engine as old stacks know it gave
+      # (tools/ci/input_check.py, tools/ci/input-check)
+      - name: Keys and mouse check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/input_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/input-check.log"
+
+      # What a user and a script get for the windows of stacks, when another
+      # program moves, sizes and closes them as a user does, with three window
+      # managers and with none: each window, the messages and what a script
+      # sees, compared with what an engine as old stacks know it gave
+      # (tools/ci/window_check.py, tools/ci/window-check)
+      - name: Windows of stacks check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 15
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/window_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/window-check.log"
+
+      # What a user and a script get of the screens: where a script is told
+      # they are, and what opens on each, at its edges and between two, also
+      # when one is added, taken away or made smaller, compared with what an
+      # engine as old stacks know it gave (tools/ci/screen_check.py,
+      # tools/ci/screen-check)
+      - name: Screens check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          /usr/bin/python3 tools/ci/screen_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/screen-check.log"
 
       # The systemAppearance follows the desktop's light or dark setting
       # (GNOME's color-scheme) only while a script has set the
@@ -2926,8 +2991,9 @@ jobs:
       # screen in a new stack, a stack opened again, a second stack and that
       # stack at a scaleFactor of 2, it is drawn at the desktop's scale, a
       # click into it lets its text box be typed into, and otherwise the
-      # keys go to a field of the stack, not on to the browser
-      # (tools/ci/browser_wm_check.py)
+      # keys go to a field of the stack, not on to the browser. Then the same
+      # for revBrowser, at 1x: up to 0.2.10 its window stayed empty where the
+      # desktop composites its windows (tools/ci/browser_wm_check.py)
       - name: Browser window manager check
         if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
         timeout-minutes: 15
@@ -2991,6 +3057,32 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           python3 tools/ci/window_size_limits_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/window-size-limits-check.log"
+
+      # A stack has the place and the size a script gave it, also when the
+      # script makes and opens it, or changes, hides and shows it, all in one
+      # go: under mutter, metacity, xfwm4 and openbox, side by side, and
+      # without a window manager. The engine took the window's rect of the
+      # moment for the one it would have (tools/ci/stack_rect_check.py)
+      - name: Stack rect check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/stack_rect_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/stack-rect-check.log"
+
+      # The same from outside, by the window's own size: a stack that a
+      # script made, sized and went to stayed at 256 by 256 under GNOME's
+      # window manager, and everywhere a window that was changed and changed
+      # back at once kept the first change
+      # (tools/ci/window_script_size_check.py)
+      - name: Window script size check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/window_script_size_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/window-script-size-check.log"
 
       # A palette asks the window manager for its border: a resizable one
       # with the engine's decorations (the Property Inspector) asked for its
@@ -3111,6 +3203,19 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           python3 tools/ci/line_selection_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/line-selection-check.log"
+
+      # Keys pressed in a field, between edits that a script makes: the window
+      # shows what it shows when all of it is drawn again. Up to 0.2.10 a
+      # selection made with Shift and an arrow key was not to be seen after a
+      # hidden line, and two lines of a list could look selected at once
+      # (tools/ci/field_keys_check.py)
+      - name: Field keys check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/field_keys_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/field-keys-check.log"
 
       # A message that comes up while a script waits "with messages" (a
       # socket's, or one that a click's handler sends) comes at once: up to

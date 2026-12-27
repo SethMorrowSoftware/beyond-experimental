@@ -29,11 +29,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcerror.h"
 #include "globals.h"
+#include "messagepath.h"
+#include "engine-settings.h"
 #include "diagnostics.h"
+#include "callstack.h"
+#include "exec.h"
 #include "variable.h"
 #include "util.h"
 #include "mode.h"
 #include "securemode.h"
+#include "startup.h"
 #include "dispatch.h"
 #include "stacklst.h"
 #include "stack.h"
@@ -47,6 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacksecurity.h"
 #include "system.h"
 #include "eventqueue.h"
+#include "uidc.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -63,8 +69,7 @@ static void create_var(MCStringRef p_var)
 	/* UNCHECKED */ MCVariable::ensureglobal(*t_name, tvar);
 	tvar->setvalueref(p_var);
 
-	MCU_realloc((char **)&MCstacknames, MCnstacks, MCnstacks + 1, sizeof(MCStringRef));
-	MCstacknames[MCnstacks++] = MCValueRetain(p_var);
+	MCStartupAddStack(p_var);
 }
 
 static void create_var(uint4 p_v)
@@ -88,8 +93,10 @@ X_initialize_mccmd(const X_init_options& p_options)
     MCSAutoLibraryRef t_self;
     MCSLibraryCreateWithAddress(reinterpret_cast<void *>(X_initialize_mccmd),
                                 &t_self);
-    MCSLibraryCopyPath(*t_self,
-                       MCcmd);
+    MCAutoStringRef t_path;
+    if (MCSLibraryCopyPath(*t_self,
+                           &t_path))
+        MCStartupSetEnginePath(*t_path);
 }
 
 static void
@@ -97,13 +104,23 @@ X_initialize_mcappcodepath(const X_init_options& p_options)
 {
     if (p_options.app_code_path != nullptr)
     {
-        MCappcodepath = MCValueRetain(p_options.app_code_path);
+        MCStartupSetCodePath(p_options.app_code_path);
         return;
     }
     
-    MCU_path_split(MCcmd,
-                   &MCappcodepath,
-                   nullptr);
+    MCAutoStringRef t_folder;
+    if (MCU_path_split(MCStartupGetEnginePath(),
+                       &(&t_folder),
+                       nullptr))
+        MCStartupSetCodePath(*t_folder);
+}
+
+// What was asked of the screen (X_screen_options). X_init is what sets them
+static X_screen_options s_screen_options;
+
+const X_screen_options& X_get_screen_options(void)
+{
+	return s_screen_options;
 }
 
 // What X_init has said on the terminal before there was a result to say it in,
@@ -149,9 +166,10 @@ bool X_init(const X_init_options& p_options)
     MCStringRef *envp = p_options.envp;
 
     void *t_bottom;
-    MCstackbottom = (char *)&t_bottom;
+    MCCallStackBegin(&t_bottom);
 
-    MCmainwindowcallback = p_options.main_window_callback;
+    s_screen_options = X_screen_options();
+    s_screen_options.main_window_callback = p_options.main_window_callback;
 	
 #ifdef _WINDOWS_DESKTOP
 	// MW-2011-07-26: Make sure errno pointer is initialized - this won't be
@@ -205,12 +223,12 @@ bool X_init(const X_init_options& p_options)
 	MCS_init();
 #endif
 
-    /* Set up MCcmd correctly - this is the path to the loadable object
-     * containing this folder. */
+    /* Set up the path of the engine correctly - this is the path to the
+     * loadable object containing this function. */
     X_initialize_mccmd(p_options);
     
-    /* Set up MCappcodepath correctly if not already set - on desktop this is
-     * the folder containing MCcmd. */
+    /* Set up the path of the app's code correctly if not already set - on
+     * desktop this is the folder containing the engine. */
     X_initialize_mcappcodepath(p_options);
 
 #ifdef _WINDOWS_DESKTOP
@@ -248,7 +266,7 @@ bool X_init(const X_init_options& p_options)
 		{
 			if (++i >= argc || MCStringGetCharAtIndex(argv[i], 0) == '-')
 				return tell_startup_error("bad display name");
-            /* UNCHECKED */ MCStringConvertToCString(argv[i], MCdisplayname);
+            /* UNCHECKED */ MCStringConvertToCString(argv[i], s_screen_options.display_name);
 			continue;
 		}
 		
@@ -256,8 +274,7 @@ bool X_init(const X_init_options& p_options)
 			|| MCStringIsEqualToCString(argv[i], "-files", kMCCompareExact))
 
 		{
-			MCnofiles = True;
-			MCsecuremode = MC_SECUREMODE_ALL;
+			MCSecureModeRemoveAll();
 			continue;
 		}
 
@@ -273,21 +290,26 @@ bool X_init(const X_init_options& p_options)
 		if (MCStringIsEqualToCString(argv[i], "-m", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "-mmap", kMCCompareExact))
 		{
-			MCmmap = False;
+			MCStartupSetMapsFiles(false);
 			continue;
 		}
 		
 		if (MCStringIsEqualToCString(argv[i], "-n", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "-nopixmaps", kMCCompareExact))
 		{
-			MCnopixmaps = True;
+			MCExecContext ctxt(nil, nil, nil);
+			MCLegacySetNoPixmaps(ctxt, true);
 			continue;
 		}
 			
+		// OXT-Beyond: this option and the two pairs after it (sharedoff and
+		// sharedon) chose how an engine drew that drew its text and its images
+		// by itself on X11. They change nothing since GDK does that, and are
+		// taken still, so that a command line which has them starts the same
+		// stacks with the same arguments
 		if (MCStringIsEqualToCString(argv[i], "-x", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "-xftoff", kMCCompareExact))
 		{
-			MCuseXft = False;
 			continue;
 		}
 		
@@ -302,20 +324,18 @@ bool X_init(const X_init_options& p_options)
 		if (MCStringIsEqualToCString(argv[i], "-s", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "-sharedoff", kMCCompareExact))
 		{
-			MCshmoff = True;
 			continue;
 		}
 		
 		if (MCStringIsEqualToCString(argv[i], "+s", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "+sharedon", kMCCompareExact))
 		{
-			MCshmon = True;
 			continue;
 		}
 
 		if (MCStringIsEqualToCString(argv[i], "-u", kMCCompareExact)
 			|| MCStringIsEqualToCString(argv[i], "-ui", kMCCompareExact))		{
-			MCnoui = True;
+			MCStartupSetHasUI(false);
 			continue;
 		}
 		
@@ -325,7 +345,7 @@ bool X_init(const X_init_options& p_options)
 			uint4 visualid = 0;
 			if (++i >= argc || MCStringGetCharAtIndex(argv[i], 0) == '-' || !MCU_stoui4(argv[i], visualid))
 				return tell_startup_error("bad visual id");
-			MCvisualid = visualid;
+			s_screen_options.visual_id = visualid;
 			continue;
 		}
 		
@@ -346,7 +366,7 @@ bool X_init(const X_init_options& p_options)
 			        [-u[i]] (don't create graphical user interface)\n\
 			        [-v[isualid] n] (use visual id n as listed from xdpyinfo)\n\
 			        [-w[indowid] n] (watch window id n for commands)\n\
-			        [stackname(s) | argument(s)]", MCNameGetString(MCN_version_string), MCcmd);
+			        [stackname(s) | argument(s)]", MCNameGetString(MCN_version_string), MCStartupGetEnginePath());
 
 			return False;
 		}
@@ -360,18 +380,18 @@ bool X_init(const X_init_options& p_options)
 	if (!X_open(argc, argv, envp))
 		return false;
 
-	if (MCstacknames != NULL && MCModeShouldLoadStacksOnStartup())
+	if (MCStartupHadStacks() && MCModeShouldLoadStacksOnStartup())
 	{
-		for(int i = 0 ; i < MCnstacks ; i++)
+		// (While one opens, a Mac may want another)
+		while (MCStartupCountStacks() > 0)
 		{
+			MCAutoStringRef t_path;
+			t_path = MCStartupGetStack(0);
+			MCStartupRemoveStack();
 			MCStack *sptr;
-			if (MCdispatcher->loadfile(MCstacknames[i], sptr) == IO_NORMAL)
+			if (MCdispatcher->loadfile(*t_path, sptr) == IO_NORMAL)
 				sptr->open();
-            MCValueRelease(MCstacknames[i]);
 		}
-        MCnstacks = 0;
-        delete[] MCstacknames; /* Allocated with new[] */
-		MCstacknames = NULL;
 		MCeerror->clear();
 	}
 	
@@ -387,24 +407,27 @@ Boolean MCRespringInProgress = False;
 bool X_main_loop_iteration()
 {
     void *t_bottom;
-    MCstackbottom = (char *)&t_bottom;
+    MCCallStackBegin(&t_bottom);
 
 	////
 
 	// Respring support — don't quit when stacks are empty during respring
-	if (MCiconicstacks == 0 && !MCscreen->hasmessages() && MCstacks->isempty() && MCsockets.GetCount() == 0 && !MCRespringInProgress)
+	// (A stack that is minimized is in MCstacks like any other that is open.
+	// They were counted once more, and the count was wrong after a script had
+	// minimized or restored one: such an app never quit)
+	if (!MCscreen->hasmessages() && MCstacks->isempty() && MCsockets.GetCount() == 0 && !MCRespringInProgress)
 	{
 		// MW-2005-11-01: We want to keep the result here so we call with send=True
 		//   (the result is used by the development environment bootstrap code)
 		MCdefaultstackptr->getcard()->message(MCM_shut_down, (MCParameter *)NULL, True, True);
-		MCquit = True;
+		MCEngineQuit();
 		return false;
 	}
-	MCscreen->wait(MCmaxwait, True, True);
+	MCscreen->wait(kMCMaxWait, True, True);
 	MCU_resetprops(True);
 	// MW-2011-08-19: [[ Redraw ]] Make sure we flush any updates.
 	MCRedrawUpdateScreen();
-	MCabortscript = False;
+	MCEngineEndAbort();
 	if (MCtracedobject)
 	{
 		MCtracedobject->message(MCM_trace_done);
@@ -415,7 +438,7 @@ bool X_main_loop_iteration()
         MCtooltip -> cleartip();
         MCtodestroy -> destroy();
     }
-	MCU_cleaninserted();
+	MCMessagePathClean();
 	MCscreen->siguser();
 	MCdefaultstackptr = MCstaticdefaultstackptr;
 	MCS_alarm(0.0);

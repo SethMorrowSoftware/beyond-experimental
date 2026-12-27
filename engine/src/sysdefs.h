@@ -228,6 +228,17 @@ inline uint8_t MCOSVersionGetBugfix(uint32_t p_version)
 	return p_version & 0xFF;
 }
 
+// The version of Windows or macOS that the engine runs on. The system finds it out when
+// it starts; no other system has one here
+#if defined(_WINDOWS) || defined(_WINDOWS_SERVER) || defined(_MACOSX)
+uint32_t MCOSVersionGetCurrent(void);
+#else
+inline uint32_t MCOSVersionGetCurrent(void)
+{
+	return 0;
+}
+#endif
+
 //////////////////////////////////////////////////////////////////////
 //
 //  PLATFORM SPECIFIC DEFINES AND INCLUDES
@@ -282,7 +293,7 @@ inline uint1 MCS_toupper(uint1 p_char) {return _toupper_l(p_char, NULL);}
 class CDropTarget;
 
 #define fixmaskrop(a) ((a == GXand || a == GXor)?(a == GXand?GXor:GXand):(a == GXandInverted?GXorInverted:GXandInverted))//DEBUG
-#define fixmaskcolor(a) (MCColorGetPixel(a) == 0 ? MConecolor:MCzerocolor)//DEBUG
+#define fixmaskcolor(a) (MCColorGetPixel(a) == 0 ? MCscreen->white_pixel : MCscreen->zero_pixel)//DEBUG
 
 typedef uintptr_t MCSocketHandle;
 
@@ -319,10 +330,6 @@ extern void _dbg_MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize,
 
 // VS before 2013 doesn't provide this function
 inline float roundf(float f) { return f >= 0.0f ? floorf(f + 0.5f) : ceilf(f - 0.5f); }
-
-// MW-2010-10-14: This constant is the amount of 'extra' stack space ensured to be present
-//   after a recursionlimit check has failed.
-#define MC_UNCHECKED_STACKSIZE 65536U
 
 struct MCFontStruct
 {

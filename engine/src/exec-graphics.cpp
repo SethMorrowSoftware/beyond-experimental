@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -23,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "toolstate.h"
 #include "uidc.h"
 #include "util.h"
 #include "image.h"
@@ -111,19 +116,20 @@ void MCGraphicsEvalIsNotWithin(MCExecContext& ctxt, MCPoint p_point, MCRectangle
 void MCGraphicsExecFlipSelection(MCExecContext& ctxt, bool p_horizontal)
 {
     // MW-2013-07-01: [[ Bug 10999 ]] Throw an error if the image is not editable.
-    if (MCactiveimage->getflag(F_HAS_FILENAME))
+    MCImage *t_image = MCImage::getactive();
+    if (t_image != nil && t_image->getflag(F_HAS_FILENAME))
     {
         ctxt . LegacyThrow(EE_FLIP_NOTIMAGE);
         return;
     }
     
-	if (MCactiveimage)
-		MCactiveimage->flipsel(p_horizontal);
+	if (t_image != nil)
+		t_image->flipsel(p_horizontal);
 }
 
 void MCGraphicsExecFlipImage(MCExecContext& ctxt, MCImage *p_image, bool p_horizontal)
 {
-	MColdtool = MCcurtool;
+	MCToolsRemember();
 
     // SN-2014-07-23: [[ Bug 12918 ]] Ported bugfix 11300 to 7.0
     // MW-2013-10-25: [[ Bug 11300 ]] If this is a reference image, then flip using
@@ -134,15 +140,20 @@ void MCGraphicsExecFlipImage(MCExecContext& ctxt, MCImage *p_image, bool p_horiz
         return;
     }
 
+	MCImageHandle t_image = p_image->GetHandle();
 	p_image->selimage();
 
-	MCGraphicsExecFlipSelection(ctxt, p_horizontal);
+	// (A handler of undoChanged can delete the image, choose another tool or select another image)
+	if (t_image)
+		t_image->flipsel(p_horizontal);
 
-	MCcurtool = MColdtool;
+	if (MCToolsGetCurrent() == T_SELECT)
+		MCToolsGoBack();
     
-    // IM-2013-06-28: [[ Bug 10999 ]] ensure MCactiveimage is not null when calling endsel() method
-    if (MCactiveimage)
-        MCactiveimage -> endsel();
+    // IM-2013-06-28: [[ Bug 10999 ]] ensure there is an active image when calling endsel() method
+    MCImage *t_active = MCImage::getactive();
+    if (t_active != nil)
+        t_active -> endsel();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -158,7 +169,7 @@ void MCGraphicsRotateImage(MCImage *image, integer_t angle)
 
 void MCGraphicsExecRotateSelection(MCExecContext& ctxt, integer_t angle)
 {
-	MCGraphicsRotateImage(MCactiveimage, angle);
+	MCGraphicsRotateImage(MCImage::getactive(), angle);
 }
 
 void MCGraphicsExecRotateImage(MCExecContext& ctxt, MCImage *image, integer_t angle)
@@ -191,28 +202,15 @@ void MCGraphicsExecCropImage(MCExecContext& ctxt, MCImage *p_image, MCRectangle 
 
 void MCGraphicsExecResetPaint(MCExecContext& ctxt) 
 {
-    MCeditingimage = nil;
+    MCImage::forgetedited();
     
 		// MDW-2016-05-06 [[ bugfix_17553 ]] set brush defaults using validators
     MCInterfaceSetBrush(ctxt, 8);
     MCInterfaceSetSpray(ctxt, 34);
     MCInterfaceSetEraser(ctxt, 2);
-    MCcentered = False;
-    MCfilled = False;
-    MCgrid = False;
-    MCgridsize = 8;
-    MClinesize = 1;
-    MCmultiple = False;
-    MCmultispace = 1;
-    MCpolysides = 4;
-    MCroundends = False;
-    MCslices = 16;
-    MCmagnification = 8;
-    MCpatternlist->freepat(MCpenpattern);
-    MCpencolor.red = MCpencolor.green = MCpencolor.blue = 0x0;
-	
-    MCpatternlist->freepat(MCbrushpattern);
-    MCbrushcolor.red = MCbrushcolor.green = MCbrushcolor.blue = 0xFFFF;
+    MCInterfaceResetPaintToolSettings();
+    MCLegacySetMultiple(ctxt, false);
+    MCLegacySetMultiSpace(ctxt, 1);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

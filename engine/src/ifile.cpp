@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "osspec.h"
 #include "context.h"
 
@@ -73,7 +74,9 @@ bool MCImageCompress(MCImageBitmap *p_bitmap, bool p_dither, MCImageCompressedBi
 	// OXT-Beyond: the paintCompression "none" (EX_RAW) holds changed pixels
 	//   uncompressed (MCImage::setbitmap); when they are compressed after all,
 	//   they are compressed as "rle", the default, does.
-	Export_format t_format = MCpaintcompression == EX_RAW ? EX_PBM : MCpaintcompression;
+	Export_format t_format = MCInterfaceFormatSettings() . paint_compression;
+	if (t_format == EX_RAW)
+		t_format = EX_PBM;
 
 	if (!t_alpha && t_format == EX_PBM)
 	{
@@ -132,7 +135,9 @@ bool MCImageCompress(MCImageBitmap *p_bitmap, bool p_dither, MCImageCompressedBi
 
 void MCImage::recompress()
 {
-	if (!opened || !isediting())
+	// (An image can be flipped or rotated while it isn't open, on another card: what it
+	// saves is that picture too)
+	if (!isediting())
 		return;
 
 	finishediting();
@@ -207,19 +212,14 @@ void MCImage::openimage()
 		if (t_width != rect.width || t_height != rect.height)
 		{
 			if ((flags & F_LOCK_LOCATION) == 0)
-			{
-				rect.x += (rect.width - t_width) >> 1;
-				rect.width = t_width;
-				rect.y += (rect.height - t_height) >> 1;
-				rect.height = t_height;
-			}
+				takepicturesize(t_width, t_height);
 		}
 
 		// IM-2013-11-21: [[ Bug 11486 ]] Apply the transform now so the rect is adjusted for rotation.
 		apply_transform();
 		
 		// IM-2013-02-05: preload image data for buffered images
-		if (getflag(F_I_ALWAYS_BUFFER) || MCbufferimages)
+		if (getflag(F_I_ALWAYS_BUFFER) || MCInterfaceControlSettings() . buffer_hidden_images)
 			prepareimage();
 
 		// MW-2011-09-12: [[ Redraw ]] If the rect has changed then notify the layer.

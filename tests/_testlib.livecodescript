@@ -717,6 +717,23 @@ on TestRepeat pDesc, pHandler, pTarget, pTimeOut, pParamsArray
 	end if
 end TestRepeat
 
+-- OXT-Beyond: let every message through that is due, and those that they send
+-- in turn. A wait does so for its own length only: on a busy machine, or behind
+-- the hundreds that the IDE sends itself while windows open and close, what a
+-- test waits for may come after it. It gives up after pTimeOut milliseconds,
+-- half a minute if there is none: a message that sends itself again each time
+-- would never end it.
+on TestSendWaitingMessages pTimeOut
+   local tEnd
+   if pTimeOut is empty then put 30000 into pTimeOut
+   put the milliseconds + pTimeOut into tEnd
+   repeat while the milliseconds < tEnd
+      if the pendingMessages is empty then exit repeat
+      if item 2 of line 1 of the pendingMessages > the long seconds then exit repeat
+      wait 10 milliseconds with messages
+   end repeat
+end TestSendWaitingMessages
+
 command TestRunStack pOptions, pStackFilePath, pArgs
 	-- OXT-Beyond: a browser starts no other programs, so the web engine
 	-- has no shell() to run the stack in an engine of its own with: the

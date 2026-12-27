@@ -44,6 +44,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "statemnt.h"
 
 #include "globals.h"
+#include "startup.h"
+#include "callstack.h"
 #include "mode.h"
 #include "exec.h"
 #include "system.h"
@@ -59,8 +61,6 @@ MCObjectHandle MCtracedobject;
 Boolean MCtracereturn = True;
 uint4 MCtraceuntil = MAXUINT2;
 uint2 MCtracedelay = 500;
-
-MCStackHandle MCmbstackptr = nil;
 
 Breakpoint *MCbreakpoints = nil;
 uint2 MCnbreakpoints = 0;
@@ -179,7 +179,7 @@ void MCB_setmsg(MCExecContext &ctxt, MCStringRef p_string)
     
     if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
     {
-        if (MCnoui)
+        if (!MCStartupHasUI())
         {
             MCAutoStringRefAsCString t_output;
             /* UNCHECKED */ t_output . Lock(p_string);
@@ -218,21 +218,19 @@ Exec_stat MCB_message(MCExecContext &ctxt, MCNameRef mess, MCParameter *p)
 
 	MCExecResultMode t_oldresultmode = MCresultmode;
 
-	Boolean oldcheck;
-	oldcheck = MCcheckstack;
-	MCcheckstack = False;
-
 	// OK-2008-05-19 : Bug 3915. If the object is disabled, message() will not send messages to it
 	// unless the "send" parameter is specified.
 
 	// OK-2008-11-28: [[Bug 7491]] - It seems that using the "send" parameter causes problems with the MetaCard debugger
 	// So instead of doing that, I've added a new optional parameter to MCObject::send, called p_force, and used this instead.
 
-	t_stat = ctxt.GetObject() -> message(mess, p, True, False, True);
+	{
+		// (the debugger can be asked for where the script it is to show is too deep)
+		MCNoRecursionLimit t_no_limit;
+		t_stat = ctxt.GetObject() -> message(mess, p, True, False, True);
+	}
 	if (t_stat == ES_NORMAL)
 	{
-		MCcheckstack = oldcheck;
-		
 		while (!MCtracereturn)
 		{
 			MCU_resetprops(True);
@@ -251,7 +249,6 @@ Exec_stat MCB_message(MCExecContext &ctxt, MCNameRef mess, MCParameter *p)
 			if (MCtracestackptr)
 				MCtrace = True;
 	}
-	MCcheckstack = oldcheck;
 	MCtracewindow = NULL;
 	delete MCresult;
 	MCresult = oldresult;

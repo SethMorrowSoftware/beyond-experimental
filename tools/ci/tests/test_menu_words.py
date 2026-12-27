@@ -168,7 +168,8 @@ class TheArmedInk(unittest.TestCase):
 
     def test_only_a_hilited_item_on_the_themes_hilite(self):
         self.assertIn('if (menucontrol != MENUCONTROL_ITEM)\n\t\treturn false;', self.ink)
-        self.assertIn('if (MCcurtheme == NULL || MCcurtheme -> getthemeid() != LF_NATIVEGTK)\n\t\treturn false;', self.ink)
+        self.assertIn('if (MCThemeGetCurrent() == NULL || MCThemeGetCurrent() -> getthemeid() != LF_NATIVEGTK)\n'
+                      '\t\treturn false;', self.ink)
         self.assertIn("if (!(state & CS_ARMED) || (flags & F_SHOW_BORDER))\n\t\treturn false;", self.ink)
         # an item with a background of its own is not on the theme's hilite
         self.assertIn('if (getcindex(DI_BACK, t_index) || getpindex(DI_BACK, t_index))\n\t\treturn false;', self.ink)

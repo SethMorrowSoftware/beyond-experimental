@@ -1063,7 +1063,7 @@ class EngineSource(unittest.TestCase):
         proc = source('w32dcw32.cpp')
         case = proc[proc.index('case WM_SETTINGCHANGE:'):]
         case = case[:case.index('processdesktopchanged(true);')]
-        self.assertIn('if (hwnd != ((MCScreenDC *)MCscreen) -> getinvisiblewindow())', case)
+        self.assertIn('if (hwnd != pms -> getinvisiblewindow())', case)
         self.assertRegex(case, re.compile(
             r'if \(IsWindowUnicode\(hwnd\)\)\s*'
             r't_color_set = wcscmp\(\(LPCWSTR\)lParam, L"ImmersiveColorSet"\) == 0;\s*else\s*'

@@ -614,8 +614,10 @@ private function hmColor pName
          return "15,23,42"
       case "soft"
          return "71,85,105"
+      -- (OXT-Beyond: as the Learn kit's, for what is on the page or a white
+      -- panel; what is on a dark one takes "sideMuted")
       case "muted"
-         return "148,163,184"
+         return "100,116,139"
       case "side"
          return "15,23,42"
       case "side2"
@@ -2357,6 +2359,17 @@ private command hmBuildHome
    end repeat
    hmHeroSparkles
 
+   -- OXT-Beyond: a shade behind the words, which are white: when the
+   -- gradient's orange end or a light went by, the small ones could hardly
+   -- be read. (In a browser, where each layer is drawn in software sixty
+   -- times a second, the banner stays as it was)
+   if not hmOnWeb() then
+      put hmBox("heroShade", "220,16,780,296", "15,23,42", 0, "hero") into tObj
+      set the fillGradient["type"] of tObj to "linear"
+      set the fillGradient["ramp"] of tObj to "0.000,80,10,64,118" & return & "0.700,80,10,64,106" & return & "1.000,80,10,64,0"
+      hmGradientPoints tObj, "224,156", "780,156"
+   end if
+
    put hmBox("heroPillBg", "246,40,472,66", "255,255,255", 26, "hero") into tObj
    set the blendLevel of tObj to 78
    get hmIcon("heroPillIcon", "sparkles", "255,255,255", "257,46,271,60", "hero")
@@ -2688,10 +2701,10 @@ private command hmBuildSpeak
    get hmOval("spkDot1", "240,108,248,116", "248,113,113", "pg_speak")
    get hmOval("spkDot2", "253,108,261,116", "251,191,36", "pg_speak")
    get hmOval("spkDot3", "266,108,274,116", "52,211,153", "pg_speak")
-   get hmLabel("spkCodeTitle", "284,104,500,120", "Message Box", 11, hmColor("muted"), "pg_speak")
+   get hmLabel("spkCodeTitle", "284,104,500,120", "Message Box", 11, hmColor("sideMuted"), "pg_speak")
    put hmOval("spkLive", "538,109,546,117", "52,211,153", "pg_speak") into tObj
    hmGlow tObj, "52,211,153", 8, 160
-   get hmLabel("spkLiveLabel", "552,104,600,120", "live", 11, hmColor("muted"), "pg_speak")
+   get hmLabel("spkLiveLabel", "552,104,600,120", "live", 11, hmColor("sideMuted"), "pg_speak")
    get hmCodeField("spkLines", "240,128,592,382", 13, 22, "pg_speak")
    get hmBox("spkCaret", "240,131,242,147", hmColor("flame"), 0, "pg_speak")
 
@@ -2927,7 +2940,7 @@ private command hmBuildMove
       put hmOval("mvB" & tIndex, "0,0,10,10", "255,255,255", "mvStage") into tObj
       hide tObj
    end repeat
-   put hmLabel("mvFps", "240,106,600,122", empty, 12, hmColor("muted"), "mvStage") into tObj
+   put hmLabel("mvFps", "240,106,600,122", empty, 12, hmColor("sideMuted"), "mvStage") into tObj
    if hmCodeFont() is not empty then
       set the textFont of tObj to hmCodeFont()
    end if
@@ -2940,7 +2953,7 @@ private command hmBuildMove
 
    -- The code
    put hmBox("mvCodeBg", "224,464,700,596", hmColor("code"), 22, "pg_move") into tObj
-   get hmLabel("mvCodeTitle", "240,474,690,490", empty, 11, hmColor("muted"), "pg_move")
+   get hmLabel("mvCodeTitle", "240,474,690,490", empty, 11, hmColor("sideMuted"), "pg_move")
    get hmCodeField("mvCode", "240,494,692,590", 12, 16, "pg_move")
    -- How it works, and a stack of your own
    put hmBox("mvInfoBg", "716,464,1000,596", hmColor("panel"), 22, "pg_move") into tObj
@@ -4078,7 +4091,7 @@ private command hmBuildApp
 
    put hmBox("apCodeBg", "224,316,600,596", hmColor("code"), 22, "pg_app") into tObj
    hmShadow tObj, 18, 6, 50
-   get hmLabel("apCodeTitle", "240,330,590,346", "The Say hello button's script: the whole app", 11, hmColor("muted"), "pg_app")
+   get hmLabel("apCodeTitle", "240,330,590,346", "The Say hello button's script: the whole app", 11, hmColor("sideMuted"), "pg_app")
    -- (at 12: at 13 the line that sets the textColor is wider than the box
    -- in Linux's Source Code Pro, and wrapped, which put the script's last
    -- lines under the box's edge)
@@ -4086,7 +4099,7 @@ private command hmBuildApp
    set the htmlText of tObj to hmCodeHtml(hmFirstAppScript())
    get hmLabel("apCodeNote", "240,520,588,584", \
          "A field for your name, a button, and these lines. Every word is in the Dictionary, with examples.", \
-         12, hmColor("muted"), "pg_app")
+         12, hmColor("sideMuted"), "pg_app")
 
    get hmGroup("apCta", "616,316,1000,596", "pg_app")
    put hmBox("apCtaBg", "612,312,1004,600", hmColor("emerald"), 0, "apCta") into tObj

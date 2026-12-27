@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "util.h"
 #include "globals.h"
+#include "startup.h"
 
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -227,14 +228,14 @@ bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t&
 	// If the bootstrap pid is 0 then we are in the child process
 	if (t_pid == 0)
 	{
-		// We must escape MCcmd to make gksu plays nice.
+		// We must escape the path of the engine to make gksu plays nice.
         MCAutoMallocPointer<char> t_unescaped_cmd;
         MCAutoArray<char> t_escaped_cmd;
 		size_t t_unescaped_len;
 		uindex_t t_escaped_len = 0;
 		
 		if (t_success)
-			t_success = MCStringConvertToSysString(MCcmd, &t_unescaped_cmd, t_unescaped_len);
+			t_success = MCStringConvertToSysString(MCStartupGetEnginePath(), &t_unescaped_cmd, t_unescaped_len);
 		
 		// The escaping can potentially double the length of the command
 		if (t_success)

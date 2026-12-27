@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_MOBILE_DC__
 #define __MC_MOBILE_DC__
 
@@ -74,7 +78,7 @@ public:
 	
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
-	virtual bool platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
+	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
 	virtual bool platform_displayinfocacheable(void);
 	virtual bool platform_getwindowgeometry(Window w, MCRectangle &drect);
 	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
@@ -93,13 +97,12 @@ public:
 	
 	uint16_t device_getwidth();
 	uint16_t device_getheight();
-	bool device_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
 	bool device_getwindowgeometry(Window w, MCRectangle &drect);
 	void device_boundrect(MCRectangle &rect, Boolean title, Window_mode m);
 	void device_setmouse(int16_t p_x, int16_t p_y);
 
 	bool fullscreenwindows(void);
-	MCRectangle fullscreenrect(const MCDisplay *p_display);
+	MCRectangle fullscreenrect(const MCDisplay& p_display);
 	
 	void resetcursors(void);
 	void setcursor(Window w, MCCursorRef c);
@@ -149,8 +152,6 @@ public:
 
 	void expose();
 	Boolean abortkey();
-	void waitconfigure(Window w);
-	void waitreparent(Window w);
 	void waitfocus();
 	uint2 querymods();
 	Boolean getmouse(uint2 button, Boolean& r_abort);

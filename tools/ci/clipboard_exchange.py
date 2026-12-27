@@ -32,6 +32,7 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import time
 import zlib
@@ -128,10 +129,11 @@ class Other:
         """The first line that begins so"""
         end = time.time() + seconds
         while time.time() < end:
+            has_ended = self.proc.poll() is not None
             for line in self.lines():
                 if line.split(' ')[0] == word:
                     return line
-            if self.proc.poll() is not None and not self.lines():
+            if has_ended:
                 break
             time.sleep(0.02)
         raise Wrong('the other program never said %s but %s' % (word, short('; '.join(self.lines()))))
@@ -150,14 +152,16 @@ class Engine:
     def __init__(self, test):
         self.test = test
         self.proc = None
+        self.is_stopped = False
 
     def do(self, script, seconds=60):
         """What a script says that runs in the engine, as bytes"""
         if self.proc is None or self.proc.poll() is not None:
             self.steps = 0
+            self.is_stopped = False
             self.folder = tempfile.mkdtemp(prefix='engine', dir=self.test.work)
             self.proc = subprocess.Popen(self.test.engine_command(), cwd=self.test.work,
-                                         env=dict(self.test.env, OXT_EXCHANGE=self.test.named(self.folder)),
+                                         env=dict(self.test.engine_env(), OXT_EXCHANGE=self.test.named(self.folder)),
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.steps += 1
         step = os.path.join(self.folder, 'step%d' % self.steps)
@@ -168,8 +172,9 @@ class Engine:
             if self.proc.poll() is not None:
                 raise Wrong('the engine ended with %s' % self.proc.poll())
             if time.time() > end:
+                doing = self.doing()
                 self.stop()
-                raise Wrong('the script did not end')
+                raise Wrong('the script did not end' + doing)
             time.sleep(0.01)
         text = once_it_may(lambda: self.test.read(said))
         if text.startswith(b'ERROR'):
@@ -183,11 +188,22 @@ class Engine:
         try:
             self.do('quit')
         except Wrong:
-            pass
+            # (it is gone before it can say that it did this)
+            if self.is_stopped:
+                raise
         return self.proc.wait(20)
+
+    def doing(self):
+        """What one is doing that does not answer (a Mac has a program that says so)"""
+        if sys.platform != 'darwin':
+            return ''
+        sample = subprocess.run(['sample', str(self.proc.pid), '1'], stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL).stdout.decode(errors='replace')
+        return '. What it is doing:\n' + '\n'.join(sample.partition('Call graph:')[2].splitlines()[:60])
 
     def stop(self):
         if self.proc is not None and self.proc.poll() is None:
+            self.is_stopped = True
             self.proc.kill()
             self.proc.wait()
 
@@ -218,6 +234,10 @@ class Test:
 
     def engine_command(self):
         return [self.engine_path, self.named(SCRIPT)]
+
+    def engine_env(self):
+        """The environment of the engine (that of the other program is "env")"""
+        return self.env
 
     def path(self, name):
         return os.path.join(self.work, name)
@@ -264,21 +284,25 @@ class Test:
 
 
 def run(test, checks, only=None):
-    """Each check's line as soon as it is over: whether it passed, and the line"""
+    """Each check's line as soon as it is over: whether it passed, and the line. (What a
+    check returns is written there too.)"""
     def result(ok, what, detail):
         return ok, '%s %s%s' % ('PASS' if ok else 'FAIL', what, '' if ok else ': ' + detail)
 
     try:
         for what, function in checks:
-            if only and only not in what and only not in function.__name__:
+            if only and not any(words in what or words in function.__name__ for words in only):
                 continue
             try:
-                function(test)
-                yield result(True, what, '')
+                note = function(test)
+                yield result(True, what + (', ' + note if note else ''), '')
             except Wrong as e:
                 yield result(False, what, str(e))
-        code = test.engine.quit()
-        yield result(code == 0, 'the engine quits', 'exit code %s' % code)
+        try:
+            code = test.engine.quit()
+            yield result(code == 0, 'the engine quits', 'exit code %s' % code)
+        except Wrong as e:
+            yield result(False, 'the engine quits', str(e))
     except (RuntimeError, OSError, subprocess.SubprocessError) as e:
         yield result(False, 'the run', str(e))
     finally:
@@ -307,5 +331,6 @@ def arguments(description):
     ap = argparse.ArgumentParser(description=description)
     ap.add_argument('--engine', required=True, help='the standalone engine to run')
     ap.add_argument('--log', help='write the results to this file too')
-    ap.add_argument('--only', help='only the checks with these words in what they are about')
+    ap.add_argument('--only', action='append', metavar='WORDS',
+                    help='only the checks with these words in what they are about (may be given more than once)')
     return ap

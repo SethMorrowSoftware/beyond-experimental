@@ -25,6 +25,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "em-util.h"
 
 #include "globals.h"
+#include "startup.h"
+#include "messagepath.h"
+#include "engine-settings.h"
 #include "variable.h"
 #include "osspec.h"
 #include "tooltip.h"
@@ -86,12 +89,7 @@ static bool
 
 	t_variable->setvalueref(p_arg);
 
-	MCU_realloc((char **)&MCstacknames,
-	            MCnstacks,
-	            MCnstacks + 1,
-	            sizeof(MCStringRef));
-
-	MCstacknames[MCnstacks++] = MCValueRetain(p_arg);
+	MCStartupAddStack(p_arg);
 
 	return true;
 }
@@ -116,8 +114,12 @@ static bool
 static bool
 X_initialize_mccmd(const X_init_options& p_options)
 {
-    return MCsystem->PathFromNative(p_options.argv[0],
-                                    MCcmd);
+    MCAutoStringRef t_path;
+    if (!MCsystem->PathFromNative(p_options.argv[0],
+                                  &t_path))
+        return false;
+    MCStartupSetEnginePath(*t_path);
+    return true;
 }
 
 static bool
@@ -125,13 +127,17 @@ X_initialize_mcappcodepath(const X_init_options& p_options)
 {
     if (p_options.app_code_path != nullptr)
     {
-        MCappcodepath = MCValueRetain(p_options.app_code_path);
+        MCStartupSetCodePath(p_options.app_code_path);
         return true;
     }
     
-    return MCU_path_split(MCcmd,
-                          &MCappcodepath,
-                          nullptr);
+    MCAutoStringRef t_folder;
+    if (!MCU_path_split(MCStartupGetEnginePath(),
+                        &(&t_folder),
+                        nullptr))
+        return false;
+    MCStartupSetCodePath(*t_folder);
+    return true;
 }
 
 bool
@@ -148,18 +154,14 @@ X_init(const X_init_options& p_options)
 	 * Workers library's, in a browser) has no page to draw in: it starts
 	 * without a user interface, as "-ui" starts the desktop's. A page's
 	 * engine is never in a worker. */
-	MCnoui = EM_ASM_INT({
+	MCStartupSetHasUI(EM_ASM_INT({
 		return (typeof WorkerGlobalScope !== 'undefined' &&
 		        self instanceof WorkerGlobalScope) ? 1 : 0;
-	}) != 0;
+	}) == 0);
 
 	MCswapbytes = MCEmscriptenIsLittleEndian();
 	MCtruemcstring = MCtruestring;
 	MCfalsemcstring = MCfalsestring;
-
-	/* On Emscripten, we let the engine sleep indefinitely in the
-	 * absence on incoming events. */
-	MCmaxwait = INFINITY;
 
 	/* ---------- Initialise all the things */
 	MCS_init();
@@ -251,12 +253,12 @@ X_main_loop_iteration()
 	    MCstacks->isempty() &&
 	    0 == MCsockets.GetCount())
 	{
-		MCquit = true;
+		MCEngineQuit();
 		return false;
 	}
 
 	/* Process pending events */
-	MCscreen->wait(MCmaxwait, true, true);
+	MCscreen->wait(kMCMaxWait, true, true);
 
 	/* Since the main loop returned to the top level, make sure to
 	 * reset any locks and perform any pending redraws.  This can only
@@ -264,7 +266,7 @@ X_main_loop_iteration()
 	MCU_resetprops(true);
 	MCRedrawUpdateScreen();
 
-	MCabortscript = false;
+	MCEngineEndAbort();
 
 	/* OXT-Beyond: the handler being debugged has ended, as the other
 	 * platforms' main loops say (dskmain.cpp, mblmain.cpp). Without it the
@@ -277,7 +279,7 @@ X_main_loop_iteration()
 		MCtracedobject = nil;
 	}
 
-	MCU_cleaninserted();
+	MCMessagePathClean();
 
 	MCscreen->siguser();
 
@@ -285,5 +287,5 @@ X_main_loop_iteration()
 
 	MCS_alarm(0);
 
-	return !MCquit;
+	return !MCEngineIsQuitting();
 }

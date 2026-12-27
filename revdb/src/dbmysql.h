@@ -76,6 +76,7 @@ public:
 protected:
 	bool BindVariables(MYSQL_STMT *p_statement, DBString *p_arguments, int p_argument_count, int *p_placeholders, int p_placeholder_count, MYSQL_BIND **p_bind);
 	bool ExecuteQuery(char *p_query, DBString *p_arguments, int p_argument_count);
+	Bool connectFailed();
 	MYSQL mysql;
 private:
     large_buffer_t *m_internal_buffer;

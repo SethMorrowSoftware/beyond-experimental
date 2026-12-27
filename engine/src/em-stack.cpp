@@ -35,6 +35,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "resolution.h"
 #include "graphics_util.h"
 #include "globals.h"
+#include "startup.h"
+#include "interface-settings.h"
+#include "redraw.h"
 
 #include "region.h"
 
@@ -53,7 +56,7 @@ MCStack::realize()
 	 * em-dc-mainloop.cpp) makes no window for a stack, as the desktop's
 	 * makes none (desktop-stack.cpp): a worker has no page to put one
 	 * in, and the stack opens without one */
-	if (MCnoui)
+	if (!MCStartupHasUI())
 	{
 		return;
 	}
@@ -210,29 +213,27 @@ void MCStack::view_device_updatewindow(MCRegionRef p_region)
 	}
 }
 
-MCRectangle
+void
 MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 {
 	uint32_t t_window = reinterpret_cast<uint32_t>(window);
 
-	MCRectangle t_old = MCEmscriptenGetWindowRect(t_window);
 	MCEmscriptenSetWindowRect(t_window, p_rect);
-	return t_old;
 }
 
-MCRectangle MCStack::view_platform_getwindowrect() const
+MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
 {
 	/* OXT-Beyond: the window's rect with its frame (its title bar and
 	 * border, em-dc.js), as on the desktop. While the screen is locked, a
 	 * stack that is moved or resized keeps its window where it was until
 	 * the screen is unlocked, so the window's rect is where it will be: the
 	 * stack's with the frame around it, as the Linux engine does
-	 * (lnxstack.cpp). Before, the effective rect of the stack was where its
+	 * (lnx-window.cpp). Before, the effective rect of the stack was where its
 	 * window had been until the screen was unlocked. */
 	uint32_t t_window = reinterpret_cast<uint32_t>(window);
 
 	MCRectangle t_frame_rect = MCEmscriptenGetWindowFrameRect(t_window);
-	if (MClockscreen != 0)
+	if (MCRedrawIsScreenLocked())
 	{
 		MCRectangle t_content_rect = MCEmscriptenGetWindowRect(t_window);
 		MCRectangle t_rect = MCRectangleGetTransformedBounds(rect, view_getviewtransform());
@@ -251,7 +252,7 @@ MCRectangle MCStack::view_platform_getwindowrect() const
  * ================================================================ */
 
 /* OXT-Beyond: the frame of the stack's window, as a desktop gives a
- * window its decorations (lnxstack.cpp): a title bar with a close box for
+ * window its decorations (lnx-window.cpp): a title bar with a close box for
  * a toplevel, modeless or modal stack, a narrower one for a palette, and
  * edges that resize the window of a resizable stack; none for menus,
  * popups, tooltips and drawers, nor when the decorations leave out the
@@ -263,7 +264,7 @@ MCRectangle MCStack::view_platform_getwindowrect() const
 void
 MCStack::sethints()
 {
-	if (!opened || MCnoui || window == nil)
+	if (!opened || !MCStartupHasUI() || window == nil)
 		return;
 
 	int32_t t_frame = kMCEmscriptenWindowFrameNone;
@@ -278,7 +279,7 @@ MCStack::sethints()
 		break;
 	case WM_PALETTE:
 		t_frame = kMCEmscriptenWindowFrameUtility;
-		if (MCraisepalettes)
+		if (MCInterfaceWindowSettings() . raise_palettes)
 			t_layer = kMCEmscriptenWindowLayerPalette;
 		break;
 	case WM_MODAL:
@@ -320,11 +321,11 @@ MCStack::sethints()
 
 /* OXT-Beyond: the sizes that the user can resize the stack's window to
  * by the edges of its frame, as the Linux engine gives the window manager
- * (lnxstack.cpp) */
+ * (lnx-window.cpp) */
 void
 MCStack::setsizehints()
 {
-	if (!opened || MCnoui || window == nil)
+	if (!opened || !MCStartupHasUI() || window == nil)
 		return;
 
 	if (getflag(F_RESIZABLE))

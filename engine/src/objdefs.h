@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // Structures used in all display objects
 //
@@ -42,6 +46,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define DEFAULT_SB_WIDTH 20
 #define MAC_SB_WIDTH 16
 #define MAX_BORDER 255
+
+// In pixels. The width of a scrollbar that a field, a group or a menu has
+const uint2 MCscrollbarwidth = DEFAULT_SB_WIDTH;
+// and of the border around the control with the focus
+const uint2 MCfocuswidth = 2;
+// The width and height of a handle of a selected control
+const uint2 MCsizewidth = 8;
+// What the first size of a new control or stack is a multiple of
+const uint2 MCminsize = 8;
+// How far a copy of a control or stack is from the first one, both ways
+const uint2 MCcloneoffset = 32;
+
 #define TEXT_Y_OFFSET 6
 #define MAX_PLANES 8
 
@@ -475,7 +491,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define CS_EDIT_MENUS           (1UL << 27)
 #define CS_TRANSLATED           (1UL << 28)
 #define CS_EFFECT               (1UL << 29)
-#define CS_ISOPENING            (1UL << 30)
 
 #define ECS_MASK_CHANGED		(1UL << 31)
 #define ECS_UNSAVEABLE			(1UL << 29)

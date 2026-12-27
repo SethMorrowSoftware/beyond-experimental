@@ -11,28 +11,18 @@ on mousedown
    -- Many thanks to Paul McClernan for this script.
    -- (way back when)
    set cursor to busy
-   put the customProperties of stack "revpreferences" into tProps
-   put displayArrayData(tProps,".") into tDatRtrn
-   filter lines of tDatRtrn with"..*"
-   replace (".."&tab) with "" in tDatRtrn
-   sort lines of tDatRtrn ascending
-   -- okay, now we have something usable! TEXT!!!!
-   filter lines of tDatRtrn with "*cScriptEditor*"
-   -- now we can whittle it down further
+   -- OXT-Beyond: the settings of the script editor that the sample shows.
+   -- They were looked for in a text of all settings, by the beginning of
+   -- their names, which gave the size for the font when none was chosen
    put "" into field "importantBits"
    put "cScriptEditor,editor,font" & return &¬
    "cScriptEditor,editor,fontsize" & return &¬
    "cScriptEditor,editor,backgroundcolor" into myPropsToGather
-   repeat the number of lines in myPropsToGather
-      put line 1 of myPropsToGather into getThisProp
-      delete line 1 of myPropsToGather
-      put tDatRtrn into myImportantInfo
-      filter myImportantInfo with "*" & getThisProp & "*"
-      put line 1 of myImportantInfo into myImportantInfo
-      replace "=> " with return in myImportantInfo
-      put last line of myImportantInfo into myImportantInfo
-      put myImportantInfo into line (the number of lines of field "importantBits" of stack "CustomScriptCol" +1) of field "importantBits" of stack "CustomScriptCol"
+   repeat for each line getThisProp in myPropsToGather
+      put revIDEGetPreference(getThisProp) & return after myImportantInfo
    end repeat
+   delete the last char of myImportantInfo
+   put myImportantInfo into line 1 to 3 of field "importantBits" of stack "CustomScriptCol"
    local mySECols
    -- read custom colour scheme
    local sFilePath
@@ -65,7 +55,10 @@ on mousedown
    close file myTmpVar
    if the number of lines in mySECols <3 then
       -- use default properties
-      put fld "defaultCustom" into mySECols
+      -- OXT-Beyond: those are for a dark background, and a light one starts
+      -- with the colours of the light scheme (revSEUtilities)
+      dispatch function "revSECustomSchemeStart" to stack "revseutilities" with fld "defaultCustom"
+      put the result into mySECols
       -- write the file
       put sFilePath & "customScriptColours.dat" into myTmpVar 
       delete file myTmpVar
@@ -100,6 +93,17 @@ on getSEBkgndCol
    put pBkgndCol into field "bkgndValue"
    set the backgroundColor of graphic "bkgndSwatch" to pBkgndCol
    set the backgroundColor of field "scriptPreview" to pBkgndCol
+   -- OXT-Beyond: the names are on the editor's background too, if they
+   -- can be read there, and the chosen one is on a colour near it
+   local tLine, tNameCols
+   repeat with tLine = 1 to the number of lines of field "iHateArrays"
+      put the textColor of line tLine of field "iHateArrays" & return after tNameCols
+   end repeat
+   dispatch function "revSENamesBackground" to stack "revseutilities" with pBkgndCol, tNameCols
+   put the result into pBkgndCol
+   set the backgroundColor of field "iHateArrays" to pBkgndCol
+   dispatch function "revSEChosenNameColor" to stack "revseutilities" with pBkgndCol
+   set the hiliteColor of field "iHateArrays" to the result
 end getSEBkgndCol
 on colourScript
    -- use revSEUtilities to colour the script
@@ -140,7 +144,10 @@ on colourSEelements
    close file myTmpVar
    if the number of lines in mySECols <3 then
       -- use default properties
-      put fld "defaultCustom" into mySECols
+      -- OXT-Beyond: those are for a dark background, and a light one starts
+      -- with the colours of the light scheme (revSEUtilities)
+      dispatch function "revSECustomSchemeStart" to stack "revseutilities" with fld "defaultCustom"
+      put the result into mySECols
       -- write the file
       put sFilePath & "customScriptColours.dat" into myTmpVar 
       delete file myTmpVar

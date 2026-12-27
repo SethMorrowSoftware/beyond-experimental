@@ -1027,7 +1027,7 @@ class Files(unittest.TestCase):
         self.assertEqual(len(fonts), 5)
         samples = re.search(r'function sampleNames\s+return "([^"]+)"', self.script).group(1).split(',')
         return (['text-%s-%s-12' % (sample, font) for sample in samples for font in fonts] +
-                re.findall(r'(?:textCase|openPDF|snapshotCase|put) "(\w+(?:-\w+)+)"', self.script))
+                re.findall(r'(?:textCase|fieldCase|openPDF|snapshotCase|put) "(\w+(?:-\w+)+)"', self.script))
 
     def test_the_fonts_are_in_the_repository(self):
         for name in drawing_diff.FONTS:
@@ -1101,11 +1101,24 @@ class Files(unittest.TestCase):
             return re.search(r'^command %s\b.*?^end %s$' % (name, name), self.script, re.M | re.S).group(0)
         for name in ('textCase', 'styledCases', 'controlCases'):
             self.assertIn('themedAreas ', handler(name))
-        for name in ('groundCard', 'shapeCase', 'inkCase', 'gradientCase', 'strokeCase', 'blendCase', 'imageCase'):
+        for name in ('groundCard', 'shapeCase', 'inkCase', 'gradientCase', 'strokeCase', 'blendCase', 'imageCase',
+                     'fieldCase', 'fieldCases'):
             self.assertNotIn('themed', handler(name))
         # What the area of the box style's lines hides is seen in a case
         # whose lines are not of the theme's colour
         self.assertRegex(self.script, r'textCase "text-latin-arimo-box-coloured", .* "box", "left", empty, "\d+,\d+,\d+"')
+
+    def test_the_fields_of_lines_that_differ_have_nothing_of_the_themes(self):
+        # neither a border, nor a colour that a theme gives
+        handler = re.search(r'^command plainField\b.*?^end plainField$', self.script, re.M | re.S).group(0)
+        for what in ('showBorder', 'showFocusBorder'):
+            self.assertIn('set the %s of field "f" to false' % what, handler)
+        for what in ('backgroundColor', 'foregroundColor', 'borderColor', 'hiliteColor', 'topColor', 'bottomColor'):
+            self.assertIn('set the %s of field "f" to "' % what, handler)
+        cases = re.search(r'^command fieldCases\b.*?^end fieldCases$', self.script, re.M | re.S).group(0)
+        self.assertNotRegex(cases, r'create field|[hv]Scrollbar|showBorder|focusBorder')
+        self.assertEqual(cases.count('plainField '), cases.count('fieldCase "'))
+        self.assertGreaterEqual(cases.count('fieldCase "'), 10)
 
     def test_a_buttons_label_is_whole_on_the_card(self):
         # A PDF has the pieces of a label that are on the card, and a release
@@ -1160,29 +1173,30 @@ class Files(unittest.TestCase):
         cases = self.cases()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-windows.txt'))
         every = cases + [before + case for before in (drawing_diff.ON_SCREEN,) + drawing_diff.ON_PAPER for case in cases]
+        every += [drawing_diff.BEHIND_TEXT + 'printed/' + case for case in cases]
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
         for case in cases:
             # not one PDF or picture of a plain text
-            if not re.search('arabic|hebrew|mixed|nofont|thai|emoji', case):
+            if not re.search('arabic|hebrew|mixed|nofont|thai|emoji|bidi', case):
                 self.assertIsNone(drawing_diff.why_changed(case, changed), case)
                 self.assertIsNone(drawing_diff.why_changed('screen/' + case, changed), case)
             # and with the formatForPrinting no page without Hebrew, Arabic or a list
-            if not re.search('arabic|hebrew|mixed|styled', case):
+            if not re.search('arabic|hebrew|mixed|styled|bidi|lists', case):
                 self.assertIsNone(drawing_diff.why_changed('printed-ideal/' + case, changed), case)
 
-    def test_in_a_browser_only_labels_in_two_directions_and_a_list_were_changed(self):
+    def test_in_a_browser_only_labels_in_two_directions_and_lists_were_changed(self):
         cases = self.cases()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-web.txt'))
         for entry in changed:
             self.assertTrue([x for x in cases if drawing_diff.why_changed(drawing_diff.ON_SCREEN + x, [entry])], entry)
         for case in cases:
             self.assertEqual(bool(drawing_diff.why_changed(drawing_diff.ON_SCREEN + case, changed)),
-                             bool(re.match('text-(arabic|hebrew)-|styled-html$', case)), case)
+                             bool(re.match('text-(arabic|hebrew)-|styled-html$|field-lists$', case)), case)
             # (no PDF is made there)
             self.assertIsNone(drawing_diff.why_changed(case, changed), case)
 
-    def test_on_android_only_what_has_emoji_was_changed(self):
+    def test_on_android_only_emoji_and_the_edge_of_a_box_were_changed(self):
         measured = set(re.findall(r'\bmetric \w+, "(\w+)"', self.script))
         self.assertLess({'formattedWidth', 'themedAreas', 'effectiveTextFont'}, measured)
         every = [drawing_diff.ON_SCREEN + case for case in self.cases()]
@@ -1193,7 +1207,7 @@ class Files(unittest.TestCase):
         for name in every:
             # (and of those not the font that a script finds there, nor how high its lines are)
             if not re.match('(screen|measured)/text-emoji-', name) or re.search('Font$|Height$|Heights$', name):
-                if name != 'measured/text-emoji-cousine-12/formattedHeight':
+                if name not in ('measured/text-emoji-cousine-12/formattedHeight', drawing_diff.ON_SCREEN + 'field-runs'):
                     self.assertIsNone(drawing_diff.why_changed(name, changed), name)
 
     def test_the_mac_builds_run_it_against_the_newest_release(self):

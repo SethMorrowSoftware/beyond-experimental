@@ -313,6 +313,20 @@ mergeInto(LibraryManager.library, {
 		return LiveCodeAsync.canYield();
 	},
 
+	// Call MCEmscriptenAsyncFillStack (em-callstack.cpp), which calls itself
+	// that many times. If the browser's stack is full before that, the browser
+	// throws an error out of all the calls, which leaves nothing behind: a
+	// RangeError, or an InternalError in Firefox.
+	MCEmscriptenAsyncTryStack: function(calls) {
+		try {
+			Module.ccall('MCEmscriptenAsyncFillStack', null, ['number'], [calls]);
+		} catch (e) {
+			if (!(e instanceof RangeError) && e.name != 'InternalError') {
+				throw e;
+			}
+		}
+	},
+
 	// Resume the engine on event
 	MCEmscriptenAsyncResume__deps: ['$LiveCodeAsync'],
 	MCEmscriptenAsyncResume: function() {

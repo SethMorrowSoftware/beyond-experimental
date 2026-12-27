@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "parsedef.h"
 #include "globals.h"
+#include "engine-settings.h"
 
 #include <sys/stat.h>
 #include <unistd.h>
@@ -128,7 +129,7 @@ MCEmscriptenFileHandle::Read(void *x_buffer,
 	MCAssert(NULL != x_buffer);
 
 	/* FIXME Figure out why this is needed */
-	if (MCabortscript)
+	if (MCEngineAreScriptsAborted())
 	{
 		return false;
 	}

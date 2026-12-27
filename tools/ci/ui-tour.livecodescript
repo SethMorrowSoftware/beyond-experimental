@@ -54,7 +54,9 @@
 -- Learn's lessons, the xTalk Academy (its courses, and a lesson with an
 -- example run in its playground), the xTalk Assistant's window, Settings
 -- and Memory (no key, no request: only the windows), xTalk Chat before it
--- goes online, the answer and ask dialogs and the icon chooser, and last,
+-- goes online, the answer and ask dialogs and the icon chooser, what a
+-- function gives its caller while a window is minimized and restored on the
+-- Mac (result-kept), and last,
 -- on the Mac, a default button with the IDE put in the background, whose
 -- label must still be seen (background-default). Not the Start Center: OpenXTalk Lite 1.15
 -- turned it off (no menu opens it and its Preferences are greyed out),
@@ -88,7 +90,7 @@
 --    DONE
 -- The script leaves the IDE running; tools/ci/ui_tour.py ends it.
 
-constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,menu-long,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,field-fill,window-colours,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,script-editor-text-size,message-box,project-browser,app-browser,project-browser-choices,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,search-wide,replicate,object-library,resize-together,navigator,about,dictionary-online,release-notes,home,look-accent,kit-dialog,share-stack,deploy-to-server,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,rotate-by,icon-chooser,appearance-message,system-switch,minimize-restore,code-font,ide-stacks,screen-end,background-default"
+constant kSteps = "appearance,screen,tools,tooltip-tools,hover-tools,tools-vector,tools-modern,tools-modern-wide,tools-modern-names,tools-modern-large,tools-modern-check,tools-modern-sizes,tools-modern-place,tools-modern-use,tools-modern-drawn,tools-modern-switch,tools-modern-default,tools-widget-install,tools-widget-builder,menubar,menubar-modern,menubar-mac,menu-marks,menu-words,menu-armed-words,menu-submenu-marks,menu-long,new-stack-sizes,sample,appearance-switch,controls,title-bar,card-border,field-scroll,field-fill,window-colours,image-frames,widget-appearance,icon-picker,svg-paths,svg-curves,svg-menu,svg-import,scrollbar-orientation,inspector,inspector-tabs,inspector-text,inspector-scrollbar,inspector-image-id,inspector-gravity,inspector-hypercard,hypercard-disk-image,edit-image-numbers,inspector-graphic,graphic-line-thin,inspector-gradient,inspector-clear-colour,inspector-reset-colour,inspector-clear-button,inspector-clear-pattern,inspector-button-menu,inspector-navbar,inspector-multiple,tooltip-inspector,player,script-editor,script-editor-search,script-editor-handlers,script-editor-text-size,message-box,project-browser,app-browser,project-browser-choices,dictionary,guides,text-dictionary,preferences,standalone-settings,ext-mergjson,menu-builder,extension-manager,extensions-theme-pass,extension-builder,extension-builder-errors,message-watcher,error-display,search,search-wide,replicate,object-library,resize-together,navigator,about,dictionary-online,release-notes,home,look-accent,kit-dialog,share-stack,deploy-to-server,community-stacks,community-libraries,components,learn,example,academy,home-ways-in,home-places,xtalk-assistant,xtalk-chat,answer,ask,rotate-by,icon-chooser,appearance-message,system-switch,minimize-restore,result-kept,code-font,ide-stacks,screen-end,background-default"
 constant kSample = "OXT Tour Sample"
 constant kControls = "OXT Tour Controls"
 constant kMenuButtons = "OXT Tour Menu Buttons"
@@ -686,6 +688,41 @@ on tour_tools_modern_sizes
          "it opens again at the size kept (" & the width of stack "revTools" & "," & the height of stack "revTools" & ")"
    tourTmFinish "tools-modern-sizes"
 end tour_tools_modern_sizes
+
+-- The height the modern look takes when it first opens, at the place the
+-- IDE gives the palette (revIDEPositionPalette; cToolsTopLeft in
+-- home.livecodescript): as tall as there is room for below that, so that it
+-- stays there. Up to 0.2.10 it took the height for where the palette was
+-- before, higher up. It was too tall for its place then and was moved up,
+-- where a tall title bar, as KDE's, covered the lower edge of the menu bar.
+on tour_tools_modern_place
+   local tPlace, tBottom, tWas, tRect
+   if not tourTmStart("tools-modern-place") then exit tour_tools_modern_place
+   if tourToolsModern(empty, true) is not true then throw "the modern look did not turn on"
+   put the topLeft of stack "revTools" into tWas
+   put revIDEGetPreference("cToolsTopLeft") into tPlace
+   put item 4 of line (the screen of stack "revTools") of the working screenRects into tBottom
+   -- higher up and as tall as the screen has room for there, then with no
+   -- size and no place kept, as on a first start (the palette keeps its
+   -- size 600 milliseconds after it changed)
+   set the rect of stack "revTools" to 10, 60, 210, tBottom - 8
+   tourWait 900
+   close stack "revTools"
+   tourWait 200
+   revIDESetPreference "revTools_modernSize", empty
+   revIDESetPreference "palette_rect_revTools", empty
+   revIDEOpenPalette "tools"
+   tourWait 500
+   put the rect of stack "revTools" into tRect
+   tourRecord "INFO tools-modern-place" && tRect & ", the place" && tPlace & ", the screen's bottom" && tBottom
+   -- (a window manager may move it by the width of a frame)
+   tourTmCheck item 2 of tRect >= item 2 of tPlace - 10, "it stays at its place (" & tRect & "; the place" && tPlace & ")"
+   tourTmCheck item 4 of tRect <= tBottom, "it ends on the screen (" & tRect & "; the bottom" && tBottom & ")"
+   tourTmCheck item 4 of tRect >= tBottom - 40 or not the visible of tourTmNamed("tmThumb"), \
+         "it is as tall as there is room for (" & tRect & "; the bottom" && tBottom & ")"
+   set the topLeft of stack "revTools" to tWas
+   tourTmFinish "tools-modern-place"
+end tour_tools_modern_place
 
 -- Use: the filter, a fold, the sections, choosing a tool, the pointer
 -- over a tile, a double click making an object, the Tools menu
@@ -7103,10 +7140,10 @@ end tourBmStyleRow
 -- first row's two icons, where it is the sheet, and over the icon of every
 -- row that is on it: the sheet must be white, and some of each icon ink,
 -- in the light appearance; in the dark one the sheet must be dark, and
--- some of each icon light (Linux's systemAppearance is light, a dark GTK
--- theme or not, and so is its sheet). Then the widget's colour is taken
--- off for a moment, as it was, and what the screen shows of the first
--- row's icon is logged
+-- some of each icon light (on Linux too: its systemAppearance is always
+-- light, so the editor asks for the dark sheet itself, editModeDark). Then
+-- the widget's colour is taken off for a moment, as it was, and what the
+-- screen shows of the first row's icon is logged
 on tour_inspector_navbar
    local tCard, tNav, tPI, tEditor, tWidget, tItems, tRows, tRow, tShown, tRead, tFails, tError, tDark, tSheet
    get tourSampleStack()
@@ -7133,7 +7170,7 @@ on tour_inspector_navbar
                ", not the labels' black" & return after tFails
       end if
       -- (the sheet, between the first row's icon and its highlighted icon)
-      put the systemAppearance is "dark" and revIDEAppearanceIsDark() into tDark
+      put revIDEAppearanceIsDark() into tDark
       put tourNbSheet(tPI, tWidget) into tSheet
       tourRecord "INFO inspector-navbar: the sheet on the screen" && tSheet & ", dark expected" && tDark
       if tSheet is not "hidden" then
@@ -11556,16 +11593,18 @@ end tourReleaseNotesSearch
 -- with none chosen the look's two purples are asked for and not replaced,
 -- and Home draws in purple, as before; "Teal" picked in Preferences >
 -- Appearance is kept, and Home opened after it has next to nothing drawn
--- in the purple of its buttons; a name that is no choice is refused; and
--- "Default" is the purple again. The choice is left as found.
+-- in the purple of its buttons, and a banner that does not run through it;
+-- a name that is no choice is refused; and "Default" is the purple again.
+-- The choice is left as found.
 on tour_look_accent
-   local tWas, tPrefs, tMenu, tProblems, tPurple, tTeal, tBack
+   local tWas, tPrefs, tMenu, tProblems, tPurple, tTeal, tBack, tBanner
    put revIDELookAccent() into tWas
    revIDESetLookAccent "Default"
    if revIDELookAccentColor("indigo") is not empty or revIDELookAccentColor("violet") is not empty then
       put "with no colour chosen the purples are replaced; " after tProblems
    end if
-   put tourLookAccentPurple("24b-home-accent-default") into tPurple
+   put tourLookAccentPurple("24b-home-accent-default", tBanner) into tPurple
+   if tBanner is not true then put "Home's banner is not purple by default; " after tProblems
    -- picked in Preferences
    put revIDEPaletteToStackName("preferences") into tPrefs
    revIDEOpenPalette "preferences"
@@ -11588,14 +11627,16 @@ on tour_look_accent
    end if
    tourShotStack tPrefs, "24b-preferences-accent"
    close stack tPrefs
-   put tourLookAccentPurple("24b-home-accent-teal") into tTeal
+   put tourLookAccentPurple("24b-home-accent-teal", tBanner) into tTeal
+   if tBanner is not false then put "Home's banner is still purple in Teal; " after tProblems
    -- no choice
    revIDESetLookAccent "Octarine"
    if the result is empty or revIDELookAccent() is not "Teal" then put "a name that is no choice was taken; " after tProblems
    -- the default again
    revIDESetLookAccent "Default"
    if revIDEGetPreference("cIDELookAccent") is not empty then put "Default leaves the choice" && quote & revIDEGetPreference("cIDELookAccent") & quote & "; " after tProblems
-   put tourLookAccentPurple(empty) into tBack
+   put tourLookAccentPurple(empty, tBanner) into tBack
+   if tBanner is not true then put "Home's banner is not purple with Default chosen again; " after tProblems
    revIDESetLookAccent tWas
    tourRecord "INFO look accent: Home's purple points by default" && tPurple & ", in Teal" && tTeal & ", by default again" && tBack
    if tPurple < 20 then put "Home shows only" && tPurple && "points of its purple by default; " after tProblems
@@ -11606,9 +11647,13 @@ end tour_look_accent
 
 -- Opens Home, counts the points of a grid over it that are drawn in the
 -- look's indigo (79,70,229, within 40 in each of red, green and blue),
--- and closes it; with pFile, a picture of it is kept
-function tourLookAccentPurple pFile
-   local tBefore, tNew, tRect, tData, tWidth, tHeight, tX, tY, tAt, tCount
+-- and closes it; with pFile, a picture of it is kept. The banner is not
+-- counted: its colours and lights move, and with the shade behind its
+-- words how much of it is this indigo was any number from 60 to 2600, by
+-- the moment. rBanner is true when the banner's colours run through the
+-- look's violet
+function tourLookAccentPurple pFile, @rBanner
+   local tBefore, tNew, tRect, tData, tWidth, tHeight, tX, tY, tAt, tCount, tHero, tScale
    put the openStacks into tBefore
    send "mbOpenHome" to stack "revMenuBar"
    tourWait 2500
@@ -11618,14 +11663,19 @@ function tourLookAccentPurple pFile
    tourInFront tNew
    tourWait 300
    put the rect of stack tNew into tRect
+   put the rect of group "hero" of stack tNew into tHero
+   put the fillGradient["ramp"] of graphic "heroBg" of stack tNew contains "124,58,237" into rBanner
    import snapshot from rect tRect
    put the imageData of last image into tData
    put the width of last image into tWidth
    put the height of last image into tHeight
    delete last image
+   -- (the picture's points for one of the stack: 1, or a screen's scale)
+   put tWidth / (item 3 of tRect - item 1 of tRect) into tScale
    put 0 into tCount
    repeat with tY = 2 to tHeight - 1 step 4
       repeat with tX = 2 to tWidth - 1 step 4
+         if (tX / tScale, tY / tScale) is within tHero then next repeat
          put (tY * tWidth + tX) * 4 into tAt
          if abs(byteToNum(byte tAt + 2 of tData) - 79) < 40 and abs(byteToNum(byte tAt + 3 of tData) - 70) < 40 \
                and abs(byteToNum(byte tAt + 4 of tData) - 229) < 40 then add 1 to tCount
@@ -13400,7 +13450,7 @@ end tour_home_ways_in
 -- whole as a switch of light and dark draws it, and fits the smallest
 -- window. Closed, Home leaves nothing waiting, and opens again afresh.
 on tour_home_places
-   local tPlace, tCounts, tCount, tPass, tError, tRect, tWant, tPending, tToolsHidden
+   local tPlace, tCounts, tCount, tPass, tError, tRect, tWant, tPending
    if tourHubFile() is empty then
       tourRecord "INFO home-places: this IDE has no Home window"
       exit tour_home_places
@@ -13461,11 +13511,8 @@ on tour_home_places
       -- shown again for each place's picture of its selected line, on
       -- macOS it was still on the screen for the third place's, the
       -- Guides, and its pixels read as text 4 points high, CI on #668)
-      if there is a stack "revTools" and the mode of stack "revTools" is not 0 and the visible of stack "revTools" then
-         hide stack "revTools"
-         put true into tToolsHidden
-         tourWait 800
-      end if
+      tourToolsAway
+      tourWait 800
       repeat for each item tPlace in "home,academy,howto,guides,examples"
          dispatch "lkAction" to stack kHub with "hub" && tPlace
          if tourHubWait(tPlace, 8000) is not tPlace then throw "Home did not go to" && tPlace && "(smallest)"
@@ -13492,7 +13539,7 @@ on tour_home_places
       tourWait 500
    catch tError
    end try
-   if tToolsHidden is true then tourToolsBack
+   tourToolsBack
    tourHubClose
    if tError is not empty then throw tError
    -- closed: nothing left waiting for it, and nothing in front
@@ -14631,6 +14678,137 @@ on tour_minimize_restore
    tourCloseInspectors
 end tour_minimize_restore
 
+-- What a function gives its caller, and the result a command leaves, stay
+-- what they were whatever runs while the screen is updated. On a Mac a
+-- window update lets the system in for a moment (the run loop in
+-- MCMacPlatformWindow::DoUpdate, engine/src/mac-window.mm), and a handler
+-- that ran there emptied the result. Since 0.2.4 an update can wait for a
+-- later statement (MCRedrawIsScreenUpdateDue, engine/src/redraw.cpp), so it
+-- could come after a return and before the caller had the value: the step
+-- minimize-restore once stopped on "invalid_type: general", because the
+-- list of the IDE's metadata types had come back empty while the menu bar
+-- was being restored, and the windows it shows took the focus in turn.
+--
+-- So here a window is minimized and restored by a script that waits for
+-- nothing and calls a function at once, again and again, and then the same
+-- with a command. What it changed in another window just before each call
+-- has to wait for its turn (the first few changes after a wait are shown at
+-- once, so there are more), and the return works for about as long as an
+-- update is ever put off, so that the update comes in the return. macOS
+-- moves the focus from one window to the other in one of the first updates,
+-- most often in the second call's, and the windows' suspendStack and
+-- resumeStack run there. The INFO lines say so: where the first of them did
+-- not come in a return, there was nothing to catch. Without what
+-- MCRedrawKeepResult does, OXT-Beyond 0.2.10 lost the value every time it
+-- did. The Mac alone: elsewhere an update lets nothing in
+constant kKeptWindow = "oxt_result_kept"
+constant kKeptScreen = "oxt_result_kept_screen"
+
+on tour_result_kept
+   global gTourKeptRan
+   local tArea, tDefault, tScript, tMessage, tBytes, tKind, tIconic, tStarted, tCalls, tChange, tKept, tLost, tSaid, tFails, tError
+   if the platform is not "MacOS" then
+      tourRecord "INFO result-kept: the Mac only"
+      exit tour_result_kept
+   end if
+   -- both windows note the first message that comes, and what was running
+   repeat for each item tMessage in "suspendStack,resumeStack,focusIn,focusOut,iconifyStack,unIconifyStack"
+      put "on" && tMessage & return & "global gTourKeptRan" & return & \
+            "if gTourKeptRan is empty then put" && quote & tMessage & quote && \
+            "& return & the executionContexts into gTourKeptRan" & return & \
+            "pass" && tMessage & return & "end" && tMessage & return after tScript
+   end repeat
+   put line 1 of the working screenRects into tArea
+   -- the window that is minimized, and the one whose field changes
+   tourTbMake kKeptWindow, item 1 of tArea + 360, item 2 of tArea + 100, tScript
+   tourTbMake kKeptScreen, item 1 of tArea + 360, item 2 of tArea + 360, tScript
+   put the defaultStack into tDefault
+   lock messages
+   set the defaultStack to kKeptScreen
+   create field "Count"
+   set the rect of field "Count" to "20,20,300,60"
+   set the defaultStack to tDefault
+   unlock messages
+   try
+      go stack kKeptScreen
+      go stack kKeptWindow
+      put tourKeptBytes() into tBytes
+      repeat for each item tKind in "function,command"
+         repeat for each item tIconic in "true,false"
+            tourWait 1000
+            -- with the screen locked there is no update to come in a return
+            tourUnlockScreen "result-kept"
+            put empty into gTourKeptRan
+            put 0 into tCalls
+            put 0 into tLost
+            put the milliseconds into tStarted
+            -- no wait in here: a wait lets the messages in as well
+            repeat while gTourKeptRan is empty and the milliseconds - tStarted < 4000
+               add 1 to tCalls
+               repeat with tChange = 1 to 6
+                  set the text of field "Count" of stack kKeptScreen to tKind && tCalls && tChange
+               end repeat
+               if tCalls is 1 then set the iconic of stack kKeptWindow to tIconic
+               if tKind is "function" then
+                  put tourKeptValue(tBytes) into tKept
+               else
+                  tourKeptCommand tBytes
+                  put the result into tKept
+               end if
+               if tKept is not "kept" then add 1 to tLost
+            end repeat
+            if tIconic then put "minimized" into tSaid
+            else put "restored" into tSaid
+            put ", the" && tKind & ": lost in" && tLost && "of" && tCalls && "calls," && \
+                  tourKeptWhen(gTourKeptRan) & "," && the milliseconds - tStarted && "ms" after tSaid
+            tourRecord "INFO result-kept:" && tSaid
+            if tLost > 0 then put tSaid & return after tFails
+         end repeat
+      end repeat
+   catch tError
+      put tError & return after tFails
+   end try
+   lock messages
+   if there is a stack kKeptWindow then delete stack kKeptWindow
+   if there is a stack kKeptScreen then delete stack kKeptScreen
+   unlock messages
+   if tFails is not empty then throw "what a return gave was gone while a window was" && tourJoin(line 1 to -1 of tFails)
+end tour_result_kept
+
+-- "kept", from a return that works for a fifth of a second and more, with
+-- the bytes of tourKeptBytes: a function's value, and a command's result
+function tourKeptValue pBytes
+   return char 1 to 4 of ("kept" & md5Digest(pBytes) & md5Digest(pBytes) & md5Digest(pBytes))
+end tourKeptValue
+
+command tourKeptCommand pBytes
+   return char 1 to 4 of ("kept" & md5Digest(pBytes) & md5Digest(pBytes) & md5Digest(pBytes))
+end tourKeptCommand
+
+-- As many bytes as md5Digest works on for a tenth of a second, the first
+-- time it is given them
+function tourKeptBytes
+   local tBytes, tStarted, tDigest
+   put format("%1048576s", "x") into tBytes
+   repeat 7 times
+      put the milliseconds into tStarted
+      put md5Digest(tBytes) into tDigest
+      if the milliseconds - tStarted >= 100 then exit repeat
+      put tBytes after tBytes
+   end repeat
+   return tBytes
+end tourKeptBytes
+
+-- When the first message came, from what its handler noted: its name, and
+-- the executionContexts. These have a line for each handler that was
+-- calling another, and one for the noting handler; so the last but one is
+-- the step's own where the message came in a handler the step was calling
+function tourKeptWhen pRan
+   if pRan is empty then return "no message came"
+   if line -2 of pRan contains ",tour_result_kept," then return line 1 of pRan && "came in the return"
+   return line 1 of pRan && "came outside the return"
+end tourKeptWhen
+
 on tour_screen_end
    tourShotScreen "99-screen-end"
 end tour_screen_end
@@ -15466,27 +15644,78 @@ end tourClearOfTools
 -- covers its sidebar. A check that reads the screen's pixels of a window
 -- would read the palette's: the Academy's selected index line read
 -- 88,88,88, the palette's grey, on the Mac's dark appearance (the rc.6.12
--- release pull request, 1 November 2026). tourToolsAside hides the palette
--- while such a check takes its snapshot, when the palette is over pRect
--- (global), and returns true if it did; tourToolsBack shows it again. The
--- snapshots a person looks through are taken as they are, palette and all
+-- release pull request, 1 November 2026). tourToolsAside puts the palette
+-- away while such a check takes its snapshot, when the palette is over pRect
+-- (global), and returns true if it did; tourToolsBack brings it back. The
+-- snapshots a person looks through are taken as they are, palette and all.
+-- It waits, at most two seconds, until the screen shows something else
+-- where the palette was, and the same twice (a palette that is behind the
+-- window, as one can be with no window manager, changes nothing there)
 function tourToolsAside pRect
-   local tTools
+   local tTools, tOver, tWith, tNow, tLast, tStart, tHow
    if there is not a stack "revTools" then return false
    if the mode of stack "revTools" is 0 or not the visible of stack "revTools" then return false
    put the effective rect of stack "revTools" into tTools
    if item 1 of pRect < item 3 of tTools and item 3 of pRect > item 1 of tTools \
          and item 2 of pRect < item 4 of tTools and item 4 of pRect > item 2 of tTools then
-      tourRecord "INFO the Tools palette (" & tTools & ") is over" && pRect & ": hidden while the pixels are read"
-      hide stack "revTools"
-      tourWait 300
+      put max(item 1 of pRect, item 1 of tTools), max(item 2 of pRect, item 2 of tTools), \
+            min(item 3 of pRect, item 3 of tTools), min(item 4 of pRect, item 4 of tTools) into tOver
+      set the caseSensitive to true
+      export snapshot from rect tOver to tWith as PNG
+      tourToolsAway
+      put the milliseconds into tStart
+      put "the screen did not change there in" into tHow
+      tourWait 200
+      repeat while the milliseconds - tStart < 2000
+         export snapshot from rect tOver to tNow as PNG
+         if tNow is not tWith then
+            put "gone after" into tHow
+            if tNow is tLast then exit repeat
+         end if
+         put tNow into tLast
+         tourWait 100
+      end repeat
+      tourRecord "INFO the Tools palette (" & tTools & ") is over" && pRect & ": away while the pixels are read," && \
+            tHow && the milliseconds - tStart && "ms"
       return true
    end if
    return false
 end tourToolsAside
 
+-- The Tools palette's place, while tourToolsAway has it away
+local sToolsPlace
+
+-- Moves the Tools palette off the screen. Hidden, it came back at once:
+-- whenever a window of the IDE gets the keyboard, the menu bar shows the
+-- IDE's palettes again (mbFixUpRestoreState), and where the palette had
+-- the keyboard, hiding it hands that to another window. On GitHub's Windows
+-- machine it was on the screen again in every picture of Home's index, and
+-- the check read the palette's icons, and passed or failed by where they
+-- were. With messages locked, the IDE does not keep the new place in its
+-- preferences
+command tourToolsAway
+   local tRight, tScreen, tLocked
+   if there is not a stack "revTools" then exit tourToolsAway
+   if the mode of stack "revTools" is 0 or not the visible of stack "revTools" then exit tourToolsAway
+   if sToolsPlace is empty then put the topLeft of stack "revTools" into sToolsPlace
+   put item 3 of the screenRect into tRight
+   repeat for each line tScreen in the screenRects
+      put max(tRight, item 3 of tScreen) into tRight
+   end repeat
+   put the lockMessages into tLocked
+   lock messages
+   set the topLeft of stack "revTools" to tRight + 40, item 2 of sToolsPlace
+   set the lockMessages to tLocked
+end tourToolsAway
+
 command tourToolsBack
-   if there is a stack "revTools" and the mode of stack "revTools" is not 0 then show stack "revTools"
+   local tLocked
+   if sToolsPlace is empty then exit tourToolsBack
+   put the lockMessages into tLocked
+   lock messages
+   if there is a stack "revTools" then set the topLeft of stack "revTools" to sToolsPlace
+   set the lockMessages to tLocked
+   put empty into sToolsPlace
 end tourToolsBack
 
 -- Snapshot of the screen around pObject (of the stack pStack), big enough

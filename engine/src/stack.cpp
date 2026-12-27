@@ -55,6 +55,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "region.h"
 #include "redraw.h"
 #include "globals.h"
+#include "mctheme.h"
+#include "inputstate.h"
+#include "menustate.h"
+#include "templateobjects.h"
+#include "messagepath.h"
+#include "interface-settings.h"
 #include "license.h"
 #include "mode.h"
 #include "tilecache.h"
@@ -68,6 +74,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 
 #include "resolution.h"
+
+// The least width and height that a new stack can be resized to
+#define DEFAULT_MIN_STACK_SIZE 32
 
 static int4 s_last_stack_time = 0;
 static int4 s_last_stack_index = 0;
@@ -256,8 +265,8 @@ MCStack::MCStack()
 	rect.height = MCminsize << 5;
 	title = MCValueRetain(kMCEmptyString);
 	titlestring = MCValueRetain(kMCEmptyString);
-	minwidth = MCminstackwidth;
-	minheight = MCminstackheight;
+	minwidth = DEFAULT_MIN_STACK_SIZE;
+	minheight = DEFAULT_MIN_STACK_SIZE;
 	maxwidth = MAXUINT2;
 	maxheight = MAXUINT2;
 	externalfiles = MCValueRetain(kMCEmptyString);
@@ -627,8 +636,7 @@ MCStack::~MCStack()
 		                    (vclips);
 		delete vptr;
 	}
-	MCrecent->deletestack(this);
-	MCcstack->deletestack(this);
+	MCRecentCardsForgetStack(this);
 	while (cards != NULL)
 	{
 		MCCard *cptr = cards->remove
@@ -637,9 +645,6 @@ MCStack::~MCStack()
 	}
 	MCValueRelease(externalfiles);
 
-	// MW-2004-11-17: If this is the current Message Box, set to NULL
-	if (MCmbstackptr.IsBoundTo(this))
-		MCmbstackptr = nil;
     if (MCtopstackptr.IsBoundTo(this))
     {
         MCtopstackptr = nil;
@@ -817,15 +822,12 @@ void MCStack::finishclosing(void)
 	// MW-2011-09-12: [[ MacScroll ]] Clear the current scroll setting from the stack.
 	clearscroll();
 	
-	if (MCacptr && MCacptr->getmessagestack() == this)
-		MCacptr->setmessagestack(NULL);
-	if (state & CS_ICONIC)
+	if (MCAudioClip::getplaying() != nil && MCAudioClip::getmessagestack() == this)
+		MCAudioClip::setmessagestack(nil);
+	changestate(false, CS_ICONIC);
+	if (MCInputGetMouseStack() == this)
 	{
-		seticonic(false);
-	}
-	if (MCmousestackptr.IsBoundTo(this))
-	{
-		MCmousestackptr = nil;
+		MCInputSetMouseStack(nil);
 		int2 x, y;
 		MCscreen->querymouse(x, y);
 		if (MCU_point_in_rect(curcard->getrect(), x, y))
@@ -833,12 +835,11 @@ void MCStack::finishclosing(void)
 			ibeam = 0;
 		}
 	}
-	if (MCclickstackptr == this)
-		MCclickstackptr = nil;
+	if (MCInputGetClickStack() == this)
+		MCInputSetClickStack(nil);
 	if (MCfocusedstackptr == this)
 		MCfocusedstackptr = nil;
-	if (!(state & CS_ICONIC))
-		MCstacks->remove(this);
+	MCstacks->remove(this);
 	if (window != NULL && !(state & CS_FOREIGN_WINDOW))
 	{
 		MCscreen->closewindow(window);
@@ -872,7 +873,7 @@ void MCStack::finishclosing(void)
 	MCGImageRelease(m_snapshot);
 	m_snapshot = nil;
 	
-	state &= ~(CS_IGNORE_CLOSE | CS_KFOCUSED | CS_ISOPENING);
+	state &= ~(CS_IGNORE_CLOSE | CS_KFOCUSED);
 }
 
 void MCStack::kfocus()
@@ -885,7 +886,7 @@ void MCStack::kfocus()
 	// MW-2007-09-11: [[ Bug 5139 ]] Don't add activity to recent cards if the stack is an
 	//   IDE stack.
 	if ((mode == WM_TOP_LEVEL || mode == WM_TOP_LEVEL_LOCKED) && editing == NULL && !m_is_ide_stack)
-		MCrecent->addcard(curcard);
+		MCRecentCardsAdd(curcard);
 
 	if (state & CS_SUSPENDED)
 	{
@@ -906,9 +907,9 @@ void MCStack::kfocus()
 			curcard->kfocus();
 		updatemenubar();
 		if (hashandlers & HH_IDLE)
-			MCscreen->addtimer(this, MCM_idle, MCidleRate);
+			MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		if (curcard->gethashandlers() & HH_IDLE)
-			MCscreen->addtimer(curcard, MCM_idle, MCidleRate);
+			MCscreen->addtimer(curcard, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 	}
 }
 
@@ -946,6 +947,7 @@ void MCStack::kunfocus()
 	if (MCfocusedstackptr == this)
 		MCfocusedstackptr = nil;
 	state &= ~CS_KFOCUSED;
+	m_view_keeps_window = false;
 	if (!opened)
 		return;
 	curcard->message(MCM_suspend_stack);
@@ -969,48 +971,48 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	switch (key)
 	{
 	case XK_Delete:
-		if (MCmodifierstate & MS_MOD1)
+		if (MCInputGetModifiers() & MS_MOD1)
 			return MCundos->undo();
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
         {
-			if (MCactiveimage)
+			if (MCImage *t_image = MCImage::getactive())
 			{
-				MCactiveimage->cutimage();
+				t_image->cutimage();
 				return True;
 			}
 			else
 				return MCselected->usercut();
         }
 
-		if (MCactiveimage)
+		if (MCImage *t_image = MCImage::getactive())
 		{
-			MCactiveimage->delimage();
+			t_image->delimage();
 			return True;
 		}
 		return MCselected->userdel();
 	case XK_BackSpace:
-		if (MCmodifierstate & MS_MOD1)
+		if (MCInputGetModifiers() & MS_MOD1)
 			return MCundos->undo();
-		if (MCactiveimage)
+		if (MCImage *t_image = MCImage::getactive())
 		{
-			MCactiveimage->delimage();
+			t_image->delimage();
 			return True;
 		}
 		return MCselected->userdel();
 	case XK_osfUndo:
 		return MCundos->undo();
 	case XK_osfCut:
-		if (MCactiveimage)
+		if (MCImage *t_image = MCImage::getactive())
 		{
-			MCactiveimage->cutimage();
+			t_image->cutimage();
 			return True;
 		}
 		else
 			return MCselected->usercut();
 	case XK_osfCopy:
-		if (MCactiveimage)
+		if (MCImage *t_image = MCImage::getactive())
 		{
-			MCactiveimage->copyimage();
+			t_image->copyimage();
 			return True;
 		}
 		else
@@ -1019,53 +1021,53 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 		MCdefaultstackptr = MCtopstackptr;
 		return MCdispatcher -> dopaste(optr);
 	case XK_Insert:
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 		{
 			MCdefaultstackptr = MCtopstackptr;
 			return MCdispatcher -> dopaste(optr);
 		}
-		if (MCmodifierstate & MS_CONTROL)
-			if (MCactiveimage)
+		if (MCInputGetModifiers() & MS_CONTROL)
+			if (MCImage *t_image = MCImage::getactive())
 			{
-				MCactiveimage->copyimage();
+				t_image->copyimage();
 				return True;
 			}
 		return MCselected->usercopy();
 	case XK_Left:
-		if (mode >= WM_PULLDOWN || !MCnavigationarrows)
+		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 			setcard(getstack()->getchild(CT_FIRST, kMCEmptyString, CT_CARD), True, False);
 		else
 			setcard(getstack()->getchild(CT_PREV, kMCEmptyString, CT_CARD), True, False);
 		return True;
 	case XK_Right:
-		if (mode >= WM_PULLDOWN || !MCnavigationarrows)
+		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 			setcard(getstack()->getchild(CT_LAST, kMCEmptyString, CT_CARD), True, False);
 		else
 			setcard(getstack()->getchild(CT_NEXT, kMCEmptyString, CT_CARD), True, False);
 		return True;
 	case XK_Up:
-		if (mode >= WM_PULLDOWN || !MCnavigationarrows)
+		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
-		if (MCmodifierstate & MS_CONTROL)
-			MCrecent->godirect(True);
+		if (MCInputGetModifiers() & MS_CONTROL)
+			MCRecentCardsGoToEnd(true);
 		else
-			MCrecent->gorel(-1);
+			MCRecentCardsGo(-1);
 		return True;
 	case XK_Down:
-		if (mode >= WM_PULLDOWN || !MCnavigationarrows)
+		if (mode >= WM_PULLDOWN || !MCInterfaceControlSettings() . navigation_arrows)
 			return False;
-		if (MCmodifierstate & MS_CONTROL)
-			MCrecent->godirect(False);
+		if (MCInputGetModifiers() & MS_CONTROL)
+			MCRecentCardsGoToEnd(false);
 		else
-			MCrecent->gorel(1);
+			MCRecentCardsGo(1);
 		return True;
 	case XK_Return:
 	case XK_KP_Enter:
-		if (!(MCmodifierstate & (MS_MOD1 | MS_CONTROL)))
+		if (!(MCInputGetModifiers() & (MS_MOD1 | MS_CONTROL)))
 		{
 			MCButton *bptr = curcard->getdefbutton();
 
@@ -1079,14 +1081,14 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 	default:
 		break;
 	}
-	if (MClook != LF_MOTIF && MCmodifierstate & MS_CONTROL)
+	if (MCThemeGetLook() != LF_MOTIF && MCInputGetModifiers() & MS_CONTROL)
 		switch (key)
 		{
 		case XK_C:
 		case XK_c:
-			if (MCactiveimage)
+			if (MCImage *t_image = MCImage::getactive())
 			{
-				MCactiveimage->copyimage();
+				t_image->copyimage();
 				return True;
 			}
 			return MCselected->usercopy();
@@ -1098,9 +1100,9 @@ Boolean MCStack::kdown(MCStringRef p_string, KeySym key)
 
 		case XK_x:
 
-			if (MCactiveimage)
+			if (MCImage *t_image = MCImage::getactive())
 			{
-				MCactiveimage->cutimage();
+				t_image->cutimage();
 				return True;
 			}
 			return MCselected->usercut();
@@ -1201,8 +1203,8 @@ void MCStack::mfocustake(MCControl *target)
 
 void MCStack::munfocus(void)
 {
-	if (MCmousestackptr.IsBoundTo(this))
-		MCmousestackptr = nil;
+	if (MCInputGetMouseStack() == this)
+		MCInputSetMouseStack(nil);
 	if (curcard != 0)
 	{
 		if (gettool(this) != T_SELECT)
@@ -1233,8 +1235,8 @@ Boolean MCStack::mup(uint2 which, bool p_release)
 	Boolean handled = curcard->mup(which, p_release);
 	// MW-2010-07-06: [[ Bug ]] We should probably only mfocus the card if this
 	//   stack is still the mouse stack.
-	if (opened && mode < WM_PULLDOWN && MCmousestackptr.IsBoundTo(this))
-		curcard->mfocus(MCmousex, MCmousey);
+	if (opened && mode < WM_PULLDOWN && MCInputGetMouseStack() == this)
+		curcard->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 	return handled;
 }
 
@@ -1277,10 +1279,10 @@ void MCStack::timer(MCNameRef mptr, MCParameter *params)
 				scrollmenu(newoffset, True);
 			}
 		if (scrollmode == SM_PAGEINC || scrollmode == SM_PAGEDEC)
-			MCscreen->addtimer(this, MCM_internal, MCsyncrate);
+			MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . sync_rate);
 		else
 			if (scrollmode == SM_LINEINC || scrollmode == SM_LINEDEC)
-				MCscreen->addtimer(this, MCM_internal, MCrepeatrate);
+				MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . repeat_rate);
 	}
 	else if (MCNameIsEqualToCaseless(mptr, MCM_idle))
 		{
@@ -1291,7 +1293,7 @@ void MCStack::timer(MCNameRef mptr, MCParameter *params)
 				if (message(mptr, params, True, True) == ES_ERROR)
 					senderror();
 				else
-					MCscreen->addtimer(this, MCM_idle, MCidleRate);
+					MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 			}
 		}
 		else
@@ -1322,8 +1324,17 @@ void MCStack::applyrect(const MCRectangle &nrect)
 		state |= CS_BEEN_MOVED;
 
 	MCRectangle oldrect = rect;
+	rect = t_new_rect;
+	
 	// IM-2013-09-30: [[ FullscreenMode ]] update old_rect when modifying the stack rect
-	old_rect = rect = t_new_rect;
+	// OXT-Beyond: unless the stack fills the screen without a fullscreenMode.
+	// It has the screen's rect then, whatever a script sets, and the rect that
+	// it had before when it leaves full screen, as the dictionary says. It
+	// stayed as large as the screen when a script had set its rect meanwhile
+	if (!view_getfullscreen() || view_getfullscreenmode() != kMCStackFullscreenResize)
+		old_rect = rect;
+	else
+		m_view_rect_was_set = true;
 	
 	menuy = menuheight = 0;
 	if (opened && haswindow())
@@ -1369,7 +1380,7 @@ bool MCStack::isdeletable(bool p_check_flag)
     if (!parent || scriptdepth != 0 ||
         (p_check_flag && getflag(F_S_CANT_DELETE)) ||
         MCdispatcher->gethome() == this || this -> isediting() ||
-        MCdispatcher->getmenu() == this || MCmenuobjectptr == this)
+        MCdispatcher->getmenu() == this || MCMenusGetMenuObject() == this)
     {
         MCAutoValueRef t_long_name;
         getnameproperty(P_LONG_NAME, 0, &t_long_name);
@@ -1577,6 +1588,10 @@ void MCStack::removereferences()
     {
         MCdispatcher->remove_transient_stack(this);
     }
+    else if (this == MCTemplatesGetStack())
+    {
+        // (it is on none)
+    }
     else if (parent->gettype() == CT_STACK)
     {
         remove(parent.GetAs<MCStack>()->substacks);
@@ -1615,17 +1630,7 @@ void MCStack::removereferences()
         needs = NULL;
     }
 
-    uint2 i = 0;
-    while (i < MCnusing)
-        if (MCusing[i] == this)
-        {
-            MCnusing--;
-            uint2 j;
-            for (j = i ; j < MCnusing ; j++)
-                MCusing[j] = MCusing[j + 1];
-        }
-        else
-            i++;
+    MCMessagePathStopUsing(this);
     
     // COCOA-TODO: Remove dependence on ifdef
 #if !defined(_MAC_DESKTOP)
@@ -2186,11 +2191,12 @@ MCRectangle MCStack::getwindowrect(void) const
 		return rect;
 		
 	MCRectangle t_rect;
-	t_rect = view_getwindowrect();
+	MCGAffineTransform t_transform;
+	t_rect = view_getwindowrect(t_transform);
 	
 	// IM-2014-01-23: [[ HiDPI ]] Use inverse view transform to get stack coords
 	// IM-2014-07-14: [[ Bug 12765 ]] Don't use the stack transform as this should be in view coords.
-	return MCRectangleGetTransformedBounds(t_rect, MCGAffineTransformInvert(view_getviewtransform()));
+	return MCRectangleGetTransformedBounds(t_rect, MCGAffineTransformInvert(t_transform));
 }
 
 //////////
@@ -2231,7 +2237,7 @@ void MCStack::setasscriptonly(MCStringRef p_script)
     // Make sure we have at least one card.
     if (cards == NULL)
     {
-        curcard = cards = MCtemplatecard->clone(False, False);
+        curcard = cards = MCTemplatesGetCard()->clone(False, False);
         cards->setparent(this);
     }
 }
@@ -2326,7 +2332,7 @@ bool MCStack::geteffectiveshowinvisibleobjects()
 	switch (gethiddenobjectvisibility())
 	{
 		case kMCStackObjectVisibilityDefault:
-			return MCshowinvisibles;
+			return MCInterfaceControlSettings() . show_invisibles;
 			
 		case kMCStackObjectVisibilityShow:
 			return true;

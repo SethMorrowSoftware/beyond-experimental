@@ -40,11 +40,97 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 
 #include "exec.h"
+#include "network-settings.h"
+#include "urlresult.h"
 #include "regex.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static MCScriptEnvironment *s_pac_engine = nil;
+
+// OXT-Beyond: the ftpProxy, which the engine only keeps. It is made as the
+// engine starts and freed as it ends, and the thread that runs scripts is the
+// only one that uses it.
+struct MCNetworkFtpProxy
+{
+	MCStringRef host = nil;
+	uint2 port = 0;
+};
+
+static MCNetworkFtpProxy s_ftp_proxy;
+
+// And the httpProxy, which libURL asks for. It begins as the system's.
+static MCStringRef s_http_proxy = nil;
+
+// What scripts set for the rest of the engine to read (network-settings.h)
+static MCConnectionSettings s_connections;
+
+const MCConnectionSettings& MCNetworkConnectionSettings(void)
+{
+	return s_connections;
+}
+
+// What the last URL gave (urlresult.h)
+static MCVariable *s_url_result = nil;
+
+void MCUrlResultInitialize(void)
+{
+	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCurlresult"), s_url_result);
+}
+
+void MCUrlResultFinalize(void)
+{
+	delete s_url_result;
+	s_url_result = nil;
+}
+
+void MCUrlResultClear(void)
+{
+	s_url_result -> clear();
+}
+
+bool MCUrlResultSet(MCValueRef p_value)
+{
+	return s_url_result -> setvalueref(p_value);
+}
+
+void MCUrlResultAppend(MCStringRef p_text)
+{
+	MCExecContext ctxt;
+	s_url_result -> set(ctxt, p_text, kMCVariableSetAfter);
+}
+
+MCValueRef MCUrlResultGet(void)
+{
+	return s_url_result -> getvalueref();
+}
+
+bool MCUrlResultCopy(MCValueRef& r_value)
+{
+	return s_url_result -> copyasvalueref(r_value);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCNetworkInitialize(void)
+{
+	s_ftp_proxy = MCNetworkFtpProxy();
+	s_ftp_proxy . host = MCValueRetain(kMCEmptyString);
+	s_http_proxy = MCValueRetain(kMCEmptyString);
+	s_connections = MCConnectionSettings();
+	s_connections . http_headers = MCValueRetain(kMCEmptyString);
+}
+
+void MCNetworkFinalize(void)
+{
+	MCValueRelease(s_ftp_proxy . host);
+	s_ftp_proxy = MCNetworkFtpProxy();
+	MCValueRelease(s_http_proxy);
+	s_http_proxy = nil;
+	MCValueRelease(s_connections . http_headers);
+	MCMemoryDeallocate(s_connections . default_interface);
+	s_connections = MCConnectionSettings();
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -438,7 +524,7 @@ void MCNetworkExecPostToUrl(MCExecContext& ctxt, MCValueRef p_data, MCStringRef 
 			// don't break!
 
 		default:
-			ctxt . SetItToValue(MCurlresult -> getvalueref());
+			ctxt . SetItToValue(MCUrlResultGet());
 			break;
 
 		case ES_ERROR:
@@ -757,7 +843,7 @@ void MCNetworkExecPutIntoUrl(MCExecContext& ctxt, MCValueRef p_value, int p_wher
 void MCNetworkExecReturnValueAndUrlResult(MCExecContext& ctxt, MCValueRef p_result, MCValueRef p_url_result)
 {
 	ctxt . SetTheResultToValue(p_result);
-	if (MCurlresult -> setvalueref(p_url_result))
+	if (MCUrlResultSet(p_url_result))
 		return;
 	
 	ctxt . Throw();
@@ -767,22 +853,22 @@ void MCNetworkExecReturnValueAndUrlResult(MCExecContext& ctxt, MCValueRef p_resu
 
 void MCNetworkGetUrlResponse(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	// MW-2008-08-12: Add access to the MCurlresult internal global variable
+	// MW-2008-08-12: Add access to what the last URL gave
 	//   this is set by libURL after doing DELETE, POST, PUT or GET type queries.
-    ctxt.ConvertToString(MCurlresult -> getvalueref(), r_value);
+    ctxt.ConvertToString(MCUrlResultGet(), r_value);
 }
 
 void MCNetworkGetFtpProxy(MCExecContext& ctxt, MCStringRef& r_value)
 {
 	
-	if (MCStringIsEmpty(MCftpproxyhost))
+	if (MCStringIsEmpty(s_ftp_proxy . host))
 	{
 		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
 		return;
 	}
 	else
 	{
-		if (MCStringFormat(r_value, "%@:%d", MCftpproxyhost, MCftpproxyport))
+		if (MCStringFormat(r_value, "%@:%d", s_ftp_proxy . host, s_ftp_proxy . port))
 			return;
 	}
 
@@ -795,52 +881,49 @@ void MCNetworkSetFtpProxy(MCExecContext& ctxt, MCStringRef p_value)
 	MCAutoStringRef t_host, t_port;
 	/* UNCHECKED */ MCStringDivideAtChar(p_value, ':', kMCCompareExact, &t_host, &t_port);
 	if (*t_port != nil)
-		/* UNCHECKED */ MCStringToUInt16(*t_port, MCftpproxyport);
+		/* UNCHECKED */ MCStringToUInt16(*t_port, s_ftp_proxy . port);
 	else
-		MCftpproxyport = 80;
-	MCValueAssign(MCftpproxyhost, *t_host);
+		s_ftp_proxy . port = 80;
+	MCValueAssign(s_ftp_proxy . host, *t_host);
 		
 }
 
 void MCNetworkGetHttpProxy(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(MChttpproxy);
+	r_value = MCValueRetain(s_http_proxy);
 }
 
 void MCNetworkSetHttpProxy(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MChttpproxy, p_value);
+	MCValueAssign(s_http_proxy, p_value);
 }
 
 void MCNetworkGetHttpHeaders(MCExecContext& ctxt, MCStringRef& r_value)
 {
-		r_value = MCValueRetain(MChttpheaders);
+	r_value = MCValueRetain(s_connections . http_headers);
 }
 
 void MCNetworkSetHttpHeaders(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MChttpheaders, p_value);
+	MCValueAssign(s_connections . http_headers, p_value);
 }
 
 void MCNetworkGetSocketTimeout(MCExecContext& ctxt, double& r_value)
 {
-	r_value = MCsockettimeout * 1000;
+	r_value = s_connections . socket_timeout * 1000;
 }
 
 void MCNetworkSetSocketTimeout(MCExecContext& ctxt, double p_value)
 {
-	MCsockettimeout = p_value;
-	if (MCsockettimeout < 1.0)
-		MCsockettimeout = 0.001;
-	else
-		MCsockettimeout /= 1000.0;
+	// (milliseconds here, and seconds there)
+	s_connections . socket_timeout = p_value < 1.0 ? 0.001 : p_value / 1000.0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCNetworkGetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (MCStringCreateWithCString(MCdefaultnetworkinterface, r_value))
+	if (MCStringCreateWithCString(s_connections . default_interface, r_value))
 		return;
 
 	ctxt . Throw();
@@ -848,12 +931,12 @@ void MCNetworkGetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef& r_val
 
 void MCNetworkSetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef p_value)
 {
-	// OXT-Beyond: MCdefaultnetworkinterface is a C string that
+	// OXT-Beyond: the default_interface is a C string that
 	//   MCStringConvertToCString made (malloc), so it is freed with free
 	if (MCStringGetLength(p_value) == 0)
 	{
-		MCMemoryDeallocate(MCdefaultnetworkinterface);
-		MCdefaultnetworkinterface = nil;
+		MCMemoryDeallocate(s_connections . default_interface);
+		s_connections . default_interface = nil;
 	}
 	else
 	{
@@ -864,10 +947,10 @@ void MCNetworkSetDefaultNetworkInterface(MCExecContext& ctxt, MCStringRef p_valu
 		delete t_net_int_regex;
 		if (t_net_int_valid != 0)
 		{
-			MCMemoryDeallocate(MCdefaultnetworkinterface);
+			MCMemoryDeallocate(s_connections . default_interface);
             char* t_value;
             /* UNCHECKED */ MCStringConvertToCString(p_value, t_value);
-			MCdefaultnetworkinterface = t_value;
+			s_connections . default_interface = t_value;
 		}
 		else
 			ctxt . LegacyThrow(EE_PROPERTY_BADNETWORKINTERFACE);
@@ -886,12 +969,12 @@ void MCNetworkGetNetworkInterfaces(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCNetworkGetAllowDatagramBroadcasts(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCallowdatagrambroadcasts == True;
+	r_value = s_connections . allow_datagram_broadcasts;
 }
 
 void MCNetworkSetAllowDatagramBroadcasts(MCExecContext& ctxt, bool p_value)
 {
-	MCallowdatagrambroadcasts = p_value;
+	s_connections . allow_datagram_broadcasts = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -23,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "stack.h"
 #include "system.h"
 #include "player.h"
@@ -86,7 +91,7 @@ bool MCAndroidPickPhoto(const char *p_source, int32_t p_max_width, int32_t p_max
     if (!MCAndroidCheckRuntimePermission(MCSTR("android.permission.CAMERA")))
         return false;
     
-    MCAndroidEngineCall("showPhotoPicker", "vsiii", nil, p_source, p_max_width, p_max_height, MCjpegquality);
+    MCAndroidEngineCall("showPhotoPicker", "vsiii", nil, p_source, p_max_width, p_max_height, MCInterfaceFormatSettings() . jpeg_quality);
     // SN-2014-09-03: [[ Bug 13329 ]] MCAndroidPickPhoto's return value is ignored in 6.x,
     // but not in 7.0 - whence the failure in mobilePickPhoto
     return true;

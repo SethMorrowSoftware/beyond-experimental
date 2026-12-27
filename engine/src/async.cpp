@@ -64,6 +64,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 #include "uidc.h"
 #include "exec.h"
+#include "files-settings.h"
 #include "notify.h"
 #include "securemode.h"
 #include "module-engine.h"
@@ -758,7 +759,7 @@ static MCAsyncJobRecord *MCAsyncBegin(const char *p_handler,
 		return nullptr;
 	}
 	if (p_access == kMCAsyncAccessProcess &&
-	    (MCsecuremode & MC_SECUREMODE_PROCESS) != 0)
+	    !MCSecureModeCanStartProcesses())
 	{
 		MCAsyncThrow(p_handler, "running a process is not allowed");
 		return nullptr;
@@ -1207,7 +1208,7 @@ extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsShell(MCStringRef p_command, MCS
 	 * shellCommand either: the job's message says "not supported", as the
 	 * core's does for a program there (asyncProcessOpen), rather than the
 	 * call failing with an error */
-	if (MCStringIsEmpty(MCshellcmd) && MCAsyncCoreCanStartProcesses())
+	if (MCStringIsEmpty(MCFilesProcessSettings() . shell_command) && MCAsyncCoreCanStartProcesses())
 		return MCAsyncAbandon(t_record, kHandler, "no shell");
 
 	MCAsyncProcessOptions t_options;
@@ -1219,18 +1220,18 @@ extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsShell(MCStringRef p_command, MCS
 #if defined(_WINDOWS)
 	MCAutoStringRef t_line;
 	MCAsyncSystemString t_line_bytes;
-	if (!MCStringFormat(&t_line, "%@ /C \"%@\"", MCshellcmd, p_command) ||
+	if (!MCStringFormat(&t_line, "%@ /C \"%@\"", MCFilesProcessSettings() . shell_command, p_command) ||
 	    !t_line_bytes.Lock(*t_line))
 		return MCAsyncAbandon(t_record, kHandler, "out of memory");
 
 	t_options.command_line = *t_line_bytes;
 	t_options.creation_flags = kMCAsyncCreateNewConsole;
-	t_options.hide_window = MChidewindows == True;
+	t_options.hide_window = MCFilesProcessSettings() . hide_console_windows;
 #else
 	MCAsyncSystemString t_shell;
 	MCAutoStringRef t_input;
 	MCAsyncSystemString t_input_bytes;
-	if (!t_shell.Lock(MCshellcmd) ||
+	if (!t_shell.Lock(MCFilesProcessSettings() . shell_command) ||
 	    !MCStringFormat(&t_input, "%@\n", p_command) ||
 	    !t_input_bytes.Lock(*t_input))
 		return MCAsyncAbandon(t_record, kHandler, "out of memory");
@@ -1315,7 +1316,7 @@ extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsProcessOpen(MCStringRef p_progra
 	 * the hideConsoleWindows hides */
 	t_options.command_line = *t_line_bytes;
 	t_options.creation_flags = kMCAsyncCreateNewConsole;
-	t_options.hide_window = MChidewindows == True;
+	t_options.hide_window = MCFilesProcessSettings() . hide_console_windows;
 #else
 	MCAsyncArguments t_arguments;
 	if (!t_arguments.Append(*t_program))

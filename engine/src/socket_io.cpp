@@ -34,11 +34,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "mcerror.h"
 #include "exec.h"
+#include "network-settings.h"
 
 #include "param.h"
 #include "util.h"
 #include "variable.h"
 #include "globals.h"
+#include "startup.h"
 #include "osspec.h"
 
 #include "socket.h"
@@ -87,13 +89,13 @@ MCDataRef MCS_read_socket(MCSocket *s, MCExecContext &ctxt, uint4 length, const 
 		if (mptr != NULL)
 		{
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-			if (MCnoui)
+			if (!MCStartupHasUI())
 			{
 				s->doread = True;
 				SetEvent(g_socket_wakeup);
 			}
 			else
-				PostMessageA(sockethwnd, WM_USER, s->fd, FD_OOB);
+				PostMessageA(sockethwnd, s->windowmessage(), s->fd, FD_OOB);
 #else
 			s->doread = True;
 #endif
@@ -290,7 +292,7 @@ MCSocketread::MCSocketread(uint4 s, char *u, MCObject *o, MCNameRef m)
 {
 	size = s;
 	until = u;
-	timeout = curtime + MCsockettimeout;
+	timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
 	optr = o;
 	if (m != nil)
         message = MCValueRetain(m);
@@ -312,7 +314,7 @@ MCSocketwrite::MCSocketwrite(MCStringRef d, MCObject *o, MCNameRef m, Boolean se
 	
     buffer = temp_d;
 	size = MCStringGetLength(d);
-	timeout = curtime + MCsockettimeout;
+	timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
 	secure = securewrite;
 	optr = o;
 	done = 0;
@@ -349,14 +351,14 @@ MCSocket::MCSocket(MCNameRef n, MCNameRef f, MCObject *o, MCNameRef m, Boolean d
 	shared = s;
 	orphaned = False;
 	fd = sock;
-	number = 0;
+	number = MCsockets.NewNumber();
 	closing = doread = added = waiting = False;
 	revents = NULL;
 	wevents = NULL;
 	rbuffer = NULL;
 	error = NULL;
 	rsize = nread = 0;
-	timeout = curtime + MCsockettimeout;
+	timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
 	_ssl_context = NULL;
 	_ssl_conn = NULL;
 	sslstate = SSTATE_NONE; // Not on Mac?
@@ -707,7 +709,7 @@ void MCSocket::readsome()
 				{
 					nread += l;
 					if (revents != NULL)
-						revents->timeout = curtime + MCsockettimeout;
+						revents->timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
 				}
 			}
 			doread = False;
@@ -813,7 +815,7 @@ void MCSocket::writesome()
 		else
 		{
 			wevents->done += nwritten;
-			wevents->timeout = curtime + MCsockettimeout;
+			wevents->timeout = curtime + MCNetworkConnectionSettings() . socket_timeout;
 			if (wevents->done == wevents->size && wevents->message != NULL)
 			{
 				MCSocketwrite *e = wevents->remove

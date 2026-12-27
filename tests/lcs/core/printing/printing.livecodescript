@@ -180,6 +180,55 @@ on TestPDFPrinterFieldLinks
          _TestCountOf("/URI (https://github.com/)", tData) is 1 and _TestCountOf("/URI (https://openxtalk.org/)", tData) is 1
 end TestPDFPrinterFieldLinks
 
+-- OXT-Beyond: where a part of a card is printed, the PDF has the links of the
+-- lines in that part. The line above it and the one below it are drawn for the
+-- ends of their letters, and were a place to click on empty paper for a while.
+on TestPDFPrinterFieldLinksOfAPart
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tStack, tData, tLine, tTop, tBottom, tParts, tPart
+   put TestGetTestBuildFolder() & slash & "test-part-links.pdf" into tFile
+   create stack
+   put it into tStack
+   set the defaultStack to the short name of tStack
+
+   create field "Links"
+   set the rect of field "Links" to 20, 20, 380, 180
+   set the text of field "Links" to "GitHub" & return & "OpenXTalk" & return & "Wikipedia"
+   repeat with tLine = 1 to 3
+      set the textStyle of word 1 of line tLine of field "Links" to "link"
+      set the linkText of word 1 of line tLine of field "Links" to "https://line" & tLine & ".example/"
+   end repeat
+   put item 2 of the formattedRect of line 2 of field "Links" into tTop
+   put item 4 of the formattedRect of line 2 of field "Links" into tBottom
+
+   put "the second line:" & tTop && tBottom & ":2" & return & \
+         "the first two lines:20 " & tBottom & ":1,2" & return & \
+         "the last two lines:" & tTop & " 180:2,3" & return & \
+         "a row of each line:" & tTop - 1 && tBottom + 1 & ":1,2,3" & return & \
+         "all of the field:20 180:1,2,3" into tParts
+   set the itemDelimiter to ":"
+   repeat for each line tPart in tParts
+      open printing to pdf tFile
+      print card 1 of tStack from 0, (word 1 of item 2 of tPart) to 400, (word 2 of item 2 of tPart) into 72, 72, 472, 172
+      close printing
+      put URL ("binfile:" & tFile) into tData
+      TestAssertIs "the links on the page with" && item 1 of tPart, _TestLinkedLines(tData), item 3 of tPart
+      delete file tFile
+   end repeat
+end TestPDFPrinterFieldLinksOfAPart
+
+-- Which of the three lines the PDF has a link of
+private function _TestLinkedLines pData
+   local tLine, tFound
+   repeat with tLine = 1 to 3
+      if _TestCountOf("/URI (https://line" & tLine & ".example/)", pData) > 0 then
+         put comma & tLine after tFound
+      end if
+   end repeat
+   return char 2 to -1 of tFound
+end _TestLinkedLines
+
 -- OXT-Beyond: cancel printing a PDF with links must leave no file, and
 -- reset printing too. The PDF printer freed its links' URLs and anchor
 -- names before the PDF it was writing, which writes the page being
@@ -1302,7 +1351,7 @@ on TestThePrintRangesThatAreNone
    put the printRanges into tRanges
    set the printRanges to "3-4"
    set the itemDelimiter to "|"
-   repeat for each item tBad in "x|1-x|1,x|1-x,2|x-x|1-2-3"
+   repeat for each item tBad in "x|1-x|1,x|1,x,3|1-x,2|x-x|1-2-3|1-2,x"
       TestAssertThrow "an error for" && quote & tBad & quote, \
             "_TestPrintRangesThatAreNone", the long id of me, "EE_PROPERTY_BADPRINTPROP", tBad
    end repeat
@@ -1313,3 +1362,38 @@ on TestThePrintRangesThatAreNone
    TestAssertIs "a page and no number before the dash", _PrintRanges("7,x-3"), "0-3,7"
    set the printRanges to tRanges
 end TestThePrintRangesThatAreNone
+
+-- OXT-Beyond: the pages of such a list are printed, and no others. Each page
+-- has a link with its number in it, which the PDF keeps as plain text.
+on TestPDFPrinterSinglePages
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tStack, tData, tPrinted
+   put TestGetTestBuildFolder() & slash & "test-single-pages.pdf" into tFile
+   if there is a file tFile then
+      delete file tFile
+   end if
+   create stack
+   put it into tStack
+   set the defaultStack to the short name of tStack
+
+   open printing to pdf tFile
+   set the printRanges to "1,4"
+   repeat with i = 1 to 5
+      if i > 1 then print break
+      print link to url ("https://openxtalk.org/page-" & i) with rect 10, 10, 200, 40
+      print card 1 of tStack
+   end repeat
+   close printing
+
+   TestAssert "two single pages make a pdf", there is a file tFile
+   put URL ("binfile:" & tFile) into tData
+   repeat with i = 1 to 5
+      if tData contains ("https://openxtalk.org/page-" & i) then
+         put i & comma after tPrinted
+      end if
+   end repeat
+   TestDiagnostic "pages printed:" && tPrinted
+   TestAssert "the pdf has the two pages of the list", tPrinted is "1,4,"
+   TestAssert "the pdf has no other page", _TestCountOf("/Type /Page" & lf, tData) is 2
+end TestPDFPrinterSinglePages

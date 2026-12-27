@@ -284,7 +284,6 @@ setProp dvHilite[pHiliteColor] pBoolean
             set the backgroundColor of grc ("behaviorScriptLines" & i) of me to revIDEColor("dataView_scriptBadgeErrorBackgroundColor")
          end if
       end repeat
-      set the colorOverlay["color"] of button "typeIcon" of me to revIDEHilitedTextColor(pHiliteColor)
       set the foregroundColor of me to revIDEColor("dataView_disclosureIconHiliteColor")
       set the foregroundColor of widget "icon" of group "disclosure" of me to revIDEColor("dataView_disclosureIconHiliteColor")
    else
@@ -313,10 +312,13 @@ setProp dvHilite[pHiliteColor] pBoolean
          end if
       end repeat
       
-      set the colorOverlay of button "typeIcon" of me to empty
       set the foregroundColor of me to revIDEColor("dataView_disclosureIconColor")
       set the foregroundColor of widget "icon" of group "disclosure" of me to revIDEColor("dataView_disclosureIconColor")
    end if
+
+   -- OXT-Beyond: the row's small pictures and the line under it, for light
+   -- and dark rows and for the chosen one (the Project Browser's pbColorRow)
+   pbColorRow the long id of me, pBoolean, pHiliteColor
 end dvHilite
 
 on mouseUp

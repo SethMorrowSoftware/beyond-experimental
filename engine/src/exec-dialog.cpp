@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "field.h"
 #include "stack.h"
 #include "card.h"
@@ -65,13 +66,13 @@ void MCDialogExecAnswerColor(MCExecContext &ctxt, MCColor *p_initial_color, MCSt
 {
     MCAutoStringRef t_value;
 	bool t_chosen = false;
-	if (MCsystemCS && MCscreen->hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_color_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS))
 	{
 		MCColor t_color;
 		if (p_initial_color != nil)
 			t_color = *p_initial_color;
 		else
-			t_color = MCpencolor;
+			t_color = MCInterfacePaintToolSettings() . pen_color;
 		
 		MCColor t_chosen_color;
 		if (!MCA_color(p_title, t_color, p_as_sheet, t_chosen, t_chosen_color))
@@ -145,7 +146,7 @@ void MCDialogExecAnswerFileWithFilter(MCExecContext &ctxt, bool p_plural, MCStri
 		return;
 	}
 
-	if (MCsystemFS && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 	{
         uint32_t t_options = 0;
         if (p_plural)
@@ -210,7 +211,7 @@ void MCDialogExecAnswerFileWithTypes(MCExecContext &ctxt, bool p_plural, MCStrin
 	}
 	if (t_success)
 	{
-		if (MCsystemFS && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+		if (MCInterfaceWindowSettings() . system_file_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 		{
 			uint32_t t_options = 0;
 			if (p_plural)
@@ -287,7 +288,7 @@ void MCDialogExecAnswerFolder(MCExecContext &ctxt, bool p_plural, MCStringRef p_
 		return;
 	}
 
-	if (MCsystemFS && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 	{
         uint32_t t_options = 0;
         if (p_plural)
@@ -461,7 +462,10 @@ void MCDialogExecCustomAnswerDialog(MCExecContext &ctxt, MCNameRef p_stack, MCNa
 			(p_arg_list[i] == nil || MCStringAppend(*t_arg_string, p_arg_list[i]));
 
 	if (t_success)
-		t_success = MCdialogdata->setvalueref(*t_arg_string);
+	{
+		MCInterfaceSetDialogData(ctxt, *t_arg_string);
+		t_success = !ctxt.HasError();
+	}
 
 	MCStack *t_stack;
 	if (t_success)
@@ -495,7 +499,11 @@ void MCDialogExecCustomAnswerDialog(MCExecContext &ctxt, MCNameRef p_stack, MCNa
 	MCtrace = t_old_trace;
 
 	if (t_success)
-		t_success = ctxt.ConvertToString(MCdialogdata->getvalueref(), r_result);
+	{
+		MCAutoValueRef t_answer;
+		MCInterfaceGetDialogData(ctxt, &t_answer);
+		t_success = ctxt.ConvertToString(*t_answer, r_result);
+	}
 
 	if (t_success)
 		return;
@@ -607,7 +615,7 @@ void MCDialogExecAskFileWithFilter(MCExecContext& ctxt, MCStringRef p_prompt, MC
 	}
 	
 	bool t_cancelled;
-	if (MCsystemFS && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
     {
         uint32_t t_options = 0;
         if (p_as_sheet)
@@ -675,7 +683,7 @@ void MCDialogExecAskFileWithTypes(MCExecContext& ctxt, MCStringRef p_prompt, MCS
 	
 	bool t_cancelled;
 	MCAutoStringRef t_value, t_result;
-	if (MCsystemFS && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_file_selector && MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS))
 	{
         uint32_t t_options = 0;
         if (p_as_sheet)
@@ -759,7 +767,10 @@ void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameR
     }
     
 	if (t_success)
-		t_success = MCdialogdata->setvalueref(*t_arg_string);
+	{
+		MCInterfaceSetDialogData(ctxt, *t_arg_string);
+		t_success = !ctxt.HasError();
+	}
 	
 	MCStack *t_stack;
 	if (t_success)
@@ -793,7 +804,11 @@ void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameR
 	MCtrace = t_old_trace;
 	
 	if (t_success)
-		t_success = ctxt . ConvertToString(MCdialogdata -> getvalueref(), r_filename);
+	{
+		MCAutoValueRef t_answer;
+		MCInterfaceGetDialogData(ctxt, &t_answer);
+		t_success = ctxt.ConvertToString(*t_answer, r_filename);
+	}
 	
 	if (t_success)
 	{
@@ -851,7 +866,7 @@ void MCDialogSetColorDialogColors(MCExecContext& ctxt, uindex_t p_count, MCStrin
         MCColor t_color;
         if (i >= p_count || MCStringIsEmpty(p_color_list[i]) ||
             !MCscreen -> parsecolor(p_color_list[i], t_color))
-			t_color = MCzerocolor;
+			t_color = MCscreen->zero_pixel;
         t_success = t_list . Push(t_color);
     }
     

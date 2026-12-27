@@ -32,7 +32,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptpt.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "engine-settings.h"
+#include "startup.h"
 #include "diagnostics.h"
+#include "callstack.h"
 #include "util.h"
 #include "libscript/script.h"
 
@@ -58,7 +61,7 @@ void X_main_loop(void)
 {
 	for (;;)
 	{
-		while (!MCquit || MCRespringInProgress)
+		while (!MCEngineIsQuitting() || MCRespringInProgress)
 		{
 			// Check for respring before each iteration (development builds only)
 			if (MCRespringIsPendingPtr != nil && MCRespringIsPendingPtr())
@@ -66,15 +69,15 @@ void X_main_loop(void)
 				MCRespringInProgress = True;
 				MCRespringDoRespringPtr();
 				MCRespringInProgress = False;
-				// Force MCquit off after respring completes
-				MCquit = False;
+				// The engine goes on after a respring
+				MCEngineCancelQuit();
 				MCexitall = False;
 				continue;
 			}
-			if (MCquit)
+			if (MCEngineIsQuitting())
 				break;
 			X_main_loop_iteration();
-			if (MCpendingstacklimit != MCstacklimit)
+			if (MCCallStackGetNextSize() != MCCallStackGetSize())
 				break;
 		}
 		break;
@@ -109,7 +112,7 @@ static void DisplayStartupErrorAndExit(void)
 	MCAutoStringRef mcap;
 	MCAutoStringRef mtext;
 	MCModeGetStartupErrorMessage(*t_reason, &mcap, &mtext);
-	if (!MCnoui)
+	if (MCStartupHasUI())
 	{
 		// (Whoever starts an app with a double click sees no terminal)
 		if (!MCStringIsEmpty(*t_reason))
@@ -151,7 +154,7 @@ static void CALLBACK InitializeFiberRoutine(void *p_context)
 static void CALLBACK LoopFiberRoutine(void *p_parameter)
 {
 	void *t_bottom;
-	MCstackbottom = (char *)&t_bottom;
+	MCCallStackBegin(&t_bottom);
 
 	g_mainthread_errno = _errno();
 	
@@ -304,7 +307,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	t_init . success = False;
 
 	void *t_init_fiber;
-	t_init_fiber = CreateFiberEx(64 * 1024, MCstacklimit, 0, InitializeFiberRoutine, &t_init);
+	t_init_fiber = CreateFiberEx(64 * 1024, MCCallStackGetSize(), 0, InitializeFiberRoutine, &t_init);
 	if (t_init_fiber == nil)
 		exit(-1);
 
@@ -316,33 +319,33 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 
 	// Now we loop continually until quit. If 'X_main_loop' returns without quitting
 	// it means a stack size change request has occurred.
-	while(!MCquit)
+	while(!MCEngineIsQuitting())
 	{
 		// Create ourselves a new fiber with appropriate stack size
 		void *t_loop_fiber;
 
-		if (MCpendingstacklimit < 65536)
-			MCpendingstacklimit = 65536;
+		uint32_t t_size;
+		t_size = MCCallStackGetNextSize();
+		if (t_size < 65536)
+			t_size = 65536;
 
 		for(;;)
 		{
-			t_loop_fiber = CreateFiberEx(64 * 1024, MCpendingstacklimit, 0, LoopFiberRoutine, nil);
+			t_loop_fiber = CreateFiberEx(64 * 1024, t_size, 0, LoopFiberRoutine, nil);
 			if (t_loop_fiber != nil)
-			{
-				MCstacklimit = MCpendingstacklimit;
-				break;
-			}
-
-			if (MCpendingstacklimit < 1024 * 1024)
 				break;
 
-			MCpendingstacklimit -= 1024 * 1024;
+			if (t_size < 1024 * 1024)
+				break;
+
+			t_size -= 1024 * 1024;
 		}
 
 		if (t_loop_fiber == nil)
 			exit(-1);
 
-		MCrecursionlimit = MCU_min(MCrecursionlimit, MCstacklimit - MC_UNCHECKED_STACKSIZE);
+		// (no handler can go deeper than the new stack allows)
+		MCCallStackSetSize(t_size);
 
 		SwitchToFiber(t_loop_fiber);
 		DeleteFiber(t_loop_fiber);
@@ -351,7 +354,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	// MW-2011-08-19: [[ Bug ]] Make sure we reset the 'bottom' of the stack and
 	//   errno pointer (we're executing script on a different fiber than before).
 	void *t_bottom;
-	MCstackbottom = (char *)&t_bottom;
+	MCCallStackBegin(&t_bottom);
 	
 	g_mainthread_errno = _errno();
 	int r = X_close();

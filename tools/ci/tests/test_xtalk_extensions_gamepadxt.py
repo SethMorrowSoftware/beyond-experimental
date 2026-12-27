@@ -125,9 +125,9 @@ class SdlWindowsDllsTest(unittest.TestCase):
         # Besides the DLLs other members import, SDL's Windows code imports
         # SetupAPI (to list the controllers plugged in), COM (ole32) and
         # shell32, in the case the pinned gamepadxt.dll files write them.
-        # The package builder and the PowerShell check of the built
-        # packages must both call them system DLLs, or one copies what the
-        # other refuses
+        # The tool that pins the libraries and the PowerShell check of the
+        # built packages must both call them system DLLs, or one takes what
+        # the other refuses
         ps1 = read('tools', 'ci', 'check-extension-imports.ps1')
         ps1 = {n.lower() for n in re.findall(r"'([^']+)'", re.search(r'\$SystemDlls\s*=\s*@\(([^)]*)\)', ps1).group(1))}
         for name in ('SETUPAPI.dll', 'ole32.dll', 'SHELL32.dll'):

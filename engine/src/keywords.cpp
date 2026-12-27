@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "param.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 
 Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 {
@@ -75,7 +76,7 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 		if (sp.gethandler() == NULL)
         {
             sp.gethlist() -> findvar(sp.gettoken_nameref(), false, &t_var);
-            if (t_var == NULL || !MCexplicitvariables)
+            if (t_var == NULL || !MCEngineScriptSettings() . explicit_variables)
                 sp.gethlist()->newglobal(sp.gettoken_nameref());
             else
                 t_shadowing = true;
@@ -83,7 +84,7 @@ Parse_stat MCGlobal::parse(MCScriptPoint &sp)
 		else
         {
             sp.gethandler()->findvar(sp.gettoken_nameref(), &t_var);
-            if (t_var == NULL || !MCexplicitvariables)
+            if (t_var == NULL || !MCEngineScriptSettings() . explicit_variables)
                 sp.gethandler()->newglobal(sp.gettoken_nameref());
             else
                 t_shadowing = true;
@@ -395,7 +396,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
                 // MW-2014-11-06: [[ Bug 3680 ]] If we are in explicit var mode, and the token
                 //   is not a string literal or a number, then it must be a constant in the constant
                 //   table that is the same as its token.
-                if (MCexplicitvariables && type == ST_ID)
+                if (MCEngineScriptSettings() . explicit_variables && type == ST_ID)
                 {
                     // If the unquoted literal is a recognised constant and the constant's value
                     // is identical (case-sensitively) to the value, it is fine to make it a literal.
@@ -405,7 +406,7 @@ Parse_stat MCLocaltoken::parse(MCScriptPoint &sp)
                 
                 // MW-2014-11-06: [[ Bug 3680 ]] If now, explicitvariables is on and we don't have a literal or
                 //   a number, its an error.
-                if (MCexplicitvariables && type != ST_LIT && type != ST_NUM)
+                if (MCEngineScriptSettings() . explicit_variables && type != ST_LIT && type != ST_NUM)
                 {
 					if (constant)
 						MCperror->add(PE_CONSTANT_BADINIT, sp);

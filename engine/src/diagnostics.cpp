@@ -22,6 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "diagnostics.h"
 
 #include <stdarg.h>
@@ -57,7 +58,7 @@ void MCDiagnosticsWriteEngineLine(const char *p_format, ...)
 	va_list t_args;
 	va_start(t_args, p_format);
 	if (MCStringFormatV(&t_text, p_format, t_args) &&
-	    MCStringFormat(&t_line, "%@: %@", MCcmd, *t_text))
+	    MCStringFormat(&t_line, "%@: %@", MCStartupGetEnginePath(), *t_text))
 		write_line(*t_line);
 	va_end(t_args);
 }

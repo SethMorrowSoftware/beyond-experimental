@@ -70,20 +70,37 @@ script "org.openxtalk.plugin.xtalkassistant-core"
 --                                          the model menu
 --    xtaHttpPost(pUrl, pHeaders, pBody, pTimeout),
 --    xtaHttpGet(pUrl, pHeaders, pTimeout)
+--    xtaHttpRestore                        a request's message to itself
+--                                          (see "HTTP")
+--    xtaHttpCancel()                       ends the request that waits for
+--                                          its answer, for Stop
+--    xtaRetryWait(pReply, pTries)          how long to wait before a failed
+--                                          request is tried again, if at all
 --    xtaRequestWait(pTimeout, pMaxTokens)  how long a request may go
 --                                          without data, in seconds
 --    xtaAsk(pSettings, pSystem, pTurns, pTools)  one round trip, as
 --                                          xtaParseReply
 --    xtaDictionaryText(pTerm, pEntries)    a Dictionary entry, for the model
+--    xtaDictionaryLookup(pTerm, pSearch, pType, pLibrary, pNewOnly)
+--                                          the Dictionary tool: an entry of
+--                                          any library, or a search
+--    xtaDictionaryIndex(), xtaDictionaryForget, xtaDictionaryIndexLine,
+--    xtaDictionaryRank, xtaDictionaryListLine, xtaDictionaryIsNew
+--                                          its index and ranking (see "The
+--                                          Dictionary, every library of it")
 --    xtaErrorText(pTrace), xtaScriptExcerpt(pScript, pLine)
 --                                          an error the user hit, for the model
 --    xtaStackOutline(pStack), xtaObjectText(pObject, pLean)
 --                                          the user's stack, for the model
+--    xtaScriptShown(pObject), xtaCutAtLine(pText, pMax)
+--                                          how much of a long script it is given
 --    xtaNearest(pWord, pNames, pMax)       the names nearest a misspelt one
 --    xtaCodeBlocks(pText)                  the fenced code blocks of a reply
 --    xtaIsXTalkLang(pLang), xtaXTalkBlocks(pBlocks)   which blocks are xTalk
 --    xtaSystemPrompt()                     the short guide, built in
 --    xtaReadGuide(pPath)                   the guide (xtalk-guide.md)
+--    xtaGuideForHost(pText), xtaHostLine(), xtaPlatformName(pPlatform)
+--                                          the guide as this IDE's model reads it
 --    xtaDeclaredNames(pScript)             what a script declares at its top
 --    xtaScriptCounts(pCode)                its handlers and its statements
 --    xtaCheckScript(pCode, pDeclared), xtaCheckBlocks(pBlocks, pDeclared),
@@ -115,6 +132,9 @@ constant kKoboldCppBaseUrl = "http://localhost:5001/v1"
 -- answer came back empty. 16000 is what Anthropic advises for a request
 -- that is not streamed.
 constant kDefaultMaxTokens = 16000
+-- How hard a model of Claude's works at an answer, from least to most
+-- (Anthropic's "effort"), as the Settings offer it
+constant kEffortLevels = "low,medium,high,xhigh,max"
 -- How long a request may go without data. A (non-streamed) answer arrives
 -- whole when the model is done, which for kDefaultMaxTokens can take three
 -- minutes or more, and libURL gives up after the engine's
@@ -127,6 +147,12 @@ constant kRequestTimeoutMilliseconds = 600000
 constant kTokensAnHour = 128000
 -- Asking for the models takes a moment, so it is not given as long
 constant kListTimeoutSeconds = 180
+-- A request the provider could not take just then (xtaRetryWait) is tried
+-- again this many times, after 2, 4 and 8 seconds or as long as the
+-- provider says to wait; when it says more than kRetryLongestSeconds, the
+-- user is told instead
+constant kRetryTimes = 3
+constant kRetryLongestSeconds = 60
 -- How long LM Studio's list of the loaded models may take to come, and a
 -- model to load (a big one takes a minute or more from a slow disk), when
 -- the user set a context length (xtaEnsureContext)
@@ -680,6 +706,9 @@ function xtaRequestHeaders pProvider, pKey
    return tHeaders
 end xtaRequestHeaders
 
+-- The key of the last request made for Anthropic (xtaLastPrefixKey)
+local sPrefixKey
+
 -- The JSON of a request. pTurns is the conversation (keys 1 to N, "role" and
 -- "text"); turns with no text are left out, as both APIs refuse them.
 -- pSystem is what the model is told first: a text, or its parts (keys 1 to
@@ -697,14 +726,53 @@ end xtaRequestHeaders
 -- after it, a call with no result as one that was not run, since both APIs
 -- refuse a call without its result. Without pTools, the calls and results
 -- are left out, as a server that has no tools refuses them.
-function xtaRequestBody pProvider, pModel, pSystem, pTurns, pMaxTokens, pTools, pTokensName
+-- An answer of Anthropic's that has its "blocks" (its content exactly as it
+-- came, from xtaParseReply) goes back as it came, its thinking blocks in
+-- their place: Claude's models that think refuse an answer of theirs sent
+-- back without them, or changed. A thinking block is bound to what was
+-- sent before it (xtaPrefixKey), and an answer has that in its "blocksKey":
+-- when this request sends something else before it, the block would be
+-- refused, so that answer and every one before it go as their text and
+-- calls alone, which Anthropic takes (the oldest thinking may be left
+-- out, never thinking in the middle).
+-- pOptions says what else the request carries, when the model and the
+-- server take it (xtaRequestOptions): "thinking" as "summarized" asks
+-- Anthropic for a summary of the model's thinking; "cache" as true has
+-- Anthropic keep the conversation so far in its cache, so that the next
+-- request, which begins the same, is billed a fraction for that part
+-- (the guide has its own mark, above, as the notes after it change more
+-- often than it does); "mode" is whatever else the caller's turns depend
+-- on, for xtaPrefixKey. The options may also come with the
+-- conversation, as its "options". "effort" (one of xtaEffortNames) is how
+-- hard a model of Claude's is to work at the answer, when the user chose
+-- that; without it the model works as hard as it does by itself.
+-- "toolsReasoning" as "none" tells a model of OpenAI's not to reason
+-- first, with the tools only: some of its models take tools only so.
+function xtaRequestBody pProvider, pModel, pSystem, pTurns, pMaxTokens, pTools, pTokensName, pOptions
    local tMessages, tIndex, tRole, tMax, tBody, tParts, tBlocks, tWithTools, tResults
+   local tKey, tKeepFrom, tAsCame
    if word 1 to -1 of pModel is empty then
       throw "xTalk Assistant: no model is chosen."
    end if
+   if pOptions is not an array then
+      put pTurns["options"] into pOptions
+   end if
+   delete variable pTurns["options"]
    put xtaSystemParts(pSystem) into tParts
    put (the number of elements of pTools > 0) into tWithTools
    put empty into tMessages
+   -- The first answer whose blocks go back as they came: the one after the
+   -- newest that was made with something else before it
+   put 1 into tKeepFrom
+   if pProvider is "anthropic" then
+      put xtaPrefixKey(tParts, pTools, pOptions["mode"]) into tKey
+      put tKey into sPrefixKey
+      repeat with tIndex = 1 to the number of elements of pTurns
+         if pTurns[tIndex]["blocks"] is not empty and pTurns[tIndex]["blocksKey"] is not tKey then
+            put tIndex + 1 into tKeepFrom
+         end if
+      end repeat
+   end if
    if pProvider is "openai" and the number of elements of tParts > 0 then
       put "{" & xtaJsonPair("role", xtaJsonString("system")) & comma & \
             xtaJsonPair("content", xtaJsonString(xtaSystemText(tParts))) & "}" into tMessages
@@ -714,6 +782,7 @@ function xtaRequestBody pProvider, pModel, pSystem, pTurns, pMaxTokens, pTools, 
       if pTurns[tIndex]["kind"] is "tools" then
          next repeat
       end if
+      put (pProvider is "anthropic" and tIndex >= tKeepFrom and pTurns[tIndex]["blocks"] is not empty) into tAsCame
       if tWithTools and pTurns[tIndex]["role"] is "assistant" and the number of elements of pTurns[tIndex]["calls"] > 0 then
          put empty into tResults
          if pTurns[tIndex + 1]["kind"] is "tools" then
@@ -722,10 +791,11 @@ function xtaRequestBody pProvider, pModel, pSystem, pTurns, pMaxTokens, pTools, 
          if tMessages is not empty then
             put comma after tMessages
          end if
-         put xtaCallMessages(pProvider, pTurns[tIndex], tResults, tIndex) after tMessages
+         put xtaCallMessages(pProvider, pTurns[tIndex], tResults, tIndex, tAsCame) after tMessages
          next repeat
       end if
-      if pTurns[tIndex]["text"] is empty then
+      -- (nor is a turn of blank text sent: Anthropic refuses it)
+      if word 1 to -1 of pTurns[tIndex]["text"] is empty then
          next repeat
       end if
       put pTurns[tIndex]["role"] into tRole
@@ -734,6 +804,13 @@ function xtaRequestBody pProvider, pModel, pSystem, pTurns, pMaxTokens, pTools, 
       end if
       if tMessages is not empty then
          put comma after tMessages
+      end if
+      -- (an answer with calls that are not sent goes as its text: its
+      -- blocks have the calls, which Anthropic refuses without results)
+      if tAsCame and tRole is "assistant" and the number of elements of pTurns[tIndex]["calls"] is 0 then
+         put "{" & xtaJsonPair("role", xtaJsonString(tRole)) & comma & \
+               xtaJsonPair("content", pTurns[tIndex]["blocks"]) & "}" after tMessages
+         next repeat
       end if
       put "{" & xtaJsonPair("role", xtaJsonString(tRole)) & comma & \
             xtaJsonPair("content", xtaJsonString(pTurns[tIndex]["text"])) & "}" after tMessages
@@ -759,6 +836,18 @@ function xtaRequestBody pProvider, pModel, pSystem, pTurns, pMaxTokens, pTools, 
          end repeat
          put comma & xtaJsonPair("system", "[" & tBlocks & "]") after tBody
       end if
+      -- Never a budget for the thinking, nor thinking turned off, nor a
+      -- temperature: Claude's current models refuse all three
+      if pOptions["thinking"] is "summarized" then
+         put comma & xtaJsonPair("thinking", "{" & xtaJsonPair("type", xtaJsonString("adaptive")) & comma & \
+               xtaJsonPair("display", xtaJsonString("summarized")) & "}") after tBody
+      end if
+      if pOptions["cache"] is true then
+         put comma & xtaJsonPair("cache_control", "{" & xtaJsonPair("type", xtaJsonString("ephemeral")) & "}") after tBody
+      end if
+      if pOptions["effort"] is among the items of kEffortLevels then
+         put comma & xtaJsonPair("output_config", "{" & xtaJsonPair("effort", xtaJsonString(pOptions["effort"])) & "}") after tBody
+      end if
    end if
    -- OpenAI needs no limit; one the user set goes as pTokensName
    if pProvider is "openai" and pMaxTokens is an integer and pMaxTokens > 0 then
@@ -768,11 +857,194 @@ function xtaRequestBody pProvider, pModel, pSystem, pTurns, pMaxTokens, pTools, 
       put comma & xtaJsonPair(pTokensName, pMaxTokens + 0) after tBody
    end if
    if tWithTools then
+      -- (for the models of OpenAI's that take tools only so)
+      if pProvider is "openai" and pOptions["toolsReasoning"] is "none" then
+         put comma & xtaJsonPair("reasoning_effort", xtaJsonString("none")) after tBody
+      end if
       put comma & xtaJsonPair("tools", xtaToolsJson(pProvider, pTools)) after tBody
    end if
    put comma & xtaJsonPair("messages", "[" & tMessages & "]") & "}" after tBody
    return tBody
 end xtaRequestBody
+
+-- What a thinking block of Anthropic's is bound to, besides the messages
+-- before it: what the model was told first (pParts, as xtaSystemParts
+-- gives them) and the tools it was offered (pTools), as one short text
+-- that differs when any of them does. pMode stands for whatever else the
+-- caller's earlier messages depend on (the assistant: whether pictures
+-- are sent). An answer's thinking goes back only in a request with the
+-- key the answer was made with.
+private function xtaPrefixKey pParts, pTools, pMode
+   local tText, tIndex, tHex
+   repeat with tIndex = 1 to the number of elements of pParts
+      put pParts[tIndex]["text"] & numToChar(1) after tText
+   end repeat
+   put numToChar(2) after tText
+   repeat with tIndex = 1 to the number of elements of pTools
+      put pTools[tIndex]["name"] & numToChar(1) & pTools[tIndex]["description"] & numToChar(1) & \
+            pTools[tIndex]["schema"] & numToChar(1) after tText
+   end repeat
+   get binaryDecode("H*", sha1Digest(textEncode(tText, "UTF-8")), tHex)
+   return tHex & "/" & pMode
+end xtaPrefixKey
+
+-- What a request carries beyond the conversation, as xtaRequestBody takes
+-- it (its pOptions), for the model and the server of pSettings
+-- ("provider", "baseUrl" and "model"). Only what the model is known to
+-- take is asked for, and only of the provider's own address: a server of
+-- the user's own gets the request it always got, as it may refuse what
+-- it does not know.
+--    thinking   "summarized" for a model of Claude's that thinks before it
+--               answers: it then says in a few words what it thought,
+--               which the window shows (without it the thinking comes
+--               back empty)
+--    cache      true for Anthropic: the conversation so far is kept in
+--               its cache, and read from it by the next request
+--    effort     the effort the user chose (pSettings' "effort"), for a
+--               model of Claude's that takes that much (xtaEffortLevels,
+--               with pSettings' "modelInfo", what the provider's list
+--               said of the model). This one the user asked for, so it
+--               goes to a server of the user's own too.
+--    toolsReasoning   "none" for a model of OpenAI's that takes tools only
+--               when it is told not to reason first (xtaToolsUnreasoned):
+--               sent with the tools, and never without them
+function xtaRequestOptions pSettings
+   local tOptions
+   if pSettings["provider"] is "anthropic" and pSettings["baseUrl"] is empty then
+      if xtaClaudeThinks(pSettings["model"]) then
+         put "summarized" into tOptions["thinking"]
+      end if
+      put true into tOptions["cache"]
+   end if
+   if pSettings["provider"] is "anthropic" and pSettings["effort"] is among the items of kEffortLevels then
+      if pSettings["effort"] is among the items of xtaEffortLevels(pSettings["model"], pSettings["modelInfo"]) then
+         put pSettings["effort"] into tOptions["effort"]
+      end if
+   end if
+   if pSettings["provider"] is "openai" and pSettings["baseUrl"] is empty and xtaToolsUnreasoned(pSettings["model"]) then
+      put "none" into tOptions["toolsReasoning"]
+   end if
+   return tOptions
+end xtaRequestOptions
+
+-- True for a model of OpenAI's that takes tools over the API the
+-- assistant speaks (Chat Completions) only with "reasoning_effort" as
+-- "none": GPT-6 Sol and GPT-6 Luna, by OpenAI's guide of December 2026,
+-- also by a name with a date after it. Its other models from GPT-6 take
+-- tools only over another API (xtaToolsRefusedBy), and the older ones
+-- take them as they are, some refusing a "reasoning_effort".
+function xtaToolsUnreasoned pModel
+   return matchText(toLower(word 1 to -1 of pModel), "^gpt-6-(sol|luna)(-[0-9]{4}-[0-9]{2}-[0-9]{2})?$")
+end xtaToolsUnreasoned
+
+-- True when an answer that is not one (pReply, as xtaAsk gives it) says
+-- the server cannot take the tools sent with the request, so that it can
+-- be asked again without them:
+--    a server of the user's own (pBaseUrl is not empty) whose model has
+--       none (Ollama) or that was started without them (vLLM, llama.cpp);
+--    OpenAI's own address, whose models from GPT-6 Astra and GPT-6.1 Sol
+--       on take tools only over another API than this one. Up to 0.2.9
+--       such a model answered every question with that error. What it
+--       says exactly is not known here, so any refusal that names tools,
+--       functions or the "reasoning_effort" sent with them counts.
+-- Never Anthropic's own address: its models all take tools, and an error
+-- of its that names one is a mistake to show.
+function xtaToolsRefusedBy pProvider, pBaseUrl, pReply
+   if pBaseUrl is not empty then
+      if pReply["status"] is not among the items of "400,404,422,500,501" then
+         return false
+      end if
+      return pReply["error"] contains "tool"
+   end if
+   if pProvider is not "openai" or pReply["status"] is not among the items of "400,404" then
+      return false
+   end if
+   return pReply["error"] contains "tool" or pReply["error"] contains "function" or pReply["error"] contains "reasoning_effort"
+end xtaToolsRefusedBy
+
+-- What the window says under an answer made without the tools because
+-- the server refused them (xtaToolsRefusedBy): that they were left out,
+-- for which model, in the server's own words why (pError, the error as
+-- xtaAsk gave it), and what the model could not do for it. For OpenAI's
+-- own address also which of its models do take them.
+function xtaNoToolsNote pProvider, pBaseUrl, pModel, pError
+   local tWho, tWhy, tNote
+   if pBaseUrl is empty and pProvider is "openai" then
+      put "OpenAI" into tWho
+   else
+      put "the server" into tWho
+   end if
+   -- The server's words are the lines after the first, which is ours
+   put word 1 to -1 of line 2 to -1 of pError into tWhy
+   if tWhy is empty then
+      put word 1 to -1 of pError into tWhy
+   end if
+   replace return with space in tWhy
+   replace tab with space in tWhy
+   if the number of chars of tWhy > 200 then
+      put char 1 to 200 of tWhy & "..." into tWhy
+   end if
+   put "Asked without the tools:" && tWho && "did not take them with" && pModel into tNote
+   if tWhy is not empty then
+      put " (it said:" && tWhy & ")" after tNote
+   end if
+   put ". The model could not look things up, check its code or read your stack." after tNote
+   if pBaseUrl is empty and pProvider is "openai" and not xtaToolsUnreasoned(pModel) then
+      -- (by the names OpenAI's guide gives them)
+      put " GPT-6 Sol and GPT-6 Luna take the tools." after tNote
+   end if
+   return tNote
+end xtaNoToolsNote
+
+-- The efforts there are, from least to most, by items
+function xtaEffortNames
+   return kEffortLevels
+end xtaEffortNames
+
+-- The efforts the model pModel of Claude's takes, by items (empty: none,
+-- and it is sent none): what the provider's list said of it (pInfo, as
+-- xtaParseModels gives it) when it said, otherwise by the model's name.
+-- Opus 4.6 and Sonnet 4.6 take all but "xhigh"; Opus 4.7 and 4.8 and
+-- every model from 5 take them all; the others none.
+function xtaEffortLevels pModel, pInfo
+   local tFamily, tMajor, tMinor
+   if pInfo["effortKnown"] is true then
+      return pInfo["effort"]
+   end if
+   if not matchText(toLower(word 1 to -1 of pModel), "^claude-(opus|sonnet|haiku|fable|mythos)-([0-9]+)(-[0-9]$|-[0-9]-)?", tFamily, tMajor, tMinor) then
+      return empty
+   end if
+   if tMajor >= 5 then
+      return kEffortLevels
+   end if
+   replace "-" with empty in tMinor
+   if tMajor is 4 and tFamily is "opus" and (tMinor is 7 or tMinor is 8) then
+      return kEffortLevels
+   end if
+   if tMajor is 4 and tMinor is 6 and (tFamily is "opus" or tFamily is "sonnet") then
+      return "low,medium,high,max"
+   end if
+   return empty
+end xtaEffortLevels
+
+-- True for a model of Claude's that thinks before it answers without
+-- being asked to, by its name: Opus and Sonnet from 5, Haiku from 5.5,
+-- Fable and Mythos. Asking an older one for a summary would turn its
+-- thinking on, which the user did not ask for.
+private function xtaClaudeThinks pModel
+   local tFamily, tMajor
+   if not matchText(toLower(word 1 to -1 of pModel), "^claude-(opus|sonnet|haiku|fable|mythos)-([0-9]+)", tFamily, tMajor) then
+      return false
+   end if
+   return tMajor >= 5
+end xtaClaudeThinks
+
+-- The key (xtaPrefixKey) of the request xtaRequestBody made last for
+-- Anthropic: what the thinking of its answer is bound to, to keep with
+-- the answer as its "blocksKey"
+function xtaLastPrefixKey
+   return sPrefixKey
+end xtaLastPrefixKey
 
 -- The longest answer a request asks for, in tokens: pMaxTokens when the
 -- user set it; otherwise kDefaultMaxTokens for Anthropic, which requires
@@ -826,8 +1098,10 @@ end xtaToolsJson
 -- ("image", base64, and "imageType", its media type) takes it along: in
 -- its tool_result for Anthropic, as a text and an image block; for
 -- OpenAI, whose tool messages take text alone, in a user message of the
--- pictures after the tool messages.
-private function xtaCallMessages pProvider, pTurn, pResults, pTurnIndex
+-- pictures after the tool messages. With pAsCame, Anthropic's answer goes
+-- back as it came (the turn's "blocks", see xtaRequestBody), unless a
+-- call of it had to be mended here: the results name the mended calls.
+private function xtaCallMessages pProvider, pTurn, pResults, pTurnIndex, pAsCame
    local tCall, tId, tName, tInput, tDoc, tError, tText, tIsError, tCalls, tAnswers, tContent
    local tImage, tImageType, tPictures
    repeat with tCall = 1 to the number of elements of pTurn["calls"]
@@ -836,6 +1110,7 @@ private function xtaCallMessages pProvider, pTurn, pResults, pTurnIndex
       put pTurn["calls"][tCall]["name"] into tName
       if not matchText(tName, "^[A-Za-z0-9_-]{1,64}$") then
          put "unknown_tool" into tName
+         put false into pAsCame
       end if
       put pTurn["calls"][tCall]["input"] into tInput
       try
@@ -845,6 +1120,10 @@ private function xtaCallMessages pProvider, pTurn, pResults, pTurnIndex
       end try
       if xtaJsonType(tDoc) is not "object" then
          put "{}" into tInput
+         put false into pAsCame
+      end if
+      if tId is not pTurn["calls"][tCall]["id"] then
+         put false into pAsCame
       end if
       put empty into tImage
       if pResults[tCall] is an array then
@@ -899,8 +1178,12 @@ private function xtaCallMessages pProvider, pTurn, pResults, pTurnIndex
       end if
    end repeat
    if pProvider is "anthropic" then
-      -- Anthropic refuses an empty text block
-      if pTurn["text"] is not empty then
+      if pAsCame is true and pTurn["blocks"] is not empty then
+         return "{" & xtaJsonPair("role", xtaJsonString("assistant")) & comma & xtaJsonPair("content", pTurn["blocks"]) & "}," & \
+               "{" & xtaJsonPair("role", xtaJsonString("user")) & comma & xtaJsonPair("content", "[" & tAnswers & "]") & "}"
+      end if
+      -- Anthropic refuses an empty text block, and a blank one
+      if word 1 to -1 of pTurn["text"] is not empty then
          put "{" & xtaJsonPair("type", xtaJsonString("text")) & comma & xtaJsonPair("text", xtaJsonString(pTurn["text"])) & "}," into tContent
       end if
       return "{" & xtaJsonPair("role", xtaJsonString("assistant")) & comma & xtaJsonPair("content", "[" & tContent & tCalls & "]") & "}," & \
@@ -970,16 +1253,40 @@ end xtaSystemText
 --                  for, when Anthropic says
 --    inputTokens, outputTokens   what the request cost, when the answer says
 --    cachedTokens  how much of the input was read from the provider's cache
---                  (Anthropic counts it apart from inputTokens, OpenAI in it)
+--    cacheWriteTokens   how much of it Anthropic wrote to its cache
+--                  (inputTokens is the whole input, as OpenAI counts it:
+--                  Anthropic's own input_tokens leaves out what it read
+--                  from its cache and what it wrote to it, so both are
+--                  added. Up to 0.2.9 they were not, and a question
+--                  answered from the cache seemed to have cost a few
+--                  tokens)
 --    calls         the tools it asked for, keys 1 to N, each with "id",
 --                  "name" and "input" (the JSON object of the arguments)
+--    blocks        Anthropic's: the answer's content exactly as it came (a
+--                  JSON array), to send back as it is (xtaRequestBody):
+--                  its thinking blocks have to go back unchanged. Empty
+--                  when it cannot go back so (an empty text block, which
+--                  Anthropic gives but does not take)
+--    thinking      Anthropic's: the summary of what the model thought,
+--                  when the request asked for one, its parts a line each.
+--                  On OpenAI's API: what a server of the user's own says
+--                  the model thought, apart from its answer (its
+--                  "reasoning_content" or "reasoning")
 --    status        pStatus
 --    error         why there is no answer, in words for the user
+-- Servers on OpenAI's API differ in what they send, and up to 0.2.9 each
+-- of these was an empty answer or none: the content as a list of parts
+-- (xtaContentText); only thinking and no answer, which the window can
+-- now show as that; the model's refusal in a "refusal" of its own beside
+-- an empty content, which is what it said; and a byte-order mark before
+-- the JSON (xtaWithoutMark).
 function xtaParseReply pProvider, pStatus, pBody
    local tReply, tDoc, tError, tParts, tIndex, tPart, tText, tCalls, tCount, tInput
+   local tThinking, tAsCame, tName
    put false into tReply["ok"]
    put pStatus into tReply["status"]
    put 0 into tCount
+   put xtaWithoutMark(pBody) into pBody
    try
       put xtaJsonParse(pBody) into tDoc
    catch tError
@@ -995,22 +1302,46 @@ function xtaParseReply pProvider, pStatus, pBody
    switch pProvider
       case "anthropic"
          put xtaJsonMember(tDoc, "content") into tParts
+         put (xtaJsonCount(tParts) > 0) into tAsCame
          repeat with tIndex = 1 to xtaJsonCount(tParts)
             put xtaJsonItem(tParts, tIndex) into tPart
             if xtaJsonText(xtaJsonMember(tPart, "type")) is "text" then
                put xtaJsonText(xtaJsonMember(tPart, "text")) after tText
+               -- (Anthropic refuses a text block that is empty, or blank:
+               -- nothing but spaces and line breaks)
+               if word 1 to -1 of xtaJsonText(xtaJsonMember(tPart, "text")) is empty then
+                  put false into tAsCame
+               end if
             else if xtaJsonText(xtaJsonMember(tPart, "type")) is "tool_use" then
                add 1 to tCount
                put xtaJsonText(xtaJsonMember(tPart, "id")) into tCalls[tCount]["id"]
                put xtaJsonText(xtaJsonMember(tPart, "name")) into tCalls[tCount]["name"]
                put xtaCallInput(pBody, xtaJsonMember(tPart, "input")) into tCalls[tCount]["input"]
+            else if xtaJsonText(xtaJsonMember(tPart, "type")) is "thinking" then
+               -- Empty unless the request asked for a summary
+               if xtaJsonText(xtaJsonMember(tPart, "thinking")) is not empty then
+                  if tThinking is not empty then
+                     put return after tThinking
+                  end if
+                  put xtaJsonText(xtaJsonMember(tPart, "thinking")) after tThinking
+               end if
             end if
          end repeat
+         put tThinking into tReply["thinking"]
+         if tAsCame then
+            put xtaJsonRaw(pBody, tParts) into tReply["blocks"]
+         end if
          put xtaJsonText(xtaJsonMember(tDoc, "stop_reason")) into tReply["stop"]
          put xtaJsonText(xtaJsonGet(tDoc, "stop_details/category")) into tReply["category"]
-         put xtaJsonText(xtaJsonGet(tDoc, "usage/input_tokens")) into tReply["inputTokens"]
-         put xtaJsonText(xtaJsonGet(tDoc, "usage/output_tokens")) into tReply["outputTokens"]
-         put xtaJsonText(xtaJsonGet(tDoc, "usage/cache_read_input_tokens")) into tReply["cachedTokens"]
+         put xtaTokenCount(tDoc, "usage/input_tokens") into tReply["inputTokens"]
+         put xtaTokenCount(tDoc, "usage/output_tokens") into tReply["outputTokens"]
+         put xtaTokenCount(tDoc, "usage/cache_read_input_tokens") into tReply["cachedTokens"]
+         put xtaTokenCount(tDoc, "usage/cache_creation_input_tokens") into tReply["cacheWriteTokens"]
+         repeat for each item tName in "cachedTokens,cacheWriteTokens"
+            if tReply[tName] is a number and tReply[tName] > 0 then
+               add tReply[tName] to tReply["inputTokens"]
+            end if
+         end repeat
          if xtaJsonType(tParts) is not "array" then
             put "The answer had no content." into tReply["error"]
             return tReply
@@ -1022,7 +1353,18 @@ function xtaParseReply pProvider, pStatus, pBody
             put "The answer had no message." into tReply["error"]
             return tReply
          end if
-         put xtaWithoutThinking(xtaJsonText(tPart)) into tText
+         put xtaWithoutThinking(xtaContentText(tPart)) into tText
+         repeat for each item tName in "reasoning_content,reasoning"
+            put xtaJsonGet(tDoc, "choices/1/message/" & tName) into tPart
+            if xtaJsonType(tPart) is "string" and word 1 to -1 of xtaJsonText(tPart) is not empty then
+               put xtaJsonText(tPart) into tReply["thinking"]
+               exit repeat
+            end if
+         end repeat
+         put xtaJsonGet(tDoc, "choices/1/message/refusal") into tPart
+         if word 1 to -1 of tText is empty and xtaJsonType(tPart) is "string" then
+            put xtaJsonText(tPart) into tText
+         end if
          put xtaJsonGet(tDoc, "choices/1/message/tool_calls") into tParts
          repeat with tIndex = 1 to xtaJsonCount(tParts)
             put xtaJsonItem(tParts, tIndex) into tPart
@@ -1042,9 +1384,9 @@ function xtaParseReply pProvider, pStatus, pBody
             end if
          end repeat
          put xtaJsonText(xtaJsonGet(tDoc, "choices/1/finish_reason")) into tReply["stop"]
-         put xtaJsonText(xtaJsonGet(tDoc, "usage/prompt_tokens")) into tReply["inputTokens"]
-         put xtaJsonText(xtaJsonGet(tDoc, "usage/completion_tokens")) into tReply["outputTokens"]
-         put xtaJsonText(xtaJsonGet(tDoc, "usage/prompt_tokens_details/cached_tokens")) into tReply["cachedTokens"]
+         put xtaTokenCount(tDoc, "usage/prompt_tokens") into tReply["inputTokens"]
+         put xtaTokenCount(tDoc, "usage/completion_tokens") into tReply["outputTokens"]
+         put xtaTokenCount(tDoc, "usage/prompt_tokens_details/cached_tokens") into tReply["cachedTokens"]
          break
       default
          put "Unknown provider" && quote & pProvider & quote & "." into tReply["error"]
@@ -1056,6 +1398,120 @@ function xtaParseReply pProvider, pStatus, pBody
    put true into tReply["ok"]
    return tReply
 end xtaParseReply
+
+-- A count of tokens in an answer (pDoc), at pPath: empty, which adds
+-- nothing, when there is none or it is not a number. (A word there ended
+-- the question with an error where the counts are added up, and the
+-- answer was lost.)
+private function xtaTokenCount pDoc, pPath
+   local tCount
+   put xtaJsonText(xtaJsonGet(pDoc, pPath)) into tCount
+   if tCount is a number then
+      return tCount
+   end if
+   return empty
+end xtaTokenCount
+
+-- The text of a message's content on OpenAI's API (pContent, a node of
+-- the parsed answer): the string it usually is, or, from a server that
+-- sends it in parts, the text of each part of text in order. A part of
+-- another kind (the model's thinking, as Mistral sends it) is not the
+-- answer.
+private function xtaContentText pContent
+   local tText, tIndex, tPart, tType
+   if xtaJsonType(pContent) is not "array" then
+      return xtaJsonText(pContent)
+   end if
+   repeat with tIndex = 1 to xtaJsonCount(pContent)
+      put xtaJsonItem(pContent, tIndex) into tPart
+      if xtaJsonType(tPart) is "string" then
+         put xtaJsonText(tPart) after tText
+         next repeat
+      end if
+      put xtaJsonText(xtaJsonMember(tPart, "type")) into tType
+      if tType is empty or tType is "text" or tType is "output_text" then
+         put xtaJsonText(xtaJsonMember(tPart, "text")) after tText
+      end if
+   end repeat
+   return tText
+end xtaContentText
+
+-- pBody without the byte-order mark some servers put before their JSON
+-- (as the character it is once the answer is read as UTF-8, or as its
+-- three bytes): no JSON begins with one, and the parser takes none
+private function xtaWithoutMark pBody
+   if char 1 of pBody is numToCodepoint(65279) then
+      delete char 1 of pBody
+   else if char 1 to 3 of pBody is numToChar(239) & numToChar(187) & numToChar(191) then
+      delete char 1 to 3 of pBody
+   end if
+   return pBody
+end xtaWithoutMark
+
+-- What Anthropic asks for a million tokens with the model pModel, in
+-- dollars, by items: input, output, input read from its cache, and input
+-- written to it (for five minutes, as the assistant asks). From its price
+-- list of December 2026, for Claude's current models and the ones before
+-- them; empty for a model whose price is not known here. Haiku 5.5 costs
+-- five times as much in a request with more than 100000 tokens of input
+-- (pInputTokens).
+private function xtaPrices pModel, pInputTokens
+   local tModel
+   put toLower(word 1 to -1 of pModel) into tModel
+   if matchText(tModel, "^claude-(fable|mythos)-5-2($|-)") then
+      return "8,40,0.2,10"
+   else if matchText(tModel, "^claude-(fable|mythos)-5-1($|-)") then
+      return "10,50,0.25,12.5"
+   else if matchText(tModel, "^claude-opus-5-[56]($|-)") then
+      return "4,20,0.2,5"
+   else if matchText(tModel, "^claude-sonnet-5-[56]($|-)") then
+      return "2,10,0.1,2.5"
+   else if matchText(tModel, "^claude-haiku-5-5($|-)") then
+      if pInputTokens > 100000 then
+         return "0.5,2.5,0.05,0.625"
+      end if
+      return "0.1,0.5,0.01,0.125"
+   end if
+   return empty
+end xtaPrices
+
+-- About what a request cost, in dollars, from what its answer says it
+-- took (pReply, as xtaParseReply gives it), at Anthropic's prices for the
+-- model: empty when the price is not known here (xtaPrices), or the
+-- answer did not say what it took. An estimate: the provider's bill is
+-- what counts.
+function xtaReplyCost pProvider, pModel, pReply
+   local tPrices, tPlain
+   if pProvider is not "anthropic" then
+      return empty
+   end if
+   if pReply["inputTokens"] is not a number and pReply["outputTokens"] is not a number then
+      return empty
+   end if
+   put xtaPrices(pModel, pReply["inputTokens"]) into tPrices
+   if tPrices is empty then
+      return empty
+   end if
+   -- (the input counts what was read from the cache and written to it)
+   put pReply["inputTokens"] - pReply["cachedTokens"] - pReply["cacheWriteTokens"] into tPlain
+   if tPlain < 0 then
+      put 0 into tPlain
+   end if
+   return (tPlain * item 1 of tPrices + pReply["outputTokens"] * item 2 of tPrices + \
+         pReply["cachedTokens"] * item 3 of tPrices + pReply["cacheWriteTokens"] * item 4 of tPrices) / 1000000
+end xtaReplyCost
+
+-- pDollars as the window says an estimate of cost: "about $0.07", and
+-- "under $0.01" for less than a cent; empty for none
+function xtaCostText pDollars
+   if pDollars is not a number or pDollars <= 0 then
+      return empty
+   end if
+   if pDollars < 0.01 then
+      return "under $0.01"
+   end if
+   return "about $" & format("%.2f", pDollars)
+end xtaCostText
 
 -- pText without the thinking a model put before its answer. Local models
 -- that think (Qwen3, DeepSeek R1, Gemma's thinking ones) may write it in
@@ -1441,9 +1897,11 @@ end xtaFirstLine
 -- The model names in an answer to xtaModelsUrl: an array with "models",
 -- one per line in the provider's order, and "default", the one to use when
 -- the user has chosen none (xtaDefaultModel); or with "error" when there
--- are none.
+-- are none. And "info", by name, what the list says of each model
+-- (xtaModelInfo).
 function xtaParseModels pProvider, pStatus, pBody
    local tDoc, tError, tData, tIndex, tIds, tId, tCreated, tResult
+   put xtaWithoutMark(pBody) into pBody
    try
       put xtaJsonParse(pBody) into tDoc
    catch tError
@@ -1466,6 +1924,7 @@ function xtaParseModels pProvider, pStatus, pBody
       put tId after tIds
       -- OpenAI's list gives when each model was made, in seconds
       put xtaJsonText(xtaJsonGet(tData, tIndex & "/created")) into tCreated[tId]
+      put xtaModelInfo(xtaJsonItem(tData, tIndex)) into tResult["info"][tId]
    end repeat
    if tIds is empty then
       put "The provider listed no models." into tResult["error"]
@@ -1475,6 +1934,38 @@ function xtaParseModels pProvider, pStatus, pBody
    put xtaDefaultModel(pProvider, tIds, tCreated) into tResult["default"]
    return tResult
 end xtaParseModels
+
+-- What a provider's list says of one model (pEntry, its entry), as far
+-- as it says: "created" (when it was made: Anthropic's date, OpenAI's
+-- seconds), "name" (the name to show), "maxInput" (how many tokens a
+-- request to it can hold) and "maxOutput" (the longest answer), and for
+-- Anthropic's models what they take: "effortKnown" true when the list
+-- says, with "effort", the efforts it takes by items; and "adaptive",
+-- whether it thinks as much as a question needs.
+private function xtaModelInfo pEntry
+   local tInfo, tLevel, tEffort
+   put xtaJsonText(xtaJsonMember(pEntry, "created_at")) into tInfo["created"]
+   if tInfo["created"] is empty then
+      put xtaJsonText(xtaJsonMember(pEntry, "created")) into tInfo["created"]
+   end if
+   put xtaJsonText(xtaJsonMember(pEntry, "display_name")) into tInfo["name"]
+   put xtaJsonText(xtaJsonMember(pEntry, "max_input_tokens")) into tInfo["maxInput"]
+   put xtaJsonText(xtaJsonMember(pEntry, "max_tokens")) into tInfo["maxOutput"]
+   if xtaJsonType(xtaJsonGet(pEntry, "capabilities/effort")) is "object" then
+      put true into tInfo["effortKnown"]
+      repeat for each item tLevel in kEffortLevels
+         if xtaJsonText(xtaJsonGet(pEntry, "capabilities/effort/" & tLevel & "/supported")) is "true" then
+            put tLevel & comma after tEffort
+         end if
+      end repeat
+      delete the last char of tEffort
+      put tEffort into tInfo["effort"]
+   end if
+   if xtaJsonType(xtaJsonGet(pEntry, "capabilities/thinking")) is "object" then
+      put (xtaJsonText(xtaJsonGet(pEntry, "capabilities/thinking/types/adaptive/supported")) is "true") into tInfo["adaptive"]
+   end if
+   return tInfo
+end xtaModelInfo
 
 -- The model to use when the user has chosen none, from the provider's list
 -- (pIds, one per line in the provider's order; pCreated, when the provider
@@ -1530,7 +2021,7 @@ function xtaDefaultModel pProvider, pIds, pCreated
    return line 1 of pIds
 end xtaDefaultModel
 
--- The provider's current recommendations (October 2026), one per line, the
+-- The provider's current recommendations (December 2026), one per line, the
 -- one to begin with first: Anthropic's Sonnet for its balance of speed,
 -- cost and code, then Opus, Haiku and Fable; OpenAI's balanced model, then
 -- its flagship and its smallest. The model menu offers them before the
@@ -1538,8 +2029,8 @@ end xtaDefaultModel
 function xtaSuggestedModels pProvider
    switch pProvider
       case "anthropic"
-         return "claude-sonnet-5-5" & return & "claude-opus-5-5" & return & \
-               "claude-haiku-5-5" & return & "claude-fable-5-1"
+         return "claude-sonnet-5-6" & return & "claude-opus-5-6" & return & \
+               "claude-haiku-5-5" & return & "claude-fable-5-2"
       case "openai"
          return "gpt-6.1-sol" & return & "gpt-6-astra" & return & "gpt-6-luna"
    end switch
@@ -1550,10 +2041,45 @@ end xtaSuggestedModels
 -- (all of them before its list has come, when pIds is empty), then the
 -- rest of its list in alphabetical order. For a local server (none of the
 -- suggestions listed) that is its list, sorted.
-function xtaModelMenu pProvider, pIds
-   local tMenu, tId, tRest
+-- Anthropic's list is ordered by what it says itself, so that the menu is
+-- right when the suggestions here have grown old: Claude's models family
+-- by family (Sonnet, Opus, Haiku, Fable, Mythos: the order of the
+-- suggestions), the newest of a family first, by when the list says each
+-- was made (pInfo, as xtaParseModels gives it) and else in the list's
+-- order, which is newest first; then what else it lists, sorted.
+function xtaModelMenu pProvider, pIds, pInfo
+   local tMenu, tId, tRest, tRows, tRank, tRow
    if pIds is empty then
       return xtaSuggestedModels(pProvider)
+   end if
+   if pProvider is "anthropic" then
+      repeat for each line tId in pIds
+         put xtaClaudeFamily(tId) into tRank
+         if tRank > 0 then
+            put tRank & tab & pInfo[tId]["created"] & tab & tId & return after tRows
+         end if
+      end repeat
+   end if
+   if tRows is not empty then
+      delete the last char of tRows
+      set the itemDelimiter to tab
+      -- (a sort keeps the order of lines that are equal to it)
+      sort lines of tRows descending by item 2 of each
+      sort lines of tRows ascending numeric by item 1 of each
+      repeat for each line tRow in tRows
+         if item 3 of tRow is not among the lines of tMenu then
+            put item 3 of tRow & return after tMenu
+         end if
+      end repeat
+      repeat for each line tId in pIds
+         if tId is not empty and tId is not among the lines of tMenu and tId is not among the lines of tRest then
+            put tId & return after tRest
+         end if
+      end repeat
+      sort lines of tRest
+      put tRest after tMenu
+      delete the last char of tMenu
+      return tMenu
    end if
    repeat for each line tId in xtaSuggestedModels(pProvider)
       if tId is among the lines of pIds then
@@ -1571,16 +2097,58 @@ function xtaModelMenu pProvider, pIds
    return tMenu
 end xtaModelMenu
 
+-- Which of Claude's families a model is of, by its name, as a number in
+-- the order of the suggestions (Sonnet 1, Opus 2, Haiku 3, Fable 4, Mythos
+-- 5); 0 for a model that is of none
+private function xtaClaudeFamily pId
+   local tFamily, tRank
+   if not (pId contains "claude") then
+      return 0
+   end if
+   put 0 into tRank
+   repeat for each item tFamily in "sonnet,opus,haiku,fable,mythos"
+      add 1 to tRank
+      if pId contains tFamily then
+         return tRank
+      end if
+   end repeat
+   return 0
+end xtaClaudeFamily
+
 --------------------------------------------------------------------------------
 -- HTTP
 --
 -- One request at a time, through libURL (the engine's "post" and "get"),
 -- which waits for the answer while the IDE keeps handling events. The
--- httpHeaders and the socketTimeoutInterval are global, so both are set
--- only for the request and put back afterwards, the key never staying in
--- the httpHeaders. Returns an array: status (the HTTP status, or empty when
--- no answer came), body (the answer as text) and error (why there was no
--- answer).
+-- httpHeaders and the socketTimeoutInterval are global, and the
+-- httpHeaders carry the key. libURL copies them for a request as the
+-- request begins, before it first waits, so they are put back at once, by
+-- a message the engine delivers before any other (xtaHttpHold): no request
+-- that another script starts while this one waits carries the key. They
+-- used to stay set until the answer came, ten minutes or more, and a
+-- "load url" of any stack in that time took the key to its own server.
+-- (libURLSetCustomHTTPHeaders would carry it no better: it is one slot
+-- for all of libURL, taken by whichever request is written next, after
+-- the wait for the server's address, so another script's request could
+-- take all of it; and it replaces the whole head of the request, the
+-- step an HTTPS proxy needs too.) The socketTimeoutInterval is read by
+-- the engine every time libURL reads from the server, so it stays set
+-- until the answer has come. Returns an array: status (the HTTP status,
+-- or empty when no answer came), body (the answer as text), headers (the
+-- head of the answer, when libURL has it), error (why there was no answer)
+-- and stopped (true when xtaHttpCancel ended the request).
+
+-- While the httpHeaders hold a request's headers: what they held before,
+-- and the pending message that puts it back (xtaHttpRestore)
+local sHttpSaved, sHttpRestore
+-- The address of the request that is waiting for its answer (empty when
+-- none is), whether xtaHttpCancel ended it, and whether it ended any
+-- request since xtaAsk began
+local sHttpUrl, sHttpCancelled, sHttpStopAsked
+-- The headers of the request that is waiting for its answer, and the
+-- pending message that takes them out of libURL's record of the request
+-- meanwhile (xtaHttpForgetWaiting)
+local sHttpWaiting, sHttpForgetting
 
 function xtaHttpPost pUrl, pHeaders, pBody, pTimeout
    return xtaHttp("post", pUrl, pHeaders, pBody, pTimeout)
@@ -1591,12 +2159,24 @@ function xtaHttpGet pUrl, pHeaders, pTimeout
 end xtaHttpGet
 
 -- pTimeout: how many seconds the request may go without data, or empty
--- for kRequestTimeoutMilliseconds
-private function xtaHttp pMethod, pUrl, pHeaders, pBody, pTimeout
-   local tOldHeaders, tOldTimeout, tData, tResult, tError, tAnswer
-   put the httpHeaders into tOldHeaders
+-- for kRequestTimeoutMilliseconds. pSentOn is true for the one more
+-- request a "get" makes when the server sent it on (xtaSentOnTo)
+private function xtaHttp pMethod, pUrl, pHeaders, pBody, pTimeout, pSentOn
+   local tOldTimeout, tData, tResult, tError, tAnswer, tOuterUrl, tOuterCancelled, tCancelled, tOuterWaiting, tThere
    put the socketTimeoutInterval into tOldTimeout
-   set the httpHeaders to pHeaders
+   -- (a request made while another waits is refused by libURL at once: the
+   -- one that waits is still the one that xtaHttpCancel ends)
+   put sHttpUrl into tOuterUrl
+   put sHttpCancelled into tOuterCancelled
+   put word 1 to -1 of pUrl into sHttpUrl
+   put false into sHttpCancelled
+   put sHttpWaiting into tOuterWaiting
+   put pHeaders into sHttpWaiting
+   if sHttpForgetting is empty then
+      send "xtaHttpForgetWaiting" to me in 200 milliseconds
+      put the result into sHttpForgetting
+   end if
+   xtaHttpHold pHeaders
    if pTimeout is an integer and pTimeout > 0 then
       set the socketTimeoutInterval to pTimeout * 1000
    else
@@ -1613,8 +2193,28 @@ private function xtaHttp pMethod, pUrl, pHeaders, pBody, pTimeout
    catch tError
       put "error" && tError into tResult
    end try
-   set the httpHeaders to tOldHeaders
+   -- (for a request that ended before it ever waited)
+   xtaHttpRestore
    set the socketTimeoutInterval to tOldTimeout
+   xtaHttpForget pHeaders
+   put tOuterWaiting into sHttpWaiting
+   if sHttpWaiting is empty and sHttpForgetting is not empty then
+      cancel sHttpForgetting
+      put empty into sHttpForgetting
+   end if
+   put (sHttpCancelled is true) into tCancelled
+   put tOuterUrl into sHttpUrl
+   put tOuterCancelled into sHttpCancelled
+
+   -- Sent on to another address of the same server: asked again there, as
+   -- the first time, key and all. Once only: when that address sends the
+   -- request on too, the key goes no further.
+   if pMethod is "get" and pSentOn is not true and not tCancelled then
+      put xtaSentOnTo(pUrl, tResult) into tThere
+      if tThere is not empty then
+         return xtaHttp(pMethod, tThere, pHeaders, empty, pTimeout, true)
+      end if
+   end if
 
    -- libURL leaves the result empty for a success; an HTTP error answer
    -- gives "error <status> <reason>" with the answer's body in "it".
@@ -1626,8 +2226,20 @@ private function xtaHttp pMethod, pUrl, pHeaders, pBody, pTimeout
       put word 2 of tResult into tAnswer["status"]
    else
       put empty into tAnswer["status"]
-      if tResult contains "timeout" then
+      if tCancelled then
+         put true into tAnswer["stopped"]
+         put "The request was stopped." into tAnswer["error"]
+      else if tResult contains "timeout" then
          put "The server did not answer in time." into tAnswer["error"]
+      else if tResult contains "Previous request not completed" then
+         -- libURL waits for one answer at a time: another script's "get
+         -- url" or "post", or a request of the assistant's own, is waiting
+         put "The IDE is still waiting for the answer to another request to the web, and it can wait for only one at a time. Try again when that one is done." into tAnswer["error"]
+      else if word 2 to 3 of tResult is "Redirect failed" then
+         -- libURL follows a redirect with a request of its own, which goes
+         -- with the user's headers and not with the key ("error Redirect
+         -- failed <address> - <why>")
+         put "The server sent the request on to another address," && word 4 of tResult & ", where it failed. The API key is not sent on to another address: if that address is right, change the base URL in the settings to match it." into tAnswer["error"]
       else
          put "The server could not be reached:" && line 1 of tResult into tAnswer["error"]
       end if
@@ -1638,8 +2250,198 @@ private function xtaHttp pMethod, pUrl, pHeaders, pBody, pTimeout
    catch tError
       put tData into tAnswer["body"]
    end try
+   put xtaHttpAnswerHead(tAnswer["status"]) into tAnswer["headers"]
    return tAnswer
 end xtaHttp
+
+-- Where the server sent the request for pUrl on to, when that is another
+-- address of the same server (the same scheme, host and port), which is
+-- to be asked with the key as pUrl was; empty when the request was not
+-- sent on, and when it was to any other address: the key never goes there.
+-- pResult is what libURL said. It follows the server with a request of its
+-- own, which has no key, and gives the address when that fails ("error
+-- Redirect failed <address> - <why>"); an answer without the key is as
+-- good as any. A 308 it does not follow: the address is then in the head
+-- of the answer. (Up to 0.2.9 libURL's own request had the key, for
+-- whatever address the server named.)
+private function xtaSentOnTo pUrl, pResult
+   local tThere, tServer, tRoot
+   if word 1 to 3 of pResult is "error Redirect failed" then
+      put word 4 of pResult into tThere
+   else if word 1 to 2 of pResult is "error 308" then
+      put word 1 of xtaHeaderValue(xtaHttpAnswerHead(308), "Location") into tThere
+   end if
+   put xtaServerOf(pUrl) into tServer
+   if tThere is empty or tServer is empty then
+      return empty
+   end if
+   -- (a path alone is on the server that said it)
+   if char 1 of tThere is "/" and char 2 of tThere is not "/" and matchText(pUrl, "^([^:/]+://[^/]+)", tRoot) then
+      return tRoot & tThere
+   end if
+   if xtaServerOf(tThere) is tServer then
+      return tThere
+   end if
+   return empty
+end xtaSentOnTo
+
+-- The scheme, the host and the port of a URL as one text to compare
+-- ("https://api.example.com:443"); empty for one that is not written
+-- plainly, as with a user's name in it, where another reader could see
+-- another host
+private function xtaServerOf pUrl
+   local tScheme, tHost, tPort
+   if not matchText(toLower(pUrl), "^(https?)://([a-z0-9._-]+)(:[0-9]+)?(/.*)?$", tScheme, tHost, tPort) then
+      return empty
+   end if
+   if tPort is empty then
+      if tScheme is "https" then
+         put ":443" into tPort
+      else
+         put ":80" into tPort
+      end if
+   end if
+   return tScheme & "://" & tHost & tPort
+end xtaServerOf
+
+-- The head of the answer that just came with pStatus, as libURL keeps it
+-- (the status line, then the headers); empty where libURL keeps none, or
+-- when what it keeps is the head of another answer
+private function xtaHttpAnswerHead pStatus
+   local tHead, tError
+   try
+      put libURLLastRHHeaders() into tHead
+   catch tError
+      return empty
+   end try
+   if word 2 of line 1 of tHead is not pStatus then
+      return empty
+   end if
+   return tHead
+end xtaHttpAnswerHead
+
+-- Ends the request that is waiting for its answer, for Stop: libURL closes
+-- its connection and the request returns at once, "stopped". True when
+-- libURL was asked to; false when no request is waiting, or libURL has no
+-- way to end one (Stop then takes effect when the answer has come, as
+-- before). Asked while the connection is still being made, libURL does
+-- nothing yet: it can be asked again.
+function xtaHttpCancel
+   local tError
+   if sHttpUrl is empty then
+      return false
+   end if
+   try
+      ulCancelRequest sHttpUrl
+   catch tError
+      return false
+   end try
+   put true into sHttpCancelled
+   put true into sHttpStopAsked
+   return true
+end xtaHttpCancel
+
+-- Sets the httpHeaders to pHeaders for the request that begins next, and
+-- queues the message that puts back what they held. The message is due a
+-- day ago, so it is the first the engine delivers when libURL first waits,
+-- ahead of anything another script has pending; by then libURL has copied
+-- the headers for this request.
+private command xtaHttpHold pHeaders
+   local tError
+   if sHttpRestore is empty then
+      put the httpHeaders into sHttpSaved
+   else
+      -- (the last request's message has not run: what was saved then is
+      -- still what to put back)
+      cancel sHttpRestore
+   end if
+   set the httpHeaders to pHeaders
+   try
+      send "xtaHttpRestore" to me in -86400 seconds
+      put the result into sHttpRestore
+   catch tError
+      -- (an engine that takes no time in the past)
+      send "xtaHttpRestore" to me in 0 milliseconds
+      put the result into sHttpRestore
+   end try
+end xtaHttpHold
+
+-- Puts back what the httpHeaders held before a request: the message of
+-- xtaHttpHold, and called when a request has ended. Once they are put
+-- back, it does nothing: what another script set during the wait stays.
+on xtaHttpRestore
+   if sHttpRestore is empty then
+      exit xtaHttpRestore
+   end if
+   cancel sHttpRestore
+   put empty into sHttpRestore
+   set the httpHeaders to sHttpSaved
+   put empty into sHttpSaved
+end xtaHttpRestore
+
+-- libURL keeps the head of the last request it wrote, which any script can
+-- read with libURLLastHTTPHeaders(). When that is still a request of
+-- pHeaders, takes out of it every line of pHeaders but the ones known to
+-- hold nothing of the user's (so a header added later is taken out too).
+-- Where libURL has no such record, or no way to change it, nothing is done.
+private command xtaHttpForget pHeaders
+   local tSecret, tLine, tName, tLast, tKept, tFound, tError
+   set the itemDelimiter to ":"
+   repeat for each line tLine in pHeaders
+      put word 1 to -1 of item 1 of tLine into tName
+      if tName is empty or tName is among the items of "Content-Type:Accept:Connection:anthropic-version:anthropic-beta" then
+         next repeat
+      end if
+      put true into tSecret[word 1 to -1 of tLine]
+   end repeat
+   if the number of elements of tSecret is 0 then
+      exit xtaHttpForget
+   end if
+   try
+      put libURLLastHTTPHeaders() into tLast
+   catch tError
+      exit xtaHttpForget
+   end try
+   put false into tFound
+   repeat for each line tLine in tLast
+      if tSecret[word 1 to -1 of tLine] is true then
+         put true into tFound
+      else
+         put tLine & return after tKept
+      end if
+   end repeat
+   if not tFound then
+      exit xtaHttpForget
+   end if
+   delete the last char of tKept
+   try
+      ulExtSetLastHTTPHeaders tKept
+   catch tError
+   end try
+   try
+      -- (a libURL without that handler keeps the record in this property)
+      if libURLLastHTTPHeaders() is not tKept then
+         set the lastHTTPHeaders of stack "revLibURL" to tKept
+      end if
+   catch tError
+   end try
+end xtaHttpForget
+
+-- libURL writes that record when it writes the request, and the answer
+-- can be minutes away: all that time any script could read the key there.
+-- While a request waits for its answer, this message looks five times a
+-- second and takes out of the record what xtaHttpForget takes out when
+-- the answer has come. (It goes on looking until then, so that a request
+-- libURL had to write a second time is covered too.)
+on xtaHttpForgetWaiting
+   put empty into sHttpForgetting
+   if sHttpWaiting is empty then
+      exit xtaHttpForgetWaiting
+   end if
+   xtaHttpForget sHttpWaiting
+   send "xtaHttpForgetWaiting" to me in 200 milliseconds
+   put the result into sHttpForgetting
+end xtaHttpForgetWaiting
 
 -- How many seconds a request may go without data: pTimeout when the user
 -- set it; otherwise kRequestTimeoutMilliseconds, or longer for a request
@@ -1667,7 +2469,15 @@ end xtaRequestWait
 function xtaAsk pSettings, pSystem, pTurns, pTools
    local tProvider, tHeaders, tBody, tAnswer, tReply, tError, tTokensName, tContext
    put pSettings["provider"] into tProvider
+   put false into sHttpStopAsked
    put xtaEnsureContext(pSettings) into tContext
+   if sHttpStopAsked is true then
+      -- Stopped while the model was being loaded: nothing more is sent
+      put false into tReply["ok"]
+      put true into tReply["stopped"]
+      put "The request was stopped." into tReply["error"]
+      return tReply
+   end if
    -- OpenAI's own API takes the limit as max_completion_tokens (its newer
    -- models refuse max_tokens); a server of the user's own, as max_tokens
    if tProvider is "openai" and pSettings["baseUrl"] is not empty then
@@ -1687,8 +2497,21 @@ function xtaAsk pSettings, pSystem, pTurns, pTools
    if tAnswer["status"] is empty then
       put false into tReply["ok"]
       put tAnswer["error"] into tReply["error"]
+      if tAnswer["stopped"] is true then
+         put true into tReply["stopped"]
+         return tReply
+      end if
    else
       put xtaParseReply(tProvider, tAnswer["status"], tAnswer["body"]) into tReply
+   end if
+   if tReply["ok"] is not true then
+      -- Whether asking again in a moment may help, and how long the
+      -- provider says to wait (xtaRetryWait)
+      put xtaRetryable(tAnswer["status"], tAnswer["headers"], tAnswer["body"]) into tReply["retry"]
+      put xtaRetryAfter(tAnswer["headers"]) into tReply["retryAfter"]
+      if tReply["retry"] is true and tReply["retryAfter"] is a number and tReply["retryAfter"] > kRetryLongestSeconds then
+         put return & "The provider says to wait" && xtaRetrySeconds(tReply["retryAfter"]) && "seconds before the next request." after tReply["error"]
+      end if
    end if
    if tReply["ok"] is not true and tProvider is "openai" then
       -- Why the model was not loaded with the context asked for says more
@@ -1705,7 +2528,97 @@ function xtaAsk pSettings, pSystem, pTurns, pTools
    return tReply
 end xtaAsk
 
--- The model names the provider offers, as xtaParseModels returns them.
+-- Whether a request that was answered with pStatus may be asked again in a
+-- moment: when the provider had too many requests (429), had an error of
+-- its own or was not ready (500, 502, 503, 504; a server of the user's own
+-- answers 503 while its model loads) or was overloaded (529). Its
+-- "x-should-retry" header decides when it sends one. A request it refused
+-- (400, 401, 403, 404) is never asked again, nor is one refused because
+-- the account is out of credit or over its spending limit, and neither is
+-- one that got no answer.
+private function xtaRetryable pStatus, pHeaders, pBody
+   local tShould
+   if pStatus is empty or pStatus is among the items of "400,401,403,404" then
+      return false
+   end if
+   put xtaHeaderValue(pHeaders, "x-should-retry") into tShould
+   if tShould is "true" or tShould is "false" then
+      return tShould
+   end if
+   if pStatus is not among the items of "429,500,502,503,504,529" then
+      return false
+   end if
+   -- (by the provider's names for it, "billing_not_active" and the like:
+   -- the words of a plain "too many requests" may name the billing page)
+   if pStatus is 429 and (pBody contains "insufficient_quota" or pBody contains "spend_limit" or pBody contains "billing_") then
+      return false
+   end if
+   return true
+end xtaRetryable
+
+-- How many seconds the answer's headers say to wait before the next
+-- request ("retry-after-ms", or "retry-after" when it is a number), or empty
+private function xtaRetryAfter pHeaders
+   local tValue
+   put xtaHeaderValue(pHeaders, "retry-after-ms") into tValue
+   if tValue is a number and tValue >= 0 then
+      return tValue / 1000
+   end if
+   put xtaHeaderValue(pHeaders, "retry-after") into tValue
+   if tValue is a number and tValue >= 0 then
+      return tValue
+   end if
+   return empty
+end xtaRetryAfter
+
+-- pSeconds as whole seconds, rounded up
+private function xtaRetrySeconds pSeconds
+   if trunc(pSeconds) < pSeconds then
+      return trunc(pSeconds) + 1
+   end if
+   return trunc(pSeconds)
+end xtaRetrySeconds
+
+-- The value of the header pName in the head of an answer, or empty
+private function xtaHeaderValue pHeaders, pName
+   local tLine
+   repeat for each line tLine in pHeaders
+      if tLine begins with (pName & ":") then
+         replace numToChar(13) with empty in tLine
+         return word 1 to -1 of (char (the number of chars of pName + 2) to -1 of tLine)
+      end if
+   end repeat
+   return empty
+end xtaHeaderValue
+
+-- How many seconds to wait before a request that failed is asked again, or
+-- empty when it is not to be. pReply is what xtaAsk returned (its "retry"
+-- says whether asking again may help, its "retryAfter" how long the
+-- provider says to wait), and pTries how often the request was asked again
+-- already: after kRetryTimes it is not. Without word from the provider the
+-- wait is 2, 4 and then 8 seconds.
+function xtaRetryWait pReply, pTries
+   if pReply["ok"] is true or pReply["retry"] is not true then
+      return empty
+   end if
+   if pTries is not an integer or pTries < 0 then
+      put 0 into pTries
+   end if
+   if pTries >= kRetryTimes then
+      return empty
+   end if
+   if pReply["retryAfter"] is a number and pReply["retryAfter"] > 0 then
+      if pReply["retryAfter"] > kRetryLongestSeconds then
+         return empty
+      end if
+      return max(1, xtaRetrySeconds(pReply["retryAfter"]))
+   end if
+   return 2 ^ (pTries + 1)
+end xtaRetryWait
+
+-- The model names the provider offers, as xtaParseModels returns them; and
+-- with "stopped" true, beside the "error", when xtaHttpCancel ended the
+-- request, for Stop
 function xtaListModels pSettings
    local tProvider, tHeaders, tAnswer, tResult, tError, tTimeout
    put pSettings["provider"] into tProvider
@@ -1725,6 +2638,10 @@ function xtaListModels pSettings
    put empty into tHeaders
    if tAnswer["status"] is empty then
       put tAnswer["error"] into tResult["error"]
+      if tAnswer["stopped"] is true then
+         put true into tResult["stopped"]
+         return tResult
+      end if
    else
       put xtaParseModels(tProvider, tAnswer["status"], tAnswer["body"]) into tResult
    end if
@@ -1817,9 +2734,18 @@ function xtaXTalkBlocks pBlocks
    return tBlocks
 end xtaXTalkBlocks
 
+-- The two lines of a guide file around what holds only in OXT-Beyond. The
+-- model is given what is between them in OXT-Beyond alone, and the two
+-- lines themselves in no IDE (xtaGuideForHost).
+constant kGuideBeyondFrom = "<!-- OXT-Beyond only: from here -->"
+constant kGuideBeyondTo = "<!-- OXT-Beyond only: to here -->"
+
 -- The guide the assistant is given first (xtalk-guide.md in the plugin's
 -- folder), or empty when it cannot be read. It is plain ASCII text; the
--- line endings are made returns, whatever the file has.
+-- line endings are made returns, whatever the file has. The plugin also
+-- runs in other IDEs than OXT-Beyond, so the file does not say which one
+-- it is in: what it says of OXT-Beyond alone is left out elsewhere, and
+-- its last line here names the IDE (xtaGuideForHost).
 function xtaReadGuide pPath
    local tData, tText
    if there is not a file pPath then
@@ -1832,8 +2758,60 @@ function xtaReadGuide pPath
    put textDecode(tData, "UTF-8") into tText
    replace crlf with return in tText
    replace numToChar(13) with return in tText
-   return word 1 to -1 of tText
+   return xtaGuideForHost(word 1 to -1 of tText)
 end xtaReadGuide
+
+-- A guide's text as the model is to read it in this IDE: the lines between
+-- the two marker lines are kept in OXT-Beyond and left out in any other
+-- IDE, the marker lines are left out everywhere, and one last line names
+-- the IDE (xtaHostLine). A text with only one of the two lines, or with
+-- them the wrong way round, keeps all its other lines.
+function xtaGuideForHost pText
+   local tFrom, tTo, tKeep, tSkipping, tLine, tOut
+   put offset(kGuideBeyondFrom, pText) into tFrom
+   put offset(kGuideBeyondTo, pText) into tTo
+   put (xtaHostName() is "OXT-Beyond") or tFrom is 0 or tTo < tFrom into tKeep
+   put false into tSkipping
+   repeat for each line tLine in pText
+      if word 1 to -1 of tLine is kGuideBeyondFrom then
+         put not tKeep into tSkipping
+         next repeat
+      end if
+      if word 1 to -1 of tLine is kGuideBeyondTo then
+         put false into tSkipping
+         next repeat
+      end if
+      if not tSkipping then
+         put tLine & return after tOut
+      end if
+   end repeat
+   put word 1 to -1 of tOut into tOut
+   if tOut is empty then
+      return empty
+   end if
+   return tOut & return & return & xtaHostLine()
+end xtaGuideForHost
+
+-- The sentence that tells the model which IDE this is, its engine's version
+-- and the platform. It is the same for every request of a session (no time
+-- and no date), so that a provider which keeps the text before a
+-- conversation from one request to the next still can.
+function xtaHostLine
+   return "This IDE is " & xtaHostName() & ", with engine " & the version & ", on " & xtaPlatformName(the platform) & "."
+end xtaHostLine
+
+-- A platform as people call it, from what the platform gives
+function xtaPlatformName pPlatform
+   switch pPlatform
+      case "MacOS"
+         return "macOS"
+      case "Win32"
+         return "Windows"
+      case "HTML5"
+         return "the web (HTML5, in a browser)"
+   end switch
+   return pPlatform
+end xtaPlatformName
 
 -- The short guide: what the assistant is told before the conversation when
 -- the guide cannot be read, or when the user asks for the short one (for a
@@ -1843,12 +2821,17 @@ end xtaReadGuide
 -- brackets are those of xtalk-suite's docs/OXT-ENGINE-NOTES.md, where each
 -- one is recorded. Where OXT-Beyond has changed what those notes saw, the
 -- advice still holds and says so (3.2: README.md, 0.2.4-rc.7; a throw in a
--- catch block reached the caller on 0.2.5-rc.1), or asks only for the safe
--- form (2.5: this engine's and and or stop early, by engine/src/operator.cpp).
+-- catch block reached the caller on 0.2.5-rc.1). What the notes have since
+-- corrected is told as they now have it: and and or stop early (2.5, and the
+-- Dictionary's entries for them), so no line asks for a guard in an if of
+-- its own; a repeat with a step is not ignored, it can run once more, past
+-- its end (3.1; tests/lcs/xtalkassistant/guide.livecodescript runs both).
+-- It does not say which IDE it is given in, since the plugin runs in more
+-- than one: its last line does (xtaHostLine).
 function xtaSystemPrompt
    local tPrompt
-   put "You are the xTalk Assistant inside " & xtaHostName() & ", a free development environment" && \
-         "that continues OpenXTalk Lite and LiveCode Community 9.x. Its users build" && \
+   put "You are the xTalk Assistant, inside an IDE of the family of LiveCode Community 9," && \
+         "OpenXTalk and OXT-Beyond; the last line says which. Its users build" && \
          "programs from stacks, cards and controls (buttons, fields, graphics, images," && \
          "groups, widgets) and script them in xTalk Script, the English-like language" && \
          "of the HyperCard tradition that LiveCode calls LiveCode Script. Call it xTalk" && \
@@ -1861,11 +2844,12 @@ function xtaSystemPrompt
    put "- Say which object each script belongs to (the button, the card, the stack)." & return after tPrompt
    put "- Declare every variable with local, and every script-level local or constant" && \
          "above the first handler that uses it: an undeclared name is not an error, it" && \
-         "evaluates to its own name (1.2, 2.1). Constants must be literal values (1.3)." & return after tPrompt
-   put "- Use only straight ASCII quotes; curly quotes stop a script from compiling," && \
-         "even in a comment (1.4)." & return after tPrompt
-   put "- Put a guard (is a number, there is a ...) in its own if before the expression" && \
-         "it protects, rather than relying on and or or to skip their second operand (2.5)." & return after tPrompt
+         "evaluates to its own name (1.2, 2.1). A constant's value is a number or a" && \
+         "quoted text; one bare word there is that word, not its value (1.3)." & return after tPrompt
+   put "- Use only straight ASCII quotes; curly quotes stop a script from compiling" && \
+         "on OpenXTalk, even in a comment (1.4)." & return after tPrompt
+   put "- repeat with i = 1 to 6 step 2 runs with i as 1, 3, 5 and then 7: end the range" && \
+         "on a value the counter reaches, or use repeat while (3.1)." & return after tPrompt
    put "- Write a call to a command with no parameters without brackets: myCommand," && \
          "not myCommand() (3.3)." & return after tPrompt
    put "- To pass an error on from a catch block, keep it in a variable and throw after" && \
@@ -1878,7 +2862,8 @@ function xtaSystemPrompt
    put "- If you are not sure a command, function or property exists in xTalk Script," && \
          "say so rather than inventing one." & return & return after tPrompt
    put "Keep explanations short and plain. When the user shares a script, refer to" && \
-         "its handlers by name." after tPrompt
+         "its handlers by name." & return & return after tPrompt
+   put xtaHostLine() after tPrompt
    return tPrompt
 end xtaSystemPrompt
 
@@ -2492,6 +3477,43 @@ private function xtaEditDistance pA, pB, pLimit
    return tPrev[tLenB]
 end xtaEditDistance
 
+-- The Dictionary's libraries. The IDE files the language itself under
+-- "LiveCode Script" and the language extensions are written in under
+-- "LiveCode Builder"; the model is told of them as xTalk Script and xTalk
+-- Builder (xtaDictionaryLibraryName). Every other library has the name of
+-- its extension ("JSON Library", "Data Grid").
+constant kDictionaryMainLibrary = "LiveCode Script"
+constant kDictionaryBuilderLibrary = "LiveCode Builder"
+-- The most lines a search of the Dictionary gives, the most entries named
+-- as nearest a term that has none, how much of a summary a line shows, and
+-- the most libraries the answer for a term with no entry names
+constant kDictionaryListLines = 25
+constant kDictionaryNearLines = 8
+constant kDictionarySummaryChars = 200
+constant kDictionaryMaxLibraryNames = 100
+-- The first version of OXT-Beyond's engine (LiveCode Community 9 ended at
+-- 9.6): an entry introduced in it or later is new in OXT-Beyond
+constant kDictionaryNewMajor = 9
+constant kDictionaryNewMinor = 7
+-- What it costs an entry in a search not to have one of the words: the
+-- least for a word that one entry in twenty or more has ("file", "text"),
+-- more for a word that fewer have, and the most for one that fewer than
+-- one entry in a hundred has ("random", "email"), because such a word says
+-- most of what is looked for. Each is more than any way of having the
+-- word costs in a search (xtaDictionaryWordScore).
+constant kDictionaryMissCommon = 62000
+constant kDictionaryMissFewer = 80000
+constant kDictionaryMissRare = 100000
+-- The words that say nothing of what is looked for: of several words in a
+-- search, these are not looked for
+constant kDictionarySmallWords = "a,an,the,to,of,in,on,at,by,as,for,with,from,into,and,or,how,what,is,are,it,do,does,i,my,can,you"
+-- The names of the comparison operators as the Dictionary files them
+-- (xtaDictionarySigns has them as they are written in a script)
+constant kDictionaryFiledSigns = "&lt;,&gt;,&lt;=,&gt;=,&lt;&gt;"
+-- The Dictionary's index (xtaDictionaryIndex), kept until the Dictionary
+-- changes
+local sDictionaryIndex
+
 -- The Dictionary's entries for pTerm, as the IDE's ideDocsFetchLCSData gives
 -- them (keys 1 to N, each an array with "display name", "Type", "Summary",
 -- "Syntax" 1 to N, "params" 1 to N with "name", "type" and "description",
@@ -2499,8 +3521,13 @@ end xtaEditDistance
 -- "Example" 1 to N, "Synonyms" 1 to N, "References" (by kind, 1 to N),
 -- "Introduced", "Platforms" 1 to N and "Changes"), as text for the model.
 -- The Dictionary writes a word that is another entry <thus>; that is kept.
+-- It writes < and > themselves as &lt; and &gt;: names, syntax and examples
+-- have them as a script does (xtaDictionarySigns).
+-- An entry of another library than xTalk Script itself (its "library", as
+-- ideDocsFetchScriptData and ideDocsFetchLibraryEntries give it) names it
+-- after its type: "JsonImport (handler, JSON Library)".
 function xtaDictionaryText pTerm, pEntries
-   local tCount, tText, tIndex
+   local tCount, tText, tIndex, tLibrary, tBuilder
    put the number of elements of pEntries into tCount
    if tCount is 0 then
       return "The Dictionary has no entry for" && quote & pTerm & quote & \
@@ -2512,21 +3539,70 @@ function xtaDictionaryText pTerm, pEntries
       put "The Dictionary has" && tCount && "entries for" && quote & pTerm & quote into tText
    end if
    put " (a word in <angle brackets> in its text is the name of another entry):" & return after tText
+   put false into tBuilder
    repeat with tIndex = 1 to tCount
+      put xtaDictionaryEntryLibrary(pEntries[tIndex]) into tLibrary
+      if pEntries[tIndex]["library"] is kDictionaryBuilderLibrary then
+         put true into tBuilder
+      end if
       if tIndex > kDictionaryMaxEntries or the number of chars of tText > kReadMaxChars then
-         put return & "Also:" && pEntries[tIndex]["display name"] && "(" & pEntries[tIndex]["Type"] & ")" after tText
+         if tLibrary is empty then
+            put return & "Also:" && xtaDictionarySigns(pEntries[tIndex]["display name"]) && "(" & pEntries[tIndex]["Type"] & ")" after tText
+         else
+            put return & "Also:" && xtaDictionarySigns(pEntries[tIndex]["display name"]) && "(" & xtaDictionaryKind(pEntries[tIndex]["Type"], tLibrary) & ")" after tText
+         end if
       else
          put return & xtaDictionaryEntry(pEntries[tIndex]) after tText
       end if
    end repeat
+   if tBuilder then
+      put return & "xTalk Builder is the language extensions are written in, not xTalk Script: its entries are not for a stack's scripts." after tText
+   end if
    return tText
 end xtaDictionaryText
 
+-- The library an entry is of, as the model is told it; empty for an entry
+-- of xTalk Script itself, and for one that names no library, whose text
+-- stays as it always was
+private function xtaDictionaryEntryLibrary pEntry
+   local tLibrary
+   put pEntry["library"] into tLibrary
+   if tLibrary is an array or tLibrary is empty or tLibrary is kDictionaryMainLibrary then
+      return empty
+   end if
+   return xtaDictionaryLibraryName(tLibrary)
+end xtaDictionaryEntryLibrary
+
+-- What goes in brackets after an entry's name: its type and its library,
+-- whichever it has
+private function xtaDictionaryKind pType, pLibrary
+   if pType is empty then
+      return pLibrary
+   end if
+   if pLibrary is empty then
+      return pType
+   end if
+   return pType & ", " & pLibrary
+end xtaDictionaryKind
+
+-- pText with the signs the Dictionary writes as HTML does, &lt; for < and
+-- its like, as they are written in a script. It is for names, syntax and
+-- examples. In an entry's text <p> is the name of another entry and
+-- &lt;p&gt; a tag, so there they tell the two apart.
+private function xtaDictionarySigns pText
+   replace "&lt;" with "<" in pText
+   replace "&gt;" with ">" in pText
+   replace "&quot;" with quote in pText
+   replace "&#44;" with comma in pText
+   return pText
+end xtaDictionarySigns
+
 private function xtaDictionaryEntry pEntry
-   local tText, tIndex, tKey, tKeys, tList, tName, tSeen, tDescription
-   put pEntry["display name"] into tText
-   if pEntry["Type"] is not empty then
-      put " (" & pEntry["Type"] & ")" after tText
+   local tText, tIndex, tKey, tKeys, tList, tName, tSeen, tDescription, tKind, tSign
+   put xtaDictionarySigns(pEntry["display name"]) into tText
+   put xtaDictionaryKind(pEntry["Type"], xtaDictionaryEntryLibrary(pEntry)) into tKind
+   if tKind is not empty then
+      put " (" & tKind & ")" after tText
    end if
    put return after tText
    if pEntry["Summary"] is not empty then
@@ -2535,7 +3611,7 @@ private function xtaDictionaryEntry pEntry
    if the number of elements of pEntry["Syntax"] > 0 then
       put "Syntax:" & return after tText
       repeat with tIndex = 1 to the number of elements of pEntry["Syntax"]
-         put xtaIndent(pEntry["Syntax"][tIndex]) & return after tText
+         put xtaIndent(xtaDictionarySigns(pEntry["Syntax"][tIndex])) & return after tText
       end repeat
    end if
    if the number of elements of pEntry["params"] > 0 then
@@ -2561,13 +3637,22 @@ private function xtaDictionaryEntry pEntry
    end if
    if pEntry["Description"] is not empty then
       put pEntry["Description"] into tDescription
+      -- The name of an operator, in its angle brackets, as the sign alone:
+      -- <&lt;> is easier to read as < than as <<>. In the entry of such an
+      -- operator the rest of the signs are the operator too.
+      repeat for each item tSign in kDictionaryFiledSigns
+         replace "<" & tSign & ">" with xtaDictionarySigns(tSign) in tDescription
+      end repeat
+      if pEntry["display name"] is among the items of kDictionaryFiledSigns then
+         put xtaDictionarySigns(tDescription) into tDescription
+      end if
       if the number of chars of tDescription > kDictionaryMaxDescription then
          put char 1 to kDictionaryMaxDescription of tDescription & " ... (the rest is left out)" into tDescription
       end if
       put "Description:" & return & tDescription & return after tText
    end if
    repeat with tIndex = 1 to min(kDictionaryMaxExamples, the number of elements of pEntry["Example"])
-      put "Example:" & return & xtaIndent(pEntry["Example"][tIndex]) & return after tText
+      put "Example:" & return & xtaIndent(xtaDictionarySigns(pEntry["Example"][tIndex])) & return after tText
    end repeat
    if the number of elements of pEntry["Synonyms"] > 0 then
       put empty into tList
@@ -2575,7 +3660,7 @@ private function xtaDictionaryEntry pEntry
          if tList is not empty then
             put ", " after tList
          end if
-         put pEntry["Synonyms"][tIndex] after tList
+         put xtaDictionarySigns(pEntry["Synonyms"][tIndex]) after tList
       end repeat
       put "Synonyms:" && tList & return after tText
    end if
@@ -2585,7 +3670,7 @@ private function xtaDictionaryEntry pEntry
       put empty into tList
       repeat for each line tKey in tKeys
          repeat with tIndex = 1 to the number of elements of pEntry["References"][tKey]
-            put tKey && pEntry["References"][tKey][tIndex] into tName
+            put tKey && xtaDictionarySigns(pEntry["References"][tKey][tIndex]) into tName
             if tSeen[tName] is true then
                next repeat
             end if
@@ -2608,6 +3693,1021 @@ private function xtaDictionaryEntry pEntry
    end if
    return tText
 end xtaDictionaryEntry
+
+--------------------------------------------------------------------------------
+-- The Dictionary, every library of it
+--
+-- The Dictionary tool of both plugins (the assistant's own and the MCP
+-- bridge's lookup_dictionary) is xtaDictionaryLookup. It reads the IDE's
+-- documentation library (the ideDocsFetch... functions of
+-- revIDEDocumentationLibrary, which LiveCode 9.6.3's IDE has too), every
+-- call inside try: where one is missing or fails, the lookup does what it
+-- can with the rest, and at the least what it did before, when it read
+-- xTalk Script's entries alone. Nothing here changes anything.
+--
+-- The index is one line for each entry of each library: its name, type,
+-- library, synonyms, the version it was introduced in, its tags and its
+-- summary, with tabs between them (xtaDictionaryIndexLine). The ranking
+-- and the answers work on those lines, so they can be tried without an
+-- IDE, on lines made up for the purpose.
+
+-- What the Dictionary tool answers. pTerm: the name of an entry, to read
+-- it whole. pSearch: words to find entries by, in their names and
+-- summaries, for a short list of them. pType, pLibrary (a library's name or
+-- part of it) and pNewOnly (true: only entries new in OXT-Beyond's engine)
+-- narrow a search, and with no words they list what they leave. A term
+-- wins over a search; with pLibrary it is read from that library, which is
+-- how to read a library's entry of a name xTalk Script has too. Returns
+-- "text" (for the model), "error" (true when it could not be done),
+-- "found" (how many entries) and "summary" (one line for the assistant's
+-- window).
+function xtaDictionaryLookup pTerm, pSearch, pType, pLibrary, pNewOnly
+   local tTerm, tSearch, tKind, tLibrary, tNewOnly, tAnswer
+   put word 1 to -1 of pTerm into tTerm
+   put xtaDictionarySigns(word 1 to -1 of pSearch) into tSearch
+   put word 1 to -1 of pType into tKind
+   put word 1 to -1 of pLibrary into tLibrary
+   put (pNewOnly is true or pNewOnly is "yes" or pNewOnly is 1) into tNewOnly
+   if tTerm is not empty then
+      return xtaDictionaryTermAnswer(tTerm, tLibrary)
+   end if
+   if tSearch is not empty or tKind is not empty or tLibrary is not empty or tNewOnly then
+      return xtaDictionarySearchAnswer(tSearch, tKind, tLibrary, tNewOnly)
+   end if
+   put "Give term, the name of an entry to read (topStack, not the topStack), or search, a word or two to find entries by." into tAnswer["text"]
+   put true into tAnswer["error"]
+   put 0 into tAnswer["found"]
+   put "Looked up nothing in the Dictionary" into tAnswer["summary"]
+   return tAnswer
+end xtaDictionaryLookup
+
+-- The entry named pTerm: xTalk Script's, as the lookup always gave it, or
+-- when it has none, that of any other library. With pLibrary (a library's
+-- name or part of it), the entry of that library: a widget's "enabled" is
+-- read no other way, because xTalk Script has an entry of the name too.
+-- When that library has none of the name, the answer is as without it,
+-- and says so. After xTalk Script's entry one line says which libraries
+-- have the name too.
+private function xtaDictionaryTermAnswer pTerm, pLibrary
+   local tTerm, tEntries, tError, tAnswer, tAlso
+   put pTerm into tTerm
+   put 0 into tAnswer["found"]
+   if pLibrary is not empty then
+      put xtaDictionaryEntriesNamed(tTerm, toLower(pLibrary), false) into tEntries
+      if the number of elements of tEntries is 0 and word 1 of tTerm is "the" and the number of words of tTerm > 1 then
+         put word 2 to -1 of tTerm into tTerm
+         put xtaDictionaryEntriesNamed(tTerm, toLower(pLibrary), false) into tEntries
+      end if
+      if the number of elements of tEntries > 0 then
+         put false into tAnswer["error"]
+         put the number of elements of tEntries into tAnswer["found"]
+         put xtaDictionaryText(tTerm, tEntries) into tAnswer["text"]
+         put "Looked up" && quote & tTerm & quote && "in the Dictionary" into tAnswer["summary"]
+         return tAnswer
+      end if
+      put pTerm into tTerm
+   end if
+   try
+      put xtaDictionaryScriptEntries(tTerm) into tEntries
+      -- "the topStack" is the entry "topStack"
+      if the number of elements of tEntries is 0 and word 1 of tTerm is "the" and the number of words of tTerm > 1 then
+         put word 2 to -1 of tTerm into tTerm
+         put xtaDictionaryScriptEntries(tTerm) into tEntries
+      end if
+   catch tError
+      put "The Dictionary cannot be read here." into tAnswer["text"]
+      put true into tAnswer["error"]
+      put "Could not look up" && quote & tTerm & quote && "(the Dictionary cannot be read)" into tAnswer["summary"]
+      return tAnswer
+   end try
+   if the number of elements of tEntries is 0 then
+      -- Not a word of xTalk Script: a handler of a library or a widget, perhaps
+      put xtaDictionaryOtherEntries(pTerm, tTerm) into tEntries
+   else
+      put xtaDictionaryAlsoIn(tTerm) into tAlso
+   end if
+   put false into tAnswer["error"]
+   put the number of elements of tEntries into tAnswer["found"]
+   if tAnswer["found"] > 0 then
+      put xtaDictionaryText(tTerm, tEntries) into tAnswer["text"]
+      if tAlso is not empty then
+         put return & tAlso after tAnswer["text"]
+      end if
+      put "Looked up" && quote & tTerm & quote && "in the Dictionary" into tAnswer["summary"]
+   else if not xtaDictionaryCanBeRead() then
+      -- (or "no entry" is said of a Dictionary that was not read)
+      put "The Dictionary cannot be read here." into tAnswer["text"]
+      put true into tAnswer["error"]
+      put "Could not look up" && quote & tTerm & quote && "(the Dictionary cannot be read)" into tAnswer["summary"]
+      return tAnswer
+   else
+      put xtaDictionaryNoEntry(tTerm) into tAnswer["text"]
+      put "Looked up" && quote & tTerm & quote && "in the Dictionary: no entry" into tAnswer["summary"]
+   end if
+   if pLibrary is not empty then
+      -- (or the model takes xTalk Script's entry for the library's)
+      put return & "No library named like" && quote & pLibrary & quote && "has an entry named" && quote & tTerm & quote & \
+            ", so this is the answer for" && quote & tTerm & quote && "alone." after tAnswer["text"]
+   end if
+   return tAnswer
+end xtaDictionaryTermAnswer
+
+-- xTalk Script's entries named pName, as the IDE gives them; throws where
+-- the IDE cannot. It files < and > in a name as &lt; and &gt;, so the
+-- entries of <, >, <=, >= and <> had "no entry" by their own names.
+private function xtaDictionaryScriptEntries pName
+   local tEntries
+   put ideDocsFetchLCSData(pName) into tEntries
+   if the number of elements of tEntries is 0 and (pName contains "<" or pName contains ">") then
+      replace "<" with "&lt;" in pName
+      replace ">" with "&gt;" in pName
+      put ideDocsFetchLCSData(pName) into tEntries
+   end if
+   return tEntries
+end xtaDictionaryScriptEntries
+
+-- What is said after xTalk Script's entry of pName when a library has an
+-- entry of the name too ("browser" is a word of the glossary, and the
+-- Browser widget): which library, and how to read its entry. Empty when
+-- none has, and where the IDE cannot tell. xTalk Builder is not named: it
+-- shares many names, and no script can use it.
+private function xtaDictionaryAlsoIn pName
+   local tEntries, tKey, tLibrary, tLibraries, tError
+   try
+      put ideDocsFetchScriptData(pName) into tEntries
+   catch tError
+      return empty
+   end try
+   repeat with tKey = 1 to the number of elements of tEntries
+      put tEntries[tKey]["library"] into tLibrary
+      if tLibrary is an array or tLibrary is empty or tLibrary is kDictionaryMainLibrary or tLibrary is kDictionaryBuilderLibrary \
+            or tLibrary is among the lines of tLibraries then
+         next repeat
+      end if
+      put tLibrary & return after tLibraries
+   end repeat
+   if tLibraries is empty then
+      return empty
+   end if
+   delete the last char of tLibraries
+   sort lines of tLibraries
+   if the number of lines of tLibraries is 1 then
+      return "The library" && quote & tLibraries & quote && "has an entry named" && quote & pName & quote && \
+            "too. To read it, give library" && quote & tLibraries & quote && "with the term."
+   end if
+   return "Other libraries have an entry named" && quote & pName & quote && "too:" && xtaDictionaryLibraryList(tLibraries) & \
+         ". To read one, give its library with the term."
+end xtaDictionaryAlsoIn
+
+-- False when the Dictionary gives nothing at all: no entry to list, and
+-- none for "put", which every Dictionary of the language has. The IDE's
+-- library does not throw when its database is missing or does not open:
+-- it answers every lookup with no entry, and a term was then said to have
+-- none, as if the word were not in the language.
+private function xtaDictionaryCanBeRead
+   local tEntries, tError
+   if xtaDictionaryIndex() is an array then
+      return true
+   end if
+   try
+      put ideDocsFetchLCSData("put") into tEntries
+   catch tError
+      put empty into tEntries
+   end try
+   return (the number of elements of tEntries > 0)
+end xtaDictionaryCanBeRead
+
+-- The entries named pAsked, or else pTerm (pAsked without its "the"), of
+-- the libraries other than xTalk Script itself, keys 1 to N, each with its
+-- "library"; empty when there is none. First those a script can call (the
+-- data grid's, the installed extensions' and widgets'), which the IDE
+-- gives by name; then those of any library left (xTalk Builder's), found
+-- by the index.
+private function xtaDictionaryOtherEntries pAsked, pTerm
+   local tNames, tName, tFound, tError
+   put pAsked into tNames
+   if pTerm is not pAsked then
+      put return & pTerm after tNames
+   end if
+   repeat for each line tName in tNames
+      try
+         put ideDocsFetchScriptData(tName) into tFound
+      catch tError
+         put empty into tFound
+      end try
+      if the number of elements of tFound > 0 then
+         return tFound
+      end if
+   end repeat
+   repeat for each line tName in tNames
+      put xtaDictionaryEntriesNamed(tName, empty, true) into tFound
+      if the number of elements of tFound > 0 then
+         return tFound
+      end if
+   end repeat
+   return empty
+end xtaDictionaryOtherEntries
+
+-- The entries named pName of the libraries the index has the name in,
+-- keys 1 to N, each with its "library", xTalk Script's first; empty when
+-- there is none. pLibrary (in lower case): only of the libraries whose
+-- name holds it. pOthers true: not xTalk Script's own.
+private function xtaDictionaryEntriesNamed pName, pLibrary, pOthers
+   local tIndex, tLine, tLibraries, tLibrary, tEntries, tFound, tKey, tCount, tError
+   -- (the index has a name as it is written in a script)
+   put xtaDictionarySigns(pName) into pName
+   put xtaDictionaryIndex() into tIndex
+   if tIndex is not an array then
+      return empty
+   end if
+   set the itemDelimiter to tab
+   repeat for each line tLine in tIndex["lines"]
+      if item 1 of tLine is not pName then
+         next repeat
+      end if
+      if pOthers is true and item 3 of tLine is kDictionaryMainLibrary then
+         next repeat
+      end if
+      if pLibrary is not empty and not xtaDictionaryLibraryIs(item 3 of tLine, pLibrary) then
+         next repeat
+      end if
+      put true into tLibraries[item 3 of tLine]
+   end repeat
+   put 0 into tCount
+   repeat for each line tLibrary in tIndex["libraries"]
+      if tLibraries[tLibrary] is not true then
+         next repeat
+      end if
+      try
+         if tLibrary is kDictionaryMainLibrary then
+            put xtaDictionaryScriptEntries(pName) into tEntries
+         else
+            put ideDocsFetchLibraryEntries(tLibrary) into tEntries
+         end if
+      catch tError
+         put empty into tEntries
+      end try
+      repeat with tKey = 1 to the number of elements of tEntries
+         if xtaDictionarySigns(tEntries[tKey]["display name"]) is pName then
+            add 1 to tCount
+            put tEntries[tKey] into tFound[tCount]
+            put tLibrary into tFound[tCount]["library"]
+         end if
+      end repeat
+   end repeat
+   return tFound
+end xtaDictionaryEntriesNamed
+
+-- What the model is told when no library has an entry named pTerm. "No
+-- entry" alone reads as "there is no such thing", so it says where it
+-- looked and what the Dictionary does not hold, and names the nearest
+-- entries.
+private function xtaDictionaryNoEntry pTerm
+   local tText, tIndex, tRanked, tLine, tCount
+   put xtaDictionaryIndex() into tIndex
+   put "The Dictionary has no entry for" && quote & pTerm & quote & ". That does not mean there is no such thing:" && \
+         "a handler of a library that is not installed, or of the user's own stacks, is not in the Dictionary." into tText
+   if tIndex is an array then
+      put xtaDictionaryRank(tIndex["lines"], pTerm, empty, empty, false, true) into tRanked
+      -- (a term of signs alone has no word to look for, and the ranking
+      -- then gives every entry there is: none of them is near it)
+      if tRanked["count"] > 0 and tRanked["words"] > 0 then
+         put return & "The nearest entries:" after tText
+         put 0 into tCount
+         repeat for each line tLine in tRanked["lines"]
+            add 1 to tCount
+            if tCount > kDictionaryNearLines then
+               exit repeat
+            end if
+            put return & xtaDictionaryListLine(tLine) after tText
+         end repeat
+      end if
+   end if
+   put return & "Look up an entry by its name alone (topStack, not the topStack), or give search with a word or two to find entries by what they do." after tText
+   if tIndex is an array and tIndex["complete"] is true then
+      put the number of lines of tIndex["libraries"] into tCount
+      if tCount is 1 then
+         put return & "It was looked for in the one library the Dictionary has here:" && xtaDictionaryLibraryList(tIndex["libraries"]) & "." after tText
+      else
+         put return & "It was looked for in the" && tCount && "libraries the Dictionary has here:" && xtaDictionaryLibraryList(tIndex["libraries"]) & "." after tText
+      end if
+   else
+      put return & "It was looked for in xTalk Script alone: no other library of the Dictionary can be read in this IDE." after tText
+   end if
+   return tText
+end xtaDictionaryNoEntry
+
+-- A search of the Dictionary: a short list of the entries that have words
+-- of pSearch, the best first, and how many more there are
+private function xtaDictionarySearchAnswer pSearch, pType, pLibrary, pNewOnly
+   local tAnswer, tIndex, tRanked, tNear, tText, tNarrow, tLine, tCount, tShown, tAsked
+   put 0 into tAnswer["found"]
+   put xtaDictionaryIndex() into tIndex
+   if tIndex is not an array then
+      put "The Dictionary cannot be read here." into tAnswer["text"]
+      put true into tAnswer["error"]
+      put "Could not search the Dictionary (it cannot be read)" into tAnswer["summary"]
+      return tAnswer
+   end if
+   put false into tAnswer["error"]
+   put xtaDictionaryNarrowed(pType, pLibrary, pNewOnly) into tNarrow
+   put xtaDictionaryRank(tIndex["lines"], pSearch, pType, pLibrary, pNewOnly, false) into tRanked
+   put tRanked["count"] into tCount
+   put tCount into tAnswer["found"]
+   if pSearch is empty then
+      put "Listed entries of the Dictionary" & tNarrow into tAsked
+   else
+      put "Searched the Dictionary for" && quote & pSearch & quote into tAsked
+   end if
+   if tCount is 0 then
+      if pSearch is empty then
+         put "No entry of the Dictionary" && "is" && char 3 to -2 of tNarrow & "." into tText
+      else
+         put "No entry of the Dictionary has" && quote & pSearch & quote && "in its name or summary" & tNarrow & "." into tText
+         -- A word spelt a letter or two away from an entry's name
+         put xtaDictionaryRank(tIndex["lines"], pSearch, pType, pLibrary, pNewOnly, true) into tNear
+         if tNear["count"] > 0 then
+            put return & "The entries with the nearest names:" after tText
+            put 0 into tShown
+            repeat for each line tLine in tNear["lines"]
+               add 1 to tShown
+               if tShown > kDictionaryNearLines then
+                  exit repeat
+               end if
+               put return & xtaDictionaryListLine(tLine) after tText
+            end repeat
+         end if
+         put return & "Try one word, or another word for the same thing." after tText
+      end if
+      put tAsked & ": no entry" into tAnswer["summary"]
+   else
+      if pSearch is empty then
+         put xtaDictionaryCount(tCount) && "of the Dictionary" & tNarrow & ", by name" into tText
+      else if tRanked["matched"] < tRanked["words"] then
+         put "No entry of the Dictionary has all of the words" && quote & pSearch & quote & tNarrow & "." && \
+               xtaDictionaryCount(tCount) && "with" && tRanked["matched"] && "of them" into tText
+         if tRanked["least"] < tRanked["matched"] then
+            put " or fewer" after tText
+         end if
+         put ", best first" after tText
+      else
+         put xtaDictionaryCount(tCount) && "of the Dictionary for" && quote & pSearch & quote & tNarrow & ", best first" into tText
+      end if
+      if tCount > kDictionaryListLines then
+         put ". The first" && kDictionaryListLines & ":" after tText
+      else
+         put ":" after tText
+      end if
+      put 0 into tShown
+      repeat for each line tLine in tRanked["lines"]
+         add 1 to tShown
+         if tShown > kDictionaryListLines then
+            exit repeat
+         end if
+         put return & xtaDictionaryListLine(tLine) after tText
+      end repeat
+      if tCount > kDictionaryListLines then
+         -- (one more word no longer leaves fewer entries: an entry that
+         -- lacks it stays in the list, further down)
+         put return & "And" && tCount - kDictionaryListLines && "more. Give a type or a library to narrow it, or" after tText
+         if tRanked["least"] < tRanked["matched"] and tRanked["matched"] is tRanked["words"] then
+            put " put the words in quotes for only the entries that have them all." after tText
+         else
+            put " other words to bring other entries first." after tText
+         end if
+      end if
+      put return & "Give an entry's name as term, with its library, to read it whole." after tText
+      put tAsked & ":" && xtaDictionaryCount(tCount) into tAnswer["summary"]
+   end if
+   if pNewOnly then
+      put return & "New in OXT-Beyond's engine: introduced in version" && kDictionaryNewMajor & "." & kDictionaryNewMinor && \
+            "or later, so a script that uses one does not run on LiveCode Community 9. Libraries do not say when their entries came, so none of theirs is listed." after tText
+   end if
+   if tIndex["complete"] is not true then
+      put return & "Only xTalk Script's entries can be read in this IDE, so no other library was searched." after tText
+   end if
+   put tText into tAnswer["text"]
+   return tAnswer
+end xtaDictionarySearchAnswer
+
+-- "1 entry", "12 entries"
+private function xtaDictionaryCount pCount
+   if pCount is 1 then
+      return "1 entry"
+   end if
+   return pCount && "entries"
+end xtaDictionaryCount
+
+-- How a search was narrowed, in brackets with a space before them, for its
+-- answer; empty when it was not
+private function xtaDictionaryNarrowed pType, pLibrary, pNewOnly
+   local tText
+   if pType is not empty then
+      put "of type" && pType into tText
+   end if
+   if pLibrary is not empty then
+      if tText is not empty then
+         put ", " after tText
+      end if
+      put "of a library named like" && quote & pLibrary & quote after tText
+   end if
+   if pNewOnly then
+      if tText is not empty then
+         put ", " after tText
+      end if
+      put "new in OXT-Beyond's engine" after tText
+   end if
+   if tText is empty then
+      return empty
+   end if
+   return " (" & tText & ")"
+end xtaDictionaryNarrowed
+
+-- The index of the Dictionary: "lines", one for each entry of each library
+-- (xtaDictionaryIndexLine); "libraries", their names as the IDE files
+-- them, one per line, xTalk Script's first; and "complete", true when
+-- every library could be read, false when only xTalk Script's entries
+-- could. Empty when the Dictionary cannot be read at all. It is made the
+-- first time it is needed, which reads every entry (about a third of a
+-- second for the 4,000 of OXT-Beyond's Dictionary), then kept, and made
+-- again when the Dictionary has other libraries than it had (an extension
+-- installed or removed), or when the file it is kept in has changed (one
+-- brought up to date, with entries it did not have: xtaDictionaryStamp).
+function xtaDictionaryIndex
+   local tIndex, tNames, tOrdered, tName, tEntries, tPart, tLines, tLibraries, tError, tStamp
+   try
+      put ideDocsFetchLibraryNames() into tNames
+   catch tError
+      put empty into tNames
+   end try
+   -- (after the call above: an IDE's first look at its documentation may
+   -- bring the file up to date)
+   put xtaDictionaryStamp() into tStamp
+   if sDictionaryIndex is an array and sDictionaryIndex["names"] is tNames and sDictionaryIndex["stamp"] is tStamp \
+         and tStamp is not "changing" then
+      return sDictionaryIndex
+   end if
+   -- xTalk Script first, and xTalk Builder, which no script can call, last
+   if kDictionaryMainLibrary is among the lines of tNames then
+      put kDictionaryMainLibrary & return into tOrdered
+   end if
+   repeat for each line tName in tNames
+      if tName is not empty and tName is not kDictionaryMainLibrary and tName is not kDictionaryBuilderLibrary then
+         put tName & return after tOrdered
+      end if
+   end repeat
+   if kDictionaryBuilderLibrary is among the lines of tNames then
+      put kDictionaryBuilderLibrary & return after tOrdered
+   end if
+   repeat for each line tName in tOrdered
+      try
+         put ideDocsFetchLibraryEntries(tName) into tEntries
+      catch tError
+         put empty into tEntries
+      end try
+      put xtaDictionaryLinesOf(tEntries, tName) into tPart
+      if tPart is not empty then
+         put tPart after tLines
+         put tName & return after tLibraries
+      end if
+   end repeat
+   put (tLines is not empty) into tIndex["complete"]
+   if tLines is empty then
+      -- An IDE whose documentation library has no list of the libraries:
+      -- xTalk Script's entries, which are all the lookup read before
+      try
+         put ideDocsFetchLCSEntries() into tEntries
+      catch tError
+         put empty into tEntries
+      end try
+      put xtaDictionaryLinesOf(tEntries, kDictionaryMainLibrary) into tLines
+      put kDictionaryMainLibrary & return into tLibraries
+   end if
+   if tLines is empty then
+      return empty
+   end if
+   delete the last char of tLines
+   delete the last char of tLibraries
+   put tLines into tIndex["lines"]
+   put tLibraries into tIndex["libraries"]
+   put tNames into tIndex["names"]
+   put tStamp into tIndex["stamp"]
+   put tIndex into sDictionaryIndex
+   return tIndex
+end xtaDictionaryIndex
+
+-- The size of the file the IDE keeps its documentation in, and when it was
+-- last written, to tell when what the index was made from has changed.
+-- "changing" when it was written less than two seconds ago: its time is
+-- in whole seconds, so it may be written once more and look the same.
+-- Empty where the IDE does not say where the file is.
+private function xtaDictionaryStamp
+   local tFolder, tFiles, tFile, tError
+   try
+      put revIDESpecialFolderPath("documentation cache") into tFolder
+      if tFolder is empty then
+         return empty
+      end if
+      put files(tFolder, "detailed") into tFiles
+   catch tError
+      return empty
+   end try
+   repeat for each line tFile in tFiles
+      if item 1 of tFile is "api.sqlite" then
+         if abs(the seconds - item 5 of tFile) < 2 then
+            return "changing"
+         end if
+         return item 2 of tFile & comma & item 5 of tFile
+      end if
+   end repeat
+   return empty
+end xtaDictionaryStamp
+
+-- Forgets the index, so that the next lookup that needs it reads the
+-- Dictionary again
+command xtaDictionaryForget
+   put empty into sDictionaryIndex
+end xtaDictionaryForget
+
+-- The index lines of a library's entries (pEntries, as the IDE's
+-- ideDocsFetchLibraryEntries gives them: keys 1 to N), each ending with a
+-- return
+private function xtaDictionaryLinesOf pEntries, pLibrary
+   local tLines, tKey, tEntry, tLibrary
+   if pEntries is not an array then
+      return empty
+   end if
+   repeat with tKey = 1 to the number of elements of pEntries
+      put pEntries[tKey] into tEntry
+      if tEntry is not an array or tEntry["display name"] is empty then
+         next repeat
+      end if
+      put tEntry["library"] into tLibrary
+      if tLibrary is an array or tLibrary is empty then
+         put pLibrary into tLibrary
+      end if
+      put xtaDictionaryIndexLine(xtaDictionarySigns(tEntry["display name"]), tEntry["Type"], tLibrary, tEntry["Summary"], \
+            xtaDictionarySigns(xtaDictionaryCommaList(tEntry["Synonyms"])), xtaDictionaryCommaList(tEntry["Tags"]), tEntry["Introduced"]) & return after tLines
+   end repeat
+   return tLines
+end xtaDictionaryLinesOf
+
+-- An array with keys 1 to N as a list with commas; a text as it is
+private function xtaDictionaryCommaList pValue
+   local tList, tKey
+   if pValue is not an array then
+      return pValue
+   end if
+   repeat with tKey = 1 to the number of elements of pValue
+      if pValue[tKey] is an array or pValue[tKey] is empty then
+         next repeat
+      end if
+      if tList is not empty then
+         put ", " after tList
+      end if
+      put pValue[tKey] after tList
+   end repeat
+   return tList
+end xtaDictionaryCommaList
+
+-- One line of the index: an entry's name, type, library, synonyms (with
+-- commas between them), the version it was introduced in, its tags (with
+-- commas) and its summary, with tabs between them
+function xtaDictionaryIndexLine pName, pType, pLibrary, pSummary, pSynonyms, pTags, pIntroduced
+   return xtaDictionaryField(pName) & tab & xtaDictionaryField(pType) & tab & xtaDictionaryField(pLibrary) & tab & \
+         xtaDictionaryField(pSynonyms) & tab & xtaDictionaryField(pIntroduced) & tab & xtaDictionaryField(pTags) & tab & \
+         xtaDictionaryField(pSummary)
+end xtaDictionaryIndexLine
+
+-- pText on one line with no tab in it, for the index
+private function xtaDictionaryField pText
+   if pText is an array then
+      return empty
+   end if
+   replace tab with space in pText
+   replace numToChar(13) with space in pText
+   replace return with space in pText
+   return word 1 to -1 of pText
+end xtaDictionaryField
+
+-- The lines of an index (pLines) that have words of pQuery, the best
+-- first. Each word costs an entry the less the better it has the word: a
+-- name that is it, then a synonym that is it, a name that begins with it,
+-- a name or synonym that holds it, a summary or tag that holds it, and a
+-- library whose name holds it; and with pNear true, for a term that has no
+-- entry, a name spelt a letter away (two for a word of seven letters or
+-- more), then a name the word holds. So a word in an entry's name counts
+-- for more than one in its text. A word the entry does not have costs it
+-- more than any of those, and the more the fewer entries have the word:
+-- of "random number", few entries speak of random and many of a number,
+-- so the entry "random" comes before the entry "number", and both stay in
+-- the list. An entry with none of the words is not given. A name that is
+-- all the words asked for comes first. With a quote in pQuery ("open
+-- file" in quotes), only the entries that have all of the words are given,
+-- or when none has, those with the most of them. pType, pLibrary and
+-- pNewOnly leave only the entries of that type, of a library whose name
+-- holds pLibrary, and new in OXT-Beyond's engine; with no word at all,
+-- every entry they leave is given, by name. Returns "lines" (index lines),
+-- "count" (how many), "words" (how many words were looked for), and
+-- "matched" and "least" (the most and the fewest of them that an entry
+-- given has).
+function xtaDictionaryRank pLines, pQuery, pType, pLibrary, pNewOnly, pNear
+   local tWords, tWordCount, tPhrase, tWanted, tWantedLibrary, tLine, tWord, tAny, tName
+   local tMatched, tScore, tOne, tBest, tLeast, tList, tOut, tResult
+   local tKept, tScores, tAt, tHave, tTotal, tMiss, tAsked, tEveryWord
+   put xtaDictionaryWords(pQuery) into tWords
+   put the number of lines of tWords into tWordCount
+   put tWords into tPhrase
+   replace return with space in tPhrase
+   put (pQuery contains quote) into tEveryWord
+   put pQuery into tAsked
+   replace quote with space in tAsked
+   put word 1 to -1 of tAsked into tAsked
+   put toLower(word 1 to -1 of pType) into tWanted
+   put toLower(word 1 to -1 of pLibrary) into tWantedLibrary
+   put 0 into tBest
+   put tWordCount into tLeast
+   put 0 into tTotal
+   set the itemDelimiter to tab
+   -- First what each entry has of each word, and how many entries have it
+   repeat for each line tLine in pLines
+      put item 1 of tLine into tName
+      if tName is empty then
+         next repeat
+      end if
+      if tWanted is not empty and not xtaDictionaryTypeIs(item 2 of tLine, tWanted) then
+         next repeat
+      end if
+      if tWantedLibrary is not empty and not xtaDictionaryLibraryIs(item 3 of tLine, tWantedLibrary) then
+         next repeat
+      end if
+      if pNewOnly is true and not xtaDictionaryIsNew(item 5 of tLine) then
+         next repeat
+      end if
+      add 1 to tTotal
+      -- Most lines have none of the words: those are told apart at once
+      if tWordCount > 0 and pNear is not true then
+         put false into tAny
+         repeat for each line tWord in tWords
+            if tLine contains tWord then
+               put true into tAny
+               exit repeat
+            end if
+         end repeat
+         if not tAny then
+            next repeat
+         end if
+      end if
+      put 0 into tMatched
+      put empty into tScores
+      if (tWordCount > 1 and (tName is tPhrase or (tName contains space and xtaDictionaryPhrase(tName) is tPhrase))) \
+            or (tAsked contains space and tName is tAsked) then
+         -- The name is the whole of what was asked for ("write to file"
+         -- for "write to a file" too, and "spray can", of which only
+         -- "spray" is looked for)
+         put tWordCount into tMatched
+         put "all" into tScores
+         repeat with tAt = 1 to tWordCount
+            add 1 to tHave[tAt]
+         end repeat
+      else
+         put 0 into tAt
+         repeat for each line tWord in tWords
+            add 1 to tAt
+            put xtaDictionaryWordScore(tWord, tName, item 4 of tLine, item 6 of tLine, item 7 of tLine, item 3 of tLine, pNear) into tOne
+            if tOne > 0 then
+               add 1 to tMatched
+               add 1 to tHave[tAt]
+            end if
+            put tOne & space after tScores
+         end repeat
+         if tWordCount > 0 and tMatched is 0 then
+            next repeat
+         end if
+      end if
+      put 0 into tScore
+      if tWordCount > 0 then
+         -- After the words of the language and the handlers of libraries:
+         -- the entries that explain a term, and xTalk Builder's
+         if item 2 of tLine is "glossary" then
+            add 3000 to tScore
+         end if
+         if item 3 of tLine is kDictionaryBuilderLibrary then
+            add 6000 to tScore
+         end if
+      end if
+      if tMatched > tBest then
+         put tMatched into tBest
+      end if
+      if tMatched < tLeast then
+         put tMatched into tLeast
+      end if
+      put tScore & tab & tScores & tab & tLine & return after tKept
+   end repeat
+   -- Then what it costs not to have each word
+   repeat with tAt = 1 to tWordCount
+      if tHave[tAt] * 100 < tTotal then
+         put kDictionaryMissRare into tMiss[tAt]
+      else if tHave[tAt] * 20 < tTotal then
+         put kDictionaryMissFewer into tMiss[tAt]
+      else
+         put kDictionaryMissCommon into tMiss[tAt]
+      end if
+   end repeat
+   repeat for each line tLine in tKept
+      put item 1 of tLine into tScore
+      put tWordCount into tMatched
+      if item 2 of tLine is not "all" then
+         put 0 into tAt
+         repeat for each word tOne in item 2 of tLine
+            add 1 to tAt
+            if tOne is 0 then
+               subtract 1 from tMatched
+               add tMiss[tAt] to tScore
+            else
+               add tOne to tScore
+            end if
+         end repeat
+      end if
+      if tEveryWord and tMatched < tBest then
+         next repeat
+      end if
+      put tScore & tab & item 3 to -1 of tLine & return after tList
+   end repeat
+   if tEveryWord then
+      put tBest into tLeast
+   end if
+   if the last char of tList is return then
+      delete the last char of tList
+   end if
+   -- By score, and by name where the scores are the same (a sort keeps the
+   -- order of lines that are equal, so the lesser key is sorted first)
+   sort lines of tList by item 2 of each
+   sort lines of tList numeric by item 1 of each
+   repeat for each line tLine in tList
+      put item 2 to -1 of tLine & return after tOut
+   end repeat
+   if the last char of tOut is return then
+      delete the last char of tOut
+   end if
+   put tOut into tResult["lines"]
+   put the number of lines of tOut into tResult["count"]
+   put tWordCount into tResult["words"]
+   put tBest into tResult["matched"]
+   put min(tLeast, tBest) into tResult["least"]
+   return tResult
+end xtaDictionaryRank
+
+-- The words of a search, in lower case, one per line, each once, at most
+-- eight. Of several words, those that say nothing of what is looked for
+-- (kDictionarySmallWords: "a", "the", "to", "of", "how", "in" and their
+-- like) are left out, unless nothing else is left. A short word that is
+-- not one of them stays: "go" in "go to next card" is the entry wanted.
+private function xtaDictionaryWords pQuery
+   local tQuery, tWord, tWords, tSeen, tCount, tAll, tPass
+   put toLower(pQuery) into tQuery
+   replace comma with space in tQuery
+   replace quote with space in tQuery
+   put the number of words of tQuery into tAll
+   repeat with tPass = 1 to 2
+      put 0 into tCount
+      repeat for each word tWord in tQuery
+         if tPass is 1 and tAll > 1 and tWord is among the items of kDictionarySmallWords then
+            next repeat
+         end if
+         if tSeen[tWord] is true then
+            next repeat
+         end if
+         put true into tSeen[tWord]
+         put tWord & return after tWords
+         add 1 to tCount
+         if tCount >= 8 then
+            exit repeat
+         end if
+      end repeat
+      if tWords is not empty then
+         exit repeat
+      end if
+   end repeat
+   delete the last char of tWords
+   return tWords
+end xtaDictionaryWords
+
+-- The words of a name as a search keeps them, with spaces between: "write
+-- to file" is "write file", which is what a search for "write to a file"
+-- looks for
+private function xtaDictionaryPhrase pName
+   local tPhrase
+   put xtaDictionaryWords(pName) into tPhrase
+   replace return with space in tPhrase
+   return tPhrase
+end xtaDictionaryPhrase
+
+-- How well an entry answers one word (in lower case): 0 when it does not,
+-- else the lower the better, in steps of 10000 from one kind of match to
+-- the next (see xtaDictionaryRank), plus, among names that begin with the
+-- word or hold it, how much longer the name is
+private function xtaDictionaryWordScore pWord, pName, pSynonyms, pTags, pSummary, pLibrary, pNear
+   local tLength, tNameLength, tLimit, tDistance
+   put the number of chars of pWord into tLength
+   put the number of chars of pName into tNameLength
+   if pName is pWord then
+      return 10000
+   end if
+   if pSynonyms is not empty and xtaDictionaryListHas(pSynonyms, pWord) then
+      return 20000
+   end if
+   if pName begins with pWord then
+      return 30000 + min(999, tNameLength - tLength)
+   end if
+   -- A word of one or two letters is in too many names and summaries to
+   -- find anything by
+   if tLength < 3 then
+      return 0
+   end if
+   if pName contains pWord then
+      return 40000 + min(999, tNameLength - tLength)
+   end if
+   if pSynonyms contains pWord then
+      return 40999
+   end if
+   if pTags contains pWord or pSummary contains pWord then
+      return 50000
+   end if
+   -- (the name of an extension's library; every entry of xTalk Script and
+   -- of xTalk Builder has those names)
+   if pLibrary is not kDictionaryMainLibrary and pLibrary is not kDictionaryBuilderLibrary and pLibrary contains pWord then
+      return 60000
+   end if
+   if pNear is true then
+      -- Two letters changed places (lenght for length): the commonest slip
+      if tNameLength is tLength and xtaDictionaryIsSwap(pWord, pName) then
+         return 70000
+      end if
+      if tLength <= 6 then
+         put 1 into tLimit
+      else
+         put 2 into tLimit
+      end if
+      if abs(tNameLength - tLength) <= tLimit then
+         put xtaEditDistance(pWord, toLower(pName), tLimit) into tDistance
+         if tDistance <= tLimit then
+            return 70000 + tDistance * 100 + abs(tNameLength - tLength)
+         end if
+      end if
+      if tNameLength >= 5 and pWord contains pName then
+         return 80000 + min(999, tLength - tNameLength)
+      end if
+   end if
+   return 0
+end xtaDictionaryWordScore
+
+-- True when pA is pB with two letters next to each other changed places
+-- (both of the same length)
+private function xtaDictionaryIsSwap pA, pB
+   local tAt, tLength
+   put the number of chars of pA into tLength
+   repeat with tAt = 1 to tLength - 1
+      if char tAt of pA is not char tAt of pB then
+         return char tAt of pA is char tAt + 1 of pB and char tAt + 1 of pA is char tAt of pB \
+               and char tAt + 2 to -1 of pA is char tAt + 2 to -1 of pB
+      end if
+   end repeat
+   return false
+end xtaDictionaryIsSwap
+
+-- True when pWord is one of the names of pList (names with commas between)
+private function xtaDictionaryListHas pList, pWord
+   local tOne
+   repeat for each item tOne in pList
+      if word 1 to -1 of tOne is pWord then
+         return true
+      end if
+   end repeat
+   return false
+end xtaDictionaryListHas
+
+-- True when an entry of type pEntryType is of the type asked for (pType,
+-- in lower case): the same word, its plural, or a part of it of four
+-- letters or more ("control" for a control structure). A library's
+-- handler is a command or a function to the script that calls it.
+private function xtaDictionaryTypeIs pEntryType, pType
+   if pEntryType is pType then
+      return true
+   end if
+   if pType ends with "s" and pEntryType is char 1 to -2 of pType then
+      return true
+   end if
+   if pEntryType is "handler" and pType is among the items of "command,commands,function,functions" then
+      return true
+   end if
+   return the number of chars of pType >= 4 and pEntryType contains pType
+end xtaDictionaryTypeIs
+
+-- True when the library pEntryLibrary is one asked for by pLibrary (in
+-- lower case): its name, as the IDE files it or as the model is told it,
+-- holds it, with or without the spaces ("datagrid" for Data Grid)
+private function xtaDictionaryLibraryIs pEntryLibrary, pLibrary
+   local tName, tWanted
+   put xtaDictionaryLibraryName(pEntryLibrary) into tName
+   if pEntryLibrary contains pLibrary or tName contains pLibrary then
+      return true
+   end if
+   put pLibrary into tWanted
+   replace space with empty in tWanted
+   replace space with empty in tName
+   return tWanted is not empty and tName contains tWanted
+end xtaDictionaryLibraryIs
+
+-- What the model is told a library is called: xTalk Script and xTalk
+-- Builder for the two the IDE files under LiveCode's names
+private function xtaDictionaryLibraryName pLibrary
+   if pLibrary is kDictionaryMainLibrary then
+      return "xTalk Script"
+   end if
+   if pLibrary is kDictionaryBuilderLibrary then
+      return "xTalk Builder"
+   end if
+   return pLibrary
+end xtaDictionaryLibraryName
+
+-- The names of the libraries (pLibraries, one per line) for a sentence:
+-- with commas, and "and N more" after the first hundred
+private function xtaDictionaryLibraryList pLibraries
+   local tList, tName, tCount
+   put 0 into tCount
+   repeat for each line tName in pLibraries
+      add 1 to tCount
+      if tCount > kDictionaryMaxLibraryNames then
+         put " and" && the number of lines of pLibraries - kDictionaryMaxLibraryNames && "more" after tList
+         exit repeat
+      end if
+      if tList is not empty then
+         put ", " after tList
+      end if
+      put xtaDictionaryLibraryName(tName) after tList
+   end repeat
+   return tList
+end xtaDictionaryLibraryList
+
+-- True when an entry introduced in pIntroduced ("9.7.1") is new in
+-- OXT-Beyond's engine: in 9.7 or later. An entry that does not say when it
+-- came (a library's) is not taken for new.
+function xtaDictionaryIsNew pIntroduced
+   local tVersion, tMajor, tMinor
+   put word 1 of pIntroduced into tVersion
+   set the itemDelimiter to "."
+   put item 1 of tVersion into tMajor
+   put item 2 of tVersion into tMinor
+   if tMajor is not an integer then
+      return false
+   end if
+   if tMinor is not an integer then
+      put 0 into tMinor
+   end if
+   return tMajor > kDictionaryNewMajor or (tMajor is kDictionaryNewMajor and tMinor >= kDictionaryNewMinor)
+end xtaDictionaryIsNew
+
+-- A line of the index as the model reads it in a list:
+-- "name (type, library): summary"
+function xtaDictionaryListLine pLine
+   local tText, tKind, tSummary
+   set the itemDelimiter to tab
+   put item 1 of pLine into tText
+   put xtaDictionaryKind(item 2 of pLine, xtaDictionaryLibraryName(item 3 of pLine)) into tKind
+   if tKind is not empty then
+      put " (" & tKind & ")" after tText
+   end if
+   put xtaDictionaryPlain(item 7 of pLine) into tSummary
+   if the number of chars of tSummary > kDictionarySummaryChars then
+      put char 1 to kDictionarySummaryChars of tSummary & " ..." into tSummary
+   end if
+   if tSummary is not empty then
+      put ":" && tSummary after tText
+   end if
+   return tText
+end xtaDictionaryListLine
+
+-- A summary without the marks the Dictionary puts round a word that is
+-- another entry: <put> is put, <return|returns> is returns and
+-- <URL(keyword)> is URL
+private function xtaDictionaryPlain pText
+   local tOut, tInner, tShown, tGuard
+   put pText into tOut
+   put 0 into tGuard
+   set the itemDelimiter to "|"
+   repeat while tGuard < 40 and matchText(tOut, "<([^<>\s][^<>]*)>", tInner)
+      add 1 to tGuard
+      put tInner into tShown
+      if the number of items of tShown > 1 then
+         put item -1 of tShown into tShown
+      else if the last char of tShown is ")" and offset("(", tShown) > 1 then
+         put char 1 to offset("(", tShown) - 1 of tShown into tShown
+      end if
+      replace "<" & tInner & ">" with tShown in tOut
+   end repeat
+   return tOut
+end xtaDictionaryPlain
 
 -- pText with every line indented by four spaces
 private function xtaIndent pText
@@ -2982,12 +5082,44 @@ private function xtaCut pText, pMax
       return pText
    end if
    put the number of lines of pText into tLines
+   put xtaCutAtLine(pText, pMax) into pText
+   return pText & return & "... (" & tLines - the number of lines of pText && "more lines left out)"
+end xtaCut
+
+-- The first pMax characters of pText at most, ending at the end of a line
+-- (all of pText when it is no longer than that): what the model is given
+-- of a text too long for it, so that no line reaches it cut in two. One
+-- line longer than pMax is cut where it is.
+function xtaCutAtLine pText, pMax
+   if the number of chars of pText <= pMax then
+      return pText
+   end if
    put char 1 to pMax of pText into pText
    if the number of lines of pText > 1 then
       delete the last line of pText
    end if
-   return pText & return & "... (" & tLines - the number of lines of pText && "more lines left out)"
-end xtaCut
+   return pText
+end xtaCutAtLine
+
+-- What xtaObjectText gives the model of the script of pObject: an array
+-- with "chars" and "lines", those of the whole script, "shownChars" and
+-- "shownLines", those the model is given, and "cut", true when that is not
+-- all of it. The plugin keeps this for each script the model read, so that
+-- a script it saw only the first part of is not replaced whole unnoticed.
+function xtaScriptShown pObject
+   local tScript, tShown, tFacts
+   put the script of pObject into tScript
+   repeat while the last char of tScript is return
+      delete the last char of tScript
+   end repeat
+   put xtaCutAtLine(tScript, kReadMaxChars) into tShown
+   put the number of chars of tScript into tFacts["chars"]
+   put the number of lines of tScript into tFacts["lines"]
+   put the number of chars of tShown into tFacts["shownChars"]
+   put the number of lines of tShown into tFacts["shownLines"]
+   put (tFacts["shownChars"] < tFacts["chars"]) into tFacts["cut"]
+   return tFacts
+end xtaScriptShown
 
 -- pText in double quotes
 private function xtaQuoted pText

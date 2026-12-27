@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "globals.h"
+#include "clipboard.h"
 
 
 class MCSellist::MCSelnode : public MCDLlist
@@ -203,8 +204,8 @@ void MCSellist::add(MCObject *objptr, bool p_sendmessage)
 	                        || objects->m_ref->gettype() < CT_GROUP))
 		clear(False);
     
-	if (MCactivefield)
-		MCactivefield->unselect(True, True);
+	if (MCField *t_field = MCField::getactive())
+		t_field->unselect(True, True);
     
 	MCSelnode *nodeptr = new (nothrow) MCSelnode(objptr->GetHandle());
 
@@ -398,6 +399,12 @@ Exec_stat MCSellist::group(uint2 line, uint2 pos, MCGroup*& r_group_ptr)
 	        && objects->m_ref->gettype() >= CT_GROUP)
 	{
 		MCObject *parent = objects->m_ref->getparent();
+		// (a template object: select the templateButton)
+		if (parent == nil)
+		{
+			MCeerror->add(EE_GROUP_NOTGROUPABLE, line, pos);
+			return ES_ERROR;
+		}
 		MCSelnode *tptr = objects;
 		do
 		{
@@ -428,10 +435,14 @@ Exec_stat MCSellist::group(uint2 line, uint2 pos, MCGroup*& r_group_ptr)
 			tptr = objects->remove(objects);
 			MCControl *cptr = tptr->m_ref.GetAs<MCControl>();
 			delete tptr;
+			// (One that was selected twice is there already)
+			if (cptr->getparent() != parent)
+				continue;
 			if (parent->gettype() == CT_CARD)
 			{
 				MCCard *card = (MCCard *)parent;
-				card->removecontrol(cptr, False, True);
+				if (!card->removecontrol(cptr, False, True))
+					continue;
 				card->getstack()->removecontrol(cptr);
 			}
 			else
@@ -441,11 +452,7 @@ Exec_stat MCSellist::group(uint2 line, uint2 pos, MCGroup*& r_group_ptr)
 			}
 			cptr->appendto(controls);
 		}
-		MCGroup *gptr;
-		if (MCsavegroupptr == NULL)
-			gptr = (MCGroup *)MCtemplategroup->clone(False, OP_NONE, false);
-		else
-			gptr = (MCGroup *)MCsavegroupptr->remove(MCsavegroupptr);
+		MCGroup *gptr = MCGroup::takeungroupedornew();
 		gptr->makegroup(controls, parent);
 
 		if (!gptr->isdeleted())
@@ -513,12 +520,12 @@ bool MCSellist::clipboard(bool p_is_cut)
 
 		// Now attempt to write it to the clipboard, whose current contents it
         // replaces
-        MCClipboard::AutoLock t_lock(MCclipboard, true);
-        MCclipboard->Clear();
+        MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard(), true);
+        MCClipboard::GetSystemClipboard()->Clear();
         
         // Add the serialised objects to the clipboard
         if (t_success)
-            t_success = MCclipboard->AddLiveCodeObjects(*t_pickle);
+            t_success = MCClipboard::GetSystemClipboard()->AddLiveCodeObjects(*t_pickle);
     
 		// If we are pasting just one object and it is an image, add it to the
         // clipboard as an image, too, so that other applications can paste it.
@@ -530,7 +537,7 @@ bool MCSellist::clipboard(bool p_is_cut)
                 MCAutoDataRef t_data;
                 objects->m_ref.GetAs<MCImage>()->getclipboardtext(&t_data);
 				if (*t_data != nil)
-                    MCclipboard->AddImage(*t_data);
+                    MCClipboard::GetSystemClipboard()->AddImage(*t_data);
 			}
 		
         // Ensure out changes to the clipboard get pushed out to the OS
@@ -673,6 +680,8 @@ bool MCSellist::IsDeletable()
     
     // Clear all deleted objects first
     Clean();
+    if (nullptr == objects)
+        return false;
 
     MCSelnode *t_object = objects;
     do

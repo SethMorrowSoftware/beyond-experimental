@@ -25,8 +25,8 @@ Software Foundation. */
 //      _internal respring
 //
 //    The command works in two phases:
-//      1. exec_ctxt sets a global flag and triggers MCquit/MCexitall
-//         to safely unwind the handler chain (same mechanism as quit).
+//      1. exec_ctxt sets a flag and, on macOS, quits, to safely unwind the
+//         handler chain (same mechanism as the quit command).
 //      2. MCRespringDoRespring() is called from the main loop after
 //         the handler chain has fully unwound. It performs the actual
 //         teardown and reload.
@@ -53,6 +53,10 @@ Software Foundation. */
 #include "cmds.h"
 #include "mcerror.h"
 #include "globals.h"
+#include "startup.h"
+#include "inputstate.h"
+#include "messagepath.h"
+#include "engine-settings.h"
 #include "express.h"
 #include "internal.h"
 #include "debug.h"
@@ -140,7 +144,7 @@ void MCInternalRespring::exec_ctxt(MCExecContext &ctxt)
 #else /* OXT-TOM: Windows */
 {
     // Just set the flag. The main loop checks it before each iteration.
-    // Do NOT set MCquit or MCexitall — the unwind path crashes on Windows.
+    // Do NOT quit here — the unwind path crashes on Windows.
 #endif /* OXT-TOM */
 #if defined(_MACOSX) /* OXT-TOM: macOS */
     s_respring_pending = True;
@@ -148,11 +152,7 @@ void MCInternalRespring::exec_ctxt(MCExecContext &ctxt)
     // Trigger the same quit/exitall mechanism the engine uses for
     // the "quit" command. This causes MCHandler::exec to break out
     // of its statement loop and unwind cleanly back to X_main_loop.
-    MCquit = True;
-    MCexitall = True;
-    MCtracestackptr = nil;
-    MCtraceabort = True;
-    MCtracereturn = True;
+    MCEngineQuitAndExitHandlers();
 #else /* OXT-TOM: Windows */
     s_respring_pending = True;
 #endif /* OXT-TOM */
@@ -161,7 +161,7 @@ void MCInternalRespring::exec_ctxt(MCExecContext &ctxt)
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  MCRespringDoRespring — called from the main loop after the handler
-//  chain has fully unwound (MCquit caused X_main_loop to exit).
+//  chain has fully unwound (the quit caused X_main_loop to exit).
 //
 //  Phase 1: Teardown — close all stacks and clear per-session state.
 //  Phase 2: Reload — re-run startup() to load the home stack afresh.
@@ -189,8 +189,8 @@ Boolean MCRespringDoRespring(void)
 
 #else /* OXT-TOM: Windows */
 
-    // Closing the home stack sets MCquit — force it back to False
-    MCquit = False;
+    // Closing the home stack quits — the engine goes on
+    MCEngineCancelQuit();
     MCexitall = False;
 
 #endif /* OXT-TOM */
@@ -201,8 +201,8 @@ Boolean MCRespringDoRespring(void)
 #else /* OXT-TOM: Windows */
         MCtodestroy->destroy();
 
-    // Force MCquit off again in case destroy triggered it
-    MCquit = False;
+    // Once more, in case destroy triggered it
+    MCEngineCancelQuit();
 #endif /* OXT-TOM */
 
     // Clear selection and undo state
@@ -212,45 +212,22 @@ Boolean MCRespringDoRespring(void)
         MCundos->freestate();
 
     // Clear card history lists
-    if (MCrecent != nil)
-    {
-        delete MCrecent;
-        MCrecent = new (nothrow) MCCardlist;
-    }
-    if (MCcstack != nil)
-    {
-        delete MCcstack;
-        MCcstack = new (nothrow) MCCardlist;
-    }
+    MCRecentCardsForgetAll();
 
     // Clear front/backscript lists (these are object reference chains)
-    while (MCfrontscripts != nil)
-    {
-        MCObjectList *t_next = MCfrontscripts->next();
-        delete MCfrontscripts;
-        MCfrontscripts = (t_next == MCfrontscripts) ? nil : t_next;
-    }
-    MCfrontscripts = nil;
-
-    while (MCbackscripts != nil)
-    {
-        MCObjectList *t_next = MCbackscripts->next();
-        delete MCbackscripts;
-        MCbackscripts = (t_next == MCbackscripts) ? nil : t_next;
-    }
-    MCbackscripts = nil;
+    MCMessagePathForgetScripts();
 
     // Null out all global stack handle pointers
     MCtopstackptr = nil;
     MCdefaultstackptr = nil;
     MCstaticdefaultstackptr = nil;
-    MCmousestackptr = nil;
-    MCclickstackptr = nil;
+    MCInputSetMouseStack(nil);
+    MCInputSetClickStack(nil);
     MCfocusedstackptr = nil;
 
-    // Clear the message stack reference on the audio clip pointer
-    if (MCacptr.IsValid())
-        MCacptr->setmessagestack(NULL);
+    // Clear the message stack reference of the clip that plays
+    if (MCAudioClip::getplaying() != nil)
+        MCAudioClip::setmessagestack(nil);
 
     // Destroy all loaded stacks from the dispatcher's internal list.
     // This deletes all mainstack and substack objects but keeps the
@@ -269,7 +246,7 @@ Boolean MCRespringDoRespring(void)
     //
 
     // Reset quit/exit flags so the engine doesn't shut down
-    MCquit = False;
+    MCEngineCancelQuit();
     MCexitall = False;
     MCtraceabort = False;
     MCtracereturn = False;
@@ -337,16 +314,16 @@ Boolean MCRespringDoRespring(void)
 
     // Step 2: Send startup message to the environment stack
     MCenvironmentactive = True;
-    sptr -> setfilename(MCcmd);
+    sptr -> setfilename(MCStartupGetEnginePath());
     MCdefaultstackptr = MCstaticdefaultstackptr = MCdispatcher->getstacks();
 
     MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
     MCdefaultstackptr -> message(MCM_start_up, nil, False, True);
     MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
 
-    if (MCquit)
+    if (MCEngineIsQuitting())
     {
-        MCquit = False;
+        MCEngineCancelQuit();
 #endif /* OXT-TOM */
 #if defined(_MACOSX) /* OXT-TOM: macOS */
         return False;
@@ -366,7 +343,7 @@ Boolean MCRespringDoRespring(void)
             // Step 3a: Destroy the startup/environment stack
             MCdispatcher->destroystack(sptr, True);
             MCtopstackptr = nil;
-            MCquit = False;
+            MCEngineCancelQuit();
             MCenvironmentactive = False;
 
             // Step 4: Load the home stack by name
@@ -392,15 +369,15 @@ Boolean MCRespringDoRespring(void)
     }
 
     // Step 5 & 6: Set up and open the home stack
-    if (!MCquit)
+    if (!MCEngineIsQuitting())
     {
-        MCallowinterrupts = true;
+        MCEngineChangeAllowInterrupts(true);
         sptr -> setparent(MCdispatcher);
         MCdefaultstackptr = MCstaticdefaultstackptr = MCdispatcher->getstacks();
 
         send_startup_message(false);
 
-        if (!MCquit)
+        if (!MCEngineIsQuitting())
             sptr -> open();
     }
 #endif /* OXT-TOM */

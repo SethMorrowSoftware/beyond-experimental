@@ -34,13 +34,13 @@ typedef struct
 {
 	uint2 lockscreen;
 	MCSemaphore errorlock;
-	Boolean watchcursor;
+	bool watchcursor;
 	Boolean lockerrors;
 	Boolean lockmessages;
 	Boolean lockmoves;
 	Boolean lockrecent;
 	Boolean lockmenus;
-	Boolean interrupt;
+	bool interrupt;
 	uint2 dragspeed;
 	MCCard *dynamiccard;
 	MCObject *errorptr;
@@ -174,8 +174,6 @@ extern MCRectangle MCU_offset_rect(const MCRectangle& r, int2 ox, int2 oy);
 
 extern MCRectangle MCU_recttoroot(MCStack *sptr, const MCRectangle &o);
 extern void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask);
-extern void MCU_choose_tool(MCExecContext& ctxt, MCStringRef p_string, Tool p_tool);
-extern Exec_stat MCU_dofrontscripts(Handler_type htype, MCNameRef message, MCParameter *params);
 //extern bool MCU_path2std(MCStringRef p_path, MCStringRef& r_std_path);
 //extern void MCU_path2std(char *dptr);
 //extern bool MCU_path2native(MCStringRef p_path, MCStringRef& r_native_path);
@@ -185,8 +183,6 @@ extern void MCU_base64encode(MCDataRef in, MCStringRef &out);
 extern void MCU_base64decode(MCStringRef in, MCDataRef &out);
 extern void MCU_urldecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
 extern bool MCU_urlencode(MCStringRef p_url, bool p_use_utf8, MCStringRef &r_encoded);
-extern Boolean MCU_freeinserted(MCObjectList *&l);
-extern void MCU_cleaninserted();
 //extern void MCU_get_color(MCExecPoint &ep, const char *name, MCColor &c);
 extern void MCU_geturl(MCExecContext& ctxt, MCStringRef p_target, MCValueRef &r_output);
 

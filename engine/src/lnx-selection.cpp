@@ -30,8 +30,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "clipboard.h"
 
+#include "clipboard.h"
 #include "lnx-selection.h"
+#include "lnx-clipboard.h"
 #include "lnxdc.h"
 
 #include <algorithm>
@@ -272,11 +275,11 @@ void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
     // -- we just fulfil the request anyway.
     MCLinuxRawClipboard* t_clipboard;
     if (p_event->selection.selection == GDK_SELECTION_PRIMARY)
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCselection->GetRawClipboard());
+        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemSelectionClipboard()->GetRawClipboard());
     else if (p_event->selection.selection == GDK_SELECTION_CLIPBOARD)
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCclipboard->GetRawClipboard());
+        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemClipboard()->GetRawClipboard());
     else if (p_event->selection.selection == MCdndselectionatom)
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCdragboard->GetRawClipboard());
+        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemDragboard()->GetRawClipboard());
     else
         t_clipboard = NULL;
     

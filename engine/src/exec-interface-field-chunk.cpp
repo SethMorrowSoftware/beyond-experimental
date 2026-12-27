@@ -816,8 +816,12 @@ struct MCFieldLayoutSettings
     uint32_t savey;
     findex_t ssi;
     findex_t sei;
-    MCRectangle drect;
+    // OXT-Beyond: where the paragraphs are, in card coords, and how high
+    //  they are together (it was an MCRectangle, too small for a long text)
+    int32_t redraw_top;
+    int32_t redraw_height;
     bool redraw_field;
+    bool text_size_changed;
 
     bool need_layout;
     bool all;
@@ -837,8 +841,10 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
     t_layout_settings . savey = p_field -> texty;
     t_layout_settings . ssi = 0;
     t_layout_settings . sei = 0;
-    t_layout_settings . drect = p_field -> getrect();
+    t_layout_settings . redraw_top = 0;
+    t_layout_settings . redraw_height = 0;
     t_layout_settings . redraw_field = false;
+    t_layout_settings . text_size_changed = false;
     t_layout_settings . all = all;
     t_layout_settings . field = p_field;
 
@@ -861,7 +867,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
     t_pgptr = p_field -> indextoparagraph(t_top_paragraph, si, ei);
 
     // MW-2008-07-09: [[ Bug 6353 ]] Improvements in 2.9 meant that the field was
-    //   more careful about not doing anything if it wasn't the MCactivefield.
+    //   more careful about not doing anything if it wasn't the active field.
     //   However, the unselection/reselection code here breaks text input if the
     //   active field sets text properties of another field. Therefore we only
     //   get and then reset the selection if we are the active field.
@@ -870,7 +876,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
         if (all)
         {
             // Same as this?
-            if (MCactivefield == p_field)
+            if (MCField::getactive() == p_field)
             {
                 p_field -> selectedmark(False, t_layout_settings . ssi, t_layout_settings . sei, False);
                 p_field -> unselect(False, True);
@@ -883,11 +889,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
         }
         else
         {
-            // MW-2012-02-27: [[ Bug ]] Update rect slightly off, shows itself when
-            //   setting the box style of the top line of a field.
-            t_layout_settings . drect = p_field -> getfrect();
-            t_layout_settings . drect.y = p_field -> getcontenty() + p_field -> paragraphtoy(t_pgptr);
-            t_layout_settings . drect.height = 0;
+            t_layout_settings . redraw_top = p_field -> getcontenty() + p_field -> paragraphtoy(t_pgptr);
         }
     }
 
@@ -908,11 +910,38 @@ void LayoutParagraph(MCParagraph* p_paragraph, MCFieldLayoutSettings &x_layout_s
         // MW-2012-01-25: [[ ParaStyles ]] Ask the paragraph to reflow itself.
         // AL-2014-09-22: [[ Bug 11817 ]] If we changed the amount of lines of this paragraph
         //  then redraw the whole field.
-        if (p_paragraph -> layout(x_layout_settings . all, true))
+        // OXT-Beyond: nor is the paragraph alone enough when its height changes,
+        //  since what comes after it moves
+        MCField *t_field;
+        t_field = x_layout_settings . field;
+        uint2 t_old_height, t_new_height;
+        t_old_height = p_paragraph -> getheight(t_field -> fixedheight);
+        bool t_lines_changed;
+        t_lines_changed = p_paragraph -> layout(x_layout_settings . all, true);
+        t_new_height = p_paragraph -> getheight(t_field -> fixedheight);
+        if (t_lines_changed || t_new_height != t_old_height)
             x_layout_settings . redraw_field = true;
-        else
-            x_layout_settings.drect.height += p_paragraph->getheight(x_layout_settings . field -> fixedheight);
+
+        // OXT-Beyond: and the text of the field is as much higher or lower, and it can
+        //  be wider, which its scrollbars show (inherited from LiveCode; when all of
+        //  the field is laid out, FinishLayout() has it counted anew)
+        if (!x_layout_settings . all && x_layout_settings . need_layout)
+        {
+            uint2 t_new_width;
+            t_new_width = p_paragraph -> getwidth();
+            if (t_new_height != t_old_height || t_new_width > t_field -> textwidth)
+            {
+                t_field -> textheight = t_field -> textheight + t_new_height - t_old_height;
+                t_field -> textwidth = MCU_max(t_field -> textwidth, t_new_width);
+                x_layout_settings . text_size_changed = true;
+            }
+        }
     }
+
+    // OXT-Beyond: a paragraph that needed no layout counts too, since those
+    //  after it are below it
+    if (!x_layout_settings . all && x_layout_settings . need_layout)
+        x_layout_settings . redraw_height += p_paragraph -> getheight(x_layout_settings . field -> fixedheight);
 }
 
 // SN-2014-11-04: [[ Bug 13934 ]] Called once the field has been updated,
@@ -924,18 +953,23 @@ void FinishLayout(MCFieldLayoutSettings &x_layout_settings)
         if (x_layout_settings . all)
         {
             x_layout_settings . field -> Relayout(false, x_layout_settings .savex - x_layout_settings . field -> textx, x_layout_settings . savey - x_layout_settings . field -> texty);
-            if (MCactivefield == x_layout_settings . field)
+            if (MCField::getactive() == x_layout_settings . field)
                 x_layout_settings . field -> seltext(x_layout_settings . ssi, x_layout_settings . sei, False);
         }
         else
         {
             x_layout_settings . field -> removecursor();
-            // AL-2014-09-22: [[ Bug 11817 ]] If we are redrawing, then the dirty rect is the whole rect.
-            if (x_layout_settings . redraw_field)
-                x_layout_settings . drect = x_layout_settings . field -> getrect();
+            if (x_layout_settings . text_size_changed)
+                x_layout_settings . field -> resetscrollbars(False);
         }
+
         // MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
-        x_layout_settings . field -> layer_redrawrect(x_layout_settings . drect);
+        // AL-2014-09-22: [[ Bug 11817 ]] If we are redrawing, then the dirty rect is the whole rect.
+        if (x_layout_settings . all || x_layout_settings . redraw_field)
+            x_layout_settings . field -> layer_redrawrect(x_layout_settings . field -> getrect());
+        else
+            x_layout_settings . field -> layer_redrawlines(x_layout_settings . redraw_top, x_layout_settings . redraw_height);
+
         if (!x_layout_settings . all)
             x_layout_settings . field -> replacecursor(False, True);
     }
@@ -957,8 +991,6 @@ template<typename T> void SetParagraphPropOfCharChunk(MCExecContext& ctxt, MCFie
         sptr -> defrag();
         
         T::setter(ctxt, sptr, p_setter, p_value);
-        if (ctxt . HasError())
-            return;
         
         sptr -> cleanattrs();
 
@@ -967,6 +999,13 @@ template<typename T> void SetParagraphPropOfCharChunk(MCExecContext& ctxt, MCFie
         // SN-2015-01-22: [[ Bug 14428 ]] Ensure that the field is open, before forcing a re-layout
         //  (MCParagraph::lines is NULL otherwise, and crashes in MCParagraph::countlines).
         LayoutParagraph(sptr, t_layout_settings, sptr -> getopened());
+        
+        // OXT-Beyond: a value that is refused, such as a listDepth of 20, ended
+        //  this before the paragraph had its layout again. What defrag() had
+        //  joined was gone then, and its lines still had it: the engine ended
+        //  when it was next looked at (inherited from LiveCode).
+        if (ctxt . HasError())
+            break;
         
         ei -= sptr->gettextlengthcr();
         sptr = sptr->next();
@@ -1657,8 +1696,8 @@ void MCField::GetFormattedLeftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_i
         // MW-2008-07-08: [[ Bug 6331 ]] the formattedWidth can return gibberish for empty lines.
         //   This is because minx/maxx are uninitialized and it seems that they have to be for
         //   calls to getxextents() to make sense.
-        minx = MCinfinity;
-        maxx = -MCinfinity;
+        minx = HUGE_VAL;
+        maxx = -HUGE_VAL;
 
         do
         {
@@ -1691,8 +1730,8 @@ void MCField::GetFormattedWidthOfCharChunk(MCExecContext& ctxt, uint32_t p_part_
         // MW-2008-07-08: [[ Bug 6331 ]] the formattedWidth can return gibberish for empty lines.
         //   This is because minx/maxx are uninitialized and it seems that they have to be for
         //   calls to getxextents() to make sense.
-        minx = MCinfinity;
-        maxx = -MCinfinity;
+        minx = HUGE_VAL;
+        maxx = -HUGE_VAL;
 
         do
         {

@@ -32,7 +32,9 @@
 #include "system.h"
 
 #include "exec.h"
+#include "files-settings.h"
 #include "globals.h"
+#include "startup.h"
 #include "processtable.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -125,14 +127,14 @@ bool MCWindowsProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_
     // SN-2014-06-16 [[ Bug 12648 ]] Shell command does not accept spaces despite being quoted (Windows)
     // Fix for 7
     MCAutoStringRef t_cmd;
-    /* UNCHECKED */ MCStringFormat(&t_cmd, "%@ /C \"%@\"", MCshellcmd, p_command);
+    /* UNCHECKED */ MCStringFormat(&t_cmd, "%@ /C \"%@\"", MCFilesProcessSettings() . shell_command, p_command);
     MCAutoStringRefAsLPWSTR t_wcmd;
     /* UNCHECKED */ t_wcmd.Lock(*t_cmd);
 
     MCWindowsProgram t_shell;
     MCWindowsOutputReader t_reader;
     uindex_t index = 0;
-    if (!MCWindowsStartProgram(*t_wcmd, MChidewindows, t_shell))
+    if (!MCWindowsStartProgram(*t_wcmd, MCFilesProcessSettings() . hide_console_windows, t_shell))
     {
         MCS_seterrno(GetLastError());
         MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, *t_cmd);
@@ -246,11 +248,11 @@ bool MCWindowsProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, inten
     bool t_started;
     bool t_access_denied = false;
     // There's no such thing as Elevation before Vista (majorversion 6)
-    if (!p_elevated || MCmajorosversion < MCOSVersionMake(6,0,0))
+    if (!p_elevated || MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
     {
         MCAutoStringRefAsLPWSTR t_cmdline_wstr;
         /* UNCHECKED */ t_cmdline_wstr.Lock(*t_cmdline);
-        t_started = MCWindowsStartProgram(*t_cmdline_wstr, MChidewindows, t_program);
+        t_started = MCWindowsStartProgram(*t_cmdline_wstr, MCFilesProcessSettings() . hide_console_windows, t_program);
     }
     else
         t_started = StartElevatedProcess(*t_cmdline, t_program, t_access_denied);
@@ -329,7 +331,7 @@ bool MCWindowsProcesses::StartElevatedProcess(MCStringRef p_cmd_line, MCWindowsP
 	HANDLE t_process_handle = NULL;
 	DWORD t_process_id = 0;
 
-	if (!t_slave_wstr.Lock(MCcmd) ||
+	if (!t_slave_wstr.Lock(MCStartupGetEnginePath()) ||
 		!t_cmd_line_wstr.Lock(p_cmd_line))
 	{
 		t_slave_died = TRUE;

@@ -44,6 +44,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parentscript.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "clipboard.h"
+#include "templateobjects.h"
+#include "dragdrop.h"
+#include "interface-settings.h"
 #include "context.h"
 #include "bitmapeffect.h"
 #include "graphicscontext.h"
@@ -425,7 +430,7 @@ void MCControl::timer(MCNameRef mptr, MCParameter *params)
 					again = True;
 			}
 			if (again)
-				MCscreen->addtimer(this, MCM_idle, MCidleRate);
+				MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		}
 	}
 	else
@@ -434,7 +439,7 @@ void MCControl::timer(MCNameRef mptr, MCParameter *params)
 
 uint2 MCControl::gettransient() const
 {
-	if (state & CS_KFOCUSED && MClook == LF_MOTIF
+	if (state & CS_KFOCUSED && MCThemeGetLook() == LF_MOTIF
 	        && !(extraflags & EF_NO_FOCUS_BORDER))
 		return MCfocuswidth;
 	return 0;
@@ -507,12 +512,17 @@ Boolean MCControl::del(bool p_check_flag)
 	// A shared group is on more cards than its parent, and that need not be the
 	// one that is open (when it was just placed onto another). But this is the one
 	// to close it, and none of them may keep it.
-	if (gettype() == CT_GROUP && static_cast<MCGroup *>(this)->isshared())
+	if (gettype() == CT_GROUP)
 	{
 		MCStack *t_stack = getstack();
-		if (opened != 0 && t_stack->getcurcard()->checkid(obj_id))
-			setparent(t_stack->getcurcard());
-		t_stack->removefromcards(static_cast<MCGroup *>(this));
+		if (static_cast<MCGroup *>(this)->isshared())
+		{
+			if (opened != 0 && t_stack->getcurcard()->checkid(obj_id))
+				setparent(t_stack->getcurcard());
+			t_stack->removefromcards(static_cast<MCGroup *>(this), parent->gettype() == CT_CARD ? parent.GetAs<MCCard>() : nullptr);
+		}
+		// (The same goes for those that are in it)
+		t_stack->removecontentsfromcards(static_cast<MCGroup *>(this));
 	}
 
 	// IM-2016-10-05: [[ Bug 17008 ]] Dirty selection handles when object deleted
@@ -520,24 +530,15 @@ Boolean MCControl::del(bool p_check_flag)
 		getcard()->dirtyselection(rect);
 
     // IM-2012-05-16 [[ BZ 10212 ]] deleting the dragtarget control in response
-    // to a 'dragdrop' message would leave these globals pointing to the deleted
+    // to a 'dragdrop' message would leave the drag pointing to the deleted
     // object, leading to an infinite loop if the target was a field
-    if (MCdragdest == this)
-    {
-        MCdragdest = nil;
-        MCdropfield = nil;
-    }
-    
-    if (MCdragsource == this)
-        MCdragsource = nil;
+    MCDragDropForgetObject(this, true);
     
 	switch (parent->gettype())
 	{
         case CT_STACK:
             removereferences();
-            // (A group that was ungrouped is not one of its controls any more)
-            if (gettype() != CT_GROUP || !static_cast<MCGroup *>(this)->takefromungrouped())
-                parent.GetAs<MCStack>()->removecontrol(this);
+            parent.GetAs<MCStack>()->removecontrol(this);
             break;
         
         case CT_CARD:
@@ -650,10 +651,10 @@ void MCControl::undo(Ustruct *us)
             MCRereferenceChildrenVisitor::Visit(this);
             
 			card->newcontrol(this, False);
-			Boolean oldrlg = MCrelayergrouped;
-			MCrelayergrouped = True;
+			bool oldrlg = MCInterfaceControlSettings() . relayer_grouped_controls;
+			MCInterfaceChangeRelayerGroupedControls(true);
 			card->relayer(this, us->ud.layer);
-			MCrelayergrouped = oldrlg;
+			MCInterfaceChangeRelayerGroupedControls(oldrlg);
 			Boolean oldlock = MClockmessages;
 			MClockmessages = True;
 			MCselected->add(this);
@@ -856,6 +857,12 @@ void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
 	// MW-2009-06-11: [[ Bitmap Effects ]] A control needs to be (partially)
 	//   redrawn if the dirty region touches it or one of its effects.
 	MCRectangle trect = MCU_intersect_rect(dirty, geteffectiverect());
+
+	// OXT-Beyond: an image can take another size now, and is drawn with that one
+	if (gettype() == CT_IMAGE && trect.width != 0 && trect.height != 0 &&
+		static_cast<MCImage *>(this) -> updaterect())
+		trect = MCU_intersect_rect(dirty, geteffectiverect());
+
 	if (trect.width != 0 && trect.height != 0)
 	{
 		dc->save();
@@ -916,7 +923,7 @@ void MCControl::drawselection(MCDC *dc, const MCRectangle& p_dirty)
         return;
     }
     
-	if (MCdragging)
+	if (MCInputIsDragging())
 		return;
 
 	dc -> setopacity(255);
@@ -931,7 +938,7 @@ void MCControl::drawselection(MCDC *dc, const MCRectangle& p_dirty)
         dc->setfillstyle(FillStippled, nil, 0, 0);
     else
         dc->setfillstyle(FillSolid, nil, 0, 0);
-    dc->setforeground(MCselectioncolor);
+    dc->setforeground(MCInterfaceSystemColorSettings() . selection_handle_color);
 
     for (uint2 i = 0; i < 8; i++)
         dc->fillarc(rects[i], 0, 360, false);
@@ -976,13 +983,13 @@ void MCControl::drawarrow(MCDC *dc, int2 x, int2 y, uint2 size,
 	MCRectangle trect;
 	MCU_set_rect(trect, x, y, size, size);
 	MCPoint ap[5];
-	int2 ho = hilite && MClook == LF_WIN95 ? 0 : -1;
-	if (MCcurtheme && MCcurtheme->iswidgetsupported(WTHEME_TYPE_ARROW))
+	int2 ho = hilite && MCThemeGetLook() == LF_WIN95 ? 0 : -1;
+	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_ARROW))
 	{
 		//fill winfo structure for arrow
 		return;//exit
 	}
-	switch (MClook)
+	switch (MCThemeGetLook())
 	{
 	case LF_MOTIF:
 		if (dir == AD_UP || dir == AD_DOWN)
@@ -1133,7 +1140,7 @@ void MCControl::drawarrow(MCDC *dc, int2 x, int2 y, uint2 size,
 				if (hilite && !border && IsMacLF())
 					setforeground(dc, DI_BACK, False, True);
 				else
-					if (flags & F_DISABLED && MClook != LF_MOTIF)
+					if (flags & F_DISABLED && MCThemeGetLook() != LF_MOTIF)
 						dc->setforeground(dc->getgray());
 #if defined(__EMSCRIPTEN__)
 					// (the object whose colour the box is filled with, above)
@@ -1210,7 +1217,7 @@ void MCControl::continuesize(int2 x, int2 y)
 			else
 				newrect.height = ly - newrect.y;
 		}
-	if (MCmodifierstate & MS_SHIFT)
+	if (MCInputGetModifiers() & MS_SHIFT)
 	{
 		double newaspect, newwidth;
         newwidth = newrect.width != 0 ? (double)newrect.width : 1;
@@ -1233,7 +1240,7 @@ void MCControl::continuesize(int2 x, int2 y)
 			newrect.width = t_newwidth;
 		}
 	}
-	else if (MCmodifierstate & MS_MOD1)
+	else if (MCInputGetModifiers() & MS_MOD1)
 	{
 		if (newrect.height > newrect.width)
 		{
@@ -1276,7 +1283,7 @@ void MCControl::continuesize(int2 x, int2 y)
 			state |= CS_SIZEB;
 			flipv();
 		}
-	if (MCcentered)
+	if (MCInterfacePaintToolSettings() . centered)
 	{
 		// OXT-Beyond: the same sums in whole numbers with a sign. A handle
 		// dragged past the middle in one move (a fast drag across a small
@@ -1374,14 +1381,14 @@ void MCControl::start(Boolean canclone)
 	state |= sizehandles(mx, my);
 	if (!(state & CS_SELECTED))
 	{
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 			MCselected->add(this);
 		else
 			MCselected->replace(this);
 	}
 	else
 	{
-		if (MCmodifierstate & MS_SHIFT && sizehandles(mx, my) == 0)
+		if (MCInputGetModifiers() & MS_SHIFT && sizehandles(mx, my) == 0)
 		{
 			MCselected->remove(this);
 			return;
@@ -1391,7 +1398,7 @@ void MCControl::start(Boolean canclone)
 			MCselected->top(this);
 		}
 	}
-	if (MCbuttonstate == 0)
+	if (MCInputGetButtons() == 0)
 	{
 		state &= ~(CS_MOVE | CS_SIZE | CS_CREATE);
 	}
@@ -1403,11 +1410,11 @@ void MCControl::start(Boolean canclone)
 			{
 				state |= CS_MOVE;
 				Boolean hascontrol = IsMacLF()
-				                     ? (MCmodifierstate & MS_MOD1) != 0
-				                     : (MCmodifierstate & MS_CONTROL) != 0;
+				                     ? (MCInputGetModifiers() & MS_MOD1) != 0
+				                     : (MCInputGetModifiers() & MS_CONTROL) != 0;
 				Boolean noshift = IsMacLF()
-				                  ? !(MCmodifierstate & (MS_SHIFT | MS_CONTROL))
-				                  : !(MCmodifierstate & (MS_SHIFT | MS_MOD1));
+				                  ? !(MCInputGetModifiers() & (MS_SHIFT | MS_CONTROL))
+				                  : !(MCInputGetModifiers() & (MS_SHIFT | MS_MOD1));
 				MCselected->startmove(mx, my, canclone && hascontrol
 				                      && noshift && !(state & CS_SIZE));
 			}
@@ -1552,22 +1559,22 @@ void MCControl::enter()
     
 	if (MCdispatcher -> isdragtarget())
 	{
-		MCdragaction = DRAG_ACTION_NONE;
-		MCdragdest = this;
+		MCDragDropSetAction(DRAG_ACTION_NONE);
+		MCDragDropSetDestination(this);
         
         // Give the script a chance to respond to the drag operation. If it
         // doesn't complete successfully or passes, attempt an
         // automatic drag-drop operation (if this is a field object).
 		if (message(MCM_drag_enter) != ES_NORMAL && gettype() == CT_FIELD
 		        && !(flags & F_LOCK_TEXT)
-                && MCdragboard->HasTextOrCompatible())
+                && MCClipboard::GetSystemDragboard()->HasTextOrCompatible())
 		{
 			state |= CS_DRAG_TEXT;
 			state &= ~CS_MFOCUSED;
-			MCdragaction = DRAG_ACTION_COPY;
+			MCDragDropSetAction(DRAG_ACTION_COPY);
 			MCField *fptr = (MCField *)this;
 			fptr->dragtext();
-			MCscreen->addtimer(this, MCM_internal2, MCsyncrate);
+			MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . sync_rate);
 		}
 	}
 	else
@@ -1578,7 +1585,7 @@ void MCControl::enter()
         return;
     }
     if (handlesmessage(MCM_mouse_within) && !(hashandlers & HH_IDLE))
-		MCscreen->addtimer(this, MCM_idle, MCidleRate);
+		MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 	if (getstack()->gettool(this) == T_BROWSE)
 		MCtooltip->settip(tooltip);
 	focused = this;
@@ -1604,8 +1611,8 @@ void MCControl::leave()
             }
             oldfocused->message(MCM_drag_leave);
         }
-		MCdragaction = DRAG_ACTION_NONE;
-		MCdragdest = nil;
+		MCDragDropSetAction(DRAG_ACTION_NONE);
+		MCDragDropSetDestination(nil);
 	}
 	else if (oldfocused.IsValid())
     {
@@ -1636,7 +1643,7 @@ Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
 		     (flags & F_VSCROLLBAR && MCU_point_in_rect(vsb->getrect(), x, y))) &&
 		    (gettype() == CT_GROUP || getstack()->gettool(this) == T_BROWSE))
 		{
-			if(MCcurtheme && MCcurtheme->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))
+			if(MCThemeGetCurrent() && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))
 			{
 				if (flags & F_HSCROLLBAR && MCU_point_in_rect(hsb->getrect(), x, y))
 					hsb->mfocus(x, y);
@@ -1776,7 +1783,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 		{
 			if (flags & F_HSCROLLBAR)
 			{
-				hsb = new (nothrow) MCScrollbar(*MCtemplatescrollbar);
+				hsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
 				hsb->setparent(this);
 				hsb->setflag(False, F_TRAVERSAL_ON);
 				hsb->setflag(flags & F_3D, F_3D);
@@ -1822,7 +1829,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 		{
 			if (flags & F_VSCROLLBAR)
 			{
-				vsb = new (nothrow) MCScrollbar(*MCtemplatescrollbar);
+				vsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
 				vsb->setparent(this);
 				vsb->setflag(False, F_TRAVERSAL_ON);
 				vsb->setflag(flags & F_3D, F_3D);
@@ -1883,15 +1890,15 @@ void MCControl::ungrab(uint2 which)
 
 void MCControl::drawfocus(MCDC *dc, const MCRectangle &dirty)
 {
-	if (MClook == LF_WIN95 || extraflags & EF_NO_FOCUS_BORDER)
+	if (MCThemeGetLook() == LF_WIN95 || extraflags & EF_NO_FOCUS_BORDER)
 		return;
 	MCRectangle trect;
 	trect = MCU_reduce_rect(rect, -MCfocuswidth);
-	if (MCcurtheme == NULL ||
-		!MCcurtheme -> drawfocusborder(dc, dirty, trect))
+	if (MCThemeGetCurrent() == NULL ||
+		!MCThemeGetCurrent() -> drawfocusborder(dc, dirty, trect))
 	{
 		setforeground(dc, DI_FOCUS, False, True);
-		if (IsMacEmulatedLF() || (IsMacLFAM() && !MCaqua))
+		if (IsMacEmulatedLF())
 			trect = MCU_reduce_rect(trect, 1);
 		drawborder(dc, trect, MCfocuswidth);
 	}

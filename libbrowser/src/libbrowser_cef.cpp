@@ -24,10 +24,12 @@
 #include <stdlib.h>
 
 #include "libbrowser_cef.h"
+#include "libbrowser_cef_quiet.h"
 #include "libbrowser_cef_result.h"
 #include "libbrowser_cef_source.h"
 #if defined(__linux__)
 #include "libbrowser_cef_desktop_lnx.h"
+#include "libbrowser_cef_temp_lnx.h"
 #endif
 
 #include <include/cef_app.h>
@@ -69,33 +71,6 @@ bool MCCefStringFromUtf8String(const char *p_u8_string, cef_string_t *r_cef_stri
 bool MCCefStringFromUtf8String(const char *p_u8_string, CefString &r_cef_string)
 {
 	return MCCefStringFromUtf8String(p_u8_string, r_cef_string.GetWritableStruct());
-}
-
-bool MCCefStringToUInt(const CefString &p_string, uint32_t &r_int)
-{
-	char_t * t_tmp_string;
-	t_tmp_string = nil;
-	
-	uint32_t t_int;
-	
-	bool t_success;
-	t_success = MCCefStringToUtf8String(p_string, t_tmp_string);
-	
-	if (t_success)
-	{
-		char *t_end;
-		t_int = strtoul(t_tmp_string, &t_end, 10);
-		
-		t_success = t_end == t_tmp_string + MCCStringLength(t_tmp_string);
-	}
-	
-	if (t_tmp_string != nil)
-		MCCStringFree(t_tmp_string);
-	
-	if (t_success)
-		r_int = t_int;
-	
-	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -319,10 +294,19 @@ public:
 	{
 		// Enable WebRTC
 		p_command_line->AppendSwitch("enable-media-stream");
+#if defined(WIN32)
+		// OXT-Beyond: [[ CEF 156 ]] Ask GetAuthCredentials for the name and
+		// the password a page needs. Without this CEF leaves that to Chrome's
+		// own prompt, which an Alloy style browser has no window for: the user
+		// was never asked, and the page did not load.
+		p_command_line->AppendSwitch("disable-chrome-login-prompt");
+#endif
+		MCCefAppendQuietSwitches(p_command_line);
 #if defined(TARGET_PLATFORM_LINUX)
 		AppendDeviceScaleFactor(p_command_line);
 		AppendLinuxUiToolkit(p_command_line);
 		AppendLinuxOzonePlatform(p_command_line);
+		AppendLinuxPasswordStore(p_command_line);
 #endif
 	}
 	
@@ -358,6 +342,23 @@ public:
 		static const char kOzonePlatform[] = "ozone-platform";
 		if (!p_command_line->HasSwitch(kOzonePlatform))
 			p_command_line->AppendSwitchWithValue(kOzonePlatform, "x11");
+	}
+	
+	// OXT-Beyond: [[ CEF 156 ]] Chromium encrypts its cookies with a key that
+	// it keeps in the desktop's key store (GNOME's keyring, KDE's wallet), and
+	// asks the store for it as the first browser is made. Where the store is
+	// locked or was never set up (a computer that logs its user in by itself,
+	// a light desktop), the desktop then asked its user for a password as soon
+	// as a stack had a browser, the Dictionary's too: "An application wants to
+	// create a new keyring". The key has no use here. What a browser stores is
+	// in a temporary folder of this program (s_temp_cache) and is removed as it
+	// quits. So Chromium takes the key that is built into it, and the store is
+	// not asked. A password-store already given is kept.
+	static void AppendLinuxPasswordStore(CefRefPtr<CefCommandLine> p_command_line)
+	{
+		static const char kPasswordStore[] = "password-store";
+		if (!p_command_line->HasSwitch(kPasswordStore))
+			p_command_line->AppendSwitchWithValue(kPasswordStore, "basic");
 	}
 	
 	// OXT-Beyond: [[ HiDPI ]] CEF on Linux takes no scale from the desktop (a
@@ -649,7 +650,11 @@ bool MCCefInitialise(void)
 		t_success = s_temp_cache.CreateUniqueTempDir();
 	
 	if (t_success)
+	{
 		CefString(&t_settings.cache_path).FromString(s_temp_cache.GetPath());
+		// (without them there is a browser too, one that calls more often)
+		/* UNCHECKED */ MCCefWriteQuietPreferences(s_temp_cache.GetPath());
+	}
 
 	CefRefPtr<CefApp> t_app = new (nothrow) MCCefBrowserApp();
 	
@@ -671,6 +676,9 @@ bool MCCefInitialise(void)
 			// with no name, or on GNOME and its like it loads GTK 3 into
 			// this GTK 2 process and ends it (libbrowser_cef_desktop_lnx.h)
 			MCCefLinuxDesktopNameHider t_no_desktop_name;
+			// and it ends the program where the path of the folder for
+			// temporary files is long (libbrowser_cef_temp_lnx.h)
+			MCCefLinuxShortTempFolder t_short_temp_folder;
 			t_success = CefInitialize(t_args, t_settings, t_app, nil);
 		}
 #else
@@ -776,7 +784,7 @@ struct MCCefErrorInfo
 // URL that failed)
 static const char kMCCefErrorPageURL[] = "chrome-error://chromewebdata/";
 
-class MCCefBrowserClient : public CefClient, CefLifeSpanHandler, CefRequestHandler, CefResourceRequestHandler, /* CefDownloadHandler ,*/ CefLoadHandler, CefContextMenuHandler, CefDragHandler, CefFocusHandler, CefFrameHandler
+class MCCefBrowserClient : public CefClient, CefLifeSpanHandler, CefRequestHandler, CefResourceRequestHandler, /* CefDownloadHandler ,*/ CefLoadHandler, CefContextMenuHandler, CefDragHandler, CefFocusHandler, CefFrameHandler, CefKeyboardHandler
 {
 public:
 	enum PageOrigin
@@ -814,8 +822,6 @@ private:
 	// OXT-Beyond: a script that loads a page adds to them on the engine's
 	// thread, the loads look them up and take them off on CEF's
 	std::mutex m_load_url_mutex;
-	
-	CefString m_last_request_url;
 	
 	PageOrigin m_displayed_page_origin;
 
@@ -911,6 +917,7 @@ public:
 	virtual CefRefPtr<CefDragHandler> GetDragHandler() override { return this; }
 	virtual CefRefPtr<CefFocusHandler> GetFocusHandler() override { return this; }
 	virtual CefRefPtr<CefFrameHandler> GetFrameHandler() override { return this; }
+	virtual CefRefPtr<CefKeyboardHandler> GetKeyboardHandler() override { return this; }
 	
 	void AddLoadingUrl(const CefString &p_url, PageOrigin p_origin)
 	{
@@ -948,6 +955,13 @@ public:
 		
 		t_frame->LoadURL(p_url);
 		return true;
+	}
+
+	void ResetAuthRequests(bool p_page_left)
+	{
+		std::lock_guard<std::recursive_mutex> t_lock(m_owner_mutex);
+		if (m_owner != nil)
+			m_owner->PlatformResetAuthRequests(p_page_left);
 	}
 
 	void SetPendingSource(const CefString &p_url, const std::string &p_html)
@@ -1263,6 +1277,12 @@ public:
 			return false;
 		}
 
+		// OXT-Beyond: another page comes, so the one there is needs no login
+		// any more, nor does one that was still to load. (Or the user has
+		// clicked a link in a frame.)
+		if (p_frame->IsMain() || p_user_gesture)
+			ResetAuthRequests(p_frame->IsMain());
+
 		bool t_cancel;
 		t_cancel = false;
 		
@@ -1328,8 +1348,6 @@ public:
 		if (t_origin == PageOrigin::kSetSource)
 			return RV_CONTINUE;
 		
-		m_last_request_url = t_url;
-		
 		CefString t_user_agent;
 		if (!m_owner->GetUserAgent(t_user_agent))
 			return RV_CONTINUE;
@@ -1351,38 +1369,32 @@ public:
 		return RV_CONTINUE;
 	}
 	
+	// Called on IO thread
 	// IM-2014-04-28: [[ CefBrowser ]] Use platform-specific method to get credentials when requested
-	// (CEF 156 passes the origin URL in place of the frame, which this never used)
+	// (CEF 156 passes the URL of what is loaded in place of the frame)
+	// OXT-Beyond: this must not wait for the user. All that the pages of every
+	// browser load comes through this thread: with a box opened here none of
+	// them went on until it was answered, a handler that asked one for its
+	// htmlText waited too, and the engine did not quit.
 	virtual bool GetAuthCredentials( CefRefPtr<CefBrowser> p_browser, const CefString &p_origin_url, bool p_is_proxy, const CefString &p_host, int p_port, const CefString &p_realm, const CefString &p_method, CefRefPtr<CefAuthCallback> p_callback) override
 	{
-		int32_t t_window_id;
-		t_window_id = 0;
-		{
-			std::lock_guard<std::recursive_mutex> t_lock(m_owner_mutex);
-			// IM-2014-07-21: [[ Bug 12296 ]] If browser has been closed then exit
-			if (nil == m_owner || !m_owner->PlatformGetWindowID(t_window_id))
-				return true;
-		}
+		MCCefAuthRequest t_request;
+		if (!MCCefAuthSchemeFromCefString(p_method, t_request.scheme))
+			return false;
 		
-		bool t_success;
-		t_success = true;
+		t_request.is_proxy = p_is_proxy;
+		t_request.host = p_host;
+		t_request.port = p_port;
+		t_request.realm = p_realm;
+		t_request.url = p_origin_url;
+		t_request.callback = p_callback;
 		
-		CefString t_user, t_pass;
-		MCCefAuthScheme t_auth;
+		std::lock_guard<std::recursive_mutex> t_lock(m_owner_mutex);
+		// IM-2014-07-21: [[ Bug 12296 ]] If browser has been closed then exit
+		if (nil == m_owner)
+			return false;
 		
-		if (t_success)
-			t_success = MCCefAuthSchemeFromCefString(p_method, t_auth);
-		
-		if (t_success)
-			t_success = MCCefPlatformGetAuthCredentials(t_window_id, p_is_proxy, m_last_request_url, p_realm, t_auth, t_user, t_pass);
-		
-		if (t_success)
-			t_success = !t_user.empty() && !t_pass.empty();
-		
-		if (t_success)
-			p_callback->Continue(t_user, t_pass);
-		
-		return t_success;
+		return m_owner->PlatformRequestAuthCredentials(t_request);
 	}
 	
 	// CefDownloadHandler interface
@@ -1590,6 +1602,10 @@ public:
 	
 	virtual void OnBeforeContextMenu(CefRefPtr<CefBrowser> p_browser, CefRefPtr<CefFrame> p_frame, CefRefPtr<CefContextMenuParams> p_params, CefRefPtr<CefMenuModel> p_model) override
 	{
+		// (something may be pasted without a key)
+		if (p_params->IsEditable())
+			MCCefCheckSpelling(p_browser);
+		
 		std::lock_guard<std::recursive_mutex> t_lock(m_owner_mutex);
 		// IM-2014-07-21: [[ Bug 12296 ]] If browser has been closed then exit
 		if (nil == m_owner)
@@ -1612,7 +1628,7 @@ public:
 	// the focus again on a click into the window they think is active already
 	// (xfwm4, Mutter and others). The browser still takes the focus when it is
 	// clicked (FOCUS_SOURCE_SYSTEM: MC_CEFMSG_TAKE_FOCUS), and the engine takes
-	// it back when one of its windows is clicked (MCScreenDC, lnxdclnx.cpp).
+	// it back when one of its windows is clicked (MCScreenDC, lnx-events.cpp).
 	virtual bool OnSetFocus(CefRefPtr<CefBrowser> p_browser, FocusSource p_source) override
 	{
 #if defined(TARGET_PLATFORM_LINUX)
@@ -1620,6 +1636,16 @@ public:
 #else
 		return false;
 #endif
+	}
+	
+	// CefKeyboardHandler interface
+	
+	// Called on UI thread
+	virtual bool OnPreKeyEvent(CefRefPtr<CefBrowser> p_browser, const CefKeyEvent &p_event, CefEventHandle p_os_event, bool *r_is_keyboard_shortcut) override
+	{
+		if (p_event.focus_on_editable_field)
+			MCCefCheckSpelling(p_browser);
+		return false;
 	}
 	
 	IMPLEMENT_REFCOUNTING(MCCefBrowserClient);

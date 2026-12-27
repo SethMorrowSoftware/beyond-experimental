@@ -101,12 +101,12 @@ class TheDisabledLabel(unittest.TestCase):
 
     def test_the_label_uses_it(self):
         draw = c_function(self.source, 'MCButton::draw')
-        decided = ('t_flat_disabled = (flags & F_DISABLED) != 0 && !t_themed_menu && MClook == LF_WIN95\n'
+        decided = ('t_flat_disabled = (flags & F_DISABLED) != 0 && !t_themed_menu && MCThemeGetLook() == LF_WIN95\n'
                    '\t\t\t                  && MCButtonDisabledInkOnDarkTheme(this, dc, t_disabled_ink);')
         self.assertIn(decided, draw)
         flat = ('if (t_flat_disabled)\n'
                 '\t\t\t\t\tdc -> setforeground(t_disabled_ink);\n'
-                '\t\t\t\telse if ((flags & F_DISABLED) != 0 && !t_themed_menu && MClook == LF_WIN95)\n'
+                '\t\t\t\telse if ((flags & F_DISABLED) != 0 && !t_themed_menu && MCThemeGetLook() == LF_WIN95)\n'
                 '\t\t\t\t{\n'
                 '\t\t\t\t\tdrawlabel(dc, sx + 1 + loff, sy + 1 + loff,')
         self.assertIn(flat, draw)
@@ -147,7 +147,7 @@ class TheHilitedLabel(unittest.TestCase):
         source = read('engine', 'src', 'buttondraw.cpp')
         start = source.index('bool t_should_use_white_text = false;')
         branch = source[start:source.index('if (t_should_use_white_text)', start)]
-        self.assertIn('(((state & CS_HILITED) && MCmajorosversion < MCOSVersionMake(10,16,0))\n'
+        self.assertIn('(((state & CS_HILITED) && MCOSVersionGetCurrent() < MCOSVersionMake(10,16,0))\n'
                       '                        || (state & CS_SHOW_DEFAULT))', branch)
         self.assertNotIn('((state & CS_HILITED) || (state & CS_SHOW_DEFAULT))', branch)
         # a default button with no colour of its own keeps its white label

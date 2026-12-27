@@ -268,7 +268,7 @@ class CheckTarget(unittest.TestCase):
         # test_time64.cpp included <unistd.h> on every system, which Visual
         # C++ does not have; nothing had compiled it there. So they are for
         # Linux only, or for the Mac only (test_mac_files.cpp)
-        guard = re.compile(r'.*__linux__|\s*#\s*if(def\s+|\s+defined\s*\(?\s*)TARGET_PLATFORM_MACOS_X\b')
+        guard = re.compile(r'.*__linux__|\s*#\s*if(def\s+|\s+defined\s*\(?\s*)(TARGET_PLATFORM_MACOS_X|_MACOSX)\b')
         for folder in ('engine/test', 'libfoundation/test'):
             for name in sorted(os.listdir(os.path.join(REPO, folder))):
                 if not name.endswith('.cpp') or name in NOT_BUILT:

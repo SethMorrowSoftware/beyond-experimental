@@ -40,18 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // each call, and the recursionLimit is measured in bytes of it: the less they
 // take, the deeper handlers can call each other
 // (recursion-depth.livecodescript).
-//
-// In the web engine it is always part of its caller, as if it were written
-// there, so that handlers go as deep there as they did. A browser has a stack
-// of its own besides the one that the engine measures, and in most of the ways
-// in which handlers call each other it is full first. Then the engine ends,
-// where the recursionLimit would only have ended the script. Deeper calls
-// would add the few ways in which the recursionLimit comes first ("do").
-#ifdef __EMSCRIPTEN__
-#  define MC_NOT_DURING_CALLS inline __attribute__((__always_inline__))
-#else
-#  define MC_NOT_DURING_CALLS ATTRIBUTE_NOINLINE
-#endif
+#define MC_NOT_DURING_CALLS ATTRIBUTE_NOINLINE
 
 // OXT-Beyond: and the other way round, before a statement: what it calls is on
 // the stack while a handler runs, so it is to be a part of the function that
@@ -2290,8 +2279,14 @@ extern MCExecCustomTypeInfo *kMCInterfaceTriStateTypeInfo;
 extern MCExecCustomTypeInfo *kMCInterfaceStackFileVersionTypeInfo;
 extern MCExecEnumTypeInfo *kMCInterfaceSystemAppearanceTypeInfo;
 
+// The settings of interface-settings.h, as an engine that has not begun has them
+void MCInterfaceInitializeSettings(void);
 void MCInterfaceInitialize(MCExecContext& ctxt);
 void MCInterfaceFinalize(MCExecContext& ctxt);
+
+// What "reset paint" makes of the paint tools' settings, which is not all as they
+// begin. It leaves the angles, the roundRadius and the dashes as they are
+void MCInterfaceResetPaintToolSettings(void);
 
 void MCInterfaceImagePaletteSettingsFree(MCExecContext& ctxt, MCInterfaceImagePaletteSettings& p_settings);
 void MCInterfaceVisualEffectFree(MCExecContext& ctxt, MCInterfaceVisualEffect& p_effect);
@@ -3045,6 +3040,9 @@ void MCPasteboardExecCut(MCExecContext& ctxt);
 void MCPasteboardExecCutTextToClipboard(MCExecContext& ctxt, MCObjectChunkPtr p_target);
 void MCPasteboardExecCutObjectsToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets, uindex_t p_target_count);
 
+void MCPasteboardInitialize(void);
+// Ends all the locks that scripts have made
+void MCPasteboardUnlockClipboardFully(void);
 void MCPasteboardExecLockClipboard(MCExecContext& ctxt);
 void MCPasteboardExecUnlockClipboard(MCExecContext& ctxt);
 
@@ -3218,6 +3216,8 @@ void MCEngineGetUseUnicode(MCExecContext& ctxt, bool& r_value);
 void MCEngineSetNumberFormat(MCExecContext& ctxt, const MCEngineNumberFormat& format);
 void MCEngineGetNumberFormat(MCExecContext& ctxt, MCEngineNumberFormat& r_format);
 
+void MCEngineInitializeSettings(void);
+
 void MCEngineGetScriptExecutionErrors(MCExecContext& ctxt, MCStringRef &r_value);
 void MCEngineGetScriptParsingErrors(MCExecContext& ctxt, MCStringRef &r_value);
 void MCEngineGetAllowInterrupts(MCExecContext& ctxt, bool& r_value);
@@ -3268,6 +3268,8 @@ void MCEngineEvalIsNotStrictlyABinaryString(MCExecContext& ctxt, MCValueRef valu
 void MCEngineEvalIsStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, bool& r_result);
 void MCEngineEvalIsNotStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, bool& r_result);
 
+bool MCEngineOpenCommandLine(int argc, MCStringRef argv[]);
+void MCEngineCloseCommandLine(void);
 void MCEngineEvalCommandName(MCExecContext& ctxt, MCStringRef& r_result);
 void MCEngineEvalCommandArguments(MCExecContext& ctxt, MCArrayRef& r_result);
 void MCEngineEvalCommandArgumentAtIndex(MCExecContext& ctxt, uinteger_t t_index, MCStringRef& r_result);
@@ -3370,6 +3372,11 @@ void MCFilesExecCreateAlias(MCExecContext& ctxt, MCStringRef p_target_filename, 
 
 void MCFilesExecKillProcess(MCExecContext& ctxt, MCStringRef p_process, MCStringRef p_signal);
 
+void MCFilesInitialize(void);
+void MCFilesFinalize(void);
+// Closes the files that scripts left open
+void MCFilesCloseAll(void);
+
 void MCFilesGetUMask(MCExecContext& ctxt, uinteger_t& r_value);
 void MCFilesSetUMask(MCExecContext& ctxt, uinteger_t p_value);
 void MCFilesGetFileType(MCExecContext& ctxt, MCStringRef& r_value);
@@ -3405,6 +3412,8 @@ void MCFilesGetDetailedFolders(MCExecContext& ctxt, MCStringRef& r_value);
 
 struct MCMultimediaRecordFormat;
 extern MCExecCustomTypeInfo *kMCMultimediaRecordFormatTypeInfo;
+
+void MCMultimediaInitialize(void);
 
 void MCMultimediaExecAnswerEffect(MCExecContext &ctxt);
 void MCMultimediaExecAnswerRecord(MCExecContext &ctxt);
@@ -3479,6 +3488,9 @@ void MCTextExecStartUsingFont(MCExecContext& ctxt, MCStringRef p_path, bool p_is
 void MCTextExecStopUsingFont(MCExecContext& ctxt, MCStringRef p_path);
 
 ///////////
+
+void MCNetworkInitialize(void);
+void MCNetworkFinalize(void);
 
 void MCNetworkEvalDNSServers(MCExecContext& ctxt, MCStringRef& r_servers);
 void MCNetworkEvalCachedUrls(MCExecContext& ctxt, MCStringRef& r_string);
@@ -3563,6 +3575,10 @@ void MCDateTimeEvalIsNotADate(MCExecContext& ctxt, MCValueRef p_value, bool& r_r
 void MCDateTimeExecConvert(MCExecContext &ctxt, MCStringRef p_input, int p_from_first, int p_from_second, int p_to_first, int p_to_second, MCStringRef &r_output);
 void MCDateTimeExecConvertIntoIt(MCExecContext &ctxt, MCStringRef p_input, int p_from_first, int p_from_second, int p_to_first, int p_to_second);
 
+void MCDateTimeInitializeSettings(void);
+// The twelveHourTime
+bool MCDateTimeUsesTwelveHourTime(void);
+
 void MCDateTimeGetTwelveTime(MCExecContext &ctxt, bool& r_value);
 void MCDateTimeSetTwelveTime(MCExecContext &ctxt, bool p_value);
 
@@ -3605,6 +3621,9 @@ void MCSecurityExecBlockEncryptWithKey(MCExecContext& ctxt, MCStringRef p_data, 
 void MCSecurityExecBlockDecryptWithPassword(MCExecContext& ctxt, MCStringRef p_data, MCNameRef p_cipher, MCStringRef p_password, MCStringRef p_salt, MCStringRef p_iv, uint2 p_bit_rate);
 void MCSecurityExecBlockDecryptWithKey(MCExecContext& ctxt, MCStringRef p_data, MCNameRef p_cipher, MCStringRef p_key, MCStringRef p_iv, uint2 p_bit_rate);
 
+void MCSecurityInitialize(void);
+void MCSecurityFinalize(void);
+
 void MCSecurityGetSslCertificates(MCExecContext& ctxt, MCStringRef& r_value);
 void MCSecuritySetSslCertificates(MCExecContext& ctxt, MCStringRef p_value);
 
@@ -3640,6 +3659,14 @@ void MCGraphicsSetImageCacheLimit(MCExecContext &ctxt, uinteger_t p_value);
 void MCGraphicsGetImageCacheUsage(MCExecContext &ctxt, uinteger_t &r_value);
 
 ///////////
+
+void MCLegacyInitialize(void);
+void MCLegacyFinalize(void);
+
+// The textArrows, the lowResolutionTimers and the privateColors
+bool MCLegacyUsesTextArrows(void);
+bool MCLegacyUsesLowResolutionTimers(void);
+bool MCLegacyUsesPrivateColors(void);
 
 void MCLegacyEvalHasMemory(MCExecContext& ctxt, uinteger_t p_bytes, bool& r_bool);
 void MCLegacyEvalHeapSpace(MCExecContext& ctxt, integer_t& r_bytes);
@@ -3711,16 +3738,16 @@ void MCLegacySetPrintTextSize(MCExecContext& ctxt, MCValueRef value);
 void MCLegacyGetPrintTextStyle(MCExecContext& ctxt, MCValueRef& r_value);
 void MCLegacySetPrintTextStyle(MCExecContext& ctxt, MCValueRef value);
 
-void MCLegacyGetEditScripts(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetEditScripts(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetColorWorld(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetColorWorld(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetAllowKeyInField(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetAllowKeyInField(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetAllowFieldRedraw(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetAllowFieldRedraw(MCExecContext& ctxt, bool p_value);
-void MCLegacyGetRemapColor(MCExecContext& ctxt, bool& r_value);
-void MCLegacySetRemapColor(MCExecContext& ctxt, bool p_value);
+void MCLegacyGetEditScripts(MCExecContext& ctxt, MCValueRef& r_value);
+void MCLegacySetEditScripts(MCExecContext& ctxt, MCValueRef p_value);
+void MCLegacyGetColorWorld(MCExecContext& ctxt, MCValueRef& r_value);
+void MCLegacySetColorWorld(MCExecContext& ctxt, MCValueRef p_value);
+void MCLegacyGetAllowKeyInField(MCExecContext& ctxt, MCValueRef& r_value);
+void MCLegacySetAllowKeyInField(MCExecContext& ctxt, MCValueRef p_value);
+void MCLegacyGetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef& r_value);
+void MCLegacySetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef p_value);
+void MCLegacyGetRemapColor(MCExecContext& ctxt, MCValueRef& r_value);
+void MCLegacySetRemapColor(MCExecContext& ctxt, MCValueRef p_value);
 
 void MCLegacyGetUserLevel(MCExecContext& ctxt, uinteger_t& r_value);
 void MCLegacySetUserLevel(MCExecContext& ctxt, uinteger_t p_value);

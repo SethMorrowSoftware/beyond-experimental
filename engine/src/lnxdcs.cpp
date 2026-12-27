@@ -40,13 +40,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sellst.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "exec.h"
+#include "interface-settings.h"
 
 #include "mctheme.h"
 #include "osspec.h"
 
 #include "lnxdc.h"
 #include "diagnostics.h"
-#include "lnximagecache.h"
 #include "graphics_util.h"
 
 #include "license.h"
@@ -54,7 +56,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "variable.h"
 
-#include <langinfo.h>
 #include <fcntl.h>
 #include <sys/shm.h>
 
@@ -86,6 +87,8 @@ bool MCImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, MCImageBitmap *&r_bitm
 ////////////////////////////////////////////////////////////////////////////////
 
 GdkDisplay *MCdpy;
+
+GdkAtom MCdndselectionatom;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -157,8 +160,36 @@ void MCScreenDC::setstatus(MCStringRef status)
 {
 }
 
-//XDND
-void init_xDnD(void);
+void MCScreenDC::setupcolors()
+{
+	ncolors = MCU_min(gdk_visual_get_colormap_size(vis), MAX_CELLS);
+	colors = new (nothrow) MCColor[ncolors];
+    colornames = new (nothrow) MCStringRef[ncolors];
+	allocs = new (nothrow) int2[ncolors];
+	int2 i;
+	for (i = 0 ; i < ncolors ; i++)
+	{
+        colornames[i] = MCValueRetain(kMCEmptyString);
+		allocs[i] = 0;
+	}
+}
+
+GdkScreen* MCScreenDC::getscreen()
+{
+	return gdk_visual_get_screen(vis);
+}
+
+#ifndef _LINUX_GTK3
+GdkColormap* MCScreenDC::getcmap()
+{
+	return cmap;
+}
+#endif
+
+GdkVisual* MCScreenDC::getvisual()
+{
+	return vis;
+}
 
 Drawable MCScreenDC::getdest()
 {
@@ -232,6 +263,30 @@ void MCLinuxInitGDK(void)
 #endif
 }
 
+static bool s_has_libgnome = false;
+
+bool MCLinuxHasLibGnome(void)
+{
+	return s_has_libgnome;
+}
+
+#ifdef _LINUX_GTK3
+// OXT-Beyond: The visual of the screen's root window, or nullptr. GTK 3 takes
+// another one for windows where it finds one that suits OpenGL better, with a
+// colormap of its own. The engine's windows have the root window's, as with
+// GTK 2: an external that is given the windowID can put a window into one of
+// them that takes its visual or its colormap from the window around it, and
+// the server refuses that when the two have different visuals.
+static GdkVisual *MCLinuxGetRootVisual(x11::Display *p_display, GdkScreen *p_screen)
+{
+    x11::XWindowAttributes t_attributes;
+    if (x11::XGetWindowAttributes(p_display, x11::gdk_x11_drawable_get_xid(gdk_screen_get_root_window(p_screen)), &t_attributes) == 0)
+        return nullptr;
+    
+    return x11::gdk_x11_screen_lookup_visual(p_screen, t_attributes.visual->visualid);
+}
+#endif
+
 Boolean MCScreenDC::open()
 {
 	// We require GDK in order to do any windowing at all
@@ -244,18 +299,13 @@ Boolean MCScreenDC::open()
     MCLinuxInitGDK();
     //gdk_threads_init();
     
-    // Check to see if we are in a UTF8 locale
-	// TS : Changed 2008-01-08 as a more relaible way of testing for UTF-8
-	MCutf8 = (strcmp(nl_langinfo(CODESET), "UTF-8") == 0)	;
-	
-	MCimagecache = new (nothrow) MCXImageCache ;
-	
-    if (MCdisplayname == NULL)
-        MCdisplayname = gdk_get_display();
+    const char *t_display_name = X_get_screen_options() . display_name;
+    if (t_display_name == NULL)
+        t_display_name = gdk_get_display();
     
-	if ((dpy = gdk_display_open(MCdisplayname)) == NULL)
+	if ((dpy = gdk_display_open(t_display_name)) == NULL)
 	{
-		MCDiagnosticsWriteEngineLine("Can't open display %s", MCdisplayname);
+		MCDiagnosticsWriteEngineLine("Can't open display %s", t_display_name);
 		MCresult -> sets("can't open the display");
 		return False;
 	}
@@ -332,18 +382,16 @@ Boolean MCScreenDC::open()
 #endif
 #endif
 		
-	//XDND - Need to set up the xDnD protocol so that we have access to the XdndAware atom.
-	init_xDnD();
-    
-    if (MCvisualid)
+    uint32_t t_visual_id = X_get_screen_options() . visual_id;
+    if (t_visual_id != 0)
     {
         // An explicit visual ID was specified on the command line. Get it.
-        vis = x11::gdk_x11_screen_lookup_visual(t_screen, MCvisualid);
+        vis = x11::gdk_x11_screen_lookup_visual(t_screen, t_visual_id);
         
         if (vis == NULL)
         {
-            MCDiagnosticsWriteEngineLine("Bad visual id %x", MCvisualid);
-            MCvisualid = 0;
+            MCDiagnosticsWriteEngineLine("Bad visual id %x", t_visual_id);
+            t_visual_id = 0;
         }
         else
         {
@@ -456,14 +504,15 @@ Boolean MCScreenDC::open()
                     cmap = gdk_colormap_new(vis, FALSE);
 #endif
                     setupcolors();
-                    MCuseprivatecmap = true;
+                    MCExecContext ctxt(nil, nil, nil);
+                    MCLegacySetPrivateColors(ctxt, true);
                     break;
                 }
             }
         }
     }
 
-	if (MCvisualid == 0)
+	if (t_visual_id == 0)
 	{
         // If the screen is composited, we can expect alpha values to work
         if (gdk_screen_is_composited(t_screen))
@@ -483,8 +532,12 @@ Boolean MCScreenDC::open()
         if (vis == nullptr)
         {
             // Get the default visual and colormap
+#ifdef _LINUX_GTK3
+            vis = MCLinuxGetRootVisual(XDisplay, t_screen);
+            if (vis == nullptr)
+                vis = gdk_screen_get_system_visual(t_screen);
+#else
             vis = gdk_screen_get_system_visual(t_screen);
-#ifndef _LINUX_GTK3
             cmap = gdk_screen_get_system_colormap(t_screen);
 #endif
         }
@@ -566,31 +619,26 @@ Boolean MCScreenDC::open()
     MCColor c;
     c.red = c.green = c.blue = 0x0;
     
-    for (uint32_t i = 0; i < PI_NCURSORS; i++)
-        MCcursors[i] = nil;
-    
     //g_object_unref(cdata);
     //g_object_unref(cmask);
     
-	MConecolor.red = MConecolor.green = MConecolor.blue = 0xFFFF;
-	MCselectioncolor = MCpencolor = black_pixel;
-	MCbrushcolor = white_pixel;
-	MCaccentcolor = MChilitecolor;
+	MCSystemColorSettings t_colors;
+	t_colors = MCInterfaceSystemColorSettings();
+	t_colors . accent_color = t_colors . hilite_color;
+	t_colors . selection_handle_color = black_pixel;
+	MCInterfaceChangeSystemColors(t_colors);
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xdcdc;
-	if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK)
-		MCcurtheme->load();
+	if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
+		MCThemeGetCurrent()->load();
 	opened = True;
 	selectiontext = NULL;
 	int2 x, y;
 	querymouse(x, y);
 
-	if (MCmodifierstate & 0x02 << MCextendkey)
-		MCextendkey = 5; // disable bogus numlock key binding on some SPARCs
-	MCwbr.y = MCwbr.x = 0;
-	MCwbr.width = getwidth();
-	MCwbr.height = getheight();
+	MCInterfaceChangeWindowBoundingRect(MCRectangleMake(0, 0, getwidth(), getheight()));
+	watchdisplays();
 	
 	m_has_native_theme = m_has_gtk = initialise_weak_link_gtk() != 0;
 	
@@ -617,14 +665,11 @@ Boolean MCScreenDC::open()
 		
 	if ( initialise_weak_link_gnome_vfs() != 0 )
 	{
-		MCuselibgnome = initialise_weak_link_libgnome();
+		s_has_libgnome = initialise_weak_link_libgnome() != 0;
 		gnome_vfs_init();
 	}
     
     // There are also some atoms that we need to set up
-    MCworkareaatom = gdk_atom_intern_static_string("_NET_WORKAREA");
-    MCclientlistatom = gdk_atom_intern_static_string("_NET_CLIENT_LIST");
-    MCstrutpartialatom = gdk_atom_intern_static_string("_NET_WM_STRUT_PARTIAL");
     MCdndselectionatom = gdk_atom_intern_static_string("XdndSelection");
 
 	return True; 
@@ -647,6 +692,17 @@ extern void MCLinuxDragAndDropFinalize();
 Boolean MCScreenDC::close(Boolean force)
 {
 	// TODO - We may need to do clipboard persistance here
+	
+	// OXT-Beyond: the stacks have just stopped being the backdrop's
+	// (assignbackdrop). Mutter, GNOME's window manager, then looks for the
+	// window that the group of each goes by, and crashed when the app had
+	// taken that one away by the time it did. In a Wayland session all that
+	// the user has open goes with it.
+	if (backdrop != DNULL)
+	{
+		extern void MCLinuxWaitForWindowManager(GdkWindow *p_window);
+		MCLinuxWaitForWindowManager(NULLWindow);
+	}
 	
 	destroybackdrop();
     gdk_window_destroy(NULLWindow);
@@ -674,9 +730,6 @@ Boolean MCScreenDC::close(Boolean force)
 	
 	gtk_file_tidy_up () ;
 
-	
-	delete MCimagecache ;
-	
 	return True;
 }
 
@@ -705,12 +758,12 @@ void MCScreenDC::grabpointer(Window w)
 {
     gdk_pointer_grab(w, False,
                      GdkEventMask(GDK_POINTER_MOTION_MASK|GDK_BUTTON_PRESS_MASK|GDK_BUTTON_RELEASE_MASK),
-                     NULL, NULL, MCeventtime);
+                     NULL, NULL, MCInputGetEventTime());
 }
 
 void MCScreenDC::ungrabpointer()
 {
-	gdk_display_pointer_ungrab(dpy, MCeventtime);
+	gdk_display_pointer_ungrab(dpy, MCInputGetEventTime());
 }
 
 // OXT-Beyond: [[ HiDPI ]] The screen's width in logical coords (as on Windows)
@@ -788,49 +841,6 @@ uint2 MCScreenDC::getvclass()
     }
 }
 
-void MCScreenDC::openwindow(Window window, Boolean override)
-{
-	MCStack *target = MCdispatcher->findstackd(window);
-    gdk_window_show(window);
-	MCstacks -> enableformodal(window, False);
-}
-
-void MCScreenDC::closewindow(Window window)
-{
-	MCStack *target = MCdispatcher->findstackd(window);
-	MCstacks -> enableformodal(window, True);
-    gdk_window_hide(window);
-}
-
-void MCScreenDC::destroywindow(Window &window)
-{
-	gdk_window_destroy(window);
-	window = DNULL;
-}
-
-void MCScreenDC::raisewindow(Window window)
-{
-	gdk_window_raise(window);
-}
-
-void MCScreenDC::iconifywindow(Window window)
-{
-	gdk_window_iconify(window);
-}
-
-void MCScreenDC::uniconifywindow(Window window)
-{
-	gdk_window_deiconify(window);
-}
-
-void MCScreenDC::setname(Window window, MCStringRef newname)
-{
-	MCAutoStringRefAsUTF8String t_newname_utf8;
-	/* UNCHECKED */ t_newname_utf8 . Lock(newname);
-	
-	gdk_window_set_title(window, *t_newname_utf8);
-}
-
 void MCScreenDC::setcmap(MCStack *sptr)
 {
 	//gdk_drawable_set_colormap(sptr->getw(), getcmap());
@@ -843,7 +853,7 @@ void MCScreenDC::setcmap(MCStack *sptr)
 extern bool MCLinuxDesktopPrefersDark(void);
 void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
 {
-	if (MCusedesktopappearance && m_has_gtk && MCLinuxDesktopPrefersDark())
+	if (MCInterfaceWindowSettings() . use_desktop_appearance && m_has_gtk && MCLinuxDesktopPrefersDark())
 		r_appearance = kMCSystemAppearanceDark;
 	else
 		r_appearance = kMCSystemAppearanceLight;
@@ -862,11 +872,6 @@ void MCScreenDC::flush(Window w)
 void MCScreenDC::beep()
 {
 	gdk_beep();
-}
-
-void MCScreenDC::setinputfocus(Window window)
-{
-	gdk_window_focus(window, MCeventtime);
 }
 
 void MCScreenDC::freepixmap(Pixmap &pixmap)
@@ -909,32 +914,6 @@ Pixmap MCScreenDC::createpixmap(uint2 width, uint2 height,
 	
 	return pm;
 #endif
-}
-
-// OXT-Beyond: [[ HiDPI ]] The window's geometry in logical coords
-bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &r_rect)
-{
-	if (!device_getwindowgeometry(w, r_rect))
-		return false;
-	r_rect = screentologicalrect(r_rect);
-	return true;
-}
-
-bool MCScreenDC::device_getwindowgeometry(Window w, MCRectangle &drect)
-{
-	Window root, child;
-	gint x, y;
-	gint width, height;
-    
-#ifdef _LINUX_GTK3
-    gdk_window_get_geometry(w, NULL, NULL, &width, &height);
-#else
-    gdk_window_get_geometry(w, NULL, NULL, &width, &height, NULL);
-#endif
-    gdk_window_get_origin(w, &x, &y);
-    
-	MCU_set_rect(drect, x, y, width, height);
-	return true;
 }
 
 
@@ -1098,19 +1077,6 @@ void MCScreenDC::setfunction(uint4 rop)
         gdk_gc_set_function(getgc(), XOpToGdkOp(rop));
 }
 #endif
-
-uintptr_t MCScreenDC::dtouint(Drawable d)
-{
-	// Return the XID
-    return d != DNULL ? x11::gdk_x11_drawable_get_xid(d) : 0;
-}
-
-Boolean MCScreenDC::uinttowindow(uintptr_t id, Window &w)
-{
-    // Look up the XID in GDK's window table
-    w = x11::gdk_x11_window_lookup_for_display(dpy, id);
-	return True;
-}
 
 void MCScreenDC::getbeep(uint4 which, int4& r_value)
 {
@@ -1363,7 +1329,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
                     break;
                     
                 case GDK_KEY_PRESS:
-                    MCeventtime = gdk_event_get_time(t_event);
+                    MCInputSetEventTime(gdk_event_get_time(t_event));
                     if (t_event_key->keyval == GDK_KEY_Escape)
                     {
                         if (t_drawing)
@@ -1383,7 +1349,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
                     break;
                     
                 case GDK_MOTION_NOTIFY:
-                    MCeventtime = gdk_event_get_time(t_event);
+                    MCInputSetEventTime(gdk_event_get_time(t_event));
                     if (t_drawing)
                     {
                         // Update the selection rectangle
@@ -1396,7 +1362,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
                 case GDK_BUTTON_PRESS:
 					// MDW bugfix_17257
 					// x11::gdk_x11_grab_server();
-                    MCeventtime = gdk_event_get_time(t_event);
+                    MCInputSetEventTime(gdk_event_get_time(t_event));
                     t_start_x = t_event_button->x;
                     t_start_y = t_event_button->y;
                     t_rect = MCU_compute_rect(t_start_x, t_start_y, t_start_x, t_start_y);
@@ -1405,7 +1371,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
                     break;
                     
                 case GDK_BUTTON_RELEASE:
-                    MCeventtime = gdk_event_get_time(t_event);
+                    MCInputSetEventTime(gdk_event_get_time(t_event));
 					// MDW bugfix_17257
                     // setmods(t_event_button->state, 0, t_event_button->button, True);
                     t_selection.Draw(t_rect);
@@ -1477,7 +1443,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
             // ??? Why is this here? I can see it being necessary in the case
             // that root and troot are not on the same screen but why does it
             // depend on whether the control key is held down...?
-			if (!(MCmodifierstate & MS_CONTROL))
+			if (!(MCInputGetModifiers() & MS_CONTROL))
 			{
                 x11::Window oldchild = child;
                 x11::XQueryPointer(dpy, child, &troot, &child, &rx, &ry, &wx, &wy, &kb);
@@ -1581,7 +1547,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
 
 void MCScreenDC::hidebackdrop(bool p_hide)
 {
-	if (!MChidebackdrop)
+	if (!MCInterfaceWindowSettings() . hide_backdrop)
 		return;
 
 	if (!backdrop_active && !backdrop_hard)

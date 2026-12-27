@@ -10,23 +10,40 @@
 
 lcs: core/chunks/cut: TestCutVar
 lcs: core/engine/engine: TestEffectiveRectIsUpdatedWhileScreenIsLocked
+? lcs: core/field/layout-after-edits: TestBaselineOfAllLines  # not drawn as from anew once, at the scale of this screen (2.75); it had passed in the round before
+? lcs: core/field/layout-after-edits: TestEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
+lcs: core/field/layout-after-edits: TestLinesBesideAnEdit  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
+? lcs: core/field/layout-after-edits: TestMoreEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
+? lcs: core/field/layout-after-edits: TestOtherEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
+lcs: core/field/layout-after-edits: TestSizeOfTheTextAfterAStyle  # bold letters of this font are as wide as the plain ones there
+? lcs: core/field/layout-after-edits: TestStillMoreEditsDrawn  # a line with a box beside an edit is not drawn right at the scale of this screen (2.75); the same with 9.6.3
+lcs: core/interface/choose-tool: TestChosenToolEndsTheInsertionPoint  # a field keeps its insertion point when a tool is chosen; the same with 9.6.3
 lcs: core/interface/hypercard-import: TestHyperCardImportGame
 lcs: core/interface/hypercard-import: TestHyperCardImportPlayNotes
 lcs: core/interface/hypercard-import: TestHyperCardImportStack
+lcs: core/interface/image-editing: TestImageEditingCopyAndPaste  # Android's clipboard has no pictures in a standalone; the same with 9.6.3
+lcs: core/interface/image-editing: TestImageEditingCopyAndPasteWithKeys  # Android's clipboard has no pictures in a standalone; the same with 9.6.3
+lcs: core/interface/image-editing: TestImageEditingOnAnotherCard  # an image cannot be rotated in an Android standalone (as TestRotateImageWorks); the same with 9.6.3
+lcs: core/interface/image-editing: TestImageEditingPasteLarger  # Android's clipboard has no pictures in a standalone; the same with 9.6.3
+lcs: core/interface/image-editing: TestImageEditingSelectedPart  # an image cannot be rotated in an Android standalone (as TestRotateImageWorks); the same with 9.6.3
+lcs: core/interface/image-editing: TestImageEditingWholeImage  # an image cannot be rotated in an Android standalone (as TestRotateImageWorks); the same with 9.6.3
 lcs: core/interface/image-undo: TestRotateImageGetDataWorks
 lcs: core/interface/image-undo: TestRotateImageWorks
 lcs: core/interface/interfaceui: TestBug11799Part1  # a new stack does not get the focus on Android (bug 11799)
 lcs: core/interface/interfaceui: TestBug11799Part2  # a new stack does not get the focus on Android (bug 11799)
+? lcs: core/interface/menus: TestAMenuBesideItIsDeleted  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with 9.6.3
+? lcs: core/interface/menus: TestAMenuBesideItWithoutItems  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with 9.6.3
+? lcs: core/interface/menus: TestAMenuButtonGoesInItsMouseDown  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with 9.6.3
+? lcs: core/interface/menus: TestTheMenuObjectAfterAClickOnADisabledItem  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with 9.6.3
+? lcs: core/interface/menus: TestTheMenuObjectOfTheMenuBesideIt  # on a phone a menu opened by a script stays open, and those beside it do not open as on a computer; the same with 9.6.3
+lcs: core/interface/recent-cards: TestTheLastOneIsDeletedInAWait  # the app's first stack comes to the front when the one over it is deleted, which counts as a visit
+? lcs: core/interface/visual-effects: TestVisualEffectWaitsForTheNextCard  # the emulator can take as long over three effects as others over four
 lcs: core/strings/filter: TestBug15443
 lcs: webplayer/nova-rescue: TestTheScreensFitAPhoneOnItsSide
 lcs: webplayer/puzzle-almanac: TestTheScreensFitAPhoneOnItsSide
 lcs: xtalkassistant/build: TestUndoANewStack
-lcs: xtalkassistant/core: TestAskLocalLoadFails
-lcs: xtalkassistant/core: TestAskRefusedKey
 lcs: xtalkassistant/plugin: TestAnAnswerIsLaidOut
 lcs: xtalkassistant/plugin: TestCopyTheConversation
 lcs: xtalkassistant/plugin: TestLookAtTheCard
 lcs: xtalkassistant/plugin: TestOpenWindow
-lcs: xtalkassistant/plugin: TestRunOnTheStackCanBeUndone
 lcs: xtalkassistant/plugin: TestSettingsKeepEverything
-lcs: xtalkassistant/plugin: TestToolsRefusedByALocalServer

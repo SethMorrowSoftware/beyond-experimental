@@ -33,6 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 
 #include "globals.h"
+#include "network-settings.h"
 #include "system.h"
 #include "osspec.h"
 
@@ -739,12 +740,14 @@ bool MCSSLContextLoadCertificates(SSL_CTX *p_ssl_ctx, MCStringRef *r_error)
 	bool t_success;
 	t_success = true;
 	
-	if (MCsslcertificates && MCCStringLength(MCsslcertificates) > 0)
+	const char *t_certificates;
+	t_certificates = MCSecuritySslCertificates();
+	if (t_certificates != nil && MCCStringLength(t_certificates) > 0)
 	{
 		MCString *certs = NULL;
 		uint2 ncerts = 0;
 
-		/* UNCHECKED */ MCU_break_string(MCsslcertificates, certs, ncerts);
+		/* UNCHECKED */ MCU_break_string(t_certificates, certs, ncerts);
 		if (t_success && ncerts > 0)
 		{
 			uint2 i;

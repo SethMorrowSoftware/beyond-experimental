@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcstring.h"
 #include "osspec.h"
 #include "globals.h"
+#include "startup.h"
 #include "variable.h"
 
 #include "globals.h"
@@ -255,7 +256,7 @@ MCEmscriptenSystem::GetAddress(MCStringRef & r_address)
 		return false;
 	}
 
-	return MCStringFormat(r_address, "%@:%@", *t_host, MCcmd);
+	return MCStringFormat(r_address, "%@:%@", *t_host, MCStartupGetEnginePath());
 }
 
 MCServiceInterface *
@@ -1416,6 +1417,7 @@ MCEmscriptenSystem::Poll(real64_t p_delay,
 	}
 
 	int t_event = MCEmscriptenAsyncYield(MCMax(p_delay, 0.0));
+	MCEmscriptenAsyncYielded();
 	s_poll_turn_time = GetCurrentTime();
 	return t_event != 0;
 }

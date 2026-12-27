@@ -529,7 +529,11 @@ void MCDeletedObjectsOnObjectCreated(MCObject *object);
 void MCDeletedObjectsOnObjectDeleted(MCObject *object);
 void MCDeletedObjectsOnObjectDestroyed(MCObject *object);
 void MCDeletedObjectsOnObjectSuspendDeletion(MCObject *object, void*& r_cookie);
-void MCDeletedObjectsOnObjectResumeDeletion(MCObject *object, void *cookie);
+// (With free_now, an object that was deleted meanwhile is freed after the statement
+// that runs now, as it would be if its deletion had not been suspended. It stays in memory
+// until the wait that all this is in ends, else: what has called goes on with it, often.
+// In a handler that runs for long that can be never)
+void MCDeletedObjectsOnObjectResumeDeletion(MCObject *object, void *cookie, bool free_now = false);
 
 void MCDeletedObjectsDoDrain(void);
 
@@ -1114,7 +1118,6 @@ public:
 	// MERG 2013-9-13: [[ EditScriptChunk ]] Added at expression that's passed through as a second parameter to editScript
     void editscript(MCStringRef p_at = nil);
 
-	void removefrom(MCObjectList *l);
 	Boolean attachmenu(MCStack *sptr);
 	void alloccolors();
 
@@ -1215,6 +1218,9 @@ public:
 	void signallisteners(Properties which);
 	
 	void signallistenerswithmessage(uint8_t p_message);
+
+	// Whether any object that is listened to has changed since this was last asked
+	static bool takeanypropertieschanged(void);
     
 	uint8_t propertieschanged(void)
 	{
@@ -1437,7 +1443,7 @@ public:
 	void GetEffectivePatterns(MCExecContext& ctxt, MCStringRef& r_patterns);
 
 	void GetLockLocation(MCExecContext& ctxt, bool& r_setting);
-	void SetLockLocation(MCExecContext& ctxt, bool setting);
+	virtual void SetLockLocation(MCExecContext& ctxt, bool setting);
 
 	void GetTextHeight(MCExecContext& ctxt, uinteger_t*& r_height);
 	virtual void SetTextHeight(MCExecContext& ctxt, uinteger_t* height);
@@ -1467,7 +1473,8 @@ public:
 	void GetShadow(MCExecContext& ctxt, MCInterfaceShadow& r_shadow);
 	virtual void SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow);
 	void GetShadowOffset(MCExecContext& ctxt, integer_t& r_offset);
-	void SetShadowOffset(MCExecContext& ctxt, integer_t offset);
+	// (OXT-Beyond: virtual, as SetShadow is, for fields)
+	virtual void SetShadowOffset(MCExecContext& ctxt, integer_t offset);
 	void Get3D(MCExecContext& ctxt, bool& r_setting);
 	virtual void Set3D(MCExecContext& ctxt, bool setting);
 
@@ -1871,16 +1878,29 @@ public:
 class MCObjectKeeper
 {
 public:
-	explicit MCObjectKeeper(MCObject *p_object)
+	// What becomes of an object that is deleted while it is kept
+	enum Deleted
+	{
+		// It stays in memory until the wait that all this is in ends, so that what has called
+		// can go on with it
+		kStays,
+
+		// It is freed after the statement, as any other, and what its script has opened (a
+		// socket) is closed. For the last that needs it, as the command that deletes it is. (In
+		// a handler that runs for long the wait may never end, and there can be thousands)
+		kIsFreed,
+	};
+
+	explicit MCObjectKeeper(MCObject *p_object, Deleted p_deleted = kStays)
 		: m_kept(nullptr)
 	{
-		keep(p_object);
+		keep(p_object, p_deleted);
 	}
 
 	~MCObjectKeeper(void);
 
 	// One more object, until this keeper goes. (nullptr is none)
-	void keep(MCObject *p_object);
+	void keep(MCObject *p_object, Deleted p_deleted = kStays);
 
 private:
 	MCObjectKeeper(const MCObjectKeeper&);
@@ -1890,6 +1910,7 @@ private:
 	{
 		MCObject *object;
 		void *cookie;
+		Deleted deleted;
 		Kept *next;
 	};
 

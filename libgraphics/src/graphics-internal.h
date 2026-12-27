@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __MC_GRAPHICS_INTERNAL__
 #define __MC_GRAPHICS_INTERNAL__
 
@@ -644,7 +648,8 @@ void *MCGCacheTableGet(MCGCacheTableRef cache_table, void *key, uint32_t key_len
 void MCGContextSetFillPaint(MCGContextRef p_context, MCGPaintRef p_paint);
 void MCGContextSetStrokePaint(MCGContextRef p_context, MCGPaintRef p_paint);
 
-bool MCGContextSetupFill(MCGContextRef p_context, SkPaint& r_paint);
+// OXT-Beyond: p_is_path is for a path, whose dots are the same whatever part of it is drawn
+bool MCGContextSetupFill(MCGContextRef p_context, SkPaint& r_paint, bool p_is_path = false);
 
 // MM-2014-04-16: [[ Bug 11964 ]] Updated prototype to take transform parameter.
 MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform);

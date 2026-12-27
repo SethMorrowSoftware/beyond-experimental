@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "object.h"
 #include "stack.h"
 #include "cdata.h"
@@ -313,6 +314,33 @@ void MCField::Redraw(bool reset, int4 xoffset, int4 yoffset)
     Relayout(reset, xoffset, yoffset);
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	layer_redrawall();
+}
+
+void MCField::Rewrap(void)
+{
+	if (!opened)
+		return;
+
+	MCObjectKeeper t_keeper(this);
+
+	int4 t_textx, t_texty;
+	t_textx = textx;
+	t_texty = texty;
+
+	// Relayout goes to the start of the text and back to where the field was, and
+	// a scrollbarDrag is sent for that. Settings such as the leftMargin send it.
+	bool t_messages;
+	t_messages = !getstate(CS_NO_MESSAGES);
+	setstate(True, CS_NO_MESSAGES);
+	Relayout(true, t_textx, t_texty);
+	if (t_messages)
+		setstate(False, CS_NO_MESSAGES);
+	layer_redrawall();
+
+	if (textx != t_textx)
+		message_with_args(MCM_scrollbar_drag, textx);
+	if (!isdeleted() && texty != t_texty)
+		message_with_args(MCM_scrollbar_drag, texty);
 }
 
 void MCField::UpdateScrollbars()
@@ -616,7 +644,10 @@ void MCField::GetFirstIndent(MCExecContext& ctxt, integer_t& r_indent)
 void MCField::SetFirstIndent(MCExecContext& ctxt, integer_t p_indent)
 {
 	indent = p_indent;
-	Redraw();
+	// OXT-Beyond: the lines are laid out again, as for every other indent and
+	// margin. They kept the breaks that they had, until something else laid
+	// them out.
+	Rewrap();
 }
 
 void MCField::GetWideMargins(MCExecContext& ctxt, bool& r_setting)
@@ -631,7 +662,8 @@ void MCField::SetWideMargins(MCExecContext& ctxt, bool setting)
 		if (leftmargin != widemargin)
 		{
 			leftmargin = rightmargin = topmargin = bottommargin = widemargin;
-			Redraw();
+			// (OXT-Beyond: with the lines laid out again, see SetFirstIndent)
+			Rewrap();
 		}
 	}
 	else
@@ -639,7 +671,7 @@ void MCField::SetWideMargins(MCExecContext& ctxt, bool setting)
 		if (leftmargin != narrowmargin)
 		{
 			leftmargin = rightmargin = topmargin = bottommargin = narrowmargin;
-			Redraw();
+			Rewrap();
 		}
 	}
 }
@@ -747,6 +779,9 @@ void MCField::GetListBehavior(MCExecContext& ctxt, bool& r_setting)
 
 void MCField::SetListBehavior(MCExecContext& ctxt, bool setting)
 {
+	// OXT-Beyond: when it takes the hilites away, they are drawn anew here. That
+	// was left to the change of the flag, and a field that had it set to that
+	// already went on showing them.
 	if (opened)
 		clearhilites();
 	if (changeflag(setting, F_LIST_BEHAVIOR))
@@ -755,7 +790,7 @@ void MCField::SetListBehavior(MCExecContext& ctxt, bool setting)
 			flags |= F_DONT_WRAP | F_LOCK_TEXT;
 		else
 			if (state & CS_KFOCUSED)
-				MCscreen->addtimer(this, MCM_internal, MCblinkrate);
+				MCscreen->addtimer(this, MCM_internal, MCInterfaceRateSettings() . blink_rate);
 		Redraw(true, textx, texty);
 	}
 }
@@ -1000,6 +1035,13 @@ void MCField::GetEncoding(MCExecContext& ctxt, uint32_t part, intenum_t& r_encod
 {
     MCParagraph *pgptr = paragraphs;
     intenum_t t_encoding, t_next;
+
+    // The templateField has none: what a field without text gives
+    if (pgptr == nil)
+    {
+        r_encoding = 1; // unicode
+        return;
+    }
     
     pgptr -> GetEncoding(ctxt, t_encoding);
     pgptr = pgptr -> next();
@@ -1320,7 +1362,18 @@ void MCField::GetPageRanges(MCExecContext& ctxt, MCInterfaceFieldRanges& r_range
 void MCField::SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow)
 {
     MCControl::SetShadow(ctxt, p_shadow);
+    // (OXT-Beyond: the scrollbars are beside the shadow)
+    setsbrects();
     Redraw(true, textx, texty);
+}
+
+// OXT-Beyond: a wider shadow leaves less room for the text and the scrollbars. They
+// stayed as they were until the field was opened again.
+void MCField::SetShadowOffset(MCExecContext& ctxt, integer_t p_offset)
+{
+    MCControl::SetShadowOffset(ctxt, p_offset);
+    setsbrects();
+    Rewrap();
 }
 
 void MCField::SetShowBorder(MCExecContext& ctxt, bool setting)
@@ -1361,6 +1414,12 @@ void MCField::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_st
 void MCField::SetBorderWidth(MCExecContext& ctxt, uinteger_t width)
 {
     MCObject::SetBorderWidth(ctxt, width);
+
+    // OXT-Beyond: the scrollbars lie inside the border. They stayed where they
+    //   were, over the border or away from it, until the field was opened again.
+    if (opened)
+        setsbrects();
+
     Redraw(true, textx, texty);
 }
 

@@ -48,6 +48,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parentscript.h"
 #include "mode.h"
 #include "globals.h"
+#include "inputstate.h"
+#include "menustate.h"
+#include "templateobjects.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "osspec.h"
 #include "redraw.h"
@@ -286,6 +290,34 @@ MCObjectPropertyTable MCButton::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The menu of a button closes before the message about it is sent: what was picked, that nothing
+// was, or the mouseDown of the menu button beside it. In that message scripts still ask for the
+// button (the menuObject). While one of these is there closemenu() leaves it the menu object, and
+// the end of the last one forgets it, where the menu is closed by then.
+class MCButton::MenuObjectKeeper
+{
+public:
+	MenuObjectKeeper(MCButton *p_button)
+		: m_button(p_button->GetHandle())
+	{
+		p_button->menuobjectkeepers++;
+	}
+	
+	~MenuObjectKeeper(void)
+	{
+		// A script can have deleted it
+		if (!m_button.IsValid())
+			return;
+		
+		m_button->menuobjectkeepers--;
+		if (m_button->menuobjectkeepers == 0 && !m_button->getstate(CS_SUBMENU | CS_MENU_ATTACHED))
+			MCMenusForgetMenuObject(m_button);
+	}
+	
+private:
+	MCButtonHandle m_button;
+};
+
 MCButton::MCButton()
 {
 	flags |= F_STANDARD | F_TRAVERSAL_ON | F_HILITE_BORDER | F_HILITE_FILL
@@ -301,6 +333,7 @@ MCButton::MCButton()
 	menustring = MCValueRetain(kMCEmptyString);
 	menuhistory = 1;
 	menucontrol = MENUCONTROL_NONE;
+	menuobjectkeepers = 0;
 	menulines = DEFAULT_MENU_LINES;
 	menuhasitemtags = false;
 	m_system_menu = NULL;
@@ -340,6 +373,7 @@ MCButton::MCButton(const MCButton &bref) : MCControl(bref)
 	menumode = bref.menumode;
 	menuname = MCValueRetain(bref.menuname);
 	menucontrol = bref.menucontrol;
+	menuobjectkeepers = 0;
 	menuhasitemtags = bref.menuhasitemtags;
 	menustring = MCValueRetain(bref.menustring);
 	m_system_menu = NULL;
@@ -401,8 +435,7 @@ void MCButton::removelink(MCObject *optr)
 {
 	if (menu.IsBound() && optr == menu)
     {
-        if (this == MCmenuobjectptr)
-            MCmenuobjectptr = nil;
+        MCMenusForgetMenuObject(this);
         
         MCValueAssign(menuname, kMCEmptyName);
         menu = nil;
@@ -644,6 +677,8 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 	t_char = key & XK_Codepoint_mask;
 	if (state & CS_SUBMENU)
 	{
+		MenuObjectKeeper t_keeper(this);
+		
 		if (MCObject::kdown(p_string, key))
 			return True;
 		MCButton *bptr;
@@ -655,7 +690,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			// OXT-Beyond: with no menu open there is no menuButton, as after a
 			//   click beside the menu. A button that is it cannot be deleted.
 			if (menudepth == 0)
-				MCmenuobjectptr = nil;
+				MCMenusSetMenuObject(nil);
 			return True;
 		case XK_Tab:
 		case XK_Left:
@@ -672,7 +707,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			uint2 tnum, newnum;
 			getcard()->count(CT_MENU, CT_UNDEFINED, NULL, tnum, True);
 			getcard()->count(CT_MENU, CT_UNDEFINED, this, newnum, True);
-			while (True)
+			for (uint2 t_others = tnum; t_others > 1; t_others--)
 			{
 				if (key == XK_Left)
 					if (newnum == 1)
@@ -685,18 +720,33 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 					else
 						newnum++;
 				bptr = (MCButton *)getcard()->getnumberedchild(newnum, CT_MENU, CT_UNDEFINED);
-				if (bptr == this)
+				if (bptr == NULL || bptr == this)
 					break;
 				if (bptr->menubutton == menubutton
 				        && bptr->isvisible() && !bptr->isdisabled())
 				{
 					closemenu(True, True);
+					
+					// A script can bring the menu up to date in this message. It can also delete one
+					// of the two buttons: then no other menu opens.
+					MCButtonHandle t_this = GetHandle();
+					MCButtonHandle t_next = bptr->GetHandle();
 					bptr->message_with_args(MCM_mouse_down, menubutton);
+					if (!t_this.IsValid() || !t_next.IsValid())
+						return True;
+					
 					if (bptr->findmenu())
 					{
+						// From here on the menu object is the button whose menu opens
+						MCMenusForgetMenuObject(this);
 						bptr->openmenu(True);
 						return True;
 					}
+					
+					// It has none, so the next one is tried. Its script can have made or deleted
+					// menu buttons.
+					getcard()->count(CT_MENU, CT_UNDEFINED, NULL, tnum, True);
+					getcard()->count(CT_MENU, CT_UNDEFINED, bptr, newnum, True);
 				}
 			}
 			break;
@@ -750,8 +800,6 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			else
 				message_with_args(MCM_mouse_release, menubutton);
 			state &= ~CS_IGNORE_MENU;
-			if (MCmenuobjectptr == this)
-				MCmenuobjectptr = nil;
 			return True;
 		default:	
 			MCButton *mbptr = menu->findmnemonic(t_char);
@@ -773,13 +821,11 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 					if (es == ES_NOT_HANDLED || es == ES_PASS)
 						message_with_args(MCM_mouse_up, menubutton);
 				}
-				if (MCmenuobjectptr == this)
-					MCmenuobjectptr = nil;
 				return True;
 			}
 			else
 			{
-				if (MCmodifierstate & MS_MOD1)
+				if (MCInputGetModifiers() & MS_MOD1)
 				{
 					mbptr = MCstacks->findmnemonic(t_char);
 					if (mbptr != NULL && mbptr->isvisible() && !mbptr->isdisabled())
@@ -788,6 +834,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 						mbptr->message_with_args(MCM_mouse_down, menubutton);
 						if (mbptr->findmenu())
 						{
+							MCMenusForgetMenuObject(this);
 							mbptr->openmenu(True);
 							return True;
 						}
@@ -814,7 +861,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 		}
 		if ((key == XK_space || ((state & CS_SHOW_DEFAULT || state & CS_ARMED)
 								 && (key == XK_Return || key == XK_KP_Enter)))
-		        && !(MCmodifierstate & MS_MOD1))
+		        && !(MCInputGetModifiers() & MS_MOD1))
 		{
 			activate(False, t_char);
 			return True;
@@ -846,10 +893,10 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 		my = y;
 		int2 tx = x;
 		int2 ty = y;
-		MCStack *sptr = menumode == WM_CASCADE ? getstack() : MCmousestackptr;
+		MCStack *sptr = menumode == WM_CASCADE ? getstack() : MCInputGetMouseStack();
 		
 		//TS-2007-13-11 - [[Bug 5507]] - on linux it is possible to have sptr == NULL which causes a crash.
-		// This is only when you drag a menu really quickly so the MCmousestackptr == NULL.
+		// This is only when you drag a menu really quickly so that the mouse is in no stack.
 		if ( sptr == NULL)
 			return False;
 
@@ -875,7 +922,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 				for (cptr->count(CT_MENU, CT_UNDEFINED, NULL, i, True) ; i ; i--)
 				{
 					MCButton *bptr = (MCButton *)cptr->getnumberedchild(i, CT_MENU, CT_UNDEFINED);
-					if (bptr == this)
+					if (bptr == NULL || bptr == this)
 						continue;
 					
 					// OK-2010-02-24: [[Bug 8628]] - Added clause to prevent this menu switching happening when bptr is a 
@@ -906,7 +953,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 						bptr->findmenu();
                         if (menudepth == 0)
                         {
-                            MCmenuobjectptr = nullptr;
+                            MCMenusSetMenuObject(nil);
                         }
 						bptr->openmenu(False);
 						return True;
@@ -932,7 +979,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 			case WM_OPTION:
 				// OK-2007-08-07 : Bug 5287, a button with a menu name (stack panel) set will not have 
 				// an associated field to contain items, so should break here to avoid crash.
-				if ((MClook != LF_WIN95) || !MCNameIsEmpty(menuname))
+				if ((MCThemeGetLook() != LF_WIN95) || !MCNameIsEmpty(menuname))
 					break;
 			case WM_COMBO:
 				// MW-2014-03-11: [[ Bug 11893 ]] Make sure we don't do anything to a stack panel.
@@ -1010,11 +1057,11 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 					return False;
 				}
 			}
-			if (MCbuttonstate & Button1 && flags & F_AUTO_HILITE
+			if (MCInputGetButtons() & Button1 && flags & F_AUTO_HILITE
 			        && (menumode != WM_TOP_LEVEL || getstyleint(flags) != F_MENU)
 			        && state & CS_MFOCUSED && !(state & CS_SELECTED))
 			{
-				if (MClook == LF_MOTIF || flags & F_SHOW_ICON ||
+				if (MCThemeGetLook() == LF_MOTIF || flags & F_SHOW_ICON ||
 					(getstyleint(flags) != F_RADIO &&
 					 getstyleint(flags) != F_CHECK))
 				{
@@ -1054,14 +1101,14 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 			}
 			else if (!MCdispatcher -> isdragtarget() &&
 				     ((getflag(F_HAS_ICONS) && icons -> iconids[CI_HOVER] != 0) ||
-							 (MCcurtheme != NULL && (!ishovering || menumode == WM_TOP_LEVEL) && MCcurtheme->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)))
+							 (MCThemeGetCurrent() != NULL && (!ishovering || menumode == WM_TOP_LEVEL) && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)))
 			         && MCU_point_in_rect(rect, x, y))
 			{
 				ishovering = True;
 				reseticon();
-				if (menumode == WM_TOP_LEVEL && ishovering && MCcurtheme->iswidgetsupported(WTHEME_TYPE_TAB))
+				if (menumode == WM_TOP_LEVEL && ishovering && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB))
 				{
-					int2 curx = rect.x + MCcurtheme->getmetric(WTHEME_METRIC_TABSTARTOFFSET);
+					int2 curx = rect.x + MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABSTARTOFFSET);
 					uint2 nfocusedtab = getmousetab(curx);
 					if (nfocusedtab != focusedtab)
 					{
@@ -1096,7 +1143,7 @@ void MCButton::munfocus()
 	}
 	else if (ishovering &&
 					 ((getflag(F_HAS_ICONS) && icons->iconids[CI_HOVER] != 0) ||
-					  (MCcurtheme != NULL && MCcurtheme->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))))
+					  (MCThemeGetCurrent() != NULL && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))))
 	{
 		ishovering = False;
 		reseticon();
@@ -1129,7 +1176,7 @@ void MCButton::munfocus()
 bool MCButton::tabselectonmouseup()
 {
 	return IsMacEmulatedLF() ||
-		(MCcurtheme && MCcurtheme->iswidgetsupported(WTHEME_TYPE_TAB) && MCcurtheme->getthemepropbool(WTHEME_PROP_TABSELECTONMOUSEUP));
+		(MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB) && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_TABSELECTONMOUSEUP));
 }
 
 Boolean MCButton::mdown(uint2 which)
@@ -1166,7 +1213,7 @@ Boolean MCButton::mdown(uint2 which)
         // window, so mx is in the menu's coordinates, as on Mac (its left
         // is the button's left). Compared with the button's rectangle, a
         // click on the menu's scroll bar missed it and picked an item.
-        if (MCmousestackptr.IsValid() && MCmousestackptr == menu)
+        if (MCInputGetMouseStack() != nil && menu.IsBoundTo(MCInputGetMouseStack()))
         {
             t_left_limit = rect.width - MCscrollbarwidth;
             t_right_limit = rect.width;
@@ -1232,7 +1279,7 @@ Boolean MCButton::mdown(uint2 which)
 			if (findmenu())
 			{
 				openmenu(True);
-				clicktime = MCeventtime;
+				clicktime = MCInputGetEventTime();
 			}
 		}
 		return True;
@@ -1251,7 +1298,7 @@ Boolean MCButton::mdown(uint2 which)
 			{
 				if (flags & F_AUTO_HILITE || family != 0)
 				{
-					if (MClook == LF_MOTIF || flags & F_SHOW_ICON ||
+					if (MCThemeGetLook() == LF_MOTIF || flags & F_SHOW_ICON ||
 						(getstyleint(flags) != F_RADIO &&
 						 getstyleint(flags) != F_CHECK))
 					{
@@ -1310,6 +1357,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 	if (state & CS_SUBMENU
 	        && (which == 0 || menubutton == 0 || (uint1)which == menubutton))
 	{
+		MenuObjectKeeper t_keeper(this);
+		
 		// MW-2012-09-04: [[ Bug 10363 ]] Make sure we munfocus from all parent
 		//   groups if we munfocus ourselves. We need this because menus cause
 		//   mouse events to be funneled in a different way.
@@ -1344,12 +1393,12 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		}
 		else
 			if ((menumode == WM_OPTION || menumode == WM_COMBO)
-			        && MCeventtime - clicktime < OPTION_TIME)
+			        && MCInputGetEventTime() - clicktime < OPTION_TIME)
 				return True;
 			else
                 // SN-2014-10-02: [[ Bug 13539 ]] Only consider the mouse location if we are
                 //   sure that the coordinates are related to the stack, not the pulldown menu
-				if (menumode == WM_PULLDOWN && MCmousestackptr == getstack() && MCU_point_in_rect(rect, mx, my))
+				if (menumode == WM_PULLDOWN && MCInputGetMouseStack() == getstack() && MCU_point_in_rect(rect, mx, my))
 				{
 					if (state & CS_MOUSE_UP_MENU)
 					{
@@ -1358,7 +1407,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 						message_with_args(MCM_mouse_up, which);
 						// OXT-Beyond: as for Escape (kdown())
 						if (menudepth == 0)
-							MCmenuobjectptr = nil;
+							MCMenusSetMenuObject(nil);
 					}
 					else
 					{
@@ -1369,8 +1418,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 				}
 				else
 					if (menumode == WM_POPUP
-					        && MCU_abs(MCmousex - startx) < MCdoubledelta
-					        && MCU_abs(MCmousey - starty) < MCdoubledelta)
+					        && MCU_abs(MCInputGetMouseX() - startx) < MCInterfacePointerSettings() . double_delta
+					        && MCU_abs(MCInputGetMouseY() - starty) < MCInterfacePointerSettings() . double_delta)
 						return True;
 
 		// MW-2005-03-07: With this ordering, the menumup goes into an infinite
@@ -1426,11 +1475,11 @@ Boolean MCButton::mup(uint2 which, bool p_release)
                 // with a submenu could not be tapped open). The mouse's
                 // place on the screen is where its window is plus where it
                 // is in it.
-                if (MCmousestackptr.IsValid())
+                if (MCInputGetMouseStack() != nil)
                 {
-                    MCRectangle t_mouse_rect = MCmousestackptr->getrect();
-                    t_up_x = MCmousex + t_mouse_rect.x;
-                    t_up_y = MCmousey + t_mouse_rect.y;
+                    MCRectangle t_mouse_rect = MCInputGetMouseStack()->getrect();
+                    t_up_x = MCInputGetMouseX() + t_mouse_rect.x;
+                    t_up_y = MCInputGetMouseY() + t_mouse_rect.y;
                 }
 #endif
                 while (t_outside && t_menu != NULL)
@@ -1462,8 +1511,6 @@ Boolean MCButton::mup(uint2 which, bool p_release)
             }
 		}
 		state &= ~CS_IGNORE_MENU;
-		if (MCmenuobjectptr == this)
-			MCmenuobjectptr = nil;
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 		if (!opened)
@@ -1500,7 +1547,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		message_with_args(MCM_mouse_up, which);
 		return False;
 	}
-	if (MCbuttonstate == 0 || which == 0) // synthetic mup from popup
+	if (MCInputGetButtons() == 0 || which == 0) // synthetic mup from popup
 	{
 		state &= ~CS_MFOCUSED;
 		// IM-2008-07-02 [[ Bug 5901 ]] MCPopup calls mup(0) on the target object, use this to
@@ -1560,12 +1607,12 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 				else
 				{
 #if defined(_MACOSX) /* OXT-TOM: macOS */
-					if (MClook != LF_MOTIF && flags & F_AUTO_HILITE
+					if (MCThemeGetLook() != LF_MOTIF && flags & F_AUTO_HILITE
 				        && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM)
 				        && (getstyleint(flags) == F_RADIO
 				            || getstyleint(flags) == F_CHECK))
 #else /* OXT-TOM: Windows */
-					if (MClook != LF_MOTIF && flags & F_AUTO_HILITE
+					if (MCThemeGetLook() != LF_MOTIF && flags & F_AUTO_HILITE
 					        && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM)
 					        && (getstyleint(flags) == F_RADIO
 					            || getstyleint(flags) == F_CHECK))
@@ -1676,9 +1723,9 @@ Boolean MCButton::doubledown(uint2 which)
 {
 	int2 tx = mx;
 	int2 ty = my;
-	if (menu.IsValid())
+	MCStack *sptr = MCInputGetMouseStack();
+	if (menu.IsValid() && sptr != nil)
 	{
-		MCStack *sptr = MCmousestackptr;
 		MCRectangle trect = sptr->getrect();
 		tx = mx + trect.x;
 		ty = my + trect.y;
@@ -1740,10 +1787,10 @@ uint2 MCButton::gettransient() const
 {
 	uint2 b = 0;
 	if (state & CS_SHOW_DEFAULT)
-		b += MClook == LF_WIN95 ? WIN95_DEFAULT_WIDTH : MOTIF_DEFAULT_WIDTH;
+		b += MCThemeGetLook() == LF_WIN95 ? WIN95_DEFAULT_WIDTH : MOTIF_DEFAULT_WIDTH;
 	if (needfocus())
 		b += MCfocuswidth;
-	if (MCaqua && IsMacLFAM()
+	if (IsMacLFAM()
 	        && getstyleint(flags) == F_MENU && menumode == WM_TOP_LEVEL)
 		b += AQUA_FUDGE;
 	return b;
@@ -1756,7 +1803,7 @@ void MCButton::applyrect(const MCRectangle &nrect)
 	MCRectangle trect;
 	if (entry != NULL)
 	{
-		if (MCcurtheme && MCcurtheme->iswidgetsupported(WTHEME_TYPE_COMBO))
+		if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_COMBO))
 		{
 			//get rect of comboentry field in combobox
 			MCWidgetInfo winfo;
@@ -1764,10 +1811,10 @@ void MCButton::applyrect(const MCRectangle &nrect)
 			getwidgetthemeinfo(winfo);
 			MCRectangle comboentryrect;
 			winfo.part = WTHEME_PART_COMBOTEXT;
-			MCcurtheme->getwidgetrect(winfo, WTHEME_METRIC_PARTSIZE,rect,comboentryrect);
+			MCThemeGetCurrent()->getwidgetrect(winfo, WTHEME_METRIC_PARTSIZE,rect,comboentryrect);
 			//now get contents rect for comboentry rect (to display MC borderless field in)
 			winfo.type = WTHEME_TYPE_COMBOTEXT;
-			MCcurtheme->getwidgetrect(winfo, WTHEME_METRIC_CONTENTSIZE,comboentryrect,trect);
+			MCThemeGetCurrent()->getwidgetrect(winfo, WTHEME_METRIC_CONTENTSIZE,comboentryrect,trect);
 
 			// PM-2015-10-12: [[ Bug 16193 ]] Make sure the label stays always within the combobox when resizing
 			trect.y = nrect.y + nrect.height / 2 - trect.height / 2;
@@ -1833,6 +1880,9 @@ void MCButton::closemenu(Boolean kfocus, Boolean disarm)
         }
 		state &= ~(CS_SUBMENU | CS_MOUSE_UP_MENU);
 		menudepth--;
+		
+		if (menuobjectkeepers == 0)
+			MCMenusForgetMenuObject(this);
 	}
 }
 
@@ -2024,11 +2074,11 @@ void MCButton::activate(Boolean notify, KeySym p_key)
 			menu->findaccel(p_key, &t_pick, t_disabled);
 #ifdef _MAC_DESKTOP
 		else if (m_system_menu != nil)
-			getmacmenuitemtextfromaccelerator(m_system_menu, p_key, MCmodifierstate, &t_pick, false);
+			getmacmenuitemtextfromaccelerator(m_system_menu, p_key, MCInputGetModifiers(), &t_pick, false);
 #endif
 		if (MCStringIsEmpty(*t_pick))
 		{
-			if (MCmodifierstate & MS_MOD1)
+			if (MCInputGetModifiers() & MS_MOD1)
 			{
 				message_with_args(MCM_mouse_down, menubutton);
 				if (findmenu())
@@ -2060,12 +2110,12 @@ void MCButton::activate(Boolean notify, KeySym p_key)
 			else if (getstyleint(flags) != F_RADIO || !(state & CS_HILITED))
 			{
 				state ^= CS_HILITED;
-				uint2 oldstate = MCbuttonstate;
-				MCbuttonstate = Button1;
+				uint2 oldstate = MCInputGetButtons();
+				MCInputSetButtons(Button1);
 				reseticon();
 				// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 				layer_redrawall();
-				MCbuttonstate = oldstate;
+				MCInputSetButtons(oldstate);
 				if (getstyleint(flags) != F_CHECK)
 				{
 					state ^= CS_HILITED;
@@ -2238,7 +2288,7 @@ void MCButton::createentry()
 	//   open. This is because 'setupentry' requires a fontref to complete.
 	if (opened != 0)
 	{
-		entry = (MCField *)MCtemplatefield->clone(False, OP_NONE, false);
+		entry = (MCField *)MCTemplatesGetField()->clone(False, OP_NONE, false);
 		// MW-2005-08-16: [[Bug 2820]] If we can't be selected, let us make sure our field can't either!
 		entry->setextraflag(getextraflag(EF_CANT_SELECT), EF_CANT_SELECT);
 		entry->setupentry(this, label);
@@ -2304,7 +2354,7 @@ MCRange MCButton::getmenurange()
 // closelevel)
 void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint2 parentmenuflags, MCFontRef fontref)
 {
-	Boolean isxp = MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN;
+	Boolean isxp = MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN;
 	uint2 pwidth = 0;
 	if (stackdepth > 0)
 	{
@@ -2318,7 +2368,7 @@ void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint
 
 	uint2 ty;
 	uint2 menuwidth, menuheight;
-	if (isxp && MCmajorosversion >= MCOSVersionMake(6,0,0))
+	if (isxp && MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
 	{
 		ty = 3;
 		m -> maxwidth += 22 + 4 + 2 + 4 + 17; // Icon - pad - Gutter - pad - ... - Submenu
@@ -2578,7 +2628,7 @@ public:
 			newbutton->flags = DIVIDER_FLAGS;
 			newbutton->menucontrol = MENUCONTROL_SEPARATOR;
             newbutton->m_theme_type = kMCPlatformControlTypeMenu;
-			if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN)
+			if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN)
 			{
 				newbutton->rect.height = 1;
 				newbutton->flags &= ~F_3D;
@@ -2690,6 +2740,11 @@ public:
 
 Boolean MCButton::findmenu(bool p_just_for_accel)
 {
+	// A script can delete the button in the message that comes before its menu opens. A menu that
+	// is made for it then is taken down too late: when the engine quits, after the list of menus.
+	if (isdeleted())
+		return False;
+	
 	if (!MCNameIsEmpty(menuname))
 	{
 		if (!(menu.IsValid()))
@@ -2715,7 +2770,7 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 		{
 			uint2 fheight;
 			fheight = gettextheight();
-			if (((!IsMacLFAM() || MCModeMakeLocalWindows()) && menumode == WM_COMBO) || (menumode == WM_OPTION && MClook == LF_WIN95))
+			if (((!IsMacLFAM() || MCModeMakeLocalWindows()) && menumode == WM_COMBO) || (menumode == WM_OPTION && MCThemeGetLook() == LF_WIN95))
 			{
 				uindex_t nlines = 1;
 				//major menustring
@@ -2736,7 +2791,7 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 				}
 				MCRectangle trect;
 				MCU_set_rect(trect, 0, 0, rect.width, height + 4);
-				trect = MCU_reduce_rect(trect, MClook == LF_MOTIF ? DEFAULT_BORDER : 1);
+				trect = MCU_reduce_rect(trect, MCThemeGetLook() == LF_MOTIF ? DEFAULT_BORDER : 1);
 				fptr->setrect(trect);
                 MCStack * t_menu;
                 if (!MCStackSecurityCreateStack(t_menu))
@@ -2818,7 +2873,7 @@ bool MCSystemPick(MCStringRef p_options, bool p_use_checkmark, uint32_t p_initia
 
 void MCButton::openmenu(Boolean grab)
 {
-	if (!opened || !MCmousestackptr)
+	if (!opened || MCInputGetMouseStack() == nil)
 		return;
 	if (!MCNameIsEmpty(menuname) && !MCModeMakeLocalWindows())
 		return;
@@ -2867,11 +2922,11 @@ void MCButton::openmenu(Boolean grab)
 		return;
 	}
 #endif
-	MCStack *cascade_sptr = menumode == WM_CASCADE ? getstack() : MCmousestackptr;
+	MCStack *cascade_sptr = menumode == WM_CASCADE ? getstack() : MCInputGetMouseStack();
 	if (flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED)
 	        && cascade_sptr->getmode() < WM_PULLDOWN)
 	{
-		MCmousestackptr->kfocusset(this);
+		MCInputGetMouseStack()->kfocusset(this);
 		if (!(menu.IsValid()) && !findmenu())
 			return;
 	}
@@ -2890,17 +2945,17 @@ void MCButton::openmenu(Boolean grab)
 		// OXT-Beyond: with no other menu open, this is the menuButton. One that
 		//   a key had closed, or a second click on its button, was it still, so
 		//   a stack menu that two buttons show could be told the wrong one.
-		if (!MCmenuobjectptr || menudepth == 0)
-			MCmenuobjectptr = this;
+		if (MCMenusGetMenuObject() == nil || menudepth == 0)
+			MCMenusSetMenuObject(this);
 		mymenudepth = ++menudepth;
-		MCStack *sptr = menumode == WM_POPUP ? MCmousestackptr : getstack();
+		MCStack *sptr = menumode == WM_POPUP ? MCInputGetMouseStack() : getstack();
 
 		bool t_did_grab;
 		t_did_grab = false;
 		if (grab && (menumode != WM_CASCADE || !(flags & F_AUTO_ARM)))
 		{
 			MCscreen->grabpointer(sptr->getw());
-			if (MCraisemenus)
+			if (MCInterfaceWindowSettings() . raise_menus)
 			{
 				sptr->raise();
 				MCstacks->top(sptr);
@@ -2911,9 +2966,9 @@ void MCButton::openmenu(Boolean grab)
 			t_did_grab = true;
 		}
 		MCRectangle rel = MCU_recttoroot(sptr, rect);
-		if (MClook != LF_WIN95 && menumode == WM_OPTION)
+		if (MCThemeGetLook() != LF_WIN95 && menumode == WM_OPTION)
 		{
-			if (MClook == LF_MOTIF)
+			if (MCThemeGetLook() == LF_MOTIF)
 			{
 				if (rect.width > optionrect.width << 1)
 					rel.width -= optionrect.width << 1;
@@ -2964,8 +3019,8 @@ void MCButton::openmenu(Boolean grab)
 			menu->kfocusnext(True);
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
-		startx = MCmousex;
-		starty = MCmousey;
+		startx = MCInputGetMouseX();
+		starty = MCInputGetMouseY();
 	}
 }
 
@@ -3192,7 +3247,7 @@ void MCButton::reseticon()
 		i = CI_DISABLED;
 	else if (state & CS_ARMED)
 	{
-		if (MCbuttonstate)
+		if (MCInputGetButtons())
 			i = CI_HILITED;
 		else if (t_is_hovering && icons -> iconids[CI_HOVER] != 0)
 			i = CI_HOVER;
@@ -3372,6 +3427,8 @@ void MCButton::setmenuhistory(int2 newline)
 		uindex_t t_ntabs;
 		t_ntabs = MCArrayGetCount(tabs);
 		uint2 oldline = menuhistory;
+		MCAutoStringRef t_old_label;
+		t_old_label = label;
 		setmenuhistoryprop(MCU_max(MCU_min(newline, (int2)t_ntabs), 1));
 		
         // SN-2014-09-03: [[ Bug 13328 ]] menupick should no be sent if there is a
@@ -3392,7 +3449,9 @@ void MCButton::setmenuhistory(int2 newline)
 		{
 			MCValueAssign(tabs, kMCEmptyArray);
 		}
-		if (menuhistory != oldline)
+		// OXT-Beyond: the label can be another one than that of the line which was
+		//   chosen before, when a script had set it. The button went on showing it.
+		if (menuhistory != oldline || !MCStringIsEqualTo(label, *t_old_label, kMCStringOptionCompareExact))
 		{
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 			layer_redrawall();
@@ -3404,7 +3463,7 @@ uint2 MCButton::getmousetab(int2 &curx)
 {
 	uint2 i = 0;
 #ifdef _MAC_DESKTOP
-	if (IsMacLFAM() && MCaqua)
+	if (IsMacLFAM())
 	{
 		int4 totalwidth = 0;
 		for (i = 0 ; i < MCArrayGetCount(tabs) ; i++)
@@ -3439,11 +3498,11 @@ uint2 MCButton::getmousetab(int2 &curx)
 	int2 taboverlap,tabrightmargin,tableftmargin;
 	taboverlap = tabrightmargin = tableftmargin = 0;
 	//catch the values here
-	if (MCcurtheme)
+	if (MCThemeGetCurrent())
 	{
-		taboverlap = MCcurtheme->getmetric(WTHEME_METRIC_TABOVERLAP);
-		tabrightmargin = MCcurtheme->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
-		tableftmargin = MCcurtheme->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
+		taboverlap = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABOVERLAP);
+		tabrightmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
+		tableftmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
 	}
 	uindex_t t_ntabs;
 	t_ntabs = MCArrayGetCount(tabs);
@@ -3464,7 +3523,7 @@ uint2 MCButton::getmousetab(int2 &curx)
         }
         
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-		if (MCcurtheme)
+		if (MCThemeGetCurrent())
             tx += MCFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform()) + tabrightmargin + tableftmargin - taboverlap;
 		else
 		{
@@ -3487,11 +3546,11 @@ int4 MCButton::formattedtabwidth(void)
 
 	int2 taboverlap,tabrightmargin,tableftmargin;
 	taboverlap = tabrightmargin = tableftmargin = 0;
-	if (MCcurtheme)
+	if (MCThemeGetCurrent())
 	{
-		taboverlap = MCcurtheme->getmetric(WTHEME_METRIC_TABOVERLAP);
-		tabrightmargin = MCcurtheme->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
-		tableftmargin = MCcurtheme->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
+		taboverlap = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABOVERLAP);
+		tabrightmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
+		tableftmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
 	}
 
     int4 tx;
@@ -3505,7 +3564,7 @@ int4 MCButton::formattedtabwidth(void)
 		MCStringRef t_tab;
 		t_tab = (MCStringRef)t_tabval;
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-		if (MCcurtheme)
+		if (MCThemeGetCurrent())
             tx += MCFontMeasureText(m_font, t_tab, getstack() -> getdevicetransform()) + tabrightmargin + tableftmargin - taboverlap;
 		else
 		{
@@ -4102,7 +4161,7 @@ MCPlatformControlState MCButton::getcontrolstate()
         t_state |= kMCPlatformControlStateDefault;
     
     if (t_state & kMCPlatformControlStateMouseFocus
-        && MCbuttonstate & 1)
+        && MCInputGetButtons() & 1)
         t_state |= kMCPlatformControlStatePressed;
     
     return MCPlatformControlState(t_state);

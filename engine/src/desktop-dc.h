@@ -60,7 +60,7 @@ public:
 	
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
-	virtual bool platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count);
+	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
 	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	
 	virtual void resetcursors();
@@ -152,6 +152,10 @@ public:
     virtual int32_t getcursorextentbelowhotspot(void);
 	
 	virtual void getsystemappearance(MCSystemAppearance &r_appearance);
+
+	// OXT-Beyond: the light appearance for a page that is printed
+	// (mac-core.mm)
+	virtual bool forcelightappearance(bool p_force);
 	
 	//////////
 	

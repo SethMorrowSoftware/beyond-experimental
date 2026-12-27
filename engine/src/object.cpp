@@ -64,6 +64,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphic.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "menustate.h"
+#include "toolstate.h"
+#include "dragdrop.h"
+#include "messagepath.h"
+#include "callstack.h"
+#include "cardlst.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 
 #include "license.h"
@@ -81,7 +89,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "resolution.h"
 
-// PM-2014-11-11: [[ Bug 13970 ]] Added for the MCplayers' syncbuffering call
+// PM-2014-11-11: [[ Bug 13970 ]] Added for the players' syncbuffering call
 #ifdef FEATURE_PLATFORM_PLAYER
 #include "platform.h"
 #endif
@@ -401,7 +409,7 @@ void MCObject::open()
 	mapfont();
 
 	for (uint32_t i = 0 ; i < npatterns ; i++)
-		patterns[i].pattern = MCpatternlist->allocpat(patterns[i].id, this);
+		patterns[i].pattern = MCPatternAllocate(patterns[i].id, this);
 	
 	OnOpen();
 }
@@ -417,7 +425,7 @@ void MCObject::close()
 		closemenu(False, True);
 
 	for (uint32_t i = 0 ; i < npatterns ; i++)
-		MCpatternlist->freepat(patterns[i].pattern);
+		MCPatternFree(patterns[i].pattern);
 
 	// MW-2012-02-14: [[ FontRefs ]] Unmap the object's font.
 	unmapfont();
@@ -427,11 +435,7 @@ void MCObject::close()
 
     // MM-2012-05-32: [[ Bug ]] Make sure the closed object is not the drag target or source.  
     //      Causes crash on drag drop if target object no longer exists.
-	if (this == MCdragdest)
-		MCdragdest = nil;
-	
-	if (this == MCdragsource)
-		MCdragsource = nil;
+	MCDragDropForgetObject(this, false);
 	
 	if (scriptdepth == 0 && hlist != NULL && !hlist->hasvars())
 	{
@@ -488,7 +492,7 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 	case XK_Tab:
 		if (message(MCM_tab_key) == ES_NORMAL)
 			return True;
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 			getcard()->kfocusprev(False);
 		else
 			getcard()->kfocusnext(False);
@@ -506,7 +510,7 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		break;
 	case XK_Delete:
-		if (MCmodifierstate & MS_SHIFT)
+		if (MCInputGetModifiers() & MS_SHIFT)
 		{
 			if (message(MCM_cut_key) == ES_NORMAL)
 				return True;
@@ -516,7 +520,7 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 				return True;
 		break;
 	case XK_BackSpace:
-		if (MCmodifierstate & MS_MOD1)
+		if (MCInputGetModifiers() & MS_MOD1)
 		{
 			if (message(MCM_undo_key) == ES_NORMAL)
 				return True;
@@ -542,13 +546,13 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 			return True;
 		break;
 	case XK_Insert:
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 		{
 			if (message(MCM_copy_key) == ES_NORMAL)
 				return True;
 		}
 		else
-			if (MCmodifierstate & MS_SHIFT)
+			if (MCInputGetModifiers() & MS_SHIFT)
 			{
 				if (message(MCM_paste_key) == ES_NORMAL)
 					return True;
@@ -580,23 +584,23 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
         //  their numeric value, if not wanted.
         if (key > 0xFF && (key & XK_Class_mask) == XK_Class_compat && (key < XK_KP_Space || key > XK_KP_Equal))
             /* UNCHECKED */ MCStringFormat(&t_key_string, "%ld", key);
-        else if (MCmodifierstate & MS_CONTROL)
+        else if (MCInputGetModifiers() & MS_CONTROL)
             /* UNCHECKED */ MCStringFormat(&t_key_string, "%c", (char)key);
 		else
 			t_key_string = p_string;
 			
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
         {
 			if (message_with_valueref_args(MCM_command_key_down, *t_key_string) == ES_NORMAL)
 				return True;
 		}
-		else if (MCmodifierstate & MS_MOD1)
+		else if (MCInputGetModifiers() & MS_MOD1)
         {
 				if (message_with_valueref_args(MCM_option_key_down, *t_key_string) == ES_NORMAL)
 				return True;
         }
 #ifdef _MACOSX
-		else if (MCmodifierstate & MS_MAC_CONTROL)
+		else if (MCInputGetModifiers() & MS_MAC_CONTROL)
         {
 			if (message_with_valueref_args(MCM_control_key_down, *t_key_string) == ES_NORMAL)
 				return True;
@@ -610,10 +614,10 @@ Boolean MCObject::kdown(MCStringRef p_string, KeySym key)
 		break;
 	}
 
-	if ((key > 0xFF || (MCmodifierstate & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && MCstacks->doaccelerator(key))
+	if ((key > 0xFF || (MCInputGetModifiers() & (MS_CONTROL | MS_MAC_CONTROL | MS_ALT))) && MCstacks->doaccelerator(key))
 		return true;
 
-	if (!MCemacskeys && MCmodifierstate & MS_CONTROL)
+	if (!MCInterfaceControlSettings() . emacs_key_bindings && MCInputGetModifiers() & MS_CONTROL)
 	{
 		switch (key)
 		{
@@ -710,7 +714,7 @@ Boolean MCObject::mfocus(int2 x, int2 y)
 void MCObject::mdrag(void)
 {
 	message(MCM_drag_start);
-	MCdragtargetptr = this;
+	MCDragDropSetCandidate(this);
 }
 
 void MCObject::mfocustake(MCControl *target)
@@ -725,8 +729,8 @@ Boolean MCObject::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
 	{
-		int2 tx = MCmousex;
-		int2 ty = MCmousey;
+		int2 tx = MCInputGetMouseX();
+		int2 ty = MCInputGetMouseY();
 		getstack()->translatecoords(attachedmenu, tx, ty);
 		if (!MCU_point_in_rect(attachedmenu->getcard()->getrect(),
 		                       tx - 1, ty - 1))
@@ -736,8 +740,8 @@ Boolean MCObject::mdown(uint2 which)
 			while (focused != NULL && focused->gettype() == CT_BUTTON
 			        && focused->getmenumode() == WM_CASCADE)
 			{
-				tx = MCmousex;
-				ty = MCmousey;
+				tx = MCInputGetMouseX();
+				ty = MCInputGetMouseY();
 				getstack()->translatecoords(focused->getmenu(), tx, ty);
 				if (MCU_point_in_rect(focused->getmenu()->getcurcard()->getrect(),
 				                      tx - 1, ty - 1))
@@ -767,8 +771,8 @@ Boolean MCObject::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
 	{
-		if (MCU_abs(MCmousex - startx) < MCdoubledelta
-		        && MCU_abs(MCmousey - starty) < MCdoubledelta)
+		if (MCU_abs(MCInputGetMouseX() - startx) < MCInterfacePointerSettings() . double_delta
+		        && MCU_abs(MCInputGetMouseY() - starty) < MCInterfacePointerSettings() . double_delta)
 			return True;
 		state &= ~CS_MFOCUSED;
 		MCButton *focused = (MCButton *)attachedmenu->getcurcard()->getmfocused();
@@ -819,7 +823,7 @@ void MCObject::timer(MCNameRef mptr, MCParameter *params)
 			if (message(mptr, params, True, True) == ES_ERROR)
 				senderror();
 			else
-				MCscreen->addtimer(this, MCM_idle, MCidleRate);
+				MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		}
 	}
 	else
@@ -886,8 +890,7 @@ void MCObject::removereferences()
         getstack()->uncacheobjectbyid(this);
     
     MCscreen->cancelmessageobject(this, NULL);
-    removefrom(MCfrontscripts);
-    removefrom(MCbackscripts);
+    MCMessagePathForgetObject(this);
     
     // MW-2009-11-03: Clear all current breakpoints for this object
     MCB_clearbreaks(this);
@@ -908,7 +911,7 @@ void MCObject::removereferences()
 
 bool MCObject::isdeletable(bool p_check_flag)
 {
-    if (!parent || scriptdepth != 0 || MCdispatcher -> getmenu() == this || MCmenuobjectptr == this)
+    if (!parent || scriptdepth != 0 || MCdispatcher -> getmenu() == this || MCMenusGetMenuObject() == this)
     {
         MCAutoValueRef t_long_name;
         getnameproperty(P_LONG_NAME, 0, &t_long_name);
@@ -1033,7 +1036,7 @@ static ATTRIBUTE_NOINLINE void MCObjectReportHandler(MCObject *p_object, MCHandl
 Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter *params)
 {
 	Exec_stat stat;
-	if (MCcheckstack && MCU_abs(MCstackbottom - (char *)&stat) > MCrecursionlimit)
+	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
 		MCerrorptr = this;
@@ -1077,7 +1080,7 @@ Exec_stat MCObject::exechandler(MCHandler *hptr, MCParameter *params)
 Exec_stat MCObject::execparenthandler(MCHandler *hptr, MCParameter *params, MCParentScriptUse *parentscript)
 {
 	Exec_stat stat;
-	if (MCcheckstack && MCU_abs(MCstackbottom - (char *)&stat) > MCrecursionlimit)
+	if (MCHandlersAreTooDeep((char *)&stat))
 	{
 		MCeerror->add(EE_RECURSION_LIMIT, 0, 0);
 		MCerrorptr = this;
@@ -1318,8 +1321,7 @@ void MCObject::closemenu(Boolean kfocus, Boolean disarm)
 		attachedmenu->close();
 		attachedmenu = NULL;
 		menudepth--;
-		if (MCmenuobjectptr == this)
-			MCmenuobjectptr = nil;
+		MCMenusForgetMenuObject(this);
 	}
 }
 
@@ -1490,7 +1492,7 @@ Exec_stat MCObject::setsprop(Properties which, MCStringRef s)
 void MCObject::help()
 {
 	message(MCM_help);
-	MCcurtool = MColdtool;
+	MCToolsGoBack();
 	getstack()->resetcursor(True);
 }
 
@@ -1595,7 +1597,7 @@ bool MCObject::getmenulistcolors(MCContextType dc_type, MCColor &r_back, MCColor
 {
 	if (gettype() != CT_FIELD || !getstate(CS_MENUFIELD) || (flags & F_DISABLED) || !(flags & F_OPAQUE))
 		return false;
-	if (MClook == LF_MOTIF || IsMacLF())
+	if (MCThemeGetLook() == LF_MOTIF || IsMacLF())
 		return false;
 
 	uint2 i;
@@ -1715,22 +1717,22 @@ static MCObjectUnderlay MCObjectGetInside(MCObject *p_object, MCContextType p_ty
 	Boolean t_hilite = False;
 	if (p_object -> gettype() == CT_GROUP)
 	{
-		if (MCcurtheme != NULL && p_object -> getstack() -> hasmenubar() &&
+		if (MCThemeGetCurrent() != NULL && p_object -> getstack() -> hasmenubar() &&
 		    p_object -> hasname(p_object -> getstack() -> getmenubar()))
 			return kMCObjectUnderlayOther;
 		uint4 t_flags = p_object -> getflags();
 		if (!(t_flags & F_OPAQUE))
 			return kMCObjectUnderlayNone;
-		if (MCcurtheme != NULL && p_object -> getborderwidth() == DEFAULT_BORDER &&
+		if (MCThemeGetCurrent() != NULL && p_object -> getborderwidth() == DEFAULT_BORDER &&
 		    !p_object -> getcindex(DI_BACK, i) && !p_object -> getpindex(DI_BACK, i) &&
 		    (t_flags & F_SHOW_BORDER) && (t_flags & F_3D) &&
-		    MCcurtheme -> iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
+		    MCThemeGetCurrent() -> iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
 			return kMCObjectUnderlayNone;
 	}
 	else
 	{
 		Window_mode t_mode = p_object -> getstack() -> getmode();
-		t_hilite = MClook == LF_WIN95 && (t_mode == WM_COMBO || t_mode == WM_OPTION);
+		t_hilite = MCThemeGetLook() == LF_WIN95 && (t_mode == WM_COMBO || t_mode == WM_OPTION);
 	}
 
 	MCPatternRef t_pattern = nil;
@@ -1918,14 +1920,14 @@ bool MCObject::getwordsbackcolor(MCContextType p_type, MCColor &r_back, bool *r_
 	bool t_fills = (flags & F_OPAQUE) != 0;
 #if defined(_MACOSX) && !defined(_SERVER)
 	// (as MCButton::draw skips the fill of one)
-	if (gettype() == CT_BUTTON && getstyleint(flags) == F_MENU && MCcurtheme != NULL)
+	if (gettype() == CT_BUTTON && getstyleint(flags) == F_MENU && MCThemeGetCurrent() != NULL)
 		t_fills = false;
 #endif
 	if (t_fills)
 	{
 		if (gettype() == CT_FIELD)
 		{
-			Boolean t_hilite = (flags & F_SHOW_BORDER) && (!(flags & F_F_AUTO_ARM) || MClook == LF_WIN95);
+			Boolean t_hilite = (flags & F_SHOW_BORDER) && (!(flags & F_F_AUTO_ARM) || MCThemeGetLook() == LF_WIN95);
 			// (with its border it is the theme's field colour, whatever
 			// is above it)
 			if (r_from_owner != nil && !t_hilite)
@@ -1947,12 +1949,12 @@ bool MCObject::getwordsbackcolor(MCContextType p_type, MCColor &r_back, bool *r_
 				return false;
 			uint2 t_style = getstyleint(flags);
 			bool t_indicator = t_style == F_CHECK || t_style == F_RADIO;
-			bool t_loff = (flags & F_3D) && MClook == LF_WIN95 && (state & CS_HILITED) &&
+			bool t_loff = (flags & F_3D) && MCThemeGetLook() == LF_WIN95 && (state & CS_HILITED) &&
 			              (t_style == F_STANDARD || (t_indicator && (flags & F_SHOW_ICON)));
-			bool t_white = MClook != LF_MOTIF && (flags & F_AUTO_ARM) && (state & CS_ARMED) && !(flags & F_SHOW_BORDER);
+			bool t_white = MCThemeGetLook() != LF_MOTIF && (flags & F_AUTO_ARM) && (state & CS_ARMED) && !(flags & F_SHOW_BORDER);
 			bool t_fill_rev = ((((state & CS_HILITED) && (flags & F_HILITE_FILL)) ||
 			                    ((state & CS_ARMED) && (flags & F_ARM_FILL)) ||
-			                    ((state & CS_ARMED) && !(flags & F_SHOW_BORDER) && MClook != LF_MOTIF)) &&
+			                    ((state & CS_ARMED) && !(flags & F_SHOW_BORDER) && MCThemeGetLook() != LF_MOTIF)) &&
 			                   !t_loff && ((flags & F_SHOW_ICON) || !t_indicator)) ||
 			                  (t_white && (state & CS_KFOCUSED) && !(state & CS_SUBMENU));
 			if (t_fill_rev)
@@ -2348,7 +2350,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
         if (o == this && (!selected || p_di == DI_PSEUDO_TEXT_COLOR_SEL_FORE) &&
             getreadablewords(p_di, dc_type, nil, c))
             return True;
-        if (MClook != LF_MOTIF && hilite && flags & F_OPAQUE
+        if (MCThemeGetLook() != LF_MOTIF && hilite && flags & F_OPAQUE
                 && !(flags & F_DISABLED))
         {
             if (p_di == DI_BACK)
@@ -2666,7 +2668,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 #endif /* OXT-TOM */
 		break;
 	case DI_HILITE:
-		c = o->gettype() == CT_BUTTON ? MCaccentcolor : MChilitecolor;
+		c = o->gettype() == CT_BUTTON ? MCInterfaceSystemColorSettings() . accent_color : MCInterfaceSystemColorSettings() . hilite_color;
 		break;
 	case DI_FOCUS:
 		{
@@ -2674,7 +2676,7 @@ Boolean MCObject::getforecolor(uint2 p_di, Boolean rev, Boolean hilite,
 			if (syscolors != NULL)
 				c = syscolors[3];
 			else
-				c = MCaccentcolor;
+				c = MCInterfaceSystemColorSettings() . accent_color;
 		}
 		break;
 	default:
@@ -2763,7 +2765,7 @@ Boolean MCObject::setpattern(uint2 newpixmap, MCStringRef data)
 		if (getpindex(newpixmap, i))
 		{
 			if (t_isopened)
-				MCpatternlist->freepat(patterns[i].pattern);
+				MCPatternFree(patterns[i].pattern);
 			destroypindex(newpixmap, i);
 		}
 	}
@@ -2780,12 +2782,12 @@ Boolean MCObject::setpattern(uint2 newpixmap, MCStringRef data)
 			i = createpindex(newpixmap);
 		else
 			if (t_isopened)
-				MCpatternlist->freepat(patterns[i].pattern);
+				MCPatternFree(patterns[i].pattern);
 		if (newid < PI_PATTERNS)
 			newid += PI_PATTERNS;
 		patterns[i].id = newid;
 		if (t_isopened)
-			patterns[i].pattern = MCpatternlist->allocpat(patterns[i].id, this);
+			patterns[i].pattern = MCPatternAllocate(patterns[i].id, this);
 		if (getcindex(newpixmap, i))
 			destroycindex(newpixmap, i);
 		}
@@ -2962,9 +2964,9 @@ uint32_t MCObject::getcoloraspixel(uint2 di)
 		case DI_BACK:
 			return MCColorGetPixel(MCscreen -> background_pixel);
 		case DI_HILITE:
-			return MCColorGetPixel(MChilitecolor);
+			return MCColorGetPixel(MCInterfaceSystemColorSettings() . hilite_color);
 		case DI_FOCUS:
-			return MCColorGetPixel(MCaccentcolor);
+			return MCColorGetPixel(MCInterfaceSystemColorSettings() . accent_color);
 		case DI_TOP:
 		case DI_BOTTOM:
 		case DI_FORE:
@@ -3142,7 +3144,7 @@ Exec_stat MCObject::dispatch(Handler_type p_type, MCNameRef p_message, MCParamet
 
 	// Dispatch the message
 	Exec_stat t_stat;
-	t_stat = MCU_dofrontscripts(p_type, p_message, p_params);
+	t_stat = MCMessagePathHandleInFront(p_type, p_message, p_params);
 	Boolean olddynamic = MCdynamicpath;
 	MCdynamicpath = MCdynamiccard.IsValid();
 	if (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED)
@@ -3225,7 +3227,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 
 		MCS_alarm(CHECK_INTERVAL);
 		MCdebugcontext = MAXUINT2;
-		stat = MCU_dofrontscripts(HT_MESSAGE, mess, paramptr);
+		stat = MCMessagePathHandleInFront(HT_MESSAGE, mess, paramptr);
 		
 		if (t_stack.IsValid())
 		{
@@ -3583,7 +3585,7 @@ Boolean MCObject::parsescript(Boolean report, Boolean force)
 				{
 					hashandlers |= HH_IDLE;
 					if (opened)
-						MCscreen->addtimer(this, MCM_idle, MCidleRate);
+						MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 				}
 				if (should_send_message(hlist, MCM_mouse_within))
 					hashandlers |= HH_MOUSE_WITHIN;
@@ -3735,7 +3737,7 @@ void MCObject::draw3d(MCDC *dc, const MCRectangle &drect,
 	int2 by = drect.y + drect.height;
 	
 	Boolean reversed = style == ETCH_SUNKEN || style == ETCH_SUNKEN_BUTTON;
-	switch (MClook)
+	switch (MCThemeGetLook())
 	{
 	case LF_AM:
 	case LF_MAC:
@@ -3769,7 +3771,7 @@ void MCObject::draw3d(MCDC *dc, const MCRectangle &drect,
 			dc->fillpolygon(t_points, 6);
 
 			gen_3d_bottom_points(t_points, lx + 1, ty + 1, rx - 1, by - 1, 1);
-			if ((MClook != LF_MAC && MClook != LF_AM) || style != ETCH_SUNKEN)
+			if ((MCThemeGetLook() != LF_MAC && MCThemeGetLook() != LF_AM) || style != ETCH_SUNKEN)
 			{
 				if (reversed)
 				{
@@ -3937,6 +3939,9 @@ void MCObject::drawdirectionaltext(MCDC *dc, int2 sx, int2 sy, MCStringRef p_str
 
 Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_errors, MCStringRef *r_parse_errors)
 {
+	// What runs may delete the object
+	MCObjectKeeper t_keeper(this, MCObjectKeeper::kIsFreed);
+
 	MCAutoStringRef t_temp_script;
 	/* UNCHECKED */ MCStringFormat(&t_temp_script, "on message\n%@\nend message\n", sptr);
 	
@@ -4041,25 +4046,6 @@ void MCObject::editscript(MCStringRef p_at)
         getcard()->message_with_valueref_args(MCM_edit_script, *t_name);
 }
 
-void MCObject::removefrom(MCObjectList *l)
-
-{
-	if (l != NULL)
-	{
-		MCObjectList *optr = l;
-		do
-		{
-			if (optr->getobject() == this)
-			{
-				optr->setremoved(True);
-				return;
-			}
-			optr = optr->next();
-		}
-		while (optr != l);
-	}
-}
-
 Boolean MCObject::attachmenu(MCStack *sptr)
 {
 	if (attachedmenu != NULL)
@@ -4069,9 +4055,9 @@ Boolean MCObject::attachmenu(MCStack *sptr)
 	MCdispatcher->addmenu(this);
 	state |= CS_MENU_ATTACHED;
 	menudepth++;
-	MCmenuobjectptr = this;
-	startx = MCmousex;
-	starty = MCmousey;
+	MCMenusSetMenuObject(this);
+	startx = MCInputGetMouseX();
+	starty = MCInputGetMouseY();
 	return True;
 }
 
@@ -4739,9 +4725,9 @@ IO_stat MCObject::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 		if ((stat = IO_write_uint4(patterns[i].id, stream)) != IO_NORMAL)
 			return stat;
 	// MW-2012-02-22; [[ NoScrollSave ]] Adjust the rect by the current group offset.
-	if ((stat = IO_write_int2(rect.x + MCgroupedobjectoffset . x, stream)) != IO_NORMAL)
+	if ((stat = IO_write_int2(rect.x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
 		return stat;
-	if ((stat = IO_write_int2(rect.y + MCgroupedobjectoffset . y, stream)) != IO_NORMAL)
+	if ((stat = IO_write_int2(rect.y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
 		return stat;
 	if ((stat = IO_write_uint2(rect.width, stream)) != IO_NORMAL)
 		return stat;
@@ -6353,18 +6339,18 @@ void MCObject::sync_mfocus(bool p_visiblility_changed, bool p_resize_parent)
     bool needmfocus;
     needmfocus = false;
     
-    if (opened && getstack() == MCmousestackptr)
+    if (opened && getstack() == MCInputGetMouseStack())
     {
         if (!(flags & F_VISIBLE))
         {
-            MCObject *mfocused = MCmousestackptr->getcard()->getmfocused();
+            MCObject *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
             // MW-2012-02-22: [[ Bug 10018 ]] If the target is a group then check
             //   to see if it is the ancestor of the mfocused control; otherwise
             //   just compare directly.
             if (isancestorof(mfocused))
                 needmfocus = true;
         }
-        else if (MCU_point_in_rect(rect, MCmousex, MCmousey))
+        else if (MCU_point_in_rect(rect, MCInputGetMouseX(), MCInputGetMouseY()))
             needmfocus = true;
     }
 	
@@ -6384,7 +6370,7 @@ void MCObject::sync_mfocus(bool p_visiblility_changed, bool p_resize_parent)
 		resizeparent();
     
     if (needmfocus)
-        MCmousestackptr->getcard()->mfocus(MCmousex, MCmousey);
+        MCInputGetMouseStack()->getcard()->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 }
 
 bool MCObject::isancestorof(MCObject *p_object)
@@ -6403,12 +6389,17 @@ bool MCObject::isancestorof(MCObject *p_object)
 
 ///////////////////////////////////////////////////////////////////////////////
 
+// MM-2012-09-05: [[ Property Listener ]] True if any listened objects have had any of thier props changed since last message loop.
+//  Saves time parsing through the list of object listeners if no properties have changed.
+// (Only the development engine listens to objects, and it starts once in a process.)
+static bool s_any_properties_changed = false;
+
 void MCObject::signallisteners(Properties which)
 {
     if (m_listening && which != P_CUSTOM_PROPERTY_SET)
     {
         m_properties_changed |= kMCPropertyChangedMessageTypePropertyChanged;
-        MCobjectpropertieschanged = True;
+        s_any_properties_changed = true;
     }
 }
 
@@ -6417,8 +6408,15 @@ void MCObject::signallistenerswithmessage(uint8_t p_message)
     if (m_listening)
     {
         m_properties_changed |= p_message;
-        MCobjectpropertieschanged = True;
+        s_any_properties_changed = true;
     }
+}
+
+bool MCObject::takeanypropertieschanged(void)
+{
+    bool t_changed = s_any_properties_changed;
+    s_any_properties_changed = false;
+    return t_changed;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -6896,6 +6894,15 @@ static bool MCDeletedObjectIsInUse(MCObject *p_object)
     }
 }
 
+// OXT-Beyond: an object that would be destroyed now, if it were not in use or
+// kept. For scripts it is gone, so what they can still see of it must go: go
+// back and pop card would count the cards of such a stack.
+static void MCDeletedObjectIsKept(MCObject *p_object)
+{
+    if (p_object -> gettype() == CT_STACK)
+        MCRecentCardsForgetStack(static_cast<MCStack *>(p_object));
+}
+
 // Delete the objects in the current pool. An object in use (see above)
 // stays in the pool, to be deleted by a drain after its message is done
 // (MCDeletedObjectsOnObjectResumeDeletion schedules one), unless p_force:
@@ -6912,7 +6919,10 @@ static void MCDeletedObjectsDrainPool(bool p_force)
         MCObject *t_object;
         t_object = MCdeletedobjectpool -> to_delete -> remove(MCdeletedobjectpool -> to_delete);
         if (!p_force && MCDeletedObjectIsInUse(t_object))
+        {
+            MCDeletedObjectIsKept(t_object);
             t_object -> appendto(t_in_use);
+        }
         else
             delete t_object;
     }
@@ -6948,6 +6958,11 @@ void MCDeletedObjectsOnObjectDeleted(MCObject *p_object)
     // If the pool is the current one, then schedule a drain.
     if (t_pool == MCdeletedobjectpool)
         MCActionsSchedule(kMCActionsDrainDeletedObjects);
+    
+    // OXT-Beyond: but for what keeps it (MCObjectKeeper), this one would be in
+    // the current pool
+    else if (p_object -> getdeletionissuspended() && t_pool == MCdeletedobjectpool -> parent)
+        MCDeletedObjectIsKept(p_object);
 }
 
 void MCDeletedObjectsOnObjectDestroyed(MCObject *p_object)
@@ -6981,7 +6996,7 @@ void MCDeletedObjectsOnObjectSuspendDeletion(MCObject *p_object, void*& r_deleti
 	p_object -> setdeletionissuspended(true);
 }
 
-void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion_cookie)
+void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion_cookie, bool p_free_now)
 {
 	if (p_deletion_cookie == nil)
 		return;
@@ -6999,9 +7014,20 @@ void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion
 	}
 	else
 	{
+		// OXT-Beyond: this is where it was put (MCDeletedObjectsOnObjectDeleted)
+		MCDeletedObjectPool *t_put_into = t_pool->parent;
+		while (t_put_into->defunct)
+			t_put_into = t_put_into->parent;
+
 		// If the current pool is nil then the object must have been deleted, so
 		//    remove the reference to the saved deleted object pool.
-		MCDeletedObjectPoolRelease(t_pool);
+		t_pool = MCDeletedObjectPoolUnwind(t_pool);
+
+		if (p_free_now && t_pool != t_put_into)
+		{
+			p_object->remove(t_put_into->to_delete);
+			p_object->appendto(t_pool->to_delete);
+		}
 	}
 	
 	p_object -> setdeletionissuspended(false);
@@ -7059,7 +7085,7 @@ void MCObjectDeletion::message(MCNameRef p_message)
 		m_object->message(p_message);
 }
 
-void MCObjectKeeper::keep(MCObject *p_object)
+void MCObjectKeeper::keep(MCObject *p_object, Deleted p_deleted)
 {
 	if (p_object == nullptr || p_object->isdeleted())
 		return;
@@ -7077,6 +7103,7 @@ void MCObjectKeeper::keep(MCObject *p_object)
 	}
 	t_kept->object = p_object;
 	t_kept->cookie = t_cookie;
+	t_kept->deleted = p_deleted;
 	t_kept->next = m_kept;
 	m_kept = t_kept;
 }
@@ -7087,7 +7114,7 @@ MCObjectKeeper::~MCObjectKeeper(void)
 	{
 		Kept *t_kept = m_kept;
 		m_kept = t_kept->next;
-		MCDeletedObjectsOnObjectResumeDeletion(t_kept->object, t_kept->cookie);
+		MCDeletedObjectsOnObjectResumeDeletion(t_kept->object, t_kept->cookie, t_kept->deleted == kIsFreed);
 		delete t_kept;
 	}
 }

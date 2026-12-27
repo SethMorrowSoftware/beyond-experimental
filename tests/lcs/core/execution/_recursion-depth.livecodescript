@@ -22,7 +22,9 @@ call each other without end. Started as a stack of its own, it runs each
 until the engine stops it at the recursionLimit, and writes a line for
 each to the standard output: the case, how deep it was then, and the
 number of the error. Then the first case again, with the recursionLimit
-at half and at twice what it is unless a script sets it.
+at half and at twice what it is unless a script sets it. A test that runs
+them in its own engine uses it as a library: prepareCases, depthOf and
+removeCases.
 
 It keeps to what LiveCode 9.6.3 reads, so that its numbers can be had
 from the same file:
@@ -36,6 +38,22 @@ constant kCases = "command,function,private function,in blocks,in an expression,
 
 on startup
    local tLimit, tCase
+   prepareCases
+   repeat for each item tCase in kCases
+      write tCase & tab & depthOf(tCase) & return to stdout
+   end repeat
+   put the recursionLimit into tLimit
+   write "recursionLimit" & tab & tLimit & tab & return to stdout
+   set the recursionLimit to tLimit div 2
+   write "command, half" & tab & depthOf("command") & return to stdout
+   set the recursionLimit to tLimit * 2
+   write "command, twice" & tab & depthOf("command") & return to stdout
+   set the recursionLimit to tLimit
+   write "command, again" & tab & depthOf("command") & return to stdout
+   quit 0
+end startup
+
+command prepareCases
    create stack "oxt_recursion_depth"
    set the defaultStack to "oxt_recursion_depth"
    create button "calls"
@@ -68,23 +86,17 @@ on startup
    create stack "oxt_recursion_library"
    set the script of stack "oxt_recursion_library" to libraryScript()
    start using stack "oxt_recursion_library"
+end prepareCases
 
-   repeat for each item tCase in kCases
-      write tCase & tab & depthOf(tCase) & return to stdout
-   end repeat
-   put the recursionLimit into tLimit
-   write "recursionLimit" & tab & tLimit & tab & return to stdout
-   set the recursionLimit to tLimit div 2
-   write "command, half" & tab & depthOf("command") & return to stdout
-   set the recursionLimit to tLimit * 2
-   write "command, twice" & tab & depthOf("command") & return to stdout
-   set the recursionLimit to tLimit
-   write "command, again" & tab & depthOf("command") & return to stdout
-   quit 0
-end startup
+command removeCases
+   stop using stack "oxt_recursion_library"
+   delete stack "oxt_recursion_library"
+   delete stack "oxt_recursion_cards"
+   delete stack "oxt_recursion_depth"
+end removeCases
 
 -- How deep a case goes, and the number of the error that stops it
-private function depthOf pCase
+function depthOf pCase
    local tError
    put 0 into sDepth
    try

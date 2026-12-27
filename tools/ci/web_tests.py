@@ -227,6 +227,15 @@ def result_of(run, line, timeout):
     return outcome, counts, text, details, failures
 
 
+def ends_engine(text):
+    """Whether an error that the page did not catch has ended the engine: its
+    own abort (a trap of WebAssembly, or abort()), or the browser's stack
+    that was full, in the words of Chrome and Safari or in Firefox's."""
+    return any(words in text for words in (
+        'RuntimeError', 'Aborted(', 'unreachable',
+        'Maximum call stack size exceeded', 'too much recursion'))
+
+
 def open_page(browser, url, start, run, timeout, stop_after=None):
     """Open the page at the test on line start, and follow it until the run
     ends, a test does not end within timeout seconds, or the engine stops;
@@ -266,8 +275,7 @@ def open_page(browser, url, start, run, timeout, stop_after=None):
         text = str(error)
         if run.current is not None:
             run.console.setdefault(run.current, []).append('page error: %s' % text)
-        # the engine's own abort (a trap of WebAssembly, or abort()) ends it
-        if 'RuntimeError' in text or 'Aborted(' in text or 'unreachable' in text:
+        if ends_engine(text):
             run.crash = text
 
     def on_dialog(dialog):

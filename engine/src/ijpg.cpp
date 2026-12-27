@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "image.h"
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "imageloader.h"
 
@@ -968,7 +969,7 @@ bool MCImageEncodeJPEG(MCImageBitmap *p_image, MCImageMetadata *p_metadata, IO_h
 		t_jpeg.in_color_space = JCS_RGB;
 
 		jpeg_set_defaults(&t_jpeg);
-		jpeg_set_quality(&t_jpeg, MCjpegquality, TRUE);
+		jpeg_set_quality(&t_jpeg, MCInterfaceFormatSettings() . jpeg_quality, TRUE);
         
         if (p_metadata != nil)
         {

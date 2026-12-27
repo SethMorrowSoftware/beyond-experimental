@@ -36,6 +36,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "param.h"
 #include "globals.h"
+#include "engine-settings.h"
 #include "osspec.h"
 #include "player.h"
 #include "graphics_util.h"
@@ -138,7 +139,7 @@ web_freecallbacks(MCWebPlayer *p_web)
 MCPlayer *
 MCPlayer::web_find(uint32_t p_id)
 {
-	for (MCPlayerHandle t_player = MCplayers; t_player.IsValid(); t_player = t_player->getnextplayer())
+	for (MCPlayerHandle t_player(MCPlayer::getplayers()); t_player.IsValid(); t_player = t_player->getnextplayer())
 	{
 		if (t_player->m_web != nil && t_player->m_web->id == p_id)
 			return t_player;
@@ -237,7 +238,7 @@ MCPlayer::web_prepare(void)
 	if (MCEmscriptenAsyncCanYield())
 	{
 		real64_t t_deadline = MCS_time() + kMCWebPlayerLoadTimeout;
-		while (!MCquit && m_web != nil &&
+		while (!MCEngineIsQuitting() && m_web != nil &&
 		       MCEmscriptenPlayerGetState(m_web->id) == 0 &&
 		       MCS_time() < t_deadline)
 		{

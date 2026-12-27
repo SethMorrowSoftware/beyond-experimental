@@ -293,7 +293,7 @@ class WhatIsUnderTheWords(unittest.TestCase):
         self.assertIn('if (t_mode == WM_TOP_LEVEL || (t_mode == WM_PULLDOWN && !(t_flags & F_SHOW_BORDER)))\n'
                       '\t\t\t\tt_underlay = kMCObjectUnderlayNone;\n', self.one)
         draw = function(read('engine', 'src', 'buttondraw.cpp'), 'void MCButton::draw')
-        self.assertIn('bool t_skip_background_fill = (style == F_MENU && MCcurtheme != NULL', draw)
+        self.assertIn('bool t_skip_background_fill = (style == F_MENU && MCThemeGetCurrent() != NULL', draw)
         # (a button with an icon is a picture)
         self.assertIn('if (!(t_flags & F_SHOW_ICON))\n\t\t\t\tt_underlay = kMCObjectUnderlayNone;\n', self.one)
 

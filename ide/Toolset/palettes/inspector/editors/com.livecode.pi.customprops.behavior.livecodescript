@@ -29,6 +29,7 @@ on editorUpdate
    put the editorEnabled of me into tEnabled
    put the editorEffective of me into tEffective
    lock messages
+   revIDEColorTreeView the long id of widget 1 of me
    local tKeys
    put the keys of tValue into tKeys
    if tKeys is empty then

@@ -1,0 +1,12 @@
+# Extension Builder: the frames of its two pictures, empty until an
+# extension is chosen, had the system's line colour, which on Windows and
+# macOS is black in the dark appearance too. This grey is seen in both.
+file: Toolset/palettes/extension builder/revextensionbuilder.livecode
+object: image id 1041 of card id 1002
+property: borderColor
+from:
+to: 128,128,128
+object: image id 1042 of card id 1002
+property: borderColor
+from:
+to: 128,128,128

@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcstring.h"
 #include "util.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "stack.h"
 #include "stacklst.h"
 #include "redraw.h"
@@ -386,22 +387,22 @@ static void desktop_color_scheme_changed(GSettings *p_settings, gchar *p_key, gp
 {
 	int t_was = s_desktop_dark;
 	bool t_dark = MCLinuxDesktopPrefersDark();
-	if (MCusedesktopappearance && t_was != (t_dark ? 1 : 0))
+	if (MCInterfaceWindowSettings() . use_desktop_appearance && t_was != (t_dark ? 1 : 0))
 		send_system_appearance_changed();
 }
+
+// The pictures of what the theme has drawn, for when the same is wanted again.
+// They last until the theme is unloaded
+static MCXImageCache *s_image_cache;
 
 static gboolean reload_theme(void)
 {
 	Boolean reload = True;
-	if (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEGTK)
+	if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
 	{
-		// We have changed themes, so remove the image cache and replace with new one
-		if ( MCimagecache != NULL)
-			delete MCimagecache ;
-		MCimagecache = new (nothrow) MCXImageCache ;
-
-		MCcurtheme->unload();
-		MCcurtheme->load();
+		// (which removes the pictures of the theme before)
+		MCThemeGetCurrent()->unload();
+		MCThemeGetCurrent()->load();
 
 		// MW-2011-08-17: [[ Redraw ]] The theme has changed so redraw everything.
 		MCRedrawDirtyScreen();
@@ -488,9 +489,10 @@ Boolean MCNativeTheme::load()
 		MCscreen->background_pixel = tbackcolor;//tcolor = zcolor;
 		
 		// MW-2012-01-27: [[ Bug 9511 ]] Set the hilite color based on the current GTK theme.
-		MCColor thilitecolor;
-		moz_gtk_get_widget_color(GTK_STATE_SELECTED, thilitecolor.red, thilitecolor.green, thilitecolor.blue);
-		MChilitecolor = thilitecolor;
+		MCSystemColorSettings t_colors;
+		t_colors = MCInterfaceSystemColorSettings();
+		moz_gtk_get_widget_color(GTK_STATE_SELECTED, t_colors . hilite_color . red, t_colors . hilite_color . green, t_colors . hilite_color . blue);
+		MCInterfaceChangeSystemColors(t_colors);
 	}
 
 	return true;
@@ -509,6 +511,9 @@ void MCNativeTheme::unload()
 	//make sure that we call moz_gtk_shutdown first in case it uses gtk
 	moz_gtk_shutdown();
 	mNeedNewGC = true;
+
+	delete s_image_cache;
+	s_image_cache = NULL;
 }
 
 uint2 MCNativeTheme::getthemeid()
@@ -641,7 +646,7 @@ void MCNativeTheme::getscrollbarrects(const MCWidgetInfo & winfo,
 			{
 				sbthumbrect.x = srect.x + troughBorder;
 				sbthumbrect.width = trackwidth;
-				if (MCproportionalthumbs)
+				if (MCInterfaceControlSettings() . proportional_thumbs)
 				{
 					sbthumbrect.y = sbdecarrowrect.y + sbdecarrowrect.height;
 					real8 height = srect.height - (sbdecarrowrect.height + sbincarrowrect.height) - (troughBorder * 2);
@@ -727,7 +732,7 @@ void MCNativeTheme::getscrollbarrects(const MCWidgetInfo & winfo,
 			{
 				sbthumbrect.y = srect.y + troughBorder;
 				sbthumbrect.height = trackheight;
-				if (MCproportionalthumbs)
+				if (MCInterfaceControlSettings() . proportional_thumbs)
 				{
 					sbthumbrect.x = sbdecarrowrect.x + sbdecarrowrect.width;
 					real8 width = srect.width - (sbdecarrowrect.width + sbincarrowrect.width) - (troughBorder * 2);
@@ -1940,16 +1945,19 @@ static GdkPixbuf* drawtheme_calc_alpha (MCThemeDrawInfo &p_info)
 
 bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInfo *p_info)
 {
+	if (s_image_cache == NULL)
+		s_image_cache = new (nothrow) MCXImageCache;
+
 	MCXImageCacheNode *cache_node = NULL ;
 	GdkPixbuf* t_argb_image ;
 	bool t_cached ;
     
 	if ( ( p_info -> moztype != MOZ_GTK_CHECKBUTTON ) && ( p_info -> moztype != MOZ_GTK_RADIOBUTTON ) )
-		cache_node = MCimagecache -> find_cached_image ( p_info -> drect.width, p_info -> drect.height, p_info -> moztype, &p_info -> state, p_info -> flags ) ;
+		cache_node = s_image_cache -> find_cached_image ( p_info -> drect.width, p_info -> drect.height, p_info -> moztype, &p_info -> state, p_info -> flags ) ;
 	
 	if ( cache_node != NULL ) 
 	{
-		t_argb_image = MCimagecache -> get_from_cache( cache_node ) ;
+		t_argb_image = s_image_cache -> get_from_cache( cache_node ) ;
 		t_cached = true ;
     }
 	else
@@ -1958,7 +1966,7 @@ bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInf
 		t_argb_image = drawtheme_calc_alpha (*p_info) ;
         if (t_argb_image == NULL)
             return false;
-        t_cached = MCimagecache -> add_to_cache (t_argb_image, *p_info) ;
+        t_cached = s_image_cache -> add_to_cache (t_argb_image, *p_info) ;
     }
 
     MCGRaster t_raster;

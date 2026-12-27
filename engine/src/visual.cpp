@@ -50,6 +50,64 @@ MCEffectList::~MCEffectList()
 	MCValueRelease(sound);
 }
 
+////////////////////////////////////////////////////////////////////////////////
+
+static MCEffectList *s_effects;
+static MCRectangle s_effects_rect;
+
+void MCEffectsInitialize(void)
+{
+	s_effects = nil;
+	MCU_set_rect(s_effects_rect, 0, 0, 0, 0);
+}
+
+void MCEffectsFinalize(void)
+{
+	MCEffectsForget();
+}
+
+void MCEffectsAdd(MCEffectList *p_effect)
+{
+	MCEffectList **t_end = &s_effects;
+	while (*t_end != nil)
+		t_end = &(*t_end) -> next;
+	*t_end = p_effect;
+}
+
+bool MCEffectsAreWaiting(void)
+{
+	return s_effects != nil;
+}
+
+MCEffectList *MCEffectsTake(void)
+{
+	MCEffectList *t_effects = s_effects;
+	s_effects = nil;
+	return t_effects;
+}
+
+void MCEffectsForget(void)
+{
+	while (s_effects != nil)
+	{
+		MCEffectList *t_effect = s_effects;
+		s_effects = t_effect -> next;
+		delete t_effect;
+	}
+}
+
+void MCEffectsSetRect(const MCRectangle& p_rect)
+{
+	s_effects_rect = p_rect;
+}
+
+MCRectangle MCEffectsGetRect(void)
+{
+	return s_effects_rect;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 MCVisualEffect::~MCVisualEffect()
 {
 	while(parameters != NULL)

@@ -768,6 +768,20 @@ class Workflow(unittest.TestCase):
 
 
 class Helpers(unittest.TestCase):
+    def test_calls_without_end(self):
+        stopped = mobile_web_check.calls_are_stopped
+        ended = 'mwcCallsCommand=130/2,mwcCallsFunction=64/2,mwcCallsDo=81/2'
+        self.assertTrue(stopped('20=20/none,' + ended))
+        # 20 deep is no fault
+        self.assertFalse(stopped('20=9/2,' + ended))
+        # one that was never stopped by the engine, or by another error, or at once
+        self.assertFalse(stopped('20=20/none,' + ended.replace('81/2', '81/none')))
+        self.assertFalse(stopped('20=20/none,' + ended.replace('81/2', '81/219')))
+        self.assertFalse(stopped('20=20/none,' + ended.replace('=64/', '=3/')))
+        # the page is gone, or one is missing
+        self.assertFalse(stopped(''))
+        self.assertFalse(stopped('20=20/none,mwcCallsCommand=130/2'))
+
 
     def test_rect(self):
         self.assertEqual(mobile_web_check.rect('0,0,390,664'), [0, 0, 390, 664])

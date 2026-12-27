@@ -43,6 +43,9 @@ appearance (see <foregroundColor>). On Linux the text is light or dark by the
 desktop's GTK theme, and black on such a colour under a dark theme, whatever
 the <systemAppearance> returns.
 
-References: systemAppearanceChanged (message),
+A card is printed in the light appearance whatever the <systemAppearance>
+returns (see <print>).
+
+References: systemAppearanceChanged (message), print (command),
 useDesktopAppearance (property), foregroundColor (property),
 backgroundColor (property)

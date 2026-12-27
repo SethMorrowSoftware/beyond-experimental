@@ -26,6 +26,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "startup.h"
+#include "inputstate.h"
+#include "interface-settings.h"
 #include "stacklst.h"
 #include "dispatch.h"
 #include "stack.h"
@@ -39,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 //
@@ -74,7 +78,7 @@ void MCStacklist::hidepalettes(Boolean hide)
 	{
 		MCStack *sptr = tptr->getstack();
 		if (sptr->getrealmode() == WM_PALETTE && sptr->getflag(F_VISIBLE))
-			if (MChidepalettes)
+			if (MCInterfaceWindowSettings() . hide_palettes)
 			{
 				if (hide)
 					MCscreen->closewindow(sptr->getw());
@@ -126,7 +130,7 @@ bool MCLinuxAppendWindowClassSuffix(MCStringRef x_class)
 MCStringRef MCLinuxLibraryUnfit(MCSLibraryRef p_library)
 {
 #ifdef _LINUX_GTK3
-	if (!MCnoui && MCSLibraryLookupSymbol(p_library, MCSTR("gtk_progress_get_type")) != nullptr)
+	if (MCStartupHasUI() && MCSLibraryLookupSymbol(p_library, MCSTR("gtk_progress_get_type")) != nullptr)
 		return MCSTR("it uses GTK 2, which cannot be in one program with this engine's GTK 3");
 #endif
 	return nullptr;
@@ -199,6 +203,65 @@ static const char *MCLinuxWindowManagerName(void)
 	return s_name;
 }
 
+// Is this hint among those that the window manager says it knows?
+static bool MCLinuxWindowManagerKnows(x11::Atom p_hint)
+{
+	x11::Atom t_atom_type = MCLinuxAtom("ATOM"), t_actual_type;
+	int t_format = 0;
+	unsigned long t_count = 0, t_after = 0;
+	unsigned char *t_data = nil;
+	bool t_knows = false;
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCdpy),
+	                            x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot()),
+	                            MCLinuxAtom("_NET_SUPPORTED"), 0, 4096, False, t_atom_type,
+	                            &t_actual_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
+		t_data != nil && t_actual_type == t_atom_type && t_format == 32)
+		for (unsigned long i = 0; i < t_count && !t_knows; i++)
+			t_knows = ((x11::Atom *)t_data)[i] == p_hint;
+	if (t_data != nil)
+		x11::XFree(t_data);
+	return t_knows;
+}
+
+// OXT-Beyond: wait until the window manager has seen to all that it was told
+// before, but no longer than a quarter of a second. It is asked how wide the
+// frame around p_window would be, a window of the engine's own that is never
+// shown, and it answers that when its turn comes. (Nothing else tells an app how
+// far the window manager is. One that does not know the question is not waited
+// for.)
+void MCLinuxWaitForWindowManager(GdkWindow *p_window)
+{
+	x11::Atom t_question = MCLinuxAtom("_NET_REQUEST_FRAME_EXTENTS");
+	if (!MCLinuxWindowManagerKnows(t_question))
+		return;
+
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCdpy);
+	x11::Window t_window = x11::gdk_x11_drawable_get_xid(p_window);
+	x11::XEvent t_event;
+	memset(&t_event, 0, sizeof(t_event));
+	t_event.xclient.type = ClientMessage;
+	t_event.xclient.window = t_window;
+	t_event.xclient.message_type = t_question;
+	t_event.xclient.format = 32;
+	x11::XSendEvent(t_display, x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot()),
+	                False, SubstructureRedirectMask | SubstructureNotifyMask, &t_event);
+
+	for (int t_tries = 0; t_tries < 250; t_tries++)
+	{
+		x11::Atom t_type = None;
+		int t_format = 0;
+		unsigned long t_count = 0, t_after = 0;
+		unsigned char *t_data = nil;
+		x11::XGetWindowProperty(t_display, t_window, MCLinuxAtom("_NET_FRAME_EXTENTS"), 0, 4, False,
+		                        AnyPropertyType, &t_type, &t_format, &t_count, &t_after, &t_data);
+		if (t_data != nil)
+			x11::XFree(t_data);
+		if (t_type != None)
+			return;
+		usleep(1000);
+	}
+}
+
 // OXT-Beyond: is the window manager one of the Wayland desktops made with
 // wlroots (labwc, the Raspberry Pi OS desktop, among them)? Every one gives
 // its X11 side this name.
@@ -269,7 +332,7 @@ static x11::Window MCLinuxWindowGetTransientFor(GdkWindow *p_window)
 // every window is transient for while it is shown.
 static bool MCLinuxPalettesNeedOwner(MCStack *p_owner)
 {
-	if (p_owner == nil || MCnoui || !MCraisepalettes || MCstacks == nil ||
+	if (p_owner == nil || !MCStartupHasUI() || !MCInterfaceWindowSettings() . raise_palettes || MCstacks == nil ||
 		!p_owner->getopened() || p_owner->getwindow() == nil)
 		return false;
 
@@ -536,8 +599,8 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 	s_raise_owner = t_owner;
 	s_raise_until = MCS_time() + 1.0;
 	s_raise_owner_kept = s_raise_palette_kept = false;
-	MCLinuxActivateWindow(s_raise_palette, MCeventtime);
-	MCLinuxActivateWindow(s_raise_owner, MCeventtime);
+	MCLinuxActivateWindow(s_raise_palette, MCInputGetEventTime());
+	MCLinuxActivateWindow(s_raise_owner, MCInputGetEventTime());
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -28,12 +28,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <Windows.h>
 
-#include "libbrowser_win.rc.h"
+#include <algorithm>
+#include <list>
+#include <string>
 
-bool MCCefStringFromWSTR(const WCHAR *p_string, CefString &r_string)
-{
-	return cef_string_from_wide(p_string, wcslen(p_string), r_string.GetWritableStruct());
-}
+#include "libbrowser_win.rc.h"
 
 class MCCefWin32Browser : public MCCefBrowserBase
 {
@@ -63,7 +62,9 @@ public:
 
 	virtual bool PlatformGetRect(MCBrowserRect &r_rect);
 	virtual bool PlatformSetRect(const MCBrowserRect &p_rect);
-	virtual bool PlatformGetWindowID(int32_t &r_id);
+
+	virtual bool PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request);
+	virtual void PlatformResetAuthRequests(bool p_page_left);
 
 	virtual bool PlatformGetAllowUserInteraction(bool &r_allow_interaction);
 	virtual bool PlatformSetAllowUserInteraction(bool p_allow_interaction);
@@ -75,8 +76,26 @@ private:
 	bool PostBrowserNavigationEvent(MCBrowserNavigationEventType p_type, MCBrowserNavigationState p_state, bool p_frame, const char *p_url, const char *p_error);
 	bool PostJavaScriptCall(const char *p_handler, MCBrowserListRef p_params);
 
+	// OXT-Beyond: the login box, used on the engine's thread only
+	void AddAuthRequest(const MCCefAuthRequest &p_request);
+	void CancelAuthRequests();
+	void OpenAuthDialog();
+	void CloseAuthDialog();
+	void AnswerAuthDialog(bool p_login);
+	static INT_PTR CALLBACK AuthDialogProc(HWND p_dialog, UINT p_message, WPARAM p_wparam, LPARAM p_lparam);
+	friend LRESULT CALLBACK MCCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_wparam, LPARAM p_lparam);
+
 	HWND m_parent_window;
 	HWND m_message_window;
+
+	// What this browser's pages need a name and a password for. The box, if it
+	// is open, asks for the first.
+	std::list<MCCefAuthRequest> m_auth_requests;
+	// What the user has cancelled the box for on the page that there is
+	std::list<MCCefAuthRequest> m_auth_cancelled;
+	HWND m_auth_dialog = nil;
+	// What had the focus before it
+	HWND m_auth_focus = nil;
 };
 
 bool MCCefPlatformCreateBrowser(void *p_display, void *p_parent_view, MCCefBrowserBase *&r_browser)
@@ -119,6 +138,7 @@ MCCefWin32Browser::MCCefWin32Browser(HWND p_parent_window) : MCCefBrowserBase()
 
 MCCefWin32Browser::~MCCefWin32Browser(void)
 {
+	CancelAuthRequests();
 	DestroyMessageWindow();
 }
 
@@ -199,14 +219,6 @@ bool MCCefWin32Browser::PlatformSetVisible(bool p_visible)
 	return true;
 }
 
-bool MCCefWin32Browser::PlatformGetWindowID(int32_t &r_id)
-{
-	// Truncated to 32 bits as before; window handles fit in them
-	r_id = (int32_t)(intptr_t) m_parent_window;
-
-	return true;
-}
-
 bool MCCefWin32Browser::PlatformGetAllowUserInteraction(bool &r_value)
 {
 	HWND t_handle;
@@ -275,6 +287,11 @@ HINSTANCE MCWin32BrowserGetHINSTANCE();
 #define MCCEFWIN32_MSGWNDCLASS "MCCEFWIN32MSGWINDOW"
 #define MCCEFWIN32_MESSAGE_BROWSER_NAVIGATION_EVENT (WM_USER + 0)
 #define MCCEFWIN32_MESSAGE_JAVASCRIPT_CALL (WM_USER + 1)
+#define MCCEFWIN32_MESSAGE_AUTH_REQUEST (WM_USER + 2)
+#define MCCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS (WM_USER + 3)
+#define MCCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG (WM_USER + 4)
+// (to the box itself: a dialog has messages of its own from WM_USER on)
+#define MCCEFWIN32_MESSAGE_CLOSE_AUTH_DIALOG (WM_APP + 0)
 
 LRESULT CALLBACK MCCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_wparam, LPARAM p_lparam);
 bool MCCefWin32Browser::CreateMessageWindow()
@@ -304,6 +321,11 @@ bool MCCefWin32Browser::DestroyMessageWindow()
 {
 	if (m_message_window == nil)
 		return true;
+
+	// OXT-Beyond: requests that came too late. Letting go of one cancels it.
+	MSG t_message;
+	while (PeekMessageW(&t_message, m_message_window, MCCEFWIN32_MESSAGE_AUTH_REQUEST, MCCEFWIN32_MESSAGE_AUTH_REQUEST, PM_REMOVE | PM_QS_POSTMESSAGE))
+		delete reinterpret_cast<MCCefAuthRequest*>(t_message.wParam);
 
 	if (!DestroyWindow(m_message_window))
 		return false;
@@ -519,6 +541,27 @@ LRESULT CALLBACK MCCefWin32MessageWndProc(HWND p_hwnd, UINT p_message, WPARAM p_
 		}
 		break;
 
+	case MCCEFWIN32_MESSAGE_AUTH_REQUEST:
+		{
+			MCCefAuthRequest *t_request;
+			t_request = reinterpret_cast<MCCefAuthRequest*>(p_wparam);
+
+			t_browser->AddAuthRequest(*t_request);
+
+			delete t_request;
+		}
+		break;
+
+	case MCCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS:
+		t_browser->m_auth_cancelled.clear();
+		if (p_wparam)
+			t_browser->CancelAuthRequests();
+		break;
+
+	case MCCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG:
+		t_browser->OpenAuthDialog();
+		break;
+
 	default:
 		break;
 	}
@@ -560,120 +603,6 @@ bool MCCefPlatformGetHiDPIEnabled()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCBrowserAuthDialogStrings
-{
-	char *title;
-	char *reason;
-	char *realm;
-	char *secure;
-	char *username_label;
-	char *password_label;
-	char *login_label;
-	char *cancel_label;
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool MCBrowserAuthDialogMakeStrings(const char *p_host, uint32_t p_port, const char *p_realm, bool p_obfuscated, MCBrowserAuthDialogStrings& r_strings)
-{
-	bool t_success;
-	t_success = true;
-
-	if (t_success)
-		t_success = MCCStringClone("Authentication Required", r_strings . title);
-	if (t_success)
-	{
-		if (p_port != 0)
-			t_success = MCCStringFormat(r_strings . reason, "To view this page, you must log into this area on %s:%u", p_host, p_port);
-		else
-			t_success = MCCStringFormat(r_strings . reason, "To view this page, you must log into this area on %s", p_host, p_port);
-	}
-	if (t_success)
-		t_success = MCCStringClone(p_realm == nil || *p_realm == '\0' ? "(unknown)" : p_realm, r_strings . realm);
-	if (t_success)
-		t_success = MCCStringClone(p_obfuscated ? "Your password will be sent securely." : "Your password will be sent unencrypted.", r_strings . secure);
-	if (t_success)
-		t_success = MCCStringClone("Username:", r_strings . username_label);
-	if (t_success)
-		t_success = MCCStringClone("Password:", r_strings . password_label);
-	if (t_success)
-		t_success = MCCStringClone("Cancel", r_strings . cancel_label);
-	if (t_success)
-		t_success = MCCStringClone("Log In", r_strings . login_label);
-
-	return t_success;
-}
-
-bool MCCefAuthIsObfuscated(const CefString &p_scheme, MCCefAuthScheme p_auth_scheme)
-{
-	if (p_scheme == "https")
-		return true;
-
-	if (p_auth_scheme == kMCCefAuthDigest || p_auth_scheme == kMCCefAuthNegotiate || p_auth_scheme == kMCCefAuthNTLM)
-		return true;
-
-	return false;
-}
-
-bool MCBrowserAuthDialogMakeStrings(const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, MCBrowserAuthDialogStrings& r_strings)
-{
-	bool t_success;
-	t_success = true;
-
-	CefURLParts t_url_parts;
-	t_success = CefParseURL(p_url, t_url_parts);
-
-	char *t_host;
-	t_host = nil;
-
-	char *t_realm;
-	t_realm = nil;
-
-	uint32_t t_port;
-	t_port = 0;
-
-	if (t_success)
-		t_success = MCCefStringToUtf8String(CefString(&t_url_parts.host), t_host);
-	if (t_success)
-		t_success = MCCefStringToUtf8String(p_realm, t_realm);
-	if (t_success)
-	{
-		CefString t_port_string(&t_url_parts.port);
-		if (!t_port_string.empty())
-			t_success = MCCefStringToUInt(t_port_string, t_port);
-	}
-
-	if (t_success)
-	{
-		bool t_obfuscated;
-		t_obfuscated = MCCefAuthIsObfuscated(CefString(&t_url_parts.scheme), p_auth_scheme);
-
-		t_success = MCBrowserAuthDialogMakeStrings(t_host, t_port, t_realm, t_obfuscated, r_strings);
-	}
-
-	if (t_host != nil)
-		MCCStringFree(t_host);
-	if (t_realm != nil)
-		MCCStringFree(t_realm);
-
-	return t_success;
-}
-
-
-void MCBrowserAuthDialogFreeStrings(MCBrowserAuthDialogStrings& p_strings)
-{
-	MCCStringFree(p_strings . title);
-	MCCStringFree(p_strings . reason);
-	MCCStringFree(p_strings . realm);
-	MCCStringFree(p_strings . secure);
-	MCCStringFree(p_strings . username_label);
-	MCCStringFree(p_strings . password_label);
-	MCCStringFree(p_strings . cancel_label);
-	MCCStringFree(p_strings . login_label);
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 HINSTANCE MCWin32BrowserGetHINSTANCE()
 {
 	HINSTANCE t_instance;
@@ -683,121 +612,346 @@ HINSTANCE MCWin32BrowserGetHINSTANCE()
 	return t_instance;
 }
 
-struct AuthDialogState
+////////////////////////////////////////////////////////////////////////////////
+// The login box
+//
+// OXT-Beyond: CEF asks for a name and a password on a thread of its own, and
+// takes the answer whenever it comes. So the box is a window of the engine's
+// thread, as the stacks are, and nothing waits for it: the scripts, this
+// browser and the others all go on while it is open. It closes with the
+// browser, and when the browser goes to another page.
+
+bool MCCefWin32Browser::PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request)
 {
-	// Owner
-	HWND owner;
+	MCCefAuthRequest *t_request;
+	t_request = new (nothrow) MCCefAuthRequest(p_request);
+	if (t_request == nil)
+		return false;
 
-	// The strings
-	MCBrowserAuthDialogStrings strings;
+	if (!PostMessage(m_message_window, MCCEFWIN32_MESSAGE_AUTH_REQUEST, (WPARAM)t_request, 0))
+	{
+		delete t_request;
+		return false;
+	}
 
-	// Return parameters
-	CefString username;
-	CefString password;
-	bool login;
-};
+	return true;
+}
 
-static void SetDlgItemTextWithCString(HWND p_dialog, int p_item, const char *p_string)
+void MCCefWin32Browser::PlatformResetAuthRequests(bool p_page_left)
 {
-	wchar_t *t_w_string;
-	if (!MCCStringToUnicode(p_string, t_w_string))
+	PostMessage(m_message_window, MCCEFWIN32_MESSAGE_RESET_AUTH_REQUESTS, p_page_left, 0);
+}
+
+// Whether what opens the one opens the other
+static bool MCCefAuthRequestsMatch(const MCCefAuthRequest &p_left, const MCCefAuthRequest &p_right)
+{
+	return p_left.is_proxy == p_right.is_proxy &&
+		p_left.host == p_right.host &&
+		p_left.port == p_right.port &&
+		p_left.realm == p_right.realm &&
+		p_left.scheme == p_right.scheme;
+}
+
+void MCCefWin32Browser::AddAuthRequest(const MCCefAuthRequest &p_request)
+{
+	// Once the user has cancelled the box, a page does not ask for the same
+	// login again: it can have a hundred pictures that need it, of which six
+	// are loaded at a time, or one that it loads anew every second
+	for (const MCCefAuthRequest &t_cancelled : m_auth_cancelled)
+	{
+		if (MCCefAuthRequestsMatch(t_cancelled, p_request))
+		{
+			p_request.callback->Cancel();
+			return;
+		}
+	}
+
+	m_auth_requests.push_back(p_request);
+
+	OpenAuthDialog();
+}
+
+void MCCefWin32Browser::CancelAuthRequests()
+{
+	for (MCCefAuthRequest &t_request : m_auth_requests)
+		t_request.callback->Cancel();
+	m_auth_requests.clear();
+
+	CloseAuthDialog();
+}
+
+void MCCefWin32Browser::OpenAuthDialog()
+{
+	if (m_auth_dialog != nil || m_auth_requests.empty())
 		return;
 
-	SetDlgItemTextW(p_dialog, p_item, t_w_string);
+	// The window the browser is in now: a stack can get another one than the
+	// one it had when the browser was made
+	HWND t_browser_window, t_owner;
+	if (GetHWND(t_browser_window))
+		t_owner = GetAncestor(t_browser_window, GA_ROOT);
+	else
+		t_owner = m_parent_window;
 
-	MCMemoryDeleteArray(t_w_string);
+	HWND t_dialog;
+	t_dialog = CreateDialogParamW(MCWin32BrowserGetHINSTANCE(), MAKEINTRESOURCEW(IDD_AUTH_DIALOG), t_owner, AuthDialogProc, (LPARAM)this);
+	if (t_dialog == nil)
+	{
+		// The page then goes on without a login, as when the user cancels
+		AnswerAuthDialog(false);
+		return;
+	}
+
+	m_auth_dialog = t_dialog;
+
+	m_auth_focus = GetFocus();
+
+	// Nothing of this object after this: the stack loses the focus to the box,
+	// and a handler that runs as it does can close the browser, or the stack
+	// and the box with it
+	ShowWindow(t_dialog, SW_SHOW);
+	if (IsWindow(t_dialog))
+		SetFocus(GetDlgItem(t_dialog, IDC_AUTH_USERNAME));
 }
 
-static bool GetDlgItemTextAsCefString(HWND p_dialog, int p_item, CefString &r_string)
+// The box is no longer this browser's, and closes when the engine next handles
+// messages: the stack gets the focus back then, and a handler that runs as it
+// does must not find the browser half closed
+void MCCefWin32Browser::CloseAuthDialog()
 {
-	WCHAR t_w_string[256];
-	if (GetDlgItemTextW(p_dialog, p_item, t_w_string, 256) == 0)
-		t_w_string[0] = '\0';
+	if (m_auth_dialog == nil)
+		return;
 
-	return MCCefStringFromWSTR(t_w_string, r_string);
+	SetWindowLongPtrW(m_auth_dialog, DWLP_USER, 0);
+	PostMessageW(m_auth_dialog, MCCEFWIN32_MESSAGE_CLOSE_AUTH_DIALOG, (WPARAM)m_auth_focus, 0);
+	m_auth_dialog = nil;
 }
 
-static INT_PTR CALLBACK AuthDialogProc(HWND p_dialog, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
+static CefString GetDlgItemTextAsCefString(HWND p_dialog, int p_item)
 {
-	AuthDialogState *t_state;
-	t_state = (AuthDialogState *)GetWindowLongPtrW(p_dialog, DWLP_USER);
+	HWND t_item;
+	t_item = GetDlgItem(p_dialog, p_item);
 
-	switch(p_message)
+	std::wstring t_text(GetWindowTextLengthW(t_item) + 1, L'\0');
+	t_text.resize(GetWindowTextW(t_item, &t_text[0], (int)t_text.size()));
+
+	return CefString(t_text);
+}
+
+void MCCefWin32Browser::AnswerAuthDialog(bool p_login)
+{
+	CefString t_user, t_password;
+	if (p_login)
+	{
+		t_user = GetDlgItemTextAsCefString(m_auth_dialog, IDC_AUTH_USERNAME);
+		t_password = GetDlgItemTextAsCefString(m_auth_dialog, IDC_AUTH_PASSWORD);
+	}
+
+	// The answer is for all that wait for the same login (the pictures of a
+	// page, say), so that the user gives it once
+	MCCefAuthRequest t_answered;
+	t_answered = m_auth_requests.front();
+	if (!p_login)
+		m_auth_cancelled.push_back(t_answered);
+
+	std::list<MCCefAuthRequest>::iterator t_iter;
+	t_iter = m_auth_requests.begin();
+	while (t_iter != m_auth_requests.end())
+	{
+		if (!MCCefAuthRequestsMatch(*t_iter, t_answered))
+		{
+			++t_iter;
+			continue;
+		}
+
+		if (p_login)
+			t_iter->callback->Continue(t_user, t_password);
+		else
+			t_iter->callback->Cancel();
+
+		t_iter = m_auth_requests.erase(t_iter);
+	}
+
+	CloseAuthDialog();
+
+	// And now the next, once this box is closed
+	if (!m_auth_requests.empty())
+		PostMessage(m_message_window, MCCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG, 0, 0);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The open boxes. IsDialogMessage makes Tab, Return and Escape do in them what
+// they do in every dialog, but the engine's loop, which gets their messages,
+// does not call it. A hook does, for as long as there is a box.
+static std::list<HWND> s_auth_dialogs;
+static HHOOK s_auth_dialogs_hook = nil;
+
+static LRESULT CALLBACK AuthDialogsHook(int p_code, WPARAM p_wparam, LPARAM p_lparam)
+{
+	MSG *t_message;
+	t_message = reinterpret_cast<MSG*>(p_lparam);
+
+	if (p_code == HC_ACTION && (p_wparam & PM_REMOVE) != 0 &&
+		t_message->message >= WM_KEYFIRST && t_message->message <= WM_KEYLAST)
+	{
+		HWND t_window;
+		t_window = GetAncestor(t_message->hwnd, GA_ROOT);
+
+		if (std::find(s_auth_dialogs.begin(), s_auth_dialogs.end(), t_window) != s_auth_dialogs.end() &&
+			IsDialogMessageW(t_window, t_message))
+			t_message->message = WM_NULL;
+	}
+
+	return CallNextHookEx(s_auth_dialogs_hook, p_code, p_wparam, p_lparam);
+}
+
+// Puts p_server in p_item after p_before. If it is too long for a line of its
+// own it loses its start, not its end: what a server's name ends with says
+// whose it is.
+static void SetDlgItemServer(HWND p_dialog, int p_item, const wchar_t *p_before, const std::wstring &p_server)
+{
+	HWND t_item;
+	t_item = GetDlgItem(p_dialog, p_item);
+
+	RECT t_rect;
+	GetClientRect(t_item, &t_rect);
+
+	HDC t_dc;
+	t_dc = GetDC(t_item);
+
+	HGDIOBJ t_old_font;
+	t_old_font = SelectObject(t_dc, (HGDIOBJ)SendMessageW(t_item, WM_GETFONT, 0, 0));
+
+	std::wstring t_server(p_server);
+	size_t t_left_out;
+	t_left_out = 0;
+
+	SIZE t_size;
+	while (t_left_out < p_server.size() &&
+		GetTextExtentPoint32W(t_dc, t_server.c_str(), (int)t_server.size(), &t_size) && t_size.cx > t_rect.right)
+		t_server = L"..." + p_server.substr(++t_left_out);
+
+	SelectObject(t_dc, t_old_font);
+	ReleaseDC(t_item, t_dc);
+
+	SetWindowTextW(t_item, (p_before + t_server).c_str());
+}
+
+static void AuthDialogSetTexts(HWND p_dialog, const MCCefAuthRequest &p_request)
+{
+	CefURLParts t_url_parts;
+	bool t_https;
+	t_https = CefParseURL(p_request.url, t_url_parts) && CefString(&t_url_parts.scheme) == "https";
+
+	// With the port, unless it is the usual one
+	std::wstring t_server;
+	t_server = p_request.host.ToWString();
+	if (p_request.is_proxy || p_request.port != (t_https ? 443 : 80))
+		t_server += L":" + std::to_wstring(p_request.port);
+
+	SetDlgItemServer(p_dialog, IDC_AUTH_REASON,
+		p_request.is_proxy ? L"To view this page, you must log into the proxy server " : L"To view this page, you must log into this area on ",
+		t_server);
+
+	SetDlgItemTextW(p_dialog, IDC_AUTH_REALM, p_request.realm.empty() ? L"(unknown)" : p_request.realm.ToWString().c_str());
+
+	// A proxy gets the password before anything is encrypted. All but the basic
+	// scheme send none, only a proof that the user knows it.
+	bool t_secure;
+	t_secure = (t_https && !p_request.is_proxy) ||
+		p_request.scheme == kMCCefAuthDigest || p_request.scheme == kMCCefAuthNegotiate || p_request.scheme == kMCCefAuthNTLM;
+
+	SetDlgItemTextW(p_dialog, IDC_AUTH_SECURE, t_secure ? L"Your password will be sent securely." : L"Your password will be sent unencrypted.");
+}
+
+// In the middle of the stack, and all of it on the screen: a stack can be
+// partly off it, or minimized
+static void AuthDialogSetPosition(HWND p_dialog)
+{
+	HWND t_owner;
+	t_owner = GetWindow(p_dialog, GW_OWNER);
+
+	MONITORINFO t_monitor;
+	t_monitor.cbSize = sizeof(t_monitor);
+	if (!GetMonitorInfoW(MonitorFromWindow(t_owner, MONITOR_DEFAULTTONEAREST), &t_monitor))
+		return;
+
+	const RECT &t_screen = t_monitor.rcWork;
+
+	RECT t_middle, t_rect;
+	if (IsIconic(t_owner) || !GetWindowRect(t_owner, &t_middle))
+		t_middle = t_screen;
+	GetWindowRect(p_dialog, &t_rect);
+
+	LONG t_width, t_height;
+	t_width = t_rect.right - t_rect.left;
+	t_height = t_rect.bottom - t_rect.top;
+
+	LONG t_left, t_top;
+	t_left = (t_middle.left + t_middle.right - t_width) / 2;
+	t_top = (t_middle.top + t_middle.bottom - t_height) / 2;
+	t_left = std::max(t_screen.left, std::min(t_left, t_screen.right - t_width));
+	t_top = std::max(t_screen.top, std::min(t_top, t_screen.bottom - t_height));
+
+	SetWindowPos(p_dialog, nil, t_left, t_top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+INT_PTR CALLBACK MCCefWin32Browser::AuthDialogProc(HWND p_dialog, UINT p_message, WPARAM p_wparam, LPARAM p_lparam)
+{
+	MCCefWin32Browser *t_browser;
+	t_browser = reinterpret_cast<MCCefWin32Browser*>(GetWindowLongPtrW(p_dialog, DWLP_USER));
+
+	switch (p_message)
 	{
 	case WM_INITDIALOG:
-		{
-			SetWindowLongPtrW(p_dialog, DWLP_USER, (LONG)p_lparam);
-			t_state = (AuthDialogState *)p_lparam;
+		SetWindowLongPtrW(p_dialog, DWLP_USER, (LONG_PTR)p_lparam);
+		t_browser = reinterpret_cast<MCCefWin32Browser*>(p_lparam);
 
-			SetDlgItemTextWithCString(p_dialog, IDC_AUTH_USERNAME_LABEL, t_state -> strings . username_label);
-			SetDlgItemTextWithCString(p_dialog, IDC_AUTH_PASSWORD_LABEL, t_state -> strings . password_label);
-			SetDlgItemTextWithCString(p_dialog, IDOK, t_state -> strings . login_label);
-			SetDlgItemTextWithCString(p_dialog, IDCANCEL, t_state -> strings . cancel_label);
+		if (s_auth_dialogs.empty())
+			s_auth_dialogs_hook = SetWindowsHookExW(WH_GETMESSAGE, AuthDialogsHook, nil, GetCurrentThreadId());
+		s_auth_dialogs.push_back(p_dialog);
 
-			SetDlgItemTextWithCString(p_dialog, IDC_AUTH_REASON, t_state -> strings . reason);
-			SetDlgItemTextWithCString(p_dialog, IDC_AUTH_REALM, t_state -> strings . realm);
-			SetDlgItemTextWithCString(p_dialog, IDC_AUTH_SECURE, t_state -> strings . secure);
+		AuthDialogSetTexts(p_dialog, t_browser->m_auth_requests.front());
+		AuthDialogSetPosition(p_dialog);
 
-			RECT t_owner_rect, t_rect;
-			GetWindowRect(t_state -> owner, &t_owner_rect);
-			GetWindowRect(p_dialog, &t_rect);
+		// OpenAuthDialog gives the box the focus
+		return FALSE;
 
-			MoveWindow(p_dialog,
-				(t_owner_rect . right + t_owner_rect . left) / 2 - (t_rect . right - t_rect . left) / 2,
-				(t_owner_rect . bottom + t_owner_rect . top) / 2 - (t_rect . bottom - t_rect . top) / 2,
-				t_rect . right - t_rect . left, t_rect . bottom - t_rect . top, TRUE);
-		}
-		return TRUE;
- 
 	case WM_COMMAND:
-		{
-			if (LOWORD(p_wparam) == IDOK)
-			{
-				if (GetDlgItemTextAsCefString(p_dialog, IDC_AUTH_USERNAME, t_state -> username) &&
-					GetDlgItemTextAsCefString(p_dialog, IDC_AUTH_PASSWORD, t_state -> password))
-				{
-					t_state -> login = true;
-					EndDialog(p_dialog, 1);
-				}
-				else
-					EndDialog(p_dialog, 0);
-			}
-			else if (LOWORD(p_wparam) == IDCANCEL)
-			{
-				t_state -> username.clear();
-				t_state -> password.clear();
-				t_state -> login = false;
-				EndDialog(p_dialog, 1);
-			}
-		}
+		if (LOWORD(p_wparam) != IDOK && LOWORD(p_wparam) != IDCANCEL)
+			return FALSE;
+		if (t_browser != nil)
+			t_browser->AnswerAuthDialog(LOWORD(p_wparam) == IDOK);
 		return TRUE;
+
+	case MCCEFWIN32_MESSAGE_CLOSE_AUTH_DIALOG:
+		// Back to what had the focus, which is mostly the page: the stack
+		// would get it
+		if (GetActiveWindow() == p_dialog && IsWindow((HWND)p_wparam))
+			SetFocus((HWND)p_wparam);
+		DestroyWindow(p_dialog);
+		return TRUE;
+
+	case WM_DESTROY:
+		s_auth_dialogs.remove(p_dialog);
+		if (s_auth_dialogs.empty())
+		{
+			UnhookWindowsHookEx(s_auth_dialogs_hook);
+			s_auth_dialogs_hook = nil;
+		}
+
+		// Not by CloseAuthDialog: the stack's window is destroyed, and the box
+		// with it. If the stack gets another, so does the box.
+		if (t_browser != nil)
+		{
+			t_browser->m_auth_dialog = nil;
+			PostMessage(t_browser->m_message_window, MCCEFWIN32_MESSAGE_OPEN_AUTH_DIALOG, 0, 0);
+		}
+		return FALSE;
 	}
 
 	return FALSE;
-}
-
-bool MCCefPlatformGetAuthCredentials(int32_t p_window_id, bool p_is_proxy, const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password)
-{
-	bool t_success;
-	t_success = true;
-
-	AuthDialogState t_state;
-	MCBrowserMemoryClear(&t_state.strings, sizeof(t_state.strings));
-
-	if (t_success)
-		t_success = MCBrowserAuthDialogMakeStrings(p_url, p_realm, p_auth_scheme, t_state.strings);
-
-	if (t_success)
-	{
-		t_state.owner = (HWND)(intptr_t)p_window_id;
-		t_state.login = false;
-
-		DialogBoxParamW(MCWin32BrowserGetHINSTANCE(), MAKEINTRESOURCEW(IDD_AUTH_DIALOG), t_state.owner, AuthDialogProc, (LPARAM)&t_state);
-	}
-
-	MCBrowserAuthDialogFreeStrings(t_state.strings);
-
-	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

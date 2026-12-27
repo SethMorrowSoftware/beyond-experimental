@@ -228,6 +228,16 @@ static MCPropertyInfo kMCPropertyInfoTable[] =
 	DEFINE_RW_PROPERTY(P_USER_LEVEL, UInt16, Legacy, UserLevel)
 	DEFINE_RW_PROPERTY(P_USER_MODIFY, Bool, Legacy, UserModify)
 
+	// OXT-Beyond: these had no lines here since LiveCode 7, so that reading or
+	// setting one, which LiveCode 6 allowed, was an error
+	DEFINE_RW_PROPERTY(P_EDIT_SCRIPTS, Any, Legacy, EditScripts)
+	DEFINE_RW_PROPERTY(P_COLOR_WORLD, Any, Legacy, ColorWorld)
+	DEFINE_RW_PROPERTY(P_ALLOW_KEY_IN_FIELD, Any, Legacy, AllowKeyInField)
+	DEFINE_RW_PROPERTY(P_ALLOW_FIELD_REDRAW, Any, Legacy, AllowFieldRedraw)
+	DEFINE_RW_PROPERTY(P_REMAP_COLOR, Any, Legacy, RemapColor)
+	DEFINE_RW_PROPERTY(P_LOCK_COLORMAP, Bool, Legacy, LockColormap)
+	DEFINE_RW_PROPERTY(P_PRIVATE_COLORS, Bool, Legacy, PrivateColors)
+
 	DEFINE_RW_CUSTOM_PROPERTY(P_ACCENT_COLOR, InterfaceNamedColor, Interface, AccentColor)
 	DEFINE_RW_CUSTOM_PROPERTY(P_HILITE_COLOR, InterfaceNamedColor, Interface, HiliteColor)
 	DEFINE_RW_ENUM_PROPERTY(P_PAINT_COMPRESSION, InterfacePaintCompression, Interface, PaintCompression)
@@ -1055,7 +1065,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 	case P_HIDE_BACKDROP:
 	
 	// MW-2008-08-12: Add support for the urlResponse property, giving
-	// access to MCurlresult.
+	// access to what the last URL gave.
 	case P_URL_RESPONSE:
 	
 	// IM-2011-07-07: Add support for specifying the default network interface

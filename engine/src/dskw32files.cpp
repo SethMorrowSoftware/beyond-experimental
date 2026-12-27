@@ -38,7 +38,9 @@
 #include "mcio.h"
 
 #include "exec.h"
+#include "files-settings.h"
 #include "globals.h"
+#include "startup.h"
 #include "osspec.h"
 #include "util.h"
 #include "variable.h"
@@ -722,11 +724,11 @@ Boolean MCWindowsFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folde
         MCAutoStringRef t_engine_folder;
         uindex_t t_last_slash;
 
-        if (!MCStringLastIndexOfChar(MCcmd, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
-            t_last_slash = MCStringGetLength(MCcmd);
+        if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
+            t_last_slash = MCStringGetLength(MCStartupGetEnginePath());
 
         MCAutoStringRef t_livecode_path;
-        if (!MCStringCopySubstring(MCcmd, MCRangeMake(0, t_last_slash), &t_livecode_path))
+        if (!MCStringCopySubstring(MCStartupGetEnginePath(), MCRangeMake(0, t_last_slash), &t_livecode_path))
             return False;
 
         if (!PathToNative(*t_livecode_path, &t_native_path))
@@ -994,7 +996,7 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 	if (t_serial_device)
 	{
 		MCAutoStringRefAsWString t_serial_wstr;
-		/* UNCHECKED */ t_serial_wstr.Lock(MCserialcontrolsettings);
+		/* UNCHECKED */ t_serial_wstr.Lock(MCFilesFileSettings() . serial_control);
 
 		DCB dcb;
 		dcb . DCBlength = sizeof(DCB);

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -126,9 +130,8 @@ bool MCStack::view_platform_dirtyviewonresize() const
 	return false;
 }
 
-MCRectangle MCStack::view_platform_setgeom(const MCRectangle &p_rect)
+void MCStack::view_platform_setgeom(const MCRectangle &p_rect)
 {
-	return MCRectangleMake(0,0,0,0);
 }
 
 void MCStack::setgeom(void)
@@ -178,21 +181,12 @@ void MCStack::applyscroll(void)
 
 void MCStack::effectrect(const MCRectangle& p_rect, Boolean& r_abort)
 {
-	MCEffectList *t_effects = MCcur_effects;
-	MCcur_effects = NULL;
-	
 	// There are no visual effects in server mode
-	while(t_effects != NULL)
-	{
-		MCEffectList *t_effect;
-		t_effect = t_effects;
-		t_effects = t_effects -> next;
-		delete t_effect;
-	}
+	MCEffectsForget();
 }
 
 // MM-2013-03-06: [[ RefactorGraphics ]] Added to allow server engines to compile.
-MCRectangle MCStack::view_platform_getwindowrect() const
+MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
 {
 	return rect;	
 }

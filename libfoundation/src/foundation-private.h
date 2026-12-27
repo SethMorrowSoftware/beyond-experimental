@@ -185,7 +185,11 @@ enum
     // If set, indicates that the string can be losslessly nativized
     kMCStringFlagCanBeNative = 1 << 7,
     // If set, converting the string to a number has been tried and failed
-    kMCStringFlagIsNotNumber = 1 << 8
+    kMCStringFlagIsNotNumber = 1 << 8,
+    // OXT-Beyond: The block has become too small twice (or more often), so
+    // the string is one that is added to again and again. This says nothing
+    // while the capacity is 0. (See __MCMemoryGrow.)
+    kMCStringFlagIsGrowing = 1 << 9
 };
 
 enum
@@ -302,6 +306,9 @@ enum
     kMCDataFlagIsMutable = 1 << 0,
     // The data are indirect (i.e. contents is within another immutable data ref).
     kMCDataFlagIsIndirect = 1 << 1,
+    // OXT-Beyond: The block has become too small twice, as
+    // kMCStringFlagIsGrowing.
+    kMCDataFlagIsGrowing = 1 << 2,
 };
 
 // AL-2014-11-12: [[ Bug 13987 ]] Implement copy on write for MCDataRef
@@ -501,6 +508,53 @@ struct __MCHandler: public __MCValue
 #endif
     char context[1];
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: The blocks of texts and of binary data that something is added
+// to (foundation-core.cpp).
+//
+// The 'capacity' of a string or of data is the number of elements that fit in
+// its block, for a string without the NUL after them. It is 0 for a block
+// that was made for just what it holds, and that nothing was added to since.
+
+// Gives a block that has become too small a size at which p_needed elements of
+// p_size bytes fit, p_added of them new, and returns the number that fit in
+// r_count.
+//
+// The block gets what is needed, rounded up to a multiple of 64. When it is
+// one that is added to again and again (p_is_growing: it has become too small
+// twice before), it gets an eighth more, for what comes next: Windows and
+// macOS copy a large block whole to make it larger. A text that grew by 64
+// characters at a time was so copied with nearly every piece that was put
+// after it, and 1,024 pieces of 32 KB took 3 seconds. With the eighth, all
+// the copying together is at most nine times the size of the text, however
+// small the pieces are.
+//
+// A piece that is larger than the eighth gets what it needs only: it is worth
+// a copy of its own. And where there is no memory for the eighth, the block
+// gets the size without it, so that what could be put together before still
+// can be.
+bool __MCMemoryGrow(void*& x_block, size_t p_size, uindex_t p_needed, uindex_t p_added, bool p_is_growing, uindex_t& r_count);
+
+template<typename T>
+inline bool __MCMemoryGrow(T*& x_block, uindex_t p_needed, uindex_t p_added, bool p_is_growing, uindex_t& r_count)
+{
+	void *t_block = x_block;
+	if (!__MCMemoryGrow(t_block, sizeof(T), p_needed, p_added, p_is_growing, r_count))
+		return false;
+	x_block = static_cast<T *>(t_block);
+	return true;
+}
+
+// Returns true when an immutable copy that takes a block over leaves it the
+// room it has: that of a long text (16,384 characters or more) which is being
+// added to. A script that looks at the text between two additions (if tList is
+// not empty then put return after tList) makes such a copy each time, and so
+// does one that adds to an array's element; with the block cut to size there,
+// the next addition had to copy it to have room again. All other copies are
+// cut to size.
+bool __MCMemoryKeepsRoom(uindex_t p_count, uindex_t p_capacity);
 
 ////////////////////////////////////////////////////////////////////////////////
 

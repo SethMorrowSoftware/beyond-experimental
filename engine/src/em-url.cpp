@@ -25,6 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "globals.h"
+#include "network-settings.h"
 #include "system.h"
 
 /* ----------------------------------------------------------------
@@ -85,14 +86,14 @@ MCSystemLoadUrl(MCStringRef p_url,
 	}
 
 	MCAutoStringRefAsUTF16String t_headers_u16;
-	if (!t_headers_u16.Lock(MChttpheaders))
+	if (!t_headers_u16.Lock(MCNetworkConnectionSettings() . http_headers))
 	{
 		return false;
 	}
 
 	return MCEmscriptenUrlLoad(t_url_u16.Ptr(), t_url_u16.Size(),
 	                           t_headers_u16.Ptr(), t_headers_u16.Size(),
-	                           MCsockettimeout,
+	                           MCNetworkConnectionSettings() . socket_timeout,
 	                           p_callback, p_context);
 }
 
@@ -110,7 +111,7 @@ MCEmscriptenUrlSend(MCEmscriptenUrlSendFunction p_send,
 	}
 
 	MCAutoStringRefAsUTF16String t_headers_u16;
-	if (!t_headers_u16.Lock(MChttpheaders))
+	if (!t_headers_u16.Lock(MCNetworkConnectionSettings() . http_headers))
 	{
 		return false;
 	}
@@ -119,7 +120,7 @@ MCEmscriptenUrlSend(MCEmscriptenUrlSendFunction p_send,
 	return p_send(t_url_u16.Ptr(), t_url_u16.Size(),
 	              t_headers_u16.Ptr(), t_headers_u16.Size(),
 	              MCDataGetBytePtr(p_data), MCDataGetLength(p_data),
-	              MCsockettimeout,
+	              MCNetworkConnectionSettings() . socket_timeout,
 	              p_callback, p_context);
 }
 

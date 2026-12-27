@@ -32,6 +32,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "object.h"
 #include "param.h"
+#include "startup.h"
 #include "system.h"
 #include "uidc.h"
 #include "uncaughterror.h"
@@ -102,7 +103,7 @@ protected:
 		// pending messages reach
 		if (MCsystem == nil)
 			MCS_preinit();
-#if defined(TARGET_PLATFORM_MACOS_X)
+#if defined(_MACOSX)
 		// (an engine on a Mac makes this when it starts. The name of an object
 		// without an owner needs it.)
 		static uint1 s_upper[256];
@@ -116,15 +117,14 @@ protected:
 		m_result = MCresult;
 		m_execution = MCeerror;
 		m_parsing = MCperror;
-		m_command = MCcmd;
-		m_no_ui = MCnoui;
+		m_has_ui = MCStartupHasUI();
 		m_error_dialog = MCM_error_dialog;
 		MCundos = new MCUndolist;
 		ASSERT_TRUE(MCVariable::createwithname(MCNAME("result"), MCresult));
 		MCeerror = new MCError;
 		MCperror = new MCError;
-		MCcmd = MCSTR("engine");
-		MCnoui = False;
+		MCStartupSetEnginePath(MCSTR("engine"));
+		MCStartupSetHasUI(true);
 		MCM_error_dialog = MCNAME("errorDialog");
 		MCDeletedObjectsSetup();
 		MCscreen = new MCUIDC;
@@ -149,8 +149,8 @@ protected:
 		MCresult = m_result;
 		MCeerror = m_execution;
 		MCperror = m_parsing;
-		MCcmd = m_command;
-		MCnoui = m_no_ui;
+		MCStartupFinalize();
+		MCStartupSetHasUI(m_has_ui);
 		MCM_error_dialog = m_error_dialog;
 		MCFinalize();
 	}
@@ -181,8 +181,7 @@ private:
 	MCVariable *m_result;
 	MCError *m_execution;
 	MCError *m_parsing;
-	MCStringRef m_command;
-	Boolean m_no_ui;
+	bool m_has_ui;
 	MCNameRef m_error_dialog;
 };
 
@@ -398,7 +397,7 @@ TEST_F(errors, of_a_message_are_told_with_windows)
 
 TEST_F(errors, of_a_message_are_written_without_windows)
 {
-	MCnoui = True;
+	MCStartupSetHasUI(false);
 	for (bool t_sender_tells : {false, true})
 	{
 		MCeerror->clear();
@@ -414,7 +413,7 @@ TEST_F(errors, of_a_message_are_written_without_windows)
 
 TEST_F(errors, without_windows_name_the_object_that_has_the_script)
 {
-	MCnoui = True;
+	MCStartupSetHasUI(false);
 	MCeerror->add(153, 9, 1);
 	MCeerror->adderrorowner(m_b);
 	MCeerror->add(241, 2, 7);
@@ -427,7 +426,7 @@ TEST_F(errors, without_windows_name_the_object_that_has_the_script)
 
 TEST_F(errors, without_windows_say_what_a_script_has_thrown)
 {
-	MCnoui = True;
+	MCStartupSetHasUI(false);
 	MCeerror->copystringref(MCSTR("mine"), True);
 	MCeerror->seterrorloc(4, 2);
 	testing::internal::CaptureStderr();
@@ -445,7 +444,7 @@ TEST_F(errors, of_a_script_that_does_not_compile_are_written_without_windows)
 	testing::internal::CaptureStderr();
 	MCUncaughtErrorOfScript(m_a, 5, 3);
 	// Whoever locks errors looks for something, and wants no word of it
-	MCnoui = True;
+	MCStartupSetHasUI(false);
 	MCerrorlock++;
 	MCUncaughtErrorOfScript(m_a, 5, 3);
 	MCerrorlock--;
@@ -460,9 +459,9 @@ TEST_F(errors, of_a_script_that_does_not_compile_are_written_without_windows)
 
 TEST_F(errors, of_a_message_that_was_sent_are_told)
 {
-	for (Boolean t_no_ui : {False, True})
+	for (bool t_has_ui : {true, false})
 	{
-		MCnoui = t_no_ui;
+		MCStartupSetHasUI(t_has_ui);
 		MCeerror->add(153, 2, 1);
 		MCUncaughtErrorOfPendingMessage(m_a, MCNAME("x"));
 		EXPECT_EQ(told(), Log({"a: errorDialog [153,2,1]"}));
@@ -490,9 +489,9 @@ TEST_F(errors, of_errorDialog_are_told_to_nobody)
 TEST_F(errors, of_idle_are_told_once)
 {
 	// As a control's timer does it: with windows the message itself has told of it
-	for (Boolean t_no_ui : {False, True})
+	for (bool t_has_ui : {true, false})
 	{
-		MCnoui = t_no_ui;
+		MCStartupSetHasUI(t_has_ui);
 		MCeerror->add(153, 2, 1);
 		testing::internal::CaptureStderr();
 		MCUncaughtErrorOfMessage(m_a, false);

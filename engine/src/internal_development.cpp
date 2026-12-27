@@ -81,6 +81,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "debug.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 #include "internal.h"
 #include "ide.h"
 #if defined(_MACOSX) /* OXT-TOM: macOS */
@@ -344,7 +345,7 @@ public:
 		MCdefaultstackptr -> setextendedstate(true, ECS_DURING_STARTUP);
 		MCdefaultstackptr -> getcard() -> message(MCM_start_up);
 		MCdefaultstackptr -> setextendedstate(false, ECS_DURING_STARTUP);
-		if (!MCquit)
+		if (!MCEngineIsQuitting())
             t_new_home -> open();
 	}
 
@@ -373,6 +374,19 @@ struct MCObjectListener
 
 static MCObjectListener *s_object_listeners = nil;
 static bool s_listeners_locked = false;
+
+// MM-2012-11-06: Allow the throttling of the propertyChanged message to be set by the user (minimum number of milliseconds between messages).
+static uint32_t s_listener_throttle_time = 250;
+
+uint32_t MCInternalObjectListenerGetThrottleTime(void)
+{
+	return s_listener_throttle_time;
+}
+
+void MCInternalObjectListenerSetThrottleTime(uint32_t p_time)
+{
+	s_listener_throttle_time = p_time;
+}
 
 static void prune_object_listeners()
 {
@@ -456,7 +470,7 @@ static void prune_object_listeners()
 
 void MCInternalObjectListenerMessagePendingListeners(void)
 {
-	if (MCobjectpropertieschanged)
+	if (MCObject::takeanypropertieschanged())
 	{
         // Lock the listener list, so that no items are removed as a result
         // of propertyChenged messages in the IDE. If an object is unlistened
@@ -467,8 +481,6 @@ void MCInternalObjectListenerMessagePendingListeners(void)
         bool t_changed;
         t_changed = false;
         
-		MCobjectpropertieschanged = False;
-		
 		MCObjectListener *t_listener;
 		t_listener = s_object_listeners;
 		while(t_listener != nil)
@@ -491,7 +503,7 @@ void MCInternalObjectListenerMessagePendingListeners(void)
 					
 					double t_new_time;
 					t_new_time = MCS_time();
-					if (t_listener -> last_update_time + MCpropertylistenerthrottletime / 1000.0 < t_new_time)
+					if (t_listener -> last_update_time + s_listener_throttle_time / 1000.0 < t_new_time)
 					{
 						t_listener -> last_update_time = t_new_time;
 						t_target = t_listener->targets;

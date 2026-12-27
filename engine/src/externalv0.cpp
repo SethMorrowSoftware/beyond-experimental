@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -34,6 +38,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "osspec.h"
 #include "globals.h"
+#include "callstack.h"
+#include "interface-settings.h"
 #include "securemode.h"
 #include "mode.h"
 
@@ -595,7 +601,7 @@ static char *set_idle_func(const char *arg1, const char *arg2,
 static char *set_idle_rate(const char *arg1, const char *arg2,
                            const char *arg3, int *retval)
 {
-	MCidleRate = (int)(intptr_t)arg1;
+	MCInterfaceChangeIdleRate((int)(intptr_t)arg1);
 	return NULL;
 }
 
@@ -603,12 +609,10 @@ static char *card_message(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
 	MCStack *s = MCdefaultstackptr;
-	Boolean oldcheck = MCcheckstack;
-	MCcheckstack = False;
+	MCNoRecursionLimit t_no_limit;
     MCAutoStringRef t_arg1;
     /* UNCHECKED */ MCStringCreateWithCString(arg1, &t_arg1);
 	*retval = trans_stat(s->getcurcard()->domess(*t_arg1));
-	MCcheckstack = oldcheck;
 	return NULL;
 }
 
@@ -1128,12 +1132,10 @@ static char *card_message_utf8(const char *arg1, const char *arg2,
                           const char *arg3, int *retval)
 {
 	MCStack *s = MCdefaultstackptr;
-	Boolean oldcheck = MCcheckstack;
-	MCcheckstack = False;
+	MCNoRecursionLimit t_no_limit;
     MCAutoStringRef t_arg1;
     /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)arg1, strlen(arg1), kMCStringEncodingUTF8, false, &t_arg1);
 	*retval = trans_stat(s->getcurcard()->domess(*t_arg1));
-	MCcheckstack = oldcheck;
 	return NULL;
 }
 

@@ -32,6 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dispatch.h"
 #include "hndlrlst.h"
 #include "cardlst.h"
+#include "clipboard.h"
 
 #include "stack.h"
 #include "tooltip.h"
@@ -64,6 +65,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "font.h"
 
 #include "globals.h"
+#include "engine-settings.h"
+#include "startup.h"
+#include "templateobjects.h"
+#include "cursors.h"
+#include "dragdrop.h"
+#include "inputstate.h"
+#include "menustate.h"
+#include "toolstate.h"
+#include "messagepath.h"
+#include "callstack.h"
 #include "processtable.h"
 #include "license.h"
 #include "mode.h"
@@ -81,8 +92,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacktile.h"
 
 #include "widget-events.h"
-
-#include "stackfileformat.h"
 
 #define HOLD_SIZE1 65535
 #define HOLD_SIZE2 16384
@@ -103,414 +112,76 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "chunk.h"
+#include "operator.h"
+#include "urlresult.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Bool MCquit;
-Bool MCquitisexplicit;
-int MCidleRate = 200;
 
-Boolean MCaqua;
-
-/* The path to the base folder which contains the application's code resources.
- * This is used to resolve references to code resources. This is added as a
- * prefix to the (relative) paths computed in MCU_library_load. */
-MCStringRef MCappcodepath = nullptr;
-
-MCStringRef MCcmd = nullptr;
-MCStringRef MCfiletype = nullptr;
-MCStringRef MCstackfiletype = nullptr;
-
-
-#ifdef TARGET_PLATFORM_LINUX
-MCXImageCache *MCimagecache ;
-
-Boolean MCutf8 ;
-Boolean MCXVideo ;
-
-Window MClastvideowindow = DNULL ;
-#endif
-
-Boolean MCuseXft = True;
-Boolean MCuselibgnome = False ;
-Boolean MCuseESD = False ;
-
-MCStringRef *MCstacknames = NULL;
-int2 MCnstacks = 0;
-
-Boolean MCnofiles = False;
-uint4 MCsecuremode = 0;
-Boolean MCnopixmaps;
-Boolean MClowrestimers;
-#if defined X11 && !defined LINUX && !defined DARWIN
-Boolean MCpointerfocus;
-#else
-Boolean MCpointerfocus = True;
-#endif
-Boolean MCemacskeys;
-#if defined LINUX || defined DARWIN || defined BSD
-Boolean MCraisemenus;
-Boolean MCraisepalettes;
-#else
-#ifdef _MACOSX
-Boolean MCraisemenus;
-#else
-Boolean MCraisemenus = True;
-#endif
-Boolean MCraisepalettes = True;
-#endif
-Boolean MCactivatepalettes = True;
-
-// MW-2007-07-05: [[ Bug 2288 ]] Default for hidePalettes is not system-standard
-#ifdef _MACOSX
-Boolean MChidepalettes = True;
-#else
-Boolean MChidepalettes = False;
-#endif
-
-Boolean MCdontuseNS;
-Boolean MCdontuseQT;
-Boolean MCdontuseQTeffects;
-uint4 MCeventtime;
-uint2 MCbuttonstate;
-uint2 MCmodifierstate;
-uint2 MCextendkey = 5;
-int2 MCclicklocx;
-int2 MCclicklocy;
-int2 MCmousex;
-int2 MCmousey;
 uint2 MCsiguser1;
 uint2 MCsiguser2;
 int4 MCshellfd = -1;
 
-MCCursorRef MCcursors[PI_NCURSORS];
-Boolean MCshm;
-Boolean MCvcshm;
-Boolean MCmmap = True;
-Boolean MCnoui;
-char *MCdisplayname = NULL;
-Boolean MCshmoff;
-Boolean MCshmon;
-uint4 MCvisualid;
-#ifdef _MACOSX
-real8 MCgamma = 1.7;
-#else
-real8 MCgamma = 2.2;
-#endif
-Boolean MCproportionalthumbs = True;
-MCColor MCzerocolor;
-MCColor MConecolor;
-MCColor MCpencolor;
-MCStringRef MCpencolorname;
-MCColor MCbrushcolor;
-MCStringRef MCbrushcolorname;
-uint4 MCpenpmid = PI_PATTERNS;
-MCPatternRef MCpenpattern;
-uint4 MCbrushpmid = PI_PATTERNS;
-MCPatternRef MCbrushpattern;
-MCPatternRef MCbackdroppattern;
-MCImageList *MCpatternlist;
-MCColor MCaccentcolor;
-MCStringRef MCaccentcolorname;
-MCColor MChilitecolor = { 0, 0, 0x8080 };
-MCStringRef MChilitecolorname;
-MCColor MCselectioncolor;
-MCStringRef MCselectioncolorname;
-Linkatts MClinkatts = { { 0, 0, 0xEFBE }, NULL,
-                        { 0xFFFF, 0, 0 }, NULL,
-                        { 0x5144, 0x1861, 0x8038 }, NULL, True };
-Boolean MChypertalkshowgroups;
-Boolean MCrelayergrouped;
-Boolean MCselectgrouped;
-Boolean MCselectintersect = True;
-MCRectangle MCwbr;
-uint2 MCjpegquality = 100;
-Export_format MCpaintcompression = EX_PBM;
-uint2 MCrecordchannels = 1;
-uint2 MCrecordsamplesize = 8;
-real8 MCrecordrate = 22.050;
-intenum_t MCrecordformat;
-char MCrecordcompression[5] = "raw ";
-char MCrecordinput[5] = "dflt";
-Boolean MCuselzw;
-
-real8 MCinfinity = 0.0;
-char *MCstackbottom;
-Boolean MCcheckstack = True;
 Boolean MCswapbytes;
-Boolean MCtranslatechars;
-Boolean MCdragging;
-Streamnode *MCfiles;
-real8 MCsockettimeout = 10.0;
-real8 MCmaxwait = 60.0;
-uint2 MCnfiles;
-bool MCengineclosing = false;
-MCStack **MCusing;
-uint2 MCnusing;
-uint2 MCiconicstacks;
-MCSemaphore MCwaitdepth;
-uint4 MCrecursionlimit = 400000; // actual max is about 480K on OSX
-
-MCClipboard* MCclipboard;
-MCClipboard* MCselection;
-MCClipboard* MCdragboard;
-uindex_t MCclipboardlockcount;
-
-MCDragAction MCdragaction;
-MCDragActionSet MCallowabledragactions;
-uint4 MCdragimageid;
-MCPoint MCdragimageoffset;
-MCObjectHandle MCdragtargetptr;
-uint2 MCdragdelta = 4;
 
 MCUndolist *MCundos;
 MCSellist *MCselected;
 MCStacklist *MCstacks;
 MCStacklist *MCtodestroy;
-MCCardlist *MCrecent;
-MCCardlist *MCcstack;
 MCDispatch *MCdispatcher;
 MCStackHandle MCtopstackptr;
 MCStackHandle MCdefaultstackptr;
 MCStackHandle MCstaticdefaultstackptr;
-MCStackHandle MCmousestackptr;
-MCStackHandle MCclickstackptr;
 MCStackHandle MCfocusedstackptr;
 MCCardHandle MCdynamiccard;
 Boolean MCdynamicpath;
 MCObjectHandle MCerrorptr;
 MCObjectHandle MCerrorlockptr;
 MCObjectPartHandle MCtargetptr;
-MCGroup *MCsavegroupptr;
-MCObjectHandle MCmenuobjectptr;
-MCGroupHandle MCdefaultmenubar;
-MCGroupHandle MCmenubar;
-MCPlayerHandle MCplayers;
-MCAudioClipHandle MCacptr;
 
-MCStack *MCtemplatestack;
-MCAudioClip *MCtemplateaudio;
-MCVideoClip *MCtemplatevideo;
-MCGroup *MCtemplategroup;
-MCCard *MCtemplatecard;
-MCButton *MCtemplatebutton;
-MCGraphic *MCtemplategraphic;
-MCEPS *MCtemplateeps;
-MCScrollbar *MCtemplatescrollbar;
-MCPlayer *MCtemplateplayer;
-MCImage *MCtemplateimage;
-MCField *MCtemplatefield;
-
-MCImageHandle MCmagimage;
-MCMagnifyHandle MCmagnifier;
-MCObjectHandle MCdragsource;
-MCObjectHandle MCdragdest;
-MCFieldHandle MCactivefield;
-MCFieldHandle MCclickfield;
-MCFieldHandle MCfoundfield;
-MCFieldHandle MCdropfield;
-int4 MCdropchar;
-MCImageHandle MCactiveimage;
-MCImageHandle MCeditingimage;
 MCTooltipHandle MCtooltip;
 
 MCUIDC *MCscreen;
 
-MCStringRef MCscriptfont;
-uint2 MCscriptsize;
-uint2 MCscrollbarwidth = DEFAULT_SB_WIDTH;
-uint2 MCfocuswidth = 2;
-uint2 MCsizewidth = 8;
-uint2 MCminsize = 8;
-uint2 MCcloneoffset = 32;
-uint2 MCdoubledelta = 4;
-uint2 MCdoubletime = 250;
-uint2 MCblinkrate = 600;
-uint2 MCrepeatrate = 50;
-uint2 MCrepeatdelay = 250;
-uint2 MCtyperate = 100;
-uint2 MCsyncrate = 20;
-uint2 MCeffectrate = 2000;
-uint2 MCdragspeed = 0;
-uint2 MCmovespeed = 200;
-uint2 MCtooltipdelay = 500;
-uint2 MCtooltime = 5000;
-uint2 MCminstackwidth = 32;
-uint2 MCminstackheight = 32;
-Boolean MCabortscript;
 Boolean MCalarm;
-Boolean MCallowinterrupts = True;
-Boolean MCinterrupt;
-Boolean MCexplicitvariables = False;
-Boolean MCpreservevariables = False;
-Boolean MCsystemFS = True;
-Boolean MCsystemCS = True;
-Boolean MCsystemPS = True;
-Boolean MChidewindows;
-// OXT-Beyond: the useSystemWindowColor (mac-theme.mm, the window background)
-Boolean MCusesystemwindowcolor;
-// OXT-Beyond: the useDesktopAppearance (Linux: the systemAppearance follows
-// the desktop's light or dark setting; lnxdc.cpp)
-Boolean MCusedesktopappearance;
-bool MCcloseendedprocesses;
-intenum_t MCtextlineendings;
-bool MCmodifierrawkeys;
-Boolean MCbufferimages;
-MCStringRef MCserialcontrolsettings;
-MCStringRef MCshellcmd;
-MCStringRef MCvcplayer;
 
-MCStringRef MCftpproxyhost;
-uint2 MCftpproxyport;
-
-MCStringRef MChttpproxy;
-
-MCStringRef MChttpheaders;
-Boolean MCshowinvisibles;
-MCObjectList *MCbackscripts;
-MCObjectList *MCfrontscripts;
-
-// MW-2011-09-24: [[ Effects ]] Add support for rect restriction on lock/unlock screen with effects.
-MCRectangle MCcur_effects_rect;
-MCEffectList *MCcur_effects;
 MCError *MCperror;
 MCError *MCeerror;
 MCVariable *MCglobals;
 MCVariable *MCmb;
 MCVariable *MCeach;
-MCVariable *MCdialogdata;
-MCStringRef MChcstat;
 
 MCVariable *MCresult;
 MCExecResultMode MCresultmode;
-MCVariable *MCurlresult;
 Boolean MCexitall;
-int4 MCretcode;
-Boolean MCrecording;
 #ifdef FEATURE_PLATFORM_RECORDER
 MCPlatformSoundRecorderRef MCrecorder;
 #endif
 
-// AL-2014-18-02: [[ UnicodeFileFormat ]] Make current stackfile version the default.
-uint4 MCstackfileversion = kMCStackFileFormatCurrentVersion;
-uint2 MClook;
-MCStringRef MCttbgcolor;
-MCStringRef MCttfont;
-uint2 MCttsize;
 MCSemaphore MCtrylock;
 MCSemaphore MCerrorlock;
-Boolean MCwatchcursor;
-Boolean MClockcursor;
-MCCursorRef MCcursor;
-uint4 MCcursorid;
-MCCursorRef MCdefaultcursor = NULL;
-uint4 MCdefaultcursorid;
-uint2 MCbusycount;
-uint2 MClockscreen;
-Boolean MClockcolormap;
 Boolean MClockerrors;
 bool MCfastpaths = true;
-bool MCcompiledexpressions = false;
-Boolean MClockmenus;
 Boolean MClockmessages;
-Boolean MClockrecent;
-Boolean MCtwelvetime = True;
-Boolean MCuseprivatecmap;
-Tool MCcurtool = T_BROWSE;
-Tool MColdtool = T_BROWSE;
-uint4 MCbrush = 108;
-uint4 MCspray = 134;
-uint4 MCeraser = 102;
-Boolean MCcentered;
-Boolean MCfilled;
-Boolean MCgrid = True;
-uint2 MCgridsize = 4;
-uint2 MClinesize = 0;
-uint1 *MCdashes = NULL;
-uint2 MCndashes = 0;
-uint2 MCroundradius = DEFAULT_RADIUS;
-uint2 MCstartangle = 0;
-uint2 MCarcangle = 360;
-Boolean MCmultiple;
-uint2 MCmultispace = 1;
-uint2 MCpolysides = 4;
-Boolean MCroundends;
-uint2 MCslices = 16;
-uint2 MCmagnification = 8;
-Boolean MClongwindowtitles;
-Boolean MCblindtyping = True;
-Boolean MCpowerkeys = True;
-Boolean MCnavigationarrows = True;
-Boolean MCtextarrows = True;
-uint2 MCuserlevel = 8;
-Boolean MCusermodify = True;
-uint2 MCsoundchannel;
 MCString MCtruemcstring;
 MCString MCfalsemcstring;
 MCString MCnullmcstring;
-Boolean MCinlineinput = True;
-
-uint4 MCqtidlerate = 50;
-
-Boolean MChidebackdrop = False;
-Boolean MCraisewindows = False;
-
-uint4 MCmajorosversion = 0;
-
-MCTheme *MCcurtheme = NULL;
-
-char *MCsslcertificates = NULL;
-char *MCdefaultnetworkinterface = NULL;
-
-uint4 MCruntimebehaviour = 0;
-
-Boolean MCcursorcanbealpha = False;
-Boolean MCcursorcanbecolor = False;
-Boolean MCcursorbwonly = True;
-int32_t MCcursormaxsize = 32;
-
-#define kMCStackLimit 8 * 1024 * 1024
-uint32_t MCstacklimit = kMCStackLimit;
-uint32_t MCpendingstacklimit = kMCStackLimit;
-
-Boolean MCappisactive = False;
-
-// MW-2012-02-22: [[ NoScrollSave ]] The point containing the offset to apply
-//   to objects when saving.
-MCPoint MCgroupedobjectoffset;
 
 IO_handle IO_stdin;
 IO_handle IO_stdout;
 IO_handle IO_stderr;
 
-// MM-2012-09-05: [[ Property Listener ]]
-Boolean MCobjectpropertieschanged = False;
-uint32_t MCpropertylistenerthrottletime = 250;
-
-// MW-2013-03-20: [[ MainStacksChanged ]]
-Boolean MCmainstackschanged = False;
-
-// MW-2012-11-13: [[ Bug 10516 ]] Flag to determine whether we allow broadcast
-//   UDP sockets.
-Boolean MCallowdatagrambroadcasts = False;
-
-char *MCsysencoding = nil;
-
 MCLocaleRef kMCBasicLocale = nil;
 MCLocaleRef kMCSystemLocale = nil;
 
-uint32_t MCactionsrequired = 0;
-
 static MCArrayRef MCenvironmentvariables;
-
-// SN-2015-07-17: [[ CommandArguments ]] Add global array for the arguments.
-MCStringRef MCcommandname;
-MCArrayRef MCcommandarguments;
 
 static MCHook *MChooks = nil;
 
 // The main window callback to compute the window to parent root modal dialogs to (if any)
-MCMainWindowCallback MCmainwindowcallback = nullptr;
+
+// OXT-Beyond: whether X_close has started (X_is_closing)
+static bool s_closing = false;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -529,307 +200,60 @@ void MCAndroidFinalizeBuildInfo();
 // every app start.
 void X_clear_globals(void)
 {
-	MCquit = False;
-	MCquitisexplicit = False;
-	MCidleRate = 200;
-	/* FRAGILE */ MCcmd = nullptr;
-    MCappcodepath = nullptr;
-	MCfiletype = MCValueRetain(kMCEmptyString);
-	MCstackfiletype = MCValueRetain(kMCEmptyString);
-	MCstacknames = nil;
-	MCnstacks = 0;
-	MCnofiles = False;
-	MCsecuremode = 0;
-	MCnopixmaps = False;
-	MClowrestimers = False;
-	MCpointerfocus = True;
-	MCemacskeys = False;
-	MCraisemenus = True;
-	MCraisepalettes = True;
-    MCactivatepalettes = True;
-    MCdontuseQT = True;
-    // SN-2014-10-2-: [[ Bug 13684 ]] Bugfix brought in 7.0 initialisation
-    // MW-2007-07-05: [[ Bug 2288 ]] Default for hidePalettes is not system-standard
-#ifdef _MACOSX
-	MChidepalettes = True;
-#else
-    MChidepalettes = False;
-#endif
-	MCdontuseNS = False;
-	MCdontuseQTeffects = True;
-	MCeventtime = 0;
-	MCbuttonstate = 0;
-	MCmodifierstate = 0;
-	MCextendkey = 5;
-	MCclicklocx = 0;
-	MCclicklocy = 0;
-	MCmousex = 0;
-	MCmousey = 0;
+	MCStartupInitialize();
+	MCSecureModeInitialize();
 	MCsiguser1 = 0;
 	MCsiguser2 = 0;
 	MCshellfd = -1;
-	MCshm = False;
-	MCvcshm = False;
-	MCmmap = True;
-	MCnoui = False;
-	MCdisplayname = NULL;
-	MCshmoff = False;
-	MCshmon = False;
-	MCvisualid = 0;
-	MCgamma = 2.2;
-	MCproportionalthumbs = True;
-	memset(&MCzerocolor, 0, sizeof(MCColor));
-	memset(&MConecolor, 0, sizeof(MCColor));
-	memset(&MCpencolor, 0, sizeof(MCColor));
-	MCpencolorname = nil;
-	memset(&MCbrushcolor, 0, sizeof(MCColor));
-	MCbrushcolorname = nil;
-	MCpenpmid = PI_PATTERNS;
-	MCpenpattern = nil;
-	MCbrushpmid = PI_PATTERNS;
-	MCbrushpattern = nil;
-	MCbackdroppattern = nil;
-	MCpatternlist = nil;
-	memset(&MCaccentcolor, 0, sizeof(MCColor));
-	MCaccentcolorname = nil;
-	memset(&MChilitecolor, 0, sizeof(MCColor));
-	MChilitecolor . blue = 0x8080;
-	MChilitecolorname = nil;
-	memset(&MCselectioncolor, 0, sizeof(MCColor));
-	MCselectioncolorname = nil;
-	memset(&MClinkatts, 0, sizeof(Linkatts));
-	MClinkatts . color . blue = 0xEFBE;
-	MClinkatts . hilitecolor . red = 0xFFFF;
-	MClinkatts . visitedcolor . red = 0x5144;
-	MClinkatts . visitedcolor . green = 0x1861;
-	MClinkatts . visitedcolor . blue = 0x8038;
-	MClinkatts . underline = True;
-	MChypertalkshowgroups = False;
-	MCrelayergrouped = False;
-	MCselectgrouped = False;
-	MCselectintersect = True;
-	memset(&MCwbr, 0, sizeof(MCRectangle));
-	MCjpegquality = 100;
-	MCpaintcompression = EX_PBM;
-	MCrecordformat = 0;
-	MCrecordchannels = 1;
-	MCrecordsamplesize = 8;
-	MCrecordrate = 22.050;
-	strcpy(MCrecordcompression, "raw ");
-	strcpy(MCrecordinput, "dflt");
-	MCuselzw = False;
-	MCinfinity = 0.0;
-	MCcheckstack = True;
+	MCPatternsClear();
 	MCswapbytes = False;
-	MCtranslatechars = False;
-	MCdragging = False;
-	MCfiles = nil;
+	IO_set_charset(CHARSET);
 	MCprocesses.Clear();
 	MCsockets.Clear();
-	MCsockettimeout = 10.0;
-	MCmaxwait = 60.0;
-	MCnfiles = 0;
-	MCengineclosing = false;
-	MCusing = nil;
-	MCnusing = 0;
-	MCiconicstacks = 0;
-	MCwaitdepth = MCSemaphore("wait-depth");
-	MCrecursionlimit = 400000;
-	MCclipboard = NULL;
-	MCselection = NULL;
-    MCdragboard = NULL;
-    MCclipboardlockcount = 0;
-	MCdragaction = 0;
-	MCallowabledragactions = 0;
-	MCdragimageid = 0;
-	memset(&MCdragimageoffset, 0, sizeof(MCPoint));
-	MCdragtargetptr = nil;
-	MCdragdelta = 4;
+	s_closing = false;
+	MCCallStackInitialize();
 	MCundos = nil;
 	MCselected = nil;
 	MCstacks = nil;
     MCtodestroy = nil;
-	MCrecent = nil;
-	MCcstack = nil;
 	MCdispatcher = nil;
 	MCtopstackptr = nil;
 	MCdefaultstackptr = nil;
 	MCstaticdefaultstackptr = nil;
-	MCmousestackptr = nil;
-	MCclickstackptr = nil;
 	MCfocusedstackptr = nil;
 	MCdynamiccard = nil;
 	MCdynamicpath = False;
 	MCerrorptr = nil;
 	MCerrorlockptr = nil;
 	MCtargetptr = nullptr;
-	MCmenuobjectptr = nil;
-	MCsavegroupptr = nil;
-	MCdefaultmenubar = nil;
-	MCmenubar = nil;
-	MCplayers = nil;
-	MCacptr = nil;
-	MCtemplatestack = nil;
-	MCtemplateaudio = nil;
-	MCtemplatevideo = nil;
-	MCtemplategroup = nil;
-	MCtemplatecard = nil;
-	MCtemplatebutton = nil;
-	MCtemplategraphic = nil;
-	MCtemplateeps = nil;
-	MCtemplatescrollbar = nil;
-	MCtemplateplayer = nil;
-	MCtemplateimage = nil;
-	MCtemplatefield = nil;
-	MCmagimage = nil;
-	MCmagnifier = nil;
-	MCdragsource = nil;
-	MCdragdest = nil;
-	MCactivefield = nil;
-	MCclickfield = nil;
-	MCfoundfield = nil;
-	MCdropfield = nil;
-	MCdropchar = 0;
-	MCactiveimage = nil;
-	MCeditingimage = nil;
+	MCTemplatesInitialize();
 	MCtooltip = nil;
 	MCscreen = nil;
-	MCscriptfont = MCValueRetain(kMCEmptyString);
-	MCscriptsize = 0;
-	MCscrollbarwidth = DEFAULT_SB_WIDTH;
-	MCfocuswidth = 2;
-	MCsizewidth = 8;
-	MCminsize = 8;
-	MCcloneoffset = 32;
-	MCdoubledelta = 4;
-	MCdoubletime = 250;
-	MCblinkrate = 600;
-	MCrepeatrate = 50;
-	MCrepeatdelay = 250;
-	MCtyperate = 100;
-	MCsyncrate = 20;
-	MCeffectrate = 2000;
-	MCdragspeed = 0;
-	MCmovespeed = 200;
-	MCtooltipdelay = 500;
-	MCtooltime = 5000;
-	MCminstackwidth = 32;
-	MCminstackheight = 32;
-	MCabortscript = False;
 	MCalarm = False;
-	MCallowinterrupts = True;
-	MCinterrupt = False;
-	MCexplicitvariables = False;
-	MCpreservevariables = False;
-	MCsystemFS = True;
-	MCsystemCS = True;
-	MCsystemPS = True;
-	MChidewindows = False;
-	MCusesystemwindowcolor = False;
-	MCusedesktopappearance = False;
-	MCcloseendedprocesses = false;
-	MCtextlineendings = 0;
-	MCmodifierrawkeys = false;
-	MCbufferimages = False;
-	MCserialcontrolsettings = MCValueRetain(kMCEmptyString);
-	MCshellcmd = MCValueRetain(kMCEmptyString);
-	MCvcplayer = MCValueRetain(kMCEmptyString);
-	MCftpproxyhost = MCValueRetain(kMCEmptyString);
-	MCftpproxyport = 0;
-	MChttpproxy = MCValueRetain(kMCEmptyString);
-	MChttpheaders = MCValueRetain(kMCEmptyString);
-	MCshowinvisibles = False;
-	MCbackscripts = nil;
-	MCfrontscripts = nil;
-	MCcur_effects = nil;
 	MCperror = nil;
 	MCeerror = nil;
 	MCglobals = nil;
 	MCmb = nil;
 	MCeach = nil;
-	MCdialogdata = nil;
-	MChcstat = nil;
 	
 	MCresult = nil;
-	MCurlresult = nil;
 	MCexitall = False;
-	MCretcode = 0;
-	MCrecording = False;
 #ifdef FEATURE_PLATFORM_RECORDER
     MCrecorder = nil;
 #endif
     
-	// AL-2014-18-02: [[ UnicodeFileFormat ]] Make current stackfile version the default.
-	MCstackfileversion = kMCStackFileFormatCurrentVersion;
-
-    MClook = LF_MOTIF;
-    MCttbgcolor = MCSTR("255,255,207");
-    MCttfont = MCSTR(DEFAULT_TEXT_FONT);
-    MCttsize = 12;
 
     MCtrylock = MCSemaphore("try");
     MCerrorlock = MCSemaphore("error");
-	MCwatchcursor = False;
-	MClockcursor = False;
-	MCcursor = nil;
-	MCcursorid = 0;
-	MCdefaultcursor = nil;
-	MCdefaultcursorid = 0;
-	MCbusycount = 0;
-	MClockscreen = False;
 	MClockerrors = False;
 	// OXT-Beyond: the compile step's fast paths (globals.h), read once, as
 	// the engine starts, so that every script of a run is compiled alike.
 	{
 		const char *t_fast_paths = getenv("OXT_FAST_PATHS");
 		MCfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
-		
-		// The compiled tier (globals.h) is asked for, and only with them
-		const char *t_compile = getenv("OXT_COMPILE");
-		MCcompiledexpressions = MCfastpaths && t_compile != nullptr &&
-				*t_compile != '\0' && strcmp(t_compile, "0") != 0;
 	}
-	MClockmenus = False;
 	MClockmessages = False;
-	MClockrecent = False;
-	MCtwelvetime = True;
-	MCuseprivatecmap = False;
-	MCcurtool = T_BROWSE;
-	MColdtool = T_BROWSE;
-	MCbrush = 108;
-	MCspray = 134;
-	MCeraser = 102;
-	MCcentered = False;
-	MCfilled = False;
-	MCgrid = True;
-	MCgridsize = 4;
-	MClinesize = 0;
-	MCdashes = nil;
-	MCndashes = 0;
-	MCroundradius = DEFAULT_RADIUS;
-	MCstartangle = 0;
-	MCarcangle = 360;
-	MCmultiple = False;
-	MCmultispace = 1;
-	MCpolysides = 4;
-	MCroundends = False;
-	MCslices = 16;
-	MCmagnification = 8;
-	MClongwindowtitles = False;
-	MCblindtyping = True;
-	MCpowerkeys = True;
-	MCnavigationarrows = True;
-	MCtextarrows = True;
-	MCuserlevel = 8;
-	MCusermodify = True;
-	MCsoundchannel = 0;
-	MCinlineinput = True;
-	MCqtidlerate = 50;
-	MChidebackdrop = False;
-	MCraisewindows = False;
-	MCcurtheme = nil;
-	MCsslcertificates = nil;
-	MCdefaultnetworkinterface = nil;
+	MCThemeClear();
 
 	MCtruemcstring = MCtruestring;
 	MCfalsemcstring = MCfalsestring;
@@ -839,26 +263,13 @@ void X_clear_globals(void)
 	// JS-2013-07-01: [[ EnhancedFilter ]] Refactored regex caching mechanism.
 	MCR_clearcache();
 
-	for(uint32_t i = 0; i < PI_NCURSORS; i++)
-		MCcursors[i] = nil;
-    
-	// MM-2012-09-05: [[ Property Listener ]]
-	MCobjectpropertieschanged = False;
-	MCpropertylistenerthrottletime = 250;
-    
-	// MW-2013-03-20: [[ MainStacksChanged ]]
-	MCmainstackschanged = False;
-    
-    MCactionsrequired = 0;
+    MCActionsInitialize();
     
     MChooks = nil;
 
     memset(&MClicenseparameters, 0, sizeof(MCLicenseParameters));
     
     MCenvironmentvariables = nil;
-
-    MCcommandarguments = NULL;
-    MCcommandname = NULL;
 
 #ifdef _MOBILE
     MCSensorInitialize();
@@ -876,6 +287,33 @@ void X_clear_globals(void)
 	
 	
 	MCDateTimeInitialize();
+	MCDateTimeInitializeSettings();
+	
+	MCAudioClip::initializeplaying();
+	MCClipboard::InitializeSystemClipboards();
+	MCCompiledExpressionsInitialize();
+	MCField::initializeinuse();
+	MCCursorsInitialize();
+	MCDragDropInitialize();
+	MCEffectsInitialize();
+	MCEngineInitializeSettings();
+	MCFilesInitialize();
+	MCGroup::initializeungrouped();
+	MCHyperCardInitialize();
+	MCImage::initializeinuse();
+	MCInputInitialize();
+	MCInterfaceInitializeSettings();
+	MCLegacyInitialize();
+	MCMenusInitialize();
+	MCMessagePathInitialize();
+	MCMultimediaInitialize();
+	MCNetworkInitialize();
+	MCPasteboardInitialize();
+	MCPlayer::initializeplayers();
+	MCRecentCardsInitialize();
+	MCRedrawInitialize();
+	MCSecurityInitialize();
+	MCToolsInitialize();
     
     MClogmessage = MCNAME("log");
 }
@@ -1055,8 +493,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCresult"), MCresult);
     MCresultmode = kMCExecResultModeReturn;
 
-	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCurlresult"), MCurlresult);
-	/* UNCHECKED */ MCVariable::createwithname(MCNAME("MCdialogdata"), MCdialogdata);
+	MCUrlResultInitialize();
 	
 	////
 
@@ -1081,7 +518,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     
     ////
     
-	MCpatternlist = new (nothrow) MCImageList();
+	MCPatternsInitialize();
 
 	/* UNCHECKED */ MCVariable::ensureglobal(MCN_msg, MCmb);
 	MCmb -> setmsg();
@@ -1101,84 +538,28 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 		if (MCArrayFetchValue(MCenvironmentvariables, true, MCNAME("MCNOFILES"), t_env_value) &&
 		    MCStringGetCharAtIndex(static_cast<MCStringRef>(t_env_value), 0) != '0')
 		{
-			MCnofiles = True;
-			MCsecuremode = MC_SECUREMODE_ALL;
+			MCSecureModeRemoveAll();
 		}
 	}
 
     // SN-2015-07-17: [[ CommandArguments ]] Initialise the commandName and
     //  commandArguments properties.
-    MCcommandname = NULL;
-    MCcommandarguments = NULL;
-    if (MCModeHasCommandLineArguments())
-    {
-        MCcommandname = MCValueRetain(argv[0]);
-
-        bool t_success;
-        t_success = MCArrayCreateMutable(MCcommandarguments);
-
-        // We build a 1-based numeric array.
-        for (index_t i = 1; t_success && i < argc; i++)
-            t_success = MCArrayStoreValueAtIndex(MCcommandarguments, i, argv[i]);
-
-        if (!t_success)
-            return false;
-    }
-    else
-    {
-        MCcommandname = MCValueRetain(kMCEmptyString);
-        MCcommandarguments = MCValueRetain(kMCEmptyArray);
-    }
+    if (!MCEngineOpenCommandLine(argc, argv))
+        return false;
     
     MCDeletedObjectsSetup();
 
-	/* UNCHECKED */ MCStackSecurityCreateStack(MCtemplatestack);
-	MCtemplateaudio = new (nothrow) MCAudioClip;
-	MCtemplateaudio->init();
-	MCtemplatevideo = new (nothrow) MCVideoClip;
-	MCtemplategroup = new (nothrow) MCGroup;
-	MCtemplatecard = new (nothrow) MCCard;
-	MCtemplatebutton = new (nothrow) MCButton;
-	MCtemplategraphic = new (nothrow) MCGraphic;
-	MCtemplatescrollbar = new (nothrow) MCScrollbar;
-	MCtemplateplayer = new (nothrow) MCPlayer;
-	MCtemplateimage = new (nothrow) MCImage;
-	MCtemplatefield = new (nothrow) MCField;
+	MCTemplatesOpen();
 	
 	MCtooltip = new (nothrow) MCTooltip;
 
-    MCclipboard = MCClipboard::CreateSystemClipboard();
-    MCdragboard = MCClipboard::CreateSystemDragboard();
-    MCselection = MCClipboard::CreateSystemSelectionClipboard();
-    MCclipboardlockcount = 0;
+    MCClipboard::OpenSystemClipboards();
 	
 	MCundos = new (nothrow) MCUndolist;
 	MCselected = new (nothrow) MCSellist;
 	MCstacks = new (nothrow) MCStacklist(true);
 	// IM-2016-11-22: [[ Bug 18852 ]] Changes to MCtodestroy shouldn't affect MCtopstack
     MCtodestroy = new (nothrow) MCStacklist(false);
-	MCrecent = new (nothrow) MCCardlist;
-	MCcstack = new (nothrow) MCCardlist;
-
-#ifdef _LINUX_DESKTOP
-	MCValueAssign(MCvcplayer, MCSTR("xanim"));
-#else
-	MCValueAssign(MCvcplayer, MCSTR(""));
-#endif
-
-	MCValueAssign(MCfiletype, MCSTR("ttxtTEXT"));
-    uindex_t t_last_path_separator;
-    // find the actual command to execute
-     if (!MCStringLastIndexOfChar(MCcmd, PATH_SEPARATOR, MCStringGetLength(MCcmd), kMCStringOptionCompareExact, t_last_path_separator))
-		t_last_path_separator = 0;
-	else
-		t_last_path_separator++;
-    
-	if (MCStringFind(MCcmd, MCRangeMake(t_last_path_separator, 3), MCSTR("rev"), kMCStringOptionCompareExact, nil))
-		MCValueAssign(MCstackfiletype, MCSTR("MCRDMSTK"));
-	else
-		MCValueAssign(MCstackfiletype, MCSTR("RevoRSTK"));
-	MCValueAssign(MCserialcontrolsettings, MCSTR("baud=9600 parity=N data=8 stop=1"));
 
 	MCdispatcher = new (nothrow) MCDispatch;
     MCdispatcher -> add_transient_stack(MCtooltip);
@@ -1188,7 +569,7 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	// IM-2014-01-27: [[ HiDPI ]] Initialize pixel scale settings
 	MCResInitPixelScaling();
 	
-	if (MCnoui)
+	if (!MCStartupHasUI())
 		MCscreen = new (nothrow) MCUIDC;
 	else
 	{
@@ -1207,29 +588,9 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     // Set up fonts
 	MCdispatcher -> open();
 
-	// This is here because it relies on MCscreen being initialized.
-	MCtemplateeps = new (nothrow) MCEPS;
+	MCTemplatesOpenWithScreen();
 
-	MCsystemFS = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS);
-	MCsystemCS = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS);
-	MCsystemPS = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS);
-
-	MCTheme *newtheme = MCThemeCreateNative();
-	if (newtheme != nil)
-	{
-		if (newtheme->load())
-		{
-			MCcurtheme = newtheme;
-			MClook = MCcurtheme->getthemefamilyid();
-		}
-		else
-        {
-            // Fall back to the Win95 theme if the Windows theme failed to load
-            if (newtheme->getthemefamilyid() == LF_WIN95)
-                MClook = LF_WIN95;
-            delete newtheme;
-        }
-    }
+	MCThemeOpen();
 
     MCwidgeteventmanager = new (nothrow) MCWidgetEventManager;
     
@@ -1249,11 +610,16 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	return true;
 }
 
+bool X_is_closing(void)
+{
+	return s_closing;
+}
+
 int X_close(void)
 {
 	// OXT-Beyond: from here on the stacks are being taken apart; a signal
 	// that comes now must not send them a message (see globals.h)
-	MCengineclosing = true;
+	s_closing = true;
 
     // MW-2012-02-23: [[ FontRefs ]] Finalize the font module.
     MCFontFinalize();
@@ -1261,14 +627,11 @@ int X_close(void)
 	// MW-2008-01-18: [[ Bug 5711 ]] Make sure we disable the backdrop here otherwise we
 	//   get crashiness on Windows due to hiding the backdrop calling WindowProc which
 	//   attempts to access stacks that have been deleted...
-	if (!MCnoui)
+	if (MCStartupHasUI())
 	{
 		MCscreen -> disablebackdrop(false);
 		MCscreen -> disablebackdrop(true);
 	}
-
-    MCExecContext ctxt(nil, nil, nil);
-	MCInterfaceFinalize(ctxt);
 
 	MCstacks->closeall();
     
@@ -1287,12 +650,6 @@ int X_close(void)
         MCPlatformSoundRecorderStop(MCrecorder);
         MCPlatformSoundRecorderRelease(MCrecorder);
     }
-#else
-	if (MCrecording)
-	{
-		extern void MCQTStopRecording(void);
-		MCQTStopRecording();
-	}
 #endif
 	MClockmessages = True;
 
@@ -1306,49 +663,28 @@ int X_close(void)
 	MCS_killall();
 
     // Flush all engine clipboards to the system clipboards
-    MCclipboard->FlushData();
-    MCselection->FlushData();
-    MCdragboard->FlushData();
+    MCClipboard::FlushSystemClipboards();
 
     MCdispatcher -> remove_transient_stack(MCtooltip);
 	delete MCtooltip;
 	MCtooltip = nil;
 
-	MCValueRelease(MChttpproxy);
-	MCValueRelease(MCpencolorname);
-	MCValueRelease(MCbrushcolorname);
-	MCValueRelease(MChilitecolorname);
-	MCValueRelease(MCaccentcolorname);
-	MCValueRelease(MCselectioncolorname);
+	// OXT-Beyond: after the stacks have closed, whose closeStack handlers may
+	// use the iconMenu and the rest of what this frees
+	MCExecContext ctxt(nil, nil, nil);
+	MCInterfaceFinalize(ctxt);
 
-	while (MCnfiles)
-		IO_closefile(MCfiles[0].name);
-	if (MCfiles != NULL)
-		delete[] MCfiles; /* Allocated with new[] */
+	MCFilesCloseAll();
 	MCprocesses.Clear();
 	MCSocketsDeleteAll();
 
-	while (MCsavegroupptr != NULL)
-	{
-		MCControl *gptr = MCsavegroupptr->remove(MCsavegroupptr);
-        gptr -> removereferences();
-		delete gptr;
-	}
+	MCGroup::deleteungrouped();
 
 	// MW-2012-02-14: [[ FontRefs ]] Close the dispatcher before deleting it.
 	MCdispatcher -> close();
 	delete MCdispatcher;
 
-	delete MCtemplatestack;
-	delete MCtemplateaudio;
-	delete MCtemplatevideo;
-	delete MCtemplategroup;
-	delete MCtemplatecard;
-	delete MCtemplatebutton;
-	delete MCtemplategraphic;
-	delete MCtemplateeps;
-	delete MCtemplatescrollbar;
-	delete MCtemplateplayer;
+	MCTemplatesClose();
 
 	MCImage::shutdown();
 
@@ -1356,18 +692,15 @@ int X_close(void)
 	MCscreen->close(True);
 #endif
 
-	delete MCtemplateimage;
-	delete MCtemplatefield;
     delete MCtodestroy;
     
     MCModeFinalize();
     
     MCDeletedObjectsTeardown();
     
-    // These card lists must be deleted *after* draining the deleted
-    // objects pool, as they are used in stack destructors
-    delete MCcstack;
-    delete MCrecent;
+    // This must be done *after* draining the deleted objects pool, as it is
+    // used in stack destructors
+    MCRecentCardsFinalize();
     // So must these: what was selected takes itself out of the one, and the items
     // of a menu their shortcuts out of the other
     delete MCselected;
@@ -1379,21 +712,14 @@ int X_close(void)
 	//MCS_close(IO_stdout);
 	//MCS_close(IO_stderr);
 
-	delete MCpatternlist;
+	MCPatternsFinalize();
 	delete MCresult;
-	delete MCurlresult;
-	delete MCdialogdata;
-	MCValueRelease(MChcstat);
+	MCUrlResultFinalize();
+	MCHyperCardFinalize();
 
-	delete[] MCusing; /* Allocated with new[] */
-	MCValueRelease(MChttpheaders);
-	MCValueRelease(MCscriptfont);
-	MCValueRelease(MClinkatts . colorname);
-	MCValueRelease(MClinkatts . hilitecolorname);
-	MCValueRelease(MClinkatts . visitedcolorname);
+	MCMessagePathFinalize();
 	MCB_clearwatches();
 	MCB_clearbreaks(nil);
-	MCU_cleaninserted();
 	while (MCglobals != NULL)
 	{
 		MCVariable *tvar = MCglobals;
@@ -1407,24 +733,17 @@ int X_close(void)
 	delete MCperror;
 	delete MCeerror;
 
-    MCclipboard->Release();
-    MCselection->Release();
-    MCdragboard->Release();
+    MCClipboard::CloseSystemClipboards();
 
-	MCValueRelease(MCshellcmd);
-	MCValueRelease(MCvcplayer);
-	MCValueRelease(MCfiletype);
-	MCValueRelease(MCstackfiletype);
-	MCValueRelease(MCserialcontrolsettings);
+	MCFilesFinalize();
+	MCLegacyFinalize();
+	MCNetworkFinalize();
+	MCSecurityFinalize();
 	
 	MCPrintingFinalize();
 	
     delete MCwidgeteventmanager;
     
-	delete MCsslcertificates;
-	// OXT-Beyond: (MCStringConvertToCString's string: malloc)
-	MCMemoryDeallocate(MCdefaultnetworkinterface);
-	
 #if defined(MCSSL) && !defined(_MOBILE)
 	ShutdownSSL();
 #endif
@@ -1439,33 +758,19 @@ int X_close(void)
 
 	MCS_shutdown();
 	delete MCundos;
-	while (MCcur_effects != NULL)
-	{
-		MCEffectList *veptr = MCcur_effects;
-        MCcur_effects = MCcur_effects->getnext();
-		delete veptr;
-	}
+	MCEffectsFinalize();
 
-	if (MCcurtheme != NULL)
-		MCcurtheme -> unload();
-	delete MCcurtheme;
+	MCThemeClose();
 
 	MCValueRelease(MCenvironmentvariables);
 	MCenvironmentvariables = nil;
 
     // SN-2015-07-17: [[ CommandArguments ]] Clean up the memory
-    MCValueRelease(MCcommandname);
-    MCcommandname = NULL;
-    MCValueRelease(MCcommandarguments);
-    MCcommandarguments = NULL;
+    MCEngineCloseCommandLine();
 
-	// Cleanup the cursors array - *before* we close the screen!!
+	// Cleanup the cursors - *before* we close the screen!!
 	if (MCModeMakeLocalWindows())
-		for(uint32_t i = 0; i < PI_NCURSORS; i++)
-		{
-			MCscreen -> freecursor(MCcursors[i]);
-			MCcursors[i] = nil;
-		}
+		MCCursorsFinalize();
 
 #ifdef _LINUX_DESKTOP
 	// VALGRIND: Still causing a single invalid memory
@@ -1481,14 +786,6 @@ int X_close(void)
     MCValueRelease(MClicenseparameters . license_name);
     MCValueRelease(MClicenseparameters . license_organization);
 	MCValueRelease(MClicenseparameters . addons);
-
-
-
-	// Cleanup the startup stacks list
-	for(uint4 i = 0; i < MCnstacks; ++i)
-		MCValueRelease(MCstacknames[i]);
-
-	delete[] MCstacknames; /* allocated with new[] */
 
 	// Cleanup the parentscript stuff
 	MCParentScript::Cleanup();
@@ -1517,49 +814,41 @@ int X_close(void)
 	
 	MCU_finalize_names();
 	
-	if (MCsysencoding != nil)
-		delete[] MCsysencoding; /* Allocated with new[] */
-
     if (kMCSystemLocale != nil)
         MCLocaleRelease(kMCSystemLocale);
     if (kMCBasicLocale != nil)
         MCLocaleRelease(kMCBasicLocale);
     
-    if (MCappcodepath != nullptr)
-        MCValueRelease(MCappcodepath);
-    // OXT-Beyond: the crash handler (dsklnx.cpp, print_crash_message)
-    // reads MCcmd to name the engine, and a crash can come after this
-    // point (a library's destructor, as exit() runs). Left pointing at
-    // the freed string, MCcmd made the handler crash in its turn about
-    // one time in three: no "exiting on signal" line, and the status of
-    // a second SIGSEGV (139) in place of a crash's 255. Nothing reads
-    // either path after this, so both are cleared as they are released.
-    MCappcodepath = nullptr;
-    if (MCcmd != nullptr)
-        MCValueRelease(MCcmd);
-    MCcmd = nullptr;
+    MCStartupFinalize();
     
     MCValueRelease(MClogmessage);
     
-	return MCretcode;
+	return MCEngineGetExitStatus();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
+uint32_t MCActionsRequired::s_mask = 0;
+
+void MCActionsInitialize(void)
+{
+    MCActionsRequired::s_mask = 0;
+}
+
 void MCActionsDoRunSome(uint32_t p_mask)
 {
     uint32_t t_actions;
-    t_actions = MCactionsrequired & p_mask;
+    t_actions = MCActionsRequired::s_mask & p_mask;
     
     if ((t_actions & kMCActionsDrainDeletedObjects) != 0)
     {
-        MCactionsrequired &= ~kMCActionsDrainDeletedObjects;
+        MCActionsRequired::s_mask &= ~kMCActionsDrainDeletedObjects;
         MCDeletedObjectsDoDrain();
     }
     
     if ((t_actions & kMCActionsUpdateScreen) != 0)
     {
-        MCactionsrequired &= ~kMCActionsUpdateScreen;
+        MCActionsRequired::s_mask &= ~kMCActionsUpdateScreen;
         MCRedrawDoUpdateScreen();
     }
 
@@ -1567,7 +856,7 @@ void MCActionsDoRunSome(uint32_t p_mask)
     // (last: it can end the engine)
     if ((t_actions & kMCActionsAnswerEndSignal) != 0)
     {
-        MCactionsrequired &= ~kMCActionsAnswerEndSignal;
+        MCActionsRequired::s_mask &= ~kMCActionsAnswerEndSignal;
         MCS_answerendsignalafterstatement();
     }
 #endif

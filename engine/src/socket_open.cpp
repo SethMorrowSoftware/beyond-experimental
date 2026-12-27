@@ -33,10 +33,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "mcerror.h"
 #include "exec.h"
+#include "network-settings.h"
 
 #include "util.h"
 #include "variable.h"
 #include "globals.h"
+#include "startup.h"
 #include "osspec.h"
 
 #include "socket.h"
@@ -44,8 +46,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 extern Boolean wsainit(void);
-extern HWND sockethwnd;
-extern HANDLE g_socket_wakeup;
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -108,9 +108,9 @@ bool MCS_connect_socket(MCSocket *p_socket, struct sockaddr_in *p_addr)
                 return false;
             }
         }
-        if (!t_from_host.IsSet() && MCdefaultnetworkinterface != NULL)
+        if (!t_from_host.IsSet() && MCNetworkConnectionSettings() . default_interface != NULL)
         {
-            if (!MCStringCreateWithCString(MCdefaultnetworkinterface, &t_from_host))
+            if (!MCStringCreateWithCString(MCNetworkConnectionSettings() . default_interface, &t_from_host))
             {
                 p_socket->error = strclone("error parsing the network interface address");
                 p_socket->doclose();
@@ -267,7 +267,7 @@ MCSocket *MCS_open_socket(MCNameRef name, MCNameRef from, Boolean datagram, MCOb
 	if(datagram)
 	{
 		int t_broadcast;
-		t_broadcast = MCallowdatagrambroadcasts ? 1 : 0;
+		t_broadcast = MCNetworkConnectionSettings() . allow_datagram_broadcasts ? 1 : 0;
 		setsockopt(sock, SOL_SOCKET, SO_BROADCAST, (const char *)&t_broadcast, sizeof(t_broadcast));
 	}
 
@@ -336,6 +336,17 @@ void MCS_close_socket(MCSocket *s)
 	MCSocketsUpdateWatch();
 }
 
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+static void set_result_to_last_error(void)
+{
+	int t_error = WSAGetLastError();
+	MCS_seterrno(t_error);
+	char buffer[17 + I4L];
+	sprintf(buffer, "Error %d on socket", t_error);
+	MCresult->copysvalue(buffer);
+}
+#endif
+
 MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean datagram,Boolean secure,Boolean sslverify, MCStringRef sslcertfile)
 {
 	if (!MCS_init_sockets())
@@ -370,11 +381,11 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 	memset((char *)&addr, 0, sizeof(addr));
 	addr.sin_family = AF_INET;
 	
-	if (MCdefaultnetworkinterface != NULL)
+	if (MCNetworkConnectionSettings() . default_interface != NULL)
 	{
-		MCAutoStringRef MCdefaultnetworkinterface_string;
-		if (!MCStringCreateWithCString(MCdefaultnetworkinterface, &MCdefaultnetworkinterface_string) ||
-			!MCS_name_to_sockaddr(*MCdefaultnetworkinterface_string, addr))
+		MCAutoStringRef t_interface;
+		if (!MCStringCreateWithCString(MCNetworkConnectionSettings() . default_interface, &t_interface) ||
+			!MCS_name_to_sockaddr(*t_interface, addr))
 		{
 			MCresult->sets("can't resolve network interface");
 			MCS_destroy_socket(sock);
@@ -389,14 +400,9 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 
 	if (bind(sock, (struct sockaddr *)&addr, sizeof(addr))
-	        || (!datagram && listen(sock, SOMAXCONN))
-	        || (!MCnoui && WSAAsyncSelect(sock, sockethwnd, WM_USER, datagram ? FD_READ : FD_ACCEPT))
-			|| (MCnoui && WSAEventSelect(sock, g_socket_wakeup, datagram ? FD_READ : FD_ACCEPT)))
+	        || (!datagram && listen(sock, SOMAXCONN)))
 	{
-		MCS_seterrno(WSAGetLastError());
-		char buffer[17 + I4L];
-		sprintf(buffer, "Error %d on socket", WSAGetLastError());
-		MCresult->copysvalue(buffer);
+		set_result_to_last_error();
 		MCS_destroy_socket(sock);
 		return NULL;
 	}
@@ -433,7 +439,17 @@ MCSocket *MCS_accept(uint2 port, MCObject *object, MCNameRef message, Boolean da
 	if (!MCNameCreateWithNativeChars(*t_port_chars, t_length, &t_portname))
         return nil;
     
-	return new MCSocket(*t_portname, NULL, object, message, datagram, sock, True, False, secure);
+	MCSocket *t_socket = new MCSocket(*t_portname, NULL, object, message, datagram, sock, True, False, secure);
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
+	// (one that has come since listen() is told of, too)
+	if (!t_socket->askfor(datagram ? FD_READ : FD_ACCEPT))
+	{
+		set_result_to_last_error();
+		delete t_socket;
+		return NULL;
+	}
+#endif
+	return t_socket;
 }
 
 // MM-2014-02-12: [[ SecureSocket ]] New secure socket command. If socket is not already secure, flag as secure to ensure future communications are encrypted.

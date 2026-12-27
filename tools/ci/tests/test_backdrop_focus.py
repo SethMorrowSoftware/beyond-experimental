@@ -37,7 +37,7 @@ sys.path.insert(0, CI)
 
 import backdrop_focus_check as bfc  # noqa: E402
 
-ENGINE = os.path.join(REPO, 'engine', 'src', 'lnxdclnx.cpp')
+ENGINE = os.path.join(REPO, 'engine', 'src', 'lnx-events.cpp')
 IDE_LIBRARY = os.path.join(REPO, 'ide', 'Toolset', 'libraries', 'revidelibrary.8.livecodescript')
 LINUX_WORKFLOW = os.path.join(REPO, '.github', 'workflows', 'build-linux.yml')
 
@@ -76,14 +76,17 @@ def statements(text):
 class EngineGivesTheKeyboardOn(unittest.TestCase):
     def setUp(self):
         self.text = read(ENGINE)
-        m = re.search(r'case GDK_FOCUS_CHANGE:(.*?)case GDK_KEY_PRESS:', self.text, re.S)
-        self.focus = m.group(1)
-        m = re.search(r'case GDK_KEY_PRESS:(.*?)case GDK_ENTER_NOTIFY:', self.text, re.S)
-        self.keys = m.group(1)
+        self.keys = self.method('HandleKey')
+
+    def method(self, name):
+        """The text of a method of MCScreenDC, from its first line to its end."""
+        m = re.search(r'^void MCScreenDC::%s\(.*?^\}' % name, self.text, re.M | re.S)
+        self.assertIsNotNone(m, 'no MCScreenDC::%s' % name)
+        return m.group(0)
 
     def test_focus_in_backdrop_goes_on_to_a_stack(self):
-        gained = self.focus.split('// Focus was lost.')[0]
-        self.assertRegex(gained, r't_event->focus_change\.window == backdrop')
+        gained = self.method('HandleFocusIn')
+        self.assertRegex(gained, r'p_event\.window == backdrop')
         self.assertIn('backdrop_focus_target()', gained)
         self.assertIn('setinputfocus(t_target)', gained)
         # and the stack has the keyboard focus at once, whether or not the
@@ -95,9 +98,9 @@ class EngineGivesTheKeyboardOn(unittest.TestCase):
 
     def test_keys_of_backdrop_go_to_a_stack(self):
         self.assertIn('backdrop_focus_target()', self.keys)
-        self.assertIn('MCdispatcher->wkdown(t_key_window', self.keys)
-        self.assertIn('MCdispatcher->wkup(t_key_window', self.keys)
-        self.assertNotIn('MCdispatcher->wkdown(t_event->key.window', self.keys)
+        self.assertIn('MCdispatcher->wkdown(t_window', self.keys)
+        self.assertIn('MCdispatcher->wkup(t_window', self.keys)
+        self.assertNotIn('MCdispatcher->wkdown(p_event.window', self.keys)
 
     def test_target_only_when_a_stack_is_on_the_screen(self):
         target = re.search(r'static Window backdrop_focus_target\(void\)\n\{(.*?)\n\}', self.text, re.S).group(1)

@@ -50,7 +50,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "license.h"
 #include "globals.h"
+#include "inputstate.h"
+#include "menustate.h"
+#include "toolstate.h"
+#include "templateobjects.h"
+#include "cursors.h"
+#include "engine-settings.h"
 #include "diagnostics.h"
+#include "exec.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "mode.h"
 #include "redraw.h"
@@ -75,7 +83,7 @@ void MCStack::setidlefunc(void (*newfunc)())
 {
 	idlefunc = newfunc;
 	hashandlers |= HH_IDLE;
-	MCscreen->addtimer(this, MCM_idle, MCidleRate);
+	MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 }
 
 // MW-2014-10-24: [[ Bug 13796 ]] Separate script setting from commandline from other cases.
@@ -124,7 +132,8 @@ void MCStack::checkdestroy()
                 MCtodestroy -> add(this);
 			}
 	}
-	else if (!MCdispatcher -> is_transient_stack(this))
+	// (The templateStack is on nothing)
+	else if (parent && !MCdispatcher -> is_transient_stack(this))
 	{
 		MCStack *sptr = parent.GetAs<MCStack>();
 		sptr->checkdestroy();
@@ -213,26 +222,11 @@ void MCStack::configure(Boolean user)
 		foreachchildstack(_MCStackConfigureCallback, nil);
 }
 
-void MCStack::seticonic(Boolean on)
-{
-	if (on && !(state & CS_ICONIC))
-	{
-		MCiconicstacks++;
-		state |= CS_ICONIC;
-	}
-	else if (!on && (state & CS_ICONIC))
-		{
-			MCiconicstacks--;
-			state &= ~CS_ICONIC;
-		}
-}
-
 void MCStack::iconify()
 {
-	if (!(state & CS_ICONIC))
+	if (changestate(true, CS_ICONIC))
     {
         MCtooltip->cleartip();
-        seticonic(true);
 		MCstacks->top(NULL);
 		redrawicon();
 		curcard->message(MCM_iconify_stack);
@@ -241,9 +235,8 @@ void MCStack::iconify()
 
 void MCStack::uniconify()
 {
-	if (state & CS_ICONIC)
+	if (changestate(false, CS_ICONIC))
 	{
-		seticonic(false);
 		MCstacks->top(this);
 		curcard->message(MCM_uniconify_stack);
 		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
@@ -337,7 +330,7 @@ Boolean MCStack::isediting()
 
 Tool MCStack::gettool(MCObject *optr) const
 {
-	if (MCcurtool == T_HELP)
+	if (MCToolsGetCurrent() == T_HELP)
 		return T_HELP;
 
 	// MW-2008-01-30: [[ Bug 5749 ]] Recurse up the object tree to see if any
@@ -345,17 +338,17 @@ Tool MCStack::gettool(MCObject *optr) const
 	//   force browse mode.
     // AL-2014-01-14: [[ Bug 11419 ]] Allow graphic drawing to begin in non-selectable regions.
     // AL-2014-01-23: [[ Bug 11702 ]] Change in cantSelect behavior makes it possible to create graphics on IDE stacks.
-	if (mode == WM_TOP_LEVEL && (MCcurtool != T_POINTER || optr -> isselectable()))
-		return MCcurtool;
+	if (mode == WM_TOP_LEVEL && (MCToolsGetCurrent() != T_POINTER || optr -> isselectable()))
+		return MCToolsGetCurrent();
 
 	return T_BROWSE;
 }
 
 void MCStack::hidecursor()
 {
-	if (MCmousestackptr.IsBoundTo(this))
+	if (MCInputGetMouseStack() == this)
 	{
-		cursor = MCcursors[PI_NONE];
+		cursor = MCCursorsGetStandard(PI_NONE);
 		MCscreen->setcursor(window, cursor);
 	}
 }
@@ -365,11 +358,7 @@ void MCStack::setcursor(MCCursorRef newcursor, Boolean force)
 	if (window == NULL && MCModeMakeLocalWindows())
 		return;
 	
-	if (MCwatchcursor)
-		newcursor = MCcursors[PI_WATCH];
-	else
-		if (MCcursor != nil)
-			newcursor = MCcursor;
+	newcursor = MCCursorsChoose(newcursor);
 	if (force || cursor != newcursor)
 	{
 		cursor = newcursor;
@@ -381,7 +370,7 @@ MCCursorRef MCStack::getcursor()
 {
 	Tool t;
 	if (controls != NULL && controls->gettype() == CT_MAGNIFY)
-		t = MCcurtool;
+		t = MCToolsGetCurrent();
 	else
 		t = gettool(this);
 	uint2 cindex;
@@ -433,13 +422,10 @@ MCCursorRef MCStack::getcursor()
 		if (ibeam)
 			cindex = PI_IBEAM;
 		else
-			if (MCdefaultcursorid)
-				return MCdefaultcursor;
-			else
-				cindex = PI_HAND;
+			return MCCursorsGetDefault();
 		break;
 	}
-	return MCcursors[cindex];
+	return MCCursorsGetStandard(cindex);
 }
 
 void MCStack::resetcursor(Boolean force)
@@ -449,9 +435,8 @@ void MCStack::resetcursor(Boolean force)
 
 void MCStack::clearcursor(void)
 {
-	for(uint32_t i = 0; i < PI_NCURSORS; i++)
-		if (MCcursors[i] == cursor)
-			cursor = nil;
+	if (MCCursorsIsStandard(cursor))
+		cursor = nil;
 }
 
 void MCStack::setibeam()
@@ -628,8 +613,8 @@ Boolean MCStack::takewindow(MCStack *sptr)
     
 	mode_takewindow(sptr);
 	
-	if (MCmousestackptr.IsBoundTo(sptr))
-		MCmousestackptr = this;
+	if (MCInputGetMouseStack() == sptr)
+		MCInputSetMouseStack(this);
 	start_externals();
     
 #ifdef _MOBILE
@@ -690,26 +675,30 @@ void MCStack::kfocusset(MCControl *target)
 	// A handler of the messages about the focus may delete the target or the stack
 	MCObjectKeeper t_keeper(this);
 	t_keeper.keep(target);
-	if (MCactivefield && target != NULL && MCactivefield != target)
+	MCField *t_active = MCField::getactive();
+	if (t_active != nil && target != NULL && t_active != target)
 	{
-		MCactivefield->unselect(False, True);
-		if (MCactivefield)
+		t_active->unselect(False, True);
+		
+		// (It is not the active one any more unless it has the focus)
+		t_active = MCField::getactive();
+		if (t_active != nil)
         {
-			if (MCactivefield->getstack() == this)
+			if (t_active->getstack() == this)
 				curcard->kunfocus();
 			else
             {
-				if (MCactivefield->getstack()->state & CS_KFOCUSED)
-					MCactivefield->getstack()->kunfocus();
+				if (t_active->getstack()->state & CS_KFOCUSED)
+					t_active->getstack()->kunfocus();
 				else
-					MCactivefield->unselect(True, True);
+					t_active->unselect(True, True);
             }
 
         }
 		if (isdeleted())
 			return;
 	}
-	if (MCactivefield && target != NULL)
+	if (MCField::getactive() != nil && target != NULL)
 	{
 		curcard->kfocus();
 		MCstacks -> ensureinputfocus(window);
@@ -736,7 +725,7 @@ MCStack *MCStack::clone()
 	/* UNCHECKED */ MCStackSecurityCopyStack(this, newsptr);
 	MCdispatcher->appendstack(newsptr);
 	newsptr->parent = MCdispatcher->gethome();
-	if (this != MCtemplatestack || (rect.x == 0 && rect.y == 0))
+	if (this != MCTemplatesGetStack() || (rect.x == 0 && rect.y == 0))
 	{
 		newsptr->positionrel(MCdefaultstackptr->rect, OP_CENTER, OP_MIDDLE);
 		newsptr->rect.x += MCcloneoffset;
@@ -876,6 +865,12 @@ void MCStack::ungroup(MCGroup *source)
 	source->getcontrols();
 	if (!curcard->removecontrol(source, False, True))
 		return;
+	// (A shared group that relayer has put into a group of another card comes out of it)
+	if (source->isshared() && getgroupwith(source) != nullptr)
+	{
+		removecontrol(source);
+		appendcontrol(source);
+	}
 
 	// The controls that wait for their turn stay with the group
 	MCCardHandle t_card = curcard->GetHandle();
@@ -907,9 +902,8 @@ void MCStack::ungroup(MCGroup *source)
 
 	if (!source->isdeleted())
 	{
-		MCControl *cptr = source;
-		cptr->remove(controls);
-		source->insertto(MCsavegroupptr);
+		removecontrol(source);
+		source->keepasungrouped();
 		source->setparent(this);
 	}
 
@@ -959,6 +953,7 @@ void MCStack::startedit(MCGroup *group)
 	while (curcard != t_card);
 
 	MCscreen->cancelmessageobject(curcard, NULL);
+	group->rejoinstack();
 	editing = group;
 
 	// Save the current list of object references and cards
@@ -1004,6 +999,22 @@ void MCStack::startedit(MCGroup *group)
 	dirtywindowname();
 }
 
+// Whether a control is one of a list of a stack or a group
+static bool isinlist(MCControl *p_control, MCControl *p_list)
+{
+	if (p_list == NULL)
+		return false;
+	MCControl *t_control = p_list;
+	do
+	{
+		if (t_control == p_control)
+			return true;
+		t_control = t_control->next();
+	}
+	while (t_control != p_list);
+	return false;
+}
+
 void MCStack::stopedit()
 {
 	if (editing == NULL)
@@ -1019,15 +1030,29 @@ void MCStack::stopedit()
 	if (editing == NULL)
 		return;
 
-	MCObjptr *clist = curcard->getrefs();
-	MCControl *oldcontrols = controls;
-	controls = NULL;
-	while (oldcontrols != NULL)
+	// The group takes back what is on its card, in the order that it has there. What
+	// is not on it any more, as a group that was removed from the card, stays with the
+	// stack, as it does when it is removed from any other card.
+	MCControl *t_controls = NULL;
+	MCObjptr *t_refs = curcard->getobjptrs();
+	if (t_refs != NULL)
 	{
-		clist->getref()->remove(oldcontrols);
-		clist->getref()->appendto(controls);
-		clist = clist->next();
+		MCObjptr *t_ref = t_refs;
+		do
+		{
+			MCControl *t_control = t_ref->getref();
+			// (A shared group can be on it, and in a group or with the other cards)
+			if (t_control != NULL && (t_control->gettype() != CT_GROUP || !static_cast<MCGroup *>(t_control)->isshared() || isinlist(t_control, controls)))
+			{
+				t_control->remove(controls);
+				t_control->appendto(t_controls);
+			}
+			t_ref = t_ref->next();
+		}
+		while (t_ref != t_refs);
 	}
+	MCControl *t_others = controls;
+	controls = t_controls;
 	
 	// MW-2007-05-07: [[ Bug 4866 ]] It seems computeminrect can cause the parents of controls to be reset
 	//   Swapping these two calls around fixes this crash - although I'm not 100% happy with this.
@@ -1035,6 +1060,12 @@ void MCStack::stopedit()
 	editing->computeminrect(False);
 	editing->setcontrols(controls);
 	controls = savecontrols;
+	while (t_others != NULL)
+	{
+		MCControl *t_control = t_others->remove(t_others);
+		t_control->setparent(this);
+		t_control->appendto(controls);
+	}
 	cards = savecards;
 	MCObject *oldcard = curcard;
 	curcard = savecard;
@@ -1065,20 +1096,20 @@ void MCStack::updatemenubar()
 	if (s_updating_menubar)
 		return;
 	
-	if (opened && state & CS_KFOCUSED && !MClockmenus)
+	if (opened && state & CS_KFOCUSED && !MCMenusAreLocked())
 	{
 		s_updating_menubar = true;
 		
 		if (!hasmenubar() || (state & CS_EDIT_MENUS
 			&& mode < WM_PULLDOWN && mode != WM_PALETTE)
-			|| (gettool(this) != T_BROWSE && MCdefaultmenubar))
+			|| (gettool(this) != T_BROWSE && MCMenusGetDefaultMenubar() != nil))
 		{
-			MCmenubar = nil;
+			MCMenusSetMenubar(nil);
 		}
 		
 		else
 		{
-			MCmenubar = MCObjectCast<MCGroup>(getobjname(CT_GROUP, (getmenubar())));
+			MCMenusSetMenubar(MCObjectCast<MCGroup>(getobjname(CT_GROUP, (getmenubar()))));
 		}
 		MCscreen->updatemenubar(False);
 		s_updating_menubar = false;
@@ -1200,13 +1231,13 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 				// the engine, as Linux's does, nothing was drawn here, and
 				// the arrow was black on a black bar
 				bool t_themed;
-				t_themed = MCcurtheme != nil &&
-					MCcurtheme -> drawmenubackground(context, dirty, curcard -> getrect(), false);
+				t_themed = MCThemeGetCurrent() != nil &&
+					MCThemeGetCurrent() -> drawmenubackground(context, dirty, curcard -> getrect(), false);
 				if (!t_themed)
 				{
 					// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 
-					//if ( MClook == LF_WIN95 && MCcurtheme != NULL )
+					//if ( MCThemeGetLook() == LF_WIN95 && MCThemeGetCurrent() != NULL )
 					if ( IsNativeWin() )
 						MCU_set_rect(dirty, DEFAULT_BORDER - 1, DEFAULT_BORDER - 1,
 									 rect.width - DEFAULT_BORDER,
@@ -1247,8 +1278,8 @@ void MCStack::clipmenu(MCContext *context, MCRectangle &crect)
 				MCRectangle dirty;
 					MCU_set_rect(dirty, 0, rect.height - MENU_ARROW_SIZE, rect.width, MENU_ARROW_SIZE);
 				bool t_themed;
-				t_themed = MCcurtheme != nil &&
-					MCcurtheme -> drawmenubackground(context, dirty, curcard -> getrect(), false);
+				t_themed = MCThemeGetCurrent() != nil &&
+					MCThemeGetCurrent() -> drawmenubackground(context, dirty, curcard -> getrect(), false);
 				if (!t_themed)
 				{
 					// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
@@ -1468,7 +1499,7 @@ MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term
 
 	if (cards == NULL)
 	{
-		curcard = cards = MCtemplatecard->clone(False, False);
+		curcard = cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
 
@@ -1610,7 +1641,7 @@ MCCard *MCStack::getchildbyordinal(Chunk_term p_ordinal)
     
 	if (cards == NULL)
 	{
-		curcard = cards = MCtemplatecard->clone(False, False);
+		curcard = cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
 
@@ -1683,7 +1714,7 @@ MCCard *MCStack::getchildbyid(uinteger_t p_id)
 {
     if (cards == NULL)
 	{
-		curcard = cards = MCtemplatecard->clone(False, False);
+		curcard = cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
     
@@ -1723,7 +1754,7 @@ MCCard *MCStack::getchildbyname(MCNameRef p_name)
 {
     if (cards == NULL)
 	{
-		curcard = cards = MCtemplatecard->clone(False, False);
+		curcard = cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
     
@@ -2205,6 +2236,35 @@ void MCStack::reopenwindow()
 		openwindow(mode >= WM_PULLDOWN);
 }
 
+// What the stack's window is made with has changed: it gets another one, now
+// or, when the stack is closed, as it opens. A closed stack keeps its window,
+// and that one had what it was made with when the stack opened again
+void MCStack::remakewindow()
+{
+	if (opened)
+		reopenwindow();
+	else if (window != NULL && !(state & CS_FOREIGN_WINDOW))
+	{
+		stop_externals();
+		destroywindow();
+		MCValueAssign(titlestring, kMCEmptyString);
+	}
+}
+
+// Brings what comes up at p_place (a menu, a popup, a tooltip) to the screen of that place,
+// where the most of it would be on another
+static void bring_to_display_of(const MCRectangle& p_place, MCRectangle& x_rect)
+{
+	MCDisplay t_display, t_other;
+	if (!MCscreen -> getnearestdisplay(p_place, t_display) ||
+		!MCscreen -> getnearestdisplay(x_rect, t_other) || t_other . index == t_display . index)
+		return;
+
+	const MCRectangle& t_room = t_display . workarea;
+	x_rect . x = MCU_max(t_room . x, MCU_min(x_rect . x, t_room . x + t_room . width - x_rect . width));
+	x_rect . y = MCU_max(t_room . y, MCU_min(x_rect . y, t_room . y + t_room . height - x_rect . height));
+}
+
 Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *parentptr, Window_position wpos,  Object_pos walign)
 {
 	if (state & (CS_IGNORE_CLOSE | CS_NO_FOCUS | CS_DELETE_STACK))
@@ -2303,6 +2363,10 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	}
 #endif
 
+	// (A stack that opens in another way gets another window)
+	if (wm != mode || parentptr != NULL)
+		m_view_keeps_window = false;
+
 	if (state & CS_FOREIGN_WINDOW)
 		mode = wm;
 	if ((wm != mode || parentptr != NULL) && window != NULL)
@@ -2342,6 +2406,9 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
     }
     
 	MCRectangle trect;
+	// Where a menu, a popup or a tooltip is asked for
+	MCRectangle t_place;
+	MCU_set_rect(t_place, rel . x + rel . width / 2, rel . y + rel . height / 2, 1, 1);
 	switch (mode)
 	{
 	case WM_TOP_LEVEL:
@@ -2358,7 +2425,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		{
 			Object_pos wpx = OP_CENTER;
 			Object_pos wpy = OP_MIDDLE;
-			if (!MCaqua)
+			if (!kMCThemeIsAqua)
 			{
 				if (parentptr)
 				{
@@ -2393,7 +2460,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			break;
 		}
 	case WM_OPTION:
-		if (MClook != LF_WIN95)
+		if (MCThemeGetLook() != LF_WIN95)
 		{
 			trect = rel;
 			trect.y -= lasty - (trect.height >> 1);
@@ -2407,14 +2474,11 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	{
 		// MW-2010-09-28: [[ Bug 8585 ]] Make sure we use the 'workarea' of the display. This ensures
 		//   tooltips place nice with the taskbar and other furniture.
-		MCRectangle t_rect;
-		MCU_set_rect(t_rect, rel . x + rel . width / 2, rel . y + rel . height / 2, 1, 1);
-		const MCDisplay *t_display;
-		t_display = MCscreen -> getnearestdisplay(t_rect);
 		// OXT-Beyond: an engine without windows (-ui, the server) has no screen
 		//   to keep a menu on, and it ended here and below. There is room then.
+		MCDisplay t_display;
 		MCRectangle t_workarea;
-		t_workarea = t_display != nil ? t_display -> workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
+		t_workarea = MCscreen -> getnearestdisplay(t_place, t_display) ? t_display . workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
 		if (rel.y + rel.height + rect.height > t_workarea . y + t_workarea . height - MENU_SPACE
 		        && rel.y - rect.height > t_workarea . y + MENU_SPACE)
 			positionrel(rel, OP_ALIGN_LEFT, OP_TOP);
@@ -2426,23 +2490,25 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
         if (wpos == WP_ASRECT)
         {
             rect = rel;
+            MCU_set_rect(t_place, rel.x, rel.y, 1, 1);
         }
         else
         {
-            if (!MCmousestackptr)
+            if (MCInputGetMouseStack() == nil)
                 MCscreen->querymouse(trect.x, trect.y);
             else
             {
                 //WEBREV
                 // IM-2013-10-09: [[ FullscreenMode ]] Reimplement using MCStack::stacktogloballoc
                 MCPoint t_globalloc;
-                t_globalloc = MCmousestackptr->stacktogloballoc(MCPointMake(MCmousex, MCmousey));
+                t_globalloc = MCInputGetMouseStack()->stacktogloballoc(MCPointMake(MCInputGetMouseX(), MCInputGetMouseY()));
 
                 trect.x = t_globalloc.x;
                 trect.y = t_globalloc.y;
             }
             trect.width = trect.height = 1;
             positionrel(trect, OP_ALIGN_LEFT, OP_ALIGN_TOP);
+            t_place = trect;
         }
 		break;
 	case WM_CASCADE:
@@ -2460,7 +2526,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	
 	if (cards == NULL)
 	{
-		cards = MCtemplatecard->clone(False, False);
+		cards = MCTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
 	
@@ -2473,7 +2539,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	MCstacks->add(this);
 	
 	curcard->open();
-	if (MCuseprivatecmap)
+	if (MCLegacyUsesPrivateColors())
 		MCscreen->setcmap(this);
 	
 	// MW-2011-09-12: [[ MacScroll / Bug 5268 ]] Make sure the scroll of the stack
@@ -2505,7 +2571,12 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	// "bind" the stack's rect... Or in other words, make sure its within the 
 	// screens (well viewports) working area.
 	if (!(flags & F_FORMAT_FOR_PRINTING) && !(state & CS_BEEN_MOVED))
+	{
+		if ((mode >= WM_PULLDOWN && mode <= WM_COMBO) || mode == WM_TOOLTIP)
+			bring_to_display_of(t_place, rect);
 		MCscreen->boundrect(rect, (!(flags & F_DECORATIONS) || decorations & WD_TITLE), mode, getflag(F_RESIZABLE));
+	}
+	const MCRectangle t_as_placed = rect;
 	
 	state |= CS_NO_FOCUS;
 	if (flags & F_DYNAMIC_PATHS)
@@ -2567,7 +2638,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
     // PM-2014-10-13: [[ Bug 13569 ]] after any messages are sent, attach all players previously detached
     MCPlayer::AttachPlayers(curcard -> getstack());
 #endif
-	if (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || (mode == WM_OPTION && MClook != LF_WIN95))
+	if (mode == WM_PULLDOWN || mode == WM_POPUP || mode == WM_CASCADE || (mode == WM_OPTION && MCThemeGetLook() != LF_WIN95))
 	{
 		// MW-2014-03-12: [[ Bug 11914 ]] Only fiddle with scrolling and such
 		//   if this is an engine menu.
@@ -2576,19 +2647,19 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		
 		int2 oldy = rect.y;
 
-		const MCDisplay *t_display;
-		
 		// TS-2008-01-21 : [[Bug 5566 - Handler menu not standard and blocking other menus ]]
 		// Find the middle of the menu (in absolute screen co-ords)
 		bool t_fullscreen_menu ;
 		t_fullscreen_menu = false ;
 
-		MCRectangle t_nearest;
-		MCU_set_rect(t_nearest, rect . x + rect . width / 2, rect . y + rect . height / 2, 1, 1);
-		t_display = MCscreen -> getnearestdisplay(t_nearest);
+		// (A handler of the messages above may have taken it to another screen)
+		MCRectangle t_nearest = t_place;
+		if (!MCU_equal_rect(rect, t_as_placed))
+			MCU_set_rect(t_nearest, rect . x + rect . width / 2, rect . y + rect . height / 2, 1, 1);
 
+		MCDisplay t_display;
 		MCRectangle t_workarea;
-		t_workarea = t_display != nil ? t_display -> workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
+		t_workarea = MCscreen -> getnearestdisplay(t_nearest, t_display) ? t_display . workarea : MCRectangleMake(0, 0, INT16_MAX, INT16_MAX);
 		
 		// Make sure that we are not starting our menu off the top of the screen.
 		if (rect . y < t_workarea . y + MENU_SPACE)
@@ -2696,9 +2767,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 	}
 
 
-	state |= CS_ISOPENING;
 	setgeom();
-	state &= ~CS_ISOPENING;
 	
 	// MW-2011-08-18: [[ Redraw ]] Use global screen lock
 	MCRedrawUnlockScreen();
@@ -2709,7 +2778,7 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		// MW-2007-09-11: [[ Bug 5139 ]] Don't add activity to recent cards if the stack is an
 		//   IDE stack.
 		if ((mode == WM_TOP_LEVEL || mode == WM_TOP_LEVEL_LOCKED) && !m_is_ide_stack)
-			MCrecent->addcard(curcard);
+			MCRecentCardsAdd(curcard);
 
 		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
 		dirtyall();
@@ -2732,15 +2801,10 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 		dirtyall();
 
 		openwindow(mode >= WM_PULLDOWN);
-		state |= CS_ISOPENING;
 		if (state & CS_BEEN_MOVED)
 			setgeom();
-		state &= ~CS_ISOPENING;
 		if (mode <= WM_SHEET)
 		{
-			MCscreen->waitconfigure(window);
-			MCscreen->waitreparent(window);
-
 			// MW-2009-09-09: If this is a plugin window, then we need to send a resizeStack
 			//   as we have no control over the size of the window...
 			view_configure(window != NULL ? False : True);
@@ -2783,8 +2847,8 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
 			{
 				while (opened &&
                        (mode == WM_MODAL || mode == WM_SHEET) &&
-                       !MCquit &&
-                       !MCabortscript)
+                       !MCEngineIsQuitting() &&
+                       !MCEngineAreScriptsAborted())
 				{
 					MCU_resetprops(True);
 					// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.
@@ -2798,8 +2862,8 @@ Exec_stat MCStack::openrect(const MCRectangle &rel, Window_mode wm, MCStack *par
                     }
 				}
 				mode_closeasdialog();
-				if (MCquit)
-					MCabortscript = False;
+				if (MCEngineIsQuitting())
+					MCEngineEndAbort();
 			}
 
             // If there was no error, make sure the mode is reset to closed so
@@ -3229,7 +3293,7 @@ void MCStack::view_surface_redrawwindow(MCStackSurface *p_surface, MCGRegionRef 
 	MCTileCacheRef t_tilecache;
 	t_tilecache = view_gettilecache();
 	
-    // SN-2014-08-25: [[ Bug 13187 ]] MCplayers's syncbuffering relocated
+    // SN-2014-08-25: [[ Bug 13187 ]] The players' syncbuffering relocated
     MCPlayer::SyncPlayers(this, nil);
 	if (t_tilecache == nil || !MCTileCacheIsValid(t_tilecache))
 	{
@@ -3409,7 +3473,7 @@ MCGFloat MCStack::getdevicescale(void) const
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2013-10-08: [[ FullscreenMode ]] Ensure rect of resizable stacks is within min/max width & height
-MCRectangle MCStack::constrainstackrect(const MCRectangle &p_rect)
+MCRectangle MCStack::constrainstackrect(const MCRectangle &p_rect) const
 {
 	if (!getflag(F_RESIZABLE))
 		return p_rect;

@@ -64,6 +64,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "templateobjects.h"
+#include "dragdrop.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "context.h"
 
@@ -358,9 +362,10 @@ bool MCCard::movefocus(MCObjptr *p_next)
 		kfocused = NULL;
 		if (oldkfocused != NULL)
 		{
-			if (oldkfocused->getref() == MCactivefield
-			        && !MCactivefield->getflag(F_LIST_BEHAVIOR))
-				MCactivefield->unselect(False, True);
+			MCField *t_active = MCField::getactive();
+			if (t_active != nil && oldkfocused->getref() == t_active
+			        && !t_active->getflag(F_LIST_BEHAVIOR))
+				t_active->unselect(False, True);
 			// MW-2014-08-12: [[ Bug 13167 ]] Sync the view focus before the engine state
 			//   (otherwise the engine state can change due to script).
 			MCscreen -> controllostfocus(getstack(), oldkfocused -> getid());
@@ -510,12 +515,11 @@ void MCCard::mdrag(void)
 	if (mfocused != NULL)
 	{
 		mfocused -> getref() -> mdrag();
-		//MCdragtargetptr = mfocused -> getref();
 	}
 	else
 	{
 		message(MCM_drag_start);
-		MCdragtargetptr = this;
+		MCDragDropSetCandidate(this);
 	}
 }
 
@@ -737,7 +741,7 @@ void MCCard::mfocustake(MCControl *target)
 				munfocus();
 				mfocused = newmfocused;
 			}
-			mfocused->getref()->mfocus(MCmousex, MCmousey);
+			mfocused->getref()->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 			return;
 		}
 		newmfocused = newmfocused->next();
@@ -772,7 +776,7 @@ Boolean MCCard::mdown(uint2 which)
 	MCtooltip->closetip();
 	MCControl *cptr = NULL;
 
-	MCclickfield = nil;
+	MCField::forgetclicked();
 	mgrabbed = True;
 	if (mfocused != NULL)
 	{
@@ -783,14 +787,14 @@ Boolean MCCard::mdown(uint2 which)
         MCControl *t_child_oldfocused = getmfocused();
         if (t_child_oldfocused != NULL &&
             t_child_oldfocused -> handlesmessage(MCM_mouse_still_down))
-            MCscreen->addtimer(t_child_oldfocused, MCM_idle, MCidleRate);
+            MCscreen->addtimer(t_child_oldfocused, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 
 		if (!mfocused->getref()->mdown(which)
 		        && getstack()->gettool(this) == T_BROWSE)
 		{
             message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 		}
-		if (!(MCbuttonstate & (0x1L << (which - 1))))
+		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 		{
 			Boolean oldstate = MClockmessages;
 			MClockmessages = True;
@@ -804,7 +808,7 @@ Boolean MCCard::mdown(uint2 which)
 	{
         // AL-2013-01-14: [[ Bug 11343 ]] Add timer to the card if it handles mouseStillDown in the behavior chain.
         if (handlesmessage(MCM_mouse_still_down))
-            MCscreen->addtimer(this, MCM_idle, MCidleRate);
+            MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
         
 		switch (which)
 		{
@@ -823,7 +827,7 @@ Boolean MCCard::mdown(uint2 which)
 				MCscreen -> closeIME();
 #endif
 				message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
-				if (!(MCbuttonstate & (0x1L << (which - 1))))
+				if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 				{
 					Boolean oldstate = MClockmessages;
 					MClockmessages = True;
@@ -840,32 +844,32 @@ Boolean MCCard::mdown(uint2 which)
 				//   won't be sent.
 				MCexitall = False;
 
-				if (!(MCmodifierstate & MS_SHIFT))
+				if (!(MCInputGetModifiers() & MS_SHIFT))
 					MCselected->clear(True);
 				state |= CS_SIZE;
-				startx = MCmousex;
-				starty = MCmousey;
+				startx = MCInputGetMouseX();
+				starty = MCInputGetMouseY();
 				MCU_set_rect(selrect, startx, starty, 1, 1);
 				break;
 			case T_HELP:
 				break;
 			case T_BUTTON:
-				cptr = new (nothrow) MCButton(*MCtemplatebutton);
+				cptr = new (nothrow) MCButton(*MCTemplatesGetButton());
 				break;
 			case T_SCROLLBAR:
-				cptr = new (nothrow) MCScrollbar(*MCtemplatescrollbar);
+				cptr = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
 				break;
 			case T_PLAYER:
-				cptr = new (nothrow) MCPlayer(*MCtemplateplayer);
+				cptr = new (nothrow) MCPlayer(*MCTemplatesGetPlayer());
 				break;
 			case T_GRAPHIC:
-				cptr = new (nothrow) MCGraphic(*MCtemplategraphic);
+				cptr = new (nothrow) MCGraphic(*MCTemplatesGetGraphic());
 				break;
 			case T_FIELD:
-				cptr = new (nothrow) MCField(*MCtemplatefield);
+				cptr = new (nothrow) MCField(*MCTemplatesGetField());
 				break;
 			case T_IMAGE:
-				cptr = new (nothrow) MCImage(*MCtemplateimage);
+				cptr = new (nothrow) MCImage(*MCTemplatesGetImage());
 				break;
 			case T_DROPPER:
 				// IM-2013-09-23: [[ FullscreenMode ]] Get mouse loc in view coordinates
@@ -900,7 +904,7 @@ Boolean MCCard::mdown(uint2 which)
 						while (optr != objptrs);
 					}
 					MCImage *iptr = createimage();
-					iptr->mfocus(MCmousex, MCmousey);
+					iptr->mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 					iptr->mdown(which);
 				}
 				break;
@@ -925,7 +929,7 @@ Boolean MCCard::mdown(uint2 which)
         
 		getstack()->appendcontrol(cptr);
 		mfocused = newcontrol(cptr, False);
-		cptr->create(MCmousex, MCmousey);
+		cptr->create(MCInputGetMouseX(), MCInputGetMouseY());
 	}
 	return True;
 }
@@ -1004,7 +1008,7 @@ Boolean MCCard::doubledown(uint2 which)
 		if (!mfocused->getref()->doubledown(which)
 		        && getstack()->gettool(this) == T_BROWSE)
 			message_with_valueref_args(MCM_mouse_double_down, MCSTR("1"));
-		if (!(MCbuttonstate & (0x1L << (which - 1))))
+		if (!(MCInputGetButtons() & (0x1L << (which - 1))))
 		{
 			Boolean oldstate = MClockmessages;
 			MClockmessages = True;
@@ -1058,7 +1062,7 @@ Boolean MCCard::doubleup(uint2 which)
 				break;
 			case T_POINTER:
 				getstack()->kfocusset(NULL);
-				if (MCmodifierstate & MS_MOD1)
+				if (MCInputGetModifiers() & MS_MOD1)
 					editscript();
 				else
 				{
@@ -1087,7 +1091,7 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 		{
 			Boolean again = False;
 			Tool tool =  getstack()->gettool(this);
-			if (mfocused == NULL && MCbuttonstate)
+			if (mfocused == NULL && MCInputGetButtons())
 			{
 				if (tool == T_BROWSE)
 				{
@@ -1108,7 +1112,7 @@ void MCCard::timer(MCNameRef mptr, MCParameter *params)
 				}
 			}
 			if (again)
-				MCscreen->addtimer(this, MCM_idle, MCidleRate);
+				MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
 		}
 	}
 	else
@@ -1195,13 +1199,21 @@ Boolean MCCard::del(bool p_check_flag)
 			{
 				// OK-2010-02-18: [[Bug 8268]] - If the group's parent is the card being deleted, reset 
 				// its parent to the stack to prevent dangling reference and crash.
-				if (!optr->getref()->getopened() || optr -> getref() -> getparent() == this)
-					optr->getref()->setparent(getstack());
+				// (The card that is open may show it, too)
+				MCControl *cptr = optr->getref();
+				MCCard *t_card = getstack()->getcurcard();
+				if (cptr->getopened() && cptr->getparent() == this && t_card->checkid(cptr->getid()))
+					cptr->setparent(t_card);
+				else if (!cptr->getopened() || cptr->getparent() == this)
+					cptr->setparent(getstack());
 			}
 			else
 			{
                 MCControl *cptr = optr->getref();
                 
+				// (A shared group that is in this one can be on this card as well)
+				if (cptr->gettype() == CT_GROUP)
+					getstack()->removecontentsfromcards(static_cast<MCGroup *>(cptr), this);
                 cptr->removereferences();
 				getstack()->removecontrol(cptr);
                 cptr->scheduledelete();
@@ -1759,6 +1771,8 @@ void MCCard::relayercontrol_remove(MCControl *p_control)
 
 void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 {	
+	removeshared(p_control);
+
 	// Add the control to the card's objptr list.
 	MCObjptr *t_control_ptr;
 	t_control_ptr = new (nothrow) MCObjptr;
@@ -1793,10 +1807,14 @@ void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 
 Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 {
-	if (!opened || (!MCrelayergrouped && optr->getparent()->gettype() == CT_GROUP) || (optr -> getparent() -> gettype() == CT_CARD && optr -> getparent() != this))
+	if (!opened || (!MCInterfaceControlSettings() . relayer_grouped_controls && optr->getparent()->gettype() == CT_GROUP) || (optr -> getparent() -> gettype() == CT_CARD && optr -> getparent() != this))
+		return ES_ERROR;
+	// (While a group is edited, this is the card with what is in it. Neither the group
+	// itself can go there nor one that it is in)
+	if (getstack()->getediting() != nil && getstack()->isingroup(getstack()->getediting(), optr))
 		return ES_ERROR;
 	uint2 oldlayer = 0;
-	if (!MCrelayergrouped)
+	if (!MCInterfaceControlSettings() . relayer_grouped_controls)
 		count(CT_LAYER, CT_UNDEFINED, optr, oldlayer, True);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawLockScreen();
@@ -1812,6 +1830,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 		MCGroup *gptr = (MCGroup *)optr->getparent();
 		gptr->removecontrol((MCControl *)optr, False);
 	}
+	removeshared(optr);
 	MCRedrawUnlockScreen();
 
 	MCObjptr *tptr = objptrs;
@@ -1828,9 +1847,11 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 		while (tptr != objptrs);
 	}
 
-	if (MCrelayergrouped && foundobj != NULL
+	// (A shared group can be on the card and in this one as well: not into that)
+	if (MCInterfaceControlSettings() . relayer_grouped_controls && foundobj != NULL
 	        && (foundobj->gettype() == CT_GROUP
-	            || foundobj->getparent()->gettype() == CT_GROUP))
+	            || foundobj->getparent()->gettype() == CT_GROUP)
+	        && !getstack()->isingroup(foundobj, optr))
 	{
 		MCGroup *gptr;
 		if (foundobj->gettype() == CT_GROUP)
@@ -1865,10 +1886,10 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
              * relayering is banned, then we need to find the outer
              * group of the target object. */
             bool t_found_in_group = false;
-            while (!MCrelayergrouped &&
-                   foundobj->getparent() != this)
+            if (!MCInterfaceControlSettings() . relayer_grouped_controls &&
+                foundobj != tptr->getref())
             {
-                foundobj = MCObjectCast<MCControl>(foundobj->getparent());
+                foundobj = tptr->getref();
                 t_found_in_group = true;
             }
 
@@ -1946,9 +1967,9 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 
     optr->layerchanged();
     
-	if (getstack() == MCmousestackptr
-	        && MCU_point_in_rect(optr->getrect(), MCmousex, MCmousey))
-		mfocus(MCmousex, MCmousey);
+	if (getstack() == MCInputGetMouseStack()
+	        && MCU_point_in_rect(optr->getrect(), MCInputGetMouseX(), MCInputGetMouseY()))
+		mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 
 	return ES_NORMAL;
 }
@@ -2592,8 +2613,8 @@ void MCCard::resize(uint2 width, uint2 height)
 
 MCImage *MCCard::createimage()
 {
-	MCtemplateimage->setrect(rect);
-	MCImage *iptr = new (nothrow) MCImage(*MCtemplateimage);
+	MCTemplatesGetImage()->setrect(rect);
+	MCImage *iptr = new (nothrow) MCImage(*MCTemplatesGetImage());
 	// Assign a proper ID so the MCObjptr can resolve this image after
 	// card close/reopen (clearref() nulls the pointer; getref() re-binds
 	// by ID — without an ID the image is permanently lost on navigation).
@@ -2679,8 +2700,17 @@ void MCCard::erasefocus(MCObject *p_object)
 	while (optr != objptrs);
 }
 
+void MCCard::removeshared(MCControl *p_control)
+{
+	if (p_control->gettype() != CT_GROUP || !static_cast<MCGroup *>(p_control)->isshared() || !checkid(p_control->getid()))
+		return;
+	if (!opened || !removecontrol(p_control, False, True))
+		removeid(p_control->getid());
+}
+
 MCObjptr *MCCard::newcontrol(MCControl *cptr, Boolean needredraw)
 {
+	removeshared(cptr);
 	cptr->setparent(this);
 
 	MCObjptr *newptr = new (nothrow) MCObjptr;
@@ -2772,7 +2802,7 @@ Boolean MCCard::find(MCExecContext &ctxt, Find_mode mode, MCStringRef tofind,
 		{
 			MCControl *cptr = optr->getref();
 			MCField *fptr = (MCField *)cptr->findnum(CT_FIELD, num);
-			if (fptr != NULL && (!firstcard || fptr == MCfoundfield))
+			if (fptr != NULL && (!firstcard || fptr == MCField::getfound()))
 			{
 				MCObject *gptr = fptr->getparent();
 				while (gptr->gettype() == CT_GROUP)
@@ -2962,12 +2992,12 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 	// MW-2008-01-30: [[ Bug 5749 ]] Make sure we check to see if the object is
 	//   selectable - this will recurse up the object tree as necessary.
 	if (!cptr -> isselectable()
-	        && (!MCselectgrouped || cptr->gettype() != CT_GROUP))
+	        && (!MCInterfaceControlSettings() . select_grouped_controls || cptr->gettype() != CT_GROUP))
 		return;
 	
 	// MW-2008-12-04: [[ Bug ]] Make sure we honour group-local selectGrouped for
 	//   select-tool drags
-	if (MCselectgrouped && cptr->gettype() == CT_GROUP)
+	if (MCInterfaceControlSettings() . select_grouped_controls && cptr->gettype() == CT_GROUP)
 	{
         MCGroup *gptr = MCObjectCast<MCGroup>(cptr);
 
@@ -2999,7 +3029,7 @@ void MCCard::updateselection(MCControl *cptr, const MCRectangle &oldrect,
 	else
 	{
 		Boolean was, is;
-		if (MCselectintersect)
+		if (MCInterfaceControlSettings() . select_intersecting)
 		{
             was = cptr->maskrect(oldrect);
             is = cptr->maskrect(p_selrect);
@@ -3115,7 +3145,7 @@ void MCCard::drawcardborder(MCDC *dc, const MCRectangle &dirty)
 // IM-2013-09-13: [[ RefactorGraphics ]] Factor out card background drawing to separate method
 void MCCard::drawbackground(MCContext *p_context, const MCRectangle &p_dirty)
 {
-	if (MCcurtheme != nil && getstack() -> ismetal() && MCcurtheme -> drawmetalbackground(p_context, p_dirty, rect, parent))
+	if (MCThemeGetCurrent() != nil && getstack() -> ismetal() && MCThemeGetCurrent() -> drawmetalbackground(p_context, p_dirty, rect, parent))
 		return;
 	
 	// IM-2013-09-13: [[ RefactorGraphics ]] [[ Bug 11175 ]] Rework card background drawing to handle transparent background patterns
@@ -3130,7 +3160,7 @@ void MCCard::drawbackground(MCContext *p_context, const MCRectangle &p_dirty)
 	Window_mode wm = getstack()->getmode();
 	
 	Boolean t_hilite;
-	t_hilite = MClook == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);
+	t_hilite = MCThemeGetLook() == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);
 	
 	bool t_opaque;
 	t_opaque = getforecolor(DI_BACK, False, t_hilite, color, t_pattern, x, y, p_context -> gettype(), this) || MCPatternIsOpaque(t_pattern);
@@ -3224,8 +3254,8 @@ void MCCard::draw(MCDC *dc, const MCRectangle& dirty, bool p_isolated)
 
 	// MW-2011-09-23: If we are a menuwindow, then draw a themed menu background
 	//   otherwise fill a metal background, otherwise fill with background color.
-	if (MCcurtheme != nil && getstack() -> menuwindow &&
-		MCcurtheme -> drawmenubackground(dc, dirty, getrect(), true))
+	if (MCThemeGetCurrent() != nil && getstack() -> menuwindow &&
+		MCThemeGetCurrent() -> drawmenubackground(dc, dirty, getrect(), true))
 		t_draw_cardborder = false;
 	else
 		drawbackground(dc, dirty);
@@ -3451,11 +3481,11 @@ IO_stat MCCard::saveobjects(IO_handle p_stream, uint4 p_part, uint32_t p_version
 // is a property of the mouseControl. Will return NULL if no mouseControl exists.
 MCControl *MCCard::getmousecontrol(void)
 {
-	if (!MCmousestackptr)
+	if (MCInputGetMouseStack() == nil)
 		return nil;
 
 	MCControl *t_focused;
-	t_focused = MCmousestackptr -> getcard() -> getmfocused();
+	t_focused = MCInputGetMouseStack() -> getcard() -> getmfocused();
 
 	if (t_focused != NULL)
 		return t_focused;
@@ -3465,7 +3495,7 @@ MCControl *MCCard::getmousecontrol(void)
 	// to update its mfocused member. This means that MCCard::getmfocused() will return null
 	// even though the mouse is over the grouped control.
 	t_focused = MCControl::getfocused();
-	if (t_focused != NULL && t_focused -> getcard() == MCmousestackptr -> getcard())
+	if (t_focused != NULL && t_focused -> getcard() == MCInputGetMouseStack() -> getcard())
 		return t_focused;
 
 	return NULL;

@@ -27,6 +27,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "clipboard.h"
+#include "dragdrop.h"
 #include "field.h"
 #include "stack.h"
 #include "card.h"
@@ -503,12 +505,12 @@ void MCPasteboardEvalClipboard(MCExecContext& ctxt, MCNameRef& r_type)
 {
     // We need to ensure that the clipboard contents are consistent while
     // checking for multiple data types
-    MCClipboard::AutoLock t_lock(MCclipboard);
+    MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard());
     if (t_lock.IsCurrent())
     {
         // Only one data type can be returned by this function. The order of
         // these is fixed and cannot be changed without breaking compatibility.
-        MCTransferType t_type = MCPasteboardFindTransferTypeForLegacyClipboard(MCclipboard);
+        MCTransferType t_type = MCPasteboardFindTransferTypeForLegacyClipboard(MCClipboard::GetSystemClipboard());
         if (t_type == TRANSFER_TYPE_NULL)
             r_type = MCValueRetain(MCN_empty);
         else
@@ -525,7 +527,7 @@ void MCPasteboardEvalClipboard(MCExecContext& ctxt, MCNameRef& r_type)
 void MCPasteboardEvalClipboardKeys(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (!MCPasteboardListKeysLegacy(MCclipboard, '\n', &t_list))
+	if (!MCPasteboardListKeysLegacy(MCClipboard::GetSystemClipboard(), '\n', &t_list))
 	{
 		ctxt . SetTheResultToCString("unable to query clipboard");
 		r_string = MCValueRetain(kMCEmptyString);
@@ -541,12 +543,12 @@ void MCPasteboardEvalClipboardKeys(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCPasteboardEvalRawClipboardKeys(MCExecContext& ctxt, MCStringRef& r_string)
 {
-    MCPasteboardEvalRawClipboardOrDragKeys(ctxt, MCclipboard, r_string);
+    MCPasteboardEvalRawClipboardOrDragKeys(ctxt, MCClipboard::GetSystemClipboard(), r_string);
 }
 
 void MCPasteboardEvalRawDragKeys(MCExecContext& ctxt, MCStringRef& r_string)
 {
-    MCPasteboardEvalRawClipboardOrDragKeys(ctxt, MCdragboard, r_string);
+    MCPasteboardEvalRawClipboardOrDragKeys(ctxt, MCClipboard::GetSystemDragboard(), r_string);
 }
 
 void MCPasteboardEvalRawClipboardOrDragKeys(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCStringRef& r_string)
@@ -596,13 +598,16 @@ void MCPasteboardEvalRawClipboardOrDragKeys(MCExecContext& ctxt, const MCClipboa
 
 void MCPasteboardEvalDropChunk(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCdropfield)
+	const MCFieldHandle& t_field = MCDragDropGetDropField();
+	if (!t_field)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	if (MCdropfield -> returnchunk(MCdropchar, MCdropchar, r_string))
+	findex_t t_index;
+	t_index = MCDragDropGetDropIndex();
+	if (t_field -> returnchunk(t_index, t_index, r_string))
 		return;
 
 	ctxt . Throw();
@@ -610,30 +615,32 @@ void MCPasteboardEvalDropChunk(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCPasteboardEvalDragDestination(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCdragdest)
+	const MCObjectHandle& t_destination = MCDragDropGetDestination();
+	if (!t_destination)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	MCdragdest->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
+	t_destination->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
 }
 
 void MCPasteboardEvalDragSource(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (!MCdragsource)
+	const MCObjectHandle& t_source = MCDragDropGetSource();
+	if (!t_source)
 	{
 		r_string = MCValueRetain(kMCEmptyString);
 		return;
 	}
 
-	MCdragsource->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
+	t_source->getstringprop(ctxt, 0, P_LONG_ID, False, r_string);
 }
 
 void MCPasteboardEvalDragDropKeys(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (!MCPasteboardListKeysLegacy(MCdragboard, '\n', &t_list))
+	if (!MCPasteboardListKeysLegacy(MCClipboard::GetSystemDragboard(), '\n', &t_list))
 	{
 		ctxt . SetTheResultToCString("unable to query clipboard");
 		r_string = MCValueRetain(kMCEmptyString);
@@ -649,7 +656,7 @@ void MCPasteboardEvalDragDropKeys(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCPasteboardEvalIsAmongTheKeysOfTheClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
 {
-    MCPasteboardEvalIsAmongTheKeysOfLegacy(ctxt, MCclipboard, p_key, r_result);
+    MCPasteboardEvalIsAmongTheKeysOfLegacy(ctxt, MCClipboard::GetSystemClipboard(), p_key, r_result);
 }
 
 void MCPasteboardEvalIsNotAmongTheKeysOfTheClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
@@ -662,23 +669,23 @@ void MCPasteboardEvalIsNotAmongTheKeysOfTheClipboardData(MCExecContext& ctxt, MC
 
 void MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
 {
-    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCclipboard, r_result);
+    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemClipboard(), r_result);
 }
 
 void MCPasteboardEvalIsNotAmongTheKeysOfTheRawClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
 {
-    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCclipboard, r_result);
+    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemClipboard(), r_result);
     r_result = !r_result;
 }
 
 void MCPasteboardEvalIsAmongTheKeysOfTheRawDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
 {
-    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCdragboard, r_result);
+    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemDragboard(), r_result);
 }
 
 void MCPasteboardEvalIsNotAmongTheKeysOfTheRawDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
 {
-    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCdragboard, r_result);
+    MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemDragboard(), r_result);
     r_result = !r_result;
 }
 
@@ -712,7 +719,7 @@ void MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardOrDragData(MCExecContext& ct
 
 void MCPasteboardEvalIsAmongTheKeysOfTheDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
 {
-    MCPasteboardEvalIsAmongTheKeysOfLegacy(ctxt, MCdragboard, p_key, r_result);
+    MCPasteboardEvalIsAmongTheKeysOfLegacy(ctxt, MCClipboard::GetSystemDragboard(), p_key, r_result);
 }
 
 void MCPasteboardEvalIsNotAmongTheKeysOfTheDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
@@ -725,12 +732,12 @@ void MCPasteboardEvalIsNotAmongTheKeysOfTheDragData(MCExecContext& ctxt, MCNameR
 
 void MCPasteboardEvalFullClipboardKeys(MCExecContext& ctxt, MCStringRef& r_keys)
 {
-    MCPasteboardEvalFullClipboardOrDragKeys(ctxt, MCclipboard, r_keys);
+    MCPasteboardEvalFullClipboardOrDragKeys(ctxt, MCClipboard::GetSystemClipboard(), r_keys);
 }
 
 void MCPasteboardEvalFullDragKeys(MCExecContext& ctxt, MCStringRef& r_keys)
 {
-    MCPasteboardEvalFullClipboardOrDragKeys(ctxt, MCdragboard, r_keys);
+    MCPasteboardEvalFullClipboardOrDragKeys(ctxt, MCClipboard::GetSystemDragboard(), r_keys);
 }
 
 void MCPasteboardEvalFullClipboardOrDragKeys(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCStringRef& r_keys)
@@ -808,23 +815,23 @@ void MCPasteboardEvalFullClipboardOrDragKeys(MCExecContext& ctxt, const MCClipbo
 
 void MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
 {
-    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCclipboard, r_result);
+    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemClipboard(), r_result);
 }
 
 void MCPasteboardEvalIsNotAmongTheKeysOfTheFullClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
 {
-    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCclipboard, r_result);
+    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemClipboard(), r_result);
     r_result = !r_result;
 }
 
 void MCPasteboardEvalIsAmongTheKeysOfTheFullDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
 {
-    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCdragboard, r_result);
+    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemDragboard(), r_result);
 }
 
 void MCPasteboardEvalIsNotAmongTheKeysOfTheFullDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
 {
-    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCdragboard, r_result);
+    MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardOrDragData(ctxt, p_key, MCClipboard::GetSystemDragboard(), r_result);
     r_result = !r_result;
 }
 
@@ -967,12 +974,12 @@ void MCPasteboardProcessToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets,
 	//
 	// OXT-Beyond: what this program had copied before is replaced. It stayed
 	// beside the objects, and other programs could paste that.
-	MCClipboard::AutoLock t_lock(MCclipboard, true);
-	MCclipboard->Clear();
+	MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard(), true);
+	MCClipboard::GetSystemClipboard()->Clear();
 
 	// Attempt to store the objects onto the clipboard
 	bool t_success;
-	t_success = MCclipboard->AddLiveCodeObjects(*t_pickle);
+	t_success = MCClipboard::GetSystemClipboard()->AddLiveCodeObjects(*t_pickle);
 
 	// If we've managed to store objects, and we are only copying/cutting one
 	// image object, attempt to copy the image data.
@@ -982,7 +989,7 @@ void MCPasteboardProcessToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets,
 		{
 			MCAutoDataRef t_image_data;
 			if (static_cast<MCImage *>(p_targets[0] . object) -> getclipboardtext(&t_image_data))
-                /* UNCHECKED */ MCclipboard->AddImage(*t_image_data);
+                /* UNCHECKED */ MCClipboard::GetSystemClipboard()->AddImage(*t_image_data);
 		}
 
 	// Close the clipboard. If this returns false, then it means the
@@ -1033,10 +1040,10 @@ void MCPasteboardProcessTextToClipboard(MCExecContext &ctxt, MCObjectChunkPtr p_
 
 void MCPasteboardExecCopy(MCExecContext& ctxt)
 {
-	if (MCactivefield)
-		MCactivefield -> copytext();
-	else if (MCactiveimage)
-		MCactiveimage -> copyimage();
+	if (MCField *t_field = MCField::getactive())
+		t_field -> copytext();
+	else if (MCImage *t_image = MCImage::getactive())
+		t_image -> copyimage();
 	else if (!MCselected -> copy() && !MCeerror->isempty())
         ctxt . Throw();
 }
@@ -1053,10 +1060,10 @@ void MCPasteboardExecCopyObjectsToClipboard(MCExecContext& ctxt, MCObjectPtr *p_
 
 void MCPasteboardExecCut(MCExecContext& ctxt)
 {
-	if (MCactivefield)
-		MCactivefield -> cuttext();
-	else if (MCactiveimage)
-		MCactiveimage -> cutimage();
+	if (MCField *t_field = MCField::getactive())
+		t_field -> cuttext();
+	else if (MCImage *t_image = MCImage::getactive())
+		t_image -> cutimage();
     else if (!MCselected -> cut() && !MCeerror->isempty())
         ctxt . Throw();
 }
@@ -1075,56 +1082,57 @@ void MCPasteboardExecCutObjectsToClipboard(MCExecContext& ctxt, MCObjectPtr *p_t
 
 void MCPasteboardGetAcceptDrop(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCdragaction != DRAG_ACTION_NONE;
+	r_value = MCDragDropGetAction() != DRAG_ACTION_NONE;
 }
 
 void MCPasteboardSetAcceptDrop(MCExecContext& ctxt, bool p_value)
 {
-	MCdragaction = p_value ? DRAG_ACTION_COPY : DRAG_ACTION_NONE;
+	MCDragDropSetAction(p_value ? DRAG_ACTION_COPY : DRAG_ACTION_NONE);
 }
 
 void MCPasteboardGetDragAction(MCExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = (intenum_t)MCdragaction;
+	r_value = (intenum_t)MCDragDropGetAction();
 }
 
 void MCPasteboardSetDragAction(MCExecContext& ctxt, intenum_t p_value)
 {
-	MCdragaction = (MCDragAction)p_value;
+	MCDragDropSetAction((MCDragAction)p_value);
 }
 
 void MCPasteboardGetDragImage(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCdragimageid;
+	r_value = MCDragDropGetOptions() . image_id;
 }
 
 void MCPasteboardSetDragImage(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCdragimageid = p_value;
+	MCDragDropSetImageId(p_value);
 }
 
 void MCPasteboardGetDragImageOffset(MCExecContext& ctxt, MCPoint*& r_value)
 {
-	if (MCdragimageid != 0)
-		r_value = &MCdragimageoffset;
-
-	r_value = MCdragimageid != 0 ? &MCdragimageoffset : NULL;
+	const MCDragDropOptions& t_options = MCDragDropGetOptions();
+	if (t_options . image_id != 0)
+		*r_value = t_options . image_offset;
+	else
+		r_value = nil;
 }
 
 void MCPasteboardSetDragImageOffset(MCExecContext& ctxt, MCPoint *p_value)
 {
     if (p_value != nil)
-        MCdragimageoffset = *p_value;
+        MCDragDropSetImageOffset(*p_value);
 }
 
 void MCPasteboardGetAllowableDragActions(MCExecContext& ctxt, intset_t& r_value)
 {
-	r_value = MCallowabledragactions;
+	r_value = MCDragDropGetOptions() . allowed_actions;
 }
 
 void MCPasteboardSetAllowableDragActions(MCExecContext& ctxt, intset_t p_value)
 {
-	MCallowabledragactions = (MCDragActionSet)p_value;
+	MCDragDropSetAllowedActions((MCDragActionSet)p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1134,9 +1142,9 @@ void MCPasteboardGetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
     // Clipboard or drag board?
     MCClipboard* t_clipboard;
 	if (p_is_clipboard)
-		t_clipboard = MCclipboard;
+		t_clipboard = MCClipboard::GetSystemClipboard();
 	else
-		t_clipboard = MCdragboard;
+		t_clipboard = MCClipboard::GetSystemDragboard();
 
     // Lock the clipboard so it doesn't change while we're querying it.
     MCClipboard::AutoLock t_lock(t_clipboard);
@@ -1170,9 +1178,9 @@ void MCPasteboardSetClipboardOrDragDataLegacy(MCExecContext& ctxt, MCNameRef p_i
     // Clipboard or drag board?
     MCClipboard* t_clipboard;
 	if (p_is_clipboard)
-		t_clipboard = MCclipboard;
+		t_clipboard = MCClipboard::GetSystemClipboard();
 	else
-		t_clipboard = MCdragboard;
+		t_clipboard = MCClipboard::GetSystemDragboard();
 	
     // What type of data are we being asked to place on the clipboard?
 	MCTransferType t_type;
@@ -1377,22 +1385,22 @@ void MCPasteboardSetDragTextData(MCExecContext& ctxt, MCValueRef p_data)
 
 void MCPasteboardGetRawClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data)
 {
-    MCPasteboardGetRawClipboardOrDragData(ctxt, p_index, MCclipboard, r_data);
+    MCPasteboardGetRawClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemClipboard(), r_data);
 }
 
 void MCPasteboardSetRawClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data)
 {
-    MCPasteboardSetRawClipboardOrDragData(ctxt, p_index, MCclipboard, p_data);
+    MCPasteboardSetRawClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemClipboard(), p_data);
 }
 
 void MCPasteboardGetRawDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data)
 {
-    MCPasteboardGetRawClipboardOrDragData(ctxt, p_index, MCdragboard, r_data);
+    MCPasteboardGetRawClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemDragboard(), r_data);
 }
 
 void MCPasteboardSetRawDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data)
 {
-    MCPasteboardSetRawClipboardOrDragData(ctxt, p_index, MCdragboard, p_data);
+    MCPasteboardSetRawClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemDragboard(), p_data);
 }
 
 void MCPasteboardGetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_index, const MCClipboard* p_clipboard, MCValueRef& r_data)
@@ -1481,22 +1489,22 @@ void MCPasteboardSetRawClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_inde
 
 void MCPasteboardGetFullClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_value)
 {
-    MCPasteboardGetFullClipboardOrDragData(ctxt, p_index, MCclipboard, r_value);
+    MCPasteboardGetFullClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemClipboard(), r_value);
 }
 
 void MCPasteboardSetFullClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_value)
 {
-    MCPasteboardSetFullClipboardOrDragData(ctxt, p_index, MCclipboard, p_value);
+    MCPasteboardSetFullClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemClipboard(), p_value);
 }
 
 void MCPasteboardGetFullDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_value)
 {
-    MCPasteboardGetFullClipboardOrDragData(ctxt, p_index, MCdragboard, r_value);
+    MCPasteboardGetFullClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemDragboard(), r_value);
 }
 
 void MCPasteboardSetFullDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_value)
 {
-    MCPasteboardSetFullClipboardOrDragData(ctxt, p_index, MCdragboard, p_value);
+    MCPasteboardSetFullClipboardOrDragData(ctxt, p_index, MCClipboard::GetSystemDragboard(), p_value);
 }
 
 void MCPasteboardGetFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_index, const MCClipboard* p_clipboard, MCValueRef& r_value)
@@ -1712,22 +1720,22 @@ void MCPasteboardSetFullClipboardOrDragData(MCExecContext& ctxt, MCNameRef p_ind
 
 void MCPasteboardGetRawClipboardTextData(MCExecContext& ctxt, MCValueRef& r_value)
 {
-    MCPasteboardGetRawClipboardOrDragTextData(ctxt, MCclipboard, r_value);
+    MCPasteboardGetRawClipboardOrDragTextData(ctxt, MCClipboard::GetSystemClipboard(), r_value);
 }
 
 void MCPasteboardSetRawClipboardTextData(MCExecContext& ctxt, MCValueRef p_value)
 {
-    MCPasteboardSetRawClipboardOrDragTextData(ctxt, MCclipboard, p_value);
+    MCPasteboardSetRawClipboardOrDragTextData(ctxt, MCClipboard::GetSystemClipboard(), p_value);
 }
 
 void MCPasteboardGetRawDragTextData(MCExecContext& ctxt, MCValueRef& r_value)
 {
-    MCPasteboardGetRawClipboardOrDragTextData(ctxt, MCdragboard, r_value);
+    MCPasteboardGetRawClipboardOrDragTextData(ctxt, MCClipboard::GetSystemDragboard(), r_value);
 }
 
 void MCPasteboardSetRawDragTextData(MCExecContext& ctxt, MCValueRef p_value)
 {
-    MCPasteboardSetRawClipboardOrDragTextData(ctxt, MCdragboard, p_value);
+    MCPasteboardSetRawClipboardOrDragTextData(ctxt, MCClipboard::GetSystemDragboard(), p_value);
 }
 
 void MCPasteboardGetRawClipboardOrDragTextData(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCValueRef& r_value)
@@ -1788,22 +1796,22 @@ void MCPasteboardSetRawClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard*
 
 void MCPasteboardGetFullClipboardTextData(MCExecContext& ctxt, MCValueRef& r_value)
 {
-    MCPasteboardGetFullClipboardOrDragTextData(ctxt, MCclipboard, r_value);
+    MCPasteboardGetFullClipboardOrDragTextData(ctxt, MCClipboard::GetSystemClipboard(), r_value);
 }
 
 void MCPasteboardSetFullClipboardTextData(MCExecContext& ctxt, MCValueRef p_value)
 {
-    MCPasteboardSetFullClipboardOrDragTextData(ctxt, MCclipboard, p_value);
+    MCPasteboardSetFullClipboardOrDragTextData(ctxt, MCClipboard::GetSystemClipboard(), p_value);
 }
 
 void MCPasteboardGetFullDragTextData(MCExecContext& ctxt, MCValueRef& r_value)
 {
-    MCPasteboardGetFullClipboardOrDragTextData(ctxt, MCdragboard, r_value);
+    MCPasteboardGetFullClipboardOrDragTextData(ctxt, MCClipboard::GetSystemDragboard(), r_value);
 }
 
 void MCPasteboardSetFullDragTextData(MCExecContext& ctxt, MCValueRef p_value)
 {
-    MCPasteboardSetFullClipboardOrDragTextData(ctxt, MCdragboard, p_value);
+    MCPasteboardSetFullClipboardOrDragTextData(ctxt, MCClipboard::GetSystemDragboard(), p_value);
 }
 
 void MCPasteboardGetFullClipboardOrDragTextData(MCExecContext& ctxt, const MCClipboard* p_clipboard, MCValueRef& r_value)
@@ -1856,9 +1864,9 @@ void MCPasteboardSetFullClipboardOrDragTextData(MCExecContext& ctxt, MCClipboard
 
 void MCPasteboardEvalDragSourceAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCdragsource)
+    if (MCDragDropGetSource())
     {
-        r_object . object = MCdragsource;
+        r_object . object = MCDragDropGetSource();
         r_object . part_id = 0;
         return;
     }
@@ -1868,9 +1876,9 @@ void MCPasteboardEvalDragSourceAsObject(MCExecContext& ctxt, MCObjectPtr& r_obje
 
 void MCPasteboardEvalDragDestinationAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCdragdest)
+    if (MCDragDropGetDestination())
     {
-        r_object . object = MCdragdest;
+        r_object . object = MCDragDropGetDestination();
         r_object . part_id = 0;
         return;
     }
@@ -1880,9 +1888,9 @@ void MCPasteboardEvalDragDestinationAsObject(MCExecContext& ctxt, MCObjectPtr& r
 
 void MCPasteboardEvalDropChunkAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCdragdest)
+    if (MCDragDropGetDestination())
     {
-        r_object . object = MCdropfield;
+        r_object . object = MCDragDropGetDropField();
         r_object . part_id = 0;
         return;
     }
@@ -1892,23 +1900,40 @@ void MCPasteboardEvalDropChunkAsObject(MCExecContext& ctxt, MCObjectPtr& r_objec
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// How many of the scripts' locks of the clipboard are still to be unlocked
+static uindex_t s_clipboard_locks;
+
+void MCPasteboardInitialize(void)
+{
+	s_clipboard_locks = 0;
+}
+
+void MCPasteboardUnlockClipboardFully(void)
+{
+	while (s_clipboard_locks > 0)
+	{
+		s_clipboard_locks--;
+		MCClipboard::GetSystemClipboard()->Unlock();
+	}
+}
+
 void MCPasteboardExecLockClipboard(MCExecContext& ctxt)
 {
     // Lock the main clipboard. This has the side-effect of pulling updates.
-    MCclipboard->Lock();
-    MCclipboardlockcount++;
+    MCClipboard::GetSystemClipboard()->Lock();
+    s_clipboard_locks++;
     
     // The script finds these contents until it unlocks the clipboard
-    MCclipboard->GetRawClipboard()->KeepContents();
+    MCClipboard::GetSystemClipboard()->GetRawClipboard()->KeepContents();
 }
 
 void MCPasteboardExecUnlockClipboard(MCExecContext& ctxt)
 {
     // Unlock the main clipboard. This will push any changes to the system.
-    if (MCclipboardlockcount > 0)
+    if (s_clipboard_locks > 0)
     {
-        MCclipboardlockcount--;
-        MCclipboard->Unlock();
+        s_clipboard_locks--;
+        MCClipboard::GetSystemClipboard()->Unlock();
     }
 }
 

@@ -77,6 +77,36 @@ class JudgeTest(unittest.TestCase):
         for ends in ([], ['END Text none'], ['END Styled copy'], ['END Text copy', 'END Text copy']):
             self.assertEqual(failed(ddc.taken_verdict('x', 'Text', ends, TEXT)), ['x: the drag ended as a copy'])
 
+    def test_the_place_knows_what_a_drop_comes_from(self):
+        inside, outside = ['DROP Takes', 'BETWEEN Text Takes'], ['DROP Takes', 'BETWEEN - Takes']
+        self.assertEqual(failed(ddc.between_verdict('x', 'Text', inside, False)), [])
+        self.assertEqual(failed(ddc.between_verdict('x', 'Text', outside, True)), [])
+        for lines, other in ((inside, True), (outside, False), ([], False), (['BETWEEN Text -'], False)):
+            self.assertEqual(failed(ddc.between_verdict('x', 'Text', lines, other)), ['x: and what it came from'])
+
+    def test_a_drag_leaves_the_place_that_it_is_let_go_over(self):
+        # (up to 0.2.9 it did not)
+        there = ['ENTER Takes', 'LEAVE Takes', 'ENTER Refuses']
+        for lines in (there + ['END Text none', 'LEAVE Refuses'], there + ['LEAVE Refuses', 'END Text none']):
+            self.assertEqual(failed(ddc.refused_verdict('x', 'Text', lines)), [])
+        self.assertEqual(failed(ddc.refused_verdict('x', 'Text', there + ['END Text none'])),
+                         ['x: the drag left the last place'])
+
+    def test_a_handler_in_the_middle_of_a_drag(self):
+        def verdict(lines, exit_code, left='-|b'):
+            return ddc.scripted_verdict('dragDrop', 'delete field "one"', left, lines, exit_code)[0]
+        self.assertTrue(verdict(['READY', 'DONE', 'LEFT -|b'], 0)[0])
+        self.assertTrue(verdict(['READY', 'DONE', 'LEFT a|b'], 0, None)[0])
+        for lines, exit_code, detail in ((['READY', 'LEFT -|b'], 0, 'did not do it'),
+                                         (['READY', 'DONE'], None, 'stopped answering'),
+                                         (['READY', 'DONE'], -11, 'exit code -11'),
+                                         (['READY', 'DONE'], 0, 'exit code 0'),
+                                         (['READY', 'DONE', 'LEFT a|b'], 0, "['a|b']")):
+            ok, what, got = verdict(lines, exit_code)
+            self.assertFalse(ok)
+            self.assertIn(detail, got)
+            self.assertEqual(what, 'dragDrop does "delete field "one"": the program runs on')
+
     def test_what_nothing_takes(self):
         self.assertEqual(failed(ddc.refused_verdict('x', 'Text', ['END Text none'])), [])
         self.assertEqual(failed(ddc.refused_verdict('x', 'Text', [])), ['x: the drag ended with no action'])
@@ -93,10 +123,20 @@ class ScriptTest(unittest.TestCase):
         for name in list(ddc.THINGS) + list(ddc.PLACES):
             self.assertRegex(script, r'"%s"' % name)
         self.assertEqual(sorted(ddc.THINGS), sorted(list(ddc.PARTS) + list(ddc.FILES)))
-        for line in ('READY', 'DROP', 'PART', 'CLIPBOARD', 'END'):
+        for line in ('READY', 'ENTER', 'LEAVE', 'DROP', 'PART', 'CLIPBOARD', 'BETWEEN', 'END'):
             self.assertRegex(script, r'"%s[" ]' % line)
         for name in re.findall(r'\$(OXT_\w+)', script):
             self.assertIn(name, ('OXT_DND_LOG', 'OXT_DND_AT', 'OXT_DND_COPIES'))
+
+    def test_the_other_stack_has_the_messages(self):
+        with open(ddc.SCRIPTS, encoding='utf-8') as f:
+            script = f.read()
+        for _, _, message, _, _ in ddc.SCRIPTED:
+            self.assertRegex(script, r'(?m)^on %s\n(   .*\n)*?   doIt "%s"\n' % (message, message))
+        for line in ('READY', 'DONE', 'LEFT'):
+            self.assertRegex(script, r'logLine "%s"' % line)
+        for name in re.findall(r'\$(OXT_\w+)', script):
+            self.assertIn(name, ('OXT_DRAG_LOG', 'OXT_DRAG_ON', 'OXT_DRAG_DO'))
 
 
 class WorkflowTest(unittest.TestCase):

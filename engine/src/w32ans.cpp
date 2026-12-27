@@ -34,6 +34,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "util.h"
 #include "mode.h"
 #include "osspec.h"
@@ -101,7 +102,7 @@ static void waitonbutton()
 			;
 	}
 	// SMR 1880 clear shift/control state
-	MCmodifierstate = MCscreen->querymods();
+	MCInputSetModifiers(MCscreen->querymods());
 }
 
 static MCAutoArray<unichar_t> s_chosen_folder;
@@ -421,7 +422,7 @@ static int MCA_do_file_dialog(MCStringRef p_title, MCStringRef p_prompt, MCStrin
 	bool t_succeeded;
 	int t_filter_index;
 
-	if (MCmajorosversion >= MCOSVersionMake(6,0,0))
+	if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
 	{
 		static SHCreateItemFromParsingNamePtr  s_shcreateitemfromparsingname = NULL;
 		if (s_shcreateitemfromparsingname == NULL)
@@ -839,7 +840,7 @@ static unsigned int get_dll_version(const wchar_t *p_dll)
 // MW-2005-05-15: Updated for new answer command restructuring
 int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
 {
-	if (MCmajorosversion >= MCOSVersionMake(6,0,0) && MCModeMakeLocalWindows())
+	if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0) && MCModeMakeLocalWindows())
 		return MCA_file(p_title, p_prompt, nil, p_initial, p_options | MCA_OPTION_FOLDER_DIALOG, r_value, r_result);
 
 // MW-2005-05-27: We'll use a static (I know bad me) to store the version

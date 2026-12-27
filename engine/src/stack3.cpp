@@ -62,6 +62,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "widget.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "templateobjects.h"
 #include "mctheme.h"
 #include "license.h"
 #include "stacksecurity.h"
@@ -71,6 +73,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics_util.h"
 
 #include "stackfileformat.h"
+#include "interface-settings.h"
 
 #define STACK_EXTRA_ORIGININFO (1U << 0)
 
@@ -185,7 +188,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 	}
 //----
 
-	if (MCtranslatechars)
+	if (IO_is_other_charset())
 		state |= CS_TRANSLATED;
 	if ((stat = IO_read_uint4(&iconid, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
@@ -534,7 +537,7 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
             //   tests/lcs-input-files/damaged-stacks/no-card.livecode).
             if (cards == nil)
             {
-                curcard = cards = MCtemplatecard->clone(False, False);
+                curcard = cards = MCTemplatesGetCard()->clone(False, False);
                 cards->setparent(this);
             }
 
@@ -923,6 +926,10 @@ MCCard *MCStack::getcardid(uint4 inid)
 		cptr = (MCCard *)cptr->next();
 	}
 	while (cptr != cards);
+
+	// (While a group is edited, the other cards wait in the saved list)
+	if (editing != NULL && savecards != NULL)
+		return findcardbyid(inid);
 	return NULL;
 }
 
@@ -956,14 +963,17 @@ MCControl *MCStack::getcontrolid(Chunk_term type, uint4 inid, bool p_recurse)
 {
 	if (controls == NULL && (editing == NULL || savecontrols == NULL))
 		return NULL;
+
+	// MW-2012-10-10: [[ IdCache ]] Lookup the object in the cache.
+	// (Also while a group with nothing in it is edited: a card finds a shared group that
+	// relayer has put into another one in the cache alone)
+	MCObject *t_object;
+	t_object = findobjectbyid(inid);
+	if (t_object != nil && ((type == CT_LAYER && t_object -> gettype() > CT_CARD) || t_object -> gettype() == type))
+		return (MCControl *)t_object;
+
 	if (controls != NULL)
 	{
-		// MW-2012-10-10: [[ IdCache ]] Lookup the object in the cache.
-		MCObject *t_object;
-		t_object = findobjectbyid(inid);
-		if (t_object != nil && ((type == CT_LAYER && t_object -> gettype() > CT_CARD) || t_object -> gettype() == type))
-			return (MCControl *)t_object;
-
 		MCControl *tobj = controls;
 		do
 		{
@@ -1105,7 +1115,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 
 	// MW-2011-09-13: [[ Effects ]] If the screen isn't locked and we want an effect then
 	//   take a snapshot.
-	if (!MCRedrawIsScreenLocked() && MCcur_effects != nil)
+	if (!MCRedrawIsScreenLocked() && MCEffectsAreWaiting())
 		snapshotwindow(curcard -> getrect());
 	
 	// MW-2011-09-14: [[ Redraw ]] We lock the screen between before closeCard and until
@@ -1121,10 +1131,9 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	t_keeper.keep(card);
 	if (card != oldcard)
 	{
-		if (MCfoundfield)
-			MCfoundfield->clearfound();
+		MCField::forgetfound();
 		
-		if (MCmousestackptr.IsBoundTo(this))
+		if (MCInputGetMouseStack() == this)
 			curcard->munfocus();
 		if (state & CS_KFOCUSED)
 		{
@@ -1175,8 +1184,8 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 		// Without this, the mutable image rep is never serialised: the painted
 		// image object exists on the card but its bitmap data is lost when the
 		// stack is saved and reloaded (or when the card is revisited).
-		if (MCeditingimage)
-			MCeditingimage->finishediting();
+		if (MCImage *t_edited = MCImage::getedited())
+			t_edited->finishediting();
 
 		// MW-2011-11-23: [[ Bug ]] Close the old card here to ensure no players
 		//   linger longer than they should.
@@ -1249,7 +1258,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 			// MW-2007-09-11: [[ Bug 5139 ]] Don't add activity to recent cards if the stack is an
 			//   IDE stack.
 			if (recent && !m_is_ide_stack)
-				MCrecent->addcard(curcard);
+				MCRecentCardsAdd(curcard);
 		}
 
 		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
@@ -1263,12 +1272,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	if (MCRedrawIsScreenLocked())
 	{
-		while (MCcur_effects != NULL)
-		{
-			MCEffectList *veptr = MCcur_effects;
-			MCcur_effects = MCcur_effects->next;
-			delete veptr;
-		}
+		MCEffectsForget();
 
 		if (card != oldcard)
 		{
@@ -1291,7 +1295,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
  
             if (wasfocused)
 				curcard->kfocus();
-			if (MCmousestackptr.IsBoundTo(this) && !mfocus(MCmousex, MCmousey))
+			if (MCInputGetMouseStack() == this && !mfocus(MCInputGetMouseX(), MCInputGetMouseY()))
 				curcard->message(MCM_mouse_enter);
 		}
 		return ES_NORMAL;
@@ -1319,7 +1323,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
    		
 		if (wasfocused)
 			kfocus();
-		if (MCmousestackptr.IsBoundTo(this) && !mfocus(MCmousex, MCmousey))
+		if (MCInputGetMouseStack() == this && !mfocus(MCInputGetMouseX(), MCInputGetMouseY()))
 			curcard->message(MCM_mouse_enter);
 	}
     
@@ -1524,25 +1528,152 @@ void MCStack::appendcontrol(MCControl *optr)
 
 void MCStack::removecontrol(MCControl *optr)
 {
+	if (optr->gettype() == CT_GROUP)
+	{
+		// (A group that was ungrouped is not one of its controls any more; another
+		// card that it was on may still name it)
+		MCGroup *t_group = static_cast<MCGroup *>(optr);
+		if (t_group->takefromungrouped())
+			return;
+		MCGroup *t_owner = t_group->isshared() ? getgroupwith(t_group) : nullptr;
+		if (t_owner != nullptr)
+		{
+			t_owner->removecontrol(t_group, True);
+			return;
+		}
+	}
+
 	if (editing != NULL && optr == savecontrols)
 		optr->remove(savecontrols);
 	else
 		optr->remove(controls);
 }
 
-void MCStack::removefromcards(MCGroup *p_group)
+static MCGroup *findgroupwith(MCControl *p_control, MCControl *p_list)
 {
-	MCCard *t_cards = editing != NULL ? savecards : cards;
-	if (t_cards == NULL)
-		return;
-	MCCard *cptr = t_cards;
+	if (p_list == NULL)
+		return nullptr;
+	MCControl *t_control = p_list;
 	do
 	{
-		if (cptr != p_group->getparent())
+		if (t_control->gettype() == CT_GROUP)
+		{
+			MCGroup *t_group = static_cast<MCGroup *>(t_control);
+			MCControl *t_in = t_group->getfirstcontrol();
+			if (t_in != NULL)
+				do
+				{
+					if (t_in == p_control)
+						return t_group;
+					t_in = t_in->next();
+				}
+				while (t_in != t_group->getfirstcontrol());
+			t_group = findgroupwith(p_control, t_group->getfirstcontrol());
+			if (t_group != nullptr)
+				return t_group;
+		}
+		t_control = t_control->next();
+	}
+	while (t_control != p_list);
+	return nullptr;
+}
+
+MCGroup *MCStack::getgroupwith(MCControl *p_control)
+{
+	MCGroup *t_group = findgroupwith(p_control, controls);
+	if (t_group == nullptr && editing != NULL)
+		t_group = findgroupwith(p_control, savecontrols);
+	return t_group;
+}
+
+bool MCStack::isingroup(MCObject *p_object, MCObject *p_group)
+{
+	MCObject *t_object = p_object;
+	while (t_object != nullptr && t_object->gettype() >= CT_GROUP)
+	{
+		if (t_object == p_group)
+			return true;
+		MCGroup *t_owner = nullptr;
+		if (t_object->gettype() == CT_GROUP && static_cast<MCGroup *>(t_object)->isshared())
+			t_owner = getgroupwith(static_cast<MCGroup *>(t_object));
+		t_object = t_owner != nullptr ? t_owner : t_object->getparent();
+	}
+	return false;
+}
+
+static bool isoncardsof(MCCard *p_cards, MCGroup *p_group)
+{
+	if (p_cards == NULL)
+		return false;
+	MCCard *cptr = p_cards;
+	do
+	{
+		if (cptr->checkid(p_group->getid()))
+			return true;
+		cptr = cptr->next();
+	}
+	while (cptr != p_cards);
+	return false;
+}
+
+bool MCStack::isoncards(MCGroup *p_group)
+{
+	return isoncardsof(cards, p_group) || (editing != NULL && isoncardsof(savecards, p_group));
+}
+
+static void removefromcardsof(MCCard *p_cards, MCGroup *p_group, MCCard *p_except)
+{
+	if (p_cards == NULL)
+		return;
+	MCCard *cptr = p_cards;
+	do
+	{
+		if (cptr == p_except)
+			;
+		else if (cptr->getopened() && cptr->checkid(p_group->getid()))
+		{
+			// (It closes there. That takes the stack for its parent, and it may be in a group)
+			MCObject *t_parent = p_group->getparent();
+			cptr->removecontrol(p_group, False, True);
+			if (t_parent != nil && t_parent != cptr)
+				p_group->setparent(t_parent);
+		}
+		else
 			cptr->removeid(p_group->getid());
 		cptr = cptr->next();
 	}
-	while (cptr != t_cards);
+	while (cptr != p_cards);
+}
+
+void MCStack::removefromcards(MCGroup *p_group, MCCard *p_except)
+{
+	removefromcardsof(cards, p_group, p_except);
+	if (editing != NULL)
+		removefromcardsof(savecards, p_group, p_except);
+}
+
+void MCStack::removecontentsfromcards(MCGroup *p_group, MCCard *p_other)
+{
+	MCControl *t_controls = p_group->getfirstcontrol();
+	if (t_controls == NULL)
+		return;
+	MCControl *t_control = t_controls;
+	do
+	{
+		if (t_control->gettype() == CT_GROUP)
+		{
+			MCGroup *t_group = static_cast<MCGroup *>(t_control);
+			if (t_group->isshared())
+			{
+				removefromcards(t_group);
+				if (p_other != nullptr)
+					p_other->removeid(t_group->getid());
+			}
+			removecontentsfromcards(t_group, p_other);
+		}
+		t_control = t_control->next();
+	}
+	while (t_control != t_controls);
 }
 
 void MCStack::appendcard(MCCard *cptr)
@@ -1569,7 +1700,7 @@ void MCStack::removecard(MCCard *cptr)
 		cptr->remove(cards);
 		if (cards == NULL)
 		{
-			cards = curcard = MCtemplatecard->clone(False, False);
+			cards = curcard = MCTemplatesGetCard()->clone(False, False);
 			cards->setparent(this);
 		}
 	}
@@ -1581,7 +1712,7 @@ void MCStack::removecard(MCCard *cptr)
 		// deletes that one, too, the next comes without a message.
 		for (int i = 0; i < 2 && curcard == cptr; i++)
 		{
-			MCCard *newcard = MCtemplatecard->clone(False, False);
+			MCCard *newcard = MCTemplatesGetCard()->clone(False, False);
 			newcard->setparent(this);
 			newcard->appendto(cards);
 			Boolean t_old_lock = MClockmessages;
@@ -1597,8 +1728,7 @@ void MCStack::removecard(MCCard *cptr)
 		cptr->remove(cards);
 		dirtywindowname();
 	}
-	MCrecent->deletecard(cptr);
-	MCcstack->deletecard(cptr);
+	MCRecentCardsForgetCard(cptr);
 }
 
 MCObject *MCStack::getsubstackobjid(Chunk_term type, uint4 inid)
@@ -1720,11 +1850,11 @@ void MCStack::createmenu(MCControl *nc, uint2 width, uint2 height)
 	rect.width = minwidth = maxwidth = width;
 	rect.height = minheight = maxheight = height;
 	controls = nc;
-	curcard = cards = MCtemplatecard->clone(False, False);
+	curcard = cards = MCTemplatesGetCard()->clone(False, False);
 	curcard->allowmessages(False);
 	curcard->setsprop(P_SHOW_BORDER, MCSTR(MCtruestring));
 	setsprop(P_COLORS, kMCEmptyString);
-	if (nc->gettype() == CT_FIELD && IsMacLFAM() && MCaqua)
+	if (nc->gettype() == CT_FIELD && IsMacLFAM())
 	{
 		curcard->setsprop(P_BORDER_WIDTH, MCSTR("0"));
 		uint2 i;
@@ -1748,17 +1878,17 @@ void MCStack::createmenu(MCControl *nc, uint2 width, uint2 height)
 #endif /* OXT-TOM */
 	}
 	else
-		if ((nc->gettype() == CT_FIELD && MClook != LF_MOTIF)
-		        || IsMacLF() || (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN))
+		if ((nc->gettype() == CT_FIELD && MCThemeGetLook() != LF_MOTIF)
+		        || IsMacLF() || (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN))
 		{
 			curcard->setsprop(P_BORDER_WIDTH, MCSTR("1"));
-			if (IsMacLF() || nc->gettype() == CT_FIELD || (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN))
+			if (IsMacLF() || nc->gettype() == CT_FIELD || (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN))
 				curcard->setsprop(P_3D, MCSTR(MCfalsestring));
 		}
 	
 	MCWidgetInfo wmenu;
 	wmenu.type = WTHEME_TYPE_MENU;
-	if ( nc->gettype() != CT_FIELD && (MCcurtheme && MCcurtheme->getthemeid() == LF_NATIVEWIN))
+	if ( nc->gettype() != CT_FIELD && (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN))
 	{
 		uint2 i;
 		MCObject *tparent = getparent();
@@ -1766,25 +1896,25 @@ void MCStack::createmenu(MCControl *nc, uint2 width, uint2 height)
 		if  (!tparent->getcindex(DI_BACK, i) && !tparent->getpindex(DI_BACK,i))
         {
             MCAutoStringRef colorbuf;
-            MCcurtheme->getthemecolor(wmenu, WCOLOR_BACK, &colorbuf);
+            MCThemeGetCurrent()->getthemecolor(wmenu, WCOLOR_BACK, &colorbuf);
 			setsprop(P_BACK_COLOR, *colorbuf);
         }
 		if  (!tparent->getcindex(DI_BORDER, i) && !tparent->getpindex(DI_BORDER,i))
         {
             MCAutoStringRef colorbuf;
-            MCcurtheme->getthemecolor(wmenu, WCOLOR_BORDER, &colorbuf);
+            MCThemeGetCurrent()->getthemecolor(wmenu, WCOLOR_BORDER, &colorbuf);
 			setsprop(P_BORDER_COLOR, *colorbuf);
         }
 		if  (!tparent->getcindex(DI_FORE, i) && !tparent->getpindex(DI_FORE,i))
         {
             MCAutoStringRef colorbuf;
-            MCcurtheme->getthemecolor(wmenu, WCOLOR_TEXT, &colorbuf);
+            MCThemeGetCurrent()->getthemecolor(wmenu, WCOLOR_TEXT, &colorbuf);
 			setsprop(P_FORE_COLOR, *colorbuf);
         }
 		if  (!tparent->getcindex( DI_HILITE, i) && !tparent->getpindex( DI_HILITE,i))
         {
             MCAutoStringRef colorbuf;
-            MCcurtheme->getthemecolor(wmenu, WCOLOR_HILIGHT, &colorbuf);
+            MCThemeGetCurrent()->getthemecolor(wmenu, WCOLOR_HILIGHT, &colorbuf);
 			setsprop(P_HILITE_COLOR, *colorbuf);
         }
 	}
@@ -1911,7 +2041,7 @@ void MCStack::findaccel(uint2 key, MCStringRef &r_pick, bool &r_disabled)
 		bool t_menuhastags = bptr->getmenuhastags();
 		do
 		{
-			if (bptr->getaccelkey() == key && bptr->getaccelmods() == MCmodifierstate)
+			if (bptr->getaccelkey() == key && bptr->getaccelmods() == MCInputGetModifiers())
 			{
 				if (t_menuhastags)
 					r_pick = MCValueRetain(MCNameGetString(bptr->getname()));
@@ -1952,7 +2082,6 @@ void MCStack::findaccel(uint2 key, MCStringRef &r_pick, bool &r_disabled)
 void MCStack::raise()
 {
 	MCscreen->raisewindow(window);
-	MCscreen->waitconfigure(window);
 }
 
 void MCStack::enter()
@@ -2176,8 +2305,11 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 	uindex_t nstrings;
 	breakstring(tofind, strings, nstrings, fmode);
 	MCCard *ocard = curcard;
-	Boolean firstcard = MCfoundfield.IsValid();
-	MCField *oldfound = MCfoundfield;
+	MCFieldHandle oldfound(MCField::getfound());
+	Boolean firstcard = oldfound.IsValid();
+	
+	// A handler of the messages about the cards may delete the stack
+	MCObjectKeeper t_keeper(this);
 	do
 	{
 		if (findone(ctxt, fmode, strings, nstrings, field, firstcard))
@@ -2187,28 +2319,35 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
             // OXT-Beyond: breakstring's array is an MCAutoArray's (malloc)
             MCMemoryDeleteArray(strings);
             
-			MCField *newfound = MCfoundfield;
+			MCField *newfound = MCField::getfound();
 			if (curcard != ocard)
 			{
 				MCCard *newcard = curcard;
 				curcard = ocard;
-				MCfoundfield = nil;
+				MCFieldHandle t_found = MCField::takefound();
 				setcard(newcard, True, False);
-				MCfoundfield = newfound;
+				
+				// The handlers of the messages about the cards may have deleted the field, or
+				// gone to another card: then it is not found any more
+				newfound = t_found.IsValid() ? t_found.Get() : nil;
+				if (newfound != nil && opened && !newfound->getopened())
+				{
+					newfound->clearfound();
+					newfound = nil;
+				}
+				if (newfound != nil)
+					MCField::givebackfound(newfound);
 			}
-			if (opened)
-				MCfoundfield->centerfound();
+			if (newfound != nil && opened)
+				newfound->centerfound();
 			MCresult->clear(False);
 			return;
 		}
 		firstcard = False;
-		if (MCfoundfield)
-			MCfoundfield->clearfound();
-		if (oldfound != NULL)
-		{
+		MCField::forgetfound();
+		if (oldfound.IsValid())
 			oldfound->clearfound();
-			oldfound = NULL;
-		}
+		oldfound = nil;
 		curcard = (MCCard *)curcard->next();
 	}
 	while (curcard != ocard);
@@ -2224,8 +2363,7 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 void MCStack::markfind(MCExecContext &ctxt, Find_mode fmode,
                        MCStringRef tofind, MCChunk *field, Boolean mark)
 {
-	if (MCfoundfield)
-		MCfoundfield->clearfound();
+	MCField::forgetfound();
 	MCStringRef *strings = NULL;
 	uindex_t nstrings;
 	breakstring(tofind, strings, nstrings, fmode);
@@ -2234,7 +2372,7 @@ void MCStack::markfind(MCExecContext &ctxt, Find_mode fmode,
 	{
 		if (findone(ctxt, fmode, strings, nstrings, field, False))
 		{
-			MCfoundfield->clearfound();
+			MCField::forgetfound();
 			curcard->setmark(mark);
 		}
 		curcard = (MCCard *)curcard->next();
@@ -2243,8 +2381,7 @@ void MCStack::markfind(MCExecContext &ctxt, Find_mode fmode,
     for (uint4 i = 0 ; i < nstrings ; i++)
         MCValueRelease(strings[i]);
 	MCMemoryDeleteArray(strings);
-	if (MCfoundfield)
-		MCfoundfield->clearfound();
+	MCField::forgetfound();
 }
 
 void MCStack::mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark)
@@ -2280,9 +2417,9 @@ void MCStack::mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark)
 	}
 }
 
-Linkatts *MCStack::getlinkatts()
+const Linkatts *MCStack::getlinkatts()
 {
-	return linkatts != NULL ? linkatts : &MClinkatts;
+	return linkatts != NULL ? linkatts : &MCInterfaceLinkSettings();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

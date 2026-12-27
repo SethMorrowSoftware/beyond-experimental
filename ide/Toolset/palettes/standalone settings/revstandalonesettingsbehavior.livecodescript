@@ -23,6 +23,16 @@ on preOpenStack
    repeat with X=1 to the number of btns of group "cards"
       set the style of button X of group "cards" to "rectangle"
       set the showBorder of button X of group "cards" to false
+      -- OXT-Beyond: a button without a border shows the window behind it. An
+      -- opaque one looks the same while it is enabled, but on Linux the
+      -- theme gives a disabled one a face of another grey, so "Inclusions"
+      -- stood in a box until a stack chose its inclusions itself
+      set the opaque of button X of group "cards" to false
+   end repeat
+   -- OXT-Beyond: the pictures of Inclusions and Mac, and those of the
+   -- buttons that choose an icon, were dark on a dark window
+   repeat with X=1 to the number of cards
+      revIDEIconsForAppearance the long id of card X
    end repeat
    helpButtons
    send "hUpdateHeights" to me in 40 ticks

@@ -39,6 +39,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacklst.h"
 #include "card.h"
 #include "globals.h"
+#include "cursors.h"
+#include "interface-settings.h"
 #include "osspec.h"
 
 #include "w32dc.h"
@@ -180,14 +182,10 @@ Boolean MCScreenDC::open()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0;
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF;
 
-	MCselectioncolor = MCpencolor = black_pixel;
-	
-	MConecolor = MCbrushcolor = white_pixel;
-	
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	
-	MChilitecolor.red = MChilitecolor.green = 0x0000;
-	MChilitecolor.blue = 0x8080;
+	MCSystemColorSettings t_colors;
+	t_colors . selection_handle_color = black_pixel;
 
     MCExecContext ctxt(nil, nil, nil);
     MCStringRef t_key;
@@ -203,10 +201,11 @@ Boolean MCScreenDC::open()
 		MCAutoStringRef t_string_mutable;
 		MCStringMutableCopy(*t_string, &t_string_mutable);
 		/* UNCHECKED */ MCStringFindAndReplaceChar(*t_string_mutable, ' ', ',', kMCCompareExact);
-		/* UNCHECKED */ parsecolor(*t_string_mutable, MChilitecolor);
+		/* UNCHECKED */ parsecolor(*t_string_mutable, t_colors . hilite_color);
 	}
 	
-	MCaccentcolor = MChilitecolor;
+	t_colors . accent_color = t_colors . hilite_color;
+	MCInterfaceChangeSystemColors(t_colors);
 	
 	//-- tperry 8th November 2025: Set colors based on dark/light mode at startup
 	// Use system colors instead of registry values
@@ -222,7 +221,6 @@ Boolean MCScreenDC::open()
 
 	mousetimer = 0;
 	grabbed = False;
-	MCcursors[PI_NONE] = nil;
 
 	//create an invisible main window for all the dlgs, secondary windows to use as their
 	//parent window, so that they will not have icons show up in the desktop taskbar
@@ -232,17 +230,15 @@ Boolean MCScreenDC::open()
 	                             NULL, NULL, MChInst, NULL);
 	mutex = CreateMutexA(NULL, False, NULL);
 
-	MCblinkrate = GetCaretBlinkTime();
-	MCdoubletime = GetDoubleClickTime();
+	MCInterfaceSetBlinkRate(ctxt, GetCaretBlinkTime());
+	MCInterfaceSetDoubleTime(ctxt, GetDoubleClickTime());
 	opened++;
 
 	/* Fetch any system metrics we need which are updated on WM_SETTINGCHANGE or 
 	 * WM_DISPLAYCHANGE. */
 	updatemetrics();
 
-	MCDisplay const *t_displays;
-	getdisplays(t_displays, false);
-	MCwbr = t_displays[0] . workarea;
+	MCInterfaceChangeWindowBoundingRect(getdisplays() . get_main() . workarea);
 	owndnd = False;
 
 	// The System and Input codepages are used to translate input characters.
@@ -260,7 +256,7 @@ Boolean MCScreenDC::open()
 	input_default_keyboard = GetKeyboardLayout(0);
 
 	// Make sure we initialize the dragDelta property
-	MCdragdelta = MCU_max(GetSystemMetrics(SM_CYDRAG), GetSystemMetrics(SM_CXDRAG));
+	MCInterfaceSetDragDelta(ctxt, MCU_max(GetSystemMetrics(SM_CYDRAG), GetSystemMetrics(SM_CXDRAG)));
 
 	// MW-2009-12-10: Colorspace support
 	PROFILE t_profile_info;
@@ -297,7 +293,7 @@ Boolean MCScreenDC::close(Boolean force)
 	opened = False;
 
 	if (mousetimer != 0)
-		if (MClowrestimers)
+		if (MCLegacyUsesLowResolutionTimers())
 			KillTimer(NULL, mousetimer);
 		else
 			timeKillEvent(mousetimer);
@@ -334,37 +330,6 @@ void MCScreenDC::ungrabpointer()
 	}
 }
 
-extern MCGFloat MCWin32GetLogicalToScreenScale();
-uint2 MCScreenDC::platform_getwidth()
-{
-	HDC winhdc = GetDC(NULL);
-
-	uint32_t t_width;
-	t_width = GetDeviceCaps(winhdc, HORZRES);
-
-	ReleaseDC(NULL, winhdc);
-
-	// IM-2014-01-28: [[ HiDPI ]] Convert screen width to logical size
-	t_width = t_width / MCWin32GetLogicalToScreenScale();
-
-	return t_width;
-}
-
-uint2 MCScreenDC::platform_getheight()
-{
-	HDC winhdc = GetDC(NULL);
-
-	uint32_t t_height;
-	t_height = (uint2)GetDeviceCaps(winhdc, VERTRES);
-
-	ReleaseDC(NULL, winhdc);
-
-	// IM-2014-01-28: [[ HiDPI ]] Convert screen height to logical size
-	t_height = t_height / MCWin32GetLogicalToScreenScale();
-
-	return t_height;
-}
-
 uint2 MCScreenDC::getwidthmm()
 {
 	HDC winhdc = GetDC(NULL);
@@ -396,234 +361,6 @@ uint2 MCScreenDC::getvclass()
 	return DirectColor;
 }
 
-// MW-2007-07-05: [[ Bug 471 ]] Modal/Sheets do not enable/disable windows correctly.
-void MCScreenDC::openwindow(Window w, Boolean override)
-{
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(w);
-
-    // If there is a mainwindow callback then disable the mainwindow.
-    if (MCmainwindowcallback != NULL && !IsWindowVisible((HWND)w->handle.window))
-    {
-        MCAssert(m_main_window_depth < INT_MAX - 1);
-        m_main_window_depth += 1;
-        if (m_main_window_depth == 1)
-        {
-            m_main_window_current = (HWND)MCmainwindowcallback();
-            EnableWindow(m_main_window_current, False);
-        }
-        SetWindowLongPtr((HWND)w->handle.window, GWLP_HWNDPARENT, (LONG_PTR)m_main_window_current);
-    }
-
-	if (override)
-		ShowWindow((HWND)w->handle.window, SW_SHOWNA);
-	else
-		// CW-2015-09-28: [[ Bug 15873 ]] If the stack state is iconic, restore the window minimised.
-		if (t_stack != NULL && t_stack -> getstate(CS_ICONIC))
-			ShowWindow((HWND)w->handle.window, SW_SHOWMINIMIZED);
-		else if (IsIconic((HWND)w->handle.window))
-			ShowWindow((HWND)w->handle.window, SW_RESTORE);
-		else 
-			ShowWindow((HWND)w->handle.window, SW_SHOW);
-
-	if (t_stack != NULL)
-	{
-		if (t_stack -> getmode() == WM_SHEET || t_stack -> getmode() == WM_MODAL)
-			MCstacks -> enableformodal(w, False);
-	}
-}
-
-// MW-2007-07-05: [[ Bug 471 ]] Modal/Sheets do not enable/disable windows correctly.
-void MCScreenDC::closewindow(Window w)
-{
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(w);
-
-    // If there is a mainwindow callback then re-enable the mainwindow if at
-    // depth 1.
-    if (MCmainwindowcallback != nullptr && IsWindowVisible((HWND)w->handle.window))
-    {
-        MCAssert(m_main_window_depth > 0);
-        m_main_window_depth -= 1;
-        if (m_main_window_depth == 0 &&
-            m_main_window_current != nullptr)
-        {
-            EnableWindow(m_main_window_current, True);
-            m_main_window_current = nullptr;
-        }
-    }
-
-	// If we are a sheet or a modal dialog we need to ensure we enable the right windows
-	// and activate the next obvious window.
-	if (t_stack != NULL && (t_stack -> getmode() == WM_SHEET || t_stack -> getmode() == WM_MODAL))
-	{
-		// By default we will activate the (sheet's) parent...
-		MCStack *t_parent;
-		t_parent = MCdispatcher -> findstackd(t_stack -> getparentwindow());
-
-		// However modals do not a have a parent so we search...
-		MCStack *t_visual_parent;
-		if (t_parent == NULL || !t_parent -> isvisible() || t_parent -> getwindow() == NULL)
-		{
-			MCStacknode *t_node;
-			t_node = MCstacks -> topnode();
-
-			t_visual_parent = NULL;
-
-			// Iterate through the open stacks from top to bottom...
-			if (t_node != NULL)
-			{
-				do
-				{
-					// Ignore the stack we are closing...
-					if (t_node -> getstack() != t_stack)
-					{
-						// The stack should be activated if either:
-						//   . it is a MODAL dialog, or
-						//   . it is a SHEET dialog that has a MODAL in its ancestry
-						//   . it has the topstack in its ancestry
-						MCStack *t_parent;
-						t_parent = t_node -> getstack();
-						while(t_parent != NULL)
-						{
-							if (t_parent -> isvisible() && t_parent -> getwindow() != NULL)
-							{
-								if (t_parent -> getmode() == WM_MODAL || t_parent == MCtopstackptr)
-								{
-									t_visual_parent = t_node -> getstack();
-									break;
-								}
-							}
-
-							t_parent = MCdispatcher -> findstackd(t_parent -> getparentwindow());
-						}
-
-						if (t_visual_parent != NULL)
-							break;
-					}
-
-					t_node = t_node -> next();
-				}
-				while(t_node != MCstacks -> topnode());
-			}
-		}
-		else
-			t_visual_parent = t_parent;
-		
-		// Ask the stacklist to iterate through and enable/disable windows as appropriate
-		MCstacks -> enableformodal(w, True);
-
-		// If the dialog is the active window then we have to ensure we activate
-		// the next one in the chain - but atomically to stop window flicker!
-		//
-		// Here if t_parent_stack is NULL it means that there is no sensible
-		// stack for us to fall back to. Therefore, we just fall through to
-		// the default behaviour of just hiding the window.
-		//
-		if (GetActiveWindow() == (HWND)w -> handle . window && t_visual_parent != NULL)
-		{
-			HDWP t_dwp;
-			t_dwp = BeginDeferWindowPos(2);
-			DeferWindowPos(t_dwp, (HWND)w -> handle . window, NULL, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW);
-			DeferWindowPos(t_dwp, (HWND)t_visual_parent -> getwindow() -> handle . window, GetWindow((HWND)w -> handle . window, GW_HWNDPREV), 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
-			EndDeferWindowPos(t_dwp);
-			return;
-		}
-	}
-	
-	ShowWindow((HWND)w->handle.window, SW_HIDE);
-}
-
-void MCScreenDC::destroywindow(Window &w)
-{
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	DestroyWindow((HWND)w->handle.window);
-	delete w;
-	w = DNULL;
-}
-
-void MCScreenDC::raisewindow(Window w)
-{
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	if (w != nil)
-		SetWindowPos((HWND)w->handle.window, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-
-}
-
-void MCScreenDC::iconifywindow(Window w)
-{
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	ShowWindow((HWND)w->handle.window, SW_MINIMIZE);
-}
-
-void MCScreenDC::uniconifywindow(Window w)
-{
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	ShowWindow((HWND)w->handle.window, SW_RESTORE);
-}
-
-// MW-2007-07-09: [[ Bug 3226 ]] Updated to convert UTF-8 title to appropriate
-//   encoding.
-// MW-2008-07-22: [[ Bug 6235 ]] Make sure we deassociate any players temporarily
-//   around the SetWindowText call. Failing to do this causes the call to only
-//   set the first character as its treated as partially non-Unicode.
-// MW-2008-09-01: [[ Bug 6235 ]] Unfortunately my nifty association/deassociation
-//   logic doesn't work :o(. Therefore I'm removing this for now and have instead
-//   added a bit to 'revRuntimeBehaviour' which allows turning off creation of
-//   unicode windows.
-void MCScreenDC::setname(Window w, MCStringRef newname)
-{
-	// MW-2009-11-01: Do nothing if there is no window
-	if (w == NULL)
-		return;
-
-	if (IsWindowUnicode((HWND)w -> handle . window))
-	{
-		// If the name begins with an RTL character, force windows to interpret
-        // it as such by pre-pending an RTL embedding (RTL) control.
-        MCAutoStringRef t_newname;
-        if (MCBidiFirstStrongIsolate(newname, 0) != 0)
-        {
-            /* UNCHECKED */ MCStringMutableCopy(newname, &t_newname);
-            /* UNCHECKED */ MCStringPrependChar(*t_newname, 0x202B);
-        }
-        else
-        {
-            t_newname = newname;
-        }
-        
-        MCAutoStringRefAsWString t_newname_w;
-		/* UNCHECKED */ t_newname_w . Lock(*t_newname);
-		SetWindowTextW((HWND)w -> handle . window, *t_newname_w);
-	}
-	else
-	{
-		MCAutoStringRefAsCString t_newname_a;
-		/* UNCHECKED */ t_newname_a . Lock(newname);
-		SetWindowTextA((HWND)w->handle.window, *t_newname_a);
-	}
-}
-
 void MCScreenDC::setcmap(MCStack *sptr)
 {}
 
@@ -647,31 +384,6 @@ void MCScreenDC::beep()
 		Beep(beeppitch, beepduration);
 	else 
 		MessageBeep(-1);
-}
-
-void MCScreenDC::setinputfocus(Window w)
-{
-	SetFocus((HWND)w->handle.window);
-}
-
-bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &drect)
-{//get the client window's geometry in screen coord
-	if (w == DNULL || w->handle.window == 0)
-		return false;
-	RECT wrect;
-	GetClientRect((HWND)w->handle.window, &wrect);
-	POINT p;
-	p.x = wrect.left;
-	p.y = wrect.top;
-	ClientToScreen((HWND)w->handle.window, &p);
-
-	MCRectangle t_rect;
-	t_rect = MCRectangleMake(p.x, p.y, wrect.right - wrect.left, wrect.bottom - wrect.top);
-
-	// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
-	drect = screentologicalrect(t_rect);
-
-	return true;
 }
 
 void MCScreenDC::setgraphicsexposures(Boolean on, MCStack *sptr)
@@ -730,25 +442,6 @@ static void fixdata(uint4 *bits, uint2 width, uint2 height)
 	uint4 mask = width == 16 ? 0xFFFF0000 : 0xFF000000;
 	while (height--)
 		*bits++ |= mask;
-}
-
-uintptr_t MCScreenDC::dtouint(Drawable d)
-{
-	if (d == DNULL)
-		return 0;
-	else
-		if (d->type == DC_WINDOW)
-			return (uintptr_t)(d->handle.window);
-		else
-			return (uintptr_t)(d->handle.pixmap);
-}
-
-Boolean MCScreenDC::uinttowindow(uintptr_t id, Window &w)
-{
-	w = new (nothrow) _Drawable;
-	w->type = DC_WINDOW;
-	w->handle.window = (MCSysWindowHandle)id;
-	return True;
 }
 
 void MCScreenDC::getbeep(uint4 property, int4& r_value)
@@ -860,7 +553,7 @@ static void s_ensure_dwmapi(void)
 
 static bool WindowsIsCompositionEnabled(void)
 {
-	if (MCmajorosversion < MCOSVersionMake(6,0,0))
+	if (MCOSVersionGetCurrent() < MCOSVersionMake(6,0,0))
 		return false;
 
 	s_ensure_dwmapi();
@@ -905,32 +598,54 @@ static bool s_system_colors_updating = false;
 // (true from the moment CWM_APPEARANCE_CHANGED is posted until the colours
 // are next updated)
 static bool s_system_appearance_pending = false;
+// (true while a page is printed: MCScreenDC::forcelightappearance)
+static bool s_light_appearance_forced = false;
 
-static void MCWin32SetSystemColors(bool p_is_dark)
+// OXT-Beyond: the kept colours that things are drawn in: the background, and
+// the grey of frames and of what is disabled. They are the light ones while a
+// page is printed, whichever appearance the colours were set for
+static void MCWin32SetDrawingColors(bool p_is_dark)
 {
 	MCScreenDC *t_screen = (MCScreenDC *)MCscreen;
 	
-	if (p_is_dark)
+	if (p_is_dark && !s_light_appearance_forced)
 	{
-		// Dark mode: background = RGB(32,32,32), foreground = white
+		// Dark mode: background = RGB(32,32,32)
 		t_screen->background_pixel.red = t_screen->background_pixel.green = t_screen->background_pixel.blue = 0x2020;
-		MCzerocolor = MCbrushcolor = t_screen->background_pixel;
-		MCselectioncolor = MCpencolor = t_screen->white_pixel;
 		
 		//-- tperry 11th November 2025: Set gray_pixel for disabled items (RGB 137,137,137)
 		t_screen->gray_pixel.red = t_screen->gray_pixel.green = t_screen->gray_pixel.blue = 0x8989;
 	}
 	else
 	{
-		// Light mode: background = RGB(240,240,240), foreground = black
+		// Light mode: background = RGB(240,240,240)
 		t_screen->background_pixel.red = t_screen->background_pixel.green = t_screen->background_pixel.blue = 0xF0F0;
-		MCzerocolor = MCbrushcolor = t_screen->background_pixel;
-		MCselectioncolor = MCpencolor = t_screen->black_pixel;
 		
 		//-- tperry 11th November 2025: Set gray_pixel for light mode (used by opaque buttons)
 		t_screen->gray_pixel.red = t_screen->gray_pixel.green = t_screen->gray_pixel.blue = 0x8080;
 	}
+	t_screen->zero_pixel = t_screen->background_pixel;
+}
+
+static void MCWin32SetSystemColors(bool p_is_dark)
+{
+	MCScreenDC *t_screen = (MCScreenDC *)MCscreen;
 	
+	MCWin32SetDrawingColors(p_is_dark);
+	
+	// And those that are a script's to change (the brushColor, the penColor
+	// and the selectionHandleColor), which a page leaves as they are: the
+	// background again, and a foreground that is white in dark mode, black
+	// in light mode
+	MCColor t_background;
+	t_background.red = t_background.green = t_background.blue = p_is_dark ? 0x2020 : 0xF0F0;
+	const MCColor& t_foreground = p_is_dark ? t_screen->white_pixel : t_screen->black_pixel;
+	MCInterfaceChangePaintColors(t_foreground, t_background);
+	
+	MCSystemColorSettings t_colors;
+	t_colors = MCInterfaceSystemColorSettings();
+	t_colors . selection_handle_color = t_foreground;
+	MCInterfaceChangeSystemColors(t_colors);
 	s_system_colors_set = true;
 	s_system_colors_dark = p_is_dark;
 }
@@ -945,6 +660,32 @@ void MCWin32UpdateSystemColors(void)
 	
 	MCWin32SetSystemColors(t_appearance == kMCSystemAppearanceDark);
 	s_system_appearance_pending = false;
+}
+
+// OXT-Beyond: a page that is printed is drawn in the light appearance
+// (MCPrinter::DoPrint). Whoever asks for the appearance is told it is light
+// (getsystemappearance), and the kept colours are the light ones; what was
+// kept for the screen comes back with them. Nothing here is a change of
+// Windows' appearance: no window is drawn again and no message is sent
+bool MCScreenDC::forcelightappearance(bool p_force)
+{
+	bool t_was_forced;
+	t_was_forced = s_light_appearance_forced;
+	if (p_force != t_was_forced)
+	{
+		s_light_appearance_forced = p_force;
+		if (s_system_colors_set)
+			MCWin32SetDrawingColors(s_system_colors_dark);
+	}
+	return t_was_forced;
+}
+
+// OXT-Beyond: whether getsystemappearance is to say light whatever Windows
+// has. Not to the two functions here that keep the colours in step with
+// Windows, which are to have what it has
+bool MCWin32LightAppearanceIsForced(void)
+{
+	return s_light_appearance_forced && !s_system_colors_updating;
 }
 
 // OXT-Beyond: called with the appearance Windows has now, by whoever has
@@ -1023,13 +764,8 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
 	//make the parent window to be the invisible window, so that the snapshot window icon
 	//does not show up in the desktop taskbar.
 	
-	MCDisplay const *t_displays;
-	uint4 t_display_count;
 	MCRectangle t_virtual_viewport;
-	t_display_count = getdisplays(t_displays, false);
-	t_virtual_viewport = t_displays[0] . viewport;
-	for(uint4 t_index = 1; t_index < t_display_count; ++t_index)
-		t_virtual_viewport = MCU_union_rect(t_virtual_viewport, t_displays[t_index] . viewport);
+	t_virtual_viewport = getdisplays() . get_bounds();
 
 	// IM-2014-04-02: [[ Bug 12109 ]] Convert screenrect to screen coords
 	MCRectangle t_device_viewport;
@@ -1074,7 +810,7 @@ MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef di
 		snapdone = False;
 		rubbering = False;
 		SetFocus(hwndsnap);
-		setcursor(nil, MCcursors[PI_CROSS]);
+		setcursor(nil, MCCursorsGetStandard(PI_CROSS));
 		SetROP2(snaphdc, R2_NOT);
 		SelectObject(snaphdc, GetStockObject(HOLLOW_BRUSH));
 		MSG msg;
@@ -1248,7 +984,7 @@ LRESULT CALLBACK MCSnapshotWindowProc(HWND hwnd, UINT msg, WPARAM wParam,
 		}
 		break;
 	case WM_SETCURSOR:
-		MCscreen -> setcursor(nil, MCcursors[PI_CROSS]);
+		MCscreen -> setcursor(nil, MCCursorsGetStandard(PI_CROSS));
 		return 0;
 	default:
 		return DefWindowProcA(hwnd, msg, wParam, lParam);
@@ -1261,7 +997,7 @@ void MCScreenDC::settaskbarstate(bool p_visible)
 	HWND taskbarwnd = FindWindowA("Shell_traywnd", "");
 	SetWindowPos(taskbarwnd, 0, 0, 0, 0, 0, SWP_NOACTIVATE | (p_visible ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
 
-	if (MCmajorosversion >= MCOSVersionMake(6,0,0))
+	if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
 	{
 		HWND t_start_window;
 		t_start_window = FindWindowExA(NULL, NULL, "Button", "Start");
@@ -1275,43 +1011,6 @@ void MCScreenDC::settaskbarstate(bool p_visible)
 
 	// Don't notify or update fonts when changing titlebar visibility
 	processdesktopchanged(false, false);
-}
-
-void MCScreenDC::processdesktopchanged(bool p_notify, bool p_update_fonts)
-{
-	// IM-2014-01-28: [[ HiDPI ]] Use updatedisplayinfo() method to update & compare display details
-	bool t_changed;
-	t_changed = false;
-
-	/* Update any system metrics which are used often and are cached. */
-	updatemetrics();
-
-	updatedisplayinfo(t_changed);
-
-	if (t_changed && (backdrop_active || backdrop_hard))
-	{
-		uint4 t_display_count;
-		const MCDisplay *t_displays;
-
-		t_display_count = getdisplays(t_displays, false);
-
-		// The workarea is in logical coordinates but SetWindowPos wants
-		// physical screen pixels, so convert it as initialisebackdrop does;
-		// otherwise the backdrop came out the wrong size and in the wrong
-		// place at 125% or 150% scaling after a display change.
-		MCRectangle t_screen_rect;
-		t_screen_rect = logicaltoscreenrect(t_displays[0] . workarea);
-		SetWindowPos(backdrop_window, NULL, t_screen_rect . x, t_screen_rect . y, t_screen_rect . width, t_screen_rect . height, 0);
-	}
-
-    // Force a recompute of fonts as they may have changed
-	if (p_update_fonts)
-	    MCdispatcher->recomputefonts(NULL, true);
-    //MCRedrawDirtyScreen();
-    
-	// OXT-Beyond: (without a stack there is nobody to tell)
-	if (p_notify && t_changed && MCdefaultstackptr != NULL)
-		MCscreen -> delaymessage(MCdefaultstackptr -> getcurcard(), MCM_desktop_changed);
 }
 
 void MCScreenDC::showtaskbar()
@@ -1534,10 +1233,7 @@ void MCScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
 
 bool MCScreenDC::initialisebackdrop(void)
 {
-	uint4 t_display_count;
-	const MCDisplay *t_displays;
-
-	t_display_count = getdisplays(t_displays, false);
+	MCDisplay t_display = getdisplays() . get_main();
 
 	MCRectangle t_rect;
 
@@ -1547,18 +1243,18 @@ bool MCScreenDC::initialisebackdrop(void)
 	{
 		settaskbarstate(true);
 		taskbarhidden = false;
-		t_rect = t_displays[0].viewport;
+		t_rect = t_display.viewport;
 	}
 	else
 	{
-		t_rect = t_displays[0].workarea;
-		if (t_rect.height == t_displays[0].viewport . height)
+		t_rect = t_display.workarea;
+		if (t_rect.height == t_display.viewport . height)
 			t_rect.height -= 2;
 	}
 
 	// IM-2014-04-17: [[ Bug 12223 ]] Record the backdrop rect and scale
 	m_backdrop_rect = MCRectangleMake(0, 0, t_rect.width, t_rect.height);
-	m_backdrop_scale = t_displays[0].pixel_scale;
+	m_backdrop_scale = t_display.pixel_scale;
 
 	// IM-2014-04-17: [[ Bug 12223 ]] Convert window rect to screen coords
 	t_rect = logicaltoscreenrect(m_backdrop_rect);
@@ -1730,16 +1426,7 @@ LRESULT CALLBACK MCBackdropWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 		case WM_SETCURSOR:
 		{
 			// MW-2008-01-11: [[ Bug 4336 ]] Resize cursor sticks over backdrop on Windows
-			MCCursorRef t_cursor;
-			if (MCwatchcursor)
-				t_cursor = MCcursors[PI_WATCH];
-			else if (MCcursor != None)
-				t_cursor = MCcursor;
-			else if (MCdefaultcursorid)
-				t_cursor = MCdefaultcursor;
-			else
-				t_cursor = MCcursors[PI_HAND];
-			MCscreen -> setcursor(NULL, t_cursor);
+			MCscreen -> setcursor(NULL, MCCursorsChoose(MCCursorsGetDefault()));
 		}
 		return 0;
 	}

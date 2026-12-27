@@ -1089,6 +1089,8 @@ on revCalculateRulers
          set the icon of btn 1 of stack "revRulersV" to 200713
          break
    end switch
+   -- OXT-Beyond: dark ones in the dark appearance
+   revIDEColorRulers
    if the platform is "MacOS" then
       set the width of stack "revRulersH" to the width of the topStack+26
       set the left of btn 1 of stack "revRulersV" to -1

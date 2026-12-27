@@ -185,6 +185,32 @@ command TestRunnerInvokeLoadLibraries
    TestRunnerLoadLibraries kInvokeLibraries
 end TestRunnerInvokeLoadLibraries
 
+-- The defaultFolder, or empty when it cannot be read: the folder is gone
+private function currentFolder
+   local tFolder, tError
+   try
+      put the defaultFolder into tFolder
+   catch tError
+      put empty into tFolder
+   end try
+   return tFolder
+end currentFolder
+
+-- OXT-Beyond: where many tests run in one engine (in a standalone, on
+-- Android, in the web engine), a test that made a folder, went into it and
+-- deleted it without coming back left no current folder to those after it:
+-- the first to read the defaultFolder failed for it. They have pFolder
+-- again, where the test began. (A folder that is still there stays the
+-- current one, as before.)
+private command ensureCurrentFolder pFolder
+   if currentFolder() is empty and pFolder is not empty then
+      set the defaultFolder to pFolder
+   end if
+   if currentFolder() is empty then
+      set the defaultFolder to specialFolderPath("temporary")
+   end if
+end ensureCurrentFolder
+
 -- Execute a test
 command TestRunnerInvokeTestCommand pScriptFile, pCommand
    local tStackName, tResult, tState
@@ -196,6 +222,7 @@ command TestRunnerInvokeTestCommand pScriptFile, pCommand
    put the httpProxy into tState["httpProxy"]
    put the httpHeaders into tState["httpHeaders"]
    put the stackFileVersion into tState["stackFileVersion"]
+   put currentFolder() into tState["defaultFolder"]
    
    reset the templateStack
    reset the templateCard
@@ -306,6 +333,7 @@ command TestRunnerInvokeTestCommand pScriptFile, pCommand
       end if
 
    end if
+   ensureCurrentFolder tState["defaultFolder"]
 end TestRunnerInvokeTestCommand
 
 ----------------------------------------------------------------

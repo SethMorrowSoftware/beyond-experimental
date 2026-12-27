@@ -237,6 +237,31 @@ class Runs(unittest.TestCase):
             self.assertEqual((status, runs), (2, []))
 
 
+    def test_a_second_run_with_windows(self):
+        """--with-windows, for what works in another way in such an engine:
+        a result of its own."""
+        with mock.patch.object(run_engine_tests, 'host_family', lambda: 'windows'):
+            status, printed, runs = self.run_tests('--with-windows', '^lcs: some: Test(Plain|WindowFails)$')
+            self.assertEqual(status, 1, printed)
+            self.assertEqual([x[1:3] for x in runs], [
+                ['TestPlain', False], ['TestPlain', True], ['TestInAWindow', False], ['TestSkips', False],
+                ['TestWindowFails', False], ['TestWindowFails', True], ['TestWindowCrashes', False]])
+            for line in ('PASS  some: TestPlain [1/1]\n', 'PASS  some: TestPlain (with windows) [1/1]\n',
+                         'SKIP  some: TestWindowFails [2/2]\n', 'FAIL  some: TestWindowFails (with windows) [0/1]\n',
+                         'Failures: 0 in the baseline, 1 new\n  NEW   lcs: some: TestWindowFails (with windows)\n'):
+                self.assertIn(line, printed)
+            self.assertRegex(printed, r'\n7 tests in \d+ s: 1 fail, 0 xpass, 0 xfail, 2 pass, 4 skip\n')
+
+            with open(os.path.join(self.root, 'none-windows.txt'), 'w', encoding='utf-8') as f:
+                f.write('lcs: some: TestWindowFails (with windows)\n')
+            status, printed, runs = self.run_tests('--with-windows', 'WindowFails', '--jobs', '2')
+            self.assertEqual(status, 0, printed)
+            self.assertIn('Failures: 1 in the baseline, 0 new\n', printed)
+        status, printed, runs = self.run_tests('--with-windows', 'Plain')
+        self.assertEqual((status, runs), (2, []))
+        self.assertIn('error: --with-windows is not for Linux', printed)
+
+
 class Words(unittest.TestCase):
     """What the runner looks for is what the tests say."""
 
@@ -302,6 +327,16 @@ class Workflows(unittest.TestCase):
             for step in steps:
                 self.assertIn(' --xvfb ', step['run'], (workflow, step['name']))
             self.assertIn('xvfb', job['env']['BUILD_PKGS'].split(), workflow)
+
+    def test_the_windows_builds_run_those_of_sockets_and_stacks_with_windows_too(self):
+        for job in ('build', 'build-x86'):
+            steps = yaml.safe_load(read('.github', 'workflows', 'build-windows.yml'))['jobs'][job]['steps']
+            step, = [x for x in steps if x.get('name') == 'Engine tests']
+            pattern = re.search(r" --with-windows '([^']+)' ", step['run']).group(1)
+            tests = [x[2] for x in run_engine_tests.lcs_tests(os.path.join(REPO, 'tests', 'lcs'), pattern)]
+            for name in ('network/socket: TestTheOtherEndsCloseAtOnce', 'network/datagram: ', 'network/websocket: ',
+                         'network/socket-timeout: ', 'interface/stack-windows: TestBlendLevelLeavesTheWindowWhereItIs'):
+                self.assertTrue(any(x.startswith('core/' + name) for x in tests), (job, name))
 
 
 if __name__ == '__main__':

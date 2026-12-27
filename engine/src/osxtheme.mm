@@ -865,7 +865,7 @@ static void fillTrackDrawInfo(const MCWidgetInfo &winfo, HIThemeTrackDrawInfo &d
 	//   as such.
 	if (winfo.state & WTHEME_STATE_DISABLED)
 		drawInfo.enableState = kThemeTrackDisabled;
-	else if (MCappisactive)
+	else if (MCUIDC::isapplicationactive())
 		drawInfo.enableState = kThemeTrackActive;
 	else
 		drawInfo.enableState = kThemeTrackInactive;

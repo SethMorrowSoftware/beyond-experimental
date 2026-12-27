@@ -42,6 +42,7 @@
 
 #include "exec.h"
 #include "globals.h"
+#include "startup.h"
 #include "system.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -104,6 +105,14 @@ extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStri
 
 //////////////////////////////////////////////////////////////////////////////////
 
+// Set when the system starts
+static uint32_t s_os_version;
+
+uint32_t MCOSVersionGetCurrent(void)
+{
+	return s_os_version;
+}
+
 
 // MW-2005-02-22: Make these global for the code of the sockets (socket_*.cpp)
 static Boolean wsainited = False;
@@ -127,7 +136,7 @@ Boolean wsainit()
 			// "open socket" to a host that no server knows said nothing.)
 			MCresult -> clear();
 #ifdef _WINDOWS_DESKTOP
-			if (!MCnoui)
+			if (MCStartupHasUI())
 				sockethwnd = CreateWindowA(MC_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,
 										   8, 8, NULL, NULL, MChInst, NULL);
 #endif
@@ -136,7 +145,7 @@ Boolean wsainit()
 			// to sockethwnd, and Poll waits for it. Creating it was lost when
 			// w32spec.cpp was removed in 2016: since then WSAEventSelect failed
 			// on its NULL handle, so accept connections never listened.
-			if (MCnoui && g_socket_wakeup == NULL)
+			if (!MCStartupHasUI() && g_socket_wakeup == NULL)
 				g_socket_wakeup = CreateEvent(NULL, FALSE, FALSE, NULL);
 		}
 	}
@@ -382,14 +391,13 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		// MW-2004-11-28: The ctype array seems to have changed in the latest version of VC++
 		((unsigned short *)_pctype)[160] &= ~_SPACE;
 
-		MCinfinity = HUGE_VAL;
 		MCS_time(); // force init
+        MCExecContext ctxt(nil, nil, nil);
 		if (timeBeginPeriod(1) == TIMERR_NOERROR)
 			MCS_reset_time();
 		else
-			MClowrestimers = True;
+			MCLegacySetLowResolutionTimers(ctxt, true);
 
-        MCExecContext ctxt(nil, nil, nil);
 		MCStringRef t_key;
 		t_key = MCSTR("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyEnable");
         MCAutoStringRef t_type, t_error;
@@ -410,7 +418,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 			{
 				MCAutoStringRef t_http_proxy;
 				/* UNCHECKED */ ctxt . ConvertToString(*t_value2, &t_http_proxy);
-				MCValueAssign(MChttpproxy, *t_http_proxy);
+				MCNetworkSetHttpProxy(ctxt, *t_http_proxy);
 			}
 		}
 
@@ -419,11 +427,11 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		MCAutoStringRef t_comspec;
 		if (MCS_getenv(MCSTR("COMSPEC"), &t_comspec))
 		{
-			MCValueAssign(MCshellcmd, *t_comspec);
+			MCFilesSetShellCommand(ctxt, *t_comspec);
 		}
 		else
 		{
-			MCValueAssign(MCshellcmd, kMCEmptyString);
+			MCFilesSetShellCommand(ctxt, kMCEmptyString);
 		}
 
 		// MW-2005-05-26: Store a global variable containing major OS version...
@@ -442,11 +450,11 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 					if (osv.dwMajorVersion == 10 && osv.dwBuildNumber >= 22000)
 					{
 						// Report as Windows 11 for user clarity
-						MCmajorosversion = MCOSVersionMake(11, 0, 0);
+						s_os_version = MCOSVersionMake(11, 0, 0);
 					}
 					else
 					{
-						MCmajorosversion = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
+						s_os_version = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
 					}
 				}
 			}
@@ -458,19 +466,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 			memset(&osv, 0, sizeof(OSVERSIONINFOA));
 			osv.dwOSVersionInfoSize = sizeof(OSVERSIONINFOA);
 			GetVersionExA(&osv);
-			MCmajorosversion = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
-		}
-
-		// MW-2012-09-19: [[ Bug ]] Adjustment to tooltip metrics for Windows.
-		if (MCmajorosversion >= MCOSVersionMake(5,0,0))
-		{
-			MCttsize = 11;
-			MCValueAssign(MCttfont, MCSTR("Tahoma"));
-		}
-		else if (MCmajorosversion >= MCOSVersionMake(6,0,0))
-		{
-			MCttsize = 11;
-			MCValueAssign(MCttfont, MCSTR("Segoe UI"));
+			s_os_version = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
 		}
 
 		OleInitialize(NULL); //for drag & drop
@@ -515,7 +511,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     
     virtual void ResetTime(void)
     {
-        if (!MClowrestimers)
+        if (!MCLegacyUsesLowResolutionTimers())
         {
             startcount = 0;
             MCS_time();
@@ -525,7 +521,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     
 	virtual bool GetVersion(MCStringRef& r_string)
     {
-        return MCStringFormat(r_string, "NT %d.%d", MCOSVersionGetMajor(MCmajorosversion), MCOSVersionGetMinor(MCmajorosversion));
+        return MCStringFormat(r_string, "NT %d.%d", MCOSVersionGetMajor(s_os_version), MCOSVersionGetMinor(s_os_version));
     }
     
 	virtual bool GetMachine(MCStringRef& r_string)
@@ -544,7 +540,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
         char *buffer = new (nothrow) char[MAXHOSTNAMELEN + 1];
         gethostname(buffer, MAXHOSTNAMELEN);
 		buffer[MAXHOSTNAMELEN] = '\0';
-        return MCStringFormat(r_address, "%s:%@", buffer, MCcmd);
+        return MCStringFormat(r_address, "%s:%@", buffer, MCStartupGetEnginePath());
     }
     
 	virtual uint32_t GetProcessId(void)
@@ -555,7 +551,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 	virtual void Alarm(real64_t p_when)
     {
         //no action
-        if (!MCnoui)
+        if (MCStartupHasUI())
             if (p_when == 0)
             {
                 if (tid != 0)

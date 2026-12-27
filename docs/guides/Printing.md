@@ -355,6 +355,12 @@ below).
 The **printCardBorders** property specifies whether or not the bevel
 border around the edge of a card should appear in the print out.
 
+> **Note:** A card is printed in the light appearance, also when the
+> system is in the dark one: a card, field or button that sets no color of
+> its own comes out light with black text. Colors that the stack sets
+> itself are printed as they are. (On Linux a page has the colors of the
+> desktop's theme, as the screen has.)
+
 ### Card Layout Options
 
 When using the basic print card form of the print command, there are two

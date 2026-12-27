@@ -96,21 +96,21 @@ class ScriptAgrees(unittest.TestCase):
 
 
 class EngineFix(unittest.TestCase):
-    """engine/src/lnxdclnx.cpp, GDK_CONFIGURE: a stack that is not resizable
+    """engine/src/lnx-events.cpp, HandleConfigure: a stack that is not resizable
     is reshaped and left at its size before the limits are applied."""
 
     def test_configure_skips_the_limits_of_a_stack_not_resizable(self):
-        with open(os.path.join(REPO, 'engine', 'src', 'lnxdclnx.cpp'), encoding='utf-8', errors='replace') as f:
+        with open(os.path.join(REPO, 'engine', 'src', 'lnx-events.cpp'), encoding='utf-8', errors='replace') as f:
             text = f.read()
-        start = text.index('case GDK_CONFIGURE:')
-        body = text[start:text.index('case GDK_CLIENT_EVENT:', start)]
+        start = text.index('void MCScreenDC::HandleConfigure(')
+        body = text[start:text.index('\n}\n', start)]
         guard = body.find('if (!t_stack->getflag(F_RESIZABLE))')
-        self.assertGreater(guard, 0, 'no check of F_RESIZABLE in GDK_CONFIGURE')
+        self.assertGreater(guard, 0, 'no check of F_RESIZABLE in HandleConfigure')
         self.assertLess(guard, body.index('gdk_window_constrain_size'))
         self.assertLess(guard, body.index('gdk_window_unmaximize'))
         branch = body[guard:body.index('}', guard)]
         self.assertIn('wreshape', branch)
-        self.assertIn('break;', branch)
+        self.assertIn('return;', branch)
 
 
 if __name__ == '__main__':

@@ -89,6 +89,7 @@ void MCStack::view_init(void)
 {
 	m_view_fullscreen = false;
 	m_view_fullscreenmode = kMCStackFullscreenModeDefault;
+	m_view_rect_was_set = m_view_keeps_window = false;
 
 	m_view_adjusted_stack_rect = m_view_requested_stack_rect = m_view_rect = MCRectangleMake(0, 0, 0, 0);
 	m_view_stack_visible_rect = MCRectangleMake(0, 0, 0, 0);
@@ -112,6 +113,7 @@ void MCStack::view_copy(const MCStack &p_view)
 {
 	m_view_fullscreen = p_view.m_view_fullscreen;
 	m_view_fullscreenmode = p_view.m_view_fullscreenmode;
+	m_view_rect_was_set = m_view_keeps_window = false;
 
 	m_view_requested_stack_rect = p_view.m_view_requested_stack_rect;
 	m_view_adjusted_stack_rect = p_view.m_view_adjusted_stack_rect;
@@ -161,6 +163,29 @@ void MCStack::view_setfullscreen(bool p_fullscreen)
 
 	m_view_fullscreen = p_fullscreen;
 	
+	// OXT-Beyond: a stack that leaves full screen has the rect again that it
+	// had before. (The view was last asked for the screen's when a script had
+	// set the stack's rect meanwhile, and the new window was as large as that)
+#ifdef _MAC_DESKTOP
+	// On a Mac, one that was full screen when it opened stays as large as the
+	// screen, until a script gives it a rect or it opens again. Stacks from
+	// before can count on that
+	bool t_as_before = opened && !m_view_rect_was_set;
+#else
+	bool t_as_before = false;
+#endif
+	if (!p_fullscreen && !t_as_before)
+		m_view_requested_stack_rect = rect;
+	m_view_rect_was_set = false;
+
+	// (And one that a script has made full screen while it was closed has kept
+	// its window then, so it was not told that it loses the keyboard and has it
+	// again, as with another window)
+	bool t_keep_window = m_view_keeps_window && !p_fullscreen && opened && window != NULL;
+#ifdef _MAC_DESKTOP
+	m_view_keeps_window = p_fullscreen && !opened && window != NULL && getflag(F_VISIBLE);
+#endif
+	
 	// IM-2014-01-16: [[ StackScale ]] Reopen the window after changing fullscreen
 	if (t_fullscreen != view_getfullscreen())
 	{
@@ -168,7 +193,19 @@ void MCStack::view_setfullscreen(bool p_fullscreen)
 		if ((t_ideal_layout != getuseideallayout()) && opened)
 			m_purge_fonts = true;
 
-		reopenwindow();
+		if (t_keep_window)
+		{
+			if (m_purge_fonts)
+			{
+				purgefonts();
+				m_purge_fonts = false;
+			}
+			view_update_transform();
+			sethints();
+			dirtyall();
+		}
+		else
+			remakewindow();
 		
 		// IM-2014-05-27: [[ Bug 12321 ]] Move view transform update to reopenwindow() to allow stack rect to be reset correctly before reopening
 	}
@@ -231,7 +268,7 @@ MCGFloat MCStack::view_get_content_scale(void) const
 //////////
 
 // IM-2014-02-13: [[ StackScale ]] Update to work with MCGRectangles
-MCGRectangle MCStack::view_constrainstackviewport(const MCGRectangle &p_rect)
+MCGRectangle MCStack::view_constrainstackviewport(const MCGRectangle &p_rect) const
 {
 	// IM-2014-01-16: [[ StackScale ]] stack rect now constrained to min/max size elsewhere
 	MCGRectangle t_stackrect;
@@ -242,11 +279,8 @@ MCGRectangle MCStack::view_constrainstackviewport(const MCGRectangle &p_rect)
 	MCGRectangle t_new_rect;
 	// OXT-Beyond: an engine without windows (-ui, the server) has no screen to
 	//   fill, and it ended here. The stack keeps its own rect there.
-	const MCDisplay *t_display;
-	t_display = nil;
-	if (view_getfullscreen())
-		t_display = MCscreen -> getnearestdisplay(MCGRectangleGetIntegerInterior(t_stackrect));
-	if (t_display != nil)
+	MCDisplay t_display;
+	if (view_getfullscreen() && MCscreen -> getnearestdisplay(MCGRectangleGetIntegerInterior(t_stackrect), t_display))
 	{
 		switch (m_view_fullscreenmode)
 		{
@@ -385,7 +419,7 @@ void MCStack::view_sync_window_geometry(void)
 }
 
 // IM-2014-01-16: [[ StackScale ]] Utility method to calculate new rects and view transform
-void MCStack::view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectangle &r_adjusted_stack_rect, MCRectangle &r_view_rect, MCGAffineTransform &r_transform)
+void MCStack::view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectangle &r_adjusted_stack_rect, MCRectangle &r_view_rect, MCGAffineTransform &r_transform) const
 {
 	MCRectangle t_view_rect;
 
@@ -406,12 +440,9 @@ void MCStack::view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectan
 	
 	MCStackFullscreenMode t_mode;
 	
-	// OXT-Beyond: (nil in an engine without windows, as above)
-	const MCDisplay *t_display;
-	t_display = nil;
-	if (view_getfullscreen())
-		t_display = MCscreen -> getnearestdisplay(MCGRectangleGetIntegerInterior(t_scaled_rect));
-	if (t_display != nil)
+	// OXT-Beyond: (There is none in an engine without windows, as above)
+	MCDisplay t_display;
+	if (view_getfullscreen() && MCscreen -> getnearestdisplay(MCGRectangleGetIntegerInterior(t_scaled_rect), t_display))
 	{
 		t_mode = m_view_fullscreenmode;
 
@@ -480,13 +511,11 @@ void MCStack::view_update_transform(bool p_ensure_onscreen)
     if (p_ensure_onscreen)
     {
         // AL-2015-10-01: [[ Bug 16017 ]] Remember location of stacks on a second monitor
-        const MCDisplay* t_nearest_display;
-        t_nearest_display = MCscreen -> getnearestdisplay(t_view_rect);
-        
-        if (t_nearest_display != nil)
+        MCDisplay t_nearest_display;
+        if (MCscreen -> getnearestdisplay(t_view_rect, t_nearest_display))
         {
 			MCRectangle t_screen_rect;
-            t_screen_rect = t_nearest_display -> viewport;
+            t_screen_rect = t_nearest_display . viewport;
             t_bounded_rect = MCU_bound_rect(t_view_rect, t_screen_rect . x, t_screen_rect . y, t_screen_rect . width, t_screen_rect . height);
         }
         else
@@ -518,17 +547,21 @@ void MCStack::view_configure(bool p_user)
 {
 	MCRectangle t_view_rect;
 	mode_getrealrect(t_view_rect);
+	view_configure_with_rect(p_user, t_view_rect);
+}
 
+void MCStack::view_configure_with_rect(bool p_user, const MCRectangle& p_view_rect)
+{
 	// IM-2014-10-29: [[ Bug 13812 ]] Remove need resize check and unset flag
 	m_view_need_resize = false;
 
-	if (!MCU_equal_rect(t_view_rect, m_view_rect))
+	if (!MCU_equal_rect(p_view_rect, m_view_rect))
 	{
 		// IM-2014-02-13: [[ StackScale ]] Test if the view size has changed
 		bool t_resize;
-		t_resize = t_view_rect.width != m_view_rect.width || t_view_rect.height != m_view_rect.height;
+		t_resize = p_view_rect.width != m_view_rect.width || p_view_rect.height != m_view_rect.height;
 		
-		m_view_rect = t_view_rect;
+		m_view_rect = p_view_rect;
 		
 		view_on_rect_changed();
 		
@@ -696,11 +729,8 @@ void MCStack::view_setacceleratedrendering(bool p_value)
 #elif defined(_ANDROID_MOBILE)
 	t_compositor_type = kMCTileCacheCompositorStaticOpenGL;
 	
-	const MCDisplay *t_display;
-	MCscreen -> getdisplays(t_display, false);
-	
 	MCRectangle t_viewport;
-	t_viewport = t_display -> viewport;
+	t_viewport = MCscreen -> getdisplays() . get_main() . viewport;
 	
 	// IM-2014-01-30: [[ HiDPI ]] Use backing-surface size to determine small, medium, or large
 	t_viewport = MCRectangleGetScaledBounds(t_viewport, view_getbackingscale());
@@ -987,12 +1017,13 @@ void MCStack::view_dirty_rect(const MCRectangle &p_rect)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCRectangle MCStack::view_getwindowrect(void) const
+MCRectangle MCStack::view_getwindowrect(MCGAffineTransform& r_transform) const
 {
-	return view_platform_getwindowrect();
+	r_transform = view_getviewtransform();
+	return view_platform_getwindowrect(r_transform);
 }
 
-MCRectangle MCStack::view_setgeom(const MCRectangle &p_rect)
+void MCStack::view_setgeom(const MCRectangle &p_rect)
 {
 	// IM-2014-09-23: [[ Bug 13349 ]] Defer window resizing if the screen is locked.
 	if ((MCRedrawIsScreenLocked() || !MCRedrawIsScreenUpdateEnabled()) && (opened && getflag(F_VISIBLE)))
@@ -1000,11 +1031,11 @@ MCRectangle MCStack::view_setgeom(const MCRectangle &p_rect)
 		m_view_need_resize = true;
 		MCRedrawScheduleUpdateForStack(this);
 		
-		return p_rect;
+		return;
 	}
 	
 	dirtyall();
-	return view_platform_setgeom(p_rect);
+	view_platform_setgeom(p_rect);
 }
 
 void MCStack::view_update_geometry()

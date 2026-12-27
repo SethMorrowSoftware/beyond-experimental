@@ -53,6 +53,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 #include "stackfileformat.h"
 #include "mcerror.h"
+#include "interface-settings.h"
+#include "tooltip.h"
 
 //////////
 
@@ -479,12 +481,8 @@ void MCStack::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
 		}
 		else
 		{
+			MCtooltip -> clearmatch(curcard);
 			MCscreen->closewindow(window);
-#ifdef X11
-			//x11 will send propertynotify event which call ::close
-			state |= CS_ISOPENING;
-#endif
-
 		}
 		MCscreen->sync(getw());
         
@@ -536,7 +534,7 @@ void MCStack::SetFileName(MCExecContext& ctxt, MCStringRef p_file_name)
 
 void MCStack::GetEffectiveFileName(MCExecContext& ctxt, MCStringRef& r_file_name)
 {
-	if (!MCdispatcher -> ismainstack(this))
+	if (parent && !MCdispatcher -> ismainstack(this))
 	{
 		MCStack *sptr;
 		sptr = parent.GetAs<MCStack>();
@@ -735,6 +733,9 @@ void MCStack::SetUnicodeLabel(MCExecContext& ctxt, MCDataRef p_label)
 
 void MCStack::SetDecoration(Properties which, bool setting)
 {
+	uint4 t_old_flags = flags;
+	uint2 t_old_decorations = decorations;
+
 	if (!(flags & F_DECORATIONS))
 		decorations = WD_MENU | WD_TITLE | WD_MINIMIZE | WD_MAXIMIZE | WD_CLOSE;
 	flags |= F_DECORATIONS;
@@ -775,8 +776,11 @@ void MCStack::SetDecoration(Properties which, bool setting)
 		decorations |= bflags;
 	else
 		decorations &= ~bflags;
-	if (opened)
-		reopenwindow();
+	
+	// (An open stack gets another window also when nothing has changed, as it
+	// always has)
+	if (opened || flags != t_old_flags || decorations != t_old_decorations)
+		remakewindow();
 }
 
 void MCStack::GetCloseBox(MCExecContext& ctxt, bool& r_setting)
@@ -866,8 +870,8 @@ void MCStack::GetResizable(MCExecContext& ctxt, bool& r_setting)
 
 void MCStack::SetResizable(MCExecContext& ctxt, bool setting)
 {
-	if (changeflag(setting, F_RESIZABLE) && opened)
-		reopenwindow();
+	if (changeflag(setting, F_RESIZABLE))
+		remakewindow();
 }
 
 void MCStack::GetMinWidth(MCExecContext& ctxt, uinteger_t& r_width)
@@ -940,7 +944,7 @@ void MCStack::SetMaxHeight(MCExecContext& ctxt, uinteger_t p_height)
 
 void MCStack::GetRecentNames(MCExecContext& ctxt, MCStringRef& r_names)
 {
-	if (MCrecent -> GetRecent(ctxt, this, P_SHORT_NAME, r_names))
+	if (MCRecentCardsCopyList(ctxt, this, P_SHORT_NAME, r_names))
 		return;
 
 	ctxt . Throw();
@@ -948,7 +952,7 @@ void MCStack::GetRecentNames(MCExecContext& ctxt, MCStringRef& r_names)
 
 void MCStack::GetRecentCards(MCExecContext& ctxt, MCStringRef& r_cards)
 {
-	if (MCrecent -> GetRecent(ctxt, this, P_LONG_ID, r_cards))
+	if (MCRecentCardsCopyList(ctxt, this, P_LONG_ID, r_cards))
 		return;
 
 	ctxt . Throw();
@@ -1588,6 +1592,20 @@ void MCStack::SetFormatForPrinting(MCExecContext& ctxt, bool setting)
 		purgefonts();
 }
 
+// How the links of all stacks look now, for one that gets this of its own
+static Linkatts *copy_link_settings(void)
+{
+	Linkatts *t_links;
+	/* UNCHECKED */ t_links = new (nothrow) Linkatts(MCInterfaceLinkSettings());
+	if (t_links -> colorname != nil)
+		MCValueRetain(t_links -> colorname);
+	if (t_links -> hilitecolorname != nil)
+		MCValueRetain(t_links -> hilitecolorname);
+	if (t_links -> visitedcolorname != nil)
+		MCValueRetain(t_links -> visitedcolorname);
+	return t_links;
+}
+
 void MCStack::SetLinkAtt(MCExecContext& ctxt, Properties which, MCInterfaceNamedColor p_color)
 {
 	if (p_color . name != nil && MCStringGetLength(p_color . name) == 0)
@@ -1604,13 +1622,7 @@ void MCStack::SetLinkAtt(MCExecContext& ctxt, Properties which, MCInterfaceNamed
 	else
 	{
 		if (linkatts == nil)
-		{
-			/* UNCHECKED */ linkatts = new (nothrow) Linkatts;
-			MCMemoryCopy(linkatts, &MClinkatts, sizeof(Linkatts));
-			linkatts->colorname = MClinkatts.colorname == nil ? nil : MCValueRetain(MClinkatts.colorname);
-			linkatts->hilitecolorname = MClinkatts.hilitecolorname == nil ? nil : MCValueRetain(MClinkatts.hilitecolorname);
-			linkatts->visitedcolorname = MClinkatts.visitedcolorname == nil ? nil : MCValueRetain(MClinkatts.visitedcolorname);
-		}
+			linkatts = copy_link_settings();
 		switch (which)
 		{
 		case P_LINK_COLOR:
@@ -1638,7 +1650,7 @@ void MCStack::GetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 		r_color . name = MCValueRetain(kMCEmptyString);
 	else
 	{
-		Linkatts *la = getlinkatts();
+		const Linkatts *la = getlinkatts();
 		get_interface_color(la->color, la->colorname, r_color);
 	}
 }
@@ -1650,7 +1662,7 @@ void MCStack::SetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_c
 
 void MCStack::GetEffectiveLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	Linkatts *la = getlinkatts();
+	const Linkatts *la = getlinkatts();
 	get_interface_color(la->color, la->colorname, r_color);
 }
 
@@ -1660,7 +1672,7 @@ void MCStack::GetLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_c
 		r_color . name = MCValueRetain(kMCEmptyString);
 	else
 	{
-		Linkatts *la = getlinkatts();
+		const Linkatts *la = getlinkatts();
         // AL-2014-10-21: [[ Bug 13717 ]] Get the correct link attribute
 		get_interface_color(la->hilitecolor, la->hilitecolorname, r_color);
 	}
@@ -1673,7 +1685,7 @@ void MCStack::SetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColo
 
 void MCStack::GetEffectiveLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	Linkatts *la = getlinkatts();
+	const Linkatts *la = getlinkatts();
     // AL-2014-10-21: [[ Bug 13717 ]] Get the correct link attribute
 	get_interface_color(la->hilitecolor, la->hilitecolorname, r_color);
 }
@@ -1684,7 +1696,7 @@ void MCStack::GetLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_
 		r_color . name = MCValueRetain(kMCEmptyString);
 	else
 	{
-		Linkatts *la = getlinkatts();
+		const Linkatts *la = getlinkatts();
         // AL-2014-10-21: [[ Bug 13717 ]] Get the correct link attribute
 		get_interface_color(la->visitedcolor, la->visitedcolorname, r_color);
 	}
@@ -1698,7 +1710,7 @@ void MCStack::SetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedCol
 
 void MCStack::GetEffectiveLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 {
-	Linkatts *la = getlinkatts();
+	const Linkatts *la = getlinkatts();
     // AL-2014-10-21: [[ Bug 13717 ]] Get the correct link attribute
 	get_interface_color(la->visitedcolor, la->visitedcolorname, r_color);
 }
@@ -1709,7 +1721,7 @@ void MCStack::GetUnderlineLinks(MCExecContext& ctxt, bool*& r_value)
 		r_value = nil;
 	else
 	{
-		Linkatts *la = getlinkatts();
+		const Linkatts *la = getlinkatts();
 		*r_value = la->underline == True;
 	}
 }
@@ -1730,13 +1742,7 @@ void MCStack::SetUnderlineLinks(MCExecContext& ctxt, bool* p_value)
     else
     {
         if (linkatts == nil)
-        {
-            /* UNCHECKED */ linkatts = new (nothrow) Linkatts;
-            MCMemoryCopy(linkatts, &MClinkatts, sizeof(Linkatts));
-            linkatts->colorname = MClinkatts.colorname == nil ? nil : MCValueRetain(MClinkatts.colorname);
-            linkatts->hilitecolorname = MClinkatts.hilitecolorname == nil ? nil : MCValueRetain(MClinkatts.hilitecolorname);
-            linkatts->visitedcolorname = MClinkatts.visitedcolorname == nil ? nil : MCValueRetain(MClinkatts.visitedcolorname);
-        }
+            linkatts = copy_link_settings();
 
         linkatts->underline = *p_value;
     }
@@ -1746,7 +1752,7 @@ void MCStack::SetUnderlineLinks(MCExecContext& ctxt, bool* p_value)
 
 void MCStack::GetEffectiveUnderlineLinks(MCExecContext& ctxt, bool& r_value)
 {
-	Linkatts *la = getlinkatts();
+	const Linkatts *la = getlinkatts();
 	r_value = la->underline == True;
 }
 
@@ -1787,16 +1793,13 @@ void MCStack::SetWindowShape(MCExecContext& ctxt, uinteger_t p_shape)
 		flags &= ~F_DECORATIONS;
 	}
 	
-	if (opened)
-	{
-		reopenwindow();
-		
+	remakewindow();
+	
 #if defined(_DESKTOP)
-		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
-		if (m_window_shape != NULL)
-			dirtyall();
+	// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
+	if (opened && m_window_shape != NULL)
+		dirtyall();
 #endif
-	}
 }
 
 void MCStack::SetBlendLevel(MCExecContext& ctxt, uinteger_t p_level)
@@ -1827,11 +1830,9 @@ void MCStack::SetBlendLevel(MCExecContext& ctxt, uinteger_t p_level)
 
 void MCStack::GetScreen(MCExecContext& ctxt, integer_t& r_screen)
 {
-	const MCDisplay *t_display;
-	t_display = MCscreen -> getnearestdisplay(rect);
-    
-    if (t_display != nil)
-        r_screen = t_display -> index + 1;
+	MCDisplay t_display;
+    if (MCscreen -> getnearestdisplay(rect, t_display))
+        r_screen = t_display . index + 1;
     else
         r_screen = 0;
 }
@@ -1932,19 +1933,7 @@ void MCStack::SetDecorations(MCExecContext& ctxt, const MCInterfaceDecoration& p
     decorations = p_value . decorations;
     
     if (flags != oldflags || decorations != olddec)
-    {
-        if (opened)
-            reopenwindow();
-        else
-        {
-            if (window != NULL)
-            {
-                stop_externals();
-                destroywindow();
-				MCValueAssign(titlestring, kMCEmptyString);
-            }
-        }
-    }
+        remakewindow();
 }
 
 void MCStack::GetDecorations(MCExecContext& ctxt, MCInterfaceDecoration& r_value)
@@ -2201,7 +2190,8 @@ void MCStack::SetKey(MCExecContext &ctxt, MCValueRef p_password)
 // SN-2014-06-25: [[ IgnoreMouseEvents ]] Setter and getter for the P_IGNORE_MOUSE_EVENTS property
 void MCStack::SetIgnoreMouseEvents(MCExecContext &ctxt, bool p_ignore)
 {
-    if (changeextendedstate(p_ignore, ECS_IGNORE_MOUSE_EVENTS) && opened)
+    // (A stack that was closed keeps its window for the next time)
+    if (changeextendedstate(p_ignore, ECS_IGNORE_MOUSE_EVENTS))
         updateignoremouseevents();
 }
 

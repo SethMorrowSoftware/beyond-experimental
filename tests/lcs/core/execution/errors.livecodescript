@@ -123,6 +123,14 @@ end _Caught
 private function _Uncaught pMessage, pName
    put empty into sSeen
    send pMessage to button pName of card 1 of stack "Errors" in 0 seconds
+
+   -- (On a busy computer the first wait can end before the message has come)
+   local tMessage
+   put the result into tMessage
+   repeat 5000 times
+      if tMessage is not in the pendingMessages then exit repeat
+      wait 1 millisecond with messages
+   end repeat
    _LetThemCome
    return sSeen
 end _Uncaught

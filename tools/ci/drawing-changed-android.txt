@@ -21,3 +21,8 @@ measured/text-emoji-*/themedAreas            the button is as wide as its label
 measured/text-emoji-cousine-12/lines             the line with emoji wraps
 measured/text-emoji-cousine-12/formattedText     the line with emoji wraps
 measured/text-emoji-cousine-12/formattedHeight   the line with emoji wraps
+
+# engine/src/block.cpp; tests/lcs/core/field/layout-after-edits.livecodescript (TestBoxStaysInTheField).
+# The lines of a box that went on out of view were drawn outside of the field, and what is seen of
+# it was clipped in another place: two pixels in the last column of this picture
+screen/field-runs                            the lines of a box that goes on out of view end at the edge of the field

@@ -21,6 +21,11 @@ THIRD-PARTY-NOTICES.md says is compiled in: a new library, or a new
 version whose licence reads differently, fails here until its text is in
 the file.
 
+The xTalk Suite's extensions carry their licences in folders of their own,
+so what is held here is their table in THIRD-PARTY-NOTICES.md: every
+extension that tools/oxt/xtalk-extensions.json puts into the packages has
+a row, which names every file of its licenses/ folder.
+
 And the downloads that hold programs without the whole IDE carry it too,
 with LICENSE and the rest (package.ALL_LICENCE_FILES): the binaries and
 symbols archives here, the runtime packs in test_components.py, the Stack
@@ -32,6 +37,7 @@ test_server_package.py and the web IDE in test_web_ide_site.py.
 
 import contextlib
 import io
+import json
 import os
 import re
 import shutil
@@ -45,8 +51,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
 
+import make_runtimes_asset  # noqa: E402
 import package  # noqa: E402
 import package_dist  # noqa: E402
+import xtalk_extensions  # noqa: E402
 
 FILE = 'ide/Open Source Licenses.txt'
 SEPARATOR = '-' * 73
@@ -99,7 +107,6 @@ PARTS = {
         'SwiftShader': 'SwiftShader',
         'Vulkan loader': 'Vulkan Loader',
         'DirectX Shader Compiler': 'DirectX Shader Compiler',
-        'Direct3D shader compiler': None,  # Microsoft's file, on its own terms
         'OpenSSL': 'OpenSSL',
         'libcurl': 'curl',
         'ICU': 'ICU',
@@ -308,6 +315,75 @@ class TheTexts(unittest.TestCase):
                         part(name)
             for n in known:
                 self.assertTrue([r for r in found if r.startswith(n)], '%r is no longer in the notices' % n)
+
+
+def extension_rows():
+    """[(folders, repository, licence files)] of the notices' table of the
+    xTalk Suite extensions"""
+    text = read('THIRD-PARTY-NOTICES.md')
+    table = re.search(r'(?m)^\| Extensions \(folder in `Extensions/`\) \|.*\n\| --- \|.*\n((?:\|.*\n)+)', text)
+    found = []
+    for line in table.group(1).splitlines():
+        cells = line.strip().strip('|').split(' | ')
+        # (what a file holds is said in brackets behind its name)
+        files = re.sub(r'\([^()]*(?:\([^()]*\)[^()]*)*\)', '', cells[-1])
+        found.append((re.findall(r'`([^`]+)`', cells[0]), re.findall(r'`([^`]+)`', cells[1]),
+                      re.findall(r'`([^`]+)`', files)))
+    return found
+
+
+class TheExtensionsTable(unittest.TestCase):
+
+    def setUp(self):
+        self.members = xtalk_extensions.load_manifest(pinned=False)['members']
+
+    def test_every_extension_has_a_row_and_no_other_does(self):
+        listed = [folder for folders, _, _ in extension_rows() for folder in folders]
+        shipped = [e['folder'] for m in self.members for e in m['extensions']]
+        self.assertGreater(len(shipped), 30)
+        self.assertEqual(sorted(listed), sorted(shipped))
+
+    def test_a_row_names_the_repository_and_every_licence_file(self):
+        rows_of = {folders[0]: (repository, files) for folders, repository, files in extension_rows()}
+        for m in self.members:
+            with self.subTest(m['name']):
+                repository, files = rows_of[m['extensions'][0]['folder']]
+                name = m['repository'].split('/')[1]
+                self.assertEqual(repository[0], name)
+                if name == 'xtalk-suite':
+                    self.assertEqual(repository[1], m['files'][0]['path'].split('/')[0] + '/')
+                self.assertEqual(sorted(files), sorted(f.get('name') or f['path'].split('/')[-1]
+                                                       for f in xtalk_extensions.member_files(m, 'licence')))
+
+    def test_a_library_that_goes_with_openssl_brings_its_licence(self):
+        for folders, _, files in extension_rows():
+            row = next(line for line in read('THIRD-PARTY-NOTICES.md').split('\n')
+                       if line.startswith('| `%s`' % folders[0]))
+            self.assertEqual('OpenSSL' in row.split(' | ')[3], 'OpenSSL-LICENSE.txt' in files, folders[0])
+
+
+class TheRuntimesAsset(unittest.TestCase):
+
+    def test_the_notices_name_no_old_one(self):
+        # Its PROVENANCE file says which commit is the source of the
+        # runtimes, so a name of an earlier release's sends a reader to the
+        # wrong source. 1.15's is the older asset that the Android files
+        # were carried over from
+        pinned = {a['id'] for a in json.loads(read('tools/oxt/external-assets.json'))['assets']}
+        named = set(re.findall(r'oxt-runtimes-\d+(?:\.\d+)*(?:-[a-z]+(?:\.\d+)*)?', read('THIRD-PARTY-NOTICES.md')))
+        self.assertEqual(named - pinned, {'oxt-runtimes-1.15'})
+
+    def test_openxtalk_lites_source_is_where_it_can_be_had(self):
+        # A few of the Android files may be builds of its source. The page
+        # that had it, on openxtalk.net, stopped opening in December 2026:
+        # a notice that sends its reader there offers no source
+        with tempfile.TemporaryDirectory() as empty:
+            written = make_runtimes_asset.provenance('oxt-runtimes-1.15', empty, [], [], None, None, None, [])
+        for name, text in (('THIRD-PARTY-NOTICES.md', read('THIRD-PARTY-NOTICES.md')),
+                           ('HISTORY.md', read('HISTORY.md')), ('the PROVENANCE file', written)):
+            with self.subTest(name):
+                self.assertNotRegex(text, r'https?://(?:www\.)?openxtalk\.net')
+                self.assertIn('https://github.com/SethMorrowSoftware/OpenXTalk-Lite-1.15', text)
 
 
 class TheArchives(unittest.TestCase):

@@ -31,18 +31,26 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --                         interface has no reliable stdout on Windows
 --    OXT_MEDIA_WHAT       comma-separated: widget, revbrowser, player
 --    OXT_MEDIA_URL        the test page (tools/ci/media_check.py PAGE)
+--    OXT_MEDIA_WEBGL_URL  the page that draws with WebGL (WEBGL_PAGE there)
+--    OXT_MEDIA_WEBGL_COLOUR  the colour that page draws, as it reports it
 --    OXT_MEDIA_FILES      comma-separated media files to play
 --    OXT_MEDIA_EXTENSIONS the Extensions folder with the browser widget
 --                         and com.livecode.library.widgetutils
 --    OXT_MEDIA_REVBROWSER the revbrowser external (.so, .dll or .bundle)
+--    OXT_MEDIA_LOGIN      on Windows, where to ask media_check.py for what
+--                         only it can do with the browser's login box
+--                         (tools/ci/login_box.py)
 --    OXT_MEDIA_SNAPSHOTS  a folder for the snapshots of the player's
---                         controller (Linux), if set
+--                         controller (Linux) and of the browser's login
+--                         box (Windows), if set
 --
 -- Quits with the number of failed checks.
 
 local sFails, sEvents
 -- checkOverlap and the handler it has run meanwhile
 local sScriptsEnd, sScripts, sOverlaps, sAsking, sScriptError
+-- How often loginBox has asked
+local sLoginAsks
 
 command logLine pText
    put pText & return after URL ("binfile:" & $OXT_MEDIA_LOG)
@@ -155,9 +163,11 @@ command checkWidget pUrl
       checkOverlap
       checkPageGone pUrl
       checkClosedInCall
+      checkWebGL
    end if
    checkDesktopName "browser widget"
    delete widget "Browser" of card 1 of stack "MediaCheck"
+   if the platform is "Win32" and $OXT_MEDIA_LOGIN is not empty then checkLogin pUrl
 end checkWidget
 
 -- Two handlers that ask the page at once each get their own answer. A
@@ -210,6 +220,35 @@ on runPageScript
    end try
    send "runPageScript" to me in 5 milliseconds
 end runPageScript
+
+-- A page can draw with WebGL: on Windows always, on the graphics card or
+-- on Windows' stand-in for one. The page's shaders go through Direct3D's
+-- compiler, d3dcompiler_47.dll, which is Windows' own (the packages bring
+-- none, tools/oxt/package.py). Elsewhere Chromium wants a graphics card
+-- for it, which a CI runner has not, so what came of it is only written
+-- down.
+command checkWebGL
+   local tLine, tDrawn
+   -- the widget makes a browser as its card opens
+   put empty into sEvents
+   go card 1 of stack "MediaCheck"
+   if not waitFor("oxtReport: loaded", 30) then
+      check "browser widget: the page loads before the one with WebGL", false, sEvents
+      exit checkWebGL
+   end if
+   put empty into sEvents
+   set the url of widget "Browser" of card 1 of stack "MediaCheck" to $OXT_MEDIA_WEBGL_URL
+   get waitFor("oxtReport: webgl ", 60)
+   repeat for each line tLine in sEvents
+      if tLine begins with "oxtReport: webgl " then put word 3 to -1 of tLine into tDrawn
+   end repeat
+   if tDrawn is empty then put "the page reported nothing" & return & sEvents into tDrawn
+   if the platform is "Win32" then
+      check "browser widget: a page draws with WebGL", tDrawn begins with $OXT_MEDIA_WEBGL_COLOUR, tDrawn
+   else
+      logLine "INFO browser widget: a page that draws with WebGL reported" && line 1 of tDrawn
+   end if
+end checkWebGL
 
 -- A handler that waits for the page's answer goes on when the page is gone
 -- without one. Up to 0.2.9-experimental.1 it waited for good. When another
@@ -290,6 +329,102 @@ command checkClosedInCall
    end repeat
    check "browser widget: it can be closed while its page calls a handler", tClosed is 12, tClosed && "of 12 closed" & return & sEvents
 end checkClosedInCall
+
+-- On Windows a page that needs a name and a password asks for them in a
+-- box (libbrowser_cef_win.cpp). Up to 0.2.10 there never was one, and since
+-- CEF 156 the page did not load at all. The box must hold nothing up: opened
+-- where CEF asks for the login, on a thread of CEF's own, it let no browser
+-- load anything until it was answered, a handler that asked one for its
+-- htmlText waited too, and an engine that quit meanwhile hung.
+command checkLogin pUrl
+   local tServer, tPage, tBox, tName, tId, tHtml, tClosed
+   set the itemDelimiter to "/"
+   put item 1 to 3 of pUrl into tServer
+   set the itemDelimiter to comma
+   go card 1 of stack "MediaCheck"
+   create widget "Login" as "com.livecode.widget.browser" in card 1 of stack "MediaCheck"
+   set the rect of widget "Login" of card 1 of stack "MediaCheck" to 0,0,640,240
+   create widget "Other" as "com.livecode.widget.browser" in card 1 of stack "MediaCheck"
+   set the rect of widget "Other" of card 1 of stack "MediaCheck" to 0,240,640,480
+   put empty into sEvents
+   set the url of widget "Login" of card 1 of stack "MediaCheck" to pUrl
+   get waitFor("browserDocumentLoadComplete:", 30)
+
+   put tServer & "/login/north/" into tPage
+   put empty into sEvents
+   set the url of widget "Login" of card 1 of stack "MediaCheck" to tPage
+   put loginBox("look") into tBox
+   check "browser widget: a page that needs a login asks for it in a box", line 1 of tBox is "box", tBox & return & sEvents
+   if line 1 of tBox is not "box" then exit checkLogin
+   check "browser widget: the login box says what the login is for and hides the password", \
+         tBox contains char 8 to -1 of tServer and tBox contains "the area north" and tBox contains "password=hidden", tBox
+   if $OXT_MEDIA_SNAPSHOTS is not empty then
+      -- (the stack on the screen, with the box in its middle)
+      export snapshot from rectangle (the rect of stack "MediaCheck") to file ($OXT_MEDIA_SNAPSHOTS & "/login-box.png") as PNG
+   end if
+
+   put empty into sEvents
+   set the url of widget "Other" of card 1 of stack "MediaCheck" to pUrl & "?other"
+   check "browser widget: another browser loads its page while the login box is open", \
+         waitFor("browserDocumentLoadComplete:" && pUrl & "?other", 15), sEvents
+   put "browser widget: htmlText does not wait for the login box" into tName
+   send "stillWaiting" && quote & tName & quote to me in 20 seconds
+   put the result into tId
+   put the htmlText of widget "Login" of card 1 of stack "MediaCheck" into tHtml
+   cancel tId
+   check tName, tHtml contains "script ran: 3", char 1 to 120 of tHtml
+
+   put empty into sEvents
+   put loginBox("login oxt wrong") into tClosed
+   put loginBox("look") into tBox
+   check "browser widget: a wrong login is asked for again", tClosed is "closed" and line 1 of tBox is "box", tClosed & return & tBox & return & sEvents
+   put loginBox("login oxt sesame") into tClosed
+   checkLoginPage "the right login opens the page", tPage, "welcome to north", tClosed
+
+   put tServer & "/login/south/" into tPage
+   put empty into sEvents
+   set the url of widget "Login" of card 1 of stack "MediaCheck" to tPage
+   put loginBox("cancel") into tClosed
+   -- (a picture on that page needs the same login: a second box for it would
+   -- keep the page from being loaded)
+   checkLoginPage "without a login it is the page the server has for that, which asks no more", tPage, "no entry to south", tClosed
+
+   set the url of widget "Login" of card 1 of stack "MediaCheck" to tServer & "/login/east/"
+   put loginBox("look") into tBox
+   closeBrowser
+   put loginBox("gone") into tClosed
+   check "browser widget: the login box closes with its browser", line 1 of tBox is "box" and tClosed is "gone", tBox & return & tClosed
+
+   -- The browser is made again and loads its page. This box stays open:
+   -- whether the engine quits all the same, media_check.py sees.
+   go card 1 of stack "MediaCheck"
+   put loginBox("look") into tBox
+   check "browser widget: the login box is open as the engine quits", line 1 of tBox is "box", tBox
+end checkLogin
+
+private command checkLoginPage pName, pPage, pText, pClosed
+   local tLoaded, tHtml
+   put waitFor("browserDocumentLoadComplete:" && pPage, 30) into tLoaded
+   put the htmlText of widget "Login" of card 1 of stack "MediaCheck" into tHtml
+   check "browser widget:" && pName, pClosed is "closed" and tLoaded and tHtml contains pText, \
+         pClosed & return & sEvents & char 1 to 120 of tHtml
+end checkLoginPage
+
+-- What tools/ci/login_box.py says when it is asked to look at the login box
+-- or to answer it (its header has the words). The box is the engine's
+-- window, so messages are handled meanwhile.
+private function loginBox pAsk
+   local tFile, tEnd
+   add 1 to sLoginAsks
+   put $OXT_MEDIA_LOGIN & "." & sLoginAsks into tFile
+   put pAsk & return into URL ("binfile:" & tFile)
+   put the milliseconds + 30000 into tEnd
+   repeat while the milliseconds < tEnd
+      if there is a file (tFile & ".done") then return URL ("binfile:" & tFile & ".done")
+      wait 50 milliseconds with messages
+   end repeat
+   return "no answer"
+end loginBox
 
 -- How long the page looked for liveCode before it could call a handler
 -- (the page of tools/ci/media_check.py, "waited"): a page in a browser

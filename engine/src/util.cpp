@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "stack.h"
 #include "card.h"
+#include "cardlst.h"
 #include "stacklst.h"
 #include "sellst.h"
 #include "undolst.h"
@@ -45,11 +46,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "randomnumbers.h"
 
 #include "globals.h"
+#include "startup.h"
+#include "inputstate.h"
+#include "menustate.h"
+#include "cursors.h"
+#include "engine-settings.h"
+#include "interface-settings.h"
 #include "exec.h"
 #include "system.h"
 #include "dispatch.h"
 #include "scriptpt.h"
 #include "diagnostics.h"
+#include "urlresult.h"
 
 #if defined(_MACOSX)
 #include <mach-o/dyld.h>
@@ -66,30 +74,36 @@ static MCPoint qa_points[QA_NPOINTS + 1];
 
 static void MCU_play_message()
 {
-	MCAudioClip *acptr = MCacptr;
-	MCacptr = nil;
+	// (The script that hears of it may delete the clip)
+	MCAudioClipHandle t_clip;
+	t_clip = MCAudioClip::getplaying();
+	MCAudioClip::setplaying(nil);
     // PM-2014-12-22: [[ Bug 14269 ]] Nil checks to prevent a crash
-	MCStack *sptr = (acptr != NULL ? acptr->getmessagestack() : NULL);
+	if (!t_clip . IsValid())
+		return;
+	MCStack *sptr = MCAudioClip::getmessagestack();
 	if (sptr != NULL)
 	{
-		acptr->setmessagestack(NULL);
-		sptr->getcurcard()->message_with_valueref_args(MCM_play_stopped, acptr->getname());
+		MCAudioClip::setmessagestack(nil);
+		sptr->getcurcard()->message_with_valueref_args(MCM_play_stopped, t_clip->getname());
 	}
-	if (acptr != NULL && acptr->isdisposable())
-		delete acptr;
+	if (t_clip . IsValid() && t_clip->isdisposable())
+		delete t_clip . Get();
 }
 
 void MCU_play()
 {
-	if (MCacptr && !MCacptr->play())
+	MCAudioClip *t_clip = MCAudioClip::getplaying();
+	if (t_clip != nil && !t_clip->play())
 		MCU_play_message();
 }
 
 void MCU_play_stop()
 {
-	if (MCacptr)
+	MCAudioClip *t_clip = MCAudioClip::getplaying();
+	if (t_clip != nil)
 	{
-		MCacptr->stop(True);
+		t_clip->stop(True);
 		MCU_play_message();
 	}
 }
@@ -128,22 +142,22 @@ void MCU_init()
 
 void MCU_watchcursor(MCStack *sptr, Boolean force)
 {
-	if (!MClockcursor)
+	if (!MCCursorsAreLocked())
 	{
-		MCwatchcursor = True;
+		MCCursorsSetWatch(true);
 		if (sptr == NULL)
-			sptr = MCmousestackptr ? MCmousestackptr : MCdefaultstackptr;
+			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCdefaultstackptr;
 		sptr->resetcursor(force);
 	}
 }
 
 void MCU_unwatchcursor(MCStack *sptr, Boolean force)
 {
-	if (!MClockcursor)
+	if (!MCCursorsAreLocked())
 	{
-		MCwatchcursor = False;
+		MCCursorsSetWatch(false);
 		if (sptr == NULL)
-			sptr = MCmousestackptr ? MCmousestackptr : MCdefaultstackptr;
+			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCdefaultstackptr;
 		sptr -> resetcursor(force);
 	}
 }
@@ -152,13 +166,10 @@ void MCU_resetprops(Boolean update)
 {
 	if (update)
 	{
-		if (MCwatchcursor || MCcursor != None)
+		if (MCCursorsEndScript())
 		{
-			if (!MClockcursor)
-				MCcursor = None;
-			MCwatchcursor = False;
-			if (MCmousestackptr)
-				MCmousestackptr->resetcursor(True);
+			if (MCInputGetMouseStack() != nil)
+				MCInputGetMouseStack()->resetcursor(True);
 			else
 				MCdefaultstackptr->resetcursor(True);
 		}
@@ -166,39 +177,36 @@ void MCU_resetprops(Boolean update)
 		// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 		MCRedrawForceUnlockScreen();
 
-		if (MClockmenus)
+		if (MCMenusAreLocked())
 		{
 			MCscreen->updatemenubar(True);
-			MClockmenus = False;
+			MCMenusSetLocked(false);
 		}
-		if (MCdragging)
+		if (MCInputIsDragging())
 		{
-			MCdragging = False;
+			MCInputSetDragging(false);
 			MCselected->redraw();
 		}
 	}
 	MCerrorlock.Reset();
-	MClockerrors = MClockmessages = MClockrecent = False;
+	MClockerrors = MClockmessages = False;
+	MCRecentCardsSetLocked(false);
 	MCscreen->setlockmoves(False);
 	MCerrorlockptr = nil;
-	MCinterrupt = False;
-	MCdragspeed = 0;
+	MCEngineSetIsInterrupted(false);
+	MCInterfaceChangeDragSpeed(0);
 	MCdynamiccard = nil;
 	MCdynamicpath = False;
 	MCexitall = False;
     
     // The clipboard lock is counted and needs to be balanced
-    while (MCclipboardlockcount)
-    {
-        MCclipboardlockcount--;
-        MCclipboard->Unlock();
-    }
+    MCPasteboardUnlockClipboardFully();
 }
 
 void MCU_saveprops(MCSaveprops &sp)
 {
-	sp.watchcursor = MCwatchcursor;
-	MCwatchcursor = False;
+	sp.watchcursor = MCCursorsIsWatch();
+	MCCursorsSetWatch(false);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawSaveLockScreen(sp.lockscreen);
 	sp.errorlock = MCerrorlock;
@@ -206,9 +214,9 @@ void MCU_saveprops(MCSaveprops &sp)
 	sp.lockerrors = MClockerrors;
 	sp.lockmessages = MClockmessages;
 	sp.lockmoves = MCscreen->getlockmoves();
-	sp.lockrecent = MClockrecent;
-	sp.interrupt = MCinterrupt;
-	sp.dragspeed = MCdragspeed;
+	sp.lockrecent = MCRecentCardsIsLocked();
+	sp.interrupt = MCEngineIsInterrupted();
+	sp.dragspeed = MCInterfaceRateSettings() . drag_speed;
 	sp.dynamiccard = MCdynamiccard;
 	sp.errorptr = MCerrorptr;
 	sp.exitall = MCexitall;
@@ -216,7 +224,7 @@ void MCU_saveprops(MCSaveprops &sp)
 
 void MCU_restoreprops(MCSaveprops &sp)
 {
-	MCwatchcursor = sp.watchcursor;
+	MCCursorsSetWatch(sp.watchcursor);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawRestoreLockScreen(sp.lockscreen);
 	// MW-2011-08-17: [[ Redraw ]] This shouldn't be necessary anymore as the
@@ -228,9 +236,9 @@ void MCU_restoreprops(MCSaveprops &sp)
 	MClockerrors = sp.lockerrors;
 	MClockmessages = sp.lockmessages;
 	MCscreen->setlockmoves(sp.lockmoves);
-	MClockrecent = sp.lockrecent;
-	MCinterrupt = sp.interrupt;
-	MCdragspeed = sp.dragspeed;
+	MCRecentCardsSetLocked(sp.lockrecent);
+	MCEngineSetIsInterrupted(sp.interrupt);
+	MCInterfaceChangeDragSpeed(sp.dragspeed);
 	MCdynamiccard = sp.dynamiccard;
 	MCerrorptr = sp.errorptr;
 	MCexitall = sp.exitall;
@@ -326,8 +334,8 @@ real8 MCU_stoIEEE(const char *bytes)
 		f = 0;
 	else
 	{
-		if (expon == 0x7FFF)    /* MCinfinity or NaN */
-			f = MCinfinity;
+		if (expon == 0x7FFF)    /* Infinity or NaN */
+			f = HUGE_VAL;
 		else
 		{
 			expon -= 16383;
@@ -1252,9 +1260,10 @@ bool MCU_matchname(MCNameRef test, Chunk_term type, MCNameRef name)
 
 void MCU_snap(int2 &p)
 {
-	if (!MCgrid)
+	const MCPaintToolSettings& t_tools = MCInterfacePaintToolSettings();
+	if (!t_tools . grid)
 		return;
-	p = (p + (MCgridsize >> 1)) / MCgridsize * MCgridsize;
+	p = (p + (t_tools . grid_size >> 1)) / t_tools . grid_size * t_tools . grid_size;
 }
 
 // MDW-2014-07-09: [[ oval_points ]] need to factor in startAngle and arcAngle
@@ -1883,121 +1892,6 @@ void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask)
 	outmask = j;
 }
 
-static bool _MCStackNotifyToolChange(MCStack *p_stack, void *p_context)
-{
-    p_stack -> notifyattachments(kMCStackAttachmentEventToolChanged);
-    return true;
-}
-
-void MCU_choose_tool(MCExecContext& ctxt, MCStringRef p_input, Tool p_tool)
-{
-	Tool t_new_tool;
-	MColdtool = MCcurtool;
-	MCAutoStringRef t_tool_name;
-	if (p_tool != T_UNDEFINED)
-	{
-		t_new_tool = p_tool;
-		MCStringCreateWithCString(MCtoolnames[t_new_tool], &t_tool_name);
-	}
-	else
-	{
-		t_tool_name = p_input;
-		if (MCStringGetLength(*t_tool_name) < 3)
-		{
-			ctxt . LegacyThrow(EE_CHOOSE_BADTOOL);
-			return;
-		}
-		uint2 i;
-        MCRange t_range = MCRangeMake(0, 3);
-		for (i = 0 ; i <= T_TEXT ; i++)
-            if (MCStringSubstringIsEqualToSubstring(*t_tool_name, t_range, MCSTR(MCtoolnames[i]), t_range, kMCCompareExact))
-            {
-				t_new_tool = (Tool)i;
-				break;
-			}
-		if (i > T_TEXT)
-		{
-			ctxt . LegacyThrow(EE_CHOOSE_BADTOOL);
-			return;
-		}
-	}
-	if (t_new_tool == MCcurtool)
-		return;
-
-	if (MCeditingimage)
-		MCeditingimage -> canceldraw();
-
-	MCcurtool = t_new_tool;
-
-	MCundos->freestate();
-	if (MCcurtool != T_POINTER)
-		MCselected->clear(True);
-	if (MCactiveimage && MCcurtool != T_SELECT)
-		MCactiveimage->endsel();
-	MCeditingimage = nil;
-	if (MCactivefield
-	        && MCactivefield->getstack()->gettool(MCactivefield) != T_BROWSE)
-		MCactivefield->getstack()->kunfocus();
-	ctxt . GetObject()->getstack()->resetcursor(True);
-	if (MCcurtool == T_BROWSE)
-		MCstacks->restartidle();
-	if (MCtopstackptr)
-		MCtopstackptr->updatemenubar();
-    
-    MCStacknode *t_node, *t_first_node;
-    t_node = t_first_node = MCstacks->topnode();
-    while (t_node)
-    {
-        t_node->getstack()->toolchanged(MCcurtool);
-        
-        if (t_node->next() == t_first_node)
-            t_node = nil;
-        else
-            t_node = t_node->next();
-    }
-    
-    // MW-2014-04-24: [[ Bug 12249 ]] Prod each player to make sure its buffered correctly for the new tool.
-    MCPlayer::SyncPlayers(nil, nil);
-    
-    MCdispatcher -> foreachstack(_MCStackNotifyToolChange, nil);
-    
-	ctxt . GetObject()->message_with_valueref_args(MCM_new_tool, *t_tool_name);
-}
-
-Exec_stat MCU_dofrontscripts(Handler_type htype, MCNameRef mess, MCParameter *params)
-{
-	Exec_stat stat = ES_NOT_HANDLED;
-
-	if (MCfrontscripts != NULL)
-	{
-		MCObjectList *optr = MCfrontscripts;
-		do
-		{
-			if (!optr->getremoved())
-			{
-				// MW-2011-01-05: Make sure dynamicpath global is sensible.
-				Boolean olddynamic = MCdynamicpath;
-				MCdynamicpath = MCdynamiccard.IsValid();
-
-				// PASS STATE FIX
-				Exec_stat oldstat = stat;
-				stat = optr->getobject()->handle(htype, mess, params, nil);
-				
-				MCdynamicpath = olddynamic;
-				
-				if (stat != ES_NOT_HANDLED && stat != ES_PASS)
-					break;
-
-				if (oldstat == ES_PASS && stat == ES_NOT_HANDLED)
-					stat = ES_PASS;
-			}
-			optr = optr->next();
-		}
-		while (optr != MCfrontscripts);
-	}
-
-	return stat;
-}
 //
 //bool MCU_path2std(MCStringRef p_path, MCStringRef& r_stdpath)
 //{
@@ -2227,35 +2121,6 @@ void MCU_urldecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result)
 	/* UNCHECKED */ MCFiltersUrlDecode(p_source, p_use_utf8, r_result);
 }
 
-Boolean MCU_freeinserted(MCObjectList *&l)
-{
-	if (l != NULL)
-	{
-		MCObjectList *optr = l;
-		do
-		{
-			if (optr->getremoved())
-			{
-				optr->remove
-				(l);
-				delete optr;
-				return True;
-			}
-			optr = optr->next();
-		}
-		while (optr != l);
-	}
-	return False;
-}
-
-void MCU_cleaninserted()
-{
-	while (MCU_freeinserted(MCbackscripts))
-		;
-	while (MCU_freeinserted(MCfrontscripts))
-		;
-}
-
 // MW-2013-06-25: [[ Bug 10983 ]] This function returns true if the given string
 //   could be a url. It checks for strings of the form:
 //     <letter> (<letter> | <digit> | '+' | '.' | '-')+ ':' <char>+
@@ -2339,7 +2204,7 @@ void MCU_geturl(MCExecContext& ctxt, MCStringRef p_url, MCValueRef &r_output)
 			break;
 		}
 
-		MCurlresult->copyasvalueref((MCValueRef&)r_output);
+		MCUrlResultCopy((MCValueRef&)r_output);
 	}
 	else
 	{
@@ -3270,7 +3135,7 @@ __MCU_library_map_path(MCStringRef p_path,
         // Concatenate the mapped path onto the app code path
         if (!MCStringFormat(&t_unresolved_library_path,
                             "%@/%@",
-                            MCappcodepath,
+                            MCStartupGetCodePath(),
                             *t_mapped_path))
         {
             return false;

@@ -246,7 +246,7 @@ differences.
 ```
 python tools/oxt/package.py [--platform P] [--repo <repo>] [--bin <build output> | --bin-tar FILE] --out <stage-parent>
     [--build-number N] [--assets-cache DIR] [--manifest FILE] [--no-external-assets] [--offline]
-    [--no-xtalk-extensions] [--xtalk-compiler-bin DIR] [--vc-redist DIR] [--allow-unpinned-vc-runtime]
+    [--no-xtalk-extensions] [--xtalk-compiler-bin DIR]
     [--xtalk-cache DIR] [--xtalk-manifest FILE] [--web-runtime DIR] [--eol lf|crlf|keep]
     [--allow-single-arch] [--summary-json FILE]
     [--compare <installed folder or classify TSV> [--report FILE]]
@@ -295,7 +295,7 @@ The folder is put together from:
   | `revspeech.dll`, `revxml.dll`, `revbrowser.dll`, `revzip.dll`, `revdb.dll` | `Externals/` | Externals.Windows, Databases.Windows |
   | `dbmysql.dll`, `dbodbc.dll`, `dbpostgresql.dll`, `dbsqlite.dll` | `Externals/Database Drivers/` | Databases.Windows |
   | `libbrowser-cefprocess.exe`, `revbrowser-cefprocess.exe`, `libbrowser-cef.dll` (build root) | `Externals/CEF/` | Externals.CEF.Windows |
-  | `Externals/CEF/`: `libcef.dll`, `chrome_elf.dll`, `d3dcompiler_47.dll`, `dxcompiler.dll` (x86-64 only), `vk_swiftshader.dll`, `vulkan-1.dll`, `vk_swiftshader_icd.json`, the `.pak`, `.dat` and `.bin` files, `locales/**` | `Externals/CEF/` | Externals.CEF.Windows |
+  | `Externals/CEF/`: `libcef.dll`, `chrome_elf.dll`, `dxcompiler.dll` (x86-64 only), `vk_swiftshader.dll`, `vulkan-1.dll`, `vk_swiftshader_icd.json`, the `.pak`, `.dat` and `.bin` files, `locales/**` | `Externals/CEF/` | Externals.CEF.Windows |
   | `revandroid.dll` | `Externals/` | Mobile.Windows |
   | `lc-compile.exe`, `lc-run.exe`, `lc-compile-ffi-java.exe`, `modules/**` | `Toolchain/`, `Toolchain/modules/` | Toolchain.Windows |
   | `standalone-community.exe` | `Runtime/Windows/x86-64/Standalone` (no extension) | Runtime.Windows |
@@ -322,16 +322,11 @@ The folder is put together from:
   `modules/lci` into a temporary folder and stages every file under
   `Extensions/` byte for byte (origin `xtalk`), plus
   `Extensions/XTALK-EXTENSIONS.txt` (with the platform's line endings).
-  `--vc-redist` is passed through (the
-  Visual C++ runtime DLLs for enetxt and Box2Dxt, each of which must be
-  the one the manifest's `vc_runtime` pins; `--allow-unpinned-vc-runtime`,
-  never for a release, only warns about one that is not); without
-  `--vc-redist` packaging warns. The cache is `--xtalk-cache`, else
+  The cache is `--xtalk-cache`, else
   `OXT_XTALK_CACHE`, else the `xtalk` folder of the asset cache;
   `--offline` applies to it too.
   `--no-xtalk-extensions` leaves them out. The summary (and
-  `--summary-json`: `xtalk_extensions`, `vc_redist_version`,
-  `vc_runtime_files`, `xtalk_missing_runtime`) lists them.
+  `--summary-json`: `xtalk_extensions`) lists them.
 * **Web runtime** (origin `web`): the folder `--web-runtime` names, else
   `OXT_WEB_RUNTIME` (none when neither is set), as `tools/ci/build-web.sh`
   writes it, installed in `Runtime/Emscripten/js`. It holds the web
@@ -960,10 +955,8 @@ cache).
 python tools/oxt/xtalk_extensions.py [--manifest FILE] pin   [--member NAME] [--ref REF [--allow-off-branch]]
                                      [--cache DIR | --no-cache]
 python tools/oxt/xtalk_extensions.py [--manifest FILE] fetch [--cache DIR] [--offline] [--platforms LIST] [--member NAME]
-python tools/oxt/xtalk_extensions.py [--manifest FILE] build --bin DIR --out DIR [--vc-redist DIR]
-                                     [--allow-unpinned-vc-runtime] [--cache DIR] [--offline]
+python tools/oxt/xtalk_extensions.py [--manifest FILE] build --bin DIR --out DIR [--cache DIR] [--offline]
                                      [--platforms LIST] [--summary-json FILE]
-python tools/oxt/xtalk_extensions.py [--manifest FILE] pin-vc-runtime --vc-redist DIR
 python tools/oxt/xtalk_extensions.py [--manifest FILE] export --out FILE.zip [--cache DIR] [--offline]
 python tools/oxt/xtalk_extensions.py [--manifest FILE] list
 ```
@@ -997,7 +990,9 @@ Nothing of the members is kept in this repository.
   rewrites the manifest (commit, version from `version_from`, `sha256`,
   `size`, `imports`) without changing its order or layout. It checks the
   libraries against the member's `src/code/MANIFEST.sha256` (and that
-  file lists no library the manifest does not take), that each LCB source
+  file lists no library the manifest does not take), that each DLL a
+  Windows library imports is Windows' own or another library of the
+  member (see `build`), that each LCB source
   still declares the extension's module id and that each script library's
   `script` line, if any, names its stack. It also stores the downloads in
   the cache. Files with a `repository` and `commit` of their own
@@ -1012,47 +1007,25 @@ Nothing of the members is kept in this repository.
   that the server refuses twice is taken from its repository with git).
   `--platforms` limits the native libraries to some platform ids.
 * `build` fetches, then writes one folder per extension into `--out` and
-  `XTALK-EXTENSIONS.txt` (the extensions with their commits, and the
-  Visual C++ runtime DLLs bundled or missing). An extension that gets
-  runtime DLLs also gets `licenses/Microsoft-Visual-C++-Runtime.txt`
-  (CRLF): the DLLs with their file versions, Microsoft's copyright, the
-  licence they are under (the Distributable Code terms of Visual Studio
-  2022 for a 14.3x/14.4x runtime, `VC_RUNTIME_LICENCES`) with links, a
-  summary of what those terms ask of anyone who redistributes the DLLs,
-  and the alternative of requiring the Visual C++ Redistributable:
+  `XTALK-EXTENSIONS.txt` (the extensions with their commits):
 
   | kind | folder | contents |
   |---|---|---|
   | `lcb` | the module id | `<name>.lcb`, `module.lcm` and `manifest.xml` from `lc-compile --modulepath <bin>/modules/lci --interface <temp>/<id>.lci --manifest manifest.xml --output module.lcm <name>.lcb` (run in the folder, no `-Werror`), `code/<platform-id>/<library>` for every platform id, `licenses/` |
   | `lcs` | the stack name | `<stack>.livecodescript` (the pinned file with `script "<stack>"` added as line 1 if it has no such line, and an `extensionInitialize` / `extensionFinalize` pair appended), `manifest.xml` written from the JSON, `licenses/` |
 
-  With `--vc-redist` (Visual Studio's `VC\Redist\MSVC\<version>`), every
-  DLL a library in `code/x86_64-win32` or `code/x86-win32` imports that
-  is neither a Windows system DLL nor in the folder is copied from the
-  redistributable into the folder. Each copy must match the SHA-256 and
-  size that the manifest's `vc_runtime` pins for its platform (otherwise
-  the build stops, naming the file, where it came from, both hashes and
-  the pinned file version; `--allow-unpinned-vc-runtime` only warns, and
-  the stamp and the summary's `vc_runtime_pinned` say so), and the copies
-  must export what the library imports from them (which catches a
-  redistributable that lacks a function, not every older one). The build warns when a copy's file
-  version (from its `VS_VERSION_INFO`) is older than the MSVC linker
-  version of the library that imports it, and `XTALK-EXTENSIONS.txt`
-  records each copy's SHA-256 and file version. Without `--vc-redist`
-  the build warns and lists the libraries concerned. The build fails if `modules/lci` changed while it
+  Every DLL that a library in `code/x86_64-win32` or `code/x86-win32`
+  imports must be a Windows system DLL (`SYSTEM_DLLS`) or another library
+  of the member for that platform. Reading the manifest refuses any other
+  (`foreign_dlls`), and nothing copies a DLL in: a member links the C and
+  C++ runtime statically (`/MT`), because the GPL does not let Microsoft's
+  runtime DLLs go along with a program under it.
+  The build fails if `modules/lci` changed while it
   ran, if a library's imports differ from the manifest's, or if
   `lc-compile` fails. Folders listed in an earlier
   `XTALK-EXTENSIONS.txt` of `--out` and the folders of the current
   manifest are replaced; nothing else in `--out` is touched. The output is
-  the same for the same pins (including `vc_runtime`) and `lc-compile`.
-* `pin-vc-runtime --vc-redist DIR` rewrites `vc_runtime` from a
-  redistributable folder: for every Windows platform id of the manifest,
-  the SHA-256 and size of each DLL that the libraries' recorded `imports`
-  need from it (and that those DLLs import in turn), the folder's name
-  (`redist`) and the DLLs' file version (`file_version`; the DLLs must
-  agree on it). The block's `comment` is kept. `package-windows.ps1`
-  prefers, among `VCToolsRedistDir` and the Visual Studio installs that
-  `vswhere` finds, the folder that has the pinned DLLs.
+  the same for the same pins and `lc-compile`.
 * `export` fetches, then writes every pinned file (all members and
   platforms) into a zip in the cache layout `<repository>/<commit>/<path>`,
   with a copy of the manifest (LF line endings) and a `README.txt`.

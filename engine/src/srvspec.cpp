@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 
 #include "exec.h"
+#include "network-settings.h"
 #include "util.h"
 #include "object.h"
 #include "socket.h"
@@ -40,6 +41,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "system.h"
 #include "srvdebug.h"
 #include "srvmain.h"
+#include "urlresult.h"
 
 #include "mcssl.h"
 
@@ -117,8 +119,7 @@ static size_t url_write_callback(void *p_buffer, size_t p_size, size_t p_count, 
 {
 	MCAutoStringRef t_string;
 	/* UNCHECKED */ MCStringCreateWithNativeChars((const char_t *)p_buffer, p_size * p_count, &t_string);
-	MCExecContext ctxt;
-	MCurlresult -> set(ctxt, *t_string, kMCVariableSetAfter);
+	MCUrlResultAppend(*t_string);
 	return p_count;
 }
 
@@ -141,9 +142,9 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 	
 	curl_slist *t_headers;
 	t_headers = NULL;
-	if (t_error == NULL && !MCStringIsEmpty(MChttpheaders) && t_is_http)
+	if (t_error == NULL && !MCStringIsEmpty(MCNetworkConnectionSettings() . http_headers) && t_is_http)
 	{
-		if (!url_build_header_list(MCStringGetCString(MChttpheaders), t_headers))
+		if (!url_build_header_list(MCStringGetCString(MCNetworkConnectionSettings() . http_headers), t_headers))
 			t_error = "couldn't build header list";
 	}
 	
@@ -208,8 +209,8 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 	// MM-2011-07-07: Added support for specifying which network interface to use.
 	if (t_error == NULL)
 	{
-		if (MCdefaultnetworkinterface != NULL)
-			if (curl_easy_setopt(t_url_handle, CURLOPT_INTERFACE, MCdefaultnetworkinterface) != CURLE_OK)
+		if (MCNetworkConnectionSettings() . default_interface != NULL)
+			if (curl_easy_setopt(t_url_handle, CURLOPT_INTERFACE, MCNetworkConnectionSettings() . default_interface) != CURLE_OK)
 				t_error = "couldn't set network interface";
 	}
 	
@@ -221,7 +222,7 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 		char t_error_buffer[CURL_ERROR_SIZE];
 		curl_easy_setopt(t_url_handle, CURLOPT_ERRORBUFFER, t_error_buffer);
 
-		MCurlresult -> clear();
+		MCUrlResultClear();
 		MCresult -> clear();
 		if (curl_easy_perform(t_url_handle) == CURLE_OK)
 		{
@@ -281,7 +282,7 @@ void MCS_geturl(MCObject *p_target, MCStringRef p_url)
 	
 	if (!MCStringIsEmpty(*t_error))
 	{
-		MCurlresult -> clear();
+		MCUrlResultClear();
         MCresult -> setvalueref(*t_error);
 	}
 }
@@ -332,7 +333,7 @@ void MCS_posttourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
 
 	if (!MCStringIsEmpty(*t_error))
 	{
-		MCurlresult -> clear();
+		MCUrlResultClear();
         MCresult -> setvalueref(*t_error);
 	}
 }
@@ -384,7 +385,7 @@ void MCS_putintourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
 	
 	if (!MCStringIsEmpty(*t_error))
 	{
-		MCurlresult -> clear();
+		MCUrlResultClear();
         MCresult -> setvalueref(*t_error);
 	}
 }
@@ -447,7 +448,7 @@ void MCS_deleteurl(MCObject *p_target, MCStringRef p_url)
 
 	if (!MCStringIsEmpty(*t_error))
 	{
-		MCurlresult -> clear();
+		MCUrlResultClear();
         MCresult -> setvalueref(*t_error);
 	}
 }

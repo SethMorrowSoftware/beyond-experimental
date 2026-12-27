@@ -28,11 +28,13 @@
 #include "stack.h"
 #include "styledtext.h"
 #include "globals.h"
+#include "templateobjects.h"
 
 
-MCClipboard::MCClipboard(MCRawClipboard* p_clipboard) :
+MCClipboard::MCClipboard(MCRawClipboard* p_clipboard, bool p_is_dragboard) :
   m_clipboard(p_clipboard),
-  m_lock_count(0)
+  m_lock_count(0),
+  m_is_dragboard(p_is_dragboard)
 {
     ;
 }
@@ -1289,7 +1291,7 @@ const MCRawClipboardItem* MCClipboard::GetItem() const
 MCStringRef MCClipboard::ConvertStyledTextToText(MCDataRef p_pickled_text)
 {
     // Turn the pickled text into a StyledText object
-	MCAutoPointer<MCObject> t_object = MCObject::unpickle(p_pickled_text, MCtemplatefield -> getstack());
+	MCAutoPointer<MCObject> t_object = MCObject::unpickle(p_pickled_text, MCTemplatesGetField() -> getstack());
     if (!t_object)
         return NULL;
     
@@ -1301,7 +1303,7 @@ MCStringRef MCClipboard::ConvertStyledTextToText(MCDataRef p_pickled_text)
     
     // Export the field contents as plain text
     MCAutoStringRef t_text;
-    if (!MCtemplatefield->exportasplaintext(t_paragraphs, 0, INT32_MAX,
+    if (!MCTemplatesGetField()->exportasplaintext(t_paragraphs, 0, INT32_MAX,
                                             &t_text))
         return NULL;
 
@@ -1312,7 +1314,7 @@ MCStringRef MCClipboard::ConvertStyledTextToHTML(MCDataRef p_pickled_text)
 {
     // Turn the pickled text into a StyledText object
     MCAutoPointer<MCObject> t_object =
-        MCObject::unpickle(p_pickled_text, MCtemplatefield -> getstack());
+        MCObject::unpickle(p_pickled_text, MCTemplatesGetField() -> getstack());
     if (!t_object)
         return NULL;
     
@@ -1324,7 +1326,7 @@ MCStringRef MCClipboard::ConvertStyledTextToHTML(MCDataRef p_pickled_text)
     
     // Export the field contents as HTML
     MCAutoDataRef t_html;
-    if (!MCtemplatefield->exportashtmltext(t_paragraphs, 0, INT32_MAX,
+    if (!MCTemplatesGetField()->exportashtmltext(t_paragraphs, 0, INT32_MAX,
                                            false, &t_html))
         return NULL;
 
@@ -1341,7 +1343,7 @@ MCDataRef MCClipboard::ConvertStyledTextToRTF(MCDataRef p_pickled_text)
 {
     // Turn the pickled text into a StyledText object
     MCAutoPointer<MCObject> t_object =
-        MCObject::unpickle(p_pickled_text, MCtemplatefield -> getstack());
+        MCObject::unpickle(p_pickled_text, MCTemplatesGetField() -> getstack());
     if (!t_object)
         return NULL;
     
@@ -1353,7 +1355,7 @@ MCDataRef MCClipboard::ConvertStyledTextToRTF(MCDataRef p_pickled_text)
     
     // Export the field contents as RTF
     MCAutoStringRef t_text;
-    if (!MCtemplatefield->exportasrtftext(t_paragraphs, 0, INT32_MAX, &t_text))
+    if (!MCTemplatesGetField()->exportasrtftext(t_paragraphs, 0, INT32_MAX, &t_text))
         return NULL;
     
     // The RTF format description specifies that only 7-bit ASCII characters are
@@ -1376,13 +1378,13 @@ MCDataRef MCClipboard::ConvertRTFToStyledText(MCDataRef p_rtf_data)
         return NULL;
     
     // Turn the RTF into paragraphs
-    MCParagraph *t_paragraphs = MCtemplatefield->rtftoparagraphs(*t_rtf_string);
+    MCParagraph *t_paragraphs = MCTemplatesGetField()->rtftoparagraphs(*t_rtf_string);
     if (t_paragraphs == NULL)
         return NULL;
     
     // Then, turn these paragraphs into a styled text object
     MCStyledText t_styled_text;
-    t_styled_text.setparent(MCtemplatefield -> getparent());
+    t_styled_text.setparent(MCTemplatesGetField() -> getparent());
     t_styled_text.setparagraphs(t_paragraphs);
     
     // Finally, serialise the styled text
@@ -1395,13 +1397,13 @@ MCDataRef MCClipboard::ConvertRTFToStyledText(MCDataRef p_rtf_data)
 MCDataRef MCClipboard::ConvertHTMLToStyledText(MCStringRef p_html_string, bool p_is_decoded)
 {
     // Turn the HTML into paragraphs
-    MCParagraph *t_paragraphs = MCtemplatefield->importhtmltext(p_html_string, p_is_decoded);
+    MCParagraph *t_paragraphs = MCTemplatesGetField()->importhtmltext(p_html_string, p_is_decoded);
     if (t_paragraphs == NULL)
         return NULL;
     
     // Then, turn these paragraphs into a styled text object
     MCStyledText t_styled_text;
-    t_styled_text.setparent(MCtemplatefield -> getparent());
+    t_styled_text.setparent(MCTemplatesGetField() -> getparent());
     t_styled_text.setparagraphs(t_paragraphs);
     
     // Finally, serialise the styled text
@@ -1415,7 +1417,7 @@ MCArrayRef MCClipboard::ConvertStyledTextToStyledTextArray(MCDataRef p_pickled_t
 {
     // Turn the pickled text into a StyledText object
     MCAutoPointer<MCObject> t_object =
-        MCObject::unpickle(p_pickled_text, MCtemplatefield -> getstack());
+        MCObject::unpickle(p_pickled_text, MCTemplatesGetField() -> getstack());
     if (!t_object)
         return NULL;
     
@@ -1425,7 +1427,7 @@ MCArrayRef MCClipboard::ConvertStyledTextToStyledTextArray(MCDataRef p_pickled_t
     MCAutoArrayRef t_style_array;
     t_paragraphs = (static_cast<MCStyledText*>(t_object.Get()))->getparagraphs();
     if (t_paragraphs != NULL)
-        MCtemplatefield->exportasstyledtext(t_paragraphs, 0, INT32_MAX, false, false, &t_style_array);
+        MCTemplatesGetField()->exportasstyledtext(t_paragraphs, 0, INT32_MAX, false, false, &t_style_array);
     
     // If generating the array failed, return NULL
     if (*t_style_array == NULL)
@@ -1439,7 +1441,7 @@ MCDataRef MCClipboard::ConvertStyledTextArrayToStyledText(MCArrayRef p_styles)
 {
     // Convert the styles array to paragraphs
     MCParagraph *t_paragraphs;
-    t_paragraphs = MCtemplatefield -> styledtexttoparagraphs(p_styles);
+    t_paragraphs = MCTemplatesGetField() -> styledtexttoparagraphs(p_styles);
     if (t_paragraphs == NULL)
         return NULL;
     
@@ -1459,7 +1461,7 @@ MCDataRef MCClipboard::ConvertTextToStyledText(MCStringRef p_text)
 {
     // Convert the plain text to a series of paragraph structures
     MCParagraph *t_paragraphs;
-    t_paragraphs = MCtemplatefield -> texttoparagraphs(p_text);
+    t_paragraphs = MCTemplatesGetField() -> texttoparagraphs(p_text);
     
     // Create a StyledText object and give it the paragraphs
     MCStyledText t_styled_text;
@@ -1524,28 +1526,65 @@ bool MCClipboard::CopyAsData(MCRawClipboardKnownType p_type, MCDataRef& r_data) 
     return true;
 }
 
-MCClipboard* MCClipboard::Create(MCRawClipboard* p_clipboard)
+MCClipboard* MCClipboard::Create(MCRawClipboard* p_clipboard, bool p_is_dragboard)
 {
-    return new (nothrow) MCClipboard(p_clipboard);
+    return new (nothrow) MCClipboard(p_clipboard, p_is_dragboard);
 }
 
-MCClipboard* MCClipboard::CreateSystemClipboard()
+// The clipboards that this program uses (clipboard.h)
+struct MCSystemClipboards
 {
-    return Create(MCRawClipboard::CreateSystemClipboard());
+    MCClipboard* clipboard = nullptr;
+    MCClipboard* selection = nullptr;
+    MCClipboard* dragboard = nullptr;
+};
+
+static MCSystemClipboards s_system_clipboards;
+
+MCClipboard* MCClipboard::GetSystemClipboard()
+{
+    return s_system_clipboards.clipboard;
 }
 
-MCClipboard* MCClipboard::CreateSystemSelectionClipboard()
+MCClipboard* MCClipboard::GetSystemSelectionClipboard()
 {
-    return Create(MCRawClipboard::CreateSystemSelectionClipboard());
+    return s_system_clipboards.selection;
 }
 
-MCClipboard* MCClipboard::CreateSystemDragboard()
+MCClipboard* MCClipboard::GetSystemDragboard()
 {
+    return s_system_clipboards.dragboard;
+}
+
+void MCClipboard::InitializeSystemClipboards()
+{
+    s_system_clipboards = MCSystemClipboards();
+}
+
+void MCClipboard::OpenSystemClipboards()
+{
+    s_system_clipboards.clipboard = Create(MCRawClipboard::CreateSystemClipboard());
+    s_system_clipboards.selection = Create(MCRawClipboard::CreateSystemSelectionClipboard());
+    
     // Drag boards are created in a locked state
-    MCClipboard* t_dragboard = Create(MCRawClipboard::CreateSystemDragboard());
-    t_dragboard->Lock(true);
-    t_dragboard->Clear();
-    return t_dragboard;
+    s_system_clipboards.dragboard = Create(MCRawClipboard::CreateSystemDragboard(), true);
+    s_system_clipboards.dragboard->Lock(true);
+    s_system_clipboards.dragboard->Clear();
+}
+
+void MCClipboard::FlushSystemClipboards()
+{
+    s_system_clipboards.clipboard->FlushData();
+    s_system_clipboards.selection->FlushData();
+    s_system_clipboards.dragboard->FlushData();
+}
+
+void MCClipboard::CloseSystemClipboards()
+{
+    s_system_clipboards.clipboard->Release();
+    s_system_clipboards.selection->Release();
+    s_system_clipboards.dragboard->Release();
+    s_system_clipboards = MCSystemClipboards();
 }
 
 MCStringEncoding MCClipboard::GuessHTMLEncoding(MCDataRef p_html_data)
@@ -1563,5 +1602,5 @@ MCStringEncoding MCClipboard::GuessHTMLEncoding(MCDataRef p_html_data)
 
 bool MCClipboard::IsDragboard() const
 {
-	return this == MCdragboard;
+	return m_is_dragboard;
 }

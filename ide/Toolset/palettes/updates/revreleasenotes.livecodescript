@@ -527,13 +527,13 @@ private command rnBuildSide
    lkGlow tObj, "255,139,0", 16, 110
    get lkIcon("sideMarkIcon", "newspaper", "255,255,255", "28,30,48,50", empty)
    get lkLabel("sideTitle", lkR(66, 21, kSide - 8, 45), "Release notes", 19, "255,255,255", empty)
-   get lkLabel("sideSub", lkR(66, 45, kSide - 8, 61), "Every change, by release", 11, lkColor("muted"), empty)
+   get lkLabel("sideSub", lkR(66, 45, kSide - 8, 61), "Every change, by release", 11, lkColor("sideMuted"), empty)
 
    -- Search
    put lkBox("searchBg", lkR(14, 80, kSide - 14, 114), lkColor("side2"), 17, empty) into tObj
    lkBorder tObj, lkColor("sideLine")
-   get lkIcon("searchIcon", "search", lkColor("muted"), "27,89,43,105", empty)
-   get lkLabel("searchHint", lkR(52, 88, kSide - 44, 106), "Search the changes", 13, "100,116,139", empty)
+   get lkIcon("searchIcon", "search", lkColor("sideMuted"), "27,89,43,105", empty)
+   get lkLabel("searchHint", lkR(52, 88, kSide - 44, 106), "Search the changes", 13, lkColor("sideMuted"), empty)
    set the dontWrap of field "searchHint" to true
    put lkInput("search", lkR(52, 88, kSide - 44, 106), empty, 13, empty) into tObj
    set the textColor of tObj to "255,255,255"
@@ -557,7 +557,7 @@ private command rnBuildSide
    set the tabStops of tObj to "20,148"
    set the hiliteColor of tObj to lkMix(lkColor("side2"), lkColor("violet"), 0.45)
 
-   get lkLabel("navCount", lkR(0, kHeight - 42, kSide, kHeight - 26), empty, 12, lkColor("muted"), empty, "center")
+   get lkLabel("navCount", lkR(0, kHeight - 42, kSide, kHeight - 26), empty, 12, lkColor("sideMuted"), empty, "center")
 end rnBuildSide
 
 -- A small thing that lights up by showing its box more
@@ -650,14 +650,16 @@ private command rnFillIndex
       if tMatches is empty then
          put rnDate(sRel[tIndex]["date"], true) into tMatches
       end if
-      put "<p>" & tMark & tab & tInk & tab & "<font color=" & quote & "#64748b" & quote & ">" & \
+      -- (OXT-Beyond: its date was #64748b, which could hardly be read on the
+      -- chosen release's violet)
+      put "<p>" & tMark & tab & tInk & tab & "<font color=" & quote & lkHex(lkColor("sideMuted")) & quote & ">" & \
             lkEscape(tMatches) & "</font></p>" after tHtml
    end repeat
    if tTerm is empty and sHistory is not empty then
       add 1 to tCount
       put "history" into sIndexMap[tCount]
-      put "<p><font color=" & quote & "#64748b" & quote & ">" & numToCodepoint(8617) & "</font>" & tab & \
-            "<font color=" & quote & "#94a3b8" & quote & "><i>Before 0.0.2</i></font></p>" after tHtml
+      put "<p><font color=" & quote & lkHex(lkColor("sideMuted")) & quote & ">" & numToCodepoint(8617) & "</font>" & tab & \
+            "<font color=" & quote & lkHex(lkColor("sideMuted")) & quote & "><i>Before 0.0.2</i></font></p>" after tHtml
    end if
    lock screen
    set the htmlText of field "idx" to tHtml

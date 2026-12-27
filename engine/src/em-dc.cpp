@@ -35,6 +35,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "dispatch.h"
 #include "globals.h"
+#include "engine-settings.h"
+#include "startup.h"
+#include "interface-settings.h"
+#include "inputstate.h"
+#include "cursors.h"
 #include "graphics_util.h"
 #include "image.h"
 #include "imagebitmap.h"
@@ -122,7 +127,7 @@ MCEmscriptenHandleScreenChanged()
  * open or close stacks. */
 static void MCEmscriptenFitFullscreenStacks()
 {
-	if (MCnoui || MCstacks == nil)
+	if (!MCStartupHasUI() || MCstacks == nil)
 		return;
 
 	MCStacknode *t_first = MCstacks->topnode();
@@ -160,7 +165,7 @@ static void MCEmscriptenFitFullscreenStacks()
 extern "C" MC_DLLEXPORT_DEF bool
 MCEmscriptenHandleWindowMoved(MCStack *p_stack)
 {
-	if (MCnoui || p_stack == nil || MCdispatcher->getmenu() == nil)
+	if (!MCStartupHasUI() || p_stack == nil || MCdispatcher->getmenu() == nil)
 		return false;
 
 	switch (p_stack->getmode())
@@ -192,7 +197,7 @@ MCEmscriptenHandleWindowMoved(MCStack *p_stack)
 extern "C" MC_DLLEXPORT_DEF bool
 MCEmscriptenHandleMenuCancel()
 {
-	if (MCnoui || MCdispatcher->getmenu() == nil)
+	if (!MCStartupHasUI() || MCdispatcher->getmenu() == nil)
 		return false;
 
 	MCdispatcher->closemenus();
@@ -228,7 +233,7 @@ MCCreateScreenDC()
 MC_DLLEXPORT_DEF MCStack *
 MCEmscriptenGetStackForWindow(Window p_window)
 {
-	if (MCnoui) return nil;
+	if (!MCStartupHasUI()) return nil;
 	
 	MCStack *t_stack = MCdispatcher->findstackd(p_window);
 
@@ -249,7 +254,7 @@ static bool MCEmscriptenStackTakesEvents(MCStack *p_stack)
 MC_DLLEXPORT_DEF bool
 MCEmscriptenStackIsEnabled(MCStack *p_stack)
 {
-	if (MCnoui || p_stack == nil)
+	if (!MCStartupHasUI() || p_stack == nil)
 		return false;
 
 	return MCEmscriptenStackTakesEvents(p_stack);
@@ -266,7 +271,7 @@ MCEmscriptenStackIsEnabled(MCStack *p_stack)
 MC_DLLEXPORT_DEF bool
 MCEmscriptenStackIsMenu(MCStack *p_stack)
 {
-	if (MCnoui || p_stack == nil)
+	if (!MCStartupHasUI() || p_stack == nil)
 		return false;
 
 	switch (p_stack->getmode())
@@ -303,7 +308,7 @@ static bool MCEmscriptenStackTakesKeyboard(MCStack *p_stack)
 MC_DLLEXPORT_DEF
 bool MCEmscriptenHandleMousePress(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, MCMousePressState p_state, int32_t p_button)
 {
-	if (MCnoui) return false;
+	if (!MCStartupHasUI()) return false;
 
 	/* OXT-Beyond: not on a stack under a modal dialog */
 	if (!MCEmscriptenStackTakesEvents(p_stack))
@@ -324,7 +329,7 @@ bool MCEmscriptenHandleMousePress(MCStack *p_stack, uint32_t p_time, uint32_t p_
 MC_DLLEXPORT_DEF
 bool MCEmscriptenHandleMouseWheel(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_dh, int32_t p_dv)
 {
-	if (MCnoui) return false;
+	if (!MCStartupHasUI()) return false;
 
 	/* OXT-Beyond: not on a stack under a modal dialog */
 	if (!MCEmscriptenStackTakesEvents(p_stack))
@@ -342,7 +347,7 @@ static inline MCPoint MCEmscriptenWindowToGlobalLoc(MCStack *p_stack, const MCPo
 MC_DLLEXPORT_DEF
 bool MCEmscriptenHandleMousePosition(MCStack *p_stack, uint32_t p_time, uint32_t p_modifiers, int32_t p_x, int32_t p_y)
 {
-	if (MCnoui) return false;
+	if (!MCStartupHasUI()) return false;
 
 	/* OXT-Beyond: not over a stack under a modal dialog */
 	if (!MCEmscriptenStackTakesEvents(p_stack))
@@ -390,10 +395,13 @@ MCScreenDC::open()
 	 * data grids and selected text show. They were the engine's own
 	 * defaults: mid grey (#C0C0C0) and navy. */
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xF0F0;
-	MChilitecolor.red = 0x0000;
-	MChilitecolor.green = 0x7878;
-	MChilitecolor.blue = 0xD7D7;
-	MCaccentcolor = MChilitecolor;
+	MCSystemColorSettings t_colors;
+	t_colors = MCInterfaceSystemColorSettings();
+	t_colors . hilite_color . red = 0x0000;
+	t_colors . hilite_color . green = 0x7878;
+	t_colors . hilite_color . blue = 0xD7D7;
+	t_colors . accent_color = t_colors . hilite_color;
+	MCInterfaceChangeSystemColors(t_colors);
 
 	return
 		MCEmscriptenJSInitialize() &&
@@ -567,17 +575,10 @@ MCScreenDC::platform_getwindowgeometry(Window p_window,
  * Display management
  * ================================================================ */
 
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count)
+bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
 {
-	MCDisplay *t_display = nil;
-	if (!MCMemoryNew(t_display))
-		return false;
-	
-	t_display->viewport = t_display->workarea = MCEmscriptenGetDisplayRect();
-	t_display->pixel_scale = emscripten_get_device_pixel_ratio();
-	
-	r_displays = t_display;
-	r_count = 1;
+	MCRectangle t_rect = MCEmscriptenGetDisplayRect();
+	x_displays . add(t_rect, t_rect, emscripten_get_device_pixel_ratio());
 	return true;
 }
 
@@ -616,7 +617,7 @@ MCScreenDC::wait(real64_t p_duration,
 	MCAssert(isfinite(p_duration) || p_accept_any_event);
 
 	MCDeletedObjectsEnterWait(p_allow_dispatch);
-	++MCwaitdepth;
+	++m_wait_depth;
 
 	real64_t t_current_time = clocktime();
 	real64_t t_exit_time = t_current_time + p_duration;
@@ -626,7 +627,7 @@ MCScreenDC::wait(real64_t p_duration,
 	bool t_done = false;
 	bool t_yielded = false;
 
-	while (!t_done && !MCquit)
+	while (!t_done && !MCEngineIsQuitting())
 	{
 		/* If more than one iteration through the wait loop is needed
 		 * (i.e. doing the work that was already queued didn't take
@@ -681,6 +682,7 @@ MCScreenDC::wait(real64_t p_duration,
 				{
 					t_done = p_accept_any_event;
 				}
+				MCEmscriptenAsyncYielded();
 				s_browser_turn_time = clocktime();
 			}
 
@@ -725,10 +727,10 @@ MCScreenDC::wait(real64_t p_duration,
 		t_first = false;
 	}
 
-	--MCwaitdepth;
+	--m_wait_depth;
 	MCDeletedObjectsLeaveWait(p_allow_dispatch);
 
-	return MCquit;
+	return MCEngineIsQuitting();
 }
 
 /* ================================================================
@@ -757,7 +759,7 @@ extern "C" bool MCEmscriptenOpenDocument(const unichar_t *p_path, size_t p_path_
 static void
 MCEmscriptenDialogWait(uint32_t p_id, int32_t &r_button, MCStringRef *r_text)
 {
-	while (!MCquit && MCEmscriptenDialogIsOpen(p_id))
+	while (!MCEngineIsQuitting() && MCEmscriptenDialogIsOpen(p_id))
 	{
 		if (MCscreen->wait(60.0, True, True))
 			break;
@@ -1085,22 +1087,25 @@ MCScreenDC::resetcursors()
 	MCdispatcher -> clearcursors();
 
 	/* Browsers show colour cursors with alpha, up to 128 pixels square */
-	MCcursormaxsize = 128;
-	MCcursorcanbealpha = MCcursorcanbecolor = True;
-	MCcursorbwonly = False;
+	MCCursorSupport t_support;
+	t_support . largest = 128;
+	t_support . alpha = t_support . color = true;
+	t_support . black_and_white = false;
+	MCCursorsSetSupport(t_support);
 
 	for (uindex_t i = 0; i < PI_NCURSORS; i++)
 	{
-		freecursor(MCcursors[i]);
-		MCcursors[i] = nil;
+		MCCursorsSetStandard(i, nil);
 
 		/* The stacks' cursor images (ids 1 to 28), if any, as on the
 		 * desktop; else the browser's cursors */
 		MCImage *t_image = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, i);
+		MCCursorRef t_cursor = nil;
 		if (t_image != nil)
-			MCcursors[i] = t_image->createcursor();
-		if (MCcursors[i] == nil)
-			MCcursors[i] = MCEmscriptenNewCursor(MCEmscriptenCreateStandardCursor(i));
+			t_cursor = t_image->createcursor();
+		if (t_cursor == nil)
+			t_cursor = MCEmscriptenNewCursor(MCEmscriptenCreateStandardCursor(i));
+		MCCursorsSetStandard(i, t_cursor);
 	}
 }
 
@@ -1112,7 +1117,7 @@ MCScreenDC::setcursor(Window w, MCCursorRef c)
 		return;
 
 	if (c == nil)
-		c = MCcursors[PI_ARROW];
+		c = MCCursorsGetStandard(PI_ARROW);
 
 	MCEmscriptenSetWindowCursor(reinterpret_cast<uint32_t>(w), c != nil ? c->id : 0);
 }
@@ -1213,7 +1218,7 @@ MCScreenDC::querymods()
 {
 	if (lockmods)
 	{
-		return MCmodifierstate;
+		return MCInputGetModifiers();
 	}
 
 	uint32_t t_keys = MCEmscriptenGetModifierKeys();
@@ -1443,11 +1448,11 @@ MCScreenDC::dodragdrop(Window w,
 
 	/* The drag has the mouse now: the press that started it is over for
 	 * the stacks, as on a Mac (MCMacPlatformSyncMouseBeforeDragging(),
-	 * mac-core.mm), and its button going up drops what the drag carries */
-	MCbuttonstate = 0;
+	 * mac-mouse.mm), and its button going up drops what the drag carries */
+	MCInputSetButtons(0);
 	m_drag_state = kMCEmscriptenDragStateDragging;
 
-	uint16_t t_old_modifiers = MCmodifierstate;
+	uint16_t t_old_modifiers = MCInputGetModifiers();
 
 	Window t_over = nil;
 	MCDragAction t_action = DRAG_ACTION_NONE;
@@ -1466,7 +1471,7 @@ MCScreenDC::dodragdrop(Window w,
 				m_drag_state = kMCEmscriptenDragStateAborted;
 		}
 
-		if (MCquit ||
+		if (MCEngineIsQuitting() ||
 		    m_drag_state == kMCEmscriptenDragStateCancelled ||
 		    m_drag_state == kMCEmscriptenDragStateAborted)
 		{
@@ -1477,7 +1482,7 @@ MCScreenDC::dodragdrop(Window w,
 		 * the pointer now, which says what a drop there would do (as the
 		 * modifier keys can change it, they are the keys down now, as in
 		 * a desktop's drag loop) */
-		MCmodifierstate = querymods();
+		MCInputSetModifiers(querymods());
 
 		MCPoint t_location;
 		Window t_window = MCEmscriptenDragTarget(t_location);
@@ -1521,7 +1526,7 @@ MCScreenDC::dodragdrop(Window w,
 	}
 
 	MCEmscriptenDragEnd();
-	MCmodifierstate = t_old_modifiers;
+	MCInputSetModifiers(t_old_modifiers);
 
 	/* After Escape, the drag has the mouse until its button goes up
 	 * (drag_mouse_press()) */
@@ -1535,8 +1540,8 @@ MCScreenDC::dodragdrop(Window w,
 	if (t_window != nil)
 	{
 		MCStack *t_stack = MCdispatcher->findstackd(t_window);
-		MCEventQueuePostMouseFocus(t_stack, MCeventtime, true);
-		MCEventQueuePostMousePosition(t_stack, MCeventtime, MCmodifierstate,
+		MCEventQueuePostMouseFocus(t_stack, MCInputGetEventTime(), true);
+		MCEventQueuePostMousePosition(t_stack, MCInputGetEventTime(), MCInputGetModifiers(),
 		                              t_location.x, t_location.y);
 	}
 
@@ -1631,7 +1636,7 @@ public:
 	{
 		/* The files are copied first. The stacks' other events wait
 		 * meanwhile, as they do in a drag. */
-		while (m_drop != 0 && !MCquit && MCEmscriptenDropIsPending(m_drop))
+		while (m_drop != 0 && !MCEngineIsQuitting() && MCEmscriptenDropIsPending(m_drop))
 		{
 			if (MCscreen->wait(60.0, False, True))
 				break;
@@ -1655,15 +1660,15 @@ public:
 		/* The drop is over a stack's window, not one under a modal dialog,
 		 * and no drag is going on */
 		MCStack *t_stack = MCdispatcher->findstackd(m_window);
-		if (MCquit || t_stack == nil || !MCEmscriptenStackTakesEvents(t_stack) ||
+		if (MCEngineIsQuitting() || t_stack == nil || !MCEmscriptenStackTakesEvents(t_stack) ||
 		    MCdispatcher->isdragsource() || MCdispatcher->isdragtarget())
 			return;
 
 		/* The dragboard has what was dropped, as a drag from another
 		 * application has */
-		MCdragboard->Clear();
+		MCClipboard::GetSystemDragboard()->Clear();
 		MCEmscriptenRawClipboard *t_board =
-			static_cast<MCEmscriptenRawClipboard *>(MCdragboard->GetRawClipboard());
+			static_cast<MCEmscriptenRawClipboard *>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
 		t_board->BeginExternalData();
 		bool t_carries = false;
 		if (MCEmscriptenDropAdd(t_board, kMCRawClipboardKnownTypeUTF8, m_text))
@@ -1674,19 +1679,19 @@ public:
 			t_carries = true;
 		if (!t_carries)
 		{
-			MCdragboard->Clear();
+			MCClipboard::GetSystemDragboard()->Clear();
 			return;
 		}
 
-		uint16_t t_old_modifiers = MCmodifierstate;
-		MCmodifierstate = m_modifiers;
+		uint16_t t_old_modifiers = MCInputGetModifiers();
+		MCInputSetModifiers(m_modifiers);
 
 		/* The pointer comes from outside the window, so the stack works
 		 * out what is under it afresh (wmdragmove() does only when the
 		 * mouse has moved) */
-		if (MCmousestackptr)
-			MCmousestackptr->munfocus();
-		MCmousex = MCmousey = -MAXINT2;
+		if (MCInputGetMouseStack() != nil)
+			MCInputGetMouseStack()->munfocus();
+		MCInputSetMouseLoc(-MAXINT2, -MAXINT2);
 
 		MCdispatcher->wmdragenter(m_window);
 		if (MCdispatcher->wmdragmove(m_window, m_x, m_y) != DRAG_ACTION_NONE)
@@ -1694,7 +1699,7 @@ public:
 		else
 			MCdispatcher->wmdragleave(m_window);
 
-		MCmodifierstate = t_old_modifiers;
+		MCInputSetModifiers(t_old_modifiers);
 
 		/* The mouse's events are the stack's again, from where the drop
 		 * was, as when a drag is over (dodragdrop()) */
@@ -1729,7 +1734,7 @@ MCEmscriptenHandleDrop(uint32_t p_window, uint32_t p_time, uint32_t p_modifiers,
                        MCStringRef p_text, MCStringRef p_html, uint32_t p_drop)
 {
 	MCEmscriptenDropEvent *t_event = nil;
-	if (!MCnoui)
+	if (MCStartupHasUI())
 		t_event = new (nothrow) MCEmscriptenDropEvent(reinterpret_cast<Window>(p_window),
 		                                              p_time, p_modifiers, p_x, p_y,
 		                                              p_text, p_html, p_drop);
@@ -1774,7 +1779,7 @@ public:
 	{
 		/* Not after the stack's window went, nor while a drag is going
 		 * on: the stack might be its source or its target */
-		if (MCquit || MCdispatcher->findstackd(m_window) == nil ||
+		if (MCEngineIsQuitting() || MCdispatcher->findstackd(m_window) == nil ||
 		    MCdispatcher->isdragsource() || MCdispatcher->isdragtarget())
 			return;
 
@@ -1789,7 +1794,7 @@ MC_DLLEXPORT_DEF bool
 MCEmscriptenHandleWindowClose(uint32_t p_window)
 {
 	MCEmscriptenWindowCloseEvent *t_event = nil;
-	if (!MCnoui)
+	if (MCStartupHasUI())
 		t_event = new (nothrow) MCEmscriptenWindowCloseEvent(reinterpret_cast<Window>(p_window));
 	if (t_event == nil)
 		return false;
@@ -1819,13 +1824,26 @@ MCEmscriptenHandleWindowClose(uint32_t p_window)
 
 extern "C" int32_t MCEmscriptenGetSystemAppearanceIsDark(void);
 
+/* True while a page is printed: it is drawn in the light appearance, as the
+ * desktop engines draw theirs (MCPrinter::DoPrint). The colours are read
+ * from the appearance as they are drawn (em-theme.cpp), so this is all */
+static bool s_light_appearance_forced = false;
+
 void
 MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
 {
-	if (MCEmscriptenGetSystemAppearanceIsDark() != 0)
+	if (!s_light_appearance_forced && MCEmscriptenGetSystemAppearanceIsDark() != 0)
 		r_appearance = kMCSystemAppearanceDark;
 	else
 		r_appearance = kMCSystemAppearanceLight;
+}
+
+bool
+MCScreenDC::forcelightappearance(bool p_force)
+{
+	bool t_was_forced = s_light_appearance_forced;
+	s_light_appearance_forced = p_force;
+	return t_was_forced;
 }
 
 /* Every stack is drawn again in the colours of the new appearance (they are
@@ -1841,7 +1859,7 @@ public:
 
 	virtual void Dispatch(void)
 	{
-		if (MCquit || MCstacks == nil)
+		if (MCEngineIsQuitting() || MCstacks == nil)
 			return;
 
 		MCStacknode *t_node = MCstacks->topnode();
@@ -1869,7 +1887,7 @@ extern "C" MC_DLLEXPORT_DEF bool
 MCEmscriptenHandleSystemAppearanceChanged(void)
 {
 	MCEmscriptenSystemAppearanceChangedEvent *t_event = nil;
-	if (!MCnoui)
+	if (MCStartupHasUI())
 		t_event = new (nothrow) MCEmscriptenSystemAppearanceChangedEvent;
 	if (t_event == nil)
 		return false;
@@ -1921,7 +1939,7 @@ MCScreenDC::snapshot(MCRectangle &r, uint4 p_window, MCStringRef p_display, MCPo
 		int32_t t_state;
 		while ((t_state = MCEmscriptenSnapshotSelectState(t_selected, false)) == 0)
 		{
-			if (MCquit || MCscreen->wait(60.0, False, True))
+			if (MCEngineIsQuitting() || MCscreen->wait(60.0, False, True))
 			{
 				t_state = MCEmscriptenSnapshotSelectState(t_selected, true);
 				break;

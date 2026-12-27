@@ -36,8 +36,11 @@ public:
 	uindex_t GetCount(void) const { return m_count; }
 	MCSocket *operator [] (uindex_t p_index) const { return m_sockets[p_index]; }
 
-	// Adds a socket, after all others, gives it its number, and deletes it when
-	// its time has come. False when there is no memory left: then it is still
+	// The number of a new socket, higher than that of any other so far
+	uint64_t NewNumber(void) { return ++m_last_number; }
+
+	// Adds a socket, after all others (they were made before it), and deletes it
+	// when its time has come. False when there is no memory left: then it is still
 	// the caller's.
 	bool Add(MCSocket *p_socket);
 

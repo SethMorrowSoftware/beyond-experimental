@@ -33,6 +33,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "param.h"
 #include "globals.h"
+#include "engine-settings.h"
+#include "inputstate.h"
+#include "menustate.h"
+#include "interface-settings.h"
 
 #include "object.h"
 #include "stack.h"
@@ -345,6 +349,8 @@ void MCPendingMessagesList::ShiftMessageTo(size_t p_to, size_t p_from, real64_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
+bool MCUIDC::s_application_is_active = false;
+
 MCUIDC::MCUIDC()
 {
 #if defined(FEATURE_NOTIFY)
@@ -352,6 +358,7 @@ MCUIDC::MCUIDC()
 #endif
     
 	m_clock = &m_system_clock;
+	m_wait_depth = MCSemaphore("wait-depth");
 	messageid = 0;
 	moving = NULL;
 	lockmoves = False;
@@ -370,16 +377,12 @@ MCUIDC::MCUIDC()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0;
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF;
 	
-	MCselectioncolor = MCpencolor = black_pixel;
-	
-	MConecolor = MCbrushcolor = white_pixel;
-	
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 	
-	MChilitecolor.red = MChilitecolor.green = 0x0000;
-	MChilitecolor.blue = 0x8080;
-	
-	MCaccentcolor = MChilitecolor;
+	MCSystemColorSettings t_colors;
+	t_colors . accent_color = t_colors . hilite_color;
+	t_colors . selection_handle_color = black_pixel;
+	MCInterfaceChangeSystemColors(t_colors);
 	
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xC0C0;
 
@@ -507,22 +510,17 @@ void MCUIDC::setmouseloc(MCStack *p_target, MCPoint p_loc)
 	if (p_target != nil)
 		t_mouseloc = p_target->windowtostackloc(t_mouseloc);
 
-	MCmousestackptr = p_target;
-	MCmousex = t_mouseloc.x;
-	MCmousey = t_mouseloc.y;
+	MCInputSetMouseStack(p_target);
+	MCInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
 }
 
 void MCUIDC::getmouseloc(MCStack *&r_target, MCPoint &r_loc)
 {
-    r_loc = MCPointMake(MCmousex, MCmousey);
+    r_loc = MCPointMake(MCInputGetMouseX(), MCInputGetMouseY());
+    r_target = MCInputGetMouseStack();
     
-    if (MCmousestackptr)
-    {
-        r_target = MCmousestackptr;
-        r_loc = MCmousestackptr->stacktowindowloc(r_loc);
-    }
-    else
-        r_target = nil;
+    if (r_target != nil)
+        r_loc = r_target->stacktowindowloc(r_loc);
 }
 
 void MCUIDC::setclickloc(MCStack *p_target, MCPoint p_loc)
@@ -533,22 +531,17 @@ void MCUIDC::setclickloc(MCStack *p_target, MCPoint p_loc)
 	if (p_target != nil)
 		t_clickloc = p_target->windowtostackloc(t_clickloc);
 
-	MCclickstackptr = p_target;
-	MCclicklocx = t_clickloc.x;
-	MCclicklocy = t_clickloc.y;
+	MCInputSetClickStack(p_target);
+	MCInputSetClickLoc(t_clickloc.x, t_clickloc.y);
 }
 
 void MCUIDC::getclickloc(MCStack *&r_target, MCPoint &r_loc)
 {
-    r_loc = MCPointMake(MCclicklocx, MCclicklocy);
+    r_loc = MCPointMake(MCInputGetClickX(), MCInputGetClickY());
+    r_target = MCInputGetClickStack();
     
-    if (MCclickstackptr)
-    {
-        r_target = MCclickstackptr;
-        r_loc = MCclickstackptr->stacktowindowloc(r_loc);
-    }
-    else
-        r_target = nil;
+    if (r_target != nil)
+        r_loc = r_target->stacktowindowloc(r_loc);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -558,9 +551,9 @@ bool MCUIDC::fullscreenwindows(void)
 	return false;
 }
 
-MCRectangle MCUIDC::fullscreenrect(const MCDisplay *p_display)
+MCRectangle MCUIDC::fullscreenrect(const MCDisplay& p_display)
 {
-	return p_display->viewport;
+	return p_display . viewport;
 }
 
 // IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
@@ -589,50 +582,33 @@ uint16_t MCUIDC::platform_getheight()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCDisplay *MCUIDC::s_displays = NULL;
-uint4 MCUIDC::s_display_count = 0;
-bool MCUIDC::s_display_info_effective = false;
-
 // IM-2014-01-24: [[ HiDPI ]] Refactor to implement caching of display info in MCUIDC instead of subclasses
-// IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-uint4 MCUIDC::getdisplays(const MCDisplay *&r_displays, bool p_effective)
+const MCDisplayList& MCUIDC::getdisplays(bool p_effective)
 {
-	if (p_effective != s_display_info_effective || !platform_displayinfocacheable())
+	if (p_effective != m_displays_effective || !platform_displayinfocacheable())
 		cleardisplayinfocache();
 	
-	if (s_displays == nil)
+	if (m_displays . get_count() == 0)
 	{
-		/* UNCHECKED */ platform_getdisplays(p_effective, s_displays, s_display_count);
-		s_display_info_effective = p_effective;
+		/* UNCHECKED */ platform_getdisplays(p_effective, m_displays);
+		m_displays_effective = p_effective;
 	}
 	
-	r_displays = s_displays;
-	return s_display_count;
+	return m_displays;
 }
 
 void MCUIDC::updatedisplayinfo(bool &r_changed)
 {
-	MCDisplay *t_displays;
-	t_displays = nil;
+	MCDisplayList t_displays;
+	/* UNCHECKED */ platform_getdisplays(m_displays_effective, t_displays);
 
-	uint32_t t_display_count;
-	t_display_count = 0;
-
-	/* UNCHECKED */ platform_getdisplays(s_display_info_effective, t_displays, t_display_count);
-
-	r_changed = t_display_count != s_display_count ||
-		(MCMemoryCompare(t_displays, s_displays, sizeof(MCDisplay) * s_display_count) != 0);
-
-	MCMemoryDeleteArray(s_displays);
-	s_displays = t_displays;
-	s_display_count = t_display_count;
+	r_changed = t_displays != m_displays;
+	m_displays = std::move(t_displays);
 }
 
 void MCUIDC::cleardisplayinfocache(void)
 {
-	MCMemoryDeleteArray(s_displays);
-	s_displays = nil;
-	s_display_count = 0;
+	m_displays . clear();
 }
 
 bool MCUIDC::platform_displayinfocacheable(void)
@@ -640,91 +616,16 @@ bool MCUIDC::platform_displayinfocacheable(void)
 	return false;
 }
 
+bool MCUIDC::getnearestdisplay(const MCRectangle& p_rect, MCDisplay& r_display)
+{
+	return getdisplays() . get_nearest(p_rect, r_display);
+}
+
 //////////
 
-bool MCUIDC::platform_getdisplays(bool p_effective, MCDisplay *&r_displays, uint32_t &r_count)
+bool MCUIDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
 {
 	return false;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-// IM-2014-01-24: [[ HiDPI ]] Change to use logical coordinates - device coordinate conversion no longer needed
-const MCDisplay *MCUIDC::getnearestdisplay(const MCRectangle& p_rectangle)
-{
-	MCDisplay const *t_displays;
-	uint4 t_display_count;
-	uint4 t_home;
-	uint4 t_max_area, t_max_distance;
-	uint4 t_max_area_index, t_max_distance_index;
-
-	t_display_count = MCscreen -> getdisplays(t_displays, false);
-
-	t_max_area = 0;
-	t_max_distance = MAXUINT4;
-    t_max_distance_index = 0;
-	for(uint4 t_display = 0; t_display < t_display_count; ++t_display)
-	{
-		MCRectangle t_workarea;
-		t_workarea = t_displays[t_display] . workarea;
-		
-		MCRectangle t_intersection;
-		uint4 t_area, t_distance;
-		t_intersection = MCU_intersect_rect(p_rectangle, t_workarea);
-		t_area = t_intersection . width * t_intersection . height;
-
-		uint4 t_dx, t_dy;
-		t_dx = (t_workarea . x + t_workarea . width / 2) - (p_rectangle . x + p_rectangle . width / 2);
-		t_dy = (t_workarea . y + t_workarea . height / 2) - (p_rectangle . y + p_rectangle . height / 2);
-		t_distance = t_dx * t_dx + t_dy * t_dy;
-
-		if (t_area > t_max_area)
-		{
-			t_max_area = t_area;
-			t_max_area_index = t_display;
-		}
-
-		if (t_distance < t_max_distance)
-		{
-			t_max_distance = t_distance;
-			t_max_distance_index = t_display;
-		}
-	}
-
-	if (t_max_area == 0)
-		t_home = t_max_distance_index;
-	else
-		t_home = t_max_area_index;
-
-	return &t_displays[t_home];
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-// IM-2014-01-24: [[ HiDPI ]] Return the maximum pixel scale of all displays in use
-bool MCUIDC::getmaxdisplayscale(MCGFloat &r_scale)
-{
-	const MCDisplay *t_displays;
-	t_displays = nil;
-	
-	uint32_t t_count;
-	t_count = 0;
-	
-	t_count = MCscreen->getdisplays(t_displays, false);
-	
-	MCGFloat t_scale;
-	if (t_count == 0)
-		t_scale = 1.0;
-	else
-		t_scale = t_displays[0].pixel_scale;
-	
-	for (uint32_t i = 1; i < t_count; i++)
-		if (t_displays[i].pixel_scale > t_scale)
-			t_scale = t_displays[i].pixel_scale;
-	
-	r_scale = t_scale;
-	
-	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -964,10 +865,6 @@ Boolean MCUIDC::abortkey()
 	return False;
 }
 
-void MCUIDC::waitconfigure(Window w)
-{ }
-void MCUIDC::waitreparent(Window w)
-{ }
 void MCUIDC::waitfocus()
 { }
 uint2 MCUIDC::querymods()
@@ -987,7 +884,7 @@ Boolean MCUIDC::getmouseclick(uint2 button, Boolean& r_abort)
 
 Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
-	MCwaitdepth++;
+	m_wait_depth++;
     MCDeletedObjectsEnterWait(dispatch);
     
 	real8 curtime = clocktime();
@@ -1034,7 +931,7 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 #endif
 		if (abort)
 			break;
-		if (MCquit)
+		if (MCEngineIsQuitting())
             break;
         
 		if (curtime < eventtime)
@@ -1066,11 +963,11 @@ Boolean MCUIDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	}
 	while (curtime < exittime  && !(anyevent && (done || donepending)));
     
-    if (MCquit)
+    if (MCEngineIsQuitting())
         abort = True;
     
     MCDeletedObjectsLeaveWait(dispatch);
-    MCwaitdepth--;
+    m_wait_depth--;
     
 	return abort;
 }
@@ -1224,14 +1121,8 @@ void MCUIDC::configureIME(int32_t x, int32_t y)
 
 void MCUIDC::updatemenubar(Boolean force)
 {
-	if (!MCdefaultmenubar)
-		MCdefaultmenubar = MCmenubar;
-
 	MCGroup *newMenuGroup;
-	if (MCmenubar)
-		newMenuGroup = MCmenubar;
-	else
-		newMenuGroup = MCdefaultmenubar;
+	newMenuGroup = MCMenusTakeMenubarToShow();
 	if (newMenuGroup != NULL)
 	{
 		MCButton *bptr;
@@ -1473,7 +1364,7 @@ Boolean MCUIDC::handlepending(real8& curtime, real8& eventtime, Boolean dispatch
         
         if (!dispatch && t_msg.m_id == 0 && MCNameIsEqualToCaseless(*t_msg.m_message, MCM_idle))
         {
-            doshiftmessage(i, curtime + MCidleRate / 1000.0);
+            doshiftmessage(i, curtime + MCInterfaceRateSettings() . idle_rate / 1000.0);
             continue;
         }
         
@@ -1577,8 +1468,8 @@ void MCUIDC::addmove(MCObject *optr, MCPoint *pts, uint2 npts,
 	if (duration == 0.0)
 	{
 		// MW-2009-10-31: [[ Bug 8176 ]] Make sure we use a minimum of 1 in the divide!
-		mptr->speed = MCmovespeed == 0 ? 1 : MCmovespeed;
-		duration = distance / (MCmovespeed == 0 ? 1 : MCmovespeed);
+		mptr->speed = MCU_max(MCInterfaceRateSettings() . move_speed, 1);
+		duration = distance / mptr->speed;
 	}
 	else
 		mptr->speed = distance / duration;
@@ -1671,7 +1562,7 @@ void MCUIDC::handlemoves(real8 &curtime, real8 &eventtime)
 {
 	if (lockmoves) 
 		return;
-	eventtime = curtime + (real8)MCsyncrate / 1000.0;
+	eventtime = curtime + (real8)MCInterfaceRateSettings() . sync_rate / 1000.0;
 	MCMovingList *mptr = moving;
 	Boolean moved = False;
 	Boolean done = False;
@@ -1925,18 +1816,13 @@ void MCUIDC::dropper(Window w, int2 mx, int2 my, MCColor *cptr)
 		*cptr = newcolor;
 	else
 	{
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 		{
-			if (MCbrushpattern != nil)
-				MCpatternlist->freepat(MCbrushpattern);
-
-			MCbrushcolor = newcolor;
+			MCInterfacePickBrushColor(newcolor);
 		}
 		else
 		{
-			if (MCpenpattern != nil)
-				MCpatternlist->freepat(MCpenpattern);
-			MCpencolor = newcolor;
+			MCInterfacePickPenColor(newcolor);
 		}
 	}
 }
@@ -2176,6 +2062,11 @@ void MCUIDC::updatesystemappearance(void)
 {
 	// Default implementation does nothing
 	// Subclasses should override to update colors and redraw
+}
+
+bool MCUIDC::forcelightappearance(bool p_force)
+{
+	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

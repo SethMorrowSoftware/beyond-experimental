@@ -46,6 +46,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 local sClicks, sKeys, sLoaded, sLoadedData, sInner, sOrder, sPlayStopped
 local sBrowserCalls, sBrowserEvents, sDrag, sDnd, sDrop, sMouseLoop
+-- how often a handler of probeRecursion was called
+local sCalls
 -- how many systemAppearanceChanged messages the stack had (probeReport
 -- "appearance")
 local sAppearanceChanges
@@ -94,7 +96,7 @@ end openStack
 
 on probeRun
    local tCheck, tError
-   repeat for each item tCheck in "probeWaits,probeSends,probeJavaScript,probeFiles,probeUnpack,probeFonts,probeUrls,probeDialogs,probeSystem,probeSound,probePlayer,probeBrowser,probeObjects,probeExternals,probeDrawing,probeCiphers,probeSpeech,probePrint"
+   repeat for each item tCheck in "probeWaits,probeSends,probeJavaScript,probeFiles,probeUnpack,probeFonts,probeUrls,probeDialogs,probeSystem,probeSound,probePlayer,probeBrowser,probeObjects,probeExternals,probeDrawing,probeCiphers,probeSpeech,probePrint,probeRecursion"
       try
          dispatch tCheck to me
       catch tError
@@ -938,6 +940,86 @@ command probePrint
          && "pdf=" & tPdf && "file=" & tFileResult && byte 1 to 8 of tData
 end probePrint
 
+-- Handlers that call each other without end. The browser keeps the engine's
+-- functions on a stack of its own, which most of these fill before the
+-- engine's comes to the recursionLimit. The engine stops them before that
+-- (engine/src/em-callstack.cpp), with the recursionLimit's error; a stack
+-- that is full takes the engine with it. How large it is, and how much of it a
+-- function takes, is different in each browser: Chrome comes to a hundred
+-- calls or more for each of these.
+command probeRecursion
+   local tCase, tError, tPassed, tDetail
+   put true into tPassed
+   repeat for each item tCase in "probeCallsCommand,probeCallsFunction,probeCallsInBlocks,probeCallsDo,probeCallsValue,probeCallsAndWaits"
+      put 0 into sCalls
+      put "none" into tError
+      try
+         dispatch tCase to me
+      catch tError
+      end try
+      if sCalls < 75 or item 1 of line 1 of tError is not 2 then
+         put false into tPassed
+      end if
+      put tCase & "=" & sCalls & "/" & item 1 of line 1 of tError & space after tDetail
+   end repeat
+   probeCheck "recursion", tPassed, tDetail
+end probeRecursion
+
+command probeCallsCommand
+   add 1 to sCalls
+   probeCallsCommand
+end probeCallsCommand
+
+command probeCallsFunction
+   get probeCallsItself(1)
+end probeCallsFunction
+
+function probeCallsItself pNumber
+   add 1 to sCalls
+   return 1 + (2 * probeCallsItself(pNumber + 1))
+end probeCallsItself
+
+command probeCallsInBlocks
+   local tCount, tError
+   repeat with tCount = 1 to 2
+      if tCount is 1 then
+         switch tCount
+            case 1
+               try
+                  add 1 to sCalls
+                  probeCallsInBlocks
+               catch tError
+                  throw tError
+               end try
+         end switch
+      end if
+   end repeat
+end probeCallsInBlocks
+
+command probeCallsDo
+   add 1 to sCalls
+   do "probeCallsDo"
+end probeCallsDo
+
+command probeCallsValue
+   get probeCallsByValue()
+end probeCallsValue
+
+function probeCallsByValue
+   add 1 to sCalls
+   return value("probeCallsByValue()", me)
+end probeCallsByValue
+
+-- The engine's functions leave the browser's stack while a handler waits, and
+-- can take more of it when they are back
+command probeCallsAndWaits
+   add 1 to sCalls
+   if sCalls mod 50 is 0 then
+      wait 1 millisecond with messages
+   end if
+   probeCallsAndWaits
+end probeCallsAndWaits
+
 command probeClicked
    add 1 to sClicks
    probeLine "click PASS" && sClicks
@@ -1043,6 +1125,8 @@ private function probeColorsOpen
       set the defaultStack to "Probe Colors"
       create field "Plain Field"
       set the rect of field "Plain Field" of stack "Probe Colors" to 10,10,190,50
+      -- (no caret, which a page has too when it is printed as it blinks)
+      set the traversalOn of field "Plain Field" of stack "Probe Colors" to false
       -- two check boxes that set no colour, for probeCheckBoxColors: one
       -- unticked and one ticked, clear of the two points
       -- probeDefaultColors reads (100,30 and 100,80)
@@ -1128,6 +1212,32 @@ private function probeDefaultColors
    set the defaultStack to tDefault
    return tResult
 end probeDefaultColors
+
+-- The page that probeColorsOpen's stack prints: a PDF of its card, at its
+-- own size in the page's top left, as base64. A page is drawn in the light
+-- appearance (MCPrinter::DoPrint, engine/src/printer.cpp), on a page that
+-- follows a dark browser too, where the card on the screen is dark
+private function probeColorsPage
+   local tFile, tResult, tError
+   if there is not a stack "Probe Colors" then
+      return "no stack"
+   end if
+   put specialFolderPath("temporary") & "/probe-colors.pdf" into tFile
+   try
+      open printing to pdf tFile
+      print card 1 of stack "Probe Colors" into 0,0,200,100
+      close printing
+      put the result into tResult
+      if tResult is empty then
+         put base64Encode(URL ("binfile:" & tFile)) into tResult
+         replace return with empty in tResult
+      end if
+      delete file tFile
+   catch tError
+      put "error" && item 1 of tError into tResult
+   end try
+   return tResult
+end probeColorsPage
 
 -- A stack whose card has a colour of its own, with the controls that took
 -- it on the web where Windows, the Mac and Linux draw their theme's face
@@ -1586,6 +1696,10 @@ function probeReport pWhat
    -- page as built and on the page that follows the browser)
    if pWhat is "checks" then
       return probeCheckBoxColors()
+   end if
+   -- the page that the same stack prints (probeColorsPage)
+   if pWhat is "page" then
+      return probeColorsPage()
    end if
    -- the colours of the controls of a card with a colour of its own
    -- (probeCardColors), in the same way

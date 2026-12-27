@@ -29,7 +29,10 @@
 
 
 #include "exec.h"
+#include "files-settings.h"
 #include "globals.h"
+#include "startup.h"
+#include "engine-settings.h"
 #include "system.h"
 #include "osspec.h"
 #include "mcerror.h"
@@ -84,6 +87,14 @@
 #define USE_FSCATALOGINFO
 
 ///////////////////////////////////////////////////////////////////////////////
+
+// Set when the system starts
+static uint32_t s_os_version;
+
+uint32_t MCOSVersionGetCurrent(void)
+{
+    return s_os_version;
+}
 
 // The macOS version as a string such as "14.6.1". Gestalt is deprecated
 // (OpenXTalk Lite replaced it with sw_vers); kern.osproductversion (macOS 10.13.4
@@ -406,8 +417,7 @@ OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *
         
 		if (MCModeShouldQueueOpeningStacks())
 		{
-			MCU_realloc((char **)&MCstacknames, MCnstacks, MCnstacks + 1, sizeof(MCStringRef));
-			MCstacknames[MCnstacks++] = MCValueRetain(*t_full_path_name);
+			MCStartupAddStack(*t_full_path_name);
 		}
 		else
 		{
@@ -697,7 +707,7 @@ static bool configureSerialPort(int sRefNum)
  
     // Split the string on the spaces
     MCAutoArrayRef t_settings;
-    /* UNCHECKED */ MCStringSplit(MCserialcontrolsettings, MCSTR(" "), nil, kMCCompareExact, &t_settings);
+    /* UNCHECKED */ MCStringSplit(MCFilesFileSettings() . serial_control, MCSTR(" "), nil, kMCCompareExact, &t_settings);
     uindex_t nsettings = MCArrayGetCount(*t_settings);
     
     for (int i = 0 ; i < nsettings ; i++)
@@ -780,7 +790,7 @@ static void MCS_mac_get_filetype(char r_type[4], char r_creator[4])
     memset(t_chars, 0, sizeof(t_chars));
     
     MCAutoStringRefAsCString t_filetype;
-    if (t_filetype.Lock(MCfiletype))
+    if (t_filetype.Lock(MCFilesFileSettings() . file_type))
         memcpy(t_chars, *t_filetype, MCMin(strlen(*t_filetype), sizeof(t_chars)));
     
     memcpy(r_creator, t_chars, 4);
@@ -936,17 +946,17 @@ bool MCS_apply_redirect(MCStringRef p_path, bool p_is_file, MCStringRef& r_redir
         return false;
     
     uindex_t t_engine_path_length;
-    if (!MCStringLastIndexOfChar(MCcmd, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_engine_path_length))
-        t_engine_path_length = MCStringGetLength(MCcmd);
+    if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_engine_path_length))
+        t_engine_path_length = MCStringGetLength(MCStartupGetEnginePath());
     
     // If the length of the path is less than the folder prefix of the exe, it
     // cannot be inside <bundle>/Contents/MacOS/
     if (MCStringGetLength(p_path) < t_engine_path_length)
         return false;
     
-    // If the prefix of path is not the same as MCcmd up to the folder, it
+    // If the prefix of path is not the same as that of the engine up to the folder, it
     // cannot be inside <bundle>/Contents/MacOS/
-    if (!MCStringSubstringIsEqualToSubstring(p_path, MCRangeMake(0, t_engine_path_length), MCcmd, MCRangeMake(0, t_engine_path_length), kMCCompareCaseless))
+    if (!MCStringSubstringIsEqualToSubstring(p_path, MCRangeMake(0, t_engine_path_length), MCStartupGetEnginePath(), MCRangeMake(0, t_engine_path_length), kMCCompareCaseless))
         return false;
     
     // If the final component is not MacOS then it is not inside the relevant
@@ -966,13 +976,13 @@ bool MCS_apply_redirect(MCStringRef p_path, bool p_is_file, MCStringRef& r_redir
 	
 	if (t_engine_path_length == t_path_end)
 	{
-		t_success = MCStringFormat(&t_new_path, "%*@/Resources/_MacOS", &t_cmd_range, MCcmd);
+		t_success = MCStringFormat(&t_new_path, "%*@/Resources/_MacOS", &t_cmd_range, MCStartupGetEnginePath());
 	}
 	else
 	{
 	    MCRange t_path_range = MCRangeMakeMinMax(t_engine_path_length + 1, t_path_end);
 		// AL-2014-09-19: Range argument to MCStringFormat is a pointer to an MCRange.
-		t_success = MCStringFormat(&t_new_path, "%*@/Resources/_MacOS/%*@", &t_cmd_range, MCcmd, &t_path_range, p_path);
+		t_success = MCStringFormat(&t_new_path, "%*@/Resources/_MacOS/%*@", &t_cmd_range, MCStartupGetEnginePath(), &t_path_range, p_path);
 	}
 	
     if (!t_success || (p_is_file && !MCS_file_exists_at_path(*t_new_path)))
@@ -1015,7 +1025,7 @@ static void handle_term_request(void *)
             case ES_PASS:
             case ES_NOT_HANDLED:
                 MCdefaultstackptr->getcard()->message(MCM_shut_down);
-                MCquit = True; //set MC quit flag, to invoke quitting
+                MCEngineQuit();
                 return;
             default:
                 break;
@@ -1086,7 +1096,7 @@ static void handle_signal(int sig)
                     case ES_PASS:
                     case ES_NOT_HANDLED:
                         MCdefaultstackptr->getcard()->message(MCM_shut_down);
-                        MCquit = True; //set MC quit flag, to invoke quitting
+                        MCEngineQuit();
                         return;
                     default:
                         break;
@@ -1103,7 +1113,7 @@ static void handle_signal(int sig)
         case SIGSEGV:
         {
             MCAutoStringRefAsUTF8String t_utf8_MCcmd;
-            /* UNCHECKED */ t_utf8_MCcmd.Lock(MCcmd);
+            /* UNCHECKED */ t_utf8_MCcmd.Lock(MCStartupGetEnginePath());
             fprintf(stderr, "%s exiting on signal %d\n", *t_utf8_MCcmd, sig);
             MCUnixKillProcessesAfterCrash();
             return;
@@ -1113,9 +1123,9 @@ static void handle_signal(int sig)
         case SIGINT:
         case SIGQUIT:
         case SIGIOT:
-            if (MCnoui)
+            if (!MCStartupHasUI())
                 exit(1);
-            MCabortscript = True;
+            MCEngineAbortScripts();
             break;
         case SIGFPE:
             errno = EDOM;
@@ -1339,8 +1349,8 @@ bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permissions,
             // on the currently configured type and creator code.
             FileInfo& t_info = (FileInfo&)t_catalog_info.finderInfo;
             MCMemoryClear(t_info);
-            FourCharCodeFromString(MCfiletype, 0, t_info.fileCreator);
-            FourCharCodeFromString(MCfiletype, 4, t_info.fileType);
+            FourCharCodeFromString(MCFilesFileSettings() . file_type, 0, t_info.fileCreator);
+            FourCharCodeFromString(MCFilesFileSettings() . file_type, 4, t_info.fileType);
         }
         
         // Create the resource file. We make sure to copy the finder info as it
@@ -2417,7 +2427,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
                     
                     // On Snow Leopard check for a coercion to a file list first as otherwise
                     // we get a bad URL!
-                    if (MCmajorosversion >= MCOSVersionMake(10,6,0))
+                    if (s_os_version >= MCOSVersionMake(10,6,0))
                     {
                         // SN-2014-10-07: [[ Bug 13587 ]] fetch_as_as_fsref_list updated to return an MCList
                         MCAutoListRef t_list;
@@ -2814,7 +2824,8 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         sigaction(SIGILL, &action, NULL);
         sigaction(SIGBUS, &action, NULL);
         
-        MCValueAssign(MCshellcmd, MCSTR("/bin/sh"));
+        MCExecContext ctxt(nil, nil, nil);
+        MCFilesSetShellCommand(ctxt, MCSTR("/bin/sh"));
         
 #ifndef _MAC_SERVER
         // MW-2010-05-11: Make sure if stdin is not a tty, then we set non-blocking.
@@ -2836,8 +2847,6 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         _CurrentRuneLocale->__runetype[202] = _CurrentRuneLocale->__runetype[201];
         
-        MCinfinity = HUGE_VAL;
-        
         // Fix for systemversion bug: Gestalt is deprecated
         char t_version_str[256];
         if (MCMacGetProductVersion(t_version_str, sizeof(t_version_str)))
@@ -2845,11 +2854,9 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             // Parse a version string like "11.7.10"
             int t_major = 0, t_minor = 0, t_bugfix = 0;
             sscanf(t_version_str, "%d.%d.%d", &t_major, &t_minor, &t_bugfix);
-            MCmajorosversion = MCOSVersionMake(t_major, t_minor, t_bugfix);
+            s_os_version = MCOSVersionMake(t_major, t_minor, t_bugfix);
         }
 		
-        MCaqua = True; // Move to MCScreenDC
-        
         init_utf8_converters();
         //
         
@@ -2899,7 +2906,9 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
                     err = ICGetPref(icinst, kICHTTPProxyHost ,&icattr, proxystr, &icsize);
                     if (err == noErr)
                     {
-                        /* UNCHECKED */ MCStringCreateWithBytes(proxystr+1, *proxystr, kMCStringEncodingMacRoman, false, MChttpproxy);
+                        MCAutoStringRef t_proxy;
+                        if (MCStringCreateWithBytes(proxystr+1, *proxystr, kMCStringEncodingMacRoman, false, &t_proxy))
+                            MCNetworkSetHttpProxy(ctxt, *t_proxy);
                     }
                 }
                 ICStop(icinst);
@@ -2912,7 +2921,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         // END HERE
 		
-        if (!MCnoui)
+        if (MCStartupHasUI())
         {
             setlinebuf(stdout);
             setlinebuf(stderr);
@@ -3041,7 +3050,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
     {
         static struct utsname u;
         uname(&u);
-        return MCStringFormat(r_address, "%s:%@", u.nodename, MCcmd);
+        return MCStringFormat(r_address, "%s:%@", u.nodename, MCStartupGetEnginePath());
     }
     
 	virtual uint32_t GetProcessId(void)
@@ -3259,10 +3268,10 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             MCAutoStringRef t_engine_folder;
             uindex_t t_last_slash;
             
-            if (!MCStringLastIndexOfChar(MCcmd, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
-                t_last_slash = MCStringGetLength(MCcmd);
+            if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
+                t_last_slash = MCStringGetLength(MCStartupGetEnginePath());
 
-            if (!MCStringCopySubstring(MCcmd, MCRangeMake(0, t_last_slash), &t_engine_folder))
+            if (!MCStringCopySubstring(MCStartupGetEnginePath(), MCRangeMake(0, t_last_slash), &t_engine_folder))
                 return False;
 
             if (MCNameIsEqualToCaseless(p_type, MCN_resources))
@@ -3694,7 +3703,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         //////////
         // Copied from Linuxdesktop::OpenFile.
         // Using a memory mapped file now also possible for Mac
-        if (p_map && MCmmap && p_mode == kMCOpenFileModeRead)
+        if (p_map && MCStartupMapsFiles() && p_mode == kMCOpenFileModeRead)
         {
             int t_fd = open(*t_path_utf, O_RDONLY);
             struct stat t_buf;
@@ -4229,7 +4238,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 
     virtual void DoAlternateLanguage(MCStringRef p_script, MCStringRef p_language)
     {
-		if (MCmajorosversion >= MCOSVersionMake(10,16,0) &&
+		if (s_os_version >= MCOSVersionMake(10,16,0) &&
 			MCStringIsEqualToCString(p_language, "AppleScript", kMCStringOptionCompareCaseless) &&
 			GetProcessIsTranslated())
 		{

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -188,7 +192,7 @@ void MCParentScriptUse::PreserveVars(uint32_t *p_map, MCValueRef *p_new_var_init
 	for(uint32_t i = 0; i < m_local_count; ++i)
 		if (m_locals[i] != NULL)
 			delete m_locals[i];
-	delete m_locals;
+	delete[] m_locals;
 
 	// Now copy across any new/initialized vars from p_new_vars.
 	for(uint32_t i = 0; i < p_new_var_count; ++i)

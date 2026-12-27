@@ -191,14 +191,30 @@ public:
 	void drawsel(MCDC *dc);
 	void drawselrect(MCDC *dc);
 
+	// Makes the picture as it is now the one that undo goes back to. A handler of the
+	// undoChanged message that this sends can delete the image, or give it another picture:
+	// it is false then, and this isn't the image's picture any more, if it still is at all.
+	bool saveundo();
 	void image_undo(Ustruct *p_undo);
-	void image_freeundo(Ustruct *p_undo);
 
 	void startdraw();
 	void continuedraw();
 	void enddraw();
 
 	void canceldraw();
+
+	// Whether something is being drawn, or a selection moved, with the tool that is chosen.
+	// Another one ends it as it is.
+	bool isdrawing();
+	// Whether the tool has what it needs to go on with the drawing
+	bool candraw() const;
+	void dropdraw();
+
+	// Whether something is being drawn, or is selected
+	bool isbusy() const;
+
+	// Puts what was moved or pasted down where it is now
+	void putdownsel();
 
 	void startrub();
 	MCRectangle continuerub(Boolean line);
@@ -246,15 +262,13 @@ public:
 
 	void getsel(Boolean cut);
 	void cutoutsel();
+	MCRectangle clipsel() const;
 	void stampsel();
 	void rotatesel(int2 angle);
 	void flipsel(Boolean ishorizontal);
 
 	void pasteimage(MCImageBitmap *p_bitmap);
 
-	static void init();
-	static void shutdown();
-    
     // MERG-2014-09-16: [[ ImageMetadata ]] Support for image metadata property
     bool GetMetadata(MCImageMetadata& r_metadata);
     
@@ -270,7 +284,6 @@ private:
 
 	MCImageBitmap *m_bitmap;
 	MCImageBitmap *m_selection_image;
-	MCImageBitmap *m_undo_image;
 	MCImageBitmap *m_rub_image;
 	MCGRaster m_draw_mask;
 
@@ -283,14 +296,15 @@ private:
 	/* DUPE */int16_t mx, my;
 	/* DUPE */int16_t startx, starty;
 
-	static Boolean erasing;
-
-	static Tool oldtool;
-	static MCRectangle newrect;
-
-	static MCPoint *points;
-	static uint2 npoints;
-	static uint2 polypoints;
+	// What is being drawn: with which tool, whether it takes away, whether it has the pointer,
+	// where it is new since the last move of the mouse, and the points of a polygon or a
+	// curve. Each image has its own, as a polygon can be left for a drawing in another image.
+	Tool drawtool;
+	Boolean erasing;
+	bool grabbed;
+	MCRectangle newrect;
+	MCPoint *points;
+	uint2 polypoints;
     
     bool m_is_locked;
 };
@@ -330,7 +344,12 @@ private:
     
 	friend class MCHcbmap;
 	friend class MCHcpict;
-	
+	friend class MCMutableImageRep;
+
+	// The images that getactive() and getedited() give
+	static MCImageHandle activeimage;
+	static MCImageHandle editedimage;
+
 	MCImageRep *m_rep;
 	// IM-2013-11-05: [[ RefactorGraphics ]] Resampled image rep used to store cached
 	// best-quality scaled image
@@ -488,7 +507,26 @@ public:
 	// MW-2013-09-05: [[ UnicodifyImage ]] Returns true if the image is editable.
 	bool iseditable(void) const { return MCStringIsEmpty(filename); }
 	
+	MCImageRep *getrep() const { return m_rep; }
+
+	// The image that has something selected in it with the select tool (the selectedImage), and
+	// the one that is painted in, or was last. There may be none (nil). In every message that
+	// is sent, a script can delete it, or make it another one.
+	static MCImage *getactive(void);
+	static MCImage *getedited(void);
+
+	// At the start there is none
+	static void initializeinuse(void);
+
+	// None is painted in any more. Something unfinished in it stays as it is.
+	static void forgetedited(void);
+
 	bool isediting() const;
+	// Whether the picture that is being edited is shown as it is. A script can give the image
+	// another size or an angle then: the picture is drawn with them, as any is.
+	bool iseditingtosize() const;
+	// Whether the paint tools can go on in the picture that they have of the image
+	bool canedit() const;
 	void startediting(uint16_t p_which);
 	void finishediting();
 	void sourcerectchanged(MCRectangle p_newrect);
@@ -496,6 +534,7 @@ public:
 	void invalidate_rep(MCRectangle &p_rect);
 
 	bool convert_to_mutable();
+	bool reopenediting(const MCImageBitmap *p_like);
 
 	void resetimage();
 
@@ -505,6 +544,15 @@ public:
 	void resize_transform();
 	void flip_transform();
 	void apply_transform();
+
+	// OXT-Beyond: Gives an image whose size is not locked the size of its picture,
+	//   around the middle that it has. A turned one is turned after that.
+	void takepicturesize(uint32_t p_width, uint32_t p_height);
+
+	// OXT-Beyond: Gives the image the size that it is drawn with, and returns
+	//   whether it had another one. One that is turned gets it only when it is
+	//   drawn, after its lockLoc was set to false.
+	bool updaterect(void);
 
 	uint8_t getresizequality()
 	{
@@ -559,6 +607,8 @@ public:
     void drawwithgravity(MCDC *dc, MCRectangle rect, MCGravity gravity);
 
 	void canceldraw(void);
+	// The image that the stack called Magnify shows a part of. nil when it shows none
+	static MCImage *getmagnified(void);
 	void startmag(int2 x, int2 y);
 	void endmag(Boolean close);
 	void drawmagrect(MCDC *dc);
@@ -739,6 +789,7 @@ public:
     
     virtual void SetBlendLevel(MCExecContext& ctxt, uinteger_t level);
 	virtual void SetInk(MCExecContext& ctxt, intenum_t ink);
+	virtual void SetLockLocation(MCExecContext& ctxt, bool setting);
     virtual void SetVisible(MCExecContext& ctxt, uinteger_t part, bool setting);
 };
 

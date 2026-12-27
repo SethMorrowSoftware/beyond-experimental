@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "mcio.h"
 #include "globals.h"
+#include "interface-settings.h"
 
 #include "stack.h"
 #include "field.h"
@@ -1239,7 +1240,7 @@ void MCBlock::drawstring(MCDC *dc, coord_t x, coord_t p_cell_left, coord_t p_cel
 
 
 // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
-void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle, uint32_t p_border_flags)
+void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t si, findex_t ei, MCStringRef p_string, uint2 pstyle, uint32_t p_border_flags, bool p_links)
 {
 	if (flags & F_HAS_SHIFT)
 		y += atts->shift;
@@ -1269,23 +1270,23 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		fontstyle = pstyle;
 
 	MCField *f = parent->getparent();
-	Boolean ull = MClinkatts.underline;
+	Boolean ull = MCInterfaceLinkSettings() . underline;
 
-	MCColor *t_foreground_color;
+	const MCColor *t_foreground_color;
 	t_foreground_color = NULL;
 
 	// MW-2008-02-05: [[ Bug 5821 ]] Compute the appropriate foreground color here and use
 	//   it to set the foreground either side of the selected run.
 	if (fontstyle & FA_LINK)
 	{
-		Linkatts *a = f->getstack()->getlinkatts();
+		const Linkatts *a = f->getstack()->getlinkatts();
 		// OXT-Beyond: in a stack whose hyperTalkCompatible is true, link
 		//   text is HyperCard's grouped text, which HyperCard drew as the
 		//   text it was, in its own colour, clicked or not, and underlined
 		//   only after "show groups"; unless the stack has link colours or
 		//   an underlineLinks of its own
-		if (a == &MClinkatts && f->getstack()->ishypertalkcompatible())
-			ull = MChypertalkshowgroups;
+		if (a == &MCInterfaceLinkSettings() && f->getstack()->ishypertalkcompatible())
+			ull = MCInterfaceControlSettings() . underline_hypertalk_groups;
 		else
 		{
 			if (flags & F_HILITED)
@@ -1339,6 +1340,9 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
         // SN-2014-07-09: [[ MERGE-6.7 ]] Update to the new clipping methods
         dc->save();
 
+        coord_t t_width;
+        t_width = gettextwidth();
+
         // This will hold the clip for the selection.
         MCRectangle t_sel_clip, t_old_clip;
         t_sel_clip = dc->getclip();
@@ -1355,7 +1359,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 
             if (is_rtl())
             {
-                t_unsel_clip . x = x + width - t_start_dx;
+                t_unsel_clip . x = x + t_width - t_start_dx;
                 t_unsel_clip . width = t_start_dx;
                 t_sel_clip . x = x;
                 t_sel_clip . width = t_unsel_clip . x - t_sel_clip . x;
@@ -1365,7 +1369,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
                 t_unsel_clip . x = x;
                 t_unsel_clip . width = t_start_dx;
                 t_sel_clip . x = t_unsel_clip . x + t_unsel_clip . width;
-                t_sel_clip . width = width - t_start_dx;
+                t_sel_clip . width = t_width - t_start_dx;
             }
 
             // SN-2014-07-09: [[ MERGE-6.7 ]] Update to the new clipping methods
@@ -1387,20 +1391,33 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
             MCRectangle t_unsel_clip;
             t_unsel_clip = dc -> getclip();
             
+            // OXT-Beyond: where the selection began before this block, its clip
+            //   is still the part of the field that is drawn anew, and all of
+            //   that can be after the end of the selection. The width that is
+            //   left was less than nothing then, which a rect has as 65,000
+            //   pixels: the text after the selection was drawn once more in the
+            //   colour of selected text, white on white mostly, until the field
+            //   was drawn whole (inherited from LiveCode).
+            int32_t t_sel_left, t_sel_width;
             if (is_rtl())
             {
                 t_unsel_clip . x = x;
-                t_unsel_clip . width = width - t_end_dx;
-                t_sel_clip . x = t_unsel_clip . x + t_unsel_clip . width;
-                t_sel_clip . width = t_sel_clip . width - (width - t_end_dx);
+                t_unsel_clip . width = t_width - t_end_dx;
+                t_sel_left = t_unsel_clip . x + t_unsel_clip . width;
+                if (si > m_index)
+                    t_sel_width = t_sel_clip . width - (t_width - t_end_dx);
+                else
+                    t_sel_width = t_sel_clip . x + t_sel_clip . width - t_sel_left;
             }
             else
             {
                 t_unsel_clip . x = x + t_end_dx;
-                t_unsel_clip . width = width - t_end_dx;
-                // Unchanged: t_sel_clip . x
-                t_sel_clip . width = x + t_end_dx - t_sel_clip . x;
+                t_unsel_clip . width = t_width - t_end_dx;
+                t_sel_left = t_sel_clip . x;
+                t_sel_width = x + t_end_dx - t_sel_left;
             }
+            t_sel_clip . x = t_sel_left;
+            t_sel_clip . width = t_sel_width > 0 ? t_sel_width : 0;
 
             dc -> cliprect(t_unsel_clip);
             // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
@@ -1464,16 +1481,26 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		t_width = getwidth(dc, cx);
 		
 		// Start off with the clip being that which it was previously.
-		MCRectangle t_clip;
-        t_clip = t_old_clip;
+		// OXT-Beyond: and never let it be larger. A block that begins or ends
+		//   out of view moved the clip out there too, and the lines of the box
+		//   were drawn across the card, beside the field (inherited from
+		//   LiveCode).
+		int32_t t_clip_left, t_clip_right;
+		t_clip_left = t_old_clip . x;
+		t_clip_right = t_old_clip . x + t_old_clip . width;
 		
 		// If we aren't drawing the left edge, move it inwards.
 		if ((p_border_flags & DBF_DRAW_LEFT_EDGE) == 0)
-			t_clip . x = x, t_clip . width = t_old_clip . x + t_old_clip . width - x;
+			t_clip_left = MCMax(t_clip_left, (int32_t)x);
 		
 		// If we aren't drawing the right edge, move it inwards.
 		if ((p_border_flags & DBF_DRAW_RIGHT_EDGE) == 0)
-			t_clip . width = x + t_width - t_clip . x;
+			t_clip_right = MCMin(t_clip_right, (int32_t)(x + t_width));
+		
+		MCRectangle t_clip;
+		t_clip = t_old_clip;
+		t_clip . x = MCMin(t_clip_left, t_old_clip . x + t_old_clip . width);
+		t_clip . width = MCMax(t_clip_right - t_clip . x, 0);
 		
 		// Set the clip temporarily.
 		dc->save();
@@ -1508,7 +1535,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 	if (flags & F_HAS_BACK_COLOR)
 	{
 		f -> setwordsback(t_old_words_back);
-		dc->setbackground(MCzerocolor);
+		dc->setbackground(MCscreen->zero_pixel);
 	}
 
 	// MM-2013-11-05: [[ Bug 11547 ]] We now pack alpha values into pixels meaning we shouldn't check against MAXUNIT4. Not sure why this check was here previously.
@@ -1516,7 +1543,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 		f->setforeground(dc, DI_FORE, False, True);
 
 	// MW-2010-01-06: If there is link text, then draw a link
-	if ((fontstyle & FA_LINK) != 0 && getlinktext() != nil)
+	if (p_links && (fontstyle & FA_LINK) != 0 && getlinktext() != nil)
 	{
 		MCRectangle t_box;
 		MCU_set_rect(t_box, x - 1, y - t_ascent, getwidth(dc, cx) + 3, t_ascent + t_descent);
@@ -1702,7 +1729,7 @@ coord_t MCBlock::GetCursorX(findex_t fi)
     // [[ BiDi Support ]]
     // If the block is RTL, x decreases as fi increases
     if (is_rtl())
-        return origin + width - getsubwidth(NULL, tabpos, m_index, j);
+        return origin + gettextwidth() - getsubwidth(NULL, tabpos, m_index, j);
     else
         return origin + getsubwidth(NULL, tabpos, m_index, j);
 }
@@ -1729,7 +1756,7 @@ findex_t MCBlock::GetCursorIndex(coord_t x, Boolean chunk, Boolean last, bool mo
 	// MW-2013-11-07: [[ Bug 11393 ]] We only want to measure complete runs now regardless of
 	//   platform.
 	coord_t t_last_width;
-	t_last_width = is_rtl() ? width : 0;
+	t_last_width = is_rtl() ? gettextwidth() : 0;
     
     coord_t t_pos = t_last_width;
     while(i < m_index + m_size)
@@ -1841,6 +1868,17 @@ coord_t MCBlock::getwidth(MCDC *dc, coord_t x)
 		return width;
 }
 
+// OXT-Beyond: The width is measured when the block is laid out. A setting that needs no
+//   layout, such as a colour, closes the block and opens it again, and it was 0 from then
+//   on where only the text's place is asked for: a letter that goes from right to left
+//   was as far off as its block is wide (inherited from LiveCode).
+coord_t MCBlock::gettextwidth()
+{
+	if (width == 0 && (flags & F_HAS_IMAGE) == 0)
+		width = getsubwidth(NULL, 0, m_index, m_size);
+	return width;
+}
+
 void MCBlock::reset()
 {
 	width = 0;
@@ -1939,10 +1977,10 @@ void MCBlock::openimage()
 
 		if (atts->image != NULL)
 		{
-			Boolean ob = MCbufferimages;
-			MCbufferimages = True;
-			atts->image->open();
-			MCbufferimages = ob;
+			{
+				MCHiddenImagesAreOpened t_opened;
+				atts->image->open();
+			}
 			atts->image->addneed(t_field);
 		}
 	}
@@ -2372,7 +2410,7 @@ MCBlock *MCBlock::GetPrevBlockVisualOrder()
     return nil;
 }
 
-void MCBlock::setcolorfornormaltext(MCDC* dc, MCColor* p_color)
+void MCBlock::setcolorfornormaltext(MCDC* dc, const MCColor* p_color)
 {
     MCField* f = parent->getparent();
     
@@ -2391,7 +2429,7 @@ void MCBlock::setcolorforhilite(MCDC* dc)
     f->setforeground(dc, DI_PSEUDO_TEXT_BACKGROUND_SEL, False, True);
 }
 
-void MCBlock::setcolorforselectedtext(MCDC* dc, MCColor* p_color)
+void MCBlock::setcolorforselectedtext(MCDC* dc, const MCColor* p_color)
 {
     MCField* f = parent->getparent();
     

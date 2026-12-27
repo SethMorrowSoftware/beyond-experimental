@@ -35,6 +35,7 @@ import importlib.util
 import io
 import os
 import re
+import shutil
 import tempfile
 import unittest
 import zipfile
@@ -59,6 +60,12 @@ def zip_of(entries):
     return buffer.getvalue()
 
 
+def text_of(zf, name):
+    """The text of the file name in a package. A package built from a clone
+    that Git for Windows made has CRLF line ends (BUILDING.md); read as LF."""
+    return zf.read(name).decode('utf-8').replace('\r\n', '\n')
+
+
 MANIFEST = (b'<package version="0.0"><name>a.b.c</name><title>T</title><author>A</author>'
             b'<version>1</version><type>plugin</type></package>')
 
@@ -69,6 +76,7 @@ class PluginPackages(unittest.TestCase):
     def setUpClass(cls):
         cls.builder = load_builder()
         cls.out = tempfile.mkdtemp(prefix='plugin-packages-')
+        cls.addClassCleanup(shutil.rmtree, cls.out, ignore_errors=True)
         cls.paths = {}
         for plugin in cls.builder.PLUGINS:
             cls.paths[plugin['name']] = cls.builder.build(plugin, '9.9.9-test', cls.out)
@@ -84,6 +92,7 @@ class PluginPackages(unittest.TestCase):
 
     def test_same_bytes_twice(self):
         again = tempfile.mkdtemp(prefix='plugin-packages-')
+        self.addCleanup(shutil.rmtree, again, ignore_errors=True)
         for plugin in self.builder.PLUGINS:
             with self.subTest(plugin['name']):
                 path = self.builder.build(plugin, '9.9.9-test', again)
@@ -112,10 +121,10 @@ class PluginPackages(unittest.TestCase):
             with self.subTest(plugin['name']):
                 zf = zipfile.ZipFile(io.BytesIO(self.read(plugin['name'])))
                 compat_file = plugin['main'] + '-compat.livecodescript'
-                compat = zf.read(compat_file).decode('utf-8')
+                compat = text_of(zf, compat_file)
                 self.assertNotRegex(compat, r'@[A-Z_]+@')
                 self.assertTrue(compat.startswith('script "%s-compat"' % plugin['name']))
-                main = zf.read(plugin['main'] + '.livecodescript').decode('utf-8')
+                main = text_of(zf, plugin['main'] + '.livecodescript')
                 # The main stack loads it by this name and from this file
                 self.assertIn('constant kCompat = "%s-compat"' % plugin['name'], main)
                 self.assertIn('"/%s"' % compat_file, main)
@@ -141,16 +150,16 @@ class PluginPackages(unittest.TestCase):
         names = zf.namelist()
         for name in ('xtalkassistant-core.livecodescript', 'xtalkassistant-build.livecodescript', 'xtalk-guide.md'):
             self.assertIn('xtalkassistant/' + name, names)
-        bridge = zf.read('mcpbridge.livecodescript').decode('utf-8')
+        bridge = text_of(zf, 'mcpbridge.livecodescript')
         self.assertIn('constant kBundledAssistantFolder = "xtalkassistant"', bridge)
-        tools = zf.read('mcpbridge-tools.livecodescript').decode('utf-8')
+        tools = text_of(zf, 'mcpbridge-tools.livecodescript')
         # The files mcbEnsureParts loads and the guide it reads
         for name in re.findall(r'sAssistantFolder & "/([^"]+)"', tools):
             self.assertIn('xtalkassistant/' + name, names)
         self.assertIn('mcp/server.js', names)
         # The copy Claude runs is made from the package's own server
         self.assertIn('constant kStableServerFile = "mcp/server.js"', bridge)
-        compat = zf.read('mcpbridge-compat.livecodescript').decode('utf-8')
+        compat = text_of(zf, 'mcpbridge-compat.livecodescript')
         self.assertRegex(compat, r'(?m)^function xtpcStableCopy pSource, pName, pOnlyIfThere$')
 
     def test_one_server_per_ide(self):
@@ -158,20 +167,20 @@ class PluginPackages(unittest.TestCase):
         file: the compatibility stack gives them, the bridge asks for them,
         and the desktop extension's manifest has the lines it rewrites."""
         zf = zipfile.ZipFile(io.BytesIO(self.read('org.openxtalk.plugin.mcpbridge')))
-        compat = zf.read('mcpbridge-compat.livecodescript').decode('utf-8')
+        compat = text_of(zf, 'mcpbridge-compat.livecodescript')
         for fn in ('xtpcServerName', 'xtpcBridgeFile'):
             self.assertRegex(compat, r'(?m)^function %s$' % fn)
-        bridge = zf.read('mcpbridge.livecodescript').decode('utf-8')
-        tools = zf.read('mcpbridge-tools.livecodescript').decode('utf-8')
+        bridge = text_of(zf, 'mcpbridge.livecodescript')
+        tools = text_of(zf, 'mcpbridge-tools.livecodescript')
         self.assertIn('dispatch function "xtpcServerName" to stack kCompat', bridge)
         self.assertIn('dispatch function "xtpcBridgeFile" to stack kCompat', bridge)
         self.assertIn('dispatch function "xtpcBridgeFile" to stack "org.openxtalk.plugin.mcpbridge-compat"', tools)
         self.assertRegex(tools, r'(?m)^function mcbDesktopConfigText pOld, pName, pServerPath, pBridgeFile$')
         # The server reads the file it is told
-        server = zf.read('mcp/server.js').decode('utf-8')
+        server = text_of(zf, 'mcp/server.js')
         self.assertIn('process.env.OXT_MCP_BRIDGE_FILE', server)
         # mcbManifestLine's lines, each once in the manifest
-        manifest = zf.read('mcp/manifest.json').decode('utf-8')
+        manifest = text_of(zf, 'mcp/manifest.json')
         for line in ('"name": "oxt-beyond"', '"display_name": "OXT-Beyond"', '"args": ["${__dirname}/server.js"]'):
             with self.subTest(line):
                 self.assertEqual(manifest.count(line), 1)
@@ -184,12 +193,12 @@ class PluginPackages(unittest.TestCase):
         name, which the stack answers."""
         for plugin in self.builder.PLUGINS:
             zf = zipfile.ZipFile(io.BytesIO(self.read(plugin['name'])))
-            compat = zf.read(plugin['main'] + '-compat.livecodescript').decode('utf-8')
+            compat = text_of(zf, plugin['main'] + '-compat.livecodescript')
             self.assertRegex(compat, r'(?m)^function xtpcHostName$')
             for name in zf.namelist():
                 if not name.endswith('.livecodescript') or name.endswith('-compat.livecodescript'):
                     continue
-                text = zf.read(name).decode('utf-8')
+                text = text_of(zf, name)
                 for fn in sorted(set(re.findall(r'\b((?:xta|mcb)HostName)\(\)', text))):
                     with self.subTest(name=name, fn=fn):
                         self.assertRegex(text, r'(?m)^private function %s$' % fn)
@@ -205,6 +214,7 @@ class PluginPackages(unittest.TestCase):
         spec.loader.exec_module(release_assets)
         version = '9.9.9-test'
         artifacts = tempfile.mkdtemp(prefix='plugin-release-')
+        self.addCleanup(shutil.rmtree, artifacts, ignore_errors=True)
         folder = os.path.join(artifacts, 'OXT-Beyond-plugins')
         self.assertEqual(self.builder.main(['--release', '--version', version, '--out', folder]), 0)
         want = [names for artifact, _, names in release_assets.expected(version)
@@ -237,6 +247,48 @@ class PluginPackages(unittest.TestCase):
                                        ('sub/other.livecodescript', b'script "y"\n')])), [])
         # The main stack's name is the manifest's
         self.assertTrue(check(zip_of([('manifest.xml', MANIFEST), ('c.livecodescript', b'script "x"\n')])))
+
+    def test_bridge_readme_says_what_its_switches_do(self):
+        """The README that goes with the bridge names the switches of the
+        bridge's menu by the words on their buttons, and the tools that
+        Read Only refuses are those the bridge refuses."""
+        zf = zipfile.ZipFile(io.BytesIO(self.read('org.openxtalk.plugin.mcpbridge')))
+        readme = text_of(zf, 'mcp/README.md')
+        bridge = text_of(zf, 'mcpbridge.livecodescript')
+        tools = text_of(zf, 'mcpbridge-tools.livecodescript')
+        self.assertIn('\n### Read Only, and a switch for each tool\n', readme)
+        section = readme.split('\n### Read Only, and a switch for each tool\n', 1)[1]
+        section = re.split(r'\n#{2,3} ', section, 1)[0]
+        for button in ('Read Only', 'Allow Changes', 'Tools...'):
+            # The words on the button, and the same words in the README
+            self.assertIn('"%s"' % button, bridge)
+            self.assertIn('**%s**' % button, section)
+        every = re.search(r'(?m)^constant kTools = "([^"]*)"$', tools).group(1).split(',')
+        reading = re.search(r'(?m)^constant kReadingTools = "([^"]*)"$', tools).group(1).split(',')
+        refused = [name for name in every if name not in reading]
+        self.assertTrue(refused)
+        # The tools the section names are the ones refused, all of them
+        named = [name for name in re.findall(r'`([a-z_]+)`', section) if name in every]
+        self.assertEqual(sorted(named), sorted(refused))
+        self.assertNotIn('!', section)
+        self.assertNotIn('\u2014', section)
+
+    def test_bridge_readme_names_the_question_before_a_stack_file(self):
+        """The README lists the questions OXT-Beyond asks by itself. The
+        one before a stack file is loaded is among them, and a stack
+        Claude made is said to close unasked only while it is as made."""
+        zf = zipfile.ZipFile(io.BytesIO(self.read('org.openxtalk.plugin.mcpbridge')))
+        readme = text_of(zf, 'mcp/README.md')
+        tools = text_of(zf, 'mcpbridge-tools.livecodescript')
+        # The questions as the bridge asks them
+        self.assertIn('"Claude asks to open a stack file."', tools)
+        self.assertIn('private function mcbIsMade', tools)
+        asked = readme.split('OXT-Beyond asks you\nitself in these cases:\n', 1)[1]
+        asked = asked.lstrip('\n').split('\n\n', 1)[0]
+        self.assertIn('- before opening a stack file that is not open in OXT-Beyond', asked)
+        self.assertIn('once for each file', asked)
+        closing = ' '.join(readme.split('Close a stack when Claude is done', 1)[1].split('\n- ', 1)[0].split())
+        self.assertIn('unless you have added a card or a control to it since', closing)
 
 
 if __name__ == '__main__':

@@ -661,6 +661,29 @@ on TestTheOtherEndCloses
    TestAssert "until it is closed", _WaitUntilGone(sPeer)
 end TestTheOtherEndCloses
 
+-- Several connections end at once: each is told of once, and what still waits to
+-- read is not answered. (In a Windows app it was answered with nothing, and
+-- socketClosed came again, when something else had happened to a socket by then.)
+on TestTheOtherEndsCloseAtOnce
+   local tNumber, tPeers, tPeer, tExpected
+   _Listen
+   repeat with tNumber = 1 to 5
+      put empty into sPeer
+      put empty into sMessages
+      open socket to _Client(tNumber)
+      TestAssert "connection" && tNumber && "is accepted", _WaitFor("accepted")
+      put sPeer & return after tPeers
+      read from socket _Client(tNumber) until return with message "skRead"
+      put "socketClosed 127.0.0.1:PORT|" & tNumber & return after tExpected
+   end repeat
+   _Pause 50
+   put empty into sMessages
+   repeat for each line tPeer in tPeers
+      close socket tPeer
+   end repeat
+   _Expect "each is told of once", tExpected, true
+end TestTheOtherEndsCloseAtOnce
+
 -- What was written arrives, though the socket was closed right after
 on TestCloseAfterAWrite
    local tMuch
@@ -806,6 +829,46 @@ end TestOpenRightAfterAClose
 
 on skHeard
 end skHeard
+
+-- The other end closes, and before the engine has said so the script closes its own
+-- end too, and opens another socket. That one gets the descriptor of the first, and
+-- it got what was still to be said about it: it was closed at once, with a
+-- socketError or a socketClosed that was not its own. (On Windows that was so in an
+-- app, not in an engine without windows.)
+on TestOpenInPlaceOfOneThatHasEnded
+   local tTry, tEnd, tName, tNames, tWrong
+   _Listen
+   repeat with tTry = 1 to 10
+      put empty into sPeer
+      put empty into sMessages
+      open socket to _Client("old" & tTry)
+      if not _WaitFor("accepted") then
+         throw "the connection was not accepted"
+      end if
+      put empty into sMessages
+      close socket sPeer
+      write "too late" to socket _Client("old" & tTry) with message "skWrote"
+      put the milliseconds + 20 into tEnd
+      repeat until the milliseconds >= tEnd
+         -- the engine is not told yet
+      end repeat
+      close socket _Client("old" & tTry)
+      -- (two, as the other end has left its descriptor, too)
+      repeat for each item tName in "one,two"
+         open socket to _Client(tName & tTry) with message "skOpened"
+         put _Client(tName & tTry) & return after tNames
+      end repeat
+      _Pause 60
+      filter sMessages with regex pattern "^socket(Error|Closed)"
+      if sMessages is not empty then put sMessages & return after tWrong
+   end repeat
+   TestAssertIs "none of the new ones is told of an end", tWrong, empty
+   repeat for each line tName in tNames
+      if not _IsOpen(tName) then put tName & return after tWrong
+   end repeat
+   TestAssertIs "all of them are open", tWrong, empty
+end TestOpenInPlaceOfOneThatHasEnded
+
 
 -- On Linux, and on macOS without a user interface, a message that a socket sent
 -- during a wait came when that was over, or when something else woke the engine.

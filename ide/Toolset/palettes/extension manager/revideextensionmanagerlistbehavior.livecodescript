@@ -116,7 +116,8 @@ on setUpExtensionList
    -- (extensionsHiliteColor). The light appearance is unchanged
    set the viewProp["hilite color"] of group "extensionList" of card "list" of this stack to \
          extensionsHiliteColor(ideColorGet("pb_line_selected"), revIDEAppearanceIsDark())
-   set the viewProp["background color"] of group "extensionList" of card "list" of this stack to empty
+   set the viewProp["background color"] of group "extensionList" of card "list" of this stack to \
+         revIDEListGround(the long id of this stack)
    if revIDEAppearanceIsDark() then
       set the viewProp["row color"] of group "extensionList" of card "list" of this stack to "30,30,30"
       set the viewProp["alternate row color"] of group "extensionList" of card "list" of this stack to "42,42,42"

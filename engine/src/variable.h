@@ -251,6 +251,14 @@ public:
 	//
 	void clear(Boolean p_delete_buffer = False);
 
+	// OXT-Beyond: exchange the variable's value with x_value (one that holds
+	// nothing leaves the variable clear). The caller then owns the value it
+	// gets. Neither is copied, and the variable is the same one all along to
+	// whatever points to it, as an external does to the result
+	// (MCExternalContextQuery): so a value can be set aside and put back
+	// (redraw.cpp, MCRedrawKeepResult).
+	void exchangevalue(MCExecValue& x_value);
+
 	// Clear the variable's value but only if it is an unquoted literal (i.e. its
 	// name is the same pointer as its string value).
 	void clearuql(void);
@@ -341,7 +349,7 @@ public:
 		return true;
 	}
 
-	// OXT-Beyond: for the compiled tier (globals.h, MCcompiledexpressions).
+	// OXT-Beyond: for the compiled tier (operator.h, MCcompiledexpressions).
 	// What the variable holds, as eval_ctxt copies it: getexecvalue's
 	// value, defined here so that it costs no call, to be read where it is
 	// and not kept.
@@ -472,7 +480,7 @@ public:
 
     MCSpan<MCNameRef> getpath();
 
-    // OXT-Beyond: for the compiled tier (globals.h, MCcompiledexpressions).
+    // OXT-Beyond: for the compiled tier (operator.h, MCcompiledexpressions).
     // Whether the container is its variable as a whole, getpath() empty.
     bool iswhole(void) const
     {

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // List of windows in their stacking order
 //
@@ -125,7 +129,7 @@ public:
 	void closeall();
 	MCStack *getstack(uint2 n);
 
-	// Called from MCButton::openmenu when MCraisemenus is true
+	// Called from MCButton::openmenu when the raiseMenus is true
 	// Called from MCStack::kfocus
 	// Called from MCStack::setprop(CANT_MODIFY)
 	// Called from MCStack::iconify

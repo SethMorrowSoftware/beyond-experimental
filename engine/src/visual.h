@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // Visual effect class declarations
 //
@@ -82,9 +86,31 @@ public:
 		type = direction = speed = image = VE_UNDEFINED;
 	}
 	~MCEffectList();
-	MCEffectList *getnext()
-	{
-		return next;
-	}
 };
+
+// OXT-Beyond: the visual effects that a script has asked for and that no change of
+// the screen has shown yet. They wait, in the order in which they were asked for,
+// until a card or a stack takes the place of another in a window, or the screen is
+// unlocked. Then they are shown one after the other (MCStack::effectrect), or
+// forgotten where nobody would see them.
+
+void MCEffectsInitialize(void);
+void MCEffectsFinalize(void);
+
+// p_effect waits behind the others, and is deleted with them
+void MCEffectsAdd(MCEffectList *p_effect);
+
+bool MCEffectsAreWaiting(void);
+
+// The first effect, with the others behind it, for the caller to show and delete.
+// None waits from then on.
+MCEffectList *MCEffectsTake(void);
+
+void MCEffectsForget(void);
+
+// The part of the card in which "unlock screen" shows them, as the last "lock screen
+// for visual effect" said
+void MCEffectsSetRect(const MCRectangle& p_rect);
+MCRectangle MCEffectsGetRect(void);
+
 #endif

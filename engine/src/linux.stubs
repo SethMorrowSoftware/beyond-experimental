@@ -210,6 +210,7 @@ gdk libgdk-x11-2.0.so.0
 	gdk_atom_name: (integer) -> (pointer)
 	gdk_display_get_default_screen: (pointer) -> (pointer)
 	gdk_screen_get_n_monitors: (pointer) -> (integer)
+	gdk_screen_get_primary_monitor: (pointer) -> (integer)
 	gdk_screen_get_monitor_geometry: (pointer, integer, pointer) -> ()
 	gdk_event_free: (pointer) -> ()
 	gdk_display_flush: (pointer) -> ()
@@ -697,6 +698,8 @@ gobject libgobject-2.0.so.0
 	g_object_get_valist: (pointer, pointer, pointer) -> ()
 	g_object_add_weak_pointer: (pointer, pointer) -> ()
 	g_object_set_data: (pointer, pointer, pointer) -> ()
+	g_object_set_data_full: (pointer, pointer, pointer, pointer) -> ()
+	g_object_get_data: (pointer, pointer) -> (pointer)
 
 	g_param_spec_boolean: (pointer, pointer, pointer, integer, integer) -> (pointer)
 

@@ -30,19 +30,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 
-#define needfocus() (MClook == LF_MOTIF && state & CS_KFOCUSED \
+#define needfocus() (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED \
 		     && (flags & F_SHOW_BORDER || !(flags & F_AUTO_ARM)) \
 		     && !(extraflags & EF_NO_FOCUS_BORDER) \
                      && (getstyleint(flags) != F_MENU \
 			 || menumode != WM_TOP_LEVEL))
 
 
-#define standardbtn() ((IsMacEmulatedLF() || MCcurtheme!=NULL) && flags & F_3D \
+#define standardbtn() ((IsMacEmulatedLF() || MCThemeGetCurrent()!=NULL) && flags & F_3D \
 		  && !(flags & F_AUTO_ARM) && flags & F_SHOW_BORDER \
 		  && ((IsMacEmulatedLF() && getstyleint(flags) == F_STANDARD) || \
-			  (MCcurtheme && MCcurtheme->iswidgetsupported(WTHEME_TYPE_PUSHBUTTON) && \
+			  (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_PUSHBUTTON) && \
 			   getstyleint(flags) == F_STANDARD) || \
-			  (MCcurtheme && MCcurtheme->iswidgetsupported(WTHEME_TYPE_BEVELBUTTON) && \
+			  (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_BEVELBUTTON) && \
 			   getstyleint(flags) == F_RECTANGLE)) \
 		   && !(flags & F_SHADOW) && flags & F_OPAQUE)
 
@@ -146,6 +146,7 @@ private:
 	uint1 accelmods;
 	uint1 mnemonic;
 	uint1 menucontrol;
+	uint1 menuobjectkeepers;
 	// SN-2015-01-06: [[ Bug 14306 ]] The type of an enum is implementation-defined,
 	// and forcing the size to 4 boils down to a 4-bit int, not a 4-byte int on Windows.
 	// A 5-bit signed int is enough though to handle the 12 values of the MCGravity enum.
@@ -170,6 +171,8 @@ private:
 	static MCObjectPropertyTable kPropertyTable;
     
 	MCButtonMenuHandler *m_menu_handler;
+	
+	class MenuObjectKeeper;
 	
     // MM-2014-07-31: [[ ThreadedRendering ]] Used to ensure the default button animate message is only posted from a single thread.
     bool m_animate_posted : 1;

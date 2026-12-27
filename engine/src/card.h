@@ -185,6 +185,9 @@ public:
 	Boolean checkid(uint4 controlid);
 	// Takes a control off a card that is not open, without a word to it
 	void removeid(uint4 controlid);
+	// Before a shared group comes to this card: it may be on it still, from before it
+	// was ungrouped on another card, or while it was in a group on this one
+	void removeshared(MCControl *p_control);
 	Boolean find(MCExecContext &ctxt, Find_mode mode, MCStringRef,
 	             Boolean firstcard, Boolean firstword);
 	MCObjptr *getrefs();

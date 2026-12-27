@@ -30,6 +30,7 @@
 #include "filedefs.h"
 #include "mcstring.h"
 #include "globals.h"
+#include "interface-settings.h"
 #include "mctheme.h"
 #include "util.h"
 #include "object.h"
@@ -48,9 +49,9 @@
 // Returns the name of the legacy font
 static NSString* get_legacy_font_name()
 {
-    if (MCmajorosversion < MCOSVersionMake(10,10,0))
+    if (MCOSVersionGetCurrent() < MCOSVersionMake(10,10,0))
         return @"Lucida Grande";
-    if (MCmajorosversion > MCOSVersionMake(10,11,0))
+    if (MCOSVersionGetCurrent() > MCOSVersionMake(10,11,0))
         return @"San Francisco";
     else
         return @"Helvetica Neue";
@@ -203,6 +204,11 @@ static bool MCPlatformGetSystemAppearanceIsDark(void)
 {
     return false;
 }
+// (nor does it draw a page in another appearance: platform.h)
+bool MCPlatformLightAppearanceIsForced(void)
+{
+    return false;
+}
 #else
 extern bool MCPlatformGetSystemAppearanceIsDark(void);
 #endif
@@ -244,6 +250,13 @@ static NSColor *MCMacThemeResolveColor(NSColor *p_color, bool p_light)
 
 bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_which, MCColor& r_color)
 {
+    // OXT-Beyond: every colour on a page that is printed is the light
+    // appearance's (MCPlatformForceLightAppearance, mac-core.mm). Only a
+    // stack's and a card's were: words were white on them in the dark
+    // appearance, and fields nearly black
+    if (MCPlatformLightAppearanceIsForced())
+        p_state |= kMCPlatformControlStateLightAppearance;
+    
     bool t_found;
     t_found = false;
     
@@ -278,7 +291,7 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
                     case kMCPlatformControlTypeTabPane:
                     case kMCPlatformControlTypeTabButton:
                     {
-						if (MCmajorosversion < MCOSVersionMake(10,16,0))
+						if (MCOSVersionGetCurrent() < MCOSVersionMake(10,16,0))
 						{
 							// These really should update like the other menu types
 							// do when the window isn't active but we don't have
@@ -389,7 +402,7 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
                         // and cards are drawn in it (MCObject::getforecolor)
                         // (not when the light appearance's colours are
                         // asked for: a stack or card printed)
-                        if (MCusesystemwindowcolor ||
+                        if (MCInterfaceWindowSettings() . use_system_window_color ||
                             ((p_state & kMCPlatformControlStateLightAppearance) == 0 && MCPlatformGetSystemAppearanceIsDark()))
                         {
                             if ((p_state & kMCPlatformControlStateLightAppearance) != 0)

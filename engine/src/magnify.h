@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // MCMagnify class declarations
 //
@@ -37,6 +41,10 @@ protected:
 public:
 	MCMagnify();
 	MCMagnify(const MCMagnify &mref);
+
+	// The one that is open, in the stack called Magnify. nil when none is
+	static MCMagnify *getopen(void);
+
 	// virtual functions from MCObject
 	virtual ~MCMagnify();
 	virtual Chunk_term gettype() const;

@@ -44,6 +44,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "param.h"
 #include "globals.h"
+#include "mctheme.h"
+#include "interface-settings.h"
 #include "mode.h"
 #include "context.h"
 #include "osspec.h"
@@ -720,18 +722,17 @@ Boolean MCPlayer::prepare(MCStringRef options)
 		state |= CS_PREPARED | CS_PAUSED;
         
 #ifdef X11
-		// If we get here and MClastvideowindow == DNULL it means that MClastvideowindow
+		// If we get here and the last window is DNULL it means that it
 		// was set to DNULL and the video window destroyed in the SIGCHLD handler -- this
 		// means that the child process has terminated, which is most likly caused by
 		// mplayer not being available.
-		if (MClastvideowindow == DNULL)
+		if (MPlayer::getlastwindow() == DNULL)
 		{
 		}
 		else
 #endif
 		{
-			nextplayer = MCplayers;
-			MCplayers = this;
+			addtoplayers();
 		}
 	}
     
@@ -823,20 +824,7 @@ Boolean MCPlayer::playstop()
     
 	freetmp();
     
-	if (MCplayers)
-	{
-		if (MCplayers == this)
-			MCplayers = nextplayer;
-		else
-		{
-			MCPlayer *tptr = MCplayers;
-			while (tptr->nextplayer && tptr->nextplayer != this)
-				tptr = tptr->nextplayer;
-			if (tptr->nextplayer == this)
-                tptr->nextplayer = nextplayer;
-		}
-	}
-	nextplayer = nil;
+	removefromplayers();
     
 	if (disposable)
 	{
@@ -1128,14 +1116,14 @@ void MCPlayer::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 		}
 	}
     
-	if (MClook == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
+	if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED && !(extraflags & EF_NO_FOCUS_BORDER))
 		drawfocus(dc, p_dirty);
     
 	setforeground(dc, DI_BACK, False);
 	dc->setbackground(MCscreen->getwhite());
 	dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
 	dc->fillrect(rect);
-	dc->setbackground(MCzerocolor);
+	dc->setbackground(MCscreen->zero_pixel);
 	dc->setfillstyle(FillSolid, nil, 0, 0);
 
 #ifdef __EMSCRIPTEN__
@@ -1448,7 +1436,7 @@ void MCPlayer::x11_drawcontroller(MCDC *dc)
     if (getcindex(DI_HILITE, t_index))
         t_played_color = colors[t_index];
     else
-        t_played_color = MChilitecolor;
+        t_played_color = MCInterfaceSystemColorSettings() . hilite_color;
     
     dc -> save();
     dc -> cliprect(t_rect);

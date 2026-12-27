@@ -41,7 +41,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mctheme.h"
 #include "bitmapeffect.h"
 #include "tilecache.h"
+#include "visual.h"
 #include "context.h"
+#include "variable.h"
 
 #include "graphicscontext.h"
 
@@ -1324,67 +1326,76 @@ void MCCard::render(void)
 static bool s_screen_is_dirty = false;
 static bool s_screen_updates_disabled = false;
 
+// OXT-Beyond: how many locks of the screen there are ("lock screen"): what has changed is
+// drawn once there are none
+static uint2 s_screen_locks = 0;
+
+void MCRedrawInitialize(void)
+{
+	s_screen_locks = 0;
+}
+
 bool MCRedrawIsScreenLocked(void)
 {
-	return MClockscreen != 0;
+	return s_screen_locks != 0;
 }
 
 void MCRedrawSaveLockScreen(uint2& r_lock)
 {
-	r_lock = MClockscreen;
+	r_lock = s_screen_locks;
 }
 
 void MCRedrawRestoreLockScreen(uint2 p_lock)
 {
-	MClockscreen = p_lock;
+	s_screen_locks = p_lock;
 	
-	if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
+	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
         MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
 void MCRedrawLockScreen(void)
 {
-	MClockscreen++;
+	s_screen_locks++;
 	
-	if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
+	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
         MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
 void MCRedrawUnlockScreen(void)
 {
-	if (MClockscreen == 0)
+	if (s_screen_locks == 0)
 		return;
 
-	MClockscreen--;
+	s_screen_locks--;
 	
-	if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
+	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
         MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
 void MCRedrawUnlockScreenWithEffects(void)
 {
 	// MW-2011-09-20: [[ Bug ]] If the screen is unlocked, do nothing.
-	if (MClockscreen == 0)
+	if (s_screen_locks == 0)
 		return;
 
-	MClockscreen--;
-	if (MClockscreen == 0 && MCcur_effects != nil)
+	s_screen_locks--;
+	if (s_screen_locks == 0 && MCEffectsAreWaiting())
 	{
 		Boolean t_abort;
 		
 		// MW-2011-09-24: [[ Effects ]] Play an effect in the chosen rect.
-		MCdefaultstackptr -> effectrect(MCcur_effects_rect, t_abort);
+		MCdefaultstackptr -> effectrect(MCEffectsGetRect(), t_abort);
 	}
 	
-	if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
+	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
         MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
 void MCRedrawForceUnlockScreen(void)
 {
-	MClockscreen = 0;
+	s_screen_locks = 0;
 	
-	if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
+	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
         MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
@@ -1418,7 +1429,7 @@ void MCRedrawScheduleUpdateForStack(MCStack *stack)
 {
 	s_screen_is_dirty = true;
 	
-	if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
+	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
         MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
@@ -1431,7 +1442,7 @@ void MCRedrawDisableScreenUpdates(void)
 {
 	s_screen_updates_disabled = true;
 	
-	if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
+	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
         MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
@@ -1439,7 +1450,7 @@ void MCRedrawEnableScreenUpdates(void)
 {
 	s_screen_updates_disabled = false;
 	
-	if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
+	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
         MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
@@ -1457,7 +1468,8 @@ void MCRedrawEnableScreenUpdates(void)
 // most a quarter): the screen follows the script many times a second, and
 // the script gets two thirds of the time. Until then the update stays
 // scheduled; a wait (wait, a dialog, the end of the handler), lock screen
-// and a snapshot of the screen make it at once.
+// and a snapshot of the screen make it at once. An update that comes after a
+// later statement leaves the script's result as it was (MCRedrawKeepResult).
 #if defined(_MAC_DESKTOP)
 // When the next update after a statement is due, how many were made
 // before they were due since the last wait, and whether one was left
@@ -1508,9 +1520,50 @@ void MCRedrawCatchUpScreen(void)
 #endif
 }
 
+#if defined(_MAC_DESKTOP)
+// Keeps the result, and what kind of result it is, while the screen is
+// updated. A window update on macOS 11 and later runs the run loop for a
+// moment (MCMacPlatformWindow::DoUpdate), and a message that comes in there
+// (suspendStack and resumeStack, when a window that was minimized, restored
+// or shown has moved the focus) runs its handler at once; every handler
+// starts by emptying the result.
+// Now that an update can come after any later statement
+// (MCRedrawIsScreenUpdateDue), it can come after a return and before the
+// caller has the value, which was then empty, and before the caller looks
+// at the result of a command. So what runs in an update starts with no
+// result, and what it leaves goes when the script gets its own back.
+//
+// The value is set aside, not the variable: externals are given the result
+// as the variable it was when the first of them asked
+// (MCExternalContextQuery). One made for the update would be freed while
+// they still have it, and with the script's own put away, what they do in a
+// handler that runs in the update would be done to the script's result.
+class MCRedrawKeepResult
+{
+public:
+	MCRedrawKeepResult(void)
+		: m_result_mode(MCresultmode)
+	{
+		MCresult -> exchangevalue(m_result);
+	}
+
+	~MCRedrawKeepResult(void)
+	{
+		MCresult -> exchangevalue(m_result);
+		MCExecTypeRelease(m_result);
+		MCresultmode = m_result_mode;
+	}
+
+private:
+	// (nothing, until the constructor has the result's value here)
+	MCExecValue m_result;
+	MCExecResultMode m_result_mode;
+};
+#endif
+
 void MCRedrawDoUpdateScreen(void)
 {
-	if (MClockscreen != 0)
+	if (s_screen_locks != 0)
 		return;
 
 	if (!s_screen_is_dirty)
@@ -1525,6 +1578,7 @@ void MCRedrawDoUpdateScreen(void)
 		return;
 
 #if defined(_MAC_DESKTOP)
+	MCRedrawKeepResult t_keep_result;
 	real8 t_started = MCRedrawClock();
 #endif
 
@@ -1539,10 +1593,10 @@ void MCRedrawDoUpdateScreen(void)
             sptr->openrect(sptr->getrect(), WM_LAST, NULL, WP_DEFAULT, OP_NONE);
 
             // SN-2015-08-31: [[ Bug 15705 ]] From 6.7.7, MCRedrawUpdateScreen
-            //  also removes kMCActionUpdateScreen from MCactionsrequired,
+            //  also removes kMCActionUpdateScreen from the actions required,
             //  which was not the case beforehand - and the redrawing could nest
             //  here, and eventually set s_screen_is_dirty to false (l.1383)
-            if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
+            if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
                 MCActionsSchedule(kMCActionsUpdateScreen);
 
             MCRedrawUpdateScreen();
@@ -1563,7 +1617,7 @@ void MCRedrawDoUpdateScreen(void)
 	s_screen_update_left = false;
 #endif
 	
-	if (MClockscreen == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
+	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
         MCActionsSchedule(kMCActionsUpdateScreen);
 }
 
@@ -1605,11 +1659,17 @@ MCControl *MCControlPreviousByLayer(MCControl *p_control)
 		if (t_object == nil)
 			return nil; // object not on card
 		
-		// check if first object on card
-		if (t_object == static_cast<MCCard*>(t_parent)->getobjptrs())
-			return nil;
+		// (A card that is not open may still name what is gone)
+		do
+		{
+			// check if first object on card
+			if (t_object == static_cast<MCCard*>(t_parent)->getobjptrs())
+				return nil;
+			t_object = t_object->prev();
+		}
+		while (t_object->getref() == nil);
 		
-		return MCControlTopChildByLayer(static_cast<MCControl*>(t_object->prev()->getref()));
+		return MCControlTopChildByLayer(t_object->getref());
 	}
 	else
 	{
@@ -1647,12 +1707,15 @@ MCControl *MCControlNextByLayer(MCControl *p_control)
 			if (t_obj == nil)
 				return nil; // object no longer on card
 			
-			MCObjptr *t_next = t_obj->next();
-			// check for wrap-around
-			if (t_next == static_cast<MCCard*>(t_parent)->getobjptrs())
-				return nil;
-			else
-				return static_cast<MCControl*>(t_next->getref());
+			do
+			{
+				t_obj = t_obj->next();
+				// check for wrap-around
+				if (t_obj == static_cast<MCCard*>(t_parent)->getobjptrs())
+					return nil;
+			}
+			while (t_obj->getref() == nil);
+			return t_obj->getref();
 		}
 		
 		t_child = static_cast<MCControl*>(t_parent);

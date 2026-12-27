@@ -1,4 +1,8 @@
 ﻿script "IDETestRunner"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2016 LiveCode Ltd.
 
@@ -244,6 +248,14 @@ private command invokeTestCommand pScriptFile, pCommand
          delete stack tStack
       end if
    end repeat
+
+   -- OXT-Beyond: the IDE sends itself messages for each window that is
+   -- opened, changed or closed, and they wait until a script lets them
+   -- through. Tests that never do left hundreds of them behind, and the next
+   -- test that waited for a message of its own, in whichever file came next on
+   -- that machine, stood behind them all and gave up before its turn. So each
+   -- test begins with none that is due.
+   TestSendWaitingMessages
 end invokeTestCommand
 
 ----------------------------------------------------------------

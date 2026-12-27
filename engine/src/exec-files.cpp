@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 
 #include "globals.h"
+#include "startup.h"
 #include "processtable.h"
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 #include "osspec.h"
@@ -42,9 +43,122 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "securemode.h"
 #include "exec.h"
+#include "files-settings.h"
 #include "util.h"
 #include "uidc.h"
 #include "mcerror.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: what scripts set for the rest of the engine to read
+// (files-settings.h)
+static MCFileSettings s_files;
+static MCProcessSettings s_processes;
+
+// The textLineEndings (see MCFilesGetTextLineEndings)
+static intenum_t s_text_line_endings = 0;
+
+// The files that scripts have open, in the order of the openFiles. A new one is
+// the last, those after one that closes move up, and a name is here only once.
+// The thread that runs scripts is the only one that uses them.
+static Streamnode *s_open_files;
+static uindex_t s_open_file_count;
+
+const MCFileSettings& MCFilesFileSettings(void)
+{
+	return s_files;
+}
+
+const MCProcessSettings& MCFilesProcessSettings(void)
+{
+	return s_processes;
+}
+
+void MCFilesInitialize(void)
+{
+	s_files = MCFileSettings();
+	s_files . file_type = MCValueRetain(MCSTR("ttxtTEXT"));
+	s_files . serial_control = MCValueRetain(MCSTR("baud=9600 parity=N data=8 stop=1"));
+	s_processes = MCProcessSettings();
+	s_processes . shell_command = MCValueRetain(kMCEmptyString);
+	s_text_line_endings = 0;
+	s_open_files = nil;
+	s_open_file_count = 0;
+}
+
+void MCFilesFinalize(void)
+{
+	MCValueRelease(s_files . file_type);
+	MCValueRelease(s_files . serial_control);
+	s_files = MCFileSettings();
+	MCValueRelease(s_processes . shell_command);
+	s_processes = MCProcessSettings();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+static bool find_open_file(MCNameRef p_name, uindex_t& r_index)
+{
+	for (uindex_t i = s_open_file_count; i > 0; i--)
+		if (MCNameIsEqualTo(p_name, s_open_files[i - 1] . name, kMCStringOptionCompareExact))
+		{
+			r_index = i - 1;
+			return true;
+		}
+	return false;
+}
+
+// The streams are the caller's still when there is no memory left
+static bool add_open_file(MCNameRef p_name, Open_mode p_mode, Encoding_type p_encoding, IO_handle p_ihandle, IO_handle p_ohandle)
+{
+	Streamnode *t_files = new (nothrow) Streamnode[s_open_file_count + 1];
+	if (t_files == nil)
+		return false;
+
+	for (uindex_t i = 0; i < s_open_file_count; i++)
+		t_files[i] = s_open_files[i];
+	delete[] s_open_files;
+	s_open_files = t_files;
+
+	Streamnode& t_file = s_open_files[s_open_file_count++];
+	t_file = Streamnode();
+	t_file . name = MCValueRetain(p_name);
+	t_file . mode = p_mode;
+	t_file . encoding = p_encoding;
+	t_file . ihandle = p_ihandle;
+	t_file . ohandle = p_ohandle;
+	return true;
+}
+
+// False when no file of that name is open. r_all_written is false when the last
+// of what was written to it could not be (MCS_endwriting)
+static bool close_open_file(MCNameRef p_name, bool *r_all_written = nil)
+{
+	uindex_t t_index;
+	if (!find_open_file(p_name, t_index))
+		return false;
+
+	Streamnode t_file = s_open_files[t_index];
+	if (r_all_written != nil)
+		*r_all_written = t_file . ohandle == NULL ||
+			MCS_endwriting(t_file . ohandle) == IO_NORMAL;
+	// (a file that is open for both has one stream for them)
+	MCS_close(t_file . ihandle != NULL ? t_file . ihandle : t_file . ohandle);
+	MCValueRelease(t_file . name);
+
+	s_open_file_count--;
+	for (uindex_t i = t_index; i < s_open_file_count; i++)
+		s_open_files[i] = s_open_files[i + 1];
+	return true;
+}
+
+void MCFilesCloseAll(void)
+{
+	while (s_open_file_count > 0)
+		close_open_file(s_open_files[0] . name);
+	delete[] s_open_files;
+	s_open_files = nil;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -75,7 +189,7 @@ MCFilesEvalFileItemsOfDirectory(MCExecContext& ctxt,
                                 bool p_utf8,
                                 MCStringRef& r_string)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt . LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -102,7 +216,7 @@ void MCFilesEvalDiskSpace(MCExecContext& ctxt, real64_t& r_result)
 
 void MCFilesEvalDriverNames(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt . LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -118,7 +232,7 @@ void MCFilesEvalDriverNames(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCFilesEvalDrives(MCExecContext& ctxt, MCStringRef& r_string)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt . LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -138,8 +252,8 @@ bool MCFilesOpenFilesList(MCListRef& r_list)
 	if (!MCListCreateMutable('\n', &t_list))
 		return false;
 
-	for (uinteger_t i = 0; i < MCnfiles; i++)
-		if (!MCListAppend(*t_list, MCfiles[i].name))
+	for (uindex_t i = 0; i < s_open_file_count; i++)
+		if (!MCListAppend(*t_list, s_open_files[i] . name))
 			return false;
 	return MCListCopy(*t_list, r_list);
 }
@@ -162,7 +276,7 @@ void MCFilesEvalTempName(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCFilesEvalSpecialFolderPath(MCExecContext& ctxt, MCStringRef p_folder, MCStringRef& r_path)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -194,7 +308,7 @@ void MCFilesEvalSpecialFolderPath(MCExecContext& ctxt, MCStringRef p_folder, MCS
 
 void MCFilesEvalLongFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_long_path)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -213,7 +327,7 @@ void MCFilesEvalLongFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRe
 
 void MCFilesEvalShortFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_short_path)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -288,7 +402,7 @@ void MCFilesEvalProcessId(MCExecContext& ctxt, integer_t& r_pid)
 
 void MCFilesEvalDeleteRegistry(MCExecContext& ctxt, MCStringRef p_key, bool& r_deleted)
 {
-	if (MCsecuremode & MC_SECUREMODE_REGISTRY_WRITE)
+	if (!MCSecureModeCanWriteRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
@@ -311,7 +425,7 @@ void MCFilesEvalDeleteRegistry(MCExecContext& ctxt, MCStringRef p_key, bool& r_d
 
 void MCFilesEvalListRegistry(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& r_list)
 {
-	if (MCsecuremode & MC_SECUREMODE_REGISTRY_READ)
+	if (!MCSecureModeCanReadRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
@@ -340,7 +454,7 @@ void MCFilesEvalListRegistry(MCExecContext& ctxt, MCStringRef p_key, MCStringRef
 
 void MCFilesEvalQueryRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef& r_string)
 {
-	if (MCsecuremode & MC_SECUREMODE_REGISTRY_READ)
+	if (!MCSecureModeCanReadRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
@@ -365,7 +479,7 @@ void MCFilesEvalQueryRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef
 
 void MCFilesEvalQueryRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& r_type, MCValueRef& r_string)
 {
-	if (MCsecuremode & MC_SECUREMODE_REGISTRY_READ)
+	if (!MCSecureModeCanReadRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
@@ -396,7 +510,7 @@ void MCFilesEvalSetRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef p
 
 void MCFilesEvalSetRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCValueRef p_value, MCStringRef p_type, bool& r_set)
 {
-	if (MCsecuremode & MC_SECUREMODE_REGISTRY_WRITE)
+	if (!MCSecureModeCanWriteRegistry())
 	{
 		ctxt.LegacyThrow(EE_REGISTRY_NOPERM);
 		return;
@@ -443,7 +557,7 @@ void MCFilesEvalSetRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCVa
 
 void MCFilesEvalCopyResourceWithNewId(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_dest, MCStringRef p_type, MCStringRef p_name, MCStringRef p_newid, MCStringRef& r_value)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -470,7 +584,7 @@ void MCFilesEvalCopyResource(MCExecContext& ctxt, MCStringRef p_source, MCString
 
 void MCFilesEvalDeleteResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -492,7 +606,7 @@ void MCFilesEvalDeleteResource(MCExecContext& ctxt, MCStringRef p_source, MCStri
 
 void MCFilesEvalGetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -516,7 +630,7 @@ void MCFilesEvalGetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringR
 
 void MCFilesEvalGetResourcesWithType(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef& r_resources)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -550,7 +664,7 @@ void MCFilesEvalGetResources(MCExecContext& ctxt, MCStringRef p_source, MCString
 
 void MCFilesEvalSetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_id, MCStringRef p_name, MCStringRef p_flags, MCStringRef p_value, MCStringRef& r_value)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -573,7 +687,7 @@ void MCFilesEvalSetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringR
 
 void MCFilesEvalMacSetIcon(MCExecContext& ctxt, MCStringRef p_icon_path, MCStringRef p_file_path, MCStringRef& r_value)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -612,7 +726,7 @@ void MCFilesEvalMacSetIcon(MCExecContext& ctxt, MCStringRef p_icon_path, MCStrin
 
 void MCFilesEvalAliasReference(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_reference)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -631,7 +745,7 @@ void MCFilesEvalAliasReference(MCExecContext& ctxt, MCStringRef p_path, MCString
 
 void MCFilesEvalThereIsAFile(MCExecContext& ctxt, MCStringRef p_path, bool& r_result)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -648,7 +762,7 @@ void MCFilesEvalThereIsNotAFile(MCExecContext& ctxt, MCStringRef p_path, bool& r
 
 void MCFilesEvalThereIsAFolder(MCExecContext& ctxt, MCStringRef p_path, bool& r_result)
 {
-	if (MCsecuremode & MC_SECUREMODE_DISK)
+	if (!MCSecureModeCanAccessDisk())
 	{
 		ctxt.LegacyThrow(EE_DISK_NOPERM);
 		return;
@@ -665,7 +779,7 @@ void MCFilesEvalThereIsNotAFolder(MCExecContext& ctxt, MCStringRef p_path, bool&
 
 void MCFilesEvalThereIsAProcess(MCExecContext& ctxt, MCStringRef p_process, bool& r_result)
 {
-	if (MCsecuremode & MC_SECUREMODE_PROCESS)
+	if (!MCSecureModeCanStartProcesses())
 	{
 		ctxt.LegacyThrow(EE_PROCESS_NOPERM);
 		return;
@@ -692,14 +806,14 @@ void MCFilesEvalThereIsNotAProcess(MCExecContext& ctxt, MCStringRef p_path, bool
 
 void MCFilesEvalShell(MCExecContext& ctxt, MCStringRef p_command, MCStringRef& r_output)
 {
-	if (MCsecuremode & MC_SECUREMODE_PROCESS)
+	if (!MCSecureModeCanStartProcesses())
 	{
 		MCeerror->add(EE_SHELL_NOPERM, 0, 0, p_command);
 		ctxt . Throw();
 		return;
 	}
 
-	if (MCStringIsEmpty(MCshellcmd))
+	if (MCStringIsEmpty(s_processes . shell_command))
 	{
 		MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, "no shell");
 		ctxt . Throw();
@@ -833,7 +947,7 @@ void MCFilesExecDeleteFile(MCExecContext& ctxt, MCStringRef p_target)
 				ctxt . Throw();
 				return;
 			}
-			IO_closefile(*t_target_name);
+			close_open_file(*t_target_name);
 		}
 
 		done = MCS_unlink(p_target);
@@ -878,7 +992,7 @@ void MCFilesExecMoveToTrash(MCExecContext& ctxt, MCStringRef p_target)
 			ctxt . Throw();
 			return;
 		}
-		IO_closefile(*t_target_name);
+		close_open_file(*t_target_name);
 	}
 
 	if (MCS_movetotrash(p_target))
@@ -922,7 +1036,7 @@ void MCFilesExecPerformOpen(MCExecContext& ctxt, MCNameRef p_name, int p_mode, i
 
 	// REVIEW AND CHANGE : open file should probably not close the file
 	//   first - this should be down to user script.
-	IO_closefile(p_name);
+	close_open_file(p_name);
 
 	IO_handle istream = NULL;
 	IO_handle ostream = NULL;
@@ -975,13 +1089,11 @@ void MCFilesExecPerformOpen(MCExecContext& ctxt, MCNameRef p_name, int p_mode, i
 		return;
     }
 
-	MCU_realloc((char **)&MCfiles, MCnfiles, MCnfiles + 1, sizeof(Streamnode));
-	MCfiles[MCnfiles].name = (MCNameRef)MCValueRetain(p_name);
-    MCfiles[MCnfiles].mode = (Open_mode)p_mode;
-	MCfiles[MCnfiles].encoding = t_encoding;
-
-	MCfiles[MCnfiles].ihandle = istream;
-    MCfiles[MCnfiles++].ohandle = ostream;
+	if (!add_open_file(p_name, (Open_mode)p_mode, t_encoding, istream, ostream))
+	{
+		MCS_close(istream != NULL ? istream : ostream);
+		ctxt . Throw();
+	}
 }
 
 void MCFilesExecOpenFile(MCExecContext& ctxt, MCNameRef p_filename, int p_mode, intenum_t p_encoding)
@@ -1030,7 +1142,7 @@ void MCFilesExecOpenElevatedProcess(MCExecContext& ctxt, MCNameRef p_process, in
 
 void MCFilesExecPerformClose(MCExecContext& ctxt, MCNameRef p_name)
 {
-	if (IO_closefile(p_name))	
+	if (close_open_file(p_name))
 		ctxt . SetTheResultToEmpty();
 	else		
 		ctxt . SetTheResultToStaticCString("file is not open");
@@ -1041,7 +1153,7 @@ void MCFilesExecCloseFile(MCExecContext& ctxt, MCNameRef p_filename)
 	// OXT-Beyond: the last of what was written may go to the disk only now,
 	// after the write said that it had worked
 	bool t_all_written;
-	if (!IO_closefile(p_filename, &t_all_written))
+	if (!close_open_file(p_filename, &t_all_written))
 		ctxt . SetTheResultToStaticCString("file is not open");
 	else if (!t_all_written)
 		ctxt . SetTheResultToStaticCString("error writing file");
@@ -2057,7 +2169,7 @@ void MCFilesExecReadFromStdin(MCExecContext& ctxt, MCStringRef p_sentinel, uint4
 	MCAutoValueRef t_output;
 
 #ifndef _SERVER
-	if (!MCnoui && MCS_isinteractiveconsole(0))
+	if (MCStartupHasUI() && MCS_isinteractiveconsole(0))
 	{
 		ctxt . SetTheResultToStaticCString("eof");
 		ctxt . SetItToValue(kMCEmptyString);
@@ -2093,14 +2205,14 @@ void MCFilesExecReadFromStdinUntil(MCExecContext& ctxt, MCStringRef p_sentinel, 
 void MCFilesExecReadGetStream(MCExecContext& ctxt, MCNameRef p_name, bool p_is_end, int64_t p_at, bool p_has_at, IO_handle &r_stream, intenum_t &r_encoding, IO_stat &r_stat)
 {
 	uindex_t t_index;
-	if (!IO_findfile(p_name, t_index) || MCfiles[t_index].mode == OM_APPEND
-	        || MCfiles[t_index].mode == OM_WRITE)
+	if (!find_open_file(p_name, t_index) || s_open_files[t_index] . mode == OM_APPEND
+	        || s_open_files[t_index] . mode == OM_WRITE)
 	{
 		ctxt . SetTheResultToStaticCString("file is not open for read");
 		return;
 	}
-	r_stream = MCfiles[t_index].ihandle;
-    r_encoding = MCfiles[t_index].encoding;
+	r_stream = s_open_files[t_index] . ihandle;
+    r_encoding = s_open_files[t_index] . encoding;
 
 	if (p_has_at)
     {
@@ -2435,14 +2547,14 @@ void MCFilesExecWriteToStream(MCExecContext& ctxt, IO_handle p_stream, MCStringR
 void MCFilesExecWriteGetStream(MCExecContext& ctxt, MCNameRef p_name, bool p_is_end, int64_t p_at, bool p_has_at, IO_handle &r_stream, intenum_t &r_encoding, IO_stat &r_stat)
 {
 	uindex_t t_index;
-	if (!IO_findfile(p_name, t_index) || MCfiles[t_index].mode == OM_NEITHER || 
-		MCfiles[t_index].mode == OM_READ)
+	if (!find_open_file(p_name, t_index) || s_open_files[t_index] . mode == OM_NEITHER ||
+		s_open_files[t_index] . mode == OM_READ)
 	{
 		ctxt . SetTheResultToStaticCString("file is not open for write");
 		return;
 	}
-    r_stream = MCfiles[t_index].ohandle;
-    r_encoding = MCfiles[t_index].encoding;
+    r_stream = s_open_files[t_index] . ohandle;
+    r_encoding = s_open_files[t_index] . encoding;
 
 	if (p_has_at)
 		if (p_at < 0)
@@ -2647,16 +2759,16 @@ void MCFilesExecWriteToProcess(MCExecContext& ctxt, MCNameRef p_process, MCStrin
 void MCFilesExecSeekInFile(MCExecContext& ctxt, MCNameRef p_file, bool is_end, bool is_by, int64_t p_at)
 {
 	uindex_t t_index;
-	if (!IO_findfile(p_file, t_index)
-        || (MCfiles[t_index].ihandle == NULL && MCfiles[t_index].ohandle == NULL))
+	if (!find_open_file(p_file, t_index)
+        || (s_open_files[t_index] . ihandle == NULL && s_open_files[t_index] . ohandle == NULL))
 	{
 		ctxt . LegacyThrow(EE_SEEK_NOFILE);
 		return;
 	}
 
-	IO_handle t_stream = MCfiles[t_index].ihandle;
+	IO_handle t_stream = s_open_files[t_index] . ihandle;
 	if (t_stream == NULL)
-		t_stream = MCfiles[t_index].ohandle;
+		t_stream = s_open_files[t_index] . ohandle;
 	IO_stat t_stat = IO_ERROR;
 	
 	if (is_end)
@@ -2814,34 +2926,52 @@ void MCFilesSetUMask(MCExecContext& ctxt, uinteger_t p_value)
 }
 void MCFilesGetFileType(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(MCfiletype);
+	r_value = MCValueRetain(s_files . file_type);
 }
 void MCFilesSetFileType(MCExecContext& ctxt, MCStringRef p_value)
 {
-    MCValueRelease(MCfiletype);
-	MCfiletype = MCValueRetain(p_value);
+	MCValueAssign(s_files . file_type, p_value);
+}
+
+MCFilesFileTypeOverride::MCFilesFileTypeOverride(MCStringRef p_type)
+	: m_file_type(s_files . file_type)
+{
+	MCValueAssign(s_files . file_type, p_type);
+}
+
+MCFilesFileTypeOverride::~MCFilesFileTypeOverride(void)
+{
+	Restore();
+}
+
+void MCFilesFileTypeOverride::Restore(void)
+{
+	if (*m_file_type == nil)
+		return;
+	MCValueAssign(s_files . file_type, *m_file_type);
+	m_file_type . Reset();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCFilesGetSerialControlString(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(MCserialcontrolsettings);
+	r_value = MCValueRetain(s_files . serial_control);
 }
 
 void MCFilesSetSerialControlString(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MCserialcontrolsettings, p_value);
+	MCValueAssign(s_files . serial_control, p_value);
 }
 
 void MCFilesGetHideConsoleWindows(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MChidewindows == True;
+	r_value = s_processes . hide_console_windows;
 }
 
 void MCFilesSetHideConsoleWindows(MCExecContext& ctxt, bool p_value)
 {
-	MChidewindows = p_value ? True : False;
+	s_processes . hide_console_windows = p_value;
 }
 
 // OXT-Beyond: the closeEndedProcesses, false by default. When it is true, a
@@ -2851,12 +2981,12 @@ void MCFilesSetHideConsoleWindows(MCExecContext& ctxt, bool p_value)
 // (IO_cleanprocesses).
 void MCFilesGetCloseEndedProcesses(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCcloseendedprocesses;
+	r_value = s_processes . close_ended_processes;
 }
 
 void MCFilesSetCloseEndedProcesses(MCExecContext& ctxt, bool p_value)
 {
-	MCcloseendedprocesses = p_value;
+	s_processes . close_ended_processes = p_value;
 }
 
 // OXT-Beyond: the textLineEndings, "default" unless a script sets it. It
@@ -2865,7 +2995,9 @@ void MCFilesSetCloseEndedProcesses(MCExecContext& ctxt, bool p_value)
 // text ends each line with. "default" is the platform's legacy one, as it
 // always was: CR on macOS, CR LF on Windows, LF on Linux and elsewhere. "lf",
 // "cr" and "crlf" are that line ending on every platform. Reading text is
-// unchanged: it takes any of the three.
+// unchanged: it takes any of the three. MCFilesInitialize sets it as the
+// engine starts, and the thread that runs scripts is the only one that uses it.
+
 static MCExecEnumTypeElementInfo _kMCFilesTextLineEndingsElementInfo[] =
 {
 	{ "default", 0, false },
@@ -2885,17 +3017,17 @@ MCExecEnumTypeInfo *kMCFilesTextLineEndingsTypeInfo = &_kMCFilesTextLineEndingsT
 
 void MCFilesGetTextLineEndings(MCExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = MCtextlineendings;
+	r_value = s_text_line_endings;
 }
 
 void MCFilesSetTextLineEndings(MCExecContext& ctxt, intenum_t p_value)
 {
-	MCtextlineendings = p_value;
+	s_text_line_endings = p_value;
 }
 
 MCStringLineEndingStyle MCFilesTextLineEndingStyle(void)
 {
-	switch (MCtextlineendings)
+	switch (s_text_line_endings)
 	{
 		case 1:
 			return kMCStringLineEndingStyleLF;
@@ -2912,12 +3044,12 @@ MCStringLineEndingStyle MCFilesTextLineEndingStyle(void)
 
 void MCFilesGetShellCommand(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	r_value = MCValueRetain(MCshellcmd);
+	r_value = MCValueRetain(s_processes . shell_command);
 }
 
 void MCFilesSetShellCommand(MCExecContext& ctxt, MCStringRef p_value)
 {
-	MCValueAssign(MCshellcmd, p_value);	
+	MCValueAssign(s_processes . shell_command, p_value);
 }
 
 void MCFilesGetCurrentFolder(MCExecContext& ctxt, MCStringRef& r_value)

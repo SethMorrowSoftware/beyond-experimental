@@ -1,0 +1,1234 @@
+# What scripts get for keys and the mouse (tools/ci/input_check.py, which also
+# writes this file: "--record")
+
+letters in a field
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  rawKeyUp(97) one
+  keyUp(a) one
+  rawKeyDown(65505) one [shift]
+  rawKeyDown(65) one [shift]
+  keyDown(A) one [shift]
+  textChanged() one [shift]
+  rawKeyUp(65) one [shift]
+  keyUp(A) one [shift]
+  rawKeyUp(65505) one
+  rawKeyDown(49) one
+  keyDown(1) one
+  textChanged() one
+  rawKeyUp(49) one
+  keyUp(1) one
+  rawKeyDown(32) one
+  keyDown( ) one
+  textChanged() one
+  rawKeyUp(32) one
+  keyUp( ) one
+  rawKeyDown(46) one
+  keyDown(.) one
+  textChanged() one
+  rawKeyUp(46) one
+  keyUp(.) one
+  text:aA1 .
+
+letters without a field
+  rawKeyDown(97) card
+  keyDown(a) card
+  rawKeyUp(97) card
+  keyUp(a) card
+  rawKeyDown(65505) card [shift]
+  rawKeyDown(65) card [shift]
+  keyDown(A) card [shift]
+  rawKeyUp(65) card [shift]
+  keyUp(A) card [shift]
+  rawKeyUp(65505) card
+  rawKeyDown(49) card
+  keyDown(1) card
+  rawKeyUp(49) card
+  keyUp(1) card
+  rawKeyDown(32) card
+  keyDown( ) card
+  rawKeyUp(32) card
+  keyUp( ) card
+
+letters of other languages
+  rawKeyDown(233) one
+  keyDown(<233>) one
+  textChanged() one
+  rawKeyUp(231) one
+  keyUp(<233>) one
+  rawKeyDown(16778319) one
+  keyDown(<1103>) one
+  textChanged() one
+  rawKeyUp(231) one
+  keyUp(<1103>) one
+  rawKeyDown(16785580) one
+  keyDown(<8364>) one
+  textChanged() one
+  rawKeyUp(231) one
+  keyUp(<8364>) one
+  rawKeyDown(16789570) one
+  keyDown(<12354>) one
+  textChanged() one
+  rawKeyUp(231) one
+  keyUp(<12354>) one
+  text:<233><1103><8364><12354>
+
+letters of other languages, without a field
+  rawKeyDown(233) card
+  keyDown(<233>) card
+  rawKeyUp(231) card
+  keyUp(<233>) card
+  rawKeyDown(16778319) card
+  keyDown(<1103>) card
+  rawKeyUp(231) card
+  keyUp(<1103>) card
+  rawKeyDown(16785580) card
+  keyDown(<8364>) card
+  rawKeyUp(231) card
+  keyUp(<8364>) card
+
+a character beyond 16 bits
+  rawKeyDown(16905728) one
+  keyDown(<55357><56832>) one
+  textChanged() one
+  rawKeyUp(231) one
+  keyUp(<55357><56832>) one
+  text:<55357><56832>
+  rawKeyDown(65288) one
+  backspaceKey() one
+  textChanged() one
+  rawKeyUp(65288) one
+  text:
+
+a character beyond 16 bits, without a field
+  rawKeyDown(16905728) card
+  keyDown(<55357><56832>) card
+  rawKeyUp(231) card
+  keyUp(<55357><56832>) card
+
+an accent and a letter
+  rawKeyDown(233) one
+  keyDown(<233>) one
+  textChanged() one
+  rawKeyUp(233) one
+  keyUp(<233>) one
+  rawKeyDown(180) one
+  keyDown(<180>) one
+  textChanged() one
+  rawKeyUp(180) one
+  keyUp(<180>) one
+  rawKeyDown(180) one
+  keyDown(<180>) one
+  textChanged() one
+  rawKeyUp(180) one
+  keyUp(<180>) one
+  rawKeyDown(120) one
+  keyDown(x) one
+  textChanged() one
+  rawKeyUp(120) one
+  keyUp(x) one
+  text:<233><180><180>x
+  rawKeyUp(65507) one
+
+an accent and a capital letter
+  rawKeyDown(65505) one [shift]
+  rawKeyDown(201) one [shift]
+  keyDown(<201>) one [shift]
+  textChanged() one [shift]
+  rawKeyUp(69) one [shift]
+  keyUp(<201>) one [shift]
+  rawKeyUp(65505) one
+  rawKeyDown(65505) one [shift]
+  rawKeyDown(180) one [shift]
+  keyDown(<180>) one [shift]
+  textChanged() one [shift]
+  rawKeyDown(88) one [shift]
+  keyDown(X) one [shift]
+  textChanged() one [shift]
+  rawKeyUp(88) one [shift]
+  keyUp(X) one [shift]
+  rawKeyUp(88) one [shift]
+  keyUp(<180>) one [shift]
+  rawKeyUp(65505) one
+  text:<201><180>X
+  rawKeyUp(65507) one
+
+an accent and Return
+  rawKeyDown(180) one
+  keyDown(<180>) one
+  textChanged() one
+  rawKeyUp(180) one
+  keyUp(<180>) one
+  rawKeyDown(65293) one
+  returnInField() one
+  textChanged() one
+  rawKeyUp(65293) one
+  text:<180><10>
+  rawKeyUp(65507) one
+
+a letter that is held after an accent
+  rawKeyDown(233) one
+  keyDown(<233>) one
+  textChanged() one
+  rawKeyUp(233) one
+  keyUp(<233>) one
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  1
+  rawKeyUp(97) one
+  keyUp(a) one
+  text:<233>a
+  rawKeyUp(65507) one
+
+an accent and a key of the keypad
+  rawKeyDown(65360) one
+  rawKeyUp(65360) one
+  text:
+  rawKeyUp(65507) one
+
+Return, Enter and Tab in a field
+  rawKeyDown(65293) one
+  returnInField() one
+  textChanged() one
+  rawKeyUp(65293) one
+  rawKeyDown(65421) one
+  enterInField() one
+  textChanged() one
+  rawKeyUp(65421) one
+  rawKeyDown(65289) one
+  tabKey(<9>) one
+  closeField() one
+  openField() two
+  rawKeyUp(65289) two
+  rawKeyDown(65505) two [shift]
+  rawKeyDown(65289) two [shift]
+  tabKey(<9>) two [shift]
+  exitField() two [shift]
+  openField() one [shift]
+  rawKeyUp(65289) one [shift]
+  rawKeyUp(65505) one
+  text:<10><10>
+
+Return, Enter and Tab without a field
+  rawKeyDown(65293) card
+  returnKey() card
+  rawKeyUp(65293) card
+  rawKeyDown(65421) card
+  enterKey() card
+  rawKeyUp(65421) card
+  rawKeyDown(65289) card
+  tabKey() card
+  openField() one
+  rawKeyUp(65289) one
+  rawKeyDown(65505) one [shift]
+  rawKeyDown(65289) one [shift]
+  tabKey(<9>) one [shift]
+  exitField() one [shift]
+  focusIn() menu [shift]
+  rawKeyUp(65289) menu [shift]
+  rawKeyUp(65505) menu
+
+keys that edit a field
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  rawKeyUp(97) one
+  keyUp(a) one
+  rawKeyDown(98) one
+  keyDown(b) one
+  textChanged() one
+  rawKeyUp(98) one
+  keyUp(b) one
+  rawKeyDown(99) one
+  keyDown(c) one
+  textChanged() one
+  rawKeyUp(99) one
+  keyUp(c) one
+  rawKeyDown(65288) one
+  backspaceKey() one
+  textChanged() one
+  rawKeyUp(65288) one
+  rawKeyDown(65361) one
+  arrowKey(left) one
+  rawKeyUp(65361) one
+  rawKeyDown(65535) one
+  deleteKey() one
+  textChanged() one
+  rawKeyUp(65535) one
+  rawKeyDown(65360) one
+  rawKeyUp(65360) one
+  rawKeyDown(65367) one
+  rawKeyUp(65367) one
+  rawKeyDown(65362) one
+  arrowKey(up) one
+  rawKeyUp(65362) one
+  rawKeyDown(65364) one
+  arrowKey(down) one
+  rawKeyUp(65364) one
+  rawKeyDown(65365) one
+  rawKeyUp(65365) one
+  rawKeyDown(65366) one
+  rawKeyUp(65366) one
+  rawKeyDown(65307) one
+  escapeKey() one
+  rawKeyUp(65307) one
+  text:a
+
+keys that edit, without a field
+  rawKeyDown(65288) card
+  backspaceKey() card
+  rawKeyUp(65288) card
+  rawKeyDown(65535) card
+  deleteKey() card
+  rawKeyUp(65535) card
+  rawKeyDown(65361) card
+  arrowKey(left) card
+  rawKeyUp(65361) card
+  rawKeyDown(65363) card
+  arrowKey(right) card
+  rawKeyUp(65363) card
+  rawKeyDown(65362) card
+  arrowKey(up) card
+  rawKeyUp(65362) card
+  rawKeyDown(65364) card
+  arrowKey(down) card
+  rawKeyUp(65364) card
+  rawKeyDown(65360) card
+  rawKeyUp(65360) card
+  rawKeyDown(65367) card
+  rawKeyUp(65367) card
+  rawKeyDown(65365) card
+  rawKeyUp(65365) card
+  rawKeyDown(65366) card
+  rawKeyUp(65366) card
+  rawKeyDown(65307) card
+  escapeKey() card
+  rawKeyUp(65307) card
+
+the function keys
+  rawKeyDown(65470) card
+  functionKey(1) card
+  rawKeyUp(65470) card
+  rawKeyDown(65471) card
+  functionKey(2) card
+  rawKeyUp(65471) card
+  rawKeyDown(65472) card
+  functionKey(3) card
+  rawKeyUp(65472) card
+  rawKeyDown(65473) card
+  functionKey(4) card
+  rawKeyUp(65473) card
+  rawKeyDown(65474) card
+  functionKey(5) card
+  rawKeyUp(65474) card
+  rawKeyDown(65475) card
+  functionKey(6) card
+  rawKeyUp(65475) card
+  rawKeyDown(65476) card
+  functionKey(7) card
+  rawKeyUp(65476) card
+  rawKeyDown(65477) card
+  functionKey(8) card
+  rawKeyUp(65477) card
+  rawKeyDown(65478) card
+  functionKey(9) card
+  rawKeyUp(65478) card
+  rawKeyDown(65479) card
+  functionKey(10) card
+  rawKeyUp(65479) card
+
+the keypad
+  rawKeyDown(65360) one
+  rawKeyUp(65360) one
+  rawKeyDown(65361) one
+  arrowKey(left) one
+  rawKeyUp(65361) one
+  rawKeyDown(65535) one
+  deleteKey() one
+  rawKeyUp(65535) one
+  rawKeyDown(43) one
+  keyDown(+) one
+  textChanged() one
+  rawKeyUp(65451) one
+  keyUp(+) one
+  rawKeyDown(45) one
+  keyDown(-) one
+  textChanged() one
+  rawKeyUp(65453) one
+  keyUp(-) one
+  rawKeyDown(42) one
+  keyDown(*) one
+  textChanged() one
+  rawKeyUp(65450) one
+  keyUp(*) one
+  rawKeyDown(47) one
+  keyDown(/) one
+  textChanged() one
+  rawKeyUp(65455) one
+  keyUp(/) one
+  text:+-*/
+
+a modifier key alone
+  rawKeyDown(65505) card [shift]
+  rawKeyUp(65505) card
+  rawKeyUp(65507) card
+  rawKeyDown(65513) card [alt]
+  optionKeyDown(65513) card [alt]
+  rawKeyUp(65513) card
+
+Control and another key
+  rawKeyDown(97) one [control command]
+  commandKeyDown(a) one [control command]
+  rawKeyUp(97) one [control command]
+  rawKeyUp(65507) one
+  rawKeyDown(65505) one [shift control command]
+  commandKeyDown(65505) one [shift control command]
+  rawKeyDown(65) one [shift control command]
+  commandKeyDown(A) one [shift control command]
+  rawKeyUp(65) one [shift control command]
+  rawKeyUp(65505) one [control command]
+  rawKeyUp(65507) one
+  rawKeyDown(49) one [control command]
+  commandKeyDown(1) one [control command]
+  rawKeyUp(49) one [control command]
+  rawKeyUp(65507) one
+  rawKeyDown(65293) one [control command]
+  returnInField() one [control command]
+  exitField() one [control command]
+  openField() two [control command]
+  rawKeyUp(65293) two [control command]
+  rawKeyUp(65507) two
+  rawKeyDown(65361) two [control command]
+  arrowKey(left) two [control command]
+  rawKeyUp(65361) two [control command]
+  rawKeyUp(65507) two
+  text:
+
+Alt and another key
+  rawKeyDown(65513) one [alt]
+  optionKeyDown(65513) one [alt]
+  rawKeyUp(65513) one
+  rawKeyDown(65513) one [alt]
+  optionKeyDown(65513) one [alt]
+  rawKeyDown(65505) one [shift alt]
+  optionKeyDown(65505) one [shift alt]
+  rawKeyDown(65) one [shift alt]
+  optionKeyDown(A) one [shift alt]
+  rawKeyUp(65) one [shift alt]
+  keyUp(A) one [shift alt]
+  rawKeyUp(65513) one
+  rawKeyDown(65513) one [alt]
+  optionKeyDown(65513) one [alt]
+  rawKeyUp(65513) one
+  rawKeyDown(65513) one [alt]
+  optionKeyDown(65513) one [alt]
+  rawKeyDown(65361) one [alt]
+  arrowKey(left) one [alt]
+  rawKeyUp(65513) one
+  text:
+
+Caps Lock
+  rawKeyDown(65509) one [capsLock]
+  rawKeyUp(65509) one [capsLock]
+  rawKeyDown(65) one [capsLock]
+  keyDown(A) one [capsLock]
+  textChanged() one [capsLock]
+  rawKeyUp(65) one [capsLock]
+  keyUp(A) one [capsLock]
+  rawKeyDown(65505) one [shift capsLock]
+  rawKeyDown(97) one [shift capsLock]
+  keyDown(a) one [shift capsLock]
+  textChanged() one [shift capsLock]
+  rawKeyUp(65) one [shift capsLock]
+  keyUp(a) one [shift capsLock]
+  rawKeyUp(65505) one [capsLock]
+  rawKeyDown(65509) one
+  rawKeyUp(65509) one
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  rawKeyUp(97) one
+  keyUp(a) one
+  text:Aaa
+
+copy, paste and undo by keys
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  rawKeyUp(97) one
+  keyUp(a) one
+  rawKeyDown(98) one
+  keyDown(b) one
+  textChanged() one
+  rawKeyUp(98) one
+  keyUp(b) one
+  rawKeyDown(65505) one [shift]
+  rawKeyDown(65361) one [shift]
+  arrowKey(left) one [shift]
+  rawKeyUp(65361) one [shift]
+  rawKeyUp(65505) one
+  rawKeyDown(99) one [control command]
+  commandKeyDown(c) one [control command]
+  copyKey() one [control command]
+  rawKeyUp(99) one [control command]
+  rawKeyUp(65507) one
+  rawKeyDown(65367) one
+  rawKeyUp(65367) one
+  rawKeyDown(118) one [control command]
+  commandKeyDown(v) one [control command]
+  pasteKey() one [control command]
+  textChanged() one [control command]
+  rawKeyUp(118) one [control command]
+  rawKeyUp(65507) one
+  rawKeyDown(118) one [control command]
+  commandKeyDown(v) one [control command]
+  pasteKey() one [control command]
+  textChanged() one [control command]
+  rawKeyUp(118) one [control command]
+  rawKeyUp(65507) one
+  rawKeyDown(122) one [control command]
+  commandKeyDown(z) one [control command]
+  undoKey() one [control command]
+  textChanged() one [control command]
+  rawKeyUp(122) one [control command]
+  rawKeyUp(65507) one
+  text:abb
+
+a key that is held
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  rawKeyUp(97) one
+  keyUp(a) one
+  true
+
+two keys that overlap
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  rawKeyDown(98) one
+  keyDown(b) one
+  textChanged() one
+  rawKeyUp(97) one
+  keyUp(a) one
+  rawKeyUp(98) one
+  keyUp(b) one
+  text:ab
+
+Shift goes up before the letter
+  rawKeyDown(65505) one [shift]
+  rawKeyDown(65) one [shift]
+  keyDown(A) one [shift]
+  textChanged() one [shift]
+  rawKeyUp(65505) one
+  rawKeyUp(97) one
+  keyUp(A) one
+  text:A
+
+the keysDown
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  rawKeyDown(65505) one [shift]
+  65505,65
+  rawKeyUp(65) one [shift]
+  keyUp(a) one [shift]
+  rawKeyUp(65505) one
+  (nothing)
+
+a menu by its key
+  rawKeyDown(65513) card [alt]
+  optionKeyDown(65513) card [alt]
+  rawKeyUp(65513) card
+  rawKeyDown(116) card [control command]
+  commandKeyDown(t) card [control command]
+  menuPick(Three) menu [control command]
+  rawKeyUp(116) card [control command]
+  rawKeyUp(65507) card
+
+a keyUp handler that waits for messages
+  rawKeyDown(97) card
+  keyDown(a) card
+  rawKeyUp(97) card
+  keyUp(a) card
+  rawKeyDown(98) card
+  keyDown(b) card
+  rawKeyUp(98) card
+  keyUp(b) card
+  1
+  1
+
+a keyDown handler that waits for messages
+  rawKeyDown(97) card
+  keyDown(a) card
+  rawKeyUp(97) card
+  keyUp(a) card
+  1
+  rawKeyDown(98) card
+  keyDown(b) card
+  rawKeyUp(98) card
+  keyUp(b) card
+  rawKeyDown(99) card
+  keyDown(c) card
+  rawKeyUp(99) card
+  keyUp(c) card
+  1
+  1
+
+a keyDown handler of a field that waits for messages
+  rawKeyDown(97) one
+  keyDown(a) one
+  rawKeyUp(97) one
+  keyUp(a) one
+  1
+  textChanged() one
+  rawKeyDown(98) one
+  keyDown(b) one
+  rawKeyUp(98) one
+  keyUp(b) one
+  rawKeyDown(99) one
+  keyDown(c) one
+  rawKeyUp(99) one
+  keyUp(c) one
+  1
+  textChanged() one
+  1
+  textChanged() one
+  text:acb
+
+a keyDown handler that takes the focus away
+  rawKeyDown(16778319) one
+  keyDown(<1103>) one
+  exitField() one
+  rawKeyUp(231) card
+  keyUp(<1103>) card
+  openField() one
+  rawKeyDown(233) one
+  keyDown(<233>) one
+  exitField() one
+  rawKeyUp(233) card
+  keyUp(<233>) card
+  openField() one
+  rawKeyDown(97) one
+  keyDown(a) one
+  exitField() one
+  rawKeyUp(97) card
+  keyUp(a) card
+  text:
+  rawKeyUp(65507) card
+
+the key for the menu of a control
+  rawKeyDown(65383) one
+  rawKeyUp(65383) one
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  rawKeyUp(97) one
+  keyUp(a) one
+  text:a
+
+a click on a button
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+the other buttons of the mouse
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(2) push at 250,25, down
+  mouseUp(2) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(3) push at 250,25, down
+  mouseUp(3) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+a double click
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseDoubleDown(1) push at 250,25, down
+  mouseDoubleUp(1) push at 250,25
+
+three clicks
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseDoubleDown(1) push at 250,25, down
+  mouseDoubleUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+five clicks
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseDoubleDown(1) push at 250,25, down
+  mouseDoubleUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseDoubleDown(1) push at 250,25, down
+  mouseDoubleUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+a click with each of two buttons
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(3) push at 250,25, down
+  mouseUp(3) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+a double click and one with another button
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseDoubleDown(1) push at 250,25, down
+  mouseDoubleUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(3) push at 250,25, down
+  mouseUp(3) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+two clicks at two places
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseLeave() push at 350,25, clicked at 250,25
+  mouseEnter() other at 350,25, clicked at 250,25
+  mouseMove(350,25) other at 350,25, clicked at 250,25
+  mouseMove(350,25) other at 350,25, down
+  focusOut() push
+  focusIn() other
+  mouseDown(1) other at 350,25, down
+  mouseUp(1) other at 350,25
+  mouseMove(350,25) other at 350,25
+
+two clicks a few pixels apart
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseMove(252,25) push at 252,25, clicked at 250,25
+  mouseMove(252,25) push at 252,25, down
+  mouseDown(1) push at 252,25, down
+  mouseUp(1) push at 252,25
+  mouseMove(252,25) push at 252,25
+
+two buttons that overlap
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(1) card at 250,25, down
+  mouseUp(1) push at 250,25, down
+  mouseMove(250,25) push at 250,25, down
+  mouseMove(250,25) push at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+a double click that overlaps another button
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseDoubleDown(1) push at 250,25, down
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(3) push at 250,25, down
+  mouseDoubleUp(1) push at 250,25, down
+  mouseUp(3) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+two buttons that overlap, the second let go outside
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(1) card at 250,25, down
+  mouseUp(1) push at 250,25, down
+  mouseMove(250,25) push at 250,25, down
+  mouseLeave() push at 700,250, clicked at 250,25, down
+  mouseMove(700,250) card at 700,250, clicked at 250,25, down
+  mouseLeave() card at 700,250, clicked at 250,25, down
+  mouseEnter() card at 250,25
+  mouseEnter() push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+a click with Shift, and with Control
+  rawKeyDown(65505) card [shift]
+  mouseMove(250,25) push [shift] at 250,25, down
+  focusIn() push [shift]
+  mouseDown(1) push [shift] at 250,25, down
+  mouseUp(1) push [shift] at 250,25
+  mouseMove(250,25) push [shift] at 250,25
+  rawKeyUp(65505) push
+  mouseMove(250,25) push [control command] at 250,25, down
+  mouseDown(1) push [control command] at 250,25, down
+  mouseUp(1) push [control command] at 250,25
+  mouseMove(250,25) push [control command] at 250,25
+  rawKeyUp(65507) push
+
+pressed here, let go there
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseMove(350,25) push at 350,25, clicked at 250,25, down
+  dragStart() push at 350,25, clicked at 250,25, down
+  mouseRelease(1) push at 350,25, clicked at 250,25
+  mouseLeave() push at 350,25, clicked at 250,25
+  mouseEnter() other at 350,25, clicked at 250,25
+  mouseMove(350,25) other at 350,25, clicked at 250,25
+
+pressed here, let go outside
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseMove(700,250) push at 700,250, clicked at 250,25, down
+  dragStart() push at 700,250, clicked at 250,25, down
+  mouseLeave() card at 700,250, clicked at 250,25, down
+  mouseRelease(1) push at 700,250, clicked at 250,25
+  mouseEnter() card at 250,25
+  mouseMove(250,25) push at 250,25
+
+a mouseDown handler that is slow
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+a mouseDown handler that looks until the mouse is up
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  up
+  mouseMove(250,25) push at 250,25
+  mouseMove(250,25) push at 250,25, down
+  mouseDown(1) push at 250,25, down
+  up
+  mouseMove(250,25) push at 250,25
+
+a mouseDown handler that shows another stack here
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  suspendStack() card
+  focusOut() push
+  focusOut() third
+  resumeStack() third
+  mouseMove(250,25) third at 250,25
+  suspendStack() third
+  focusOut() third
+  resumeStack() card
+  openField() one
+
+a mouseDown handler that shows another stack here, let go outside
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  suspendStack() card
+  focusOut() push
+  focusOut() third
+  resumeStack() third
+  mouseMove(700,250) third at 700,250, clicked at 250,25, down
+  mouseLeave() third at 700,250, clicked at 250,25, down
+  suspendStack() third
+  focusOut() third
+  resumeStack() card
+  openField() one
+
+a mouseMove handler that waits, and a press elsewhere
+  mouseMove(320,250) card at 320,250, clicked at 300,250
+  mouseMove(340,250) card at 340,250, clicked at 300,250
+  mouseMove(340,250) card at 340,250, down
+  1
+  focusOut() card
+  mouseDown(1) card at 340,250, down
+  1
+  1
+  mouseUp(1) card at 340,250
+  mouseMove(340,250) card at 340,250
+  1
+
+a mouseLeave handler that waits for messages
+  mouseLeave() card at 700,250, clicked at 300,250
+  mouseEnter() card at 250,25, clicked at 300,250
+  mouseEnter() push at 250,25, clicked at 300,250
+  mouseMove(250,25) push at 250,25, clicked at 300,250
+  1
+  mouseLeave() push at 350,25, clicked at 300,250
+  1
+  mouseEnter() other at 350,25, clicked at 300,250
+  mouseMove(350,25) other at 350,25, clicked at 300,250
+
+the wheel over a button
+  rawKeyDown(65309) push
+  rawKeyDown(65308) push
+  rawKeyDown(65310) push
+  rawKeyDown(65311) push
+
+the wheel over a field
+  rawKeyDown(65309) two
+  rawKeyDown(65308) two
+
+in and out
+  mouseLeave() push at 350,25, clicked at 300,250
+  mouseEnter() other at 350,25, clicked at 300,250
+  mouseMove(350,25) other at 350,25, clicked at 300,250
+  mouseLeave() other at 300,250
+  mouseMove(300,250) card at 300,250
+  mouseEnter() push at 250,25, clicked at 300,250
+  mouseMove(250,25) push at 250,25, clicked at 300,250
+
+a click on the card
+  mouseMove(300,250) card at 300,250, down
+  focusOut() card
+  mouseDown(1) card at 300,250, down
+  mouseUp(1) card at 300,250
+  mouseMove(300,250) card at 300,250
+
+a click into a field
+  mouseMove(40,65) two at 40,65, down
+  openField() two
+  mouseMove(40,65) two at 40,65
+  Some line 1 of field 2
+
+a double click into a field
+  mouseMove(40,65) two at 40,65, down
+  openField() two
+  mouseMove(40,65) two at 40,65
+  Some
+
+three clicks into a field
+  mouseMove(40,65) two at 40,65, down
+  openField() two
+  mouseMove(40,65) two at 40,65
+  mouseMove(40,65) two at 40,65, down
+  mouseMove(40,65) two at 40,65
+  Some words that can be clicked.<10>
+
+dragged over text
+  mouseMove(14,65) two at 14,65, down
+  openField() two
+  mouseMove(100,65) two at 100,65, clicked at 14,65
+  Some
+
+dragged on a graphic
+  mouseMove(250,80) drawn at 250,80, down
+  mouseDown(1) drawn at 250,80, down
+  mouseMove(260,90) drawn at 260,90, clicked at 250,80, down
+  dragStart() drawn at 260,90, clicked at 250,80, down
+  mouseMove(280,100) drawn at 280,100, clicked at 250,80, down
+  mouseUp(1) drawn at 280,100, clicked at 250,80
+  mouseMove(280,100) drawn at 280,100, clicked at 250,80
+
+a menu
+  mouseMove(250,175) menu at 250,175, down
+  mouseDown(1) menu at 250,175, down
+  focusIn() menu
+  mouseLeave() menu at 250,205, clicked at 250,175
+  mouseMove(250,205) menu at 250,205, clicked at 250,175
+  mouseMove(250,205) menu at 250,205, down
+  mouseMove(250,205) menu at 250,205, down
+  menuPick(One,menu) menu
+  mouseUp(1) menu at 250,205
+
+a menu that is closed again
+  mouseMove(250,175) menu at 250,175, down
+  mouseDown(1) menu at 250,175, down
+  focusIn() menu
+  rawKeyDown(65307) menu
+  escapeKey() menu
+  rawKeyUp(65307) menu
+  mouseMove(250,175) menu at 250,175, down
+  mouseDown(1) menu at 250,175, down
+  mouseMove(100,250) menu at 100,250, clicked at 250,175
+  mouseMove(100,250) menu at 100,250, down
+  mouseMove(100,250) menu at 100,250, down
+  mouseRelease(1) menu at 100,250
+
+two windows
+  suspendStack() card
+  focusOut() card
+  mouseLeave() card at 480,50, clicked at 300,250
+  mouseEnter() card id 1002 at 60,50, clicked at 300,250
+  mouseMove(60,50) card id 1002 at 60,50, down
+  focusOut() card id 1002
+  mouseDown(1) card id 1002 at 60,50, down
+  mouseUp(1) card id 1002 at 60,50
+  mouseMove(60,50) card id 1002 at 60,50
+  rawKeyDown(97) card id 1002
+  keyDown(a) card id 1002
+  rawKeyUp(97) card id 1002
+  keyUp(a) card id 1002
+  mouseLeave() card id 1002 at -120,250, clicked at 60,50
+  mouseEnter() card at 300,250, clicked at 60,50
+  suspendStack() card id 1002
+  focusOut() card id 1002
+  resumeStack() card
+  openField() one
+  mouseMove(300,250) card at 300,250, down
+  exitField() one
+  mouseDown(1) card at 300,250, down
+  mouseUp(1) card at 300,250
+  mouseMove(300,250) card at 300,250
+  rawKeyDown(97) card
+  keyDown(a) card
+  rawKeyUp(97) card
+  keyUp(a) card
+  focusOut() card id 1002
+
+another program is in front, and no longer
+  rawKeyDown(97) one
+  keyDown(a) one
+  textChanged() one
+  rawKeyUp(97) one
+  keyUp(a) one
+  mouseLeave() card at -70,-70, clicked at 300,250
+  suspend() card
+  suspendStack() card
+  closeField() one
+  resume() card
+  resumeStack() card
+  openField() one
+  rawKeyDown(98) one
+  keyDown(b) one
+  textChanged() one
+  rawKeyUp(98) one
+  keyUp(b) one
+  text:ab
+
+a script is busy meanwhile
+  busy
+  no longer busy
+  mouseMove(250,25) push at 250,25
+  focusIn() push
+  mouseDown(1) push at 250,25
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  rawKeyDown(97) push
+  keyDown(a) push
+  rawKeyUp(97) push
+  keyUp(a) push
+
+a script waits meanwhile
+  waits
+  rawKeyDown(65309) push
+  waits no longer
+  mouseMove(250,25) push at 250,25
+  focusIn() push
+  mouseDown(1) push at 250,25
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  rawKeyDown(97) push
+  keyDown(a) push
+  rawKeyUp(97) push
+  keyUp(a) push
+
+a double click while a script waits
+  waits
+  waits no longer
+  mouseMove(250,25) push at 250,25
+  focusIn() push
+  mouseDown(1) push at 250,25
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+  mouseDoubleDown(1) push at 250,25
+  mouseDoubleUp(1) push at 250,25
+
+keys while a script waits
+  waits
+  waits no longer
+  rawKeyDown(98) one
+  keyDown(b) one
+  textChanged() one
+  rawKeyUp(98) one
+  keyUp(b) one
+  rawKeyDown(98) one
+  commandKeyDown(b) one
+  rawKeyUp(98) one
+  rawKeyUp(65507) one
+  rawKeyDown(49) one
+  commandKeyDown(1) one
+  rawKeyUp(49) one
+  rawKeyUp(65507) one
+  text:b
+
+a script looks at the mouse and the keys itself
+  looks
+  the mouse is up at 250,25, its buttons up up up, the keys , Shift up
+  the mouse is down at 250,25, its buttons down up up, the keys , Shift up
+  the mouse is down at 350,25, its buttons down up up, the keys , Shift up
+  the mouse is up at 350,25, its buttons up up up, the keys , Shift up
+  the mouse is up at 350,25, its buttons up up up, the keys 97, Shift up
+  the mouse is up at 350,25, its buttons up up up, the keys , Shift up
+  the mouse is up at 350,25, its buttons up up up, the keys 65505, Shift down
+  the mouse is up at 350,25, its buttons up up up, the keys , Shift up
+  the mouse is down at 350,25, its buttons up up down, the keys , Shift up
+  the mouse is up at 350,25, its buttons up up up, the keys , Shift up
+  looks no longer
+  mouseMove(250,25) push at 350,25, clicked at 250,25
+  focusIn() push
+  mouseDown(1) push at 350,25, clicked at 250,25
+  mouseUp(1) push at 350,25, clicked at 250,25
+  mouseLeave() push at 350,25, clicked at 250,25
+  mouseEnter() other at 350,25, clicked at 250,25
+  mouseMove(350,25) other at 350,25, clicked at 250,25
+  rawKeyDown(97) push
+  keyDown(a) push
+  rawKeyUp(97) push
+  keyUp(a) push
+  rawKeyDown(65505) push
+  rawKeyUp(65505) push
+  mouseMove(350,25) other at 350,25
+  mouseDown(3) other at 350,25
+  mouseUp(3) other at 350,25
+  mouseMove(350,25) other at 350,25
+
+a script waits for the mouse
+  waits
+  the mouse is down at 250,25
+  the mouse is up
+  the mouseClick is no longer looked for, and it was true
+  mouseMove(250,25) push at 250,25, down
+  focusIn() push
+  mouseDown(1) push at 250,25, down
+  mouseUp(1) push at 250,25
+  mouseMove(250,25) push at 250,25
+
+a script has what waits thrown away
+  busy
+  no longer busy
+
+the keypad with NumLock
+  rawKeyDown(65407) one
+  rawKeyUp(65407) one
+  rawKeyDown(55) one
+  keyDown(7) one
+  textChanged() one
+  rawKeyUp(65463) one
+  keyUp(7) one
+  rawKeyDown(52) one
+  keyDown(4) one
+  textChanged() one
+  rawKeyUp(65460) one
+  keyUp(4) one
+  rawKeyDown(46) one
+  keyDown(.) one
+  textChanged() one
+  rawKeyUp(65454) one
+  keyUp(.) one
+  rawKeyDown(43) one
+  keyDown(+) one
+  textChanged() one
+  rawKeyUp(65451) one
+  keyUp(+) one
+  rawKeyDown(45) one
+  keyDown(-) one
+  textChanged() one
+  rawKeyUp(65453) one
+  keyUp(-) one
+  rawKeyDown(42) one
+  keyDown(*) one
+  textChanged() one
+  rawKeyUp(65450) one
+  keyUp(*) one
+  rawKeyDown(47) one
+  keyDown(/) one
+  textChanged() one
+  rawKeyUp(65455) one
+  keyUp(/) one
+  rawKeyDown(65407) one
+  rawKeyUp(65407) one
+  text:74.+-*/
+
+on the title bar
+  mouseLeave() push at 250,-12, clicked at 300,250
+  250,-12
+  mouseEnter() card at 350,25, clicked at 300,250
+  mouseEnter() other at 350,25, clicked at 300,250
+  mouseMove(350,25) other at 350,25, clicked at 300,250
+
+a character by its number
+  rawKeyDown(65513) one [alt]
+  optionKeyDown(65513) one [alt]
+  rawKeyDown(65379) one [alt]
+  rawKeyDown(233) one
+  keyDown(<233>) one
+  textChanged() one
+  rawKeyUp(233) one
+  keyUp(<233>) one
+  text:<233>
+
+a key that makes two characters
+  rawKeyDown(16778820) one
+  keyDown(<1604>) one
+  textChanged() one
+  rawKeyDown(16778791) one
+  keyDown(<1575>) one
+  textChanged() one
+  rawKeyUp(16778791) one
+  keyUp(<1575>) one
+  rawKeyUp(98) one
+  keyUp(<1604>) one
+  text:<1604><1575>
+
+AltGr on a German keyboard
+  rawKeyDown(65513) one [control alt command]
+  commandKeyDown(65513) one [control alt command]
+  rawKeyDown(64) one [control alt command]
+  keyDown(@) one [control alt command]
+  textChanged() one [control alt command]
+  rawKeyUp(113) one [control alt command]
+  keyUp(@) one [control alt command]
+  rawKeyUp(65513) one
+  rawKeyDown(65513) one [control alt command]
+  commandKeyDown(65513) one [control alt command]
+  rawKeyDown(16785580) one [control alt command]
+  keyDown(<8364>) one [control alt command]
+  textChanged() one [control alt command]
+  rawKeyUp(101) one [control alt command]
+  keyUp(<8364>) one [control alt command]
+  rawKeyUp(65513) one
+  rawKeyDown(65513) one [control alt command]
+  commandKeyDown(65513) one [control alt command]
+  rawKeyDown(64) one [control alt command]
+  keyDown(@) one [control alt command]
+  textChanged() one [control alt command]
+  rawKeyUp(113) one [control alt command]
+  keyUp(@) one [control alt command]
+  rawKeyUp(65513) one [control command]
+  rawKeyUp(65507) one
+  text:@<8364>@
+  rawKeyUp(65507) one

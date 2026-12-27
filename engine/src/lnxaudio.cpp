@@ -149,11 +149,18 @@ X11Audio::~X11Audio(void)
 }
 
 
+static bool s_has_esd = false ;
+
+bool X11Audio::hasesd(void)
+{
+	return s_has_esd ;
+}
+
 bool X11Audio::init(char * p_hostname, uint2 p_channels, uint2 p_width)
 {
 	if ( !isinit() )
 	{
-		MCuseESD = ( initialise_weak_link_esd() != 0 ) ;
+		s_has_esd = ( initialise_weak_link_esd() != 0 ) ;
 		
 		if ( p_hostname != NULL ) 
 			m_host = p_hostname ;
@@ -177,9 +184,9 @@ bool X11Audio::init(char * p_hostname, uint2 p_channels, uint2 p_width)
 		// OXT-Beyond: without EsounD a clip cannot be heard, so say so and
 		//   the clip takes the engine's no-sound path (playStopped once it
 		//   would have played), instead of never finishing
-		return MCuseESD != False ;
+		return s_has_esd ;
 	}
-	return MCuseESD != False ;
+	return s_has_esd ;
 	
 }
 

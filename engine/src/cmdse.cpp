@@ -1508,7 +1508,7 @@ void MCStart::exec_ctxt(MCExecContext &ctxt)
         // TD-2013-06-12: [[ DynamicFonts ]] Look for font.
         if (font != NULL)
         {
-            if (MCsecuremode & MC_SECUREMODE_DISK)
+            if (!MCSecureModeCanAccessDisk())
             {
                 ctxt . LegacyThrow(EE_DISK_NOPERM);
                 return;

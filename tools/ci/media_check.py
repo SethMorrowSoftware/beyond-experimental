@@ -34,13 +34,17 @@ That engine then runs tools/ci/media-check.livecodescript, which
 
   - loads the browser widget from the layout's Extensions, opens a page
     this script serves on 127.0.0.1, and checks that the page loads, that
-    its JavaScript calls a handler of the script (javascriptHandlers) and
+    its JavaScript calls a handler of the script (javascriptHandlers),
+    that a page which uses WebGL draws (on Windows with CEF; elsewhere
+    Chromium needs a graphics card, so it is only written down) and
     that the widget's htmlText is the page after its JavaScript ran. With
     CEF it also asks for the htmlText while another handler runs scripts in
     the page, which must still be the page, and while the page is too busy
     to answer and is replaced or its browser closed, which must not leave
     the handler waiting; and it closes the browser while its page calls a
-    handler;
+    handler. On Windows it also opens pages that need a name and a
+    password, for which there must be a box that holds nothing else up
+    (login_box.py looks at it and answers it), and quits with one open;
   - does the same with revBrowser (revBrowserOpenCef; on macOS
     revBrowserOpen), loaded from the runtime's Externals by a stack's
     externals property, as in a standalone;
@@ -109,6 +113,16 @@ first CEF 156 builds did without that, main at c77e5264 in the runs
 
 "wayland" needs the packages weston, xwayland and x11-utils.
 
+--desktop (Linux) names the desktop to the engine, and gives it a session
+bus of its own with that desktop's key store on it: a stand-in that writes
+down each time it is asked for (key_store_bus). Chromium keeps the key of
+its cookies there, and where a store was locked or never set up its desktop
+asked the user for a password as soon as a stack had a browser ("An
+application wants to create a new keyring"). What a browser stores here is
+gone when the engine quits, so the store must not be asked at all
+(libbrowser_cef.cpp, AppendLinuxPasswordStore, and revBrowser's
+cefbrowser.cpp). Needs dbus-run-session.
+
 Exit status 0 when every check passed, 1 otherwise. Under GitHub Actions
 failures are annotations and the results go into the job summary. Only
 the Python 3 standard library is used (3.8 or later).
@@ -138,6 +152,7 @@ import package  # noqa: E402
 import run_livecode_check as rlc  # noqa: E402
 import standalone_check  # noqa: E402
 import hidpi_check  # noqa: E402
+import login_box  # noqa: E402
 
 SCRIPT = os.path.join(HERE, 'media-check.livecodescript')
 MEDIA = os.path.join(HERE, 'media')
@@ -222,6 +237,57 @@ setTimeout(oxtReportLoaded, 300);
 </body></html>
 """
 
+# A page that draws with WebGL: a triangle over the whole canvas in one
+# colour (WEBGL_COLOUR), read back from the canvas and reported with the
+# renderer's name ("webgl 51 102 153 255 ANGLE (...)"), or "webgl" with why
+# it could not. On Windows Chromium draws WebGL through Direct3D and turns
+# the page's shaders into Direct3D's with d3dcompiler_47.dll. It takes the
+# file next to libcef.dll, and where there is none Windows' own
+# (Chromium's ui/gl/init/gl_initializer_win.cc, LoadD3DXLibrary): Windows
+# has had it since 8.1, and the packages bring none (tools/oxt/package.py).
+WEBGL_COLOUR = '51 102 153 255'
+WEBGL_PAGE = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>OXT WebGL check</title></head>
+<body><canvas id="c" width="16" height="16"></canvas>
+<script>
+function oxtDraw() {
+  var g = document.getElementById('c').getContext('webgl');
+  if (!g) return 'this browser gives no WebGL';
+  function shader(type, text) {
+    var s = g.createShader(type);
+    g.shaderSource(s, text);
+    g.compileShader(s);
+    if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error('shader: ' + g.getShaderInfoLog(s));
+    return s;
+  }
+  var p = g.createProgram();
+  g.attachShader(p, shader(g.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }'));
+  g.attachShader(p, shader(g.FRAGMENT_SHADER, 'precision mediump float; uniform vec4 c; void main() { gl_FragColor = c; }'));
+  g.linkProgram(p);
+  if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error('program: ' + g.getProgramInfoLog(p));
+  g.useProgram(p);
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+  g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+  var a = g.getAttribLocation(p, 'a');
+  g.enableVertexAttribArray(a);
+  g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
+  g.uniform4f(g.getUniformLocation(p, 'c'), 0.2, 0.4, 0.6, 1.0);
+  g.drawArrays(g.TRIANGLES, 0, 3);
+  var x = new Uint8Array(4), e = g.getExtension('WEBGL_debug_renderer_info');
+  g.readPixels(8, 8, 1, 1, g.RGBA, g.UNSIGNED_BYTE, x);
+  return Array.prototype.join.call(x, ' ') + ' ' + g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER);
+}
+var oxtDrawn, oxtStart = Date.now();
+try { oxtDrawn = oxtDraw(); } catch (e) { oxtDrawn = String(e); }
+function oxtReportDrawn() {
+  if (window.liveCode && liveCode.oxtReport) liveCode.oxtReport('webgl', oxtDrawn);
+  else if (Date.now() - oxtStart < 30000) setTimeout(oxtReportDrawn, 100);
+}
+oxtReportDrawn();
+</script>
+</body></html>
+"""
+
 
 def gha():
     return bool(os.environ.get('GITHUB_ACTIONS'))
@@ -242,6 +308,21 @@ def write_tone(path, seconds=3.0, rate=44100):
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+    def do_GET(self):
+        """A page that needs a login (login_box.py), or a file."""
+        if not self.path.startswith(login_box.PATH):
+            super().do_GET()
+            return
+        status, headers, html = login_box.login_page(self.path, self.headers.get('Authorization'))
+        body = html.encode('utf-8')
+        self.send_response(status)
+        for name, value in headers.items():
+            self.send_header(name, value)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def serve(folder):
@@ -452,8 +533,57 @@ DESKTOPS = {
     'kde': {'XDG_CURRENT_DESKTOP': 'KDE', 'DESKTOP_SESSION': 'plasma', 'KDE_FULL_SESSION': 'true'},
 }
 
+# The key stores of desktops, by their names on the session bus: the secret
+# service of freedesktop.org (GNOME's keyring, and KDE's wallet while it
+# runs) and KDE's wallet by its own names
+KEY_STORES = ('org.freedesktop.secrets', 'org.kde.kwalletd5', 'org.kde.kwalletd6')
+
 # What glibc prints when a function returns with a changed stack canary
 STACK_SMASHED = 'stack smashing detected'
+
+
+def key_store_bus(work):
+    """A session bus whose key stores (KEY_STORES) are stand-ins: the command
+    that runs a program on it, and the file that has a line with the name of
+    a store for each time that one was asked for (no file: none was).
+
+    The bus starts a store when the first message to it comes, as a desktop's
+    does. The stand-in writes its name down and ends with an error (after a
+    good end the bus would wait for the name to come, 25 seconds and more), so
+    that whoever asked is told at once, and goes on without a store."""
+    if not shutil.which('dbus-run-session'):
+        raise rlc.CheckError('--desktop needs dbus-run-session (the package dbus-daemon, or dbus on older systems)')
+    asked = os.path.join(work, 'key-stores-asked.txt')
+    services = os.path.join(work, 'key-stores')
+    os.makedirs(services)
+    script = os.path.join(services, 'asked.sh')
+    with open(script, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('#!/bin/sh\n# asked.sh NAME: the key store NAME was asked for\necho "$1" >> "%s"\nexit 1\n' % asked)
+    for name in KEY_STORES:
+        with open(os.path.join(services, name + '.service'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write('[D-BUS Service]\nName=%s\nExec=/bin/sh "%s" %s\n' % (name, script, name))
+    conf = os.path.join(services, 'session.conf')
+    with open(conf, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"\n'
+                ' "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">\n'
+                '<busconfig>\n  <type>session</type>\n  <listen>unix:tmpdir=/tmp</listen>\n'
+                '  <auth>EXTERNAL</auth>\n  <servicedir>%s</servicedir>\n'
+                '  <policy context="default">\n    <allow send_destination="*" eavesdrop="true"/>\n'
+                '    <allow eavesdrop="true"/>\n    <allow own="*"/>\n  </policy>\n</busconfig>\n' % services)
+    return ['dbus-run-session', '--config-file=%s' % conf, '--'], asked
+
+
+def key_store_result(what, asked):
+    """The line of the results for a part (what) that ran on that bus. The
+    file is taken away, so that the next part starts with none."""
+    label = {'widget': 'browser widget', 'revbrowser': 'revBrowser'}.get(what, what)
+    if not os.path.exists(asked):
+        return 'PASS %s: the key store of the desktop is not asked for' % label
+    with open(asked, encoding='utf-8') as f:
+        names = sorted(set(f.read().split()))
+    os.remove(asked)
+    return ('FAIL %s: it asks the key store of the desktop (%s), and a desktop whose store is locked or was never '
+            'set up then asks its user for a password' % (label, ', '.join(names)))
 
 
 def main(argv=None):
@@ -469,7 +599,8 @@ def main(argv=None):
                     help='comma-separated media files that must play although KNOWN lists them (for example the '
                          'MP4 files on Windows with LAV Filters installed)')
     ap.add_argument('--log', metavar='FILE', help='write the results here too')
-    ap.add_argument('--snapshots', metavar='DIR', help='write the snapshots of the Linux player\'s controller here')
+    ap.add_argument('--snapshots', metavar='DIR', help='write the snapshots of the Linux player\'s controller, and of '
+                                                       'the browser\'s login box on Windows, here')
     ap.add_argument('--timeout', type=int, default=240, help='seconds for the engine run (default: %(default)s)')
     ap.add_argument('--player-backend', choices=('auto', 'gstreamer', 'mplayer', 'directshow', 'mediafoundation'),
                     default='auto',
@@ -491,7 +622,8 @@ def main(argv=None):
                     help='on Linux, name the desktop for the engine as that desktop\'s session does '
                          '(XDG_CURRENT_DESKTOP, DESKTOP_SESSION and the rest; one of %(choices)s). Chromium asks for '
                          'the theme of the desktop it is named: GTK\'s on gnome and xfce, which the GTK 2 engine '
-                         'cannot load, so the engine keeps the name from it')
+                         'cannot load, so the engine keeps the name from it. The engine also gets a session bus of '
+                         'its own, with a stand-in for the desktop\'s key store that must not be asked')
     ap.add_argument('--desktop-scale', type=int, choices=(2, 3), metavar='N',
                     help='on Linux, run the engine on a screen of its own (Xvfb) with a desktop scaled N times: an '
                          'XSETTINGS manager (xsettingsd) publishing Gdk/WindowScalingFactor N, Xft/DPI N times 96 '
@@ -519,7 +651,8 @@ def main(argv=None):
         ap.error('--desktop-scale is for Linux, with a screen of its own (no --session)')
 
     lines, problems, temp_dirs, server, session, sample_tree = [], [], [], None, None, False
-    desktop = []
+    answers = None
+    desktop, bus, asked = [], [], None
     try:
         base = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
         work = tempfile.mkdtemp(prefix='oxt-media-', dir=base)
@@ -534,6 +667,8 @@ def main(argv=None):
         os.makedirs(site)
         with open(os.path.join(site, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(PAGE)
+        with open(os.path.join(site, 'webgl.html'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(WEBGL_PAGE)
         server, port = serve(site)
         media = os.path.join(work, 'media')
         os.makedirs(media)
@@ -545,6 +680,8 @@ def main(argv=None):
         env = dict(os.environ)
         env.update({
             'OXT_MEDIA_URL': 'http://127.0.0.1:%d/index.html' % port,
+            'OXT_MEDIA_WEBGL_URL': 'http://127.0.0.1:%d/webgl.html' % port,
+            'OXT_MEDIA_WEBGL_COLOUR': WEBGL_COLOUR,
             'OXT_MEDIA_FILES': ','.join(files),
             'OXT_MEDIA_EXTENSIONS': os.path.join(lay.tools, 'Extensions').replace('\\', '/'),
             'OXT_MEDIA_REVBROWSER': revbrowser.replace('\\', '/'),
@@ -569,6 +706,7 @@ def main(argv=None):
                 env['OXT_MEDIA_DESKTOP'] = DESKTOPS[args.desktop]['XDG_CURRENT_DESKTOP']
                 rlc.log('Desktop : named %s' % args.desktop)
                 lines.append('INFO desktop: %s' % ' '.join('%s=%s' % x for x in sorted(DESKTOPS[args.desktop].items())))
+                bus, asked = key_store_bus(work)
             if 'player' in what:
                 if args.player_backend == 'auto':
                     env.pop('OXT_PLAYER_BACKEND', None)
@@ -626,6 +764,7 @@ def main(argv=None):
                     if not xvfb:
                         raise rlc.CheckError('no DISPLAY and no xvfb-run')
                     cmd = [xvfb, '-a', '-s', '-screen 0 1280x1024x24'] + cmd
+            cmd = bus + cmd
         missing_mf = windows_media_foundation() if p.family == 'windows' and 'player' in what else []
         if p.family == 'windows' and 'player' in what:
             lines.append('INFO Media Foundation: %s' % ('missing %s' % ', '.join(missing_mf) if missing_mf
@@ -638,6 +777,10 @@ def main(argv=None):
             lines.append('INFO sound devices: %s' % devices)
             if devices == 'none':
                 known.update(NO_SOUND_DEVICE)
+        if p.family == 'windows' and 'widget' in what:
+            env['OXT_MEDIA_LOGIN'] = os.path.join(work, 'login').replace('\\', '/')
+            answers = login_box.Answers(env['OXT_MEDIA_LOGIN'], login_box.Boxes())
+            answers.start()
         rlc.log('Running : %s' % ' '.join(cmd))
         for part in what:
             result_log = os.path.join(work, 'media-check-%s.log' % part)
@@ -667,6 +810,8 @@ def main(argv=None):
                     for x in (sampler.tree or '(the window was in no sample)').splitlines():
                         if x.strip():
                             rlc.log('  ' + x.rstrip()[:170])
+            if asked and finished:
+                results.append(key_store_result(part, asked))
             results = [x for x in results if not x.startswith('DONE ') and not (x.startswith('INFO platform=')
                                                                               and part != what[0])]
             for name, reason in sorted(known.items()):
@@ -693,11 +838,16 @@ def main(argv=None):
                     rlc.log('Engine output (%s, last lines):' % part)
                     for x in tail:
                         rlc.log('  ' + x)
+            elif code is None:
+                problems.append('%s: the engine did not quit after its checks (stopped after %d seconds)'
+                                % (part, args.timeout))
     except (rlc.CheckError, OSError) as e:
         problems.append(str(e))
     finally:
         if session:
             end_session(session)
+        if answers:
+            answers.stop()
         for proc in reversed(desktop):
             proc.kill()
             proc.wait()

@@ -43,6 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "globals.h"
+#include "engine-settings.h"
 
 #define LOWERED_PAD 64
 
@@ -1711,7 +1712,7 @@ Parse_stat MCScriptPoint::lookupconstant(MCExpression **dest)
             t_constant_value = MCValueRetain(kMCFalse);
             break;
         case kCValueTypeInfinity:
-            /* UNCHECKED */ MCNumberCreateWithReal(MCinfinity,
+            /* UNCHECKED */ MCNumberCreateWithReal(HUGE_VAL,
                                                    reinterpret_cast<MCNumberRef&>(t_constant_value));
             break;
         default:
@@ -2141,7 +2142,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 							newfact = newvar;
 						}
 						else
-							if (MCexplicitvariables)
+							if (MCEngineScriptSettings() . explicit_variables)
 							{
 								MCperror->add(PE_EXPRESSION_NOTLITERAL, *this);
 								return PS_ERROR;
@@ -2162,7 +2163,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					{
 						delete newfact;
 						*this = thesp;
-						if (doingthe || MCexplicitvariables)
+						if (doingthe || MCEngineScriptSettings() . explicit_variables)
 						{
 							MCerrorlock--;
 							MCperror->add(PE_PROPERTY_NOTOF, *this);
@@ -2254,7 +2255,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 							newvar->parsearray(*this);
 							newfact = newvar;
 						}
-						else if (type == ST_LB && !MCexplicitvariables)
+						else if (type == ST_LB && !MCEngineScriptSettings() . explicit_variables)
 							{
 								// MW-2011-06-22: [[ SERVER ]] Update to use SP findvar method to take into account
 								//   execution outwith a handler.
@@ -2270,7 +2271,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 								newfact = new (nothrow) MCFuncref(*t_name);
 						if (newfact == NULL)
 						{
-							if (MCexplicitvariables)
+							if (MCEngineScriptSettings() . explicit_variables)
 							{
 								MCperror->add(PE_EXPRESSION_NOTLITERAL, *this);
 								return PS_ERROR;

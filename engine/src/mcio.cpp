@@ -29,6 +29,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 
 #include "exec.h"
+#include "files-settings.h"
+#include "network-settings.h"
 #include "player.h"
 #include "osspec.h"
 #include "globals.h"
@@ -39,49 +41,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "uidc.h"
 
 #include "stacksecurity.h"
-
-bool IO_findstream(Streamnode *p_nodes, uindex_t p_node_count, MCNameRef p_name, uindex_t& r_index)
-{
-	while (p_node_count-- > 0)
-	{
-		if (MCNameIsEqualTo(p_name, p_nodes[p_node_count].name, kMCStringOptionCompareExact))
-		{
-			r_index = p_node_count;
-			return true;
-		}
-	}
-	return false;
-}
-
-bool IO_findfile(MCNameRef p_name, uindex_t& r_index)
-{
-	return IO_findstream(MCfiles, MCnfiles, p_name, r_index);
-}
-
-// OXT-Beyond: r_all_written is false when the last of what was written to the
-// file could not be (MCS_endwriting)
-Boolean IO_closefile(MCNameRef name, bool *r_all_written)
-{
-	uindex_t index;
-	if (IO_findfile(name, index))
-	{
-		if (r_all_written != NULL)
-			*r_all_written = MCfiles[index].ohandle == NULL ||
-				MCS_endwriting(MCfiles[index].ohandle) == IO_NORMAL;
-		if (MCfiles[index].ihandle != NULL)
-			MCS_close(MCfiles[index].ihandle);
-		else
-		{
-			MCS_close(MCfiles[index].ohandle);
-		}
-		MCValueRelease(MCfiles[index].name);
-		while (++index < MCnfiles)
-			MCfiles[index - 1] = MCfiles[index];
-		MCnfiles--;
-		return True;
-	}
-	return False;
-}
 
 bool IO_findprocess(MCNameRef p_name, uindex_t& r_index)
 {
@@ -106,12 +65,12 @@ void IO_cleanprocesses()
 		if (MCprocesses[i].pid == 0
 		        && (MCprocesses[i].ihandle == NULL
 		            || MCS_eof(MCprocesses[i].ihandle)
-		            || (MCcloseendedprocesses && MCprocesses[i].read_to_end)))
+		            || (MCFilesProcessSettings() . close_ended_processes && MCprocesses[i].read_to_end)))
 		{
 #ifdef X11
 			if (MCprocesses[i].mode == OM_VCLIP)
 			{
-				MCPlayerHandle t_player = MCplayers;
+				MCPlayerHandle t_player(MCPlayer::getplayers());
 				while (t_player.IsValid())
 				{
 					if (MCStringIsEqualToCString(MCNameGetString(MCprocesses[i].name),
@@ -137,7 +96,7 @@ void IO_cleanprocesses()
 
 real8 IO_cleansockets(real8 ctime)
 {
-	real8 etime = ctime + MCmaxwait;
+	real8 etime = ctime + kMCMaxWait;
 	uindex_t i = 0;
 	while (i < MCsockets.GetCount())
 		if (!MCsockets[i]->waiting && MCsockets[i]->fd == 0
@@ -152,11 +111,11 @@ real8 IO_cleansockets(real8 ctime)
 			        || (s->revents != NULL && ctime > s->revents->timeout)))
 			{
 				if (!s->connected)
-					s->timeout = ctime  + MCsockettimeout;
+					s->timeout = ctime  + MCNetworkConnectionSettings() . socket_timeout;
 				if (s->revents != NULL)
-					s->revents->timeout = ctime + MCsockettimeout;
+					s->revents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
 				if (s->wevents != NULL)
-					s->wevents->timeout = ctime + MCsockettimeout;
+					s->wevents->timeout = ctime + MCNetworkConnectionSettings() . socket_timeout;
                 
                 if (s->object.IsValid())
                     MCscreen->delaymessage(s->object, MCM_socket_timeout, MCNameGetString(s->name));
@@ -341,24 +300,31 @@ IO_stat IO_write_int1(int1 dest, IO_handle stream)
 	return MCS_write(&dest, sizeof(int1), 1, stream);
 }
 
-void IO_iso_to_mac(char *string, uint4 len)
+static bool s_is_other_charset = false;
+
+void IO_set_charset(uint1 p_charset)
 {
-	uint1 *sptr = (uint1 *)string;
-	while (len--)
-	{
-		*sptr = MCisotranslations[*sptr];
-		sptr++;
-	}
+	s_is_other_charset = p_charset != CHARSET;
 }
 
-void IO_mac_to_iso(char *string, uint4 len)
+bool IO_is_other_charset(void)
 {
-	uint1 *sptr = (uint1 *)string;
-	while (len--)
-	{
-		*sptr = MCmactranslations[*sptr];
-		sptr++;
-	}
+	return s_is_other_charset;
+}
+
+void IO_translate_text(char *x_text, uint32_t p_length)
+{
+	if (!s_is_other_charset)
+		return;
+
+#ifdef __MACROMAN__
+	const uint1 *t_translations = MCisotranslations;
+#else
+	const uint1 *t_translations = MCmactranslations;
+#endif
+	uint1 *t_text = (uint1 *)x_text;
+	for (uint32_t i = 0; i < p_length; i++)
+		t_text[i] = t_translations[t_text[i]];
 }
 
 MCStringEncoding MCS_file_to_string_encoding(MCFileEncodingType p_encoding)
@@ -456,15 +422,8 @@ IO_stat IO_read_string_legacy_full(char *&r_string, uint32_t &r_length, IO_handl
 		if (p_includes_null)
 			(*t_string)[t_length] = '\0';
 
-		if (MCtranslatechars && p_translate)
-		{
-#ifdef __MACROMAN__
-			IO_iso_to_mac(*t_string, t_length);
-#else
-			IO_mac_to_iso(*t_string, t_length);
-#endif
-			
-		}
+		if (p_translate)
+			IO_translate_text(*t_string, t_length);
 	}
 	
 	r_string = t_string.Release();

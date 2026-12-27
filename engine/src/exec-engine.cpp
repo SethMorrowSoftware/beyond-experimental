@@ -27,6 +27,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "templateobjects.h"
+#include "menustate.h"
+#include "messagepath.h"
+#include "engine-settings.h"
+#include "callstack.h"
 #include "scriptpt.h"
 #include "mode.h"
 #include "handler.h"
@@ -56,6 +61,108 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "libscript/script.h"
 
 #include "license.h"
+
+#include <signal.h>
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: what scripts set for scripts, and what stops one (engine-settings.h)
+static MCScriptSettings s_scripts;
+static bool s_interrupted = false;
+static volatile sig_atomic_t s_aborted = 0;
+static volatile sig_atomic_t s_quitting = 0;
+static int32_t s_exit_status = 0;
+
+void MCEngineInitializeSettings(void)
+{
+	s_scripts = MCScriptSettings();
+	s_interrupted = false;
+	s_aborted = 0;
+	s_quitting = 0;
+	s_exit_status = 0;
+}
+
+const MCScriptSettings& MCEngineScriptSettings(void)
+{
+	return s_scripts;
+}
+
+void MCEngineChangeExplicitVariables(bool p_value)
+{
+	s_scripts . explicit_variables = p_value;
+}
+
+void MCEngineChangeAllowInterrupts(bool p_value)
+{
+	s_scripts . allow_interrupts = p_value;
+}
+
+bool MCEngineInterruptScript(void)
+{
+	if (s_scripts . allow_interrupts && MCdefaultstackptr && !MCdefaultstackptr -> cantabort())
+		return true;
+	s_interrupted = true;
+	return false;
+}
+
+bool MCEngineIsInterrupted(void)
+{
+	return s_interrupted;
+}
+
+void MCEngineSetIsInterrupted(bool p_value)
+{
+	s_interrupted = p_value;
+}
+
+void MCEngineAbortScripts(void)
+{
+	s_aborted = 1;
+}
+
+bool MCEngineAreScriptsAborted(void)
+{
+	return s_aborted != 0;
+}
+
+void MCEngineEndAbort(void)
+{
+	s_aborted = 0;
+}
+
+void MCEngineQuit(void)
+{
+	s_quitting = 1;
+}
+
+void MCEngineQuitAndExitHandlers(void)
+{
+	MCEngineQuit();
+	MCexitall = True;
+	MCtracestackptr = nil;
+	MCtraceabort = True;
+	MCtracereturn = True;
+}
+
+bool MCEngineIsQuitting(void)
+{
+	return s_quitting != 0;
+}
+
+void MCEngineCancelQuit(void)
+{
+	s_quitting = 0;
+}
+
+void MCEngineSetExitStatus(int32_t p_status)
+{
+	s_exit_status = p_status;
+}
+
+int32_t MCEngineGetExitStatus(void)
+{
+	return s_exit_status;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -446,7 +553,7 @@ bool MCEngineListObjectIds(MCExecContext& ctxt, MCObjectList *p_objects, MCListR
 void MCEngineEvalBackScripts(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (MCEngineListObjectIds(ctxt, MCbackscripts, &t_list) &&
+	if (MCEngineListObjectIds(ctxt, MCMessagePathGetScripts(false), &t_list) &&
 		MCListCopyAsString(*t_list, r_string))
 		return;
 
@@ -456,7 +563,7 @@ void MCEngineEvalBackScripts(MCExecContext& ctxt, MCStringRef& r_string)
 void MCEngineEvalFrontScripts(MCExecContext& ctxt, MCStringRef& r_string)
 {
 	MCAutoListRef t_list;
-	if (MCEngineListObjectIds(ctxt, MCfrontscripts, &t_list) &&
+	if (MCEngineListObjectIds(ctxt, MCMessagePathGetScripts(true), &t_list) &&
 		MCListCopyAsString(*t_list, r_string))
 		return;
 
@@ -478,7 +585,7 @@ void MCEngineEvalPendingMessages(MCExecContext& ctxt, MCStringRef& r_string)
 
 void MCEngineEvalInterrupt(MCExecContext& ctxt, bool& r_bool)
 {
-	r_bool = MCinterrupt == True;
+	r_bool = s_interrupted;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -815,13 +922,8 @@ void MCEngineExecQuit(MCExecContext& ctxt, integer_t p_retcode)
     }
 #endif
 
-	MCretcode = p_retcode;
-	MCquit = True;
-	MCquitisexplicit = True;
-	MCexitall = True;
-	MCtracestackptr = nil;
-	MCtraceabort = True;
-	MCtracereturn = True;
+	MCEngineSetExitStatus(p_retcode);
+	MCEngineQuitAndExitHandlers();
 }
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -839,34 +941,19 @@ void MCEngineExecInsertScriptOfObjectInto(MCExecContext& ctxt, MCObject *p_scrip
 		ctxt . LegacyThrow(EE_INSERT_BADTARGET);
 		return;
 	}
-	MCObjectList *&listptr = p_in_front ? MCfrontscripts : MCbackscripts;
-	p_script->removefrom(listptr);
-	MCObjectList *olptr = new (nothrow) MCObjectList(p_script);
-	olptr->insertto(listptr);
+	MCMessagePathInsertScript(p_script, p_in_front);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCEngineExecRemoveAllScriptsFrom(MCExecContext& ctxt, bool p_in_front)
 {
-	MCObjectList *listptr = p_in_front ? MCfrontscripts : MCbackscripts;
-
-	// There is a list only once a script has been inserted.
-	if (listptr == nullptr)
-		return;
-
-	MCObjectList *lptr = listptr;
-	do
-	{
-		lptr->setremoved(True);
-		lptr = lptr->next();
-	}
-	while (lptr != listptr);
+	MCMessagePathRemoveAllScripts(p_in_front);
 }
 
 void MCEngineExecRemoveScriptOfObjectFrom(MCExecContext& ctxt, MCObject *p_script, bool p_in_front)
 {
-	p_script->removefrom(p_in_front ? MCfrontscripts : MCbackscripts);
+	MCMessagePathRemoveScript(p_script, p_in_front);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -876,7 +963,7 @@ void MCEngineExecWaitFor(MCExecContext& ctxt, double p_delay, int p_units, bool 
 	MCU_play();
 	if (p_units == F_UNDEFINED)
 	{
-		if (MCscreen->wait(p_delay, p_messages, p_messages) || MCabortscript)
+		if (MCscreen->wait(p_delay, p_messages, p_messages) || MCEngineAreScriptsAborted())
 			ctxt . LegacyThrow(EE_WAIT_ABORT);
 		return;
 	}
@@ -975,21 +1062,7 @@ void MCEngineExecDeleteVariableChunks(MCExecContext& ctxt, MCVariableChunkPtr *p
 
 void MCEngineExecStartUsingStack(MCExecContext& ctxt, MCStack *p_stack)
 {
-	uint2 i = MCnusing;
-	while (i--)
-		if (MCusing[i] == p_stack)
-		{
-			MCnusing--;
-			while (i < MCnusing)
-			{
-				MCusing[i] = MCusing[i + 1];
-				i++;
-			}
-			break;
-		}
-
-	MCU_realloc((char **)&MCusing, MCnusing, MCnusing + 1, sizeof(MCStack *));
-	MCusing[MCnusing++] = p_stack;
+	MCMessagePathStartUsing(p_stack);
 	if (p_stack->message(MCM_library_stack) != ES_ERROR)
 		return;
 
@@ -1019,18 +1092,7 @@ void MCEngineExecStartUsingStackByName(MCExecContext& ctxt, MCStringRef p_name)
 
 void MCEngineExecStopUsingStack(MCExecContext& ctxt, MCStack *p_stack)
 {
-	uint2 i = MCnusing;
-	while (i--)
-		if (MCusing[i] == p_stack)
-		{
-			MCnusing--;
-			while (i < MCnusing)
-			{
-				MCusing[i] = MCusing[i + 1];
-				i++;
-			}
-			break;
-		}
+	MCMessagePathStopUsing(p_stack);
 	p_stack->message(MCM_release_stack);
 }
 
@@ -1093,7 +1155,7 @@ Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNam
 	}
 
 	// Dispatch the message
-	t_stat = MCU_dofrontscripts((Handler_type)p_handler_type, p_message, p_parameters);
+	t_stat = MCMessagePathHandleInFront((Handler_type)p_handler_type, p_message, p_parameters);
 	Boolean olddynamic = MCdynamicpath;
 	MCdynamicpath = MCdynamiccard.IsValid();
 	if (t_stat == ES_PASS || t_stat == ES_NOT_HANDLED)
@@ -1602,62 +1664,61 @@ void MCEngineGetScriptParsingErrors(MCExecContext& ctxt, MCStringRef &r_value)
 
 void MCEngineGetAllowInterrupts(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCallowinterrupts == True;
+	r_value = s_scripts . allow_interrupts;
 }
 
 void MCEngineSetAllowInterrupts(MCExecContext& ctxt, bool p_value)
 {
-	MCallowinterrupts = p_value ? True : False;
+	s_scripts . allow_interrupts = p_value;
 }
 
 void MCEngineGetExplicitVariables(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCexplicitvariables == True;
+	r_value = s_scripts . explicit_variables;
 }
 
 void MCEngineSetExplicitVariables(MCExecContext& ctxt, bool p_value)
 {
-	MCexplicitvariables = p_value ? True : False;
+	s_scripts . explicit_variables = p_value;
 }
 
 void MCEngineGetPreserveVariables(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCpreservevariables == True;
+	r_value = s_scripts . preserve_variables;
 }
 
 void MCEngineSetPreserveVariables(MCExecContext& ctxt, bool p_value)
 {
-	MCpreservevariables = p_value ? True : False;
+	s_scripts . preserve_variables = p_value;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
 void MCEngineGetStackLimit(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCpendingstacklimit;
+	r_value = MCCallStackGetNextSize();
 }
 
 void MCEngineGetEffectiveStackLimit(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCstacklimit;
+	r_value = MCCallStackGetSize();
 }
 
 void MCEngineSetStackLimit(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCpendingstacklimit = p_value;
+	MCCallStackSetNextSize(p_value);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
 void MCEngineGetSecureMode(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCsecuremode == MC_SECUREMODE_ALL;
+	r_value = MCSecureModeGetRemoved() == MC_SECUREMODE_ALL;
 }
 
 void MCEngineSetSecureMode(MCExecContext& ctxt, bool p_value)
 {
-	MCnofiles = True;
-	MCsecuremode = MC_SECUREMODE_ALL;
+	MCSecureModeRemoveAll();
 }
 
 void MCEngineGetSecurityCategories(MCExecContext& ctxt, intset_t& r_value)
@@ -1667,32 +1728,26 @@ void MCEngineGetSecurityCategories(MCExecContext& ctxt, intset_t& r_value)
 
 void MCEngineGetSecurityPermissions(MCExecContext& ctxt, intset_t& r_value)
 {
-	r_value = ~MCsecuremode;
+	r_value = ~MCSecureModeGetRemoved();
 }
 
 void MCEngineSetSecurityPermissions(MCExecContext& ctxt, intset_t p_value)
 {
 	// MW-2013-11-05: [[ Bug 11114 ]] Reinstate ability to set the securityPermissions.
-    MCsecuremode |= (~p_value) & MC_SECUREMODE_ALL;
+	MCSecureModeRemove(~p_value);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
 void MCEngineGetRecursionLimit(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCrecursionlimit;
+	r_value = MCCallStackGetRecursionLimit();
 }
 
 void MCEngineSetRecursionLimit(MCExecContext& ctxt, uinteger_t p_value)
 {
-	Exec_stat t_stat;
-
-	MCrecursionlimit = p_value;
-#ifdef _WINDOWS
-	MCrecursionlimit = MCU_min(MCstacklimit - MC_UNCHECKED_STACKSIZE, MCU_max(MCrecursionlimit, MCU_max(MC_UNCHECKED_STACKSIZE, MCU_abs(MCstackbottom - (char *)&t_stat) * 3)));
-#else
-	MCrecursionlimit = MCU_max(MCrecursionlimit, MCU_abs(MCstackbottom - (char *)&t_stat) * 3); // fudge to 3x current stack depth
-#endif
+	char t_here;
+	MCCallStackSetRecursionLimit(p_value, &t_here);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1713,14 +1768,14 @@ void MCEngineGetStacksInUse(MCExecContext& ctxt, MCStringRef &r_value)
 	MCAutoListRef t_list;
 	t_success = MCListCreateMutable('\n', &t_list);
 
-	int2 i;
-	i = MCnusing;
+	uindex_t i;
+	i = MCMessagePathCountStacksInUse();
 	while (i--)
 	{
 		if (t_success)
 		{
 			MCAutoValueRef t_stack_name;
-			MCusing[i] -> names(P_SHORT_NAME, &t_stack_name);
+			MCMessagePathGetStackInUse(i) -> names(P_SHORT_NAME, &t_stack_name);
 			t_success = MCListAppend(*t_list, *t_stack_name);
 		}
 	}
@@ -1786,40 +1841,40 @@ void MCEngineEvalTemplateAsObject(MCExecContext& ctxt, uinteger_t p_template_typ
     switch ((Dest_type) p_template_type)
     {
         case DT_STACK:
-            t_object = (MCObject *)MCtemplatestack;
+            t_object = (MCObject *)MCTemplatesGetStack();
             break;
         case DT_AUDIO_CLIP:
-            t_object = (MCObject *)MCtemplateaudio;
+            t_object = (MCObject *)MCTemplatesGetAudioClip();
             break;
         case DT_VIDEO_CLIP:
-            t_object = (MCObject *)MCtemplatevideo;
+            t_object = (MCObject *)MCTemplatesGetVideoClip();
             break;
         case DT_GROUP:
-            t_object = (MCObject *)MCtemplategroup;
+            t_object = (MCObject *)MCTemplatesGetGroup();
             break;
         case DT_CARD:
-            t_object = (MCObject *)MCtemplatecard;
+            t_object = (MCObject *)MCTemplatesGetCard();
             break;
         case DT_BUTTON:
-            t_object = (MCObject *)MCtemplatebutton;
+            t_object = (MCObject *)MCTemplatesGetButton();
             break;
         case DT_FIELD:
-            t_object = (MCObject *)MCtemplatefield;
+            t_object = (MCObject *)MCTemplatesGetField();
             break;
         case DT_IMAGE:
-            t_object = (MCObject *)MCtemplateimage;
+            t_object = (MCObject *)MCTemplatesGetImage();
             break;
         case DT_SCROLLBAR:
-            t_object = (MCObject *)MCtemplatescrollbar;
+            t_object = (MCObject *)MCTemplatesGetScrollbar();
             break;
         case DT_PLAYER:
-            t_object = (MCObject *)MCtemplateplayer;
+            t_object = (MCObject *)MCTemplatesGetPlayer();
             break;
         case DT_GRAPHIC:
-            t_object = (MCObject *)MCtemplategraphic;
+            t_object = (MCObject *)MCTemplatesGetGraphic();
             break;
         case DT_EPS:
-            t_object = (MCObject *)MCtemplateeps;
+            t_object = (MCObject *)MCTemplatesGetEPS();
             break;
         default:
             break;
@@ -1851,9 +1906,11 @@ void MCEngineEvalMeAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 
 void MCEngineEvalMenuObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
 {
-    if (MCmenuobjectptr)
+    MCObject *t_object;
+    t_object = MCMenusGetMenuObject();
+    if (t_object != nil)
     {
-        r_object . object = MCmenuobjectptr;
+        r_object . object = t_object;
         r_object . part_id = 0;
         return;
     }
@@ -2058,17 +2115,53 @@ void MCEngineEvalIsNotStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, boo
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: the command that started the engine, which scripts read and
+// nothing changes from the engine's start to its end
+static MCStringRef s_command_name = nil;
+static MCArrayRef s_command_arguments = nil;
+
+bool MCEngineOpenCommandLine(int argc, MCStringRef argv[])
+{
+	s_command_name = nil;
+	s_command_arguments = nil;
+	if (!MCModeHasCommandLineArguments())
+	{
+		s_command_name = MCValueRetain(kMCEmptyString);
+		s_command_arguments = MCValueRetain(kMCEmptyArray);
+		return true;
+	}
+
+	s_command_name = MCValueRetain(argv[0]);
+	if (!MCArrayCreateMutable(s_command_arguments))
+		return false;
+
+	// We build a 1-based numeric array.
+	for (index_t i = 1; i < argc; i++)
+		if (!MCArrayStoreValueAtIndex(s_command_arguments, i, argv[i]))
+			return false;
+
+	return true;
+}
+
+void MCEngineCloseCommandLine(void)
+{
+	MCValueRelease(s_command_name);
+	s_command_name = nil;
+	MCValueRelease(s_command_arguments);
+	s_command_arguments = nil;
+}
+
 void MCEngineEvalCommandName(MCExecContext& ctxt, MCStringRef& r_result)
 {
-    if (MCcommandname != nullptr)
-        r_result = MCValueRetain(MCcommandname);
+    if (s_command_name != nullptr)
+        r_result = MCValueRetain(s_command_name);
     else
         r_result = MCValueRetain(kMCEmptyString);
 }
 
 void MCEngineEvalCommandArguments(MCExecContext& ctxt, MCArrayRef& r_result)
 {
-    r_result = MCValueRetain(MCcommandarguments);
+    r_result = MCValueRetain(s_command_arguments);
 }
 
 void MCEngineEvalCommandArgumentAtIndex(MCExecContext& ctxt, uinteger_t t_index, MCStringRef& r_result)
@@ -2081,7 +2174,7 @@ void MCEngineEvalCommandArgumentAtIndex(MCExecContext& ctxt, uinteger_t t_index,
     
     MCStringRef t_result = nullptr;
     // If the index > argument count then we return empty
-    if (!MCArrayFetchValueAtIndex(MCcommandarguments, t_index, (MCValueRef&)t_result))
+    if (!MCArrayFetchValueAtIndex(s_command_arguments, t_index, (MCValueRef&)t_result))
         t_result = kMCEmptyString;
 
     r_result = MCValueRetain(t_result);

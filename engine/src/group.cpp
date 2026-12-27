@@ -55,6 +55,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mctheme.h"
 #include "globals.h"
+#include "inputstate.h"
+#include "menustate.h"
+#include "dragdrop.h"
+#include "templateobjects.h"
+#include "interface-settings.h"
 
 #include "context.h"
 #include "exec.h"
@@ -367,6 +372,9 @@ void MCGroup::open()
 		MCControl *cptr = controls;
 		do
 		{
+			// (A shared group that relayer has put in here may have been on another card)
+			if (cptr->gettype() == CT_GROUP)
+				cptr->setparent(this);
 			cptr->open();
 			cptr = cptr->next();
 		}
@@ -563,7 +571,7 @@ Boolean MCGroup::kdown(MCStringRef p_string, KeySym key)
 		switch (key)
 		{
 		case XK_Tab:
-			if (MCmodifierstate & MS_SHIFT)
+			if (MCInputGetModifiers() & MS_SHIFT)
 				getcard()->kfocusprev(False);
 			else
 				getcard()->kfocusnext(False);
@@ -623,7 +631,7 @@ void MCGroup::mdrag(void)
 	else
 	{
 		message(MCM_drag_start);
-		MCdragtargetptr = this;
+		MCDragDropSetCandidate(this);
 	}
 }
 
@@ -827,7 +835,7 @@ Boolean MCGroup::mdown(uint2 which)
     if (tool == T_BROWSE && sbdown(which, hscrollbar, vscrollbar))
         return True;
     
-    if (tool == T_POINTER && (!mfocused.IsValid() || !MCselectgrouped || getflag(F_SELECT_GROUP)))
+    if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
 		if (which == Button1)
 		{
@@ -887,7 +895,7 @@ Boolean MCGroup::mup(uint2 which, bool p_release)
 	if (sbup(which, hscrollbar, vscrollbar))
 		return True;
 	Tool tool = getstack()->gettool(this);
-	if (tool == T_POINTER && (!mfocused.IsValid() || !MCselectgrouped || getflag(F_SELECT_GROUP)))
+	if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
 		if (which == Button1)
 		{
@@ -931,7 +939,7 @@ Boolean MCGroup::doubledown(uint2 which)
 		return True;
 
 	Tool tool = getstack() -> gettool(this);
-	if (tool == T_POINTER && (!mfocused.IsValid() || !MCselectgrouped || getflag(F_SELECT_GROUP)))
+	if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
 		message_with_args(MCM_mouse_double_down, which);
 		return True;
@@ -958,7 +966,7 @@ Boolean MCGroup::doubleup(uint2 which)
 		return True;
 	
 	Tool tool = getstack() -> gettool(this);
-	if (tool == T_POINTER && (!mfocused.IsValid() || !MCselectgrouped || getflag(F_SELECT_GROUP)))
+	if (tool == T_POINTER && (!mfocused.IsValid() || !MCInterfaceControlSettings() . select_grouped_controls || getflag(F_SELECT_GROUP)))
 	{
 		message_with_args(MCM_mouse_double_up, which);
 		return True;
@@ -1053,14 +1061,14 @@ void MCGroup::applyrect(const MCRectangle &nrect)
 
 void MCGroup::removereferences()
 {
-    if (MCmenubar.IsBoundTo(this))
+    if (MCMenusGetMenubar() == this)
     {
-        MCmenubar = nil;
+        MCMenusSetMenubar(nil);
         MCscreen->updatemenubar(True);
     }
-    if (MCdefaultmenubar.IsBoundTo(this))
+    if (MCMenusGetDefaultMenubar() == this)
     {
-        MCdefaultmenubar = nil;
+        MCMenusSetDefaultMenubar(nil);
         MCscreen->updatemenubar(True);
     }
     if (controls != NULL)
@@ -1175,13 +1183,18 @@ MCControl *MCGroup::doclone(Boolean attach, Object_pos p, bool p_copy_ids, bool 
 	newgroup = new (nothrow) MCGroup(*this, p_copy_ids);
 
 	if (attach)
-	{
-		newgroup->attach(p, invisible);
-		MCObjectKeeper t_keeper(newgroup);
-		getcard()->message(MCM_new_background);
-	}
+		newgroup->attachnew(p, invisible);
 	
 	return newgroup;
+}
+
+void MCGroup::attachnew(Object_pos p, bool invisible)
+{
+	MCObjectKeeper t_keeper(this);
+	MCStackHandle t_stack = getstack();
+	attach(p, invisible);
+	if (t_stack.IsValid())
+		t_stack->getcard()->message(MCM_new_background);
 }
 
 // MW-2011-08-09: This is called by MCControl::attach to ensure that all the
@@ -1824,31 +1837,90 @@ MCControl *MCGroup::getchildbyname(MCNameRef p_name, Chunk_term p_object_type)
 void MCGroup::makegroup(MCControl *newcontrols, MCObject *newparent)
 {
 	// (The stack that the group was ungrouped in may be gone)
-	if (!parent || parent->getstack() != newparent->getstack())
-		obj_id = newparent->getstack()->newid();
+	MCStack *t_stack = newparent->getstack();
+	MCStack *t_old_stack = parent ? parent->getstack() : nullptr;
+	if (t_old_stack != t_stack)
+	{
+		if (t_old_stack != nullptr)
+		{
+			t_old_stack->removefromcards(this);
+			t_old_stack->uncacheobjectbyid(this);
+		}
+		obj_id = t_stack->newid();
+	}
+	else if (!isshared() && t_stack->isoncards(this))
+		// (It was made the group of one card since, and that is not the one it comes to)
+		setflag(True, F_GROUP_SHARED);
 	parent = newparent;
 	setcontrols(newcontrols);
+	// (Another card that it was on may show it)
+	if (opened && controls != NULL)
+	{
+		MCControl *cptr = controls;
+		do
+		{
+			while (cptr->getopened() < opened)
+				cptr->open();
+			cptr = cptr->next();
+		}
+		while (cptr != controls);
+	}
 	computeminrect(False);
 	attach(OP_NONE, false);
 	if (!isdeleted() && parent->gettype() == CT_CARD)
 		getcard()->relayer(this, number);
 }
 
+MCGroup *MCGroup::s_ungrouped = NULL;
+
+void MCGroup::initializeungrouped(void)
+{
+	s_ungrouped = NULL;
+}
+
+void MCGroup::deleteungrouped(void)
+{
+	while (s_ungrouped != NULL)
+	{
+		MCControl *gptr = s_ungrouped->remove(s_ungrouped);
+		gptr->removereferences();
+		delete gptr;
+	}
+}
+
+MCGroup *MCGroup::takeungroupedornew(void)
+{
+	if (s_ungrouped == NULL)
+		return (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
+	return (MCGroup *)s_ungrouped->remove(s_ungrouped);
+}
+
+void MCGroup::keepasungrouped(void)
+{
+	insertto(s_ungrouped);
+}
+
 bool MCGroup::takefromungrouped(void)
 {
-	MCGroup *t_group = MCsavegroupptr;
+	MCGroup *t_group = s_ungrouped;
 	if (t_group != NULL)
 		do
 		{
 			if (t_group == this)
 			{
-				remove(MCsavegroupptr);
+				remove(s_ungrouped);
 				return true;
 			}
 			t_group = t_group->next();
 		}
-		while (t_group != MCsavegroupptr);
+		while (t_group != s_ungrouped);
 	return false;
+}
+
+void MCGroup::rejoinstack(void)
+{
+	if (takefromungrouped())
+		getstack()->appendcontrol(this);
 }
 
 MCControl *MCGroup::getcontrols()
@@ -1862,6 +1934,7 @@ void MCGroup::setcontrols(MCControl *newcontrols)
 	controls = newcontrols;
 	if (controls != NULL)
 	{
+		rejoinstack();
 		MCControl *cptr = controls;
 		do
 		{
@@ -1883,6 +1956,7 @@ void MCGroup::setcontrols(MCControl *newcontrols)
 //   make sure it, also, is opened the appropriate number of times.
 void MCGroup::appendcontrol(MCControl *newcontrol)
 {
+	rejoinstack();
 	newcontrol->appendto(controls);
 	computeminrect(False);
 	if (opened)
@@ -2289,9 +2363,9 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	bool t_is_opaque;
 	t_is_opaque = false;
 
-	if (MCcurtheme != NULL &&
+	if (MCThemeGetCurrent() != NULL &&
 		getstack() -> hasmenubar() && hasname(getstack() -> getmenubar()) &&
-		MCcurtheme -> drawmenubarbackground(dc, dirty, getrect(), MCmenubar == this))
+		MCThemeGetCurrent() -> drawmenubarbackground(dc, dirty, getrect(), MCMenusGetMenubar() == this))
 	{
 		// MW-2009-06-14: Vista menu backgrounds are assumed opaque
 		t_is_opaque = true;
@@ -2299,10 +2373,10 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	else if (flags & F_OPAQUE)
 	{
 		uint2 i;
-		if (MCcurtheme && borderwidth == DEFAULT_BORDER &&
+		if (MCThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
 		        !getcindex(DI_BACK, i) && !getpindex(DI_BACK, i) &&
 		        flags & F_SHOW_BORDER && borderwidth && flags & F_3D &&
-		        MCcurtheme->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME) )
+		        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME) )
 		{
 			// MW-2009-06-14: It appears that themed group borders are never opaque
 			//   but this needs to be verified on the different platforms.
@@ -2310,8 +2384,8 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 		}
 		else
 		{
-			if (MCcurtheme == NULL || !getstack() -> ismetal() ||
-				!MCcurtheme -> drawmetalbackground(dc, dirty, rect, this))
+			if (MCThemeGetCurrent() == NULL || !getstack() -> ismetal() ||
+				!MCThemeGetCurrent() -> drawmetalbackground(dc, dirty, rect, this))
 			{
 				setforeground(dc, DI_BACK, False);
 				// IM-2014-04-16: [[ Bug 12044 ]] The sprite background should fill the whole redraw area. 
@@ -2389,9 +2463,9 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 void MCGroup::drawthemegroup(MCDC *dc, const MCRectangle &dirty, Boolean drawframe)
 {
 	MCRectangle trect = rect;
-	if (MCcurtheme && borderwidth == DEFAULT_BORDER &&
+	if (MCThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
 	        flags & F_SHOW_BORDER && borderwidth && flags & F_3D &&
-	        MCcurtheme->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
+	        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
 	{
 		Boolean showtextlabel = flags & F_SHOW_NAME && (!isunnamed() || !MCStringIsEmpty(label));
 		MCRectangle textrect;
@@ -2423,7 +2497,7 @@ void MCGroup::drawthemegroup(MCDC *dc, const MCRectangle &dirty, Boolean drawfra
 		else
 			winfo.type = parent->gettype() == CT_GROUP && parent->getflag(F_SHOW_BORDER) ?  WTHEME_TYPE_SECONDARYGROUP_FRAME: WTHEME_TYPE_GROUP_FRAME;
 		if (!(flags & F_OPAQUE && drawframe))
-			MCcurtheme->drawwidget(dc, winfo, trect);
+			MCThemeGetCurrent()->drawwidget(dc, winfo, trect);
 		if (showtextlabel && drawframe)
 		{
 			setforeground(dc, DI_FORE, False);
@@ -2434,9 +2508,9 @@ void MCGroup::drawthemegroup(MCDC *dc, const MCRectangle &dirty, Boolean drawfra
 
 void MCGroup::drawbord(MCDC *dc, const MCRectangle &dirty)
 {
-	if (MCcurtheme && borderwidth == DEFAULT_BORDER &&
+	if (MCThemeGetCurrent() && borderwidth == DEFAULT_BORDER &&
 	        flags & F_SHOW_BORDER && borderwidth && flags & F_3D &&
-	        MCcurtheme->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
+	        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))
 	{
 		drawthemegroup(dc, rect,True);
 	}
@@ -2621,6 +2695,27 @@ IO_stat MCGroup::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 	return t_stat;
 }
 
+MCPoint MCGroupSaveOffset::s_offset = {0, 0};
+
+MCGroupSaveOffset::MCGroupSaveOffset(void)
+	: m_before(s_offset)
+{
+	s_offset . x = 0;
+	s_offset . y = 0;
+}
+
+MCGroupSaveOffset::MCGroupSaveOffset(int2 p_scroll_x, int2 p_scroll_y)
+	: m_before(s_offset)
+{
+	s_offset . x += p_scroll_x;
+	s_offset . y += p_scroll_y;
+}
+
+MCGroupSaveOffset::~MCGroupSaveOffset(void)
+{
+	s_offset = m_before;
+}
+
 // OXT-Beyond: Before 7.0 the label of a group is a native one or UTF-16.
 //   Nothing marked a group that needs UTF-16, so the letters of its label that
 //   are not native became '?'.
@@ -2677,18 +2772,14 @@ IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 			return stat;
 	}
 	
-	// MW-2012-02-22: [[ NoScrollSave ]] Save the old group offset, and apply the
-	//   delta required by this group.
-	MCPoint t_old_offset;
-	t_old_offset = MCgroupedobjectoffset;
-	MCgroupedobjectoffset . y += scrolly;
-	MCgroupedobjectoffset . x += scrollx;
+	// MW-2012-02-22: [[ NoScrollSave ]] Apply the delta required by this group.
+	MCGroupSaveOffset t_offset(scrollx, scrolly);
 	if (flags & F_BOUNDING_RECT)
 	{
 		// MW-2012-02-22: [[ NoScrollSave ]] Adjust the minrect by the group offset.
-		if ((stat = IO_write_int2(minrect.x + MCgroupedobjectoffset . x, stream)) != IO_NORMAL)
+		if ((stat = IO_write_int2(minrect.x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
 			return stat;
-		if ((stat = IO_write_int2(minrect.y + MCgroupedobjectoffset . y, stream)) != IO_NORMAL)
+		if ((stat = IO_write_int2(minrect.y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
 			return stat;
 		if ((stat = IO_write_uint2(minrect.width, stream)) != IO_NORMAL)
 			return stat;
@@ -2718,10 +2809,6 @@ IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 		}
 		while (cptr != controls);
 	}
-	// MW-2012-02-22: [[ NoScrollSave ]] Restore the previous setting of the object
-	//   offset.
-	MCgroupedobjectoffset = t_old_offset;
-
 	if ((stat = IO_write_uint1(OT_GROUPEND, stream)) != IO_NORMAL)
 		return stat;
 	return IO_NORMAL;
@@ -3106,6 +3193,7 @@ void MCGroup::relayercontrol_remove(MCControl *p_control)
 
 void MCGroup::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 {
+	rejoinstack();
 	p_control -> setparent(this);
 
 	if (p_target == nil)

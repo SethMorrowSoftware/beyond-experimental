@@ -39,6 +39,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "redraw.h"
 #include "region.h"
 #include "globals.h"
+#include "inputstate.h"
+#include "interface-settings.h"
 #include "context.h"
 
 
@@ -251,8 +253,7 @@ bool MCStackRenderEffect(MCStackSurface *p_target, MCRegionRef p_region, void *p
 void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 {
 	// Get the list of effects.
-	MCEffectList *t_effects = MCcur_effects;
-	MCcur_effects = NULL;
+	MCEffectList *t_effects = MCEffectsTake();
 
 	// If the window isn't opened or hasn't been attached (plugin) or if we have no
 	// snapshot to use, this is a no-op.
@@ -328,7 +329,7 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 	while(t_effects != nil)
 	{
 		uint32_t t_duration;
-		t_duration = MCU_max(1, MCeffectrate / (t_effects -> speed - VE_VERY));
+		t_duration = MCU_max(1, MCInterfaceRateSettings() . effect_rate / (t_effects -> speed - VE_VERY));
 		if (t_effects -> type == VE_DISSOLVE)
 			t_duration *= 2;
 		
@@ -441,15 +442,15 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 			if (acptr != NULL)
 			{
 				MCU_play_stop();
-				MCacptr = acptr;
+				MCAudioClip::setplaying(acptr);
 				MCU_play();
 #ifndef FEATURE_PLATFORM_AUDIO
-				if (MCacptr)
-					MCscreen->addtimer(MCacptr, MCM_internal, PLAY_RATE);
+				if (MCAudioClip::getplaying() != nil)
+					MCscreen->addtimer(MCAudioClip::getplaying(), MCM_internal, PLAY_RATE);
 #endif
 			}
 			
-			if (MCscreen->wait((real8)MCsyncrate / 1000.0, False, True))
+			if (MCscreen->wait((real8)MCInterfaceRateSettings() . sync_rate / 1000.0, False, True))
 			{
 				r_abort = True;
 				break;
@@ -1082,8 +1083,8 @@ Boolean zoomeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGI
 		                   0, 0, GXcopy);
 		delta = 1;
 		trect = MCU_reduce_rect(drect, Zoomsize >> 1);
-		startx = MCmousex - trect.x;
-		starty = MCmousey - trect.y;
+		startx = MCInputGetMouseX() - trect.x;
+		starty = MCInputGetMouseY() - trect.y;
 	}
 	uint2 newwidth;
 	uint2 newheight;
@@ -1136,7 +1137,7 @@ Boolean zoomeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGI
 	{
 		MCscreen->freepixmap(tpm);
 		MCscreen->setlineatts(0, LineSolid, CapButt, JoinBevel);
-		MCscreen->setbackground(MCzerocolor);
+		MCscreen->setbackground(MCscreen->zero_pixel);
 		MCscreen->copyarea(pixmap, window, 0, 0, 0, rect.width, rect.height,
 		                   0, 0, GXcopy);
 	}

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -24,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 #include "globals.h"
+#include "startup.h"
 #include "dispatch.h"
 #include "stack.h"
 #include "card.h"
@@ -219,7 +224,7 @@ static bool load_custom_font_file_into_buffer_from_path(MCStringRef p_path, MCDa
 	MCAutoStringRef t_font_path;
 	
 	if (t_success)
-		t_success = MCStringFormat(&t_font_path, "%@/%@%@", MCcmd, s_font_folder, p_path);
+		t_success = MCStringFormat(&t_font_path, "%@/%@%@", MCStartupGetEnginePath(), s_font_folder, p_path);
 	
 	return MCS_loadbinaryfile(*t_font_path, r_data);
 }

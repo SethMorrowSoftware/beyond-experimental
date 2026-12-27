@@ -28,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mcstring.h"
 #include "globals.h"
+#include "templateobjects.h"
 #include "mctheme.h"
 #include "util.h"
 #include "object.h"
@@ -73,7 +74,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 static bool AskPrintSystem(const char *p_option, MCStringRef& r_answer)
 {
     // As for a script's shell(), which this was
-    if ((MCsecuremode & MC_SECUREMODE_PROCESS) != 0)
+    if (!MCSecureModeCanStartProcesses())
         return false;
 
     MCAutoStringRef t_command;

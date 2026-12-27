@@ -4,6 +4,10 @@
 -- Seth Morrow (2026) and docmeth02 (2026); its Git history and CHANGELOG.md
 -- say what changed.
 
+-- OXT-Beyond: whether this row was last drawn as the chosen one, and in
+-- which colour (dvHilite), for when its eye or its lock is switched
+local sHilited, sHiliteColor
+
 on FillInData pDataA, pRow
    # Map pDataA values to physical controls...
    
@@ -266,7 +270,6 @@ setProp dvHilite[pHiliteColor] pBoolean
             set the backgroundColor of grc ("behaviorScriptLines" & i) of me to revIDEColor("dataView_scriptBadgeErrorBackgroundColor")
          end if
       end repeat
-      set the colorOverlay["color"] of image "groupIcon" of me to revIDEHilitedTextColor(pHiliteColor)
       set the foregroundColor of widget "icon" of group "disclosure" of me to revIDEColor("dataView_disclosureIconHiliteColor")
       set the foregroundColor of me to revIDEColor("dataView_disclosureIconHiliteColor")
    else
@@ -295,10 +298,15 @@ setProp dvHilite[pHiliteColor] pBoolean
          end if
       end repeat
       
-      set the colorOverlay of image "groupIcon" of me to empty
       set the foregroundColor of widget "icon" of group "disclosure" of me to revIDEColor("dataView_disclosureIconColor")
       set the foregroundColor of me to revIDEColor("dataView_disclosureIconColor")
    end if
+
+   -- OXT-Beyond: the row's small pictures and the line under it, for light
+   -- and dark rows and for the chosen one (the Project Browser's pbColorRow)
+   put pBoolean into sHilited
+   put pHiliteColor into sHiliteColor
+   pbColorRow the long id of me, pBoolean, pHiliteColor
 end dvHilite
 
 on mouseUp
@@ -383,11 +391,11 @@ on mouseDown pButton
 end mouseDown
 
 on toggleVisible
-   __SetBoolProp "visible", the icon of button "visible" of me is the id of image "visible_off" of card "templates" of this stack, true
+   __SetBoolProp "visible", pbPictureName(the long id of button "visible" of me) is "visible_off", true
 end toggleVisible
 
 on toggleCantSelect
-   __SetBoolProp "cantSelect", the icon of button "cantSelect" of me is the id of image "cantSelect_off" of card "templates" of this stack, true
+   __SetBoolProp "cantSelect", pbPictureName(the long id of button "cantSelect" of me) is "cantSelect_off", true
 end toggleCantSelect
 
 private command __SetBoolProp pProp, pValue, pUpdate
@@ -398,6 +406,8 @@ private command __SetBoolProp pProp, pValue, pUpdate
    end if
    set the tooltip of button pProp of me to "Set" && pProp && "to" && not pValue
    if pUpdate then
+      -- OXT-Beyond: in the colour that it has when it is on, or off
+      pbColorRow the long id of me, sHilited, sHiliteColor
       updateProperty the cObjectLongID of me, pProp, pValue
    end if
 end __SetBoolProp

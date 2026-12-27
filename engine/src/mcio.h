@@ -77,8 +77,6 @@ enum MCFileEncodingType
 ////////////////////////////////////////////////////////////////////////////////
 
 extern void IO_set_stream(IO_handle stream, char *newptr);
-extern bool IO_findfile(MCNameRef p_name, uindex_t& r_index);
-extern Boolean IO_closefile(MCNameRef name, bool *r_all_written = NULL);
 extern bool IO_findprocess(MCNameRef p_name, uindex_t& r_index);
 extern void IO_cleanprocesses();
 extern bool IO_findsocket(MCNameRef p_name, uindex_t& r_index);
@@ -126,8 +124,13 @@ extern bool IO_too_long_to_read(uint32_t p_length, IO_handle stream);
 extern IO_stat IO_read_uint2or4(uint4 *dest, IO_handle stream);
 extern IO_stat IO_write_uint2or4(uint4 dest, IO_handle stream);
 
-extern void IO_iso_to_mac(char *sptr, uint4 len);
-extern void IO_mac_to_iso(char *sptr, uint4 len);
+// OXT-Beyond: whose characters the native text of a stack file, or of a copied object, is.
+//   A byte before it says so, as CHARSET is this system's: a Mac's, or those of Windows and
+//   Linux. What is read then is translated where it is the other's
+extern void IO_set_charset(uint1 p_charset);
+extern bool IO_is_other_charset(void);
+//   Translates it if it is
+extern void IO_translate_text(char *x_text, uint32_t p_length);
 extern MCStringEncoding MCS_file_to_string_encoding(MCFileEncodingType p_encoding);
 
 extern IO_stat IO_read_mccolor(MCColor& r_color, IO_handle stream);

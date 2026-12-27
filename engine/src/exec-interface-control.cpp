@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -24,6 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "object.h"
 #include "stack.h"
 #include "cdata.h"
@@ -149,7 +154,7 @@ void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& s
 {
 	if (flags & F_HSCROLLBAR)
 	{
-		hsb = new (nothrow) MCScrollbar(*MCtemplatescrollbar);
+		hsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
 		hsb->setparent(this);
 		hsb->setflag(False, F_TRAVERSAL_ON);
 		hsb->setflag(flags & F_3D, F_3D);
@@ -185,7 +190,7 @@ void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& s
 {
 	if (flags & F_VSCROLLBAR)
 	{
-		vsb = new (nothrow) MCScrollbar(*MCtemplatescrollbar);
+		vsb = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
 		vsb->setparent(this);
 		vsb->setflag(False, F_TRAVERSAL_ON);
 		vsb->setflag(flags & F_3D, F_3D);

@@ -366,12 +366,10 @@ protected:
 		ASSERT_TRUE(MCInitialize());
 		m_raw = new TestRawClipboard(m_system);
 		m_clipboard = MCClipboard::Create(m_raw);
-		m_dragboard = MCdragboard;
 	}
 
 	void TearDown() override
 	{
-		MCdragboard = m_dragboard;
 		m_clipboard->Release();
 		EXPECT_EQ(0, TestItem::alive);
 		EXPECT_EQ(0, TestRawClipboard::alive);
@@ -379,11 +377,11 @@ protected:
 	}
 
 	// Another one in place of the clipboard
-	void use(TestRawClipboard *p_raw)
+	void use(TestRawClipboard *p_raw, bool p_is_dragboard = false)
 	{
 		m_clipboard->Release();
 		m_raw = p_raw;
-		m_clipboard = MCClipboard::Create(m_raw);
+		m_clipboard = MCClipboard::Create(m_raw, p_is_dragboard);
 	}
 
 	void other_program_copies(const std::string& p_text)
@@ -427,7 +425,6 @@ protected:
 	System m_system;
 	TestRawClipboard *m_raw;
 	MCClipboard *m_clipboard;
-	MCClipboard *m_dragboard;
 };
 
 TEST_F(clipboard, what_another_program_has_copied_is_there)
@@ -584,7 +581,7 @@ TEST_F(clipboard, private_data_stays_until_another_program_copies)
 // change of what another program dragged, which lost its data with that.
 TEST_F(clipboard, what_another_program_drags_is_not_taken_from_it)
 {
-	MCdragboard = m_clipboard;
+	use(new TestRawClipboard(m_system), true);
 	m_clipboard->Lock(true);
 	m_clipboard->Clear();
 

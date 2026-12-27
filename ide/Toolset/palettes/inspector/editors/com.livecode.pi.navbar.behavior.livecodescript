@@ -10,17 +10,54 @@
 -- light appearance and light in the dark one, where the icon could not be
 -- seen on the sheet on a Mac, and hardly on Linux (bwmilby, issue 568).
 -- The editor gives its widget the labels' black as its own colour. The
--- highlighted icon beside it is drawn in the highlight colour, as before.
+-- highlighted icon beside it is drawn in the highlight colour, as before,
+-- but on macOS: there that is the colour behind selected text, pale blue in
+-- the light appearance and dark blue in the dark one, and the icon could
+-- hardly be seen on the sheet. It is the widget's own blue there, and a
+-- lighter one on the dark sheet.
 -- (In the dark appearance the widget now draws a dark sheet with light
 -- labels, and its icons there in the labels' light colour whatever this
--- one: sheetPaint in extensions/widgets/navbar/navbar.lcb.)
+-- one: sheetPaint in extensions/widgets/navbar/navbar.lcb. On Linux, where
+-- the systemAppearance is always light, the editor asks for that sheet.)
 constant kSheetInk = "0,0,0"
+constant kHighlight = "10,95,244"
+constant kHighlightDark = "90,160,255"
 
 on editorInitialize
    set the editMode of widget 1 of me to true
    set the foregroundColor of widget 1 of me to kSheetInk
+   set the editModeDark of widget 1 of me to (the platform is "Linux" and navbarAppearance() is "dark")
+   set the hiliteColor of widget 1 of me to navbarHighlight()
    set the editorMinWidth of me to 300
 end editorInitialize
+
+-- "light" or "dark": the systemAppearance, and on Linux what the IDE's
+-- library says of the desktop's theme
+private function navbarAppearance
+   local tDark
+   if the platform is not "Linux" then return the systemAppearance
+   put false into tDark
+   try
+      put revIDEAppearanceIsDark() into tDark
+   catch tError
+      -- (the editor without the IDE, as in the engine's tests)
+   end try
+   if tDark then return "dark"
+   return "light"
+end navbarAppearance
+
+-- The widget's highlight colour: empty, the system's, but on macOS, and on
+-- the dark sheet of Linux, where a theme's is a blue for light words.
+-- (pAppearance and pPlatform answer for that appearance and system; empty
+-- is this desktop's.)
+function navbarHighlight pAppearance, pPlatform
+   if pPlatform is empty then put the platform into pPlatform
+   if pAppearance is empty then put navbarAppearance() into pAppearance
+   if pPlatform is "Linux" and pAppearance is "dark" then return kHighlightDark
+   if pPlatform is not "MacOS" then return empty
+   if pAppearance is "dark" then return kHighlightDark
+   return kHighlight
+end navbarHighlight
 
 on editorUpdate
    lock screen

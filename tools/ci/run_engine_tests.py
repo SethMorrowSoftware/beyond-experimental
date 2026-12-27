@@ -22,7 +22,7 @@ baseline of known ones.
   python tools/ci/run_engine_tests.py --bin DIR [--repo DIR]
       [--suite lcs|ext|lcb|compiler|parser|ide]... [--filter REGEX]
       [--baseline FILE] [--arch ARCH] [--update-baseline] [--timeout SECONDS]
-      [--symbols DIR]... [--log FILE] [--xvfb]
+      [--symbols DIR]... [--log FILE] [--xvfb] [--with-windows REGEX]
 
 --bin is a build output folder (win-x86_64-bin, linux-<arch>-bin, or on
 macOS the Release folder of _build/mac): the standalone engine
@@ -117,6 +117,12 @@ that starts for this one test, so that no other test, and nobody at this
 computer, shares its mouse and its clipboard. That is then the test's
 result. The tests of the clipboard run so without --desktop-tests too.
 
+A socket works in another way in a Windows engine with windows: a message to
+one of them tells of what can be done with it. --with-windows REGEX runs the
+tests whose "<suite>: <test>" matches a second time, by an engine with
+windows on this computer's own screen. That is a result of its own, and so
+is its entry in a baseline: the name ends with " (with windows)".
+
 Some tests reach the internet: they look up livecode.com and google.com and
 connect to them, or ask web servers for files. They skip themselves when
 the engine runs with OXT_TEST_NO_INTERNET=1 (tests/_testlib.livecodescript,
@@ -208,7 +214,7 @@ INTRUSIVE = (
 # Those that act on the clipboard alone, which is a test's own with --xvfb
 CLIPBOARD = (
     # set the clipboardData and the fullClipboardData
-    r'^lcs: core/engine/clipboard: ',
+    r'^lcs: core/engine/clipboards?: ',
     # copy and paste objects and cards
     r'^lcs: core/engine/clipboard-objects: ',
     r'^lcs: core/chunks/cut: TestCutVar$',
@@ -409,6 +415,11 @@ def run_process(cmd, cwd, env, timeout):
 # What a LiveCode Script test prints when it skips itself because the engine
 # has no windows (TestSkipIfNot "ui")
 NEEDS_WINDOWS = re.compile(r'(?m)^ok\b.*# SKIP test requires ui\s*$')
+
+
+# What the name of a test ends with that an engine with windows ran a second
+# time (--with-windows)
+WITH_WINDOWS = ' (with windows)'
 
 
 class Screen:
@@ -883,6 +894,9 @@ def run_lcs(tools, repo, family, args, symbol_dirs, known, suite='lcs'):
                                       dict(env, DISPLAY=display), args, known, family, symbol_dirs, lines)
                 result.on_a_screen = True
             file_results.append(result)
+            if args.with_windows and re.search(args.with_windows, suite + ': ' + ident):
+                file_results.append(run_test(suite, ident + WITH_WINDOWS, [tools['engine']] + invoke, tests_dir, env,
+                                             args, known, family, symbol_dirs, lines))
             for line in lines:
                 if out is None:
                     log(line)
@@ -1162,6 +1176,9 @@ def main(argv=None):
     ap.add_argument('--xvfb', action='store_true',
                     help='on Linux: also run the tests that need windows, a mouse or the clipboard, each on a '
                          'screen of its own (needs Xvfb and the libraries that the engine draws with)')
+    ap.add_argument('--with-windows', metavar='REGEX',
+                    help='run the LiveCode Script tests whose "<suite>: <test>" matches a second time, by an engine '
+                         'with windows on this computer\'s screen')
     ap.add_argument('--arch', default=host_arch(), metavar='ARCH',
                     help='processor architecture of the build, which picks its baseline '
                          '(default: this computer\'s, %(default)s)')
@@ -1188,6 +1205,8 @@ def main(argv=None):
         tools = tools_in(os.path.abspath(args.bin_dir), family)
         if args.xvfb and (family != 'linux' or shutil.which('Xvfb') is None):
             raise SuiteError('--xvfb is for Linux, with Xvfb installed')
+        if args.with_windows and family == 'linux':
+            raise SuiteError('--with-windows is not for Linux, which has --xvfb')
         log('Engine   : %s' % tools['engine'])
         log('Checkout : %s' % repo)
         log('Platform : %s %s' % (family, args.arch))

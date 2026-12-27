@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
-The compiled tier (MCcompiledexpressions in engine/src/globals.h, on when
+The compiled tier (MCcompiledexpressions in engine/src/operator.h, on when
 the environment variable OXT_COMPILE is set, and not to 0, as the engine
 starts) works arithmetic, comparisons, and, or and not out from a short
 program in place of the expression's tree, where the operands are a

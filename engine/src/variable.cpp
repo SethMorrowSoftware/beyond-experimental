@@ -386,6 +386,14 @@ void MCVariable::clear(Boolean p_delete_buffer)
     value . type = kMCExecValueTypeNone;
 }
 
+// OXT-Beyond: see variable.h
+void MCVariable::exchangevalue(MCExecValue& x_value)
+{
+    MCExecValue t_value = value;
+    value = x_value;
+    x_value = t_value;
+}
+
 Exec_stat MCVariable::sets(const MCString& p_string)
 {
 	copysvalue(p_string);
@@ -624,6 +632,20 @@ bool MCVariable::modify(MCExecContext& ctxt, MCValueRef p_value, MCVariableSetti
 	return modify(ctxt, p_value, {}, p_setting);
 }
 
+// OXT-Beyond: Something could not be put before or after a value. When that is
+// for want of memory, or because the whole would be longer than a text or data
+// can be, the script is told, as it is by "&" (MCStringsEvalConcatenate). It
+// went on without a word, and with a text that lacked a piece.
+static bool modify_failed(MCExecContext& ctxt)
+{
+    if (!ctxt . HasError() && MCErrorIsPending())
+    {
+        MCErrorReset();
+        ctxt . LegacyThrow(EE_NO_MEMORY);
+    }
+    return false;
+}
+
 bool MCVariable::modify_data(MCExecContext& ctxt, MCDataRef p_data, MCSpan<MCNameRef> p_path, MCVariableSettingStyle p_setting)
 {    
 	if (p_path.empty())
@@ -639,7 +661,7 @@ bool MCVariable::modify_data(MCExecContext& ctxt, MCDataRef p_data, MCSpan<MCNam
             t_success = MCDataPrepend(value . dataref_value, p_data);
         
         if (!t_success)
-			return false;
+			return modify_failed(ctxt);
         
         synchronize(ctxt, true);
         
@@ -684,7 +706,7 @@ bool MCVariable::modify_data(MCExecContext& ctxt, MCDataRef p_data, MCSpan<MCNam
 	if (t_handed_over)
 		setvalueref(p_path, ctxt . GetCaseSensitive(), t_value_as_data);
 	MCValueRelease(t_value_as_data);
-	return false;
+	return modify_failed(ctxt);
 }
 
 bool MCVariable::modify_string(MCExecContext& ctxt, MCStringRef p_value, MCSpan<MCNameRef> p_path, MCVariableSettingStyle p_setting)
@@ -703,7 +725,7 @@ bool MCVariable::modify_string(MCExecContext& ctxt, MCStringRef p_value, MCSpan<
             t_success = MCStringPrepend(value . stringref_value, p_value);
         
         if (!t_success)
-            return false;
+            return modify_failed(ctxt);
         
         synchronize(ctxt, true);
         
@@ -758,7 +780,7 @@ bool MCVariable::modify_string(MCExecContext& ctxt, MCStringRef p_value, MCSpan<
     if (t_handed_over)
         setvalueref(p_path, ctxt . GetCaseSensitive(), t_current_value_as_string);
     MCValueRelease(t_current_value_as_string);
-    return false;
+    return modify_failed(ctxt);
 }
 
 bool MCVariable::modify(MCExecContext& ctxt, MCValueRef p_value, MCSpan<MCNameRef> p_path, MCVariableSettingStyle p_setting)

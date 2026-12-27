@@ -818,7 +818,7 @@ void MCD_time(MCExecContext &ctxt, Properties p_format, MCStringRef &r_time)
 	MCStringRef t_date_format;
 	if (t_length == P_INTERNET)
 		t_date_format = MCSTR(s_internet_date_format);
-	else if (MCtwelvetime)
+	else if (MCDateTimeUsesTwelveHourTime())
 		t_date_format = t_locale -> time_formats[t_length - P_ABBREVIATE];
 	else
 		t_date_format = t_locale -> time24_formats[t_length - P_ABBREVIATE];
@@ -968,12 +968,12 @@ static bool MCD_decompose_convert_format(MCExecContext &ctxt, int p_form, const 
 	case CF_TIME:
 	case CF_SHORT_TIME:
 	case CF_ABBREV_TIME:
-		r_format = MCValueRetain(MCtwelvetime ? r_locale -> time_formats[0] : r_locale -> time24_formats[0]);
+		r_format = MCValueRetain(MCDateTimeUsesTwelveHourTime() ? r_locale -> time_formats[0] : r_locale -> time24_formats[0]);
 		return true;
 		//r_is_date = false;
 
 	case CF_LONG_TIME:
-		r_format = MCValueRetain(MCtwelvetime ? r_locale -> time_formats[1] : r_locale -> time24_formats[1]);
+		r_format = MCValueRetain(MCDateTimeUsesTwelveHourTime() ? r_locale -> time_formats[1] : r_locale -> time24_formats[1]);
 		return true;
 		//r_is_date = false;
 

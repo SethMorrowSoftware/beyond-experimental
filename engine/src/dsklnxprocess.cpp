@@ -36,6 +36,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "util.h"
 #include "globals.h"
+#include "engine-settings.h"
+#include "files-settings.h"
 #include "processtable.h"
 
 #include "dsklnxprocess.h"
@@ -111,7 +113,7 @@ static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped
             if (MCscreen->wait(READ_INTERVAL, False, True))
             {
                 // (every wait ends so in an engine that quits)
-                r_stopped = !MCquit;
+                r_stopped = !MCEngineIsQuitting();
                 MCshellfd = -1;
                 return IO_ERROR;
             }
@@ -137,7 +139,7 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
     IO_cleanprocesses();
 
     MCAutoStringRefAsSysString t_shellcmd_sys;
-    /* UNCHECKED */ t_shellcmd_sys.Lock(MCshellcmd);
+    /* UNCHECKED */ t_shellcmd_sys.Lock(MCFilesProcessSettings() . shell_command);
 
     const char *t_arguments[] = { *t_shellcmd_sys, "-s", NULL };
     MCUnixProgram t_shell;

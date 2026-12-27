@@ -471,7 +471,7 @@ class Device(unittest.TestCase):
 
     def device(self, pidof, timeout='10', power='true', events=EVENTS, cases='', argv=(), screencap='',
                window=WINDOW, exits='printf "  ApplicationExitInfo #0:\\n    pid=3612 reason=3 (LOW_MEMORY)\\n"',
-               page='echo 16384'):
+               page='echo 16384', log='cat "$(dirname "$0")/../logcat.txt"'):
         d = self.tmp.name
         adb = os.path.join(d, 'platform-tools', 'adb')
         with open(adb, 'w') as f:
@@ -486,14 +486,14 @@ class Device(unittest.TestCase):
                     '  "shell am start"*) echo "Status: ok" ;;\n'
                     '  "exec-out screencap") %scat "%s/screen.raw" ;;\n'
                     '  "shell pidof"*) %s ;;\n'
-                    '  "logcat -d -v brief") cat "%s/logcat.txt" ;;\n'
+                    '  "logcat -d -v brief") %s ;;\n'
                     '  "shell dumpsys power") %s ;;\n'
                     '  "logcat -d -b events -v brief") %s ;;\n'
                     '  "shell dumpsys activity exit-info"*) %s ;;\n'
                     '  "shell cat /proc/meminfo") printf "MemTotal: 2000000 kB\\nMemFree: 1 kB\\nMemAvailable: 90000 kB\\n" ;;\n'
                     '  "shell dumpsys window") %s ;;\n'
                     '%s'
-                    'esac\n' % (page, screencap, d, pidof, d, power, events, exits, window, cases))
+                    'esac\n' % (page, screencap, d, pidof, log, power, events, exits, window, cases))
         os.chmod(adb, 0o755)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -1544,7 +1544,7 @@ class DeviceEdgeToEdge(unittest.TestCase):
         """a raw screencap 4 pixels wide, a row of each colour"""
         return struct.pack('<IIII', 4, len(rows), 1, 0) + b''.join(bytes(list(c) + [255]) * 4 for c in rows)
 
-    def run_edge(self, rows, said=(), argv=('--edge-to-edge',)):
+    def run_edge(self, rows, said=(), argv=('--edge-to-edge',), **adb):
         d = self.tmp.name
         with open(os.path.join(d, 'screen.raw'), 'wb') as f:
             f.write(self.raw(rows))
@@ -1554,7 +1554,7 @@ class DeviceEdgeToEdge(unittest.TestCase):
         saved = ac.EDGE_WAIT
         ac.EDGE_WAIT = 0
         try:
-            return self.device('echo 3475', argv=argv)
+            return self.device('echo 3475', argv=argv, **adb)
         finally:
             ac.EDGE_WAIT = saved
 
@@ -1575,6 +1575,33 @@ class DeviceEdgeToEdge(unittest.TestCase):
         status, out = self.run_edge((self.G,) * 4, ('screenRect 0,0,412,915',
                                                     'effective working screenRect 0,0,412,915') + self.SAID)
         self.assertEqual(status, 0, out)
+
+    def test_a_log_read_again_that_lost_the_lines(self):
+        # run 51820403588: the first read had both rects, the one after the
+        # wait none of them, and the check said they were not said
+        once = ('L="$(dirname "$0")/../logcat.txt"; if [ -e "$L" ]; then cat "$L"; rm "$L"; '
+                'else echo "logcat: Unexpected EOF!"; exit 1; fi')
+        status, out = self.run_edge((self.G,) * 4, self.SAID, log=once)
+        self.assertEqual(status, 0, out)
+        self.assertIn('its screenRect 0,0,412,915, its effective working screenRect 0,24,412,867', out)
+        note = ('NOTE: the log read again has 0 of the 2 line(s) of the probe it had (logcat: exit status 1, '
+                '1 line(s) in all)')
+        self.assertEqual(out.count(note), ac.EDGE_READS, out)
+
+    def test_the_log_is_read_once_more_when_it_lost_lines(self):
+        # the first read has the rects it says as it turns green (the status
+        # bar still in), the second is cut short, and the third is whole
+        d = self.tmp.name
+        early = ('screenRect 0,0,412,915', 'effective working screenRect 0,0,412,915')
+        with open(os.path.join(d, 'whole.txt'), 'w') as f:
+            f.write(Device.LOG.split('I/lowmemorykiller')[0] +
+                    ''.join('I/LiveCode( 3475): OXT-Beyond probe: %s\n' % x for x in early + self.SAID))
+        reads = ('D="$(dirname "$0")/.."; echo >> "$D/reads"; case $(($(wc -l < "$D/reads"))) in 1) cat "$D/logcat.txt" ;; '
+                 '2) ;; *) cat "$D/whole.txt" ;; esac')
+        status, out = self.run_edge((self.G,) * 4, early, log=reads)
+        self.assertEqual(status, 0, out)
+        self.assertIn('its screenRect 0,0,412,915, its effective working screenRect 0,24,412,867', out)
+        self.assertEqual(out.count('NOTE: the log read again has 0 of the 2 line(s)'), 1, out)
 
     def test_inside_the_bars_fails(self):
         # padded inside the bars (a Java layer that does not draw it edge

@@ -46,12 +46,17 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))))
-SOURCE = os.path.join(REPO, 'engine', 'src', 'mac-window.mm')
+# (what the view does with the mouse and the keyboard has files of its own)
+SOURCES = [os.path.join(REPO, 'engine', 'src', name)
+           for name in ('mac-window.mm', 'mac-mouse.mm', 'mac-keyboard.mm')]
 
 
 def read_source():
-    with open(SOURCE, encoding='utf-8') as f:
-        return f.read()
+    text = []
+    for source in SOURCES:
+        with open(source, encoding='utf-8') as f:
+            text.append(f.read())
+    return '\n'.join(text)
 
 
 def strip_comments(text):
@@ -74,10 +79,11 @@ def block_after(text, start):
 
 
 def implementation(text, name):
-    m = re.search(r'@implementation\s+%s\b(.*?)@end' % re.escape(name), text, re.S)
-    if m is None:
+    """What is in it, with its categories"""
+    found = re.findall(r'@implementation\s+%s\b(?:\s*\(\w+\))?(.*?)@end' % re.escape(name), text, re.S)
+    if not found:
         raise AssertionError('no @implementation %s' % name)
-    return m.group(1)
+    return '\n'.join(found)
 
 
 def methods(impl):
@@ -136,7 +142,7 @@ class MacWindowDetachTest(unittest.TestCase):
     def test_view_methods_check_the_window(self):
         impl = implementation(self.text, 'com_runrev_livecode_MCWindowView')
         found = methods(impl)
-        self.assertGreater(len(found), 40, 'methods() found too few methods to trust')
+        self.assertGreater(len(found), 60, 'methods() found too few methods to trust')
         bad = [sel for sel, body in found if unchecked_uses(body)]
         self.assertEqual(bad, [], 'these view methods use the platform window '
                          'before checking it for nil')

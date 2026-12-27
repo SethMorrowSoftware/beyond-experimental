@@ -30,6 +30,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "messagepath.h"
+#include "engine-settings.h"
 #include "object.h"
 #include "stack.h"
 #include "cdata.h"
@@ -1678,7 +1681,7 @@ void MCObject::SetScript(MCExecContext& ctxt, MCStringRef new_script)
 	if (scriptdepth != 0)
 	{
 		if (!ctxt . IsHyperTalkCompatible() || m_is_parent_script
-		        || (MCpreservevariables && hlist != nullptr && hlist -> getnvars() != 0)
+		        || (MCEngineScriptSettings() . preserve_variables && hlist != nullptr && hlist -> getnvars() != 0)
 		        || !retirehandlers())
 		{
 			ctxt . LegacyThrow(EE_OBJECT_SCRIPTEXECUTING);
@@ -2186,7 +2189,7 @@ void MCObject::SetColor(MCExecContext& ctxt, int index, const MCInterfaceNamedCo
 		if (getpindex(index, j))
 		{
 			if (opened)
-				MCpatternlist->freepat(patterns[j].pattern);
+				MCPatternFree(patterns[j].pattern);
 			destroypindex(index, j);
 		}
 	}
@@ -2484,7 +2487,7 @@ void MCObject::SetColors(MCExecContext& ctxt, MCStringRef p_input)
 				if (getpindex(index, j))
 				{
 					if (opened)
-						MCpatternlist->freepat(patterns[j].pattern);
+						MCPatternFree(patterns[j].pattern);
 					destroypindex(index, j);
 				}
 				if (!getcindex(index, i))
@@ -2573,7 +2576,7 @@ void MCObject::SetPattern(MCExecContext& ctxt, uint2 p_new_pixmap, uint4* p_new_
         if (getpindex(p_new_pixmap, i))
         {
             if (t_isopened)
-                MCpatternlist->freepat(patterns[i].pattern);
+                MCPatternFree(patterns[i].pattern);
             destroypindex(p_new_pixmap, i);
         }
     }
@@ -2583,12 +2586,12 @@ void MCObject::SetPattern(MCExecContext& ctxt, uint2 p_new_pixmap, uint4* p_new_
             i = createpindex(p_new_pixmap);
         else
             if (t_isopened)
-                MCpatternlist->freepat(patterns[i].pattern);
+                MCPatternFree(patterns[i].pattern);
         if (*p_new_id <= PI_END - PI_PATTERNS)
             *p_new_id += PI_PATTERNS;
         patterns[i].id = *p_new_id;
         if (t_isopened)
-            patterns[i].pattern = MCpatternlist->allocpat(patterns[i].id, this);
+            patterns[i].pattern = MCPatternAllocate(patterns[i].id, this);
         if (getcindex(p_new_pixmap, i))
             destroycindex(p_new_pixmap, i);
     }
@@ -3135,6 +3138,10 @@ void MCObject::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_s
 	
 	bool t_unmap_font = TextPropertyMapFont();
 
+	MCNameRef t_font_name;
+	uint2 t_font_size, t_old_style, t_new_style;
+	getfontattsnew(t_font_name, t_font_size, t_old_style);
+
 	uint2 fontstyle;
 	fontstyle = p_style . style;
 
@@ -3157,6 +3164,13 @@ void MCObject::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_s
 	}
 
 	TextPropertyUnmapFont(t_unmap_font);
+
+	// OXT-Beyond: the lines below and through the text are not a matter of the
+	//   font, which can be the same one. The name of a graphic or a group was
+	//   seen with them only after something else had it drawn again.
+	getfontattsnew(t_font_name, t_font_size, t_new_style);
+	if (t_new_style != t_old_style)
+		t_redraw = true;
 	
 	if (t_redraw)
 		Redraw();
@@ -3263,6 +3277,9 @@ void MCObject::SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow)
 	{
 		shadowoffset = (int1)p_shadow . shadow;
 		flags |= F_SHADOW;
+		
+		// OXT-Beyond: (as for a shadow of true or false)
+		Redraw();
 	}	
 }
 
@@ -3890,14 +3907,14 @@ void MCObject::SetRectProp(MCExecContext& ctxt, bool p_effective, MCRectangle p_
 	if (!MCU_equal_rect(t_rect, rect))
 	{
 		bool t_sync_mouse = false;
-		if (MCU_point_in_rect(rect, MCmousex, MCmousey))
+		if (MCU_point_in_rect(rect, MCInputGetMouseX(), MCInputGetMouseY()))
 		{
-			if (!MCU_point_in_rect(t_rect, MCmousex, MCmousey))
+			if (!MCU_point_in_rect(t_rect, MCInputGetMouseX(), MCInputGetMouseY()))
 				t_sync_mouse = true;
 		}
 		else
 		{
-			if (MCU_point_in_rect(t_rect, MCmousex, MCmousey))
+			if (MCU_point_in_rect(t_rect, MCInputGetMouseX(), MCInputGetMouseY()))
 				t_sync_mouse = true;
 		}
 
@@ -4670,7 +4687,7 @@ static bool get_message_path_object_list_for_object(MCObject* p_object, MCObject
     MCObjectList *t_object_list;
     t_object_list = nil;
     
-    t_success = MCObjectListAppendObjectList(t_object_list, MCfrontscripts);
+    t_success = MCObjectListAppendObjectList(t_object_list, MCMessagePathGetScripts(true));
     
     for (MCObject *t_object = p_object; t_success && t_object != NULL; t_object = t_object -> getparent())
     {
@@ -4678,13 +4695,14 @@ static bool get_message_path_object_list_for_object(MCObject* p_object, MCObject
     }
     
     if (t_success)
-        t_success = MCObjectListAppendObjectList(t_object_list, MCbackscripts);
+        t_success = MCObjectListAppendObjectList(t_object_list, MCMessagePathGetScripts(false));
     
-    for (uint32_t i = 0; t_success && i < MCnusing; i++)
+    for (uindex_t i = 0; t_success && i < MCMessagePathCountStacksInUse(); i++)
     {
-        if (MCusing[i] == p_object)
+        MCStack *t_stack = MCMessagePathGetStackInUse(i);
+        if (t_stack == p_object)
             continue;
-        t_success = MCObjectListAppendObjectAndBehaviors(t_object_list, MCusing[i]);
+        t_success = MCObjectListAppendObjectAndBehaviors(t_object_list, t_stack);
     }
     
     if (!t_success && t_object_list)

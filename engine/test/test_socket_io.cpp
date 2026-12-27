@@ -27,7 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "prefix.h"
 
-#if defined(__linux__) || defined(TARGET_PLATFORM_MACOS_X)
+#if defined(__linux__) || defined(_MACOSX)
 
 #include "globdefs.h"
 #include "filedefs.h"

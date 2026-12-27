@@ -494,7 +494,7 @@ class EngineFix(unittest.TestCase):
             text = f.read()
         m = re.search(r'void MCMacPlatformWindow::FlushPendingDraws\(void\)\n\{.*?\n\}', text, re.S)
         self.assertIsNotNone(m)
-        self.assertIn('if (MCmajorosversion < MCOSVersionMake(10,16,0))\n\t\treturn;', m.group(0))
+        self.assertIn('if (MCOSVersionGetCurrent() < MCOSVersionMake(10,16,0))\n\t\treturn;', m.group(0))
         self.assertIn('if (!m_has_pending_draw || !m_waiting_for_draw)\n\t\treturn;', m.group(0))
 
 

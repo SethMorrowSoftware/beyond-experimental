@@ -44,6 +44,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "util.h"
 #include "globals.h"
+#include "startup.h"
+#include "engine-settings.h"
+#include "exec.h"
 //#include "ports.cpp"
 #include "socket.h"
 //#include "mcssl.h"
@@ -51,6 +54,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "player.h"
 #include "lnxgstplayer.h"
+#include "lnxmplayer.h"
 #if defined(_LINUX_DESKTOP)
 #include "lnxdc.h"
 #endif
@@ -213,21 +217,21 @@ static void print_crash_message(int p_signal)
     char t_ascii[1024];
     uindex_t t_length = 0;
     bool t_is_ascii = false;
-    // A crash after the engine has ended (X_close has released MCcmd and
+    // A crash after the engine has ended (X_close has released its path and
     // cleared it): there is no path left to name, and the line says so
     // rather than converting a string that is not there.
-    if (MCcmd == nullptr)
+    if (MCStartupGetEnginePath() == nullptr)
     {
         fprintf(stderr, "(engine closed) exiting on signal %d\n", p_signal);
         return;
     }
     {
-        t_length = MCStringGetLength(MCcmd);
+        t_length = MCStringGetLength(MCStartupGetEnginePath());
         t_is_ascii = t_length < sizeof(t_ascii);
     }
     for (uindex_t i = 0; t_is_ascii && i < t_length; i++)
     {
-        unichar_t t_char = MCStringGetCharAtIndex(MCcmd, i);
+        unichar_t t_char = MCStringGetCharAtIndex(MCStartupGetEnginePath(), i);
         if (t_char == 0 || t_char >= 0x80)
             t_is_ascii = false;
         else
@@ -242,7 +246,7 @@ static void print_crash_message(int p_signal)
     }
 
     MCAutoStringRefAsSysString t_cmd;
-    /* UNCHECKED */ t_cmd.Lock(MCcmd);
+    /* UNCHECKED */ t_cmd.Lock(MCStartupGetEnginePath());
     fprintf(stderr, "%s exiting on signal %d\n", *t_cmd, p_signal);
 }
 
@@ -323,7 +327,7 @@ static bool has_no_windows(void)
 #if defined(_LINUX_SERVER)
     return true;
 #else
-    return MCnoui;
+    return !MCStartupHasUI();
 #endif
 }
 
@@ -345,7 +349,7 @@ static bool ask_to_end(void)
         if (MCHandler(HT_MESSAGE).getpass())
         {
             MCdefaultstackptr->getcard()->message(MCM_shut_down);
-            MCquit = True; //set MC quit flag, to invoke quitting
+            MCEngineQuit();
             return false;
         }
     default:
@@ -427,7 +431,7 @@ bool MCS_answerendsignal(void)
     // standalone with a TERM when it is done. The standalone was sometimes still
     // deleting the browser's files as it quit, and crashed. A desktop logging
     // out sends a TERM to a program that is quitting in the same way.
-    if (s_end_signal == 0 || MCengineclosing || MCquit)
+    if (s_end_signal == 0 || X_is_closing() || MCEngineIsQuitting())
         return false;
     answer_end_signal();
     return true;
@@ -450,7 +454,7 @@ void MCS_answerendsignalafterstatement(void)
 // (in a handler)
 static void note_end_signal(int p_signal)
 {
-    if (s_ending || MCengineclosing)
+    if (s_ending || X_is_closing())
         return;
 
     // One that ends the engine without asking goes before a TERM that waits
@@ -489,7 +493,7 @@ static bool was_in_own_code(void *p_context)
 // Called in the handler of an ALRM signal
 static void check_end_signal(void *p_context)
 {
-    if (s_end_signal == 0 || s_ending || MCengineclosing)
+    if (s_end_signal == 0 || s_ending || X_is_closing())
         return;
 
     // (again: the signal may have come in the middle of a change to the
@@ -579,7 +583,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
     case SIGQUIT:
     case SIGIOT:
             fprintf(stderr,"\n\nGot SIGIOT\n");
-        if (MCnoui)
+        if (!MCStartupHasUI())
         {
             // An abort is a crash (exit_after_crash); a HUP, INT or QUIT
             // is a request to end
@@ -588,7 +592,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
             note_end_signal(sig);
             break;
         }
-        MCabortscript = True;
+        MCEngineAbortScripts();
         break;
     case SIGFPE:
         errno = EDOM;
@@ -615,7 +619,7 @@ static void handle_signal(int sig, siginfo_t *, void *p_context)
             // engine does nothing here, as before: its shell waits for its
             // own child, which a check from here could reap first.)
             s_child_exited = 1;
-            if (!MCplayers.IsValid() && MClastvideowindow == DNULL)
+            if (MCPlayer::getplayers() == nil && MPlayer::getlastwindow() == DNULL)
                 MCS_checkprocesses();
 #endif /* LINUX_DESKTOP */
             errno = t_saved_errno;
@@ -658,7 +662,7 @@ void MCS_handlechildexits(void)
     s_child_exited = 0;
 
 #if defined(_LINUX_DESKTOP)
-    MCPlayerHandle t_player = MCplayers;
+    MCPlayerHandle t_player(MCPlayer::getplayers());
     while (t_player.IsValid())
     {
         MCPlayerHandle t_next = t_player -> getnextplayer();
@@ -805,8 +809,6 @@ public:
         // with no UI it never does.
         setlocale(LC_NUMERIC, "C");
 
-        MCinfinity = HUGE_VAL;
-
         struct sigaction action;
         memset((char *)&action, 0, sizeof(action));
         action.sa_sigaction = handle_signal;
@@ -844,7 +846,8 @@ public:
         // MW-2013-10-01: [[ Bug 11160 ]] At the moment NBSP is not considered a space.
         MCctypetable[160] &= ~(1 << 4);
 
-        MCValueAssign(MCshellcmd, MCSTR("/bin/sh"));
+        MCExecContext ctxt(nil, nil, nil);
+        MCFilesSetShellCommand(ctxt, MCSTR("/bin/sh"));
         return true;
     }
 
@@ -891,7 +894,7 @@ public:
         uname(&u);
         MCAutoStringRef t_nodename;
         /* UNCHECKED */ MCStringCreateWithSysString(u.nodename, &t_nodename);
-        return MCStringFormat(r_address, "%@:%@", *t_nodename, MCcmd);
+        return MCStringFormat(r_address, "%@:%@", *t_nodename, MCStartupGetEnginePath());
     }
 
     virtual uint32_t GetProcessId(void)
@@ -901,7 +904,7 @@ public:
 
     virtual void Alarm(real64_t p_when)
     {
-        if (!MCnoui)
+        if (MCStartupHasUI())
         {
 #ifdef NOITIMERS
             if (p_when != 0.)
@@ -1150,7 +1153,7 @@ public:
         GList * p_args = NULL;
         GnomeVFSMimeApplication * p_gvfs ;
 
-        if (MCuselibgnome)
+        if (MCLinuxHasLibGnome())
         {
             if (gnome_vfs_initialized())
             {
@@ -1183,7 +1186,7 @@ public:
         return;
 #else
         GError *err = NULL;
-        if (MCuselibgnome)
+        if (MCLinuxHasLibGnome())
         {
             MCAutoStringRefAsSysString t_document_sys;
             /* UNCHECKED */ t_document_sys.Lock(p_document);

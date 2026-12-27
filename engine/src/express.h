@@ -91,7 +91,7 @@ public:
 		r_pos = pos;
 	}
 	
-	// OXT-Beyond: the compiled tier (globals.h, MCcompiledexpressions;
+	// OXT-Beyond: the compiled tier (operator.h, MCcompiledexpressions;
 	// operator.cpp). Add to p_compiler the instructions that work out what
 	// eval_ctxt gives, as a number, or as true or false when p_truth is
 	// true, while the values they meet are ones they take, and return true;

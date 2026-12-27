@@ -61,10 +61,31 @@ on itemInit pInfo
    put "(" & tCondition & ")" after tText
    set the text of field "Details" of me to tText
    
+   -- OXT-Beyond: in the dark appearance (revIDEAppearanceIsDark) the row
+   -- has the pane's own dark colour under white words, as a row of the
+   -- list of errors has. Before, it stayed white, and so did its words on
+   -- Linux, where an unchosen row's are the appearance's.
+   if revIDEAppearanceIsDark() then
+      set the backgroundColor of me to empty
+      itemUnhilite
+   end if
+   
    resize
 end itemInit
 
 command itemUnhilite
+   -- OXT-Beyond: nothing behind the words in the dark appearance (itemInit)
+   if revIDEAppearanceIsDark() then
+      set the opaque of field "Details" of me to false
+      set the backgroundColor of field "Details" of me to empty
+      if seGetPlatform() is "MacOS" then
+         set the textColor of field "Details" of me to empty
+      else
+         set the textColor of field "Details" of me to "255,255,255"
+      end if
+      exit itemUnhilite
+   end if
+   
    if seGetPlatform() is not "MacOS" then
       set the backgroundColor of field "Details" of me to "255,255,255"
    end if
@@ -84,8 +105,13 @@ command itemHilite
    end if
    
    if seGetPlatform() is not "MacOS" then
-      set the textColor of field "Details" of me to "255,255,255"
+      -- OXT-Beyond: black or white, whichever is read better on that colour
+      -- (in the light appearance it is a light grey, and the words were
+      -- white on it)
+      set the textColor of field "Details" of me to revIDEHilitedTextColor(tHiliteColor, false, "Linux")
    end if
+   -- (a row that was not chosen has no background in the dark appearance)
+   set the opaque of field "Details" of me to true
    set the backgroundColor of field "Details" of me to tHiliteColor
 end itemHilite
 

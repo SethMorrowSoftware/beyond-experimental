@@ -128,10 +128,10 @@ def build_peer(folder):
     """windows_peer.cpp, built in this folder"""
     out = os.path.join(folder, 'windows_peer.exe')
     if IS_WINDOWS:
-        command = '"%s" && cl /nologo /EHsc /W3 /std:c++17 "%s" /Fe"%s" ole32.lib user32.lib shell32.lib' % (
+        command = '"%s" && cl /nologo /EHsc /W3 /std:c++17 "%s" /Fe"%s" ole32.lib user32.lib shell32.lib gdi32.lib' % (
             os.path.join(visual_studio(), 'VC', 'Auxiliary', 'Build', 'vcvars64.bat'), PEER, out)
     else:
-        command = 'x86_64-w64-mingw32-g++ -std=c++17 -Wall -static "%s" -o "%s" -lole32 -luuid' % (PEER, out)
+        command = 'x86_64-w64-mingw32-g++ -std=c++17 -Wall -static "%s" -o "%s" -lole32 -luuid -lgdi32' % (PEER, out)
     built = subprocess.run(command, shell=True, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if built.returncode != 0:
         raise RuntimeError('%s cannot be built:\n%s' % (PEER, built.stdout.decode(errors='replace')))
@@ -140,6 +140,9 @@ def build_peer(folder):
 
 class WindowsTest(Test):
     """An engine, and the other program beside it"""
+    # What starts the X server for Wine, when it is to be another one than Xvfb
+    server = None
+
     def __init__(self, engine, peer=None):
         self.peer = peer
         super().__init__(engine, DATA)
@@ -148,7 +151,7 @@ class WindowsTest(Test):
     def open_screen(self):
         if not IS_WINDOWS:
             from grab_menu_check import start_xvfb
-            self.xvfb, self.env['DISPLAY'] = start_xvfb()
+            self.xvfb, self.env['DISPLAY'] = (self.server or start_xvfb)()
 
     def close_screen(self):
         self.second.stop()

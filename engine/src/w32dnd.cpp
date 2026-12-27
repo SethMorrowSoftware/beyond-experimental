@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "image.h"
 #include "globals.h"
+#include "inputstate.h"
 #include "dispatch.h"
 #include "stack.h"
 
@@ -163,7 +164,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
 	IDataObject* t_transfer_data = NULL;
 	{
 		MCAutoRefcounted<MCWin32RawClipboardItem> t_item =
-			static_cast<MCWin32RawClipboardItem*>(MCdragboard->GetRawClipboard()->GetItemAtIndex(0));
+			static_cast<MCWin32RawClipboardItem*>(MCClipboard::GetSystemDragboard()->GetRawClipboard()->GetItemAtIndex(0));
 		if (t_item != NULL)
 			t_transfer_data = t_item->GetDataObject();
 		if (t_transfer_data != NULL)
@@ -348,18 +349,18 @@ STDMETHODIMP CDropTarget::DragEnter(LPDATAOBJECT pDataObj, DWORD grfKeyState,
 		m_helper -> DragEnter((HWND)getwindow() -> handle . window, pDataObj, (POINT *)&pt, *pdwEffect);
 
 	// Place the data object onto the dragboard
-	MCWin32RawClipboardCommon* t_raw_clipboard = static_cast<MCWin32RawClipboardCommon*>(MCdragboard->GetRawClipboard());
+	MCWin32RawClipboardCommon* t_raw_clipboard = static_cast<MCWin32RawClipboardCommon*>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
 	t_raw_clipboard->SetToIDataObject(pDataObj);
 
 	uint4 t_old_modifierstate;
-	t_old_modifierstate = MCmodifierstate;
+	t_old_modifierstate = MCInputGetModifiers();
 
-	MCmodifierstate = keystate_to_modifierstate(grfKeyState);
+	MCInputSetModifiers(keystate_to_modifierstate(grfKeyState));
 
 	MCdispatcher -> wmdragenter(getwindow());
 	*pdwEffect = DROPEFFECT_NONE;
 
-	MCmodifierstate = t_old_modifierstate;
+	MCInputSetModifiers(t_old_modifierstate);
 
 	return S_OK;
 }
@@ -405,14 +406,14 @@ STDMETHODIMP CDropTarget::Drop(LPDATAOBJECT pDataObj, DWORD grfKeyState,
 	}
 
 	uint4 t_old_modifierstate;
-	t_old_modifierstate = MCmodifierstate;
+	t_old_modifierstate = MCInputGetModifiers();
 
-	MCmodifierstate = keystate_to_modifierstate(grfKeyState);
+	MCInputSetModifiers(keystate_to_modifierstate(grfKeyState));
 
 	MCDragAction t_action;
 	t_action = MCdispatcher -> wmdragdrop(getwindow());
 
-	MCmodifierstate = t_old_modifierstate;
+	MCInputSetModifiers(t_old_modifierstate);
 
 	*pdwEffect = MCWin32DragEffectFromAction(t_action, *pdwEffect);
 
@@ -428,9 +429,9 @@ MCDragAction CDropTarget::dragmove(DWORD p_key_state, POINTL p_point)
 	ScreenToClient((HWND)getwindow() -> handle . window, (POINT *)&p_point);
 
 	uint4 t_old_modifierstate;
-	t_old_modifierstate = MCmodifierstate;
+	t_old_modifierstate = MCInputGetModifiers();
 
-	MCmodifierstate = keystate_to_modifierstate(p_key_state);
+	MCInputSetModifiers(keystate_to_modifierstate(p_key_state));
 
 	// IM-2014-05-06: [[ Bug 12319 ]] Convert screen to logical coords
 	MCPoint t_mouseloc;
@@ -439,7 +440,7 @@ MCDragAction CDropTarget::dragmove(DWORD p_key_state, POINTL p_point)
 	MCDragAction t_action;
 	t_action = MCdispatcher -> wmdragmove(getwindow(), t_mouseloc . x, t_mouseloc . y);
 
-	MCmodifierstate = t_old_modifierstate;
+	MCInputSetModifiers(t_old_modifierstate);
 
 	return t_action;
 }
@@ -450,6 +451,6 @@ void CDropTarget::dragleave(void)
 	MCdispatcher -> wmdragleave(getwindow());
 
 	// Remove the data object from the dragboard
-	MCWin32RawClipboardCommon* t_raw_clipboard = static_cast<MCWin32RawClipboardCommon*>(MCdragboard->GetRawClipboard());
+	MCWin32RawClipboardCommon* t_raw_clipboard = static_cast<MCWin32RawClipboardCommon*>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
 	t_raw_clipboard->SetToIDataObject(NULL);
 }

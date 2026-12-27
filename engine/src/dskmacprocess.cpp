@@ -30,7 +30,9 @@
 #include "objdefs.h"
 
 #include "exec.h"
+#include "files-settings.h"
 #include "globals.h"
+#include "startup.h"
 #include "processtable.h"
 #include "system.h"
 #include "osspec.h"
@@ -99,7 +101,7 @@ static bool same_var(const char *p_left, const char *p_right)
 // The list is for free(). nullptr stands for environ as it is.
 static char **fix_environ(void)
 {
-    if (MCmajorosversion <= MCOSVersionMake(10,9,0))
+    if (MCOSVersionGetCurrent() <= MCOSVersionMake(10,9,0))
         return nullptr;
 
     // Build a new environ, making sure that each var only takes the
@@ -169,7 +171,7 @@ static IO_stat MCS_mac_shellread(int fd, MCUnixOutput& x_output)
 		if (t_read == MCUnixOutput::kNothingYet)
 		{
 			if (!MCS_poll(SHELL_INTERVAL, -1))
-				if (!MCnoui && MCscreen->wait(SHELL_INTERVAL, False, True))
+				if (MCStartupHasUI() && MCscreen->wait(SHELL_INTERVAL, False, True))
 				{
 					MCshellfd = -1;
 					return IO_ERROR;
@@ -192,7 +194,7 @@ bool MCMacProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retc
     IO_cleanprocesses();
 
     MCAutoStringRefAsUTF8String t_shellcmd;
-    /* UNCHECKED */ t_shellcmd . Lock(MCshellcmd);
+    /* UNCHECKED */ t_shellcmd . Lock(MCFilesProcessSettings() . shell_command);
 
     // [[ Bug 13622 ]] Make sure environ is appropriate (on Yosemite it can
     //    be borked).
@@ -592,7 +594,7 @@ static bool startprocess_elevated(char **p_arguments, uint32_t p_argument_count,
 		MCAutoMallocPointer<char> t_cmd;
 		uindex_t t_ignored;
 		
-		/* UNCHECKED */ MCStringConvertToUTF8(MCcmd, &t_cmd, t_ignored);
+		/* UNCHECKED */ MCStringConvertToUTF8(MCStartupGetEnginePath(), &t_cmd, t_ignored);
 		
 		t_status = AuthorizationExecuteWithPrivileges(t_auth, *t_cmd, kAuthorizationFlagDefaults, t_arguments, &t_stream);
 	}

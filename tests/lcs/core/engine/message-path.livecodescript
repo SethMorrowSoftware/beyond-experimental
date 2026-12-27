@@ -74,7 +74,7 @@ end _PutOnTheWay
 
 on TestTeardown
    local tName
-   repeat for each item tName in "Scripts,Library1,Library2,Path,PathMain"
+   repeat for each item tName in "Scripts,Library1,Library2,Library3,Path,PathMain"
       if there is a stack tName then delete stack tName
    end repeat
 end TestTeardown
@@ -97,6 +97,14 @@ private command _SetScript pObject, pMore
          "   dispatch 'Seen' to ME with 'NAME'" & return & \
          "   pass walked" & return & \
          "end walked" & return & \
+         "getProp way" & return & \
+         "   dispatch 'Seen' to ME with 'NAME'" & return & \
+         "   pass way" & return & \
+         "end way" & return & \
+         "setProp way pTo" & return & \
+         "   dispatch 'Seen' to ME with 'NAME:' & pTo" & return & \
+         "   pass way" & return & \
+         "end way" & return & \
          "on errorDialog pError" & return & \
          "   dispatch 'Failed' to ME with 'NAME', the short name of the target, pError" & return & \
          "   if 'NAME' is not 'Back1' then pass errorDialog" & return & \
@@ -184,6 +192,93 @@ on TestTheWay
       TestAssertIs tHow, _WhatWasSeen(), tFromTheCard
    end repeat
 end TestTheWay
+
+on TestTheWayOfAProperty
+   _PutOnTheWay
+
+   -- What an object is asked for, or told to keep, goes the same way, and at the
+   -- end of it the object has it
+   local tValue, tExpected
+   put empty into sSeen
+   set the way of _Button() to 5
+   put kWay & space into tExpected
+   replace space with ":5 " in tExpected
+   TestAssertIs "set", word 1 to -1 of sSeen, word 1 to -1 of tExpected
+   put empty into sSeen
+   put the way of _Button() into tValue
+   TestAssertIs "get", word 1 to -1 of sSeen, kWay
+   TestAssertIs "and it was kept", tValue, 5
+end TestTheWayOfAProperty
+
+on TestTheListsOfTheWay
+   _PutOnTheWay
+
+   -- The first in each list is the first to get a message
+   local tFront1, tFront2, tBack1, tBack2
+   put the long id of button "Front1" of stack "Scripts" into tFront1
+   put the long id of button "Front2" of stack "Scripts" into tFront2
+   put the long id of button "Back1" of stack "Scripts" into tBack1
+   put the long id of button "Back2" of stack "Scripts" into tBack2
+   TestAssertIs "the frontScripts", the frontScripts, tFront2 & return & tFront1
+   TestAssertIs "the backScripts", line 1 to 2 of the backScripts, tBack2 & return & tBack1
+   TestAssertIs "the stacksInUse", line 1 to 2 of the stacksInUse, "Library2" & return & "Library1"
+
+   -- What is there already comes to the first place
+   insert the script of button "Front1" of stack "Scripts" into front
+   insert the script of button "Back1" of stack "Scripts" into back
+   start using stack "Library1"
+   TestAssertIs "the frontScripts, inserted again", the frontScripts, tFront1 & return & tFront2
+   TestAssertIs "the backScripts, inserted again", line 1 to 2 of the backScripts, tBack1 & return & tBack2
+   TestAssertIs "the stacksInUse, in use again", line 1 to 2 of the stacksInUse, "Library1" & return & "Library2"
+   TestAssertIs "and so it is on the way", _Walk(), \
+         "Front1 Front2 Button Group Card Background Path PathMain Library1 Library2 Back1 Back2"
+
+   -- One that is not there cannot leave
+   local tFrontScripts, tBackScripts, tStacksInUse
+   put the frontScripts into tFrontScripts
+   put the backScripts into tBackScripts
+   put the stacksInUse into tStacksInUse
+   remove the script of button "Back1" of stack "Scripts" from front
+   remove the script of button "Front1" of stack "Scripts" from back
+   stop using stack "Path"
+   TestAssertIs "the frontScripts stay", the frontScripts, tFrontScripts
+   TestAssertIs "the backScripts stay", the backScripts, tBackScripts
+   TestAssertIs "the stacksInUse stay", the stacksInUse, tStacksInUse
+
+   -- The handlers of all that are on the way. (What an object finds first is not
+   -- first in this list, and the backgrounds on its card are left out.)
+   local tHandlers, tName
+   put the effective revAvailableHandlers of _Button() into tHandlers
+   repeat for each word tName in kWay
+      set the script of _Named(tName) to "on is" & tName & return & "end is" & tName
+      TestAssert "before:" && tName, (" is" & tName & space) is not in tHandlers
+   end repeat
+   put the effective revAvailableHandlers of _Button() into tHandlers
+   repeat for each word tName in kWay
+      if tName is "Background" then next repeat
+      TestAssert "after:" && tName, (" is" & tName & space) is in tHandlers
+   end repeat
+end TestTheListsOfTheWay
+
+-- The object with this name
+private function _Named pName
+   switch pName
+      case "Button"
+         return _Button()
+      case "Group"
+      case "Background"
+         return the long id of group pName of card 1 of stack "Path"
+      case "Card"
+         return the long id of card 1 of stack "Path"
+      case "Path"
+      case "PathMain"
+      case "Library1"
+      case "Library2"
+         return the long id of stack pName
+      default
+         return the long id of button pName of stack "Scripts"
+   end switch
+end _Named
 
 private command _AssertWalk pDescription, pWhere, pHow, pExpected
    TestAssertIs pDescription, _Walk(pWhere, pHow), pExpected
@@ -311,6 +406,80 @@ on TestOffTheWay
    replace "Library2 Library2" with "Library2" in tWithout
    TestAssertIs "and it is not in use", _Walk(), tWithout
 end TestOffTheWay
+
+on TestOnToTheWay
+   _PutOnTheWay
+
+   -- A script that comes on to the way while a message is on it. It comes to the
+   -- first place, so it gets this message only where the message has not been yet
+   local tWay
+   set the defaultStack to "Scripts"
+   create button "Extra"
+   _SetScript the long id of button "Extra" of stack "Scripts"
+   put kWay into tWay
+   _AssertWalk "a front script puts one in front", "Front2", \
+         "insert the script of button 'Extra' of stack 'Scripts' into front", tWay
+   put "Extra" & space before tWay
+   TestAssertIs "which gets the next message", _Walk(), tWay
+   remove the script of button "Extra" of stack "Scripts" from front
+
+   put kWay into tWay
+   _AssertWalk "a back script puts one in back", "Back2", \
+         "insert the script of button 'Extra' of stack 'Scripts' into back", tWay
+   put "Extra" & space before word -2 of tWay
+   TestAssertIs "which gets the next message", _Walk(), tWay
+   remove the script of button "Extra" of stack "Scripts" from back
+   _AssertWalk "the object puts one in back", "Button", \
+         "insert the script of button 'Extra' of stack 'Scripts' into back", tWay
+   remove the script of button "Extra" of stack "Scripts" from back
+
+   create invisible stack "Library3"
+   _SetScript the long id of stack "Library3"
+   put kWay into tWay
+   _AssertWalk "a stack in use starts to use one", "Library2", "start using stack 'Library3'", tWay
+   put "Library3" & space before word -4 of tWay
+   TestAssertIs "which gets the next message", _Walk(), tWay
+   stop using stack "Library3"
+   _AssertWalk "the object starts to use one", "Button", "start using stack 'Library3'", tWay
+end TestOnToTheWay
+
+on DeleteLibrary1
+   delete stack "Library1"
+end DeleteLibrary1
+
+-- Fills the place in memory that the stack has left
+on CreateButtons
+   set the defaultStack to "Scripts"
+   repeat 50 times
+      create button
+   end repeat
+end CreateButtons
+
+on TestAStackInUseThatIsDeleted
+   _PutOnTheWay
+
+   -- Both stacks in use leave while the message is at the first of them. The other
+   -- one still gets it...
+   local tScript
+   put "stop using stack 'Library2'" & return & "stop using stack 'Library1'" into tScript
+   _AssertWalk "both end their use", "Library2", tScript, kWay
+   TestAssertIs "and are not in use", _Walk(), \
+         "Front2 Front1 Button Group Card Background Path PathMain Back2 Back1"
+
+   -- ...but not when it is deleted. (Once a handler had waited, the engine
+   -- crashed: the stack was gone, and got the message.)
+   start using stack "Library1"
+   start using stack "Library2"
+   put "stop using stack 'Library2'" & return & \
+         "send 'DeleteLibrary1' to" && the long id of me && "in 0 seconds" & return & \
+         "wait 20 milliseconds with messages" & return & \
+         "dispatch 'CreateButtons' to" && the long id of me into tScript
+   _AssertWalk "the first ends its use, and the other is deleted", "Library2", tScript, \
+         "Front2 Front1 Button Group Card Background Path PathMain Library2 Back2 Back1"
+   TestAssert "it is deleted", there is not a stack "Library1"
+   TestAssertIs "none is in use", _Walk(), \
+         "Front2 Front1 Button Group Card Background Path PathMain Back2 Back1"
+end TestAStackInUseThatIsDeleted
 
 on TestAScriptThatDoesNotCompile
    _PutOnTheWay

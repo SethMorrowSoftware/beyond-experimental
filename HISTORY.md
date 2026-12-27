@@ -75,9 +75,9 @@ to 0.99) and from early 2024 in a MEGA folder. The IDE also had an updater
 (re-enabled in 0.95): it downloaded IDE-only update packages from its own
 update server and installed them with administrator rights. Update packages
 survive for 1.0 to 1.10 and for 1.14. The source of the 9.7.1-OXT engine was
-published as archives on
-[openxtalk.net](https://www.openxtalk.net/OXT-lite-source/index.php)
-(Windows, June 2026; macOS, June 2026; Linux, September 2026).
+published as archives in June 2026, for Windows, macOS and Linux. The
+Windows and macOS source is kept unchanged in
+[OpenXTalk-Lite-1.15](https://github.com/SethMorrowSoftware/OpenXTalk-Lite-1.15).
 
 ### Versions
 

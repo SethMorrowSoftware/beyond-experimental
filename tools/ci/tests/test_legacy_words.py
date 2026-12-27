@@ -68,7 +68,7 @@ def c_expression(text):
     binds tighter than && and || in C as it does than and/or in Python; a
     bit test meeting == or != without brackets would read differently, and
     the expressions read here have none."""
-    text = re.sub(r'\s+', ' ', text).strip()
+    text = re.sub(r'\s+', ' ', text).strip().replace('MCThemeGetLook()', 'look')
     text = text.replace('&&', ' and ').replace('||', ' or ')
     text = re.sub(r'!(?!=)', ' not ', text)
     return compile(text, '<c>', 'eval')
@@ -101,7 +101,7 @@ def every_state():
         for flags in range(1 << len(FLAGS)):
             for look in LOOKS:
                 for style in STYLES:
-                    yield dict(CONSTANTS, state=state, flags=flags, MClook=CONSTANTS[look],
+                    yield dict(CONSTANTS, state=state, flags=flags, look=CONSTANTS[look],
                                style=CONSTANTS[style], t_style=CONSTANTS[style])
 
 
@@ -322,7 +322,7 @@ class TheEngine(unittest.TestCase):
         self.assertIn('\telse\n\t\treturn;', self.legacy)
         # (which is a Mac's look only)
         self.assertRegex(read('engine', 'src', 'mctheme.h'),
-                         r'#define IsMacLFAM\(\) \([^\n]*LF_NATIVEMAC[^\n]*\)')
+                         r'inline bool IsMacLFAM\(void\) \{ return [^\n]* == LF_NATIVEMAC; \}')
 
     def test_a_name_on_a_macs_face(self):
         # a push button or a menu whose face the Mac draws, and a pulldown
@@ -418,7 +418,7 @@ class TheEngine(unittest.TestCase):
         block = c_function(read('engine', 'src', 'block.cpp'), 'MCBlock::draw')
         set_ = block.index('t_old_words_back = f -> setwordsback(atts -> backcolor);')
         normal = block.index('setcolorfornormaltext(dc, t_foreground_color);')
-        put_back = block.index('f -> setwordsback(t_old_words_back);\n\t\tdc->setbackground(MCzerocolor);')
+        put_back = block.index('f -> setwordsback(t_old_words_back);\n\t\tdc->setbackground(MCscreen->zero_pixel);')
         self.assertLess(set_, normal)
         self.assertLess(normal, put_back)
         self.assertNotIn('return', block[set_:put_back])
@@ -533,7 +533,7 @@ class TheEngine(unittest.TestCase):
         back = self.back
         env = dict(CONSTANTS, state=CONSTANTS['CS_HILITED'],
                    flags=CONSTANTS['F_HILITE_FILL'] | CONSTANTS['F_SHOW_BORDER'] | CONSTANTS['F_3D'],
-                   MClook=CONSTANTS['LF_WIN95'], t_style=CONSTANTS['F_CHECK'])
+                   look=CONSTANTS['LF_WIN95'], t_style=CONSTANTS['F_CHECK'])
         env['t_indicator'] = bool(eval(c_expression(the_expression(back, 'bool t_indicator')), env))
         env['t_loff'] = bool(eval(c_expression(the_expression(back, 'bool t_loff')), env))
         env['t_white'] = bool(eval(c_expression(the_expression(back, 'bool t_white')), env))
@@ -575,14 +575,14 @@ class TheEngine(unittest.TestCase):
         # a group that fills nothing is passed over, and so is one whose
         # frame the theme draws (MCGroup::draw)
         self.assertIn('if (!(t_flags & F_OPAQUE))\n\t\t\treturn kMCObjectUnderlayNone;', self.inside)
-        self.assertIn('MCcurtheme -> iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))\n'
+        self.assertIn('MCThemeGetCurrent() -> iswidgetsupported(WTHEME_TYPE_GROUP_FRAME))\n'
                       '\t\t\treturn kMCObjectUnderlayNone;', self.inside)
         group = c_function(read('engine', 'src', 'group.cpp'), 'MCGroup::draw')
-        self.assertIn('MCcurtheme->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME) )', group)
+        self.assertIn('MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_GROUP_FRAME) )', group)
         # the card as it fills its background (MCCard::drawbackground)
         card = c_function(read('engine', 'src', 'card.cpp'), 'MCCard::drawbackground')
-        self.assertIn('t_hilite = MClook == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);', card)
-        self.assertIn('t_hilite = MClook == LF_WIN95 && (t_mode == WM_COMBO || t_mode == WM_OPTION);', self.inside)
+        self.assertIn('t_hilite = MCThemeGetLook() == LF_WIN95 && (wm == WM_COMBO || wm == WM_OPTION);', card)
+        self.assertIn('t_hilite = MCThemeGetLook() == LF_WIN95 && (t_mode == WM_COMBO || t_mode == WM_OPTION);', self.inside)
         # anything else (not on a card) cannot be told
         self.assertIn('if (t_parent -> gettype() != CT_GROUP && t_parent -> gettype() != CT_CARD)\n'
                       '\t\t\treturn false;', loop)

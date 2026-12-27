@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -43,6 +47,10 @@
 #include "tooltip.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "toolstate.h"
+#include "dragdrop.h"
+#include "interface-settings.h"
 #include "context.h"
 
 #include "widget-ref.h"
@@ -136,8 +144,8 @@ MCWidgetEventManager::MCWidgetEventManager() :
   m_keyboard_focus(nil),
   m_drag_target(nil),
   m_target(nil),
-  m_doubleclick_time(MCdoubletime),
-  m_doubleclick_distance(MCdoubledelta),
+  m_doubleclick_time(MCInterfacePointerSettings() . double_time),
+  m_doubleclick_distance(MCInterfacePointerSettings() . double_delta),
   m_check_mouse_focus(false),
   m_touches(),
   m_touch_count(0),
@@ -155,8 +163,8 @@ MCWidgetEventManager::MCWidgetEventManager() :
 void MCWidgetEventManager::event_open(MCWidget* p_widget)
 {
     MCWidgetOnOpen(p_widget -> getwidget());
-    if (MCcurtool != T_BROWSE)
-        event_toolchanged(p_widget, MCcurtool);
+    if (MCToolsGetCurrent() != T_BROWSE)
+        event_toolchanged(p_widget, MCToolsGetCurrent());
 }
 
 void MCWidgetEventManager::event_close(MCWidget* p_widget)
@@ -421,9 +429,9 @@ void MCWidgetEventManager::event_mdrag(MCWidget* p_widget)
         p_widget->OnDragStart(t_drag_accepted);
     
     if (t_drag_accepted)
-        MCdragtargetptr = p_widget;
+        MCDragDropSetCandidate(p_widget);
     else
-        MCdragtargetptr = nil;
+        MCDragDropSetCandidate(nil);
 #endif
 }
 
@@ -743,14 +751,14 @@ void MCWidgetEventManager::GetSynchronousClickCount(unsigned int& r_count) const
 
 void MCWidgetEventManager::GetAsynchronousMousePosition(coord_t& r_x, coord_t& r_y) const
 {
-    r_x = MCmousex;
-    r_y = MCmousey;
+    r_x = MCInputGetMouseX();
+    r_y = MCInputGetMouseY();
 }
 
 void MCWidgetEventManager::GetAsynchronousClickPosition(coord_t& r_x, coord_t& r_y) const
 {
-    r_x = MCclicklocx;
-    r_y = MCclicklocy;
+    r_x = MCInputGetClickX();
+    r_y = MCInputGetClickY();
 }
 
 uindex_t MCWidgetEventManager::GetTouchCount(void)
@@ -875,12 +883,12 @@ void MCWidgetEventManager::mouseEnter(MCWidgetRef p_widget)
     {
         // Set this widget as the drag target if it would accept the drop
         bool t_accepted;
-        MCdragaction = DRAG_ACTION_NONE;
+        MCDragDropSetAction(DRAG_ACTION_NONE);
         p_widget->OnDragEnter(t_accepted);
         if (t_accepted)
-            MCdragdest = p_widget;
+            MCDragDropSetDestination(p_widget);
         else
-            MCdragdest = nil;
+            MCDragDropSetDestination(nil);
     }
     else
         p_widget->OnMouseEnter();
@@ -904,8 +912,8 @@ void MCWidgetEventManager::mouseLeave(MCWidgetRef p_widget)
     if (MCdispatcher->isdragtarget())
     {
         p_widget->OnDragLeave();
-        MCdragdest = nil;
-        MCdragaction = DRAG_ACTION_NONE;
+        MCDragDropSetDestination(nil);
+        MCDragDropSetAction(DRAG_ACTION_NONE);
     }
     else
         p_widget->OnMouseLeave();
@@ -950,7 +958,7 @@ bool MCWidgetEventManager::mouseDown(MCWidgetRef p_widget, uinteger_t p_which)
     
     // Do the position change and time since the last click make this a double
     // (or triple or more...) click?
-    if ((MCeventtime <= m_click_time + m_doubleclick_time) &&
+    if ((MCInputGetEventTime() <= m_click_time + m_doubleclick_time) &&
         (fabsf(m_mouse_x - m_click_x) <= m_doubleclick_distance) &&
         (fabsf(m_mouse_y - m_click_y) <= m_doubleclick_distance))
     {
@@ -966,7 +974,7 @@ bool MCWidgetEventManager::mouseDown(MCWidgetRef p_widget, uinteger_t p_which)
     // The click position is updated regardless of what happens.
     m_click_x = m_mouse_x;
     m_click_y = m_mouse_y;
-    m_click_time = MCeventtime;
+    m_click_time = MCInputGetEventTime();
     m_click_button = p_which;
     
     bubbleEvent(p_widget, MCWidgetOnMouseDown);
@@ -1068,9 +1076,9 @@ bool MCWidgetEventManager::keyDown(MCWidgetRef p_widget, MCStringRef p_string, K
     // Todo: key gesture (shortcuts, accelerators, etc) processing
 
     // Has there been a change of modifiers?
-    if (MCmodifierstate != m_modifiers)
+    if (MCInputGetModifiers() != m_modifiers)
     {
-        m_modifiers = MCmodifierstate;
+        m_modifiers = MCInputGetModifiers();
         p_widget->OnModifiersChanged(m_modifiers);
     }
     
@@ -1102,9 +1110,9 @@ bool MCWidgetEventManager::keyUp(MCWidgetRef p_widget, MCStringRef p_string, Key
     // Todo: key gesture (shortcuts, accelerators, etc) processing
     
     // Has there been a change of modifiers?
-    if (MCmodifierstate != m_modifiers)
+    if (MCInputGetModifiers() != m_modifiers)
     {
-        m_modifiers = MCmodifierstate;
+        m_modifiers = MCInputGetModifiers();
         p_widget->OnModifiersChanged(m_modifiers);
     }
     

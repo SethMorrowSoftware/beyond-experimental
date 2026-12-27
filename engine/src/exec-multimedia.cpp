@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "templateobjects.h"
 #include "player.h"
 #include "osspec.h"
 #include "uidc.h"
@@ -35,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "variable.h"
 
 #include "exec.h"
+#include "multimedia-settings.h"
 #include "stack.h"
 #include "card.h"
 
@@ -42,6 +44,45 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "platform.h"
 #include "hcnotes.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+// OXT-Beyond: the settings of QuickTime that the engine only keeps, for the
+// stacks that set and read them. They are made as the engine starts, and the
+// thread that runs scripts is the only one that uses them.
+struct MCMultimediaSettings
+{
+	intenum_t record_format = 0;
+	// Each names a codec or a device of QuickTime's, by four characters
+	char record_compression[5] = "raw ";
+	char record_input[5] = "dflt";
+
+	bool dont_use_effects = true;
+	uint4 idle_rate = 50;
+};
+
+static MCMultimediaSettings s_settings;
+
+// And what the rest of the engine reads (multimedia-settings.h)
+static MCRecordSettings s_recording;
+static bool s_dont_use_qt = true;
+
+const MCRecordSettings& MCMultimediaRecordSettings(void)
+{
+	return s_recording;
+}
+
+bool MCMultimediaDontUseQT(void)
+{
+	return s_dont_use_qt;
+}
+
+void MCMultimediaInitialize(void)
+{
+	s_settings = MCMultimediaSettings();
+	s_recording = MCRecordSettings();
+	s_dont_use_qt = true;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -160,7 +201,7 @@ MCExecCustomTypeInfo *kMCMultimediaRecordFormatTypeInfo = &_kMCMultimediaRecordF
 
 void MCMultimediaEvalQTVersion(MCExecContext& ctxt, MCStringRef& r_string)
 {
-    if (!MCtemplateplayer->getversion(r_string))
+    if (!MCTemplatesGetPlayer()->getversion(r_string))
         ctxt.Throw();
 }
 
@@ -293,11 +334,11 @@ void MCMultimediaEvalMovie(MCExecContext& ctxt, MCStringRef& r_string)
 	MCAutoListRef t_list;
 	bool t_playing = false;
 	bool t_success = true;
-	if (MCplayers)
+	if (MCPlayer::getplayers() != nil)
 	{
 		t_success = MCListCreateMutable('\n', &t_list);
 
-		MCPlayerHandle t_player = MCplayers;
+		MCPlayerHandle t_player(MCPlayer::getplayers());
 		while (t_success && t_player.IsValid())
 		{
 			if (t_player->isdisposable())
@@ -368,9 +409,11 @@ void MCMultimediaEvalSound(MCExecContext& ctxt, MCStringRef& r_sound)
 #ifndef FEATURE_PLATFORM_AUDIO
     MCU_play();
 #endif
-    if (MCacptr && MCacptr -> isPlaying())
+    MCAudioClip *t_playing;
+    t_playing = MCAudioClip::getplaying();
+    if (t_playing != nil && t_playing -> isPlaying())
 	{
-		MCacptr -> getstringprop(ctxt, 0, P_NAME, False, r_sound);
+		t_playing -> getstringprop(ctxt, 0, P_NAME, False, r_sound);
 		return;
 	}
 	else
@@ -616,8 +659,8 @@ void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 			}
 			tmpfile = True;
 		}
-		scale = MCtemplatevideo->getscale();
-		dontrefresh = MCtemplatevideo->getflag(F_DONT_REFRESH);
+		scale = MCTemplatesGetVideoClip()->getscale();
+		dontrefresh = MCTemplatesGetVideoClip()->getflag(F_DONT_REFRESH);
 	}
 	else
 	{
@@ -627,7 +670,7 @@ void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 		dontrefresh = vcptr->getflag(F_DONT_REFRESH);
 		tmpfile = True;
 	}
-	tptr = (MCPlayer *)MCtemplateplayer->clone(False, OP_NONE, false);
+	tptr = (MCPlayer *)MCTemplatesGetPlayer()->clone(False, OP_NONE, false);
     tptr -> setboolprop(ctxt, 0, P_SHOW_BORDER, False, false);
 	tptr->setfilename(*t_video_name, *t_temp, tmpfile);
 	tptr->open();
@@ -667,13 +710,21 @@ void MCMultimediaExecPrepareVideoClip(MCExecContext& ctxt, MCStack *p_target, in
 
 void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p_chunk_type, MCStringRef p_clip, bool p_looping, MCStringRef p_notes, double p_tempo)
 {
+	// (The script that hears that the clip before has stopped may delete the
+	// stack, and its clips with it)
+	MCStackHandle t_target;
+	t_target = p_target;
+	
     // AL-2014-09-12: [[ Bug 13428 ]] Missed an MCU_play_stop() in the refactoring
     MCU_play_stop();
     
 	MCStack *sptr;
-	sptr = p_target != nil ? p_target : MCdefaultstackptr;
+	if (p_target == nil)
+		sptr = MCdefaultstackptr;
+	else
+		sptr = t_target . IsValid() ? t_target . Get() : nil;
 
-	if (!MCtemplateaudio->issupported())
+	if (!MCTemplatesGetAudioClip()->issupported())
 	{
 #ifdef _MOBILE
 		extern bool MCSystemPlaySound(MCStringRef p_string, bool p_looping);
@@ -685,8 +736,15 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 	
 	MCNewAutoNameRef t_clipname;
 	/* UNCHECKED */ MCNameCreate(p_clip, &t_clipname);
-	if (!(MCacptr = MCObjectCast<MCAudioClip>(sptr->getAV((Chunk_term)p_chunk_type, p_clip, CT_AUDIO_CLIP)))
-		&& !(MCacptr = MCObjectCast<MCAudioClip>(sptr->getobjname(CT_AUDIO_CLIP, *t_clipname))))
+	MCAudioClip *t_clip = nil;
+	if (sptr != nil)
+	{
+		t_clip = MCObjectCast<MCAudioClip>(sptr->getAV((Chunk_term)p_chunk_type, p_clip, CT_AUDIO_CLIP));
+		if (t_clip == nil)
+			t_clip = MCObjectCast<MCAudioClip>(sptr->getobjname(CT_AUDIO_CLIP, *t_clipname));
+	}
+	MCAudioClip::setplaying(t_clip);
+	if (t_clip == nil)
 	{
 		IO_handle stream;
 		
@@ -704,14 +762,15 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
             /* UNCHECKED */ ctxt . ConvertToData(*t_url, &t_data);
             stream = MCS_fakeopen(MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data));
 		}
-		MCacptr = new (nothrow) MCAudioClip;
-		MCacptr->setdisposable();
-		if (!MCacptr->import(p_clip, stream))
+		t_clip = new (nothrow) MCAudioClip;
+		MCAudioClip::setplaying(t_clip);
+		t_clip->setdisposable();
+		if (!t_clip->import(p_clip, stream))
 		{
 			MCS_close(stream);
 			MCresult->sets("error reading audioClip");
-			delete MCacptr;
-			MCacptr = nil;
+			// (which stops it)
+			delete t_clip;
 			ctxt . Throw();
 			return;
 		}
@@ -725,28 +784,30 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 		int16_t *t_source = nil, *t_melody = nil;
 		uint32_t t_count, t_rate, t_length;
 		if (t_notes . Lock(p_notes) &&
-		    MCacptr -> getmono16(t_source, t_count, t_rate) &&
+		    t_clip -> getmono16(t_source, t_count, t_rate) &&
 		    MCHcRenderNotes(t_source, t_count, t_rate, *t_notes, p_tempo, t_melody, t_length))
 		{
-			MCAudioClip *t_clip = new (nothrow) MCAudioClip;
-			if (t_clip != nil)
+			MCAudioClip *t_notes_clip = new (nothrow) MCAudioClip;
+			if (t_notes_clip != nil)
 			{
-				t_clip -> setmono16(t_melody, t_length, t_rate);
-				t_clip -> setname(MCacptr -> getname());
-				t_clip -> setloudness(MCacptr -> getloudness());
-				t_clip -> setdisposable();
-				if (MCacptr -> isdisposable())
-					delete MCacptr;
-				MCacptr = t_clip;
+				t_notes_clip -> setmono16(t_melody, t_length, t_rate);
+				t_notes_clip -> setname(t_clip -> getname());
+				t_notes_clip -> setloudness(t_clip -> getloudness());
+				t_notes_clip -> setdisposable();
+				if (t_clip -> isdisposable())
+					delete t_clip;
+				t_clip = t_notes_clip;
+				MCAudioClip::setplaying(t_clip);
 			}
 		}
 		delete[] t_source;
 		delete[] t_melody;
 	}
-	MCacptr->setlooping(p_looping);
+	t_clip->setlooping(p_looping);
 	MCU_play();
-	if (MCacptr)
-		MCscreen->addtimer(MCacptr, MCM_internal, p_looping ? LOOP_RATE : PLAY_RATE);
+	// (It has gone already if there is nothing to play it on)
+	if (MCAudioClip::getplaying() != nil)
+		MCscreen->addtimer(MCAudioClip::getplaying(), MCM_internal, p_looping ? LOOP_RATE : PLAY_RATE);
 }
 
 void MCMultimediaExecPlayStopAudio(MCExecContext& ctxt)
@@ -846,24 +907,34 @@ void MCMultimediaExecPlayVideoOperation(MCExecContext& ctxt, MCStack *p_target, 
 
 void MCMultimediaExecPlayLastVideoOperation(MCExecContext& ctxt, int p_operation)
 {
-	MCMultimediaExecPlayOperation(ctxt, MCplayers, p_operation);
+	MCMultimediaExecPlayOperation(ctxt, MCPlayer::getplayers(), p_operation);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCMultimediaGetRecordFormat(MCExecContext& ctxt, MCMultimediaRecordFormat& r_value)
 {
-    r_value.format = MCrecordformat;
+    r_value.format = s_settings . record_format;
 }
 
 void MCMultimediaSetRecordFormat(MCExecContext& ctxt, const MCMultimediaRecordFormat& p_value)
 {
-    MCrecordformat = p_value.format;
+    s_settings . record_format = p_value.format;
+}
+
+// Keep the first four characters of a text. OXT-Beyond: a shorter one, which
+// LiveCode 6 refused, is filled up with zeros. Four bytes were copied whatever
+// its length, so what lay behind it in memory became part of it.
+static void set_record_code(MCStringRef p_value, char (&r_code)[5])
+{
+    MCAutoMallocPointer<char> t_value;
+    /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
+    strncpy(r_code, *t_value, 4);
 }
 
 void MCMultimediaGetRecordCompression(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (MCStringCreateWithNativeChars((const char_t*)MCrecordcompression, 4, r_value))
+	if (MCStringCreateWithNativeChars((const char_t*)s_settings . record_compression, 4, r_value))
 		return;
 
 	ctxt . Throw();
@@ -871,14 +942,12 @@ void MCMultimediaGetRecordCompression(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCMultimediaSetRecordCompression(MCExecContext& ctxt, MCStringRef p_value)
 {
-    MCAutoMallocPointer<char> t_value;
-    /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
-	memcpy(MCrecordcompression, *t_value, 4);
+    set_record_code(p_value, s_settings . record_compression);
 }
 
 void MCMultimediaGetRecordInput(MCExecContext& ctxt, MCStringRef& r_value)
 {
-	if (MCStringCreateWithNativeChars((const char_t*)MCrecordinput, 4, r_value))
+	if (MCStringCreateWithNativeChars((const char_t*)s_settings . record_input, 4, r_value))
 		return;
 
 	ctxt . Throw();
@@ -886,73 +955,71 @@ void MCMultimediaGetRecordInput(MCExecContext& ctxt, MCStringRef& r_value)
 
 void MCMultimediaSetRecordInput(MCExecContext& ctxt, MCStringRef p_value)
 {
-    MCAutoMallocPointer<char> t_value;
-    /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
-	memcpy(MCrecordinput, *t_value, 4);
+    set_record_code(p_value, s_settings . record_input);
 }
 
 void MCMultimediaGetRecordSampleSize(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCrecordsamplesize;
+	r_value = s_recording . sample_size;
 }
 
 void MCMultimediaSetRecordSampleSize(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCrecordsamplesize = (p_value <= 8) ? 8 : 16;
+	s_recording . sample_size = (p_value <= 8) ? 8 : 16;
 }
 
 void MCMultimediaGetRecordChannels(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCrecordchannels;
+	r_value = s_recording . channels;
 }
 
 void MCMultimediaSetRecordChannels(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCrecordchannels = (p_value <= 1) ? 1 : 2;
+	s_recording . channels = (p_value <= 1) ? 1 : 2;
 }
 
 void MCMultimediaGetRecordRate(MCExecContext& ctxt, double& r_value)
 {
-	r_value = MCrecordrate;
+	r_value = s_recording . rate;
 }
 
 void MCMultimediaSetRecordRate(MCExecContext& ctxt, double p_value)
 {
 	if (p_value <= (8.000 + 11.025) / 2.0)
-		MCrecordrate = 8.000;
+		s_recording . rate = 8.000;
 	else
 		if (p_value <= (11.025 + 11.127) / 2.0)
-			MCrecordrate = 11.025;
+			s_recording . rate = 11.025;
 		else
 			
 			if (p_value <= (11.127 + 22.050) / 2.0)
-				MCrecordrate = 12.000;
+				s_recording . rate = 12.000;
 			else
 				if (p_value <= (22.050 + 22.255) / 2.0)
-					MCrecordrate = 22.050;
+					s_recording . rate = 22.050;
 				else
 					if (p_value <= (22.255 + 32.000) / 2.0)
-						MCrecordrate = 24.000;
+						s_recording . rate = 24.000;
 					else
 						if (p_value <= (32.000 + 44.100) / 2.0)
-							MCrecordrate = 32.000;
+							s_recording . rate = 32.000;
 						else
 							if (p_value <= (44.100 + 48.000) / 2.0)
-								MCrecordrate = 44.100;
+								s_recording . rate = 44.100;
 							else
-								MCrecordrate = 48.000;
+								s_recording . rate = 48.000;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCMultimediaGetPlayDestination(MCExecContext& ctxt, intenum_t& r_dest)
 {
-	MCtemplateaudio -> GetPlayDestination(ctxt, r_dest);
+	MCTemplatesGetAudioClip() -> GetPlayDestination(ctxt, r_dest);
 }
 
 void MCMultimediaSetPlayDestination(MCExecContext& ctxt, intenum_t p_dest)
 {
-	MCtemplateaudio -> SetPlayDestination(ctxt, p_dest);
+	MCTemplatesGetAudioClip() -> SetPlayDestination(ctxt, p_dest);
 }
 
 void MCMultimediaGetPlayLoudness(MCExecContext& ctxt, uinteger_t& r_loudness)
@@ -987,46 +1054,47 @@ void MCMultimediaSetPlayLoudness(MCExecContext& ctxt, uinteger_t p_loudness)
     
     MCS_setplayloudness(p_loudness);
 
-	MCtemplateaudio -> SetPlayLoudness(ctxt, p_loudness);
+	MCTemplatesGetAudioClip() -> SetPlayLoudness(ctxt, p_loudness);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void MCMultimediaGetQtIdleRate(MCExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCqtidlerate;
+	r_value = s_settings . idle_rate;
 }
 
 void MCMultimediaSetQtIdleRate(MCExecContext& ctxt, uinteger_t p_value)
 {
-	MCqtidlerate = MCU_max(p_value, (uint4)1);
+	s_settings . idle_rate = MCU_max(p_value, (uint4)1);
 }
 
 void MCMultimediaGetDontUseQt(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCdontuseQT == True;
+	r_value = s_dont_use_qt;
 }
 
 void MCMultimediaSetDontUseQt(MCExecContext& ctxt, bool p_value)
 {
-	MCdontuseQT = p_value ? True : False;
+	s_dont_use_qt = p_value;
 }
 
 void MCMultimediaGetDontUseQtEffects(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCdontuseQTeffects == True;
+	r_value = s_settings . dont_use_effects;
 }
 
 void MCMultimediaSetDontUseQtEffects(MCExecContext& ctxt, bool p_value)
 {
-	MCdontuseQTeffects = p_value ? True : False;
+	s_settings . dont_use_effects = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: only the QuickTime of a 32-bit Mac ever made this true
 void MCMultimediaGetRecording(MCExecContext& ctxt, bool& r_value)
 {
-	r_value = MCrecording == True;
+	r_value = false;
 }
 
 // SN-2014-06-25: [[ PlatformPlayer ]] Refactoring functions from quicktime.cpp

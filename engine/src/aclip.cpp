@@ -40,6 +40,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "globals.h"
+#include "startup.h"
+#include "templateobjects.h"
 #include "exec.h"
 
 #if defined FEATURE_PLATFORM_AUDIO
@@ -83,7 +85,8 @@ static uint2 s_web_play_loudness = 100;
 #endif
 
 
-MCStack *MCAudioClip::mstack;
+MCAudioClipHandle MCAudioClip::playingclip;
+MCStackHandle MCAudioClip::messagestack;
 Boolean MCAudioClip::supported = False;
 uint4 MCAudioClip::curindex;
 Boolean MCAudioClip::looping;
@@ -179,10 +182,10 @@ MCAudioClip::MCAudioClip(const MCAudioClip &aref) : MCObject(aref)
 
 MCAudioClip::~MCAudioClip()
 {
-	if (MCacptr == this)
+	if (getplaying() == this)
 	{
 		stop(True);
-		MCacptr = nil;
+		setplaying(nil);
 	}
 	delete[] samples; /* Allocated with new[] */
 	delete osamples;
@@ -190,6 +193,32 @@ MCAudioClip::~MCAudioClip()
 	if ( x11audio != NULL )
 		delete x11audio ;
 #endif
+}
+
+MCAudioClip *MCAudioClip::getplaying(void)
+{
+	return playingclip . IsValid() ? playingclip . Get() : nil;
+}
+
+void MCAudioClip::setplaying(MCAudioClip *clip)
+{
+	playingclip = clip;
+}
+
+MCStack *MCAudioClip::getmessagestack(void)
+{
+	return messagestack . IsValid() ? messagestack . Get() : nil;
+}
+
+void MCAudioClip::setmessagestack(MCStack *newstack)
+{
+	messagestack = newstack;
+}
+
+void MCAudioClip::initializeplaying(void)
+{
+	playingclip = nil;
+	messagestack = nil;
 }
 
 Chunk_term MCAudioClip::gettype() const
@@ -230,21 +259,26 @@ void MCAudioClip::timer(MCNameRef mptr, MCParameter *params)
 #if defined FEATURE_PLATFORM_AUDIO
         // OXT-Beyond: a sound taken to have finished, rather than one that
         //   said so, is still to be stopped and released
-        if (MCacptr == this)
+        if (getplaying() == this)
             stop(False);
 #endif
-		MCacptr = nil;
-		if (mstack != NULL)
+		setplaying(nil);
+		// (The script that hears of it may delete the clip)
+		MCAudioClipHandle t_clip;
+		t_clip = GetHandle();
+		MCStack *t_stack;
+		t_stack = getmessagestack();
+		if (t_stack != nil)
 		{
-			if (mstack->getopened())
+			if (t_stack->getopened())
 			{
-				MCCard *card = mstack->getcurcard();
+				MCCard *card = t_stack->getcurcard();
 				if (card)
 					card->message_with_valueref_args(MCM_play_stopped, getname());
 			}
-			mstack = NULL;
+			setmessagestack(nil);
 		}
-		if (isdisposable())
+		if (t_clip . IsValid() && isdisposable())
 			delete this;
 	}
 }
@@ -694,7 +728,7 @@ Boolean MCAudioClip::open_audio(void)
     MCPlatformSoundPlay(s_current_sound);
 
     s_current_sound_deadline = 0.0;
-    if (MCnoui && !looping && rate != 0 && nchannels != 0 && swidth != 0)
+    if (!MCStartupHasUI() && !looping && rate != 0 && nchannels != 0 && swidth != 0)
         s_current_sound_deadline = MCS_time() + (real8)size / (real8)(rate * nchannels * swidth) + 1.0;
     
     return True;
@@ -721,7 +755,7 @@ Boolean MCAudioClip::open_audio()
 		                0, 0, CALLBACK_NULL | WAVE_ALLOWSYNC) != MMSYSERR_NOERROR)
 			return False;
 
-		WORD v = MCtemplateaudio->loudness * loudness * 0xFFFF / 10000;
+		WORD v = MCTemplatesGetAudioClip()->loudness * loudness * 0xFFFF / 10000;
 		waveOutSetVolume(hwaveout, v | (v << 16));
 
 		wh.lpData = (char *) samples;          // address of the waveform buffer
@@ -867,8 +901,8 @@ Boolean MCAudioClip::play()
 		return False;
 	}
 	else
-		if (mstack == NULL)
-			mstack = MCdefaultstackptr;
+		if (getmessagestack() == nil)
+			messagestack = MCdefaultstackptr;
 #endif
     
 #if defined FEATURE_PLATFORM_AUDIO
@@ -973,7 +1007,7 @@ Boolean MCAudioClip::play()
 
 			int4 nsamples = size - curindex;
 			
-			if ( MCuseESD)
+			if (X11Audio::hasesd())
 			{
 				if ( x11audio != NULL)
 					count = x11audio -> play(&samples[curindex], nsamples, rate);

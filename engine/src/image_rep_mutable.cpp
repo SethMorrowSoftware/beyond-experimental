@@ -41,6 +41,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics.h"
 
 #include "globals.h"
+#include "inputstate.h"
+#include "toolstate.h"
+#include "interface-settings.h"
 
 #include "graphics_util.h"
 
@@ -77,17 +80,6 @@ void MCImageFreeMask(MCGRaster &p_mask)
 
 #define PEMPTY MAXINT2
 #define PSTACKSIZE 4096
-
-////////////////////////////////////////////////////////////////////////////////
-
-Boolean MCMutableImageRep::erasing;
-
-Tool MCMutableImageRep::oldtool = T_UNDEFINED;
-MCRectangle MCMutableImageRep::newrect;
-
-MCPoint *MCMutableImageRep::points = NULL;
-uint2 MCMutableImageRep::npoints = 0;
-uint2 MCMutableImageRep::polypoints;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -187,13 +179,21 @@ MCMutableImageRep::MCMutableImageRep(MCImage *p_owner, MCImageBitmap *p_bitmap)
 
 	/* UNCHECKED */ MCImageCopyBitmap(p_bitmap, m_bitmap);
 	m_selection_image = nil;
-	m_undo_image = nil;
 	m_rub_image = nil;
 
 	m_draw_mask.pixels = nil;
 
 	mx = my = 0;
+	startx = starty = 0;
 	state = 0;
+	MCU_set_rect(selrect, 0, 0, 0, 0);
+
+	drawtool = T_UNDEFINED;
+	erasing = False;
+	MCU_set_rect(newrect, 0, 0, 0, 0);
+	points = NULL;
+	polypoints = 0;
+	grabbed = false;
 
 	m_locked_bitmap = nil;
 	m_gframe.image = nil;
@@ -205,12 +205,10 @@ MCMutableImageRep::MCMutableImageRep(MCImage *p_owner, MCImageBitmap *p_bitmap)
 
 MCMutableImageRep::~MCMutableImageRep()
 {
+	dropdraw();
+
 	MCImageFreeBitmap(m_bitmap);
 	MCImageFreeBitmap(m_selection_image);
-	MCImageFreeBitmap(m_undo_image);
-	MCImageFreeBitmap(m_rub_image);
-
-	MCImageFreeMask(m_draw_mask);
 
 	MCImageFreeBitmap(m_locked_bitmap);
 	MCGImageRelease(m_gframe.image);
@@ -223,7 +221,7 @@ bool MCMutableImageRep::copy_selection(MCImageBitmap *&r_bitmap)
 	if (!has_selection())
 		return MCImageCopyBitmap(m_bitmap, r_bitmap);
 	else if (state & CS_BEEN_MOVED)
-		return MCImageCopyBitmap(m_selection_image, r_bitmap);
+		return m_selection_image != nil && MCImageCopyBitmap(m_selection_image, r_bitmap);
 	else
 		return MCImageCopyBitmapRegion(m_bitmap, selrect, r_bitmap);
 }
@@ -235,13 +233,18 @@ bool MCMutableImageRep::has_selection()
 	return state & CS_OWN_SELECTION;
 }
 
+bool MCMutableImageRep::isbusy() const
+{
+	return (state & (CS_DRAW | CS_DRAG | CS_OWN_SELECTION)) != 0;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 Boolean MCMutableImageRep::image_mfocus(int2 x, int2 y)
 {
 	mx = x; my = y;
 
-	if (state & (CS_DRAW | CS_DRAG))
+	if (isdrawing())
 	{
 		continuedraw();
 		return True;
@@ -259,6 +262,11 @@ Boolean MCMutableImageRep::image_mfocus(int2 x, int2 y)
 
 Boolean MCMutableImageRep::image_mdown(uint2 which)
 {
+	// Only a polygon goes on with another click. Any other drawing would have ended before
+	// it, if the image had been told that the button was let go.
+	if (isdrawing() && drawtool != T_POLYGON)
+		dropdraw();
+
 	switch(which)
 	{
 	case Button3:
@@ -284,6 +292,7 @@ Boolean MCMutableImageRep::image_mdown(uint2 which)
 					polypoints++;
 
 					MCImageFreeBitmap(m_rub_image);
+					m_rub_image = nil;
 					/* UNCHECKED */ MCImageCopyBitmap(m_bitmap, m_rub_image);
 
 					startx = mx;
@@ -293,14 +302,8 @@ Boolean MCMutableImageRep::image_mdown(uint2 which)
 		}
 		else
 		{
-			switch (m_owner->getstack()->gettool(m_owner))
-			{
-			case T_POLYGON:
-				MCscreen->grabpointer(m_owner->getw());
-			default:
-				startdraw();
-				break;
-			}
+			// (The image, and this, can be gone after it)
+			startdraw();
 			return True;
 		}
 		default:
@@ -312,16 +315,14 @@ Boolean MCMutableImageRep::image_mdown(uint2 which)
 
 Boolean MCMutableImageRep::image_doubledown(uint2 which)
 {
-	if (state & CS_DRAW && (which == Button1 || (which == Button3 && erasing))
-	        && m_owner->getstack() -> gettool(m_owner) == T_POLYGON)
-		return True;
-	return False;
+	return isdrawing() && drawtool == T_POLYGON
+	        && (which == Button1 || (which == Button3 && erasing));
 }
 
 Boolean MCMutableImageRep::image_doubleup(uint2 which)
 {
-	if (state & CS_DRAW && (which == Button1 || (which == Button3 && erasing))
-	        && m_owner->getstack() -> gettool(m_owner) == T_POLYGON)
+	if (isdrawing() && drawtool == T_POLYGON
+	        && (which == Button1 || (which == Button3 && erasing)))
 	{
 		enddraw();
 		erasing = False;
@@ -356,7 +357,7 @@ void MCMutableImageRep::drawsel(MCDC *dc)
 {
 	if (state & CS_OWN_SELECTION)
 	{
-		if (state & CS_BEEN_MOVED)
+		if (state & CS_BEEN_MOVED && m_selection_image != nil)
 		{
 			MCImageDescriptor t_image;
 			memset(&t_image, 0, sizeof(MCImageDescriptor));
@@ -381,7 +382,7 @@ void MCMutableImageRep::drawsel(MCDC *dc)
 
 void MCMutableImageRep::drawselrect(MCDC *dc)
 {
-	if (MCdragging)
+	if (MCInputIsDragging())
 		return;
 	dc->setlineatts(0, LineDoubleDash, CapButt, JoinBevel);
 	dc->setforeground(MCscreen->getblack());
@@ -398,14 +399,14 @@ void MCMutableImageRep::drawselrect(MCDC *dc)
 	trect.y += rect.y;
 	dc->drawrect(trect);
 	dc->setlineatts(0, LineSolid, CapButt, JoinBevel);
-	dc->setbackground(MCzerocolor);
+	dc->setbackground(MCscreen->zero_pixel);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
 void MCMutableImageRep::startdraw()
 {
-	MCeditingimage = m_owner;
+	MCImage::editedimage = m_owner;
 
 	Tool t_tool = m_owner->getstack()->gettool(m_owner);
 
@@ -413,22 +414,20 @@ void MCMutableImageRep::startdraw()
 	starty = my;
 	MCRectangle brect;
 	brect.width = brect.height = 0;
-	if (MCactiveimage && MCactiveimage != m_owner
+	MCImage *t_active = MCImage::getactive();
+	if (t_active != nil && t_active != m_owner
 	        && t_tool == T_SELECT)
-		MCactiveimage->endsel();
+		t_active->endsel();
 
 	state |= CS_EDITED;
 	
-	MCundos->freestate();
-	Ustruct *us = new (nothrow) Ustruct;
-	us->type = UT_PAINT;
-	Lock();
-	MCundos->savestate(m_owner, us);
-	Unlock();
-	MCImageFreeBitmap(m_undo_image);
-	m_undo_image = nil;
-	/* UNCHECKED */ MCImageCopyBitmap(m_bitmap, m_undo_image);
+	// (Nothing is drawn when a handler of undoChanged gives the image another size)
+	bool t_to_size = m_owner->iseditingtosize();
+	if (!saveundo() || t_to_size != m_owner->iseditingtosize())
+		return;
 
+	MCImage::editedimage = m_owner;
+	drawtool = t_tool;
 	switch (t_tool)
 	{
 	case T_BRUSH:
@@ -446,15 +445,16 @@ void MCMutableImageRep::startdraw()
 		brect = rect;
 		break;
 	case T_POLYGON:
+		MCscreen->grabpointer(m_owner->getw());
+		grabbed = true;
 		startrub();
 		brect = drawline(True);
 	case T_CURVE:
 		// OXT-Beyond: the paint tools' points are made with new[], so they
-		//   are freed with delete[] (here, below and in shutdown), not delete.
+		//   are freed with delete[] (here, below and in dropdraw), not delete.
 		if (points != NULL)
 			delete[] points;
 		points = new (nothrow) MCPoint[MCscreen->getmaxpoints()];
-		npoints = MCscreen->getmaxpoints();
 		points[0].x = mx;
 		points[0].y = my;
 		polypoints = 1;
@@ -487,8 +487,9 @@ void MCMutableImageRep::startdraw()
 		brect = drawroundrect();
 		break;
 	case T_SELECT:
-		if (MCactiveimage && MCactiveimage != m_owner)
-			MCactiveimage->endsel();
+		t_active = MCImage::getactive();
+		if (t_active != nil && t_active != m_owner)
+			t_active->endsel();
 		if (state & CS_OWN_SELECTION)
 		{
 			if (MCU_point_in_rect(selrect, mx - rect.x, my - rect.y))
@@ -503,9 +504,8 @@ void MCMutableImageRep::startdraw()
 			}
 			else
 			{
-				if (oldtool != T_UNDEFINED)
+				if (MCToolsReturnSelect())
 				{
-					MCcurtool = oldtool;
 					endsel();
 					return;
 				}
@@ -523,8 +523,8 @@ void MCMutableImageRep::startdraw()
 		brect = selrect = MCU_bound_rect(selrect, rect.x, rect.y, rect.width, rect.height);
 		state |= CS_DRAW | CS_OWN_SELECTION;
 
-		MCactiveimage = m_owner;
-		MCscreen->addtimer(m_owner, MCM_internal, MCmovespeed);
+		MCImage::activeimage = m_owner;
+		MCscreen->addtimer(m_owner, MCM_internal, MCInterfaceRateSettings() . move_speed);
 		break;
 	case T_TEXT:
 		break;
@@ -536,6 +536,12 @@ void MCMutableImageRep::startdraw()
 		// MW-2011-08-18: [[ Layers ]] Invalidate the brush rect.
 		m_owner->invalidate_rep(brect);
 	}
+
+	// A handler of undoChanged can have chosen another tool. That one goes on with what this
+	// one began then, if it can.
+	drawtool = m_owner->getstack()->gettool(m_owner);
+	if (state & (CS_DRAW | CS_DRAG) && !candraw())
+		dropdraw();
 }
 
 void MCMutableImageRep::continuedraw()
@@ -544,7 +550,7 @@ void MCMutableImageRep::continuedraw()
 	Boolean all = False;
 	brect.width = brect.height = 0;
 
-	switch(m_owner->getstack()->gettool(m_owner))
+	switch (drawtool)
 	{
 	case T_BRUSH:
 		brect = drawbrush(T_BRUSH);
@@ -568,7 +574,7 @@ void MCMutableImageRep::continuedraw()
 			                                     points[polypoints - 1].x - rect.x,
 			                                     points[polypoints - 1].y - rect.y);
 			MCRectangle t_clip;
-			t_clip = MCU_reduce_rect(trect, -((MClinesize >> 1) + 1));
+			t_clip = MCU_reduce_rect(trect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
 
 			MCGPathRef t_path = nil;
 			/* UNCHECKED */ MCGPathCreateMutable(t_path);
@@ -580,7 +586,7 @@ void MCMutableImageRep::continuedraw()
             
 			brect = MCU_compute_rect(points[polypoints-1].x,
 			                         points[polypoints-1].y, mx, my);
-			brect = MCU_reduce_rect(brect, -((MClinesize >> 1) + 1));
+			brect = MCU_reduce_rect(brect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
 			polypoints++;
 		}
 		else
@@ -639,7 +645,7 @@ void MCMutableImageRep::continuedraw()
 		{
 			int2 oldx = startx;
 			int2 oldy = starty;
-			if (MCmodifierstate & MS_SHIFT)
+			if (MCInputGetModifiers() & MS_SHIFT)
 			{
 				if (MCU_abs(oldx - mx) > MCU_abs(oldy - my))
 				{
@@ -656,7 +662,7 @@ void MCMutableImageRep::continuedraw()
 						my = oldy + MCU_abs(mx - oldx);
 				}
 			}
-			if (MCcentered)
+			if (MCInterfacePaintToolSettings() . centered)
 			{
 				oldx -= mx - oldx;
 				oldy -= my - oldy;
@@ -685,18 +691,17 @@ void MCMutableImageRep::continuedraw()
 
 void MCMutableImageRep::enddraw()
 {
+	if (!isdrawing())
+		return;
+
 	state &= ~CS_DRAW;
-	Tool t_tool = m_owner->getstack()->gettool(m_owner);
-	switch (t_tool)
+	switch (drawtool)
 	{
 	case T_BRUSH:
 	case T_SPRAY:
 	case T_ERASER:
-		MCImageFreeMask(m_draw_mask);
 		break;
 	case T_POLYGON:
-		endrub();
-		MCscreen->ungrabpointer();
 	case T_CURVE:
 		{
 			MCU_offset_points(points, polypoints, -rect.x, -rect.y);
@@ -712,7 +717,7 @@ void MCMutableImageRep::enddraw()
 				for (uint32_t i = 0; i < polypoints; i++)
 					MCGPathLineTo(t_path, MCGPointMake(points[i].x, points[i].y));
 
-				if (MCfilled && polypoints > 2)
+				if (MCInterfacePaintToolSettings() . filled && polypoints > 2)
 				{
 					MCGPathCloseSubpath(t_path);
 					fill_path(t_path);
@@ -721,10 +726,6 @@ void MCMutableImageRep::enddraw()
                 
                 MCGPathRelease(t_path);
             }
-
-			delete[] points;
-			points = NULL;
-			npoints = 0;
 
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 			m_owner->invalidate_rep(rect);
@@ -735,23 +736,18 @@ void MCMutableImageRep::enddraw()
 	case T_LINE:
 		if (!erasing)
 			drawline(true);
-		endrub();
 		break;
 	case T_OVAL:
 		drawoval();
-		endrub();
 		break;
 	case T_RECTANGLE:
 		drawrectangle();
-		endrub();
 		break;
 	case T_REGULAR_POLYGON:
 		drawreg();
-		endrub();
 		break;
 	case T_ROUND_RECT:
 		drawroundrect();
-		endrub();
 		break;
 	case T_SELECT:
 		if (state & CS_DRAG)
@@ -760,6 +756,7 @@ void MCMutableImageRep::enddraw()
 		{
 			MCImageFreeBitmap(m_selection_image);
 			m_selection_image = nil;
+			selrect = clipsel();
 		}
 		if (selrect.width < MIN_SELRECT || selrect.height < MIN_SELRECT)
 			endsel();
@@ -769,12 +766,68 @@ void MCMutableImageRep::enddraw()
 	default:
 		break;
 	}
+
+	dropdraw();
 }
 
 void MCMutableImageRep::canceldraw()
 {
 	if ((state & CS_DRAW) != 0)
 		enddraw();
+}
+
+bool MCMutableImageRep::isdrawing()
+{
+	if ((state & (CS_DRAW | CS_DRAG)) == 0)
+		return false;
+
+	if (m_owner->getstack()->gettool(m_owner) == drawtool)
+		return true;
+
+	dropdraw();
+	return false;
+}
+
+bool MCMutableImageRep::candraw() const
+{
+	switch (drawtool)
+	{
+	case T_BRUSH:
+	case T_SPRAY:
+	case T_ERASER:
+		return m_draw_mask.pixels != nil;
+	case T_LINE:
+	case T_OVAL:
+	case T_RECTANGLE:
+	case T_ROUND_RECT:
+	case T_REGULAR_POLYGON:
+		return m_rub_image != nil;
+	case T_CURVE:
+		return points != NULL;
+	case T_POLYGON:
+		return points != NULL && m_rub_image != nil;
+	case T_PENCIL:
+		return true;
+	case T_SELECT:
+		return (state & CS_OWN_SELECTION) != 0;
+	default:
+		return false;
+	}
+}
+
+void MCMutableImageRep::dropdraw()
+{
+	if (grabbed)
+		MCscreen->ungrabpointer();
+	grabbed = false;
+	state &= ~(CS_DRAW | CS_DRAG);
+	erasing = False;
+
+	MCImageFreeMask(m_draw_mask);
+	endrub();
+	delete[] points;
+	points = NULL;
+	polypoints = 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -789,10 +842,9 @@ void MCMutableImageRep::startrub()
 	newrect.width = newrect.height = 1;
 	newrect.x -= rect.x;
 	newrect.y -= rect.y;
-	if (MCdragging)
-		return;
 
-	MCAssert(m_rub_image == nil);
+	MCImageFreeBitmap(m_rub_image);
+	m_rub_image = nil;
 	/* UNCHECKED */ MCImageCopyBitmap(m_bitmap, m_rub_image);
 }
 
@@ -804,7 +856,7 @@ MCRectangle MCMutableImageRep::continuerub(Boolean line)
 	MCU_snap(mx);
 	MCU_snap(my);
 	MCRectangle brect = newrect;
-	if (MCmodifierstate & MS_SHIFT)
+	if (MCInputGetModifiers() & MS_SHIFT)
 	{
 		if (line)
 		{
@@ -812,7 +864,7 @@ MCRectangle MCMutableImageRep::continuerub(Boolean line)
 			real8 dy = (real8)(my - oldy);
 			real8 length = sqrt(dx * dx + dy * dy);
 			real8 angle = atan2(dy, dx);
-			real8 quanta = M_PI * 2.0 / (real8)MCslices;
+			real8 quanta = M_PI * 2.0 / (real8)MCInterfacePaintToolSettings() . slices;
 			angle = floor((angle + quanta / 2.0) / quanta) * quanta;
 			mx = oldx + (int2)(cos(angle) * length);
 			my = oldy + (int2)(sin(angle) * length);
@@ -836,7 +888,7 @@ MCRectangle MCMutableImageRep::continuerub(Boolean line)
 			}
 		}
 	}
-	if (MCcentered)
+	if (MCInterfacePaintToolSettings() . centered)
 	{
 		oldx -= mx - oldx;
 		oldy -= my - oldy;
@@ -845,11 +897,12 @@ MCRectangle MCMutableImageRep::continuerub(Boolean line)
 	newrect.x -= rect.x;
 	newrect.y -= rect.y;
 	brect = MCU_union_rect(brect, newrect);
-	brect = MCU_reduce_rect(brect, -((MClinesize >> 1) + 1));
+	brect = MCU_reduce_rect(brect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
 	brect.width++;
 	brect.height++;
 
-	MCImageBitmapCopyRegionToBitmap(m_rub_image, m_bitmap, brect.x, brect.y, brect.x, brect.y, brect.width, brect.height);
+	if (m_rub_image != nil)
+		MCImageBitmapCopyRegionToBitmap(m_rub_image, m_bitmap, brect.x, brect.y, brect.x, brect.y, brect.width, brect.height);
 
 	brect.x += rect.x;
 	brect.y += rect.y;
@@ -858,9 +911,6 @@ MCRectangle MCMutableImageRep::continuerub(Boolean line)
 
 void MCMutableImageRep::endrub()
 {
-	if (MCdragging)
-		return;
-
 	MCImageFreeBitmap(m_rub_image);
 	m_rub_image = nil;
 }
@@ -873,30 +923,25 @@ void MCMutableImageRep::startseldrag()
 	state |= CS_DRAG;
 	if (state & CS_BEEN_MOVED)
 	{
-		if (MCmodifierstate & MS_CONTROL)
+		if (MCInputGetModifiers() & MS_CONTROL)
 			stampsel();
 	}
 	else
-		getsel(!(MCmodifierstate & MS_CONTROL));
+		getsel(!(MCInputGetModifiers() & MS_CONTROL));
 }
 
 void MCMutableImageRep::endsel()
 {
     //MCLog("MCMutableImageRep<%p>::endsel()", this);
-	if (state & CS_BEEN_MOVED)
-	{
-		stampsel();
-		MCImageFreeBitmap(m_selection_image);
-		m_selection_image = nil;
-	}
-	state &= ~(CS_BEEN_MOVED | CS_OWN_SELECTION);
-	MCactiveimage = nil;
+	putdownsel();
+	state &= ~(CS_DRAG | CS_OWN_SELECTION);
+	MCImage::activeimage = nil;
 	selrect.x += rect.x;
 	selrect.y += rect.y;
 	// MW-2011-08-18: [[ Layers ]] Invalidate the selected rect.
 	m_owner->invalidate_rep(selrect);
 
-	oldtool = T_UNDEFINED;
+	MCToolsKeepSelect();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -904,16 +949,16 @@ void MCMutableImageRep::endsel()
 void MCMutableImageRep::battson(MCContext *p_context, uint2 depth)
 {
 	if (erasing)
-		p_context->setforeground(fixmaskcolor(MCzerocolor));
+		p_context->setforeground(fixmaskcolor(MCscreen->zero_pixel));
 	else if (depth != 1)
 	{
-			if (MCbrushpattern == nil)
+			if (MCInterfacePaintToolSettings() . brush_pattern == nil)
 			{
-				p_context->setforeground(MCbrushcolor);
+				p_context->setforeground(MCInterfacePaintToolSettings() . brush_color);
 				p_context->setfillstyle(FillSolid, nil, 0, 0);
 			}
 			else
-				p_context->setfillstyle(FillTiled, MCbrushpattern, 0, 0);
+				p_context->setfillstyle(FillTiled, MCInterfacePaintToolSettings() . brush_pattern, 0, 0);
 	}
 }
 
@@ -1237,19 +1282,20 @@ void MCMutableImageRep::drawbucket()
 
 void MCMutableImageRep::apply_stroke_style(MCGContextRef p_context, bool p_miter)
 {
-	if (MCdashes)
+	const MCPaintToolSettings& t_tools = MCInterfacePaintToolSettings();
+	if (t_tools . dashes)
 	{
 		MCGFloat *t_lengths = nil;
-		/* OVERHAUL - REVISIT: change type of MCdashes to MCGFloat[] */
-		/* UNCHECKED */ MCMemoryNewArray(MCndashes, t_lengths);
-		for (uint32_t i = 0; i < MCndashes; i++)
-			t_lengths[i] = MCdashes[i];
+		/* OVERHAUL - REVISIT: change type of the dashes to MCGFloat[] */
+		/* UNCHECKED */ MCMemoryNewArray(t_tools . dash_count, t_lengths);
+		for (uint32_t i = 0; i < t_tools . dash_count; i++)
+			t_lengths[i] = t_tools . dashes[i];
 
-		MCGContextSetStrokeDashes(p_context, 0, t_lengths, MCndashes);
+		MCGContextSetStrokeDashes(p_context, 0, t_lengths, t_tools . dash_count);
 		MCMemoryDelete(t_lengths);
 	}
 
-	if (MCroundends)
+	if (t_tools . round_ends)
 		MCGContextSetStrokeCapStyle(p_context, kMCGCapStyleRound);
 	else
 	{
@@ -1259,7 +1305,7 @@ void MCMutableImageRep::apply_stroke_style(MCGContextRef p_context, bool p_miter
 		MCGContextSetStrokeMiterLimit(p_context, 1.0);
 	}
 
-	MCGContextSetStrokeWidth(p_context, MClinesize == 0 ? 1 : MClinesize);
+	MCGContextSetStrokeWidth(p_context, t_tools . line_size == 0 ? 1 : t_tools . line_size);
 }
 
 void MCMutableImageRep::apply_fill_paint(MCGContextRef p_context, MCPatternRef p_pattern, const MCColor &p_color)
@@ -1312,7 +1358,7 @@ void MCMutableImageRep::fill_path(MCGPathRef p_path)
 	/* UNCHECKED */ MCGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
 
 	//MCGContextSetShouldAntialias(t_context, true);
-	apply_fill_paint(t_context, MCbrushpattern, MCbrushcolor);
+	apply_fill_paint(t_context, MCInterfacePaintToolSettings() . brush_pattern, MCInterfacePaintToolSettings() . brush_color);
 	MCGContextAddPath(t_context, p_path);
 	MCGContextFill(t_context);
 
@@ -1328,10 +1374,10 @@ void MCMutableImageRep::stroke_path(MCGPathRef p_path)
 
 	//MCGContextSetShouldAntialias(t_context, true);
 	apply_stroke_style(t_context, true);
-	if ((MCmodifierstate & MS_MOD1) == 0)
-		apply_stroke_paint(t_context, MCpenpattern, MCpencolor);
+	if ((MCInputGetModifiers() & MS_MOD1) == 0)
+		apply_stroke_paint(t_context, MCInterfacePaintToolSettings() . pen_pattern, MCInterfacePaintToolSettings() . pen_color);
 	else
-		apply_stroke_paint(t_context, MCbrushpattern, MCbrushcolor);
+		apply_stroke_paint(t_context, MCInterfacePaintToolSettings() . brush_pattern, MCInterfacePaintToolSettings() . brush_color);
 
 	MCGContextAddPath(t_context, p_path);
 	MCGContextStroke(t_context);
@@ -1343,9 +1389,10 @@ void MCMutableImageRep::stroke_path(MCGPathRef p_path)
 
 void MCMutableImageRep::draw_path(MCGPathRef p_path)
 {
-	if (MCfilled)
+	const MCPaintToolSettings& t_tools = MCInterfacePaintToolSettings();
+	if (t_tools . filled)
 		fill_path(p_path);
-	if (MClinesize != 0)
+	if (t_tools . line_size != 0)
 		stroke_path(p_path);
 }
 
@@ -1355,7 +1402,7 @@ MCRectangle MCMutableImageRep::drawline(Boolean cancenter)
 	MCRectangle brect = continuerub(True);
 	int2 oldx = startx;
 	int2 oldy = starty;
-	if (cancenter && MCcentered)
+	if (cancenter && MCInterfacePaintToolSettings() . centered)
 	{
 		oldx -= mx - startx;
 		oldy -= my - starty;
@@ -1390,9 +1437,9 @@ MCRectangle MCMutableImageRep::drawreg()
 		angle = 0;
 	else
 		angle = atan2(dy, dx);
-	if (MCmodifierstate & MS_SHIFT)
+	if (MCInputGetModifiers() & MS_SHIFT)
 	{
-		real8 quanta = M_PI * 2.0 / (real8)MCslices;
+		real8 quanta = M_PI * 2.0 / (real8)MCInterfacePaintToolSettings() . slices;
 		angle = floor((angle + quanta / 2.0) / quanta) * quanta;
 		t_end_x = t_start_x + (int2)(cos(angle) * length);
 		t_end_y = t_start_y + (int2)(sin(angle) * length);
@@ -1403,9 +1450,10 @@ MCRectangle MCMutableImageRep::drawreg()
 	int2 miny = t_end_y;
 	int2 maxx = t_end_x;
 	int2 maxy = t_end_y;
-	real8 factor = 2.0 * M_PI / (real8)MCpolysides;
+	uint2 t_sides = MCInterfacePaintToolSettings() . poly_sides;
+	real8 factor = 2.0 * M_PI / (real8)t_sides;
 	uint2 i;
-	for (i = 1 ; i < MCpolysides ; i++)
+	for (i = 1 ; i < t_sides ; i++)
 	{
 		real8 iangle = angle + (real8)i * factor;
 		int32_t t_new_x = t_start_x + (int2)(cos(iangle) * length);
@@ -1417,20 +1465,21 @@ MCRectangle MCMutableImageRep::drawreg()
 		maxx = MCU_max(maxx, t_new_x);
 		maxy = MCU_max(maxy, t_new_y);
 	}
-	//MCU_offset_points(points, MCpolysides + 1, -rect.x, -rect.y);
+	//MCU_offset_points(points, t_sides + 1, -rect.x, -rect.y);
 
 	MCRectangle brect = newrect;
 
 	newrect = MCU_compute_rect(minx, miny, maxx, maxy);
 
 	brect = MCU_union_rect(brect, newrect);
-	brect = MCU_reduce_rect(brect, -((MClinesize >> 1) + 1));
+	brect = MCU_reduce_rect(brect, -((MCInterfacePaintToolSettings() . line_size >> 1) + 1));
 
 	// 2013-01-22-IM - restore the image data to the previous state before drawing
 	// - the other drawing tools do the same thing by calling continuerub, but
 	// reg poly can't use that due to its different way of dragging out the shape.
 
-	MCImageBitmapCopyRegionToBitmap(m_rub_image, m_bitmap, brect.x, brect.y, brect.x, brect.y, brect.width, brect.height);
+	if (m_rub_image != nil)
+		MCImageBitmapCopyRegionToBitmap(m_rub_image, m_bitmap, brect.x, brect.y, brect.x, brect.y, brect.width, brect.height);
 
 	brect.x += rect.x;
 	brect.y += rect.y;
@@ -1446,11 +1495,12 @@ MCRectangle MCMutableImageRep::drawreg()
 MCRectangle MCMutableImageRep::drawroundrect()
 {
 	MCRectangle brect = continuerub(False);
-	//MCU_roundrect(points, npoints, newrect, MCroundradius);
+	uint2 t_radius = MCInterfacePaintToolSettings() . round_radius;
+	//MCU_roundrect(points, npoints, newrect, t_radius);
 
 	MCGSize t_radii;
-	t_radii . width = MCroundradius;
-	t_radii . height = MCroundradius;
+	t_radii . width = t_radius;
+	t_radii . height = t_radius;
 
 	MCGRectangle t_bounds = MCRectangleToMCGRectangle(newrect);
 
@@ -1479,10 +1529,12 @@ MCRectangle MCMutableImageRep::drawoval()
 
 	MCGPathRef t_path = nil;
 	/* UNCHECKED */ MCGPathCreateMutable(t_path);
-	if (MCarcangle != 0 && MCarcangle % 360 == 0)
-		MCGPathAddArc(t_path, t_center, t_radii, 0.0, 360 - (MCstartangle + MCarcangle), 360 - MCstartangle);
+	uint2 t_start = MCInterfacePaintToolSettings() . start_angle;
+	uint2 t_arc = MCInterfacePaintToolSettings() . arc_angle;
+	if (t_arc != 0 && t_arc % 360 == 0)
+		MCGPathAddArc(t_path, t_center, t_radii, 0.0, 360 - (t_start + t_arc), 360 - t_start);
 	else
-		MCGPathAddSector(t_path, t_center, t_radii, 0.0, 360 - (MCstartangle + MCarcangle), 360 - MCstartangle);
+		MCGPathAddSector(t_path, t_center, t_radii, 0.0, 360 - (t_start + t_arc), 360 - t_start);
 	
 	draw_path(t_path);
 
@@ -1515,7 +1567,7 @@ MCRectangle MCMutableImageRep::drawpencil()
 	if (erasing)
 		MCGContextSetStrokeRGBAColor(t_context, 0, 0, 0, 0);
 	else
-		MCGContextSetStrokeRGBAColor(t_context, MCpencolor.red / 65535.0, MCpencolor.green / 65535.0, MCpencolor.blue / 65535.0, 1.0);
+		MCGContextSetStrokeRGBAColor(t_context, MCInterfacePaintToolSettings() . pen_color.red / 65535.0, MCInterfacePaintToolSettings() . pen_color.green / 65535.0, MCInterfacePaintToolSettings() . pen_color.blue / 65535.0, 1.0);
 	MCGContextAddLine(t_context, MCGPointMake(startx - rect.x, starty - rect.y), MCGPointMake(mx - rect.x, my - rect.y));
 	MCGContextStroke(t_context);
 
@@ -1531,7 +1583,7 @@ void MCMutableImageRep::fillimage(const MCRectangle &drect)
 	MCGContextRef t_context = nil;
 	/* UNCHECKED */ MCGContextCreateWithPixels(m_bitmap->width, m_bitmap->height, m_bitmap->stride, m_bitmap->data, true, t_context);
 
-	apply_fill_paint(t_context, MCbrushpattern, MCbrushcolor);
+	apply_fill_paint(t_context, MCInterfacePaintToolSettings() . brush_pattern, MCInterfacePaintToolSettings() . brush_color);
     // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
 	MCGContextDrawPixels(t_context, m_draw_mask, MCGRectangleMake(0, 0, m_bitmap->width, m_bitmap->height), kMCGImageFilterNone);
 
@@ -1668,33 +1720,19 @@ void MCMutableImageRep::croptoopaque()
 void MCMutableImageRep::selimage()
 {
     //MCLog("MCMutableImageRep<%p>::selimage()", this);
-	if (MCcurtool != T_SELECT)
-	{
-		oldtool = MCcurtool;
-		MCcurtool = T_SELECT;
-	}
+	MCToolsBorrowSelect();
 
 	if (state & CS_OWN_SELECTION)
 		endsel();
 
 	state |= CS_EDITED | CS_OWN_SELECTION;
 	MCU_set_rect(selrect, 0, 0, rect.width, rect.height);
-	MCscreen->addtimer(m_owner, MCM_internal, MCrepeatrate);
-	MCactiveimage = m_owner;
-	MCeditingimage = m_owner;
+	MCscreen->addtimer(m_owner, MCM_internal, MCInterfaceRateSettings() . repeat_rate);
+	MCImage::activeimage = m_owner;
+	MCImage::editedimage = m_owner;
 	state |= CS_EDITED;
-	MCundos->freestate();
-	Ustruct *us = new (nothrow) Ustruct;
-	us->type = UT_PAINT;
-
-    Lock();
-    MCundos->savestate(m_owner, us);
-    Unlock();
-    
-    if (m_undo_image != nil)
-		MCImageFreeBitmap(m_undo_image);
-	m_undo_image = nil;
-	/* UNCHECKED */ MCImageCopyBitmap(m_bitmap, m_undo_image);
+	if (!saveundo())
+		return;
 
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	m_owner->invalidate_rep(rect);
@@ -1703,6 +1741,8 @@ void MCMutableImageRep::selimage()
 void MCMutableImageRep::getsel(Boolean cut)
 {
     //MCLog("MCMutableImageRep<%p>::getsel()", this);
+	MCImageFreeBitmap(m_selection_image);
+	m_selection_image = nil;
 	/* UNCHECKED */ MCImageCopyBitmapRegion(m_bitmap, selrect, m_selection_image);
 	
 	if (cut)
@@ -1715,9 +1755,23 @@ void MCMutableImageRep::cutoutsel()
 {
     //MCLog("MCMutableImageRep<%p>::cutoutsel()", this);
 	if (state & CS_BEEN_MOVED)
-		MCImageBitmapClear(m_selection_image);
+	{
+		if (m_selection_image != nil)
+			MCImageBitmapClear(m_selection_image);
+	}
 	else
-		MCImageBitmapClearRegion(m_bitmap, selrect);
+	{
+		MCRectangle t_region = clipsel();
+		if (t_region.width != 0 && t_region.height != 0)
+			MCImageBitmapClearRegion(m_bitmap, t_region);
+	}
+}
+
+// The part of the selection that is in the picture. What was moved or pasted can be partly
+// outside it, or be larger than it is.
+MCRectangle MCMutableImageRep::clipsel() const
+{
+	return MCU_intersect_rect(selrect, MCU_make_rect(0, 0, m_bitmap->width, m_bitmap->height));
 }
 
 void MCImageBitmapMerge(MCImageBitmap *p_dst, MCImageBitmap *p_src, uindex_t p_dst_x, uindex_t p_dst_y, uindex_t p_src_x, uindex_t p_src_y, uindex_t p_width, uindex_t p_height)
@@ -1735,9 +1789,22 @@ void MCMutableImageRep::stampsel()
 {
     //MCLog("MCMutableImageRep<%p>::stampsel()", this);
 	// merge m_selection_image(0, 0) onto m_bitmap(selrect) srcOver
-	MCImageBitmapMerge(m_bitmap, m_selection_image, selrect.x, selrect.y, 0, 0, selrect.width, selrect.height);
+	MCRectangle t_region = clipsel();
+	if (m_selection_image != nil && t_region.width != 0 && t_region.height != 0)
+		MCImageBitmapMerge(m_bitmap, m_selection_image, t_region.x, t_region.y, t_region.x - selrect.x, t_region.y - selrect.y, t_region.width, t_region.height);
 	
 	state |= CS_EDITED;
+}
+
+void MCMutableImageRep::putdownsel()
+{
+	if (state & CS_BEEN_MOVED)
+	{
+		stampsel();
+		MCImageFreeBitmap(m_selection_image);
+		m_selection_image = nil;
+		state &= ~CS_BEEN_MOVED;
+	}
 }
 
 void MCMutableImageRep::rotatesel(int2 angle)
@@ -1824,8 +1891,6 @@ void MCMutableImageRep::rotatesel(int2 angle)
 			m_bitmap = t_new_image;
 			t_dst_image = m_bitmap;
 
-			MCImageFreeBitmap(m_undo_image);
-			m_undo_image = nil;
 			clearundo = true;
 		}
 		trect.x = selrect.x = 0;
@@ -1847,18 +1912,8 @@ void MCMutableImageRep::rotatesel(int2 angle)
 
 	MCImageFreeBitmap(t_rotated);
 
-	if (clearundo)
-	{
-		MCundos->freestate();
-		Ustruct *us = new (nothrow) Ustruct;
-		us->type = UT_PAINT;
-        Lock();
-		MCundos->savestate(m_owner, us);
-        Unlock();
-        MCImageFreeBitmap(m_undo_image);
-		m_undo_image = nil;
-		/* UNCHECKED */ MCImageCopyBitmap(m_bitmap, m_undo_image);
-	}
+	if (clearundo && !saveundo())
+		return;
 
 	m_owner->sourcerectchanged(rect);
 }
@@ -1921,8 +1976,14 @@ void MCMutableImageRep::flipsel(Boolean ishorizontal)
 	MCImageBitmap *t_flipped = nil;
 	MCRectangle trect;
 
+	if (!has_selection())
+		selrect = MCU_make_rect(0, 0, m_bitmap->width, m_bitmap->height);
+
 	if (state & CS_BEEN_MOVED)
 	{
+		if (m_selection_image == nil)
+			return;
+
 		/* UNCHECKED */ MCImageBitmapFlip(m_selection_image, ishorizontal, t_flipped);
 
 		t_dst_image = m_selection_image;
@@ -1950,11 +2011,7 @@ void MCMutableImageRep::flipsel(Boolean ishorizontal)
 void MCMutableImageRep::pasteimage(MCImageBitmap *p_bitmap)
 {
     //MCLog("MCMutableImageRep<%p>::pasteimage()", this);
-	if (MCcurtool != T_SELECT)
-	{
-		oldtool = MCcurtool;
-		MCcurtool = T_SELECT;
-	}
+	MCToolsBorrowSelect();
 	
 	// MW-2007-12-05: [[ Bug 1931 ]] If we currently own the selection, then make sure
 	//   we paste at the centre of the current selection location
@@ -1977,60 +2034,72 @@ void MCMutableImageRep::pasteimage(MCImageBitmap *p_bitmap)
 	selrect . height = p_bitmap->height;
 	selrect = MCU_center_rect(t_target_rect, selrect);
 	
+	MCImageFreeBitmap(m_selection_image);
+	m_selection_image = nil;
 	/* UNCHECKED */ MCImageCopyBitmap(p_bitmap, m_selection_image);
 
-	MCactiveimage = m_owner;
+	MCImage::activeimage = m_owner;
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	m_owner->invalidate_rep(rect);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
+bool MCMutableImageRep::saveundo()
+{
+	MCundos->freestate();
+
+	Ustruct *us = new (nothrow) Ustruct;
+	us->type = UT_PAINT;
+	us->ud.picture = nil;
+
+	MCImageHandle t_owner = m_owner->GetHandle();
+	Retain();
+
+	Lock();
+	MCundos->savestate(m_owner, us);
+	Unlock();
+
+	bool t_still_there = t_owner.IsValid() && t_owner->getrep() == this;
+	if (t_still_there)
+	{
+		// (Unless the handler has done something else that can be undone)
+		us = MCundos->getobject() == m_owner ? MCundos->getstate() : nil;
+		if (us != nil && us->type == UT_PAINT)
+		{
+			MCImageFreeBitmap(us->ud.picture);
+			us->ud.picture = nil;
+			/* UNCHECKED */ MCImageCopyBitmap(m_bitmap, us->ud.picture);
+		}
+	}
+
+	Release();
+	return t_still_there;
+}
+
 void MCMutableImageRep::image_undo(Ustruct *us)
 {
 	if (state & CS_DRAW)
 		return;
     
-    // PM-2014-10-01: [[ Bug 13568 ]] Make sure that pressing undo (cmd+z) twice when using paint tools, the second undo undoes the first one.
-    MCImageBitmap *t_old_bitmap;
-    t_old_bitmap = nil;
-    MCImageCopyBitmap(m_bitmap, t_old_bitmap);
+	// (There is none yet when a handler of undoChanged undoes what is about to be painted.
+	// One of another size isn't of the picture that the image has now.)
+	MCImageBitmap *t_picture = us->ud.picture;
+	if (t_picture == nil || t_picture->width != m_bitmap->width || t_picture->height != m_bitmap->height)
+		return;
 
-    MCImageFreeBitmap(m_bitmap);
-    m_bitmap = m_undo_image;
-    m_undo_image = nil;
-    /* UNCHECKED */ MCImageCopyBitmap(t_old_bitmap, m_undo_image);
-    MCImageFreeBitmap(t_old_bitmap);
+    // PM-2014-10-01: [[ Bug 13568 ]] Make sure that pressing undo (cmd+z) twice when using paint tools, the second undo undoes the first one.
+	us->ud.picture = m_bitmap;
+	m_bitmap = t_picture;
     
     // MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
     m_owner->invalidate_rep(rect);
    
 }
 
-void MCMutableImageRep::image_freeundo(Ustruct *us)
-{
-    //MCLog("MCMutableImage::image_free_undo(%p) - freeing image %p", us, m_undo_image);
-	MCImageFreeBitmap(m_undo_image);
-	m_undo_image = nil;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 void MCMutableImageRep::owner_rect_changed(const MCRectangle &p_new_rect)
 {
 	rect = p_new_rect;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCMutableImageRep::init()
-{
-}
-
-void MCMutableImageRep::shutdown()
-{
-	if (points != NULL)
-		delete[] points;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

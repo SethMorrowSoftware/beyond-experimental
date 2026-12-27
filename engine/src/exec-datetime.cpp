@@ -121,14 +121,29 @@ void MCDateTimeExecConvertIntoIt(MCExecContext &ctxt, MCStringRef p_input, int p
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// OXT-Beyond: the twelveHourTime, which date.cpp reads: whether the time is
+// written with AM and PM. It is true as the engine starts, and the thread that
+// runs scripts is the only one that uses it.
+static bool s_twelve_hour_time = true;
+
+void MCDateTimeInitializeSettings(void)
+{
+	s_twelve_hour_time = true;
+}
+
+bool MCDateTimeUsesTwelveHourTime(void)
+{
+	return s_twelve_hour_time;
+}
+
 void MCDateTimeGetTwelveTime(MCExecContext &ctxt, bool& r_value)
 {
-	r_value = MCtwelvetime == True;
+	r_value = s_twelve_hour_time;
 }
 
 void MCDateTimeSetTwelveTime(MCExecContext &ctxt, bool p_value)
 {
-	MCtwelvetime = p_value ? True : False;
+	s_twelve_hour_time = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

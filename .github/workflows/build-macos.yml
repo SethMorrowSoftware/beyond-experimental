@@ -227,10 +227,15 @@ on:
       - 'tools/ci/*.ps1'
       - 'tools/ci/backdrop-focus-check.livecodescript'
       - 'tools/ci/backdrop_focus_check.py'
+      - 'tools/ci/browser-calls-check.livecodescript'
+      - 'tools/ci/browser_calls_check.py'
       - 'tools/ci/browser-wm-check.livecodescript'
       - 'tools/ci/browser_wm_check.py'
       - 'tools/ci/drag-drop-check.livecodescript'
+      - 'tools/ci/drag-scripts-check.livecodescript'
       - 'tools/ci/drag_drop_check.py'
+      - 'tools/ci/field-keys-check.livecodescript'
+      - 'tools/ci/field_keys_check.py'
       - 'tools/ci/grab-menu-check.livecodescript'
       - 'tools/ci/grab_menu_check.py'
       - 'tools/ci/linux-print-check.livecodescript'
@@ -242,7 +247,15 @@ on:
       - 'tools/ci/windows_exchange_check.py'
       - 'tools/ci/windows_peer.cpp'
       - 'tools/ci/windows_print_check.py'
+      - 'tools/ci/input-check/linux*.txt'
+      - 'tools/ci/input-check/windows.txt'
+      - 'tools/ci/window-check/linux-*.txt'
+      - 'tools/ci/window-check/windows.txt'
+      - 'tools/ci/screen-check/linux-*.txt'
+      - 'tools/ci/screen-check/windows.txt'
       - 'tools/ci/wait-check.livecodescript'
+      - 'tools/ci/tls-errors-check.livecodescript'
+      - 'tools/ci/tls_errors_check.py'
       - 'tools/ci/wait_check.py'
       - 'tools/ci/check_elf_floor.py'
       - 'tools/ci/check_linux_libraries.py'
@@ -262,6 +275,8 @@ on:
       - 'tools/ci/win_crashtrace.py'
       - 'tools/ci/window-frame-check.livecodescript'
       - 'tools/ci/window_frame_check.py'
+      - 'tools/ci/window-script-size-check.livecodescript'
+      - 'tools/ci/window_script_size_check.py'
       - 'tools/ci/dark-switch-check.livecodescript'
       - 'tools/ci/dark_switch_check.py'
   workflow_dispatch:
@@ -917,6 +932,44 @@ jobs:
           python3 tools/ci/drawing_diff.py check --old "$base/$engine" --new "_build/mac/$engine" --out drawing-diff \
             --changed tools/ci/drawing-changed-macos.txt
 
+      # The checks below look at what is where on the screen: without the Dock,
+      # whose height changes with the programs in it, and with windows that
+      # stay when the desktop is clicked (since macOS 14 they all moved away)
+      - name: A desktop that stays as it is
+        if: ${{ !cancelled() }}
+        run: |
+          defaults write com.apple.dock autohide -bool true
+          defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false
+          killall Dock WindowManager || true
+          sleep 5
+
+      # What scripts get for the keys and the mouse, when another program types
+      # and clicks as a user does (tools/ci/input_check.py)
+      - name: Keys and mouse check
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: python3 tools/ci/input_check.py --engine
+          _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
+
+      # What a user and a script get for the windows of stacks, when another
+      # program moves, sizes and closes them as a user does
+      # (tools/ci/window_check.py). This check and the next one give the screen
+      # a size of their own, which the screen of GitHub's Intel Macs cannot have
+      - name: Windows of stacks check
+        if: ${{ !cancelled() && matrix.arch == 'arm64' }}
+        timeout-minutes: 15
+        run: python3 tools/ci/window_check.py --engine
+          _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
+
+      # What a user and a script get of the screens: where a script is told they
+      # are, and what opens on each, at its edges and between two, also when one
+      # is added or taken away (tools/ci/screen_check.py)
+      - name: Screens check
+        if: ${{ !cancelled() && matrix.arch == 'arm64' }}
+        timeout-minutes: 10
+        run: python3 tools/ci/screen_check.py --engine
+          _build/mac/Release/Standalone-Community.app/Contents/MacOS/Standalone-Community
+
       # The engine test suites of tests/ (tools/ci/run_engine_tests.py): the
       # LiveCode Script tests of tests/lcs, each run on its own by the
       # standalone engine of the build (Standalone-Community.app), with -ui
@@ -1205,10 +1258,7 @@ jobs:
       # with the repository variables OXT_NO_EXTERNAL_ASSETS and
       # OXT_NO_XTALK_EXTENSIONS (1), as in build-windows.yml, except in
       # release builds (a tag, or the input release of release.yml, also in
-      # its dry runs). No Visual C++ runtime is bundled here (it comes from
-      # Visual Studio on the Windows runner), so the Windows libraries of
-      # enetxt and Box2Dxt in this package need the Visual C++
-      # Redistributable; package.py warns about it.
+      # its dry runs).
       - name: Stage OXT-Beyond Experimental.app
         id: package
         env:
@@ -1729,6 +1779,19 @@ jobs:
             --solve-ms 3000 --limit fill-and-prune=5000 --limit write-unlocked=20 \
             --limit try-digit-unlocked=25
 
+      # A card with a control of each kind and no colours of its own,
+      # printed with the Mac dark and with the Mac light, to a PDF and as a
+      # print job that goes to a file: every page must be the light
+      # appearance's (tools/ci/print_appearance_check.py). Up to 0.2.10 a
+      # dark Mac printed labels and the names of buttons white on a white
+      # card
+      - name: Print appearance check
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        run: |
+          python3 tools/ci/print_appearance_check.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
+            --out "$LOGS/print-appearance"
+
       # Visual effects as the screen shows them: a window of black and
       # white cards and one effect after another between them, each very
       # slowly, its area taken from the screen over and over
@@ -2060,7 +2123,7 @@ jobs:
         timeout-minutes: 20
         run: |
           python3 tools/ci/ui_tour.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
-            --appearance light --timeout 900 --only sample,controls,field-scroll,image-frames,inspector,inspector-tabs,inspector-gravity,inspector-hypercard,hypercard-disk-image,dictionary,preferences,standalone-settings,window-colours --out "$RUNNER_TEMP/ui-tour"
+            --appearance light --timeout 900 --only sample,controls,field-scroll,image-frames,inspector,inspector-tabs,inspector-gravity,inspector-hypercard,hypercard-disk-image,dictionary,preferences,standalone-settings,window-colours,result-kept --out "$RUNNER_TEMP/ui-tour"
 
       # As the test job runs it (see there), on macOS 26
       - name: Menu and backdrop check

@@ -27,6 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "globals.h"
+#include "interface-settings.h"
 #include "scriptpt.h"
 #include "mode.h"
 #include "handler.h"
@@ -823,7 +824,7 @@ void MCPrintingExecAnswerPageSetup(MCExecContext &ctxt, bool p_is_sheet)
 	}
 
 	MCAutoStringRef t_result;
-	if (MCsystemPS && MCscreen->hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_print_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
 	{
 		if (!MCPrintingGetPrinter()->ChoosePaper(p_is_sheet, &t_result))
 		{
@@ -857,7 +858,7 @@ void MCPrintingExecAnswerPrinter(MCExecContext &ctxt, bool p_is_sheet)
 	}
 
 	MCAutoStringRef t_result;
-	if (MCsystemPS && MCscreen->hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
+	if (MCInterfaceWindowSettings() . system_print_selector && MCscreen->hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS))
 	{
 		if (!MCPrintingGetPrinter()->ChoosePrinter(p_is_sheet, &t_result))
 		{

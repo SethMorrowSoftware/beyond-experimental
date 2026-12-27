@@ -21,6 +21,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "core.h"
 
 #include "libbrowser_cef.h"
+#include "libbrowser_cef_window_lnx.h"
 
 #include <X11/Xlib.h>
 
@@ -43,7 +44,8 @@ public:
 
 	virtual bool PlatformGetRect(MCBrowserRect &r_rect);
 	virtual bool PlatformSetRect(const MCBrowserRect &p_rect);
-	virtual bool PlatformGetWindowID(int32_t &r_id);
+	virtual bool PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request);
+	virtual void PlatformResetAuthRequests(bool p_page_left);
 
 	virtual bool PlatformGetAllowUserInteraction(bool &r_allow_interaction);
 	virtual bool PlatformSetAllowUserInteraction(bool p_allow_interaction);
@@ -97,37 +99,6 @@ bool MCCefLinuxBrowser::GetXWindow(Window &r_window)
 bool MCCefLinuxBrowser::PlatformGetNativeLayer(void *&r_layer)
 {
 	return GetXWindow((Window&)r_layer);
-}
-
-// The window CEF creates its browser windows in, until the native layer
-// embeds each one in its stack (MCNativeLayerX11). A browser window made
-// directly on the root window is a top-level window, so the window manager
-// takes it as soon as CEF maps it: depending on the window manager and on
-// timing, the browser then stayed unmapped after the native layer took it
-// (an empty browser, typically from the second browser on) or was shown and
-// focused as a window of its own. This window is never mapped and is
-// override-redirect, so the window manager never sees it or its children.
-// It is a child of the root window with the root's visual, the visual CEF
-// needs (with the stack's window as the parent the content views were not
-// created and CEF crashed). One for the process, never destroyed.
-static Window s_cef_holder_window = None;
-
-static Window MCCefLinuxGetHolderWindow(Display *p_display)
-{
-	if (s_cef_holder_window == None && p_display != nil)
-	{
-		XSetWindowAttributes t_attributes;
-		t_attributes.override_redirect = True;
-		s_cef_holder_window = XCreateWindow(p_display, DefaultRootWindow(p_display),
-		                                    -100, -100, 1, 1, 0,
-		                                    CopyFromParent, InputOutput, CopyFromParent,
-		                                    CWOverrideRedirect, &t_attributes);
-		// CEF uses a connection of its own, so the window must exist on the
-		// server before CEF creates the browser window in it
-		XSync(p_display, False);
-	}
-	
-	return s_cef_holder_window;
 }
 
 void MCCefLinuxBrowser::PlatformConfigureWindow(CefWindowInfo &r_info)
@@ -213,18 +184,15 @@ bool MCCefLinuxBrowser::PlatformSetVisible(bool p_visible)
 	return true;
 }
 
-bool MCCefLinuxBrowser::PlatformGetWindowID(int32_t &r_id)
-{
-	r_id = (int32_t) m_parent_window;
-	return true;
-}
-
-bool MCCefPlatformGetAuthCredentials(int32_t p_window_id, bool p_is_proxy, const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password)
+bool MCCefLinuxBrowser::PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request)
 {
 	/* TODO - implement */
 	return false;
 }
 
+void MCCefLinuxBrowser::PlatformResetAuthRequests(bool p_page_left)
+{
+}
 
 bool MCCefLinuxBrowser::PlatformGetAllowUserInteraction(bool &r_value)
 {
