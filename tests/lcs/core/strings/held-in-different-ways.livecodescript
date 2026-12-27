@@ -24,29 +24,31 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- answers, and that stays: see TestTwoAnswers.)
 
 -- How the text is made. "plain" is what all others are compared with.
+-- (The other characters here are the platform's own on every one, and the Greek
+-- alpha is so on none: a Mac has a pi of its own, but no half.)
 constant kWays = "plain,had one,had one and was looked at,out of a longer one,replaced,decoded"
 
 private function _Held pText, pWay
-   local tPi, tText
-   put numToCodepoint(0x3C0) into tPi
+   local tAlpha, tText
+   put numToCodepoint(0x3B1) into tAlpha
    switch pWay
       case "plain"
          return textDecode(textEncode(pText, "native"), "native")
       case "had one"
-         put pText & tPi into tText
+         put pText & tAlpha into tText
          delete the last char of tText
          return tText
       case "had one and was looked at"
-         put tPi & pText into tText
+         put tAlpha & pText into tText
          delete char 1 of tText
          get the number of chars of tText
          get the number of trueWords of tText
          return tText
       case "out of a longer one"
-         return codeunit 2 to -2 of (tPi & pText & tPi)
+         return codeunit 2 to -2 of (tAlpha & pText & tAlpha)
       case "replaced"
-         put tPi & pText into tText
-         replace tPi with empty in tText
+         put tAlpha & pText into tText
+         replace tAlpha with empty in tText
          return tText
       case "decoded"
          return textDecode(textEncode(pText, "UTF-16"), "UTF-16")
@@ -301,8 +303,8 @@ private function _Texts
    put "b" into tTexts[2]["find"]
    put "a, bb. 12" & tCRLF & "Ab,c" into tTexts[3]["text"]
    put "ab" into tTexts[3]["find"]
-   -- e acute, E acute, the feminine ordinal and one half
-   put numToCodepoint(0xE9) & "a,E" & numToCodepoint(0xC9) & " " & numToCodepoint(0xAA) & "," & numToCodepoint(0xBD) into tTexts[4]["text"]
+   -- e acute, E acute, the feminine ordinal and the masculine one
+   put numToCodepoint(0xE9) & "a,E" & numToCodepoint(0xC9) & " " & numToCodepoint(0xAA) & "," & numToCodepoint(0xBA) into tTexts[4]["text"]
    put numToCodepoint(0xC9) into tTexts[4]["find"]
    put "12" into tTexts[5]["text"]
    put "12.0" into tTexts[5]["find"]
@@ -331,7 +333,7 @@ private function _HasTwoAnswers pWhat, pText, pCase
    if pWhat begins with "toUpper" then
       return matchText(pText, "[" & numToCodepoint(0xDF) & numToCodepoint(0xB5) & numToCodepoint(0xFF) & "]")
    else if pWhat contains "NFKC" then
-      return matchText(pText, "[" & numToCodepoint(0xAA) & numToCodepoint(0xBD) & numToCodepoint(0xB5) & "]")
+      return matchText(pText, "[" & numToCodepoint(0xAA) & numToCodepoint(0xBA) & numToCodepoint(0xB5) & "]")
    else if pWhat begins with "filter" and pWhat contains "[" then
       return not pCase
    end if
@@ -404,16 +406,16 @@ on TestTwoAnswers
    if the platform is among the items of "MacOS,Win32,iPhone" then put 376 into tCapitalY
    put "223 181" && tCapitalY && "201" into tCapitals["plain"]
    put "83 83 924 376 201" into tCapitals["had one"]
-   put "170 189" into tForms["plain"]
-   put "97 49 8260 50" into tForms["had one"]
+   put "170 186" into tForms["plain"]
+   put "97 111" into tForms["had one"]
    put "apple" into tFiltered["plain"]
    put "apple,Apple" into tFiltered["had one"]
    
    repeat for each item tWay in "plain,had one"
       TestAssertIs "toUpper," && tWay, _Codepoints(toUpper(_Held(tLetters, tWay))), tCapitals[tWay]
       
-      -- What NFKC makes of a half has a character that is in no plain text file.
-      put _Codepoints(normalizeText(_Held(numToCodepoint(0xAA) & numToCodepoint(0xBD), tWay), "NFKC")) into tText
+      -- The ordinals are the letters a and o
+      put _Codepoints(normalizeText(_Held(numToCodepoint(0xAA) & numToCodepoint(0xBA), tWay), "NFKC")) into tText
       TestAssertIs "NFKC," && tWay, tText, tForms[tWay]
       
       -- What is in brackets has its case minded in a plain text, also without the

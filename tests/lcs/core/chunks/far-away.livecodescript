@@ -84,7 +84,7 @@ on TestLineThatIsNotThereYet
             put "one" & return & "two" into tText
             break
          case "special"
-            put "one" & return & numToCodepoint(0x3C0) into tText
+            put "one" & return & numToCodepoint(0x3B1) into tText
             break
          case "ends with a return"
             put "one" & return into tText
