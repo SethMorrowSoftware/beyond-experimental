@@ -739,6 +739,38 @@ TEST(string, last_index_in_range)
             }
 }
 
+TEST(string, count_in_range)
+//
+// How often something is in a part of a string, however the two are held. (The
+// place where the part begins was added twice unless both were held as native
+// characters, so others were counted, and some past the end of the string.)
+//
+{
+    const std::vector<unichar_t> t_chars = {'x', '.', 'a', 'x', '.', 'x', '.', 'b'};
+    MCAutoStringRef t_native, t_in_16_bits, t_two, t_two_in_16_bits, t_one, t_one_in_16_bits;
+    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"x.ax.x.b", 8, &t_native));
+    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"x.", 2, &t_two));
+    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"x", 1, &t_one));
+    t_in_16_bits.Give(string_in_16_bits(t_chars));
+    t_two_in_16_bits.Give(string_in_16_bits({'x', '.'}));
+    t_one_in_16_bits.Give(string_in_16_bits({'x'}));
+    
+    for (MCStringOptions t_options : kAllOptions)
+        for (MCStringRef t_string : {*t_native, *t_in_16_bits})
+            for (MCStringRef t_needle : {*t_two, *t_two_in_16_bits, *t_one, *t_one_in_16_bits})
+            {
+                SCOPED_TRACE(::testing::Message() << "options " << t_options << " native "
+                             << MCStringIsNative(t_string) << MCStringIsNative(t_needle)
+                             << " length " << MCStringGetLength(t_needle));
+                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(0, 8), t_needle, t_options), 3u);
+                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(1, 7), t_needle, t_options), 2u);
+                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(2, 3), t_needle, t_options), 1u);
+                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(4, 4), t_needle, t_options), 1u);
+                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(6, 2), t_needle, t_options), 0u);
+                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(8, 0), t_needle, t_options), 0u);
+            }
+}
+
 TEST(string, chars_that_are_native_ones_otherwise)
 //
 // Whatever is the same as a native character when case is folded or combining

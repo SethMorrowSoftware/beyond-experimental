@@ -3897,9 +3897,9 @@ static uindex_t MCStringCountStrChars(MCStringRef self, MCRange p_range, const v
     bool self_native = __MCStringIsNative(self);
     const void *self_chars;
     if (self_native)
-        self_chars = self -> native_chars + p_range . offset;
+        self_chars = self -> native_chars;
     else
-        self_chars = self -> chars + p_range . offset;
+        self_chars = self -> chars;
     
 	// Loop through the char range checking for occurrences of needle.
 	uindex_t t_offset;
