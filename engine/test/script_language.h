@@ -105,8 +105,8 @@ protected:
 		X_initialize_names();
 		if (MCsystem == nil)
 			MCS_preinit();
-#if defined(TARGET_PLATFORM_MACOS_X)
-		// (an engine on a Mac makes these when it starts)
+#if defined(_MACOSX)
+		// (an engine on a Mac makes these when it starts, the server too)
 		static uint1 s_upper[256], s_lower[256];
 		for (int i = 0; i < 256; i++)
 		{
