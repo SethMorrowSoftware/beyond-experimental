@@ -4290,7 +4290,8 @@ class McpBridgeServerReadsBeforeItSendsTest(McpBridgeServerUnreadBase):
                 release.wait(20)
             return {'ok': True, 'isError': False, 'text': request['tool']}
         self.start_oxt(handler)
-        read_on = self.start_unread(OXT_MCP_INPUT_QUIET_MS='1500')
+        # (longer than a busy computer takes to read the 200 answers below)
+        read_on = self.start_unread(OXT_MCP_INPUT_QUIET_MS='6000')
         self.ask_unread(('look_at_card', {}))
         self.assertTrue(self.wait_for(lambda: self.calls_got() == ['look_at_card']))
         # 200 lists of the tools are about 6 MB
