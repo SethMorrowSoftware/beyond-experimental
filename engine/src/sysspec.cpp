@@ -1832,6 +1832,8 @@ void MCS_request_ae(MCStringRef p_message, uint2 p_ae, MCStringRef& r_value)
 		return;
 	}
     
+	// (It is put into "it")
+	r_value = MCValueRetain(kMCEmptyString);
 	MCresult->sets("not supported");
 }
 
@@ -1843,6 +1845,8 @@ bool MCS_request_program(MCStringRef p_message, MCStringRef p_program, MCStringR
     if (t_service != nil)
         return t_service -> RequestProgram(p_message, p_program, r_result);
     
+	// (It is put into "it")
+	r_result = MCValueRetain(kMCEmptyString);
 	MCresult->sets("not supported");
 	return true;
 }
