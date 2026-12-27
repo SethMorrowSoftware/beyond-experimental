@@ -30,6 +30,7 @@ import re
 import sys
 import unittest
 
+
 CI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, CI)
 
@@ -90,6 +91,15 @@ class Reports(unittest.TestCase):
             'Conditional jump or move depends on uninitialised value(s)',
             'Use of uninitialised value of size 8'])
         self.assertIn(' Uninitialised value was created by a stack allocation', reports[0][1])
+
+    def test_what_it_says_between_them(self):
+        log = ('==9== Thread 7 Compiler:\n==9== Invalid write of size 4\n==9==    at 0x1: f\n==9== \n'
+               '==9== \n==9== More than 100 errors detected.  Subsequent errors\n'
+               '==9== will still be recorded, but in less detail than before.\n'
+               '==9== Thread 1:\n==9== Invalid read of size 4\n==9==    at 0x2: g\n==9== \n')
+        self.assertEqual(memcheck_tests.memcheck_reports(log), [
+            ('Invalid write of size 4', 'Invalid write of size 4\n   at 0x1: f'),
+            ('Invalid read of size 4', 'Invalid read of size 4\n   at 0x2: g')])
 
     def test_a_clean_log(self):
         self.assertEqual(memcheck_tests.memcheck_reports(''), [])
@@ -311,6 +321,8 @@ class Together(WithoutValgrind):
         # and the test in which an engine with others ends
         self.crowd = 99
         self.last = None
+        # Whether an engine runs out of time with more than one
+        self.slow = False
         screen = memcheck_tests.run_engine_tests.Screen
         self.addCleanup(setattr, memcheck_tests.run_engine_tests, 'Screen', screen)
         self.screens = 0
@@ -341,6 +353,8 @@ class Together(WithoutValgrind):
             out += '\n### %s\n' % name
             if name == self.last:
                 return 1, out, log
+            if self.slow:
+                return None, out, log
             out += said(name)
         return 0, out + '\n###\n', log
 
@@ -395,6 +409,51 @@ class Together(WithoutValgrind):
         code, printed = self.run_main('--together', '25', tests=self.TESTS)
         self.assertEqual((code, self.ran()), (1, [('A B C', False), ('A', False), ('B', False), ('C', False)]), printed)
         self.assertRegex(printed, r'(?m)^FAIL  \S+:TestA TestB TestC \(only together\)  \(test failed')
+
+    def test_one_that_is_left_out(self):
+        code, printed = self.run_main('--together', '25', '--without', self.TESTS[1], '--without', self.TESTS[2],
+                                      tests=self.TESTS)
+        self.assertEqual((code, self.ran()), (0, [('A', False)]), printed)
+        self.assertIn('1 test(s) under memcheck, 0 with a failure', printed)
+        code, printed = self.run_main('--without', self.TESTS[0], tests=self.TESTS[:1])
+        self.assertEqual((code, printed), (2, 'memcheck: no tests are left\n'))
+
+    def test_one_that_does_not_run_under_memcheck(self):
+        self.addCleanup(setattr, memcheck_tests, 'NOT_UNDER_MEMCHECK', memcheck_tests.NOT_UNDER_MEMCHECK)
+        memcheck_tests.NOT_UNDER_MEMCHECK = {self.TESTS[1]: 'for a reason'}
+        self.says['TestB'] = 'not ok - under memcheck\n'
+        code, printed = self.run_main('--together', '25', tests=self.TESTS)
+        self.assertEqual((code, self.ran()), (0, [('A C', False)]), printed)
+        self.assertRegex(printed, r'(?m)^SKIP  \S+:TestB  \(not under memcheck: for a reason\)$')
+        self.assertIn('3 test(s) under memcheck, 0 with a failure, 1 skipped', printed)
+        # and alone it starts no engine
+        self.calls.clear()
+        self.assertEqual((self.run_main(tests=self.TESTS[1:2])[0], self.calls), (0, []))
+
+    def test_one_that_is_bound_to_time(self):
+        self.addCleanup(setattr, memcheck_tests, 'BY_TIME', memcheck_tests.BY_TIME)
+        memcheck_tests.BY_TIME = {self.TESTS[1]}
+        self.says['TestB'] = 'not ok - in time\n'
+        code, printed = self.run_main('--together', '25', tests=self.TESTS)
+        self.assertEqual((code, self.ran()), (0, [('A B C', False), ('B', False)]), printed)
+        self.assertRegex(printed, r'(?m)^SLOW  \S+:TestB .*test failed.*\n +not ok - in time\n')
+        self.assertIn('3 test(s) under memcheck, 0 with a failure, 1 that failed by their time alone', printed)
+        # a report fails it, as it does any other
+        self.has['TestB'] = LOG
+        code, printed = self.run_main('--together', '25', tests=self.TESTS)
+        self.assertEqual(code, 1, printed)
+        self.assertRegex(printed, r'(?m)^FAIL  \S+:TestB .*4 report\(s\)')
+        # and one that is not
+        self.says['TestB'], self.has['TestB'], self.says['TestC'] = 'ok - in time\n', '', 'not ok - in time\n'
+        code, printed = self.run_main('--together', '25', tests=self.TESTS)
+        self.assertEqual(code, 1, printed)
+        self.assertRegex(printed, r'(?m)^PASS  \S+:TestB .*\nFAIL  \S+:TestC ')
+
+    def test_those_that_took_too_long_together(self):
+        self.slow = True
+        code, printed = self.run_main('--together', '25', tests=self.TESTS)
+        self.assertEqual((code, self.ran()), (0, [('A B C', False), ('A', False), ('B', False), ('C', False)]), printed)
+        self.assertRegex(printed, r'(?m)^SLOW  \S+:TestA TestB TestC \(only together\)  \(timed out; 0 report')
 
     def test_one_that_needs_windows(self):
         self.says['TestB'] = 'windows'
@@ -553,6 +612,24 @@ class TestsNamed(unittest.TestCase):
         self.assertEqual(self.named('./'), everything + [('parser/p.parsertest', ['One', 'Two'])])
         self.assertEqual(self.named('core/more/', 'core/')[0], ('core/more/c.livecodescript', ['TestFour']))
 
+    def test_some_are_left_out(self):
+        def named(names, *left_out):
+            files = memcheck_tests.without(memcheck_tests.tests_named(names, self.repo),
+                                           memcheck_tests.tests_named(left_out, self.repo))
+            return [(path, handlers) for path, full, handlers in files]
+        self.assertEqual(named(['core/'], 'core/a.livecodescript'),
+                         [('core/a-b.livecodescript', ['TestThree']), ('core/more/c.livecodescript', ['TestFour'])])
+        self.assertEqual(named(['core/'], 'core/more/', 'core/a.livecodescript:TestOne'),
+                         [('core/a-b.livecodescript', ['TestThree']), ('core/a.livecodescript', ['TestTwo'])])
+        self.assertEqual(named(['core/']), self.named('core/'))
+        # one that is not among them
+        self.assertEqual(named(['core/'], 'parser/'), self.named('core/'))
+        with self.assertRaises(memcheck_tests.Unknown):
+            named(['core/'], 'core/none.livecodescript')
+        # nothing to run is not a clean run
+        with self.assertRaises(memcheck_tests.Unknown):
+            named(['core/more/'], 'core/')
+
     def test_the_parsers(self):
         self.assertEqual(self.named('parser/'), [('parser/p.parsertest', ['One', 'Two'])])
         self.assertEqual(self.named('parser/p.parsertest'), [('parser/p.parsertest', ['One', 'Two'])])
@@ -599,6 +676,31 @@ class Prepare(unittest.TestCase):
             memcheck_tests.prepare('the tools', repo)
         self.assertEqual(made, [('the tools', repo)])
         self.assertIn('a.lcb\nwhat the compiler said of it', printed.getvalue())
+
+
+class LeftOut(unittest.TestCase):
+    """What the check knows not to be a fault: the tests that are bound to
+    time, those that do not run, and valgrind's own mistakes."""
+
+    def test_every_test_that_is_named_is_there(self):
+        repo = os.path.dirname(os.path.dirname(CI))
+        for name in sorted(memcheck_tests.BY_TIME) + sorted(memcheck_tests.NOT_UNDER_MEMCHECK):
+            path, handler = name.rsplit(':', 1)
+            self.assertIn(handler, memcheck_tests.tests_named([path], repo)[0][2])
+
+    def test_every_report_that_is_left_out_has_its_reason_and_its_place(self):
+        path = os.path.join(CI, 'memcheck.supp')
+        self.assertIn('--suppressions=' + path, memcheck_tests.Checker.MEMCHECK)
+        with open(path, encoding='utf-8') as f:
+            parts = re.split(r'(?m)^\{\n(.*?)^\}\n', f.read(), flags=re.S)
+        self.assertGreater(len(parts), 1)
+        self.assertEqual(parts[-1].strip(), '')
+        for why, entry in zip(parts[0::2], parts[1::2]):
+            name, kind, *frames = [line.strip() for line in entry.splitlines()]
+            self.assertRegex(why, r'(?s)\n\n# .*\n$|^# .*\n$', name)
+            self.assertRegex(kind, r'^Memcheck:\w+$', name)
+            # (the first is valgrind's own memcpy or malloc, in any place)
+            self.assertTrue([f for f in frames[1:] if re.match(r'(fun|obj):[^*?]+$', f)], name)
 
 
 class TheLinuxBuildsList(unittest.TestCase):

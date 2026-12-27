@@ -30,7 +30,8 @@ count that is no number took such a value: none in one build, a loop without
 end in the next.
 
   python3 tools/ci/memcheck_tests.py --bin DIR [--log FILE] [--timeout S]
-      [--jobs N] [--xvfb] [--together N] FILE[:HANDLER]... FOLDER/...
+      [--jobs N] [--xvfb] [--together N] [--without TEST]...
+      FILE[:HANDLER]... FOLDER/...
 
 FILE is a test file under tests/lcs (core/interface/delete.livecodescript)
 and HANDLER one of its tests (TestDeleteGroupOfTarget); a file alone is
@@ -39,9 +40,10 @@ for all of tests/lcs) every test of every file in it. The parser's tests are
 files there too (parser/define.parsertest, parser/). With ext: before it,
 FILE or FOLDER is one of the extensions' own, in extensions/
 (ext:script-libraries/worker/tests/worker.livecodescript, or ext:./ for all
-of those). With --jobs the tests of N files run at a time, those of one file
-one after the other, and so do those of the files that run_engine_tests.py
-runs beside no others (SERIAL_FILES). Each runs as
+of those). --without leaves out one of them, named in the same ways: a file
+of a folder that takes minutes. With --jobs the tests of N files run at a
+time, those of one file one after the other, and so do those of the files
+that run_engine_tests.py runs beside no others (SERIAL_FILES). Each runs as
 tools/ci/run_engine_tests.py runs it (the build's standalone engine, -ui,
 tests/_testrunner.livecodescript invoke, or for the parser's
 tests/_parsertestrunner.livecodescript run), under valgrind --tool=memcheck.
@@ -60,9 +62,14 @@ A test fails when it fails as a test (a "not ok" line, no "ok" line, or
 an exit status other than 0) or when memcheck reports anything: a use of
 memory that is freed or was never the program's, a decision that a value
 that was never set made (a jump, or an address), such a value given to the
-system, memory freed with the wrong function. A test that skips itself says
-so, and is counted apart. Exit status 0 when every test is clean, 1 when
-one is not, 2 when the check cannot run (no valgrind, no engine).
+system, memory freed with the wrong function. What is a mistake of valgrind's
+is left out by tools/ci/memcheck.supp, which gives the reason. A test that
+skips itself says so, and is counted apart, and so are the tests of
+NOT_UNDER_MEMCHECK, which do not run. So is one of the tests of BY_TIME that
+fails with no report: what they say depends on how fast the engine is, and
+under memcheck it is some twenty times slower. Exit status 0 when every test
+is clean, 1 when one is not, 2 when the check cannot run (no valgrind, no
+engine).
 Only the Python 3 standard library is used.
 """
 
@@ -81,6 +88,11 @@ sys.path.insert(0, CI)
 import run_engine_tests  # noqa: E402
 
 
+# What memcheck says between its reports: which thread the next ones are of,
+# and that there are many.
+NO_REPORT = re.compile(r'Thread \d+\b.*:$|More than \d+ errors detected\b|will still be recorded, but\b')
+
+
 def memcheck_reports(text):
     """memcheck's reports in its log text: a list of (first line, whole
     report), the ==pid== prefixes taken off."""
@@ -95,6 +107,8 @@ def memcheck_reports(text):
             current = None
             continue
         if m.group(1) == ' ' and not body.startswith(' '):
+            if NO_REPORT.match(body):
+                continue
             current = [body]
             reports.append(current)
         elif current is not None:
@@ -125,6 +139,30 @@ def why_not_run(vg_text, err, count=12):
 class Unknown(Exception):
     """A test on the command line that there is not."""
 
+
+# Tests that time something, or that do something at a moment that has passed
+# in an engine that is some twenty times slower. They run like all others, and
+# a report fails them.
+BY_TIME = {
+    # (held down until a drag has ended, for a row of pages)
+    'core/interface/scrollbar-mouse.livecodescript:TestAButtonHeldDown',
+    # (20,000 calls in less than 20 seconds)
+    'ext:script-libraries/worker/tests/worker.livecodescript:TestManyCallsAtOnce',
+    # (Stop is pressed after 400 milliseconds)
+    'xtalkassistant/plugin.livecodescript:TestStopEndsTheWaitToAskAgain',
+    'xtalkassistant/plugin.livecodescript:TestStopInTheLastToolSaysWhy',
+}
+
+# Tests that do not run under memcheck, and why.
+TOO_SLOW = 'it takes a quarter of an hour and more there. It did run once, in December 2026, without a report'
+NOT_UNDER_MEMCHECK = {
+    'core/execution/nesting.livecodescript:TestEveryDepthOfStatements': TOO_SLOW,
+    'core/field/emoji-drawn.livecodescript:TestAPictureIsAsLargeAsTheText': TOO_SLOW,
+    'core/field/emoji-drawn.livecodescript:TestShapesAreWhereAPictureIs': TOO_SLOW,
+    'core/field/emoji-drawn.livecodescript:TestShapesAreAsLargeAsTheText': TOO_SLOW,
+    'extensions/libraries/javatest/tests/java.livecodescript:TestLoadJar':
+        "Java's machine writes below the stack on purpose, from code that it makes as it runs",
+}
 
 PARSER_TESTS = '.parsertest'
 
@@ -199,6 +237,17 @@ def tests_named(names, repo):
     return list(files.values())
 
 
+def without(files, left_out):
+    """The tests of files but for those of left_out, both as tests_named
+    gives them."""
+    names = dict((path, handlers) for path, full, handlers in left_out)
+    rest = [(path, full, [h for h in handlers if h not in names.get(path, ())]) for path, full, handlers in files]
+    rest = [f for f in rest if f[2]]
+    if files and not rest:
+        raise Unknown('no tests are left')
+    return rest
+
+
 def prepare(tools, repo):
     """Makes the modules that some tests load, as run_engine_tests.py does
     before it runs them, unless it has."""
@@ -239,13 +288,20 @@ def as_tests_print(out):
 
 class Checker:
     """Runs tests under memcheck. What it says of a test is (its outcome,
-    'PASS', 'FAIL' or 'SKIP', the lines about it, its part of the log)."""
+    'PASS', 'FAIL', 'SKIP' or 'SLOW', the lines about it, its part of the
+    log)."""
 
     # valgrind has the C and C++ libraries free what they keep to the end of
     # a program, so as not to report it. In the processes that the engine
     # forks to run a shell command, that wrote out once more what the engine
     # had yet to write (TestShellCommandProperty).
-    MEMCHECK = ('--tool=memcheck', '-q', '--error-limit=no', '--run-libc-freeres=no', '--run-cxx-freeres=no')
+    #
+    # It runs one thread at a time, and has them take turns only when asked:
+    # one that never sleeps kept the others from running for ten seconds and
+    # more, so that no message came from a socket while a script waited for it
+    # with "wait 0" (TestManyMessagesWithoutASleep).
+    MEMCHECK = ('--tool=memcheck', '-q', '--error-limit=no', '--run-libc-freeres=no', '--run-cxx-freeres=no',
+                '--fair-sched=try', '--suppressions=' + os.path.join(CI, 'memcheck.supp'))
 
     def __init__(self, valgrind, engine, tests_dir, env, timeout, together=1, xvfb=False):
         self.valgrind = valgrind
@@ -294,7 +350,8 @@ class Checker:
         if self.needs_windows(ran[1]):
             with run_engine_tests.Screen() as display:
                 ran = self.run(options, full, [name], display)
-        return self.judge('%s:%s' % (path, name), *ran)
+        what = '%s:%s' % (path, name)
+        return self.judge(what, *ran, by_time=what in BY_TIME)
 
     def several(self, path, full, names, display=None):
         """Tests of a file in one engine, by name. One that does not pass
@@ -317,14 +374,20 @@ class Checker:
         if windows:
             with run_engine_tests.Screen() as display:
                 results.update(self.several(path, full, windows, display))
-        if (status or reports) and all(r[0] != 'FAIL' for r in results.values()):
+        if not clean and all(r[0] != 'FAIL' for r in results.values()):
+            # (where they only took too long together, time is all it was)
             results[' '.join(names)] = self.judge('%s:%s (only together)' % (path, ' '.join(names)),
-                                                  status, out, err, vg_text)
+                                                  status, out, err, vg_text, by_time=status is None)
         return results
 
     def file(self, path, full, names):
         """Tests of a file, one after the other or --together."""
         results = []
+        for name in names:
+            why = NOT_UNDER_MEMCHECK.get('%s:%s' % (path, name))
+            if why:
+                results.append(('SKIP', ['SKIP  %s:%s  (not under memcheck: %s)' % (path, name, why)], []))
+        names = [name for name in names if '%s:%s' % (path, name) not in NOT_UNDER_MEMCHECK]
         together = self.together
         if together > 1 and full.endswith(PARSER_TESTS):
             # (its runner runs one test of a file, or all of them)
@@ -337,9 +400,10 @@ class Checker:
                 results += self.several(path, full, some).values()
         return results
 
-    def judge(self, what, status, out, err, vg_text):
+    def judge(self, what, status, out, err, vg_text, by_time=False):
         """What an engine did that ran one test (or several, "only
-        together")."""
+        together"). With by_time a test that fails is no failure, but a
+        report is."""
         reports = memcheck_reports(vg_text)
         failed = test_failed(status, out)
         log = ['== %s (exit status %s)' % (what, status), out, err, '-- memcheck', vg_text]
@@ -348,6 +412,8 @@ class Checker:
             why = re.findall(r'(?m)^ok\b.*# SKIP\s*(.*?)\s*$', out)
             return 'SKIP', ['SKIP  %s  (%s)' % (what, why[0] if why else 'nothing to test')], log
         outcome = 'FAIL' if failed or reports else 'PASS'
+        if by_time and failed and not reports:
+            outcome = 'SLOW'
         lines = ['%s  %s  (%s; %d report(s) by memcheck)' % (
             outcome, what,
             'timed out' if status is None else
@@ -380,6 +446,8 @@ def main(argv=None):
                         help='how many tests of a file run in one engine (default: 1)')
     parser.add_argument('--xvfb', action='store_true',
                         help='run the tests that need windows, each engine on a screen of its own')
+    parser.add_argument('--without', action='append', default=[], metavar='TEST',
+                        help='leave out this one of them, named in the same way (repeatable)')
     parser.add_argument('tests', nargs='+', metavar='TEST',
                         help='FILE, FILE:HANDLER or FOLDER/, in tests/lcs, or with ext: before it in extensions')
     args = parser.parse_args(argv)
@@ -394,7 +462,7 @@ def main(argv=None):
         # tests/, where a relative path such as CI's linux-x86_64-bin
         # names nothing, and valgrind stopped at once)
         tools = run_engine_tests.tools_in(os.path.abspath(args.bin), 'linux')
-        files = tests_named(args.tests, REPO)
+        files = without(tests_named(args.tests, REPO), tests_named(args.without, REPO))
     except (run_engine_tests.SuiteError, Unknown) as e:
         print('memcheck: %s' % e)
         return 2
@@ -436,9 +504,9 @@ def main(argv=None):
         with open(args.log, 'w', encoding='utf-8') as f:
             f.write('\n'.join(log_lines))
     bad = outcomes.count('FAIL')
-    skipped = outcomes.count('SKIP')
-    print('%d test(s) under memcheck, %d with a failure%s' % (
-        sum(len(f[2]) for f in files), bad, ', %d skipped' % skipped if skipped else ''))
+    print('%d test(s) under memcheck, %d with a failure%s' % (sum(len(f[2]) for f in files), bad, ''.join(
+        ', %d %s' % (outcomes.count(outcome), words) for outcome, words in
+        (('SKIP', 'skipped'), ('SLOW', 'that failed by their time alone')) if outcome in outcomes)))
     return 1 if bad else 0
 
 

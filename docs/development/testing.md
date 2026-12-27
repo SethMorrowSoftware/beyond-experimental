@@ -310,6 +310,8 @@ The parser's tests are files there too (`parser/define.parsertest`), and the nam
 
 A test fails when memcheck reports anything at all, even when the test itself passes. The report says where the memory was used, and where it was freed or left without a value.
 
+What is known not to be a fault is written down with its reason: valgrind's own mistakes in `tools/ci/memcheck.supp`, the tests that cannot run under memcheck in `NOT_UNDER_MEMCHECK` of `memcheck_tests.py`, and in its `BY_TIME` those that only pass in an engine that is not twenty times slower. A test of that last list still fails when there is a report. `--without` leaves out a slow file of a folder.
+
 While the engine runs under memcheck, or is built with ASan, it does not keep freed values and handler frames for the next ones (`MCMemoryIsWatched` in `libfoundation/include/foundation.h`). Otherwise it does, and a use of one that was freed would not be seen.
 
 ### AddressSanitizer
