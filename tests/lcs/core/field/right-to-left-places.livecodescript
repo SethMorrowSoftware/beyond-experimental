@@ -97,8 +97,9 @@ private command _CheckRect pFrom, pTo
    put _Drawn(pFrom, pTo) into tDrawn
    TestAssert tWhat && "begin where they are drawn", _Near(item 1 of tRect, item 1 of tDrawn)
    TestAssert tWhat && "end where they are drawn", _Near(item 3 of tRect, item 2 of tDrawn)
-   TestAssertIs "the formattedLeft of" && tWhat, \
-         the formattedLeft of char pFrom to pTo of field "Text", item 1 of tRect
+   -- (one of the two is made a whole number before the place of the text is added)
+   TestAssert "the formattedLeft of" && tWhat, \
+         _Near(the formattedLeft of char pFrom to pTo of field "Text", item 1 of tRect)
    TestAssert "the formattedWidth of" && tWhat, \
          _Near(the formattedWidth of char pFrom to pTo of field "Text", item 3 of tRect - item 1 of tRect)
 end _CheckRect
