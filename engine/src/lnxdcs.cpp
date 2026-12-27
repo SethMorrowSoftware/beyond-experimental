@@ -675,7 +675,7 @@ Boolean MCScreenDC::close(Boolean force)
 	// the user has open goes with it.
 	if (backdrop != DNULL)
 	{
-		extern void MCLinuxWaitForWindowManager(GdkWindow *p_window);
+		extern bool MCLinuxWaitForWindowManager(GdkWindow *p_window);
 		MCLinuxWaitForWindowManager(NULLWindow);
 	}
 	

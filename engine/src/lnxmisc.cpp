@@ -195,15 +195,19 @@ static bool MCLinuxWindowManagerKnows(x11::Atom p_hint)
 // frame around p_window would be, a window of the engine's own that is never
 // shown, and it answers that when its turn comes. (Nothing else tells an app how
 // far the window manager is. One that does not know the question is not waited
-// for.)
-void MCLinuxWaitForWindowManager(GdkWindow *p_window)
+// for.) Returns false if there was no answer.
+bool MCLinuxWaitForWindowManager(GdkWindow *p_window)
 {
 	x11::Atom t_question = MCLinuxAtom("_NET_REQUEST_FRAME_EXTENTS");
 	if (!MCLinuxWindowManagerKnows(t_question))
-		return;
+		return false;
 
 	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
 	x11::Window t_window = x11::gdk_x11_drawable_get_xid(p_window);
+
+	// (The answer to an earlier question may still be there)
+	gdk_property_delete(p_window, gdk_atom_intern("_NET_FRAME_EXTENTS", FALSE));
+
 	x11::XEvent t_event;
 	memset(&t_event, 0, sizeof(t_event));
 	t_event.xclient.type = ClientMessage;
@@ -224,9 +228,141 @@ void MCLinuxWaitForWindowManager(GdkWindow *p_window)
 		if (t_data != nil)
 			x11::XFree(t_data);
 		if (t_type != None)
-			return;
+			return true;
 		usleep(1000);
 	}
+	return false;
+}
+
+// The first number of the window's property p_name, 0 if it has none
+static unsigned long MCLinuxWindowGetNumber(x11::Window p_window, const char *p_name)
+{
+	unsigned long t_number = 0;
+	x11::Atom t_type;
+	int t_format = 0;
+	unsigned long t_count = 0, t_after = 0;
+	unsigned char *t_data = nil;
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()), p_window,
+	                            MCLinuxAtom(p_name), 0, 1, False, AnyPropertyType,
+	                            &t_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
+		t_data != nil && t_format == 32 && t_count == 1)
+		t_number = *(unsigned long *)t_data;
+	if (t_data != nil)
+		x11::XFree(t_data);
+	return t_number;
+}
+
+// Has the program that draws GNOME's frames made one for the window p_window
+// that it is not in?
+static bool MCLinuxWindowHasFrameElsewhere(x11::Window p_window)
+{
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
+	x11::Window t_root = x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot());
+	x11::Window t_parent = None, *t_windows = nil;
+	unsigned int t_count = 0;
+	bool t_found = false;
+
+	// Any of these windows can go away while it is asked
+	gdk_error_trap_push();
+	if (x11::XQueryTree(t_display, t_root, &t_root, &t_parent, &t_windows, &t_count) && t_windows != nil)
+	{
+		for (unsigned int i = 0; i < t_count && !t_found; i++)
+			t_found = MCLinuxWindowGetNumber(t_windows[i], "_MUTTER_FRAME_FOR") == p_window;
+		x11::XFree(t_windows);
+	}
+	gdk_flush();
+	gdk_error_trap_pop();
+	return t_found;
+}
+
+// Has the window manager let the window p_window go, which was closed?
+static bool MCLinuxWindowIsLetGo(x11::Window p_window)
+{
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
+	x11::XWindowAttributes t_attributes;
+	if (x11::XGetWindowAttributes(t_display, p_window, &t_attributes) && t_attributes.map_state != IsUnmapped)
+		return false;
+
+	unsigned long t_state = MCLinuxWindowGetNumber(p_window, "WM_STATE");
+	if (t_state == NormalState || t_state == IconicState)
+		return false;
+
+	x11::Window t_root = None, t_parent = None, *t_children = nil;
+	unsigned int t_count = 0;
+	if (x11::XQueryTree(t_display, p_window, &t_root, &t_parent, &t_children, &t_count) && t_children != nil)
+		x11::XFree(t_children);
+	return t_parent == t_root;
+}
+
+// When a stack's window was last closed
+static real8 s_window_closed_at = 0.0;
+
+void MCLinuxWindowClose(GdkWindow *p_window)
+{
+	gdk_window_hide(p_window);
+	s_window_closed_at = MCS_time();
+}
+
+// OXT-Beyond: the window manager has put the window p_window on the screen.
+// GNOME's can have missed that a script closed the window just then: while it
+// puts a window into its frame, it takes the closing for something of its own.
+// The window then stayed on the screen with its stack closed, so it is told once
+// more. (gdk_window_is_visible says what the engine did last)
+void MCLinuxWindowHasCome(GdkWindow *p_window)
+{
+	if (gdk_window_is_visible(p_window))
+		return;
+
+	x11::XWindowAttributes t_attributes;
+	if (x11::XGetWindowAttributes(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()), x11::gdk_x11_drawable_get_xid(p_window),
+	                              &t_attributes) && t_attributes.map_state != IsUnmapped)
+		MCLinuxWindowClose(p_window);
+}
+
+// OXT-Beyond: see to it that the window p_window comes on the screen when it is
+// opened again, after a script opened and closed it at once.
+//
+// The window manager gets to such a window when it is closed already. KDE's and
+// others take it up, see that it was closed, and let it go again, which takes it
+// off the screen. A window that a script opened again in the milliseconds
+// between went with it, and stayed away. So where a window has just been closed,
+// the engine waits until the window manager says that it has done all it was
+// told, or, where it cannot be asked (KDE's), until it has let the window go. It
+// waits no longer than a quarter of a second.
+//
+// On GNOME such a window stayed away for good. Since GNOME 44 a program of its
+// own draws the frames. The window manager asks it for one with a property of
+// the window, and shows the window once it has the frame. It takes the property
+// back when it lets a window with a frame go, but not when the window was closed
+// before its frame had come. Then the other program has a frame for the window
+// that nobody uses, and makes none when it is asked again. It drops that frame
+// when the property goes, so the engine takes it back here.
+//
+// But a window that is in its frame is lost with it. So the engine does this
+// only when the window manager has said that it has done all it was told, the
+// closing of this window among that: then it does not put the window into the
+// frame any more. Where it does not say so in time, the window is left alone.
+void MCLinuxWindowOpensAgain(GdkWindow *p_window)
+{
+	x11::Window t_window = x11::gdk_x11_drawable_get_xid(p_window);
+	const bool t_is_asked_for_frame = MCLinuxWindowGetNumber(t_window, "_MUTTER_NEEDS_FRAME") != 0;
+	if (MCS_time() - s_window_closed_at >= 0.25 && !t_is_asked_for_frame)
+		return;
+
+	const bool t_is_done = MCLinuxWaitForWindowManager(((MCScreenDC*)MCscreen)->GetNullWindow());
+	for (int t_tries = 0; t_tries < 250 && !t_is_done && !MCLinuxWindowIsLetGo(t_window); t_tries++)
+		usleep(1000);
+
+	if (!t_is_done || !MCLinuxWindowIsLetGo(t_window) ||
+		MCLinuxWindowGetNumber(t_window, "_MUTTER_NEEDS_FRAME") == 0)
+		return;
+
+	// The frame may still be on its way, and is not dropped before it is there
+	for (int t_tries = 0; t_tries < 250 && !MCLinuxWindowHasFrameElsewhere(t_window); t_tries++)
+		usleep(1000);
+	gdk_property_delete(p_window, gdk_atom_intern("_MUTTER_NEEDS_FRAME", FALSE));
+	for (int t_tries = 0; t_tries < 250 && MCLinuxWindowHasFrameElsewhere(t_window); t_tries++)
+		usleep(1000);
 }
 
 // OXT-Beyond: is the window manager one of the Wayland desktops made with
