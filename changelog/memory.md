@@ -1,5 +1,6 @@
 - Installers: a patch that cannot be made or applied, as a file cannot be read or the patch is cut off, gives an error again. The engine ended there (oxt-beyond/beyond-experimental-dev#NNN)
 - Server engine: the end of a page is read as it is written. The engine looked behind a page's last character for the rest of a tag or a comment (oxt-beyond/beyond-experimental-dev#NNN)
 - Scripts: a `define` with nothing after it always gives the error that a name is missing. Which error it gave was left to chance (oxt-beyond/beyond-experimental-dev#NNN)
+- Time zone library: a time that the system writes for it has all its room. The last 20 bytes of each were written behind it. Every zone gives the times it gave (oxt-beyond/beyond-experimental-dev#NNN)
 - With `acceleratedRendering`, the opaque parts of a layer are copied, not mixed with what they cover, which takes half the time. The pixels are the same (oxt-beyond/beyond-experimental-dev#NNN)
 - Tests: `tools/ci/memcheck_tests.py` takes whole folders, the parser's tests and the extensions' own, runs the tests of a file in one engine and those that need windows on a screen, and fails on anything that memcheck reports (oxt-beyond/beyond-experimental-dev#NNN)
