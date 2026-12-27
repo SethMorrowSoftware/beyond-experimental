@@ -120,7 +120,7 @@ LANGUAGE = re.compile(
 # and what every part of the engine may include
 SHARED = re.compile(r'^(prefix|globdefs|filedefs|objdefs|parsedef|typedefs'
                     r'|sysdefs|util|mcutility|osspec|mcio|mcstring|mcsemaphore'
-                    r'|diagnostics|securemode|objecthandle)\.h$')
+                    r'|diagnostics|securemode|objecthandle|engine-stop)\.h$')
 
 INCLUDE = re.compile(r'^[ \t]*#[ \t]*(?:include|import)[ \t]*[<"]([^>"]+)[>"]',
                      re.M)

@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "util.h"
 #include "globals.h"
-#include "engine-settings.h"
+#include "engine-stop.h"
 #include "dskunxwait.h"
 #include "files-settings.h"
 #include "processtable.h"

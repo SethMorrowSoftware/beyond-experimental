@@ -42,7 +42,7 @@
 #include "currentstacks.h"
 #include "startup.h"
 #include "usersignals.h"
-#include "engine-settings.h"
+#include "engine-stop.h"
 #include "text.h"
 #include "stacksecurity.h"
 #include "securemode.h"

@@ -73,20 +73,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: what scripts set for scripts, and what stops one (engine-settings.h)
+// OXT-Beyond: what scripts set for scripts, and whether a person has asked to stop one
+// (engine-settings.h)
 static MCScriptSettings s_scripts;
 static bool s_interrupted = false;
-static volatile sig_atomic_t s_aborted = 0;
-static volatile sig_atomic_t s_quitting = 0;
-static int32_t s_exit_status = 0;
 
 void MCEngineInitializeSettings(void)
 {
 	s_scripts = MCScriptSettings();
 	s_interrupted = false;
-	s_aborted = 0;
-	s_quitting = 0;
-	s_exit_status = 0;
+	MCEngineInitializeStop();
 }
 
 const MCScriptSettings& MCEngineScriptSettings(void)
@@ -122,51 +118,11 @@ void MCEngineSetIsInterrupted(bool p_value)
 	s_interrupted = p_value;
 }
 
-void MCEngineAbortScripts(void)
-{
-	s_aborted = 1;
-}
-
-bool MCEngineAreScriptsAborted(void)
-{
-	return s_aborted != 0;
-}
-
-void MCEngineEndAbort(void)
-{
-	s_aborted = 0;
-}
-
-void MCEngineQuit(void)
-{
-	s_quitting = 1;
-}
-
 void MCEngineQuitAndExitHandlers(void)
 {
 	MCEngineQuit();
 	MCExitToTop::SetAsked(true);
 	MCDebugger::LetGo();
-}
-
-bool MCEngineIsQuitting(void)
-{
-	return s_quitting != 0;
-}
-
-void MCEngineCancelQuit(void)
-{
-	s_quitting = 0;
-}
-
-void MCEngineSetExitStatus(int32_t p_status)
-{
-	s_exit_status = p_status;
-}
-
-int32_t MCEngineGetExitStatus(void)
-{
-	return s_exit_status;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
