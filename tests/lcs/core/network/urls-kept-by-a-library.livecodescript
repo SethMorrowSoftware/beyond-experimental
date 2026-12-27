@@ -125,11 +125,12 @@ on TestAddressesOfThisComputer
 end TestAddressesOfThisComputer
 
 on TestProxyForAUrl
-   -- (macOS and Windows answer; Linux has no place to ask)
+   -- (Linux has nothing that runs a proxy script, so there is no proxy)
    TestSkipIfNot "platform", "linux"
+   TestAssertIs "without a script", HTTPProxyForURL("http://example.invalid/", "example.invalid"), empty
    TestAssertIs "with a script of its own", \
-         HTTPProxyForURL("http://example.invalid/", \
-         "function FindProxyForURL(url, host) { return 'DIRECT'; }"), empty
+         HTTPProxyForURL("http://example.invalid/", "example.invalid", \
+         "function FindProxyForURL(url, host) { return 'PROXY one:80'; }"), empty
 end TestProxyForAUrl
 
 on TestPortForSecureConnections

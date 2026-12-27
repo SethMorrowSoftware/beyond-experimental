@@ -262,6 +262,20 @@ PAGES = collections.OrderedDict([
                     'set the outputLineEndings to "lf"\n'
                     'put "lf=a" & return & "b;" & return\n'
                     '?>'),
+    # A page that reads what was sent to it itself: to a text, some
+    # characters, to the end. (Nothing is left then, nor for $_POST_RAW)
+    ('stdin.lc', '<?lc\n'
+                 'read from stdin until return\n'
+                 'put "line=" & it & ";" & return\n'
+                 'read from stdin for 3\n'
+                 'put "three=" & it & ";" & return\n'
+                 'read from stdin until "z"\n'
+                 'put "toz=" & it & ";" & return\n'
+                 'read from stdin until eof\n'
+                 'put "rest=" & it & ";" & return\n'
+                 'read from stdin until eof\n'
+                 'put "nothing=" & it & "," & the result & ";" & return\n'
+                 '?>'),
     # The settings of a page read back, by every name an encoding has, and
     # names that are none
     ('settings.lc', '<?lc\n'
@@ -486,6 +500,13 @@ CASES = [
         ('sessionSavePath', lambda r: r.field('savepath'), 'true'),
         ('names that are none', lambda r: [r.field('bad' + n) for n in (
             'outputTextEncoding', 'outputLineEndings', 'errorMode', 'sessionLifetime')], ['refused'] * 4)]),
+    ('read from stdin', request('stdin.lc', method='POST', body=b'line one\nabcxyz rest\nlast',
+                                content_type='text/plain'), [
+        ('until return', lambda r: r.field('line'), re.compile(r'^line one\s+$')),
+        ('for 3', lambda r: r.field('three'), 'abc'),
+        ('until a text', lambda r: r.field('toz'), 'xyz'),
+        ('until eof', lambda r: line_ends(r.field('rest') or ''), ' rest\nlast'),
+        ('at the end', lambda r: r.field('nothing'), ',eof')]),
     ('script error shown', request('error.lc'), [
         ('status', lambda r: r.status, 200),
         ('output before the error', lambda r: r.body_text().startswith('before;'), True),

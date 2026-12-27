@@ -224,3 +224,16 @@ on TestOtherSettings
    get the printerFeatures
    TestAssert "the printerFeatures", true
 end TestOtherSettings
+
+on TestBookmarkGivenAsUtf16
+   local tData
+   set the defaultStack to "PrintForms"
+   open printing to pdf sFile
+   print this card
+   print bookmark "Plain" with level 1 at 10,10
+   print unicode bookmark textEncode("From UTF-16", "UTF-16") with level 2 at 10,20 initially closed
+   close printing
+   put URL ("binfile:" & sFile) into tData
+   TestAssert "the first", tData contains "/Title (Plain)"
+   TestAssert "the one given as UTF-16", tData contains "/Title (From UTF-16)"
+end TestBookmarkGivenAsUtf16
