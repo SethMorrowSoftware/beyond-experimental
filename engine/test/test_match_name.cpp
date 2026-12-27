@@ -14,81 +14,89 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "gtest/gtest.h"
 
 #include "prefix.h"
-#include "sysdefs.h"
+
+#include "globdefs.h"
+#include "filedefs.h"
+#include "objdefs.h"
+#include "parsedef.h"
+
 #include "util.h"
-#include "util.cpp"
 
-static const char** expected_string(Chunk_term p_chunk)
+#include <string>
+
+class match_name : public ::testing::Test
 {
-	switch (p_chunk)
+protected:
+	void SetUp() override
 	{
-		case CT_TOOLTIP:
-		case CT_MARKED:
-		case CT_LAYER:
-		case CT_MENU:
-			return &MCnullstring;
-		case CT_STACK:
-			return &MCstackstring;
-		case CT_VIDEO_CLIP:
-			return &MCvideostring;
-		case CT_AUDIO_CLIP:
-			return &MCaudiostring;
-		case CT_BACKGROUND:
-			return &MCbackgroundstring;
-		case CT_CARD:
-			return &MCcardstring;
-		case CT_GROUP:
-			return &MCgroupstring;
-		case CT_BUTTON:
-			return &MCbuttonstring;
-		case CT_SCROLLBAR:
-			return &MCscrollbarstring;
-		case CT_IMAGE:
-			return &MCimagestring;		
-		case CT_GRAPHIC:
-			return &MCgraphicstring;
-		case CT_EPS:
-			return &MCepsstring;
-		case CT_MAGNIFY:
-			return &MCmagnifierstring;
-		case CT_COLOR_PALETTE:
-			return &MCcolorstring;
-		case CT_WIDGET:
-			return &MCwidgetstring;
-		case CT_FIELD:
-			return &MCfieldstring;
+		ASSERT_TRUE(MCInitialize());
 	}
-	
-	return nil;
+
+	void TearDown() override
+	{
+		MCFinalize();
+	}
+
+	// Whether an object of that type, whose short name is p_name, has the name p_text
+	static bool matches(const char *p_text, Chunk_term p_type, const char *p_name)
+	{
+		MCNewAutoNameRef t_text, t_name;
+		return MCNameCreateWithNativeChars((const char_t *)p_text, strlen(p_text), &t_text)
+		        && MCNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), &t_name)
+		        && MCU_matchname(*t_text, p_type, *t_name);
+	}
+};
+
+TEST_F(match_name, each_type_has_its_word)
+{
+	static const struct { Chunk_term type; const char *word; } kWords[] =
+	{
+		{ CT_STACK, "stack" },
+		{ CT_AUDIO_CLIP, "audioclip" },
+		{ CT_VIDEO_CLIP, "videoclip" },
+		{ CT_BACKGROUND, "background" },
+		{ CT_CARD, "card" },
+		{ CT_GROUP, "group" },
+		{ CT_BUTTON, "button" },
+		{ CT_SCROLLBAR, "scrollbar" },
+		{ CT_PLAYER, "player" },
+		{ CT_IMAGE, "image" },
+		{ CT_GRAPHIC, "graphic" },
+		{ CT_WIDGET, "widget" },
+		{ CT_FIELD, "field" },
+	};
+	for (const auto& t_kind : kWords)
+	{
+		std::string t_name(t_kind . word);
+		EXPECT_TRUE(matches((t_name + " \"A name\"") . c_str(), t_kind . type, "a name")) << t_name;
+		EXPECT_FALSE(matches((t_name + " \"another\"") . c_str(), t_kind . type, "a name")) << t_name;
+		// (A scrollbar's word may be any)
+		if (t_kind . type != CT_SCROLLBAR)
+			EXPECT_FALSE(matches("menu \"a name\"", t_kind . type, "a name")) << t_name;
+	}
 }
 
-static bool is_correct(Chunk_term p_chunk, const char **p_string)
+TEST_F(match_name, name_itself)
 {
-	return p_string == expected_string(p_chunk);
+	EXPECT_TRUE(matches("A Name", CT_BUTTON, "a name"));
+	EXPECT_FALSE(matches("a", CT_BUTTON, "a name"));
+	EXPECT_FALSE(matches("", CT_BUTTON, ""));
+	EXPECT_FALSE(matches("button \"\"", CT_BUTTON, ""));
 }
 
-TEST(chunk, type_table)
-//
-// Checks that the entries of the name table used for MCU_matchname
-// correspond to the chunk terms in the Chunk_term enum
-//
+// The names of all objects of a file are compared with whatever a script has
+TEST_F(match_name, text_that_ends_early)
 {
-	uint4 type_table_size;
-	type_table_size = sizeof(nametable) / sizeof(nametable[0]);
-
-	ASSERT_GE(type_table_size, (unsigned)1);
-	
-	uint4 expected_size;
-	expected_size = CT_LAST_CONTROL - CT_STACK + 1;
-
-	EXPECT_EQ(expected_size, type_table_size);
-
-	for(uint4 i = 0; i < type_table_size - 1; i++) {
-		EXPECT_TRUE(is_correct((Chunk_term)(CT_STACK + i), nametable[i]))
-			<< "\"" << *nametable[i] << "\""
-			<< " name table match";
-	}
+	EXPECT_FALSE(matches("button \"a name", CT_BUTTON, "a name"));
+	EXPECT_FALSE(matches("button \"a nam\"", CT_BUTTON, "a name"));
+	EXPECT_FALSE(matches("but \"a name\"", CT_BUTTON, "a name"));
+	EXPECT_FALSE(matches("\"a name\"", CT_BUTTON, "a name"));
+	EXPECT_FALSE(matches("\"", CT_BUTTON, "a name"));
 }

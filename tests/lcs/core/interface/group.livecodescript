@@ -247,3 +247,36 @@ on TestGroupGoesAsItsPropertiesAreSet
       delete stack "Test"
    end repeat
 end TestGroupGoesAsItsPropertiesAreSet
+
+// A group scrolls back when it no longer may be scrolled beyond what is in it. It did
+// so from left to right only
+on TestGroupScrollsBack
+   local tMost
+   create invisible stack "Unbounded"
+   set the defaultStack to "Unbounded"
+   create group "g"
+   create button "b" in group "g"
+   set the lockLocation of group "g" to true
+   set the rect of group "g" to 0, 0, 100, 100
+   set the rect of button "b" of group "g" to 0, 0, 300, 400
+   go invisible stack "Unbounded"
+
+   set the vScroll of group "g" to 5000
+   set the hScroll of group "g" to 5000
+   put (the hScroll of group "g") & comma & (the vScroll of group "g") into tMost
+   TestAssert "a group scrolls to the end of what is in it", item 1 of tMost < 300 and item 2 of tMost < 400
+
+   set the unboundedHScroll of group "g" to true
+   set the unboundedVScroll of group "g" to true
+   set the hScroll of group "g" to 900
+   set the vScroll of group "g" to 900
+   TestAssertIs "an unbounded one goes on", \
+         (the hScroll of group "g") & comma & (the vScroll of group "g"), "900,900"
+
+   set the unboundedVScroll of group "g" to false
+   TestAssertIs "it comes back up", \
+         (the hScroll of group "g") & comma & (the vScroll of group "g"), "900," & item 2 of tMost
+   set the unboundedHScroll of group "g" to false
+   TestAssertIs "   and to the left", \
+         (the hScroll of group "g") & comma & (the vScroll of group "g"), tMost
+end TestGroupScrollsBack

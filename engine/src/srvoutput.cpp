@@ -555,6 +555,14 @@ bool MCServerSetCookie(MCStringRef p_name, MCStringRef p_value, uint32_t p_expir
 		}
 		if (t_index == s_cookie_count)
 			t_success = MCMemoryResizeArray(s_cookie_count + 1, s_cookies, s_cookie_count);
+		else
+		{
+			// This one takes its place
+			free(s_cookies[t_index].name);
+			free(s_cookies[t_index].value);
+			free(s_cookies[t_index].path);
+			free(s_cookies[t_index].domain);
+		}
 	}
 	
 	if (t_success)

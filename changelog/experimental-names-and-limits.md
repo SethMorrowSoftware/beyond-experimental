@@ -1,0 +1,3 @@
+- A player is found by its own name: `there is a player (the name of player "Intro")` was false, because the engine looked for the word "scrollbar" in it (oxt-beyond/beyond-experimental-dev#NNN)
+- Setting the `unboundedVScroll` of a group to false scrolls it back to what is in it, as the `unboundedHScroll` always did (oxt-beyond/beyond-experimental-dev#NNN)
+- `the effective stackLimit` is the size of the stack that handlers run on now, as the dictionary says. It was the size asked for (oxt-beyond/beyond-experimental-dev#NNN)

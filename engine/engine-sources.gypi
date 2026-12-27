@@ -1277,6 +1277,7 @@
 			'test/test_signals.cpp',
 			'test/test_menu_events.cpp',
 			'test/test_mainloop.cpp',
+			'test/test_match_name.cpp',
 			'test/test_menukeys.cpp',
 			'test/test_menustate.cpp',
 			'test/test_screen.cpp',

@@ -450,7 +450,7 @@ void MCGroup::SetUnboundedVScroll(MCExecContext& ctxt, bool setting)
 	t_dirty = changeflag(setting, F_UNBOUNDED_VSCROLL);
 	
 	if (opened && !getflag(F_UNBOUNDED_VSCROLL))
-		hscroll(0, True);
+		vscroll(0, True);
 
 	if (t_dirty)
 		Redraw();

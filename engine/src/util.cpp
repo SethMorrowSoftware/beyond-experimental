@@ -1194,8 +1194,8 @@ static const char * const * const nametable[] =
 	&MCnullstring,			/* CT_LAYER */
 	&MCbuttonstring,		/* CT_BUTTON */
 	&MCnullstring,			/* CT_MENU */
-	&MCnullstring,			/* CT_SCROLLBAR */
-	&MCscrollbarstring,		/* CT_PLAYER */
+	&MCnullstring,			/* CT_SCROLLBAR: any word does */
+	&MCplayerstring,		/* CT_PLAYER */
 	&MCimagestring,			/* CT_IMAGE */
 	&MCgraphicstring,		/* CT_GRAPHIC */
 	&MCepsstring,			/* CT_EPS */
@@ -1204,6 +1204,17 @@ static const char * const * const nametable[] =
 	&MCwidgetstring,		/* CT_WIDGET */
 	&MCfieldstring			/* CT_FIELD */
 };
+static_assert(sizeof(nametable) / sizeof(nametable[0]) == CT_LAST_CONTROL - CT_STACK + 1,
+              "a word for each kind of object");
+
+// Whether p_text begins with p_word and has its first quote, at p_quote, after it
+static bool begins_with_word(MCStringRef p_text, uindex_t p_quote, const char *p_word)
+{
+	size_t t_length;
+	t_length = strlen(p_word);
+	return p_quote >= t_length
+	        && MCStringSubstringIsEqualTo(p_text, MCRangeMake(0, t_length), MCSTR(p_word), kMCCompareCaseless);
+}
 
 bool MCU_matchname(MCNameRef test, Chunk_term type, MCNameRef name)
 {
@@ -1227,8 +1238,9 @@ bool MCU_matchname(MCNameRef test, Chunk_term type, MCNameRef name)
         MCStringGetLength(t_test) - t_offset > t_name_length + 1 &&
         MCStringGetNativeCharAtIndex(t_test, t_offset + t_name_length + 1) == '"' &&
         MCStringSubstringIsEqualTo(t_test, MCRangeMake(t_offset + 1, t_name_length), t_name, kMCCompareCaseless) &&
-        t_offset >= (int)strlen(*nametable[type - CT_STACK]) &&
-        MCStringSubstringIsEqualTo(t_test, MCRangeMake(0, strlen(*nametable[type - CT_STACK])), MCSTR(*nametable[type - CT_STACK]), kMCCompareCaseless))
+        (begins_with_word(t_test, t_offset, *nametable[type - CT_STACK]) ||
+         // What the table had for players until now, by mistake
+         (type == CT_PLAYER && begins_with_word(t_test, t_offset, MCscrollbarstring))))
             match = True;
 
 	return match;

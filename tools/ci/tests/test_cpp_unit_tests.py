@@ -45,10 +45,7 @@ WORKFLOWS = os.path.join(REPO, '.github', 'workflows')
 RUN_TESTS = os.path.join(REPO, 'util', 'run-tests.pl')
 
 # engine/test files that no engine_test_source_files lists, with why
-NOT_BUILT = {
-    'test_match_name.cpp': 'includes util.cpp itself, so its symbols would be defined twice '
-                           'in a kernel test program (LiveCode never listed it either)',
-}
+NOT_BUILT = {}
 
 # What the "check" target runs
 PROGRAMS = (

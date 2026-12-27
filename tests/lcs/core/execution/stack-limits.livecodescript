@@ -79,6 +79,7 @@ on TestStackLimitValues
 
    set the stackLimit to 4 * 1024 * 1024
    TestAssertIs "the stackLimit is what a script sets", the stackLimit, 4 * 1024 * 1024
+   TestAssertIs "   and the effective one is still that of this stack", the effective stackLimit, tBefore
    set the stackLimit to 5
    TestAssertIs "   even when that is less than a stack can be", the stackLimit, 5
 
