@@ -631,10 +631,6 @@ the Trash.
   planned. Standalones run on macOS 11 or later, on Intel and Apple
   Silicon (10.13 on Intel up to 0.2.7-rc.6.18, and 10.15 for one that
   includes an xTalk Suite extension; macOS 15 for that up to 0.2.6).
-- The macOS package does not include the Visual C++ runtime DLLs that
-  the Windows packages put next to enetxt and Box2Dxt: a Windows
-  standalone built on a Mac with either of them needs the Visual C++
-  Redistributable on the PC it runs on.
 
 ### Linux (x86-64)
 
@@ -765,11 +761,6 @@ Windows installer, it leaves `.livecode`, `.livecodescript` and `.rev`
 files alone, and OpenXTalk Lite's Linux "file associations" dialog is
 not shown. Your preferences, caches and logs are in
 `~/.oxt-beyond-experimental`; uninstalling keeps them.
-
-The Linux package does not include the Visual C++ runtime DLLs that the
-Windows packages put next to enetxt and Box2Dxt: a Windows standalone
-built on Linux with either of them needs the Visual C++ Redistributable
-on the PC it runs on.
 
 #### AppImage
 
@@ -6303,10 +6294,8 @@ commits (see
 [xTalk Suite extensions](#xtalk-suite-extensions) and
 [BUILDING.md](BUILDING.md#xtalk-suite-extensions)). Their limitations:
 the native libraries are the members' prebuilt binaries, which
-OXT-Beyond checks but does not build; the standalone builder does not
-add the script libraries by itself; and enetxt and Box2Dxt need the
-Visual C++ runtime, whose DLLs the Windows packages ship next to them
-(the Linux and macOS packages do not yet).
+OXT-Beyond checks but does not build; and the standalone builder does
+not add the script libraries by itself.
 
 Issues and pull requests for any of these are welcome.
 

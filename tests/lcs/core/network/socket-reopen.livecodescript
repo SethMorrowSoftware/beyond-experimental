@@ -30,7 +30,7 @@ socket in another way: the build runs this file there with such an engine
 needs a network.
 */
 
-local sPort, sPeer, sEnds, sOpened, sHeard
+local sPort, sPeer, sEnds, sOpened, sHeard, sCame
 
 on TestSetup
    -- a browser's page cannot listen on a socket
@@ -41,6 +41,7 @@ on TestSetup
    put empty into sEnds
    put empty into sOpened
    put empty into sHeard
+   put 0 into sCame
    accept connections on port 0 with message "srAccepted"
    put it into sPort
 end TestSetup
@@ -55,10 +56,12 @@ end TestTeardown
 
 on srAccepted pSocket
    put pSocket into sPeer
+   add 1 to sCame
 end srAccepted
 
 on srOpened pSocket
    put pSocket & return after sOpened
+   add 1 to sCame
 end srOpened
 
 on srWrote pSocket
@@ -94,6 +97,31 @@ private command __BeBusy pMilliseconds
    end repeat
 end __BeBusy
 
+-- The engine's thread for its sockets can be late on a busy computer, so a pause is
+-- not enough before what is to come. With one of 40 milliseconds the last of what
+-- was sent was heard after the test had ended. And the other end of a connection
+-- that came only in the next round was taken for that of the next connection, and
+-- closed: the test had ended the socket itself.
+
+-- Handles messages until that much has been heard of what was sent
+private command __WaitForHeard pCount
+   local tEnd
+   put the milliseconds + 20000 into tEnd
+   repeat until the number of words of sHeard >= pCount or the milliseconds > tEnd
+      wait 10 milliseconds with messages
+   end repeat
+end __WaitForHeard
+
+-- Handles messages until that many ends of connections have come (each has two), or
+-- one has ended
+private command __WaitForEndsOfConnections pCount
+   local tEnd
+   put the milliseconds + 20000 into tEnd
+   repeat until sCame >= pCount or sEnds is not empty or the milliseconds > tEnd
+      wait 10 milliseconds with messages
+   end repeat
+end __WaitForEndsOfConnections
+
 private function __Client pID
    return "127.0.0.1:" & sPort & "|" & pID
 end __Client
@@ -122,17 +150,19 @@ private command __EndBoth pID
 end __EndBoth
 
 on TestOpenInPlaceOfOneThatHasEnded
-   local tTry, tName, tNames, tGone
+   local tTry, tName, tNames, tGone, tCome
    repeat with tTry = 1 to 10
       __Connect "old" & tTry
       put empty into sEnds
       __EndBoth "old" & tTry
       -- (two, as the other end has left its descriptor, too)
+      put sCame + 4 into tCome
       repeat for each item tName in "one,two"
          open socket to __Client(tName & tTry) with message "srOpened"
          put __Client(tName & tTry) & return after tNames
       end repeat
       __Pause 60
+      __WaitForEndsOfConnections tCome
       if sEnds is not empty then
          TestDiagnostic "round" && tTry & ":" && line 1 of sEnds
          put sEnds after tGone
@@ -150,7 +180,7 @@ end TestOpenInPlaceOfOneThatHasEnded
 
 -- A listener in place of a socket that has ended hears those who come
 on TestListenInPlaceOfOneThatHasEnded
-   local tTry, tFirstPort, tGone
+   local tTry, tFirstPort, tGone, tSent
    put sPort into tFirstPort
    repeat with tTry = 1 to 10
       put tFirstPort into sPort
@@ -168,7 +198,12 @@ on TestListenInPlaceOfOneThatHasEnded
       __Connect "new" & tTry
       read from socket sPeer until return with message "srHeard"
       write tTry & return to socket __Client("new" & tTry) with message "srWrote"
-      __Pause 40
+      add 1 to tSent
+      __WaitForHeard tSent
+      if the number of words of sHeard < tSent then
+         TestDiagnostic "round" && tTry & ": not heard in 20 seconds" && line 1 of sEnds
+         exit repeat
+      end if
    end repeat
    TestAssert "every listener is there", tGone is empty
    replace return & return with return in sHeard

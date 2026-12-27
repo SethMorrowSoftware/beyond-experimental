@@ -766,7 +766,7 @@ runs the pages through Apache.
 
 Options: `-BuildNumber <n>`, `-AssetsCache <folder>`,
 `-NoExternalAssets`, `-NoXtalkExtensions`, `-XtalkCache <folder>`,
-`-XtalkSourcesZip`, `-VcRedist <folder>` (see
+`-XtalkSourcesZip` (see
 [xTalk Suite extensions](#xtalk-suite-extensions)), `-OutDir <folder>` (default `dist`),
 `-StageParent <folder>` (default `<OutDir>\stage`), `-BinDir <folder>`,
 `-Python <path>` and `-CompressionLevel Optimal|Fastest|NoCompression`.
@@ -826,7 +826,7 @@ python tools\oxt\package.py --repo . --bin win-x86_64-bin --out dist\stage
 ```
 
 It takes `--build-number N`, `--assets-cache DIR`,
-`--no-external-assets`, `--no-xtalk-extensions`, `--vc-redist DIR`,
+`--no-external-assets`, `--no-xtalk-extensions`,
 `--xtalk-cache DIR`, `--offline` (use cached assets and extension files
 only), `--eol lf|crlf|keep`, `--web-runtime DIR` (instead of
 `OXT_WEB_RUNTIME`), `--summary-json FILE` and the comparison options
@@ -1180,16 +1180,15 @@ own manifest, described next.
 OXT-Beyond ships the extensions of the
 [xTalk Suite](https://github.com/SethMorrowSoftware/xtalk-suite) built
 in (the [README](README.md#xtalk-suite-extensions) lists them, and
-`python tools/oxt/xtalk_extensions.py list` prints them): fifteen xTalk
-Builder libraries with native code and twelve xTalk Script libraries,
-from seventeen members of the suite.
+`python tools/oxt/xtalk_extensions.py list` prints them): xTalk Builder
+libraries with native code, and xTalk Script libraries.
 They are neither kept in this repository nor copied into it.
 [`tools/oxt/xtalk-extensions.json`](tools/oxt/xtalk-extensions.json)
 pins, for each member, the repository it is taken from at a commit: the
-member's own repository (`SethMorrowSoftware/<repository>`) for eight
-of them, and the suite's repository (`SethMorrowSoftware/xtalk-suite`,
+member's own repository (`SethMorrowSoftware/<repository>`) for the
+first eight, and the suite's repository (`SethMorrowSoftware/xtalk-suite`,
 with the member's files under its folder, such as `curlxt/`) for the
-other nine. It lists the exact files taken, each with the SHA-256
+others. It lists the exact files taken, each with the SHA-256
 and size of its Git blob, and
 [`tools/oxt/xtalk_extensions.py`](tools/oxt/xtalk_extensions.py) fetches
 and builds them. `package.py` runs it with the build it packages, so a
@@ -1200,9 +1199,8 @@ package always has the pinned versions, compiled by its own
 | --- | --- |
 | `name`, `repository`, `commit` | The member, its `owner/repository` on GitHub and the full commit SHA-1. |
 | `version`, `version_from` | The member's version, and where `pin` reads it: a file and a regular expression (the `.lcb` metadata, or a version constant of a script library). |
-| `files` | Every file taken: its `path` in the repository, its `role` (`source`; `library` for the native libraries in `src/code/<platform-id>/` (`<member>/src/code/<platform-id>/` for a member taken from the suite's repository), every platform id the member builds for (the four Android ones among them); `code-manifest` for the member's `MANIFEST.sha256`; `licence`), the `sha256` and `size` of its Git blob and, for Windows libraries, `imports`, the DLLs it imports. A licence file may have a `name` to use in `licenses/`, `"extract": "leading-comment"` (only the comment at the top of the file is shipped: the RHash notice in SodiumXT's `sha3.c`, the trezor-crypto notices in CoinXT's `address.c` and `hasher.c`), or a `repository` and `commit` of its own (OpenSSL's licence text, for the two members that link OpenSSL). |
+| `files` | Every file taken: its `path` in the repository, its `role` (`source`; `library` for the native libraries in `src/code/<platform-id>/` (`<member>/src/code/<platform-id>/` for a member taken from the suite's repository), every platform id the member builds for (the four Android ones among them); `code-manifest` for the member's `MANIFEST.sha256`; `licence`), the `sha256` and `size` of its Git blob and, for Windows libraries, `imports`, the DLLs it imports. A licence file may have a `name` to use in `licenses/`, `"extract": "leading-comment"` (only the comment at the top of the file is shipped: the RHash notice in SodiumXT's `sha3.c`, the trezor-crypto notices in CoinXT's `address.c` and `hasher.c`), or a `repository` and `commit` of its own (none has one now). |
 | `extensions` | What is made from the files: `kind` (`lcb` or `lcs`), `id`, `folder` in `Extensions\`, the `main` file, `probe` and `expect` (an expression and a regular expression its value must match, for the smoke test) and, for script libraries, `stack`, `title`, `author` and `requires`. |
-| `vc_runtime` (top level) | The Visual C++ runtime DLLs bundled with the libraries that need them (see below): `redist`, the redistributable folder they were pinned from, `file_version`, the DLLs' file version, and `files`, the `sha256` and `size` of each DLL per Windows platform id. |
 
 Line endings matter: the SHA-256 values are those of the files as Git
 stores them (LF), which is what `raw.githubusercontent.com` serves. A
@@ -1264,84 +1262,32 @@ restart. The README tells users this. `manifest.xml` is written from
 the JSON; `requires` makes the IDE load a script library after the
 libraries it needs.
 `Extensions\XTALK-EXTENSIONS.txt` lists every extension with its
-repository and commit. The same pins (including `vc_runtime`) and
-`lc-compile` give the same files.
+repository and commit. The same pins and `lc-compile` give the same
+files.
 
-**The Visual C++ runtime.** `enetxt.dll` imports `MSVCP140.dll`,
-`VCRUNTIME140.dll` and (x86-64) `VCRUNTIME140_1.dll`, and
-`box2dxt.dll` imports `VCRUNTIME140.dll`: these two members build with
-the dynamic runtime. OXT-Beyond's engine links the runtime statically
-and does not install it, and a PC without the Visual C++ Redistributable
-does not have these DLLs. So the build copies every DLL that a library
-in `code\x86_64-win32` or `code\x86-win32` imports and that is neither a
-Windows system DLL nor already in that folder from Visual Studio's
-redistributable folder (`VC\Redist\MSVC\<version>`, the one with
-`x64\Microsoft.VC14x.CRT` and `x86\Microsoft.VC14x.CRT`) into the
-folder, next to the library. The engine loads extension libraries with
-`LOAD_WITH_ALTERED_SEARCH_PATH`, so Windows looks for their DLLs there
-first, and the standalone builder copies them into a standalone's
-`Externals` folder with the library. They are Microsoft's Distributable
-Code, so the build also writes `licenses\Microsoft-Visual-C++-Runtime.txt`
-into those extensions: the DLLs, the Microsoft licence terms they are
-under (with links) and what those terms ask of anyone who distributes
-them further, for example in a standalone (see
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md#microsoft-components)).
-The build also checks that the
-copies export every function the library imports from them. That
-catches a redistributable that lacks a function, not every older one.
-It warns when a copy's file version is older than the MSVC linker that
-built the library, because Microsoft supports only a runtime at least as
-new as the newest toolset used. That is the case now: `enetxt.dll` and
-`box2dxt.dll` are linked with MSVC 14.51, while Visual Studio 2022 (the
-CI image) ships runtime 14.44. Microsoft does not support that
-combination, although both libraries load and pass the smoke test with
-it. `XTALK-EXTENSIONS.txt` records each copy with its SHA-256 and file
-version, and the redistributable folder it came from.
-
-The runtime DLLs are pinned like everything else: `vc_runtime` in
-`xtalk-extensions.json` lists the SHA-256 and size of each DLL per
-platform (now Visual Studio 2022 17.14's redistributable folder
-`14.44.35112`, file version 14.44.35211.0, which the windows-2022 CI
-image has), and packaging verifies every copy against it. A copy from
-another redistributable stops the build with both hashes and the pinned
-file version; otherwise the same commit would package different DLLs on
-another machine, or after the CI image moves to a newer Visual Studio.
-`--allow-unpinned-vc-runtime` (`-AllowUnpinnedVcRuntime` for
-`package-windows.ps1`) only warns instead, and the stamp then says the
-runtime is not the pinned one; it is for trying out another
-redistributable, never for a release (CI does not set it). To move to
-another redistributable, pin it and commit the result:
-
-```bat
-python tools\oxt\xtalk_extensions.py pin-vc-runtime --vc-redist "%VCToolsRedistDir%."
-```
-
-It hashes, for every Windows platform id of the manifest, the DLLs the
-libraries' recorded `imports` need from that folder (and what those DLLs
-import in turn), and rewrites `redist`, `file_version` and `files`,
-keeping the block's comment, which you update if it names the old
-folder. So a new runner image with a newer Visual Studio takes one
-command and a commit.
-
-`package-windows.ps1` takes the folder from `-VcRedist` as given.
-Otherwise it collects `VCToolsRedistDir` (set in a Visual Studio
-developer prompt) and the redistributable folders of every Visual Studio
-with the C++ tools that `vswhere` finds (newest first, each one's
-default folder first) and takes the first that has the pinned DLLs, so
-that a machine with several Visual Studio installs packages the pinned
-runtime rather than the newest; if none has them, the first folder, and
-packaging then stops with the mismatch. For `package.py` and
-`xtalk_extensions.py` the folder is `--vc-redist`. Without it, packaging
-warns and lists the libraries that cannot load on a PC without the
-redistributable, and the checks below fail.
+**No DLL that Windows lacks.** Every DLL that a Windows library imports
+must be a Windows system DLL (`SYSTEM_DLLS` in
+`tools/oxt/xtalk_extensions.py`) or another library of the same member for
+the same platform, such as the `freetds.dll` beside `mssqlxt.dll`. The
+tool refuses any other, when `pin` takes it and whenever the manifest is
+read, and nothing copies a DLL in to help. So a library loads on a PC
+that never had the Visual C++ Redistributable, in the IDE and in a
+standalone, whichever system the standalone was built on. The rule is one
+of licences too. Up to 0.2.10 `enetxt.dll` and `box2dxt.dll` imported the
+Visual C++ runtime, and the Windows packages held Microsoft's DLLs for
+them. Those are no part of Windows and their source is not to be had, so
+the GPL does not let them go along with a program that is under it (the
+FSF's [answer](https://www.gnu.org/licenses/gpl-faq.html#WindowsRuntimeAndGPL)
+about the Visual C++ runtime). A member links the C and C++ runtime
+statically instead (`/MT`).
 
 **Checks.** [`tools/ci/check-extension-imports.ps1`](tools/ci/check-extension-imports.ps1)
 `-Root <installed layout>` reads the import tables of every DLL in
 `Extensions\*\code\*-win32` and fails if one imports a DLL that is
 neither a Windows system DLL (KERNEL32, USER32, ADVAPI32, WS2_32, WINMM,
 CRYPT32, bcrypt, IPHLPAPI, MSWSOCK, msvcrt, Secur32, SETUPAPI, ole32,
-SHELL32 and api-ms-win-crt-*: `SYSTEM_DLLS` in
-`tools/oxt/xtalk_extensions.py`) nor next to it; loading the libraries
+SHELL32, RstrtMgr and api-ms-win-crt-*: `SYSTEM_DLLS`) nor next to it;
+loading the libraries
 on a computer that has Visual Studio proves nothing. The [smoke test](#smoke-test) maps each LCB library's
 `code\x86_64-win32` files in `revLibraryMapping` as the IDE does, loads
 its `module.lcm`, checks the result and evaluates its probe
@@ -1388,14 +1334,9 @@ published release.
 ```bat
 python tools\oxt\xtalk_extensions.py list
 python tools\oxt\xtalk_extensions.py fetch
-python tools\oxt\xtalk_extensions.py build --bin win-x86_64-bin --out %TEMP%\xtalk --vc-redist "%VCToolsRedistDir%."
+python tools\oxt\xtalk_extensions.py build --bin win-x86_64-bin --out %TEMP%\xtalk
 python tools\oxt\xtalk_extensions.py export --out %TEMP%\xtalk-sources.zip
 ```
-
-`VCToolsRedistDir` ends in a backslash, and cmd would pass `\"` on as a
-literal quote (the rest of the line then ends up in the same argument).
-The trailing `.` prevents that, and the path still resolves to the same
-folder.
 
 `fetch` also takes `--cache DIR`, `--offline`, `--member NAME` and
 `--platforms x86_64-win32,x86-win32`; `build` takes `--cache`,
@@ -1426,12 +1367,10 @@ manifest with the commit, the version, each file's SHA-256 and size and
 the Windows libraries' imports, keeping its order and layout. It stops if a
 library's hash differs from the member's `MANIFEST.sha256`, if that file
 lists a library the manifest does not take (a new platform, for
-example: add it to `files`), or if an LCB source declares another module
+example: add it to `files`), if a Windows library imports a DLL that
+Windows does not have, or if an LCB source declares another module
 id or a script library another stack name than its extension entry.
-Then review the diff (a changed `imports` list means a library needs
-another DLL; if it is a Visual C++ runtime DLL, also run
-`pin-vc-runtime`, or packaging stops at the unpinned copy), package and
-run the smoke test, update
+Then review the diff, package and run the smoke test, update
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md#xtalk-suite-extensions)
 if the components or licences changed, and commit. A new file or
 extension is added to the manifest by hand, then `pin` fills in its
@@ -3085,9 +3024,7 @@ It follows this guide:
    `OXT_NO_XTALK_EXTENSIONS`, except in release builds, which also write
    `OXT-Beyond-<ver>-xtalk-sources.zip` (see
    [xTalk Suite extensions](#xtalk-suite-extensions)), the one copy of it
-   that a release carries for all platforms. `package-windows.ps1`
-   finds the runner's Visual C++ redistributable folder with `vswhere`
-   and bundles the runtime DLLs that enetxt and Box2Dxt need;
+   that a release carries for all platforms.
    `tools/ci/check-extension-imports.ps1` then checks that every Windows
    DLL under `Extensions` finds its imports.
 6. It runs the [smoke test](#smoke-test) on the portable zip (including

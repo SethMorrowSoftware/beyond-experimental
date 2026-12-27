@@ -71,33 +71,6 @@ bool MCCefStringFromUtf8String(const char *p_u8_string, CefString &r_cef_string)
 	return MCCefStringFromUtf8String(p_u8_string, r_cef_string.GetWritableStruct());
 }
 
-bool MCCefStringToUInt(const CefString &p_string, uint32_t &r_int)
-{
-	char_t * t_tmp_string;
-	t_tmp_string = nil;
-	
-	uint32_t t_int;
-	
-	bool t_success;
-	t_success = MCCefStringToUtf8String(p_string, t_tmp_string);
-	
-	if (t_success)
-	{
-		char *t_end;
-		t_int = strtoul(t_tmp_string, &t_end, 10);
-		
-		t_success = t_end == t_tmp_string + MCCStringLength(t_tmp_string);
-	}
-	
-	if (t_tmp_string != nil)
-		MCCStringFree(t_tmp_string);
-	
-	if (t_success)
-		r_int = t_int;
-	
-	return t_success;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 bool MCCefListToBrowserList(CefRefPtr<CefListValue> p_list, MCBrowserListRef &r_list)
@@ -319,6 +292,13 @@ public:
 	{
 		// Enable WebRTC
 		p_command_line->AppendSwitch("enable-media-stream");
+#if defined(WIN32)
+		// OXT-Beyond: [[ CEF 156 ]] Ask GetAuthCredentials for the name and
+		// the password a page needs. Without this CEF leaves that to Chrome's
+		// own prompt, which an Alloy style browser has no window for: the user
+		// was never asked, and the page did not load.
+		p_command_line->AppendSwitch("disable-chrome-login-prompt");
+#endif
 #if defined(TARGET_PLATFORM_LINUX)
 		AppendDeviceScaleFactor(p_command_line);
 		AppendLinuxUiToolkit(p_command_line);
@@ -815,8 +795,6 @@ private:
 	// thread, the loads look them up and take them off on CEF's
 	std::mutex m_load_url_mutex;
 	
-	CefString m_last_request_url;
-	
 	PageOrigin m_displayed_page_origin;
 
 	// Whether the main frame shows Chromium's error page for a load that
@@ -948,6 +926,13 @@ public:
 		
 		t_frame->LoadURL(p_url);
 		return true;
+	}
+
+	void ResetAuthRequests(bool p_page_left)
+	{
+		std::lock_guard<std::recursive_mutex> t_lock(m_owner_mutex);
+		if (m_owner != nil)
+			m_owner->PlatformResetAuthRequests(p_page_left);
 	}
 
 	void SetPendingSource(const CefString &p_url, const std::string &p_html)
@@ -1263,6 +1248,12 @@ public:
 			return false;
 		}
 
+		// OXT-Beyond: another page comes, so the one there is needs no login
+		// any more, nor does one that was still to load. (Or the user has
+		// clicked a link in a frame.)
+		if (p_frame->IsMain() || p_user_gesture)
+			ResetAuthRequests(p_frame->IsMain());
+
 		bool t_cancel;
 		t_cancel = false;
 		
@@ -1328,8 +1319,6 @@ public:
 		if (t_origin == PageOrigin::kSetSource)
 			return RV_CONTINUE;
 		
-		m_last_request_url = t_url;
-		
 		CefString t_user_agent;
 		if (!m_owner->GetUserAgent(t_user_agent))
 			return RV_CONTINUE;
@@ -1351,38 +1340,32 @@ public:
 		return RV_CONTINUE;
 	}
 	
+	// Called on IO thread
 	// IM-2014-04-28: [[ CefBrowser ]] Use platform-specific method to get credentials when requested
-	// (CEF 156 passes the origin URL in place of the frame, which this never used)
+	// (CEF 156 passes the URL of what is loaded in place of the frame)
+	// OXT-Beyond: this must not wait for the user. All that the pages of every
+	// browser load comes through this thread: with a box opened here none of
+	// them went on until it was answered, a handler that asked one for its
+	// htmlText waited too, and the engine did not quit.
 	virtual bool GetAuthCredentials( CefRefPtr<CefBrowser> p_browser, const CefString &p_origin_url, bool p_is_proxy, const CefString &p_host, int p_port, const CefString &p_realm, const CefString &p_method, CefRefPtr<CefAuthCallback> p_callback) override
 	{
-		int32_t t_window_id;
-		t_window_id = 0;
-		{
-			std::lock_guard<std::recursive_mutex> t_lock(m_owner_mutex);
-			// IM-2014-07-21: [[ Bug 12296 ]] If browser has been closed then exit
-			if (nil == m_owner || !m_owner->PlatformGetWindowID(t_window_id))
-				return true;
-		}
+		MCCefAuthRequest t_request;
+		if (!MCCefAuthSchemeFromCefString(p_method, t_request.scheme))
+			return false;
 		
-		bool t_success;
-		t_success = true;
+		t_request.is_proxy = p_is_proxy;
+		t_request.host = p_host;
+		t_request.port = p_port;
+		t_request.realm = p_realm;
+		t_request.url = p_origin_url;
+		t_request.callback = p_callback;
 		
-		CefString t_user, t_pass;
-		MCCefAuthScheme t_auth;
+		std::lock_guard<std::recursive_mutex> t_lock(m_owner_mutex);
+		// IM-2014-07-21: [[ Bug 12296 ]] If browser has been closed then exit
+		if (nil == m_owner)
+			return false;
 		
-		if (t_success)
-			t_success = MCCefAuthSchemeFromCefString(p_method, t_auth);
-		
-		if (t_success)
-			t_success = MCCefPlatformGetAuthCredentials(t_window_id, p_is_proxy, m_last_request_url, p_realm, t_auth, t_user, t_pass);
-		
-		if (t_success)
-			t_success = !t_user.empty() && !t_pass.empty();
-		
-		if (t_success)
-			p_callback->Continue(t_user, t_pass);
-		
-		return t_success;
+		return m_owner->PlatformRequestAuthCredentials(t_request);
 	}
 	
 	// CefDownloadHandler interface

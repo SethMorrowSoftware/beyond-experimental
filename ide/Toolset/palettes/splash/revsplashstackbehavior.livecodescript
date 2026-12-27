@@ -13,13 +13,19 @@ constant kSplashSteps = 22
 local sSplashSteps
 on preOpenStack
    local tSplashPath
+   -- OXT-Beyond: a dark Linux desktop has the dark splash as well, where
+   -- the systemAppearance says "light" whatever the theme (splashIsDark)
+   local tDark
    
    lock messages
-   if the systemappearance is "dark" then put revEnvironmentEditionProperty("skin") & "/splash.png" into tSplashPath
-   if the systemappearance is "light" then put revEnvironmentEditionProperty("skin") & "/splash-light.png" into tSplashPath
-   --
-   if the systemappearance is "dark" then set the foregroundColor of this card to "white"
-   if the systemappearance is "light" then set the foregroundColor of this card to "black"
+   put splashIsDark() into tDark
+   if tDark then
+      put revEnvironmentEditionProperty("skin") & "/splash.png" into tSplashPath
+      set the foregroundColor of this card to "white"
+   else
+      put revEnvironmentEditionProperty("skin") & "/splash-light.png" into tSplashPath
+      set the foregroundColor of this card to "black"
+   end if
    --
    set the textfont of stack "revSplash" to "(Default)"
    set the textfont of field "moreinfo" of stack "revSplash" to "(Default)"
@@ -70,7 +76,7 @@ on preOpenStack
    set the textSize of field "moreinfo" of me to 13
    set the textStyle of field "moreinfo" of me to "plain"
    set the rect of field "moreinfo" of me to 0,199,591,225
-   if the systemappearance is "dark" then
+   if tDark then
       set the foregroundColor of field "moreinfo" of me to 174,184,196
    else
       set the foregroundColor of field "moreinfo" of me to 91,102,114
@@ -85,7 +91,7 @@ on preOpenStack
    set the textAlign of field "Status" of me to "center"
    set the textSize of field "Status" of me to 11
    set the rect of field "Status" of me to 0,252,591,276
-   if the systemappearance is "dark" then
+   if tDark then
       set the foregroundColor of field "Status" of me to 255,216,194
    else
       set the foregroundColor of field "Status" of me to 150,72,16
@@ -95,6 +101,31 @@ on preOpenStack
 
    unlock messages
 end preOpenStack
+
+-- OXT-Beyond: true when the desktop is dark: the systemAppearance, and on
+-- Linux, where that is always "light", how dark the GTK theme's window
+-- colour is (the effective colour of a stack that sets none). It answers as
+-- the IDE library's revIDEAppearanceIsDark does, which is not loaded yet
+-- when the splash opens
+private function splashIsDark
+   local tColor, tSaved, tError
+   try
+      if the platform contains "linux" then
+         put the backgroundColor of me into tSaved
+         set the backgroundColor of me to empty
+         put the effective backgroundColor of me into tColor
+         set the backgroundColor of me to tSaved
+         if item 1 of tColor is a number and item 3 of tColor is a number then
+            return item 1 of tColor + item 2 of tColor + item 3 of tColor < 234
+         end if
+         return false
+      end if
+      return the systemAppearance is "dark"
+   catch tError
+      -- (an engine without the property: light)
+   end try
+   return false
+end splashIsDark
 
 -- OXT-Beyond: on the first status, the splash moves to the middle of the
 -- screen the IDE's menu bar was last on, so that with more than one screen

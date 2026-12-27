@@ -11,6 +11,10 @@ on preOpenStack
    --      exit preOpenStack
    --   end if
    
+   -- OXT-Beyond: a window that is a substack of this one, without the menu
+   -- of the sections, has nothing to do with what follows
+   if there is not a field "Menu" then pass preOpenStack
+   
   send "updPrefPath" to field "Menu"
    # OK-2008-06-23 : Bug 6604 - Preferences GUI doesn't remember its location
    local tLoc
@@ -33,6 +37,10 @@ on preOpenStack
    if not lAlreadyBeenOpened then
       set the textFont of fld "Menu" of cd 1 to empty
       set the textHeight of fld "Menu" of cd 1 to 20
+      -- OXT-Beyond: on macOS, frames that are seen all round; and the cross
+      -- that empties a field, without a white square in the dark
+      revIDEPlainFieldFrames the long id of me
+      revIDEIconsForAppearance the long id of card "Mobile Support" of me
       put true into lAlreadyBeenOpened
    end if
    

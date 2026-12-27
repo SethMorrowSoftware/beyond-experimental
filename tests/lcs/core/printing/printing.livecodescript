@@ -1351,7 +1351,7 @@ on TestThePrintRangesThatAreNone
    put the printRanges into tRanges
    set the printRanges to "3-4"
    set the itemDelimiter to "|"
-   repeat for each item tBad in "x|1-x|1,x|1-x,2|x-x|1-2-3"
+   repeat for each item tBad in "x|1-x|1,x|1,x,3|1-x,2|x-x|1-2-3|1-2,x"
       TestAssertThrow "an error for" && quote & tBad & quote, \
             "_TestPrintRangesThatAreNone", the long id of me, "EE_PROPERTY_BADPRINTPROP", tBad
    end repeat
@@ -1362,3 +1362,38 @@ on TestThePrintRangesThatAreNone
    TestAssertIs "a page and no number before the dash", _PrintRanges("7,x-3"), "0-3,7"
    set the printRanges to tRanges
 end TestThePrintRangesThatAreNone
+
+-- OXT-Beyond: the pages of such a list are printed, and no others. Each page
+-- has a link with its number in it, which the PDF keeps as plain text.
+on TestPDFPrinterSinglePages
+   TestSkipIfNot "external", "revpdfprinter"
+
+   local tFile, tStack, tData, tPrinted
+   put TestGetTestBuildFolder() & slash & "test-single-pages.pdf" into tFile
+   if there is a file tFile then
+      delete file tFile
+   end if
+   create stack
+   put it into tStack
+   set the defaultStack to the short name of tStack
+
+   open printing to pdf tFile
+   set the printRanges to "1,4"
+   repeat with i = 1 to 5
+      if i > 1 then print break
+      print link to url ("https://openxtalk.org/page-" & i) with rect 10, 10, 200, 40
+      print card 1 of tStack
+   end repeat
+   close printing
+
+   TestAssert "two single pages make a pdf", there is a file tFile
+   put URL ("binfile:" & tFile) into tData
+   repeat with i = 1 to 5
+      if tData contains ("https://openxtalk.org/page-" & i) then
+         put i & comma after tPrinted
+      end if
+   end repeat
+   TestDiagnostic "pages printed:" && tPrinted
+   TestAssert "the pdf has the two pages of the list", tPrinted is "1,4,"
+   TestAssert "the pdf has no other page", _TestCountOf("/Type /Page" & lf, tData) is 2
+end TestPDFPrinterSinglePages

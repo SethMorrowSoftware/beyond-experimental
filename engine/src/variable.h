@@ -251,6 +251,14 @@ public:
 	//
 	void clear(Boolean p_delete_buffer = False);
 
+	// OXT-Beyond: exchange the variable's value with x_value (one that holds
+	// nothing leaves the variable clear). The caller then owns the value it
+	// gets. Neither is copied, and the variable is the same one all along to
+	// whatever points to it, as an external does to the result
+	// (MCExternalContextQuery): so a value can be set aside and put back
+	// (redraw.cpp, MCRedrawKeepResult).
+	void exchangevalue(MCExecValue& x_value);
+
 	// Clear the variable's value but only if it is an unquoted literal (i.e. its
 	// name is the same pointer as its string value).
 	void clearuql(void);

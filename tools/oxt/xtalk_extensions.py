@@ -36,9 +36,7 @@ the extensions made from them:
        put the library into the message path; its manifest.xml is written
        from the JSON.
 
-Every extension folder also gets the member's licence files in licenses/,
-and one that ships Visual C++ runtime DLLs also a notice of Microsoft's
-terms for them (licenses/Microsoft-Visual-C++-Runtime.txt).
+Every extension folder also gets the member's licence files in licenses/.
 
 Subcommands
 
@@ -57,17 +55,11 @@ Subcommands
          download every pinned file into the cache and verify its size and
          SHA-256 (a mismatch is fatal and the file is deleted), then check
          the native libraries against the member's src/code/MANIFEST.sha256.
-  build  --bin DIR --out DIR [--platforms LIST] [--vc-redist DIR]
-         [--allow-unpinned-vc-runtime] [--cache DIR] [--offline]
+  build  --bin DIR --out DIR [--platforms LIST] [--cache DIR] [--offline]
          fetch, then compile and assemble <out>/<folder>/ for every
          extension and write <out>/XTALK-EXTENSIONS.txt. Folders this tool
          made before (listed in the old XTALK-EXTENSIONS.txt) are replaced;
          nothing else in <out> is touched.
-  pin-vc-runtime --vc-redist DIR
-         pin the Visual C++ runtime DLLs that the Windows libraries need
-         (from their recorded "imports", and what those DLLs import in
-         turn) to their SHA-256 and size in that redistributable folder:
-         rewrites the manifest's "vc_runtime" block.
   export --out FILE.zip [--cache DIR] [--offline]
          fetch, then write every pinned file (all members and platforms)
          into a reproducible zip in the cache layout <Repo>/<commit>/<path>,
@@ -83,27 +75,14 @@ package.py uses; a file lives at <cache>/<Repo>/<commit>/<path>. Downloads
 use tools/oxt/fetch_assets.py (HTTPS only, retries with backoff, verified
 before they are moved into place).
 
-The Visual C++ runtime. enetxt.dll and box2dxt.dll are built with the
-dynamic CRT and import MSVCP140 / VCRUNTIME140 / VCRUNTIME140_1, which
-Windows does not have without the Visual C++ Redistributable and which the
-OXT-Beyond engine (static CRT) does not ship. With --vc-redist (Visual
-Studio's redistributable folder, VCToolsRedistDir, which has
-x64\\Microsoft.VC14x.CRT and x86\\Microsoft.VC14x.CRT) build copies every
-DLL that a library in code/x86_64-win32 or code/x86-win32 imports and that
-is neither a Windows system DLL (SYSTEM_DLLS) nor already in that folder
-into the folder (app-local deployment; the engine loads extension libraries
-with LOAD_WITH_ALTERED_SEARCH_PATH, so Windows looks for their DLLs next to
-them first). Every copy must be the one "vc_runtime" in the manifest pins
-(SHA-256 and size per platform and DLL), so that the package does not
-depend on which Visual Studio the build machine has; with
---allow-unpinned-vc-runtime (never for a release) another copy only
-warns. It checks that the copies export every function the library
-imports from them, which catches a redistributable that lacks a function
-but not every older one, and warns when a copy's file version is older
-than the MSVC linker that built the library (Microsoft supports only a
-runtime at least as new as the newest toolset used). Without --vc-redist
-it warns and lists the libraries that cannot load on a PC without the
-redistributable.
+No DLL that Windows lacks. Every DLL a Windows library imports must be a
+Windows system DLL (SYSTEM_DLLS) or another library of the same member for
+the same platform: anything else is refused, when it is pinned and when the
+manifest is read. Nothing is copied in to help. Up to 0.2.10 enetxt.dll and
+box2dxt.dll imported the Visual C++ runtime and the Windows packages held
+Microsoft's DLLs for them, which the GPL does not let go along with a GPL
+program: they are no part of Windows, and their source is not to be had. A
+member links the C and C++ runtime statically instead (/MT).
 
 Only the Python 3 standard library is used.
 """
@@ -121,7 +100,6 @@ import struct
 import subprocess
 import sys
 import tempfile
-import textwrap
 import time
 import urllib.error
 import urllib.parse
@@ -143,17 +121,15 @@ API_COMPARE_URL = 'https://api.github.com/repos/%s/compare/%s...HEAD?per_page=1'
 ON_DEFAULT_BRANCH = ('ahead', 'identical')
 STAMP_NAME = 'XTALK-EXTENSIONS.txt'
 LICENCE_DIR = 'licenses'
-VC_RUNTIME_NOTICE = 'Microsoft-Visual-C++-Runtime.txt'
 
 ROLES = ('source', 'library', 'code-manifest', 'licence')
 KINDS = ('lcb', 'lcs')
 EXTRACTS = ('leading-comment',)
 
-# Windows platform ids -> (Visual C++ redistributable architecture folder,
-# PE machine of the libraries in it)
+# Windows platform ids -> PE machine of the libraries in them
 WINDOWS_PLATFORMS = collections.OrderedDict([
-    ('x86_64-win32', ('x64', 0x8664)),
-    ('x86-win32', ('x86', 0x14c)),
+    ('x86_64-win32', 0x8664),
+    ('x86-win32', 0x14c),
 ])
 
 # DLLs every supported Windows has: an import of one of these needs nothing
@@ -309,6 +285,12 @@ def validate(data, where='manifest', pinned=True):
             for f in libraries:
                 _need(posix_dirname(posix_dirname(f['path'])) == code_dir, w,
                       '%s is not in %s/<platform>/' % (f['path'], code_dir))
+                # Only once pinned: "list" and "pin" must be able to read a
+                # manifest of old pins, or it could never be moved past them
+                missing = foreign_dlls(libraries, f) if pinned else []
+                _need(not missing, w, '%s imports %s, which Windows does not have and which is no library of '
+                                      'the member. Nothing copies a DLL in: the member must link it statically '
+                                      '(the C and C++ runtime with /MT)' % (f['path'], ', '.join(missing)))
         vf = m.get('version_from')
         _need(isinstance(vf, dict) and isinstance(vf.get('path'), str) and isinstance(vf.get('pattern'), str),
               w, '"version_from" needs "path" and "pattern"')
@@ -331,42 +313,12 @@ def validate(data, where='manifest', pinned=True):
             ids[e['id'].lower()] = e
         _need(lcb_count <= 1, w, 'more than one lcb extension (the native libraries go into the one)')
         _need(lcb_count == 1 or not libraries, w, 'native libraries but no lcb extension to put them in')
-    if 'vc_runtime' in data:
-        _validate_vc_runtime(data['vc_runtime'], where, platforms)
     # requires: known ids, no cycles
     for m in members:
         for e in m['extensions']:
             for r in e.get('requires', []):
                 _need(r.lower() in ids, where, 'extension %s requires unknown extension %s' % (e['id'], r))
     dependency_order(data)
-
-
-def _validate_vc_runtime(vc, where, platforms):
-    """The "vc_runtime" block: file_version, redist, and files as
-    {Windows platform id: {lower-case DLL name: {sha256, size}}}."""
-    w = '%s: vc_runtime' % where
-    _need(isinstance(vc, dict), w, 'must be an object')
-    files = vc.get('files')
-    _need(isinstance(files, dict), w, '"files" must be an object: platform id -> DLL name -> {sha256, size}')
-    fv = vc.get('file_version')
-    _need(isinstance(fv, str) and (re.match(r'^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$', fv) is not None
-                                   or (fv == '' and not any(files.values()))),
-          w, 'file_version must be the DLLs\' file version, four numbers (run "xtalk_extensions.py pin-vc-runtime")')
-    _need(isinstance(vc.get('redist', ''), str), w, 'redist must be a string')
-    for platform, dlls in files.items():
-        _need(platform in platforms and platform in WINDOWS_PLATFORMS, w,
-              'platform id %s is not a Windows platform id of "platforms"' % platform)
-        _need(isinstance(dlls, dict), w, 'files of %s must be an object: DLL name -> {sha256, size}' % platform)
-        for name, pin in dlls.items():
-            wd = '%s: %s/%s' % (w, platform, name)
-            _need(isinstance(name, str) and re.match(r'^[a-z0-9_.-]+\.dll$', name) is not None, wd,
-                  'the DLL name must be a lower-case file name ending in .dll')
-            _need(not is_system_dll(name), wd, 'a Windows system DLL is never copied')
-            _need(isinstance(pin, dict) and isinstance(pin.get('sha256'), str)
-                  and re.match(r'^[0-9a-f]{64}$', pin['sha256']) is not None, wd,
-                  'sha256 must be 64 lowercase hex digits')
-            _need(isinstance(pin.get('size'), int) and not isinstance(pin['size'], bool) and pin['size'] > 0, wd,
-                  'size must be a positive integer')
 
 
 def _validate_file(f, m, w, platforms, pinned):
@@ -455,6 +407,14 @@ def library_platform(f):
     return f['path'].split('/')[-2]
 
 
+def foreign_dlls(libraries, f):
+    """The DLLs that f, one of a member's libraries, imports (as the
+    manifest records) and that are neither a Windows system DLL nor another
+    of those libraries for the same platform."""
+    beside = {posix_basename(x['path']).lower() for x in libraries if library_platform(x) == library_platform(f)}
+    return [d for d in f.get('imports') or [] if not is_system_dll(d) and d.lower() not in beside]
+
+
 def file_source(member, f):
     """(repository, commit) a file is taken from."""
     return f.get('repository', member['repository']), f.get('commit', member['commit'])
@@ -528,8 +488,6 @@ def dump_manifest(data):
 
 def _dump(value, level, key):
     pad = '  ' * level
-    if isinstance(value, dict) and isinstance(key, str) and key.lower().endswith('.dll'):
-        return json.dumps(value, ensure_ascii=False)   # a pinned runtime DLL: {sha256, size}
     if isinstance(value, dict):
         if not value:
             return '{}'
@@ -567,8 +525,7 @@ PE_DEBUG_EX_DLLCHARACTERISTICS = 20
 
 
 class PeInfo(object):
-    __slots__ = ('machine', 'timestamp', 'imports', 'exports', 'linker', 'file_version', 'system', 'flags',
-                 'sections')
+    __slots__ = ('machine', 'timestamp', 'imports', 'exports', 'linker', 'system', 'flags', 'sections')
 
     def __init__(self):
         self.machine = None
@@ -576,31 +533,9 @@ class PeInfo(object):
         self.imports = collections.OrderedDict()   # DLL name -> [function names; '#<n>' for ordinals]
         self.exports = set()
         self.linker = None          # (major, minor) of the optional header
-        self.file_version = None    # (a, b, c, d) of VS_FIXEDFILEINFO, or None
         self.system = None          # (major, minor): the oldest Windows that loads it
         self.flags = []             # of PE_FILE_FLAGS, PE_DLL_FLAGS, 'SafeSEH' and 'CET'
         self.sections = []          # their names, in the order of the file
-
-
-def pe_file_version(data):
-    """FileVersion (four numbers) from the VS_FIXEDFILEINFO of a PE image's
-    VS_VERSION_INFO resource, or None. The fixed info follows the
-    UTF-16 key "VS_VERSION_INFO" (padded to 32 bits) and starts with the
-    signature 0xFEEF04BD; looking for the key first keeps a stray
-    signature elsewhere in the image from being taken. WHY: the name of a
-    redistributable folder (VC\\Redist\\MSVC\\14.44.35112) is the toolset's
-    redist version, not the DLLs' (14.44.35211.0 there), and whoever checks
-    which Microsoft runtime build shipped needs the DLLs' own."""
-    i = data.find('VS_VERSION_INFO\0'.encode('utf-16-le'))
-    j = data.find(struct.pack('<I', 0xFEEF04BD), i, i + 64) if i >= 0 else -1
-    if j < 0 or j + 16 > len(data):
-        return None
-    ms, ls = struct.unpack_from('<II', data, j + 8)   # dwFileVersionMS, dwFileVersionLS
-    return (ms >> 16, ms & 0xffff, ls >> 16, ls & 0xffff)
-
-
-def version_text(version):
-    return '.'.join(str(n) for n in version) if version else 'unknown'
 
 
 def pe_info(data, what='image'):
@@ -724,7 +659,6 @@ def pe_info(data, what='image'):
             o = off(u32(dirs + 10 * 8))
             if u32(o) >= 72 and u32(o + 64):
                 info.flags.append('SafeSEH')
-        info.file_version = pe_file_version(data)
         return info
     except (ValueError, struct.error, IndexError, UnicodeDecodeError) as e:
         raise XtalkError('%s is not a valid PE image: %s' % (what, e))
@@ -963,10 +897,10 @@ def pin_member(data, member, commit, cache, log):
             platform = library_platform(f)
             if platform in WINDOWS_PLATFORMS:
                 info = pe_info(body, '%s %s' % (member['name'], f['path']))
-                if info.machine != WINDOWS_PLATFORMS[platform][1]:
+                if info.machine != WINDOWS_PLATFORMS[platform]:
                     raise XtalkError('%s %s: PE machine 0x%04x, expected 0x%04x for %s'
                                      % (member['name'], f['path'], info.machine,
-                                        WINDOWS_PLATFORMS[platform][1], platform))
+                                        WINDOWS_PLATFORMS[platform], platform))
                 f['imports'] = list(info.imports)
             else:
                 f.pop('imports', None)
@@ -1189,141 +1123,6 @@ def _rmtree(path):
         shutil.rmtree(path, onerror=lambda func, p, exc_info: retry(func, p, exc_info[1]))
 
 
-def find_vc_redist(folder):
-    """{'x64': CRT folder, 'x86': CRT folder, 'version': name} from Visual
-    Studio's redistributable folder (VCToolsRedistDir,
-    ...\\VC\\Redist\\MSVC\\<version>)."""
-    folder = os.path.abspath(folder)
-    result = {'folder': folder, 'version': os.path.basename(folder.rstrip('\\/'))}
-    for arch in ('x64', 'x86'):
-        base = os.path.join(folder, arch)
-        found = sorted(d for d in (os.listdir(base) if os.path.isdir(base) else [])
-                       if re.match(r'^Microsoft\.VC1[0-9]+\.CRT$', d, re.I) and os.path.isdir(os.path.join(base, d)))
-        if not found:
-            raise XtalkError('--vc-redist %s has no %s\\Microsoft.VC14x.CRT folder (expected Visual Studio\'s '
-                             'VC\\Redist\\MSVC\\<version> folder, VCToolsRedistDir)' % (folder, arch))
-        result[arch] = os.path.join(base, found[-1])
-    return result
-
-
-# What complete_windows_runtime did in one code folder: the runtime DLLs it
-# copied (file names), [(library, [DLLs it needs])] when there is no
-# redistributable, [(library, 'major.minor' of its MSVC linker, [(copied
-# DLL, its file version)])] for libraries built by a newer toolset than the
-# copies they import, and the copies that are not the pinned ones (only
-# with allow_unpinned)
-RuntimeResult = collections.namedtuple('RuntimeResult', 'copied missing stale unpinned')
-
-
-def runtime_pin_problem(path, name, pins):
-    """None if the copy at path is the one pins ({lower-case name:
-    {sha256, size}}, or None) lists, else what is wrong with it."""
-    digest, size = fetch_assets.file_digest(path)
-    pin = (pins or {}).get(name.lower())
-    if pin is None:
-        return 'it is not pinned (SHA-256 %s, %d bytes; "vc_runtime" lists no %s for this platform)' % (
-            digest, size, name.lower())
-    if digest != pin['sha256'] or size != pin['size']:
-        return 'SHA-256 %s, %d bytes; the pin is SHA-256 %s, %d bytes' % (digest, size, pin['sha256'], pin['size'])
-    return None
-
-
-def complete_windows_runtime(folder, platform, redist, where, log, pins=None, pinned_version=None,
-                             allow_unpinned=False):
-    """Copy into folder, from redist, every DLL that a DLL in folder
-    imports and that is neither a Windows system DLL nor in the folder,
-    until nothing is missing (a copied runtime DLL can import another).
-    Every copy must match pins (the manifest's vc_runtime files of this
-    platform); with allow_unpinned another copy only warns. Returns a
-    RuntimeResult; missing is non-empty only without redist."""
-    arch, machine = WINDOWS_PLATFORMS[platform]
-    copied, unpinned = [], []
-    while True:
-        present = {n.lower(): n for n in os.listdir(folder)}
-        unresolved = collections.OrderedDict()
-        infos = {}
-        for name in sorted(present.values()):
-            if not name.lower().endswith('.dll'):
-                continue
-            with open(os.path.join(folder, name), 'rb') as f:
-                info = pe_info(f.read(), '%s/%s' % (where, name))
-            if info.machine != machine:
-                raise XtalkError('%s/%s: PE machine 0x%04x, expected 0x%04x' % (where, name, info.machine, machine))
-            infos[name] = info
-            for dll in info.imports:
-                if not is_system_dll(dll) and dll.lower() not in present:
-                    unresolved.setdefault(name, []).append(dll)
-        if not unresolved:
-            break
-        if redist is None:
-            return RuntimeResult(copied, list(unresolved.items()), [], [])
-        source_dir = redist[arch]
-        available = {n.lower(): n for n in os.listdir(source_dir)}
-        for lib, dlls in unresolved.items():
-            for dll in dlls:
-                if dll.lower() in {n.lower() for n in os.listdir(folder)}:
-                    continue
-                if dll.lower() not in available:
-                    raise XtalkError('%s/%s imports %s, which is neither a Windows system DLL nor in %s'
-                                     % (where, lib, dll, source_dir))
-                name = available[dll.lower()]
-                target = os.path.join(folder, name)
-                shutil.copyfile(os.path.join(source_dir, name), target)
-                copied.append(name)
-                log('  %s: added %s from %s (imported by %s)' % (where, name, source_dir, lib))
-                # Pinned, so that the same pins give the same package
-                # whichever Visual Studio (and redistributable) the machine
-                # has; the redistributable folder is otherwise the only
-                # input that is not pinned
-                problem = runtime_pin_problem(target, name, pins)
-                if problem:
-                    message = ('%s/%s, copied from %s: %s. Use the pinned Visual C++ redistributable (file '
-                               'version %s) or re-pin with "xtalk_extensions.py pin-vc-runtime --vc-redist DIR"'
-                               % (where, name, source_dir, problem, pinned_version or '(none pinned)'))
-                    if not allow_unpinned:
-                        raise XtalkError(message)
-                    log('  WARNING: %s; kept (--allow-unpinned-vc-runtime)' % message)
-                    unpinned.append(name)
-    # Every function a DLL of the folder imports from a copied DLL must be
-    # exported by it. This catches a redistributable that lacks a function
-    # the library needs, not every older one: a runtime with the same
-    # exports passes whatever its version.
-    lowered = {c.lower() for c in copied}
-    for name, info in infos.items():
-        for dll, functions in info.imports.items():
-            if dll.lower() not in lowered:
-                continue
-            target = next(n for n in infos if n.lower() == dll.lower())
-            missing = [fn for fn in functions if not fn.startswith('#') and fn not in infos[target].exports]
-            if missing:
-                raise XtalkError('%s/%s imports %s from %s, which the copy from %s does not export (the '
-                                 'redistributable lacks functions the library needs)'
-                                 % (where, name, ', '.join(missing[:8]), dll, redist[arch]))
-    # Microsoft supports mixing binaries of different toolsets only when
-    # the runtime is at least as new as the newest toolset used
-    # (learn.microsoft.com/cpp/porting/binary-compat-2015-2017), and MSVC's
-    # link.exe writes its toolset version as the linker version. The
-    # copies are app-local, so they are loaded even on a PC with a newer
-    # runtime installed. A warning, not an error: the windows-2022 CI image
-    # has only Visual Studio 2022's 14.44 runtime, older than the 14.51
-    # toolset that built enetxt.dll and box2dxt.dll.
-    stale = []
-    for name, info in infos.items():
-        if name.lower() in lowered or not info.linker or info.linker[0] != 14:
-            continue
-        older = []
-        for dll in info.imports:
-            if dll.lower() not in lowered:
-                continue
-            target = next(n for n in infos if n.lower() == dll.lower())
-            fv = infos[target].file_version
-            if fv and tuple(fv[:2]) < tuple(info.linker):
-                older.append((target, version_text(fv)))
-        if older:
-            stale.append((name, '%d.%d' % info.linker, older))
-    return RuntimeResult(copied, [], stale, unpinned)
-
-
 def extract_leading_comment(data, what):
     text = data.decode('utf-8', 'replace').replace('\r\n', '\n')
     stripped = text.lstrip()
@@ -1410,20 +1209,15 @@ def wrap_lcs(data, stack, what):
     return out, header is None, not has_init
 
 
-def build(data, bin_dir, out, cache, platforms=None, vc_redist=None, offline=False, log=print,
-          allow_unpinned_vc_runtime=False):
+def build(data, bin_dir, out, cache, platforms=None, offline=False, log=print):
     """Fetch, compile and assemble every extension into out. Returns a
-    summary dict (see the end of this function). A Visual C++ runtime
-    DLL that is not the one the manifest's "vc_runtime" pins is an error,
-    unless allow_unpinned_vc_runtime."""
+    summary dict (see the end of this function)."""
     platforms = platforms or list(data['platforms'])
     bin_dir = os.path.abspath(bin_dir)
     lc_compile = lc_compile_path(bin_dir)
     lci_dir = os.path.join(bin_dir, 'modules', 'lci')
     if not os.path.isdir(lci_dir) or not any(n.endswith('.lci') for n in os.listdir(lci_dir)):
         raise XtalkError('%s has no module interfaces (*.lci)' % lci_dir)
-    redist = find_vc_redist(vc_redist) if vc_redist else None
-    vc_pins = data.get('vc_runtime') or {}
     out = os.path.abspath(out)
     local = fetch(data, cache, offline, platforms, None, log)
     os.makedirs(out, exist_ok=True)
@@ -1446,7 +1240,7 @@ def build(data, bin_dir, out, cache, platforms=None, vc_redist=None, offline=Fal
 
     lci_before = _lci_snapshot(lci_dir)
     scratch = tempfile.mkdtemp(prefix='oxt-xtalk-lci-')
-    built, runtime_copies, missing_runtime, stale_runtime = [], [], [], []
+    built = []
     try:
         for m, e in dependency_order(data):
             log('')
@@ -1468,23 +1262,8 @@ def build(data, bin_dir, out, cache, platforms=None, vc_redist=None, offline=Fal
                                     os.path.join(dest, posix_basename(f['path'])))
                 for platform in WINDOWS_PLATFORMS:
                     folder = os.path.join(tmp, 'code', platform)
-                    if platform not in platforms or not os.path.isdir(folder):
-                        continue
-                    _check_recorded_imports(m, folder, platform)
-                    where = '%s/code/%s' % (e['folder'], platform)
-                    result = complete_windows_runtime(folder, platform, redist, where, log,
-                                                      (vc_pins.get('files') or {}).get(platform),
-                                                      vc_pins.get('file_version'), allow_unpinned_vc_runtime)
-                    for name in result.copied:
-                        path = os.path.join(folder, name)
-                        with open(path, 'rb') as fh:
-                            version = version_text(pe_file_version(fh.read()))
-                        runtime_copies.append((where + '/' + name, _sha256_file(path), version,
-                                               name not in result.unpinned))
-                    for lib, dlls in result.missing:
-                        missing_runtime.append((where + '/' + lib, dlls))
-                    for lib, linker, older in result.stale:
-                        stale_runtime.append((where + '/' + lib, linker, older))
+                    if platform in platforms and os.path.isdir(folder):
+                        _check_recorded_imports(m, folder, platform)
             else:
                 shipped, headed, wrapped = wrap_lcs(main_data, e['stack'], '%s %s' % (m['name'], e['main']))
                 if lcs_header(shipped) is None:
@@ -1497,14 +1276,6 @@ def build(data, bin_dir, out, cache, platforms=None, vc_redist=None, offline=Fal
                                                     'extensionInitialize/extensionFinalize appended'
                                                     if wrapped else 'load handlers already present'))
             _add_licences(m, tmp, local)
-            # The runtime DLLs are Microsoft's Distributable Code, under
-            # neither the member's licence nor the GPL: their terms go with
-            # them, in licenses/ (not in code/, whose every file the IDE
-            # maps and the standalone builder copies)
-            ext_copies = [(c[0][len(e['folder']) + 1:], c[2]) for c in runtime_copies
-                          if c[0].startswith(e['folder'] + '/')]
-            if ext_copies:
-                _write_vc_runtime_notice(tmp, ext_copies, redist['version'], log)
             final = os.path.join(out, e['folder'])
             os.rename(tmp, final)
             files = []
@@ -1523,51 +1294,9 @@ def build(data, bin_dir, out, cache, platforms=None, vc_redist=None, offline=Fal
     if _lci_snapshot(lci_dir) != lci_before:
         raise XtalkError('%s changed while compiling; lc-compile must write the interfaces elsewhere' % lci_dir)
 
-    if missing_runtime:
-        log('')
-        log('WARNING: ' + '=' * 70)
-        log('WARNING: no --vc-redist: the Microsoft Visual C++ runtime is NOT bundled. These')
-        log('WARNING: libraries cannot load on a PC without the Visual C++ Redistributable:')
-        for lib, dlls in missing_runtime:
-            log('WARNING:   %s needs %s' % (lib, ', '.join(dlls)))
-        log('WARNING: ' + '=' * 70)
-    unpinned = [c[0] for c in runtime_copies if not c[3]]
-    if unpinned:
-        log('')
-        log('WARNING: ' + '=' * 70)
-        log('WARNING: --allow-unpinned-vc-runtime: these Visual C++ runtime DLLs are NOT the')
-        log('WARNING: pinned ones (file version %s, "vc_runtime" in the manifest):' % vc_pins.get('file_version'))
-        for path in unpinned:
-            log('WARNING:   %s' % path)
-        log('WARNING: ' + '=' * 70)
-    if stale_runtime:
-        log('')
-        log('WARNING: ' + '=' * 70)
-        log('WARNING: the bundled Visual C++ runtime is older than the build tools of these')
-        log('WARNING: libraries (Microsoft supports only a redistributable at least as new as the')
-        log('WARNING: newest toolset used; pass a newer --vc-redist to fix it):')
-        for lib, linker, older in stale_runtime:
-            log('WARNING:   %s (MSVC %s): %s' % (lib, linker, ', '.join('%s %s' % o for o in older)))
-        log('WARNING: ' + '=' * 70)
-    _write_stamp(stamp, built, redist, runtime_copies, missing_runtime, stale_runtime, platforms,
-                 vc_pins.get('file_version'))
+    _write_stamp(stamp, built, platforms)
     return collections.OrderedDict([
         ('out', out), ('stamp', STAMP_NAME), ('extensions', built), ('platforms', platforms),
-        ('vc_redist', redist['folder'] if redist else None),
-        ('vc_redist_version', redist['version'] if redist else None),
-        # True unless a copy is not the pinned one (--allow-unpinned-vc-runtime)
-        ('vc_runtime_pinned', not unpinned),
-        ('vc_runtime_pinned_file_version', vc_pins.get('file_version')),
-        ('vc_runtime_files', [collections.OrderedDict([('path', p), ('sha256', h), ('file_version', v),
-                                                       ('pinned', ok)])
-                              for p, h, v, ok in runtime_copies]),
-        ('missing_runtime', [collections.OrderedDict([('library', lib), ('needs', dlls)])
-                             for lib, dlls in missing_runtime]),
-        ('vc_runtime_older_than_build_tools', [
-            collections.OrderedDict([('library', lib), ('linker', linker),
-                                     ('runtime', [collections.OrderedDict([('dll', d), ('file_version', v)])
-                                                  for d, v in older])])
-            for lib, linker, older in stale_runtime]),
     ])
 
 
@@ -1580,13 +1309,13 @@ def _sha256_file(path):
 
 
 def _check_recorded_imports(member, folder, platform):
-    """The DLLs a library imports must be the ones the manifest records
-    (they decide which runtime DLLs are shipped)."""
+    """The DLLs a library imports must be the ones the manifest records,
+    which validate checks against what Windows has."""
     for f in member_files(member, 'library'):
         if library_platform(f) != platform:
             continue
         with open(os.path.join(folder, posix_basename(f['path'])), 'rb') as fh:
-            actual = list(pe_info(fh.read(), f['path']).imports)
+            actual = pe_info(fh.read(), f['path']).imports
         if sorted(x.lower() for x in actual) != sorted(x.lower() for x in f['imports']):
             raise XtalkError('%s %s imports %s, the manifest records %s; run "xtalk_extensions.py pin"'
                              % (member['name'], f['path'], ', '.join(actual), ', '.join(f['imports'])))
@@ -1653,80 +1382,7 @@ def _add_licences(member, folder, local):
             shutil.copyfile(path, target)
 
 
-# Microsoft's terms for the runtime DLLs, for the notice written next to
-# them: (lowest, highest major.minor of their file version, the Visual
-# Studio release whose licence covers them, its licence terms, its REDIST
-# list). The runtime of Visual Studio 2022 is 14.30 to 14.4x. A runtime
-# outside every range gets a notice without a release and a warning:
-# review the terms and add its release here before pinning it.
-VC_RUNTIME_LICENCES = [
-    ((14, 30), (14, 49), 'Visual Studio 2022', 'https://visualstudio.microsoft.com/license-terms/',
-     'https://learn.microsoft.com/visualstudio/releases/2022/redistribution'),
-]
-VC_REDIST_DOWNLOAD = 'https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist'
-
-
-def _write_vc_runtime_notice(folder, copies, redist_version, log):
-    """Write licenses/Microsoft-Visual-C++-Runtime.txt (CRLF, UTF-8) into
-    an extension folder for its copied runtime DLLs, copies being [(path
-    in the extension, file version)]. A paraphrase of Microsoft's terms
-    with links to them, not the terms themselves."""
-    target = os.path.join(folder, LICENCE_DIR, VC_RUNTIME_NOTICE)
-    if os.path.exists(target):
-        raise XtalkError('%s: a licence file of the member is named %s, which the Visual C++ runtime notice needs'
-                         % (os.path.basename(folder), VC_RUNTIME_NOTICE))
-    versions = [tuple(int(n) for n in v.split('.')) if re.match(r'^[0-9.]+$', v) else None for _, v in copies]
-    licence = next((l for l in VC_RUNTIME_LICENCES if all(v and l[0] <= v[:2] <= l[1] for v in versions)), None)
-    if licence:
-        product, terms, redist_list = licence[2], licence[3], licence[4]
-        source = '%s\'s VC\\Redist folder (VC\\Redist\\MSVC\\%s)' % (product, redist_version)
-        under = ('the Distributable Code section of the Microsoft Software License Terms for %s (%s) and its '
-                 'REDIST list (%s).' % (product, terms, redist_list))
-    else:
-        log('  WARNING: %s: the runtime\'s file version (%s) is not one VC_RUNTIME_LICENCES knows; the notice '
-            'names no Visual Studio release. Review Microsoft\'s terms for it and add it there'
-            % (VC_RUNTIME_NOTICE, ', '.join(sorted({v for _, v in copies}))))
-        source = 'a Visual Studio VC\\Redist folder (VC\\Redist\\MSVC\\%s)' % redist_version
-        under = ('the Distributable Code section of the Microsoft Software License Terms for the Visual Studio '
-                 'release they come from (https://visualstudio.microsoft.com/license-terms/) and its REDIST list.')
-
-    def para(text, indent=''):
-        return textwrap.wrap(text, 72, initial_indent=indent, subsequent_indent=' ' * len(indent),
-                             break_long_words=False, break_on_hyphens=False)
-
-    width = max(len(path) for path, _ in copies)
-    lines = ['Microsoft Visual C++ runtime', '============================', '']
-    lines += para('The Windows libraries of this extension are built with the dynamic Visual C++ runtime, so '
-                  'OXT-Beyond ships these Microsoft files next to them:') + ['']
-    lines += ['  %s  (file version %s)' % (path.ljust(width), v) for path, v in copies] + ['']
-    lines += para('Copyright (c) Microsoft Corporation. Microsoft Visual C++ runtime, copied unmodified from '
-                  '%s.' % source) + ['']
-    lines += para('These files are Microsoft Distributable Code. They are covered neither by this extension\'s '
-                  'licence (the other files in this folder) nor by OXT-Beyond\'s licence (the GNU General Public '
-                  'License version 3). They are distributed under %s This file summarises some of those terms; '
-                  'it does not reproduce them. Read them.' % under) + ['']
-    lines += para('Anyone who distributes these files further, including in a standalone application (the '
-                  'standalone builder copies them into its Externals folder together with this extension\'s '
-                  'library), must comply with those terms. Among other conditions, they require you to:') + ['']
-    for item in ('distribute the files only unmodified, and only as part of a program that adds significant '
-                 'primary functionality to them;',
-                 'require distributors and end users to agree to terms that protect the files at least as much '
-                 'as Microsoft\'s terms do;',
-                 'not use Microsoft\'s trademarks in a way that suggests your program comes from or is endorsed '
-                 'by Microsoft;',
-                 'not make the files subject to a licence that requires their source code to be disclosed or '
-                 'distributed, or that lets others modify them.'):
-        lines += para(item, '  - ')
-    lines += ['']
-    lines += para('If you do not want to redistribute them, delete them from your standalone\'s Externals '
-                  'folder and have the PCs that run it install the Microsoft Visual C++ Redistributable instead: '
-                  '%s' % VC_REDIST_DOWNLOAD)
-    with open(target, 'wb') as f:
-        f.write(('\r\n'.join(lines) + '\r\n').encode('utf-8'))
-
-
-def _write_stamp(path, built, redist, runtime_copies, missing_runtime, stale_runtime, platforms,
-                 pinned_version=None):
+def _write_stamp(path, built, platforms):
     lines = [
         '# xTalk Suite extensions bundled with OXT-Beyond',
         '#',
@@ -1746,34 +1402,7 @@ def _write_stamp(path, built, redist, runtime_copies, missing_runtime, stale_run
         lines.append('\t'.join([b['folder'], b['kind'], b['id'], b['member'], b['version'],
                                 'https://github.com/%s/tree/%s' % (b['repository'], b['commit'])]))
     lines.append('#')
-    if runtime_copies:
-        lines.append('# Microsoft Visual C++ runtime, copied unchanged from Visual Studio\'s')
-        lines.append('# redistributable folder VC\\Redist\\MSVC\\%s next to the libraries that import it.'
-                     % redist['version'])
-        if all(ok for _, _, _, ok in runtime_copies):
-            lines.append('# These are the PINNED runtime, file version %s (tools/oxt/xtalk-extensions.json,'
-                         % pinned_version)
-            lines.append('# "vc_runtime"), listed with their SHA-256 and file version:')
-        else:
-            lines.append('# WARNING: NOT the pinned runtime (file version %s, "vc_runtime" in'
-                         % (pinned_version or '(none pinned)'))
-            lines.append('# tools/oxt/xtalk-extensions.json): packaged with --allow-unpinned-vc-runtime.')
-            lines.append('# The files marked NOT PINNED differ from the pins:')
-        for p, h, v, ok in runtime_copies:
-            lines.append('#   %s  %s  (file version %s)%s' % (p, h, v, '' if ok else '  NOT PINNED'))
-        lines.append('# They are Microsoft Distributable Code, not under the extensions\' licences or the')
-        lines.append('# GPL: see %s/%s in each of these extensions.' % (LICENCE_DIR, VC_RUNTIME_NOTICE))
-        for lib, linker, older in stale_runtime:
-            lines.append('# WARNING: %s was built with MSVC %s, the runtime copied for it is older (%s);'
-                         % (lib, linker, ', '.join('%s %s' % o for o in older)))
-            lines.append('#   Microsoft supports only a runtime at least as new as the newest toolset used.')
-    elif missing_runtime:
-        lines.append('# WARNING: the Microsoft Visual C++ runtime is not bundled. These libraries')
-        lines.append('# cannot load on a PC without the Visual C++ Redistributable:')
-        for lib, dlls in missing_runtime:
-            lines.append('#   %s needs %s' % (lib, ', '.join(dlls)))
-    else:
-        lines.append('# No library needs the Microsoft Visual C++ runtime.')
+    lines.append('# No library needs a DLL that Windows itself does not have.')
     with open(path, 'wb') as f:
         f.write(('\r\n'.join(lines) + '\r\n').encode('utf-8'))
 
@@ -1783,110 +1412,14 @@ def cmd_build(args, log=print):
     platforms = selected_platforms(data, args.platforms)
     cache = cache_dir(args.repo, args.cache)
     log('xTalk extensions cache: %s' % cache)
-    if not args.vc_redist:
-        log('WARNING: no --vc-redist; libraries that need the Visual C++ runtime get no copy of it')
     t0 = time.time()
-    result = build(data, args.bin, args.out, cache, platforms, args.vc_redist, args.offline, log,
-                   args.allow_unpinned_vc_runtime)
+    result = build(data, args.bin, args.out, cache, platforms, args.offline, log)
     log('')
     log('built %d extensions into %s in %.0f s' % (len(result['extensions']), result['out'], time.time() - t0))
     if args.summary_json:
         with open(args.summary_json, 'w', encoding='utf-8', newline='\n') as f:
             json.dump(result, f, indent=2)
             f.write('\n')
-    return 0
-
-
-# ---------------------------------------------------------------------------
-# pin-vc-runtime
-
-VC_RUNTIME_COMMENT = [
-    'The Microsoft Visual C++ runtime DLLs that build copies next to the',
-    'Windows libraries importing them (enetxt, Box2Dxt), pinned by SHA-256 and',
-    'size so that a package does not depend on which Visual Studio the',
-    'machine that makes it has: build and package.py stop at any other copy',
-    '(--allow-unpinned-vc-runtime only warns; never for a release). "redist"',
-    'names the redistributable folder they were pinned from (VC\\Redist\\MSVC\\',
-    '<version>; 14.44.35112 is Visual Studio 2022 17.14\'s, the one on the',
-    'windows-2022 CI image) and "file_version" their file version.',
-    '"xtalk_extensions.py pin-vc-runtime --vc-redist DIR" rewrites "redist",',
-    '"file_version" and "files".',
-]
-
-
-def runtime_pins(data, redist, log):
-    """({platform: {lower-case DLL name: {sha256, size}}}, file version):
-    for each Windows platform of the manifest, every DLL of the
-    redistributable that a member's library there imports (its recorded
-    "imports", less Windows system DLLs and the member's own files), and
-    what those DLLs import in turn, as build copies them."""
-    files = collections.OrderedDict()
-    versions = set()
-    for platform in [p for p in data['platforms'] if p in WINDOWS_PLATFORMS]:
-        arch, machine = WINDOWS_PLATFORMS[platform]
-        source_dir = redist[arch]
-        available = {n.lower(): n for n in os.listdir(source_dir)}
-        pins = {}
-        for m in data['members']:
-            libraries = [f for f in member_files(m, 'library') if library_platform(f) == platform]
-            own = {posix_basename(f['path']).lower() for f in libraries}
-            queue = [(posix_basename(f['path']), d) for f in libraries for d in f['imports']]
-            while queue:
-                importer, dll = queue.pop(0)
-                key = dll.lower()
-                if is_system_dll(dll) or key in own or key in pins:
-                    continue
-                if key not in available:
-                    raise XtalkError('%s %s/%s imports %s, which is neither a Windows system DLL nor in %s'
-                                     % (m['name'], platform, importer, dll, source_dir))
-                path = os.path.join(source_dir, available[key])
-                with open(path, 'rb') as fh:
-                    body = fh.read()
-                info = pe_info(body, path)
-                if info.machine != machine:
-                    raise XtalkError('%s: PE machine 0x%04x, expected 0x%04x' % (path, info.machine, machine))
-                version = version_text(info.file_version)
-                versions.add(version)
-                pins[key] = collections.OrderedDict([('sha256', hashlib.sha256(body).hexdigest()),
-                                                     ('size', len(body))])
-                log('  %-32s %s %9d  file version %s  (imported by %s)'
-                    % (platform + '/' + key, pins[key]['sha256'], len(body), version, importer))
-                queue.extend((available[key], d) for d in info.imports)
-        if pins:
-            files[platform] = collections.OrderedDict(sorted(pins.items()))
-    if len(versions) > 1:
-        raise XtalkError('the DLLs taken from %s have different file versions (%s); pin one redistributable '
-                         'folder whose DLLs all have the same version' % (redist['folder'], ', '.join(sorted(versions))))
-    return files, (versions.pop() if versions else '')
-
-
-def cmd_pin_vc_runtime(args, log=print):
-    data = load_manifest(args.manifest)
-    redist = find_vc_redist(args.vc_redist)
-    log('Visual C++ redistributable: %s' % redist['folder'])
-    files, version = runtime_pins(data, redist, log)
-    old = data.get('vc_runtime') or {}
-    block = collections.OrderedDict([
-        ('comment', old.get('comment', VC_RUNTIME_COMMENT)),
-        ('redist', redist['version']),
-        ('file_version', version),
-        ('files', files)])
-    # The block goes after "platforms" the first time; later it stays where it is
-    if 'vc_runtime' in data:
-        data['vc_runtime'] = block
-    else:
-        items = list(data.items())
-        at = [k for k, _ in items].index('platforms') + 1
-        data = collections.OrderedDict(items[:at] + [('vc_runtime', block)] + items[at:])
-    validate(data, args.manifest, pinned=True)
-    with open(args.manifest, encoding='utf-8') as f:
-        before = f.read()
-    if before == dump_manifest(data):
-        log('%s is unchanged' % args.manifest)
-    else:
-        write_manifest(args.manifest, data)
-        log('rewrote "vc_runtime" in %s (file version %s, from %s); review and commit it, and update its comment '
-            'if it names another redistributable' % (args.manifest, version, redist['version']))
     return 0
 
 
@@ -1994,10 +1527,9 @@ def cmd_list(args, log=print):
             log('  %-4s Extensions/%s%s' % (e['kind'], e['folder'], requires))
             log('       probe %s  expect /%s/' % (e['probe'], e['expect']))
         for f in member_files(m, 'library'):
-            if f.get('imports'):
-                runtime = [d for d in f['imports'] if not is_system_dll(d)]
-                if runtime:
-                    log('  %s needs %s' % (f['path'], ', '.join(runtime)))
+            beside = [d for d in f.get('imports') or [] if not is_system_dll(d)]
+            if beside:
+                log('  %s needs %s' % (f['path'], ', '.join(beside)))
     return 0
 
 
@@ -2043,20 +1575,8 @@ def main(argv=None):
     p.add_argument('--offline', action='store_true', help='use the cache only')
     p.add_argument('--platforms', action='append', metavar='LIST',
                    help='only the native libraries of these platform ids (comma-separated; default: all)')
-    p.add_argument('--vc-redist', metavar='DIR',
-                   help='Visual Studio\'s VC\\Redist\\MSVC\\<version> folder (VCToolsRedistDir): '
-                        'bundle the Visual C++ runtime DLLs the Windows libraries import')
-    p.add_argument('--allow-unpinned-vc-runtime', action='store_true',
-                   help='only warn when a Visual C++ runtime DLL is not the one "vc_runtime" pins (never for '
-                        'a release)')
     p.add_argument('--summary-json', metavar='FILE', help='write what was built as JSON')
     p.set_defaults(func=cmd_build)
-
-    p = sub.add_parser('pin-vc-runtime', help='pin the Visual C++ runtime DLLs to those of a redistributable '
-                                              'folder')
-    p.add_argument('--vc-redist', metavar='DIR', required=True,
-                   help='Visual Studio\'s VC\\Redist\\MSVC\\<version> folder (VCToolsRedistDir)')
-    p.set_defaults(func=cmd_pin_vc_runtime)
 
     p = sub.add_parser('export', help='write every pinned file into a zip in the cache layout, to keep with '
                                       'a release')

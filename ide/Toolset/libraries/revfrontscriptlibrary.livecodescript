@@ -586,7 +586,6 @@ on mouseDown pWhich
       if the platform contains "linux" then -- check to see if we are linux
          set the pointerFocus to true -- good suggestion by Paul McClernan (15-11-24)
          put "icewm,xubuntu,ubuntu,xfce" into tFixDistros -- these are the distros (sessions) to adjust
-         lock screen
          set the itemdelimiter to ","
          -- OXT-Beyond: either variable named among them. OpenXTalk Lite
          -- (1.06) wrote "$DESKTOP_SESSION_WM or $DESKTOP_SESSION is among
@@ -594,6 +593,13 @@ on mouseDown pWhich
          -- never looks it up in the list
          if $DESKTOP_SESSION_WM is among the items of tFixDistros \
                or $DESKTOP_SESSION is among the items of tFixDistros then
+            -- OXT-Beyond: locked here, where it is unlocked again. Locked
+            -- above, before the sessions were looked at, the screen stayed
+            -- locked after a click on every other desktop (KDE, GNOME,
+            -- Cinnamon), and while a script waited with messages no window
+            -- was drawn again: the xTalk Assistant's did not show what it
+            -- was asking
+            lock screen
             put "revPropertyInspector 1,message box,revTools,App Browser" into tStacksToFix
             put 0 into tStFixCount
             repeat the number of items in tStacksToFix

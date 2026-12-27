@@ -552,6 +552,7 @@ lcs: core/interface/number-properties: TestTextPropertiesThatAreNoNumber  # 9.6.
 lcs: core/interface/paint-tools: TestPaintDrawsPolySides  # 9.6.3's polySides is always 3 where there are no windows; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/paint-tools: TestPaintPolySides  # 9.6.3's polySides is always 3 where there are no windows; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/recent-cards: TestTheLastOneIsDeletedInAWait  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/interface/relayer-groups: TestNoKindOfGroupGoesIntoItself  # 9.6.3 crashes when a group is put into itself; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/relayer: TestRelayerIntoItself  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/shared-groups: TestCardIsDeletedAfterItsGroupWasRemoved  # 9.6.3 can not delete the stack afterwards; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/interface/shared-groups: TestCardOfAGroupAndOfOneThatIsInItGoes  # 9.6.3's engine stops the app; fixed in OXT-Beyond's engine (December 2026)
@@ -746,18 +747,17 @@ lcs: extensions/libraries/remoteplayer: TestRemotePlayerOpensAnApplication  # 9.
 lcs: webplayer/nova-rescue: TestTheScreensFitAPhoneOnItsSide
 lcs: webplayer/puzzle-almanac: TestTheScreensFitAPhoneOnItsSide
 lcs: xtalkassistant/build: TestUndoANewStack
-lcs: xtalkassistant/core: TestAskLocalLoadFails
 ? lcs: xtalkassistant/core: TestAskLocalNamedCopyIsLeftLoaded # 9.6.3's engine can lose its socket thread's wake-up, and a request to a server in the same app then stands still until the wait ends (fixed in OXT-Beyond's: Engine.breakWait)
-lcs: xtalkassistant/core: TestAskRefusedKey
 lcs: xtalkassistant/core: TestCheckScriptWhatTheEngineDoesNotSay  # 9.6.3 cannot compile the multi-line text this test checks, new in beyond-experimental (#11, #12)
-lcs: xtalkassistant/guide: TestGuideThrowInCatch
+lcs: xtalkassistant/guide: TestGuideConvertReadsAnSQLDate  # "convert ... from sql date" is OXT-Beyond's
+lcs: xtalkassistant/guide: TestGuideInlineStatementsCompile  # some of the statements the guide writes are syntax that OXT-Beyond adds
+lcs: xtalkassistant/guide: TestGuideThrowInCatch  # 9.6.3 loses an error that is thrown in a catch
+lcs: xtalkassistant/guide: TestGuideWhatBeyondAddsRuns  # runs what OXT-Beyond adds to the language
 lcs: xtalkassistant/plugin: TestAnAnswerIsLaidOut
 lcs: xtalkassistant/plugin: TestCopyTheConversation
 lcs: xtalkassistant/plugin: TestLookAtTheCard
 lcs: xtalkassistant/plugin: TestOpenWindow
-lcs: xtalkassistant/plugin: TestRunOnTheStackCanBeUndone
 lcs: xtalkassistant/plugin: TestSettingsKeepEverything
-lcs: xtalkassistant/plugin: TestToolsRefusedByALocalServer
 lcs: xtalkchat/core: TestBringingAKey
 lcs: xtalkchat/core: TestIdentityRoundTrip
 lcs: xtalkchat/core: TestKeyFromText

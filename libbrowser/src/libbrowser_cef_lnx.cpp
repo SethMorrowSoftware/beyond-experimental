@@ -43,7 +43,8 @@ public:
 
 	virtual bool PlatformGetRect(MCBrowserRect &r_rect);
 	virtual bool PlatformSetRect(const MCBrowserRect &p_rect);
-	virtual bool PlatformGetWindowID(int32_t &r_id);
+	virtual bool PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request);
+	virtual void PlatformResetAuthRequests(bool p_page_left);
 
 	virtual bool PlatformGetAllowUserInteraction(bool &r_allow_interaction);
 	virtual bool PlatformSetAllowUserInteraction(bool p_allow_interaction);
@@ -213,18 +214,15 @@ bool MCCefLinuxBrowser::PlatformSetVisible(bool p_visible)
 	return true;
 }
 
-bool MCCefLinuxBrowser::PlatformGetWindowID(int32_t &r_id)
-{
-	r_id = (int32_t) m_parent_window;
-	return true;
-}
-
-bool MCCefPlatformGetAuthCredentials(int32_t p_window_id, bool p_is_proxy, const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password)
+bool MCCefLinuxBrowser::PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request)
 {
 	/* TODO - implement */
 	return false;
 }
 
+void MCCefLinuxBrowser::PlatformResetAuthRequests(bool p_page_left)
+{
+}
 
 bool MCCefLinuxBrowser::PlatformGetAllowUserInteraction(bool &r_value)
 {

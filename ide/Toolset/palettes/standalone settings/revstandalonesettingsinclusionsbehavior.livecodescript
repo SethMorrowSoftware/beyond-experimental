@@ -65,7 +65,7 @@ on setUpExtensionList
    -- the dark appearance; there it is darkened (inclusionsHiliteColor)
    set the viewProp["hilite color"] of tGroupLongID to \
          inclusionsHiliteColor(ideColorGet("pb_line_selected"), revIDEAppearanceIsDark())
-   set the viewProp["background color"] of tGroupLongID to empty
+   set the viewProp["background color"] of tGroupLongID to revIDEListGround(the long id of this stack)
    
    --set the viewProp["row color"] of tGroupLongID to revIDEColor("dataView_rowColor")
    --set the viewProp["alternate row color"] of tGroupLongID to revIDEColor("dataView_rowAlternateColor")  
@@ -75,9 +75,12 @@ on setUpExtensionList
    -- OXT-Beyond: revIDEAppearanceIsDark, not the systemAppearance, which is
    -- always light on Linux: under a dark GTK theme the rows stayed light in
    -- the dark window (and so did the hilite colour above)
+   -- OXT-Beyond: the rows were middle grey (126 and 97) in the dark window.
+   -- They are dark, but not as dark as those of the Extension Manager (30
+   -- and 42), on which the frame of a dark theme's check box is lost
    if revIDEAppearanceIsDark() then
-      set the viewProp["row color"] of tGroupLongID to 126,126,126
-      set the viewProp["alternate row color"] of tGroupLongID to 97,97,97
+      set the viewProp["row color"] of tGroupLongID to "50,50,50"
+      set the viewProp["alternate row color"] of tGroupLongID to "62,62,62"
    else
       set the viewProp["row color"] of tGroupLongID to  216,216,216
       set the viewProp["alternate row color"] of tGroupLongID to 255,255,255
@@ -92,8 +95,8 @@ end setUpExtensionList
 
 -- The colour the ticked rows are drawn in: pColor, the edition's selection
 -- colour, as it is in the light appearance; in the dark one (pDark true)
--- each of its channels at three tenths, so it keeps its hue, stays apart
--- from the dark rows (126 and 97) and leaves the white name and icon on it
+-- each of its channels at four tenths, so it keeps its hue, stays apart
+-- from the dark rows (50 and 62) and leaves the white name and icon on it
 -- readable. A colour that is not three numbers is returned as it is
 function inclusionsHiliteColor pColor, pDark
    local tDark, tChannel
@@ -101,7 +104,7 @@ function inclusionsHiliteColor pColor, pDark
    if the number of items of pColor is not 3 then return pColor
    repeat for each item tChannel in pColor
       if tChannel is not a number then return pColor
-      put round(tChannel * 3 / 10) & comma after tDark
+      put round(tChannel * 4 / 10) & comma after tDark
    end repeat
    delete the last char of tDark
    return tDark

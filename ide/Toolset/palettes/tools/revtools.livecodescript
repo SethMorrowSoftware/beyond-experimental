@@ -417,7 +417,10 @@ on generatePalette
    put revIDEThemePath() into tThemePath
    -- tperry 19-1-24 (add in support for variable dark themes)
    put "" into tThemeClarify
-   if the platform contains "mac" then 
+   -- OXT-Beyond: and on Windows, whose themes have dark pictures too: its
+   -- dark palette showed the light ones, white boxes and filled shapes,
+   -- between lines in the light palette's gray
+   if the platform contains "mac" or the platform contains "win" then
       if the systemAppearance is "dark" then put "dark" into tThemeClarify
    end if
    --
@@ -513,7 +516,9 @@ on generatePalette
    set the height of the templategraphic to 1
    -- this is the dividing line between sections in the tools palette (tperry)
    if the cUsingTheme of stack "revTools" is "dark" then
-      set the backgroundcolor of the templategraphic to "60,60,60" -- dark grey
+      -- OXT-Beyond: was 60,60,60, which a dark Linux theme's window colour
+      -- (49,54,59 for Breeze Dark) and macOS's hid
+      set the backgroundcolor of the templategraphic to "84,84,84" -- dark grey
    else
       set the backgroundcolor of the templategraphic to "175,175,175" -- was "200,200,200" which was light grey
    end if
@@ -661,7 +666,8 @@ on generatePalette
             set the width of widget tControlTypeID to BLOCK_SIZE * 2
             set the height of widget tControlTypeID to BLOCK_SIZE
             -- widget icons should be easier to see in dark mode
-            if the systemAppearance is "dark" then
+            -- (OXT-Beyond: also on Linux, whose systemAppearance is always light)
+            if revIDEAppearanceIsDark() then
                set the foregroundColor of widget tControlTypeID to 210,210,210
             else
                set the foregroundColor of widget tControlTypeID to 100,100,100
@@ -1300,7 +1306,8 @@ on mouseLeave
    try
       if word 1 of the target is "widget" then
          -- widget icons should be easier to see in dark mode
-         if the systemAppearance is "dark" then
+         -- (OXT-Beyond: also on Linux, as in generatePalette)
+         if revIDEAppearanceIsDark() then
             set the foregroundColor of the target to 210,210,210
          else
             set the foregroundColor of the target to 100,100,100

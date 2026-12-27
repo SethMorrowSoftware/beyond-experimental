@@ -2765,9 +2765,14 @@ private command leExampleCard pKey, pLeft, pTop, pWidth, pHeight
    -- where it meets the card (the white below covers its lower corners)
    put lkBox(tName & "_banner", lkR(pLeft + 1, pTop + 1, tRight - 1, pTop + 120), tAccent, 15, tName) into tObj
    lkGradient tObj, tAccent & "|" & lkMix(tAccent, "255,255,255", 0.35), pLeft & "," & pTop, tRight & "," & (pTop + 96)
-   get lkBox(tName & "_seam", lkR(pLeft + 1, pTop + 96, tRight - 1, pTop + 122), lkColor("panel"), 0, tName)
-   put lkOval(tName & "_glow", lkR(tRight - 150, pTop - 50, tRight + 10, pTop + 110), "255,255,255", tName) into tObj
+   -- (its light has the banner's own shape, so that none of it shows
+   -- outside it, which it did in the dark appearance)
+   put lkBox(tName & "_glow", lkR(pLeft + 1, pTop + 1, tRight - 1, pTop + 120), "255,255,255", 15, tName) into tObj
    lkGlowFill tObj, "255,255,255", 70
+   set the fillGradient["from"] of tObj to (tRight - 70) & "," & (pTop + 30)
+   set the fillGradient["to"] of tObj to (tRight + 10) & "," & (pTop + 30)
+   set the fillGradient["via"] of tObj to (tRight - 70) & "," & (pTop + 110)
+   get lkBox(tName & "_seam", lkR(pLeft + 1, pTop + 96, tRight - 1, pTop + 122), lkColor("panel"), 0, tName)
    put lkBox(tName & "_tile", lkR(pLeft + 20, pTop + 20, pLeft + 76, pTop + 76), "255,255,255", 16, tName) into tObj
    set the blendLevel of tObj to 78
    get lkIcon(tName & "_icon", leExample(pKey, "icon"), "255,255,255", lkR(pLeft + 32, pTop + 32, pLeft + 64, pTop + 64), tName)

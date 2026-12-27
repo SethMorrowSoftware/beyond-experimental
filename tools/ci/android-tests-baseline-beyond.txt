@@ -21,12 +21,8 @@ lcs: core/strings/filter: TestBug15443
 lcs: webplayer/nova-rescue: TestTheScreensFitAPhoneOnItsSide
 lcs: webplayer/puzzle-almanac: TestTheScreensFitAPhoneOnItsSide
 lcs: xtalkassistant/build: TestUndoANewStack
-lcs: xtalkassistant/core: TestAskLocalLoadFails
-lcs: xtalkassistant/core: TestAskRefusedKey
 lcs: xtalkassistant/plugin: TestAnAnswerIsLaidOut
 lcs: xtalkassistant/plugin: TestCopyTheConversation
 lcs: xtalkassistant/plugin: TestLookAtTheCard
 lcs: xtalkassistant/plugin: TestOpenWindow
-lcs: xtalkassistant/plugin: TestRunOnTheStackCanBeUndone
 lcs: xtalkassistant/plugin: TestSettingsKeepEverything
-lcs: xtalkassistant/plugin: TestToolsRefusedByALocalServer

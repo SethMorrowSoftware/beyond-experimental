@@ -734,6 +734,32 @@ on inspectorSectionChanged pSection
    send "hFixPropertyWithClose" to this stack in 1 millisecond
 end inspectorSectionChanged
 
+-- OXT-Beyond: the desktop switched between light and dark. The editors take
+-- their colours and pictures when they are made (the tree of the Custom
+-- properties, the window of the Geometry page), so the section that is
+-- shown is made again, in the window's size and scrolled as it was. A text
+-- that is being typed is set first, as when another section is chosen. While
+-- a popup of an editor is open (a gradient's, say) all stays as it is: to
+-- make the editors again would close it.
+on ideSystemAppearanceChanged
+   local tScroll
+   if return & "revPropertyPopup " is in return & the openStacks then
+      exit ideSystemAppearanceChanged
+   end if
+   lock screen
+   updateFocusedEditor
+   if there is a group "inspector" of me then
+      put the vScroll of group "inspector" of me into tScroll
+   end if
+   put true into sKeepHeight
+   inspectorChanged
+   put false into sKeepHeight
+   if tScroll > 0 and there is a group "inspector" of me then
+      set the vScroll of group "inspector" of me to tScroll
+   end if
+   unlock screen
+end ideSystemAppearanceChanged
+
 on updateFocusedEditor
    if revIDEStackOfObject(the focusedObject) is the long name of me then
       # Ensure that if the text of a field was changed, the value is set when changing sections

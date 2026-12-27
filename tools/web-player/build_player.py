@@ -346,9 +346,6 @@ def put_licences(site, root, extensions, source=DEFAULT_SOURCE):
             continue
         member = member_of.get(ext, ext)
         for name in sorted(os.listdir(folder)):
-            # (Windows' Visual C++ runtime is not in a web engine)
-            if name.startswith('Microsoft-Visual-C++-Runtime'):
-                continue
             put(os.path.join(folder, name), member, licence_name(name))
             members.setdefault(member, set()).add(licence_name(name))
 

@@ -386,6 +386,14 @@ void MCVariable::clear(Boolean p_delete_buffer)
     value . type = kMCExecValueTypeNone;
 }
 
+// OXT-Beyond: see variable.h
+void MCVariable::exchangevalue(MCExecValue& x_value)
+{
+    MCExecValue t_value = value;
+    value = x_value;
+    x_value = t_value;
+}
+
 Exec_stat MCVariable::sets(const MCString& p_string)
 {
 	copysvalue(p_string);

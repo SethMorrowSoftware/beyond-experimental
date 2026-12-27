@@ -1,4 +1,8 @@
 ﻿script "revSEErrorsPaneBehavior"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 # Stores the data for the nodes, an array with numeric keys that
 # determine the order nodes appear in. The value of the array items
 # is a string that is passed to the each item as parameters to the itemInit
@@ -53,6 +57,9 @@ private command ensureListObject
    end if
    
    set the cItemTemplate of tObject to itemTemplate()
+   -- OXT-Beyond: the pane's own colour; on macOS in the dark appearance the
+   -- list was a lighter grey than the pane (revIDEListGround)
+   set the backgroundColor of tObject to revIDEListGround(the long id of stack (revTargetStack(the long id of me)))
 end ensureListObject
 
 # Parameters

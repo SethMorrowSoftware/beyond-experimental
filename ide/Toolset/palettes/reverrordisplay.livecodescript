@@ -340,7 +340,8 @@ on preOpenCard
    else
       put tErrorString & cr & cr before fld "Error" of group "errorDisplay" of me
    end if
-   set the imageSource of char 1 of fld "Error" of group "errorDisplay" of me to kErrorYellowIconID
+   -- OXT-Beyond: in a dark window without the white square it is drawn on
+   set the imageSource of char 1 of fld "Error" of group "errorDisplay" of me to revIDEIconForAppearance(kErrorYellowIconID)
    set the textStyle of line 1 of fld "Error" of group "errorDisplay" of me to "bold"
    set the textStyle of line 2 to 5 of fld "Error" of group "errorDisplay" of me to "plain"
    set the textColor of line 1 to 5 of fld "Error" of group "errorDisplay" of me to errInk("black")
@@ -438,7 +439,7 @@ on revLineColors
    set the textColor of line tLineStart to tLineStart+5 of \ 
          fld "Error" of group "errorDisplay" of me to errInk(kErrorTextColor)
    set the imageSource of char 1 of line tLineStart of \ 
-         fld "Error" of group "errorDisplay" of me to kErrorGreyIconID
+         fld "Error" of group "errorDisplay" of me to revIDEIconForAppearance(kErrorGreyIconID)
    
 end revLineColors
 

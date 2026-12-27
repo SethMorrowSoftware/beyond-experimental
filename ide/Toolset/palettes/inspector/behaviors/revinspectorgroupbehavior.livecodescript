@@ -63,6 +63,9 @@ on propertyRegister pPropertyInfo
       unlock messages
       set the editorPropertyInfo of tGroupLongId to pPropertyInfo
       dispatch "editorInitialize" to tGroupLongID
+      -- OXT-Beyond: the small pictures on its buttons can be seen in the
+      -- dark appearance too
+      revIDEIconsForAppearance tGroupLongID
    else
       return "No editor template editor found"
    end if

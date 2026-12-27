@@ -1914,7 +1914,7 @@ private command csBuildSide
    lkGlow tObj, "139,92,246", 16, 110
    get lkIcon("sideMarkIcon", "users", "255,255,255", "28,30,48,50", empty)
    get lkLabel("sideTitle", lkR(66, 21, kSide - 8, 45), "Community Stacks", 18, "255,255,255", empty)
-   put lkLabel("sideSub", lkR(66, 45, kSide - 8, 61), "Made and shared by people like you", 11, lkColor("muted"), empty) into tObj
+   put lkLabel("sideSub", lkR(66, 45, kSide - 8, 61), "Made and shared by people like you", 11, lkColor("sideMuted"), empty) into tObj
    -- One line, whole, whatever the system's font. With a wide one (DejaVu
    -- Sans, the only font of some Linux systems) these words need more than
    -- the label's width at size 11: they went on to a second line, and the
@@ -1927,8 +1927,8 @@ private command csBuildSide
    -- Search
    put lkBox("searchBg", lkR(14, 80, kSide - 14, 114), lkColor("side2"), 17, empty) into tObj
    lkBorder tObj, lkColor("sideLine")
-   get lkIcon("searchIcon", "search", lkColor("muted"), "27,89,43,105", empty)
-   get lkLabel("searchHint", lkR(52, 88, kSide - 44, 106), "Search the stacks", 13, "100,116,139", empty)
+   get lkIcon("searchIcon", "search", lkColor("sideMuted"), "27,89,43,105", empty)
+   get lkLabel("searchHint", lkR(52, 88, kSide - 44, 106), "Search the stacks", 13, lkColor("sideMuted"), empty)
    set the dontWrap of field "searchHint" to true
    put lkInput("search", lkR(52, 88, kSide - 44, 106), empty, 13, empty) into tObj
    set the textColor of tObj to "255,255,255"
@@ -1956,7 +1956,7 @@ private command csBuildSide
    set the threeDHilite of tObj to false
    set the hiliteColor of tObj to lkMix(lkColor("side2"), lkColor("violet"), 0.45)
 
-   get lkLabel("navCount", lkR(0, kHeight - 42, kSide, kHeight - 26), empty, 12, lkColor("muted"), empty, "center")
+   get lkLabel("navCount", lkR(0, kHeight - 42, kSide, kHeight - 26), empty, 12, lkColor("sideMuted"), empty, "center")
 end csBuildSide
 
 -- A small thing that lights up by showing its box more

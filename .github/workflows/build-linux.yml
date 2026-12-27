@@ -260,6 +260,8 @@ on:
       - 'tools/ci/window_frame_check.py'
       - 'tools/ci/dark-switch-check.livecodescript'
       - 'tools/ci/dark_switch_check.py'
+      - 'tools/ci/print-appearance-check.livecodescript'
+      - 'tools/ci/print_appearance_check.py'
   workflow_dispatch:
     inputs:
       no_external_assets:

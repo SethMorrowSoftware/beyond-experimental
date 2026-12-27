@@ -35,6 +35,17 @@ script "org.openxtalk.plugin.mcpbridge"
 -- environment variable OXTBEYOND_MCP_BRIDGE_ASK to "always" to keep the
 -- questions for good on a computer. The web IDE always asks.
 --
+-- Read Only, and a switch per tool. Two more choices in the same menu
+-- while the bridge is on. "Read Only": Claude's tools that read go on
+-- working, and each that can change a stack, a file or the IDE's state is
+-- refused (the bridge's kReadingTools says which, and why). "Tools...": a
+-- window with a tick per tool; a tool without its tick is refused. Both
+-- are kept as preferences, stay as they are when the bridge is turned off
+-- and on, and are given to the bridge before it takes its first request
+-- (mcbApplySwitches). Neither is on at first, and no tool changes either:
+-- the bridge refuses where a call is dispatched (its mcbCallTool), so the
+-- MCP server lists every tool as before.
+--
 -- In the web IDE (the IDE in a browser tab, tools/web-ide) the same item
 -- connects instead (mcbWebMenuPick). A page cannot listen for a
 -- connection, so the MCP server, started by Claude's app on the user's
@@ -55,7 +66,8 @@ script "org.openxtalk.plugin.mcpbridge"
 -- Files: this stack (the plugin's lifecycle, its dialogs, and the
 -- functions the bridge asks: mcbConfirm, mcbEditorStack and
 -- mcbEditorContext), mcpbridge-errors.livecodescript (notes the errors the
--- IDE shows the user, for ide_context),
+-- IDE shows the user and what scripts put into the Message Box, for
+-- ide_context),
 -- mcpbridge-tools.livecodescript (the socket and the tools, tested by
 -- tests/lcs/mcpbridge), mcp/server.js (the MCP server, tested by
 -- tools/ci/tests/test_mcp_bridge_server.py), mcp/manifest.json (what
@@ -72,6 +84,20 @@ script "org.openxtalk.plugin.mcpbridge"
 --    mcbEditorContext(), mcbShowsLongCode(), mcbStopDebugger(),
 --    mcbUnaskedChanged pOn, mcbRestartCommand(), mcbQuitForRestart
 --                                (the bridge's)
+--    mcbChooseReadOnly pOn, mcbChooseToolsOff pNames, mcbApplySwitches,
+--    mcbBuildToolsWindow(pTools, pOff, pChanging, pReadOnly),
+--    mcbToolsWindowOff(), mcbToolsWindowDone pKeep
+--                                (the menu's Read Only and Tools)
+--    mcbClaudeConfigFiles(pPlatform, pFolders), mcbNodeByPath(pPlatform,
+--    pFolders), mcbWriteClaudeConfig(pFile, pName, pServerPath,
+--    pBridgeFile, pNode)         (Add to Claude Desktop, apart from its
+--                                windows so that they can be tested)
+--    mcbZipExtension(pArchive, pManifest, pServer, pIcon)
+--                                (the desktop extension's file)
+--    mcbWebOfferedVersion(), mcbWebOlderServerText(pRunning, pOffered)
+--                                (the web IDE's menu, when the server
+--                                Claude's app runs for the page is older
+--                                than the one the page gives)
 
 constant kTitle = "xTalk MCP Bridge"
 constant kTools = "org.openxtalk.plugin.mcpbridge-tools"
@@ -83,6 +109,13 @@ constant kBundledAssistantFolder = "xtalkassistant"
 constant kPrefEnabled = "cMcpBridge,enabled"
 -- That runs and saves go ahead without asking (mcbStopAsking)
 constant kPrefUnasked = "cMcpBridge,unasked"
+-- That the tools that change things are refused (mcbChooseReadOnly), and
+-- the tools the user turned off, a comma list (mcbChooseToolsOff): both
+-- stay as they are when the bridge is turned off
+constant kPrefReadOnly = "cMcpBridge,readOnly"
+constant kPrefToolsOff = "cMcpBridge,toolsOff"
+-- The window with a tick per tool (mcbToolsDialog)
+constant kToolsWindow = "revMcpBridgeTools"
 -- The name Claude's apps show for the server (mcbServerName: a package of
 -- the bridge in another xTalk's IDE gives that IDE's own)
 constant kServerName = "oxt-beyond"
@@ -253,7 +286,7 @@ private function mcbUnaskedLogPathText
 end mcbUnaskedLogPathText
 
 command mcpBridgeMenuPick
-   local tProblem, tPort, tClients, tText, tSpec, tChoice, tAskButton, tAskText
+   local tProblem, tPort, tClients, tText, tSpec, tChoice, tAskButton, tAskText, tReadButton, tButtons
    if mcbIsLockedOff() then
       put "The bridge is turned off" into tSpec["heading"]
       put "On this computer, by the environment variable OXTBEYOND_MCP_BRIDGE" into tSpec["subheading"]
@@ -342,17 +375,23 @@ command mcpBridgeMenuPick
    end if
    put tAskText after tText
    put tAskText after tSpec["text"]
-   if tAskButton is empty then
-      put "Turn Off" & return & "Undo Last Change" & return & "Claude Setup..." & return & "Close" into tSpec["buttons"]
-   else
-      put "Turn Off" & return & "Undo Last Change" & return & tAskButton & return & "Claude Setup..." & return & "Close" into tSpec["buttons"]
+   -- Read Only and the tools turned off, said only when either is so
+   put mcbSwitchesText() after tText
+   put mcbSwitchesText() after tSpec["text"]
+   put mcbReadOnlyButton() into tReadButton
+   put "Turn Off" & return & "Undo Last Change" into tButtons
+   if tAskButton is not empty then
+      put return & tAskButton after tButtons
    end if
+   put return & tReadButton & return & "Tools..." & return & "Claude Setup..." & return & "Close" after tButtons
+   put tButtons into tSpec["buttons"]
    put "Close" into tSpec["cancel"]
    if not mcbKit(tSpec, tChoice) then
+      -- (answer takes seven buttons at most, which this is with them all)
       if tAskButton is empty then
-         answer information tText with "Turn Off" or "Undo Last Change" or "Claude Setup..." or "Close" titled kTitle
+         answer information tText with "Turn Off" or "Undo Last Change" or tReadButton or "Tools..." or "Claude Setup..." or "Close" titled kTitle
       else
-         answer information tText with "Turn Off" or "Undo Last Change" or tAskButton or "Claude Setup..." or "Close" titled kTitle
+         answer information tText with "Turn Off" or "Undo Last Change" or tAskButton or tReadButton or "Tools..." or "Claude Setup..." or "Close" titled kTitle
       end if
       put it into tChoice
    end if
@@ -362,6 +401,15 @@ command mcpBridgeMenuPick
          break
       case "Ask Me Again"
          mcbAskAgain
+         break
+      case "Read Only"
+         mcbReadOnlyOn
+         break
+      case "Allow Changes"
+         mcbReadOnlyOff
+         break
+      case "Tools..."
+         mcbToolsDialog
          break
       case "Turn Off"
          mcbTurnOff
@@ -404,6 +452,306 @@ private command mcbUndoLastChange
       answer information tUndone["text"] titled kTitle
    end if
 end mcbUndoLastChange
+
+--------------------------------------------------------------------------------
+-- Read Only, and a switch per tool (see the top)
+
+-- Gives the bridge the user's two switches. Called before the bridge
+-- takes its first request, and not caught there: a bridge that could not
+-- be told what the user turned off does not start (mcbStart).
+command mcbApplySwitches
+   if mcbToolsInUse() then
+      mcbSetReadOnly (revIDEGetPreference(kPrefReadOnly) is true)
+      mcbSetToolsOff revIDEGetPreference(kPrefToolsOff)
+   end if
+end mcbApplySwitches
+
+-- Read Only on (pOn true) or off: kept, and given to the bridge at once
+command mcbChooseReadOnly pOn
+   revIDESetPreference kPrefReadOnly, (pOn is true)
+   mcbApplySwitches
+end mcbChooseReadOnly
+
+-- The tools the user turned off, their names with commas or one a line
+-- (empty: every tool is on): kept, and given to the bridge at once
+command mcbChooseToolsOff pNames
+   replace return with comma in pNames
+   revIDESetPreference kPrefToolsOff, pNames
+   mcbApplySwitches
+end mcbChooseToolsOff
+
+-- The menu's button for Read Only: what choosing it does now
+private function mcbReadOnlyButton
+   if revIDEGetPreference(kPrefReadOnly) is true then
+      return "Allow Changes"
+   end if
+   return "Read Only"
+end mcbReadOnlyButton
+
+-- What the menu says about the two switches: nothing while neither is used
+private function mcbSwitchesText
+   local tText, tOff
+   if revIDEGetPreference(kPrefReadOnly) is true then
+      put return & return & "Read Only is on: Claude can read your stacks, and cannot change them, run code or save." into tText
+   end if
+   put revIDEGetPreference(kPrefToolsOff) into tOff
+   if tOff is not empty then
+      replace comma with ", " in tOff
+      put return & return & "Tools turned off:" && tOff & "." after tText
+   end if
+   return tText
+end mcbSwitchesText
+
+private command mcbReadOnlyOn
+   mcbChooseReadOnly true
+   if not mcbKitSay("Read Only is on", "Claude can still read your stacks, look at cards and check code. It cannot change a stack, run code, save, or change anything else here, until you choose Allow Changes in this menu.", "lock", "emerald") then
+      answer information "Read Only is on. Claude can still read your stacks, look at cards and check code. It cannot change a stack, run code, save, or change anything else here, until you choose Allow Changes in this menu." titled kTitle
+   end if
+end mcbReadOnlyOn
+
+private command mcbReadOnlyOff
+   local tText
+   mcbChooseReadOnly false
+   if mcbIsUnaskedChosen() then
+      put "Claude can change your stacks again. Its code runs, and its saves are made, without asking you." into tText
+   else
+      put "Claude can change your stacks again. You are asked before each run of its code and each save." into tText
+   end if
+   if not mcbKitSay("Changes are allowed", tText, "lock", "amber") then
+      answer information "Changes are allowed." && tText titled kTitle
+   end if
+end mcbReadOnlyOff
+
+-- "Tools...": the window with a tick per tool. Its OK and Cancel come
+-- back through mcbToolsWindowDone, so nothing here waits on the window.
+private command mcbToolsDialog
+   local tStack
+   if not mcbToolsInUse() then
+      exit mcbToolsDialog
+   end if
+   put mcbBuildToolsWindow(mcbToolNames(), revIDEGetPreference(kPrefToolsOff), mcbChangingTools(), revIDEGetPreference(kPrefReadOnly) is true) into tStack
+   set the loc of tStack to the screenLoc
+   xtaOpenModal kToolsWindow
+end mcbToolsDialog
+
+-- A few plain words on what a tool does, for its tick; empty for a tool
+-- that has none here yet, which is then shown by its name alone
+private function mcbToolSays pTool
+   switch pTool
+      case "xtalk_guide"
+         return "the guide Claude reads first"
+      case "list_stacks"
+         return "lists the open stacks"
+      case "ide_context"
+         return "what you have open, and the last error"
+      case "ide_info"
+         return "the IDE, the system, screens and fonts"
+      case "read_stack"
+         return "reads cards and controls"
+      case "read_script"
+         return "reads a script"
+      case "search_scripts"
+         return "searches the scripts"
+      case "look_at_card"
+         return "takes a picture of a card"
+      case "lookup_dictionary"
+         return "looks a word up in the Dictionary"
+      case "check_code"
+         return "checks that code compiles"
+      case "list_changes"
+         return "lists what Claude changed"
+      case "debug_state"
+         return "reads a paused script"
+      case "wait_until"
+         return "waits for a control to change"
+      case "make_changes"
+         return "builds and changes stacks"
+      case "edit_script"
+         return "changes part of a script"
+      case "set_script_from_file"
+         return "sets a script from a file"
+      case "run_code"
+         return "runs Claude's code"
+      case "save_stack"
+         return "saves a stack"
+      case "undo_changes"
+         return "takes Claude's changes back"
+      case "close_stack"
+         return "closes a stack"
+      case "import_hypercard"
+         return "brings in a HyperCard stack"
+      case "stop_paused_script"
+         return "stops a paused script"
+      case "answer_dialog"
+         return "presses a button of a dialog"
+      case "set_asking"
+         return "changes whether you are asked"
+      case "set_quiet"
+         return "turns the sounds off or on"
+      case "restart_ide"
+         return "restarts the IDE"
+   end switch
+   return empty
+end mcbToolSays
+
+-- Builds the Tools window, not yet shown, and gives the long id of its
+-- stack: a tick per tool of pTools (names, one a line), without it for
+-- the tools of pOff (commas). The tools of pChanging (one a line), which
+-- Read Only refuses, stand apart from the ones that read, and pReadOnly
+-- true says under them that they are refused whatever their ticks. Apart
+-- from showing it, so that the engine tests can build and read it.
+function mcbBuildToolsWindow pTools, pOff, pChanging, pReadOnly
+   local tOldDefault, tStack, tName, tReading, tChanging, tRows, tColumn, tLeft, tTop, tBottom, tList, tButton, tLabel
+   local tColumnWidth, tRowHeight, tRight
+   put 360 into tColumnWidth
+   put 22 into tRowHeight
+   put 2 * tColumnWidth + 32 into tRight
+   replace return with comma in pOff
+   repeat for each line tName in pTools
+      if tName is among the lines of pChanging then
+         put tName & return after tChanging
+      else
+         put tName & return after tReading
+      end if
+   end repeat
+   put max(the number of lines of tReading, the number of lines of tChanging) into tRows
+   put the defaultStack into tOldDefault
+   lock screen
+   lock messages
+   if there is a stack kToolsWindow then
+      delete stack kToolsWindow
+   end if
+   create invisible stack kToolsWindow
+   put the long id of stack kToolsWindow into tStack
+   -- Part of the IDE, not of the user's work
+   set the _ideoverride of tStack to true
+   set the defaultStack to kToolsWindow
+   set the title of tStack to kTitle & ": Tools"
+   set the resizable of tStack to false
+   set the cOwner of tStack to the long id of me
+   create field "Heading"
+   mcbToolsWindowLabel "Heading", "A tool with its tick is one Claude may use. Without it, Claude is told that you turned that tool off.", 16, 12, tRight, 48
+   repeat with tColumn = 1 to 2
+      put 16 + (tColumn - 1) * (tColumnWidth + 16) into tLeft
+      put 54 into tTop
+      if tColumn is 1 then
+         put tReading into tList
+         put "Tools that read" into tLabel
+      else
+         put tChanging into tList
+         put "Tools that change things" into tLabel
+      end if
+      create field ("Title" && tColumn)
+      mcbToolsWindowLabel "Title" && tColumn, tLabel, tLeft, tTop, tLeft + tColumnWidth, tTop + 20
+      set the textStyle of field ("Title" && tColumn) to "bold"
+      add 24 to tTop
+      repeat for each line tName in tList
+         create button ("Tool" && tName)
+         put the long id of button ("Tool" && tName) into tButton
+         set the style of tButton to "checkbox"
+         -- Ticked, a checkbox made by script is drawn with a raised frame
+         -- (hiliteBorder); the Tools palette's have none
+         set the hiliteBorder of tButton to false
+         set the cTool of tButton to tName
+         if mcbToolSays(tName) is empty then
+            set the label of tButton to tName
+         else
+            set the label of tButton to tName & "  (" & mcbToolSays(tName) & ")"
+         end if
+         set the hilite of tButton to (tName is not among the items of pOff)
+         set the rect of tButton to tLeft, tTop, tLeft + tColumnWidth, tTop + tRowHeight
+         add tRowHeight to tTop
+      end repeat
+   end repeat
+   put 54 + 24 + tRows * tRowHeight + 8 into tBottom
+   if pReadOnly is true then
+      create field "Read Only"
+      mcbToolsWindowLabel "Read Only", "Read Only is on: the tools that change things are refused, whatever their ticks.", 16, tBottom, tRight, tBottom + 20
+      add 26 to tBottom
+   end if
+   create button "Cancel"
+   set the rect of button "Cancel" to tRight - 196, tBottom, tRight - 106, tBottom + 24
+   create button "OK"
+   set the rect of button "OK" to tRight - 98, tBottom, tRight, tBottom + 24
+   set the default of button "OK" to true
+   set the width of tStack to tRight + 16
+   set the height of tStack to tBottom + 24 + 16
+   -- OK and Cancel, the Escape key and the window's close box come back
+   -- to this plugin, which keeps the ticks or not and closes the window
+   set the script of tStack to "on mouseUp" & return & \
+         "   if the short name of the target is " & quote & "OK" & quote & " then" & return & \
+         "      dispatch " & quote & "mcbToolsWindowDone" & quote & " to the cOwner of me with true" & return & \
+         "   else if the short name of the target is " & quote & "Cancel" & quote & " then" & return & \
+         "      dispatch " & quote & "mcbToolsWindowDone" & quote & " to the cOwner of me with false" & return & \
+         "   end if" & return & \
+         "end mouseUp" & return & return & \
+         "on escapeKey" & return & \
+         "   dispatch " & quote & "mcbToolsWindowDone" & quote & " to the cOwner of me with false" & return & \
+         "end escapeKey" & return & return & \
+         "on closeStackRequest" & return & \
+         "   dispatch " & quote & "mcbToolsWindowDone" & quote & " to the cOwner of me with false" & return & \
+         "end closeStackRequest" & return
+   unlock messages
+   if tOldDefault is not empty and there is a stack tOldDefault then
+      set the defaultStack to tOldDefault
+   end if
+   unlock screen
+   return tStack
+end mcbBuildToolsWindow
+
+-- A line of words in the Tools window: the field pName of the stack being
+-- built, which is the defaultStack
+private command mcbToolsWindowLabel pName, pText, pLeft, pTop, pRight, pBottom
+   set the text of field pName to pText
+   set the lockText of field pName to true
+   set the traversalOn of field pName to false
+   set the opaque of field pName to false
+   set the showBorder of field pName to false
+   set the threeD of field pName to false
+   set the borderWidth of field pName to 0
+   set the dontWrap of field pName to false
+   set the rect of field pName to pLeft, pTop, pRight, pBottom
+end mcbToolsWindowLabel
+
+-- The tools without a tick in the Tools window, a comma list
+function mcbToolsWindowOff
+   local tIndex, tButton, tOff
+   if there is not a stack kToolsWindow then
+      return empty
+   end if
+   repeat with tIndex = 1 to the number of buttons of card 1 of stack kToolsWindow
+      put the long id of button tIndex of card 1 of stack kToolsWindow into tButton
+      if the cTool of tButton is not empty and the hilite of tButton is not true then
+         put the cTool of tButton & comma after tOff
+      end if
+   end repeat
+   delete the last char of tOff
+   return tOff
+end mcbToolsWindowOff
+
+-- The Tools window's OK (pKeep true) or its Cancel: the ticks become the
+-- user's choice, or are forgotten, and the window closes. It is deleted a
+-- moment later, once its own script, which called this, has ended.
+command mcbToolsWindowDone pKeep
+   if there is not a stack kToolsWindow then
+      exit mcbToolsWindowDone
+   end if
+   if pKeep is true then
+      mcbChooseToolsOff mcbToolsWindowOff()
+   end if
+   lock messages
+   close stack kToolsWindow
+   unlock messages
+   send "mcbToolsWindowGone" to me in 10 milliseconds
+end mcbToolsWindowDone
+
+on mcbToolsWindowGone
+   lock messages
+   if there is a stack kToolsWindow and the mode of stack kToolsWindow is 0 then
+      delete stack kToolsWindow
+   end if
+   unlock messages
+end mcbToolsWindowGone
 
 -- OXT-Beyond: the bridge's windows in the look of Learn, Home and the
 -- About window: OXT-Beyond's revIDEKitDialog, with pSpec as it describes,
@@ -448,6 +796,9 @@ private function mcbStart
          start using stack kTools
       end if
       set the _ideoverride of stack kTools to true
+      -- Read Only and the tools turned off, kept from an earlier session:
+      -- before the bridge listens, so that no call gets past either
+      mcbApplySwitches
       get mcbServerStart(mcbAssistantFolder(), the long id of me, empty)
    catch tError
       return line 1 of tError
@@ -636,24 +987,75 @@ private command mcbOtherAppsDialog
    end if
 end mcbOtherAppsDialog
 
--- Where the Claude desktop app keeps its settings file
+-- Where the Claude desktop app keeps its settings file: the files to add
+-- the server to, one a line (mcbClaudeConfigFiles)
 private function mcbClaudeConfigPath
-   local tFolder
-   switch the platform
-      case "Win32"
-         put $APPDATA into tFolder
-         replace backslash with slash in tFolder
-         return tFolder & "/Claude/claude_desktop_config.json"
-      case "MacOS"
-         return specialFolderPath("home") & "/Library/Application Support/Claude/claude_desktop_config.json"
-      default
-         put $XDG_CONFIG_HOME into tFolder
-         if tFolder is empty then
-            put specialFolderPath("home") & "/.config" into tFolder
-         end if
-         return tFolder & "/Claude/claude_desktop_config.json"
-   end switch
+   return mcbClaudeConfigFiles(the platform, mcbSystemFolders())
 end mcbClaudeConfigPath
+
+-- The folders of this computer that Claude's settings file and Node.js are
+-- looked for in, with slashes: the user's home, and what the environment
+-- names (on Windows the application data folders and Program Files;
+-- elsewhere the folders a version manager of Node.js was told to use)
+private function mcbSystemFolders
+   local tFolders, tKey
+   put specialFolderPath("home") into tFolders["home"]
+   put $APPDATA into tFolders["appData"]
+   put $LOCALAPPDATA into tFolders["localAppData"]
+   put $ProgramFiles into tFolders["programFiles"]
+   put $XDG_CONFIG_HOME into tFolders["xdgConfig"]
+   put $NVM_DIR into tFolders["nvm"]
+   put $NVM_HOME into tFolders["nvmWindows"]
+   put $FNM_DIR into tFolders["fnm"]
+   put $VOLTA_HOME into tFolders["volta"]
+   repeat for each key tKey in tFolders
+      replace backslash with slash in tFolders[tKey]
+   end repeat
+   return tFolders
+end mcbSystemFolders
+
+-- The Claude desktop app's settings files on a computer of the platform
+-- pPlatform whose folders are pFolders (mcbSystemFolders): the files to
+-- add the server to, one a line. On Windows, Claude installed from the
+-- Microsoft Store keeps its settings in a folder of its own (under
+-- Packages in the user's local application data, in a folder whose name
+-- begins Claude_) and does not read the usual one, so the bridge said
+-- "Added" and Claude showed nothing. Each such install is given, and the
+-- usual file with them only when its folder is there (Claude's own
+-- installer was used too). With no Store install it is the usual file,
+-- as it was before; so it is on a Mac and elsewhere.
+function mcbClaudeConfigFiles pPlatform, pFolders
+   local tFiles, tFolder, tPackages, tNames, tName
+   switch pPlatform
+      case "Win32"
+         put pFolders["localAppData"] & "/Packages" into tPackages
+         if pFolders["localAppData"] is not empty and there is a folder tPackages then
+            put folders(tPackages) into tNames
+            sort lines of tNames
+            repeat for each line tName in tNames
+               if tName begins with "Claude_" then
+                  put tPackages & slash & tName & "/LocalCache/Roaming/Claude/claude_desktop_config.json" & return after tFiles
+               end if
+            end repeat
+         end if
+         put pFolders["appData"] & "/Claude" into tFolder
+         if tFiles is empty or there is a folder tFolder then
+            put tFolder & "/claude_desktop_config.json" & return after tFiles
+         end if
+         delete the last char of tFiles
+         break
+      case "MacOS"
+         put pFolders["home"] & "/Library/Application Support/Claude/claude_desktop_config.json" into tFiles
+         break
+      default
+         put pFolders["xdgConfig"] into tFolder
+         if tFolder is empty then
+            put pFolders["home"] & "/.config" into tFolder
+         end if
+         put tFolder & "/Claude/claude_desktop_config.json" into tFiles
+   end switch
+   return tFiles
+end mcbClaudeConfigFiles
 
 -- The path as the platform writes it, for the user to read
 private function mcbNativePath pPath
@@ -663,50 +1065,153 @@ private function mcbNativePath pPath
    return pPath
 end mcbNativePath
 
--- True when a program named node can be found on the PATH, or on a Mac
--- where its installers put it: an app opened from the Finder or the Dock
--- has the system's PATH, without /usr/local/bin (nodejs.org's installer)
--- or /opt/homebrew/bin (Homebrew), and the bridge said Node.js was not
--- installed when it was
-private function mcbHasNode
-   local tOut, tResult, tHide, tFile
-   if the platform is "MacOS" then
-      repeat for each item tFile in "/usr/local/bin/node,/opt/homebrew/bin/node,/opt/local/bin/node"
-         if there is a file tFile then
-            return true
-         end if
-      end repeat
+-- The node program as Claude's settings should name it: "node" when the
+-- system finds it by that name, as before; else its full path where an
+-- installer or a version manager put it (mcbNodeByPath), which Claude's
+-- app, started with the same PATH as this IDE, would not find by name
+-- either; empty when there is none.
+private function mcbNodePath
+   if mcbNodeOnPath() then
+      return "node"
    end if
+   return mcbNativePath(mcbNodeByPath(the platform, mcbSystemFolders()))
+end mcbNodePath
+
+-- True when a program named node is found on the PATH
+private function mcbNodeOnPath
+   local tOut, tResult, tHide, tWhere
    put the hideConsoleWindows into tHide
    set the hideConsoleWindows to true
    if the platform is "Win32" then
-      put shell("where node") into tOut
+      -- where.exe by its full path: a PATH without System32 (seen on a
+      -- user's PC) still finds node, but not where
+      put "where" into tWhere
+      if $SystemRoot is not empty and there is a file ($SystemRoot & "/System32/where.exe") then
+         put quote & $SystemRoot & "\System32\where.exe" & quote into tWhere
+      end if
+      put shell(tWhere && "node") into tOut
    else
       put shell("command -v node") into tOut
    end if
    put the result into tResult
    set the hideConsoleWindows to tHide
    return tResult is 0 and word 1 to -1 of tOut is not empty
-end mcbHasNode
+end mcbNodeOnPath
 
--- Adds OXT-Beyond's entry to the Claude desktop app's settings file, after
--- the user says yes, keeping the rest of the file as it was and a copy of
--- it beside it. When the file cannot be read as JSON, the whole entry goes
--- on the clipboard for the user to put in by hand.
-private command mcbAddToClaudeDesktop
-   local tPath, tFolder, tOld, tData, tMerged, tNote, tProblem, tError
-   put mcbClaudeConfigPath() into tPath
-   if not mcbHasNode() then
-      put return & return & "Node.js does not seem to be installed (no node program was found). Install it from nodejs.org first, or use Save Desktop Extension..., which needs none." into tNote
+-- Where Node.js is on a computer of the platform pPlatform whose folders
+-- are pFolders (mcbSystemFolders), for when it is not on the PATH: the
+-- full path, with slashes, of the node program in the first of the
+-- places its installers and version managers put it, or empty. An app
+-- opened from the Finder, the Dock or a desktop's menu has the system's
+-- PATH, without /usr/local/bin (nodejs.org's installer), Homebrew's and
+-- MacPorts' folders, or what nvm, fnm and Volta add in a terminal, and
+-- the bridge said Node.js was not installed when it was. pFolders["root"]
+-- is put before the fixed places (the tests' stand-in for the disk).
+function mcbNodeByPath pPlatform, pFolders
+   local tPlaces, tPlace, tHome, tRoot, tFolder
+   put pFolders["home"] into tHome
+   put pFolders["root"] into tRoot
+   if pPlatform is "Win32" then
+      -- nodejs.org's installer; nvm for Windows, its newest version; fnm's
+      -- default version; Volta
+      if pFolders["programFiles"] is not empty then
+         put pFolders["programFiles"] & "/nodejs/node.exe" & return after tPlaces
+      end if
+      put pFolders["nvmWindows"] into tFolder
+      if tFolder is empty and pFolders["appData"] is not empty then
+         put pFolders["appData"] & "/nvm" into tFolder
+      end if
+      if tFolder is not empty then
+         put mcbNewestNode(tFolder, "node.exe") & return after tPlaces
+      end if
+      if pFolders["appData"] is not empty then
+         put pFolders["appData"] & "/fnm/aliases/default/node.exe" & return after tPlaces
+      end if
+      if pFolders["localAppData"] is not empty then
+         put pFolders["localAppData"] & "/Volta/bin/node.exe" & return after tPlaces
+      end if
+   else
+      if pPlatform is "MacOS" then
+         put tRoot & "/usr/local/bin/node" & return & tRoot & "/opt/homebrew/bin/node" & return & tRoot & "/opt/local/bin/node" & return after tPlaces
+      else
+         put tRoot & "/usr/local/bin/node" & return & tRoot & "/snap/bin/node" & return after tPlaces
+      end if
+      if tHome is not empty then
+         -- Volta; fnm's default version; nvm's newest
+         put pFolders["volta"] into tFolder
+         if tFolder is empty then
+            put tHome & "/.volta" into tFolder
+         end if
+         put tFolder & "/bin/node" & return after tPlaces
+         if pFolders["fnm"] is not empty then
+            put pFolders["fnm"] & "/aliases/default/bin/node" & return after tPlaces
+         end if
+         if pPlatform is "MacOS" then
+            put tHome & "/Library/Application Support/fnm/aliases/default/bin/node" & return after tPlaces
+         end if
+         put tHome & "/.local/share/fnm/aliases/default/bin/node" & return & tHome & "/.fnm/aliases/default/bin/node" & return after tPlaces
+         put pFolders["nvm"] into tFolder
+         if tFolder is empty then
+            put tHome & "/.nvm" into tFolder
+         end if
+         put mcbNewestNode(tFolder & "/versions/node", "bin/node") & return after tPlaces
+      end if
    end if
-   answer question "Add " & mcbHostName() & " to the Claude desktop app's settings file?" & return & return & mcbNativePath(tPath) & return & return & \
-         "Its other settings stay as they are, and a copy of the file is kept beside it as claude_desktop_config.json.bak. Claude runs the bridge's server with Node.js." & tNote \
-         with "Cancel" or "Add" titled kTitle
-   if it is not "Add" then
-      exit mcbAddToClaudeDesktop
+   repeat for each line tPlace in tPlaces
+      if tPlace is not empty and there is a file tPlace then
+         return tPlace
+      end if
+   end repeat
+   return empty
+end mcbNodeByPath
+
+-- The file pInside of the newest version of Node.js among the folders of
+-- pFolder that are named for a version (v20.11.1), or empty
+private function mcbNewestNode pFolder, pInside
+   local tNames, tName, tBest, tBestKey, tKey
+   if there is not a folder pFolder then
+      return empty
    end if
-   if there is a file tPath then
-      put url ("binfile:" & tPath) into tData
+   put folders(pFolder) into tNames
+   set the itemDelimiter to "."
+   repeat for each line tName in tNames
+      if not matchText(tName, "^v[0-9]+\.[0-9]+\.[0-9]+$") or there is not a file (pFolder & slash & tName & slash & pInside) then
+         next repeat
+      end if
+      put char 2 to -1 of item 1 of tName * 1000000 + item 2 of tName * 1000 + item 3 of tName into tKey
+      if tBest is empty or tKey > tBestKey then
+         put tName into tBest
+         put tKey into tBestKey
+      end if
+   end repeat
+   if tBest is empty then
+      return empty
+   end if
+   return pFolder & slash & tBest & slash & pInside
+end mcbNewestNode
+
+-- Adds the server's entry (pName, run by pNode with the server
+-- pServerPath; pBridgeFile as mcbDesktopConfigText takes it) to the Claude
+-- desktop app's settings file pFile, keeping the rest of the file as it
+-- was. A copy of the file as it was is kept beside it: the first time as
+-- <file>.bak, which is never written again, so that it stays the user's
+-- own file from before the bridge touched it (a second Add used to write
+-- over it); later as <file>.bak2, the file as it was before the newest
+-- Add. An array: "problem" when the file cannot be read as JSON or
+-- written (it is then as it was), else "backup", the copy made, when one
+-- was; and "text", what the file holds or should hold.
+function mcbWriteClaudeConfig pFile, pName, pServerPath, pBridgeFile, pNode
+   local tDone, tFolder, tOld, tData, tMerged, tBackup, tProblem, tError
+   if there is a file pFile then
+      put url ("binfile:" & pFile) into tData
+      put the result into tProblem
+      -- There, and not read (its rights, or a program that holds it): it
+      -- is not an empty file, and is not written over
+      if tProblem is not empty then
+         put "it could not be read (" & tProblem & ")" into tDone["problem"]
+         put "unread" into tDone["why"]
+         return tDone
+      end if
       put textDecode(tData, "UTF-8") into tOld
       -- A byte order mark some editors write
       if char 1 of tOld is numToCodepoint(65279) then
@@ -714,33 +1219,120 @@ private command mcbAddToClaudeDesktop
       end if
    end if
    try
-      put mcbDesktopConfigText(tOld, mcbServerName(), mcbServerPath(), mcbBridgeFile()) into tMerged
+      put mcbDesktopConfigTextWith(tOld, pName, pServerPath, pBridgeFile, pNode) into tMerged
    catch tError
       put line 1 of tError into tMerged["problem"]
    end try
    if tMerged["problem"] is not empty then
-      set the clipboardData["text"] to mcbDesktopConfig()
-      answer error "The settings file could not be changed:" && tMerged["problem"] & "." & return & return & \
-            mcbHostName() & "'s entry is on the clipboard. In Claude, open Settings > Developer > Edit Config, paste it (Ctrl+V) inside " & quote & "mcpServers" & quote & \
-            ", save, and quit and reopen Claude." titled kTitle
-      exit mcbAddToClaudeDesktop
+      put tMerged["problem"] into tDone["problem"]
+      put "unread" into tDone["why"]
+      return tDone
    end if
+   put tMerged["text"] into tDone["text"]
    set the itemDelimiter to slash
-   put item 1 to -2 of tPath into tFolder
+   put item 1 to -2 of pFile into tFolder
    if there is not a folder tFolder then
-      create folder tFolder
+      mcbCreateFolders tFolder
    end if
    if tData is not empty then
-      put tData into url ("binfile:" & tPath & ".bak")
+      if there is not a file (pFile & ".bak") then
+         put pFile & ".bak" into tBackup
+      else if url ("binfile:" & pFile & ".bak") is not tData then
+         put pFile & ".bak2" into tBackup
+      end if
+      if tBackup is not empty then
+         put tData into url ("binfile:" & tBackup)
+         put the result into tProblem
+         if tProblem is not empty then
+            put "no copy of it could be kept (" & tProblem & ")" into tDone["problem"]
+            put "unwritten" into tDone["why"]
+            return tDone
+         end if
+         put tBackup into tDone["backup"]
+      end if
    end if
-   put textEncode(tMerged["text"], "UTF-8") into url ("binfile:" & tPath)
+   put textEncode(tMerged["text"], "UTF-8") into url ("binfile:" & pFile)
    put the result into tProblem
    if tProblem is not empty then
-      set the clipboardData["text"] to tMerged["text"]
-      answer error "The settings file could not be written (" & tProblem & "). What it should hold is on the clipboard: in Claude, open Settings > Developer > Edit Config, replace the text with it (Ctrl+V), save, and quit and reopen Claude." titled kTitle
+      put tProblem into tDone["problem"]
+      put "unwritten" into tDone["why"]
+   end if
+   return tDone
+end mcbWriteClaudeConfig
+
+-- Creates the folder pFolder and those above it that are missing
+private command mcbCreateFolders pFolder
+   local tAbove
+   if pFolder is empty or there is a folder pFolder then
+      exit mcbCreateFolders
+   end if
+   set the itemDelimiter to slash
+   put item 1 to -2 of pFolder into tAbove
+   if tAbove is not empty and tAbove is not pFolder then
+      mcbCreateFolders tAbove
+   end if
+   create folder pFolder
+end mcbCreateFolders
+
+-- Adds OXT-Beyond's entry to the Claude desktop app's settings file, after
+-- the user says yes, keeping the rest of the file as it was and a copy of
+-- it beside it (mcbWriteClaudeConfig). The windows name the file, or the
+-- files where Claude keeps more than one on this computer
+-- (mcbClaudeConfigFiles), and the node program when it goes in by its
+-- full path. When a file cannot be read as JSON, the whole entry goes on
+-- the clipboard for the user to put in by hand.
+private command mcbAddToClaudeDesktop
+   local tFiles, tFile, tNode, tNote, tDone, tWritten, tFailed, tText, tKept, tSay
+   put mcbClaudeConfigPath() into tFiles
+   put mcbNodePath() into tNode
+   if tNode is empty then
+      put return & return & "Node.js does not seem to be installed (no node program was found). Install it from nodejs.org first, or use Save Desktop Extension..., which needs none." into tNote
+   else if tNode is not "node" then
+      put " (" & tNode & ")" into tSay
+   end if
+   if the number of lines of tFiles > 1 then
+      put "Add " & mcbHostName() & " to the Claude desktop app's settings files? Claude keeps more than one on this computer:" into tText
+   else
+      put "Add " & mcbHostName() & " to the Claude desktop app's settings file?" into tText
+   end if
+   answer question tText & return & return & mcbNativePath(tFiles) & return & return & \
+         "Its other settings stay as they are. A copy of the file as it is now is kept beside it: claude_desktop_config.json.bak the first time, which is not written over again, and .bak2 after that. Claude runs the bridge's server with Node.js" & tSay & "." & tNote \
+         with "Cancel" or "Add" titled kTitle
+   if it is not "Add" then
       exit mcbAddToClaudeDesktop
    end if
-   answer information "Added. Now quit the Claude desktop app completely and open it again: closing its window is not enough (on Windows, right-click its icon by the clock and choose Quit; on a Mac, Claude > Quit Claude)." & return & return & \
+   repeat for each line tFile in tFiles
+      put mcbWriteClaudeConfig(tFile, mcbServerName(), mcbServerPath(), mcbBridgeFile(), tNode) into tDone
+      if tDone["problem"] is empty then
+         put mcbNativePath(tFile) & return after tWritten
+      else
+         put mcbNativePath(tFile) && "(" & tDone["problem"] & ")" & return after tFailed
+         if tDone["why"] is "unwritten" and tDone["text"] is not empty then
+            put tDone["text"] into tKept
+         end if
+      end if
+   end repeat
+   delete the last char of tWritten
+   delete the last char of tFailed
+   if tWritten is empty then
+      if tKept is not empty then
+         set the clipboardData["text"] to tKept
+         answer error "The settings file could not be written:" & return & tFailed & return & return & \
+               "What it should hold is on the clipboard: in Claude, open Settings > Developer > Edit Config, replace the text with it (Ctrl+V), save, and quit and reopen Claude." titled kTitle
+      else
+         set the clipboardData["text"] to mcbDesktopConfig()
+         answer error "The settings file could not be changed:" & return & tFailed & return & return & \
+               mcbHostName() & "'s entry is on the clipboard. In Claude, open Settings > Developer > Edit Config, paste it (Ctrl+V) inside " & quote & "mcpServers" & quote & \
+               ", save, and quit and reopen Claude." titled kTitle
+      end if
+      exit mcbAddToClaudeDesktop
+   end if
+   put "Added to:" & return & tWritten into tText
+   if tFailed is not empty then
+      put return & return & "Not changed:" & return & tFailed after tText
+   end if
+   answer information tText & return & return & \
+         "Now quit the Claude desktop app completely and open it again: closing its window is not enough (on Windows, right-click its icon by the clock and choose Quit; on a Mac, Claude > Quit Claude)." & return & return & \
          "Then ask Claude to list your " & mcbHostName() & " stacks. If it cannot, Claude's log of the server is in its logs folder (Settings > Developer shows it), as mcp-server-" & mcbServerName() & ".log." titled kTitle
 end mcbAddToClaudeDesktop
 
@@ -840,10 +1432,18 @@ private function mcbMcpJson
 end mcbMcpJson
 
 private function mcbDesktopConfig
-   local tPath, tFile, tEnv
+   local tPath, tFile, tEnv, tNode
    put mcbServerPath() into tPath
    replace backslash with backslash & backslash in tPath
    replace quote with backslash & quote in tPath
+   -- node by the name the system finds it by, or by its full path where
+   -- it does not (mcbNodePath); "node" too when none was found
+   put mcbNodePath() into tNode
+   if tNode is empty then
+      put "node" into tNode
+   end if
+   replace backslash with backslash & backslash in tNode
+   replace quote with backslash & quote in tNode
    put mcbBridgeFile() into tFile
    if tFile is not empty then
       replace backslash with backslash & backslash in tFile
@@ -851,14 +1451,15 @@ private function mcbDesktopConfig
       put "," & return & "  " & quote & "env" & quote & ": {" & quote & "OXT_MCP_BRIDGE_FILE" & quote & ": " & quote & tFile & quote & "}" into tEnv
    end if
    return quote & mcbServerName() & quote & ": {" & return & \
-         "  " & quote & "command" & quote & ": " & quote & "node" & quote & "," & return & \
+         "  " & quote & "command" & quote & ": " & quote & tNode & quote & "," & return & \
          "  " & quote & "args" & quote & ": [" & quote & tPath & quote & "]" & tEnv & return & "}"
 end mcbDesktopConfig
 
--- A Claude desktop extension (.mcpb): a zip of the manifest and the
--- server, which Claude's app installs and runs with its own Node.js
+-- A Claude desktop extension (.mcpb): a zip of the manifest, the server
+-- and the bridge's picture when it has one (mcbZipExtension), which
+-- Claude's app installs and runs with its own Node.js
 private command mcbSaveDesktopExtension
-   local tFile, tArchive, tProblem, tError, tManifest
+   local tFile, tArchive, tProblem, tManifest
    ask file "Save the Claude desktop extension as:" with (mcbHostName() & ".mcpb")
    if it is empty then
       exit mcbSaveDesktopExtension
@@ -875,24 +1476,7 @@ private command mcbSaveDesktopExtension
       answer error "The extension could not be saved:" && tManifest["problem"] titled kTitle
       exit mcbSaveDesktopExtension
    end if
-   try
-      revZipOpenArchive tFile, "write"
-      put the result into tProblem
-      if tProblem is empty then
-         revZipAddItemWithFile tFile, "manifest.json", tManifest["file"]
-         put the result into tProblem
-      end if
-      if tProblem is empty then
-         revZipAddItemWithFile tFile, "server.js", mcbPluginFolder() & "/mcp/server.js"
-         put the result into tProblem
-      end if
-      revZipCloseArchive tFile
-      if tProblem is empty then
-         put the result into tProblem
-      end if
-   catch tError
-      put "the zip library is not available (" & line 1 of tError & ")" into tProblem
-   end try
+   put mcbZipExtension(tFile, tManifest["file"], mcbPluginFolder() & "/mcp/server.js", mcbPluginFolder() & "/mcp/icon.png") into tProblem
    if tManifest["temporary"] then
       delete file tManifest["file"]
    end if
@@ -904,6 +1488,39 @@ private command mcbSaveDesktopExtension
    answer information "Saved" && mcbNativePath(tFile) & "." & return & return & \
          "In the Claude desktop app, choose Settings > Extensions > Advanced settings > Install Extension..., choose this file, and turn the extension on. (Opening the file itself works only where the system knows it is Claude's.)" titled kTitle
 end mcbSaveDesktopExtension
+
+-- Writes the desktop extension pArchive (a zip, as an .mcpb file is): the
+-- manifest pManifest as manifest.json, the server pServer as server.js,
+-- and the picture pIcon as icon.png when there is such a file, for the
+-- manifest that names one (a bridge without the file makes the extension
+-- as it did). Empty, or why it could not. Apart from the windows around
+-- it, so that it can be tested.
+function mcbZipExtension pArchive, pManifest, pServer, pIcon
+   local tProblem, tError
+   try
+      revZipOpenArchive pArchive, "write"
+      put the result into tProblem
+      if tProblem is empty then
+         revZipAddItemWithFile pArchive, "manifest.json", pManifest
+         put the result into tProblem
+      end if
+      if tProblem is empty then
+         revZipAddItemWithFile pArchive, "server.js", pServer
+         put the result into tProblem
+      end if
+      if tProblem is empty and pIcon is not empty and there is a file pIcon then
+         revZipAddItemWithFile pArchive, "icon.png", pIcon
+         put the result into tProblem
+      end if
+      revZipCloseArchive pArchive
+      if tProblem is empty then
+         put the result into tProblem
+      end if
+   catch tError
+      put "the zip library is not available (" & line 1 of tError & ")" into tProblem
+   end try
+   return tProblem
+end mcbZipExtension
 
 -- The manifest.json the desktop extension takes: the bridge's own
 -- (mcp/manifest.json); or, in a package for another xTalk's IDE, a copy in
@@ -979,7 +1596,7 @@ on mcbWebAutoStart
 end mcbWebAutoStart
 
 command mcbWebMenuPick
-   local tProblem, tText
+   local tProblem, tText, tReadButton, tOlder
    if sWebOn is not true then
       answer question "The xTalk MCP Bridge lets Claude, in the Claude desktop app or in Claude Code on this computer, work on the stacks you have open in this web IDE: read them, build cards, controls, scripts and new stacks, and try code. It uses your own Claude plan (Free, Pro, Max, Team or Enterprise): you sign in to Claude's app as usual, and this IDE needs no API key." & return & return & \
             "Connecting links this page to Claude's app on your computer, directly: nothing goes through a server of ours. Your browser may ask whether this page may reach apps on this device; allow it. Then you add the web IDE to Claude once (the next window shows how)." & return & return & \
@@ -999,6 +1616,13 @@ command mcbWebMenuPick
    end if
    if sWebState is "connected" then
       put "The xTalk MCP Bridge is on, and Claude's app is connected to this page." into tText
+      -- The server Claude's app runs for this page is a file downloaded
+      -- once: said when it is older than the one this page gives now, with
+      -- a button that downloads that one
+      put mcbWebOlderServerText(mcbWebRunningVersion(), mcbWebOfferedVersion()) into tOlder
+      if tOlder is not empty then
+         put return & return & tOlder after tText
+      end if
    else if sWebState is "refused" then
       put "The xTalk MCP Bridge is on, but what answers on port" && mcbWebPort() && "of this computer did not prove that Claude was set up from this page, so this page takes nothing from it. Set Claude up again (Claude Setup...), and use the extension or the command it gives now: it holds this page's key." into tText
    else if sWebState is "insecure" then
@@ -1007,8 +1631,25 @@ command mcbWebMenuPick
       put "The xTalk MCP Bridge is on, and waiting for Claude's app: open the Claude desktop app, or start Claude Code, with the OXT-Beyond web IDE set up in it (Claude Setup... shows how). This page connects to it as soon as it is there." into tText
    end if
    put return & return & "Undo Last Change takes back the newest change Claude made to a stack, or the newest run of its code on one." after tText
-   answer information tText with "Disconnect" or "Undo Last Change" or "Claude Setup..." or "Close" titled kTitle
+   -- Read Only and the tools turned off, as the desktop's menu has them
+   put mcbSwitchesText() after tText
+   put mcbReadOnlyButton() into tReadButton
+   if tOlder is empty then
+      answer information tText with "Disconnect" or "Undo Last Change" or tReadButton or "Tools..." or "Claude Setup..." or "Close" titled kTitle
+   else
+      -- (answer takes seven buttons at most, which this is)
+      answer information tText with "Disconnect" or "Undo Last Change" or tReadButton or "Tools..." or "Claude Setup..." or "Download Desktop Extension" or "Close" titled kTitle
+   end if
    switch it
+      case "Read Only"
+         mcbReadOnlyOn
+         break
+      case "Allow Changes"
+         mcbReadOnlyOff
+         break
+      case "Tools..."
+         mcbToolsDialog
+         break
       case "Disconnect"
          answer question "Disconnect Claude from this page? What it changed can no longer be undone from here (it stays as it is). You can connect again from Development > Plugins." \
                with "Cancel" or "Disconnect" titled kTitle
@@ -1023,8 +1664,88 @@ command mcbWebMenuPick
       case "Claude Setup..."
          mcbWebSetupDialog
          break
+      case "Download Desktop Extension"
+         mcbWebDownloadExtension
+         break
    end switch
 end mcbWebMenuPick
+
+-- What the MCP server Claude's app runs for this page said of its own
+-- version when it said hello (the bridge's mcbLinkServerVersion): empty
+-- until it has, and for a server from before 0.4.0, which says none
+private function mcbWebRunningVersion
+   local tVersion, tError
+   try
+      put mcbLinkServerVersion() into tVersion
+   catch tError
+      put empty into tVersion
+   end try
+   return tVersion
+end mcbWebRunningVersion
+
+-- The version of the MCP server this page gives for download: what the
+-- mcp/server.js beside this script calls its own (its SERVER_BASE_VERSION,
+-- which is the version of mcp/manifest.json too). That file is the server
+-- Download Server gives and the one in the desktop extension. Empty when
+-- it cannot be read there.
+function mcbWebOfferedVersion
+   local tText, tVersion
+   put textDecode(url ("binfile:" & mcbPluginFolder() & "/mcp/server.js"), "UTF-8") into tText
+   if matchText(tText, "SERVER_BASE_VERSION = '([0-9][0-9.]*)'", tVersion) then
+      return tVersion
+   end if
+   return empty
+end mcbWebOfferedVersion
+
+-- What the web IDE's menu says when the MCP server Claude's app runs for
+-- this page is older than the one the page gives for download, or empty
+-- when it is not, or when that cannot be told. pRunning is the version
+-- that server said it is ("0.4.0+1a2b3c4d"), pOffered the page's own
+-- (mcbWebOfferedVersion). That server is a file the user downloaded once,
+-- and nothing brings it up to date, so an update of the web IDE left
+-- Claude with the tools of the day it was downloaded. One line, since the
+-- menu says much already. Apart from the menu, so that it can be tested.
+function mcbWebOlderServerText pRunning, pOffered
+   if not mcbVersionIsOlder(pRunning, pOffered) then
+      return empty
+   end if
+   return "Claude's app runs an older copy of what you downloaded from this page (" & mcbVersionNumbers(pRunning) & "; the page now gives " & mcbVersionNumbers(pOffered) & \
+         "), and nothing updates it. Press Download Desktop Extension and install the file in Claude in place of the old one; " & \
+         "for Claude Code, Claude Setup... has Download Server."
+end mcbWebOlderServerText
+
+-- The numbers a version begins with ("0.4.0" of "0.4.0+1a2b3c4d"), or
+-- empty when it begins with none
+private function mcbVersionNumbers pVersion
+   local tNumbers
+   if matchText(pVersion, "^([0-9]+(?:\.[0-9]+)*)", tNumbers) then
+      return tNumbers
+   end if
+   return empty
+end mcbVersionNumbers
+
+-- True when the version pA is older than pB by the numbers they begin
+-- with, part by part (0.9 is older than 0.10, and 0.4 is 0.4.0); false
+-- when it is the same or newer, and when either has no numbers
+private function mcbVersionIsOlder pA, pB
+   local tA, tB, tIndex
+   put mcbVersionNumbers(pA) into tA
+   put mcbVersionNumbers(pB) into tB
+   if tA is empty or tB is empty then
+      return false
+   end if
+   set the itemDelimiter to "."
+   repeat with tIndex = 1 to max(the number of items of tA, the number of items of tB)
+      -- (a part one of them lacks counts as 0)
+      if (item tIndex of tA) + 0 < (item tIndex of tB) + 0 then
+         return true
+      end if
+      if (item tIndex of tA) + 0 > (item tIndex of tB) + 0 then
+         return false
+      end if
+   end repeat
+   return false
+end mcbVersionIsOlder
 
 -- The key this page shares with the MCP server (64 hexadecimal digits),
 -- made the first time from the browser's random numbers and kept with the
@@ -1071,6 +1792,8 @@ private function mcbWebStart
          start using stack kTools
       end if
       set the _ideoverride of stack kTools to true
+      -- (Read Only and the tools turned off, as mcbStart gives them)
+      mcbApplySwitches
       get mcbLinkStart(mcbAssistantFolder(), the long id of me)
       put textDecode(url ("binfile:" & tFolder & "/mcp/web-link.js"), "UTF-8") into tScript
       if tScript is empty then
@@ -1242,7 +1965,7 @@ end mcbWebDownload
 -- The web IDE's desktop extension (.mcpb): the bridge's manifest with the
 -- web server's name, --web, and this page's key and port, and the server
 private command mcbWebDownloadExtension
-   local tText, tTemp, tManifest, tArchive, tProblem, tError
+   local tText, tTemp, tManifest, tArchive, tProblem
    put textDecode(url ("binfile:" & mcbPluginFolder() & "/mcp/manifest.json"), "UTF-8") into tText
    set the caseSensitive to true
    repeat for each item tProblem in "name,display_name,args"
@@ -1267,24 +1990,7 @@ private command mcbWebDownloadExtension
    put tTemp & "/mcpbridge-web-manifest-" & the milliseconds & ".json" into tManifest
    put tTemp & "/mcpbridge-web-" & the milliseconds & ".mcpb" into tArchive
    put textEncode(tText, "UTF-8") into url ("binfile:" & tManifest)
-   try
-      revZipOpenArchive tArchive, "write"
-      put the result into tProblem
-      if tProblem is empty then
-         revZipAddItemWithFile tArchive, "manifest.json", tManifest
-         put the result into tProblem
-      end if
-      if tProblem is empty then
-         revZipAddItemWithFile tArchive, "server.js", mcbPluginFolder() & "/mcp/server.js"
-         put the result into tProblem
-      end if
-      revZipCloseArchive tArchive
-      if tProblem is empty then
-         put the result into tProblem
-      end if
-   catch tError
-      put "the zip library is not available (" & line 1 of tError & ")" into tProblem
-   end try
+   put mcbZipExtension(tArchive, tManifest, mcbPluginFolder() & "/mcp/server.js", mcbPluginFolder() & "/mcp/icon.png") into tProblem
    if there is a file tManifest then
       delete file tManifest
    end if

@@ -325,8 +325,11 @@ function lkColor pName
          return "51,65,85"
       case "soft"
          return "71,85,105"
+      -- (OXT-Beyond: small print was 148,163,184, which is under two and a
+      -- half to one on the light page. What is on the sidebar or a code
+      -- panel, dark in both appearances, takes "sideMuted")
       case "muted"
-         return "148,163,184"
+         return "100,116,139"
       case "side"
          return "15,23,42"
       case "side2"

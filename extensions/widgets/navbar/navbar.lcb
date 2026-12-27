@@ -412,6 +412,28 @@ with the add button.
 property editMode get mEditMode set setEditMode
 metadata editMode.user_visible is "false"
 
+-- OXT-Beyond: the Inspector asks for the dark sheet (sheetIsDark) on a dark
+-- Linux desktop, where the systemAppearance is always light
+/**
+Syntax: set the editModeDark of <widget> to {true | false}
+Syntax: get the editModeDark of <widget>
+
+Summary: Whether the widget's edit mode is drawn for a dark window
+
+Description:
+**Note:** This feature is currently **experimental** and may change or
+be removed in future versions.
+
+While the <editMode> is enabled, the items are drawn on a sheet of
+their own. If the editModeDark is true, it is a dark sheet whatever the
+<systemAppearance> is. The editModeDark is not saved with the widget,
+and while the <editMode> is not enabled it changes nothing.
+
+References: editMode (property), systemAppearance (property)
+*/
+property editModeDark get mEditModeDark set setEditModeDark
+metadata editModeDark.user_visible is "false"
+
 /**
 Syntax: get the desiredHeight of <widget>
 
@@ -485,6 +507,7 @@ private variable mHeight as Real
 private variable mRecalculate as Boolean
 
 private variable mEditMode as Boolean
+private variable mEditModeDark as Boolean
 private variable mAddIcon as Path
 private variable mDeleteIcon as Path
 private variable mReorderIcon as Path
@@ -559,7 +582,7 @@ constant kSheetDragDark is [120, 120, 120]
 private handler sheetIsDark() returns Boolean
 	variable tDark as Boolean
 	MCWidgetGetMyAppearanceIsDark(tDark)
-	return tDark
+	return tDark or mEditModeDark
 end handler
 
 -- The edit mode's paint for pLocation and pType: getPaint's, but the dark
@@ -1404,6 +1427,11 @@ public handler setEditMode(in pEditMode as Boolean) returns nothing
 	put pEditMode into mEditMode
 
 	put true into mRecalculate
+	redraw all
+end handler
+
+public handler setEditModeDark(in pDark as Boolean) returns nothing
+	put pDark into mEditModeDark
 	redraw all
 end handler
 

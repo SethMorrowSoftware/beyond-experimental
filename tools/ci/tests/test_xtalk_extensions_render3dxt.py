@@ -76,8 +76,7 @@ class Render3dxtMemberTest(unittest.TestCase):
         self.assertEqual(have, set(self.data['platforms']))
 
     def test_windows_needs_no_runtime_dlls(self):
-        # Built with the static CRT (CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded):
-        # nothing to copy next to it
+        # Built with the static CRT (CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
         for f in xtalk_extensions.member_files(self.member, 'library'):
             if xtalk_extensions.library_platform(f) in xtalk_extensions.WINDOWS_PLATFORMS:
                 extra = [d for d in f['imports'] if not xtalk_extensions.is_system_dll(d)]

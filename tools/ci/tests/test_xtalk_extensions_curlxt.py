@@ -51,9 +51,9 @@ def ps1_system_dlls():
 class SystemDllsTest(unittest.TestCase):
 
     def test_the_two_lists_agree(self):
-        # The PowerShell check of the built packages and the Python builder
-        # must call the same DLLs "system": a DLL only one of them knows is
-        # copied by one and refused by the other.
+        # The PowerShell check of the built packages and the Python tool
+        # that pins them must call the same DLLs "system", or one takes
+        # what the other refuses.
         self.assertEqual(ps1_system_dlls(), set(xtalk_extensions.SYSTEM_DLLS))
 
     def test_secur32_is_a_system_dll(self):
@@ -90,8 +90,7 @@ class CurlxtMemberTest(unittest.TestCase):
         self.assertEqual(have, set(self.data['platforms']))
 
     def test_windows_needs_no_runtime_dlls(self):
-        # Built with the static CRT (/MT): nothing to copy next to it, so
-        # nothing for vc_runtime to pin.
+        # Built with the static CRT (/MT), and TLS is Windows' own Schannel
         for f in xtalk_extensions.member_files(self.member, 'library'):
             if xtalk_extensions.library_platform(f) in xtalk_extensions.WINDOWS_PLATFORMS:
                 extra = [d for d in f['imports'] if not xtalk_extensions.is_system_dll(d)]
@@ -129,8 +128,9 @@ class CurlxtMemberTest(unittest.TestCase):
         self.assertRegex('1.4.5', e['expect'])
 
     def test_openssl_licence_is_carried(self):
-        names = [f.get('name') for f in self.member['files'] if f['role'] == 'licence']
-        self.assertIn('OpenSSL-LICENSE.txt', names)
+        # (the member's own copy of OpenSSL's LICENSE.txt)
+        paths = [f['path'] for f in xtalk_extensions.member_files(self.member, 'licence')]
+        self.assertIn('curlxt/OpenSSL-LICENSE.txt', paths)
 
 
 if __name__ == '__main__':

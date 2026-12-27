@@ -1,0 +1,134 @@
+# Script Editor, the Breakpoints pane, in the copy each new editor is made
+# from and in the editor saved in the file: in the dark appearance the row
+# of a breakpoint stayed white, and on Linux its words, the appearance's,
+# were white on it. There it has the pane's own dark colour under white
+# words now, as a row of the list of errors has
+# (revseerrortemplatebehavior). In the light appearance the row that is
+# chosen had white words on a light grey; now they are black there.
+file: Toolset/palettes/script editor/revscripteditor.8.rev
+object: group "Breakpoint Template" of card "Templates" of stack "revSETemplate"
+replace:
+|   set the text of field "Details" of me to tText|
+|   |
+|   resize|
+|end itemInit|
+||
+|command itemUnhilite|
+|   if seGetPlatform() is not "MacOS" then|
+|      set the backgroundColor of field "Details" of me to "255,255,255"|
+|   end if|
+|   set the textColor of field "Details" of me to "0,0,0"|
+|end itemUnhilite|
+with:
+|   set the text of field "Details" of me to tText|
+|   |
+|   -- OXT-Beyond: in the dark appearance (revIDEAppearanceIsDark) the row|
+|   -- has the pane's own dark colour under white words, as a row of the|
+|   -- list of errors has. Before, it stayed white, and so did its words on|
+|   -- Linux, where an unchosen row's are the appearance's.|
+|   if revIDEAppearanceIsDark() then|
+|      set the backgroundColor of me to empty|
+|      itemUnhilite|
+|   end if|
+|   |
+|   resize|
+|end itemInit|
+||
+|command itemUnhilite|
+|   -- OXT-Beyond: nothing behind the words in the dark appearance (itemInit)|
+|   if revIDEAppearanceIsDark() then|
+|      set the opaque of field "Details" of me to false|
+|      set the backgroundColor of field "Details" of me to empty|
+|      if seGetPlatform() is "MacOS" then|
+|         set the textColor of field "Details" of me to empty|
+|      else|
+|         set the textColor of field "Details" of me to "255,255,255"|
+|      end if|
+|      exit itemUnhilite|
+|   end if|
+|   |
+|   if seGetPlatform() is not "MacOS" then|
+|      set the backgroundColor of field "Details" of me to "255,255,255"|
+|   end if|
+|   set the textColor of field "Details" of me to "0,0,0"|
+|end itemUnhilite|
+replace:
+|   if seGetPlatform() is not "MacOS" then|
+|      set the textColor of field "Details" of me to "255,255,255"|
+|   end if|
+|   set the backgroundColor of field "Details" of me to tHiliteColor|
+|end itemHilite|
+with:
+|   if seGetPlatform() is not "MacOS" then|
+|      -- OXT-Beyond: black or white, whichever is read better on that colour|
+|      -- (in the light appearance it is a light grey, and the words were|
+|      -- white on it)|
+|      set the textColor of field "Details" of me to revIDEHilitedTextColor(tHiliteColor, false, "Linux")|
+|   end if|
+|   -- (a row that was not chosen has no background in the dark appearance)|
+|   set the opaque of field "Details" of me to true|
+|   set the backgroundColor of field "Details" of me to tHiliteColor|
+|end itemHilite|
+object: group "Breakpoint Template" of card "Templates" of stack "revNewScriptEditor 1"
+replace:
+|   set the text of field "Details" of me to tText|
+|   |
+|   resize|
+|end itemInit|
+||
+|command itemUnhilite|
+|   if seGetPlatform() is not "MacOS" then|
+|      set the backgroundColor of field "Details" of me to "255,255,255"|
+|   end if|
+|   set the textColor of field "Details" of me to "0,0,0"|
+|end itemUnhilite|
+with:
+|   set the text of field "Details" of me to tText|
+|   |
+|   -- OXT-Beyond: in the dark appearance (revIDEAppearanceIsDark) the row|
+|   -- has the pane's own dark colour under white words, as a row of the|
+|   -- list of errors has. Before, it stayed white, and so did its words on|
+|   -- Linux, where an unchosen row's are the appearance's.|
+|   if revIDEAppearanceIsDark() then|
+|      set the backgroundColor of me to empty|
+|      itemUnhilite|
+|   end if|
+|   |
+|   resize|
+|end itemInit|
+||
+|command itemUnhilite|
+|   -- OXT-Beyond: nothing behind the words in the dark appearance (itemInit)|
+|   if revIDEAppearanceIsDark() then|
+|      set the opaque of field "Details" of me to false|
+|      set the backgroundColor of field "Details" of me to empty|
+|      if seGetPlatform() is "MacOS" then|
+|         set the textColor of field "Details" of me to empty|
+|      else|
+|         set the textColor of field "Details" of me to "255,255,255"|
+|      end if|
+|      exit itemUnhilite|
+|   end if|
+|   |
+|   if seGetPlatform() is not "MacOS" then|
+|      set the backgroundColor of field "Details" of me to "255,255,255"|
+|   end if|
+|   set the textColor of field "Details" of me to "0,0,0"|
+|end itemUnhilite|
+replace:
+|   if seGetPlatform() is not "MacOS" then|
+|      set the textColor of field "Details" of me to "255,255,255"|
+|   end if|
+|   set the backgroundColor of field "Details" of me to tHiliteColor|
+|end itemHilite|
+with:
+|   if seGetPlatform() is not "MacOS" then|
+|      -- OXT-Beyond: black or white, whichever is read better on that colour|
+|      -- (in the light appearance it is a light grey, and the words were|
+|      -- white on it)|
+|      set the textColor of field "Details" of me to revIDEHilitedTextColor(tHiliteColor, false, "Linux")|
+|   end if|
+|   -- (a row that was not chosen has no background in the dark appearance)|
+|   set the opaque of field "Details" of me to true|
+|   set the backgroundColor of field "Details" of me to tHiliteColor|
+|end itemHilite|

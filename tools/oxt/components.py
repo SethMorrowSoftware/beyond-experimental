@@ -56,14 +56,14 @@ Subcommands:
       laid out as the release workflow downloads its artifacts (one
       folder an artifact, named after it: SOURCES), into --out with its
       SHA256SUMS: the runtime packs (RUNTIME_PACKS), the extension packs
-      (one an xTalk member, from the Windows package, whose extensions
-      carry every platform's libraries and, beside the Windows ones, the
-      Visual C++ runtime: EXTENSIONS_FROM) and the index the Components
-      window reads, <root>-components.txt (INDEX). Each pack is the
-      bytes of a full package's files: a component installed is what a
-      full download installs, with the licence files beside it, as the
-      pack is a download of its own (a runtime's in its Licenses folder;
-      an extension has its own in licenses/). With --commit (a
+      (one an xTalk member, from the Windows package: EXTENSIONS_FROM;
+      every package's extensions carry every platform's libraries) and
+      the index the Components window reads, <root>-components.txt
+      (INDEX). Each pack is the bytes of a full package's files: a
+      component installed is what a full download installs, with the
+      licence files beside it, as the pack is a download of its own (a
+      runtime's in its Licenses folder; an extension has its own in
+      licenses/). With --commit (a
       nightly's), every full package must say it was built from that
       commit (its .commit, package.py build_commit), as the nightly's
       IDE finds the nightly by it; given as P=C (P a platform of
@@ -187,13 +187,9 @@ RUNTIME_PACKS = (
 # cpUnpackRuntime); the standalone builders look only for the files they
 # know.
 LICENCE_DIR = 'Licenses'
-# The package the extension packs are taken from: every package carries
-# every platform's libraries of the xTalk Suite extensions, and only the
-# Windows one adds the Visual C++ runtime DLLs that enetxt and box2dxt
-# need beside their Windows libraries (code/x86_64-win32, code/x86-win32),
-# so the Windows package's copy serves every computer: on Windows it is
-# what the full download installs, and elsewhere it has those DLLs too,
-# which only a Windows standalone built there uses
+# The package the extension packs are taken from. Every package carries
+# every platform's libraries of the xTalk Suite extensions, so any one's
+# copy serves every computer
 EXTENSIONS_FROM = 'win-x86_64'
 
 # What the Components window says each runtime is (the index's "about")

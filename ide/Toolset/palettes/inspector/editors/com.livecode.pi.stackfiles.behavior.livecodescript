@@ -1,4 +1,8 @@
 ﻿script "com.livecode.pi.stackfiles.behavior"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 constant kColumnHeaderHeight = 17
 constant kButtonHeight = 19
 constant kControlGap = 5
@@ -19,6 +23,11 @@ on editorInitialize
       hide button "New key" of me
    end if
    set the editorExpandVertical of me to true
+   -- OXT-Beyond: the line between the two columns was as light on a dark
+   -- field as on a white one
+   if revIDEAppearanceIsDark() then
+      set the borderColor of field "stackFilesField" of me to "90,90,90"
+   end if
 end editorInitialize
 
 on editorUpdate

@@ -34,13 +34,17 @@ That engine then runs tools/ci/media-check.livecodescript, which
 
   - loads the browser widget from the layout's Extensions, opens a page
     this script serves on 127.0.0.1, and checks that the page loads, that
-    its JavaScript calls a handler of the script (javascriptHandlers) and
+    its JavaScript calls a handler of the script (javascriptHandlers),
+    that a page which uses WebGL draws (on Windows with CEF; elsewhere
+    Chromium needs a graphics card, so it is only written down) and
     that the widget's htmlText is the page after its JavaScript ran. With
     CEF it also asks for the htmlText while another handler runs scripts in
     the page, which must still be the page, and while the page is too busy
     to answer and is replaced or its browser closed, which must not leave
     the handler waiting; and it closes the browser while its page calls a
-    handler;
+    handler. On Windows it also opens pages that need a name and a
+    password, for which there must be a box that holds nothing else up
+    (login_box.py looks at it and answers it), and quits with one open;
   - does the same with revBrowser (revBrowserOpenCef; on macOS
     revBrowserOpen), loaded from the runtime's Externals by a stack's
     externals property, as in a standalone;
@@ -138,6 +142,7 @@ import package  # noqa: E402
 import run_livecode_check as rlc  # noqa: E402
 import standalone_check  # noqa: E402
 import hidpi_check  # noqa: E402
+import login_box  # noqa: E402
 
 SCRIPT = os.path.join(HERE, 'media-check.livecodescript')
 MEDIA = os.path.join(HERE, 'media')
@@ -222,6 +227,57 @@ setTimeout(oxtReportLoaded, 300);
 </body></html>
 """
 
+# A page that draws with WebGL: a triangle over the whole canvas in one
+# colour (WEBGL_COLOUR), read back from the canvas and reported with the
+# renderer's name ("webgl 51 102 153 255 ANGLE (...)"), or "webgl" with why
+# it could not. On Windows Chromium draws WebGL through Direct3D and turns
+# the page's shaders into Direct3D's with d3dcompiler_47.dll. It takes the
+# file next to libcef.dll, and where there is none Windows' own
+# (Chromium's ui/gl/init/gl_initializer_win.cc, LoadD3DXLibrary): Windows
+# has had it since 8.1, and the packages bring none (tools/oxt/package.py).
+WEBGL_COLOUR = '51 102 153 255'
+WEBGL_PAGE = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>OXT WebGL check</title></head>
+<body><canvas id="c" width="16" height="16"></canvas>
+<script>
+function oxtDraw() {
+  var g = document.getElementById('c').getContext('webgl');
+  if (!g) return 'this browser gives no WebGL';
+  function shader(type, text) {
+    var s = g.createShader(type);
+    g.shaderSource(s, text);
+    g.compileShader(s);
+    if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error('shader: ' + g.getShaderInfoLog(s));
+    return s;
+  }
+  var p = g.createProgram();
+  g.attachShader(p, shader(g.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }'));
+  g.attachShader(p, shader(g.FRAGMENT_SHADER, 'precision mediump float; uniform vec4 c; void main() { gl_FragColor = c; }'));
+  g.linkProgram(p);
+  if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error('program: ' + g.getProgramInfoLog(p));
+  g.useProgram(p);
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+  g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+  var a = g.getAttribLocation(p, 'a');
+  g.enableVertexAttribArray(a);
+  g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
+  g.uniform4f(g.getUniformLocation(p, 'c'), 0.2, 0.4, 0.6, 1.0);
+  g.drawArrays(g.TRIANGLES, 0, 3);
+  var x = new Uint8Array(4), e = g.getExtension('WEBGL_debug_renderer_info');
+  g.readPixels(8, 8, 1, 1, g.RGBA, g.UNSIGNED_BYTE, x);
+  return Array.prototype.join.call(x, ' ') + ' ' + g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER);
+}
+var oxtDrawn, oxtStart = Date.now();
+try { oxtDrawn = oxtDraw(); } catch (e) { oxtDrawn = String(e); }
+function oxtReportDrawn() {
+  if (window.liveCode && liveCode.oxtReport) liveCode.oxtReport('webgl', oxtDrawn);
+  else if (Date.now() - oxtStart < 30000) setTimeout(oxtReportDrawn, 100);
+}
+oxtReportDrawn();
+</script>
+</body></html>
+"""
+
 
 def gha():
     return bool(os.environ.get('GITHUB_ACTIONS'))
@@ -242,6 +298,21 @@ def write_tone(path, seconds=3.0, rate=44100):
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+    def do_GET(self):
+        """A page that needs a login (login_box.py), or a file."""
+        if not self.path.startswith(login_box.PATH):
+            super().do_GET()
+            return
+        status, headers, html = login_box.login_page(self.path, self.headers.get('Authorization'))
+        body = html.encode('utf-8')
+        self.send_response(status)
+        for name, value in headers.items():
+            self.send_header(name, value)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def serve(folder):
@@ -469,7 +540,8 @@ def main(argv=None):
                     help='comma-separated media files that must play although KNOWN lists them (for example the '
                          'MP4 files on Windows with LAV Filters installed)')
     ap.add_argument('--log', metavar='FILE', help='write the results here too')
-    ap.add_argument('--snapshots', metavar='DIR', help='write the snapshots of the Linux player\'s controller here')
+    ap.add_argument('--snapshots', metavar='DIR', help='write the snapshots of the Linux player\'s controller, and of '
+                                                       'the browser\'s login box on Windows, here')
     ap.add_argument('--timeout', type=int, default=240, help='seconds for the engine run (default: %(default)s)')
     ap.add_argument('--player-backend', choices=('auto', 'gstreamer', 'mplayer', 'directshow', 'mediafoundation'),
                     default='auto',
@@ -519,6 +591,7 @@ def main(argv=None):
         ap.error('--desktop-scale is for Linux, with a screen of its own (no --session)')
 
     lines, problems, temp_dirs, server, session, sample_tree = [], [], [], None, None, False
+    answers = None
     desktop = []
     try:
         base = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
@@ -534,6 +607,8 @@ def main(argv=None):
         os.makedirs(site)
         with open(os.path.join(site, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(PAGE)
+        with open(os.path.join(site, 'webgl.html'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(WEBGL_PAGE)
         server, port = serve(site)
         media = os.path.join(work, 'media')
         os.makedirs(media)
@@ -545,6 +620,8 @@ def main(argv=None):
         env = dict(os.environ)
         env.update({
             'OXT_MEDIA_URL': 'http://127.0.0.1:%d/index.html' % port,
+            'OXT_MEDIA_WEBGL_URL': 'http://127.0.0.1:%d/webgl.html' % port,
+            'OXT_MEDIA_WEBGL_COLOUR': WEBGL_COLOUR,
             'OXT_MEDIA_FILES': ','.join(files),
             'OXT_MEDIA_EXTENSIONS': os.path.join(lay.tools, 'Extensions').replace('\\', '/'),
             'OXT_MEDIA_REVBROWSER': revbrowser.replace('\\', '/'),
@@ -638,6 +715,10 @@ def main(argv=None):
             lines.append('INFO sound devices: %s' % devices)
             if devices == 'none':
                 known.update(NO_SOUND_DEVICE)
+        if p.family == 'windows' and 'widget' in what:
+            env['OXT_MEDIA_LOGIN'] = os.path.join(work, 'login').replace('\\', '/')
+            answers = login_box.Answers(env['OXT_MEDIA_LOGIN'], login_box.Boxes())
+            answers.start()
         rlc.log('Running : %s' % ' '.join(cmd))
         for part in what:
             result_log = os.path.join(work, 'media-check-%s.log' % part)
@@ -693,11 +774,16 @@ def main(argv=None):
                     rlc.log('Engine output (%s, last lines):' % part)
                     for x in tail:
                         rlc.log('  ' + x)
+            elif code is None:
+                problems.append('%s: the engine did not quit after its checks (stopped after %d seconds)'
+                                % (part, args.timeout))
     except (rlc.CheckError, OSError) as e:
         problems.append(str(e))
     finally:
         if session:
             end_session(session)
+        if answers:
+            answers.stop()
         for proc in reversed(desktop):
             proc.kill()
             proc.wait()

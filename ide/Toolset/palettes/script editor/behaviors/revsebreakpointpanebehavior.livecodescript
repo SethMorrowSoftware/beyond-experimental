@@ -1,4 +1,8 @@
 ﻿script "revSEBreakpointPaneBehavior"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 local sSelectedItem
 
 on paneOpenControl
@@ -389,6 +393,9 @@ private command ensureListObject
       set the lockLocation of tObject to true
       set the cMutable of tObject to true
    end if
+   -- OXT-Beyond: the pane's own colour; on macOS in the dark appearance the
+   -- list was a lighter grey than the pane (revIDEListGround)
+   set the backgroundColor of listObject() to revIDEListGround(the long id of stack (revTargetStack(the long id of me)))
 end ensureListObject
 
 # Parameters

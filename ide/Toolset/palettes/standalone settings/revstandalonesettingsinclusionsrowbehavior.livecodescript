@@ -79,6 +79,24 @@ on LayoutControl pControlRect
    -- same colour as before
    set the foregroundColor of widget "icon" of me to revIDEColor("text_1")
    
+   -- OXT-Beyond: the pictures of the Mac and of iOS are drawn in dark grey,
+   -- and the line below the row in a light one
+   local tDark
+   put revIDEAppearanceIsDark() into tDark
+   repeat for each item tItem in "macosx,ios"
+      if tDark then
+         set the colorOverlay["color"] of image tItem of me to "210,210,210"
+         set the colorOverlay["opacity"] of image tItem of me to 255
+      else
+         set the colorOverlay of image tItem of me to empty
+      end if
+   end repeat
+   if tDark then
+      set the foregroundColor of graphic "border" of me to "70,70,70"
+   else
+      set the foregroundColor of graphic "border" of me to "217,217,217"
+   end if
+   
    local tRight
    put the right of me into tRight
    subtract tMargin from tRight

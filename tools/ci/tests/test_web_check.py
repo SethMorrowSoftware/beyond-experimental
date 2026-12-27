@@ -39,6 +39,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import zlib
 
 CI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(os.path.dirname(CI))
@@ -464,6 +465,115 @@ class TheCheckBoxes(unittest.TestCase):
         self.assertIn('if not wait_for(boxes_drawn,', block)
         # read before the browser turns light
         self.assertLess(block.index('boxes_drawn'), block.index("tab.emulate_media(color_scheme='light')"))
+
+
+def web_pdf(field, card, made='20261226143438', spot=None, pixels=web_check.PROBE_PRINT_PIXELS):
+    """A PDF as the web engine writes one (em-printer.cpp): a page that is a
+    picture, white but for a card of 200 by 100 points in its top left, with
+    a field in the card; spot is a colour at 20,65 (a check box's place)."""
+    width, height = pixels
+    size = web_check.PROBE_PRINT_SIZE
+
+    def row(*parts):
+        # (the colour up to each x, in points), then white
+        out, at = b'', 0
+        for x, colour in parts:
+            end = x * width // size[0]
+            out += bytes(colour) * (end - at)
+            at = end
+        return out + b'\xff\xff\xff' * (width - at)
+    rows = []
+    for y, parts in ((10, [(200, card)]), (50, [(10, card), (190, field), (200, card)]), (60, [(200, card)]),
+                     (70, [(200, card)] if spot is None else [(15, card), (25, spot), (200, card)]),
+                     (100, [(200, card)]), (size[1], [])):
+        rows += [row(*parts)] * (y * height // size[1] - len(rows))
+    picture = zlib.compress(b''.join(rows), 1)
+    bodies = {
+        3: b'<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 '
+           b'/Filter /FlateDecode /Length 4 0 R >>\nstream\n' % (width, height) + picture + b'\nendstream',
+        4: b'%d' % len(picture),
+        5: b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources << /XObject << /Im0 3 0 R >> >> >>' % size,
+        2: b'<< /Type /Pages /Kids [5 0 R] /Count 1 >>',
+        1: b'<< /Type /Catalog /Pages 2 0 R >>',
+        6: b'<< /CreationDate (D:%sZ) >>' % made.encode()}
+    out, offsets = b'%PDF-1.4\n', {}
+    for number, text in bodies.items():
+        offsets[number] = len(out)
+        out += b'%d 0 obj\n%s\nendobj\n' % (number, text)
+    xref = len(out)
+    out += b'xref\n0 7\n0000000000 65535 f \n' + b''.join(b'%010d 00000 n \n' % offsets[n] for n in range(1, 7))
+    return out + b'trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n%d\n%%%%EOF\n' % xref
+
+
+class ThePrintedPage(unittest.TestCase):
+    """A card that sets no colours, printed on a page that follows a browser
+    set to dark: the page is drawn in the light appearance, as the desktop
+    engines print it (MCPrinter::DoPrint). Up to 0.2.10 it was as dark as the
+    screen: the field and the card 32,32,32 with white words, which this
+    check read from 0.2.10's web engine in Chromium (2026-12-26). web_check.py
+    has the probe print the stack whose check boxes it has just read, on the
+    page as built and on the one that follows the browser."""
+
+    WHITE, GREY, DARK = (255, 255, 255), (240, 240, 240), (32, 32, 32)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.light = web_pdf(cls.WHITE, cls.GREY)
+
+    def test_a_light_page_passes(self):
+        self.assertIsNone(web_check.printed_page_problem('as built', self.light, None))
+        # and the same one made at another time
+        again = web_pdf(self.WHITE, self.GREY, made='20271231235959')
+        self.assertNotEqual(again, self.light)
+        self.assertIsNone(web_check.printed_page_problem('following the browser', again, self.light))
+
+    def test_a_dark_page_fails(self):
+        problem = web_check.printed_page_problem('following the browser', web_pdf(self.DARK, self.DARK), self.light)
+        self.assertIn("the page following the browser prints a field and a card that set no colour as "
+                      "'32,32,32:32,32,32' (field:card), expected '255,255,255:240,240,240'", problem)
+
+    def test_a_dark_box_on_a_light_card_fails(self):
+        # the two points are right, and the page is not the light one
+        page = web_pdf(self.WHITE, self.GREY, spot=self.DARK)
+        self.assertIsNone(web_check.printed_page_problem('as built', page, None))
+        self.assertIn('otherwise than the page as built',
+                      web_check.printed_page_problem('following the browser', page, self.light))
+
+    def test_what_is_no_page_fails(self):
+        for report in ('no stack', 'error 219', '', None, 'JVBE*', 'aGVsbG8='):
+            with self.assertRaisesRegex(web_check.CheckError, 'the probe printed no page'):
+                web_check.printed_page(report)
+        self.assertEqual(web_check.printed_page('JVBERi0xLjQK'), b'%PDF-1.4\n')
+        self.assertIn('could not be read', web_check.printed_page_problem('as built', b'%PDF-1.4\n', None))
+        small = web_pdf(self.WHITE, self.GREY, pixels=(255, 330))
+        self.assertIn('its picture is 255x330', web_check.printed_page_problem('as built', small, None))
+
+    def test_the_page_is_what_the_screen_shows_on_the_page_as_built(self):
+        self.assertEqual(web_check.PAGE_COLORS, web_check.COLORS_AS_BUILT.split(':', 1)[1])
+        self.assertEqual(web_check.PAGE_COLORS, '255,255,255:240,240,240')
+
+    def test_the_probe_prints_the_stack_the_boxes_were_read_from(self):
+        probe = read('tools', 'ci', 'web-probe.livecodescript')
+        self.assertIn('if pWhat is "page" then\n      return probeColorsPage()',
+                      probe.split('function probeReport pWhat', 1)[1])
+        page = probe.split('private function probeColorsPage', 1)[1].split('end probeColorsPage', 1)[0]
+        # at its own size: the points of PAGE_POINTS are the card's
+        self.assertIn('print card 1 of stack "Probe Colors" into 0,0,200,100', page)
+        self.assertIn('delete file tFile', page)
+        # (a caret would be on some pages and not on others)
+        self.assertIn('set the traversalOn of field "Plain Field" of stack "Probe Colors" to false',
+                      probe.split('private function probeColorsOpen', 1)[1].split('end probeColorsOpen', 1)[0])
+
+    def test_the_check_prints_in_a_dark_browser_and_reads_the_screen_after_it(self):
+        check = read('tools', 'ci', 'web_check.py')
+        block = check.split("browser_waiting[0] = 'the systemAppearance'", 1)[1].split(
+            "browser_waiting[0] = 'the default colours'", 1)[0]
+        order = [block.index(x) for x in ("for name, page_url in (('as built', url),", 'if not wait_for(boxes_drawn,',
+                                          "checks_js.replace(\"'checks'\", \"'page'\")",
+                                          'after = (tab.evaluate(checks_js), tab.evaluate(report_js))',
+                                          "checks_js.replace(\"'checks'\", \"'colors-close'\")",
+                                          "tab.emulate_media(color_scheme='light')")]
+        self.assertEqual(order, sorted(order))
 
 
 class TheCardColours(unittest.TestCase):

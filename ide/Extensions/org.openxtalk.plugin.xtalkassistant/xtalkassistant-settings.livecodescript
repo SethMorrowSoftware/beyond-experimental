@@ -57,6 +57,8 @@ on menuPick pItem
       dispatch "xtaSettingsLocal" to stack kMain with pItem
    else if the short name of the target is "Services" then
       dispatch "xtaSettingsService" to stack kMain with pItem
+   else if the short name of the target is "Effort" then
+      dispatch "xtaSettingsEffort" to stack kMain with pItem
    else
       pass menuPick
    end if
@@ -76,13 +78,20 @@ on textChanged
          unlock messages
          select after text of the target
       end if
+      -- (without it, one in the environment is used)
+      if tText is empty then
+         dispatch "xtaSettingsAddressChanged" to stack kMain
+      end if
+   else if the short name of the target is "Base URL" then
+      -- (the note about the key says where that one goes)
+      dispatch "xtaSettingsAddressChanged" to stack kMain
    end if
    pass textChanged
 end textChanged
 
 -- Return in a one-line field saves, as the default button would
 on returnInField
-   if the short name of the target is among the items of "Key,Base URL,Context Length,Max Tokens,Fix Rounds,Timeout" then
+   if the short name of the target is among the items of "Key,Base URL,Context Length,Max Tokens,Fix Rounds,Tool Calls,Timeout" then
       dispatch "xtaSettingsSave" to stack kMain
    else
       pass returnInField

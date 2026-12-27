@@ -71,7 +71,6 @@ packages install.
 | SwiftShader | as bundled with Chromium 156 | `Externals/CEF/vk_swiftshader.dll`, `vk_swiftshader_icd.json` | Apache License 2.0 | in `ide/Open Source Licenses.txt`; [upstream](https://github.com/google/swiftshader/blob/master/LICENSE.txt) |
 | Vulkan loader | as bundled with Chromium 156 | `Externals/CEF/vulkan-1.dll` | Apache License 2.0 | in `ide/Open Source Licenses.txt`; [upstream](https://github.com/KhronosGroup/Vulkan-Loader/blob/main/LICENSE.txt) |
 | DirectX Shader Compiler (`dxcompiler.dll`) | as shipped in the CEF binary distribution | `Externals/CEF/` (64-bit Windows; CEF's 32-bit distribution has none, so `Runtime/Windows/x86-32` has none) | University of Illinois/NCSA Open Source License | in `ide/Open Source Licenses.txt`; [upstream](https://github.com/microsoft/DirectXShaderCompiler/blob/main/LICENSE.TXT) |
-| Direct3D shader compiler (`d3dcompiler_47.dll`) | as shipped in the CEF binary distribution | `Externals/CEF/` | Microsoft redistributable file, not open source; Microsoft's terms apply | not in this repository |
 | OpenSSL | 3.5.9 | statically linked into `revsecurity` (which the engines and database drivers use for SSL and encryption), into the server engine and into the web engine (without the parts that it does not use: `prebuilt/scripts/build-openssl.sh`) | Apache License 2.0 | in [`ide/Open Source Licenses.txt`](ide/Open%20Source%20Licenses.txt); [upstream](https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt) |
 | libcurl | 8.22.0 (headers in `thirdparty/libcurl/include`) | statically linked into the server engine on Windows and Linux (`server-community`, in the binaries archives, and `oxt-beyond-server` and `livecode-community-server`, the same file, in the server zips) | curl licence (MIT/X style) | [`thirdparty/libcurl/COPYING`](thirdparty/libcurl/COPYING), also in `ide/Open Source Licenses.txt` |
 | ICU | 78.3 | statically linked into the engines and tools (through libfoundation), with a cut-down copy of its data | Unicode License V3, plus the older ICU licence and the third-party notices of its data (among them the word-break dictionaries the engines include) in the same file | in `ide/Open Source Licenses.txt`; [upstream](https://github.com/unicode-org/icu/blob/release-78.3/LICENSE) |
@@ -539,9 +538,9 @@ licences. A standalone that includes the external gets the library too.
 
 ## xTalk Suite extensions
 
-The packages include twenty-seven extensions of the xTalk Suite by Seth
-Morrow Software, in `Extensions/`: fifteen LiveCode Builder libraries
-with native code and twelve LiveCode Script libraries. They are not
+The packages include the extensions of the xTalk Suite by Seth Morrow
+Software that the table below lists, in `Extensions/`: LiveCode Builder
+libraries with native code, and LiveCode Script libraries. They are not
 kept in this repository.
 [`tools/oxt/xtalk_extensions.py`](tools/oxt/xtalk_extensions.py) takes
 them from GitHub, from each member's own repository
@@ -569,79 +568,58 @@ below.
 
 | Extensions (folder in `Extensions/`) | Repository | Licence | Compiled into the native libraries | Licence texts in `licenses/` |
 | --- | --- | --- | --- | --- |
-| `org.openxtalk.library.sodium` | `SodiumXT` | MIT, © 2026 Seth Morrow | libsodium 1.0.22: ISC, © Frank Denis. SHA-3 from RHash (© 2013 Aleksey Kravchenko), taken through trezor-crypto: a permission notice in the style of the MIT licence. trezor-crypto's helpers: MIT, © Tomas Dzetkulic and Pavol Rusnak. | `LICENSE` (with libsodium's ISC text), `trezor-crypto-LICENSE`, `RHash-SHA3-NOTICE.txt` (the notice from the header of the member's `src/vendor/sha3.c`, the only place it has it) |
-| `org.openxtalk.library.torrent`, `torrentHelpers` | `TorrentXT` | MIT, © 2026 Seth Morrow | libtorrent-rasterbar (2.1.2 in the Windows libraries, 2.0.11 in the others): BSD 3-clause, © Arvid Norberg. The code it includes has its own terms, noted in the member's `THIRD-PARTY-LICENSES.md`: puff (© Mark Adler; zlib-style terms in its header) and the ed25519 implementation (© Orson Peters): zlib licence. SHA-1 (Steve Reid) and SHA-256 (from LibTomCrypt): public domain. `route.h`, compiled only into the macOS library: Apple Public Source License 2.0, over code © The Regents of the University of California under the BSD licence with the advertising clause (which the University withdrew in 1999). Boost: Boost Software License 1.0. OpenSSL 3 (3.6.5 in the Windows libraries, 3.5.9 in the macOS and the Linux x86-64 and arm64 ones), statically linked: Apache License 2.0; the Linux x86 library uses the system's OpenSSL (`libssl.so.3`) instead. | `LICENSE`, `THIRD-PARTY-LICENSES.md`, `OpenSSL-LICENSE.txt` |
-| `org.openxtalk.library.enet`, `enetHelpers` | `enetxt` | MIT, © 2026 Seth Morrow | ENet 1.3.18: MIT, © Lee Salzman. The Windows libraries use the Visual C++ runtime (see below). | `LICENSE`, `THIRD-PARTY-LICENSES.md`; `Microsoft-Visual-C++-Runtime.txt` in `org.openxtalk.library.enet` (Microsoft's terms for the runtime DLLs, see below) |
-| `org.openxtalk.library.datachannel`, `dataChannelHelpers` | `dataChannelXT` | MIT, © 2026 Seth Morrow Software | libdatachannel 0.24.5 and libjuice: Mozilla Public License 2.0, © Paul-Louis Ageneau. usrsctp: BSD 3-clause. plog: MIT. OpenSSL 3 (3.6.5 in the Windows libraries, 3.5.9 in the macOS and the Linux x86-64 and arm64 ones), statically linked: Apache License 2.0; the Linux x86 library uses the system's OpenSSL (`libssl.so.3`) instead. | `LICENSE`, `THIRD-PARTY-LICENSES.md`, `OpenSSL-LICENSE.txt` |
-| `org.openxtalk.box2dxt`, `box2dxt-kit` | `Box2Dxt` | MIT, © 2026 Seth Morrow and Box2Dxt contributors | Box2D 3.1.0: MIT, © 2019 Erin Catto. The Windows libraries use the Visual C++ runtime (see below). | `LICENSE` (with Box2D's notice); `Microsoft-Visual-C++-Runtime.txt` in `org.openxtalk.box2dxt` (Microsoft's terms for the runtime DLLs, see below) |
-| `org.openxtalk.library.coin`, `coinxt` | `CoinXT` | MIT, © 2026 Seth Morrow | trezor-crypto: MIT, © Tomas Dzetkulic and Pavol Rusnak (`address.c` also © Daira Hopwood, `hasher.c` © Saleem Rashid). libsecp256k1: MIT, © Pieter Wuille. SHA-2 (`sha2.c`): BSD 3-clause, © Aaron D. Gifford and Pavol Rusnak, whose notice must be reproduced with the binaries. SHA-3/Keccak from RHash: MIT. RIPEMD-160: public domain. BLAKE-256 and BLAKE2b: CC0 1.0. Groestl: MIT, © Projet RNRT SAPHIR. The member's `THIRD-PARTY-LICENSES.md` maps every vendored file to its licence and copyright holder. | `LICENSE`, `THIRD-PARTY-LICENSES.md`, `trezor-crypto-LICENSE` (trezor-crypto's MIT text, from the member's `native/vendor/LICENSE`, which its own licence files only point to), `trezor-crypto-address-NOTICE.txt` and `trezor-crypto-hasher-NOTICE.txt` (the notices from the headers of `native/vendor/address.c` and `hasher.c`) |
+| `org.openxtalk.library.sodium` | `SodiumXT` | MIT, © 2026 Seth Morrow | libsodium 1.0.22: ISC, © Frank Denis; its SHA-256 and SHA-512: BSD 2-clause, © Colin Percival. SHA-3 from RHash (© 2013 Aleksey Kravchenko), taken through trezor-crypto: a permission notice in the style of the MIT licence. trezor-crypto's helpers: MIT, © Tomas Dzetkulic and Pavol Rusnak. | `LICENSE` (with libsodium's ISC text and Colin Percival's notice), `trezor-crypto-LICENSE`, `RHash-SHA3-NOTICE.txt` (the notice from the header of the member's `src/vendor/sha3.c`, the only place it has it) |
+| `org.openxtalk.library.torrent`, `torrentHelpers` | `TorrentXT` | MIT, © 2026 Seth Morrow | libtorrent-rasterbar (2.1.2 in the Windows libraries, 2.0.11 in the others): BSD 3-clause, © Arvid Norberg and the others whom the member's `THIRD-PARTY-LICENSES.md` names. The code it includes has its own terms, given there: puff (© Mark Adler; zlib-style terms in its header) and the ed25519 implementation (© Orson Peters): zlib licence. try_signal: BSD 3-clause. SHA-1 (Steve Reid) and SHA-256 (from LibTomCrypt): public domain. Boost: Boost Software License 1.0. In the Windows libraries, for WebTorrent peers, also libdatachannel 0.24.6 and libjuice 1.7.4 (Mozilla Public License 2.0, © Paul-Louis Ageneau), usrsctp (BSD 3-clause) and plog (MIT). OpenSSL 3 (3.6.5 in the Windows libraries, 3.5.9 in the macOS, the Android and the Linux x86-64 and arm64 ones), statically linked: Apache License 2.0; the Linux x86 library uses the system's OpenSSL (`libssl.so.3`) instead. | `LICENSE`, `THIRD-PARTY-LICENSES.md`, `OpenSSL-LICENSE.txt` |
+| `org.openxtalk.library.enet`, `enetHelpers` | `enetxt` | MIT, © 2026 Seth Morrow | ENet 1.3.18: MIT, © Lee Salzman. The Windows libraries link the Visual C++ runtime statically. | `LICENSE`, `THIRD-PARTY-LICENSES.md` |
+| `org.openxtalk.library.datachannel`, `dataChannelHelpers` | `dataChannelXT` | MIT, © 2026 Seth Morrow Software | libdatachannel 0.24.5 and libjuice: Mozilla Public License 2.0, © Paul-Louis Ageneau. usrsctp: BSD 3-clause. plog: MIT. OpenSSL 3 (3.6.5 in the Windows libraries, 3.5.9 in the macOS, the Android and the Linux x86-64 and arm64 ones), statically linked: Apache License 2.0; the Linux x86 library uses the system's OpenSSL (`libssl.so.3`) instead. | `LICENSE`, `THIRD-PARTY-LICENSES.md`, `OpenSSL-LICENSE.txt` |
+| `org.openxtalk.box2dxt`, `box2dxt-kit` | `Box2Dxt` | MIT, © 2026 Seth Morrow and Box2Dxt contributors | Box2D 3.1.0: MIT, © 2019 Erin Catto. The Windows libraries link the Visual C++ runtime statically. | `LICENSE` (with Box2D's notice) |
+| `org.openxtalk.library.coin`, `coinxt` | `CoinXT` | MIT, © 2026 Seth Morrow | trezor-crypto: MIT, © Tomas Dzetkulic and Pavol Rusnak (`address.c` also © Daira Hopwood, `hasher.c` © Saleem Rashid). libsecp256k1: MIT, © Pieter Wuille. SHA-2 (`sha2.c`): BSD 3-clause, © Aaron D. Gifford and Pavol Rusnak, whose notice must be reproduced with the binaries. SHA-3/Keccak from RHash: MIT. RIPEMD-160: public domain. BLAKE-256 and BLAKE2b: CC0 1.0 (BLAKE-256's header: BSD 3-clause, © The Monero Project). Groestl: MIT, © Projet RNRT SAPHIR. The member's `THIRD-PARTY-LICENSES.md` maps every vendored file to its licence and copyright holder. | `LICENSE`, `THIRD-PARTY-LICENSES.md`, `trezor-crypto-LICENSE` (trezor-crypto's MIT text, from the member's `native/vendor/LICENSE`, which its own licence files only point to), `trezor-crypto-address-NOTICE.txt` and `trezor-crypto-hasher-NOTICE.txt` (the notices from the headers of `native/vendor/address.c` and `hasher.c`) |
 | `onionxt`, `onion-httpd` | `OnionXT` | MIT, © 2026 Seth Morrow | none (LiveCode Script only) | `LICENSE` |
 | `nostrxt`, `nostr-relay` | `NostrXT` | MIT, © 2026 Seth Morrow | none (LiveCode Script only) | `LICENSE` |
-| `org.openxtalk.library.curl`, `curlHelpers`, `tsNetCompat`, `liburlHttp` | `xtalk-suite` (`curlxt/`) | MIT, © 2026 Seth Morrow | libcurl 8.22.0: the curl licence (MIT-style), © Daniel Stenberg and many contributors. libssh2 1.11.1: BSD 3-clause, © Sara Golemon and others. OpenSSL 3.5.9, statically linked into the macOS and the Linux x86-64 and arm64 libraries: Apache License 2.0; the Linux x86 library uses the system's OpenSSL (`libssl.so.3`) and the Windows libraries Windows' own Schannel instead. The Windows libraries link the Visual C++ runtime statically. | `LICENSE`, `THIRD-PARTY-LICENSES.md` (libcurl's and libssh2's texts), `OpenSSL-LICENSE.txt` |
-| `org.openxtalk.library.boxthreed`, `box3dxt-kit` | `xtalk-suite` (`box3dxt/`) | MIT, © 2026 Seth Morrow | Box3D (a pinned commit, before its first release): MIT, © 2026 Erin Catto. The Windows libraries link the Visual C++ runtime statically. | `LICENSE` (with Box3D's notice) |
+| `org.openxtalk.library.curl`, `curlHelpers`, `tsNetCompat`, `liburlHttp` | `xtalk-suite` (`curlxt/`) | MIT, © 2026 Seth Morrow | libcurl 8.22.0: the curl licence (MIT-style), © Daniel Stenberg and many contributors; two of its files: ISC-style, © Internet Software Consortium. libssh2 1.11.1: BSD 3-clause, © Sara Golemon and others. OpenSSL 3.5.9, statically linked into the macOS, the Android and the Linux x86-64 and arm64 libraries: Apache License 2.0; the Linux x86 library uses the system's OpenSSL (`libssl.so.3`) and the Windows libraries Windows' own Schannel instead. The Windows libraries link the Visual C++ runtime statically. | `LICENSE`, `THIRD-PARTY-LICENSES.md` (libcurl's and libssh2's texts), `OpenSSL-LICENSE.txt` |
+| `org.openxtalk.library.boxthreed`, `box3dxt-kit` | `xtalk-suite` (`box3dxt/`) | MIT, © 2026 Seth Morrow | Box3D (a pinned commit, before its first release): MIT, © 2026 Erin Catto, with three small libraries it carries, all MIT: qsort (© Alexey Tourbin), rapidhash (© Nicolas De Carli) and Verstable (© Jackson L. Allan). The Windows libraries link the Visual C++ runtime statically. | `LICENSE` (with the notices of all four) |
 | `org.openxtalk.library.audioxt` | `xtalk-suite` (`audioxt/`) | MIT, © 2026 Seth Morrow | miniaudio 0.11.26, compiled into each library with its WAV, FLAC and MP3 decoders (dr_wav, dr_flac and dr_mp3): public domain (Unlicense) or MIT No Attribution, at the user's choice, © 2026 David Reid. The Windows libraries link the Visual C++ runtime statically. | `LICENSE` (with miniaudio's notice) |
-| `org.openxtalk.library.xlsxt` | `xtalk-suite` (`xlsxt/`) | MIT, © 2026 Seth Morrow | libxlsxwriter 1.2.4: BSD 2-clause, © 2014-2026 John McNamara; the code it carries has its own terms, given in the member's `THIRD-PARTY-LICENSES.md`: `queue.h` and `tree.h` from FreeBSD (BSD), tmpfileplus (Mozilla Public License 2.0, © David Ireland, unmodified; its source is in libxlsxwriter's repository under `third_party/tmpfileplus`) and Alexander Peslyak's MD5 (public domain). zlib 1.4 with its minizip: the zlib licence, © Jean-loup Gailly and Mark Adler, minizip © Gilles Vollant. Expat 2.10.0: MIT, © Thai Open Source Software Center, Clark Cooper and the Expat maintainers. The same code is linked into the web engine. | `LICENSE`, `THIRD-PARTY-LICENSES.md` (the texts of all of them) |
-| `org.openxtalk.library.gamepadxt` | `xtalk-suite` (`gamepadxt/`) | MIT, © 2026 Seth Morrow | SDL 3.4.20 (its joystick, gamepad and haptic parts, statically linked): the zlib licence, © 1997-2026 Sam Lantinga. The HIDAPI that SDL carries, compiled in to read controllers directly: BSD-style, © 2010 Alan Ott, Signal 11 Software. The Windows libraries link the Visual C++ runtime statically. The web engine links SDL's gamepad layer too. | `LICENSE` (with SDL's and HIDAPI's notices) |
+| `org.openxtalk.library.xlsxt` | `xtalk-suite` (`xlsxt/`) | MIT, © 2026 Seth Morrow | libxlsxwriter 1.2.4: BSD 2-clause, © 2014-2026 John McNamara; the code it carries has its own terms, given in the member's `THIRD-PARTY-LICENSES.md`: `queue.h` and `tree.h` from FreeBSD (BSD), tmpfileplus (Mozilla Public License 2.0, © David Ireland, unmodified; its source is in libxlsxwriter's repository under `third_party/tmpfileplus`) and Alexander Peslyak's MD5 (public domain). zlib 1.4 with its minizip: the zlib licence, © Jean-loup Gailly and Mark Adler, minizip © Gilles Vollant and others; the PCG32 random numbers inside minizip: Apache License 2.0, © M.E. O'Neill. Expat 2.10.0: MIT, © Thai Open Source Software Center, Clark Cooper and the Expat maintainers. The same code is linked into the web engine. | `LICENSE`, `THIRD-PARTY-LICENSES.md` (the texts of all of them) |
+| `org.openxtalk.library.gamepadxt` | `xtalk-suite` (`gamepadxt/`) | MIT, © 2026 Seth Morrow | SDL 3.4.20 (its joystick, gamepad and haptic parts, statically linked): the zlib licence, © 1997-2026 Sam Lantinga. The HIDAPI that SDL carries, compiled in to read controllers directly: BSD-style, © 2010 Alan Ott, Signal 11 Software. The yuv2rgb that SDL carries, linked in with its picture code: BSD 3-clause, © 2016 Adrien Descamps. The Windows libraries link the Visual C++ runtime statically. The web engine links SDL's gamepad layer too. | `LICENSE` (with SDL's, HIDAPI's and yuv2rgb's notices) |
 | `org.openxtalk.library.webpxt` | `xtalk-suite` (`webpxt/`) | MIT, © 2026 Seth Morrow | libwebp 1.6.0: BSD 3-clause, © 2010 Google Inc. The Windows libraries link the Visual C++ runtime statically. | `LICENSE` (with libwebp's notice) |
 | `org.openxtalk.library.barcodext` | `xtalk-suite` (`barcodext/`) | MIT, © 2026 Seth Morrow | zxing-cpp 3.1.1: Apache License 2.0, © ZXing authors, Nu-book Inc. and Axel Waggershauser. The Zint backend its writer is built on: BSD 3-clause, © Robin Stuart and others. Two fonts inside that backend, for the text under a barcode: a subset of Arimo (Apache License 2.0, © 2013 Steve Matteson) and a subset of OCR-B (© Matthew Skala and Norbert Schwarz, released without limitation). The Windows libraries link the Visual C++ runtime statically. | `LICENSE` (with every notice above) |
-| `org.openxtalk.library.renderthreed` | `xtalk-suite` (`render3dxt/`) | MIT, © 2026 Seth Morrow | stb_image 2.34 (the picture reader, built with its PNG, JPEG, BMP and TGA decoders): MIT, © Sean Barrett; offered as MIT or public domain, taken as MIT. fast_obj 1.3 (the OBJ reader): MIT, © 2018 thisistherk. Both are compiled into the library from pinned commits. The Windows libraries link the Visual C++ runtime statically. | `LICENSE` (with the notices of stb_image and fast_obj) |
+| `org.openxtalk.library.renderthreed` | `xtalk-suite` (`render3dxt/`) | MIT, © 2026 Seth Morrow | stb_image 2.34 (the picture reader, built with its PNG, JPEG, BMP and TGA decoders): MIT, © Sean Barrett; offered as MIT or public domain, taken as MIT. fast_obj 1.3 (the OBJ reader): MIT, © 2018 thisistherk and Richard Knight. Both are compiled into the library from pinned commits. The Windows libraries link the Visual C++ runtime statically. | `LICENSE` (with the notices of stb_image and fast_obj) |
 | `org.openxtalk.library.midi` | `xtalk-suite` (`midixt/`) | MIT, © 2026 Seth Morrow Software and the ShowControl contributors | RtMidi 6.0.0: MIT, © 2003-2023 Gary P. Scavone. The Windows libraries link the Visual C++ runtime statically, and the Linux libraries the GNU C++ runtime (under its GCC Runtime Library Exception); on Linux they use the system's ALSA library, which is not shipped. The web engine's copy has none of RtMidi's code: there the same shim works over the browser's Web MIDI. | `LICENSE`, `THIRD-PARTY-LICENSES.md` (with RtMidi's notice) |
+| `mailxt` | `xtalk-suite` (`mailxt/`) | MIT, © 2026 the xTalk suite contributors | none (LiveCode Script only) | `LICENSE` |
 | `org.openxtalk.library.duckdbxt` | `xtalk-suite` (`duckdbxt/`) | MIT, © 2026 Seth Morrow | DuckDB 1.5.6, with its core functions, Parquet and JSON extensions compiled in: MIT, © 2018-2025 Stichting DuckDB Foundation. The libraries DuckDB bundles in its `third_party/` folder (among them Brotli, fmt, RE2, Snappy, zstd, LZ4, miniz, mbedTLS, Thrift and utf8proc, each under its own terms) are listed with their full texts in the member's `THIRD-PARTY-LICENSES.md`. The Windows libraries link the Visual C++ runtime statically. | `LICENSE`, `THIRD-PARTY-LICENSES.md` (the texts of all of them) |
-| `org.openxtalk.library.mssqlxt` | `xtalk-suite` (`mssqlxt/`) | MIT, © 2026 Seth Morrow (the `mssqlxt` library, which contains no third-party code) | FreeTDS 1.5.9's DB-Library, shipped beside it as a library of its own (`freetds`), never linked into `mssqlxt`: GNU LGPL 2.0 or later, © 1998-2025 Brian Bruns, James K. Lowden, Frediano Ziglio and the FreeTDS authors, built unmodified from its `v1.5.9` commit (the member's `THIRD-PARTY-LICENSES.md` says where its source and the build change are). Inside the `freetds` library: OpenSSL 3.5.9 on most platforms (Apache License 2.0); on Windows win-iconv 0.0.11 by Yukihiro Nakadaira (public domain); on Android GNU libiconv 1.18 (GNU LGPL 2.1 or later, © 1999-2024 Free Software Foundation, Inc.), linked statically and built unchanged. | `LICENSE`, `THIRD-PARTY-LICENSES.md` (both LGPLs in full), `OpenSSL-LICENSE.txt` |
+| `org.openxtalk.library.mssqlxt` | `xtalk-suite` (`mssqlxt/`) | MIT, © 2026 Seth Morrow (the `mssqlxt` library, which contains no third-party code) | FreeTDS 1.5.9's DB-Library, shipped beside it as a library of its own (`freetds`), never linked into `mssqlxt`: GNU LGPL 2.0 or later, © 1998-2025 Brian Bruns, James K. Lowden, Frediano Ziglio and the FreeTDS authors, built unmodified from its `v1.5.9` commit (the member's `THIRD-PARTY-LICENSES.md` says where its source and the build change are). Inside the `freetds` library: OpenSSL 3 (3.6.5 on Windows, 3.5.9 elsewhere; the Linux x86 library uses the system's), Apache License 2.0; on Windows win-iconv 0.0.11 by Yukihiro Nakadaira (public domain); on Android GNU libiconv 1.18 (GNU LGPL 2.1 or later, © 1999-2024 Free Software Foundation, Inc.), linked statically and built unchanged. | `LICENSE`, `THIRD-PARTY-LICENSES.md` (both LGPLs in full), `OpenSSL-LICENSE.txt` |
 | `org.openxtalk.library.ocrxt` | `xtalk-suite` (`ocrxt/`) | MIT, © 2026 Seth Morrow | Tesseract 5.5.5: Apache License 2.0, © Google and the Tesseract contributors. Leptonica 1.87.0: BSD 2-clause, © 2001-2020 Leptonica. libjpeg-turbo 3.1.4.1 (IJG licence and BSD 3-clause), libpng 1.6.59 (the libpng licence), zlib 1.4 (the zlib licence) and, on Android, cpu_features 0.11.0 (Apache License 2.0). No language data is in the library or the package: a stack downloads the files it needs, which carry their own licence (Apache License 2.0). | `LICENSE`, `THIRD-PARTY-LICENSES.md` (the texts of all of them) |
 
 Notes:
 
-- **OpenSSL 3.** `torrentxt`, `datachannelxt` and `curlxt` link OpenSSL 3
-  statically: OpenSSL is Copyright © 1998-2026 The OpenSSL Project
-  Authors and © 1995-1998 Eric A. Young and Tim J. Hudson, and is
+- **OpenSSL 3.** `torrentxt`, `datachannelxt`, `curlxt` and mssqlxt's
+  `freetds` link OpenSSL 3 statically, except where the table says that
+  they use the system's: OpenSSL is Copyright © 1998-2026 The OpenSSL
+  Project Authors and © 1995-1998 Eric A. Young and Tim J. Hudson, and is
   licensed under the Apache License 2.0, which asks for a copy of the
-  licence to go with the binaries. The members' own licence files do not
-  include it (DataChannelXT's `LICENSE` and `THIRD-PARTY-LICENSES.md` even
-  say that OpenSSL is not bundled, which is true only of its Linux
-  libraries), so OXT-Beyond adds OpenSSL's `LICENSE.txt`, taken from the
-  `openssl-3.6.4` tag of [openssl/openssl](https://github.com/openssl/openssl)
-  and pinned by SHA-256 like the other files, as `OpenSSL-LICENSE.txt`
-  to the `licenses/` folders of the three members' extensions. OpenSSL 3 has no `NOTICE`
-  file. These copies are separate from the OpenSSL 3.5.9 inside
-  `revsecurity.dll` ([Prebuilt libraries](#prebuilt-libraries)).
+  licence to go with the binaries. That copy is `OpenSSL-LICENSE.txt` in
+  the `licenses/` folders of the four members' extensions: OpenSSL's own
+  `LICENSE.txt`, unchanged. OpenSSL 3 has no `NOTICE` file. These copies
+  are separate from the OpenSSL 3.5.9 inside `revsecurity.dll`
+  ([Prebuilt libraries](#prebuilt-libraries)).
 - **MPL 2.0 source.** The source of libdatachannel and libjuice is at
   [paullouisageneau/libdatachannel](https://github.com/paullouisageneau/libdatachannel)
-  and [paullouisageneau/libjuice](https://github.com/paullouisageneau/libjuice);
+  and [paullouisageneau/libjuice](https://github.com/paullouisageneau/libjuice).
   dataChannelXT's `CMakeLists.txt` at the pinned commit gives the exact
-  versions it builds.
-- **The Microsoft Visual C++ runtime.** `enetxt.dll` and `box2dxt.dll`
-  are built with the dynamic Visual C++ runtime; the other libraries
-  link it statically or, like CoinXT's MinGW build, use Windows' own
-  `msvcrt.dll`. So that they also load on a PC without the Visual C++
-  Redistributable, the Windows packages include the DLLs they import
-  next to them (the Linux package does not yet; see
-  [The Linux x86-64 package](#the-linux-x86-64-package)), in the
-  `code/x86_64-win32/` and `code/x86-win32/` folders of the two
-  extensions: `msvcp140.dll`, `vcruntime140.dll` and (x86-64 only)
-  `vcruntime140_1.dll` for enetxt, `vcruntime140.dll` for Box2Dxt. They
-  are copied unchanged from the Visual Studio redistributable folder
-  (`VC\Redist\MSVC\<version>\<arch>\Microsoft.VC14x.CRT`) of the machine
-  that made the package, and are pinned by SHA-256 in
-  `tools/oxt/xtalk-extensions.json` (`vc_runtime`; now Visual Studio 2022
-  17.14's, file version 14.44.35211.0), which packaging verifies.
-  `XTALK-EXTENSIONS.txt` gives each DLL's file version and SHA-256, and
-  the redistributable folder they came from. They are Microsoft
-  Distributable Code, not under the members' licences or the GPL: each
-  of the two extensions has `licenses/Microsoft-Visual-C++-Runtime.txt`,
-  which lists the DLLs, names Microsoft's terms and summarises what they
-  require of anyone who distributes the DLLs further. See
-  [Microsoft components](#microsoft-components).
+  versions it builds, and TorrentXT's `THIRD-PARTY-LICENSES.md` the ones
+  inside its Windows libraries.
+- **The Microsoft Visual C++ runtime.** No extension brings it as DLLs.
+  The Windows libraries link it statically or, like CoinXT's MinGW
+  build, use Windows' own `msvcrt.dll`, and packaging refuses a library
+  that needs a DLL Windows does not have. Up to 0.2.10 `enetxt.dll` and
+  `box2dxt.dll` needed it, and the Windows packages held Microsoft's
+  `msvcp140.dll`, `vcruntime140.dll` and `vcruntime140_1.dll` next to
+  them. Those are neither a part of Windows nor open source, so they
+  could not go with a program that is under the GPL.
 - **Standalones.** When a standalone includes one of these extensions,
-  the standalone builder copies its native libraries (for enetxt and
-  Box2Dxt also the Visual C++ runtime DLLs) into the standalone, but not
-  its `licenses/` folder. Include those licence files with your
-  application. The copied runtime DLLs are Microsoft Distributable Code:
-  redistributing them with a standalone is subject to Microsoft's terms
-  (see `Microsoft-Visual-C++-Runtime.txt` in the extension's `licenses/`
-  folder). You may instead delete them from the standalone's `Externals`
-  folder and require the Microsoft Visual C++ Redistributable on the
-  PCs that run it.
+  the standalone builder copies its native libraries into the
+  standalone, but not its `licenses/` folder. Include those licence files
+  with your application.
 - **The web engines.** A browser opens no native library, so the
   `wasm32-emscripten` builds of twelve members (`web_libraries` in
   `tools/oxt/xtalk-extensions.json`: SodiumXT, Box2Dxt, CoinXT,
@@ -678,8 +656,8 @@ notices.
 Every package carries standalone runtimes for the other platforms that
 the IDE's standalone builder targets, so that it can build standalones
 for them and not only for its own platform. They come from one release
-asset of this repository, `oxt-runtimes-0.2.8-dp.4.zip` (release tag
-`runtimes-0.2.8-dp.4`), listed with its SHA-256 in
+asset of this repository, `oxt-runtimes-<version>.zip` (release tag
+`runtimes-<version>`), named with its SHA-256 in
 [`tools/oxt/external-assets.json`](tools/oxt/external-assets.json). The
 "Runtimes asset" workflow made it with
 [`tools/oxt/make_runtimes_asset.py`](tools/oxt/make_runtimes_asset.py)
@@ -689,7 +667,7 @@ also carries OXT-Beyond's own Android engine, built here as a whole runtime
 of its own (`Runtime/Android/Beyond`); the rest of the Android runtime, the
 engines the builder uses for a stack that does not ask for that one, is not
 built here. Its `PROVENANCE.md`,
-installed as `PROVENANCE-oxt-runtimes-0.2.8-dp.4.md` at the root of the
+installed as `PROVENANCE-oxt-runtimes-<version>.md` at the root of the
 program folder, names that commit and the CI runs and lists every file
 with its size, SHA-256 and the build it comes from. Each package leaves
 out what its own build makes: the Windows and Linux packages their own
@@ -713,19 +691,24 @@ Licences and corresponding source:
   [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md) for OXT-Beyond's code, and
   the third-party components of the sections above (OpenSSL, curl, ICU,
   the libraries of `thirdparty/`, CEF). Source: this repository at the
-  commit that `PROVENANCE-oxt-runtimes-0.2.8-dp.4.md` names.
+  commit that `PROVENANCE-oxt-runtimes-<version>.md` names.
 - **Android files identical to LiveCode Community 9.6.3**: GPLv3.
   Source: [livecode/livecode](https://github.com/livecode/livecode), tag
   [`9.6.3`](https://github.com/livecode/livecode/tree/9.6.3). This
   repository's history contains the upstream commits up to that tag.
 - **The other Android files** (the engines that report `9.6.3-rc-3`,
   `Manifest.xml` and the arm64 `DbMysql`): GPLv3. They are as
-  Tom Perry shipped them in OpenXTalk Lite; how each one was built is not
-  recorded. They may be LiveCode builds (source: tag
+  Tom Perry shipped them in OpenXTalk Lite; how the engines and `DbMysql`
+  were built is not recorded. They may be LiveCode builds (source: tag
   [`9.6.3-rc-3`](https://github.com/livecode/livecode/tree/9.6.3-rc-3)
   or [`9.6.3`](https://github.com/livecode/livecode/tree/9.6.3)) or
-  builds by Tom (source: his archives at
-  [openxtalk.net/OXT-lite-source](https://www.openxtalk.net/OXT-lite-source/index.php)).
+  builds of OpenXTalk Lite's source, which is unchanged in
+  [OpenXTalk-Lite-1.15](https://github.com/SethMorrowSoftware/OpenXTalk-Lite-1.15),
+  at the tags
+  [`tom-perry-1.15`](https://github.com/SethMorrowSoftware/OpenXTalk-Lite-1.15/tree/tom-perry-1.15)
+  (Windows) and
+  [`tom-perry-1.15-macos`](https://github.com/SethMorrowSoftware/OpenXTalk-Lite-1.15/tree/tom-perry-1.15-macos).
+  `Manifest.xml` is `engine/rsrc/android-manifest.xml` of the second.
 - **IANA time zone data** (`resources/zoneinfo`): public domain; the
   source is in `extensions/libraries/timezone/tz/`.
 
@@ -795,13 +778,6 @@ shipped. The app, every bundle and every Mach-O file of macOS code in it
 are signed ad hoc (no Apple Developer ID); the signatures are made in CI
 and contain no third-party material.
 
-Not in the macOS packages: the Visual C++ runtime DLLs of enetxt and
-Box2Dxt (the macOS workflow has no Visual Studio to take them from), so
-the Windows libraries of those two extensions, which the macOS app
-carries for building Windows standalones, need the Microsoft Visual C++
-Redistributable on the PC that runs such a standalone; and the Windows
-x86-64 standalone runtime, which only the Windows build makes.
-
 **OpenSSL on macOS.** `revsecurity.dylib` (which the engine, the
 standalones and the database drivers use for SSL and encryption) and the
 server engine statically link OpenSSL 3.5.9 on macOS, as they do on
@@ -816,11 +792,10 @@ reviewed: see [Still to review](#still-to-review).)
 ## The Linux x86-64 package
 
 `OXT-Beyond-<version>-linux-x86_64.tar.xz` holds the same IDE and
-licence files as the Windows packages, their xTalk Suite extensions
-except for the Microsoft Visual C++ runtime (see below), the Linux
-engine, externals and tools built from this repository (in the Ubuntu
-20.04 container of `.github/workflows/build-linux.yml`), and the parts
-of the runtimes asset that the Linux build does not replace. What
+licence files as the Windows packages, their xTalk Suite extensions,
+the Linux engine, externals and tools built from this repository (in the
+Ubuntu 20.04 container of `.github/workflows/build-linux.yml`), and the
+parts of the runtimes asset that the Linux build does not replace. What
 differs from the Windows packages, file by file (every CEF file is
 there twice, in `Externals/CEF/` for the IDE and in
 `Runtime/Linux/x86-64/Externals/CEF/` for standalones; the tarball
@@ -844,19 +819,6 @@ packages: `Runtime/Windows/x86-64/`, `Runtime/Windows/x86-32/`,
 `Runtime/Linux/x86-32/`, `Runtime/Android/` and the time zone library's
 code for those platforms (see
 [Standalone runtimes for other platforms](#standalone-runtimes-for-other-platforms)).
-
-The Linux package does not contain the Microsoft Visual C++ runtime
-DLLs (`msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`) that the
-Windows packages put next to the Windows libraries of enetxt and
-Box2Dxt, nor those two extensions'
-`licenses/Microsoft-Visual-C++-Runtime.txt`: only the Windows packaging
-job has a Visual Studio redistributable folder to take them from, until
-the other packages get them from the Windows build. The Windows
-libraries themselves (`code/x86_64-win32/`, `code/x86-win32/`) are there,
-and the package's `Extensions/XTALK-EXTENSIONS.txt` says that the
-runtime is not bundled. So a Windows standalone, 32-bit or 64-bit,
-built on Linux that includes enetxt or Box2Dxt needs the Visual C++
-Redistributable on the PC it runs on.
 
 The package does not contain the system libraries that the engine and
 CEF load: GTK 2, GDK, GLib, Pango, cairo, FreeType, Fontconfig, X11 and
@@ -937,30 +899,17 @@ is part of OXT-Beyond.
 
 The engine and revBrowser use Microsoft's Active Template Library (ATL),
 and the binaries built from this repository statically link the
-Microsoft Visual C++ runtime. Two of the bundled xTalk Suite extensions,
-enetxt and Box2Dxt, need the runtime as DLLs instead, so the Windows
-packages also contain Microsoft's redistributable `msvcp140.dll`,
-`vcruntime140.dll` and `vcruntime140_1.dll` as separate files, in those
-extensions' `code/x86_64-win32/` and `code/x86-win32/` folders,
-unchanged from Visual Studio's redistributable folder and pinned by
-SHA-256 in `tools/oxt/xtalk-extensions.json`, which packaging verifies
-(see [xTalk Suite extensions](#xtalk-suite-extensions)). They are
-Microsoft Distributable Code, not open source and not covered by
-OXT-Beyond's GPLv3: they are distributed under the Distributable Code
-section of the
-[Microsoft Software License Terms for Visual Studio 2022](https://visualstudio.microsoft.com/license-terms/)
-and its [REDIST list](https://learn.microsoft.com/visualstudio/releases/2022/redistribution).
-Those terms' distribution requirements (among them: only unmodified,
-only as part of a program that adds significant functionality, under
-terms that protect them at least as much as Microsoft's) pass to anyone
-who redistributes the DLLs, for example in a standalone.
-`Extensions/org.openxtalk.library.enet/licenses/Microsoft-Visual-C++-Runtime.txt`
-and `Extensions/org.openxtalk.box2dxt/licenses/Microsoft-Visual-C++-Runtime.txt`
-list the DLLs and say this next to them. (The Linux package has neither
-the DLLs nor these two files; see
-[The Linux x86-64 package](#the-linux-x86-64-package).) The ATL
-combination is the reason for the licence exception in
-[LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
+Microsoft Visual C++ runtime. The ATL combination is the reason for the
+licence exception in [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md).
+
+The packages hold no closed DLLs of Microsoft's. Up to 0.2.10 they held
+two kinds: the Visual C++ runtime, for two of the xTalk Suite extensions
+(see the note on the runtime in
+[xTalk Suite extensions](#xtalk-suite-extensions)), and Direct3D's shader
+compiler, `d3dcompiler_47.dll`, which is in CEF's distribution for
+Windows. The browser now uses the compiler that Windows has.
+`dxcompiler.dll`, the DirectX Shader Compiler, is Microsoft's as well, but
+open source (see [Prebuilt libraries](#prebuilt-libraries)).
 
 ## GENTLE
 
@@ -1050,30 +999,3 @@ has been in the LiveCode Community tree since upstream. Its licence,
   under the GPLv3 has not been reviewed. Nor has the fact that this
   repository, like LiveCode Community before it, contains GENTLE's own
   source in `toolchain/gentle/`.
-- **The xTalk Suite extensions.** The Visual C++ runtime DLLs shipped
-  with enetxt and Box2Dxt are there because those two members build with
-  the dynamic runtime (`/MD`). A notice next to them
-  (`licenses/Microsoft-Visual-C++-Runtime.txt`) now passes Microsoft's
-  terms for Distributable Code on to whoever redistributes them; whether
-  this fully satisfies those terms (which ask distributors to bind their
-  end users to protective terms, while the installer shows only the
-  GPLv3), and how they fit with distributing the DLLs inside a GPLv3
-  program, has not been reviewed. The preferred resolution is a `/MT`
-  build upstream, as SodiumXT, TorrentXT and DataChannelXT already use,
-  which would remove the DLLs and the notice. The OpenSSL licence text
-  that OXT-Beyond adds for TorrentXT and DataChannelXT, and the
-  statement in DataChannelXT's licence files that OpenSSL is not bundled,
-  should be fixed in the member repositories. The Box2Dxt module reports
-  version 0.2.0 while its CHANGELOG already has a 0.3.0 section. The
-  bundled Visual C++ runtime (14.44, from Visual Studio 2022) is older
-  than the toolset (14.51) that built `enetxt.dll` and `box2dxt.dll`,
-  which Microsoft does not support; a `/MT` build upstream, or a
-  redistributable folder of 14.51 or newer, would remove the mismatch.
-  The macOS `torrentxt.dylib` compiles libtorrent's
-  `include/libtorrent/aux_/route.h`: libtorrent's `enum_net.cpp` uses it
-  instead of `<net/route.h>` whenever `TARGET_OS_IPHONE` is defined, and
-  the macOS SDK always defines it. The header is under the Apple Public
-  Source License 2.0, which the FSF lists as incompatible with the GPL.
-  It holds only structure and macro definitions. How this fits with
-  distributing the library inside a GPLv3 program has not been
-  reviewed.

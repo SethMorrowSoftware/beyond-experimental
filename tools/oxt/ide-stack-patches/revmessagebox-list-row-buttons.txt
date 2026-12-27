@@ -1,0 +1,16 @@
+# Message Box, the lists of front scripts, back scripts, stacks in use and
+# pending messages: the button at the end of a row was opaque, so it stood
+# on a square of the window's colour, another grey than the row's.
+file: Toolset/palettes/message box/revmessagebox.8.rev
+object: button id 12664 of card "templates"
+property: opaque
+from: true
+to: false
+object: button id 26751 of card "templates"
+property: opaque
+from: true
+to: false
+object: button id 29637 of card "templates"
+property: opaque
+from: true
+to: false

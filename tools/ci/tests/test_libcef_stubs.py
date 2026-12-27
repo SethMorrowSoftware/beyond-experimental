@@ -394,13 +394,24 @@ class PackageFiles(unittest.TestCase):
         # chrome-sandbox is installed by package.txt but left out of the package
         self.assertEqual(set(p.cef['files']), dist - {'chrome-sandbox'})
 
+    # What of the Windows distribution is not shipped: the launchers, the
+    # import library, and Microsoft's Direct3D shader compiler, which is
+    # closed (package.py, MICROSOFT_DLLS); Chromium takes Windows' own
+    NOT_SHIPPED = ('bootstrap.exe', 'bootstrapc.exe', 'libcef.lib', 'd3dcompiler_47.dll')
+
     def test_windows(self):
-        # the launchers and the import library are not shipped
-        dist = self.distribution('windows64') - {'bootstrap.exe', 'bootstrapc.exe', 'libcef.lib'}
+        dist = self.distribution('windows64') - set(self.NOT_SHIPPED)
         self.assertEqual(self.package_txt('Externals.CEF.Windows', r'win-\[\[TargetArchitecture\]\]'), dist)
         import package
         p = package.PLATFORMS['win-x86_64']
         self.assertEqual(set(p.cef['files']), dist)
+
+    def test_the_windows_build_copies_what_is_shipped(self):
+        # prebuilt/libcef.gyp puts CEF's files into the build output, which
+        # is what the binaries archive and the tests take them from
+        gyp = read(os.path.join(REPO, 'prebuilt', 'libcef.gyp'))
+        copied = set(re.findall(r"'unpacked/cef/<\(uniform_arch\)-win32-[^']*/lib/CEF/([^/']+)'", gyp))
+        self.assertEqual(copied, self.distribution('windows64') - set(self.NOT_SHIPPED))
 
     def x64_only(self):
         """The files CEF's README marks "(x64 only)": its 32-bit Windows
@@ -438,7 +449,7 @@ class PackageFiles(unittest.TestCase):
                 if not line.startswith('windows64\t'):
                     continue
                 name = line.split('\t')[1].split('/', 1)[1]
-                if name in only64 or name in ('bootstrap.exe', 'bootstrapc.exe', 'libcef.lib'):
+                if name in only64 or name in self.NOT_SHIPPED:
                     continue
                 path = os.path.join(folder, 'Externals', 'CEF', *name.split('/'))
                 os.makedirs(os.path.dirname(path), exist_ok=True)

@@ -1,3 +1,7 @@
+// Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+// (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+// Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 // Microsoft Visual C++ generated resource script.
 //
 #include "libbrowser_win.rc.h"
@@ -54,16 +58,16 @@ STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSM
 CAPTION "Authentication Required"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
+    ICON            IDI_SECURITY_WARNING,-1,7,7,21,20
+    LTEXT           "To view this page, you must log into this area on www.runrev.com:80:",IDC_AUTH_REASON,37,7,217,17,SS_NOPREFIX
+    LTEXT           "Restricted area for staff",IDC_AUTH_REALM,43,27,211,9,SS_NOPREFIX
+    LTEXT           "Your password will be sent unencrypted. Or your password might be sent encrypted.",IDC_AUTH_SECURE,37,41,217,17
+    LTEXT           "Username:",IDC_AUTH_USERNAME_LABEL,45,68,36,8
+    EDITTEXT        IDC_AUTH_USERNAME,85,66,156,14,ES_AUTOHSCROLL
+    LTEXT           "Password:",IDC_AUTH_PASSWORD_LABEL,45,86,34,8
+    EDITTEXT        IDC_AUTH_PASSWORD,85,84,156,14,ES_AUTOHSCROLL | ES_PASSWORD
     DEFPUSHBUTTON   "Log In",IDOK,151,105,50,14
     PUSHBUTTON      "Cancel",IDCANCEL,204,105,50,14
-    ICON            IDI_SECURITY_WARNING,IDC_AUTH_USERNAME_LABEL,7,7,21,20
-    LTEXT           "To view this page, you must log into this area on www.runrev.com:80:",IDC_AUTH_REASON,37,7,217,17
-    LTEXT           "Restricted area for staff",IDC_AUTH_REALM,43,27,211,9
-    LTEXT           "Your password will be sent unencrypted. Or your password might be sent encrypted.",IDC_AUTH_SECURE,37,41,217,17
-    EDITTEXT        IDC_AUTH_USERNAME,85,66,156,14,ES_AUTOHSCROLL
-    LTEXT           "Username:",IDC_AUTH_USERNAME_LABEL,45,68,36,8
-    EDITTEXT        IDC_AUTH_PASSWORD,85,84,156,14,ES_AUTOHSCROLL
-    LTEXT           "Password:",IDC_AUTH_USERNAME_LABEL,45,86,34,8
 END
 
 

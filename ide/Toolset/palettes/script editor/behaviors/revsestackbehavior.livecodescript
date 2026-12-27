@@ -1828,7 +1828,7 @@ command actionPrint
    put "<%the time%> <%the date%> <%pagenumber%>" into tFooter
    
    local tHtml
-   send "scriptGetHtmlText" to group "Editor" of me
+   send "scriptGetHtmlTextForPaper" to group "Editor" of me
    put the result into tHtml
    
    local tEditingObject
@@ -2626,6 +2626,8 @@ command revSEInitialize pDontCheckTarget
    
    # Update the toolbar
    call "update" to group "Toolbar" of me
+   -- OXT-Beyond: with the pictures of the appearance
+   revIDEIconsForAppearance the long id of group "Toolbar" of me
    
    # Make sure the handler list is not showing
    seHideHandlerList

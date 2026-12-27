@@ -52,8 +52,9 @@ SHARED = {
 }
 
 # What can wait for the engine's thread: a page that is loaded takes the
-# focus from the engine's window, and a dialog waits for the user
-WAITS = ('LoadURL(', 'GoToURL(', 'MCCefPlatformGetAuthCredentials(', 'CloseBrowser(', 'MCBrowserRunloopWait(')
+# focus from the engine's window. (A login no longer waits for the user:
+# test_browser_login_box.py)
+WAITS = ('LoadURL(', 'GoToURL(', 'CloseBrowser(', 'MCBrowserRunloopWait(')
 
 
 def code(text):

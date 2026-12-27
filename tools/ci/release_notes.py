@@ -234,7 +234,7 @@ OXT-Beyond Server runs xTalk scripts on a web server, as LiveCode Server did: a 
 
 Made by the "Release" workflow (`.github/workflows/release.yml`){commit}, which builds and tests all three platforms and publishes the release only when every package has passed.
 
-The full downloads include the xTalk Suite's extensions (SodiumXT, TorrentXT, enetxt, DataChannelXT, Box2Dxt, CoinXT, OnionXT, NostrXT and the others listed under *Components*) in their `Extensions` folder, taken from their repositories (a member's own, or the suite's) at the commits listed in `Extensions/XTALK-EXTENSIONS.txt`. The Windows packages include the Microsoft Visual C++ runtime DLLs that enetxt and Box2Dxt need; the macOS and Linux packages do not, so a Windows standalone built there with either of them needs the Visual C++ Redistributable on the PC that runs it.
+The full downloads include the xTalk Suite's extensions (SodiumXT, TorrentXT, enetxt, DataChannelXT, Box2Dxt, CoinXT, OnionXT, NostrXT and the others listed under *Components*) in their `Extensions` folder, taken from their repositories (a member's own, or the suite's) at the commits listed in `Extensions/XTALK-EXTENSIONS.txt`.
 
 Each package's engine, externals and tools are built from this repository, for Windows x86-64, for macOS (Apple Silicon and Intel, joined into universal files) and for Linux x86-64 and arm64, and so are the standalone runtimes every full package carries for Windows (x86-64 and x86) and Linux (x86-64 and x86), with the time zone library code for them. Each full package also carries the HTML5 standalone runtime for web browsers, built from this repository into WebAssembly. {android} Only the macOS package has the macOS runtimes.
 

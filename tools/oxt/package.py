@@ -21,9 +21,9 @@
       (--bin <build output> | --bin-tar <CI build tarball>)
       --out <stage-parent> [--build-number N] [--assets-cache DIR]
       [--no-external-assets] [--no-xtalk-extensions] [--xtalk-compiler-bin DIR]
-      [--vc-redist DIR] [--allow-unpinned-vc-runtime] [--xtalk-cache DIR]
-      [--eol lf|crlf|keep] [--allow-single-arch] [--web-runtime DIR]
-      [--summary-json FILE] [--compare <reference install or TSV> [--report FILE]]
+      [--xtalk-cache DIR] [--eol lf|crlf|keep] [--allow-single-arch]
+      [--web-runtime DIR] [--summary-json FILE]
+      [--compare <reference install or TSV> [--report FILE]]
 
 P chooses the layout (PLATFORMS below; default win-x86_64):
 
@@ -141,14 +141,7 @@ stage folder itself except on macOS):
                (with the platform's line endings); unless
                --no-xtalk-extensions. Every platform gets the native
                libraries of every platform id in the manifest, so that
-               standalones for the other platforms can be built.
-               --vc-redist is Visual Studio's redistributable folder
-               (VCToolsRedistDir): the Visual C++ runtime DLLs that enetxt
-               and box2dxt import are then copied next to them, and each
-               must be the one the manifest's "vc_runtime" pins
-               (--allow-unpinned-vc-runtime only warns); without
-               --vc-redist packaging warns, and those two libraries cannot
-               load on a PC without the Visual C++ Redistributable. The
+               standalones for the other platforms can be built. The
                cache is --xtalk-cache, else OXT_XTALK_CACHE, else <asset
                cache>/xtalk.
   desktop      Linux only: the launcher oxt-beyond, install.sh and
@@ -245,6 +238,17 @@ LICENCE_FILES = ('LICENSE', 'LICENSE-EXCEPTION.md', 'ADDITIONAL-TERMS.md', 'THIR
 # all of these itself: the binaries and symbols archives (package_dist.py)
 # and the runtime packs (components.py).
 ALL_LICENCE_FILES = LICENCE_FILES + ('Open Source Licenses.txt',)
+
+# DLLs of Microsoft's that programs for Windows are often shipped with: the
+# Visual C++ and universal C runtimes, MFC and ATL, and DirectX's, such as
+# Direct3D's shader compiler. They are closed: under the GPL a program may
+# use them where Windows has them, but not bring them along
+# (https://www.gnu.org/licenses/gpl-faq.html, WindowsRuntimeAndGPL), so no
+# package holds one (plan). dxcompiler.dll is not one of them: it is the
+# DirectX Shader Compiler, which is open source.
+MICROSOFT_DLLS = re.compile(
+    r'(?:^|/)(?:(?:msvc[pr]|vcruntime|vccorlib|vcomp|vcamp|concrt|mfc|atl|d3dx|x3daudio|xaudio|xinput)[0-9]|'
+    r'(?:msvcrt|ucrtbase|dxil)(?=\.)|api-ms-win-|ext-ms-win-|d3dcompiler_|d3dcsx_)[^/]*\.dll$', re.I)
 
 # Folders that must exist although git cannot store them: the dictionary
 # (Documentation/oxt_dictionary.oxtstack) writes exports into them.
@@ -514,11 +518,14 @@ def _windows(arch):
         # the rest from the build's Externals/CEF. dxcompiler.dll (DirectX
         # rendering of WebGPU) is in CEF's 64-bit distribution only
         # ("x64 only", thirdparty/libcef/README.txt), so the x86 build has
-        # none and its runtime takes none
+        # none and its runtime takes none. The distribution's
+        # d3dcompiler_47.dll is left out (MICROSOFT_DLLS): with none next to
+        # libcef.dll Chromium loads Windows' own (tools/ci/media_check.py
+        # has a page draw with WebGL, which needs one)
         cef=dict(
             helpers_in_cef=('libbrowser-cefprocess.exe', 'revbrowser-cefprocess.exe', 'libbrowser-cef.dll'),
             helpers_at_engine=(), helpers_at_runtime=(),
-            files=('libcef.dll', 'chrome_elf.dll', 'd3dcompiler_47.dll') +
+            files=('libcef.dll', 'chrome_elf.dll') +
                   (('dxcompiler.dll',) if arch == 'x86_64' else ()) +
                   ('vk_swiftshader.dll', 'vulkan-1.dll', 'vk_swiftshader_icd.json',
                    'resources.pak', 'chrome_100_percent.pak', 'chrome_200_percent.pak',
@@ -1768,6 +1775,8 @@ def plan(repo, bin_dir, build_number, assets, xtalk=None, platform=None, notes=N
                             % (it.target, other.origin, other.note, it.origin, it.note))
         else:
             seen[key] = it
+    problems.extend('%s is a DLL of Microsoft\'s, which the GPL does not let a package bring (%s, %s)'
+                    % (it.target, it.origin, it.note) for it in items if MICROSOFT_DLLS.search(it.target))
     items.sort(key=lambda i: i.target)
     return items, sorted(set(folders)), problems
 
@@ -2326,22 +2335,6 @@ def summarise_xtalk(xtalk, log):
     log('xTalk Suite extensions (Extensions/):')
     for e in xtalk['extensions']:
         log('  %-36s %s %-8s %s@%s' % (e['folder'], e['kind'], e['version'], e['repository'], e['commit'][:12]))
-    if xtalk['vc_runtime_files']:
-        versions = sorted({f['file_version'] for f in xtalk['vc_runtime_files']})
-        log('  Visual C++ runtime bundled: %d DLLs, file version %s, from the redistributable folder %s (%s)'
-            % (len(xtalk['vc_runtime_files']), ', '.join(versions), xtalk['vc_redist_version'],
-               'pinned' if xtalk['vc_runtime_pinned'] else 'NOT the pinned runtime'))
-    for f in xtalk['vc_runtime_files']:
-        if not f['pinned']:
-            log('WARNING: Extensions/%s is NOT the pinned Visual C++ runtime (file version %s); packaged with '
-                '--allow-unpinned-vc-runtime' % (f['path'], xtalk['vc_runtime_pinned_file_version']))
-    for m in xtalk['missing_runtime']:
-        log('WARNING: Extensions/%s needs %s, which is not bundled (no --vc-redist): it cannot load on a '
-            'PC without the Visual C++ Redistributable' % (m['library'], ', '.join(m['needs'])))
-    for s in xtalk['vc_runtime_older_than_build_tools']:
-        log('WARNING: Extensions/%s was built with MSVC %s, but the Visual C++ runtime bundled for it is older '
-            '(%s); Microsoft supports only a runtime at least as new as the newest toolset used'
-            % (s['library'], s['linker'], ', '.join('%s %s' % (r['dll'], r['file_version']) for r in s['runtime'])))
 
 
 def main(argv=None):
@@ -2370,12 +2363,6 @@ def main(argv=None):
     p.add_argument('--xtalk-compiler-bin', metavar='DIR',
                    help='build output whose lc-compile and modules/lci compile the xTalk extensions '
                         '(default: --bin; a build this machine can run)')
-    p.add_argument('--vc-redist', metavar='DIR',
-                   help='Visual Studio\'s VC\\Redist\\MSVC\\<version> folder (VCToolsRedistDir): bundle '
-                        'the Visual C++ runtime DLLs that xTalk extension libraries import')
-    p.add_argument('--allow-unpinned-vc-runtime', action='store_true',
-                   help='only warn when a Visual C++ runtime DLL is not the one the xTalk manifest pins '
-                        '(never for a release)')
     p.add_argument('--offline', action='store_true', help='use cached assets and extensions only, never download')
     p.add_argument('--eol', choices=('lf', 'crlf', 'keep'), default='lf',
                    help='line endings of IDE text files (default: lf, as git stores them)')
@@ -2501,14 +2488,9 @@ def main(argv=None):
             log('xTalk cache  : %s' % xcache)
             if compiler_bin != bin_dir:
                 log('xTalk compiler: %s' % compiler_bin)
-            if args.vc_redist:
-                log('VC++ redist  : %s' % args.vc_redist)
-            else:
-                log('WARNING: no --vc-redist: the Visual C++ runtime that enetxt and box2dxt need is not bundled')
             xtalk_data = xtalk_extensions.load_manifest(args.xtalk_manifest)
             xtalk_tmp = tempfile.mkdtemp(prefix='oxt-xtalk-')
-            xtalk = xtalk_extensions.build(xtalk_data, compiler_bin, xtalk_tmp, xcache, None, args.vc_redist,
-                                           args.offline, log, args.allow_unpinned_vc_runtime)
+            xtalk = xtalk_extensions.build(xtalk_data, compiler_bin, xtalk_tmp, xcache, None, args.offline, log)
             log('')
 
         web = args.web_runtime or os.environ.get(WEB_RUNTIME_ENV) or None
@@ -2559,13 +2541,6 @@ def main(argv=None):
                     (k, e[k]) for k in ('folder', 'kind', 'id', 'member', 'version', 'repository', 'commit'))
                     for e in (xtalk['extensions'] if xtalk else [])]),
                 ('web_runtime', web),
-                ('vc_redist', xtalk['vc_redist'] if xtalk else None),
-                ('vc_redist_version', xtalk['vc_redist_version'] if xtalk else None),
-                ('vc_runtime_pinned', xtalk['vc_runtime_pinned'] if xtalk else None),
-                ('vc_runtime_pinned_file_version', xtalk['vc_runtime_pinned_file_version'] if xtalk else None),
-                ('vc_runtime_files', xtalk['vc_runtime_files'] if xtalk else []),
-                ('xtalk_missing_runtime', xtalk['missing_runtime'] if xtalk else []),
-                ('vc_runtime_older_than_build_tools', xtalk['vc_runtime_older_than_build_tools'] if xtalk else []),
             ])
             with open(args.summary_json, 'w', encoding='utf-8', newline='\n') as f:
                 json.dump(summary, f, indent=2)
