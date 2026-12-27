@@ -222,6 +222,7 @@
 			'src/w32-certificates.cpp',
 			'src/mcstring.cpp',
 			'src/mcutility.cpp',
+			'src/nativechars.cpp',
 			'src/md5.cpp',
 			'src/alarm.cpp',
 			'src/async.cpp',
