@@ -100,33 +100,15 @@ public:
 	}
 };
 
-/*extern Atom MCstateatom;
-extern Atom MCprotocolatom;
-extern Atom MCtakefocusatom;
-extern Atom MCdeletewindowatom;
-extern Atom MCmwmmessageatom;
-extern Atom MCmwmhintsatom;
-extern Atom MColwinatom;
-extern Atom MColwtotheratom;
-extern Atom MColwtpropatom;
-extern Atom MColadecoratom;
-extern Atom MColddecoratom;
-extern Atom MColresizeatom;
-extern Atom MColheaderatom;
-extern Atom MColcloseatom;
-extern Atom MClayeratom;
-extern Atom MCclipboardatom;*/
-
-extern Atom MCdndselectionatom;
-
-extern Boolean tripleclick;
-
 // OXT-Beyond: [[ HiDPI ]] The desktop's scale (GDK_SCALE, or the desktop's
 // window scaling setting), read when the display is opened, and the factor
 // from logical (stack) coordinates to the screen's pixels: that scale while
 // usePixelScaling is true, else 1. It is exactly 1 on a desktop that does not
 // scale, and every conversion then leaves its input as it is.
 void MCLinuxReadDesktopScale(GdkDisplay *p_display);
+
+// The selection that what is dragged from this program is given through
+GdkAtom MCLinuxGetDragSelection(void);
 
 // Initialise GDK as the engine needs it: whoever uses GDK first calls this
 void MCLinuxInitGDK(void);

@@ -342,10 +342,6 @@ bool X_init(const X_init_options& p_options)
 
 	////
 	
-	MCtruemcstring = MCtruestring;
-	MCfalsemcstring = MCfalsestring;
-	MCnullmcstring = MCnullmcstring;
-
 	////
 
 #ifdef _WINDOWS_SERVER

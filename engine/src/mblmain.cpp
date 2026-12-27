@@ -125,10 +125,6 @@ bool X_init(const X_init_options& p_options)
 	
 	////	
 	
-	MCtruemcstring = MCtruestring;
-	MCfalsemcstring = MCfalsestring;
-	MCnullmcstring = MCnullmcstring;
-	
 	MCS_init();
 	
     X_initialize_mccmd(p_options);

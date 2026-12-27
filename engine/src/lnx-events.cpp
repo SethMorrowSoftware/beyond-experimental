@@ -51,7 +51,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <gdk/gdkkeysyms.h>
 
-Boolean tripleclick = False;
 static Boolean dragclick;
 
 extern void MCLinuxSetPalettesOwner(MCStack *p_owner);
@@ -565,7 +564,7 @@ void MCScreenDC::HandleButtonPress(const GdkEventButton& p_event)
     // into another window there, which the first one opened, belongs to the first.)
     uint32_t t_count;
     t_count = m_clicks.Press(p_event.button, t_clickloc, p_event.time, MCInterfacePointerSettings() . double_time, MCInterfacePointerSettings() . double_delta);
-    tripleclick = t_count > 2;
+    MCInputSetTripleClick(t_count > 2);
     
     // A click into a stack while the keyboard focus is in a window a native layer
     // embeds in a stack (the browser widget's CEF window, which takes the focus when
@@ -721,7 +720,7 @@ void MCScreenDC::HandleSelectionClear(const GdkEventSelection& p_event)
         t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemSelectionClipboard()->GetRawClipboard());
     else if (p_event.selection == GDK_SELECTION_CLIPBOARD)
         t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemClipboard()->GetRawClipboard());
-    else if (p_event.selection == MCdndselectionatom)
+    else if (p_event.selection == MCLinuxGetDragSelection())
         t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemDragboard()->GetRawClipboard());
     if (t_clipboard)
         t_clipboard->LostSelection();
@@ -801,5 +800,5 @@ void MCScreenDC::waitfocus()
 
 Boolean MCScreenDC::istripleclick()
 {
-	return tripleclick;
+	return MCInputIsTripleClick();
 }

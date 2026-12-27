@@ -75,8 +75,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Various globals depended on by other parts of the engine.
 
-Boolean tripleclick = False;
-uint4 g_current_background_colour = 0;
 
 typedef void (*co_yield_callback_t)(void *);
 

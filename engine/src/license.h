@@ -85,7 +85,11 @@ struct MCLicenseParameters
 };
 
 extern MCLicenseParameters MClicenseparameters;
-extern Boolean MCenvironmentactive;
+
+// Whether the engine runs the IDE's first stack, the one inside the engine. That stack alone
+// can set the revLicenseLimits.
+bool MCLicenseIsEnvironmentActive(void);
+void MCLicenseSetEnvironmentActive(bool p_active);
 
 void MCLicenseSetRevLicenseLimits(MCExecContext& ctxt, MCArrayRef p_settings);
 void MCLicenseGetRevLicenseLimits(MCExecContext& ctxt, MCArrayRef& r_limits);

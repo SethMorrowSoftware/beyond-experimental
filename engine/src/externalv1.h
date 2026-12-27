@@ -423,8 +423,6 @@ typedef void (*MCExternalFinalizeProc)(void);
 
 extern MCExternalInterface g_external_interface;
 
-extern MCExecPoint *MCEPptr;
-
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2014-01-22: [[ CompatV1 ]] Shim classes that emulate the old MCVariableValue

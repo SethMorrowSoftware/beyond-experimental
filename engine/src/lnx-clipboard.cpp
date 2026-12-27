@@ -571,7 +571,7 @@ MCDataRef MCLinuxRawClipboard::CopyTargets() const
 GdkDisplay* MCLinuxRawClipboard::GetDisplay()
 {
 #ifndef _SERVER
-    return MCdpy;
+    return MCLinuxGetDisplay();
 #else
     return NULL;
 #endif

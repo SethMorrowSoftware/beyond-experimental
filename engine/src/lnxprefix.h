@@ -33,7 +33,9 @@ namespace x11
 #include <gdk/gdkx.h>
 }
 
-extern GdkDisplay *MCdpy;
+// The display that the screen is on: nil until it is opened (MCScreenDC::open), and for good
+// in an engine without windows
+GdkDisplay *MCLinuxGetDisplay(void);
 
 typedef struct
 {

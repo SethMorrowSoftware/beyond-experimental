@@ -52,6 +52,10 @@ int2 MCInputGetClickX(void);
 int2 MCInputGetClickY(void);
 void MCInputSetClickLoc(int2 p_x, int2 p_y);
 
+// Whether the last click was the third of a quick three: a field then selects by lines
+bool MCInputIsTripleClick(void);
+void MCInputSetTripleClick(bool p_triple);
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // The buttons of the mouse that are down: 1 for the first, 2 for the second, 4 for the third

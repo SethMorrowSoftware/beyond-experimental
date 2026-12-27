@@ -80,7 +80,7 @@ void MCScreenDC::createbackdrop_window(void)
     gdkwa.window_type = GDK_WINDOW_TOPLEVEL;
     
     backdrop = gdk_window_new(getroot(), &gdkwa, GDK_WA_VISUAL);
-    gdk_display_sync(MCdpy);
+    gdk_display_sync(MCLinuxGetDisplay());
 }
 
 

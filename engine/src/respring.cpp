@@ -304,7 +304,7 @@ Boolean MCRespringDoRespring(void)
     MCscreen -> bringprogramtofront();
 
     // Step 2: Send startup message to the environment stack
-    MCenvironmentactive = True;
+    MCLicenseSetEnvironmentActive(true);
     sptr -> setfilename(MCStartupGetEnginePath());
     MCDefaultStackSetForGood(MCdispatcher->getstacks());
 
@@ -335,7 +335,7 @@ Boolean MCRespringDoRespring(void)
             MCdispatcher->destroystack(sptr, True);
             MCTopStackSet(nil);
             MCEngineCancelQuit();
-            MCenvironmentactive = False;
+            MCLicenseSetEnvironmentActive(false);
 
             // Step 4: Load the home stack by name
 

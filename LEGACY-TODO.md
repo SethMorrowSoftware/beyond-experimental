@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1213](engine/src/funcs.h#L1213) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1661](engine/src/funcs.h#L1661) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:345](engine/src/globals.cpp#L345) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:337](engine/src/globals.cpp#L337) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:347](engine/src/sysspec-url.cpp#L347) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -149,7 +149,7 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 - [engine/src/line.h:50](engine/src/line.h#L50) `Dirty hack`
 - [engine/src/mac-dialog.mm:437](engine/src/mac-dialog.mm#L437) `MW-2014-07-25: [[ Bug 12250 ]] Hack to find tableview inside the savepanel so we can force`
 - [engine/src/mac-dialog.mm:458](engine/src/mac-dialog.mm#L458) `MW-2014-07-25: [[ Bug 12250 ]] Use the hack from:`
-- [engine/src/mcutility.h:284](engine/src/mcutility.h#L284) `inline char *MC_strchr(const char *s, int c) // HACK for bug in GCC 2.5.x`
+- [engine/src/mcutility.h:275](engine/src/mcutility.h#L275) `inline char *MC_strchr(const char *s, int c) // HACK for bug in GCC 2.5.x`
 - [engine/src/paragraf.h:182](engine/src/paragraf.h#L182) `Dirty hack until we have a proper styled text object...`
 
 <a id="hack-ide"></a>
@@ -243,13 +243,13 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/clipboard.cpp:68](engine/src/clipboard.cpp#L68) `TODO: atomic operations`
 - [engine/src/customprinter.cpp:365](engine/src/customprinter.cpp#L365) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/customprinter.cpp:595](engine/src/customprinter.cpp#L595) `TODO: Make the rasterization scale depend in some way on current scaling,`
-- [engine/src/desktop-dc.cpp:150](engine/src/desktop-dc.cpp#L150) `COCOA-TODO: Is this still needed?`
-- [engine/src/desktop-dc.cpp:224](engine/src/desktop-dc.cpp#L224) `COCOA-TODO: This is Mac specific`
-- [engine/src/desktop-dc.cpp:228](engine/src/desktop-dc.cpp#L228) `COCOA-TODO: These values should be queryable (once we figure out what`
+- [engine/src/desktop-dc.cpp:146](engine/src/desktop-dc.cpp#L146) `COCOA-TODO: Is this still needed?`
+- [engine/src/desktop-dc.cpp:220](engine/src/desktop-dc.cpp#L220) `COCOA-TODO: This is Mac specific`
+- [engine/src/desktop-dc.cpp:224](engine/src/desktop-dc.cpp#L224) `COCOA-TODO: These values should be queryable (once we figure out what`
 - [engine/src/desktop-menu.cpp:136](engine/src/desktop-menu.cpp#L136) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
 - [engine/src/desktop-stack.cpp:88](engine/src/desktop-stack.cpp#L88) `case WM_DRAWER: // COCOA-TODO: Implement drawers`
 - [engine/src/desktop-stack.cpp:237](engine/src/desktop-stack.cpp#L237) `COCOA-TODO: Make sure contained views also scroll (?)`
-- [engine/src/desktop.cpp:633](engine/src/desktop.cpp#L633) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
+- [engine/src/desktop.cpp:631](engine/src/desktop.cpp#L631) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:234](engine/src/dispatch.cpp#L234) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:273](engine/src/dispatch.cpp#L273) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:597](engine/src/dispatch.cpp#L597) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
@@ -258,7 +258,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/dskmac.cpp:1227](engine/src/dskmac.cpp#L1227) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1629](engine/src/dskmac.cpp#L1629) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
 - [engine/src/dskmac.cpp:3235](engine/src/dskmac.cpp#L3235) `TODO: Report errno appropriately.`
-- [engine/src/dskmain.cpp:265](engine/src/dskmain.cpp#L265) `TODO Remove -g,-geometry flag because it's not used any more`
+- [engine/src/dskmain.cpp:261](engine/src/dskmain.cpp#L261) `TODO Remove -g,-geometry flag because it's not used any more`
 - [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/em-dc.js:242](engine/src/em-dc.js#L242) `TODO - handle cleanup of embedded canvas`
@@ -308,8 +308,8 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/lnx-window.cpp:712](engine/src/lnx-window.cpp#L712) `TODO: is this just another way of ensuring on-top-ness?`
 - [engine/src/lnxans.cpp:416](engine/src/lnxans.cpp#L416) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:129](engine/src/lnxcursor.cpp#L129) `TODO: do we need to do this?`
-- [engine/src/lnxdcs.cpp:326](engine/src/lnxdcs.cpp#L326) `TODO: equivalent in GDK?`
-- [engine/src/lnxdcs.cpp:619](engine/src/lnxdcs.cpp#L619) `TODO - We may need to do clipboard persistance here`
+- [engine/src/lnxdcs.cpp:334](engine/src/lnxdcs.cpp#L334) `TODO: equivalent in GDK?`
+- [engine/src/lnxdcs.cpp:624](engine/src/lnxdcs.cpp#L624) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:49](engine/src/lnxflst.cpp#L49) `TODO: We need to revise the situation periodically and implement`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
@@ -415,7 +415,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/segment.cpp:431](engine/src/segment.cpp#L431) `TODO: toggle the "reversed" flag on the block or is the encoding enough?`
 - [engine/src/sha1.cpp:24](engine/src/sha1.cpp#L24) `TODO: can we do this in an endian-proof way?`
 - [engine/src/socket_events.cpp:273](engine/src/socket_events.cpp#L273) `TODO - look in to this further:`
-- [engine/src/srvcgi.cpp:1123](engine/src/srvcgi.cpp#L1123) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
+- [engine/src/srvcgi.cpp:1131](engine/src/srvcgi.cpp#L1131) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:131](engine/src/srvscript.cpp#L131) `TODO[2017-02-06] This is fragile; FindFile() should be`
 - [engine/src/stack.cpp:510](engine/src/stack.cpp#L510) `COCOA-TODO: Remove dependence on ifdef`
 - [engine/src/stack.cpp:1488](engine/src/stack.cpp#L1488) `COCOA-TODO: Remove dependence on ifdef`

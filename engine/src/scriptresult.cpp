@@ -24,6 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "objdefs.h"
 #include "parsedef.h"
+#include "mcstring.h"
 #include "mcutility.h"
 
 #include "exec-context.h"
@@ -144,7 +145,7 @@ void MCExecContext::SetTheResultToCString(const char *p_string)
 
 void MCExecContext::SetTheResultToBool(bool p_bool)
 {
-	s_result->copysvalue(MCU_btos(p_bool));
+	s_result->copysvalue(p_bool ? MCtruestring : MCfalsestring);
 	s_mode = kMCExecResultModeReturn;
 }
 

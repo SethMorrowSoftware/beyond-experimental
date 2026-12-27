@@ -153,9 +153,6 @@ X_init(const X_init_options& p_options)
 		        self instanceof WorkerGlobalScope) ? 1 : 0;
 	}) == 0);
 
-	MCtruemcstring = MCtruestring;
-	MCfalsemcstring = MCfalsestring;
-
 	/* ---------- Initialise all the things */
 	MCS_init();
     

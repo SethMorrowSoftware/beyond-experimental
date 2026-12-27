@@ -45,11 +45,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define LEAVE_CHECK_INTERVAL 500
 
-Boolean tripleclick;
-
 Boolean MCScreenDC::istripleclick()
 {
-	return tripleclick;
+	return MCInputIsTripleClick();
 }
 
 void MCScreenDC::platform_querymouse(int2 &x, int2 &y)
@@ -406,9 +404,9 @@ void MCScreenDC::HandleButton(const MSG& p_message)
 		{
 			MCPoint t_mouseloc;
 			t_mouseloc = mouse_loc(p_message);
-			tripleclick = m_mouse.doubleclick == button && MCInputGetEventTime() - m_mouse.clicktime < MCInterfacePointerSettings() . double_time
+			MCInputSetTripleClick(m_mouse.doubleclick == button && MCInputGetEventTime() - m_mouse.clicktime < MCInterfacePointerSettings() . double_time
 			        && MCU_abs(MCInputGetClickX() - t_mouseloc.x) < MCInterfacePointerSettings() . double_delta
-			        && MCU_abs(MCInputGetClickY() - t_mouseloc.y) < MCInterfacePointerSettings() . double_delta;
+			        && MCU_abs(MCInputGetClickY() - t_mouseloc.y) < MCInterfacePointerSettings() . double_delta);
 			m_mouse.doubleclick = 0;
 			// IM-2013-09-23: [[ FullscreenMode ]] Update clickloc with MCscreen getters & setters
 			MCscreen->setclickloc(MCInputGetMouseStack(), t_mouseloc);

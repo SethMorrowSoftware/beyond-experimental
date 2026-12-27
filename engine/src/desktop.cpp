@@ -312,8 +312,6 @@ void MCPlatformHandleViewFocusSwitched(MCPlatformWindowRef p_window, uint32_t p_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern Boolean tripleclick;
-
 void MCPlatformHandleMouseEnter(MCPlatformWindowRef p_window)
 {
 	MCStack *t_stack;
@@ -412,7 +410,7 @@ void MCPlatformHandleMouseDown(MCPlatformWindowRef p_window, uint32_t p_button, 
 		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
 		MCObjectKeeper t_keeper(t_target);
 		
-		tripleclick = p_count == 2;
+		MCInputSetTripleClick(p_count == 2);
 		
         //MCLog("MouseDown(%p, %d, %d)", t_target, p_button, p_count);
 		
@@ -495,7 +493,7 @@ void MCPlatformHandleMouseRelease(MCPlatformWindowRef p_window, uint32_t p_butto
 	
 	if (MCInputGetMouseStack() == t_stack || t_menu != nil)
 	{
-		tripleclick = False;
+		MCInputSetTripleClick(false);
 		
 		MCInputRemoveButtons(1 << p_button);
 		

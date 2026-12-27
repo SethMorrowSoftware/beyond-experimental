@@ -111,7 +111,7 @@ void MCLinuxWindowSetTransientFor(GdkWindow* p_window, GdkWindow* p_transient_fo
 // The X atom of that name
 static x11::Atom MCLinuxAtom(const char *p_name)
 {
-	return x11::gdk_x11_atom_to_xatom_for_display(MCdpy, gdk_atom_intern(p_name, FALSE));
+	return x11::gdk_x11_atom_to_xatom_for_display(MCLinuxGetDisplay(), gdk_atom_intern(p_name, FALSE));
 }
 
 // OXT-Beyond: the name the window manager gives itself, empty while none has
@@ -125,7 +125,7 @@ static const char *MCLinuxWindowManagerName(void)
 	if (s_name[0] != '\0')
 		return s_name;
 
-	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCdpy);
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
 	x11::Window t_wm_window = 0;
 
 	// The window manager's own window can go away while it is asked
@@ -178,7 +178,7 @@ static bool MCLinuxWindowManagerKnows(x11::Atom p_hint)
 	unsigned long t_count = 0, t_after = 0;
 	unsigned char *t_data = nil;
 	bool t_knows = false;
-	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCdpy),
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()),
 	                            x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot()),
 	                            MCLinuxAtom("_NET_SUPPORTED"), 0, 4096, False, t_atom_type,
 	                            &t_actual_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
@@ -202,7 +202,7 @@ void MCLinuxWaitForWindowManager(GdkWindow *p_window)
 	if (!MCLinuxWindowManagerKnows(t_question))
 		return;
 
-	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCdpy);
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
 	x11::Window t_window = x11::gdk_x11_drawable_get_xid(p_window);
 	x11::XEvent t_event;
 	memset(&t_event, 0, sizeof(t_event));
@@ -274,7 +274,7 @@ static x11::Window MCLinuxWindowGetTransientFor(GdkWindow *p_window)
 	int t_format = 0;
 	unsigned long t_count = 0, t_after = 0;
 	unsigned char *t_data = nil;
-	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCdpy),
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()),
 	                            x11::gdk_x11_drawable_get_xid(p_window),
 	                            MCLinuxAtom("WM_TRANSIENT_FOR"), 0, 1, False, MCLinuxAtom("WINDOW"),
 	                            &t_actual_type, &t_format, &t_count, &t_after, &t_data) == 0 &&
@@ -317,7 +317,7 @@ static bool MCLinuxPaletteIsAwayWithOwner(MCStack *p_palette)
 	if (p_palette->getmode() != WM_ICONIC)
 		return false;
 	x11::Window t_owner = MCLinuxWindowGetTransientFor(p_palette->getwindow());
-	GdkWindow *t_window = t_owner == 0 ? nil : x11::gdk_x11_window_lookup_for_display(MCdpy, t_owner);
+	GdkWindow *t_window = t_owner == 0 ? nil : x11::gdk_x11_window_lookup_for_display(MCLinuxGetDisplay(), t_owner);
 	return t_window != nil && MCdispatcher->findstackd(t_window) != NULL;
 }
 
@@ -345,7 +345,7 @@ static x11::Window MCLinuxGetFocusWindow(void)
 {
 	x11::Window t_focus = 0;
 	int t_revert;
-	x11::XGetInputFocus(x11::gdk_x11_display_get_xdisplay(MCdpy), &t_focus, &t_revert);
+	x11::XGetInputFocus(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()), &t_focus, &t_revert);
 	return t_focus;
 }
 
@@ -356,7 +356,7 @@ static x11::Window MCLinuxGetFocusWindow(void)
 // MCLinuxWindowManagerName).
 static void MCLinuxActivateWindow(x11::Window p_window, uint32_t p_time)
 {
-	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCdpy);
+	x11::Display *t_display = x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay());
 	x11::XEvent t_event;
 	memset(&t_event, 0, sizeof(t_event));
 	t_event.xclient.type = ClientMessage;
@@ -386,7 +386,7 @@ bool MCLinuxDialogKeepKeyboard(GdkWindow *p_dialog)
 
 	x11::Window t_owner = MCLinuxWindowGetTransientFor(p_dialog);
 	if (t_owner == 0 ||
-		!MCLinuxDialogWouldDragOwner(x11::gdk_x11_window_lookup_for_display(MCdpy, t_owner)))
+		!MCLinuxDialogWouldDragOwner(x11::gdk_x11_window_lookup_for_display(MCLinuxGetDisplay(), t_owner)))
 		return false;
 
 	// The keyboard is in the window itself, or in the small window that GDK has
@@ -399,7 +399,7 @@ bool MCLinuxDialogKeepKeyboard(GdkWindow *p_dialog)
 		unsigned int t_count = 0;
 		// It can go away while it is asked
 		gdk_error_trap_push();
-		if (x11::XQueryTree(x11::gdk_x11_display_get_xdisplay(MCdpy), t_focus,
+		if (x11::XQueryTree(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()), t_focus,
 		                    &t_root, &t_parent, &t_children, &t_count))
 			t_focus = t_parent;
 		if (t_children != nil)
@@ -493,7 +493,7 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 	unsigned long t_count = 0, t_after = 0;
 	unsigned char *t_data = nil;
 	x11::Window *t_order = nil;
-	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCdpy),
+	if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()),
 	                            x11::gdk_x11_drawable_get_xid(((MCScreenDC*)MCscreen)->getroot()),
 	                            MCLinuxAtom("_NET_CLIENT_LIST_STACKING"), 0, 4096, False, MCLinuxAtom("WINDOW"),
 	                            &t_actual_type, &t_format, &t_count, &t_after, &t_data) == 0 &&

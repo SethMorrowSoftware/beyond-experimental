@@ -199,10 +199,6 @@ bool X_init(const X_init_options& p_options)
 	
 	////
 
-	MCtruemcstring = MCtruestring;
-	MCfalsemcstring = MCfalsestring;
-	MCnullmcstring = MCnullmcstring;
-
 #ifdef _WINDOWS_DESKTOP
 	// Make sure certain things are already created before MCS_init. This is
 	// required right now because the Windows MCS_init uses MCS_query_registry

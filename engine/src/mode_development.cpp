@@ -390,7 +390,7 @@ IO_stat MCDispatch::startup(void)
         // Temporary fix to make sure environment stack doesn't get lost behind everything.
         MCscreen -> bringprogramtofront();
 
-        MCenvironmentactive = True;
+        MCLicenseSetEnvironmentActive(true);
         sptr -> setfilename(MCStartupGetEnginePath());
         MCDefaultStackSetForGood(stacks);
 
@@ -434,7 +434,7 @@ IO_stat MCDispatch::startup(void)
             destroystack(sptr, True);
             MCTopStackSet(nil);
             MCEngineCancelQuit();
-            MCenvironmentactive = False;
+            MCLicenseSetEnvironmentActive(false);
             
             send_relaunch();
             MCNewAutoNameRef t_name;
@@ -680,7 +680,7 @@ MCExpression *MCModeNewFunction(int2 which)
 
 bool MCModeShouldQueueOpeningStacks(void)
 {
-	return MCscreen == NULL || MCenvironmentactive;
+	return MCscreen == NULL || MCLicenseIsEnvironmentActive();
 }
 
 bool MCModeShouldPreprocessOpeningStacks(void)

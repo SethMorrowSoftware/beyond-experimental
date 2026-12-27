@@ -106,6 +106,9 @@ TEST_F(inputstate, nothing_at_the_start)
 	MCInputSetMouseLoc(3, 4);
 	MCInputSetClickStack(m_two);
 	MCInputSetClickLoc(-5, 6);
+	EXPECT_FALSE(MCInputIsTripleClick());
+	MCInputSetTripleClick(true);
+	EXPECT_TRUE(MCInputIsTripleClick());
 	MCInputSetButtons(3);
 	MCInputSetModifiers(MS_SHIFT | MS_CONTROL);
 	MCInputSetEventTime(700);
@@ -119,6 +122,7 @@ TEST_F(inputstate, nothing_at_the_start)
 	MCInputInitialize();
 	expect_mouse(nil, 0, 0);
 	expect_click(nil, 0, 0);
+	EXPECT_FALSE(MCInputIsTripleClick());
 	EXPECT_EQ(0, MCInputGetButtons());
 	EXPECT_EQ(0, MCInputGetModifiers());
 	EXPECT_EQ(0u, MCInputGetEventTime());
@@ -267,4 +271,31 @@ TEST_F(inputstate, click_from_the_queue_before_the_mouse_is_in_a_stack)
 	EXPECT_TRUE(MCEventQueueGetMouseClick(0));
 	expect_click(m_two, 30, 40);
 	EXPECT_EQ(nullptr, MCInputGetMouseStack());
+}
+
+// A field selects by lines after the third of three quick clicks
+TEST_F(inputstate, third_click_of_a_quick_three)
+{
+	// (the queue counts on: what comes after the third is no third one)
+	const bool t_expected[] = { false, false, true, false, false, false };
+	const uint4 t_long_ago = 100000;
+
+	MCEventQueuePostMouseFocus(m_one, t_long_ago, true);
+	MCEventQueuePostMousePosition(m_one, t_long_ago, 0, 30, 40);
+	for (uint4 i = 0; i < 6; i++)
+	{
+		MCEventQueuePostMousePress(m_one, t_long_ago + 1 + i * 20, 0, kMCMousePressStateDown, 0);
+		dispatch_all();
+		EXPECT_EQ(t_expected[i], MCInputIsTripleClick()) << "click " << i + 1;
+		MCEventQueuePostMousePress(m_one, t_long_ago + 11 + i * 20, 0, kMCMousePressStateUp, 0);
+		dispatch_all();
+		EXPECT_EQ(t_expected[i], MCInputIsTripleClick()) << "after click " << i + 1;
+	}
+
+	// One that comes late is a first one
+	MCEventQueuePostMousePress(m_one, t_long_ago + 50000, 0, kMCMousePressStateDown, 0);
+	dispatch_all();
+	EXPECT_FALSE(MCInputIsTripleClick());
+	MCEventQueuePostMousePress(m_one, t_long_ago + 50001, 0, kMCMousePressStateUp, 0);
+	dispatch_all();
 }

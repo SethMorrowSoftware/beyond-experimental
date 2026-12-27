@@ -435,7 +435,7 @@ void MCStack::realize()
         //gdk_window_invalidate_rect(window, NULL, TRUE);
         //gdk_window_process_all_updates();
 
-		gdk_display_sync(MCdpy);
+		gdk_display_sync(MCLinuxGetDisplay());
 	}
 
 	start_externals();
@@ -686,7 +686,7 @@ static void set_window_class(GdkWindow *p_window)
 	{
 		chints.res_name = (char*)*t_app_name_cstr;
 		chints.res_class = (char*)*t_app_name_cstr;
-    	x11::XSetClassHint(x11::gdk_x11_display_get_xdisplay(MCdpy), x11::gdk_x11_drawable_get_xid(p_window), &chints);
+    	x11::XSetClassHint(x11::gdk_x11_display_get_xdisplay(MCLinuxGetDisplay()), x11::gdk_x11_drawable_get_xid(p_window), &chints);
 	}
 }
 
@@ -713,7 +713,7 @@ void MCStack::sethints()
 	//if (mode >= WM_PALETTE)
 	//{
 	//	uint4 data = 5;
-	//	XChangeProperty(MCdpy, window, MClayeratom, XA_CARDINAL, 32,
+	//	XChangeProperty(MCLinuxGetDisplay(), window, MClayeratom, XA_CARDINAL, 32,
 	//	                PropModeReplace, (unsigned char *)&data, 1);
 	//}
 	

@@ -58,9 +58,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Globals
  * ================================================================ */
 
-/* Set by the event queue when it sees a third click (eventqueue.cpp),
- * as on mobile. */
-Boolean tripleclick = False;
 
 /* ================================================================
  * Helper Functions

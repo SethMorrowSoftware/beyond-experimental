@@ -48,8 +48,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern Boolean tripleclick;
-
 #ifdef _MOBILE
 static void handle_touch(MCStack *p_stack, MCEventTouchPhase p_phase, uint32_t p_id, uint32_t p_taps, int32_t x, int32_t y);
 #endif
@@ -420,7 +418,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 
 			if (t_event -> mouse . press . state == kMCMousePressStateDown)
 			{
-				tripleclick = s_click_count == 2;
+				MCInputSetTripleClick(s_click_count == 2);
 
 				if (s_click_count != 1)
 					t_target -> mdown(t_event -> mouse . press . button + 1);
@@ -437,7 +435,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			else
 			{
 				s_click_count = 0;
-				tripleclick = False;
+				MCInputSetTripleClick(false);
 			
 				// If the press was 'released' i.e. cancelled then we stop messages, mup then
 				// dispatch a mouseRelease message ourselves.

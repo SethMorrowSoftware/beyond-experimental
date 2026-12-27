@@ -81,9 +81,17 @@ namespace x11
 
 ////////////////////////////////////////////////////////////////////////////////
 
-GdkDisplay *MCdpy;
+static GdkDisplay *s_display = nullptr;
 
-GdkAtom MCdndselectionatom;
+GdkDisplay *MCLinuxGetDisplay(void)
+{
+	return s_display;
+}
+
+GdkAtom MCLinuxGetDragSelection(void)
+{
+	return gdk_atom_intern_static_string("XdndSelection");
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -540,7 +548,7 @@ Boolean MCScreenDC::open()
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0;
 	white_pixel.red = white_pixel.green = white_pixel.blue = MAXUINT2;
 
-	MCdpy = dpy;
+	s_display = dpy;
 
     /*GdkPixmap *cdata = gdk_pixmap_new(getroot(), 16, 16, 1);
     GdkPixmap *cmask = gdk_pixmap_new(getroot(), 16, 16, 1);
@@ -602,9 +610,6 @@ Boolean MCScreenDC::open()
 		gnome_vfs_init();
 	}
     
-    // There are also some atoms that we need to set up
-    MCdndselectionatom = gdk_atom_intern_static_string("XdndSelection");
-
 	return True; 
 }
 

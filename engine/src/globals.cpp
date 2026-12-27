@@ -125,10 +125,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 
-MCString MCtruemcstring;
-MCString MCfalsemcstring;
-MCString MCnullmcstring;
-
 IO_handle IO_stdin;
 IO_handle IO_stdout;
 IO_handle IO_stderr;
@@ -185,10 +181,6 @@ void X_clear_globals(void)
 	MCFastPathsInitialize();
 	MCMessagesSetLocked(false);
 	MCThemeClear();
-
-	MCtruemcstring = MCtruestring;
-	MCfalsemcstring = MCfalsestring;
-	MCnullmcstring = NULL;
 
 	// MW-2013-03-11: [[ Bug 10713 ]] Make sure we reset the regex cache globals to nil.
 	// JS-2013-07-01: [[ EnhancedFilter ]] Refactored regex caching mechanism.

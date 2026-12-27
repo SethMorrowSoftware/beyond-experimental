@@ -197,15 +197,6 @@ private:
 	Node *m_nodes;
 };
 
-extern MCString MCtruemcstring;
-extern MCString MCfalsemcstring;
-extern MCString MCnullmcstring;
-
-inline const MCString &MCU_btos(uint4 condition)
-{
-	return condition ? MCtruemcstring : MCfalsemcstring;
-}
-
 inline uint4 MCU_abs(int4 source)
 {
 	return uint4(source > 0 ? source : -source);
