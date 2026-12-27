@@ -295,7 +295,7 @@ For more information on writing C++ tests with Google Test, please consult the [
 A use of freed memory, or a read or write past a buffer, need not crash, so the test that reaches it can pass while the engine is wrong. Three checks look for such errors:
 
 - **valgrind's memcheck** runs a list of tests in the Linux build (`tools/ci/memcheck_tests.py`, the "Memory check (valgrind)" step of `.github/workflows/build-linux.yml`).
-- **AddressSanitizer**: every night, `.github/workflows/asan.yml` builds the standalone engine, the development engine and the revdb, dbsqlite, revxml, revzip and revpdfprinter externals with ASan and runs the LiveCode Script and extension tests on them, those that need a screen too, and the IDE's own tests. A report ends the engine, so its test fails, and `tools/ci/asan_reports.py` lists the reports by kind. ASan also checks that memory is freed with the function that made it (`free` for `malloc`, `delete[]` for `new[]`).
+- **AddressSanitizer**: every night, `.github/workflows/asan.yml` builds the standalone engine, the development engine and the revdb, dbsqlite, revxml, revzip and revpdfprinter externals with ASan and runs the LiveCode Script and extension tests on them, those that need a screen too, the IDE's own tests, and the C++ tests of the standalone engine. A report ends the engine, so its test fails, and `tools/ci/asan_reports.py` lists the reports by kind. ASan also checks that memory is freed with the function that made it (`free` for `malloc`, `delete[]` for `new[]`).
 - **Fuzzing**: every night, `tools/ci/fuzz_import.py` opens damaged HyperCard stacks and pictures (`.github/workflows/fuzz.yml`), and `tools/ci/fuzz_script.py` gives the script compiler damaged scripts, in the engine with ASan (`.github/workflows/asan.yml`).
 - **Random programs**: the same run gives the ASan engine programs that `tools/ci/random_programs.py` makes at random: what no test has thought of. See [Random programs](#random-programs).
 
@@ -316,7 +316,11 @@ For the IDE's own tests, build `development` in the same way too, and copy `Live
 
     python3 tools/ci/run_engine_tests.py --bin linux-x86_64-bin --suite ide --baseline tools/ci/ide-tests-baseline.txt --timeout 2400
 
-For the damaged scripts, build `test-kernel-standalone` in the same way too, and then:
+For the C++ tests and the damaged scripts, build `test-kernel-standalone` in the same way too. The tests run with the `ASAN_OPTIONS` above, in the program's own folder:
+
+    cd build-linux-x86_64/livecode/out/Release && ./test-kernel-standalone
+
+The damaged scripts:
 
     python3 tools/ci/fuzz_script.py build-linux-x86_64/livecode/out/Release/test-kernel-standalone --minutes 5 --jobs 4
 

@@ -35,6 +35,10 @@
 # used after they were deleted, a look in front of a list, and a list that
 # was freed with the wrong function).
 #
+# The C++ tests (engine/test), linked with the standalone engine, take a
+# minute or two. Build (Linux) runs them as well, but there a test passes
+# that reads outside its memory. In December 2026 one of them did.
+#
 # Then the script compiler of that engine gets scripts that are damaged at
 # random, made of all the scripts of this repository
 # (tools/ci/fuzz_script.py): a script that is half written, or that comes
@@ -333,6 +337,16 @@ jobs:
         run: |
           python3 tools/ci/run_engine_tests.py --bin linux-"$ARCH"-bin --suite ide \
             --baseline tools/ci/ide-tests-baseline.txt --timeout 2400 --log asan-ide-tests.log
+
+      # (from its own folder, as the build's target "check" runs it)
+      - name: C++ tests under ASan
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          ASAN_OPTIONS: detect_leaks=0:detect_stack_use_after_return=0:allocator_may_return_null=1:verify_asan_link_order=0:exitcode=86:log_path=${{ runner.temp }}/asan/asan
+        run: |
+          cd build-linux-"$ARCH"/livecode/out/Release
+          ./test-kernel-standalone
 
       - name: Damaged scripts for the script compiler
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
