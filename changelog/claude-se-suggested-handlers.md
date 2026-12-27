@@ -1,0 +1,1 @@
+- Script Editor: the suggested handlers no longer go missing when two copies of the IDE are open at once. The documentation database they share now waits for a lock instead of failing (#841)

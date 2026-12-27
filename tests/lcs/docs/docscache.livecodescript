@@ -441,3 +441,18 @@ on TestUserExternalsDocsForgotten
    TestAssert "an installed extension's kept", "Tree View:treeViewSelect" is among the lines of tEntries
    TestAssert "the distributed kept", "LiveCode Script:put" is among the lines of tEntries
 end TestUserExternalsDocsForgotten
+
+-- Every copy of the IDE built from one engine version shares the cache, and
+-- a lookup while another copy was writing to it failed at once with "The
+-- database file is locked", so the Script Editor showed no suggested
+-- handlers. The library's connection now waits for the lock.
+on TestCacheConnectionWaitsForALock
+   local tConnection, tTimeout
+   __MakeDistributed "put,command"
+   ideDocsInitialize
+   put the result into tConnection
+   TestAssert "the cache opened", tConnection is a number
+   put revDataFromQuery(comma, return, tConnection, "PRAGMA busy_timeout") into tTimeout
+   TestDiagnostic "busy_timeout:" && tTimeout
+   TestAssert "the cache connection waits for a lock", tTimeout is a number and tTimeout >= 1000
+end TestCacheConnectionWaitsForALock

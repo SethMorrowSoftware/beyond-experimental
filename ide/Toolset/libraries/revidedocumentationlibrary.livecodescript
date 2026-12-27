@@ -168,6 +168,7 @@ private function ideDocsMergeAttached pConnection
    return tFailed
 end ideDocsMergeAttached
 
+constant kDocsBusyTimeout = 3000
 local sConnectionsA
 command ideDocsInitialize pDistributed
    If pDistributed is true and revEnvironmentIsInstalled() then
@@ -197,6 +198,12 @@ command ideDocsInitialize pDistributed
    end if
    
    put tConnection into sConnectionsA[tKey]
+   -- OXT-Beyond: every copy of the IDE built from one engine version shares
+   -- this database, and one copy writes to it while it refreshes the cache or
+   -- adds an extension's docs. With no busy timeout another copy's lookup
+   -- failed at once with "The database file is locked", and its Script Editor
+   -- showed no suggested handlers. Wait up to kDocsBusyTimeout ms instead.
+   revExecuteSQL tConnection, "PRAGMA busy_timeout =" && kDocsBusyTimeout
    if tKey is "cache" then
       ideDocsRefreshCache tConnection, tLocation
    end if
