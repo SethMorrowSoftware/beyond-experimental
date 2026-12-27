@@ -600,6 +600,15 @@ class ScriptEditorMenu(unittest.TestCase):
                          sorted([asked, clicked, opened, escaped, closed]))
         self.assertIn('throw tProblem', step)
 
+    def test_a_tooltip_is_not_counted(self):
+        """The mouse stays where the step before clicked: a tooltip can come up there, and
+        a click takes it away, so that a menu's window made no difference to the count."""
+        with open(os.path.join(REPO, 'tools', 'ci', 'web-ide-tour.livecodescript'), encoding='utf-8') as f:
+            windows = f.read().split('\nfunction tourWindowRects\n', 1)[1].split('\nend tourWindowRects', 1)[0]
+        with open(os.path.join(REPO, 'engine', 'src', 'tooltip.cpp'), encoding='utf-8') as f:
+            name = re.search(r'setname_cstring\("([^"]+)"\)', f.read()).group(1)
+        self.assertIn('   filter tRects without "%s *"\n' % name, windows)
+
 
 class TooltipText(unittest.TestCase):
     """bwmilby, openxtalk.org p=26171: in a dark browser the web engine drew

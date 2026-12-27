@@ -772,6 +772,9 @@ function tourWindowRects
          ".filter(function (w) { return getComputedStyle(w).display !== 'none'; })" & \
          ".map(function (w) { var r = w.querySelector('canvas').getBoundingClientRect(), t = w.querySelector('.oxt-window-label');" & \
          " return (t ? t.textContent : '') + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(','); }).join('\n')") into tRects
+   -- (not the tooltip's: the mouse stays where a step clicked, so one can come
+   -- up, or go away with the next click, while the windows are counted)
+   filter tRects without "Tool Tip *"
    sort lines of tRects
    return tRects
 end tourWindowRects
