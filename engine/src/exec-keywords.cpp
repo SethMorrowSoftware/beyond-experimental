@@ -37,6 +37,7 @@
 #include "exec-keywords.h"
 #include "keywords.h"
 #include "scriptflow.h"
+#include "scriptobject.h"
 #include "exec-strings.h"
 #include "util.h"
 #include "uidc.h"
@@ -703,14 +704,14 @@ struct MCKeywordsTryPendingError
 	MCObjectHandle m_owner;
 	MCObjectHandle m_object;
 
-	void Hold(void)
+	MC_NOT_DURING_CALLS void Hold(void)
 	{
 		m_error.Reset();
 		/* UNCHECKED */ MCeerror -> copyasstringref(&m_error);
 		m_thrown = MCeerror -> isthrown();
 		MCeerror -> geterrorloc(m_line, m_pos);
-		m_owner = MCeerror -> geterrorowner();
-		m_object = MCErrorsGetObject();
+		m_owner = MCScriptObjectGetHandle(MCeerror -> geterrorowner());
+		m_object = MCScriptObjectGetHandle(MCErrorsGetObject());
 		MCeerror -> clear();
 	}
 

@@ -35,7 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "scriptdebugger.h"
 #include "mcstring.h"
-#include "parentscript.h"
+#include "scriptobject.h"
 #include "osspec.h"
 #include "variable.h"
 #include "literal.h"
@@ -1398,7 +1398,7 @@ MCVariable *MCVarref::fetchvar(MCExecContext& ctxt)
 		return handler -> getvar(index, isparam);
 	}
 	
-	return t_parentscript -> GetVariable(ctxt . GetParentScriptObject(), index);
+	return MCScriptObjectGetBehaviorVariable(t_parentscript, ctxt . GetParentScriptObject(), index);
 }
 
 MCContainer *MCVarref::fetchcontainer(MCExecContext& ctxt)

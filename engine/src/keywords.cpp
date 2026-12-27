@@ -33,13 +33,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "keywords.h"
 #include "mcerror.h"
+#include "mcstring.h"
 #include "util.h"
 #include "newobj.h"
 #include "variable.h"
-#include "object.h"
 #include "param.h"
 
-#include "globals.h"
 #include "scriptresult.h"
 #include "engine-settings.h"
 

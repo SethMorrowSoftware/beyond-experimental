@@ -30,6 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 #include "scriptcontexts.h"
 #include "scriptflow.h"
+#include "scriptobject.h"
 #include "globals.h"
 #include "colornames.h"
 #include "engine-settings.h"
@@ -39,7 +40,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-context.h"
 #include "exec-traits.h"
 #include "exec-types.h"
-#include "stack.h"
 #include "variable.h"
 #include "handler.h"
 #include "hndlrlst.h"
@@ -54,11 +54,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptpt.h"
 #include "newobj.h"
 #include "callstack.h"
-
-// SN-2014-09-05: [[ Bug 13378 ]] Include the definition of MCServerScript
-#ifdef _SERVER
-#include "srvscript.h"
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -80,11 +75,7 @@ bool MCExecContext::ForceToBoolean(MCValueRef p_value, MCBooleanRef& r_boolean)
 //   shown as HyperCard showed them (MCExecFormatHyperTalkNumber)
 bool MCExecContext::IsHyperTalkCompatible(void) const
 {
-	MCObject *t_object = GetObject();
-	if (t_object == nil)
-		return false;
-	MCStackHandle t_stack = t_object -> getstack();
-	return t_stack . IsValid() && t_stack -> ishypertalkcompatible();
+	return MCScriptObjectIsHyperTalkCompatible(GetObject());
 }
 
 // OXT-Beyond: an infinite number or a NAN as HyperCard showed it, where
@@ -1306,13 +1297,10 @@ MCVarref* MCExecContext::GetIt() const
     if (m_curhandler != nil)
         return m_curhandler -> getit();
 
-    // SN-2014-09-05: [[ Bug 13378 ]] Changed the #ifdef to be _SERVER, and updated the member name
-#ifdef _SERVER
     // If we are here it means we must be in global scope, executing in a
     // MCServerScript object.
     if (m_hlist != nil)
-        return static_cast<MCServerScript *>(m_object . object) -> GetIt();
-#endif
+        return MCScriptObjectGetIt(m_object . object);
     return nil;
 }
 
@@ -1393,7 +1381,7 @@ MCObjectHandle MCExecContext::GetHandleOfCaller(void) const
 	const MCExecContext *t_caller = MCScriptCaller::Get();
 	if (t_caller == nil)
 		t_caller = this;
-	return t_caller->GetObject()->GetHandle();
+	return MCScriptObjectGetHandle(t_caller->GetObject());
 }
 
 Exec_stat MCExecContext::Catch(uint2 p_line, uint2 p_pos)

@@ -119,7 +119,7 @@ LANGUAGE = re.compile(
     r'|colornames|rgb'
     r'|exec-(value|types|context|traits|keywords|logic|math'
     r'|strings|strings-chunk|array|filters|datetime))\.(cpp|h)$|^exec\.cpp$'
-    r'|^(newobj|scriptcalls)\.h$')
+    r'|^(newobj|scriptcalls|scriptobject)\.h$')
 # and what every part of the engine may include
 SHARED = re.compile(r'^(prefix|globdefs|filedefs|objdefs|parsedef|typedefs'
                     r'|sysdefs|util|mcutility|osspec|mcio|mcstring|mcsemaphore'
