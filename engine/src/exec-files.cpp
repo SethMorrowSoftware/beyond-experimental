@@ -1489,13 +1489,30 @@ void MCFilesExecPerformWait(MCExecContext &ctxt, int4 p_index, real8 &x_duration
 
 static void MCFilesPutBack(IO_handle p_stream, const byte_t *p_bytes, uint4 p_count);
 
+// OXT-Beyond: the bytes that one codepoint was in the stream, for when it goes back there.
+//   (Encoded again it can have more or fewer: a damaged letter is read as a sign that has
+//   three. One of UTF-8 has up to six, and it can be in two halves.)
+struct MCFilesBytesRead
+{
+    byte_t bytes[12];
+    uint4 count = 0;
+
+    void Add(const byte_t *p_bytes, uint4 p_count)
+    {
+        MCAssert(count + p_count <= sizeof(bytes));
+        memcpy(bytes + count, p_bytes, p_count);
+        count += p_count;
+    }
+};
+
 // Reads from the stream a codeunit and put it back in the end of the mutable buffer x_buffer
 // For a UTF-8 character, it might read more than one codepoint, the number of codeunit read is returned
 // SN-2014-06-18 [[ Bug 12538 ]] Read from process until empty
 // Added p_empty_allowed, to allow a read to fail in case we read 'until empty'
-uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_t p_encoding, bool p_empty_allowed, real8 &x_duration, IO_handle p_stream, MCStringRef x_buffer, IO_stat &r_stat)
+uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_t p_encoding, bool p_empty_allowed, real8 &x_duration, IO_handle p_stream, MCStringRef x_buffer, MCFilesBytesRead &r_bytes, IO_stat &r_stat)
 {
     uint4 t_codeunit_added = 0;
+    r_bytes . count = 0;
 
 	do
 	{
@@ -1640,7 +1657,10 @@ uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_
 					// OXT-Beyond: in a browser it was lost, as a file there
 					//   takes nothing back (MCFilesPutBack)
 					if (r_stat == IO_NORMAL)
-						MCFilesPutBack(p_stream, t_bytes . Bytes() + t_bytes_read - 1, 1);
+					{
+						t_bytes_read--;
+						MCFilesPutBack(p_stream, t_bytes . Bytes() + t_bytes_read, 1);
+					}
 				}
             }
             // SN-2014-12-02: [[ Bug 14135 ]] Do not wait if reading empty may occur
@@ -1651,6 +1671,9 @@ uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_
 		default:
 			r_stat = IO_ERROR;
 		}
+
+		if (t_codeunit_added != 0)
+			r_bytes . Add(t_bytes . Bytes(), t_bytes_read);
 	}
     // SN-2014-06-18 [[ Bug 12538 ]] Read from process until empty
     // We only read once in case the reading is allowed to return empty
@@ -1670,15 +1693,17 @@ uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_
  */
 // SN-2014-06-18 [[ Bug 12538 ]] Read from process until empty
 // Added p_empty_allowed, to allow a read to fail in case we read 'until empty'
-bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_encoding, bool p_empty_allowed, intenum_t p_file_unit, uint4 p_last_boundary, real8 &x_duration, IO_handle x_stream, MCStringRef x_buffer, uint4 &r_new_boundary, IO_stat &r_stat)
+// OXT-Beyond: x_behind are the bytes of what x_buffer has behind the boundary
+bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_encoding, bool p_empty_allowed, intenum_t p_file_unit, uint4 p_last_boundary, real8 &x_duration, IO_handle x_stream, MCStringRef x_buffer, MCFilesBytesRead &x_behind, uint4 &r_new_boundary, IO_stat &r_stat)
 {
     switch (p_file_unit)
     {
     case FU_CODEUNIT:
-        if (!MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, r_stat))
+        if (!MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, x_behind, r_stat))
             return false;
 
         r_new_boundary = MCStringGetLength(x_buffer);
+        x_behind . count = 0;
         break;
 
     case FU_CODEPOINT:
@@ -1686,7 +1711,7 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
                 || MCStringIsEmpty(x_buffer))
         {
             // We are at the beginning of a char
-            if (!MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, r_stat))
+            if (!MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, x_behind, r_stat))
                 return false;
         }
         if (MCUnicodeCodepointIsHighSurrogate(MCStringGetCharAtIndex(x_buffer, p_last_boundary)))
@@ -1694,7 +1719,7 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
             // Having a lead surrogate in the end, we need to read the next codeunit of the codepoint
             // (UTF-8 and UTF-32 give both at once.)
             if (MCStringGetLength(x_buffer) - p_last_boundary == 1)
-                MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, r_stat);
+                MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, x_buffer, x_behind, r_stat);
 
             // OXT-Beyond: the two cases were the wrong way round, and there was
             //   none for a codepoint whose two codeunits came at once. Its end
@@ -1711,6 +1736,9 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
         else
             // No lead/trail surrogate pair loaded - but up to 2 codeunit from UTF-8
             r_new_boundary = MCStringGetLength(x_buffer);
+
+        if (r_new_boundary == MCStringGetLength(x_buffer))
+            x_behind . count = 0;
 
         break;
     case FU_CHARACTER:
@@ -1731,7 +1759,7 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
         
         while(true)
         {
-            uint4 t_codeunit_read = MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, *t_read_buffer, r_stat);
+            uint4 t_codeunit_read = MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, *t_read_buffer, x_behind, r_stat);
 
             if (!t_codeunit_read)
             {
@@ -1761,13 +1789,33 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
             //   and its skin colour came apart.
             if (t_codeunit_read == 1
                     && MCUnicodeCodepointIsHighSurrogate(MCStringGetCharAtIndex(*t_read_buffer, MCStringGetLength(*t_read_buffer) - 1)))
-                t_codeunit_read += MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, *t_read_buffer, r_stat);
+            {
+                MCFilesBytesRead t_bytes;
+                uindex_t t_length = MCStringGetLength(*t_read_buffer);
+                uint4 t_next_read = MCFilesExecPerformReadCodeUnit(ctxt, p_index, p_encoding, p_empty_allowed, x_duration, x_stream, *t_read_buffer, t_bytes, r_stat);
+                if (t_next_read == 1
+                        && MCUnicodeCodepointIsLowSurrogate(MCStringGetCharAtIndex(*t_read_buffer, t_length)))
+                {
+                    t_codeunit_read = 2;
+                    x_behind . Add(t_bytes . bytes, t_bytes . count);
+                }
+                else if (t_next_read != 0)
+                {
+                    // (a first half alone: what follows it is a codepoint of its own)
+                    if (!MCStringRemove(*t_read_buffer, MCRangeMake(t_length, t_next_read)))
+                        return false;
+                    MCFilesPutBack(x_stream, t_bytes . bytes, t_bytes . count);
+                }
+            }
 
             MCRange t_cu_range, t_char_range;
             t_cu_range = MCRangeMake(0, MCStringGetLength(*t_read_buffer));
             MCStringUnmapIndices(*t_read_buffer, kMCCharChunkTypeGrapheme, t_cu_range, t_char_range);
 
-            if (t_char_range . length > 1)
+            // OXT-Beyond: something has to come before it. (The codeunits of a number that
+            //   is too high for a codepoint are not one char, but nothing is before them.)
+            if (t_char_range . length > 1
+                    && MCStringGetLength(*t_read_buffer) > t_codeunit_read)
             {
                 // We append the reading buffer MINUS the initial codeunits
                 MCAutoStringRef t_new_codeunits;
@@ -1778,6 +1826,11 @@ bool MCFilesExecPerformReadChunk(MCExecContext &ctxt, int4 p_index, intenum_t p_
                 // The last codeunit is now on part of a new character:
                 //  we can end here the loop, and appendmust end now the loop and mark the position
                 r_new_boundary = MCStringGetLength(x_buffer) - t_codeunit_read;
+
+                // OXT-Beyond: this one can be read yet, also when the text ended in the
+                //   middle of it
+                if (r_stat == IO_EOF)
+                    r_stat = IO_NORMAL;
                 break;
             }
         }
@@ -1804,18 +1857,6 @@ static void MCFilesPutBack(IO_handle p_stream, const byte_t *p_bytes, uint4 p_co
 
     if (t_left == p_count && p_count > 0)
         MCS_seek_cur(p_stream, -(int64_t)p_count);
-}
-
-// The same for units of text that were read in an encoding. (What was no UTF-8 goes
-// back as the letter that it was read as.)
-static void MCFilesPutBackText(IO_handle p_stream, intenum_t p_encoding, MCStringRef p_text, uindex_t p_from)
-{
-    MCAutoStringRef t_text;
-    MCAutoDataRef t_bytes;
-    if (p_from < MCStringGetLength(p_text)
-            && MCStringCopySubstring(p_text, MCRangeMake(p_from, UINDEX_MAX), &t_text)
-            && MCStringEncode(*t_text, MCS_file_to_string_encoding((MCFileEncodingType)p_encoding), false, &t_bytes))
-        MCFilesPutBack(p_stream, MCDataGetBytePtr(*t_bytes), MCDataGetLength(*t_bytes));
 }
 
 /*
@@ -1846,6 +1887,7 @@ void MCFilesExecPerformReadUnicodeFor(MCExecContext& ctxt, IO_handle p_stream, i
 
     MCAutoStringRef t_output;
     MCStringCreateMutable(0, &t_output);
+    MCFilesBytesRead t_behind;
 
     uint4 t_last_char_boundary = 0;
     uint4 t_progress = 0;
@@ -1858,7 +1900,7 @@ void MCFilesExecPerformReadUnicodeFor(MCExecContext& ctxt, IO_handle p_stream, i
         uint4 t_new_boundary = 0;
         // SN-2014-06-18 [[ Bug 12538 ]] Read from process until empty
         // We need to allow a reading to return nothing, without being stuck in a waiting loop for data
-        if (!MCFilesExecPerformReadChunk(ctxt, p_index, p_encoding, false, p_unit_type, t_last_char_boundary, t_duration, p_stream, *t_output, t_new_boundary,t_stat))
+        if (!MCFilesExecPerformReadChunk(ctxt, p_index, p_encoding, false, p_unit_type, t_last_char_boundary, t_duration, p_stream, *t_output, t_behind, t_new_boundary, t_stat))
             // An error occurred during the reading
             break;
 
@@ -1869,7 +1911,7 @@ void MCFilesExecPerformReadUnicodeFor(MCExecContext& ctxt, IO_handle p_stream, i
 
     // OXT-Beyond: where a char ends is seen when the next one has begun. That one
     //   was dropped, so each read left out a letter of the text.
-    MCFilesPutBackText(p_stream, p_encoding, *t_output, t_last_char_boundary);
+    MCFilesPutBack(p_stream, t_behind . bytes, t_behind . count);
 
     if (!MCStringCopySubstring(*t_output, MCRangeMake(0, t_last_char_boundary), r_output))
         r_stat = IO_ERROR;
@@ -1949,6 +1991,7 @@ void MCFilesExecPerformReadTextUntil(MCExecContext& ctxt, IO_handle p_stream, in
     MCStringNormalizedCopyNFC(p_sentinel, &t_norm_sent);
 
     MCAutoArray<unichar_t> t_norm_buf;
+    MCFilesBytesRead t_behind;
     
     // SN-2014-06-18 [[ Bug 12538 ]] Read from process until empty
     // We want to shortcut the waiting loop in case we accept that the reading returns empty
@@ -1958,7 +2001,7 @@ void MCFilesExecPerformReadTextUntil(MCExecContext& ctxt, IO_handle p_stream, in
     while (p_count)
     {
         uint4 t_new_char_boundary = 0;
-        if (!MCFilesExecPerformReadChunk(ctxt, p_index, p_encoding, t_empty_allowed, FU_CODEPOINT, t_last_char_boundary, t_duration, p_stream, *t_output, t_new_char_boundary, t_stat))
+        if (!MCFilesExecPerformReadChunk(ctxt, p_index, p_encoding, t_empty_allowed, FU_CODEPOINT, t_last_char_boundary, t_duration, p_stream, *t_output, t_behind, t_new_char_boundary, t_stat))
             // error occurred while reading a codepoint
             break;
 
