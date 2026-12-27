@@ -1748,17 +1748,25 @@ public class Engine extends View implements EngineApi
 				forgetWorkareas();
 			t_rect = getWorkarea(true, w, h);
 		}
-		else if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_keyboard, t_insets_say))
+		else
 		{
-			// OXT-Beyond: every other size of the window (StackSize)
-			forgetWorkareas();
-			if (t_keyboard)
+			// OXT-Beyond: every other size of the window (StackSize). Where it is
+			// known what the keyboard takes of the view, the stack has the height
+			// without that, also when the bars come or go while the keyboard shows
+			int t_keyboard_height = t_keyboard ? LiveCodeActivity.keyboardHeight() : 0;
+			boolean t_covered = t_keyboard_height < 0;
+			if (!t_covered)
+				h += t_keyboard_height;
+			if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_covered, t_insets_say))
 			{
-				int t_keyboard_height = LiveCodeActivity.keyboardHeight();
-				t_guessed = t_keyboard_height < 0;
-				h = m_stack_size.heightWithoutKeyboard(h, t_window_height, t_keyboard_height);
+				forgetWorkareas();
+				if (t_covered)
+				{
+					t_guessed = true;
+					h = m_stack_size.heightWithoutKeyboard(h, t_window_height);
+				}
+				t_rect = setWorkarea(w, h);
 			}
-			t_rect = setWorkarea(w, h);
 		}
 		
 		m_keyboard_sizechange = m_orientation_sizechange = false;

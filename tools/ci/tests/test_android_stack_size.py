@@ -49,14 +49,14 @@ class StackSizeDriver
             int w = t_in.nextInt(), h = t_in.nextInt(), ww = t_in.nextInt(), wh = t_in.nextInt();
             boolean t_keyboard = t_in.nextBoolean(), t_by_insets = t_in.nextBoolean();
             int t_keyboard_height = t_in.nextInt();
-            if (t_turn || t_size.changes(w, h, ww, wh, t_keyboard, t_by_insets))
+            boolean t_covered = !t_turn && t_keyboard && t_keyboard_height < 0;
+            if (!t_turn && t_keyboard && !t_covered)
+                h += t_keyboard_height;
+            if (t_turn || t_size.changes(w, h, ww, wh, t_covered, t_by_insets))
             {
-                boolean t_guessed = false;
-                if (!t_turn && t_keyboard)
-                {
-                    t_guessed = t_keyboard_height < 0;
-                    h = t_size.heightWithoutKeyboard(h, wh, t_keyboard_height);
-                }
+                boolean t_guessed = t_covered;
+                if (t_covered)
+                    h = t_size.heightWithoutKeyboard(h, wh);
                 t_width = w;
                 t_height = h;
                 t_size.set(w, h, ww, wh, t_guessed);
@@ -160,6 +160,15 @@ class StackSizes(unittest.TestCase):
         self.assertEqual(self.sizes(True, *steps)[2:], [view(self.OPENED, 0, 260)] * 2)
         self.assertEqual(self.sizes(False, *steps)[2:], [view(self.OPENED), view(self.OPENED, 0, 260)])
 
+    def test_the_bars_change_while_the_keyboard_shows(self):
+        # where it is known how high the keyboard is, at once (seen on Android
+        # 16, as a foldable was opened: the bars came after its window); else
+        # when it goes
+        steps = (('turn', self.PHONE), ('size', self.PHONE, KEYBOARD), ('size', self.OPENED, 700, 184),
+                 ('size', self.OPENED, 700), ('size', self.OPENED, 650), ('size', self.OPENED))
+        self.assertEqual(self.sizes(True, *steps)[2:], [view(self.OPENED, 0, 184)] + [view(self.OPENED)] * 3)
+        self.assertEqual(self.sizes(False, *steps)[-1], view(self.OPENED))
+
     def test_the_bars_change(self):
         # the navigation bar becomes a line, and a bar again
         low, high = (('size', self.PHONE, 0, bars) for bars in (100, BARS))
@@ -211,8 +220,9 @@ class StackSizeInTheEngine(unittest.TestCase):
         code = ' '.join(re.sub(r'//[^\n]*', '', changed).split())
         # the first size and a turn as before, then every other
         self.assertIn('if ((oldw == 0 && oldh == 0) || m_orientation_sizechange) {', code)
-        self.assertIn('else if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_keyboard, t_insets_say))',
-                      code)
+        self.assertIn('else { int t_keyboard_height = t_keyboard ? LiveCodeActivity.keyboardHeight() : 0; '
+                      'boolean t_covered = t_keyboard_height < 0; if (!t_covered) h += t_keyboard_height; '
+                      'if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_covered, t_insets_say))', code)
         # a keyboard is what takes something of the window
         self.assertIn('t_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime()) && '
                       't_insets.getInsets(WindowInsets.Type.ime()).bottom > 0;', code)
