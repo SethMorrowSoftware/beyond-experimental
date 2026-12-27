@@ -96,6 +96,29 @@ def start_xvfb(width, height):
     return proc, ':' + number.decode().strip()
 
 
+def start_window_manager(command, env):
+    """The process of a window manager that is ready. One that comes when the
+    engine's windows are there already takes the keyboard from them for a
+    moment, and the program gets a suspend and a resume. (xfwm4 was not ready
+    after two seconds on a busy machine, 2026-12-27.) It is ready when it says
+    so on the screen, as the window managers of all desktops do."""
+    proc = subprocess.Popen(command, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    end = time.time() + 30
+    while True:
+        said = subprocess.run(['xprop', '-root', '_NET_SUPPORTING_WM_CHECK'], env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, timeout=30).stdout
+        if b'0x' in said:
+            break
+        if proc.poll() is not None or time.time() > end:
+            proc.kill()
+            proc.wait()
+            raise RuntimeError('%s did not start' % command[0])
+        time.sleep(0.1)
+    # (it looks at the windows that are there right after that)
+    time.sleep(1)
+    return proc
+
+
 def start_xsettingsd(display_name, scale, work):
     """An XSETTINGS manager publishing the desktop's window scale, as GNOME's
     gsd-xsettings does"""

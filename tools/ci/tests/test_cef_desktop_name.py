@@ -107,8 +107,10 @@ class Sources(unittest.TestCase):
     def test_cef_starts_with_the_name_hidden_in_both_browsers(self):
         for path in ('libbrowser/src/libbrowser_cef.cpp', 'revbrowser/src/cefbrowser.cpp'):
             text = code(read(*path.split('/')))
-            self.assertIn('#if defined(__linux__)\n#include "libbrowser_cef_desktop_lnx.h"\n#endif', text, path)
+            self.assertRegex(text, r'#if defined\(__linux__\)\n(#include "\w+\.h"\n)*'
+                                   r'#include "libbrowser_cef_desktop_lnx\.h"\n(#include "\w+\.h"\n)*#endif', path)
             block = ('#if defined(__linux__)\n\t\t{\n\t\t\tMCCefLinuxDesktopNameHider t_no_desktop_name;\n'
+                     '\t\t\tMCCefLinuxShortTempFolder t_short_temp_folder;\n'
                      '\t\t\tt_success = CefInitialize(t_args, t_settings, t_app, nil);\n\t\t}\n'
                      '#else\n\t\tt_success = CefInitialize(t_args, t_settings, t_app, nil);\n#endif')
             self.assertIn(block, text, path)
