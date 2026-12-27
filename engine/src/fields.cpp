@@ -770,6 +770,20 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 	MCParagraph *pgptr;
 	pgptr = verifyindices(toppgptr, si, ei);
 
+	// OXT-Beyond: the range ends where the text ends, at the latest. The
+	// paragraphs are a ring, so a range that went further went on with the
+	// first of them: it was joined to the last one and deleted, and the field
+	// went on with what it had deleted (the script editor's "_internal script
+	// replace", given one character more than there is).
+	if (ei > pgptr->gettextlength())
+	{
+		findex_t t_end;
+		t_end = pgptr->gettextlengthcr();
+		for (MCParagraph *t_next = pgptr->next(); t_next != toppgptr && t_end <= ei; t_next = t_next->next())
+			t_end += t_next->gettextlengthcr();
+		if (ei >= t_end)
+			ei = t_end - 1;
+	}
 
 	// MW-2013-10-24: [[ FasterField ]] If affect_many is true then multiple
 	//   paragraphs have been affected, so we need to redraw everything below
