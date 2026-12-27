@@ -310,6 +310,8 @@ The parser's tests are files there too (`parser/define.parsertest`), and the nam
 
 A test fails when memcheck reports anything at all, even when the test itself passes. The report says where the memory was used, and where it was freed or left without a value.
 
+While the engine runs under memcheck, or is built with ASan, it does not keep freed values and handler frames for the next ones (`MCMemoryIsWatched` in `libfoundation/include/foundation.h`). Otherwise it does, and a use of one that was freed would not be seen.
+
 ### AddressSanitizer
 
 To run the tests on an ASan engine on Linux, configure as for any build, then build the standalone engine and those externals with ASan, from the checkout:

@@ -1145,6 +1145,14 @@ template <typename T> void inline MCMemoryReinit(T& p_object)
     new (&p_object) T();
 }
 
+// OXT-Beyond: whether a tool watches what the program does with its memory:
+// valgrind's memcheck, or AddressSanitizer in a program that was built with
+// it. Such a tool sees a use of a freed block only when the block was given
+// back to the system. So what keeps freed blocks for the next ones of their
+// kind (the pools of values, the engine's frames) keeps none when this is
+// true.
+bool MCMemoryIsWatched(void);
+
 extern "C" {
 
 ////////////////////////////////////////////////////////////////////////////////

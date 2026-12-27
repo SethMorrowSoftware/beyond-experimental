@@ -176,6 +176,7 @@ void X_clear_globals(void)
 	MCExitToTop::SetAsked(false);
 	MCErrorDialogsSetLocked(false);
 	MCFastPathsInitialize();
+	MCFrameInitialize();
 	MCMessagesSetLocked(false);
 	MCThemeClear();
 

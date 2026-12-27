@@ -66,6 +66,10 @@ void MCFastPathsInitialize(void);
 void *MCFrameAllocate(size_t p_size);
 void MCFrameDeallocate(void *p_block, size_t p_size);
 
+// Called on the engine's thread as it starts: with a tool that watches the
+// memory (MCMemoryIsWatched) no block is kept.
+void MCFrameInitialize(void);
+
 // Return the blocks cached by the calling thread to the heap. A worker thread
 // calls this as it exits.
 void MCFrameDrainForThread(void);

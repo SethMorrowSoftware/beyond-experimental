@@ -4,4 +4,5 @@
 - Scripts: a `define` with nothing after it always gives the error that a name is missing. Which error it gave was left to chance (oxt-beyond/beyond-experimental-dev#NNN)
 - Time zone library: a time that the system writes for it has all its room. The last 20 bytes of each were written behind it. Every zone gives the times it gave (oxt-beyond/beyond-experimental-dev#NNN)
 - With `acceleratedRendering`, the opaque parts of a layer are copied, not mixed with what they cover, which takes half the time. The pixels are the same (oxt-beyond/beyond-experimental-dev#NNN)
+- Tests: under valgrind, and in a build with AddressSanitizer, the engine keeps no freed values and handler frames for the next ones, so that a use of one that was freed is seen. It is as it was in every other build (oxt-beyond/beyond-experimental-dev#NNN)
 - Tests: `tools/ci/memcheck_tests.py` takes whole folders, the parser's tests and the extensions' own, runs the tests of a file in one engine and those that need windows on a screen, and fails on anything that memcheck reports (oxt-beyond/beyond-experimental-dev#NNN)

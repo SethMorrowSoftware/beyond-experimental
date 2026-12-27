@@ -181,3 +181,28 @@ TEST(memory, auto_malloc_pointer_holds_a_record)
     t_record->value = 2.5;
     EXPECT_EQ((*t_record)->value, 2.5);
 }
+
+// OXT-Beyond: a freed value waits in a pool for the next one of its type, and
+// while it waits its memory is still the program's. So a tool that looks for
+// uses of freed memory could see none of a value: with one, no pool takes any.
+TEST(memory, freed_values_are_kept_unless_the_memory_is_watched)
+{
+    MCNumberRef t_number;
+    ASSERT_TRUE(MCNumberCreateWithReal(1.5, t_number));
+    const void *t_freed = t_number;
+    MCValueRelease(t_number);
+
+    ASSERT_TRUE(MCNumberCreateWithReal(2.5, t_number));
+    EXPECT_EQ(t_number == t_freed, !MCMemoryIsWatched());
+    MCValueRelease(t_number);
+}
+
+#ifdef __SANITIZE_ADDRESS__
+TEST(memory, a_use_of_a_freed_value_is_seen)
+{
+    MCNumberRef t_number;
+    ASSERT_TRUE(MCNumberCreateWithReal(1.5, t_number));
+    MCValueRelease(t_number);
+    EXPECT_DEATH(MCNumberFetchAsReal(t_number), "heap-use-after-free");
+}
+#endif

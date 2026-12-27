@@ -82,6 +82,18 @@ struct MCFrameBlockList
 // Zero-initialised for each thread, so no set-up is needed.
 static thread_local MCFrameBlockList s_frame_blocks[kMCFrameBlockListCount];
 
+// A tool that watches the memory sees no use of a block while it waits here
+// for the next frame. With one, each list counts as full from the start, so
+// that a block goes back to the heap as it is freed.
+void MCFrameInitialize(void)
+{
+    if (!MCMemoryIsWatched())
+        return;
+    
+    for(size_t i = 0; i < kMCFrameBlockListCount; i++)
+        s_frame_blocks[i].count = kMCFrameBlockListLimit;
+}
+
 void *MCFrameAllocate(size_t p_size)
 {
     if (p_size > kMCFrameBlockMaxSize)

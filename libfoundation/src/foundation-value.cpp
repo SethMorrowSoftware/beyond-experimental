@@ -21,10 +21,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <foundation.h>
 #include <foundation-auto.h>
 
-#ifdef HAVE_VALGRIND
-#  include <valgrind/memcheck.h>
-#endif /* HAVE_VALGRIND */
-
 #include "foundation-private.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -532,7 +528,8 @@ struct __MCFreedValue: public __MCValue
 struct MCValuePool
 {
     __MCFreedValue *values;
-    uindex_t count;
+    // OXT-Beyond: how many more values it takes
+    uindex_t room;
 };
 static MCValuePool *s_value_pools;
 
@@ -545,26 +542,16 @@ bool __MCValueCreate(MCValueTypeCode p_type_code, size_t p_size, __MCValue*& r_v
 	
     // MW-2014-03-21: [[ Faster ]] If we are pooling this typecode, and the
     //   pool isn't empty grab the ptr from there.
-    if (p_type_code <= kMCValueTypeCodeList && s_value_pools[p_type_code] . count > 0)
+    if (p_type_code <= kMCValueTypeCodeList && s_value_pools[p_type_code] . values != nil)
     {
         t_value = s_value_pools[p_type_code] . values;
-
-#ifdef HAVE_VALGRIND
-		/* Valgrind support */
-		/* Verify that the next buffer in the free list has actually
-		 * been previously allocated to us and we're allowed to use
-		 * it.  The first few bytes of the buffer should contain the
-		 * address of the following buffer (if there is one). */
-		VALGRIND_MAKE_MEM_UNDEFINED(t_value, p_size);
-		VALGRIND_MAKE_MEM_DEFINED(t_value, sizeof (__MCFreedValue));
-#endif /* HAVE_VALGRIND */
 
         // Check that the value we are about to return has not been corrupted
         // due to a dangling reference.
         MCAssert(((__MCFreedValue *)t_value) -> references == 0 &&
                  ((__MCFreedValue *)t_value) -> flags == UINT32_MAX);
         
-        s_value_pools[p_type_code] . count -= 1;
+        s_value_pools[p_type_code] . room += 1;
         s_value_pools[p_type_code] . values = ((__MCFreedValue *)t_value) -> next;
         MCMemoryClear(t_value, p_size);
 	}
@@ -758,31 +745,11 @@ void __MCValueDestroy(__MCValue *self, __MCNestedValues *x_nested)
 
     // MW-2014-03-21: [[ Faster ]] If we are pooling this typecode, and the
     //   pool isn't full, add it to the pool.
-    if (t_code <= kMCValueTypeCodeList && s_value_pools[t_code] . count < 32)
+    if (t_code <= kMCValueTypeCodeList && s_value_pools[t_code] . room > 0)
     {
-        s_value_pools[t_code] . count += 1;
+        s_value_pools[t_code] . room -= 1;
         ((__MCFreedValue *)self) -> next = s_value_pools[t_code] . values;
         s_value_pools[t_code] . values = (__MCFreedValue *)self;
-
-#ifdef HAVE_VALGRIND
-		/* Valgrind support */
-		/* Mark the pooled buffer as inaccessible. If anything tries
-		 * to access it, Valgrind will log an error message. */
-		size_t t_size;
-		switch (t_code)
-		{
-		case kMCValueTypeCodeNull:    t_size = sizeof(__MCNull);    break;
-		case kMCValueTypeCodeBoolean: t_size = sizeof(__MCBoolean); break;
-		case kMCValueTypeCodeNumber:  t_size = sizeof(__MCNumber);  break;
-		case kMCValueTypeCodeName:    t_size = sizeof(__MCName);    break;
-		case kMCValueTypeCodeString:  t_size = sizeof(__MCString);  break;
-		case kMCValueTypeCodeData:    t_size = sizeof(__MCData);    break;
-		case kMCValueTypeCodeArray:   t_size = sizeof(__MCArray);   break;
-		case kMCValueTypeCodeList:    t_size = sizeof(__MCList);    break;
-		default:                      MCUnreachable();
-		}
-		VALGRIND_MAKE_MEM_NOACCESS(self, t_size);
-#endif /* HAVE_VALGRIND */
 
 		return;
     }
@@ -1261,6 +1228,12 @@ bool __MCValueInitialize(void)
 {
     if (!MCMemoryNewArray(kMCValuePoolCount, s_value_pools))
         return false;
+
+    // OXT-Beyond: a pool takes 32 values. None when a tool watches the memory,
+    // which would see no use of a freed value while it is here.
+    if (!MCMemoryIsWatched())
+        for(uindex_t i = 0; i < kMCValuePoolCount; i++)
+            s_value_pools[i] . room = 32;
     
 	if (!__MCValueCreate(kMCValueTypeCodeNull, kMCNull))
 		return false;
@@ -1299,20 +1272,12 @@ void __MCValueFinalize(void)
     // Make sure to delete the value pools last, as they need to be around until
     // all other valuerefs have been deleted.
     for(uindex_t i = 0; i < kMCValuePoolCount; i++)
-        while(s_value_pools[i] . count > 0)
+        while(s_value_pools[i] . values != nil)
         {
             __MCFreedValue *t_value;
             t_value = s_value_pools[i] . values;
             
-#ifdef HAVE_VALGRIND
-			/* Valgrind support */
-			/* The first few bytes of the buffer actually contain the
-			 * address of the following buffer. */
-			VALGRIND_MAKE_MEM_DEFINED(t_value, sizeof (__MCFreedValue));
-#endif /* HAVE_VALGRIND */
-            
 			s_value_pools[i] . values = t_value -> next;
-			s_value_pools[i] . count -= 1;
             MCMemoryDelete(t_value);
         }
 	MCMemoryDeleteArray(s_value_pools);
