@@ -1,7 +1,7 @@
 # Engine stabilization and modernization plan
 
 Status: **in progress**, in OXT-Beyond Experimental first  
-Written: 27 September 2026. Brought up to date: 26 December 2026  
+Written: 27 September 2026. Brought up to date: 27 December 2026  
 Scope: the engine (`engine/`) and the libraries right under it, on every
 platform OXT-Beyond is built for  
 First rule: **old stacks keep working, and scripts keep getting the results
@@ -40,9 +40,11 @@ describes the steps; it does not start them.
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
 | Linux with GTK 3 | A second build of the engine beside the GTK 2 one, which stays the default; both go through the same checks, and a script gets the same from both: section 2.4 | Done ([#16](https://github.com/oxt-beyond/beyond-experimental-dev/pull/16) of the development repository); a second download beside the GTK 2 one after 0.2.9-experimental.1, to be tried in a release |
 | C++17 | The engine, its externals and the libraries in them are compiled as C++17 on every platform, as libFoundation was; scripts get the same: section 2.6 | Done ([#20](https://github.com/oxt-beyond/beyond-experimental-dev/pull/20) of the development repository) |
-| The state that all of the engine shares | 269 of 306 global variables have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, the template objects, the way of every message, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository), but for 37 |
+| What no test runs | A tool that says which lines and functions of the engine the tests run, and about 240 more script tests of what they did not: 73% of 156,000 lines after 69%. The IDE's own tests run in an engine that checks its memory. 16 old faults that this showed are fixed: section 6, Phase 1 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| What needs what | A map of what each source file of the engine uses of the others, and a check that it gets no worse: section 7 | Done ([#NNN](https://github.com/oxt-beyond/beyond-experimental-dev/pull/NNN) of the development repository) |
+| The state that all of the engine shares | 269 of 306 global variables have an owner, are constants or are gone: what scripts set, the mouse and the keys, menus, cursors, dragging, the clipboards, the paint tools, fields, the template objects, the way of every message, the look, the start and the end, and more; the old faults that the tests showed fixed: section 2.7 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository), but for 37 |
 
-Sections 2.2 to 2.4 and 2.6 are steps of their own beside these. Phases 0 to 2 of the
+Section 2.9 has the steps that come next. Sections 2.2 to 2.4 and 2.6 are steps of their own beside these. Phases 0 to 2 of the
 work programme (section 6) are done, Phase 3 has its first three pieces, Phase 4 is
 under way and Phase 6 has its old libraries, and nothing of Phase 5 has begun.
 
@@ -720,10 +722,36 @@ last errors; and at the end the dispatcher and the screen, which 70 and 156 file
 
 | What | When | What it means here |
 | --- | --- | --- |
+| [GNOME 50](https://www.theregister.com/2026/03/19/gnome_50/) and [KDE Plasma 6.8](https://blogs.kde.org/2025/11/26/going-all-in-on-a-wayland-future/) have no X11 session any more | Now | The engine runs in their Wayland sessions through XWayland. `import snapshot` of the screen gives a black picture there, and no error: section 2.9, step 2 |
+| macOS 27 gives an app that asks for the screen in the old way [a gray picture](https://developer.apple.com/forums/thread/849969) | Now, as others report it; not tried here | The same step |
+| Google Play takes only apps that [fill the screen of a foldable in every position and every size of window](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) | April 2027 | Section 2.9, step 1 |
 | GTK 2 leaves Debian | Debian 14, expected in the middle of 2027 | Section 2.4 |
+| Google Play wants apps that are made for [Android 17](https://developer.android.com/about/versions/17/behavior-changes-17) | August 2027 | An app cannot fix its orientation on a large screen, and asks before it talks to the local network: section 2.9, step 4 |
+| Windows 11 [turns VBScript off](https://techcommunity.microsoft.com/blog/windows-itpro-blog/vbscript-deprecation-frequently-asked-questions/4581478) | 2027 | `do ... as "VBScript"` can no longer work where it is off. What a script gets then has not been tried; the dictionary should say so |
+| [macOS 28 runs no Intel programs](https://developer.apple.com/news/?id=w5ngl9k2) | Autumn 2027 | Standalones that were built for Intel alone stop. Those with both halves go on |
 | GitHub's last Intel Mac runner, `macos-15-intel` | Autumn 2027 ([GitHub](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/)) | The Intel half of the Mac app would be built and tested on Apple Silicon only, through Rosetta, or on a Mac of our own |
 | Microsoft's support of the Visual Studio 2022 compiler ends | [13 January 2032](https://learn.microsoft.com/en-us/lifecycle/faq/visual-c-faq) | The same move again, with the checks of section 2.3 already there |
 | Carbon's file calls leave macOS | No date | Lists on FAT and network disks, a few special folders, and resources: section 2.1 |
+
+### 2.9 The next wave, in order
+
+First what has a date (section 2.8), then the inside of the engine.
+
+1. **Android follows every size of its window.** The engine hears of a turn of the
+   screen, but not of a phone that is unfolded, of two apps side by side or of a
+   window that is dragged larger. First comes a check on the emulator that folds,
+   splits and turns the screen; then the stack is told of each size, as it is told of
+   a turn today.
+2. **Pictures of the screen** on macOS 27 and in Wayland sessions, through what each
+   system gives for it now. Where a system asks the user first, a script gets that
+   answer, and not a black picture.
+3. **GTK 3 as Linux's default**, once a release has offered both (section 2.4).
+4. **Android 17**: what an app made for it is no longer allowed.
+5. **The knot, one part at a time** (section 7). Files, sockets, sound and times come
+   first, as they need only 26 things of the rest. From then on the check of what
+   needs what is part of every build.
+6. **All along:** a part gets its tests before it is changed; functions that nothing
+   calls go; and the compilers' warnings get fewer.
 
 ## 3. Purpose
 
@@ -818,6 +846,17 @@ Know what ships, and stop the debt from growing.
   all three platforms' tests.
 * **Done last** (section 2.5): tests of how an engine starts and ends, and of the
   message path when scripts fail.
+* **Done:** what the tests do not run (oxt-beyond/beyond-experimental-dev#NNN).
+  `engine_coverage.py` puts together what all suites run of an engine that counts
+  (BUILDING.md, "What the tests run"). Of the 5,390 functions that a script can reach
+  and that are in use, no test ran 667; now it is about 130, nearly all of them for
+  phones, QuickTime or the debugger. The new tests pass in LiveCode 9.6.3's own engine
+  as well, but for the faults that they found. Those were 16, all of LiveCode's own:
+  crashes, letters written past the end of memory, and lines of UTF-16 and UTF-32
+  files that came out as other letters.
+* **Done:** the IDE's own tests in an engine built with AddressSanitizer: three faults
+  in the script editor's own functions. **Next:** the same every night, as for the
+  standalone and server engines.
 
 ### Phase 2: seams, without changing behavior
 
@@ -991,6 +1030,19 @@ platform adapters (Windows, macOS, Linux, Android, web)
 * Who owns what, and what happens on failure, is explicit at each new boundary.
 * Generated files are build outputs, and are not edited.
 
+**How far it is from there.** `engine_links.py` reads the object files of a build and
+says which file uses which function or variable of which other. Of the 315 source files
+of the Linux engine, 240 are one knot: each needs all the others, by way of others. 54
+need nothing of it. Some 90 uses of a function or a variable, each cut at its place,
+would free about 100 files more. The most frequent are the screen (`MCscreen`), the
+result of a command and the handles of objects. `engine-links-baseline.json` holds what
+each part uses of the others today, and the check refuses more.
+
+**Code that is there twice.** Eighteen files have a function once for macOS and once
+for the other systems, in `#if defined(_MACOSX) ... #else`, though both do the same but
+for a few lines. A repair of one of them is easily forgotten in the other. They are made
+one as the parts are taken up.
+
 | Component | Owns | Must not own |
 | --- | --- | --- |
 | Foundation | values, strings, memory helpers, diagnostics primitives | engine globals, UI, OS policy |
@@ -1070,6 +1122,16 @@ Still open:
 
 1. What happens to the Intel Mac tests after autumn 2027 (section 2.8).
 2. Whether more than one engine in a process is a goal. Phase 4 does not need it.
+3. Nine old faults, in LiveCode 9.6.3 too, whose repair gives scripts another answer.
+   Each has a test that says so (`TestAssertBroken`):
+   * `read ... for N chars` from a file that was opened with an encoding loses the letter
+     after them; `sort cards by ...` and `mark cards where ...` stop looking at the first
+     card for which the expression fails, as one without the field;
+   * `the numberFormat` reads back one place short when it has no dot;
+     `measureUnicodeText` measures each byte as a letter; `the xHot` and `the yHot` of an
+     image cannot be set; `answer color` says "Cancel" when a stack stands in for the
+     dialog; `the orientation` of a scrollbar follows its size only once it is drawn; and
+     `export ... with standard palette` uses the picture's own colors.
 
 ## Appendix: the numbers again
 
