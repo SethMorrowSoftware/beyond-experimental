@@ -91,7 +91,8 @@ NOWHERE = '10,700'
 # come. "drag NAME X,Y" moves a window by its title bar and "size NAME X,Y" by its
 # corner, so far; "click NAME X,Y" is a click there in it, and "outside X,Y" one on the
 # screen. "show", "minimize", "maximize", "restore" and "close" with a name are what a
-# taskbar does. The others are those of input_check.py.
+# taskbar does. "quit" is the last one, and "quit LINE" does this line of script first.
+# The others are those of input_check.py.
 TASKBAR = ('show', 'minimize', 'maximize', 'restore', 'close')
 
 
@@ -372,7 +373,19 @@ def scenarios(kind):
         ('a user closes a palette', opened('Main') + make('Palette') + after(['palette ' + PALETTE]) +
          ['close Palette', 'wait 200', 'look']),
     ]
+    # What a window manager hears of the windows when the app ends. (Mutter, GNOME's, crashed when
+    # a window's owner changed at that moment, and in a Wayland session that ends all that is open)
+    if kind.startswith('linux'):
+        quits = opened('Main') + ['do set the backdrop to "blue"', 'look']
+        out += [('the app quits with the backdrop', quits + ['quit']),
+                ('the app takes the backdrop away and quits', quits + ['quit set the backdrop to "none"'])]
     if kind == 'linux-none':
+        # (the other program is one, that takes its time)
+        slow = ', and the window manager is slow'
+        out += [('the app quits with the backdrop' + slow, quits + ['manage', 'quit']),
+                ('the app takes the backdrop away and quits' + slow, quits + [
+                    'manage', 'quit set the backdrop to "none"']),
+                ('the app quits without the backdrop' + slow, opened('Main') + ['look', 'manage', 'quit'])]
         # (a title bar is the window manager's)
         out = [(name, actions) for name, actions in out
                if not any(action.startswith('drag ') for action in actions)]
@@ -529,6 +542,25 @@ class Windows(Input):
         """The other program does it"""
         self.tell(self.lines_of(action))
 
+    def quit(self, first):
+        """What another program hears of Main when a script does this and quits the app"""
+        def quits():
+            try:
+                self.do(first + '\nquit')
+            except Wrong:
+                # (it is gone before it can say that it did this)
+                pass
+        self.tell(['watch Main'])
+        heard = self.tell(['watched'], quits)
+        code = self.engine.wait(20)
+        # (what comes next has an engine of its own)
+        self.test.engine.proc = None
+        said = {'OWNER given': 'the window of Main belongs to another', 'GONE': 'the window of Main is gone',
+                'OWNER taken': 'the window of Main belongs to no other any more',
+                'ASKED': 'the window manager is asked if it is done', 'ANSWERED': 'the app waits until it is',
+                'GROUPS GONE': 'all of the app is gone', 'STAYS': 'something of the app stays'}
+        return ['the app ends with %d' % code] + [said[line] for line in heard if line in said]
+
     def scenario(self, actions):
         """The lines that come for it"""
         self.clear()
@@ -546,6 +578,8 @@ class Windows(Input):
                 self.do('windowCheckLater "%s"' % rest.replace('"', '" & quote & "'))
                 # (it begins when the step is over)
                 time.sleep(0.2)
+            elif word == 'quit':
+                out.append(self.quit(rest))
             else:
                 self.act(action)
         lines = []

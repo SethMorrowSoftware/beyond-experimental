@@ -404,12 +404,13 @@ class Input:
             self.clicked = time.time()
         return int(said[-1].split()[1])
 
-    def tell(self, lines):
-        """The other program does these. What it writes meanwhile, down to "DONE" """
+    def tell(self, lines, meanwhile=lambda: None):
+        """The other program does these (and "meanwhile" is done). What it writes, down to "DONE" """
         before = len(self.other.lines())
         self.other.proc.stdin.write(('\n'.join(lines) + '\nend\n').encode())
         self.other.proc.stdin.flush()
         self.done += 1
+        meanwhile()
         end = time.time() + 30
         while True:
             said = self.other.lines()

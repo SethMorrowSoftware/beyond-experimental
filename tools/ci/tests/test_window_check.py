@@ -184,8 +184,9 @@ class StandIn(wc.Windows):
         self.did.append(script)
         return '\n'.join(self.script) if script == 'say windowCheckGot()' else ''
 
-    def tell(self, lines):
+    def tell(self, lines, meanwhile=lambda: None):
         self.told += lines
+        meanwhile()
         return []
 
     def windows(self):
@@ -237,6 +238,30 @@ class Looks(unittest.TestCase):
                 got = stand_in.scenario(actions)
             self.assertEqual([line for line in got if line in news], comes, (platform, actions))
 
+    def test_what_is_heard_when_the_app_quits(self):
+        class Quits(StandIn):
+            def tell(self, lines, meanwhile=lambda: None):
+                super().tell(lines, meanwhile)
+                self.told.append('and then')
+                return ['OWNER taken', 'ASKED', 'GONE', 'ANSWERED', 'GROUPS GONE', 'DONE 0'] if lines == ['watched'] else []
+
+            def do(self, script):
+                self.told.append(script)
+                if script.endswith('quit'):
+                    self.engine.wait.return_value = 3
+                    raise Wrong('the engine ended with 3')
+        for action, does in (('quit', '\nquit'), ('quit set the backdrop to "none"', 'set the backdrop to "none"\nquit')):
+            stand_in = Quits()
+            stand_in.engine, stand_in.test = mock.Mock(), mock.Mock()
+            with mock.patch.object(wc.time, 'sleep'):
+                self.assertEqual(stand_in.scenario([action]), [
+                    'the app ends with 3', 'the window of Main belongs to no other any more',
+                    'the window manager is asked if it is done', 'the window of Main is gone', 'the app waits until it is',
+                    'all of the app is gone'])
+            # the other program looks before the app quits, and until it has
+            self.assertEqual(stand_in.told[-5:], ['watch Main', 'and then', 'watched', does, 'and then'])
+            # what comes next begins an engine of its own
+            self.assertIsNone(stand_in.test.engine.proc)
 
     def test_a_window_that_comes_a_moment_later(self):
         class Slow(StandIn):
@@ -414,7 +439,8 @@ class Files(unittest.TestCase):
         for platform in PLATFORMS:
             peer = read(os.path.join(CI, PEERS[platform]))
             first = [line.split(' ')[0] for line in wc.Windows.BEFORE.get(platform, [])]
-            for word in ['windows', 'taskbar', 'program'] + first:
+            more = ['watch', 'watched', 'manage'] if platform == 'linux' else []
+            for word in ['windows', 'taskbar', 'program'] + first + more:
                 self.assertIn(written[platform] % word, peer)
         where = {'linux': 'x11_peer.py', 'windows': 'windows_peer.cpp', 'mac': 'mac_insert.mm'}
         for name in where.values():

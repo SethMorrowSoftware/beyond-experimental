@@ -43,8 +43,12 @@ what it takes from it.
       "program TITLE" is about the program that has a window with this title: "windows"
       says which of its windows are on the screen, and "taskbar WHAT TITLE" does what a
       taskbar does with one ("show", "minimize", "maximize", "restore", "close";
-      window_check.py). "panel EDGE X Y WIDTH HEIGHT" is a panel of the desktop at the
-      left, right, top or bottom of a screen, until "no panel" (screen_check.py)
+      window_check.py). "watch TITLE" begins to look at a window, and "watched" says
+      what changed of its owner since, that it is gone, and that the windows are which
+      the groups of its program go by, which it waits for. "manage" lets this program be
+      a slow window manager meanwhile, where there is none. "panel EDGE X Y WIDTH HEIGHT"
+      is a panel of the desktop at the left, right, top or bottom of a screen, until "no
+      panel" (screen_check.py)
 
 HOW is "incr" (sends it in parts, however small it is), "stops" (sends the
 first part and no other), "silent" (never answers) or "refuse". Data over 256 KB
@@ -54,7 +58,8 @@ What happens is written to the output, one line each: "READY", "ASKED form",
 "SENT form bytes", "LOST" (another program took the selection), "GOT bytes in
 parts" ("in 0" when it came at once), "REFUSED", "NO ANSWER", "STATUS
 accept|refuse action", "FINISHED accept|refuse action", "ENTER forms", "LEAVE",
-"DROPPED", "WINDOW" and what is known of it (JSON). Needs python3-xlib.
+"DROPPED", "WINDOW" and what is known of it (JSON), "OWNER given|taken", "GONE",
+"ASKED", "ANSWERED", "GROUPS GONE", "STAYS". Needs python3-xlib.
 """
 
 import json
@@ -377,6 +382,51 @@ class Peer:
                 return window
         raise ValueError('there is no window "%s"' % title)
 
+    def watch(self, title):
+        """Begins to hear of a window's owner, and of when it and the windows are gone that
+        the groups of its program go by"""
+        self.watched = self.named(title)
+        hints = [window.get_wm_hints() for window in self.all_windows() if self.program_of(window) == self.program]
+        self.groups = {hint.window_group.id for hint in hints if hint is not None and hint.window_group}
+        for window in [self.watched] + [self.d.create_resource_object('window', n) for n in self.groups]:
+            window.change_attributes(event_mask=X.PropertyChangeMask | X.StructureNotifyMask)
+
+    def manage(self):
+        """Says that it is a window manager, which knows this question"""
+        self.root.change_attributes(event_mask=X.SubstructureNotifyMask)
+        self.root.change_property(self.atom('_NET_SUPPORTED'), Xatom.ATOM, 32, [self.atom('_NET_REQUEST_FRAME_EXTENTS')])
+
+    def say_watched(self, seconds=10):
+        """What came of these windows, until the last one is gone"""
+        end = time.time() + seconds
+        while self.groups:
+            ev = self.next_event(end)
+            if ev is None:
+                say('STAYS')
+                return
+            if ev.type == X.PropertyNotify and ev.window == self.watched and ev.atom == Xatom.WM_TRANSIENT_FOR:
+                say('OWNER', 'taken' if ev.state == X.PropertyDelete else 'given')
+            elif ev.type == X.DestroyNotify and ev.event == ev.window == self.watched:
+                say('GONE')
+            elif ev.type == X.DestroyNotify and ev.window.id in self.groups:
+                self.groups.remove(ev.window.id)
+            elif ev.type == X.ClientMessage and ev.client_type == self.atom('_NET_REQUEST_FRAME_EXTENTS'):
+                say('ASKED')
+                self.d.flush()
+                time.sleep(0.1)
+                # (what went before it does, and is said before the answer)
+                if self.groups and all(self.is_there(n) for n in self.groups):
+                    say('ANSWERED')
+                ev.window.change_property(self.atom('_NET_FRAME_EXTENTS'), Xatom.CARDINAL, 32, [0, 0, 0, 0])
+        say('GROUPS GONE')
+
+    def is_there(self, number):
+        try:
+            self.d.create_resource_object('window', number).get_attributes()
+            return True
+        except error.XError:
+            return False
+
     def about(self, window):
         """What there is to know of a window, or None when nobody can see it"""
         state = (list(self.get(window, 'WM_STATE')) or [0])[0]
@@ -603,6 +653,12 @@ class Peer:
             self.windows()
         elif word == 'taskbar':
             self.taskbar(*rest.split(' ', 1))
+        elif word == 'watch':
+            self.watch(rest)
+        elif word == 'watched':
+            self.say_watched()
+        elif word == 'manage':
+            self.manage()
         elif word == 'panel':
             edge, *places = rest.split(' ')
             self.panel(edge, *(int(n) for n in places))
