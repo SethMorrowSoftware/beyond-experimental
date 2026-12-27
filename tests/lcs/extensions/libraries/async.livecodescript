@@ -317,13 +317,22 @@ end TestManyJobs
 on TestMessageWaitsForMessages
    -- a job's message is a pending message: it does not interrupt a
    -- handler, and comes where one sent "in 0" would
-   local tJob
+   local tJob, tUntil
    put asyncWriteFile(sFolder & "/waited.txt", "x", "jobDone") into tJob
    wait 300 milliseconds
-   TestAssert "the job is done while the script waits", url ("binfile:" & sFolder & "/waited.txt") is "x"
-   TestAssert "but its message does not come in a wait without messages", sDone[tJob] is empty
-   wait 0 milliseconds with messages
-   TestAssert "it comes in a wait with messages", sDone[tJob]["times"] is 1
+   -- (What it writes can be there before the job is over)
+   put the milliseconds + kWaitSeconds * 1000 into tUntil
+   repeat while asyncStatus(tJob) is not empty and the milliseconds < tUntil
+      wait 5 milliseconds
+   end repeat
+   TestAssertIs "the job is over while the script waits", asyncStatus(tJob), empty
+   TestAssertIs "and wrote its file", url ("binfile:" & sFolder & "/waited.txt"), "x"
+   TestAssertIs "but its message does not come in a wait without messages", sDone[tJob], empty
+   -- (Such a wait sends one message, and another can be due before this one)
+   repeat while sDone[tJob] is empty and the pendingMessages is not empty
+      wait 0 milliseconds with messages
+   end repeat
+   TestAssertIs "it comes in a wait with messages", sDone[tJob]["times"], 1
 end TestMessageWaitsForMessages
 
 on TestMessageGoesToCaller
