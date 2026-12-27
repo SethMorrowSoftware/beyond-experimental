@@ -18,11 +18,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #define __MC_NETWORK_SETTINGS__
 
 // What scripts set for sockets and for URLs. The functions of these global
-// properties, in exec-network.cpp, keep it: the rest of the engine can only read
-// it, here. All of it is on the thread that scripts run on.
+// properties, in exec-network.cpp and exec-security.cpp, change it: the rest of the
+// engine only reads it. All of it is on the thread that scripts run on.
 //
 // A setting begins as it says here, and does so again when an engine starts in a
 // process that had one before (MCNetworkInitialize).
+
+void MCNetworkInitializeSettings(void);
+void MCNetworkFinalizeSettings(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -39,9 +42,21 @@ struct MCConnectionSettings
 
 const MCConnectionSettings& MCNetworkConnectionSettings(void);
 
+void MCNetworkChangeSocketTimeout(real8 p_seconds);
+void MCNetworkChangeAllowDatagramBroadcasts(bool p_value);
+void MCNetworkChangeHttpHeaders(MCStringRef p_value);
+// The string, or nil, is the settings' from then on. It is one that
+// MCStringConvertToCString made (malloc)
+void MCNetworkTakeDefaultInterface(char *p_address);
+
+////////////////////////////////////////////////////////////////////////////////
+
 // The files of the certificates that a secure socket trusts, one on each line,
-// or nil (exec-security.cpp)
+// or nil (the sslCertificates)
 const char *MCSecuritySslCertificates(void);
+
+// (as with MCNetworkTakeDefaultInterface)
+void MCSecurityTakeSslCertificates(char *p_files);
 
 ////////////////////////////////////////////////////////////////////////////////
 

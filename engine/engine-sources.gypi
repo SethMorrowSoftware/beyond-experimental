@@ -521,6 +521,7 @@
 			'src/network-settings.h',
 			'src/pointer-settings.h',
 			'src/files-settings.cpp',
+			'src/network-settings.cpp',
 			'src/exec.cpp',
 			'src/exec-ad.cpp',
 			'src/exec-array.cpp',

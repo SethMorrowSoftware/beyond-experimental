@@ -887,8 +887,8 @@ TEST_F(settings_at_start, the_recordInput)
 	begins_again(MCMultimediaGetRecordInput, MCMultimediaSetRecordInput, "imic");
 }
 
-// Those of sockets and URLs (exec-network.cpp), and of the certificates that a
-// secure one trusts (exec-security.cpp)
+// Those of sockets and URLs, and of the certificates that a secure one trusts
+// (network-settings.cpp)
 
 TEST_F(settings_at_start, how_sockets_are_opened)
 {
