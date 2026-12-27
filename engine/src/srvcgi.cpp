@@ -56,8 +56,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool s_cgi_headers_sent = false;
-
 // The folder of the web server's site.
 static MCStringRef s_cgi_document_root = nil;
 
