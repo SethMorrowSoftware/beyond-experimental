@@ -448,6 +448,32 @@ private:
 	char m_stack_storage[kMaxStorage];
 };
 
+// OXT-Beyond: how a number of a structure lies in memory
+static size_t
+__MCScriptAlignmentOfPrimitive(MCForeignPrimitiveType p_type)
+{
+	switch(p_type)
+	{
+	case kMCForeignPrimitiveTypeUInt16:
+	case kMCForeignPrimitiveTypeSInt16:
+		return alignof(uint16_t);
+	case kMCForeignPrimitiveTypeUInt32:
+	case kMCForeignPrimitiveTypeSInt32:
+		return alignof(uint32_t);
+	case kMCForeignPrimitiveTypeUInt64:
+	case kMCForeignPrimitiveTypeSInt64:
+		return alignof(uint64_t);
+	case kMCForeignPrimitiveTypeFloat32:
+		return alignof(float);
+	case kMCForeignPrimitiveTypeFloat64:
+		return alignof(double);
+	case kMCForeignPrimitiveTypePointer:
+		return alignof(void *);
+	default:
+		return 1;
+	}
+}
+
 inline void
 __MCScriptComputeSlotAttributes(MCTypeInfoRef p_slot_type,
 								size_t& r_slot_size,
@@ -463,6 +489,16 @@ __MCScriptComputeSlotAttributes(MCTypeInfoRef p_slot_type,
 		r_slot_size = t_desc->size;
 		r_slot_align = t_desc->size;
 		r_slot_drop = t_desc->finalize;
+		
+		// OXT-Beyond: a structure lies as the one of its numbers that asks
+		// for the most, and C fills it up to a multiple of that.
+		if (t_desc->layout_size > 1)
+		{
+			r_slot_align = 1;
+			for(uindex_t i = 0; i < t_desc->layout_size; i++)
+				r_slot_align = MCMax(r_slot_align, __MCScriptAlignmentOfPrimitive(t_desc->layout[i]));
+			r_slot_size = (r_slot_size + r_slot_align - 1) / r_slot_align * r_slot_align;
+		}
 		
 		return;
 	}

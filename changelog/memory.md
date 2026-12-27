@@ -2,6 +2,7 @@
 - Signing a Windows app from a script (`_internal sign windows`) with a wrong password, or with a key that cannot be read, gives an error. The IDE ended there (oxt-beyond/beyond-experimental-dev#NNN)
 - Server engine: the end of a page is read as it is written. The engine looked behind a page's last character for the rest of a tag or a comment (oxt-beyond/beyond-experimental-dev#NNN)
 - Scripts: a `define` with nothing after it always gives the error that a name is missing. Which error it gave was left to chance (oxt-beyond/beyond-experimental-dev#NNN)
+- Extensions: a C function that takes a structure which ends in a short number gets its numbers. They came to other places than it looks in (oxt-beyond/beyond-experimental-dev#NNN)
 - Time zone library: a time that the system writes for it has all its room. The last 20 bytes of each were written behind it. Every zone gives the times it gave (oxt-beyond/beyond-experimental-dev#NNN)
 - With `acceleratedRendering`, the opaque parts of a layer are copied, not mixed with what they cover, which takes half the time. The pixels are the same (oxt-beyond/beyond-experimental-dev#NNN)
 - Tests: under valgrind, and in a build with AddressSanitizer, the engine keeps no freed values and handler frames for the next ones, so that a use of one that was freed is seen. It is as it was in every other build (oxt-beyond/beyond-experimental-dev#NNN)

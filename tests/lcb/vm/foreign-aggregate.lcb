@@ -88,4 +88,60 @@ public handler TestForeignAggregate_PrivateType()
 	TestPair("a function fills a structure of a private type", tPair, 0, 0)
 end handler
 
+-- C fills up a structure to a multiple of what its longest number asks for,
+-- so that one that ends in a short number has some bytes behind it. The
+-- numbers of such a structure came to a function that takes one in other
+-- places than it looks in.
+foreign type IntAndShort binds to "MCAggregateTypeInfo:ED"
+foreign type RealAndInt binds to "MCAggregateTypeInfo:NE"
+
+foreign handler CAbsoluteOfFirst(in pPair as IntAndShort) returns CInt binds to "abs"
+foreign handler CFillPair(out rPair as RealAndInt, in pByte as CInt, in pSize as UIntSize) returns Pointer binds to "memset"
+foreign handler CCopyPair(out rPair as RealAndInt, inout xFrom as RealAndInt, in pSize as UIntSize) returns Pointer binds to "memcpy"
+foreign handler MsvcrtAbsoluteOfFirst(in pPair as IntAndShort) returns CInt binds to "msvcrt>abs"
+foreign handler MsvcrtFillPair(out rPair as RealAndInt, in pByte as CInt, in pSize as UIntSize) returns Pointer binds to "msvcrt>memset"
+foreign handler MsvcrtCopyPair(out rPair as RealAndInt, inout xFrom as RealAndInt, in pSize as UIntSize) returns Pointer binds to "msvcrt>memcpy"
+
+private handler AbsoluteOfFirst(in pPair as any) returns Number
+	unsafe
+		if the operating system is "windows" then
+			return MsvcrtAbsoluteOfFirst(pPair)
+		end if
+		return CAbsoluteOfFirst(pPair)
+	end unsafe
+end handler
+
+public handler TestForeignAggregate_EndsInAShortNumber()
+	test "a list is given for a structure that ends in a short number" when AbsoluteOfFirst([-70000, 3]) is 70000
+
+	variable tPair as IntAndShort
+	put [-7, 3] into tPair
+	test "   and so is such a structure" when AbsoluteOfFirst(tPair) is 7
+
+	-- (a double and an int are 12 bytes, and four are behind them)
+	variable tFrom as RealAndInt
+	variable tReal as RealAndInt
+	variable tList as List
+	put [3.25, -7] into tFrom
+	unsafe
+		if the operating system is "windows" then
+			MsvcrtCopyPair(tReal, tFrom, 12)
+		else
+			CCopyPair(tReal, tFrom, 12)
+		end if
+	end unsafe
+	put tReal into tList
+	test "a function reads one and writes another" when tList[1] is 3.25 and tList[2] is -7
+
+	unsafe
+		if the operating system is "windows" then
+			MsvcrtFillPair(tReal, 0, 12)
+		else
+			CFillPair(tReal, 0, 12)
+		end if
+	end unsafe
+	put tReal into tList
+	test "a function fills one" when tList[1] is 0 and tList[2] is 0
+end handler
+
 end module
