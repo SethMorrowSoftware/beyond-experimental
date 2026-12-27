@@ -45,10 +45,6 @@ bool MCRegionTransform(MCRegionRef p_region, const MCGAffineTransform &p_transfo
 typedef bool (*MCRegionForEachRectCallback)(void *context, const MCRectangle& rect);
 bool MCRegionForEachRect(MCRegionRef region, MCRegionForEachRectCallback callback, void *context);
 
-#ifdef _WINDOWS_DESKTOP
-bool MCRegionConvertToDeviceAndClip(MCRegionRef region, MCSysContextHandle dc);
-#endif
-
 #ifdef _MAC_DESKTOP
 bool MCRegionConvertToCGRects(MCRegionRef region, void*& r_cgrects, uint32_t& r_cgrect_count);
 #endif

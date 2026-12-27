@@ -989,6 +989,14 @@ TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 		{"a star with a hole", [&](MCContext& c) { MCPath *t = MCPath::create_polypolygon(k_star, 5, true); c . setforeground(k_red); c . fillpath(t, true); t -> release(); }},
 		{"a star without one", [&](MCContext& c) { MCPath *t = MCPath::create_polypolygon(k_star, 5, true); c . setforeground(k_red); c . fillpath(t, false); t -> release(); }},
 		{"the line of a star", [&](MCContext& c) { MCPath *t = MCPath::create_polypolygon(k_star, 5, true); c . setlineatts(2, LineSolid, CapButt, JoinMiter); c . setmiterlimit(10); c . drawpath(t); t -> release(); }},
+		{"pictures", [&](MCContext& c)
+		{
+			c . drawimage(t_plain, 0, 0, 12, 9, 2, 3);
+			c . drawimage(descriptor_of(t_with_holes), 0, 0, 12, 9, 6, 8);
+			c . drawimage(descriptor_of(t_clear), 0, 0, 12, 9, 20, 3);
+			c . drawimage(t_plain, 3, 2, 5, 4, 20, 20);
+		}},
+		{"a picture that is turned", [&](MCContext& c) { c . drawimage(t_turned, 0, 0, 40, 30, 0, 0); }},
 		{"a picture with more pixels than it is large", [&](MCContext& c) { c . drawimage(t_small, 0, 0, 6, 3, 5, 6); }},
 		{"a pattern", [&](MCContext& c) { c . setforeground(k_red); c . setfillstyle(FillTiled, t_pattern, 3, 2); c . fillrect(MCRectangleMake(4, 5, 30, 20), false); }},
 		{"a pattern, and then a colour", [&](MCContext& c)
@@ -1009,12 +1017,36 @@ TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 				c . setgradient(nullptr);
 			}
 		}},
+		{"what is seen through", [&](MCContext& c)
+		{
+			c . setforeground(k_red); c . fillrect(MCRectangleMake(4, 5, 20, 20), false);
+			c . setopacity(100); c . begin(true); c . setopacity(255);
+			c . setforeground(k_blue); c . fillrect(MCRectangleMake(14, 8, 20, 10), false);
+			c . end();
+		}},
+		{"what comes after that", [&](MCContext& c)
+		{
+			c . setopacity(100); c . setfunction(GXblendDifference); c . begin(true); c . setopacity(255); c . setfunction(GXcopy);
+			c . setforeground(k_blue); c . fillrect(MCRectangleMake(4, 5, 20, 10), false);
+			c . end();
+			c . setopacity(255); c . setfunction(GXcopy);
+			c . setforeground(k_red); c . fillrect(MCRectangleMake(14, 8, 20, 10), false);
+		}},
 		{"inks", [&](MCContext& c)
 		{
 			c . setforeground(k_red); c . fillrect(MCRectangleMake(4, 5, 20, 20), false);
 			c . setfunction(GXblendDifference); c . begin(true); c . setfunction(GXblendSrcOver);
 			c . setforeground(colour_of(200, 90, 40)); c . fillrect(MCRectangleMake(14, 8, 20, 10), false);
 			c . end();
+		}},
+		{"a shadow", [&](MCContext& c)
+		{
+			c . setforeground(k_green); c . fillrect(MCRectangleMake(0, 0, 20, 30), false);
+			if (c . begin_with_effects(&t_shadow, MCRectangleMake(8, 8, 16, 12)))
+			{
+				c . setforeground(k_red); c . fillrect(MCRectangleMake(8, 8, 16, 12), false);
+				c . end();
+			}
 		}},
 		{"a part of the card", [&](MCContext& c)
 		{
@@ -1029,6 +1061,128 @@ TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 	MCGImageRelease(t_opaque);
 	MCGImageRelease(t_with_holes);
 	MCGImageRelease(t_clear);
+}
+
+// Something that the printer can't do is in an object that is seen through, which the printer can
+TEST_F(printed_drawing, a_picture_in_a_group)
+{
+	paper . groups = true;
+	paper . holes = true;
+	paper . clear_pictures = true;
+	Gradient t_gradient(kMCGradientKindDiamond);
+	Drawing t_diamond = [&](MCContext& c)
+	{
+		c . setgradient(&t_gradient . fill);
+		c . setquality(QUALITY_SMOOTH);
+		c . fillrect(MCRectangleMake(5, 5, 20, 20), false);
+		c . setgradient(nullptr);
+	};
+	EXPECT_EQ(printed([&](MCContext& p_card)
+	{
+		draw_object(p_card, 255, GXcopy, [](MCContext& c) { c . setforeground(k_red); c . fillrect(MCRectangleMake(0, 0, 40, 30), false); });
+		draw_object(p_card, 51, GXcopy, [&](MCContext& c)
+		{
+			c . setforeground(k_blue);
+			c . fillrect(MCRectangleMake(0, 0, 10, 10), false);
+			t_diamond(c);
+		});
+	}), Lines({
+		"fill from 0,0 to 40,0 to 40,30 to 0,30 close; #ff0000",
+		"group ink 2 at 0.2",
+		"fill from 0,0 to 10,0 to 10,10 to 0,10 close; #0000ff",
+		"picture 160,120 with holes by 0.25,0,0,0.25",
+		"grouped",
+	}));
+	ASSERT_EQ(paper . pictures . size(), 1u);
+	// (its opacity is that of the group, which the printer sees to)
+	EXPECT_EQ(difference(paper . pictures[0], shown(t_diamond)), "");
+}
+
+// What is mixed with the colours under it is not apart from them in a group that is seen
+// through: all of the group is one picture then
+TEST_F(printed_drawing, an_ink_and_an_effect_in_a_group)
+{
+	paper . groups = true;
+	paper . holes = true;
+	paper . clear_pictures = true;
+
+	MCBitmapEffects t_glow;
+	memset(&t_glow, 0, sizeof(t_glow));
+	t_glow . mask = kMCBitmapEffectTypeOuterGlowBit;
+	MCGlowEffect& t_outer_glow = t_glow . effects[kMCBitmapEffectTypeOuterGlow] . glow;
+	t_outer_glow . color = 0xFFFFFF00;
+	t_outer_glow . size = 5;
+	t_outer_glow . spread = 80;
+
+	Drawing t_square = [](MCContext& c) { c . setforeground(k_red); c . fillrect(MCRectangleMake(10, 10, 12, 10), false); };
+	auto t_seen_through = [](const Drawing& p_above) -> Drawing
+	{
+		return [p_above](MCContext& p_card)
+		{
+			draw_object(p_card, 255, GXcopy, [](MCContext& c) { c . setforeground(k_green); c . fillrect(MCRectangleMake(0, 0, 40, 30), false); });
+			draw_object(p_card, 100, GXcopy, [&](MCContext& c)
+			{
+				c . setforeground(k_blue);
+				c . fillrect(MCRectangleMake(0, 0, 20, 20), false);
+				p_above(c);
+			});
+		};
+	};
+
+	// (no printer has this ink)
+	Drawing t_with_ink = t_seen_through([&](MCContext& c) { draw_object(c, 255, GXaddOver, t_square); });
+	EXPECT_EQ(printed(t_with_ink), Lines({
+		"fill from 0,0 to 40,0 to 40,30 to 0,30 close; #008000",
+		"picture 160,120 with holes by 0.25,0,0,0.25",
+	}));
+	ASSERT_EQ(paper . pictures . size(), 1u);
+	EXPECT_EQ(difference(paper . pictures[0], shown(t_with_ink)), "");
+
+	for (auto t_mode : {kMCBitmapEffectBlendModeNormal, kMCBitmapEffectBlendModeMultiply})
+	{
+		t_outer_glow . blend_mode = t_mode;
+		Drawing t_with_glow = [&](MCContext& c)
+		{
+			if (c . begin_with_effects(&t_glow, MCRectangleMake(10, 10, 12, 10)))
+			{
+				t_square(c);
+				c . end();
+			}
+		};
+		Lines t_lines = printed(t_seen_through(t_with_glow));
+		ASSERT_EQ(paper . pictures . size(), 1u);
+		if (t_mode == kMCBitmapEffectBlendModeNormal)
+		{
+			// it is as it would be on nothing, and the printer lays it over the rest of the group
+			EXPECT_EQ(t_lines . size(), 5u);
+			EXPECT_EQ(t_lines[1], "group ink 2 at 0.392157");
+			EXPECT_EQ(t_lines . back(), "grouped");
+		}
+		else
+		{
+			EXPECT_EQ(t_lines . size(), 2u);
+			EXPECT_EQ(difference(paper . pictures[0], shown(t_seen_through(t_with_glow))), "");
+		}
+	}
+}
+
+// A link is a place on the page, whether the printer draws the text there or gets a picture
+TEST_F(printed_drawing, links_in_a_picture)
+{
+	paper . clear_pictures = true;
+	EXPECT_EQ(printed([](MCContext& p_card)
+	{
+		draw_object(p_card, 200, GXcopy, [](MCContext& c)
+		{
+			c . drawlink(MCSTR("first"), MCRectangleMake(3, 4, 20, 8));
+			draw_object(c, 200, GXcopy, [](MCContext& d) { d . drawlink(MCSTR("second"), MCRectangleMake(3, 14, 20, 8)); });
+			c . fillrect(MCRectangleMake(0, 0, 40, 30), false);
+		});
+	}), Lines({
+		"picture 160,120 clear by 0.25,0,0,0.25",
+		"link first of type 0 in 3,4,23,12",
+		"link second of type 0 in 3,14,23,22",
+	}));
 }
 
 // A line of one point is a dot with corners, as large as the line is wide (MM-2013-11-21:
@@ -1238,6 +1392,8 @@ TEST_F(printed_text, a_picture_of_what_the_screen_shows)
 	}
 	k_drawings[] =
 	{
+		{"a word", [&](MCContext& c) { c . setforeground(k_red); c . drawtext(3, 14, MCSTR("Office"), m_font, false, kMCDrawTextNoBreak); }},
+		{"a word that is written from right to left", [&](MCContext& c) { c . drawtext(3, 14, *t_hebrew, m_font, false, kMCDrawTextNoBreak, kMCDrawTextDirectionRTL); }},
 		{"a word on a colour of its own", [&](MCContext& c) { c . setforeground(k_red); c . setbackground(k_green); c . drawtext(3, 14, MCSTR("Office"), m_font, true, kMCDrawTextNoBreak); }},
 	};
 	for(auto& t_drawing : k_drawings)

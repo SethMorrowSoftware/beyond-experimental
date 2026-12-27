@@ -70,6 +70,7 @@ MCMetaContext::MCMetaContext(const MCRectangle& p_page)
 	f_fill_foreground_used = false;
 	f_fill_background_used = false;
 	f_state_stack = NULL;
+	f_in_layer = false;
 	
 	m_clip_stack = nil;
 	m_clip_stack_size = 0;
@@ -683,17 +684,6 @@ void MCMetaContext::drawtheme(MCThemeDrawType type, MCThemeDrawInfo* p_info)
 	end();
 }
 
-void MCMetaContext::clear(const MCRectangle *rect)
-{
-	MCUnreachable();
-}
-
-MCRegionRef MCMetaContext::computemaskregion(void)
-{
-    MCUnreachableReturn(NULL);
-}
-
-
 uint2 MCMetaContext::getdepth(void) const
 {
 	return 32;
@@ -820,6 +810,10 @@ static bool mark_indirect(MCContext *p_context, MCMark *p_mark, MCMark *p_upto_m
 		
 			p_context -> end();
 		}
+
+		// OXT-Beyond: (these are the group's again. What comes after it was as clear as it.)
+		p_context -> setopacity(255);
+		p_context -> setfunction(GXcopy);
 	}
 	else
 	{
@@ -940,74 +934,140 @@ void MCMetaContext::execute(void)
 
 void MCMetaContext::executegroup(MCMark *p_group_mark)
 {
+	bool t_was_in_layer;
+	t_was_in_layer = f_in_layer;
+	f_in_layer = f_in_layer || is_layer(p_group_mark);
+
 	for(MCMark *t_mark = p_group_mark -> group . head; t_mark != NULL; t_mark = t_mark -> next)
 	{
-		if (!candomark(t_mark))
-		{
-			// Compute the region of the destination we need to rasterize.
-			MCRectangle t_dst_clip;
-			if (t_mark -> type != MARK_TYPE_GROUP || t_mark -> group . effects == NULL)
-				t_dst_clip = t_mark -> clip;
-			else
-				MCBitmapEffectsComputeBounds(t_mark -> group . effects, t_mark -> group . effects_shape, t_dst_clip);
-
-			// Get a raster context for the given clip - but only if there is something to
-			// render.
-			if (t_dst_clip . width != 0 && t_dst_clip . height != 0)
-			{
-				bool t_success;
-				t_success = true;
-				
-				MCGContextRef t_context;
-				t_context = nil;
-				
-				MCContext *t_gfx_context;
-				t_gfx_context = nil;
-				
-				MCRegionRef t_clip_region;
-				t_clip_region = nil;
-				
-				if (t_success)
-					t_success = begincomposite(t_dst_clip, t_context);
-				
-				if (t_success)
-					t_success = nil != (t_gfx_context = new (nothrow) MCGraphicsContext(t_context));
-				
-				if (t_success)
-				{
-					t_gfx_context -> setprintmode();
-					
-					// First render just the group we are interested in, so we can clip out any pixels not
-					// affected by it.
-					mark_indirect(t_gfx_context, t_mark, nil, t_dst_clip);
-					
-					// Compute the region touched by non-transparent pixels.
-					t_clip_region = t_gfx_context -> computemaskregion();
-					t_gfx_context -> clear(nil);
-					
-					// MW-2007-11-28: [[ Bug 4873 ]] Failure to reset the context state here means the first
-					//   objects rendered up until a group are all wrong!
-					t_gfx_context -> setfunction(GXcopy);
-					t_gfx_context -> setopacity(255);
-					t_gfx_context -> clearclip();
-					
-					// Render all marks from the bottom up to and including the current mark - clipped
-					// by the dst bounds.
-                    // PM-2014-11-25: [[ Bug 14093 ]] nil-check to prevent a crash
-					for(MCMark *t_raster_mark = f_state_stack -> root -> group . head; t_raster_mark != t_mark -> next && t_raster_mark != NULL; t_raster_mark = t_raster_mark -> next)
-						if (mark_indirect(t_gfx_context, t_raster_mark, t_mark, t_dst_clip))
-							break;
-				}
-				
-				if (t_gfx_context != nil)
-					delete t_gfx_context;
-				
-				endcomposite(t_clip_region);
-			}
-		}
-		else
+		if (canexecute(t_mark))
 			domark(t_mark);
+		else
+			mixmark(t_mark);
 	}
+
+	f_in_layer = t_was_in_layer;
+}
+
+// Whether a mark is laid over what is under it, as if both were on paper
+static bool is_laid_over(uint1 p_function)
+{
+	return p_function == GXcopy || p_function == GXblendSrcOver;
+}
+
+// Whether a group comes onto what is under it as a whole, and not one mark after the other
+bool MCMetaContext::is_layer(const MCMark *p_group_mark)
+{
+	return p_group_mark -> group . opacity != 255 || !is_laid_over(p_group_mark -> group . function);
+}
+
+// Whether a mark can be mixed in a picture of its own, with nothing under it, which then
+// is laid over what is there.
+static bool can_be_alone(const MCMark *p_mark)
+{
+	if (p_mark -> type != MARK_TYPE_GROUP)
+		return true;
+
+	if (!is_laid_over(p_mark -> group . function))
+		return false;
+
+	// What an effect does to the colours under it can be seen only on them. (In a group that
+	// comes as a whole, only those of the group are under it.)
+	if (p_mark -> group . effects != NULL && p_mark -> group . opacity == 255)
+		for(uint32_t t_type = 0; t_type < kMCBitmapEffectType_Count; t_type++)
+			if ((p_mark -> group . effects -> mask & (1 << t_type)) != 0 &&
+				p_mark -> group . effects -> effects[t_type] . layer . blend_mode != kMCBitmapEffectBlendModeNormal)
+				return false;
+
+	return true;
+}
+
+// Whether the printer can draw a mark. A group that it draws as a whole must not have a
+// mark in it that needs to be mixed with what is under it: what is under the group would
+// come into it.
+bool MCMetaContext::canexecute(MCMark *p_mark)
+{
+	return candomark(p_mark) &&
+		(p_mark -> type != MARK_TYPE_GROUP || !is_layer(p_mark) || canexecutelayer(p_mark));
+}
+
+bool MCMetaContext::canexecutelayer(MCMark *p_group_mark)
+{
+	for(MCMark *t_mark = p_group_mark -> group . head; t_mark != NULL; t_mark = t_mark -> next)
+	{
+		if (!canexecute(t_mark))
+		{
+			if (!cancompositeclear() || !can_be_alone(t_mark))
+				return false;
+		}
+		else if (t_mark -> type == MARK_TYPE_GROUP && !is_layer(t_mark) && !canexecutelayer(t_mark))
+			return false;
+	}
+
+	return true;
+}
+
+// Draw a mark that the printer can't: as a picture of it, and of all that is under it.
+void MCMetaContext::mixmark(MCMark *p_mark)
+{
+	// Compute the region of the destination we need to rasterize.
+	// OXT-Beyond: of what the effects of a group touch, only what the group's clip shows
+	MCRectangle t_dst_clip;
+	t_dst_clip = p_mark -> clip;
+	if (p_mark -> type == MARK_TYPE_GROUP && p_mark -> group . effects != NULL)
+	{
+		MCBitmapEffectsComputeBounds(p_mark -> group . effects, p_mark -> group . effects_shape, t_dst_clip);
+		t_dst_clip = MCU_intersect_rect(t_dst_clip, p_mark -> clip);
+	}
+
+	// Get a raster context for the given clip - but only if there is something to
+	// render.
+	if (t_dst_clip . width == 0 || t_dst_clip . height == 0)
+		return;
+
+	MCGContextRef t_context;
+	t_context = nil;
+	if (!begincomposite(t_dst_clip, t_context))
+		return;
+
+	MCContext *t_gfx_context;
+	t_gfx_context = new (nothrow) MCGraphicsContext(t_context);
+	if (t_gfx_context != nil)
+	{
+		t_gfx_context -> setprintmode();
+		t_gfx_context -> setfunction(GXcopy);
+		t_gfx_context -> setopacity(255);
+
+		// OXT-Beyond: in a group that the printer draws as a whole, what is under the mark is
+		//   there. (It came into the group with the picture, and what is seen through was drawn
+		//   with the opacity of the group for a second time.)
+		if (f_in_layer)
+			mark_indirect(t_gfx_context, p_mark, nil, t_dst_clip);
+		else
+		{
+			// Render all marks from the bottom up to and including the current mark - clipped
+			// by the dst bounds.
+			// PM-2014-11-25: [[ Bug 14093 ]] nil-check to prevent a crash
+			for(MCMark *t_raster_mark = f_state_stack -> root -> group . head; t_raster_mark != p_mark -> next && t_raster_mark != NULL; t_raster_mark = t_raster_mark -> next)
+				if (mark_indirect(t_gfx_context, t_raster_mark, p_mark, t_dst_clip))
+					break;
+		}
+
+		delete t_gfx_context;
+	}
+
+	endcomposite();
+	executelinks(p_mark);
+}
+
+// OXT-Beyond: a link is a place on the page, which the picture of a mark does not have
+void MCMetaContext::executelinks(MCMark *p_mark)
+{
+	if (p_mark -> type == MARK_TYPE_LINK)
+		domark(p_mark);
+	else if (p_mark -> type == MARK_TYPE_GROUP)
+		for(MCMark *t_mark = p_mark -> group . head; t_mark != NULL; t_mark = t_mark -> next)
+			executelinks(t_mark);
 }
 
 void MCMetaContext::new_fill_foreground(void)

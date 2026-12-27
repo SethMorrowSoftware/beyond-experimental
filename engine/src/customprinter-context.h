@@ -41,7 +41,8 @@ protected:
 	bool candomark(MCMark *mark);
 	void domark(MCMark *mark);
 	bool begincomposite(const MCRectangle &region, MCGContextRef &r_context);
-	void endcomposite(MCRegionRef clip_region);
+	void endcomposite(void);
+	bool cancompositeclear(void);
 
 	void dopathmark(MCMark *mark, MCPath *path);
 	void dorawpathmark(MCMark *mark, uint1 *commands, uint32_t command_count, int4 *ordinates, uint32_t point_count, bool p_evenodd);

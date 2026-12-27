@@ -1402,19 +1402,6 @@ void MCGraphicsContext::drawtheme(MCThemeDrawType p_type, MCThemeDrawInfo* p_inf
 	MCThemeDraw(m_gcontext, p_type, p_info);
 }
 
-MCRegionRef MCGraphicsContext::computemaskregion(void)
-{
-	return NULL;
-}
-
-void MCGraphicsContext::clear(void)
-{
-}
-
-void MCGraphicsContext::clear(const MCRectangle* rect)
-{
-}
-
 void MCGraphicsContext::applywindowshape(MCWindowShape *p_mask, uint4 p_u_width, uint4 p_u_height)
 {
 }

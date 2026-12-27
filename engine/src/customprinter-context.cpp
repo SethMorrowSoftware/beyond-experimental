@@ -36,7 +36,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "pathprivate.h"
 #include "gradient.h"
 #include "imagelist.h"
-#include "region.h"
 #include "graphics_util.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -562,7 +561,14 @@ bool MCCustomMetaContext::begincomposite(const MCRectangle &p_mark_clip, MCGCont
 	return t_success;
 }
 
-void MCCustomMetaContext::endcomposite(MCRegionRef p_clip_region)
+bool MCCustomMetaContext::cancompositeclear(void)
+{
+	MCCustomPrinterImage t_image;
+	t_image . type = kMCCustomPrinterImageRawARGB;
+	return m_device -> CanRenderImage(t_image);
+}
+
+void MCCustomMetaContext::endcomposite(void)
 {
 	bool t_success = true;
 	
@@ -599,7 +605,8 @@ void MCCustomMetaContext::endcomposite(MCRegionRef p_clip_region)
 		MCCustomPrinterRectangle t_img_clip;
 		compute_clip(m_composite_rect, t_img_clip);
 		
-		t_success = m_device -> DrawImage(t_img_data, t_img_transform, t_img_clip);
+		if (t_success)
+			t_success = m_device -> DrawImage(t_img_data, t_img_transform, t_img_clip);
 	}
 
 	if (t_image != nil)
@@ -609,9 +616,6 @@ void MCCustomMetaContext::endcomposite(MCRegionRef p_clip_region)
 		MCMemoryDeallocate(t_pixel_cache);
 	
 	m_execute_error = !t_success;
-	
-	// Delete the region
-	MCRegionDestroy(p_clip_region);
 }
 
 void MCCustomMetaContext::dopathmark(MCMark *p_mark, MCPath *p_path)

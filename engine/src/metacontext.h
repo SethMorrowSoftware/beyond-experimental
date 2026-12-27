@@ -37,12 +37,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //   the mark trys to do nothing that the target device will not support
 // begincomposite:
 //   This should return a raster context covering the rectangle passed in. This
-//   context is used to:
-//     1) compute a clipping mask for final output to the target device
-//     2) render all pixels affected by the mark
+//   context is used to render all pixels affected by the mark
 // endcomposite:
-//   This should take the raster context and clip region and render the image
-//   to the target device within the clip.
+//   This should take the raster context and render the image to the target
+//   device. It is called when begincomposite was successful.
 //
 // At present, a platform specific implementation of the MCPrinter will create
 // a derived meta-context when 'beginrendering' is called, executing the contents
@@ -217,9 +215,6 @@ public:
 	
 	MCGAffineTransform getdevicetransform(void) { return MCGAffineTransformMakeIdentity(); }
 
-	void clear(const MCRectangle *rect);
-	MCRegionRef computemaskregion(void);
-	
 	uint2 getdepth(void) const;
 	const MCColor& getblack(void) const;
 	const MCColor& getwhite(void) const;
@@ -244,9 +239,12 @@ protected:
 	// supported by the target device.
 	virtual bool begincomposite(const MCRectangle &p_region, MCGContextRef &r_context) = 0;
 
-	// Render the offscreen buffer to the target device using the passed
-	// clip region.
-	virtual void endcomposite(MCRegionRef p_clip_region) = 0;
+	// Render the offscreen buffer to the target device.
+	virtual void endcomposite(void) = 0;
+
+	// Return 'true' if what is under a picture can be seen through the pixels of
+	// it that are partly clear.
+	virtual bool cancompositeclear(void) = 0;
 
 private:
 	uint1 f_function;
@@ -264,6 +262,9 @@ private:
 	bool f_fill_background_used;
 	
 	MCMarkState *f_state_stack;
+
+	// Whether what is executed is in a group that comes onto the page as a whole
+	bool f_in_layer;
 	
 	// IM-2014-06-03: [[ GraphicsPerformance ]] Minimal implementation of save() & restore()
 	MCRectangle *m_clip_stack;
@@ -278,6 +279,12 @@ private:
 	void new_fill_background(void);
 	void new_stroke(void);
 	void set_fill_foreground_style(uint2 style, MCPatternRef pattern, int2 x, int2 y);
+
+	static bool is_layer(const MCMark *group_mark);
+	bool canexecute(MCMark *mark);
+	bool canexecutelayer(MCMark *group_mark);
+	void mixmark(MCMark *mark);
+	void executelinks(MCMark *mark);
 	
 	void rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle& rect, bool inside);
 	void round_rectangle_mark(bool p_stroke, bool p_fill, const MCRectangle& rect, uint2 radius, bool inside);

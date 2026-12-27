@@ -221,8 +221,6 @@ public:
 	// IM-2016-04-22: [[ WindowsPlayer ]] Returns the transform from user-space to the underlying device surface
 	virtual MCGAffineTransform getdevicetransform(void) = 0;
 	
-	virtual MCRegionRef computemaskregion(void) = 0;
-	virtual void clear(const MCRectangle* rect) = 0;
 
 	virtual uint2 getdepth(void) const = 0;
 

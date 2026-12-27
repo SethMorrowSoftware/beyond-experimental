@@ -30,7 +30,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image.h"
 #include "imagelist.h"
 #include "util.h"
-#include "region.h"
 #include "graphics_util.h"
 #include "font.h"
 
@@ -818,7 +817,13 @@ bool MCGDIMetaContext::begincomposite(const MCRectangle& p_mark_clip, MCGContext
 	return t_success;
 }
 
-void MCGDIMetaContext::endcomposite(MCRegionRef p_clip_region)
+// (the picture is copied onto the page, over all that is there)
+bool MCGDIMetaContext::cancompositeclear(void)
+{
+	return false;
+}
+
+void MCGDIMetaContext::endcomposite(void)
 {
 	POINT t_old_org;
 	SIZE t_old_ext;
@@ -828,23 +833,13 @@ void MCGDIMetaContext::endcomposite(MCRegionRef p_clip_region)
 	SetWindowOrgEx(m_dc, t_old_org . x * SCALE, t_old_org . y * SCALE, NULL);
 	SetWindowExtEx(m_dc, t_old_ext . cx * SCALE, t_old_ext . cy * SCALE, NULL);
 
-	uint4 t_scale = SCALE;
-	if (p_clip_region == NULL)
-		SelectClipRgn(m_dc, NULL);
-	else
-		MCRegionConvertToDeviceAndClip(p_clip_region, (MCSysContextHandle)m_dc);
+	SelectClipRgn(m_dc, NULL);
 
 	// OXT-Beyond: has a DC in no-UI mode too (w32dc.h)
 	HDC t_src_dc = MCWin32GetScreenSourceDC();
 	SelectObject(t_src_dc, m_composite_bitmap);
 
 	BitBlt(m_dc, m_composite_rect . x * SCALE, m_composite_rect . y * SCALE, m_composite_rect . width * SCALE, m_composite_rect . height * SCALE, t_src_dc, 0, 0, SRCCOPY);
-
-	if (p_clip_region != NULL)
-	{
-		MCRegionDestroy(p_clip_region);
-		SelectClipRgn(m_dc, NULL);
-	}
 
 	SetWindowOrgEx(m_dc, t_old_org . x, t_old_org . y, NULL);
 	SetWindowExtEx(m_dc, t_old_ext . cx, t_old_ext . cy, NULL);

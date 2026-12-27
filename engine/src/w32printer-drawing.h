@@ -40,7 +40,8 @@ protected:
 	void domark(MCMark *mark);
 
 	bool begincomposite(const MCRectangle& p_region, MCGContextRef &r_context);
-	void endcomposite(MCRegionRef p_clip_region);
+	void endcomposite(void);
+	bool cancompositeclear(void);
 
 private:
 	HDC m_dc;

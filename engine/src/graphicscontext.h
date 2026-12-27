@@ -98,9 +98,6 @@ public:
 	
 	void drawtheme(MCThemeDrawType p_type, MCThemeDrawInfo* p_parameters);
 	
-	MCRegionRef computemaskregion(void);
-	void clear(void);
-	void clear(const MCRectangle* rect);
 		
 	uint2 getdepth(void) const;
 	

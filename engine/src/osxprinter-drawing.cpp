@@ -31,7 +31,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "font.h"
 #include "globals.h"
-#include "region.h"
 #include "graphicscontext.h"
 
 #include "osxprinter-drawing.h"
@@ -266,36 +265,6 @@ static void OSX_CGContextAddSegment(CGContextRef p_context, CGRect p_rect, float
 	
 	CGContextAddLineToPoint(p_context, cx, cy);
 	CGContextClosePath(p_context);
-}
-
-struct RegionToRectsInfo
-{
-	unsigned int count;
-	CGRect *rectangles;
-};
-
-
-static bool RegionToRectsCallback(void *p_context, const MCRectangle& p_rect)
-{
-	RegionToRectsInfo *t_info;
-	t_info = (RegionToRectsInfo *)p_context;
-
-    t_info -> count += 1;
-    t_info -> rectangles = (CGRect *)realloc(t_info -> rectangles, t_info -> count * sizeof(CGRect));
-    t_info -> rectangles[t_info -> count - 1] = CGRectMake(p_rect . x, p_rect . y, p_rect . width, p_rect . height);
-	
-	return noErr;
-}
-
-
-static void OSX_CGContextClipToRegion(CGContextRef p_context, MCRegionRef p_region)
-{
-    RegionToRectsInfo t_info;
-	t_info . count = 0;
-	t_info . rectangles = NULL;
-	MCRegionForEachRect(p_region, RegionToRectsCallback, &t_info);
-	CGContextClipToRects(p_context, t_info . rectangles, t_info . count);
-	free(t_info . rectangles);
 }
 
 // MW-2013-10-01: [[ ImprovedPrint ]] Create a CGImageRef from encoded image data. If
@@ -845,10 +814,13 @@ bool MCQuartzMetaContext::begincomposite(const MCRectangle &p_region, MCGContext
 }
 
 
-void MCQuartzMetaContext::endcomposite(MCRegionRef p_clip_region)
+bool MCQuartzMetaContext::cancompositeclear(void)
 {
-	OSX_CGContextClipToRegion(m_context, p_clip_region);
-	
+	return true;
+}
+
+void MCQuartzMetaContext::endcomposite(void)
+{
 	MCGImageRef t_image;
 	t_image = nil;
 	
@@ -863,5 +835,4 @@ void MCQuartzMetaContext::endcomposite(MCRegionRef p_clip_region)
 	CGImageRelease(t_cgimage);
 	
 	MCGImageRelease(t_image);
-	MCRegionDestroy(p_clip_region);
 }
