@@ -384,8 +384,8 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/module-canvas.h:320](engine/src/module-canvas.h#L320) `TODO - Implement image operations`
 - [engine/src/module-canvas.h:363](engine/src/module-canvas.h#L363) `TODO - add skew?"`
 - [engine/src/module-engine.cpp:542](engine/src/module-engine.cpp#L542) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
-- [engine/src/object.cpp:646](engine/src/object.cpp#L646) `TODO: filter out the C1 control codes too`
-- [engine/src/object.cpp:1093](engine/src/object.cpp#L1093) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/object.cpp:647](engine/src/object.cpp#L647) `TODO: filter out the C1 control codes too`
+- [engine/src/object.cpp:1095](engine/src/object.cpp#L1095) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/object.h:1550](engine/src/object.h#L1550) `TODO[C++11] uint32_t m_part_id = 0;`
 - [engine/src/object.h:1553](engine/src/object.h#L1553) `TODO[2017-04-27] These constructors should be constexpr`
 - [engine/src/object.h:1554](engine/src/object.h#L1554) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
