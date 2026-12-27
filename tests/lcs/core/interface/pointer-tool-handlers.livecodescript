@@ -73,7 +73,7 @@ private command _Make
    group button "One" and button "Two"
    set the name of last group to "Group"
    create card "Other"
-   create field "On the other card"
+   create field "Other"
    go card 1
    set the itemDelimiter to comma
    put empty into sIds
@@ -110,6 +110,7 @@ end _Make
 private function _Changes
    local tChanges, tIds, tId, tNames, tRects, tOwners, tTexts, tSelected, tLine, i
    set the defaultStack to kStack
+   if the number of cards is 1 then return "the card gone"
    put sIds into tIds
    put sNames into tNames
    put sOwners into tOwners
@@ -658,6 +659,28 @@ on TestTheCardIsLeft
    _Check "size", "resizeControl", "go card 2; go card 1", "Button is 40,40,152,112; none selected", "none selected"
    _Check "new", "newButton", "go card 2", "card 2; new button at 350,200,421,241; none selected"
 end TestTheCardIsLeft
+
+-- And the stack shows the other one
+on TestTheCardIsDeleted
+   _Check "move", "mouseDown", "delete this card", "the card gone"
+   _Check "move", "selectedObjectChanged", "delete this card", "the card gone"
+   _Check "move", "mouseMove", "delete this card", "the card gone"
+   _Check "move", "undoChanged", "delete this card", "the card gone"
+   _Check "move", "moveControl", "delete this card", "the card gone"
+   _Check "move", "mouseUp", "delete this card", "the card gone"
+   _Check "copy", "newButton", "delete this card", "the card gone"
+   _Check "copy", "mouseMove", "delete this card", "the card gone"
+   _Check "move group", "mouseMove", "delete this card", "the card gone"
+   _Check "copy group", "newGroup", "delete this card", "the card gone"
+   _Check "move in group", "mouseMove", "delete this card", "the card gone"
+   _Check "size", "mouseMove", "delete this card", "the card gone"
+   _Check "size", "resizeControl", "delete this card", "the card gone"
+   _Check "size group", "mouseMove", "delete this card", "the card gone"
+   _Check "size in group", "mouseMove", "delete this card", "the card gone"
+   _Check "new", "mouseDown", "delete this card", "the card gone"
+   _Check "new", "mouseMove", "delete this card", "the card gone"
+   _Check "new", "newButton", "delete this card", "the card gone"
+end TestTheCardIsDeleted
 
 on TestWhenItCanBeUndone
    _Check "move", "undoChanged", "group", \

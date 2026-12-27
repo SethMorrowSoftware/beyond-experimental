@@ -665,6 +665,8 @@ Boolean MCCard::mfocus(int2 x, int2 y)
 	}
 	if (mfocused == NULL || !(mgrabbed && MCKeptControl(mfocused->getref())->mfocus(x, y)))
 	{
+		if (isdeleted())
+			return True;
 		if (mfocused == NULL && mgrabbed)
 		{
 			if (state & CS_SIZE)
