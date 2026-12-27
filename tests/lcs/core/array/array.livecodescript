@@ -448,7 +448,7 @@ end TestLargeComputedNumericKeys
 on TestKeyWithAMicroSign
    local tKey, tHeld, tArray
    put "5 " & numToCodepoint(0xB5) & "m" into tKey
-   put tKey & numToCodepoint(0x3C0) into tHeld
+   put tKey & numToCodepoint(0x3B1) into tHeld
    delete the last char of tHeld
    TestAssert "both texts are the same", tHeld is tKey
    put "plain" into tArray[tKey]

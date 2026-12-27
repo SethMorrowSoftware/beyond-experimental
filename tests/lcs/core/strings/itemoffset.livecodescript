@@ -57,7 +57,7 @@ on TestItemOffsetAfterItemsToSkip
       repeat for each item tWhole in "true,false"
          set the wholeMatches to tWhole
          repeat for each line tText in "A,B,C,D,E" & return & "a,b,c,b,bb,b" & return & "x,,b,,,b," & return & "bb" & return & ",b"
-            if tKind is "special character" then put "," & numToCodepoint(0x3C0) after tText
+            if tKind is "special character" then put "," & numToCodepoint(0x3B1) after tText
             put empty into tUnlike
             repeat for each item tFind in "A,C,b,bb,x,E,q"
                repeat with tSkip = 0 to 7

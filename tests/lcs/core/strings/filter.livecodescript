@@ -238,7 +238,8 @@ on TestFilterWildcardAccentedLetter
 			TestAssertIs "after other characters" && tCase && tHow, _Filtered(tLines, "c*" & tLetter, tHow, tCase), "caf" & tLetter
 			if tCase then
 				TestAssertIs "not the capital" && tHow, _Filtered(tLines, "*" & tCapital & "*", tHow, tCase), empty
-			else
+			else if tHow is not "native" or the platform is not among the items of "android,iphone" then
+				-- (on a phone a plain text has the capitals A to Z only, see TestBug15443)
 				TestAssertIs "the capital too" && tHow, _Filtered(tLines, "*" & tCapital & "*", tHow, tCase), "caf" & tLetter & return & tLetter & "t" & tLetter
 			end if
 			
@@ -250,7 +251,7 @@ end TestFilterWildcardAccentedLetter
 private function _Filtered pLines, pPattern, pHow, pCase, pWithout
 	set the caseSensitive to pCase
 	if pHow is not "native" then
-		put return & numToCodepoint(0x3C0) after pLines
+		put return & numToCodepoint(0x3B1) after pLines
 	end if
 	if pHow is "that had one" then
 		delete the last char of pLines
@@ -262,7 +263,7 @@ private function _Filtered pLines, pPattern, pHow, pCase, pWithout
 		filter lines of pLines with pPattern
 	end if
 	-- (the line with the special character itself)
-	if the last line of pLines is numToCodepoint(0x3C0) then
+	if the last line of pLines is numToCodepoint(0x3B1) then
 		put line 1 to -2 of pLines into pLines
 	end if
 	return pLines
