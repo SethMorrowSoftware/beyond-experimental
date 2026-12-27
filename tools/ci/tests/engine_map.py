@@ -112,7 +112,7 @@ SYSTEM_HEADERS = (
 LANGUAGE = re.compile(
     r'^(scriptpt|hndlrlst|handler|statemnt|keywords|express|operator'
     r'|operatorchain|literal'
-    r'|variable|param|mcerror|uncaughterror|callstack|engine-settings'
+    r'|variable|param|mcerror|uncaughterror|callstack|engine-settings|clipboard-keys'
     r'|scriptresult|scriptcontexts|scriptflow|scriptdebugger|executionerrors|parseerrors'
     r'|randomnumbers|regex|patternmatcher|date|dateformat|calendardays'
     r'|colornames|rgb'

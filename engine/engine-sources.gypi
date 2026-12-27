@@ -488,6 +488,7 @@
 			'src/exec-interface-functions.h',
 			'src/exec-interface-types.h',
 			'src/exec-interface.h',
+			'src/clipboard-keys.h',
 			'src/engine-settings.h',
 			'src/exec-keywords.h',
 			'src/scriptflow.h',

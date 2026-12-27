@@ -29,11 +29,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "operator.h"
 
+#include "clipboard-keys.h"
 #include "exec-array.h"
 #include "exec-datetime.h"
 #include "exec-logic.h"
 #include "exec-math.h"
-#include "exec-pasteboard.h"
 #include "exec-strings.h"
 
 // OXT-Beyond: for the compiled tier (operator.h)
