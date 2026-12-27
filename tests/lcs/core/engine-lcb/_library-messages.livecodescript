@@ -56,8 +56,19 @@ on startUp
    insert the script of me into back
 
    send value("$" & (tIndex + 3)) to me in 0 milliseconds
-   send "finish" to me in 100 milliseconds
+   send "goOn 10" to me in 0 milliseconds
 end startUp
+
+-- To the end in steps, each of which waits for its turn behind what has been sent before it. How
+-- long a message with an error takes is up to the computer, so a time would not do: 100
+-- milliseconds were not enough for it on a Mac that was busy.
+on goOn pSteps
+   if pSteps is 0 then
+      send "finish" to me in 0 milliseconds
+   else
+      send "goOn" && pSteps - 1 to me in 10 milliseconds
+   end if
+end goOn
 
 on sendLater
    send sMessage to button "Addressee" of stack "Library Messages" in 0 milliseconds

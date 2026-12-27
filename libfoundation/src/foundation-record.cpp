@@ -26,6 +26,17 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static bool __check_conformance_of_field(const MCRecordTypeFieldInfo& p_field, MCValueRef p_value)
+{
+    if (MCTypeInfoConforms(MCValueGetTypeInfo(p_value), p_field . type))
+        return true;
+    
+    return MCErrorThrowGenericWithMessage(MCSTR("record field %{field} does not conform to target type %{type}"),
+                                          "field", p_field . name,
+                                          "type", p_field . type,
+                                          nullptr);
+}
+
 // OXT-Beyond: the values were refused when they were of the right types, and
 // taken when they were not. The number of fields stayed zero, so a record that
 // was made had no room for them, and they were written behind it. As a copy of a
@@ -36,13 +47,8 @@ static bool __check_conformance(MCTypeInfoRef p_typeinfo, const MCValueRef *p_va
         return MCErrorThrowGeneric(MCSTR("record does not conform to target type: not enough fields"));
     
     for(uindex_t i = 0; i < p_typeinfo -> record . field_count; i++)
-        if (!MCTypeInfoConforms(MCValueGetTypeInfo(p_values[i]), p_typeinfo -> record . fields[i] . type))
-            return MCErrorThrowGenericWithMessage(MCSTR("record field %{field} does not conform to target type %{type}"),
-                                                  "field",
-                                                  p_typeinfo -> record . fields[i] . name,
-                                                  "type",
-                                                  p_typeinfo -> record . fields[i] . type,
-                                                  nullptr);
+        if (!__check_conformance_of_field(p_typeinfo -> record . fields[i], p_values[i]))
+            return false;
     
     return true;
 }
@@ -93,7 +99,7 @@ bool MCRecordCreate(MCTypeInfoRef p_typeinfo, const MCValueRef *p_values, uindex
 MC_DLLEXPORT_DEF
 bool MCRecordCreateMutable(MCTypeInfoRef p_typeinfo, MCRecordRef& r_record)
 {
-    MCAssert(MCTypeInfoIsRecord(p_typeinfo));
+    MCAssert(MCTypeInfoIsRecord(__MCTypeInfoResolve(p_typeinfo)));
 
     if (!__MCRecordCreateWithValues(p_typeinfo, nil, r_record))
         return false;
@@ -207,8 +213,8 @@ static bool __store_value(MCTypeInfoRef p_typeinfo, MCRecordRef self, MCNameRef 
     for(uindex_t i = 0; i < t_resolved_typeinfo -> record . field_count; i++)
         if (MCNameIsEqualToCaseless(p_field, t_resolved_typeinfo -> record . fields[i] . name))
         {
-            if (!MCTypeInfoConforms(MCValueGetTypeInfo(p_value), t_resolved_typeinfo -> record . fields[i] . type))
-                return MCErrorThrowGeneric(nil);
+            if (!__check_conformance_of_field(t_resolved_typeinfo -> record . fields[i], p_value))
+                return false;
             
             // (OXT-Beyond: the value that was there is let go again)
             MCValueRef t_old_value;
@@ -271,7 +277,7 @@ MCRecordDecodeFromArray(MCArrayRef array,
                         MCRecordRef & r_record)
 {
 	__MCAssertIsArray(array);
-	MCAssert(MCTypeInfoIsRecord(p_typeinfo));
+	MCAssert(MCTypeInfoIsRecord(__MCTypeInfoResolve(p_typeinfo)));
 
 	/* Create the result record */
 	MCRecordRef t_new_record;

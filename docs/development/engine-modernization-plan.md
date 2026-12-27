@@ -35,7 +35,7 @@ describes the steps; it does not start them.
 | Events and input | A second program that types and clicks, some 80 things that a user does; the keyboard, the mouse and what waits for its turn in files of their own on each desktop, and 27 old faults fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
 | The windows of stacks | A second program that looks at the windows and moves, sizes and closes them, 115 things that a user or a script does; one function for what a window looks like on each desktop, and the old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
 | The computer's screens | A second program that adds screens and takes them away, 55 things that stacks, menus and tooltips do on one, two and three of them; one list of the screens for all systems, and six old faults that the check showed fixed: section 2.5 | Done ([#36](https://github.com/oxt-beyond/beyond-experimental-dev/pull/36) of the development repository) |
-| The script language, apart from the rest of the engine | How a line of script becomes a result is written down, and a C++ test compiles and runs scripts with nothing around it; `exec.h` (4,600 lines) is one header for each thing that it declared; what a script's run leaves behind (its result, its errors, who waits, who has called) and the debugger's variables have owners; a check counts what the language still includes of the rest; and the old faults that the tests showed are fixed: section 2.8 | Done (oxt-beyond/beyond-experimental-dev#NNN) |
+| The script language, apart from the rest of the engine | How a line of script becomes a result is written down, and a C++ test compiles and runs scripts with nothing around it; `exec.h` (4,600 lines) is one header for each thing that it declared; what a script's run leaves behind (its result, its errors, who waits, who has called) and the debugger's variables have owners; a check counts what the language still includes of the rest; and the old faults that the tests showed are fixed: section 2.8 | Done (oxt-beyond/beyond-experimental-dev#38) |
 | Code that no engine runs | About 14,000 lines and 14 global variables fewer: section 2.2 | Done (oxt-beyond/beyond-experimental-dev#6) |
 | The Windows compiler | The engine, its externals and the libraries in them are built with Visual Studio 2022's compiler (v143), which Microsoft supports until 2032, in place of 2017's: section 2.3 | Done (oxt-beyond/beyond-experimental-dev#16) |
 | PCRE2 10.49, libffi 3.8.3 and cairo 1.18.6 | Current versions of the libraries that match patterns, that call C functions and that print to PDF (they were of 2021, 2014 and 2015), and the old faults that their tests showed fixed: section 6, Phase 6 | Done (oxt-beyond/beyond-experimental-dev#25, oxt-beyond/beyond-experimental-dev#28) |
@@ -1004,7 +1004,7 @@ processes and sockets, the license, the standard files, the tables of characters
 
 ### 2.8 The script language, apart from the rest of the engine
 
-This is Phase 5 (oxt-beyond/beyond-experimental-dev#NNN).
+This is Phase 5 (oxt-beyond/beyond-experimental-dev#38).
 [script-pipeline.md](script-pipeline.md) says how a line of script becomes a result:
 which file does what, what all handlers share, and which old habits have to stay. A
 check holds that each name in it is still where it says.
@@ -1305,16 +1305,16 @@ After the earlier seams are proven, as several programmes:
     `test_stackfile_sources.py` refuses such a function anywhere else.
   * **Done:** each object holds its script, the handlers compiled from it and its
     behavior in an object of its own, `MCObjectScript` (`objectscript.h`). Every other part,
-    loading and saving too, asks the object (oxt-beyond/beyond-experimental-dev#NNN).
+    loading and saving too, asks the object (oxt-beyond/beyond-experimental-dev#38).
   * **Done:** the tables of properties, and what reads and sets each one, are in
     `exec-interface-*.cpp`, one file for each kind of object, and not in the object
     classes. `test_property_sources.py` refuses them anywhere else, and
     `property-tables.livecodescript` holds which kind of object knows which property
-    (oxt-beyond/beyond-experimental-dev#NNN).
+    (oxt-beyond/beyond-experimental-dev#38).
   * **Done:** every kind of object was given every command that a script has for one, also
     while a handler or a function deletes what the command is at work on. That ended the
     engine in some 45 ways, most in LiveCode 9.6.3 too. Each is fixed and has a test
-    (oxt-beyond/beyond-experimental-dev#NNN).
+    (oxt-beyond/beyond-experimental-dev#38).
   * **Done:** tests of how a field lays out and draws its text
     (`tests/lcs/core/field/layout-after-edits`). After edits by chance, of 52 kinds,
     every line and letter is where a field that is laid out from nothing has it, and
@@ -1402,11 +1402,11 @@ After the earlier seams are proven, as several programmes:
   (`thirdparty/libffi/ORIGIN`).
 * **Done:** libFoundation, which holds every text, number, list, array and piece of data,
   has ten new files of C++ tests, most of which do the same in two ways with made-up
-  values. They found 36 faults, and all are fixed (oxt-beyond/beyond-experimental-dev#NNN).
+  values. They found 36 faults, and all are fixed (oxt-beyond/beyond-experimental-dev#38).
 * **Done:** tests of what an xTalk Builder extension can do wrong, of extensions that go
   while their handlers run, and of damaged files (`tests/lcs/core/engine-lcb`,
   `engine/test/test_extension_modules.cpp`). They found fourteen ways to end the engine,
-  in LiveCode 9.6.3 too, and all are fixed (oxt-beyond/beyond-experimental-dev#NNN). Left
+  in LiveCode 9.6.3 too, and all are fixed (oxt-beyond/beyond-experimental-dev#38). Left
   as it is: an error in a property of a widget reaches a script without its text.
 * **Done:** cairo 1.15.2, a snapshot of 2015 with links and bookmarks added, which writes
   the PDFs of `open printing to pdf`, is replaced by 1.18.6, with pages that look the

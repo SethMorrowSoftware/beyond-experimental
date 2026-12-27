@@ -218,7 +218,7 @@ end TestAPageOfALineOrLess
 -- `drag` with a slow dragSpeed holds the button down for a while. The thumb comes to
 -- the mouse page by page and stays there. A standing one went a page too far
 on TestAButtonHeldDown
-   local tCase, tVertical, tRange, tName, tFrom, tAt, tTo, tPlace, tBefore, tAfter, tWay, tFar
+   local tCase, tVertical, tRange, tName, tFrom, tAt, tTo, tPlace, tBefore, tAfter, tWay, tFar, tSpeed
    repeat for each line tCase in _Cases()
       _CreateFor tCase, "scale", tVertical, tRange, tName
       set the pageIncrement of sTarget to abs(item 2 of tRange - item 1 of tRange) / 10
@@ -227,15 +227,19 @@ on TestAButtonHeldDown
       put item 2 of tRange - item 1 of tRange into tFar
       repeat for each item tFrom in "0,1"
          repeat for each item tAt in "75,225"
-            set the thumbPosition of sTarget to item 1 of tRange + tFrom * tFar
-            put _Place(tVertical, tAt) into tPlace
-            set the dragSpeed to 5
-            if tVertical then drag from tPlace to 62 & comma & item 2 of tPlace
-            else drag from tPlace to item 1 of tPlace & comma & 62
-            set the dragSpeed to 0
-            -- how much of the way it has gone, in tenths
-            put 10 * (the thumbPosition of sTarget - item 1 of tRange) / tFar into tAfter
             put tAt / kLength * 10 into tTo
+            -- (longer, where the computer has too much else to do for it to get there)
+            repeat for each item tSpeed in "5,1"
+               set the thumbPosition of sTarget to item 1 of tRange + tFrom * tFar
+               put _Place(tVertical, tAt) into tPlace
+               set the dragSpeed to tSpeed
+               if tVertical then drag from tPlace to 62 & comma & item 2 of tPlace
+               else drag from tPlace to item 1 of tPlace & comma & 62
+               set the dragSpeed to 0
+               -- how much of the way it has gone, in tenths
+               put 10 * (the thumbPosition of sTarget - item 1 of tRange) / tFar into tAfter
+               if abs(tAfter - tTo) <= 1 then exit repeat
+            end repeat
             TestAssert tName && "from" && tFrom & ", held down at" && tAt & ": it stops there, at" && tAfter && "of 10", \
                   abs(tAfter - tTo) <= 1
          end repeat

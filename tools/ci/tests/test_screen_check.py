@@ -211,6 +211,21 @@ class Does(unittest.TestCase):
         self.assertIn('mac', wc.Windows.BEFORE)
         self.assertNotIn('mac', sc.Screens.BEFORE)
 
+    def test_a_mac_tells_of_them_as_often_as_it_likes(self):
+        smaller, one = 'the screens are 0,0,1024,768', 'the screens are 0,0,1280,960'
+        told, main = 'desktopChanged of another stack', 'desktopChanged of Main'
+        self.assertEqual(sc.told_once([smaller, told] * 2 + [one, told] * 3 + ['openStack of Main']),
+                         [smaller, told, one, told, 'openStack of Main'])
+        # (another stack is told, or there is something between them)
+        for lines in ([one, told, one, main], [one, main, 'moveStack(200,150) of Main', one, main],
+                      [one, told, smaller, told, one, told], [told, told], [one, told, '--', one, told],
+                      ['mouseDown(1) of Main', told] * 2, []):
+            self.assertEqual(sc.told_once(lines), lines)
+        for platform, times in (('mac', 1), ('linux', 2)):
+            stand_in = StandIn(platform)
+            with on(platform), mock.patch.object(stand_in, 'look', lambda: [one, told] * 2):
+                self.assertEqual(stand_in.scenario(['look']), [one, told] * times)
+
     def test_a_panel(self):
         stand_in = StandIn()
         for edge, number, told in (('left', 1, '0 0 40 1024'), ('right', 2, '2264 0 40 768'),
@@ -246,6 +261,19 @@ class Files(unittest.TestCase):
             with on(kind.split('-')[0]):
                 names = [name for name, _ in sc.scenarios(kind)]
             self.assertEqual(list(ic.read_expected(kind, sc.FOLDER)), names, kind)
+
+    def test_a_mac_need_not_tell_what_the_screens_are_on_the_way(self):
+        known = ic.read_expected('mac', sc.FOLDER)
+        for name, lines in known.items():
+            plain = [wc.bare(line) for line in lines]
+            self.assertEqual(sc.told_once(plain), plain, name)
+        wanted = known['a stack opens where a screen was']
+        others = [wc.bare(line) for line in wanted if not wc.bare(line).startswith((sc.SCREENS, sc.TOLD))]
+        smaller, one = ([sc.SCREENS + screens, sc.TOLD + 'another stack'] for screens in ('0,0,1024,768', '0,0,1280,960'))
+        for told in (one, smaller + one):
+            self.assertTrue(wc.is_as(wanted, told + others), told)
+        for told in ([], smaller, one + smaller):
+            self.assertFalse(wc.is_as(wanted, told + others), told)
 
     def test_the_other_programs_know_what_they_are_told(self):
         for name, word in (('x11_peer.py', "'panel'"), ('windows_peer.cpp', '"screen"'), ('windows_peer.cpp', '"screens"'),

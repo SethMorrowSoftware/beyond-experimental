@@ -339,9 +339,12 @@ jobs:
         run: |
           status=0
           for kind in language behaviors; do
-            minutes="${kind^^}_MINUTES"
+            case $kind in
+            language) minutes=$LANGUAGE_MINUTES ;;
+            *) minutes=$BEHAVIORS_MINUTES ;;
+            esac
             python3 tools/ci/random_programs.py linux-"$ARCH"-bin/standalone-community --kind "$kind" \
-              --minutes "${!minutes}" --jobs 4 --out "$RUNNER_TEMP/random-findings/$kind" || status=1
+              --minutes "$minutes" --jobs 4 --out "$RUNNER_TEMP/random-findings/$kind" || status=1
           done
           exit "$status"
 
