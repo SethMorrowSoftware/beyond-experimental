@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // MCHandler class declarations
 //
@@ -22,7 +26,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 class MCScriptPoint;
 class MCParameter;
-class MCChunk;
 class MCExpression;
 class MCVarref;
 class MCHandler;
@@ -52,8 +55,6 @@ public:
 	}
 	uint4 countlines(MCStatement *stmp);
 	void deletestatements(MCStatement *start);
-	void deletetargets(MCChunk **targets);
-	Parse_stat gettargets(MCScriptPoint &, MCChunk **targets, Boolean forset);
 	Parse_stat getparams(MCScriptPoint &, MCParameter **params);
 	Parse_stat getmods(MCScriptPoint &, uint2 &mstate);
 	Parse_stat gettime(MCScriptPoint &sp, MCExpression **in, Functions &units);
