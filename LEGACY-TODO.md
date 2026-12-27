@@ -56,7 +56,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/funcs.h:1204](engine/src/funcs.h#L1204) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1213](engine/src/funcs.h#L1213) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
 - [engine/src/funcs.h:1661](engine/src/funcs.h#L1661) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:337](engine/src/globals.cpp#L337) `FIXME use MCProperListRef`
+- [engine/src/globals.cpp:334](engine/src/globals.cpp#L334) `FIXME use MCProperListRef`
 - [engine/src/mcsemaphore.h:61](engine/src/mcsemaphore.h#L61) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:347](engine/src/sysspec-url.cpp#L347) `FIXME if wait() returns non-zero, cancel the URL`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
@@ -249,7 +249,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/desktop-menu.cpp:136](engine/src/desktop-menu.cpp#L136) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
 - [engine/src/desktop-stack.cpp:88](engine/src/desktop-stack.cpp#L88) `case WM_DRAWER: // COCOA-TODO: Implement drawers`
 - [engine/src/desktop-stack.cpp:237](engine/src/desktop-stack.cpp#L237) `COCOA-TODO: Make sure contained views also scroll (?)`
-- [engine/src/desktop.cpp:612](engine/src/desktop.cpp#L612) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
+- [engine/src/desktop.cpp:611](engine/src/desktop.cpp#L611) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:234](engine/src/dispatch.cpp#L234) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:273](engine/src/dispatch.cpp#L273) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:597](engine/src/dispatch.cpp#L597) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
@@ -345,7 +345,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/mblandroidjava.cpp:1343](engine/src/mblandroidjava.cpp#L1343) `TODO`
 - [engine/src/mblandroidjava.cpp:1348](engine/src/mblandroidjava.cpp#L1348) `TODO`
 - [engine/src/mblandroidjava.cpp:1353](engine/src/mblandroidjava.cpp#L1353) `TODO`
-- [engine/src/mblandroidmisc.cpp:1402](engine/src/mblandroidmisc.cpp#L1402) `TODO: doing this properly requires a JNI call`
+- [engine/src/mblandroidmisc.cpp:1401](engine/src/mblandroidmisc.cpp#L1401) `TODO: doing this properly requires a JNI call`
 - [engine/src/mblandroidstore.cpp:474](engine/src/mblandroidstore.cpp#L474) `TODO - handle errors`
 - [engine/src/mblandroidstore.cpp:586](engine/src/mblandroidstore.cpp#L586) `TODO - handle errors`
 - [engine/src/mcio.cpp:48](engine/src/mcio.cpp#L48) `TODO - update processes to use MCNameRef`
@@ -353,7 +353,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/mixin-refcounted.h:54](engine/src/mixin-refcounted.h#L54) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:62](engine/src/mixin-refcounted.h#L62) `TODO: atomic ops`
 - [engine/src/mixin-refcounted.h:70](engine/src/mixin-refcounted.h#L70) `TODO: atomic ops`
-- [engine/src/mode_development.cpp:430](engine/src/mode_development.cpp#L430) `TODO: Script Wiping`
+- [engine/src/mode_development.cpp:429](engine/src/mode_development.cpp#L429) `TODO: Script Wiping`
 - [engine/src/module-canvas.cpp:155](engine/src/module-canvas.cpp#L155) `TODO - throw error on failure`
 - [engine/src/module-canvas.cpp:1280](engine/src/module-canvas.cpp#L1280) `TODO - implement describe`
 - [engine/src/module-canvas.cpp:2005](engine/src/module-canvas.cpp#L2005) `TODO - handle case of missing normal density image`
@@ -383,7 +383,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/module-canvas.h:78](engine/src/module-canvas.h#L78) `TODO - move to foundation library ?`
 - [engine/src/module-canvas.h:320](engine/src/module-canvas.h#L320) `TODO - Implement image operations`
 - [engine/src/module-canvas.h:363](engine/src/module-canvas.h#L363) `TODO - add skew?"`
-- [engine/src/module-engine.cpp:541](engine/src/module-engine.cpp#L541) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
+- [engine/src/module-engine.cpp:542](engine/src/module-engine.cpp#L542) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
 - [engine/src/object.cpp:646](engine/src/object.cpp#L646) `TODO: filter out the C1 control codes too`
 - [engine/src/object.cpp:1093](engine/src/object.cpp#L1093) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/object.h:1550](engine/src/object.h#L1550) `TODO[C++11] uint32_t m_part_id = 0;`
@@ -457,8 +457,8 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/widget-events.cpp:1091](engine/src/widget-events.cpp#L1091) `Todo: key gesture (shortcuts, accelerators, etc) processing`
 - [engine/src/widget-events.cpp:1123](engine/src/widget-events.cpp#L1123) `WIDGET-TODO: Reinstate keyUp`
 - [engine/src/widget-events.cpp:1125](engine/src/widget-events.cpp#L1125) `Todo: key gesture (shortcuts, accelerators, etc) processing`
-- [engine/src/widget-popup.cpp:382](engine/src/widget-popup.cpp#L382) `TODO - throw memory error`
-- [engine/src/widget-popup.cpp:477](engine/src/widget-popup.cpp#L477) `TODO - throw error`
+- [engine/src/widget-popup.cpp:383](engine/src/widget-popup.cpp#L383) `TODO - throw memory error`
+- [engine/src/widget-popup.cpp:479](engine/src/widget-popup.cpp#L479) `TODO - throw error`
 - [engine/src/widget-syntax.cpp:440](engine/src/widget-syntax.cpp#L440) `TODO - coordinate transform`
 - [engine/src/widget-syntax.cpp:460](engine/src/widget-syntax.cpp#L460) `TODO - coordinate transforms`
 - [engine/src/widget-syntax.cpp:478](engine/src/widget-syntax.cpp#L478) `TODO: Implement asynchronous version.`

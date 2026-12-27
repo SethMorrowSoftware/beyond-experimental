@@ -1512,26 +1512,27 @@ bool MCStringsMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_st
 
 				MCExecContext t_ctxt(ctxt);
 
-				MCerrorlock++;
-				if (t_is_expression)
 				{
-                    // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval refactored
-                    // OXT-Beyond: as text, with no literal arrays, so that
-                    //   one that did not compile before is left as it was
-                    ctxt.eval(t_ctxt, *t_expression, &t_value, true);
-				}
-				else
-                {
-                    // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::doscript refactored
-                    // OXT-Beyond: as text, with no literal arrays (above)
-                    ctxt.doscript(t_ctxt, *t_expression, 0, 0, true);
+					MCErrorsLocked t_locked;
+					if (t_is_expression)
+					{
+                        // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval refactored
+                        // OXT-Beyond: as text, with no literal arrays, so that
+                        //   one that did not compile before is left as it was
+                        ctxt.eval(t_ctxt, *t_expression, &t_value, true);
+					}
+					else
+                    {
+                        // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::doscript refactored
+                        // OXT-Beyond: as text, with no literal arrays (above)
+                        ctxt.doscript(t_ctxt, *t_expression, 0, 0, true);
 
-					t_value = MCScriptResultGet();
-                    // SN-2014-08-11: [[ Bug 13139 ]] The result must be emptied after a doscript()
-                    ctxt . SetTheResultToEmpty();
+						t_value = MCScriptResultGet();
+                        // SN-2014-08-11: [[ Bug 13139 ]] The result must be emptied after a doscript()
+                        ctxt . SetTheResultToEmpty();
+					}
+					t_valid = !t_ctxt.HasError();
 				}
-				t_valid = !t_ctxt.HasError();
-				MCerrorlock--;
 
 				if (t_valid && !ctxt.ForceToString(*t_value, &t_replacement))
 					return false;
@@ -2319,11 +2320,12 @@ void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems,
 	{
         if (p_capture != nil)
             p_capture -> Begin();
-		MCerrorlock++;
-        if (p_input != nil)
-            MCGlobalVariablesGetEach()->set(ctxt, p_input);
-        t_success = ctxt . EvalExprAsValueRef(by, EE_UNDEFINED, &t_output);
-		MCerrorlock--;
+		{
+			MCErrorsLocked t_locked;
+            if (p_input != nil)
+                MCGlobalVariablesGetEach()->set(ctxt, p_input);
+            t_success = ctxt . EvalExprAsValueRef(by, EE_UNDEFINED, &t_output);
+		}
         if (p_capture != nil)
             p_capture -> End(t_success);
 	}
@@ -2765,20 +2767,21 @@ void MCStringsExecSort(MCExecContext& ctxt, Sort_type p_dir, Sort_type p_form, M
         // when the sort ends in an error, the first failing key's lines
         // are added to it (mcerror.h, MCErrorKeyCapture)
         MCErrorKeyCapture t_capture;
-        MCerrorlock++;
-        for(uindex_t i = 0; i < p_count; i++)
         {
-            MCGlobalVariablesGetEach() -> set(ctxt, p_items[i]);
-            t_capture . Begin();
-            bool t_key_ok;
-            t_key_ok = ctxt . EvalExprAsValueRef(p_by, EE_UNDEFINED, t_temp_items[i]);
-            t_capture . End(t_key_ok);
-            if (!t_key_ok)
-                t_temp_items[i] = MCValueRetain(p_items[i]);
-            if (MCValueGetTypeCode(t_temp_items[i]) != kMCValueTypeCodeString)
-                t_all_strings = false;
+            MCErrorsLocked t_locked;
+            for(uindex_t i = 0; i < p_count; i++)
+            {
+                MCGlobalVariablesGetEach() -> set(ctxt, p_items[i]);
+                t_capture . Begin();
+                bool t_key_ok;
+                t_key_ok = ctxt . EvalExprAsValueRef(p_by, EE_UNDEFINED, t_temp_items[i]);
+                t_capture . End(t_key_ok);
+                if (!t_key_ok)
+                    t_temp_items[i] = MCValueRetain(p_items[i]);
+                if (MCValueGetTypeCode(t_temp_items[i]) != kMCValueTypeCodeString)
+                    t_all_strings = false;
+            }
         }
-        MCerrorlock--;
         t_capture . Finish(ctxt);
         t_items = t_temp_items;
     }

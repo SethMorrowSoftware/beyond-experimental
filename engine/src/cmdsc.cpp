@@ -133,13 +133,14 @@ Parse_stat MCClipboardCmd::parse(MCScriptPoint& sp)
 {
 	initpoint(sp);
 	MCScriptPoint oldsp(sp);
-	MCerrorlock++;
-	if (gettargets(sp, &targets, False) != PS_NORMAL)
 	{
-		deletetargets(&targets);
-		sp = oldsp;
+		MCErrorsLocked t_locked;
+		if (gettargets(sp, &targets, False) != PS_NORMAL)
+		{
+			deletetargets(&targets);
+			sp = oldsp;
+		}
 	}
-	MCerrorlock--;
 	if (sp.skip_token(SP_FACTOR, TT_TO, PT_TO) == PS_NORMAL)
 	{
 		dest = new (nothrow) MCChunk(False);
@@ -434,19 +435,21 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
     else if (te->type == TT_PROPERTY && te->which == P_DIRECTORY)
         directory = True;
 	
-    MCerrorlock++;
-	if (sp.parseexp(False, True, &newname) != PS_NORMAL)
+	bool t_is_named;
+	{
+		MCErrorsLocked t_locked;
+		t_is_named = sp.parseexp(False, True, &newname) == PS_NORMAL;
+	}
+	if (!t_is_named)
 	{
 		if (directory || alias)
 		{
-			MCerrorlock--;
 			sp.adderror(PE_CREATE_NONAME);
 			return PS_ERROR;
 		}
 		delete newname;
 		newname = NULL;
 	}
-	MCerrorlock--;
 	if (alias)
 	{
 		if (sp.skip_token(SP_FACTOR, TT_TO, PT_TO) != PS_NORMAL)
@@ -754,13 +757,12 @@ Parse_stat MCDelete::parse(MCScriptPoint &sp)
 		else
 		{
 			MCScriptPoint oldsp(sp);
-			MCerrorlock++;
+			MCErrorsLocked t_locked;
 			if (gettargets(sp, &targets, True) != PS_NORMAL)
 			{
 				deletetargets(&targets);
 				sp = oldsp;
 			}
-			MCerrorlock--;
 		}
 	}
 	return PS_NORMAL;
@@ -1407,13 +1409,12 @@ Parse_stat MCMakeGroup::parse(MCScriptPoint &sp)
 {
 	initpoint(sp);
 	MCScriptPoint oldsp(sp);
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
 	if (gettargets(sp, &targets, False) != PS_NORMAL)
 	{
 		deletetargets(&targets);
 		sp = oldsp;
 	}
-	MCerrorlock--;
 	return PS_NORMAL;
 }
 
@@ -2151,7 +2152,7 @@ Parse_stat MCUngroup::parse(MCScriptPoint &sp)
 {
 	initpoint(sp);
 	MCScriptPoint oldsp(sp);
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
 	group = new (nothrow) MCChunk(False);
 	if (group->parse(sp, False) != PS_NORMAL)
 	{
@@ -2159,7 +2160,6 @@ Parse_stat MCUngroup::parse(MCScriptPoint &sp)
 		group = NULL;
 		sp = oldsp;
 	}
-	MCerrorlock--;
 	return PS_NORMAL;
 }
 

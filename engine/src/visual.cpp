@@ -273,27 +273,26 @@ void MCVisualEffect::exec_ctxt(MCExecContext &ctxt)
 
     // Was previously setting the ScriptPoint to the content of EP after having evaluated nameexp
     MCScriptPoint spt(ctxt . GetObject(), ctxt . GetHandlerList(), *t_name);
-	MCerrorlock++;
+	{
+		MCErrorsLocked t_locked;
+		// reset values so expression parsing can proceed
+		MCExpression *oldnameexp = nameexp;
+		nameexp = NULL;
+		Visual_effects olddirection = direction;
+		direction = VE_UNDEFINED;
+		Visual_effects oldspeed = speed;
+		speed = VE_NORMAL;
 
-	// reset values so expression parsing can proceed
-	MCExpression *oldnameexp = nameexp;
-	nameexp = NULL;
-	Visual_effects olddirection = direction;
-	direction = VE_UNDEFINED;
-	Visual_effects oldspeed = speed;
-	speed = VE_NORMAL;
+		parse(spt); // get values from variable, don't worry about errors
 
-	parse(spt); // get values from variable, don't worry about errors
-	
-	// restore values if not set in expression
-	delete nameexp;
-	nameexp = oldnameexp;
-	if (direction == VE_UNDEFINED)
-		direction = olddirection;
-	if (speed == VE_NORMAL)
-		speed = oldspeed;
-	
-    MCerrorlock--;
+		// restore values if not set in expression
+		delete nameexp;
+		nameexp = oldnameexp;
+		if (direction == VE_UNDEFINED)
+			direction = olddirection;
+		if (speed == VE_NORMAL)
+			speed = oldspeed;
+	}
 
 	MCAutoArray<MCInterfaceVisualEffectArgument> t_args_array;
 

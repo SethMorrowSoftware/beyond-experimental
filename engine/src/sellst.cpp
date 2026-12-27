@@ -564,26 +564,20 @@ bool MCSelectedObjectsDelete(void)
 
 bool MCSelectedObjectsCopyByKey(void)
 {
-	MCerrorlock++;
-	bool t_copied = MCSelectedObjectsCopy();
-	MCerrorlock--;
-	return t_copied;
+	MCErrorsLocked t_locked;
+	return MCSelectedObjectsCopy();
 }
 
 bool MCSelectedObjectsCutByKey(void)
 {
-	MCerrorlock++;
-	bool t_cut = MCSelectedObjectsCut();
-	MCerrorlock--;
-	return t_cut;
+	MCErrorsLocked t_locked;
+	return MCSelectedObjectsCut();
 }
 
 bool MCSelectedObjectsDeleteByKey(void)
 {
-	MCerrorlock++;
-	bool t_deleted = MCSelectedObjectsDelete();
-	MCerrorlock--;
-	return t_deleted;
+	MCErrorsLocked t_locked;
+	return MCSelectedObjectsDelete();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

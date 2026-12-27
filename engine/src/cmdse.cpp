@@ -152,14 +152,13 @@ Parse_stat MCBeep::parse(MCScriptPoint &sp)
 {
 	initpoint(sp);
 	MCScriptPoint oldsp(sp);
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
 	if (sp.parseexp(False, True, &times) != PS_NORMAL)
 	{
 		sp = oldsp;
 		delete times;
 		times = NULL;
 	}
-	MCerrorlock--;
 	return PS_NORMAL;
 }
 
@@ -623,7 +622,7 @@ Parse_stat MCMessage::parse(MCScriptPoint &sp)
     MCScriptPoint oldsp(sp);
     if (send && sp.skip_token(SP_FACTOR, TT_PROPERTY, P_SCRIPT) == PS_NORMAL)
     {
-        MCerrorlock++;
+        MCErrorsLocked t_locked;
         if (sp.parseexp(False, True, &(&message)) != PS_NORMAL)
         {
             sp = oldsp;
@@ -632,7 +631,6 @@ Parse_stat MCMessage::parse(MCScriptPoint &sp)
         {
             script = True;
         }
-        MCerrorlock--;
     }
 
     if (!script && sp.parseexp(False, True, &(&message)) != PS_NORMAL)
@@ -786,12 +784,14 @@ static bool MCMoveParseToTrash(MCScriptPoint &sp, MCExpression *&r_path)
 
 	MCExpression *t_path = nullptr;
 	Symbol_type t_type;
-	MCerrorlock++;
-	bool t_is_trash = sp.parseexp(False, True, &t_path) == PS_NORMAL &&
-		sp.skip_token(SP_FACTOR, TT_TO, PT_TO) == PS_NORMAL &&
-		sp.next(t_type) == PS_NORMAL && t_type == ST_ID &&
-		sp.token_is_cstring("trash");
-	MCerrorlock--;
+	bool t_is_trash;
+	{
+		MCErrorsLocked t_locked;
+		t_is_trash = sp.parseexp(False, True, &t_path) == PS_NORMAL &&
+			sp.skip_token(SP_FACTOR, TT_TO, PT_TO) == PS_NORMAL &&
+			sp.next(t_type) == PS_NORMAL && t_type == ST_ID &&
+			sp.token_is_cstring("trash");
+	}
 
 	if (!t_is_trash)
 	{
@@ -1022,16 +1022,18 @@ Parse_stat MCMM::parse(MCScriptPoint &sp)
 	if (!audio && !video && !player)
 		audio = True;
 	sp.skip_token(SP_FACTOR, TT_CHUNK, CT_URL);
-	MCerrorlock++;
-	if (sp.parseexp(False, True, &clip) != PS_NORMAL)
+	bool t_has_clip;
 	{
-		MCerrorlock--;
+		MCErrorsLocked t_locked;
+		t_has_clip = sp.parseexp(False, True, &clip) == PS_NORMAL;
+	}
+	if (!t_has_clip)
+	{
 		if (stepback || stepforward || stop)
 			return PS_NORMAL;
 		sp.adderror(PE_PLAY_BADCLIP);
 		return PS_ERROR;
 	}
-	MCerrorlock--;
 	// OXT-Beyond: the clip as the object (above), kept only where it reads
 	//   to where the clip does, so that the rest of the statement is read
 	//   as it was; a sound's only, as HyperCard's play had no other
@@ -1040,14 +1042,15 @@ Parse_stat MCMM::parse(MCScriptPoint &sp)
 		MCScriptPoint t_clip_end(sp);
 		t_clip_end . restore(sp);
 		sp . restore(t_object_sp);
-		MCerrorlock++;
-		if (sp.parseexp(False, True, &hcclip) != PS_NORMAL
-		        || sp . getcurptr() != t_clip_end . getcurptr())
 		{
-			delete hcclip;
-			hcclip = NULL;
+			MCErrorsLocked t_locked;
+			if (sp.parseexp(False, True, &hcclip) != PS_NORMAL
+			        || sp . getcurptr() != t_clip_end . getcurptr())
+			{
+				delete hcclip;
+				hcclip = NULL;
+			}
 		}
-		MCerrorlock--;
 		sp . restore(t_clip_end);
 	}
 	if (sp.skip_token(SP_FACTOR, TT_OF) == PS_NORMAL)
@@ -1091,14 +1094,13 @@ Parse_stat MCMM::parse(MCScriptPoint &sp)
 			}
 		}
 		MCScriptPoint notessp(sp);
-		MCerrorlock++;
+		MCErrorsLocked t_locked;
 		if (sp.parseexp(False, True, &loc) != PS_NORMAL)
 		{
 			sp = notessp;
 			delete loc;
 			loc = NULL;
 		}
-		MCerrorlock--;
 	}
 	return PS_NORMAL;
 }
@@ -1641,10 +1643,13 @@ Parse_stat MCStop::parse(MCScriptPoint &sp)
 			sp.backup();
 		target = new (nothrow) MCChunk(False);
 		MCScriptPoint oldsp(sp);
-		MCerrorlock++;
-		if (target->parse(sp, False) != PS_NORMAL)
+		bool t_is_chunk;
 		{
-			MCerrorlock--;
+			MCErrorsLocked t_locked;
+			t_is_chunk = target->parse(sp, False) == PS_NORMAL;
+		}
+		if (!t_is_chunk)
+		{
 			if (mode == SC_EDITING)
 			{
 				delete target;
@@ -1658,7 +1663,6 @@ Parse_stat MCStop::parse(MCScriptPoint &sp)
 				return PS_ERROR;
 			}
 		}
-		MCerrorlock--;
 	}
 	return PS_NORMAL;
 }

@@ -465,9 +465,8 @@ private:
 	MCScriptPoint m_start;
 
 	// The errors there: MCperror and MCeerror, each nil if it held nothing
-	// (MCNewSyntaxKeepError), and MCerrorlock
+	// (MCNewSyntaxKeepError)
 	MCError *m_errors[2];
-	int m_errorlock;
 
 	// What was declared there: the newest global, and the
 	// counts of the variables, constants and globals of the handler and the

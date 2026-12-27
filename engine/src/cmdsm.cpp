@@ -824,15 +824,18 @@ Parse_stat MCSetOp::parse(MCScriptPoint &sp)
     
 	// MW-2011-06-22: [[ SERVER ]] Update to use SP findvar method to take into account
 	//   execution outwith a handler.
-	MCerrorlock++;
 	Symbol_type type;
 	MCScriptPoint tsp(sp);
-	if (sp.next(type) != PS_NORMAL || type != ST_ID
-	        || sp.findvar(sp.gettoken_nameref(), &(&destvar)) != PS_NORMAL
-			|| destvar -> parsearray(sp) != PS_NORMAL)
+	bool t_is_variable;
+	{
+		MCErrorsLocked t_locked;
+		t_is_variable = sp.next(type) == PS_NORMAL && type == ST_ID
+		        && sp.findvar(sp.gettoken_nameref(), &(&destvar)) == PS_NORMAL
+				&& destvar -> parsearray(sp) == PS_NORMAL;
+	}
+	if (!t_is_variable)
 	{
         sp = tsp;
-        MCerrorlock--;
         destvar.Reset();
         if (sp.parseexp(False, True, &(&destexpr)) != PS_NORMAL)
         {
@@ -840,8 +843,6 @@ Parse_stat MCSetOp::parse(MCScriptPoint &sp)
             return PS_ERROR;
         }
     }
-    else
-        MCerrorlock--;
 
 	if (sp.skip_token(SP_REPEAT, TT_UNDEFINED, RF_WITH) == PS_ERROR
 	        && sp.skip_token(SP_FACTOR, TT_PREP, PT_BY) == PS_ERROR)

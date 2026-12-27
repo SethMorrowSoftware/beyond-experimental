@@ -365,16 +365,19 @@ void MCMiscExecExportImageToAlbum(MCExecContext& ctxt, MCStringRef p_data_or_id,
         MCLog("Type not found");
 		uint4 parid;
 		MCObject *objptr;
-		MCChunk *tchunk = new (nothrow) MCChunk(False);
-        MCerrorlock++;
 		MCScriptPoint sp(p_data_or_id);
-		Parse_stat stat = tchunk->parse(sp, False);
-        if (stat != PS_NORMAL || !tchunk->getobj(ctxt, objptr, parid, True))
+		bool t_is_object;
+		{
+			// (Only here: what goes wrong after this is told of again)
+			MCErrorsLocked t_locked;
+			MCAutoPointer<MCChunk> tchunk = new (nothrow) MCChunk(False);
+			t_is_object = tchunk->parse(sp, False) == PS_NORMAL &&
+				tchunk->getobj(ctxt, objptr, parid, True);
+		}
+		if (!t_is_object)
 		{
             MCLog("could not find image");
 			ctxt.SetTheResultToStaticCString("could not find image");
-			MCerrorlock--;
-			delete tchunk;
             return;
 		}
 		

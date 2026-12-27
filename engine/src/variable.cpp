@@ -1589,9 +1589,11 @@ static bool MCVarrefKeywordKey(MCScriptPoint &sp, MCExpression *&r_key)
 	// does not, it is the key, and if it does, it is read again below
 	sp.restore(t_start);
 	MCExpression *t_exp = nullptr;
-	MCerrorlock++;
-	bool t_reads = sp.parseexp(False, True, &t_exp) == PS_NORMAL;
-	MCerrorlock--;
+	bool t_reads;
+	{
+		MCErrorsLocked t_locked;
+		t_reads = sp.parseexp(False, True, &t_exp) == PS_NORMAL;
+	}
 	delete t_exp;
 	sp.restore(t_start);
 	if (t_reads)

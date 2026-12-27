@@ -25,7 +25,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	ERROR_H
 #define	ERROR_H
 
-#include "mcsemaphore.h"
 #include "objecthandle.h"
 
 class MCScriptPoint;
@@ -113,9 +112,51 @@ extern MCError *MCperror;
 MCObject *MCErrorsGetObject(void);
 void MCErrorsSetObject(const MCObjectHandle &p_object);
 
-// While this is locked nothing is added to the lists: something is only tried, and all
-// that matters is whether it fails
-extern MCSemaphore MCerrorlock;
+// While there is one of these nothing is added to the lists: something is only tried, and
+// all that matters is whether it fails.
+class MCErrorsLocked
+{
+public:
+	MCErrorsLocked(void)
+	{
+		s_count++;
+	}
+
+	~MCErrorsLocked(void)
+	{
+		s_count--;
+	}
+
+	static bool Any(void)
+	{
+		return s_count > 0;
+	}
+
+	// How many there are, one inside the other
+	static int Count(void)
+	{
+		return s_count;
+	}
+
+	// While a script waits, others run that know nothing of its locks (MCU_saveprops)
+	static void SetCount(int p_count)
+	{
+		s_count = p_count;
+	}
+
+	// From now on until no script runs any more (MCU_resetprops): the debugger has shown
+	// the error, and the handlers that it ends have no more to say
+	static void StayLocked(void)
+	{
+		s_count++;
+	}
+
+private:
+	MCErrorsLocked(const MCErrorsLocked&);
+	MCErrorsLocked& operator=(const MCErrorsLocked&);
+
+	static int s_count;
+};
 
 // Both lists are there, and empty, from one of these to the other
 bool MCErrorsInitialize(void);
@@ -139,14 +180,14 @@ class MCErrorKeyCapture
 public:
 	MCErrorKeyCapture();
 	~MCErrorKeyCapture();
-	// Before each key, with the sort's MCerrorlock not yet taken
+	// Before each key, with the sort's MCErrorsLocked not yet taken
 	void Begin(void);
 	// After each key: whether it evaluated
 	void End(bool p_success);
 	// After the last key, before the sort's statement reports its error
 	void Finish(MCExecContext& ctxt);
 
-	// MCError::add: whether a line added under MCerrorlock is kept
+	// MCError::add: whether a line added while errors are locked is kept
 	static bool Capture(MCError *p_error, uint2 id, uint2 line, uint2 pos, MCStringRef p_token);
 	// MCError::adderrorowner: the same for the owner of a key's function
 	static bool CaptureOwner(MCError *p_error, const MCObjectHandle &p_owner);

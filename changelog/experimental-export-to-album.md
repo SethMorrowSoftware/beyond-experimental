@@ -1,0 +1,1 @@
+- Android and iOS: after `mobileExportImageToAlbum` with a reference to an object, an error later in the same script has its text again, in a `catch` and in the error dialog (oxt-beyond/beyond-experimental-dev#NNN)

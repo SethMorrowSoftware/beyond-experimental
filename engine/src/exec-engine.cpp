@@ -1212,62 +1212,63 @@ static void MCEngineSplitScriptIntoMessageAndParameters(MCExecContext& ctxt, MCS
     t_msg_range = MCRangeMake(0, t_offset);
     t_offset++;
     
-	MCerrorlock++;
-    unichar_t t_char = '\0';
-    uindex_t t_start_offset;
-    t_start_offset = t_offset;
-    
-    MCRange t_exp_range;
-    
-	while (t_offset <= t_length)
 	{
-        if (t_offset < t_length)
-            t_char = MCStringGetCharAtIndex(p_script, t_offset);
-        
-        if (t_offset == t_length || t_char == ',')
-        {
-            t_exp_range = MCRangeMakeMinMax(t_start_offset, t_offset);
+		MCErrorsLocked t_locked;
+        unichar_t t_char = '\0';
+        uindex_t t_start_offset;
+        t_start_offset = t_offset;
 
-            MCAutoStringRef t_expression;
-            /* UNCHECKED */ MCStringCopySubstring(p_script, t_exp_range, &t_expression);
-            
-            MCParameter *newparam = new (nothrow) MCParameter;
-            
-            // MW-2011-08-11: [[ Bug 9668 ]] Make sure we copy 'pdata' if we use it, since
-            //   mptr (into which it points) only lasts as long as this method call.
-            // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval_ctxt refactored
-            MCExecValue t_value;
-            // OXT-Beyond: as text, with no literal arrays, so that a
-            //   parameter such as [x] is the text it was
-            ctxt . eval_ctxt(ctxt, *t_expression, t_value, true);
-            if (!ctxt.HasError())
-                newparam->give_exec_argument(t_value);
-            else
-                newparam->setvalueref_argument(*t_expression);
-            
-            // Not being able to evaluate the parameter doesn't cause an error at this stage
-            ctxt.IgnoreLastError();
-            
-            if (tparam == NULL)
-                params = tparam = newparam;
-            else
+        MCRange t_exp_range;
+
+		while (t_offset <= t_length)
+		{
+            if (t_offset < t_length)
+                t_char = MCStringGetCharAtIndex(p_script, t_offset);
+
+            if (t_offset == t_length || t_char == ',')
             {
-                tparam->setnext(newparam);
-                tparam = newparam;
+                t_exp_range = MCRangeMakeMinMax(t_start_offset, t_offset);
+
+                MCAutoStringRef t_expression;
+                /* UNCHECKED */ MCStringCopySubstring(p_script, t_exp_range, &t_expression);
+
+                MCParameter *newparam = new (nothrow) MCParameter;
+
+                // MW-2011-08-11: [[ Bug 9668 ]] Make sure we copy 'pdata' if we use it, since
+                //   mptr (into which it points) only lasts as long as this method call.
+                // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval_ctxt refactored
+                MCExecValue t_value;
+                // OXT-Beyond: as text, with no literal arrays, so that a
+                //   parameter such as [x] is the text it was
+                ctxt . eval_ctxt(ctxt, *t_expression, t_value, true);
+                if (!ctxt.HasError())
+                    newparam->give_exec_argument(t_value);
+                else
+                    newparam->setvalueref_argument(*t_expression);
+
+                // Not being able to evaluate the parameter doesn't cause an error at this stage
+                ctxt.IgnoreLastError();
+
+                if (tparam == NULL)
+                    params = tparam = newparam;
+                else
+                {
+                    tparam->setnext(newparam);
+                    tparam = newparam;
+                }
+                t_start_offset = ++t_offset;
             }
-            t_start_offset = ++t_offset;
-        }
-        else if (t_char == '"')
-        {
-            while (t_offset < t_length && MCStringGetCharAtIndex(p_script, ++t_offset) != '"')
-                ;
-            // AL-2014-05-28: [[ Bug 12544 ]] Increment offset past closing quotation mark
-            t_offset++;
-        }
-        else
-            t_offset++;
+            else if (t_char == '"')
+            {
+                while (t_offset < t_length && MCStringGetCharAtIndex(p_script, ++t_offset) != '"')
+                    ;
+                // AL-2014-05-28: [[ Bug 12544 ]] Increment offset past closing quotation mark
+                t_offset++;
+            }
+            else
+                t_offset++;
+		}
 	}
-	MCerrorlock--;
 	
     MCAutoStringRef t_msg;
     /* UNCHECKED */ MCStringCopySubstring(p_script, t_msg_range, &t_msg);
@@ -1768,15 +1769,14 @@ bool MCEngineEvalValueAsObject(MCValueRef p_value, bool p_strict, MCObjectPtr& r
     MCScriptPoint sp(ctxt, *t_string);
 
     MCChunk *tchunk = new (nothrow) MCChunk(False);
-    MCerrorlock++;
-    Symbol_type type;
-    
     bool t_parse_error;
     bool t_success;
-    t_parse_error = tchunk->parse(sp, False) == PS_NORMAL;
-    t_success = (!t_parse_error && (!p_strict || sp.next(type) == PS_EOF));
-
-    MCerrorlock--;
+    {
+        MCErrorsLocked t_locked;
+        Symbol_type type;
+        t_parse_error = tchunk->parse(sp, False) == PS_NORMAL;
+        t_success = (!t_parse_error && (!p_strict || sp.next(type) == PS_EOF));
+    }
     if (t_success)
         t_success = tchunk->getobj(ctxt, r_object, False);
     delete tchunk;

@@ -236,7 +236,7 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 				MCScriptPoint oldsp(sp);
 				sp.backup();
 				target = new (nothrow) MCChunk(False);
-				MCerrorlock++;
+				MCErrorsLocked t_locked;
 				if (target->parse(sp, False) != PS_NORMAL)
 				{
 					sp = oldsp;
@@ -244,7 +244,6 @@ Parse_stat MCPrint::parse(MCScriptPoint &sp)
 					target = NULL;
 					single = True;
 				}
-				MCerrorlock--;
 			}
 		}
 		else

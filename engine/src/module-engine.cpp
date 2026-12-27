@@ -272,15 +272,16 @@ extern "C" MC_DLLEXPORT_DEF MCScriptObjectRef MCEngineExecResolveScriptObject(MC
     Symbol_type t_next_type;
     MCObject *t_object;
     uint32_t t_part_id;
-	MCerrorlock++;
-    if (t_chunk -> parse(sp, False) != PS_NORMAL ||
-        sp.next(t_next_type) != PS_EOF ||
-        t_chunk -> getobj(ctxt, t_object, t_part_id, False) != ES_NORMAL)
     {
-        t_object = nil;
-        t_part_id = 0;
+        MCErrorsLocked t_locked;
+        if (t_chunk -> parse(sp, False) != PS_NORMAL ||
+            sp.next(t_next_type) != PS_EOF ||
+            t_chunk -> getobj(ctxt, t_object, t_part_id, False) != ES_NORMAL)
+        {
+            t_object = nil;
+            t_part_id = 0;
+        }
     }
-    MCerrorlock--;
     
     // We can get rid of the chunk now.
     delete t_chunk;

@@ -276,18 +276,68 @@ TEST_F(errors, nothing_is_added_while_errors_are_locked)
 {
 	// ("there is a", say, looks for something and wants no word of it)
 	MCError t_error;
-	MCerrorlock++;
-	t_error.add(153, 2, 1);
-	MCerrorlock--;
+	{
+		MCErrorsLocked t_locked;
+		EXPECT_TRUE(MCErrorsLocked::Any());
+		t_error.add(153, 2, 1);
+		{
+			MCErrorsLocked t_inner;
+			EXPECT_EQ(2, MCErrorsLocked::Count());
+		}
+		t_error.add(154, 2, 1);
+	}
+	EXPECT_FALSE(MCErrorsLocked::Any());
 	EXPECT_TRUE(t_error.isclear());
 	t_error.add(77, 3, 1);
 	EXPECT_EQ(text_of(t_error), "77,3,1");
 }
 
+// The debugger has shown an error: the handlers that it ends add nothing to it, until no
+// script runs any more. A script that waits meanwhile has its own count
+TEST_F(errors, stay_locked_until_no_script_runs)
+{
+	MCErrorsLocked::StayLocked();
+	{
+		MCErrorsLocked t_locked;
+	}
+	EXPECT_TRUE(MCErrorsLocked::Any());
+
+	MCSaveprops t_props;
+	MCU_saveprops(t_props);
+	MCU_resetprops(False);
+	EXPECT_FALSE(MCErrorsLocked::Any());
+	MCU_restoreprops(t_props);
+	EXPECT_EQ(1, MCErrorsLocked::Count());
+
+	MCU_resetprops(False);
+	EXPECT_FALSE(MCErrorsLocked::Any());
+}
+
+// While "do in" and "value" run what they were given, the debugger does not stop at its errors
+TEST_F(errors, dialogs_are_as_they_were_after_a_lock)
+{
+	EXPECT_FALSE(MCErrorDialogsAreLocked());
+	{
+		MCErrorDialogsLocked t_locked;
+		EXPECT_TRUE(MCErrorDialogsAreLocked());
+		MCErrorDialogsSetLocked(false);
+	}
+	EXPECT_FALSE(MCErrorDialogsAreLocked());
+
+	MCErrorDialogsSetLocked(true);
+	{
+		MCErrorDialogsLocked t_locked;
+	}
+	EXPECT_TRUE(MCErrorDialogsAreLocked());
+
+	MCU_resetprops(False);
+	EXPECT_FALSE(MCErrorDialogsAreLocked());
+}
+
 TEST_F(errors, nobody_owns_one_that_is_locked)
 {
 	MCError t_error;
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
 	t_error.add(153, 2, 1);
 	t_error.adderrorowner(m_a->GetHandle());
 	EXPECT_EQ(t_error.geterrorowner(), nullptr);
@@ -295,7 +345,6 @@ TEST_F(errors, nobody_owns_one_that_is_locked)
 	t_error.copystringref(MCSTR("mine"), True);
 	t_error.adderrorowner(m_a->GetHandle());
 	EXPECT_EQ(t_error.geterrorowner(), m_a);
-	MCerrorlock--;
 }
 
 TEST_F(errors, what_is_thrown_stays_as_it_is)
@@ -467,9 +516,10 @@ TEST_F(errors, of_a_script_that_does_not_compile_are_written_without_windows)
 	MCUncaughtErrorOfScript(m_a, 5, 3);
 	// Whoever locks errors looks for something, and wants no word of it
 	MCStartupSetHasUI(false);
-	MCerrorlock++;
-	MCUncaughtErrorOfScript(m_a, 5, 3);
-	MCerrorlock--;
+	{
+		MCErrorsLocked t_locked;
+		MCUncaughtErrorOfScript(m_a, 5, 3);
+	}
 	EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
 
 	testing::internal::CaptureStderr();

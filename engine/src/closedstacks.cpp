@@ -78,7 +78,7 @@ void MCClosedStacksDestroy(void)
 		return;
 
 	MCMessagesLocked t_locked;
-	MCerrorlock++;
+	MCErrorsLocked t_errors_locked;
 
 	while (!s_stacks . empty())
 	{
@@ -94,7 +94,6 @@ void MCClosedStacksDestroy(void)
 			t_object -> scheduledelete();
 	}
 
-	MCerrorlock--;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -452,10 +452,11 @@ TEST_F(script_language, writes_down_where_a_script_is_wrong)
 	MCperror->clear();
 
 	// What is only tried is not written down
-	MCerrorlock++;
-	sp.adderror(PE_GET_BADEXP);
-	sp.adderror(PE_PUT_BADEXP, 7, 3);
-	MCerrorlock--;
+	{
+		MCErrorsLocked t_locked;
+		sp.adderror(PE_GET_BADEXP);
+		sp.adderror(PE_PUT_BADEXP, 7, 3);
+	}
 	EXPECT_TRUE(MCperror->isclear());
 	EXPECT_TRUE(MCeerror->isclear());
 }
@@ -570,6 +571,62 @@ TEST_F(script_language, stops_at_an_exit_to_top)
 	EXPECT_EQ(value("outer(true)"), "");
 	EXPECT_FALSE(MCExitToTop::IsAsked());
 	EXPECT_EQ(value("steps()"), "abfc");
+}
+
+// However a try is left, it is no longer open. While one is, a message that the engine sends
+// says nothing of its error
+TEST_F(script_language, leaves_no_try_open)
+{
+	static const char *k_scripts[] =
+	{
+		"try\nend try",
+		"try\nput 1 into tX\nend try",
+		"try\nthrow \"a\"\nend try",
+		"try\nreturn 1\ncatch e\nend try",
+		"try\nthrow \"a\"\ncatch e\nthrow \"b\"\nend try",
+		"try\nthrow \"a\"\ncatch e\nthrow \"b\"\nfinally\nput 1 into tX\nend try",
+		"try\nthrow \"a\"\ncatch e\nput 1 into tX\nfinally\nthrow \"c\"\nend try",
+		"try\nthrow \"a\"\ncatch e\npass test\nend try",
+		"try\ntry\nthrow \"a\"\nfinally\nreturn 2\nend try\ncatch e\nend try",
+		"repeat 2\ntry\nexit repeat\nfinally\nnext repeat\nend try\nend repeat",
+		"try\nexit to top\nfinally\nput 1 into tX\nend try",
+	};
+	for (const char *t_script : k_scripts)
+	{
+		run(t_script);
+		EXPECT_EQ(0, MCOpenTry::Count()) << t_script;
+		MCExitToTop::SetAsked(false);
+		MCeerror->clear();
+	}
+
+	MCOpenTry t_one;
+	EXPECT_EQ(1, MCOpenTry::Count());
+	EXPECT_EQ(run("try\nthrow \"a\"\ncatch e\nreturn e\nend try"), "a");
+	EXPECT_EQ(1, MCOpenTry::Count());
+}
+
+// What a script only tries says nothing of what is wrong. Then errors are told of again
+TEST_F(script_language, tells_of_errors_after_what_is_only_tried)
+{
+	static const char *k_scripts[] =
+	{
+		"put \"b,a\" into tX\nsort items of tX by (each + \"a\")\nreturn tX",
+		"put \"b,a\" into tX\nfilter items of tX where each + \"a\"\nreturn tX",
+		"return merge(\"[[1 +]]<?put (?>\")",
+		"return token 2 of \"a \" & quote & \"b\"",
+		"convert \"no date\" to seconds\nreturn it",
+		"do \"put (\"",
+		"return value(\"1 +\")",
+		"put 1 into tX[id]\nreturn tX[id]",
+	};
+	for (const char *t_script : k_scripts)
+	{
+		run(t_script);
+		EXPECT_EQ(0, MCErrorsLocked::Count()) << t_script;
+		MCeerror->clear();
+		MCperror->clear();
+	}
+	EXPECT_EQ(run("throw \"mine\""), "error mine");
 }
 
 TEST_F(script_language, stops_a_handler_that_calls_itself_without_end)

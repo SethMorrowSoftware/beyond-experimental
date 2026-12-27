@@ -201,14 +201,15 @@ bool MCInterfaceTryToResolveObject(MCExecContext& ctxt, MCStringRef long_id, MCO
 	t_found = false;
 	
 	MCChunk *tchunk = new (nothrow) MCChunk(False);
-	MCerrorlock++;
 	MCScriptPoint sp(long_id);
-	if (tchunk->parse(sp, False) == PS_NORMAL)
 	{
-		if (tchunk->getobj(ctxt, r_object, True))
-			t_found = true;
+		MCErrorsLocked t_locked;
+		if (tchunk->parse(sp, False) == PS_NORMAL)
+		{
+			if (tchunk->getobj(ctxt, r_object, True))
+				t_found = true;
+		}
 	}
-	MCerrorlock--;
 	delete tchunk;
 
 	return t_found;
@@ -1284,11 +1285,10 @@ void MCInterfaceEvalWithin(MCExecContext& ctxt, MCObjectPtr p_object, MCPoint p_
 void MCInterfaceEvalThereIsAnObject(MCExecContext& ctxt, MCChunk *p_object, bool& r_exists)
 {
     MCObjectPtr t_object;
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
     p_object->getoptionalobj(ctxt, t_object, True);
     r_exists = (t_object . object == nil ? false : true);
     ctxt . IgnoreLastError();
-	MCerrorlock--;
 }
 
 void MCInterfaceEvalThereIsNotAnObject(MCExecContext& ctxt, MCChunk *p_object, bool& r_not_exists)

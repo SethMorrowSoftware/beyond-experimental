@@ -194,7 +194,7 @@ void MCU_resetprops(Boolean update)
 			MCSelectedObjectsRedraw();
 		}
 	}
-	MCerrorlock.Reset();
+	MCErrorsLocked::SetCount(0);
 	MCErrorDialogsSetLocked(false);
 	MCMessagesSetLocked(false);
 	MCRecentCardsSetLocked(false);
@@ -216,7 +216,7 @@ void MCU_saveprops(MCSaveprops &sp)
 	MCCursorsSetWatch(false);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawSaveLockScreen(sp.lockscreen);
-	sp.errorlock = MCerrorlock;
+	sp.errorlock = MCErrorsLocked::Count();
 	sp.errorlockptr = MCErrorDialogsGetReceiver();
 	sp.lockerrors = MCErrorDialogsAreLocked();
 	sp.lockmessages = MCMessagesAreLocked();
@@ -234,7 +234,7 @@ void MCU_restoreprops(MCSaveprops &sp)
 	MCCursorsSetWatch(sp.watchcursor);
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawRestoreLockScreen(sp.lockscreen);
-	MCerrorlock = sp.errorlock;
+	MCErrorsLocked::SetCount(sp.errorlock);
 	MCErrorDialogsSetReceiver(sp.errorlockptr);
 	MCErrorDialogsSetLocked(sp.lockerrors);
 	MCMessagesSetLocked(sp.lockmessages);
@@ -3321,11 +3321,8 @@ MCU_is_token(MCStringRef p_string)
 {
 	MCScriptPoint sp(p_string);
 
-	++MCerrorlock;
-
+	MCErrorsLocked t_locked;
 	Parse_stat ps = sp.nexttoken();
-
-	--MCerrorlock;
 
 	if (ps == PS_ERROR || ps == PS_EOF)
 	{

@@ -2376,22 +2376,22 @@ static MCExternalError MCExternalObjectResolve(const char *p_long_id, MCExternal
 	// Attempt to parse a chunk. We also check that there is no 'junk' at
 	// the end of the string - if there is, its an error. Note the errorlock
 	// here - it stops parse errors being pushed onto MCperror.
-	Symbol_type t_next_type;
-	MCerrorlock++;
-	if (t_error == kMCExternalErrorNone)
-		if (t_chunk -> parse(sp, False) != PS_NORMAL || sp.next(t_next_type) != PS_EOF)
-			t_error = kMCExternalErrorMalformedObjectChunk;
-
-	// Now attempt to evaluate the object reference - this will only succeed
-	// if the object exists.
-	MCExecContext ep2 = MCScriptCaller::Get() != nil ? MCExecContext(*MCScriptCaller::Get()) : MCExecContext();
 	MCObject *t_object;
-	uint32_t t_part_id;
-	if (t_error == kMCExternalErrorNone)
-		if (t_chunk -> getobj(ep2, t_object, t_part_id, False) != ES_NORMAL)
-			t_error = kMCExternalErrorCouldNotResolveObject;
+	{
+		MCErrorsLocked t_locked;
+		Symbol_type t_next_type;
+		if (t_error == kMCExternalErrorNone)
+			if (t_chunk -> parse(sp, False) != PS_NORMAL || sp.next(t_next_type) != PS_EOF)
+				t_error = kMCExternalErrorMalformedObjectChunk;
 
-	MCerrorlock--;
+		// Now attempt to evaluate the object reference - this will only succeed
+		// if the object exists.
+		MCExecContext ep2 = MCScriptCaller::Get() != nil ? MCExecContext(*MCScriptCaller::Get()) : MCExecContext();
+		uint32_t t_part_id;
+		if (t_error == kMCExternalErrorNone)
+			if (t_chunk -> getobj(ep2, t_object, t_part_id, False) != ES_NORMAL)
+				t_error = kMCExternalErrorCouldNotResolveObject;
+	}
 
 	// If we found the object, attempt to create a handle.
 	if (t_error == kMCExternalErrorNone)

@@ -29,7 +29,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "imagelist.h"
 #include "parsedef.h"
 #include "sysdefs.h"
-#include "mcsemaphore.h"
 
 #include "object.h"
 #include "card.h"

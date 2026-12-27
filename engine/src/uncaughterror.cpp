@@ -88,7 +88,7 @@ static void write_to_terminal(MCObject *p_object)
 void MCUncaughtErrorOfScript(MCObject *p_object, uint2 p_line, uint2 p_column)
 {
 	// (With windows it is the scriptParsingError that the IDE shows)
-	if (MCStartupHasUI() || MCerrorlock)
+	if (MCStartupHasUI() || MCErrorsLocked::Any())
 		return;
 
 	MCAutoValueRef t_name;

@@ -3165,7 +3165,7 @@ Exec_stat MCObject::message(MCNameRef mess, MCParameter *paramptr, Boolean chang
 	
 	MCDeletedObjectsOnObjectResumeDeletion(this, t_deletion_cookie);
 	
-	if (stat == ES_ERROR && !MCerrorlock && MCOpenTry::Count() == 0)
+	if (stat == ES_ERROR && !MCErrorsLocked::Any() && MCOpenTry::Count() == 0)
 	{
 		MCUncaughtErrorOfMessage(this, send);
 		return ES_ERROR;
@@ -3714,23 +3714,22 @@ Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_
 	MCHandlerlist *handlist = new (nothrow) MCHandlerlist;
 	// SMR 1947, suppress parsing errors, unless the caller wants them; then
 	// they are collected on their own and the parse error list is restored.
-	MCAutoStringRef t_old_parse_errors;
+	Parse_stat t_parse_stat;
 	if (r_parse_errors != nil)
 	{
+		MCAutoStringRef t_old_parse_errors;
 		/* UNCHECKED */ MCperror->copyasstringref(&t_old_parse_errors);
 		MCperror->clear();
-	}
-	else
-		MCerrorlock++;
-	Parse_stat t_parse_stat = handlist->parse(this, *t_temp_script);
-	if (r_parse_errors != nil)
-	{
+		t_parse_stat = handlist->parse(this, *t_temp_script);
 		if (t_parse_stat != PS_NORMAL)
 			/* UNCHECKED */ MCperror->copyasstringref(*r_parse_errors);
 		MCperror->copystringref(*t_old_parse_errors, False);
 	}
 	else
-		MCerrorlock--;
+	{
+		MCErrorsLocked t_locked;
+		t_parse_stat = handlist->parse(this, *t_temp_script);
+	}
 	if (t_parse_stat != PS_NORMAL)
 	{
 		delete handlist;

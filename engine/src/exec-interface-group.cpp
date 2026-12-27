@@ -109,7 +109,7 @@ void MCGroup::SetChildDisabled(MCExecContext& ctxt, uint32_t part, bool setting)
 	if (controls != NULL)
 	{
 		MCControl *cptr = controls;
-		MCerrorlock++;
+		MCErrorsLocked t_locked;
 		do
 		{
 			cptr -> SetDisabled(ctxt, part, setting);
@@ -118,7 +118,6 @@ void MCGroup::SetChildDisabled(MCExecContext& ctxt, uint32_t part, bool setting)
 			cptr = cptr->next();
 		}
 		while (cptr != controls);
-		MCerrorlock--;
 	}
 
 	if (vscrollbar != NULL)

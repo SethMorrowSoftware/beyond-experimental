@@ -1081,13 +1081,16 @@ Parse_stat MCFilter::parse(MCScriptPoint &sp)
 	// Next parse the source container or expression
 	if (t_error == PE_UNDEFINED)
 	{
-		MCerrorlock++;
 		MCScriptPoint tsp(sp);
 		container = new (nothrow) MCChunk(True);
-		if (container->parse(sp, False) != PS_NORMAL)
+		bool t_is_container;
+		{
+			MCErrorsLocked t_locked;
+			t_is_container = container->parse(sp, False) == PS_NORMAL;
+		}
+		if (!t_is_container)
 		{
 			sp = tsp;
-			MCerrorlock--;
 			delete container;
 			container = NULL;
 			if (sp.parseexp(True, True, &source) != PS_NORMAL)
@@ -1095,8 +1098,6 @@ Parse_stat MCFilter::parse(MCScriptPoint &sp)
 				t_error = PE_FILTER_BADDEST;
 			}
         }
-		else
-            MCerrorlock--;
     }
 
 	// Now look for the filter mode
@@ -1637,15 +1638,17 @@ Parse_stat MCOpen::parse(MCScriptPoint &sp)
 	if (sp.lookup(SP_OPEN, te) != PS_NORMAL)
 	{
 		sp.backup();
-		MCerrorlock++;
 		go = new (nothrow) MCGo;
-		if (go->parse(sp) != PS_NORMAL)
+		bool t_is_place;
 		{
-			MCerrorlock--;
+			MCErrorsLocked t_locked;
+			t_is_place = go->parse(sp) == PS_NORMAL;
+		}
+		if (!t_is_place)
+		{
 			sp.adderror(PE_OPEN_BADTYPE);
 			return PS_ERROR;
 		}
-		MCerrorlock--;
 		return PS_NORMAL;
 	}
 	arg = (Open_argument)te->which;

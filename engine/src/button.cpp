@@ -2758,9 +2758,11 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 	{
 		if (!(menu.IsValid()))
 		{
-			MCerrorlock++;
-            MCStack * t_stack = getstack()->findstackname(menuname);
-            MCerrorlock--;
+			MCStack * t_stack;
+			{
+				MCErrorsLocked t_locked;
+				t_stack = getstack()->findstackname(menuname);
+			}
             if (t_stack != nil)
             {
 			    menu = t_stack->GetHandle();

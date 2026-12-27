@@ -405,7 +405,7 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
                 t_string = p_string;
             
             MCScriptPoint sp(*t_string);
-            MCerrorlock++;
+            MCErrorsLocked t_locked;
             
             Parse_stat ps = sp.nexttoken();
             
@@ -419,7 +419,6 @@ void MCStringsMarkTextChunkInRange(MCExecContext& ctxt, MCStringRef p_string, MC
                 ps = sp.nexttoken();
             
             r_end = sp . getindex() + MCStringGetLength(sp.gettoken_stringref()) + t_offset;
-            MCerrorlock--;
         }
             break;
             
@@ -783,14 +782,15 @@ MCTextChunkIterator_Tokenized::~MCTextChunkIterator_Tokenized()
 
 bool MCTextChunkIterator_Tokenized::Next()
 {
-    MCerrorlock++;
+    Parse_stat ps;
+    {
+        MCErrorsLocked t_locked;
+        ps = m_sp -> nexttoken();
+    }
     
     bool t_found = true;
-    Parse_stat ps = m_sp -> nexttoken();
     if (ps == PS_ERROR || ps == PS_EOF)
         t_found = false;
-    
-    MCerrorlock--;
     
     if (t_found)
     {

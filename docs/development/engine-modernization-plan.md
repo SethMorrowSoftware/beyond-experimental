@@ -983,11 +983,22 @@ than fifty of them have an owner now or are gone
 and after it, `test_server_output.cpp` holds the headers and cookies, and `test_mainloop.cpp`
 the IDE's start in the same process.
 
+And then what the script language shares (oxt-beyond/beyond-experimental-dev#NNN):
+
+| What | Where | What was done |
+| --- | --- | --- |
+| Whether everything ends now, and the open `try` | `scriptflow.h`, `exec-keywords.cpp` | Two numbers that 24 files read and wrote. A `try` is open for as long as its object is there. |
+| `lock error dialogs`, and who gets `errorDialog` | `uncaughterror.cpp` | Two variables, and two places that locked and unlocked by hand. |
+| The object whose script has the error | `mcerror.cpp` | One variable of eleven files. |
+| Who wants no errors written down | `mcerror.h` | A count that 72 places raised and lowered by hand. Now an object raises it for as long as it is there, so no way out can forget it. One way out had: after `mobileExportImageToAlbum` with an image of the stack, no later error of that script was told. |
+
+`test_errors.cpp` and `test_script_language.cpp` hold the counts: whatever way a script leaves
+a `try`, or what it only tried, the next error is told.
+
 **Next:** `globals.h` is how the engine starts and ends now, and 319 files include it for
 the eighteen headers that it includes. They can include what they use. What is left in
-other headers belongs to the script language (`MCexitall`, the lists of errors and their
-lock), or is owned already (the lists of processes and sockets, the license, the standard
-files, the tables of characters).
+other headers is the script language's two lists of errors, or is owned already (the lists of
+processes and sockets, the license, the standard files, the tables of characters).
 
 ### 2.8 The script language, apart from the rest of the engine
 

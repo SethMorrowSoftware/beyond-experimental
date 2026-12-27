@@ -278,14 +278,13 @@ Parse_stat MCGo::parse(MCScriptPoint &sp)
 							card = new (nothrow) MCCRef;
 							card->etype = nterm;
 							MCScriptPoint oldsp(sp);
-							MCerrorlock++;
+							MCErrorsLocked t_locked;
 							if (sp.parseexp(False, True, &card->startpos) != PS_NORMAL)
 							{
 								sp = oldsp;
 								delete card->startpos;
 								card->startpos = NULL;
 							}
-							MCerrorlock--;
 						}
 						break;
 					case CT_START:
@@ -449,21 +448,21 @@ MCStack *MCGo::findstack(MCExecContext &ctxt, MCStringRef p_value, Chunk_term et
 
 	MCObject *objptr;
 	MCChunk *tchunk = new (nothrow) MCChunk(False);
-	MCerrorlock++;
     // AL-2014-11-10: [[ Bug 13972 ]] Parsing the chunk without passing through the context results
     //  in a parse error for unquoted stack and card names, since there is then no handler in which to
     //  create a new unquoted literal variable.
     MCScriptPoint sp(ctxt, p_value);
-	Parse_stat stat = tchunk->parse(sp, False);
-	if (stat == PS_NORMAL)
+	Parse_stat stat;
 	{
-		uint4 parid;
-        if (tchunk->getobj(ctxt, objptr, parid, True))
-            stat = PS_NORMAL;
-        else
-			stat = PS_ERROR;
+		MCErrorsLocked t_locked;
+		stat = tchunk->parse(sp, False);
+		if (stat == PS_NORMAL)
+		{
+			uint4 parid;
+			if (!tchunk->getobj(ctxt, objptr, parid, True))
+				stat = PS_ERROR;
+		}
 	}
-	MCerrorlock--;
 	delete tchunk;
 	if (stat == PS_NORMAL)
 	{
@@ -1578,11 +1577,15 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 	MCNewAutoNameRef optr_name;
 	uint4 parid;
 	ctxt . SetTheResultToEmpty();
-    MCerrorlock++;
 
     // Need to have a second MCExecContext as getobj may throw a non-fatal error
     MCExecContext ctxt2(ctxt);
-    if (!target -> getobj(ctxt2, optr, parid, True)
+	bool t_is_object;
+	{
+		MCErrorsLocked t_locked;
+		t_is_object = target -> getobj(ctxt2, optr, parid, True);
+	}
+    if (!t_is_object
         || (optr->gettype() != CT_BUTTON && optr->gettype() != CT_STACK))
 	{
 		// OXT-Beyond: an object that is neither a button nor a stack
@@ -1592,12 +1595,9 @@ void MCSubwindow::exec_ctxt(MCExecContext &ctxt)
 		// stack, which crashed the engine (HyperCard stacks call an
 		// external "popUp" with a field's number)
 		optr = nil;
-		MCerrorlock--;
         if (!ctxt . EvalExprAsNameRef(target, EE_SUBWINDOW_BADEXP, &optr_name))
             return;
     }
-	else
-		MCerrorlock--;
 
 	// OXT-Beyond: (a function that says where, or in which stack, can delete the
 	// button or the stack)

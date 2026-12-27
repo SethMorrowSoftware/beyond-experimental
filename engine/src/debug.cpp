@@ -209,7 +209,7 @@ bool MCB_error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
 	
 	// Increasing the error lock means that more MCB_error invocations won't occur as
 	// we step back up the (script) call stack.
-	MCerrorlock++;
+	MCErrorsLocked::StayLocked();
 
 	return true;
 }
@@ -433,7 +433,7 @@ bool MCB_error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
 	s_in_trace_error = true;
 	t_handled = MCB_prepmessage(ctxt, MCM_trace_error, line, pos, id) == ES_NORMAL;
 	s_in_trace_error = false;
-	MCerrorlock++; // suppress errors as stack unwinds
+	MCErrorsLocked::StayLocked(); // suppress errors as stack unwinds
 
 	return t_handled;
 }
@@ -784,7 +784,7 @@ static bool MCB_conditionistrue(MCExecContext& ctxt, MCStringRef p_condition)
 	MCExecContext t_ctxt(ctxt);
 	MCScriptResultKeeper t_result;
 	MCObjectHandle t_error_object(MCErrorsGetObject());
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
 	MCOpenTry t_try;
 
 	MCAutoValueRef t_value;
@@ -792,7 +792,6 @@ static bool MCB_conditionistrue(MCExecContext& ctxt, MCStringRef p_condition)
 	t_ctxt.eval(t_ctxt, p_condition, &t_value);
 	bool t_success = !t_ctxt.HasError() && t_ctxt.ConvertToBoolean(*t_value, &t_is_true);
 
-	MCerrorlock--;
 	MCErrorsSetObject(t_error_object);
 	return t_success && *t_is_true == kMCTrue;
 }

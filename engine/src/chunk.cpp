@@ -911,13 +911,13 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                 // SN-2014-04-08 [[ Bug 12147 ]] create button in group command fails 
                 MCScriptPoint sp(ctxt, *t_value);
                 MCChunk *tchunk = new (nothrow) MCChunk(False);
-                MCerrorlock++;
-                Symbol_type type;
-                if (tchunk->parse(sp, False) == PS_NORMAL
-                        && sp.next(type) == PS_EOF)
-                    t_error = false;
-                
-                MCerrorlock--;
+                {
+                    MCErrorsLocked t_locked;
+                    Symbol_type type;
+                    if (tchunk->parse(sp, False) == PS_NORMAL
+                            && sp.next(type) == PS_EOF)
+                        t_error = false;
+                }
                 
                 if (!t_error)
                 {

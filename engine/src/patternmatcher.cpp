@@ -374,10 +374,9 @@ bool MCExpressionMatcher::match(MCExecContext& ctxt, MCRange p_source_range)
     
     MCGlobalVariablesGetEach()->set(ctxt, *t_string);
     
-    MCerrorlock++;
+    MCErrorsLocked t_locked;
     bool t_match, t_success;
     t_success = ctxt . EvalExprAsBool(m_expression, EE_UNDEFINED, t_match);
-    MCerrorlock--;
     
     if (!t_success)
         return t_success;
@@ -399,10 +398,9 @@ bool MCExpressionMatcher::match(MCExecContext& ctxt, MCNameRef p_key, bool p_mat
         MCGlobalVariablesGetEach()->set(ctxt, t_element);
     }
     
-    MCerrorlock++;
+    MCErrorsLocked t_locked;
     bool t_match, t_success;
     t_success = ctxt . EvalExprAsBool(m_expression, EE_UNDEFINED, t_match);
-    MCerrorlock--;
     
     if (!t_success)
         return t_success;

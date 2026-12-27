@@ -267,7 +267,7 @@ protected:
 		// notes_an_error_and_compiles)
 		if (!t_compiles)
 			EXPECT_FALSE(MCperror->isclear());
-		EXPECT_FALSE(bool(MCerrorlock));
+		EXPECT_FALSE(MCErrorsLocked::Any());
 		EXPECT_TRUE(MCeerror->isclear()) << text_of(*MCeerror);
 	}
 

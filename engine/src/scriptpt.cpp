@@ -2178,20 +2178,22 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					thesp = *this;
 					backup();
 					newfact = new (nothrow) MCProperty;
-					MCerrorlock++;
-					if (newfact->parse(*this, doingthe) != PS_NORMAL)
+					bool t_is_property;
+					{
+						MCErrorsLocked t_locked;
+						t_is_property = newfact->parse(*this, doingthe) == PS_NORMAL;
+					}
+					if (!t_is_property)
 					{
 						delete newfact;
 						*this = thesp;
 						if (doingthe || MCEngineScriptSettings() . explicit_variables)
 						{
-							MCerrorlock--;
 							adderror(PE_PROPERTY_NOTOF);
 							return PS_ERROR;
 						}
 						newfact = new (nothrow) MCLiteral(gettoken_nameref());
 					}
-					MCerrorlock--;
 					insertfactor(newfact, curfact, top);
 					doingthe = needfact = False;
 					break;
@@ -2208,12 +2210,15 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					backup();
 					thesp = *this;
 					newfact = new (nothrow) MCProperty;
-					MCerrorlock++;
-					if (newfact->parse(*this, doingthe) != PS_NORMAL)
+					bool t_is_property;
+					{
+						MCErrorsLocked t_locked;
+						t_is_property = newfact->parse(*this, doingthe) == PS_NORMAL;
+					}
+					if (!t_is_property)
 					{
 						delete newfact;
 						*this = thesp;
-						MCerrorlock--;
 
 						// OXT-Beyond: HyperXTalk's "the microseconds" (and
 						// its other names: MCMicrosecs::isname). As they are
@@ -2246,8 +2251,6 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 							newfact->parse(*this, doingthe);
 						}
 					}
-					else
-						MCerrorlock--;
 				}
 				else
 				{
@@ -2396,16 +2399,6 @@ void MCNewSyntax::TextFailed(void)
 		s_text = true;
 }
 
-// The parse keeps MCerrorlock balanced, but a reading that stopped inside
-// one of its trials could leave it locked: each reading starts with the
-// count the first did, and a failure leaves the count the first left
-static void MCNewSyntaxSetErrorLock(int p_count)
-{
-	MCerrorlock . Reset();
-	while (p_count-- > 0)
-		MCerrorlock . Lock();
-}
-
 // A copy of an error (MCperror or MCeerror), to put back later; nil if it
 // holds nothing, as it most often does where a reading starts, so that a
 // reading that does not fail costs no copy
@@ -2443,7 +2436,6 @@ MCNewSyntaxRetry::MCNewSyntaxRetry(MCScriptPoint &sp)
 
 	m_errors[0] = MCNewSyntaxKeepError(*MCperror);
 	m_errors[1] = MCNewSyntaxKeepError(*MCeerror);
-	m_errorlock = MCerrorlock;
 
 	m_globals = MCGlobalVariablesGetNewest();
 	m_handler = sp . gethandler();
@@ -2488,7 +2480,6 @@ void MCNewSyntaxRetry::Rollback(void)
 	m_sp . restore(m_start);
 	MCNewSyntaxPutBackError(*MCperror, m_errors[0]);
 	MCNewSyntaxPutBackError(*MCeerror, m_errors[1]);
-	MCNewSyntaxSetErrorLock(m_errorlock);
 }
 
 bool MCNewSyntaxRetry::Again(void)

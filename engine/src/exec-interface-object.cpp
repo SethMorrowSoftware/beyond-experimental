@@ -1800,10 +1800,12 @@ void MCObject::SetParentScript(MCExecContext& ctxt, MCStringRef new_parent_scrip
 	// the end of the string - if there is, its an error. Note the errorlock
 	// here - it stops parse errors being pushed onto MCperror.
 	Symbol_type t_next_type;
-	MCerrorlock++;
-	bool t_success = (t_chunk -> parse(sp, False) == PS_NORMAL &&
-	                  sp.next(t_next_type) == PS_EOF);
-	MCerrorlock--;
+	bool t_success;
+	{
+		MCErrorsLocked t_locked;
+		t_success = (t_chunk -> parse(sp, False) == PS_NORMAL &&
+		             sp.next(t_next_type) == PS_EOF);
+	}
 
 	// Now attempt to evaluate the object reference - this will only succeed
     // if the object exists.
@@ -3520,40 +3522,41 @@ void MCObject::DoGetProperties(MCExecContext& ctxt, uint32_t part, bool p_effect
 		t_success = MCArrayCreateMutable(&t_array);
 	if (t_success)
     {
-		MCerrorlock++;
-		while (tablesize--)
-        {
-            MCAutoValueRef t_value;
-            const char* t_token = table[tablesize].token;
-
-            // MERG-2013-06-24: [[ RevisedPropsProp ]] Treat the short name specially to ensure
-            //   round-tripping. If the name is empty, then return empty for 'name'.
-            if ((Properties)table[tablesize].value == P_SHORT_NAME)
+		{
+			MCErrorsLocked t_locked;
+			while (tablesize--)
             {
-                if (isunnamed())
-                    t_value = MCValueRetain(kMCEmptyString);
-                else
-                    getstringprop(ctxt, part, P_SHORT_NAME, p_effective, (MCStringRef&)&t_value);
-            }
-            else
-                getvariantprop(ctxt, part, (Properties)table[tablesize].value, p_effective, &t_value);
+                MCAutoValueRef t_value;
+                const char* t_token = table[tablesize].token;
 
-            // A property in the table above that this kind of object does
-            // not answer (an EPS has no property table of its own, so its
-            // postScript, pageCount and the rest are not found; a video
-            // clip has no playLoudness) makes getprop return false WITHOUT
-            // throwing, leaving t_value nil. Storing nil crashed the
-            // engine on "the properties of the templateEPS" and of the
-            // templateVideoClip (and of any EPS or video clip), issue 518,
-            // in LiveCode Community 9.6.3 too. Such a key is left out:
-            // there is no value to give, and leaving it out keeps
-            // "set the properties" of the same object able to take the
-            // array back. Every object whose properties were answered
-            // before gets exactly the array it got before.
-            if (!ctxt . HasError() && *t_value != nil)
-                MCArrayStoreValue(*t_array, false, MCNAME(t_token), *t_value);
+                // MERG-2013-06-24: [[ RevisedPropsProp ]] Treat the short name specially to ensure
+                //   round-tripping. If the name is empty, then return empty for 'name'.
+                if ((Properties)table[tablesize].value == P_SHORT_NAME)
+                {
+                    if (isunnamed())
+                        t_value = MCValueRetain(kMCEmptyString);
+                    else
+                        getstringprop(ctxt, part, P_SHORT_NAME, p_effective, (MCStringRef&)&t_value);
+                }
+                else
+                    getvariantprop(ctxt, part, (Properties)table[tablesize].value, p_effective, &t_value);
+
+                // A property in the table above that this kind of object does
+                // not answer (an EPS has no property table of its own, so its
+                // postScript, pageCount and the rest are not found; a video
+                // clip has no playLoudness) makes getprop return false WITHOUT
+                // throwing, leaving t_value nil. Storing nil crashed the
+                // engine on "the properties of the templateEPS" and of the
+                // templateVideoClip (and of any EPS or video clip), issue 518,
+                // in LiveCode Community 9.6.3 too. Such a key is left out:
+                // there is no value to give, and leaving it out keeps
+                // "set the properties" of the same object able to take the
+                // array back. Every object whose properties were answered
+                // before gets exactly the array it got before.
+                if (!ctxt . HasError() && *t_value != nil)
+                    MCArrayStoreValue(*t_array, false, MCNAME(t_token), *t_value);
+			}
 		}
-		MCerrorlock--;
 		t_success = MCArrayCopy(*t_array, r_props);
 	}
 	
@@ -3611,78 +3614,78 @@ void MCObject::SetProperties(MCExecContext& ctxt, uint32_t part, MCArrayRef p_pr
 {
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	MCRedrawLockScreen();
-	MCerrorlock++;
-    
-	MCValueRef t_value;
-    MCExecValue t_exec_value;
-    uindex_t j;
-    // MERG-2013-05-07: [[ RevisedPropsProp ]] pre-process to ensure properties
-	//   that impact others are set first.
-    // (A handler of a message about one of them may delete the object)
-    uindex_t t_preprocess_size = sizeof(s_preprocess_props) / sizeof(s_preprocess_props[0]);
-    for (j=0; j<t_preprocess_size && !isdeleted(); j++)
-    {
-		// MERG-2013-06-24: [[ RevisedPropsProp ]] Make sure we do a case-insensitive search
-		//   for the property name.
-        if (!MCArrayFetchValue(p_props, false, MCNAME(s_preprocess_props[j].tag), t_value))
-            continue;
-
-        // MW-2013-06-24: [[ RevisedPropsProp ]] Workaround Bug 10977 - only set the
-        //   'filename' of an image if it is non-empty or the image has a filename.
-        if (s_preprocess_props[j].prop == P_FILE_NAME && gettype() == CT_IMAGE &&
-            MCValueIsEmpty(t_value) && !getflag(F_HAS_FILENAME))
-            continue;
-        
-        t_exec_value . valueref_value = MCValueRetain(t_value);
-        t_exec_value . type = kMCExecValueTypeValueRef;
-        setprop(ctxt, part, (Properties)s_preprocess_props[j].prop, nil, False, t_exec_value);
-        
-        ctxt . IgnoreLastError();
-    }
-    
-	uintptr_t t_iterator;
-	t_iterator = 0;
-    MCNameRef t_key;
-	while(!isdeleted() && MCArrayIterate(p_props, t_iterator, t_key, t_value))
 	{
-		MCScriptPoint sp(MCNameGetString(t_key));
-		Symbol_type type;
-		const LT *te;
-		if (sp.next(type) && sp.lookup(SP_FACTOR, te) == PS_NORMAL
-		        && te->type == TT_PROPERTY && te->which != P_ID)
-		{
-            // MERG-2013-05-07: [[ RevisedPropsProp ]] check if the key was
-            //   in the pre-processed.
-            // MW-2013-06-24: [[ RevisedPropsProp ]] set a boolean if the prop has already been
-            //   set.
-            bool t_been_preprocessed;
-            t_been_preprocessed = false;
-            for (j=0; j<t_preprocess_size; j++)
-                if (te->which == s_preprocess_props[j].prop)
-                {
-                    t_been_preprocessed = true;
-                    break;
-                }
-            
-            // MW-2013-06-24: [[ RevisedPropsProp ]] Only attempt to set the prop if it hasn't
-            //   already been processed.
-            if (t_been_preprocessed)
+		MCErrorsLocked t_locked;
+		MCValueRef t_value;
+        MCExecValue t_exec_value;
+        uindex_t j;
+        // MERG-2013-05-07: [[ RevisedPropsProp ]] pre-process to ensure properties
+		//   that impact others are set first.
+        // (A handler of a message about one of them may delete the object)
+        uindex_t t_preprocess_size = sizeof(s_preprocess_props) / sizeof(s_preprocess_props[0]);
+        for (j=0; j<t_preprocess_size && !isdeleted(); j++)
+        {
+			// MERG-2013-06-24: [[ RevisedPropsProp ]] Make sure we do a case-insensitive search
+			//   for the property name.
+            if (!MCArrayFetchValue(p_props, false, MCNAME(s_preprocess_props[j].tag), t_value))
                 continue;
-    
+
             // MW-2013-06-24: [[ RevisedPropsProp ]] Workaround Bug 10977 - only set the
             //   'filename' of an image if it is non-empty or the image has a filename.
-            if (te->which == P_FILE_NAME && gettype() == CT_IMAGE &&
+            if (s_preprocess_props[j].prop == P_FILE_NAME && gettype() == CT_IMAGE &&
                 MCValueIsEmpty(t_value) && !getflag(F_HAS_FILENAME))
                 continue;
-            
+
             t_exec_value . valueref_value = MCValueRetain(t_value);
             t_exec_value . type = kMCExecValueTypeValueRef;
-            setprop(ctxt, part, (Properties)te->which, nil, False, t_exec_value);
-            
+            setprop(ctxt, part, (Properties)s_preprocess_props[j].prop, nil, False, t_exec_value);
+
             ctxt . IgnoreLastError();
+        }
+
+		uintptr_t t_iterator;
+		t_iterator = 0;
+        MCNameRef t_key;
+		while(!isdeleted() && MCArrayIterate(p_props, t_iterator, t_key, t_value))
+		{
+			MCScriptPoint sp(MCNameGetString(t_key));
+			Symbol_type type;
+			const LT *te;
+			if (sp.next(type) && sp.lookup(SP_FACTOR, te) == PS_NORMAL
+			        && te->type == TT_PROPERTY && te->which != P_ID)
+			{
+                // MERG-2013-05-07: [[ RevisedPropsProp ]] check if the key was
+                //   in the pre-processed.
+                // MW-2013-06-24: [[ RevisedPropsProp ]] set a boolean if the prop has already been
+                //   set.
+                bool t_been_preprocessed;
+                t_been_preprocessed = false;
+                for (j=0; j<t_preprocess_size; j++)
+                    if (te->which == s_preprocess_props[j].prop)
+                    {
+                        t_been_preprocessed = true;
+                        break;
+                    }
+
+                // MW-2013-06-24: [[ RevisedPropsProp ]] Only attempt to set the prop if it hasn't
+                //   already been processed.
+                if (t_been_preprocessed)
+                    continue;
+
+                // MW-2013-06-24: [[ RevisedPropsProp ]] Workaround Bug 10977 - only set the
+                //   'filename' of an image if it is non-empty or the image has a filename.
+                if (te->which == P_FILE_NAME && gettype() == CT_IMAGE &&
+                    MCValueIsEmpty(t_value) && !getflag(F_HAS_FILENAME))
+                    continue;
+
+                t_exec_value . valueref_value = MCValueRetain(t_value);
+                t_exec_value . type = kMCExecValueTypeValueRef;
+                setprop(ctxt, part, (Properties)te->which, nil, False, t_exec_value);
+
+                ctxt . IgnoreLastError();
+			}
 		}
 	}
-	MCerrorlock--;
 	MCRedrawUnlockScreen();
 }
 

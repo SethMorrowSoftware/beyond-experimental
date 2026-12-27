@@ -517,14 +517,15 @@ MCObject *MCProperty::getobj(MCExecContext &ctxt)
 {
 	MCObject *objptr = NULL;
 	MCChunk *tchunk = new (nothrow) MCChunk(False);
-	MCerrorlock++;
 	MCScriptPoint sp(ctxt);
-	if (tchunk->parse(sp, False) == PS_NORMAL)
 	{
-		uint4 parid;
-		tchunk->getobj(ctxt, objptr, parid, True);
+		MCErrorsLocked t_locked;
+		if (tchunk->parse(sp, False) == PS_NORMAL)
+		{
+			uint4 parid;
+			tchunk->getobj(ctxt, objptr, parid, True);
+		}
 	}
-	MCerrorlock--;
 	delete tchunk;
 	return objptr;
 }

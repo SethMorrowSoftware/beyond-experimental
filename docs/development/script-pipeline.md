@@ -52,8 +52,8 @@ end mouseUp
 
 - `MCObject::message` (`object.cpp`) sends what the engine has to say: clicks, keys,
   timers, `openCard`. It sends nothing when the object is deleted, when messages are
-  locked (`MCMessagesAreLocked`, `lockmessages.h`), after an `exit to top` (`MCexitall`,
-  `exec-keywords.h`), or to a disabled control under the browse tool. It sets `the
+  locked (`MCMessagesAreLocked`, `lockmessages.h`), after an `exit to top` (`MCExitToTop`,
+  `scriptflow.h`), or to a disabled control under the browse tool. It sets `the
   target` and `the defaultStack` and puts them back afterwards. When the message is over, it
   empties `the result`, and tells of an error that no script caught (station 7).
 - `MCObject::dispatch` (`object.cpp`) does it for `send` and `dispatch`: the error
@@ -230,23 +230,24 @@ An error that gets to the end of its message is told to a script with `errorDial
 which the IDE shows, or is written to the terminal: `MCUncaughtErrorOfMessage`
 (`uncaughterror.cpp`).
 
-**The end of everything:** `exit to top` sets `MCexitall` (`exec-keywords.h`), and every
+**The end of everything:** `exit to top` asks `MCExitToTop` (`scriptflow.h`), and every
 loop, handler and message looks at it and leaves with `ES_NORMAL`. Who has started
 the first handler clears it.
 
 ## What all handlers share
 
-These are global variables today. A message that comes in the middle of another uses
-the same ones, so whoever starts one saves some of them, and puts them back.
+Each of these is there once, and has an owner. A message that comes in the middle of
+another uses the same ones, so whoever starts one saves some of them, and puts them back.
+(`MCeerror` and `MCperror` are still global variables.)
 
-| Variable | What it is |
+| Name | What it is |
 | --- | --- |
 | `MCeerror`, `MCperror` (`mcerror.h`) | what failed while a script ran, and what does not compile |
-| `MCerrorptr` (`mcerror.h`) | the object whose script had the error |
-| `MCerrorlock` (`mcerror.h`) | counts who wants no errors written down: a property that is only tried |
-| `MClockerrors`, `MCerrorlockptr` (`uncaughterror.h`) | `the lockErrorDialogs`, and who set it |
-| `MCtrylock` (`exec-keywords.h`) | counts the `try` that are open, in all messages together |
-| `MCexitall` (`exec-keywords.h`) | everything ends now |
+| `MCErrorsGetObject` (`mcerror.h`) | the object whose script had the error |
+| `MCErrorsLocked` (`mcerror.h`) | who wants no errors written down, for as long as there is one: a property that is only tried |
+| `MCErrorDialogsAreLocked`, `MCErrorDialogsGetReceiver` (`uncaughterror.h`) | `the lockErrorDialogs`, and who set it |
+| `MCOpenTry` (`scriptflow.h`) | the `try` that are open, in all messages together |
+| `MCExitToTop` (`scriptflow.h`) | everything ends now |
 | `MCScriptContexts` (`scriptcontexts.h`) | the handlers that wait, and the one that the debugger looks at |
 | `MCScriptCaller` (`scriptcontexts.h`) | whose script has called what runs now |
 | `MCScriptDebugger` (`scriptdebugger.h`) | whether a debugger follows the scripts, and what they tell it. The rest of the engine uses `MCDebugger` (`debug.h`), which has the breakpoints and the stack that is stepped through |

@@ -805,7 +805,7 @@ static char *show_image_by_id(const char *arg1, const char *arg2,
 		t_chunk = new (nothrow) MCChunk(False);
 		
 		Symbol_type t_next_type;
-		MCerrorlock++;
+		MCErrorsLocked t_locked;
 		if (t_chunk -> parse(sp, False) == PS_NORMAL && sp.next(t_next_type) == PS_EOF)
         {
             MCExecContext ctxt(nil, nil, nil);
@@ -815,7 +815,6 @@ static char *show_image_by_id(const char *arg1, const char *arg2,
 				t_object -> gettype() == CT_IMAGE)
 				iptr = static_cast<MCImage *>(t_object);
 		}
-		MCerrorlock--;
 	}	
 	
 	if (iptr == NULL)
@@ -1336,7 +1335,7 @@ static char *show_image_by_id_utf8(const char *arg1, const char *arg2,
 		t_chunk = new (nothrow) MCChunk(False);
 		
 		Symbol_type t_next_type;
-		MCerrorlock++;
+		MCErrorsLocked t_locked;
 		if (t_chunk -> parse(sp, False) == PS_NORMAL && sp.next(t_next_type) == PS_EOF)
         {
             MCExecContext ctxt(nil, nil, nil);
@@ -1346,7 +1345,6 @@ static char *show_image_by_id_utf8(const char *arg1, const char *arg2,
 				t_object -> gettype() == CT_IMAGE)
 				iptr = static_cast<MCImage *>(t_object);
 		}
-		MCerrorlock--;
 	}
 	
 	if (iptr == NULL)

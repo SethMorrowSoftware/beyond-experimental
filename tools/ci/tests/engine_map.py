@@ -113,7 +113,7 @@ LANGUAGE = re.compile(
     r'^(scriptpt|hndlrlst|handler|statemnt|keywords|express|operator'
     r'|operatorchain|literal'
     r'|variable|param|mcerror|uncaughterror|callstack|engine-settings'
-    r'|scriptresult|scriptcontexts|scriptdebugger|executionerrors|parseerrors'
+    r'|scriptresult|scriptcontexts|scriptflow|scriptdebugger|executionerrors|parseerrors'
     r'|exec-(value|types|context|traits|keywords|logic|math'
     r'|strings|strings-chunk|array|filters|datetime))\.(cpp|h)$|^exec\.cpp$'
     r'|^newobj\.h$')

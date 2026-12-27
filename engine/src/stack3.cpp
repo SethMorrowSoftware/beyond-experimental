@@ -1579,32 +1579,33 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 	MCStackCardsWalk t_walk(this, curcard);
 	MCAutoArrayZeroedNonPod<MCSortnode> items;
 	uint4 nitems = 0;
-	MCerrorlock++;
     
     extern void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems, int form, MCValueRef p_input, MCExpression *by, MCErrorKeyCapture *p_capture);
     extern void MCStringsSort(MCSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, MCStringOptions p_options);
     
-	while (t_walk.Next())
 	{
-		// OXT-Beyond: (the number of the card, as it can be deleted meanwhile)
-		items.Extend(nitems + 1);
-		items[nitems].data = (void *)(uintptr_t)t_walk.GetNumber();
-        
-        if (!marked || curcard->getmark())
-            MCStringsSortAddItem(ctxt, items . Ptr(), nitems, form, nil, by, nil);
-        else
-        {
-            if (form == ST_DATETIME || form == ST_NUMERIC)
-                /* UNCHECKED */ MCNumberCreateWithReal(-MAXREAL8, items[nitems].nvalue);
-            else if (form == ST_BINARY)
-                items[nitems] . dvalue = MCValueRetain(kMCEmptyData);
+		MCErrorsLocked t_locked;
+		while (t_walk.Next())
+		{
+			// OXT-Beyond: (the number of the card, as it can be deleted meanwhile)
+			items.Extend(nitems + 1);
+			items[nitems].data = (void *)(uintptr_t)t_walk.GetNumber();
+
+            if (!marked || curcard->getmark())
+                MCStringsSortAddItem(ctxt, items . Ptr(), nitems, form, nil, by, nil);
             else
-                items[nitems] . svalue = MCValueRetain(kMCEmptyString);
-            // AL-2014-05-20: [[ Bug 12457 ]] Increment items when 'default' item is added
-            nitems++;
-        }
+            {
+                if (form == ST_DATETIME || form == ST_NUMERIC)
+                    /* UNCHECKED */ MCNumberCreateWithReal(-MAXREAL8, items[nitems].nvalue);
+                else if (form == ST_BINARY)
+                    items[nitems] . dvalue = MCValueRetain(kMCEmptyData);
+                else
+                    items[nitems] . svalue = MCValueRetain(kMCEmptyString);
+                // AL-2014-05-20: [[ Bug 12457 ]] Increment items when 'default' item is added
+                nitems++;
+            }
+		}
 	}
-	MCerrorlock--;
 	t_walk.Finish();
 	leaveedit();
 	
@@ -1705,37 +1706,29 @@ Boolean MCStack::findone(MCExecContext &ctxt, Find_mode fmode,
 	{
 		MCObject *optr;
 		uint4 parid;
-		MCerrorlock++;
+		MCErrorsLocked t_locked;
 		// IM-2016-11-15: [[ Bug 14080 ]] Create new execcontext so errors in getobj don't affect subsequent evaluations
 		MCExecContext t_context(ctxt);
 		if (field->getobj(t_context, optr, parid, True) && !isdeleted())
 		{
 			// IM-2016-11-14: [[ Bug 18666 ]] If the resolved object is not on the current card then don't search it.
 			if (parid != 0 && parid != curcard->getid())
-			{
-				MCerrorlock--;
 				return False;
-			}
 			
 			if (optr->gettype() == CT_FIELD)
 			{
 				MCField *searchfield = (MCField *)optr;
 				while (i < nstrings)
 					if (!searchfield->find(t_context, curcard->getid(), fmode, strings[i], firstword))
-					{
-						MCerrorlock--;
 						return False;
-					}
 					else
 					{
 						firstword = False;
 						i++;
 					}
-				MCerrorlock--;
 				return True;
 			}
 		}
-		MCerrorlock--;
 		return False;
 	}
 	else
@@ -1853,7 +1846,7 @@ void MCStack::mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark)
 	else
 	{
 		MCStackCardsWalk t_walk(this, cards);
-		MCerrorlock++;
+		MCErrorsLocked t_locked;
 		while (t_walk.Next())
 		{
             MCAutoBooleanRef t_condition;
@@ -1865,7 +1858,6 @@ void MCStack::mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark)
 			}
 		}
 		t_walk.Finish();
-		MCerrorlock--;
 	}
 }
 

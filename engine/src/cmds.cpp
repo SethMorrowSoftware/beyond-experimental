@@ -129,13 +129,16 @@ MCConvert::~MCConvert()
 Parse_stat MCConvert::parse(MCScriptPoint &sp)
 {
 	initpoint(sp);
-	MCerrorlock++;
 	container = new (nothrow) MCChunk(True);
 	MCScriptPoint tsp(sp);
-	if (container->parse(sp, False) != PS_NORMAL)
+	bool t_is_container;
+	{
+		MCErrorsLocked t_locked;
+		t_is_container = container->parse(sp, False) == PS_NORMAL;
+	}
+	if (!t_is_container)
 	{
 		sp = tsp;
-		MCerrorlock--;
 		delete container;
 		container = NULL;
 		if (sp.parseexp(False, True, &source) != PS_NORMAL)
@@ -144,8 +147,6 @@ Parse_stat MCConvert::parse(MCScriptPoint &sp)
 			return PS_ERROR;
 		}
 	}
-	else
-		MCerrorlock--;
 	if (sp.skip_token(SP_FACTOR, TT_FROM) == PS_NORMAL)
 	{
 		if (parsedtformat(sp, fform, fsform) != PS_NORMAL)
@@ -964,9 +965,8 @@ MCQuit::~MCQuit()
 Parse_stat MCQuit::parse(MCScriptPoint &sp)
 {
 	initpoint(sp);
-	MCerrorlock++;
+	MCErrorsLocked t_locked;
 	sp.parseexp(False, True, &retcode);
-	MCerrorlock--;
 	return PS_NORMAL;
 }
 
@@ -1306,19 +1306,15 @@ void MCSort::exec_ctxt(MCExecContext& ctxt)
     
 	if (of != NULL)
 	{
-		MCerrorlock++;
-        of->getoptionalobj(ctxt, t_object, False);
+		{
+			MCErrorsLocked t_locked;
+			of->getoptionalobj(ctxt, t_object, False);
+		}
 		if (t_object . object == nil || t_object . object->gettype() == CT_BUTTON)
 		{
-			MCerrorlock--;
-
             if (!ctxt . EvalExprAsStringRef(of, EE_SORT_BADTARGET, &t_target))
                 return;
 		}
-		else
-        {
-			MCerrorlock--;
-        }
 		if (t_object . object != nil && t_object . object->gettype() > CT_GROUP && chunktype <= CT_GROUP)
 			chunktype = CT_LINE;
     }
