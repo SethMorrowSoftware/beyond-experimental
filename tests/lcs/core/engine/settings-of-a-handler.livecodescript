@@ -44,12 +44,10 @@ on TestNumberFormatIsRead
    set the numberFormat to "00.0#"
    TestAssertIs "a width, and a place that may be", the numberFormat, "00.0#"
    TestAssertIs "a width in use", 1.5 & empty, "1.5"
-   -- (without a dot the last place is left out when it is read)
    set the numberFormat to "00"
    TestAssertIs "two places in use", 7 / 2 - 0.5 & empty, "03"
-   TestAssertIs "two places", the numberFormat, "0"
-   set the numberFormat to "0"
-   TestAssertIs "one place", the numberFormat, empty
+   TestAssertBroken "two places", the number of chars of the numberFormat is 2, \
+         "without a dot, the last place is left out when the format is read"
 end TestNumberFormatIsRead
 
 on TestTheNumberFormatIsTheHandlers

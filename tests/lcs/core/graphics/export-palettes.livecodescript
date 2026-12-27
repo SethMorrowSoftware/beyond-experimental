@@ -103,13 +103,29 @@ on TestAsManyColoursAsThereAre
    TestAssertIs "no palette", the number of lines of __Colours(tPicture), 64
 end TestAsManyColoursAsThereAre
 
+-- Whether each colour is one of the 216 that every screen had: each of its
+-- parts a multiple of 51
+private function __AreWebSafe pColours
+   set the itemDelimiter to "."
+   repeat for each line tColour in pColours
+      repeat for each item tPart in tColour
+         if tPart mod 51 is not 0 then
+            return false
+         end if
+      end repeat
+   end repeat
+   return true
+end __AreWebSafe
+
 on TestStandardPalette
-   -- (LiveCode 7 and later take this form and then use the picture's own colours)
-   local tPicture
+   local tPicture, tColours
    set the defaultStack to "ExportPalettes"
    export image "Source" to tPicture as gif with standard palette
    TestAssertIs "a GIF", byte 1 to 3 of tPicture, "GIF"
-   TestAssert "with its colours", the number of lines of __Colours(tPicture) > 1
+   put __Colours(tPicture) into tColours
+   TestAssert "with its colours", the number of lines of tColours > 1
+   TestAssertBroken "the 216 colours that are safe for the web", __AreWebSafe(tColours), \
+         "the picture's own colours are used, since LiveCode 7"
 end TestStandardPalette
 
 on TestRawPictureWithAPalette

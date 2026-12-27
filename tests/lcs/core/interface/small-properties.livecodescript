@@ -118,6 +118,10 @@ on TestHotSpot
    TestAssertIs "yHot", the yHot of image "I", 6
    set the hotSpot of image "I" to "100,-5"
    TestAssertIs "it stays in the picture", the hotSpot of image "I", "16,1"
+   set the xHot of image "I" to 7
+   set the yHot of image "I" to 8
+   TestAssertBroken "xHot and yHot set", the hotSpot of image "I" is "7,8", \
+         "the engine sets each to what it was"
 end TestHotSpot
 
 on TestMetadata
@@ -163,6 +167,9 @@ on TestHowWideATextIs
    TestAssertIs "bounds: from 0 to its width", item 1 of tBounds & "," & item 3 of tBounds, "0," & tWidth
    TestAssertIs "bounds: around the baseline", item 4 of tBounds - item 2 of tBounds, item 2 of tSize
    TestAssertIs "no text", measureText(empty, field "F"), 0
+   TestAssertBroken "a text given as UTF-16", \
+         measureUnicodeText(textEncode("abcdef", "UTF-16"), field "F") is tWidth, \
+         "its bytes are measured as if they were characters"
 end TestHowWideATextIs
 
 on TestFontWords
