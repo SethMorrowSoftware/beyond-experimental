@@ -1,0 +1,1 @@
+- Web: a script that reads a UTF-8 text file (`open file ... for "UTF-8" text read`) gets the é in it, or another letter that is not ASCII, also when a damaged one is right before it. That letter was left out (oxt-beyond/beyond-experimental-dev#NNN)

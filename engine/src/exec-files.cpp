@@ -1487,6 +1487,8 @@ void MCFilesExecPerformWait(MCExecContext &ctxt, int4 p_index, real8 &x_duration
     }
 }
 
+static void MCFilesPutBack(IO_handle p_stream, const byte_t *p_bytes, uint4 p_count);
+
 // Reads from the stream a codeunit and put it back in the end of the mutable buffer x_buffer
 // For a UTF-8 character, it might read more than one codepoint, the number of codeunit read is returned
 // SN-2014-06-18 [[ Bug 12538 ]] Read from process until empty
@@ -1635,8 +1637,10 @@ uint4 MCFilesExecPerformReadCodeUnit(MCExecContext& ctxt, int4 p_index, intenum_
 					t_codeunit_added = 1;
 
 					// Put back the last char if there is no stream error
+					// OXT-Beyond: in a browser it was lost, as a file there
+					//   takes nothing back (MCFilesPutBack)
 					if (r_stat == IO_NORMAL)
-						MCS_putback(t_bytes . Bytes()[t_bytes_read - 1], p_stream);
+						MCFilesPutBack(p_stream, t_bytes . Bytes() + t_bytes_read - 1, 1);
 				}
             }
             // SN-2014-12-02: [[ Bug 14135 ]] Do not wait if reading empty may occur
