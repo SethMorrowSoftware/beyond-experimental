@@ -592,11 +592,47 @@ def is_as(wanted, got):
     return re.fullmatch(pattern, ''.join(line + '\n' for line in got)) is not None
 
 
-def compared(wanted, once):
+# A menu and a tooltip are as large as their text, and that is by so many pixels another where
+# the computer has other fonts
+FONTS = 40
+# What says of a window that it is one of them
+TEXT_WINDOWS = {'dropdown_menu', 'popup_menu', 'combo', 'tooltip'}
+PLACE = re.compile(r'(?:(?<= at )|(?<=^moveStack\())-?\d+,-?\d+')
+NUMBER = re.compile(r'-?\d+')
+
+
+def nears(line, dragged):
+    """The line without the numbers in it that need not be the same, these numbers, and how
+    far they can be off. (With "dragged" a user has moved a window: some window managers
+    round where it is then in another way on another processor.)"""
+    if line.startswith('the window of ') and TEXT_WINDOWS & set(line.split(', ')):
+        # (the pixel in the middle of it is one of a letter, or beside it)
+        line = re.sub(r', its middle is .*', '', line)
+        return NUMBER.sub('#', line), [int(n) for n in NUMBER.findall(line)], FONTS
+    if dragged:
+        places = ','.join(PLACE.findall(line))
+        return PLACE.sub('#', line), [int(n) for n in NUMBER.findall(places)], 1
+    return line, [], 0
+
+
+def as_wanted(wanted, got, dragged=False):
+    """What came, and where a line is as near to one that was to come as it can be, that one"""
+    known = [(bare(line), nears(bare(line), dragged)) for line in wanted]
+    out = []
+    for line in got:
+        rest, numbers, by = nears(line, dragged)
+        off = [(max((abs(a - b) for a, b in zip(numbers, others)), default=0), one)
+               for one, (other, others, _) in known if other == rest]
+        off = [(most, one) for most, one in off if most <= by]
+        out.append(min(off)[1] if off else line)
+    return out
+
+
+def compared(wanted, once, dragged=False):
     """Whether this comes, at the first time or a later one: "once" does it once. A note when
     it was a later one."""
     for count in range(1, TRIES + 1):
-        got = once()
+        got = as_wanted(wanted, once(), dragged)
         if is_as(wanted, got):
             return 'after %d tries' % count if count > 1 else None
     raise Wrong(difference(nearest(wanted, got), got))
@@ -643,7 +679,7 @@ def checks(platform, kind, words, record=None, part=0, parts=1, *, windows=Windo
                 return None
             if name not in expected:
                 raise Wrong('%s.txt has nothing about it' % kind)
-            return compared(expected[name], lambda: once(test))
+            return compared(expected[name], lambda: once(test), any(action.startswith('drag ') for action in actions))
         return compare
     out = [(name, check(name, actions)) for name, actions in what(kind)[part::parts]]
     # (its input ends before the engine is told to quit)

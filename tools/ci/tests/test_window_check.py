@@ -104,6 +104,57 @@ class Compared(unittest.TestCase):
         self.assertNotIn('c', str(raised.exception).replace('comes', '').replace('came', ''))
         self.assertIn('    -d\n    +x', str(raised.exception))
 
+    MENU = ('the window of standalone-community: %dx%d at %d,%d, without the window manager, dropdown_menu, border, '
+            'can be moved, from %dx%d to %dx%d')
+
+    def test_a_menu_may_be_as_large_as_the_text_of_other_fonts(self):
+        wanted = ['openStack of Main', self.MENU % (63, 172, 1170, 812, 63, 172, 63, 172) + ', its middle is 205,205,205']
+        for menu in ((66, 172, 1170, 812, 66, 172, 66, 172), (60, 160, 1173, 824, 60, 160, 60, 160)):
+            got = ['openStack of Main', self.MENU % menu + ', its middle is that of Main']
+            self.assertEqual(wc.as_wanted(wanted, got), wanted)
+            self.assertIsNone(wc.compared(wanted, lambda: got))
+        for menu in ((66, 172, 1290, 812, 66, 172, 66, 172), (66, 172, 1170, 640, 66, 172, 66, 172)):
+            got = ['openStack of Main', self.MENU % menu]
+            self.assertEqual(wc.as_wanted(wanted, got), got)
+        # what kind of window it is stays the same
+        other = [line.replace('dropdown_menu', 'popup_menu') for line in wanted]
+        self.assertEqual(wc.as_wanted(wanted, other), other)
+
+    def test_a_line_that_need_not_come_can_be_about_a_menu(self):
+        menu = self.MENU % (63, 172, 1170, 812, 63, 172, 63, 172)
+        other = menu.replace('63x', '66x')
+        self.assertEqual(wc.as_wanted(['? ' + menu], [other]), [menu])
+        # of two that are near it is the nearest
+        self.assertEqual(wc.as_wanted([menu.replace('1170', '1190'), menu], [other]), [menu])
+
+    def test_the_place_of_no_other_window_is_near(self):
+        for line in ('the window of Main: 300x200 at 200,150, frame 1,20,1,5, normal, can be moved',
+                     'moveStack(200,150) of Main', 'a script sees Main: 300x200 at 200,150, mode 1',
+                     'the window of standalone-community: 1024x768 at 0,0, skip taskbar, its middle is 0,0,255'):
+            other = re.sub(r'(at |\()\d+', r'\g<1>201', line)
+            self.assertNotEqual(line, other)
+            self.assertEqual(wc.as_wanted([line], [other]), [other])
+
+    def test_a_window_that_a_user_has_moved_may_be_a_pixel_off(self):
+        wanted = ['moveStack(431,127) of Palette', 'a script sees Palette: 120x100 at 461,150, frame 0,37,0,0, mode 4',
+                  'the window of Palette: 120x100 at 461,150, frame 0,37,0,0, utility']
+        got = [line.replace('431', '430').replace('461', '460') for line in wanted]
+        self.assertEqual(wc.as_wanted(wanted, got, dragged=True), wanted)
+        self.assertEqual(wc.as_wanted(wanted, got), got)
+        # but no other size, and no two pixels
+        for line in (wanted[1].replace('120x100', '121x100'), wanted[1].replace('461', '459'),
+                     wanted[1].replace('mode 4', 'mode 5')):
+            self.assertEqual(wc.as_wanted(wanted, [line], dragged=True), [line])
+
+    def test_only_what_a_user_moves(self):
+        given = []
+        with mock.patch.object(wc, 'compared', lambda wanted, once, dragged: given.append(dragged)), \
+                mock.patch.object(wc.input_check, 'read_expected', return_value={'a': [], 'b': []}):
+            what = [('a', ['do beep', 'drag Main 60,40', 'look']), ('b', ['do beep', 'look'])]
+            for _, check in wc.checks('linux', 'linux-none', None, what=lambda kind: what)[:2]:
+                check(None)
+        self.assertEqual(given, [True, False])
+
     def test_it_is_tried_again(self):
         comes = iter((['x'], ['a']))
         self.assertEqual(wc.compared(['a'], lambda: next(comes)), 'after 2 tries')
