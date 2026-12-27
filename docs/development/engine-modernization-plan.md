@@ -960,11 +960,27 @@ A script test holds each of them (`mouse-messages`, `field-clicks`, `tab-key`,
 system's mouse and keyboard. The other tests of these files say what stays as it was, and pass on the engine
 before the change as well.
 
+**Other headers** had about sixty more variables that any file could change. About forty
+of them have an owner now or are gone
+(oxt-beyond/beyond-experimental-dev#NNN):
+
+| Part | Where | What was done |
+| --- | --- | --- |
+| What the server engine sends: the encoding and line endings of text, the headers and the cookies | `srvoutput.cpp` | Six variables that five files used. `srvcgi.cpp` asks for them when it sends. |
+| The request that the server engine answers, and its session | `srvcgi.cpp`, `exec-server.cpp`, `srvspec.cpp`, `srvmain.cpp` | Eleven variables: the document root, the folder, name and life of the session, what its cookie is sent with, the `errorMode` and the page. |
+| Whether a click was the third of three | `inputstate.cpp` | One variable that each platform defined. A web page asked another one that was never set, so that three quick clicks selected no line there. |
+| The Linux display, and what is dragged | `lnxdcs.cpp` | Asked of the screen. The names of the atoms of the code before GDK, which nothing defined, and `MCEPptr` are gone. |
+| Whether the IDE's first stack runs | `license.h` | One variable that seven files read. |
+| The widget whose code runs, and what tells widgets of events | `widget-ref.cpp`, `widget-events.cpp` | Two variables. |
+
+`server_check.py` asks the server engine for pages as a web server does, before the change
+and after it, and `test_server_output.cpp` holds the headers and cookies.
+
 **Next:** `globals.h` is how the engine starts and ends now, and 319 files include it for
-the eighteen headers that it includes. They can include what they use. About fifty
-variables that any file could change are left in other headers: the server's settings, the
-atoms of X11, the lists of errors, processes and sockets, `MCexitall` and a few more.
-They are where they belong already.
+the eighteen headers that it includes. They can include what they use. What is left in
+other headers belongs to the script language (`MCexitall`, the lists of errors and their
+lock), or is owned already (the lists of processes and sockets, the license, the standard
+files, the tables of characters).
 
 ### 2.8 The script language, apart from the rest of the engine
 
