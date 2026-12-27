@@ -882,11 +882,12 @@ it cannot be resized
   openCard of Main
   a script sees Main: 300x200 at 200,150, frame 8,31,8,8, mode 1
   open are Main; the topStack is Main, the defaultStack Main
-  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   on the screen, from the front: Main
   --
   suspend of Main
   resume of Main
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   --
   suspend of Main
   resume of Main
@@ -971,6 +972,7 @@ its window changes while it is closed
   resume of Main
   openStack of Main
   openCard of Main
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, cannot be closed, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   --
   closeCard of Main
   closeStack of Main
@@ -981,6 +983,7 @@ its window changes while it is closed
   resume of Main
   openStack of Main
   openCard of Main
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, maximize box, can be sized, cannot be closed, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   --
   closeCard of Main
   closeStack of Main
@@ -991,6 +994,7 @@ its window changes while it is closed
   resume of Main
   openStack of Main
   openCard of Main
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, cannot be closed, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   --
   closeCard of Main
   closeStack of Main
@@ -1001,6 +1005,7 @@ its window changes while it is closed
   resume of Main
   openStack of Main
   openCard of Main
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, cannot be closed, always in front, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   --
   closeCard of Main
   closeStack of Main
@@ -1011,6 +1016,7 @@ its window changes while it is closed
   resume of Main
   openStack of Main
   openCard of Main
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, cannot be closed, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   --
   closeCard of Main
   closeStack of Main
@@ -1235,7 +1241,8 @@ it is given the rect of its own frame
   on the screen, from the front: Main
   --
   resizeStack(316,239,300,200) of Main
-  a script sees Main: 316x239 at 192,119, frame 0,0,0,0, mode 1
+  a script sees Main: 316x239 at 192,119, frame 8,31,8,8, mode 1
+  the window of Main: 316x239 at 192,119, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
 
 many stacks are made
   20 of 20 new stacks have the rect that a script gave them
@@ -1289,13 +1296,13 @@ what a script sees while the screen is locked
   a script sees Main: 200x150 at 220,170, frame 8,31,8,8, mode 1
   the window of Main: 200x150 at 220,170, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   --
-  220,170,420,320, with its frame 106,69,214,164
+  220,170,420,320, with its frame 216,154,424,324
   220,170,420,320, with its frame 106,69,214,164
   a script sees Main: 200x150 at 220,170, frame 4,16,4,4, mode 1
   the window of Main: 400x300 at 440,340, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   --
   resizeStack(150,100,200,150) of Main
-  100,100,250,200, with its frame 46,34,129,104
+  100,100,250,200, with its frame 96,84,254,204
   100,100,250,200, with its frame 216,154,424,324
   a script sees Main: 150x100 at 100,100, frame 4,16,4,4, mode 1
   the window of Main: 300x200 at 200,200, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
@@ -1318,12 +1325,12 @@ and in full screen
   0,0,1024,768, with its frame -8,-31,1032,776
   0,0,1024,768, with its frame -8,-31,1032,776
   --
-  0,0,1024,768, with its frame -3,-22,303,215
+  0,0,1024,768, with its frame -8,-31,1032,776
   0,0,1024,768, with its frame -3,-22,303,215
   a script sees Main: 1024x768 at 0,0, frame 3,22,721,553, mode 1, full screen
   --
   resizeStack(150,100,1024,768) of Main
-  100,100,250,200, with its frame 26,7,76,49
+  100,100,250,200, with its frame -2,-11,152,108
   100,100,250,200, with its frame -3,-22,303,215
   a script sees Main: 150x100 at 100,100, frame 102,111,98,92, mode 1, full screen
 
@@ -1357,9 +1364,9 @@ full screen
   the window of Other: 320x220 at 360,260, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
 
 it is full screen when it opens
-  resume of another stack
   preOpenStack of Main
   preOpenCard of Main
+  resume of another stack
   openStack of Main
   openCard of Main
   a script sees Main: 1024x768 at 0,0, frame 8,31,8,8, mode 1, full screen
@@ -1369,15 +1376,14 @@ it is full screen when it opens
   --
   suspend of Main
   resume of Main
-  resizeStack(1024,749,300,200) of Main
-  a script sees Main: 1024x749 at 0,0, frame 8,31,8,8, mode 1
-  the window of Main: 1024x749 at 0,0, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
+  a script sees Main: 300x200 at 200,150, frame 8,31,8,8, mode 1
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   --
   closeCard of Main
   closeStack of Main
   focusOut of Main
   suspend of Main
-  a script sees Main: 1024x749 at 0,0, closed
+  a script sees Main: 300x200 at 200,150, closed
   open are none; the topStack is Messages, the defaultStack Main
   the window of Main: is gone
   on the screen, from the front: nothing
@@ -1436,16 +1442,17 @@ it is closed and then full screen
   the window of Main: is gone
   on the screen, from the front: nothing
   --
-  resume of Main
-  the window of Main: 1024x768 at 0,0, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
-  on the screen, from the front: Main
+  nothing is different
   --
   preOpenStack of Main
   preOpenCard of Main
+  resume of Main
   openStack of Main
   openCard of Main
   a script sees Main: 1024x768 at 0,0, frame 8,31,8,8, mode 1, full screen
   open are Main; the topStack is Main, the defaultStack Main
+  the window of Main: 1024x768 at 0,0, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
+  on the screen, from the front: Main
   --
   closeCard of Main
   closeStack of Main
@@ -1456,18 +1463,17 @@ it is closed and then full screen
   the window of Main: is gone
   on the screen, from the front: nothing
   --
-  resume of Main
   a script sees Main: 300x200 at 200,150, closed
-  the window of Main: 1024x749 at 0,0, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
-  on the screen, from the front: Main
   --
   preOpenStack of Main
   preOpenCard of Main
+  resume of Main
   openStack of Main
   openCard of Main
   a script sees Main: 300x200 at 200,150, frame 8,31,8,8, mode 1
   open are Main; the topStack is Main, the defaultStack Main
   the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
+  on the screen, from the front: Main
 
 it is resized while it is full screen
   preOpenStack of Main
@@ -1488,9 +1494,8 @@ it is resized while it is full screen
   --
   suspend of Main
   resume of Main
-  resizeStack(1024,749,1024,768) of Main
-  a script sees Main: 1024x749 at 0,0, frame 8,31,8,8, mode 1
-  the window of Main: 1024x749 at 0,0, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
+  a script sees Main: 300x200 at 200,150, frame 8,31,8,8, mode 1
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
 
 full screen, exactFit
   preOpenStack of Main
@@ -1715,10 +1720,9 @@ it is translucent, and its card is scaled
   the window of Main: 450x300 at 300,225, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   on the screen, from the front: Main
   --
-  a script sees Main: 300x200 at 200,150, frame 72,71,161,111, mode 1
-  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, opacity 50%, cut to 316x239 at -8,-31, active, has the keyboard, from 32x32 to 65535x65535, its middle is 111,112,154
+  the window of Main: 450x300 at 300,225, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, opacity 50%, cut to 466x339 at -8,-31, active, has the keyboard, from 32x32 to 65535x65535, its middle is 111,106,152
   --
-  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
+  the window of Main: 450x300 at 300,225, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
 
 it has a shape
   preOpenStack of Main
@@ -1748,9 +1752,9 @@ it has a shape when it opens
   openStack of Main
   openCard of Main
   focusIn of Main
-  a script sees Main: 300x200 at 200,150, frame 8,31,8,8, mode 1
+  a script sees Main: 300x200 at 200,150, frame 0,0,0,0, mode 1
   open are Main; the topStack is Main, the defaultStack Main
-  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 16x-7 to 65519x65496
+  the window of Main: 300x200 at 200,150, popup, tool window, opacity of its own, active, has the keyboard, from 32x32 to 65535x65535, its middle is 2,164,247
   on the screen, from the front: Main
   --
   closeCard of Main
@@ -1781,7 +1785,7 @@ the mouse goes through it
   the window of Other: 320x220 at 360,260, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, from 32x32 to 65535x65535
   on the screen, from the front: Main, Other
   --
-  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, opacity 0%, active, has the keyboard, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, opacity 100%, active, has the keyboard, from 32x32 to 65535x65535
   --
   suspendStack of Main
   focusOut of Main
@@ -1790,7 +1794,7 @@ the mouse goes through it
   mouseDown(1) of Other
   mouseUp(1) of Other
   open are Other,Main; the topStack is Other, the defaultStack Main
-  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, opacity 0%, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, opacity 100%, from 32x32 to 65535x65535
   the window of Other: 320x220 at 360,260, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   on the screen, from the front: Other, Main
   --
@@ -1819,7 +1823,7 @@ the mouse goes through one that is translucent
   the window of Other: 320x220 at 360,260, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, from 32x32 to 65535x65535
   on the screen, from the front: Main, Other
   --
-  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, opacity 0%, active, has the keyboard, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, opacity 100%, active, has the keyboard, from 32x32 to 65535x65535
   --
   the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, opacity 50%, active, has the keyboard, from 32x32 to 65535x65535, its middle is 111,112,154
   --
@@ -1834,7 +1838,7 @@ the mouse goes through one that is translucent
   the window of Other: 320x220 at 360,260, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   on the screen, from the front: Other, Main
   --
-  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, opacity 100%, from 32x32 to 65535x65535
   --
   focusOut of Other
   mouseDown(1) of Other
@@ -1868,10 +1872,18 @@ the mouse goes through it when it opens again
   preOpenCard of Main
   openStack of Main
   openCard of Main
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, opacity 100%, active, has the keyboard, from 32x32 to 65535x65535
   --
+  suspendStack of Main
   focusOut of Main
-  mouseDown(1) of Main
-  mouseUp(1) of Main
+  resumeStack of Other
+  focusOut of Other
+  mouseDown(1) of Other
+  mouseUp(1) of Other
+  open are Other,Main; the topStack is Other, the defaultStack Main
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, the mouse goes through, is in the taskbar, opacity 100%, from 32x32 to 65535x65535
+  the window of Other: 320x220 at 360,260, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
+  on the screen, from the front: Other, Main
 
 two stacks
   preOpenStack of Main
@@ -2309,6 +2321,42 @@ palettes are hidden when another program is in front
   resumeStack of Palette
   the window of Palette: 120x100 at 420,120, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, tool window, active, has the keyboard, from 32x32 to 65535x65535
   on the screen, from the front: Palette, Main
+
+palettes are hidden, and one is minimized
+  preOpenStack of Main
+  preOpenCard of Main
+  resume of another stack
+  openStack of Main
+  openCard of Main
+  preOpenStack of Palette
+  preOpenCard of Palette
+  openStack of Palette
+  openCard of Palette
+  suspendStack of Main
+  focusOut of Main
+  a script sees Main: 300x200 at 200,150, frame 8,31,8,8, mode 1
+  a script sees Palette: 120x100 at 420,120, frame 8,31,8,8, mode 4
+  open are Palette,Main; the topStack is Main, the defaultStack Exchange
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, from 32x32 to 65535x65535
+  the window of Palette: 120x100 at 420,120, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, tool window, active, has the keyboard, from 32x32 to 65535x65535
+  on the screen, from the front: Palette, Main
+  --
+  suspendStack of Palette
+  focusOut of Palette
+  resumeStack of Main
+  a script sees Palette: 120x100 at 420,120, at the bottom of the screen, mode 12, iconic
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
+  the window of Palette: 0x0 at the bottom of the screen, minimized, title, menu, minimize box, maximize box, can be sized, tool window
+  on the screen, from the front: Main, Palette
+  --
+  suspend of another stack
+  suspendStack of Main
+  focusOut of Main
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, from 32x32 to 65535x65535
+  --
+  resume of another stack
+  resumeStack of Main
+  the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
 
 a stack is opened while another program is in front
   preOpenStack of Main

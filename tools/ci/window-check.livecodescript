@@ -246,7 +246,7 @@ private function nameOf pStack
 end nameOf
 
 private function aboutStack pName
-   local tOut, tRect, tFrame, tSide
+   local tOut, tRect, tFrame, tSide, tIsAtBottom
    if there is no stack pName then
       return empty
    end if
@@ -257,10 +257,17 @@ private function aboutStack pName
       return tOut & ", closed"
    end if
    put the effective rect of stack pName into tFrame
+   -- (a palette that is minimized is where Windows has the next free place for it)
+   put the platform is "win32" and the iconic of stack pName and item 1 of tFrame > -32000 into tIsAtBottom
    repeat with tSide = 1 to 4
       put abs(item tSide of tFrame - item tSide of tRect) into item tSide of tFrame
    end repeat
-   put ", frame" && tFrame & ", mode" && the mode of stack pName after tOut
+   if tIsAtBottom then
+      put ", at the bottom of the screen" after tOut
+   else
+      put ", frame" && tFrame after tOut
+   end if
+   put ", mode" && the mode of stack pName after tOut
    if not the visible of stack pName then put ", not visible" after tOut
    if the iconic of stack pName then put ", iconic" after tOut
    if the fullscreen of stack pName then put ", full screen" after tOut

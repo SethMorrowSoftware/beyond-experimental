@@ -133,8 +133,8 @@ a tooltip, and its stack closes
   open are Main; the topStack is Main, the defaultStack Exchange
   the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   ? the window of Tool Tip: 126x24 at 481,351, popup, always in front, tool window, from 1x1 to 65535x65535, its middle is 95,159,215
-  ? on the screen, from the front: Tool Tip, Main
-  ? on the screen, from the front: Main
+  ? the window of Tool Tip: 126x24 at 481,351, popup, always in front, tool window, cut to 126x24 at 0,0, from 1x1 to 65535x65535, its middle is 95,159,215
+  on the screen, from the front: Tool Tip, Main
   a script sees the screens 0,0,1280,1024, with room at 0,0,1280,984; the main one is 0,0,1280,1024, its middle 640,512; the windowBoundingRect is 0,0,1024,728; the scale is 1, at most 1, and 1
   Main is on screen 1
   --
@@ -145,8 +145,8 @@ a tooltip, and its stack closes
   a script sees Main: 300x200 at 200,150, closed
   open are none; the topStack is Messages, the defaultStack Exchange
   the window of Main: is gone
-  ? on the screen, from the front: Tool Tip
-  ? on the screen, from the front: nothing
+  the window of Tool Tip: is gone
+  on the screen, from the front: nothing
   --
   nothing is different
 
@@ -159,7 +159,8 @@ a tooltip, and its stack is deleted
   a script sees Main: 300x200 at 200,150, frame 8,31,8,8, mode 1
   open are Main; the topStack is Main, the defaultStack Exchange
   the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
-  on the screen, from the front: Main
+  the window of Tool Tip: 126x24 at 481,351, popup, always in front, tool window, cut to 126x24 at 0,0, from 1x1 to 65535x65535, its middle is 95,159,215
+  on the screen, from the front: Tool Tip, Main
   a script sees the screens 0,0,1280,1024, with room at 0,0,1280,984; the main one is 0,0,1280,1024, its middle 640,512; the windowBoundingRect is 0,0,1024,728; the scale is 1, at most 1, and 1
   Main is on screen 1
   --
@@ -171,6 +172,7 @@ a tooltip, and its stack is deleted
   a script sees Main: 
   open are none; the topStack is Messages, the defaultStack Exchange
   the window of Main: is gone
+  the window of Tool Tip: is gone
   on the screen, from the front: nothing
   --
   nothing is different
@@ -184,9 +186,8 @@ a tooltip, and its stack is hidden
   a script sees Main: 300x200 at 200,150, frame 8,31,8,8, mode 1
   open are Main; the topStack is Main, the defaultStack Exchange
   the window of Main: 300x200 at 200,150, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
-  ? on the screen, from the front: Main
-  ? the window of Tool Tip: 126x24 at 481,351, popup, always in front, tool window, cut to 126x24 at 0,0, from 1x1 to 65535x65535, its middle is 95,159,215
-  ? on the screen, from the front: Tool Tip, Main
+  the window of Tool Tip: 126x24 at 481,351, popup, always in front, tool window, cut to 126x24 at 0,0, from 1x1 to 65535x65535, its middle is 95,159,215
+  on the screen, from the front: Tool Tip, Main
   a script sees the screens 0,0,1280,1024, with room at 0,0,1280,984; the main one is 0,0,1280,1024, its middle 640,512; the windowBoundingRect is 0,0,1024,728; the scale is 1, at most 1, and 1
   Main is on screen 1
   --
@@ -196,12 +197,10 @@ a tooltip, and its stack is hidden
   focusOut of Main
   a script sees Main: 300x200 at 200,150, frame 8,31,8,8, mode 1, not visible
   the window of Main: is gone
-  ? on the screen, from the front: Tool Tip
-  ? --
-  ? the window of Tool Tip: is gone
+  the window of Tool Tip: is gone
   on the screen, from the front: nothing
-  ? --
-  ? nothing is different
+  --
+  nothing is different
 
 a tooltip, and its stack goes to another card
   preOpenStack of Main
@@ -344,11 +343,11 @@ a stack that pops up at the corner of the main one
   openCard of Dialog
   done: dispatch "windowCheckPopup" to card 1 of stack "Main" with "Dialog", "280,180"
   a script sees Main: 300x200 at 970,814, frame 8,31,8,8, mode 1
-  a script sees Dialog: 240x120 at 10,700, frame 0,0,0,0, mode 8
+  a script sees Dialog: 240x120 at 1032,856, frame 0,0,0,0, mode 8
   open are Dialog,Main; the topStack is Main, the defaultStack Exchange
-  the window of Dialog: 240x120 at 10,700, popup, always in front, tool window, from 32x32 to 65535x65535
-  ? the window of Main: 300x200 at 970,814, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, has the keyboard, from 32x32 to 65535x65535
-  ? the window of Main: 300x200 at 970,814, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
+  the window of Dialog: 240x120 at 1032,856, popup, always in front, tool window, from 32x32 to 65535x65535
+  ? the window of Main: 300x200 at 970,814, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, has the keyboard, from 32x32 to 65535x65535, its middle is that of Dialog
+  ? the window of Main: 300x200 at 970,814, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535, its middle is that of Dialog
   on the screen, from the front: Dialog, Main
   a script sees the screens 0,0,1280,1024, with room at 0,0,1280,984; the main one is 0,0,1280,1024, its middle 640,512; the windowBoundingRect is 0,0,1024,728; the scale is 1, at most 1, and 1
   Main is on screen 1
@@ -356,8 +355,8 @@ a stack that pops up at the corner of the main one
   --
   closeCard of Dialog
   closeStack of Dialog
-  a script sees Dialog: 240x120 at 10,700, closed
+  a script sees Dialog: 240x120 at 1032,856, closed
   open are Main; the topStack is Main, the defaultStack Exchange
   the window of Dialog: is gone
-  ? the window of Main: 300x200 at 970,814, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
+  the window of Main: 300x200 at 970,814, frame 8,31,8,8, title, menu, minimize box, maximize box, can be sized, is in the taskbar, active, has the keyboard, from 32x32 to 65535x65535
   on the screen, from the front: Main

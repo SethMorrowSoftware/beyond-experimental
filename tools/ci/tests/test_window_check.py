@@ -70,6 +70,9 @@ class Lines(unittest.TestCase):
         self.assertIn('its middle is not on the screen', wc.about(window(looks=None)))
         # a minimized one is not on the screen
         self.assertEqual(wc.about(window(looks=[0, 0, 0], **{'is': ['minimized']})), '300x200 at 200,150, minimized')
+        # and a palette's place is the next free one
+        self.assertEqual(wc.about(window(size=[0, 0], at=[160, 700], **{'is': ['minimized', 'tool window']})),
+                         '0x0 at the bottom of the screen, minimized, tool window')
 
     def test_no_two_stacks_look_the_same(self):
         for name, (_, colour) in wc.STACKS.items():

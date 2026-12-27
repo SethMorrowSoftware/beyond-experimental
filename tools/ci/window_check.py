@@ -395,7 +395,11 @@ TOLERANCE = 40
 
 def about(window):
     """A line for a window that the other program has seen"""
-    words = ['%dx%d at %d,%d' % (tuple(window['size']) + tuple(window['at']))]
+    place = 'at %d,%d' % tuple(window['at'])
+    if 'minimized' in window['is'] and 'tool window' in window['is']:
+        # (where Windows has the next free place for it)
+        place = 'at the bottom of the screen'
+    words = ['%dx%d %s' % (*window['size'], place)]
     if 'frame' in window:
         words.append('frame %d,%d,%d,%d' % tuple(window['frame']))
     words += window['is']
