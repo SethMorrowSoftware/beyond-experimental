@@ -577,6 +577,7 @@
 			# Group "Foundation"
 			'src/foundation-legacy.h',
 			'src/foundation-legacy.cpp',
+			'src/array-legacy.cpp',
 			
 			# Group "Mobile"
 			'src/mblad.h',

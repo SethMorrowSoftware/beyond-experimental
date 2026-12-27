@@ -32,7 +32,7 @@
    - The Standalone Settings: the stack's custom property set
      cRevStandaloneSettings, read as the engine reads a property set
      (objectpropsets.cpp; before format 7.0 its array is laid out as
-     foundation-legacy.cpp's MCArrayLoadFromHandleLegacy reads it, and from
+     array-legacy.cpp's MCArrayLoadFromHandleLegacy reads it, and from
      7.0 as mcio.cpp's IO_read_valueref_new does), for the targets that are
      ticked. On 2026-11-22 this gave the 0.2.8-dp.1 engine's answer for
      each of the 26 stacks in OXT-Beyond's repository whose files name the
@@ -451,7 +451,7 @@
   }
 
   // A property set's array before format 7.0, as MCArrayLoadFromHandleLegacy
-  // reads it (foundation-legacy.cpp): a uint4 count whose top bits say the
+  // reads it (array-legacy.cpp): a uint4 count whose top bits say the
   // set is encrypted or its values have 4-byte lengths, then for each
   // element a key (a uint1 length, its text and a zero) and a value (a
   // uint2 or uint4 length and its text). {key in lower case: text}, or null.
