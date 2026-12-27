@@ -49,6 +49,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "stacksecurity.h"
 #include "scriptpt.h"
 #include "parentscript.h"
+#include "scriptresult.h"
 #include "stackfileformat.h"
 
 ////////////////////////////////////////////////////////////////////////////////

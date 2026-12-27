@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mode.h"
 #include "osspec.h"
 #include "variable.h"
+#include "scriptresult.h"
 
 #include <process.h>
 #include <dbghelp.h>

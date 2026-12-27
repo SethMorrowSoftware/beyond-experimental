@@ -55,6 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "stacksecurity.h"
 #include "exec.h"
+#include "scriptresult.h"
 #include "stackfileformat.h"
 
 ////////////////////////////////////////////////////////////////////////////////
