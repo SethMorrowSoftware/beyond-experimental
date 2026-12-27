@@ -616,6 +616,12 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 		
 		if (MCObject::kdown(p_string, key))
 			return True;
+
+		// A handler of the key may have closed the menu, with the card or the stack. The key was
+		// for that menu then, and is nobody else's. (Escape has the rest of it to forget)
+		if (!showsmenu() && key != XK_Escape)
+			return True;
+
 		MCButton *bptr;
 		MCAutoStringRef t_pick;
 		switch (key)
@@ -630,7 +636,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 		case XK_Tab:
 		case XK_Left:
 		case XK_Right:
-			if (menu->kdown(p_string, key))
+			if (menu->kdown(p_string, key) || !showsmenu())
 				return True;
 			if (menumode == WM_CASCADE)
 			{
@@ -660,12 +666,15 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 				if (bptr->menubutton == menubutton
 				        && bptr->isvisible() && !bptr->isdisabled())
 				{
-					closemenu(True, True);
-					
 					// A script can bring the menu up to date in this message. It can also delete one
-					// of the two buttons: then no other menu opens.
+					// of the two buttons, or have done so when the menu closed: then no other menu
+					// opens.
 					MCButtonHandle t_this = GetHandle();
 					MCButtonHandle t_next = bptr->GetHandle();
+					closemenu(True, True);
+					if (!t_this.IsValid() || !t_next.IsValid())
+						return True;
+					
 					bptr->message_with_args(MCM_mouse_down, menubutton);
 					if (!t_this.IsValid() || !t_next.IsValid())
 						return True;
@@ -686,26 +695,30 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			}
 			break;
 		case XK_Down:
-			if (menu->kdown(p_string, key))
+			if (menu->kdown(p_string, key) || !showsmenu())
 				return True;
 			return menu->kfocusnext(False);
 		case XK_Up:
-			if (menu->kdown(p_string, key))
+			if (menu->kdown(p_string, key) || !showsmenu())
 				return True;
 			return menu->kfocusprev(False);
 		case XK_WheelDown:
 		case XK_WheelUp:
 		case XK_WheelLeft:
 		case XK_WheelRight:
-			if (menu->getcontrols()->gettype() == CT_FIELD)
-				if (menu->getcontrols()->kdown(p_string, key))
+			// (A stack that is the menu may have no controls)
+			if (menu->getcontrols() != NULL && menu->getcontrols()->gettype() == CT_FIELD)
+				if (MCKeptControl(menu->getcontrols())->kdown(p_string, key))
 					return True;
 			break;
 		case XK_space:
 		case XK_Return:
 		case XK_KP_Enter:
 			closemenu(False, True);
-			menu->menukdown(p_string, key, &t_pick, menuhistory);
+
+			// (A stack that is the menu may be gone once it is closed)
+			if (menu.IsValid())
+				menu->menukdown(p_string, key, &t_pick, menuhistory);
 
 			// This check must be for null (not empty) because an empty pick
 			// indicates that the function succeeded while a null pick means
@@ -740,19 +753,25 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			MCButton *mbptr = menu->findmnemonic(t_char);
 			if (mbptr != NULL)
 			{
+				// (The item is gone with the menu, where a script closes that for good)
+				MCObjectKeeper t_item(mbptr);
 				closemenu(False, True);
 				if (!MCNameIsEmpty(menuname))
-					mbptr->activate(False, t_char);
+				{
+					if (!mbptr->isdeleted())
+						mbptr->activate(False, t_char);
+				}
 				else
 				{
-					MCStringRef t_label;
+					MCAutoStringRef t_label;
 					if (mbptr->getmenuhastags())
 						t_label = MCNameGetString(mbptr->getname());
 					else
 						t_label = mbptr->getlabeltext();
 	
-					menu->menukdown(p_string, key, &t_pick, menuhistory);
-					Exec_stat es = handlemenupick(t_label, nil);
+					if (menu.IsValid())
+						menu->menukdown(p_string, key, &t_pick, menuhistory);
+					Exec_stat es = handlemenupick(*t_label, nil);
 					if (es == ES_NOT_HANDLED || es == ES_PASS)
 						message_with_args(MCM_mouse_up, menubutton);
 				}
@@ -765,9 +784,12 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 					mbptr = MCMenuLettersFind(t_char);
 					if (mbptr != NULL && mbptr->isvisible() && !mbptr->isdisabled())
 					{
+						// (As for the arrow keys)
+						MCButtonHandle t_next = mbptr->GetHandle();
 						closemenu(True, True);
-						mbptr->message_with_args(MCM_mouse_down, menubutton);
-						if (mbptr->findmenu())
+						if (t_next.IsValid())
+							mbptr->message_with_args(MCM_mouse_down, menubutton);
+						if (t_next.IsValid() && mbptr->findmenu())
 						{
 							MCMenusForgetMenuObject(this);
 							mbptr->openmenu(True);
@@ -783,7 +805,9 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 	{
 		if (entry != NULL)
 			return MCKeptControl(entry)->kdown(p_string, key);
-		if (MCObject::kdown(p_string, key))
+
+		// (A handler of the key may delete the button. The key is nobody else's then)
+		if (MCObject::kdown(p_string, key) || isdeleted())
 			return True;
 		if ((((key == XK_Right || key == XK_space
 		        || key == XK_Return || key == XK_KP_Enter)
@@ -811,7 +835,7 @@ Boolean MCButton::kup(MCStringRef p_string, KeySym key)
 		return MCKeptControl(entry)->kup(p_string, key);
 	if (MCObject::kup(p_string, key))
 		return True;
-	if (state & CS_SUBMENU)
+	if (showsmenu())
 		return menu->kup(p_string, key);
 	return False;
 }
@@ -841,6 +865,12 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 		sptr->translatecoords(menu, tx, ty);
 		MCRectangle trect = sptr->getrect();
 		Boolean handled = menu->mfocus(tx, ty);
+
+		// The objects of a stack that is the menu get messages about the mouse. A handler of these
+		// may have closed the menu.
+		if (!showsmenu())
+			return False;
+
 		tx = x + trect.x;
 		ty = y + trect.y;
 		if (!handled)
@@ -865,32 +895,53 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 					if (bptr->menubutton == menubutton
 					        && bptr->parent == parent
 					        && bptr->isvisible() && !bptr->isdisabled()
-					        && MCU_point_in_rect(bptr->getrect(), x, y)
-					        && bptr->mfocus(x, y) && bptr->findmenu()
-							&& !(IsMacLFAM() && (bptr -> getflag(F_SHOW_BORDER)) != 0)
-						)
+					        && MCU_point_in_rect(bptr->getrect(), x, y))
 					{
+						// That the mouse is in it is sent to it. A handler of that, or of what the two
+						// menus send, may close them, or delete the button.
+						MCObjectKeeper t_keeper(bptr);
+						bool t_other_opens = bptr->mfocus(x, y) && bptr->findmenu()
+							&& !(IsMacLFAM() && (bptr -> getflag(F_SHOW_BORDER)) != 0);
+						if (!showsmenu())
+							return False;
+						if (!t_other_opens)
+							continue;
+
 						state &= ~(CS_MFOCUSED | CS_SUBMENU | CS_ARMED);
 						ishovering = False;
 						reseticon();
 						// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 						layer_redrawall();
-						menu->setstate(True, CS_KFOCUSED); // override state
-						menu->kunfocus();
-						menu->close();
+						MCStackHandle t_closing = menu;
+						t_closing->setstate(True, CS_KFOCUSED); // override state
+						t_closing->kunfocus();
+						if (t_closing.IsValid())
+							t_closing->close();
 						menudepth--;
-						MCdispatcher->addmenu(bptr);
-                        // MW-2014-06-10: [[ Bug 12590 ]] Make sure we lock screen around the menu update message.
-                        MCRedrawLockScreen();
-						bptr->state |= CS_MFOCUSED;
-						bptr->message_with_args(MCM_mouse_down, menubutton);
-                        MCRedrawUnlockScreen();
-						bptr->findmenu();
+						if (!bptr->isdeleted())
+						{
+							MCdispatcher->addmenu(bptr);
+							// MW-2014-06-10: [[ Bug 12590 ]] Make sure we lock screen around the menu update message.
+							MCRedrawLockScreen();
+							bptr->state |= CS_MFOCUSED;
+							bptr->message_with_args(MCM_mouse_down, menubutton);
+							MCRedrawUnlockScreen();
+							bptr->findmenu();
+						}
                         if (menudepth == 0)
                         {
                             MCMenusSetMenuObject(nil);
                         }
 						bptr->openmenu(False);
+
+						// Where it does not open, as its card is not open any more, the mouse is not kept
+						// for a menu either
+						if (!bptr->showsmenu() && MCdispatcher->getmenu() == bptr)
+						{
+							MCscreen->ungrabpointer();
+							MCdispatcher->removemenu();
+							bptr->state &= ~CS_MFOCUSED;
+						}
 						return True;
 					}
 				}
@@ -905,6 +956,8 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 				if (flags & F_AUTO_ARM && MCU_point_in_rect(trect, tx, ty))
 				{
 					closemenu(False, True);
+					if (isdeleted())
+						return False;
 					state &= ~(CS_MFOCUSED | CS_ARMED);
 					reseticon();
 					getcard()->ungrab();
@@ -968,6 +1021,8 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 						{
 							getcard()->grab();
 							mdown(menubutton);
+							if (isdeleted())
+								return True;
 						}
 						state |= CS_MFOCUSED | CS_ARMED;
 						getcard()->kfocusset(this);
@@ -1171,6 +1226,8 @@ Boolean MCButton::mdown(uint2 which)
 		else
 		{
 			menu->kunfocus();
+			if (!showsmenu())
+				return True;
 			return mfocus(mx, my);
 		}
 	}
@@ -1327,7 +1384,9 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		{
             // Forward the click to the nested menu
             menu->mup(which, p_release);
-			if (menudepth > mymenudepth)
+
+			// (A handler of it may have closed the menu)
+			if (menudepth > mymenudepth || !showsmenu())
 				return True;
 		}
 		else
@@ -1368,6 +1427,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		MCmenupoppedup = true;
 		menu->menumup(which, &t_pick, menuhistory);
 		MCmenupoppedup = false;
+		if (isdeleted())
+			return True;
 		if (state & CS_IGNORE_MENU)
             closemenu(True, True);
         else
@@ -1399,7 +1460,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
                 // We also need to close the menu if the button release happened
                 // outside of the menu tree.
                 bool t_outside = true;
-                MCObject* t_menu = menu;
+                // (The menu can be a stack that its own mouseUp has deleted)
+                MCObject* t_menu = menu.IsValid() ? menu.Get() : nil;
 
                 // The point the button went up at, in the coordinates of
                 // the menus' rects (the screen's)
@@ -1450,6 +1512,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
             }
 		}
 		state &= ~CS_IGNORE_MENU;
+		if (isdeleted())
+			return True;
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 		if (!opened)
@@ -1796,19 +1860,29 @@ void MCButton::closemenu(Boolean kfocus, Boolean disarm)
 		layer_redrawall();
         if (menu.IsValid())
         {
+            // A stack that is the menu gets messages when it closes. A handler of these may close
+            // the card or the stack of the button, which closes the menu.
             if (kfocus && !(state & CS_MFOCUSED))
             {
                 menu->setstate(True, CS_KFOCUSED); // override state
                 menu->kunfocus();
             }
         
-            MCButton *focused = (MCButton *)menu->getcurcard()->getmfocused();
+            MCButton *focused = NULL;
+            if (menu.IsValid())
+                focused = (MCButton *)menu->getcurcard()->getmfocused();
             if (focused != NULL && focused->gettype() == CT_BUTTON
                     && focused->getmenumode() == WM_CASCADE)
-                focused->closemenu(kfocus, disarm);
+                MCKeptControl(focused)->closemenu(kfocus, disarm);
 
-            menu->mode_closeasmenu();
-            menu->close();
+            if (menu.IsValid())
+                menu->mode_closeasmenu();
+            if (menu.IsValid())
+                menu->close();
+
+            // (Then all that follows is done)
+            if (!(state & CS_SUBMENU))
+                return;
         }
 		state &= ~(CS_SUBMENU | CS_MOUSE_UP_MENU);
 		menudepth--;
@@ -2864,7 +2938,12 @@ void MCButton::openmenu(Boolean grab)
 	        && cascade_sptr->getmode() < WM_PULLDOWN)
 	{
 		MCInputGetMouseStack()->kfocusset(this);
-		if (!(menu.IsValid()) && !findmenu())
+
+		// (A handler of what that sends may have closed or deleted the button.
+		// When the stack has been closed and opened again, the mouse is in none,
+		// and a popup menu opens where that is)
+		if (!opened || (!(menu.IsValid()) && !findmenu())
+		        || (menumode == WM_POPUP && MCInputGetMouseStack() == nil))
 			return;
 	}
 	if (IsMacLFAM() &&
@@ -2921,8 +3000,13 @@ void MCButton::openmenu(Boolean grab)
 			menu->menuset(menuhistory, rect.height >> 1);
 		}
 
+		// A stack that is the menu gets the messages of a stack that opens, and then those about the
+		// mouse. A handler of these may close the menu, or delete the stack that the mouse is in.
+		MCStackHandle t_over = sptr->GetHandle();
 		menu->openrect(rel, (Window_mode)menumode, NULL, WP_DEFAULT, OP_NONE);
-		menu->mode_openasmenu(t_did_grab ? sptr : NULL);
+		if (!showsmenu())
+			return;
+		menu->mode_openasmenu(t_did_grab && t_over.IsValid() ? sptr : NULL);
 		
 		// MW-2014-03-11: [[ Bug 11893 ]] Make sure we don't do anything to a stack panel.
 		if (menumode == WM_OPTION && MCNameIsEmpty(menuname))
@@ -2949,11 +3033,18 @@ void MCButton::openmenu(Boolean grab)
 		}
 		int2 tx = mx;
 		int2 ty = my;
-		sptr->translatecoords(menu, tx, ty);
-		menu->mfocus(tx, ty);
+		if (t_over.IsValid())
+		{
+			sptr->translatecoords(menu, tx, ty);
+			menu->mfocus(tx, ty);
+			if (!showsmenu())
+				return;
+		}
 		menu->resetcursor(True);
 		if (!(state & CS_MFOCUSED))
 			menu->kfocusnext(True);
+		if (!showsmenu())
+			return;
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 		startx = MCInputGetMouseX();
@@ -2999,6 +3090,10 @@ void MCButton::freemenu(Boolean force)
 // 2019-11-08 [[ bugfix_195 ]] added second argument to handle original menu selection
 void MCButton::docascade(MCStringRef p_pick, MCStringRef p_orig)
 {
+	// (It may be deleted by what was sent when its menu closed)
+	if (isdeleted())
+		return;
+
 	MCAutoStringRef t_pick;
 	MCButton *pptr = this;
 	if (MCNameIsEmpty(menuname) && MCStringIsEmpty(menustring))
@@ -3024,6 +3119,11 @@ void MCButton::docascade(MCStringRef p_pick, MCStringRef p_orig)
 			pptr = (MCButton *)pptr->parent->getparent()->getparent();
 			pptr->state |= CS_IGNORE_MENU;
 		}
+		
+		// (The menu of this button itself: it was a stack, and has been
+		// deleted since it was open)
+		if (pptr == this)
+			t_pick = p_pick;
 	}
 	else
 	{
@@ -3061,6 +3161,11 @@ bool MCButton::menuisopen()
 #else
 	return menu.IsValid() && menu->getopened();
 #endif
+}
+
+bool MCButton::showsmenu(void) const
+{
+	return !isdeleted() && (state & CS_SUBMENU) != 0 && menu.IsValid();
 }
 
 bool MCButton::selectedchunk(MCStringRef& r_string)
@@ -3655,4 +3760,9 @@ MCPlatformControlState MCButton::getcontrolstate()
         t_state |= kMCPlatformControlStatePressed;
     
     return MCPlatformControlState(t_state);
+}
+
+bool MCButton::hasmenu(MCStack *p_stack)
+{
+	return menu.IsBoundTo(p_stack) || MCObject::hasmenu(p_stack);
 }

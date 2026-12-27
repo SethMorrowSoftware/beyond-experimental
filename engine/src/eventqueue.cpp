@@ -366,7 +366,10 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 				t_stack -> enter();
 			}
 
-			// (a handler of mouseEnter can close the stack)
+			// (a handler of mouseEnter can close the stack, and open or
+			// close a menu)
+			t_menu = MCdispatcher -> getmenu();
+			MCObjectKeeper t_keeper(t_menu);
 			if (t_menu != nil)
 				t_menu -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
 			else if (MCInputGetMouseStack() != nil)
@@ -411,6 +414,9 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 
 			MCObject *t_target;
 			t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
+			
+			// (a handler can delete what gets the event)
+			MCObjectKeeper t_keeper(t_target);
 
 			if (t_event -> mouse . press . state == kMCMousePressStateDown)
 			{
@@ -508,6 +514,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			
 			MCInputSetMouseLoc(t_mouseloc.x, t_mouseloc.y);
 
+			MCObjectKeeper t_keeper(t_target);
 			t_target -> mfocus(t_mouseloc . x, t_mouseloc . y);
 
 #if defined(__EMSCRIPTEN__)
@@ -548,6 +555,7 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 			MCStackHandle t_stack = t_event->key.stack;
 
 			MCObject *t_target = t_menu != nil ? t_menu : t_stack;
+			MCObjectKeeper t_keeper(t_target);
 
 			MCInputSetModifiers(t_event -> key . press . modifiers);
 

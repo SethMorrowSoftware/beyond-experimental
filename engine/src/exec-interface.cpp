@@ -2907,6 +2907,8 @@ void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint
 		MCInputSetMouseLoc(p_at -> x, p_at -> y);
 	}
 
+	// (A handler of mouseRelease may delete the button)
+	MCObjectKeeper t_keeper(p_target);
 	p_target->setmenumode(WM_POPUP);
 	if (p_target->findmenu())
 	{

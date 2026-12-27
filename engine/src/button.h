@@ -297,6 +297,7 @@ public:
 		menuhasitemtags = p_hastags;
 	}
     MCStack *getmenu();
+	virtual bool hasmenu(MCStack *p_stack);
     
     uint2 getaccelkey()
 	{
@@ -326,6 +327,10 @@ public:
 	void setupmenu();
 	
 	bool menuisopen();
+
+	// Whether the menu that the button opened is there still. A handler of what is sent meanwhile
+	// may close it (with the card or the stack of the button) or delete the button.
+	bool showsmenu(void) const;
 	
 	bool selectedchunk(MCStringRef& r_string);
 	bool selectedline(MCStringRef& r_string);

@@ -130,7 +130,6 @@ MCDispatch::MCDispatch()
 	fonts = NULL;
 	setname_cstring("dispatch");
 	handling = False;
-	menu = NULL;
 	panels = NULL;
 	startdir = NULL;
 	enginedir = NULL;
@@ -483,8 +482,12 @@ Boolean MCDispatch::wkdown(Window w, MCStringRef p_string, KeySym key)
         MCRedrawDirtyScreen();
     }
     
-    if (menu != NULL)
-		return menu->kdown(p_string, key);
+    // (A handler of what is sent to the object of an open menu may close that and delete the
+    // object, here and below)
+    MCObject *t_menu = getmenu();
+    MCObjectKeeper t_keeper(t_menu);
+    if (t_menu != nil)
+		return t_menu->kdown(p_string, key);
     
 	MCStack *target = findstackd(w);
 	if (target == NULL || !target->kdown(p_string, key))
@@ -494,6 +497,7 @@ Boolean MCDispatch::wkdown(Window w, MCStringRef p_string, KeySym key)
             MCButton *bptr = MCMenuLettersFind(key);
 			if (bptr != NULL)
 			{
+				t_keeper.keep(bptr);
 				bptr->activate(True, key);
 				return True;
 			}
@@ -514,8 +518,10 @@ void MCDispatch::wkup(Window w, MCStringRef p_string, KeySym key)
         MCRedrawDirtyScreen();
     }
     
-    if (menu != NULL)
-		menu->kup(p_string, key);
+    MCObject *t_menu = getmenu();
+    MCObjectKeeper t_keeper(t_menu);
+    if (t_menu != nil)
+		t_menu->kup(p_string, key);
 	else
 	{
         MCStack *target = findstackd(w);
@@ -536,8 +542,10 @@ void MCDispatch::wmfocus_stack(MCStack *target, int2 x, int2 y)
 	if (target != nil)
 		t_stackloc = target->windowtostackloc(t_stackloc);
 
-	if (menu != NULL)
-		menu->mfocus(t_stackloc.x, t_stackloc.y);
+	MCObject *t_menu = getmenu();
+	MCObjectKeeper t_keeper(t_menu);
+	if (t_menu != nil)
+		t_menu->mfocus(t_stackloc.x, t_stackloc.y);
 	else if (target != NULL)
 		target->mfocus(t_stackloc.x, t_stackloc.y);
 }
@@ -654,8 +662,10 @@ void MCDispatch::wmdrag(Window w)
 
 void MCDispatch::wmdown_stack(MCStack *target, uint2 which)
 {
-	if (menu != NULL)
-		menu -> mdown(which);
+	MCObject *t_menu = getmenu();
+	MCObjectKeeper t_keeper(t_menu);
+	if (t_menu != nil)
+		t_menu -> mdown(which);
 	else
 	{
 		if (!isdragsource())
@@ -679,8 +689,10 @@ void MCDispatch::wmdown(Window w, uint2 which)
 
 void MCDispatch::wmup_stack(MCStack *target, uint2 which)
 {
-	if (menu != NULL)
-		menu->mup(which, false);
+	MCObject *t_menu = getmenu();
+	MCObjectKeeper t_keeper(t_menu);
+	if (t_menu != nil)
+		t_menu->mup(which, false);
 	else
 	{
 		if (target != NULL)
@@ -696,8 +708,10 @@ void MCDispatch::wmup(Window w, uint2 which)
 
 void MCDispatch::wdoubledown(Window w, uint2 which)
 {
-	if (menu != NULL)
-		menu->doubledown(which);
+	MCObject *t_menu = getmenu();
+	MCObjectKeeper t_keeper(t_menu);
+	if (t_menu != nil)
+		t_menu->doubledown(which);
 	else
 	{
 		MCStack *target = findstackd(w);
@@ -708,8 +722,10 @@ void MCDispatch::wdoubledown(Window w, uint2 which)
 
 void MCDispatch::wdoubleup(Window w, uint2 which)
 {
-	if (menu != NULL)
-		menu->doubleup(which);
+	MCObject *t_menu = getmenu();
+	MCObjectKeeper t_keeper(t_menu);
+	if (t_menu != nil)
+		t_menu->doubleup(which);
 	else
 	{
 		MCStack *target = findstackd(w);
@@ -1170,22 +1186,23 @@ Boolean MCDispatch::ismainstack(MCStack *sptr)
 
 void MCDispatch::addmenu(MCObject *target)
 {
-	menu = target;
+	menu = target->GetHandle();
 	target->getcard()->ungrab();
 }
 
 void MCDispatch::removemenu()
 {
 	//  menu->getstack()->mfocus(MCInputGetMouseX(), MCInputGetMouseY()); //disrupts card kfocus
-	menu = NULL;
+	menu = nil;
 }
 
 void MCDispatch::closemenus()
 {
-	if (menu != NULL)
+	MCObject *t_menu = getmenu();
+	if (t_menu != nil)
 	{
-		MCObject *t_menu = menu;
-		menu->closemenu(True, True);
+		MCObjectKeeper t_keeper(t_menu);
+		t_menu->closemenu(True, True);
 		
 		// Closing the menu of a button leaves that the menu object while a
 		// message about its menu is on its way, as scripts ask for the

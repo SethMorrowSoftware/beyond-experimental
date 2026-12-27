@@ -46,7 +46,7 @@ class MCDispatch : public MCObject
 	MCFontlist *fonts;
 	Boolean handling;
 	real8 starttime;
-	MCObject *menu;
+	MCObjectHandle menu;
 	MCStack *panels;
 	char *startdir;
 	char *enginedir;
@@ -232,7 +232,7 @@ public:
 	void closemenus();
 	MCObject *getmenu()
 	{
-		return menu;
+		return menu.IsValid() ? menu.Get() : nil;
 	}
 	void appendpanel(MCStack *sptr);
 	void removepanel(MCStack *sptr);

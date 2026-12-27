@@ -29,7 +29,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 ### FIXME: engine (33)
 
 - [engine/installer-armv6-hf.link:187](engine/installer-armv6-hf.link#L187) `FIXME: Why do we need it? When there is no .bss section, we don't`
-- [engine/src/dispatch.cpp:595](engine/src/dispatch.cpp#L595) `FIXME This is horrible`
+- [engine/src/dispatch.cpp:603](engine/src/dispatch.cpp#L603) `FIXME This is horrible`
 - [engine/src/em-dc-mainloop.cpp:57](engine/src/em-dc-mainloop.cpp#L57) `FIXME these functions are pretty much the same for every X_init()`
 - [engine/src/em-event.js:702](engine/src/em-event.js#L702) `FIXME Maybe this should be done in the engine?`
 - [engine/src/em-event.js:901](engine/src/em-event.js#L901) `FIXME not supported`
@@ -249,11 +249,11 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/desktop-menu.cpp:136](engine/src/desktop-menu.cpp#L136) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
 - [engine/src/desktop-stack.cpp:88](engine/src/desktop-stack.cpp#L88) `case WM_DRAWER: // COCOA-TODO: Implement drawers`
 - [engine/src/desktop-stack.cpp:237](engine/src/desktop-stack.cpp#L237) `COCOA-TODO: Make sure contained views also scroll (?)`
-- [engine/src/desktop.cpp:628](engine/src/desktop.cpp#L628) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
-- [engine/src/dispatch.cpp:235](engine/src/dispatch.cpp#L235) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:274](engine/src/dispatch.cpp#L274) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/dispatch.cpp:589](engine/src/dispatch.cpp#L589) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
-- [engine/src/dispatch.cpp:903](engine/src/dispatch.cpp#L903) `TODO: what about other 'special' chars added by unicode?`
+- [engine/src/desktop.cpp:633](engine/src/desktop.cpp#L633) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
+- [engine/src/dispatch.cpp:234](engine/src/dispatch.cpp#L234) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/dispatch.cpp:273](engine/src/dispatch.cpp#L273) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/dispatch.cpp:597](engine/src/dispatch.cpp#L597) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
+- [engine/src/dispatch.cpp:919](engine/src/dispatch.cpp#L919) `TODO: what about other 'special' chars added by unicode?`
 - [engine/src/dskmac.cpp:1202](engine/src/dskmac.cpp#L1202) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1227](engine/src/dskmac.cpp#L1227) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1629](engine/src/dskmac.cpp#L1629) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
@@ -384,15 +384,15 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/module-canvas.h:320](engine/src/module-canvas.h#L320) `TODO - Implement image operations`
 - [engine/src/module-canvas.h:363](engine/src/module-canvas.h#L363) `TODO - add skew?"`
 - [engine/src/module-engine.cpp:540](engine/src/module-engine.cpp#L540) `TODO[C++11] This should be "static" but MSVC2010 doesn't support`
-- [engine/src/object.cpp:637](engine/src/object.cpp#L637) `TODO: filter out the C1 control codes too`
-- [engine/src/object.cpp:1069](engine/src/object.cpp#L1069) `TODO[19681]: This can be removed when all engine messages are sent with`
-- [engine/src/object.h:1546](engine/src/object.h#L1546) `TODO[C++11] uint32_t m_part_id = 0;`
-- [engine/src/object.h:1549](engine/src/object.h#L1549) `TODO[2017-04-27] These constructors should be constexpr`
-- [engine/src/object.h:1550](engine/src/object.h#L1550) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
-- [engine/src/object.h:1555](engine/src/object.h#L1555) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1558](engine/src/object.h#L1558) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
-- [engine/src/object.h:1569](engine/src/object.h#L1569) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
-- [engine/src/object.h:1576](engine/src/object.h#L1576) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
+- [engine/src/object.cpp:646](engine/src/object.cpp#L646) `TODO: filter out the C1 control codes too`
+- [engine/src/object.cpp:1094](engine/src/object.cpp#L1094) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/object.h:1550](engine/src/object.h#L1550) `TODO[C++11] uint32_t m_part_id = 0;`
+- [engine/src/object.h:1553](engine/src/object.h#L1553) `TODO[2017-04-27] These constructors should be constexpr`
+- [engine/src/object.h:1554](engine/src/object.h#L1554) `TODO[C++11] constexpr MCObjectPartHandle() = default;`
+- [engine/src/object.h:1559](engine/src/object.h#L1559) `TODO[C++11] MCObjectPartHandle(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1562](engine/src/object.h#L1562) `TODO[C++11] MCObjectPartHandle(MCObjectPartHandle&& other) = deafult;`
+- [engine/src/object.h:1573](engine/src/object.h#L1573) `TODO[C++11] MCObjectPartHandle& operator=(const MCObjectPartHandle&) = default;`
+- [engine/src/object.h:1580](engine/src/object.h#L1580) `TODO[C++11] MCObjectPartHandle& operator=(MCObjectPartHandle&&) = default;`
 - [engine/src/paragraf.cpp:174](engine/src/paragraf.cpp#L174) `TODO: trunctation`
 - [engine/src/paragraf.cpp:1130](engine/src/paragraf.cpp#L1130) `TODO: truncation if the paragraph would be too long`
 - [engine/src/paragraf.cpp:1296](engine/src/paragraf.cpp#L1296) `TODO: find out if ICU break iterator makes this redundant`
@@ -418,8 +418,8 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/srvcgi.cpp:1123](engine/src/srvcgi.cpp#L1123) `TODO: currently we assume that urlencoded form data is small enough to fit into memory,`
 - [engine/src/srvscript.cpp:131](engine/src/srvscript.cpp#L131) `TODO[2017-02-06] This is fragile; FindFile() should be`
 - [engine/src/stack.cpp:510](engine/src/stack.cpp#L510) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1478](engine/src/stack.cpp#L1478) `COCOA-TODO: Remove dependence on ifdef`
-- [engine/src/stack.cpp:1616](engine/src/stack.cpp#L1616) `TODO[19681]: This can be removed when all engine messages are sent with`
+- [engine/src/stack.cpp:1488](engine/src/stack.cpp#L1488) `COCOA-TODO: Remove dependence on ifdef`
+- [engine/src/stack.cpp:1626](engine/src/stack.cpp#L1626) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/stackcache.cpp:217](engine/src/stackcache.cpp#L217) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackcache.cpp:279](engine/src/stackcache.cpp#L279) `if defined(__ARM__) && 0 // TODO`
 - [engine/src/stackfileformat.cpp:25](engine/src/stackfileformat.cpp#L25) `TODO: change this, and comparisons for version >= 7000 / 5500, etc`

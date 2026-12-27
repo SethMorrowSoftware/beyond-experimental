@@ -378,6 +378,8 @@ void MCPlatformHandleMouseMove(MCPlatformWindowRef p_window, MCPoint p_location)
 		
         //MCLog("MouseMove(%p, %d, %d)", t_target, t_mouseloc . x, t_mouseloc . y);
 		
+		// (a handler can delete what gets the event)
+		MCObjectKeeper t_keeper(t_target);
 		t_target -> mfocus(t_mouseloc . x, t_mouseloc . y);		
 	}
 }
@@ -408,6 +410,7 @@ void MCPlatformHandleMouseDown(MCPlatformWindowRef p_window, uint32_t p_button, 
 		
 		MCObject *t_target;
 		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
+		MCObjectKeeper t_keeper(t_target);
 		
 		tripleclick = p_count == 2;
 		
@@ -458,6 +461,7 @@ void MCPlatformHandleMouseUp(MCPlatformWindowRef p_window, uint32_t p_button, ui
         
 		MCObject *t_target;
 		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
+		MCObjectKeeper t_keeper(t_target);
 		
         //MCLog("MouseUp(%p, %d, %d)", t_target, p_button, p_count);
 		
@@ -516,6 +520,7 @@ void MCPlatformHandleMouseRelease(MCPlatformWindowRef p_window, uint32_t p_butto
 		
 		MCObject *t_target;
 		t_target = t_menu != nil ? t_menu : MCInputGetClickStack();
+		MCObjectKeeper t_keeper(t_target);
 		
         // MW-2014-06-11: [[ Bug 12339 ]] Only send a mouseRelease message if this wasn't the result of a popup menu.
         if (!p_was_menu)

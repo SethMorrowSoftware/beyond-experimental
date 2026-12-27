@@ -1293,8 +1293,16 @@ bool MCStack::isdeletable(bool p_check_flag)
 
 Boolean MCStack::dodel()
 {
-    MCscreen->ungrabpointer();
-    MCdispatcher->removemenu();
+    // When a menu is open it gets all events, until it closes. It can't do that any more when
+    // its button is in this stack, or when the stack is the menu, or one that an item of it has
+    // opened. The menu of anything else stays open: this may be a stack that a timer deletes
+    MCObject *t_menu = MCdispatcher->getmenu();
+    if (t_menu == nil || t_menu->getstack() == this || t_menu->hasmenu(this) ||
+        (opened && mode >= WM_PULLDOWN && mode <= WM_CASCADE))
+    {
+        MCscreen->ungrabpointer();
+        MCdispatcher->removemenu();
+    }
     
     setstate(True, CS_DELETE_STACK);
     
@@ -1309,6 +1317,8 @@ Boolean MCStack::dodel()
         flags |= F_DESTROY_WINDOW;
         close();
     }
+    
+    attachedmenuisdeleted(this);
     
     MCObjectDeletion t_deletion(this);
     if (MCObjectDeletion::sends(this, MCM_delete_stack))

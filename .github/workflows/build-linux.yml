@@ -3209,6 +3209,18 @@ jobs:
           python3 tools/ci/grab_menu_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/grab-menu-check.log" --shots "$RUNNER_TEMP/logs/grab-menu-shots"
 
+      # The menu of a button is open, and a handler of a key or of the mouse
+      # closes the stack, goes to another card or deletes the menu, with the
+      # system's mouse and keyboard: the engine crashed at each of them up to
+      # 0.2.10 (tools/ci/menu_handlers_check.py)
+      - name: Menus and handlers check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 10
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/menu_handlers_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/menu-handlers-check.log"
+
       # Printing to a printer, with stand-ins for lp and lpstat (the engine's
       # own tests of it need a screen), and "answer printer" and "answer page
       # setup", answered with the keyboard: GTK's dialogs start with what the

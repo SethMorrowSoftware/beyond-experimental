@@ -1270,6 +1270,7 @@
 			'test/test_lockmessages.cpp',
 			'test/test_message_target.cpp',
 			'test/test_signals.cpp',
+			'test/test_menu_events.cpp',
 			'test/test_menukeys.cpp',
 			'test/test_menustate.cpp',
 			'test/test_screen.cpp',

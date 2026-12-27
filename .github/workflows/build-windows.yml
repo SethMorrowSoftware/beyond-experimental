@@ -205,6 +205,8 @@ on:
       - 'tools/ci/grab_menu_check.py'
       - 'tools/ci/graphic-mouse-check.livecodescript'
       - 'tools/ci/graphic_mouse_check.py'
+      - 'tools/ci/menu-handlers-check.livecodescript'
+      - 'tools/ci/menu_handlers_check.py'
       - 'tools/ci/linux-print-check.livecodescript'
       - 'tools/ci/linux_print_check.py'
       - 'tools/ci/line-selection-check.livecodescript'

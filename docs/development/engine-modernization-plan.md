@@ -940,11 +940,12 @@ repository. `globals.h` has no variable any more:
 
 **The tests** did to each of them what a script can do to it, mostly with handlers and
 functions that delete, close, ungroup or leave something in the middle of what the engine
-does: about 90,000 combinations, with the memory checker too. More than a thousand of
+does: about 150,000 combinations, with the memory checker too. More than a thousand of
 them ended the engine or hung it, as they do in LiveCode 9.6.3:
 
 * What the mouse, the Tab key or the keyboard comes to is deleted or ungrouped by the
   handler of a message about it; so is what is selected, pasted, dragged or scrolled.
+* A menu is open, and a handler closes its stack, leaves its card or deletes the menu.
 * `undo` with a handler that deletes or goes elsewhere, and after a field was deleted or
   two lines were joined.
 * Statements with a group that several cards share, while a function deletes the card.
@@ -954,8 +955,9 @@ them ended the engine or hung it, as they do in LiveCode 9.6.3:
 A script test holds each of them (`mouse-messages`, `field-clicks`, `tab-key`,
 `selected-objects`, `undo-text`, `undo-changed`, `undo-controls`, `scrollbar-drag`,
 `scrollbar-messages`, `open-stacks`, `default-stack`, `closed-stacks`, `shared-groups`,
-`shared-group-in-a-statement`, `cards-of-a-background`, `menu-keys`, `sound-files` and
-others). The other tests of these files say what stays as it was, and pass on the engine
+`shared-group-in-a-statement`, `cards-of-a-background`, `menu-keys`, `menus-and-handlers`,
+`sound-files` and others), and `tools/ci/menu_handlers_check.py` does the menus with the
+system's mouse and keyboard. The other tests of these files say what stays as it was, and pass on the engine
 before the change as well.
 
 **Next:** `globals.h` is how the engine starts and ends now, and 319 files include it for

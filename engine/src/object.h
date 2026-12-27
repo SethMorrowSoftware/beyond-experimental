@@ -361,7 +361,6 @@ protected:
 	static int2 startx;
 	static int2 starty;
 	static uint1 menudepth;
-	static MCStack *attachedmenu;
 	static MCColor maccolors[MAC_NCOLORS];
 
 	// MW-2012-02-17: [[ LogFonts ]] We store the last loaded font index for
@@ -836,6 +835,11 @@ public:
     void editscript(MCStringRef p_at = nil);
 
 	Boolean attachmenu(MCStack *sptr);
+	// When a stack that is open as the menu of an object is deleted: the object has no menu then.
+	// (nil is for one that has gone already)
+	static void attachedmenuisdeleted(MCStack *p_menu);
+	// Whether the stack is the menu of this object, open or not
+	virtual bool hasmenu(MCStack *p_stack);
 	void alloccolors();
 
     bool handlesmessage(MCNameRef p_message);
