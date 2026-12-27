@@ -306,10 +306,10 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
 - [engine/src/lnx-window.cpp:704](engine/src/lnx-window.cpp#L704) `TODO: initial input focus`
 - [engine/src/lnx-window.cpp:712](engine/src/lnx-window.cpp#L712) `TODO: is this just another way of ensuring on-top-ness?`
-- [engine/src/lnxans.cpp:416](engine/src/lnxans.cpp#L416) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
+- [engine/src/lnxans.cpp:600](engine/src/lnxans.cpp#L600) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:129](engine/src/lnxcursor.cpp#L129) `TODO: do we need to do this?`
-- [engine/src/lnxdcs.cpp:334](engine/src/lnxdcs.cpp#L334) `TODO: equivalent in GDK?`
-- [engine/src/lnxdcs.cpp:624](engine/src/lnxdcs.cpp#L624) `TODO - We may need to do clipboard persistance here`
+- [engine/src/lnxdcs.cpp:379](engine/src/lnxdcs.cpp#L379) `TODO: equivalent in GDK?`
+- [engine/src/lnxdcs.cpp:669](engine/src/lnxdcs.cpp#L669) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:49](engine/src/lnxflst.cpp#L49) `TODO: We need to revise the situation periodically and implement`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`

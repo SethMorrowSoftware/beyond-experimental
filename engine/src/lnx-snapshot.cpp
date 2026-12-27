@@ -755,7 +755,7 @@ MCImageBitmap *MCScreenDC::Snapshot(MCRectangle& x_area, uint32_t p_window, MCSt
     {
         MCAutoStringRefAsSysString t_displayname;
         t_displayname.Lock(p_display_name);
-        t_display = gdk_display_open(*t_displayname);
+        t_display = MCLinuxOpenDisplay(*t_displayname);
         if (t_display == NULL)
             return nil;
     }
