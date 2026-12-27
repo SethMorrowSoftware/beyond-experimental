@@ -1340,6 +1340,9 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
         // SN-2014-07-09: [[ MERGE-6.7 ]] Update to the new clipping methods
         dc->save();
 
+        coord_t t_width;
+        t_width = gettextwidth();
+
         // This will hold the clip for the selection.
         MCRectangle t_sel_clip, t_old_clip;
         t_sel_clip = dc->getclip();
@@ -1356,7 +1359,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
 
             if (is_rtl())
             {
-                t_unsel_clip . x = x + width - t_start_dx;
+                t_unsel_clip . x = x + t_width - t_start_dx;
                 t_unsel_clip . width = t_start_dx;
                 t_sel_clip . x = x;
                 t_sel_clip . width = t_unsel_clip . x - t_sel_clip . x;
@@ -1366,7 +1369,7 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
                 t_unsel_clip . x = x;
                 t_unsel_clip . width = t_start_dx;
                 t_sel_clip . x = t_unsel_clip . x + t_unsel_clip . width;
-                t_sel_clip . width = width - t_start_dx;
+                t_sel_clip . width = t_width - t_start_dx;
             }
 
             // SN-2014-07-09: [[ MERGE-6.7 ]] Update to the new clipping methods
@@ -1399,17 +1402,17 @@ void MCBlock::draw(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t
             if (is_rtl())
             {
                 t_unsel_clip . x = x;
-                t_unsel_clip . width = width - t_end_dx;
+                t_unsel_clip . width = t_width - t_end_dx;
                 t_sel_left = t_unsel_clip . x + t_unsel_clip . width;
                 if (si > m_index)
-                    t_sel_width = t_sel_clip . width - (width - t_end_dx);
+                    t_sel_width = t_sel_clip . width - (t_width - t_end_dx);
                 else
                     t_sel_width = t_sel_clip . x + t_sel_clip . width - t_sel_left;
             }
             else
             {
                 t_unsel_clip . x = x + t_end_dx;
-                t_unsel_clip . width = width - t_end_dx;
+                t_unsel_clip . width = t_width - t_end_dx;
                 t_sel_left = t_sel_clip . x;
                 t_sel_width = x + t_end_dx - t_sel_left;
             }
@@ -1726,7 +1729,7 @@ coord_t MCBlock::GetCursorX(findex_t fi)
     // [[ BiDi Support ]]
     // If the block is RTL, x decreases as fi increases
     if (is_rtl())
-        return origin + width - getsubwidth(NULL, tabpos, m_index, j);
+        return origin + gettextwidth() - getsubwidth(NULL, tabpos, m_index, j);
     else
         return origin + getsubwidth(NULL, tabpos, m_index, j);
 }
@@ -1753,7 +1756,7 @@ findex_t MCBlock::GetCursorIndex(coord_t x, Boolean chunk, Boolean last, bool mo
 	// MW-2013-11-07: [[ Bug 11393 ]] We only want to measure complete runs now regardless of
 	//   platform.
 	coord_t t_last_width;
-	t_last_width = is_rtl() ? width : 0;
+	t_last_width = is_rtl() ? gettextwidth() : 0;
     
     coord_t t_pos = t_last_width;
     while(i < m_index + m_size)
@@ -1863,6 +1866,17 @@ coord_t MCBlock::getwidth(MCDC *dc, coord_t x)
 		return width = getsubwidth(dc, x, m_index, m_size);
 	else
 		return width;
+}
+
+// OXT-Beyond: The width is measured when the block is laid out. A setting that needs no
+//   layout, such as a colour, closes the block and opens it again, and it was 0 from then
+//   on where only the text's place is asked for: a letter that goes from right to left
+//   was as far off as its block is wide (inherited from LiveCode).
+coord_t MCBlock::gettextwidth()
+{
+	if (width == 0 && (flags & F_HAS_IMAGE) == 0)
+		width = getsubwidth(NULL, 0, m_index, m_size);
+	return width;
 }
 
 void MCBlock::reset()

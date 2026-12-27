@@ -173,6 +173,8 @@ public:
 
 	coord_t getsubwidth(MCDC *dc, coord_t x, findex_t i, findex_t l);
 	coord_t getwidth(MCDC *dc, coord_t x);
+	// The width of the text, as it was laid out
+	coord_t gettextwidth();
 	void reset();
     coord_t GetAscent() const;
     coord_t GetDescent() const;

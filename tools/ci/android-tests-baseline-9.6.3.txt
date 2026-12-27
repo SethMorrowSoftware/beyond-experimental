@@ -254,7 +254,9 @@ lcs: core/field/layout-after-edits: TestIndentAndMarginsOfTheField  # 9.6.3 does
 - lcs: core/field/layout-after-edits: TestLineWithAValueItCannotHave  # 9.6.3 keeps the lines of runs that are gone, after a value that a line cannot have, and can crash later; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/layout-after-edits: TestPartOfTheTextOfAnotherCard  # 9.6.3 answers the text of another card, after a part of that was set; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/field/layout-after-edits: TestRectOfALineOfSpaces  # 9.6.3 crashes: the formattedRect of a line that has only white space; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/layout-after-edits: TestRightToLeftTextAfterAColor  # 9.6.3 loses the width of a run of text when only its color is set, and letters from right to left are off by it; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/layout-after-edits: TestSizeAfterATypedReturn  # 9.6.3 sets a size only up to the next run of text into which a return was typed; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/layout-after-edits: TestSizeOfTheTextAfterAStyle  # 9.6.3 keeps the size of the text of before when a style makes a line wrap again; fixed in OXT-Beyond's engine (December 2026)
 - lcs: core/field/layout-after-edits: TestStyleWithNothingToDelete  # 9.6.3 crashes: a style chosen at the start of a field, then Backspace; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/layout-after-edits: TestWiderShadow  # 9.6.3 does not make room for a wider shadow at once; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/markdownText: TestChunks  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property

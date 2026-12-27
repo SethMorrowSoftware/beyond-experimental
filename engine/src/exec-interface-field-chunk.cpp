@@ -821,6 +821,7 @@ struct MCFieldLayoutSettings
     int32_t redraw_top;
     int32_t redraw_height;
     bool redraw_field;
+    bool text_size_changed;
 
     bool need_layout;
     bool all;
@@ -843,6 +844,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
     t_layout_settings . redraw_top = 0;
     t_layout_settings . redraw_height = 0;
     t_layout_settings . redraw_field = false;
+    t_layout_settings . text_size_changed = false;
     t_layout_settings . all = all;
     t_layout_settings . field = p_field;
 
@@ -910,11 +912,30 @@ void LayoutParagraph(MCParagraph* p_paragraph, MCFieldLayoutSettings &x_layout_s
         //  then redraw the whole field.
         // OXT-Beyond: nor is the paragraph alone enough when its height changes,
         //  since what comes after it moves
-        uint2 t_old_height;
-        t_old_height = p_paragraph -> getheight(x_layout_settings . field -> fixedheight);
-        if (p_paragraph -> layout(x_layout_settings . all, true) ||
-            p_paragraph -> getheight(x_layout_settings . field -> fixedheight) != t_old_height)
+        MCField *t_field;
+        t_field = x_layout_settings . field;
+        uint2 t_old_height, t_new_height;
+        t_old_height = p_paragraph -> getheight(t_field -> fixedheight);
+        bool t_lines_changed;
+        t_lines_changed = p_paragraph -> layout(x_layout_settings . all, true);
+        t_new_height = p_paragraph -> getheight(t_field -> fixedheight);
+        if (t_lines_changed || t_new_height != t_old_height)
             x_layout_settings . redraw_field = true;
+
+        // OXT-Beyond: and the text of the field is as much higher or lower, and it can
+        //  be wider, which its scrollbars show (inherited from LiveCode; when all of
+        //  the field is laid out, FinishLayout() has it counted anew)
+        if (!x_layout_settings . all && x_layout_settings . need_layout)
+        {
+            uint2 t_new_width;
+            t_new_width = p_paragraph -> getwidth();
+            if (t_new_height != t_old_height || t_new_width > t_field -> textwidth)
+            {
+                t_field -> textheight = t_field -> textheight + t_new_height - t_old_height;
+                t_field -> textwidth = MCU_max(t_field -> textwidth, t_new_width);
+                x_layout_settings . text_size_changed = true;
+            }
+        }
     }
 
     // OXT-Beyond: a paragraph that needed no layout counts too, since those
@@ -936,7 +957,11 @@ void FinishLayout(MCFieldLayoutSettings &x_layout_settings)
                 x_layout_settings . field -> seltext(x_layout_settings . ssi, x_layout_settings . sei, False);
         }
         else
+        {
             x_layout_settings . field -> removecursor();
+            if (x_layout_settings . text_size_changed)
+                x_layout_settings . field -> resetscrollbars(False);
+        }
 
         // MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
         // AL-2014-09-22: [[ Bug 11817 ]] If we are redrawing, then the dirty rect is the whole rect.

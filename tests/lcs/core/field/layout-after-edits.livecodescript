@@ -85,7 +85,8 @@ private function _SamePlaces pOne, pOther
    if pOne is pOther then return true
    split pOne by comma
    split pOther by comma
-   -- (the width of the whole text may be that of a longer one it had before)
+   -- (the width of the whole text may be that of a longer one it had before, but not less)
+   if pOne[1] < pOther[1] - 1 then return false
    repeat with tItem = 2 to the number of elements of pOne
       if pOne[tItem] is empty and pOther[tItem] is empty then next repeat
       if not (abs(pOne[tItem] - pOther[tItem]) <= 1) then return false
@@ -483,6 +484,71 @@ on TestTextAfterTheSelection
    hide graphic "Over"
    TestAssert "after it went away", _IsDrawn()
 end TestTextAfterTheSelection
+
+-- A style, a link or a colour is set for a part of the text, and only its line is laid out
+-- again. When that wraps once more or less than before, or gets wider, the field has to know:
+-- its formattedHeight, its formattedWidth and its scrollbars were those of before.
+on TestSizeOfTheTextAfterAStyle
+   local tHeight, tWrong, tOther
+   _MakeField
+   put 0 into tWrong
+   put 0 into tOther
+   repeat with tWidth = 120 to 210 step 6
+      set the textStyle of line 1 of field "Text" to "plain"
+      set the width of field "Text" to tWidth
+      put the formattedHeight of field "Text" into tHeight
+      set the textStyle of line 1 of field "Text" to "bold"
+      if the formattedHeight of field "Text" is not tHeight then add 1 to tOther
+      if not _IsAsFresh() then add 1 to tWrong
+      put the formattedHeight of field "Text" into tHeight
+      set the textStyle of line 1 of field "Text" to "plain"
+      if the formattedHeight of field "Text" is not tHeight then add 1 to tOther
+      if not _IsAsFresh() then add 1 to tWrong
+   end repeat
+   TestAssert "a style makes the text higher and lower", tOther >= 2
+   TestAssertIs "sizes that are not those of a new field", tWrong, 0
+
+   set the dontWrap of field "Text" to true
+   set the hScrollbar of field "Text" to true
+   put the formattedWidth of field "Text" into tHeight
+   set the textStyle of line 1 of field "Text" to "bold"
+   TestAssert "a style makes the text wider", the formattedWidth of field "Text" > tHeight
+   TestAssert "that is the width of a new field", _IsAsFresh()
+   set the hScroll of field "Text" to 5000
+   put the hScroll of field "Text" into tHeight
+   set the width of field "Text" to the width of field "Text"
+   set the hScroll of field "Text" to 5000
+   TestAssertIs "it scrolls to the end of the text", tHeight, the hScroll of field "Text"
+end TestSizeOfTheTextAfterAStyle
+
+-- Letters that go from right to left are placed from the right edge of their run. After a
+-- setting that needs no layout, such as a colour, its width was not known any more.
+on TestRightToLeftTextAfterAColor
+   local tHebrew, tRects, tLater, tPicture
+   _MakeField
+   put numToCodepoint(0x5D0) & numToCodepoint(0x5D1) & numToCodepoint(0x5D2) & numToCodepoint(0x5D3) into tHebrew
+   set the text of field "Text" to tHebrew && "abc" && tHebrew & tHebrew
+   -- (it is a run of its own from now on)
+   set the backgroundColor of char 1 to 4 of field "Text" to "yellow"
+   repeat with tChar = 1 to 17
+      put the formattedRect of char tChar of field "Text" & return after tRects
+   end repeat
+   set the backgroundColor of char 1 to 4 of field "Text" to "green"
+   repeat with tChar = 1 to 17
+      put the formattedRect of char tChar of field "Text" & return after tLater
+   end repeat
+   TestAssertIs "the letters are where they were", tLater, tRects
+   TestAssert "and where a new field has them", _IsAsFresh()
+
+   TestSkipIfNot "ui"
+   -- (all of it is laid out again)
+   set the width of field "Text" to the width of field "Text" + 20
+   select char 2 to 3 of field "Text"
+   put _Picture(the long id of field "Text") into tPicture
+   set the backgroundColor of char 1 to 4 of field "Text" to "yellow"
+   set the backgroundColor of char 1 to 4 of field "Text" to "green"
+   TestAssert "what is selected looks the same", _Picture(the long id of field "Text") is tPicture
+end TestRightToLeftTextAfterAColor
 
 -- With a fixed height all lines have the baseline that is right for the deepest of
 -- them. When that one changes, all lines move.
