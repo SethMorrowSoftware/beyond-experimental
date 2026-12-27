@@ -28,12 +28,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 constant kBackground = "cScriptEditor,editor,backgroundcolor"
 constant kScheme = "cScriptEditor,colorization,scheme"
 
-local sTarget, sEditor, sFront, sBackground, sScheme
+local sTarget, sEditor, sFront, sStored
 
 on TestSetup
-   local tLine
-   put revIDEGetPreference(kBackground) into sBackground
-   put revIDEGetPreference(kScheme) into sScheme
+   local tLine, tEnd
+   put the customProperties of stack "revPreferences" into sStored
 
    -- a word of each kind that the schemes have colours for
    create invisible stack "ScriptEditorPrintColoursTarget"
@@ -58,9 +57,12 @@ on TestSetup
          "   return the cDark of me is true" & return & "end revIDEAppearanceIsDark"
    insert the script of sFront into front
 
+   -- The IDE opens the editor when it has time: half a second here, and on a
+   -- slow machine what it takes
    edit the script of sTarget
    put empty into sEditor
-   repeat 60 times
+   put the milliseconds + 60000 into tEnd
+   repeat while the milliseconds < tEnd
       repeat for each line tLine in the openStacks
          if tLine begins with "revNewScriptEditor" then
             if the text of field "Script" of group "Editor" of stack tLine contains "of two lines" then
@@ -75,11 +77,19 @@ on TestSetup
 end TestSetup
 
 on TestTeardown
-   __Editor sBackground, sScheme
+   local tPreference, tNow
+   __Editor sStored[kBackground], sStored[kScheme]
    remove the script of sFront from front
    if sEditor is not empty then close stack (the short name of sEditor)
    delete stack "ScriptEditorPrintColoursFront"
    delete stack "ScriptEditorPrintColoursTarget"
+
+   -- (a preference that was not stored is not stored again)
+   put the customProperties of stack "revPreferences" into tNow
+   repeat for each line tPreference in kBackground & return & kScheme
+      if tPreference is not among the lines of the keys of sStored then delete variable tNow[tPreference]
+   end repeat
+   set the customProperties of stack "revPreferences" to tNow
 end TestTeardown
 
 -- The editor with this background and scheme from the preferences, on a system

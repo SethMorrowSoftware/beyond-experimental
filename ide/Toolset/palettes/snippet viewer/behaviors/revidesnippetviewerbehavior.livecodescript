@@ -1,4 +1,8 @@
 ﻿script "revIDESnippetViewerBehavior"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 command setAsBehavior pTarget
    set the behavior of pTarget to the long id of this me
 end setAsBehavior
@@ -12,7 +16,25 @@ private function _GetSnippetText
     return the text of field "Snippet" of me
 end _GetSnippetText
  
+-- OXT-Beyond: the code in the Script Editor's font and in its size. It was
+-- in the font of the IDE's windows, whose letters are not all as wide as each
+-- other, so what stands in columns in the code did not do so here.
+private command _UseScriptEditorFont
+    local tFont, tSize
+    dispatch function "sePrefGet" to stack "revSEUtilities" with "editor,font"
+    put the result into tFont
+    dispatch function "sePrefGet" to stack "revSEUtilities" with "editor,fontsize"
+    put the result into tSize
+    if tFont is not empty then
+        set the textFont of field "Snippet" of me to tFont
+    end if
+    if tSize is a number then
+        set the textSize of field "Snippet" of me to tSize
+    end if
+end _UseScriptEditorFont
+
 command revIDESnippetViewerSetSnippet pText
+    _UseScriptEditorFont
     put pText into field "Snippet" of me
     revIDESnippetViewerColor
 end revIDESnippetViewerSetSnippet

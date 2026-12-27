@@ -1,0 +1,1 @@
+- Tests: tools/ci/backdrop_quit_check.py in build-linux.yml is a slow window manager and hears how an app with a backdrop quits (it fails on 0.2.10), and tools/ci/tests/test_backdrop_quit.py (#845)

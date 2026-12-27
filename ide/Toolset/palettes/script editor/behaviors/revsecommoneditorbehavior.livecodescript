@@ -378,6 +378,33 @@ on textMark pLabel
    put pLabel into sTextMark[sObjectId]
 end textMark
 
+# Parameters
+#   pObject : the rugged id of an object whose script is edited
+# Description
+#   OXT-Beyond: Forgets what Undo and Redo know of the script of pObject. They keep places in the script as it was
+#   typed, so once something else has set the script, undoing would change the wrong characters of it.
+command textForgetUndo pObject
+   local tKey
+   repeat for each line tKey in the keys of sTextOperationOffsets
+      if tKey begins with (pObject & comma) then
+         delete variable sTextOperationOffsets[tKey]
+         delete variable sTextOperationOldTexts[tKey]
+         delete variable sTextOperationNewTexts[tKey]
+      end if
+   end repeat
+   repeat for each line tKey in the keys of sTextGroupLengths
+      if tKey begins with (pObject & comma) then
+         delete variable sTextGroupLabels[tKey]
+         delete variable sTextGroupLengths[tKey]
+      end if
+   end repeat
+   delete variable sTextOperationIndex[pObject]
+   delete variable sTextOperationTop[pObject]
+   delete variable sTextGroupIndex[pObject]
+   delete variable sTextGroupTop[pObject]
+   put "Insert" into sTextMark[pObject]
+end textForgetUndo
+
 on textBeginGroup pLabel, pObject
    local tObject
    if pObject is empty then

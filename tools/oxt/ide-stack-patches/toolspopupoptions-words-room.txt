@@ -1,0 +1,40 @@
+# Tools palette, its "Options" window: the check boxes "Widgets", "Vector
+# Shapes", "Vector Tools" and "Paint Tools" were 108 points wide, and
+# "Vector Shapes" lost its last letter on a Mac and on Linux. They are as
+# wide as "Classic Controls" is. "Section Names" stood one point further
+# left than the others, the caption "Show sections:" has room in a wide
+# font too, and the button "Save" is high enough for a Mac, where its upper
+# edge was missing.
+file: Toolset/palettes/tools/toolsPopupOptions.oxtstack
+object: group id 1009 of card id 1002 of stack "toolsPopupOptions"
+property: rect
+from: 11,36,172,187
+to: 12,36,172,187
+object: button id 1016 of card id 1002 of stack "toolsPopupOptions"
+property: rect
+from: 16,40,124,63
+to: 16,40,168,63
+object: button id 1014 of card id 1002 of stack "toolsPopupOptions"
+property: rect
+from: 16,88,124,111
+to: 16,88,168,111
+object: button id 1012 of card id 1002 of stack "toolsPopupOptions"
+property: rect
+from: 16,112,124,135
+to: 16,112,168,135
+object: button id 1015 of card id 1002 of stack "toolsPopupOptions"
+property: rect
+from: 16,136,124,159
+to: 16,136,168,159
+object: button id 1029 of card id 1002 of stack "toolsPopupOptions"
+property: rect
+from: 15,160,140,183
+to: 16,160,168,183
+object: button id 1010 of card id 1002 of stack "toolsPopupOptions"
+property: rect
+from: 260,160,342,183
+to: 260,159,342,183
+object: field id 1023 of card id 1002 of stack "toolsPopupOptions"
+property: rect
+from: 0,12,100,33
+to: 0,12,136,33

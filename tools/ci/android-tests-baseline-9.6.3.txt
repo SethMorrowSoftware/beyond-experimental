@@ -1077,7 +1077,9 @@ lcs: extensions/libraries/remoteplayer: TestRemotePlayerOpensAnApplication  # 9.
 lcs: webplayer/nova-rescue: TestTheScreensFitAPhoneOnItsSide
 lcs: webplayer/puzzle-almanac: TestTheScreensFitAPhoneOnItsSide
 lcs: xtalkassistant/build: TestUndoANewStack
+? lcs: xtalkassistant/core: TestAskKeepsTheKeyToItself # 9.6.3's engine can leave a request to a server in the same app standing: in run 52038019775 the first of three had not come after 10 seconds, and the app stopped right after it (OXT-Beyond's engine answered it in the same run)
 ? lcs: xtalkassistant/core: TestAskLocalNamedCopyIsLeftLoaded # 9.6.3's engine can lose its socket thread's wake-up, and a request to a server in the same app then stands still until the wait ends (fixed in OXT-Beyond's: Engine.breakWait)
+? lcs: xtalkassistant/core: TestAskLocalReloadsWithTheContext # the same: it asks a server in its own app four times, and failed so in run 44860245513 (OXT-Beyond's engine passed it)
 lcs: xtalkassistant/core: TestCheckScriptWhatTheEngineDoesNotSay  # 9.6.3 cannot compile the multi-line text this test checks, new in beyond-experimental (#11, #12)
 lcs: xtalkassistant/guide: TestGuideConvertReadsAnSQLDate  # "convert ... from sql date" is OXT-Beyond's
 lcs: xtalkassistant/guide: TestGuideInlineStatementsCompile  # some of the statements the guide writes are syntax that OXT-Beyond adds

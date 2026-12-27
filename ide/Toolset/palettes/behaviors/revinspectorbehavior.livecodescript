@@ -277,6 +277,19 @@ on inspectorLayoutGroups pGroupList, pForceHeight
       end if
    end repeat
    put tMinEditorsWidth + tMinLabelWidth  into tMinRowWidth 
+   
+   -- OXT-Beyond: the scrollbar's width too, which is taken from the rows
+   -- below. Without it the longest row of a section that scrolls was cut
+   -- off by as much (a tree view's "Automatically reset fold state when
+   -- array data is set").
+   local tScrollbarWidth
+   put 0 into tScrollbarWidth
+   if there is a group "inspector" of me and \ 
+         the vscrollbar of group "inspector" of me then
+      put the scrollbarwidth of group "inspector" of me into tScrollbarWidth
+   end if
+   add tScrollbarWidth to tMinRowWidth
+   
    put tMinRowWidth into tRowWidth
    
    # Next, check the width of the stack as it stands.
@@ -295,10 +308,7 @@ on inspectorLayoutGroups pGroupList, pForceHeight
    local tInspectorWidthWithMargins
    put tRowWidth + (tMargin  * 2) into tInspectorWidthWithMargins
    
-   if there is a group "inspector" of me and \ 
-         the vscrollbar of group "inspector" of me then
-      subtract the scrollbarwidth of group "inspector" of me from tRowWidth
-   end if
+   subtract tScrollbarWidth from tRowWidth
    
    local tSubsections, tCurSection, tNewSubsection
    # Check if this inspector wants to show subsections

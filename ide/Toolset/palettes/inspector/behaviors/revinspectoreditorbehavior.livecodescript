@@ -349,6 +349,18 @@ getprop editorConflicts
    return sConflicts
 end editorConflicts
 
+-- OXT-Beyond: for objects with different values, which of them have the
+-- value from their owner (true) and which have their own (false), by the
+-- object's long id
+local sConflictsEffective
+setProp editorConflictsEffective pArray
+   put pArray into sConflictsEffective
+end editorConflictsEffective
+
+getprop editorConflictsEffective
+   return sConflictsEffective
+end editorConflictsEffective
+
 on editorFinalize
    if there is a stack popupStackName()  then
       -- OXT-Beyond: a popup's name holds only its property, so with two

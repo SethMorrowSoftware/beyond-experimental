@@ -1,0 +1,14 @@
+# Property Inspector, a clock's Timezone: the menu to choose it was a
+# button of the kind that is drawn flat until the pointer is over it, with
+# nothing that shows that it is a menu. It is an option menu, as the
+# Inspector's other menus are (com.livecode.pi.enum), and what a choice
+# does is as before.
+file: Toolset/palettes/inspector/editors/com.livecode.pi.timezone.livecode
+object: button id 1014 of group id 1012 of card id 1002
+property: menuMode
+from: pulldown
+to: option
+object: button id 1014 of group id 1012 of card id 1002
+property: margins
+from: 4
+to: 8

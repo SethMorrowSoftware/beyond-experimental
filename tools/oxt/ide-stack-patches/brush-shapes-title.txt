@@ -1,0 +1,8 @@
+# OXT-Beyond: a title for the brush shapes of the Tools palette. The
+# window had none, so its title bar showed the name it has inside the IDE,
+# "revBrushpopup".
+file: Toolset/palettes/tools/revBrushpopup.livecode
+object: stack "revBrushpopup"
+property: title
+from:
+to: Brush Shapes

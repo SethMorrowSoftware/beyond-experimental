@@ -102,6 +102,8 @@ int platform_main(int argc, char *argv[], char *envp[])
 	}
 	
 	// Convert the envp array to StringRefs
+	// OXT-Beyond: with one value that is no text in the system's encoding, a
+	// script had none of the variables that come after it
     int envc = 0;
     while (envp[envc] != nullptr)
         ++envc;

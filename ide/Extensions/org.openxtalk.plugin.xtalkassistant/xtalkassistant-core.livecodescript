@@ -79,7 +79,8 @@ script "org.openxtalk.plugin.xtalkassistant-core"
 --    xtaRequestWait(pTimeout, pMaxTokens)  how long a request may go
 --                                          without data, in seconds
 --    xtaAsk(pSettings, pSystem, pTurns, pTools)  one round trip, as
---                                          xtaParseReply
+--                                          xtaParseReply; as a stream when
+--                                          the settings ask for one
 --    xtaDictionaryText(pTerm, pEntries)    a Dictionary entry, for the model
 --    xtaDictionaryLookup(pTerm, pSearch, pType, pLibrary, pNewOnly)
 --                                          the Dictionary tool: an entry of
@@ -92,6 +93,12 @@ script "org.openxtalk.plugin.xtalkassistant-core"
 --                                          an error the user hit, for the model
 --    xtaStackOutline(pStack), xtaObjectText(pObject, pLean)
 --                                          the user's stack, for the model
+--    xtaIsPlainId(pId), xtaSubstacks(pStack), xtaSubstacksLeftOut(pStack),
+--    xtaLeftOutText(pStack), xtaReadableStack(pName), xtaBehaviorOf(pObject),
+--    xtaShownText(pText), xtaShownPath(pPath)
+--                                          the stacks and behaviors that a
+--                                          tool can name (see "Names that do
+--                                          not read back")
 --    xtaScriptShown(pObject), xtaCutAtLine(pText, pMax)
 --                                          how much of a long script it is given
 --    xtaNearest(pWord, pNames, pMax)       the names nearest a misspelt one
@@ -102,6 +109,7 @@ script "org.openxtalk.plugin.xtalkassistant-core"
 --    xtaGuideForHost(pText), xtaHostLine(), xtaPlatformName(pPlatform)
 --                                          the guide as this IDE's model reads it
 --    xtaDeclaredNames(pScript)             what a script declares at its top
+--    xtaWithoutTexts(pCode)                a script without its multi-line texts
 --    xtaScriptCounts(pCode)                its handlers and its statements
 --    xtaCheckScript(pCode, pDeclared), xtaCheckBlocks(pBlocks, pDeclared),
 --    xtaCheckCleanup                       compile checks (see "Checking code")
@@ -2325,9 +2333,20 @@ end xtaHttpAnswerHead
 -- libURL was asked to; false when no request is waiting, or libURL has no
 -- way to end one (Stop then takes effect when the answer has come, as
 -- before). Asked while the connection is still being made, libURL does
--- nothing yet: it can be asked again.
+-- nothing yet: it can be asked again. A request whose answer comes as a
+-- stream is not libURL's, and is always ended at once.
 function xtaHttpCancel
-   local tError
+   local tError, tEnded
+   put false into tEnded
+   try
+      put xtaStreamCancel() into tEnded
+   catch tError
+      -- (no such library: xtaAskStreamed)
+   end try
+   if tEnded is true then
+      put true into sHttpStopAsked
+      return true
+   end if
    if sHttpUrl is empty then
       return false
    end if
@@ -2446,7 +2465,9 @@ end xtaHttpForgetWaiting
 -- How many seconds a request may go without data: pTimeout when the user
 -- set it; otherwise kRequestTimeoutMilliseconds, or longer for a request
 -- that gives its answer pMaxTokens of room, since a (non-streamed) answer
--- arrives whole when the model is done (kTokensAnHour), up to an hour
+-- arrives whole when the model is done (kTokensAnHour), up to an hour. (A
+-- streamed one may be as long without a word: some servers say nothing
+-- while the model thinks.)
 function xtaRequestWait pTimeout, pMaxTokens
    local tWait
    if pTimeout is an integer and pTimeout > 0 then
@@ -2466,8 +2487,14 @@ end xtaRequestWait
 -- (xtaRequestBody). With a context length, a server of the user's own
 -- that speaks LM Studio's API first loads the model with at least that
 -- much (xtaEnsureContext); without one, nothing is asked but the request.
+-- With "stream" true, the answer is asked for as it is written, where that
+-- can be done (xtaAskStreamed), and "tell" says who is told what there is
+-- of it (as xtaStreamPost's pTell). An answer that ended before it was
+-- whole then leaves what was written: beside the "error", "written" is its
+-- text, "thinking" the summary of the thinking before it, and "lost" is
+-- true when the connection ended first.
 function xtaAsk pSettings, pSystem, pTurns, pTools
-   local tProvider, tHeaders, tBody, tAnswer, tReply, tError, tTokensName, tContext
+   local tProvider, tHeaders, tBody, tAnswer, tReply, tError, tTokensName, tContext, tUrl, tWait
    put pSettings["provider"] into tProvider
    put false into sHttpStopAsked
    put xtaEnsureContext(pSettings) into tContext
@@ -2491,24 +2518,35 @@ function xtaAsk pSettings, pSystem, pTurns, pTools
       put xtaPlainError(tError) into tReply["error"]
       return tReply
    end try
-   put xtaHttpPost(xtaRequestUrl(tProvider, pSettings["baseUrl"]), tHeaders, tBody, \
-         xtaRequestWait(pSettings["timeout"], xtaMaxTokens(tProvider, pSettings["maxTokens"]))) into tAnswer
+   put xtaRequestUrl(tProvider, pSettings["baseUrl"]) into tUrl
+   put xtaRequestWait(pSettings["timeout"], xtaMaxTokens(tProvider, pSettings["maxTokens"])) into tWait
+   put xtaAskStreamed(pSettings, tUrl, tHeaders, tBody, tWait) into tAnswer
+   if tAnswer is empty then
+      put xtaHttpPost(tUrl, tHeaders, tBody, tWait) into tAnswer
+   end if
    put empty into tHeaders
    if tAnswer["status"] is empty then
       put false into tReply["ok"]
       put tAnswer["error"] into tReply["error"]
       if tAnswer["stopped"] is true then
          put true into tReply["stopped"]
+         xtaKeepWritten tReply, tAnswer
          return tReply
       end if
    else
       put xtaParseReply(tProvider, tAnswer["status"], tAnswer["body"]) into tReply
+      if tAnswer["changed"] is true then
+         -- (not to the letter what the provider sent: it goes back as its
+         -- text and calls)
+         delete variable tReply["blocks"]
+      end if
    end if
    if tReply["ok"] is not true then
       -- Whether asking again in a moment may help, and how long the
       -- provider says to wait (xtaRetryWait)
       put xtaRetryable(tAnswer["status"], tAnswer["headers"], tAnswer["body"]) into tReply["retry"]
       put xtaRetryAfter(tAnswer["headers"]) into tReply["retryAfter"]
+      xtaKeepWritten tReply, tAnswer
       if tReply["retry"] is true and tReply["retryAfter"] is a number and tReply["retryAfter"] > kRetryLongestSeconds then
          put return & "The provider says to wait" && xtaRetrySeconds(tReply["retryAfter"]) && "seconds before the next request." after tReply["error"]
       end if
@@ -2527,6 +2565,96 @@ function xtaAsk pSettings, pSystem, pTurns, pTools
    end if
    return tReply
 end xtaAsk
+
+-- The answer to a request as xtaHttpPost gives it, asked for as a stream
+-- (xtaStreamPost of xtalkassistant-stream.livecodescript, which says what
+-- else comes with it). Empty when it is to be asked for as always: the
+-- settings ask for no stream, there is no such library (the xTalk MCP
+-- Bridge has this core without it), the server would not stream this
+-- model, or the request needs what only libURL can do, and nothing of it
+-- was sent. A server that refuses to stream, or to count the tokens of a
+-- stream, is asked again without that, and is not asked for it again until
+-- the assistant is turned off.
+private function xtaAskStreamed pSettings, pUrl, pHeaders, pBody, pWait
+   local tProvider, tModel, tRefused, tWhat, tAnswer, tError
+   if pSettings["stream"] is not true then
+      return empty
+   end if
+   put pSettings["provider"] into tProvider
+   put word 1 to -1 of pSettings["model"] into tModel
+   repeat forever
+      try
+         put xtaStreamRefused(pUrl, tModel) into tRefused
+      catch tError
+         return empty
+      end try
+      if tRefused is "stream" then
+         return empty
+      end if
+      put xtaStreamPost(tProvider, pUrl, pHeaders, xtaStreamBody(tProvider, pBody, tRefused), pWait, pSettings["tell"]) into tAnswer
+      if tAnswer["unsent"] is true then
+         return empty
+      end if
+      put xtaStreamRefusedBy(tProvider, tAnswer, tRefused) into tWhat
+      if tWhat is empty then
+         return tAnswer
+      end if
+      xtaStreamRefuse pUrl, tModel, tWhat
+   end repeat
+end xtaAskStreamed
+
+-- The JSON of a request (pBody, from xtaRequestBody) that asks for its
+-- answer as a stream; on OpenAI's API with the count of its tokens, which
+-- a stream has only when asked for it, unless pRefused is "usage"
+private function xtaStreamBody pProvider, pBody, pRefused
+   local tMore
+   put xtaJsonPair("stream", "true") & comma into tMore
+   if pProvider is "openai" and pRefused is not "usage" then
+      put xtaJsonPair("stream_options", "{" & xtaJsonPair("include_usage", "true") & "}") & comma after tMore
+   end if
+   put tMore after char 1 of pBody
+   return pBody
+end xtaStreamBody
+
+-- What the server would not take of a request for a stream, by its answer
+-- pAnswer: "usage", to count its tokens; "stream", to stream at all; empty
+-- when it does not say so. An error that only happens to have the word in
+-- it comes again when the request is asked as always, and nothing is
+-- charged for the one that was refused.
+private function xtaStreamRefusedBy pProvider, pAnswer, pRefused
+   local tSaid
+   if pAnswer["written"] is not empty or pAnswer["status"] is not among the items of "400,403,404,405,415,422,500,501" then
+      return empty
+   end if
+   put char 1 to 20000 of pAnswer["body"] into tSaid
+   if pAnswer["status"] is 500 and not matchText(tSaid, "(?i)(not |un|n't )(support|implement|allow)|cannot|can't") then
+      -- (an error of its own, which is tried again: xtaRetryable)
+      return empty
+   end if
+   -- What it says over again of the request is not what it says of it
+   put replaceText(tSaid, "\\?[\x22']stream\\?[\x22']\s*:\s*[Tt]rue", empty) into tSaid
+   put replaceText(tSaid, "\\?[\x22']stream_options\\?[\x22']\s*:\s*\{[^}]*\}", empty) into tSaid
+   if pProvider is "openai" and pRefused is not "usage" and (tSaid contains "stream_options" or tSaid contains "include_usage") then
+      return "usage"
+   end if
+   if matchText(tSaid, "(?i)(^|[^a-z])stream(s|ed|ing)?([^a-z]|$)") then
+      return "stream"
+   end if
+   return empty
+end xtaStreamRefusedBy
+
+-- What was written of an answer that ended before it was whole (pAnswer,
+-- from xtaStreamPost) goes with xReply. Its request is not asked again by
+-- itself, as the provider charges for what it wrote.
+private command xtaKeepWritten @xReply, pAnswer
+   if word 1 to -1 of pAnswer["written"] is empty then
+      exit xtaKeepWritten
+   end if
+   put pAnswer["written"] into xReply["written"]
+   put pAnswer["thinking"] into xReply["thinking"]
+   put (pAnswer["lost"] is true) into xReply["lost"]
+   put false into xReply["retry"]
+end xtaKeepWritten
 
 -- Whether a request that was answered with pStatus may be asked again in a
 -- moment: when the provider had too many requests (429), had an error of
@@ -2886,8 +3014,11 @@ end xtaSystemPrompt
 -- at its top) count as declared.
 
 -- The problems of one block of code, an array: "ok" (true when there are
--- none) and "issues" (one per line, "line N: what").
-function xtaCheckScript pCode, pDeclared
+-- none) and "issues" (one per line, "line N: what"); and for who compares
+-- two scripts, "compiles", "statements" and "topLines" (xtaScanScript's).
+-- pStack is the stack that the code is for, when it is known
+-- (xtaCompileError).
+function xtaCheckScript pCode, pDeclared, pStack
    local tResult, tScan, tScript, tOffset, tError, tIssues, tName, tNames, tPrefix, tLine
    replace crlf with return in pCode
    replace numToChar(13) with return in pCode
@@ -2899,6 +3030,8 @@ function xtaCheckScript pCode, pDeclared
    end if
    put xtaScanScript(pCode) into tScan
    put tScan["issues"] into tIssues
+   put tScan["statements"] into tResult["statements"]
+   put tScan["topLines"] into tResult["topLines"]
    -- One issue per line: the scan's come without a last return, and what
    -- follows is put after them
    if tIssues is not empty then
@@ -2915,7 +3048,8 @@ function xtaCheckScript pCode, pDeclared
       end repeat
    end if
 
-   put xtaCompileError(tScript, false) into tError
+   put xtaCompileError(tScript, false, pStack) into tError
+   put (tError is empty) into tResult["compiles"]
    if tError is not empty then
       put xtaCompileIssue(tError, tOffset, false) & return after tIssues
    else if tScan["handlers"] > 0 then
@@ -2930,7 +3064,7 @@ function xtaCheckScript pCode, pDeclared
       if tNames is not empty then
          put "local" && tNames & return into tPrefix
       end if
-      put xtaCompileError(tPrefix & tScript, true) into tError
+      put xtaCompileError(tPrefix & tScript, true, pStack) into tError
       if tError is not empty then
          put xtaCompileIssue(tError, tOffset + the number of lines of tPrefix, true) & return after tIssues
       end if
@@ -2950,12 +3084,13 @@ end xtaCheckScript
 -- in a file, which the MCP Bridge's set_script_from_file sets):
 -- xtaCheckScript, which is for code a model has just written, would refuse
 -- its names that are not declared and its lines outside a handler, which
--- old scripts have and the engine allows. Nothing is run.
-function xtaCompileProblem pScript
+-- old scripts have and the engine allows. Nothing is run. pStack is the
+-- stack that it is for, when that is known (xtaCompileError).
+function xtaCompileProblem pScript, pStack
    local tError
    replace crlf with return in pScript
    replace numToChar(13) with return in pScript
-   put xtaCompileError(pScript, false) into tError
+   put xtaCompileError(pScript, false, pStack) into tError
    if tError is empty then
       return empty
    end if
@@ -2965,10 +3100,26 @@ end xtaCompileProblem
 -- The first line of the result of compiling pScript (empty when it
 -- compiles), with the explicitVariables as pExplicit. Both global settings
 -- are put back, and the button is left with no script, as the Script
--- Editor leaves its own.
-private function xtaCompileError pScript, pExplicit
-   local tButton, tOldExplicit, tError, tThrown
+-- Editor leaves its own. In a stack whose hyperTalkCompatible is true (one
+-- imported from HyperCard) a handler may have the name of a command (on
+-- doMenu): for the script of such a stack, pStack, so may it here.
+private function xtaCompileError pScript, pExplicit, pStack
+   local tButton, tOldExplicit, tError, tThrown, tHyperTalk
    put xtaCheckButton() into tButton
+   put false into tHyperTalk
+   if pStack is not empty and xtaIsPlainId(pStack) then
+      try
+         put (the hyperTalkCompatible of pStack) is true into tHyperTalk
+      catch tThrown
+         put false into tHyperTalk
+      end try
+   end if
+   try
+      -- (an engine that has no such property keeps it as a custom one)
+      set the hyperTalkCompatible of stack kCheckStack to tHyperTalk
+   catch tThrown
+   end try
+   put empty into tThrown
    put the explicitVariables into tOldExplicit
    lock messages
    try
@@ -3133,6 +3284,52 @@ function xtaDeclaredNames pScript
    return tScan["topDeclared"]
 end xtaDeclaredNames
 
+-- pCode with the lines of its multi-line texts (OXT-Beyond's three quotes,
+-- as xtaScanScript reads them) made empty, so that what is written in them
+-- is not read as code; the number of lines stays
+function xtaWithoutTexts pCode
+   local tQuotes, tLines, tCount, tLineNo, tEnd, tInComment, tCode
+   put quote & quote & quote into tQuotes
+   if not (pCode contains tQuotes) then
+      return pCode
+   end if
+   put pCode into tLines
+   split tLines by return
+   put the number of elements of tLines into tCount
+   put false into tInComment
+   put 1 into tLineNo
+   repeat while tLineNo <= tCount
+      put 0 into tEnd
+      if xtaOpensText(tLines[tLineNo], tInComment) then
+         repeat with tEnd = tLineNo + 1 to tCount
+            if matchText(tLines[tEnd], "^[ \t]*" & tQuotes) then
+               exit repeat
+            end if
+         end repeat
+         if tEnd > tCount then
+            put 0 into tEnd
+         end if
+      end if
+      get xtaCodePart(tLines[tLineNo], tInComment)
+      if tEnd is 0 then
+         add 1 to tLineNo
+         next repeat
+      end if
+      repeat with tLineNo = tLineNo + 1 to tEnd - 1
+         put empty into tLines[tLineNo]
+      end repeat
+      -- (the line that closes it may open another)
+      put char offset(tQuotes, tLines[tEnd]) + 3 to -1 of tLines[tEnd] into tLines[tEnd]
+      put tEnd into tLineNo
+   end repeat
+   -- (combine takes the lines in the order of their numbers as text)
+   repeat with tLineNo = 1 to tCount
+      put tLines[tLineNo] & return after tCode
+   end repeat
+   delete the last char of tCode
+   return tCode
+end xtaWithoutTexts
+
 -- Reads a script line by line, comments and the text of strings left out.
 -- Returns an array:
 --    handlers        how many handlers it defines
@@ -3140,6 +3337,8 @@ end xtaDeclaredNames
 --    statementLines  their line numbers, as items (the first three)
 --    declared        every name declared anywhere, parameters too, one per line
 --    topDeclared     the names declared outside any handler, one per line
+--    topLines        the same, each with a tab and its line number (the
+--                    engine takes it as declared from there on, not above)
 --    issues          what is wrong that the engine does not say, one per line
 -- OXT-Beyond: the lines of a multi-line text (three quotes at a line's end,
 -- to a line that starts with three quotes) are text, not code; the code
@@ -3147,7 +3346,7 @@ end xtaDeclaredNames
 private function xtaScanScript pCode
    local tScan, tLineNo, tLine, tCode, tInComment, tHandler, tKind, tNameWord
    local tName, tKey, tSeen, tContinued, tDeclaring, tTopLevel
-   local tTextLines, tTextLineCount, tInText, tOpensText, tQuotes, tCloserComment
+   local tTextLines, tTextLineCount, tInText, tOpensText, tQuotes, tCloserComment, tParameters
    put 0 into tScan["handlers"]
    put 0 into tScan["statements"]
    put false into tInComment
@@ -3201,7 +3400,7 @@ private function xtaScanScript pCode
          if tDeclaring is "parameters" then
             xtaAddParameters tScan, tCode
          else if tDeclaring is not empty then
-            xtaAddDeclaredNames tScan, tCode, (tDeclaring is "top")
+            xtaAddDeclaredNames tScan, tCode, (tDeclaring is "top"), tLineNo
          end if
          next repeat
       end if
@@ -3216,7 +3415,13 @@ private function xtaScanScript pCode
       put (tHandler is empty) into tTopLevel
 
       if tTopLevel and tKind is among the items of "on,command,function,getprop,setprop,before,after" then
-         put word tNameWord of tCode into tName
+         -- (the name ends where a word of code does: getProp cItem[pKey],
+         -- on one; beep; end one)
+         put word tNameWord to -1 of tCode into tParameters
+         if not matchText(tParameters, "^([^\s(\[;,\\]+)(.*)$", tName, tParameters) then
+            put word tNameWord of tCode into tName
+            put empty into tParameters
+         end if
          put tName into tHandler
          add 1 to tScan["handlers"]
          -- "on" and "command" handlers answer the same calls
@@ -3231,13 +3436,16 @@ private function xtaScanScript pCode
             put tLineNo into tSeen[tKey]
          end if
          -- Its parameters are declared
-         xtaAddParameters tScan, word tNameWord + 1 to -1 of tCode
+         xtaAddParameters tScan, tParameters
          put "parameters" into tDeclaring
+         if tParameters contains ";" and xtaCodeEnds(tParameters, tHandler) then
+            put empty into tHandler
+         end if
          next repeat
       end if
       if tKind is among the items of "local,global,constant" then
          put word 2 to -1 of tCode into tCode
-         xtaAddDeclaredNames tScan, tCode, tTopLevel
+         xtaAddDeclaredNames tScan, tCode, tTopLevel, tLineNo
          if tTopLevel then
             put "top" into tDeclaring
          else
@@ -3253,7 +3461,7 @@ private function xtaScanScript pCode
             end if
             put tLineNo after tScan["statementLines"]
          end if
-      else if tKind is "end" and toLower(word 2 of tCode) is toLower(tHandler) then
+      else if (tKind is "end" or tCode contains ";") and xtaCodeEnds(tCode, tHandler) then
          put empty into tHandler
       end if
    end repeat
@@ -3263,9 +3471,26 @@ private function xtaScanScript pCode
    return tScan
 end xtaScanScript
 
+-- True when pCode, a line without its comments and the text of its strings,
+-- ends the handler pName: "end" and its name, as a statement of it
+private function xtaCodeEnds pCode, pName
+   local tPart, tEnd
+   set the itemDelimiter to ";"
+   repeat for each item tPart in pCode
+      if word 1 of tPart is "end" then
+         put empty into tEnd
+         get matchText(word 2 of tPart, "^([^(\[,\\]+)", tEnd)
+         if tEnd is pName then
+            return true
+         end if
+      end if
+   end repeat
+   return false
+end xtaCodeEnds
+
 -- Adds the names of a declaration (what follows local, global or
 -- constant, the text of its strings left out) to xScan
-private command xtaAddDeclaredNames @xScan, pText, pTopLevel
+private command xtaAddDeclaredNames @xScan, pText, pTopLevel, pLineNo
    local tPart, tName, tAt
    if the last char of pText is "\" then
       delete the last char of pText
@@ -3283,6 +3508,7 @@ private command xtaAddDeclaredNames @xScan, pText, pTopLevel
       put tName & return after xScan["declared"]
       if pTopLevel then
          put tName & return after xScan["topDeclared"]
+         put tName & tab & pLineNo & return after xScan["topLines"]
       end if
    end repeat
 end xtaAddDeclaredNames
@@ -3293,6 +3519,13 @@ private command xtaAddParameters @xScan, pText
    if the last char of pText is "\" then
       delete the last char of pText
    end if
+   if pText contains ";" then
+      -- (what comes after them on the line)
+      delete char offset(";", pText) to -1 of pText
+   end if
+   -- (getProp cItem[pKey]: the key is one)
+   replace "[" with space in pText
+   replace "]" with comma in pText
    repeat for each item tPart in pText
       put word 1 of tPart into tName
       if char 1 of tName is "@" then
@@ -4815,21 +5048,175 @@ function xtaScriptExcerpt pScript, pLine
    return tText
 end xtaScriptExcerpt
 
+-- Names that do not read back
+--
+-- A tool keeps an object by its long id, and the engine reads that text
+-- again each time it is used as a reference. It takes a name in it to end
+-- at the first quotation mark and goes on reading: used so, the long id of
+-- a substack whose name is
+--    a" of stack the value of "f()
+-- calls f, with messages locked too. A stack somebody else made can hold
+-- such a name. So a long id is only used once xtaIsPlainId says that it
+-- names what it looks like, and the substacks of a stack are gone through
+-- by xtaSubstacks, which leaves such a one out. (Naming a stack by a
+-- variable that holds its name, stack tName, reads nothing.)
+
+-- The characters that xtaShownText shows as a mark: controls but tab and
+-- return, the other ends of a line, and those that set the direction of
+-- the text
+constant kNotSeen = "1,2,3,4,5,6,7,8,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,127,133,1564,8206,8207,8232,8233,8234,8235,8236,8237,8238,8294,8295,8296,8297"
+
+-- True when pId, the long id of a stack or of an object in one, reads back
+-- as that object: no stack's name in it, and no file's path, has a
+-- quotation mark or a line break of its own
+function xtaIsPlainId pId
+   return matchText(pId, "^([A-Za-z ]+ id [0-9]+ of )*stack " & quote & "[^\r\n" & quote & "]*" & quote & \
+         "( of stack " & quote & "[^\r\n" & quote & "]*" & quote & ")?\z")
+end xtaIsPlainId
+
+-- The substacks of the main stack pStack (a long id) that a tool can work
+-- with: their long ids, one per line, in the stack's own order. Left out
+-- are those whose long id does not read back, and those named with a
+-- number, which the engine takes for the id of a stack.
+function xtaSubstacks pStack
+   local tLeft
+   return xtaSubstacksRead(pStack, tLeft)
+end xtaSubstacks
+
+-- The names of the substacks that xtaSubstacks leaves out, one per line
+-- (one with a line break in it takes several)
+function xtaSubstacksLeftOut pStack
+   local tLeft
+   get xtaSubstacksRead(pStack, tLeft)
+   return tLeft
+end xtaSubstacksLeftOut
+
+private function xtaSubstacksRead pStack, @rLeft
+   local tName, tId, tList, tError
+   put empty into rLeft
+   if not xtaIsPlainId(pStack) then
+      return empty
+   end if
+   repeat for each line tName in the substacks of pStack
+      put empty into tId
+      try
+         if quote is not in tName and there is a stack tName of pStack then
+            put the long id of stack tName of pStack into tId
+         end if
+      catch tError
+         put empty into tId
+      end try
+      -- (compared as text: a stack found by a number has another name)
+      if tId begins with ("stack" && quote & tName & quote && "of stack" && quote) and xtaIsPlainId(tId) then
+         put tId & return after tList
+      else if tName is not empty then
+         put tName & return after rLeft
+      end if
+   end repeat
+   delete the last char of tList
+   delete the last char of rLeft
+   return tList
+end xtaSubstacksRead
+
+-- What a tool's answer says of them, a sentence, or empty when there are
+-- none. The model tells the user why a substack that they see is missing.
+function xtaLeftOutText pStack
+   local tName, tLeft, tCount, tText
+   put xtaSubstacksLeftOut(pStack) into tLeft
+   if tLeft is empty then
+      return empty
+   end if
+   put 0 into tCount
+   repeat for each line tName in tLeft
+      add 1 to tCount
+      if tCount > 5 then
+         put "and more, " after tText
+         exit repeat
+      end if
+      if the number of chars of tName > 60 then
+         put char 1 to 57 of tName & "..." into tName
+      end if
+      put quote & tName & quote & ", " after tText
+   end repeat
+   delete char -2 to -1 of tText
+   return "(Not reached by these tools:" && tText & ". A substack's name must not be a number, nor have a quotation mark or a line break in it. The user can rename it.)"
+end xtaLeftOutText
+
+-- The long id of the stack named pName (a line of the openStacks), or of
+-- its main stack when its own does not read back; empty when neither does
+function xtaReadableStack pName
+   local tId, tMain, tError
+   try
+      put the long id of stack pName into tId
+      if not xtaIsPlainId(tId) then
+         put the mainStack of stack pName into tMain
+         put the long id of stack tMain into tId
+      end if
+   catch tError
+      put empty into tId
+   end try
+   if xtaIsPlainId(tId) then
+      return tId
+   end if
+   return empty
+end xtaReadableStack
+
+-- pText as a question shows it to the user: a name, a path or code that
+-- somebody else wrote cannot pass for the question's own words. Characters
+-- that begin a new line or turn the order of the letters around without
+-- being seen (a vertical tab, U+202E) are shown as one that is
+-- (U+FFFD); returns and tabs stay.
+function xtaShownText pText
+   local tMark, tCode
+   put numToCodepoint(65533) into tMark
+   if tMark is empty then
+      put "?" into tMark
+   end if
+   repeat for each item tCode in kNotSeen
+      replace numToCodepoint(tCode) with tMark in pText
+   end repeat
+   return pText
+end xtaShownText
+
+-- The path pPath as a question shows it: on one line, and of a very long
+-- one its beginning and its end, so that what the question says after it
+-- is seen
+function xtaShownPath pPath
+   replace return with numToCodepoint(65533) in pPath
+   if the number of chars of pPath > 400 then
+      put char 1 to 200 of pPath & " [...] " & char -190 to -1 of pPath into pPath
+   end if
+   return xtaShownText(pPath)
+end xtaShownPath
+
+-- The long id of the behavior of pObject, or empty when it has none, or
+-- one whose stack's name does not read back: a file keeps that name as
+-- text
+function xtaBehaviorOf pObject
+   local tBehavior
+   put the behavior of pObject into tBehavior
+   if tBehavior is empty or not xtaIsPlainId(tBehavior) then
+      return empty
+   end if
+   return the long id of tBehavior
+end xtaBehaviorOf
+
 -- An outline of the main stack pStack and its substacks, for the model:
 -- each stack, its cards, and the controls on each (their type, name, id
 -- and rect, a group's controls under it), with how many lines each script
 -- has. A group on more than one card is listed under the first. The
--- outline stops at kReadMaxChars, and says so.
+-- outline stops at kReadMaxChars, and says so; and it names the substacks
+-- it leaves out (xtaSubstacks).
 function xtaStackOutline pStack
-   local tText, tSub, tSeen, tCut
+   local tText, tSub, tSeen, tCut, tLeft
    put the long id of pStack into pStack
    put xtaStackLines(pStack, tSeen) into tText
-   repeat for each line tSub in the substacks of pStack
+   repeat for each line tSub in xtaSubstacks(pStack)
       if the number of chars of tText > kReadMaxChars then
          exit repeat
       end if
       put empty into tSeen
-      put xtaStackLines(the long id of stack tSub of pStack, tSeen) after tText
+      put xtaStackLines(tSub, tSeen) after tText
    end repeat
    if the number of chars of tText > kReadMaxChars then
       put char 1 to kReadMaxChars of tText into tText
@@ -4838,6 +5225,10 @@ function xtaStackOutline pStack
       put "(The outline stops here, at its length limit. Ask for a card by its stack and id to see its controls.)" after tText
    else
       delete the last char of tText
+   end if
+   put xtaLeftOutText(pStack) into tLeft
+   if tLeft is not empty then
+      put return & tLeft after tText
    end if
    return tText
 end xtaStackOutline

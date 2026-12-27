@@ -38,6 +38,9 @@ constant kHeaderHeight = 96
 constant kFootHeight = 66
 constant kPad = 32
 constant kIndexLine = 28
+-- where a release's name and, at least, its date begin in the index
+constant kSignTab = 20
+constant kDateTab = 148
 constant kTextInset = 4
 -- The widest the page's lines are, however wide the window
 constant kMeasure = 860
@@ -222,8 +225,7 @@ private command rnPlace
    local tScreen, tError
    put the screenRect into tScreen
    set the rect of me to 0, 0, kWidth, kHeight
-   set the loc of me to (item 1 of tScreen + item 3 of tScreen) div 2, \
-         max(item 2 of tScreen + kHeight div 2 + 30, (item 2 of tScreen + item 4 of tScreen) div 2 - 20)
+   set the topLeft of me to (item 1 of tScreen + item 3 of tScreen - the width of me) div 2, lkMiddleTop(the height of me, 20)
    if there is a stack "revWebIDELibrary" then
       try
          revWebIDEKeepOnPage the long id of me, empty, true
@@ -518,7 +520,7 @@ private command rnStretch pObj, pRight, pBottom
 end rnStretch
 
 private command rnBuildSide
-   local tObj
+   local tObj, tSize, tColumns
    put lkBox("sideBg", lkR(0, 0, kSide, kHeight), lkColor("side"), 0, empty) into tObj
    lkGradient tObj, lkSideRamp(), "0,0", "0," & kHeight
    -- The mark
@@ -533,9 +535,9 @@ private command rnBuildSide
    put lkBox("searchBg", lkR(14, 80, kSide - 14, 114), lkColor("side2"), 17, empty) into tObj
    lkBorder tObj, lkColor("sideLine")
    get lkIcon("searchIcon", "search", lkColor("sideMuted"), "27,89,43,105", empty)
-   get lkLabel("searchHint", lkR(52, 88, kSide - 44, 106), "Search the changes", 13, lkColor("sideMuted"), empty)
+   get lkLabel("searchHint", lkSearchLine(the rect of tObj), "Search the changes", 13, lkColor("sideMuted"), empty)
    set the dontWrap of field "searchHint" to true
-   put lkInput("search", lkR(52, 88, kSide - 44, 106), empty, 13, empty) into tObj
+   put lkInput("search", lkSearchLine(the rect of tObj), empty, 13, empty) into tObj
    set the textColor of tObj to "255,255,255"
    set the hiliteColor of tObj to lkColor("sideLine")
    get lkGroup("searchClear", lkR(kSide - 42, 85, kSide - 18, 109), empty)
@@ -550,15 +552,41 @@ private command rnBuildSide
    -- (its selected line white on the hilite, in the dark appearance too)
    lkSelectedInk tObj, "255,255,255"
    set the dontWrap of tObj to true
-   -- (lines whose last one scrolls wholly into view, as Community Stacks'
-   -- do; the fill sets their text in the middle of them)
-   lkListLines tObj, kIndexLine, 8
+   repeat with tSize = 13 down to 10
+      -- (in a wide font, such as DejaVu Sans, the text is as much smaller as
+      -- the dates need: without their room they were on a line of their own)
+      set the textSize of tObj to tSize
+      -- (lines whose last one scrolls wholly into view, as Community Stacks'
+      -- do; the fill sets their text in the middle of them. A new text size
+      -- takes their height away: they follow it)
+      lkListLines tObj, kIndexLine, 8
+      put rnColumns(tObj) into tColumns
+      if tColumns is not empty then exit repeat
+   end repeat
+   if tColumns is empty then put kSignTab & comma & kDateTab into tColumns
+   set the tabStops of tObj to tColumns
    set the threeDHilite of tObj to false
-   set the tabStops of tObj to "20,148"
    set the hiliteColor of tObj to lkMix(lkColor("side2"), lkColor("violet"), 0.45)
 
    get lkLabel("navCount", lkR(0, kHeight - 42, kSide, kHeight - 26), empty, 12, lkColor("sideMuted"), empty, "center")
 end rnBuildSide
+
+-- The tab stops of the index pField: behind its signs, and behind the
+-- longest version, so that the dates stand clear of it. (On a Mac
+-- "0.2.10-experimental.1" reached into its date.) Empty if the text is so
+-- wide that a date has no room beside the scrollbar.
+private function rnColumns pField
+   local tVersions, tDates, tRoom, tIndex
+   put 0 into tVersions
+   put 0 into tDates
+   repeat with tIndex = 1 to sRelCount
+      put max(tVersions, item 1 of measureText(sRel[tIndex]["version"], pField)) into tVersions
+      put max(tDates, item 1 of measureText(rnDate(sRel[tIndex]["date"], true), pField)) into tDates
+   end repeat
+   put the width of pField - the leftMargin of pField - 12 - tDates into tRoom
+   if kSignTab + tVersions + 6 > tRoom then return empty
+   return kSignTab & comma & max(kDateTab, min(tRoom, kSignTab + tVersions + 12))
+end rnColumns
 
 -- A small thing that lights up by showing its box more
 private command rnLiveFade pName, pAction

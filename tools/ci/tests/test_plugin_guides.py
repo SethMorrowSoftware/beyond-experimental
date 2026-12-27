@@ -49,6 +49,10 @@ DICTIONARY = os.path.join(ROOT, 'docs', 'dictionary')
 FROM = '<!-- OXT-Beyond only: from here -->'
 TO = '<!-- OXT-Beyond only: to here -->'
 
+# The bridge's tools that its guide leaves to their own descriptions, which
+# say when each is used
+BRIDGE_TOOLS_NOT_IN_THE_GUIDE = ['xtalk_guide', 'ide_info']
+
 
 def read(*parts):
     with open(os.path.join(*parts), encoding='utf-8') as f:
@@ -166,6 +170,20 @@ class PluginGuideTests(unittest.TestCase):
         self.assertIn('put "Components..." & return after tTools',
                       read(ROOT, 'ide', 'Toolset', 'palettes', 'menubar', 'revmenubar.livecodescript'))
         self.assertIn('def core_keeps(', read(ROOT, 'tools', 'oxt', 'components.py'))
+
+    def test_each_guide_names_every_tool_the_model_is_given(self):
+        # A tool that the guide leaves out is found by its description
+        # alone, and used where another one does better: make_changes, with
+        # a script sent whole, where edit_script changes one handler of it
+        script = read(ASSISTANT, 'xtalkassistant.livecodescript')
+        tools = re.findall(r'put "([a-z_]+)" into tTools\[\d+\]\["name"\]', script)
+        self.assertIn('edit_script', tools)
+        self.assertEqual([name for name in tools if '`%s`' % name not in self.guide], [])
+        server = read(BRIDGE, 'mcp', 'server.js')
+        # (the prompts, which have names too, come after the tools)
+        tools = re.findall(r"^    name: '([a-z_]+)'", server[:server.index("name: 'fix_last_error'")], re.M)
+        self.assertIn('open_stack', tools)
+        self.assertEqual([name for name in tools if '`%s`' % name not in self.bridge_guide], BRIDGE_TOOLS_NOT_IN_THE_GUIDE)
 
 
 if __name__ == '__main__':

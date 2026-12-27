@@ -106,14 +106,13 @@ TURN = 20
 REPORT = 30
 
 # Home's window, by its title: OXT-Beyond Home (from 0.2.7-rc.6.12), or
-# Home's own window before it. With each, its sidebar's width and the
-# middle of its Next button across, in CSS pixels from the left of the
-# window's canvas, where a card pixel is a CSS pixel
-# (ide/Toolset/palettes/web home/revwebhome.livecodescript: hmSide, and
-# Next at tSide - 120 in hmBuildHostedSide, at 104 in hmBuildSide, at
-# least 106 and 82 wide)
-HOMES = (('OXT-Beyond Home', 248, 248 - 120 + 106 // 2),
-         ('Welcome to OXT-Beyond', 200, 104 + 82 // 2))
+# Home's own window before it. With each, its sidebar's width, and that in a
+# window less than HOME_ROOMY wide, in CSS pixels, where a card pixel is a
+# CSS pixel (ide/Toolset/palettes/web home/revwebhome.livecodescript:
+# hmSide and hmSideFor)
+HOMES = (('OXT-Beyond Home', 248, 224),
+         ('Welcome to OXT-Beyond', 200, 200))
+HOME_ROOMY = 248 + 12 + 776 + 12
 # Home's pages are laid out for a window kWidth by kHeight with a kSide
 # sidebar, and hmLayout moves them to the middle of the room right of the
 # sidebar; Next, 32 high at 510, moves down with the window's foot, so its
@@ -295,10 +294,23 @@ def changed(before, after):
     return count / float(a[0] * a[1])
 
 
-def home_places(box, side, next_x):
+def next_button(side):
+    """Next's left edge and its width in a sidebar that wide: Back and Next
+    are each half of the bar, with 14 beside them and 8 between
+    (hmBuildHostedSide; hmBuildSide, whose sidebar is always 200 wide, has
+    the numbers themselves)."""
+    half = (side - 36) // 2
+    return side - 14 - half, half
+
+
+def home_places(box, side, slim):
     """The middle of Home's Next and the clip of its page header, in the
     page's CSS pixels, for its window's canvas at box (hmLayout)."""
     x, y, width, height = box['x'], box['y'], box['width'], box['height']
+    if width < HOME_ROOMY:
+        side = slim
+    left, wide = next_button(side)
+    next_x = left + wide // 2
     ox = max(max(0, side - 224), int(width + side - HOME_SIDE - HOME_WIDTH) // 2)
     oy = max(0, int(height - HOME_HEIGHT) // 2)
     header = {'x': x + HEADER[0] + ox, 'y': y + HEADER[1] + oy,
@@ -311,7 +323,7 @@ def turn_home(page):
     (no Home window shown), 'moving' (the header moved by itself, so the
     turn could not be seen), 'turned' or 'still', with the share of the
     header that changed."""
-    for name, side, next_x in HOMES:
+    for name, side, slim in HOMES:
         title = page.locator('.oxt-window-title', has_text=name)
         if title.count() > 0:
             break
@@ -323,7 +335,7 @@ def turn_home(page):
     box = window.first.locator('canvas').first.bounding_box()
     if not box:
         return 'missing', None
-    point, header = home_places(box, side, next_x)
+    point, header = home_places(box, side, slim)
     # Home's title bar is the page's own element (engine/src/em-dc.js): a
     # click there brings Home to the front and does nothing else, so that
     # nothing covers Next

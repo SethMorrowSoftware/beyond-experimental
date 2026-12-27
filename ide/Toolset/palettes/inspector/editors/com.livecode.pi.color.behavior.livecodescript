@@ -81,10 +81,23 @@ getProp editorClearable
    if the editorProperty["read_only"] of me is true then return false
    if ";" is in the editorProperty["property_name"] of me then return false
    if editorPatternClearable() then return true
-   if the editorConflicted of me is true then return true
+   if the editorConflicted of me is true then return editorOneHasItsOwn(the long id of me)
    if the editorEffective of me then return false
    return the editorValue of me is not empty
 end editorClearable
+
+-- OXT-Beyond: whether one of the objects that the editor pEditor shows,
+-- which have different values, has a value of its own. Objects in
+-- different groups inherit different colours, and have none to clear.
+private function editorOneHasItsOwn pEditor
+   local tEffective, tObject
+   put the editorConflictsEffective of pEditor into tEffective
+   if tEffective is not an array then return true
+   repeat for each element tObject in tEffective
+      if tObject is not true then return true
+   end repeat
+   return false
+end editorOneHasItsOwn
 
 -- The long id of the pattern editor in this colour's row (the group named
 -- for the property, as the row names each of its editors), or empty: a
@@ -109,7 +122,7 @@ private function editorPatternClearable
    if tPattern is empty then return false
    if the editorProperty["read_only"] of tPattern is true then return false
    if not the editorEnabled of tPattern then return false
-   if the editorConflicted of tPattern is true then return true
+   if the editorConflicted of tPattern is true then return editorOneHasItsOwn(tPattern)
    if the editorEffective of tPattern then return false
    return the editorValue of tPattern is not empty
 end editorPatternClearable

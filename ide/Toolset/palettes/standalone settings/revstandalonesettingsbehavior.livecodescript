@@ -158,6 +158,7 @@ on revStandaloneSettings pStack
    
    local tSettings
    put getSettings() into tSettings
+   startSettings pStack, tSettings
    revSBDefaultStandaloneSettings pStack, tSettings
    setSettings tSettings
    modeless "revStandaloneSettings"
@@ -165,6 +166,30 @@ on revStandaloneSettings pStack
    updateTabButtons tSettings
    unlock screen
 end revStandaloneSettings
+
+-- OXT-Beyond: the settings a stack starts with when it has none, where the
+-- library's own leave a gap. They have the name of the user's company in
+-- them, which LiveCode asked for and OXT-Beyond does not have, so a Mac's
+-- identifier was "com..mystack" (macOS wants a name between two dots) and
+-- both copyright notices had two spaces after the year. The identifier has
+-- the words of the Android page's. What a stack has already is kept, and
+-- the library's own (revSBDefaultStandaloneSettings) are as they were
+private command startSettings pStack, @xSettings
+   local tDefaults, tKey, tGap
+   if the cUserOrganisation of stack "Home" is not empty then exit startSettings
+   put xSettings into tDefaults
+   revSBDefaultStandaloneSettings pStack, tDefaults
+   if xSettings["OSX,identifier"] is empty and tDefaults["OSX,identifier"] begins with "com.." then
+      put "com.yourcompany." & char 6 to -1 of tDefaults["OSX,identifier"] into xSettings["OSX,identifier"]
+   end if
+   repeat for each line tKey in "OSX,copyright" & return & "Windows,LegalCopyright"
+      if xSettings[tKey] is not empty then next repeat
+      put offset("  ", tDefaults[tKey]) into tGap
+      if tGap is 0 then next repeat
+      put tDefaults[tKey] into xSettings[tKey]
+      delete char tGap of xSettings[tKey]
+   end repeat
+end startSettings
 
 on revSetEdit pStack
    if pStack = "" then 
@@ -179,7 +204,15 @@ function minCardWidth
    return the number of buttons of group "Cards" of me * kButtonWidth + kMargin + 24
 end minCardWidth
 
+-- OXT-Beyond: whether the message is one of this window's own. The windows
+-- kept in its file send theirs here too: the builder's question about an
+-- inclusion was made as large as a page of the settings
+private function isOwnWindow
+   return the short name of this stack is "revStandaloneSettings"
+end isOwnWindow
+
 on preOpenCard
+   if not isOwnWindow() then pass preOpenCard
    lock screen
    updateCardSize
    updateLabel the short name of this card of me
@@ -187,6 +220,7 @@ on preOpenCard
 end preOpenCard
 
 on opencard
+   if not isOwnWindow() then pass opencard
    send "hUpdateHeights" to me in 10 milliseconds
    pass opencard
 end opencard
@@ -286,6 +320,10 @@ end revUpdateStandaloneProgress
 
 command revConfirmInclusion pName, @rInclude, @rSilenceWarning
    set the cInclusion of stack "revStandaloneInclusionWarning" to pName
+   -- OXT-Beyond: the window is hidden in its file, so nobody was asked: a
+   -- modal window that is hidden does not wait, and the answer was the "no"
+   -- in the file
+   set the visible of stack "revStandaloneInclusionWarning" to true
    modal stack "revStandaloneInclusionWarning"
    put the cInclude of stack "revStandaloneInclusionWarning" into rInclude
    put the cSilenceWarning of stack "revStandaloneInclusionWarning" into rSilenceWarning

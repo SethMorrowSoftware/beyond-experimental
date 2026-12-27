@@ -1050,10 +1050,12 @@ class TheAssistantNotes(unittest.TestCase):
 
     def test_the_notes_beside_a_box(self):
         build = handler(read(ASSISTANT), 'command', 'xtaBuildSettings')
-        for name in ('Context Length Note', 'Max Tokens Note', 'Fix Rounds Note', 'Timeout Note'):
-            # at the row's top: with the margin of 6 their words are where
-            # they were, 2 points down with a margin of 4
-            self.assertIn('xtaSettingsNote "%s", tLeft + 88, tTop, tRight, 20' % name, build)
+        for name in ('Context Length Note', 'Max Tokens Note', 'Fix Rounds Note', 'Tool Calls Note', 'Timeout Note'):
+            # as high as the box, with their words in its middle, level with
+            # the row's label (tests/lcs/xtalkassistant/plugin measures it)
+            self.assertIn('xtaSettingsNote "%s", tLeft + 88, tTop, tRight, 24' % name, build)
+        note = handler(read(ASSISTANT), 'command', 'xtaSettingsNote')
+        self.assertIn('   if pHeight <= 24 then\n      xtaUiMiddle pName\n   end if\n', note)
 
     def test_the_notes_under_a_box(self):
         build = handler(read(ASSISTANT), 'command', 'xtaBuildSettings')

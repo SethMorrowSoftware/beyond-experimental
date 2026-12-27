@@ -1116,9 +1116,25 @@ on ed_appbrowser_still_open
    end if
 end ed_appbrowser_still_open
 
+-- The words in the title bar of pStack's window, asked of the window itself
+-- (on Linux, with xprop), or empty where that can't be asked
+function edWindowTitle pStack
+   local tTitle, tWindow
+   if the platform is not "Linux" or shell("command -v xprop") is empty then return empty
+   put the windowId of stack pStack into tWindow
+   if tWindow is not a number or tWindow is 0 then return empty
+   -- _NET_WM_NAME(UTF8_STRING) = "App Browser"
+   put shell("xprop -id" && tWindow && "_NET_WM_NAME") into tTitle
+   if offset("= " & quote, tTitle) is 0 then return empty
+   delete char 1 to offset(quote, tTitle) of tTitle
+   set the itemDelimiter to quote
+   return item 1 to -2 of tTitle
+end edWindowTitle
+
 -- Development > Plugins > App Browser: the window opens and lists the
 -- stack
 on ed_appbrowser_open
+   local tTitle
    edFront
    if edOpen(kAB) then close stack kAB
    edMenu "Development", "Plugins|App Browser"
@@ -1129,6 +1145,12 @@ on ed_appbrowser_open
    if not edWaitFor("edABLine(pAx, 0) is not 0", 3000, the short name of stack sStack) then
       throw "the App Browser does not list" && the short name of stack sStack & ":" && edJoin(the text of edABTree())
    end if
+   -- its title is in the title bar, the first time too: the browser changes
+   -- its card as it opens, and the engine leaves the title out then, so the
+   -- bar said OXT-Beyond on Linux and nothing on a Mac
+   put edWindowTitle(kAB) into tTitle
+   edRecord "INFO the App Browser's title bar:" && tTitle
+   if tTitle is not empty and tTitle is not the title of stack kAB then throw "the App Browser's title bar says" && tTitle
    edShotStack kAB, "27a-app-browser"
 end ed_appbrowser_open
 

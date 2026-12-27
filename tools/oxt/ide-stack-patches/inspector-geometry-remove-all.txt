@@ -1,0 +1,7 @@
+# Property Inspector, Geometry: the button "Remove All" was 20 points high.
+# A Mac's is 24, and lost its upper edge.
+file: Toolset/palettes/inspector/editors/com.livecode.pi.geometry.livecode
+object: button id 1034 of card id 1003 of stack "com.livecode.pi.geometry"
+property: rect
+from: 16,466,116,486
+to: 16,462,116,486

@@ -172,6 +172,12 @@ class ServerTest(unittest.TestCase):
         with self.assertRaises(ssl.SSLCertVerificationError):
             self.connect('localhost')
 
+    def test_the_connections_have_ended_after_the_wait(self):
+        """Python can crash when it ends while a thread is still in OpenSSL"""
+        self.connect('127.0.0.1')
+        self.server.wait()
+        self.assertEqual([x.is_alive() for x in self.server.talks], [False])
+
 
 class NamesTest(unittest.TestCase):
     """The certificates of NAMES in the hands of Python's own client, which

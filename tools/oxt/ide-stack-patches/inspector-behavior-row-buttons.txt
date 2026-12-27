@@ -1,0 +1,13 @@
+# Property Inspector, the row of an object's behavior: the buttons "Edit
+# Script" and "Inspect object" were 23 and 22 points high in their file, and
+# 23 in the Inspector. A Mac's are 24, and lost their upper line
+# (com.livecode.pi.script.behavior, kButtonHeight).
+file: Toolset/palettes/inspector/editors/com.livecode.pi.script.livecode
+object: button id 1009 of card id 1002 of stack "com.livecode.pi.script"
+property: rect
+from: 56,92,138,115
+to: 56,91,138,115
+object: button id 1011 of card id 1002 of stack "com.livecode.pi.script"
+property: rect
+from: 144,92,258,114
+to: 144,91,258,115

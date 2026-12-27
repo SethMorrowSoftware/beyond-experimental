@@ -132,7 +132,7 @@ The pages are written by hand, and every fact on them names its release
 or its date. With each release:
 
 1. **Downloads.** The front page's Downloads link the files of v0.2.10
-   (stable) and v0.2.8-experimental.6 (the pre-release, from
+   (stable) and v0.2.10-experimental.1 (the pre-release, from
    beyond-experimental), with their sizes as GitHub's
    release page gives them (MB and GB of 1,024). Point both at
    the new releases, and keep offering both. The checker's report names
@@ -165,7 +165,7 @@ change:
 
 | Claim | Source |
 | --- | --- |
-| Stable 0.2.10 of 26 December 2026; Experimental 6 (0.2.8-experimental.6) of 10 December; file sizes | The GitHub releases; `CHANGELOG.md` |
+| Stable 0.2.10 of 26 December 2026; Experimental 0.2.10-experimental.1 of 27 December; file sizes | The GitHub releases; `CHANGELOG.md` |
 | The browser widget and revBrowser on Chromium 156 on Windows and Linux x86-64 in 0.2.8-dp.2 (Chromium 74 before; the Mac's unchanged; none on 64-bit ARM Linux) | `CHANGELOG.md` 0.2.8-dp.2; `README.md` |
 | tsNetCompat (dp.2); WebSockets on the web, MySQL 8.4 and SCRAM logins, Beyond's engine for new Android stacks (dp.1) | `CHANGELOG.md` |
 | Its own folders for preferences, caches and logs; no licence file in `%APPDATA%\RunRev\Licenses` after 0.2.9 | `README.md`, "Where OXT-Beyond keeps your files" |

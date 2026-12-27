@@ -3106,6 +3106,30 @@ command revIDEPlainFieldFrames pWindow, pPlatform
    end repeat
 end revIDEPlainFieldFrames
 
+-- OXT-Beyond: a plain grey frame, in light and dark, for the groups of the
+-- window pWindow (a stack's long id) that have the system's (threeD, two
+-- pixels). On macOS the system draws nothing there any more, so that a
+-- group's name stood over nothing; and on Linux the frame of a group that
+-- does not show its name was a black line at the left and top alone. Around
+-- a name Linux's is a good one, as Windows's always is, and those stay. The
+-- engine leaves the room for the name in the plain frame too. pPlatform
+-- answers for that system; empty is this one.
+command revIDEPlainGroupFrames pWindow, pPlatform
+   local tGroup, i, j
+   if pPlatform is empty then put the platform into pPlatform
+   if pPlatform is not among the items of "MacOS,Linux" then exit revIDEPlainGroupFrames
+   repeat with i = 1 to the number of cards of pWindow
+      repeat with j = 1 to the number of groups of card i of pWindow
+         put the long id of group j of card i of pWindow into tGroup
+         if not (the threeD of tGroup and the showBorder of tGroup and the borderWidth of tGroup is 2) then next repeat
+         if pPlatform is "Linux" and the showName of tGroup then next repeat
+         set the threeD of tGroup to false
+         set the borderWidth of tGroup to 1
+         set the borderColor of tGroup to "128,128,128"
+      end repeat
+   end repeat
+end revIDEPlainGroupFrames
+
 -- OXT-Beyond: draws pObject (the long id of an image, or of a button that
 -- is only its picture) light in the dark appearance: a picture of dark
 -- lines, in a row of one of the IDE's lists, could hardly be seen there. In
@@ -3133,12 +3157,16 @@ end revIDELightenPicture
 -- rulers, in pixels, centimeters and inches, were two white strips. And of
 -- the Script Editor's toolbar, Undo and Redo were a dark blue, darker than
 -- when there is nothing to undo, and Step Into, Step Over and Step Out had
--- lost the lines beside their arrows.
-constant kIconsForLight = "202696,202697,205493,200888,202662,202663,202667,202668,202669,202670,202672,202706,202707,202708,202709,202710,202711,22781,3729,210116,210117,210118,200705,200708,200709,200711,200712,200713,205000,205001,205002,205006,205007,205132,205138,205141,205144,205150"
-constant kIconStacks = "revIcons,revGeneralIcons,revStandaloneSettings"
+-- lost the lines beside their arrows. The window beside the name of the
+-- stack in the Message Box (that stack's own) was a dark grey too, and so
+-- were the arrows of the Menu Builder. Of Replicate's three pictures the
+-- arrow beside the turned square was black.
+constant kIconsForLight = "202696,202697,205493,200888,202662,202663,202667,202668,202669,202670,202672,202706,202707,202708,202709,202710,202711,22781,3729,210116,210117,210118,200705,200708,200709,200711,200712,200713,205000,205001,205002,205006,205007,205132,205138,205141,205144,205150,172079,172080,172081,203281,203282,203283,203284,203285,203286,203287,203288,203289,203290,200721"
+constant kIconStacks = "revIcons,revGeneralIcons,revStandaloneSettings,Message Box"
 constant kIconsOnWhite = "202696,202697,205493"
 constant kIconsBlue = "205000,205001,205002,205006,205007"
 constant kIconsDisabled = "205132,205138,205141,205144,205150"
+constant kIconsInColour = "200721"
 constant kDarkIconOffset = 1000000
 local sIconWindows
 
@@ -3237,7 +3265,9 @@ end revIDEColorRulers
 -- title bar. Of a picture that is drawn on white (kIconsOnWhite) only the
 -- white around it goes. The toolbar's blue arrows (kIconsBlue) become a
 -- lighter blue, and what they are when they cannot be pressed
--- (kIconsDisabled), a lighter blue already, is seen through by half.
+-- (kIconsDisabled), a lighter blue already, is seen through by half. A
+-- picture in colours with black lines around them (kIconsInColour) keeps
+-- both: only what is black beside it becomes light.
 private function ideDarkIcon pIcon
    local tIcon, tStack, tCopy, tData, tPixel, tNew, tMade
    local tAlphas, tRed, tGreen, tBlue, tGrey, tColour, tFaint, tLocked, i
@@ -3267,6 +3297,10 @@ private function ideDarkIcon pIcon
       end repeat
       put tFaint into tAlphas
       put tData into tMade
+      put empty into tData
+   else if pIcon is among the items of kIconsInColour then
+      put tData into tMade
+      ideLightenAside tMade, tAlphas, the width of tIcon
       put empty into tData
    end if
    repeat with i = 1 to the number of bytes of tData step 4
@@ -3301,6 +3335,34 @@ private function ideDarkIcon pIcon
    set the lockMessages to tLocked
    return kDarkIconOffset + pIcon
 end ideDarkIcon
+
+-- Makes light what is black in a picture in colours, pWidth pixels wide, and
+-- touches none of them. (xPixels is an imageData, pAlphas its alphaData.)
+private command ideLightenAside @xPixels, pAlphas, pWidth
+   local tKind, tTouches, tPixel, tNear, tRed, tGreen, tBlue, i
+   repeat with i = 1 to the number of bytes of pAlphas
+      if byteToNum(byte i of pAlphas) < 128 then next repeat
+      put byteToNum(byte 4 * i - 2 of xPixels) into tRed
+      put byteToNum(byte 4 * i - 1 of xPixels) into tGreen
+      put byteToNum(byte 4 * i of xPixels) into tBlue
+      if max(tRed, tGreen, tBlue) - min(tRed, tGreen, tBlue) > 40 then
+         put "colour" into tKind[i]
+      else if max(tRed, tGreen, tBlue) < 64 then
+         put "black" into tKind[i]
+      end if
+   end repeat
+   repeat for each key tPixel in tKind
+      if tKind[tPixel] is not "black" then next repeat
+      put false into tTouches
+      repeat for each item tNear in "-1,0,1"
+         repeat for each item i in "-1,0,1"
+            if tKind[tPixel + tNear * pWidth + i] is "colour" then put true into tTouches
+         end repeat
+      end repeat
+      if tTouches then next repeat
+      put numToByte(0) & numToByte(210) & numToByte(210) & numToByte(210) into byte 4 * tPixel - 3 to 4 * tPixel of xPixels
+   end repeat
+end ideLightenAside
 
 -- Takes away the white around a picture that is pWidth pixels wide, from
 -- both ends of every row of pixels and from the foot of every column: what
@@ -10304,10 +10366,11 @@ end revIDEImageIsDrawing
 -- (richmond62, openxtalk.org p=25843): a group of polygon graphics, one for
 -- each shape of the image's drawing, over the image and the same size, with
 -- the shapes' colours, gradients, line widths, line styles and opacity.
--- Curves, arcs and circles become polygons with a point every pixel or so
--- (the drawing library's drawingFlatten), which can then be reshaped like
--- any polygon. A shape whose fill and line have different opacities becomes
--- two graphics, its fill under its line, since a graphic has one blendLevel.
+-- Curves, arcs and circles become polygons of short lines (the drawing
+-- library's drawingFlatten, and __revIDEDrawingWholePixels), which can then
+-- be reshaped like any polygon. A shape whose fill and line have different
+-- opacities becomes two graphics, its fill under its line, since a graphic
+-- has one blendLevel.
 -- The image is left as it was, under the group. Returns the long id of the
 -- group, or empty with the result set to what went wrong
 function revIDEConvertDrawingToGraphics pImage
@@ -10317,18 +10380,19 @@ function revIDEConvertDrawingToGraphics pImage
    end if
    put the long id of pImage into pImage
    put the rect of pImage into tRect
-   put drawingFlatten(the text of pImage, 0.5) into tFlat
+   put drawingDecode(the text of pImage) into tFlat
    if the result is not empty then return the result for error
    if tFlat["width"] <= 0 or tFlat["height"] <= 0 then return "the drawing has no size" for error
    put (item 3 of tRect - item 1 of tRect) / tFlat["width"] into tScaleX
    put (item 4 of tRect - item 2 of tRect) / tFlat["height"] into tScaleY
    put sqrt(abs(tScaleX * tScaleY)) into tScale
-   -- a point every half drawing unit at the image's size is too fine for a
-   -- large image and too coarse for a small one: flatten again for about
-   -- half a pixel
-   if tScale > 0 and abs(tScale - 1) > 0.01 then
-      put drawingFlatten(the text of pImage, 0.5 / tScale) into tFlat
+   if tScale is 0 then
+      put 1 into tScale
    end if
+   -- to a twentieth of a pixel at the image's size, from which
+   -- __revIDEDrawingWholePixels takes the points
+   put drawingFlatten(the text of pImage, 0.05 / tScale) into tFlat
+   if the result is not empty then return the result for error
 
    put the short name of pImage into tName
    local tDefault, tOwner
@@ -10387,15 +10451,8 @@ end revIDEConvertDrawingToGraphics
 -- group pGroup, its points mapped from the drawing to the image's rect by
 -- pLeft, pTop, pScaleX and pScaleY. xCount counts the graphics made
 private command __revIDEDrawingShapeToGraphics pShape, pGroup, pLeft, pTop, pScaleX, pScaleY, pImage, @xCount
-   local tPoints, tLine, tFillOpacity, tStrokeOpacity, tHasFill, tHasStroke, tGraphic
-   repeat for each line tLine in pShape["points"]
-      if tLine is empty then
-         put return after tPoints
-      else
-         put round(pLeft + item 1 of tLine * pScaleX, 2) & comma & round(pTop + item 2 of tLine * pScaleY, 2) & return after tPoints
-      end if
-   end repeat
-   delete the last char of tPoints
+   local tPoints, tFillOpacity, tStrokeOpacity, tHasFill, tHasStroke
+   put __revIDEDrawingWholePixels(pShape["points"], pLeft, pTop, pScaleX, pScaleY) into tPoints
    if tPoints is empty then exit __revIDEDrawingShapeToGraphics
 
    put pShape["fill"]["type"] is not "none" into tHasFill
@@ -10416,6 +10473,174 @@ private command __revIDEDrawingShapeToGraphics pShape, pGroup, pLeft, pTop, pSca
       __revIDEDrawingGraphic pShape, tPoints, pGroup, pScaleX, pScaleY, pImage, false, true, tStrokeOpacity, xCount
    end if
 end __revIDEDrawingShapeToGraphics
+
+-- The points pPoints of a shape (drawingFlatten's, with an empty line between
+-- its runs) on the card, mapped as above, as whole pixels, the only points
+-- that a graphic can have. A corner of the shape is the pixel nearest to it.
+-- A curve has no points that must be there, so it gets those where it passes
+-- closest to a pixel. (Points taken at even distances along it and rounded
+-- strayed up to 0.7 of a pixel to either side of it: a circle looked like
+-- the polygon that it is.)
+private function __revIDEDrawingWholePixels pPoints, pLeft, pTop, pScaleX, pScaleY
+   local tLine, tX, tY, tCount, tNextX, tNextY, tResult
+   put 0 into tCount
+   repeat for each line tLine in pPoints
+      if tLine is empty then
+         put __revIDEDrawingRunPixels(tX, tY, tCount) & return & return after tResult
+         put 0 into tCount
+         next repeat
+      end if
+      put pLeft + item 1 of tLine * pScaleX into tNextX
+      put pTop + item 2 of tLine * pScaleY into tNextY
+      if tCount is 0 or tNextX is not tX[tCount] or tNextY is not tY[tCount] then
+         add 1 to tCount
+         put tNextX into tX[tCount]
+         put tNextY into tY[tCount]
+      end if
+   end repeat
+   if tCount > 0 then
+      put __revIDEDrawingRunPixels(tX, tY, tCount) after tResult
+   end if
+   return tResult
+end __revIDEDrawingWholePixels
+
+-- The whole pixels for one run of pCount points pX[n],pY[n], a line each. A
+-- run whose last point is its first is closed.
+--
+-- A straight line between two places on a curve strays from it by an eighth
+-- of the way between them along the curve, times the angle in radians by
+-- which the curve turns there (exactly so for an arc). So the curve is
+-- followed from each point as far as a line stays within a fifth of a pixel
+-- of it, and the next point is the best place in the farther half of that way
+private function __revIDEDrawingRunPixels pX, pY, pCount
+   constant kStray = 0.2
+   -- a run that turns by more than this (radians) at one point has a corner
+   -- there: a curve in short lines turns by less at each
+   constant kCorner = 0.6
+
+   local tClosed, tSides, tSide, tPoint, tLength, tAngle, tTurn
+   if pCount is 1 then
+      return round(pX[1]) & comma & round(pY[1])
+   end if
+   put pCount > 2 and pX[1] is pX[pCount] and pY[1] is pY[pCount] into tClosed
+   put pCount - 1 into tSides
+   repeat with tSide = 1 to tSides
+      put sqrt((pX[tSide + 1] - pX[tSide]) ^ 2 + (pY[tSide + 1] - pY[tSide]) ^ 2) into tLength[tSide]
+      put atan2(pY[tSide + 1] - pY[tSide], pX[tSide + 1] - pX[tSide]) into tAngle[tSide]
+   end repeat
+   if tClosed then
+      -- the last side comes before the first
+      put tAngle[tSides] into tAngle[0]
+      put tAngle[1] into tAngle[pCount]
+   end if
+   repeat with tPoint = 1 to pCount
+      if tAngle[tPoint - 1] is empty or tAngle[tPoint] is empty then
+         -- an end of an open run
+         put pi into tTurn[tPoint]
+      else
+         put abs((tAngle[tPoint] - tAngle[tPoint - 1] + 3 * pi) mod (2 * pi) - pi) into tTurn[tPoint]
+      end if
+   end repeat
+
+   -- places along the run, a pixel apart or, on a long side, a sixteenth of
+   -- it: the whole pixel at each, how far that is from the run, the way to
+   -- the place, by how much the run turns before it, and if it is a corner
+   local tPlaces, tPlace, tPixel, tOff, tWay, tTurned, tCorner, tSteps, tStep, tFar, tAll
+   local tRunX, tRunY, tPlaceX, tPlaceY, tPixelX, tPixelY
+   put 0 into tPlaces
+   put 0 into tFar
+   put 0 into tAll
+   repeat with tSide = 1 to tSides
+      if tTurn[tSide] > kCorner and tTurn[tSide + 1] > kCorner then
+         -- from corner to corner nothing is in question
+         put 1 into tSteps
+      else
+         put min(16, trunc(tLength[tSide]) + 1) into tSteps
+      end if
+      put pX[tSide + 1] - pX[tSide] into tRunX
+      put pY[tSide + 1] - pY[tSide] into tRunY
+      repeat with tStep = 0 to tSteps - 1
+         add 1 to tPlaces
+         put pX[tSide] + tRunX * tStep / tSteps into tPlaceX
+         put pY[tSide] + tRunY * tStep / tSteps into tPlaceY
+         put round(tPlaceX) into tPixelX
+         put round(tPlaceY) into tPixelY
+         put tPixelX & comma & tPixelY into tPixel[tPlaces]
+         put abs((tPixelX - tPlaceX) * tRunY - (tPixelY - tPlaceY) * tRunX) / tLength[tSide] into tOff[tPlaces]
+         put tFar + tLength[tSide] * tStep / tSteps into tWay[tPlaces]
+         put tAll into tTurned[tPlaces]
+         put tStep is 0 and tTurn[tSide] > kCorner into tCorner[tPlaces]
+         if tStep is 0 then
+            add tTurn[tSide] to tAll
+         end if
+      end repeat
+      add tLength[tSide] to tFar
+   end repeat
+   add 1 to tPlaces
+   put round(pX[pCount]) & comma & round(pY[pCount]) into tPixel[tPlaces]
+   put tFar into tWay[tPlaces]
+   put tAll into tTurned[tPlaces]
+   put true into tCorner[tPlaces]
+
+   -- a closed run without a corner at its first point need not begin there:
+   -- it begins, and ends, at the best place near it
+   local tFrom
+   put 1 into tFrom
+   if tClosed and not tCorner[1] then
+      repeat with tPlace = 2 to min(8, tPlaces - 1)
+         if tCorner[tPlace] then
+            put tPlace into tFrom
+            exit repeat
+         end if
+         if tOff[tPlace] < tOff[tFrom] then
+            put tPlace into tFrom
+         end if
+      end repeat
+      put tOff[1] into tOff[tPlaces]
+      put tFrom is 1 into tCorner[tPlaces]
+      repeat with tPlace = 2 to tFrom
+         add 1 to tPlaces
+         put tPixel[tPlace] into tPixel[tPlaces]
+         put tOff[tPlace] into tOff[tPlaces]
+         put tFar + tWay[tPlace] into tWay[tPlaces]
+         put tAll + tTurned[tPlace] into tTurned[tPlaces]
+         put tPlace is tFrom into tCorner[tPlaces]
+      end repeat
+   end if
+
+   local tResult, tLast, tNext, tHalf, tWorth, tLeast
+   put tPixel[tFrom] into tLast
+   put tLast into tResult
+   repeat while tFrom < tPlaces
+      put tFrom + 1 into tNext
+      repeat while not tCorner[tNext] and \
+            (tWay[tNext + 1] - tWay[tFrom]) * (tTurned[tNext + 1] - tTurned[tFrom + 1]) / 8 <= kStray
+         add 1 to tNext
+      end repeat
+      if not tCorner[tNext] then
+         -- (a place nearer to here is one point more in the end, so it must
+         -- be the better one by up to a twentieth of a pixel)
+         put tNext into tPlace
+         put (tWay[tNext] - tWay[tFrom]) / 2 into tHalf
+         put 1 into tLeast
+         repeat while tPlace > tFrom and tWay[tPlace] - tWay[tFrom] >= tHalf
+            put tOff[tPlace] + 0.1 * (tWay[tNext] - tWay[tPlace]) / (2 * tHalf) into tWorth
+            if tWorth < tLeast then
+               put tWorth into tLeast
+               put tPlace into tStep
+            end if
+            subtract 1 from tPlace
+         end repeat
+         put tStep into tNext
+      end if
+      put tNext into tFrom
+      if tPixel[tFrom] is not tLast or tFrom is tPlaces then
+         put tPixel[tFrom] into tLast
+         put return & tLast after tResult
+      end if
+   end repeat
+   return tResult
+end __revIDEDrawingRunPixels
 
 -- A group in pGroup with lockLoc set and the rect of the clip paths pClips
 -- (drawingFlatten's clip numbers, a comma list, each inside the one before)
@@ -11011,6 +11236,123 @@ command revIDEShowToolsAfterStartup pStackName
       palette stack pStackName
    end if
 end revIDEShowToolsAfterStartup
+
+-- Where the menu bar was before it moved, while no Tools palette is shown;
+-- where the palette was before the bar moved over it, and where it was moved
+-- to
+local sMenubarBefore, sToolsMovedFrom, sToolsMovedTo
+
+/**
+Summary: Moves the Tools palette down when its title bar is over the menu bar
+
+Parameters:
+pBarBefore: The menu bar's rect before it was moved, or empty when it was
+not. While the palette is not shown it is remembered for the call that is
+made when it is
+pScreenBottom: The lower end of the screen, for a test, which has no screen.
+Empty for that of the screen the palette is on
+
+Description:
+The Tools palette stands below the menu bar, with room for a title bar 25
+points high (revIDEPositionPaletteDefault). A window manager's can be
+higher: GNOME's has 37, and it lay over the lower edge of the menu bar when
+the IDE had started. And when the menu bar becomes a window with a title bar
+of its own (Preferences: Show the menu bar in a window), its contents come
+down over the palette. The palette is moved just below the bar then, and its
+place is kept. A palette that would go off the lower end of the screen is
+made as much lower when it can be sized, as the modern one can; else it
+stays where it is, as does one that the user put on the bar, beside it or
+above it. When it was the bar that moved, <revIDEGiveToolsTheirPlaceBack>
+can undo it.
+**/
+command revIDEKeepToolsBelowMenubar pBarBefore, pScreenBottom
+   local tTools, tBar, tTop, tRect, tFrame, tBottom, tBarMoved
+   -- (the web IDE keeps its windows below its menu bar itself)
+   if revEnvironmentIsWeb() then exit revIDEKeepToolsBelowMenubar
+   put revIDEPaletteToStackName("tools") into tTools
+   put revIDEPaletteToStackName("menubar") into tBar
+   if there is not a stack tTools or there is not a stack tBar then exit revIDEKeepToolsBelowMenubar
+   if pBarBefore is not empty then put pBarBefore into sMenubarBefore
+   if the mode of stack tTools is 0 or not the visible of stack tTools then exit revIDEKeepToolsBelowMenubar
+   if the mode of stack tBar is 0 or not the visible of stack tBar then exit revIDEKeepToolsBelowMenubar
+   put sMenubarBefore is not empty into tBarMoved
+   if tBarMoved then put sMenubarBefore into pBarBefore
+   else put the rect of stack tBar into pBarBefore
+   put empty into sMenubarBefore
+   put the rect of stack tTools into tRect
+   put the effective rect of stack tTools into tFrame
+   if item 2 of tRect < item 4 of pBarBefore then exit revIDEKeepToolsBelowMenubar
+
+   put revIDEToolsTopBelowMenubar(item 2 of tRect, tFrame, the effective rect of stack tBar) into tTop
+   if tTop is item 2 of tRect then exit revIDEKeepToolsBelowMenubar
+   add tTop - item 2 of tRect to item 4 of tRect
+   put tTop into item 2 of tRect
+   -- the lower end of the screen, less the window's lower border
+   put pScreenBottom into tBottom
+   if tBottom is empty then put item 4 of line (the screen of stack tTools) of the working screenRects into tBottom
+   if tBottom is a number then
+      subtract max(0, item 4 of tFrame - the bottom of stack tTools) from tBottom
+      if item 4 of tRect > tBottom then
+         if not the resizable of stack tTools or tBottom - tTop < the minHeight of stack tTools then
+            exit revIDEKeepToolsBelowMenubar
+         end if
+         put tBottom into item 4 of tRect
+      end if
+   end if
+   -- (the place it had before the bar moved, though it is moved twice)
+   if tBarMoved then
+      if the rect of stack tTools is not sToolsMovedTo then put the rect of stack tTools into sToolsMovedFrom
+      put tRect into sToolsMovedTo
+   end if
+   set the rect of stack tTools to tRect
+   revIDESetPaletteRectPreference tTools
+end revIDEKeepToolsBelowMenubar
+
+/**
+Summary: Moves the Tools palette back to where it was before the menu bar
+became a window
+
+Description:
+The menu bar calls this when it is no window any more. The palette goes back
+to the rect it had before <revIDEKeepToolsBelowMenubar> moved it, unless the
+user has moved or sized it since.
+**/
+command revIDEGiveToolsTheirPlaceBack
+   local tTools
+   put revIDEPaletteToStackName("tools") into tTools
+   if sToolsMovedFrom is a rect and there is a stack tTools and the rect of stack tTools is sToolsMovedTo then
+      set the rect of stack tTools to sToolsMovedFrom
+      revIDESetPaletteRectPreference tTools
+   end if
+   put empty into sToolsMovedFrom
+   put empty into sToolsMovedTo
+   put empty into sMenubarBefore
+end revIDEGiveToolsTheirPlaceBack
+
+/**
+Summary: The top of the Tools palette at which its title bar is below the
+menu bar
+
+Parameters:
+pTop: The top of the palette's contents
+pFrame: The effective rect of its window, with its title bar
+pBar: The effective rect of the menu bar's window
+
+Returns:
+The top at which the palette's window begins where pBar ends, when the two
+lie over each other, else pTop. A window that begins 100 points or more
+above its contents, or below them, is not the palette's: no title bar is
+that high.
+**/
+function revIDEToolsTopBelowMenubar pTop, pFrame, pBar
+   local tTitleBar
+   if pTop is not an integer or pFrame is not a rect or pBar is not a rect then return pTop
+   put pTop - item 2 of pFrame into tTitleBar
+   if tTitleBar < 0 or tTitleBar >= 100 then return pTop
+   if item 3 of pFrame <= item 1 of pBar or item 1 of pFrame >= item 3 of pBar then return pTop
+   if item 4 of pFrame <= item 2 of pBar or item 2 of pFrame >= item 4 of pBar then return pTop
+   return item 4 of pBar + tTitleBar
+end revIDEToolsTopBelowMenubar
 
 function revIDESnapshotScreenImageData
    # Take a snapshot of the screen
@@ -11629,8 +11971,12 @@ on revIDESaveAsStandalone pTarget
    set the allowInterrupts to false
    //ideMessagesSupressSet "true" - This was in the old message library. In 8.0 messages can't be supressed. Might want to add this in ideMessageSend
    try
+      -- OXT-Beyond: somebody is here who can answer the builder's question
+      -- about a library that Android has built in
+      dispatch "revSBAskAboutInclusions" with true
       revSaveAsStandalone tStack
    finally
+      dispatch "revSBAskAboutInclusions" with false
       # Bug 5111: Standalone has been built, process should now be interruptable.
       set the allowInterrupts to true
       //ideMessagesSupressSet "false"

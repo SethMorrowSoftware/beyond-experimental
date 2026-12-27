@@ -52,6 +52,13 @@ local sLastShownExecutionPoint
 #   Sets the current object to edit to pObject. If pStartingLine is given, then seeks to that line
 #   otherwise seeks to the last selected line.
 command revSESetCurrentObject pObject, pStartingLine, pDontSendCallbacks
+   # OXT-Beyond: revEditScriptInNewWindow sends this in a message of its own, once the window is open. A window that
+   # was closed again by then is still in memory for a moment, but its field is not open: the engine crashed as it
+   # colored the script there (MCIdeScriptReplace), and there is nobody to show it to.
+   if the mode of me is 0 then
+      exit revSESetCurrentObject
+   end if
+   
    lock screen
    
    revSEGetCurrentObject
@@ -215,6 +222,67 @@ command revSERemoveTargetObject pObject, pDontWarn, pDontCloseIfLast, pDontChang
       send "cancelPendingMessages" to group "Editor" of me
    end if
 end revSERemoveTargetObject
+
+# Parameters
+#   pObject : reference to any object
+# Description
+#   OXT-Beyond: Something else than this script editor set the script of pObject and says so (the xTalk Assistant and
+#   the xTalk MCP Bridge do): the editor shows the script as it is now, without the question it asks when it finds
+#   out by itself (seCheckTargetChecksums).
+# Returns
+#   Empty when the editor shows the script as it is, or does not edit it. Otherwise why it was left as it was, and
+#   then the editor asks as before: "edited" (there are changes to it that were not applied), "debugging" (the
+#   debugger shows the script it runs) or "protected" (the script cannot be read).
+command revSEReloadTargetObject pObject
+   local tObject
+   put seGetRuggedId(pObject) into tObject
+   
+   local tTargetObjects
+   revSEGetTargetObjects
+   put the result into tTargetObjects
+   if tObject is empty or tObject is not among the lines of tTargetObjects then
+      return empty
+   end if
+   
+   local tScript, tError
+   try
+      put the script of tObject into tScript
+   catch tError
+      return "protected"
+   end try
+   if binaryEquals(seGetChecksum(tObject), seGenerateChecksum(tScript)) then
+      return empty
+   end if
+   
+   local tDirty
+   send "getDirty tObject" to group "Editor" of me
+   put the result into tDirty
+   if tDirty is true then
+      return "edited"
+   end if
+   
+   local tMode
+   revSEGetMode
+   put the result into tMode
+   if tMode is "debug" then
+      return "debugging"
+   end if
+   
+   seUpdateChecksum tObject, tScript
+   send "scriptReload tObject" to group "Editor" of me
+   
+   # (a script that did not compile as it was is no longer marked so)
+   local tCurrentObject
+   revSEGetCurrentObject
+   put the result into tCurrentObject
+   if tCurrentObject is tObject then
+      # the list of handlers beside the script
+      seUpdateLeftBar
+   else
+      seSetObjectState tObject, "applied"
+   end if
+   return empty
+end revSEReloadTargetObject
 
 local sMode
 

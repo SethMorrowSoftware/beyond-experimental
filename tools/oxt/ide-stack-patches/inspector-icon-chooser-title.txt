@@ -1,0 +1,8 @@
+# OXT-Beyond: a title for the Property Inspector's window of icons (for
+# the picture of a widget). It had none, so its title bar showed the name
+# it has inside the IDE, "com.livecode.pi.svgiconfilter".
+file: Toolset/palettes/inspector/editors/com.livecode.pi.svgiconfilter.livecode
+object: stack "com.livecode.pi.svgiconfilter"
+property: title
+from:
+to: Choose an Icon

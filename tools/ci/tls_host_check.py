@@ -240,6 +240,7 @@ class Server:
         self.listener.listen(8)
         self.port = self.listener.getsockname()[1]
         self.events = []
+        self.talks = []  # a thread for each connection
         self.stop = False
         self.thread = threading.Thread(target=self.run, daemon=True)
 
@@ -252,7 +253,9 @@ class Server:
                 continue
             except OSError:
                 break
-            threading.Thread(target=self.serve, args=(conn,), daemon=True).start()
+            talk = threading.Thread(target=self.serve, args=(conn,), daemon=True)
+            talk.start()
+            self.talks.append(talk)
         self.listener.close()
 
     def serve(self, conn):
@@ -276,6 +279,13 @@ class Server:
         except (ssl.SSLError, OSError) as e:
             # A client that refuses the certificate during the handshake
             self.events.append('handshake ended: %s' % e.__class__.__name__)
+
+    def wait(self):
+        """Until every connection has ended, which they do when the engine has.
+        A thread that is still in OpenSSL while Python ends can crash it
+        ("double free or corruption"), after a check that passed."""
+        for talk in list(self.talks):
+            talk.join(20)
 
 
 LINE = re.compile(r'^(\S+) READ ?(.*?) ERROR ?(.*?) WRITE ?(.*)$')
@@ -361,6 +371,8 @@ def main(argv=None):
             code, output = proc.returncode, proc.stdout.decode('utf-8', 'replace')
         except subprocess.TimeoutExpired as e:
             code, output = None, (e.stdout or b'').decode('utf-8', 'replace')
+        for running in [server] + servers:
+            running.wait()
         result = []
         if os.path.exists(result_log):
             with open(result_log, encoding='utf-8', errors='replace') as f:

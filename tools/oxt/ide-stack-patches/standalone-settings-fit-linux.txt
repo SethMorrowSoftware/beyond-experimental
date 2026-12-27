@@ -48,7 +48,7 @@ to: 589,552,713,575
 object: button id 2821 of card "Android"
 property: rect
 from: 579,570,703,593
-to: 589,570,713,593
+to: 589,570,728,593
 object: button id 2831 of card "Android"
 property: rect
 from: 579,588,703,611

@@ -76,8 +76,18 @@ script "org.openxtalk.plugin.xtalkassistant-build"
 --    xtaRunCheckpointLimit()          how many stacks a run saves
 --    xtaDebugState()                  a paused script, for the model
 --    xtaStackDump(pStack)             a stack as text, to compare
+--    xtaStackPrint(pStack)            a digest of a stack, to compare
+--    xtaUnappliedScripts(pStack, @rSure), xtaHasUnappliedScripts(pStack)
+--       changes the Script Editor holds
 --    xtaTargetStack(pName, pDefault)  the stack a tool names, checked
 --    xtaBuildAllowStackFile pFile     a stack file the user let a tool load
+--    xtaOpenStackPlan(pPath, pDefault)   what open_stack is to open, checked
+--    xtaOpenStackFile(pPlan, pRunHandlers)   opens it, with messages locked
+--    xtaOpenNow pKey                  for the message of xtaOpenStackFile's
+--                                     only
+--    xtaShowInput(pInput)             what show_in_ide was given, as an array
+--    xtaShowInIDE(pWhat, pDefault)    shows the user a stack, a card,
+--                                     controls or a script (show_in_ide)
 --    xtaBuildStackInMemory(pName)     a stack by its name, if it is loaded
 --    xtaBuildIsListedStack(pName)     a stack in the stackFiles of another
 --    xtaBuildIsIDEStack(pStack), xtaBuildIsIDEFile(pFile)   the IDE's own
@@ -587,13 +597,36 @@ private function xtbStackNamedInMemory pName, pMainOnly
       if pMainOnly is not true then
          repeat for each line tSub in the substacks of stack tMain
             if ("x" & pName) is ("x" & tSub) then
-               return the long id of stack tSub of stack tMain
+               return xtbSubstackId(tSub, the long id of stack tMain)
             end if
          end repeat
       end if
    end repeat
    return empty
 end xtbStackNamedInMemory
+
+-- The long id of the substack named pName of the main stack pMain (a long
+-- id), as text: also of one that the engine does not find by its name, a
+-- number (xtbReadsBack then says so of it)
+private function xtbSubstackId pName, pMain
+   return "stack" && quote & pName & quote && "of" && pMain
+end xtbSubstackId
+
+-- True when pStack, the long id of a stack in memory, can be used to name
+-- it: it reads back (the core's xtaIsPlainId), and the engine finds the
+-- stack by it (a number for a name is taken for an id)
+private function xtbReadsBack pStack
+   local tFound, tError
+   if not xtaIsPlainId(pStack) then
+      return false
+   end if
+   try
+      put there is a pStack into tFound
+   catch tError
+      put false into tFound
+   end try
+   return tFound
+end xtbReadsBack
 
 -- The substack that pName names as "Sub of Main", each of the two names
 -- bare, in quotes, or as stack "...": a long id, or empty. A name may
@@ -610,9 +643,12 @@ private function xtbSubstackOfMain pName
       put xtbBareStackName(char 1 to tFrom - 1 of pName) into tSub
       put xtbStackNamedInMemory(xtbBareStackName(char tFrom + 4 to -1 of pName), true) into tMain
       if tSub is not empty and tMain is not empty then
+         if not xtaIsPlainId(tMain) then
+            return tMain
+         end if
          repeat for each line tName in the substacks of tMain
             if ("x" & tName) is ("x" & tSub) then
-               return the long id of stack tName of tMain
+               return xtbSubstackId(tName, tMain)
             end if
          end repeat
       end if
@@ -675,8 +711,8 @@ private function xtbStackFileListed pName
       put empty into tFile
       try
          put the long id of stack tMain into tStack
-         put the stackFiles of tStack into tLines
-         put the filename of tStack into tOwn
+         put the stackFiles of stack tMain into tLines
+         put the filename of stack tMain into tOwn
       catch tError
          next repeat
       end try
@@ -722,7 +758,7 @@ private function xtbStackListedIn pMain, pName
    local tSub
    repeat for each line tSub in the substacks of pMain
       if ("x" & tSub) is ("x" & pName) then
-         return the long id of stack tSub of pMain
+         return xtbSubstackId(tSub, pMain)
       end if
    end repeat
    return pMain
@@ -737,7 +773,7 @@ private function xtbStackOfFile pReal
       put empty into tFile
       try
          put the long id of stack tMain into tStack
-         put the filename of tStack into tFile
+         put the filename of stack tMain into tFile
       catch tError
          next repeat
       end try
@@ -810,14 +846,45 @@ private function xtbLoadStackFile pFile, pReal, @xWhy
          put ". Name that stack to work on it, or ask the user to close it first" after xWhy
          return empty
       end if
+   else if not xtbIsIDEStack(tStack) then
+      -- (the engine looks a path up in the stackFiles of the stacks in
+      -- memory too, by its last item, and loads the file it finds there: one
+      -- that nobody was asked about)
+      put the filename of tStack into tOwn
+      if tOwn is not empty and not xtbIsSameFile(tOwn, pReal) then
+         xtbForgetLoaded tStack
+         put "was not opened: a stack in memory has another file for that name in its stackFiles (" & tOwn & "), and the engine loads that one" into xWhy
+         return empty
+      end if
    end if
    return tStack
 end xtbLoadStackFile
 
+-- True when the file pFile is the one whose real path is pReal, by its own
+-- real path or, where that is written in another way, by what is in it
+private function xtbIsSameFile pFile, pReal
+   local tSame, tError
+   if xtbIsSamePath(xtbRealPath(pFile), pReal) then
+      return true
+   end if
+   try
+      put (md5Digest(url ("binfile:" & pFile)) is md5Digest(url ("binfile:" & pReal))) into tSame
+   catch tError
+      put false into tSame
+   end try
+   return tSame
+end xtbIsSameFile
+
 private function xtbTargetStack pName, pDefault
    local tResult, tMain, tStack, tSub, tRule, tFile, tReal, tListed, tBare, tWhy
    put word 1 to -1 of pName into pName
-   if pDefault is not empty then
+   if pDefault is not empty and not xtaIsPlainId(pDefault) then
+      if pName is empty then
+         -- (stack "Name", without the word and the marks around it)
+         put xtbOddName(char 8 to -2 of pDefault) into tResult["problem"]
+         return tResult
+      end if
+   else if pDefault is not empty then
       if there is a pDefault then
          put the long id of pDefault into tMain
       end if
@@ -835,7 +902,7 @@ private function xtbTargetStack pName, pDefault
       if tMain is not empty then
          repeat for each line tSub in the substacks of tMain
             if tSub is pName then
-               put the long id of stack tSub of tMain into tStack
+               put xtbSubstackId(tSub, tMain) into tStack
                exit repeat
             end if
          end repeat
@@ -868,6 +935,10 @@ private function xtbTargetStack pName, pDefault
          -- one of the IDE's is not taken for the user's, and the user is
          -- asked about each file once and sees where it is.
          if tFile is not empty then
+            if not xtaIsPlainId("stack" && quote & tFile & quote) then
+               put xtbOddName(tFile) into tResult["problem"]
+               return tResult
+            end if
             put xtbRealPath(tFile) into tReal
             put xtbStackOfFile(tReal) into tStack
          end if
@@ -894,7 +965,7 @@ private function xtbTargetStack pName, pDefault
                return tResult
             end if
          end if
-         if tListed and tStack is not empty then
+         if tListed and xtaIsPlainId(tStack) then
             put xtbStackListedIn(tStack, tBare) into tStack
          end if
       end if
@@ -902,6 +973,10 @@ private function xtbTargetStack pName, pDefault
          put "There is no stack named" && quote & pName & quote && "open." into tResult["problem"]
          return tResult
       end if
+   end if
+   if not xtbReadsBack(tStack) then
+      put xtbOddName(xtbBareStackName(pName)) into tResult["problem"]
+      return tResult
    end if
    if xtbIsIDEStack(tStack) then
       put "The stack" && quote & the short name of tStack & quote && "is one of the IDE's" & xtbWhyIDEs("its file", xtbIDEFolderAlone(tStack)) \
@@ -922,6 +997,1500 @@ private function xtbStackFileAllowed pFile
    set the caseSensitive to true
    return pFile is among the lines of sStackFilesAllowed
 end xtbStackFileAllowed
+
+--------------------------------------------------------------------------------
+-- Opening a stack, and showing one
+--
+-- What the tools open_stack and show_in_ide do, for the assistant and for
+-- the bridge. Nothing here asks: the two ask the user first, in words of
+-- their own. A stack opens, and its window goes to a card, with messages
+-- locked, so that no handler of it runs; it opens with its own handlers
+-- only when the user said yes to just that. What the engine or the IDE
+-- would put a dialog up about is looked for before it can, and told in
+-- words: a dialog holds the tool until the user answers it. (The engine
+-- sends resumeStack to a stack whose window gets the focus. One that comes
+-- to the front gets it a moment later, as when the user clicks it, so what
+-- is said is that its handlers for opening and for a card do not run.)
+--
+-- And it opens in an editable window, whatever its style is. "go" opens a
+-- stack as its style says, and one whose style is modal would hold the
+-- tool until the user closed it. "go" does so to a stack that is open
+-- already, too (a palette opened to be edited became a palette again), so
+-- a card is gone to "as" what the window is now (xtbToFront).
+
+-- How long the Script Editor is given to load a script, which it does in
+-- messages of its own, and how often it is asked, in milliseconds
+constant kEditorWait = 3000
+constant kEditorLook = 50
+-- The most controls that are selected at once
+constant kMaxSelected = 100
+
+-- What pPath names for open_stack: a stack in memory (by its name, as
+-- xtaTargetStack finds it, or by its file), else a stack file, by its path
+-- or by a name that one of the user's stacks lists in its stackFiles.
+-- pDefault is the main stack the user works on, whose substacks are looked
+-- at first. An array: "problem", why it cannot be opened, in a sentence
+-- (and "missing", true when there is no such stack or file); or "stack",
+-- its long id, and "open", true when it has a window; or, for a file that
+-- is not in memory, "file", its real path, "path", what it is loaded by,
+-- and "ask", true when the user is to be asked before it is loaded (a yes
+-- is told with xtaBuildAllowStackFile). The file is not read to find this
+-- out.
+function xtaOpenStackPlan pPath, pDefault
+   local tPlan, tError, tFailed
+   try
+      put xtbOpenStackPlan(pPath, pDefault) into tPlan
+   catch tError
+      put true into tFailed
+   end try
+   if tFailed is true then
+      -- (a substack named 2024: the engine takes a number for its place)
+      put empty into tPlan
+      put "The engine cannot find the stack" && quote & xtbShort(word 1 to -1 of pPath) & quote && "by that name:" && xtbErrorMessage(tError) & "." \
+            into tPlan["problem"]
+   end if
+   return tPlan
+end xtaOpenStackPlan
+
+private function xtbOpenStackPlan pPath, pDefault
+   local tPlan, tName, tBare, tStack, tSub, tFile
+   put word 1 to -1 of pPath into tName
+   put xtbBareStackName(tName) into tBare
+   if tBare is empty then
+      put "Give the full path of a stack file, or the name of a stack that is in memory." into tPlan["problem"]
+      return tPlan
+   end if
+   if xtaIsPlainId(pDefault) and there is a pDefault then
+      repeat for each line tSub in the substacks of pDefault
+         if ("x" & tSub) is ("x" & tBare) then
+            put the long id of stack tSub of pDefault into tStack
+            exit repeat
+         end if
+      end repeat
+   end if
+   if tStack is empty then
+      put xtbStackInMemory(tName) into tStack
+   end if
+   if tStack is empty then
+      put xtbStackInMemory(tBare) into tStack
+   end if
+   if tStack is empty then
+      put xtbStackFileListed(tBare) into tFile
+      if tFile is not empty then
+         put tBare into tPlan["listed"]
+      else
+         put xtbStackFileNamed(tName) into tFile
+      end if
+      if tFile is empty then
+         put xtbStackFileNamed(tBare) into tFile
+      end if
+      if tFile is empty then
+         put xtbNoStackFile(tBare) into tPlan["problem"]
+         put true into tPlan["missing"]
+         return tPlan
+      end if
+      if not xtaIsPlainId("stack" && quote & tFile & quote) then
+         put xtbOddName(tFile) into tPlan["problem"]
+         return tPlan
+      end if
+      -- One file has many paths: its stack may be in memory by another
+      put tFile into tPlan["path"]
+      put xtbRealPath(tFile) into tPlan["file"]
+      put xtbStackOfFile(tPlan["file"]) into tStack
+      if tStack is empty then
+         if xtaBuildIsIDEFile(tFile) then
+            put "The file" && tFile && "is one of the IDE's" & xtbWhyIDEs("it", xtbIDEFolderOfFile(tFile)) into tPlan["problem"]
+         else if xtbStackFileRule() is "refuse" then
+            put "The stack file" && tPlan["file"] && "is not open. Ask the user to open it in the IDE, then name the stack." into tPlan["problem"]
+         end if
+         put (xtbStackFileRule() is "ask" and not xtbStackFileAllowed(tPlan["file"])) into tPlan["ask"]
+         return tPlan
+      end if
+      if tPlan["listed"] is not empty and xtaIsPlainId(tStack) then
+         put xtbStackListedIn(tStack, tBare) into tStack
+      end if
+   end if
+   if not xtaIsPlainId(tStack) then
+      put xtbOddName(tBare) into tPlan["problem"]
+      return tPlan
+   end if
+   if xtbIsIDEStack(tStack) then
+      put "The stack" && quote & the short name of tStack & quote && "is one of the IDE's" & xtbWhyIDEs("its file", xtbIDEFolderAlone(tStack)) \
+            into tPlan["problem"]
+      return tPlan
+   end if
+   put tStack into tPlan["stack"]
+   put (the mode of tStack is not 0) into tPlan["open"]
+   return tPlan
+end xtbOpenStackPlan
+
+-- What to say of a stack in memory or a file, named pName, whose long id
+-- does not read back as that stack, so that it is not used (the core's
+-- xtaIsPlainId)
+private function xtbOddName pName
+   if pName is a number then
+      return "The engine takes the name of the stack" && quote & pName & quote & ", a number, for the id of a stack, so these tools cannot reach it. " & \
+            "The user can rename it."
+   end if
+   return "The stack" && quote & xtbShort(pName) & quote && "has a quotation mark or a line break in its name, its main stack's or the path of its file, " & \
+         "and these tools do not work with such a stack. The user can rename it."
+end xtbOddName
+
+-- True when the main stack pStack (whose own long id is plain: with a file,
+-- its name is not in that) or a substack of it has such a name
+private function xtbHasOddName pStack
+   local tName
+   put the short name of pStack into tName
+   if not xtaIsPlainId("stack" && quote & tName & quote) then
+      return true
+   end if
+   repeat for each line tName in the substacks of pStack
+      if quote is in tName then
+         return true
+      end if
+      -- (each line of a name with a line break is no substack's; a number
+      -- is taken for the place of one)
+      if tName is not a number and there is not a stack tName of pStack then
+         return true
+      end if
+   end repeat
+   return false
+end xtbHasOddName
+
+-- What to say of pName, which names no stack in memory and no file
+private function xtbNoStackFile pName
+   replace return with space in pName
+   if slash is in pName or (the platform is "Win32" and backslash is in pName) then
+      if there is a folder pName then
+         return pName && "is a folder, not a stack file. Give the path of a stack file in it."
+      end if
+      return "There is no file" && pName & "."
+   end if
+   return "There is no stack named" && quote & pName & quote && "in memory, and no file of that name. Give the full path of the stack file."
+end xtbNoStackFile
+
+-- Opens what pPlan (xtaOpenStackPlan's, once the user has been asked)
+-- names, in an editable window clear of the IDE's menu bar and Tools
+-- palette, and tells the IDE as it hears of any stack that opens. A stack
+-- that has a window already comes to the front. It opens to be edited, with
+-- the pointer tool; and one that brings native code (its externals) opens
+-- only with pRunHandlers. With that true the
+-- stack's own handlers run as it opens (preOpenStack, openStack,
+-- openCard): that is code from a file, and the caller asks the user about
+-- it every time. Returns an array: "ok", true when the stack is open now;
+-- "text", what was done, or why nothing was, for the model; "brief", when
+-- it is open, the same for a model that the user has not let read that
+-- stack: with nothing of what is in it; "summary", a line for the user;
+-- "stack", its long id, when it is open; "loaded", true when it came into
+-- memory with this; and "kind", "hypercard" for a file that is a HyperCard
+-- stack, which is imported, not opened. A stack that is refused does not
+-- stay in memory.
+function xtaOpenStackFile pPlan, pRunHandlers
+   local tResult, tLoaded, tOldLock, tOldDefault, tOldScreen, tError, tFailed
+   put the lockScreen into tOldScreen
+   put the lockMessages into tOldLock
+   put the defaultStack into tOldDefault
+   try
+      put xtbOpenPlanned(pPlan, pRunHandlers is true, tLoaded) into tResult
+   catch tError
+      put true into tFailed
+   end try
+   if tFailed is true then
+      put xtbNotOpened(xtbErrorMessage(tError)) into tResult
+   end if
+   if tResult["ok"] is not true and tLoaded is not empty then
+      xtbForgetLoaded tLoaded
+   end if
+   set the lockMessages to tOldLock
+   xtbRestoreDefaultStack tOldDefault
+   if tResult["tool"] is true then
+      -- (its Tools palette shows which one is chosen)
+      xtbTellIDE "ideToolChanged"
+   end if
+   if tResult["opened"] is true then
+      xtbTellIDEOfOpen tResult["stack"]
+   end if
+   if tResult["ok"] is true and xtbOpenScriptOnly(tResult["stack"]) then
+      put return & "The IDE opens its script in the Script Editor." after tResult["text"]
+      put return & "The IDE opens its script in the Script Editor." after tResult["brief"]
+   end if
+   xtbScreenAsItWas tOldScreen
+   return tResult
+end xtaOpenStackFile
+
+-- The Script Editor locks the screen as it goes to a line, and leaves it to
+-- the engine to unlock it once every handler is over. The assistant's go on
+-- until the question is answered, waiting with messages, and until then no
+-- window would be drawn. pWasLocked is the lockScreen from before.
+private command xtbScreenAsItWas pWasLocked
+   if pWasLocked is true then
+      exit xtbScreenAsItWas
+   end if
+   -- (it is locked as many times as it was asked to be)
+   repeat 100 times
+      if the lockScreen is not true then
+         exit repeat
+      end if
+      unlock screen
+   end repeat
+end xtbScreenAsItWas
+
+private function xtbNotOpened pWhy
+   local tResult
+   put false into tResult["ok"]
+   put "Nothing was opened:" && pWhy into tResult["text"]
+   put "Could not open the stack" into tResult["summary"]
+   return tResult
+end xtbNotOpened
+
+-- xtaOpenStackFile's work, with messages locked but while the stack's own
+-- handlers run. xLoaded is the main stack it loaded, a long id, while that
+-- is to go again when nothing comes of the opening.
+private function xtbOpenPlanned pPlan, pRun, @xLoaded
+   local tResult, tStack, tMain, tName, tShared, tRan, tHow, tPlace, tTool
+   put false into tResult["ok"]
+   if pPlan["problem"] is not empty then
+      return xtbNotOpened(pPlan["problem"])
+   end if
+   lock messages
+   put pPlan["stack"] into tStack
+   if tStack is empty then
+      -- (the user may have opened it while they were asked)
+      put xtbStackOfFile(pPlan["file"]) into tStack
+      if tStack is not empty then
+         if not xtaIsPlainId(tStack) then
+            return xtbNotOpened(xtbOddName(pPlan["file"]))
+         end if
+         if xtbIsIDEStack(tStack) then
+            return xtbNotOpened("It is one of the IDE's stacks.")
+         end if
+      end if
+   else if xtbIsStaleStack(tStack) or there is not a tStack then
+      -- (stale is asked first, without the id being evaluated: one of a
+      -- file that is not in memory any more would load it)
+      return xtbNotOpened("The stack was closed, or saved as another file, while the user was asked.")
+   end if
+   if tStack is empty then
+      put xtbLoadToOpen(pPlan, tResult) into tStack
+      if tStack is empty then
+         return tResult
+      end if
+      put tStack into xLoaded
+      put true into tResult["loaded"]
+   end if
+   if pPlan["listed"] is not empty then
+      put xtbStackListedIn(xtbMainStackOf(tStack), pPlan["listed"]) into tStack
+      if not xtaIsPlainId(tStack) then
+         return xtbNotOpened(xtbOddName(pPlan["listed"]))
+      end if
+   end if
+   if the mode of tStack is not 0 then
+      return xtbOpenAlready(tStack)
+   end if
+   put xtbMainStackOf(tStack) into tMain
+   put the short name of tStack into tName
+   -- (the IDE reads the long ids of the stacks that are open, too)
+   if xtbHasOddName(tMain) then
+      if pPlan["file"] is empty then
+         put "The stack" && quote & tName & quote & ", or one that is kept in one file with it, has" into tHow
+      else
+         put "The file" && pPlan["file"] && "holds a stack with" into tHow
+      end if
+      return xtbNotOpened(tHow && "a quotation mark or a line break in its name, and these tools do not open such a stack. " & \
+            "The user can open it, and rename that one.")
+   end if
+   -- When a stack's opening handlers run, the IDE's do too, and one of them
+   -- puts a warning up when another stack in memory has a name of this
+   -- one's. (Two main stacks of one name are never in memory together:
+   -- xtbLoadStackFile.)
+   put xtbSharedNames(tMain) into tShared
+   if pRun and tShared is not empty and tStack is tMain then
+      return xtbNotOpened(xtbNamesInText(tShared) && "in the stack" && quote & tName & quote && \
+            "is also the name of another stack in memory, and the IDE would show the user a warning about it while the stack's own handlers run. " & \
+            "Open it without run_handlers, or ask the user to close the other stack first.")
+   end if
+   -- The engine loads the libraries a stack lists in its externals as its
+   -- window opens, and they run, with messages locked too. (Its substacks'
+   -- load as theirs do, which the user may open next.)
+   if not pRun and xtbNativeCode(tMain) is not empty then
+      return xtbNotOpened("The stack" && quote & tName & quote && "brings native code (its externals:" && xtbNamesInText(xtbNativeCode(tMain)) & \
+            "), which the engine loads and runs as the window opens. With run_handlers it opens as it is, once the user has said yes to that.")
+   end if
+   put the topLeft of tStack into tPlace
+   xtbPlaceWindow tStack
+   if pRun then
+      unlock messages
+      put xtbOpenInItsMessage(tStack) into tRan
+      lock messages
+      if tRan["refused"] is not empty then
+         return xtbNotOpened(tRan["refused"])
+      end if
+      -- From here on what it did is done: it is not taken away again
+      put empty into xLoaded
+      put xtbHowItRan(tRan) into tHow
+      if xtbIsStaleStack(tStack) or there is not a tStack then
+         put xtbNotOpened("The stack" && quote & tName & quote && "is not in memory any more: its own handlers closed it as it opened." & tHow) into tResult
+         return tResult
+      end if
+      if the mode of tStack is 0 then
+         put xtbNotOpened("The stack" && quote & tName & quote && "is in memory, and has no window: its own handlers closed it as it opened." & tHow) into tResult
+         return tResult
+      end if
+   else
+      xtbScaleAsIDE tStack
+      -- With the browse tool the stack is in use as soon as it is open: the
+      -- engine puts the caret into a field and sends idle, and its handlers
+      -- run. It opens to be edited, with the tool for that.
+      put the tool into tTool
+      if tTool begins with "browse" then
+         choose pointer tool
+         put true into tResult["tool"]
+      end if
+      toplevel tStack
+      if the mode of tStack is 0 then
+         return xtbNotOpened("The engine did not open a window for the stack" && quote & tName & quote & ".")
+      end if
+   end if
+   -- (again: now the window has the title bar and the border it really has,
+   -- and its own handlers may have moved it)
+   xtbPlaceWindow tStack
+   put empty into xLoaded
+   put true into tResult["ok"]
+   put true into tResult["opened"]
+   put tStack into tResult["stack"]
+   if tResult["tool"] is true then
+      put " The pointer tool (Edit) is chosen now, so that it can be edited: to use it, the user chooses the browse tool (Run)." into tHow
+   end if
+   if not pRun and the topLeft of tStack is not tPlace then
+      put " Its window was moved clear of the IDE's own." after tHow
+   end if
+   put xtbOpenedText(tStack, pRun, tHow, tShared, false) into tResult["text"]
+   put xtbOpenedText(tStack, pRun, tHow, tShared, true) into tResult["brief"]
+   put "Opened the stack" && quote & the short name of tStack & quote into tResult["summary"]
+   if pRun then
+      put " with its own handlers" after tResult["summary"]
+   end if
+   return tResult
+end xtbOpenPlanned
+
+-- Loads the file of pPlan (xtaOpenStackPlan's): its main stack, a long id,
+-- or empty, with xResult as xtaOpenStackFile returns it. Only a file that
+-- the user let a tool load, where the rule is to ask.
+private function xtbLoadToOpen pPlan, @xResult
+   local tStack, tBefore, tWhy, tRule, tFile
+   put pPlan["file"] into tFile
+   put xtbStackFileRule() into tRule
+   if tRule is "refuse" or (tRule is "ask" and not xtbStackFileAllowed(tFile)) then
+      put xtbNotOpened("The user has not let the stack file" && tFile && "be opened.") into xResult
+      return empty
+   end if
+   if there is not a file pPlan["path"] then
+      put xtbNotOpened("There is no file" && tFile && "any more.") into xResult
+      return empty
+   end if
+   -- (the engine would make a stack of it, without what the IDE's import
+   -- does for its scripts, its look and its sounds)
+   if xtbIsHyperCardFile(pPlan["path"]) then
+      put xtbNotOpened("The file" && tFile && "is a HyperCard stack, which is imported, not opened.") into xResult
+      put "hypercard" into xResult["kind"]
+      return empty
+   end if
+   put the mainStacks into tBefore
+   put xtbLoadStackFile(pPlan["path"], tFile, tWhy) into tStack
+   if tStack is empty then
+      -- (the engine's words for the two, "stack was produced by a newer
+      -- version" and "stack is corrupted, check for ~ backup file")
+      if "newer version" is in tWhy then
+         put "was saved by a newer version of the engine than this IDE's, which cannot read it" into tWhy
+      else if "corrupt" is in tWhy then
+         put "is damaged, and the engine cannot read it. There may be a backup copy beside it, whose name ends with ~" into tWhy
+      end if
+      put xtbNotOpened("The file" && tFile && tWhy & ".") into xResult
+      return empty
+   end if
+   if the short name of tStack is among the lines of tBefore then
+      -- (the engine has one main stack of a name, and gave the one that was
+      -- there: xtbLoadStackFile lets one of the IDE's through)
+      put xtbNotOpened("The file" && tFile && "holds a stack named" && quote & the short name of tStack & quote & \
+            ", and a stack of the IDE's has that name: the two cannot be in memory together.") into xResult
+      return empty
+   end if
+   if xtbIsIDEStack(tStack) then
+      put xtbNotOpened("The stack" && quote & the short name of tStack & quote && "in the file" && tFile && "is one of the IDE's" & \
+            xtbWhyIDEs("its file", xtbIDEFolderAlone(tStack))) into xResult
+      xtbForgetLoaded tStack
+      return empty
+   end if
+   return tStack
+end xtbLoadToOpen
+
+-- True when the file begins as a HyperCard stack does, or a MacBinary,
+-- AppleSingle or BinHex copy of one, as the IDE's import (and the bridge's
+-- mcbIsHyperCardFile) tells
+private function xtbIsHyperCardFile pFile
+   local tHeader
+   open file pFile for binary read
+   if the result is not empty then
+      return false
+   end if
+   read from file pFile for 256
+   put it into tHeader
+   close file pFile
+   if byte 5 to 8 of tHeader is "STAK" then
+      return true
+   end if
+   if byte 1 to 4 of tHeader is (numToByte(0) & numToByte(5) & numToByte(22) & numToByte(0)) then
+      return true
+   end if
+   if byteToNum(byte 1 of tHeader) is 0 and byteToNum(byte 75 of tHeader) is 0 and byteToNum(byte 83 of tHeader) is 0 then
+      return byte 66 to 69 of tHeader is "STAK"
+   end if
+   return "BinHex" is in tHeader
+end xtbIsHyperCardFile
+
+-- Takes the main stack pStack, which was loaded for an opening that came to
+-- nothing, out of memory again; its file is not touched
+private command xtbForgetLoaded pStack
+   local tOldLock, tError
+   put the lockMessages into tOldLock
+   lock messages
+   try
+      if not xtbIsStaleStack(pStack) then
+         -- (LiveCode 9.6.3 crashes when the defaultStack is deleted)
+         set the defaultStack to the short name of me
+         set the cantDelete of pStack to false
+         delete pStack
+      end if
+   catch tError
+   end try
+   set the lockMessages to tOldLock
+end xtbForgetLoaded
+
+-- The native libraries that the main stack pStack and its substacks list
+-- in their externals, one per line
+private function xtbNativeCode pStack
+   local tStack, tLine, tCode
+   repeat for each line tStack in (pStack & return & xtaSubstacks(pStack))
+      repeat for each line tLine in the externals of tStack
+         if word 1 to -1 of tLine is not empty and tLine is not among the lines of tCode then
+            put tLine & return after tCode
+         end if
+      end repeat
+   end repeat
+   delete the last char of tCode
+   return tCode
+end xtbNativeCode
+
+-- The names that the main stack pStack and its substacks have in common
+-- with another main stack in memory or its substacks, one per line
+private function xtbSharedNames pStack
+   local tOwn, tMain, tName, tShared
+   put the short name of pStack & return & the substacks of pStack into tOwn
+   repeat for each line tMain in the mainStacks
+      if the long id of stack tMain is pStack then
+         next repeat
+      end if
+      repeat for each line tName in (tMain & return & the substacks of stack tMain)
+         if tName is not empty and tName is among the lines of tOwn and tName is not among the lines of tShared then
+            put tName & return after tShared
+         end if
+      end repeat
+   end repeat
+   delete the last char of tShared
+   return tShared
+end xtbSharedNames
+
+-- pNames, one per line, each in quotes, with commas between
+private function xtbNamesInText pNames
+   local tName, tText
+   repeat for each line tName in pNames
+      put quote & tName & quote & ", " after tText
+   end repeat
+   delete char -2 to -1 of tText
+   return tText
+end xtbNamesInText
+
+-- Moves the window of pStack clear of the IDE's own and onto the screen, as
+-- a new stack's is; one that shows nothing, or fills the screen, stays
+private command xtbPlaceWindow pStack
+   if the visible of pStack is not true or the fullScreen of pStack is true then
+      exit xtbPlaceWindow
+   end if
+   xtaKeepClear pStack
+end xtbPlaceWindow
+
+-- The size the user looks at the stack in, which the IDE keeps in it and
+-- its own preOpenStack sets: that does not run while messages are locked
+private command xtbScaleAsIDE pStack
+   local tScale, tError
+   try
+      put the cREVGeneral["scalefactor"] of pStack into tScale
+      if tScale is a number and tScale is not 1 then
+         set the scaleFactor of pStack to tScale
+      end if
+   catch tError
+   end try
+end xtbScaleAsIDE
+
+-- The openings under way, by number, each an array: "stack"; "state"
+-- ("asked", "begun" once its message has come, and "ended" once the opening
+-- has come back); and "error", what its handlers threw
+local sOpens, sOpenCount
+
+-- Has xtaOpenNow open pStack, whose own handlers then run, in a message of
+-- its own, waits until it has, and gives what it kept (sOpens), as
+-- xtbRunInItsMessage does and for the same reason: a handler of the stack's
+-- that leaves every handler that is running (exit to top) would take the
+-- call or the question that asked for this along.
+private function xtbOpenInItsMessage pStack
+   local tKey, tMessage, tError, tDone
+   add 1 to sOpenCount
+   put sOpenCount into tKey
+   put pStack into sOpens[tKey]["stack"]
+   put "asked" into sOpens[tKey]["state"]
+   send "xtaOpenNow" && tKey to me in 0 milliseconds
+   put the result into tMessage
+   try
+      wait until sOpens[tKey]["state"] is not "asked" or not xtbIsPending(tMessage) with messages
+   catch tError
+   end try
+   if sOpens[tKey]["state"] is "asked" then
+      cancel tMessage
+      if tError is not empty then
+         -- (the wait ends with an error only when the user stops it)
+         put "The user stopped it before it began." into sOpens[tKey]["refused"]
+      else
+         -- (a script that ran meanwhile cancelled the message)
+         xtaOpenNow tKey
+      end if
+   end if
+   put sOpens[tKey] into tDone
+   delete variable sOpens[tKey]
+   return tDone
+end xtbOpenInItsMessage
+
+-- The message that carries out the opening pKey (xtbOpenInItsMessage)
+on xtaOpenNow pKey
+   local tError
+   if sOpens[pKey]["state"] is not "asked" then
+      exit xtaOpenNow
+   end if
+   put "begun" into sOpens[pKey]["state"]
+   try
+      if xtbIsStaleStack(sOpens[pKey]["stack"]) then
+         put "The stack was closed before it opened." into sOpens[pKey]["refused"]
+      else
+         toplevel sOpens[pKey]["stack"]
+      end if
+   catch tError
+      put tError into sOpens[pKey]["error"]
+   end try
+   put "ended" into sOpens[pKey]["state"]
+end xtaOpenNow
+
+-- What there is to say of how a stack's own handlers ran as it opened
+-- (pRan, xtbOpenInItsMessage's), after a space, or empty when all went well
+private function xtbHowItRan pRan
+   if pRan["error"] is not empty then
+      if xtbWasStopped(pRan["error"]) then
+         return " The user stopped them before they were done."
+      end if
+      return " An error stopped them, and what comes after it did not run:" & return & xtaErrorText(pRan["error"]) & return
+   end if
+   if pRan["state"] is not "ended" then
+      return " One of them left every handler that was running (exit to top), so what comes after it did not run."
+   end if
+   return empty
+end xtbHowItRan
+
+-- The answer for the stack pStack, which has a window already: it comes to
+-- the front as it is
+private function xtbOpenAlready pStack
+   local tResult, tHow
+   if the mode of pStack is among the items of "1,2,3,4,12" then
+      xtbToFront pStack
+   end if
+   put true into tResult["ok"]
+   put pStack into tResult["stack"]
+   put "was open already" into tHow
+   if the visible of pStack then
+      put ", and is in front now" after tHow
+   end if
+   put ". It was not opened again, so none of its handlers ran." & return after tHow
+   put "The stack" && xtbNameAndFile(pStack) && tHow & xtbStackFacts(pStack, empty, false) into tResult["text"]
+   put "The stack" && quote & the short name of pStack & quote && tHow & xtbStackFacts(pStack, empty, true) into tResult["brief"]
+   put "The stack" && quote & the short name of pStack & quote && "was open already" into tResult["summary"]
+   return tResult
+end xtbOpenAlready
+
+-- Brings the window of pStack to the front, minimized or not, as what it
+-- is (a palette stays one); and with pCard, the long id of a card of it, goes
+-- to that card. Messages are to be locked. "go" alone would open the window
+-- again as the stack's style says, where that is not what it is now.
+private command xtbToFront pStack, pCard
+   switch the mode of pStack
+      case 3
+         if pCard is empty then
+            modeless pStack
+         else
+            go pCard as modeless
+         end if
+         break
+      case 4
+         if pCard is empty then
+            palette pStack
+         else
+            go pCard as palette
+         end if
+         break
+      default
+         if pCard is empty then
+            toplevel pStack
+         else
+            go pCard as toplevel
+         end if
+   end switch
+end xtbToFront
+
+-- The answer's text for pStack, just opened: with its own handlers when
+-- pRun is true, of which pHow says how they ran (pBrief is xtbStackFacts')
+private function xtbOpenedText pStack, pRun, pHow, pShared, pBrief
+   local tText
+   if pBrief then
+      put "Opened the stack" && quote & the short name of pStack & quote into tText
+   else
+      put "Opened the stack" && xtbNameAndFile(pStack) into tText
+   end if
+   if the visible of pStack and the mode of pStack is 1 then
+      put " in an editable window" after tText
+   end if
+   if pRun then
+      put ", and let its own handlers (preOpenStack, openStack, openCard) run as it opened." & pHow after tText
+   else
+      put ". Messages were locked as it opened, so its opening handlers (preOpenStack, openStack, openCard) did not run. Now that it is open, " & \
+            "its other handlers can, as when the user opens it." & pHow after tText
+   end if
+   if the last char of tText is not return then
+      put return after tText
+   end if
+   return tText & xtbStackFacts(pStack, pShared, pBrief)
+end xtbOpenedText
+
+-- pStack for an answer: its name in quotes, then its file, and for a
+-- substack its main stack, between brackets
+private function xtbNameAndFile pStack
+   local tFile, tText
+   put the effective filename of pStack into tFile
+   if tFile is empty then
+      put "never saved" into tFile
+   end if
+   put quote & the short name of pStack & quote && "(" into tText
+   if the owner of pStack is not empty then
+      put "a substack of" && quote & the short name of the owner of pStack & quote & ", " after tText
+   end if
+   return tText & tFile & ")"
+end xtbNameAndFile
+
+-- What the model is told of a stack that is open: its cards and their
+-- size, its substacks, and what keeps the other tools or the user from
+-- working in it. pShared is xtbSharedNames'. With pBrief true, nothing of
+-- what is in it: the user has not let the model read it.
+private function xtbStackFacts pStack, pShared, pBrief
+   local tText, tMain, tCount, tProtected
+   put xtbMainStackOf(pStack) into tMain
+   put xtbIsProtected(pStack) into tProtected
+   put the number of cards of pStack into tCount
+   if the scriptOnly of tMain is true then
+      put "It is a script-only stack: a script, and no window to look at." into tText
+   else if not pBrief then
+      if tCount is 1 then
+         put "It has 1 card," into tText
+      else
+         put "It has" && tCount && "cards," into tText
+      end if
+      put space & the width of pStack && "by" && the height of pStack && "pixels" after tText
+      if tProtected then
+         put "." after tText
+      else
+         put ", and is on" && xtbNamed(xtbCurrentCard(pStack)) & "." after tText
+      end if
+   end if
+   if pStack is tMain and the substacks of pStack is not empty and not pBrief then
+      put return & "Its substacks:" && xtbNamesInText(the substacks of pStack) & "." after tText
+   end if
+   if pShared is not empty and not pBrief then
+      put return & "Another stack in memory has this name too:" && xtbNamesInText(pShared) & ". Name such a substack with its main stack, as" && \
+            quote & "Sub of Main" & quote & "." after tText
+   end if
+   if the scriptOnly of tMain is not true and the visible of pStack is not true then
+      put return & "Its window is hidden (its visible is false), so the user does not see it." after tText
+   end if
+   if the cantModify of pStack is true then
+      put return & "Its cantModify is true: the user cannot select or edit what is in it until that is off." after tText
+   end if
+   if tProtected then
+      put return & "It is password-protected, so the other tools do not read or change it." after tText
+   else
+      put return & "read_stack gives its outline" after tText
+      if pBrief then
+         put ", once the user lets you read it" after tText
+      end if
+      if pStack is tMain then
+         put ". The other tools work on it when no stack is named." after tText
+      else
+         -- (the tools' own stack is always a main stack)
+         put ". In the other tools, name it as" && quote & the short name of pStack && "of" && the short name of tMain & quote & "." after tText
+      end if
+   end if
+   if char 1 of tText is return then
+      delete char 1 of tText
+   end if
+   return tText
+end xtbStackFacts
+
+-- Tells the IDE of the stack pStack, which opened just now, what its own
+-- handlers tell it of any stack that opens (they do not run while messages
+-- are locked, and hearing it twice does no harm): the recent files have
+-- it, the Project Browser lists it, and the menus follow. It is not marked
+-- as edited.
+private command xtbTellIDEOfOpen pStack
+   local tMain, tError
+   put xtbMainStackOf(pStack) into tMain
+   if the effective filename of tMain is not empty then
+      try
+         revIDEAddRecentStack the effective filename of tMain
+      catch tError
+      end try
+   end if
+   -- (its card: some of the IDE's libraries take the card's owner)
+   xtbTellIDE "ideOpenStack", xtbCurrentCard(pStack)
+   xtbTellIDE "ideActiveStacksChanged"
+end xtbTellIDEOfOpen
+
+-- A script-only stack has no window to look at: its script opens in the
+-- Script Editor, as with File > Open Stack. True when pStack is one, and
+-- there is a Script Editor that takes it.
+private function xtbOpenScriptOnly pStack
+   local tMain, tFailed, tError
+   put xtbMainStackOf(pStack) into tMain
+   if the scriptOnly of tMain is not true or not xtbHasScriptEditor(tMain) or xtbHasOutsideEditor() then
+      return false
+   end if
+   try
+      revIDEEditScriptOfObject tMain
+   catch tError
+      put true into tFailed
+   end try
+   return tFailed is not true
+end xtbOpenScriptOnly
+
+-- What a tool call of show_in_ide asks for (pInput, parsed JSON), as
+-- xtaShowInIDE takes it. A list that holds something else than text and
+-- numbers does not pass for a shorter one.
+function xtaShowInput pInput
+   local tWhat, tKey, tNode, tIndex, tId, tIds
+   repeat for each item tKey in "stack,card,script_of,line,handler"
+      put word 1 to -1 of xtaJsonText(xtaJsonMember(pInput, tKey)) into tWhat[tKey]
+   end repeat
+   put xtaJsonMember(pInput, "select") into tNode
+   if xtaJsonType(tNode) is "array" then
+      repeat with tIndex = 1 to xtaJsonCount(tNode)
+         put word 1 to -1 of xtaJsonText(xtaJsonItem(tNode, tIndex)) into tId
+         if tId is empty then
+            put "nothing" into tId
+         end if
+         put tId & return after tIds
+      end repeat
+   else
+      -- (one id, or several in a text)
+      put xtaJsonText(tNode) into tIds
+      replace comma with return in tIds
+      replace space with return in tIds
+   end if
+   put tIds into tWhat["select"]
+   return tWhat
+end xtaShowInput
+
+-- What show_in_ide does: brings a stack's window to the front, goes to a
+-- card of it, selects controls, or opens a script in the Script Editor. It
+-- changes what the user sees and nothing else, so nobody asks them. pWhat
+-- is an array of what to show, each empty when it is not asked for:
+-- "stack", a stack's name (else the one the user works on, pDefault);
+-- "card", a card's id; "select", the ids of controls, one per line;
+-- "script_of", an id, or "stack" for the stack's own script; and "line", a
+-- number, or "handler", a name, in that script. All of it is looked up
+-- before anything moves, so that nothing is half shown. And "unread", true
+-- when the text goes to a model that the user has not let read that stack:
+-- it then names what is in the stack by the ids alone, and tells nothing of
+-- a script. Returns an array: "ok", "text" and "summary", as
+-- xtaOpenStackFile's (the summary, a line for the user, has the names).
+function xtaShowInIDE pWhat, pDefault
+   local tShow, tResult, tStack, tText, tDone, tOldLock, tOldDefault, tOldScreen, tError, tFailed, tUnread
+   put xtbShowPlan(pWhat, pDefault) into tShow
+   if tShow["problem"] is not empty then
+      put false into tResult["ok"]
+      put "Nothing was shown:" && tShow["problem"] into tResult["text"]
+      put "Could not show it" into tResult["summary"]
+      return tResult
+   end if
+   put tShow["stack"] into tStack
+   put true into tResult["ok"]
+   put (pWhat["unread"] is true) into tUnread
+   put the lockScreen into tOldScreen
+   if tShow["window"] is true then
+      put the lockMessages into tOldLock
+      put the defaultStack into tOldDefault
+      lock messages
+      try
+         put xtbShowWindow(tStack, tShow["card"], tUnread) into tDone
+      catch tError
+         put true into tFailed
+      end try
+      set the lockMessages to tOldLock
+      xtbRestoreDefaultStack tOldDefault
+      if tFailed is true then
+         put false into tResult["ok"]
+         put "Nothing was shown:" && xtbErrorMessage(tError) into tResult["text"]
+         put "Could not show it" into tResult["summary"]
+         return tResult
+      end if
+      put tDone["text"] & return into tText
+      put "Showed" && xtbNamed(tStack) into tResult["summary"]
+      if tShow["card"] is not empty then
+         put "Showed" && xtbNamed(tShow["card"], true) && "of" && xtbNamed(tStack) into tResult["summary"]
+      end if
+   end if
+   if tShow["ids"] is not empty then
+      put xtbShowSelected(tShow["ids"], xtbCurrentCard(tStack), tUnread) into tDone
+      put tDone["text"] & return after tText
+      if tDone["ok"] is not true then
+         put false into tResult["ok"]
+      else
+         put "Selected" && tDone["count"] && "on" && xtbNamed(xtbCurrentCard(tStack), true) && "of" && xtbNamed(tStack) into tResult["summary"]
+      end if
+   end if
+   if tShow["script of"] is not empty then
+      put xtbShowScript(tShow["script of"], tShow["line"], tShow["handler"], tUnread) into tDone
+      put tDone["text"] & return after tText
+      if tDone["ok"] is not true then
+         put false into tResult["ok"]
+      else
+         put "Showed the script of" && xtbNamed(tShow["script of"], true) into tResult["summary"]
+         if word 1 of tShow["script of"] is not "stack" then
+            put " of" && xtbNamed(tStack) after tResult["summary"]
+         end if
+      end if
+   end if
+   xtbScreenAsItWas tOldScreen
+   delete the last char of tText
+   put tText into tResult["text"]
+   return tResult
+end xtaShowInIDE
+
+-- What xtaShowInIDE is to show, looked up: an array with "problem", or
+-- "stack"; "window", true when the stack's window comes to the front;
+-- "card", when a card of it is to be shown; "ids", the controls', one per
+-- line; "script of", an object, and "line" and "handler" in its script;
+-- and "unread", pWhat's. Nothing is changed, and no file is loaded.
+private function xtbShowPlan pWhat, pDefault
+   local tShow, tPlan, tStack, tName, tId, tIds, tScriptOf
+   put word 1 to -1 of pWhat["stack"] into tName
+   put word 1 to -1 of pWhat["card"] into tId
+   put word 1 to -1 of pWhat["select"] into tIds
+   put word 1 to -1 of pWhat["script_of"] into tScriptOf
+   put (pWhat["unread"] is true) into tShow["unread"]
+   if tName is empty then
+      if pDefault is not empty and not xtaIsPlainId(pDefault) then
+         -- (stack "Name", without the word and the marks around it)
+         put xtbOddName(char 8 to -2 of pDefault) into tShow["problem"]
+         return tShow
+      end if
+      if pDefault is empty or there is not a pDefault then
+         put "The user has no stack of their own open. Name one that is in memory, or open one with open_stack." into tShow["problem"]
+         return tShow
+      end if
+      put the long id of pDefault into tStack
+   else
+      put xtaOpenStackPlan(tName, pDefault) into tPlan
+      put tPlan["stack"] into tStack
+      if tPlan["missing"] is true then
+         put "There is no stack named" && quote & xtbShort(tName) & quote && "in memory." into tShow["problem"]
+      else if tPlan["problem"] is not empty then
+         put tPlan["problem"] into tShow["problem"]
+      else if tStack is empty then
+         put "The stack file" && tPlan["file"] && "is not open, and show_in_ide opens no file. open_stack does." into tShow["problem"]
+      end if
+      if tShow["problem"] is not empty then
+         return tShow
+      end if
+   end if
+   put tStack into tShow["stack"]
+   put quote & the short name of tStack & quote into tName
+   if xtbIsProtected(tStack) and (tId & tIds & tScriptOf) is not empty then
+      put "The stack" && tName && "is password-protected: only its window can be shown, with nothing but its name given." into tShow["problem"]
+      return tShow
+   end if
+   -- (a script-only stack has a script to show, and no window)
+   if the scriptOnly of xtbMainStackOf(tStack) is true and not xtbIsProtected(tStack) then
+      if (tId & tIds) is not empty then
+         put "The stack" && tName && "is script-only: it has a script, and no cards or controls to show." into tShow["problem"]
+         return tShow
+      end if
+      if tScriptOf is empty then
+         put "stack" into tScriptOf
+      end if
+   end if
+   if tScriptOf is empty or (tId & tIds) is not empty then
+      put true into tShow["window"]
+      put xtbNoWindowToShow(tStack) into tShow["problem"]
+      if tShow["problem"] is not empty then
+         return tShow
+      end if
+   end if
+   if tId is not empty then
+      put xtbIdProblem(tId, tStack, "card") into tShow["problem"]
+      if tShow["problem"] is not empty then
+         return tShow
+      end if
+      put the long id of card id tId of tStack into tShow["card"]
+   end if
+   if tIds is not empty then
+      xtbShowPlanSelect tIds, tShow
+      if tShow["problem"] is not empty then
+         return tShow
+      end if
+   end if
+   if tScriptOf is not empty or word 1 to -1 of (pWhat["line"] & pWhat["handler"]) is not empty then
+      xtbShowPlanScript tScriptOf, word 1 to -1 of pWhat["line"], word 1 to -1 of pWhat["handler"], tShow
+   end if
+   return tShow
+end xtbShowPlan
+
+-- Why the window of pStack cannot come to the front, in a sentence, or
+-- empty when it can
+private function xtbNoWindowToShow pStack
+   local tName
+   put quote & the short name of pStack & quote into tName
+   if the mode of pStack is 0 then
+      return "The stack" && tName && "is in memory and has no window. open_stack, given its name, opens one."
+   end if
+   if the visible of pStack is not true then
+      return "The stack" && tName && "is hidden (its visible is false), so nothing in it can be shown."
+   end if
+   if the mode of pStack is not among the items of "1,2,3,4,12" then
+      return "The stack" && tName && "is open as a dialog or a menu, which is in front until it closes."
+   end if
+   return empty
+end xtbNoWindowToShow
+
+-- Why pId is not the id of a pKind ("card", "control", or "object" for
+-- either) of the stack pStack, in a sentence, or empty when it is
+private function xtbIdProblem pId, pStack, pKind
+   local tName
+   if not xtbIsAnId(pId) then
+      return "An id is a whole number from 1, as read_stack gives it, not" && quote & xtbShort(pId) & quote & "."
+   end if
+   if pKind is not "control" and there is a card id pId of pStack then
+      return empty
+   end if
+   if pKind is not "card" and there is a control id pId of pStack then
+      return empty
+   end if
+   put quote & the short name of pStack & quote into tName
+   if pKind is "card" and there is a control id pId of pStack then
+      return "The id" && pId && "of the stack" && tName && "is a control's, not a card's: select takes the ids of controls."
+   end if
+   if pKind is "control" and there is a card id pId of pStack then
+      return "The id" && pId && "of the stack" && tName && "is a card's, and select takes the ids of controls."
+   end if
+   if pKind is "object" then
+      put "card or control" into pKind
+   end if
+   return "The stack" && tName && "has no" && pKind && "with the id" && pId & ". Ids repeat from stack to stack: name the substack it is in as stack."
+end xtbIdProblem
+
+-- The controls of xtbShowPlan: pIds, their ids, one per line, into xShow,
+-- with the card that has them all when none was asked for: the one that is
+-- shown, else the one the first that is not there is on
+private command xtbShowPlanSelect pIds, @xShow
+   local tStack, tName, tId, tIds, tCard, tAsked, tOther
+   put xShow["stack"] into tStack
+   put "The stack" && quote & the short name of tStack & quote into tName
+   repeat for each line tId in pIds
+      put word 1 to -1 of tId into tId
+      if tId is empty then
+         next repeat
+      end if
+      put xtbIdProblem(tId, tStack, "control") into xShow["problem"]
+      if xShow["problem"] is not empty then
+         exit xtbShowPlanSelect
+      end if
+      -- (as a number: "01004" is the id 1004)
+      add 0 to tId
+      if tId is not among the lines of tIds then
+         put tId & return after tIds
+      end if
+   end repeat
+   if the number of lines of tIds > kMaxSelected then
+      put "At most" && kMaxSelected && "controls are selected at once." into xShow["problem"]
+      exit xtbShowPlanSelect
+   end if
+   if the cantModify of tStack is true then
+      put tName && "is set not to be changed (its cantModify is true), so the IDE selects nothing in it. Leave select out to show its card." \
+            into xShow["problem"]
+      exit xtbShowPlanSelect
+   end if
+   if the mode of tStack is among the items of "3,4" then
+      put tName && "is open as a palette or a dialog, not to be edited, so the IDE selects nothing in it. Leave select out to show its card." \
+            into xShow["problem"]
+      exit xtbShowPlanSelect
+   end if
+   put xShow["card"] into tCard
+   put (tCard is not empty) into tAsked
+   if not tAsked then
+      put xtbCurrentCard(tStack) into tCard
+      repeat for each line tId in tIds
+         if xtbOnCard(tId, tCard) is empty then
+            put xtbCardWith(tId, tStack) into tOther
+            if tOther is not empty then
+               put tOther into tCard
+            end if
+            exit repeat
+         end if
+      end repeat
+   end if
+   repeat for each line tId in tIds
+      if xtbOnCard(tId, tCard) is empty then
+         put xtbCardWith(tId, tStack) into tOther
+         if tOther is empty then
+            put "The control with the id" && tId && "is on no card, so it cannot be shown." into xShow["problem"]
+            exit xtbShowPlanSelect
+         end if
+         put "The control with the id" && tId && "is on" && xtbTold(tOther, xShow["unread"]) & ", not on" && xtbTold(tCard, xShow["unread"]) & \
+               ". What is selected at once is on one card." into xShow["problem"]
+         exit xtbShowPlanSelect
+      end if
+   end repeat
+   put char 1 to -2 of tIds into xShow["ids"]
+   put tCard into xShow["card"]
+end xtbShowPlanSelect
+
+-- The control with the id pId on the card pCard (a long id), whose groups
+-- may be on other cards too: its long id there, or empty when it is not on
+-- that card. (The card is named by its id: "control id 5 of" a card that a
+-- variable holds finds a control of any card.)
+private function xtbOnCard pId, pCard
+   local tStack, tCardId
+   put xtbStackOf(pCard) into tStack
+   put the short id of pCard into tCardId
+   if there is a control id pId of card id tCardId of tStack then
+      return the long id of control id pId of card id tCardId of tStack
+   end if
+   return empty
+end xtbOnCard
+
+-- The script of xtbShowPlan: pScriptOf, whose, and the line pLine or the
+-- handler pHandler of it, into xShow
+private command xtbShowPlanScript pScriptOf, pLine, pHandler, @xShow
+   local tStack, tObject, tScript, tCount, tNames
+   put xShow["stack"] into tStack
+   if pScriptOf is empty then
+      put "A line or a handler is of a script: say whose with script_of (an id, or the word stack for the stack's own)." into xShow["problem"]
+      exit xtbShowPlanScript
+   end if
+   if pScriptOf is "stack" then
+      put tStack into tObject
+   else
+      put xtbIdProblem(pScriptOf, tStack, "object") into xShow["problem"]
+      if xShow["problem"] is not empty then
+         exit xtbShowPlanScript
+      end if
+      if there is a card id pScriptOf of tStack then
+         put the long id of card id pScriptOf of tStack into tObject
+      else
+         -- (with its card, which xtbCardWith has the engine look at)
+         get xtbCardWith(pScriptOf, tStack)
+         put the long id of control id pScriptOf of tStack into tObject
+      end if
+   end if
+   if pLine is not empty and pHandler is not empty then
+      put "Give a line or a handler of the script, not both." into xShow["problem"]
+      exit xtbShowPlanScript
+   end if
+   if not xtbHasScriptEditor(tObject) then
+      put "There is no Script Editor here to show a script in." into xShow["problem"]
+      exit xtbShowPlanScript
+   end if
+   if xtbHasOutsideEditor() then
+      put "The user has the IDE open scripts in an editor outside it, and that is left to them. Tell them which script to open, and the line." \
+            into xShow["problem"]
+      exit xtbShowPlanScript
+   end if
+   put the script of tObject into tScript
+   if pLine is not empty then
+      put max(1, the number of lines of tScript) into tCount
+      if pLine is not an integer or pLine < 1 then
+         put "A line is a whole number from 1, not" && quote & xtbShort(pLine) & quote & "." into xShow["problem"]
+         exit xtbShowPlanScript
+      end if
+      if pLine > tCount then
+         if xShow["unread"] is true then
+            put "The script of" && xtbTold(tObject, true) && "has no line" && pLine & "." into xShow["problem"]
+         else
+            put "The script of" && xtbNamed(tObject) && "ends at line" && tCount & ", so it has no line" && pLine & "." into xShow["problem"]
+         end if
+         exit xtbShowPlanScript
+      end if
+   end if
+   if pHandler is not empty then
+      -- ("on mouseUp" is mouseUp)
+      put the last word of pHandler into pHandler
+      put xtbHandlerLine(tObject, tScript, pHandler, tNames) into pLine
+      if pLine is empty then
+         put "The script of" && xtbTold(tObject, xShow["unread"]) && "has no handler" && quote & xtbShort(pHandler) & quote & "." into xShow["problem"]
+         if tNames is not empty and xShow["unread"] is not true then
+            put " It has" && xtbSomeNames(tNames) & "." after xShow["problem"]
+         end if
+         exit xtbShowPlanScript
+      end if
+   end if
+   put tObject into xShow["script of"]
+   put pLine into xShow["line"]
+   put pHandler into xShow["handler"]
+end xtbShowPlanScript
+
+-- The line on which the handler pName of the script pScript, pObject's,
+-- begins, or empty when it has none; xNames is then those it has, one per
+-- line. The engine knows them once the script compiles; one that does not
+-- is looked through line by line.
+private function xtbHandlerLine pObject, pScript, pName, @xNames
+   local tLine, tHandlers
+   put the revAvailableHandlers of pObject into tHandlers
+   repeat for each line tLine in tHandlers
+      if ("x" & word 2 of tLine) is ("x" & pName) then
+         return word 3 of tLine
+      end if
+      put word 2 of tLine & return after xNames
+   end repeat
+   if tHandlers is not empty then
+      return empty
+   end if
+   return xtbHandlerLineIn(pScript, pName, xNames)
+end xtbHandlerLine
+
+-- The same for a script that is only a text
+private function xtbHandlerLineIn pScript, pName, @xNames
+   local tLine, tNumber, tFirst
+   put 0 into tNumber
+   repeat for each line tLine in pScript
+      add 1 to tNumber
+      if word 1 of tLine is "private" then
+         delete word 1 of tLine
+      end if
+      put word 1 of tLine into tFirst
+      if tFirst is among the items of "on,command,function,getprop,setprop,before,after" and word 2 of tLine is not empty then
+         if ("x" & word 2 of tLine) is ("x" & pName) then
+            return tNumber
+         end if
+         put word 2 of tLine & return after xNames
+      end if
+   end repeat
+   return empty
+end xtbHandlerLineIn
+
+-- Brings the window of pStack to the front, on the card pCard when one is
+-- given, and says so ("text"; pUnread is xtbTold's)
+private function xtbShowWindow pStack, pCard, pUnread
+   local tDone, tWasOn
+   put xtbCurrentCard(pStack) into tWasOn
+   if pCard is empty or pCard is tWasOn then
+      xtbToFront pStack
+   else
+      xtbToFront pStack, pCard
+   end if
+   put "The stack" && quote & the short name of pStack & quote && "is in front now" into tDone["text"]
+   if xtbIsProtected(pStack) then
+      put "." after tDone["text"]
+      return tDone
+   end if
+   put ", on" && xtbTold(xtbCurrentCard(pStack), pUnread) & "." after tDone["text"]
+   if xtbCurrentCard(pStack) is not tWasOn then
+      put " It went to that card with messages locked, so none of its own handlers (closeCard, openCard) ran." after tDone["text"]
+   end if
+   return tDone
+end xtbShowWindow
+
+-- Selects the controls with the ids pIds (one per line) of the card pCard,
+-- which is shown, as the IDE does when the user clicks them: they get
+-- handles, and the Inspector follows. An array: "ok", "text" (pUnread is
+-- xtbTold's) and "count".
+private function xtbShowSelected pIds, pCard, pUnread
+   local tDone, tId, tControl, tControls, tNames, tNoIDE, tPlain, tOldLock, tError
+   put true into tPlain
+   repeat for each line tId in pIds
+      put xtbOnCard(tId, pCard) into tControl
+      if not xtaIsPlainId(tControl) then
+         put false into tPlain
+      end if
+      put tControl & return after tControls
+      put xtbTold(tControl, pUnread) & ", " after tNames
+   end repeat
+   delete the last char of tControls
+   delete char -2 to -1 of tNames
+   put false into tNoIDE
+   -- (the IDE's handler makes a statement of them, which it runs)
+   if tPlain then
+      try
+         revIDESelectObjects tControls
+      catch tError
+         put true into tNoIDE
+      end try
+   end if
+   if not xtbIsSelected(tControls) then
+      put the lockMessages into tOldLock
+      lock messages
+      try
+         select empty
+         repeat for each line tControl in tControls
+            set the selected of tControl to true
+         end repeat
+      catch tError
+      end try
+      set the lockMessages to tOldLock
+      xtbTellIDE "ideSelectedObjectChanged"
+   end if
+   put xtbIsSelected(tControls) into tDone["ok"]
+   if tDone["ok"] then
+      put "Selected for the user:" && tNames & "." into tDone["text"]
+      if tNoIDE then
+         put " (There is no IDE here whose Inspector would follow.)" after tDone["text"]
+      end if
+   else
+      put "The IDE did not select" && tNames & "." into tDone["text"]
+   end if
+   if the number of lines of pIds is 1 then
+      put "1 control" into tDone["count"]
+   else
+      put the number of lines of pIds && "controls" into tDone["count"]
+   end if
+   return tDone
+end xtbShowSelected
+
+-- True when what is selected now is pObjects (long ids, one per line), all
+-- of it and nothing else
+private function xtbIsSelected pObjects
+   local tLine, tCount, tError
+   put 0 into tCount
+   repeat for each line tLine in the selectedObjects
+      add 1 to tCount
+      try
+         if the long id of tLine is not among the lines of pObjects then
+            return false
+         end if
+      catch tError
+         return false
+      end try
+   end repeat
+   return tCount is the number of lines of pObjects
+end xtbIsSelected
+
+-- True where there is the IDE's Script Editor, which its libraries answer
+-- for: not in an engine without the IDE
+private function xtbHasScriptEditor pObject
+   local tError
+   try
+      get revScriptEditor(pObject)
+   catch tError
+      return false
+   end try
+   return true
+end xtbHasScriptEditor
+
+-- True when the user has the IDE give scripts to an editor outside it (a
+-- preference of OXT-Beyond's). No tool has it do so: it starts a program,
+-- asks which when none is chosen, and writes the script over the copy of
+-- it that the user may be changing there.
+private function xtbHasOutsideEditor
+   local tOutside, tError
+   if xtbStackNamedInMemory("revPreferences", false) is empty then
+      return false
+   end if
+   try
+      put the cExternalScriptEditor of stack "revPreferences" into tOutside
+   catch tError
+   end try
+   return tOutside is true
+end xtbHasOutsideEditor
+
+-- Opens the script of pObject in the Script Editor, at its line pLine when
+-- that is given (where its handler pHandler begins, when that is): in the
+-- window the user has open for scripts, where the IDE does so. An array:
+-- "ok" and "text" (pUnread is xtbTold's). What the user has typed there and
+-- not applied stays: the editor keeps the text of each script it holds.
+private function xtbShowScript pObject, pLine, pHandler, pUnread
+   local tDone, tWhat, tEditor, tUntil, tError, tFailed, tUnapplied, tText, tFound, tNames, tMark
+   put false into tDone["ok"]
+   put "the script of" && xtbTold(pObject, pUnread) into tWhat
+   try
+      revIDEEditScriptOfObject pObject
+   catch tError
+      put true into tFailed
+   end try
+   if tFailed is true then
+      put "The Script Editor did not open" && tWhat & ":" && xtbErrorMessage(tError) into tDone["text"]
+      return tDone
+   end if
+   -- A new window of the editor's gets its script a few messages later
+   put the milliseconds + kEditorWait into tUntil
+   repeat
+      put xtbEditorWith(pObject) into tEditor
+      if tEditor is not empty or the milliseconds > tUntil then
+         exit repeat
+      end if
+      wait kEditorLook milliseconds with messages
+   end repeat
+   if tEditor is empty then
+      put "The Script Editor did not show" && tWhat && "in time." into tDone["text"]
+      return tDone
+   end if
+   put xtbIsUnapplied(tEditor, pObject) into tUnapplied
+   if tUnapplied and pHandler is not empty then
+      -- Where the handler is in the text the user is changing
+      try
+         dispatch function "revSEGetScript" to stack tEditor
+         put the result into tText
+         put xtbHandlerLineIn(tText, pHandler, tNames) into tFound
+      catch tError
+      end try
+      if tFound is not empty then
+         put tFound into pLine
+      end if
+   end if
+   put "The Script Editor shows" && tWhat into tDone["text"]
+   if pLine is not empty then
+      put "true" into tMark
+      try
+         send "revSEGoExecutionPoint pObject, pLine, tMark" to stack tEditor
+      catch tError
+         put true into tFailed
+      end try
+      if tFailed is true then
+         put ", but did not go to line" && pLine after tDone["text"]
+      else if pHandler is not empty then
+         put ", at its handler" && pHandler after tDone["text"]
+         if pUnread is not true then
+            put " (line" && pLine & ")" after tDone["text"]
+         end if
+      else
+         put ", at line" && pLine after tDone["text"]
+      end if
+   end if
+   put "." after tDone["text"]
+   if tUnapplied then
+      put " It holds changes that the user has not applied. They are as the user left them, and its lines may not be those of the script as it was last applied." after tDone["text"]
+   end if
+   put (tFailed is not true) into tDone["ok"]
+   return tDone
+end xtbShowScript
+
+-- The name of the Script Editor's window that shows the script of pObject
+-- now, or empty
+private function xtbEditorWith pObject
+   local tEditor, tShown, tError
+   try
+      put revScriptEditor(pObject) into tEditor
+      if tEditor is empty then
+         return empty
+      end if
+      send "revSEGetCurrentObject" to stack tEditor
+      put the result into tShown
+      if tShown is not empty and there is a tShown then
+         if the long id of tShown is the long id of pObject then
+            return tEditor
+         end if
+      end if
+   catch tError
+   end try
+   return empty
+end xtbEditorWith
+
+-- True when the Script Editor's window pEditor holds changes to the script
+-- of pObject that are not applied
+private function xtbIsUnapplied pEditor, pObject
+   local tLine, tSure
+   repeat for each line tLine in xtbUnappliedIn(pEditor, tSure)
+      if there is a tLine then
+         if the long id of tLine is the long id of pObject then
+            return true
+         end if
+      end if
+   end repeat
+   return false
+end xtbIsUnapplied
+
+-- The objects whose scripts the user changed in the Script Editor's window
+-- pEditor and has not applied, one per line; rSure is false when the editor
+-- does not say (another IDE's). The editor's own list leaves out a script
+-- that does not compile as it stands, which a script that is being written
+-- often does not: of the others it holds, the editor is asked one by one.
+private function xtbUnappliedIn pEditor, @rSure
+   local tChanged, tHeld, tLine, tDirty, tError
+   put false into rSure
+   try
+      send "revSEGetModifiedObjects" to stack pEditor
+      put the result into tChanged
+      send "listTabs" to group "Script Tabs" of stack pEditor
+      put the result into tHeld
+      repeat for each line tLine in tHeld
+         if tLine is among the lines of tChanged then
+            next repeat
+         end if
+         dispatch "getDirty" to group "Editor" of stack pEditor with tLine
+         put the result into tDirty
+         if tDirty is true then
+            put return & tLine after tChanged
+         end if
+      end repeat
+      put true into rSure
+   catch tError
+   end try
+   return tChanged
+end xtbUnappliedIn
+
+-- An object as the model is told of it: as xtbNamed has it, or, with
+-- pUnread true (the user has not let the model read its stack), by its id
+-- alone: the control with the id 1004. A stack keeps its name.
+private function xtbTold pObject, pUnread
+   local tId
+   put the long id of pObject into tId
+   if pUnread is not true or word 1 of tId is "stack" then
+      return xtbNamed(pObject)
+   end if
+   if word 1 of tId is "card" then
+      return "the card with the id" && the short id of pObject
+   end if
+   return "the control with the id" && the short id of pObject
+end xtbTold
+
+-- An object as the user would name it, with its id: the button "Go" (id
+-- 1004), or, with pNoId true, without it. (A stack imported from HyperCard
+-- names its controls as HyperCard did: the card button "Go".)
+private function xtbNamed pObject, pNoId
+   local tName, tAt
+   put the name of pObject into tName
+   put offset(quote, tName) into tAt
+   if tAt is 0 then
+      return "the" && tName
+   end if
+   put "the" && char 1 to tAt - 2 of tName && quote & the short name of pObject & quote into tName
+   if word 2 of tName is not "stack" and pNoId is not true then
+      put " (id" && the short id of pObject & ")" after tName
+   end if
+   return tName
+end xtbNamed
+
+--------------------------------------------------------------------------------
+-- One change of a batch
 
 -- One change, checked: an array as xtaBuildApply takes it, with "problem"
 -- when it cannot be made. xRefs has, by ref, the objects the changes
@@ -1083,7 +2652,7 @@ private command xtbPlanCreate pNode, pIndex, @xPlan, @xRefs, @xChange
       put tRect into xChange["rect"]
    end if
 
-   xtbPlanValues pNode, tType, xChange
+   xtbPlanValues pNode, tType, xChange, xPlan
    if xChange["problem"] is not empty then
       exit xtbPlanCreate
    end if
@@ -1163,8 +2732,9 @@ end xtbPlanContainer
 -- library reads them, so they are no properties of the engine's.
 constant kTableProperties = "basicTableObject,cellEdit,cellFormat,maxColumnCount"
 
--- The properties, custom properties and script of a change, checked
-private command xtbPlanValues pNode, pType, @xChange
+-- The properties, custom properties and script of a change of the batch
+-- pPlan, checked
+private command xtbPlanValues pNode, pType, @xChange, pPlan
    local tNames, tNode, tIndex, tRawName, tName, tCount, tScript, tCounts, tCheck, tLine
    local tTable, tOwn, tProblem
    put the propertyNames into tNames
@@ -1227,6 +2797,12 @@ private command xtbPlanValues pNode, pType, @xChange
                exit xtbPlanValues
             end if
          end if
+         if tName is among the items of "behavior,parentScript" then
+            put xtbBehaviorProblem(xtbValue(tNode["members"][tRawName])) into xChange["problem"]
+            if xChange["problem"] is not empty then
+               exit xtbPlanValues
+            end if
+         end if
          add 1 to tCount
          put tName into xChange["properties"][tCount]["name"]
          put xtbValue(tNode["members"][tRawName]) into xChange["properties"][tCount]["value"]
@@ -1272,7 +2848,7 @@ private command xtbPlanValues pNode, pType, @xChange
       replace numToChar(13) with return in tScript
       if sCompileOnly is true then
          -- A script from a file of the user's: taken when the engine takes it
-         put xtaCompileProblem(tScript) into tLine
+         put xtaCompileProblem(tScript, pPlan["stack"]) into tLine
          if tLine is not empty then
             put "its script does not compile:" & return & "  - " & tLine into xChange["problem"]
             exit xtbPlanValues
@@ -1284,7 +2860,7 @@ private command xtbPlanValues pNode, pType, @xChange
                   into xChange["problem"]
             exit xtbPlanValues
          end if
-         put xtaCheckScript(tScript, empty) into tCheck
+         put xtaCheckScript(tScript, empty, pPlan["stack"]) into tCheck
          if tCheck["ok"] is not true then
             put "its script does not compile:" into xChange["problem"]
             repeat for each line tLine in tCheck["issues"]
@@ -1363,7 +2939,7 @@ private command xtbPlanSet pNode, @xPlan, @xRefs, @xChange
       put "there is nothing to set: give properties, custom_properties or script" into xChange["problem"]
       exit xtbPlanSet
    end if
-   xtbPlanValues pNode, xChange["objectType"], xChange
+   xtbPlanValues pNode, xChange["objectType"], xChange, xPlan
    if xChange["problem"] is not empty then
       exit xtbPlanSet
    end if
@@ -2681,6 +4257,33 @@ private command xtbSetValues pObject, pChange, pStack, pRefs
    end if
 end xtbSetValues
 
+-- What is wrong with pValue as a behavior, or empty. The engine reads the
+-- text as a reference, and works out what is in it: stack the value of "f()"
+-- calls f. A model may have it from a stack that somebody else made. So it
+-- is a reference with nothing to work out, of the kinds of objects, their
+-- ids, numbers and names in quotes, or none; and its stack is in memory: the
+-- engine would load the file of one that is not, which the user is asked
+-- about.
+private function xtbBehaviorProblem pValue
+   local tKind, tPart, tStack, tText
+   if pValue is an array or word 1 to -1 of pValue is empty then
+      return empty
+   end if
+   put "(?:(?:card|cd|background|bkgnd|bg)\s+)?(?:stack|card|cd|background|bkgnd|bg|group|grp|button|btn)" into tKind
+   put "(?:" & tKind & "\s+(?:id\s+)?(?:[0-9]+|" & quote & "[^\r\n" & quote & "]*" & quote & ")|(?:this|the current)\s+(?:stack|card|cd))" into tPart
+   if not matchText(pValue, "(?i)^\s*" & tPart & "(?:\s+(?:of|in)\s+" & tPart & ")*\s*\z") then
+      return "the behavior" && quote & xtbShort(pValue) & quote && "is not a reference to an object that these tools take. Give the long id of a button or a stack, as " & \
+            "read_stack does (button id 1003 of card id 1002 of stack" && quote & "Name" & quote & "), or an object with ref (one made earlier in the batch) or id (one in the stack)"
+   end if
+   if matchText(pValue, "(?i)stack\s+(" & quote & "[^" & quote & "]*" & quote & ")\s*\z", tStack) then
+      put char 2 to -2 of tStack into tText
+      if tText is not empty and xtbStackInMemory(tText) is empty and xtbStackOfFile(xtbRealPath(tText)) is empty then
+         return "the stack" && tStack && "of the behavior is not in memory: open it first (open_stack), then set the behavior; an object made in the same batch is given with ref"
+      end if
+   end if
+   return empty
+end xtbBehaviorProblem
+
 -- True for a behavior given as an object, {"ref": "b"} or {"id": 1010},
 -- and not as text: it names an object of the batch or of the stack, as a
 -- change names the object it is about. (A ref as plain text, "b", was
@@ -3275,6 +4878,9 @@ end xtbRenamedRef
 -- could not be undone because their checkpoints were gone, one per line:
 -- they are not among "undone". Asked for such a run itself, nothing is
 -- undone: what came after it would only go to make way for it.
+-- With pForce "plan", nothing is undone either way: "entries" and "count"
+-- are what would be, and "changed" what the user changed of it, or empty,
+-- for a caller that asks before it undoes anything.
 function xtaBuildUndo pEntry, pForce
    local tResult, tList, tIndex, tMain
    if pEntry is an integer then
@@ -3376,7 +4982,7 @@ private function xtbUndoEntries pList, pForce
    end if
    if pForce is not true then
       put xtbChangedSince(tChecked) into tChanged
-      if tChanged is not empty then
+      if tChanged is not empty or pForce is "plan" then
          delete the last char of tChanged
          put tChanged into tResult["changed"]
          put xtbWithGivenUpRuns(tChecked) into tResult["entries"]
@@ -3712,9 +5318,7 @@ private command xtbRebindBehaviors
       end if
       put true into tDone[tMain]
       put tMain & return into tStacks
-      repeat for each line tSub in the substacks of tMain
-         put the long id of stack tSub of tMain & return after tStacks
-      end repeat
+      put xtaSubstacks(tMain) after tStacks
       repeat for each line tIn in tStacks
          put tIn & return into tObjects
          repeat with tCard = 1 to the number of cards of tIn
@@ -3725,7 +5329,7 @@ private command xtbRebindBehaviors
          end repeat
          repeat for each line tObject in tObjects
             put the behavior of tObject into tBehavior
-            if tBehavior is empty or word 2 of tBehavior is not "id" then
+            if tBehavior is empty or word 2 of tBehavior is not "id" or not xtaIsPlainId(tBehavior) then
                next repeat
             end if
             repeat for each key tFrom in sPutBack
@@ -3802,7 +5406,7 @@ end xtbSnapshot
 -- that changed with them. pExtras: what the change set that a snapshot
 -- does not hold (xtbKeepExtras), as it was before, by name
 private command xtbRestore pObject, pSnap, pNames, pExtras, pWindow
-   local tIndex, tName, tNow, tOldRelayer, tSet, tError, tIsControl, tScriptKept, tIsStack, tWindowNow
+   local tIndex, tName, tNow, tOldRelayer, tSet, tError, tIsControl, tScriptKept, tIsStack, tWindowNow, tBehaviorKept
    set the caseSensitive to true
    -- (before anything else of the stack is put back: its minWidth, for
    -- one, would resize the window)
@@ -3853,6 +5457,9 @@ private command xtbRestore pObject, pSnap, pNames, pExtras, pWindow
          next repeat
       end if
       if tName is among the keys of pSnap["properties"] then
+         if xtbIsOddBehavior(tName, pSnap["properties"][tName]) then
+            next repeat
+         end if
          try
             if tName is "layer" and tIsControl then
                xtbSetLayer pObject, pSnap["properties"][tName], pSnap["group"]
@@ -3883,6 +5490,10 @@ private command xtbRestore pObject, pSnap, pNames, pExtras, pWindow
          next repeat
       end if
       if xtbValueText(tNow[tName]) is not xtbValueText(pSnap["properties"][tName]) then
+         if xtbIsOddBehavior(tName, pSnap["properties"][tName]) then
+            put true into tBehaviorKept
+            next repeat
+         end if
          try
             if tName is "layer" and tIsControl then
                xtbSetLayer pObject, pSnap["properties"][tName], pSnap["group"]
@@ -3900,7 +5511,19 @@ private command xtbRestore pObject, pSnap, pNames, pExtras, pWindow
    if tScriptKept then
       throw "the script of" && xtbLabel(pObject) && "is running, so it was not put back (the rest of that change was): stop it, then undo again"
    end if
+   if tBehaviorKept is true then
+      throw "the behavior of" && xtbLabel(pObject) && "was not put back (the rest of that change was): the name of the stack it is in has a quotation mark or " & \
+            "a line break in it, and the engine would run what comes after it"
+   end if
 end xtbRestore
+
+-- True when pValue is a behavior, as the property pName keeps it, whose
+-- text names something else than it seems to (the core's xtaIsPlainId): it
+-- is not set, since the engine reads it as it does
+private function xtbIsOddBehavior pName, pValue
+   set the caseSensitive to false
+   return pName is among the items of "behavior,parentScript" and pValue is not empty and not xtaIsPlainId(pValue)
+end xtbIsOddBehavior
 
 -- Puts the window of pStack back where it was before a batch, and to its
 -- size then (pBefore, its rect). The window is the user's to move and
@@ -4384,10 +6007,26 @@ private function xtbBeforePrints pMain
    return tPrints
 end xtbBeforePrints
 
--- A digest of how the main stack of pStack is, with its substacks
+-- A digest of how the main stack of pStack is, with its substacks. With a
+-- substack that is not looked at (the core's xtaSubstacks) it is not known
+-- whether all is the same: then no two are, so that a run counts as one
+-- that changed the stack, and can be undone.
 private function xtbDumpPrint pStack
-   return base64Encode(md5Digest(textEncode(xtaStackDump(pStack), "UTF-8")))
+   return base64Encode(md5Digest(textEncode(xtaStackDump(pStack) & xtbNotLookedAt(xtbMainStackOf(pStack)), "UTF-8")))
 end xtbDumpPrint
+
+-- How often xtbNotLookedAt gave a text
+local sNotLookedAt
+
+-- Text that is another each time when the main stack pMain has a substack
+-- that is not looked at, else empty
+private function xtbNotLookedAt pMain
+   if xtaSubstacksLeftOut(pMain) is empty then
+      return empty
+   end if
+   add 1 to sNotLookedAt
+   return "not known" && sNotLookedAt && the milliseconds
+end xtbNotLookedAt
 
 -- A digest of how pObject is, and all it holds. A main stack holds its
 -- substacks too: undoing a run takes the whole file back, and undoing the
@@ -4399,9 +6038,10 @@ private function xtbPrint pObject
    put xtbStateText(pObject, true, false) into tText
    if word 1 of pObject is "stack" then
       if the owner of pObject is empty then
-         repeat for each line tSub in the substacks of pObject
-            put xtbStateText(the long id of stack tSub of pObject, true, false) after tText
+         repeat for each line tSub in xtaSubstacks(the long id of pObject)
+            put xtbStateText(tSub, true, false) after tText
          end repeat
+         put xtbNotLookedAt(the long id of pObject) after tText
       end if
    else if word 1 of pObject is not "card" then
       -- A control of a background, or a background: what it holds on
@@ -4411,6 +6051,86 @@ private function xtbPrint pObject
    put md5Digest(textEncode(tText, "UTF-8")) into tDigest
    return base64Encode(tDigest)
 end xtbPrint
+
+-- The most cards and controls of a stack that xtaStackPrint reads
+constant kMaxPrintCards = 50
+constant kMaxPrintControls = 200
+
+-- A digest of how the main stack of pStack is, with its substacks: the same
+-- text later means that nothing in it was changed meanwhile (where its
+-- windows are and how far things are scrolled is left out). Empty for one
+-- of more cards or controls than are read quickly, and for one with a name
+-- that does not read back (xtaIsPlainId, or a substack's that is a number):
+-- of these it is not known. For the bridge's close_stack.
+function xtaStackPrint pStack
+   local tPrint, tError
+   try
+      put xtbStackPrint(pStack) into tPrint
+   catch tError
+   end try
+   return tPrint
+end xtaStackPrint
+
+private function xtbStackPrint pStack
+   local tMain, tStacks, tStack, tSub, tCards, tControls, tIndex
+   put xtbMainStackOf(pStack) into tMain
+   if not xtaIsPlainId("stack" && quote & the short name of tMain & quote) or xtaSubstacksLeftOut(tMain) is not empty then
+      return empty
+   end if
+   put tMain & return & xtaSubstacks(tMain) into tStacks
+   put 0 into tCards
+   put 0 into tControls
+   repeat for each line tStack in tStacks
+      add the number of cards of tStack to tCards
+      if tCards > kMaxPrintCards then
+         return empty
+      end if
+      repeat with tIndex = 1 to the number of cards of tStack
+         add the number of controls of card tIndex of tStack to tControls
+      end repeat
+      if tControls > kMaxPrintControls then
+         return empty
+      end if
+   end repeat
+   return xtbPrint(tMain)
+end xtbStackPrint
+
+-- The objects of the main stack of pStack, and of its substacks, to whose
+-- scripts a window of the Script Editor holds changes that the user has not
+-- applied: long ids, one per line. rSure is false when there may be others
+-- (no IDE, one that does not say, or scripts that go to an editor outside
+-- it).
+function xtaUnappliedScripts pStack, @rSure
+   local tMain, tEditors, tEditor, tChanged, tLine, tSure, tList, tError
+   put xtbMainStackOf(pStack) into tMain
+   put not xtbHasOutsideEditor() into rSure
+   try
+      put revListScriptEditors() into tEditors
+      repeat for each line tEditor in tEditors
+         put xtbUnappliedIn(tEditor, tSure) into tChanged
+         if tSure is false then
+            put false into rSure
+         end if
+         repeat for each line tLine in tChanged
+            if there is a tLine then
+               if xtbMainStackOf(xtbStackOf(tLine)) is tMain then
+                  put the long id of tLine & return after tList
+               end if
+            end if
+         end repeat
+      end repeat
+   catch tError
+      put false into rSure
+   end try
+   delete the last char of tList
+   return tList
+end xtaUnappliedScripts
+
+-- True when there are such scripts, or when there may be
+function xtaHasUnappliedScripts pStack
+   local tSure
+   return xtaUnappliedScripts(pStack, tSure) is not empty or tSure is false
+end xtaHasUnappliedScripts
 
 --------------------------------------------------------------------------------
 -- A stack as text
@@ -4422,17 +6142,18 @@ end xtbPrint
 -- id, which is the engine's count of the ids it gave, and what changes
 -- while nobody changes the object: which button the keyboard is on, and
 -- the frame an animated picture has come to. Unless pAll, so is how the
--- user looks at it: where a stack's window is, and how far a field or a
--- group is scrolled.
+-- user looks at it: where a stack's window is, how far a field or a group
+-- is scrolled, and where in its script the Script Editor was.
 
--- The main stack of pStack and its substacks, as text: two stacks that
--- are the same give the same text
+-- The main stack of pStack and its substacks (those that can be named:
+-- the core's xtaSubstacks), as text: two stacks that are the same give the
+-- same text
 function xtaStackDump pStack
    local tMain, tText, tSub
    put xtbMainStackOf(pStack) into tMain
    put xtbStateText(tMain, true, true) into tText
-   repeat for each line tSub in the substacks of tMain
-      put xtbStateText(the long id of stack tSub of tMain, true, true) after tText
+   repeat for each line tSub in xtaSubstacks(tMain)
+      put xtbStateText(tSub, true, true) after tText
    end repeat
    return tText
 end xtaStackDump
@@ -4473,7 +6194,18 @@ private function xtbStateText pObject, pDeep, pAll
    put "  (script)=" & xtbValueText(the script of pObject) & return after tText
    put "  (custom)=" & xtbValueText(the customProperties of pObject) & return after tText
    repeat for each line tSet in the customPropertySets of pObject
-      put "  (custom " & tSet & ")=" & xtbValueText(the customProperties[tSet] of pObject) & return after tText
+      put the customProperties[tSet] of pObject into tCustom
+      if tSet is "cREVGeneral" and not pAll then
+         -- (The Script Editor keeps here where the user was in the script.
+         -- Undo then asked about an object whose script they had only
+         -- looked at, as changed since.)
+         delete variable tCustom["scripteditorvscroll"]
+         delete variable tCustom["scripteditorselection"]
+         if the keys of tCustom is empty then
+            next repeat
+         end if
+      end if
+      put "  (custom " & tSet & ")=" & xtbValueText(tCustom) & return after tText
    end repeat
    -- A widget's own properties are in none of those, so Undo did not see
    -- that the user had set one, nor that a run had. Its state as the
@@ -4873,8 +6605,8 @@ private function xtbWindowsOf pMain
    put the mode of pMain into tWindows["main"]["mode"]
    put the rect of pMain into tWindows["main"]["rect"]
    put the id of this card of pMain into tWindows["main"]["card"]
-   repeat for each line tSub in the substacks of pMain
-      put the long id of stack tSub of pMain into tStack
+   repeat for each line tStack in xtaSubstacks(pMain)
+      put the short name of tStack into tSub
       put the mode of tStack into tWindows["subs"][tSub]["mode"]
       put the rect of tStack into tWindows["subs"][tSub]["rect"]
       put the id of this card of tStack into tWindows["subs"][tSub]["card"]
@@ -5390,7 +7122,11 @@ private function xtbChainAnswers pObject, pName, pLetter, pMain, pPrivateToo
       if the behavior of tScript is empty then
          return tAnswer
       end if
-      put the long id of the behavior of tScript into tScript
+      put xtaBehaviorOf(tScript) into tScript
+      if tScript is empty then
+         -- (its stack has a name that does not read back)
+         return "other"
+      end if
    end repeat
    return "other"
 end xtbChainAnswers
@@ -5454,12 +7190,8 @@ end xtbBeyondAnswers
 -- message does not reach it.
 private function xtbOwnHandlers pMain
    local tOwn, tStacks, tStack, tCard, tCards, tControl, tControls, tSeen, tId
-   put pMain into tStacks
-   repeat for each line tStack in the substacks of pMain
-      put return & "stack" && quote & tStack & quote && "of" && pMain after tStacks
-   end repeat
+   put the long id of pMain & return & xtaSubstacks(the long id of pMain) into tStacks
    repeat for each line tStack in tStacks
-      put the long id of tStack into tStack
       xtbAddHandlers tStack, pMain, tOwn
       put empty into tSeen
       put the number of cards of tStack into tCards
@@ -5490,10 +7222,10 @@ private command xtbAddHandlers pObject, pMain, @xOwn
             end if
          end repeat
       end if
-      if the behavior of pObject is empty then
+      put xtaBehaviorOf(pObject) into pObject
+      if pObject is empty then
          exit xtbAddHandlers
       end if
-      put the long id of the behavior of pObject into pObject
    end repeat
 end xtbAddHandlers
 
@@ -5985,7 +7717,10 @@ private function xtbWatchList pScan
    repeat for each line tName in the openStacks
       put empty into tRef
       try
-         put xtbMainStackOf(the long id of stack tName) into tRef
+         put xtaReadableStack(tName) into tRef
+         if tRef is not empty then
+            put xtbMainStackOf(tRef) into tRef
+         end if
       catch tError
          next repeat
       end try
@@ -6018,7 +7753,7 @@ end xtbWatchList
 -- "summary" (for the user) and of "text" (for the model).
 private command xtbSandboxWatchEnd pWatch, @xResult
    local tIndex, tGone, tStack, tOutcome, tError, tName, tTaken
-   local tUndo, tLost, tLostNoRoom, tLostText, tClosed, tMade, tText, tSummary
+   local tUndo, tLost, tLostNoRoom, tLostText, tClosed, tMade, tUnsure, tText, tSummary
    put pWatch["count"] + 0 into xResult["watched"]
    if xResult["watched"] is 0 then
       exit xtbSandboxWatchEnd
@@ -6057,6 +7792,9 @@ private command xtbSandboxWatchEnd pWatch, @xResult
          case "undo"
             put tOutcome["name"] & return after tUndo
             put tOutcome["entry"] & return after xResult["entries"]
+            if tOutcome["unsure"] is true then
+               put tOutcome["name"] & return after tUnsure
+            end if
             break
          case "lost"
             put tOutcome["name"] & return after tLost
@@ -6103,6 +7841,10 @@ private command xtbSandboxWatchEnd pWatch, @xResult
       else
          put return & "The run changed" && the number of lines of tUndo && "of the user's stacks:" && xtbQuotedList(tUndo) & \
                ". A checkpoint of each was saved before the run, so each change can be undone." after tText
+      end if
+      if tUnsure is not empty then
+         put return & "(It may have changed nothing in" && xtbQuotedList(tUnsure) & \
+               ": a substack there has a name that these tools cannot use, so it was not compared.)" after tText
       end if
       put ". It changed" && xtbStacksWord(tUndo) && xtbQuotedList(tUndo) after tSummary
    end if
@@ -6237,6 +7979,7 @@ private function xtbWatchedStackAfter pStack, pMains, pGone
       put xtbPrint(tEntry["stack"]) into tEntry["prints"][tEntry["stack"]]
       xtbTakeAfterPrints tEntry
       put "undo" into tOutcome["what"]
+      put (xtaSubstacksLeftOut(tRefNow) is not empty) into tOutcome["unsure"]
    end if
    put tEntry into sJournal[tEntry["number"]]
    put tEntry["number"] into tOutcome["entry"]
@@ -7458,10 +9201,10 @@ private function xtbPropHandlersElsewhere pMain
                put word 2 of tLine into tNames[toLower(word 2 of tLine)]
             end if
          end repeat
-         if the behavior of tScript is empty then
+         put xtaBehaviorOf(tScript) into tScript
+         if tScript is empty then
             exit repeat
          end if
-         put the long id of the behavior of tScript into tScript
       end repeat
    end repeat
    return tNames
@@ -7833,13 +9576,43 @@ private function xtbGivenName pObject
    return char (offset(quote, tName) + 1) to -2 of tName
 end xtbGivenName
 
+-- Tells the IDE that something in pStack, or in a stack it belongs to, was
+-- changed: closing it asks to save, and the Script Editor shows the scripts
+-- as they are now
 private command xtbMarkEdited pStack
    local tError
    try
       revIDESetEdited the short name of xtbMainStackOf(pStack)
    catch tError
    end try
+   xtbScriptEditorsFollow pStack
 end xtbMarkEdited
+
+-- The windows of the Script Editor show the scripts they hold of the main
+-- stack of pStack, and of its substacks, as they are now. They went on
+-- showing the old ones, and asked what to do when they next came to the
+-- front. Where the user has typed something that is not applied, the editor
+-- keeps that and asks then, as before; so does an editor that does not know
+-- this message (another IDE's).
+private command xtbScriptEditorsFollow pStack
+   local tMain, tEditors, tEditor, tObjects, tObject, tError
+   try
+      put xtbMainStackOf(pStack) into tMain
+      put revListScriptEditors() into tEditors
+      repeat for each line tEditor in tEditors
+         send "listTabs" to group "Script Tabs" of stack tEditor
+         put the result into tObjects
+         repeat for each line tObject in tObjects
+            if xtaIsPlainId(tObject) and there is a tObject then
+               if xtbMainStackOf(xtbStackOf(tObject)) is tMain then
+                  dispatch "revSEReloadTargetObject" to stack tEditor with tObject
+               end if
+            end if
+         end repeat
+      end repeat
+   catch tError
+   end try
+end xtbScriptEditorsFollow
 
 --------------------------------------------------------------------------------
 -- Objects
@@ -7884,9 +9657,11 @@ private function xtbMainStackOf pStack
 end xtbMainStackOf
 
 -- The long id of the card a control is on (as its long id says), or of a
--- card
+-- card. Of a stack that has just come from its file, the engine gives the
+-- long id of a control without a card, until something was asked of its
+-- card: the card is looked for then.
 private function xtbCardOf pObject
-   local tAt, tId, tStack
+   local tAt, tId, tStack, tCard
    put the long id of pObject into pObject
    if word 1 of pObject is "card" then
       return pObject
@@ -7895,8 +9670,26 @@ private function xtbCardOf pObject
    put char tAt + 1 to -1 of pObject into tId
    put word 3 of tId into tId
    put xtbStackOf(pObject) into tStack
+   if tAt is 0 then
+      put xtbCardWith(word 3 of pObject, tStack) into tCard
+      if tCard is not empty then
+         return tCard
+      end if
+   end if
    return the long id of card id tId of tStack
 end xtbCardOf
+
+-- The long id of the first card of pStack that the control with the id pId
+-- is on, or empty when it is on none (in a group that no card has)
+private function xtbCardWith pId, pStack
+   local tCardId
+   repeat for each line tCardId in the cardIds of pStack
+      if there is a control id pId of card id tCardId of pStack then
+         return the long id of card id tCardId of pStack
+      end if
+   end repeat
+   return empty
+end xtbCardWith
 
 -- The long id of a stack's current card
 private function xtbCurrentCard pStack
@@ -7993,7 +9786,15 @@ local sIDEFolders, sIDERevFolders, sIDEFoldersSet, sIDEFoldersSure
 --    (revIDEStackNameIsIDEStack: the libraries it loaded, its windows
 --    whose names do not begin with "rev"), or is a launcher that a
 --    plugin's package wrote (xtbIsPluginLauncher).
+--
+-- True, too, for a stack whose long id does not read back (the core's
+-- xtaIsPlainId): asking anything of it by that id could run what its name
+-- holds. What goes through the stacks in memory passes it over so, and
+-- what is asked for one by name says why it is not used (xtbOddName).
 function xtaBuildIsIDEStack pStack
+   if not xtaIsPlainId(pStack) then
+      return true
+   end if
    if xtbIsIDEStackItself(pStack) then
       return true
    end if

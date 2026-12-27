@@ -19,6 +19,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- OXT-Beyond: the warning signs in the window that shows a script's error:
 -- a yellow one for the last error, a grey one for those before it. They
 -- are drawn on white, and stood on a white square in the dark appearance.
+-- And its title: it had none, so its title bar showed its name inside the
+-- IDE.
 
 constant kStack = "OXTErrorWindowProbe"
 constant kYellow = 202696
@@ -108,3 +110,10 @@ on TestTheSigns
       close stack "revErrorDisplay"
    end repeat
 end TestTheSigns
+
+on TestItsTitle
+   __Fail
+   TestDiagnostic "the title is" && quote & the title of stack "revErrorDisplay" & quote
+   TestAssert "the window has a title of its own", the title of stack "revErrorDisplay" is "Script Error"
+   __CancelWaiting
+end TestItsTitle

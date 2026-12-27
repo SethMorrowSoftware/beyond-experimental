@@ -1,0 +1,76 @@
+# OXT-Beyond: the two small windows of the Menu Builder. In "Create a New
+# Menu Bar" three rows were cut off on macOS and Linux: "Menu Bar Nam",
+# "Menus" without its colon and "Move objects down to accommodate men". The
+# window is 58 points wider, and its fields begin where the labels end. In
+# both windows the menu of stacks and the buttons OK and Cancel are as high
+# as other dialogs' (they were 17 to 20 points, and a Mac's were cut off),
+# and OK and Cancel are alike.
+file: Toolset/palettes/revmenumanager.rev
+object: stack "revNewMenu"
+property: rect
+from: 368,165,656,436
+to: 368,165,714,438
+object: field id 1019 of card id 1002 of stack "revNewMenu"
+property: rect
+from: 7,5,108,25
+to: 7,6,131,26
+object: button id 1003 of card id 1002 of stack "revNewMenu"
+property: rect
+from: 110,7,280,24
+to: 133,5,339,28
+object: field id 1015 of card id 1002 of stack "revNewMenu"
+property: rect
+from: 7,28,108,48
+to: 7,31,131,51
+object: field id 1016 of card id 1002 of stack "revNewMenu"
+property: rect
+from: 110,29,280,49
+to: 133,32,339,52
+object: field id 1012 of card id 1002 of stack "revNewMenu"
+property: rect
+from: 7,53,56,71
+to: 7,56,131,76
+object: field id 1005 of card id 1002 of stack "revNewMenu"
+property: rect
+from: 7,73,280,194
+to: 7,76,339,197
+object: button id 1025 of card id 1002 of stack "revNewMenu"
+property: rect
+from: 7,199,286,222
+to: 7,202,339,225
+object: button id 1009 of card id 1002 of stack "revNewMenu"
+property: rect
+from: 209,244,279,262
+to: 269,240,339,264
+object: button id 1010 of card id 1002 of stack "revNewMenu"
+property: rect
+from: 129,243,199,263
+to: 192,240,262,264
+object: stack "revMenuDialog"
+property: rect
+from: 370,202,654,399
+to: 370,202,656,407
+object: field id 1009 of card id 1002 of stack "revMenuDialog"
+property: rect
+from: 6,1,277,32
+to: 6,1,279,22
+object: field id 1011 of card id 1002 of stack "revMenuDialog"
+property: rect
+from: 6,21,54,41
+to: 6,24,66,44
+object: button id 1010 of card id 1002 of stack "revMenuDialog"
+property: rect
+from: 67,22,279,39
+to: 67,22,279,45
+object: field id 1006 of card id 1002 of stack "revMenuDialog"
+property: rect
+from: 6,44,279,165
+to: 6,51,279,165
+object: button id 1008 of card id 1002 of stack "revMenuDialog"
+property: rect
+from: 204,173,274,191
+to: 209,172,279,196
+object: button id 1012 of card id 1002 of stack "revMenuDialog"
+property: rect
+from: 124,172,194,192
+to: 132,172,202,196

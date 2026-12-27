@@ -205,9 +205,9 @@ const INSTRUCTIONS = [
   'undo_changes, and look things up with lookup_dictionary rather than guess.',
   // The first 512 characters end here
   'ide_info says which IDE this is. read_stack gives an outline first, then cards or controls by',
-  'their ids; search_scripts finds text in scripts; look_at_card shows a card. A long script is read in parts with',
-  'read_script and changed in parts with edit_script. check_code compiles without running,',
-  'save_stack saves, list_changes lists what was changed or run.',
+  'their ids; search_scripts finds text in scripts; look_at_card shows a card. read_script reads a long script in',
+  'parts, and edit_script changes one in parts. check_code compiles without running,',
+  'save_stack saves, list_changes lists changes and runs.',
   'A change is made as soon as the user allows the tool here; OXT-Beyond asks the user itself before every run of code',
   '(showing it), before saving, and before undoing what they changed since. The user can turn that asking off for runs',
   'and saves (Stop Asking in OXT-Beyond, or set_asking, which asks them first); they then go ahead at once, so take the',
@@ -218,8 +218,9 @@ const INSTRUCTIONS = [
   'waiting or running after about forty seconds is answered that it is not done; it goes on, and',
   'pending_result gives what came of it: do not send it again. wait_until waits, with no code run, for a field or',
   'property to be as you say.',
-  'close_stack closes the test stacks you made. import_hypercard imports a HyperCard stack without running its scripts.',
-  'set_script_from_file sets a long script from a file. set_quiet turns the engine\'s',
+  'open_stack opens a stack file; show_in_ide shows the user a card or a script.',
+  'close_stack closes the test stacks you made. import_hypercard imports a HyperCard stack.',
+  'set_script_from_file sets a long script from a file. set_quiet turns the',
   'sounds off. restart_ide restarts OXT-Beyond.'
 ].join(' ');
 
@@ -632,9 +633,10 @@ const TOOLS = [
       'none of its handlers runs; its file, if it has one, stays as it is, and what was changed in it can no longer be ' +
       'undone. A stack your calls brought in (made with ' +
       'make_changes or by a run, or imported), never saved, and with no card or control that the user added, closes at once, ' +
-      'a copy kept in the temporary folder (text they typed in it, or a script they changed, is not noticed). Any other is closed only after the user says yes in ' +
-      'OXT-Beyond (unless they turned that asking off), and one with changes not saved is asked about always, since ' +
-      'they are lost.',
+      'a copy kept in the temporary folder (text they typed in it, or a script they changed, is not noticed). So does one that ' +
+      'open_stack opened without run_handlers, while nothing in it was changed and no script of it was shown in the Script ' +
+      'Editor since. Any other is closed only after the user says yes in OXT-Beyond (unless they turned that asking off), ' +
+      'and one with changes not saved, or a script not applied, is asked about always, since they are lost.',
     inputSchema: {
       type: 'object',
       properties: { stack: { type: 'string', description: 'The stack to close, by name, as list_stacks gives it' } },
@@ -733,6 +735,50 @@ const TOOLS = [
       }
     },
     annotations: READ_ONLY
+  },
+  {
+    name: 'open_stack',
+    title: 'Open a stack',
+    description: 'Opens a stack file of the user\'s in a window, to start from a project they have; one open already comes to ' +
+      'the front. Messages are locked as it opens, so its opening handlers do not run (its others can once it is open, as when ' +
+      'the user opens it), and it opens to be edited, with the pointer tool, whatever its ' +
+      'style. The user is asked once for each file first (unless they turned that asking off). From then on the other tools ' +
+      'work on it when no stack is named, until the user turns to another. The result gives its file, size, cards and ' +
+      'substacks, or says why it cannot be opened (a HyperCard stack: import_hypercard; one of the IDE\'s own; one whose name ' +
+      'another stack in memory has; one that brings native code, its externals, without run_handlers). With run_handlers true ' +
+      'its own preOpenStack, openStack and openCard run: that is code from the file, so the user is asked every time (unless ' +
+      'they turned that asking off), as before a run, and it is refused where run_code is.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'The full path of the stack file, on this computer, or the name of a stack in memory that has no window' },
+        run_handlers: { type: 'boolean', description: 'Also run the stack\'s own opening handlers, and native code it brings; without it, neither runs' }
+      },
+      required: ['path']
+    },
+    // (what run_handlers runs can do what a run can)
+    annotations: RUNS
+  },
+  {
+    name: 'show_in_ide',
+    title: 'Show the user something',
+    description: 'Shows the user what you mean, in OXT-Beyond: brings a stack\'s window to the front, goes to a card of it, ' +
+      'selects controls as the pointer tool does, or opens a script in the Script Editor, at a line or a handler. It goes ' +
+      'to the card with messages locked, so no openCard or closeCard runs. Nothing in the stack is changed, so the user is ' +
+      'not asked, and what they have not applied in the Script Editor stays. All ids are checked first: when one is wrong, ' +
+      'nothing is shown. It opens no stack file (open_stack does).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        stack: { type: 'string', description: 'The stack or substack, by name as list_stacks gives it; empty for the one the user is working on' },
+        card: { type: 'integer', description: 'The id of the card to go to' },
+        select: { type: 'array', items: { type: 'integer' }, maxItems: 100, description: 'The ids of the controls to select, all of one card, which is shown' },
+        script_of: { type: ['string', 'integer'], description: 'Whose script to open: the id of a card or a control, or the word stack for the stack\'s own' },
+        line: { type: 'integer', description: 'With script_of: the line to go to' },
+        handler: { type: 'string', description: 'With script_of: the handler to go to, by name, instead of a line' }
+      }
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
   }
 ];
 
@@ -2320,7 +2366,9 @@ const ALIASES = {
   run_code: { id: 'target', object: 'target', handler: 'handlers' },
   set_script_from_file: { target: 'id', object: 'id' },
   wait_until: { target: 'id', object: 'id' },
-  pending_result: { entry: 'request' }
+  pending_result: { entry: 'request' },
+  open_stack: { stack: 'path', file: 'path' },
+  show_in_ide: { ids: 'select' }
 };
 // A name that is another's only when its value can be that one's, as
 // OXT-Beyond takes it. Until 0.4.0 such a name was dropped and the call
@@ -2365,6 +2413,10 @@ const WHOLE_HANDLERS = (value, args) => {
     return !!ends && begun.has(ends[1].toLowerCase());
   });
 };
+// The path of open_stack, which is a text, and the select of show_in_ide,
+// which is a list of ids
+const A_TEXT = (value) => typeof value === 'string';
+const SOME_IDS = (value) => Array.isArray(value) && value.length > 0 && value.every(AN_ID);
 const ALIAS_WHEN = {
   read_stack: { target: AN_ID, object: AN_ID },
   read_script: { target: AN_ID, object: AN_ID, handlers: ONE_HANDLER },
@@ -2374,7 +2426,9 @@ const ALIAS_WHEN = {
   set_script_from_file: { target: AN_ID, object: AN_ID },
   wait_until: { target: AN_ID, object: AN_ID },
   // The number of a call, which begins at 1 too
-  pending_result: { entry: AN_ID }
+  pending_result: { entry: AN_ID },
+  open_stack: { stack: A_TEXT, file: A_TEXT },
+  show_in_ide: { ids: SOME_IDS }
 };
 // And in a change of make_changes that sets or deletes, where an object is
 // an id, the word stack, or the ref of an object that a change before it

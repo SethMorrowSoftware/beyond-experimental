@@ -4,13 +4,15 @@ script "stack_Message_Box_button_id_26750"
 -- Made from the stack by tools/oxt/stack-scripts.sh; the stack holds
 -- the script that runs, so change it there, not here.
 
-local lIcon,lRow
+local lIcon, lRow
+-- OXT-Beyond: the whole name; the field may have room for its start only
+local lName
 
 on FillInData pDataA, pRow
    local tBehavior
    local tFrontScript, tScriptLines
    
-   put item 1 of pDataA into field "control name" of me
+   put item 1 of pDataA into lName
    
    hide image "stack.png" of me
    hide image "button.png" of me
@@ -45,7 +47,7 @@ on LayoutControl pControlRect
    show image lIcon of me
    
    set the width of image lIcon of me to the formattedWidth of control lIcon of me
-   set the width of field "control name" of me to the formattedWidth of field "control name" of me
+   -- OXT-Beyond: (the name's width: below, when the numbers have their places)
    set the width of field "scriptLines" of me to the formattedWidth of field "scriptLines" of me
    set the width of field "behaviorScriptLines" of me to the formattedWidth of field "behaviorScriptLines" of me
    set the width of button "remove selected" of me to the formattedWidth of button "remove selected" of me
@@ -59,10 +61,14 @@ on LayoutControl pControlRect
    set the loc of field "scriptLines" of me to tLoc
    set the loc of field "behaviorScriptLines" of me to tLoc
    
-   set the left of field "control name" of me to item 1 of tLoc + tMargin
    set the right of button "remove selected" of me to item 3 of pControlRect - tMargin
-   set the right of field "scriptLines" of me to the left of button "remove selected" - the tPadding of me
+   set the right of field "scriptLines" of me to the left of button "remove selected" of me - tPadding
    set the right of field "behaviorScriptLines" of me to the left of field "scriptLines" of me - 2
+   -- OXT-Beyond: the name ends before the first of the two numbers
+   local tNumber
+   put "scriptLines" into tNumber
+   if the visible of field "behaviorScriptLines" of me then put "behaviorScriptLines" into tNumber
+   fitRowText the long id of field "control name" of me, lName, item 1 of tLoc + tMargin, the left of field tNumber of me
 end LayoutControl
 
 getProp dvRowControl
@@ -94,5 +100,5 @@ setProp dvHilite[pHiliteColor] pBoolean
 end dvHilite
 
 on mouseUp
-   scriptAction (the text of field "long id" of me), (the text of field "control name" of me)
+   scriptAction (the text of field "long id" of me), lName
 end mouseUp

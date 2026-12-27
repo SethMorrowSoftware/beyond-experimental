@@ -47,6 +47,13 @@ on checkMacCustIcon
       --
       set the hilite of button "customStackIcon" to false
       disable button "customStackIcon"
-      --
+      -- OXT-Beyond: no red bar where there is no Mac: nothing is wrong there
+      local tSign
+      repeat for each item tSign in "ismac,developerTools"
+         set the backgroundColor of button tSign of this card to empty
+         set the foregroundColor of button tSign of this card to empty
+         set the opaque of button tSign of this card to false
+         disable button tSign of this card
+      end repeat
    end if
 end checkMacCustIcon

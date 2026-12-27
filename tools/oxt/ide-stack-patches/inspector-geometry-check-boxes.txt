@@ -1,0 +1,27 @@
+# Property Inspector, Geometry: four check boxes were 14 points high, less
+# than their words need, so that the foot of each box and those of g, p
+# and y were cut off. They are 20 points high, about the same middle (the
+# first from the same top, which leaves the frame round them as it is).
+# The group of the two for the scrollbars grows first, by three points at
+# each end, which moves them up by those three (their from: has that).
+file: Toolset/palettes/inspector/editors/com.livecode.pi.geometry.livecode
+object: group id 1029 of card id 1003
+property: rect
+from: 43,296,233,338
+to: 43,293,233,341
+object: button id 1032 of card id 1003
+property: rect
+from: 26,278,222,292
+to: 26,278,222,298
+object: button id 1033 of card id 1003
+property: rect
+from: 26,353,156,367
+to: 26,348,156,368
+object: button id 1030 of card id 1003
+property: rect
+from: 47,297,229,311
+to: 47,297,229,317
+object: button id 1031 of card id 1003
+property: rect
+from: 47,317,173,331
+to: 47,317,173,337
