@@ -1,3 +1,4 @@
 - Hebrew and Arabic in fields: a click to the right of a line puts the insertion point at the start of the line, not into its middle, and so do the arrow keys when they come from a longer line (oxt-beyond/beyond-experimental-dev#NNN)
 - Hebrew and Arabic in fields: the box around text that was found is around that text; it went to the right edge of the field (oxt-beyond/beyond-experimental-dev#NNN)
 - Hebrew and Arabic in fields: `the formattedRect`, `the formattedLeft` and `the formattedWidth` of a part of the text say where it is drawn; the width was mostly 0 (oxt-beyond/beyond-experimental-dev#NNN)
+- Hebrew and Arabic in fields: a picture (`imageSource`) between such words is where the `formattedRect` says, and a click on its right half puts the insertion point before it (oxt-beyond/beyond-experimental-dev#NNN)

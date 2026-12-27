@@ -156,6 +156,58 @@ private function _Clicked pX, pLine
    return tChunk
 end _Clicked
 
+-- A picture in the text, as high as the line and red: between letters that go from
+-- right to left it goes that way too
+private command _PutPictureAt pChar
+   local tData
+   create image "Red"
+   set the rect of image "Red" to 0,0,30,26
+   repeat 30 * 26
+      put numToByte(0) & numToByte(255) & numToByte(0) & numToByte(0) after tData
+   end repeat
+   set the imageData of image "Red" to tData
+   hide image "Red"
+   set the imageSource of char pChar of field "Text" to the id of image "Red"
+end _PutPictureAt
+
+on TestRectOfAPicture
+   local tDirection, tText, tAt
+   repeat for each item tDirection in "ltr,rtl,auto"
+      repeat for each item tText in "w*w,w *,* w,ab*w,w* ab,ab * w"
+         _MakeField replaceText(tText, "w", sWord), tDirection
+         put offset("*", field "Text") into tAt
+         _PutPictureAt tAt
+         TestDiagnostic tDirection && quote & tText & quote
+         _CheckRect tAt, tAt
+         TestAssertIs "the picture has its width", \
+               the formattedWidth of char tAt of field "Text", 30
+         _CheckRect 1, the number of chars of field "Text"
+         delete stack "Places"
+      end repeat
+   end repeat
+end TestRectOfAPicture
+
+on TestClickOnAPicture
+   TestSkipIfNot "ui"
+   TestSkipIf "platform", "Web"
+
+   local tLeft
+   _MakeField sWord & "*" & sWord, "auto"
+   _PutPictureAt 6
+   go stack "Places"
+   put the formattedLeft of char 6 of field "Text" into tLeft
+   TestAssertIs "a click on its right half", _Clicked(tLeft + 22, 1), "before char 6"
+   TestAssertIs "a click on its left half", _Clicked(tLeft + 8, 1), "before char 7"
+   delete stack "Places"
+
+   _MakeField "ab*cd", "auto"
+   _PutPictureAt 3
+   go stack "Places"
+   put the formattedLeft of char 3 of field "Text" into tLeft
+   TestAssertIs "on its left half, in English", _Clicked(tLeft + 8, 1), "before char 3"
+   TestAssertIs "on its right half, in English", _Clicked(tLeft + 22, 1), "before char 4"
+end TestClickOnAPicture
+
 on TestClickBesideTheLine
    TestSkipIfNot "ui"
    TestSkipIf "platform", "Web"

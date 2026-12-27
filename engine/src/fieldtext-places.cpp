@@ -982,7 +982,9 @@ findex_t MCBlock::GetCursorIndex(coord_t x, Boolean chunk, Boolean last, bool mo
 	//   we replace is two bytes long
 	if (flags & F_HAS_IMAGE && atts->image != NULL)
     {
-		if (chunk || x < atts->image->getrect().width >> 1)
+		// OXT-Beyond: between letters that go from right to left, the place before the
+		//   picture is at its right side.
+		if (chunk || (x < atts->image->getrect().width >> 1) != is_rtl())
 			return m_index;
 		else
 			return m_index + 1;

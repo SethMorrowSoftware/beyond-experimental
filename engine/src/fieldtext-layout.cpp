@@ -1679,12 +1679,11 @@ coord_t MCBlock::getwidth(MCDC *dc, coord_t x)
 // OXT-Beyond: The width is measured when the block is laid out. A setting that needs no
 //   layout, such as a colour, closes the block and opens it again, and it was 0 from then
 //   on where only the text's place is asked for: a letter that goes from right to left
-//   was as far off as its block is wide (inherited from LiveCode).
+//   was as far off as its block is wide (inherited from LiveCode). So was a picture
+//   between such letters, whose block has the width of the picture and none of its own.
 coord_t MCBlock::gettextwidth()
 {
-	if (width == 0 && (flags & F_HAS_IMAGE) == 0)
-		width = getsubwidth(NULL, 0, m_index, m_size);
-	return width;
+	return getwidth(NULL, 0);
 }
 
 void MCBlock::reset()
