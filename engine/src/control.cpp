@@ -857,6 +857,12 @@ void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
 	// MW-2009-06-11: [[ Bitmap Effects ]] A control needs to be (partially)
 	//   redrawn if the dirty region touches it or one of its effects.
 	MCRectangle trect = MCU_intersect_rect(dirty, geteffectiverect());
+
+	// OXT-Beyond: an image can take another size now, and is drawn with that one
+	if (gettype() == CT_IMAGE && trect.width != 0 && trect.height != 0 &&
+		static_cast<MCImage *>(this) -> updaterect())
+		trect = MCU_intersect_rect(dirty, geteffectiverect());
+
 	if (trect.width != 0 && trect.height != 0)
 	{
 		dc->save();

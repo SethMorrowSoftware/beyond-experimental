@@ -545,6 +545,15 @@ public:
 	void flip_transform();
 	void apply_transform();
 
+	// OXT-Beyond: Gives an image whose size is not locked the size of its picture,
+	//   around the middle that it has. A turned one is turned after that.
+	void takepicturesize(uint32_t p_width, uint32_t p_height);
+
+	// OXT-Beyond: Gives the image the size that it is drawn with, and returns
+	//   whether it had another one. One that is turned gets it only when it is
+	//   drawn, after its lockLoc was set to false.
+	bool updaterect(void);
+
 	uint8_t getresizequality()
 	{
 		return resizequality;
@@ -780,6 +789,7 @@ public:
     
     virtual void SetBlendLevel(MCExecContext& ctxt, uinteger_t level);
 	virtual void SetInk(MCExecContext& ctxt, intenum_t ink);
+	virtual void SetLockLocation(MCExecContext& ctxt, bool setting);
     virtual void SetVisible(MCExecContext& ctxt, uinteger_t part, bool setting);
 };
 

@@ -111,10 +111,7 @@ void MCImage::drawme(MCDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, in
         bool t_printer = dc->gettype() == CONTEXT_TYPE_PRINTER;
         
         /* Update the transform - as necessary */
-        bool t_update = !((state & CS_SIZE) && (state & CS_EDITED));
-
-        if (t_update)
-            apply_transform();
+        updaterect();
     
 		if (m_rep->GetType() == kMCImageRepVector)
 		{

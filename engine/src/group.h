@@ -282,6 +282,7 @@ public:
     void GetCardProps(MCExecContext& ctxt, Properties which, uindex_t& r_count, MCStringRef*& r_list);
     void GetPropList(MCExecContext& ctxt, Properties which, uint32_t part_id, MCStringRef& r_props);
     
+    void UpdateBorder(void);
     void UpdateMargins(void);
 
 	////////// PROPERTY ACCESSORS

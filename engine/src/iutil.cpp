@@ -540,6 +540,34 @@ void MCCalculateRotatedGeometry(uint32_t p_width, uint32_t p_height, int32_t p_a
 	r_height = (uint32_t)ceil(p_width * fabs(t_sin) + p_height * fabs(t_cos));
 }
 
+// OXT-Beyond: A turned image that has the size of its turned picture goes where
+//   rotate_transform brings it back from. It went to the same middle, rounded in
+//   another way, so when one of the two sizes was odd and the other even the image
+//   ended a pixel beside: one with alwaysBuffer on moved each time its card was
+//   opened, and every one each time that its filename or its text was set.
+void MCImage::takepicturesize(uint32_t p_width, uint32_t p_height)
+{
+	uint32_t t_turned_width, t_turned_height;
+	MCCalculateRotatedGeometry(p_width, p_height, angle, t_turned_width, t_turned_height);
+
+	if (angle != 0 && t_turned_width == rect.width && t_turned_height == rect.height)
+	{
+		int2 t_diff;
+		t_diff = p_width - rect.width;
+		rect.x -= (t_diff >> 1) + (t_diff & 0x1 ? p_width & 1 : 0);
+		t_diff = p_height - rect.height;
+		rect.y -= (t_diff >> 1) + (t_diff & 0x1 ? p_height & 1 : 0);
+	}
+	else
+	{
+		rect.x += (rect.width - p_width) >> 1;
+		rect.y += (rect.height - p_height) >> 1;
+	}
+
+	rect.width = p_width;
+	rect.height = p_height;
+}
+
 void MCImage::rotate_transform(int32_t p_angle)
 {
 	uint32_t t_src_width = rect.width, t_src_height = rect.height;
@@ -1117,12 +1145,7 @@ void MCImage::resetimage()
 		if (t_width != rect.width || t_height != rect.height)
 		{
 			if ((flags & F_LOCK_LOCATION) == 0)
-			{
-				rect.x += (rect.width - t_width) >> 1;
-				rect.width = t_width;
-				rect.y += (rect.height - t_height) >> 1;
-				rect.height = t_height;
-			}
+				takepicturesize(t_width, t_height);
 		}
 
 		// MW-2011-09-12: [[ Redraw ]] If the rect has changed then notify the layer.

@@ -3138,6 +3138,10 @@ void MCObject::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_s
 	
 	bool t_unmap_font = TextPropertyMapFont();
 
+	MCNameRef t_font_name;
+	uint2 t_font_size, t_old_style, t_new_style;
+	getfontattsnew(t_font_name, t_font_size, t_old_style);
+
 	uint2 fontstyle;
 	fontstyle = p_style . style;
 
@@ -3160,6 +3164,13 @@ void MCObject::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_s
 	}
 
 	TextPropertyUnmapFont(t_unmap_font);
+
+	// OXT-Beyond: the lines below and through the text are not a matter of the
+	//   font, which can be the same one. The name of a graphic or a group was
+	//   seen with them only after something else had it drawn again.
+	getfontattsnew(t_font_name, t_font_size, t_new_style);
+	if (t_new_style != t_old_style)
+		t_redraw = true;
 	
 	if (t_redraw)
 		Redraw();
@@ -3266,6 +3277,9 @@ void MCObject::SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow)
 	{
 		shadowoffset = (int1)p_shadow . shadow;
 		flags |= F_SHADOW;
+		
+		// OXT-Beyond: (as for a shadow of true or false)
+		Redraw();
 	}	
 }
 

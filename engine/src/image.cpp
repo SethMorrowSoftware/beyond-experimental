@@ -1717,6 +1717,20 @@ void MCImage::apply_transform()
 	}
 }
 
+// OXT-Beyond: (from drawme, so that MCControl::redraw can ask for it before it
+//   decides what is drawn)
+bool MCImage::updaterect(void)
+{
+	if (m_rep == nil || ((state & CS_SIZE) && (state & CS_EDITED)))
+		return false;
+
+	MCRectangle t_old_rect;
+	t_old_rect = rect;
+	apply_transform();
+
+	return !MCU_equal_rect(rect, t_old_rect);
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 
 void MCImage::sourcerectchanged(MCRectangle p_new_rect)

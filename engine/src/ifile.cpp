@@ -212,12 +212,7 @@ void MCImage::openimage()
 		if (t_width != rect.width || t_height != rect.height)
 		{
 			if ((flags & F_LOCK_LOCATION) == 0)
-			{
-				rect.x += (rect.width - t_width) >> 1;
-				rect.width = t_width;
-				rect.y += (rect.height - t_height) >> 1;
-				rect.height = t_height;
-			}
+				takepicturesize(t_width, t_height);
 		}
 
 		// IM-2013-11-21: [[ Bug 11486 ]] Apply the transform now so the rect is adjusted for rotation.

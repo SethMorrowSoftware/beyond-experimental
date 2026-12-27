@@ -902,7 +902,15 @@ void MCImage::GetResizeQuality(MCExecContext& ctxt, intenum_t& r_quality)
 
 void MCImage::SetResizeQuality(MCExecContext& ctxt, intenum_t p_quality)
 {
+	if (resizequality == p_quality)
+		return;
+
 	resizequality = (uint1)p_quality;
+
+	// OXT-Beyond: the image, and what shows it as its icon, was seen with the
+	//   new quality only after something else had it drawn again.
+	Redraw();
+	notifyneeds(false);
 }
 
 void MCImage::GetPaintCompression(MCExecContext& ctxt, intenum_t& r_compression)
@@ -990,6 +998,36 @@ void MCImage::SetInk(MCExecContext& ctxt, intenum_t ink)
 {
     MCControl::SetInk(ctxt, ink);
     notifyneeds(false);
+}
+
+// OXT-Beyond: an image that is turned and let go of its size takes the size
+//   that its picture has, but does so when it is drawn next (updaterect), and
+//   only the place that it had was drawn then: it was seen cut off. The place
+//   that it will have is drawn too. (Its rect still changes when it always did.)
+void MCImage::SetLockLocation(MCExecContext& ctxt, bool setting)
+{
+	MCControl::SetLockLocation(ctxt, setting);
+
+	if (!opened || m_rep == nil)
+		return;
+
+	MCRectangle t_rect;
+	t_rect = rect;
+	bool t_has_transform;
+	t_has_transform = m_has_transform;
+	MCGAffineTransform t_transform;
+	t_transform = m_transform;
+
+	apply_transform();
+
+	MCRectangle t_next_rect;
+	t_next_rect = rect;
+	rect = t_rect;
+	m_has_transform = t_has_transform;
+	m_transform = t_transform;
+
+	if (!MCU_equal_rect(rect, t_next_rect))
+		layer_rectchanged(t_next_rect, true);
 }
 
 void MCImage::SetVisible(MCExecContext& ctxt, uinteger_t part, bool setting)

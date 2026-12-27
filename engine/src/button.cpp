@@ -3427,6 +3427,8 @@ void MCButton::setmenuhistory(int2 newline)
 		uindex_t t_ntabs;
 		t_ntabs = MCArrayGetCount(tabs);
 		uint2 oldline = menuhistory;
+		MCAutoStringRef t_old_label;
+		t_old_label = label;
 		setmenuhistoryprop(MCU_max(MCU_min(newline, (int2)t_ntabs), 1));
 		
         // SN-2014-09-03: [[ Bug 13328 ]] menupick should no be sent if there is a
@@ -3447,7 +3449,9 @@ void MCButton::setmenuhistory(int2 newline)
 		{
 			MCValueAssign(tabs, kMCEmptyArray);
 		}
-		if (menuhistory != oldline)
+		// OXT-Beyond: the label can be another one than that of the line which was
+		//   chosen before, when a script had set it. The button went on showing it.
+		if (menuhistory != oldline || !MCStringIsEqualTo(label, *t_old_label, kMCStringOptionCompareExact))
 		{
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 			layer_redrawall();

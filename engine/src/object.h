@@ -1443,7 +1443,7 @@ public:
 	void GetEffectivePatterns(MCExecContext& ctxt, MCStringRef& r_patterns);
 
 	void GetLockLocation(MCExecContext& ctxt, bool& r_setting);
-	void SetLockLocation(MCExecContext& ctxt, bool setting);
+	virtual void SetLockLocation(MCExecContext& ctxt, bool setting);
 
 	void GetTextHeight(MCExecContext& ctxt, uinteger_t*& r_height);
 	virtual void SetTextHeight(MCExecContext& ctxt, uinteger_t* height);

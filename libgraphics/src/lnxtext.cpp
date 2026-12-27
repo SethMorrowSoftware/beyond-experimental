@@ -654,6 +654,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 	}
 	
 	MCGIntegerRectangle t_bitmap_bounds;
+	MCGIntegerPoint t_text_origin;
 	if (t_success)
 	{
 		PangoRectangle t_pbounds;
@@ -672,6 +673,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 		t_device_clip = MCGContextGetDeviceClipBounds(self);
 
 		t_bitmap_bounds = MCGRectangleGetBounds(MCGRectangleIntersection(t_device_text_bounds, t_device_clip));
+		t_text_origin = MCGRectangleGetBounds(t_device_text_bounds).origin;
 		
 		if (t_bitmap_bounds.size.width == 0 || t_bitmap_bounds.size.height == 0)
 		{
@@ -721,6 +723,17 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
         SkPaint t_paint;
         if (MCGContextSetupFill(self, t_paint))
         {
+            // OXT-Beyond: a pattern or a gradient starts where the bitmap does, so
+            // text that was drawn again in part had another part of it. It starts
+            // where all of the text does.
+            if (t_paint.getShader() != nullptr &&
+                (t_text_origin.x != t_bitmap_bounds.origin.x || t_text_origin.y != t_bitmap_bounds.origin.y))
+            {
+                t_paint.setShader(t_paint.getShader()->makeWithLocalMatrix(
+                                SkMatrix::MakeTrans(t_text_origin.x - t_bitmap_bounds.origin.x,
+                                                    t_text_origin.y - t_bitmap_bounds.origin.y)));
+            }
+
             SkImageInfo t_info = SkImageInfo::MakeA8(t_bitmap_bounds.size.width, t_bitmap_bounds.size.height);
             
             SkBitmap t_bitmap;

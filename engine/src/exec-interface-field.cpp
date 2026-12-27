@@ -1414,6 +1414,12 @@ void MCField::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_st
 void MCField::SetBorderWidth(MCExecContext& ctxt, uinteger_t width)
 {
     MCObject::SetBorderWidth(ctxt, width);
+
+    // OXT-Beyond: the scrollbars lie inside the border. They stayed where they
+    //   were, over the border or away from it, until the field was opened again.
+    if (opened)
+        setsbrects();
+
     Redraw(true, textx, texty);
 }
 
