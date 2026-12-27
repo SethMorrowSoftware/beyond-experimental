@@ -37,6 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 
 #include "securemode.h"
+#include "engine-host.h"
 #include "exec.h"
 #include "files-settings.h"
 #include "util.h"
@@ -54,6 +55,7 @@ static uindex_t s_open_file_count;
 void MCFilesInitialize(void)
 {
 	MCFilesInitializeSettings();
+	MCprocesses.SetHost(MCEngineGetHost());
 	s_open_files = nil;
 	s_open_file_count = 0;
 }
