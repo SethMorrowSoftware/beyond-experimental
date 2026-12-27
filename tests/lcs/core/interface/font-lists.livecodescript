@@ -89,6 +89,9 @@ on TestTheFontSizes
    else if the platform is "Linux" then
       -- (a font made of pictures has its sizes)
       TestAssert "of a font", line 1 of tSizes is an integer
+   else if the platform is "Win32" and the environment ends with "command line" then
+      -- (on Windows an engine without windows knows no sizes)
+      TestAssertIs "of a font", tSizes, empty
    else
       TestAssertIs "of a font", tSizes, 0
    end if

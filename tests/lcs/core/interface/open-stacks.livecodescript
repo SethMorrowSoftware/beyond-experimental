@@ -102,15 +102,21 @@ private function _InAnotherEngine pWhat
 end _InAnotherEngine
 
 on TestTheTopStack
-   local tSaid
+   local tSaid, tOrders
    TestSkipIfNot "shell"
    TestSkipIf "standalone"
+   -- (on Windows a stack that opens is behind the palettes)
+   if the platform is "Win32" then
+      put "PM,PAM,QPMA,QPM" into tOrders
+   else
+      put "MP,AMP,MQAP,MQP" into tOrders
+   end if
    put _InAnotherEngine("all") into tSaid
    TestAssertIs "a palette, when there is nothing else", line 1 of tSaid, "a palette:P P"
-   TestAssertIs "a modeless stack before it", line 2 of tSaid, "a modeless stack too:MP M"
-   TestAssertIs "a toplevel stack before both", line 3 of tSaid, "a toplevel stack too:AMP A"
-   TestAssertIs "also when they are in front", line 4 of tSaid, "others in front of it:MQAP A"
-   TestAssertIs "then the modeless stack", line 5 of tSaid, "it closes:MQP M"
+   TestAssertIs "a modeless stack before it", line 2 of tSaid, "a modeless stack too:" & item 1 of tOrders && "M"
+   TestAssertIs "a toplevel stack before both", line 3 of tSaid, "a toplevel stack too:" & item 2 of tOrders && "A"
+   TestAssertIs "also when they are in front", line 4 of tSaid, "others in front of it:" & item 3 of tOrders && "A"
+   TestAssertIs "then the modeless stack", line 5 of tSaid, "it closes:" & item 4 of tOrders && "M"
    TestAssertIs "then the palette in front", line 6 of tSaid, "the modeless stack closes:QP Q"
    TestAssertIs "the last one stays it", line 7 of tSaid, "nothing is open: P"
 end TestTheTopStack
@@ -131,7 +137,11 @@ on TestWithANumber
          add 1 to tHowMany
       end if
    end repeat
-   TestAssertIs "each, from the front to the back", char 1 to 3 of tFound, "BPA"
+   if the platform is "Win32" then
+      TestAssertIs "each, from the front to the back", char 1 to 3 of tFound, "PBA"
+   else
+      TestAssertIs "each, from the front to the back", char 1 to 3 of tFound, "BPA"
+   end if
    TestAssertIs "all of them", tHowMany, tCount
    TestAssertIs "one more than there are", topStack(tCount + 1), empty
    TestAssertIs "the number 0 is the first", topStack(0), topStack(1)
