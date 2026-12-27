@@ -627,8 +627,7 @@ Parse_stat MCCustomProp::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	Symbol_type type;
 	const LT *te;
-	sp.next(type);
-	if (type != ST_ID || sp.lookup(SP_FACTOR, te) == PS_NORMAL)
+	if (sp.next(type) != PS_NORMAL || type != ST_ID || sp.lookup(SP_FACTOR, te) == PS_NORMAL)
 	{
 		sp.adderror(PE_DEFINE_INVALIDNAME);
 		return PS_ERROR;
