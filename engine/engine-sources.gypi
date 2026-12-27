@@ -1302,6 +1302,7 @@
 			'test/test_fontlist.cpp',
 			'test/test_textlayout.cpp',
 			'test/test_printer_settings.cpp',
+			'test/test_printed_drawing.cpp',
 			'test/test_variable.cpp',
 		],
 	},
