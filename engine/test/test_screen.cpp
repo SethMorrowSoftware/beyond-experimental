@@ -93,6 +93,7 @@ TEST_F(Screen, the_dispatcher_goes_after_what_was_deleted)
 	bool t_has_gone = false;
 	MCStack *t_stack = new NotingStack(&t_has_gone);
 	t_stack->setparent(MCdispatcher);
+	MCdispatcher->appendstack(t_stack);
 	MCDeletedObjectsEnterWait(true);
 	remove(t_stack);
 	MCDeletedObjectsDoDrain();
