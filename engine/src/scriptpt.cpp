@@ -30,9 +30,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "hndlrlst.h"
 #include "handler.h"
 #include "keywords.h"
-#include "property.h"
-#include "chunk.h"
-#include "funcs.h"
 #include "operator.h"
 #include "operatorchain.h"
 #include "literal.h"
@@ -336,6 +333,12 @@ void MCScriptPoint::cleartoken(void)
 bool MCScriptPoint::token_is_cstring(const char *p_cstring)
 {
 	return MCStringIsEqualToCString(gettoken_stringref(), p_cstring, kMCCompareCaseless);
+}
+
+bool MCScriptPoint::token_is_microseconds(void)
+{
+	return token_is_cstring("microseconds") || token_is_cstring("microsecond")
+		|| token_is_cstring("microsecs") || token_is_cstring("microsec");
 }
 
 MCNameRef MCScriptPoint::gettoken_nameref(void)
@@ -1598,6 +1601,43 @@ Parse_stat MCScriptPoint::lookup(Script_point t, const LT *&dlt)
 	return PS_NO_MATCH;
 }
 
+struct Property_Override
+{
+	LT lt;
+	Properties property;
+};
+
+// List of syntax marks that should be interpreted as properties (if preceded by "the")
+static const Property_Override property_overrides[] =
+{
+	{{"url", TT_CHUNK, CT_URL}, P_URL},
+};
+static const uint32_t property_overrides_size = ELEMENTS(property_overrides);
+
+bool lookup_property_override(const LT&p_lt, Properties &r_property)
+{
+	for (uint32_t i = 0; i < property_overrides_size; i++)
+		if (p_lt.type == property_overrides[i].lt.type && p_lt.which == property_overrides[i].lt.which)
+		{
+			r_property = property_overrides[i].property;
+			return true;
+		}
+	
+	return false;
+}
+
+bool lookup_property_override_name(uint16_t p_property, MCNameRef &r_name)
+{
+	for (uint32_t i = 0; i < property_overrides_size; i++)
+		if (property_overrides[i].property == p_property)
+        {
+            r_name = MCNAME(property_overrides[i].lt.token);
+            return true;
+        }
+	
+	return false;
+}
+
 bool MCScriptPoint::lookupconstantintable(int& r_position)
 {
     int high = constant_table_size;
@@ -2014,7 +2054,6 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 		default:
 			if (lookup(SP_FACTOR, te) == PS_NORMAL)
 			{
-				extern bool lookup_property_override(const LT&p_lt, Properties &r_property);
 				Properties t_property;
 				
 				Token_type t_type;
@@ -2123,7 +2162,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					}
 					break;
 				case TT_CHUNK:
-					newfact = new (nothrow) MCChunk(False);
+					newfact = MCN_new_chunk();
 					backup();
 					if (newfact->parse(*this, doingthe) != PS_NORMAL)
 					{
@@ -2177,7 +2216,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				case TT_PROPERTY:
 					thesp = *this;
 					backup();
-					newfact = new (nothrow) MCProperty;
+					newfact = MCN_new_property();
 					bool t_is_property;
 					{
 						MCErrorsLocked t_locked;
@@ -2209,7 +2248,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				{
 					backup();
 					thesp = *this;
-					newfact = new (nothrow) MCProperty;
+					newfact = MCN_new_property();
 					bool t_is_property;
 					{
 						MCErrorsLocked t_locked;
@@ -2221,7 +2260,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 						*this = thesp;
 
 						// OXT-Beyond: HyperXTalk's "the microseconds" (and
-						// its other names: MCMicrosecs::isname). As they are
+						// its other names: token_is_microseconds). As they are
 						// no keywords, the property parse above claims them
 						// first ("the microseconds of me" is the custom
 						// property it was), and what it leaves failed here,
@@ -2233,10 +2272,10 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 						MCScriptPoint t_name(*this);
 						Symbol_type t_name_type;
 						if (t_name.next(t_name_type) == PS_NORMAL && t_name_type == ST_ID &&
-							MCMicrosecs::isname(t_name) && MCNewSyntax::Read())
+							t_name.token_is_microseconds() && MCNewSyntax::Read())
 						{
 							next(type);
-							newfact = new (nothrow) MCMicrosecs;
+							newfact = MCN_new_function(F_MICROSECS);
 							newfact->parse(*this, doingthe);
 						}
 						else

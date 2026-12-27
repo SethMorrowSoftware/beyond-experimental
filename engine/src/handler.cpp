@@ -42,7 +42,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "scriptflow.h"
 #include "globals.h"
-#include "cmds.h"
 #include "keywords.h"
 
 
@@ -290,7 +289,7 @@ Parse_stat MCHandler::parse(MCScriptPoint &sp, Boolean isprop)
 			}
 		}
 		if (t_type == ST_DATA)
-			newstatement = new (nothrow) MCEcho;
+			newstatement = MCN_new_statement(S_ECHO);
 		else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 		{
 			if (t_type != ST_ID)

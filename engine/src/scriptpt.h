@@ -249,6 +249,16 @@ public:
 	}
 	bool token_is_cstring(const char *p_cstring);
 
+	// Whether the token it has just read is one of the names of "the
+	// microseconds" (MCMicrosecs): microseconds, microsecond, microsecs or
+	// microsec, as "the milliseconds" has four. They are no keywords, so
+	// that variables, handlers and custom properties keep them: parseexp
+	// ("the microseconds") and MCProperty::parse ("the long microseconds")
+	// read them only after "the", where the expression failed to parse
+	// before, and only where what holds them did not compile without them
+	// (MCNewSyntax)
+	bool token_is_microseconds(void);
+
 	MCNameRef gettoken_nameref(void);
 	MCStringRef gettoken_stringref(void);
 
@@ -354,6 +364,12 @@ public:
 private:
     bool lookupconstantintable(int& r_position);
 };
+
+// The words that name a property after "the", though the parser's tables have them as something
+// else: "the url" of a widget, where "url" begins a chunk. Which property such a word is, and
+// the word of such a property. (False if it is none of them)
+extern bool lookup_property_override(const LT& p_lt, Properties &r_property);
+extern bool lookup_property_override_name(uint16_t p_property, MCNameRef &r_name);
 
 // OXT-Beyond: the syntax from HyperXTalk ("the microseconds", and the
 // "matches wildcard" and "matches regex" operator) uses no reserved word,
