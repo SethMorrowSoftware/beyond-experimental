@@ -2435,9 +2435,10 @@ void MCField::GetEffectiveBackColorOfCharChunk(MCExecContext& ctxt, uint32_t p_p
     
     GetCharPropOfCharChunk< PodFieldPropType<MCInterfaceNamedColor> >(ctxt, this, p_part_id, si, ei, &MCBlock::GetBackColor, true, t_default_color, r_mixed, r_color);
 
+    // (r_color has no value when the colors differ)
     if (r_mixed)
     {
-        MCInterfaceNamedColorFree(ctxt, r_color);
+        MCInterfaceNamedColorFree(ctxt, t_default_color);
         return;
     }
 }

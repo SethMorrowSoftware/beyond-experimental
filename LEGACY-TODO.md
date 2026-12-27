@@ -257,7 +257,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/dskmac.cpp:1202](engine/src/dskmac.cpp#L1202) `TODO assign relevant error code`
 - [engine/src/dskmac.cpp:1227](engine/src/dskmac.cpp#L1227) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
 - [engine/src/dskmac.cpp:1629](engine/src/dskmac.cpp#L1629) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
-- [engine/src/dskmac.cpp:3235](engine/src/dskmac.cpp#L3235) `TODO: Report errno appropriately.`
+- [engine/src/dskmac.cpp:3234](engine/src/dskmac.cpp#L3234) `TODO: Report errno appropriately.`
 - [engine/src/dskmain.cpp:261](engine/src/dskmain.cpp#L261) `TODO Remove -g,-geometry flag because it's not used any more`
 - [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`
@@ -427,7 +427,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/sysdefs.h:1351](engine/src/sysdefs.h#L1351) `TODO[C++11] uint32_t part_id = 0;`
 - [engine/src/sysdefs.h:1355](engine/src/sysdefs.h#L1355) `TODO[C++11] constexpr MCObjectPtr() = default;`
 - [engine/src/sysdefs.h:1357](engine/src/sysdefs.h#L1357) `TODO[C++11] constexpr`
-- [engine/src/sysspec.cpp:1859](engine/src/sysspec.cpp#L1859) `TODO Change to MCDataRef or change Shell to MCStringRef`
+- [engine/src/sysspec.cpp:1863](engine/src/sysspec.cpp#L1863) `TODO Change to MCDataRef or change Shell to MCStringRef`
 - [engine/src/variable.h:240](engine/src/variable.h#L240) `TODO: Make 'freed' a state of the variable.`
 - [engine/src/w32-ds-player.cpp:1543](engine/src/w32-ds-player.cpp#L1543) `TODO - implement offscreen property`
 - [engine/src/w32-ds-player.cpp:1555](engine/src/w32-ds-player.cpp#L1555) `TODO - implement mirror property`

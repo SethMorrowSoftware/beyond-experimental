@@ -117,8 +117,8 @@ MCIdeState::MCIdeState(void)
 
 MCIdeState::~MCIdeState(void)
 {
-	if (f_line_properties != NULL)
-		delete[] f_line_properties;
+	// (made with realloc, in SetCommentDelta)
+	free(f_line_properties);
 }
 
 MCIdeState *MCIdeState::Find(MCField *p_field)
@@ -1647,6 +1647,12 @@ static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_ty
 
 	uint4 t_first_line;
 	uint4 t_last_line;
+
+	// OXT-Beyond: line 0 is taken for the first one (linestoparagraphs), so it
+	//   has its number too. What is known of a line was looked for in front of
+	//   the list of them, which ended the engine.
+	if (p_type == CT_LINE && t_start == 0)
+		t_start = 1;
 
 	if (t_start > t_end)
 		t_end = t_start;

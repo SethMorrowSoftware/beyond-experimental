@@ -54,7 +54,9 @@ page syntax (<?lc ?> blocks and literal text), $_GET, $_GET_RAW, $_POST,
 $_POST_RAW, $_FILES with the uploaded file's contents, $_COOKIE,
 $_SERVER, put header, put new header, a "Status:" header, put cookie
 with its attributes, include and require, start session and $_SESSION
-over two requests, the outputTextEncoding, the errorMode (a script error
+over two requests, a session's cookie name, lifetime and end, what "put
+content", "put markup", "put unicode" and "put binary" write, the
+outputTextEncoding and outputLineEndings, the errorMode (a script error
 shown in the page, then hidden), and revDB with SQLite, revXML and revZip
 loaded from externals/ and drivers/. On Linux and macOS a page that names
 the engine on its first line ("#!") is also run as a program of its own,
@@ -263,6 +265,95 @@ PAGES = collections.OrderedDict([
                  'oxtDebug\n'
                  'put "page=" & tPage & ";" & return\n'
                  '?>'),
+    # What a page may put, in UTF-8: as it is, "content" with the characters
+    # that mean something in HTML written out, "markup", each of them given
+    # as UTF-16 too, and bytes
+    ('puts.lc', '<?lc\n'
+                'local tText\n'
+                'put "caf" & numToCodepoint(233) & numToCodepoint(0x263A) & " <b> &" into tText\n'
+                'set the outputTextEncoding to "utf-8"\n'
+                'put "plain=" & tText & ";" & return\n'
+                'put "content="\nput content tText\nput ";" & return\n'
+                'put "markup="\nput markup tText\nput ";" & return\n'
+                'put "unicode="\nput unicode textEncode(tText, "UTF-16")\nput ";" & return\n'
+                'put "unicodecontent="\nput unicode content textEncode(tText, "UTF-16")\nput ";" & return\n'
+                'put "unicodemarkup="\nput unicode markup textEncode(tText, "UTF-16")\nput ";" & return\n'
+                'put "binary="\nput binary "<" & numToByte(233) & numToByte(0) & numToByte(200)\nput ";" & return\n'
+                '?>'),
+    # The line ends of what a page puts (and of bytes: none are changed)
+    ('lineends.lc', '<?lc\n'
+                    'set the outputLineEndings to "crlf"\n'
+                    'put "crlf=a" & return & "b;" & return\n'
+                    'put "content="\nput content "a" & return & "b;" & return\n'
+                    'put "binary="\nput binary "a" & numToByte(10) & "b;"\nput return\n'
+                    'set the outputLineEndings to "cr"\n'
+                    'put "cr=a" & return & "b;" & return\n'
+                    'set the outputLineEndings to "lf"\n'
+                    'put "lf=a" & return & "b;" & return\n'
+                    '?>'),
+    # A page that reads what was sent to it itself: to a text, some
+    # characters, to the end. (Nothing is left then, nor for $_POST_RAW)
+    ('stdin.lc', '<?lc\n'
+                 'read from stdin until return\n'
+                 'put "line=" & it & ";" & return\n'
+                 'read from stdin for 3\n'
+                 'put "three=" & it & ";" & return\n'
+                 'read from stdin until "z"\n'
+                 'put "toz=" & it & ";" & return\n'
+                 'read from stdin until eof\n'
+                 'put "rest=" & it & ";" & return\n'
+                 'read from stdin until eof\n'
+                 'put "nothing=" & it & "," & the result & ";" & return\n'
+                 '?>'),
+    # The settings of a page read back, by every name an encoding has, and
+    # names that are none
+    ('settings.lc', '<?lc\n'
+                    'local tOut, tLine, tSettings\n'
+                    'put "session=" & the sessionCookieName & "," & the sessionLifetime & "," & the sessionID & ";" & return after tOut\n'
+                    'put "errormode=" & the errorMode & ";" & return after tOut\n'
+                    'repeat for each item tName in "windows-1252,windows,macintosh,macroman,mac,iso-8859-1,linux,utf-8,utf8"\n'
+                    '  set the outputTextEncoding to tName\n'
+                    '  put tName & "=" & the outputTextEncoding & ";" & return after tOut\n'
+                    'end repeat\n'
+                    'repeat for each item tName in "lf,cr,crlf"\n'
+                    '  set the outputLineEndings to tName\n'
+                    '  put tName & "=" & the outputLineEndings & ";" & return after tOut\n'
+                    'end repeat\n'
+                    'set the sessionSavePath to "{sessions}"\n'
+                    'set the sessionLifetime to 120\n'
+                    'set the sessionCookieName to "OXTNAME"\n'
+                    'set the sessionID to "0123456789ABCDEF"\n'
+                    'put "set=" & the sessionCookieName & "," & the sessionLifetime & "," & the sessionID & ";" & return after tOut\n'
+                    'put "savepath=" & (the sessionSavePath is "{sessions}") & ";" & return after tOut\n'
+                    'repeat for each item tName in "outputTextEncoding,outputLineEndings,errorMode,sessionLifetime"\n'
+                    '  try\n'
+                    '    do "set the" && tName && "to" && quote & "sideways" & quote\n'
+                    '    put "bad" & tName & "=taken;" & return after tOut\n'
+                    '  catch tError\n'
+                    '    put "bad" & tName & "=refused;" & return after tOut\n'
+                    '  end try\n'
+                    'end repeat\n'
+                    'put tOut\n'
+                    '?>'),
+    # A session with a cookie name of the page's own, that ends with the
+    # page ("stop session") or for good ("delete session"), or by itself
+    # when its lifetime is over (run_cases)
+    ('ownsession.lc', '<?lc\n'
+                      'local tOut\n'
+                      'set the sessionSavePath to "{sessions}"\n'
+                      'set the sessionCookieName to "OXTNAME"\n'
+                      'if $_GET["life"] is not empty then set the sessionLifetime to $_GET["life"]\n'
+                      'start session\n'
+                      'add 1 to $_SESSION["count"]\n'
+                      'put "count=" & $_SESSION["count"] & ";" & return into tOut\n'
+                      'if $_GET["delete"] is "true" then\n'
+                      '  delete session\n'
+                      'else\n'
+                      '  stop session\n'
+                      'end if\n'
+                      'put "idafter=" & the sessionID & ";" & return after tOut\n'
+                      'put tOut\n'
+                      '?>'),
     ('error.lc', '<?lc\nput "before;"\nput 1 / 0\n?>'),
     ('quiet.lc', '<?lc\nset the errorMode to "quiet"\nput "before;"\nput 1 / 0\n?>'),
     ('externals.lc', '<?lc\n'
@@ -323,6 +414,11 @@ def multipart(fields, files):
 
 UPLOAD_BODY, UPLOAD_TYPE = multipart([('note', 'a note')],
                                      [('doc', 'report.txt', 'text/plain', b'uploaded\x00bytes')])
+
+# What puts.lc puts, and the same as the content of a page
+PUT_TEXT = 'caf\u00e9\u263a <b> &'.encode('utf-8')
+PUT_CONTENT = 'caf\u00e9\u263a &lt;b&gt; &amp;'.encode('utf-8')
+ENCODING_NAMES = ('windows-1252', 'windows', 'macintosh', 'macroman', 'mac', 'iso-8859-1', 'linux', 'utf-8', 'utf8')
 
 # (name, request, checks): a check is (what, function(response) -> value,
 # wanted); a response has status, headers ([(name, value)]) and body
@@ -421,6 +517,37 @@ CASES = [
              (b'\xe4\xb8\xad' if encoding == 'utf-8' else b'&#20013;') + b'!</b>'),
             ('-content', b'&lt;b&gt;caf' + e_acute + b'-' + (euro or b'&#8364;') + b'-' +
              (b'\xe4\xb8\xad' if encoding == 'utf-8' else b'&#20013;') + b'!&lt;/b&gt;'))]),
+    ('what a page puts', request('puts.lc'), [
+        ('text', lambda r: r.field_bytes('plain'), PUT_TEXT),
+        ('content', lambda r: r.field_bytes('content'), PUT_CONTENT),
+        ('markup', lambda r: r.field_bytes('markup'), PUT_TEXT),
+        ('unicode', lambda r: r.field_bytes('unicode'), PUT_TEXT),
+        ('unicode content', lambda r: r.field_bytes('unicodecontent'), PUT_CONTENT),
+        ('unicode markup', lambda r: r.field_bytes('unicodemarkup'), PUT_TEXT),
+        ('binary', lambda r: r.field_bytes('binary'), b'<\xe9\x00\xc8')]),
+    ('outputLineEndings', request('lineends.lc'), [
+        ('crlf', lambda r: r.field_bytes('crlf'), b'a\r\nb'),
+        ('crlf in content', lambda r: r.field_bytes('content'), b'a\r\nb'),
+        ('bytes are left as they are', lambda r: r.field_bytes('binary'), b'a\nb'),
+        ('cr', lambda r: r.field_bytes('cr'), b'a\rb'),
+        ('lf', lambda r: r.field_bytes('lf'), b'a\nb')]),
+    ('settings', request('settings.lc'), [
+        ('session, at first', lambda r: r.field('session'), 'LCSESSION,1440,'),
+        ('errorMode, at first', lambda r: r.field('errormode'), 'inline'),
+        ('names of encodings', lambda r: [r.field(n) for n in ENCODING_NAMES],
+         ['windows-1252'] * 2 + ['macintosh'] * 3 + ['iso-8859-1'] * 2 + ['utf-8'] * 2),
+        ('names of line ends', lambda r: [r.field(n) for n in ('lf', 'cr', 'crlf')], ['lf', 'cr', 'crlf']),
+        ('session, once set', lambda r: r.field('set'), 'OXTNAME,120,0123456789ABCDEF'),
+        ('sessionSavePath', lambda r: r.field('savepath'), 'true'),
+        ('names that are none', lambda r: [r.field('bad' + n) for n in (
+            'outputTextEncoding', 'outputLineEndings', 'errorMode', 'sessionLifetime')], ['refused'] * 4)]),
+    ('read from stdin', request('stdin.lc', method='POST', body=b'line one\nabcxyz rest\nlast',
+                                content_type='text/plain'), [
+        ('until return', lambda r: r.field('line'), re.compile(r'^line one\s+$')),
+        ('for 3', lambda r: r.field('three'), 'abc'),
+        ('until a text', lambda r: r.field('toz'), 'xyz'),
+        ('until eof', lambda r: line_ends(r.field('rest') or ''), ' rest\nlast'),
+        ('at the end', lambda r: r.field('nothing'), ',eof')]),
     ('script error shown', request('error.lc'), [
         ('status', lambda r: r.status, 200),
         ('output before the error', lambda r: r.body_text().startswith('before;'), True),
@@ -981,6 +1108,26 @@ def run_cases(transport, results, work=None, sessions=None):
         kept = (again.cookie('LCSESSION') or '').split(';')[0].split('=', 1)[-1]
         results.add(where, 'sessionStrictMode: the session it made goes on under its ID',
                     again.field('count') == '2' and kept == got, again.describe())
+        # A session under a cookie name of the page's own: the page goes on
+        # with it, deletes it, and starts again from nothing under its ID;
+        # and one whose lifetime is over starts from nothing too
+        own = transport.send(request('ownsession.lc'))
+        sid = (own.cookie('OXTNAME') or '').split(';')[0]
+        results.add(where, 'sessionCookieName: the cookie has it',
+                    re.match(r'^OXTNAME=[0-9A-F]{32}$', sid) is not None and own.field('count') == '1', own.describe())
+        gone = transport.send(request('ownsession.lc', query='delete=true', cookie=sid))
+        ends = [v for k, v in gone.headers if k.lower() == 'set-cookie' and v.startswith('OXTNAME=EXPIRE;')]
+        results.add(where, 'delete session: the page had the session, and its cookie is sent to end',
+                    gone.field('count') == '2' and len(ends) == 1 and 'Expires=' in ends[0], gone.describe())
+        results.add(where, 'stop session and delete session: the sessionID is empty',
+                    (own.field('idafter'), gone.field('idafter')) == ('', ''), own.describe() + '; ' + gone.describe())
+        after = transport.send(request('ownsession.lc', cookie=sid))
+        results.add(where, 'delete session: nothing is left of it', after.field('count') == '1', after.describe())
+        short = [transport.send(request('ownsession.lc', query='life=1', cookie=sid)).field('count')]
+        time.sleep(2.1)
+        short.append(transport.send(request('ownsession.lc', query='life=1', cookie=sid)).field('count'))
+        results.add(where, 'sessionLifetime: a session starts from nothing when its time is over',
+                    short == ['2', '1'], 'counts %s' % short)
         if sessions:
             run_overlaps(transport, results, where, sessions)
         # The session files and their index hold $_SESSION and every

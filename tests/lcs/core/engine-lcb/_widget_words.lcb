@@ -1,0 +1,53 @@
+widget com.livecode.lcs_tests.core.engine_lcb.widget_words
+
+-- OXT-Beyond: a widget for widget-words.livecodescript. It keeps what
+-- "go back in widget", "launch url ... in widget" and "do ... in widget"
+-- tell it, and answers and closes itself when it is a popup.
+
+use com.livecode.engine
+
+private variable mHeard as String
+private variable mAnswer as String
+
+property heard get mHeard set mHeard
+property answer get mAnswer set mAnswer
+
+public handler OnCreate()
+	put "" into mHeard
+	put "nothing given" into mAnswer
+end handler
+
+public handler OnGoBack()
+	put "back;" after mHeard
+end handler
+
+public handler OnGoForward()
+	put "forward;" after mHeard
+end handler
+
+public handler OnLaunchUrl(in pUrl as String)
+	put "launch " & pUrl & ";" after mHeard
+end handler
+
+public handler OnDo(in pScript as String)
+	put "do " & pScript & ";" after mHeard
+end handler
+
+public handler OnOpen()
+	if currently popped up then
+		schedule timer in 0.01 seconds
+	end if
+end handler
+
+public handler OnTimer()
+	if mAnswer is "" then
+		close popup
+	else
+		close popup returning "popped up: " & mAnswer
+	end if
+end handler
+
+public handler OnPaint()
+end handler
+
+end widget

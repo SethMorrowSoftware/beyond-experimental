@@ -225,17 +225,10 @@ void MCInterfaceMakeCustomImagePaletteSettings(MCExecContext& ctxt, MCColor *col
 		return;
 	}
 
-	if (MCMemoryAllocate(color_count * sizeof(MCColor), r_settings . custom . colors))
-	{
-		for (uindex_t i = 0; i < color_count; i++)
-			r_settings . custom . colors[i] = colors[i];
-		r_settings. custom . count = color_count;
-		r_settings . custom . colors = colors;
-		r_settings . type = kMCImagePaletteTypeCustom;
-		return;
-	}
-
-	ctxt . Throw();
+	// (The settings have the colors from now on, and free them)
+	r_settings . custom . count = color_count;
+	r_settings . custom . colors = colors;
+	r_settings . type = kMCImagePaletteTypeCustom;
 }
 
 void MCInterfaceMakeOptimalImagePaletteSettings(MCExecContext& ctxt, integer_t *count, MCInterfaceImagePaletteSettings& r_settings)

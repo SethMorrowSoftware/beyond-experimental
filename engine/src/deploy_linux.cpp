@@ -705,11 +705,12 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
         MCAutoMallocPointer<char> t_section_name;
 		t_success = MCDeployToLinuxReadString<T>(t_engine, t_section_headers[t_header . e_shstrndx], t_section_headers[i] . sh_name, &t_section_name);
 
-		// Notice that we compare 9 bytes, this is to ensure we match .project
-		// only and not .project<otherchar> (i.e. we match the NUL char).
-		if (t_success && memcmp(*t_section_name, ".project", 9) == 0)
+		// Notice that the whole name is compared, this is to ensure we match
+		// .project only and not .project<otherchar>. (Most names are shorter:
+		// the first section has none at all.)
+		if (t_success && strcmp(*t_section_name, ".project") == 0)
 			t_project_section = &t_section_headers[i];
-		if (t_success && memcmp(*t_section_name, ".payload", 9) == 0)
+		if (t_success && strcmp(*t_section_name, ".payload") == 0)
 			t_payload_section = &t_section_headers[i];
 	}
 
