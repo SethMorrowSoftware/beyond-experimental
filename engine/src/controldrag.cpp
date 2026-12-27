@@ -1,0 +1,388 @@
+/* Copyright (C) 2003-2015 LiveCode Ltd.
+
+This file is part of LiveCode.
+
+LiveCode is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License v3 as published by the Free
+Software Foundation.
+
+LiveCode is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+for more details.
+
+You should have received a copy of the GNU General Public License
+along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
+
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+// What the pointer tool does to one object: it is pressed and selected, moves with the pointer,
+// or is sized by a handle, until it is let go; and a new object is drawn with its tool in the
+// same way
+
+#include "prefix.h"
+
+#include "globdefs.h"
+#include "filedefs.h"
+#include "objdefs.h"
+#include "parsedef.h"
+
+#include "util.h"
+#include "sellst.h"
+#include "stack.h"
+#include "mccontrol.h"
+#include "graphic.h"
+#include "undolst.h"
+
+#include "scriptflow.h"
+#include "globals.h"
+#include "inputstate.h"
+#include "mctheme.h"
+#include "interface-settings.h"
+
+////////////////////////////////////////////////////////////////////////////////
+
+void MCControl::continuesize(int2 x, int2 y)
+{
+	MCRectangle newrect = rect;
+	if (state & CS_SIZEL)
+	{
+		int2 rx = newrect.x + newrect.width;
+		newrect.x = x - xoffset;
+		MCU_snap(newrect.x);
+		if (newrect.x > rx)
+			newrect.x = rx;
+		newrect.width = rx - newrect.x;
+	}
+	else
+		if (state & CS_SIZER)
+		{
+			int2 rx = x + xoffset;
+			MCU_snap(rx);
+			if (rx - newrect.x < 0)
+				newrect.width = 0;
+			else
+				newrect.width = rx - newrect.x;
+		}
+	if (state & CS_SIZET)
+	{
+		int2 ly = newrect.y + newrect.height;
+		newrect.y = y - yoffset;
+		MCU_snap(newrect.y);
+		if (newrect.y > ly)
+			newrect.y = ly;
+		newrect.height = ly - newrect.y;
+	}
+	else
+		if (state & CS_SIZEB)
+		{
+			int2 ly = y + yoffset;
+			MCU_snap(ly);
+			if (ly - newrect.y < 0)
+				newrect.height = 0;
+			else
+				newrect.height = ly - newrect.y;
+		}
+	if (MCInputGetModifiers() & MS_SHIFT)
+	{
+		double newaspect, newwidth;
+        newwidth = newrect.width != 0 ? (double)newrect.width : 1;
+        newaspect = newrect.height / newwidth;
+
+		if (aspect < newaspect)
+		{
+			int2 newheight;
+			newheight = (int2)(newrect.width * aspect);
+			if (state & CS_SIZET)
+				newrect.y += newrect.height - newheight;
+			newrect.height = newheight;
+		}
+		else
+		{
+			int2 t_newwidth;
+			t_newwidth = (int2)(newrect.height / aspect);
+			if (state & CS_SIZEL)
+				newrect.x += newrect.width - t_newwidth;
+			newrect.width = t_newwidth;
+		}
+	}
+	else if (MCInputGetModifiers() & MS_MOD1)
+	{
+		if (newrect.height > newrect.width)
+		{
+			if (state & CS_SIZET)
+				newrect.y += newrect.height - newrect.width;
+			newrect.height = newrect.width;
+		}
+		else
+		{
+			if (state & CS_SIZEL)
+				newrect.x += newrect.width - newrect.height;
+			newrect.width = newrect.height;
+		}
+	}
+	mx = x;
+	my = y;
+	if (mx < newrect.x && state & CS_SIZER)
+	{
+		state &= ~CS_SIZER;
+		state |= CS_SIZEL;
+		fliph();
+	}
+	else
+		if (mx > newrect.x + newrect.width && state & CS_SIZEL)
+		{
+			state &= ~CS_SIZEL;
+			state |= CS_SIZER;
+			fliph();
+		}
+	if (my < newrect.y && state & CS_SIZEB)
+	{
+		state &= ~CS_SIZEB;
+		state |= CS_SIZET;
+		flipv();
+	}
+	else
+		if (my > newrect.y + newrect.height && state & CS_SIZET)
+		{
+			state &= ~CS_SIZET;
+			state |= CS_SIZEB;
+			flipv();
+		}
+	if (MCInterfacePaintToolSettings() . centered)
+	{
+		// OXT-Beyond: the same sums in whole numbers with a sign. A handle
+		// dragged past the middle in one move (a fast drag across a small
+		// control) made the width or height less than nothing, which wrapped
+		// round to about 65,500 pixels; the control now closes up at its
+		// middle there, and a drag on from it grows it the other way, as a
+		// drag past the other side does without the centered.
+		int4 t_x, t_y, t_width, t_height;
+		t_x = newrect.x;
+		t_width = newrect.width;
+		if (rect.x == newrect.x)
+			t_x += rect.width - newrect.width;
+		t_width += rect.x - t_x;
+		if (t_width < 0)
+		{
+			t_x = rect.x + rect.width / 2;
+			t_width = 0;
+		}
+		t_y = newrect.y;
+		t_height = newrect.height;
+		if (rect.y == newrect.y)
+			t_y += rect.height - newrect.height;
+		t_height += rect.y - t_y;
+		if (t_height < 0)
+		{
+			t_y = rect.y + rect.height / 2;
+			t_height = 0;
+		}
+		newrect.x = t_x;
+		newrect.width = t_width;
+		newrect.y = t_y;
+		newrect.height = t_height;
+	}
+
+	// MW-2011-08-18: [[ Layers ]] Set the rect.
+	layer_setrect(newrect, true);
+	
+	// MW-2011-10-03: [[ Scrolling ]] Make sure the parent is notified.
+	resizeparent();
+}
+
+#define SIZE_HANDLE_HIT_TOLERANCE 1
+
+uint2 MCControl::sizehandles(int2 px, int2 py)
+{
+	uint2 newstate = 0;
+	if (!(flags & F_LOCK_LOCATION))
+	{
+		MCRectangle rects[8];
+		sizerects(rect, rects);
+		int2 i;
+		for (i = 7 ; i >= 0 ; i--)
+        {
+            // Be more forgiving about handle hit detection
+            rects[i] = MCU_reduce_rect(rects[i], -SIZE_HANDLE_HIT_TOLERANCE);
+			if (MCU_point_in_rect(rects[i], px, py))
+			{
+				if (i < 3)
+				{
+					newstate |= CS_SIZET;
+					yoffset = py - rect.y;
+				}
+				else
+					if (i > 4)
+					{
+						newstate |= CS_SIZEB;
+						yoffset = rect.y + rect.height - py;
+					}
+				if (i == 0 || i == 3 || i == 5)
+				{
+					newstate |= CS_SIZEL;
+					xoffset = px - rect.x;
+				}
+				else
+					if (i == 2 || i == 4 || i == 7)
+					{
+						newstate |= CS_SIZER;
+						xoffset = rect.x + rect.width - px;
+					}
+				break;
+			}
+        }
+	}
+	return newstate;
+}
+
+void MCControl::start(Boolean canclone)
+{
+	// A handler of the messages may delete the control
+	MCObjectKeeper t_keeper(this);
+	if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCExitToTop::IsAsked())
+		return;
+	MCExitToTop::SetAsked(false);
+	getstack()->kfocusset(NULL);
+	kunfocus();
+	
+	state |= sizehandles(mx, my);
+	if (!(state & CS_SELECTED))
+	{
+		if (MCInputGetModifiers() & MS_SHIFT)
+			MCSelectedObjectsAdd(this);
+		else
+			MCSelectedObjectsReplace(this);
+	}
+	else
+	{
+		if (MCInputGetModifiers() & MS_SHIFT && sizehandles(mx, my) == 0)
+		{
+			MCSelectedObjectsRemove(this);
+			return;
+		}
+		else
+		{
+			MCSelectedObjectsBringToFront(this);
+		}
+	}
+	if (MCInputGetButtons() == 0)
+	{
+		state &= ~(CS_MOVE | CS_SIZE | CS_CREATE);
+	}
+	else
+	{
+		if (canclone)
+		{
+			if (!(state & CS_SIZE))
+			{
+				state |= CS_MOVE;
+				Boolean hascontrol = IsMacLF()
+				                     ? (MCInputGetModifiers() & MS_MOD1) != 0
+				                     : (MCInputGetModifiers() & MS_CONTROL) != 0;
+				Boolean noshift = IsMacLF()
+				                  ? !(MCInputGetModifiers() & (MS_SHIFT | MS_CONTROL))
+				                  : !(MCInputGetModifiers() & (MS_SHIFT | MS_MOD1));
+				MCSelectedObjectsStartMove(mx, my, canclone && hascontrol
+				                           && noshift && !(state & CS_SIZE));
+			}
+			else
+			{
+				Ustruct *us = new (nothrow) Ustruct(UT_SIZE);
+				us->ud.rect = rect;
+				MCUndoForget();
+				MCUndoSave(this, us);
+				aspect = rect . height / (double)rect . width;
+			}
+		}
+	}
+	
+	// MM-2012-11-06: [[ Property Listener ]]
+	if (state & CS_SIZE)
+		signallistenerswithmessage(kMCPropertyChangedMessageTypeResizeControlStarted);
+}
+
+// MW-2010-10-15: [[ Bug 9055 ]] 'end' is invoked in cases where we don't want to send
+//   mouseUp, the new parameter controls this (default 'true').
+void MCControl::end(bool p_send_mouse_up, bool p_release)
+{
+	// OXT-Beyond: a graphic resized by hand keeps room for its line. A
+	// horizontal or vertical line's rect is as thick as its stroke, and a
+	// drag of a handle across it left it with no height (or width): the
+	// rect clips the stroke, so the line was not drawn at all and could not
+	// be found to be picked again (micmac, openxtalk.org p=27021). When the
+	// drag ends, a graphic thinner than its line needs (the rect the engine
+	// gives a line whose points are all on one row: its line size, its
+	// arrows, its caps) grows to that, about its own middle, in a direction
+	// that was being dragged only, and before resizeControl is sent. The
+	// drag itself is unchanged (its handles, shift, the centered, a drag
+	// past the other side), and so is setting the rect from a script.
+	if ((state & CS_SIZE) != 0 && gettype() == CT_GRAPHIC)
+	{
+		MCRectangle t_min;
+		if (static_cast<MCGraphic *>(this) -> getminresize(t_min))
+		{
+			MCRectangle t_rect = rect;
+			if ((state & (CS_SIZET | CS_SIZEB)) != 0 && t_rect.height < t_min.height)
+			{
+				t_rect.y -= (t_min.height - t_rect.height) / 2;
+				t_rect.height = t_min.height;
+			}
+			if ((state & (CS_SIZEL | CS_SIZER)) != 0 && t_rect.width < t_min.width)
+			{
+				t_rect.x -= (t_min.width - t_rect.width) / 2;
+				t_rect.width = t_min.width;
+			}
+			if (!MCU_equal_rect(t_rect, rect))
+			{
+				layer_setrect(t_rect, true);
+				resizeparent();
+			}
+		}
+	}
+
+	uint4 oldstate = state;
+	state &= ~(CS_MOVE | CS_SIZE | CS_CREATE);
+	if (oldstate & CS_MOVE)
+	{
+		if (MCSelectedObjectsEndMove())
+			message(MCM_move_control);
+	}
+	else if (oldstate & CS_CREATE)
+		newmessage();
+	else if (oldstate & CS_SIZE)
+		message(MCM_resize_control);
+
+	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
+	layer_redrawall();
+	
+	if (p_send_mouse_up)
+    {
+		if (p_release)
+            message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
+        else
+            message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+    }
+	
+	// MM-2012-11-06: [[ Property Listener ]]
+	if (oldstate & CS_SIZE)
+		signallistenerswithmessage(kMCPropertyChangedMessageTypeResizeControlEnded);
+}
+
+void MCControl::create(int2 x, int2 y)
+{
+	MCU_snap(x);
+	MCU_snap(y);
+	MCRectangle trect;
+	trect.x = x;
+	trect.y = y;
+	trect.width = trect.height = MCminsize;
+	setrect(trect);
+	mx = x + MCminsize - 1;
+	my = y + MCminsize - 1;
+	state |= CS_MFOCUSED | CS_CREATE;
+	start(False);
+	mfocus(x, y);
+}
