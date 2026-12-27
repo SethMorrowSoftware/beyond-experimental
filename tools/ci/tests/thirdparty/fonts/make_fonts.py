@@ -15,12 +15,14 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""Makes the six fonts beside this file. They are OXT-Beyond's own: a
+"""Makes the seven fonts beside this file. They are OXT-Beyond's own: a
 few boxes drawn by the lines below. The first three are there so that
 the tests of thirdparty/libcairo have CFF fonts and a Type 1 font to
-embed (the repository's other fonts are all TrueType), and the last three
+embed (the repository's other fonts are all TrueType), the next three
 so that tests/lcs/core/field/emoji-drawn.livecodescript has emoji that
-are the same on every computer.
+are the same on every computer, and the last so that
+tests/lcs/core/field/right-to-left-places.livecodescript has Hebrew
+letters in a browser, where a standalone's font has none.
 
   oxt-tiny-cff.otf.fixture     OpenType with CFF outlines; needs fontTools
   oxt-tiny-cid.otf.fixture     the same, with its CFF outlines "CID-keyed",
@@ -35,6 +37,9 @@ are the same on every computer.
   oxt-tiny-painted.ttf.fixture the same as shapes and what to paint each
                                with (its version 1); made by this file
                                alone
+  oxt-tiny-letters.ttf.fixture the letters of the last test's texts, the
+                               first five of Hebrew among them, each a box;
+                               made by this file alone
 
 (".fixture" keeps them out of the lists of the repository's fonts that
 other tests hold answers for.) The tests read the files and never run
@@ -68,6 +73,10 @@ CHARACTERS = {' ': 'space', 'A': 'A', 'B': 'B', 'C': 'C', 'a': 'a', 'b': 'b', '1
 # for everybody's own use: Pango looks for emoji in one font only, the
 # computer's, whatever font the text is in.)
 PICTURES = {'\ue000': (40, 0, 32, 40, 40), '\ue001': (40, -4, 36, 48, 48)}
+
+# The letters of the last font, and how wide each is, in thousandths of its size: no
+# two are the same, so that a place that is a letter off is seen
+LETTERS = {letter: 400 + 30 * i for i, letter in enumerate(' *.12abcdefnosw\u05d0\u05d1\u05d2\u05d3\u05d4')}
 
 
 def make_cff(path):
@@ -309,17 +318,19 @@ def truetype(tables):
     return sfnt(struct.pack('>IHHHH', 0x10000, len(tables), 0, 0, 0), sorted(tables.items()))
 
 
-def naming(family):
-    """A font's table of names; no table if it has none."""
+def naming(family, macintosh=False):
+    """A font's table of names; no table if it has none. macintosh: with the
+    names of an old Mac too, which the web and the Android engine look for."""
     if not family:
         return {}
     texts = [(1, family), (2, 'Regular'), (4, family), (6, family.replace(' ', ''))]
     entries, letters = b'', b''
-    for number, text in texts:
-        encoded = text.encode('utf-16-be')
-        entries += struct.pack('>HHHHHH', 3, 1, 0x409, number, len(encoded), len(letters))
-        letters += encoded
-    return {b'name': struct.pack('>HHH', 0, len(texts), 6 + len(entries)) + entries + letters}
+    for system, encoding in ([((1, 0, 0), 'mac-roman')] if macintosh else []) + [((3, 1, 0x409), 'utf-16-be')]:
+        for number, text in texts:
+            encoded = text.encode(encoding)
+            entries += struct.pack('>HHHHHH', *system, number, len(encoded), len(letters))
+            letters += encoded
+    return {b'name': struct.pack('>HHH', 0, len(entries) // 12, 6 + len(entries)) + entries + letters}
 
 
 def header(places):
@@ -328,10 +339,11 @@ def header(places):
     return struct.pack('>IIIIHH16x4hHHhhh', 0x10000, 0, 0, 0x5F0F3CF5, 0, 1000, 0, 0, 1000, 1000, 0, 8, 2, places, 0)
 
 
-def lines(pixels, below, glyphs):
-    """A font's table hhea: how high its lines are, and how many glyphs it has."""
-    return struct.pack('>IhhhH6h8xhH', 0x10000, 1000 - below * 1000 // pixels, -below * 1000 // pixels, 0, 2000, 0, 0,
-                       1000, 1, 0, 0, 0, glyphs)
+def lines(pixels, below, glyphs, room=0):
+    """A font's table hhea: how high its lines are, and how many glyphs it has.
+    room: what a line has above that, as the fonts of most texts do."""
+    return struct.pack('>IhhhH6h8xhH', 0x10000, 1000 - below * 1000 // pixels + room, -below * 1000 // pixels, 0, 2000,
+                       0, 0, 1000, 1, 0, 0, 0, glyphs)
 
 
 def characters(order):
@@ -374,20 +386,47 @@ def colour(pictures, pixels, family=None, below=0):
         b'CBDT': data})
 
 
+def outline(points):
+    """A glyph of a TrueType font: these points and the lines between them."""
+    xs, ys = [x for x, _ in points], [y for _, y in points]
+    deltas = [[b - a for a, b in zip([0] + of, of)] for of in (xs, ys)]
+    data = struct.pack('>5hHH', 1, min(xs), min(ys), max(xs), max(ys), len(points) - 1, 0) + b'\1' * len(points)
+    data += b''.join(struct.pack('>%dh' % len(points), *of) for of in deltas)
+    return data + b'\0' * (-len(data) % 4)
+
+
+def box(left, top, right, bottom):
+    return outline([(left, bottom), (left, top), (right, top), (right, bottom)])
+
+
+def outlines(glyphs, metrics):
+    """The tables of a font with these outlines, and with the advance and the
+    left side of each."""
+    places = [sum(map(len, glyphs[:i])) for i in range(len(glyphs) + 1)]
+    return {
+        b'head': header(1),
+        b'hmtx': b''.join(struct.pack('>Hh', *of) for of in metrics),
+        b'maxp': struct.pack('>I14H', 0x10000, len(glyphs), 4, 1, 0, 0, 2, *[0] * 8),
+        b'glyf': b''.join(glyphs),
+        b'loca': struct.pack('>%dI' % len(places), *places)}
+
+
+def letters(widths, family):
+    """A font of letters that are boxes, half as high as its size. widths:
+    {character: advance}, in thousandths of the size."""
+    order = sorted(widths)
+    return truetype({
+        **naming(family, macintosh=True),
+        **outlines([b''] + [b'' if character == ' ' else box(50, 500, widths[character] - 50, 0) for character in order],
+                   [(500, 0)] + [(widths[character], 50) for character in order]),
+        b'hhea': lines(1000, 200, len(order) + 1, room=200),
+        b'cmap': characters(order)})
+
+
 def painted(pictures, pixels, family, below=0, version=1):
     """The same pictures in a font that has them as outlines and what to fill
     each with, as Fedora's font of emoji does. version: of the table COLR,
     which says it; in version 0, of older fonts, each has one colour."""
-    def outline(points):
-        xs, ys = [x for x, _ in points], [y for _, y in points]
-        deltas = [[b - a for a, b in zip([0] + of, of)] for of in (xs, ys)]
-        data = struct.pack('>5hHH', 1, min(xs), min(ys), max(xs), max(ys), len(points) - 1, 0) + b'\1' * len(points)
-        data += b''.join(struct.pack('>%dh' % len(points), *of) for of in deltas)
-        return data + b'\0' * (-len(data) % 4)
-
-    def box(left, top, right, bottom):
-        return outline([(left, bottom), (left, top), (right, top), (right, bottom)])
-
     order = sorted(pictures)
     count = 1 + 3 * len(order)
     # each picture's own outline says how large it is and draws nothing: it is a
@@ -407,7 +446,6 @@ def painted(pictures, pixels, family, below=0, version=1):
             layers.append(struct.pack('>B3sH', 10, b'\0\0\6', 1 + len(order) + 2 * i + colour_of_it)
                           + struct.pack('>BHh', 2, colour_of_it, 0x4000))
     glyphs += filled
-    places = [sum(map(len, glyphs[:i])) for i in range(count + 1)]
     if version == 0:
         colr = struct.pack('>HHIIH', 0, len(order), 14, 14 + 6 * len(order), 2 * len(order))
         colr += b''.join(struct.pack('>HHH', i + 1, 2 * i, 2) for i in range(len(order)))
@@ -421,13 +459,9 @@ def painted(pictures, pixels, family, below=0, version=1):
             struct.pack('>I', at + sum(map(len, layers[:i]))) for i in range(len(layers))) + b''.join(layers)
     return truetype({
         **naming(family),
-        b'head': header(1),
+        **outlines(glyphs, metrics),
         b'hhea': lines(pixels, below, count),
-        b'hmtx': b''.join(struct.pack('>Hh', *of) for of in metrics),
-        b'maxp': struct.pack('>I14H', 0x10000, count, 4, 1, 0, 0, 2, *[0] * 8),
         b'cmap': characters(order),
-        b'glyf': b''.join(glyphs),
-        b'loca': struct.pack('>%dI' % (count + 1), *places),
         # (blue, green, red, and how much of it shows)
         b'CPAL': struct.pack('>HHHHIH', 0, 2, 1, 2, 14, 0) + b'\0\0\xff\xff' + b'\xff\0\0\xff',
         b'COLR': colr})
@@ -453,6 +487,11 @@ def make_painted(path):
         f.write(painted(PICTURES, 40, 'Oxt Tiny Painted', below=8))
 
 
+def make_letters(path):
+    with open(path, 'wb') as f:
+        f.write(letters(LETTERS, 'Oxt Tiny Letters'))
+
+
 def make_cid(path, base):
     with open(base, 'rb') as f:
         font = f.read()
@@ -465,5 +504,6 @@ if __name__ == '__main__':
     make_colour(os.path.join(HERE, 'oxt-tiny-colour.ttf.fixture'))
     make_layered(os.path.join(HERE, 'oxt-tiny-layered.ttf.fixture'))
     make_painted(os.path.join(HERE, 'oxt-tiny-painted.ttf.fixture'))
+    make_letters(os.path.join(HERE, 'oxt-tiny-letters.ttf.fixture'))
     make_cff(os.path.join(HERE, 'oxt-tiny-cff.otf.fixture'))
     make_cid(os.path.join(HERE, 'oxt-tiny-cid.otf.fixture'), os.path.join(HERE, 'oxt-tiny-cff.otf.fixture'))
