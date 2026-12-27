@@ -2071,6 +2071,9 @@ void MCFilesExecPerformReadTextUntil(MCExecContext& ctxt, IO_handle p_stream, in
     }
 
     // We need to discard any char read over the actual amount needed
+    // OXT-Beyond: it goes back to the stream, where it was lost. (Only behind the first
+    //   half of a pair is anything read too far here.)
+    MCFilesPutBack(p_stream, t_behind . bytes, t_behind . count);
     MCStringCopySubstring(*t_output, MCRangeMake(0, t_last_char_boundary), r_output);
     r_stat = t_stat;
 }

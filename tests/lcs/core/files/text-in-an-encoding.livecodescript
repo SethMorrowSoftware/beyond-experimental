@@ -415,6 +415,25 @@ on TestWritingAfterDamagedText
    TestAssertIs "the bytes of the file", toUpper(tHex), "616258C3A96263"
 end TestWritingAfterDamagedText
 
+-- What comes after the first half of a pair is read to see if it is the second. When the
+-- first half was all that was looked for, that letter was lost.
+on TestUntilHalfOfAPair
+   local tFile, tHalf, tWhat, tSaid
+   put sFolder & "/damaged.txt" into tFile
+   put numToCodepoint(0xD83D) into tHalf
+   repeat for each item tWhat in "UTF-8 61EDA0BD6263,UTF-16LE 61003DD862006300," & \
+         "UTF-16BE 0061D83D00620063,UTF-32LE 610000003DD800006200000063000000"
+      put __Bytes(word 2 of tWhat) into url ("binfile:" & tFile)
+      open file tFile for (word 1 of tWhat) text read
+      read from file tFile until tHalf
+      put "[" & __Spelled(it) & "]" into tSaid
+      read from file tFile until eof
+      put "[" & __Spelled(it) & "]" after tSaid
+      close file tFile
+      TestAssertIs tWhat, tSaid, "[a<D83D>][bc]"
+   end repeat
+end TestUntilHalfOfAPair
+
 -- The mark at the start of a file is a letter of its own when the file is opened as UTF-8
 on TestMarkAtTheStart
    __AssertBytesRead "with a mark", "EFBBBF41", "[<FEFF>][A][]eof [<FEFF>A]eof [<FEFF>A]eof"
