@@ -38,7 +38,9 @@ pdf"): Windows draws the page, with GDI, in the fonts that it has for that.
       printed-ideal/<case> for that with the stack's formatForPrinting set. The
       text of such a page may differ, and nothing else on it. With
       behind-text/printed/<case> as well, the colour behind its text may be
-      smaller, too: Windows draws it with the text, as large as that is.
+      smaller, too: Windows draws it with the text, as large as that is. With
+      drawn/printed/<case> as well, its shapes, lines and pictures may differ in
+      any way, and only what the page says of itself is held to the old one.
 
 Exit status 0 when all pages are the same, 1 when one differs, 2 when they
 could not be compared. What is compared is each page's drawing, with the text
@@ -233,8 +235,9 @@ def compare(old, new, changed=()):
     them), a list of (kind, page, text). Kind 'page', one that differs; 'cases',
     one that only one of them has; and 'changed page', which is no difference:
     one that differs in its text alone, and changed has an entry for it, or
-    'changed colour', one that differs in the colour behind that, too, and
-    changed has an entry for both."""
+    'changed colour', one that differs in the colour behind that, too, or
+    'changed drawing', in anything that is on it, and changed has an entry for
+    both."""
     found = []
     for page in list(old) + [x for x in new if x not in old]:
         if page not in old or page not in new:
@@ -247,6 +250,8 @@ def compare(old, new, changed=()):
                 found.append(('changed page', page, why))
             elif behind and but_for_colour_behind_text(painted(was), painted(now)):
                 found.append(('changed colour', page, behind))
+            elif why and drawing_diff.why_changed(drawing_diff.DRAWN + page, changed):
+                found.append(('changed drawing', page, drawing_diff.why_changed(drawing_diff.DRAWN + page, changed)))
             else:
                 if was_says != now_says:
                     was, now = was_says, now_says
@@ -255,7 +260,8 @@ def compare(old, new, changed=()):
 
 
 # The kinds that are no differences, and what differs in such a page
-CHANGED = {'changed page': 'their text', 'changed colour': 'their text and the colour behind it'}
+CHANGED = {'changed page': 'their text', 'changed colour': 'their text and the colour behind it',
+           'changed drawing': 'what is drawn on them'}
 
 
 def failing(found):
@@ -276,8 +282,9 @@ def finish(found, count, old_name, new_name, changed=()):
                      % (len(pages), CHANGED[kind], reason, drawing_diff.names(pages)))
     lines += drawing_diff.not_needed(
         [x[1] for x in found if x[0] in CHANGED] +
-        [drawing_diff.BEHIND_TEXT + x[1] for x in found if x[0] == 'changed colour'],
-        [x for x in changed if x[0].startswith(drawing_diff.ON_PAPER + (drawing_diff.BEHIND_TEXT,))])
+        [drawing_diff.BEHIND_TEXT + x[1] for x in found if x[0] == 'changed colour'] +
+        [drawing_diff.DRAWN + x[1] for x in found if x[0] == 'changed drawing'],
+        [x for x in changed if x[0].startswith(drawing_diff.ON_PAPER + (drawing_diff.BEHIND_TEXT, drawing_diff.DRAWN))])
     log('\n'.join(lines))
     drawing_diff.summary(title, lines)
     if wrong and os.environ.get('GITHUB_ACTIONS') == 'true':

@@ -9,7 +9,8 @@
 # may differ. With "printed/" it is about the card's page from Windows' own printer,
 # and with "printed-ideal/" about that with the formatForPrinting: such a page may
 # differ in its text alone. With "behind-text/" before that, in another entry, the
-# colour behind its text may be smaller, too. All else of the card, and what a script
+# colour behind its text may be smaller, too, and with "drawn/" before it all that is
+# drawn on the page may differ. All else of the card, and what a script
 # can measure of it, is compared as always. So a card only goes into this list when
 # somebody has looked at how it changes, and with the reason.
 #
@@ -58,3 +59,30 @@ measured/text-hebrew-*/*Rects   text from right to left is measured where it is 
 measured/text-mixed-*/*Rects    text from right to left is measured where it is drawn
 measured/text-nofont-*/*Rects   text from right to left is measured where it is drawn
 measured/field-bidi/*Rects      text from right to left is measured where it is drawn
+
+# What is printed looks as it does on the screen (engine/test/test_printed_drawing.cpp
+# and test_printer_drawing.cpp compare the two)
+effect-*                        nothing of the inside of a shape shows outside the line around it
+gradient-*                      nothing of the inside of a shape shows outside the line around it
+ink-*                           the same, and an ink changes only where its object is
+stroke-*                        lines have the ends, the corners and the dashes that they have on the screen
+text-*-box*                     the corners of a box are corners
+field-table                     words that begin between two points stand where they do on the screen
+field-tabs                      words that begin between two points stand where they do on the screen
+printed-ideal/effect-*          nothing of the inside of a shape shows outside the line around it
+printed-ideal/gradient-*        nothing of the inside of a shape shows outside the line around it
+printed-ideal/ink-*             the same, and an ink changes only where its object is
+printed-ideal/stroke-*          lines have the ends, the corners and the dashes that they have on the screen
+printed-ideal/text-*-box*       the corners of a box are corners
+printed-ideal/field-table       words that begin between two points stand where they do on the screen
+printed-ideal/field-tabs        words that begin between two points stand where they do on the screen
+drawn/printed/effect-*          nothing of the inside of a shape shows outside the line around it
+drawn/printed/gradient-*        nothing of the inside of a shape shows outside the line around it
+drawn/printed/ink-*             the same, and an ink changes only where its object is
+drawn/printed/stroke-*          lines have the ends, the corners and the dashes that they have on the screen
+drawn/printed/text-*-box*       the corners of a box are corners
+drawn/printed-ideal/effect-*    nothing of the inside of a shape shows outside the line around it
+drawn/printed-ideal/gradient-*  nothing of the inside of a shape shows outside the line around it
+drawn/printed-ideal/ink-*       the same, and an ink changes only where its object is
+drawn/printed-ideal/stroke-*    lines have the ends, the corners and the dashes that they have on the screen
+drawn/printed-ideal/text-*-box* the corners of a box are corners

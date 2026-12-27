@@ -1029,6 +1029,15 @@ class Files(unittest.TestCase):
         return (['text-%s-%s-12' % (sample, font) for sample in samples for font in fonts] +
                 re.findall(r'(?:textCase|fieldCase|openPDF|snapshotCase|put) "(\w+(?:-\w+)+)"', self.script))
 
+    def shapes(self):
+        """The names of its cases without text: gradients, lines, effects and inks."""
+        found = re.findall(r'(?:gradient|stroke|blend)Case "([\w-]+)"', self.script)
+        inks = re.search(r'repeat for each item tInk in ((?:"[^"]*"|&|\\|\s)+)\n', self.script).group(1)
+        inks = ''.join(re.findall('"([^"]*)"', inks)).split(',')
+        self.assertLess({'gradient-xy', 'stroke-arrows', 'effect-innerGlow'}, set(found))
+        self.assertLess({'srcCopy', 'blendSrc'}, set(inks))
+        return found + ['ink-' + ink for ink in inks]
+
     def test_the_fonts_are_in_the_repository(self):
         for name in drawing_diff.FONTS:
             self.assertTrue(os.path.isfile(os.path.join(REPO, *name.split('/'))), name)
@@ -1192,22 +1201,34 @@ class Files(unittest.TestCase):
                 if self.measured_otherwise(name):
                     self.assertTrue(drawing_diff.why_changed(name, changed), (system, name))
 
+    # What is printed otherwise, as the screen shows it, of what has no text or has it between two points
+    PRINTED_OTHERWISE = '(effect|gradient|ink|stroke)-|text-.*-box|field-(table|tabs)$'
+
     def test_the_entries_of_the_changed_file_stand_for_cases(self):
-        cases = self.cases()
+        cases = self.cases() + self.shapes()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-windows.txt'))
         every = cases + [before + case for before in (drawing_diff.ON_SCREEN,) + drawing_diff.ON_PAPER for case in cases]
         every += [drawing_diff.BEHIND_TEXT + 'printed/' + case for case in cases]
+        every += [drawing_diff.DRAWN + paper + case for paper in drawing_diff.ON_PAPER for case in cases]
         every += self.measurements()
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
         for case in cases:
+            otherwise = re.match(self.PRINTED_OTHERWISE, case)
             # not one PDF or picture of a plain text
             if not re.search('arabic|hebrew|mixed|nofont|thai|emoji|bidi', case):
-                self.assertIsNone(drawing_diff.why_changed(case, changed), case)
+                self.assertEqual(bool(drawing_diff.why_changed(case, changed)), bool(otherwise), case)
                 self.assertIsNone(drawing_diff.why_changed('screen/' + case, changed), case)
             # and with the formatForPrinting no page without Hebrew, Arabic or a list
             if not re.search('arabic|hebrew|mixed|styled|bidi|lists', case):
-                self.assertIsNone(drawing_diff.why_changed('printed-ideal/' + case, changed), case)
+                self.assertEqual(bool(drawing_diff.why_changed('printed-ideal/' + case, changed)), bool(otherwise), case)
+
+    def test_the_same_pages_were_changed_on_every_system_that_prints(self):
+        for system in ('windows', 'macos', 'linux'):
+            changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-%s.txt' % system))
+            for case in [x for x in self.shapes() if re.match('(effect|gradient|ink)-', x)] + [
+                    'stroke-arrows', 'text-latin-arimo-box', 'field-table', 'field-tabs']:
+                self.assertTrue(drawing_diff.why_changed(case, changed), (system, case))
 
     def test_in_a_browser_only_labels_in_two_directions_lists_and_missing_letters_were_changed(self):
         cases = self.cases()

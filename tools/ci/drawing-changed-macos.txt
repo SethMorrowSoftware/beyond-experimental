@@ -19,3 +19,13 @@ measured/text-hebrew-*/*Rects   text from right to left is measured where it is 
 measured/text-mixed-*/*Rects    text from right to left is measured where it is drawn
 measured/text-nofont-*/*Rects   text from right to left is measured where it is drawn
 measured/field-bidi/*Rects      text from right to left is measured where it is drawn
+
+# What is printed looks as it does on the screen (engine/test/test_printed_drawing.cpp
+# and test_printer_drawing.cpp compare the two)
+effect-*        nothing of the inside of a shape shows outside the line around it
+gradient-*      nothing of the inside of a shape shows outside the line around it
+ink-*           the same, and an ink changes only where its object is
+stroke-arrows   the ends of a line that has arrows are its own
+text-*-box*     the corners of a box are corners
+field-table     words that begin between two points stand where they do on the screen
+field-tabs      words that begin between two points stand where they do on the screen

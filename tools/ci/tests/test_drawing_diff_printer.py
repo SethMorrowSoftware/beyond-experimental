@@ -145,6 +145,25 @@ class Pages(Work):
                      behind(53, 18) + box(1, 2, 3, 5), behind(61, 18) + box(1, 2, 3, 4)):
             self.assertEqual(self.compare(old, self.run_of(page + text(72, 90, 11, 'case 4')), *entries)[0][0], 'page')
 
+    def test_what_is_drawn_may_differ_where_it_was_changed(self):
+        # the engine draws lines and shapes another way, on the pages that are named
+        old = self.run_of(box(1, 2, 3, 4) + text(72, 90, 11, 'case 4'))
+        entries = ('printed/*', 'its size'), ('drawn/printed/case-004', 'a line has its ends')
+        for page in (box(1, 2, 3, 5) + text(72, 90, 12, 'case 4'), text(72, 90, 11, 'case 4')):
+            found = self.compare(old, self.run_of(page), *entries)
+            self.assertEqual(found, [('changed drawing', 'printed/case-004', 'a line has its ends')])
+            self.assertEqual(drawing_diff_printer.failing(found), [])
+            for some in entries[:1], entries[1:]:
+                self.assertEqual(self.compare(old, self.run_of(page), *some)[0][0], 'page')
+        # where the text alone differs the entry is not needed
+        self.assertEqual(self.compare(old, self.run_of(box(1, 2, 3, 4) + text(72, 90, 12, 'case 4')), *entries)[0][0],
+                         'changed page')
+        # and what the page says of itself is none of it
+        old = drawing_diff_printer.read_printed(old)
+        says, drawing = old['printed/case-004']
+        new = dict(old, **{'printed/case-004': (says.replace(b'612', b'595'), box(1, 2, 3, 5) + drawing)})
+        self.assertEqual(drawing_diff_printer.compare(old, new, entries)[0][0], 'page')
+
     def test_what_a_page_paints_but_for_its_text(self):
         def painted(drawing):
             return drawing_diff_printer.painted(drawing)
