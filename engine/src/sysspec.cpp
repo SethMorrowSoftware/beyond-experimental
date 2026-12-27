@@ -58,9 +58,6 @@
 #endif
 
 #include <signal.h>
-#ifdef _WIN32
-#include <float.h> // _isnan()
-#endif 
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -1948,16 +1945,6 @@ Boolean MCS_poll(real8 p_delay, int p_fd)
 bool MCS_isinteractiveconsole(int p_fd)
 {
     return MCsystem -> IsInteractiveConsole(p_fd);
-}
-
-bool MCS_isnan(double p_number)
-{
-    return isnan(p_number);
-}
-
-bool MCS_isfinite(double p_number)
-{
-    return isfinite(p_number);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

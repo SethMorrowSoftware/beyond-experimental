@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -199,4 +203,93 @@ Boolean MCString::equalexactly(const MCString& other) const
 	if (sptr == other.sptr)
 		return True;
 	return (Boolean)(strncmp(sptr, other.sptr, length) == 0);
+}
+
+void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs,
+                      Boolean isunicode)
+{
+	delete ptrs;
+	ptrs = NULL;
+	nptrs = 0;
+	uint4 len = s.getlength();
+	if (isunicode && (long)len & 1)
+		len--;
+	const char *string = s.getstring();
+	if (string == NULL)
+		return;
+	const char *sptr = string;
+	nptrs = 1;
+	uint4 tlen = len;
+	while (tlen)
+	{
+		tlen -= MCU_charsize(isunicode);
+		if (MCU_comparechar(sptr, '\n', isunicode) && tlen)
+			nptrs++;
+		sptr += MCU_charsize(isunicode);
+	}
+	ptrs = (MCString *)new char[nptrs * sizeof(MCString)]; // GCC bug
+	uint2 curptr = 0;
+	sptr = string;
+	const char *eptr =  sptr;
+	Boolean wasfound = False;
+	uint4 l = len;
+	ptrs[0].set(sptr, len);
+	while (l)
+	{
+		if (((wasfound = MCU_strchr(eptr, l, '\n', isunicode)) == True && l)
+		        || sptr != NULL)
+		{
+			uint2 length = wasfound ? eptr - sptr : (string + len) - sptr ;
+			ptrs[curptr++].set(sptr, length);
+			if (!wasfound)
+				break;
+			eptr += MCU_charsize(isunicode);
+			l -= MCU_charsize(isunicode);
+			sptr = eptr;
+		}
+	}
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+#if !defined(_DEBUG_MEMORY)
+void MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize)
+{
+	char *ndata = new (nothrow) char[nsize * csize];
+	if (data != NULL)
+	{
+		if (nsize > osize)
+			memcpy(ndata, *data, osize * csize);
+		else
+			memcpy(ndata, *data, nsize * csize);
+		delete[] *data;
+	}
+	*data = ndata;
+}
+#else
+void _dbg_MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize, const char *f, int l)
+{
+	char *ndata = (char *)_malloc_dbg(nsize * csize, _NORMAL_BLOCK, f, l); //_old_new(f, l) char[nsize * csize];
+	if (data != NULL)
+	{
+		if (nsize > osize)
+			memcpy(ndata, *data, osize * csize);
+		else
+			memcpy(ndata, *data, nsize * csize);
+		delete *data;
+	}
+	*data = ndata;
+}
+#endif
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool MCS_isnan(double p_number)
+{
+    return isnan(p_number);
+}
+
+bool MCS_isfinite(double p_number)
+{
+    return isfinite(p_number);
 }

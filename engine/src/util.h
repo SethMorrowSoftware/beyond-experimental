@@ -131,12 +131,6 @@ extern Boolean MCU_offset(const MCString &p, const MCString &w,
 	                          uint4 &offset, Boolean casesensitive = False);
 extern void MCU_additem(char *&dptr, const char *sptr, Boolean first);
 extern void MCU_addline(char *&dptr, const char *sptr, Boolean first);
-extern void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs,
-	                             Boolean isunicode = False);
-
-#ifndef _DEBUG_MEMORY
-extern void MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize);
-#endif
 extern bool MCU_matchname(MCNameRef p_name, Chunk_term type, MCNameRef name);
 extern void MCU_snap(int2 &p);
 
