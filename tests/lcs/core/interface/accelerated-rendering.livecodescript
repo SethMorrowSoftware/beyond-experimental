@@ -705,6 +705,23 @@ on TestInks
    end repeat
 end TestInks
 
+-- The edges of what is black, which are partly transparent. (The ink transparent left them out.
+-- Whether a label shows that depends on the font: its letters have to reach out of the button.)
+on TestBlackEdges
+   repeat for each item tInk in kInks
+      _Begin
+      _MakeGraphic "Below", "20,20,120,120", "200,100,50"
+      create graphic "Thing"
+      set the style of graphic "Thing" to "oval"
+      set the filled of graphic "Thing" to true
+      set the antialiased of graphic "Thing" to true
+      set the backgroundColor of graphic "Thing" to "black"
+      set the rect of graphic "Thing" to 40, 40, 150, 90
+      set the ink of graphic "Thing" to tInk
+      _Look "a black oval with the ink" && tInk
+   end repeat
+end TestBlackEdges
+
 -- The layerMode container is for groups. Another object is drawn right with it, too
 on TestContainerThatIsNoGroup
    local tWhat

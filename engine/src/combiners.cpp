@@ -38,8 +38,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // Standard fixed-width integer types are available from system headers
 // Remove the typedefs that conflict with standard library definitions
 
-static uint32_t g_current_background_colour = 0;
-
 // The operation enums have a fixed underlying type so that every int is one
 // of their values: the templates below cast each operation number to all four
 // of them, and current clang (the web build's) rejects a cast of an
@@ -451,7 +449,6 @@ template<BitwiseOperation x_combiner, bool x_dst_alpha, bool x_src_alpha> INLINE
 	return r;
 }
 
-extern uint32_t g_current_background_colour;
 template<ArithmeticOperation x_combiner, bool x_dst_alpha, bool x_src_alpha> INLINE uint32_t arithmetic_combiner(uint32_t dst, uint32_t src)
 {
 	uint8_t sa, da;
@@ -523,7 +520,10 @@ template<ArithmeticOperation x_combiner, bool x_dst_alpha, bool x_src_alpha> INL
 	}
 	break;
 	case OPERATION_TRANSPARENT:
-		r = (s == g_current_background_colour) ? d : s;
+		// OXT-Beyond: The object as it is, which is what this ink draws without the tile cache.
+		// It left out what had a certain colour. That was always black, and only where the black
+		// was partly transparent: the edges of black letters were missing.
+		r = s;
 	break;
 	case OPERATION_AD_MAX:
 	{

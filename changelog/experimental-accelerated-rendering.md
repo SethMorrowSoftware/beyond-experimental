@@ -4,6 +4,7 @@
 - acceleratedRendering: the glow or shadow of an object with the layerMode "dynamic" is whole at its right and bottom edge (oxt-beyond/beyond-experimental-dev#NNN)
 - acceleratedRendering: a window that was changed while it was hidden shows the change when it is shown again, and a stack that is opened invisible and then shown is no longer black (oxt-beyond/beyond-experimental-dev#NNN)
 - acceleratedRendering: the blend inks look as they do without it. On Linux nine of them were black, and on Windows and Linux blendSoftLight, and six others with a blendLevel, had other colors (oxt-beyond/beyond-experimental-dev#NNN)
+- acceleratedRendering: black letters and shapes with the ink "transparent" have their smooth edges. What was black and partly transparent was left out (oxt-beyond/beyond-experimental-dev#NNN)
 - The handles of a selected object, and of a graphic with an editMode, come, change and go with it: when it is locked, hidden, shown or deleted, when its group scrolls, and when the selectionHandleColor is set (oxt-beyond/beyond-experimental-dev#NNN)
 - Buttons: the label, the icon and the tabs of a button that is partly left of the window or above it are where they are when it is inside. They were up to a pixel off, or not there (oxt-beyond/beyond-experimental-dev#NNN)
 - Dictionary: when the effective layerMode of a "container" is "dynamic" (oxt-beyond/beyond-experimental-dev#NNN)
