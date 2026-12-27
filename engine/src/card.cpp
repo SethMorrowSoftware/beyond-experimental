@@ -1717,18 +1717,17 @@ void MCCard::relayercontrol(MCControl *p_source, MCControl *p_target)
 	else
 		t_target_ptr = nil;
 
-	// Get the previous / next ptrs.
-	MCControl *t_previous, *t_next;
-	t_previous = MCControlPreviousByLayer(p_source);
-	t_next = MCControlNextByLayer(p_source);
-
 	// If the source control already precedes the target then we are done.
-	if (t_next == p_target)
+	MCObjptr *t_next_ptr;
+	t_next_ptr = t_source_ptr -> next();
+	if (t_next_ptr == objptrs)
+		t_next_ptr = nil;
+	if (t_next_ptr == t_target_ptr)
 		return;
 
 	// Otherwise, remove the layer.
 	t_source_ptr -> remove(objptrs);
-	layer_removed(p_source, t_previous, t_next);
+	layer_removed(p_source);
 
 	// Now, replace the layer.
 	if (t_target_ptr != nil)
@@ -1740,7 +1739,7 @@ void MCCard::relayercontrol(MCControl *p_source, MCControl *p_target)
 	}
 	else
 		t_source_ptr -> appendto(objptrs);
-	layer_added(p_source, MCControlPreviousByLayer(p_source), MCControlNextByLayer(p_source));
+	layer_added(p_source);
 
 	p_source->layerchanged();
 }
@@ -1749,10 +1748,6 @@ void MCCard::relayercontrol_remove(MCControl *p_control)
 {
 	MCObjptr *t_control_ptr;
 	t_control_ptr = getobjptrforcontrol(p_control);
-	
-	MCControl *t_previous, *t_next;
-	t_previous = MCControlPreviousByLayer(p_control);
-	t_next = MCControlNextByLayer(p_control);
 	
 	// Remove the control from the card's objptr list.
 	t_control_ptr -> remove(objptrs);
@@ -1765,7 +1760,7 @@ void MCCard::relayercontrol_remove(MCControl *p_control)
 	getstack() -> removecontrol(p_control);
 
 	// Mark the layer as being removed.
-	layer_removed(p_control, t_previous, t_next);
+	layer_removed(p_control);
 }
 
 void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
@@ -1799,7 +1794,7 @@ void MCCard::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 	}
 	else
 		t_control_ptr -> appendto(objptrs);
-	layer_added(p_control, MCControlPreviousByLayer(p_control), MCControlNextByLayer(p_control));
+	layer_added(p_control);
 
 	p_control->layerchanged();
 }
@@ -1867,6 +1862,10 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
 		}
 		optr->setparent(gptr);
 		gptr->computeminrect(False);
+
+		// OXT-Beyond: it is a layer no more, and seen in that of the group
+		optr->layer_resetattrs();
+		optr->layer_redrawall();
 	}
 	else
 	{
@@ -1939,7 +1938,7 @@ Exec_stat MCCard::relayer(MCControl *optr, uint2 newlayer)
                 t_insert_iter->append(newptr);
         }
 
-		layer_added(optr, MCControlPreviousByLayer(optr), MCControlNextByLayer(optr));
+		layer_added(optr);
 	}
 
 	if (oldparent == this)
@@ -2642,17 +2641,12 @@ Boolean MCCard::removecontrol(MCControl *cptr, Boolean needredraw, Boolean cf)
 			else
 				removedcontrol = optr;
 
-			// MW-2011-08-19: [[ Layers ]] Compute the next objptr, or nil if we are at the end.
-			MCControl *t_previous, *t_next;
-			t_previous = MCControlPreviousByLayer(optr->getref());
-			t_next = MCControlNextByLayer(optr->getref());
-
 			// Remove the control from the card and close it.
 			optr->remove(objptrs);
 			delete optr;
             
             // MW-2011-08-19: [[ Layers ]] Notify the stack that a layer has been removed.
-            layer_removed(cptr, t_previous, t_next);
+            layer_removed(cptr);
             
 			if (opened)
 			{
@@ -2717,8 +2711,12 @@ MCObjptr *MCCard::newcontrol(MCControl *cptr, Boolean needredraw)
 	newptr->setref(cptr);
 	newptr->appendto(objptrs);
 
+	// OXT-Beyond: 'makegroup' puts a group back to the layer that it has here
+	if (cptr->gettype() == CT_GROUP)
+		static_cast<MCGroup *>(cptr)->savenumber();
+
 	// MW-2011-08-19: [[ Layers ]] Notify the stack that a layer may have ben inserted.
-	layer_added(cptr, MCControlPreviousByLayer(cptr), MCControlNextByLayer(cptr));
+	layer_added(cptr);
 
 	if (opened)
 		cptr->open();

@@ -3332,8 +3332,8 @@ void MCObject::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
             static_cast<MCControl *>(this) -> layer_visibilitychanged(t_old_effective_rect);
 
 			// IM-2016-10-05: [[ Bug 17008 ]] Dirty selection handles when object shown / hidden
-			if (getselected())
-				getcard()->dirtyselection(rect);
+			// OXT-Beyond: (also those of an editMode, and of what is in a group)
+			static_cast<MCControl *>(this) -> dirtyhandles();
 		}
     }
     
@@ -3881,7 +3881,7 @@ void MCObject::SetBlendLevel(MCExecContext& ctxt, uinteger_t level)
 		if (gettype() < CT_GROUP || !static_cast<MCControl *>(this) -> layer_issprite())
 			Redraw();
 		else
-			parent.GetAs<MCCard>()->layer_dirtyrect(static_cast<MCControl *>(this) -> geteffectiverect());
+			getcard() -> layer_dirtyrect(static_cast<MCControl *>(this) -> geteffectiverect());
 	}
 }
 

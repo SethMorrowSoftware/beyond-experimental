@@ -2251,6 +2251,9 @@ void MCField::resetscrollbars(Boolean move)
 // MW-2011-02-28: [[ Bug 9395 ]] Make sure scrollbars don't get large widths instead of 0.
 void MCField::setsbrects()
 {
+	uint2 t_old_scrollbarwidth;
+	t_old_scrollbarwidth = scrollbarwidth;
+
 	// OXT-Beyond: with GTK's own look both scrollbars have GTK's width, and it is
 	//   found before one of them gets its place. A field that got its second one
 	//   kept the first at the width that other looks have, until it was resized.
@@ -2320,6 +2323,11 @@ void MCField::setsbrects()
 		vscrollbar->setrect(trect);
 	}
 	resetscrollbars(False);
+
+	// OXT-Beyond: a field that is only moved is not drawn again in a stack with
+	//   acceleratedRendering, but here its scrollbars can get another width then.
+	if (opened && scrollbarwidth != t_old_scrollbarwidth)
+		layer_redrawall();
 }
 
 // MW-2012-02-14: [[ FontRefs ]] Update the field's fontref and all its blocks

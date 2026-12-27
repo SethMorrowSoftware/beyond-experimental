@@ -103,3 +103,23 @@ on TestGroupUndo_Bug20642
       delete the first group
    end repeat
 end TestGroupUndo_Bug20642
+
+-- A new group goes below a group that was there before it, and above other objects.
+-- (The layers of LiveCode 9.6.3, which scripts can depend on.)
+on TestGroupLayer
+   create stack "Test"
+   set the defaultStack to "Test"
+
+   create button "A"
+   create button "B"
+   group button "B"
+   set the name of last group to "First"
+   TestAssertIs "Layer of a group above a button", the layer of group "First", 2
+   create button "C"
+   group button "C"
+   set the name of the owner of button "C" to "Second"
+   TestAssertIs "Layer of the next group", the layer of group "Second", 2
+   TestAssertIs "Layer of the group before it", the layer of group "First", 4
+
+   delete stack "Test"
+end TestGroupLayer

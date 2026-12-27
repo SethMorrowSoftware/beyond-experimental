@@ -1380,9 +1380,10 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
         coord_t sx, sy, theight;
         if (nlines == 1)
         {
-            // Centre things on the middle of the ascent
+            // Centre things on the middle of the ascent. OXT-Beyond: Half a pixel is rounded
+            // down the page beside the window's edges too, where 'roundf' goes up.
             sx = trect.x + leftmargin + borderwidth - DEFAULT_BORDER;
-            sy = roundf(centery + (fascent-fdescent)/2);
+            sy = floorf(centery + (fascent-fdescent)/2 + 0.5f);
             theight = fascent;
         }
         else
@@ -1418,10 +1419,10 @@ void MCGraphic::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool
 			}
 			if (flags & F_DISABLED && MCThemeGetLook() != LF_MOTIF)
 			{
-				drawlabel(dc, sx + 1, sy + 1, twidth, trect, line, fontstyle);
+				drawlabel(dc, floorf(sx + 1), floorf(sy + 1), twidth, trect, line, fontstyle);
 				setforeground(dc, DI_BOTTOM, False);
 			}
-			drawlabel(dc, sx, sy, twidth, trect, line, fontstyle);
+			drawlabel(dc, floorf(sx), floorf(sy), twidth, trect, line, fontstyle);
 			sy += fheight;
 		}
 		if (state & CS_KFOCUSED)
@@ -1464,6 +1465,14 @@ void MCGraphic::drawselection(MCDC *p_dc, const MCRectangle& p_dirty)
     {
         m_edit_tool->drawhandles(p_dc);
     }
+}
+
+void MCGraphic::dirtyhandles(void)
+{
+	MCControl::dirtyhandles();
+
+	if (m_edit_tool != nullptr)
+		getcard()->dirtyselection(m_edit_tool->drawrect());
 }
 
 MCGradientFill *MCGraphic::getgradient()

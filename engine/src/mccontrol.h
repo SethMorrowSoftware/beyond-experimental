@@ -184,6 +184,10 @@ public:
     /* The drawselection method should render any selection / edit related
      * decorations the control currently has. */
 	virtual void drawselection(MCDC *dc, const MCRectangle& p_dirty);
+
+	// OXT-Beyond: The card draws again what drawselection draws, where it is now. To be called
+	// before and after a change of where that is, and when it goes away or comes.
+	virtual void dirtyhandles(void);
     
 	void drawarrow(MCDC *dc, int2 x, int2 y, uint2 size,
 	               Arrow_direction dir, Boolean border, Boolean hilite);
@@ -255,6 +259,14 @@ public:
 	// MW-2011-09-07: [[ Layers ]] Used internally to apply an update to a scrolling layer. If
 	//   'update_card' is true then the dirty rect of the stack will be updated too.
 	void layer_dirtycontentrect(const MCRectangle& content_rect, bool update_card);
+	// OXT-Beyond: Used internally to apply an update of the whole layer.
+	void layer_dirtyall(bool update_card);
+	// OXT-Beyond: Used internally to throw away what is cached of the layer (for a container:
+	//   of the layers in it).
+	void layer_forget(void);
+	// OXT-Beyond: Used internally to find out whether what is cached of the control is kept
+	//   while it is hidden, and shown again with it: that of a sprite is.
+	bool layer_iskept(void);
 
 	// MW-2011-08-24: [[ TileCache ]] Returns the current layer id.
 	uint32_t layer_getid(void) { return m_layer_id; }
@@ -269,6 +281,9 @@ public:
 	MCLayerModeHint layer_geteffectivemode(void) { return layer_computeattrs(false); }
 	// MW-2011-09-07: [[ Layers ]] Returns the content rect of the layer (if scrolling).
 	MCRectangle layer_getcontentrect(void);
+	// OXT-Beyond: Returns the rect whose top-left what is rendered of a sprite is relative to,
+	//   wherever it is on the card.
+	MCRectangle layer_getoriginrect(void);
 
 	// MW-2011-09-21: [[ Layers ]] Returns whether the layer is a sprite or not.
 	bool layer_issprite(void) { return m_layer_is_sprite; }
@@ -287,8 +302,11 @@ public:
     
 	// MW-2011-09-21: [[ Layers ]] Make sure the layerMode attr's are accurate.
 	MCLayerModeHint layer_computeattrs(bool commit);
-	// MW-2011-09-21: [[ Layers ]] Reset the attributes to defaults.
-	void layer_resetattrs(void);
+	// MW-2011-09-21: [[ Layers ]] Reset the attributes to defaults. (OXT-Beyond: also those of
+	//   the controls in a group.)
+	virtual void layer_resetattrs(void);
+	// OXT-Beyond: Take note of a change of something the layerMode attr's depend on.
+	void layer_attrschanged(void) { m_layer_attr_changed = true; }
 
 	static MCControl *getfocused()
 	{

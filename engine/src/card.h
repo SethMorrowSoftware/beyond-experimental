@@ -260,16 +260,15 @@ public:
 	// MW-2011-08-19: [[ Layers ]] Dirty the given rect of the viewport.
 	void layer_dirtyrect(const MCRectangle& dirty_rect);
 	// MW-2011-08-19: [[ Layers ]] A layer has been added to the card.
-	void layer_added(MCControl *control, MCControl *previous, MCControl *next);
+	void layer_added(MCControl *control);
 	// MW-2011-08-19: [[ Layers ]] A layer has been removed from the card.
-	void layer_removed(MCControl *control, MCControl *previous, MCControl *next);
+	void layer_removed(MCControl *control);
 	// MW-2011-08-19: [[ Layers ]] The viewport displayed in the stack has changed.
 	void layer_setviewport(int32_t x, int32_t y, int32_t width, int32_t height);
 
 	// MW-2011-08-26: [[ TileCache ]] Render all layers into the stack's tilecache.
     void render(void);
-    void render_control(MCTileCacheRef p_tiler, MCControl *p_control, const MCRectangle& p_visible_rect, const MCGAffineTransform& p_transform, bool p_parent_is_container);
-    void render_control_reset_ids(MCControl *p_control);
+    void render_control(MCTileCacheRef p_tiler, MCControl *p_control, const MCRectangle& p_visible_rect, const MCGAffineTransform& p_transform);
 
 	// IM-2013-09-13: [[ RefactorGraphics ]] add tilecache_ prefix to render methods to make their purpose clearer
 	// MW-2011-09-23: [[ TileCache ]] Render the card's bg layer.
@@ -382,12 +381,6 @@ public:
     virtual void SetBorderWidth(MCExecContext& ctxt, uinteger_t width);
     virtual void Set3D(MCExecContext& ctxt, bool setting);
 };
-
-////////////////////////////////////////////////////////////////////////////////
-
-// navigate controls by layer
-MCControl *MCControlPreviousByLayer(MCControl *p_control);
-MCControl *MCControlNextByLayer(MCControl *p_control);
 
 ////////////////////////////////////////////////////////////////////////////////
 

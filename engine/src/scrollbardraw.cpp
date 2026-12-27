@@ -952,8 +952,9 @@ void MCScrollbar::drawvalue(MCDC *dc, MCRectangle &thumb)
         uint2 tw = MCFontMeasureText(m_font, *t_data, getstack() -> getdevicetransform());
 		if (getstyleint(flags) == F_VERTICAL)
 		{
-			uint2 sx = thumb.x + thumb.width + ((rect.width - thumb.width - tw) >> 1);
-			uint2 sy = thumb.y + ((thumb.height + fascent) >> 1);
+			// OXT-Beyond: these are less than 0 left of the window and above it
+			int2 sx = thumb.x + thumb.width + ((rect.width - thumb.width - tw) >> 1);
+			int2 sy = thumb.y + ((thumb.height + fascent) >> 1);
 			setforeground(dc, DI_FORE, False);
             dc -> drawtext(sx, sy, *t_data, m_font, false, kMCDrawTextNoBreak);
 		}
@@ -964,7 +965,7 @@ void MCScrollbar::drawvalue(MCDC *dc, MCRectangle &thumb)
 				sx = rect.x;
 			if (sx + tw > rect.x + rect.width)
 				sx = rect.x + rect.width - tw;
-			uint2 sy;
+			int2 sy;
 			if (MCThemeGetLook() == LF_MOTIF)
 				sy = rect.y + fascent;
 			else

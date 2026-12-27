@@ -66,6 +66,23 @@ void MCControl::layer_resetattrs(void)
 	m_layer_id = 0;
 }
 
+void MCGroup::layer_resetattrs(void)
+{
+	MCControl::layer_resetattrs();
+
+	if (controls == nil)
+		return;
+
+	MCControl *t_control;
+	t_control = controls;
+	do
+	{
+		t_control -> layer_resetattrs();
+		t_control = t_control -> next();
+	}
+	while(t_control != controls);
+}
+
 // This method updates all the layer attributes of the control to make sure they
 // are consistent with the controls current set of flags. If commit is false,
 // then the new layermode is returned without changing anything.
@@ -185,10 +202,18 @@ MCLayerModeHint MCControl::layer_computeattrs(bool p_commit)
 	else
 		t_is_unadorned = false;
 
+	// A container layer must be unadorned, non-opaque and a group. What is not all of that
+	// is a static one. OXT-Beyond: With the rule for the ink of those.
+	MCLayerModeHint t_layer_mode_hint;
+	t_layer_mode_hint = m_layer_mode_hint;
+	if (t_layer_mode_hint == kMCLayerModeHintContainer &&
+		(gettype() != CT_GROUP || t_is_opaque || !t_is_unadorned))
+		t_layer_mode_hint = kMCLayerModeHintStatic;
+
 	// The actual type of layer we will use depends on opacity, adornedness,
 	// type and ink.
 	MCLayerModeHint t_layer_mode;
-	if (m_layer_mode_hint == kMCLayerModeHintStatic)
+	if (t_layer_mode_hint == kMCLayerModeHintStatic)
 	{
 		// To be a static layer, we must have an ink that is GXcopy or
 		// GXblendSrcOver.
@@ -197,13 +222,13 @@ MCLayerModeHint MCControl::layer_computeattrs(bool p_commit)
 		else
 			t_layer_mode = kMCLayerModeHintDynamic;
 	}
-	else if (m_layer_mode_hint == kMCLayerModeHintDynamic)
+	else if (t_layer_mode_hint == kMCLayerModeHintDynamic)
 	{
 		// There is no restriction on what control props can be to be
 		// a dynamic layer.
 		t_layer_mode = kMCLayerModeHintDynamic;
 	}
-	else if (m_layer_mode_hint == kMCLayerModeHintScrolling)
+	else if (t_layer_mode_hint == kMCLayerModeHintScrolling)
 	{
 		// A scrolling layer must be unadorned and a group.
 		if (gettype() == CT_GROUP && t_is_unadorned)
@@ -211,13 +236,14 @@ MCLayerModeHint MCControl::layer_computeattrs(bool p_commit)
 		else
 			t_layer_mode = kMCLayerModeHintDynamic;
 	}
-	else if (m_layer_mode_hint == kMCLayerModeHintContainer)
+	else if (t_layer_mode_hint == kMCLayerModeHintContainer)
 	{
-		// A container layer must be unadorned, non-opaque and a group.
-		if (gettype() == CT_GROUP && !t_is_opaque && t_is_unadorned)
-			t_layer_mode = kMCLayerModeHintContainer;
+		// OXT-Beyond: The controls in it are layers of their own, so there is nothing that
+		// could have the opacity and the ink of the group.
+		if (getopacity() != 255 || (ink != GXcopy && ink != GXblendSrcOver))
+			t_layer_mode = kMCLayerModeHintDynamic;
 		else
-			t_layer_mode = kMCLayerModeHintStatic;
+			t_layer_mode = kMCLayerModeHintContainer;
 	}
     else
     {
@@ -273,6 +299,75 @@ MCRectangle MCControl::layer_getcontentrect(void)
 	return t_content_rect;
 }
 
+MCRectangle MCControl::layer_getoriginrect(void)
+{
+	// The controls in a scrolling group move with its minrect. The content rect does not
+	// always: that of an opaque group is that of the group as well.
+	if (layer_isscrolling())
+		return static_cast<MCGroup *>(this) -> getminrect();
+
+	return geteffectiverect();
+}
+
+bool MCControl::layer_iskept(void)
+{
+	// There can be sprites in it.
+	if (layer_iscontainer())
+		return true;
+
+	// It can be a sprite, or be seen in one.
+	MCControl *t_control;
+	t_control = this;
+	while(!t_control -> layer_issprite())
+	{
+		if (!t_control -> getflag(F_VISIBLE) || t_control -> parent -> gettype() != CT_GROUP)
+			return false;
+
+		t_control = t_control -> parent.GetAs<MCControl>();
+	}
+
+	return true;
+}
+
+void MCControl::layer_forget(void)
+{
+	MCTileCacheRef t_tilecache;
+	t_tilecache = getstack() -> view_gettilecache();
+	if (t_tilecache == nil)
+		return;
+
+	if (layer_iscontainer())
+	{
+		MCControl *t_first_control, *t_control;
+		t_first_control = static_cast<MCGroup *>(this) -> getfirstcontrol();
+		t_control = t_first_control;
+		while(t_control != nil)
+		{
+			t_control -> layer_forget();
+			t_control = t_control -> next() != t_first_control ? t_control -> next() : nil;
+		}
+	}
+	else if (layer_issprite())
+		MCTileCacheForgetSprite(t_tilecache, m_layer_id);
+	else
+		MCTileCacheForgetScenery(t_tilecache, m_layer_id);
+}
+
+// OXT-Beyond: (used by layer_redrawall, and where the rect is redrawn for another reason)
+void MCControl::layer_dirtyall(bool p_update_card)
+{
+	// Scrolling layers are a special case as its the content that must be dirtied
+	// not the effective image. OXT-Beyond: And containers are, too: they have none, but
+	// what they are set to can be seen in what is in them.
+	if (layer_isscrolling() || layer_iscontainer())
+		layer_forget();
+
+	if (!layer_isscrolling())
+		layer_dirtyeffectiverect(geteffectiverect(), p_update_card);
+	else if (p_update_card)
+		getcard() -> layer_dirtyrect(geteffectiverect());
+}
+
 void MCControl::layer_redrawall(void)
 {
 	if (!opened)
@@ -282,17 +377,17 @@ void MCControl::layer_redrawall(void)
 	bool t_is_visible;
 	t_is_visible = isvisible() || showinvisible();
 
-	// If we are not a sprite, and are invisible there is nothing to do; otherwise
-	// we must at least try to dump cached updated parts of the sprite.
-	if (!layer_issprite() && !t_is_visible)
+	// If we are invisible and nothing is kept for that time (as it is for a sprite) there is
+	// nothing to do; otherwise we must at least try to dump cached updated parts of it.
+	if (!t_is_visible && !layer_iskept())
 		return;
 
-	// Scrolling layers are a special case as its the content that must be dirtied
-	// not the effective image.
-	if (!layer_isscrolling())
-		layer_dirtyeffectiverect(geteffectiverect(), t_is_visible);
-	else
-		layer_dirtycontentrect(layer_getcontentrect(), t_is_visible);
+	layer_dirtyall(t_is_visible);
+
+	// OXT-Beyond: The handles around a selected object are drawn by the card, above all
+	// objects, and they reach a bit out of it. They show whether it is locked, too.
+	if (t_is_visible)
+		dirtyhandles();
 }
 
 void MCControl::layer_redrawrect(const MCRectangle& p_dirty_rect)
@@ -304,9 +399,9 @@ void MCControl::layer_redrawrect(const MCRectangle& p_dirty_rect)
 	bool t_is_visible;
 	t_is_visible = isvisible() || showinvisible();
 
-	// If we are not a sprite, and are invisible there is nothing to do; otherwise
-	// we must at least try to dump cached updated parts of the sprite.
-	if (!layer_issprite() && !t_is_visible)
+	// If we are invisible and nothing is kept for that time (as it is for a sprite) there is
+	// nothing to do; otherwise we must at least try to dump cached updated parts of it.
+	if (!t_is_visible && !layer_iskept())
 		return;
 
 	// Scrolling layers are a special case as its the content that must be dirtied
@@ -333,15 +428,18 @@ void MCControl::layer_transientchangedandredrawall(int32_t p_old_transient)
 	bool t_is_visible;
 	t_is_visible = isvisible() || showinvisible();
 
-	// If we are not a sprite, and are invisible there is nothing to do; otherwise
-	// we must at least try to dump cached updated parts of the sprite.
-	if (!layer_issprite() && !t_is_visible)
+	// If we are invisible and nothing is kept for that time (as it is for a sprite) there is
+	// nothing to do; otherwise we must at least try to dump cached updated parts of it.
+	if (!t_is_visible && !layer_iskept())
 		return;
 
 	MCRectangle t_old_effectiverect;
 	t_old_effectiverect = MCU_reduce_rect(rect, -p_old_transient);
 	if (m_bitmap_effects != nil)
 		MCBitmapEffectsComputeBounds(m_bitmap_effects, t_old_effectiverect, t_old_effectiverect);
+
+	if (layer_iscontainer())
+		layer_forget();
 
 	layer_changeeffectiverect(t_old_effectiverect, true, t_is_visible);
 }
@@ -358,17 +456,16 @@ void MCControl::layer_setrect(const MCRectangle& p_new_rect, bool p_redraw_all)
 	bool t_is_visible;
 	t_is_visible = isvisible() || showinvisible();
 	
-	// If we are not a sprite, and are invisible there is nothing to do; otherwise
-	// we must at least try to dump cached updated parts of the sprite.
-	if (!layer_issprite() && !t_is_visible)
+	// If we are invisible and nothing is kept for that time (as it is for a sprite) there is
+	// nothing to do; otherwise we must at least try to dump cached updated parts of it.
+	if (!t_is_visible && !layer_iskept())
 	{
 		setrect(p_new_rect);
 		return;
 	}
 
 	// IM-2016-09-26: [[ Bug 17247 ]] dirty old selection rect
-	if (getselected())
-		getcard()->dirtyselection(rect);
+	dirtyhandles();
 	
 	MCRectangle t_old_effectiverect;
 	t_old_effectiverect = geteffectiverect();
@@ -382,8 +479,7 @@ void MCControl::layer_setrect(const MCRectangle& p_new_rect, bool p_redraw_all)
 	setrect(p_new_rect);
 
 	// IM-2016-09-26: [[ Bug 17247 ]] dirty new selection rect
-	if (getselected())
-		getcard()->dirtyselection(rect);
+	dirtyhandles();
 
 	layer_changeeffectiverect(t_old_effectiverect, p_redraw_all, t_is_visible);
 }
@@ -405,9 +501,9 @@ void MCControl::layer_rectchanged(const MCRectangle& p_old_rect, bool p_redraw_a
         getcard()->dirtyselection(rect);
     }
     
-	// If we are not a sprite, and are invisible there is nothing to do; otherwise
-	// we must at least try to dump cached updated parts of the sprite.
-	if (!layer_issprite() && !t_is_visible)
+	// If we are invisible and nothing is kept for that time (as it is for a sprite) there is
+	// nothing to do; otherwise we must at least try to dump cached updated parts of it.
+	if (!t_is_visible && !layer_iskept())
 		return;
 
 	// Cache the new rectangle.
@@ -440,10 +536,13 @@ void MCControl::layer_effectiverectchangedandredrawall(const MCRectangle& p_old_
 	bool t_is_visible;
 	t_is_visible = isvisible() || showinvisible();
 	
-	// If we are not a sprite, and are invisible there is nothing to do; otherwise
-	// we must at least try to dump cached updated parts of the sprite.
-	if (!layer_issprite() && !t_is_visible)
+	// If we are invisible and nothing is kept for that time (as it is for a sprite) there is
+	// nothing to do; otherwise we must at least try to dump cached updated parts of it.
+	if (!t_is_visible && !layer_iskept())
 		return;
+
+	if (layer_iscontainer())
+		layer_forget();
 
 	layer_changeeffectiverect(p_old_effective_rect, true, t_is_visible);
 }
@@ -460,12 +559,15 @@ void MCControl::layer_visibilitychanged(const MCRectangle& p_old_effective_rect)
 	if (!opened)
 		return;
 
-	if (!parent -> isvisible() && !showinvisible())
+	// OXT-Beyond: In a hidden group, it can still be seen in what is cached of that.
+	bool t_is_visible;
+	t_is_visible = parent -> isvisible() || showinvisible();
+	if (!t_is_visible && (parent -> gettype() != CT_GROUP || !parent.GetAs<MCControl>() -> layer_iskept()))
 		return;
 
 	// If the control is currently visible, then its old rect must have been
 	// empty; otherwise the old rect is its effectiverect.
-	layer_changeeffectiverect(getflag(F_VISIBLE) ? MCU_make_rect(0, 0, 0, 0) : p_old_effective_rect, false, true);
+	layer_changeeffectiverect(getflag(F_VISIBLE) ? MCU_make_rect(0, 0, 0, 0) : p_old_effective_rect, false, t_is_visible);
 }
 
 void MCControl::layer_contentoriginchanged(int32_t p_dx, int32_t p_dy)
@@ -488,13 +590,15 @@ void MCControl::layer_contentoriginchanged(int32_t p_dx, int32_t p_dy)
 	// layer_isscrolling() is true, which is only possible if we have a tilecache.
 	// IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
 	// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-	
-	MCGPoint t_device_point;
-	t_device_point = MCGPointApplyAffineTransform(MCGPointMake(p_dx, p_dy), getstack()->getdevicetransform());
-	MCGFloat t_dx, t_dy;
-	t_dx = t_device_point.x;
-	t_dy = t_device_point.y;
-	MCTileCacheScrollSprite(t_tilecache, m_layer_id, t_dx, t_dy);
+	// OXT-Beyond: The way from the old origin to the new one, both as they are used to
+	// render: the transform can move the stack and scale it.
+	MCGAffineTransform t_transform;
+	t_transform = getstack() -> getdevicetransform();
+
+	MCRectangle32 t_old_origin, t_new_origin;
+	t_new_origin = MCRectangle32GetTransformedBounds(layer_getoriginrect(), t_transform);
+	t_old_origin = MCRectangle32GetTransformedBounds(MCU_offset_rect(layer_getoriginrect(), p_dx, p_dy), t_transform);
+	MCTileCacheScrollSprite(t_tilecache, m_layer_id, t_old_origin . x - t_new_origin . x, t_old_origin . y - t_new_origin . y);
 }
 
 void MCControl::layer_scrolled(void)
@@ -507,18 +611,19 @@ void MCControl::layer_scrolled(void)
 	t_is_visible = isvisible() || showinvisible();
 
 	// If the layer isn't scrolling, we must redraw the whole thing. Otherwise
-	// we just need to invalidate a portion of the card.
-	if (!layer_isscrolling())
+	// we just need to invalidate a portion of the card. OXT-Beyond: The same for a
+	// container: the layers in it have moved, and need not be redrawn for that.
+	if (!layer_isscrolling() && !layer_iscontainer())
 	{
 		// We only actually need to do something if we are in the sprite
 		// case, or we are visible
-		if (layer_issprite() || t_is_visible)
+		if (t_is_visible || layer_iskept())
 			layer_dirtyeffectiverect(geteffectiverect(), t_is_visible);
 	}
 	else
 	{
-		// If we are a scrolling layer and not visible, there is nothing to
-		// do.
+		// If we are a scrolling layer or a container and not visible, there is
+		// nothing to do.
 		if (t_is_visible)
 			getcard()->layer_dirtyrect(geteffectiverect());
 	}
@@ -529,9 +634,6 @@ void MCControl::layer_dirtycontentrect(const MCRectangle& p_updated_rect, bool p
 	if (MCU_empty_rect(p_updated_rect))
 		return;
 
-	MCRectangle t_content_rect;
-	t_content_rect = layer_getcontentrect();
-	
 	MCTileCacheRef t_tilecache;
 	t_tilecache = getstack() -> view_gettilecache();
 
@@ -544,10 +646,10 @@ void MCControl::layer_dirtycontentrect(const MCRectangle& p_updated_rect, bool p
 		MCGAffineTransform t_transform;
 		t_transform = getstack()->getdevicetransform();
 		
-		MCRectangle32 t_device_updated_rect, t_device_content_rect;
+		MCRectangle32 t_device_updated_rect, t_device_origin_rect;
 		t_device_updated_rect = MCRectangle32GetTransformedBounds(p_updated_rect, t_transform);
-		t_device_content_rect = MCRectangle32GetTransformedBounds(t_content_rect, t_transform);
-		MCTileCacheUpdateSprite(t_tilecache, m_layer_id, MCRectangle32Offset(t_device_updated_rect, -t_device_content_rect . x, -t_device_content_rect . y));
+		t_device_origin_rect = MCRectangle32GetTransformedBounds(layer_getoriginrect(), t_transform);
+		MCTileCacheUpdateSprite(t_tilecache, m_layer_id, MCRectangle32Offset(t_device_updated_rect, -t_device_origin_rect . x, -t_device_origin_rect . y));
 	}
 		
 	// Add the rect to the update region - but only if instructed (update_card will be
@@ -623,9 +725,11 @@ void MCControl::layer_dirtyeffectiverect(const MCRectangle& p_effective_rect, bo
 		else
 		{
 			// Dynamic layers are sprites in the tilecache, their rect is in
-			// sprite co-ords.
-			MCRectangle t_offset_rect;
-			t_offset_rect = MCU_offset_rect(t_dirty_rect, -t_control -> rect . x, -t_control -> rect . y);
+			// sprite co-ords. OXT-Beyond: These do not start at the top-left of
+			// the rect: a glow, a shadow or a focus border lies outside of it.
+			MCRectangle t_origin_rect, t_offset_rect;
+			t_origin_rect = t_control -> layer_getoriginrect();
+			t_offset_rect = MCU_offset_rect(t_dirty_rect, -t_origin_rect . x, -t_origin_rect . y);
 			
 			// MW-2013-10-29: [[ Bug 11329 ]] Tilecache expects sprite rects to be
 			//   relative to top-left of sprite.
@@ -660,14 +764,7 @@ void MCControl::layer_changeeffectiverect(const MCRectangle& p_old_effective_rec
 	{
 		// If we are forcing an update, use the dirty method.
 		if (p_force_update)
-		{
-			// If the layer is not scrolling just defer to the normal
-			// dirty method; otherwise use the dirty content method.
-			if (!layer_isscrolling())
-				layer_dirtyeffectiverect(t_new_effective_rect, p_update_card);
-			else
-				layer_dirtycontentrect(layer_getcontentrect(), p_update_card);
-		}
+			layer_dirtyall(p_update_card);
 
 		// We are done.
 		return;
@@ -701,212 +798,43 @@ void MCControl::layer_changeeffectiverect(const MCRectangle& p_old_effective_rec
 		t_card->layer_dirtyrect(t_new_effective_rect);
 	}
 	
-	// If the layer id is 0, then there is nothing to do.
-	if (m_layer_id == 0)
+	// OXT-Beyond: What is in a container has layers, and those are compared with where they
+	// were when the next frame is put together. (So is the layer of a control that is one, but
+	// it can have changed as well.)
+	if (layer_iscontainer())
 		return;
 
-	if (!layer_issprite())
-	{
-		// Non-dynamic layers are scenery in the tilecache, and we must use old
-		// new effective rects so that the appropriate tiles get flushed. Note
-		// that 'force_update' has no effect here as reshaping a scenery layer
-		// implicitly invalidates all tiles it touches.
-		// IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
-		// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-		MCGAffineTransform t_transform;
-		t_transform = getstack()->getdevicetransform();
-		
-		MCRectangle32 t_old_device_rect, t_new_device_rect;
-		t_old_device_rect = MCRectangle32GetTransformedBounds(p_old_effective_rect, t_transform);
-		t_new_device_rect = MCRectangle32GetTransformedBounds(t_new_effective_rect, t_transform);
-		
-		MCTileCacheReshapeScenery(t_tilecache, m_layer_id, t_old_device_rect, t_new_device_rect);
-	}
-	else
-	{
-		// Dynamic layers are sprites in the tilecache, and there is nothing to
-		// do unless 'force update' is required. In particular, if the layer is
-		// just moving then no redraw of the layer will be needed. Note, however,
-		// that this implicitly assumes that 'force update' is true if the content
-		// in a sprite-relative co-ord system has changed.
-		if (p_force_update)
-		{
-			MCRectangle t_rect;
-			
-			// If the layer is not scrolling, just use the width/height from the
-			// effective rect; otherwise use content width/height.
-			if (!layer_isscrolling())
-				t_rect = p_old_effective_rect;
-			else
-				t_rect = layer_getcontentrect();
-				
-			t_rect . x = t_rect . y = 0;
-			
-			// IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
-			// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-			MCGAffineTransform t_transform;
-			t_transform = getstack()->getdevicetransform();
-			
-			// MW-2013-10-29: [[ Bug 11329 ]] Tilecache expects sprite rects to be
-			//   relative to top-left of sprite.
-			t_transform . tx = 0.0f;
-			t_transform . ty = 0.0f;
-			
-			MCRectangle32 t_device_rect;
-			t_device_rect = MCRectangle32GetTransformedBounds(t_rect, t_transform);
-			MCTileCacheUpdateSprite(t_tilecache, m_layer_id, t_device_rect);
-		}
-	}
+	// Dynamic layers are sprites in the tilecache, and there is nothing to
+	// do unless 'force update' is required. In particular, if the layer is
+	// just moving then no redraw of the layer will be needed. Note, however,
+	// that this implicitly assumes that 'force update' is true if the content
+	// in a sprite-relative co-ord system has changed.
+	if (!layer_issprite() || p_force_update)
+		layer_forget();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCCard::layer_added(MCControl *p_control, MCControl *p_previous, MCControl *p_next)
+// OXT-Beyond: All that these two do about the tilecache is to make sure that the control is
+// a new layer in the next frame, and no layer until then. What was cached for the place where
+// it is now, or was before, goes when that frame is put together.
+
+void MCCard::layer_added(MCControl *p_control)
 {
-	MCTileCacheRef t_tilecache;
-	t_tilecache = getstack() -> view_gettilecache();
-
-	// Add the rects to the update region (for clarity, would prefer this at the end
-	// but there is 'return' fall through in the rest :-( ).
 	layer_dirtyrect(p_control -> geteffectiverect());
-	
-	// Notify any tilecache of the changes.
-	if (t_tilecache != nil)
-	{
-		// Reset all the layer's attributes to defaults, including the layer id.
-		p_control -> layer_resetattrs();
 
-		// Recompute the control's attributes.
+	p_control -> layer_resetattrs();
+
+	// Without a tilecache, all layers are static.
+	if (getstack() -> view_gettilecache() != nil)
 		p_control -> layer_computeattrs(true);
-
-		// If the control is on a dynamic layer there is nothing to do (sprites will
-		// be created implicitly at first render).
-		if (p_control -> layer_issprite())
-			return;
-
-		// If the control is not being added between two existing layers then there
-		// is nothing to do.
-		if (p_previous == nil || p_next == nil)
-			return;
-
-		// skip previous container layers
-		while (p_previous != nil && p_previous->layer_iscontainer())
-			p_previous = MCControlPreviousByLayer(p_previous);
-
-		// If the previous (layer below) objptr has no id, then there is nothing to do
-		// also. This will only occur if only new layers have been added above,
-		// or if no rendering has been done yet.
-		uint32_t t_before_layer_id;
-		t_before_layer_id = p_previous -> layer_getid();
-		if (t_before_layer_id == 0)
-			return;
-
-		// MW-2013-06-21: [[ Bug 10974 ]] If the previous layer is a sprite then this layer
-		//   will change the lower limit of the scenery layers above, thus there is
-		//   nothing to do.
-		if (p_previous -> layer_issprite())
-			return;
-		
-		// Now insert the scenery.
-		// IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
-		// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-		MCRectangle32 t_device_rect;
-		t_device_rect = MCRectangle32GetTransformedBounds(p_control->geteffectiverect(), getstack()->getdevicetransform());
-		MCTileCacheInsertScenery(t_tilecache, t_before_layer_id, t_device_rect);
-
-		// Finally, set the id of the layer to that of the one before. This causes
-		// the layer to be treated 'as one' with that layer until a redraw is done.
-		// This means that any subsequent updates to the rect of the new layer will
-		// appropriately flush the tiles in the cache.
-		if (!p_control->layer_iscontainer())
-			p_control -> layer_setid(t_before_layer_id);
-	}
 }
 
-void MCCard::layer_removed(MCControl *p_control, MCControl *p_previous, MCControl *p_next)
+void MCCard::layer_removed(MCControl *p_control)
 {
-	MCTileCacheRef t_tilecache;
-	t_tilecache = getstack() -> view_gettilecache();
-
-	// Add the rects to the update region (for clarity, would prefer this at the end
-	// but there is 'return' fall through in the rest :-( )
 	layer_dirtyrect(p_control -> geteffectiverect());
-	
-	// Notify any tilecache of the changes.
-	if (t_tilecache != nil)
-	{
-		// If the control has no layer id then there is nothing to do.
-		if (p_control -> layer_getid() == 0)
-			return;
 
-		// If the control is on a dynamic layer then remove any associated sprite.
-		if (p_control -> layer_issprite())
-		{
-			MCTileCacheRemoveSprite(t_tilecache, p_control -> layer_getid());
-			
-			// MW-2012-09-21: [[ Bug 10005 ]] Make sure we reset the layer attrs so we
-			//   don't try and reuse a dead sprite.
-			p_control -> layer_resetattrs();
-			
-			return;
-		}
-
-		// Remove the scenery.
-
-		// IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
-		// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-		MCRectangle32 t_device_rect;
-		t_device_rect = MCRectangle32GetTransformedBounds(p_control->geteffectiverect(), getstack()->getdevicetransform());
-		MCTileCacheRemoveScenery(t_tilecache, p_control -> layer_getid(), t_device_rect);
-		
-		// MW-2012-10-11: [[ Bug ]] Redraw glitch caused by resetting the layer id
-		//   before removing the layer.
-		// MW-2012-09-21: [[ Bug 10005 ]] Make sure we reset the layer attrs so we
-		//   don't try and reuse a dead scenery layer.
-		p_control -> layer_resetattrs();
-		
-		// skip previous container layers
-		while (p_previous != nil && p_previous->layer_iscontainer())
-			p_previous = MCControlPreviousByLayer(p_previous);
-		
-		// skip next container layers
-		while (p_next != nil && p_next->layer_iscontainer())
-			p_next = MCControlNextByLayer(p_next);
-		// If there is no previous or next control we have no tweaks to ids
-		// to perform.
-		if (p_previous == nil || p_next == nil)
-			return;
-
-		// Now layer ids for new layers percolate from the next layer, so the
-		// original layers are always at the bottom of the stack. If the next
-		// layer has a different id than us, make sure all previous layers
-		// with the same id match it.
-		uint32_t t_before_layer_id;
-		t_before_layer_id = p_previous -> layer_getid();
-
-		// The layer below us has the same id so there's nothing to do, we are
-		// removing a 'new' layer before its been redrawn.
-		if (t_before_layer_id == p_control -> layer_getid())
-			return;
-		
-		// MW-2013-06-21: [[ Bug 10974 ]] If the layer below is a sprite, then removing
-		//   this layer will increase the lower limit of the scenery stack above
-		//   thus there is nothing to do.
-		if (p_previous -> layer_issprite())
-			return;
-
-		// The layer below us has a different id, so this is an existing layer
-		// and thus we must ensure all layers above us now use the id of the
-		// layer below.
-		while(p_next != nil &&
-				!p_next->layer_issprite() &&
-				p_next->layer_getid() == p_control->layer_getid())
-		{
-			if (!p_next->layer_iscontainer())
-				p_next->layer_setid(t_before_layer_id);
-			p_next = MCControlNextByLayer(p_next);
-		}
-	}
+	p_control -> layer_resetattrs();
 }
 
 void MCCard::layer_setviewport(int32_t p_x, int32_t p_y, int32_t p_width, int32_t p_height)
@@ -989,16 +917,13 @@ static bool testtilecache_sprite_renderer(void *p_context, MCContext *p_target, 
 	t_scrolling = t_control -> layer_isscrolling();
 
 	MCRectangle t_control_rect, t_dirty_rect;
+	t_control_rect = t_control -> layer_getoriginrect();
+	t_dirty_rect = MCU_offset_rect(p_rectangle, t_control_rect . x, t_control_rect . y);
+
+	// OXT-Beyond: A scrolling layer is rendered beyond the content rect: that can become
+	// larger, and the background of an opaque group is not redrawn for it.
 	if (!t_scrolling)
-	{
-		t_control_rect = t_control -> geteffectiverect();
-		t_dirty_rect = MCU_intersect_rect(t_control_rect, MCU_offset_rect(p_rectangle, t_control_rect . x, t_control_rect . y));
-	}
-	else
-	{
-		t_control_rect = t_control -> layer_getcontentrect();
-		t_dirty_rect = MCU_intersect_rect(t_control_rect, MCU_offset_rect(p_rectangle, t_control_rect . x, t_control_rect . y));
-	}
+		t_dirty_rect = MCU_intersect_rect(t_control_rect, t_dirty_rect);
 	
 	if (MCU_empty_rect(t_dirty_rect))
 		return true;
@@ -1025,6 +950,18 @@ static bool testtilecache_scenery_renderer(void *p_context, MCContext *p_target,
 	t_control = (MCControl *)p_context;
     
     p_target->setclip(t_control->getstack()->getvisiblerect());
+
+	// OXT-Beyond: no more of it can be seen than of the containers that it is in
+	for(MCObject *t_parent = t_control->getparent(); t_parent->gettype() == CT_GROUP; t_parent = t_parent->getparent())
+	{
+		MCGroup *t_group;
+		t_group = static_cast<MCGroup *>(t_parent);
+		if (!t_group->getflag(F_VISIBLE) && !t_group->showinvisible())
+			return true;
+		p_target->cliprect(t_group->getrect());
+		if (t_group->layer_has_clip_rect())
+			p_target->cliprect(t_group->layer_get_clip_rect());
+	}
 
 	// IM-2014-07-02: [[ GraphicsPerformance ]] Use the redraw() method instead of 
 	// reproducing the visibility tests and context clipping here.
@@ -1083,29 +1020,20 @@ bool device_render_background(void *p_context, MCGContextRef p_target, const MCR
 	return tilecache_device_renderer(MCCard::tilecache_render_background, p_context, p_target, p_rectangle, false);
 }
 
-void MCCard::render_control(MCTileCacheRef p_tiler, MCControl *p_control, const MCRectangle& p_visible_rect, const MCGAffineTransform& p_transform, bool p_parent_is_container)
+void MCCard::render_control(MCTileCacheRef p_tiler, MCControl *p_control, const MCRectangle& p_visible_rect, const MCGAffineTransform& p_transform)
 {
-    // Take note of whether the spriteness of a layer has changed.
-    bool t_old_is_sprite;
-    t_old_is_sprite = p_control -> layer_issprite();
+	// Take note of what kind of layer it was.
+	bool t_was_container, t_was_sprite, t_was_scrolling;
+	t_was_container = p_control -> layer_iscontainer();
+	t_was_sprite = p_control -> layer_issprite();
+	t_was_scrolling = p_control -> layer_isscrolling();
     
-    // Take not of whether the containerness of a layer has changed.
-    bool t_old_is_container;
-    t_old_is_container = p_control -> layer_iscontainer();
-    
-    // Sync the attributes, make sure we commit the new values.
+    // Sync the attributes, make sure we commit the new values. OXT-Beyond: Always, for not
+	// everything that they depend on (the colors and the blendLevel of a group, the format of
+	// an image) takes note of a change.
+	p_control -> layer_attrschanged();
     p_control -> layer_computeattrs(true);
-    
-    // Initialize the common layer props.
-    MCTileCacheLayer t_layer;
-    t_layer . id = p_control -> layer_getid();
-    t_layer . opacity = p_control -> getopacity();
-    t_layer . ink = p_control -> getink();
-    t_layer . context = p_control;
-    
-    // The opaqueness of a layer has already been computed.
-    t_layer . is_opaque = p_control -> layer_isopaque();
-    
+
     // Now compute the layer's region/clip.
     MCRectangle t_layer_region, t_layer_clip;
     if (!p_control -> getflag(F_VISIBLE) && !showinvisible())
@@ -1136,113 +1064,80 @@ void MCCard::render_control(MCTileCacheRef p_tiler, MCControl *p_control, const 
     {
         t_layer_clip = MCU_intersect_rect(t_layer_clip, p_control->layer_get_clip_rect());
     }
+
+	// OXT-Beyond: a container is no layer, but the controls in it are
+	if (p_control -> layer_iscontainer())
+	{
+		p_control -> layer_setid(0);
+
+		MCControl *t_controls, *t_child;
+		t_controls = static_cast<MCGroup *>(p_control) -> getfirstcontrol();
+		if (t_controls != nil)
+		{
+			t_child = t_controls -> prev();
+			do
+			{
+				render_control(p_tiler, t_child, t_layer_clip, p_transform);
+				t_child = t_child -> prev();
+			}
+			while(t_child != t_controls -> prev());
+		}
+
+		return;
+	}
+
+	// OXT-Beyond: ... and if it was one, those no longer are.
+	if (t_was_container)
+	{
+		p_control -> layer_resetattrs();
+		p_control -> layer_computeattrs(true);
+	}
+
+	// OXT-Beyond: Scenery and sprites are cached in different ways, and so are sprites that
+	// scroll and others. What was cached of a layer that is of another kind now goes as that of
+	// one that is gone.
+	if (p_control -> layer_issprite() != t_was_sprite || p_control -> layer_isscrolling() != t_was_scrolling)
+		p_control -> layer_setid(0);
+
+    // Initialize the layer props.
+    MCTileCacheLayer t_layer;
+    t_layer . id = p_control -> layer_getid();
+    t_layer . opacity = p_control -> getopacity();
+    t_layer . ink = p_control -> getink();
+    t_layer . context = p_control;
+    
+    // The opaqueness of a layer has already been computed. OXT-Beyond: But what is below it
+	// is needed for the inks that mix it with that.
+    t_layer . is_opaque = p_control -> layer_isopaque() &&
+							(t_layer . ink == GXcopy || t_layer . ink == GXblendSrcOver);
     
     // IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
     // IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
     t_layer . region = MCRectangle32GetTransformedBounds(t_layer_region, p_transform);
     t_layer . clip = MCRectangle32GetTransformedBounds(t_layer_clip, p_transform);
+	
+	MCRectangle32 t_origin_rect;
+	t_origin_rect = MCRectangle32GetTransformedBounds(p_control -> layer_getoriginrect(), p_transform);
+	t_layer . origin_x = t_origin_rect . x;
+	t_layer . origin_y = t_origin_rect . y;
+
+	// Now render the layer - what method we use depends on whether the
+	// layer is a sprite or not.
+	if (p_control -> layer_issprite())
+	{
+		t_layer . callback = testtilecache_device_sprite_renderer;
+		MCTileCacheRenderSprite(p_tiler, t_layer);
+	}
+	else
+	{
+		t_layer . callback = testtilecache_device_scenery_renderer;
+		MCTileCacheRenderScenery(p_tiler, t_layer);
+	}
     
-    if (t_old_is_container || (p_control->layer_iscontainer() && p_parent_is_container))
-    {
-        MCGroup *t_group = static_cast<MCGroup*>(p_control);
-        
-        MCControl *t_controls = t_group->getcontrols();
-        if (t_controls != nullptr)
-        {
-            MCControl *t_child = t_controls->prev();
-            do
-            {
-                render_control(p_tiler, t_child, t_layer_clip, p_transform, p_control->layer_iscontainer() && p_parent_is_container);
-                
-                t_child = t_child->prev();
-            }
-            while(t_child != t_controls->prev());
-        }
-    }
-    
-    // Only render layers if the parent is a container.
-    if (p_parent_is_container)
-    {
-        if (!p_control->layer_iscontainer())
-        {
-            // Now render the layer - what method we use depends on whether the
-            // layer is a sprite or not.
-            if (p_control -> layer_issprite())
-            {
-                // If the layer was not a sprite before, remove the scenery
-                // layer that it was.
-                if (!t_old_is_sprite && t_layer . id != 0)
-                {
-                    // IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
-                    // IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-                    MCTileCacheRemoveScenery(p_tiler, t_layer . id, t_layer . region);
-                    t_layer . id = 0;
-                }
-                
-                t_layer . callback = testtilecache_device_sprite_renderer;
-                MCTileCacheRenderSprite(p_tiler, t_layer);
-            }
-            else
-            {
-                // If the layer was a sprite before, remove the sprite
-                // layer that it was.
-                if (t_old_is_sprite && t_layer . id != 0)
-                {
-                    MCTileCacheRemoveSprite(p_tiler, t_layer . id);
-                    t_layer . id = 0;
-                }
-                
-                // MW-2013-10-29: [[ Bug 11349 ]] Scenery layers regions are clipped
-                //   by the clip directly.
-                t_layer . region = MCRectangle32Intersect(t_layer . region, t_layer . clip);
-                
-                t_layer . callback = testtilecache_device_scenery_renderer;
-                MCTileCacheRenderScenery(p_tiler, t_layer);
-            }
-        }
-    }
-    else
-    {
-        if (t_layer.id != 0)
-        {
-            if (p_control->layer_issprite())
-            {
-                MCTileCacheRemoveSprite(p_tiler, t_layer . id);
-            }
-            else
-            {
-                MCTileCacheRemoveScenery(p_tiler, t_layer . id, t_layer . region);
-            }
-        }
-        t_layer.id = 0;
-    }
-    
-    MCLog("Layer %d - sprite %d, container %d, region %d,%d,%d,%d", t_layer.id, p_control->layer_issprite(), p_control->layer_iscontainer(), t_layer.region.x, t_layer.region.y, t_layer.region.width, t_layer.region.height);
+    MCLog("Layer %d - sprite %d, region %d,%d,%d,%d", t_layer.id, p_control->layer_issprite(), t_layer.region.x, t_layer.region.y, t_layer.region.width, t_layer.region.height);
     
     // Upate the id.
     p_control -> layer_setid(t_layer . id);
-}
-
-void MCCard::render_control_reset_ids(MCControl *p_control)
-{
-    p_control->layer_resetattrs();
-    
-    if (p_control->gettype() == CT_GROUP)
-    {
-        MCGroup *t_group = static_cast<MCGroup*>(p_control);
-        
-        MCControl *t_controls = t_group->getcontrols();
-        if (t_controls != nullptr)
-        {
-            MCControl *t_child = t_controls;
-            do
-            {
-                render_control_reset_ids(t_child);
-                t_child = t_child->next();
-            }
-            while(t_child != t_controls->prev());
-        }
-    }
 }
 
 void MCCard::render(void)
@@ -1262,7 +1157,7 @@ void MCCard::render(void)
             MCControl *t_control;
             t_control = t_objptr -> getref();
             
-            render_control_reset_ids(t_control);
+            t_control -> layer_resetattrs();
             
             t_objptr = t_objptr -> prev();
         }
@@ -1299,7 +1194,7 @@ void MCCard::render(void)
 			MCControl *t_control;
 			t_control = t_objptr -> getref();
             
-            render_control(t_tiler, t_control, t_visible_rect, t_transform, true);
+            render_control(t_tiler, t_control, t_visible_rect, t_transform);
 
 			// Advance to the object below.
 			t_objptr = t_objptr -> prev();
@@ -1622,104 +1517,3 @@ void MCRedrawDoUpdateScreen(void)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-MCControl *MCControlTopChildByLayer(MCControl *p_control)
-{
-	if (p_control->gettype() == CT_GROUP)
-	{
-		MCControl *t_controls = static_cast<MCGroup*>(p_control)->getcontrols();
-
-		if (t_controls != nil)
-			return MCControlTopChildByLayer(t_controls->prev());
-	}
-
-	return p_control;
-}
-
-MCControl *MCControlPreviousByLayer(MCControl *p_control)
-{
-	MCObject *t_parent = nil;
-	t_parent = p_control->getparent();
-	
-	if (t_parent == nil || t_parent->gettype() == CT_STACK)
-		return nil;
-	
-	if (t_parent->gettype() == CT_GROUP)
-	{
-		MCControl *t_controls = static_cast<MCGroup*>(t_parent)->getcontrols();
-
-		if (t_controls == p_control)
-			return static_cast<MCControl*>(t_parent);
-		else
-			return MCControlTopChildByLayer(p_control->prev());
-	}
-	else if (t_parent->gettype() == CT_CARD)
-	{
-		MCObjptr *t_object = static_cast<MCCard*>(t_parent)->getobjptrforcontrol(p_control);
-		if (t_object == nil)
-			return nil; // object not on card
-		
-		// (A card that is not open may still name what is gone)
-		do
-		{
-			// check if first object on card
-			if (t_object == static_cast<MCCard*>(t_parent)->getobjptrs())
-				return nil;
-			t_object = t_object->prev();
-		}
-		while (t_object->getref() == nil);
-		
-		return MCControlTopChildByLayer(t_object->getref());
-	}
-	else
-	{
-		// control not in group or on card
-		return nil;
-	}
-}
-
-MCControl *MCControlNextByLayer(MCControl *p_control)
-{
-	if (p_control->gettype() == CT_GROUP)
-	{
-		MCControl *t_controls = static_cast<MCGroup*>(p_control)->getcontrols();
-		if (t_controls != nil)
-			return t_controls;
-	}
-	
-	MCControl *t_child = p_control;
-	MCObject *t_parent = t_child->getparent();
-	
-	while (true)
-	{
-		if (t_parent == nil || t_parent->gettype() == CT_STACK)
-			return nil;
-		
-		if (t_parent->gettype() == CT_GROUP)
-		{
-			MCControl *t_controls = static_cast<MCGroup*>(t_parent)->getcontrols();
-			if (t_controls->prev() != t_child)
-				return t_child->next();
-		}
-		else if (t_parent->gettype() == CT_CARD)
-		{
-			MCObjptr *t_obj = static_cast<MCCard*>(t_parent)->getobjptrforcontrol(t_child);
-			if (t_obj == nil)
-				return nil; // object no longer on card
-			
-			do
-			{
-				t_obj = t_obj->next();
-				// check for wrap-around
-				if (t_obj == static_cast<MCCard*>(t_parent)->getobjptrs())
-					return nil;
-			}
-			while (t_obj->getref() == nil);
-			return t_obj->getref();
-		}
-		
-		t_child = static_cast<MCControl*>(t_parent);
-		t_parent = t_child->getparent();
-	}
-}
-

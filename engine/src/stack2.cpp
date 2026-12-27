@@ -3239,7 +3239,11 @@ void MCStack::view_surface_redrawwindow(MCStackSurface *p_surface, MCGRegionRef 
 	
     // SN-2014-08-25: [[ Bug 13187 ]] The players' syncbuffering relocated
     MCPlayer::SyncPlayers(this, nil);
-	if (t_tilecache == nil || !MCTileCacheIsValid(t_tilecache))
+
+	// OXT-Beyond: A tilecache that is clean has no tiles yet. The system can ask for the
+	// window's picture before the next frame makes them, and while the screen is locked
+	// there is no next frame: the window was black then.
+	if (t_tilecache == nil || !MCTileCacheIsValid(t_tilecache) || MCTileCacheIsClean(t_tilecache))
 	{
         MCGIntegerRectangle t_bounds;
         t_bounds = MCGRegionGetBounds(p_region);

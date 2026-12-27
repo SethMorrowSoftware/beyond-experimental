@@ -568,13 +568,14 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 #endif
             if (nlines == 1)
             {
-                // Centre things on the middle of the ascent
+                // Centre things on the middle of the ascent. OXT-Beyond: Half a pixel is rounded
+                // down the page beside the window's edges too, where 'roundf' goes up.
 #if defined(_MACOSX) /* OXT-TOM: macOS */
                 sx = shadowrect.x + leftmargin + borderwidth - DEFAULT_BORDER;
-                sy = roundf(centery + (fascent-fdescent)/2) - t_mac_label_lift;  // Shift text up 2px
+                sy = floorf(centery + (fascent-fdescent)/2 + 0.5f) - t_mac_label_lift;  // Shift text up 2px
 #else /* OXT-TOM: Windows */
                 sx = shadowrect.x + leftmargin + borderwidth - DEFAULT_BORDER;
-                sy = roundf(centery + (fascent-fdescent)/2);
+                sy = floorf(centery + (fascent-fdescent)/2 + 0.5f);
 #endif /* OXT-TOM */
                 theight = fascent;
             }
@@ -609,7 +610,8 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 					          - (icons->curicon->getrect().width >> 1);
 					break;
 				case F_ALIGN_CENTER:
-                        centery -= (theight / 2) + 1;
+                        // OXT-Beyond: (rounded the same way above the window's edge)
+                        centery = floorf(centery - ((theight / 2) + 1));
                         sy = shadowrect.y + shadowrect.height - bottommargin - theight
                             + fascent - fdescent - 1;
 					break;
@@ -695,7 +697,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 					dc -> setforeground(t_disabled_ink);
 				else if ((flags & F_DISABLED) != 0 && !t_themed_menu && MCThemeGetLook() == LF_WIN95)
 				{
-					drawlabel(dc, sx + 1 + loff, sy + 1 + loff, twidth, shadowrect, line, fontstyle, t_mnemonic);
+					drawlabel(dc, floorf(sx + 1 + loff), floorf(sy + 1 + loff), twidth, shadowrect, line, fontstyle, t_mnemonic);
 					if (getstyleint(flags) == F_MENU && menumode == WM_CASCADE)
 					{
 						shadowrect.x++;
@@ -767,7 +769,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
         
 #endif
 #endif /* OXT-TOM */
-				drawlabel(dc, sx + loff, sy + loff, twidth, shadowrect, line, fontstyle, t_mnemonic);
+				drawlabel(dc, floorf(sx + loff), floorf(sy + loff), twidth, shadowrect, line, fontstyle, t_mnemonic);
 
 				if (getstyleint(flags) == F_MENU && menumode == WM_CASCADE && !t_themed_menu)
 					drawcascade(dc, shadowrect); // draw arrow in text color
@@ -2020,7 +2022,9 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 			t_range.offset++;
 			t_range.length--;
 		}
-		uint2 textx; //x coord of the begining of the button text
+		// The x coord of the beginning of the button text. OXT-Beyond: It is less than 0 where the
+		// tab begins left of the window.
+		int2 textx;
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
         uint2 twidth = MCFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform());
 

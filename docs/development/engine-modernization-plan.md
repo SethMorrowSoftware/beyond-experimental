@@ -1119,7 +1119,17 @@ After the earlier seams are proven, as several programmes:
     LiveCode 9.6.3 too, and all are fixed (oxt-beyond/beyond-experimental-dev#36). Left as
     it is: a group without `lockLoc` takes the size of what is in it only when it is opened
     again, as scripts would get another `rect` otherwise. The screen is read on Linux only
-    so far. **Next:** the same with `acceleratedRendering`, where moved objects leave traces.
+    so far.
+  * **Done:** the same for stacks with `acceleratedRendering`
+    (`tests/lcs/core/interface/accelerated-rendering`), whose windows are put together
+    from kept pictures of the objects (`tilecache.cpp`, the layers in `redraw.cpp`, the
+    inks in `combiners.cpp`). After every change such a window must show what it shows
+    when nothing is kept, and what it shows without `acceleratedRendering`. It did not in
+    many cases, in LiveCode 9.6.3 too, and all but these are fixed
+    (oxt-beyond/beyond-experimental-dev#NNN): the inks from before LiveCode 2.7 mix colours
+    only in such a stack, and on Linux a pattern in letters begins where the object does.
+    What a layer keeps is now thrown away in one place (`MCControl::layer_dirtyall`,
+    `layer_forget`), and the layers of a frame are collected before any of them is drawn.
 * Drawing goes through libgraphics already. The Skia under it is of December 2016
   (about milestone 57), and **stays**. Milestone 147, of early 2026, was tried on
   Linux with a port of libgraphics:

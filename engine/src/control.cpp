@@ -477,6 +477,12 @@ uint2 MCControl::gettransient() const
 	return 0;
 }
 
+void MCControl::dirtyhandles(void)
+{
+	if (getselected())
+		getcard()->dirtyselection(rect);
+}
+
 void MCControl::select()
 {
 	state |= CS_SELECTED;
@@ -558,8 +564,9 @@ Boolean MCControl::del(bool p_check_flag)
 	}
 
 	// IM-2016-10-05: [[ Bug 17008 ]] Dirty selection handles when object deleted
-	if (getselected())
-		getcard()->dirtyselection(rect);
+	// OXT-Beyond: (also those of an editMode, and of what is in a group)
+	if (opened)
+		dirtyhandles();
 
     // IM-2012-05-16 [[ BZ 10212 ]] deleting the dragtarget control in response
     // to a 'dragdrop' message would leave the drag pointing to the deleted

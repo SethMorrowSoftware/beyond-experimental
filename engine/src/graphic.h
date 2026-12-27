@@ -123,6 +123,7 @@ public:
     /* The drawselection method of the graphic renders any editMode decorations
      * which have been requested. */
     virtual void drawselection(MCDC *dc, const MCRectangle& dirty);
+	virtual void dirtyhandles(void);
 
 	virtual Boolean maskrect(const MCRectangle &srect);
 	virtual void fliph();

@@ -1038,6 +1038,11 @@ void MCGroup::applyrect(const MCRectangle &nrect)
 			vscroll(oldy, False);
 			resetscrollbars(False);
 			opened = oldopen;
+
+			// OXT-Beyond: The scroll is kept within its limits there. Where that changes it,
+			// the content has moved in the group too, and what is kept of it does not fit.
+			if (scrollx != oldx || scrolly != oldy)
+				layer_redrawall();
 		}
 	else
 	{
@@ -1490,7 +1495,11 @@ Exec_stat MCGroup::hscroll(int4 offset, Boolean doredraw)
 	{
 		MCRectangle crect = cptr->getrect();
 		crect.x -= offset;
+		if (opened)
+			cptr->dirtyhandles();
 		cptr->setrect(crect);
+		if (opened)
+			cptr->dirtyhandles();
 		cptr = cptr->next();
 	}
 	while (cptr != controls);
@@ -1528,7 +1537,11 @@ Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
 	{
 		MCRectangle crect = cptr->getrect();
 		crect.y -= offset;
+		if (opened)
+			cptr->dirtyhandles();
 		cptr->setrect(crect);
+		if (opened)
+			cptr->dirtyhandles();
 		cptr = cptr->next();
 	}
 	while (cptr != controls);
@@ -1923,8 +1936,13 @@ void MCGroup::rejoinstack(void)
 
 MCControl *MCGroup::getcontrols()
 {
-	getcard()->count(CT_LAYER, CT_UNDEFINED, this, number, True); // save number
+	savenumber();
 	return controls;
+}
+
+void MCGroup::savenumber(void)
+{
+	getcard()->count(CT_LAYER, CT_UNDEFINED, this, number, True);
 }
 
 void MCGroup::setcontrols(MCControl *newcontrols)
@@ -1981,6 +1999,9 @@ void MCGroup::removecontrol(MCControl *cptr, Boolean cf)
 			clearfocus(cptr);
 	}
 	cptr->setparent(getstack());
+
+	// OXT-Beyond: in a container, it was a layer of its own
+	cptr->layer_resetattrs();
 
 	// MW-2011-08-18: [[ Layers ]] Make sure the area where the control used to be is invalidated.
 	if (!computeminrect(False))
@@ -2144,6 +2165,16 @@ bool MCGroup::computeminrect(Boolean scrolling)
 		if (flags & F_SHOW_BORDER)
 			minrect = MCU_reduce_rect(minrect, -borderwidth);
 	}
+
+	// MW-2011-10-03: [[ Layers ]] If the distance between the old content
+	//   origin and new content origin has changed, notify the layer.
+	// OXT-Beyond: Before the content is moved: it then takes its origin with it.
+	if (layer_isscrolling())
+	{
+		if (oldmin . x != minrect . x || oldmin . y != minrect . y)
+			layer_contentoriginchanged(oldmin . x - minrect . x, oldmin . y - minrect . y);
+	}
+
 	// MERG-2013-08-12: [[ ClipsToRect ]] If true group clips to the set rect rather than the rect of children
     if (getflag(F_LOCK_LOCATION) || m_clips_to_rect)
 	{
@@ -2188,14 +2219,6 @@ bool MCGroup::computeminrect(Boolean scrolling)
 		setsbrects();
 	}
 
-	// MW-2011-10-03: [[ Layers ]] If the distance between the old content
-	//   origin and new content origin has changed, notify the layer.
-	if (layer_isscrolling())
-	{
-		if (oldmin . x != minrect . x || oldmin . y != minrect . y)
-			layer_contentoriginchanged(oldmin . x - minrect . x, oldmin . y - minrect . y);
-	}
-
 	if (oldrect.x != rect.x || oldrect.y != rect.y
 	        || oldrect.width != rect.width || oldrect.height != rect.height)
 	{
@@ -2214,23 +2237,6 @@ bool MCGroup::computeminrect(Boolean scrolling)
 			}
 			else
 			{
-				MCRectangle t_outer_rect;
-				MCRectangle t_inner_rect;
-				t_outer_rect = MCU_union_rect(rect, oldrect);
-				t_inner_rect = MCU_intersect_rect(rect, oldrect);
-				
-				// MW-2011-10-04: Make sure we clean out the content of the scrolling group that
-				//   has 'appeared. The 'layer_rectchanged' will cause the card to be updated if
-				//   necessary.
-				if (t_outer_rect . x < t_inner_rect . x)
-					layer_dirtycontentrect(MCU_make_rect(t_outer_rect . x, t_outer_rect . y, t_inner_rect . x - t_outer_rect . x, t_outer_rect . height), false);
-				if (t_outer_rect . x + t_outer_rect . width > t_inner_rect . x + t_inner_rect . width)
-					layer_dirtycontentrect(MCU_make_rect(t_inner_rect . x + t_inner_rect . width, rect . y, (t_outer_rect . x + t_outer_rect . width) - (t_inner_rect . x + t_inner_rect . width), t_outer_rect . height), false);
-				if (t_outer_rect . y < t_inner_rect . y)
-					layer_dirtycontentrect(MCU_make_rect(t_outer_rect . x, t_outer_rect . y, t_outer_rect . width, t_inner_rect . y - t_outer_rect . y), false);
-				if (t_outer_rect . x + t_outer_rect . width > t_inner_rect . x + t_inner_rect . width)
-					layer_dirtycontentrect(MCU_make_rect(t_outer_rect . x, t_inner_rect . y + t_inner_rect . height, t_outer_rect . width, (t_outer_rect . y + t_outer_rect . height) - (t_inner_rect . y + t_inner_rect . height)), false);
-				
 				layer_rectchanged(oldrect, false);
 				t_all = false;
 			}
@@ -2319,6 +2325,22 @@ void MCGroup::drawselection(MCDC *p_context, const MCRectangle& p_dirty)
     }
 }
 
+void MCGroup::dirtyhandles(void)
+{
+	// An object in the group can have handles of its own.
+	MCControl *t_control;
+	t_control = controls;
+	if (t_control != nil)
+		do
+		{
+			t_control -> dirtyhandles();
+			t_control = t_control -> next();
+		}
+		while(t_control != controls);
+
+	MCControl::dirtyhandles();
+}
+
 //-----------------------------------------------------------------------------
 //  Redraw Management
 
@@ -2356,6 +2378,11 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 		}
 	}
 
+	// OXT-Beyond: Only a scrolling layer is rendered beyond the rect of the group. (All
+	// sprites were: what is outside the group was to be seen where its effects are.)
+	bool t_is_content;
+	t_is_content = p_sprite && layer_isscrolling();
+
 	// MW-2009-06-14: This flag will be set to true if when the group
 	//   renders an opaque background.
 	bool t_is_opaque;
@@ -2387,7 +2414,7 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 			{
 				setforeground(dc, DI_BACK, False);
 				// IM-2014-04-16: [[ Bug 12044 ]] The sprite background should fill the whole redraw area. 
-				if (!p_sprite)
+				if (!t_is_content)
 					dc->fillrect(rect);
 				else
 					dc->fillrect(p_dirty);
@@ -2403,11 +2430,11 @@ void MCGroup::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p
 	if (t_is_opaque)
 		t_was_opaque = dc -> changeopaque(t_is_opaque);
 
-	// MW-2011-10-03: If we are rendering in sprite mode, we don't clip further. (Previously
+	// MW-2011-10-03: If we are rendering a scrolling layer, we don't clip further. (Previously
 	//   we would clip to the 'minrect' in this case, but sometimes that isn't in sync with
 	//   what we want to draw).
 	MCRectangle drect;
-	if (!p_sprite)
+	if (!t_is_content)
 		drect = MCU_intersect_rect(dirty, getgrect());
 	else
 		drect = dirty;
@@ -2746,6 +2773,7 @@ void MCGroup::relayercontrol_insert(MCControl *p_control, MCControl *p_target)
 {
 	rejoinstack();
 	p_control -> setparent(this);
+	p_control -> layer_resetattrs();
 
 	if (p_target == nil)
 		p_control -> appendto(controls);

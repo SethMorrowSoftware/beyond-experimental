@@ -2013,7 +2013,9 @@ void MCInterfaceGetSelectionHandleColor(MCExecContext& ctxt, MCInterfaceNamedCol
 void MCInterfaceSetSelectionHandleColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
 {
 	set_interface_color(s_system_colors . selection_handle_color, s_settings . selection_handle_color_name, p_color);
-	MCselected->redraw();
+
+	// OXT-Beyond: (a graphic with an editMode has such handles without being selected)
+	MCRedrawDirtyScreen();
 }
 
 void MCInterfaceGetWindowBoundingRect(MCExecContext& ctxt, MCRectangle& r_value)

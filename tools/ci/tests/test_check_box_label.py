@@ -59,12 +59,12 @@ class TheLabelIsLevelWithItsBox(unittest.TestCase):
 
     def test_both_label_layouts_use_the_lift(self):
         # One line and several lines: the same lift, nothing else changed
-        self.assertIn('sy = roundf(centery + (fascent-fdescent)/2) - t_mac_label_lift;', self.src)
+        self.assertIn('sy = floorf(centery + (fascent-fdescent)/2 + 0.5f) - t_mac_label_lift;', self.src)
         self.assertIn('sy = centery - (nlines * fheight / 2) + fleading/2 + fascent - t_mac_label_lift;',
                       self.src)
-        self.assertNotIn('(fascent-fdescent)/2) - 2;', self.src)
+        self.assertNotIn('(fascent-fdescent)/2 + 0.5f) - 2;', self.src)
         # Windows and Linux keep their own line, with no lift
-        self.assertIn('sy = roundf(centery + (fascent-fdescent)/2);', self.src)
+        self.assertIn('sy = floorf(centery + (fascent-fdescent)/2 + 0.5f);', self.src)
 
     def test_the_lift_is_the_macs_alone(self):
         start = self.src.index('static coord_t MCButtonMacLabelLift(')

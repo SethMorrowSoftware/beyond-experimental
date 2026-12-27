@@ -366,7 +366,7 @@ void MCControl::SetLayerClipRect(MCExecContext& ctxt, MCRectangle* p_layer_clip_
         m_layer_has_clip_rect = true;
         
         if (!t_old_has_layer_clip_rect ||
-                MCU_equal_rect(m_layer_clip_rect, t_old_layer_clip_rect))
+                !MCU_equal_rect(m_layer_clip_rect, t_old_layer_clip_rect))
         {
             t_redraw = true;
         }
