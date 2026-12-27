@@ -565,6 +565,7 @@
 			'src/exec-pasteboard.cpp',
 			'src/exec-pick.cpp',
 			'src/exec-printing.cpp',
+			'src/exec-property.cpp',
 			'src/exec-scripting.cpp',
 			'src/exec-security.cpp',
 			'src/exec-sensor.cpp',
