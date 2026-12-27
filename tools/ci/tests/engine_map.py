@@ -115,6 +115,7 @@ LANGUAGE = re.compile(
     r'|variable|param|mcerror|uncaughterror|callstack|engine-settings'
     r'|scriptresult|scriptcontexts|scriptflow|scriptdebugger|executionerrors|parseerrors'
     r'|randomnumbers|regex|patternmatcher|date|dateformat|calendardays'
+    r'|colornames|rgb'
     r'|exec-(value|types|context|traits|keywords|logic|math'
     r'|strings|strings-chunk|array|filters|datetime))\.(cpp|h)$|^exec\.cpp$'
     r'|^newobj\.h$')

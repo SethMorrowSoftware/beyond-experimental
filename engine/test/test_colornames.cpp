@@ -14,10 +14,12 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-// OXT-Beyond: the texts that a script can write for a color (uidc.cpp). That the table of
+// OXT-Beyond: the texts that a script can write for a color (colornames.h). That the table of
 // the names is in order is held in test_rgb.cpp.
 
 #include "script_language.h"
+
+#include "colornames.h"
 
 namespace
 {
@@ -32,7 +34,7 @@ protected:
 		EXPECT_TRUE(MCStringCreateWithCString(p_text, &t_text));
 		MCColor t_color;
 		t_color.red = t_color.green = t_color.blue = 1;
-		if (!m_screen->parsecolor(*t_text, t_color))
+		if (!MCColorParse(*t_text, t_color, nullptr))
 			return "none";
 		char t_result[32];
 		sprintf(t_result, "%04x %04x %04x", t_color.red, t_color.green, t_color.blue);
@@ -100,27 +102,57 @@ TEST_F(colornames, gives_the_name_back)
 	// as the color again)
 	MCStringRef t_name = MCValueRetain(MCSTR("old"));
 	MCColor t_color;
-	EXPECT_TRUE(m_screen->parsecolor(MCSTR("Light Sea Green"), t_color, &t_name));
+	EXPECT_TRUE(MCColorParse(MCSTR("Light Sea Green"), t_color, &t_name));
 	ASSERT_NE(t_name, nullptr);
 	EXPECT_EQ(text_of(t_name), "Light Sea Green");
-	EXPECT_TRUE(m_screen->parsecolor(MCSTR("#f00"), t_color, &t_name));
+	EXPECT_TRUE(MCColorParse(MCSTR("#f00"), t_color, &t_name));
 	ASSERT_NE(t_name, nullptr);
 	EXPECT_EQ(text_of(t_name), "#f00");
-	EXPECT_TRUE(m_screen->parsecolor(MCSTR("1,2,3"), t_color, &t_name));
+	EXPECT_TRUE(MCColorParse(MCSTR("1,2,3"), t_color, &t_name));
 	EXPECT_EQ(t_name, nullptr);
 	t_name = MCValueRetain(MCSTR("old"));
-	EXPECT_FALSE(m_screen->parsecolor(MCSTR("none"), t_color, &t_name));
+	EXPECT_FALSE(MCColorParse(MCSTR("none"), t_color, &t_name));
 	EXPECT_EQ(t_name, nullptr);
 }
 
 TEST_F(colornames, lists_the_names)
 {
 	MCAutoStringRef t_names;
-	ASSERT_TRUE(m_screen->getcolornames(&t_names));
+	ASSERT_TRUE(MCColorListNames(&t_names));
 	std::string t_text = text_of(*t_names);
 	EXPECT_EQ(t_text.substr(0, 23), "AliceBlue\nAntiqueWhite\n");
 	EXPECT_EQ(t_text.substr(t_text.size() - 12), "\nYellowGreen");
 	EXPECT_EQ(std::count(t_text.begin(), t_text.end(), '\n') + 1, 552);
+}
+
+// The rest of the engine asks the screen, which has no other colors
+TEST_F(colornames, are_the_same_on_a_screen)
+{
+	MCUIDC t_screen;
+	MCAutoStringRef t_names, t_names_of_screen;
+	ASSERT_TRUE(MCColorListNames(&t_names) && t_screen.getcolornames(&t_names_of_screen));
+	EXPECT_EQ(text_of(*t_names_of_screen), text_of(*t_names));
+
+	for (const char *t_text : { "light sea green", "#20B2AA", "32,178,170", "36", "no color" })
+	{
+		MCAutoStringRef t_string;
+		ASSERT_TRUE(MCStringCreateWithCString(t_text, &t_string));
+
+		MCColor t_color = {}, t_color_of_screen = {};
+		MCStringRef t_name = nullptr, t_name_of_screen = nullptr;
+		EXPECT_EQ(MCColorParse(*t_string, t_color, &t_name),
+				  t_screen.parsecolor(*t_string, t_color_of_screen, &t_name_of_screen)) << t_text;
+		EXPECT_EQ(t_color.red, t_color_of_screen.red) << t_text;
+		EXPECT_EQ(t_color.green, t_color_of_screen.green) << t_text;
+		EXPECT_EQ(t_color.blue, t_color_of_screen.blue) << t_text;
+		EXPECT_EQ(t_name, t_name_of_screen) << t_text;
+		MCValueRelease(t_name);
+		MCValueRelease(t_name_of_screen);
+
+		MCColor t_found = {}, t_found_by_screen = {};
+		EXPECT_EQ(MCColorLookup(*t_string, &t_found), t_screen.lookupcolor(*t_string, &t_found_by_screen)) << t_text;
+		EXPECT_EQ(t_found.green, t_found_by_screen.green) << t_text;
+	}
 }
 
 TEST_F(colornames, are_colors_points_and_rectangles_to_a_script)

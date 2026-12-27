@@ -31,6 +31,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scriptcontexts.h"
 #include "scriptflow.h"
 #include "globals.h"
+#include "colornames.h"
 #include "engine-settings.h"
 #include "util.h"
 #include "uidc.h"
@@ -568,7 +569,7 @@ bool MCExecContext::ConvertToChar(MCValueRef p_value, char_t& r_char)
 bool MCExecContext::ConvertToLegacyColor(MCValueRef p_value, MCColor& r_color)
 {
     MCAutoStringRef t_string;
-	return ConvertToString(p_value, &t_string) && MCscreen -> parsecolor(*t_string, r_color);
+	return ConvertToString(p_value, &t_string) && MCColorParse(*t_string, r_color, nil);
 }
 
 bool MCExecContext::ConvertToBool(MCValueRef p_value, bool& r_bool)
@@ -657,7 +658,7 @@ bool MCExecContext::TryToConvertToLegacyColor(MCValueRef p_value, bool& r_conver
 {
 	MCAutoStringRef t_string;
     if (ConvertToString(p_value, &t_string) &&
-		MCscreen -> parsecolor(*t_string, r_color))
+		MCColorParse(*t_string, r_color, nil))
 	{
 		r_converted = true;
 		return true;
