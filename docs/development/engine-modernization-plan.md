@@ -912,6 +912,16 @@ After the earlier seams are proven, as several programmes:
     changed, or a crash or a hang came of it. Left as they are: the dots of
     `showLines` start anew where a part of a line is drawn again, and the box around
     found text stays at its place in the text when what is before it changes.
+  * **Done:** tests of how objects are painted when a script sets their properties
+    (`tests/lcs/core/interface/shown-at-once`). Every property that can be set, of 23
+    kinds of objects, is given its values from a list
+    (`tests/lcs-input-files/object-settings.txt`), and a check keeps that list whole
+    (`test_object_settings.py`). The window must show what it shows when all of it is
+    drawn again, and when the card is opened again. They found twelve old faults, all in
+    LiveCode 9.6.3 too, and all are fixed (oxt-beyond/beyond-experimental-dev#NNN). Left as
+    it is: a group without `lockLoc` takes the size of what is in it only when it is opened
+    again, as scripts would get another `rect` otherwise. The screen is read on Linux only
+    so far. **Next:** the same with `acceleratedRendering`, where moved objects leave traces.
 * Drawing goes through libgraphics already. The Skia under it is of December 2016
   (about milestone 57), and **stays**. Milestone 147, of early 2026, was tried on
   Linux with a port of libgraphics:
