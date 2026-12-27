@@ -771,7 +771,8 @@ def check_pointer(playwright, browser_name, url, timeout, shots, tablet=False):
             return s.get('hidden') == 'false' and c['cursor'] != 'none'
 
         def arena_middle():
-            a = rect(me.state().get('arena', ''))
+            # (the title is there a moment before the game has laid out its window)
+            a = rect(me.wait_for(lambda s: rect(s.get('arena', ''))).get('arena', ''))
             if not a:
                 raise CheckError('the game has no arena')
             return (a[0] + a[2]) / 2, (a[1] + a[3]) / 2
