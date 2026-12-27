@@ -35,7 +35,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "globals.h"
 #include "metacontext.h"
 #include "printer.h"
-#include "mode.h"
 #include "region.h"
 
 #include "osxprinter.h"
@@ -52,30 +51,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ///////////////////////////////////////////////////////////////////////////////
 
-static bool serialize_cfdata(char *&r_stream, uint32_t &r_stream_size, uint32_t &r_offset, CFDataRef p_data);
-static bool deserialize_cfdata(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, CFDataRef &r_data);
-
-static bool serialize_cfstring(char *&r_stream, uint32_t &r_stream_size, uint32_t &r_offset, CFStringRef p_string);
-static bool deserialize_cfstring(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, CFStringRef &r_string);
-
-static bool serialize_printer_settings(char *&r_stream, uint32_t &r_stream_size, PMPrintSession p_session, PMPrinter p_printer, PMPrintSettings p_settings, PMPageFormat p_format);
-static bool deserialize_printer_settings(const char *p_stream, uint32_t p_stream_size, PMPrintSession &r_session, PMPrinter &r_printer, PMPrintSettings &r_settings, PMPageFormat &r_format);
-
-extern bool serialize_data(char *&r_stream, uint32_t &r_stream_size, uint32_t &r_offset, const void *p_data, uint32_t p_data_size);
-extern bool deserialize_data(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, void *&r_data, uint32_t &r_size);
-extern bool serialize_bytes(char *&r_stream, uint32_t &r_stream_size, uint32_t &r_offset, const void *p_data, uint32_t p_data_size);
-extern bool deserialize_bytes(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, void *p_dest, uint32_t p_size);
-extern bool serialize_uint32(char *&r_stream, uint32_t &r_stream_size, uint32_t &r_offset, uint32_t p_val);
-extern bool deserialize_uint32(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, uint32_t &r_val);
-
-///////////////////////////////////////////////////////////////////////////////
-
 #define PDEBUG(a, b)
-
-///////////////////////////////////////////////////////////////////////////////
-
-extern void MCRemotePrintSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result);
-extern void MCRemotePageSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result);
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -1020,96 +996,57 @@ MCPrinterDialogResult MCMacOSXPrinter::DoDialog(bool p_window_modal, Window p_ow
 	
 	ResetSession();
 
-	Boolean t_accepted;
-	t_accepted = false;
 	MCPrinterDialogResult t_err;
 
-	if (!MCModeMakeLocalWindows())
-	{
-		bool t_success = true;
-		// serialize printer + print settings + page format, display remotely then deserialize returned data
-		char *t_data = NULL;
-		uint32_t t_data_size = 0;
-		MCAutoDataRef t_reply_data;
-        uint32_t t_result;
-		t_success = serialize_printer_settings(t_data, t_data_size, m_session, m_printer, m_settings, m_page_format);
-		PMPrinter t_printer = NULL;
-		if (t_success)
-		{
-            MCAutoDataRef t_data_str;
-            /* UNCHECKED */ MCDataCreateWithBytesAndRelease((byte_t *)t_data, t_data_size, &t_data_str);
-			if (p_is_settings)
-				MCRemotePrintSetupDialog(*t_data_str, &t_reply_data, t_result);
-			else
-				MCRemotePageSetupDialog(*t_data_str, &t_reply_data, t_result);
-			t_success = deserialize_printer_settings((const char *)MCDataGetBytePtr(*t_reply_data), MCDataGetLength(*t_reply_data), m_session, t_printer, m_settings, m_page_format);
-		}
-		if (t_success)
-		{
-			PMSessionSetCurrentPMPrinter(m_session, t_printer);
-			PMRelease(m_printer);
-			m_printer = t_printer;
-		}
-		if (t_success)
-		{
-			t_err = PRINTER_DIALOG_RESULT_OKAY;
-			t_accepted = (Boolean)t_result;
-		}
-		else
-            t_err = PRINTER_DIALOG_RESULT_ERROR;
-	}
-	else
-	{
-        bool t_use_sheets;
-        t_use_sheets = false;
-        if (p_window_modal && p_owner != NULL)
-            t_use_sheets = true;
-		
-        PDEBUG(stderr, "DoDialog: Showing dialog\n");
+    bool t_use_sheets;
+    t_use_sheets = false;
+    if (p_window_modal && p_owner != NULL)
+        t_use_sheets = true;
+	
+    PDEBUG(stderr, "DoDialog: Showing dialog\n");
+    
+    MCPlatformPrintDialogResult t_result;
+    if (p_is_settings)
+        MCPlatformBeginPrintSettingsDialog(t_use_sheets ? p_owner : nil, m_session, m_settings, m_page_format);
+    else
+        MCPlatformBeginPageSetupDialog(t_use_sheets ? p_owner : nil, m_session, m_settings, m_page_format);
+    
+    PDEBUG(stderr, "DoDialog: Dialog shown\n");
+    
+    for(;;)
+    {
+        t_result = MCPlatformEndPrintDialog();
+        if (t_result != kMCPlatformPrintDialogResultContinue)
+            break;
         
-        MCPlatformPrintDialogResult t_result;
-        if (p_is_settings)
-            MCPlatformBeginPrintSettingsDialog(t_use_sheets ? p_owner : nil, m_session, m_settings, m_page_format);
-        else
-            MCPlatformBeginPageSetupDialog(t_use_sheets ? p_owner : nil, m_session, m_settings, m_page_format);
-        
-        PDEBUG(stderr, "DoDialog: Dialog shown\n");
-        
-        for(;;)
-        {
-            t_result = MCPlatformEndPrintDialog();
-            if (t_result != kMCPlatformPrintDialogResultContinue)
-                break;
-            
-            MCscreen -> wait(REFRESH_INTERVAL, True, True);
-        }
-        
-        if (t_use_sheets)
-        {
-            // MW-2009-01-22: [[ Bug 3509 ]] Make sure we force an update to the menubar, just in case
-            //   the dialog has messed with our menu item enabled state!
-            MCscreen -> updatemenubar(True);
-        }
-        
-        if (t_result == kMCPlatformPrintDialogResultError)
-        {
-            PDEBUG(stderr, "DoDialog: Error occurred\n");
-            t_err = PRINTER_DIALOG_RESULT_ERROR;
-        }
-        else if (t_result == kMCPlatformPrintDialogResultSuccess)
-        {
-            PDEBUG(stderr, "DoDialog: SetProperties\n");
-            // OXT-Beyond: the page setup dialog has no pages and no colours to
-            //   choose, so what a script has set of them stays
-            SetProperties(p_is_settings, p_is_settings);
-            PDEBUG(stderr, "DoDialog: Returning OKAY\n");
-            t_err = PRINTER_DIALOG_RESULT_OKAY;
-        }
-        else
-        {
-            PDEBUG(stderr, "DoDialog: Returning Cancel\n");
-            t_err = PRINTER_DIALOG_RESULT_CANCEL;
-        }
+        MCscreen -> wait(REFRESH_INTERVAL, True, True);
+    }
+    
+    if (t_use_sheets)
+    {
+        // MW-2009-01-22: [[ Bug 3509 ]] Make sure we force an update to the menubar, just in case
+        //   the dialog has messed with our menu item enabled state!
+        MCscreen -> updatemenubar(True);
+    }
+    
+    if (t_result == kMCPlatformPrintDialogResultError)
+    {
+        PDEBUG(stderr, "DoDialog: Error occurred\n");
+        t_err = PRINTER_DIALOG_RESULT_ERROR;
+    }
+    else if (t_result == kMCPlatformPrintDialogResultSuccess)
+    {
+        PDEBUG(stderr, "DoDialog: SetProperties\n");
+        // OXT-Beyond: the page setup dialog has no pages and no colours to
+        //   choose, so what a script has set of them stays
+        SetProperties(p_is_settings, p_is_settings);
+        PDEBUG(stderr, "DoDialog: Returning OKAY\n");
+        t_err = PRINTER_DIALOG_RESULT_OKAY;
+    }
+    else
+    {
+        PDEBUG(stderr, "DoDialog: Returning Cancel\n");
+        t_err = PRINTER_DIALOG_RESULT_CANCEL;
     }
     
     return t_err;
@@ -2243,240 +2180,6 @@ MCPrinterResult MCMacOSXPrinterDevice::HandleError(OSStatus p_error, const char 
 
 ///////////////////////////////////////////////////////////////////////////////
 
-static bool serialize_cfdata(char *&r_stream, uint32_t &r_stream_size, uint32_t &r_offset, CFDataRef p_data)
-{
-	if (p_data == nil)
-		return serialize_data(r_stream, r_stream_size, r_offset, nil, 0);
-	return serialize_data(r_stream, r_stream_size, r_offset, CFDataGetBytePtr(p_data), CFDataGetLength(p_data));
-}
-
-static bool deserialize_cfdata(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, CFDataRef &r_data)
-{
-	void *t_data = nil;
-	uint32_t t_data_size = 0;
-	CFDataRef t_data_ref = nil;
-	bool t_success = deserialize_data(p_stream, p_stream_size, r_offset, t_data, t_data_size);
-	if (t_success && t_data != nil)
-	{
-		t_data_ref = CFDataCreateWithBytesNoCopy(kCFAllocatorDefault, (UInt8*)t_data, t_data_size, kCFAllocatorDefault);
-		t_success = (t_data_ref != nil);
-	}
-	if (t_success)
-		r_data = t_data_ref;
-	return t_success;
-}
-
-static bool serialize_cfstring(char *&r_stream, uint32_t &r_stream_size, uint32_t &r_offset, CFStringRef p_string)
-{
-	bool t_success = true;
-	CFDataRef t_data_ref = nil;
-
-	if (p_string == nil)
-		return serialize_cfdata(r_stream, r_stream_size, r_offset, nil);
-	t_data_ref = CFStringCreateExternalRepresentation(kCFAllocatorDefault, p_string, kCFStringEncodingUTF8, 0);
-	t_success = (t_data_ref != nil);
-
-	if (t_success)
-	{
-		t_success = serialize_cfdata(r_stream, r_stream_size, r_offset, t_data_ref);
-		CFRelease(t_data_ref);
-	}
-	return t_success;
-}
-
-static bool deserialize_cfstring(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, CFStringRef &r_string)
-{
-	bool t_success = true;
-	CFStringRef t_string = nil;
-	CFDataRef t_data;
-	
-	t_success = deserialize_cfdata(p_stream, p_stream_size, r_offset, t_data);
-	if (t_success && t_data != nil)
-	{
-		t_string = CFStringCreateFromExternalRepresentation(kCFAllocatorDefault, t_data, kCFStringEncodingUTF8);
-		CFRelease(t_data);
-		t_success = (t_string != nil);
-	}
-	
-	if (t_success)
-		r_string = t_string;
-	
-	return t_success;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-static bool serialize_printer_settings(char *&r_stream, uint32_t &r_stream_size, PMPrintSession p_session, PMPrinter p_printer, PMPrintSettings p_settings, PMPageFormat p_format)
-{
-	bool t_success = true;
-	
-	CFStringRef t_string;
-	t_string = PMPrinterGetID(p_printer);
-
-	uint32_t t_offset = 0;
-
-	t_success = (t_string != nil);
-	if (t_success)
-		t_success = serialize_cfstring(r_stream, r_stream_size, t_offset, t_string);
-
-    CFDataRef t_data = nil;
-    if (t_success)
-        t_success = (PMPrintSettingsCreateDataRepresentation(p_settings, &t_data, kPMDataFormatXMLDefault) == noErr);
-    if (t_success)
-    {
-        t_success = serialize_cfdata(r_stream, r_stream_size, t_offset, t_data);
-        CFRelease(t_data);
-    }
-    
-    if (t_success)
-        t_success = (PMPageFormatCreateDataRepresentation(p_format, &t_data, kPMDataFormatXMLDefault) == noErr);
-    if (t_success)
-    {
-        t_success = serialize_cfdata(r_stream, r_stream_size, t_offset, t_data);
-        CFRelease(t_data);
-    }
-
-	PMDestinationType t_dest_type;
-	CFURLRef t_dest_url;
-	if (t_success)
-		t_success = (PMSessionGetDestinationType(p_session, p_settings, &t_dest_type) == noErr);
-	if (t_success)
-		t_success = serialize_uint32(r_stream, r_stream_size, t_offset, (uint32_t)t_dest_type);
-	if (t_success)
-		t_success = (PMSessionCopyDestinationLocation(p_session, p_settings, &t_dest_url) == noErr);
-	if (t_success)
-	{
-		if (t_dest_url == NULL)
-			t_success = serialize_cfstring(r_stream, r_stream_size, t_offset, NULL);
-		else
-		{
-			t_success = serialize_cfstring(r_stream, r_stream_size, t_offset, CFURLGetString(t_dest_url));
-			CFRelease(t_dest_url);
-		}
-	}
-	if (t_success)
-		t_success = (PMSessionCopyDestinationFormat(p_session, p_settings, &t_string) == noErr);
-	if (t_success)
-	{
-		t_success = serialize_cfstring(r_stream, r_stream_size, t_offset, t_string);
-		if (t_string != NULL)
-			CFRelease(t_string);
-	}
-	return t_success;
-}
-
-static bool deserialize_printer_settings(const char *p_stream, uint32_t p_stream_size, PMPrintSession &r_session, PMPrinter &r_printer, PMPrintSettings &r_settings, PMPageFormat &r_format)
-{
-	bool t_success = true;
-	
-	CFStringRef t_string;
-	PMPrinter t_printer = NULL;
-	PMPrintSettings t_settings = NULL;
-	PMPageFormat t_format = NULL;
-	PMPrintSession t_session = NULL;
-	
-	uint32_t t_offset = 0;
-	
-	t_success = deserialize_cfstring(p_stream, p_stream_size, t_offset, t_string);
-	if (t_success)
-	{
-		t_printer = PMPrinterCreateFromPrinterID(t_string);
-		CFRelease(t_string);
-		t_success = (t_printer != NULL);
-	}
-	
-    CFDataRef t_data;
-    
-    if (t_success)
-        t_success = deserialize_cfdata(p_stream, p_stream_size, t_offset, t_data);
-    if (t_success)
-    {
-        t_success = (PMPrintSettingsCreateWithDataRepresentation(t_data, &t_settings) == noErr);
-        CFRelease(t_data);
-    }
-    
-    if (t_success)
-        t_success = deserialize_cfdata(p_stream, p_stream_size, t_offset, t_data);
-    if (t_success)
-    {
-        t_success = (PMPageFormatCreateWithDataRepresentation(t_data, &t_format) == noErr);
-        CFRelease(t_data);
-    }
-	
-	if (t_success && r_settings != NULL)
-	{
-		t_success = (PMCopyPrintSettings(t_settings, r_settings) == noErr);
-		if (t_success)
-		{
-			PMRelease(t_settings);
-			t_settings = r_settings;
-		}
-	}
-	
-	if (t_success && r_format != NULL)
-	{
-		t_success = (PMCopyPageFormat(t_format, r_format) == noErr);
-		if (t_success)
-		{
-			PMRelease(t_format);
-			t_format = r_format;
-		}
-	}
-	
-	if (t_success)
-	{
-		if (r_session == NULL)
-			t_success = (PMCreateSession(&t_session) == noErr);
-		else
-			t_session = r_session;
-	}
-	
-	PMDestinationType t_dest_type;
-	CFStringRef t_dest_format_string = NULL, t_dest_location_string = NULL;
-	CFURLRef t_dest_location_url = NULL;
-	if (t_success)
-	{
-		uint32_t t_val;
-		t_success = deserialize_uint32(p_stream, p_stream_size, t_offset, t_val);
-		t_dest_type = (PMDestinationType)t_val;
-	}
-	if (t_success)
-		t_success = deserialize_cfstring(p_stream, p_stream_size, t_offset, t_dest_location_string);
-	if (t_success && t_dest_location_string != NULL)
-		t_success = (t_dest_location_url = CFURLCreateWithString(kCFAllocatorDefault, t_dest_location_string, NULL)) != NULL;
-	if (t_success)
-		t_success = deserialize_cfstring(p_stream, p_stream_size, t_offset, t_dest_format_string);
-	if (t_success)
-		t_success = (PMSessionSetDestination(t_session, t_settings, t_dest_type, t_dest_format_string, t_dest_location_url) ==  noErr);
-	if (t_dest_location_string != NULL)
-		CFRelease(t_dest_location_string);
-	if (t_dest_location_url != NULL)
-		CFRelease(t_dest_location_url);
-	if (t_dest_format_string != NULL)
-		CFRelease(t_dest_format_string);
-		
-	if (t_success)
-	{
-		r_session = t_session;
-		r_printer = t_printer;
-		r_settings = t_settings;
-		r_format = t_format;
-	}
-	else
-	{
-		if (t_session != NULL && t_session != r_session)
-			PMRelease(t_session);
-		if (t_printer != NULL)
-			PMRelease(t_printer);
-		if (t_settings != NULL && t_settings != r_settings)
-			PMRelease(t_settings);
-		if (t_format != NULL && t_format != r_format)
-			PMRelease(t_format);
-	}
-	return t_success;
-}
-
-////////////////////////////////////////////////////////////////////////////////
 bool MCListSystemPrinters(MCStringRef &r_names)
 {
     bool t_success;

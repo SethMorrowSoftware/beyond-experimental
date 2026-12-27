@@ -32,7 +32,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "metacontext.h"
 #include "printer.h"
 #include "stacklst.h"
-#include "mode.h"
 #include "region.h"
 
 #include "w32dc.h"
@@ -48,23 +47,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ///////////////////////////////////////////////////////////////////////////////
 
 extern void Windows_RenderMetaFile(HDC p_color_dc, HDC p_mask_dc, uint1 *p_data, uint4 p_length, const MCRectangle& p_dst_rect);
-
-extern void MCRemotePrintSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result);
-extern void MCRemotePageSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result);
-
-extern bool serialize_bytes(char *&r_stream, uint32_t &r_stream_size, uint32_t &r_offset, const void *p_data, uint32_t p_data_size);
-extern bool deserialize_bytes(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, void *p_dest, uint32_t p_size);
-extern bool serialize_uint32(char *&r_stream, uint32_t &r_stream_size, uint32_t &r_offset, uint32_t p_val);
-extern bool deserialize_uint32(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, uint32_t &r_val);
-extern bool serialize_data(char *&r_stream, uint32_t &r_stream_size, uint32_t &r_offset, const void *p_data, uint32_t p_data_size);
-extern bool deserialize_data(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, void *&r_data, uint32_t &r_size);
-
-extern bool deserialize_data_to_hglobal(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, HGLOBAL &r_hglobal);
-// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-extern bool serialize_printdlg_data(char *&r_buffer, uint32_t &r_size, PRINTDLGEXW &p_data);
-extern bool deserialize_printdlg_data(const char *p_buffer, uint32_t p_size, PRINTDLGEXW *&x_data);
-extern bool serialize_pagedlg_data(char *&r_buffer, uint32_t &r_size, PAGESETUPDLGW &p_data);
-extern bool deserialize_pagedlg_data(const char *p_buffer, uint32_t p_size, PAGESETUPDLGW *&x_data);
 
 extern bool MCGImageSplitHBITMAPWithMask(HDC p_dc, MCGImageRef p_image, HBITMAP &r_bitmap, HBITMAP &r_mask);
 extern bool create_temporary_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bitmap, void*& r_bits);
@@ -1606,30 +1588,7 @@ MCPrinterDialogResult MCWindowsPrinter::DoPrinterSetup(bool p_window_modal, Wind
 		t_dlg . nMaxPage = 65535;
 	
 		HRESULT t_dialog_result;
-		t_dialog_result = E_FAIL;
-		if (!MCModeMakeLocalWindows())
-		{
-			char *t_databuffer = NULL;
-			uint32_t t_databuffer_size = 0;
-			if (serialize_printdlg_data(t_databuffer, t_databuffer_size, t_dlg))
-			{
-				MCAutoDataRef t_replydata;
-				uint32_t t_replyresult;
-
-                MCAutoDataRef t_databuffer_str;
-                 /* UNCHECKED */ MCDataCreateWithBytesAndRelease((byte_t *)t_databuffer, t_databuffer_size, &t_databuffer_str);
-                MCRemotePrintSetupDialog(*t_databuffer_str, &t_replydata, t_replyresult);
-
-				// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-				PRINTDLGEXW *t_dlg_ptr = &t_dlg;
-				deserialize_printdlg_data((const char *)MCDataGetBytePtr(*t_replydata), MCDataGetLength(*t_replydata), t_dlg_ptr);
-				t_dialog_result = (HRESULT)t_replyresult;
-			}
-		}
-		else
-		{
-			t_dialog_result = WindowsPrintDlgEx(&t_dlg);
-		}
+		t_dialog_result = WindowsPrintDlgEx(&t_dlg);
 
 		if (t_dialog_result == S_OK)
 		{
@@ -1782,38 +1741,13 @@ MCPrinterDialogResult MCWindowsPrinter::DoPageSetup(bool p_window_modal, Window 
 	bool t_apply;
 	t_apply = false;
     
-	if (!MCModeMakeLocalWindows())
-	{
-		char *t_databuffer = NULL;
-		uint32_t t_databuffer_size = 0;
-		if (serialize_pagedlg_data(t_databuffer, t_databuffer_size, t_dlg))
-		{
-			MCAutoDataRef t_replydata;
-            uint32_t t_replyresult;
-
-            MCAutoDataRef t_databuffer_str;
-            /* UNCHECKED */ MCDataCreateWithBytesAndRelease((byte_t *)t_databuffer, t_databuffer_size, &t_databuffer_str);
-			MCRemotePageSetupDialog(*t_databuffer_str, &t_replydata, t_replyresult);
-
-			// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-			PAGESETUPDLGW *t_dlg_ptr = &t_dlg;
-			deserialize_pagedlg_data((const char *)MCDataGetBytePtr(*t_replydata), MCDataGetLength(*t_replydata), t_dlg_ptr);
-			t_result = (MCPrinterDialogResult) t_replyresult;
-			if (t_result == PRINTER_DIALOG_RESULT_OKAY)
-				t_apply = true;
-
-		}
-	}
+	// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
+	if (PageSetupDlgW(&t_dlg) != 0)
+		t_result = PRINTER_DIALOG_RESULT_OKAY, t_apply = true;
+	else if (CommDlgExtendedError() == 0)
+		t_result = PRINTER_DIALOG_RESULT_CANCEL;
 	else
-	{
-		// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-		if (PageSetupDlgW(&t_dlg) != 0)
-			t_result = PRINTER_DIALOG_RESULT_OKAY, t_apply = true;
-		else if (CommDlgExtendedError() == 0)
-			t_result = PRINTER_DIALOG_RESULT_CANCEL;
-		else
-			t_result = PRINTER_DIALOG_RESULT_ERROR;
-	}
+		t_result = PRINTER_DIALOG_RESULT_ERROR;
 
 	t_devmode_handle = t_dlg . hDevMode;
 	t_devnames_handle = t_dlg . hDevNames;
@@ -2375,219 +2309,6 @@ void MCWindowsPrinter::ChangeDC(void)
 	m_dc = NULL;
 
 	MCOpenStacksPurgeFonts();
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-bool deserialize_data_to_hglobal(const char *p_stream, uint32_t p_stream_size, uint32_t &r_offset, HGLOBAL &r_hglobal)
-{
-	bool t_success = true;
-	uint32_t t_size;
-	uint32_t t_offset = r_offset;
-	t_success = deserialize_uint32(p_stream, p_stream_size, t_offset, t_size);
-	if (t_success)
-	{
-		if (r_hglobal == NULL)
-			r_hglobal = GlobalAlloc(GMEM_MOVEABLE, t_size);
-		else if (GlobalSize(r_hglobal) < t_size)
-			r_hglobal = GlobalReAlloc(r_hglobal, t_size, 0);
-		t_success = (r_hglobal != NULL);
-	}
-	if (t_success)
-	{
-		void *t_ptr = GlobalLock(r_hglobal);
-		t_success = deserialize_data(p_stream, p_stream_size, r_offset, t_ptr, t_size);
-		GlobalUnlock(r_hglobal);
-	}
-	return t_success;
-}
-
-// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-bool serialize_printdlg_data(char *&r_buffer, uint32_t &r_size, PRINTDLGEXW &p_data)
-{
-	bool t_success = true;
-
-	uint32_t t_size, t_devmode_size, t_devnames_size, t_pagerange_size;
-	t_devmode_size = GlobalSize(p_data.hDevMode);
-	t_devnames_size = GlobalSize(p_data.hDevNames);
-	t_pagerange_size = p_data.nMaxPageRanges * sizeof(PRINTPAGERANGE);
-	t_size = p_data.lStructSize + t_devmode_size + t_devnames_size + t_pagerange_size;
-	// reserve space for byte counts
-	t_size += sizeof(p_data.lStructSize) + sizeof(t_devmode_size) + sizeof(t_devnames_size) + sizeof(t_pagerange_size);
-
-	char *t_buffer = NULL;
-	uint32_t t_offset = 0;
-	t_buffer = (char*)malloc(t_size);
-
-	t_success = (t_buffer != NULL);
-
-	if (t_success)
-		t_success = serialize_data(t_buffer, t_size, t_offset, &p_data, p_data.lStructSize);
-
-	if (t_success)
-	{
-		t_success = serialize_data(t_buffer, t_size, t_offset, GlobalLock(p_data.hDevMode), t_devmode_size);
-		GlobalUnlock(p_data.hDevMode);
-	}
-
-	if (t_success)
-	{
-		t_success = serialize_data(t_buffer, t_size, t_offset, GlobalLock(p_data.hDevNames), t_devnames_size);
-		GlobalUnlock(p_data.hDevNames);
-	}
-
-	if (t_success)
-		t_success = serialize_data(t_buffer, t_size, t_offset, &p_data.lpPageRanges, t_pagerange_size);
-
-	if (t_success)
-	{
-		r_buffer = t_buffer;
-		r_size = t_size;
-	}
-
-	return t_success;
-}
-
-bool deserialize_printdlg_data(const char *p_buffer, uint32_t p_size, PRINTDLGEXW *&x_data)
-{
-	bool t_success = true;
-
-	HGLOBAL t_devmode, t_devnames;
-	PRINTPAGERANGE *t_ranges;
-	uint32_t t_ranges_size = 0;
-	uint32_t t_dlg_size = 0;
-
-	uint32_t t_offset = 0;
-	void *t_ptr;
-
-	if (x_data == NULL)
-	{
-		t_devmode = t_devnames = t_ranges = NULL;
-	}
-	else
-	{
-		t_devmode = x_data->hDevMode;
-		t_devnames = x_data->hDevNames;
-		t_ranges = x_data->lpPageRanges;
-		t_ranges_size = x_data->nMaxPageRanges * sizeof(PRINTPAGERANGE);
-		// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-		t_dlg_size = sizeof(PRINTDLGEXW);
-	}
-
-	// copy dialog data
-	t_ptr = x_data;
-	t_success = deserialize_data(p_buffer, p_size, t_offset, t_ptr, t_dlg_size);
-	// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-	x_data = (PRINTDLGEXW*)t_ptr;
-
-	if (t_success)
-		t_success = deserialize_data_to_hglobal(p_buffer, p_size, t_offset, t_devmode);
-
-	if (t_success)
-		t_success = deserialize_data_to_hglobal(p_buffer, p_size, t_offset, t_devnames);
-
-	if (t_success)
-	{
-		t_ptr = t_ranges;
-		t_success = deserialize_data(p_buffer, p_size, t_offset, t_ptr, t_ranges_size);
-		t_ranges = (PRINTPAGERANGE*)t_ptr;
-	}
-
-	if (t_success)
-	{
-		x_data->hDevMode = t_devmode;
-		x_data->hDevNames = t_devnames;
-		x_data->lpPageRanges = t_ranges;
-	}
-
-	return t_success;
-}
-
-// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-bool serialize_pagedlg_data(char *&r_buffer, uint32_t &r_size, PAGESETUPDLGW &p_data)
-{
-	bool t_success = true;
-
-	uint32_t t_size, t_devmode_size, t_devnames_size;
-	t_devmode_size = GlobalSize(p_data.hDevMode);
-	t_devnames_size = GlobalSize(p_data.hDevNames);
-	t_size = p_data.lStructSize + t_devmode_size + t_devnames_size;
-	// reserve space for byte counts
-	t_size += sizeof(p_data.lStructSize) + sizeof(t_devmode_size) + sizeof(t_devnames_size);
-
-	char *t_buffer = NULL;
-	uint32_t t_offset = 0;
-	t_buffer = (char*)malloc(t_size);
-
-	t_success = (t_buffer != NULL);
-
-	if (t_success)
-		t_success = serialize_data(t_buffer, t_size, t_offset, &p_data, p_data.lStructSize);
-
-	if (t_success)
-	{
-		t_success = serialize_data(t_buffer, t_size, t_offset, GlobalLock(p_data.hDevMode), t_devmode_size);
-		GlobalUnlock(p_data.hDevMode);
-	}
-
-	if (t_success)
-	{
-		t_success = serialize_data(t_buffer, t_size, t_offset, GlobalLock(p_data.hDevNames), t_devnames_size);
-		GlobalUnlock(p_data.hDevNames);
-	}
-
-	if (t_success)
-	{
-		r_buffer = t_buffer;
-		r_size = t_size;
-	}
-
-	return t_success;
-}
-
-// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-bool deserialize_pagedlg_data(const char *p_buffer, uint32_t p_size, PAGESETUPDLGW *&x_data)
-{
-	bool t_success = true;
-
-	HGLOBAL t_devmode, t_devnames;
-	uint32_t t_dlg_size = 0;
-
-	uint32_t t_offset = 0;
-	void *t_ptr;
-
-	if (x_data == NULL)
-	{
-		t_devmode = t_devnames = NULL;
-	}
-	else
-	{
-		t_devmode = x_data->hDevMode;
-		t_devnames = x_data->hDevNames;
-		// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-		t_dlg_size = sizeof(PAGESETUPDLGW);
-	}
-
-	// copy dialog data
-	t_ptr = x_data;
-	t_success = deserialize_data(p_buffer, p_size, t_offset, t_ptr, t_dlg_size);
-	// SN-2014-08-07: [[ Bug 13084 ]] Update the Windows structures to the Unicode ones
-	x_data = (PAGESETUPDLGW*)t_ptr;
-
-	if (t_success)
-		t_success = deserialize_data_to_hglobal(p_buffer, p_size, t_offset, t_devmode);
-
-	if (t_success)
-		t_success = deserialize_data_to_hglobal(p_buffer, p_size, t_offset, t_devnames);
-
-	if (t_success)
-	{
-		x_data->hDevMode = t_devmode;
-		x_data->hDevNames = t_devnames;
-	}
-
-	return t_success;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

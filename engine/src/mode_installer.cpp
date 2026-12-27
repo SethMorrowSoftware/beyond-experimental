@@ -1726,14 +1726,6 @@ void MCRemoteFolderDialog(MCStringRef p_title, MCStringRef p_prompt, MCStringRef
 {
 }
 
-void MCRemotePrintSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result)
-{
-}
-
-void MCRemotePageSetupDialog(MCDataRef p_config_data, MCDataRef &r_reply_data, uint32_t &r_result)
-{
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  Implementation of the per-platform section location functions
