@@ -44,44 +44,46 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// Context structure for computing paragraph numbering.
+// Context structure for computing paragraph numbering: for each depth, the style of
+// the numbered list that the next paragraph can go on with (if any), and the number
+// of its last paragraph.
 struct paragraph_numbering_t
 {
-	// True if we have a liststyle at some depth.
-	bool seen_list_style;
-	// The current list styles at each depth (if any).
 	uint8_t list_styles[16];
-	// The number applying to each depth at the moment.
 	uint32_t list_indices[16];
 };
 
 // This method updates the numbering context for a paragraph with the given style
 // and depth, returning its number or 0 if it has none.
+// OXT-Beyond: the numbers are those that the field shows, which counts them its own
+//   way (MCParagraph::computelistindex). A list went on here where the field begins a
+//   new one: after a bullet, and after a paragraph with no list, if one deeper or
+//   without numbers came before that (inherited from LiveCode).
 static uint32_t compute_paragraph_number(paragraph_numbering_t& ctxt, uint32_t p_list_style, uint32_t p_list_depth, uint32_t p_list_index)
 {
 	// If the paragraph doesn't have a listStyle, then it terminates any current
 	// lists.
 	if (p_list_style == kMCParagraphListStyleNone)
 	{
-		if (!ctxt . seen_list_style)
-			return true;
-
 		memset(ctxt . list_styles, 0, sizeof(ctxt . list_styles));
-		ctxt . seen_list_style = false;
-
 		return 0;
 	}
 
 	// Terminate any lists whose depth is greater than the current paragraph.
-	if (ctxt . seen_list_style)
-	{
-		memset(ctxt . list_styles + p_list_depth + 1, 0, sizeof(ctxt . list_styles) - p_list_depth + 1);
-		ctxt . seen_list_style = false;
-	}
+	for (uint32_t i = p_list_depth + 1; i < sizeof(ctxt . list_styles); i++)
+		ctxt . list_styles[i] = kMCParagraphListStyleNone;
 
-	// If the list is of 'skip' style or non numbered, then set the number to 0 (no label).
-	if (p_list_style < kMCParagraphListStyleNumeric || p_list_style == kMCParagraphListStyleSkip)
+	// If the list is of 'skip' style, then it has no label, and the list at its depth
+	// goes on after it.
+	if (p_list_style == kMCParagraphListStyleSkip)
 		return 0;
+
+	// If the list is non numbered, then it has no number (0), and ends one that is.
+	if (p_list_style < kMCParagraphListStyleNumeric)
+	{
+		ctxt . list_styles[p_list_depth] = kMCParagraphListStyleNone;
+		return 0;
+	}
 
 	// If the list style setting is different, we reset the numbering.
 	if (ctxt . list_styles[p_list_depth] != p_list_style)
@@ -94,7 +96,6 @@ static uint32_t compute_paragraph_number(paragraph_numbering_t& ctxt, uint32_t p
 		ctxt . list_indices[p_list_depth] += 1;
 	else
 		ctxt . list_indices[p_list_depth] = p_list_index;
-	ctxt . seen_list_style = true;
 
 	return ctxt . list_indices[p_list_depth];
 }
@@ -207,8 +208,10 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 	{
 		memset(&t_numbering, 0, sizeof(paragraph_numbering_t));
 
-		if (t_first_offset == 0 && t_first_paragraph != t_paragraphs)
-			for(MCParagraph *t_paragraph = t_paragraphs; t_paragraph != t_first_paragraph -> prev(); t_paragraph = t_paragraph -> next())
+		// OXT-Beyond: the paragraph before the first one was left out, so the
+		//   second line of a list on its own had the number 1.
+		if (t_first_offset == 0)
+			for(MCParagraph *t_paragraph = t_paragraphs; t_paragraph != t_first_paragraph; t_paragraph = t_paragraph -> next())
 				compute_paragraph_number(t_numbering, t_paragraph -> getliststyle(), t_paragraph -> getlistdepth(), t_paragraph -> getlistindex());
 	}
 
@@ -562,7 +565,10 @@ static void append_list_label(MCStringRef p_buffer, uint32_t p_list_depth, uint3
 		const char *t_label_string;
 		uint32_t t_label_length;
 		MCParagraph::formatliststyleindex(p_list_style, p_paragraph_number, t_label_buffer, t_label_string, t_label_length);
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "%.*s", t_label_length, t_label_buffer);
+		// OXT-Beyond: the label is not at the start of the buffer when it has
+		//   letters. What was there was taken, which nothing had set: mostly the
+		//   label of the list before (inherited from LiveCode).
+		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "%.*s", t_label_length, t_label_string);
 	}
 	break;
 

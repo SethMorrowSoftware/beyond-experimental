@@ -1357,8 +1357,12 @@ void MCParagraph::formatliststyleindex(uint32_t p_list_style, uint32_t p_index, 
 		*t_buffer = '.';
 		while(p_index != 0)
 		{
+			// OXT-Beyond: there is no letter for 0, so one is taken off for each
+			//   letter. Without that, "az." came after "y.", and "bz." after "ay."
+			//   (inherited from LiveCode).
+			p_index -= 1;
 			t_buffer -= 1;
-			*t_buffer = t_base + ((p_index - 1) % 26);
+			*t_buffer = t_base + (p_index % 26);
 			p_index /= 26;
 		}
 

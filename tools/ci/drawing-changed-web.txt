@@ -13,3 +13,6 @@ screen/text-hebrew-*    a number in a label from right to left is not back to fr
 # tests/lcs/core/field/list-bullets.livecodescript
 screen/styled-html      a list in Arimo has no replacement sign behind its bullet
 screen/field-lists      a list in Arimo has no replacement sign behind its bullet
+
+# tests/lcs/core/field/listStyle.livecodescript
+measured/field-lists/formattedText   the labels of a list in the text are the ones that the field shows

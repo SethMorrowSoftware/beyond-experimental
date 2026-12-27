@@ -26,3 +26,6 @@ measured/text-emoji-cousine-12/formattedHeight   the line with emoji wraps
 # The lines of a box that went on out of view were drawn outside of the field, and what is seen of
 # it was clipped in another place: two pixels in the last column of this picture
 screen/field-runs                            the lines of a box that goes on out of view end at the edge of the field
+
+# tests/lcs/core/field/listStyle.livecodescript
+measured/field-lists/formattedText   the labels of a list in the text are the ones that the field shows

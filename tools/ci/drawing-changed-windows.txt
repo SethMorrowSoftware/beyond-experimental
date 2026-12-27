@@ -47,3 +47,6 @@ printed-ideal/text-mixed-*    words that run from right to left stand as on the 
 printed-ideal/styled-html     no letter without a shape is drawn after the dot of a list
 printed-ideal/field-lists     no letter without a shape is drawn after the dot of a list
 printed-ideal/field-bidi      words that run from right to left stand as on the screen
+
+# tests/lcs/core/field/listStyle.livecodescript
+measured/field-lists/formattedText   the labels of a list in the text are the ones that the field shows
