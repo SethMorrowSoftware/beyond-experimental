@@ -811,9 +811,6 @@ jobs:
       # release takes this one copy for all of them (a job of its own would
       # fetch them all again, and the publishing job, which may write to
       # the repository, should not fetch from other repositories).
-      # package-windows.ps1 finds the Visual C++ redistributable folder of
-      # the runner's Visual Studio with vswhere and bundles the runtime DLLs
-      # that enetxt and box2dxt import.
       - name: Package
         id: package
         timeout-minutes: 45

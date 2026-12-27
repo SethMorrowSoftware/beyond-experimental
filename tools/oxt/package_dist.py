@@ -89,8 +89,7 @@ culture rules, this by lower-case name), and so can the compressed bytes:
 .NET's Optimal is Windows' own zlib build, which no level of Python's zlib
 reproduces (level 9, the default here, comes closest in size). An empty
 folder's entry gets the folder's date (.NET stamps the time it writes the
-entry). The Windows CI keeps using package-windows.ps1 for now, which also
-finds the Visual C++ runtime with vswhere.
+entry). The Windows CI keeps using package-windows.ps1 for now.
 
 Unix archives keep what package.py staged: modes, symbolic links and empty
 folders, owner and group 0 with no names, file dates in whole seconds

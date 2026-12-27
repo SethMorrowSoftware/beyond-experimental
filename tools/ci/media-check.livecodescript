@@ -31,6 +31,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --                         interface has no reliable stdout on Windows
 --    OXT_MEDIA_WHAT       comma-separated: widget, revbrowser, player
 --    OXT_MEDIA_URL        the test page (tools/ci/media_check.py PAGE)
+--    OXT_MEDIA_WEBGL_URL  the page that draws with WebGL (WEBGL_PAGE there)
+--    OXT_MEDIA_WEBGL_COLOUR  the colour that page draws, as it reports it
 --    OXT_MEDIA_FILES      comma-separated media files to play
 --    OXT_MEDIA_EXTENSIONS the Extensions folder with the browser widget
 --                         and com.livecode.library.widgetutils
@@ -161,6 +163,7 @@ command checkWidget pUrl
       checkOverlap
       checkPageGone pUrl
       checkClosedInCall
+      checkWebGL
    end if
    checkDesktopName "browser widget"
    delete widget "Browser" of card 1 of stack "MediaCheck"
@@ -217,6 +220,35 @@ on runPageScript
    end try
    send "runPageScript" to me in 5 milliseconds
 end runPageScript
+
+-- A page can draw with WebGL: on Windows always, on the graphics card or
+-- on Windows' stand-in for one. The page's shaders go through Direct3D's
+-- compiler, d3dcompiler_47.dll, which is Windows' own (the packages bring
+-- none, tools/oxt/package.py). Elsewhere Chromium wants a graphics card
+-- for it, which a CI runner has not, so what came of it is only written
+-- down.
+command checkWebGL
+   local tLine, tDrawn
+   -- the widget makes a browser as its card opens
+   put empty into sEvents
+   go card 1 of stack "MediaCheck"
+   if not waitFor("oxtReport: loaded", 30) then
+      check "browser widget: the page loads before the one with WebGL", false, sEvents
+      exit checkWebGL
+   end if
+   put empty into sEvents
+   set the url of widget "Browser" of card 1 of stack "MediaCheck" to $OXT_MEDIA_WEBGL_URL
+   get waitFor("oxtReport: webgl ", 60)
+   repeat for each line tLine in sEvents
+      if tLine begins with "oxtReport: webgl " then put word 3 to -1 of tLine into tDrawn
+   end repeat
+   if tDrawn is empty then put "the page reported nothing" & return & sEvents into tDrawn
+   if the platform is "Win32" then
+      check "browser widget: a page draws with WebGL", tDrawn begins with $OXT_MEDIA_WEBGL_COLOUR, tDrawn
+   else
+      logLine "INFO browser widget: a page that draws with WebGL reported" && line 1 of tDrawn
+   end if
+end checkWebGL
 
 -- A handler that waits for the page's answer goes on when the page is gone
 -- without one. Up to 0.2.9-experimental.1 it waited for good. When another

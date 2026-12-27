@@ -1199,10 +1199,7 @@ jobs:
       # with the repository variables OXT_NO_EXTERNAL_ASSETS and
       # OXT_NO_XTALK_EXTENSIONS (1), as in build-windows.yml, except in
       # release builds (a tag, or the input release of release.yml, also in
-      # its dry runs). No Visual C++ runtime is bundled here (it comes from
-      # Visual Studio on the Windows runner), so the Windows libraries of
-      # enetxt and Box2Dxt in this package need the Visual C++
-      # Redistributable; package.py warns about it.
+      # its dry runs).
       - name: Stage OXT-Beyond Experimental.app
         id: package
         env:

@@ -470,9 +470,10 @@ class Packs(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix='oxt-packs-test-')
         self.artifacts = os.path.join(self.tmp, 'artifacts')
-        # Every package has every platform's extension libraries; only
-        # the Windows one adds the Visual C++ runtime beside the Windows
-        # ones, so the extension packs are the Windows package's
+        # Every package has every platform's extension libraries. The
+        # extension packs are made from the Windows one's, which a file
+        # that only it has here shows (no real package has such a DLL:
+        # test_xtalk_extensions_windows_dlls.py)
         exts = {'Extensions/org.example.library.alpha/module.lcm': (b'lcm', 0o644),
                 'Extensions/org.example.library.alpha/manifest.xml': (LCB_MANIFEST, 0o644),
                 'Extensions/org.example.library.alpha/code/x86_64-linux/alpha.so': (b'alpha-so', 0o755),
@@ -618,8 +619,8 @@ class Packs(unittest.TestCase):
                               'lce\talphaHelpers.lce\talphaHelpers', ''])
             lce = zipfile.ZipFile(io.BytesIO(z.read('org.example.library.alpha.lce')))
         # the files at the root, manifest.xml first (the IDE refuses an
-        # .lce whose first entry is a folder), with the Windows package's
-        # Visual C++ runtime, which the Linux package does not have
+        # .lce whose first entry is a folder), from the Windows package:
+        # vcruntime140.dll is only in that one here
         self.assertEqual(lce.namelist(), ['manifest.xml', 'code/x86_64-linux/alpha.so',
                                           'code/x86_64-win32/alpha.dll', 'code/x86_64-win32/vcruntime140.dll',
                                           'module.lcm'])

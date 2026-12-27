@@ -48,7 +48,6 @@
 									'unpacked/cef/<(uniform_arch)-win32-v143_static_$(ConfigurationName)/lib/CEF/chrome_100_percent.pak',
 									'unpacked/cef/<(uniform_arch)-win32-v143_static_$(ConfigurationName)/lib/CEF/chrome_200_percent.pak',
 									'unpacked/cef/<(uniform_arch)-win32-v143_static_$(ConfigurationName)/lib/CEF/chrome_elf.dll',
-									'unpacked/cef/<(uniform_arch)-win32-v143_static_$(ConfigurationName)/lib/CEF/d3dcompiler_47.dll',
 									'unpacked/cef/<(uniform_arch)-win32-v143_static_$(ConfigurationName)/lib/CEF/dxcompiler.dll',
 									'unpacked/cef/<(uniform_arch)-win32-v143_static_$(ConfigurationName)/lib/CEF/icudtl.dat',
 									'unpacked/cef/<(uniform_arch)-win32-v143_static_$(ConfigurationName)/lib/CEF/libcef.dll',

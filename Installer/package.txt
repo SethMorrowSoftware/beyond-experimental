@@ -732,7 +732,6 @@ component Externals.CEF.Windows
 		executable win-[[TargetArchitecture]]:libbrowser-cef.dll
 		executable win-[[TargetArchitecture]]:Externals/CEF/libcef.dll
 		executable win-[[TargetArchitecture]]:Externals/CEF/chrome_elf.dll
-		executable win-[[TargetArchitecture]]:Externals/CEF/d3dcompiler_47.dll
 		executable win-[[TargetArchitecture]]:Externals/CEF/dxcompiler.dll
 		executable win-[[TargetArchitecture]]:Externals/CEF/vk_swiftshader.dll
 		executable win-[[TargetArchitecture]]:Externals/CEF/vulkan-1.dll

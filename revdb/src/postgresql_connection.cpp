@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "dbpostgresql.h"
 
 extern bool load_ssl_library();
@@ -181,9 +185,13 @@ Bool DBConnection_POSTGRESQL::connect(char **args, int numargs)
 	}
 
 	// If the connection failed, return the standard postgres error message.
+	// libpq holds memory with it until PQfinish, which disconnect calls only
+	// for a connection that was made.
 	if (PQstatus(dbconn) == CONNECTION_BAD)
 	{
 		errorMessageSet(PQerrorMessage(dbconn));
+		PQfinish(dbconn);
+		dbconn = NULL;
 		return false;
 	}
 

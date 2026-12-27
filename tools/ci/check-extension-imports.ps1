@@ -181,7 +181,7 @@ foreach ($r in $results) {
     }
     elseif ($r.Missing.Count -gt 0) {
         $failures++
-        Write-Host "::error::$($r.Path) imports $($r.Missing -join ', '): not a Windows system DLL and not in its folder, so it cannot load on a PC that lacks them (for the Visual C++ runtime: package with Visual Studio's redistributable folder, package-windows.ps1 -VcRedist)"
+        Write-Host "::error::$($r.Path) imports $($r.Missing -join ', '): not a Windows system DLL and not in its folder, so it cannot load on a PC that lacks them (for the Visual C++ runtime: the library must link it statically, /MT)"
     }
     else {
         Write-Host "OK   $($r.Path)$note"
