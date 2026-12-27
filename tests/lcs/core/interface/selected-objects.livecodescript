@@ -514,12 +514,16 @@ on TestHandlersWhenSeveralAreSelected
    _CheckHandlers "several are selected", "select empty", kSelectAll
 end TestHandlersWhenSeveralAreSelected
 
+-- (The frame has all three of them at one moment, however many steps the drag takes: it is
+-- past the left of the first one before it comes to the top of them.)
 on TestHandlersWhenAFrameIsDragged
-   _Do "select empty", "drag from 190,60 to 3,3", "delete button 'b' of card 'one'"
+   local tDrag
+   put "drag from 190,60 to 3,9" into tDrag
+   _Do "select empty", tDrag, "delete button 'b' of card 'one'"
    _Check "a handler deletes one of those in the frame", "a c", "a c"
-   _Do "select empty", "drag from 190,60 to 3,3", "delete button 'a' of card 'one'"
+   _Do "select empty", tDrag, "delete button 'a' of card 'one'"
    _Check "a handler deletes the first of those in the frame, which is told once more", "b c", "a a b c"
-   _CheckHandlers "a frame is dragged", "select empty", "drag from 190,60 to 3,3"
+   _CheckHandlers "a frame is dragged", "select empty", tDrag
 end TestHandlersWhenAFrameIsDragged
 
 on TestHandlersWhenCopiesAreDragged
