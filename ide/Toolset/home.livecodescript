@@ -32,6 +32,7 @@ on startup
       revInternal__SetupPreferences
       revInternal__SetupCustomizationPath
       revInternal__SetupExternals
+      revInternal__SetupUserFolders
    catch tError
       revInternal__Log "Error", tError
    end try
@@ -519,10 +520,8 @@ on revInternal__ShowStartupPalettes
          set the blendLevel of stack tStack to 0
       end if
    end repeat
-   -- OXT-Beyond: and the Tools palette's title bar is clear of the menu bar
-   if there is a stack revIDEPaletteToStackName("tools") then
-      dispatch "toolsBelowMenuBar" to stack revIDEPaletteToStackName("tools")
-   end if
+   -- OXT-Beyond: the height of the palette's title bar is known now
+   revIDEKeepToolsBelowMenubar
    revInternal__OpenProjectBrowserAtStart
 end revInternal__ShowStartupPalettes
 
@@ -801,6 +800,27 @@ command revInternal__SetupCustomizationPath
    
    revInternal__Log "Leave", "Customization Path Setup"
 end revInternal__SetupCustomizationPath
+
+-- OXT-Beyond: the user folder has a Plugins and an Externals folder from the
+-- start, beside the Extensions folder that the extension library makes there,
+-- so that people can see where theirs go (asked for by bwmilby,
+-- openxtalk.org p=27979). The IDE reads both when they are there; it never
+-- made them. A folder that exists is left as it is, and one that cannot be
+-- made is only noted in the log, as with the IDE's other folders. The web IDE
+-- makes neither: it loads no externals, and its folders are in the browser,
+-- where nobody can put a plugin by hand.
+private command revInternal__SetupUserFolders
+   local tFolder
+   if sCustomizationPath is empty or revEnvironmentIsWeb() then
+      exit revInternal__SetupUserFolders
+   end if
+   repeat for each line tFolder in revEnvironmentUserPluginsPath() & return & \
+         revEnvironmentUserExternalsPath()
+      if there is not a folder tFolder then
+         revInternal__EnsureFolder tFolder
+      end if
+   end repeat
+end revInternal__SetupUserFolders
    
    function revInternal__StackFiles
       local tPaletteFolder, tFolders

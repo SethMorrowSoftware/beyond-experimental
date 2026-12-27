@@ -78,6 +78,25 @@ on TestWidgetScriptObjectAccess
    delete stack "WidgetScriptAccessTest"
 end TestWidgetScriptObjectAccess
 
+-- "url" is the start of a chunk (url tAddress), and after "the" it is the name of
+-- a property: of the widget, as the browser widget has one, or a custom one
+on TestWidgetUrl
+   create stack "WidgetUrlTest"
+   set the defaultStack to "WidgetUrlTest"
+
+   create widget "Declared" as "com.livecode.lcs_tests.core.widget"
+   set the url of widget "Declared" to "http://example.com/declared"
+   TestAssertIs "the widget's own url", the url of widget "Declared", "http://example.com/declared"
+   TestAssertIs "is no custom property", the customKeys of widget "Declared", empty
+
+   create widget "Custom" as "com.livecode.lcs_tests.core.notloaded"
+   set the url of widget "Custom" to "http://example.com/custom"
+   TestAssertIs "a custom property", the url of widget "Custom", "http://example.com/custom"
+   TestAssertIs "has the name url", the customKeys of widget "Custom", "url"
+
+   delete stack "WidgetUrlTest"
+end TestWidgetUrl
+
 on TestWidgetThrowInOnCreate
    create stack "WidgetThrowOnSaveTest"
    set the defaultStack to "WidgetThrowOnSaveTest"

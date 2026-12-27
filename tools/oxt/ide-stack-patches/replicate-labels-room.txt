@@ -1,0 +1,33 @@
+# OXT-Beyond: the labels of Replicate have room for their words in a wide
+# font too: in Ubuntu's, "Offset by" and "Scale by" lost their first letter.
+# Each begins further left (or ends further right), and its words stay
+# where they were.
+file: Toolset/palettes/replicate.oxtstack
+object: field id 1005 of card id 1002 of stack "revReplicate"
+property: rect
+from: 81,20,154,40
+to: 74,20,154,40
+object: field id 1006 of card id 1002 of stack "revReplicate"
+property: rect
+from: 203,21,257,41
+to: 203,21,265,41
+object: field id 1007 of card id 1002 of stack "revReplicate"
+property: rect
+from: 66,74,154,95
+to: 52,74,154,95
+object: field id 1031 of card id 1002 of stack "revReplicate"
+property: rect
+from: 70,115,154,136
+to: 52,115,154,136
+object: field id 1028 of card id 1002 of stack "revReplicate"
+property: rect
+from: 94,156,148,176
+to: 86,156,148,176
+object: field id 1047 of card id 1002 of stack "revReplicate"
+property: rect
+from: 301,74,348,94
+to: 301,74,359,94
+object: field id 1066 of card id 1002 of stack "revReplicate"
+property: rect
+from: 301,115,348,135
+to: 301,115,359,135

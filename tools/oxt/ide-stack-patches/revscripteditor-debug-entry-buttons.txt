@@ -1,0 +1,11 @@
+# Script Editor, "Set Entry Point": the buttons "OK" and "Cancel" were 23
+# points high. A Mac's is 24, and lost its upper line.
+file: Toolset/palettes/script editor/revscripteditor.8.rev
+object: button id 1007 of card id 1002 of stack "revSEDebugEntryDialog"
+property: rect
+from: 247,236,329,259
+to: 247,235,329,259
+object: button id 1010 of card id 1002 of stack "revSEDebugEntryDialog"
+property: rect
+from: 337,236,419,259
+to: 337,235,419,259

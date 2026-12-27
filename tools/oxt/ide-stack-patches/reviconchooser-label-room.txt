@@ -1,0 +1,12 @@
+# OXT-Beyond: "Image library:" has room for its words in a wide font too: in
+# Ubuntu's they lost their first letter. The menu beside it begins ten
+# points further right.
+file: Toolset/palettes/reviconchooser.rev
+object: field id 1067 of card id 1002 of stack "revIconChooser"
+property: rect
+from: 1,19,99,40
+to: 1,19,109,40
+object: button id 1064 of card id 1002 of stack "revIconChooser"
+property: rect
+from: 98,20,442,43
+to: 108,20,442,43

@@ -70,7 +70,8 @@ end TestImageCacheLimit
 on TestPrepareImage
    local tPath, tBefore, tResult
    put __PathOfAPicture() into tPath
-   create stack "ImageCacheTest"
+   -- (a stack that is on the screen has the pixels already)
+   create invisible stack "ImageCacheTest"
    set the defaultStack to "ImageCacheTest"
    create image "shown"
    set the filename of image "shown" to tPath

@@ -74,10 +74,8 @@ protected:
 		MCMenuKeysInitialize();
 		MCOpenStacksInitialize();
 		ASSERT_TRUE(MCScriptResultInitialize());
-		m_one = make_stack();
-		m_one -> setparent(MCdispatcher);
-		m_two = make_stack();
-		m_two -> setparent(MCdispatcher);
+		m_one = make_stack_with_the_keys();
+		m_two = make_stack_with_the_keys();
 		MCOpenStacksAdd(m_two);
 		MCOpenStacksAdd(m_one);
 		MCDefaultStackSetForGood(m_one);
@@ -97,6 +95,15 @@ protected:
 		delete m_one;
 		MCScriptResultFinalize();
 		EngineWithObjects::TearDown();
+	}
+
+	// (On a Mac only the stack that has the keyboard uses its shortcuts)
+	MCStack *make_stack_with_the_keys(void)
+	{
+		MCStack *t_stack = make_stack();
+		t_stack -> setparent(MCdispatcher);
+		t_stack -> setstate(True, CS_KFOCUSED);
+		return t_stack;
 	}
 
 	PressedButton *make_button(MCStack *p_stack)
@@ -275,8 +282,7 @@ TEST_F(menukeys, button_that_is_gone)
 
 TEST_F(menukeys, stack_that_is_gone)
 {
-	MCStack *t_stack = make_stack();
-	t_stack -> setparent(MCdispatcher);
+	MCStack *t_stack = make_stack_with_the_keys();
 	MCButton *t_button = make_button(m_one);
 	MCMenuKeysAdd(t_button, t_stack, 'a', MS_CONTROL);
 	MCMenuKeysAdd(t_button, m_one, 'b', MS_CONTROL);

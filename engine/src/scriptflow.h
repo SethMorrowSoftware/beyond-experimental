@@ -18,8 +18,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What every loop, handler and message looks at to know how it goes on.
 //
-// All of it is on the thread that scripts run on. It is looked at after every statement,
-// so it is written here.
+// All of it is on the thread that scripts run on. What is looked at after every statement is
+// written here.
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -42,6 +42,14 @@ public:
 private:
 	static bool s_asked;
 };
+
+////////////////////////////////////////////////////////////////////////////////
+
+// Whether the user has pressed the keys that stop a script (Control-period, Control-Break or,
+// on a Mac, Command-period), and this one may be stopped. Whoever asks ends the script with an
+// error then: once they are told of, the keys are gone. Each call asks, and each turn of a
+// loop. Where there is no screen, nobody can press them (uidc.cpp)
+bool MCScriptsAreStoppedByUser(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -1,0 +1,1 @@
+- Web: a slider that runs from a high value to a low one (`startValue` 100, `endValue` 0) has its marks. It had a black bar in their place, and took much longer to draw. On a desktop this was only so with `set the lookAndFeel to "Windows 95"` or "Macintosh" (oxt-beyond/beyond-experimental-dev#39)

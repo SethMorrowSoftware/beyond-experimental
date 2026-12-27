@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
 A whole number turned into text is now formatted directly rather than by
-sprintf (MCU_r8tos_whole in engine/src/util.cpp, from HyperXTalk pull
+sprintf (MCU_r8tos_whole in engine/src/numbertext.cpp, from HyperXTalk pull
 request #628). These tests hold the text to what sprintf gave, for every
 kind of numberFormat: no places, forced and optional places, field widths,
 negative numbers, minus zero, the largest whole numbers held exactly and

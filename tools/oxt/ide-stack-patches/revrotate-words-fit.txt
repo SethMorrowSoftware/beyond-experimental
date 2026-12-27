@@ -1,0 +1,85 @@
+# OXT-Beyond: Rotate By cut its words off on macOS and Linux: "Right
+# (Clockwis" and "Left (Counter Clockwi". The window is 37 points wider, so
+# that both fit in Ubuntu's font too, one of the widest. "Rotate" and
+# "degrees" were in a small font of their own, and are in the window's now,
+# in a line with each other; the field between them has room for three
+# digits. Cancel and OK were in "Charcoal", the font of an old Mac, and
+# lower than a Mac's button, which lost its upper edge: they are in the
+# window's font and as high as other dialogs' buttons.
+file: Toolset/palettes/revrotate.livecode
+object: stack "revRotate"
+property: rect
+from: 511,280,696,417
+to: 511,280,733,419
+object: field id 1006 of card id 1002 of stack "revRotate"
+property: rect
+from: 5,6,78,26
+to: 11,6,74,26
+property: textFont
+from: MS Sans Serif
+to:
+property: textSize
+from: 10
+to:
+property: textHeight
+from: 13
+to:
+property: textStyle
+from: plain
+to:
+property: htmlText
+from: <p><font face="MS Sans Serif" size="10">Rotate</font></p>
+to: <p>Rotate</p>
+object: field id 1005 of card id 1002 of stack "revRotate"
+property: rect
+from: 74,6,111,26
+to: 74,6,120,26
+object: button id 1004 of card id 1002 of stack "revRotate"
+property: rect
+from: 112,5,128,25
+to: 121,5,137,25
+object: field id 1003 of card id 1002 of stack "revRotate"
+property: rect
+from: 124,6,178,26
+to: 133,6,207,26
+property: htmlText
+from: <p><font face="ms sans serif" size="10">degrees</font></p>
+to: <p>degrees</p>
+object: group id 1009 of card id 1002 of stack "revRotate"
+property: rect
+from: 11,35,174,90
+to: 11,35,211,90
+object: button id 1007 of card id 1002 of stack "revRotate"
+property: rect
+from: 17,47,130,71
+to: 17,47,205,71
+object: button id 1008 of card id 1002 of stack "revRotate"
+property: rect
+from: 17,64,168,88
+to: 17,64,205,88
+object: button id 1011 of card id 1002 of stack "revRotate"
+property: rect
+from: 47,108,105,128
+to: 65,104,135,128
+property: textFont
+from: Charcoal
+to:
+property: textSize
+from: 12
+to:
+property: textStyle
+from: plain
+to:
+object: button id 1012 of card id 1002 of stack "revRotate"
+property: rect
+from: 116,108,174,128
+to: 141,104,211,128
+property: textFont
+from: Charcoal
+to:
+property: textSize
+from: 12
+to:
+property: textStyle
+from: plain
+to:

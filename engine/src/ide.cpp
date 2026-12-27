@@ -1729,6 +1729,14 @@ static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_ty
 	}
 	while(t_paragraph != t_first_paragraph);
 	
+	// OXT-Beyond: A field whose window is closed has no current paragraph for
+	//   paragraphtoy to start at (MCField::close), and nothing to redraw: it
+	//   lays itself out again when it is opened. "script replace", unlike
+	//   "script colorize", gets here with such a field: the Script Editor's,
+	//   when it is given a script just after its window was closed.
+	if (!t_target -> getopened())
+		return;
+	
 	// MW-2013-10-24: [[ FasterField ]] Get the y offset of the initial paragraph
 	int32_t t_paragraph_y;
 	t_paragraph_y = t_target -> getcontenty() + t_target -> paragraphtoy(t_first_paragraph);

@@ -1,8 +1,14 @@
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 widget com.livecode.lcs_tests.core.widget
 
 private variable mTestMode
+private variable mUrl
 
 property testMode get mTestMode set mTestMode
+property url get mUrl set mUrl
 
 public handler OnSave(out rProperties as Array)
    if mTestMode is "resolve" then

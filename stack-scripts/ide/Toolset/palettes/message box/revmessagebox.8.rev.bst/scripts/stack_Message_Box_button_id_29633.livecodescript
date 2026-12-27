@@ -4,10 +4,13 @@ script "stack_Message_Box_button_id_29633"
 -- Made from the stack by tools/oxt/stack-scripts.sh; the stack holds
 -- the script that runs, so change it there, not here.
 
+-- OXT-Beyond: the whole message; the field may have room for its start only
+local lMessage
+
 on FillInData pDataA, pRow
    local tScriptLines, tObject
    
-   put pDataA into field "message" of me
+   put pDataA into lMessage
    put item 4 of pDataA into tObject
    if  (tObject begins with "stack" and the password of tObject is true) then
       put 0 into tScriptLines
@@ -57,6 +60,8 @@ on LayoutControl pControlRect
    set the right of button "remove selected" of me to item 3 of pControlRect - tMargin
    set the right of field "scriptLines" of me to the left of button "remove selected" of me - tPadding
    set the right of field "behaviorScriptLines" of me to the left of field "scriptLines" of me - tPadding
+   -- OXT-Beyond: a message ends in an ellipsis where the row has no room for all of it
+   fitRowText the long id of field "message" of me, lMessage, the left of field "message" of me, the right of field "message" of me
 end LayoutControl
 
 getProp dvRowControl
@@ -85,14 +90,14 @@ on mouseUp
    switch the short name of the target
       case "scriptLines"
          local tMessage
-         put the text of field "message" of me into tMessage
+         put lMessage into tMessage
          edit the script of (item 4 of tMessage)
          break
       case "behaviorScriptLines"
-         edit the script of the behavior of (item 4 of the text of field "message" of me)
+         edit the script of the behavior of (item 4 of lMessage)
          break
       case "remove selected"
-         cancel item 1 of the text of field "message" of me
+         cancel item 1 of lMessage
          revIDEPendingMessagesRefresh
          break
       default

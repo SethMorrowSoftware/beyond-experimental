@@ -24,6 +24,8 @@ on preOpenStack
       exit repeat
     end if
   end repeat
+  -- OXT-Beyond: the arrow of the picture beside "Rotate" is seen in the dark
+  dispatch "revIDEIconsForAppearance" with the long id of me
   set the loc of stack "revReplicate" to the loc of the topStack
   revReplicateLockIconColours
   unlock messages

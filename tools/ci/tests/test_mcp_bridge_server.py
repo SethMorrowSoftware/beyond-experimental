@@ -1435,7 +1435,9 @@ class McpBridgeWebServerTest(McpBridgeServerBase):
         result = self.initialize()['result']
         self.assertEqual(result['serverInfo']['name'], 'oxt-beyond-web')
         names = [t['name'] for t in self.request('tools/list')['result']['tools']]
-        self.assertEqual(names, ide_tools().split(',') + ['pending_result'])
+        # pending_result is the server's own: OXT-Beyond does not have it
+        self.assertEqual([n for n in names if n != 'pending_result'], ide_tools().split(','))
+        self.assertIn('pending_result', names)
 
     def test_web_the_tools_list_does_not_change(self):
         # The web server is one file, downloaded: it is never loaded again
@@ -2480,7 +2482,8 @@ class McpBridgeServerToolsTest(McpBridgeServerBase):
     ORDER = ['xtalk_guide', 'list_stacks', 'ide_context', 'ide_info', 'read_stack', 'read_script', 'search_scripts',
              'look_at_card', 'lookup_dictionary', 'check_code', 'make_changes', 'edit_script', 'run_code', 'save_stack',
              'list_changes', 'undo_changes', 'debug_state', 'stop_paused_script', 'answer_dialog', 'import_hypercard',
-             'set_asking', 'close_stack', 'set_script_from_file', 'wait_until', 'set_quiet', 'restart_ide', 'pending_result']
+             'set_asking', 'close_stack', 'set_script_from_file', 'wait_until', 'set_quiet', 'restart_ide', 'pending_result',
+             'open_stack', 'show_in_ide']
 
     def test_the_tools_come_in_one_order(self):
         self.start_server()
@@ -3349,7 +3352,8 @@ class McpBridgeServerDescriptionsTest(unittest.TestCase):
 
     #: JSON.stringify(TOOLS) before the list was gone through. A tool or a
     #: fact added later may need more: raise it then, knowing what it costs.
-    WAS = 30009
+    #: (The second number: open_stack and show_in_ide.)
+    WAS = 30009 + 3100
 
     @classmethod
     def setUpClass(cls):
@@ -3373,11 +3377,12 @@ class McpBridgeServerDescriptionsTest(unittest.TestCase):
     def test_a_stack_is_named_or_its_file_as_list_stacks_says(self):
         takes = [name for name, tool in self.tools.items() if 'stack' in tool['inputSchema'].get('properties', {})]
         self.assertEqual(takes, ['read_stack', 'read_script', 'search_scripts', 'look_at_card', 'make_changes', 'edit_script',
-                                 'run_code', 'save_stack', 'close_stack', 'set_script_from_file', 'wait_until'])
+                                 'run_code', 'save_stack', 'close_stack', 'set_script_from_file', 'wait_until', 'show_in_ide'])
         for name in takes:
             stack = self.tools[name]['inputSchema']['properties']['stack']['description']
             self.assertIn('list_stacks', stack, name)
-            if name != 'close_stack':
+            # (show_in_ide opens no file)
+            if name not in ('close_stack', 'show_in_ide'):
                 self.assertIn('by name or by file as list_stacks says', stack, name)
         # ... and list_stacks says it once: a name finds a stack in memory,
         # and a stack file not in memory is loaded only when the user says so
@@ -4290,12 +4295,18 @@ class McpBridgeServerReadsBeforeItSendsTest(McpBridgeServerUnreadBase):
                 release.wait(20)
             return {'ok': True, 'isError': False, 'text': request['tool']}
         self.start_oxt(handler)
-        read_on = self.start_unread(OXT_MCP_INPUT_QUIET_MS='1500')
+        # (longer than a busy computer takes to read the 200 answers below)
+        read_on = self.start_unread(OXT_MCP_INPUT_QUIET_MS='6000')
         self.ask_unread(('look_at_card', {}))
         self.assertTrue(self.wait_for(lambda: self.calls_got() == ['look_at_card']))
         # 200 lists of the tools are about 6 MB
         self.write({'jsonrpc': '2.0', 'id': 12, 'method': 'tools/call', 'params': {'name': 'run_code', 'arguments': {'code': 'put 1'}}},
                    *({'jsonrpc': '2.0', 'id': 100 + index, 'method': 'tools/list'} for index in range(200)))
+        # Only once they wait in the server: a client that reads while they
+        # are written takes them as fast, and nothing is held up. A busy Mac
+        # gave the server its requests in pieces, and later than that.
+        self.assertTrue(self.wait_for(lambda: bytes_waiting(self.proc.stdout) > 8000, 60), 'the lists did not come')
+        time.sleep(1)
         read_on()
         self.assertIn('serverInfo', self.receive()['result'])
         self.assertEqual([self.receive()['id'] for _ in range(200)], list(range(100, 300)))
@@ -4389,9 +4400,148 @@ class McpBridgeServerReadmeTest(unittest.TestCase):
         self.assertIn('mcbAsk("Undo Claude\'s change "', tools)
         self.assertIn('\n- before closing a stack', asked)
         self.assertIn('Two questions stay: before undoing something that you have changed, and before closing a stack with '
-                      'changes not saved. The web IDE always asks.', ' '.join(asked.split()))
+                      'changes not saved, or with a script not applied in the Script Editor. The web IDE always asks.',
+                      ' '.join(asked.split()))
         self.assertIn('until the bridge is turned off or the stack is closed', ' '.join(asked.split()))
         self.assertNotIn('!', asked)
+
+
+@unittest.skipUnless(NODE, 'Node.js is not installed')
+class McpBridgeServerOpenAndShowTest(McpBridgeServerBase):
+    """open_stack and show_in_ide: what the list says of them, how a call
+    reaches OXT-Beyond, and a call that waits while the user is asked."""
+
+    def text(self, *path):
+        with open(os.path.join(PLUGIN, *path), encoding='utf-8') as f:
+            return f.read()
+
+    def echo(self):
+        """A stand-in that answers each call with its tool and arguments."""
+        self.start_oxt(lambda request: {'ok': True, 'isError': False,
+                                        'text': json.dumps([request['tool'], request['arguments']], sort_keys=True)})
+        self.start_server()
+        self.initialize()
+
+    def told(self, result):
+        """What the stand-in of echo() was sent: [tool, arguments]."""
+        self.assertFalse(result['isError'], result)
+        return json.loads(result['content'][0]['text'].split('\n\n')[0])
+
+    def test_both_are_listed_after_the_others(self):
+        self.start_server()
+        self.initialize()
+        listed = self.request('tools/list')['result']['tools']
+        self.assertEqual([t['name'] for t in listed[-3:]], ['pending_result', 'open_stack', 'show_in_ide'])
+        opens, shows = listed[-2:]
+        self.assertEqual(list(opens['inputSchema']['properties']), ['path', 'run_handlers'])
+        self.assertEqual(opens['inputSchema']['required'], ['path'])
+        self.assertEqual(opens['inputSchema']['properties']['run_handlers']['type'], 'boolean')
+        # What run_handlers runs is code: the hints are those of run_code
+        self.assertEqual(opens['annotations'], next(t for t in listed if t['name'] == 'run_code')['annotations'])
+        self.assertEqual(list(shows['inputSchema']['properties']), ['stack', 'card', 'select', 'script_of', 'line', 'handler'])
+        self.assertNotIn('required', shows['inputSchema'])
+        self.assertEqual(shows['inputSchema']['properties']['select']['items'], {'type': 'integer'})
+        # It moves windows and the selection, so it does not only read; and
+        # nothing is lost by it
+        self.assertEqual(shows['annotations'],
+                         {'readOnlyHint': False, 'destructiveHint': False, 'idempotentHint': True, 'openWorldHint': False})
+
+    def test_the_list_says_what_the_two_do(self):
+        self.start_server()
+        self.initialize()
+        reply = self.request('tools/list')
+        said = {t['name']: t['description'] for t in reply['result']['tools']}
+        for words in ('Messages are locked as it opens', 'its opening handlers do not run (its others can once it is open',
+                      'with the pointer tool', 'asked once for each file', 'turned that asking off',
+                      'when no stack is named', 'import_hypercard', 'asked every time', 'refused where run_code is'):
+            self.assertIn(words, said['open_stack'])
+        for words in ('with messages locked', 'the user is not asked', 'not applied in the Script Editor stays', 'nothing is shown',
+                      'opens no stack file (open_stack does)'):
+            self.assertIn(words, said['show_in_ide'])
+        for words in ('So does one that open_stack opened without run_handlers, while nothing in it was changed and no script of it was shown in '
+                      'the Script Editor since.', 'changes not saved, or a script not applied, is asked about always'):
+            self.assertIn(words, said['close_stack'])
+        for name in ('open_stack', 'show_in_ide'):
+            self.assertNotIn('!', said[name])
+            self.assertNotIn('\u2014', said[name])
+        # ... and OXT-Beyond's side has the words, the rule and the number
+        bridge = self.text('mcpbridge-tools.livecodescript')
+        self.assertIn('mcbAllow("Claude asks to open and run a stack."', bridge)
+        self.assertIn('if mcbSwitchedOff("run_code") is not empty then', bridge)
+        reading = re.search(r'(?m)^constant kReadingTools = "([^"]*)"$', bridge).group(1).split(',')
+        self.assertEqual(reading[-2:], ['open_stack', 'show_in_ide'])
+        build = self.text('..', 'org.openxtalk.plugin.xtalkassistant', 'xtalkassistant-build.livecodescript')
+        shows = next(t for t in reply['result']['tools'] if t['name'] == 'show_in_ide')
+        self.assertEqual(str(shows['inputSchema']['properties']['select']['maxItems']),
+                         re.search(r'(?m)^constant kMaxSelected = (\d+)$', build).group(1))
+
+    def test_the_instructions_name_them(self):
+        self.start_server()
+        instructions = self.initialize()['result']['instructions']
+        self.assertIn('open_stack opens a stack file', instructions)
+        self.assertIn('show_in_ide shows the user a card or a script', instructions)
+
+    def test_the_arguments_reach_the_ide_as_they_are(self):
+        self.echo()
+        for tool, given in (
+                ('open_stack', {'path': '/home/me/My Stacks/Notes.livecode'}),
+                ('open_stack', {'path': 'Notes', 'run_handlers': True}),
+                ('show_in_ide', {}),
+                ('show_in_ide', {'stack': 'Notes', 'card': 1002, 'select': [1004, 1005]}),
+                ('show_in_ide', {'script_of': 'stack', 'handler': 'openStack'}),
+                ('show_in_ide', {'script_of': 1004, 'line': 12}),
+                # What is wrong is for OXT-Beyond to say, with every id
+                ('show_in_ide', {'card': 0, 'select': [0]})):
+            result = self.call(tool, given)
+            self.assertEqual(self.told(result), [tool, given], given)
+            self.assertNotIn('Note:', result['content'][0]['text'], given)
+
+    def test_the_names_of_the_other_tools_are_read(self):
+        self.echo()
+        for tool, given, sent in (
+                # stack in the tools that read, file in save_stack
+                ('open_stack', {'stack': '/home/me/Notes.livecode'}, {'path': '/home/me/Notes.livecode'}),
+                ('open_stack', {'file': '/home/me/Notes.livecode', 'run_handlers': False}, {'path': '/home/me/Notes.livecode', 'run_handlers': False}),
+                # ids in read_stack
+                ('show_in_ide', {'card': 1002, 'ids': [1004, '1005']}, {'card': 1002, 'select': [1004, '1005']})):
+            result = self.call(tool, given)
+            self.assertEqual(self.told(result), [tool, sent], given)
+            self.assertNotIn('Note:', result['content'][0]['text'], given)
+        # Never in place of the tool's own, nor what cannot be it
+        for tool, given, other, proper in (
+                ('open_stack', {'path': '/a.livecode', 'file': '/b.livecode'}, 'file', 'path'),
+                ('show_in_ide', {'select': [5], 'ids': [6]}, 'ids', 'select'),
+                ('show_in_ide', {'ids': [0]}, 'ids', 'select'),
+                ('show_in_ide', {'ids': []}, 'ids', 'select'),
+                ('show_in_ide', {'ids': ['button 1']}, 'ids', 'select')):
+            result = self.call(tool, given)
+            self.assertEqual(self.told(result), [tool, given], given)
+            self.assertIn('Note: this server knows no parameter "%s" of %s' % (other, tool), result['content'][0]['text'], given)
+
+    def test_a_stack_the_user_is_asked_about_is_answered_before_the_app_gives_up(self):
+        # Claude's app waits about a minute for a call, and the user may
+        # take longer: the call is answered that it waits, is not sent
+        # twice, and pending_result says what came of it
+        release = threading.Event()
+
+        def handler(request):
+            release.wait(20)
+            return {'ok': True, 'isError': False, 'text': 'Opened the stack "Notes"'}
+        self.start_oxt(handler, status='OXT-Beyond is waiting for the user to answer its question "Claude asks to open a stack file."', asking=True)
+        self.start_server(OXT_MCP_ANSWER_WAIT_MS='200')
+        self.initialize()
+        result = self.call('open_stack', {'path': '/home/me/Notes.livecode'})
+        self.assertFalse(release.is_set())
+        self.assertFalse(result['isError'])
+        text = result['content'][0]['text']
+        for words in ('Not done yet', 'pending_result with request 1', 'Claude asks to open a stack file.'):
+            self.assertIn(words, text)
+        release.set()
+        result = self.call('pending_result', {'request': 1, 'wait_seconds': 10})
+        self.assertFalse(result['isError'])
+        self.assertIn('Call 1 (open_stack) is done', result['content'][0]['text'])
+        self.assertIn('Opened the stack "Notes"', result['content'][0]['text'])
+        self.assertEqual([r.get('tool') for r in self.oxt.requests if r['method'] == 'call'], ['open_stack'])
 
 
 if __name__ == '__main__':

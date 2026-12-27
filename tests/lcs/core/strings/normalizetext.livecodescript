@@ -37,15 +37,17 @@ end _Text
 -- NFKD gives what NFC does, and NFKC leaves a text alone that has only the
 -- platform's own characters. Neither is what Unicode says, but they have been so
 -- since LiveCode 7, and a script that keeps what it gets may count on them.
+-- (Which characters are the platform's own is not the same everywhere: a Mac has
+-- a pi and an fi as one character, and no half.)
 private function _Forms
    return "letter with an accent,233,233,101 769,233,233" & return & \
          "letter and an accent,101 769,233,101 769,233,233" & return & \
-         "letter with an accent and a Greek one,233 960,233 960,101 769 960,233 960,233 960" & return & \
+         "letter with an accent and a Greek one,233 945,233 945,101 769 945,233 945,233 945" & return & \
          "two accents in the wrong order,97 769 803,7841 769,97 803 769,7841 769,7841 769" & return & \
-         "a half,189,189,189,189,189" & return & \
-         "a half and a Greek letter,189 960,189 960,189 960,49 8260 50 960,189 960" & return & \
-         "no-break space and a Greek letter,160 960,160 960,160 960,32 960,160 960" & return & \
-         "fi as one character,64257,64257,64257,102 105,64257" & return & \
+         "feminine ordinal,170,170,170,170,170" & return & \
+         "a half and a Greek letter,189 945,189 945,189 945,49 8260 50 945,189 945" & return & \
+         "no-break space and a Greek letter,160 945,160 945,160 945,32 945,160 945" & return & \
+         "ff as one character,64256,64256,64256,102 102,64256" & return & \
          "Kelvin sign,8490,75,75,75,75" & return & \
          "Korean,54620,54620,4370 4449 4523,54620,54620" & return & \
          "emoji,128512,128512,128512,128512,128512"

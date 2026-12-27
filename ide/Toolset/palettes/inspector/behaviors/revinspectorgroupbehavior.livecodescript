@@ -115,6 +115,7 @@ setProp rowData pData
          if tConflict then
             set the editorConflicted of group tProperty of me to true
             set the editorConflicts of group tProperty of me to pData[tProperty]["value"]
+            set the editorConflictsEffective of group tProperty of me to pData[tProperty]["effective"]
          else
             set the editorConflicted of group tProperty of me to false
             set the editorConflicts of group tProperty of me to empty

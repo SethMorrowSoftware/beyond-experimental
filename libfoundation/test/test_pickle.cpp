@@ -394,7 +394,10 @@ public:
 			// (one without a name is the same as no other)
 			type(&t_base);
 			do
+			{
+				t_name.Reset();
 				name(&t_name);
+			}
 			while (MCNameIsEmpty(*t_name));
 			ASSERT_TRUE(MCAliasTypeInfoCreate(*t_name, *t_base, r_type));
 			break;

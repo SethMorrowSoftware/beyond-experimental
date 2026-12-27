@@ -29,6 +29,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "keywords.h"
 #include "funcs.h"
 #include "operator.h"
+#include "property.h"
+#include "thereis.h"
 #include "newobj.h"
 #include "answer.h"
 #include "ask.h"
@@ -616,6 +618,8 @@ MCExpression *MCN_new_function(int2 which)
 		return new MCMerge;
     case F_MESSAGE_DIGEST:
         return new MCMessageDigestFunc;
+	case F_MICROSECS:
+		return new MCMicrosecs;
 	case F_MILLISECS:
 		return new MCMillisecs;
 	case F_MIN:
@@ -960,4 +964,14 @@ MCExpression *MCN_new_operator(int2 which)
 	default:
 		return new MCExpression;
 	}
+}
+
+MCExpression *MCN_new_chunk(void)
+{
+	return new (nothrow) MCChunk(False);
+}
+
+MCExpression *MCN_new_property(void)
+{
+	return new (nothrow) MCProperty;
 }

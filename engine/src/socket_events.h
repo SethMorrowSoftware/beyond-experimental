@@ -32,7 +32,7 @@ enum
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifdef _WINDOWS
+#if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 // What Windows tells of a socket comes as a message to this window. It is there from the first
 // socket on.
 HWND MCWindowsGetSocketWindow(void);

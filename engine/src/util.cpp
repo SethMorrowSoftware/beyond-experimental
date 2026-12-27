@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "param.h"
 #include "util.h"
+#include "urlencoding.h"
 #include "stack.h"
 #include "card.h"
 #include "cardlst.h"
@@ -495,29 +496,6 @@ int4 MCU_strtol(const char *&sptr, uint4 &l, int1 p_delim, Boolean &done,
 	return value;
 }
 
-void MCU_strip(char *sptr, uint2 trailing, uint2 force)
-{
-	if (trailing == 0)
-		return;
-	char *eptr = &sptr[strlen(sptr)];
-	sptr = strchr(sptr, '.');
-	uint2 count = force;
-	while (count--)
-		sptr++;
-	while (--eptr > sptr)
-		if (*eptr == '0')
-		{
-			*eptr = '\0';
-			if (*(eptr - 1) == '.')
-			{
-				*(eptr - 1) = '\0';
-				break;
-			}
-		}
-		else
-			break;
-}
-
 /*
 This function is defined as follows:
 Let x >= 0 and y > 0.
@@ -534,168 +512,6 @@ real8 MCU_fwrap(real8 p_x, real8 p_y)
 	else
 		return -(fmod(-p_x - 1, t_y) + 1);
 		
-}
-
-bool MCU_r8tos(real8 n, uint2 fw, uint2 trailing, uint2 force, MCStringRef &r_string)
-{
-	// An outsize number format is left to format into a buffer on the heap,
-	// as every format used to.
-	if (fw > 64 || trailing > 64)
-	{
-		char *t_heap_str = nil;
-		uint4 t_heap_s = 0;
-		if (MCU_r8tos(t_heap_str, t_heap_s, n, fw, trailing, force) == 0)
-		{
-			delete[] t_heap_str;
-			return false;
-		}
-		
-		MCAutoStringRef t_heap_string;
-		if (!MCStringCreateWithCStringAndRelease(t_heap_str, &t_heap_string))
-		{
-			delete[] t_heap_str;
-			return false;
-		}
-		
-		return MCStringSetNumericValue(*t_heap_string, n) &&
-				MCStringCopy(*t_heap_string, r_string);
-	}
-	
-	// Otherwise the text is formatted into a local buffer: as it is R8L bytes
-	// long, the buffer-based MCU_r8tos uses it as it stands rather than
-	// allocating one. (The longest text a number can give with at most 64
-	// trailing places is 309 digits, a sign, the point and the places.)
-	char t_buffer[R8L];
-	char *t_str = t_buffer;
-	uint4 t_s = R8L;
-	uint4 t_length = MCU_r8tos(t_str, t_s, n, fw, trailing, force);
-	if (t_length == 0)
-		return false;
-	
-	MCAutoStringRef t_string;
-	if (!MCStringCreateWithNativeChars((const char_t *)t_str, t_length, &t_string))
-		return false;
-
-	if (!MCStringSetNumericValue(*t_string, n))
-		return false;
-
-	return MCStringCopy(*t_string, r_string);
-}
-
-// Most of the numbers which get turned into text are whole numbers: counters,
-// indices, lengths. This formats one directly, producing exactly the text
-// that sprintf("%0*.*f") followed by MCU_strip gives for the same number
-// format, and returns false (leaving d untouched) if n is not a whole number
-// it can handle.
-static bool MCU_r8tos_whole(char *d, real8 n, uint2 fw, uint2 trailing, uint2 force)
-{
-	// Every whole number up to 2^53 in magnitude is represented exactly.
-	if (!(n >= -9007199254740992.0 && n <= 9007199254740992.0))
-		return false;
-	
-	int64_t t_integer = (int64_t)n;
-	if ((real8)t_integer != n)
-		return false;
-	
-	// Anything but a modest number format is left to sprintf.
-	if (fw > 64 || trailing > 64)
-		return false;
-	
-	// Minus zero is formatted with its sign, as sprintf does; the caller
-	// takes the sign off again.
-	bool t_negative = std::signbit(n);
-	uint64_t t_magnitude = t_negative ? (uint64_t)-t_integer : (uint64_t)t_integer;
-	
-	char t_digits[20];
-	uint4 t_digit_count = 0;
-	do
-	{
-		t_digits[t_digit_count++] = (char)('0' + t_magnitude % 10);
-		t_magnitude /= 10;
-	}
-	while (t_magnitude != 0);
-	
-	// The field width applies to the full text - sign, digits, point and all
-	// the trailing places - and is made up with zeros after the sign.
-	uint4 t_full_length = (t_negative ? 1 : 0) + t_digit_count + (trailing != 0 ? 1 + trailing : 0);
-	uint4 t_padding = fw > t_full_length ? fw - t_full_length : 0;
-	
-	// Every trailing place of a whole number is a zero, so stripping leaves
-	// only the forced places, and no point if there are none of those.
-	uint4 t_places = trailing == 0 ? 0 : (force < trailing ? force : trailing);
-	
-	if (t_negative)
-		*d++ = '-';
-	while (t_padding-- != 0)
-		*d++ = '0';
-	while (t_digit_count != 0)
-		*d++ = t_digits[--t_digit_count];
-	if (t_places != 0)
-	{
-		*d++ = '.';
-		while (t_places-- != 0)
-			*d++ = '0';
-	}
-	*d = '\0';
-	
-	return true;
-}
-
-uint4 MCU_r8tos(char *&d, uint4 &s, real8 n,
-                uint2 fw, uint2 trailing, uint2 force)
-{
-	// OXT-Beyond: as much room as the format asks for: its width, or the 309 digits
-	//   that a number can have, a sign, the point and the places. It was R8L for
-	//   every format, and a longer one ("set the numberFormat to tLongText") wrote
-	//   on over whatever was in memory behind it.
-	uint4 t_needed = MCU_max((uint4)fw, 309U + 2U + trailing) + 1;
-	if (t_needed < R8L)
-		t_needed = R8L;
-	
-	if (d == NULL || s < t_needed)
-	{
-		delete[] d;
-		d = new (nothrow) char[t_needed];
-		if (d == NULL)
-			return 0;
-		s = t_needed;
-	}
-	if (n < 0.0 && n >= -MC_EPSILON)
-		n = 0.0;
-    
-    if (MCS_isfinite(n))
-    {
-        if (!MCU_r8tos_whole(d, n, fw, trailing, force))
-        {
-            sprintf(d, "%0*.*f", fw, trailing, n);
-            MCU_strip(d, trailing, force);
-        }
-    }
-    else
-    {
-        sprintf(d, "%f", n);
-    }
-	
-	// 2007-09-11: [[ Bug 5321 ]] If the first character is '-', we must check
-	//   to see if the value is actually '0', and if it is remove the '-'.
-	if (*d == '-')
-	{
-		bool t_is_zero;
-		t_is_zero = true;
-		for(char *dptr = d + 1; *dptr != '\0'; ++dptr)
-			if (*dptr == 'e')
-				break;
-			else if (*dptr != '.' && *dptr != '0')
-			{
-				t_is_zero = false;
-				break;
-			}
-
-		if (t_is_zero)
-			memmove(d, d + 1, strlen(d));
-	}
-
-	return strlen(d);
 }
 
 /* WRAPPER */
@@ -1099,81 +915,6 @@ void MCU_addline(char *&dptr, const char *sptr, Boolean first)
 	else
 		strcpy(&dptr[dlength], sptr);
 }
-
-void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs,
-                      Boolean isunicode)
-{
-	delete ptrs;
-	ptrs = NULL;
-	nptrs = 0;
-	uint4 len = s.getlength();
-	if (isunicode && (long)len & 1)
-		len--;
-	const char *string = s.getstring();
-	if (string == NULL)
-		return;
-	const char *sptr = string;
-	nptrs = 1;
-	uint4 tlen = len;
-	while (tlen)
-	{
-		tlen -= MCU_charsize(isunicode);
-		if (MCU_comparechar(sptr, '\n', isunicode) && tlen)
-			nptrs++;
-		sptr += MCU_charsize(isunicode);
-	}
-	ptrs = (MCString *)new char[nptrs * sizeof(MCString)]; // GCC bug
-	uint2 curptr = 0;
-	sptr = string;
-	const char *eptr =  sptr;
-	Boolean wasfound = False;
-	uint4 l = len;
-	ptrs[0].set(sptr, len);
-	while (l)
-	{
-		if (((wasfound = MCU_strchr(eptr, l, '\n', isunicode)) == True && l)
-		        || sptr != NULL)
-		{
-			uint2 length = wasfound ? eptr - sptr : (string + len) - sptr ;
-			ptrs[curptr++].set(sptr, length);
-			if (!wasfound)
-				break;
-			eptr += MCU_charsize(isunicode);
-			l -= MCU_charsize(isunicode);
-			sptr = eptr;
-		}
-	}
-}
-
-#if !defined(_DEBUG_MEMORY)
-void MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize)
-{
-	char *ndata = new (nothrow) char[nsize * csize];
-	if (data != NULL)
-	{
-		if (nsize > osize)
-			memcpy(ndata, *data, osize * csize);
-		else
-			memcpy(ndata, *data, nsize * csize);
-		delete[] *data;
-	}
-	*data = ndata;
-}
-#else
-void _dbg_MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize, const char *f, int l)
-{
-	char *ndata = (char *)_malloc_dbg(nsize * csize, _NORMAL_BLOCK, f, l); //_old_new(f, l) char[nsize * csize];
-	if (data != NULL)
-	{
-		if (nsize > osize)
-			memcpy(ndata, *data, osize * csize);
-		else
-			memcpy(ndata, *data, nsize * csize);
-		delete *data;
-	}
-	*data = ndata;
-}
-#endif
 
 // MM-2014-08-01: [[ Bug ]] Pulled name table initialisation out of MCU_matchname to prevent crah on Linux.
 // IM-2014-08-20: [[ Bug ]] Cannot guarantee that the globals have been initialized before nametable,
@@ -1976,108 +1717,6 @@ void MCU_path2native(char *dptr)
 #endif
 }
 
-// MW-2004-11-26: Copy null-terminated string at p_src to p_dest, the strings
-//   are allowed to overlap.
-inline void strmove(char *p_dest, const char *p_src)
-{
-	while(*p_src != 0)
-		*p_dest++ = *p_src++;
-	*p_dest = 0;
-}
-
-// SN-2014-01-09: Same as above, handling unicode chars
-// Returns the characters suppressed in case the string is the same
-inline index_t strmove(unichar_t *p_dest, const unichar_t *p_src, bool p_same_string)
-{
-	while(*p_src != 0)
-		*p_dest++ = *p_src++;
-	*p_dest = 0;
-    
-    if (p_same_string)
-        return p_src - p_dest;
-    else
-        return 0;
-}
-
-// MW-2004-11-26: Replace strcpy with strmov - overalapping regions (VG)
-void MCU_fix_path(MCStringRef in, MCStringRef& r_out)
-{
-    unichar_t *t_unicode_str;
-    uindex_t t_length;
-    t_length = MCStringGetLength(in);
-    
-    t_unicode_str = new (nothrow) unichar_t[t_length + 1];
-    t_length = MCStringGetChars(in, MCRangeMake(0, t_length), t_unicode_str);
-    t_unicode_str[t_length] = 0;
-
-    unichar_t *fptr = t_unicode_str; //pointer to search forward in curdir
-    while (*fptr)
-	{
-		if (*fptr == '/' && *(fptr + 1) == '.'
-		        && *(fptr + 2) == '.' && *(fptr + 3) == '/')
-		{//look for "/../" pattern
-            if (fptr == t_unicode_str)
-				/* Delete "/.." component */
-				t_length -= strmove(fptr, fptr + 3, true);
-			else
-			{
-				unichar_t *bptr = fptr - 1;
-				while (True)
-				{ //search backword for '/'
-					if (*bptr == '/')
-					{
-                        // Leave "/../.." unchanged
-                        if (fptr-bptr == 3 && bptr[1] == '.' && bptr[2] == '.')
-                        {
-                            // Ignore this "/../" sequence and move to next component
-                            fptr += 3;
-                            break;
-                        }
-                        
-                        /* Delete "/xxx/.." component */
-                        t_length -= strmove(bptr, fptr + 3, true);
-                        fptr = bptr;
-						break;
-					}
-					else if (bptr == t_unicode_str)
-					{
-                        // Leave "../../" unchanged
-                        if (fptr-bptr == 2 && bptr[0] == '.' && bptr[1] == '.')
-                        {
-                            // Ignore this "/../" sequence and move to next component
-                            fptr += 3;
-                            break;
-                        }
-                        
-                        /* Delete "xxx/../" component */
-						t_length -= strmove (bptr, fptr + 4, true);
-						fptr = bptr;
-						break;
-					}
-					else
-						bptr--;
-				}
-			}
-		}
-		else
-			if (*fptr == '/' && *(fptr + 1) == '.' && *(fptr + 2) == '/')
-				t_length -= strmove(fptr, fptr + 2, true); //erase the '/./'
-			else
-#ifdef _MACOSX
-				if (*fptr == '/' && *(fptr + 1) == '/')
-#else
-                if (fptr != t_unicode_str && *fptr == '/' && *(fptr + 1) == '/')
-#endif
-
-					t_length -= strmove(fptr, fptr + 1, true); //erase the extra '/'
-				else
-					fptr++;
-	}
-    
-    /* UNCHECKED */ MCStringCreateWithChars(t_unicode_str, t_length, r_out);
-    delete[] t_unicode_str;
-}
-
 bool MCFiltersBase64Encode(MCDataRef p_src, MCStringRef& r_dst);
 
 void MCU_base64encode(MCDataRef in, MCStringRef &out)
@@ -2093,14 +1732,10 @@ void MCU_base64decode(MCStringRef in, MCDataRef &out)
 }
 
 // SN-2014-12-02": [[ Bug 14015 ]] The fix should only affect the URLs explicitely encoded as UTF-8
-bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
-
 bool MCU_urlencode(MCStringRef p_url, bool p_use_utf8, MCStringRef &r_encoded)
 {
 	return MCFiltersUrlEncode(p_url, p_use_utf8, r_encoded);
 }
-
-bool MCFiltersUrlDecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
 
 void MCU_urldecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result)
 {

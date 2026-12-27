@@ -95,6 +95,59 @@ on TestFilesAndProgramsOfAScript
    TestAssertIs "with none of the securityPermissions", _Started("", "none permissions"), _Nothing()
 end TestFilesAndProgramsOfAScript
 
+-- A folder with a file and a folder in it
+private function _FolderToChange
+   local tFolder
+   put the tempName into tFolder
+   create folder tFolder
+   create folder tFolder & "/folder"
+   put "old" into url ("binfile:" & tFolder & "/file")
+   return tFolder
+end _FolderToChange
+
+private function _HasWhatItHad pFolder
+   return files(pFolder) is "file" and folders(pFolder) is ".." & return & "folder"
+end _HasWhatItHad
+
+on TestFilesThatAScriptMayNotChange
+   _StartsStacks
+   local tFolder, tCommand, tNothing, tRights
+   put _FolderToChange() into tFolder
+   repeat for each item tCommand in "rename file,rename folder,rename,create folder,delete folder,delete file"
+      put tCommand & ": not allowed" & return after tNothing
+   end repeat
+   repeat for each item tRights in "secure,none,network"
+      TestAssertIs "with" && tRights, _Started("", tRights && "changes" && quote & tFolder & quote), tNothing
+      TestAssert "nothing was changed with" && tRights, _HasWhatItHad(tFolder)
+   end repeat
+   replace " not allowed" with " " in tNothing
+   TestAssertIs "with all rights", _Started("", "changes" && quote & tFolder & quote), tNothing
+   TestAssert "all was changed", files(tFolder) is empty and folders(tFolder) is ".." & return & "folder 3"
+   delete folder tFolder & "/folder 3"
+   delete folder tFolder
+end TestFilesThatAScriptMayNotChange
+
+-- The URLs of files tell it in the result, where other commands throw an error
+on TestUrlsOfFilesOfAScript
+   _StartsStacks
+   local tFile, tForks, tExpected
+   put the tempName into tFile
+   put "old" into url ("binfile:" & tFile)
+   put "not supported" into tForks
+   if the platform is "MacOS" then
+      put "can't open file" into tForks
+   end if
+   put "file: read [] can't open file" & return & "file: write can't open file" & return & \
+         "binfile: read [] can't open file" & return & "binfile: write can't open file" & return & \
+         "resfile: read []" && tForks & return & "resfile: write" && tForks & return into tExpected
+   TestAssertIs "without the right to files", _Started("", "none urls" && quote & tFile & quote), tExpected
+   TestAssertIs "nothing was written", url ("binfile:" & tFile), "old"
+   TestAssert "with it they are read and written", \
+         _Started("", "urls" && quote & tFile & quote) begins with "file: read [old]" && return & "file: write" && return
+   TestAssertIs "written", url ("binfile:" & tFile), "new"
+   delete file tFile
+end TestUrlsOfFilesOfAScript
+
 -- (A script that needs it can tell by this)
 on TestTheEnvironment
    _StartsStacks

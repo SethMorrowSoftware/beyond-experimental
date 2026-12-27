@@ -104,9 +104,6 @@ extern "C" void __attribute__ ((noreturn)) __stack_chk_fail (void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// MW-2005-02-22: Make global for now so socket_io.cpp can access it
-real8 curtime;
-
 static Boolean alarmpending;
 
 // MW-2013-10-08: [[ Bug 11259 ]] We use our own tables on linux since
@@ -862,8 +859,7 @@ public:
         // OXT-Beyond: in 64 bits on 32-bit Linux too (sysunxdate.cpp), so
         // that the seconds and timers go on past 19 January 2038; the same
         // gettimeofday as before on 64-bit Linux
-        curtime = MCS_unixnow();
-        return curtime;
+        return MCS_unixnow();
     }
 
     virtual bool GetVersion(MCStringRef& r_string)

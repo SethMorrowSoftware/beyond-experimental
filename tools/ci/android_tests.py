@@ -540,6 +540,21 @@ def first_line(row, limit=300):
     return said if len(said) <= limit else said[:limit - 3] + '...'
 
 
+def what_it_said(row, lines=80, limit=400):
+    """What the test of row (as first_line's) printed, from its first
+    diagnostic line or failed assertion on, for the job's log: a failure
+    that comes only now and then can be read there, where the --log file,
+    an artifact, is not at hand. Of more than that many lines, the first
+    and the last."""
+    said = [x.rstrip() for x in row[2].splitlines() if x.strip()]
+    while said and said[0].startswith('ok'):
+        said.pop(0)
+    if len(said) > lines:
+        half = lines // 2
+        said = said[:half] + ['... %d lines ...' % (len(said) - 2 * half)] + said[-half:]
+    return [x if len(x) <= limit else x[:limit - 3] + '...' for x in said]
+
+
 def mark_app(lines, pids):
     """liblog's lines of the device's log (Device.dropped), those of the
     app's processes (pids) marked."""
@@ -961,6 +976,8 @@ def run_command(args):
         log('  NEW   %s' % ident)
         for x in by_ident[ident][4][:10] + by_ident[ident][3][:20]:
             log('        %s' % x)
+        for x in what_it_said(by_ident[ident]):
+            log('          | %s' % x)
     # and the baseline's failures, each with the first line it gave (the
     # --log file has the rest): what a baseline's comment says of a test
     # can then be read against what this run says of it, where the file,

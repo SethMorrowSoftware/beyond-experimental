@@ -156,15 +156,21 @@ class Conversation:
     def send(self, data):
         self.conn.sendall(self.record(data))
 
+    def read(self):
+        data = self.tls.read(1000)
+        if not data:  # and so it would be for ever
+            raise EOFError('the client has said goodbye')
+        self.received += data
+
     def wait_for(self, words):
         while words not in self.received:
-            self.received += self.ask(self.tls.read, 1000)
+            self.ask(self.read)
 
     def has(self, words):
         """Whether the client has said words by now."""
         while words not in self.received:
             try:
-                self.received += self.tls.read(1000)
+                self.read()
             except ssl.SSLWantReadError:
                 if not select.select([self.conn], [], [], 0)[0]:
                     return False

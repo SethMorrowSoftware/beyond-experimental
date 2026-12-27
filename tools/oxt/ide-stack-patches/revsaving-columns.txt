@@ -1,0 +1,27 @@
+# OXT-Beyond: the window that shows while a stack is saved. Its labels and
+# names were kept apart by two or three tabs, 31 points each, and "Main
+# stack:" is wider than two of them (on Linux, on a Mac and in the web
+# IDE), so the names did not stand below each other. There is one tab for
+# each name now; the field's tab stop is behind the widest label
+# (revsaving-columns-tab.txt).
+file: Toolset/palettes/revsaving.livecode
+object: card id 1001
+replace:
+|      put tab & tab & tab & l & cr after tSubTabbed|
+|   end repeat|
+|   delete char 1 of tSubTabbed|
+with:
+|      -- OXT-Beyond: one tab before each name; the field's tab stop is|
+|      -- behind the widest of the words on the left|
+|      put tab & l & cr after tSubTabbed|
+|   end repeat|
+replace:
+|   put revIDELocalise("Saving...") & cr & cr & "Stack:" & tab & tab & tStackName & cr into tOutput|
+|   put revIDELocalise("Main stack:") & tab & tab & tMainStack & cr after tOutput|
+with:
+|   put revIDELocalise("Saving...") & cr & cr & "Stack:" & tab & tStackName & cr into tOutput|
+|   put revIDELocalise("Main stack:") & tab & tMainStack & cr after tOutput|
+replace:
+|   put revIDELocalise("File name:") & tab & tab & the effective fileName of stack tStackName after tOutput|
+with:
+|   put revIDELocalise("File name:") & tab & the effective fileName of stack tStackName after tOutput|

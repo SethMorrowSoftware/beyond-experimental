@@ -123,6 +123,7 @@ public:
 	void drawvalue(MCDC *dc, MCRectangle &thumb);
 	void drawticks(MCDC *dc, MCRectangle &thumb);
 	void drawverticalticks(MCDC *dc, MCRectangle &thumb);
+	uint2 countmarkparts(uint2 p_length) const;
 	void compute_barsize();
 	MCRectangle compute_bar();
 	MCRectangle compute_thumb(real8 pos);

@@ -1209,17 +1209,24 @@ class Files(unittest.TestCase):
             if not re.search('arabic|hebrew|mixed|styled|bidi|lists', case):
                 self.assertIsNone(drawing_diff.why_changed('printed-ideal/' + case, changed), case)
 
-    def test_in_a_browser_only_labels_in_two_directions_and_lists_were_changed(self):
+    def test_in_a_browser_only_labels_in_two_directions_lists_and_missing_letters_were_changed(self):
         cases = self.cases()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-web.txt'))
         every = [drawing_diff.ON_SCREEN + case for case in cases] + self.measurements()
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
+        # The letters that a browser app's fonts lack have a sign each, and what holds one is
+        # wider: a text with them, which can wrap then, and a label with a tab
+        lacks = 'text-(arabic|hebrew|devanagari|thai|emoji|mixed|nofont)-|text-cjk-(arimo|cousine|tinos)-'
+        wider = (r'measured/((' + lacks + r').*/(\w*Width|\w*Rects|themedAreas|lines|formattedText|formattedHeight)'
+                 r'|field-bidi/(formattedWidth|\w*Rects|formattedText|formattedHeight|pageHeights)'
+                 r'|text-tabs-.*/(buttonFormattedWidth|themedAreas))$')
         for name in self.measurements():
-            self.assertEqual(bool(drawing_diff.why_changed(name, changed)), self.measured_otherwise(name), name)
+            self.assertEqual(bool(drawing_diff.why_changed(name, changed)),
+                             self.measured_otherwise(name) or bool(re.match(wider, name)), name)
         for case in cases:
             self.assertEqual(bool(drawing_diff.why_changed(drawing_diff.ON_SCREEN + case, changed)),
-                             bool(re.match('text-(arabic|hebrew)-|styled-html$|field-lists$', case)), case)
+                             bool(re.match(lacks + '|text-tabs-|(styled-html|field-lists|field-bidi)$', case)), case)
             # (no PDF is made there)
             self.assertIsNone(drawing_diff.why_changed(case, changed), case)
 

@@ -1726,24 +1726,47 @@ public class Engine extends View implements EngineApi
 		int t_window_height = getRootView().getHeight();
 		boolean t_guessed = false;
 		
+		// OXT-Beyond: whether the keyboard shows. From Android 11 on the insets of
+		// every window say so. There a window that is new has its bars a moment
+		// later than its size, which looks like a keyboard to who measures it.
+		// One that takes nothing of the window is none here: it floats, or its own
+		// window is not there yet.
+		boolean t_insets_say = Build.VERSION.SDK_INT >= 30;
+		boolean t_keyboard;
+		if (Build.VERSION.SDK_INT >= 30)
+		{
+			WindowInsets t_insets = getRootWindowInsets();
+			t_keyboard = t_insets != null && t_insets.isVisible(WindowInsets.Type.ime()) &&
+				t_insets.getInsets(WindowInsets.Type.ime()).bottom > 0;
+		}
+		else
+			t_keyboard = keyboardIsVisible();
+		
 		if ((oldw == 0 && oldh == 0) || m_orientation_sizechange)
 		{
 			if (m_stack_size.isOtherWindow(t_window_width, t_window_height))
 				forgetWorkareas();
 			t_rect = getWorkarea(true, w, h);
 		}
-		else if (m_stack_size.changes(w, h, t_window_width, t_window_height,
-									  keyboardIsVisible(), LiveCodeActivity.laysOutByInsets()))
+		else
 		{
-			// OXT-Beyond: every other size of the window (StackSize)
-			forgetWorkareas();
-			if (keyboardIsVisible())
+			// OXT-Beyond: every other size of the window (StackSize). Where it is
+			// known what the keyboard takes of the view, the stack has the height
+			// without that, also when the bars come or go while the keyboard shows
+			int t_keyboard_height = t_keyboard ? LiveCodeActivity.keyboardHeight() : 0;
+			boolean t_covered = t_keyboard_height < 0;
+			if (!t_covered)
+				h += t_keyboard_height;
+			if (m_stack_size.changes(w, h, t_window_width, t_window_height, t_covered, t_insets_say))
 			{
-				int t_keyboard_height = LiveCodeActivity.keyboardHeight();
-				t_guessed = t_keyboard_height < 0;
-				h = m_stack_size.heightWithoutKeyboard(h, t_window_height, t_keyboard_height);
+				forgetWorkareas();
+				if (t_covered)
+				{
+					t_guessed = true;
+					h = m_stack_size.heightWithoutKeyboard(h, t_window_height);
+				}
+				t_rect = setWorkarea(w, h);
 			}
-			t_rect = setWorkarea(w, h);
 		}
 		
 		m_keyboard_sizechange = m_orientation_sizechange = false;

@@ -1,3 +1,3 @@
-- When `create stack` fails, as in a substack, the `defaultStack` stays what it was. It was the stack in front then (oxt-beyond/beyond-experimental-dev#NNN)
-- Setting the `raisePalettes` to true while only palettes are open no longer hangs the engine on Linux, nor crashes one that has no windows (oxt-beyond/beyond-experimental-dev#NNN)
-- A sheet can be the first stack that opens on a Mac, and a VBScript on Windows can show a message box while the default stack is closed: the engine crashed (oxt-beyond/beyond-experimental-dev#NNN)
+- When `create stack` fails, as in a substack, the `defaultStack` stays what it was. It was the stack in front then (oxt-beyond/beyond-experimental-dev#39)
+- Setting the `raisePalettes` to true while only palettes are open no longer hangs the engine on Linux, nor crashes one that has no windows (oxt-beyond/beyond-experimental-dev#39)
+- A sheet can be the first stack that opens on a Mac, and a VBScript on Windows can show a message box while the default stack is closed: the engine crashed (oxt-beyond/beyond-experimental-dev#39)

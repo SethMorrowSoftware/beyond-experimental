@@ -548,6 +548,33 @@ class ServerCheckTest(unittest.TestCase):
         # (the engine's "Mismatched free()" as it quits is not one)
         self.assertEqual(server_check.memcheck_errors(b'==12== Mismatched free() / delete / delete []\n'), [])
 
+    def test_unescaped_characters_are_asked_for_and_told_apart(self):
+        sent = []
+
+        def answers(a, b, k):
+            def fake_run(argv, env, body, cwd):
+                sent.append(env)
+                r = server_check.parse_cgi(('Content-Type: text/html\n\na=%s;\nb=%s;\nk=%s;\n' % (a, b, k)).encode())
+                r.returncode, r.stderr = 0, b''
+                return r
+            results = server_check.Results(quiet)
+            orig = server_check.run_cgi
+            server_check.run_cgi = fake_run
+            try:
+                server_check.run_unescaped('/srv/oxt-beyond-server', '/www', results)
+            finally:
+                server_check.run_cgi = orig
+            return [row[2] for row in results.rows]
+
+        utf8 = '\u65e5\u672c'.encode('utf-8').hex()
+        self.assertEqual(answers(utf8, b'after'.hex(), utf8), [True, True, True])
+        self.assertEqual((sent[0]['QUERY_STRING'], sent[0]['HTTP_COOKIE']),
+                         ('a=\u65e5\u672c&b=after', 'one=1; k=\u65e5\u672c'))
+        # What 0.2.10 gives: names nobody asked for, so nothing by these
+        self.assertEqual(answers('', '', ''), [False, False, False])
+        with open(os.path.join(REPO, 'tools', 'ci', 'server_check.py'), encoding='utf-8') as f:
+            self.assertIn('        run_unescaped(engine, www, results)\n', f.read())
+
     def test_memcheck_runs_the_engine_under_valgrind(self):
         seen = {}
 

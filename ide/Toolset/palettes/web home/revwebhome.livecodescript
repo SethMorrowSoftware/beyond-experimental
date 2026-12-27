@@ -87,6 +87,8 @@ local sTipAt, sTipIndex
 -- How far the pages are from where a 1024 by 640 window has them, and the
 -- window's size they were laid out for
 local sOX, sOY, sLaidW, sLaidH
+-- How wide the sidebar is in Home, as it was built (hmSideFor)
+local sSide
 -- True in the dark appearance (hmReadAppearance); the pending look again
 -- at macOS's appearance after a switch, and how many looks are left
 local sDark, sAppearanceMsg, sAppearanceTries
@@ -163,13 +165,27 @@ private function hmHosted
    return the cHubPlaces of me is not empty
 end hmHosted
 
--- The sidebar's width: the kit's, in Home; this stack's own otherwise
+-- The sidebar's width: Home's, in Home; this stack's own otherwise
 private function hmSide
-   if hmHosted() then
-      return 248
+   if not hmHosted() then
+      return kSide
    end if
-   return kSide
+   if sSide is empty then
+      put hmSideFor(the width of me) into sSide
+   end if
+   return sSide
 end hmSide
+
+-- How wide Home's sidebar is in a window pWidth wide: 248, as the kit's is
+-- in Home's other places, or 24 less where the pages, 776 wide, would have
+-- less than 12 on either side. (In a window 1024 wide, as large as a small
+-- screen allows, they reached from the sidebar to the window's edge.)
+private function hmSideFor pWidth
+   if pWidth < 248 + 12 + 776 + 12 then
+      return 224
+   end if
+   return 248
+end hmSideFor
 
 -- The stage of the Move page, where the window has it
 private function hmStageRect
@@ -181,7 +197,7 @@ end hmStageRect
 -- middle of the room on the right. Things are moved by how far they are
 -- from where they were, so it can run as often as the window changes.
 private command hmLayout pWidth, pHeight
-   local tSaved, tOX, tOY, tDX, tDY, tFoot, tPage, tName
+   local tSaved, tOX, tOY, tDX, tDY, tFoot, tPage, tName, tAgain
    if there is not a group "pg_home" of me then
       exit hmLayout
    end if
@@ -194,8 +210,13 @@ private command hmLayout pWidth, pHeight
    -- (the pages, laid out for a kSide sidebar, in the middle of the room
    -- right of the sidebar: with this stack's own sidebar this is half of
    -- what the window has over kWidth, as it always was. In OXT-Beyond
-   -- Home, whose sidebar is wider, a window kWidth wide has the pages'
-   -- content, 224 to 1000, right up to the sidebar.)
+   -- Home, whose sidebar is wider, the pages' content, 224 to 1000, has
+   -- less room: hmSideFor.)
+   put false into tAgain
+   if hmHosted() and hmSide() is not hmSideFor(pWidth) then
+      put hmSideFor(pWidth) into sSide
+      put true into tAgain
+   end if
    put max(max(0, hmSide() - 224), (pWidth + hmSide() - kSide - kWidth) div 2) into tOX
    put max(0, (pHeight - kHeight) div 2) into tOY
    put tOX - sOX into tDX
@@ -205,7 +226,11 @@ private command hmLayout pWidth, pHeight
    set the defaultStack to the short name of me
    lock screen
    lock messages
-   -- The sidebar
+   -- The sidebar, built again if it has another width now
+   if tAgain then
+      hmBuildSideAgain
+      put pHeight - kHeight into tFoot
+   end if
    set the rect of graphic "sideBg" to 0, 0, hmSide(), pHeight
    hmGradientPoints the long id of graphic "sideBg", "0,0", "0," & pHeight
    if tFoot is not 0 then
@@ -954,6 +979,17 @@ private function hmInput pName, pRect, pText, pSize, pGroup
    return tObj
 end hmInput
 
+-- A label of one line beside a dot, an icon or a button, or an input in its
+-- box: its words in the middle at pMiddle. (Where hmLabel puts them, by the
+-- top of a rect, they stood some five points higher than what is beside
+-- them.) An input ends at pBottom, inside its box.
+private command hmOnLine pObj, pMiddle, pBottom
+   set the top of pObj to pMiddle - (the formattedHeight of pObj + kTextInset) div 2
+   if pBottom is not empty then
+      set the rect of pObj to item 1 to 3 of the rect of pObj & comma & pBottom
+   end if
+end hmOnLine
+
 -- A code panel's text: the code font, a fixed line height
 private function hmCodeField pName, pRect, pSize, pLineHeight, pGroup
    local tObj
@@ -1571,6 +1607,7 @@ private command hmBuild
       set the minHeight of me to kHeight
    end if
    put empty into sLaidW
+   put empty into sSide
    set the backgroundColor of me to hmColor("bg")
    -- (the desktop's recent stacks are links: hmRecentStacks)
    set the linkColor of me to hmAccentInk(hmColor("emerald"))
@@ -1874,7 +1911,7 @@ private command hmBuildSide
    put hmBox("startup_bg", "14,470,190,500", hmColor("side2"), 14, "startup") into tObj
    put hmBox("startTrack", "20,477,52,493", hmColor("emerald"), 16, "startup") into tObj
    put hmOval("startKnob", "36,479,48,491", "255,255,255", "startup") into tObj
-   get hmLabel("startup_label", "60,477,188,495", "Show Home at startup", 12, hmColor("sideInk"), "startup")
+   hmStartupLabel 188
    put "startup_bg" into tLook["bg"]
    put 100 into tLook["blend0"]
    put 40 into tLook["blend1"]
@@ -1889,6 +1926,19 @@ private command hmBuildSide
    get hmLabel("navCount", "0,556,200,572", "Page 1 of 6", 12, hmColor("sideMuted"), empty, "center")
    get hmLabel("navKeys", "0,573,200,589", empty, 11, hmColor("sideMuted"), empty, "center")
 end hmBuildSide
+
+-- The words beside the switch, as far as pRight. They have one line in the
+-- narrow bar as well: in a wide font, such as DejaVu Sans, they are smaller.
+private command hmStartupLabel pRight
+   local tObj, tSize
+   put hmLabel("startup_label", hmR(60, 477, pRight, 495), "Show Home at startup", 12, hmColor("sideInk"), "startup") into tObj
+   set the dontWrap of tObj to true
+   repeat with tSize = 11 down to 9
+      if the formattedWidth of tObj <= pRight - 60 then exit repeat
+      set the textSize of tObj to tSize
+   end repeat
+   hmOnLine tObj, 485
+end hmStartupLabel
 
 private command hmNavItem pName, pTop, pHeight, pLabel, pIcon, pAction, pSize, pRight
    local tObj, tLook, tMid
@@ -1917,7 +1967,7 @@ end hmNavItem
 -- as the kit's lkHubHead draws for the Academy and Learn), then this
 -- stack's pages as the tour, the switch, and Back and Next
 private command hmBuildHostedSide
-   local tObj, tY, tPage, tLook, tLine, tSide
+   local tObj, tY, tPage, tLook, tLine, tSide, tHalf
    put hmSide() into tSide
    put hmBox("sideBg", hmR(0, 0, tSide, 640), hmColor("side"), 0, empty) into tObj
    hmGradient tObj, hmSideRamp(), "0,0", "0,640"
@@ -1954,7 +2004,7 @@ private command hmBuildHostedSide
    put hmBox("startup_bg", hmR(14, 470, tSide - 14, 500), hmColor("side2"), 14, "startup") into tObj
    put hmBox("startTrack", "20,477,52,493", hmColor("emerald"), 16, "startup") into tObj
    put hmOval("startKnob", "36,479,48,491", "255,255,255", "startup") into tObj
-   get hmLabel("startup_label", hmR(60, 477, tSide - 16, 495), "Show Home at startup", 12, hmColor("sideInk"), "startup")
+   hmStartupLabel tSide - 16
    put "startup_bg" into tLook["bg"]
    put 100 into tLook["blend0"]
    put 40 into tLook["blend1"]
@@ -1964,11 +2014,36 @@ private command hmBuildHostedSide
    hmLive "startup", "side", "startup", tLook
    hmSyncStartup
 
-   get hmButton("back", 14, 510, 32, "Back", "chevron-left", "dark", empty, empty, "page prev", 106)
-   get hmButton("next", tSide - 120, 510, 32, "Next", "chevron-right", "dark", empty, empty, "page next", 106)
+   -- (each half of the bar)
+   put (tSide - 36) div 2 into tHalf
+   get hmButton("back", 14, 510, 32, "Back", "chevron-left", "dark", empty, empty, "page prev", tHalf)
+   get hmButton("next", tSide - 14 - tHalf, 510, 32, "Next", "chevron-right", "dark", empty, empty, "page next", tHalf)
    get hmLabel("navCount", hmR(0, 556, tSide, 572), "Page 1 of 6", 12, hmColor("sideMuted"), empty, "center")
    get hmLabel("navKeys", hmR(0, 573, tSide, 589), empty, 11, hmColor("sideMuted"), empty, "center")
 end hmBuildHostedSide
+
+-- Home's sidebar again, for a window that needs the other of its widths
+-- (hmLayout): its controls are made anew, where a window kHeight high has
+-- them, and lit for the page in front
+private command hmBuildSideAgain
+   local tName
+   hmHoverOn empty
+   repeat for each item tName in "sideBg,sideMark,sideMarkIcon,sideTitle,sideSub,navHi,navBar,sideTour,navCount,navKeys"
+      if there is a control tName of this card of me then
+         delete control tName of this card of me
+      end if
+   end repeat
+   repeat for each line tName in sLiveList["side"]
+      if there is a group tName of this card of me then
+         delete group tName of this card of me
+      end if
+   end repeat
+   put empty into sLiveList["side"]
+   hmBuildHostedSide
+   if sPage is not empty then
+      hmSyncChrome
+   end if
+end hmBuildSideAgain
 
 -- OXT-Beyond Home's places: Home's lit, and the highlight on it
 private command hmHubSync pAccent
@@ -2400,7 +2475,8 @@ private command hmBuildHome
    get hmOval("heroDot1", "262,208,270,216", "248,113,113", "hero")
    get hmOval("heroDot2", "275,208,283,216", "251,191,36", "hero")
    get hmOval("heroDot3", "288,208,296,216", "52,211,153", "hero")
-   get hmLabel("heroTermTitle", "304,205,700,219", "Message Box", 11, hmColor("sideMuted"), "hero")
+   put hmLabel("heroTermTitle", "304,205,700,219", "Message Box", 11, hmColor("sideMuted"), "hero") into tObj
+   hmOnLine tObj, 212
    put hmCodeField("heroCode", "262,228,712,252", 15, 22, "hero") into tObj
    set the dontWrap of tObj to true
    get hmBox("heroCaret", "262,230,264,250", hmColor("flame"), 0, "hero")
@@ -2701,10 +2777,12 @@ private command hmBuildSpeak
    get hmOval("spkDot1", "240,108,248,116", "248,113,113", "pg_speak")
    get hmOval("spkDot2", "253,108,261,116", "251,191,36", "pg_speak")
    get hmOval("spkDot3", "266,108,274,116", "52,211,153", "pg_speak")
-   get hmLabel("spkCodeTitle", "284,104,500,120", "Message Box", 11, hmColor("sideMuted"), "pg_speak")
-   put hmOval("spkLive", "538,109,546,117", "52,211,153", "pg_speak") into tObj
+   put hmLabel("spkCodeTitle", "284,104,500,120", "Message Box", 11, hmColor("sideMuted"), "pg_speak") into tObj
+   hmOnLine tObj, 112
+   put hmOval("spkLive", "538,108,546,116", "52,211,153", "pg_speak") into tObj
    hmGlow tObj, "52,211,153", 8, 160
-   get hmLabel("spkLiveLabel", "552,104,600,120", "live", 11, hmColor("sideMuted"), "pg_speak")
+   put hmLabel("spkLiveLabel", "552,104,600,120", "live", 11, hmColor("sideMuted"), "pg_speak") into tObj
+   hmOnLine tObj, 112
    get hmCodeField("spkLines", "240,128,592,382", 13, 22, "pg_speak")
    get hmBox("spkCaret", "240,131,242,147", hmColor("flame"), 0, "pg_speak")
 
@@ -2712,7 +2790,8 @@ private command hmBuildSpeak
    put hmBox("spkStageBg", "620,92,1000,392", hmColor("panel"), 22, "pg_speak") into tObj
    hmBorder tObj, hmColor("line")
    hmShadow tObj, 12, 3, 30
-   get hmLabel("spkStageTitle", "636,104,900,120", "What the lines do, live", 11, hmColor("muted"), "pg_speak")
+   put hmLabel("spkStageTitle", "636,104,900,120", "What the lines do, live", 11, hmColor("muted"), "pg_speak") into tObj
+   hmOnLine tObj, 112
    get hmLabel("Greeting", "636,132,984,206", empty, 24, hmColor("ink"), "pg_speak", "center")
    get hmBox("spkFloor", "636,354,984,356", hmColor("line"), 0, "pg_speak")
    put hmOval("Ball", "656,288,704,336", hmColor("orange"), "pg_speak") into tObj
@@ -2725,7 +2804,8 @@ private command hmBuildSpeak
    put hmBox("spkWhyBg", "224,404,1000,452", hmColor("panel"), 18, "pg_speak") into tObj
    hmBorder tObj, hmColor("line")
    get hmIcon("spkWhyIcon", "sparkles", hmAccentInk(hmColor("violet")), "240,418,260,438", "pg_speak")
-   get hmLabel("spkWhy", "272,420,988,440", empty, 13, hmColor("soft"), "pg_speak")
+   put hmLabel("spkWhy", "272,420,988,440", empty, 13, hmColor("soft"), "pg_speak") into tObj
+   hmOnLine tObj, 428
 
    -- Your turn
    put hmBox("spkTryBg", "224,464,1000,596", hmColor("panel"), 22, "pg_speak") into tObj
@@ -2737,8 +2817,10 @@ private command hmBuildSpeak
    if hmCodeFont() is not empty then
       set the textFont of tObj to hmCodeFont()
    end if
+   hmOnLine tObj, 522, 538
    get hmButton("spkRun", 882, 504, 36, "Run", "play", "primary", hmColor("violet"), "pg_speak", "run", 102, "speak")
-   get hmLabel("spkTryLabel", "240,558,280,574", "Try:", 12, hmColor("muted"), "pg_speak")
+   put hmLabel("spkTryLabel", "240,558,280,574", "Try:", 12, hmColor("muted"), "pg_speak") into tObj
+   hmOnLine tObj, 566
    put 272 into tX
    put 1 into tIndex
    repeat for each line tChip in hmSpeakChips()
@@ -2944,6 +3026,8 @@ private command hmBuildMove
    if hmCodeFont() is not empty then
       set the textFont of tObj to hmCodeFont()
    end if
+   -- (on the line of the mode buttons)
+   hmOnLine tObj, 120
    get hmLabel("mvHint", "240,426,700,442", "Click anywhere on the stage to add more.", 12, "148,163,184", "mvStage")
    put 984 into tX
    repeat for each item tMode in "fireworks,wave,orbit,bounce"
@@ -3728,7 +3812,8 @@ private command hmBuildWeb
          hmPick("Your stack reads text aloud, in the voices this browser has.", "Your stack reads text aloud, in this computer's voices.")
    put hmBox("webSayBg", hmR(tX + 16, tY + 108, tX + 232, tY + 140), hmColor("field"), 12, "pg_web") into tObj
    hmBorder tObj, hmColor("line")
-   get hmInput("webSay", hmR(tX + 26, tY + 114, tX + 224, tY + 136), hmPick("Hello! I am a stack, in a web page.", "Hello! I am a stack, on your computer."), 13, "pg_web")
+   put hmInput("webSay", hmR(tX + 26, tY + 114, tX + 224, tY + 136), hmPick("Hello from a web page!", "Hello from your computer!"), 13, "pg_web") into tObj
+   hmOnLine tObj, tY + 124, tY + 138
    repeat with tIndex = 1 to 9
       get hmBox("webWave" & tIndex, hmR(tX + 72 + tIndex * 10, tY + 166, tX + 78 + tIndex * 10, tY + 170), hmColor("violet"), 6, "pg_web")
    end repeat
@@ -3744,7 +3829,8 @@ private command hmBuildWeb
    set the rect of image "webQR" to tX + 84, tY + 104, tX + 164, tY + 184
    put hmBox("webQRTextBg", hmR(tX + 16, tY + 196, tX + 232, tY + 230), hmColor("field"), 12, "pg_web") into tObj
    hmBorder tObj, hmColor("line")
-   get hmInput("webQRText", hmR(tX + 26, tY + 203, tX + 224, tY + 223), empty, 12, "pg_web")
+   put hmInput("webQRText", hmR(tX + 26, tY + 203, tX + 224, tY + 223), empty, 12, "pg_web") into tObj
+   hmOnLine tObj, tY + 213, tY + 228
 
    -- JavaScript
    put 752 into tX
@@ -3754,7 +3840,7 @@ private command hmBuildWeb
       get hmLabel("webFactKeys", hmR(tX + 16, tY + 102, tX + 100, tY + 192), \
             "Language" & return & "Screen" & return & "Time zone" & return & "Theme" & return & "CPU cores", 12, hmColor("muted"), "pg_web")
    else
-      hmWebCard "webCard3", tX, tY, "sky", "square-terminal", "Ask the computer", "the platform, the screenRect", \
+      hmWebCard "webCard3", tX, tY, "sky", "square-terminal", "Ask the computer", "the platform", \
             "A few words of xTalk tell the stack about the computer it runs on."
       get hmLabel("webFactKeys", hmR(tX + 16, tY + 102, tX + 100, tY + 192), \
             "Platform" & return & "System" & return & "Screen" & return & "Processor" & return & "Engine", 12, hmColor("muted"), "pg_web")
@@ -3782,6 +3868,7 @@ private command hmBuildWeb
    get hmIcon("webTabIcon", "globe", hmAccentInk(hmColor("indigo")), hmR(tX + 36, tY + 146, tX + 50, tY + 160), "pg_web")
    put hmLabel("webTabText", hmR(tX + 56, tY + 145, tX + 216, tY + 161), "OXT-Beyond on GitHub", 12, hmColor("soft"), "pg_web") into tObj
    set the dontWrap of tObj to true
+   hmOnLine tObj, tY + 153
    get hmButton("webLinkBtn", tX + 16, tY + 196, 34, "Visit OXT-Beyond", "external-link", "primary", hmColor("indigo"), "pg_web", "web link", 216, "web")
 
    -- The clipboard
@@ -4081,6 +4168,7 @@ private command hmBuildApp
       hmBorder tObj, hmColor("emerald")
       put hmLabel("apBadgeNum" & tIndex, hmR(tCx + 16, 124, tCx + 38, 140), tIndex, 11, hmAccentInk(hmColor("emerald")), "pg_app", "center") into tObj
       set the textStyle of tObj to "bold"
+      hmOnLine tObj, 129
       get hmLabel("apTitle" & tIndex, hmR(tCx - 92, 194, tCx + 92, 214), item 1 of tStep, 15, hmColor("ink"), "pg_app", "center")
       get hmLabel("apText" & tIndex, hmR(tCx - 88, 218, tCx + 88, 262), item 3 of tStep, 12, hmColor("soft"), "pg_app", "center")
    end repeat

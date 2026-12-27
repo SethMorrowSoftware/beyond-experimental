@@ -1457,6 +1457,23 @@ class Sources(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(THIRDPARTY, folder, source)),
                                 source)
 
+    def test_the_small_fonts_are_what_their_script_makes(self):
+        """make_fonts.py can be read, and the files of the fonts cannot. (The
+        one that it leaves out is made with fontTools.)"""
+        folder = os.path.join(FIXTURES, 'fonts')
+        fonts = runpy.run_path(os.path.join(folder, 'make_fonts.py'))
+        cff = os.path.join(folder, 'oxt-tiny-cff.otf.fixture')
+        with tempfile.TemporaryDirectory() as work:
+            made = os.path.join(work, 'font')
+            for name, make, *more in (('oxt-tiny.pfb', 'make_type1'), ('oxt-tiny-cid.otf', 'make_cid', cff),
+                                      ('oxt-tiny-colour.ttf', 'make_colour'), ('oxt-tiny-layered.ttf', 'make_layered'),
+                                      ('oxt-tiny-painted.ttf', 'make_painted'),
+                                      ('oxt-tiny-letters.ttf', 'make_letters')):
+                with self.subTest(font=name):
+                    fonts[make](made, *more)
+                    self.assertEqual(read_bytes_as_text(os.path.join(folder, name + '.fixture')),
+                                     read_bytes_as_text(made))
+
 
 @unittest.skipUnless(CAN_COMPILE, WHY_NOT)
 class Compiled(unittest.TestCase):

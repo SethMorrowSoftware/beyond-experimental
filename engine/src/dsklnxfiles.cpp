@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "util.h"
 #include "globals.h"
 #include "startup.h"
-#include "engine-settings.h"
+#include "engine-stop.h"
 #include "files-settings.h"
 #include "variable.h"
 
@@ -197,8 +197,11 @@ static bool configureSerialPort(int sRefNum)
     cfsetispeed(&theTermios,  B9600);
     cfsetospeed(&theTermios,  B9600);
 
+    // OXT-Beyond: no setting has a character that the system's encoding does
+    // not have. The engine ended.
     MCAutoStringRefAsSysString t_serial_settings;
-    /* UNCHECKED */ t_serial_settings.Lock(MCFilesFileSettings() . serial_control);
+    if (!t_serial_settings.Lock(MCFilesFileSettings() . serial_control))
+        return false;
     char *controlptr = strclone(*t_serial_settings);
     char *str = controlptr;
     char *each = NULL;
@@ -1195,11 +1198,11 @@ bool MCLinuxFiles::GetTemporaryFileName(MCStringRef& r_tmp_name)
 
 bool MCLinuxFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEntriesCallback p_callback, void *x_context)
 {
-		MCAutoStringRefAsSysString t_path;
-		if (p_folder == nil)
-			/* UNCHECKED */ t_path . Lock(MCSTR("."));
-		else
-			/* UNCHECKED */ t_path . Lock(p_folder);
+    // OXT-Beyond: a folder whose name the system's encoding does not have
+    // is not there, as for "there is a folder". The engine ended.
+    MCAutoStringRefAsSysString t_path;
+    if (!t_path.Lock(p_folder != nil ? p_folder : MCSTR(".")))
+        return false;
 
     DIR *dirptr;
 
@@ -1300,10 +1303,11 @@ bool MCLinuxFiles::ResolvePath(MCStringRef p_path, MCStringRef& r_resolved_path)
             if (!MCStringCopySubstring(p_path, MCRangeMakeMinMax(1, t_user_end), &t_username))
                 return false;
 
+            // OXT-Beyond: no user has a name with a character that the
+            // system's encoding does not have. The engine ended.
             MCAutoStringRefAsSysString t_username_sys;
-            /* UNCHECKED */ t_username_sys.Lock(*t_username);
-
-            t_password = getpwnam(*t_username_sys);
+            if (t_username_sys.Lock(*t_username))
+                t_password = getpwnam(*t_username_sys);
         }
 
         if (*t_pw_dir == nil && t_password != NULL)

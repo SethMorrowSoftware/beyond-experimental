@@ -475,8 +475,7 @@ end xtcwBuildComposer
 private command xtcwBuildToast
    local tObj
    get lkGroup("toast", lkR(0, 0, 400, 40), empty)
-   put lkBox("toast_bg", lkR(0, 0, 400, 40), lkColor("side"), 20, "toast") into tObj
-   lkShadow tObj, 18, 6, 40
+   get lkToastBox("toast_bg", "toast")
    get lkIcon("toast_icon", "check", lkColor("emerald"), "16,12,32,28", "toast")
    put lkLabel("toast_label", "42,11,390,29", empty, 13, "255,255,255", "toast") into tObj
    set the dontWrap of tObj to true
@@ -2361,7 +2360,7 @@ command xtcwToast pText, pKind
    set the rect of graphic "toast_bg" to tLeft, tTop, tLeft + tWidth, tTop + 40
    lkIconInk the long id of image "toast_icon", tIcon, tColor
    set the topLeft of image "toast_icon" to tLeft + 16, tTop + 12
-   set the rect of field "toast_label" to tLeft + 42, tTop + 11 - kTextInset, tLeft + tWidth - 10, tTop + 31
+   set the rect of field "toast_label" to lkToastLine(tLeft, tTop, tWidth)
    lkEllipsize the long id of field "toast_label"
    set the layer of group "toast" to top
    show group "toast"

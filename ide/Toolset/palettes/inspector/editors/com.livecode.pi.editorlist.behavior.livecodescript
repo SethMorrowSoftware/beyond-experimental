@@ -1,4 +1,8 @@
 ﻿script "com.livecode.pi.editorList.behavior" with behavior "revInspectorEditorBehavior"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 local sNumChildren
 
 constant kComponentSpacing = 6
@@ -65,6 +69,10 @@ on updateSubeditors
    repeat with x =1 to sNumChildren
       set the editorValue of group ("editor" & x) of me to tValueArray[x]
       dispatch "editorUpdate" to group ("editor" & x) of me
+      -- OXT-Beyond: laid out before it is measured. A new editor still has
+      -- its template's layout, which is narrower than a colour with its
+      -- Clear button: the last colours of a list were cut off
+      dispatch "editorResize" to group ("editor" & x) of me
       local tEditorMinWidth
       put the formattedwidth of group ("editor" & x) of me into tEditorMinWidth
       add tEditorMinWidth to tMinWidth	    

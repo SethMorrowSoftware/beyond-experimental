@@ -250,6 +250,49 @@ class Workflow(unittest.TestCase):
         self.assertIn('the build made no $file', copy)
         self.assertIn('nm -D "$out/$file" | grep -c __asan_init', copy)
 
+    def test_the_ides_own_tests_run_in_a_development_engine_with_asan(self):
+        # The target development, whose program is LiveCode-Community
+        with open(os.path.join(ROOT, 'engine', 'engine.gyp'), encoding='utf-8') as f:
+            products = {t['target_name']: t.get('product_name') for t in ast.literal_eval(f.read())['targets']}
+        self.assertEqual(products['development'], 'LiveCode-Community')
+        build = self.steps[BUILD]
+        self.assertIn(' development ', build['run'])
+        self.assertIn(' LiveCode-Community ', re.search(r'for engine in (.*); do', build['run']).group(1))
+        self.assertIn('"$out"/LiveCode-Community linux-', self.steps[COPY]['run'])
+        # Its first stack is made by the server engine of the same build, whose
+        # handlers all end with an error without this
+        self.assertIn('detect_stack_use_after_return=0', build['env']['ASAN_OPTIONS'].split(':'))
+        # What Build (Linux) runs, with its list of known failures
+        step = self.steps['IDE tests under ASan']
+        for part in ('tools/ci/run_engine_tests.py --bin linux-"$ARCH"-bin --suite ide',
+                     '--baseline tools/ci/ide-tests-baseline.txt'):
+            self.assertIn(part, step['run'])
+        # In the same way as the engine's tests, and whatever these did, as
+        # long as there is an engine
+        self.assertEqual(step['env'], self.steps['Engine tests under ASan']['env'])
+        self.assertEqual(step['if'], "${{ !cancelled() && steps.%s.outcome == 'success' }}" % build['id'])
+        names = [s['name'] for s in self.job['steps']]
+        self.assertLess(names.index('IDE tests under ASan'), names.index('Sum up the ASan reports'))
+        # The runner's own limit ends a run that hangs, with its log, before
+        # the step's does; and the log is kept
+        limit = int(re.search(r'--timeout (\d+)', step['run']).group(1))
+        self.assertLess(limit, 60 * step['timeout-minutes'])
+        log = re.search(r'--log (\S+)', step['run']).group(1)
+        self.assertIn(log, self.steps['Upload the reports']['with']['path'].split())
+
+    def test_the_cpp_tests_run_with_asan(self):
+        # The program that gets the damaged scripts too, with all its tests
+        # and from its own folder, as util/run-tests.pl does
+        build = self.steps[BUILD]
+        self.assertIn(' test-kernel-standalone ', build['run'])
+        step = self.steps['C++ tests under ASan']
+        self.assertEqual(step['run'].splitlines(), ['cd build-linux-"$ARCH"/livecode/out/Release',
+                                                    './test-kernel-standalone'])
+        self.assertEqual(step['env'], self.steps['Engine tests under ASan']['env'])
+        self.assertEqual(step['if'], "${{ !cancelled() && steps.%s.outcome == 'success' }}" % build['id'])
+        names = [s['name'] for s in self.job['steps']]
+        self.assertLess(names.index('C++ tests under ASan'), names.index('Sum up the ASan reports'))
+
     def test_the_script_compiler_gets_damaged_scripts(self):
         build = self.steps[BUILD]
         self.assertIn('$ASAN_EXTERNALS test-kernel-standalone ', build['run'])
@@ -379,7 +422,7 @@ class Workflow(unittest.TestCase):
 
     def test_the_engines_are_copied_into_the_bin_folder_not_linked(self):
         run = self.steps[COPY]['run']
-        self.assertIn('cp "$out"/standalone-community "$out"/server-community linux-', run)
+        self.assertIn('cp "$out"/standalone-community "$out"/server-community "$out"/LiveCode-Community linux-', run)
         self.assertIn('cp "$out/$file" linux-', run)
         self.assertNotIn('ln ', run)
 

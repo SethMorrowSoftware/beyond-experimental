@@ -27,7 +27,8 @@
 # 30 days, like the packages; logs for 14.
 #
 # Checks: the build output's files, the glibc floor of every ELF file, the
-# server engine running a script, and the IDE compile check of the
+# server engine running a script, what the engine's source files need of each
+# other (tools/ci/engine_links.py), and the IDE compile check of the
 # checkout's IDE with the new development engine
 # (tools/ci/run_livecode_check.py compile --repo-layout).
 #
@@ -180,6 +181,12 @@ on:
       - '.github/workflows/tag-release.yml'
       - '.github/workflows/web-prerelease.yml'
       - '.github/workflows/ui-tour.yml'
+      - 'tools/ci/ui_tour_more.py'
+      - 'tools/ci/ui_tour_more_web.py'
+      - 'tools/ci/ui_tour_words.py'
+      - 'tools/ci/lay_ide.py'
+      - 'tools/ci/ui-tour-more.livecodescript'
+      - 'tools/ci/ui-tour-more-web.livecodescript'
       - '.github/workflows/android.yml'
       - '.github/workflows/android-java.yml'
       - '.github/workflows/android-engine.yml'
@@ -264,6 +271,7 @@ on:
       - 'tools/ci/dark_switch_check.py'
       - 'tools/ci/print-appearance-check.livecodescript'
       - 'tools/ci/print_appearance_check.py'
+      - 'tools/ci/windows_screen.py'
   workflow_dispatch:
     inputs:
       no_external_assets:
@@ -766,8 +774,10 @@ jobs:
       # xTalk Builder extensions' build step and its stamp, the IDE's
       # extension folders run from a clone, the server's shell() (its
       # exit code, and no kill of the process group beside an open
-      # process), and that the externals and the database drivers leave
-      # memory when they are closed. The build itself wrote the stamp, the
+      # process), that the externals and the database drivers leave memory
+      # when they are closed, and accents in what the engines give the system
+      # and get from it, with and without a language
+      # (test_linux_system_text.py). The build itself wrote the stamp, the
       # output extensions.gyp names for that step (a build system that
       # records outputs reruns the step when it is missing).
       - name: Tests that run on the build's engine
@@ -781,7 +791,8 @@ jobs:
               tools/ci/tests/test_home_dictionary_startup.py \
               tools/ci/tests/test_server_shell_exit.py \
               tools/ci/tests/test_server_wait.py \
-              tools/ci/tests/test_libraries_unload.py
+              tools/ci/tests/test_libraries_unload.py \
+              tools/ci/tests/test_linux_system_text.py
 
       # The .dbg files, the debug information that
       # tools/extract-debug-symbols.sh splits off every binary (about 160 MB
@@ -845,6 +856,18 @@ jobs:
           retention-days: 30
           # The tarball is compressed already
           compression-level: 0
+
+      # Which of the engine's source files need which others, read from the
+      # objects of this build. Most of the engine is one knot, and what
+      # tools/ci/engine-links-baseline.json lists needs nothing of it (files,
+      # programs, sockets, sound and the clock do not): the step fails when
+      # one of those files needs something of the knot again, and says what.
+      # Two seconds. After the upload, so a failure here still leaves the
+      # build to look at. On x86_64 only: the list comes from that build, and
+      # every processor's is made from the same sources.
+      - name: What the engine's files need of each other
+        if: matrix.arch == 'x86_64'
+        run: python3 tools/ci/engine_links.py check --build build-linux-"$ARCH"/livecode
 
       # The IDE compile check (tools/ci/ide-compile-check.livecodescript,
       # the baseline of tools/ci/ide-compile-baseline.txt plus its Linux
@@ -3044,6 +3067,19 @@ jobs:
           case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
           python3 tools/ci/backdrop_focus_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/backdrop-focus-check.log" --shots "$RUNNER_TEMP/logs/backdrop-focus-shots"
+
+      # An app with the backdrop shown quits, and the window manager takes
+      # its time: the window that the stacks' group goes by must be there
+      # until it has seen to them (up to 0.2.10 mutter, GNOME's, crashed
+      # about one time in 20, and a Wayland session went with it;
+      # tools/ci/backdrop_quit_check.py)
+      - name: Backdrop quit check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/backdrop_quit_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/backdrop-quit-check.log"
 
       # A stack's window at the opacity of its blendLevel: set twice with
       # the screen locked, and the IDE's way with the Message Box (made

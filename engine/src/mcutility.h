@@ -170,6 +170,22 @@ public:
 	Boolean equalexactly(const MCString& other) const;
 };
 
+// The lines of a text, in an array that is made anew
+void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs, Boolean isunicode = False);
+
+////////////////////////////////////////////////////////////////////////////////
+
+#ifndef _DEBUG_MEMORY
+// Makes an array (new[]) of nsize elements out of one of osize, or out of none
+void MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize);
+#endif
+
+// The system's isnan and isfinite, which are macros in the headers of some
+bool MCS_isnan(double p_number);
+bool MCS_isfinite(double p_number);
+
+////////////////////////////////////////////////////////////////////////////////
+
 struct MCDictionary
 {
 public:

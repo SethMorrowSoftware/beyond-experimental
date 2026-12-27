@@ -79,7 +79,8 @@ TEST(memory, sizes)
     EXPECT_EQ(sizeof(__MCName), 24);
     EXPECT_EQ(sizeof(__MCString), 32);
     EXPECT_EQ(sizeof(__MCData), 20);
-    EXPECT_EQ(sizeof(__MCArray), 16);
+    // (16, before arrays knew how far a key can be from its place)
+    EXPECT_EQ(sizeof(__MCArray), 20);
     EXPECT_EQ(sizeof(__MCList), 16);
     EXPECT_EQ(sizeof(__MCSet), 16);
     EXPECT_EQ(sizeof(__MCProperList), 16);

@@ -36,6 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec-keywords.h"
 #include "exec-logic.h"
 #include "exec-array.h"
+#include "exec-array-encode.h"
 #include "exec-math.h"
 #include "exec-filters.h"
 #include "exec-strings.h"

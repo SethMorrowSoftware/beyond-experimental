@@ -198,11 +198,27 @@ on TestPeerAddressIsEmptyOnMobile
    TestAssert "the peerAddress of no socket is empty on mobile", tAddress is empty
 end TestPeerAddressIsEmptyOnMobile
 
+-- A local port that is free, and another one than that given. With numbers of their own the
+-- tests failed when they ran a second time within minutes, on Windows: the system keeps a port
+-- for a while after its connection to a host has ended.
+private function __FreePort pNotThisOne
+   local tPort
+   repeat 100 times
+      accept connections on port "0" with message "connectedPlaceHolder"
+      put it into tPort
+      close socket tPort
+      if tPort is not pNotThisOne then
+         exit repeat
+      end if
+   end repeat
+   return tPort
+end __FreePort
+
 on TestOpenSocketFrom
    TestSkipIfNot "internet"
    put "livecode.com|" & uuid() into tSock
 
-   open socket from ":8000" to tSock
+   open socket from (":" & __FreePort()) to tSock
    TestAssert "open socket from", tSock is among the lines of the openSockets
    close socket tSock
 end TestOpenSocketFrom
@@ -235,20 +251,21 @@ on TestOpenSocketFromWithLSOF
    end if
 
    -- a connection to a server of this process, which needs no outside host
-   local tPort, tSock
+   local tPort, tSock, tFrom
    accept connections on port "0" with message "connectedPlaceHolder"
    put it into tPort
    put "127.0.0.1:" & tPort into tSock
-   open socket from ":8001" to tSock
+   put __FreePort() into tFrom
+   open socket from (":" & tFrom) to tSock
    TestAssert "open socket result is empty: " & the result, the result is empty
 
-   -- The TCP sockets of this process on port 8001, with addresses and ports
-   -- as numbers (-n -P): the one opened from local port 8001 has it before
-   -- the "->" (the server's end of the connection has it after)
+   -- The TCP sockets of this process on that port, with addresses and ports
+   -- as numbers (-n -P): the one opened from it has it before the "->" (the
+   -- server's end of the connection has it after)
    local tSockets
-   put shell(tLsof && "-nP -a -p" && the processID && "-iTCP:8001") into tSockets
+   put shell(tLsof && "-nP -a -p" && the processID && "-iTCP:" & tFrom) into tSockets
    TestDiagnostic tSockets
-   TestAssert "open socket from testing with lsof", tSockets contains ":8001->"
+   TestAssert "open socket from testing with lsof", tSockets contains (":" & tFrom & "->")
    close socket tSock
    close socket tPort
 end TestOpenSocketFromWithLSOF
@@ -257,10 +274,12 @@ on TestOpenSocketFromMultipleHostsSamePort
    TestSkipIfNot "internet"
    put "livecode.com|" & uuid() into tSock1
    put "google.com|" & uuid() into tSock2
-   open socket from ":8002" to tSock1
+   local tFrom
+   put ":" & __FreePort() into tFrom
+   open socket from tFrom to tSock1
    TestAssert "open socket result is empty: " & the result, the result is empty
    TestAssert "open socket from with multiple hosts on same local port", tSock1 is among the lines of the openSockets
-   open socket from ":8002" to tSock2
+   open socket from tFrom to tSock2
    TestAssert "open socket result is empty: " & the result, the result is empty
    -- the second open looks up its host in a wait that also handles the
    -- first socket, and ends it if its connection failed meanwhile, which
@@ -278,9 +297,12 @@ on TestOpenSocketFromSameHostDifferentPort
    TestSkipIfNot "internet"
    put "livecode.com|" & uuid() into tSock1
    put "livecode.com|" & uuid() into tSock2
-   open socket from ":8003" to tSock1
-   open socket from ":8004" to tSock2
+   local tFrom
+   put __FreePort() into tFrom
+   open socket from (":" & tFrom) to tSock1
+   -- (before the second open, which can end it if its connection failed)
    TestAssert "open socket from with same host on different local port", tSock1 is among the lines of the openSockets
+   open socket from (":" & __FreePort(tFrom)) to tSock2
    TestAssert "open socket from with same host on different local port", tSock2 is among the lines of the openSockets
    close socket tSock1
    close socket tSock2
@@ -316,7 +338,7 @@ on TestOpenSocketFromWithAddressAndPort
 
    if tLocalAddress is not empty then
       put "livecode.com|" & uuid() into tSock
-      open socket from tLocalAddress & ":8005" to tSock
+      open socket from (tLocalAddress & ":" & __FreePort()) to tSock
       TestAssert "open socket from with local address and port", tSock is among the lines of the openSockets
       close socket tSock
    end if
@@ -335,10 +357,12 @@ on TestOpenSocketFromMultipleHostsSameAddress
    if tLocalAddress is not empty then
       put "livecode.com|" & uuid() into tSock1
       put "google.com|" & uuid() into tSock2
-      open socket from tLocalAddress & ":8006" to tSock1
+      local tFrom
+      put tLocalAddress & ":" & __FreePort() into tFrom
+      open socket from tFrom to tSock1
       TestAssert "open socket result is empty: " & the result, the result is empty
       TestAssert "open socket from with multiple hosts using same local address", tSock1 is among the lines of the openSockets
-      open socket from tLocalAddress & ":8006" to tSock2
+      open socket from tFrom to tSock2
       TestAssert "open socket result is empty: " & the result, the result is empty
       -- the second open looks up its host in a wait that also handles the
       -- first socket, and ends it if its connection failed meanwhile, which
@@ -363,9 +387,11 @@ on TestOpenSocketFromSameHostDifferentAddress
       local tSocketCount
       put 1 into tSocketCount
       local tSockets
+      local tPort
+      put __FreePort() into tPort
       repeat for each line tLocalAddress in tLocalAddresses
          put "livecode.com|" & uuid() into tSock
-         open socket from tLocalAddress & ":8007" to tSock
+         open socket from (tLocalAddress & ":" & tPort) to tSock
          TestAssert "open socket from with same host on different local address", tSock is among the lines of the openSockets
          put tSock into tSockets[tSocketCount]
          add 1 to tSocketCount
@@ -392,10 +418,12 @@ on TestOpenSocketFromWithAddressAndPortUsingLocalServer
    accept connections on port "8009" with message "connectedPlaceHolder"
    wait until "8009" is among the lines of the openSockets with messages
 
-   open socket from "127.0.0.1:8010" to "127.0.0.1:8009"
+   local tFrom
+   put "127.0.0.1:" & __FreePort() into tFrom
+   open socket from tFrom to "127.0.0.1:8009"
    TestAssert "open socket from with local address and port to local server", "127.0.0.1:8009" is among the lines of the openSockets
 
-   close socket "127.0.0.1:8010"
+   close socket tFrom
    close socket "127.0.0.1:8009"
    close socket "8009"
 end TestOpenSocketFromWithAddressAndPortUsingLocalServer

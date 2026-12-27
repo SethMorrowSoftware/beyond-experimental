@@ -33,10 +33,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "system.h"
 #include "foundation.h"
 
+#include "command-host.h"
 #include "mcerror.h"
-#include "util.h"
-#include "globals.h"
-#include "engine-settings.h"
+#include "mcstring.h"
+#include "engine-stop.h"
 #include "dskunxwait.h"
 #include "files-settings.h"
 #include "processtable.h"
@@ -74,7 +74,7 @@ static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped
             return IO_ERROR;
         if (t_read == MCUnixOutput::kNothingYet)
         {
-            MCU_play();
+            MCprocesses.GetHost()->KeepPlaying();
 
             // SN-2014-12-17: [[ Bug 14220 ]] The server wasn't waiting pre-7.0
 #ifdef _SERVER
@@ -105,7 +105,7 @@ static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped
             if (t_result == -1)
                 return IO_ERROR;
 #else
-            if (MCscreen->wait(READ_INTERVAL, False, True))
+            if (MCprocesses.GetHost()->Wait(READ_INTERVAL, true))
             {
                 // (every wait ends so in an engine that quits)
                 r_stopped = !MCEngineIsQuitting();
@@ -129,6 +129,13 @@ static void add_system_error(const char *p_function)
 
 bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_retcode)
 {
+    // OXT-Beyond: a command with a character that the system's encoding
+    // does not have (a Chinese one, where that is ISO-8859-1) is an error.
+    // The engine ended.
+    MCAutoStringRefAsSysString t_filename_sys;
+    if (!t_filename_sys.Lock(p_filename))
+        return false;
+
     IO_cleanprocesses();
 
     MCAutoStringRefAsSysString t_shellcmd_sys;
@@ -159,9 +166,6 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
         return false;
     MCprocesses[index].pid = t_shell_pid;
     CheckProcesses();
-
-    MCAutoStringRefAsSysString t_filename_sys;
-    /* UNCHECKED */ t_filename_sys.Lock(p_filename);
 
     // The shell reads the command as it comes to each line of it, and what
     // it runs may write meanwhile
@@ -261,7 +265,7 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
         uint2 count = SHELL_COUNT;
         while (count--)
         {
-            if (MCscreen->wait(SHELL_INTERVAL, False, False))
+            if (MCprocesses.GetHost()->Wait(SHELL_INTERVAL, false))
             {
                 if (MCprocesses[index].pid != 0)
                     Kill(MCprocesses[index].pid, SIGKILL);
@@ -295,11 +299,15 @@ void MCLinuxProcesses::CheckProcesses(void)
 // one argument it gets.
 static bool start_program(MCNameRef p_name, MCStringRef p_doc, MCUnixPipe *x_input, MCUnixPipe *x_output, pid_t& r_pid)
 {
-    MCAutoStringRefAsSysString t_name_sys;
-    /* UNCHECKED */ t_name_sys.Lock(MCNameGetString(p_name));
-
     MCUnixProgram t_program;
     t_program.search_path = true;
+
+    // OXT-Beyond: with a character that the system's encoding does not have,
+    // this is a program that is not there. The engine ended.
+    MCAutoStringRefAsSysString t_name_sys;
+    if (!t_name_sys.Lock(MCNameGetString(p_name)))
+        return MCUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
+
     if (p_doc != NULL && MCStringGetNativeCharAtIndex(p_doc, 0) != '\0')
     {
         MCAutoStringRefAsSysString t_doc_sys;
@@ -402,26 +410,30 @@ void MCLinuxProcesses::SetEnv(MCStringRef p_name, MCStringRef p_value)
     sprintf(dptr, "%s=%s", p_name, p_value);
     putenv(dptr);
 #else
+    // OXT-Beyond: with a character that the system's encoding does not
+    // have (a Chinese one, where that is ISO-8859-1) nothing is set, and
+    // GetEnv below has no such variable. The engine ended.
     MCAutoStringRefAsSysString t_name, t_value;
-    /* UNCHECKED */ t_name.Lock(p_name);
+    if (!t_name.Lock(p_name))
+        return;
     if (p_value == nil)
         unsetenv(*t_name);
-    else
-    {
-        /* UNCHECKED */ t_value.Lock(p_value);
+    else if (t_value.Lock(p_value))
         setenv(*t_name, *t_value, True);
-    }
 #endif
 }
 
 bool MCLinuxProcesses::GetEnv(MCStringRef p_name, MCStringRef& r_value)
 {
     MCAutoStringRefAsSysString t_name;
-    /* UNCHECKED */ t_name.Lock(p_name);
+    if (!t_name.Lock(p_name))
+        return false;
 
     char *t_env_value = getenv(*t_name);
     // We need to know whethere we actually got an environment variable
     // or if it defaulted to an empty stringref because the env variable
     // was unset
-    return t_env_value != nil && MCStringCreateWithSysString(t_env_value, r_value);
+    // OXT-Beyond: a value that is no text in the system's encoding was as
+    // none, and $_GET empty for a page whose address had such bytes
+    return t_env_value != nil && MCStringCreateWithSysStringLossy(t_env_value, r_value);
 }

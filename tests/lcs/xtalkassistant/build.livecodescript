@@ -5854,3 +5854,1595 @@ on TestRiskScanNamesRecordAndInternal
    TestAssert "a standalone built", "files" is among the lines of TestRisks("_internal deploy linux tParams")
    TestAssert "the word in a name or a text is none", TestRisks("put the cRecord of me & `record sound` into tRecord") is empty
 end TestRiskScanNamesRecordAndInternal
+
+--------------------------------------------------------------------------------
+-- Opening a stack, and showing one (the tools open_stack and show_in_ide)
+
+-- The handlers of the stacks below that ran, in order
+global gXtaTestMarks
+
+-- A stack named pName, in memory with no window, whose handlers for each
+-- message that opens, closes or moves a stack leave a mark: the card "Main"
+-- with the button "Go" and the field "Notes", and the card "Other" with
+-- the button "Far". Its long id.
+private function TestStackWithMarks pName
+   local tStack, tCard, tMessage, tScript, tOldDefault
+   put the defaultStack into tOldDefault
+   lock messages
+   create invisible stack pName
+   put the long id of stack pName into tStack
+   set the rect of tStack to "300,300,700,600"
+   put the long id of card 1 of tStack into tCard
+   set the name of tCard to "Main"
+   create button "Go" in tCard
+   set the script of it to "on mouseUp" & return & "   put 1 into tOne" & return & "end mouseUp" & return & return & \
+         "private function xtaTestSecond" & return & "   return 2" & return & "end xtaTestSecond"
+   create field "Notes" in tCard
+   set the defaultStack to pName
+   create card "Other"
+   put the long id of card "Other" of tStack into tCard
+   create button "Far" in tCard
+   put the long id of card "Main" of tStack into tCard
+   go tCard
+   repeat for each item tMessage in "preOpenStack,openStack,preOpenCard,openCard,closeCard,closeStack,closeStackRequest,resumeStack,suspendStack,libraryStack,moveStack,resizeStack"
+      put "on" && tMessage & return & "global gXtaTestMarks" & return & "put `" & tMessage & " ` after gXtaTestMarks" & return & "end" && tMessage & return after tScript
+   end repeat
+   TestSetScript tStack, tScript
+   set the visible of tStack to true
+   set the defaultStack to tOldDefault
+   unlock messages
+   return tStack
+end TestStackWithMarks
+
+-- Saves pStack as pFile (its folder is made), takes it out of memory, and
+-- returns the file
+private function TestFileOf pStack, pFile
+   local tPart, tPath, tName
+   set the itemDelimiter to slash
+   repeat with tPart = 2 to the number of items of pFile - 1
+      put item 1 to tPart of pFile into tPath
+      if there is not a folder tPath then
+         create folder tPath
+      end if
+   end repeat
+   put the short name of pStack into tName
+   lock messages
+   save pStack as pFile
+   if the result is not empty then
+      throw "TestFileOf:" && the result
+   end if
+   -- (LiveCode 9.6.3 crashes when the defaultStack is deleted)
+   if the short name of the defaultStack is tName then
+      set the defaultStack to kBuild
+   end if
+   delete stack tName
+   unlock messages
+   put empty into gXtaTestMarks
+   return pFile
+end TestFileOf
+
+private function TestShowFolder
+   return TestRealTemporary() & "/xtatest-show-" & the milliseconds & "-" & random(100000)
+end TestShowFolder
+
+-- What a call that is refused leaves as it was: the stacks in memory and
+-- their windows, the card each shows, what is selected, the defaultStack
+-- and lockMessages
+private function TestStateNow
+   local tState, tName, tList
+   put "defaultStack" && the short name of the defaultStack & return & "lockMessages" && the lockMessages & return into tState
+   put the selectedObjects into tList
+   replace return with "; " in tList
+   put "selected" && tList & return after tState
+   put the openStacks into tList
+   replace return with "; " in tList
+   put "open" && tList & return after tState
+   repeat for each line tName in the mainStacks
+      put tName && the mode of stack tName && the short id of this card of stack tName & return after tState
+   end repeat
+   return tState
+end TestStateNow
+
+-- The IDE's part, as far as these tools use it: the recent files, the
+-- selecting of objects, and one Script Editor window ("revTestEditor"),
+-- which gets a script a moment after it was asked for, as the IDE's does.
+-- cHolds of the editor are the objects whose scripts it holds, cReloaded
+-- those it was told to show again as they are now, cShows the
+-- one it shows, cUnapplied those with changes not applied, cTyped those
+-- whose changed script does not compile (which the editor's own list leaves
+-- out), cText the text of the one it shows, and cWentTo where it was taken
+-- to, which leaves the screen locked, as in the IDE's.
+private command TestStartShowStandIn
+   local tDefault
+   create invisible stack "revTestEditor"
+   TestSetScript the long id of stack "revTestEditor", "command revSEGetCurrentObject" & return & "return the cShows of me" & return & \
+         "end revSEGetCurrentObject" & return & "command revSEGetModifiedObjects" & return & "return the cUnapplied of me" & return & \
+         "end revSEGetModifiedObjects" & return & "command revSEGoExecutionPoint pObject, pLine, pHighlight" & return & \
+         "set the cWentTo of me to pObject && pLine && pHighlight" & return & "lock screen" & return & "end revSEGoExecutionPoint" & return & \
+         "function revSEGetScript" & return & "return the cText of me" & return & "end revSEGetScript" & return & \
+         "command revSEReloadTargetObject pObject" & return & "set the cReloaded of me to the cReloaded of me & pObject & return" & return & \
+         "end revSEReloadTargetObject"
+   put the short name of the defaultStack into tDefault
+   set the defaultStack to "revTestEditor"
+   create group "Script Tabs"
+   TestSetScript the long id of group "Script Tabs", "command listTabs" & return & "return the cHolds of stack `revTestEditor`" & return & "end listTabs"
+   create group "Editor"
+   TestSetScript the long id of group "Editor", "command getDirty pObject" & return & "if pObject is among the lines of the cTyped of stack `revTestEditor` then" & return & \
+         "return true" & return & "end if" & return & "return empty" & return & "end getDirty"
+   set the defaultStack to tDefault
+   create invisible stack "xtaTestShowIDE"
+   TestSetScript the long id of stack "xtaTestShowIDE", "local sRecent, sSelected, sNext" & return & \
+         "function revListScriptEditors" & return & "return the long id of stack `revTestEditor`" & return & "end revListScriptEditors" & return & \
+         "on revIDEAddRecentStack pFile" & return & "put pFile & return after sRecent" & return & "end revIDEAddRecentStack" & return & \
+         "function xtaTestRecent" & return & "return sRecent" & return & "end xtaTestRecent" & return & \
+         "on revIDESelectObjects pObjects" & return & "put pObjects & return after sSelected" & return & \
+         "replace return with ` AND ` in pObjects" & return & "lock messages" & return & "try" & return & "do `select` && pObjects" & return & \
+         "catch tError" & return & "end try" & return & "unlock messages" & return & "end revIDESelectObjects" & return & \
+         "function xtaTestSelected" & return & "return sSelected" & return & "end xtaTestSelected" & return & \
+         "function revScriptEditor pObject" & return & "if the long id of pObject is among the lines of the cHolds of stack `revTestEditor` then" & return & \
+         "return `revTestEditor`" & return & "end if" & return & "return empty" & return & "end revScriptEditor" & return & \
+         "on revIDEEditScriptOfObject pObject" & return & "put the long id of pObject into sNext" & return & \
+         "send `xtaTestLoadScript` to me in 60 milliseconds" & return & "end revIDEEditScriptOfObject" & return & \
+         "on xtaTestLoadScript" & return & "if sNext is not among the lines of the cHolds of stack `revTestEditor` then" & return & \
+         "set the cHolds of stack `revTestEditor` to the cHolds of stack `revTestEditor` & sNext & return" & return & "end if" & return & \
+         "set the cShows of stack `revTestEditor` to sNext" & return & "end xtaTestLoadScript"
+   start using stack "xtaTestShowIDE"
+end TestStartShowStandIn
+
+-- Whether the stack pName is in front. On a phone a stack comes to the front
+-- as an event that waits its turn, and one of the app's own stack can come
+-- first, at any time, and make that one the topStack: there it is enough
+-- that the stack is open
+private function TestIsInFront pName
+   if the environment is "mobile" then
+      return pName is among the lines of the openStacks
+   end if
+   return the short name of the topStack is pName
+end TestIsInFront
+
+-- What show_in_ide does with pWhat, "name=value" items separated by
+-- semicolons (a list of ids with spaces)
+private function TestShow pWhat, pDefault
+   local tWhat, tItem, tValue
+   set the itemDelimiter to ";"
+   repeat for each item tItem in pWhat
+      put char offset("=", tItem) + 1 to -1 of tItem into tValue
+      if tItem begins with "select=" then
+         replace space with return in tValue
+      end if
+      put tValue into tWhat[char 1 to offset("=", tItem) - 1 of tItem]
+   end repeat
+   return xtaShowInIDE(tWhat, pDefault)
+end TestShow
+
+-- A stack file opens in an editable window with messages locked: none of
+-- its handlers runs, the IDE hears of it as of any stack that opens, and
+-- nothing else is changed. Its file is asked about first, by the rule
+-- there is, and nothing of it is loaded before the user said yes.
+on TestAStackFileOpensWithMessagesLocked
+   local tFolder, tFile, tPlan, tOpened, tStack, tBefore, tUser, tSize
+   put TestShowFolder() into tFolder
+   TestStartShowStandIn
+   put TestStackWithMarks("xtaTestOpened") into tStack
+   create invisible stack "xtaTestOpenedSub"
+   set the mainStack of stack "xtaTestOpenedSub" to "xtaTestOpened"
+   put TestFileOf(tStack, tFolder & "/xtaTestOpened.livecode") into tFile
+   put TestUserStack() into tUser
+   put TestStateNow() into tBefore
+
+   put xtaOpenStackPlan(tFile, tUser) into tPlan
+   TestDiagnostic tPlan["problem"]
+   TestAssert "a stack file is to be asked about", tPlan["problem"] is empty and tPlan["ask"] is true and tPlan["file"] is tFile and tPlan["stack"] is empty
+   put xtaOpenStackFile(tPlan, false) into tOpened
+   TestDiagnostic tOpened["text"]
+   TestAssert "and is not opened while the user has not said yes", tOpened["ok"] is false and tOpened["text"] contains "has not let the stack file"
+   TestAssertSame "with nothing loaded or changed", TestStateNow(), tBefore
+
+   xtaBuildAllowStackFile tFile
+   put xtaOpenStackPlan(tFile, tUser) into tPlan
+   TestAssert "after a yes it is not asked about again", tPlan["problem"] is empty and tPlan["ask"] is false
+   xtaTestForget
+   put xtaOpenStackFile(tPlan, false) into tOpened
+   TestDiagnostic tOpened["text"]
+   TestAssert "it opens", tOpened["ok"] is true and tOpened["opened"] is true and tOpened["loaded"] is true
+   TestAssert "as a stack to be edited", there is a stack "xtaTestOpened" and the mode of stack "xtaTestOpened" is 1 and the visible of stack "xtaTestOpened"
+   TestAssert "its long id is given", tOpened["stack"] is the long id of stack "xtaTestOpened"
+   wait 150 milliseconds with messages
+   TestAssert "none of its handlers ran" && gXtaTestMarks, gXtaTestMarks is empty
+   TestAssert "the answer says so", tOpened["text"] contains "Messages were locked as it opened, so its opening handlers (preOpenStack, openStack, openCard) did not run." \
+         and tOpened["text"] contains "Now that it is open, its other handlers can, as when the user opens it."
+   -- (400 by 300, but on a phone, where a stack is as large as the screen)
+   put the width of stack "xtaTestOpened" && "by" && the height of stack "xtaTestOpened" && "pixels" into tSize
+   TestAssert "and what the stack is", tOpened["text"] begins with ("Opened the stack" && quote & "xtaTestOpened" & quote && "(" & tFile & ")") \
+         and tOpened["text"] contains "2 cards" and tOpened["text"] contains tSize and tOpened["text"] contains ("Its substacks:" && quote & "xtaTestOpenedSub" & quote) \
+         and tOpened["text"] contains "read_stack gives its outline"
+   TestAssert "one line for the user", tOpened["summary"] is ("Opened the stack" && quote & "xtaTestOpened" & quote)
+   TestAssert "messages are not left locked", the lockMessages is false
+   TestAssert "and the defaultStack is the user's", the short name of the defaultStack is kUserStack
+   TestAssert "the recent files have it", xtaTestRecent() is tFile & return
+   TestDiagnostic xtaTestTold()
+   TestAssert "the IDE hears of it by its card", xtaTestTold() contains ("ideOpenStack" && the long id of this card of stack "xtaTestOpened" & return)
+   TestAssert "it is not marked as edited", xtaTestEdited() is empty
+
+   -- Again: it is open already
+   xtaTestForget
+   put xtaOpenStackPlan(tFile, tUser) into tPlan
+   TestAssert "a file that is open is the stack of it", tPlan["problem"] is empty and tPlan["ask"] is not true and tPlan["stack"] is tOpened["stack"] and tPlan["open"] is true
+   put the openStacks into tBefore
+   put xtaOpenStackFile(tPlan, false) into tOpened
+   TestDiagnostic tOpened["text"]
+   TestAssert "opened twice, it is said to be open already", tOpened["ok"] is true and tOpened["opened"] is not true and tOpened["loaded"] is not true \
+         and tOpened["text"] contains "was open already" and tOpened["text"] contains "2 cards" and tOpened["summary"] contains "was open already"
+   TestAssert "it is in front", TestIsInFront("xtaTestOpened")
+   sort lines of tBefore
+   get the openStacks
+   sort lines of it
+   TestAssertSame "there is one of it", it, tBefore
+   wait 100 milliseconds with messages
+   TestAssert "none of its handlers ran this time either" && gXtaTestMarks, gXtaTestMarks is empty
+   put xtaOpenStackFile(xtaOpenStackPlan("xtaTestOpened", tUser), true) into tOpened
+   TestAssert "nor when they are asked for: it does not open again", tOpened["ok"] is true and tOpened["text"] contains "none of its handlers ran" and gXtaTestMarks is empty
+
+   xtaBuildTestOnlyStackFileRule empty
+   lock messages
+   delete stack "xtaTestOpened"
+   unlock messages
+   TestDeleteFolder tFolder
+end TestAStackFileOpensWithMessagesLocked
+
+-- A stack opens as an editable window whatever its style is: one whose
+-- style is modal would hold the tool until the user closed it. Its style
+-- stays what it is.
+on TestAStackOfEveryStyleOpensToBeEdited
+   local tFolder, tFile, tStyle, tStack, tOpened, tName
+   put TestShowFolder() into tFolder
+   repeat for each item tStyle in "modal,modeless,palette,topLevel"
+      put "xtaTest" & tStyle into tName
+      put TestStackWithMarks(tName) into tStack
+      set the style of tStack to tStyle
+      put TestFileOf(tStack, tFolder & slash & tName & ".livecode") into tFile
+      xtaBuildAllowStackFile tFile
+      put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tOpened
+      TestDiagnostic tOpened["text"]
+      TestAssert "a stack whose style is" && tStyle && "opens", tOpened["ok"] is true and there is a stack tName
+      if there is a stack tName then
+         TestAssert "to be edited", the mode of stack tName is 1
+         TestAssert "and its style stays", the style of stack tName is tStyle
+         -- Open already, it comes to the front as what it is now
+         put xtaOpenStackFile(xtaOpenStackPlan(tName, empty), false) into tOpened
+         TestAssert "in front again, it is still to be edited", tOpened["ok"] is true and the mode of stack tName is 1
+      end if
+      TestAssert "with none of its handlers run" && gXtaTestMarks, gXtaTestMarks is empty
+   end repeat
+   -- With its own handlers, too
+   lock messages
+   delete stack "xtaTestmodal"
+   unlock messages
+   put empty into gXtaTestMarks
+   put xtaOpenStackFile(xtaOpenStackPlan(tFolder & "/xtaTestmodal.livecode", empty), true) into tOpened
+   TestAssert "a modal stack whose handlers run opens to be edited too" && gXtaTestMarks, tOpened["ok"] is true and the mode of stack "xtaTestmodal" is 1 \
+         and "openStack" is among the words of gXtaTestMarks
+   xtaBuildTestOnlyStackFileRule empty
+   lock messages
+   repeat for each item tStyle in "modal,modeless,palette,topLevel"
+      delete stack ("xtaTest" & tStyle)
+   end repeat
+   unlock messages
+   TestDeleteFolder tFolder
+end TestAStackOfEveryStyleOpensToBeEdited
+
+-- With run_handlers the stack's own opening handlers run, as when the user
+-- opens it, and what became of them is told: an error, an exit to top
+-- (which would have ended the tool's call) and a stack that closes itself
+on TestAStackFileOpensWithItsOwnHandlers
+   local tFolder, tFile, tStack, tOpened, tMark, tMore, tCase, tName, tBefore
+   put TestShowFolder() into tFolder
+   put TestFileOf(TestStackWithMarks("xtaTestRuns"), tFolder & "/xtaTestRuns.livecode") into tFile
+   xtaBuildAllowStackFile tFile
+   put the short name of the defaultStack into tBefore
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), true) into tOpened
+   TestDiagnostic tOpened["text"]
+   TestDiagnostic gXtaTestMarks
+   repeat for each item tMark in "preOpenStack,openStack,preOpenCard,openCard"
+      TestAssert tMark && "ran", tMark is among the words of gXtaTestMarks
+   end repeat
+   TestAssert "the stack is open to be edited", tOpened["ok"] is true and the mode of stack "xtaTestRuns" is 1
+   TestAssert "the answer says that they ran", tOpened["text"] contains "let its own handlers (preOpenStack, openStack, openCard) run as it opened"
+   TestAssert "and so does the line for the user", tOpened["summary"] is ("Opened the stack" && quote & "xtaTestRuns" & quote && "with its own handlers")
+   TestAssert "messages and the defaultStack are as they were", the lockMessages is false and the short name of the defaultStack is tBefore
+   lock messages
+   delete stack "xtaTestRuns"
+   unlock messages
+
+   repeat for each item tCase in "error,exit,close,default"
+      put "xtaTestRuns" & tCase into tName
+      put TestStackWithMarks(tName) into tStack
+      switch tCase
+         case "error"
+            put "put 1 into tOne" & return & "throw `no database`" into tMore
+            break
+         case "exit"
+            put "exit to top" into tMore
+            break
+         case "close"
+            put "set the destroyStack of me to true" & return & "close me" into tMore
+            break
+         default
+            put "set the defaultStack to `" & tName & "`" & return & "lock messages" into tMore
+      end switch
+      TestSetScript tStack, "on openStack" & return & tMore & return & "end openStack"
+      put TestFileOf(tStack, tFolder & slash & tName & ".livecode") into tFile
+      xtaBuildAllowStackFile tFile
+      put empty into tOpened
+      put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), true) into tOpened
+      TestDiagnostic tCase & ":" && tOpened["text"]
+      switch tCase
+         case "error"
+            TestAssert "an error in one is told, and the stack is open", tOpened["ok"] is true and tOpened["text"] contains "An error stopped them" \
+                  and tOpened["text"] contains "no database" and the mode of stack tName is 1
+            break
+         case "exit"
+            TestAssert "one that leaves every handler comes back here", tOpened["ok"] is true and tOpened["text"] contains "exit to top" and the mode of stack tName is 1
+            break
+         case "close"
+            TestAssert "one that closes the stack is told of", tOpened["ok"] is false and tOpened["text"] contains "its own handlers closed it as it opened" \
+                  and tName is not among the lines of the openStacks
+            break
+         default
+            TestAssert "one that moves the defaultStack and locks messages leaves neither", tOpened["ok"] is true and the lockMessages is false \
+                  and the short name of the defaultStack is tBefore
+      end switch
+      if there is a stack tName then
+         lock messages
+         delete stack tName
+         unlock messages
+      end if
+   end repeat
+   xtaBuildTestOnlyStackFileRule empty
+   TestDeleteFolder tFolder
+end TestAStackFileOpensWithItsOwnHandlers
+
+-- What cannot be opened is told in words, and no dialog comes up: a file
+-- that is no stack, a damaged one, one of a newer engine, a HyperCard
+-- stack, one whose stack's name is taken in memory, one of the IDE's, a
+-- folder, and no file at all. Nothing of it stays in memory, and nothing
+-- else moves.
+on TestAStackFileThatCannotOpenIsRefused
+   local tFolder, tUser, tStack, tBefore, tPlan, tOpened, tCase, tFile, tName, tExpect
+   put TestShowFolder() into tFolder
+   get TestFileOf(TestStackWithMarks("xtaTestSame"), tFolder & "/other/xtaTestSame.livecode")
+   get TestFileOf(TestStackWithMarks("xtaTestOfTheIDE"), tFolder & "/ide/xtaTestOfTheIDE.livecode")
+   put TestStackWithMarks("xtaTestMarked") into tStack
+   set the _ideoverride of tStack to true
+   get TestFileOf(tStack, tFolder & "/marked.livecode")
+   -- (the stack in memory of the name of one of the files)
+   put TestStackIn("xtaTestSame", tFolder & "/mine") into tStack
+   put "This is a letter." into url ("binfile:" & tFolder & "/letter.livecode")
+   put empty into url ("binfile:" & tFolder & "/empty.livecode")
+   put "REVO7000" & numToChar(0) & "nothing that an engine wrote" into url ("binfile:" & tFolder & "/damaged.livecode")
+   put "REVO9999" & numToChar(0) & "nothing that this engine reads" into url ("binfile:" & tFolder & "/newer.livecode")
+   put numToChar(0) & numToChar(0) & numToChar(8) & numToChar(0) & "STAK" & "and what HyperCard wrote" into url ("binfile:" & tFolder & "/hyper.stack")
+   put TestUserStack() into tUser
+   select button "Go" of card "Main" of tUser
+   xtaBuildTestOnlyIDEFolders tFolder & "/ide"
+   put TestStateNow() into tBefore
+   TestDiagnostic tBefore
+
+   repeat for each item tCase in "letter.livecode,empty.livecode,damaged.livecode,newer.livecode,hyper.stack,other/xtaTestSame.livecode,ide/xtaTestOfTheIDE.livecode,marked.livecode,other,missing.livecode"
+      put tFolder & slash & tCase into tFile
+      switch tCase
+         case "letter.livecode"
+         case "empty.livecode"
+            put "is not a stack file" into tExpect
+            break
+         case "damaged.livecode"
+            put "is damaged" into tExpect
+            break
+         case "newer.livecode"
+            put "saved by a newer version" into tExpect
+            break
+         case "hyper.stack"
+            put "is a HyperCard stack, which is imported, not opened" into tExpect
+            break
+         case "other/xtaTestSame.livecode"
+            put "another stack of that name is in memory already (its file is" && tFolder & "/mine/xtaTestSame.livecode" into tExpect
+            break
+         case "ide/xtaTestOfTheIDE.livecode"
+            put "is one of the IDE's" into tExpect
+            break
+         case "marked.livecode"
+            put "is one of the IDE's" into tExpect
+            break
+         case "other"
+            put "is a folder, not a stack file" into tExpect
+            break
+         default
+            put "There is no file" into tExpect
+      end switch
+      xtaBuildAllowStackFile tFile
+      repeat for each item tName in "false,true"
+         put xtaOpenStackPlan(tFile, tUser) into tPlan
+         put xtaOpenStackFile(tPlan, tName) into tOpened
+         TestDiagnostic tOpened["text"]
+         TestAssert tCase && "is refused in words", tOpened["ok"] is false and tOpened["text"] begins with "Nothing was opened:" and tOpened["text"] contains tExpect
+         TestAssert "with a line for the user", tOpened["summary"] is "Could not open the stack"
+         TestAssertSame tCase && "leaves everything as it was", TestStateNow(), tBefore
+         TestAssert "and none of its handlers ran" && gXtaTestMarks, gXtaTestMarks is empty
+         TestAssert "a HyperCard stack is known as one", (tOpened["kind"] is "hypercard") is (tCase is "hyper.stack")
+      end repeat
+   end repeat
+   put xtaOpenStackPlan(tFolder & "/ide/xtaTestOfTheIDE.livecode", tUser) into tPlan
+   TestAssert "one of the IDE's is not asked about", tPlan["problem"] contains "is one of the IDE's" and tPlan["ask"] is not true
+   put xtaOpenStackPlan(tFolder & "/missing.livecode", tUser) into tPlan
+   TestAssert "nor is a file that is not there", tPlan["problem"] contains "There is no file" and tPlan["ask"] is not true
+   put xtaOpenStackPlan("xtaTestNoSuchStack", tUser) into tPlan
+   TestDiagnostic tPlan["problem"]
+   TestAssert "a name that is no stack's says to give the path", tPlan["problem"] contains "Give the full path"
+   put xtaOpenStackPlan("  ", tUser) into tPlan
+   TestAssert "and so does no name", tPlan["problem"] contains "Give the full path"
+   put xtaOpenStackPlan("revTestSomething", tUser) into tPlan
+   TestAssertSame "none of the questions changed anything", TestStateNow(), tBefore
+
+   xtaBuildTestOnlyIDEFolders empty
+   xtaBuildTestOnlyStackFileRule empty
+   TestDeleteFolder tFolder
+end TestAStackFileThatCannotOpenIsRefused
+
+-- A stack in memory without a window (one that a tool read, or that is
+-- being used as a library) opens by its name, a substack by its name with
+-- its main stack's; what keeps the user from seeing it is said
+on TestAStackInMemoryWithNoWindowOpens
+   local tStack, tSub, tOpened, tPlan, tFolder, tFile, tUser
+   put TestShowFolder() into tFolder
+   put TestStackWithMarks("xtaTestQuiet") into tStack
+   create invisible stack "xtaTestQuietSub"
+   set the mainStack of stack "xtaTestQuietSub" to "xtaTestQuiet"
+   set the cantModify of stack "xtaTestQuietSub" of tStack to true
+   put TestFileOf(tStack, tFolder & "/xtaTestQuiet.livecode") into tFile
+   put TestUserStack() into tUser
+   lock messages
+   put the long id of stack tFile into tStack
+   unlock messages
+   TestAssert "it is in memory with no window", the mode of tStack is 0
+   put xtaOpenStackPlan("xtaTestQuiet", tUser) into tPlan
+   TestAssert "a stack in memory is not asked about", tPlan["problem"] is empty and tPlan["ask"] is not true and tPlan["stack"] is tStack and tPlan["open"] is false
+   put xtaOpenStackFile(tPlan, false) into tOpened
+   TestDiagnostic tOpened["text"]
+   TestAssert "it opens", tOpened["ok"] is true and tOpened["opened"] is true and tOpened["loaded"] is not true and the mode of tStack is 1
+   TestAssert "with none of its handlers run" && gXtaTestMarks, gXtaTestMarks is empty
+
+   put "stack" && quote & "xtaTestQuietSub" & quote && "of" && tStack into tSub
+   put xtaOpenStackFile(xtaOpenStackPlan(quote & "xtaTestQuietSub" & quote && "of stack" && quote & "xtaTestQuiet" & quote, tUser), false) into tOpened
+   TestDiagnostic tOpened["text"]
+   TestAssert "a substack opens by its name and its main stack's", tOpened["ok"] is true and the mode of tSub is not 0 and tOpened["stack"] is the long id of tSub
+   TestAssert "and is said to be one", tOpened["text"] contains ("a substack of" && quote & "xtaTestQuiet" & quote)
+   TestAssert "one whose window is hidden says so", tOpened["text"] contains "Its window is hidden (its visible is false)"
+   TestAssert "and so does one that cannot be edited", tOpened["text"] contains "Its cantModify is true"
+   lock messages
+   delete tStack
+   unlock messages
+   TestDeleteFolder tFolder
+end TestAStackInMemoryWithNoWindowOpens
+
+-- A substack with the name of another stack in memory: the IDE warns the
+-- user in a dialog when such a stack opens with messages on. It opens with
+-- messages locked, and the answer says which name; with its own handlers
+-- it does not open.
+on TestAStackWithANameInUseOpensQuietly
+   local tFolder, tStack, tFile, tOpened, tOther, tBefore
+   put TestShowFolder() into tFolder
+   put TestStackWithMarks("xtaTestNameMain") into tStack
+   create invisible stack "xtaTestNameShared"
+   set the mainStack of stack "xtaTestNameShared" to "xtaTestNameMain"
+   put TestFileOf(tStack, tFolder & "/xtaTestNameMain.livecode") into tFile
+   put TestNewStack("xtaTestNameShared") into tOther
+   xtaBuildAllowStackFile tFile
+   put TestStateNow() into tBefore
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), true) into tOpened
+   TestDiagnostic tOpened["text"]
+   TestAssert "not with its own handlers, which the IDE's warning comes with", tOpened["ok"] is false and tOpened["text"] contains (quote & "xtaTestNameShared" & quote) \
+         and tOpened["text"] contains "Open it without run_handlers"
+   TestAssertSame "and nothing is loaded or changed", TestStateNow(), tBefore
+   TestAssert "nor did a handler run" && gXtaTestMarks, gXtaTestMarks is empty
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tOpened
+   TestDiagnostic tOpened["text"]
+   TestAssert "with messages locked it opens", tOpened["ok"] is true and the mode of stack "xtaTestNameMain" is 1
+   TestAssert "and the answer names what is there twice", tOpened["text"] contains ("Another stack in memory has this name too:" && quote & "xtaTestNameShared" & quote)
+   xtaBuildTestOnlyStackFileRule empty
+   lock messages
+   delete stack "xtaTestNameMain"
+   delete tOther
+   unlock messages
+   TestDeleteFolder tFolder
+end TestAStackWithANameInUseOpensQuietly
+
+-- show_in_ide goes to a card of a stack with messages locked, so that none
+-- of the stack's handlers runs, and brings its window to the front as what
+-- it is. Nothing else is changed.
+on TestShowGoesToACard
+   local tStack, tUser, tMain, tOther, tShown, tMark
+   put TestUserStack() into tUser
+   put TestStackWithMarks("xtaTestShown") into tStack
+   put the short id of card "Main" of tStack into tMain
+   put the short id of card "Other" of tStack into tOther
+   toplevel tUser
+   put empty into gXtaTestMarks
+   put TestShow("stack=xtaTestShown;card=" & tOther, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "it is shown", tShown["ok"] is true and the short id of this card of tStack is tOther
+   TestAssert "in front", TestIsInFront("xtaTestShown")
+   wait 100 milliseconds with messages
+   repeat for each item tMark in "openCard,preOpenCard,closeCard,openStack,preOpenStack"
+      TestAssert tMark && "did not run", tMark is not among the words of gXtaTestMarks
+   end repeat
+   TestAssert "the answer says what is shown", tShown["text"] contains ("The stack" && quote & "xtaTestShown" & quote && "is in front now, on the card" && quote & "Other" & quote && "(id" && tOther & ")")
+   TestAssert "and that no handler ran", tShown["text"] contains "with messages locked, so none of its own handlers"
+   TestAssert "one line for the user", tShown["summary"] is ("Showed the card" && quote & "Other" & quote && "of the stack" && quote & "xtaTestShown" & quote)
+   TestAssert "messages and the defaultStack are as they were", the lockMessages is false and the short name of the defaultStack is not "xtaTestShown"
+
+   -- The one the user works on, when none is named
+   put TestShow("card=" & the short id of card "Other" of tUser, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "with no name it is the user's own stack", tShown["ok"] is true and the short name of this card of tUser is "Other" and TestIsInFront(kUserStack)
+   put TestShow("stack=xtaTestShown", tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "a stack alone comes to the front on the card it is on", tShown["ok"] is true and the short id of this card of tStack is tOther \
+         and TestIsInFront("xtaTestShown") and tShown["summary"] is ("Showed the stack" && quote & "xtaTestShown" & quote)
+   TestAssert "and nothing is said of handlers", not (tShown["text"] contains "messages locked")
+   put TestShow("", empty) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "with none open and none named, it says so", tShown["ok"] is false and tShown["text"] contains "no stack of their own open"
+
+   -- A palette stays a palette
+   lock messages
+   palette tStack
+   unlock messages
+   TestAssert "(the stack is a palette now)", the mode of tStack is 4
+   put TestShow("stack=xtaTestShown;card=" & tMain, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "a card of a palette is shown in the palette", tShown["ok"] is true and the mode of tStack is 4 and the short id of this card of tStack is tMain
+   -- and a stack whose style is another's is not made one
+   lock messages
+   toplevel tStack
+   set the style of tStack to "palette"
+   toplevel tStack
+   unlock messages
+   put TestShow("stack=xtaTestShown;card=" & tOther, tUser) into tShown
+   TestAssert "one opened to be edited stays that, whatever its style is", tShown["ok"] is true and the mode of tStack is 1 and the short id of this card of tStack is tOther
+   lock messages
+   delete tStack
+   unlock messages
+end TestShowGoesToACard
+
+-- Each id is checked before anything moves: 0 (which the engine takes for
+-- the card that is shown), text, an id of another stack or of the wrong
+-- kind, and controls that are on two cards. A stack that is not open, or
+-- not in memory, is not opened.
+on TestShowMovesNothingWhenSomethingIsWrong
+   local tFolder, tFile, tStack, tUser, tMain, tOther, tGo, tNotes, tFar, tCase, tShown, tBefore, tExpect, tRef, tClosed
+   put TestShowFolder() into tFolder
+   TestStartShowStandIn
+   put TestFileOf(TestStackWithMarks("xtaTestAway"), tFolder & "/xtaTestAway.livecode") into tFile
+   put TestStackWithMarks("xtaTestShown") into tStack
+   put the short id of card "Main" of tStack into tMain
+   put the short id of card "Other" of tStack into tOther
+   put the short id of button "Go" of card "Main" of tStack into tGo
+   put the short id of field "Notes" of card "Main" of tStack into tNotes
+   put the short id of button "Far" of card "Other" of tStack into tFar
+   put TestStackWithMarks("xtaTestClosed") into tClosed
+   lock messages
+   close stack "xtaTestClosed"
+   unlock messages
+   put TestUserStack() into tUser
+   select button "Go" of card "Main" of tUser
+   xtaBuildAllowStackFile tFile
+   put empty into gXtaTestMarks
+   put TestStateNow() into tBefore
+   TestDiagnostic tBefore
+   repeat for each line tCase in \
+         ("card=0" & tab & "whole number from 1") & return & \
+         ("card=-1" & tab & "whole number from 1") & return & \
+         ("card=1.5" & tab & "whole number from 1") & return & \
+         ("card=Other" & tab & "whole number from 1") & return & \
+         ("card=999999" & tab & "has no card with the id 999999") & return & \
+         ("card=" & tGo & tab & "is a control's, not a card's") & return & \
+         ("select=0" & tab & "whole number from 1") & return & \
+         ("select=" & tGo && "0" & tab & "whole number from 1") & return & \
+         ("select=" & tGo && "999999" & tab & "has no control with the id 999999") & return & \
+         ("select=" & tOther & tab & "is a card's, and select takes the ids of controls") & return & \
+         ("select=" & tGo && tFar & tab & "What is selected at once is on one card") & return & \
+         ("card=" & tOther & ";select=" & tGo & tab & "What is selected at once is on one card") & return & \
+         ("card=" & tOther & ";select=0" & tab & "whole number from 1") & return & \
+         ("card=" & tOther & ";script_of=0" & tab & "whole number from 1") & return & \
+         ("card=" & tOther & ";script_of=999999" & tab & "has no card or control with the id 999999") & return & \
+         ("card=" & tOther & ";script_of=" & tGo & ";line=0" & tab & "A line is a whole number from 1") & return & \
+         ("card=" & tOther & ";script_of=" & tGo & ";line=2.5" & tab & "A line is a whole number from 1") & return & \
+         ("card=" & tOther & ";script_of=" & tGo & ";line=8" & tab & "ends at line 7, so it has no line 8") & return & \
+         ("card=" & tOther & ";script_of=" & tGo & ";handler=mouseDown" & tab & "has no handler") & return & \
+         ("card=" & tOther & ";script_of=" & tGo & ";handler=mouseUp;line=1" & tab & "not both") & return & \
+         ("card=" & tOther & ";line=1" & tab & "say whose with script_of")
+      put item 1 of tCase into tExpect
+      set the itemDelimiter to tab
+      put TestShow("stack=xtaTestShown;" & item 1 of tCase, tUser) into tShown
+      put item 2 of tCase into tExpect
+      TestDiagnostic item 1 of tCase & ":" && tShown["text"]
+      TestAssert item 1 of tCase && "is refused", tShown["ok"] is false and tShown["text"] begins with "Nothing was shown:" and tShown["text"] contains tExpect
+      TestAssertSame "and moves nothing", TestStateNow(), tBefore
+   end repeat
+   TestAssert "a handler that is not there is answered with those that are", TestShowText("stack=xtaTestShown;script_of=" & tGo & ";handler=nothing", tUser) contains "It has mouseUp, xtaTestSecond."
+   TestAssert "no script was opened", the cHolds of stack "revTestEditor" is empty
+
+   -- The stacks that it does not open
+   put TestShow("stack=" & tFile, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "a stack file is left to open_stack", tShown["ok"] is false and tShown["text"] contains "show_in_ide opens no file. open_stack does."
+   put TestShow("stack=xtaTestClosed", tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "and so is a stack in memory with no window", tShown["ok"] is false and tShown["text"] contains "open_stack, given its name, opens one"
+   put TestShow("stack=xtaTestNoSuchStack", tUser) into tShown
+   TestAssert "a stack that is not there is not looked for in files", tShown["ok"] is false and tShown["text"] contains "There is no stack named"
+   put TestShow("stack=" & kBuild, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "one of the IDE's is not shown", tShown["ok"] is false and tShown["text"] contains "one of the IDE's"
+   TestAssertSame "nothing of these moved anything either", TestStateNow(), tBefore
+   set the visible of tStack to false
+   put TestShow("stack=xtaTestShown;card=" & tOther, tUser) into tShown
+   TestAssert "a hidden stack stays hidden, and that is said", tShown["ok"] is false and tShown["text"] contains "is hidden" and the short id of this card of tStack is tMain
+   wait 100 milliseconds with messages
+   put empty into tExpect
+   repeat for each item tRef in "openCard,preOpenCard,closeCard,openStack,preOpenStack"
+      if tRef is among the words of gXtaTestMarks then
+         put tRef & space after tExpect
+      end if
+   end repeat
+   TestAssert "and no handler ran" && tExpect, tExpect is empty
+   xtaBuildTestOnlyStackFileRule empty
+   lock messages
+   delete tStack
+   delete tClosed
+   unlock messages
+   TestDeleteFolder tFolder
+end TestShowMovesNothingWhenSomethingIsWrong
+
+private function TestShowText pWhat, pDefault
+   local tShown
+   put TestShow(pWhat, pDefault) into tShown
+   return tShown["text"]
+end TestShowText
+
+-- Controls are selected as the IDE does it, on the card they are on, and
+-- it is said when they cannot be: a stack that is set not to be changed,
+-- a palette
+on TestShowSelectsControls
+   local tStack, tUser, tMain, tOther, tGo, tNotes, tFar, tShown, tIDs
+   put TestUserStack() into tUser
+   put TestStackWithMarks("xtaTestShown") into tStack
+   put the long id of card "Main" of tStack into tMain
+   put the long id of card "Other" of tStack into tOther
+   put the short id of button "Go" of tMain into tGo
+   put the short id of field "Notes" of tMain into tNotes
+   put the short id of button "Far" of tOther into tFar
+   toplevel tUser
+   put empty into gXtaTestMarks
+
+   -- Without the IDE
+   put TestShow("stack=xtaTestShown;select=" & tGo && tNotes, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   put the selectedObjects into tIDs
+   TestAssert "two controls of the card that is shown", tShown["ok"] is true \
+         and tIDs is (the long id of button "Go" of tMain & return & the long id of field "Notes" of tMain)
+   put empty into tIDs
+   TestAssert "the answer names them, and says that no Inspector follows", tShown["text"] contains ("the button" && quote & "Go" & quote && "(id" && tGo & "), the field" && quote & "Notes" & quote) \
+         and tShown["text"] contains "There is no IDE here"
+   TestAssert "one line for the user", tShown["summary"] is ("Selected 2 controls on the card" && quote & "Main" & quote && "of the stack" && quote & "xtaTestShown" & quote)
+
+   TestStartShowStandIn
+   put TestShow("stack=xtaTestShown;select=" & tFar, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "one on another card: that card is shown", tShown["ok"] is true and the short name of this card of tStack is "Other" \
+         and the selectedObjects is the long id of button "Far" of tOther
+   TestAssert "the IDE selected it", xtaTestSelected() is (the long id of button "Far" of tOther & return)
+   TestAssert "the answer says that the card was gone to", tShown["text"] contains "It went to that card with messages locked" and not (tShown["text"] contains "There is no IDE")
+   TestAssert "one, for the user", tShown["summary"] is ("Selected 1 control on the card" && quote & "Other" & quote && "of the stack" && quote & "xtaTestShown" & quote)
+   put TestShow("stack=xtaTestShown;card=" & the short id of tMain & ";select=" & tNotes && tNotes, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "a card and a control on it, named twice", tShown["ok"] is true and the selectedObjects is the long id of field "Notes" of tMain
+   wait 100 milliseconds with messages
+   TestAssert "no card handler ran" && gXtaTestMarks, "openCard" is not among the words of gXtaTestMarks and "closeCard" is not among the words of gXtaTestMarks
+
+   -- One in a group is on the group's card
+   put empty into tShown
+   put TestShow("card=" & the short id of card "Main" of tUser & ";select=" & the short id of button "Inner" of card "Main" of tUser, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "a control in a group is selected, or it is said that it was not", tShown["ok"] is (the selected of button "Inner" of card "Main" of tUser)
+
+   -- A stack that is set not to be changed, and a palette
+   set the cantModify of tStack to true
+   put TestShow("stack=xtaTestShown;select=" & tFar, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "nothing is selected where nothing can be edited", tShown["ok"] is false and tShown["text"] contains "cantModify" and the short name of this card of tStack is "Main"
+   put TestShow("stack=xtaTestShown;card=" & the short id of tOther, tUser) into tShown
+   TestAssert "a card of it can be shown", tShown["ok"] is true and the short name of this card of tStack is "Other"
+   set the cantModify of tStack to false
+   lock messages
+   palette tStack
+   unlock messages
+   put TestShow("stack=xtaTestShown;select=" & tFar, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "nor in a palette", tShown["ok"] is false and tShown["text"] contains "palette"
+   lock messages
+   toplevel tStack
+   set the defaultStack to "xtaTestShown"
+   repeat 101 times
+      create button in tOther
+      put the short id of it & space after tIDs
+   end repeat
+   set the defaultStack to kUserStack
+   unlock messages
+   put TestShow("stack=xtaTestShown;select=" & tIDs, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "not more than a hundred at once", tShown["ok"] is false and tShown["text"] contains "At most 100"
+   lock messages
+   delete tStack
+   unlock messages
+end TestShowSelectsControls
+
+-- A script opens in the Script Editor, at a line or a handler, and what the
+-- user has not applied there stays. Without a Script Editor, or with the
+-- user's own editor outside the IDE, it says so.
+on TestShowOpensAScript
+   local tStack, tUser, tGo, tShown, tObject, tText, tEditor
+   put TestUserStack() into tUser
+   put TestStackWithMarks("xtaTestShown") into tStack
+   put the long id of button "Go" of card "Main" of tStack into tObject
+   put the short id of tObject into tGo
+   put TestShow("stack=xtaTestShown;script_of=" & tGo, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "with no IDE there is none to open it in", tShown["ok"] is false and tShown["text"] contains "There is no Script Editor here"
+
+   TestStartShowStandIn
+   put the long id of stack "revTestEditor" into tEditor
+   put the topStack into tText
+   put TestShow("stack=xtaTestShown;script_of=" & tGo, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "the Script Editor shows it", tShown["ok"] is true and the cShows of tEditor is tObject and the cWentTo of tEditor is empty
+   TestAssert "the answer says whose script it is", tShown["text"] is ("The Script Editor shows the script of the button" && quote & "Go" & quote && "(id" && tGo & ").")
+   TestAssert "one line for the user", tShown["summary"] is ("Showed the script of the button" && quote & "Go" & quote && "of the stack" && quote & "xtaTestShown" & quote)
+   -- (on a phone another can come to the front by itself: TestIsInFront)
+   if the environment is not "mobile" then
+      TestAssertSame "the stack's window is left where it is", the topStack, tText
+   end if
+   put TestShow("stack=xtaTestShown;script_of=" & tGo & ";line=7", tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "at a line", tShown["ok"] is true and the cWentTo of tEditor is (tObject && "7 true") and tShown["text"] contains "at line 7"
+   -- (the assistant's handler goes on for as long as the question does, and
+   -- no window would be drawn until then)
+   TestAssert "the screen is not left locked, as the Script Editor leaves it", the lockScreen is false
+   lock screen
+   put TestShow("stack=xtaTestShown;script_of=" & tGo & ";line=7", tUser) into tShown
+   TestAssert "one who had it locked still has", the lockScreen is true
+   repeat while the lockScreen
+      unlock screen
+   end repeat
+   put TestShow("stack=xtaTestShown;script_of=" & tGo & ";handler=xtaTestSecond", tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "at a handler, a private one too", tShown["ok"] is true and the cWentTo of tEditor is (tObject && "5 true") and tShown["text"] contains "at its handler xtaTestSecond (line 5)"
+   put TestShow("stack=xtaTestShown;script_of=" & tGo & ";handler=on MOUSEUP", tUser) into tShown
+   TestAssert "named as in a script, in any case", tShown["ok"] is true and the cWentTo of tEditor is (tObject && "1 true")
+   put TestShow("stack=xtaTestShown;script_of=stack;line=1", tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "the stack's own script", tShown["ok"] is true and the cShows of tEditor is tStack and tShown["summary"] is ("Showed the script of the stack" && quote & "xtaTestShown" & quote)
+   put TestShow("stack=xtaTestShown;card=" & the short id of card "Other" of tStack & ";script_of=" & the short id of card "Other" of tStack, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "a card and its script", tShown["ok"] is true and the short name of this card of tStack is "Other" and the cShows of tEditor is the long id of card "Other" of tStack \
+         and tShown["text"] contains "is in front now" and tShown["text"] contains "The Script Editor shows the script of the card"
+
+   -- What the user has not applied: it stays, the handler is looked up in
+   -- it, and the answer says so
+   put TestShow("stack=xtaTestShown;script_of=" & tGo & ";handler=mouseUp", tUser) into tShown
+   TestAssert "of a script that is as it was applied, nothing is said", tShown["ok"] is true and not (tShown["text"] contains "not applied")
+   set the cUnapplied of tEditor to tObject
+   set the cText of tEditor to "-- a new line" & return & return & the script of tObject
+   put the cText of tEditor into tText
+   put TestShow("stack=xtaTestShown;script_of=" & tGo & ";handler=mouseUp", tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "a handler is found where the user has it now", tShown["ok"] is true and the cWentTo of tEditor is (tObject && "3 true")
+   TestAssert "and it is said that they have not applied it", tShown["text"] contains "changes that the user has not applied"
+   TestAssertSame "which stay as they are", the cText of tEditor, tText
+   -- (in the middle of a word it does not compile)
+   set the cUnapplied of tEditor to empty
+   set the cTyped of tEditor to tObject
+   set the cText of tEditor to "on mouseU" & return & return & return & the script of tObject
+   put the cText of tEditor into tText
+   put TestShow("stack=xtaTestShown;script_of=" & tGo & ";handler=mouseUp", tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "the same of a script that does not compile as the user has it", tShown["ok"] is true and the cWentTo of tEditor is (tObject && "4 true") \
+         and tShown["text"] contains "changes that the user has not applied"
+   TestAssertSame "which stays as it is too", the cText of tEditor, tText
+   set the cTyped of tEditor to empty
+
+   -- A script that does not compile is looked through as text
+   lock messages
+   set the script of tObject to "on mouseDown" & return & "  if then" & return & "end mouseDown" & return & "on mouseUp" & return & "end mouseUp"
+   unlock messages
+   put TestShow("stack=xtaTestShown;script_of=" & tGo & ";handler=mouseUp", tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "a handler of a script that does not compile", tShown["ok"] is true and the cWentTo of tEditor is (tObject && "4 true")
+
+   -- The user's own editor outside the IDE is left to them
+   create invisible stack "revPreferences"
+   set the cExternalScriptEditor of stack "revPreferences" to true
+   set the cShows of tEditor to empty
+   put TestShow("stack=xtaTestShown;script_of=" & tGo, tUser) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "a script is not given to an editor outside the IDE", tShown["ok"] is false and tShown["text"] contains "an editor outside it" and the cShows of tEditor is empty
+   lock messages
+   delete stack "revPreferences"
+   delete tStack
+   unlock messages
+end TestShowOpensAScript
+
+-- An open Script Editor showed the scripts as they were before a batch, an
+-- Undo or a run, and asked what to do about it when its window came to the
+-- front. It is told now which of them to show again.
+on TestTheScriptEditorIsToldOfNewScripts
+   local tStack, tOther, tGo, tNotes, tPlan, tDone, tHeld
+   TestStartShowStandIn
+   put TestUserStack() into tStack
+   put TestNewStack("xtaTestOther") into tOther
+   put the id of button "Go" of card "Main" of tStack into tGo
+   put the id of field "Notes" of card "Main" of tStack into tNotes
+   -- (as the editor names the objects it holds)
+   put "control id" && tGo && "of stack" && quote & kUserStack & quote into tHeld[1]
+   put "control id" && tNotes && "of stack" && quote & kUserStack & quote into tHeld[2]
+   put "card id" && the id of card 1 of tOther && "of stack" && quote & "xtaTestOther" & quote into tHeld[3]
+   put "control id 99999 of stack" && quote & kUserStack & quote into tHeld[4]
+   set the cHolds of stack "revTestEditor" to tHeld[1] & return & tHeld[2] & return & tHeld[3] & return & tHeld[4]
+
+   put TestPlan("{`changes`:[{`action`:`set`,`object`:" & tGo & ",`script`:`on mouseUp\n  answer \`hi\`\nend mouseUp`}]}", tStack) into tPlan
+   TestDiagnostic tPlan["problems"]
+   put xtaBuildApply(tPlan) into tDone
+   TestAssert "the batch is applied", tDone["ok"] is true
+   TestAssertSame "the editor is told of the scripts it holds of that stack", the cReloaded of stack "revTestEditor", tHeld[1] & return & tHeld[2] & return
+
+   set the cReloaded of stack "revTestEditor" to empty
+   put xtaBuildUndo(tDone["entry"]) into tDone
+   TestAssert "the batch is undone", tDone["ok"] is true
+   TestAssertSame "it is told of an Undo", the cReloaded of stack "revTestEditor", tHeld[1] & return & tHeld[2] & return
+
+   set the cReloaded of stack "revTestEditor" to empty
+   put xtaRunCode(TestRunPlan("{`code`:`set the script of button \`Go\` to \`-- by a run\``,`where`:`stack`}", tStack)) into tDone
+   TestAssert "the run set the script", the script of button "Go" of card "Main" of tStack begins with "-- by a run"
+   TestAssertSame "and of a run", the cReloaded of stack "revTestEditor", tHeld[1] & return & tHeld[2] & return
+
+   -- The editor keeps on the object where the user was in its script: Undo
+   -- does not take that for a change of theirs. (Another custom property of
+   -- the same set is one.)
+   set the script of button "Go" of card "Main" of tStack to "on mouseUp" & return & "end mouseUp"
+   put xtaBuildApply(TestPlan("{`changes`:[{`action`:`set`,`object`:" & tGo & ",`script`:`on mouseUp\n  beep\nend mouseUp`}]}", tStack)) into tDone
+   set the cREVGeneral["scripteditorvscroll"] of button "Go" of card "Main" of tStack to 0
+   set the cREVGeneral["scripteditorselection"] of button "Go" of card "Main" of tStack to 14
+   put xtaBuildUndo(tDone["entry"]) into tPlan
+   TestAssert "looking at a script is no change of it", tPlan["ok"] is true and tPlan["changed"] is empty
+   put xtaBuildApply(TestPlan("{`changes`:[{`action`:`set`,`object`:" & tGo & ",`script`:`on mouseUp\n  beep\nend mouseUp`}]}", tStack)) into tDone
+   set the cREVGeneral["mine"] of button "Go" of card "Main" of tStack to 14
+   put xtaBuildUndo(tDone["entry"]) into tPlan
+   TestAssert "another property is", tPlan["ok"] is false and tPlan["changed"] is not empty
+   put xtaBuildUndo(tDone["entry"], true) into tPlan
+
+   -- An editor that knows nothing of this (another IDE's) is no trouble
+   set the script of stack "revTestEditor" to empty
+   put xtaBuildApply(TestPlan("{`changes`:[{`action`:`set`,`object`:" & tGo & ",`script`:`on mouseUp\nend mouseUp`}]}", tStack)) into tDone
+   TestDiagnostic tDone["error"]
+   TestAssert "an editor without the message is no trouble", tDone["ok"] is true
+end TestTheScriptEditorIsToldOfNewScripts
+
+-- A script-only stack has no window: opened, its script opens in the Script
+-- Editor, as with File > Open Stack; and it has no card to show
+on TestAScriptOnlyStackShowsItsScript
+   local tFolder, tFile, tOpened, tShown, tEditor
+   put TestShowFolder() into tFolder
+   create folder tFolder
+   put tFolder & "/xtaTestScript.livecodescript" into tFile
+   put "script" && quote & "xtaTestScript" & quote & return & "on xtaTestLine" & return & "end xtaTestLine" & return into url ("file:" & tFile)
+   TestStartShowStandIn
+   put the long id of stack "revTestEditor" into tEditor
+   xtaBuildAllowStackFile tFile
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tOpened
+   TestDiagnostic tOpened["text"]
+   TestAssert "it opens, and is said to be one", tOpened["ok"] is true and tOpened["text"] contains "It is a script-only stack" and not (tOpened["text"] contains "Its window is hidden")
+   wait 200 milliseconds with messages
+   TestAssert "its script is in the Script Editor", the cShows of tEditor is the long id of stack "xtaTestScript" and tOpened["text"] contains "The IDE opens its script in the Script Editor."
+   put TestShow("stack=xtaTestScript;handler=xtaTestLine", empty) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "shown, it is its script", tShown["ok"] is true and the cWentTo of tEditor is (the long id of stack "xtaTestScript" && "1 true")
+   put TestShow("stack=xtaTestScript;card=1002", empty) into tShown
+   TestAssert "it has no card to show", tShown["ok"] is false and tShown["text"] contains "is script-only"
+   set the cShows of tEditor to empty
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tOpened
+   TestDiagnostic tOpened["text"]
+   wait 200 milliseconds with messages
+   TestAssert "opened again, its script comes back", tOpened["ok"] is true and tOpened["text"] contains "was open already" and the cShows of tEditor is the long id of stack "xtaTestScript"
+   xtaBuildTestOnlyStackFileRule empty
+   lock messages
+   delete stack "xtaTestScript"
+   unlock messages
+   TestDeleteFolder tFolder
+end TestAScriptOnlyStackShowsItsScript
+
+-- What close_stack asks before it closes a stack that open_stack opened:
+-- the same digest means that nothing in it was changed since, whatever its
+-- window or its scrolling did; and whether the Script Editor holds changes
+-- to a script of it
+on TestAStacksPrintTellsWhetherItWasChanged
+   local tStack, tSub, tPrint, tCase, tCard, tEditor, tSure
+   put TestStackWithMarks("xtaTestPrint") into tStack
+   create invisible stack "xtaTestPrintSub"
+   set the mainStack of stack "xtaTestPrintSub" to "xtaTestPrint"
+   put the long id of stack "xtaTestPrintSub" of tStack into tSub
+   create field "Deep" in card 1 of tSub
+   put the long id of card "Other" of tStack into tCard
+   put xtaStackPrint(tStack) into tPrint
+   TestAssert "a stack has a print", tPrint is not empty and xtaStackPrint(tStack) is tPrint and xtaStackPrint(tSub) is tPrint
+   lock messages
+   set the loc of tStack to "500,400"
+   go tCard
+   unlock messages
+   TestAssertSame "its window moved and another card shown leave it", xtaStackPrint(tStack), tPrint
+   repeat for each item tCase in "text,script,custom,sub"
+      switch tCase
+         case "text"
+            set the text of field "Notes" of card "Main" of tStack to "typed"
+            break
+         case "script"
+            set the script of button "Far" of tCard to "on mouseUp" & return & "end mouseUp"
+            break
+         case "custom"
+            set the cKept of tStack to 1
+            break
+         case "sub"
+            set the text of field "Deep" of card 1 of tSub to "typed"
+      end switch
+      TestAssert "a change shows:" && tCase, xtaStackPrint(tStack) is not empty and xtaStackPrint(tStack) is not tPrint
+      put xtaStackPrint(tStack) into tPrint
+   end repeat
+   lock messages
+   repeat 201 times
+      create button in tCard
+   end repeat
+   unlock messages
+   TestAssert "one too large to read quickly has none", xtaStackPrint(tStack) is empty
+
+   TestAssert "where there is no IDE to ask, scripts may hold changes", xtaHasUnappliedScripts(tStack) is true
+   TestStartShowStandIn
+   put the long id of stack "revTestEditor" into tEditor
+   TestAssert "none is changed in the Script Editor", xtaHasUnappliedScripts(tStack) is false
+   set the cUnapplied of tEditor to the long id of field "Deep" of card 1 of tSub
+   TestAssert "a script of its substack is", xtaHasUnappliedScripts(tStack) is true
+   set the cUnapplied of tEditor to the long id of stack "xtaTestIDE"
+   TestAssert "one of another stack is not its own", xtaHasUnappliedScripts(tStack) is false
+   -- One that does not compile as the user has it, named as the editor
+   -- names it
+   put "control id" && the short id of field "Deep" of card 1 of tSub && "of stack" && quote & "xtaTestPrintSub" & quote into tCase
+   set the cHolds of tEditor to the long id of stack "xtaTestIDE" & return & tCase
+   TestAssert "nor is one that the editor only holds", xtaHasUnappliedScripts(tStack) is false
+   set the cTyped of tEditor to the long id of stack "xtaTestIDE"
+   TestAssert "nor is one of another stack that is being written", xtaHasUnappliedScripts(tStack) is false
+   set the cTyped of tEditor to tCase
+   TestAssert "one of its own that is being written is", xtaHasUnappliedScripts(tStack) is true
+   TestAssertSame "and it is named", xtaUnappliedScripts(tStack, tSure), the long id of field "Deep" of card 1 of tSub
+   TestAssert "with no others", tSure is true
+   set the cTyped of tEditor to empty
+   create invisible stack "revPreferences"
+   set the cExternalScriptEditor of stack "revPreferences" to true
+   TestAssert "what an editor outside the IDE holds is not known", xtaHasUnappliedScripts(tStack) is true and xtaUnappliedScripts(tStack, tSure) is empty and tSure is false
+   lock messages
+   delete stack "revPreferences"
+   delete group "Editor" of tEditor
+   unlock messages
+   TestAssert "nor is what an editor that does not say holds", xtaHasUnappliedScripts(tStack) is true
+   lock messages
+   delete tStack
+   unlock messages
+end TestAStacksPrintTellsWhetherItWasChanged
+
+-- What a tool call of show_in_ide asks for, from its JSON: ids as numbers
+-- or as text, in a list or in one text. An item of the list that is no id
+-- does not pass for a shorter list.
+on TestWhatToShowIsReadFromTheCall
+   local tStack, tWhat, tGo, tNotes, tBefore, tDone
+   put xtaShowInput(xtaJsonParse(TestJson("{`stack`:` Notes `,`card`:1002,`select`:[1004,`1005`, 1006],`script_of`:`stack`,`line`:3}"))) into tWhat
+   TestAssertSame "a name without the spaces around it", tWhat["stack"], "Notes"
+   TestAssertSame "a card's id", tWhat["card"], 1002
+   TestAssertSame "ids as numbers and as text", tWhat["select"], "1004" & return & "1005" & return & "1006" & return
+   TestAssertSame "whose script", tWhat["script_of"], "stack"
+   TestAssertSame "and its line", tWhat["line"], 3
+   TestAssert "what is not given is empty", tWhat["handler"] is empty
+   put xtaShowInput(xtaJsonParse(TestJson("{`select`:`1004, 1005`,`handler`:`mouseUp`,`card`:`1002`}"))) into tWhat
+   TestAssert "ids in one text", word 1 of tWhat["select"] is 1004 and word 2 of tWhat["select"] is 1005 and the number of words of tWhat["select"] is 2
+   TestAssert "a handler, and an id as text", tWhat["handler"] is "mouseUp" and tWhat["card"] is 1002
+   put xtaShowInput(xtaJsonParse(TestJson("{`select`:1004}"))) into tWhat
+   TestAssert "one id", word 1 to -1 of tWhat["select"] is 1004
+   put xtaShowInput(xtaJsonParse("{}")) into tWhat
+   TestAssert "nothing at all", tWhat["stack"] is empty and tWhat["select"] is empty and tWhat["script_of"] is empty
+
+   put TestStackWithMarks("xtaTestShown") into tStack
+   lock messages
+   toplevel tStack
+   unlock messages
+   put the short id of button "Go" of card "Main" of tStack into tGo
+   put the short id of field "Notes" of card "Main" of tStack into tNotes
+   put TestStateNow() into tBefore
+   put xtaShowInIDE(xtaShowInput(xtaJsonParse("{" & quote & "select" & quote & ":[" & tGo & ",null]}")), tStack) into tDone
+   TestDiagnostic tDone["text"]
+   TestAssert "a list with nothing in one place is refused", tDone["ok"] is false and TestStateNow() is tBefore
+   put xtaShowInIDE(xtaShowInput(xtaJsonParse("{" & quote & "select" & quote & ":[" & tGo & ",[" & tNotes & "]]}")), tStack) into tDone
+   TestAssert "and so is a list in the list", tDone["ok"] is false and TestStateNow() is tBefore
+   put xtaShowInIDE(xtaShowInput(xtaJsonParse("{" & quote & "select" & quote & ":[" & tGo & "," & tNotes & "]}")), tStack) into tDone
+   TestDiagnostic tDone["text"]
+   TestAssert "the two are selected", tDone["ok"] is true and tDone["summary"] begins with "Selected 2 controls"
+   lock messages
+   delete tStack
+   unlock messages
+end TestWhatToShowIsReadFromTheCall
+
+-- A substack opens by its own name. The other tools work on main stacks
+-- when none is named, so the answer says how to name it to them.
+on TestASubstackOpensByItsName
+   local tFolder, tFile, tStack, tSub, tOpened, tTarget
+   put TestShowFolder() into tFolder
+   put TestStackWithMarks("xtaTestWhole") into tStack
+   create invisible stack "xtaTestPart"
+   set the mainStack of stack "xtaTestPart" to "xtaTestWhole"
+   set the visible of stack "xtaTestPart" of tStack to true
+   put TestFileOf(tStack, tFolder & "/xtaTestWhole.livecode") into tFile
+   -- (read by another tool, it is in memory with no window)
+   xtaBuildAllowStackFile tFile
+   put xtaTargetStack(tFile, empty) into tTarget
+   put tTarget["stack"] into tStack
+   TestAssert "it is in memory, with no window", tStack is the long id of stack "xtaTestWhole" and the mode of tStack is 0
+   put xtaOpenStackFile(xtaOpenStackPlan("xtaTestPart", tStack), false) into tOpened
+   TestDiagnostic tOpened["text"]
+   put the long id of stack "xtaTestPart" of tStack into tSub
+   TestAssert "the substack opens, and its main stack does not", tOpened["ok"] is true and tOpened["stack"] is tSub and the mode of tSub is 1 and the mode of tStack is 0
+   TestAssert "none of the handlers ran" && gXtaTestMarks, gXtaTestMarks is empty
+   TestAssert "the answer says whose it is", tOpened["text"] contains ("a substack of" && quote & "xtaTestWhole" & quote)
+   TestAssert "and how to name it", tOpened["text"] contains ("name it as" && quote & "xtaTestPart of xtaTestWhole" & quote) and not (tOpened["text"] contains "when no stack is named")
+   put xtaTargetStack("xtaTestPart of xtaTestWhole", empty) into tTarget
+   TestAssert "which names it", tTarget["stack"] is tSub
+   xtaBuildTestOnlyStackFileRule empty
+   lock messages
+   delete tStack
+   unlock messages
+   TestDeleteFolder tFolder
+end TestASubstackOpensByItsName
+
+-- The assistant sends what is said here to a model. Of a stack that the
+-- user has not let it read ("unread"), the answer names what is in it by
+-- the ids alone, and tells nothing of a script; the line for the user has
+-- the names.
+on TestShowOfAStackNotReadNamesNothingInIt
+   local tStack, tUser, tMain, tOther, tGo, tNotes, tFar, tCase, tCall, tExpect, tShown, tName
+   put TestUserStack() into tUser
+   put TestStackWithMarks("xtaTestShown") into tStack
+   TestStartShowStandIn
+   put the short id of card "Main" of tStack into tMain
+   put the short id of card "Other" of tStack into tOther
+   put the short id of button "Go" of card "Main" of tStack into tGo
+   put the short id of field "Notes" of card "Main" of tStack into tNotes
+   put the short id of button "Far" of card "Other" of tStack into tFar
+   lock messages
+   toplevel tStack
+   unlock messages
+   repeat for each line tCase in \
+         ("card=" & tOther & tab & "on the card with the id" && tOther & ".") & return & \
+         ("select=" & tGo && tNotes & tab & "Selected for the user: the control with the id" && tGo & ", the control with the id" && tNotes & ".") & return & \
+         ("select=" & tGo && tFar & tab & "is on the card with the id" && tMain & ", not on the card with the id" && tOther & ".") & return & \
+         ("script_of=" & tGo & ";line=1" & tab & "The Script Editor shows the script of the control with the id" && tGo & ", at line 1.") & return & \
+         ("script_of=" & tGo & ";line=8" & tab & "The script of the control with the id" && tGo && "has no line 8.") & return & \
+         ("script_of=" & tGo & ";handler=mouseUp" & tab & "The Script Editor shows the script of the control with the id" && tGo & ", at its handler mouseUp.") & return & \
+         ("script_of=" & tOther & ";handler=mouseUp" & tab & "The script of the card with the id" && tOther && "has no handler" && quote & "mouseUp" & quote & ".") & return & \
+         ("script_of=" & tGo & ";handler=mouseDown" & tab & "The script of the control with the id" && tGo && "has no handler" && quote & "mouseDown" & quote & ".")
+      set the itemDelimiter to tab
+      put item 1 of tCase into tCall
+      put item 2 of tCase into tExpect
+      put TestShow("stack=xtaTestShown;unread=true;" & tCall, tUser) into tShown
+      TestDiagnostic tCall & ":" && tShown["text"]
+      TestAssert "by the ids alone:" && tCall, tShown["text"] contains tExpect
+      repeat for each word tName in "Main Other Go Notes Far xtaTestSecond"
+         if tName is among the words of tCall then
+            next repeat
+         end if
+         TestAssert "and without the name" && tName, not (tShown["text"] contains (quote & tName & quote)) and tName is not among the words of tShown["text"]
+      end repeat
+   end repeat
+   put TestShow("stack=xtaTestShown;unread=true;card=" & tMain, tUser) into tShown
+   TestAssert "the line for the user has the names", tShown["ok"] is true and tShown["summary"] is ("Showed the card" && quote & "Main" & quote && "of the stack" && quote & "xtaTestShown" & quote)
+   put TestShow("stack=xtaTestShown;unread=true;select=" & tNotes, tUser) into tShown
+   TestAssert "of controls too", tShown["ok"] is true and tShown["summary"] is ("Selected 1 control on the card" && quote & "Main" & quote && "of the stack" && quote & "xtaTestShown" & quote)
+   lock messages
+   delete tStack
+   unlock messages
+end TestShowOfAStackNotReadNamesNothingInIt
+
+-- And of a stack that was opened without a question, which the user has not
+-- let the model read either, the "brief" answer says that it is open and
+-- how, and nothing of what is in it
+on TestAStackNotReadOpensWithNothingToldOfIt
+   local tFolder, tFile, tStack, tOpened, tBriefs, tKey, tTold, tScriptFile
+   put TestShowFolder() into tFolder
+   put TestStackWithMarks("xtaTestBrief") into tStack
+   create invisible stack "xtaTestInner"
+   set the mainStack of stack "xtaTestInner" to "xtaTestBrief"
+   put TestFileOf(tStack, tFolder & "/xtaTestBrief.livecode") into tFile
+   xtaBuildAllowStackFile tFile
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tOpened
+   put tOpened["brief"] into tBriefs["opened"]
+   TestAssert "the whole answer has it all", tOpened["ok"] is true and tOpened["text"] contains tFile and tOpened["text"] contains "2 cards" \
+         and tOpened["text"] contains (quote & "Main" & quote) and tOpened["text"] contains (quote & "xtaTestInner" & quote)
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tOpened
+   put tOpened["brief"] into tBriefs["open already"]
+   repeat for each key tKey in tBriefs
+      TestDiagnostic tKey & ":" && tBriefs[tKey]
+      TestAssert tKey & ": the stack by its name", tBriefs[tKey] contains ("stack" && quote & "xtaTestBrief" & quote)
+      TestAssert tKey & ": how the model goes on", tBriefs[tKey] contains "read_stack gives its outline, once the user lets you read it. The other tools work on it when no stack is named."
+      repeat for each item tTold in tFile & "," & quote & "Main" & quote & "," & quote & "Other" & quote & ",xtaTestInner,2 cards,on the card,pixels,substack"
+         TestAssert tKey & ": not told:" && tTold, not (tBriefs[tKey] contains tTold)
+      end repeat
+   end repeat
+   TestAssert "the one says that none of the handlers ran", tBriefs["opened"] begins with ("Opened the stack" && quote & "xtaTestBrief" & quote && "in an editable window. Messages were locked as it opened, so its opening handlers (")
+   TestAssert "the other that it was not opened again", tBriefs["open already"] begins with ("The stack" && quote & "xtaTestBrief" & quote && "was open already, and is in front now. It was not opened again, so none of its handlers ran.")
+
+   -- A script-only stack: what it is, and where its script opened
+   TestStartShowStandIn
+   put tFolder & "/xtaTestBriefScript.livecodescript" into tScriptFile
+   put "script" && quote & "xtaTestBriefScript" & quote & return & "on xtaTestLine" & return & "end xtaTestLine" & return into url ("file:" & tScriptFile)
+   xtaBuildAllowStackFile tScriptFile
+   put xtaOpenStackFile(xtaOpenStackPlan(tScriptFile, empty), false) into tOpened
+   wait 200 milliseconds with messages
+   TestDiagnostic tOpened["brief"]
+   TestAssert "a script-only stack is said to be one", tOpened["ok"] is true and tOpened["brief"] contains "It is a script-only stack: a script, and no window to look at." \
+         and tOpened["brief"] contains "The IDE opens its script in the Script Editor."
+   put xtaOpenStackFile(xtaOpenStackPlan(tFolder, empty), false) into tOpened
+   TestAssert "one that did not open has only the answer that says why", tOpened["ok"] is false and tOpened["brief"] is empty and tOpened["text"] contains "is a folder"
+   xtaBuildTestOnlyStackFileRule empty
+   lock messages
+   delete stack "xtaTestBrief"
+   delete stack "xtaTestBriefScript"
+   unlock messages
+   TestDeleteFolder tFolder
+end TestAStackNotReadOpensWithNothingToldOfIt
+
+-- Of a stack that has just come from its file, the engine gives the long id
+-- of a control without its card, until something was asked of that card. A
+-- control that the model knew from before is found on it all the same.
+on TestAControlOfAStackJustOpenedIsFoundOnItsCard
+   local tFolder, tFile, tStack, tFar, tInGroup, tMain, tLoose, tCard, tCase, tShown, tPlan, tDefault
+   put TestShowFolder() into tFolder
+   TestStartShowStandIn
+   put TestStackWithMarks("xtaTestFresh") into tStack
+   put the short id of button "Far" of card "Other" of tStack into tFar
+   put the short id of card "Main" of tStack into tMain
+   put the short name of the defaultStack into tDefault
+   lock messages
+   set the defaultStack to "xtaTestFresh"
+   put the long id of card "Other" of tStack into tCard
+   go tCard
+   create group "Pair"
+   create button "Inner" in group "Pair"
+   put the short id of button "Inner" of card "Other" of tStack into tInGroup
+   -- (a group that is on no card)
+   create group "Loose"
+   set the backgroundBehavior of group "Loose" of card "Other" of tStack to true
+   create button "Lost" in group "Loose" of card "Other" of tStack
+   put the short id of button "Lost" of card "Other" of tStack into tLoose
+   remove group "Loose" from card "Other"
+   put the long id of card "Main" of tStack into tCard
+   go tCard
+   set the defaultStack to tDefault
+   unlock messages
+   put TestFileOf(tStack, tFolder & "/xtaTestFresh.livecode") into tFile
+   xtaBuildAllowStackFile tFile
+   repeat for each item tCase in "select,in a group,another card,on no card,script,change"
+      -- (each as the first thing asked of the stack)
+      put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tShown
+      put the long id of stack "xtaTestFresh" into tStack
+      switch tCase
+         case "select"
+            put TestShow("stack=xtaTestFresh;select=" & tFar, empty) into tShown
+            TestAssert "a control on another card is selected there", tShown["ok"] is true and the short name of this card of tStack is "Other" \
+                  and the selectedObjects is the long id of button "Far" of card "Other" of tStack
+            break
+         case "in a group"
+            put TestShow("stack=xtaTestFresh;select=" & tInGroup, empty) into tShown
+            TestAssert "so is one in a group", tShown["ok"] is true and the short name of this card of tStack is "Other" \
+                  and the selectedObjects is the long id of button "Inner" of card "Other" of tStack
+            break
+         case "another card"
+            put TestShow("stack=xtaTestFresh;card=" & tMain & ";select=" & tFar, empty) into tShown
+            TestAssert "one that is not on the card asked for: which it is on", tShown["ok"] is false and tShown["text"] contains ("is on the card" && quote & "Other" & quote)
+            break
+         case "on no card"
+            put TestShow("stack=xtaTestFresh;select=" & tLoose, empty) into tShown
+            TestAssert "one that is on no card is said to be", tShown["ok"] is false and tShown["text"] contains "is on no card" \
+                  and the short name of this card of tStack is "Main"
+            break
+         case "script"
+            put TestShow("stack=xtaTestFresh;script_of=" & tFar & ";line=1", empty) into tShown
+            TestAssert "its script is shown", tShown["ok"] is true and the cShows of stack "revTestEditor" is the long id of button "Far" of card "Other" of tStack
+            break
+         default
+            put empty into tShown
+            put TestPlan("{`changes`:[{`action`:`set`,`object`:" & tFar & ",`properties`:{`label`:`New`}}]}", tStack) into tPlan
+            TestAssert "and make_changes finds it", tPlan["ok"] is true
+            put xtaBuildApply(tPlan) into tPlan
+            TestAssert "and changes it", tPlan["ok"] is true and the label of button "Far" of card "Other" of tStack is "New"
+      end switch
+      TestDiagnostic tCase & ":" && tShown["text"]
+      lock messages
+      delete stack "xtaTestFresh"
+      unlock messages
+   end repeat
+   xtaBuildTestOnlyStackFileRule empty
+   TestDeleteFolder tFolder
+end TestAControlOfAStackJustOpenedIsFoundOnItsCard
+
+global gXtaTestCalled
+
+-- The engine takes a stack's name to end at a quotation mark, and goes on
+-- reading: with a name that has a call in it, that is made wherever the
+-- stack's long id is used, with messages locked too. No file with such a
+-- stack is opened, and none is shown; of one that is only named with
+-- quotation marks the user is told so.
+on TestAStackWhoseNameWouldRunIsNotOpened
+   local tFolder, tFile, tStack, tUser, tCase, tCalls, tBig, tDone, tShown, tPlan, tBefore, tId, tError
+   put TestShowFolder() into tFolder
+   TestStartShowStandIn
+   create invisible stack "xtaTestCalled"
+   TestSetScript the long id of stack "xtaTestCalled", "global gXtaTestCalled" & return & "function xtaTestCall" & return & \
+         "add 1 to gXtaTestCalled" & return & "return `xtaTestOdd`" & return & "end xtaTestCall"
+   start using stack "xtaTestCalled"
+   put "a` of stack the value of `xtaTestCall()" into tCalls
+   replace "`" with quote in tCalls
+   put "The" && quote & "Big" & quote && "One" into tBig
+   put TestUserStack() into tUser
+
+   put tFolder & "/xtaTestOdd.livecode" into tFile
+   xtaBuildAllowStackFile tFile
+   repeat for each item tCase in "a substack,the main stack"
+      put TestStackWithMarks("xtaTestOdd") into tStack
+      if tCase is "a substack" then
+         create invisible stack "xtaTestOddSub"
+         set the mainStack of stack "xtaTestOddSub" to "xtaTestOdd"
+         set the name of stack "xtaTestOddSub" of stack "xtaTestOdd" to tCalls
+         put the long id of stack tCalls of stack "xtaTestOdd" into tId
+         put 0 into gXtaTestCalled
+         try
+            get the long id of tId
+         catch tError
+         end try
+         TestAssert "(its long id does make the call)", gXtaTestCalled > 0
+         put 0 into gXtaTestCalled
+         TestAssert "a digest of its stack is not made", xtaStackPrint(tStack) is empty and gXtaTestCalled is 0
+         lock messages
+         close stack "xtaTestOdd"
+         unlock messages
+         put xtaOpenStackFile(xtaOpenStackPlan("xtaTestOdd", tUser), true) into tDone
+         TestDiagnostic tDone["text"]
+         TestAssert "in memory with such a substack, a stack gets no window", tDone["ok"] is false and tDone["text"] contains "a quotation mark or a line break in its name" \
+               and the mode of stack "xtaTestOdd" is 0 and gXtaTestCalled is 0 and gXtaTestMarks is empty
+         put TestFileOf(tStack, tFile) into tFile
+      else
+         lock messages
+         set the name of stack "xtaTestOdd" to tCalls
+         save stack tCalls as tFile
+         delete stack tCalls
+         unlock messages
+         put empty into gXtaTestMarks
+      end if
+      put TestStateNow() into tBefore
+      put 0 into gXtaTestCalled
+      put xtaOpenStackFile(xtaOpenStackPlan(tFile, tUser), false) into tDone
+      TestDiagnostic tDone["text"]
+      TestAssert "with such a name of" && tCase & ", a file is not opened", tDone["ok"] is false \
+            and tDone["text"] contains ("The file" && tFile && "holds a stack with a quotation mark or a line break in its name")
+      TestAssertSame "it does not stay in memory", TestStateNow(), tBefore
+      TestAssert "and nothing of it ran", gXtaTestCalled is 0 and gXtaTestMarks is empty
+   end repeat
+
+   -- One in memory, never saved: its name is its long id
+   put TestStackWithMarks("xtaTestOdd") into tStack
+   lock messages
+   set the name of stack "xtaTestOdd" to tBig
+   unlock messages
+   put the long id of stack tBig into tStack
+   put xtaOpenStackPlan(tBig, tUser) into tPlan
+   TestDiagnostic tPlan["problem"]
+   TestAssert "one in memory with quotation marks in its name is refused in words", tPlan["stack"] is empty \
+         and tPlan["problem"] begins with ("The stack" && quote & tBig & quote && "has a quotation mark")
+   put xtaOpenStackFile(tPlan, false) into tDone
+   TestAssert "also when it is opened all the same", tDone["ok"] is false and tDone["text"] is ("Nothing was opened:" && tPlan["problem"])
+   put TestShow("stack=" & tBig, tUser) into tShown
+   TestAssert "nor is it shown", tShown["ok"] is false and tShown["text"] is ("Nothing was shown:" && tPlan["problem"])
+   put TestShow("card=1002", tStack) into tShown
+   TestDiagnostic tShown["text"]
+   TestAssert "where it is the stack the user works on, too", tShown["ok"] is false and tShown["text"] is ("Nothing was shown:" && tPlan["problem"])
+   lock messages
+   delete stack tBig
+   unlock messages
+
+   -- A folder or a file of such a name (Windows has none)
+   if the platform is not "Win32" then
+      put TestFileOf(TestStackWithMarks("xtaTestOdd"), tFolder & "/The" && quote & "Big" & quote && "One/xtaTestOdd.livecode") into tFile
+      xtaBuildAllowStackFile tFile
+      put TestStateNow() into tBefore
+      put xtaOpenStackPlan(tFile, tUser) into tPlan
+      TestDiagnostic tPlan["problem"]
+      TestAssert "a path with quotation marks is refused in words", tPlan["problem"] contains "or the path of its file"
+      TestAssertSame "with nothing loaded", TestStateNow(), tBefore
+   end if
+
+   xtaBuildTestOnlyStackFileRule empty
+   TestDeleteFolder tFolder
+end TestAStackWhoseNameWouldRunIsNotOpened
+
+-- The engine loads the libraries in a stack's externals as its window
+-- opens, with messages locked too, and what is in them runs then. So a file
+-- with any, also in a substack, opens only with its handlers, which the
+-- user is asked about in those words.
+on TestAStackWithNativeCodeOpensOnlyWithItsHandlers
+   local tFolder, tFile, tStack, tCase, tDone, tBefore
+   put TestShowFolder() into tFolder
+   TestStartShowStandIn
+   repeat for each item tCase in "xtaTestNative,xtaTestNativeSub"
+      put TestStackWithMarks("xtaTestNative") into tStack
+      create invisible stack "xtaTestNativeSub"
+      set the mainStack of stack "xtaTestNativeSub" to "xtaTestNative"
+      -- (a library that is not there: nothing is to be loaded here)
+      set the externals of stack tCase to "xtaTestNone.so"
+      put TestFileOf(tStack, tFolder & slash & tCase & ".livecode") into tFile
+      xtaBuildAllowStackFile tFile
+      put TestStateNow() into tBefore
+      put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tDone
+      TestDiagnostic tDone["text"]
+      TestAssert "externals of" && tCase & ": it is not opened", tDone["ok"] is false and tDone["text"] begins with "Nothing was opened:" \
+            and tDone["text"] contains ("brings native code (its externals:" && quote & "xtaTestNone.so" & quote & ")") and tDone["text"] contains "With run_handlers"
+      TestAssertSame "and nothing of it stays", TestStateNow(), tBefore
+      put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), true) into tDone
+      TestDiagnostic tDone["text"]
+      TestAssert "with its handlers it opens" && gXtaTestMarks, tDone["ok"] is true and "openStack" is among the words of gXtaTestMarks
+      lock messages
+      delete stack "xtaTestNative"
+      unlock messages
+   end repeat
+   xtaBuildTestOnlyStackFileRule empty
+   TestDeleteFolder tFolder
+end TestAStackWithNativeCodeOpensOnlyWithItsHandlers
+
+-- The engine looks the path of a file up in the stackFiles of the stacks in
+-- memory, and loads the file that is given there. The user was asked about
+-- another one: it is not opened.
+on TestAFileThatTheStackFilesTurnElsewhereIsNotOpened
+   local tFolder, tFile, tOther, tPlan, tDone, tBefore
+   put TestShowFolder() into tFolder
+   TestStartShowStandIn
+   put TestFileOf(TestStackWithMarks("xtaTestAsked"), tFolder & "/xtaTestAsked.livecode") into tFile
+   put TestFileOf(TestStackWithMarks("xtaTestTurned"), tFolder & "/xtaTestTurned.livecode") into tOther
+   create invisible stack "xtaTestLister"
+   set the stackFiles of stack "xtaTestLister" to "xtaTestLib," & tFile & return & tFile & comma & tOther
+   xtaBuildAllowStackFile tFile
+   put xtaOpenStackPlan(tFile, empty) into tPlan
+   TestAssert "(named by its path, the user is asked about the one that is loaded)", tPlan["file"] is tOther and tPlan["ask"] is true
+   put TestStateNow() into tBefore
+   put xtaOpenStackPlan("xtaTestLib", empty) into tPlan
+   TestAssert "a name in the stackFiles is asked about by its file", tPlan["file"] is tFile
+   put xtaOpenStackFile(tPlan, true) into tDone
+   TestDiagnostic tDone["text"]
+   TestAssert "the file that the engine loads instead is not opened", tDone["ok"] is false and tDone["text"] contains "in its stackFiles" and tDone["text"] contains tOther
+   TestAssertSame "it does not stay in memory", TestStateNow(), tBefore
+   TestAssert "and nothing of it ran" && gXtaTestMarks, gXtaTestMarks is empty
+   delete stack "xtaTestLister"
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tDone
+   TestAssert "without that stack, the file opens", tDone["ok"] is true and tDone["stack"] contains "xtaTestAsked"
+   lock messages
+   delete stack "xtaTestAsked"
+   unlock messages
+
+   -- One reached by another path, through a link, is the same file
+   if the platform is among the items of "Linux,MacOS" then
+      get shell("ln -s" && quote & tFile & quote && quote & tFolder & "/link.livecode" & quote)
+      put xtaOpenStackFile(xtaOpenStackPlan(tFolder & "/link.livecode", empty), false) into tDone
+      TestDiagnostic tDone["text"]
+      TestAssert "a link to it opens it", tDone["ok"] is true and there is a stack "xtaTestAsked"
+      if there is a stack "xtaTestAsked" then
+         lock messages
+         delete stack "xtaTestAsked"
+         unlock messages
+      end if
+   end if
+   xtaBuildTestOnlyStackFileRule empty
+   TestDeleteFolder tFolder
+end TestAFileThatTheStackFilesTurnElsewhereIsNotOpened
+
+-- With the browse tool, a stack's handlers run as soon as it is open (the
+-- first field gets the caret; idle is sent). It opens to be edited, with the
+-- pointer tool; one whose handlers are to run opens to be used.
+on TestAStackOpensToBeEditedWithThePointerTool
+   local tFolder, tFile, tDone, tTool
+   put the tool into tTool
+   put TestShowFolder() into tFolder
+   TestStartShowStandIn
+   put TestFileOf(TestStackWithMarks("xtaTestTool"), tFolder & "/xtaTestTool.livecode") into tFile
+   xtaBuildAllowStackFile tFile
+
+   choose browse tool
+   xtaTestForget
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tDone
+   TestDiagnostic tDone["text"]
+   TestAssert "the pointer tool is chosen", the tool is "pointer tool"
+   TestAssert "the answer says so", tDone["text"] contains "The pointer tool (Edit) is chosen now"
+   TestAssert "and the IDE hears of it", xtaTestTold() contains "ideToolChanged"
+   lock messages
+   delete stack "xtaTestTool"
+   unlock messages
+
+   xtaTestForget
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tDone
+   TestAssert "chosen already, nothing is said of it", the tool is "pointer tool" and not (tDone["text"] contains "pointer tool") and not (xtaTestTold() contains "ideToolChanged")
+   lock messages
+   delete stack "xtaTestTool"
+   unlock messages
+
+   choose browse tool
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), true) into tDone
+   TestAssert "with its handlers run, the tool stays", tDone["ok"] is true and the tool is "browse tool" and not (tDone["text"] contains "pointer tool")
+   lock messages
+   delete stack "xtaTestTool"
+   unlock messages
+   choose tTool
+   xtaBuildTestOnlyStackFileRule empty
+   TestDeleteFolder tFolder
+end TestAStackOpensToBeEditedWithThePointerTool
+
+-- A stack in use that counts the calls of its function xtaTestCall, which
+-- gives the name of a stack: what the engine calls when it reads a text
+-- with it in as the name of an object
+private command TestStartCounting
+   create invisible stack "xtaTestCalled"
+   TestSetScript the long id of stack "xtaTestCalled", "global gXtaTestCalled" & return & "function xtaTestCall" & return & \
+         "add 1 to gXtaTestCalled" & return & "return `" & kUserStack & "`" & return & "end xtaTestCall"
+   start using stack "xtaTestCalled"
+   put 0 into gXtaTestCalled
+end TestStartCounting
+
+-- A behavior given as text is read by the engine as the name of an object,
+-- and a call in it is made: when the batch is checked, too. It is taken when
+-- it is a plain reference, to a stack in memory.
+on TestABehaviorGivenAsTextCallsNothing
+   local tStack, tPlan, tCase, tGo, tInner, tText, tDone, tUndone
+   put TestUserStack() into tStack
+   TestStartCounting
+   put the id of button "Go" of card 1 of tStack into tGo
+   put the long id of button "Inner" of card 1 of tStack into tInner
+   repeat for each line tCase in "stack the value of `xtaTestCall()`" & return & "button id 3 of stack the value of `xtaTestCall()`" & return & \
+         "button id 3 of stack `a` of stack the value of `xtaTestCall()`" & return & "stack (xtaTestCall())" & return & "xtaTestCall()" & return & \
+         "button id 3 of stack `xtaTestNotThere`" & return & "stack `/tmp/xtaTestNotThere.livecode`"
+      put tCase into tText
+      replace "`" with "\" & quote in tText
+      put TestPlan("{`changes`:[{`action`:`set`,`object`:" & tGo & ",`properties`:{`behavior`:`" & tText & "`}}]}", tStack) into tPlan
+      TestDiagnostic tPlan["problems"]
+      TestAssert "refused:" && tCase, tPlan["ok"] is false and tPlan["problems"] contains "behavior"
+      put TestPlan("{`changes`:[{`action`:`create`,`kind`:`button`,`name`:`New`,`properties`:{`behavior`:`" & tText & "`}}]}", tStack) into tPlan
+      TestAssert "for a new object, too", tPlan["ok"] is false
+   end repeat
+   TestAssert "and nothing was called" && gXtaTestCalled, gXtaTestCalled is 0
+
+   put tInner into tText
+   replace quote with "\" & quote in tText
+   put xtaBuildApply(TestPlan("{`changes`:[{`action`:`set`,`object`:" & tGo & ",`properties`:{`behavior`:`" & tText & "`}}]}", tStack)) into tDone
+   TestDiagnostic tDone["error"]
+   TestAssert "a long id is taken", tDone["ok"] is true and word 1 to 3 of the behavior of control id tGo of card 1 of tStack is word 1 to 3 of tInner
+   put xtaBuildApply(TestPlan("{`changes`:[{`action`:`set`,`object`:" & tGo & ",`properties`:{`behavior`:``}}]}", tStack)) into tUndone
+   TestAssert "none takes it away", tUndone["ok"] is true and the behavior of control id tGo of card 1 of tStack is empty
+end TestABehaviorGivenAsTextCallsNothing
+
+-- A file keeps the behavior of an object as text, and the name of its
+-- stack can be anything. Set again as it reads, a call in it is made. No
+-- tool makes it, and Undo says what it did not put back.
+on TestABehaviorOfAnOddStackCallsNothing
+   local tFolder, tFile, tStack, tHeld, tCalls, tBytes, tGo, tOther, tWas, tDone, tUndone, tRun, tError
+   put TestShowFolder() into tFolder
+   TestStartShowStandIn
+   TestStartCounting
+   put "a` of stack the value of `xtaTestCall()" into tCalls
+   replace "`" with quote in tCalls
+   put "Z" into tHeld
+   repeat the number of chars of tCalls - 1 times
+      put "z" after tHeld
+   end repeat
+   create invisible stack tHeld
+   create button "Behave" in card 1 of stack tHeld
+   put it into tOther
+   put TestStackWithMarks("xtaTestBehaved") into tStack
+   set the behavior of button "Go" of card "Main" of tStack to tOther
+   put TestFileOf(tStack, tFolder & "/xtaTestBehaved.livecode") into tFile
+   delete stack tHeld
+   put url ("binfile:" & tFile) into tBytes
+   replace tHeld with tCalls in tBytes
+   put tBytes into url ("binfile:" & tFile)
+
+   xtaBuildAllowStackFile tFile
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tDone
+   TestDiagnostic tDone["text"]
+   TestAssert "the stack opens", tDone["ok"] is true and there is a stack "xtaTestBehaved"
+   put the long id of stack "xtaTestBehaved" into tStack
+   put the long id of button "Go" of card "Main" of tStack into tGo
+   put the behavior of tGo into tWas
+   TestDiagnostic tWas
+   try
+      get the long id of tWas
+   catch tError
+   end try
+   TestAssert "(its button's behavior does make the call)", gXtaTestCalled > 0
+   put 0 into gXtaTestCalled
+
+   TestAssert "it is taken for none", xtaBehaviorOf(tGo) is empty
+   get xtaStackOutline(tStack)
+   get xtaObjectText(tGo)
+   put xtaRunPlan(xtaJsonParse(TestJson("{`where`:`stack`,`code`:`send \`mouseUp\` to button \`Go\``}")), tStack) into tRun
+   get xtaRunCode(tRun)
+   TestAssert "reading and running call nothing" && gXtaTestCalled, gXtaTestCalled is 0
+
+   put xtaBuildApply(TestPlan("{`changes`:[{`action`:`set`,`object`:" & the id of tGo & ",`properties`:{`label`:`New`}}]}", tStack)) into tDone
+   put xtaBuildUndo(tDone["entry"], false) into tUndone
+   TestAssert "a change beside it is made and undone", tDone["ok"] is true and tUndone["ok"] is true and the label of tGo is not "New" and the behavior of tGo is tWas
+   put xtaBuildApply(TestPlan("{`changes`:[{`action`:`delete`,`object`:" & the id of button "Far" of card "Other" of tStack & "}]}", tStack)) into tDone
+   put xtaBuildUndo(tDone["entry"], false) into tUndone
+   TestAssert "so is another object deleted", tDone["ok"] is true and tUndone["ok"] is true and there is a button "Far" of card "Other" of tStack
+   put xtaBuildApply(TestPlan("{`changes`:[{`action`:`delete`,`object`:" & the id of tGo & "}]}", tStack)) into tDone
+   put xtaBuildUndo(tDone["entry"], false) into tUndone
+   TestAssert "and itself, with its behavior", tDone["ok"] is true and tUndone["ok"] is true and there is a tGo and the behavior of tGo is tWas
+   TestAssert "none of that called anything" && gXtaTestCalled, gXtaTestCalled is 0
+
+   put xtaBuildApply(TestPlan("{`changes`:[{`action`:`set`,`object`:" & the id of tGo & ",`properties`:{`label`:`New`,`behavior`:``}}]}", tStack)) into tDone
+   TestAssert "it can be taken away", tDone["ok"] is true and the behavior of tGo is empty
+   put xtaBuildUndo(tDone["entry"], false) into tUndone
+   TestDiagnostic tUndone["error"]
+   TestAssert "Undo says that it was not put back", tUndone["error"] contains "the behavior of" and tUndone["error"] contains "was not put back"
+   TestAssert "and puts the rest back", the label of tGo is not "New" and the behavior of tGo is empty
+   TestAssert "nothing was called" && gXtaTestCalled, gXtaTestCalled is 0
+   xtaBuildTestOnlyStackFileRule empty
+   lock messages
+   delete stack "xtaTestBehaved"
+   unlock messages
+   TestDeleteFolder tFolder
+end TestABehaviorOfAnOddStackCallsNothing
+
+-- The engine takes the name of a substack that is a number for its place
+-- among the substacks. A file with one opens all the same, and what cannot
+-- be told of it is not taken for something else.
+on TestAStackWithASubstackNamedByANumberOpens
+   local tFolder, tFile, tStack, tDone, tPlan, tShown
+   put TestShowFolder() into tFolder
+   TestStartShowStandIn
+   put TestStackWithMarks("xtaTestYears") into tStack
+   create invisible stack "xtaTestYear"
+   set the mainStack of stack "xtaTestYear" to "xtaTestYears"
+   set the name of stack "xtaTestYear" of stack "xtaTestYears" to "2024"
+   put TestFileOf(tStack, tFolder & "/xtaTestYears.livecode") into tFile
+   xtaBuildAllowStackFile tFile
+   put xtaOpenStackFile(xtaOpenStackPlan(tFile, empty), false) into tDone
+   TestDiagnostic tDone["text"]
+   TestAssert "it opens", tDone["ok"] is true and tDone["text"] contains ("Its substacks:" && quote & "2024" & quote & ".")
+   TestAssert "whether it is as it opened is not known", xtaStackPrint(tDone["stack"]) is empty
+   put xtaOpenStackPlan("2024", tDone["stack"]) into tPlan
+   TestDiagnostic tPlan["problem"]
+   TestAssert "the substack is not found by its name, which is said", tPlan["stack"] is empty and tPlan["problem"] begins with ("The engine cannot find the stack" && quote & "2024" & quote)
+   put TestShow("stack=2024", tDone["stack"]) into tShown
+   TestAssert "also where it is to be shown", tShown["ok"] is false and tShown["text"] is ("Nothing was shown:" && tPlan["problem"])
+   xtaBuildTestOnlyStackFileRule empty
+   lock messages
+   delete stack "xtaTestYears"
+   unlock messages
+   TestDeleteFolder tFolder
+end TestAStackWithASubstackNamedByANumberOpens

@@ -35,6 +35,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "osspec.h"
 
+#include "engine-host.h"
 #include "globals.h"
 #include "scriptresult.h"
 #include "exec.h"
@@ -46,6 +47,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "socket.h"
 #include "socket_events.h"
+#include "socket_list.h"
 #include "sysunxsocketwatch.h"
 #include "system.h"
 #include "uidc.h"
@@ -154,6 +156,8 @@ protected:
 		MCDeletedObjectsSetup();
 		m_screen = new Screen;
 		MCScreenReplace(m_screen);
+		m_old_host = MCsockets.GetScriptHost();
+		MCsockets.SetScriptHost(MCEngineGetHost());
 		m_owner = new Owner;
 
 		int t_ends[2];
@@ -176,6 +180,7 @@ protected:
 		MCScriptResultFinalize();
 		MCUndoFinalize();
 		MCScreenReplace(m_old_screen);
+		MCsockets.SetScriptHost(m_old_host);
 		MCM_idle = m_old_idle;
 		MCM_socket_closed = m_old_closed;
 		MCM_socket_error = m_old_error;
@@ -294,6 +299,7 @@ protected:
 private:
 	void (*m_old_sigpipe)(int);
 	MCUIDC *m_old_screen;
+	MCScriptHost *m_old_host;
 	MCNameRef m_old_idle, m_old_closed, m_old_error;
 };
 

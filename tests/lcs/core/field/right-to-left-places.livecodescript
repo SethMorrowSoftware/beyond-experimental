@@ -24,14 +24,27 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 --
 -- The numbers depend on the fonts, so they are compared with each other, and with
 -- where the field draws a color that is set behind the letters.
+--
+-- The font of a web standalone has no such letters, and draws the sign for a missing
+-- one in the place of each. So the tests have a font of their own there, with boxes for
+-- the letters of the texts below (tools/ci/tests/thirdparty/fonts/make_fonts.py).
 
-local sWord
+local sWord, sFont
 
 on TestSetup
    repeat with tLetter = 0x05D0 to 0x05D4
       put numToCodepoint(tLetter) after sWord
    end repeat
+   if the platform is "HTML5" then
+      put TestGetEngineRepositoryPath() & "/tools/ci/tests/thirdparty/fonts/oxt-tiny-letters.ttf.fixture" into sFont
+      start using font file sFont
+      if the result is not empty then throw "the font file" && sFont & ":" && the result
+   end if
 end TestSetup
+
+on TestTeardown
+   if sFont is not empty then stop using font file sFont
+end TestTeardown
 
 private command _MakeField pText, pDirection
    -- (with -ui the engine has no fonts)
@@ -43,6 +56,7 @@ private command _MakeField pText, pDirection
    create field "Text"
    set the rect of field "Text" to 20,20,380,160
    set the showBorder of field "Text" to false
+   if sFont is not empty then set the textFont of field "Text" to "Oxt Tiny Letters"
    set the textSize of field "Text" to 24
    set the textDirection of field "Text" to pDirection
    set the text of field "Text" to pText
@@ -189,7 +203,6 @@ end TestRectOfAPicture
 
 on TestClickOnAPicture
    TestSkipIfNot "ui"
-   TestSkipIf "platform", "Web"
 
    local tLeft
    _MakeField sWord & "*" & sWord, "auto"
@@ -210,7 +223,6 @@ end TestClickOnAPicture
 
 on TestClickBesideTheLine
    TestSkipIfNot "ui"
-   TestSkipIf "platform", "Web"
 
    local tLeft, tRight
    _MakeField sWord && "12" && sWord & return & "ab" && sWord, "auto"

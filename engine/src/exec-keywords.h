@@ -26,6 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // if, repeat, switch and try, and how a handler is called.
 
 #include "exec-context.h"
+#include "scriptcalls.h"
 
 struct MCSwitchCase;
 
@@ -48,10 +49,8 @@ void MCKeywordsExecNext(MCExecContext& ctxt);
 void MCKeywordsExecPass(MCExecContext& ctxt);
 void MCKeywordsExecPassAll(MCExecContext& ctxt);
 void MCKeywordsExecThrow(MCExecContext& ctxt, MCStringRef string);
-void MCKeywordsExecResolveCommandOrFunction(MCExecContext& ctxt, MCNameRef p_name, bool is_function, MCHandler*& r_handler);
 bool MCKeywordsExecSetupCommandOrFunction(MCExecContext& ctxt, MCParameter *params, MCContainer *containers, uint2 line, uint2 pos, bool is_function);
 void MCKeywordsExecTeardownCommandOrFunction(MCParameter *params);
-void MCKeywordsExecCommandOrFunction(MCExecContext& ctxt, MCHandler *handler, MCParameter *params, MCNameRef name, uint2 line, uint2 pos, bool platform_message, bool is_function);
 
 ////////////////////////////////////////////////////////////////////////////////
 

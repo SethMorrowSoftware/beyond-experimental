@@ -1,1 +1,1 @@
-- `relayer`, `the number of` and setting the `layer` of an object in a group that several cards share give an error when a function in the statement deletes the card, and `relayer` of a group when a function ungroups it: they crashed (oxt-beyond/beyond-experimental-dev#NNN)
+- `relayer`, `the number of` and setting the `layer` of an object in a group that several cards share give an error when a function in the statement deletes the card, and `relayer` of a group when a function ungroups it: they crashed (oxt-beyond/beyond-experimental-dev#39)

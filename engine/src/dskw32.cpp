@@ -114,7 +114,6 @@ typedef LONG (NTAPI* RtlGetVersionPtr)(OSVERSIONINFOEXW*);
 
 //////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCFiltersUrlEncode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result);
 extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -382,8 +381,6 @@ struct MCWindowsSystemService: public MCWindowsRegistry
     }
 };
 
-// MW-2005-02-22: Make this global for now so it is accesible by socket_io.cpp
-real8 curtime;
 static real8 starttime;
 static DWORD startcount;
 
@@ -521,10 +518,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
             if (newcount < startcount)
                 startcount = newcount;
             else
-            {
-                curtime = starttime + (newcount - startcount) / 1000.0;
-                return curtime;
-            }
+                return starttime + (newcount - startcount) / 1000.0;
         }
         struct _timeb timebuffer;
         _ftime(&timebuffer);

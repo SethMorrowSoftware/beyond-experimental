@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-// OXT-Beyond: the script language with nothing around it, for tests. There is no window,
-// no stack and no event loop, and the engine has not started: SetUp makes all that a
+// OXT-Beyond: the script language with nothing around it, for tests. There is no stack, no
+// screen and no event loop, and the engine has not started: SetUp makes all that a
 // script needs to be compiled and to run, as long as it only works something out
 // (docs/development/script-pipeline.md).
 
@@ -33,6 +33,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "osspec.h"
 
 #include "callstack.h"
+#include "date.h"
 #include "exec-context.h"
 #include "globals.h"
 #include "hndlrlst.h"
@@ -47,7 +48,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <ctype.h>
 
+#include <memory>
 #include <string>
+#include <vector>
 
 inline std::string text_of(MCStringRef p_string)
 {
@@ -83,19 +86,6 @@ public:
 	}
 };
 
-// All that a script asks of the screen: whether the user has stopped it, which is
-// after so many questions here
-class TestScreen : public MCUIDC
-{
-public:
-	Boolean abortkey() override
-	{
-		return questions_left-- == 0;
-	}
-
-	int questions_left = -1;
-};
-
 class ScriptLanguage : public ::testing::Test
 {
 protected:
@@ -105,8 +95,8 @@ protected:
 		X_initialize_names();
 		if (MCsystem == nil)
 			MCS_preinit();
-#if defined(TARGET_PLATFORM_MACOS_X)
-		// (an engine on a Mac makes these when it starts)
+#if defined(_MACOSX)
+		// (an engine on a Mac makes these when it starts, the server too)
 		static uint1 s_upper[256], s_lower[256];
 		for (int i = 0; i < 256; i++)
 		{
@@ -119,27 +109,27 @@ protected:
 			MClowercasingtable = s_lower;
 #endif
 		m_old_screen = MCscreen;
+		MCScreenReplace(nullptr);
 
 		ASSERT_TRUE(MCErrorsInitialize());
 		ASSERT_TRUE(MCScriptResultInitialize());
 		MCGlobalVariablesInitialize();
 		ASSERT_TRUE(MCGlobalVariablesOpen());
+		ASSERT_TRUE(MCDateTimeInitialize());
 		MCCallStackInitialize();
-		m_screen = new TestScreen;
-		MCScreenReplace(m_screen);
 
 		// (an object takes itself out of these when it is deleted)
 		MCUndoInitialize();
 		MCDeletedObjectsSetup();
-		m_object = new TestScript;
+		m_object = make_object();
 	}
 
 	void TearDown() override
 	{
-		delete m_object;
+		m_objects.clear();
 		MCDeletedObjectsTeardown();
 		MCUndoFinalize();
-		delete m_screen;
+		MCDateTimeFinalize();
 		MCGlobalVariablesFinalize();
 		MCScriptResultFinalize();
 		MCErrorsFinalize();
@@ -147,7 +137,14 @@ protected:
 		MCFinalize();
 	}
 
-	// What the script of the object gives for an expression, or its error
+	// An object with a script, for as long as the test runs
+	TestScript *make_object()
+	{
+		m_objects.emplace_back(new TestScript);
+		return m_objects.back().get();
+	}
+
+	// What the script of m_object gives for an expression, or its error
 	std::string value(const char *p_expression)
 	{
 		char t_here;
@@ -177,9 +174,9 @@ protected:
 	}
 
 	TestScript *m_object;
-	TestScreen *m_screen;
 
 private:
+	std::vector<std::unique_ptr<TestScript>> m_objects;
 	MCUIDC *m_old_screen;
 };
 

@@ -34,8 +34,50 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
+// While one of these runs, nobody is there to ask for a file, a process or the time either
 class script_language : public ScriptLanguage
 {
+protected:
+	void SetUp() override
+	{
+		ScriptLanguage::SetUp();
+		m_system = MCsystem;
+		MCsystem = nullptr;
+	}
+
+	void TearDown() override
+	{
+		// (an object that is deleted closes its sockets, and looks at the clock for that)
+		MCsystem = m_system;
+		ScriptLanguage::TearDown();
+	}
+
+private:
+	MCSystemInterface *m_system = nullptr;
+};
+
+// A screen on which the user stops the script when it has asked so many times
+class ScreenOfWhoStops : public MCUIDC
+{
+public:
+	ScreenOfWhoStops(int p_questions)
+		: m_questions(p_questions)
+	{
+		MCScreenReplace(this);
+	}
+
+	~ScreenOfWhoStops() override
+	{
+		MCScreenReplace(nullptr);
+	}
+
+	Boolean abortkey() override
+	{
+		return m_questions-- == 0;
+	}
+
+private:
+	int m_questions;
 };
 
 } // namespace
@@ -71,6 +113,80 @@ TEST_F(script_language, works_out_an_expression)
 	};
 	for (const auto& t_case : s_cases)
 		EXPECT_EQ(value(t_case.expression), t_case.value) << t_case.expression;
+}
+
+TEST_F(script_language, knows_what_a_value_is)
+{
+	static const struct { const char *expression, *value; } s_cases[] =
+	{
+		{ "\"1e3\" is a number", "true" },
+		{ "\"1.5\" is an integer", "false" },
+		{ "\"yes\" is not a boolean", "true" },
+		{ "\"1,2\" is a point", "true" },
+		{ "\"1,2,3\" is a rect", "false" },
+		{ "\"light sea green\" is a color", "true" },
+		{ "\"#20B2A\" is a color", "false" },
+		{ "\"abc\" is not an array", "true" },
+		{ "\"abc\" is an ascii string", "true" },
+		{ "the length of \"a\" is strictly an integer", "true" },
+		{ "\"1\" is strictly an integer", "false" },
+		{ "\"1\" is strictly a string", "true" },
+		{ "(1 / 2) is strictly a real", "true" },
+		{ "(1 is 1) is strictly a boolean", "true" },
+		{ "textEncode(\"a\", \"UTF-8\") is strictly a binary string", "true" },
+		{ "empty is not strictly nothing", "true" },
+		{ "\"1,1\" is within \"0,0,2,2\"", "true" },
+	};
+	for (const auto& t_case : s_cases)
+		EXPECT_EQ(value(t_case.expression), t_case.value) << t_case.expression;
+}
+
+TEST_F(script_language, works_with_arrays)
+{
+	EXPECT_EQ(run(
+		"local a, b, t\n"
+		"put \"x:1,y:2\" into a\n"
+		"split a using comma and \":\"\n"
+		"put 3 into b[\"y\"]\n"
+		"put 4 into b[\"z\"][1]\n"
+		"union a with b\n"
+		"put arrayDecode(arrayEncode(a)) into b\n"
+		"put (a is b) && (a is an array) && the number of elements of b into t\n"
+		"put \"/\" & b[\"y\"] & b[\"z\"][1] && (\"z\" is among the keys of b) after t\n"
+		"delete variable b[\"y\"]\n"
+		"intersect a with b\n"
+		"get the keys of a\n"
+		"sort it\n"
+		"return t & \"/\" & it"), "true true 3/24 true/x\nz");
+	EXPECT_EQ(run(
+		"local a, t\n"
+		"put [3, \"b\", [\"c\"]] into a\n"
+		"repeat for each element e in a\n"
+		"   if e is an array then put e[1] after t else put e after t\n"
+		"end repeat\n"
+		"return t & a[-1][1] & the extents of a"), "3bc1,3");
+}
+
+TEST_F(script_language, finds_patterns)
+{
+	EXPECT_EQ(run(
+		"local x, y, a, b\n"
+		"if not matchText(\"ab12\", \"([a-z]+)([0-9]+)\", x, y) then return \"none\"\n"
+		"if not matchChunk(\"ab12\", \"(b1)\", a, b) then return \"none\"\n"
+		"return y & x & a & b"), "12ab23");
+}
+
+TEST_F(script_language, has_random_numbers)
+{
+	EXPECT_EQ(run(
+		"local t\n"
+		"repeat 100\n"
+		"   get random(6)\n"
+		"   if it is not among the items of \"1,2,3,4,5,6\" then return it\n"
+		"   if any item of \"a,b\" is not among the chars of \"ab\" then return \"any\"\n"
+		"   add it to t\n"
+		"end repeat\n"
+		"return t >= 100 and t <= 600"), "true");
 }
 
 TEST_F(script_language, runs_statements)
@@ -192,7 +308,7 @@ TEST_F(script_language, leaves_the_result_as_the_last_command_left_it)
 
 TEST_F(script_language, knows_whose_script_has_called)
 {
-	TestScript *t_other = new TestScript;
+	TestScript *t_other = make_object();
 	MCExecContext t_caller(t_other, nullptr, nullptr);
 	MCExecContext ctxt(m_object, nullptr, nullptr);
 
@@ -210,12 +326,11 @@ TEST_F(script_language, knows_whose_script_has_called)
 		EXPECT_EQ(MCScriptCaller::Get(), &t_caller);
 	}
 	EXPECT_EQ(MCScriptCaller::Get(), nullptr);
-	delete t_other;
 }
 
 TEST_F(script_language, knows_a_caller_for_every_message)
 {
-	TestScript *t_other = new TestScript;
+	TestScript *t_other = make_object();
 	{
 		// The script that has called, if one has: what an external does to its context
 		// is done to the script
@@ -249,7 +364,6 @@ TEST_F(script_language, knows_a_caller_for_every_message)
 		EXPECT_EQ(&t_next.GetContext(), &ctxt);
 	}
 	EXPECT_EQ(MCScriptCaller::Get(), nullptr);
-	delete t_other;
 }
 
 TEST_F(script_language, keeps_what_goes_wrong_for_others_from_the_script)
@@ -520,7 +634,7 @@ TEST_F(script_language, stops_when_the_user_says_so)
 		"   forever\n"
 		"end test\n"));
 	// (it is asked at each call, of which there are two, and after each turn of a loop)
-	m_screen->questions_left = 5;
+	ScreenOfWhoStops t_screen(5);
 	EXPECT_EQ(value("test()"),
 	          "error "
 	          "488,4,1\n"
@@ -631,6 +745,12 @@ TEST_F(script_language, tells_of_errors_after_what_is_only_tried)
 
 TEST_F(script_language, stops_a_handler_that_calls_itself_without_end)
 {
+#if defined(__SANITIZE_ADDRESS__)
+	// (Each call takes more of the stack then, and it would stop at fewer lines)
+	char t_here;
+	MCCallStackBegin(&t_here);
+	MCCallStackSetRecursionLimit(3 * MCCallStackGetRecursionLimit(), &t_here);
+#endif
 	std::string t_error = run("return test()");
 	EXPECT_EQ(t_error.substr(0, 12), "error 2,0,0\n");
 	// There are no more lines than these, however deep it was

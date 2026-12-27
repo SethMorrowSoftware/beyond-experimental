@@ -23,8 +23,14 @@ constant kBand = 44
 constant kPromptHeight = 72
 constant kSendWidth = 80
 constant kAskHeight = 172
+-- and its question's two lines
+constant kAskTitleHeight = 34
 constant kPillWidth = 92
 constant kActivityHeight = 26
+-- The least width of the provider's menu, and what the model keeps when
+-- the provider's name asks for more
+constant kProviderWidth = 150
+constant kModelWidth = 110
 -- How near its end the conversation is taken to be shown at it (as in the
 -- main stack)
 constant kEndSlack = 8
@@ -51,13 +57,30 @@ on xtawRelayout
    xtawLayout the width of me, the height of me
 end xtawRelayout
 
+-- The main stack has shown the provider: another one's name may need
+-- another width
+on xtawProviderShown
+   if the mode of me is not 0 and the width of button "Provider" of me is not xtawProviderWidth(the width of me) then
+      xtawLayout the width of me, the height of me
+   end if
+end xtawProviderShown
+
+-- How wide the provider's menu is in a window pWidth wide: as wide as its
+-- name and its arrow need, while that leaves the model its room (OpenAI's
+-- name, longer than Anthropic's, was written over the arrow)
+private function xtawProviderWidth pWidth
+   return max(kProviderWidth, min(the formattedWidth of button "Provider" of me + 26, \
+         pWidth - 2 * kEdge - 2 * (72 + kGap) - kGap - kModelWidth))
+end xtawProviderWidth
+
 on closeStack
    dispatch "xtaWindowClosed" to stack kMain
    pass closeStack
 end closeStack
 
 private command xtawLayout pWidth, pHeight
-   local tLeft, tRight, tTop, tBottom, tX, tPanelTop, tAtEnd
+   local tLeft, tRight, tTop, tBottom, tX, tPanelTop, tAtEnd, tAsk, tTitle
+   local tProvider
    put kEdge into tLeft
    put pWidth - kEdge into tRight
    lock screen
@@ -74,10 +97,12 @@ private command xtawLayout pWidth, pHeight
    -- The settings: provider, model, the model list, and the menu of the
    -- rest
    put kBand + 28 into tTop
-   set the rect of button "Provider" of me to tLeft, tTop, tLeft + 150, tTop + kRowHeight
-   set the rect of button "More" of me to tRight - 72, tTop, tRight, tTop + kRowHeight
+   put xtawProviderWidth(pWidth) into tProvider
+   set the rect of button "Provider" of me to tLeft, tTop, tLeft + tProvider, tTop + kRowHeight
+   dispatch "xtaPlaceMenu" to stack kMain with the short name of me, "More", \
+         (tRight - 72) & comma & tTop & comma & tRight & comma & (tTop + kRowHeight)
    set the rect of button "Models" of me to tRight - 72 - kGap - 72, tTop, tRight - 72 - kGap, tTop + kRowHeight
-   set the rect of button "Model" of me to tLeft + 150 + kGap, tTop, tRight - 2 * (72 + kGap), tTop + kRowHeight
+   set the rect of button "Model" of me to tLeft + tProvider + kGap, tTop, tRight - 2 * (72 + kGap), tTop + kRowHeight
    put tTop + kRowHeight + kGap into tPanelTop
 
    -- Bottom up: the footer, the prompt and Send, then the row of actions
@@ -98,10 +123,12 @@ private command xtawLayout pWidth, pHeight
    -- The bar that asks the user, while it is shown: what is asked, the
    -- details, and the answers, the one that says yes at the right
    if the visible of graphic "AskPanel" of me then
-      set the rect of graphic "AskPanel" of me to tLeft, tBottom - kAskHeight, tRight, tBottom
-      put tBottom - kAskHeight into tTop
-      set the rect of field "AskTitle" of me to tLeft + 12, tTop + 10, tRight - 12, tTop + 44
-      set the rect of field "AskDetail" of me to tLeft + 12, tTop + 48, tRight - 12, tBottom - 12 - kRowHeight - kGap
+      put xtawAskHeight(tRight - tLeft, tBottom - tPanelTop) into tAsk
+      set the rect of graphic "AskPanel" of me to tLeft, tBottom - tAsk, tRight, tBottom
+      put tBottom - tAsk into tTop
+      put xtawAskTitleHeight(tRight - tLeft) into tTitle
+      set the rect of field "AskTitle" of me to tLeft + 12, tTop + 10, tRight - 12, tTop + 10 + tTitle
+      set the rect of field "AskDetail" of me to tLeft + 12, tTop + 14 + tTitle, tRight - 12, tBottom - 12 - kRowHeight - kGap
       put tRight - 12 into tX
       set the rect of button "AskYes" of me to tX - 90, tBottom - 12 - kRowHeight, tX, tBottom - 12
       put tX - 90 - kGap into tX
@@ -110,7 +137,7 @@ private command xtawLayout pWidth, pHeight
          put tX - 160 - kGap into tX
       end if
       set the rect of button "AskNo" of me to tX - 110, tBottom - 12 - kRowHeight, tX, tBottom - 12
-      put tBottom - kAskHeight - kGap into tBottom
+      put tBottom - tAsk - kGap into tBottom
    end if
 
    -- The conversation takes the rest, on its panel; while the assistant
@@ -139,6 +166,37 @@ private command xtawLayout pWidth, pHeight
    end if
    unlock screen
 end xtawLayout
+
+-- How tall the bar that asks the user is, pWidth wide with pRoom above the
+-- prompt: tall enough to show its details without scrolling, so that what
+-- changes in a script can be read before it is applied, but never more than
+-- two thirds of the room (what led to it is above), and never less than
+-- kAskHeight.
+private function xtawAskHeight pWidth, pRoom
+   local tHeight, tOld, tTitle
+   lock messages
+   put the width of field "AskDetail" of me into tOld
+   if tOld is not pWidth - 24 then
+      set the width of field "AskDetail" of me to pWidth - 24
+   end if
+   put xtawAskTitleHeight(pWidth) into tTitle
+   put the formattedHeight of field "AskDetail" of me + 14 + tTitle + 12 + kRowHeight + kGap + 2 into tHeight
+   unlock messages
+   return max(kAskHeight + tTitle - kAskTitleHeight, min(tHeight, pRoom * 2 div 3))
+end xtawAskHeight
+
+-- How tall the bar's question is, in a bar pWidth wide: one that names a
+-- script or a file takes two or three lines, and all of it is to be read
+private function xtawAskTitleHeight pWidth
+   local tHeight
+   lock messages
+   if the width of field "AskTitle" of me is not pWidth - 24 then
+      set the width of field "AskTitle" of me to pWidth - 24
+   end if
+   put the formattedHeight of field "AskTitle" of me into tHeight
+   unlock messages
+   return max(kAskTitleHeight, min(tHeight, 3 * kAskTitleHeight))
+end xtawAskTitleHeight
 
 -- Scrolls the conversation to its end, and returns its scroll there: the
 -- engine keeps a field's vScroll within what there is to scroll
@@ -286,12 +344,17 @@ private command xtawPromptLeft
    end if
 end xtawPromptLeft
 
--- Escape stops the assistant while it answers
+-- Escape stops the assistant while it answers. With a menu of the window
+-- open it closes the menu alone, as the engine does with a key that no
+-- script keeps
 on escapeKey
-   dispatch "xtaEscape" to stack kMain
-   if the result is not true then
-      pass escapeKey
+   if word 1 of the target is not "button" or the menuButton is empty then
+      dispatch "xtaEscape" to stack kMain
+      if the result is true then
+         exit escapeKey
+      end if
    end if
+   pass escapeKey
 end escapeKey
 
 -- Return starts a new line in the prompt; Command-Return (Control-Return on

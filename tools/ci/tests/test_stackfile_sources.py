@@ -34,9 +34,9 @@ SOURCES = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), 
 
 # What is in a stack file and has a source file of its own beside the objects'
 VALUES = {
+    'array-legacy.cpp': 'arrays, as the formats before 7.0 have them',
     'bitmapeffect.cpp': 'shadows and glows',
     'fonttable.cpp': 'the table of the fonts, which is made anew each time a stack is saved',
-    'foundation-legacy.cpp': 'arrays, as the formats before 7.0 have them',
     'gradient.cpp': 'gradients',
     'pickle.cpp': 'objects and styled text on the clipboard, which are the same as in a file',
 }

@@ -42,6 +42,12 @@ bool MCMemoryResizeArray(uindex_t new_count, size_t size, void*& x, uindex_t& x_
     x = t; x_count = new_count;
     return true;
 }
+bool MCMemoryExtendArray(uindex_t new_count, size_t size, void*& x, uindex_t& x_count, uindex_t& x_room)
+{
+    if (!MCMemoryResizeArray(new_count, size, x, x_count)) return false;
+    x_room = new_count;
+    return true;
+}
 void MCMemoryDeleteArray(void *p) { free(p); }
 /* Text is the platform's, and not what this program is for. */
 MCGFloat __MCGContextMeasurePlatformText(MCGContextRef, const unichar_t *, uindex_t, const MCGFont &, const MCGAffineTransform &) { return 0; }

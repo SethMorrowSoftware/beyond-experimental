@@ -53,9 +53,10 @@ class StackSize
     
     // Whether the stack is to get another size, as its view has the size p_width
     // by p_height in a window of p_window_width by p_window_height. p_keyboard:
-    // the keyboard shows. p_by_insets: that is what the window's insets say; any
-    // other window is measured (Engine.keyboardIsVisible), and may be told of a
-    // keyboard too late.
+    // the keyboard shows, and takes nobody knows how much of that height.
+    // p_by_insets: that is what the window's insets say, as they do from Android
+    // 11 on; before that the window is measured (Engine.keyboardIsVisible), and
+    // may be told of a keyboard too late.
     boolean changes(int p_width, int p_height, int p_window_width, int p_window_height,
                     boolean p_keyboard, boolean p_by_insets)
     {
@@ -73,22 +74,26 @@ class StackSize
             (!p_keyboard || p_by_insets || p_window_height > m_window_height))
             return true;
         
+        // The view is never higher than the stack because of a keyboard, so what was
+        // taken for the height without it was too low. (A keyboard can be said to
+        // show when its window is made anew for another screen and takes nothing: no
+        // other size of the view comes when it has gone.)
+        if (p_height > m_height)
+            return true;
+        
         if (p_keyboard || p_height == m_height)
             return false;
         
-        // The bars of the system came, went or changed their size. (A lower
+        // The bars of the system came, went or changed their size, as they also
+        // do a moment after a foldable is opened or closed. (A lower
         // stack may again be the work of a keyboard that is on its way.)
-        return p_by_insets || p_height > m_height || m_guessed;
+        return p_by_insets || m_guessed;
     }
     
-    // The height that the stack has without the keyboard, which shows.
-    // p_keyboard_height is what it takes of the stack's view, or -1 where nothing
-    // says so.
-    int heightWithoutKeyboard(int p_height, int p_window_height, int p_keyboard_height)
+    // The height that the stack has without the keyboard, which shows, where
+    // nothing says how much that takes of the stack's view.
+    int heightWithoutKeyboard(int p_height, int p_window_height)
     {
-        if (p_keyboard_height >= 0)
-            return p_height + p_keyboard_height;
-        
         return Math.max(p_height, p_window_height - (m_window_height - m_height));
     }
     

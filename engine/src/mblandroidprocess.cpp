@@ -34,9 +34,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // OXT-Beyond: gettimeofday, from where POSIX puts it
 #include <sys/time.h>
 
-// MM-2015-06-08: [[ MobileSockets ]] curtime global is required by socket_io.cpp
-real8 curtime;
-
 ////////////////////////////////////////////////////////////////////////////////
 
 uint32_t MCAndroidSystem::GetProcessId(void)
@@ -85,11 +82,9 @@ bool MCAndroidSystem::GetEnv(MCStringRef p_name, MCStringRef& r_value)
 
 real64_t MCAndroidSystem::GetCurrentTime(void)
 {
-    // MM-2015-06-08: [[ MobileSockets ]] Store the current time globally, required by socket_io.cpp
 	struct timeval tv;
 	gettimeofday(&tv, NULL);
-	curtime = tv . tv_sec + tv . tv_usec / 1000000.0;
-    return curtime;
+    return tv . tv_sec + tv . tv_usec / 1000000.0;
 }
 
 void MCAndroidSystem::Alarm(real64_t p_when)

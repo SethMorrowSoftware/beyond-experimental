@@ -66,8 +66,15 @@ on TestReadAtUntil
    put the result into tSaid
    TestAssertIs "at the end there is nothing", it, empty
    TestAssertIs "and it says so", tSaid, "eof"
+   -- (on a desktop a file that is only read is in memory as a whole, which has no such place;
+   -- on Android and in a browser it is read piece by piece, and nothing more comes from there)
    read from file tFile at 100 until return
-   TestAssertIs "behind the end", the result, "error seeking in file"
+   put the result into tSaid
+   if the platform is among the items of "android,HTML5" then
+      TestAssertIs "behind the end", tSaid, "eof"
+   else
+      TestAssertIs "behind the end", tSaid, "error seeking in file"
+   end if
    close file tFile
 end TestReadAtUntil
 

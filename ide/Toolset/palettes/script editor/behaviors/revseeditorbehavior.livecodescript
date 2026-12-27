@@ -208,6 +208,10 @@ end reapplyPreferences
 
 local sLastSelections
 
+# OXT-Beyond: where the caret of a script goes when the user comes back to it, by object, after the script was loaded
+# again while the keyboard was elsewhere (scriptReload)
+local sReselect
+
 # Description
 #   Saves the script editor context of the current object as metadata on that object.
 #   The context includes such information as vscroll and selected chunk. For selections,
@@ -220,6 +224,7 @@ private command contextSave
    if the long id of the focusedObject is the long id of field "Script" of me then
       get the selectedChunk
       put word 2 of it & comma & word 4 of it into sLastSelections[getObjectID()]
+      delete variable sReselect[getObjectID()]
       revMetadataSet getObjectID(), "general", "scripteditorselection", word 4 of it
    end if
 end contextSave
@@ -229,6 +234,7 @@ end contextSave
 private command contextLoad
    local tSelection
    
+   delete variable sReselect[getObjectID()]
    if sLastSelections[getObjectID()] is not empty then
       # If there is a last selection stored in memory, this means the user has previously opened this object
       # and is just changing tabs. In this case we remember the entire selection.
@@ -413,6 +419,132 @@ command setObject pObjectId, pDontSendCallbacks
       seSendCallbacks getObjectID(), the name of stack (revTargetStack(the long id of me))
    end if
 end setObject
+
+# Parameters
+#   pObject : the rugged id of an object whose script is edited
+# Description
+#   OXT-Beyond: Shows the script pObject has now, after something else than this script editor set it. The caller
+#   (revSEReloadTargetObject) has seen that no unapplied changes are lost by it. The keyboard stays where it is, the
+#   script stays scrolled as far as it was, and what was selected in it, or the caret, stays at the same text: setting
+#   the whole text takes the caret to its end, where the next key would go.
+command scriptReload pObject
+   local tScript, tOldScript
+   put the script of pObject into tScript
+   
+   # The text as the editor last had it, for a tab that is not in front, or that was left and came back to
+   scriptGetCache pObject
+   put the result into tOldScript
+   clearCache pObject, true
+   textForgetUndo pObject
+   
+   if pObject is not getObjectID() then
+      if tOldScript is not empty and sLastSelections[pObject] is not empty then
+         put scriptSelectionMoved(sLastSelections[pObject], tOldScript, tScript) into sLastSelections[pObject]
+      end if
+      exit scriptReload
+   end if
+   
+   lock screen
+   local tScroll, tSelection, tFocused
+   put the vScroll of field "Script" of me into tScroll
+   put the text of field "Script" of me into tOldScript
+   put false into tFocused
+   if the focusedObject is not empty then
+      put the long id of the focusedObject is the long id of field "Script" of me into tFocused
+   end if
+   if tFocused then
+      get the selectedChunk
+      put word 2 of it & comma & word 4 of it into tSelection
+   else
+      # (sLastSelections has none when the keyboard went to another window: contextSave asks where it is)
+      getLastSelectedChunk
+      put the result into tSelection
+      if tSelection is empty then
+         put sLastSelections[pObject] into tSelection
+      end if
+   end if
+   
+   textSetScriptRaw tScript
+   
+   if item 1 of tSelection is a number and item 2 of tSelection is a number then
+      put scriptSelectionMoved(tSelection, tOldScript, tScript) into tSelection
+      put tSelection into sLastSelections[pObject]
+      setLastSelectedChunk tSelection
+      if tFocused then
+         lock messages
+         select char (item 1 of tSelection) to (item 2 of tSelection) of field "Script" of me
+         unlock messages
+      else
+         # Selecting would take the keyboard from where it is: it is done once the user is back (openField)
+         put tSelection into sReselect[pObject]
+      end if
+   end if
+   set the vScroll of field "Script" of me to tScroll
+   
+   send "updateCompilationErrors" to group "Gutter" of me
+   selectionUpdate
+   unlock screen
+end scriptReload
+
+# Parameters
+#   pSelection : the first and the last char selected in pOld ("5,4" for the caret after char 4)
+# Description
+#   OXT-Beyond: Where the same text is in pNew: what is before the first difference between the two stays, what is after
+#   the last one moves with it, and what is between them goes to where that begins.
+function scriptSelectionMoved pSelection, pOld, pNew
+   local tOldLength, tNewLength, tHead, tTail, tLow, tHigh, tMiddle, tFrom, tTo
+   set the caseSensitive to true
+   put the number of chars of pOld into tOldLength
+   put the number of chars of pNew into tNewLength
+   
+   # How many chars the two have in common at the start, and after those at the end
+   put 0 into tLow
+   put min(tOldLength, tNewLength) into tHigh
+   repeat while tLow < tHigh
+      put (tLow + tHigh + 1) div 2 into tMiddle
+      if char 1 to tMiddle of pOld is char 1 to tMiddle of pNew then
+         put tMiddle into tLow
+      else
+         put tMiddle - 1 into tHigh
+      end if
+   end repeat
+   put tLow into tHead
+   put 0 into tLow
+   put min(tOldLength, tNewLength) - tHead into tHigh
+   repeat while tLow < tHigh
+      put (tLow + tHigh + 1) div 2 into tMiddle
+      if char (0 - tMiddle) to -1 of pOld is char (0 - tMiddle) to -1 of pNew then
+         put tMiddle into tLow
+      else
+         put tMiddle - 1 into tHigh
+      end if
+   end repeat
+   put tLow into tTail
+   
+   # (each end as the number of chars before it)
+   put item 1 of pSelection - 1 into tFrom
+   put item 2 of pSelection into tTo
+   repeat for each item tMiddle in "from,to"
+      if tMiddle is "from" then
+         get tFrom
+      else
+         get tTo
+      end if
+      if it > tHead then
+         if it >= tOldLength - tTail then
+            add tNewLength - tOldLength to it
+         else
+            put tHead into it
+         end if
+      end if
+      if tMiddle is "from" then
+         put it into tFrom
+      else
+         put it into tTo
+      end if
+   end repeat
+   return (tFrom + 1) & comma & tTo
+end scriptSelectionMoved
 
 # Description
 #   Reverts the script of the current object to the last applied version
@@ -1301,6 +1433,26 @@ end goMatchingDefinition
 private function getDisambiguatorObject
    return the long id of stack "revSEDisambiguator"
 end getDisambiguatorObject
+
+on openField
+   -- OXT-Beyond: the script was loaded again while the keyboard was elsewhere. The caret goes back to the text it was at,
+   -- and the script stays scrolled as it is (a click that gives the field the keyboard is still to find its line).
+   local tSelection, tScroll
+   if the short name of the target is "Script" and getObjectID() is not empty then
+      put sReselect[getObjectID()] into tSelection
+      if tSelection is not empty then
+         delete variable sReselect[getObjectID()]
+         lock screen
+         lock messages
+         put the vScroll of field "Script" of me into tScroll
+         select char (item 1 of tSelection) to (item 2 of tSelection) of field "Script" of me
+         set the vScroll of field "Script" of me to tScroll
+         unlock messages
+         unlock screen
+      end if
+   end if
+   pass openField
+end openField
 
 on exitField
    -- OK-2008-07-10 : Check that an object is loaded before attemping to save context,

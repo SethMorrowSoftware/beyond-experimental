@@ -35,9 +35,11 @@ part      what one part (as engine-sources.gypi names it: "System") uses of the
           others, name by name.
 check     fails when a file that engine-links-baseline.json has on the ground
           needs something of the knot again. A file that has come to the
-          ground since is good news: it is named, and does not fail.
-update    writes that list again. A file that leaves it is a decision, so say
-          why in the pull request.
+          ground since is good news: it is named, and does not fail. The
+          Linux builds of .github/workflows run it.
+update    writes that list again, and names what has come to it and what has
+          left it. A file that leaves it is a decision, so say why in the
+          pull request.
 
 --build is the folder that make ran in (build-linux-x86_64/livecode). The
 objects are the standalone engine's; another product's are named with --targets.
@@ -318,24 +320,27 @@ def main(argv=None):
             else:
                 sys.stdout.write(text)
             return 0
-        if args.command == 'update':
+        updates = args.command == 'update'
+        baseline = {'ground': []}
+        if not updates or os.path.exists(BASELINE):
+            with open(BASELINE) as f:
+                baseline = json.load(f)
+        new, come = compare(result, baseline)
+        if updates:
             with open(BASELINE, 'w') as f:
                 json.dump({'ground': result['ground']}, f, indent=1)
                 f.write('\n')
-            return 0
-        with open(BASELINE) as f:
-            new, come = compare(result, json.load(f))
     except (LinksError, OSError) as e:
         print('error: %s' % e, file=sys.stderr)
         return 2
     print('%d of %d files stand on the ground; the knot has %d' % (
         len(result['ground']), len(result['uses']), len(result['knot'])))
     for name in come:
-        print('on the ground now, and may go in the baseline (update): ' + name)
+        print(('on the ground now: ' if updates else 'on the ground now, and may go in the baseline (update): ') + name)
     names = readable(set(symbol for _, _, symbol in new))
     for name, other, symbol in new:
         print('NEW %s stood on the ground, and uses %s of %s' % (name, names[symbol], other))
-    return 1 if new else 0
+    return 1 if new and not updates else 0
 
 
 if __name__ == '__main__':

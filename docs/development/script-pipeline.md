@@ -18,7 +18,7 @@ cannot go on naming what has moved.
 | 3 | Compile | an object's script, when its first message comes | a list of handlers, each a tree of statements and expressions | `hndlrlst.cpp`, `handler.cpp`, `scriptpt.cpp` |
 | 4 | Run | a handler and its parameters | how it ended | `handler.cpp`, `exec-keywords.cpp` |
 | 5 | Work out | an expression | a value | `express.h`, `operator.cpp`, `exec.cpp` |
-| 6 | Call | the name of a handler and parameters | station 2 again, one level deeper | `keywords.cpp`, `exec-keywords.cpp` |
+| 6 | Call | the name of a handler and parameters | station 2 again, one level deeper | `keywords.cpp`, `exec-keywords.cpp`, `scriptcalls.cpp` |
 | 7 | Result | `return`, or an error | `the result`, `it`, or a list of errors | `exec.cpp`, `mcerror.cpp`, `uncaughterror.cpp` |
 
 One thread runs all scripts. A script that waits (`wait`, `answer`, `go` with a
@@ -178,14 +178,14 @@ script is read, `MCScriptPoint::istoodeep` (`scriptpt.h`), and it is an error if
 
 `MCComref` and `MCFuncref` (`keywords.h`), for a command and for a function, work out
 the parameters, `MCKeywordsExecSetupCommandOrFunction` (`exec-keywords.cpp`), and
-call: `MCKeywordsExecCommandOrFunction` (`exec-keywords.cpp`).
+call: `MCKeywordsExecCommandOrFunction` (`scriptcalls.cpp`).
 
 - A private handler of the same script is called at once. Everything else goes the
   message path, from the object whose script calls.
 - A parameter with an `@` is given as the variable itself, or as an element of an
   array. All others are given as values.
-- The user can stop scripts at each call and in each turn of a loop: the screen's
-  `abortkey` (`uidc.h`).
+- The user can stop scripts at each call and in each turn of a loop:
+  `MCScriptsAreStoppedByUser` (`scriptflow.h`).
 - `MCScriptContexts` (`scriptcontexts.h`) lists the handlers that wait for one that they
   have called, for `the executionContexts`, `do ... in caller` and the debugger.
 - `MCScriptCaller` (`scriptcontexts.h`) says whose script has called, for what is not told
@@ -281,10 +281,11 @@ test.
 ## A script with nothing around it
 
 `engine/test/test_script_language.cpp` compiles and runs scripts in a program that
-has no window, no stack and no event loop, and in which the engine has not started.
-`SetUp` in `engine/test/script_language.h` is the whole list of what the language
-needs to work something out. If a change to the language makes that list longer, look
-for another way: what pure language needs should get less.
+has no stack, no screen and no event loop, and in which the engine has not started.
+Nobody is there who could be asked for a file, a process or the time. `SetUp` in
+`engine/test/script_language.h` is the whole list of what the language needs to work
+something out. If a change to the language makes that list longer, look for another way:
+what pure language needs should get less.
 
 `engine/test/test_damaged_scripts.cpp` gives the compiler scripts that are damaged at
 random, in the same way. It has to compile each or to say what is wrong with it, and
@@ -293,12 +294,38 @@ may not crash. Every night it gets millions (`tools/ci/fuzz_script.py`).
 ## What its files may include
 
 `LANGUAGE` in `tools/ci/tests/engine_map.py` names the files of the language: the
-script compiler, handlers and their variables, commands and expressions, values,
-errors, and the functions for numbers, text, arrays, lists and dates. They may
-include each other, and what every part of the engine may include (`SHARED`, there
-too). Each time that one of them includes something else, such as `stack.h`, stands in
-`tools/ci/tests/engine-map-baseline.json` under `language`. That list can become
-shorter; a pull request that makes it longer does not pass.
+script compiler, handlers and their variables, loops and the like, expressions, values,
+errors, and the functions for numbers, text, patterns, arrays, lists, dates and colors.
+They may include each other, and what every part of the engine may include (`SHARED`,
+there too).
+
+They include nothing else of the engine. A pull request in which one of them includes
+`stack.h`, for example, does not pass.
+
+What the language has to know of the rest of the engine, it asks through a header that has
+this question and nothing more. The header is the language's. The answer is in a file
+that is not:
+
+| What it asks | Header | Who answers |
+| --- | --- | --- |
+| what to make of a word that is a command, a function, an operator or a property | `newobj.h` | `newobj.cpp` |
+| to run what a call names | `scriptcalls.h` | `scriptcalls.cpp` |
+| what the object is like whose script runs, and its behavior's variables | `scriptobject.h` | `scriptobject.cpp` |
+| whether the user stops the script | `scriptflow.h` | `uidc.cpp` |
+| to do what a statement has left for later | `actions.h` | `globals.cpp` |
+| to stop at a breakpoint, a step or an error | `scriptdebugger.h` | `debug.cpp` |
+| what scripts have set for all scripts, such as `the explicitVariables` | `engine-settings.h` | `exec-engine.cpp` |
+| what is on the clipboard, for `is among the keys of` | `clipboard-keys.h` | `exec-pasteboard.cpp` |
+
+If a change to the language needs something new from there, add the question to one of
+these, or make a header for it, and say in it what is asked and why. Two things to look
+at:
+
+- What is asked after every statement is in the header itself, as in `actions.h`, so that
+  it takes next to no time when there is nothing to do.
+- What waits on the stack while a handler runs that is called takes a part of it for each
+  level, and `the recursionLimit` counts that. So the whole call is on the other side in
+  `scriptcalls.h`, with nothing in between.
 
 A file that only has to remember an object, and to know whether it is still there,
 includes `objecthandle.h`, not `object.h`: it does not have to know what a button is.

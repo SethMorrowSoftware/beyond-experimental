@@ -33,14 +33,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "handler.h"
 #include "keywords.h"
 #include "mcerror.h"
+#include "mcstring.h"
 #include "util.h"
 #include "newobj.h"
-#include "cmds.h"
 #include "variable.h"
-#include "object.h"
 #include "param.h"
 
-#include "globals.h"
 #include "scriptresult.h"
 #include "engine-settings.h"
 
@@ -507,7 +505,7 @@ Parse_stat MCIf::parse(MCScriptPoint &sp)
 					if (type == ST_ID)
 						newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
 					else if (type == ST_DATA)
-						newstatement = new (nothrow) MCEcho;
+						newstatement = MCN_new_statement(S_ECHO);
 					else
 					{
 						sp.adderror(PE_IF_NOTCOMMAND);
@@ -931,7 +929,7 @@ Parse_stat MCRepeat::parse(MCScriptPoint &sp)
 		{
 		case PS_NORMAL:
 			if (type == ST_DATA)
-				newstatement = new (nothrow) MCEcho;
+				newstatement = MCN_new_statement(S_ECHO);
 			else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 			{
 				if (type == ST_ID)
@@ -1201,7 +1199,7 @@ Parse_stat MCSwitch::parse(MCScriptPoint &sp)
 		{
 		case PS_NORMAL:
 			if (type == ST_DATA)
-				newstatement = new (nothrow) MCEcho;
+				newstatement = MCN_new_statement(S_ECHO);
 			else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 			{
 				if (type == ST_ID)
@@ -1357,7 +1355,7 @@ Parse_stat MCTry::parse(MCScriptPoint &sp)
 		{
 		case PS_NORMAL:
 			if (type == ST_DATA)
-				newstatement = new (nothrow) MCEcho;
+				newstatement = MCN_new_statement(S_ECHO);
 			else if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
 			{
 				if (type == ST_ID)

@@ -142,7 +142,7 @@ bool MCHookForEach(MCHookType type, MCHookForEachCallback callback, void *contex
 //  GLOBAL HANDLERS
 //
 
-bool MCIsGlobalHandler(MCNameRef name);
+// (Whether there is one is asked in scriptcalls.h)
 bool MCRunGlobalHandler(MCNameRef message, MCParameter *parameters, Exec_stat& r_result);
 
 ////////////////////////////////////////////////////////////////////////////////

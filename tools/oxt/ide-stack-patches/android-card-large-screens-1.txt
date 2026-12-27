@@ -17,9 +17,9 @@
 # row, which it belongs to, is full (its menu ends at 342 and needs that
 # width for "Portrait Upside-Down"), so the box goes to the row above it,
 # as In App Purchasing has its box beside its title: right of the words
-# "User Interface Options" and in their middle, above the line below them,
-# and ending where that line does (343) for its words (131 wide in Linux's
-# font). Its tooltip says what it does.
+# "User Interface Options" (which end at 160) and in their middle, above
+# the line below them, and ending where that line does (343), with room for
+# its words (135 wide in Linux's font). Its tooltip says what it does.
 file: Toolset/palettes/standalone settings/revstandalonesettings.8.rev
 object: button "Android x86_64" of group "Android Targets" of card "Android"
 clone: Fill Large Screens
@@ -29,4 +29,4 @@ to: Fill large screens
 property: toolTip
 to: On tablets and open foldables with Android 16 and newer, fill the screen in every position; for a stack that is laid out for every size (resizeStack)
 property: rect
-to: 211,493,346,513
+to: 203,493,343,513

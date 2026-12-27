@@ -334,6 +334,106 @@ on TestBytesThatAreNoUtf8
          "[A][<FFFD>]eof[]eof [A<FFFD>]eof [A]eof"
 end TestBytesThatAreNoUtf8
 
+-- What is read to see where a char ends goes back as the bytes that it was. (It went back
+-- as the sign that it was read as, which has three. What had been read before then came
+-- again, and a script that read such a file a char at a time never came to its end.)
+private command __AssertCharsRead pWhat, pEncoding, pHex, pReads
+   local tTimes
+   set the itemDelimiter to "["
+   put the number of items of pReads - 1 into tTimes
+   TestAssertIs pEncoding & "," && pWhat & ":" && pHex, \
+         __ReadBytes(__Bytes(pHex), pEncoding, "for 1 char", tTimes), pReads
+end __AssertCharsRead
+
+on TestCharsOfDamagedUtf8
+   __AssertCharsRead "a first byte twice", "UTF-8", "61C3C3A962", "[a][<FFFD>][<E9>][b][]eof"
+   __AssertCharsRead "only first bytes", "UTF-8", "C3C3C3", "[<FFFD>][<FFFD>][<FFFD>][]eof"
+   __AssertCharsRead "five bytes of six", "UTF-8", "61FC84848484C3A962", \
+         "[a][<FFFD>][<E9>][b][]eof"
+   __AssertCharsRead "it ends in a letter", "UTF-8", "61E282", "[a][<FFFD>][]eof"
+   __AssertCharsRead "two bytes for what needs one", "UTF-8", "61C08062", "[a][<0>][b][]eof"
+   __AssertCharsRead "the first half of a pair", "UTF-8", "61EDA0BD62", "[a][<D83D>][b][]eof"
+   __AssertCharsRead "a pair as two letters", "UTF-8", "61EDA0BDEDB88062", \
+         "[a][<1F600>][b][]eof"
+   __AssertCharsRead "a number that is too high", "UTF-8", "61F490808062", \
+         "[a][<DC00><DC00>][b][]eof"
+end TestCharsOfDamagedUtf8
+
+on TestCharsOfDamagedUtf16And32
+   __AssertCharsRead "the first half of a pair", "UTF-16LE", "61003DD862006300", \
+         "[a][<D83D>][b][c][]eof"
+   __AssertCharsRead "the first half of a pair", "UTF-16BE", "0061D83D00620063", \
+         "[a][<D83D>][b][c][]eof"
+   __AssertCharsRead "the second half", "UTF-16LE", "610000DE6200", "[a][<DE00>][b][]eof"
+   __AssertCharsRead "the first half of a pair", "UTF-32LE", "610000003DD8000062000000", \
+         "[a][<D83D>][b][]eof"
+   __AssertCharsRead "the first half of a pair", "UTF-32BE", "000000610000D83D00000062", \
+         "[a][<D83D>][b][]eof"
+   __AssertCharsRead "a number that is too high", "UTF-32LE", "61000000FFFFFFFF62000000", \
+         "[a][<D7BF><DFFF>][b][]eof"
+   -- (The bytes that are missing are zeros)
+   __AssertCharsRead "it ends in a letter", "UTF-16LE", "6100620063", "[a][b][c][]eof"
+   __AssertCharsRead "it ends in a letter", "UTF-32LE", "61000000620000006300", "[a][b][c][]eof"
+end TestCharsOfDamagedUtf16And32
+
+on TestSeveralCharsOfDamagedText
+   TestAssertIs "two at a time", __ReadBytes(__Bytes("61C3C3A962"), "UTF-8", "for 2 chars", 3), \
+         "[a<FFFD>][<E9>b][]eof"
+   TestAssertIs "more than there are", \
+         __ReadBytes(__Bytes("61C3C3A962"), "UTF-8", "for 9 chars", 2), "[a<FFFD><E9>b]eof[]eof"
+end TestSeveralCharsOfDamagedText
+
+-- A char, and then the rest in another way: that began with a char that had been read
+on TestOtherReadsAfterDamagedText
+   local tFile, tHow, tRead, tResult, tSaid
+   put sFolder & "/damaged.txt" into tFile
+   put __Bytes("61C3C3A962") into url ("binfile:" & tFile)
+   repeat for each item tHow in "for 1 line,for 1 word,for 1 codepoint,until eof"
+      open file tFile for "UTF-8" text read
+      read from file tFile for 1 char
+      put it into tRead
+      do "read from file tFile" && tHow & return & "put the result into tResult"
+      put tHow & ": [" & __Spelled(tRead) & "][" & __Spelled(it) & "]" & tResult & return after tSaid
+      close file tFile
+   end repeat
+   TestAssertIs "a char and then", tSaid, \
+         "for 1 line: [a][<FFFD><E9>b]eof" & return & "for 1 word: [a][<FFFD><E9>b]eof" & return & \
+         "for 1 codepoint: [a][<FFFD>]" & return & "until eof: [a][<E9>b]eof" & return
+end TestOtherReadsAfterDamagedText
+
+-- What is written goes behind the last char that was read. (It went over the first one.)
+on TestWritingAfterDamagedText
+   local tFile, tHex
+   put sFolder & "/damaged.txt" into tFile
+   put __Bytes("6162C3C3A96263") into url ("binfile:" & tFile)
+   open file tFile for "UTF-8" text update
+   read from file tFile for 1 char
+   read from file tFile for 1 char
+   write "X" to file tFile
+   close file tFile
+   get binaryDecode("H*", url ("binfile:" & tFile), tHex)
+   TestAssertIs "the bytes of the file", toUpper(tHex), "616258C3A96263"
+end TestWritingAfterDamagedText
+
+-- What comes after the first half of a pair is read to see if it is the second. When the
+-- first half was all that was looked for, that letter was lost.
+on TestUntilHalfOfAPair
+   local tFile, tHalf, tWhat, tSaid
+   put sFolder & "/damaged.txt" into tFile
+   put numToCodepoint(0xD83D) into tHalf
+   repeat for each item tWhat in "UTF-8 61EDA0BD6263,UTF-16LE 61003DD862006300," & \
+         "UTF-16BE 0061D83D00620063,UTF-32LE 610000003DD800006200000063000000"
+      put __Bytes(word 2 of tWhat) into url ("binfile:" & tFile)
+      open file tFile for (word 1 of tWhat) text read
+      read from file tFile until tHalf
+      put "[" & __Spelled(it) & "]" into tSaid
+      read from file tFile until eof
+      put "[" & __Spelled(it) & "]" after tSaid
+      close file tFile
+      TestAssertIs tWhat, tSaid, "[a<D83D>][bc]"
+   end repeat
+end TestUntilHalfOfAPair
+
 -- The mark at the start of a file is a letter of its own when the file is opened as UTF-8
 on TestMarkAtTheStart
    __AssertBytesRead "with a mark", "EFBBBF41", "[<FEFF>][A][]eof [<FEFF>A]eof [<FEFF>A]eof"
@@ -380,3 +480,21 @@ on TestCharsOfAProgram
       TestAssertIs tEncoding, tSaid, "[a][<1F600>][b][c]"
    end repeat
 end TestCharsOfAProgram
+
+on TestDamagedCharsOfAProgram
+   TestSkipIfNot "platform", "MacOS,Linux"
+   local tFile, tProgram, tWhat, tSaid
+   put sFolder & "/sent.txt" into tFile
+   put "/bin/cat" && tFile into tProgram
+   repeat for each item tWhat in "UTF-8 61C3C3A962,UTF-16LE 6100FDFFE9006200"
+      put __Bytes(word 2 of tWhat) into url ("binfile:" & tFile)
+      put empty into tSaid
+      open process tProgram for (word 1 of tWhat) text read
+      repeat 4 times
+         read from process tProgram for 1 char in 20 seconds
+         put "[" & __Spelled(it) & "]" after tSaid
+      end repeat
+      close process tProgram
+      TestAssertIs tWhat, tSaid, "[a][<FFFD>][<E9>][b]"
+   end repeat
+end TestDamagedCharsOfAProgram

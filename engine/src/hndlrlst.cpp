@@ -34,9 +34,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "literal.h"
 #include "mcerror.h"
 #include "scriptcontexts.h"
-#include "object.h"
+#include "scriptobject.h"
 #include "util.h"
-#include "parentscript.h"
 #include "variable.h"
 #include "mcstring.h"
 
@@ -539,10 +538,7 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 	//   value is asked there. (The objects that have it as their behavior lost all that
 	//   they had in its variables then)
 	bool t_is_parent_script;
-	if (objptr != NULL && objptr -> gethandlers() == this)
-		t_is_parent_script = objptr -> getisparentscript();
-	else
-		t_is_parent_script = false;
+	t_is_parent_script = MCScriptObjectIsBehavior(objptr, this);
 
 	// MW-2009-11-24: [[ Bug 8448 ]] Make sure we don't do any variable preservation stuff
 	//   if there are no variables to preserve.
@@ -735,9 +731,9 @@ Parse_stat MCHandlerlist::parse(MCObject *objptr, MCDataRef script_utf8)
 	if (t_is_parent_script)
 	{
 		if (s_old_variable_map != NULL && status != PS_ERROR)
-			MCParentScript::PreserveVars(objptr, s_old_variable_map, vars, vinits, nvars);
+			MCScriptObjectKeepBehaviorVariables(objptr, s_old_variable_map, vars, vinits, nvars);
 		else
-			MCParentScript::ClearVars(objptr);
+			MCScriptObjectClearBehaviorVariables(objptr);
 	}
 
 	delete[] s_old_variable_map;
@@ -822,7 +818,7 @@ static bool enumerate_handlers(MCExecContext& ctxt, bool p_include_private, cons
 		if (p_first && p_object != nil)
         {
             t_format = "%s%s %@ %d %d %@";
-            p_object -> GetLongId(ctxt, 0, &t_long_id);
+            MCScriptObjectGetLongId(ctxt, p_object, &t_long_id);
         }
         else
             t_format = "%s%s %@ %d %d";

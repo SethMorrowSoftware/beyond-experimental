@@ -4379,6 +4379,9 @@ end revMenubarOpenHub
 
 on mbWindowDecorations  --tp 24-1, show revmenubar as standard window
    local tOldTop, tOldLeft, tCorrectMacOS
+   -- OXT-Beyond: where the bar is now, for the Tools palette below it
+   local tOldRect
+   put the rect of this stack into tOldRect
    put the top of this stack into tOldTop
    put the left of this stack into tOldLeft
    lock screen
@@ -4475,8 +4478,25 @@ on mbWindowDecorations  --tp 24-1, show revmenubar as standard window
    catch e
    end try
    unlock messages
+   -- OXT-Beyond: the title bar the bar has now moves its contents down, over
+   -- the Tools palette that stands below it, whose own title bar then hid
+   -- the words Inspector and Script. And once more later: a window manager on
+   -- Linux moves the bar below its title bar only then. (With messages: the
+   -- palette lays itself out when its size changes)
+   if the cMakeRevMenuBarStandard of stack "revPreferences" is true then
+      revIDEKeepToolsBelowMenubar tOldRect
+      send "mbKeepToolsBelow" && quote & tOldRect & quote to me in 500 milliseconds
+   else
+      revIDEGiveToolsTheirPlaceBack
+   end if
    unlock screen
 end mbWindowDecorations
+
+-- OXT-Beyond: the Tools palette kept below the bar, whose rect was pOldRect
+-- before mbWindowDecorations changed it
+on mbKeepToolsBelow pOldRect
+   if the cMakeRevMenuBarStandard of stack "revPreferences" is true then revIDEKeepToolsBelowMenubar pOldRect
+end mbKeepToolsBelow
 
 -- OXT-Beyond: the top of a menu bar whose window's title bar goes away.
 -- pTop is the top of its contents and pFrameTop the top of its window,

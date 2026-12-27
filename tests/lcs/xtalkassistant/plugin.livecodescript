@@ -32,6 +32,7 @@ constant kMain = "org.openxtalk.plugin.xtalkassistant"
 constant kWindow = "revXTalkAssistant"
 constant kCore = "org.openxtalk.plugin.xtalkassistant-core"
 constant kErrorHook = "org.openxtalk.plugin.xtalkassistant-errors"
+constant kStream = "org.openxtalk.plugin.xtalkassistant-stream"
 constant kSettings = "revXTalkAssistantSettings"
 
 -- The test server's answers (keys 1 to N, one for each request, the last
@@ -48,7 +49,7 @@ local sAnswers, sAsked, sAnswerer, sAskedAt
 -- "asked", "escaped" and "answered": TestNoteTheWindow); how long the
 -- server waits before it answers, the answers it holds meanwhile, and
 -- whether it presses Escape in the window when a request comes
-local sDuring, sDelay, sPending, sPressEscape
+local sDuring, sDelay, sPending, sHeldFor, sLengths, sPressEscape
 -- The angles the spinner was seen at (xtaTestSample)
 local sAngles
 -- The request at which the server turns the pictures switch off, as the
@@ -62,6 +63,13 @@ local sServers
 
 on TestSetup
    local tLibUrl, tStub
+   -- On a phone the keyboard comes to a stack as an event that waits its
+   -- turn, and makes that stack the topStack. When the stacks of the test
+   -- before this one went, it came to the app's own: in the middle of this
+   -- test that one would be in front, and a question be about it
+   if the environment is "mobile" then
+      wait 50 milliseconds with messages
+   end if
    put TestRealTemporary() & "/xta-test-prefs-" & the milliseconds into sPrefsFolder
    create folder sPrefsFolder
    if not TestIsInStandalone() then
@@ -395,7 +403,7 @@ on TestGuideAndNotesAreSent
    TestAssert "then the user's notes", xtaJsonText(xtaJsonGet(tSystem, "2/text")) contains "- Builds for Linux only."
    TestDiagnostic field "Status" of stack kWindow
    TestAssert "what the cache saved is shown", field "Status" of stack kWindow contains "5010 tokens in (99% read from the cache)"
-   TestAssert "the tools go with it", xtaJsonCount(xtaJsonMember(tDoc, "tools")) is 9 \
+   TestAssert "the tools go with it", xtaJsonCount(xtaJsonMember(tDoc, "tools")) is 15 \
          and xtaJsonText(xtaJsonGet(tDoc, "tools/1/name")) is "lookup_dictionary" \
          and xtaJsonText(xtaJsonGet(tDoc, "tools/6/name")) is "make_changes" \
          and xtaJsonText(xtaJsonGet(tDoc, "tools/7/name")) is "run_code" \
@@ -1066,7 +1074,7 @@ on TestToolsRefusedByALocalServer
    dispatch "xtaSendPrompt" to stack kMain
    TestAssert "asked twice", sServed is 2
    put xtaJsonParse(TestBodyOf(sRequests[1])) into tDoc
-   TestAssert "first with tools", xtaJsonCount(xtaJsonMember(tDoc, "tools")) is 9
+   TestAssert "first with tools", xtaJsonCount(xtaJsonMember(tDoc, "tools")) is 15
    put xtaJsonParse(TestBodyOf(sRequests[2])) into tDoc
    TestAssert "then without", xtaJsonType(xtaJsonMember(tDoc, "tools")) is "missing"
    TestAssert "the answer is shown", field "Conversation" of stack kWindow contains "Hello."
@@ -1486,7 +1494,7 @@ on TestPicturesCanBeTurnedOff
       put xtaJsonText(xtaJsonGet(tDoc, "tools/" & tIndex & "/name")) & comma after tText
    end repeat
    TestDiagnostic tText
-   TestAssert "no pictures: no look_at_card", tText is "lookup_dictionary,check_code,read_stack,last_error,debug_state,make_changes,run_code,save_stack,"
+   TestAssert "no pictures: no look_at_card", tText is "lookup_dictionary,check_code,read_stack,last_error,debug_state,make_changes,run_code,save_stack,open_stack,show_in_ide,read_script,search_scripts,edit_script,undo_changes,"
    dispatch "xtaSettingsPrepare" to stack kMain with empty
    TestAssert "the Settings show it off", not the hilite of button "Pictures" of stack kSettings \
          and the enabled of button "Pictures" of stack kSettings
@@ -1615,7 +1623,7 @@ on TestChangingStacksCanBeTurnedOff
       put xtaJsonText(xtaJsonGet(tDoc, "tools/" & tIndex & "/name")) & comma after tText
    end repeat
    TestDiagnostic tText
-   TestAssert "the tools that change, run and save are not sent", tText is "lookup_dictionary,check_code,read_stack,last_error,debug_state,look_at_card,"
+   TestAssert "the tools that change, run and save are not sent", tText is "lookup_dictionary,check_code,read_stack,last_error,debug_state,look_at_card,open_stack,show_in_ide,read_script,search_scripts,"
    put xtaJsonText(xtaJsonGet(xtaJsonParse(TestBodyOf(sRequests[2])), "messages/3/content/1/content")) into tText
    TestAssert "a call to one is refused", tText contains "has not let the assistant change stacks" and sAsked is empty
 end TestChangingStacksCanBeTurnedOff
@@ -1876,14 +1884,22 @@ on xtaTestServerHeaders pSocket, pData
       end if
    end repeat
    if tLength is an integer and tLength > 0 then
+      put tLength into sLengths[pSocket]
       read from socket pSocket for tLength bytes with message "xtaTestServerBody"
    else
+      put 0 into sLengths[pSocket]
       xtaTestServerBody pSocket, empty
    end if
 end xtaTestServerHeaders
 
 on xtaTestServerBody pSocket, pData
    local tAnswer
+   -- (the engine gives what there is when the connection has ended: that is
+   -- no request, and no server answers it)
+   if the number of bytes of pData < sLengths[pSocket] then
+      TestDiagnostic "a request broke off after" && the number of bytes of pData && "of" && sLengths[pSocket] && "bytes"
+      exit xtaTestServerBody
+   end if
    put pData after sRequest
    add 1 to sServed
    put sRequest into sRequests[sServed]
@@ -1905,7 +1921,8 @@ on xtaTestServerBody pSocket, pData
    end if
    if sDelay > 0 then
       put tAnswer into sPending[pSocket]
-      send "xtaTestServerWrite" && quote & pSocket & quote to me in sDelay milliseconds
+      put sServed into sHeldFor[pSocket]
+      send "xtaTestServerWrite pSocket, sServed" to me in sDelay milliseconds
       exit xtaTestServerBody
    end if
    write tAnswer to socket pSocket
@@ -1925,12 +1942,18 @@ on xtaTestSample
    end if
 end xtaTestSample
 
--- The answer the server held back (sDelay), as a model takes its time
-on xtaTestServerWrite pSocket
+-- The answer the server held back (sDelay), as a model takes its time. (A
+-- connection that was given up may have left its name to a later one: that
+-- one has an answer of its own to come.)
+on xtaTestServerWrite pSocket, pServed
+   if sHeldFor[pSocket] is not pServed then
+      exit xtaTestServerWrite
+   end if
    TestNoteTheWindow "answered"
    write sPending[pSocket] to socket pSocket
    close socket pSocket
    delete variable sPending[pSocket]
+   delete variable sHeldFor[pSocket]
 end xtaTestServerWrite
 
 -- What the window shows as the request sServed is on its way, kept in
@@ -2681,7 +2704,9 @@ end TestStopEndsTheWaitToAskAgain
 
 -- Where libURL has no way to end a request (an older one, or another
 -- engine's), Stop works as it did: the answer on its way is waited for,
--- and the tools it asks for are not used
+-- and the tools it asks for are not used. (So it is for an answer that
+-- comes in one piece: a request for one that shows as it is written does
+-- not go through libURL, and Stop ends it everywhere.)
 on TestStopWaitsWhereARequestCannotBeEnded
    local tPort, tCalls
    create invisible stack "xtaTestNoCancel"
@@ -2692,6 +2717,7 @@ on TestStopWaitsWhereARequestCannotBeEnded
    put TestStartServer("200 OK", TestToolAnswer(tCalls)) into tPort
    TestQueueAnswer "200 OK", TestAnswer("Done.")
    TestOpenTheWindow "http://127.0.0.1:" & tPort
+   revIDESetPreference "cXTalkAssistant,stream", false
    put true into sPressEscape
    put "What went wrong?" into field "Prompt" of stack kWindow
    dispatch "xtaSendPrompt" to stack kMain
@@ -3609,7 +3635,8 @@ on TestAScriptReadInPartIsNotReplacedUnnoticed
    TestDiagnostic line -1 of tText
    TestAssert "the model is told how much of the script it has", tText contains "You were shown only the first part of this script:" \
          and tText contains ("of its" && the number of chars of tScript && "characters") and tText contains "of its 2700 lines"
-   TestAssert "and not to replace it", tText contains "Do not set this script with make_changes"
+   TestAssert "how to read the rest", tText contains "read_script reads the rest (from_line"
+   TestAssert "to change it with edit_script, and not to replace it", tText contains "Change this script with edit_script, one handler at a time. Do not set it with make_changes"
    TestAssert "the script it has is still cut as before", tText contains "more lines left out)"
    put xtaJsonText(xtaJsonGet(tDoc, "messages/3/content/2/content")) into tText
    TestAssert "a script read whole comes as before", tText ends with ("end mouseUp" & return & "```")
@@ -4780,6 +4807,11 @@ private function TestSettingsOverlaps
                and the short name of control tSecond of card 1 of stack kSettings begins with "ui" then
             next repeat
          end if
+         -- (a menu's button lies on its own chip and arrow, xtaUiMenu)
+         if TestMenuOf(the short name of control tFirst of card 1 of stack kSettings) \
+               is TestMenuOf(the short name of control tSecond of card 1 of stack kSettings) then
+            next repeat
+         end if
          put the rect of control tSecond of card 1 of stack kSettings into tB
          if item 1 of tA < item 3 of tB and item 1 of tB < item 3 of tA \
                and item 2 of tA < item 4 of tB and item 2 of tB < item 4 of tA then
@@ -4790,6 +4822,17 @@ private function TestSettingsOverlaps
    end repeat
    return tPairs
 end TestSettingsOverlaps
+
+-- The menu that the control pName is part of: its chip, its arrow or its
+-- button (else the name itself, and no two controls have the same)
+private function TestMenuOf pName
+   repeat for each item tMenu in "Services,Local"
+      if pName is among the items of (tMenu & comma & tMenu & "Chip," & tMenu & "Arrow") then
+         return tMenu
+      end if
+   end repeat
+   return pName
+end TestMenuOf
 
 -- The visible controls of the dialog's card that reach outside it, and
 -- the labels, notes and buttons whose one line of words is wider than
@@ -4861,6 +4904,336 @@ on TestTheSettingsFitWithEveryProvider
    send "mouseUp 1" to button "Cancel" of stack kSettings
    dispatch function "xtaSettingsDone" to stack kMain
 end TestTheSettingsFitWithEveryProvider
+
+-- The buttons that open a menu (More in the window, Services and Local in
+-- the Settings) look like the flat buttons beside them: a chip in their
+-- colours, its words in bold, with an arrow at its right end that points
+-- down. They were the engine's pull-down buttons, raised on Windows and
+-- grey squares on Linux, and nothing there said that they open a menu.
+on TestTheMenuButtonsLookLikeTheOthers
+   -- (on a phone every stack is as large as the screen)
+   TestSkipIf "mobile"
+   TestOpenTheWindow "http://127.0.0.1:1"
+   TestMenuButton kWindow, "More", "Models"
+   -- (chip, arrow and menu stay together as the window is resized)
+   set the width of stack kWindow to 700
+   TestDiagnostic the width of stack kWindow
+   TestMenuButton kWindow, "More", "Models"
+   TestAssert "More is at the right edge of the wider window", the right of button "More" of stack kWindow is the width of stack kWindow - 16
+   set the width of stack kWindow to the minWidth of stack kWindow
+   TestMenuButton kWindow, "More", "Models"
+   dispatch "xtaSettingsPrepare" to stack kMain with empty
+   TestMenuButton kSettings, "Services", "Forget Key"
+   TestMenuButton kSettings, "Local", "Get Models"
+   send "mouseUp 1" to button "Cancel" of stack kSettings
+   dispatch function "xtaSettingsDone" to stack kMain
+end TestTheMenuButtonsLookLikeTheOthers
+
+-- The menu button pName of stack pStack, which looks like the flat button
+-- pBeside
+private command TestMenuButton pStack, pName, pBeside
+   local tChip, tArrow, tMenu, tOne, tOther, tProperty, tDifferent, tWordsEnd, tPoint, tTop, tTip
+   TestAssert pName & ": it has a chip and an arrow", there is a button (pName & "Chip") of stack pStack \
+         and there is a graphic (pName & "Arrow") of stack pStack
+   if there is not a button (pName & "Chip") of stack pStack or there is not a graphic (pName & "Arrow") of stack pStack then
+      exit TestMenuButton
+   end if
+   put the long id of button (pName & "Chip") of stack pStack into tChip
+   put the long id of graphic (pName & "Arrow") of stack pStack into tArrow
+   put the long id of button pName of stack pStack into tMenu
+
+   put the properties of tChip into tOne
+   put the properties of button pBeside of stack pStack into tOther
+   repeat for each item tProperty in "style,textFont,textSize,textStyle,foregroundColor,backgroundColor,topColor,bottomColor,hiliteColor,threeD,showBorder,borderWidth,opaque,height"
+      if tOne[tProperty] is not tOther[tProperty] then
+         put tProperty && quote & tOne[tProperty] & quote && "/" && quote & tOther[tProperty] & quote & return after tDifferent
+      end if
+   end repeat
+   if tDifferent is not empty then
+      TestDiagnostic tDifferent
+   end if
+   TestAssert pName & ": it looks like" && pBeside && "beside it", tDifferent is empty
+   TestAssert pName & ": the chip says so, and is not a button to go to by itself", the label of tChip is pName and not the traversalOn of tChip
+
+   -- The arrow: its two upper points on a line, its tip under their
+   -- middle, right of the words (which are in the middle of what the
+   -- chip's margins leave) and in the middle of the chip's height
+   put the left of tChip + item 1 of the margins of tChip \
+         + (the width of tChip - item 1 of the margins of tChip - item 3 of the margins of tChip \
+         + the formattedWidth of tChip - item 1 of the margins of tChip - item 3 of the margins of tChip) / 2 into tWordsEnd
+   TestDiagnostic pName & ":" && the rect of tChip & ", its words end at" && tWordsEnd & ", the arrow:" && replaceText(the points of tArrow, return, " ")
+   repeat for each line tPoint in the points of tArrow
+      if tTop is empty or item 2 of tPoint < tTop then
+         put item 2 of tPoint into tTop
+      end if
+      if tTip is empty or item 2 of tPoint > item 2 of tTip then
+         put tPoint into tTip
+      end if
+   end repeat
+   TestAssert pName & ": the arrow points down", line 1 of the points of tArrow is (item 1 of tTip - 4) & comma & tTop \
+         and line 2 of the points of tArrow is (item 1 of tTip + 4) & comma & tTop and item 2 of tTip > tTop
+   TestAssert pName & ": right of the words, on the chip", item 1 of tTip - 4 >= tWordsEnd + 3 and item 1 of tTip + 4 <= the right of tChip - 6
+   TestAssert pName & ": in the middle of its height", abs((tTop + item 2 of tTip) / 2 - (the top of tChip + the bottom of tChip) / 2) <= 0.5
+   TestAssert pName & ": in the colour of the words", the filled of tArrow and the backgroundColor of tArrow is the foregroundColor of tChip
+
+   -- The menu's own button: over the chip and the arrow, it draws nothing
+   TestAssert pName & ": the menu's button lies over all of it", the rect of tMenu is the rect of tChip \
+         and the layer of tMenu > the layer of tArrow and the layer of tArrow > the layer of tChip
+   TestAssert pName & ": and opens a menu", the style of tMenu is "menu" and the menuMode of tMenu is "pulldown" and the text of tMenu is not empty
+   TestAssert pName & ": it draws nothing itself", not the opaque of tMenu and the borderWidth of tMenu is 0 and word 1 to -1 of the label of tMenu is empty
+   TestAssert pName & ": with the border that macOS wants for the system's own menu", the showBorder of tMenu
+   TestAssert pName & ": the menu's items are not bold", not (the textStyle of tMenu contains "bold")
+end TestMenuButton
+
+-- What cannot be pressed or chosen now can still be read, in the light
+-- appearance and in the dark one. In the dark, Insert Code was nearly
+-- black on its dark chip until there was code to insert, and so were the
+-- lines of the More menu that had nothing to do yet. (Windows and Linux
+-- draw disabled words in the topColor, and over that in the bottomColor,
+-- a menu's in those of its button; a Mac draws them grey.)
+on TestDisabledWordsCanBeRead
+   local tScript, tDark, tLook, tName, tButton, tGround, tContrast
+   TestSkipIf "mobile"
+   TestOpenTheWindow "http://127.0.0.1:1"
+   -- (the appearance is the desktop's: the plugin gets a handler that
+   -- paints its window in the one that is asked for)
+   put the script of stack kMain into tScript
+   put return & "on xtaTestPaint pDark" & return & "put pDark into sUiDark" & return & "xtaPaintWindow" & return & "end xtaTestPaint" & return after tScript
+   set the script of stack kMain to tScript
+   TestAssert "the plugin takes the handler", the result is empty
+   repeat for each item tDark in "false,true"
+      dispatch "xtaTestPaint" to stack kMain with tDark
+      if tDark then
+         put "dark" into tLook
+         TestAssert "the dark page", the backgroundColor of card 1 of stack kWindow is "16,22,36"
+      else
+         put "light" into tLook
+         TestAssert "the light page", the backgroundColor of card 1 of stack kWindow is "241,245,249"
+      end if
+      repeat for each item tName in "Insert,Models,MoreChip,New,Send,More"
+         put the long id of button tName of stack kWindow into tButton
+         if tName is "More" then
+            put the backgroundColor of card 1 of stack kWindow into tGround
+         else
+            put the backgroundColor of tButton into tGround
+         end if
+         put TestContrast(the bottomColor of tButton, tGround) into tContrast
+         TestDiagnostic tLook && tName & ":" && tGround & ", disabled words" && the topColor of tButton && "and" && the bottomColor of tButton & ", contrast" && tContrast
+         TestAssert tLook & "," && tName & ": what is drawn first is not seen on the ground", the topColor of tButton is tGround
+         TestAssert tLook & "," && tName & ": what is drawn over it can be read", tContrast >= 2.5
+      end repeat
+      -- As the engine draws it: in that one colour (it was white and black
+      -- on Windows, for a raised look, and black on Linux)
+      put the long id of button "Insert" of stack kWindow into tButton
+      TestAssert tLook & ": there is no code to insert yet", not the enabled of tButton
+      put TestContrastAsDrawn(tButton) into tContrast
+      TestDiagnostic tLook & ": Insert Code as it is drawn, contrast" && tContrast
+      TestAssert tLook & ": Insert Code can be read as it is drawn", tContrast >= 2.2
+      if the platform is not "MacOS" then
+         TestAssert tLook & ": and nothing of it stands out more than its colour", \
+               tContrast <= TestContrast(the bottomColor of tButton, the backgroundColor of tButton) + 0.3
+      end if
+   end repeat
+end TestDisabledWordsCanBeRead
+
+-- How far two colours stand apart, as the Web Content Accessibility
+-- Guidelines measure it: 1 (the same) to 21 (black and white)
+private function TestContrast pOne, pOther
+   local tOne, tOther
+   put TestLuminance(pOne) into tOne
+   put TestLuminance(pOther) into tOther
+   return (max(tOne, tOther) + 0.05) / (min(tOne, tOther) + 0.05)
+end TestContrast
+
+private function TestLuminance pColor
+   local tItem, tPart, tLuminance
+   put 0 into tLuminance
+   repeat with tItem = 1 to 3
+      put item tItem of pColor / 255 into tPart
+      if tPart <= 0.03928 then
+         put tPart / 12.92 into tPart
+      else
+         put ((tPart + 0.055) / 1.055) ^ 2.4 into tPart
+      end if
+      add tPart * item tItem of "0.2126,0.7152,0.0722" to tLuminance
+   end repeat
+   return tLuminance
+end TestLuminance
+
+-- The contrast between the flat button pButton's ground and the pixel of
+-- its words, as they are drawn, that is furthest from it
+private function TestContrastAsDrawn pButton
+   local tPicture, tOldDefault, tData, tWidth, tHeight, tX, tY, tAt, tGround, tColor, tContrast, tMost
+   export snapshot from pButton to tPicture as PNG
+   put the defaultStack into tOldDefault
+   set the defaultStack to "xtaTestIDE"
+   create image "drawn"
+   set the text of image "drawn" to tPicture
+   put the width of image "drawn" into tWidth
+   put the height of image "drawn" into tHeight
+   put the imageData of image "drawn" into tData
+   delete image "drawn"
+   set the defaultStack to tOldDefault
+   put 1 into tMost
+   -- (between the round corners; the ground is above the words)
+   repeat with tY = tHeight div 6 to tHeight - tHeight div 6 - 1
+      repeat with tX = tWidth div 8 to tWidth - tWidth div 8 - 1
+         put (tY * tWidth + tX) * 4 into tAt
+         put byteToNum(byte tAt + 2 of tData) & comma & byteToNum(byte tAt + 3 of tData) & comma & byteToNum(byte tAt + 4 of tData) into tColor
+         if tGround is empty then
+            put tColor into tGround
+         end if
+         if tColor is tGround then
+            next repeat
+         end if
+         put TestContrast(tColor, tGround) into tContrast
+         if tContrast > tMost then
+            put tContrast into tMost
+         end if
+      end repeat
+   end repeat
+   return tMost
+end TestContrastAsDrawn
+
+-- The provider's name has its room beside the arrow of its menu, in the
+-- window and in the Settings: "OpenAI (or compatible)" was written over
+-- the arrow, in menus that Anthropic's name fits. Anthropic's is as wide
+-- as it was, and the model beside it keeps its room, at the window's
+-- least width too.
+on TestTheProvidersNameHasItsRoom
+   local tWidth, tProvider, tName, tItem, tBefore, tButton
+   TestSkipIf "mobile"
+   TestOpenTheWindow "http://127.0.0.1:1"
+   TestAssert "Anthropic's menu is as wide as it was", the width of button "Provider" of stack kWindow is 150
+   repeat for each item tWidth in (the width of stack kWindow & comma & the minWidth of stack kWindow)
+      set the width of stack kWindow to tWidth
+      repeat for each line tProvider in the text of button "Provider" of stack kWindow
+         -- (as a choice from the menu goes: the engine shows it on the
+         -- button first)
+         set the label of button "Provider" of stack kWindow to tProvider
+         dispatch "menuPick" to button "Provider" of stack kWindow with tProvider
+         put tProvider && "in a window" && tWidth && "wide" into tName
+         TestDiagnostic tName & ":" && the formattedWidth of button "Provider" of stack kWindow && "/" && the rect of button "Provider" of stack kWindow && "/" && the rect of button "Model" of stack kWindow
+         TestAssert tName & ": it is the one shown", the label of button "Provider" of stack kWindow is tProvider
+         TestAssert tName & ": its name has its room beside the arrow", \
+               the width of button "Provider" of stack kWindow >= the formattedWidth of button "Provider" of stack kWindow + 20
+         TestAssert tName & ": the model has its room", the width of button "Model" of stack kWindow >= 110
+         put 8 into tBefore
+         repeat for each item tItem in "Provider,Model,Models,More"
+            put the long id of button tItem of stack kWindow into tButton
+            TestAssert tName & ":" && tItem && "is right of what is before it", the left of tButton >= tBefore + 8
+            put the right of tButton into tBefore
+         end repeat
+         TestAssert tName & ": all of it in the window", tBefore <= the width of stack kWindow - 16
+      end repeat
+   end repeat
+
+   -- A window that opens with the longer name has room for it at once
+   -- (with a key and a model: it asks for them otherwise, and waits)
+   put "sk-from-env" into $OPENAI_API_KEY
+   revIDESetPreference "cXTalkAssistant,model,openai", "test-model"
+   put line -1 of the text of button "Provider" of stack kWindow into tProvider
+   set the label of button "Provider" of stack kWindow to tProvider
+   dispatch "menuPick" to button "Provider" of stack kWindow with tProvider
+   close stack kWindow
+   if there is a stack kWindow then
+      delete stack kWindow
+   end if
+   dispatch "xtalkAssistantMenuPick" to stack kMain
+   TestAssert "opened with" && tProvider & ": it is the one shown", the label of button "Provider" of stack kWindow is tProvider
+   TestDiagnostic the formattedWidth of button "Provider" of stack kWindow && "/" && the width of button "Provider" of stack kWindow
+   TestAssert "opened with" && tProvider & ": its name has its room", \
+         the width of button "Provider" of stack kWindow >= the formattedWidth of button "Provider" of stack kWindow + 20
+
+   dispatch "xtaSettingsPrepare" to stack kMain with empty
+   repeat for each item tItem in "Provider,Effort"
+      put the long id of button tItem of stack kSettings into tButton
+      repeat for each line tName in the text of tButton
+         set the label of tButton to tName
+         TestDiagnostic "Settings," && tItem && tName & ":" && the formattedWidth of tButton && "/" && the width of tButton
+         TestAssert "Settings," && tItem & ":" && tName && "has its room beside the arrow", the width of tButton >= the formattedWidth of tButton + 20
+      end repeat
+   end repeat
+   send "mouseUp 1" to button "Cancel" of stack kSettings
+   dispatch function "xtaSettingsDone" to stack kMain
+end TestTheProvidersNameHasItsRoom
+
+-- What a row of the Settings says stands on one line: its label, what is
+-- typed in its box, and the note beside the box, each in the middle of
+-- the box's height (what was typed and the note stood at its top)
+on TestTheSettingsRowsAreOneLine
+   local tName, tBox, tMiddle, tPart, tField, tRect
+   TestSkipIf "mobile"
+   TestOpenTheWindow "http://127.0.0.1:1"
+   dispatch "xtaSettingsPrepare" to stack kMain with empty
+   repeat for each item tName in "Context Length:Context length,Max Tokens:Longest answer,Fix Rounds:Fix rounds,Tool Calls:Tool limit,Timeout:Wait for an answer,Key:API key,Base URL:Base URL"
+      set the itemDelimiter to ":"
+      put "Label" && item 2 of tName into tPart
+      put item 1 of tName into tName
+      set the itemDelimiter to comma
+      put the long id of field tName of stack kSettings into tBox
+      put (the top of tBox + the bottom of tBox) / 2 into tMiddle
+      set the text of tBox to "12"
+      repeat for each item tField in (tPart & comma & tName & comma & tName && "Note")
+         -- (the notes of the key and the URL are under their boxes)
+         if tField is among the items of "Key Note,Base URL Note" then
+            next repeat
+         end if
+         put the formattedRect of char 1 of field tField of stack kSettings into tRect
+         TestDiagnostic tName & ", the middle of its box" && tMiddle & "," && tField && "from" && item 2 of tRect && "to" && item 4 of tRect
+         TestAssert tName & ": the words of" && tField && "are in the middle of its height", abs((item 2 of tRect + item 4 of tRect) / 2 - tMiddle) <= 1
+         TestAssert tName & ": the words of" && tField && "are whole", item 2 of tRect >= the top of field tField of stack kSettings \
+               and item 4 of tRect <= the bottom of field tField of stack kSettings
+      end repeat
+   end repeat
+   send "mouseUp 1" to button "Cancel" of stack kSettings
+   dispatch function "xtaSettingsDone" to stack kMain
+end TestTheSettingsRowsAreOneLine
+
+-- Escape closes the Settings, whichever control has the keyboard. (With one
+-- of their menus open it closes that menu alone. The engine that runs these
+-- tests opens no menu: the IDE tour's step xtalk-assistant looks at that)
+on TestEscapeClosesTheSettings
+   local tControl
+   TestSkipIf "mobile"
+   TestOpenTheWindow "http://127.0.0.1:1"
+   repeat for each item tControl in "field Key,button Services,button Provider,button Model"
+      dispatch "xtaSettingsPrepare" to stack kMain with empty
+      go invisible stack kSettings
+      TestAssert tControl & ": the Settings are open", the mode of stack kSettings is not 0
+      if word 1 of tControl is "field" then
+         send "escapeKey" to field (word 2 of tControl) of stack kSettings
+      else
+         send "escapeKey" to button (word 2 of tControl) of stack kSettings
+      end if
+      TestAssert tControl & ": Escape closes them", the mode of stack kSettings is 0
+      dispatch function "xtaSettingsDone" to stack kMain
+   end repeat
+end TestEscapeClosesTheSettings
+
+-- The words of every label and note of the Settings begin in their field:
+-- the engine starts them 2 points left of the left margin, and the notes,
+-- with a margin of 1, lost the left edge of each line's first letter
+on TestTheSettingsWordsBeginInTheirFields
+   local tIndex, tField, tNotes
+   TestSkipIf "mobile"
+   TestOpenTheWindow "http://127.0.0.1:1"
+   dispatch "xtaSettingsPrepare" to stack kMain with empty
+   repeat with tIndex = 1 to the number of fields of card 1 of stack kSettings
+      put the long id of field tIndex of card 1 of stack kSettings into tField
+      if not the lockText of tField or the text of tField is empty then
+         next repeat
+      end if
+      TestDiagnostic the short name of tField & ":" && the rect of tField & ", its first letter" && the formattedRect of char 1 of tField
+      TestAssert the short name of tField & ": its words begin in it", item 1 of the formattedRect of char 1 of tField >= the left of tField
+      if the short name of tField ends with "Note" then
+         add 1 to tNotes
+      end if
+   end repeat
+   TestAssert "the notes are among them", tNotes >= 7
+   send "mouseUp 1" to button "Cancel" of stack kSettings
+   dispatch function "xtaSettingsDone" to stack kMain
+end TestTheSettingsWordsBeginInTheirFields
 
 -- The tools for one question in the dialog: empty unless the user set a
 -- number (so the usual 25 stay for anyone who does not), checked as the
@@ -5124,12 +5497,12 @@ on TestTheToolDescriptionsSayWhatTheToolsDo
       put xtaJsonText(xtaJsonGet(tDoc, "tools/" & tIndex & "/description")) into tText[tName]
       put tIndex into tAt[tName]
    end repeat
-   TestAssert "the nine tools go with a question", the number of elements of tText is 9
+   TestAssert "the fifteen tools go with a question", the number of elements of tText is 15
    TestDiagnostic tText["last_error"]
    TestAssert "last_error: the lines of the script come once the user allowed reading the stack", \
          tText["last_error"] contains "and, once the user has allowed reading that stack, the lines of the script around it."
    TestDiagnostic tText["read_stack"]
-   TestAssert "read_stack: a long script comes in part", tText["read_stack"] contains "A long script comes in part, and says so."
+   TestAssert "read_stack: a long script comes in part", tText["read_stack"] contains "A long script comes in part, and says so: read_script reads the rest."
    TestAssert "read_stack: another open stack is read by its name", \
          xtaJsonText(xtaJsonGet(tDoc, "tools/" & tAt["read_stack"] & "/input_schema/properties/stack/description")) \
          is "The name of the stack or substack, as the outline gives it, or of another open stack"
@@ -6149,6 +6522,11 @@ private command TestAskForACall pPrompt, pName, pInput, pAnswers
    TestQueueAnswer "200 OK", TestToolAnswer(tCalls)
    TestQueueAnswer "200 OK", TestAnswer("Done.")
    put pPrompt into field "Prompt" of stack kWindow
+   -- (see TestSetup: the question is about the stack in front as it is sent)
+   if the environment is "mobile" and there is a stack "xtaTestWork" and not (the short name of the topStack begins with "xtaTest") then
+      TestDiagnostic "in front was" && the short name of the topStack
+      go stack "xtaTestWork"
+   end if
    TestAnswerAsks pAnswers
    dispatch "xtaSendPrompt" to stack kMain
    TestDiagnostic sAsked
@@ -6172,6 +6550,7 @@ on TestAScriptChangedSinceItWasReadIsNotReplacedUnnoticed
    put "Hello" into field "Prompt" of stack kWindow
    dispatch "xtaSendPrompt" to stack kMain
    TestAskForACall "Read my button", "read_stack", tRead, "yes"
+   TestDiagnostic sServed && "requests:" && quote & replaceText(field "Conversation" of stack kWindow, return, " / ") & quote
    TestAssert "the script was read", field "Conversation" of stack kWindow contains ("Read button" && quote & "One" & quote)
 
    -- The user's own lines, since
@@ -6945,3 +7324,2132 @@ on TestARunThatWasStoppedIsAskedAboutNextTime
    TestAssert "and runs when the user says so", TestToldOfRun(3) contains "no error" and the cReached of stack "xtaTestOther" is true
    TestDeleteStacks "xtaTestWork,xtaTestOther"
 end TestARunThatWasStoppedIsAskedAboutNextTime
+
+--------------------------------------------------------------------------------
+-- Answers that show as they are written
+--
+-- A server of this process sends an answer in parts, as Anthropic streams
+-- it. It sends a part once the window shows the one before it, so that
+-- nothing here depends on how fast the computer is, and notes what the
+-- window showed then (sSeen).
+
+-- The answers, by request: "parts", keys 1 to N, each with its "bytes",
+-- what the window is to show of it ("shows", in the conversation or in the
+-- activity row) before the next is sent, and the message that is sent to
+-- this stack then ("then"); and "end": "hold" leaves the connection open.
+-- What the window showed after each part, by request and part; what was
+-- asked, by request, and how many requests came; the connections that have
+-- ended (as this end of them heard it); and what a step of a test notes
+local sStreams, sSeen, sStreamAsked, sStreamCount, sStreamGone, sStep, sStreamOf
+
+private function TestStartStream
+   delete variable sStreams
+   delete variable sSeen
+   delete variable sStreamAsked
+   delete variable sStep
+   delete variable sStreamOf
+   put 0 into sStreamCount
+   put empty into sStreamGone
+   TestSkipIfNot "sockets"
+   -- (the assistant is part of the IDE, which runs on no phone)
+   TestSkipIf "mobile"
+   accept connections on port 0 with message "xtaTestStreamAccept"
+   put it & return after sServers
+   return it
+end TestStartStream
+
+-- (Windows gives a connection the name of one that has just ended: what is
+-- still to be sent on that one, or its end, is not for the new one. So
+-- which request a connection has brought is kept: sStreamOf.)
+on xtaTestStreamAccept pSocket
+   put empty into sStreamOf[pSocket]
+   read from socket pSocket until crlf & crlf with message "xtaTestStreamHead"
+end xtaTestStreamAccept
+
+on xtaTestStreamHead pSocket, pData
+   local tLine
+   add 1 to sStreamCount
+   put pData into sStreamAsked[sStreamCount]
+   repeat for each line tLine in pData
+      if tLine begins with "Content-Length:" then
+         read from socket pSocket for (word 2 of tLine) bytes with message "xtaTestStreamBody"
+      end if
+   end repeat
+end xtaTestStreamHead
+
+on xtaTestStreamBody pSocket, pData
+   put pData after sStreamAsked[sStreamCount]
+   put sStreamCount into sStreamOf[pSocket]
+   -- (hears it when the window ends the connection)
+   read from socket pSocket with message "xtaTestStreamMore"
+   xtaTestStreamSend pSocket, sStreamCount, 1
+end xtaTestStreamBody
+
+on xtaTestStreamMore pSocket, pData
+end xtaTestStreamMore
+
+on socketClosed pSocket
+   put pSocket & return after sStreamGone
+end socketClosed
+
+on socketError pSocket, pError
+   put pSocket && pError & return after sStreamGone
+end socketError
+
+-- Sends part pPart of the answer to request pRequest
+on xtaTestStreamSend pSocket, pRequest, pPart
+   if pSocket is not among the lines of the openSockets or sStreamOf[pSocket] is not pRequest then
+      exit xtaTestStreamSend
+   end if
+   if sStep["wait"] is true then
+      -- (what the test does meanwhile is not done yet)
+      send "xtaTestStreamSend pSocket, pRequest, pPart" to me in 20 milliseconds
+      exit xtaTestStreamSend
+   end if
+   if pPart > the number of elements of sStreams[pRequest]["parts"] then
+      if sStreams[pRequest]["end"] is not "hold" then
+         close socket pSocket
+      end if
+      exit xtaTestStreamSend
+   end if
+   write sStreams[pRequest]["parts"][pPart]["bytes"] to socket pSocket
+   xtaTestStreamStep pSocket, pRequest, pPart, the milliseconds
+end xtaTestStreamSend
+
+-- Waits until the window shows part pPart (10 seconds at most, for a slow
+-- computer), notes what it shows, does what the test does then, and goes
+-- on to the next part
+on xtaTestStreamStep pSocket, pRequest, pPart, pSince
+   local tShows
+   put sStreams[pRequest]["parts"][pPart]["shows"] into tShows
+   if tShows is not empty and the milliseconds - pSince < 10000 and there is a stack kWindow then
+      if not (field "Conversation" of stack kWindow contains tShows or field "Activity" of stack kWindow contains tShows) then
+         send "xtaTestStreamStep pSocket, pRequest, pPart, pSince" to me in 20 milliseconds
+         exit xtaTestStreamStep
+      end if
+   end if
+   put TestWindowNow() into sSeen[pRequest][pPart]
+   if sStreams[pRequest]["parts"][pPart]["then"] is not empty then
+      send sStreams[pRequest]["parts"][pPart]["then"] to me
+   end if
+   send "xtaTestStreamSend pSocket, pRequest, pPart + 1" to me in 20 milliseconds
+end xtaTestStreamStep
+
+-- What the window shows now
+private function TestWindowNow
+   local tNow
+   if there is not a stack kWindow then
+      return empty
+   end if
+   put field "Conversation" of stack kWindow into tNow["conversation"]
+   put the styledText of field "Conversation" of stack kWindow into tNow["styled"]
+   put field "Activity" of stack kWindow into tNow["activity"]
+   put field "Pill" of stack kWindow into tNow["pill"]
+   put the label of button "Send" of stack kWindow into tNow["send"]
+   put the vScrollbar of field "Conversation" of stack kWindow into tNow["scrollbar"]
+   put the vScroll of field "Conversation" of stack kWindow into tNow["scroll"]
+   put TestConversationEnd() into tNow["end"]
+   put the selectedChunk of field "Conversation" of stack kWindow into tNow["selected"]
+   put the selectedChunk of field "Prompt" of stack kWindow into tNow["caret"]
+   return tNow
+end TestWindowNow
+
+-- One more part of the answer to request pRequest: pBytes; pShows, what
+-- the window is to show then; and pThen, what is done then
+private command TestSend pRequest, pBytes, pShows, pThen
+   local tPart
+   put the number of elements of sStreams[pRequest]["parts"] + 1 into tPart
+   if tPart is 1 then
+      put "HTTP/1.1 200 OK" & crlf & "Content-Type: text/event-stream; charset=utf-8" & crlf & "Connection: close" & crlf & crlf before pBytes
+   end if
+   put textEncode(pBytes, "UTF-8") into sStreams[pRequest]["parts"][tPart]["bytes"]
+   put pShows into sStreams[pRequest]["parts"][tPart]["shows"]
+   put pThen into sStreams[pRequest]["parts"][tPart]["then"]
+end TestSend
+
+-- An answer to request pRequest that comes in one piece (JSON)
+private command TestSendWhole pRequest, pJson
+   put textEncode("HTTP/1.1 200 OK" & crlf & "Content-Type: application/json" & crlf & "Connection: close" & crlf & crlf & pJson, "UTF-8") \
+         into sStreams[pRequest]["parts"][1]["bytes"]
+end TestSendWhole
+
+-- An event as Anthropic sends it: its name, and the other members of its
+-- data (JSON)
+private function TestEvent pName, pMembers
+   if pMembers is not empty then
+      put comma before pMembers
+   end if
+   return "event: " & pName & lf & "data: {" & TestQ("type") & ":" & TestQ(pName) & pMembers & "}" & lf & lf
+end TestEvent
+
+-- The events an answer is made of: how it begins; a block of it, as it is
+-- at first (pBlock, JSON); more of block pIndex, its "text", its
+-- "thinking" or the input of its call ("partial_json"); and how it ends
+private function TestAnswerBegins
+   return TestEvent("message_start", TestQ("message") & ":{" & TestQ("role") & ":" & TestQ("assistant") & "," & TestQ("content") & ":[]," & \
+         TestQ("usage") & ":{" & TestQ("input_tokens") & ":10," & TestQ("cache_read_input_tokens") & ":5000," & TestQ("output_tokens") & ":1}}")
+end TestAnswerBegins
+
+private function TestBlockBegins pIndex, pBlock
+   return TestEvent("content_block_start", TestQ("index") & ":" & pIndex & "," & TestQ("content_block") & ":" & pBlock)
+end TestBlockBegins
+
+private function TestMoreOf pIndex, pKind, pText
+   local tName
+   switch pKind
+      case "thinking"
+         put "thinking_delta" into tName
+         break
+      case "signature"
+         put "signature_delta" into tName
+         break
+      case "partial_json"
+         put "input_json_delta" into tName
+         break
+      default
+         put "text_delta" into tName
+   end switch
+   return TestEvent("content_block_delta", TestQ("index") & ":" & pIndex & "," & TestQ("delta") & ":{" & TestQ("type") & ":" & TestQ(tName) & "," & \
+         TestQ(pKind) & ":" & TestQ(pText) & "}")
+end TestMoreOf
+
+private function TestBlockEnds pIndex
+   return TestEvent("content_block_stop", TestQ("index") & ":" & pIndex)
+end TestBlockEnds
+
+private function TestAnswerEnds pStop
+   return TestEvent("message_delta", TestQ("delta") & ":{" & TestQ("stop_reason") & ":" & TestQ(pStop) & "}," & \
+         TestQ("usage") & ":{" & TestQ("output_tokens") & ":20}") & TestEvent("message_stop")
+end TestAnswerEnds
+
+-- An answer that is one block of text: how it begins, with pText, and how
+-- it ends
+private function TestTextBegins pText
+   return TestAnswerBegins() & TestBlockBegins(0, TestTextBlock(empty)) & TestMoreOf(0, "text", pText)
+end TestTextBegins
+
+private function TestTextEnds
+   return TestBlockEnds(0) & TestAnswerEnds("end_turn")
+end TestTextEnds
+
+-- An answer that thinks first (block 0, whole), and then begins a block of
+-- text with pText
+private function TestThinksAndBegins pThinking, pText
+   return TestThinks(pThinking) & TestMoreOf(0, "signature", "c2ln") & TestBlockEnds(0) & \
+         TestBlockBegins(1, TestTextBlock(empty)) & TestMoreOf(1, "text", pText)
+end TestThinksAndBegins
+
+private function TestThinks pThinking
+   return TestAnswerBegins() & TestBlockBegins(0, "{" & TestQ("type") & ":" & TestQ("thinking") & "," & TestQ("thinking") & ":" & TestQ(empty) & "," & \
+         TestQ("signature") & ":" & TestQ(empty) & "}") & TestMoreOf(0, "thinking", pThinking)
+end TestThinks
+
+-- A call of pTool (block pIndex) with pInput, as much of it as there is
+private function TestCallBegins pIndex, pTool, pInput
+   return TestBlockBegins(pIndex, "{" & TestQ("type") & ":" & TestQ("tool_use") & "," & TestQ("id") & ":" & TestQ("toolu_1") & "," & \
+         TestQ("name") & ":" & TestQ(pTool) & "," & TestQ("input") & ":{}}") & TestMoreOf(pIndex, "partial_json", pInput)
+end TestCallBegins
+
+-- pStyled, a field's styledText, without the last pLast of its paragraphs
+private function TestAllBut pStyled, pLast
+   local tIndex, tCount
+   put the number of elements of pStyled into tCount
+   repeat with tIndex = tCount down to max(1, tCount - pLast + 1)
+      delete variable pStyled[tIndex]
+   end repeat
+   return pStyled
+end TestAllBut
+
+-- Asks pQuestion, and waits for what comes of it
+private command TestAskIt pQuestion
+   put pQuestion into field "Prompt" of stack kWindow
+   dispatch "xtaSendPrompt" to stack kMain
+end TestAskIt
+
+-- Waits until the server's end of a connection has seen it end, 5 seconds
+-- at most. A test server's connection that the window closed is seen so.
+private function TestTheConnectionEnded
+   local tStart
+   put the milliseconds into tStart
+   repeat until sStreamGone is not empty or the milliseconds - tStart > 5000
+      wait 20 milliseconds with messages
+   end repeat
+   return sStreamGone is not empty
+end TestTheConnectionEnded
+
+-- Stop, as the user presses it, and when
+on xtaTestStreamStop
+   put the milliseconds into sStep["stopped"]
+   dispatch "xtaSendOrStop" to stack kMain
+end xtaTestStreamStop
+
+-- The answer is in the window while the server still has the rest of it.
+-- Whole, it looks as it did while it was written, and as one that came in
+-- one piece looks
+on TestAnAnswerShowsAsItIsWritten
+   local tPort, tFirst, tSecond, tThird, tText, tStreamed, tStatus
+   put "Use **a field** and its `lockText`:" & return & return & "- one *thing*" & return into tFirst
+   put "- another" & return & return & "```livecodescript" & return & "on mouseUp" & return & "   beep -- once" & return into tSecond
+   -- (a line of code that is one before it but for its capitals)
+   put "   Beep -- ONCE" & return & "end mouseUp" & return & "```" & return & "That is all, caf" & numToCodepoint(233) & "." into tThird
+   put TestStartStream() into tPort
+   TestSend 1, TestTextBegins(tFirst), "one thing"
+   TestSend 1, TestMoreOf(0, "text", tSecond), "beep -- once"
+   TestSend 1, TestMoreOf(0, "text", tThird), "That is all"
+   TestSend 1, TestTextEnds()
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestAskIt "How?"
+   put the styledText of field "Conversation" of stack kWindow into tStreamed
+   put field "Status" of stack kWindow into tStatus
+   TestDiagnostic sSeen[1][1]["conversation"]
+   TestDiagnostic sSeen[1][2]["conversation"]
+   TestAssert "asked once, for the answer as it is written", sStreamCount is 1 and TestBodyOf(sStreamAsked[1]) contains (TestQ("stream") & ":true")
+   TestAssert "the first of it shows before the rest is sent", sSeen[1][1]["conversation"] contains "Use a field and its lockText:" \
+         and not (sSeen[1][1]["conversation"] contains "beep")
+   TestAssert "under the assistant's name", "xTalk Assistant" is among the lines of sSeen[1][1]["conversation"]
+   TestAssert "code shows as code, under its header", sSeen[1][2]["conversation"] contains "xTalk Script     Copy   Insert" \
+         and "   beep -- once" is among the lines of sSeen[1][2]["conversation"] and not (sSeen[1][2]["conversation"] contains "```")
+   TestAssert "the window says that it is being written, and can stop it", sSeen[1][1]["activity"] is "Writing" \
+         and sSeen[1][1]["pill"] is "Writing" and sSeen[1][1]["send"] is "Stop"
+   set the caseSensitive to true
+   -- (the last paragraph is empty; before it, now, stand what it took and
+   -- that its code compiles)
+   TestAssert "whole, it looks as it did while it was written", TestAllBut(tStreamed, 3) is TestAllBut(sSeen[1][3]["styled"], 1)
+   TestDiagnostic tStatus
+   TestAssert "what it took is said as always", tStatus begins with "Answered in " and tStatus contains "1 request" \
+         and tStatus contains "5010 tokens in (99% read from the cache), 20 out"
+   TestAssert "its code can be inserted", the enabled of button "Insert" of stack kWindow
+   TestAssert "and the row is gone", not the visible of field "Activity" of stack kWindow and field "Pill" of stack kWindow is "Ready"
+
+   -- The same answer in one piece
+   put tFirst & tSecond & tThird into tText
+   put TestStartServer("200 OK", TestAnswer(tText)) into tPort
+   dispatch "xtaNewConversation" to stack kMain
+   revIDESetPreference "cXTalkAssistant,baseUrl,anthropic", "http://127.0.0.1:" & tPort
+   TestAskIt "How?"
+   TestAssert "one that comes in one piece looks the same", sServed is 1 \
+         and TestAllBut(the styledText of field "Conversation" of stack kWindow, 2) is TestAllBut(tStreamed, 2)
+end TestAnAnswerShowsAsItIsWritten
+
+-- What xtaTestEveryStep writes, bit by bit: what the model thinks, and
+-- then its answer
+local sThought, sWhole
+
+-- Shows them as they would be written a character at a time
+on xtaTestEveryStep
+   local tTo, tSoFar
+   put "thinking" into tSoFar["doing"]
+   repeat with tTo = 1 to the number of chars of sThought
+      put char 1 to tTo of sThought into tSoFar["thinking"]
+      TestOneStep tSoFar
+   end repeat
+   put "writing" into tSoFar["doing"]
+   repeat with tTo = 1 to the number of chars of sWhole
+      put char 1 to tTo of sWhole into tSoFar["text"]
+      TestOneStep tSoFar
+   end repeat
+end xtaTestEveryStep
+
+-- Shows pSoFar, and notes: "text", what each step showed, and "other", the
+-- steps that were not what the whole conversation drawn again shows
+private command TestOneStep pSoFar
+   local tStep, tShown
+   set the caseSensitive to true
+   put the number of elements of sStep["text"] + 1 into tStep
+   dispatch "xtaAnswerSoFar" to stack kMain with pSoFar
+   put the styledText of field "Conversation" of stack kWindow into tShown
+   put field "Conversation" of stack kWindow into sStep["text"][tStep]
+   dispatch "xtaSetProviderByName" to stack kMain with "Anthropic"
+   if tShown is not the styledText of field "Conversation" of stack kWindow then
+      put tStep & space after sStep["other"]
+   end if
+end TestOneStep
+
+-- However little more of it has come, what the window shows of an answer
+-- is what it would show if it drew the whole conversation again; and what
+-- it has shown stays: no marks of Markdown show for a moment and then go
+on TestEveryStepOfAnAnswerIsRight
+   local tPort, tStep, tSteps, tLast, tText, tWrong
+   put "They want" & return & "a **way** to do it." into sThought
+   put "## Two ways" & return & "Use **a field**, or a `button`:" & return & return & "- one" & return & "- **two**" & return & "1. three" & return & \
+         TestBlock("livecodescript", "on mouseUp pX" & return & "   put " & quote & "a" & quote & " & pX -- b" & return & "end mouseUp") & return & \
+         "***" & return & TestBlock("memory", "It is a test.") & return & "Then `click` it." into sWhole
+   put TestStartStream() into tPort
+   TestSend 1, TestTextBegins("H"), "H", "xtaTestEveryStep"
+   TestSend 1, TestMoreOf(0, "text", "ello.")
+   TestSend 1, TestTextEnds()
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestAskIt "How?"
+   TestDiagnostic sStep["other"]
+   put the number of chars of sThought + the number of chars of sWhole into tSteps
+   TestAssert "each step is what the whole conversation shows", the number of elements of sStep["text"] is tSteps and sStep["other"] is empty
+   put sStep["text"][tSteps] into tLast
+   TestDiagnostic tLast
+   repeat with tStep = 1 to tSteps
+      put sStep["text"][tStep] into tText
+      repeat while the last char of tText is return
+         delete the last char of tText
+      end repeat
+      if not (tLast begins with tText) then
+         put tStep & ":" && the last line of tText & return after tWrong
+      end if
+   end repeat
+   TestDiagnostic tWrong
+   TestAssert "and what was shown stays as it was", tWrong is empty
+   TestAssert "up to the last word", tLast contains "They want a **way** to do it." and tLast contains "Two ways" and tLast contains "Then click it."
+   TestAssert "a note it proposes is not shown as it is written", not (tLast contains "It is a test.")
+   TestAssert "the answer that came is shown", field "Conversation" of stack kWindow contains "Hello." \
+         and not (field "Conversation" of stack kWindow contains "Two ways")
+end TestEveryStepOfAnAnswerIsRight
+
+-- Stop ends the request at once. What was written of the answer stays, as
+-- text alone: of a call to a tool that was being written nothing is
+-- carried out or sent back, nor what the model thought. "Go on" goes on
+-- from there. Before, the whole answer was lost, and the question went
+-- back into the prompt.
+on TestStopKeepsWhatWasWritten
+   local tPort, tConversation, tLine, tBody, tDoc, tEnded
+   put TestStartStream() into tPort
+   TestSend 1, TestThinksAndBegins("They want a field.", "Use a field." & return & "Set its lo"), "Set its lo"
+   TestSend 1, TestBlockEnds(1) & TestCallBegins(2, "last_error", "{" & quote & "a"), "Writing a call to last_error", "xtaTestStreamStop"
+   put "hold" into sStreams[1]["end"]
+   TestSendWhole 2, TestAnswer("ckText to true.")
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestAskIt "How?"
+   put the milliseconds - sStep["stopped"] into tEnded
+   put field "Conversation" of stack kWindow into tConversation
+   TestDiagnostic tConversation
+   TestDiagnostic field "Status" of stack kWindow && "/" && tEnded && "ms"
+   TestAssert "it stopped at once, and the connection was ended", tEnded < 5000 and TestTheConnectionEnded() and sStreamCount is 1
+   put lineOffset("Use a field.", tConversation) into tLine
+   TestAssert "what was written stays", tLine > 0 and line tLine + 1 of tConversation is "Set its lo"
+   TestAssert "with why it ends there, and Go on", line tLine + 2 of tConversation is "Stopped here: you pressed Stop." \
+         and line tLine + 3 of tConversation is "Go on"
+   TestAssert "what the model thought shows too", tConversation contains "They want a field."
+   TestAssert "nothing was done with the tool", TestCount(tConversation, "last_error") is 0
+   TestAssert "the question is answered, not back in the prompt", field "Prompt" of stack kWindow is empty
+   TestAssert "the status line says it was stopped", field "Status" of stack kWindow begins with "Answered in " \
+         and field "Status" of stack kWindow contains "you stopped it"
+   TestAssert "Send is Send again", the label of button "Send" of stack kWindow is "Send" and not the visible of field "Activity" of stack kWindow \
+         and field "Pill" of stack kWindow is "Ready"
+
+   dispatch "xtaConversationLink" to stack kMain with "goon"
+   put TestBodyOf(sStreamAsked[2]) into tBody
+   put xtaJsonParse(tBody) into tDoc
+   TestDiagnostic xtaJsonRaw(tBody, xtaJsonMember(tDoc, "messages"))
+   TestAssert "Go on asks again", sStreamCount is 2 and field "Conversation" of stack kWindow contains "ckText to true."
+   TestAssert "the answer goes back as far as it came", xtaJsonText(xtaJsonGet(tDoc, "messages/2/role")) is "assistant" \
+         and xtaJsonRaw(tBody, xtaJsonMember(tDoc, "messages")) contains TestQ("Use a field." & return & "Set its lo")
+   TestAssert "as text alone", not (xtaJsonRaw(tBody, xtaJsonMember(tDoc, "messages")) contains "They want a field.") \
+         and not (xtaJsonRaw(tBody, xtaJsonMember(tDoc, "messages")) contains "tool_use") \
+         and not (xtaJsonRaw(tBody, xtaJsonMember(tDoc, "messages")) contains "signature")
+end TestStopKeepsWhatWasWritten
+
+-- The keys that stop a script do as Stop does. (The engine's error for
+-- them is thrown here where the answer is told of.)
+on TestTheInterruptKeysKeepWhatWasWritten
+   local tPort, tConversation, tScript, tWas
+   put TestStartStream() into tPort
+   TestSend 1, TestTextBegins("Use a field. It ha"), "It ha"
+   put "hold" into sStreams[1]["end"]
+   TestSendWhole 2, TestAnswer("s a border.")
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestCatchDialogs "OK"
+   put the script of stack kStream into tWas
+   put tWas into tScript
+   replace "xtsTell pTell, xState" & return with "xtsTell pTell, xState" & return & "if xState[`text`] contains `It ha` then" & return & "throw `624,323,1`" & return & "end if" & return in tScript
+   replace "`" with quote in tScript
+   TestAssert "(the script is changed)", tScript is not tWas
+   set the script of stack kStream to tScript
+   TestAskIt "How?"
+   set the script of stack kStream to tWas
+   put field "Conversation" of stack kWindow into tConversation
+   TestDiagnostic tConversation & return & field "Status" of stack kWindow
+   TestAssert "what was written stays, as after Stop", tConversation contains ("Use a field. It ha" & return & "Stopped here: you pressed Stop." & return & "Go on")
+   TestAssert "the question is not back in the prompt", field "Prompt" of stack kWindow is empty and the label of button "Send" of stack kWindow is "Send"
+   TestAssert "no dialog", TestDialogs() is empty
+   TestAssert "the connection was ended", TestTheConnectionEnded() and sStreamCount is 1
+end TestTheInterruptKeysKeepWhatWasWritten
+
+-- Stop before the answer has any words: there is nothing to keep, and the
+-- question goes back into the prompt, as it always did. What the model
+-- thought until then, which the window showed, goes.
+on TestStopBeforeTheFirstWord
+   local tPort
+   put TestStartStream() into tPort
+   TestSend 1, TestThinks("They want a field."), "They want a field.", "xtaTestStreamStop"
+   put "hold" into sStreams[1]["end"]
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestAskIt "How?"
+   TestDiagnostic sSeen[1][1]["activity"] && "/" && sSeen[1][1]["pill"] && "/" && field "Status" of stack kWindow
+   TestAssert "what it thinks shows as it is written", sSeen[1][1]["conversation"] contains "They want a field." \
+         and sSeen[1][1]["activity"] is "Thinking" and sSeen[1][1]["pill"] is "Thinking"
+   TestAssert "the question is back in the prompt", field "Prompt" of stack kWindow is "How?"
+   TestAssert "and nothing of it in the conversation", not (field "Conversation" of stack kWindow contains "How?") \
+         and not (field "Conversation" of stack kWindow contains "They want a field.") \
+         and not (field "Conversation" of stack kWindow contains "Stopped here")
+   TestAssert "the status line says who stopped it", field "Status" of stack kWindow begins with "You stopped it."
+   TestAssert "the connection was ended", TestTheConnectionEnded() and sStreamCount is 1
+end TestStopBeforeTheFirstWord
+
+-- A connection that is lost while the answer is written: what came of it
+-- stays, the window says why it ends there, and it is not asked for again
+-- (the provider may already have charged for it). Lost before the first
+-- word, it is an error as it was, with the question back in the prompt.
+on TestALostConnectionKeepsWhatWasWritten
+   local tPort, tConversation, tLine
+   put TestStartStream() into tPort
+   TestSend 1, TestTextBegins("Use a field. It ha"), "It ha"
+   TestSend 2, TestAnswerBegins()
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestCatchDialogs "OK"
+   TestAskIt "How?"
+   put field "Conversation" of stack kWindow into tConversation
+   TestDiagnostic tConversation
+   TestDiagnostic field "Status" of stack kWindow
+   put lineOffset("Use a field. It ha", tConversation) into tLine
+   TestAssert "what was written stays, and why it ends there, and Go on", tLine > 0 \
+         and line tLine + 1 of tConversation is "Stopped here: the connection to the server was lost." and line tLine + 2 of tConversation is "Go on"
+   TestAssert "the status line says so too", field "Status" of stack kWindow contains "the connection was lost"
+   TestAssert "asked once, and no dialog", sStreamCount is 1 and TestDialogs() is empty
+   TestAssert "the prompt is empty", field "Prompt" of stack kWindow is empty
+
+   TestAskIt "And then?"
+   TestDiagnostic TestDialogs()
+   TestAssert "lost before the first word, the question is back in the prompt", sStreamCount is 2 and field "Prompt" of stack kWindow is "And then?" \
+         and not (field "Conversation" of stack kWindow contains "And then?")
+   TestAssert "and a dialog says why", TestDialogs() contains "The connection to the server was lost before the answer was complete."
+end TestALostConnectionKeepsWhatWasWritten
+
+-- An error the provider sends in the middle of an answer is that error.
+-- Before the first word, one that will pass is asked again, as when it
+-- comes in place of an answer. After it, what was written stays, and it is
+-- not asked for again.
+on TestAnErrorInAnAnswerKeepsWhatWasWritten
+   local tPort, tConversation, tLine, tError
+   put TestEvent("error", TestQ("error") & ":{" & TestQ("type") & ":" & TestQ("overloaded_error") & "," & TestQ("message") & ":" & TestQ("Overloaded") & "}") into tError
+   put TestStartStream() into tPort
+   TestSend 1, TestThinks("Hm."), "Hm."
+   TestSend 1, tError
+   TestSend 2, TestTextBegins("Use a field. It ha"), "It ha"
+   TestSend 2, tError
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestCatchDialogs "OK"
+   TestAskIt "How?"
+   put field "Conversation" of stack kWindow into tConversation
+   TestDiagnostic tConversation
+   TestDiagnostic field "Status" of stack kWindow
+   TestDiagnostic TestDialogs()
+   TestAssert "before the first word it is asked again, once more", sStreamCount is 2
+   TestAssert "with nothing left of the first", not (sSeen[2][1]["conversation"] contains "Hm.")
+   put lineOffset("Use a field. It ha", tConversation) into tLine
+   TestAssert "after it, what was written stays, with the error, and Go on", tLine > 0 \
+         and line tLine + 1 of tConversation begins with "Stopped here on an error: " and line tLine + 1 of tConversation contains "overloaded" \
+         and line tLine + 2 of tConversation is "Go on"
+   TestAssert "a dialog says it", TestDialogs() contains "overloaded"
+   TestAssert "the status line too", field "Status" of stack kWindow contains "stopped on an error"
+   TestAssert "the prompt is empty", field "Prompt" of stack kWindow is empty
+end TestAnErrorInAnAnswerKeepsWhatWasWritten
+
+-- An answer that is asked for again with more room starts over: what was
+-- shown of the first goes
+on TestAnAnswerAskedForAgainStartsOver
+   local tPort
+   put TestStartStream() into tPort
+   TestSend 1, TestTextBegins("Let me look."), "Let me look."
+   TestSend 1, TestBlockEnds(0) & TestCallBegins(1, "last_error", "{"), "Writing a call to last_error"
+   TestSend 1, TestBlockEnds(1) & TestAnswerEnds("max_tokens")
+   TestSend 2, TestTextBegins("I looked."), "I looked."
+   TestSend 2, TestTextEnds()
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestAskIt "How?"
+   TestDiagnostic sSeen[2][1]["conversation"]
+   TestAssert "asked for again", sStreamCount is 2
+   TestAssert "the first goes", sSeen[1][2]["conversation"] contains "Let me look." and not (sSeen[2][1]["conversation"] contains "Let me look.") \
+         and not (field "Conversation" of stack kWindow contains "Let me look.")
+   TestAssert "the second is shown", field "Conversation" of stack kWindow contains "I looked."
+end TestAnAnswerAskedForAgainStartsOver
+
+-- What the row says while a call to one of the other tools is written
+on xtaTestOtherCalls
+   local tSoFar, tTool
+   put "tool" into tSoFar["doing"]
+   put "Let me look." into tSoFar["text"]
+   -- (the empty one is a call whose tool the server has not named yet)
+   repeat for each item tTool in "make_changes,,run_code"
+      put tTool into tSoFar["tool"]
+      dispatch "xtaAnswerSoFar" to stack kMain with tSoFar
+      put field "Activity" of stack kWindow & return after sStep["calls"]
+   end repeat
+end xtaTestOtherCalls
+
+-- The activity row and the pill say what the model is doing: thinking,
+-- writing, or writing a call to a tool, and in which round of corrections
+on TestTheActivityRowSaysWhatIsWritten
+   local tPort, tBad, tGood
+   put "Here:" & return & TestBlock("livecodescript", "on mouseUp" & return & "   put 1 inot tX" & return & "end mouseUp") into tBad
+   put "Fixed:" & return & TestBlock("livecodescript", "on mouseUp" & return & "   beep" & return & "end mouseUp") into tGood
+   put TestStartStream() into tPort
+   TestSend 1, TestThinks("Hm."), "Hm."
+   TestSend 1, TestMoreOf(0, "signature", "c2ln") & TestBlockEnds(0) & TestBlockBegins(1, TestTextBlock(empty)) & TestMoreOf(1, "text", "Let me look."), "Let me look."
+   TestSend 1, TestBlockEnds(1) & TestCallBegins(2, "last_error", "{"), "Writing a call to", "xtaTestOtherCalls"
+   TestSend 1, TestMoreOf(2, "partial_json", "}") & TestBlockEnds(2) & TestAnswerEnds("tool_use")
+   TestSend 2, TestTextBegins(tBad), "inot"
+   TestSend 2, TestTextEnds()
+   TestSend 3, TestTextBegins(tGood), "Fixed:"
+   TestSend 3, TestTextEnds()
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestAskIt "How?"
+   TestDiagnostic sSeen[1][1]["activity"] && "/" && sSeen[1][2]["activity"] && "/" && sSeen[1][3]["activity"] && "/" && sSeen[2][1]["activity"] && "/" && \
+         sSeen[3][1]["activity"]
+   TestAssert "it thinks", sSeen[1][1]["activity"] is "Thinking" and sSeen[1][1]["pill"] is "Thinking"
+   TestAssert "it writes", sSeen[1][2]["activity"] is "Writing" and sSeen[1][2]["pill"] is "Writing"
+   TestAssert "it writes a call to a tool, which is carried out", sSeen[1][3]["activity"] is "Writing a call to last_error" and sSeen[1][3]["pill"] is "Writing" \
+         and sStreamCount is 3 and TestBodyOf(sStreamAsked[2]) contains TestQ("tool_result")
+   TestDiagnostic sStep["calls"]
+   TestAssert "in plain words for those that take the longest", sStep["calls"] is \
+         ("Writing the changes to make" & return & "Writing" & return & "Writing the code to run" & return)
+   TestAssert "it goes on, and writes", sSeen[2][1]["activity"] is "Writing"
+   TestAssert "it writes the code again", sSeen[3][1]["activity"] is "Writing (round 1 of 5)"
+   TestAssert "and all of it is in the conversation, once", TestCount(field "Conversation" of stack kWindow, "Let me look.") is 1 \
+         and TestCount(field "Conversation" of stack kWindow, "Here:") is 1 and TestCount(field "Conversation" of stack kWindow, "Fixed:") is 1
+end TestTheActivityRowSaysWhatIsWritten
+
+-- What the user does while an answer is written: reads further up (and
+-- selects a word of the question there), goes back to the end, and goes to
+-- the prompt
+on xtaTestReadFurtherUp
+   select char 13 to 21 of field "Conversation" of stack kWindow
+   set the vScroll of field "Conversation" of stack kWindow to 40
+   put TestWindowNow() into sStep["up"]
+   -- (this goes when the whole conversation is drawn again)
+   set the backgroundColor of char 1 to 3 of line 1 of field "Conversation" of stack kWindow to "1,2,3"
+end xtaTestReadFurtherUp
+
+on xtaTestBackToTheEnd
+   put the backgroundColor of char 1 to 3 of line 1 of field "Conversation" of stack kWindow into sStep["mark"]
+   set the vScroll of field "Conversation" of stack kWindow to TestConversationEnd()
+end xtaTestBackToTheEnd
+
+on xtaTestGoToThePrompt
+   put "Next question" into field "Prompt" of stack kWindow
+   select char 1 to 4 of field "Prompt" of stack kWindow
+   put TestWindowNow() into sStep["prompt"]
+end xtaTestGoToThePrompt
+
+-- The conversation goes on to the end of what is written when it was at
+-- its end, and stays where the user is reading. What the user has selected
+-- stays selected, and the prompt can be typed in. Only the answer is drawn
+-- again, not the whole conversation each time.
+on TestTheConversationStaysWhereItIsReadAsAnAnswerIsWritten
+   local tPort, tLong, tMore, tIndex, tPart
+   repeat with tIndex = 1 to 80
+      put "Paragraph" && tIndex && "of a long answer." & return & return after tLong
+   end repeat
+   repeat with tIndex = 1 to 12
+      put return & return & "A line more" after tMore
+   end repeat
+   put TestStartStream() into tPort
+   TestSend 1, TestTextBegins("Zero"), "Zero"
+   TestSend 1, TestMoreOf(0, "text", return & return & tLong & "One"), "One"
+   TestSend 1, TestMoreOf(0, "text", tMore & " two"), "more two", "xtaTestReadFurtherUp"
+   TestSend 1, TestMoreOf(0, "text", tMore & " three"), "more three", "xtaTestBackToTheEnd"
+   TestSend 1, TestMoreOf(0, "text", tMore & " four"), "more four", "xtaTestGoToThePrompt"
+   TestSend 1, TestMoreOf(0, "text", tMore & " five"), "more five"
+   TestSend 1, TestTextEnds()
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestAskIt "Tell me something long"
+   repeat with tPart = 1 to 6
+      TestDiagnostic tPart & ": at" && sSeen[1][tPart]["scroll"] && "of" && sSeen[1][tPart]["end"] & ", scrollbar:" && sSeen[1][tPart]["scrollbar"] & \
+            ", selected:" && sSeen[1][tPart]["selected"] & ", in the prompt:" && sSeen[1][tPart]["caret"]
+   end repeat
+   TestAssert "it gets a scrollbar once it needs one", sSeen[1][1]["scrollbar"] is false and sSeen[1][2]["scrollbar"] is true
+   TestAssert "it goes on to the end of what is written", sSeen[1][2]["end"] > 300 and sSeen[1][2]["scroll"] is sSeen[1][2]["end"] \
+         and sSeen[1][3]["end"] > sSeen[1][2]["end"] and sSeen[1][3]["scroll"] is sSeen[1][3]["end"]
+   TestAssert "it stays where the user reads", sStep["up"]["scroll"] is 40 and sSeen[1][4]["end"] > sSeen[1][3]["end"] and sSeen[1][4]["scroll"] is 40
+   TestAssert "with what the user selected there", sStep["up"]["selected"] begins with "char 13 to 21" \
+         and sSeen[1][4]["selected"] is sStep["up"]["selected"]
+   TestAssert "the rest of the conversation is not drawn again", sStep["mark"] is "1,2,3"
+   TestAssert "back at its end, it goes on to the end again", sSeen[1][5]["end"] > sSeen[1][4]["end"] and sSeen[1][5]["scroll"] is sSeen[1][5]["end"]
+   TestAssert "the prompt keeps what is typed and selected in it", field "Prompt" of stack kWindow is "Next question" \
+         and sStep["prompt"]["caret"] begins with "char 1 to 4" and sSeen[1][6]["caret"] is sStep["prompt"]["caret"]
+   TestAssert "whole, it is shown at its end", the vScroll of field "Conversation" of stack kWindow is TestConversationEnd()
+end TestTheConversationStaysWhereItIsReadAsAnAnswerIsWritten
+
+-- Turns the assistant off, as the IDE does when the user turns it off
+on xtaTestTurnOff
+   send "extensionFinalize" to stack kMain
+   put (there is a stack kWindow) into sStep["window"]
+   put the stacksInUse into sStep["used"]
+end xtaTestTurnOff
+
+-- Turned off while an answer is written, the assistant ends the request,
+-- and goes with everything it loaded
+on TestTurnedOffAsAnAnswerIsWritten
+   local tPort, tLeft
+   put TestStartStream() into tPort
+   TestSend 1, TestTextBegins("Use a field."), "Use a field.", "xtaTestTurnOff"
+   TestSend 1, TestMoreOf(0, "text", " It has a lockText.")
+   put "hold" into sStreams[1]["end"]
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestAssert "the library is in use", (kMain & "-stream") is among the lines of the stacksInUse
+   TestAskIt "How?"
+   TestAssert "the window has gone", sStep["window"] is false and there is not a stack kWindow
+   repeat for each line tLeft in sStep["used"]
+      TestAssert "nothing of it is left in use", not (tLeft contains "xtalkassistant")
+   end repeat
+   TestAssert "the connection was ended", TestTheConnectionEnded()
+   -- It works when it is turned on again
+   put TestStartServer("200 OK", TestAnswer("Hello again.")) into tPort
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestAskIt "How?"
+   TestAssert "turned on again, it answers", field "Conversation" of stack kWindow contains "Hello again."
+end TestTurnedOffAsAnAnswerIsWritten
+
+-- A script that hears of the answer as it comes can leave everything that
+-- runs (exit to top), the question's own handler too. What was shown of
+-- the answer stays, the window says why it ends there, and it takes
+-- questions again. The request does not go on in the background.
+on TestAScriptThatLeavesAsAnAnswerIsWritten
+   local tPort, tStart, tConversation, tLine
+   put TestStartStream() into tPort
+   TestSend 1, TestTextBegins("Use a field."), "Use a field."
+   TestSend 1, TestMoreOf(0, "text", " Leave now.")
+   put "hold" into sStreams[1]["end"]
+   TestSendWhole 2, TestAnswer("It is there.")
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   create invisible stack "xtaTestLeaver"
+   set the script of stack "xtaTestLeaver" to "on xtaAnswerSoFar pSoFar" & return & "if pSoFar[" & quote & "text" & quote & "] contains " & quote & "Leave" & quote & " then" & return & \
+         "exit to top" & return & "end if" & return & "pass xtaAnswerSoFar" & return & "end xtaAnswerSoFar"
+   insert the script of stack "xtaTestLeaver" into front
+   put "How?" into field "Prompt" of stack kWindow
+   send "xtaSendPrompt" to stack kMain in 0 milliseconds
+   put the milliseconds into tStart
+   repeat until (sStreamCount > 0 and the label of button "Send" of stack kWindow is "Send") or the milliseconds - tStart > 15000
+      wait 20 milliseconds with messages
+   end repeat
+   remove the script of stack "xtaTestLeaver" from front
+   delete stack "xtaTestLeaver"
+   put field "Conversation" of stack kWindow into tConversation
+   TestDiagnostic tConversation
+   put lineOffset("Use a field.", tConversation) into tLine
+   TestAssert "what was shown stays, with why it ends there, and Go on", tLine > 0 and line tLine + 1 of tConversation is \
+         "Stopped here: a script that ran meanwhile ended everything that was running (exit to top), this question too." \
+         and line tLine + 2 of tConversation is "Go on"
+   TestAssert "the window is not working any more", the label of button "Send" of stack kWindow is "Send" and the visible of field "Activity" of stack kWindow is false
+   TestAssert "the connection was ended", TestTheConnectionEnded() and sStreamCount is 1
+   TestAskIt "And now?"
+   TestAssert "the next question is answered", sStreamCount is 2 and field "Conversation" of stack kWindow contains "It is there." \
+         and TestBodyOf(sStreamAsked[2]) contains TestQ("Use a field.")
+end TestAScriptThatLeavesAsAnAnswerIsWritten
+
+-- The user closes the window while an answer is written, and opens it
+-- again once more of it has come (what the plugin is told of the answer is
+-- heard in front of it: the window cannot show it)
+on xtaTestReopen pSince
+   if pSince is empty then
+      put the milliseconds into pSince
+   end if
+   if not (the cHeard of stack "xtaTestHears" contains "Lock it.") and the milliseconds - pSince < 10000 then
+      put true into sStep["wait"]
+      send "xtaTestReopen pSince" to me in 20 milliseconds
+      exit xtaTestReopen
+   end if
+   put TestWindowIsClosed() into sStep["closed"]
+   TestTheEngineIsIdle
+   dispatch "xtalkAssistantMenuPick" to stack kMain
+   put TestWindowNow() into sStep["reopened"]
+   put false into sStep["wait"]
+end xtaTestReopen
+
+private function TestWindowIsClosed
+   if there is not a stack kWindow then
+      return true
+   end if
+   return the mode of stack kWindow is 0
+end TestWindowIsClosed
+
+-- Opened again, the window shows what has come meanwhile, and goes on
+on TestTheWindowClosedAsAnAnswerIsWritten
+   local tPort
+   put TestStartStream() into tPort
+   TestSend 1, TestTextBegins("Use a field."), "Use a field.", "xtaTestCloseTheWindow"
+   TestSend 1, TestMoreOf(0, "text", " Lock it."), empty, "xtaTestReopen"
+   TestSend 1, TestMoreOf(0, "text", " Name it."), "Name it."
+   TestSend 1, TestTextEnds()
+   create invisible stack "xtaTestHears"
+   set the script of stack "xtaTestHears" to "on xtaAnswerSoFar pSoFar" & return & "set the cHeard of stack " & quote & "xtaTestHears" & quote & \
+         " to pSoFar[" & quote & "text" & quote & "]" & return & "pass xtaAnswerSoFar" & return & "end xtaAnswerSoFar"
+   insert the script of stack "xtaTestHears" into front
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   TestAskIt "How?"
+   remove the script of stack "xtaTestHears" from front
+   delete stack "xtaTestHears"
+   TestDiagnostic sStep["reopened"]["conversation"] && "/" && sStep["reopened"]["activity"]
+   TestAssert "the window was closed meanwhile", sStep["closed"] is true
+   TestAssert "opened again, it shows what has come", sStep["reopened"]["conversation"] contains "Use a field. Lock it."
+   TestAssert "and goes on", sSeen[1][3]["conversation"] contains "Use a field. Lock it. Name it." and sSeen[1][3]["activity"] is "Writing"
+   TestAssert "to the end, once", TestCount(field "Conversation" of stack kWindow, "Use a field. Lock it. Name it.") is 1 \
+         and field "Status" of stack kWindow begins with "Answered in "
+end TestTheWindowClosedAsAnAnswerIsWritten
+
+-- Copy above a code block of the answer that is being written
+on xtaTestCopyTheCode
+   set the clipboardData["text"] to "nothing"
+   dispatch "xtaConversationLink" to stack kMain with "copy,2,1"
+   put the clipboardData["text"] into sStep["copied"][the number of elements of sStep["copied"] + 1]
+   put field "Status" of stack kWindow into sStep["said"][the number of elements of sStep["said"] + 1]
+end xtaTestCopyTheCode
+
+-- A code block can be copied once it is whole, also while the rest of the
+-- answer is written; before that, the window says that it is not
+on TestCodeThatIsBeingWrittenIsCopiedOnceItIsWhole
+   local tPort
+   put TestStartStream() into tPort
+   TestSend 1, TestTextBegins("Here:" & return & "```livecodescript" & return & "on mouseUp" & return & "   be"), "   be", "xtaTestCopyTheCode"
+   TestSend 1, TestMoreOf(0, "text", "ep" & return & "end mouseUp" & return & "```" & return & "It beeps."), "It beeps.", "xtaTestCopyTheCode"
+   TestSend 1, TestTextEnds()
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   if not TestClipboardWorks() then
+      TestSkip "Copy", "no clipboard here"
+      exit TestCodeThatIsBeingWrittenIsCopiedOnceItIsWhole
+   end if
+   TestAskIt "How?"
+   TestDiagnostic sStep["said"][1] && "/" && sStep["said"][2]
+   TestAssert "half of it is not copied, and the window says why", sStep["copied"][1] is "nothing" and sStep["said"][1] is "This code is still being written."
+   TestAssert "whole, it is copied", sStep["copied"][2] is ("on mouseUp" & return & "   beep" & return & "end mouseUp")
+end TestCodeThatIsBeingWrittenIsCopiedOnceItIsWhole
+
+-- The box in the Settings, under the others: on unless the user turns it
+-- off, which is kept. Turned off, answers are asked for, and shown, in one
+-- piece, as before; the request is the same but for that.
+on TestTheSettingsTurnItOff
+   local tPort, tPrefs, tOn, tOff
+   TestNeedsLibURL
+   put TestStartServer("200 OK", TestAnswer("Hello.")) into tPort
+   TestOpenTheWindow "http://127.0.0.1:" & tPort
+   dispatch "xtaSettingsPrepare" to stack kMain with empty
+   TestAssert "there is a box for it", there is a button "Stream" of stack kSettings
+   if there is not a button "Stream" of stack kSettings then
+      send "mouseUp 1" to button "Cancel" of stack kSettings
+      dispatch function "xtaSettingsDone" to stack kMain
+      exit TestTheSettingsTurnItOff
+   end if
+   TestDiagnostic the label of button "Stream" of stack kSettings && "/" && the rect of button "Stream" of stack kSettings && "/" && the height of stack kSettings
+   TestAssert "on, for who never touched it", the hilite of button "Stream" of stack kSettings and the enabled of button "Stream" of stack kSettings
+   TestAssert "under the other boxes", item 2 of the rect of button "Stream" of stack kSettings >= item 4 of the rect of button "Short Guide" of stack kSettings \
+         and item 4 of the rect of button "Stream" of stack kSettings <= item 2 of the rect of button "Save" of stack kSettings
+   send "mouseUp 1" to button "Save" of stack kSettings
+   dispatch function "xtaSettingsDone" to stack kMain
+   put xtaTestPrefs() into tPrefs
+   TestAssert "saved as it was, nothing is kept", "cXTalkAssistant,stream" is not among the keys of tPrefs
+   TestAskIt "Hi"
+   put TestRequestBody() into tOn
+   TestAssert "an answer is asked for as it is written", tOn contains (TestQ("stream") & ":true")
+
+   dispatch "xtaSettingsPrepare" to stack kMain with empty
+   set the hilite of button "Stream" of stack kSettings to false
+   send "mouseUp 1" to button "Cancel" of stack kSettings
+   dispatch function "xtaSettingsDone" to stack kMain
+   put xtaTestPrefs() into tPrefs
+   TestAssert "Cancel keeps nothing", "cXTalkAssistant,stream" is not among the keys of tPrefs
+   dispatch "xtaSettingsPrepare" to stack kMain with empty
+   set the hilite of button "Stream" of stack kSettings to false
+   send "mouseUp 1" to button "Save" of stack kSettings
+   dispatch function "xtaSettingsDone" to stack kMain
+   put xtaTestPrefs() into tPrefs
+   TestAssert "turned off, it is kept", tPrefs["cXTalkAssistant,stream"] is false
+   dispatch "xtaNewConversation" to stack kMain
+   TestAskIt "Hi"
+   put TestRequestBody() into tOff
+   TestDiagnostic sDuring[2]["asked"]["activity"]
+   TestAssert "an answer is asked for in one piece", sServed is 2 and not (tOff contains TestQ("stream"))
+   TestAssert "the row waits for it", sDuring[2]["asked"]["activity"] is "Waiting for test-model"
+   TestAssert "and it is shown", field "Conversation" of stack kWindow contains "Hello."
+   replace (TestQ("stream") & ":true,") with empty in tOn
+   TestAssert "nothing else of the request is different", tOff is tOn
+
+   dispatch "xtaSettingsPrepare" to stack kMain with empty
+   TestAssert "the box is off when the Settings open again", not the hilite of button "Stream" of stack kSettings
+   set the hilite of button "Stream" of stack kSettings to true
+   send "mouseUp 1" to button "Save" of stack kSettings
+   dispatch function "xtaSettingsDone" to stack kMain
+   TestAskIt "Hi again"
+   TestAssert "turned on again, it is asked for so again", TestRequestBody() contains (TestQ("stream") & ":true")
+end TestTheSettingsTurnItOff
+
+-- An answer of a server on OpenAI's API, as a local model writes it, its
+-- thinking between tags in the text: that is not shown as words of the
+-- answer. The tokens are counted as they are for an answer in one piece.
+on TestALocalModelsAnswerShowsAsItIsWritten
+   local tPort, tFirst, tBody
+   put TestStartStream() into tPort
+   put "HTTP/1.1 200 OK" & crlf & "Content-Type: text/event-stream" & crlf & "Connection: close" & crlf & crlf into tFirst
+   put tFirst & TestPiece("<think>They want", empty) into sStreams[1]["parts"][1]["bytes"]
+   put "Thinking" into sStreams[1]["parts"][1]["shows"]
+   put TestPiece(" a field.</think>" & return & return & "Use **a", empty) into sStreams[1]["parts"][2]["bytes"]
+   put "Use a" into sStreams[1]["parts"][2]["shows"]
+   put TestPiece(" field**.", empty) into sStreams[1]["parts"][3]["bytes"]
+   put "Use a field." into sStreams[1]["parts"][3]["shows"]
+   put TestPiece(empty, "stop") & "data: {" & TestQ("choices") & ":[]," & TestQ("usage") & ":{" & TestQ("prompt_tokens") & ":1234," & \
+         TestQ("completion_tokens") & ":56}}" & lf & lf & "data: [DONE]" & lf & lf into sStreams[1]["parts"][4]["bytes"]
+   revIDESetPreference "cXTalkAssistant,enabled", true
+   revIDESetPreference "cXTalkAssistant,provider", "openai"
+   revIDESetPreference "cXTalkAssistant,model,openai", "qwen-local"
+   revIDESetPreference "cXTalkAssistant,baseUrl,openai", "http://127.0.0.1:" & tPort & "/v1"
+   dispatch "xtalkAssistantMenuPick" to stack kMain
+   TestAskIt "How?"
+   put TestBodyOf(sStreamAsked[1]) into tBody
+   TestDiagnostic line 1 of sStreamAsked[1] && "/" && sSeen[1][1]["activity"] && "/" && sSeen[1][2]["activity"] && "/" && field "Status" of stack kWindow
+   TestDiagnostic sSeen[1][1]["conversation"]
+   TestDiagnostic field "Conversation" of stack kWindow
+   TestAssert "asked once, for the answer as it is written and its tokens", sStreamCount is 1 and tBody contains (TestQ("stream") & ":true") \
+         and tBody contains TestQ("stream_options")
+   TestAssert "what it thinks is not shown as its answer", not (sSeen[1][1]["conversation"] contains "think") and not (sSeen[1][1]["conversation"] contains "They want")
+   TestAssert "its answer shows as it is written", sSeen[1][2]["conversation"] contains "Use a" and not (sSeen[1][2]["conversation"] contains "field") \
+         and sSeen[1][2]["activity"] is "Writing"
+   TestAssert "to its end", "Use a field." is among the lines of field "Conversation" of stack kWindow and not (field "Conversation" of stack kWindow contains "think>")
+   TestAssert "with its tokens", field "Status" of stack kWindow contains "1234 tokens in, 56 out"
+end TestALocalModelsAnswerShowsAsItIsWritten
+
+-- A piece of an answer on OpenAI's API: pText, or, when it is the last,
+-- why it ends (pFinish)
+private function TestPiece pText, pFinish
+   if pFinish is empty then
+      put "null" into pFinish
+   else
+      put TestQ(pFinish) into pFinish
+   end if
+   return "data: {" & TestQ("choices") & ":[{" & TestQ("index") & ":0," & TestQ("delta") & ":{" & TestQ("content") & ":" & TestQ(pText) & "}," & \
+         TestQ("finish_reason") & ":" & pFinish & "}]}" & lf & lf
+end TestPiece
+
+--------------------------------------------------------------------------------
+-- Opening a stack, and showing one (open_stack and show_in_ide)
+
+-- The handlers of the stacks below that ran, in order, and the ids in the
+-- latest of them, by name
+global gXtaTestOpened
+local sShownIds
+
+-- pText with quotes for its backquotes: JSON, or a script
+private function TestQuoted pText
+   replace "`" with quote in pText
+   return pText
+end TestQuoted
+
+-- A stack named pName whose handlers for opening and for its cards leave a
+-- mark: the card "Front" with the button "Go", and the card "Back" with
+-- the button "Far". Saved as pFile and taken out of memory again, or, with
+-- no file, in memory and open.
+private command TestMakeStackThatMarks pName, pFile
+   local tOldDefault, tStack, tCard, tMessage, tScript
+   put the defaultStack into tOldDefault
+   lock messages
+   create stack pName
+   put the long id of stack pName into tStack
+   set the defaultStack to pName
+   set the name of card 1 of tStack to "Front"
+   create button "Go"
+   put the short id of it into sShownIds["Go"]
+   set the script of it to "on mouseUp" & return & "   beep" & return & "end mouseUp"
+   create card "Back"
+   create button "Far"
+   put the short id of it into sShownIds["Far"]
+   put the short id of card "Front" of tStack into sShownIds["Front"]
+   put the short id of card "Back" of tStack into sShownIds["Back"]
+   put the long id of card "Front" of tStack into tCard
+   go tCard
+   repeat for each item tMessage in "preOpenStack,openStack,preOpenCard,openCard,closeCard"
+      put "on" && tMessage & return & "global gXtaTestOpened" & return & "put `" & tMessage & " ` after gXtaTestOpened" & return & "end" && tMessage & return after tScript
+   end repeat
+   set the script of tStack to TestQuoted(tScript)
+   set the defaultStack to tOldDefault
+   if pFile is not empty then
+      save stack pName as pFile
+      delete stack pName
+   end if
+   unlock messages
+   put empty into gXtaTestOpened
+end TestMakeStackThatMarks
+
+-- How many times the handler pMark ran
+private function TestTimesOpened pMark
+   local tMark, tTimes
+   put 0 into tTimes
+   repeat for each word tMark in gXtaTestOpened
+      if tMark is pMark then
+         add 1 to tTimes
+      end if
+   end repeat
+   return tTimes
+end TestTimesOpened
+
+-- What a call that is refused leaves as it was: the stacks in memory,
+-- their windows and the card each shows, what is selected, the
+-- defaultStack and lockMessages
+private function TestStacksNow
+   local tState, tName, tSelected
+   put the selectedObjects into tSelected
+   replace return with "; " in tSelected
+   put the short name of the defaultStack & "," && the lockMessages & "," && tSelected & return into tState
+   repeat for each line tName in the mainStacks
+      put tName && the mode of stack tName && the short id of this card of stack tName & return after tState
+   end repeat
+   return tState
+end TestStacksNow
+
+-- Whether the first result in the last message of request pRequest is an
+-- error (TestLastResult has its text)
+private function TestLastIsError pRequest
+   local tDoc
+   put xtaJsonParse(TestBodyOf(sRequests[pRequest])) into tDoc
+   return xtaJsonText(xtaJsonGet(tDoc, "messages/" & xtaJsonCount(xtaJsonMember(tDoc, "messages")) & "/content/1/is_error")) is "true"
+end TestLastIsError
+
+-- Whether the stack pName is in front. On a phone a stack comes to the front
+-- as an event that waits its turn, and one of the app's own stack can come
+-- first, at any time, and make that one the topStack: there it is enough
+-- that the stack is open
+private function TestIsInFront pName
+   if the environment is "mobile" then
+      return pName is among the lines of the openStacks
+   end if
+   return the short name of the topStack is pName
+end TestIsInFront
+
+-- A question that the model answers with open_stack for pPath, with its own
+-- handlers when pRun is true; pAnswers are the user's, for the bar
+private command TestAskToOpen pPath, pRun, pAnswers
+   local tInput
+   put "{" & TestQ("path") & ":" & TestQ(pPath) into tInput
+   if pRun is true then
+      put "," & TestQ("run_handlers") & ":true" after tInput
+   end if
+   TestAskForACall "Open it", "open_stack", tInput & "}", pAnswers
+   TestDiagnostic TestLastResult(sServed, 1)
+end TestAskToOpen
+
+-- The assistant's window, ready, with a question asked and answered (so
+-- that all it loads is loaded), and the user's stack xtaTestWork in front
+private command TestStartToOpen
+   TestOpenTheWindow "http://127.0.0.1:" & TestStartServer("200 OK", TestAnswer("Hello."))
+   create stack "xtaTestWork"
+   go stack "xtaTestWork"
+   put "Hello" into field "Prompt" of stack kWindow
+   dispatch "xtaSendPrompt" to stack kMain
+end TestStartToOpen
+
+-- The two are among the tools. That a stack's own handlers can run
+-- is only offered while the Settings let the model run code.
+on TestTheModelIsOfferedToOpenAndToShow
+   local tDoc, tTools, tText
+   TestStartToOpen
+   put xtaJsonParse(TestRequestBody()) into tDoc
+   put xtaJsonMember(tDoc, "tools") into tTools
+   TestAssert "they are the tenth and the eleventh", xtaJsonCount(tTools) is 15 and xtaJsonText(xtaJsonGet(tTools, "10/name")) is "open_stack" \
+         and xtaJsonText(xtaJsonGet(tTools, "11/name")) is "show_in_ide"
+   TestAssert "open_stack takes a path", xtaJsonText(xtaJsonGet(tTools, "10/input_schema/properties/path/type")) is "string" \
+         and xtaJsonText(xtaJsonGet(tTools, "10/input_schema/required/1")) is "path"
+   TestAssert "and whether its own handlers run", xtaJsonText(xtaJsonGet(tTools, "10/input_schema/properties/run_handlers/type")) is "boolean" \
+         and xtaJsonText(xtaJsonGet(tTools, "10/description")) contains "the user is asked every time"
+   TestAssert "show_in_ide takes a stack, a card, controls and a script", \
+         xtaJsonText(xtaJsonGet(tTools, "11/input_schema/properties/stack/type")) is "string" \
+         and xtaJsonText(xtaJsonGet(tTools, "11/input_schema/properties/card/type")) is "integer" \
+         and xtaJsonText(xtaJsonGet(tTools, "11/input_schema/properties/select/items/type")) is "integer" \
+         and xtaJsonType(xtaJsonGet(tTools, "11/input_schema/properties/script_of")) is "object" \
+         and xtaJsonText(xtaJsonGet(tTools, "11/input_schema/properties/line/type")) is "integer" \
+         and xtaJsonText(xtaJsonGet(tTools, "11/input_schema/properties/handler/type")) is "string"
+
+   revIDESetPreference "cXTalkAssistant,build", false
+   put "Hello again" into field "Prompt" of stack kWindow
+   dispatch "xtaSendPrompt" to stack kMain
+   put xtaJsonParse(TestRequestBody()) into tDoc
+   put xtaJsonMember(tDoc, "tools") into tTools
+   put xtaJsonCount(tTools) into tText
+   TestAssert "without changing stacks, both are still there", tText is 10 and xtaJsonText(xtaJsonGet(tTools, "7/name")) is "open_stack" \
+         and xtaJsonText(xtaJsonGet(tTools, "8/name")) is "show_in_ide"
+   TestAssert "and nothing is said of a stack's own handlers running", xtaJsonType(xtaJsonGet(tTools, "7/input_schema/properties/run_handlers")) is "missing" \
+         and not (xtaJsonText(xtaJsonGet(tTools, "7/description")) contains "run_handlers") \
+         and xtaJsonText(xtaJsonGet(tTools, "7/input_schema/required/1")) is "path"
+   TestDeleteStacks "xtaTestWork"
+end TestTheModelIsOfferedToOpenAndToShow
+
+-- A file is asked about in the window's bar before anything of it is
+-- loaded. Don't Open changes nothing and is not remembered. Open opens it
+-- with none of its handlers run, and holds for that file, in every tool.
+on TestOpenStackOpensAFileOnceTheUserSaysYes
+   local tFile, tText, tBefore, tAsk
+   put sPrefsFolder & "/xtaTestMarks.livecode" into tFile
+   TestStartToOpen
+   TestMakeStackThatMarks "xtaTestMarks", tFile
+   put TestStacksNow() into tBefore
+   TestAssert "the stack is not in memory", "xtaTestMarks" is not among the lines of the mainStacks and there is a file tFile
+
+   TestAskToOpen tFile, false, "no"
+   put "Open the stack file" && quote & "xtaTestMarks.livecode" & quote & "?" into tAsk
+   TestAssert "the bar asks about the file, by its name", the number of lines of sAsked is 1 and item 1 of line 1 of sAsked is tAsk
+   put item 2 of line 1 of sAsked into tText
+   TestAssert "with its folder, and what comes of it", tText contains ("It is in the folder" && sPrefsFolder) \
+         and tText contains "It opens in a window to be edited; and its opening handlers do not run. Once it is open its other handlers can; as when you open it yourself" \
+         and tText contains "open it only if you know where it is from. This is asked once for each file."
+   TestAssert "and what the model is told", tText contains "The model is told its file; its size; and the names of its substacks and of the card it opens on."
+   TestAssert "with no button to allow it for the session", item 3 of line 1 of sAsked is false
+   TestAssert "Don't Open: the model is told that the user said no", TestLastIsError(sServed) and TestLastResult(sServed, 1) is \
+         ("Nothing was opened: the user said no to the stack file" && quote & "xtaTestMarks.livecode" & quote & ". Do not ask again unless they ask you to.")
+   TestAssert "and nothing is opened, moved or changed", TestStacksNow() is tBefore
+   TestAssert "the window says what the user chose", TestConversationLine("You chose") is ("You chose not to open the stack file" && quote & "xtaTestMarks.livecode" & quote)
+
+   TestAskToOpen tFile, false, "yes"
+   put TestLastResult(sServed, 1) into tText
+   TestAssert "a no is not remembered: it is asked again", the number of lines of sAsked is 1 and item 1 of line 1 of sAsked is tAsk
+   TestAssert "it is open, to be edited", "xtaTestMarks" is among the lines of the openStacks and the mode of stack "xtaTestMarks" is 1
+   wait 100 milliseconds with messages
+   TestAssert "none of its handlers ran" && gXtaTestOpened, gXtaTestOpened is empty
+   TestAssert "the model is told so", not TestLastIsError(sServed) and tText begins with ("Opened the stack" && quote & "xtaTestMarks" & quote && "(" & tFile & ") in an editable window. " & \
+         "Messages were locked as it opened, so its opening handlers (preOpenStack, openStack, openCard) did not run. Now that it is open, its other handlers can")
+   TestAssert "and what the user was told it would be", tText contains "It has 2 cards" and tText contains ("is on the card" && quote & "Front" & quote)
+   TestAssert "one line in the conversation", TestConversationLine("Opened the stack") is ("Opened the stack" && quote & "xtaTestMarks" & quote)
+   TestAssert "nothing is left locked", the lockMessages is false and the short name of the defaultStack is not "xtaTestMarks"
+
+   TestAskForACall "Read it", "read_stack", "{" & TestQ("stack") & ":" & TestQ(tFile) & "}", "yes"
+   TestAssert "the next tool asks about reading alone, not about the file", the number of lines of sAsked is 1 \
+         and item 1 of line 1 of sAsked is ("Let the assistant read your stack" && quote & "xtaTestMarks" & quote & "?")
+   TestAskToOpen "xtaTestMarks", false, empty
+   put TestLastResult(sServed, 1) into tText
+   TestAssert "one that is open comes to the front, and nobody is asked", sAsked is empty and not TestLastIsError(sServed) \
+         and tText contains "was open already, and is in front now" and TestIsInFront("xtaTestMarks")
+   TestAssert "the user lets the model read it, so what is in it is told", tText contains "It has 2 cards"
+   TestAssert "and the window says that it was open", TestConversationLine("The stack") is ("The stack" && quote & "xtaTestMarks" & quote && "was open already")
+   put empty into sAnswers
+   TestDeleteStacks "xtaTestMarks,xtaTestWork"
+   xtaBuildTestOnlyStackFileRule empty
+   delete file tFile
+end TestOpenStackOpensAFileOnceTheUserSaysYes
+
+-- A stack that the user has open, or in memory from an earlier yes, opens
+-- without a question, and until the user lets the model read it nothing of
+-- what is in it goes to the provider
+on TestOpenStackTellsNothingOfAStackThatIsNotRead
+   local tText, tTold, tBody
+   TestStartToOpen
+   TestMakeStackThatMarks "xtaTestMarks", empty
+   TestAssert "(the stack is open)", the mode of stack "xtaTestMarks" is 1
+   TestAskToOpen "xtaTestMarks", false, empty
+   put TestLastResult(sServed, 1) into tText
+   TestAssert "nobody is asked", sAsked is empty and not TestLastIsError(sServed)
+   TestAssert "the model is told that it is open", tText begins with ("The stack" && quote & "xtaTestMarks" & quote && "was open already, and is in front now. It was not opened again, so none of its handlers ran.")
+   TestAssert "and that reading it is asked about", tText contains "read_stack gives its outline, once the user lets you read it."
+   put TestBodyOf(sRequests[sServed]) into tBody
+   repeat for each item tTold in "Front,Back,Far"
+      TestAssert "the name of what is in it is not sent:" && tTold, not (tBody contains (numToChar(92) & quote & tTold & numToChar(92) & quote))
+   end repeat
+   put empty into sAnswers
+   TestDeleteStacks "xtaTestMarks,xtaTestWork"
+end TestOpenStackTellsNothingOfAStackThatIsNotRead
+
+-- From then on the question is about the stack that opened: the tools that
+-- name none work on it, although the question was sent about another. The
+-- next question is about the stack in front, as every question is.
+on TestTheQuestionGoesOnWithTheStackThatOpened
+   local tFile, tCalls
+   put sPrefsFolder & "/xtaTestMarks.livecode" into tFile
+   TestStartToOpen
+   TestMakeStackThatMarks "xtaTestMarks", tFile
+   put "open_stack" into tCalls[1]["name"]
+   put "{" & TestQ("path") & ":" & TestQ(tFile) & "}" into tCalls[1]["input"]
+   put "make_changes" into tCalls[2]["name"]
+   put TestAddAButton("Added") into tCalls[2]["input"]
+   put "show_in_ide" into tCalls[3]["name"]
+   put "{" & TestQ("card") & ":" & sShownIds["Back"] & "}" into tCalls[3]["input"]
+   TestQueueAnswer "200 OK", TestToolAnswer(tCalls)
+   TestQueueAnswer "200 OK", TestAnswer("Done.")
+   put "Open my other stack and add a button" into field "Prompt" of stack kWindow
+   TestAnswerAsks "yes,yes"
+   dispatch "xtaSendPrompt" to stack kMain
+   TestDiagnostic sAsked
+   TestDiagnostic TestLastResult(sServed, 2)
+   TestDiagnostic TestLastResult(sServed, 3)
+   TestAssert "the changes are asked about for the stack that opened", item 1 of line 2 of sAsked is ("Apply this change to the stack" && quote & "xtaTestMarks" & quote & "?")
+   TestAssert "and made there", there is a button "Added" of card "Front" of stack "xtaTestMarks" and there is not a button "Added" of stack "xtaTestWork"
+   TestAssert "a card of it is shown", the short name of this card of stack "xtaTestMarks" is "Back" and TestLastResult(sServed, 3) contains "is in front now"
+   TestAssert "with none of its handlers run" && gXtaTestOpened, gXtaTestOpened is empty
+
+   -- The user goes back to the other stack, and asks
+   go stack "xtaTestWork"
+   TestAskForACall "Add one here", "make_changes", TestAddAButton("Here"), "yes"
+   TestAssert "the next question is about the stack in front", item 1 of line 1 of sAsked is ("Apply this change to the stack" && quote & "xtaTestWork" & quote & "?") \
+         and there is a button "Here" of stack "xtaTestWork"
+   put empty into sAnswers
+   TestDeleteStacks "xtaTestMarks,xtaTestWork"
+   xtaBuildTestOnlyStackFileRule empty
+   delete file tFile
+end TestTheQuestionGoesOnWithTheStackThatOpened
+
+-- With run_handlers the stack's own handlers run, which is code from a
+-- file: the bar says so, it is asked each time, a yes to opening the file
+-- does not stand for it, and it is refused, unasked, once the Settings do
+-- not let the model run code
+on TestOpenStackRunsHandlersOnlyWhenTheUserSaysSo
+   local tFile, tText, tBefore, tAsk, tMark
+   put sPrefsFolder & "/xtaTestMarks.livecode" into tFile
+   TestStartToOpen
+   TestMakeStackThatMarks "xtaTestMarks", tFile
+   put TestStacksNow() into tBefore
+   -- (the user let the file be opened before)
+   xtaBuildAllowStackFile tFile
+   put "Open the stack file" && quote & "xtaTestMarks.livecode" & quote && "and run its handlers?" into tAsk
+
+   TestAskToOpen tFile, true, "no"
+   put item 2 of line 1 of sAsked into tText
+   TestAssert "the bar asks about its handlers", the number of lines of sAsked is 1 and item 1 of line 1 of sAsked is tAsk
+   TestAssert "and says what that is", tText contains "Its own handlers (preOpenStack; openStack; openCard) run as it opens; as when you open it yourself; and so does native code that it brings (its externals)." \
+         and tText contains "That is code that came with it; and it can do anything OXT-Beyond can" \
+         and tText contains "This is asked every time." and tText contains "and any error in its handlers."
+   TestAssert "Don't Open: nothing is opened, and nothing ran", TestStacksNow() is tBefore and gXtaTestOpened is empty and TestLastIsError(sServed)
+   TestAssert "the model is told", TestLastResult(sServed, 1) is ("Nothing was opened: the user did not let the stack file" && quote & "xtaTestMarks.livecode" & quote && \
+         "open with its own handlers. Ask them what they would like instead.")
+
+   TestAskToOpen tFile, true, "yes"
+   repeat for each item tMark in "preOpenStack,openStack,preOpenCard,openCard"
+      TestAssert tMark && "ran, once", TestTimesOpened(tMark) is 1
+   end repeat
+   TestAssert "the model is told that they ran", TestLastResult(sServed, 1) contains "and let its own handlers (preOpenStack, openStack, openCard) run as it opened."
+   TestAssert "and so is the user", TestConversationLine("Opened the stack") is ("Opened the stack" && quote & "xtaTestMarks" & quote && "with its own handlers")
+
+   put empty into gXtaTestOpened
+   TestAskToOpen tFile, true, empty
+   TestAssert "one that is open does not open again: nobody is asked, and nothing runs" && gXtaTestOpened, sAsked is empty and gXtaTestOpened is empty \
+         and TestLastResult(sServed, 1) contains "It was not opened again, so none of its handlers ran."
+
+   lock messages
+   TestDeleteStacks "xtaTestMarks"
+   unlock messages
+   TestAskToOpen tFile, true, "no"
+   TestAssert "the next time it is asked again", the number of lines of sAsked is 1 and item 1 of line 1 of sAsked is tAsk and gXtaTestOpened is empty
+
+   revIDESetPreference "cXTalkAssistant,build", false
+   TestAskToOpen tFile, true, empty
+   TestAssert "not while the Settings do not let the model run code", sAsked is empty and TestLastIsError(sServed) and TestStacksNow() is tBefore \
+         and TestLastResult(sServed, 1) contains "the user has not let the assistant run code (in its Settings)"
+   TestAssert "the window says so", TestConversationLine("Did not open the stack with its own handlers") contains "turned off in the Settings"
+   TestAskToOpen tFile, false, empty
+   TestAssert "without them it opens", "xtaTestMarks" is among the lines of the openStacks and not TestLastIsError(sServed)
+   wait 100 milliseconds with messages
+   TestAssert "and none runs" && gXtaTestOpened, gXtaTestOpened is empty
+
+   -- A stack in memory with no window, as a tool that read it leaves it: it
+   -- opens unasked, but not with its own handlers
+   revIDESetPreference "cXTalkAssistant,build", true
+   lock messages
+   TestDeleteStacks "xtaTestMarks"
+   unlock messages
+   get xtaTargetStack(tFile, empty)
+   TestAssert "(it is in memory, with no window)", "xtaTestMarks" is among the lines of the mainStacks and the mode of stack "xtaTestMarks" is 0
+   TestAskToOpen "xtaTestMarks", true, "no"
+   TestAssert "its handlers are asked about", item 1 of line 1 of sAsked is ("Open the stack" && quote & "xtaTestMarks" & quote && "and run its handlers?") \
+         and item 2 of line 1 of sAsked begins with "It is in memory; with no window." and TestLastIsError(sServed) and the mode of stack "xtaTestMarks" is 0
+   TestAskToOpen "xtaTestMarks", false, empty
+   TestAssert "without them it opens unasked", sAsked is empty and not TestLastIsError(sServed) and the mode of stack "xtaTestMarks" is 1 \
+         and not (TestLastResult(sServed, 1) contains tFile)
+   wait 100 milliseconds with messages
+   TestAssert "and none of them ran" && gXtaTestOpened, gXtaTestOpened is empty
+   put empty into sAnswers
+   TestDeleteStacks "xtaTestMarks,xtaTestWork"
+   xtaBuildTestOnlyStackFileRule empty
+   delete file tFile
+end TestOpenStackRunsHandlersOnlyWhenTheUserSaysSo
+
+-- What cannot be opened is told in words, and leaves nothing behind. Only
+-- a file is asked about: a folder, a name that is nowhere and one of the
+-- IDE's files are not.
+on TestOpenStackSaysWhyNothingOpened
+   local tFile, tFolder, tPalette, tHyperCard, tBefore, tCase, tPath, tText
+   put sPrefsFolder & "/Toolset" into tFolder
+   put tFolder & "/xtaTestPaletteOnDisk.livecode" into tPalette
+   put sPrefsFolder & "/xtaTestNoStack.livecode" into tFile
+   put sPrefsFolder & "/xtaTestOldStack" into tHyperCard
+   TestStartToOpen
+   create folder tFolder
+   TestMakeStackThatMarks "xtaTestPaletteOnDisk", tPalette
+   xtaBuildTestOnlyIDEFolders tFolder
+   put "Not a stack at all" into url ("file:" & tFile)
+   put numToByte(0) & numToByte(0) & numToByte(8) & numToByte(0) & "STAK" & "and the rest of a HyperCard stack" into url ("binfile:" & tHyperCard)
+   put TestStacksNow() into tBefore
+   repeat for each line tCase in \
+         (space & tab & "Give the full path of a stack file") & return & \
+         (sPrefsFolder & tab & "is a folder, not a stack file") & return & \
+         (sPrefsFolder & "/xtaTestNowhere.livecode" & tab & "There is no file") & return & \
+         ("xtaTestNowhere" & tab & "There is no stack named") & return & \
+         (tPalette & tab & "is one of the IDE's") & return & \
+         (kWindow & tab & "is one of the IDE's")
+      set the itemDelimiter to tab
+      put item 1 of tCase into tPath
+      TestAskToOpen tPath, false, "yes"
+      TestAssert "nobody is asked, and it says why:" && item 2 of tCase, sAsked is empty and TestLastIsError(sServed) \
+            and TestLastResult(sServed, 1) begins with "Nothing was opened:" and TestLastResult(sServed, 1) contains item 2 of tCase
+      TestAssert "and nothing is left behind", TestStacksNow() is tBefore
+      put empty into sAnswers
+   end repeat
+   TestAssert "the window says it in a line", TestConversationLine("Found no stack to open") is "Found no stack to open"
+
+   TestAskToOpen tFile, false, "yes"
+   TestAssert "a file that is no stack: asked about, then told", the number of lines of sAsked is 1 and TestLastIsError(sServed) and TestLastResult(sServed, 1) begins with ("Nothing was opened: The file" && tFile)
+   TestAssert "and nothing is left behind", TestStacksNow() is tBefore and TestConversationLine("Could not open the stack") is not empty
+   TestAskToOpen tHyperCard, false, "yes"
+   put TestLastResult(sServed, 1) into tText
+   TestAssert "a HyperCard stack is imported, and it says how", TestLastIsError(sServed) and tText contains "is a HyperCard stack, which is imported, not opened." \
+         and tText ends with "Ask the user to import it, with File > Import Stack > HyperCard Stack..."
+   TestAssert "nothing is left of it either", TestStacksNow() is tBefore
+   TestAssert "the window says so", TestConversationLine("Did not open the stack file") is ("Did not open the stack file" && quote & "xtaTestOldStack" & quote & ": a HyperCard stack is imported, not opened")
+   xtaBuildTestOnlyIDEFolders empty
+   xtaBuildTestOnlyStackFileRule empty
+   TestDeleteStacks "xtaTestWork"
+   delete file tFile
+   delete file tHyperCard
+   delete file tPalette
+   delete folder tFolder
+end TestOpenStackSaysWhyNothingOpened
+
+-- Stop, pressed while the bar asks about the file, opens nothing
+on TestStopWhileOpenStackAsks
+   local tFile, tBefore, tCalls, tServed
+   put sPrefsFolder & "/xtaTestMarks.livecode" into tFile
+   TestStartToOpen
+   TestMakeStackThatMarks "xtaTestMarks", tFile
+   put TestStacksNow() into tBefore
+   put "open_stack" into tCalls[1]["name"]
+   put "{" & TestQ("path") & ":" & TestQ(tFile) & "}" into tCalls[1]["input"]
+   TestQueueAnswer "200 OK", TestToolAnswer(tCalls)
+   TestQueueAnswer "200 OK", TestAnswer("Never asked for.")
+   put sServed + 1 into tServed
+   put "Open it" into field "Prompt" of stack kWindow
+   TestPressStopIn 500
+   dispatch "xtaSendPrompt" to stack kMain
+   TestDiagnostic field "Conversation" of stack kWindow
+   TestAssert "Stop came while the bar asked", sDuring[tServed]["before stop"]["activity"] begins with "Waiting for your answer"
+   TestAssert "nothing is opened", TestStacksNow() is tBefore and sServed is tServed
+   TestAssert "the window says why", TestConversationLine("Did not open the stack file") is ("Did not open the stack file" && quote & "xtaTestMarks.livecode" & quote & ": you pressed Stop")
+   TestDeleteStacks "xtaTestWork"
+   delete file tFile
+end TestStopWhileOpenStackAsks
+
+-- The user closed the assistant's window while the model answered: no
+-- other window comes up in its place, not even for what asks nothing (a
+-- file they let be opened before, a stack to show)
+on TestNothingComesUpOnceTheWindowIsClosed
+   local tFile, tCalls
+   put sPrefsFolder & "/xtaTestMarks.livecode" into tFile
+   TestStartToOpen
+   TestMakeStackThatMarks "xtaTestMarks", tFile
+   xtaBuildAllowStackFile tFile
+   create stack "xtaTestOther"
+   go stack "xtaTestOther"
+   put "open_stack" into tCalls[1]["name"]
+   put "{" & TestQ("path") & ":" & TestQ(tFile) & "}" into tCalls[1]["input"]
+   put "show_in_ide" into tCalls[2]["name"]
+   put "{" & TestQ("stack") & ":" & TestQ("xtaTestWork") & "}" into tCalls[2]["input"]
+   TestQueueAnswer "200 OK", TestToolAnswer(tCalls)
+   put 500 into sDelay
+   TestCloseTheWindowIn 150
+   put "Open it" into field "Prompt" of stack kWindow
+   dispatch "xtaSendPrompt" to stack kMain
+   TestAssert "the file is not opened", "xtaTestMarks" is not among the lines of the mainStacks
+   TestAssert "and nothing comes to the front", TestIsInFront("xtaTestOther")
+   put 0 into sDelay
+   TestTheEngineIsIdle
+   dispatch "xtalkAssistantMenuPick" to stack kMain
+   TestDiagnostic field "Conversation" of stack kWindow
+   TestAssert "the window, open again, says why", \
+         TestConversationLine("Did not open") is ("Did not open the stack file" && quote & "xtaTestMarks.livecode" & quote & ": the assistant's window was closed") \
+         and TestConversationLine("Showed nothing") is "Showed nothing: the assistant's window was closed"
+   TestDeleteStacks "xtaTestMarks,xtaTestOther,xtaTestWork"
+   xtaBuildTestOnlyStackFileRule empty
+   delete file tFile
+end TestNothingComesUpOnceTheWindowIsClosed
+
+-- show_in_ide asks nothing. Until the user lets the model read the stack,
+-- the model gets no name of what is in it; the user's line has the names.
+-- A wrong id moves nothing, and no file is opened.
+on TestShowInIDEAsksNothingAndTellsNoNames
+   local tFile, tText, tBefore
+   put sPrefsFolder & "/xtaTestAway.livecode" into tFile
+   TestStartToOpen
+   TestMakeStackThatMarks "xtaTestAway", tFile
+   TestMakeStackThatMarks "xtaTestMarks", empty
+   go stack "xtaTestWork"
+   TestAskForACall "Where is it?", "show_in_ide", "{" & TestQ("stack") & ":" & TestQ("xtaTestMarks") & "," & TestQ("card") & ":" & sShownIds["Back"] & "}", empty
+   put TestLastResult(sServed, 1) into tText
+   TestDiagnostic tText
+   TestAssert "the card is shown, and nobody is asked", sAsked is empty and not TestLastIsError(sServed) and the short name of this card of stack "xtaTestMarks" is "Back" \
+         and TestIsInFront("xtaTestMarks")
+   wait 100 milliseconds with messages
+   TestAssert "none of its handlers ran" && gXtaTestOpened, gXtaTestOpened is empty
+   TestAssert "the model is told of it by its id", tText contains ("on the card with the id" && sShownIds["Back"] & ".") and not (tText contains (quote & "Back" & quote))
+   TestAssert "the user's line has its name", TestConversationLine("Showed") is ("Showed the card" && quote & "Back" & quote && "of the stack" && quote & "xtaTestMarks" & quote)
+
+   put TestStacksNow() into tBefore
+   TestAskForACall "Where is it?", "show_in_ide", "{" & TestQ("card") & ":0," & TestQ("stack") & ":" & TestQ("xtaTestMarks") & "}", empty
+   TestDiagnostic TestLastResult(sServed, 1)
+   TestAssert "an id of 0 shows nothing", TestLastIsError(sServed) and TestLastResult(sServed, 1) begins with "Nothing was shown: An id is a whole number from 1" and TestStacksNow() is tBefore
+   TestAskForACall "Where is it?", "show_in_ide", "{" & TestQ("card") & ":" & sShownIds["Front"] & "," & TestQ("select") & ":[" & sShownIds["Go"] & ",99999]," & \
+         TestQ("stack") & ":" & TestQ("xtaTestMarks") & "}", empty
+   TestDiagnostic TestLastResult(sServed, 1)
+   TestAssert "nor does a list with one wrong id", TestLastIsError(sServed) and TestLastResult(sServed, 1) contains "has no control with the id 99999" and TestStacksNow() is tBefore
+   TestAssert "the window says so", TestConversationLine("Could not show it") is "Could not show it"
+   TestAskForACall "Where is it?", "show_in_ide", "{" & TestQ("stack") & ":" & TestQ(tFile) & "}", empty
+   TestDiagnostic TestLastResult(sServed, 1)
+   TestAssert "a stack file is not opened by it", sAsked is empty and TestLastIsError(sServed) and TestLastResult(sServed, 1) contains "show_in_ide opens no file. open_stack does." \
+         and TestStacksNow() is tBefore
+
+   -- Once the user lets the model read it, it is told the names
+   TestAskForACall "Read it", "read_stack", "{" & TestQ("stack") & ":" & TestQ("xtaTestMarks") & "}", "yes"
+   TestAskForACall "Where is the button?", "show_in_ide", "{" & TestQ("select") & ":[" & sShownIds["Go"] & "]," & TestQ("stack") & ":" & TestQ("xtaTestMarks") & "}", empty
+   put TestLastResult(sServed, 1) into tText
+   TestDiagnostic tText
+   TestAssert "a control on another card is selected there", sAsked is empty and not TestLastIsError(sServed) and the short name of this card of stack "xtaTestMarks" is "Front" \
+         and the short name of the selectedObjects is "Go"
+   TestAssert "the names are told", tText contains ("Selected for the user: the button" && quote & "Go" & quote && "(id" && sShownIds["Go"] & ").")
+   TestAssert "and the window says it", TestConversationLine("Selected") is ("Selected 1 control on the card" && quote & "Front" & quote && "of the stack" && quote & "xtaTestMarks" & quote)
+   put empty into sAnswers
+   TestDeleteStacks "xtaTestMarks,xtaTestWork"
+   delete file tFile
+end TestShowInIDEAsksNothingAndTellsNoNames
+
+-- A script opens in the Script Editor, at the line or the handler asked
+-- for. The IDE's handlers for it are stand-ins here.
+on TestShowInIDEOpensAScript
+   local tStub, tButton
+   put "function revScriptEditor pObject" & return & "return `xtaTestScripts`" & return & "end revScriptEditor" & return & \
+         "on revIDEEditScriptOfObject pObject" & return & "set the cShows of stack `xtaTestScripts` to the long id of pObject" & return & "end revIDEEditScriptOfObject" & return & \
+         "command revSEGetCurrentObject" & return & "return the cShows of stack `xtaTestScripts`" & return & "end revSEGetCurrentObject" & return & \
+         "command revSEGetModifiedObjects" & return & "return empty" & return & "end revSEGetModifiedObjects" & return & \
+         "command revSEGoExecutionPoint pObject, pLine" & return & "set the cLine of stack `xtaTestScripts` to pLine" & return & "end revSEGoExecutionPoint" into tStub
+   TestStartToOpen
+   TestMakeStackThatMarks "xtaTestMarks", empty
+   create invisible stack "xtaTestScripts"
+   set the script of stack "xtaTestScripts" to TestQuoted(tStub)
+   start using stack "xtaTestScripts"
+   put the long id of button "Go" of card "Front" of stack "xtaTestMarks" into tButton
+   TestAskForACall "Show me its script", "show_in_ide", "{" & TestQ("script_of") & ":" & sShownIds["Go"] & "," & TestQ("line") & ":2," & TestQ("stack") & ":" & TestQ("xtaTestMarks") & "}", empty
+   TestDiagnostic TestLastResult(sServed, 1)
+   TestAssert "the Script Editor has it, at the line", sAsked is empty and not TestLastIsError(sServed) and the cShows of stack "xtaTestScripts" is tButton and the cLine of stack "xtaTestScripts" is 2
+   TestAssert "one line in the conversation", TestConversationLine("Showed the script") is ("Showed the script of the button" && quote & "Go" & quote && "of the stack" && quote & "xtaTestMarks" & quote)
+   TestAskForACall "Show me its script", "show_in_ide", "{" & TestQ("script_of") & ":" & sShownIds["Go"] & "," & TestQ("handler") & ":" & TestQ("mouseUp") & "," & \
+         TestQ("stack") & ":" & TestQ("xtaTestMarks") & "}", empty
+   TestDiagnostic TestLastResult(sServed, 1)
+   TestAssert "or at a handler, whose line is not told before the stack is read", the cLine of stack "xtaTestScripts" is 1 and TestLastResult(sServed, 1) is \
+         ("The Script Editor shows the script of the control with the id" && sShownIds["Go"] & ", at its handler mouseUp.")
+   put empty into sAnswers
+   stop using stack "xtaTestScripts"
+   TestDeleteStacks "xtaTestScripts,xtaTestMarks,xtaTestWork"
+end TestShowInIDEOpensAScript
+
+-- The question's stack was closed while the bar asked: another one is not
+-- shown in its place
+on TestShowInIDEDoesNotShowAnotherStackInstead
+   local tCalls
+   put "make_changes" into tCalls[1]["name"]
+   put TestAddAButton("Hello") into tCalls[1]["input"]
+   put "show_in_ide" into tCalls[2]["name"]
+   put "{" & TestQ("card") & ":1002}" into tCalls[2]["input"]
+   TestAskWhile "close", tCalls
+   TestDiagnostic TestToldOfCall(2)
+   TestAssert "the model is told that it is gone", TestToldOfCall(2) begins with ("Nothing was done: the stack" && quote & "xtaTestWork" & quote)
+   TestDeleteStacks "xtaTestOther,xtaTestWork"
+end TestShowInIDEDoesNotShowAnotherStackInstead
+
+--------------------------------------------------------------------------------
+-- Scripts read, searched and changed in parts (read_script,
+-- search_scripts, edit_script and undo_changes)
+
+-- The assistant's window, with a question answered, and the user's stack
+-- xtaTestWork in front, whose button "One" has the script pScript. Returns
+-- the button's id.
+private function TestStartToEdit pScript
+   local tId
+   put TestMakeWorkWithAScript(pScript) into tId
+   TestOpenTheWindow "http://127.0.0.1:" & TestStartServer("200 OK", TestAnswer("Hello."))
+   put "Hello" into field "Prompt" of stack kWindow
+   dispatch "xtaSendPrompt" to stack kMain
+   return tId
+end TestStartToEdit
+
+-- The JSON of a tool's input: pMembers are name, value, name, value..., one
+-- per line; a value that is a number, or true, goes as it is, and \n in a
+-- value is a return
+private function TestInputOf pMembers
+   local tIndex, tInput, tValue
+   repeat with tIndex = 1 to the number of lines of pMembers step 2
+      put line tIndex + 1 of pMembers into tValue
+      if not (tValue is an integer or tValue is "true") then
+         replace "\n" with return in tValue
+         put TestQ(tValue) into tValue
+      end if
+      put TestQ(line tIndex of pMembers) & ":" & tValue & "," after tInput
+   end repeat
+   delete the last char of tInput
+   return "{" & tInput & "}"
+end TestInputOf
+
+private function TestTheScript pName
+   if pName is empty then
+      put "One" into pName
+   end if
+   return the script of button pName of stack "xtaTestWork"
+end TestTheScript
+
+-- A line of the conversation that begins with pBegins, and what comes
+-- after it: whether pLine is among them
+private function TestShown pLine
+   return pLine is among the lines of field "Conversation" of stack kWindow
+end TestShown
+
+private function TestThreeHandlers
+   return "on mouseUp" & return & "   doIt" & return & "end mouseUp" & return & return & \
+         "command doIt" & return & "   beep" & return & "   put 1 into tOne" & return & "end doIt" & return & return & \
+         "function theOther pWhat" & return & "   return pWhat" & return & "end theOther"
+end TestThreeHandlers
+
+on TestTheModelIsOfferedTheScriptTools
+   local tDoc, tTools, tIndex, tNames, tText
+   TestStartToOpen
+   put xtaJsonParse(TestRequestBody()) into tDoc
+   put xtaJsonMember(tDoc, "tools") into tTools
+   repeat with tIndex = 12 to 15
+      put xtaJsonText(xtaJsonGet(tTools, tIndex & "/name")) & comma after tNames
+      put xtaJsonText(xtaJsonGet(tTools, tIndex & "/description")) into tText[tIndex]
+   end repeat
+   TestAssert "the four tools", tNames is "read_script,search_scripts,edit_script,undo_changes,"
+   TestAssert "read_script takes a handler, or lines", xtaJsonText(xtaJsonGet(tTools, "12/input_schema/properties/handler/type")) is "string" \
+         and xtaJsonText(xtaJsonGet(tTools, "12/input_schema/properties/from_line/type")) is "integer"
+   TestAssert "search_scripts takes text", xtaJsonText(xtaJsonGet(tTools, "13/input_schema/required/1")) is "text"
+   TestAssert "edit_script says that the user sees what changes", tText[14] contains "The user sees what changes, line by line, and applies it or not."
+   TestAssert "undo_changes says that the user is asked", tText[15] contains "The user is asked first."
+   put xtaJsonText(xtaJsonGet(tTools, "6/description")) into tText
+   TestAssert "make_changes sends the model there for part of a script", tText contains "to change part of a script that is there, use edit_script"
+   TestDeleteStacks "xtaTestWork"
+end TestTheModelIsOfferedTheScriptTools
+
+-- A script too long for one answer is read to its end, in parts, or one
+-- handler by its name. The user is asked once, as for read_stack.
+on TestReadScriptReadsAllOfALongScript
+   local tId, tText, tScript, tFrom, tReads, tLast, tWhole
+   put TestLongScript() into tScript
+   put TestStartToEdit(tScript) into tId
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId), "yes"
+   put TestLastResult(sServed, 1) into tText
+   TestAssert "the user is asked, as for read_stack", item 1 of line 1 of sAsked is ("Let the assistant read your stack" && quote & "xtaTestWork" & quote & "?")
+   TestAssert "it begins with the first line, numbered", tText contains (tab & "on longHandler1" & return) or tText contains "on longHandler1"
+   TestDiagnostic line 1 to 3 of tText
+   TestAssert "and is not all of it", not (tText contains "end longHandler900")
+   TestAssert "the window says which lines", TestConversationLine("Read lines 1 to") contains ("of the script of the button" && quote & "One" & quote)
+   put 0 into tReads
+   repeat while tReads < 20 and not (tText contains "end longHandler900")
+      put matchText(tText, "from_line[: ]+([0-9]+)", tFrom) into tLast
+      if tLast is not true then
+         exit repeat
+      end if
+      add 1 to tReads
+      TestAskForACall "Go on", "read_script", TestInputOf("id" & return & tId & return & "from_line" & return & tFrom), empty
+      put TestLastResult(sServed, 1) into tText
+   end repeat
+   TestDiagnostic "parts:" && tReads
+   TestAssert "read on where the answer says, to the end", tText contains "end longHandler900" and tReads > 0 and sAsked is empty
+
+   -- Read to its end in parts, it is known whole: no warning
+   TestAskForACall "Make it short", "make_changes", TestSetScriptCall(tId, "on mouseUp" & return & "end mouseUp"), "no"
+   TestAssert "a script read in parts, to its end, is known whole", item 2 of line 1 of sAsked begins with "Change button"
+
+   -- One handler of it
+   TestAskForACall "Read one", "read_script", TestInputOf("id" & return & tId & return & "handler" & return & "longHandler700"), empty
+   put TestLastResult(sServed, 1) into tText
+   TestDiagnostic tText
+   TestAssert "a handler by its name", tText contains "put 700 into field 1" and not (tText contains "put 699 into field 1") and not TestLastIsError(sServed)
+   TestAssert "and the window says so", TestShown("Read the handler longHandler700 of the script of the button" && quote & "One" & quote && "(id" && tId & ")")
+   TestAskForACall "Read one", "read_script", TestInputOf("id" & return & tId & return & "handler" & return & "noSuchHandler"), empty
+   TestAssert "one there is not is an error", TestLastIsError(sServed)
+   TestAskForACall "Read one", "read_script", TestInputOf("id" & return & 99999), empty
+   TestAssert "and so is an object there is not", TestLastIsError(sServed) and TestLastResult(sServed, 1) contains "99999"
+   TestDeleteStacks "xtaTestWork"
+end TestReadScriptReadsAllOfALongScript
+
+-- Don't Allow: nothing of a script goes to the provider, by any of the
+-- tools
+on TestTheScriptToolsNeedLeaveToRead
+   local tId, tCalls, tIndex, tTold
+   put TestMakeWorkWithAScript(TestThreeHandlers()) into tId
+   put "read_script" into tCalls[1]["name"]
+   put TestInputOf("id" & return & tId) into tCalls[1]["input"]
+   put "search_scripts" into tCalls[2]["name"]
+   put TestInputOf("text" & return & "beep") into tCalls[2]["input"]
+   put "edit_script" into tCalls[3]["name"]
+   put TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\nend doIt") into tCalls[3]["input"]
+   TestOpenTheWindow "http://127.0.0.1:" & TestStartServer("200 OK", TestToolAnswer(tCalls))
+   TestQueueAnswer "200 OK", TestAnswer("Done.")
+   put "Do it" into field "Prompt" of stack kWindow
+   TestAnswerAsks "no"
+   dispatch "xtaSendPrompt" to stack kMain
+   repeat with tIndex = 1 to 3
+      put TestToldOfCall(tIndex) & return after tTold
+   end repeat
+   TestDiagnostic tTold
+   TestAssert "asked once", the number of lines of sAsked is 1
+   TestAssert "nothing of the scripts is told", not (tTold contains "beep") and not (tTold contains "mouseUp")
+   TestAssert "and nothing was changed", TestToldOfCall(3) begins with "Nothing was changed." and TestTheScript() begins with TestThreeHandlers()
+   TestDeleteStacks "xtaTestWork"
+end TestTheScriptToolsNeedLeaveToRead
+
+on TestSearchScriptsFindsTheLines
+   local tId, tText
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   create invisible stack "xtaTestSub"
+   set the script of stack "xtaTestSub" to "on openStack" & return & "   doIt" & return & "end openStack"
+   set the mainStack of stack "xtaTestSub" to "xtaTestWork"
+   TestAskForACall "Who calls doIt?", "search_scripts", TestInputOf("text" & return & "doit"), "yes"
+   put TestLastResult(sServed, 1) into tText
+   TestDiagnostic tText
+   TestAssert "the lines of the button's script", tText contains ("the button" && quote & "One" & quote) and tText contains "command doIt"
+   TestAssert "and of the substack's", tText contains ("the stack" && quote & "xtaTestSub" & quote)
+   TestAssert "the window says how many", TestShown("Searched the scripts of the stack" && quote & "xtaTestWork" & quote && "for" && quote & "doit" & quote & ": 4 lines")
+   TestAskForACall "Find it", "search_scripts", TestInputOf("text" & return & "nowhere to be found"), empty
+   TestAssert "nothing found is no error", not TestLastIsError(sServed) and TestConversationLine("Searched the scripts of the stack" && quote & "xtaTestWork" & quote && "for" && quote & "nowhere") ends with ": 0 lines"
+   TestAskForACall "Find it", "search_scripts", TestInputOf("text" & return & "(" & return & "regex" & return & "true"), empty
+   TestAssert "a pattern that is none is an error", TestLastIsError(sServed)
+   TestDeleteStacks "xtaTestWork"
+end TestSearchScriptsFindsTheLines
+
+-- One handler is replaced: the bar shows which lines go and which come,
+-- and Apply changes those alone. The conversation shows them after, Undo
+-- takes them back, and Copy the Conversation has them.
+on TestEditScriptReplacesOneHandler
+   local tId, tDetail, tText, tField, tLine, tCut, tPut, tKeep, tWanted
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId), "yes"
+   TestAskForACall "Beep twice", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & \
+         "command doIt\n   beep 2\n   put 1 into tOne\nend doIt"), "yes"
+   TestAssert "the bar asks about the handler", item 1 of line 1 of sAsked is ("Change the handler doIt in the script of the button" && quote & "One" & quote && "(id" && tId & ")?")
+   put item 2 of line 1 of sAsked into tDetail
+   replace "\n" with return in tDetail
+   TestDiagnostic tDetail
+   TestAssert "it says how to take it back", line 1 of tDetail is "Undo; in the conversation; takes it back."
+   TestAssert "how much changes", ("The script of the button" && quote & "One" & quote && "(id" && tId & "): 1 line put in; 1 taken out") is among the lines of tDetail
+   TestAssert "the line that goes and the line that comes", tDetail contains ("-    beep" & return & "+    beep 2" & return)
+   TestAssert "and those beside them", tDetail contains ("  command doIt" & return & "-    beep") and tDetail contains ("+    beep 2" & return & "     put 1 into tOne")
+   put TestThreeHandlers() into tWanted
+   put "   beep 2" into line 6 of tWanted
+   TestAssert "that handler alone is changed", TestTheScript() begins with tWanted
+   put TestLastResult(sServed, 1) into tText
+   TestDiagnostic tText
+   TestAssert "the model is told", not TestLastIsError(sServed) and tText begins with "Replaced the handler doIt" and tText contains "The script now has 12 lines"
+   TestAssert "and how to take it back", tText contains "This is change 1; undo_changes with entry 1 takes it back."
+
+   -- In the conversation
+   TestAssert "the conversation says what was done", TestConversationLine("Replaced the handler doIt") contains "Undo"
+   TestAssert "and shows the lines", TestShown("-    beep") and TestShown("+    beep 2")
+   put field "Conversation" of stack kWindow into tField
+   repeat with tLine = 1 to the number of lines of tField
+      switch line tLine of tField
+         case "-    beep"
+            put TestGroundOf(tLine) into tCut
+            break
+         case "+    beep 2"
+            put TestGroundOf(tLine) into tPut
+            break
+         case "  command doIt"
+            put TestGroundOf(tLine) into tKeep
+            break
+      end switch
+   end repeat
+   TestDiagnostic tCut && tPut && tKeep
+   TestAssert "each on its own ground", tCut is not empty and tPut is not empty and tKeep is not empty and tCut is not tPut and tPut is not tKeep and tCut is not tKeep
+
+   if TestClipboardWorks() then
+      dispatch "xtaMoreMenuPick" to stack kMain with "Copy the Conversation"
+      put the clipboardData["text"] into tText
+      TestAssert "Copy the Conversation has them", tText contains ("  ```diff" & return) and tText contains ("  -    beep" & return & "  +    beep 2" & return)
+   end if
+
+   dispatch "xtaConversationLink" to stack kMain with "undo,1"
+   TestAssert "Undo puts the handler back", TestTheScript() begins with TestThreeHandlers()
+   TestDeleteStacks "xtaTestWork"
+end TestEditScriptReplacesOneHandler
+
+-- The ground that line pLine of the conversation is on
+private function TestGroundOf pLine
+   local tStyled
+   put the styledText of line pLine of field "Conversation" of stack kWindow into tStyled
+   return tStyled[1]["style"]["backgroundColor"]
+end TestGroundOf
+
+-- A handler is added, deleted, and lines are replaced
+on TestEditScriptAddsDeletesAndReplacesLines
+   local tId, tText
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId), "yes"
+   TestAskForACall "Add one", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "newOne" & return & "code" & return & "command newOne\n   beep 7\nend newOne"), "yes"
+   TestAssert "the bar says that it is added", item 1 of line 1 of sAsked begins with "Add the handler newOne to the script of"
+   TestAssert "a handler of no such name is added at the end", TestTheScript() begins with (TestThreeHandlers() & return & return & "command newOne" & return & "   beep 7" & return & "end newOne")
+   TestAskForACall "Take it out", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "newOne" & return & "delete" & return & "true"), "yes"
+   TestAssert "the bar says that it goes", item 1 of line 1 of sAsked begins with "Delete the handler newOne from the script of"
+   TestAssert "and it goes, which the model wrote itself", not (TestTheScript() contains "newOne") and TestTheScript() begins with TestThreeHandlers()
+
+   -- By lines, which still have to read as they were read
+   TestAskForACall "Change the line", "edit_script", TestInputOf("id" & return & tId & return & "from_line" & return & 6 & return & "to_line" & return & 6 & return & \
+         "old_text" & return & "   beep 5" & return & "code" & return & "   beep 6"), "yes"
+   TestAssert "lines that read otherwise are left, and the user is not asked", sAsked is empty and TestLastIsError(sServed) and TestTheScript() begins with TestThreeHandlers()
+   TestAnswerAsks empty
+   TestAskForACall "Change the line", "edit_script", TestInputOf("id" & return & tId & return & "from_line" & return & 6 & return & "to_line" & return & 6 & return & \
+         "old_text" & return & "   beep" & return & "code" & return & "   beep 6"), "yes"
+   TestDiagnostic TestLastResult(sServed, 1)
+   TestAssert "lines that read as they were are replaced", line 6 of TestTheScript() is "   beep 6" and the number of lines of TestTheScript() is 12
+
+   -- The same again changes nothing, and asks nothing
+   TestAskForACall "Once more", "edit_script", TestInputOf("id" & return & tId & return & "from_line" & return & 6 & return & "to_line" & return & 6 & return & \
+         "old_text" & return & "   beep 6" & return & "code" & return & "   beep 6"), empty
+   TestAssert "an edit that changes nothing asks nothing", sAsked is empty and TestLastResult(sServed, 1) is "Nothing was changed: the script reads so already."
+   TestDeleteStacks "xtaTestWork"
+end TestEditScriptAddsDeletesAndReplacesLines
+
+-- Don't Apply leaves the script, and a script that would not compile goes
+-- back to the model with no question
+on TestEditScriptIsAskedAboutAndChecked
+   local tId, tText
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId), "yes"
+   TestAskForACall "Beep twice", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 2\nend doIt"), "no"
+   TestAssert "Don't Apply: the script stays", TestTheScript() begins with TestThreeHandlers()
+   TestAssert "the model is told", TestLastIsError(sServed) and TestLastResult(sServed, 1) is \
+         "The user chose not to apply this change, and nothing was changed. Ask them what they would like instead; do not send the same edit again."
+   TestAssert "and the window says so", TestShown("You chose not to apply the change to the script of the button" && quote & "One" & quote && "(id" && tId & ")")
+   TestAskForACall "Beep twice", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   repeat 2 times\nend doIt"), empty
+   put TestLastResult(sServed, 1) into tText
+   TestDiagnostic tText
+   TestAssert "a mistake goes back, and the user is not asked", sAsked is empty and TestLastIsError(sServed) and \
+         tText begins with "Nothing was changed: with this edit, the script would have mistakes (line numbers are those of the whole script after the edit):"
+   TestAssert "nothing was changed", TestTheScript() begins with TestThreeHandlers()
+
+   TestDeleteStacks "xtaTestWork"
+end TestEditScriptIsAskedAboutAndChecked
+
+on TestEditScriptWarnsOfWhatIsNew
+   local tId, tInput
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId), "yes"
+   put TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   delete file QxQ\nend doIt") into tInput
+   replace "Q" with "\" & quote in tInput
+   TestAskForACall "Delete my file", "edit_script", tInput, "yes"
+   TestAssert "what the script begins to use is said first", item 2 of line 1 of sAsked begins with "Careful: with this change; the script uses files."
+   put TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep\n   delete file QxQ\nend doIt") into tInput
+   replace "Q" with "\" & quote in tInput
+   TestAskForACall "Beep too", "edit_script", tInput, "yes"
+   TestAssert "what it used already is not", item 2 of line 1 of sAsked begins with "Undo; in the conversation" and TestTheScript() contains "   beep" & return & "   delete file"
+   TestDeleteStacks "xtaTestWork"
+end TestEditScriptWarnsOfWhatIsNew
+
+-- A handler that the model has not read is not replaced: the model gets
+-- it, and can then send its edit again. What it wrote it knows, and what
+-- the user changed since it does not.
+on TestAHandlerNotReadIsNotReplaced
+   local tId, tInput, tText, tScript
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   put TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 2\nend doIt") into tInput
+   TestAskForACall "Beep twice", "edit_script", tInput, "yes"
+   put TestLastResult(sServed, 1) into tText
+   TestDiagnostic tText
+   TestAssert "asked about reading alone", the number of lines of sAsked is 1 and sAsked begins with "Let the assistant read"
+   TestAssert "nothing was changed", TestTheScript() begins with TestThreeHandlers() and tText begins with "Nothing was changed: you have not read the handler doIt as it is now"
+   TestAssert "and the handler comes back, and only that", tText contains "put 1 into tOne" and not (tText contains "theOther")
+   TestAssert "the window says that it was read", TestShown("Read the handler doIt of the script of the button" && quote & "One" & quote && "(id" && tId & ") before changing it")
+   TestAskForACall "Go on", "edit_script", tInput, "yes"
+   TestAssert "the same edit then goes on", item 1 of line 1 of sAsked begins with "Change the handler doIt" and TestTheScript() contains "beep 2"
+
+   -- Its own handler, though it never saw the rest
+   TestAskForACall "Three", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 3\nend doIt"), "yes"
+   TestAssert "the handler it wrote it may replace", TestTheScript() contains "beep 3"
+
+   -- Another handler was changed by the user: this one it still knows
+   put TestTheScript() into tScript
+   replace "return pWhat" with "return pWhat & pWhat" in tScript
+   set the script of button "One" of stack "xtaTestWork" to tScript
+   TestAskForACall "Four", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 4\nend doIt"), "yes"
+   TestAssert "a change elsewhere in the script does not matter", TestTheScript() contains "beep 4" and TestTheScript() contains "pWhat & pWhat"
+
+   -- This one was changed by the user
+   put TestTheScript() into tScript
+   replace "beep 4" with "beep 4" & return & "   put 5 into tFive" in tScript
+   set the script of button "One" of stack "xtaTestWork" to tScript
+   TestAskForACall "Five", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 5\nend doIt"), empty
+   TestAssert "what the user put into it is not lost", TestTheScript() contains "tFive" and sAsked is empty and TestLastResult(sServed, 1) contains "put 5 into tFive"
+   TestDeleteStacks "xtaTestWork"
+end TestAHandlerNotReadIsNotReplaced
+
+-- Some of a script's lines are not all of it: make_changes is still
+-- warned about, and says so
+on TestSomeLinesOfAScriptAreNotAllOfIt
+   local tId
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt"), "yes"
+   TestAskForACall "Make it beep", "make_changes", TestSetScriptCall(tId, "on mouseUp" & return & "   beep" & return & "end mouseUp"), "no"
+   TestAssert "the bar says that only some of it was read", item 2 of line 1 of sAsked contains "The assistant has read only some of its lines."
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId & return & "from_line" & return & 1 & return & "to_line" & return & 5), empty
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId & return & "from_line" & return & 9), empty
+   TestAskForACall "Make it beep", "make_changes", TestSetScriptCall(tId, "on mouseUp" & return & "   beep" & return & "end mouseUp"), "no"
+   TestAssert "with the rest, it was read whole", item 2 of line 1 of sAsked begins with "Change button"
+   TestDeleteStacks "xtaTestWork"
+end TestSomeLinesOfAScriptAreNotAllOfIt
+
+-- A batch shows what changes in the scripts it sets, new ones too, and the
+-- conversation keeps a new script's lines behind Show
+on TestABatchShowsWhatChangesInItsScripts
+   local tId, tInput, tDetail, tText, tIndex, tLong
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId), "yes"
+   put "{`changes`:[{`action`:`set`,`object`:" & tId & ",`script`:`on mouseUp\n   beep 3\nend mouseUp`}," & \
+         "{`action`:`create`,`kind`:`button`,`name`:`Two`,`script`:`on mouseUp\n   beep 2\nend mouseUp`}," & \
+         "{`action`:`set`,`object`:" & tId & ",`properties`:{`label`:`Hi`}}]}" into tInput
+   TestAskForACall "Do both", "make_changes", TestQuoted(tInput), "yes"
+   put item 2 of line 1 of sAsked into tDetail
+   replace "\n" with return in tDetail
+   TestDiagnostic tDetail
+   TestAssert "the changes come first, as before", tDetail begins with ("Change button" && quote & "One" & quote)
+   TestAssert "then what goes and comes in the script there is", tDetail contains ("The script of the button" && quote & "One" & quote && "(id" && tId & "): 1 line put in; 10 taken out") \
+         and tDetail contains ("-    doIt" & return & "+    beep 3" & return)
+   TestAssert "and the new one", tDetail contains ("The script of the new button" && quote & "Two" & quote & ": 3 lines put in" & return) and tDetail contains ("+ on mouseUp" & return & "+    beep 2" & return)
+   put TestLastResult(sServed, 1) into tText
+   TestAssert "the model is told the number of the change", tText contains "This is change 1; undo_changes with entry 1 takes it back."
+   TestAssert "the conversation shows the lines of the first", TestShown("+    beep 3")
+   TestAssert "and the length of the second, with Show", not TestShown("+    beep 2") and TestConversationLine("The script of the new button") ends with "3 lines put in    Show"
+   put TestLinkTurn() into tIndex
+   dispatch "xtaConversationLink" to stack kMain with "diff," & tIndex & ",1,2"
+   TestAssert "Show shows it", TestShown("+    beep 2") and TestConversationLine("The script of the new button") ends with "Show Less"
+   dispatch "xtaConversationLink" to stack kMain with "diff," & tIndex & ",1,2"
+   TestAssert "Show Less takes it away again", not TestShown("+    beep 2")
+   dispatch "xtaConversationLink" to stack kMain with "diff,1,1,1"
+   dispatch "xtaConversationLink" to stack kMain with "diff,x,,"
+   TestAssert "a link to nothing does nothing", TestShown("+    beep 3")
+
+   -- More lines than the conversation shows
+   repeat with tIndex = 1 to 30
+      put "   put" && tIndex && "into tLine" & "\n" after tLong
+   end repeat
+   TestAskForACall "Make it long", "make_changes", TestQuoted("{`changes`:[{`action`:`set`,`object`:" & tId & ",`script`:`on mouseUp\n   local tLine\n" & tLong & "end mouseUp`}]}"), "yes"
+   TestDiagnostic TestConversationLine("... and")
+   TestAssert "the bar has all of them", item 2 of line 1 of sAsked contains "+    put 30 into tLine"
+   TestAssert "the conversation the first ones", TestShown("+    put 5 into tLine") and not TestShown("+    put 30 into tLine") and TestConversationLine("... and") contains "more lines"
+   put TestLinkTurn() into tIndex
+   dispatch "xtaConversationLink" to stack kMain with "diff," & tIndex & ",1,1"
+   TestAssert "and with Show All, all of them", TestShown("+    put 30 into tLine")
+
+   -- The view stays where it was as the lines come under what was clicked,
+   -- and as they go
+   set the vScroll of field "Conversation" of stack kWindow to 40
+   dispatch "xtaConversationLink" to stack kMain with "diff," & tIndex & ",1,1"
+   TestDiagnostic the vScroll of field "Conversation" of stack kWindow
+   TestAssert "Show Less keeps the view", the vScroll of field "Conversation" of stack kWindow is 40 and not TestShown("+    put 30 into tLine")
+   dispatch "xtaConversationLink" to stack kMain with "diff," & tIndex & ",1,1"
+   TestAssert "and so does Show All", the vScroll of field "Conversation" of stack kWindow is 40 and TestShown("+    put 30 into tLine")
+   TestDeleteStacks "xtaTestWork"
+end TestABatchShowsWhatChangesInItsScripts
+
+-- The turn that the last Show, or Show All, of the conversation names in
+-- its link
+private function TestLinkTurn
+   local tStyled, tLine, tRun, tTurn
+   put the styledText of field "Conversation" of stack kWindow into tStyled
+   repeat with tLine = 1 to the number of elements of tStyled
+      repeat with tRun = 1 to the number of elements of tStyled[tLine]["runs"]
+         if tStyled[tLine]["runs"][tRun]["style"]["linkText"] begins with "diff," then
+            put item 2 of tStyled[tLine]["runs"][tRun]["style"]["linkText"] into tTurn
+         end if
+      end repeat
+   end repeat
+   return tTurn
+end TestLinkTurn
+
+-- undo_changes asks every time, says what goes, and takes back that change
+-- and those after it
+on TestUndoChangesAsksFirst
+   local tId, tText, tDetail, tEntry
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   TestAskForACall "Undo it", "undo_changes", "{}", empty
+   TestAssert "with nothing to undo, nothing is asked", sAsked is empty and TestLastIsError(sServed) and TestLastResult(sServed, 1) is "Nothing was undone: there is no change of yours that is still applied."
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId), "yes"
+   TestAskForACall "Two", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 2\nend doIt"), "yes"
+   TestAskForACall "Three", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 3\nend doIt"), "yes"
+   TestAssert "the second change has its own number", TestLastResult(sServed, 1) contains "This is change 2; undo_changes with entry 2"
+
+   TestAskForACall "Undo it", "undo_changes", "{}", "no"
+   TestAssert "the bar asks about the newest alone", item 1 of line 1 of sAsked is ("Undo this change to the stack" && quote & "xtaTestWork" & quote & "?")
+   TestAssert "Don't Undo: nothing is undone", TestTheScript() contains "beep 3" and TestLastIsError(sServed) and TestLastResult(sServed, 1) begins with "The user chose not to undo this"
+   TestAskForACall "Undo it", "undo_changes", "{}", "yes"
+   TestAssert "Undo takes the newest back", TestTheScript() contains "beep 2" and not TestLastIsError(sServed)
+   TestDiagnostic TestLastResult(sServed, 1)
+
+   -- The first, with a later one
+   TestAskForACall "Three", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 3\nend doIt"), "yes"
+   TestAskForACall "Undo all", "undo_changes", "{" & TestQ("entry") & ":1}", "yes"
+   put item 2 of line 1 of sAsked into tDetail
+   replace "\n" with return in tDetail
+   TestDiagnostic tDetail
+   TestAssert "the bar says how many go", item 1 of line 1 of sAsked is ("Undo these 2 changes to the stack" && quote & "xtaTestWork" & quote & "?")
+   TestAssert "and both go", TestTheScript() begins with TestThreeHandlers()
+   TestAssert "the conversation says that they are undone", TestConversationLine("Replaced the handler doIt") ends with "(undone)"
+   put TestLastResult(sServed, 1) into tText
+   TestDiagnostic tText
+   TestAssert "the model is told which", tText contains "- change 1:" and tText contains "- change 3:" and tText contains "Read the stack again"
+   TestAskForACall "Undo it", "undo_changes", "{" & TestQ("entry") & ":1}", empty
+   TestAssert "once undone, it is not asked about again", sAsked is empty and TestLastIsError(sServed)
+
+   -- A change of the xTalk MCP Bridge's, which makes them with the same
+   -- library, is not the assistant's: it is told of, and goes only by its
+   -- number
+   put TestApplyAsTheServer(tId, "on mouseUp" & return & "   beep 7" & return & "end mouseUp") into tEntry
+   TestAssert "(the server changed the script)", TestTheScript() contains "beep 7"
+   TestAskForACall "Undo it", "undo_changes", "{}", empty
+   put TestLastResult(sServed, 1) into tText
+   TestDiagnostic tText
+   TestAssert "without its number nobody is asked and nothing goes", sAsked is empty and TestLastIsError(sServed) and TestTheScript() contains "beep 7"
+   TestAssert "the model is told whose it is, and its number", tText begins with "Nothing was undone: there is no change of yours that is still applied. The newest change is not yours (the xTalk MCP Bridge made it): change" && tEntry & "," \
+         and tText ends with "give its number as entry."
+   TestAskForACall "Undo that", "undo_changes", "{" & TestQ("entry") & ":" & tEntry & "}", "yes"
+   TestAssert "with its number, it is asked about and goes", the number of lines of sAsked is 1 and TestTheScript() begins with TestThreeHandlers()
+   get TestApplyAsTheServer(tId, "-- seven" & return & TestThreeHandlers())
+   TestAskForACall "Two", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 2\nend doIt"), "yes"
+   get TestApplyAsTheServer(tId, "on mouseUp" & return & "   beep 8" & return & "end mouseUp")
+   TestAskForACall "Undo it", "undo_changes", "{}", "no"
+   TestDiagnostic item 1 to 2 of line 1 of sAsked
+   TestAssert "a newer one of the server's goes with it, which the bar says", item 1 of line 1 of sAsked begins with "Undo these 2 changes" \
+         and TestCount(item 2 of line 1 of sAsked, "(made through the xTalk MCP Bridge)") is 1
+   TestAskForACall "Undo it", "undo_changes", "{}", "yes"
+   TestAssert "and only those two", TestTheScript() begins with ("-- seven" & return & TestThreeHandlers())
+   set the script of button "One" of stack "xtaTestWork" to TestThreeHandlers()
+
+   -- What the user changed since is named first
+   TestAskForACall "Two", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 2\nend doIt"), "yes"
+   set the script of button "One" of stack "xtaTestWork" to "on mouseUp" & return & "   beep 9" & return & "end mouseUp"
+   TestAskForACall "Undo it", "undo_changes", "{}", "no"
+   put item 2 of line 1 of sAsked into tDetail
+   TestDiagnostic tDetail
+   TestAssert "what the user changed since is said first", tDetail begins with "Careful: you have changed some of this since the assistant did it"
+   TestAssert "and stays with Don't Undo", TestTheScript() contains "beep 9"
+   TestDeleteStacks "xtaTestWork"
+end TestUndoChangesAsksFirst
+
+-- What the server does: puts pScript on the object pId of xtaTestWork, with
+-- the library the two share. The number of the change
+private function TestApplyAsTheServer pId, pScript
+   local tPlan, tDone
+   put xtaBuildPlan(xtaJsonParse(TestQuoted("{`changes`:[{`action`:`set`,`object`:" & pId & ",`script`:" & TestQ(pScript) & "}]}")), the long id of stack "xtaTestWork", true) into tPlan
+   put xtaBuildApply(tPlan) into tDone
+   TestDiagnostic tDone["ok"] && line 1 of tDone["text"]
+   return tDone["entry"]
+end TestApplyAsTheServer
+
+-- With changing stacks turned off, the two that change are not carried out
+on TestEditScriptIsOffWithTheOthers
+   local tId, tCalls
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   revIDESetPreference "cXTalkAssistant,build", false
+   put "edit_script" into tCalls[1]["name"]
+   put TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "delete" & return & "true") into tCalls[1]["input"]
+   put "undo_changes" into tCalls[2]["name"]
+   put "{}" into tCalls[2]["input"]
+   TestQueueAnswer "200 OK", TestToolAnswer(tCalls)
+   TestQueueAnswer "200 OK", TestAnswer("Done.")
+   put "Do it" into field "Prompt" of stack kWindow
+   TestAnswerAsks empty
+   dispatch "xtaSendPrompt" to stack kMain
+   TestAssert "neither asks", sAsked is empty
+   TestAssert "nor does anything", TestTheScript() begins with TestThreeHandlers() and TestLastResult(sServed, 1) contains "has not let the assistant change stacks" \
+         and TestLastResult(sServed, 2) contains "has not let the assistant change stacks"
+   TestDeleteStacks "xtaTestWork"
+end TestEditScriptIsOffWithTheOthers
+
+-- The user applies an edit of their own to that script while the bar asks:
+-- it is not overwritten
+on TestAScriptChangedWhileTheBarAsksIsLeft
+   local tCalls, tId
+   put "read_script" into tCalls[1]["name"]
+   put "make_changes" into tCalls[2]["name"]
+   put TestMakeWorkWithAScript(TestThreeHandlers()) into tId
+   put TestInputOf("id" & return & tId) into tCalls[1]["input"]
+   put TestSetScriptCall(tId, "on mouseUp" & return & "   beep" & return & "end mouseUp") into tCalls[2]["input"]
+   TestOpenTheWindow "http://127.0.0.1:" & TestStartServer("200 OK", TestToolAnswer(tCalls))
+   TestQueueAnswer "200 OK", TestAnswer("Done.")
+   put "Do it" into field "Prompt" of stack kWindow
+   TestAnswerAsks "yes"
+   put "script" into sDoWhileAsked
+   put false into sDoAfter
+   send "xtaTestChangeWhileAsked" to me in 20 milliseconds
+   dispatch "xtaSendPrompt" to stack kMain
+   TestDiagnostic TestToldOfCall(2)
+   TestAssert "the script was changed while the bar asked", sDoAfter is true
+   TestAssert "what the user put there stays", TestTheScript() begins with "-- mine"
+   TestAssert "and the model is told", TestToldOfCall(2) begins with "Nothing was changed: the script of" and TestToldOfCall(2) contains "changed while the question waited for the user. Read it again"
+   TestAssert "and the user", TestConversationLine("Did not apply the changes: the script of") ends with "changed while the question waited"
+   TestDeleteStacks "xtaTestWork"
+end TestAScriptChangedWhileTheBarAsksIsLeft
+
+on xtaTestChangeWhileAsked
+   if there is not a stack kWindow then
+      exit xtaTestChangeWhileAsked
+   end if
+   if not the visible of graphic "AskPanel" of stack kWindow or not (field "AskTitle" of stack kWindow begins with "Apply") then
+      send "xtaTestChangeWhileAsked" to me in 20 milliseconds
+      exit xtaTestChangeWhileAsked
+   end if
+   set the script of button "One" of stack "xtaTestWork" to "-- mine" & return & TestTheScript()
+   put true into sDoAfter
+   TestAnswerAsks "yes"
+end xtaTestChangeWhileAsked
+
+-- What the user typed in the Script Editor and has not applied is told of,
+-- to them and to the model
+on TestTypingNotAppliedIsToldOf
+   local tId, tStub, tDefault
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   TestAskForACall "Read it", "read_script", TestInputOf("id" & return & tId), "yes"
+   put the defaultStack into tDefault
+   create invisible stack "revTestTypedEditor"
+   put "command revSEGetModifiedObjects" & return & "return the cUnapplied of me" & return & "end revSEGetModifiedObjects" & return & \
+         "function revListScriptEditors" & return & "return the long id of stack `revTestTypedEditor`" & return & "end revListScriptEditors" & return & \
+         "command listTabs" & return & "return empty" & return & "end listTabs" into tStub
+   set the script of stack "revTestTypedEditor" to TestQuoted(tStub)
+   lock messages
+   set the defaultStack to "revTestTypedEditor"
+   create group "Script Tabs"
+   create group "Editor"
+   set the defaultStack to tDefault
+   unlock messages
+   set the cUnapplied of stack "revTestTypedEditor" to the long id of button "One" of stack "xtaTestWork"
+   insert the script of stack "revTestTypedEditor" into back
+   TestAskForACall "Beep twice", "edit_script", TestInputOf("id" & return & tId & return & "handler" & return & "doIt" & return & "code" & return & "command doIt\n   beep 2\nend doIt"), "yes"
+   remove the script of stack "revTestTypedEditor" from back
+   TestDiagnostic TestLastResult(sServed, 1)
+   TestAssert "the bar says so first", item 2 of line 1 of sAsked begins with ("Careful: you have typed changes to the script of the button" && quote & "One" & quote)
+   TestAssert "and the model is told", TestTheScript() contains "beep 2" and TestLastResult(sServed, 1) contains "The user has typed changes to the script of the button"
+   TestDeleteStacks "revTestTypedEditor,xtaTestWork"
+end TestTypingNotAppliedIsToldOf
+
+-- The bar is as tall as what it asks about, to two thirds of the room
+-- there is, and never less than it was
+on TestTheBarIsAsTallAsWhatItAsks
+   local tShort, tMiddle, tLong, tText, tIndex, tRoom
+   TestOpenTheWindow "http://127.0.0.1:1"
+   set the height of stack kWindow to 900
+   TestShowTheBar true
+   set the text of field "AskDetail" of stack kWindow to "One line"
+   dispatch "xtawRelayout" to stack kWindow
+   put the height of graphic "AskPanel" of stack kWindow into tShort
+   repeat with tIndex = 1 to 18
+      put "Line" && tIndex & return after tText
+   end repeat
+   set the text of field "AskDetail" of stack kWindow to tText
+   dispatch "xtawRelayout" to stack kWindow
+   put the height of graphic "AskPanel" of stack kWindow into tMiddle
+   TestAssert "all of it shows", the formattedHeight of field "AskDetail" of stack kWindow <= the height of field "AskDetail" of stack kWindow
+   repeat 5 times
+      put tText after tText
+   end repeat
+   set the text of field "AskDetail" of stack kWindow to tText
+   dispatch "xtawRelayout" to stack kWindow
+   put the height of graphic "AskPanel" of stack kWindow into tLong
+   TestDiagnostic tShort && tMiddle && tLong
+   TestAssert "one line: as tall as it was", tShort is 172
+   TestAssert "eighteen: taller", tMiddle > tShort
+   TestAssert "hundreds: not all of the room", tLong > tMiddle and the height of graphic "ConversationPanel" of stack kWindow > 150
+   -- A question that names what has a long name has as many lines as it
+   -- takes, to three times the height, and the details come under it
+   set the text of field "AskDetail" of stack kWindow to "One line"
+   put field "AskTitle" of stack kWindow into tText
+   set the text of field "AskTitle" of stack kWindow to "Apply this change to the script of the button" && quote & "A button with a name that goes on and on, as names in old stacks do now and then" & quote & "?"
+   set the width of stack kWindow to the minWidth of stack kWindow
+   dispatch "xtawRelayout" to stack kWindow
+   TestDiagnostic "long question:" && the height of field "AskTitle" of stack kWindow && the formattedHeight of field "AskTitle" of stack kWindow && the height of graphic "AskPanel" of stack kWindow
+   TestAssert "all of a long question shows", the formattedHeight of field "AskTitle" of stack kWindow <= the height of field "AskTitle" of stack kWindow
+   TestAssert "and the details are under it, in a taller bar", the bottom of field "AskTitle" of stack kWindow <= the top of field "AskDetail" of stack kWindow \
+         and the height of graphic "AskPanel" of stack kWindow > tShort
+   set the text of field "AskTitle" of stack kWindow to tText
+   dispatch "xtawRelayout" to stack kWindow
+   TestAssert "a short one takes no more than it did", the height of graphic "AskPanel" of stack kWindow is tShort
+   set the height of stack kWindow to the minHeight of stack kWindow
+   dispatch "xtawRelayout" to stack kWindow
+   put the height of graphic "ConversationPanel" of stack kWindow into tRoom
+   TestDiagnostic "smallest window:" && the height of graphic "AskPanel" of stack kWindow && tRoom
+   TestAssert "in the smallest window the conversation stays", tRoom > 60
+   TestShowTheBar false
+end TestTheBarIsAsTallAsWhatItAsks
+
+--------------------------------------------------------------------------------
+-- Names that do not read back (the core's xtaIsPlainId)
+
+global gXtaTestCalled
+
+-- A substack can have a name that calls a function wherever its long id is
+-- used: the engine takes the name to end at the first quotation mark, and
+-- reads on. No tool makes that call, and the rest of the stack is read,
+-- searched, changed and run on as any other, also with such a substack in
+-- front of the user.
+on TestNoToolRunsWhatASubstacksNameHolds
+   local tId, tCalls, tBig, tName, tCase, tText
+   put TestStartToEdit(TestThreeHandlers()) into tId
+   create invisible stack "xtaTestCalled"
+   set the script of stack "xtaTestCalled" to "function xtaTestCall" & return & "global gXtaTestCalled" & return & "add 1 to gXtaTestCalled" & return & \
+         "return " & quote & "xtaTestWork" & quote & return & "end xtaTestCall"
+   set the _ideoverride of stack "xtaTestCalled" to true
+   start using stack "xtaTestCalled"
+   put "a` of stack the value of `xtaTestCall()" into tCalls
+   replace "`" with quote in tCalls
+   put "The" && quote & "Big" & quote && "One" into tBig
+   repeat for each line tName in tBig & return & "2024" & return & "Plain One" & return & tCalls
+      create invisible stack "xtaTestSub"
+      set the mainStack of stack "xtaTestSub" to "xtaTestWork"
+      set the name of stack "xtaTestSub" of stack "xtaTestWork" to tName
+   end repeat
+   put 0 into gXtaTestCalled
+   repeat for each line tCase in "read_stack {}" & return & "search_scripts {'text':'doIt'}" & return & \
+         "read_script {'id':" & tId & "}" & return & \
+         "edit_script {'id':" & tId & ",'handler':'doIt','code':'command doIt\n   beep 2\nend doIt'}" & return & \
+         "make_changes {'changes':[{'action':'create','kind':'button','name':'Added'}]}" & return & \
+         "run_code {'where':'stack','code':'set the cRan of this stack to 1'}" & return & "look_at_card {}" & return & \
+         "undo_changes {}" & return & "in front read_stack {}"
+      if tCase begins with "in front " then
+         delete word 1 to 2 of tCase
+         go stack tCalls of stack "xtaTestWork"
+         show stack tCalls of stack "xtaTestWork"
+         put 0 into gXtaTestCalled
+      end if
+      put word 2 to -1 of tCase into tText
+      replace "'" with quote in tText
+      TestAskForACall "Do it", word 1 of tCase, tText, "yes"
+      put TestLastResult(sServed, 1) into tText
+      TestDiagnostic tCase & ":" && tText
+      TestAssert tCase & ": does its work", not TestLastIsError(sServed)
+      TestAssert tCase & ": and calls nothing", gXtaTestCalled is 0
+      put 0 into gXtaTestCalled
+      if word 1 of tCase is among the items of "read_stack,search_scripts" then
+         TestAssert "the ones not reached are named", tText contains ("(Not reached by these tools:" && quote & tBig & quote & "," && quote & "2024" & quote & ",")
+      end if
+      if word 1 of tCase is "read_stack" then
+         TestAssert "the others are read", tText contains ("Substack" && quote & "Plain One" & quote) and tText begins with ("Stack" && quote & "xtaTestWork" & quote)
+      end if
+   end repeat
+   TestAssert "what was changed is there", there is a button "Added" of stack "xtaTestWork" and TestTheScript() contains "beep 2"
+
+   repeat for each line tName in tCalls & return & tBig & return & "2024"
+      put tName into tText
+      replace quote with backslash & quote in tText
+      put "{" & TestQ("stack") & ":" & quote & tText & quote & "}" into tText
+      TestAskForACall "Read it", "read_stack", tText, empty
+      put TestLastResult(sServed, 1) into tText
+      TestDiagnostic tText
+      TestAssert "named," && tName && "is refused with the reason", TestLastIsError(sServed) and (tText contains "has a quotation mark or a line break in its name" \
+            or tText contains "a number, for the id of a stack")
+      TestAssert "and nothing is called or asked", gXtaTestCalled is 0 and sAsked is empty
+      put 0 into gXtaTestCalled
+   end repeat
+   lock messages
+   delete stack "xtaTestWork"
+   unlock messages
+end TestNoToolRunsWhatASubstacksNameHolds

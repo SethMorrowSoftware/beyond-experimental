@@ -63,6 +63,92 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "graphics_util.h"
 
+///////////////////////////////////////////////////////////////////////////////
+
+// The objects that a command is about, a list of chunks: "delete button 1 and field 2"
+
+static void deletetargets(MCChunk **targets)
+{
+	MCChunk *t1ptr = *targets;
+	*targets = NULL;
+	while (t1ptr != NULL)
+	{
+		MCChunk *t2ptr = t1ptr;
+		t1ptr = t1ptr->next;
+		delete t2ptr;
+	}
+}
+
+static Parse_stat gettargets(MCScriptPoint &sp, MCChunk **targets,
+                             Boolean forset)
+{
+	Boolean needchunk = False;
+	MCChunk *pptr = NULL;
+	while (True)
+	{
+		if (sp.skip_token(SP_COMMAND, TT_ELSE, S_UNDEFINED) == PS_NORMAL)
+		{
+			sp.backup();
+			return PS_NORMAL;
+		}
+		Symbol_type type;
+		switch (sp.next(type))
+		{
+		case PS_NORMAL:
+			sp.backup();
+			break;
+		case PS_ERROR:
+			return PS_ERROR;
+		case PS_EOL:
+		case PS_EOF:
+			if (needchunk)
+			{
+				sp.adderror(PE_STATEMENT_BADCHUNK);
+				return PS_ERROR;
+			}
+			return PS_NORMAL;
+		default:
+			sp.backup();
+			return PS_NORMAL;
+		}
+		MCChunk *newptr = new (nothrow) MCChunk(forset);
+		if (newptr->parse(sp, False) != PS_NORMAL)
+		{
+			delete newptr;
+			sp.adderror(PE_STATEMENT_BADCHUNK);
+			return PS_ERROR;
+		}
+		if (pptr == NULL)
+			*targets = pptr = newptr;
+		else
+		{
+			pptr->next = newptr;
+			pptr = pptr->next;
+		}
+		if (sp.skip_token(SP_COMMAND, TT_ELSE, S_UNDEFINED) == PS_NORMAL
+		        || sp.skip_token(SP_FACTOR, TT_TO, PT_TO) == PS_NORMAL)
+		{
+			sp.backup();
+			return PS_NORMAL;
+		}
+		switch (sp.skip_token(SP_FACTOR, TT_BINOP, O_AND))
+		{
+		case PS_NORMAL:
+			break;
+		case PS_EOL:
+		case PS_EOF:
+			return PS_NORMAL;
+		default:
+			sp.adderror(PE_STATEMENT_NOTAND);
+			return PS_ERROR;
+		}
+		needchunk = True;
+	}
+	return PS_NORMAL;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+
 MCClone::~MCClone()
 {
 	delete source;
@@ -630,8 +716,7 @@ Parse_stat MCCustomProp::parse(MCScriptPoint &sp)
 	initpoint(sp);
 	Symbol_type type;
 	const LT *te;
-	sp.next(type);
-	if (type != ST_ID || sp.lookup(SP_FACTOR, te) == PS_NORMAL)
+	if (sp.next(type) != PS_NORMAL || type != ST_ID || sp.lookup(SP_FACTOR, te) == PS_NORMAL)
 	{
 		sp.adderror(PE_DEFINE_INVALIDNAME);
 		return PS_ERROR;

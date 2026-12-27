@@ -34,14 +34,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "object.h"
 #include "screens.h"
 
-// OXT-Beyond: how many seconds the engine waits at a time for whatever comes next
-// (MCUIDC::wait). In a page nothing has to be done in between.
-#if defined(__EMSCRIPTEN__)
-const real8 kMCMaxWait = HUGE_VAL;
-#else
-const real8 kMCMaxWait = 60.0;
-#endif
-
 enum
 {
     DRAG_ACTION_MOVE_BIT = 0,

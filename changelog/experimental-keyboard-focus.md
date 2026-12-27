@@ -1,1 +1,1 @@
-- A handler of `exitField`, `closeField`, `openField`, `focusOut` or `focusIn` can delete or ungroup what the Tab key goes to next, or take its group off the card: the engine could crash, or the keyboard was stuck. The next one that is left gets it (oxt-beyond/beyond-experimental-dev#NNN)
+- A handler of `exitField`, `closeField`, `openField`, `focusOut` or `focusIn` can delete or ungroup what the Tab key goes to next, or take its group off the card: the engine could crash, or the keyboard was stuck. The next one that is left gets it (oxt-beyond/beyond-experimental-dev#39)

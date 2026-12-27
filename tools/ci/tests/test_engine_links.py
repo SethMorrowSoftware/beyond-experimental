@@ -30,9 +30,17 @@ import tempfile
 import unittest
 import unittest.mock
 
+import yaml
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
 import engine_links  # noqa: E402
+import engine_map  # noqa: E402
+
+# The parts of the engine (as engine-sources.gypi names them) of which every
+# file that Linux compiles needs nothing of the knot
+FREE_PARTS = ('Sockets', 'System')
 
 
 def files(**wanted):
@@ -147,6 +155,28 @@ class TheBaseline(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(engine_links.REPO, 'engine', name)),
                             '%s is gone: take it from engine-links-baseline.json' % name)
 
+    def test_whole_parts_stand_on_the_ground(self):
+        # When the list is written again, a file of these parts must not
+        # leave it unnoticed, and one that is new in them must be on it
+        with open(engine_links.BASELINE) as f:
+            ground = json.load(f)['ground']
+        for part in FREE_PARTS:
+            sources = [name for name, its in engine_links.parts().items()
+                       if its == part and not name.endswith('.h') and engine_map.platform_of(name) in (None, 'linux')]
+            self.assertGreater(len(sources), 5, part)
+            self.assertEqual(sorted(set(sources) - set(ground)), [],
+                             'these files of "%s" need something of the knot, or are not on the list yet '
+                             '(engine_links.py check, and then update)' % part)
+
+    def test_the_linux_builds_check_it(self):
+        for workflow in ('build-linux.yml', 'linux-gtk3.yml'):
+            with open(os.path.join(engine_links.REPO, '.github', 'workflows', workflow), encoding='utf-8') as f:
+                steps = yaml.safe_load(f)['jobs']['build']['steps']
+            order = [step['name'] for step in steps]
+            checks = [step['name'] for step in steps if 'engine_links.py check --build ' in step.get('run', '')]
+            self.assertEqual(len(checks), 1, workflow)
+            self.assertGreater(order.index(checks[0]), order.index('Build'), workflow)
+
 
 class TheReport(unittest.TestCase):
 
@@ -217,6 +247,12 @@ class ABuild(unittest.TestCase):
         self.assertEqual(status, 1, said)
         self.assertIn('path.cpp', said)
         self.assertIn('one()', said)
+        # It leaves the list when that is written again, and not in silence
+        status, said = self.run_it('update')
+        self.assertEqual(status, 0, said)
+        self.assertIn('NEW src/path.cpp stood on the ground, and uses one() of src/chunk.cpp', said)
+        with open(self.baseline) as f:
+            self.assertEqual(json.load(f), {'ground': ['src/globals.cpp']})
         self.compile({'path.cpp': self.SOURCES['path.cpp'], 'field.cpp': 'int two() { return 2; }'})
         status, said = self.run_it('check')
         self.assertEqual(status, 0, said)
