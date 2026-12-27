@@ -40,7 +40,9 @@ That engine then runs tools/ci/media-check.livecodescript, which
     the page, which must still be the page, and while the page is too busy
     to answer and is replaced or its browser closed, which must not leave
     the handler waiting; and it closes the browser while its page calls a
-    handler;
+    handler. On Windows it also opens pages that need a name and a
+    password, for which there must be a box that holds nothing else up
+    (login_box.py looks at it and answers it), and quits with one open;
   - does the same with revBrowser (revBrowserOpenCef; on macOS
     revBrowserOpen), loaded from the runtime's Externals by a stack's
     externals property, as in a standalone;
@@ -138,6 +140,7 @@ import package  # noqa: E402
 import run_livecode_check as rlc  # noqa: E402
 import standalone_check  # noqa: E402
 import hidpi_check  # noqa: E402
+import login_box  # noqa: E402
 
 SCRIPT = os.path.join(HERE, 'media-check.livecodescript')
 MEDIA = os.path.join(HERE, 'media')
@@ -242,6 +245,21 @@ def write_tone(path, seconds=3.0, rate=44100):
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+    def do_GET(self):
+        """A page that needs a login (login_box.py), or a file."""
+        if not self.path.startswith(login_box.PATH):
+            super().do_GET()
+            return
+        status, headers, html = login_box.login_page(self.path, self.headers.get('Authorization'))
+        body = html.encode('utf-8')
+        self.send_response(status)
+        for name, value in headers.items():
+            self.send_header(name, value)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def serve(folder):
@@ -469,7 +487,8 @@ def main(argv=None):
                     help='comma-separated media files that must play although KNOWN lists them (for example the '
                          'MP4 files on Windows with LAV Filters installed)')
     ap.add_argument('--log', metavar='FILE', help='write the results here too')
-    ap.add_argument('--snapshots', metavar='DIR', help='write the snapshots of the Linux player\'s controller here')
+    ap.add_argument('--snapshots', metavar='DIR', help='write the snapshots of the Linux player\'s controller, and of '
+                                                       'the browser\'s login box on Windows, here')
     ap.add_argument('--timeout', type=int, default=240, help='seconds for the engine run (default: %(default)s)')
     ap.add_argument('--player-backend', choices=('auto', 'gstreamer', 'mplayer', 'directshow', 'mediafoundation'),
                     default='auto',
@@ -519,6 +538,7 @@ def main(argv=None):
         ap.error('--desktop-scale is for Linux, with a screen of its own (no --session)')
 
     lines, problems, temp_dirs, server, session, sample_tree = [], [], [], None, None, False
+    answers = None
     desktop = []
     try:
         base = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
@@ -638,6 +658,10 @@ def main(argv=None):
             lines.append('INFO sound devices: %s' % devices)
             if devices == 'none':
                 known.update(NO_SOUND_DEVICE)
+        if p.family == 'windows' and 'widget' in what:
+            env['OXT_MEDIA_LOGIN'] = os.path.join(work, 'login').replace('\\', '/')
+            answers = login_box.Answers(env['OXT_MEDIA_LOGIN'], login_box.Boxes())
+            answers.start()
         rlc.log('Running : %s' % ' '.join(cmd))
         for part in what:
             result_log = os.path.join(work, 'media-check-%s.log' % part)
@@ -693,11 +717,16 @@ def main(argv=None):
                     rlc.log('Engine output (%s, last lines):' % part)
                     for x in tail:
                         rlc.log('  ' + x)
+            elif code is None:
+                problems.append('%s: the engine did not quit after its checks (stopped after %d seconds)'
+                                % (part, args.timeout))
     except (rlc.CheckError, OSError) as e:
         problems.append(str(e))
     finally:
         if session:
             end_session(session)
+        if answers:
+            answers.stop()
         for proc in reversed(desktop):
             proc.kill()
             proc.wait()

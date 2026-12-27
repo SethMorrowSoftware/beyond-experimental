@@ -1,4 +1,8 @@
 ﻿script "CoreInterfaceRelayer"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2017 LiveCode Ltd.
 
@@ -275,4 +279,46 @@ on TestSetLayerOfControlOutOfRange
 	TestAssert "layer property clamped to feasible values", \
 		the layer of tButton is (the layer of tField) + 1
 end TestSetLayerOfControlOutOfRange
- 
+
+// A group cannot go into itself, as it cannot go into a group that it has in it
+on TestRelayerIntoItself
+	local tBefore, tWhere, tError
+	create stack "Relayer"
+	set the defaultStack to "Relayer"
+	create button "Before"
+	create group "Outer"
+	create button "A" in group "Outer"
+	create group "Inner" in group "Outer"
+	create button "B" in group "Inner"
+	create button "After"
+	put _Layers() into tBefore
+	repeat for each item tWhere in "to front of group 'Outer',to back of group 'Outer'," & \
+			"before button 'A',after button 'A',before group 'Inner',after group 'Inner'," & \
+			"to front of group 'Inner',to back of group 'Inner',before button 'B',after button 'B'," & \
+			"before layer 3,after layer 4,to front of layer 2,before layer 5"
+		replace "'" with quote in tWhere
+		put empty into tError
+		try
+			do "relayer group" && quote & "Outer" & quote && tWhere
+		catch tError
+		end try
+		TestAssert "a group is not put" && tWhere && ", which is in it", \
+			TestErrorMatches(tError, "EE_RELAYER_ILLEGALMOVE")
+		TestAssert "and every layer is what it was", _Layers() is tBefore
+	end repeat
+	repeat for each item tWhere in "before group 'Outer',after group 'Outer',before layer 2,after button 'Before'," & \
+			"before button 'After'"
+		replace "'" with quote in tWhere
+		do "relayer group" && quote & "Outer" & quote && tWhere
+		TestAssert "a group that is put" && tWhere && "stays where it is", _Layers() is tBefore
+	end repeat
+end TestRelayerIntoItself
+
+private function _Layers
+	local tLayers, tControl
+	repeat with tControl = 1 to the number of controls
+		put the short name of control tControl & ":" & the layer of control tControl & ":" & \
+			the short name of the owner of control tControl & return after tLayers
+	end repeat
+	return tLayers
+end _Layers

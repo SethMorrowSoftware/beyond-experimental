@@ -3543,11 +3543,11 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 	// At this point the operation is couched entirely in terms of new owner and
 	// object that should follow this one - or nil if it should go at end of the
 	// owner. We must now check that we aren't trying to put a control into a
-	// descendent - i.e. that source is not an ancestor of new target.
+	// descendent - i.e. that source is not the new owner, or an ancestor of it.
 	if (t_new_owner -> gettype() == CT_GROUP)
 	{
 		MCObject *t_ancestor;
-		t_ancestor = t_new_owner -> getparent();
+		t_ancestor = t_new_owner;
 		while(t_ancestor -> gettype() != CT_CARD)
 		{
 			if (t_ancestor == p_source . object)

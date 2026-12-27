@@ -15,6 +15,14 @@ script "org.openxtalk.plugin.mcpbridge-errors"
 -- does without the bridge; turning the bridge off takes this script out of
 -- the message path again. Its only other handler is the function the
 -- bridge reads the errors with.
+--
+-- It notes what scripts put into the Message Box in the same way, for the
+-- same tool: the engine sends msgChanged to the object whose script put
+-- something there, and the IDE's own handler of it, further along the
+-- message path, shows the Message Box. This script keeps the end of the
+-- last few texts and passes the message on as it came, so the Message Box
+-- shows what it shows without the bridge. It reads the text and never
+-- sets it.
 
 -- How many errors are kept
 constant kKept = 5
@@ -27,6 +35,18 @@ constant kSameError = 2
 -- execution error, lines of "code,line,column,hint"), "target" (the long
 -- id of the object the message was sent to) and "seconds" (when)
 local sErrors
+
+-- How many of the Message Box's texts are kept, and how much of each: its
+-- last lines, and no more than so many characters of them
+constant kKeptOutputs = 5
+constant kOutputLines = 4
+constant kOutputChars = 400
+
+-- What scripts put into the Message Box, the oldest first: keys 1 to N,
+-- each with "text" (the end of what it showed), "cut" (true when that is
+-- not all of it), "target" (the long id of the object whose script put
+-- it), "handler" and "line" (where in that script) and "seconds" (when)
+local sOutputs
 
 on traceError pHandler, pLine, pPosition, pError
    -- The engine sends it again with no error as it leaves each handler
@@ -75,3 +95,79 @@ end mcbErrorHookNote
 function mcbErrorHookErrors
    return sErrors
 end mcbErrorHookErrors
+
+on msgChanged pHandler, pLine
+   local tTarget, tError
+   try
+      put the long id of the target into tTarget
+   catch tError
+      put empty into tTarget
+   end try
+   -- What the xTalk Academy's stage and a run in the sandbox put never
+   -- reaches the Message Box: each handles this message itself. And what
+   -- the script that makes the runs puts there is no script's of the
+   -- user's: it empties the box before each run, and after one in the
+   -- sandbox puts back what it held
+   if not (tTarget contains ("stack" && quote & "revAcademyStage" & quote)) \
+         and not (tTarget contains ("stack" && quote & "revXTalkAssistantSandbox" & quote)) \
+         and not mcbErrorHookIsBuilder(tTarget) then
+      mcbErrorHookNoteOutput msg, tTarget, pHandler, pLine
+   end if
+   pass msgChanged
+end msgChanged
+
+-- True when pTarget is the script both plugins make their changes and
+-- their runs with (xtalkassistant-build), wherever its file is: its long
+-- id is the path of that file. (The text is looked at first: this is asked
+-- at every put into the Message Box)
+private function mcbErrorHookIsBuilder pTarget
+   local tIs, tError
+   put false into tIs
+   if pTarget contains "xtalkassistant-build" and word 1 of pTarget is "stack" then
+      try
+         put (the short name of pTarget is "org.openxtalk.plugin.xtalkassistant-build") into tIs
+      catch tError
+      end try
+   end if
+   return tIs
+end mcbErrorHookIsBuilder
+
+private command mcbErrorHookNoteOutput pText, pTarget, pHandler, pLine
+   local tCount, tIndex, tCut, tError
+   try
+      -- The end of a long text only
+      put false into tCut
+      if the number of chars of pText > kOutputChars then
+         put char -kOutputChars to -1 of pText into pText
+         put true into tCut
+      end if
+      if the number of lines of pText > kOutputLines then
+         put line -kOutputLines to -1 of pText into pText
+         put true into tCut
+      end if
+      put the number of elements of sOutputs into tCount
+      -- One line of a script that puts again and again (a count in a
+      -- repeat) is one text, its newest: it takes the place of its last
+      if tCount > 0 and (sOutputs[tCount]["target"] & return & sOutputs[tCount]["handler"] & return & sOutputs[tCount]["line"]) \
+            is (pTarget & return & pHandler & return & pLine) then
+         subtract 1 from tCount
+      else if tCount >= kKeptOutputs then
+         repeat with tIndex = 1 to kKeptOutputs - 1
+            put sOutputs[tIndex + 1] into sOutputs[tIndex]
+         end repeat
+         put kKeptOutputs - 1 into tCount
+      end if
+      add 1 to tCount
+      put pText into sOutputs[tCount]["text"]
+      put tCut into sOutputs[tCount]["cut"]
+      put pTarget into sOutputs[tCount]["target"]
+      put pHandler into sOutputs[tCount]["handler"]
+      put pLine into sOutputs[tCount]["line"]
+      put the seconds into sOutputs[tCount]["seconds"]
+   catch tError
+   end try
+end mcbErrorHookNoteOutput
+
+function mcbErrorHookOutputs
+   return sOutputs
+end mcbErrorHookOutputs

@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "oxt-beyond",
   "display_name": "OXT-Beyond",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Read and build the xTalk stacks open in OXT-Beyond: cards, controls, scripts and new stacks, with code checked and run on its engine.",
   "long_description": "The xTalk MCP Bridge of OXT-Beyond, a free IDE for xTalk Script (the language of LiveCode Community and OpenXTalk). With the bridge turned on in OXT-Beyond (Development > Plugins > xTalk MCP Bridge), Claude can list and read the stacks open there, look at their cards, look up the Dictionary, compile code, build controls, cards, scripts and new stacks as checked batches that can be undone, run code in a sandbox or on a stack, and save. It talks only to OXT-Beyond on this computer.",
   "author": {
@@ -15,6 +15,10 @@
   },
   "homepage": "https://github.com/SethMorrowSoftware/OpenXTalk-Beyond",
   "license": "GPL-3.0-only",
+  "icon": "icon.png",
+  "keywords": ["xtalk", "livecode", "openxtalk", "hypercard", "hypertalk", "stacks", "ide", "scripting"],
+  "documentation": "https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/blob/main/ide/Extensions/org.openxtalk.plugin.mcpbridge/mcp/README.md",
+  "support": "https://github.com/SethMorrowSoftware/OpenXTalk-Beyond/issues",
   "server": {
     "type": "node",
     "entry_point": "server.js",
@@ -25,13 +29,14 @@
   },
   "tools": [
     { "name": "xtalk_guide", "description": "The guide to writing xTalk Script for OXT-Beyond" },
-    { "name": "list_stacks", "description": "The user's stacks open in OXT-Beyond" },
-    { "name": "ide_context", "description": "The selection, the script open in the Script Editor and the last error" },
+    { "name": "list_stacks", "description": "The user's stacks in memory in OXT-Beyond, open in a window or only loaded" },
+    { "name": "ide_context", "description": "The selection, the script open in the Script Editor, the last error and the Message Box's last lines" },
+    { "name": "ide_info", "description": "Which IDE and engine this is, and the libraries, widgets and fonts installed" },
     { "name": "read_stack", "description": "An outline of a stack, or cards and controls with their properties and scripts" },
     { "name": "read_script", "description": "A script, whole and in parts, with line numbers and its handlers" },
     { "name": "search_scripts", "description": "Where text is in the scripts of a stack, with the handler of each line" },
     { "name": "look_at_card", "description": "A picture of a card or a control as it looks now, with the ids if asked" },
-    { "name": "lookup_dictionary", "description": "An entry of the OXT-Beyond Dictionary" },
+    { "name": "lookup_dictionary", "description": "An entry of the OXT-Beyond Dictionary, or a search of it, with every library and widget" },
     { "name": "check_code", "description": "Compiles xTalk Script without running it" },
     { "name": "make_changes", "description": "Creates, sets and deletes controls, cards and stacks, as one checked batch" },
     { "name": "edit_script", "description": "Replaces, adds or deletes one handler, or a range of lines, of a script" },
@@ -51,6 +56,15 @@
     { "name": "restart_ide", "description": "Quits OXT-Beyond and starts it again, after the user says yes in OXT-Beyond (unless they turned asking off)" },
     { "name": "pending_result", "description": "The result of a call answered while it was still running, or while the user was still asked about it" }
   ],
+  "tools_generated": true,
+  "prompts": [
+    { "name": "fix_last_error", "description": "Finds the last error OXT-Beyond showed, and fixes the script it is in", "text": "Fix the last error OXT-Beyond showed me. Read it with ide_context, which gives the error and the script around it. If a script is paused in the debugger, read where with debug_state, then stop it with stop_paused_script. Read the handler with read_script, and look up what you are not sure of with lookup_dictionary. Change only what is wrong, with edit_script, and compile the new code with check_code first. Then tell me what was wrong and what you changed." },
+    { "name": "explain_selected_script", "description": "Explains the script open in the Script Editor, or that of the selected object", "text": "Explain the script I have open in the Script Editor, or the script of the object I have selected. Find which it is with ide_context, and read it with read_script. Say in plain words what each handler does and when it runs, and point out anything that looks wrong. Change nothing." },
+    { "name": "review_stack", "description": "Reads the stack you are working on, its cards and scripts, and says what to improve", "text": "Review the stack I am working on. Call xtalk_guide first. Read its outline with read_stack, look at its cards with look_at_card, and read its scripts with read_script and search_scripts. Compile what looks doubtful with check_code. Then tell me what does not work or may break, what is hard to use, and what you would change, the most important first. Change nothing until I say so." },
+    { "name": "build_from_description", "description": "Builds a stack from what you describe, looks at it and tries it", "arguments": ["description"], "text": "Build this in OXT-Beyond: ${arguments.description}\n\nCall xtalk_guide first, then list_stacks and ide_context to see what I have open. Build a new stack with make_changes, in several batches, unless I am clearly asking for a change to the stack in front. Look at each card with look_at_card, and try the handlers with run_code. Then tell me what you built and how to use it, and offer to save it with save_stack." },
+    { "name": "import_hypercard_stack", "description": "Imports a HyperCard stack, or one from a Mac disk image, and says what came in", "arguments": ["path"], "text": "Import the HyperCard stack at ${arguments.path} into OXT-Beyond with import_hypercard. If that file is a disk image, list its stacks first and ask me which one to import. Then read what came in with read_stack and look_at_card, and tell me what was converted, what is missing and what I should check. Do not run its scripts, and do not save it until I say so." }
+  ],
+  "prompts_generated": true,
   "compatibility": {
     "platforms": ["darwin", "win32", "linux"],
     "runtimes": { "node": ">=16.0.0" }

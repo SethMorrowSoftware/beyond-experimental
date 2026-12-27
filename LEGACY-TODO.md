@@ -162,7 +162,7 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 - [ide/Toolset/palettes/extension manager/revideextensionmanagerstorebehavior.livecodescript:29](ide/Toolset/palettes/extension%20manager/revideextensionmanagerstorebehavior.livecodescript#L29) `Hack to get round bug 18946`
 - [ide/Toolset/palettes/reverrordisplay.livecodescript:576](ide/Toolset/palettes/reverrordisplay.livecodescript#L576) `attempting to highlight the appropriate line number. This is a total hack, but there doensn't seem`
 - [ide/Toolset/palettes/script editor/behaviors/revsecommoneditorbehavior.livecodescript:3940](ide/Toolset/palettes/script%20editor/behaviors/revsecommoneditorbehavior.livecodescript#L3940) `First wrap the script to the required width, this is a total hack as doing it properly would take quite a while.`
-- [ide/Toolset/palettes/script editor/behaviors/revseeditorbehavior.livecodescript:2259](ide/Toolset/palettes/script%20editor/behaviors/revseeditorbehavior.livecodescript#L2259) `this is clearly a bit of a hack, but hopefully doing is this way will minimize the risk.`
+- [ide/Toolset/palettes/script editor/behaviors/revseeditorbehavior.livecodescript:2282](ide/Toolset/palettes/script%20editor/behaviors/revseeditorbehavior.livecodescript#L2282) `this is clearly a bit of a hack, but hopefully doing is this way will minimize the risk.`
 - [ide/Toolset/palettes/script editor/behaviors/revsevariablespanebehavior.livecodescript:116](ide/Toolset/palettes/script%20editor/behaviors/revsevariablespanebehavior.livecodescript#L116) `If the user chooses a large font, we need to increase the size of the template, for now we just hack this as`
 
 <a id="hack-libfoundation"></a>
@@ -314,11 +314,11 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/lnxstack.cpp:484](engine/src/lnxstack.cpp#L484) `TODO: test if this comment is still true`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
-- [engine/src/mac-core.mm:1750](engine/src/mac-core.mm#L1750) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
-- [engine/src/mac-core.mm:1817](engine/src/mac-core.mm#L1817) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
-- [engine/src/mac-core.mm:1890](engine/src/mac-core.mm#L1890) `COCOA-TODO: Clean up this external dependency.`
-- [engine/src/mac-core.mm:2412](engine/src/mac-core.mm#L2412) `COCOA-TODO: Abstract Command/Control switching.`
-- [engine/src/mac-core.mm:2520](engine/src/mac-core.mm#L2520) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
+- [engine/src/mac-core.mm:1778](engine/src/mac-core.mm#L1778) `0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!`
+- [engine/src/mac-core.mm:1845](engine/src/mac-core.mm#L1845) `PLATFORM-TODO: Shifted keysym handling should be in the engine rather than`
+- [engine/src/mac-core.mm:1918](engine/src/mac-core.mm#L1918) `COCOA-TODO: Clean up this external dependency.`
+- [engine/src/mac-core.mm:2440](engine/src/mac-core.mm#L2440) `COCOA-TODO: Abstract Command/Control switching.`
+- [engine/src/mac-core.mm:2548](engine/src/mac-core.mm#L2548) `COCOA-TODO: Make this is a little more discerning (only need to reset if`
 - [engine/src/mac-menu.mm:1921](engine/src/mac-menu.mm#L1921) `COCOA-TODO: Abstract Command/Control switching.`
 - [engine/src/mac-surface.mm:34](engine/src/mac-surface.mm#L34) `COCOA-TODO: Clean up external linkage for surface.`
 - [engine/src/mac-surface.mm:219](engine/src/mac-surface.mm#L219) `COCOA-TODO: Getting the height to flip round is dependent on a friend.`
@@ -407,7 +407,7 @@ Work left for later. 412 notes, by part of the repository:
 - [engine/src/platform.h:35](engine/src/platform.h#L35) `COCOA-TODO: Remove external declaration.`
 - [engine/src/platform.h:460](engine/src/platform.h#L460) `COCOA-TODO: Do these key codes need to be mapped?`
 - [engine/src/platform.h:478](engine/src/platform.h#L478) `TODO-REVIEW: Perhaps these would be better classed as metrics?`
-- [engine/src/platform.h:726](engine/src/platform.h#L726) `COCOA-TODO: Add other drag operation types.`
+- [engine/src/platform.h:733](engine/src/platform.h#L733) `COCOA-TODO: Add other drag operation types.`
 - [engine/src/player-platform.cpp:219](engine/src/player-platform.cpp#L219) `TODO: Update this ugly way of adding the inner shadow 'manually'`
 - [engine/src/player-platform.cpp:499](engine/src/player-platform.cpp#L499) `TODO: This popup_closed is for the volume, not the rate`
 - [engine/src/player-platform.cpp:561](engine/src/player-platform.cpp#L561) `TODO: Update this ugly way of adding the inner shadow 'manually'`
@@ -609,12 +609,12 @@ Work left for later. 412 notes, by part of the repository:
 
 - [libbrowser/src/libbrowser_android.cpp:601](libbrowser/src/libbrowser_android.cpp#L601) `TODO - implement (not needed when used with native layers)`
 - [libbrowser/src/libbrowser_android.cpp:607](libbrowser/src/libbrowser_android.cpp#L607) `TODO - implement (not needed when used with native layers)`
-- [libbrowser/src/libbrowser_cef.cpp:514](libbrowser/src/libbrowser_cef.cpp#L514) `TODO[Bug 19381] On Linux and Windows, the in-git-checkout`
-- [libbrowser/src/libbrowser_cef.cpp:1392](libbrowser/src/libbrowser_cef.cpp#L1392) `TODO - Implement OnDownload callback`
-- [libbrowser/src/libbrowser_cef.cpp:2206](libbrowser/src/libbrowser_cef.cpp#L2206) `TODO - IMPLEMENT`
-- [libbrowser/src/libbrowser_cef_lnx.cpp:224](libbrowser/src/libbrowser_cef_lnx.cpp#L224) `TODO - implement`
-- [libbrowser/src/libbrowser_cef_lnx.cpp:231](libbrowser/src/libbrowser_cef_lnx.cpp#L231) `TODO - implement`
-- [libbrowser/src/libbrowser_cef_lnx.cpp:238](libbrowser/src/libbrowser_cef_lnx.cpp#L238) `TODO - implement`
+- [libbrowser/src/libbrowser_cef.cpp:494](libbrowser/src/libbrowser_cef.cpp#L494) `TODO[Bug 19381] On Linux and Windows, the in-git-checkout`
+- [libbrowser/src/libbrowser_cef.cpp:1375](libbrowser/src/libbrowser_cef.cpp#L1375) `TODO - Implement OnDownload callback`
+- [libbrowser/src/libbrowser_cef.cpp:2189](libbrowser/src/libbrowser_cef.cpp#L2189) `TODO - IMPLEMENT`
+- [libbrowser/src/libbrowser_cef_lnx.cpp:219](libbrowser/src/libbrowser_cef_lnx.cpp#L219) `TODO - implement`
+- [libbrowser/src/libbrowser_cef_lnx.cpp:229](libbrowser/src/libbrowser_cef_lnx.cpp#L229) `TODO - implement`
+- [libbrowser/src/libbrowser_cef_lnx.cpp:236](libbrowser/src/libbrowser_cef_lnx.cpp#L236) `TODO - implement`
 - [libbrowser/src/libbrowser_cefprocess.cpp:166](libbrowser/src/libbrowser_cefprocess.cpp#L166) `TODO - IMPLEMENT`
 - [libbrowser/src/libbrowser_osx_webview.mm:485](libbrowser/src/libbrowser_osx_webview.mm#L485) `TODO - obtain directly from mainFrame dataSource data`
 

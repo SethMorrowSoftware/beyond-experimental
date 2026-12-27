@@ -27,6 +27,18 @@ url.
 Alternatively the `htmlText` property can be used to render specific 
 chunks of html within the browser object. 
 
+### Pages That Need a Name and a Password
+On Windows, a page whose server wants a name and a password asks for them
+in a box. Your scripts go on while the box is open. The page is loaded, and
+its messages are sent, once the name and the password are typed. If the box
+is cancelled, it is the page that the server has for that, and that page
+does not ask for them again.
+
+To load such a page without the box, put the name and the password into its
+address:
+
+	set the url of widget "myBrowser" to "https://name:password@example.com/"
+
 ## Controlling Navigation
 The browser sends the following messages which can be used to control navigation within the browser. See the API documentation for more details:
 

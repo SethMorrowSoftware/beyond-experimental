@@ -42,6 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "bitmapeffect.h"
 #include "tilecache.h"
 #include "context.h"
+#include "variable.h"
 
 #include "graphicscontext.h"
 
@@ -1457,7 +1458,8 @@ void MCRedrawEnableScreenUpdates(void)
 // most a quarter): the screen follows the script many times a second, and
 // the script gets two thirds of the time. Until then the update stays
 // scheduled; a wait (wait, a dialog, the end of the handler), lock screen
-// and a snapshot of the screen make it at once.
+// and a snapshot of the screen make it at once. An update that comes after a
+// later statement leaves the script's result as it was (MCRedrawKeepResult).
 #if defined(_MAC_DESKTOP)
 // When the next update after a statement is due, how many were made
 // before they were due since the last wait, and whether one was left
@@ -1508,6 +1510,47 @@ void MCRedrawCatchUpScreen(void)
 #endif
 }
 
+#if defined(_MAC_DESKTOP)
+// Keeps the result, and what kind of result it is, while the screen is
+// updated. A window update on macOS 11 and later runs the run loop for a
+// moment (MCMacPlatformWindow::DoUpdate), and a message that comes in there
+// (suspendStack and resumeStack, when a window that was minimized, restored
+// or shown has moved the focus) runs its handler at once; every handler
+// starts by emptying the result.
+// Now that an update can come after any later statement
+// (MCRedrawIsScreenUpdateDue), it can come after a return and before the
+// caller has the value, which was then empty, and before the caller looks
+// at the result of a command. So what runs in an update starts with no
+// result, and what it leaves goes when the script gets its own back.
+//
+// The value is set aside, not the variable: externals are given the result
+// as the variable it was when the first of them asked
+// (MCExternalContextQuery). One made for the update would be freed while
+// they still have it, and with the script's own put away, what they do in a
+// handler that runs in the update would be done to the script's result.
+class MCRedrawKeepResult
+{
+public:
+	MCRedrawKeepResult(void)
+		: m_result_mode(MCresultmode)
+	{
+		MCresult -> exchangevalue(m_result);
+	}
+
+	~MCRedrawKeepResult(void)
+	{
+		MCresult -> exchangevalue(m_result);
+		MCExecTypeRelease(m_result);
+		MCresultmode = m_result_mode;
+	}
+
+private:
+	// (nothing, until the constructor has the result's value here)
+	MCExecValue m_result;
+	MCExecResultMode m_result_mode;
+};
+#endif
+
 void MCRedrawDoUpdateScreen(void)
 {
 	if (MClockscreen != 0)
@@ -1525,6 +1568,7 @@ void MCRedrawDoUpdateScreen(void)
 		return;
 
 #if defined(_MAC_DESKTOP)
+	MCRedrawKeepResult t_keep_result;
 	real8 t_started = MCRedrawClock();
 #endif
 

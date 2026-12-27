@@ -997,14 +997,15 @@ jobs:
       # The browser widget, revBrowser (CEF) and the player (DirectShow, and
       # Media Foundation for MP4) in a standalone of the portable zip, with
       # the runner's desktop: a page loads and its JavaScript calls back into
-      # the script, a WAV, the AVI and the MP4 files play, pause and end
+      # the script, a page that needs a login asks for it in a box, a WAV,
+      # the AVI and the MP4 files play, pause and end
       # (tools/ci/media_check.py)
       - name: Browser and player check
         id: media_check
         timeout-minutes: 10
         env:
           VERSION: ${{ steps.product.outputs.version }}
-        run: python tools/ci/media_check.py --package "dist/OXT-Beyond-$env:VERSION-win-x86_64-portable.zip" --platform win-x86_64 --log "$env:RUNNER_TEMP\build-logs\media-check.log"
+        run: python tools/ci/media_check.py --package "dist/OXT-Beyond-$env:VERSION-win-x86_64-portable.zip" --platform win-x86_64 --log "$env:RUNNER_TEMP\build-logs\media-check.log" --snapshots "$env:RUNNER_TEMP\build-logs\media-snapshots"
 
       # A click on a stack's minimize button minimizes it, also for a stack
       # opened the way the IDE opens its menubar (translucent, then opaque),
@@ -1773,6 +1774,21 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           python tools/ci/dark_switch_check.py --package "$package" --platform win-x86_64 \
             --need-visual-styles --need-screen --log "$RUNNER_TEMP/dark-switch-check.log"
+
+      # The two appearances on paper: a card with a control of each kind and
+      # no colours of its own is printed with Windows dark and with Windows
+      # light, to a PDF and with "Microsoft Print to PDF", and every page
+      # must be the light appearance's (tools/ci/print_appearance_check.py).
+      # Up to 0.2.10 a dark Windows printed it as the screen shows it, white
+      # words on a dark page
+      - name: Print appearance check
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$RUNNER_TEMP/dist"
+          package="$(pwd -W)/$(ls *-win-x86_64-portable.zip)"
+          cd "$GITHUB_WORKSPACE"
+          python tools/ci/print_appearance_check.py --package "$package" --platform win-x86_64 \
+            --log "$RUNNER_TEMP/print-appearance-check.log"
 
   # The 32-bit Windows build, for the standalone runtime
   # Runtime/Windows/x86-32 (the IDE's "Windows" target), which the runtimes

@@ -1723,6 +1723,19 @@ jobs:
             --solve-ms 3000 --limit fill-and-prune=5000 --limit write-unlocked=20 \
             --limit try-digit-unlocked=25
 
+      # A card with a control of each kind and no colours of its own,
+      # printed with the Mac dark and with the Mac light, to a PDF and as a
+      # print job that goes to a file: every page must be the light
+      # appearance's (tools/ci/print_appearance_check.py). Up to 0.2.10 a
+      # dark Mac printed labels and the names of buttons white on a white
+      # card
+      - name: Print appearance check
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        run: |
+          python3 tools/ci/print_appearance_check.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
+            --out "$LOGS/print-appearance"
+
       # Visual effects as the screen shows them: a window of black and
       # white cards and one effect after another between them, each very
       # slowly, its area taken from the screen over and over
@@ -2054,7 +2067,7 @@ jobs:
         timeout-minutes: 20
         run: |
           python3 tools/ci/ui_tour.py --install "$RUNNER_TEMP/oxt-test" --platform mac-universal \
-            --appearance light --timeout 900 --only sample,controls,field-scroll,image-frames,inspector,inspector-tabs,inspector-gravity,inspector-hypercard,hypercard-disk-image,dictionary,preferences,standalone-settings,window-colours --out "$RUNNER_TEMP/ui-tour"
+            --appearance light --timeout 900 --only sample,controls,field-scroll,image-frames,inspector,inspector-tabs,inspector-gravity,inspector-hypercard,hypercard-disk-image,dictionary,preferences,standalone-settings,window-colours,result-kept --out "$RUNNER_TEMP/ui-tour"
 
       # As the test job runs it (see there), on macOS 26
       - name: Menu and backdrop check

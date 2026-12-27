@@ -1828,7 +1828,7 @@ command actionPrint
    put "<%the time%> <%the date%> <%pagenumber%>" into tFooter
    
    local tHtml
-   send "scriptGetHtmlText" to group "Editor" of me
+   send "scriptGetHtmlTextForPaper" to group "Editor" of me
    put the result into tHtml
    
    local tEditingObject

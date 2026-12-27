@@ -856,6 +856,29 @@ private command colorizationUpdate
    _internal script configure keywords tKeywords
 end colorizationupdate
 
+# Description
+#   Returns the htmlText of the script for printing. It is that of
+#   scriptGetHtmlText, but in the colors of the light scheme if the editor is
+#   dark. The engine colors only a field that is open, so the script itself
+#   gets them for a moment, while the screen is locked.
+command scriptGetHtmlTextForPaper
+   local tClasses, tKeywords, tHtmlText
+   if not seColorizationForPaper(tClasses, tKeywords) then
+      return the htmlText of field "Script" of me
+   end if
+   
+   lock screen
+   _internal script configure classes tClasses
+   _internal script configure keywords tKeywords
+   scriptColorize "script"
+   put the htmlText of field "Script" of me into tHtmlText
+   
+   colorizationUpdate
+   scriptColorize "script"
+   unlock screen
+   return tHtmlText
+end scriptGetHtmlTextForPaper
+
 # For debugging only, remove at some point
 private function arrayShow pArray
    local tKeys

@@ -25,6 +25,9 @@ constant kSendWidth = 80
 constant kAskHeight = 172
 constant kPillWidth = 92
 constant kActivityHeight = 26
+-- How near its end the conversation is taken to be shown at it (as in the
+-- main stack)
+constant kEndSlack = 8
 -- The prompt's line, as an entry field's is drawn (the window's
 -- cFieldLine, the dark appearance's or this), and the accent (Learn's
 -- violet) it takes while the prompt has the focus; where the title begins,
@@ -54,7 +57,7 @@ on closeStack
 end closeStack
 
 private command xtawLayout pWidth, pHeight
-   local tLeft, tRight, tTop, tBottom, tX, tPanelTop
+   local tLeft, tRight, tTop, tBottom, tX, tPanelTop, tAtEnd
    put kEdge into tLeft
    put pWidth - kEdge into tRight
    lock screen
@@ -120,10 +123,31 @@ private command xtawLayout pWidth, pHeight
       set the rect of field "ActivityTime" of me to tRight - 76, tBottom - kActivityHeight + 2, tRight - 12, tBottom - 4
       put tBottom - kActivityHeight into tBottom
    end if
+   -- The bar and the activity row take their room from the conversation's
+   -- foot, where its newest text is: what was shown at its end is shown at
+   -- its end again, and what the user scrolled up to read stays
+   put the vScroll of field "Conversation" of me into tTop
+   put (tTop >= xtawConversationEnd() - kEndSlack) into tAtEnd
    set the rect of field "Conversation" of me to tLeft + 6, tPanelTop + 6, tRight - 6, tBottom - 6
    xtawFitScrollbar "Conversation"
+   if tAtEnd then
+      get xtawConversationEnd()
+   else
+      lock messages
+      set the vScroll of field "Conversation" of me to tTop
+      unlock messages
+   end if
    unlock screen
 end xtawLayout
+
+-- Scrolls the conversation to its end, and returns its scroll there: the
+-- engine keeps a field's vScroll within what there is to scroll
+private function xtawConversationEnd
+   lock messages
+   set the vScroll of field "Conversation" of me to the formattedHeight of field "Conversation" of me
+   unlock messages
+   return the vScroll of field "Conversation" of me
+end xtawConversationEnd
 
 -- The header's gradient runs the window's width
 private command xtawBandGradient pWidth

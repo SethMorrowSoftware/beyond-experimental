@@ -1155,6 +1155,21 @@ private command colorizationBuildSettings pSettingsString, @rClasses, @rKeywords
 end colorizationBuildSettings
 
 
+# Parameters
+#   rClasses, rKeywords : filled with the settings of the light scheme, in the
+#     format of colorizationBuildSettings, when a script needs them on paper
+# Returns
+#   Whether it needs them: paper is white, and a dark editor's words are light.
+# OXT-Beyond: a script printed from a dark editor had the words of that editor
+# on the white page, most of them too light to read.
+function seColorizationForPaper @rClasses, @rKeywords
+   local tPrefs
+   if not seBackgroundIsDark(sePrefGet("editor,backgroundcolor")) then return false
+   seColorizationLoadScheme "default", tPrefs
+   colorizationBuildSettings tPrefs["colorization,config"], rClasses, rKeywords
+   return true
+end seColorizationForPaper
+
 # Returns
 #   an array of the current colorization class settings
 function seColorizationConfigClasses

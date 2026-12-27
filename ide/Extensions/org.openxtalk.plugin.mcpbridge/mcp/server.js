@@ -99,7 +99,7 @@ const readline = require('readline');
 // them (SERVER_VERSION), so that it changes whenever what Claude is told
 // of the tools does: at 0.2.0 from the first release to 0.2.8-dp.1, a
 // client had no way to see that it had changed
-const SERVER_BASE_VERSION = '0.3.0';
+const SERVER_BASE_VERSION = '0.4.0';
 // The bridge protocol this speaks (the "protocol" of the IDE's file and of
 // its answer to hello)
 const BRIDGE_PROTOCOL = 1;
@@ -161,6 +161,17 @@ const RESTART_LOOK_MS = 500;
 // busy; and how long one may take
 const UNBLOCKING_TOOLS = new Set(['stop_paused_script', 'answer_dialog']);
 const ASIDE_TIMEOUT_MS = 30000;
+// How much may wait to be written to the client before this server stops
+// reading from it, and how long it then waits at most (writeMessage)
+const OUTPUT_HIGH_BYTES = 4 * 1024 * 1024;
+const OUTPUT_WAIT_MS = envMs('OXT_MCP_OUTPUT_WAIT_MS', 30000);
+// Once it reads again, the calls that waited go on when nothing has come
+// from the client for INPUT_QUIET_MS, or after INPUT_LOOKS times that at
+// the latest (letCallsGo)
+const INPUT_QUIET_MS = envMs('OXT_MCP_INPUT_QUIET_MS', 100);
+const INPUT_LOOKS = 30;
+// A write to the client that took this long stood still for it (writeMessage)
+const STOOD_STILL_MS = 50;
 // For the web IDE (see the top of this file): whether this server is for
 // it, the port it listens on for the tab, the key the two ends share, the
 // origins it lets connect, the largest message it reads from the tab (a
@@ -173,37 +184,43 @@ const WEB_ORIGINS = ['https://sethmorrow.com'].concat((process.env.OXT_MCP_WEB_O
   .map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean));
 const WEB_MAX_MESSAGE = 64 * 1024 * 1024;
 const WEB_PROOF_TIMEOUT_MS = 10000;
+// How often a server that found the port taken looks whether the server
+// holding it is still there (WebLink.watch); 0: never, as before 0.4.0
+const WEB_WATCH_MS = envMs('OXT_MCP_WEB_WATCH_MS', 3000);
 // How far a relayed call's time may be from this computer's clock, and the
 // largest call a server relays (its arguments: a script, a batch of changes)
 const RELAY_WINDOW_MS = 60000;
 const RELAY_MAX_REQUEST = 16 * 1024 * 1024;
 
+// What Claude's app shows the model about these tools before any is called.
+// Claude Code cuts it where it is longer than it takes (2,048 characters
+// before its v2.1.296, 4,096 since), so it stays under 2,048, and the first
+// 512 say by themselves what to begin with.
 const INSTRUCTIONS = [
   'These tools work in OXT-Beyond, a free IDE for xTalk Script (the language of LiveCode Community 9 and',
-  'OpenXTalk, descended from HyperCard), on the stacks the user has open in it.',
-  'Call xtalk_guide once before you write xTalk code: it is the house guide to the language and this engine.',
-  'Find the user\'s stacks with list_stacks, and what they have in front of them (the selection, the script open in',
-  'the Script Editor, the last error) with ide_context. Read a stack with read_stack (an outline first, then cards or',
-  'controls by their ids), find text in its scripts with search_scripts, and see a card with look_at_card.',
-  'Build with make_changes (controls, cards, a new stack,',
-  'properties and scripts, as one checked batch), try code with run_code, and save with save_stack.',
-  'A long script is read in parts with read_script and changed a handler or a range of lines at a time with edit_script.',
+  'OpenXTalk, descended from HyperCard), on the user\'s open stacks.',
+  'Call xtalk_guide once before you write xTalk code.',
+  'list_stacks finds the stacks, and ide_context what the user has in front of them (the selection, the open script,',
+  'the last error). Read with read_stack, build with make_changes, try code with run_code, undo with',
+  'undo_changes, and look things up with lookup_dictionary rather than guess.',
+  // The first 512 characters end here
+  'ide_info says which IDE this is. read_stack gives an outline first, then cards or controls by',
+  'their ids; search_scripts finds text in scripts; look_at_card shows a card. A long script is read in parts with',
+  'read_script and changed in parts with edit_script. check_code compiles without running,',
+  'save_stack saves, list_changes lists what was changed or run.',
   'A change is made as soon as the user allows the tool here; OXT-Beyond asks the user itself before every run of code',
-  '(showing it), before saving, and before undoing what they changed since. The user can turn off its asking before runs',
-  'and saves (Stop Asking in OXT-Beyond, or set_asking, which asks them first); then they go ahead at once, so take the',
+  '(showing it), before saving, and before undoing what they changed since. The user can turn that asking off for runs',
+  'and saves (Stop Asking in OXT-Beyond, or set_asking, which asks them first); they then go ahead at once, so take the',
   'same care as if the user were watching.',
-  'undo_changes takes back what you changed or ran on a stack. Check code with check_code and look up what you',
-  'are not sure of with lookup_dictionary rather than guess.',
   'When a call waits or is refused as busy, its text says what OXT-Beyond waits for: the user\'s answer to its question',
-  '(ask them to look for that window), a script paused in the debugger (stop_paused_script), or a dialog a stack opened',
-  '(answer_dialog). Those two answer even while another call waits. A call still waiting for the user\'s answer after about',
-  'forty seconds is answered that it waits; it goes on when they answer, and pending_result gives what came of it: do',
-  'not send it again. The same for a run that takes longer than that: it goes on, other calls wait for it, and',
-  'pending_result gives its result. For what goes on by itself after a call (a test run filling a report, a timer),',
-  'wait_until waits for a field or property to be as you say, with no code run.',
-  'close_stack closes the test stacks you made. import_hypercard imports a HyperCard stack, or one from a Mac disk image, without running its scripts.',
-  'set_script_from_file sets a script too long for a call from a file the user is shown. set_quiet turns the engine\'s',
-  'sounds off while you test stacks that play them. restart_ide quits OXT-Beyond and starts it again.'
+  '(ask them to look for that window), a script paused in the debugger (debug_state reads it, stop_paused_script',
+  'stops it), or a dialog a stack opened (answer_dialog). A call still',
+  'waiting or running after about forty seconds is answered that it is not done; it goes on, and',
+  'pending_result gives what came of it: do not send it again. wait_until waits, with no code run, for a field or',
+  'property to be as you say.',
+  'close_stack closes the test stacks you made. import_hypercard imports a HyperCard stack without running its scripts.',
+  'set_script_from_file sets a long script from a file. set_quiet turns the engine\'s',
+  'sounds off. restart_ide restarts OXT-Beyond.'
 ].join(' ');
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -215,7 +232,18 @@ const KINDS = ['button', 'default button', 'checkbox', 'radio button', 'option m
   'tab panel', 'field', 'text area', 'label', 'list field', 'table field', 'rectangle', 'round rectangle', 'oval', 'line',
   'polygon', 'regular polygon', 'curve', 'scrollbar', 'slider', 'progress bar', 'image', 'player', 'group', 'widget', 'card',
   'stack'];
-const STACK = { type: 'string', description: 'The stack or substack, by name, as list_stacks gives it; empty for the one the user is working on' };
+// A tool's stack. What a name finds, and what a stack file's path brings (a
+// question to the user before the file is loaded), is said once, by
+// list_stacks, which each of these points to: eleven tools take a stack,
+// and the whole list is sent to the model.
+const STACK = { type: 'string', description: 'The stack or substack, by name or by file as list_stacks says; empty for the one the user is working on' };
+// Claude Code keeps the tools of a server until it searches for them, bar
+// those marked so, which it loads with the session ("anthropic/alwaysLoad"
+// in a tool's _meta: its documentation of MCP, "Mark a tool to load upfront
+// or stay deferred"). Marked: the four every task begins with. A tool loaded
+// so may have a description of 2,048 characters there (4,096 since its
+// v2.1.296), which these stay under.
+const ALWAYS_LOADED = { 'anthropic/alwaysLoad': true };
 
 const TOOLS = [
   {
@@ -224,24 +252,44 @@ const TOOLS = [
     description: 'Gives the guide to writing xTalk Script for OXT-Beyond: the language, its objects, what this engine does ' +
       'differently from other xTalks, and the house style. Read it once, before you write xTalk code.',
     inputSchema: { type: 'object', properties: {} },
-    annotations: READ_ONLY
+    annotations: READ_ONLY,
+    _meta: ALWAYS_LOADED
   },
   {
     name: 'list_stacks',
-    title: 'List the open stacks',
-    description: 'Lists the user\'s stacks open in OXT-Beyond (not the IDE\'s own): each one\'s name, file, cards and ' +
-      'substacks, and which one the user is working on (that of the script open in the Script Editor, else the stack in front).',
+    title: 'List the stacks',
+    description: 'Lists the user\'s stacks in memory in OXT-Beyond (not the IDE\'s own): each one\'s name, file, cards and ' +
+      'substacks, whether it is open in a window or only loaded, whether it has changes not saved, ' +
+      'and which one the user is working on (that of the script open in the Script Editor, else the stack in front). ' +
+      'A tool\'s stack parameter takes one of these names, which finds a stack in memory only, or a stack file\'s path: a ' +
+      'file not in memory is loaded only after the user says yes in OXT-Beyond (unless they turned that asking off).',
     inputSchema: { type: 'object', properties: {} },
-    annotations: READ_ONLY
+    annotations: READ_ONLY,
+    _meta: ALWAYS_LOADED
   },
   {
     name: 'ide_context',
     title: 'See what the user has in front of them',
-    description: 'Tells what the user has in front of them in OXT-Beyond: the stack they work on and the card in front, the ' +
+    description: 'Tells what the user has in front of them in OXT-Beyond: the stack they work on and the card in front (when ' +
+      'no stack is open in a window, the stacks that are loaded), the ' +
       'objects selected with the pointer tool, the script open in the Script Editor with the line its caret is on (and ' +
-      'whether it holds changes they have not applied), the last error the IDE showed them with the script around it, and ' +
-      'whether a script is paused in the debugger. Use it when the user speaks of "this", "the selected button" or "the error".',
+      'whether it holds changes they have not applied), the last error the IDE showed them with the script around it, the ' +
+      'last lines the Message Box showed, and ' +
+      'whether a script is paused in the debugger.',
     inputSchema: { type: 'object', properties: {} },
+    annotations: READ_ONLY,
+    _meta: ALWAYS_LOADED
+  },
+  {
+    name: 'ide_info',
+    title: 'See which IDE this is',
+    description: 'Tells which IDE and engine this is, and what is installed in it: the IDE\'s name and version, the engine\'s ' +
+      'version, the platform and the screens, the extensions, libraries and widget kinds installed, and how many fonts ' +
+      'there are. Use it before you rely on what not every xTalk IDE has (a library, a widget, a newer command).',
+    inputSchema: {
+      type: 'object',
+      properties: { fonts: { type: 'boolean', description: 'List every font by name, not only how many there are' } }
+    },
     annotations: READ_ONLY
   },
   {
@@ -264,7 +312,8 @@ const TOOLS = [
         all_properties: { type: 'boolean', description: 'Every property with a short value, not only those a new object would not have' }
       }
     },
-    annotations: READ_ONLY
+    annotations: READ_ONLY,
+    _meta: ALWAYS_LOADED
   },
   {
     name: 'read_script',
@@ -288,14 +337,13 @@ const TOOLS = [
     name: 'search_scripts',
     title: 'Search the scripts',
     description: 'Finds text in every script of a stack of the user\'s (the stack, its cards and controls, and its substacks), ' +
-      'or of all their open stacks when none is named: each line found with its object, line number and the handler it is ' +
-      'in, and where a handler of that name is defined. Case is ignored. Use it to find where a handler is defined or ' +
-      'called, or a variable or property is used, rather than reading each object.',
+      'or of all their stacks in memory when none is named: each line found with its object, line number and the handler it is ' +
+      'in, and where a handler of that name is defined. Case is ignored.',
     inputSchema: {
       type: 'object',
       properties: {
         text: { type: 'string', description: 'What to find: a handler\'s name, a word, a phrase' },
-        stack: { type: 'string', description: 'The stack, by name, searched with its main stack and substacks; every stack of the user\'s open when none' },
+        stack: { type: 'string', description: 'The stack, by name or by file as list_stacks says, searched with its main stack and substacks; every stack of the user\'s in memory when none' },
         regex: { type: 'boolean', description: 'text is a regular expression (PCRE), matched against each line' }
       },
       required: ['text']
@@ -305,9 +353,8 @@ const TOOLS = [
   {
     name: 'look_at_card',
     title: 'Look at a card',
-    description: 'Takes a picture of a card of the user\'s stack as it looks now, to see what you built or what the user ' +
-      'asks about: where the controls are, whether they overlap or are cut off, whether their text fits. read_stack gives ' +
-      'the names, ids and properties; this shows the card. With labels, each control is outlined with its id written on ' +
+    description: 'Takes a picture of a card of the user\'s stack as it looks now: where the controls are, whether they ' +
+      'overlap or are cut off, whether their text fits. With labels, each control is outlined with its id written on ' +
       'it, to match what you see with read_stack; with id, only that control is shown.',
     inputSchema: {
       type: 'object',
@@ -323,14 +370,22 @@ const TOOLS = [
   {
     name: 'lookup_dictionary',
     title: 'Look up the Dictionary',
-    description: 'Looks up an entry of the OXT-Beyond Dictionary: a command, function, property, message, keyword, constant ' +
-      'or control structure of xTalk Script (put, split, topStack, mouseUp, repeat...). Gives its syntax, parameters, ' +
-      'description and examples, or the entries with the nearest names when there is none. Look up what you are not sure ' +
-      'exists or how it is written, rather than guess.',
+    description: 'Looks up the OXT-Beyond Dictionary, which covers xTalk Script (its commands, functions, properties, ' +
+      'messages, keywords, constants and control structures) and every library, widget and the data grid. Give term to ' +
+      'read one entry (put, split, topStack, mouseUp, repeat, JsonImport, dgData...): its syntax, parameters, ' +
+      'description and examples, or the entries with the nearest names when there is none. Or give search to find ' +
+      'entries: a short list of those whose name or summary has the words, which type, library and new_only narrow. ' +
+      'Each answer names the entry\'s library.',
     inputSchema: {
       type: 'object',
-      properties: { term: { type: 'string', description: 'The entry\'s name alone: topStack, not the topStack' } },
-      required: ['term']
+      properties: {
+        term: { type: 'string', description: 'To read one entry: its name alone (topStack, not the topStack)' },
+        search: { type: 'string', description: 'To find entries: words to look for in entry names and summaries' },
+        type: { type: 'string', description: 'Only entries of this type: command, function, property, message, keyword, ' +
+          'control structure, object, constant, widget, library...' },
+        library: { type: 'string', description: 'Only entries of this library, by its name or a part of it (JSON, data grid)' },
+        new_only: { type: 'boolean', description: 'Only entries that are new in OXT-Beyond\'s engine' }
+      }
     },
     annotations: READ_ONLY
   },
@@ -352,26 +407,28 @@ const TOOLS = [
     title: 'Change a stack',
     description: 'Changes the user\'s stack as one batch: creates controls, cards or a new stack; sets properties, custom ' +
       'properties and scripts; deletes controls or cards. The batch is checked first, and a mistake (a property the engine ' +
-      'does not have, with the nearest names, a value it refuses, a script that does not compile) comes back with nothing changed, to correct and ' +
+      'does not have, a value it refuses, a script that does not compile) comes back with nothing changed, to correct and ' +
       'send again. A batch is made whole or not at all, with messages locked (none of the user\'s handlers runs), and ' +
-      'undo_changes takes it back. The result gives the ids of what was created. Read the stack first to know its cards, ' +
-      'ids and scripts. Each change has an action: create (kind: button, default button, checkbox, radio button, option ' +
-      'menu, pulldown menu, popup menu, combo box, tab panel, field, text area, label, list field, table field, rectangle, ' +
-      'round rectangle, oval, line, polygon, regular polygon, curve, scrollbar, slider, progress bar, image, player, group, ' +
-      'widget (give its widget_kind), card or stack; with name, rect, properties, custom_properties, script, and ref, a word ' +
+      'undo_changes takes it back. The result gives the ids of what was created. ' +
+      'Each change has an action: create (a kind, one of those the schema lists: a control, a group, a ' +
+      'widget (give its widget_kind), a card or a stack; with name, rect, properties, custom_properties, script, and ref, a word ' +
       'the later changes of the batch can use for it as object, card or group); set (object, and properties, ' +
       'custom_properties or script); or delete (object: a control or a card). A new stack is the first change of its ' +
       'batch, and the rest of the batch is in it; a new card goes after the current card. A script replaces the object\'s ' +
-      'whole script and is made of handlers; to change part of a script, above all a long one (read_stack shows 24,000 ' +
-      'characters of a script), use edit_script. Properties are the engine\'s, by name; a list of numbers is one value ' +
-      '([10, 20] is 10,20). Build a large stack over several batches.',
+      'whole script and is made of handlers; to change part of one, use edit_script. Properties are the engine\'s, by ' +
+      'name (a widget takes its own too); a list of numbers is one value ([10, 20] is 10,20). A field also takes what ' +
+      'makes it one of the IDE\'s table fields: basicTableObject, cellEdit and cellFormat (true or false) and ' +
+      'maxColumnCount. A batch has 100 changes at most.',
     inputSchema: {
       type: 'object',
       properties: {
-        stack: { type: 'string', description: 'The stack or substack to change, by name; empty for the one the user is working on' },
+        stack: STACK,
         changes: {
           type: 'array',
           description: 'The changes, made in order',
+          // A card, a group and an object are a word (a ref, a name, stack)
+          // or a number (an id). The word comes first: a client that
+          // keeps one type of two then keeps the one that can say both.
           items: {
             type: 'object',
             properties: {
@@ -379,11 +436,11 @@ const TOOLS = [
               kind: { type: 'string', enum: KINDS, description: 'create: what to create' },
               name: { type: 'string', description: 'create: its name' },
               ref: { type: 'string', description: 'create: a word the later changes of this batch name it by' },
-              card: { description: 'create: the card to put it on (an id, a ref or a card\'s name); the current card when none' },
-              group: { description: 'create: the group to put it in (an id or a ref)' },
-              rect: { type: 'array', items: { type: 'integer' }, description: 'create: left, top, right, bottom' },
+              card: { type: ['string', 'integer'], description: 'create: the card to put it on (an id, a ref or a card\'s name); the current card when none' },
+              group: { type: ['string', 'integer'], description: 'create: the group to put it in (an id or a ref)' },
+              rect: { type: 'array', items: { type: 'integer' }, minItems: 4, maxItems: 4, description: 'create: left, top, right, bottom' },
               widget_kind: { type: 'string', description: 'create, a widget: its kind, such as com.livecode.widget.svgpath' },
-              object: { description: 'set and delete: an id, a ref, or the word stack for the stack itself' },
+              object: { type: ['string', 'integer'], description: 'set and delete: an id, a ref, or the word stack for the stack itself' },
               properties: { type: 'object', description: 'Properties of the engine\'s, by name' },
               custom_properties: { type: 'object', description: 'Custom properties, by name' },
               script: { type: 'string', description: 'The object\'s whole new script: handlers' }
@@ -423,15 +480,21 @@ const TOOLS = [
   {
     name: 'run_code',
     title: 'Run code',
-    description: 'Runs xTalk Script statements and gives back what they put into the Message Box (put with no container), ' +
-      'what they returned, and any error with its line. Use it to try code, and to see what a stack does. Where: sandbox ' +
+    description: 'Runs xTalk Script statements and gives back what they put into the Message Box (every put with no ' +
+      'container, in order), ' +
+      'what they returned, and any error with its line. Where: sandbox ' +
       '(the default), a hidden stack made for the run and deleted after it, where the code can call the handlers you give; ' +
       'or stack, the user\'s stack, as the Message Box runs code there (with the stack\'s own handlers, me being the card ' +
-      'or control given by target, the current card when none), after a checkpoint undo_changes goes back to (on the ' +
-      'stack, return gives nothing back: put the value instead; a run that changed nothing keeps no checkpoint). Every run is shown to the user in OXT-Beyond first, and ' +
+      'or control given by target, the current card when none), ' +
+      'after a checkpoint. The result gives a change number when undo_changes can take the run back. ' +
+      'Every run is shown to the user in OXT-Beyond first, and ' +
       'runs only when they allow it, unless they turned that asking off (it then runs at once, and is noted in a log): ' +
-      'keep the code short and plain, so that they can read it. Do not use answer or ask: ' +
-      'the run would wait for the user. A run ' +
+      'keep the code short and plain, so that they can read it. The code and its handlers together can be 20,000 ' +
+      'characters at most where OXT-Beyond shows them in its own window, and 3,000 where the question is a plain dialog ' +
+      '(the bridge in another IDE); longer, nothing runs: put long handlers into a script first (make_changes, ' +
+      'edit_script), then run a short call to them. Avoid answer and ask: ' +
+      'the run, and every other call, waits until the dialog is answered (answer_dialog answers one that ' +
+      'a script of the user\'s opened). A run ' +
       'that never ends is stopped only by the user (Control-period, Command-period on a Mac).',
     inputSchema: {
       type: 'object',
@@ -439,7 +502,7 @@ const TOOLS = [
         code: { type: 'string', description: 'Statements, as typed into the Message Box' },
         where: { type: 'string', enum: ['sandbox', 'stack'] },
         handlers: { type: 'string', description: 'sandbox: whole handlers the code can call' },
-        stack: { type: 'string', description: 'stack: the stack or substack, by name; empty for the one the user is working on' },
+        stack: { type: 'string', description: 'stack: the stack or substack, by name or by file as list_stacks says; empty for the one the user is working on' },
         target: { type: 'integer', description: 'stack: the id of the card or control that is me' }
       },
       required: ['code']
@@ -454,13 +517,14 @@ const TOOLS = [
       'where the user chooses, in a file dialog only they can answer; with file, it is saved there instead, as Save As ' +
       'does, and keeps that file from then on (a file of another stack, or any other file already there, is not ' +
       'replaced). Save when the ' +
-      'user asks you to, or offer to when you have built a new stack. Saving cannot be undone.',
+      'user asks. Saving cannot be undone.',
     inputSchema: {
       type: 'object',
       properties: {
         stack: STACK,
-        file: { type: 'string', description: 'Save it as this file: a full path on this computer, in a folder that exists ' +
-          '(.oxtstack is added when it has no stack file\'s extension). Only where the user asked for it, or a stack never saved' },
+        file: { type: 'string', description: 'Save it as this file: a full path on this computer, in a folder that exists, ' +
+          'ending in a stack file\'s extension (.oxtstack or .livecode; .oxtscript or .livecodescript for a script-only ' +
+          'stack; .oxtstack is added when it has none). Only where the user asked for it, or a stack never saved' },
         name: { type: 'string', description: 'A stack never saved only: name it this first (a new stack is "Untitled 1" ' +
           'until named). Undo still finds what you made in it' }
       }
@@ -471,17 +535,20 @@ const TOOLS = [
     name: 'list_changes',
     title: 'List the changes',
     description: 'Lists what was changed or run on the user\'s stacks through these tools since the bridge was turned on, ' +
-      'each with its number, and whether it was undone.',
+      'each with its number, and whether it is applied, was undone, or cannot be undone because its stack was closed since.',
     inputSchema: { type: 'object', properties: {} },
     annotations: READ_ONLY
   },
   {
     name: 'undo_changes',
     title: 'Undo changes',
-    description: 'Undoes a change (by its number, from list_changes or the result of make_changes or run_code; the newest ' +
+    description: 'Undoes a change (entry, its number, from list_changes or the result of the call that made it; the newest ' +
       'still applied when none), and every later one on the same stack, newest first: what was created is deleted, what ' +
-      'was set gets its properties and script back, what was deleted comes back, and a run on the stack goes back to its ' +
-      'checkpoint. When the user has changed those objects since, they are asked in OXT-Beyond first. Read the stack again after.',
+      'was set gets its properties and script back, what was deleted comes back, and a run goes back to its ' +
+      'checkpoint. When the user has changed those objects since, they are asked in OXT-Beyond first. What cannot be ' +
+      'undone yet (a script it would replace is running, the stack is not open under its name) stays listed for ' +
+      'later; a change whose stack was closed cannot be undone. No other parameter is read as entry: a call with ' +
+      'another one and no entry undoes nothing. Read the stack again after.',
     inputSchema: { type: 'object', properties: { entry: { type: 'integer', description: 'The number of the change' } } },
     annotations: CHANGES
   },
@@ -498,10 +565,9 @@ const TOOLS = [
     name: 'stop_paused_script',
     title: 'Stop the paused script',
     description: 'Stops the script of the user\'s that is paused in the debugger, as Stop in the Script Editor does: the rest ' +
-      'of that handler, and of those that called it, does not run (what it did already stays done). While a script is ' +
-      'paused, code run in OXT-Beyond waits for it; ide_context, debug_state and a call refused as busy say where it is ' +
-      'paused. Read debug_state first when the user wants the error fixed, then stop it. It answers even while another ' +
-      'call waits.',
+      'of that handler, and of those that called it, does not run (what it did already stays done). While it is ' +
+      'paused, code run in OXT-Beyond waits. Read debug_state first when the user wants the error fixed, then stop ' +
+      'it. It answers even while another call waits.',
     inputSchema: { type: 'object', properties: {} },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
   },
@@ -563,10 +629,12 @@ const TOOLS = [
     name: 'close_stack',
     title: 'Close a stack',
     description: 'Closes a stack of the user\'s, with its substacks, and takes it out of memory, with messages locked so ' +
-      'none of its handlers runs; its file, if it has one, stays as it is. A stack your calls brought in (made with ' +
-      'make_changes or by a run, or imported) and never saved closes at once, a copy kept in the temporary folder: close ' +
-      'the test stacks you made when you are done with them. Any other is closed only when the user says yes in ' +
-      'OXT-Beyond, and always asked about when it has changes not saved, since they are lost. Name the stack.',
+      'none of its handlers runs; its file, if it has one, stays as it is, and what was changed in it can no longer be ' +
+      'undone. A stack your calls brought in (made with ' +
+      'make_changes or by a run, or imported), never saved, and with no card or control that the user added, closes at once, ' +
+      'a copy kept in the temporary folder (text they typed in it, or a script they changed, is not noticed). Any other is closed only after the user says yes in ' +
+      'OXT-Beyond (unless they turned that asking off), and one with changes not saved is asked about always, since ' +
+      'they are lost.',
     inputSchema: {
       type: 'object',
       properties: { stack: { type: 'string', description: 'The stack to close, by name, as list_stacks gives it' } },
@@ -578,8 +646,7 @@ const TOOLS = [
     name: 'set_script_from_file',
     title: 'Set a script from a file',
     description: 'Sets the whole script of a stack, a card or a control of the user\'s to the text of a file on this ' +
-      'computer (UTF-8), for a script too long to send in a call: a test harness, a library, a script the user keeps in a ' +
-      'file. OXT-Beyond shows the user the file\'s path, its size and its text first and sets the script only when they ' +
+      'computer (UTF-8), for a script too long to send in a call: a test harness, a library. OXT-Beyond shows the user the file\'s path, its size and its text first and sets the script only when they ' +
       'allow it, unless they turned that asking off (it is then noted in the log, with the file\'s digest). The text is ' +
       'compiled first and set only when it compiles; undo_changes takes it back. Nothing runs: open the stack again, or ' +
       'call a handler with run_code, afterwards. For a script you write yourself, use make_changes or edit_script, which ' +
@@ -588,7 +655,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         file: { type: 'string', description: 'The full path of the file with the script, on this computer' },
-        stack: { type: 'string', description: 'The stack or substack, by name; empty for the one the user is working on' },
+        stack: STACK,
         id: { type: 'integer', description: 'The id of the card or control whose script is set; none for the stack\'s own script' }
       },
       required: ['file']
@@ -600,7 +667,8 @@ const TOOLS = [
     title: 'Wait for a stack',
     description: 'Waits, without running any code of yours, until something on a stack of the user\'s is as you say, and ' +
       'tells you when it is: use it after you start something that goes on by itself (a test run that fills a report ' +
-      'field, an animation, a download) instead of asking again and again with run_code. Name the stack and, with id, a ' +
+      'field, an animation, a download) instead of asking again and again with run_code. Give the stack (the one the user ' +
+      'is working on when none) and, with id, a ' +
       'card or control of it; then one of contains, lacks or equals, compared with the property (text when none: the text ' +
       'of a field, the label of a button), or exists (true: wait for the stack, card or control to be there; false: to be ' +
       'gone). The stack\'s own messages and timers go on while it waits. It waits timeout_seconds at most (20 when none, ' +
@@ -608,7 +676,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        stack: { type: 'string', description: 'The stack or substack, by name; empty for the one the user is working on' },
+        stack: STACK,
         id: { type: 'integer', description: 'The id of the card or control to look at; none for the stack itself' },
         property: { type: 'string', description: 'The property to read, one word (text, label, hilite, visible, thumbPosition...); text when none' },
         contains: { type: 'string', description: 'Wait until the value contains this text' },
@@ -624,7 +692,7 @@ const TOOLS = [
     name: 'set_quiet',
     title: 'Quiet the engine\'s sounds',
     description: 'Turns the sounds OXT-Beyond\'s engine plays off (quiet true) or back on (false), for testing stacks that ' +
-      'play sounds as they open or run (old HyperCard stacks, games) without noise at the user\'s desk: it sets the ' +
+      'play sounds as they open or run: it sets the ' +
       'engine\'s playLoudness to 0, and puts back what it was. It is put back by itself when the bridge is turned off ' +
       'or OXT-Beyond quits, and ide_context says while it is on. On Windows that is OXT-Beyond\'s own loudness; on a Mac ' +
       'and on Linux the playLoudness is the computer\'s, so say so to the user first there. A beep still sounds on ' +
@@ -639,8 +707,7 @@ const TOOLS = [
   {
     name: 'restart_ide',
     title: 'Restart OXT-Beyond',
-    description: 'Quits OXT-Beyond and starts it again, for a test that needs a fresh engine (a library that can be loaded ' +
-      'once, a setting read at start-up) or an IDE that misbehaves, after the user says yes in OXT-Beyond (unless they ' +
+    description: 'Quits OXT-Beyond and starts it again, for a test that needs a fresh engine or an IDE that misbehaves, after the user says yes in OXT-Beyond (unless they ' +
       'turned asking off). OXT-Beyond quits as File > Quit does: it asks the user about stacks with changes not saved, ' +
       'and stays open if they cancel. The stacks open now are not opened again. The bridge comes back on with OXT-Beyond ' +
       'when the user keeps it on; this waits about half a minute for that and says whether it is back. Save what must ' +
@@ -767,8 +834,16 @@ const STALE = 'OXT-Beyond is not running: the bridge\'s file was left by an OXT-
 const BUSY = 'OXT-Beyond is still busy with an earlier request: it may be waiting for the user to answer a question there, ' +
   'or running code. Ask the user to look at OXT-Beyond, then try again.';
 
+// To a call that waited its turn too long while the client took no answers
+const NOT_TAKEN = 'Not sent to OXT-Beyond, and nothing was done: your app has not yet taken the answers to earlier calls. ' +
+  'Send this call again.';
+
 const WEB_NOT_CONNECTED = 'The OXT-Beyond web IDE is not connected. Ask the user to open the web IDE in their browser, ' +
   'on this computer, and choose Development > Plugins > xTalk MCP Bridge, then Connect; then try again.';
+
+// What a call too long for one MCP server to pass to another is answered
+const RELAY_TOO_LONG = 'This call is too long to pass on to the web IDE (more than 16 MB). Nothing was done. Send less in ' +
+  'one call: a long script goes in parts with edit_script, a large batch of changes as several smaller ones.';
 
 class BridgeError extends Error {}
 
@@ -804,6 +879,9 @@ class Bridge {
     this.idPrefix = crypto.randomBytes(6).toString('hex') + '-';
     this.queue = Promise.resolve();
     this.waiting = 0;      // calls queued or running
+    // Requests asked beside the call, on the same connection, by id (the
+    // web IDE's tab has no other: WebBridge.aside)
+    this.asides = new Map();
     this.toolsNote = '';   // said once after connecting, when the tools differ
     this.notRunning = NOT_RUNNING;   // what a call is told when nothing answers
   }
@@ -892,6 +970,8 @@ class Bridge {
         this.pending = null;
         clearTimeout(pending.timer);
         pending.resolve(reply);
+      } else if (this.asides.has(reply.id)) {
+        this.asides.get(reply.id)(reply);
       }
     }
   }
@@ -911,7 +991,7 @@ class Bridge {
   async send(request) {
     if (!this.socket) {
       await this.connect();
-      const hello = await this.exchange({ method: 'hello' }, HELLO_TIMEOUT_MS,
+      const hello = await this.exchange(helloRequest(), HELLO_TIMEOUT_MS,
         'OXT-Beyond did not answer within ' + Math.round(HELLO_TIMEOUT_MS / 1000) + ' seconds of connecting. It may be ' +
         'busy (waiting for the user to answer a question there, or running code); ask the user to look at OXT-Beyond, then try again.');
       if (!hello.ok) {
@@ -927,9 +1007,15 @@ class Bridge {
         this.close();
         throw new BridgeError('OXT-Beyond speaks bridge protocol ' + hello.protocol + ', and this MCP server ' + BRIDGE_PROTOCOL + '.');
       }
-      this.toolsNote = toolsDifference(hello.tools);
+      this.toolsNote = this.differenceNote(hello.tools);
     }
     return this.exchange(request, CALL_TIMEOUT_MS);
+  }
+
+  // What Claude is told of the tools the IDE's hello names, when they are
+  // not this server's
+  differenceNote(ideTools) {
+    return toolsDifference(ideTools, false);
   }
 
   exchange(request, timeoutMs, timeoutText) {
@@ -981,13 +1067,17 @@ class Bridge {
       ticket.started = true;
       return this.callAside(tool, args);
     }
-    const run = () => {
+    const go = () => {
       if (ticket.abandoned || ticket.cancelled) {
         return Promise.reject(new BridgeError(ticket.cancelled ? 'Cancelled.' : BUSY));
       }
       ticket.started = true;
       return this.dispatch(tool, args, ticket);
     };
+    // Not while megabytes of answers wait for the client to take them:
+    // this one's would only wait in memory with them (writeMessage). Nor
+    // before what the client wrote meanwhile has been read (letCallsGo).
+    const run = () => (inputHeld ? outputTaken().then(go) : go());
     const busy = this.waiting > 0;
     this.waiting++;
     const result = this.queue.then(run, run);
@@ -1000,6 +1090,11 @@ class Bridge {
       const timer = setTimeout(() => {
         if (!ticket.started) {
           ticket.abandoned = true;
+          if (inputHeld) {
+            // It is the client that holds it up, not OXT-Beyond
+            reject(new BridgeError(NOT_TAKEN));
+            return;
+          }
           // A call answered early that still goes on is what it is busy
           // with: pending_result waits for it
           const running = stillRunning();
@@ -1076,7 +1171,7 @@ class Bridge {
     for (;;) {
       const now = this.running();
       if (now !== '' && now !== token) {
-        const hello = await this.aside({ method: 'hello' }, STATUS_TIMEOUT_MS).catch(() => null);
+        const hello = await this.aside(helloRequest(), STATUS_TIMEOUT_MS).catch(() => null);
         if (hello && hello.ok) {
           return true;
         }
@@ -1172,7 +1267,10 @@ class Bridge {
 // What differs between the tools OXT-Beyond has (its answer to hello: a
 // comma list) and those listed here: the .mcpb holds a copy of this file
 // taken when it was saved, and OXT-Beyond may have been updated since
-function toolsDifference(ideTools) {
+// What the note begins with when this server is the older of the two
+const OLDER_THAN_WEB_IDE = 'Note: this MCP server is older than the web IDE it is connected to';
+
+function toolsDifference(ideTools, webIde) {
   if (typeof ideTools !== 'string' || ideTools === '') {
     return '';
   }
@@ -1183,6 +1281,17 @@ function toolsDifference(ideTools) {
     return '';
   }
   log('tools differ: OXT-Beyond has ' + [...ide].join(',') + '; this server ' + [...TOOL_NAMES].join(','));
+  // The server for the web IDE is a file the user downloaded once, which
+  // nothing brings up to date (the desktop IDE's is loaded again when it
+  // changes): where the web IDE has tools it lacks, it is the older one,
+  // and Claude is told what the user should download, and where
+  if (webIde && missingHere.length) {
+    return OLDER_THAN_WEB_IDE + ': the web IDE also has ' + listed(missingHere) + ', which this server does not offer' +
+      (missingThere.length ? ' (and ' + missingThere.join(', ') + ' will fail: the web IDE does not have them)' : '') +
+      '. This server is a file that does not update itself. Tell the user to download it again in the web IDE ' +
+      '(Development > Plugins > xTalk MCP Bridge > Claude Setup: Download Desktop Extension for the Claude desktop app, or ' +
+      'Download Server for Claude Code), and to install it in Claude in place of this one.';
+  }
   let note = 'Note: this MCP server and OXT-Beyond are different versions';
   if (missingHere.length) {
     note += ' (OXT-Beyond also has ' + missingHere.join(', ') + ', which this server does not offer)';
@@ -1203,6 +1312,17 @@ function untilOf(request, timeoutMs) {
   return request.method === 'call' ? { until: Date.now() + timeoutMs } : {};
 }
 
+// What this server says first on a connection: hello, and since 0.4.0
+// which version it is ("server"). The server for the web IDE is a file
+// the user downloaded once, which nothing brings up to date: the web IDE
+// keeps what it says here, and its menu says when the page gives a newer
+// one for download (mcbLinkServerVersion, mcbWebOlderServerText). An
+// OXT-Beyond from before reads past it, and a server from before says
+// none, of which that menu says nothing.
+function helloRequest() {
+  return { method: 'hello', server: SERVER_VERSION };
+}
+
 function hmac(key, text) {
   return crypto.createHmac('sha256', key).update(text).digest('hex');
 }
@@ -1217,23 +1337,43 @@ function sameText(given, expected) {
 
 // An HTTP request to the server listening on this port of this computer:
 // resolves with the parsed JSON of a 200 answer, rejects with the error
-// (its code ECONNREFUSED when nothing listens there now)
+// (its code ECONNREFUSED when nothing listens there now; its status the
+// HTTP status of any other answer). Each request has a connection of its
+// own (agent: false): on one kept from an earlier request, a server that
+// has ended looks the same as one that ended with the request in hand, and
+// only a connection refused says for certain that nothing was sent.
 function relayRequest(port, method, path, body, timeoutMs) {
   return new Promise((resolve, reject) => {
     const data = body === undefined ? null : Buffer.from(JSON.stringify(body), 'utf8');
-    const req = http.request({ host: '127.0.0.1', port, method, path,
+    // The other server takes no more than this (WebLink.relay), so it is
+    // not sent at all
+    if (data && data.length > RELAY_MAX_REQUEST) {
+      reject(Object.assign(new Error('the request is too long'), { status: 413 }));
+      return;
+    }
+    const req = http.request({ host: '127.0.0.1', port, method, path, agent: false,
       headers: data ? { 'Content-Type': 'application/json', 'Content-Length': data.length } : {} }, (res) => {
       const chunks = [];
       res.on('data', (chunk) => chunks.push(chunk));
       res.on('end', () => {
         if (res.statusCode !== 200) {
-          reject(new Error('it answered ' + res.statusCode));
+          reject(Object.assign(new Error('it answered ' + res.statusCode), { status: res.statusCode }));
           return;
         }
         try {
           resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
         } catch (e) {
           reject(new Error('its answer is not JSON'));
+        }
+      });
+      // An answer cut off half way (the other server ended while it sent
+      // it) has no end, and its connection is gone, so no time runs out
+      // either: until 0.4.0 the call then waited for good, and every call
+      // after it was refused as busy. It fails as a connection reset does.
+      res.on('error', reject);
+      res.on('close', () => {
+        if (!res.complete) {
+          reject(Object.assign(new Error('its answer was cut off'), { code: 'ECONNRESET' }));
         }
       });
     });
@@ -1258,6 +1398,7 @@ class WebLink {
     this.tab = null;        // the tab's socket
     this.problem = '';      // why it is not listening, when it is not
     this.taken = false;     // another server listens on the port: calls go to it
+    this.watching = null;   // the timer that looks whether that server is still there
     this.onMessage = () => {};
     this.onClose = () => {};
     this.onRelay = () => Promise.reject(new BridgeError(WEB_NOT_CONNECTED));
@@ -1309,8 +1450,63 @@ class WebLink {
           'web IDE\'s cMcpBridge,webPort preference, then Claude Setup... there again, which gives it to this server too.)'
         : 'This MCP server could not listen for the web IDE on port ' + this.port + ': ' + e.message;
       log(this.problem);
+      if (this.taken) {
+        this.watch();
+      }
     });
     server.listen(this.port, '127.0.0.1', () => log('waiting for the web IDE on ws://127.0.0.1:' + this.port));
+  }
+
+  // The server that held the port is gone: this one listens there from now
+  // on, and the tab connects to it the next time it tries.
+  // Not taken from now on, not only once it listens: until then a call
+  // queued behind the one that found the port free was relayed to this
+  // server's own port, waited behind itself and failed as busy (and the
+  // port's old problem answered the calls after it). Only the first to
+  // find the port free listens; the error handler marks it taken again if
+  // another program got there first.
+  takeOver() {
+    if (this.taken) {
+      log('the server that held port ' + this.port + ' is gone; this one listens there now');
+      this.taken = false;
+      this.problem = '';
+      this.listen();
+    }
+  }
+
+  // While another server holds the port, this one looks every few seconds
+  // whether anything still listens there, and takes the port once nothing
+  // does, so that the web IDE's page finds a server at its next try. Until
+  // 0.4.0 the port was taken only by a call that found it free: when
+  // Claude's app closed the first of its two servers, the page stayed
+  // disconnected until Claude called a tool, and that call failed. It only
+  // connects and lets go: nothing is sent to what listens there.
+  watch() {
+    if (this.watching || !(WEB_WATCH_MS > 0)) {
+      return;
+    }
+    let looking = false;
+    this.watching = setInterval(() => {
+      if (!this.taken) {
+        clearInterval(this.watching);
+        this.watching = null;
+        return;
+      }
+      if (looking) {
+        return;
+      }
+      looking = true;
+      const socket = net.createConnection({ host: '127.0.0.1', port: this.port });
+      socket.setTimeout(CONNECT_TIMEOUT_MS, () => socket.destroy());
+      socket.once('connect', () => socket.destroy());
+      socket.once('error', (e) => {
+        if (e.code === 'ECONNREFUSED') {
+          this.takeOver();
+        }
+      });
+      socket.once('close', () => { looking = false; });
+    }, WEB_WATCH_MS);
+    this.watching.unref();
   }
 
   // A call another server of this computer relays (see the top of this
@@ -1355,12 +1551,24 @@ class WebLink {
     req.on('data', (chunk) => {
       size += chunk.length;
       if (size > RELAY_MAX_REQUEST) {
-        req.destroy();
+        // Too long to take: the rest is read and dropped, and the refusal
+        // given at its end. Closed on the spot, the connection looked to
+        // the server that sent the call like this one ending, and that
+        // server took the call to the desktop IDE. Only what goes on and
+        // on is cut off.
+        chunks.length = 0;
+        if (size > 4 * RELAY_MAX_REQUEST) {
+          req.destroy();
+        }
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (size > RELAY_MAX_REQUEST) {
+        answer(413, { error: 'too long' });
+        return;
+      }
       let body = null;
       let request = null;
       try {
@@ -1413,10 +1621,21 @@ class WebLink {
   }
 
   upgrade(req, socket) {
+    // Heard from the start, for a connection that is refused too: one
+    // reset while its refusal was written ended the whole server until
+    // 0.4.0 (an error nobody listened for), with the calls it carried
+    socket.on('error', (e) => log('web IDE socket: ' + e.message));
     const origin = String(req.headers.origin || '');
     const key = req.headers['sec-websocket-key'];
     const upgrade = String(req.headers.upgrade || '').toLowerCase();
-    const nonce = new URL(req.url || '/', 'http://127.0.0.1').searchParams.get('n') || '';
+    // A request target that is no URL (//[, which any page can ask for)
+    // has no nonce, and is refused below: reading it ended the server too
+    let nonce = '';
+    try {
+      nonce = new URL(req.url || '/', 'http://127.0.0.1').searchParams.get('n') || '';
+    } catch (e) {
+      // no nonce
+    }
     if (!this.allows(origin) || !key || upgrade !== 'websocket' || !/^[0-9a-f]{32,128}$/.test(nonce)) {
       log('refused a connection from ' + (origin || 'a program that is not a web page'));
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
@@ -1544,7 +1763,6 @@ class WebLink {
       socket.destroy();
     });
     socket.on('close', closed);
-    socket.on('error', (e) => log('web IDE socket: ' + e.message));
   }
 
   frame(socket, opcode, data) {
@@ -1618,25 +1836,35 @@ class WebBridge extends Bridge {
     const port = this.link.port;
     const key = this.link.key;
     const timeout = CALL_TIMEOUT_MS + BUSY_WAIT_MS + 5000;
+    // For a request that failed with nothing of the call sent yet
     const retry = (e) => {
       // Nothing listens there now: this server takes the port, and the
-      // tab connects to it the next time it tries
+      // tab connects to it the next time it tries (WebLink.takeOver)
       if (e.code === 'ECONNREFUSED' || e.code === 'ECONNRESET') {
-        // Not taken from now on, not only once it listens: until then a
-        // call queued behind this one was relayed to this server's own
-        // port, waited behind itself and failed as busy (and the port's
-        // old problem answered the calls after it). Only the first call
-        // to find the port free listens; the error handler marks it
-        // taken again if another program got there first.
-        if (this.link.taken) {
-          log('the server that held port ' + port + ' is gone; this one listens there now');
-          this.link.taken = false;
-          this.link.problem = '';
-          this.link.listen();
-        }
+        this.link.takeOver();
         throw new BridgeError(WEB_NOT_CONNECTED);
       }
       throw new BridgeError(this.link.problem + ' (A call to it failed: ' + e.message + '.)');
+    };
+    // For the request that carries the call. Until 0.4.0 it was treated as
+    // the hello is: when the other server ended while the web IDE was
+    // carrying the call out, the client was told that no web IDE is
+    // connected, and with the desktop IDE on the same call was carried out
+    // there as well. Only a connection refused, or the other server's own
+    // refusal, says that the call was not taken.
+    const lost = (e) => {
+      if (e.status === 413) {
+        throw new BridgeError(RELAY_TOO_LONG);
+      }
+      if (e.code === 'ECONNREFUSED' || e.status !== undefined) {
+        return retry(e);
+      }
+      if (e.code === 'ECONNRESET' || e.code === 'EPIPE') {
+        this.link.takeOver();
+      }
+      throw new BridgeError('The MCP server holding port ' + port + ', which was passing this call to the web IDE, ended or ' +
+        'stopped answering before it gave the answer (' + e.message + '). What was asked may or may not have been done: read ' +
+        'the stack again before going on.');
     };
     const hello = crypto.randomBytes(32).toString('hex');
     const proven = await relayRequest(port, 'GET', '/relay-hello?n=' + hello, undefined, CONNECT_TIMEOUT_MS).catch(retry);
@@ -1660,7 +1888,7 @@ class WebBridge extends Bridge {
     }
     const request = JSON.stringify({ nonce, time: Date.now(), tool, arguments: args || {} });
     const answer = await relayRequest(port, 'POST', '/relay', { request, proof: hmac(key, 'relay\n' + request) }, timeout)
-      .catch(retry).finally(() => {
+      .catch(lost).finally(() => {
         if (ticket) {
           ticket.onCancel = null;
         }
@@ -1680,16 +1908,56 @@ class WebBridge extends Bridge {
     return result.reply;
   }
 
-  // The tab answers one request at a time, on the one connection: there is
-  // no second one to ask on
-  status() {
-    return Promise.resolve('');
+  // One request beside the call that waits for its answer, on the tab's
+  // one connection (there is no second one to ask on): the web IDE takes
+  // a second request while a tool of its asks the user or waits (its
+  // mcbWebPoll), and answers a status at once. An engine running code that
+  // lets nothing else in answers only after that code, to nobody: this
+  // waits timeoutMs and no longer. Until 0.4.0 nothing was asked there,
+  // and a call of the web IDE's was never answered before it was done.
+  aside(request, timeoutMs) {
+    if (this.link.taken || !this.socket) {
+      return Promise.reject(new Error('no tab here'));
+    }
+    return new Promise((resolve, reject) => {
+      const id = this.idPrefix + 'a' + this.nextId++;
+      const timer = setTimeout(() => {
+        this.asides.delete(id);
+        reject(new Error('timeout'));
+      }, timeoutMs);
+      this.asides.set(id, (reply) => {
+        this.asides.delete(id);
+        clearTimeout(timer);
+        resolve(reply);
+      });
+      this.socket.write(JSON.stringify(Object.assign({ id, token: this.token }, untilOf(request, timeoutMs), request)) + '\n');
+    });
   }
 
+  // That this server is older than the web IDE is said once while it
+  // runs, not each time the page connects again
+  differenceNote(ideTools) {
+    const note = toolsDifference(ideTools, true);
+    if (note.startsWith(OLDER_THAN_WEB_IDE)) {
+      if (note === this.saidOlder) {
+        return '';
+      }
+      this.saidOlder = note;
+    }
+    return note;
+  }
+
+  // While another server holds the port, the tab is that server's: what
+  // the web IDE waits for cannot be asked from here (unasked)
   statusInfo() {
-    return Promise.resolve({ text: '', asking: false });
+    if (this.link.taken) {
+      return Promise.resolve({ text: '', asking: false, answered: false, busy: false, unasked: true });
+    }
+    return super.statusInfo();
   }
 
+  // No call goes past the one that waits: stop_paused_script and
+  // answer_dialog wait their turn with the web IDE, as before
   canCallAside() {
     return false;
   }
@@ -1754,8 +2022,14 @@ class DualBridge {
     return this.desktop.running() !== '';
   }
 
+  // Sends a call with one of the two, which its ticket then names: what
+  // is asked about that call later (what it waits for, whether a request
+  // can go past it) is asked of the one that carries it. Asked of the last
+  // one used, a call the desktop IDE had was never answered early by a
+  // server that found the port taken: that one tries the web IDE first.
   use(bridge, tool, args, state) {
     this.last = bridge;
+    state.carrier = bridge;
     if (this.said !== bridge) {
       this.said = bridge;
       this.note = bridge === this.desktop
@@ -1776,6 +2050,9 @@ class DualBridge {
         throw e;
       }
       if (this.desktopOn()) {
+        // It waits its turn again, with the desktop IDE: left as begun,
+        // one that waited too long there was never told that it is busy
+        ticket.started = false;
         return this.use(this.desktop, tool, args, ticket);
       }
       throw new BridgeError(e.message + ' (Or, for OXT-Beyond on the desktop: open it and turn its xTalk MCP Bridge on; this ' +
@@ -1787,16 +2064,17 @@ class DualBridge {
     return this.web.waiting + this.desktop.waiting;
   }
 
-  status() {
-    return this.last.status();
+  // The one that carries the call of this ticket; with none, the last used
+  of(ticket) {
+    return (ticket && ticket.carrier) || this.last;
   }
 
-  statusInfo() {
-    return this.last.statusInfo();
+  status(ticket) {
+    return this.of(ticket).status();
   }
 
-  canCallAside() {
-    return this.last.canCallAside();
+  statusInfo(ticket) {
+    return this.of(ticket).statusInfo();
   }
 
   running() {
@@ -1807,8 +2085,8 @@ class DualBridge {
     return this.last.backAgain(token, waitMs);
   }
 
-  giveUp(error) {
-    this.last.giveUp(error);
+  giveUp(error, ticket) {
+    this.of(ticket).giveUp(error);
   }
 
   takeToolsNote() {
@@ -1850,14 +2128,16 @@ class PendingCalls {
     this.next = 1;
   }
 
-  // Keeps work's outcome (a promise of an MCP result) under a new number
-  add(tool, work) {
+  // Keeps work's outcome (a promise of an MCP result) under a new number;
+  // ticket is the call's, for what it still waits for
+  add(tool, work, ticket) {
     const number = this.next++;
-    const entry = { number, tool, done: false, result: null, settled: null };
+    const entry = { number, tool, done: false, result: null, settled: null, ticket: ticket || null };
     entry.settled = work.then((result) => result, (e) => textResult('The call failed: ' + e.message, true))
       .then((result) => {
         entry.done = true;
         entry.result = result;
+        entry.ticket = null;
       });
     this.calls.set(number, entry);
     // The oldest that are done go first when too many are kept
@@ -1910,6 +2190,15 @@ function runningText(number, tool, seconds, status) {
     'while it says not done). Do not send this call again: it would run twice.' + (status ? '\n\n' + status : '');
 }
 
+// What a call passed to the web IDE by another MCP server is answered
+// when it takes long: what the web IDE waits for cannot be asked from here
+function unaskedText(number, tool, seconds) {
+  return 'Not done yet: the web IDE has not answered ' + tool + ' (' + seconds + ' seconds so far). It may be asking the user ' +
+    'before it carries it out (ask them to look at the web IDE), or still be carrying it out. The call goes on there, and ' +
+    'other calls wait until it is done. Call pending_result with request ' + number + ' to wait for what comes of it (again, ' +
+    'while it says not done). Do not send this call again: it would ask, and run, twice.';
+}
+
 // What a call is answered when OXT-Beyond says it is done with it and no
 // answer came (see answerLost)
 const ANSWER_LOST = 'OXT-Beyond carried the call out, but its answer did not arrive here (the connection it was sent on had ' +
@@ -1941,14 +2230,386 @@ function resultOf(reply) {
   return { content, isError: !!reply.isError };
 }
 
+// --- Prompts ----------------------------------------------------------------
+
+// What the user starts from a menu of Claude's app (its slash commands, or
+// the + of a chat): each is one short message of theirs, which says what
+// they want and names the tools to do it with. What the user gave goes
+// where the text names it (${arguments.description}), which is how the
+// manifest of a desktop extension writes a prompt: manifest.json lists
+// these with the same texts.
+const PROMPTS = [
+  {
+    name: 'fix_last_error',
+    title: 'Fix the last error',
+    description: 'Finds the last error OXT-Beyond showed, and fixes the script it is in',
+    text: 'Fix the last error OXT-Beyond showed me. Read it with ide_context, which gives the error and the script ' +
+      'around it. If a script is paused in the debugger, read where with debug_state, then stop it with ' +
+      'stop_paused_script. Read the handler with read_script, and look up what you are not sure of with ' +
+      'lookup_dictionary. Change only what is wrong, with edit_script, and compile the new code with check_code first. ' +
+      'Then tell me what was wrong and what you changed.'
+  },
+  {
+    name: 'explain_selected_script',
+    title: 'Explain the selected script',
+    description: 'Explains the script open in the Script Editor, or that of the selected object',
+    text: 'Explain the script I have open in the Script Editor, or the script of the object I have selected. Find ' +
+      'which it is with ide_context, and read it with read_script. Say in plain words what each handler does and when ' +
+      'it runs, and point out anything that looks wrong. Change nothing.'
+  },
+  {
+    name: 'review_stack',
+    title: 'Review this stack',
+    description: 'Reads the stack you are working on, its cards and scripts, and says what to improve',
+    text: 'Review the stack I am working on. Call xtalk_guide first. Read its outline with read_stack, look at its ' +
+      'cards with look_at_card, and read its scripts with read_script and search_scripts. Compile what looks doubtful ' +
+      'with check_code. Then tell me what does not work or may break, what is hard to use, and what you would change, ' +
+      'the most important first. Change nothing until I say so.'
+  },
+  {
+    name: 'build_from_description',
+    title: 'Build an app from a description',
+    description: 'Builds a stack from what you describe, looks at it and tries it',
+    arguments: [{ name: 'description', description: 'What to build, in your own words', required: true }],
+    text: 'Build this in OXT-Beyond: ${arguments.description}\n\nCall xtalk_guide first, then ' +
+      'list_stacks and ide_context to see what I have open. Build a new stack with make_changes, in several batches, ' +
+      'unless I am clearly asking for a change to the stack in front. Look at each card with look_at_card, and try the ' +
+      'handlers with run_code. Then tell me what you built and how to use it, and offer to save it with save_stack.'
+  },
+  {
+    name: 'import_hypercard_stack',
+    title: 'Import a HyperCard stack',
+    description: 'Imports a HyperCard stack, or one from a Mac disk image, and says what came in',
+    arguments: [{ name: 'path', description: 'The full path of the stack, or of a Mac disk image, on this computer', required: true }],
+    text: 'Import the HyperCard stack at ${arguments.path} into OXT-Beyond with import_hypercard. If ' +
+      'that file is a disk image, list its stacks first and ask me which one to import. Then read what came in with ' +
+      'read_stack and look_at_card, and tell me what was converted, what is missing and what I should check. Do not ' +
+      'run its scripts, and do not save it until I say so.'
+  }
+];
+
+// The message of a prompt, with what the user gave where its text names it
+function promptText(prompt, given) {
+  return prompt.text.replace(/\$\{arguments\.([A-Za-z_]+)\}/g, (whole, name) => (typeof given[name] === 'string' ? given[name] : ''));
+}
+
+// A prompt as prompts/list gives it
+function promptListed(prompt) {
+  const listing = { name: prompt.name, title: prompt.title, description: prompt.description };
+  if (prompt.arguments) {
+    listing.arguments = prompt.arguments;
+  }
+  return listing;
+}
+
+// --- What a call's parameters are named -------------------------------------
+
+// Other names for a parameter, by tool: one idea is id in one tool, target
+// in another and object in a change, and so with handler and handlers, and
+// with entry for the request of pending_result. Each is read as the proper
+// name where that one is absent or empty, never in its place, before the
+// call goes on. Until 0.4.0 such a name was dropped in silence and the call
+// did something else: edit_script with target changed the stack's own script.
+// undo_changes has none, and must not get one: no word is read as its
+// entry (undoNotGuessed says why, and what such a call is answered).
+const ALIASES = {
+  read_stack: { target: 'id', object: 'id' },
+  read_script: { target: 'id', object: 'id', handlers: 'handler' },
+  look_at_card: { target: 'id', object: 'id' },
+  edit_script: { target: 'id', object: 'id', handlers: 'handler' },
+  run_code: { id: 'target', object: 'target', handler: 'handlers' },
+  set_script_from_file: { target: 'id', object: 'id' },
+  wait_until: { target: 'id', object: 'id' },
+  pending_result: { entry: 'request' }
+};
+// A name that is another's only when its value can be that one's, as
+// OXT-Beyond takes it. Until 0.4.0 such a name was dropped and the call
+// carried out all the same: read as the proper name, a value that cannot
+// be one would have it refused. So it goes on as it came, and the note
+// says which name is near; but not to a tool that would then write to
+// another script (scriptNotGuessed). Each of these is asked of the value,
+// with the call's arguments, since the others can settle it too.
+//
+// An id, and the target of run_code, which is one: a whole number from 1
+// to the engine's largest id, as a number or as digits. target "this card"
+// or object "button 1" is none ("An id is a whole number"), and neither is
+// 0, nor a number past the largest: the engine takes card id 0 to be the
+// current card, and reads 4294967296 as 0. (The word stack is read apart:
+// renamed.)
+const ID_MAX = 4294967295;
+const AN_ID = (value) => (typeof value === 'number' || (typeof value === 'string' && /^\s*[0-9]+\s*$/.test(value))) &&
+  Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= ID_MAX;
+// The handler of read_script and edit_script, which is one handler's name:
+// one word that begins as a name does. A list of names, a handler's text,
+// a number, or a word for all of them or none is not one, and the whole
+// script is read as before. Nor is it one beside from_line or to_line,
+// which say what part is meant: a handler wins over them in OXT-Beyond,
+// and an edit that deletes two lines would delete the handler
+const ONE_HANDLER = (value, args) => typeof value === 'string' && /^\s*[\p{L}_][^\s,;"()]*\s*$/u.test(value) &&
+  !/^\s*(all|any|every|none|true|false)\s*$/i.test(value) && !AN_ID(args.from_line) && !AN_ID(args.to_line);
+// The handlers of run_code, which is the text of whole handlers for a run
+// in the sandbox: text with a line that begins one and, after it, the line
+// that ends it. A handler's name is not that, and on the user's stack
+// OXT-Beyond takes no handlers: read as them, either would stop the run
+const WHOLE_HANDLERS = (value, args) => {
+  if (typeof value !== 'string' || (typeof args.where === 'string' && args.where.trim().toLowerCase() === 'stack')) {
+    return false;
+  }
+  const begun = new Set();
+  return value.split(/[\r\n]+/).some((line) => {
+    const begins = /^\s*(?:private\s+)?(?:on|command|function|getprop|setprop|before|after)\s+([^\s(]+)/i.exec(line);
+    const ends = /^\s*end\s+([^\s(]+)/i.exec(line);
+    if (begins) {
+      begun.add(begins[1].toLowerCase());
+    }
+    return !!ends && begun.has(ends[1].toLowerCase());
+  });
+};
+const ALIAS_WHEN = {
+  read_stack: { target: AN_ID, object: AN_ID },
+  read_script: { target: AN_ID, object: AN_ID, handlers: ONE_HANDLER },
+  look_at_card: { target: AN_ID, object: AN_ID },
+  edit_script: { target: AN_ID, object: AN_ID, handlers: ONE_HANDLER },
+  run_code: { id: AN_ID, object: AN_ID, handler: WHOLE_HANDLERS },
+  set_script_from_file: { target: AN_ID, object: AN_ID },
+  wait_until: { target: AN_ID, object: AN_ID },
+  // The number of a call, which begins at 1 too
+  pending_result: { entry: AN_ID }
+};
+// And in a change of make_changes that sets or deletes, where an object is
+// an id, the word stack, or the ref of an object that a change before it
+// makes (properNames). OXT-Beyond refuses a set or a delete with no object,
+// and says what an object is. One with id 0 must stay refused: read as the
+// object, 0 is the current card
+const CHANGE_ALIASES = { id: 'object', target: 'object' };
+// The parameters each tool has
+const PARAMETERS = new Map(TOOLS.map((tool) => [tool.name, Object.keys(tool.inputSchema.properties || {})]));
+
+function absent(value) {
+  return value === undefined || value === null;
+}
+
+// No value: absent, or a text with nothing in it, which is what OXT-Beyond
+// makes of a parameter that is not there
+function none(value) {
+  return absent(value) || (typeof value === 'string' && value.trim() === '');
+}
+
+function hasOwn(object, key) {
+  return Object.prototype.hasOwnProperty.call(object, key);
+}
+
+// values with each other name in aliases read as its proper name (where
+// when, if it speaks of that name, says its value can be the other's):
+// values itself when it has none of them, else a copy
+function renamed(values, aliases, when) {
+  let out = values;
+  for (const alias of Object.keys(aliases)) {
+    const proper = aliases[alias];
+    if (!hasOwn(out, alias) || absent(out[alias]) || !none(out[proper])) {
+      continue;
+    }
+    // The word stack in place of an id is the stack itself, which is what
+    // no id gives (and what such a call got before)
+    const itself = (proper === 'id' || proper === 'target') && typeof out[alias] === 'string' &&
+      out[alias].trim().toLowerCase() === 'stack';
+    if (!itself && when && when[alias] && !when[alias](out[alias], values)) {
+      continue;
+    }
+    if (out === values) {
+      out = Object.assign({}, values);
+    }
+    if (!itself) {
+      out[proper] = out[alias];
+    }
+    delete out[alias];
+  }
+  return out;
+}
+
+// The arguments of a call of the tool name, with the proper names
+function properNames(name, args) {
+  let out = ALIASES[name] ? renamed(args, ALIASES[name], ALIAS_WHEN[name]) : args;
+  if (name === 'make_changes' && Array.isArray(out.changes)) {
+    let changes = null;
+    // The words that name an object where the batch has got to
+    const words = new Set(['stack']);
+    const word = (value) => (typeof value === 'string' ? value.trim().toLowerCase() : '');
+    const anObject = (value) => AN_ID(value) || words.has(word(value));
+    out.changes.forEach((change, index) => {
+      if (!change || typeof change !== 'object' || Array.isArray(change)) {
+        return;
+      }
+      const action = word(change.action);
+      if (action === 'create' && word(change.ref) !== '') {
+        words.add(word(change.ref));
+      }
+      const proper = action === 'set' || action === 'delete' ? renamed(change, CHANGE_ALIASES, { id: anObject, target: anObject }) : change;
+      if (proper !== change) {
+        changes = changes || out.changes.slice();
+        changes[index] = proper;
+      }
+    });
+    if (changes) {
+      out = Object.assign({}, out, { changes });
+    }
+  }
+  return out;
+}
+
+// How many letters must be changed, added or taken out to make a of b
+function lettersApart(a, b) {
+  let row = [];
+  for (let j = 0; j <= b.length; j++) {
+    row.push(j);
+  }
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next.push(Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    }
+    row = next;
+  }
+  return row[b.length];
+}
+
+// The one of known that given was most likely meant to be, or '' when
+// none is near
+function nearestName(given, known) {
+  const plain = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const asked = plain(given);
+  let best = '';
+  let least = Infinity;
+  for (const name of known) {
+    const there = plain(name);
+    // One inside the other (timeout, timeout_seconds) is near whatever
+    // the letters between them
+    const apart = asked.length > 2 && (there.includes(asked) || asked.includes(there)) ? 1 : lettersApart(asked, there);
+    if (apart < least) {
+      best = name;
+      least = apart;
+    }
+  }
+  return least <= Math.max(1, Math.floor(asked.length / 2)) ? best : '';
+}
+
+function listed(names) {
+  return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+}
+
+// What a call's result says of the arguments that are no parameter of
+// its tool, or '': the call is made all the same, with them as they came
+// (an OXT-Beyond newer than this server may know them)
+function unknownNote(name, args) {
+  const known = PARAMETERS.get(name) || [];
+  // OXT-Beyond reads a name whatever the case of its letters (Stack is
+  // stack there), so such a one is used, and is not said to be unknown;
+  // this server reads the parameters of its own tools as they are written
+  const read = SERVER_TOOLS.has(name) ? (key) => key : (key) => key.toLowerCase();
+  const unknown = Object.keys(args).filter((key) => !known.includes(key) && !known.includes(read(key)));
+  if (unknown.length === 0) {
+    return '';
+  }
+  const aliases = ALIASES[name] || {};
+  const said = unknown.slice(0, 5).map((key) => {
+    // Another name of a parameter that was given too is no use beside it
+    const near = hasOwn(aliases, key) ? aliases[key] : nearestName(key, known);
+    return '"' + key.slice(0, 60).replace(/["\r\n]/g, ' ') + '"' + (unknown.length === 1 ? ' of ' + name : '') + ' (' +
+      (near ? 'the nearest is "' + near + '"' : known.length ? 'it takes ' + listed(known) : 'it takes none') + ')';
+  });
+  if (unknown.length > 5) {
+    said.push((unknown.length - 5) + ' more');
+  }
+  return 'Note: this server knows no parameter ' + said.join(', nor ') + (unknown.length === 1 ? '' : ' of ' + name) +
+    '. A parameter that is not known is not used.';
+}
+
+// What a call of undo_changes that must not go on is answered, or '' for
+// one that may. An undo cannot be done again, so which change is meant is
+// never guessed: a call that gives a word the tool does not have, and no
+// entry, is not passed on to OXT-Beyond, which would drop the word and
+// undo the newest change (as every such call did until 0.4.0; read as
+// entry, a number meant for pending_result undid that change and every
+// later one on its stack). The answer says that nothing was undone, names
+// the word, and says what the tool takes, from its schema. With an entry
+// the change is named: the call goes on with the note, as any tool's does.
+// No entry is also one that OXT-Beyond reads no number from, and so takes
+// the newest for (an empty text, a list).
+function undoNotGuessed(args) {
+  const known = PARAMETERS.get('undo_changes') || [];
+  const unknown = Object.keys(args).filter((key) => !known.includes(key));
+  const entry = args.entry;
+  const named = typeof entry === 'number' || typeof entry === 'boolean' || (typeof entry === 'string' && entry !== '');
+  if (unknown.length === 0 || named) {
+    return '';
+  }
+  const said = unknown.slice(0, 5).map((key) => '"' + key.slice(0, 60).replace(/["\r\n]/g, ' ') + '"');
+  if (unknown.length > 5) {
+    said.push((unknown.length - 5) + ' more');
+  }
+  const others = known.filter((key) => key !== 'entry');
+  return 'Nothing was undone: undo_changes has no parameter ' + said.join(', nor ') + '. It takes entry, the number of a ' +
+    'change as list_changes gives it' + (others.length ? ', and ' + listed(others) : '') + '; with no entry it undoes the ' +
+    'newest change still applied. An undo cannot be done again, so this call was not passed on to OXT-Beyond. Send it ' +
+    'again with entry, or with no parameter at all to undo the newest.';
+}
+
+// What a call of edit_script or set_script_from_file that must not go on is
+// answered, or '' for one that may. To both, no id is the stack's own
+// script. So a call that names its object as target or object with a value
+// that is no id (target "this card", object 0) does not go on without that
+// name, as a call that only reads does: what was meant for a button would
+// be written into the script of its stack, as it was until 0.4.0. (Asked
+// whatever the case of the letters, as OXT-Beyond reads names.)
+const WRITES_A_SCRIPT = new Set(['edit_script', 'set_script_from_file']);
+function scriptNotGuessed(name, args) {
+  if (!WRITES_A_SCRIPT.has(name)) {
+    return '';
+  }
+  const has = (key, names) => names.includes(key.toLowerCase()) && !none(args[key]);
+  const keys = Object.keys(args);
+  const others = Object.keys(ALIASES[name]).filter((other) => ALIASES[name][other] === 'id');
+  const other = keys.find((key) => has(key, others));
+  if (!other || keys.some((key) => has(key, ['id']))) {
+    return '';
+  }
+  return 'Nothing was changed: ' + name + ' takes a card or a control by its id, a whole number as read_stack gives it, and the "' +
+    other + '" of this call is not one that it can use. With no id it changes the stack\'s own script, so this call was not passed ' +
+    'on to OXT-Beyond. Send it again with id, or without "' + other + '" for the stack\'s own script.';
+}
+
+// result with note at the end of its text
+function withNote(result, note) {
+  if (!note || !result || !Array.isArray(result.content)) {
+    return result;
+  }
+  const content = result.content.slice();
+  const at = content.findIndex((part) => part && part.type === 'text');
+  if (at < 0) {
+    content.unshift({ type: 'text', text: note });
+  } else {
+    content[at] = Object.assign({}, content[at], { text: (content[at].text ? content[at].text + '\n\n' : '') + note });
+  }
+  return Object.assign({}, result, { content });
+}
+
 async function callTool(params, state) {
   const name = params && params.name;
   if (!TOOL_NAMES.has(name)) {
     return textResult('There is no tool named "' + name + '".', true);
   }
-  const args = params.arguments && typeof params.arguments === 'object' ? params.arguments : {};
+  const given = params.arguments && typeof params.arguments === 'object' ? params.arguments : {};
+  // What is no list of named values goes on as it came, as it did
+  const args = Array.isArray(given) ? given : properNames(name, given);
+  const note = Array.isArray(given) ? '' : unknownNote(name, args);
+  // An undo that would have to be guessed is not made, and no script is
+  // written where the call may mean another
+  const guessed = Array.isArray(given) ? '' : name === 'undo_changes' ? undoNotGuessed(args) : scriptNotGuessed(name, args);
+  if (guessed) {
+    return textResult(guessed, true);
+  }
   if (name === 'pending_result') {
-    return pendingResult(args);
+    return withNote(await pendingResult(args, state), note);
   }
   let sent = bridge.call(name, args, state);
   if (name === 'restart_ide') {
@@ -1970,10 +2631,10 @@ async function callTool(params, state) {
       return textResult(e.message, true);
     }
     throw e;
-  });
+  }).then((result) => withNote(result, note));
   state.tool = name;
   state.work = work;
-  if (!(ANSWER_WAIT_MS > 0) || !bridge.canCallAside()) {
+  if (!(ANSWER_WAIT_MS > 0)) {
     return work;
   }
   // Answered early while OXT-Beyond asks the user (ANSWER_WAIT_MS), and
@@ -2002,30 +2663,37 @@ async function callTool(params, state) {
       }
       // Only a call that has gone to OXT-Beyond waits for the user's answer
       // to its question, or for a long run; one waiting its turn here is
-      // told it is busy
+      // told it is busy. What it waits for is asked of the IDE that
+      // carries it, known only once it has gone (DualBridge.use): the
+      // desktop IDE on a connection of its own, the web IDE on its tab's.
       if (!state.started) {
         timer = setTimeout(look, ANSWER_RECHECK_MS);
         return;
       }
-      bridge.statusInfo().then((info) => {
+      bridge.statusInfo(state).then((info) => {
         if (done || state.cancelled) {
           return;
         }
         if (info.asking) {
           done = true;
           state.deferred = true;
-          resolve(textResult(deferredText(pending.add(name, work), name, info.text), false));
+          resolve(textResult(deferredText(pending.add(name, work, state), name, info.text), false));
+        } else if (info.unasked) {
+          // Passed to the web IDE by another server: asking or running
+          done = true;
+          state.deferred = true;
+          resolve(textResult(unaskedText(pending.add(name, work, state), name, Math.round((Date.now() - began) / 1000)), false));
         } else if (info.busy || !info.answered) {
           // A tool runs there, or its engine lets nothing else in (code
           // that does not wait): the call takes long
           done = true;
           state.deferred = true;
-          resolve(textResult(runningText(pending.add(name, work), name, Math.round((Date.now() - began) / 1000), info.text), false));
+          resolve(textResult(runningText(pending.add(name, work, state), name, Math.round((Date.now() - began) / 1000), info.text), false));
         } else if (++idle >= 2) {
           // OXT-Beyond says, twice, that no tool runs there, and this
           // call has no answer: the answer went to a connection that had
           // gone (untilOf says how), and none will come
-          bridge.giveUp(new BridgeError(ANSWER_LOST));
+          bridge.giveUp(new BridgeError(ANSWER_LOST), state);
         } else {
           timer = setTimeout(look, ANSWER_RECHECK_MS);
         }
@@ -2035,10 +2703,22 @@ async function callTool(params, state) {
   });
 }
 
+// A whole number given as a number or as its digits, else undefined:
+// OXT-Beyond reads "5" as 5 in every tool of its own, and until 0.4.0
+// pending_result with request "2" read no number and gave the oldest
+// result, that of another call
+function wholeNumber(value) {
+  if (typeof value === 'string' && /^\s*[0-9]+\s*$/.test(value)) {
+    return Number(value);
+  }
+  return Number.isInteger(value) ? value : undefined;
+}
+
 // pending_result: the outcome of a deferred call, once, waiting for it a
-// while when it has none yet
-async function pendingResult(args) {
-  const asked = Number.isInteger(args.request) ? args.request : undefined;
+// while when it has none yet. state is that of this pending_result itself:
+// one the client cancels stops waiting, and leaves the outcome to be read.
+async function pendingResult(args, state) {
+  const asked = wholeNumber(args.request);
   const entry = pending.get(asked);
   if (!entry) {
     return textResult(asked === undefined
@@ -2046,15 +2726,30 @@ async function pendingResult(args) {
       : 'There is no call ' + asked + ' here: its result was read already, or no call was answered with that number ' +
         '(they are kept only while this MCP server runs).', asked !== undefined);
   }
-  let seconds = Number.isInteger(args.wait_seconds) ? args.wait_seconds : PENDING_WAIT_DEFAULT_S;
+  let seconds = wholeNumber(args.wait_seconds);
+  seconds = seconds === undefined ? PENDING_WAIT_DEFAULT_S : seconds;
   seconds = Math.max(0, Math.min(PENDING_WAIT_MAX_S, seconds));
   if (!entry.done && seconds > 0) {
     let timer;
-    await Promise.race([entry.settled, new Promise((resolve) => { timer = setTimeout(resolve, seconds * 1000); })]);
+    await Promise.race([entry.settled, new Promise((resolve) => {
+      timer = setTimeout(resolve, seconds * 1000);
+      if (state) {
+        state.onCancel = resolve;
+      }
+    })]);
     clearTimeout(timer);
+    if (state) {
+      state.onCancel = null;
+    }
+  }
+  // The client stopped waiting for this answer (notifications/cancelled),
+  // and gets none: the outcome stays here for the next pending_result.
+  // Until 0.4.0 it was taken all the same, and so read by nobody.
+  if (state && state.cancelled) {
+    return textResult('Cancelled.', true);
   }
   if (!entry.done) {
-    const info = await bridge.statusInfo();
+    const info = await bridge.statusInfo(entry.ticket);
     return textResult('Call ' + entry.number + ' (' + entry.tool + ') is not done yet. Call pending_result again to keep ' +
       'waiting; do not send it again.' + (info.text ? '\n\n' + info.text : ''), false);
   }
@@ -2065,74 +2760,252 @@ async function pendingResult(args) {
   return { content, isError: !!entry.result.isError };
 }
 
-function respond(id, result) {
-  process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\n');
+// One message to the client, as a line. While more than OUTPUT_HIGH_BYTES
+// of them wait to be taken (the client is not reading its answers, or
+// slowly), nothing more is read from the client, so that it is not asked
+// for more than it takes: until 0.4.0 every answer was kept in memory
+// meanwhile (twelve pictures of 8 MB each, 450 MB). Reading goes on when
+// the client has taken them, or after OUTPUT_WAIT_MS at the latest, so
+// that a client stuck writing its requests is never left stuck for good.
+// It is standard input itself that is paused, which the file Claude's app
+// started reads for whichever code serves. Calls already read wait too
+// (outputTaken): twelve sent at once were all read before the first
+// answer was there, and each was sent on, its picture kept with the rest.
+// inputPaused: nothing is read from the client. inputHeld: calls wait, from
+// then until what it wrote meanwhile has been read too (letCallsGo). holds
+// counts how often that began.
+// On Windows Node.js writes to a pipe there and then: nothing waits in
+// memory, but the whole server stands still until the client has taken the
+// message, and what it wrote meanwhile is unread as the write ends. Calls
+// wait for that there too: a run that the user had stopped went to
+// OXT-Beyond, as its cancellation was read just after it.
+let inputPaused = false;
+let inputHeld = false;
+let holds = 0;
+let outputWaiters = [];
+
+function writeMessage(message) {
+  const line = JSON.stringify(message) + '\n';
+  const began = performance.now();
+  process.stdout.write(line);
+  if (inputPaused) {
+    return;
+  }
+  if (!(process.stdout.writableLength > OUTPUT_HIGH_BYTES)) {
+    if (performance.now() - began >= STOOD_STILL_MS) {
+      inputHeld = true;
+      holds++;
+      letCallsGo();
+    }
+    return;
+  }
+  inputPaused = true;
+  inputHeld = true;
+  holds++;
+  process.stdin.pause();
+  let timer = null;
+  const readOn = () => {
+    clearTimeout(timer);
+    process.stdout.removeListener('drain', readOn);
+    inputPaused = false;
+    process.stdin.resume();
+    letCallsGo();
+  };
+  timer = setTimeout(readOn, OUTPUT_WAIT_MS);
+  process.stdout.once('drain', readOn);
 }
 
-function respondError(id, code, message) {
-  process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } }) + '\n');
+// The calls that waited go on once what the client wrote meanwhile has been
+// read, for it may have cancelled one of them there: let go at once, that
+// call went to OXT-Beyond before its cancellation was read. How much the
+// client wrote is not known, and what its pipe does not hold is still in its
+// hands, so they go when nothing more comes for a moment. A client that
+// never stops writing is not waited for longer than INPUT_LOOKS moments.
+// setImmediate: when the server was busy for the whole of the moment, what
+// came is still unread as the timer ends, and is read just after it.
+function letCallsGo() {
+  const hold = holds;
+  const look = (before, looks) => setTimeout(() => setImmediate(() => {
+    // Reading was stopped again: they go when that is over
+    if (hold !== holds) {
+      return;
+    }
+    const read = process.stdin.bytesRead;
+    if (read !== before && looks > 1) {
+      look(read, looks - 1);
+      return;
+    }
+    inputHeld = false;
+    const waiters = outputWaiters;
+    outputWaiters = [];
+    waiters.forEach((go) => go());
+  }), INPUT_QUIET_MS);
+  look(process.stdin.bytesRead, INPUT_LOOKS);
 }
 
-async function handle(message) {
+// Resolves when the client has taken the answers that waited for it, or
+// OUTPUT_WAIT_MS have passed, and what it wrote meanwhile has been read: the
+// next call goes to OXT-Beyond then
+function outputTaken() {
+  return new Promise((resolve) => outputWaiters.push(resolve));
+}
+
+// An answer goes to the client as a line of its own, or to out when it is
+// one of a batch's (handleBatch)
+function respond(id, result, out) {
+  (out || writeMessage)({ jsonrpc: '2.0', id, result });
+}
+
+function respondError(id, code, message, out) {
+  (out || writeMessage)({ jsonrpc: '2.0', id, error: { code, message } });
+}
+
+// The MCP version agreed with the client at initialize, kept with what
+// outlives a reload; '' before initialize, and after a reload from a
+// server.js that did not keep it (0.3.0 and before), where this server
+// answers as it did then
+let agreedVersion = '';
+
+function mcpVersion() {
+  const host = globalThis[HOST_KEY];
+  return host && typeof host.protocol === 'string' ? host.protocol : agreedVersion;
+}
+
+// Several messages in one line, which MCP 2025-03-26 alone has (the
+// versions after it took batches out again): each is handled as a line of
+// its own is, and the answers go back as one batch once all are there.
+// Notifications get none, so a batch of them gets no line at all.
+async function handleBatch(messages) {
+  const answers = [];
+  const out = (answer) => answers.push(answer);
+  await Promise.all(messages.map((message) => handle(message, out).catch((e) => log('error: ' + e.stack))));
+  if (answers.length > 0) {
+    writeMessage(answers);
+  }
+}
+
+async function handle(message, out) {
   if (!message || typeof message !== 'object' || Array.isArray(message)) {
-    respondError(null, -32600, 'Invalid request');
+    respondError(null, -32600, 'Invalid request', out);
     return;
   }
   const { id, method, params } = message;
+  // An answer of the client's (to a request this server never made): it
+  // gets none. Until 0.4.0 it was answered "Method not found: undefined",
+  // an error for a request the client did not make.
+  if (method === undefined && (message.result !== undefined || message.error !== undefined)) {
+    return;
+  }
   const isRequest = id !== undefined && id !== null;
   if (!isRequest) {
     // A cancelled call is not sent if it has not been yet, and gets no
     // answer; other notifications (initialized...) need nothing
     if (method === 'notifications/cancelled' && params && inFlight.has(params.requestId)) {
       const state = inFlight.get(params.requestId);
+      // Said twice, it is done once: the second time kept the same run
+      // under another number
+      if (state.cancelled) {
+        return;
+      }
       state.cancelled = true;
       if (typeof state.onCancel === 'function') {
         state.onCancel();
       }
+      // Nobody waits for word of it any more. Until 0.4.0 the client was
+      // sent progress for the request it had cancelled until the call
+      // ended in OXT-Beyond.
+      if (state.progress) {
+        clearInterval(state.progress);
+        state.progress = null;
+      }
       // One already sent goes on in OXT-Beyond (a run the user may still
       // allow): what comes of it is kept for pending_result
       if (state.started && state.work && !state.deferred) {
-        pending.add(state.tool, state.work);
+        pending.add(state.tool, state.work, state);
       }
     }
+    return;
+  }
+  // A request that names no method (it has none, or one that is no text)
+  // is no request: JSON-RPC's -32600. Until 0.4.0 it was answered -32601,
+  // "Method not found: undefined".
+  if (typeof method !== 'string') {
+    respondError(id, -32600, 'Invalid request: it names no method', out);
     return;
   }
   switch (method) {
     case 'initialize': {
       const asked = params && params.protocolVersion;
+      agreedVersion = MCP_VERSIONS.includes(asked) ? asked : MCP_VERSIONS[0];
       if (globalThis[HOST_KEY]) {
         globalThis[HOST_KEY].initialized = true;
+        globalThis[HOST_KEY].protocol = agreedVersion;
+        // The client is told of prompts here: a server.js loaded in this
+        // one's place later may say that they changed (reloaded)
+        globalThis[HOST_KEY].prompts = true;
       }
       respond(id, {
-        protocolVersion: MCP_VERSIONS.includes(asked) ? asked : MCP_VERSIONS[0],
-        // The tools change when this file is loaded again after an
-        // update of OXT-Beyond (reloaded); never for the web IDE's server
-        capabilities: { tools: { listChanged: !WEB } },
+        protocolVersion: agreedVersion,
+        // The tools and the prompts change when this file is loaded again
+        // after an update of OXT-Beyond (reloaded); never for the web
+        // IDE's server
+        capabilities: { tools: { listChanged: !WEB }, prompts: { listChanged: !WEB } },
         serverInfo: WEB ? { name: 'oxt-beyond-web', title: 'OXT-Beyond (web IDE)', version: SERVER_VERSION }
           : { name: 'oxt-beyond', title: 'OXT-Beyond', version: SERVER_VERSION },
         instructions: INSTRUCTIONS
-      });
+      }, out);
       return;
     }
     case 'ping':
-      respond(id, {});
+      respond(id, {}, out);
       return;
     case 'tools/list':
-      respond(id, { tools: TOOLS });
+      respond(id, { tools: TOOLS }, out);
       return;
+    case 'prompts/list':
+      respond(id, { prompts: PROMPTS.map(promptListed) }, out);
+      return;
+    case 'prompts/get': {
+      const asked = params && typeof params.name === 'string' ? params.name : null;
+      const prompt = PROMPTS.find((one) => one.name === asked);
+      if (!prompt) {
+        respondError(id, -32602, asked === null ? 'Invalid params: prompts/get needs the name of a prompt'
+          : 'Unknown prompt: ' + asked, out);
+        return;
+      }
+      const given = params.arguments && typeof params.arguments === 'object' ? params.arguments : {};
+      const missing = (prompt.arguments || []).find((argument) => argument.required &&
+        !(typeof given[argument.name] === 'string' && given[argument.name].trim() !== ''));
+      if (missing) {
+        respondError(id, -32602, 'Missing required argument: ' + missing.name + ' (' + missing.description + ')', out);
+        return;
+      }
+      respond(id, { description: prompt.description,
+        messages: [{ role: 'user', content: { type: 'text', text: promptText(prompt, given) } }] }, out);
+      return;
+    }
     case 'tools/call': {
+      // From MCP 2025-06-18 on, a call that names no tool of this server
+      // is an error of the protocol (-32602). For a client of an older
+      // version it stays the tool error it was (callTool).
+      if (mcpVersion() >= '2025-06-18' && !(params && typeof params.name === 'string' && TOOL_NAMES.has(params.name))) {
+        respondError(id, -32602, params && typeof params.name === 'string' ? 'Unknown tool: ' + params.name
+          : 'Invalid params: tools/call needs the name of a tool', out);
+        return;
+      }
       const state = { cancelled: false };
       inFlight.set(id, state);
       // A client that asked for progress (a progressToken) is told, while
       // the call takes long, what OXT-Beyond waits for
       const token = params && params._meta && params._meta.progressToken;
       let ticks = 0;
-      const progress = (token === undefined || token === null) ? null : setInterval(() => {
-        bridge.status().then((text) => {
-          if (text && inFlight.get(id) === state) {
+      state.progress = (token === undefined || token === null) ? null : setInterval(() => {
+        bridge.status(state).then((text) => {
+          // Not for a call cancelled while its status was asked
+          if (text && !state.cancelled && inFlight.get(id) === state) {
             ticks++;
-            process.stdout.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/progress',
-              params: { progressToken: token, progress: ticks, message: text } }) + '\n');
+            writeMessage({ jsonrpc: '2.0', method: 'notifications/progress',
+              params: { progressToken: token, progress: ticks, message: text } });
           }
         });
       }, STATUS_INTERVAL_MS);
@@ -2143,22 +3016,23 @@ async function handle(message) {
       } catch (e) {
         failure = e;
       }
-      if (progress) {
-        clearInterval(progress);
+      if (state.progress) {
+        clearInterval(state.progress);
+        state.progress = null;
       }
       inFlight.delete(id);
       if (state.cancelled) {
         return;
       }
       if (failure) {
-        respondError(id, -32603, 'Internal error: ' + failure.message);
+        respondError(id, -32603, 'Internal error: ' + failure.message, out);
       } else {
-        respond(id, result);
+        respond(id, result, out);
       }
       return;
     }
     default:
-      respondError(id, -32601, 'Method not found: ' + method);
+      respondError(id, -32601, 'Method not found: ' + method, out);
   }
 }
 
@@ -2175,6 +3049,13 @@ function handleLine(line) {
     message = JSON.parse(line);
   } catch (e) {
     respondError(null, -32700, 'Parse error');
+    return;
+  }
+  // A batch, for a client of the one MCP version that has them (which
+  // says a server must take them); for any other it is the invalid
+  // request it was, as an empty one always is
+  if (Array.isArray(message) && message.length > 0 && mcpVersion() === '2025-03-26') {
+    handleBatch(message).catch((e) => log('error: ' + e.stack));
     return;
   }
   handle(message).catch((e) => log('error: ' + e.stack));
@@ -2245,7 +3126,13 @@ function reloaded(line) {
   log('now serving with ' + target + (sameFile(target, LOADED.file) ? ', changed since it was loaded' : ''));
   bridge.close();
   if (host.initialized) {
-    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' }) + '\n');
+    writeMessage({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' });
+    // And the prompts, when the file loaded lists others (or is from
+    // before 0.4.0 and has none), for a client that was told there are
+    // prompts
+    if (host.prompts && host.current.prompts !== before.prompts) {
+      writeMessage({ jsonrpc: '2.0', method: 'notifications/prompts/list_changed' });
+    }
   }
   host.current.handleLine(line);
   return true;
@@ -2263,7 +3150,7 @@ function forget(file) {
 
 // What the host calls of the code serving now
 function serving() {
-  return { handleLine, close: () => bridge.close(), file: LOADED.file };
+  return { handleLine, close: () => bridge.close(), file: LOADED.file, prompts: JSON.stringify(PROMPTS.map(promptListed)) };
 }
 
 // Starts serving: in the file Claude's app started, with OXT-Beyond's own
@@ -2306,5 +3193,5 @@ if (SERVES) {
   main();
 }
 
-module.exports = { TOOLS, MCP_VERSIONS, BRIDGE_PROTOCOL, SERVER_VERSION };
+module.exports = { TOOLS, PROMPTS, MCP_VERSIONS, BRIDGE_PROTOCOL, SERVER_VERSION };
 // end of server.js
