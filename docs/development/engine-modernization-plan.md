@@ -1147,6 +1147,14 @@ After the earlier seams are proven, as several programmes:
     room for the points it has, not for 65,535 of them, and gets more with each one
     (`MCGraphic::setnumpoints`). The handles of a gradient ask the graphic for it each time
     (`MCGraphic::geteditedgradient`).
+  * **Done:** tests of the pointer tool: what a click, a drag and the handles do to
+    objects, and what undo takes back (`tests/lcs/core/interface/pointer-tool`). They
+    hold what LiveCode 9.6.3 does. **Next:** copies made with the Control key (Option on
+    a Mac), and handlers of `mouseDown`, `moveControl` and `resizeControl` that delete,
+    cut or ungroup what is dragged.
+  * **Next:** all script tests under valgrind. About 420 of 4,165 have run, those of fields,
+    graphics and the interface first. They found two values that were read before they
+    were set, and both are set now.
 * Drawing goes through libgraphics already. The Skia under it is of December 2016
   (about milestone 57), and **stays**. Milestone 147, of early 2026, was tried on
   Linux with a port of libgraphics:
