@@ -2535,3 +2535,12 @@ void MCNewSyntaxRetry::Finish(Parse_stat p_stat)
 	m_sp . restore(m_second);
 	m_sp . sethandler(t_handler);
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+// An error at the place that is being read. (It is here because the other errors, mcerror.cpp,
+// can come from code that knows no scripts)
+void MCError::add(uint2 id, MCScriptPoint &sp)
+{
+	add(id, sp.getline(), sp.getpos(), sp.gettoken_stringref());
+}
