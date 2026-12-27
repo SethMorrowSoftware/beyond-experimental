@@ -3167,6 +3167,19 @@ jobs:
           python3 tools/ci/line_selection_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
             --log "$RUNNER_TEMP/logs/line-selection-check.log"
 
+      # Keys pressed in a field, between edits that a script makes: the window
+      # shows what it shows when all of it is drawn again. Up to 0.2.10 a
+      # selection made with Shift and an arrow key was not to be seen after a
+      # hidden line, and two lines of a list could look selected at once
+      # (tools/ci/field_keys_check.py)
+      - name: Field keys check
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
+        timeout-minutes: 5
+        run: |
+          case $ARCH in x86_64) folder=x86-64 ;; *) folder=$ARCH ;; esac
+          python3 tools/ci/field_keys_check.py --engine "$OXT_ROOT/Runtime/Linux/$folder/Standalone" \
+            --log "$RUNNER_TEMP/logs/field-keys-check.log"
+
       # A message that comes up while a script waits "with messages" (a
       # socket's, or one that a click's handler sends) comes at once: up to
       # 0.2.9 it came when something else woke the engine, or at the end of

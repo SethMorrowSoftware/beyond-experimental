@@ -254,6 +254,13 @@ private:
 	// OXT-Beyond: the colour of a paragraph's or a text run's own that the
 	// words being drawn or read are on (getwordsback), else nil
 	const MCColor *m_words_back;
+
+	// OXT-Beyond: how high the lines have been, above and below their
+	// baseline, since the whole text was laid out, and how much higher the
+	// label of a list was than its line (gettextoverhang)
+	uint2 m_text_ascent;
+	uint2 m_text_descent;
+	uint2 m_label_overhang;
 	
 	static int2 clickx;
 	static int2 clicky;
@@ -410,6 +417,7 @@ public:
 	MCCdata* getcarddata(uint4 parid) {return getcarddata(fdata, parid, False);}
 	
 	void openparagraphs();
+	void reopenedparagraphs();
 	void closeparagraphs(MCParagraph *pgptr);
 	MCParagraph *getparagraphs(void) {return paragraphs;}
 	void gettabs(uint2 *&t, uint2 &n, Boolean &fixed);
@@ -419,6 +427,9 @@ public:
 	uint2 getfwidth() const;
 	uint2 getfheight() const;
 	MCRectangle getfrect() const;
+	// OXT-Beyond: the part of the field in which its text can be seen: getfrect,
+	// and when no border is shown also the two pixels around it.
+	MCRectangle getshownrect() const;
 
 	int32_t getlayoutwidth(void) const;
 	int32_t getcontentx(void) const;
@@ -441,7 +452,7 @@ public:
 	void drawrect(MCDC *dc, const MCRectangle &dirty);
 	void draw3dhilite(MCDC *dc, const MCRectangle &trect);
 	void setfocus(int2 x, int2 y);
-	uint2 clearhilites();
+	uint4 clearhilites();
 	void reverse();
 	enum LineExtend
 	{
@@ -702,6 +713,9 @@ public:
 
     void Relayout(bool reset, int4 xoffset, int4 yoffset);
 	void Redraw(bool reset = false, int4 xoffset = 0, int4 yoffset = 0);
+	// OXT-Beyond: lays the lines out again for a setting that did not do so
+	// before. Scripts hear of it only when it scrolls the field.
+	void Rewrap(void);
     void UpdateScrollbars(void);
     
     void DoSetInputControl(MCExecContext& ctxt, Properties which, bool setting);
@@ -813,6 +827,7 @@ public:
     void SetReturnKeyType(MCExecContext& ctxt, intenum_t p_type);
     
     virtual void SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow);
+    virtual void SetShadowOffset(MCExecContext& ctxt, integer_t p_offset);
     virtual void SetShowBorder(MCExecContext& ctxt, bool setting);
     virtual void SetTextHeight(MCExecContext& ctxt, uinteger_t* height);
     virtual void SetTextFont(MCExecContext& ctxt, MCStringRef font);
@@ -986,6 +1001,22 @@ public:
     // This override is non-virtual as the method is never called in a dynamic
     // context.
     void layer_redrawrect(const MCRectangle& m_dirty_rect);
+
+	// OXT-Beyond: draws anew what the lines from this y on (in card coords),
+	// this high together, show
+	void layer_redrawlines(int32_t p_top, int32_t p_height);
+
+	// OXT-Beyond: a paragraph was laid out, with lines as high as this above
+	// and below their baseline, and a label as much higher than its line
+	void growtextheights(uint2 p_ascent, uint2 p_descent, uint2 p_label_overhang);
+
+	// OXT-Beyond: how far outside of the place of a line what it shows can
+	// be: the edge of a box style, a label in the larger font of its field,
+	// and all that is higher than a fixed textHeight
+	void gettextoverhang(int32_t& r_above, int32_t& r_below);
+
+	// OXT-Beyond: whether the text ends above the bottom of the field
+	bool textleavesroom(void) const;
     
 protected:
     

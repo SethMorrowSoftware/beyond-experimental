@@ -1729,19 +1729,17 @@ static void TokenizeField(MCField *p_field, MCIdeState *p_state, Chunk_term p_ty
 	// MW-2013-10-24: [[ FasterField ]] If the final height has changed, then recompute and
 	//   redraw everything from initial paragraph down. Otherwise, just redraw the affected
 	//   paragraphs.
-	MCRectangle drect;
-	drect = t_target -> getfrect();
+	int32_t t_redraw_height;
 	if (t_initial_height != t_final_height)
 	{
 		t_target -> do_recompute(false);
-		drect . height -= t_paragraph_y - drect . y;
+		t_redraw_height = t_target -> getfrect() . y + t_target -> getfrect() . height - t_paragraph_y;
 	}
 	else
-		drect . height = t_initial_height;
-	drect . y = t_paragraph_y;
+		t_redraw_height = t_initial_height;
 		
 	t_target -> removecursor();
-	t_target -> layer_redrawrect(drect);
+	t_target -> layer_redrawlines(t_paragraph_y, t_redraw_height);
 	t_target -> replacecursor(False, True);
 }
 

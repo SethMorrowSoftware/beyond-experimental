@@ -247,6 +247,16 @@ lcs: core/field/formattedBaseline: TestBaselineSendsGetProp  # the formattedBase
 lcs: core/field/formattedBaseline: TestBaselinesStepAsTheLinesDo  # the formattedBaseline of a field line, new in #665; 9.6.3 reads it as a custom property
 lcs: core/field/found-in-unopened-stack: TestFoundLineInAFieldThatIsNotOpen  # 9.6.3 crashes: the foundLine of a field whose stack was never opened; fixed in OXT-Beyond's engine (#771)
 lcs: core/field/found-in-unopened-stack: TestFoundLineOfTheFirstAndLastLines  # 9.6.3 crashes: the foundLine of a field whose stack was never opened; fixed in OXT-Beyond's engine (#771)
+lcs: core/field/layout-after-edits: TestBoxStaysInTheField  # 9.6.3 draws the box of text that is partly out of view across the card; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/layout-after-edits: TestEditsLaidOut  # an edit of this test can end 9.6.3's engine: it lays out too little of a field again; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/layout-after-edits: TestGridBelowAHiddenLine  # 9.6.3's engine hangs: hGrid below a last line that is hidden; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/layout-after-edits: TestIndentAndMarginsOfTheField  # 9.6.3 does not wrap the text again after setting the firstIndent or wideMargins of a field; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/layout-after-edits: TestLineWithAValueItCannotHave  # 9.6.3 keeps the lines of runs that are gone, after a value that a line cannot have, and can crash later; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/layout-after-edits: TestPartOfTheTextOfAnotherCard  # 9.6.3 answers the text of another card, after a part of that was set; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/layout-after-edits: TestRectOfALineOfSpaces  # 9.6.3 crashes: the formattedRect of a line that has only white space; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/layout-after-edits: TestSizeAfterATypedReturn  # 9.6.3 sets a size only up to the next run of text into which a return was typed; fixed in OXT-Beyond's engine (December 2026)
+- lcs: core/field/layout-after-edits: TestStyleWithNothingToDelete  # 9.6.3 crashes: a style chosen at the start of a field, then Backspace; fixed in OXT-Beyond's engine (December 2026)
+lcs: core/field/layout-after-edits: TestWiderShadow  # 9.6.3 does not make room for a wider shadow at once; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/markdownText: TestChunks  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestCodeAsItIs  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
 lcs: core/field/markdownText: TestCodeBlock  # the markdownText of a field, new in 0.2.8-dp.3 (#627); 9.6.3 reads it as a custom property
@@ -287,6 +297,11 @@ lcs: core/field/styledText: TestStyleValuesThatAreNone  # 9.6.3 takes what was i
 lcs: core/field/undo-records: TestUndoInAFieldWithoutTheFocus
 lcs: core/field/undo-records: TestUndoTwiceInAFieldWithoutTheFocus
 lcs: core/field/undo-records: TestUndoWithLinesSelected
+? lcs: core/field/undo-typed-over: TestUndoTypedAfterARedo  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/field/undo-typed-over: TestUndoTypedAfterAnUndo  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/field/undo-typed-over: TestUndoTypedAfterBackspace  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/field/undo-typed-over: TestUndoTypedOverASelection  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
+? lcs: core/field/undo-typed-over: TestUndoTypedOverMoreLines  # 9.6.3 leaves out the text that was typed over, or not, as the memory happens to be; fixed in OXT-Beyond's engine (December 2026)
 lcs: core/field/undo-typed-return: TestUndoReturnAfterTypingElsewhere
 lcs: core/field/undo-typed-return: TestUndoReturnInSecondLine
 lcs: core/field/undo-typed-return: TestUndoReturnThenText

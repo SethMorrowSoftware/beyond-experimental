@@ -816,7 +816,10 @@ struct MCFieldLayoutSettings
     uint32_t savey;
     findex_t ssi;
     findex_t sei;
-    MCRectangle drect;
+    // OXT-Beyond: where the paragraphs are, in card coords, and how high
+    //  they are together (it was an MCRectangle, too small for a long text)
+    int32_t redraw_top;
+    int32_t redraw_height;
     bool redraw_field;
 
     bool need_layout;
@@ -837,7 +840,8 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
     t_layout_settings . savey = p_field -> texty;
     t_layout_settings . ssi = 0;
     t_layout_settings . sei = 0;
-    t_layout_settings . drect = p_field -> getrect();
+    t_layout_settings . redraw_top = 0;
+    t_layout_settings . redraw_height = 0;
     t_layout_settings . redraw_field = false;
     t_layout_settings . all = all;
     t_layout_settings . field = p_field;
@@ -883,11 +887,7 @@ MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_i
         }
         else
         {
-            // MW-2012-02-27: [[ Bug ]] Update rect slightly off, shows itself when
-            //   setting the box style of the top line of a field.
-            t_layout_settings . drect = p_field -> getfrect();
-            t_layout_settings . drect.y = p_field -> getcontenty() + p_field -> paragraphtoy(t_pgptr);
-            t_layout_settings . drect.height = 0;
+            t_layout_settings . redraw_top = p_field -> getcontenty() + p_field -> paragraphtoy(t_pgptr);
         }
     }
 
@@ -908,11 +908,19 @@ void LayoutParagraph(MCParagraph* p_paragraph, MCFieldLayoutSettings &x_layout_s
         // MW-2012-01-25: [[ ParaStyles ]] Ask the paragraph to reflow itself.
         // AL-2014-09-22: [[ Bug 11817 ]] If we changed the amount of lines of this paragraph
         //  then redraw the whole field.
-        if (p_paragraph -> layout(x_layout_settings . all, true))
+        // OXT-Beyond: nor is the paragraph alone enough when its height changes,
+        //  since what comes after it moves
+        uint2 t_old_height;
+        t_old_height = p_paragraph -> getheight(x_layout_settings . field -> fixedheight);
+        if (p_paragraph -> layout(x_layout_settings . all, true) ||
+            p_paragraph -> getheight(x_layout_settings . field -> fixedheight) != t_old_height)
             x_layout_settings . redraw_field = true;
-        else
-            x_layout_settings.drect.height += p_paragraph->getheight(x_layout_settings . field -> fixedheight);
     }
+
+    // OXT-Beyond: a paragraph that needed no layout counts too, since those
+    //  after it are below it
+    if (!x_layout_settings . all && x_layout_settings . need_layout)
+        x_layout_settings . redraw_height += p_paragraph -> getheight(x_layout_settings . field -> fixedheight);
 }
 
 // SN-2014-11-04: [[ Bug 13934 ]] Called once the field has been updated,
@@ -928,14 +936,15 @@ void FinishLayout(MCFieldLayoutSettings &x_layout_settings)
                 x_layout_settings . field -> seltext(x_layout_settings . ssi, x_layout_settings . sei, False);
         }
         else
-        {
             x_layout_settings . field -> removecursor();
-            // AL-2014-09-22: [[ Bug 11817 ]] If we are redrawing, then the dirty rect is the whole rect.
-            if (x_layout_settings . redraw_field)
-                x_layout_settings . drect = x_layout_settings . field -> getrect();
-        }
+
         // MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
-        x_layout_settings . field -> layer_redrawrect(x_layout_settings . drect);
+        // AL-2014-09-22: [[ Bug 11817 ]] If we are redrawing, then the dirty rect is the whole rect.
+        if (x_layout_settings . all || x_layout_settings . redraw_field)
+            x_layout_settings . field -> layer_redrawrect(x_layout_settings . field -> getrect());
+        else
+            x_layout_settings . field -> layer_redrawlines(x_layout_settings . redraw_top, x_layout_settings . redraw_height);
+
         if (!x_layout_settings . all)
             x_layout_settings . field -> replacecursor(False, True);
     }
@@ -957,8 +966,6 @@ template<typename T> void SetParagraphPropOfCharChunk(MCExecContext& ctxt, MCFie
         sptr -> defrag();
         
         T::setter(ctxt, sptr, p_setter, p_value);
-        if (ctxt . HasError())
-            return;
         
         sptr -> cleanattrs();
 
@@ -967,6 +974,13 @@ template<typename T> void SetParagraphPropOfCharChunk(MCExecContext& ctxt, MCFie
         // SN-2015-01-22: [[ Bug 14428 ]] Ensure that the field is open, before forcing a re-layout
         //  (MCParagraph::lines is NULL otherwise, and crashes in MCParagraph::countlines).
         LayoutParagraph(sptr, t_layout_settings, sptr -> getopened());
+        
+        // OXT-Beyond: a value that is refused, such as a listDepth of 20, ended
+        //  this before the paragraph had its layout again. What defrag() had
+        //  joined was gone then, and its lines still had it: the engine ended
+        //  when it was next looked at (inherited from LiveCode).
+        if (ctxt . HasError())
+            break;
         
         ei -= sptr->gettextlengthcr();
         sptr = sptr->next();

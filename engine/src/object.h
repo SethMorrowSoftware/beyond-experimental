@@ -1473,7 +1473,8 @@ public:
 	void GetShadow(MCExecContext& ctxt, MCInterfaceShadow& r_shadow);
 	virtual void SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow);
 	void GetShadowOffset(MCExecContext& ctxt, integer_t& r_offset);
-	void SetShadowOffset(MCExecContext& ctxt, integer_t offset);
+	// (OXT-Beyond: virtual, as SetShadow is, for fields)
+	virtual void SetShadowOffset(MCExecContext& ctxt, integer_t offset);
 	void Get3D(MCExecContext& ctxt, bool& r_setting);
 	virtual void Set3D(MCExecContext& ctxt, bool setting);
 

@@ -1028,6 +1028,12 @@ void MCScrollbar::getthumb(real8 &pos)
 
 void MCScrollbar::setthumb(real8 pos, real8 size, real8 linc, real8 ev)
 {
+	// OXT-Beyond: a thumb that is at another place, or has another size, is drawn
+	//   anew here, as in movethumb. It was left to the control, and a field
+	//   whose text became wider or narrower draws its lines anew only.
+	bool t_redraw;
+	t_redraw = thumbpos != pos || thumbsize != size || endvalue != ev || startvalue != 0.0;
+
 	thumbpos = pos;
 	thumbsize = size;
 	pageinc = size;
@@ -1039,6 +1045,9 @@ void MCScrollbar::setthumb(real8 pos, real8 size, real8 linc, real8 ev)
 	//   and this means 'startValue' could be anything - however we need it to be zero
 	//   if we want to avoid strangeness.
 	startvalue = 0.0;
+
+	if (t_redraw)
+		redrawall();
 }
 
 void MCScrollbar::movethumb(real8 pos)

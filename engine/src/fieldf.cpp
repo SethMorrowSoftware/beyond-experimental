@@ -631,6 +631,15 @@ MCRectangle MCField::getfrect() const
 	return trect;
 }
 
+MCRectangle MCField::getshownrect() const
+{
+	MCRectangle t_rect;
+	t_rect = getfrect();
+	if ((flags & F_SHOW_BORDER) == 0)
+		t_rect = MCU_reduce_rect(t_rect, -DEFAULT_BORDER);
+	return t_rect;
+}
+
 void MCField::removecursor()
 {
 	// MW-2006-07-05: [[ Bug 4840 ]] Previous this wouldn't do anything if 'locktext' were true
@@ -709,7 +718,9 @@ void MCField::drawcursor(MCContext *p_context, const MCRectangle &dirty)
         //   to ensure caret is not too thin on retina displays.
         p_context->setlineatts(1, LineSolid, CapButt, JoinBevel);
 		p_context->drawline(cursorrectp.x, cursorrectp.y, cursorrectp.x, cursorrectp.y + cursorrectp.height - 1);
-        p_context->drawline(cursorrects.x, cursorrects.y, cursorrects.x, cursorrects.y + cursorrects.height - 1);
+		// OXT-Beyond: (the lower half can be out of view, positioncursor)
+		if (cursorrects.width != 0)
+			p_context->drawline(cursorrects.x, cursorrects.y, cursorrects.x, cursorrects.y + cursorrects.height - 1);
         p_context->setlineatts(0, LineSolid, CapButt, JoinBevel);
 		
 		if (t_is_opaque)
@@ -883,7 +894,16 @@ void MCField::positioncursor(Boolean force, Boolean goal, MCRectangle &drect, in
 		layer_redrawrect(drect);
 	}
 	else
+	{
 		cursoron = False;
+
+		// OXT-Beyond: when only the lower half of the caret is out of view, the
+		//   upper half is still shown. The lower half's place stayed where the
+		//   last caret of any field had its own, and a stray line was drawn
+		//   there. (Its height stays: freturn decides autoTab by it.)
+		if (!primary)
+			cursorrects.width = 0;
+	}
 }
 
 void MCField::dragtext()
@@ -992,12 +1012,9 @@ void MCField::setfillforeground(MCDC *dc)
 void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 {
 	MCRectangle frect = getfrect();
-	MCRectangle trect = frect;
+	MCRectangle trect = MCU_intersect_rect(getshownrect(), dirty);
 	MCRectangle grect = frect;
 	MCRectangle textrect = frect;
-	if (!(flags & F_SHOW_BORDER))
-		trect = MCU_reduce_rect(trect, -DEFAULT_BORDER);
-	trect = MCU_intersect_rect(trect, dirty);
 	if (trect.width != 0 && trect.height != 0)
 	{
 		dc->save();
@@ -1141,6 +1158,19 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
             }
         }
         
+		// OXT-Beyond: what a line shows can be a little above or below its place
+		//   (gettextoverhang). When only a part of the field is drawn anew, that
+		//   part gets the same as when all of it is: from every paragraph that
+		//   has its place in the field, also what is there of those beside it.
+		//   And the grids below the text begin where it ends, not where the
+		//   part does. The lines of vGrid are from the top of the field when
+		//   the text leaves some of it free, so they were drawn across the
+		//   paragraphs that have tabs of their own, wherever text was edited.
+		int32_t t_above, t_below;
+		gettextoverhang(t_above, t_below);
+		int32_t t_field_bottom;
+		t_field_bottom = textrect.y + textrect.height;
+
 		int32_t pgheight;
 		do
 		{
@@ -1148,7 +1178,8 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			
 			// MW-2012-03-15: [[ Bug 10069 ]] A paragraph might render a grid line above or below
 			//   so make sure we render paragraphs above and below the apparant limits.
-			if (y + pgheight >= trect.y  && y <= trect.y + trect.height)
+			if (y + pgheight >= textrect.y && y <= t_field_bottom &&
+			    y + pgheight + t_below >= trect.y && y - t_above <= trect.y + trect.height)
 			{
 				pgptr->draw(dc, x, y, a, d,
 				            pgptr == foundpgptr ? fstart : 0,
@@ -1163,7 +1194,7 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			y += pgheight;
 			pgptr = pgptr->next();
 		}
-		while (y < trect.y + trect.height && pgptr != paragraphs);
+		while (y < t_field_bottom && pgptr != paragraphs);
 
 		// MW-2012-03-15: [[ Bug 10069 ]] If we have hGrid set on the field, then render grid lines
 		//   to fill the rest of the field using the last pgheight we had.
@@ -1172,8 +1203,10 @@ void MCField::drawrect(MCDC *dc, const MCRectangle &dirty)
 			setforeground(dc, DI_BORDER, False);
 			
             // SN-2014-09-10: [[ Bug 13374 ]] If the last line is hidden, the we take the field's lineheight.
+            // OXT-Beyond: (that is 0 when the lines have no fixed height, and then this went on
+            //   for ever: the height that they have by the field's font, in its place)
             if (pgheight == 0)
-                pgheight = fixedheight;
+                pgheight = fixedheight != 0 ? fixedheight : MCU_max(gettextheight(), 1);
             
             int32_t cy;
             cy = y + pgheight;
@@ -1421,39 +1454,42 @@ void MCField::setfocus(int2 x, int2 y)
 	}
 	if (needredraw)
 	{
-		MCRectangle drect;
-		if (focusedy > sy)
-		{
-			drect.y = sy;
-			drect.height = focusedy + focusedparagraph->getheight(fixedheight) - sy;
-		}
-		else
-		{
-			drect.y = focusedy;
-			drect.height = sy + spg->getheight(fixedheight) - focusedy;
-		}
+		// OXT-Beyond: from the upper one of the two lines to the lower one. A line
+		//   that is hidden has no height, so the next one is at the same y: the
+		//   selection was not drawn there when it went on into it.
+		int32_t t_redraw_y, t_redraw_height;
+		t_redraw_y = MCMin(sy, focusedy);
+		t_redraw_height = MCMax(sy + spg->getheight(fixedheight), focusedy + focusedparagraph->getheight(fixedheight)) - t_redraw_y;
 		// MW-2012-01-25: [[ FieldMetrics ]] Compute the dirty-rect (in card coords).
 		//   Note that we redraw the entire width of the field rect.
-		drect.x = rect.x;
-		drect . width = rect . width;
-		drect.y += getcontenty();
-		drect = MCU_intersect_rect(drect, rect);
 		// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
-		layer_redrawrect(drect);
+		layer_redrawlines(getcontenty() + t_redraw_y, t_redraw_height);
 	}
 }
 
-uint2 MCField::clearhilites()
+// OXT-Beyond: every line that loses its hilite is drawn anew. One that was the
+//   only one was left to setfocus, which draws only from the line that has the
+//   focus to the one that gets it: a line that a script had hilited, or that had
+//   its hilite when an edit took the selection, stayed on the screen as it was
+//   when a key or a click moved the hilite.
+uint4 MCField::clearhilites()
 {
 	MCParagraph *pgptr = paragraphs;
-	uint2 done = 0;
+	uint4 done = 0;
+	int32_t t_y;
+	t_y = opened ? getcontenty() + paragraphtoy(paragraphs) : 0;
 	do
 	{
+		int32_t t_height;
+		t_height = opened ? pgptr->getheight(fixedheight) : 0;
 		if (pgptr->gethilite())
 		{
 			done++;
 			pgptr->sethilite(False);
+			if (opened)
+				layer_redrawlines(t_y, t_height);
 		}
+		t_y += t_height;
 		pgptr = pgptr->next();
 	}
 	while (pgptr != paragraphs);
@@ -1596,13 +1632,7 @@ void MCField::startselection(int2 x, int2 y, Boolean words)
 			        || flags & F_TOGGLE_HILITE)
 				contiguous = False;
 			else
-			{
-				if (clearhilites() > 1)
-				{
-					// MW-2011-08-18: [[ Layers ]] Invalidate the content rect.
-					layer_redrawrect(getfrect());
-				}
-			}
+				clearhilites();
 		else
 			if (!extendlines)
 			{
@@ -1814,6 +1844,11 @@ Boolean MCField::deleteselection(Boolean force)
 		us->ud.text.index = si;
 		us->ud.text.data = cloneselection();
 		us->ud.text.newline = False;
+		// OXT-Beyond: nothing is typed in its place yet. This was not said, and
+		//   recordtyping went by what the memory had held before: mostly, what
+		//   was typed over a selection got a record of its own, and Undo took it
+		//   out but did not bring the selected text back.
+		us->ud.text.newchars = 0;
 		MCundos->freestate();
 		MCundos->savestate(this, us);
 		MCString s;
@@ -1928,27 +1963,17 @@ void MCField::updateparagraph(Boolean flow, Boolean all, Boolean dodraw)
 			textwidth = newwidth;
 		}
 	}
-	MCRectangle drect;
+	// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
 	if (all)
 	{
-		drect = rect;
 		resetscrollbars(False);
+		if (dodraw)
+			layer_redrawrect(rect);
 	}
-	else
-	{
-		drect = focusedparagraph->getdirty(fixedheight);
+	else if (dodraw)
 		// MW-2012-01-25: [[ FieldMetrics ]] Convert the dirty y coord to card.
-		drect.y += getcontenty() + focusedy;
-		MCRectangle frect = getfrect();
-		drect.x = frect.x;
-		drect.width = frect.width;
-	}
+		layer_redrawlines(getcontenty() + focusedy, focusedparagraph->getdirtyheight(fixedheight));
 	focusedparagraph->clean();
-	if (drect.height != 0 && dodraw)
-	{
-		// MW-2011-08-18: [[ Layers ]] Invalidate the dirty rect.
-		layer_redrawrect(drect);
-	}
 }
 
 void MCField::joinparagraphs()
@@ -1975,8 +2000,12 @@ void MCField::recordtyping(findex_t p_index, findex_t p_length)
 	
 	// MW-UNDO-FIX: Make sure we only append to a previous record if it
 	//   is immediately after the last one.
+	// OXT-Beyond: and not to one that Undo took out. Its text is what was there
+	//   before: Undo took that away, with what was typed at its end, and put the
+	//   first typing back.
 	if (us != NULL &&
-	    (us->type == UT_DELETE_TEXT || us->type == UT_TYPE_TEXT) &&
+	    (us->type == UT_DELETE_TEXT ||
+	     (us->type == UT_TYPE_TEXT && !us->ud.text.undone)) &&
 	    MCundos->getobject() == this &&
 	    (findex_t) (us->ud.text.index+us->ud.text.newchars) == p_index)
 	{
@@ -1984,6 +2013,7 @@ void MCField::recordtyping(findex_t p_index, findex_t p_length)
 		{
 			us->type = UT_TYPE_TEXT;
 			us->ud.text.newchars = p_length;
+			us->ud.text.undone = false;
 		}
 		else
 			us->ud.text.newchars += p_length;
@@ -2000,6 +2030,7 @@ void MCField::recordtyping(findex_t p_index, findex_t p_length)
 		us->ud.text.newchars = p_length;
 		us->ud.text.data = NULL;
 		us->ud.text.newline = False;
+		us->ud.text.undone = false;
 		MCundos->savestate(this, us);
 	}
 }
@@ -2079,7 +2110,13 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 	uint2 oldwidth = focusedparagraph->getwidth();
 	if (!deleteselection(False))
 	{
-		focusedparagraph->clearzeros();
+		// OXT-Beyond: a style that was chosen for what will be typed is an empty
+		//   block of the text, and it is taken out here. The lines had that block
+		//   for ever when there was nothing to delete then (at the start of the
+		//   text, or at its end), and the engine crashed when it drew them. And the
+		//   caret is back at once, which was gone until it blinked.
+		bool t_cleared;
+		t_cleared = focusedparagraph->clearzeros() == True;
 		Ustruct *us = NULL;
 		MCParagraph *undopgptr;
 		int2 deleted = focusedparagraph->fdelete(function, undopgptr);
@@ -2087,6 +2124,10 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 		{
 			if (focusedparagraph == paragraphs)
 			{
+				if (t_cleared)
+					updateparagraph(True, False);
+				replacecursor(False, False);
+
 				// MW-2012-09-21: [[ Bug 10401 ]] Make sure we unlock the screen!.
 				MCRedrawUnlockScreen();
 				return;
@@ -2108,6 +2149,10 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 			{
 				if (focusedparagraph == paragraphs->prev())
 				{
+					if (t_cleared)
+						updateparagraph(True, False);
+					replacecursor(False, False);
+
 					// MW-2012-09-21: [[ Bug 10401 ]] Make sure we unlock the screen!.
 					MCRedrawUnlockScreen();
 					return;
@@ -2133,6 +2178,7 @@ void MCField::fdel(Field_translations function, MCStringRef p_string, KeySym key
 		us->type = UT_DELETE_TEXT;
 		selectedmark(False, si, ei, False);
 		us->ud.text.index = si;
+		us->ud.text.newchars = 0;
 		MCundos->freestate();
 		MCundos->savestate(this, us);
 	}

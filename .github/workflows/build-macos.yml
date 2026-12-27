@@ -226,6 +226,8 @@ on:
       - 'tools/ci/drag-drop-check.livecodescript'
       - 'tools/ci/drag-scripts-check.livecodescript'
       - 'tools/ci/drag_drop_check.py'
+      - 'tools/ci/field-keys-check.livecodescript'
+      - 'tools/ci/field_keys_check.py'
       - 'tools/ci/grab-menu-check.livecodescript'
       - 'tools/ci/grab_menu_check.py'
       - 'tools/ci/linux-print-check.livecodescript'

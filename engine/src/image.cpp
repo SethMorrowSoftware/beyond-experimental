@@ -206,6 +206,10 @@ MCImage::MCImage(const MCImage &iref) : MCControl(iref)
 	m_locked_bitmap = nil;
 	m_needs = nil;
     
+	// OXT-Beyond: (before setbitmap looks at it: it asked for whatever frame the
+	//   memory had held before)
+	currentframe = 0;
+    
     filename = MCValueRetain(iref.filename);
 	
     if (iref.isediting())
@@ -229,7 +233,6 @@ MCImage::MCImage(const MCImage &iref) : MCControl(iref)
 	}
 
 	angle = iref.angle;
-	currentframe = 0;
 	repeatcount = iref.repeatcount;
 	resizequality = iref.resizequality;
     

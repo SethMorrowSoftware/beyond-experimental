@@ -12,3 +12,4 @@ screen/text-hebrew-*    a number in a label from right to left is not back to fr
 # engine/src/paragraf.cpp (MCParagraph::draw);
 # tests/lcs/core/field/list-bullets.livecodescript
 screen/styled-html      a list in Arimo has no replacement sign behind its bullet
+screen/field-lists      a list in Arimo has no replacement sign behind its bullet
