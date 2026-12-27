@@ -590,8 +590,8 @@ Work left for later. 407 notes, by part of the repository:
 - [libgraphics/include/graphics.h:292](libgraphics/include/graphics.h#L292) `TODO[C++14] In C++11, aggregate initialisation of object types`
 - [libgraphics/src/context.cpp:666](libgraphics/src/context.cpp#L666) `Todo: support rounded rect clip regions`
 - [libgraphics/src/context.cpp:952](libgraphics/src/context.cpp#L952) `TODO: Handle sub-pixel case!`
-- [libgraphics/src/graphics-internal.h:468](libgraphics/src/graphics-internal.h#L468) `TODO: Shift coordinate appropriately`
-- [libgraphics/src/graphics-internal.h:474](libgraphics/src/graphics-internal.h#L474) `TODO: Shift coordinate appropriately`
+- [libgraphics/src/graphics-internal.h:472](libgraphics/src/graphics-internal.h#L472) `TODO: Shift coordinate appropriately`
+- [libgraphics/src/graphics-internal.h:478](libgraphics/src/graphics-internal.h#L478) `TODO: Shift coordinate appropriately`
 - [libgraphics/src/image.cpp:154](libgraphics/src/image.cpp#L154) `TODO: Implement`
 - [libgraphics/src/image.cpp:160](libgraphics/src/image.cpp#L160) `TODO: Implement`
 - [libgraphics/src/lnxtext.cpp:590](libgraphics/src/lnxtext.cpp#L590) `TODO: RTL`
