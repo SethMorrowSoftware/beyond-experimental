@@ -106,6 +106,8 @@ extern Boolean MCS_noperm(MCStringRef path);
 extern Boolean MCS_exists(MCStringRef p_path, bool p_is_file);
 /* LEGACY */ extern Boolean MCS_exists(const char *path, Boolean file);
 
+// Runs a command, and gives what it wrote and its exit code. MCS_runcmd leaves the code in the result.
+extern bool MCS_shell(MCStringRef p_command, MCStringRef& r_output, int& r_exit_code);
 extern IO_stat MCS_runcmd(MCStringRef p_command, MCStringRef& r_output);
 extern Boolean MCS_chmod(MCStringRef path, uint2 mask);
 extern int4 MCS_getumask();
@@ -119,6 +121,28 @@ extern bool MCS_getmachine(MCStringRef& r_string);
 extern bool MCS_getprocessor(MCStringRef& r_string);
 extern real8 MCS_getfreediskspace(void);
 extern bool MCS_getsystemversion(MCStringRef& r_string);
+
+// How the reading or writing of a whole file went
+enum MCSWholeFileOutcome
+{
+	kMCSWholeFileDone,
+	// It has more bytes than a value has room for, and what came is its start
+	kMCSWholeFilePartRead,
+	// Nothing can have that path
+	kMCSWholeFileNoPath,
+	// There is no such file or no right to it, or the scripts have none to the disk
+	kMCSWholeFileNotOpened,
+	kMCSWholeFileNotRead,
+	kMCSWholeFileNotWritten,
+};
+
+// Read and write a whole file, as the URLs of files do, and give how it went. The functions after
+// them do the same and leave it in the result (MCS_savetextfile with the script's textLineEndings).
+extern MCSWholeFileOutcome MCS_readtextfile(MCStringRef p_filename, MCStringRef& r_text);
+extern MCSWholeFileOutcome MCS_readbinaryfile(MCStringRef p_filename, MCDataRef& r_data);
+extern MCSWholeFileOutcome MCS_writetextfile(MCStringRef p_filename, MCStringRef p_string, MCStringLineEndingStyle p_line_endings);
+extern MCSWholeFileOutcome MCS_writebinaryfile(MCStringRef p_filename, MCDataRef p_data);
+
 extern bool MCS_loadtextfile(MCStringRef p_filename, MCStringRef& r_text);
 extern bool MCS_loadbinaryfile(MCStringRef p_filename, MCDataRef& r_data);
 

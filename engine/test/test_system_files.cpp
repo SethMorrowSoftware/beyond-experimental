@@ -406,6 +406,125 @@ TEST_F(system_files, a_shell_command)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// The functions under those of scripts, which give how it went and know of no result
+
+namespace
+{
+
+const char *Name(MCSWholeFileOutcome p_outcome)
+{
+	switch (p_outcome)
+	{
+		case kMCSWholeFileDone:
+			return "done";
+		case kMCSWholeFilePartRead:
+			return "part read";
+		case kMCSWholeFileNoPath:
+			return "no path";
+		case kMCSWholeFileNotOpened:
+			return "not opened";
+		case kMCSWholeFileNotRead:
+			return "not read";
+		case kMCSWholeFileNotWritten:
+			return "not written";
+	}
+	return "?";
+}
+
+} // namespace
+
+TEST_F(system_files, how_it_went_without_a_result)
+{
+	// (as text, and as it is)
+	auto t_read = [](const char *p_path) {
+		MCAutoStringRef t_path, t_text;
+		MCAutoDataRef t_data;
+		Give(p_path, t_path);
+		std::string t_as_text = Name(MCS_readtextfile(*t_path, &t_text));
+		return t_as_text + ", " + Name(MCS_readbinaryfile(*t_path, &t_data));
+	};
+	auto t_write = [](const char *p_path) {
+		MCAutoStringRef t_path, t_text;
+		MCAutoDataRef t_data;
+		Give(p_path, t_path);
+		Give("more", t_text);
+		EXPECT_TRUE(MCDataCreateWithBytes((const byte_t *)"more", 4, &t_data));
+		std::string t_as_text = Name(MCS_writetextfile(*t_path, *t_text, kMCStringLineEndingStyleLF));
+		return t_as_text + ", " + Name(MCS_writebinaryfile(*t_path, *t_data));
+	};
+
+	MCScriptResultSet("earlier");
+	m_system->files["C:\\a.txt"] = "text";
+	EXPECT_EQ("done, done", t_read("C:/a.txt"));
+	EXPECT_EQ("done, done", t_write("C:/b.txt"));
+	EXPECT_EQ("more", m_system->files["C:\\b.txt"]);
+
+	m_system->missing_bytes = 10;
+	EXPECT_EQ("not read, not read", t_read("C:/a.txt"));
+	m_system->missing_bytes = uint64_t(1) << 32;
+	EXPECT_EQ("part read, part read", t_read("C:/a.txt"));
+	m_system->missing_bytes = 0;
+
+	m_system->room = 3;
+	EXPECT_EQ("not written, not written", t_write("C:/b.txt"));
+	m_system->room = SIZE_MAX;
+
+	m_system->refused.push_back("C:\\locked");
+	EXPECT_EQ("not opened, not opened", t_read("C:/nofile"));
+	EXPECT_EQ("not opened, not opened", t_write("C:/locked"));
+
+	m_system->no_paths = true;
+	EXPECT_EQ("no path, no path", t_read("a.txt"));
+	EXPECT_EQ("no path, no path", t_write("a.txt"));
+	m_system->no_paths = false;
+
+	// (the right to the disk is theirs to ask for)
+	MCSecureModeRemove(MC_SECUREMODE_DISK);
+	m_system->opened.clear();
+	EXPECT_EQ("not opened, not opened", t_read("C:/a.txt"));
+	EXPECT_EQ("not opened, not opened", t_write("C:/b.txt"));
+	EXPECT_TRUE(m_system->opened.empty());
+
+	EXPECT_EQ("earlier", Result());
+}
+
+TEST_F(system_files, the_line_ending_that_was_asked_for)
+{
+	MCAutoStringRef t_path, t_text;
+	Give("C:/a.txt", t_path);
+	Give("one\ntwo\n", t_text);
+	EXPECT_EQ(kMCSWholeFileDone, MCS_writetextfile(*t_path, *t_text, kMCStringLineEndingStyleLF));
+	EXPECT_EQ("one\ntwo\n", m_system->files["C:\\a.txt"]);
+	EXPECT_EQ(kMCSWholeFileDone, MCS_writetextfile(*t_path, *t_text, kMCStringLineEndingStyleCR));
+	EXPECT_EQ("one\rtwo\r", m_system->files["C:\\a.txt"]);
+	EXPECT_EQ(kMCSWholeFileDone, MCS_writetextfile(*t_path, *t_text, kMCStringLineEndingStyleCRLF));
+	EXPECT_EQ("one\r\ntwo\r\n", m_system->files["C:\\a.txt"]);
+}
+
+TEST_F(system_files, a_shell_command_without_a_result)
+{
+	MCAutoStringRef t_command, t_output;
+	int t_exit_code = 7;
+	Give("dir", t_command);
+	MCScriptResultSet("earlier");
+
+	m_system->output = "one\ntwo\n";
+	EXPECT_TRUE(MCS_shell(*t_command, &t_output, t_exit_code));
+	EXPECT_EQ("one\ntwo\n", SystemInMemory::Text(*t_output));
+	EXPECT_EQ(0, t_exit_code);
+
+	m_system->exit_code = 3;
+	t_output.Reset();
+	EXPECT_TRUE(MCS_shell(*t_command, &t_output, t_exit_code));
+	EXPECT_EQ(3, t_exit_code);
+
+	m_system->no_commands = true;
+	t_output.Reset();
+	EXPECT_FALSE(MCS_shell(*t_command, &t_output, t_exit_code));
+	EXPECT_EQ("earlier", Result());
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // What only a Mac does
 
 namespace

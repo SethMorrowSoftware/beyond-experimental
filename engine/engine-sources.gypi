@@ -255,6 +255,7 @@
 			'src/regex.cpp',
 			'src/securemode.cpp',
 			'src/startup.cpp',
+			'src/system-scripts.cpp',
 			'src/system-start.cpp',
 			'src/sha1.cpp',			
 			'src/shacommon.h',
