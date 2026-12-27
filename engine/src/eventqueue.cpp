@@ -352,12 +352,15 @@ static void MCEventQueueDispatchEvent(MCEvent *p_event)
 	case kMCEventTypeMouseFocus:
 		if (t_event -> mouse . focus . inside)
 		{
+			// (a stack that is gone has no mouse: on a Mac its events stay in the queue)
 			MCStack *t_stack = MCEventQueueGetMouseEventStack(t_event);
+			if (t_stack == nil)
+				break;
+
 			if (MCInputGetMouseStack() != t_stack)
 			{
 				MCInputSetMouseStack(t_stack);
-				if (t_stack != nil)
-					t_stack -> enter();
+				t_stack -> enter();
 			}
 
 			// (a handler of mouseEnter can close the stack)
