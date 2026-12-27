@@ -1030,6 +1030,11 @@ After the earlier seams are proven, as several programmes:
 * **Done:** libFoundation, which holds every text, number, list, array and piece of data,
   has ten new files of C++ tests, most of which do the same in two ways with made-up
   values. They found 36 faults, and all are fixed (oxt-beyond/beyond-experimental-dev#NNN).
+* **Done:** tests of what an xTalk Builder extension can do wrong, of extensions that go
+  while their handlers run, and of damaged files (`tests/lcs/core/engine-lcb`,
+  `engine/test/test_extension_modules.cpp`). They found fourteen ways to end the engine,
+  in LiveCode 9.6.3 too, and all are fixed (oxt-beyond/beyond-experimental-dev#NNN). Left
+  as it is: an error in a property of a widget reaches a script without its text.
 * **Done:** cairo 1.15.2, a snapshot of 2015 with links and bookmarks added, which writes
   the PDFs of `open printing to pdf`, is replaced by 1.18.6, with pages that look the
   same (`thirdparty/libcairo/ORIGIN`).
