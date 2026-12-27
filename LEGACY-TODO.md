@@ -125,7 +125,7 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 
 ### FIXME: ide (1)
 
-- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14917](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14917) `FIXME There is some inconsistency in the guide's files that we`
+- [ide/Toolset/libraries/revidelibrary.8.livecodescript:14924](ide/Toolset/libraries/revidelibrary.8.livecodescript#L14924) `FIXME There is some inconsistency in the guide's files that we`
 
 <a id="fixme-ide-support"></a>
 
@@ -307,8 +307,8 @@ Work left for later. 407 notes, by part of the repository:
 - [engine/src/lnx-window.cpp:716](engine/src/lnx-window.cpp#L716) `TODO: is this just another way of ensuring on-top-ness?`
 - [engine/src/lnxans.cpp:415](engine/src/lnxans.cpp#L415) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:129](engine/src/lnxcursor.cpp#L129) `TODO: do we need to do this?`
-- [engine/src/lnxdcs.cpp:360](engine/src/lnxdcs.cpp#L360) `TODO: equivalent in GDK?`
-- [engine/src/lnxdcs.cpp:673](engine/src/lnxdcs.cpp#L673) `TODO - We may need to do clipboard persistance here`
+- [engine/src/lnxdcs.cpp:377](engine/src/lnxdcs.cpp#L377) `TODO: equivalent in GDK?`
+- [engine/src/lnxdcs.cpp:694](engine/src/lnxdcs.cpp#L694) `TODO - We may need to do clipboard persistance here`
 - [engine/src/lnxflst.cpp:51](engine/src/lnxflst.cpp#L51) `TODO: We need to revise the situation periodically and implement`
 - [engine/src/mac-av-player.mm:1556](engine/src/mac-av-player.mm#L1556) `TODO: Add more types??`
 - [engine/src/mac-av-player.mm:1605](engine/src/mac-av-player.mm#L1605) `TODO`
@@ -524,25 +524,25 @@ Work left for later. 407 notes, by part of the repository:
 
 ### TODO: revbrowser (19)
 
-- [revbrowser/src/cefbrowser.cpp:1023](revbrowser/src/cefbrowser.cpp#L1023) `TODO - Load error handling`
-- [revbrowser/src/cefbrowser.cpp:1350](revbrowser/src/cefbrowser.cpp#L1350) `TODO - implement advanced event messages`
-- [revbrowser/src/cefbrowser.cpp:1386](revbrowser/src/cefbrowser.cpp#L1386) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1391](revbrowser/src/cefbrowser.cpp#L1391) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1397](revbrowser/src/cefbrowser.cpp#L1397) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1488](revbrowser/src/cefbrowser.cpp#L1488) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1494](revbrowser/src/cefbrowser.cpp#L1494) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1499](revbrowser/src/cefbrowser.cpp#L1499) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1505](revbrowser/src/cefbrowser.cpp#L1505) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1661](revbrowser/src/cefbrowser.cpp#L1661) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1720](revbrowser/src/cefbrowser.cpp#L1720) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1856](revbrowser/src/cefbrowser.cpp#L1856) `TODO - get result of search`
-- [revbrowser/src/cefbrowser.cpp:1900](revbrowser/src/cefbrowser.cpp#L1900) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1905](revbrowser/src/cefbrowser.cpp#L1905) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1925](revbrowser/src/cefbrowser.cpp#L1925) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1930](revbrowser/src/cefbrowser.cpp#L1930) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser.cpp:1935](revbrowser/src/cefbrowser.cpp#L1935) `TODO - IMPLEMENT`
-- [revbrowser/src/cefbrowser_lnx.cpp:190](revbrowser/src/cefbrowser_lnx.cpp#L190) `TODO - implement`
-- [revbrowser/src/cefprocess.cpp:166](revbrowser/src/cefprocess.cpp#L166) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1086](revbrowser/src/cefbrowser.cpp#L1086) `TODO - Load error handling`
+- [revbrowser/src/cefbrowser.cpp:1427](revbrowser/src/cefbrowser.cpp#L1427) `TODO - implement advanced event messages`
+- [revbrowser/src/cefbrowser.cpp:1463](revbrowser/src/cefbrowser.cpp#L1463) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1468](revbrowser/src/cefbrowser.cpp#L1468) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1474](revbrowser/src/cefbrowser.cpp#L1474) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1565](revbrowser/src/cefbrowser.cpp#L1565) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1571](revbrowser/src/cefbrowser.cpp#L1571) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1576](revbrowser/src/cefbrowser.cpp#L1576) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1582](revbrowser/src/cefbrowser.cpp#L1582) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1738](revbrowser/src/cefbrowser.cpp#L1738) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1797](revbrowser/src/cefbrowser.cpp#L1797) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1933](revbrowser/src/cefbrowser.cpp#L1933) `TODO - get result of search`
+- [revbrowser/src/cefbrowser.cpp:1977](revbrowser/src/cefbrowser.cpp#L1977) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:1982](revbrowser/src/cefbrowser.cpp#L1982) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:2002](revbrowser/src/cefbrowser.cpp#L2002) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:2007](revbrowser/src/cefbrowser.cpp#L2007) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser.cpp:2012](revbrowser/src/cefbrowser.cpp#L2012) `TODO - IMPLEMENT`
+- [revbrowser/src/cefbrowser_lnx.cpp:264](revbrowser/src/cefbrowser_lnx.cpp#L264) `TODO - implement`
+- [revbrowser/src/cefprocess.cpp:170](revbrowser/src/cefprocess.cpp#L170) `TODO - IMPLEMENT`
 
 <a id="todo-toolchain"></a>
 
@@ -604,13 +604,13 @@ Work left for later. 407 notes, by part of the repository:
 
 - [libbrowser/src/libbrowser_android.cpp:601](libbrowser/src/libbrowser_android.cpp#L601) `TODO - implement (not needed when used with native layers)`
 - [libbrowser/src/libbrowser_android.cpp:607](libbrowser/src/libbrowser_android.cpp#L607) `TODO - implement (not needed when used with native layers)`
-- [libbrowser/src/libbrowser_cef.cpp:494](libbrowser/src/libbrowser_cef.cpp#L494) `TODO[Bug 19381] On Linux and Windows, the in-git-checkout`
-- [libbrowser/src/libbrowser_cef.cpp:1375](libbrowser/src/libbrowser_cef.cpp#L1375) `TODO - Implement OnDownload callback`
-- [libbrowser/src/libbrowser_cef.cpp:2189](libbrowser/src/libbrowser_cef.cpp#L2189) `TODO - IMPLEMENT`
-- [libbrowser/src/libbrowser_cef_lnx.cpp:219](libbrowser/src/libbrowser_cef_lnx.cpp#L219) `TODO - implement`
-- [libbrowser/src/libbrowser_cef_lnx.cpp:229](libbrowser/src/libbrowser_cef_lnx.cpp#L229) `TODO - implement`
-- [libbrowser/src/libbrowser_cef_lnx.cpp:236](libbrowser/src/libbrowser_cef_lnx.cpp#L236) `TODO - implement`
-- [libbrowser/src/libbrowser_cefprocess.cpp:166](libbrowser/src/libbrowser_cefprocess.cpp#L166) `TODO - IMPLEMENT`
+- [libbrowser/src/libbrowser_cef.cpp:515](libbrowser/src/libbrowser_cef.cpp#L515) `TODO[Bug 19381] On Linux and Windows, the in-git-checkout`
+- [libbrowser/src/libbrowser_cef.cpp:1404](libbrowser/src/libbrowser_cef.cpp#L1404) `TODO - Implement OnDownload callback`
+- [libbrowser/src/libbrowser_cef.cpp:2232](libbrowser/src/libbrowser_cef.cpp#L2232) `TODO - IMPLEMENT`
+- [libbrowser/src/libbrowser_cef_lnx.cpp:189](libbrowser/src/libbrowser_cef_lnx.cpp#L189) `TODO - implement`
+- [libbrowser/src/libbrowser_cef_lnx.cpp:199](libbrowser/src/libbrowser_cef_lnx.cpp#L199) `TODO - implement`
+- [libbrowser/src/libbrowser_cef_lnx.cpp:206](libbrowser/src/libbrowser_cef_lnx.cpp#L206) `TODO - implement`
+- [libbrowser/src/libbrowser_cefprocess.cpp:170](libbrowser/src/libbrowser_cefprocess.cpp#L170) `TODO - IMPLEMENT`
 - [libbrowser/src/libbrowser_osx_webview.mm:485](libbrowser/src/libbrowser_osx_webview.mm#L485) `TODO - obtain directly from mainFrame dataSource data`
 
 <a id="todo-tests"></a>

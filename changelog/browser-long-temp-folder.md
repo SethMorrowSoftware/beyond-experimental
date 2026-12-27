@@ -1,0 +1,1 @@
+- Linux: a browser no longer ends the program where the folder for temporary files has a long path (`$TMPDIR`, more than 62 characters). Since 0.2.8-dp.2 the first browser did, the Dictionary, a browser widget or revBrowser, with "Socket path too long" in the terminal (#844)

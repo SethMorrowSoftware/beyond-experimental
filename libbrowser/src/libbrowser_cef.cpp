@@ -24,10 +24,12 @@
 #include <stdlib.h>
 
 #include "libbrowser_cef.h"
+#include "libbrowser_cef_quiet.h"
 #include "libbrowser_cef_result.h"
 #include "libbrowser_cef_source.h"
 #if defined(__linux__)
 #include "libbrowser_cef_desktop_lnx.h"
+#include "libbrowser_cef_temp_lnx.h"
 #endif
 
 #include <include/cef_app.h>
@@ -299,10 +301,12 @@ public:
 		// was never asked, and the page did not load.
 		p_command_line->AppendSwitch("disable-chrome-login-prompt");
 #endif
+		MCCefAppendQuietSwitches(p_command_line);
 #if defined(TARGET_PLATFORM_LINUX)
 		AppendDeviceScaleFactor(p_command_line);
 		AppendLinuxUiToolkit(p_command_line);
 		AppendLinuxOzonePlatform(p_command_line);
+		AppendLinuxPasswordStore(p_command_line);
 #endif
 	}
 	
@@ -338,6 +342,23 @@ public:
 		static const char kOzonePlatform[] = "ozone-platform";
 		if (!p_command_line->HasSwitch(kOzonePlatform))
 			p_command_line->AppendSwitchWithValue(kOzonePlatform, "x11");
+	}
+	
+	// OXT-Beyond: [[ CEF 156 ]] Chromium encrypts its cookies with a key that
+	// it keeps in the desktop's key store (GNOME's keyring, KDE's wallet), and
+	// asks the store for it as the first browser is made. Where the store is
+	// locked or was never set up (a computer that logs its user in by itself,
+	// a light desktop), the desktop then asked its user for a password as soon
+	// as a stack had a browser, the Dictionary's too: "An application wants to
+	// create a new keyring". The key has no use here. What a browser stores is
+	// in a temporary folder of this program (s_temp_cache) and is removed as it
+	// quits. So Chromium takes the key that is built into it, and the store is
+	// not asked. A password-store already given is kept.
+	static void AppendLinuxPasswordStore(CefRefPtr<CefCommandLine> p_command_line)
+	{
+		static const char kPasswordStore[] = "password-store";
+		if (!p_command_line->HasSwitch(kPasswordStore))
+			p_command_line->AppendSwitchWithValue(kPasswordStore, "basic");
 	}
 	
 	// OXT-Beyond: [[ HiDPI ]] CEF on Linux takes no scale from the desktop (a
@@ -629,7 +650,11 @@ bool MCCefInitialise(void)
 		t_success = s_temp_cache.CreateUniqueTempDir();
 	
 	if (t_success)
+	{
 		CefString(&t_settings.cache_path).FromString(s_temp_cache.GetPath());
+		// (without them there is a browser too, one that calls more often)
+		/* UNCHECKED */ MCCefWriteQuietPreferences(s_temp_cache.GetPath());
+	}
 
 	CefRefPtr<CefApp> t_app = new (nothrow) MCCefBrowserApp();
 	
@@ -651,6 +676,9 @@ bool MCCefInitialise(void)
 			// with no name, or on GNOME and its like it loads GTK 3 into
 			// this GTK 2 process and ends it (libbrowser_cef_desktop_lnx.h)
 			MCCefLinuxDesktopNameHider t_no_desktop_name;
+			// and it ends the program where the path of the folder for
+			// temporary files is long (libbrowser_cef_temp_lnx.h)
+			MCCefLinuxShortTempFolder t_short_temp_folder;
 			t_success = CefInitialize(t_args, t_settings, t_app, nil);
 		}
 #else
@@ -756,7 +784,7 @@ struct MCCefErrorInfo
 // URL that failed)
 static const char kMCCefErrorPageURL[] = "chrome-error://chromewebdata/";
 
-class MCCefBrowserClient : public CefClient, CefLifeSpanHandler, CefRequestHandler, CefResourceRequestHandler, /* CefDownloadHandler ,*/ CefLoadHandler, CefContextMenuHandler, CefDragHandler, CefFocusHandler, CefFrameHandler
+class MCCefBrowserClient : public CefClient, CefLifeSpanHandler, CefRequestHandler, CefResourceRequestHandler, /* CefDownloadHandler ,*/ CefLoadHandler, CefContextMenuHandler, CefDragHandler, CefFocusHandler, CefFrameHandler, CefKeyboardHandler
 {
 public:
 	enum PageOrigin
@@ -889,6 +917,7 @@ public:
 	virtual CefRefPtr<CefDragHandler> GetDragHandler() override { return this; }
 	virtual CefRefPtr<CefFocusHandler> GetFocusHandler() override { return this; }
 	virtual CefRefPtr<CefFrameHandler> GetFrameHandler() override { return this; }
+	virtual CefRefPtr<CefKeyboardHandler> GetKeyboardHandler() override { return this; }
 	
 	void AddLoadingUrl(const CefString &p_url, PageOrigin p_origin)
 	{
@@ -1573,6 +1602,10 @@ public:
 	
 	virtual void OnBeforeContextMenu(CefRefPtr<CefBrowser> p_browser, CefRefPtr<CefFrame> p_frame, CefRefPtr<CefContextMenuParams> p_params, CefRefPtr<CefMenuModel> p_model) override
 	{
+		// (something may be pasted without a key)
+		if (p_params->IsEditable())
+			MCCefCheckSpelling(p_browser);
+		
 		std::lock_guard<std::recursive_mutex> t_lock(m_owner_mutex);
 		// IM-2014-07-21: [[ Bug 12296 ]] If browser has been closed then exit
 		if (nil == m_owner)
@@ -1603,6 +1636,16 @@ public:
 #else
 		return false;
 #endif
+	}
+	
+	// CefKeyboardHandler interface
+	
+	// Called on UI thread
+	virtual bool OnPreKeyEvent(CefRefPtr<CefBrowser> p_browser, const CefKeyEvent &p_event, CefEventHandle p_os_event, bool *r_is_keyboard_shortcut) override
+	{
+		if (p_event.focus_on_editable_field)
+			MCCefCheckSpelling(p_browser);
+		return false;
 	}
 	
 	IMPLEMENT_REFCOUNTING(MCCefBrowserClient);
