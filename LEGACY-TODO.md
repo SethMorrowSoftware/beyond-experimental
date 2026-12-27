@@ -16,7 +16,7 @@ git grep -n -I -i -w -E 'FIXME|TODO|HACK' -- . ':!thirdparty' ':!prebuilt/fetche
 | --- | --- |
 | [FIXME](#fixme) | 64 |
 | [HACK](#hack) | 30 |
-| [TODO](#todo) | 405 |
+| [TODO](#todo) | 402 |
 
 ## FIXME
 
@@ -216,13 +216,13 @@ Workarounds their authors were not happy with. 30 notes, by part of the reposito
 
 ## TODO
 
-Work left for later. 405 notes, by part of the repository:
+Work left for later. 402 notes, by part of the repository:
 
-[engine](#todo-engine) (243), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [stack-scripts](#todo-stack-scripts) (8), [libscript](#todo-libscript) (7), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
+[engine](#todo-engine) (240), [libfoundation](#todo-libfoundation) (46), [revbrowser](#todo-revbrowser) (19), [toolchain](#todo-toolchain) (14), [ide](#todo-ide) (13), [libgraphics](#todo-libgraphics) (12), [libbrowser](#todo-libbrowser) (10), [tests](#todo-tests) (10), [stack-scripts](#todo-stack-scripts) (8), [libscript](#todo-libscript) (7), [builder](#todo-builder) (5), [(top level)](#todo-top-level) (3), [revmobile](#todo-revmobile) (3), [revxml](#todo-revxml) (3), [prebuilt](#todo-prebuilt) (2), [revdb](#todo-revdb) (2), [extensions](#todo-extensions) (1), [lcidlc](#todo-lcidlc) (1), [revspeech](#todo-revspeech) (1), [revvideograbber](#todo-revvideograbber) (1), [tools](#todo-tools) (1)
 
 <a id="todo-engine"></a>
 
-### TODO: engine (243)
+### TODO: engine (240)
 
 - [engine/exec-tests/filters/EvalUniDecode.test:35](engine/exec-tests/filters/EvalUniDecode.test#L35) `TODO - add this platform :)`
 - [engine/exec-tests/filters/EvalUniEncode.test:35](engine/exec-tests/filters/EvalUniEncode.test#L35) `TODO - add this platform :)`
@@ -241,8 +241,6 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/canvas.lcb:2345](engine/src/canvas.lcb#L2345) `TODO - implement image operations`
 - [engine/src/clipboard.cpp:53](engine/src/clipboard.cpp#L53) `TODO: atomic operations`
 - [engine/src/clipboard.cpp:68](engine/src/clipboard.cpp#L68) `TODO: atomic operations`
-- [engine/src/customprinter.cpp:365](engine/src/customprinter.cpp#L365) `TODO - fix half pixels lost when insetting by odd integers`
-- [engine/src/customprinter.cpp:595](engine/src/customprinter.cpp#L595) `TODO: Make the rasterization scale depend in some way on current scaling,`
 - [engine/src/desktop-dc.cpp:146](engine/src/desktop-dc.cpp#L146) `COCOA-TODO: Is this still needed?`
 - [engine/src/desktop-dc.cpp:220](engine/src/desktop-dc.cpp#L220) `COCOA-TODO: This is Mac specific`
 - [engine/src/desktop-dc.cpp:224](engine/src/desktop-dc.cpp#L224) `COCOA-TODO: These values should be queryable (once we figure out what`
@@ -282,7 +280,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/fieldtext-painting.cpp:1447](engine/src/fieldtext-painting.cpp#L1447) `TODO: vertical alignment`
 - [engine/src/fieldtext-painting.cpp:2082](engine/src/fieldtext-painting.cpp#L2082) `else if (!IsMacLF()) // TODO: if platform reverses selected text`
 - [engine/src/fieldtext-places.cpp:878](engine/src/fieldtext-places.cpp#L878) `into its middle (inherited from LiveCode, whose TODO this was).`
-- [engine/src/graphicscontext.cpp:561](engine/src/graphicscontext.cpp#L561) `TODO`
+- [engine/src/graphicscontext.cpp:565](engine/src/graphicscontext.cpp#L565) `TODO`
 - [engine/src/ibmp.cpp:2298](engine/src/ibmp.cpp#L2298) `TODO - color parsing code is incomplete - ignores the key type`
 - [engine/src/ibmp.cpp:3121](engine/src/ibmp.cpp#L3121) `TODO`
 - [engine/src/ifile.cpp:151](engine/src/ifile.cpp#L151) `TODO - may be able to improve this now by rasterizing the metafile`
@@ -306,7 +304,7 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java:1439](engine/src/java/com/sec/android/iap/sample/helper/SamsungIapHelper.java#L1439) `TODO  삭제 대상`
 - [engine/src/lnx-window.cpp:704](engine/src/lnx-window.cpp#L704) `TODO: initial input focus`
 - [engine/src/lnx-window.cpp:712](engine/src/lnx-window.cpp#L712) `TODO: is this just another way of ensuring on-top-ness?`
-- [engine/src/lnxans.cpp:600](engine/src/lnxans.cpp#L600) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
+- [engine/src/lnxans.cpp:598](engine/src/lnxans.cpp#L598) `TODO : This needs to be changed to a proper callback function : gdk_event_handler_set()`
 - [engine/src/lnxcursor.cpp:129](engine/src/lnxcursor.cpp#L129) `TODO: do we need to do this?`
 - [engine/src/lnxdcs.cpp:379](engine/src/lnxdcs.cpp#L379) `TODO: equivalent in GDK?`
 - [engine/src/lnxdcs.cpp:669](engine/src/lnxdcs.cpp#L669) `TODO - We may need to do clipboard persistance here`
@@ -442,7 +440,6 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/w32-window.cpp:513](engine/src/w32-window.cpp#L513) `TODO - Windows 8 implementation will require getting the appropriate per-window value`
 - [engine/src/w32-window.cpp:962](engine/src/w32-window.cpp#L962) `TODO - This section needs to be revised as using a hardcoded titlebar size will give the wrong results`
 - [engine/src/w32color.cpp:102](engine/src/w32color.cpp#L102) `TODO - This isn't quite right, disable for now`
-- [engine/src/w32printer.cpp:559](engine/src/w32printer.cpp#L559) `TODO - fix half pixels lost when insetting by odd integers`
 - [engine/src/w32stack.cpp:273](engine/src/w32stack.cpp#L273) `TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords`
 - [engine/src/widget-events.cpp:213](engine/src/widget-events.cpp#L213) `WIDGET-TODO: Reinstate FocusEnter`
 - [engine/src/widget-events.cpp:225](engine/src/widget-events.cpp#L225) `WIDGET-TODO: Reinstate FocusLeave`

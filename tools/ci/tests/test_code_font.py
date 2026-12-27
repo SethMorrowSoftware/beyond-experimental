@@ -239,14 +239,14 @@ class TheWindowsFaceWidth(unittest.TestCase):
     """A condensed or expanded face whose GDI family is its DirectWrite
     family: a LOGFONT has no width, so the width goes beside the HFONT
     (MCGFontSetPlatformFaceStretch, #671), DirectWrite lays the text out at
-    it, and GDI printing (engine/src/w32printer.cpp) draws at the width the
-    layout measured, not at the family's normal width. Every other font
-    prints as before."""
+    it, and GDI printing (engine/src/w32printer-drawing.cpp) draws at the
+    width the layout measured, not at the family's normal width. Every other
+    font prints as before."""
 
     def setUp(self):
         self.dw = read('libgraphics', 'src', 'directwrite-skia.cpp')
         self.flst = read('engine', 'src', 'w32flst.cpp')
-        self.printer = read('engine', 'src', 'w32printer.cpp')
+        self.printer = read('engine', 'src', 'w32printer-drawing.cpp')
         self.helper = self.function('static HFONT MCGDIFontAtMeasuredWidth(')
         self.text = self.function('static void MCGDIDrawText(')
         start = self.printer.index('case MARK_TYPE_TEXT:')

@@ -1997,7 +1997,7 @@ def pdf_text(text):
 
 
 def pdf_objects(data):
-    """The objects of a PDF that the web engine wrote (em-printer.cpp), by
+    """The objects of a PDF that the web engine wrote (em-printer-pdf.cpp), by
     number, as their bytes, found through its cross-reference table, which
     must be right; and its trailer"""
     end = re.search(rb'startxref\n(\d+)\n%%EOF\n$', data)
