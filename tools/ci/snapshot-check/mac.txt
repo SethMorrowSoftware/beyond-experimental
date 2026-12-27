@@ -77,47 +77,40 @@ data of an area of a window
   a picture of 100x80, across Main 20 to 119; down Main 20 to 99
 
 a user draws an area
-  ? a picture of 100x80, across Main 20 to 119; down Main 20 to 99; and 2 pixels are not what is there
-  ? a picture of 100x80, across Main 20 to 119; down Main 20 to 99
+  a picture of 100x80, across Main 20 to 119; down Main 20 to 99
   done: snapshotCheckTake ""
   --
-  ? a picture of 300x200, across Main 0 to 119, then 1 of something else, then Main 121 to 299; down Main 0 to 199
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
+  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
 
 a user draws an area from its other end
-  ? a picture of 100x80, across Main 20 to 119; down Main 20 to 99; and 82 pixels are not what is there
-  ? a picture of 100x80, across Main 20 to 119; down Main 20 to 99
+  a picture of 100x80, across Main 20 to 119; down Main 20 to 99
   done: snapshotCheckTake ""
   --
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 152 pixels are not what is there
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
+  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
 
 a user draws an area that goes beyond the window
   a picture of 110x120, across 50 of something else, then Main 0 to 59; down 40 of something else, then Main 370 to 380, then Main 1 to 69
   done: snapshotCheckTake ""
   --
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 153 pixels are not what is there
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
+  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
 
 a user draws an area of a few pixels
   a picture of 3x2, across 3 of something else; down 2 of something else
   done: snapshotCheckTake ""
   --
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 149 pixels are not what is there
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
+  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
 
 a user draws a line
   a picture of 1024x768, across 1024 of something else; down 768 of something else
   done: snapshotCheckTake ""
   --
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 142 pixels are not what is there
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
+  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
 
 a user clicks
   a picture of 1024x768, across 1024 of something else; down 768 of something else
   done: snapshotCheckTake ""
   --
-  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 151 pixels are not what is there
+  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
 
 a user clicks beside the window
   a picture of 1024x768, across 1024 of something else; down 768 of something else
@@ -129,7 +122,7 @@ a user draws an area with the other button
   a picture of 100x80, across Main 40 to 139; down Main 40 to 119
   done: snapshotCheckTake ""
   --
-  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 148 pixels are not what is there
+  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
 
 a user has a button down before
   mouseDown(1) of Main
@@ -153,20 +146,16 @@ a user presses the other button while an area is drawn
   a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
 
 a user draws an area, at another size
-  ? a picture of 50x40, across Main 10 to 59; down Main 10 to 49
-  ? a picture of 50x40, across Main 10 to 59; down Main 10 to 49; and 2 pixels are not what is there
+  a picture of 50x40, across Main 10 to 59; down Main 10 to 49
   done: snapshotCheckTake "at size 50,40"
   --
-  ? a picture of 150x100, across Main 0 to 149; down Main 0 to 99; and 16 pixels are not what is there
-  ? a picture of 150x100, across Main 0 to 58, then 2 of something else, then Main 61 to 149; down Main 0 to 99
+  a picture of 150x100, across Main 0 to 149; down Main 0 to 99; and 16 pixels are not what is there
 
 a user draws an area for the data of a file
-  ? a picture of 100x80, across Main 20 to 119; down Main 20 to 99; and 2 pixels are not what is there
-  ? a picture of 100x80, across Main 20 to 119; down Main 20 to 99
+  a picture of 100x80, across Main 20 to 119; down Main 20 to 99
   done: snapshotCheckExport ""
   --
-  ? a picture of 300x200, across Main 0 to 119, then 1 of something else, then Main 121 to 299; down Main 0 to 199
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
+  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
 
 a user presses Escape
   an error: 903
@@ -190,8 +179,7 @@ a user presses other keys
   a picture of 100x80, across Main 40 to 139; down Main 40 to 119
   done: snapshotCheckTake ""
   --
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 148 pixels are not what is there
-  ? a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
+  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 54 pixels are not what is there
 
 a stack is to be closed while a user draws
   closeStackRequest of Other
@@ -203,4 +191,28 @@ a stack is to be closed while a user draws
   resumeStack of Main
   focusIn of Main
   a picture of 100x80, across Main 20 to 119; down Main 20 to 99
+  done: snapshotCheckTake ""
+
+the rest of the screen
+  a picture of 110x120, across Desktop 150 to 199, then Main 0 to 59; down Desktop 100 to 122, then 17 of something else, then Main 370 to 380, then Main 1 to 69
+
+data of the rest of the screen
+  a picture of 110x120, across Desktop 150 to 199, then Main 0 to 59; down Desktop 100 to 122, then 17 of something else, then Main 370 to 380, then Main 1 to 69
+
+a window of another program is in front
+  a picture of 300x200, across 100 of something else, then Main 100 to 299; down Main 0 to 199
+  --
+  a picture of 100x80, across Main 120 to 219; down Main 20 to 99
+  --
+  a picture of 300x200, across Main 0 to 299; down Main 0 to 199; and 50 pixels are not what is there
+
+a stack that can be seen through
+  a picture of 100x80, across Main 20 to 119; down Main 20 to 99
+
+the color under the mouse
+  96
+  255
+
+a user draws an area of the desktop
+  a picture of 600x420, across Desktop 100 to 199, then Main 0 to 299, then Desktop 500 to 699; down Desktop 60 to 121, then 18 of something else, then Main 370 to 380, then Main 1 to 199, then 1 of something else, then Desktop 351 to 479
   done: snapshotCheckTake ""

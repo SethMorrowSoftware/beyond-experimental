@@ -311,7 +311,8 @@ class Files(unittest.TestCase):
     def test_what_a_picture_shows_is_written_down(self):
         for kind in KINDS:
             for name, lines in ic.read_expected(kind, sn.FOLDER).items():
-                if name in ('the color under the mouse', 'what a script hears is about the last picture'):
+                if name in ('the color under the mouse', 'the color under the mouse in its own window',
+                            'what a script hears is about the last picture'):
                     continue
                 self.assertRegex('\n'.join(lines), r'(?m)^(\? )?(a picture of \d+x\d+, across |an error: \d+|no picture)', name)
 
