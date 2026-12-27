@@ -1,1 +1,0 @@
-- Linux, GTK 3: a slider lower than 26 points has all of its knob, in its middle. The bottom of the knob was cut off, such as in each new slider from the Tools palette (oxt-beyond/beyond-experimental-dev#27)
