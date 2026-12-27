@@ -117,9 +117,11 @@ class Scenarios(unittest.TestCase):
                 self.assertEqual('a panel at the left of screen 1' in names, kind != 'windows')
                 wine = names
         with on('mac'):
-            # (no script runs while a menu of the system is open)
+            # (no script runs while a menu of the system is open, and no other program can have a
+            # panel at an edge of the screen)
             self.assertEqual([name for name, _ in sc.scenarios('mac')],
-                             [name for name in wine if not name.endswith((': pulldown', ': option', ': popup'))])
+                             [name for name in wine if not name.endswith((': pulldown', ': option', ': popup'))
+                              and not re.match('the backdrop.* a panel ', name)])
 
     def test_windows_has_no_second_one(self):
         with on('windows'):
