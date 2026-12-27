@@ -31,8 +31,9 @@ a user or a script gets differently. "--record" writes the file anew, for a chan
 is meant.
 
 It moves the mouse, so nobody can use the computer meanwhile. On Linux it has a screen of
-its own (Xvfb), and "--platform windows" there runs a Windows engine with Wine. Exit
-status 0 when every scenario is as it was, 1 otherwise.
+its own (Xvfb, and "wayland" is a session as GNOME has it now, where Xwayland is the X
+server), and "--platform windows" there runs a Windows engine with Wine. Exit status 0
+when every scenario is as it was, 1 otherwise.
 """
 
 import difflib
@@ -40,6 +41,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -68,6 +70,8 @@ MANAGERS = {
     'openbox': ['openbox', '--sm-disable'],
     'xfwm4': ['xfwm4', '--compositor=off'],
     'mutter': ['mutter', '--x11', '--sm-disable'],
+    # (it shows what is on Xwayland then, and has a screen that nobody sees)
+    'wayland': ['mutter', '--headless', '--wayland', '--virtual-monitor', '1280x1024'],
     'none': None,
 }
 
@@ -647,6 +651,40 @@ def checks(platform, kind, words, record=None, part=0, parts=1, *, windows=Windo
     return out
 
 
+def start_wayland(folder):
+    """A Wayland session, and what a program in it has in its environment"""
+    os.mkdir(folder, 0o700)
+    env = {name: value for name, value in os.environ.items() if name not in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY')}
+    env.update(XDG_RUNTIME_DIR=folder, XDG_SESSION_TYPE='wayland')
+    said = os.path.join(folder, 'said')
+    # (mutter starts this in the session. It ends Xwayland when no program needs it any more,
+    # and the last xprop here always does)
+    tells = ('until xprop -root _NET_SUPPORTING_WM_CHECK | grep -q "window id"; do sleep 0.05; done; '
+             'printf "%s\\n" "$DISPLAY" "$XAUTHORITY" "$WAYLAND_DISPLAY" > "$0.new"; mv "$0.new" "$0"; '
+             'exec xprop -root -spy _NET_SUPPORTING_WM_CHECK')
+    session = subprocess.Popen(['dbus-run-session', '--'] + MANAGERS['wayland'] + ['--', 'sh', '-c', tells, said],
+                               env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               start_new_session=True)
+    end = time.time() + 30
+    while not os.path.exists(said):
+        if time.time() > end or session.poll() is not None:
+            end_wayland(session)
+            raise RuntimeError('the Wayland session did not start')
+        time.sleep(0.05)
+    with open(said, encoding='utf-8') as f:
+        env.update(zip(('DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY'), f.read().splitlines()))
+    return session, env
+
+
+def end_wayland(session):
+    """Ends it, with all that it has started"""
+    try:
+        os.killpg(session.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    session.wait()
+
+
 def make_test(platform, engine, peer, manager, server=None):
     """The engine and the other program of this platform, and what that is given. "server" starts
     an X server for it that is no Xvfb."""
@@ -657,6 +695,10 @@ def make_test(platform, engine, peer, manager, server=None):
     class ManagedTest(X11Test):
         """A screen with this window manager"""
         def open_screen(self):
+            if manager == 'wayland':
+                self.session, self.env = start_wayland(self.path('runtime'))
+                self.display = self.env['DISPLAY']
+                return
             super().open_screen()
             self.manager = None
             if MANAGERS[manager] is not None:
@@ -676,6 +718,9 @@ def make_test(platform, engine, peer, manager, server=None):
             screen.close()
 
         def close_screen(self):
+            if manager == 'wayland':
+                end_wayland(self.session)
+                return
             if self.manager is not None:
                 self.manager.terminate()
                 self.manager.wait()

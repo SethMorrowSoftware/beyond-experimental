@@ -434,8 +434,27 @@ class Peer:
         size = self.root.get_geometry()
         if not (0 <= x < size.width and 0 <= y < size.height):
             return []
-        blue, green, red = self.root.get_image(x, y, 1, 1, X.ZPixmap, 0xffffffff).data[:3]
+        try:
+            blue, green, red = self.root.get_image(x, y, 1, 1, X.ZPixmap, 0xffffffff).data[:3]
+        except error.BadMatch:
+            # (Xwayland has no picture of its screen, but one of each window)
+            blue, green, red = self.pixel_of_windows(x, y)
         return [red, green, blue]
+
+    def pixel_of_windows(self, x, y):
+        """What the one in front there shows"""
+        for window in reversed(self.root.query_tree().children):
+            try:
+                size = window.get_geometry()
+                if (window.get_attributes().map_state != X.IsViewable or
+                        not (0 <= x - size.x < size.width and 0 <= y - size.y < size.height)):
+                    continue
+                pixel = window.get_image(x - size.x, y - size.y, 1, 1, X.ZPixmap, 0xffffffff).data
+                if size.depth != 32 or pixel[3]:
+                    return pixel[:3]
+            except (error.XError, AttributeError):
+                continue
+        return b'\0\0\0'
 
     def program_of(self, window):
         """What the numbers of a program's windows have in common"""

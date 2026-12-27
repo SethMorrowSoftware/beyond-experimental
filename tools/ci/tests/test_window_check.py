@@ -263,6 +263,47 @@ class Ends(unittest.TestCase):
                          ['begins'] + ['two'] * wc.TIMES + ['ends'])
 
 
+@unittest.skipIf(os.name == 'nt', 'there is no such session on Windows')
+class AWaylandSession(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
+        # (the window manager of the session is there a moment later than the session)
+        self.stands_in('xprop', '[ "$2" != -spy ] || exec sleep 60\n'
+                                '[ -e "$XDG_RUNTIME_DIR/asked" ] && echo "$2(WINDOW): window id # 0x200006"\n'
+                                'touch "$XDG_RUNTIME_DIR/asked"')
+        path = mock.patch.dict(os.environ, PATH=self.folder + os.pathsep + os.environ['PATH'], DISPLAY=':99')
+        path.start()
+        self.addCleanup(path.stop)
+
+    def stands_in(self, program, does):
+        path = os.path.join(self.folder, program)
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('#!/bin/sh\n%s\n' % does)
+        os.chmod(path, 0o755)
+
+    def start(self):
+        return wc.start_wayland(os.path.join(self.folder, 'runtime'))
+
+    def test_what_a_program_in_it_has(self):
+        self.stands_in('dbus-run-session', '[ "$1 $2" = "-- mutter" ] || exit 1\n'
+                                           'while [ "$2" != sh ]; do shift; done; shift\n'
+                                           'export DISPLAY=:7 XAUTHORITY=/x/auth WAYLAND_DISPLAY=wayland-0; exec "$@"')
+        session, env = self.start()
+        self.assertIsNone(session.poll())
+        self.assertEqual([env[name] for name in ('DISPLAY', 'XAUTHORITY', 'WAYLAND_DISPLAY', 'XDG_SESSION_TYPE')],
+                         [':7', '/x/auth', 'wayland-0', 'wayland'])
+        self.assertEqual(env['XDG_RUNTIME_DIR'], os.path.join(self.folder, 'runtime'))
+        wc.end_wayland(session)
+        self.assertIsNotNone(session.poll())
+
+    def test_one_that_does_not_start(self):
+        self.stands_in('dbus-run-session', 'exit 1')
+        with self.assertRaisesRegex(RuntimeError, 'the Wayland session did not start'):
+            self.start()
+
+
 class WhatAUserDoes(unittest.TestCase):
     def setUp(self):
         self.stand_in = StandIn(window(frame=[1, 20, 1, 5]), window('Palette', at=[420, 120], size=[120, 100]))
