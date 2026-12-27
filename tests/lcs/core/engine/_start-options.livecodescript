@@ -34,6 +34,19 @@ private function _MayReadAFile
    return "yes"
 end _MayReadAFile
 
+-- What comes of the URLs of a file: what is read, and the results
+private function _Urls pPath
+   local tScheme, tList
+   repeat for each item tScheme in "file:,binfile:,resfile:"
+      get url (tScheme & pPath)
+      put tScheme && "read [" & it & "]" && the result & return after tList
+      put "new" into url (tScheme & pPath)
+      put tScheme && "write" && the result & return after tList
+   end repeat
+   delete last char of tList
+   return tList
+end _Urls
+
 private function _MayStartAProgram
    if shell("echo hello") begins with "hello" then
       return "yes"
@@ -84,6 +97,10 @@ on startup
             catch tError
                _Say "a program: not allowed"
             end try
+            break
+         case "urls"
+            add 1 to tNumber
+            _Say _Urls(value("$" & tNumber))
             break
          case "read"
             add 1 to tNumber

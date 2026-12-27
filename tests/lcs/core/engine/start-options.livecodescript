@@ -95,6 +95,27 @@ on TestFilesAndProgramsOfAScript
    TestAssertIs "with none of the securityPermissions", _Started("", "none permissions"), _Nothing()
 end TestFilesAndProgramsOfAScript
 
+-- The URLs of files tell it in the result, where other commands throw an error
+on TestUrlsOfFilesOfAScript
+   _StartsStacks
+   local tFile, tForks, tExpected
+   put the tempName into tFile
+   put "old" into url ("binfile:" & tFile)
+   put "not supported" into tForks
+   if the platform is "MacOS" then
+      put "can't open file" into tForks
+   end if
+   put "file: read [] can't open file" & return & "file: write can't open file" & return & \
+         "binfile: read [] can't open file" & return & "binfile: write can't open file" & return & \
+         "resfile: read []" && tForks & return & "resfile: write" && tForks & return into tExpected
+   TestAssertIs "without the right to files", _Started("", "none urls" && quote & tFile & quote), tExpected
+   TestAssertIs "nothing was written", url ("binfile:" & tFile), "old"
+   TestAssert "with it they are read and written", \
+         _Started("", "urls" && quote & tFile & quote) begins with "file: read [old]" && return & "file: write" && return
+   TestAssertIs "written", url ("binfile:" & tFile), "new"
+   delete file tFile
+end TestUrlsOfFilesOfAScript
+
 -- (A script that needs it can tell by this)
 on TestTheEnvironment
    _StartsStacks
