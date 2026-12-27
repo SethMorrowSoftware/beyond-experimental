@@ -245,9 +245,14 @@ class Server:
         self.listener.listen(8)
         self.port = self.listener.getsockname()[1]
         self.events = []
+        self.closing, self.connections, self.threads = False, [], []
         self.engine = None  # the process
         self.used = None  # of a processor, by the engine while it waited for this server
-        threading.Thread(target=self.run, daemon=True).start()
+        self.start(self.run)
+
+    def start(self, what, *args):
+        self.threads.append(threading.Thread(target=what, args=args, daemon=True))
+        self.threads[-1].start()
 
     def run(self):
         while True:
@@ -255,7 +260,11 @@ class Server:
                 conn, _ = self.listener.accept()
             except OSError:
                 return
-            threading.Thread(target=self.serve, args=(conn,), daemon=True).start()
+            if self.closing:
+                conn.close()
+                return
+            self.connections.append(conn)
+            self.start(self.serve, conn)
 
     def serve(self, conn):
         try:
@@ -279,7 +288,22 @@ class Server:
             conn.close()
 
     def close(self):
+        """Ends its threads. One that is still in OpenSSL when Python ends, and takes
+        OpenSSL down, can end the check with "double free or corruption"."""
+        self.closing = True
+        try:
+            socket.create_connection(('127.0.0.1', self.port), timeout=5).close()  # ends accept()
+        except OSError:
+            pass
+        self.threads[0].join(10)
         self.listener.close()
+        for conn in self.connections:
+            try:
+                conn.shutdown(socket.SHUT_RDWR)
+            except OSError:  # it is closed already
+                pass
+        for thread in self.threads:
+            thread.join(10)
 
 
 def make_folders(work, certificates):

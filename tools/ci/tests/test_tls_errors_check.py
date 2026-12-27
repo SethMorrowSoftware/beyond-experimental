@@ -144,6 +144,7 @@ class ServersTest(unittest.TestCase):
         _, certificate, after = next(x for x in tls_errors_check.SERVERS if x[0] == name)
         server = tls_errors_check.Server(name, certificate and self.certificates.make(certificate),
                                          self.certificates.key, after)
+        self.server = server
         self.addCleanup(server.close)
         ctx = ssl.create_default_context(cafile=self.certificates.path('ca.pem'))
         # (Python 3.13 asks for more of a certificate than the engine does)
@@ -190,6 +191,17 @@ class ServersTest(unittest.TestCase):
     def test_one_speaks_no_tls(self):
         with self.assertRaises(ssl.SSLError):
             self.connect('speaks-no-tls')
+
+    def test_its_threads_end_with_it(self):
+        """Also those that wait for a client: a thread that is in OpenSSL when Python
+        ends can end the check with "double free or corruption"."""
+        client = self.connect('good')
+        server = self.server
+        self.assertGreater(len(server.threads), 1)
+        self.assertTrue(all(x.is_alive() for x in server.threads))
+        server.close()
+        self.assertFalse(any(x.is_alive() for x in server.threads))
+        client.close()
 
     def test_one_breaks(self):
         with self.assertRaises(ssl.SSLCertVerificationError):
