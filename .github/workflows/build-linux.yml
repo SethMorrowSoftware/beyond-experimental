@@ -2376,10 +2376,10 @@ jobs:
       # the zip's README says (mod_cgi, mod_actions, AddHandler and Action
       # for .lc), each with the same pages: $_GET, $_POST, $_FILES,
       # cookies, headers, include and require, sessions, revDB with SQLite,
-      # revXML and revZip, and the errorMode; and the cookie requests under
-      # Valgrind, which must find no read outside memory (the engine read
-      # past the cookie header and, on Windows, now and then lost a session
-      # id's last character). The runner image has Apache; it and Valgrind
+      # revXML and revZip, and the errorMode; and some requests under
+      # Valgrind, which must report nothing (the engine read past the
+      # cookie header and, on Windows, now and then lost a session id's
+      # last character). The runner image has Apache; it and Valgrind
       # are installed if not, in a step of their own: while 0.2.8-dp.2 was
       # cut (19 Nov 2026), the runner's mirror sent them a few kilobytes a
       # second and the install took the check's 10 minutes.

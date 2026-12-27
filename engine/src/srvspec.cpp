@@ -419,7 +419,7 @@ static const char *url_execute_ftp_delete(void *p_state, CURL *p_curl)
 		{
 			sprintf(t_cmd_string, "%s %s", (t_is_folder ? "RMD" : "DELE"), t_file); 
 			t_command = curl_slist_append(t_command, t_cmd_string);
-			delete t_cmd_string;
+			delete[] t_cmd_string;
 		}
 	}
 	

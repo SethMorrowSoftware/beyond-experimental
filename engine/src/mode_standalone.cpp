@@ -231,7 +231,7 @@ bool MCStandaloneCapsuleCallback(void *p_self, const uint8_t *p_digest, MCCapsul
 		}
 		
 
-		delete t_redirect;
+		delete[] t_redirect;
 	}
 	break;
             

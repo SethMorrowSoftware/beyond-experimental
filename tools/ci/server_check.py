@@ -101,7 +101,9 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
+import memcheck_tests  # noqa: E402
 import package_server  # noqa: E402
 
 TIMEOUT = 60
@@ -1152,6 +1154,9 @@ MEMCHECK_COOKIES = ('LCSESSION=0123456789ABCDEF0123456789ABCDEF', 'one=abc; ', '
 # its data after an encoded CR LF, and four gigabytes past it after a "%"
 # with no hex digits
 MEMCHECK_QUERIES = ('a=' + '%0D%0A' * 200, 'a=ab%zzz', 'a=%0Aab%zzz&b=x%0D%0Ay')
+# and a form (srvcgi.cpp, cgi_compute_post_raw_var), whose bytes were not
+# given back as they were got
+MEMCHECK_FORMS = (b'p=ab%zzz',)
 
 
 def run_direct(transport, results, guarded=True):
@@ -1198,45 +1203,33 @@ def run_direct(transport, results, guarded=True):
 
 
 def memcheck_errors(stderr):
-    """The lines of Valgrind's report that name a read or write outside
-    memory, each with the two frames after it. (Only those: the 0.2.7
-    server engine also gives a "Mismatched free()" as it quits, on every
-    request, so Valgrind's error exit status says nothing here.)"""
-    lines = stderr.decode('utf-8', 'replace').splitlines()
-    out = []
-    for i, line in enumerate(lines):
-        if re.search(r'==\d+== Invalid (read|write)', line):
-            out.append(' / '.join(l.split('== ', 1)[-1].strip() for l in lines[i:i + 3]))
-    return out
+    """memcheck's reports in what the engine it ran wrote to its standard
+    error, each as its first line and the two frames after it."""
+    return [' / '.join(line.strip() for line in whole.splitlines()[:3])
+            for _, whole in memcheck_tests.memcheck_reports(stderr.decode('utf-8', 'replace'))]
 
 
 def run_memcheck(engine, www, valgrind, results):
-    """The engine's cookie parsing and URL decoding under memcheck: no
-    request may read or write outside its memory. The engine read one byte past the cookie
-    header, and the session id of a request came one character short
-    whenever that byte was a space (Windows, 8 Nov 2026); on Linux the
-    byte is rarely one, so the read itself is what is checked."""
-    where = 'memcheck'
+    """The engine's cookie parsing and URL decoding, and a form, under
+    memcheck: no request may give a report. The engine read one byte past the
+    cookie header, and the session id of a request came one character short
+    whenever that byte was a space (Windows, 8 Nov 2026); on Linux the byte is
+    rarely one, so the read itself is what is checked."""
+    requests = [('cookie %r' % cookie, request('cookies.lc', cookie=cookie), None) for cookie in MEMCHECK_COOKIES]
+    requests += [('query %.40r' % query, request('decode.lc', query=query), 'a') for query in MEMCHECK_QUERIES]
+    requests += [('form %.40r' % body, request('decode.lc', method='POST', body=body,
+                                               content_type='application/x-www-form-urlencoded'), 'p')
+                 for body in MEMCHECK_FORMS]
     transport = CgiTransport(engine, www, [valgrind, '-q'])
-    for cookie in MEMCHECK_COOKIES:
+    for name, req, field in requests:
         try:
-            r = transport.send(Request('cookies.lc', 'GET', '', b'', '', cookie))
+            r = transport.send(req)
         except (OSError, subprocess.SubprocessError) as e:
-            results.add(where, 'cookie %r' % cookie, False, str(e))
+            results.add('memcheck', name, False, str(e))
             continue
         errors = memcheck_errors(r.stderr)
-        results.add(where, 'cookie %r: no read or write outside memory' % cookie,
-                    r.status is not None and not errors,
-                    '; '.join(errors[:3]) or r.describe())
-    for query in MEMCHECK_QUERIES:
-        try:
-            r = transport.send(Request('decode.lc', 'GET', query, b'', '', ''))
-        except (OSError, subprocess.SubprocessError) as e:
-            results.add(where, 'query %.40r' % query, False, str(e))
-            continue
-        errors = memcheck_errors(r.stderr)
-        results.add(where, 'query %.40r: no read or write outside memory' % query,
-                    r.status is not None and r.field('a') is not None and not errors,
+        results.add('memcheck', '%s: no report of a memory error' % name,
+                    r.status is not None and (field is None or r.field(field) is not None) and not errors,
                     '; '.join(errors[:3]) or r.describe())
 
 
@@ -1653,7 +1646,7 @@ def main(argv=None):
     ap.add_argument('--platform', choices=list(package_server.PLATFORMS), default=None)
     ap.add_argument('--apache', choices=('auto', 'yes', 'no'), default='auto')
     ap.add_argument('--memcheck', choices=('auto', 'yes', 'no'), default='no',
-                    help='also run the cookie requests under Valgrind (Linux): yes fails without valgrind, '
+                    help='also run some requests under Valgrind (Linux): yes fails without valgrind, '
                          'auto skips them (default: no)')
     ap.add_argument('--work', help='folder to work in (default: a temporary one, removed after)')
     ap.add_argument('--log', help='write the log here too')

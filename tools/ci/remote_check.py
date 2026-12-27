@@ -12481,8 +12481,8 @@ def check_memcheck(engine, work, results, repo, valgrind, count, seed):
     """Fuzzed requests, then a session through a sign-in, a signed-in
     call and a sign-out (each of which ends one session and starts
     another inside one request), given to the engine under Valgrind's
-    memcheck: nothing may read or write outside its memory. Each request
-    is a whole engine start under Valgrind, some seconds."""
+    memcheck: it may report nothing. Each request is a whole engine start
+    under Valgrind, some seconds."""
     kit = remote_kit.make(os.path.join(work, 'kit-memcheck'), repo)
     page_with(kit, 'fuzz.lc', 'remoteSetOption "rateLimit", "0"', replace=(('remoteLimit "signIn", 5, 300\n', ''),))
     shutil.copyfile(USERS_APP, os.path.join(kit, 'private', 'users-app.livecodescript'))
@@ -12533,7 +12533,7 @@ def check_memcheck(engine, work, results, repo, valgrind, count, seed):
                 and c.get('result') is True and after not in (None, signed), '%s / %s / %s' % (a, b, c))
     results.add('memcheck: %d fuzzed requests (seed %d) and the session, each answered by the library'
                 % (count, seed + 1), not unanswered, '%d: %s' % (len(unanswered), unanswered[:3]))
-    results.add('memcheck: no read or write outside memory', not errors, '%d: %s' % (len(errors), errors[:3]))
+    results.add('memcheck: no report of a memory error', not errors, '%d: %s' % (len(errors), errors[:3]))
 
 
 APACHE_CONF = '''
