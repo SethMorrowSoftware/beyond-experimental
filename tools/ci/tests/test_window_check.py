@@ -156,6 +156,15 @@ class Compared(unittest.TestCase):
         other = line.replace('152', '153')
         self.assertEqual(wc.as_wanted([line], [other]), [other])
 
+    def test_the_colour_of_a_backdrop(self):
+        line = 'the window of : 1024x768 at 0,0, no shadow, its middle is 0,0,252'
+        self.assertEqual(wc.as_wanted([line], [line.replace('252', '248')]), [line])
+        for other in (line.replace('252', '240'), line.replace('1024', '1023')):
+            self.assertEqual(wc.as_wanted([line], [other]), [other])
+        # and it is written down once
+        comes = [[line.replace('252', shade)] for shade in ('252', '249', '251', '252')]
+        self.assertEqual(wc.recorded(lambda: comes.pop(0)), [line])
+
     def test_only_what_a_user_moves(self):
         given = []
         with mock.patch.object(wc, 'compared', lambda wanted, once, dragged: given.append(dragged)), \

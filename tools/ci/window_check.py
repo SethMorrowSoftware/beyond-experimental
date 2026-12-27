@@ -647,6 +647,8 @@ PLACE = re.compile(r'(?:(?<= at )|(?<=^moveStack\())-?\d+,-?\d+')
 # own way
 MIDDLE = re.compile(r'(?<=, its middle is )\d+,\d+,\d+')
 MIXED = 2
+# A Mac shows the colour of the backdrop, which has no name, a bit differently each time
+BACKDROP = 8
 NUMBER = re.compile(r'-?\d+')
 
 
@@ -661,9 +663,9 @@ def nears(line, dragged):
     if dragged:
         places = ','.join(PLACE.findall(line))
         return PLACE.sub('#', line), [int(n) for n in NUMBER.findall(places)], 1
-    if ', opacity ' in line:
+    if ', opacity ' in line or line.startswith('the window of : '):
         colours = ','.join(MIDDLE.findall(line))
-        return MIDDLE.sub('#', line), [int(n) for n in NUMBER.findall(colours)], MIXED
+        return MIDDLE.sub('#', line), [int(n) for n in NUMBER.findall(colours)], MIXED if ', opacity ' in line else BACKDROP
     return line, [], 0
 
 
@@ -694,7 +696,7 @@ def recorded(once):
     """What comes in as many times as that, each line that does not come every time marked"""
     out = once()
     for _ in range(TIMES - 1):
-        out = joined(out, once())
+        out = joined(out, as_wanted(out, once()))
     return out
 
 
