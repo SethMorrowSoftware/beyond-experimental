@@ -110,7 +110,13 @@ on TestGoBackAndForth
    TestAssertIs "back from the first is the last", __Go("back"), "three"
    go start
    TestAssertIs "start", the short name of this stack & comma & the short name of this card, tFirst
-   if tFirst is not (kStack & ",one") then go forth
+   -- (On a phone all test files run in one app, and the cards of the others come first)
+   repeat 1000 times
+      if the short name of this stack & comma & the short name of this card is kStack & ",one" then
+         exit repeat
+      end if
+      go forth
+   end repeat
    TestAssertIs "the first one of these tests", the short name of this card, "one"
    TestAssertIs "forth from there", __Go("forth"), "two"
    TestAssertIs "finish", __Go("finish"), "three"

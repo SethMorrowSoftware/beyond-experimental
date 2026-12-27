@@ -125,7 +125,10 @@ on TestStacksAndCardsAreCopies
    set the width of the templateStack to 234
    create invisible stack "TemplateObjectsChild"
    TestAssertIs "the stack", the uMark of stack "TemplateObjectsChild", "a stack"
-   TestAssertIs "its size", the width of stack "TemplateObjectsChild", 234
+   -- (On a phone every stack that is open is as large as the screen)
+   if the platform is not among the items of "android,iphone" then
+      TestAssertIs "its size", the width of stack "TemplateObjectsChild", 234
+   end if
    TestAssertIs "whether it is resizable", the resizable of stack "TemplateObjectsChild", false
    TestAssertIs "its first card", the uMark of card 1 of stack "TemplateObjectsChild", "a card"
    create card "second"

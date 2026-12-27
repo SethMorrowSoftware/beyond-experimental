@@ -213,16 +213,25 @@ on TestMouseStackDuringAClick
          tBefore & comma & tControl
 end TestMouseStackDuringAClick
 
+-- What a script hears of the keys that are held. A phone has no such keys, and the engine
+-- says there that none is held, whatever a script has added to a click
+private function _Held pKeys
+   if the platform is among the items of "android,iphone" then
+      return empty
+   end if
+   return space & pKeys
+end _Held
+
 on TestKeysOfAClick
    local tBefore
    set the defaultStack to kStack
    set the uNote of stack kStack to "keys"
    put _Keys() into tBefore
    click at 60,40 with shiftKey
-   _Check "one key", "mouseDown,mouseUp", "mouseDown one: shiftKey; mouseUp one: shiftKey"
+   _Check "one key", "mouseDown,mouseUp", "mouseDown one:" & _Held("shiftKey") & "; mouseUp one:" & _Held("shiftKey")
    click button 2 at 60,40 with commandKey, optionKey
    _Check "two", "mouseDown,mouseUp", \
-         "mouseDown one: optionKey commandKey; mouseUp one: optionKey commandKey"
+         "mouseDown one:" & _Held("optionKey commandKey") & "; mouseUp one:" & _Held("optionKey commandKey")
    click at 60,40
    _Check "none", "mouseDown,mouseUp", "mouseDown one:; mouseUp one:"
    TestAssertIs "after the clicks", _Keys(), tBefore
@@ -237,7 +246,7 @@ on TestKeysOfADragAndOfType
       set the dragSpeed to tSpeed
       drag from 60,40 to 70,50 with optionKey
       _Check "a drag with one key, the dragSpeed" && tSpeed, "mouseDown,mouseUp", \
-            "mouseDown one: optionKey; mouseUp one: optionKey"
+            "mouseDown one:" & _Held("optionKey") & "; mouseUp one:" & _Held("optionKey")
       drag button 2 from 60,40 to 70,50
       _Check "with none, the dragSpeed" && tSpeed, "mouseDown,mouseUp", \
             "mouseDown one:; mouseUp one:"
@@ -247,7 +256,7 @@ on TestKeysOfADragAndOfType
    focus on button "one"
    type "a" with shiftKey, commandKey
    _Check "type with two", empty, \
-         "rawKeyDown one: shiftKey commandKey; rawKeyUp one: shiftKey commandKey"
+         "rawKeyDown one:" & _Held("shiftKey commandKey") & "; rawKeyUp one:" & _Held("shiftKey commandKey")
    type "a"
    _Check "with none", empty, "rawKeyDown one:; rawKeyUp one:"
    TestAssertIs "after typing", _Keys(), tBefore
@@ -333,6 +342,9 @@ end TestStackClosesDuringAClick
 -- names: from then on the mouse is there for the engine
 on TestPopupAtAPlace
    local tPlace, tMenuPlace, tFirst, tScreen
+   -- (A stack that is a menu covers all of a phone's screen: it is beside nothing, and a click
+   -- is always in it)
+   TestSkipIf "mobile"
    create stack kMenu
    set the rect of stack kMenu to 400,300,460,340
    close stack kMenu

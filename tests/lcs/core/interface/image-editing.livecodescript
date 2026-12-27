@@ -577,9 +577,22 @@ on TestImageEditingLeftByUndoChanged
    end repeat
 end TestImageEditingLeftByUndoChanged
 
+-- (In several tests, as an emulated phone takes long over so many strokes)
 on TestImageEditingToolChosenByUndoChanged
+   _TestToolChosenByUndoChanged item 1 to 4 of kTools
+end TestImageEditingToolChosenByUndoChanged
+
+on TestImageEditingToolChosenByUndoChangedOfALine
+   _TestToolChosenByUndoChanged item 5 to 8 of kTools
+end TestImageEditingToolChosenByUndoChangedOfALine
+
+on TestImageEditingToolChosenByUndoChangedOfAPolygon
+   _TestToolChosenByUndoChanged item 9 to -1 of kTools
+end TestImageEditingToolChosenByUndoChangedOfAPolygon
+
+private command _TestToolChosenByUndoChanged pTools
    local tTool, tOther, tThen
-   repeat for each item tTool in kTools
+   repeat for each item tTool in pTools
       repeat for each item tOther in "browse,pointer,help," & kTools
          _BeginStroke tTool, "choose" && tOther && "tool"
          -- (The help tool gives way to the one before it as the button is let go)
@@ -592,11 +605,23 @@ on TestImageEditingToolChosenByUndoChanged
          _TestStillDraws "   and then an image can be drawn in"
       end repeat
    end repeat
-end TestImageEditingToolChosenByUndoChanged
+end _TestToolChosenByUndoChanged
 
 on TestImageEditingChangedByUndoChanged
+   _TestChangedByUndoChanged item 1 to 4 of kTools
+end TestImageEditingChangedByUndoChanged
+
+on TestImageEditingChangedByUndoChangedOfALine
+   _TestChangedByUndoChanged item 5 to 8 of kTools
+end TestImageEditingChangedByUndoChangedOfALine
+
+on TestImageEditingChangedByUndoChangedOfAPolygon
+   _TestChangedByUndoChanged item 9 to -1 of kTools
+end TestImageEditingChangedByUndoChangedOfAPolygon
+
+private command _TestChangedByUndoChanged pTools
    local tTool, tWhat
-   repeat for each item tTool in kTools
+   repeat for each item tTool in pTools
       repeat for each line tWhat in "set the width of image `Paper` to 30" & return & \
             "set the height of image `Paper` to 300" & return & \
             "set the rect of image `Paper` to 40,40,41,41" & return & \
@@ -613,7 +638,7 @@ on TestImageEditingChangedByUndoChanged
          _TestStillDraws "a stroke of the" && tTool && "tool can be drawn when undoChanged does:" && tWhat
       end repeat
    end repeat
-end TestImageEditingChangedByUndoChanged
+end _TestChangedByUndoChanged
 
 ----------------------------------------------------------------
 -- Polygons, which are begun with one press of the button and go on with others

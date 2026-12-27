@@ -195,6 +195,8 @@ on TestTheStackWithTheKeyboard
    TestSkipIfNot "ui"
    -- (The page that these tests run in has no menu bar, and its stacks do not get the keyboard)
    TestSkipIf "platform", "HTML5"
+   -- (A phone shows no menu bar, so none becomes the default one)
+   TestSkipIf "mobile"
    _MakeThree
    put _Bar(kOne) into tOne
    put _Bar(kTwo) into tTwo
@@ -261,6 +263,11 @@ on TestMenuKeys
    _GoAndWait kTwo, _Bar(kTwo)
    type "1" with commandKey
    TestAssertIs "the second stack's", _Logged(), "mouseDown barTwo, -; menuPick Shapes,First -"
+   -- (A phone shows no menu bar, so none has become the default one)
+   if the platform is among the items of "android,iphone" then
+      TestSkip "the default one's", "a phone has no menu bar"
+      exit TestMenuKeys
+   end if
    _GoAndWait kNone, empty
    type "1" with commandKey
    TestAssertIs "the default one's", _Logged(), "mouseDown barOne, -; menuPick File,First -"
@@ -336,6 +343,7 @@ end TestTheMenuObjectAfterAMenuIsLeft
 
 -- After a click on an item that is disabled the menu stays open
 on TestTheMenuObjectAfterAClickOnADisabledItem
+   local tTop
    TestSkipIfNot "ui"
    _MakeMenuButton "pulldown"
    -- (whether a click is outside the menu is asked with the place in the
@@ -349,7 +357,14 @@ on TestTheMenuObjectAfterAClickOnADisabledItem
    click at 60,90
    TestAssertIs "nothing was picked", _Logged(), empty
    TestAssertIs "the menu is still open", the menuObject, "button" && quote & "Pop" & quote
-   click at 60,110
+   -- (How high an item is depends on the font: each place below is still the second or, at
+   -- last, the third)
+   repeat with tTop = 110 to 200 step 6
+      click at 60,tTop
+      if the menuObject is empty then
+         exit repeat
+      end if
+   end repeat
    TestAssertIs "the pick of the next one", _Logged(), "Third,button" && quote & "Pop" & quote
    TestAssertIs "there is none now", the menuObject, empty
 end TestTheMenuObjectAfterAClickOnADisabledItem
@@ -459,10 +474,11 @@ private function _Menus
 end _Menus
 
 -- A menu opens beside another only while the mouse is in a stack. (A script cannot move the
--- mouse of a web page)
+-- mouse of a web page, and a phone has none)
 private command _PointerIn pStack
    local tEnd
    TestSkipIf "platform", "HTML5"
+   TestSkipIf "mobile"
    set the screenMouseLoc to globalLoc("290,180")
    put the milliseconds + 5000 into tEnd
    repeat until the mouseStack is pStack or the milliseconds > tEnd

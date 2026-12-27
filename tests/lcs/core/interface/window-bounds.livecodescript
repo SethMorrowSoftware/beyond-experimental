@@ -39,8 +39,9 @@ on TestTeardown
 end TestTeardown
 
 on TestWindowBoundingRectAtTheStart
-   if the environment is "server" or the environment is "command line" or the platform is "HTML5" then
-      TestAssertIs "without a screen, and in a web page, it is empty", sBounds, "0,0,0,0"
+   if the environment is "server" or the environment is "command line" or \
+         the platform is among the items of "HTML5,android,iphone" then
+      TestAssertIs "without a screen, in a web page and on a phone it is empty", sBounds, "0,0,0,0"
    else
       TestAssert "with one it is a part of it", item 3 of sBounds > item 1 of sBounds and \
             item 4 of sBounds > item 2 of sBounds and \

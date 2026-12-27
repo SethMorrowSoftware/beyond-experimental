@@ -88,8 +88,11 @@ on TestMagnifyShowsAPart
    set the magnify of image "one" of card 1 of stack kStack to true
    TestAssert "a script can have it magnified", _Magnify("one")
    TestAssert "   which opens Magnify", _IsOpen()
-   TestAssertIs "   that shows 32 of its pixels across", the width of stack "Magnify", 32 * 8
-   TestAssertIs "   and 32 down", the height of stack "Magnify", 32 * 8
+   -- (On a phone every stack is as large as the screen)
+   if the platform is not among the items of "android,iphone" then
+      TestAssertIs "   that shows 32 of its pixels across", the width of stack "Magnify", 32 * 8
+      TestAssertIs "   and 32 down", the height of stack "Magnify", 32 * 8
+   end if
    TestAssertIs "   and can be as wide as shows all", the maxWidth of stack "Magnify", 100 * 8
    TestAssertIs "   and as high", the maxHeight of stack "Magnify", 60 * 8
 end TestMagnifyShowsAPart
@@ -147,6 +150,8 @@ end _ColorAt
 
 on TestMagnifyShowsThePixels
    local tPixels, tX
+   -- (On a phone Magnify is as large as the screen, and shows more of the image)
+   TestSkipIf "mobile"
    _Prepare
    set the magnify of image "one" of card 1 of stack kStack to true
    -- The middle of the image: 34 to 66 across, so what is blue begins 16

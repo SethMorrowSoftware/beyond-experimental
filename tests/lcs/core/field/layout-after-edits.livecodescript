@@ -23,7 +23,7 @@ to it, every line and every letter must be where they are in a field that got th
 same text at once, and the screen must show what it shows when all of the window is
 drawn again.
 
-TestEditsLaidOut and TestEditsDrawn do many different things to a field, by chance
+TestEditsLaidOut and the four like TestEditsDrawn do many different things to a field, by chance
 but the same in every run, and look at it after each. The other tests are the faults
 that this has found. All of them are in LiveCode 9.6.3 too.
 */
@@ -356,10 +356,27 @@ on TestEditsLaidOut
    TestDiagnostic tEdits && "edits"
 end TestEditsLaidOut
 
+-- (In several tests, as an emulated phone takes long over so many pictures of its screen)
 on TestEditsDrawn
+   _TestEditsDrawn 1, 6
+end TestEditsDrawn
+
+on TestOtherEditsDrawn
+   _TestEditsDrawn 7, 12
+end TestOtherEditsDrawn
+
+on TestMoreEditsDrawn
+   _TestEditsDrawn 13, 18
+end TestMoreEditsDrawn
+
+on TestStillMoreEditsDrawn
+   _TestEditsDrawn 19, 24
+end TestStillMoreEditsDrawn
+
+private command _TestEditsDrawn pFrom, pTo
    local tEdit, tEdits, tGood, tFrom, tTo
    TestSkipIfNot "ui"
-   repeat with tSeed = 1 to 24
+   repeat with tSeed = pFrom to pTo
       _ShowField
       set the randomSeed to tSeed * 7919
       put true into tGood
@@ -382,7 +399,7 @@ on TestEditsDrawn
       TestAssert "after every edit the screen shows what it should, field" && tSeed, tGood
    end repeat
    TestDiagnostic tEdits && "edits"
-end TestEditsDrawn
+end _TestEditsDrawn
 
 -- The vertical lines of a grid are those of the field only below its text. A field that
 -- is full has none of them, and an edit drew them on it all the same: above its first
