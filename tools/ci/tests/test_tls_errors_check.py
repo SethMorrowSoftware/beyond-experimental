@@ -116,17 +116,20 @@ class EvaluateTest(unittest.TestCase):
 
     def test_the_time_of_a_process(self):
         busy = subprocess.Popen([sys.executable, '-c', 'while True: pass'])
-        idle = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
+        idle = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(100)'])
         try:
             time.sleep(1)
             before = [tls_errors_check.processor_time(x) for x in (busy, idle)]
-            time.sleep(1)
+            # (A computer with much to do gives the busy one little)
+            deadline = time.monotonic() + 60
+            while tls_errors_check.processor_time(busy) - before[0] < 0.5 and time.monotonic() < deadline:
+                time.sleep(0.1)
             used = [tls_errors_check.processor_time(x) - y for x, y in zip((busy, idle), before)]
         finally:
             for process in (busy, idle):
                 process.kill()
                 process.wait()
-        self.assertGreater(used[0], 0.1)
+        self.assertGreaterEqual(used[0], 0.5)
         self.assertLess(used[1], 0.1)
 
 
