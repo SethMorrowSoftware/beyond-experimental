@@ -24,6 +24,10 @@ One clip plays at a time, for the stack that was the default one when it
 began. Where there is nothing to play a sound on, a clip is done as soon as it
 has begun, and playStopped comes when it would have ended: the tests that need
 one that plays skip what they test there.
+
+On a Mac playStopped never comes, as in LiveCode 9.6.3: the system tells
+the engine that the sound has finished, or that "play stop" has stopped it, and
+no clip plays any more when the message is to be sent.
 */
 
 constant kOne = "Playing one"
@@ -130,12 +134,27 @@ private function _CanPlay
    return tCanPlay
 end _CanPlay
 
+-- Whether a stack hears that a clip has stopped
+private function _CanHear
+   return the platform is not "MacOS"
+end _CanHear
+
+-- What is to be heard: pText where a stack hears it
+private function _Told pText
+   if _CanHear() then return pText
+   return empty
+end _Told
+
 -- What has been heard once there is something, for pSeconds at most
 private function _HeardWithin pSeconds
    local tEnd
    put the milliseconds + pSeconds * 1000 into tEnd
    repeat until gPlayingLog is not empty or the milliseconds > tEnd
       wait 10 milliseconds with messages
+      if the sound is "done" and not _CanHear() then
+         wait 200 milliseconds with messages
+         exit repeat
+      end if
    end repeat
    return _Heard()
 end _HeardWithin
@@ -144,7 +163,7 @@ on TestAClipEnds
    set the defaultStack to kOne
    TestAssertIs "none plays", the sound, "done"
    play audioClip "first"
-   TestAssertIs "its stack hears that it has stopped", _HeardWithin(10), kOne & ": first"
+   TestAssertIs "its stack hears that it has stopped", _HeardWithin(10), _Told(kOne & ": first")
    TestAssertIs "it plays no more", the sound, "done"
    wait 100 milliseconds with messages
    TestAssertIs "it has stopped once", _Heard(), empty
@@ -160,10 +179,10 @@ on TestTheClipThatPlays
    TestAssertIs "it plays", the sound, _Playing("first")
    TestAssertIs "it plays: nothing has stopped", _Heard(), empty
    play audioClip "second"
-   TestAssertIs "another stops it", _Heard(), kOne & ": first"
+   TestAssertIs "another stops it", _Heard(), _Told(kOne & ": first")
    TestAssertIs "another plays", the sound, _Playing("second")
    play stop
-   TestAssertIs "play stop stops it", _Heard(), kOne & ": second"
+   TestAssertIs "play stop stops it", _Heard(), _Told(kOne & ": second")
    TestAssertIs "play stop: none plays", the sound, "done"
    play stop
    TestAssertIs "play stop with none that plays", _Heard(), empty
@@ -173,6 +192,10 @@ end TestTheClipThatPlays
 
 on TestTheStackThatHearsOfIt
    set the defaultStack to kOne
+   if not _CanHear() then
+      TestSkip "the stack that hears of it", "no stack hears of it here"
+      exit TestTheStackThatHearsOfIt
+   end if
    if not _CanPlay() then
       TestSkip "the stack that hears of it", "there is nothing to play a sound on"
       exit TestTheStackThatHearsOfIt
@@ -182,12 +205,12 @@ on TestTheStackThatHearsOfIt
    set the defaultStack to kOne
    TestAssertIs "it plays", the sound, _Playing("first")
    play stop
-   TestAssertIs "it is the default stack of when it began", _Heard(), kTwo & ": first"
+   TestAssertIs "it is the default stack of when it began", _Heard(), _Told(kTwo & ": first")
    play audioClip "third" of stack kTwo
    play audioClip "first"
-   TestAssertIs "also when another stops it", _Heard(), kOne & ": third"
+   TestAssertIs "also when another stops it", _Heard(), _Told(kOne & ": third")
    play stop
-   TestAssertIs "and the next has its own", _Heard(), kOne & ": first"
+   TestAssertIs "and the next has its own", _Heard(), _Told(kOne & ": first")
 end TestTheStackThatHearsOfIt
 
 on TestALoopingClip
@@ -201,17 +224,21 @@ on TestALoopingClip
    TestAssertIs "it goes on", the sound, _Playing("first")
    TestAssertIs "it goes on: it has not stopped", _Heard(), empty
    play audioClip "second"
-   TestAssertIs "another stops it", _Heard(), kOne & ": first"
-   TestAssertIs "the other ends", _HeardWithin(10), kOne & ": second"
+   TestAssertIs "another stops it", _Heard(), _Told(kOne & ": first")
+   TestAssertIs "the other ends", _HeardWithin(10), _Told(kOne & ": second")
 end TestALoopingClip
 
 on TestAStoppedClipIsDeletedByItsStack
    local tCanPlay
    set the defaultStack to kOne
+   if not _CanHear() then
+      TestSkip "a stopped clip that its stack deletes", "no stack hears of it here"
+      exit TestAStoppedClipIsDeletedByItsStack
+   end if
    put _CanPlay() into tCanPlay
    _WhenStopped kOne, "delete audioClip pClip"
    play audioClip "first"
-   TestAssertIs "it ends", _HeardWithin(10), kOne & ": first"
+   TestAssertIs "it ends", _HeardWithin(10), _Told(kOne & ": first")
    TestAssertIs "it ends: the clips that are left", the number of audioClips of stack kOne, 1
    if not tCanPlay then
       TestSkip "a stopped clip that its stack deletes", "there is nothing to play a sound on"
@@ -221,20 +248,24 @@ on TestAStoppedClipIsDeletedByItsStack
    _MakeClip kOne, "first"
    play audioClip "first"
    play stop
-   TestAssertIs "play stop", _Heard(), kOne & ": first"
+   TestAssertIs "play stop", _Heard(), _Told(kOne & ": first")
    TestAssertIs "play stop: the clips that are left", the number of audioClips of stack kOne, 1
    TestAssertIs "play stop: none plays", the sound, "done"
    
    _MakeClip kOne, "first"
    play audioClip "first"
    play audioClip "second"
-   TestAssertIs "another plays", _Heard(), kOne & ": first"
+   TestAssertIs "another plays", _Heard(), _Told(kOne & ": first")
    TestAssertIs "another plays: the clips that are left", the number of audioClips of stack kOne, 1
    TestAssertIs "another plays: it is the other", the sound, _Playing("second")
 end TestAStoppedClipIsDeletedByItsStack
 
 on TestTheNextClipFromPlayStopped
    set the defaultStack to kOne
+   if not _CanHear() then
+      TestSkip "a clip that is played when another has stopped", "no stack hears of it here"
+      exit TestTheNextClipFromPlayStopped
+   end if
    if not _CanPlay() then
       TestSkip "a clip that is played when another has stopped", "there is nothing to play a sound on"
       exit TestTheNextClipFromPlayStopped
@@ -242,9 +273,9 @@ on TestTheNextClipFromPlayStopped
    _WhenStopped kOne, "if pClip is" && quote & "first" & quote && "then play audioClip" && quote & "second" & quote
    play audioClip "first"
    play stop
-   TestAssertIs "the first has stopped", _Heard(), kOne & ": first"
+   TestAssertIs "the first has stopped", _Heard(), _Told(kOne & ": first")
    TestAssertIs "the next one plays", the sound, _Playing("second")
-   TestAssertIs "the next one ends", _HeardWithin(10), kOne & ": second"
+   TestAssertIs "the next one ends", _HeardWithin(10), _Told(kOne & ": second")
 end TestTheNextClipFromPlayStopped
 
 on TestAClipIsDeletedWhileItPlays
@@ -261,7 +292,7 @@ on TestAClipIsDeletedWhileItPlays
    TestAssertIs "nobody hears of it", _Heard(), empty
    play audioClip "second"
    TestAssertIs "the next one plays", the sound, _Playing("second")
-   TestAssertIs "the next one ends", _HeardWithin(10), kOne & ": second"
+   TestAssertIs "the next one ends", _HeardWithin(10), _Told(kOne & ": second")
 end TestAClipIsDeletedWhileItPlays
 
 -- The stack that a deleted clip had played for was still told of the next clip's
@@ -280,7 +311,7 @@ on TestAStackIsDeletedAfterTheClipItHeardOf
    wait 20 milliseconds with messages
    play audioClip "third"
    TestAssertIs "the next one plays", the sound, _Playing("third")
-   TestAssertIs "its own stack hears of its end", _HeardWithin(10), kTwo & ": third"
+   TestAssertIs "its own stack hears of its end", _HeardWithin(10), _Told(kTwo & ": third")
    TestAssertIs "none plays", the sound, "done"
 end TestAStackIsDeletedAfterTheClipItHeardOf
 
@@ -295,7 +326,7 @@ on TestAStackIsDeletedWhileItsClipPlays
    wait 20 milliseconds with messages
    TestAssertIs "none plays", the sound, "done"
    play audioClip "first"
-   TestAssertIs "the next one ends", _HeardWithin(10), kOne & ": first"
+   TestAssertIs "the next one ends", _HeardWithin(10), _Told(kOne & ": first")
 end TestAStackIsDeletedWhileItsClipPlays
 
 -- The clip before stops first, and the stack that hears of it deletes the one
@@ -303,6 +334,10 @@ end TestAStackIsDeletedWhileItsClipPlays
 on TestTheStackOfTheNextClipIsDeleted
    local tResult
    set the defaultStack to kOne
+   if not _CanHear() then
+      TestSkip "a stack that is deleted before its clip plays", "no stack hears of it here"
+      exit TestTheStackOfTheNextClipIsDeleted
+   end if
    if not _CanPlay() then
       TestSkip "a stack that is deleted before its clip plays", "there is nothing to play a sound on"
       exit TestTheStackOfTheNextClipIsDeleted
@@ -312,12 +347,12 @@ on TestTheStackOfTheNextClipIsDeleted
    play audioClip "first"
    play audioClip kNoFile of stack kTwo
    put the result into tResult
-   TestAssertIs "it hears of the clip before", _Heard(), kOne & ": first"
+   TestAssertIs "it hears of the clip before", _Heard(), _Told(kOne & ": first")
    TestAssert "the other stack is gone", there is no stack kTwo
    TestAssertIs "its clip is not found", tResult, "no data in audioClip"
    TestAssertIs "none plays", the sound, "done"
    play audioClip "second"
-   TestAssertIs "the next one ends", _HeardWithin(10), kOne & ": second"
+   TestAssertIs "the next one ends", _HeardWithin(10), _Told(kOne & ": second")
 end TestTheStackOfTheNextClipIsDeleted
 
 -- The clip plays for the default stack then, whichever that is
@@ -333,7 +368,7 @@ on TestTheStackThatHearsOfItIsDeleted
    delete stack kTwo
    wait 20 milliseconds with messages
    TestAssertIs "it goes on", the sound, _Playing("first")
-   TestAssertIs "another stack hears of its end", _HeardWithin(10), kOne & ": first"
+   TestAssertIs "another stack hears of its end", _HeardWithin(10), _Told(kOne & ": first")
    TestAssertIs "it has ended", the sound, "done"
 end TestTheStackThatHearsOfItIsDeleted
 
@@ -346,7 +381,7 @@ on TestAFile
    play audioClip tPath
    put there is an audioClip tName into tThere
    TestAssertIs "it is in no stack", the number of audioClips of stack kOne, 2
-   TestAssertIs "its end has its name", _HeardWithin(10), kOne & ":" && tName
+   TestAssertIs "its end has its name", _HeardWithin(10), _Told(kOne & ":" && tName)
    TestAssert "and it is gone then", there is no audioClip tName
    if not _CanPlay() then
       TestSkip "a file that plays", "there is nothing to play a sound on"
@@ -355,7 +390,7 @@ on TestAFile
       play audioClip tPath
       TestAssertIs "it plays", the sound, _Playing(tName)
       play stop
-      TestAssertIs "play stop stops it", _Heard(), kOne & ":" && tName
+      TestAssertIs "play stop stops it", _Heard(), _Told(kOne & ":" && tName)
       TestAssert "play stop: it is gone", there is no audioClip tName
    end if
    delete file tPath

@@ -293,7 +293,7 @@ private function _AnyEdit
          return "undo"
       case 37
          return "select after" && tChar & return & "set the textStyle of the selectedChunk to" && _AnyOf("bold,italic") & return & \
-               "type" && any item of ("numToChar(8),numToChar(255),numToChar(13)," & _Quoted("q"))
+               "type" && any item of ("numToChar(8),numToCodepoint(255),numToChar(13)," & _Quoted("q"))
       case 38
          return "select" && tLine & return & "type numToChar(8)"
       case 39
@@ -413,7 +413,7 @@ on TestStyleWithNothingToDelete
 
    select after field "Text"
    set the textStyle of the selectedChunk to "bold"
-   type numToChar(255)
+   type numToCodepoint(255)
    TestAssert "the delete key at the end", _IsAsFresh()
    TestAssertIs "all of the text is there", the text of field "Text", replaceText(kText, "\|", return)
 
