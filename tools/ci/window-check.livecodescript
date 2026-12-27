@@ -146,11 +146,18 @@ on windowCheckMany pCount
       wait tNumber mod 7 * 5 milliseconds with messages
    end repeat
    wait 500 milliseconds with messages
-   put 0 into tRight
+   -- (a window manager with much to do takes longer until each has its place)
+   repeat 60 times
+      put 0 into tRight
+      repeat with tNumber = 1 to pCount
+         if the rect of stack ("Many" & tNumber) is "200,150,500,350" then
+            add 1 to tRight
+         end if
+      end repeat
+      if tRight is pCount then exit repeat
+      wait 50 milliseconds with messages
+   end repeat
    repeat with tNumber = 1 to pCount
-      if the rect of stack ("Many" & tNumber) is "200,150,500,350" then
-         add 1 to tRight
-      end if
       delete stack ("Many" & tNumber)
    end repeat
    unlock messages
@@ -223,6 +230,22 @@ on windowCheckLook
       put tNow into sSeen["all"]
    end if
 end windowCheckLook
+
+-- How many windows there should be on the screen, as far as a script knows
+function windowCheckWindows
+   local tStack, tCount
+   put 0 into tCount
+   repeat for each item tStack in kStacks
+      if there is no stack tStack then next repeat
+      if the mode of stack tStack is not 0 and the visible of stack tStack and not the iconic of stack tStack then
+         add 1 to tCount
+      end if
+   end repeat
+   if the backdrop is not "none" then
+      add 1 to tCount
+   end if
+   return tCount
+end windowCheckWindows
 
 private function openOnes
    local tLine, tOut

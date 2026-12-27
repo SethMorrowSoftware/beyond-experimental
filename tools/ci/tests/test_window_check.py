@@ -178,10 +178,14 @@ class StandIn(wc.Windows):
         self.script = list(script)
         self.told = []
         self.did = []
+        # How many windows a script knows of
+        self.known = 0
         self.seen, self.order = {}, None
 
     def do(self, script):
         self.did.append(script)
+        if script == 'say windowCheckWindows()':
+            return '%d\n' % self.known
         return '\n'.join(self.script) if script == 'say windowCheckGot()' else ''
 
     def tell(self, lines, meanwhile=lambda: None):
@@ -212,6 +216,25 @@ class Looks(unittest.TestCase):
         self.assertEqual(self.look(stand_in), ['the window of Main: is gone', 'the window of Other: is gone',
                                                'on the screen, from the front: nothing'])
 
+    def test_a_window_that_comes_back_slowly(self):
+        class Slow(StandIn):
+            """It is there when this has been asked as often"""
+            after = 5
+
+            def windows(self):
+                self.after -= 1
+                return self.shown if self.after < 0 else []
+        stand_in = Slow(window())
+        stand_in.known = 1
+        self.assertEqual(self.look(stand_in)[-1], 'on the screen, from the front: Main')
+        # (settled again, with it)
+        self.assertGreater(stand_in.did.count('windowCheckSettle'), 1)
+        # one that the program itself has hidden never comes
+        stand_in = StandIn(window())
+        stand_in.known = 2
+        self.assertEqual(self.look(stand_in)[-1], 'on the screen, from the front: Main')
+        self.assertEqual(stand_in.did.count('windowCheckSettle'), 10)
+
     def test_windows_that_never_rest(self):
         class Moves(StandIn):
             def windows(self):
@@ -223,7 +246,8 @@ class Looks(unittest.TestCase):
     def test_a_scenario(self):
         stand_in = StandIn()
         shown = [window()]
-        stand_in.do = lambda script: stand_in.shown.extend(shown) if script == 'go' else ''
+        does = stand_in.do
+        stand_in.do = lambda script: stand_in.shown.extend(shown) if script == 'go' else does(script)
         with mock.patch.object(wc.time, 'sleep'):
             self.assertEqual(stand_in.scenario(['do go', 'look', 'look']), [
                 'the window of Main: 300x200 at 200,150, normal', 'on the screen, from the front: Main', '--',

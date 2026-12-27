@@ -161,7 +161,7 @@ class StandIn(sc.Screens):
 
     def do(self, script):
         self.happened.append(script)
-        return ''
+        return '0' if script == 'say windowCheckWindows()' else ''
 
     def tell(self, lines):
         self.happened += lines

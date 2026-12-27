@@ -489,10 +489,21 @@ class Windows(Input):
         self.do('windowCheckSettle\nget windowCheckGot()')
         self.seen, self.order = {}, None
 
+    def settled(self):
+        """The windows once nothing happens any more, and once all are there that a script
+        knows of. (A window manager with much to do takes a moment to show one again that
+        was full screen. One that the program itself has hidden does not come)"""
+        for _ in range(10):
+            self.do('windowCheckSettle')
+            windows = self.still()
+            if len(windows) >= int(self.do('say windowCheckWindows()')):
+                break
+            time.sleep(0.1)
+        return windows
+
     def look(self):
         """What is different from the last time: on the screen, and for a script"""
-        self.do('windowCheckSettle')
-        windows = self.still()
+        windows = self.settled()
         self.do('windowCheckLook')
         out = self.got()
         now = {window['name']: about(window) for window in windows}
