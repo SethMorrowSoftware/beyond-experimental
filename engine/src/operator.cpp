@@ -27,13 +27,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "scriptpt.h"
 
-#include "chunk.h"
 #include "operator.h"
 
 #include "exec-array.h"
 #include "exec-datetime.h"
-#include "exec-files.h"
-#include "exec-interface-functions.h"
 #include "exec-logic.h"
 #include "exec-math.h"
 #include "exec-pasteboard.h"
@@ -1230,101 +1227,6 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     }
 
     if (!ctxt . HasError())
-        MCExecValueTraits<bool>::set(r_value, t_result);
-}
-
-MCThere::~MCThere()
-{
-	delete object;
-}
-
-Parse_stat MCThere::parse(MCScriptPoint &sp, Boolean the)
-{
-	Symbol_type type;
-	const LT *te;
-
-	initpoint(sp);
-	if (sp.skip_token(SP_FACTOR, TT_BINOP, O_IS) != PS_NORMAL)
-	{
-		sp.adderror(PE_THERE_NOIS);
-		return PS_ERROR;
-	}
-	if (sp.skip_token(SP_FACTOR, TT_UNOP, O_NOT) == PS_NORMAL)
-		form = IT_NOT;
-	sp.skip_token(SP_VALIDATION, TT_UNDEFINED, IV_UNDEFINED);
-	if (sp.next(type) != PS_NORMAL)
-	{
-		sp.adderror(PE_THERE_NOOBJECT);
-		return PS_ERROR;
-	}
-	if (sp.lookup(SP_THERE, te) != PS_NORMAL)
-	{
-		sp.backup();
-		object = new (nothrow) MCChunk(False);
-		if (object->parse(sp, False) != PS_NORMAL)
-		{
-			sp.adderror(PE_THERE_NOOBJECT);
-			return PS_ERROR;
-		}
-		right = new (nothrow) MCExpression(); // satisfy check in scriptpt.parse
-	}
-	else
-	{
-		mode = (There_mode)te->which;
-		if (sp.parseexp(True, False, &right) != PS_NORMAL)
-		{
-			sp.adderror(PE_THERE_BADFILE);
-			return PS_ERROR;
-		}
-	}
-	return PS_BREAK;
-}
-
-void MCThere::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
-{
-	bool t_result;
-
-	if (object == NULL)
-	{
-        MCAutoStringRef t_string;
-
-        if (!ctxt . EvalExprAsStringRef(right, EE_THERE_BADSOURCE, &t_string))
-            return;
-
-		switch (mode)
-		{
-		case TM_PROCESS:
-			if (form == IT_NORMAL)
-				MCFilesEvalThereIsAProcess(ctxt, *t_string, t_result);
-			else
-				MCFilesEvalThereIsNotAProcess(ctxt, *t_string, t_result);
-			break;
-		case TM_FILE:
-			if (form == IT_NORMAL)
-				MCFilesEvalThereIsAFile(ctxt, *t_string, t_result);
-			else
-				MCFilesEvalThereIsNotAFile(ctxt, *t_string, t_result);
-			break;
-        // AL-2014-10-02: [[ Bug 13579 ]] Default behavior is to check if there is a folder.
-        // In particular, this is the codepath for 'there is a url' for some reason.
-		case TM_DIRECTORY:
-        default:
-			if (form == IT_NORMAL)
-				MCFilesEvalThereIsAFolder(ctxt, *t_string, t_result);
-			else
-				MCFilesEvalThereIsNotAFolder(ctxt, *t_string, t_result);
-			break;
-		}
-	}
-	else
-	{
-		if (form == IT_NORMAL)
-			MCInterfaceEvalThereIsAnObject(ctxt, object, t_result);
-		else
-			MCInterfaceEvalThereIsNotAnObject(ctxt, object, t_result);
-	}
-
-    if (!ctxt.HasError())
         MCExecValueTraits<bool>::set(r_value, t_result);
 }
 

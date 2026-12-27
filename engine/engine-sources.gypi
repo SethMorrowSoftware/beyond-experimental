@@ -99,6 +99,7 @@
 			'src/scriptdebugger.h',
 			'src/scriptresult.h',
 			'src/statemnt.h',
+			'src/thereis.h',
 			'src/variable.h',
 			'src/visual.h',
 			'src/answer.cpp',
@@ -142,6 +143,7 @@
 			'src/scriptcontexts.cpp',
 			'src/scriptresult.cpp',
 			'src/statemnt.cpp',
+			'src/thereis.cpp',
 			'src/variable.cpp',
 			'src/visual.cpp',
 			

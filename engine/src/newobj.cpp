@@ -29,6 +29,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "keywords.h"
 #include "funcs.h"
 #include "operator.h"
+#include "thereis.h"
 #include "newobj.h"
 #include "answer.h"
 #include "ask.h"
