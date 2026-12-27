@@ -449,9 +449,10 @@ of stack that they can tell apart.
 
 **The tests** have a second program again, which looks at the windows from outside and
 moves, sizes, minimizes and closes them as a person does (`tools/ci/window_check.py`,
-115 things that a person or a script does, on Linux with each of three window managers
-and with none). What a script and a person get is in `tools/ci/window-check`, and the
-released 0.2.9 wrote it first. C++ tests have the styles and the requests
+116 things that a person or a script does, on Linux with each of three window managers,
+with none, and in a Wayland session as GNOME has it). What a script and a person get is
+in `tools/ci/window-check`, and the released 0.2.9 wrote it first. C++ tests have the
+styles and the requests
 (`test_desktop_stack.cpp`), and `tests/lcs/core/interface/stack-windows` has what a
 script sees. Fixed are:
 
@@ -463,7 +464,8 @@ script sees. Fixed are:
 * Linux: the engine took each answer of the window manager for where the window is, and
   that is some milliseconds old. A stack that was moved or sized in small steps ended at
   an earlier one, and one that opened was at 0,0 for a moment, or for good when it had no
-  title bar.
+  title bar. In a Wayland session none to four of 20 new stacks had the rect that a
+  script gave them, and all of them have it now.
 * Windows: a stack that a script made translucent jumped to another place and size on a
   screen that scales, and did not stay one that the mouse goes through; and a stack could
   not be given its own effective rect.
