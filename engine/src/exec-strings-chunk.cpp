@@ -27,11 +27,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 
 #include "mcerror.h"
-#include "globals.h"
 
 #include "scriptpt.h"
 #include "util.h"
-#include "chunk.h"
 
 #include "exec-strings.h"
 
@@ -801,6 +799,38 @@ bool MCTextChunkIterator_Tokenized::Next()
     return t_found;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+
+MCChunkType MCChunkTypeFromChunkTerm(Chunk_term p_chunk_term)
+{
+    switch (p_chunk_term)
+    {
+        case CT_LINE:
+            return kMCChunkTypeLine;
+        case CT_PARAGRAPH:
+            return kMCChunkTypeParagraph;
+        case CT_SENTENCE:
+            return kMCChunkTypeSentence;
+        case CT_ITEM:
+            return kMCChunkTypeItem;
+        case CT_TRUEWORD:
+            return kMCChunkTypeTrueWord;
+        case CT_WORD:
+            return kMCChunkTypeWord;
+        case CT_TOKEN:
+            return kMCChunkTypeToken;
+        case CT_CHARACTER:
+            return kMCChunkTypeCharacter;
+        case CT_CODEPOINT:
+            return kMCChunkTypeCodepoint;
+        case CT_CODEUNIT:
+            return kMCChunkTypeCodeunit;
+        case CT_BYTE:
+            return kMCChunkTypeByte;
+        default:
+            MCUnreachableReturn(kMCChunkTypeLine);
+    }
+}
 
 MCTextChunkIterator *MCStringsTextChunkIteratorCreate(MCExecContext& ctxt, MCStringRef p_text, Chunk_term p_chunk_type)
 {
