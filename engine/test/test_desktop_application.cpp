@@ -33,6 +33,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "scrolbar.h"
 #include "stacklst.h"
 #include "util.h"
+#include "variable.h"
 
 extern void MCPlatformHandleSystemAppearanceChanged(void);
 #if defined(_MAC_DESKTOP)
@@ -102,6 +103,9 @@ protected:
 		EngineWithObjects::SetUp();
 		m_message = MCM_system_appearance_changed;
 		MCM_system_appearance_changed = MCNAME("systemAppearanceChanged");
+		// (a Mac sets a script's result aside while it draws)
+		m_result = MCresult;
+		ASSERT_TRUE(MCVariable::createwithname(MCNAME("result"), MCresult));
 		MCstacks = new MCStacklist(true);
 		for (OpenStack *&t_stack : m_stacks)
 		{
@@ -125,6 +129,8 @@ protected:
 		delete MCstacks;
 		MCstacks = nil;
 		MCM_system_appearance_changed = m_message;
+		delete MCresult;
+		MCresult = m_result;
 		EngineWithObjects::TearDown();
 	}
 
@@ -142,6 +148,7 @@ protected:
 
 private:
 	MCNameRef m_message;
+	MCVariable *m_result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
