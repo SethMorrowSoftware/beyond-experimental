@@ -1,1 +1,0 @@
-- Linux: an app that opens and deletes windows and quits as it starts no longer crashes at its very end (oxt-beyond/beyond-experimental-dev#27)
