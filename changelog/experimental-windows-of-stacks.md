@@ -2,7 +2,7 @@
 - A stack whose rect, size or place a script sets while it fills the screen (`fullscreen` without a `fullscreenMode`) gets the rect back that it had before full screen, as the dictionary says. It stayed as large as the screen, and was saved like that (oxt-beyond/beyond-experimental-dev#36)
 - `popup stack ... at` puts the menu at that place of the stack whose object opens it while the mouse is over none of the program's stacks. It came up where the mouse was (oxt-beyond/beyond-experimental-dev#36)
 - `the effective rect` of a stack is right while the screen is locked, with a `scaleFactor` and in full screen too (oxt-beyond/beyond-experimental-dev#36)
-- A stack whose `decorations`, `resizable`, `windowShape` or `fullscreen` changes while it is closed opens with the window for that. It could open with the old one (oxt-beyond/beyond-experimental-dev#36)
+- A stack whose `decorations`, `resizable`, `windowShape` or `fullscreen` changes while it is closed opens with the window for that. It could open with the old one. On a Mac that is so for `ignoreMouseEvents`, too (oxt-beyond/beyond-experimental-dev#36)
 - Windows: `blendLevel` leaves an open stack where it is, with a `scaleFactor` and on a screen that is set to 125% or 150%. It jumped to another place and size (oxt-beyond/beyond-experimental-dev#36)
 - Windows: a stack can be given its own effective rect. Its window stayed as it was (oxt-beyond/beyond-experimental-dev#36)
 - Windows: clicks go through a stack with `ignoreMouseEvents` also after its `blendLevel` has been changed and set back to 0. They landed on the stack again. And setting it for a minimized stack no longer ends the app (oxt-beyond/beyond-experimental-dev#36)
