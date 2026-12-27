@@ -128,11 +128,12 @@ template <class T, class U> inline T MCMax(T a, U b) { return a > b ? a : T(b); 
 extern "C" void MCEmscriptenAsyncTryStack(uint32_t p_calls);
 void MCEmscriptenAsyncYielded(void);
 uint32_t MCCallStackGetTaken(void *p_here);
-bool MCEmscriptenIsCallStackFull(uint32_t p_taken);
+bool MCEmscriptenIsCallStackFull(uint32_t p_taken, bool p_in_a_handler);
 '''
 
 # Reads numbers: how much of the engine's stack a handler finds taken, and how
-# much of the browser's is left there. Says for each whether the stack is full,
+# much of the browser's is left there, and whether it only asks to go on to one
+# more thing in a thing. Says for each whether the stack is full,
 # and how often the browser was tried so far.
 STACK_HARNESS = r'''
 #include "prefix.h"
@@ -151,10 +152,10 @@ extern "C" void MCEmscriptenAsyncTryStack(uint32_t p_calls)
 uint32_t MCCallStackGetTaken(void *) { return 0; }
 int main(void)
 {
-	uint32_t t_taken;
-	while (scanf("%u %u", &t_taken, &s_left) == 2)
+	uint32_t t_taken, t_in_a_handler;
+	while (scanf("%u %u %u", &t_taken, &s_left, &t_in_a_handler) == 3)
 	{
-		bool t_full = MCEmscriptenIsCallStackFull(t_taken);
+		bool t_full = MCEmscriptenIsCallStackFull(t_taken, t_in_a_handler != 0);
 		printf("%d %d\n", t_full ? 1 : 0, s_tries);
 	}
 	return 0;
@@ -191,8 +192,9 @@ class HowMuchIsKeptFree(unittest.TestCase):
             self.skipTest('no C++ compiler')
 
     def ask(self, *places):
-        """For each (taken, left): whether the stack is full; and the tries."""
-        proc = subprocess.run([self.program], input='\n'.join('%d %d' % p for p in places),
+        """For each (taken, left), or (taken, left, True) for one more thing in
+        a thing: whether the stack is full; and the tries."""
+        proc = subprocess.run([self.program], input='\n'.join('%d %d %d' % (p + (0,))[:3] for p in places),
                               capture_output=True, text=True, timeout=60)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         lines = [line.split() for line in proc.stdout.splitlines()]
@@ -213,6 +215,14 @@ class HowMuchIsKeptFree(unittest.TestCase):
     def test_a_phone_with_less_keeps_what_a_call_takes(self):
         full, _ = self.ask((2000, 70 * KB), (12000, 20 * KB), (16000, 15 * KB))
         self.assertEqual(full, [False, False, True])
+
+    def test_a_thing_in_a_thing_goes_on_where_no_handler_would(self):
+        # (so that it is the handler that is one too many, and not what is in
+        # its value(): 56 KB of a computer's 64, 14 of a phone's 16)
+        full, _ = self.ask((2000, 984 * KB), (60000, 60 * KB, 1), (64000, 60 * KB), (70000, 55 * KB, 1))
+        self.assertEqual(full, [False, False, True, True])
+        full, _ = self.ask((2000, 70 * KB), (12000, 15 * KB, 1), (16000, 15 * KB), (20000, 13 * KB, 1))
+        self.assertEqual(full, [False, False, True, True])
 
     def test_it_is_tried_again_only_when_the_stack_has_grown(self):
         # 512 KB found less 64 KB, a sixteenth of it: 28 KB
