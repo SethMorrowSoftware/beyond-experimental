@@ -207,6 +207,7 @@ public:
 	Boolean sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb);
 	Boolean sbdoubledown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb);
 	Boolean sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb);
+	void discardscrollbar(MCScrollbar *&x_scrollbar);
 	Exec_stat setsbprop(Properties which, bool p_enable, int4 tx, int4 ty,
 	                    uint2 &sbw, MCScrollbar *&hsb, MCScrollbar *&vsb,
 	                    Boolean &dirty);

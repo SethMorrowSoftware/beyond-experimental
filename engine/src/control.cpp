@@ -1660,6 +1660,8 @@ Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
 {
 	if (state & (CS_HSCROLL | CS_VSCROLL))
 	{
+		// OXT-Beyond: a handler of scrollbarDrag can delete it
+		MCObjectKeeper t_keeper(this);
 		if (state & CS_HSCROLL && hsb != nil)
 			hsb->mfocus(x, y);
 		else if (vsb != nil)
@@ -1712,6 +1714,7 @@ Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
 
 Boolean MCControl::sbdown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (flags & F_HSCROLLBAR && MCU_point_in_rect(hsb->getrect(), mx, my))
 	{
 		state |= CS_HSCROLL;
@@ -1735,6 +1738,7 @@ Boolean MCControl::sbdown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 //   a crash.
 Boolean MCControl::sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (state & CS_HSCROLL)
 	{
 		state &= ~CS_HSCROLL;
@@ -1757,6 +1761,7 @@ Boolean MCControl::sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 Boolean MCControl::sbdoubledown(uint2 which, MCScrollbar *hsb,
                                 MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (flags & F_HSCROLLBAR
 	        && MCU_point_in_rect(hsb->getrect(), mx, my))
 	{
@@ -1778,6 +1783,7 @@ Boolean MCControl::sbdoubledown(uint2 which, MCScrollbar *hsb,
 
 Boolean MCControl::sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 {
+	MCObjectKeeper t_keeper(this);
 	if (state & CS_HSCROLL)
 	{
 		state &= ~CS_HSCROLL;
@@ -1795,6 +1801,22 @@ Boolean MCControl::sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 		return True;
 	}
 	return False;
+}
+
+// OXT-Beyond: takes away the scrollbar of a field or a group. A script can do that in a
+//   handler of the message that this very scrollbar sends when the mouse moves it. It was
+//   freed at once then, which ended the engine. Now that is as with any other object that a
+//   script deletes, and who still needs it can keep it (MCObjectKeeper)
+void MCControl::discardscrollbar(MCScrollbar *&x_scrollbar)
+{
+	if (x_scrollbar == nullptr)
+		return;
+
+	while (x_scrollbar->getopened() != 0)
+		x_scrollbar->close();
+	x_scrollbar->removereferences();
+	x_scrollbar->scheduledelete();
+	x_scrollbar = nullptr;
 }
 
 Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
@@ -1841,8 +1863,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 			{
 				// PM-2015-07-16: [[ Bug 11569 ]] Unset CS_HSCROLL when the hscrollBar of a control is set to false
 			    state &= ~CS_HSCROLL;
-				delete hsb;
-				hsb = NULL;
+				discardscrollbar(hsb);
 				if (opened)
 					setsbrects();
 			}
@@ -1884,8 +1905,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 			{
 				// PM-2015-07-16: [[ Bug 11569 ]] Unset CS_VSCROLL when the vscrollBar of a control is set to false
 				state &= ~CS_VSCROLL;
-				delete vsb;
-				vsb = NULL;
+				discardscrollbar(vsb);
 				if (opened)
 					setsbrects();
 			}

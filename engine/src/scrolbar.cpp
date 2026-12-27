@@ -174,6 +174,9 @@ void MCScrollbar::open()
 
 Boolean MCScrollbar::kdown(MCStringRef p_string, KeySym key)
 {
+	// OXT-Beyond: the messages of what follows can delete it (isgone)
+	MCObjectKeeper t_keeper(this);
+
 	if (!(state & CS_NO_MESSAGES))
 		if (MCObject::kdown(p_string, key))
 			return True;
@@ -181,7 +184,9 @@ Boolean MCScrollbar::kdown(MCStringRef p_string, KeySym key)
 	switch (key)
 	{
 	case XK_Home:
-		update(0.0, MCM_scrollbar_line_inc);
+		// OXT-Beyond: to where the scrollbar begins. That was taken to be at 0, so
+		//   one from -100 to 100 went to its middle, and one from 100 to 0 to its end
+		update(startvalue, MCM_scrollbar_line_inc);
 		done = True;
 		break;
 	case XK_End:
@@ -222,6 +227,8 @@ Boolean MCScrollbar::mfocus(int2 x, int2 y)
 		return False;
 	if (state & CS_SCROLL)
 	{
+		MCObjectKeeper t_keeper(this);
+
 		// I.M. [[bz 9559]] disable scrolling where start value & end value are the same
 		if (startvalue == endvalue)
 			return True;
@@ -324,21 +331,11 @@ Boolean MCScrollbar::mdown(uint2 which)
 		return False;
 	if (state & CS_MENU_ATTACHED)
 		return MCObject::mdown(which);
+	MCObjectKeeper t_keeper(this);
 	state |= CS_MFOCUSED;
 	if (!IsMacEmulatedLF() && flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
 		getstack()->kfocusset(this);
-	uint2 margin;
-	MCRectangle brect = compute_bar();
-	if (flags & F_SCALE)
-		margin = 0;
-	else
-		if (getstyleint(flags) == F_VERTICAL)
-			margin = brect.width - 1;
-		else
-			margin = brect.height - 1;
 	Tool tool = state & CS_NO_MESSAGES ? T_BROWSE : getstack()->gettool(this);
-	MCWidgetInfo winfo;
-	winfo.type = (Widget_Type)getwidgetthemetype();
 	switch (which)
 	{
 	case Button1:
@@ -348,102 +345,14 @@ Boolean MCScrollbar::mdown(uint2 which)
 			message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
 			if (flags & F_PROGRESS) //progress bar does not respond to mouse down event
 				return False;
-			if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
-			{
-				getwidgetthemeinfo(winfo);
-				Widget_Part wpart = MCThemeGetCurrent()->hittest(winfo,mx,my,rect);
-				// scrollbar needs to check first if mouse-down occurred in arrows
-				switch (wpart)
-				{
-				case WTHEME_PART_ARROW_DEC:
-					if (MCInputGetModifiers() & MS_SHIFT)
-						mode = SM_BEGINNING;
-					else
-						mode = SM_LINEDEC;
-					break;
-				case WTHEME_PART_ARROW_INC:
-					if (MCInputGetModifiers() & MS_SHIFT)
-						mode = SM_END;
-					else
-						mode = SM_LINEINC;
-					break;
-				case WTHEME_PART_TRACK_DEC:
-					mode = SM_PAGEDEC;
-					break;
-				case WTHEME_PART_TRACK_INC:
-					mode = SM_PAGEINC;
-					break;
-				default:
-					break;
-				}
-			}
-			else
-			{ //Non-theme appearence stuff: for vertical scrollbar or scale
-				if (getstyleint(flags) == F_VERTICAL)
-				{
-					uint2 height;
-					if (brect.height <= margin << 1)
-						height = 1;
-					else
-						height = brect.height - (margin << 1);
-					markpos = (my - (brect.y + margin))
-					          * fabs(endvalue - startvalue) / height;
-					if (my < brect.y + margin)
-						if (MCInputGetModifiers() & MS_SHIFT)
-							mode = SM_BEGINNING;
-						else
-							mode = SM_LINEDEC;
-					else
-						if (my > brect.y + brect.height - margin)
-							if (MCInputGetModifiers() & MS_SHIFT)
-								mode = SM_END;
-							else
-								mode = SM_LINEINC;
-						else
-						{
-							MCRectangle thumb = compute_thumb(thumbpos);
-							if (my < thumb.y)
-								mode = SM_PAGEDEC;
-							else
-								if (my > thumb.y + thumb.height)
-									mode = SM_PAGEINC;
-						}
-				}
-				else
-				{ //for Horizontal scrollbar or scale
-					uint2 width;
-					if (brect.width <= (margin << 1))
-						width = 1;
-					else
-						width = brect.width - (margin << 1);
-					markpos = (mx - (brect.x + margin))
-					          * fabs(endvalue - startvalue) / width;
-					if (mx < brect.x + margin)
-						if (MCInputGetModifiers() & MS_SHIFT)
-							mode = SM_BEGINNING;
-						else
-							mode = SM_LINEDEC;
-					else
-						if (mx > brect.x + brect.width - margin)
-							if (MCInputGetModifiers() & MS_SHIFT)
-								mode = SM_END;
-							else
-								mode = SM_LINEINC;
-						else
-						{
-							MCRectangle thumb = compute_thumb(thumbpos);
-							if (mx < thumb.x)
-								mode = SM_PAGEDEC;
-							else
-								if (mx > thumb.x + thumb.width)
-									mode = SM_PAGEINC;
-						}
-				}
-			} //end of Non-MAC-Appearance Manager stuff
+			// OXT-Beyond: a handler of mouseDown can have deleted it
+			if (isgone())
+				return True;
+			mode = getpressmode(mx, my);
 			switch (mode)
 			{
 			case SM_BEGINNING:
-				update(0, MCM_scrollbar_beginning);
+				update(startvalue, MCM_scrollbar_beginning);
 				break;
 			case SM_END:
 				update(endvalue, MCM_scrollbar_end);
@@ -484,6 +393,9 @@ Boolean MCScrollbar::mdown(uint2 which)
 			return True;
 		state |= CS_SCROLL;
 		{
+			MCRectangle brect = compute_bar();
+			uint2 margin;
+			margin = flags & F_SCALE ? 0 : barthickness(brect) - 1;
 			real8 newpos;
 			real8 range = endvalue - startvalue;
 			real8 offset = startvalue;
@@ -522,6 +434,81 @@ Boolean MCScrollbar::mdown(uint2 which)
 		break;
 	}
 	return True;
+}
+
+// What a press at a place does (SM_CLEARED: it takes the thumb)
+uint2 MCScrollbar::getpressmode(int2 p_x, int2 p_y)
+{
+	Widget_Part t_part;
+	t_part = WTHEME_PART_THUMB;
+
+	MCWidgetInfo winfo;
+	winfo.type = (Widget_Type)getwidgetthemetype();
+	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
+	{
+		getwidgetthemeinfo(winfo);
+		t_part = MCThemeGetCurrent()->hittest(winfo, p_x, p_y, rect);
+	}
+	else
+	{
+		// The looks that the engine draws: square arrows at both ends, which a
+		// scale does not have
+		bool t_vertical;
+		t_vertical = getstyleint(flags) == F_VERTICAL;
+
+		MCRectangle t_bar, t_thumb;
+		t_bar = compute_bar();
+		t_thumb = compute_thumb(thumbpos);
+
+		int32_t t_arrow;
+		t_arrow = flags & F_SCALE ? 0 : barthickness(t_bar) - 1;
+
+		int32_t t_at, t_start, t_end, t_thumb_start, t_thumb_end;
+		t_at = t_vertical ? p_y : p_x;
+		t_start = t_vertical ? t_bar.y : t_bar.x;
+		t_end = t_start + (t_vertical ? t_bar.height : t_bar.width);
+		t_thumb_start = t_vertical ? t_thumb.y : t_thumb.x;
+		t_thumb_end = t_thumb_start + (t_vertical ? t_thumb.height : t_thumb.width);
+
+		if (t_at < t_start + t_arrow)
+			t_part = WTHEME_PART_ARROW_DEC;
+		else if (t_at > t_end - t_arrow)
+			t_part = WTHEME_PART_ARROW_INC;
+		else if (t_at < t_thumb_start)
+			t_part = WTHEME_PART_TRACK_DEC;
+		else if (t_at > t_thumb_end)
+			t_part = WTHEME_PART_TRACK_INC;
+	}
+
+	bool t_shift;
+	t_shift = (MCInputGetModifiers() & MS_SHIFT) != 0;
+	switch (t_part)
+	{
+	case WTHEME_PART_ARROW_DEC:
+		return t_shift ? SM_BEGINNING : SM_LINEDEC;
+	case WTHEME_PART_ARROW_INC:
+		return t_shift ? SM_END : SM_LINEINC;
+	case WTHEME_PART_TRACK_DEC:
+		return SM_PAGEDEC;
+	case WTHEME_PART_TRACK_INC:
+		return SM_PAGEINC;
+	default:
+		return SM_CLEARED;
+	}
+}
+
+// How thick a bar is: its size across
+uint2 MCScrollbar::barthickness(const MCRectangle& p_bar) const
+{
+	return getstyleint(flags) == F_VERTICAL ? p_bar.width : p_bar.height;
+}
+
+// Whether it has been deleted, or what it is in has. A handler of any message that it
+// sends, or that its control sends when it scrolls, can do that. What goes on after such a
+// message keeps it in memory (MCObjectKeeper), but it has no parent any more
+bool MCScrollbar::isgone(void) const
+{
+	return isdeleted() || !parent.IsValid();
 }
 
 Boolean MCScrollbar::mup(uint2 which, bool p_release)
@@ -645,10 +632,11 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 
 		if (mode != SM_CLEARED)
 		{
+			MCObjectKeeper t_keeper(this);
+
 			const MCRateSettings& t_rates = MCInterfaceRateSettings();
 			uint2 delay = MCNameIsEqualToCaseless(mptr, MCM_internal) ? t_rates . repeat_delay : t_rates . repeat_rate;
 			MCscreen->addtimer(this, MCM_internal2, delay);
-			MCRectangle thumb;
 			switch (mode)
 			{
 			case SM_LINEDEC:
@@ -658,41 +646,30 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 				update(thumbpos + lineinc, MCM_scrollbar_line_inc);
 				break;
 			case SM_PAGEDEC:
-				if ( flags & F_SCALE )	
-					update(thumbpos - pageinc, MCM_scrollbar_page_dec);
-				else 
-				{
-					// TH-2008-01-23. Previously was pageinc - lineinc which appeared to be wrong
-					update(thumbpos - (pageinc - lineinc), MCM_scrollbar_page_dec);
-				}
-				thumb = compute_thumb(thumbpos);
-				if (getstyleint(flags) == F_VERTICAL)
-				{
-					if (thumb.y + thumb.height < my)
-						mode = SM_CLEARED;
-				}
-				else
-					if (thumb.x + thumb.height < mx)
-						mode = SM_CLEARED;
+				update(thumbpos - getpresspage(), MCM_scrollbar_page_dec);
 				break;
 			case SM_PAGEINC:
-				if (flags & F_SCALE)
-					update(thumbpos + pageinc, MCM_scrollbar_page_inc);
-				else
-				{
-					// TH-2008-01-23. Previously was pageinc + lineinc which appeared to be wrong.
-					update(thumbpos + (pageinc - lineinc), MCM_scrollbar_page_inc);
-				}
-				thumb = compute_thumb(thumbpos);
-				if (getstyleint(flags) == F_VERTICAL)
-				{
-					if (thumb.y > my)
-						mode = SM_CLEARED;
-				}
-				else
-					if (thumb.x > mx)
-						mode = SM_CLEARED;
+				update(thumbpos + getpresspage(), MCM_scrollbar_page_inc);
 				break;
+			}
+			// OXT-Beyond: a handler of these messages can have deleted it. That ended
+			//   the engine here
+			if (isgone())
+				return;
+			if (mode == SM_PAGEDEC || mode == SM_PAGEINC)
+			{
+				// It goes on for as long as the button is down, until the thumb is
+				// where the mouse is. OXT-Beyond: most often it went a page too far
+				MCRectangle t_thumb;
+				t_thumb = compute_thumb(thumbpos);
+				bool t_vertical, t_goes_on;
+				t_vertical = getstyleint(flags) == F_VERTICAL;
+				if (mode == SM_PAGEDEC)
+					t_goes_on = t_vertical ? my < t_thumb.y : mx < t_thumb.x;
+				else
+					t_goes_on = t_vertical ? my > t_thumb.y + t_thumb.height : mx > t_thumb.x + t_thumb.width;
+				if (!t_goes_on)
+					mode = SM_CLEARED;
 			}
 			if (parent->gettype() != CT_CARD)
 			{
@@ -707,6 +684,18 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 #endif
 	else
 		MCControl::timer(mptr, params);
+}
+
+// How far a press beside the thumb takes it
+real8 MCScrollbar::getpresspage(void) const
+{
+	if (flags & F_SCALE)
+		return pageinc;
+
+	// What is shown last stays in sight: a line less than a page. OXT-Beyond: but not
+	// where a line is as much as a page. The thumb stood still there, or went the other way
+	// (Both are less than 0 in a scrollbar that goes down)
+	return fabs(pageinc) > fabs(lineinc) ? pageinc - lineinc : pageinc;
 }
 
 MCControl *MCScrollbar::clone(Boolean attach, Object_pos p, bool invisible)
@@ -1027,7 +1016,11 @@ void MCScrollbar::redrawall(void)
 		layer_redrawall();
 		return;
 	}
-	
+
+	// OXT-Beyond: a handler of its messages can have deleted what it is in
+	if (isgone())
+		return;
+
 	parent.GetAs<MCControl>()->layer_redrawrect(getrect());
 }
 

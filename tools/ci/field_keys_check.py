@@ -34,6 +34,9 @@ shows when all of it is drawn again. Two checks are the faults above. The
 others do many things by chance, but the same in every run. A line that says
 FAIL names all that was done to that field.
 
+It also presses the keys of a scrollbar: Home took each to 0, not to where it
+begins.
+
 Needs Xvfb and xdotool. Exit status 0 when every check passed, 1 otherwise.
 """
 

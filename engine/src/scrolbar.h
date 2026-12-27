@@ -127,6 +127,10 @@ public:
 	MCRectangle compute_bar();
 	MCRectangle compute_thumb(real8 pos);
 	void update(real8 newpos, MCNameRef mess);
+	uint2 getpressmode(int2 p_x, int2 p_y);
+	real8 getpresspage(void) const;
+	uint2 barthickness(const MCRectangle& p_bar) const;
+	bool isgone(void) const;
 	void getthumb(real8 &pos);
 	void setthumb(real8 pos, real8 size, real8 linc, real8 ev);
 	void movethumb(real8 pos);

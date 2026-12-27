@@ -1130,6 +1130,16 @@ After the earlier seams are proven, as several programmes:
     only in such a stack, and on Linux a pattern in letters begins where the object does.
     What a layer keeps is now thrown away in one place (`MCControl::layer_dirtyall`,
     `layer_forget`), and the layers of a frame are collected before any of them is drawn.
+  * **Done:** tests of what scrollbars and sliders do with the mouse and the keys
+    (`tests/lcs/core/interface/scrollbar-mouse`, and the keys in
+    `tools/ci/field_keys_check.py`): each part of them, lying and standing, with ranges
+    that begin at 0, begin below it and run backwards, a button that is held down, and
+    handlers that delete what is scrolled. They found four old faults, in LiveCode 9.6.3
+    too, and all are fixed (oxt-beyond/beyond-experimental-dev#NNN). Which part is pressed
+    is now found in one function for both directions (`MCScrollbar::getpressmode`). A
+    scrollbar that a field or a group no longer has is let go as any other object that a
+    script deletes (`MCControl::discardscrollbar`). Left as it is: the orientation follows
+    the size only once the scrollbar has been drawn.
 * Drawing goes through libgraphics already. The Skia under it is of December 2016
   (about milestone 57), and **stays**. Milestone 147, of early 2026, was tried on
   Linux with a port of libgraphics:

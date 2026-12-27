@@ -2162,6 +2162,9 @@ Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)
 
 void MCField::readscrollbars()
 {
+	// OXT-Beyond: a handler of scrollbarDrag can delete the field
+	MCObjectKeeper t_keeper(this);
+
 	real8 pos;
 	removecursor();
 	if (flags & F_HSCROLLBAR || getstate(CS_FOREIGN_HSCROLLBAR))

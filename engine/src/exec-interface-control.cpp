@@ -176,8 +176,7 @@ void MCControl::DoSetHScrollbar(MCExecContext& ctxt, MCScrollbar*& hsb, uint2& s
 	}
 	else
 	{
-		delete hsb;
-		hsb = NULL;
+		discardscrollbar(hsb);
 		if (opened)
 			setsbrects();
 	}
@@ -209,8 +208,7 @@ void MCControl::DoSetVScrollbar(MCExecContext& ctxt, MCScrollbar*& vsb, uint2& s
 	}
 	else
 	{
-		delete vsb;
-		vsb = NULL;
+		discardscrollbar(vsb);
 		if (opened)
 			setsbrects();
 	}

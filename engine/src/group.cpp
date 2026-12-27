@@ -1558,6 +1558,9 @@ Exec_stat MCGroup::vscroll(int4 offset, Boolean doredraw)
 
 void MCGroup::readscrollbars()
 {
+	// OXT-Beyond: a handler of scrollbarDrag can delete the group
+	MCObjectKeeper t_keeper(this);
+
 	real8 pos;
 	if (flags & F_HSCROLLBAR)
 	{
