@@ -8,9 +8,10 @@
 # each time. With "screen/" before it, it is about the card's picture, whose pixels
 # may differ. With "printed/" it is about the card's page from Windows' own printer,
 # and with "printed-ideal/" about that with the formatForPrinting: such a page may
-# differ in its text alone. All else of the card, and what a script can measure of
-# it, is compared as always. So a card only goes into this list when somebody has
-# looked at how it changes, and with the reason.
+# differ in its text alone. With "behind-text/" before that, in another entry, the
+# colour behind its text may be smaller, too. All else of the card, and what a script
+# can measure of it, is compared as always. So a card only goes into this list when
+# somebody has looked at how it changes, and with the reason.
 #
 # One card a line, then why it changed; "*" stands for any characters, "#" starts
 # a comment. An entry can go once the newest release has the change too: the check
@@ -38,6 +39,8 @@ screen/field-bidi       a letter that its font moves closer to the next one, fro
 # engine/src/w32printer.cpp; tools/ci/windows_print_check.py compares the text of a
 # page with the field's
 printed/*                     text is as large and as wide as on the screen
+behind-text/printed/field-runs   the colour behind text is as large as the text
+behind-text/printed/field-bidi   the colour behind text is as large as the text
 printed-ideal/text-arabic-*   words that run from right to left stand as on the screen
 printed-ideal/text-hebrew-*   words that run from right to left stand as on the screen
 printed-ideal/text-mixed-*    words that run from right to left stand as on the screen

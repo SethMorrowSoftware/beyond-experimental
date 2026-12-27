@@ -1173,6 +1173,7 @@ class Files(unittest.TestCase):
         cases = self.cases()
         changed = drawing_diff.read_changed(os.path.join(CI, 'drawing-changed-windows.txt'))
         every = cases + [before + case for before in (drawing_diff.ON_SCREEN,) + drawing_diff.ON_PAPER for case in cases]
+        every += [drawing_diff.BEHIND_TEXT + 'printed/' + case for case in cases]
         for entry in changed:
             self.assertTrue([x for x in every if drawing_diff.why_changed(x, [entry])], entry)
         for case in cases:

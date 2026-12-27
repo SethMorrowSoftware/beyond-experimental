@@ -126,6 +126,25 @@ class Pages(Work):
                      box(1, 2, 3, 4, '0 0 1') + text(72, 90, 12, 'case 4')):
             self.assertEqual(self.compare(old, self.run_of(page), entry)[0][0], 'page')
 
+    def test_the_colour_behind_text_may_be_as_large_as_the_text(self):
+        # Windows' printer draws it so, and the rectangle of a graphic with other words
+        def behind(width, height, colour='1 .86 .47'):
+            return ('%s rg 72 90 m %d 90 l %d %d l 72 %d l h f\n' % (colour, 72 + width, 72 + width, 90 + height, 90 + height)).encode()
+        old = self.run_of(behind(60, 20) + box(1, 2, 3, 4) + text(72, 90, 12, 'case 4'))
+        smaller = self.run_of(behind(53, 18) + box(1, 2, 3, 4) + text(72, 90, 11, 'case 4'))
+        entries = ('printed/*', 'its size'), ('behind-text/printed/case-004', 'as large as the text')
+        found = self.compare(old, smaller, *entries)
+        self.assertEqual(found, [('changed colour', 'printed/case-004', 'as large as the text')])
+        self.assertEqual(drawing_diff_printer.failing(found), [])
+        for some in entries[:1], entries[1:]:
+            self.assertEqual(self.compare(old, smaller, *some)[0][0], 'page')
+        # where the text alone differs the entry is not needed
+        self.assertEqual(self.compare(old, self.run_of(behind(60, 20) + box(1, 2, 3, 4) + text(72, 90, 11, 'case 4')),
+                                      *entries)[0][0], 'changed page')
+        for page in (behind(53, 18, '0 0 1') + box(1, 2, 3, 4), box(1, 2, 3, 4) + behind(53, 18), box(1, 2, 3, 4),
+                     behind(53, 18) + box(1, 2, 3, 5), behind(61, 18) + box(1, 2, 3, 4)):
+            self.assertEqual(self.compare(old, self.run_of(page + text(72, 90, 11, 'case 4')), *entries)[0][0], 'page')
+
     def test_what_a_page_paints_but_for_its_text(self):
         def painted(drawing):
             return drawing_diff_printer.painted(drawing)

@@ -561,7 +561,7 @@ def one_colour(picture, area):
 # How an entry of a --changed file begins that stands for the picture of a case,
 # how one does that stands for a thing that a script measures of it, and how those
 # do that stand for the page that a printer makes of its card
-ON_SCREEN, MEASURED, ON_PAPER = 'screen/', 'measured/', ('printed/', 'printed-ideal/')
+ON_SCREEN, MEASURED, ON_PAPER, BEHIND_TEXT = 'screen/', 'measured/', ('printed/', 'printed-ideal/'), 'behind-text/'
 
 
 def read_changed(path):
@@ -981,7 +981,7 @@ def finish(found, report, old_name, new_name, title='Drawing diff', printed=Fals
                         [ON_SCREEN + x[1] for x in found if x[0] == 'changed picture'] +
                         # (the text of such a one begins with the measurement's name)
                         ['%s%s/%s' % (MEASURED, x[1], x[2].split()[0]) for x in found if x[0] == 'changed metric'],
-                        [x for x in changed if not x[0].startswith(ON_PAPER)])
+                        [x for x in changed if not x[0].startswith(ON_PAPER + (BEHIND_TEXT,))])
     log('\n'.join(lines))
     found = failing(found)
     kinds = {x[0] for x in found}
