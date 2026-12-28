@@ -28,7 +28,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "interface-settings.h"
 #include "object.h"
+#include "player.h"
 #include "stack.h"
+#include "util.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -107,4 +109,27 @@ bool MCStack::geteffectiveshowinvisibleobjects()
 	}
 }
 
+// The part of a player inside its border
+MCRectangle MCPlayer::getactiverect(void)
+{
+	return MCU_reduce_rect(getrect(), getflag(F_SHOW_BORDER) ? borderwidth : 0);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
+
+// Whether an object has a color of its own of this kind, and which of its colors it is
+Boolean MCObject::getcindex(uint2 di, uint2 &i)
+{
+	i = 0;
+	uint2 j = DF_FORE_COLOR;
+	while (di--)
+	{
+		if (dflags & j)
+			i++;
+		j <<= 1;
+	}
+	if (dflags & j)
+		return True;
+	else
+		return False;
+}

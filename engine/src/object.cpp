@@ -2644,22 +2644,6 @@ Boolean MCObject::setpatterns(MCStringRef data)
 	return True;
 }
 
-Boolean MCObject::getcindex(uint2 di, uint2 &i)
-{
-	i = 0;
-	uint2 j = DF_FORE_COLOR;
-	while (di--)
-	{
-		if (dflags & j)
-			i++;
-		j <<= 1;
-	}
-	if (dflags & j)
-		return True;
-	else
-		return False;
-}
-
 uint2 MCObject::createcindex(uint2 di)
 {
 	MCColor *oldcolors = colors;
