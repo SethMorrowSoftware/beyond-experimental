@@ -814,13 +814,3 @@ void MCLinuxSetPalettesOwner(MCStack *p_owner)
 //
 //	return true;
 //}
-
-////////////////////////////////////////////////////////////////////////////////
-//
-//  REFACTORED FROM GLOBALS.CPP
-//
-
-MCUIDC *MCCreateScreenDC(void)
-{
-	return new MCScreenDC;
-}

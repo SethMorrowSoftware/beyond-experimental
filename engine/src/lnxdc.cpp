@@ -368,3 +368,10 @@ bool MCScreenDC::unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_
     // succeeds, so it is still among them: leave it out.
     return MCLinuxFontConfigLoad(nil, p_path);
 }
+
+////////////////////////////////////////////////////////////////////////////////
+
+MCUIDC *MCCreateScreenDC(void)
+{
+	return new MCScreenDC;
+}

@@ -113,22 +113,6 @@ MCMovingList::~MCMovingList()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCUIDC *MCCreateScreenDC(void);
-
-bool MCScreenOpen(bool p_has_windows)
-{
-	if (!p_has_windows)
-	{
-		MCScreenReplace(new (nothrow) MCUIDC);
-		return MCscreen != nil;
-	}
-
-	MCScreenReplace(MCCreateScreenDC());
-	return MCscreen != nil && MCscreen->open();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 bool MCUIDC::s_application_is_active = false;
 
 MCUIDC::MCUIDC()
