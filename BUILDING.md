@@ -2347,18 +2347,23 @@ that the page is drawn at the desktop's scale (its `devicePixelRatio`);
 that typing goes to a field of the stack after the page loaded, to the
 page's text box after a click into it, and to the field again after a
 click on it; and that the application gets no `suspend` while the
-keyboard is in the browser. Up to 0.2.3 the browser's window could stay
+keyboard is in the browser. `--browser` says which browsers it takes: the
+widget with the one that it chooses itself, revBrowser, and `webkitgtk`,
+the widget with WebKitGTK. Up to 0.2.3 the browser's window could stay
 unmapped under openbox and kept the keyboard under xfwm4 (pull request
 #57); up to 0.2.7-rc.6.1 a click into a page gave it the keyboard under
 xfwm4 only, a page on a 2x desktop was drawn at half its size, and the
-browser kept its size and place at any scaleFactor.
+browser kept its size and place at any scaleFactor; and up to 0.2.10
+nothing could be typed into a page of WebKitGTK's.
 
 ```sh
-sudo apt-get install xvfb xfwm4 openbox mutter xdotool x11-utils imagemagick
+sudo apt-get install xvfb xfwm4 openbox mutter xdotool x11-utils imagemagick libwebkit2gtk-4.1-0
 python3 tools/ci/browser_wm_check.py --install <folder> --shots <folder>
+python3 tools/ci/browser_wm_check.py --install <folder> --browser webkitgtk --shots <folder>
 ```
 
-The Linux build runs it on its package after the browser and player check.
+The Linux build runs it on its packages after the browser and player check:
+with all three on x86-64, and with WebKitGTK on 64-bit ARM, which has no other.
 
 ### Raspberry Pi OS check (Linux arm64)
 

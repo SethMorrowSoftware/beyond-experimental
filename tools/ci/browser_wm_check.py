@@ -19,8 +19,8 @@
 managers: that they are shown, and that they do not keep the keyboard.
 
   python tools/ci/browser_wm_check.py (--install DIR | --package FILE)
-      [--browser widget,revbrowser] [--wm xfwm4,openbox] [--log FILE]
-      [--shots DIR]
+      [--browser widget,revbrowser,webkitgtk] [--wm xfwm4,openbox]
+      [--log FILE] [--shots DIR]
 
 A standalone of the layout (media_check.stage_runtime) runs
 tools/ci/browser-wm-check.livecodescript on an Xvfb screen of its own
@@ -70,9 +70,14 @@ server refused it. With the CEF of 0.2.8-dp.1 and before (LiveCode's) the
 program ended. It is made in a window with the screen's visual now, and
 moved into the stack's (revbrowser/src/cefbrowser_lnx.cpp).
 
+"widget" is the browser widget with the browser it takes itself, CEF where it
+loads, and "webkitgtk" the same with WebKitGTK, which it has on 64-bit ARM. Up
+to 0.2.10 nothing could be typed into a page there, under any window manager:
+its keys went to the stack.
+
 Needs Xvfb, xdotool, xwininfo, xprop and ImageMagick's import, and the window
-managers. Exit status 0 when every check passed, 1 otherwise. Only the
-Python 3 standard library is used.
+managers, and for "webkitgtk" libwebkit2gtk-4.1-0. Exit status 0 when every check
+passed, 1 otherwise. Only the Python 3 standard library is used.
 """
 
 import argparse
@@ -110,7 +115,9 @@ WMS = {
     'openbox': ['openbox', '--replace'],
     'mutter': ['mutter', '--x11', '--replace', '--sm-disable'],
 }
-BROWSERS = ('widget', 'revbrowser')
+BROWSERS = ('widget', 'revbrowser', 'webkitgtk')
+# How each is named in the results
+SHOWN = {'widget': '', 'revbrowser': ' (revBrowser)', 'webkitgtk': ' (WebKitGTK)'}
 # Where the script puts the browser and the field in a card, and the page its
 # text box in the browser (in points, which are the page's CSS pixels)
 BROWSER_MIDDLE = (205, 175)
@@ -159,15 +166,15 @@ def type_text(text, env):
 
 class Run(object):
     """The engine under one window manager, at one desktop scale, with a
-    browser that is the browser widget or revBrowser."""
+    browser that is the browser widget (with its own choice of a browser, or
+    WebKitGTK) or revBrowser."""
 
     def __init__(self, wm, scale, browser, engine, revbrowser, work, url, extensions, shots):
         self.wm, self.scale, self.browser, self.engine, self.revbrowser = wm, scale, browser, engine, revbrowser
         self.work, self.url, self.extensions = work, url, extensions
         self.name = wm if scale == 1 else '%s@%d' % (wm, scale)
-        if browser == 'revbrowser':
-            self.name += ' (revBrowser)'
-        self.file_name = self.name.replace('@', '-').replace(' (revBrowser)', '-revbrowser')
+        self.file_name = self.name.replace('@', '-') + ('' if browser == 'widget' else '-' + browser)
+        self.name += SHOWN[browser]
         self.shots = shots
         self.lines, self.problems, self.procs = [], [], []
         self.engine_proc = None
@@ -241,9 +248,12 @@ class Run(object):
         server, display = start_xvfb(1600 * self.scale, 1000 * self.scale)
         self.procs.append(server)
         self.env = dict(os.environ, DISPLAY=display, OXT_WM_DIR=self.dir, OXT_WM_URL=self.url,
-                        OXT_WM_BROWSER=self.browser, OXT_WM_EXTENSIONS=self.extensions,
-                        OXT_WM_REVBROWSER=self.revbrowser)
+                        OXT_WM_BROWSER='revbrowser' if self.browser == 'revbrowser' else 'widget',
+                        OXT_WM_EXTENSIONS=self.extensions, OXT_WM_REVBROWSER=self.revbrowser)
         self.env.pop('GDK_SCALE', None)
+        self.env.pop('OXT_BROWSER_BACKEND', None)
+        if self.browser == 'webkitgtk':
+            self.env['OXT_BROWSER_BACKEND'] = 'WebKitGTK'
         if self.scale != 1:
             self.env['GDK_SCALE'] = str(self.scale)
         try:
@@ -373,8 +383,8 @@ def main(argv=None):
                     help='comma-separated window managers, each with @2 to run it at a desktop scale of 2 '
                          '(default: %(default)s)')
     ap.add_argument('--browser', default='widget,revbrowser',
-                    help='comma-separated: widget (the browser widget), revbrowser (at a desktop scale of 1 only; '
-                         'default: %(default)s)')
+                    help='comma-separated: widget (the browser widget), revbrowser (at a desktop scale of 1 only), '
+                         'webkitgtk (the browser widget with WebKitGTK; default: %(default)s)')
     ap.add_argument('--log', metavar='FILE', help='write the results here too')
     ap.add_argument('--shots', metavar='DIR', help='write screenshots here')
     args = ap.parse_args(argv)

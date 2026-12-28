@@ -83,6 +83,23 @@ struct MCGValue
 };
 #define MC_G_TYPE_INT (6UL << 2)
 
+// An XClientMessageEvent, as X11/Xlib.h has it, in the size of an XEvent
+union MCXEvent
+{
+	struct
+	{
+		int type;
+		unsigned long serial;
+		int send_event;
+		void *display;
+		XID window;
+		unsigned long message_type;
+		int format;
+		long data[5];
+	} client;
+	long pad[24];
+};
+
 typedef void (*GCallback)(void);
 typedef void (*GAsyncReadyCallback)(void *p_source, void *p_result, gpointer p_data);
 typedef gboolean (*GIOFunc)(void *p_channel, int p_condition, gpointer p_data);
@@ -122,6 +139,23 @@ enum
 #define MC_WEBKIT_NETWORK_ERROR_CANCELLED 302
 #define MC_WEBKIT_POLICY_ERROR_FRAME_LOAD_INTERRUPTED 102
 
+// GDK_FOCUS_CHANGE_MASK
+#define MC_GDK_FOCUS_CHANGE_MASK (1 << 14)
+
+// X11/X.h's ClientMessage, RevertToParent and CurrentTime
+#define MC_X_CLIENT_MESSAGE 33
+#define MC_X_REVERT_TO_PARENT 2
+#define MC_X_CURRENT_TIME 0
+
+// The messages of XEmbed that say whether what is embedded has the keyboard
+enum
+{
+	XEMBED_WINDOW_ACTIVATE = 1,
+	XEMBED_WINDOW_DEACTIVATE = 2,
+	XEMBED_FOCUS_IN = 4,
+	XEMBED_FOCUS_OUT = 5,
+};
+
 #define MC_WEBKIT_FUNCTIONS(F) \
 	/* GLib */ \
 	F(void *, g_main_loop_new, (void *context, gboolean is_running)) \
@@ -147,9 +181,18 @@ enum
 	F(void *, gtk_settings_get_default, (void)) \
 	F(void *, gtk_plug_new, (XID socket_id)) \
 	F(XID, gtk_plug_get_id, (void *plug)) \
+	F(void *, gdk_display_get_default, (void)) \
+	F(void *, gdk_x11_display_get_xdisplay, (void *display)) \
+	F(unsigned long, gdk_x11_get_xatom_by_name_for_display, (void *display, const gchar *name)) \
+	F(void, gdk_x11_display_error_trap_push, (void *display)) \
+	F(void, gdk_x11_display_error_trap_pop_ignored, (void *display)) \
 	F(void, gtk_container_add, (void *container, void *widget)) \
 	F(void, gtk_widget_show_all, (void *widget)) \
 	F(void, gtk_widget_set_sensitive, (void *widget, gboolean sensitive)) \
+	F(void, gtk_widget_add_events, (void *widget, int events)) \
+	/* Xlib */ \
+	F(int, XSetInputFocus, (void *display, XID window, int revert_to, unsigned long time)) \
+	F(int, XSendEvent, (void *display, XID window, int propagate, long event_mask, void *event)) \
 	/* WebKitGTK */ \
 	F(void *, webkit_user_content_manager_new, (void)) \
 	F(gboolean, webkit_user_content_manager_register_script_message_handler, (void *manager, const gchar *name)) \
@@ -580,6 +623,54 @@ static void MCGetSource(const std::string &p_id)
 }
 
 ////////
+// The keyboard
+
+// OXT-Beyond: The engine has the keys that come to a stack's window for
+// itself and hands none on to what it embeds there, so nothing could be typed
+// into a page. A click into the page gives its window X's input focus now, as
+// one does with CEF (libbrowser_cef_take_focus_lnx.h), and a click into the
+// stack takes it back (MCScreenDC::HandleButtonPress). Only a click: a page
+// that focuses one of its fields as it loads does not get the keyboard.
+static gboolean MCOnButtonPress(void *p_view, void *p_event, gpointer p_data)
+{
+	void *t_display = p_gdk_display_get_default();
+	// Where a click gives the stack the keyboard too, as each one does under
+	// openbox, the engine takes it with the time of that click, and may do so
+	// after this. The X server refuses what is older than the last one, and it
+	// counts in milliseconds: so this waits until it is later than the click.
+	usleep(2000);
+	p_gdk_x11_display_error_trap_push(t_display);
+	p_XSetInputFocus(p_gdk_x11_display_get_xdisplay(t_display), p_gtk_plug_get_id(s_plug), MC_X_REVERT_TO_PARENT, MC_X_CURRENT_TIME);
+	p_gdk_x11_display_error_trap_pop_ignored(t_display);
+	return 0;
+}
+
+static void MCTellPlug(long p_message)
+{
+	void *t_display = p_gdk_display_get_default();
+	MCXEvent t_event;
+	memset(&t_event, 0, sizeof(t_event));
+	t_event.client.type = MC_X_CLIENT_MESSAGE;
+	t_event.client.window = p_gtk_plug_get_id(s_plug);
+	t_event.client.message_type = p_gdk_x11_get_xatom_by_name_for_display(t_display, "_XEMBED");
+	t_event.client.format = 32;
+	t_event.client.data[0] = MC_X_CURRENT_TIME;
+	t_event.client.data[1] = p_message;
+	p_XSendEvent(p_gdk_x11_display_get_xdisplay(t_display), t_event.client.window, 0, 0, &t_event);
+}
+
+// GTK does not look at X's focus for a plug (gtk_plug_focus_event): what
+// embeds one says whether it has the keyboard, through XEmbed. The engine
+// does not, so the plug is told here. Without it a page has the keys, but
+// shows no place where the text goes and has no input method.
+static gboolean MCOnPlugFocus(void *p_plug, void *p_event, gpointer p_has_it)
+{
+	MCTellPlug(p_has_it != nullptr ? XEMBED_WINDOW_ACTIVATE : XEMBED_WINDOW_DEACTIVATE);
+	MCTellPlug(p_has_it != nullptr ? XEMBED_FOCUS_IN : XEMBED_FOCUS_OUT);
+	return 0;
+}
+
+////////
 // The engine's messages
 
 static void MCHandleMessage(const std::vector<std::string> &p_fields)
@@ -811,8 +902,12 @@ int main(int argc, char *argv[])
 	MCSignalConnect(s_view, "decide-policy", (GCallback)MCOnDecidePolicy);
 	MCSignalConnect(s_view, "create", (GCallback)MCOnCreate);
 	MCSignalConnect(s_view, "context-menu", (GCallback)MCOnContextMenu);
+	MCSignalConnect(s_view, "button-press-event", (GCallback)MCOnButtonPress);
 
 	s_plug = p_gtk_plug_new(0);
+	p_gtk_widget_add_events(s_plug, MC_GDK_FOCUS_CHANGE_MASK);
+	MCSignalConnect(s_plug, "focus-in-event", (GCallback)MCOnPlugFocus, s_plug);
+	MCSignalConnect(s_plug, "focus-out-event", (GCallback)MCOnPlugFocus);
 	p_gtk_container_add(s_plug, s_view);
 	p_gtk_widget_show_all(s_plug);
 

@@ -3019,12 +3019,15 @@ jobs:
       # click into it lets its text box be typed into, and otherwise the
       # keys go to a field of the stack, not on to the browser. Then the same
       # for revBrowser, at 1x: up to 0.2.10 its window stayed empty where the
-      # desktop composites its windows (tools/ci/browser_wm_check.py)
+      # desktop composites its windows. And for the widget with WebKitGTK,
+      # which is the one browser on 64-bit ARM: up to 0.2.10 nothing could be
+      # typed into a page there (tools/ci/browser_wm_check.py)
       - name: Browser window manager check
-        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && contains(matrix.checks, ' system ') }}
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && contains(matrix.checks, ' system ') }}
         timeout-minutes: 15
         run: |
-          python3 tools/ci/browser_wm_check.py --install "$OXT_ROOT" \
+          case $ARCH in x86_64) browsers=widget,revbrowser,webkitgtk ;; *) browsers=webkitgtk ;; esac
+          python3 tools/ci/browser_wm_check.py --install "$OXT_ROOT" --platform "linux-$ARCH" --browser $browsers \
             --log "$RUNNER_TEMP/logs/browser-wm-check.log" --shots "$RUNNER_TEMP/logs/browser-wm-shots"
 
       # The backdrop shown, a palette closed and a click into the backdrop

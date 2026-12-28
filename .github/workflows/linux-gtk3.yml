@@ -1248,10 +1248,11 @@ jobs:
             --log "$RUNNER_TEMP/logs/hidpi-check.log" --shots "$RUNNER_TEMP/logs/hidpi-shots"
 
       - name: Browser window manager check
-        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.arch == 'x86_64' && matrix.part == 'system' }}
+        if: ${{ !cancelled() && env.OXT_ROOT != '' && matrix.part == 'system' }}
         timeout-minutes: 15
         run: |
-          python3 tools/ci/browser_wm_check.py --install "$OXT_ROOT" \
+          case $ARCH in x86_64) browsers=widget,revbrowser,webkitgtk ;; *) browsers=webkitgtk ;; esac
+          python3 tools/ci/browser_wm_check.py --install "$OXT_ROOT" --platform "linux-$ARCH" --browser $browsers \
             --log "$RUNNER_TEMP/logs/browser-wm-check.log" --shots "$RUNNER_TEMP/logs/browser-wm-shots"
 
       - name: Backdrop focus check
