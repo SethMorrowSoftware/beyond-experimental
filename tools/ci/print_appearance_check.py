@@ -240,7 +240,9 @@ def pictures_on_page(data):
     """The pictures of a PDF of one page as cairo writes them, in the order
     they are drawn: [(their place on the page, (left, top, right, bottom) in
     points from its upper left corner; the picture, (width, height, RGB
-    bytes))]."""
+    bytes))]. Older cairos write a page from its bottom up, and newer ones
+    (since 1.17) from its top down, with a first line that turns it over: a
+    picture is upside down in its words then, as high as less than nothing."""
     images = {}
     for m in re.finditer(rb'(\d+) \d+ obj\s*<<((?:(?!endobj|stream).)*?/Subtype\s*/Image\b.*?)>>\s*stream\r?\n', data, re.S):
         head = m.group(2)
@@ -265,8 +267,11 @@ def pictures_on_page(data):
         picture = images.get(names.get(m.group(5)))
         if picture and page_size:
             width, height, left, bottom = [float(v) for v in m.groups()[:4]]
-            top = float(page_size.group(1)) - bottom - height
-            out.append(((left, top, left + width, top + height), picture))
+            if height < 0:
+                height = -height
+            else:
+                bottom = float(page_size.group(1)) - bottom
+            out.append(((left, bottom - height, left + width, bottom), picture))
     return out
 
 
