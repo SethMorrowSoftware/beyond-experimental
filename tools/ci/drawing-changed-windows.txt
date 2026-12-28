@@ -84,9 +84,13 @@ pdf-paper                       words that begin between two points stand where 
 pdf-places                      words that begin between two points stand where they do on the screen
 styled-html                     words that begin between two points stand where they do on the screen
 pdf-pictures                    an image that is partly clear has its own colours, not darker ones
+printed-ideal/blend-30          nothing of the inside of a shape shows outside the line around it
+printed-ideal/blend-75          nothing of the inside of a shape shows outside the line around it
 printed-ideal/effect-*          nothing of the inside of a shape shows outside the line around it
 printed-ideal/gradient-*        nothing of the inside of a shape shows outside the line around it
 printed-ideal/ink-*             the same, and an ink changes only where its object is
+printed-ideal/shape-polygon-*   a closed line has a corner where it ends too, as on the screen
+printed-ideal/shape-regular-*   a closed line has a corner where it ends too, as on the screen
 printed-ideal/stroke-*          lines have the ends, the corners and the dashes that they have on the screen
 printed-ideal/text-*-box*       the corners of a box are corners
 printed-ideal/field-fixed       words that begin between two points stand where they do on the screen
@@ -95,13 +99,21 @@ printed-ideal/field-runs        words that begin between two points stand where 
 printed-ideal/field-table       words that begin between two points stand where they do on the screen
 printed-ideal/field-tabs        words that begin between two points stand where they do on the screen
 printed-ideal/text-nofont-*     words that begin between two points stand where they do on the screen
+drawn/printed/blend-30          nothing of the inside of a shape shows outside the line around it
+drawn/printed/blend-75          nothing of the inside of a shape shows outside the line around it
 drawn/printed/effect-*          nothing of the inside of a shape shows outside the line around it
 drawn/printed/gradient-*        nothing of the inside of a shape shows outside the line around it
 drawn/printed/ink-*             the same, and an ink changes only where its object is
+drawn/printed/shape-polygon-*   a closed line has a corner where it ends too, as on the screen
+drawn/printed/shape-regular-*   a closed line has a corner where it ends too, as on the screen
 drawn/printed/stroke-*          lines have the ends, the corners and the dashes that they have on the screen
 drawn/printed/text-*-box*       the corners of a box are corners
+drawn/printed-ideal/blend-30    nothing of the inside of a shape shows outside the line around it
+drawn/printed-ideal/blend-75    nothing of the inside of a shape shows outside the line around it
 drawn/printed-ideal/effect-*    nothing of the inside of a shape shows outside the line around it
 drawn/printed-ideal/gradient-*  nothing of the inside of a shape shows outside the line around it
 drawn/printed-ideal/ink-*       the same, and an ink changes only where its object is
+drawn/printed-ideal/shape-polygon-* a closed line has a corner where it ends too, as on the screen
+drawn/printed-ideal/shape-regular-* a closed line has a corner where it ends too, as on the screen
 drawn/printed-ideal/stroke-*    lines have the ends, the corners and the dashes that they have on the screen
 drawn/printed-ideal/text-*-box* the corners of a box are corners

@@ -82,6 +82,23 @@ on TestRequestOnAMac
    put it into tIt
    TestAssertIs "from a program", the result, "no such program"
    TestAssertIs "from a program: it", tIt, empty
+
+   -- (What was in memory decided whether a program was looked for at all, and whether
+   -- the engine crashed as it gave back what it had not got)
+   local tFound
+   repeat for each item tName in "Nobody,Zone:Machine:Nobody,:Nobody,No" & numToCodepoint(0x30C6) & "body"
+      repeat 5 times
+         request "2 + 2" from program tName
+         if the result is not "no such program" then
+            put "request from" && tName & ":" && the result & return after tFound
+         end if
+         send "beep 0" to program tName without reply
+         if the result is not "no such program" then
+            put "send to" && tName & ":" && the result & return after tFound
+         end if
+      end repeat
+   end repeat
+   TestAssertIs "a program that does not run", tFound, empty
 end TestRequestOnAMac
 
 -- (The system sends the engine an event when it starts. When that had been handled, the

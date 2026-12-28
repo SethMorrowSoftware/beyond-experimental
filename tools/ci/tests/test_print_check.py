@@ -150,6 +150,12 @@ class WordsTest(unittest.TestCase):
         self.assertEqual([x[0] for x in self.judge()], [True, True])
         self.assertEqual([x[0] for x in self.judge(along=0.5)], [True, True])
 
+    def test_a_word_begins_between_two_points(self):
+        # (from 130.6 to 177.7 on Windows, for one whose formattedRect is from 130 to 176)
+        self.assertEqual([x[0] for x in self.judge(along=0.99)], [True, True])
+        self.assertEqual([x[0] for x in self.judge(along=1.7)], [True, True])
+        self.assertEqual([x[0] for x in self.judge(along=2.6)], [False, False])
+
     def test_words_of_another_size(self):
         for larger in (0.84, 1.02, 1.13):
             for ok, _, detail in self.judge(larger=larger):

@@ -289,7 +289,9 @@ def words_of(lines):
 def words_in_place(page, words, at):
     """What is wrong with the words of a card on a page: a list of texts. In the
     place of each on the paper are its letters and no other's, and they are as
-    large as the textSize says."""
+    large as the textSize says. (The formattedRect is in whole points: it begins
+    where a word does or up to a point before that, and is as wide as the word, so
+    that the word can end up to a point after it.)"""
     left, top, scale = at
     wrong = []
     for size, place, word in words:
@@ -301,7 +303,7 @@ def words_in_place(page, words, at):
             wrong.append('"%s" is where "%s" (%d points) should be' % (text, word, size))
         elif [x for x in sizes if abs(x - size * scale) > 0.1]:
             wrong.append('"%s" is of %s points, not %g' % (word, sizes, size * scale))
-        elif letters[0][1] < a - 1.5 or letters[-1][2] > c + 1.5:
+        elif letters[0][1] < a - 1.5 or letters[-1][2] > c + scale + 1.5:
             wrong.append('"%s" is from %.1f to %.1f, not from %.1f to %.1f' %
                          (word, letters[0][1], letters[-1][2], a, c))
     return wrong

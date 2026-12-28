@@ -170,7 +170,7 @@ EXPRESSIONS = {
     # What a value is put into
     'place': (
         ((45, '{variable}'), (20, '{variable}[{key}]'), (5, '{variable}[{key}][{key}]'),
-         (20, '{part} of {variable}'), (10, '{part} of {variable}[{key}]')),),
+         (20, '{written part} of {variable}'), (10, '{written part} of {variable}[{key}]')),),
 }
 
 # The statements that stand on a line of their own
@@ -243,6 +243,8 @@ WORD = re.compile(r'\{([a-z ]+)(\.?)\}')
 CHUNKS_BY_SIZE = ['byte', 'codeunit', 'codepoint', 'char', 'token', 'word', 'trueWord', 'item', 'line', 'sentence',
                   'paragraph']
 OTHER_NAMES = {'character': 'char', 'segment': 'word'}
+# Where something is written into one of these, the ones before it are made as well
+MADE_UP_TO = ('item', 'line', 'paragraph')
 
 
 class Tables:
@@ -289,10 +291,14 @@ class Maker(Tables):
         self.loop_count = 0
 
     def make(self, kind, depth):
-        return self.part(depth) if kind == 'part' else super().make(kind, depth)
+        if kind in ('part', 'written part'):
+            return self.part(depth, kind == 'written part')
+        return super().make(kind, depth)
 
-    def part(self, depth):
-        """One or two chunks, such as "char 2 to 3 of the last word" """
+    def part(self, depth, written=False):
+        """One or two chunks, such as "char 2 to 3 of the last word". Something is put into it
+        if it is "written": then no line is so far away that two thousand million others have
+        to be made for it, which takes every engine minutes"""
         parts = {}
         for _ in range(self.chance.randint(1, 2)):
             chunk = self.make('chunk' if self.chance.random() < .75 else 'any chunk', 0)
@@ -300,7 +306,10 @@ class Maker(Tables):
             if how < .2:
                 text = self.fill('the {first} ' if how < .1 else '{first} ', 0) + chunk
             else:
-                text = chunk + ' ' + self.make('small' if self.chance.random() < .8 else 'number', min(depth, 1))
+                number = self.make('small' if self.chance.random() < .8 else 'number', min(depth, 1))
+                if written and chunk in MADE_UP_TO and number not in WORDS['small']:
+                    number = '((%s) mod 1000)' % number
+                text = chunk + ' ' + number
                 text += ' to ' + self.make('small', 0) if how > .6 else ''
             parts[CHUNKS_BY_SIZE.index(OTHER_NAMES.get(chunk, chunk))] = text
         # What is smaller comes first, and no chunk twice, or it does not compile. (That
@@ -343,14 +352,17 @@ class Maker(Tables):
         text = '\n'.join(lines)
         words = list(re.finditer(r'\w+|[^\w\s]|\n', text))
         kept = [line.span() for line in re.finditer(r'\n *%s\n' % re.escape(HELD_BACK), text)]
-        at, other = self.chance.choice(words), self.chance.choice(words)
+        at = self.chance.choice(words)
         while any(start <= at.start() < end for start, end in kept):
             at = self.chance.choice(words)
+        # (no large number comes to another place: it could be that of a line, as in "part")
+        other = self.chance.choice([word for word in words if not LARGE.match(word.group(0))])
         new = self.chance.choice(['', other.group(0), other.group(0) + ' ' + at.group(0),
                                   self.chance.choice(ANY_WORD) + ' ' + at.group(0)])
         return (text[:at.start()] + new + text[at.end():]).split('\n')
 
 
+LARGE = re.compile(r'\d{6}|\d+e\d')
 # How often a program's text is changed in one place, so that most of these do not compile
 DAMAGED = .1
 

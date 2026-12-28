@@ -309,7 +309,9 @@ def scenarios(kind):
         ('a click on the backdrop below a palette', opened('Main') + make('Palette') + [
             'do set the backdrop to "blue"'] + after(['palette ' + PALETTE]) + ['outside 900,650', 'look']),
         ('a click on the backdrop below a modal stack', opened('Main') + make('Dialog') + [
-            'do set the backdrop to "blue"', 'later modal ' + DIALOG, 'look', 'outside 900,650', 'look'] +
+            # (the window manager is done with the backdrop when the other opens)
+            'do set the backdrop to "blue"', 'do windowCheckSettle', 'later modal ' + DIALOG, 'look',
+            'outside 900,650', 'look'] +
          after(['close ' + DIALOG])),
         ('a click on the backdrop after its last stack', opened('Main') + ['do set the backdrop to "blue"', 'look'] +
          after(['close ' + MAIN]) + ['outside 900,650', 'look']),
