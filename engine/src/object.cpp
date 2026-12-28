@@ -1375,11 +1375,6 @@ MCCard *MCObject::getcard(uint4 cid)
 	return getstack()->getcardid(cid);
 }
 
-Window MCObject::getw()
-{
-	return getstack()->getwindow();
-}
-
 bool MCObject::isvisible(bool p_effective)
 {
 	if (!getflag(F_VISIBLE))

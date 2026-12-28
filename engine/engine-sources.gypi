@@ -460,6 +460,7 @@
 			'src/sellst.cpp',
 			'src/stack.cpp',
 			'src/stack2.cpp',
+			'src/stackflags.cpp',
 			'src/stack3.cpp',
 			'src/stackcache.cpp',
 			'src/stacke.cpp',

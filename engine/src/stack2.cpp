@@ -251,62 +251,6 @@ void MCStack::uniconify()
 	}
 }
 
-Window_mode MCStack::getmode()
-{
-	if (!opened)
-		return WM_CLOSED;
-	if (state & CS_ICONIC)
-		return WM_ICONIC;
-	return mode;
-}
-
-uint2 MCStack::userlevel()
-{
-	return getstyleint(flags);
-}
-
-Boolean MCStack::hcaddress()
-{
-	return (flags & F_HC_ADDRESSING) != 0;
-}
-
-Boolean MCStack::hcstack()
-{
-	return (flags & F_HC_STACK) != 0;
-}
-
-/* OXT-Beyond: whether HyperCard's message rules apply to the objects of
- * this stack: a background part's messages reach the card before the
- * background (MCObject::handle), a handler can be called doMenu
- * (MCHandler::parse) and doMenu is sent as a message before it runs
- * (MCLegacyExecDoMenu). The importer's substacks (the HyperCard library,
- * palettes) follow their mainstack. Off unless a script sets the
- * stack's hyperTalkCompatible, as File > Import Stack does for a stack it
- * imports. */
-bool MCStack::ishypertalkcompatible(void)
-{
-	if (m_hypertalk_compatible)
-		return true;
-	if (parent && parent -> gettype() == CT_STACK)
-		return parent.GetAs<MCStack>() -> m_hypertalk_compatible;
-	return false;
-}
-
-Boolean MCStack::islocked()
-{
-	return (flags & F_CANT_MODIFY) != 0;
-}
-
-Boolean MCStack::isiconic()
-{
-	return (state & CS_ICONIC) != 0;
-}
-
-Boolean MCStack::isediting()
-{
-	return editing != NULL;
-}
-
 void MCStack::hidecursor()
 {
 	if (MCInputGetMouseStack() == this)
@@ -468,19 +412,6 @@ void MCStack::extraclose(bool p_force)
 		MCObject::close();
 		}
 	}
-
-Window MCStack::getwindow()
-{
-#if defined(_MACOSX) || defined(_LINUX)
-	if (!opened)
-#else
-	if (!opened || state & CS_ICONIC)
-#endif
-
-		return NULL;
-	else
-		return window;
-}
 
 // IM-2014-07-23: [[ Bug 12930 ]] Reimplement to return the window of the parent stack
 Window MCStack::getparentwindow()
