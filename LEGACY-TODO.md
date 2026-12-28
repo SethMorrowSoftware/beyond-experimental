@@ -254,10 +254,10 @@ Work left for later. 405 notes, by part of the repository:
 - [engine/src/dispatch.cpp:273](engine/src/dispatch.cpp#L273) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:594](engine/src/dispatch.cpp#L594) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
 - [engine/src/dispatch.cpp:916](engine/src/dispatch.cpp#L916) `TODO: what about other 'special' chars added by unicode?`
-- [engine/src/dskmac.cpp:1196](engine/src/dskmac.cpp#L1196) `TODO assign relevant error code`
-- [engine/src/dskmac.cpp:1221](engine/src/dskmac.cpp#L1221) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
-- [engine/src/dskmac.cpp:1623](engine/src/dskmac.cpp#L1623) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
-- [engine/src/dskmac.cpp:3226](engine/src/dskmac.cpp#L3226) `TODO: Report errno appropriately.`
+- [engine/src/dskmac.cpp:1221](engine/src/dskmac.cpp#L1221) `TODO assign relevant error code`
+- [engine/src/dskmac.cpp:1246](engine/src/dskmac.cpp#L1246) `void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
+- [engine/src/dskmac.cpp:1648](engine/src/dskmac.cpp#L1648) `TODO Add MCSystemFileHandle::SetStream(char *newptr) ?`
+- [engine/src/dskmac.cpp:3251](engine/src/dskmac.cpp#L3251) `TODO: Report errno appropriately.`
 - [engine/src/dskmain.cpp:261](engine/src/dskmain.cpp#L261) `TODO Remove -g,-geometry flag because it's not used any more`
 - [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`
